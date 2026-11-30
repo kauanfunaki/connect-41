@@ -126,6 +126,7 @@ const EMPRESA: Ligacao[] = [
   { modelo: "WorkShift", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["turno", "turnos"] },
   { modelo: "BenefitCatalog", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["benefício cadastrado", "benefícios cadastrados"] },
   { modelo: "CompanyPartner", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["sócio", "sócios"] },
+  { modelo: "CompanyQuadroSocietario", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["quadro societário guardado", "quadros societários guardados"], historico: true },
   // O cadastro fiscal (27/11/2026, funcionalidade-899): nasce do acervo e vai junto com a empresa.
   { modelo: "FiscalProduto", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["produto do cadastro fiscal", "produtos do cadastro fiscal"] },
   { modelo: "FiscalParticipante", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["fornecedor ou cliente do cadastro fiscal", "fornecedores e clientes do cadastro fiscal"] },
