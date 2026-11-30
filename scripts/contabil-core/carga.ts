@@ -30,6 +30,12 @@
 // serviço (`originaisComprovantes.ts`, `originaisFaturas.ts`) e com o SHA-256 conferido. As linhas que
 // as travas novas do Connect recusariam (CHECKs da C2 e da C3, unicidades) são decididas ANTES de gravar
 // (`mapear.puladasPelasTravas`) e ficam de fora com o motivo no relatório, sem parar a carga.
+//
+// Bloco D (Fase D3b, 30/11/2026): por último, o ConcilPro — arquivos, fornecedores, lançamentos,
+// conciliações e divergências (`cp_*`). Os ids do original são inteiros: no Connect viram o `uuid5`
+// fixo (`mapear.idDoConcilpro`), e o inteiro vai em `ordem`. O original não guarda o arquivo enviado, então
+// nada vai para o disco. As linhas que as travas do Connect recusariam (`mapear.puladasDoConcilpro`)
+// ficam de fora com o motivo, como no Bloco C.
 
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -177,6 +183,7 @@ function tipoDoComprovante(nome: string, bytes: Uint8Array): string {
 const COLUNAS_DO_COMPROVANTE =
   "id, empresa_id, agencia_id, transacao_id, favorecido, cpf_cnpj, data_pagamento, data_vencimento, valor_documento, valor_pago, juros, multa, desconto, observacao, arquivo_nome, arquivo_sha256, created_at, updated_at, deleted_at";
 const COLUNAS_DO_DOCUMENTO_DA_FATURA = "id, empresa_id, fatura_id, nome, hash_arquivo, status, resultado, erro, created_at, updated_at, deleted_at";
+
 
 async function main() {
   const origem = new pg.Client({ connectionString: origemUrl, ssl: process.env.CARGA_ORIGEM_SSL === "1" ? { rejectUnauthorized: true } : undefined });
@@ -426,6 +433,42 @@ async function main() {
       // A `aplicacao` nula vai como NULL do banco (o Prisma não aceita `null` puro numa coluna JSON).
       const linhasDasDistribuicoes = converter(distribuicoes.ficam, (l) => mapear.faturaDistribuicao(l, tenantId), distribuicoes.conta).map((d) => ({ ...d, aplicacao: d.aplicacao ?? Prisma.DbNull }));
       await upsertMuitos(prisma.coreFaturaDistribuicao as unknown as Modelo, linhasDasDistribuicoes, distribuicoes.conta);
+
+      // ── Bloco D (D3b): o ConcilPro, na ordem das chaves estrangeiras. Nada vai para o disco. ──
+      const doConcilpro = async (tabela: keyof typeof mapear.COLUNAS_DO_CONCILPRO) =>
+        q(`SELECT ${mapear.COLUNAS_DO_CONCILPRO[tabela]} FROM ${tabela} WHERE empresa_id = $1 ORDER BY id`, [idOriginal]);
+      const blocoD: mapear.LinhasDoConcilpro = {
+        arquivos: await doConcilpro("cp_arquivo"),
+        fornecedores: await doConcilpro("cp_fornecedor"),
+        lancamentos: await doConcilpro("cp_lancamento"),
+        conciliacoes: await doConcilpro("cp_conciliacao"),
+        divergencias: await doConcilpro("cp_divergencia"),
+      };
+      const puladasD = mapear.puladasDoConcilpro(blocoD);
+      /** A etapa do ConcilPro: as linhas que as travas recusariam ficam de fora, com o rótulo do original e o motivo. */
+      const doBlocoD = <T extends { id: string }>(nome: string, tabela: mapear.TabelaDoConcilpro, linhas: mapear.Linha[], fn: (l: mapear.Linha) => T) => {
+        const conta = nova(nome);
+        conta.lidas = linhas.length;
+        const ficam: T[] = [];
+        for (const l of linhas) {
+          const rotulo = mapear.rotuloDoConcilpro(tabela, l.id);
+          const motivo = puladasD.get(rotulo);
+          if (motivo) (conta.puladas ??= []).push({ id: rotulo, motivo });
+          else ficam.push(fn(l));
+        }
+        return { conta, ficam };
+      };
+      // O `diagnostico` (só do Connect) vai como NULL do banco: o Prisma não aceita `null` puro numa coluna JSON.
+      const arquivosD = doBlocoD("concilpro_arquivos", "cp_arquivo", blocoD.arquivos, (l) => ({ ...mapear.concilproArquivo(l, tenantId), diagnostico: Prisma.DbNull }));
+      await upsertMuitos(prisma.coreConcilproArquivo as unknown as Modelo, arquivosD.ficam, arquivosD.conta);
+      const fornecedoresD = doBlocoD("concilpro_fornecedores", "cp_fornecedor", blocoD.fornecedores, (l) => mapear.concilproFornecedor(l, tenantId));
+      await upsertMuitos(prisma.coreConcilproFornecedor as unknown as Modelo, fornecedoresD.ficam, fornecedoresD.conta);
+      const lancamentosD = doBlocoD("concilpro_lancamentos", "cp_lancamento", blocoD.lancamentos, (l) => mapear.concilproLancamento(l, tenantId));
+      await upsertMuitos(prisma.coreConcilproLancamento as unknown as Modelo, lancamentosD.ficam, lancamentosD.conta);
+      const conciliacoesD = doBlocoD("concilpro_conciliacoes", "cp_conciliacao", blocoD.conciliacoes, (l) => mapear.concilproConciliacao(l, tenantId));
+      await upsertMuitos(prisma.coreConcilproConciliacao as unknown as Modelo, conciliacoesD.ficam, conciliacoesD.conta);
+      const divergenciasD = doBlocoD("concilpro_divergencias", "cp_divergencia", blocoD.divergencias, (l) => mapear.concilproDivergencia(l, tenantId));
+      await upsertMuitos(prisma.coreConcilproDivergencia as unknown as Modelo, divergenciasD.ficam, divergenciasD.conta);
 
       const resumo = Object.entries(contagem)
         .map(([t, c]) => {

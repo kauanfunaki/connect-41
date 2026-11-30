@@ -546,7 +546,8 @@ Divergências da C3:
   | D0 | `feat/contabil-core-ajustes-d0` | Ajustes do porte decididos nesta data: o número da nota no histórico, o reapontamento da conta sintética e a trava da leitura da fatura. Sem migration. Ver "Fase D0". |
   | D1 | | As exportações restantes (lançamentos em CSV, extrato, as quatro de notas e a conferência), "Conflitos e qualidade" do NEO, o painel e a carteira. |
   | D2 | `feat/contabil-core-relatorios` | Os relatórios (DRE, Balancete e Livro Caixa), portados como estão no original. Sem migration. Ver "Fase D2". |
-  | D3 | | O ConcilPro, mais a carga das tabelas dele. |
+  | D3a | `feat/contabil-core-concilpro-leitura` | A leitura do Razão de fornecedores do ConcilPro (o texto do PDF, os blocos, a IA). Sem migration. Ver "Fase D3a". |
+  | D3b | `feat/contabil-core-concilpro` | O resto do ConcilPro: as tabelas, o envio e o processamento em segundo plano, a conciliação FIFO, as consultas, as exportações, a aba "ConcilPro" e a carga das tabelas dele; e as decisões de 30/11/2026 sobre o leitor. Migration. Ver "Fase D3b". |
 
 - **Ficam fora, sem previsão:** Open Banking (Pluggy) e aplicações financeiras. Entram só se surgir necessidade.
 - **Ficam como estão:**
@@ -707,6 +708,11 @@ Todas as tabelas novas têm prefixo `core_` e `tenantId`. Nenhuma tabela existen
 | `core_financeiro_documentos` | `financeiro_documentos` | sem os bytes: o original fica em disco (`storageKey`) |
 | `core_financeiro_vinculos` | `financeiro_vinculos` | `usuario_id` vira `confirmadoPorId` |
 | `core_notas_fiscais` | `notas_fiscais` | unicidades totais por empresa (chave de acesso e `dedupKey`); `transacaoId` → `core_transacoes` |
+| `core_concilpro_arquivos` | `cp_arquivo` | o Razão de fornecedores enviado; (empresa, hash) único total; o arquivo em disco (`storageKey`); `diagnostico` só no Connect |
+| `core_concilpro_fornecedores` | `cp_fornecedor` | `ordem` desempata (na carga, o id inteiro do original) |
+| `core_concilpro_lancamentos` | `cp_lancamento` | na compra, o pago, o saldo e o status da conciliação FIFO |
+| `core_concilpro_conciliacoes` | `cp_conciliacao` | o original nunca a grava; vem pela carga |
+| `core_concilpro_divergencias` | `cp_divergencia` | o original nunca a grava; vem pela carga |
 
 **Tipos:**
 - **Identificadores:** VARCHAR(191) com o UUID em minúsculas e com hífens, igual ao `str(uuid)` do Python.
@@ -848,7 +854,7 @@ Toda divergência entra aqui, com o porquê.
 
 ### Como funciona (`scripts/contabil-core/carga.ts`, `src/lib/contabil-core/carga/mapear.ts`)
 
-- **Ordem:** empresa → plano de contas (sem o pai; o pai numa segunda passada) → faixas → agências → contrapartes → regras → importações → transações → decisões do NEO → partidas → exportações → (Bloco B) revisões → vínculos da revisão → análises do financeiro → documentos, com o original em disco → vínculos do financeiro → (Bloco C) notas → comprovantes, com o arquivo em disco → cartões → faturas → gastos → documentos da fatura, com o PDF em disco → distribuições.
+- **Ordem:** empresa → plano de contas (sem o pai; o pai numa segunda passada) → faixas → agências → contrapartes → regras → importações → transações → decisões do NEO → partidas → exportações → (Bloco B) revisões → vínculos da revisão → análises do financeiro → documentos, com o original em disco → vínculos do financeiro → (Bloco C) notas → comprovantes, com o arquivo em disco → cartões → faturas → gastos → documentos da fatura, com o PDF em disco → distribuições → (Bloco D) arquivos do ConcilPro → fornecedores → lançamentos → conciliações → divergências.
 - **Idempotente:** cada linha entra com o UUID do original (`upsert`). Rodar de novo atualiza o espelho, sem duplicar. O que alguém editar no Connect numa empresa espelhada é sobrescrito na rodada seguinte.
 - **Retrato consistente:** a leitura é uma transação `REPEATABLE READ READ ONLY` no original.
 - **Empresas:** ligadas à `Company` do escritório de destino (`CARGA_TENANT_ID`) pelos dígitos do CNPJ. Empresa sem par, com mais de um par, ou já ligada no Contábil Core do Connect com outro cadastro fica de fora e vai para o relatório.
@@ -856,7 +862,7 @@ Toda divergência entra aqui, com o porquê.
 - **Colunas de unicidade** (`codigoAtivo`, `chaveAtiva`, `hashAtivo`, `chave`, `transacaoSemRegra`…): calculadas pelas mesmas funções que o Connect usa ao gravar (`motor/chaves.ts`).
 - **Recusa por linha:** um lote de 200 que o banco recusa é refeito linha a linha, e só a linha que bateu fica de fora, nomeada no relatório.
 - **Saída:** o terminal mostra contagens e o CNPJ mascarado; o que identifica empresa ou pessoa vai para o relatório, um arquivo local (por padrão na pasta temporária) que não vai para o git.
-- **Fica para a virada:** o `audit_logs` do original (`contabil.core.legado.*`) e as tabelas do Bloco D.
+- **Fica para a virada:** o `audit_logs` do original (`contabil.core.legado.*`). Do Bloco D, só o ConcilPro tem tabelas próprias (D3b, abaixo); as fases D0 a D2 só leem as dos outros blocos.
 - **Não vem do original:** `tenant_contabil_core_configs` (a chave "Leitura de documentos por IA" do escritório). Lá era a variável de ambiente `ALLOW_FINANCIAL_DATA_TO_OPENAI`, sem tabela; aqui nasce desligada e quem pode "gerir" liga em Configurações.
 - **Limite do espelho:** linha apagada de verdade no original (não por `deleted_at`) continua no Connect. O original apaga por `deleted_at` em quase tudo.
 
@@ -907,6 +913,22 @@ Toda divergência entra aqui, com o porquê.
 - **Decisões do NEO com evidência de nota ou comprovante** (`origem_evidencia` "nota_fiscal" e "comprovante", a sombra da regra, já copiadas desde a Fase 5): passam sem ajuste. A coluna é texto de até 20 caracteres, sem CHECK, e a conferência compara as decisões uma a uma.
 - **Exclusão:** a exclusão da empresa no Connect apaga as sete tabelas e os arquivos das pastas `contabil-core/comprovantes` e `contabil-core/faturas`, como os criados pela tela.
 
+**Bloco D (Fase D3b, 30/11/2026):** as cinco tabelas do ConcilPro, só das empresas espelhadas, depois do Bloco C e na ordem das chaves estrangeiras. Nenhuma tem coluna de pessoa nem `chaveAtiva` (a única unicidade, empresa e hash do arquivo, é total).
+
+| Tabela no original | No Connect | Copiado | Calculado ou ligado |
+|---|---|---|---|
+| `cp_arquivo` | `core_concilpro_arquivos` | nome, `hash_arquivo`, totais, período, status, mensagem de erro, `created_at` | id `uuid5`; `empresa` → `empresaDoRazao`, `cnpj_empresa` → `cnpjDoRazao`; `updatedAt` = `created_at`; `storageKey`, `tamanho` e `diagnostico` nulos (o original não guarda o arquivo) |
+| `cp_fornecedor` | `core_concilpro_fornecedores` | tudo (conta, nome, saldos, totais, status, valor a pagar, contagens da FIFO, divergência) | id `uuid5`; `arquivo_origem_id` → `arquivoId` (`uuid5`); `ordem` = id do original |
+| `cp_lancamento` | `core_concilpro_lancamentos` | tudo, inclusive o pago, o saldo e o status da FIFO na compra | id `uuid5`; `fornecedorId` (`uuid5`); `ordem` = id do original |
+| `cp_conciliacao` | `core_concilpro_conciliacoes` | tudo | id e as três referências por `uuid5` |
+| `cp_divergencia` | `core_concilpro_divergencias` | tudo, inclusive o `resolvido` nulo | id e as referências por `uuid5`; `ordem` = id do original |
+
+- **Os ids do original são inteiros.** No Connect, o id é `uuid5("c0dec0de-d3b0-4c0a-8c01-000000000000", "<tabela>:<id>")` (`mapear.idDoConcilpro`): rodar de novo cai na mesma linha, e a conferência acha cada uma. O inteiro vai em `ordem`, que desempata as listas na ordem de gravação (a do disco no PostgreSQL).
+- **Instantes.** Os `created_at`/`updated_at` do original são `timestamp` sem fuso (o `datetime.utcnow`): a carga os pede em UTC (`AT TIME ZONE 'UTC'`), senão o `pg` os leria no fuso da máquina.
+- **Sem arquivo.** O original só guardava o `hash_arquivo` (os bytes ficavam na memória do envio): nada vai para o disco, e o arquivo que veio da carga não pode ser reprocessado no Connect sem ser enviado de novo (o reenvio grava o arquivo).
+- **Travas novas do Connect** (`puladasDoConcilpro`, decididas antes de gravar, como no Bloco C): o status do arquivo nulo ou fora de PROCESSANDO/CONCLUIDO/ERRO (`ck_core_concilpro_arquivo_status`), a unicidade (empresa, hash) sob a comparação do MySQL, o texto acima dos 65.535 bytes do `TEXT` do MySQL (o `text` do PostgreSQL não tem limite), as datas fora dos anos 1000 a 9999 e o `created_at` nulo. Quem depende de uma linha pulada (ou aponta para uma linha de outra empresa) cai junto, com o motivo; a linha vai para `puladas` no relatório como "cp_lancamento:42", e a carga termina com código 1.
+- **Exclusão:** a exclusão da empresa no Connect apaga as cinco tabelas, como as criadas pela tela.
+
 ### Conferência (`scripts/contabil-core/conferir-carga.ts`)
 
 Só lê, dos dois lados, para cada empresa espelhada:
@@ -926,6 +948,9 @@ Só lê, dos dois lados, para cada empresa espelhada:
   - cada arquivo em disco com o SHA-256 e o tamanho dos bytes do original: o base64 do comprovante decodificado como o Python e o `conteudo` do documento da fatura (o SHA-256 calculado pelo PostgreSQL); o comprovante sem arquivo continua sem;
   - as decisões do NEO com evidência de nota ou comprovante iguais;
   - os serviços do Connect abrindo o que veio: `listarNotas`, `listarComprovantes` e `arquivoDoComprovante`, `listarCartoes`, `listarFaturas`, `listarLancamentos` (ids e total), `obterDistribuicao` (a aplicação "APLICADA" ou "DESATUALIZADA" igual à do original, com o hash da classificação recalculado lá com as partidas de lá, e os documentos) e `arquivoDoDocumento`.
+- Bloco D (também só contagens; as puladas pelas travas, pela mesma `puladasDoConcilpro`, ficam fora da conta):
+  - contagem das cinco tabelas e cada linha campo a campo pelo id `uuid5` (dinheiro com 2 casas, datas de calendário, instantes em UTC, booleanos e nulos como estão, as referências e a `ordem`);
+  - os serviços do Connect (`listarArquivos`, `resumoDoArquivo`, `listarFornecedores`, `fornecedorDetalhado`, `conciliacaoFifo`, `listarDivergencias`) contra a resposta das rotas do original montada com as linhas de lá: a ordem dos arquivos (o mais novo primeiro), as contagens do resumo e o valor a pagar, os fornecedores pelo valor a pagar (o nulo primeiro, como o PostgreSQL), as compras pendentes e os lançamentos na ordem, a conciliação FIFO (pago, saldo, status e o rastro dos pagamentos) e as divergências com `resolvido` falso.
 
 A ideia do plano de recalcular a chave de duplicidade não se sustenta: o original não guarda o `fitid` da transação, só o hash. A carga copia o hash como está, e é ele que barra o mesmo extrato reimportado depois da virada.
 
@@ -952,8 +977,16 @@ npx tsx --require ./scripts/contabil-core/sem-server-only.cjs scripts/contabil-c
    - **comprovantes:** dois PDFs ligados pelo NEO (a contraparte e a sombra pelo comprovante), uma imagem com o base64 quebrado em linhas e ligada à mão, um sem arquivo, um excluído, um com o `arquivo_sha256` apagado por SQL (como antes da 0037), um com base64 inválido e um ligado a uma transação cuja importação foi desfeita;
    - **cartões:** um com a fatura de abril fechada (gastos à mão, parcelado e com conta, por CSV e um removido; distribuição salva e não aplicada) e a de maio paga (a composição em PDF lida e confirmada, um PDF que a leitura não leu, o pagamento e a distribuição aplicada); e um cartão removido;
    - **o que as travas do Connect recusariam**, direto por SQL (o serviço do original não deixa): comprovante com valor pago zero, comprovante com juros negativo, cartão com bandeira "master" e dia de fechamento 30 (com uma fatura e um gasto, que caem junto) e um gasto negativo.
-5. `scripts/contabil-core/preparar-ensaio-carga.ts`: cria no Connect local a empresa com par.
-6. A carga (simular e gravar duas vezes) e a conferência.
+5. `scripts/contabil-core/povoar_concilpro_local.py` (D3b), no mesmo banco, depois dos três anteriores (`python -I`, da raiz do contabil-core). Para cada empresa, envia pelo próprio original (a rota `upload_arquivo` e o `_processar_arquivo_background`, com a IA desligada):
+   - um Razão em planilha montado no script, com cinco fornecedores (nota paga e outra parcial, pagamento antes da compra, pagamento maior que as compras, conta sem movimento e total declarado que não fecha);
+   - um PDF fictício do gabarito da D3a lido pelas colunas (dois fornecedores);
+   - um PDF que só a IA leria (CONCLUIDO com 0 fornecedores);
+   - um ZIP enviado duas vezes (ERRO, reprocessado na mesma linha);
+   - o Razão em planilha de novo (recusado).
+
+   Direto por SQL, o que o original não grava ou não deixa: duas linhas de `cp_conciliacao`; três de `cp_divergencia` (resolvida, aberta e `resolvido` nulo); e o que as travas do Connect recusam: arquivo "CANCELADO" (com um fornecedor e um lançamento, que caem junto), arquivo com status nulo e o hash do Razão em planilha em maiúsculas.
+6. `scripts/contabil-core/preparar-ensaio-carga.ts`: cria no Connect local a empresa com par.
+7. A carga (simular e gravar duas vezes) e a conferência.
 
 Resultado em 10/11/2026: tudo igual ao original, inclusive o TXT do Domínio byte a byte; a segunda rodada não duplicou nem recusou nada.
 
@@ -971,6 +1004,13 @@ Resultado da C4 em 25/11/2026, na empresa com par (a outra ficou de fora):
 - **Segunda e terceira rodadas:** 0 arquivos novos e 0 reescritos, nenhuma linha duplicada nem recusada; as mesmas 6 puladas.
 - **Conferência:** 56 itens iguais, 27 deles do Bloco C: as sete contagens e os sete campo a campo, o `dedup_key` e a procedência, as 8 ligações com o extrato, os 8 comprovantes e os 2 PDFs em disco, as 2 decisões do NEO com evidência de nota e de comprovante, e os serviços (6 notas, 7 comprovantes e 4 arquivos baixados, o cartão, as 2 faturas com os gastos, as 2 distribuições, com a aplicada "APLICADA" no Connect como no original, e os 2 PDFs baixados). O Domínio continua byte a byte.
 - **Ensaio negativo:** o PNG de um comprovante adulterado em disco, o PDF de uma fatura apagado e o valor de uma nota mudado no PostgreSQL deram 5 DIFERE na conferência. Os bytes adulterados no original (o base64 de um comprovante e o `conteudo` de um documento) recusaram as duas linhas com o motivo, e a conferência continuou apontando os dois arquivos. Com o original restaurado, a rodada seguinte reescreveu 1 arquivo, gravou 1 PDF de novo e a conferência voltou a dar tudo igual.
+
+Resultado da D3b em 30/11/2026, na empresa com par (a outra ficou de fora):
+- **Lidas:** 7 arquivos, 8 fornecedores, 14 lançamentos, 2 conciliações e 3 divergências. 5 linhas puladas pelas travas, cada uma com o motivo no relatório: os 3 arquivos (status "CANCELADO", status nulo e o hash que só difere na caixa), o fornecedor do arquivo cancelado e o lançamento dele. Nada recusado.
+- **Primeira rodada:** gravadas 4 arquivos, 7 fornecedores, 13 lançamentos, 2 conciliações e 3 divergências; nenhum arquivo em disco (o original não os guarda). As tabelas da Fase 5 e dos Blocos B e C continuaram iguais.
+- **Segunda a quarta rodadas:** os mesmos números, nenhuma linha duplicada nem recusada; as mesmas 5 puladas (a carga termina com código 1, como deve).
+- **Conferência:** 70 itens iguais, 16 deles do Bloco D: as cinco contagens e os cinco campo a campo; a lista de arquivos na ordem; os 4 resumos; as 4 listas de fornecedores na ordem do valor a pagar; as 4 listas de divergências abertas; os 7 fornecedores abertos por `fornecedorDetalhado`; e as 7 conciliações FIFO com o rastro dos pagamentos. O Domínio e os Blocos B e C continuam iguais.
+- **Ensaio negativo:** o valor de um lançamento mudado no PostgreSQL e uma divergência apagada no MySQL deram 3 DIFERE (os lançamentos campo a campo, e a contagem e os campos das divergências). Com o valor restaurado, a rodada seguinte regravou a divergência e a conferência voltou a dar igual.
 
 ## Como testar localmente (Fase 2)
 
@@ -1406,13 +1446,126 @@ Divergências da D3a (as que mudam a saída são contadas nos testes):
 - **Não há orçamento por arquivo:** cada bloco que não fecha gasta até 2 chamadas (texto e imagem, mais 1 por lote de 3 páginas) e o arquivo, mais 1 de classificação. No Razão real em PDF seriam 40 blocos (os 39 e o cabeçalho), com prazos de 90 s e 120 s por chamada.
 - **Os testes do original têm nomes de fornecedores que parecem reais** (e um nome de empresa no prompt de texto): o gabarito sai sanitizado; vale limpar lá.
 
-**Precisam de decisão:**
+**Precisavam de decisão (todas resolvidas pelo Angelo em 30/11/2026, aplicadas na D3b):**
 
-- **Respostas com cerca de markdown:** o original pedia `response_format: json_object` à OpenAI; a fundação não expõe isso. Com um provedor que devolva o JSON entre ```, o texto vira "nada" (bloco descartado) e a imagem vira `VisionBatchError`, que interrompe o arquivo inteiro. Aceitar a resposta cercada (como a nota da C1 faz)?
-- **O cabeçalho do relatório:** pular a IA no bloco sem "Conta:" (economiza 2 chamadas por arquivo e tira o risco de o arquivo inteiro falhar ali)?
-- **A falha de um lote de imagem:** continuar interrompendo o arquivo inteiro, ou descartar só o bloco?
-- **Orçamento por arquivo** (tempo e chamadas), como os outros leitores têm?
-- **Configurações:** o texto de "Leitura de documentos por IA" fala de nota e comprovante; com a D3b ele passa a valer também para o Razão de fornecedores.
-- **Os tetos dos três agentes novos:** o de texto e o de imagem copiaram os da leitura de fatura da C3 (R$ 50 e R$ 200 por mês); o de classificação ficou com R$ 20. Todos com 3.000 chamadas por mês.
+- ~~**Respostas com cerca de markdown:** com um provedor que devolva o JSON entre ```, o texto vira "nada" e a imagem vira `VisionBatchError`. Aceitar a resposta cercada?~~ **Resolvido:** aceita, como a nota da C1 (`semCerca` em `concilpro/ia.ts`, as mesmas expressões de `analisarRespostaIa`), no texto, na imagem e na classificação.
+- ~~**O cabeçalho do relatório:** pular a IA no bloco sem "Conta:"?~~ **Resolvido:** as linhas antes do primeiro "Conta:" não vão à IA (passam só pela leitura pelas colunas, que nunca dá fornecedor ali) e não contam no diagnóstico.
+- ~~**A falha de um lote de imagem:** continuar interrompendo o arquivo inteiro, ou descartar só o bloco?~~ **Resolvido:** descarta só o bloco, com aviso no diagnóstico. Vale também para as respostas fora do formato que interrompiam o arquivo (`conciliacao`, `validacao`, `saldo_anterior`, primeiro lançamento que não é objeto: `AttributeError`, `TypeError`, `InvalidOperation`).
+- ~~**Orçamento por arquivo** (tempo e chamadas)?~~ **Resolvido:** 30 chamadas e 300 s por arquivo (os da leitura por imagem da fatura, C3), contando texto, imagem e a classificação dos incertos (`OrcamentoDoRazao`). O prazo de cada chamada é o menor entre o do original e o que resta. Esgotado, os blocos seguintes ficam sem IA e a classificação é pulada, com aviso.
+- ~~**Configurações:** o texto de "Leitura de documentos por IA" passa a valer também para o Razão de fornecedores.~~ **Resolvido:** o texto cita o Razão de fornecedores (D3b).
+- ~~**Os tetos dos três agentes novos** (R$ 50, R$ 200 e R$ 20 por mês, 3.000 chamadas).~~ **Resolvido:** ficam como estão.
+
+Divergências deliberadas da D3a vindas dessas decisões (contadas em `leitor.test.ts` e `ia.test.ts`; o gabarito não foi regerado):
+
+- **Cerca de markdown aceita** no texto, na imagem e na classificação. Nenhuma resposta do gabarito tem cerca: 0 casos mudam. Os testes repetem as 34 chamadas diretas com chave e 4 leituras inteiras com as respostas cercadas e conferem a mesma saída.
+- **O cabeçalho do relatório não vai à IA:** 31 cenários e 61 chamadas a menos (texto e imagem). A saída é a do original. Em 2 cenários (`cinco-paginas-cabecalho-falha` e `-incompleto`) a falha era do cabeçalho e o arquivo inteiro parava: agora segue, e quem falha é o 2º lote do bloco seguinte, descartado como abaixo. O diagnóstico não conta mais o cabeçalho como bloco.
+- **A falha da IA descarta só o bloco:** 8 cenários que interrompiam o arquivo (`cinco-paginas-lote-2-falha` e `-incompleto`, e os 6 `sem-cabecalho-*` com resposta fora do formato) agora seguem, com a saída igual à do mesmo arquivo sem a IA e um aviso ("Conta 1001: a resposta da IA veio fora do formato (TypeError); o bloco ficou de fora.", "Conta 2001: a leitura por imagem falhou (Falha no batch Vision 2 de 2); o bloco ficou de fora."). As chamadas são as do original até a falha.
+- **Orçamento de IA por arquivo** (30 chamadas, 300 s; o original não tinha): o prazo da classificação dos incertos fica limitado ao que resta do orçamento (300 s no lugar dos 600 s do cliente da OpenAI) em 5 chamadas do gabarito; texto (90 s) e imagem (120 s) não mudam. Esgotado, o bloco em curso fica de fora, os seguintes não vão à IA (`semIaPorOrcamento`) e a classificação é pulada, cada um com aviso. Com a IA desligada, o orçamento não é gasto nem avisado.
+- **O diagnóstico** ganhou `avisos` (frases para a tela, na ordem, só com o código da conta) e `semIaPorOrcamento`. Os testes da D3a passaram a 1.387 (texto 260, ia 116, leitor 1.011).
 
 **Fora da D3a (vai para a D3b):** as tabelas `cp_*` e a migration, o envio do arquivo e a fila (`/upload` e o processamento em segundo plano), `conciliacao_intel.py` (FIFO), as rotas de `src/api/v1/concilpro.py`, a tela, as exportações e a carga.
+
+## Fase D3b: o ConcilPro de ponta a ponta (envio, processamento, conciliação FIFO, consultas, exportações, tela e carga)
+
+Branch `feat/contabil-core-concilpro` (30/11/2026), a partir da `main` com a D3a. Segunda e última metade do ConcilPro e a última fase do porte. Seção autocontida do Bloco D (a tabela de fases do bloco fica na seção dele).
+
+| Onde | Porte de |
+|---|---|
+| migration `20261130120000_contabil_core_concilpro` | `cp_arquivo`, `cp_fornecedor`, `cp_lancamento`, `cp_conciliacao` e `cp_divergencia` (0007 e 0008): `core_concilpro_arquivos`, `core_concilpro_fornecedores`, `core_concilpro_lancamentos`, `core_concilpro_conciliacoes` e `core_concilpro_divergencias` |
+| `concilpro/servico.ts` (puro) | de `src/api/v1/concilpro.py`: `_moeda`, `_saldo_anterior_assinado`, `_calcular_posicao_fornecedor`, `_celula_texto_segura`, `_converter_data_br`, a gravação de `_processar_arquivo_background` (`gravacaoDoRazao`), a decisão do reenvio de `upload_arquivo` (`decidirReenvio`), as respostas das sete consultas e as linhas das duas exportações; e `conciliacao_intel.py` inteiro (`conciliarFornecedor`, `conciliarTodosFornecedores`) |
+| `servidor/concilpro.ts` | o envio (`enviarArquivo`), o processamento em segundo plano (`processarArquivo`), as consultas e as exportações, com o banco |
+| `servidor/originaisConcilpro.ts` | o arquivo do Razão em disco (o original não o guardava) |
+| `concilpro/rotaDoConcilpro.ts` e `api/contabil-core/concilpro/**` | as 10 rotas de `src/api/v1/concilpro.py`, com os mesmos caminhos (`/upload`, `/arquivos`, `/arquivos/{id}/status`, `/resumo/{id}`, `/fornecedores`, `/fornecedores/{id}`, `/fornecedores/{id}/conciliacao-fifo`, `/divergencias`, `/export/excel/{id}`, `/export/lancamentos/{id}`) |
+| aba "ConcilPro" (`ConcilPro.tsx`) | a aba "Razão de Fornecedores" de `pages/ConcilPro.tsx` do contabil-front |
+| `exportacao/planilha.ts` | `_new_workbook` ganhou, de forma aditiva, o estilo do cabeçalho (`cabecalho_cor_fundo`, `cabecalho_cor_texto`, `largura_colunas`) |
+| `concilpro/leitor.ts`, `ia.ts`, `razao.ts` | as decisões do Angelo de 30/11/2026 sobre o leitor da D3a (ver "Fase D3a") |
+
+**O modelo:**
+
+- **Ids.** No original, inteiros sequenciais; aqui, UUID, como o resto do Contábil Core. A carga usa `uuid5` fixo do id do original, e o id do original vai em `ordem` (fornecedores, lançamentos, divergências), que desempata as listas na ordem de gravação. As linhas novas recebem em `ordem` a posição no arquivo.
+- **Unicidade:** a única do original, (empresa, hash do arquivo), é total e continua como índice único comum. Não há `chaveAtiva`: nada no ConcilPro é apagado por `deleted_at`.
+- **CHECK:** só o status do arquivo (PROCESSANDO, CONCLUIDO, ERRO), de que o envio e a tela dependem. O original não valida nada no banco além das chaves; os outros status (do fornecedor e da compra) ficam como texto livre, como lá.
+- **Dinheiro** em `DECIMAL(15,2)`. Os nulos das colunas com `default` continuam possíveis (vêm da carga) e as respostas os tratam como o original (`valor or Decimal("0.00")`).
+- **Arquivo em disco**, como na B4/C2/C3: `storage/contabil-core/concilpro/<tenantId>/<id>.<pdf|xlsx|xls|zip|bin>` (a extensão pelo conteúdo), com `storageKey`, `tamanho` e o SHA-256 em `hashArquivo`. O original não guardava o arquivo: lia os bytes da memória do envio. O que veio da carga não tem arquivo.
+- **`diagnostico`** (JSON, só no Connect): o que a leitura do PDF diz de si (blocos, lidos sem IA, pela IA de texto e de imagem, descartados, os avisos das decisões da D3a e a frase da IA desligada). A tela mostra.
+- **Exclusão:** a exclusão da empresa apaga as cinco tabelas (divergências e conciliações, lançamentos, fornecedores, arquivos) e os arquivos em disco depois do commit (`arquivosDaEmpresa`, pasta `contabil-core/concilpro`). Nenhuma tabela do ConcilPro aponta para fora dele.
+
+**O envio** (`POST /upload`, "agir", o `concilpro.execute`): até 25 MB (413 com a frase do original acima disso); o SHA-256 dos bytes identifica o arquivo na empresa. Numa transação que trava a linha da empresa (`FOR UPDATE`), o arquivo novo nasce "PROCESSANDO" e o arquivo vai para o disco (apagado se a transação não vingar). O repetido segue o original:
+
+| O arquivo que já existe | Resposta |
+|---|---|
+| CONCLUIDO com fornecedores | 400 "Arquivo já foi importado anteriormente" |
+| ERRO, ou CONCLUIDO sem fornecedores | reprocessa na MESMA linha (o nome antigo fica): apaga conciliações, divergências, lançamentos e fornecedores dele, zera os campos e processa de novo |
+| PROCESSANDO com fornecedores | "Arquivo já está sendo processado." |
+| PROCESSANDO sem fornecedores | **divergência:** "já está sendo processado" enquanto não passa do prazo; depois, reprocessa (no original, reprocessava na hora) |
+
+O envio audita `contabil.core.concilpro.arquivo.enviado` e o reprocessamento `contabil.core.concilpro.arquivo.reprocessado` (o original só escrevia no log). A resposta é `{ ok, envio: { arquivoId, status, message } }`.
+
+**O processamento** roda depois da resposta (`after`, o `BackgroundTasks` do original), lê o arquivo do disco, chama `lerRazaoDeFornecedores` da D3a (planilha, ou PDF pelas colunas e pela IA do escritório, atrás da chave, com o orçamento do arquivo) e monta a gravação (`gravacaoDoRazao`), que é o que o original grava:
+
+- por fornecedor, a soma dos lançamentos vence o total declarado (o declarado só vale com a soma zerada); quando os dois diferem em mais de R$ 0,01, `divergenciaCalculo` e a frase do original ("débito: PDF declara …, lançamentos somam …");
+- a posição pela equação contábil (`_calcular_posicao_fornecedor`: o saldo anterior C aumenta a obrigação e D a reduz): saldo final, tipo, valor a pagar e status (QUITADO, EM_ABERTO, ADIANTADO, SEM_MOVIMENTO);
+- cada lançamento com os cortes das colunas (lote 50, contrapartida 20, nota 50, tipo 20, saldo 1); a compra nasce com o saldo igual ao crédito;
+- a conciliação FIFO (`conciliacao_intel.py`): as compras são as notas; os pagamentos abatem a mais antiga em aberto, pela data (no mesmo dia, a compra antes do pagamento); o pagamento sem nota em aberto vira adiantamento, que abate as compras seguintes. Cada compra sai com o pago, o saldo e o status (PAGO, PARCIAL, PENDENTE); o fornecedor, com as notas com saldo e as parciais.
+
+A gravação é UMA transação, que trava a linha do arquivo e só grava se ele ainda estiver na mesma tentativa ("PROCESSANDO" e o mesmo `updatedAt`): o resultado de uma tentativa vencida é descartado. O que o PostgreSQL recusaria na gravação (texto mais longo que a coluna onde o original não corta, como o `cnpj_historico` e a empresa do relatório; valor acima de `Numeric(15,2)`) vira ERRO, como lá (`RecusaDoBanco`). O prazo é de 600 s (o orçamento da IA é de 300 s); o "PROCESSANDO" parado há mais que o prazo mais 60 s aparece como ERRO, com a frase com que o original marcava os travados ao reiniciar ("Processamento interrompido (servidor reiniciado). Faça o upload novamente para reprocessar."), e o reenvio reprocessa. O original fazia isso ao subir o servidor (`_resetar_concilpro_travados`); o Connect não tem esse gancho por módulo, e faz como a `leitura_expirada` da fatura (C3).
+
+**As consultas** ("ver", o `concilpro.read`) leem as linhas da empresa (tenant e empresa conferidos) e respondem pelas funções puras, com as chaves do original em camelCase e o dinheiro como texto com 2 casas (o original respondia `float`): a lista de arquivos (o mais novo primeiro), o status (mais o `diagnostico`), o resumo (as contagens por status e o total a pagar, em que o adiantado desconta), os fornecedores (pelo valor a pagar, o nulo primeiro como o PostgreSQL, com o filtro de status e o `skip`/`limit` de 0 e 500), o fornecedor (as compras com saldo e todos os lançamentos, pela data), a conciliação FIFO (as compras pela data, cada uma com o rastro dos pagamentos refeito como o original o refaz, sem o adiantamento) e as divergências (as de `resolvido` falso; a nula fica de fora, como o `IS false`). Os empates, que no original ficavam na ordem do disco, saem na ordem de gravação.
+
+**As exportações** ("ver", como no original):
+
+- `/export/excel/{id}` (`tipo` completo, em_aberto ou divergencias): "Conciliação Fornecedores", as 10 colunas do original, o cabeçalho azul (4472C4) com texto branco em negrito e a largura 22, pelo valor a pagar; o texto passa pela `celulaSegura`;
+- `/export/lancamentos/{id}` (`formato` xlsx, csv ou txt): o layout de importação contábil (`COLUNAS_LANCAMENTOS_IMPORTACAO`, a mesma fonte da exportação do Domínio), um lançamento por linha, pela data e pelo nome do fornecedor; a conta do fornecedor fica do lado que o próprio débito diz, e a contrapartida em branco quando o Razão não a trazia. O CSV e o TXT são os mesmos serializadores da D1 (o TXT sem cabeçalho e com o valor brasileiro); o XLSX tem a identidade visual do ConcilPro.
+
+**A tela** (aba "ConcilPro", entre "Conciliação" e "Relatórios"): enviar o Razão (Excel ou PDF; quem só lê vê a frase de quem pode), escolher o arquivo analisado, as exportações (o Excel nos três tipos e o layout de importação em Excel, CSV e TXT; o original só oferecia o XLSX), o aviso de processamento (a tela consulta o status a cada 4 s), o ERRO com a frase, os cartões do resumo, a lista de fornecedores (busca e status), as divergências, o fornecedor (os três totais, as compras pendentes, todos os lançamentos) e a conciliação FIFO com o rastro dos pagamentos. A mais que o original: o diagnóstico da leitura do PDF (os blocos que ficaram de fora, a IA desligada e os avisos das decisões da D3a). Configurações › "Leitura de documentos por IA" passou a citar o Razão de fornecedores, e o artigo de ajuda do módulo ganhou o ConcilPro. A aba foi aberta no app local (build de produção, navegador): o envio da planilha inventada até o CONCLUIDO, os cartões, a lista, o fornecedor e a conciliação FIFO com o rastro, sem erro na página.
+
+**Gabarito:** `scripts/contabil-core/gabarito_concilpro_servico.py`, plugin do pytest sobre `test_concilpro_auth.py`, `test_concilpro_empresa_scope.py`, `test_concilpro_export_lancamentos.py` e `test_concilpro_correcoes.py`. **2.649 casos, todos iguais** fora as 23 divergências contadas (`concilpro/servico.test.ts`, 2.658 testes):
+
+- **16 da suíte:** 7 chamadas das rotas (a lista de arquivos, o fornecedor de outra empresa e as 5 exportações de lançamentos) e 9 das funções puras. O plugin confere que o banco montado repete a suíte.
+- **324 processamentos** (do Razão lido ao que fica gravado): 276 inventados (semente 20261130; 61 terminam em ERRO pelo banco) e 48 arquivos fictícios da D3a lidos de verdade com a IA desligada (31 CONCLUIDO e 17 ERRO). Ao todo, 462 fornecedores e 1.510 lançamentos gravados iguais, campo a campo, com a conciliação FIFO e a posição.
+- **27 envios** (o novo e o repetido em cada estado, com o que fica da linha e dos filhos).
+- **1.992 consultas e exportações** (7 da suíte e 1.985 em 40 mundos inventados, com duas empresas): 41 listas de arquivos, 169 status, 169 resumos, 676 listas de fornecedores, 213 fornecedores, 212 conciliações FIFO, 169 listas de divergências, 169 planilhas e 174 exportações de lançamentos (XLSX, CSV e TXT), com os 404 de outra empresa.
+- **297 chamadas diretas** (`_calcular_posicao_fornecedor`, `_moeda`, `_saldo_anterior_assinado`, `_celula_texto_segura`, `_converter_data_br`).
+- O XLSX é comparado pelo CONTEÚDO lido de volta (o openpyxl lá, o exceljs aqui): a folha, cada célula, o negrito, os formatos, a cor do texto e do fundo do cabeçalho e as larguras.
+- O banco montado faz como o PostgreSQL onde o SQLite difere: `Numeric(15,2)` arredondado meio para longe do zero e recusado acima de 13 dígitos, o texto mais longo que o `String(n)` recusado, o nulo primeiro no `DESC`, os empates na ordem de gravação, e o `insert` com o nulo da entrada (o objeto do ORM trocaria o nulo pelo `default`). A sessão síncrona do processamento tem o `autoflush=False` do `SyncSessionLocal`.
+- **Para gerar de novo**, da raiz do contabil-core: `GABARITO_DIR=<connect>/src/lib/contabil-core/concilpro/gabarito/servico` e o plugin `-p gabarito_concilpro_servico` sobre os quatro testes (ver o cabeçalho do plugin). Nenhum nome real nos testes do original desta parte: o `GABARITO_NOMES` não é necessário.
+
+Divergências da D3b (contadas no teste quando mudam a saída):
+
+- **O ERRO mostra a recusa do leitor** (o formato não suportado, o PDF que não abre, a planilha que não é Razão: o `ValueError` com frase). O original escrevia sempre "Não foi possível processar o arquivo. Tente novamente."; as outras falhas continuam com essa frase. 17 casos.
+- **O reenvio do arquivo em processamento não reprocessa** enquanto não passa do prazo. No original, todo arquivo em andamento tem 0 fornecedores (os totais só são gravados no fim), e reenviá-lo começava um segundo processamento em paralelo sobre a mesma linha, que gravava os fornecedores em dobro. 6 casos.
+- **O processamento parado** aparece como ERRO depois do prazo (o original o marcava ao reiniciar o servidor), e o resultado de uma tentativa vencida é descartado.
+- **Arquivo em disco** (o original não guardava). O nome do arquivo acima de 255 caracteres é cortado (no original, erro 500); o envio sem nome vira "razao".
+- **Respostas:** as chaves em camelCase, o dinheiro como texto com 2 casas (o original respondia `float`), os ids UUID; o status traz o `diagnostico`; `skip`/`limit` negativos ou não inteiros são 422 (no original, 500 do PostgreSQL); o arquivo e o fornecedor com id que não é UUID são 404. Os empates das listas saem na ordem de gravação (lá, a do disco); a ordem dos nomes de fornecedor no mesmo dia, na exportação de lançamentos, é a do texto byte a byte (o PostgreSQL usaria a collation do banco).
+- **`created_at`** em milissegundos (`DATETIME(3)`); o original guardava microssegundos.
+- **O texto acima dos 65.535 bytes do `TEXT` do MySQL** (nome do fornecedor, histórico) vira ERRO; o `text` do PostgreSQL não tem limite. Nenhum Razão real chega perto.
+- **Tela:** a exportação de lançamentos em CSV e TXT (a rota do original já tinha), o diagnóstico da leitura e a frase do ERRO; o detalhe e a conciliação FIFO em diálogos, como lá.
+
+**Achados sobre o original (reproduzidos de propósito):**
+
+- **O último fornecedor de cada arquivo nunca é conciliado.** A sessão síncrona tem `autoflush=False`: os lançamentos do último fornecedor ainda não foram gravados quando a conciliação FIFO os procura. Ele sai com 0 notas pendentes e parciais, e as compras dele sem status, com o saldo igual ao valor e nada pago (a tela mostra "Pendente" no FIFO, pelo `or "PENDENTE"`, e as compras pendentes dele aparecem). Visto no gabarito, no ensaio e na carga.
+- **Fora o último, a conciliação e o recálculo da posição leem os valores do banco.** Os objetos gravados já foram soltos pela sessão (a referência fraca do mapa de identidade), e a consulta os relê: os valores voltam arredondados pela coluna (meio para longe do zero), enquanto a primeira conta arredondava meio para par (`quantize`). Só muda com valor de mais de 2 casas (a IA pode devolver), e o porte faz igual.
+- **`cp_conciliacao` e `cp_divergencia` nunca são gravadas.** A conciliação FIFO só escreve na compra; nada cria divergência. A aba "Divergências" do original sempre aparece vazia para arquivos novos, mesmo com fornecedores marcados com `divergencia_calculo` (que só aparecem no ícone da lista, na planilha "Divergências" e no detalhe).
+- **O CNPJ do fornecedor (`cp_fornecedor.cnpj`) nunca é preenchido**: a coluna "CNPJ" da planilha sai sempre vazia.
+- **O reenvio do arquivo em processamento reprocessava em paralelo** (a divergência acima). E o reenvio que reprocessa mantém o nome do primeiro envio.
+- **A frase do ERRO esconde o motivo** (o formato não suportado, por exemplo).
+- **O processamento imprime emojis com `print`** (`conciliacao_intel.py`): num servidor com saída em cp1252 (Windows), o primeiro `print` levanta `UnicodeEncodeError` e todo arquivo vira ERRO. Na produção (Linux, UTF-8) não acontece.
+- **A divergência de total usa a palavra "PDF"** também para a planilha ("débito: PDF declara …").
+
+**Precisam de decisão:**
+
+- **Corrigir o último fornecedor sem conciliação?** É claramente um defeito (a compra dele não mostra o que foi pago). Corrigir é uma linha no porte (conciliar todos) e mudaria a saída de quase todo processamento do gabarito no último fornecedor.
+- **Gravar as divergências?** O original lê `cp_divergencia` mas nunca a grava; a aba "Divergências" fica vazia. Opções: deixar como está (porte fiel), esconder a aba, ou gravar uma divergência por fornecedor com `divergencia_calculo` (o total declarado que não fecha).
+- **Preencher o CNPJ do fornecedor** (o leitor acha o CNPJ do histórico, `cnpj_historico`), para a coluna da planilha não sair vazia?
+
+**Ensaio no banco local:** `scripts/contabil-core/ensaio-concilpro.ts`, com 42 conferências, rodado 3 vezes seguidas. Percorre a planilha inventada (cinco fornecedores: nota paga e parcial, adiantamento, pagamento a maior, sem movimento e total que não fecha) do envio ao CONCLUIDO, o arquivo em disco, o reenvio em processamento (não reprocessa), os fornecedores com o filtro e o `skip`/`limit`, o resumo, o detalhe, a conciliação FIFO, as divergências, as quatro exportações (com o cabeçalho azul e o TXT do layout), o arquivo repetido recusado, o PDF fictício lido pelas colunas, o PDF que só a IA leria com a IA desligada (CONCLUIDO sem fornecedores, com a frase de onde ligar) e reenviado (reprocessa), o ZIP que não é planilha (ERRO com a recusa do leitor) e reenviado, o processamento parado (ERRO depois do prazo, e o reenvio reprocessa), o isolamento entre escritórios e empresas, o CHECK do status e a unicidade (empresa, hash) e, no fim, a exclusão da empresa com os arquivos em disco.
+
+```
+node scripts/local/com-banco-local.mjs npx tsx --require ./scripts/contabil-core/sem-server-only.cjs scripts/contabil-core/ensaio-concilpro.ts
+```
+
+**Rotas:** `api/contabil-core/concilpro/route.test.ts`, 9 testes (401 nas 10 rotas sem sessão, sem chegar ao serviço; "ver" lê e exporta e "agir" envia; a empresa e os ids conferidos; as chaves de cada consulta; o 404 com a frase do original e o erro que não vaza; o envio auditado com o processamento depois da resposta e o repetido sem processar; o 400 do já importado e o 413; as exportações como anexo, sem cache e com `nosniff`; as ações auditadas iguais às do serviço e do catálogo da auditoria).
+
+**Conferência com arquivos reais** (IA desligada, só contagens, nada no git): os 162 PDFs e planilhas de Downloads (até 3 MB) processados do envio ao gravado, no original (pelo `_processar_arquivo_background`, no SQLite com as regras do PostgreSQL) e no porte (`lerRazaoDeFornecedores` e `gravacaoDoRazao`), **todos iguais**: 8 com fornecedores (241 fornecedores e 14.721 lançamentos, iguais campo a campo, com a conciliação FIFO e a posição), 109 CONCLUIDO sem fornecedores e 45 ERRO (aqui com a frase da recusa do leitor; lá com a genérica).
+
+- **Achado no porte da D3a, corrigido:** dois PDFs reais (que não são Razão) derrubavam a leitura no porte e não no original. O histórico repetido com hífen ("FÉRIAS - PERÍODO …") ia para uma expressão regular com a flag `u`, em que o hífen escapado (`\-`, o `re.escape` do Python) é erro de sintaxe. `escaparRegex` (`concilpro/leitor.ts`) não escapa mais o hífen (fora de uma classe ele não precisa). O gabarito da D3a continua igual (nenhum caso tinha hífen repetido), e o teste novo está em `servico.test.ts`.

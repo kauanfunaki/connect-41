@@ -32,6 +32,15 @@
 //   (a aplicação APLICADA ou DESATUALIZADA igual à do original, pelo hash recalculado lá) e
 //   `arquivoDoDocumento`.
 //
+// Bloco D (Fase D3b, 30/11/2026), também por empresa, o ConcilPro (as linhas puladas pelas travas, pela
+// mesma `puladasDoConcilpro`, ficam fora da conta e aparecem como informação):
+// - contagem das cinco tabelas;
+// - cada linha campo a campo pelo id `uuid5` (dinheiro com 2 casas, datas de calendário, instantes em UTC,
+//   booleanos e nulos como estão, as referências pelo `uuid5` e o id do original em `ordem`);
+// - os serviços do Connect (`servidor/concilpro.ts`) abrindo o que veio, contra a mesma resposta das rotas
+//   do original (`src/api/v1/concilpro.py`) montada aqui com as linhas de lá: a lista de arquivos, o resumo,
+//   os fornecedores (na ordem do valor a pagar), o detalhe, a conciliação FIFO e as divergências abertas.
+//
 // Variáveis: CARGA_ORIGEM_URL, CARGA_ORIGEM_SSL, CARGA_TENANT_ID e DATABASE_URL, como na carga.
 //   npx tsx --require ./scripts/contabil-core/sem-server-only.cjs scripts/contabil-core/conferir-carga.ts [--dominio=<pasta>]
 //
@@ -42,10 +51,14 @@ import { join } from "node:path";
 import pg from "pg";
 import { getPrisma } from "../../src/lib/prisma";
 import { gerarArquivoDoDominio } from "../../src/lib/contabil-core/servidor/exportacao";
-import { arquivoDoComprovante as arquivoNoOriginal, digitos, jsonDoOriginal, mesmoJson, puladasPelasTravas, sha256Hex, type LinhasDoBlocoC } from "../../src/lib/contabil-core/carga/mapear";
+import {
+  arquivoDoComprovante as arquivoNoOriginal, COLUNAS_DO_CONCILPRO, digitos, idDoConcilpro, jsonDoOriginal, mesmoJson, puladasDoConcilpro, puladasPelasTravas, rotuloDoConcilpro, sha256Hex,
+  type LinhasDoBlocoC, type LinhasDoConcilpro, type TabelaDoConcilpro,
+} from "../../src/lib/contabil-core/carga/mapear";
 import { hashDaClassificacao } from "../../src/lib/contabil-core/cartoes/servico";
 import { texto as textoDec } from "../../src/lib/contabil-core/motor/decimal";
 import { listarNotas } from "../../src/lib/contabil-core/servidor/notas";
+import * as servicosDoConcilpro from "../../src/lib/contabil-core/servidor/concilpro";
 import { arquivoDoComprovante, listarComprovantes } from "../../src/lib/contabil-core/servidor/comprovantes";
 import { listarCartoes, listarFaturas, listarLancamentos } from "../../src/lib/contabil-core/servidor/cartoes";
 import { arquivoDoDocumento, obterDistribuicao } from "../../src/lib/contabil-core/servidor/faturas";
@@ -53,7 +66,7 @@ import { lerArquivo as lerArquivoDoComprovante } from "../../src/lib/contabil-co
 import { lerArquivo as lerPdfDaFatura } from "../../src/lib/contabil-core/servidor/originaisFaturas";
 import { evidenciaDoExtrato, hashJson, type TransacaoDaRevisao } from "../../src/lib/contabil-core/conciliacao/revisao";
 import { identidadeDoExtrato } from "../../src/lib/contabil-core/conciliacao/financeiro";
-import { dec, reescala } from "../../src/lib/contabil-core/motor/decimal";
+import { compara, dec, reescala, soma, subtrai, type Dec } from "../../src/lib/contabil-core/motor/decimal";
 import { dia } from "../../src/lib/contabil-core/servidor/base";
 import { lerExtrato, obterRevisao } from "../../src/lib/contabil-core/servidor/revisao";
 import { obterAnalise, originalDoDocumento } from "../../src/lib/contabil-core/servidor/financeiro";
@@ -471,6 +484,214 @@ async function conferirDocumentos(q: Consulta, empresaId: string) {
   placar("PDFs baixados por arquivoDoDocumento", s.pdfs[0], s.pdfs[1]);
 }
 
+// ─── Bloco D (D3b): o ConcilPro ─────────────────────────────────────────────
+
+/** Como cada coluna do ConcilPro se compara. `ref:<tabela>` é o `uuid5` da linha referenciada; `ordem`, o id do original. */
+type TipoD = "texto" | "dinheiro" | "inteiro" | "logico" | "dia" | "instante" | "ordem" | `ref:${TabelaDoConcilpro}`;
+type CampoD = [coluna: string, connect: string, tipo: TipoD];
+
+const TABELAS_DO_CONCILPRO: { tabela: TabelaDoConcilpro; chave: keyof LinhasDoConcilpro; modelo: string; campos: CampoD[] }[] = [
+  {
+    tabela: "cp_arquivo", chave: "arquivos", modelo: "coreConcilproArquivo",
+    campos: [
+      ["empresa_id", "empresaId", "texto"], ["nome_arquivo", "nomeArquivo", "texto"], ["hash_arquivo", "hashArquivo", "texto"], ["empresa", "empresaDoRazao", "texto"],
+      ["cnpj_empresa", "cnpjDoRazao", "texto"], ["total_fornecedores", "totalFornecedores", "inteiro"], ["total_lancamentos", "totalLancamentos", "inteiro"],
+      ["data_inicio", "dataInicio", "dia"], ["data_fim", "dataFim", "dia"], ["status", "status", "texto"], ["mensagem_erro", "mensagemErro", "texto"], ["created_at", "createdAt", "instante"],
+    ],
+  },
+  {
+    tabela: "cp_fornecedor", chave: "fornecedores", modelo: "coreConcilproFornecedor",
+    campos: [
+      ["empresa_id", "empresaId", "texto"], ["arquivo_origem_id", "arquivoId", "ref:cp_arquivo"], ["id", "ordem", "ordem"], ["codigo_conta", "codigoConta", "texto"],
+      ["conta_contabil", "contaContabil", "texto"], ["nome_fornecedor", "nomeFornecedor", "texto"], ["cnpj", "cnpj", "texto"], ["saldo_anterior", "saldoAnterior", "dinheiro"],
+      ["saldo_anterior_tipo", "saldoAnteriorTipo", "texto"], ["total_debito", "totalDebito", "dinheiro"], ["total_credito", "totalCredito", "dinheiro"],
+      ["saldo_final", "saldoFinal", "dinheiro"], ["saldo_final_tipo", "saldoFinalTipo", "texto"], ["status_pagamento", "statusPagamento", "texto"],
+      ["valor_a_pagar", "valorAPagar", "dinheiro"], ["qtd_nfs_pendentes", "qtdNfsPendentes", "inteiro"], ["qtd_nfs_parciais", "qtdNfsParciais", "inteiro"],
+      ["divergencia_calculo", "divergenciaCalculo", "logico"], ["mensagem_erro", "mensagemErro", "texto"], ["created_at", "createdAt", "instante"],
+    ],
+  },
+  {
+    tabela: "cp_lancamento", chave: "lancamentos", modelo: "coreConcilproLancamento",
+    campos: [
+      ["empresa_id", "empresaId", "texto"], ["fornecedor_id", "fornecedorId", "ref:cp_fornecedor"], ["id", "ordem", "ordem"], ["data_lancamento", "dataLancamento", "dia"],
+      ["lote", "lote", "texto"], ["historico", "historico", "texto"], ["conta_partida", "contaPartida", "texto"], ["valor_debito", "valorDebito", "dinheiro"],
+      ["valor_credito", "valorCredito", "dinheiro"], ["saldo_apos_lancamento", "saldoAposLancamento", "dinheiro"], ["saldo_tipo", "saldoTipo", "texto"],
+      ["tipo_operacao", "tipoOperacao", "texto"], ["numero_nf", "numeroNf", "texto"], ["cnpj_historico", "cnpjHistorico", "texto"],
+      ["valor_pago_parcial", "valorPagoParcial", "dinheiro"], ["valor_saldo", "valorSaldo", "dinheiro"], ["status_pagamento", "statusPagamento", "texto"],
+      ["classificado_por_ia", "classificadoPorIa", "logico"], ["created_at", "createdAt", "instante"],
+    ],
+  },
+  {
+    tabela: "cp_conciliacao", chave: "conciliacoes", modelo: "coreConcilproConciliacao",
+    campos: [
+      ["empresa_id", "empresaId", "texto"], ["fornecedor_id", "fornecedorId", "ref:cp_fornecedor"], ["lancamento_credito_id", "lancamentoCreditoId", "ref:cp_lancamento"],
+      ["lancamento_debito_id", "lancamentoDebitoId", "ref:cp_lancamento"], ["valor_conciliado", "valorConciliado", "dinheiro"], ["metodo_match", "metodoMatch", "texto"],
+      ["confianca", "confianca", "inteiro"], ["observacao", "observacao", "texto"], ["created_at", "createdAt", "instante"],
+    ],
+  },
+  {
+    tabela: "cp_divergencia", chave: "divergencias", modelo: "coreConcilproDivergencia",
+    campos: [
+      ["empresa_id", "empresaId", "texto"], ["fornecedor_id", "fornecedorId", "ref:cp_fornecedor"], ["lancamento_id", "lancamentoId", "ref:cp_lancamento"], ["id", "ordem", "ordem"],
+      ["tipo", "tipo", "texto"], ["severidade", "severidade", "texto"], ["descricao", "descricao", "texto"], ["valor_esperado", "valorEsperado", "dinheiro"],
+      ["valor_encontrado", "valorEncontrado", "dinheiro"], ["diferenca", "diferenca", "dinheiro"], ["resolvido", "resolvido", "logico"],
+      ["observacao_resolucao", "observacaoResolucao", "texto"], ["created_at", "createdAt", "instante"],
+    ],
+  },
+];
+
+function mesmoValorD(tipo: TipoD, o: unknown, c: unknown): boolean {
+  if (tipo.startsWith("ref:")) return (o === null || o === undefined ? null : idDoConcilpro(tipo.slice(4) as TabelaDoConcilpro, o)) === (c ?? null);
+  if (tipo === "ordem") return Number(o) === Number(c);
+  if (tipo === "dia") return (o ?? null) === (c === null || c === undefined ? null : dia(c as Date));
+  if (o === null || o === undefined || c === null || c === undefined) return (o ?? null) === (c ?? null);
+  return mesmoValor(tipo as Tipo, o, c);
+}
+
+/** Dinheiro em texto com 2 casas (o `Decimal(15,2)` dos dois lados, e o que os serviços devolverem). */
+const centavos = (v: unknown) => (v === null || v === undefined ? null : textoDec(reescala(dec(String(v)), -2)));
+
+/** A lista que um serviço devolveu, direta ou dentro de uma das chaves (a forma exata é a do serviço). */
+function listaDe(v: unknown, ...chaves: string[]): Record<string, unknown>[] {
+  if (Array.isArray(v)) return v as Record<string, unknown>[];
+  for (const k of chaves) {
+    const x = (v as Record<string, unknown> | null)?.[k];
+    if (Array.isArray(x)) return x as Record<string, unknown>[];
+  }
+  return [];
+}
+
+/** `ORDER BY valor_a_pagar DESC` do PostgreSQL (o nulo PRIMEIRO), com o desempate pela ordem de gravação (o id). */
+function porValorAPagar(a: Record<string, unknown>, b: Record<string, unknown>): number {
+  const va = a.valor_a_pagar;
+  const vb = b.valor_a_pagar;
+  if (va === null || va === undefined || vb === null || vb === undefined) {
+    if ((va ?? null) === (vb ?? null)) return Number(a.id) - Number(b.id);
+    return va === null || va === undefined ? -1 : 1;
+  }
+  return compara(dec(String(vb)), dec(String(va))) || Number(a.id) - Number(b.id);
+}
+
+const porDataEOrdem = (a: Record<string, unknown>, b: Record<string, unknown>) => String(a.data_lancamento).localeCompare(String(b.data_lancamento)) || Number(a.id) - Number(b.id);
+
+async function conferirConcilpro(q: Consulta, empresaId: string) {
+  const lidas = {} as LinhasDoConcilpro;
+  for (const t of TABELAS_DO_CONCILPRO) {
+    lidas[t.chave] = await q(`SELECT ${COLUNAS_DO_CONCILPRO[t.tabela]} FROM ${t.tabela} WHERE empresa_id = $1 ORDER BY id`, [empresaId]);
+  }
+  const puladas = puladasDoConcilpro(lidas);
+  if (puladas.size) console.log(`  info   ${puladas.size} linha(s) do ConcilPro puladas pelas travas do Connect (o motivo está no relatório da carga)`);
+  const esperadas = (t: (typeof TABELAS_DO_CONCILPRO)[number]) => lidas[t.chave].filter((l) => !puladas.has(rotuloDoConcilpro(t.tabela, l.id)));
+
+  for (const t of TABELAS_DO_CONCILPRO) {
+    const linhas = await delegado(t.modelo).findMany({ where: { empresaId } });
+    const porId = new Map(linhas.map((c) => [String(c.id), c]));
+    const origem = esperadas(t);
+    const n = lidas[t.chave].length - origem.length;
+    confere(`${t.tabela}${n ? ` (${n} pulada(s))` : ""}`, { total: origem.length }, { total: linhas.length });
+    let iguais = 0;
+    for (const o of origem) {
+      const c = porId.get(idDoConcilpro(t.tabela, o.id));
+      if (c && t.campos.every(([coluna, connect, tipo]) => mesmoValorD(tipo, o[coluna], c[connect]))) iguais++;
+    }
+    placar(`${t.tabela}: campos valor a valor`, iguais, origem.length);
+  }
+
+  const s = servicosDoConcilpro;
+  const c = { tenantId, empresaId };
+  const ok = (r: { ok: boolean; valor?: unknown }) => (r.ok ? r.valor : null);
+  const arquivosD = TABELAS_DO_CONCILPRO[0];
+  const arquivos = esperadas(arquivosD);
+  const fornecedores = esperadas(TABELAS_DO_CONCILPRO[1]);
+  const lancamentos = esperadas(TABELAS_DO_CONCILPRO[2]);
+  const divergencias = esperadas(TABELAS_DO_CONCILPRO[4]);
+
+  // `listar_arquivos`: os da empresa, do mais novo ao mais velho.
+  const ordemDosArquivos = [...arquivos].sort((a, b) => new Date(b.created_at as Date).getTime() - new Date(a.created_at as Date).getTime() || Number(b.id) - Number(a.id));
+  const listados = listaDe(ok(await s.listarArquivos(c)), "arquivos", "itens").map((x) => String(x.id));
+  const mesmaOrdem = JSON.stringify(listados) === JSON.stringify(ordemDosArquivos.map((l) => idDoConcilpro("cp_arquivo", l.id)));
+  placar("arquivos listados por listarArquivos (na ordem do original)", mesmaOrdem ? 1 : 0, 1, `${ordemDosArquivos.length} arquivo(s)`);
+
+  const r = { resumos: 0, listas: 0, detalhes: 0, fifo: 0, divergencias: 0, comFornecedores: 0 };
+  for (const a of arquivos) {
+    const arquivoId = idDoConcilpro("cp_arquivo", a.id);
+    const doArquivo = fornecedores.filter((f) => String(f.arquivo_origem_id) === String(a.id));
+    // `obter_resumo`: as contagens pelo status e a soma do valor a pagar.
+    const conta = (status: string) => doArquivo.filter((f) => f.status_pagamento === status).length;
+    const esperado = {
+      totalFornecedores: doArquivo.length,
+      totalLancamentos: a.total_lancamentos ?? null,
+      quitados: conta("QUITADO"), emAberto: conta("EM_ABERTO"), adiantados: conta("ADIANTADO"), semMovimento: conta("SEM_MOVIMENTO"),
+      comDivergencia: doArquivo.filter((f) => f.divergencia_calculo === true).length,
+      valorTotalAPagar: textoDec(reescala(doArquivo.reduce<Dec>((t, f) => (f.valor_a_pagar === null || f.valor_a_pagar === undefined ? t : soma(t, dec(String(f.valor_a_pagar)))), dec("0.00")), -2)),
+    };
+    const resumo = ok(await s.resumoDoArquivo(c, arquivoId)) as Record<string, Record<string, unknown>> | null;
+    const e = resumo?.estatisticas ?? {};
+    const obtido = {
+      totalFornecedores: e.totalFornecedores, totalLancamentos: e.totalLancamentos ?? null,
+      quitados: e.fornecedoresQuitados, emAberto: e.fornecedoresEmAberto, adiantados: e.fornecedoresAdiantados, semMovimento: e.fornecedoresSemMovimento,
+      comDivergencia: e.fornecedoresComDivergencia, valorTotalAPagar: centavos(e.valorTotalAPagar),
+    };
+    if (JSON.stringify(esperado) === JSON.stringify(obtido)) r.resumos++;
+
+    // `listar_fornecedores`: pelo valor a pagar, decrescente.
+    const ordem = [...doArquivo].sort(porValorAPagar).map((f) => idDoConcilpro("cp_fornecedor", f.id));
+    const lista = listaDe(ok(await s.listarFornecedores(c, { arquivoId })), "fornecedores", "itens").map((x) => String(x.id));
+    if (JSON.stringify(ordem) === JSON.stringify(lista)) r.listas++;
+
+    // `listar_divergencias`: as não resolvidas (`resolvido IS false`) dos fornecedores do arquivo.
+    const abertas = divergencias.filter((d) => d.resolvido === false && doArquivo.some((f) => String(f.id) === String(d.fornecedor_id))).map((d) => idDoConcilpro("cp_divergencia", d.id));
+    const listadas = listaDe(ok(await s.listarDivergencias(c, arquivoId)), "divergencias", "itens").map((x) => String(x.id));
+    if (JSON.stringify(abertas) === JSON.stringify(listadas)) r.divergencias++;
+
+    for (const f of doArquivo) {
+      r.comFornecedores++;
+      const fornecedorId = idDoConcilpro("cp_fornecedor", f.id);
+      const dele = lancamentos.filter((l) => String(l.fornecedor_id) === String(f.id)).sort(porDataEOrdem);
+      // `obter_fornecedor_detalhado`: as compras com saldo e todos os lançamentos, pela data.
+      const pendentes = dele.filter((l) => l.tipo_operacao === "COMPRA" && l.valor_saldo !== null && compara(dec(String(l.valor_saldo)), dec("0")) > 0);
+      const detalhe = ok(await s.fornecedorDetalhado(c, fornecedorId)) as Record<string, unknown> | null;
+      const ids = (xs: Record<string, unknown>[]) => xs.map((x) => String(x.id));
+      if (
+        detalhe &&
+        JSON.stringify(ids(listaDe(detalhe, "comprasPendentes"))) === JSON.stringify(pendentes.map((l) => idDoConcilpro("cp_lancamento", l.id))) &&
+        JSON.stringify(ids(listaDe(detalhe, "todosLancamentos"))) === JSON.stringify(dele.map((l) => idDoConcilpro("cp_lancamento", l.id)))
+      ) r.detalhes++;
+
+      // `conciliacao_fifo_detalhada`: cada compra, com o pago e o saldo gravados e o rastro dos pagamentos.
+      const compras = dele.filter((l) => l.tipo_operacao === "COMPRA");
+      const saldo = new Map(compras.map((l) => [String(l.id), reescala(dec(String(l.valor_credito ?? "0")), -2)]));
+      const rastro = new Map<string, string[]>(compras.map((l) => [String(l.id), []]));
+      for (const p of dele.filter((l) => l.tipo_operacao === "PAGAMENTO")) {
+        let restante = reescala(dec(String(p.valor_debito ?? "0")), -2);
+        for (const compra of compras) {
+          const s0 = saldo.get(String(compra.id))!;
+          if (compara(s0, dec("0")) <= 0) continue;
+          if (compara(restante, dec("0")) <= 0) break;
+          const aplicado = compara(restante, s0) < 0 ? restante : s0;
+          saldo.set(String(compra.id), subtrai(s0, aplicado));
+          restante = subtrai(restante, aplicado);
+          rastro.get(String(compra.id))!.push(`${p.data_lancamento}|${textoDec(aplicado)}|${textoDec(saldo.get(String(compra.id))!)}`);
+        }
+      }
+      const esperadoFifo = compras.map((l) => ({
+        numeroNf: l.numero_nf || "—", valorTotal: centavos(l.valor_credito ?? "0"), valorPago: centavos(l.valor_pago_parcial ?? "0"),
+        valorSaldo: centavos(l.valor_saldo ?? "0"), status: l.status_pagamento || "PENDENTE", pagamentos: rastro.get(String(l.id)),
+      }));
+      const obtidoFifo = listaDe(ok(await s.conciliacaoFifo(c, fornecedorId)), "conciliacao", "itens").map((x) => ({
+        numeroNf: x.numeroNf, valorTotal: centavos(x.valorTotal), valorPago: centavos(x.valorPago), valorSaldo: centavos(x.valorSaldo), status: x.status,
+        pagamentos: listaDe(x.pagamentos).map((p) => `${String(p.dataPagamento ?? "").slice(0, 10)}|${centavos(p.valorPago)}|${centavos(p.saldoRestante)}`),
+      }));
+      if (JSON.stringify(esperadoFifo) === JSON.stringify(obtidoFifo)) r.fifo++;
+    }
+  }
+  placar("resumos abertos por resumoDoArquivo (contagens pelo status e valor a pagar)", r.resumos, arquivos.length);
+  placar("fornecedores listados por listarFornecedores (na ordem do valor a pagar)", r.listas, arquivos.length);
+  placar("divergências abertas listadas por listarDivergencias", r.divergencias, arquivos.length);
+  placar("fornecedores abertos por fornecedorDetalhado (compras pendentes e lançamentos, na ordem)", r.detalhes, r.comFornecedores);
+  placar("conciliações FIFO por conciliacaoFifo (pago, saldo, status e o rastro dos pagamentos)", r.fifo, r.comFornecedores);
+}
+
 async function main() {
   const origem = new pg.Client({ connectionString: origemUrl, ssl: process.env.CARGA_ORIGEM_SSL === "1" ? { rejectUnauthorized: true } : undefined });
   await origem.connect();
@@ -530,6 +751,7 @@ async function main() {
 
       await conferirConciliacao(q, e.id);
       await conferirDocumentos(q, e.id);
+      await conferirConcilpro(q, e.id);
 
       if (pastaDominio) {
         for (const nome of readdirSync(pastaDominio).filter((n) => n.endsWith(".txt"))) {

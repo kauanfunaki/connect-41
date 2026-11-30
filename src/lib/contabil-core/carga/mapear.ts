@@ -16,8 +16,12 @@
 //   `hashes_apoio`, ids das sugestões) continuam valendo. Ver `jsonDoOriginal`.
 // - Pessoa em coluna obrigatória (`criadoPorId`, `confirmadoPorId`) sem par no Connect: ver
 //   `pessoaObrigatoria`.
+//
+// Bloco C (Fase C4, 25/11/2026) e Bloco D (Fase D3b, 30/11/2026, o ConcilPro, com os ids inteiros do
+// original virando `uuid5`): também no fim do arquivo.
 
 import { createHash } from "node:crypto";
+import { uuid5 } from "../cartoes/servico";
 import {
   agenciaChave, codigoAtivo, contraparteChaveAtiva, decisaoSemRegra, hashAtivo, regraChaveAtiva,
   registroChaveAtiva, registroChavePadraoAtiva, revisaoChaveAtiva,
@@ -589,5 +593,217 @@ export function puladasPelasTravas(b: LinhasDoBlocoC): Map<string, string> {
     pular(l, dataForaDoMysql(l, []));
   }
   unicas(b.distribuicoes, "da distribuição por fatura", (l) => [l.fatura_id]);
+  return puladas;
+}
+
+// ─── Bloco D: o ConcilPro (Fase D3b, 30/11/2026) ────────────────────────────
+//
+// O arquivo do Razão de fornecedores, os fornecedores, os lançamentos, a conciliação compra × pagamento e
+// as divergências (`cp_arquivo`, `cp_fornecedor`, `cp_lancamento`, `cp_conciliacao`, `cp_divergencia`).
+// - No original os ids são INTEIROS sequenciais. No Connect o id é o `uuid5` fixo do id do original
+//   (`idDoConcilpro`), então rodar a carga de novo cai na mesma linha; e o inteiro vai em `ordem`
+//   (fornecedores, lançamentos e divergências), que desempata as listas na ordem de gravação, como a do
+//   disco no PostgreSQL.
+// - O original não guarda o arquivo enviado (só o `hash_arquivo`; os bytes ficavam na memória do envio):
+//   nada vai para o disco, e `storageKey`, `tamanho` e `diagnostico` ficam nulos.
+// - Os instantes do original são `timestamp` SEM fuso (o `datetime.utcnow`): o leitor da carga os pede já
+//   em UTC (`AT TIME ZONE 'UTC'`), para o fuso da máquina não mudar a hora.
+// - Não há coluna de pessoa nem `chaveAtiva`: a única unicidade (empresa, hash do arquivo) é total.
+
+/** O espaço de nomes do `uuid5` dos ids do ConcilPro. Fixo: mudar muda todos os ids da carga. */
+export const NAMESPACE_DO_CONCILPRO = "c0dec0de-d3b0-4c0a-8c01-000000000000";
+
+export type TabelaDoConcilpro = "cp_arquivo" | "cp_fornecedor" | "cp_lancamento" | "cp_conciliacao" | "cp_divergencia";
+
+/** O id no Connect da linha do ConcilPro: `uuid5(NAMESPACE_DO_CONCILPRO, "<tabela>:<id inteiro>")`. */
+export function idDoConcilpro(tabela: TabelaDoConcilpro, id: unknown): string {
+  return uuid5(NAMESPACE_DO_CONCILPRO, `${tabela}:${String(id)}`);
+}
+
+/** "cp_lancamento:42": como a linha do original aparece no relatório e nas travas. */
+export const rotuloDoConcilpro = (tabela: TabelaDoConcilpro, id: unknown) => `${tabela}:${String(id)}`;
+
+const idOuNulo = (tabela: TabelaDoConcilpro, v: unknown) => (v === null || v === undefined ? null : idDoConcilpro(tabela, v));
+const logicoOuNulo = (v: unknown) => (v === null || v === undefined ? null : Boolean(v));
+
+export function concilproArquivo(l: Linha, tenantId: string) {
+  const criado = instante(l.created_at)!;
+  return {
+    id: idDoConcilpro("cp_arquivo", l.id), tenantId, empresaId: String(l.empresa_id),
+    nomeArquivo: String(l.nome_arquivo), hashArquivo: String(l.hash_arquivo),
+    empresaDoRazao: texto(l.empresa), cnpjDoRazao: texto(l.cnpj_empresa),
+    totalFornecedores: inteiroOuNulo(l.total_fornecedores), totalLancamentos: inteiroOuNulo(l.total_lancamentos),
+    dataInicio: diaUtc(l.data_inicio), dataFim: diaUtc(l.data_fim),
+    status: String(l.status), mensagemErro: texto(l.mensagem_erro),
+    // O original não guarda o arquivo: nada em disco (o `diagnostico` nulo vai pela carga, como `Prisma.DbNull`).
+    storageKey: null, tamanho: null,
+    createdAt: criado, updatedAt: criado,
+  };
+}
+
+export function concilproFornecedor(l: Linha, tenantId: string) {
+  const criado = instante(l.created_at)!;
+  return {
+    id: idDoConcilpro("cp_fornecedor", l.id), tenantId, empresaId: String(l.empresa_id),
+    arquivoId: idOuNulo("cp_arquivo", l.arquivo_origem_id), ordem: Number(l.id),
+    codigoConta: String(l.codigo_conta), contaContabil: String(l.conta_contabil), nomeFornecedor: String(l.nome_fornecedor), cnpj: texto(l.cnpj),
+    saldoAnterior: texto(l.saldo_anterior), saldoAnteriorTipo: texto(l.saldo_anterior_tipo),
+    totalDebito: texto(l.total_debito), totalCredito: texto(l.total_credito),
+    saldoFinal: texto(l.saldo_final), saldoFinalTipo: texto(l.saldo_final_tipo),
+    statusPagamento: texto(l.status_pagamento), valorAPagar: texto(l.valor_a_pagar),
+    qtdNfsPendentes: inteiroOuNulo(l.qtd_nfs_pendentes), qtdNfsParciais: inteiroOuNulo(l.qtd_nfs_parciais),
+    divergenciaCalculo: logicoOuNulo(l.divergencia_calculo), mensagemErro: texto(l.mensagem_erro),
+    createdAt: criado, updatedAt: instante(l.updated_at) ?? criado,
+  };
+}
+
+export function concilproLancamento(l: Linha, tenantId: string) {
+  return {
+    id: idDoConcilpro("cp_lancamento", l.id), tenantId, empresaId: String(l.empresa_id),
+    fornecedorId: idDoConcilpro("cp_fornecedor", l.fornecedor_id), ordem: Number(l.id),
+    dataLancamento: diaUtc(l.data_lancamento)!, lote: texto(l.lote), historico: String(l.historico), contaPartida: texto(l.conta_partida),
+    valorDebito: texto(l.valor_debito), valorCredito: texto(l.valor_credito),
+    saldoAposLancamento: texto(l.saldo_apos_lancamento), saldoTipo: texto(l.saldo_tipo),
+    tipoOperacao: texto(l.tipo_operacao), numeroNf: texto(l.numero_nf), cnpjHistorico: texto(l.cnpj_historico),
+    valorPagoParcial: texto(l.valor_pago_parcial), valorSaldo: texto(l.valor_saldo),
+    statusPagamento: texto(l.status_pagamento), classificadoPorIa: logicoOuNulo(l.classificado_por_ia),
+    createdAt: instante(l.created_at)!,
+  };
+}
+
+export function concilproConciliacao(l: Linha, tenantId: string) {
+  return {
+    id: idDoConcilpro("cp_conciliacao", l.id), tenantId, empresaId: String(l.empresa_id),
+    fornecedorId: idDoConcilpro("cp_fornecedor", l.fornecedor_id),
+    lancamentoCreditoId: idOuNulo("cp_lancamento", l.lancamento_credito_id), lancamentoDebitoId: idOuNulo("cp_lancamento", l.lancamento_debito_id),
+    valorConciliado: String(l.valor_conciliado), metodoMatch: texto(l.metodo_match), confianca: inteiroOuNulo(l.confianca),
+    observacao: texto(l.observacao),
+    createdAt: instante(l.created_at)!,
+  };
+}
+
+export function concilproDivergencia(l: Linha, tenantId: string) {
+  return {
+    id: idDoConcilpro("cp_divergencia", l.id), tenantId, empresaId: String(l.empresa_id),
+    fornecedorId: idOuNulo("cp_fornecedor", l.fornecedor_id), lancamentoId: idOuNulo("cp_lancamento", l.lancamento_id), ordem: Number(l.id),
+    tipo: String(l.tipo), severidade: texto(l.severidade), descricao: String(l.descricao),
+    valorEsperado: texto(l.valor_esperado), valorEncontrado: texto(l.valor_encontrado), diferenca: texto(l.diferenca),
+    resolvido: logicoOuNulo(l.resolvido), observacaoResolucao: texto(l.observacao_resolucao),
+    createdAt: instante(l.created_at)!,
+  };
+}
+
+/**
+ * As colunas do ConcilPro que a carga e a conferência leem. Os instantes são `timestamp` SEM fuso no original (o `datetime.utcnow`): vêm
+ * pedidos em UTC, senão o `pg` os leria no fuso da máquina.
+ */
+const UTC_DO_ORIGINAL = (c: string) => `${c} AT TIME ZONE 'UTC' AS ${c}`;
+export const COLUNAS_DO_CONCILPRO = {
+  cp_arquivo: `id, empresa_id, nome_arquivo, hash_arquivo, empresa, cnpj_empresa, total_fornecedores, total_lancamentos, data_inicio, data_fim, status, mensagem_erro, ${UTC_DO_ORIGINAL("created_at")}`,
+  cp_fornecedor:
+    "id, empresa_id, arquivo_origem_id, codigo_conta, conta_contabil, nome_fornecedor, cnpj, saldo_anterior, saldo_anterior_tipo, total_debito, total_credito, " +
+    `saldo_final, saldo_final_tipo, status_pagamento, valor_a_pagar, qtd_nfs_pendentes, qtd_nfs_parciais, divergencia_calculo, mensagem_erro, ${UTC_DO_ORIGINAL("created_at")}, ${UTC_DO_ORIGINAL("updated_at")}`,
+  cp_lancamento:
+    "id, empresa_id, fornecedor_id, data_lancamento, lote, historico, conta_partida, valor_debito, valor_credito, saldo_apos_lancamento, saldo_tipo, tipo_operacao, " +
+    `numero_nf, cnpj_historico, valor_pago_parcial, valor_saldo, status_pagamento, classificado_por_ia, ${UTC_DO_ORIGINAL("created_at")}`,
+  cp_conciliacao: `id, empresa_id, fornecedor_id, lancamento_credito_id, lancamento_debito_id, valor_conciliado, metodo_match, confianca, observacao, ${UTC_DO_ORIGINAL("created_at")}`,
+  cp_divergencia:
+    "id, empresa_id, fornecedor_id, lancamento_id, tipo, severidade, descricao, valor_esperado, valor_encontrado, diferenca, resolvido, observacao_resolucao, " + UTC_DO_ORIGINAL("created_at"),
+} as const;
+
+/** As linhas do ConcilPro de uma empresa, como o original as guarda (pela ordem do id). */
+export type LinhasDoConcilpro = {
+  arquivos: Linha[];
+  fornecedores: Linha[];
+  lancamentos: Linha[];
+  conciliacoes: Linha[];
+  divergencias: Linha[];
+};
+
+export const STATUS_DO_ARQUIVO = ["PROCESSANDO", "CONCLUIDO", "ERRO"];
+/** O `TEXT` do MySQL guarda até 65.535 BYTES; o `text` do PostgreSQL não tem limite. */
+export const TEXT_DO_MYSQL = 65_535;
+
+const bytesUtf8 = (v: unknown) => Buffer.byteLength(String(v), "utf8");
+/** A comparação do índice único com `utf8mb4_unicode_ci`: sem maiúscula, sem acento, sem os espaços do fim. */
+const comoNoMysql = (v: unknown) => String(v).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ +$/, "");
+
+/**
+ * As linhas do ConcilPro que as travas do Connect recusariam, decididas ANTES de gravar, como no Bloco C
+ * (`puladasPelasTravas`): o estado do arquivo fora de PROCESSANDO/CONCLUIDO/ERRO ou nulo
+ * (`ck_core_concilpro_arquivo_status`, NOT NULL), a unicidade (empresa, hash) sob a comparação do MySQL,
+ * o texto acima dos 65.535 bytes do `TEXT`, a data e o instante fora dos anos 1000 a 9999 e o `created_at`
+ * nulo (o Connect exige). As colunas `VARCHAR` e `DECIMAL(15,2)` são as do original e não recusam nada.
+ * Quem depende de uma linha pulada (ou aponta para uma linha que não é desta empresa) cai junto, com o
+ * motivo. A chave do mapa é o rótulo do original ("cp_lancamento:42"). A primeira linha (pelo id) fica; a
+ * que repete a unicidade, não.
+ */
+export function puladasDoConcilpro(c: LinhasDoConcilpro): Map<string, string> {
+  const puladas = new Map<string, string>();
+  const pular = (rotulo: string, motivo: string | null) => {
+    if (!motivo) return;
+    const antes = puladas.get(rotulo);
+    puladas.set(rotulo, antes ? `${antes}; ${motivo}` : motivo);
+  };
+  const texto64k = (l: Linha, colunas: string[]) => {
+    const coluna = colunas.find((k) => l[k] !== null && l[k] !== undefined && bytesUtf8(l[k]) > TEXT_DO_MYSQL);
+    return coluna ? `${coluna} passa dos ${TEXT_DO_MYSQL} bytes do TEXT do MySQL` : null;
+  };
+  const foraDoMysql = (v: Date | null) => !!v && !(v.getTime() >= NO_MYSQL.inicio && v.getTime() < NO_MYSQL.fim);
+  const datas = (l: Linha, dias: string[], instantes: string[]) => {
+    for (const k of dias) if (foraDoMysql(diaUtc(l[k]))) return `${k} fora do que o MySQL guarda (anos 1000 a 9999)`;
+    for (const k of instantes) if (foraDoMysql(instante(l[k]))) return `${k} fora do que o MySQL guarda (anos 1000 a 9999)`;
+    return l.created_at === null || l.created_at === undefined ? "created_at nulo (o Connect exige o instante da criação)" : null;
+  };
+  /** A referência tem de ser a uma linha desta empresa que veio (nem pulada, nem de outra empresa). */
+  const ref = (tabela: TabelaDoConcilpro, ids: Set<string>, v: unknown, coluna: string) => {
+    if (v === null || v === undefined) return null;
+    const r = rotuloDoConcilpro(tabela, v);
+    if (!ids.has(String(v))) return `${coluna} aponta para ${r}, que não é desta empresa`;
+    return puladas.has(r) ? `${r} ficou de fora` : null;
+  };
+
+  const vistas = new Set<string>();
+  for (const l of c.arquivos) {
+    const r = rotuloDoConcilpro("cp_arquivo", l.id);
+    const status = l.status === null || l.status === undefined ? null : String(l.status);
+    pular(r, status !== null && STATUS_DO_ARQUIVO.includes(status) ? null : `status do arquivo ${status === null ? "nulo" : "fora da lista"} (ck_core_concilpro_arquivo_status)`);
+    pular(r, texto64k(l, ["mensagem_erro"]));
+    pular(r, datas(l, ["data_inicio", "data_fim"], ["created_at"]));
+    if (puladas.has(r)) continue;
+    const k = JSON.stringify([String(l.empresa_id), comoNoMysql(l.hash_arquivo)]);
+    if (vistas.has(k)) pular(r, "repete a unicidade (empresa, hash do arquivo) de outra linha (o MySQL não diferencia maiúscula)");
+    else vistas.add(k);
+  }
+  const arquivos = new Set(c.arquivos.map((l) => String(l.id)));
+  for (const l of c.fornecedores) {
+    const r = rotuloDoConcilpro("cp_fornecedor", l.id);
+    pular(r, ref("cp_arquivo", arquivos, l.arquivo_origem_id, "arquivo_origem_id"));
+    pular(r, texto64k(l, ["nome_fornecedor", "mensagem_erro"]));
+    pular(r, datas(l, [], ["created_at", "updated_at"]));
+  }
+  const fornecedores = new Set(c.fornecedores.map((l) => String(l.id)));
+  for (const l of c.lancamentos) {
+    const r = rotuloDoConcilpro("cp_lancamento", l.id);
+    pular(r, ref("cp_fornecedor", fornecedores, l.fornecedor_id, "fornecedor_id"));
+    pular(r, texto64k(l, ["historico"]));
+    pular(r, datas(l, ["data_lancamento"], ["created_at"]));
+  }
+  const lancamentos = new Set(c.lancamentos.map((l) => String(l.id)));
+  for (const l of c.conciliacoes) {
+    const r = rotuloDoConcilpro("cp_conciliacao", l.id);
+    pular(r, ref("cp_fornecedor", fornecedores, l.fornecedor_id, "fornecedor_id"));
+    pular(r, ref("cp_lancamento", lancamentos, l.lancamento_credito_id, "lancamento_credito_id"));
+    pular(r, ref("cp_lancamento", lancamentos, l.lancamento_debito_id, "lancamento_debito_id"));
+    pular(r, texto64k(l, ["observacao"]));
+    pular(r, datas(l, [], ["created_at"]));
+  }
+  for (const l of c.divergencias) {
+    const r = rotuloDoConcilpro("cp_divergencia", l.id);
+    pular(r, ref("cp_fornecedor", fornecedores, l.fornecedor_id, "fornecedor_id"));
+    pular(r, ref("cp_lancamento", lancamentos, l.lancamento_id, "lancamento_id"));
+    pular(r, texto64k(l, ["descricao", "observacao_resolucao"]));
+    pular(r, datas(l, [], ["created_at"]));
+  }
   return puladas;
 }

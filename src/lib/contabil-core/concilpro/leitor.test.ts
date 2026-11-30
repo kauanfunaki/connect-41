@@ -27,6 +27,7 @@ import {
   razaoPy,
   registros,
   totaisComoDecimal,
+  type ChamadaIa,
   type Json,
   type Objeto,
   type Regra,
@@ -56,14 +57,16 @@ import {
   parseValor,
   pareceNomeFornecedor,
   preprocessarBloco,
+  avisoDoOrcamento,
   valoresPorColuna,
   type ColunasDoCabecalho,
   type DadosDoBloco,
+  type DiagnosticoDoRazao,
 } from "./leitor";
 import { consolidarLancamentosFornecedor, consolidarTodosFornecedores, serieDaNota } from "./consolidador";
-import { classificarLancamentosIncertos, LIMITES } from "./ia";
-import { conferirChamadas, iaSimulada } from "./gabarito/iaSimulada";
-import { extrairTextoPdf, lerRazaoDeFornecedores, parsearArquivoRazao } from "./razao";
+import { FRASES_DO_ORCAMENTO, LIMITES, ORCAMENTO_DO_RAZAO, OrcamentoDoRazao, semCerca, type LimitesDoOrcamento } from "./ia";
+import { conferirChamadas, gastarSemRegistrar, iaSimulada } from "./gabarito/iaSimulada";
+import { avisoDaClassificacaoPulada, classificarIncertos, extrairTextoPdf, lerRazaoDeFornecedores, parsearArquivoRazao } from "./razao";
 
 /** As divergências deliberadas, contadas caso a caso (ver a "Fase D3a" em docs/CONTABIL-CORE.md). */
 const divergencias = {
@@ -73,7 +76,21 @@ const divergencias = {
   chaveDoEscritorio: 0,
   /** O PDF que não abre: a mensagem é a do pdf.js, com o mesmo prefixo. */
   mensagemDoPdf: 0,
+  // Decisões do Angelo (30/11/2026):
+  /** Cenários em que o cabeçalho do relatório ia à IA no original (decisão 2). */
+  cabecalhoSemIa: 0,
+  /** As chamadas à IA do cabeçalho que o porte não faz (decisão 2). */
+  chamadasDoCabecalho: 0,
+  /** Cenários em que a falha da IA (lote de imagem ou resposta fora do formato) interrompia o arquivo e agora descarta só o bloco (decisão 3). */
+  blocoDescartado: 0,
+  /** Cenários em que a falha era do cabeçalho do relatório e agora não acontece (decisão 2; o bloco seguinte cai na decisão 3). */
+  falhaNoCabecalho: 0,
+  /** Chamadas de classificação com o prazo limitado ao orçamento do arquivo (300 s no lugar de 600 s, decisão 4). */
+  prazoDaClassificacao: 0,
 };
+
+/** Os totais esperados das divergências das decisões do Angelo (30/11/2026), contados no gabarito. */
+const DIVERGENCIAS_DAS_DECISOES = { cabecalhoSemIa: 31, chamadasDoCabecalho: 61, blocoDescartado: 8, falhaNoCabecalho: 2, prazoDaClassificacao: 5 };
 
 const tupla = (j: Json) => (j as { $tupla: Json[] }).$tupla;
 const erro = (f: () => unknown): { tipo: string; mensagem: string } | { ok: unknown } => {
@@ -265,29 +282,38 @@ describe("duplicados e consolidação (gabarito)", () => {
 });
 
 type Config = { chave: boolean; allow: boolean; respostas: Regra[] };
+type Saida = { result?: Json; processado?: Json; error?: { tipo: string; mensagem: string }; diagnostico?: DiagnosticoDoRazao | null };
 
-async function rodar(r: Registro) {
+/**
+ * A leitura inteira como o envio fazia (a mesma de `lerRazaoDeFornecedores`, com o resultado antes da
+ * consolidação à parte), com o orçamento do arquivo num relógio parado. `cabecalho`: as chamadas do original
+ * que o porte não faz mais (gastas antes na IA falsa, sem registrar).
+ */
+async function rodar(r: Registro, cabecalho: readonly ChamadaIa[] = [], respostas?: Regra[], limites: LimitesDoOrcamento = {}) {
   const c = r.args[1] as unknown as Config;
-  const { ia, feitas } = iaSimulada(c.chave, c.respostas);
+  const { ia, feitas } = iaSimulada(c.chave, respostas ?? c.respostas);
+  if (cabecalho.length) await gastarSemRegistrar(ia, feitas, cabecalho);
   const quem = { tenantId: "escritorio-teste", documentosFinanceirosLiberados: c.allow };
-  const saida: { result?: Json; processado?: Json; error?: { tipo: string; mensagem: string } } = {};
+  const orcamento = new OrcamentoDoRazao({ agora: () => 0, ...limites });
+  const saida: Saida = {};
   try {
-    const lido = await parsearArquivoRazao(arquivo(r.args[0]), quem, { ia });
+    const lido = await parsearArquivoRazao(arquivo(r.args[0]), quem, { ia, orcamento });
     saida.result = razaoPy(lido.razao);
+    saida.diagnostico = lido.diagnostico;
     // O que o envio fazia depois (o mesmo de `lerRazaoDeFornecedores`).
     const razao = consolidarTodosFornecedores(lido.razao);
     const incertos = razao.fornecedores.flatMap((f) => f.lancamentos.filter((l) => l.classificacaoIncerta));
-    if (incertos.length) await classificarLancamentosIncertos(incertos, quem, ia);
+    if (incertos.length) await classificarIncertos(incertos, quem, ia, orcamento);
     saida.processado = razaoPy(razao);
   } catch (e) {
     saida.error = { tipo: (e as Error).name, mensagem: (e as Error).message };
   }
-  return { saida, feitas };
+  return { saida, feitas, ia };
 }
 
 const PREFIXO_DO_PDF = "Erro ao extrair texto do PDF: ";
 
-function conferirSaida(obtido: { result?: Json; processado?: Json; error?: { tipo: string; mensagem: string } }, esperado: NonNullable<Registro["sem_ia"]>) {
+function conferirSaida(obtido: Saida, esperado: NonNullable<Registro["sem_ia"]>) {
   if (esperado.error) {
     expect(obtido.error?.tipo).toBe(esperado.error.tipo);
     if (esperado.error.mensagem.startsWith(PREFIXO_DO_PDF) && obtido.error?.mensagem !== esperado.error.mensagem) {
@@ -302,9 +328,29 @@ function conferirSaida(obtido: { result?: Json; processado?: Json; error?: { tip
   expect(projetar(obtido.processado!, processado)).toEqual(processado);
 }
 
-describe("leitura inteira do Razão, com a IA simulada (cenários do gabarito)", () => {
-  const cenarios = registros("razao.cenario");
+/**
+ * As chamadas do original feitas para o cabeçalho do relatório (as linhas antes do primeiro "Conta:"): ele é o
+ * primeiro bloco, então são as primeiras, de texto ou de imagem, sem "Conta:" no texto enviado (o lote de
+ * imagem sem texto também). Decisão do Angelo (30/11/2026): o porte não as faz.
+ */
+function chamadasDoCabecalho(chamadas: readonly ChamadaIa[]): ChamadaIa[] {
+  const saida: ChamadaIa[] = [];
+  for (const c of chamadas) {
+    if (c.tipo === "classificacao" || (c.texto !== null && c.texto.includes("Conta:"))) break;
+    saida.push(c);
+  }
+  return saida;
+}
 
+/** O prazo da chamada no orçamento do arquivo (relógio parado): o do original, limitado aos 300 s do orçamento. */
+const prazoNoOrcamento = (o: ChamadaIa) => Math.min((o.timeout ?? 600) * 1000, ORCAMENTO_DO_RAZAO.segundos * 1000);
+
+const cenarios = registros("razao.cenario");
+const cenario = (nome: string) => cenarios.find((c) => c.nome === nome)!;
+/** O mesmo arquivo e as mesmas respostas, sem a chave da OpenAI: a leitura só pelas colunas. */
+const semIa = (r: Registro) => cenario(r.nome!.replace(/-chave-liberada$/, "-sem-chave-liberada"));
+
+describe("leitura inteira do Razão, com a IA simulada (cenários do gabarito)", () => {
   it("o gabarito traz os cenários de cada ramo", () => {
     expect(cenarios.length).toBeGreaterThan(100);
     expect(cenarios.map((c) => c.nome)).toEqual(
@@ -314,34 +360,67 @@ describe("leitura inteira do Razão, com a IA simulada (cenários do gabarito)",
 
   it.each(cenarios.map((c) => [c.nome!, c] as const))("%s", async (_nome, r) => {
     const c = r.args[1] as unknown as Config;
-    const { saida, feitas } = await rodar(r);
     if (c.chave && !c.allow) {
       // No Connect a chave do escritório desligada não manda nada: a saída é a do original sem a IA.
+      const { saida, feitas } = await rodar(r);
       expect(feitas).toEqual([]);
       conferirSaida(saida, r.sem_ia!);
       if (r.chamadas_ia!.length) divergencias.chaveDoEscritorio++;
       return;
     }
+    const original = r.chamadas_ia!;
+    const cabecalho = chamadasDoCabecalho(original);
+    const { saida, feitas } = await rodar(r, cabecalho);
+    // Decisão 2: o cabeçalho do relatório não vai à IA (as primeiras chamadas do original somem).
+    if (cabecalho.length) {
+      divergencias.cabecalhoSemIa++;
+      divergencias.chamadasDoCabecalho += cabecalho.length;
+    }
+    // Decisão 4: o prazo da classificação passa a ser o que resta do orçamento (300 s), não os 600 s do cliente da OpenAI.
+    divergencias.prazoDaClassificacao += feitas.filter((f) => f.tipo === "classificacao").length;
+    const depois = original.slice(cabecalho.length);
+
+    if (r.error && original.length) {
+      // Decisão 3: a falha da IA que interrompia o arquivo (lote de imagem ou resposta fora do formato)
+      // descarta só o bloco. A saída é a da leitura sem a IA, e as chamadas seguem as do original até a falha.
+      expect(saida.error).toBeUndefined();
+      const irmao = semIa(r);
+      expect(saida.result).toEqual(irmao.result);
+      const processado = totaisComoDecimal(irmao.processado!);
+      expect(projetar(saida.processado!, processado)).toEqual(processado);
+      conferirChamadas(feitas.slice(0, depois.length), depois, prazoNoOrcamento);
+      expect(saida.diagnostico!.avisos).toHaveLength(1);
+      expect(saida.diagnostico!.avisos[0]).toMatch(/^Conta \d+: .*; o bloco ficou de fora\.$/);
+      // A falha do cabeçalho (cinco-paginas-cabecalho-*) também deixa de interromper: ali, quem falha agora é o 2º lote do bloco.
+      if (cabecalho.length === original.length) divergencias.falhaNoCabecalho++;
+      else divergencias.blocoDescartado++;
+      return;
+    }
     conferirSaida(saida, r);
-    conferirChamadas(feitas, r.chamadas_ia!);
+    conferirChamadas(feitas, depois, prazoNoOrcamento);
+    expect(saida.diagnostico?.avisos ?? []).toEqual([]);
   });
 
   it("lerRazaoDeFornecedores é a leitura com a consolidação e a classificação", async () => {
-    const r = cenarios.find((c) => c.nome === "sem-total-chave-liberada")!;
+    const r = cenario("sem-total-chave-liberada");
     const { ia, feitas } = iaSimulada(true, (r.args[1] as unknown as Config).respostas);
-    const lido = await lerRazaoDeFornecedores(arquivo(r.args[0]), { tenantId: "t", documentosFinanceirosLiberados: true }, { ia });
+    const cabecalho = chamadasDoCabecalho(r.chamadas_ia!);
+    await gastarSemRegistrar(ia, feitas, cabecalho);
+    const lido = await lerRazaoDeFornecedores(arquivo(r.args[0]), { tenantId: "t", documentosFinanceirosLiberados: true }, { ia, orcamento: { agora: () => 0 } });
     expect(projetar(razaoPy(lido.razao), totaisComoDecimal(r.processado!))).toEqual(totaisComoDecimal(r.processado!));
-    conferirChamadas(feitas, r.chamadas_ia!);
-    expect(lido.diagnostico).toEqual({ blocos: 3, deterministicos: 1, porTexto: 0, porImagem: 1, descartados: 1, iaIndisponivel: null });
+    conferirChamadas(feitas, r.chamadas_ia!.slice(cabecalho.length), prazoNoOrcamento);
+    // O cabeçalho do relatório não conta como bloco (decisão 2).
+    expect(lido.diagnostico).toEqual({ blocos: 2, deterministicos: 1, porTexto: 0, porImagem: 1, descartados: 0, iaIndisponivel: null, avisos: [], semIaPorOrcamento: 0 });
   });
 
   it("sem a chave, o diagnóstico diz onde ligar e nada vai à IA", async () => {
-    const r = cenarios.find((c) => c.nome === "sem-total-chave-bloqueada")!;
+    const r = cenario("sem-total-chave-bloqueada");
     const { ia, feitas } = iaSimulada(true, []);
     const lido = await lerRazaoDeFornecedores(arquivo(r.args[0]), { tenantId: "t", documentosFinanceirosLiberados: false }, { ia });
     expect(feitas).toEqual([]);
     expect(lido.diagnostico?.iaIndisponivel).toMatch(/Contábil Core › Configurações › Leitura de documentos por IA/);
-    expect(lido.diagnostico?.descartados).toBe(2);
+    expect(lido.diagnostico?.descartados).toBe(1);
+    expect(lido.diagnostico?.avisos).toEqual([]);
   });
 
   it("extrairTextoPdf junta as páginas com texto (no original, sempre falhava com NameError)", async () => {
@@ -361,6 +440,149 @@ describe("leitura inteira do Razão, com a IA simulada (cenários do gabarito)",
 
   afterAll(() => {
     // Cada divergência deliberada, contada.
-    expect(divergencias).toEqual({ naoFinito: 3, chaveDoEscritorio: 31, mensagemDoPdf: 6 });
+    expect(divergencias).toEqual({
+      naoFinito: 3,
+      chaveDoEscritorio: 31,
+      mensagemDoPdf: 6,
+      cabecalhoSemIa: DIVERGENCIAS_DAS_DECISOES.cabecalhoSemIa,
+      chamadasDoCabecalho: DIVERGENCIAS_DAS_DECISOES.chamadasDoCabecalho,
+      blocoDescartado: DIVERGENCIAS_DAS_DECISOES.blocoDescartado,
+      falhaNoCabecalho: DIVERGENCIAS_DAS_DECISOES.falhaNoCabecalho,
+      prazoDaClassificacao: DIVERGENCIAS_DAS_DECISOES.prazoDaClassificacao,
+    });
+  });
+});
+
+// ─── As decisões do Angelo (30/11/2026) ─────────────────────────────────────
+
+/** As respostas da IA falsa com a cerca de markdown em volta. */
+const cercadas = (respostas: readonly Regra[]): Regra[] => respostas.map((x) => ({ ...x, content: "```json\n" + x.content + "\n```" }));
+
+describe("decisão 1: a resposta cercada por crases de markdown", () => {
+  it("semCerca tira ```json … ``` e ``` … ```, e deixa o resto como está (sem os espaços das pontas)", () => {
+    expect(semCerca('```json\n{"a": 1}\n```')).toBe('{"a": 1}');
+    expect(semCerca('  ```\n[1, 2]\n```  \n')).toBe("[1, 2]");
+    expect(semCerca('{"a": "```"}')).toBe('{"a": "```"}');
+    expect(semCerca(' {"a": 1} ')).toBe('{"a": 1}');
+  });
+
+  it.each(["sem-cabecalho-chave-liberada", "sem-total-chave-liberada", "cinco-paginas-chave-liberada", "formato-6-sem-digitos-chave-liberada"])(
+    "%s: texto, imagem e classificação cercados dão a mesma leitura",
+    async (nome) => {
+      const r = cenario(nome);
+      const cabecalho = chamadasDoCabecalho(r.chamadas_ia!);
+      const { saida, feitas } = await rodar(r, cabecalho, cercadas((r.args[1] as unknown as Config).respostas));
+      conferirSaida(saida, r);
+      conferirChamadas(feitas, r.chamadas_ia!.slice(cabecalho.length), prazoNoOrcamento);
+    },
+  );
+});
+
+describe("decisão 2: o cabeçalho do relatório não vai à IA", () => {
+  it("o PDF só com o cabeçalho não chama a IA (no original, texto e imagem)", async () => {
+    const r = cenario("so-cabecalho-chave-liberada");
+    expect(r.chamadas_ia!.map((c) => c.tipo)).toEqual(["texto", "visao"]);
+    const { saida, feitas } = await rodar(r);
+    expect(feitas).toEqual([]);
+    expect(saida.result).toEqual(r.result);
+    expect(saida.diagnostico).toMatchObject({ blocos: 0, descartados: 0, avisos: [] });
+  });
+});
+
+describe("decisão 3: a falha da IA descarta só o bloco", () => {
+  it("o lote de imagem que falha descarta o bloco; o bloco lido pelas colunas fica", async () => {
+    const r = cenario("sem-total-chave-liberada");
+    const respostas: Regra[] = [{ tipo: "visao", se: null, content: "", falha: true }, ...(r.args[1] as unknown as Config).respostas];
+    const { saida } = await rodar(r, chamadasDoCabecalho(r.chamadas_ia!), respostas);
+    expect(saida.error).toBeUndefined();
+    expect(saida.result).toEqual(semIa(r).result);
+    expect(saida.diagnostico).toMatchObject({ blocos: 2, deterministicos: 1, porImagem: 0, descartados: 1 });
+    expect(saida.diagnostico!.avisos).toEqual(["Conta 1001: a leitura por imagem falhou (Falha ao processar um batch Vision); o bloco ficou de fora."]);
+  });
+
+  it.each([
+    ["cinco-paginas-lote-2-falha-chave-liberada", "Conta 2001: a leitura por imagem falhou (Falha no batch Vision 2 de 2); o bloco ficou de fora."],
+    ["cinco-paginas-cabecalho-falha-chave-liberada", "Conta 2001: a leitura por imagem falhou (Falha no batch Vision 2 de 2); o bloco ficou de fora."],
+    ["sem-cabecalho-conciliacao-numero-chave-liberada", "Conta 1001: a resposta da IA veio fora do formato (TypeError); o bloco ficou de fora."],
+    ["sem-cabecalho-lancamento-nao-objeto-chave-liberada", "Conta 1001: a resposta da IA veio fora do formato (AttributeError); o bloco ficou de fora."],
+    ["sem-cabecalho-observacao-numero-chave-liberada", "Conta 1001: a resposta da IA veio fora do formato (TypeError); o bloco ficou de fora."],
+    ["sem-cabecalho-saldo-anterior-booleano-chave-liberada", "Conta 1001: a resposta da IA veio fora do formato (InvalidOperation); o bloco ficou de fora."],
+    ["sem-cabecalho-validacao-lista-chave-liberada", "Conta 1001: a resposta da IA veio fora do formato (AttributeError); o bloco ficou de fora."],
+    ["sem-cabecalho-valor-booleano-chave-liberada", "Conta 1001: a resposta da IA veio fora do formato (InvalidOperation); o bloco ficou de fora."],
+  ])("%s: o aviso diz a conta e o motivo", async (nome, aviso) => {
+    const r = cenario(nome);
+    expect(r.error).toBeDefined();
+    const { saida } = await rodar(r, chamadasDoCabecalho(r.chamadas_ia!));
+    expect(saida.error).toBeUndefined();
+    expect(saida.diagnostico!.avisos).toEqual([aviso]);
+    expect(saida.diagnostico!.descartados).toBe(1);
+  });
+});
+
+describe("decisão 4: o orçamento de IA do arquivo", () => {
+  const r5 = () => cenario("cinco-paginas-chave-liberada");
+
+  it("os padrões são os da leitura por imagem da fatura (30 chamadas, 300 s)", () => {
+    expect(ORCAMENTO_DO_RAZAO).toEqual({ segundos: 300, maxChamadas: 30 });
+  });
+
+  it("acabadas as chamadas no meio de um bloco, ele fica de fora e os seguintes não vão à IA", async () => {
+    const { saida, feitas } = await rodar(r5(), chamadasDoCabecalho(r5().chamadas_ia!), undefined, { maxChamadas: 2 });
+    expect(feitas.map((f) => f.tipo)).toEqual(["texto", "visao"]);
+    expect(saida.error).toBeUndefined();
+    expect(saida.result).toEqual(semIa(r5()).result);
+    expect(saida.diagnostico).toMatchObject({ descartados: 1, semIaPorOrcamento: 1 });
+    expect(saida.diagnostico!.avisos).toEqual([avisoDoOrcamento(FRASES_DO_ORCAMENTO.chamadas)]);
+  });
+
+  it("acabado o tempo, a próxima chamada não sai", async () => {
+    const r = r5();
+    const c = r.args[1] as unknown as Config;
+    const { ia, feitas } = iaSimulada(true, c.respostas);
+    await gastarSemRegistrar(ia, feitas, chamadasDoCabecalho(r.chamadas_ia!));
+    let agora = 0;
+    const gerar = ia.gerarTexto;
+    // Cada chamada leva 301 s.
+    ia.gerarTexto = async (p) => {
+      agora += 301_000;
+      return gerar(p);
+    };
+    const lido = await lerRazaoDeFornecedores(arquivo(r.args[0]), { tenantId: "t", documentosFinanceirosLiberados: true }, { ia, orcamento: { agora: () => agora } });
+    expect(feitas.map((f) => f.tipo)).toEqual(["texto"]);
+    expect(lido.razao.fornecedores).toEqual([]);
+    expect(lido.diagnostico!.avisos).toEqual([avisoDoOrcamento(FRASES_DO_ORCAMENTO.tempo)]);
+    expect(lido.diagnostico!.semIaPorOrcamento).toBe(1);
+  });
+
+  it("o prazo de cada chamada é o menor entre o do original e o que resta do orçamento", async () => {
+    const r = cenario("sem-cabecalho-chave-liberada");
+    const { ia, feitas } = iaSimulada(true, (r.args[1] as unknown as Config).respostas);
+    let agora = 0;
+    const orcamento = new OrcamentoDoRazao({ agora: () => agora });
+    agora = 250_000;
+    await lerRazaoDeFornecedores(arquivo(r.args[0]), { tenantId: "t", documentosFinanceirosLiberados: true }, { ia, orcamento });
+    expect(feitas.map((f) => [f.tipo, f.timeoutMs])).toEqual([
+      ["texto", 50_000],
+      ["classificacao", 50_000],
+    ]);
+  });
+
+  it("esgotado antes da classificação dos incertos, ela é pulada com aviso", async () => {
+    const r = cenario("sem-cabecalho-chave-liberada");
+    const { ia, feitas } = iaSimulada(true, (r.args[1] as unknown as Config).respostas);
+    const lido = await lerRazaoDeFornecedores(arquivo(r.args[0]), { tenantId: "t", documentosFinanceirosLiberados: true }, { ia, orcamento: { maxChamadas: 1, agora: () => 0 } });
+    expect(feitas.map((f) => f.tipo)).toEqual(["texto"]);
+    expect(lido.razao.fornecedores).toHaveLength(1);
+    expect(lido.diagnostico!.avisos).toEqual([avisoDaClassificacaoPulada(FRASES_DO_ORCAMENTO.chamadas)]);
+    // Nenhum bloco deixou de ir à IA: só a classificação foi pulada.
+    expect(lido.diagnostico!.semIaPorOrcamento).toBe(0);
+  });
+
+  it("com a IA desligada, o orçamento não é gasto nem avisado", async () => {
+    const r = cenario("cinco-paginas-chave-bloqueada");
+    const { ia, feitas } = iaSimulada(true, []);
+    const lido = await lerRazaoDeFornecedores(arquivo(r.args[0]), { tenantId: "t", documentosFinanceirosLiberados: false }, { ia, orcamento: { maxChamadas: 0 } });
+    expect(feitas).toEqual([]);
+    expect(lido.diagnostico).toMatchObject({ avisos: [], semIaPorOrcamento: 0 });
   });
 });

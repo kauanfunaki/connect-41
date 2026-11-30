@@ -55,8 +55,11 @@ export function iaSimulada(chave: boolean, regrasDoCenario: readonly Regra[]): {
   return { ia, feitas };
 }
 
-/** As chamadas do porte contra as do original: tipo, agente, sistema, texto, páginas, `max_tokens` e prazo. */
-export function conferirChamadas(feitas: readonly Feita[], doOriginal: readonly ChamadaIa[]) {
+/**
+ * As chamadas do porte contra as do original: tipo, agente, sistema, texto, páginas, `max_tokens` e prazo. O
+ * `prazoMs` troca o prazo esperado (o orçamento do arquivo limita a classificação ao que resta dele).
+ */
+export function conferirChamadas(feitas: readonly Feita[], doOriginal: readonly ChamadaIa[], prazoMs?: (o: ChamadaIa) => number) {
   expect(feitas.map((f) => f.tipo)).toEqual(doOriginal.map((c) => c.tipo));
   feitas.forEach((f, k) => {
     const o = doOriginal[k];
@@ -66,9 +69,31 @@ export function conferirChamadas(feitas: readonly Feita[], doOriginal: readonly 
     if (o.tipo === "visao") expect(f.paginas).toEqual(o.paginas);
     expect(f.max_tokens).toBe(o.max_tokens);
     // O original não tinha `timeout` na classificação (vale o padrão do cliente da OpenAI, 600 s).
-    expect(f.timeoutMs).toBe((o.timeout ?? 600) * 1000);
+    expect(f.timeoutMs).toBe(prazoMs ? prazoMs(o) : (o.timeout ?? 600) * 1000);
     expect(o.modelo).toBe({ texto: "gpt-4o-mini", visao: "gpt-4o", classificacao: "gpt-4o-mini" }[o.tipo]);
     expect(f.modelo).toBe({ texto: AGENTE_TEXTO, visao: AGENTE_IMAGEM, classificacao: AGENTE_CLASSIFICACAO }[o.tipo]);
   });
 }
 
+/**
+ * Gasta na IA falsa as chamadas do original que o porte não faz mais (as do cabeçalho do relatório, decisão do
+ * Angelo de 30/11/2026), para as regras "uma vez" consumidas por elas no original ficarem consumidas também aqui.
+ * As chamadas não ficam em `feitas`.
+ */
+export async function gastarSemRegistrar(ia: DependenciasDaIa, feitas: Feita[], chamadas: readonly ChamadaIa[]): Promise<void> {
+  const agente = { texto: AGENTE_TEXTO, visao: AGENTE_IMAGEM, classificacao: AGENTE_CLASSIFICACAO };
+  for (const c of chamadas) {
+    await ia
+      .gerarTexto({
+        tenantId: "t",
+        agentCode: agente[c.tipo],
+        sistema: PROMPTS[c.sistema],
+        texto: c.texto ?? TEXTO_SO_DAS_IMAGENS,
+        anexos: (c.paginas ?? []).map((k) => ({ nome: `pagina-${k + 1}.pdf`, mime: "application/pdf", base64: "", imagem: false })),
+        maxTokens: c.max_tokens,
+        timeoutMs: 1000,
+      })
+      .catch(() => undefined);
+  }
+  feitas.length = 0;
+}
