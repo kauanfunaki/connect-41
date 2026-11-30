@@ -11,6 +11,8 @@ import { adiantamentoDoMes, lerParametrosDoAdiantamento } from "@/lib/dp2/adiant
 import { avisosDaTransferencia, lerTransferencia } from "@/lib/dp2/transferencia";
 import { lerAlocacao, NOME_DA_ALOCACAO, rotuloDoTomador } from "@/lib/dp2/alocacao";
 import { lerPedidoDeDiferencas } from "@/lib/dp2/diferencasRetroativas";
+import { recusaDaUnificacaoDePessoas, recusaDaUnificacaoDeRubricas, unificarPessoas, unificarRubricas } from "@/lib/dp2/unificar";
+import { contagensEmDia, lerRenovacao, lerRotina, vencimentoDoDependente } from "@/lib/dp2/utilitarios";
 import { faixaDoTempo, lerFaixas, lerNivel, mesesDeCasa, nivelServeAoContrato, rotuloDaFaixa, salarioDaFaixa } from "@/lib/dp2/niveis";
 import { lerHoraAtividade, lerReajusteDaHoraAula, lerResilicao, preverReajusteDaHoraAula, verbasDaResilicao } from "@/lib/dp2/professor";
 import { lancarDiferencas } from "@/lib/dp2/diferencasServidor";
@@ -2019,6 +2021,125 @@ export async function excluirResilicaoAction(_: EstadoDoDp2, fd: FormData): Prom
   return { ok: true, texto: `Resilição de ${r.person.name} excluída: o contrato volta a ${r.aulasAntes} aulas por semana. Recalcule a competência do mês.` };
 }
 
+// ─── Utilitários (30/11/2026, funcionalidade-765) ───────────────────────────
+
+/** Junta dois cadastros da mesma pessoa: o histórico do que sai passa para o que fica. */
+export async function unificarPessoasAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "gerir");
+  if (!a) return erro("Só quem gere o DP 2 unifica cadastros.");
+  const companyId = texto(fd, "companyId");
+  const recusa = await empresaDoEscritorio(a, companyId);
+  if (recusa) return erro(recusa);
+  const prisma = getPrisma();
+  const [fica, sai] = await Promise.all(
+    [texto(fd, "ficaId"), texto(fd, "saiId")].map((id) =>
+      prisma.person.findFirst({ where: { id, tenantId: a.tenantId }, select: { id: true, name: true, cpf: true, currentCompanyId: true, dp2Vinculo: { select: { id: true } } } })
+    )
+  );
+  if (!fica || !sai) return erro("Escolha os dois cadastros.");
+  if (fica.currentCompanyId !== companyId && sai.currentCompanyId !== companyId) return erro("Ao menos um dos cadastros tem de ser desta empresa.");
+  const motivo = recusaDaUnificacaoDePessoas({ id: fica.id, cpf: fica.cpf, temContrato: !!fica.dp2Vinculo }, { id: sai.id, cpf: sai.cpf, temContrato: !!sai.dp2Vinculo });
+  if (motivo) return erro(motivo);
+  const r = await unificarPessoas(a.tenantId, fica.id, sai.id);
+  if (!r.ok) return erro(r.erro);
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.pessoas_unificadas", entityType: "Person", entityId: fica.id, metadata: { fica: fica.name, sai: sai.name, saiId: sai.id, movidos: r.movidos } });
+  revalidatePath("/dp2/colaboradores");
+  const total = r.movidos.reduce((s, m) => s + m.quantos, 0);
+  return { ok: true, texto: `${sai.name} foi unificado(a) em ${fica.name}: ${total} registro(s) mudaram de cadastro, e o duplicado saiu.` };
+}
+
+/** Junta duas rubricas do escritório: lançamentos, fixas e saldo das médias passam para a que fica. */
+export async function unificarRubricasAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_rubricas", "gerir");
+  if (!a) return erro("Só quem gere o DP 2 unifica rubricas.");
+  const prisma = getPrisma();
+  const [fica, sai] = await Promise.all(
+    [texto(fd, "ficaId"), texto(fd, "saiId")].map((id) => prisma.dp2Rubrica.findFirst({ where: { id, tenantId: a.tenantId }, select: { id: true, codigo: true, nome: true, tipo: true, papel: true } }))
+  );
+  if (!fica || !sai) return erro("Escolha as duas rubricas.");
+  const motivo = recusaDaUnificacaoDeRubricas(fica, sai);
+  if (motivo) return erro(motivo);
+  const r = await unificarRubricas(a.tenantId, fica.id, sai.id);
+  if (!r.ok) return erro(r.erro);
+  const rotuloDaQueFica = fica.codigo + " " + fica.nome;
+  const rotuloDaQueSai = sai.codigo + " " + sai.nome;
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.rubricas_unificadas", entityType: "Dp2Rubrica", entityId: fica.id, metadata: { fica: rotuloDaQueFica, sai: rotuloDaQueSai, movidos: r.movidos } });
+  revalidatePath("/dp2/rubricas");
+  const total = r.movidos.reduce((s, m) => s + m.quantos, 0);
+  return {
+    ok: true,
+    texto: `Rubrica ${sai.codigo} unificada na ${fica.codigo}: ${total} lançamento(s) passaram para ela. Os cálculos já gravados guardam o código antigo; se a ${sai.codigo} já foi ao eSocial (S-1010), exclua-a lá.`,
+  };
+}
+
+/** Renova em lote o vencimento do salário-família ou do IRRF dos dependentes marcados. */
+export async function renovarDependentesAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const companyId = texto(fd, "companyId");
+  const recusa = await empresaDoEscritorio(a, companyId);
+  if (recusa) return erro(recusa);
+  const campo = texto(fd, "campo") === "IRRF" ? "IRRF" : texto(fd, "campo") === "SALARIO_FAMILIA" ? "SALARIO_FAMILIA" : null;
+  if (!campo) return erro("Escolha o que renovar: salário-família ou IRRF.");
+  const lido = lerRenovacao({ vence: texto(fd, "vence") }, hojeIso());
+  if (!lido.ok) return erro(lido.erro);
+  const ids = fd.getAll("dependenteId").map(String);
+  if (ids.length === 0) return erro("Marque os dependentes que renovam.");
+  const prisma = getPrisma();
+  const r = await prisma.dependente.updateMany({
+    where: { tenantId: a.tenantId, id: { in: ids }, person: { currentCompanyId: companyId }, ...(campo === "IRRF" ? { isIRDependent: true } : { isSalarioFamilia: true }) },
+    data: campo === "IRRF" ? { vencimentoIrrf: new Date(`${lido.vence}T00:00:00Z`) } : { vencimentoSalarioFamilia: new Date(`${lido.vence}T00:00:00Z`) },
+  });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.dependentes_renovados", entityType: "Company", entityId: companyId, metadata: { campo, vence: lido.vence, dependentes: r.count } });
+  revalidatePath("/dp2/colaboradores");
+  return { ok: true, texto: `${r.count} dependente(s) com ${campo === "IRRF" ? "a dependência no IRRF" : "o salário-família"} renovado(s) até ${lido.vence.split("-").reverse().join("/")}. Atualize os contratos para o cálculo contar.` };
+}
+
+/** Atualiza, em cada contrato da empresa, os filhos do salário-família e os dependentes do IRRF pelos dependentes em dia. */
+export async function contarDependentesEmDiaAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const companyId = texto(fd, "companyId");
+  const recusa = await empresaDoEscritorio(a, companyId);
+  if (recusa) return erro(recusa);
+  const prisma = getPrisma();
+  const hoje = hojeIso();
+  const pessoas = await prisma.person.findMany({
+    where: { tenantId: a.tenantId, currentCompanyId: companyId, dp2Vinculo: { isNot: null } },
+    select: { id: true, name: true, dp2Vinculo: { select: { filhosSalarioFamilia: true, dependentesIrrf: true } }, dependentes: true },
+  });
+  const mudancas: { nome: string; antes: string; depois: string }[] = [];
+  await prisma.$transaction(async (tx) => {
+    for (const p of pessoas) {
+      if (p.dependentes.length === 0) continue;
+      const lista = p.dependentes.map((d) =>
+        vencimentoDoDependente(
+          {
+            id: d.id,
+            nome: d.name,
+            nascimento: d.birthDate ? d.birthDate.toISOString().slice(0, 10) : null,
+            filho: d.relationship === "FILHO" || d.relationship === "ENTEADO",
+            salarioFamilia: d.isSalarioFamilia,
+            irrf: d.isIRDependent,
+            vencimentoSalarioFamilia: d.vencimentoSalarioFamilia ? d.vencimentoSalarioFamilia.toISOString().slice(0, 10) : null,
+            vencimentoIrrf: d.vencimentoIrrf ? d.vencimentoIrrf.toISOString().slice(0, 10) : null,
+          },
+          hoje
+        )
+      );
+      const c = contagensEmDia(lista);
+      const v = p.dp2Vinculo!;
+      if (c.filhosSalarioFamilia === v.filhosSalarioFamilia && c.dependentesIrrf === v.dependentesIrrf) continue;
+      await tx.dp2Vinculo.update({ where: { personId: p.id }, data: c });
+      mudancas.push({ nome: p.name, antes: `${v.filhosSalarioFamilia} SF / ${v.dependentesIrrf} IR`, depois: `${c.filhosSalarioFamilia} SF / ${c.dependentesIrrf} IR` });
+    }
+  });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.dependentes_contados", entityType: "Company", entityId: companyId, metadata: { mudancas } });
+  revalidatePath("/dp2/colaboradores");
+  if (mudancas.length === 0) return { ok: true, texto: "Os contratos já contam os dependentes em dia." };
+  return { ok: true, texto: `Contratos atualizados: ${mudancas.map((m) => `${m.nome} (${m.antes} → ${m.depois})`).join("; ")}. Recalcule as competências abertas.` };
+}
+
 // ─── Diferenças retroativas (26/11/2026, funcionalidade-760) ────────────────
 
 /**
@@ -2411,7 +2532,12 @@ export async function salvarConfigDaEmpresaAction(_: EstadoDoDp2, fd: FormData):
     if (configDaCentral?.centralizadoraId) return erro("A empresa escolhida já é centralizada em outra: escolha a que centraliza.");
     if (centralizadas > 0) return erro("Esta empresa centraliza outras: ela não pode ser centralizada.");
   }
+  // Rotina automática (funcionalidade-765): o dia do mês e se calcula.
+  const rotina = lerRotina(texto(fd, "rotinaDia"));
+  if (!rotina.ok) return erro(rotina.erro);
   const dados = {
+    rotinaDia: rotina.dia,
+    rotinaCalcular: rotina.dia !== null && marcado(fd, "rotinaCalcular"),
     pagamentoForma: pagamento.pagamento?.forma ?? null,
     pagamentoDia: pagamento.pagamento?.dia ?? null,
     arredondamento: arredondamento.passo,

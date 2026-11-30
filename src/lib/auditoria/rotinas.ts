@@ -16,6 +16,8 @@ export const ROTINAS_DO_SISTEMA = {
   // A triagem dos chamados depois do envio (10/11/2026): roda fora da
   // requisição de quem abriu, pela tela ou pela retomada do motor de alertas.
   triagemDeChamados: "Triagem automática dos chamados",
+  // A rotina automática da competência do DP 2 (30/11/2026, funcionalidade-765).
+  rotinaDoDp2: "Rotina automática do DP 2",
 } as const;
 
 export type RotinaDoSistema = keyof typeof ROTINAS_DO_SISTEMA;

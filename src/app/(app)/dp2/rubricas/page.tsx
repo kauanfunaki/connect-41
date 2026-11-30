@@ -19,7 +19,7 @@ import { contasDaFolha } from "@/lib/dp2/saidas";
 import { CAMPOS_DAS_CONTAS } from "@/lib/dp2/contabilizacao";
 import { LeitorDeRubricas } from "@/components/dp2/LeitorDeRubricas";
 import { rubricaEsocial } from "@/lib/dp2/esocial/servidor";
-import { salvarContasDaFolhaAction, salvarRubricaAction } from "../actions";
+import { salvarContasDaFolhaAction, salvarRubricaAction, unificarRubricasAction } from "../actions";
 
 const sim = (v: boolean) => (v ? "sim" : "—");
 
@@ -178,6 +178,50 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
             </>
           </ModalDoDp2>
         )}
+      {podeGerir && rubricas.length > 1 && (
+        <Secao
+          className="mt-5"
+          titulo="Unificar rubricas duplicadas"
+          apoio="Os lançamentos do mês, as rubricas fixas dos contratos e o saldo inicial das médias da rubrica que sai passam para a que fica, e a que sai é apagada. As do motor (com papel no cálculo) só podem ficar. Os cálculos já gravados guardam o código antigo (funcionalidade-765)."
+        >
+          <FormularioDoDp2
+            acao={unificarRubricasAction}
+            rotulo="Unificar"
+            rotuloEnviando="Unificando…"
+            variante="secondary"
+            confirmar={{ titulo: "Unificar as rubricas?", texto: "A rubrica que sai é apagada, e o que estava lançado nela passa para a que fica. Não dá para desfazer.", rotulo: "Unificar" }}
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <CampoForm label="Fica" htmlFor="uni-rub-fica">
+                <Select id="uni-rub-fica" name="ficaId" required defaultValue="">
+                  <option value="" disabled>
+                    Escolha a rubrica que fica
+                  </option>
+                  {rubricas.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.codigo} · {r.nome} ({NOME_DO_TIPO[r.tipo as TipoDaRubrica] ?? r.tipo})
+                    </option>
+                  ))}
+                </Select>
+              </CampoForm>
+              <CampoForm label="Sai (duplicada)" htmlFor="uni-rub-sai">
+                <Select id="uni-rub-sai" name="saiId" required defaultValue="">
+                  <option value="" disabled>
+                    Escolha a duplicada
+                  </option>
+                  {rubricas
+                    .filter((r) => !r.papel)
+                    .map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.codigo} · {r.nome} ({NOME_DO_TIPO[r.tipo as TipoDaRubrica] ?? r.tipo})
+                      </option>
+                    ))}
+                </Select>
+              </CampoForm>
+            </div>
+          </FormularioDoDp2>
+        </Secao>
+      )}
       {podeGerir && (
         <Secao className="mt-5" titulo="Contas da folha">
           <FormularioDoDp2 acao={salvarContasDaFolhaAction} rotulo="Salvar contas">

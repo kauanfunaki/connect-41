@@ -112,7 +112,8 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
       const c = r.calculo;
       resultado = (
         <Secao
-          titulo={`Rescisão de ${pessoa.name}`}
+          titulo={`Simulação da rescisão de ${pessoa.name}`}
+          acao={<Selo tom="atencao">Simulação: nada gravado</Selo>}
           apoio={`${MOTIVO_LABEL[motivo]} · admitido em ${formatCalendarDate(pessoa.admissionDate!)}, desligado em ${formatCalendarDate(new Date(`${desligamento}T00:00:00.000Z`))}. FGTS na guia: ${brl(c.fgts)}${c.multaFgts !== null ? ` + multa ${brl(c.multaFgts)}` : ""}.`}
         >
           {c.faltando.length > 0 && (
@@ -248,7 +249,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
         <div className="flex flex-col gap-5">
           {/* A linha de apoio foi para o artigo do DP 2, e o "Só aparece quem tem
               contrato" para o "?" do Colaborador (17/11/2026, melhoria-707). */}
-          <Secao titulo="Calcular rescisão">
+          <Secao titulo="Simular rescisão" apoio="A simulação não grava nada nem desliga ninguém: confira o termo e, se for valer, grave a rescisão logo abaixo dele (funcionalidade-765).">
             <FormularioDeFiltro className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
               <CampoForm label="Colaborador" htmlFor="pessoa" dica="Só aparece quem tem contrato no DP 2, em Colaboradores.">
                 <Select id="pessoa" name="pessoa" defaultValue={pessoa?.id ?? ""} required>
@@ -294,7 +295,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
                 <Input id="adiantado" name="adiantado" inputMode="decimal" prefix="R$" defaultValue={params.adiantado ?? ""} />
               </CampoForm>
               <div className="lg:col-span-4">
-                <Button type="submit">Calcular</Button>
+                <Button type="submit">Simular</Button>
               </div>
             </FormularioDeFiltro>
           </Secao>
