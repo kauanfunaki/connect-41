@@ -22,6 +22,15 @@ export const TABELA_DE_RUBRICAS = "DP2";
 /** O código da lotação tributária única que o DP 2 usa por empresa (S-1020). */
 export const LOTACAO_PADRAO = "LOT001";
 
+/**
+ * A lotação de cada tomador da cessão de mão de obra ou do trabalho temporário
+ * (30/11/2026, funcionalidade-772): "TOM" + o CNPJ do tomador (tipo 04 da
+ * Tabela 10). Quem está alocado no mês vai no S-1200 com ela.
+ */
+export function lotacaoDoTomador(cnpj: string): string {
+  return `TOM${cnpj.replace(/\D/g, "")}`;
+}
+
 export type TipoDeEvento = "S-1000" | "S-1005" | "S-1010" | "S-1020" | "S-1200" | "S-1210" | "S-1298" | "S-1299" | "S-2200" | "S-2206" | "S-2210" | "S-2220" | "S-2230" | "S-2240" | "S-2298" | "S-2299" | "S-2300" | "S-2306" | "S-2399" | "S-3000";
 
 export const NOME_DO_EVENTO: Record<TipoDeEvento, string> = {

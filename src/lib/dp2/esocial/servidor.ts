@@ -3,6 +3,8 @@
 // gera e guarda na fila. Gerar de novo troca o evento ainda não enviado do
 // mesmo assunto (mesmo tipo, empresa e referência).
 
+import { tomadorNoMes, type TipoDeAlocacao } from "../alocacao";
+import { lotacaoDoTomador } from "./leiaute";
 import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
@@ -114,6 +116,12 @@ export async function gerarTabelas(tenantId: string, companyId: string, iniValid
   const rubricas = await getPrisma().dp2Rubrica.findMany({ where: { tenantId, ativa: true }, orderBy: { codigo: "asc" } });
   const novoId = geradorDeId(empregador.cnpj || "0", new Date());
   const eventos: EventoGerado[] = [eventoS1000(empregador, novoId), eventoS1005(empregador, novoId), eventoS1020(empregador, novoId)];
+  // Uma lotação por tomador da cessão de mão de obra ou do trabalho temporário (funcionalidade-772).
+  const tomadores = new Map<string, string>();
+  for (const al of await getPrisma().dp2Alocacao.findMany({ where: { tenantId, companyId }, orderBy: { inicio: "asc" }, select: { tomadorCnpj: true, tomadorNome: true } })) {
+    tomadores.set(al.tomadorCnpj, al.tomadorNome);
+  }
+  for (const [cnpj, nome] of tomadores) eventos.push(eventoS1020(empregador, novoId, { cnpj, nome }));
   for (const r of rubricas) eventos.push(eventoS1010(empregador, rubricaEsocial(r), novoId));
   return { ok: true as const, ...(await guardar(tenantId, companyId, null, userId, eventos)) };
 }
@@ -197,6 +205,20 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
   const outrasBases = await prisma.dp2OutraBaseInss.findMany({ where: { tenantId, competenciaId }, orderBy: { createdAt: "asc" } });
   // Diferenças de meses anteriores (funcionalidade-760): vão no infoPerAnt, não no mês.
   const diferencas = anual ? [] : await prisma.dp2DiferencaRetroativa.findMany({ where: { tenantId, competenciaId, origem: { in: ["SALARIO", "RUBRICA"] } }, orderBy: { perRef: "asc" } });
+  // A lotação do tomador de quem está alocado no mês (funcionalidade-772).
+  const tomadorDe = anual
+    ? new Map<string, { tomadorCnpj: string }>()
+    : tomadorNoMes(
+        (await prisma.dp2Alocacao.findMany({ where: { tenantId, companyId: comp.companyId, personId: { in: calculos.map((c) => c.person.id) } } })).map((al) => ({
+          personId: al.personId,
+          tipo: al.tipo as TipoDeAlocacao,
+          tomadorCnpj: al.tomadorCnpj,
+          tomadorNome: al.tomadorNome,
+          inicio: isoDoDia(al.inicio)!,
+          fim: al.fim ? isoDoDia(al.fim) : null,
+        })),
+        `${comp.ano}-${String(comp.mes).padStart(2, "0")}`
+      );
   const novoId = geradorDeId(empregador.cnpj || "0", new Date());
   const eventos: EventoGerado[] = [];
   for (const c of calculos.sort((a, b) => a.person.name.localeCompare(b.person.name, "pt-BR"))) {
@@ -265,6 +287,7 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
             return { previdencia: previdenciaPaga > 0 ? { cnpj: v?.previdenciaCnpj ?? null, valor: Math.round(previdenciaPaga * 100) / 100 } : null, planos, semCpf };
           })(),
       grauExp: v?.grauExposicao ?? null,
+      codLotacao: tomadorDe.has(c.person.id) ? lotacaoDoTomador(tomadorDe.get(c.person.id)!.tomadorCnpj) : null,
     };
     const r1200 = aceitoDe("S-1200", c.person.id, perApur);
     const r1210 = aceitoDe("S-1210", c.person.id, perApur);

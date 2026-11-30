@@ -48,13 +48,14 @@ import { CampoData } from "@/components/ui/CampoData";
 import { LinkDoCliente } from "@/components/dp2/LinkDoCliente";
 import { centrosDeCustoDasPessoas, lancamentosDaCompetencia } from "@/lib/dp2/saidas";
 import { resumoPorCentro } from "@/lib/dp2/contabilizacao";
-import { RETENCAO_CESSAO, rotuloDoTomador, tomadorNoMes, type TipoDeAlocacao } from "@/lib/dp2/alocacao";
+import { RETENCAO_CESSAO, RETENCAO_MINIMA, rotuloDoTomador, tomadorNoMes, type TipoDeAlocacao } from "@/lib/dp2/alocacao";
 import {
   ajustarCalculoAction,
   calcularCompetenciaAction,
   anexarGfdAction,
   importarTotalizadoresAction,
   incluirInformacaoDaApuracaoAction,
+  lancarRetencaoDaNotaAction,
   retirarInformacaoDaApuracaoAction,
   copiarOutrasBasesInssAction,
   incluirOutraBaseInssAction,
@@ -237,6 +238,10 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
           competenciaDe(comp.ano, comp.mes)
         )
       : new Map<string, never>();
+  // Os tomadores do mês e as retenções já lançadas de cada um (funcionalidade-772).
+  const tomadoresDoMes = [...new Map([...alocacoesDoMes.values()].map((al) => [al.tomadorCnpj, al])).values()];
+  const cnpjDoRotulo = new Map(tomadoresDoMes.map((al) => [rotuloDoTomador(al), al.tomadorCnpj]));
+  const retidoDe = (cnpj: string | undefined) => informacoes.filter((i) => i.tipo === "RETENCAO_INSS" && i.documento === cnpj).reduce((s, i) => s + n(i.valor), 0);
   const porTomador = resumoPorCentro(
     calculos
       .filter((c) => alocacoesDoMes.has(c.personId))
@@ -1511,6 +1516,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                     <th className={TH_NUM}>FGTS</th>
                     <th className={TH_NUM}>Encargos</th>
                     <th className={TH_NUM}>Referência {RETENCAO_CESSAO}%</th>
+                    <th className={TH_NUM}>Retenção lançada</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1523,11 +1529,47 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                       <td className={TD_NUM}>{brl(r.fgts)}</td>
                       <td className={TD_NUM}>{brl(r.encargos)}</td>
                       <td className={TD_NUM}>{brl(Math.round(r.proventos * RETENCAO_CESSAO) / 100)}</td>
+                      <td className={TD_NUM}>{brl(retidoDe(cnpjDoRotulo.get(r.centro)))}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            {podeAgir && !fechada && (
+              <>
+                <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">Retenção na nota de serviço</h3>
+                <p className="mb-3 text-fs-2 text-fg-muted">
+                  {RETENCAO_CESSAO}% do valor bruto da nota, menos os materiais e equipamentos discriminados nela (abaixo de {brl(RETENCAO_MINIMA)}, a retenção é dispensada). Entra nas informações da apuração e sai do INSS a recolher na DCTFWeb.
+                </p>
+                <FormularioDoDp2 acao={lancarRetencaoDaNotaAction} rotulo="Lançar a retenção" rotuloEnviando="Lançando…" variante="secondary">
+                  <input type="hidden" name="competenciaId" value={comp.id} />
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <CampoForm label="Tomador" htmlFor="ret-tomador">
+                      <Select id="ret-tomador" name="tomadorCnpj" required defaultValue={tomadoresDoMes.length === 1 ? tomadoresDoMes[0].tomadorCnpj : ""}>
+                        <option value="" disabled>
+                          Escolha
+                        </option>
+                        {tomadoresDoMes.map((t) => (
+                          <option key={t.tomadorCnpj} value={t.tomadorCnpj}>
+                            {rotuloDoTomador(t)}
+                          </option>
+                        ))}
+                      </Select>
+                    </CampoForm>
+                    <CampoForm label="Número da nota" htmlFor="ret-nota">
+                      <Input id="ret-nota" name="nota" maxLength={30} required />
+                    </CampoForm>
+                    <CampoForm label="Valor bruto da nota" htmlFor="ret-bruto">
+                      <Input id="ret-bruto" name="bruto" inputMode="decimal" prefix="R$" required />
+                    </CampoForm>
+                    <CampoForm label="Materiais e equipamentos" htmlFor="ret-deducoes" dica="Só os discriminados na nota. Em branco, nenhum.">
+                      <Input id="ret-deducoes" name="deducoes" inputMode="decimal" prefix="R$" />
+                    </CampoForm>
+                  </div>
+                </FormularioDoDp2>
+              </>
+            )}
+
           </Secao>
         )}
 
