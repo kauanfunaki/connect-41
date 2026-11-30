@@ -21,6 +21,7 @@ import { r2 } from "@/lib/rescisao/constantes";
 import { diasDoMes } from "./calendario";
 import { CONVENCAO_DA_CLT, type CalculoDaPessoa, type ConvencaoDoMotor, type EmpresaDoMotor, type Insalubridade, type ItemDoHolerite, type VinculoDoMotor } from "./mensal";
 import { calcularDecimo } from "./decimo";
+import { aulasNoMes, decimoDasResilicoes, verbasGravadas } from "./professor";
 import { calcularMesDaCategoria } from "./semVinculo";
 import { semVinculo as categoriaSemVinculo } from "./categorias";
 import { mediaDeVariaveis, type MesDaMedia, type TipoDeMedia } from "./medias";
@@ -195,6 +196,7 @@ export function vinculoDoMotor(v: {
   tipoSalario: string;
   horasMensais: number;
   aulasSemanais?: number | null;
+  horaAtividade?: unknown;
   dependentesIrrf: number;
   filhosSalarioFamilia: number;
   insalubridade: string;
@@ -211,6 +213,7 @@ export function vinculoDoMotor(v: {
     salarioBase: dec(v.salarioBase),
     tipoSalario: v.tipoSalario === "HORISTA" ? "HORISTA" : v.tipoSalario === "HORA_AULA" ? "HORA_AULA" : "MENSAL",
     aulasSemanais: v.aulasSemanais ?? null,
+    horaAtividade: v.horaAtividade == null ? null : Number(v.horaAtividade),
     horasMensais: v.horasMensais > 0 ? v.horasMensais : 220,
     dependentesIrrf: v.dependentesIrrf,
     filhosSalarioFamilia: v.filhosSalarioFamilia,
@@ -626,6 +629,33 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
       : [];
   const convocacoesDe = (personId: string) =>
     convocacoes.filter((c) => c.personId === personId).map((c) => ({ inicio: c.inicio.toISOString().slice(0, 10), fim: c.fim.toISOString().slice(0, 10), horas: Number(c.horas) }));
+  // Resilições do professor (funcionalidade-773): as aulas de cada mês, as verbas da
+  // parte reduzida na folha do mês da redução e o 13º dela no 13º do ano.
+  const resilicoes = await prisma.dp2ResilicaoProfessor.findMany({
+    where: { tenantId, personId: { in: pessoas.map((p) => p.id) } },
+    select: { personId: true, data: true, aulasAntes: true, aulasDepois: true, decimoValor: true, verbas: true },
+    orderBy: { data: "asc" },
+  });
+  const resilicoesDe = (personId: string) =>
+    resilicoes.filter((r) => r.personId === personId).map((r) => ({ data: r.data.toISOString().slice(0, 10), aulasAntes: r.aulasAntes, decimoValor: Number(r.decimoValor), verbas: r.verbas }));
+  const verbasDaResilicaoDe = (personId: string) => {
+    const saida: { rubrica: RubricaDoMotor; quantidade: number | null; valor: number; memoria: string }[] = [];
+    const inicioDoMes = `${comp.ano}-${String(comp.mes).padStart(2, "0")}-01`;
+    for (const r of resilicoesDe(personId).filter((x) => x.data === inicioDoMes)) {
+      const v = verbasGravadas(r.verbas);
+      if (!v) continue;
+      const add = (papel: PapelDaRubrica, valor: number, memoria: string) => {
+        const rub = rubricas.get(papel);
+        if (rub && valor > 0) saida.push({ rubrica: rub, quantidade: null, valor, memoria });
+      };
+      const base = `Resilição (${v.aulasReduzidas} aula(s) a menos; parte reduzida ${v.parteMensal.toFixed(2).replace(".", ",")} por mês)`;
+      if (v.aviso) add("AVISO_INDENIZADO", v.aviso.valor, `${base}: ${v.aviso.dias} dias de aviso prévio indenizado`);
+      add("FERIAS_VENCIDAS_INDENIZADAS", v.feriasVencidas.valor, `${base}: ${v.feriasVencidas.dias} dias de férias vencidas`);
+      add("FERIAS_PROPORC_INDENIZADAS", v.feriasProporcionais.valor, `${base}: ${v.feriasProporcionais.avos}/12 de férias proporcionais`);
+      add("TERCO_FERIAS_INDENIZADAS", r2(v.feriasVencidas.terco + v.feriasProporcionais.terco), `${base}: 1/3 das férias indenizadas`);
+    }
+    return saida;
+  };
 
   const resultados: { personId: string; c: CalculoDaPessoa; aplicados: AjusteAplicado[] }[] = [];
   let semVinculo = 0;
@@ -639,7 +669,12 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
       continue;
     }
     // O salário vigente no mês, pelo histórico salarial (funcionalidade-760).
-    const vinculo = { ...vinculoDoMotor(p.dp2Vinculo), ...(comp.tipo === "MENSAL" ? { salarioBase: salarioNoMes(historicoDe(p.id), fimDoMesIso, Number(p.dp2Vinculo.salarioBase)) } : {}) };
+    const vinculo = {
+      ...vinculoDoMotor(p.dp2Vinculo),
+      ...(comp.tipo === "MENSAL" ? { salarioBase: salarioNoMes(historicoDe(p.id), fimDoMesIso, Number(p.dp2Vinculo.salarioBase)) } : {}),
+      // As aulas do mês, antes de uma resilição posterior (funcionalidade-773).
+      ...(p.dp2Vinculo.tipoSalario === "HORA_AULA" && comp.tipo === "MENSAL" ? { aulasSemanais: aulasNoMes(resilicoesDe(p.id), comp.ano, comp.mes, p.dp2Vinculo.aulasSemanais ?? 0) } : {}),
+    };
     // 13º é só de empregado: sócio, autônomo e estagiário ficam fora.
     if (comp.tipo !== "MENSAL" && categoriaSemVinculo(vinculo.categoria)) continue;
     // O intermitente recebe o 13º proporcional a cada convocação (funcionalidade-759): fica fora do 13º anual.
@@ -660,6 +695,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
             .map((f) => ({ rubrica: rubricaDoMotor(f.rubrica), quantidade: decOuNulo(f.quantidade), valor: decOuNulo(f.valor), origem: "FIXA" as const })),
           ...eventosDasDiferencas(p.id),
           ...licencaPagaDe(p.id),
+          ...verbasDaResilicaoDe(p.id),
         ],
         rubricas,
         tabelas: tab.tabelas,
@@ -684,7 +720,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
         if (p.transferencia.entrou) c.alertas.push(`Veio de outra empresa do grupo em ${br(p.transferencia.entrou)}: esta folha paga a partir do dia da transferência.`);
       }
     } else {
-      c = await calcularDecimoDaPessoa(tenantId, comp.companyId, comp.ano, comp.mes, comp.tipo === "DECIMO_1" ? 1 : 2, p, vinculo, rubricas, tab.tabelas, cfg.empresa);
+      c = await calcularDecimoDaPessoa(tenantId, comp.companyId, comp.ano, comp.mes, comp.tipo === "DECIMO_1" ? 1 : 2, p, vinculo, rubricas, tab.tabelas, cfg.empresa, decimoDasResilicoes(resilicoesDe(p.id), comp.ano));
     }
     const { calculo, aplicados } = aplicarAjustes(
       c,
@@ -756,7 +792,8 @@ async function calcularDecimoDaPessoa(
   vinculo: VinculoDoMotor,
   rubricas: Map<PapelDaRubrica, RubricaDoMotor>,
   tabelas: Parameters<typeof calcularDecimo>[0]["tabelas"],
-  empresa: EmpresaDoMotor
+  empresa: EmpresaDoMotor,
+  resilicao?: { valor: number; memoria: string | null }
 ): Promise<CalculoDaPessoa> {
   const media = await mediaDaPessoa(tenantId, p.id, competenciaDe(ano, Math.max(1, mes - 1)), "DECIMO", mes);
   let primeira = 0;
@@ -778,6 +815,7 @@ async function calcularDecimoDaPessoa(
     primeiraParcelaPaga: primeira,
     rubricas,
     tabelas,
+    resilicao,
   });
   const vazioInss = { base: 0, baseLimitada: 0, teto: 0, valor: 0, faixas: [], memoria: ["Sem INSS na 1ª parcela"] };
   const vazioIrrf = {

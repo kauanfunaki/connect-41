@@ -84,6 +84,14 @@ const PASSOS_DO_CONTABIL_CORE: Passo<AlvoEmpresa>[] = [
   apagarDoCore("CoreLancamentoCartao", (tx, where) => tx.coreLancamentoCartao.deleteMany({ where })),
   apagarDoCore("CoreFaturaCartao", (tx, where) => tx.coreFaturaCartao.deleteMany({ where })),
   apagarDoCore("CoreCartaoCredito", (tx, where) => tx.coreCartaoCredito.deleteMany({ where })),
+  // ConcilPro (D3b): as divergências e as conciliações apontam para o fornecedor e os lançamentos; os
+  // lançamentos, para o fornecedor; o fornecedor, para o arquivo. Nada aponta para fora do ConcilPro. Os
+  // arquivos em disco saem depois do commit, por `arquivosDaEmpresa`.
+  apagarDoCore("CoreConcilproDivergencia", (tx, where) => tx.coreConcilproDivergencia.deleteMany({ where })),
+  apagarDoCore("CoreConcilproConciliacao", (tx, where) => tx.coreConcilproConciliacao.deleteMany({ where })),
+  apagarDoCore("CoreConcilproLancamento", (tx, where) => tx.coreConcilproLancamento.deleteMany({ where })),
+  apagarDoCore("CoreConcilproFornecedor", (tx, where) => tx.coreConcilproFornecedor.deleteMany({ where })),
+  apagarDoCore("CoreConcilproArquivo", (tx, where) => tx.coreConcilproArquivo.deleteMany({ where })),
   apagarDoCore("CoreNeoDecisao", (tx, where) => tx.coreNeoDecisao.deleteMany({ where })),
   apagarDoCore("CoreRegistro", (tx, where) => tx.coreRegistro.deleteMany({ where })),
   apagarDoCore("CoreTransacao", (tx, where) => tx.coreTransacao.deleteMany({ where })),
@@ -388,6 +396,7 @@ export const PLANO_DA_EMPRESA: readonly Passo<AlvoEmpresa>[] = [
   { modelo: "Dp2Transferencia", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2Transferencia.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2HistoricoSalarial", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2HistoricoSalarial.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2Convocacao", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2Convocacao.deleteMany({ where: daEmpresa(a) })) },
+  { modelo: "Dp2ResilicaoProfessor", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2ResilicaoProfessor.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2AdesaoAoPlano", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2AdesaoAoPlano.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2PlanoDeSaude", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2PlanoDeSaude.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2Funcao", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2Funcao.deleteMany({ where: daEmpresa(a) })) },
@@ -407,7 +416,7 @@ export const PLANO_DA_EMPRESA: readonly Passo<AlvoEmpresa>[] = [
 export async function arquivosDaEmpresa(tx: Tx, a: AlvoEmpresa, logoUrl: string | null): Promise<ArquivosDoCadastro> {
   const arquivos = semArquivos();
   const vagas = await vagasDaEmpresa(tx, a);
-  const [documentos, enviados, pendencias, mensagens, solicitacoes, processos, guias, drive, candidaturas, anexosDasContas, revisao, financeiroCore, comprovantesCore, faturasCore] = await juntos(tx, [
+  const [documentos, enviados, pendencias, mensagens, solicitacoes, processos, guias, drive, candidaturas, anexosDasContas, revisao, financeiroCore, comprovantesCore, faturasCore, concilproCore] = await juntos(tx, [
     () => tx.document.findMany({ where: documentosDaEmpresa(a, vagas), select: { fileUrl: true } }),
     () => tx.clientDocument.findMany({ where: daEmpresa(a), select: { fileUrl: true } }),
     () => tx.clientRequestAttachment.findMany({ where: { request: daEmpresa(a) }, select: { fileUrl: true } }),
@@ -430,6 +439,8 @@ export async function arquivosDaEmpresa(tx: Tx, a: AlvoEmpresa, logoUrl: string 
     () => tx.coreComprovante.findMany({ where: { tenantId: a.tenantId, empresa: { companyId: a.id }, storageKey: { not: null } }, select: { storageKey: true } }),
     // Os PDFs das faturas de cartão do Contábil Core (C3): a linha sai pelos passos do Core; o arquivo, por aqui.
     () => tx.coreFaturaDocumento.findMany({ where: { tenantId: a.tenantId, empresa: { companyId: a.id }, storageKey: { not: null } }, select: { storageKey: true } }),
+    // Os Razões de fornecedores do ConcilPro (D3b): a linha sai pelos passos do Core; o arquivo, por aqui.
+    () => tx.coreConcilproArquivo.findMany({ where: { tenantId: a.tenantId, empresa: { companyId: a.id }, storageKey: { not: null } }, select: { storageKey: true } }),
   ]);
   anotar(arquivos, "documents", documentos.map((d) => d.fileUrl));
   anotar(arquivos, "client-documents", enviados.map((d) => d.fileUrl));
@@ -443,6 +454,7 @@ export async function arquivosDaEmpresa(tx: Tx, a: AlvoEmpresa, logoUrl: string 
   anotar(arquivos, "contabil-core/financeiro", financeiroCore.map((d) => d.storageKey));
   anotar(arquivos, "contabil-core/comprovantes", comprovantesCore.map((d) => d.storageKey));
   anotar(arquivos, "contabil-core/faturas", faturasCore.map((d) => d.storageKey));
+  anotar(arquivos, "contabil-core/concilpro", concilproCore.map((d) => d.storageKey));
   for (const g of guias) if (g.documentUrl) arquivos.guias.push({ tenantId: a.tenantId, documentUrl: g.documentUrl });
   arquivos.curriculos.push(...candidaturas.map((c) => c.resumeUrl).filter((u): u is string => !!u));
   if (logoUrl) arquivos.publicos.push({ pasta: "companies", url: logoUrl });

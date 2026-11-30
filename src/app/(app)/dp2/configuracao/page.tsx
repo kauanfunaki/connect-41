@@ -543,7 +543,14 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
               <tbody>
                 {niveis.map((nv) => (
                   <tr key={nv.id} className={TR}>
-                    <td className={`${TD} font-medium`}>{nv.nome}</td>
+                    <td className={`${TD} font-medium`}>
+                      {nv.nome}
+                      {nv.horaAula && (
+                        <Selo tom="marca" className="ml-2">
+                          Professor · hora-aula
+                        </Selo>
+                      )}
+                    </td>
                     <td className={`${TD} tabular-nums`}>
                       {lerFaixas(nv.faixas)
                         .map((f) => `${f.classe}${f.referencia}: ${f.meses} m → ${fmt(f.valor)}`)
@@ -580,6 +587,10 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
               <CampoForm label="Faixas, uma por linha" htmlFor="nivel-faixas" className="sm:col-span-2" dica="classe; referência; meses de casa; valor. Ex.: A; 1; 0; 2.500,00 e, na linha de baixo, A; 2; 12; 2.700,00.">
                 <Textarea id="nivel-faixas" name="faixas" rows={4} placeholder={"A; 1; 0; 2.500,00\nA; 2; 12; 2.700,00\nB; 1; 36; 3.100,00"} required />
               </CampoForm>
+            </div>
+            <div className="mt-3">
+              {/* Grade salarial do professor (funcionalidade-773). */}
+              <Checkbox id="nivel-horaAula" name="horaAula" label="Grade de professor: o valor das faixas é o da hora-aula (só para contratos de professor)" />
             </div>
           </FormularioDoDp2>
         )}
