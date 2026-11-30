@@ -100,6 +100,14 @@ export type DiagnosticoDoRazao = {
   porImagem: number;
   descartados: number;
   iaIndisponivel: string | null;
+  /**
+   * O que a tela precisa saber da leitura, na ordem em que aconteceu (decisões do Angelo, 30/11/2026): o bloco
+   * descartado porque a IA falhou ou respondeu fora do formato, o orçamento de IA do arquivo esgotado e a
+   * classificação dos incertos pulada. Só o código da conta, sem nome nem valor.
+   */
+  avisos: string[];
+  /** Blocos que deixaram de ir à IA porque o orçamento do arquivo acabou (contam também em `descartados`). */
+  semIaPorOrcamento: number;
 };
 
 // ─── Python: tipos, posições e textos ───────────────────────────────────────
@@ -199,7 +207,9 @@ export function classificarTipoOperacao(historico: string, valorDebito: Dec, val
 }
 
 const PALAVRA_PY = "\\p{L}\\p{N}_";
-const escaparRegex = (t: string) => t.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
+// O `re.escape` do Python também escapa o hífen; aqui não: com a flag `u`, "\-" fora de uma classe é erro de
+// sintaxe (o histórico "FÉRIAS - PERÍODO" repetido derrubava a leitura; achado nos arquivos reais na D3b).
+const escaparRegex = (t: string) => t.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
 /**
  * `_deduplicar_historico_linha` (Formato 4): o histórico repetido N vezes na mesma linha. Com 9 palavras ou
@@ -869,7 +879,8 @@ export type IaDoRazao = {
   texto(bloco: string): Promise<RespostaDaIa>;
   /**
    * `_renderizar_paginas_pdf` + `parsear_bloco_fornecedor_ia_visao`: as páginas (índices a partir de 0) ao
-   * agente de imagem. Lança `FalhaNaLeituraPorImagem` (o `VisionBatchError`) quando um lote falha.
+   * agente de imagem. Lança `ErroNoLoteDeImagem` (o `VisionBatchError`) quando um lote falha, e
+   * `OrcamentoEsgotado` quando o orçamento de IA do arquivo acabou (o texto também).
    */
   visao(paginas: number[], bloco: string): Promise<RespostaDaIa>;
 };
@@ -894,18 +905,37 @@ const CNPJ = re("C\\.N\\.P\\.J\\.:\\s*([\\d./-]+)");
 const CODIGO_DA_CONTA = re("Conta:\\s*(\\d+)");
 
 /**
+ * As exceções do original que a leitura de um bloco pela IA pode levantar com a resposta fora do formato
+ * (`AttributeError`, `TypeError`, `InvalidOperation`...) e a falha de um lote de imagem (`VisionBatchError`):
+ * no original elas interrompiam o arquivo; aqui descartam só o bloco (decisão do Angelo, 30/11/2026).
+ */
+const FALHAS_DO_BLOCO = new Set(["AttributeError", "TypeError", "InvalidOperation", "ValueError", "KeyError", "IndexError", "VisionBatchError"]);
+const ehFalhaDoBloco = (e: unknown): e is Error => e instanceof Error && FALHAS_DO_BLOCO.has(e.name);
+/** O orçamento de IA do arquivo acabou (`OrcamentoEsgotado` de `ia/leituraPorIa.ts`, reconhecido pelo nome: este arquivo é puro). */
+const ehOrcamentoEsgotado = (e: unknown): e is Error => e instanceof Error && e.name === "OrcamentoEsgotado";
+
+/** O aviso do orçamento esgotado (a frase vem de `ia.ts`). */
+export const avisoDoOrcamento = (frase: string) => `A leitura por IA parou: ${frase}. Os blocos seguintes foram lidos só pelas colunas.`;
+
+/**
  * O laço de `parsear_arquivo_razao` sobre o texto das páginas (já extraído na estratégia escolhida): os
  * blocos "Conta:", cada um pelas três tentativas, a consolidação e o cabeçalho do relatório (empresa,
  * CNPJ e período).
  *
  * Como no original:
- * - as linhas antes do primeiro "Conta:" (o cabeçalho do relatório) também são um bloco, e vão à IA;
  * - a linha do cabeçalho da tabela ("Data", "Débito" e "Crédito") vai na frente de cada bloco;
  * - o "Conta:" repetido no alto da página seguinte, com o mesmo código, continua o bloco (a linha sai);
  * - as páginas de um bloco para a IA de imagem são as das linhas dele, contadas a partir da primeira, com
  *   o cabeçalho da tabela somado e sem as linhas "Conta:" repetidas (por isso podem incluir a página
- *   seguinte ou deixar a última de fora);
- * - a falha de um lote da IA de imagem interrompe a leitura do arquivo inteiro.
+ *   seguinte ou deixar a última de fora).
+ *
+ * Decisões do Angelo (30/11/2026), divergências deliberadas:
+ * - as linhas antes do primeiro "Conta:" (o cabeçalho do relatório), que nunca dão fornecedor, não vão à IA
+ *   (no original iam ao texto e à imagem) e não contam no diagnóstico;
+ * - a falha de um lote da IA de imagem e a resposta fora do formato descartam só o bloco, com aviso (no
+ *   original interrompiam o arquivo inteiro);
+ * - esgotado o orçamento de IA do arquivo (`OrcamentoEsgotado`), os blocos seguintes não vão mais à IA, com
+ *   aviso.
  */
 export async function lerTextoDoRazao(textosDasPaginas: readonly string[], hashArquivo: string, ia: IaDoRazao): Promise<{ razao: RazaoDeFornecedores; diagnostico: DiagnosticoDoRazao }> {
   const textoCompleto = textosDasPaginas.join("\n\n");
@@ -916,7 +946,16 @@ export async function lerTextoDoRazao(textosDasPaginas: readonly string[], hashA
     if (pagina < textosDasPaginas.length - 1) ln += 1;
   });
 
-  const diagnostico: DiagnosticoDoRazao = { blocos: 0, deterministicos: 0, porTexto: 0, porImagem: 0, descartados: 0, iaIndisponivel: null };
+  const diagnostico: DiagnosticoDoRazao = {
+    blocos: 0,
+    deterministicos: 0,
+    porTexto: 0,
+    porImagem: 0,
+    descartados: 0,
+    iaIndisponivel: null,
+    avisos: [],
+    semIaPorOrcamento: 0,
+  };
   const anotar = (r: RespostaDaIa): Map<string, ValorPy> | null => {
     if (r && "indisponivel" in r) {
       diagnostico.iaIndisponivel ??= r.indisponivel;
@@ -924,29 +963,14 @@ export async function lerTextoDoRazao(textosDasPaginas: readonly string[], hashA
     }
     return r ? r.dados : null;
   };
+  let semOrcamento = false;
 
   const fornecedores: FornecedorDoRazao[] = [];
   const linhas = textoCompleto.split("\n");
   const linhaCabecalho = linhas.find((l) => l.includes("Débito") && l.includes("Crédito") && l.includes("Data")) ?? "";
 
-  const processarBloco = async (linhasBloco: string[], linhaInicio: number) => {
-    if (!linhasBloco.length) return;
-    diagnostico.blocos += 1;
-    if (linhaCabecalho && !linhasBloco.includes(linhaCabecalho)) linhasBloco = [linhaCabecalho, ...linhasBloco];
-    const blocoTexto = preprocessarBloco(linhasBloco.join("\n"));
-
-    // 0. As colunas, sem IA.
-    const preprocessadas = blocoTexto.split("\n");
-    const det = parsearBlocoDeterministico(preprocessadas);
-    if (det && (det.lancamentos.some((l) => compara(soma(l.valorCredito, l.valorDebito), ZERO) > 0) || det.semMovimento)) {
-      const fornecedor = construirFornecedorDeterministico(det, preprocessadas);
-      if (fornecedor) {
-        fornecedores.push(fornecedor);
-        diagnostico.deterministicos += 1;
-        return;
-      }
-    }
-
+  /** O bloco pela IA (texto, depois imagem): verdadeiro quando deu o fornecedor. Lança a falha do bloco e o orçamento esgotado. */
+  const pelaIa = async (linhasBloco: string[], linhaInicio: number, blocoTexto: string): Promise<boolean> => {
     // 1. O texto, pela IA.
     const dadosIa = anotar(await ia.texto(blocoTexto));
     if (dadosIa && temValores(lancamentosDa(dadosIa))) {
@@ -954,7 +978,7 @@ export async function lerTextoDoRazao(textosDasPaginas: readonly string[], hashA
       if (fornecedor) {
         fornecedores.push(fornecedor);
         diagnostico.porTexto += 1;
-        return;
+        return true;
       }
     }
 
@@ -971,9 +995,56 @@ export async function lerTextoDoRazao(textosDasPaginas: readonly string[], hashA
         if (fornecedor) {
           fornecedores.push(fornecedor);
           diagnostico.porImagem += 1;
-          return;
+          return true;
         }
       }
+    }
+    return false;
+  };
+
+  const processarBloco = async (linhasBloco: string[], linhaInicio: number) => {
+    if (!linhasBloco.length) return;
+    // O cabeçalho do relatório: as linhas antes do primeiro "Conta:".
+    const cabecalho = !lstripPy(linhasBloco[0]).startsWith("Conta:");
+    const codigo = cabecalho ? null : (CODIGO_DA_CONTA.match(strip(linhasBloco[0]))?.[1] ?? null);
+    const conta = codigo !== null ? `Conta ${codigo}` : "Conta sem código";
+    if (!cabecalho) diagnostico.blocos += 1;
+    if (linhaCabecalho && !linhasBloco.includes(linhaCabecalho)) linhasBloco = [linhaCabecalho, ...linhasBloco];
+    const blocoTexto = preprocessarBloco(linhasBloco.join("\n"));
+
+    // 0. As colunas, sem IA.
+    const preprocessadas = blocoTexto.split("\n");
+    const det = parsearBlocoDeterministico(preprocessadas);
+    if (det && (det.lancamentos.some((l) => compara(soma(l.valorCredito, l.valorDebito), ZERO) > 0) || det.semMovimento)) {
+      const fornecedor = construirFornecedorDeterministico(det, preprocessadas);
+      if (fornecedor) {
+        fornecedores.push(fornecedor);
+        diagnostico.deterministicos += 1;
+        return;
+      }
+    }
+    // O cabeçalho nunca dá fornecedor (não tem "Conta:"): não vai à IA.
+    if (cabecalho) return;
+
+    if (semOrcamento) {
+      diagnostico.semIaPorOrcamento += 1;
+      diagnostico.descartados += 1;
+      return;
+    }
+    try {
+      if (await pelaIa(linhasBloco, linhaInicio, blocoTexto)) return;
+    } catch (e) {
+      if (ehOrcamentoEsgotado(e)) {
+        semOrcamento = true;
+        diagnostico.semIaPorOrcamento += 1;
+        diagnostico.avisos.push(avisoDoOrcamento(e.message));
+      } else if (ehFalhaDoBloco(e)) {
+        diagnostico.avisos.push(
+          e.name === "VisionBatchError"
+            ? `${conta}: a leitura por imagem falhou (${e.message}); o bloco ficou de fora.`
+            : `${conta}: a resposta da IA veio fora do formato (${e.name}); o bloco ficou de fora.`,
+        );
+      } else throw e;
     }
     diagnostico.descartados += 1;
   };

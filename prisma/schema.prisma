@@ -12573,6 +12573,11 @@ model CoreEmpresa {
   lancamentosCartao    CoreLancamentoCartao[]
   faturaDocumentos     CoreFaturaDocumento[]
   faturaDistribuicoes  CoreFaturaDistribuicao[]
+  concilproArquivos      CoreConcilproArquivo[]
+  concilproFornecedores  CoreConcilproFornecedor[]
+  concilproLancamentos   CoreConcilproLancamento[]
+  concilproConciliacoes  CoreConcilproConciliacao[]
+  concilproDivergencias  CoreConcilproDivergencia[]
 
   @@unique([tenantId, cnpj])
   @@map("core_empresas")
@@ -13296,6 +13301,184 @@ model CoreFaturaDistribuicao {
   @@index([empresaId])
   @@index([tenantId])
   @@map("core_fatura_distribuicoes")
+}
+
+// ─── ConcilPro: o Razão de fornecedores (Bloco D, Fase D3b, 30/11/2026) ─────
+// Porte de cp_arquivo, cp_fornecedor, cp_lancamento, cp_conciliacao e cp_divergencia (0007 e 0008). No
+// original os ids são inteiros sequenciais; aqui, UUID (a carga usa um uuid5 fixo do id do original, e o id
+// do original vai em `ordem`, que desempata as listas na ordem de gravação, como a do disco no PostgreSQL).
+
+/// O Razão de fornecedores enviado (`cp_arquivo`). O arquivo fica em disco (`storageKey`); o original
+/// guardava só o hash e lia os bytes da memória do envio.
+model CoreConcilproArquivo {
+  id                String    @id @default(uuid())
+  tenantId          String
+  empresaId         String
+  nomeArquivo       String    @db.VarChar(255)
+  /// SHA-256 dos bytes: o mesmo arquivo não entra duas vezes na empresa (`uq_cp_arquivo_empresa_hash`).
+  hashArquivo       String    @db.VarChar(64)
+  /// A empresa e o CNPJ como o cabeçalho do relatório os imprime (`empresa`, `cnpj_empresa`).
+  empresaDoRazao    String?   @db.VarChar(255)
+  cnpjDoRazao       String?   @db.VarChar(18)
+  totalFornecedores Int?      @default(0)
+  totalLancamentos  Int?      @default(0)
+  dataInicio        DateTime? @db.Date
+  dataFim           DateTime? @db.Date
+  /// PROCESSANDO | CONCLUIDO | ERRO
+  status            String    @default("PROCESSANDO") @db.VarChar(20)
+  mensagemErro      String?   @db.Text
+  /// "<tenantId>/<id>.<ext>" sob storage/contabil-core/concilpro. Nulo no que veio da carga (o original
+  /// não guardava o arquivo).
+  storageKey        String?   @db.VarChar(255)
+  tamanho           Int?
+  /// O que a leitura do PDF diz de si (blocos, os lidos sem IA e pela IA, os descartados, os avisos e a
+  /// frase da IA desligada). Só no Connect: o original só escrevia no log.
+  diagnostico       Json?
+  createdAt         DateTime  @default(now())
+  /// A tentativa do processamento: o resultado só é gravado se a linha ainda estiver nela.
+  updatedAt         DateTime  @updatedAt
+
+  empresa      CoreEmpresa                @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  fornecedores CoreConcilproFornecedor[]
+
+  @@unique([empresaId, hashArquivo])
+  @@index([tenantId])
+  @@map("core_concilpro_arquivos")
+}
+
+/// Uma conta de fornecedor lida do Razão (`cp_fornecedor`), com a posição e a contagem da conciliação FIFO.
+model CoreConcilproFornecedor {
+  id                 String    @id @default(uuid())
+  tenantId           String
+  empresaId          String
+  arquivoId          String?
+  /// A posição no arquivo (na carga, o id do original): desempata as listas.
+  ordem              Int
+  codigoConta        String    @db.VarChar(10)
+  contaContabil      String    @db.VarChar(50)
+  nomeFornecedor     String    @db.Text
+  cnpj               String?   @db.VarChar(18)
+  saldoAnterior      Decimal?  @default(0) @db.Decimal(15, 2)
+  saldoAnteriorTipo  String?   @db.VarChar(1)
+  totalDebito        Decimal?  @default(0) @db.Decimal(15, 2)
+  totalCredito       Decimal?  @default(0) @db.Decimal(15, 2)
+  saldoFinal         Decimal?  @default(0) @db.Decimal(15, 2)
+  saldoFinalTipo     String?   @db.VarChar(1)
+  /// QUITADO | EM_ABERTO | ADIANTADO | SEM_MOVIMENTO
+  statusPagamento    String?   @db.VarChar(20)
+  valorAPagar        Decimal?  @default(0) @db.Decimal(15, 2)
+  qtdNfsPendentes    Int?      @default(0)
+  qtdNfsParciais     Int?      @default(0)
+  divergenciaCalculo Boolean?  @default(false)
+  mensagemErro       String?   @db.Text
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  empresa      CoreEmpresa                  @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  arquivo      CoreConcilproArquivo?        @relation(fields: [arquivoId], references: [id], onDelete: Restrict)
+  lancamentos  CoreConcilproLancamento[]
+  conciliacoes CoreConcilproConciliacao[]
+  divergencias CoreConcilproDivergencia[]
+
+  @@index([empresaId])
+  @@index([arquivoId, valorAPagar])
+  @@index([tenantId])
+  @@map("core_concilpro_fornecedores")
+}
+
+/// Um lançamento do Razão do fornecedor (`cp_lancamento`). Na compra, o pago e o saldo da conciliação FIFO.
+model CoreConcilproLancamento {
+  id                  String    @id @default(uuid())
+  tenantId            String
+  empresaId           String
+  fornecedorId        String
+  /// A posição no arquivo (na carga, o id do original): desempata a mesma data.
+  ordem               Int
+  dataLancamento      DateTime  @db.Date
+  lote                String?   @db.VarChar(50)
+  historico           String    @db.Text
+  contaPartida        String?   @db.VarChar(20)
+  valorDebito         Decimal?  @default(0) @db.Decimal(15, 2)
+  valorCredito        Decimal?  @default(0) @db.Decimal(15, 2)
+  saldoAposLancamento Decimal?  @db.Decimal(15, 2)
+  saldoTipo           String?   @db.VarChar(1)
+  /// COMPRA | PAGAMENTO | DEVOLUCAO | DEBITO | CREDITO | ADIANTAMENTO | OUTRO
+  tipoOperacao        String?   @db.VarChar(20)
+  numeroNf            String?   @db.VarChar(50)
+  cnpjHistorico       String?   @db.VarChar(18)
+  valorPagoParcial    Decimal?  @default(0) @db.Decimal(15, 2)
+  valorSaldo          Decimal?  @default(0) @db.Decimal(15, 2)
+  /// PAGO | PARCIAL | PENDENTE (só na compra)
+  statusPagamento     String?   @db.VarChar(20)
+  classificadoPorIa   Boolean?  @default(false)
+  createdAt           DateTime  @default(now())
+
+  empresa              CoreEmpresa                @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  fornecedor           CoreConcilproFornecedor    @relation(fields: [fornecedorId], references: [id], onDelete: Restrict)
+  conciliacoesCredito  CoreConcilproConciliacao[] @relation("ConcilproConciliacaoCredito")
+  conciliacoesDebito   CoreConcilproConciliacao[] @relation("ConcilproConciliacaoDebito")
+  divergencias         CoreConcilproDivergencia[]
+
+  @@index([empresaId])
+  @@index([fornecedorId, dataLancamento, ordem])
+  @@index([tenantId])
+  @@map("core_concilpro_lancamentos")
+}
+
+/// O vínculo compra × pagamento (`cp_conciliacao`). O original nunca o grava (a conciliação FIFO só muda a
+/// compra); a tabela vem para a carga não perder o que houver lá.
+model CoreConcilproConciliacao {
+  id                  String    @id @default(uuid())
+  tenantId            String
+  empresaId           String
+  fornecedorId        String
+  lancamentoCreditoId String?
+  lancamentoDebitoId  String?
+  valorConciliado     Decimal   @db.Decimal(15, 2)
+  metodoMatch         String?   @db.VarChar(20)
+  confianca           Int?
+  observacao          String?   @db.Text
+  createdAt           DateTime  @default(now())
+
+  empresa           CoreEmpresa              @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  fornecedor        CoreConcilproFornecedor  @relation(fields: [fornecedorId], references: [id], onDelete: Restrict)
+  lancamentoCredito CoreConcilproLancamento? @relation("ConcilproConciliacaoCredito", fields: [lancamentoCreditoId], references: [id], onDelete: Restrict)
+  lancamentoDebito  CoreConcilproLancamento? @relation("ConcilproConciliacaoDebito", fields: [lancamentoDebitoId], references: [id], onDelete: Restrict)
+
+  @@index([empresaId])
+  @@index([fornecedorId])
+  @@index([tenantId])
+  @@map("core_concilpro_conciliacoes")
+}
+
+/// Uma divergência apontada num fornecedor (`cp_divergencia`). O original só a lê (a aba Divergências);
+/// nada a grava. Vem na carga.
+model CoreConcilproDivergencia {
+  id                  String    @id @default(uuid())
+  tenantId            String
+  empresaId           String
+  fornecedorId        String?
+  lancamentoId        String?
+  /// A ordem de gravação (na carga, o id do original): a lista sai nela.
+  ordem               Int
+  tipo                String    @db.VarChar(50)
+  severidade          String?   @db.VarChar(20)
+  descricao           String    @db.Text
+  valorEsperado       Decimal?  @db.Decimal(15, 2)
+  valorEncontrado     Decimal?  @db.Decimal(15, 2)
+  diferenca           Decimal?  @db.Decimal(15, 2)
+  resolvido           Boolean?  @default(false)
+  observacaoResolucao String?   @db.Text
+  createdAt           DateTime  @default(now())
+
+  empresa    CoreEmpresa              @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  fornecedor CoreConcilproFornecedor? @relation(fields: [fornecedorId], references: [id], onDelete: Restrict)
+  lancamento CoreConcilproLancamento? @relation(fields: [lancamentoId], references: [id], onDelete: Restrict)
+
+  @@index([empresaId])
+  @@index([fornecedorId])
+  @@index([tenantId])
+  @@map("core_concilpro_divergencias")
 }
 
 model TenantContabilCoreConfig {

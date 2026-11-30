@@ -17,15 +17,25 @@ import { celulaSegura, type Linha } from "../motor/dominio";
 
 const NEGRITO: Partial<ExcelJS.Font> = { bold: true };
 
-export async function planilhaDasLinhas(linhas: readonly Linha[], colunas: readonly string[], folha: string): Promise<Uint8Array> {
+/**
+ * A identidade visual opcional do cabeçalho (os `cabecalho_cor_fundo`, `cabecalho_cor_texto` e
+ * `largura_colunas` de `_new_workbook`), em hexadecimal "RRGGBB": o ConcilPro (D3b) usa o azul com texto
+ * branco e a largura 22. Sem ela, o padrão das exportações: só negrito.
+ */
+export type EstiloDoCabecalho = { fundo?: string; texto?: string; largura?: number };
+
+export async function planilhaDasLinhas(linhas: readonly Linha[], colunas: readonly string[], folha: string, estilo: EstiloDoCabecalho = {}): Promise<Uint8Array> {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet(folha);
   const cabecalho = ws.getRow(1);
+  const fonte: Partial<ExcelJS.Font> = estilo.texto ? { bold: true, color: { argb: `FF${estilo.texto}` } } : NEGRITO;
   colunas.forEach((c, i) => {
     const cel = cabecalho.getCell(i + 1);
     const v = celulaSegura(c);
     if (v !== "") cel.value = v;
-    cel.font = NEGRITO;
+    cel.font = fonte;
+    if (estilo.fundo) cel.fill = { type: "pattern", pattern: "solid", fgColor: { argb: `FF${estilo.fundo}` }, bgColor: { argb: `FF${estilo.fundo}` } };
+    if (estilo.largura !== undefined) ws.getColumn(i + 1).width = estilo.largura;
   });
   linhas.forEach((linha, k) => {
     const row = ws.getRow(k + 2);
