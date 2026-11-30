@@ -183,8 +183,8 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
                       ))}
                     </Select>
                   </CampoForm>
-                  <CampoForm label="Data do pagamento" htmlFor="dtPgto" dica="Vai no S-1210.">
-                    <CampoData id="dtPgto" name="dtPgto" required />
+                  <CampoForm label="Data do pagamento" htmlFor="dtPgto" dica="Vai no S-1210. Em branco, na folha mensal vale a data de pagamento da Configuração da empresa.">
+                    <CampoData id="dtPgto" name="dtPgto" />
                   </CampoForm>
                 </div>
               </FormularioDoDp2>

@@ -9,6 +9,7 @@ import { lerDadosEsocial } from "./esocial/cadastro";
 import { mesesDoSaldoInicial } from "./saldoInicial";
 import { separarFixasDoMes, type RubricaFixa } from "./rubricasFixas";
 import { diasDeSuspensaoNoMes } from "./ocorrencias";
+import { patronalDoDecimoDaDesonerada, type Pagamento } from "./parametrosDaEmpresa";
 import { adesaoNoMes, faixasGravadas, valorDoBeneficiario, type PlanoNoMes } from "./planoDeSaude";
 import { adicionalDaAposentadoriaEspecial, diasDeLicencaPagosNoMes } from "./licencaPremio";
 import { afastamentosDosXml, afastamentosNoMes, type AfastamentoNoMes } from "./afastamentos";
@@ -134,15 +135,34 @@ export type ConfigDaEmpresa = {
   adiantamento: { percentual: number; dia: number } | null;
   pagadora: ContaPagadora | null;
   esocial: { fpas: string | null; codTercs: string | null; classTrib: string | null } | null;
+  /** Parâmetros da folha (funcionalidade-758): data de pagamento, sábado no DSR e a centralizadora. */
+  parametros: { pagamento: Pagamento | null; sabadoDescanso: boolean; centralizadoraId: string | null };
 };
 
 export async function configDaEmpresa(tenantId: string, companyId: string): Promise<ConfigDaEmpresa> {
   const c = await getPrisma().dp2EmpresaConfig.findFirst({ where: { tenantId, companyId }, include: { convencao: true } });
   if (!c) {
-    return { empresa: { patronalNoDas: false, ratAliquota: 2, fap: 1, terceirosAliquota: 5.8 }, convencao: CONVENCAO_DA_CLT, convencaoId: null, configurada: false, pisSobreFolha: false, adiantamento: null, pagadora: null, esocial: null };
+    return {
+      empresa: { patronalNoDas: false, ratAliquota: 2, fap: 1, terceirosAliquota: 5.8 },
+      convencao: CONVENCAO_DA_CLT,
+      convencaoId: null,
+      configurada: false,
+      pisSobreFolha: false,
+      adiantamento: null,
+      pagadora: null,
+      esocial: null,
+      parametros: { pagamento: null, sabadoDescanso: false, centralizadoraId: null },
+    };
   }
   return {
-    empresa: { patronalNoDas: c.patronalNoDas, ratAliquota: dec(c.ratAliquota), fap: dec(c.fap), terceirosAliquota: dec(c.terceirosAliquota) },
+    empresa: {
+      patronalNoDas: c.patronalNoDas,
+      ratAliquota: dec(c.ratAliquota),
+      fap: dec(c.fap),
+      terceirosAliquota: dec(c.terceirosAliquota),
+      cprbAliquota: decOuNulo(c.cprbAliquota),
+      arredondamento: decOuNulo(c.arredondamento),
+    },
     convencao: c.convencao
       ? {
           he50: dec(c.convencao.he50),
@@ -160,6 +180,11 @@ export async function configDaEmpresa(tenantId: string, companyId: string): Prom
     adiantamento: c.adiantamentoPercentual != null && c.adiantamentoDia != null ? { percentual: dec(c.adiantamentoPercentual), dia: c.adiantamentoDia } : null,
     esocial: { fpas: c.fpas, codTercs: c.codTercs, classTrib: c.classTrib },
     pagadora: { bancoCodigo: c.bancoCodigo, agencia: c.agencia, agenciaDigito: c.agenciaDigito, conta: c.conta, contaDigito: c.contaDigito, convenio: c.convenio },
+    parametros: {
+      pagamento: c.pagamentoForma === "QUINTO_UTIL" || c.pagamentoForma === "DIA_FIXO" || c.pagamentoForma === "ULTIMO_UTIL" ? { forma: c.pagamentoForma, dia: c.pagamentoDia } : null,
+      sabadoDescanso: c.sabadoDescanso,
+      centralizadoraId: c.centralizadoraId,
+    },
   };
 }
 
@@ -464,7 +489,22 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
     eventos
   );
   const rubricas = rubricasPorPapel(linhasDeRubrica);
-  const { diasUteis, diasDeDescanso } = diasDoMes(comp.ano, comp.mes);
+  // Sábado no DSR (parâmetro da empresa, funcionalidade-758).
+  const { diasUteis, diasDeDescanso } = diasDoMes(comp.ano, comp.mes, [], { sabadoDescanso: cfg.parametros.sabadoDescanso });
+  // Arredondamento do líquido pago no mês anterior (funcionalidade-758): sai como desconto agora.
+  const arredondamentosAnteriores = new Map<string, number>();
+  if (comp.tipo === "MENSAL") {
+    const anterior = await getPrisma().dp2Competencia.findFirst({
+      where: { tenantId, companyId: comp.companyId, tipo: "MENSAL", ano: comp.mes === 1 ? comp.ano - 1 : comp.ano, mes: comp.mes === 1 ? 12 : comp.mes - 1 },
+      select: { id: true },
+    });
+    if (anterior) {
+      for (const c of await getPrisma().dp2Calculo.findMany({ where: { tenantId, competenciaId: anterior.id }, select: { personId: true, itens: true } })) {
+        const valor = ((c.itens as unknown as ItemDoHolerite[]) ?? []).filter((i) => i.papel === "ARREDONDAMENTO").reduce((s, i) => s + i.valor, 0);
+        if (valor > 0) arredondamentosAnteriores.set(c.personId, Math.round(valor * 100) / 100);
+      }
+    }
+  }
   // Férias gravadas que caem no mês (funcionalidade-745).
   const feriasDe = comp.tipo === "MENSAL" ? await feriasDoMes(tenantId, pessoas.map((p) => p.id), comp.ano, comp.mes) : new Map<string, FeriasNoMes[]>();
   // Suspensões disciplinares do mês (funcionalidade-763).
@@ -618,6 +658,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
         afastamentos: afastamentosDe.get(p.id),
         outrasBasesInss: outrasDe(p.id),
         planos: planosDe(p.id),
+        arredondamentoAnterior: arredondamentosAnteriores.get(p.id) ?? 0,
         aposentadoria: aposentadoriaDe(p.id),
       });
       // Transferência no mês (funcionalidade-771): o fim do trecho não é desligamento.
@@ -738,7 +779,9 @@ async function calcularDecimoDaPessoa(
     naoRetido: false,
     memoria: ["Sem IRRF na 1ª parcela"],
   };
-  const encargoPct = empresa.patronalNoDas ? 0 : 20 + empresa.ratAliquota * empresa.fap + empresa.terceirosAliquota;
+  // Desonerada (funcionalidade-758): na transição da Lei 14.973/2024 não há patronal sobre o 13º.
+  const patronalDoDecimo = empresa.cprbAliquota ? patronalDoDecimoDaDesonerada(ano) : 20;
+  const encargoPct = empresa.patronalNoDas ? 0 : patronalDoDecimo + empresa.ratAliquota * empresa.fap + empresa.terceirosAliquota;
   const baseEncargos = parcela === 2 ? d.integral : 0;
   const patronal = r2((baseEncargos * encargoPct) / 100);
   // Aposentadoria especial (funcionalidade-763): o adicional também incide sobre o 13º.

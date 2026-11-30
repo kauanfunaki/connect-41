@@ -7,6 +7,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
 import { garantirRubricas, mediaDaPessoa, tabelasDoEscritorio, vinculoDoMotor } from "@/lib/dp2/servidor";
+import { cboDoCargo } from "@/lib/dp2/cargosEFuncoes";
 import { adesaoNoMes, faixasGravadas, planosParaS1210, valorDoBeneficiario } from "@/lib/dp2/planoDeSaude";
 import { competenciaDe, tabelasDaCompetencia } from "@/lib/dp2/tabelas";
 import { calcularRescisaoDoDp2 } from "@/lib/dp2/rescisao";
@@ -283,10 +284,13 @@ const isoDoDia = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 1
 export async function trabalhadorCompleto(tenantId: string, personId: string): Promise<{ companyId: string; t: TrabalhadorCompleto } | null> {
   const p = await getPrisma().person.findFirst({
     where: { id: personId, tenantId, isInternal: false },
-    include: { dp2Vinculo: true, cargo: { select: { name: true } }, dependentes: { orderBy: { birthDate: "asc" } } },
+    include: { dp2Vinculo: true, cargo: { select: { name: true, cbo: true } }, dependentes: { orderBy: { birthDate: "asc" } } },
   });
   if (!p?.currentCompanyId || !p.dp2Vinculo) return null;
   const v = p.dp2Vinculo;
+  // Cargo com CBO e função do contrato (funcionalidade-758): sem CBO no contrato, vale o do cargo.
+  const funcao = v.funcaoId ? await getPrisma().dp2Funcao.findFirst({ where: { id: v.funcaoId, tenantId }, select: { nome: true, cbo: true } }) : null;
+  const dados = lerDadosEsocial(v.dadosEsocial);
   return {
     companyId: p.currentCompanyId,
     t: {
@@ -295,7 +299,8 @@ export async function trabalhadorCompleto(tenantId: string, personId: string): P
       cpf: p.cpf,
       nascimento: isoDoDia(p.birthDate),
       endereco: { logradouro: p.addressStreet, numero: p.addressNumber, complemento: p.addressComplement, bairro: p.neighborhood, cep: p.zipCode, uf: p.stateCode },
-      dados: lerDadosEsocial(v.dadosEsocial),
+      dados: { ...dados, cbo: cboDoCargo(dados.cbo, p.cargo?.cbo) },
+      funcao,
       matricula: v.matricula,
       categoria: v.categoria || (v.aprendiz ? "103" : "101"),
       admissao: isoDoDia(p.admissionDate),

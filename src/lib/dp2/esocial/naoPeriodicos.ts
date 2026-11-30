@@ -33,6 +33,8 @@ export type TrabalhadorCompleto = {
   tipoSalario: "MENSAL" | "HORISTA";
   horasMensais: number;
   nomeDoCargo: string | null;
+  /** A função do contrato, com o CBO (funcionalidade-758): vai no nmFuncao e no CBOFuncao. */
+  funcao?: { nome: string; cbo: string } | null;
   aprendiz: boolean;
   dependentes: DependenteEsocial[];
 };
@@ -93,6 +95,8 @@ function infoContrato(t: TrabalhadorCompleto, cnpjEstab: string): No | null {
   return el("infoContrato", [
     el("nmCargo", t.nomeDoCargo?.slice(0, 100)),
     el("CBOCargo", d.cbo),
+    t.funcao ? el("nmFuncao", t.funcao.nome.slice(0, 100)) : null,
+    t.funcao ? el("CBOFuncao", t.funcao.cbo) : null,
     el("codCateg", t.categoria),
     el("remuneracao", [el("vrSalFx", decimal(t.salario)), el("undSalFixo", t.tipoSalario === "HORISTA" ? "1" : "5"), el("dscSalVar", d.remuneracaoVariavel?.slice(0, 999))]),
     el("duracao", [el("tpContr", d.tipoContrato ?? "1"), el("dtTerm", d.tipoContrato === "2" ? d.dataTermino : null)]),
