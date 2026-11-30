@@ -2673,6 +2673,8 @@ model Company {
   contabilPagamentoNomes   ContabilPagamentoNome[]
   contabilContasPagamento  ContabilContaPagamento[]
   guias                    Guia[]
+  /// O fechamento da EFD-Reinf por competência (30/11/2026, funcionalidade-902).
+  reinfFechamentos         FiscalReinfFechamento[]
   serproDctfwebEmpresa     SerproDctfwebEmpresa?
   serproDctfweb            SerproDctfweb[]
   certidoes                Certidao[]
@@ -4560,6 +4562,37 @@ model FiscalVinculoNcm {
 
   @@unique([tenantId, ncm])
   @@map("fiscal_vinculos_ncm")
+}
+
+// O fechamento da EFD-Reinf (30/11/2026, funcionalidade-902): o R-2099 (série
+// R-2000) ou o R-4099 (série R-4000) da empresa na competência, com o recibo
+// que a Receita devolveu. O envio é feito fora do Connect (a transmissão pelo
+// certificado espera a mesma decisão do eSocial); aqui fica o registro, e a
+// foto da apuração na hora, para avisar se as notas mudaram depois.
+model FiscalReinfFechamento {
+  id              String   @id @default(uuid())
+  tenantId        String
+  companyId       String
+  /// "AAAA-MM".
+  competencia     String   @db.VarChar(7)
+  /// "R2000" (fechamento R-2099) ou "R4000" (fechamento R-4099).
+  serie           String   @db.VarChar(5)
+  recibo          String   @db.VarChar(60)
+  /// "AAAA-MM-DD".
+  enviadoEm       String   @db.VarChar(10)
+  /// Fechado sem movimento (nenhum evento da série na competência).
+  semMovimento    Boolean  @default(false)
+  /// { eventos, brutoCentavos, retidoCentavos } da apuração no registro.
+  resumo          Json?
+  registradoPorId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, companyId, competencia, serie])
+  @@index([companyId])
+  @@map("fiscal_reinf_fechamentos")
 }
 
 model FiscalXmlRefusal {

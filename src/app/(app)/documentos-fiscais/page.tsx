@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { Upload, FileText, Truck, Hourglass, CheckCircle2, EyeOff, FileX2, Package, Receipt } from "lucide-react";
+import { Upload, FileText, Truck, Hourglass, CheckCircle2, EyeOff, FileX2, Package, Receipt, Landmark } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Card } from "@/components/ui/Card";
@@ -79,6 +79,10 @@ export default async function DocumentosFiscaisPage({
           </Button>
           <Button href="/documentos-fiscais/cte" variant="secondary">
             <Truck size={14} /> Consultar CT-e
+          </Button>
+          {/* A EFD-Reinf pelas retenções do acervo (30/11/2026, funcionalidade-902). */}
+          <Button href="/documentos-fiscais/reinf" variant="secondary">
+            <Landmark size={14} /> EFD-Reinf
           </Button>
           <Button href="/documentos-fiscais/recusados" variant="secondary">
             <FileX2 size={14} /> XML recusados
