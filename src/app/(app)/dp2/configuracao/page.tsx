@@ -650,7 +650,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
           <Aviso tom="atencao">A tabela do sindicato patronal está vazia: cadastre as faixas em DP 2 › Convenções coletivas.</Aviso>
         )}
         <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">GRCSU avulsa</h3>
-        <form action="/api/dp2/grcsu" method="get" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
+        <form action="/api/dp2/grcsu" method="get" target="_blank" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
           <input type="hidden" name="empresa" value={tela.empresa.id} />
           <input type="hidden" name="avulsa" value="1" />
           <CampoForm label="Guia" htmlFor="av-tipo">
