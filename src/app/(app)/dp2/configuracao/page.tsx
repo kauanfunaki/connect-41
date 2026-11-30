@@ -15,13 +15,15 @@ import { getPrisma } from "@/lib/prisma";
 import { configDaEmpresa } from "@/lib/dp2/servidor";
 import { responsaveisDeSst } from "@/lib/dp2/esocial/servidor";
 import { aliquotaPatronal } from "@/lib/dp2/mensal";
-import { abrirTelaDeEmpresaDoDp2 } from "@/lib/dp2/tela";
+import { abrirTelaDeEmpresaDoDp2, brl } from "@/lib/dp2/tela";
+import { Button } from "@/components/ui/Button";
 import { FORMAS_DE_PAGAMENTO, PASSOS_DE_ARREDONDAMENTO } from "@/lib/dp2/parametrosDaEmpresa";
 import { nomeExibicao } from "@/lib/companyName";
 import { aplicarPerfilDeEmpresaAction, criarFuncaoAction, excluirFuncaoAction, excluirPerfilDeEmpresaAction, salvarCargoDoDp2Action, salvarPerfilDeEmpresaAction } from "../actions";
 import { criarAmbienteAction, criarEpiAction, criarHorarioAction, criarMedicoAction, criarNivelAction, excluirNivelAction, excluirAmbienteAction, excluirEpiAction, excluirMedicoAction, excluirHorarioAction, salvarConfigDaEmpresaAction, salvarResponsaveisDeSstAction } from "../actions";
 import { situacaoDoCa } from "@/lib/dp2/sst";
 import { lerFaixas } from "@/lib/dp2/niveis";
+import { contribuicaoPatronal, faixasGravadas, vencimentoPatronal } from "@/lib/dp2/grcsu";
 import { Textarea } from "@/components/ui/Textarea";
 import { CampoData } from "@/components/ui/CampoData";
 import { Selo } from "@/components/ui/Selo";
@@ -81,6 +83,19 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
     getPrisma().dp2Medico.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, orderBy: { nome: "asc" } }),
   ]);
   const hoje = new Date().toISOString().slice(0, 10);
+  // Contribuição sindical patronal (funcionalidade-774): o sindicato, a opção, o capital e a conta.
+  const [sindicatosPatronais, cfgSindical, fichaDaEmpresa] = await Promise.all([
+    getPrisma().dp2SindicatoPatronal.findMany({ where: { tenantId: tela.tenantId }, orderBy: { nome: "asc" } }),
+    getPrisma().dp2EmpresaConfig.findFirst({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, select: { sindicatoPatronalId: true, recolhePatronal: true, capitalSindical: true } }),
+    getPrisma().company.findFirst({ where: { id: tela.empresa.id, tenantId: tela.tenantId }, select: { capitalSocial: true } }),
+  ]);
+  const sindicatoDaEmpresa = sindicatosPatronais.find((x) => x.id === cfgSindical?.sindicatoPatronalId) ?? null;
+  const capitalParaSindical = cfgSindical?.capitalSindical != null ? Number(cfgSindical.capitalSindical) : fichaDaEmpresa?.capitalSocial != null ? Number(fichaDaEmpresa.capitalSocial) : null;
+  const patronalSindical =
+    sindicatoDaEmpresa && capitalParaSindical
+      ? contribuicaoPatronal(capitalParaSindical, faixasGravadas(sindicatoDaEmpresa.faixas), sindicatoDaEmpresa.minimo !== null ? Number(sindicatoDaEmpresa.minimo) : null)
+      : null;
+  const anoAtual = Number(hoje.slice(0, 4));
   // Níveis salariais (funcionalidade-760), com quantos contratos usam cada um.
   const niveis = await getPrisma().dp2NivelSalarial.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, orderBy: { nome: "asc" } });
   const usoDoNivel = new Map(
@@ -218,6 +233,19 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
               <CampoForm label="CPRB (desoneração, %)" htmlFor="cprbAliquota" dica="A alíquota da atividade (Lei 12.546/2011). Em branco, a empresa não é desonerada.">
                 <Input id="cprbAliquota" name="cprbAliquota" inputMode="decimal" defaultValue={cfg.empresa.cprbAliquota ? fmt(cfg.empresa.cprbAliquota) : ""} />
               </CampoForm>
+              <CampoForm label="Sindicato patronal" htmlFor="sindicatoPatronalId" dica="Os sindicatos ficam em DP 2 › Convenções coletivas, com a tabela da contribuição patronal.">
+                <Select id="sindicatoPatronalId" name="sindicatoPatronalId" defaultValue={cfgSindical?.sindicatoPatronalId ?? ""}>
+                  <option value="">Sem sindicato patronal</option>
+                  {sindicatosPatronais.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.nome}
+                    </option>
+                  ))}
+                </Select>
+              </CampoForm>
+              <CampoForm label="Capital para a contribuição sindical" htmlFor="capitalSindical" dica="Em branco, o capital social da ficha da empresa. Filial em outra base: o capital atribuído a ela (CLT art. 581).">
+                <Input id="capitalSindical" name="capitalSindical" inputMode="decimal" prefix="R$" defaultValue={cfgSindical?.capitalSindical != null ? fmt(Number(cfgSindical.capitalSindical)) : ""} />
+              </CampoForm>
               <CampoForm label="Empresa centralizadora" htmlFor="centralizadoraId" className="sm:col-span-2" dica="A matriz (ou filial) do mesmo CNPJ raiz que concentra a apuração e a DCTFWeb desta.">
                 <Select id="centralizadoraId" name="centralizadoraId" defaultValue={cfg.parametros.centralizadoraId ?? ""}>
                   <option value="">Não é centralizada</option>
@@ -236,6 +264,15 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
                 defaultChecked={cfg.parametros.sabadoDescanso}
                 label="Sábado conta como descanso no DSR (empresa que não trabalha no sábado)"
                 helper="O sábado sai dos dias úteis (DSR sobre as horas extras e vale-transporte) e entra nos dias de descanso."
+              />
+            </div>
+            <div className="mt-3">
+              <Checkbox
+                id="recolhePatronal"
+                name="recolhePatronal"
+                defaultChecked={cfgSindical?.recolhePatronal ?? false}
+                label="Recolhe a contribuição sindical patronal"
+                helper="Desde a Lei 13.467/2017 só recolhe a empresa que opta (CLT art. 587), em janeiro, pela tabela do sindicato patronal sobre o capital."
               />
             </div>
           </FormularioDoDp2>
@@ -594,6 +631,58 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
             </div>
           </FormularioDoDp2>
         )}
+      </Secao>
+      <Secao
+        titulo="Contribuição sindical"
+        className="mt-5"
+        apoio="A guia GRCSU: a patronal de janeiro, pela tabela do sindicato patronal sobre o capital, e a avulsa, com o valor informado. A dos empregados sai na competência do mês do desconto (Saídas da folha). O boleto com código de barras é emitido no site da Caixa com os dados do PDF."
+      >
+        {!sindicatoDaEmpresa ? (
+          <p className="text-fs-3 text-fg-muted">Escolha o sindicato patronal da empresa acima para calcular a contribuição patronal.</p>
+        ) : !capitalParaSindical ? (
+          <Aviso tom="atencao">Sem capital social: informe o capital na ficha da empresa (Sócios) ou o capital para a contribuição sindical acima.</Aviso>
+        ) : patronalSindical ? (
+          <div className="space-y-2 text-fs-3">
+            <p>
+              <span className="font-semibold">{sindicatoDaEmpresa.nome}</span>: contribuição patronal de <span className="font-semibold">{brl(patronalSindical.valor)}</span> sobre o capital de {brl(capitalParaSindical)}, com vencimento em{" "}
+              {vencimentoPatronal(anoAtual + 1).split("-").reverse().join("/")} para o exercício de {anoAtual + 1}.
+            </p>
+            <p className="text-fs-2 text-fg-muted">{patronalSindical.memoria}</p>
+            {!cfgSindical?.recolhePatronal && <p className="text-fs-2 text-fg-muted">A empresa não marcou que recolhe a patronal: a guia sai só se pedir.</p>}
+            <div className="flex flex-wrap gap-2 pt-1">
+              {[anoAtual, anoAtual + 1].map((ano) => (
+                <Button key={ano} href={`/api/dp2/grcsu?empresa=${tela.empresa!.id}&tipo=PATRONAL&ano=${ano}`} variant="secondary" size="sm" download>
+                  GRCSU patronal {ano} (PDF)
+                </Button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <Aviso tom="atencao">A tabela do sindicato patronal está vazia: cadastre as faixas em DP 2 › Convenções coletivas.</Aviso>
+        )}
+        <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">GRCSU avulsa</h3>
+        <form action="/api/dp2/grcsu" method="get" target="_blank" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
+          <input type="hidden" name="empresa" value={tela.empresa.id} />
+          <input type="hidden" name="avulsa" value="1" />
+          <CampoForm label="Guia" htmlFor="av-tipo">
+            <Select id="av-tipo" name="tipo" defaultValue="PATRONAL">
+              <option value="PATRONAL">Patronal</option>
+              <option value="EMPREGADOS">Empregados</option>
+            </Select>
+          </CampoForm>
+          <CampoForm label="Referência" htmlFor="av-ref">
+            <Input id="av-ref" name="referencia" maxLength={60} placeholder="Exercício de 2026" required />
+          </CampoForm>
+          <CampoForm label="Valor" htmlFor="av-valor">
+            <Input id="av-valor" name="valor" inputMode="decimal" prefix="R$" required />
+          </CampoForm>
+          <CampoForm label="Vencimento" htmlFor="av-venc">
+            <CampoData id="av-venc" name="vencimento" required />
+          </CampoForm>
+          <Button type="submit" variant="secondary">
+            Gerar a GRCSU avulsa
+          </Button>
+        </form>
       </Secao>
       <Secao titulo="Médicos do ASO" className="mt-5" apoio="Os médicos que assinam os atestados de saúde ocupacional. No S-2220 (DP 2 › eSocial), escolha o médico em vez de digitar nome e CRM.">
         {medicos.length > 0 && (

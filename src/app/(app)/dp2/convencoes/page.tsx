@@ -16,14 +16,16 @@ import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { canManageSector } from "@/lib/auth/context";
 import { getPrisma } from "@/lib/prisma";
 import { brl } from "@/lib/dp2/tela";
-import { salvarConvencaoAction } from "../actions";
+import { FormularioDoDp2 } from "@/components/dp2/Formulario";
+import { faixasGravadas, textoDaTabela } from "@/lib/dp2/grcsu";
+import { excluirSindicatoPatronalAction, salvarConvencaoAction, salvarSindicatoPatronalAction } from "../actions";
 
 const pct = (v: unknown) => `${Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
 const num = (v: unknown) => (v === null || v === undefined ? "" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 }));
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 /** Convenções coletivas do DP 2 (11/11/2026): o que muda o cálculo e o piso para conferência. */
-export default async function ConvencoesDoDp2({ searchParams }: { searchParams: Promise<{ convencao?: string; nova?: string }> }) {
+export default async function ConvencoesDoDp2({ searchParams }: { searchParams: Promise<{ convencao?: string; nova?: string; sindicato?: string; novoSindicato?: string }> }) {
   const params = await searchParams;
   const { ctx, setor } = await abrirTelaDoModulo("dp2_convencoes");
   const podeGerir = canManageSector(ctx, setor);
@@ -33,6 +35,14 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
     include: { _count: { select: { empresas: true } } },
   });
   const aberta = params.convencao ? convencoes.find((c) => c.id === params.convencao) : undefined;
+  // Sindicatos patronais e a tabela da contribuição patronal (funcionalidade-774).
+  const [sindicatos, usoDoSindicato] = await Promise.all([
+    getPrisma().dp2SindicatoPatronal.findMany({ where: { tenantId: ctx.tenantId }, orderBy: { nome: "asc" } }),
+    getPrisma().dp2EmpresaConfig.groupBy({ by: ["sindicatoPatronalId"], where: { tenantId: ctx.tenantId, sindicatoPatronalId: { not: null } }, _count: { _all: true } }),
+  ]);
+  const empresasDoSindicato = new Map(usoDoSindicato.map((u) => [u.sindicatoPatronalId, u._count._all]));
+  const sindicatoAberto = params.sindicato ? sindicatos.find((x) => x.id === params.sindicato) : undefined;
+  const novoSindicato = params.novoSindicato === "1" && !sindicatoAberto;
   const nova = params.nova === "1" && !aberta;
 
   return (
@@ -100,6 +110,123 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
               </table>
             </div>
           </Secao>
+        )}
+
+        <Secao
+          titulo="Sindicatos patronais"
+          className="mt-5"
+          apoio="O sindicato da categoria econômica de cada empresa, com a tabela da contribuição patronal da confederação (CLT art. 580, III): faixas de capital social com alíquota e parcela a adicionar. A empresa que opta por recolher escolhe o sindicato na Configuração da empresa e emite a GRCSU de janeiro."
+        >
+          {sindicatos.length > 0 && (
+            <div className="overflow-x-auto mb-4">
+              <table className="w-full min-w-[640px] text-fs-3">
+                <thead>
+                  <tr>
+                    <th className={TH}>Sindicato</th>
+                    <th className={TH}>Tabela</th>
+                    <th className={TH_NUM}>Mínima</th>
+                    <th className={TH_NUM}>Empresas</th>
+                    {podeGerir && (
+                      <th className={TH}>
+                        <span className="sr-only">Ações</span>
+                      </th>
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {sindicatos.map((x) => (
+                    <tr key={x.id} className={TR}>
+                      <td className={TD}>
+                        <span className="font-medium">{x.nome}</span>
+                        {(x.cnpj || x.codigoSindical) && (
+                          <div className="text-fs-2 text-fg-muted">
+                            {[x.cnpj && `CNPJ ${x.cnpj}`, x.codigoSindical && `código ${x.codigoSindical}`].filter(Boolean).join(" · ")}
+                          </div>
+                        )}
+                      </td>
+                      <td className={TD}>
+                        {faixasGravadas(x.faixas).length} faixa(s){x.anoDaTabela ? ` · ${x.anoDaTabela}` : ""}
+                      </td>
+                      <td className={TD_NUM}>{x.minimo !== null ? brl(Number(x.minimo)) : "—"}</td>
+                      <td className={TD_NUM}>{empresasDoSindicato.get(x.id) ?? 0}</td>
+                      {podeGerir && (
+                        <td className={`${TD} text-right pr-0`}>
+                          <div className="flex justify-end gap-2">
+                            <Button href={`/dp2/convencoes?sindicato=${x.id}`} scroll={false} variant="secondary" size="sm" aria-label={`Editar o sindicato ${x.nome}`}>
+                              <Pencil size={14} aria-hidden="true" />
+                              Editar
+                            </Button>
+                            <FormularioDoDp2
+                              acao={excluirSindicatoPatronalAction}
+                              rotulo="Excluir"
+                              rotuloEnviando="Excluindo…"
+                              variante="secondary"
+                              tamanho="sm"
+                              confirmar={{ titulo: "Excluir o sindicato patronal?", texto: `"${x.nome}" sai da lista, e as empresas ligadas a ele deixam de recolher a contribuição patronal.`, rotulo: "Excluir" }}
+                            >
+                              <input type="hidden" name="id" value={x.id} />
+                            </FormularioDoDp2>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {podeGerir && (
+            <Button href="/dp2/convencoes?novoSindicato=1" scroll={false} variant="secondary">
+              <Plus size={14} aria-hidden="true" />
+              Novo sindicato patronal
+            </Button>
+          )}
+        </Secao>
+
+        {podeGerir && (sindicatoAberto || novoSindicato) && (
+          <ModalDoDp2
+            key={sindicatoAberto?.id ?? "novo-sindicato"}
+            titulo={novoSindicato ? "Novo sindicato patronal" : sindicatoAberto!.nome}
+            acao={salvarSindicatoPatronalAction}
+            rotulo={novoSindicato ? "Cadastrar sindicato" : "Salvar sindicato"}
+            fecharHref="/dp2/convencoes"
+          >
+            <>
+              {sindicatoAberto && <input type="hidden" name="id" value={sindicatoAberto.id} />}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <CampoForm label="Nome" htmlFor="sp-nome" required className="sm:col-span-2">
+                  <Input id="sp-nome" name="nome" maxLength={160} defaultValue={sindicatoAberto?.nome ?? ""} placeholder="Sindicato do Comércio Varejista de Curitiba" required />
+                </CampoForm>
+                <CampoForm label="CNPJ" htmlFor="sp-cnpj">
+                  <Input id="sp-cnpj" name="cnpj" inputMode="numeric" maxLength={18} defaultValue={sindicatoAberto?.cnpj ?? ""} />
+                </CampoForm>
+                <CampoForm label="Código sindical" htmlFor="sp-codigo" dica="O código da entidade para a GRCSU.">
+                  <Input id="sp-codigo" name="codigoSindical" maxLength={30} defaultValue={sindicatoAberto?.codigoSindical ?? ""} />
+                </CampoForm>
+                <CampoForm label="Ano da tabela" htmlFor="sp-ano">
+                  <Input id="sp-ano" name="anoDaTabela" inputMode="numeric" maxLength={4} defaultValue={sindicatoAberto?.anoDaTabela ? String(sindicatoAberto.anoDaTabela) : ""} />
+                </CampoForm>
+                <CampoForm label="Contribuição mínima" htmlFor="sp-minimo" dica="Quem fica abaixo paga a mínima.">
+                  <Input id="sp-minimo" name="minimo" inputMode="decimal" prefix="R$" defaultValue={num(sindicatoAberto?.minimo)} />
+                </CampoForm>
+                <CampoForm
+                  label="Tabela, uma faixa por linha"
+                  htmlFor="sp-faixas"
+                  className="sm:col-span-2"
+                  dica="capital até; alíquota %; parcela a adicionar. A última faixa fica com “acima”. Uma faixa só com a parcela (alíquota 0) é um valor fixo, como a contribuição máxima."
+                >
+                  <Textarea
+                    id="sp-faixas"
+                    name="faixas"
+                    rows={8}
+                    defaultValue={sindicatoAberto ? textoDaTabela(faixasGravadas(sindicatoAberto.faixas)) : ""}
+                    placeholder={"Exemplo (use a tabela da confederação do ano):\n10.000,00; 0; 150,00\n100.000,00; 0,8; 0\nacima; 0,2; 600,00"}
+                    required
+                  />
+                </CampoForm>
+              </div>
+            </>
+          </ModalDoDp2>
         )}
 
         {podeGerir && (aberta || nova) && (
