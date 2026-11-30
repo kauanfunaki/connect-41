@@ -30,6 +30,7 @@ import { ehDomestico } from "./categorias";
 import { diasPeloInss, type AfastamentoNoMes } from "./afastamentos";
 import { descontoDoPlano, type PlanoNoMes } from "./planoDeSaude";
 import { adicionalDaAposentadoriaEspecial, alertasDaAposentadoria } from "./licencaPremio";
+import { arredondamentoDoLiquido, patronalDaDesonerada } from "./parametrosDaEmpresa";
 
 export type Insalubridade = "NENHUM" | "MINIMO" | "MEDIO" | "MAXIMO";
 
@@ -73,7 +74,22 @@ export type ConvencaoDoMotor = {
 
 export const CONVENCAO_DA_CLT: ConvencaoDoMotor = { he50: 50, he100: 100, noturno: 20, piso: null, nome: null };
 
-export type EmpresaDoMotor = { patronalNoDas: boolean; ratAliquota: number; fap: number; terceirosAliquota: number };
+export type EmpresaDoMotor = {
+  patronalNoDas: boolean;
+  ratAliquota: number;
+  fap: number;
+  terceirosAliquota: number;
+  /** Alíquota da CPRB da empresa desonerada (funcionalidade-758): a patronal sobre a folha segue a reoneração gradual. */
+  cprbAliquota?: number | null;
+  /** Passo do arredondamento do líquido (R$ 1, 5, 10, 50 ou 100), funcionalidade-758. */
+  arredondamento?: number | null;
+};
+
+/** A patronal do art. 22, I, sobre a folha no ano: 20%, ou a da reoneração gradual para a desonerada (Lei 14.973/2024). */
+export function patronalDaFolha(empresa: EmpresaDoMotor, ano: number | undefined): number {
+  if (!empresa.cprbAliquota) return INSS_EMPRESA_ALIQUOTA;
+  return patronalDaDesonerada(ano ?? new Date().getUTCFullYear());
+}
 
 /** `origem` "FIXA" = rubrica fixa do contrato (19/11/2026, funcionalidade-767): só muda a memória do holerite. */
 export type EventoDoMotor = { rubrica: RubricaDoMotor; quantidade: number | null; valor: number | null; origem?: "FIXA"; /** A memória do lançamento, quando não é "Valor informado" (diferenças retroativas). */ memoria?: string };
@@ -181,6 +197,8 @@ export type EntradaMensal = {
   planos?: readonly PlanoNoMes[];
   /** A aposentadoria registrada do colaborador (funcionalidade-763): vira aviso no cálculo. */
   aposentadoria?: { tipo: string; desde: string } | null;
+  /** O arredondamento pago no líquido do mês anterior (funcionalidade-758): sai como desconto. */
+  arredondamentoAnterior?: number;
 };
 
 export const FGTS_ALIQUOTA = 8;
@@ -297,9 +315,9 @@ export function baseDe(itens: readonly ItemDoHolerite[], campo: "incideInss" | "
   return r2(Math.max(0, total));
 }
 
-export function aliquotaPatronal(empresa: EmpresaDoMotor): number {
+export function aliquotaPatronal(empresa: EmpresaDoMotor, ano?: number): number {
   if (empresa.patronalNoDas) return 0;
-  return INSS_EMPRESA_ALIQUOTA + empresa.ratAliquota * empresa.fap + empresa.terceirosAliquota;
+  return patronalDaFolha(empresa, ano) + empresa.ratAliquota * empresa.fap + empresa.terceirosAliquota;
 }
 
 /**
@@ -332,17 +350,23 @@ export function encargosDoDomestico(base: number, fgts: number): Encargos {
   };
 }
 
-export function calcularEncargos(base: number, fgts: number, empresa: EmpresaDoMotor, grauExposicao?: string | null): Encargos {
+export function calcularEncargos(base: number, fgts: number, empresa: EmpresaDoMotor, grauExposicao?: string | null, ano?: number): Encargos {
   const memoria: string[] = [];
   if (empresa.patronalNoDas) {
     memoria.push("Contribuição patronal no DAS (Simples): só o FGTS");
     memoria.push(`FGTS ${reais(fgts)}`);
     return { base, inssEmpresa: 0, rat: 0, terceiros: 0, fgts, total: fgts, memoria };
   }
-  const inssEmpresa = r2((base * INSS_EMPRESA_ALIQUOTA) / 100);
+  // Desoneração (funcionalidade-758): na transição, a patronal sobre a folha é parcial e a CPRB sai na apuração.
+  const patronalPct = patronalDaFolha(empresa, ano);
+  const inssEmpresa = r2((base * patronalPct) / 100);
   const rat = r2((base * empresa.ratAliquota * empresa.fap) / 100);
   const terceiros = r2((base * empresa.terceirosAliquota) / 100);
-  memoria.push(`INSS da empresa: ${reais(base)} × ${pct(INSS_EMPRESA_ALIQUOTA)} = ${reais(inssEmpresa)}`);
+  memoria.push(
+    empresa.cprbAliquota
+      ? `INSS da empresa (desonerada, Lei 14.973/2024): ${reais(base)} × ${pct(patronalPct)} = ${reais(inssEmpresa)}; a CPRB sai na apuração, sobre a receita bruta`
+      : `INSS da empresa: ${reais(base)} × ${pct(INSS_EMPRESA_ALIQUOTA)} = ${reais(inssEmpresa)}`
+  );
   memoria.push(`RAT ajustado: ${reais(base)} × ${pct(empresa.ratAliquota)} × FAP ${num(empresa.fap)} = ${reais(rat)}`);
   memoria.push(`Terceiros: ${reais(base)} × ${pct(empresa.terceirosAliquota)} = ${reais(terceiros)}`);
   // Aposentadoria especial (funcionalidade-763): o adicional do GILRAT de quem é exposto a agente nocivo.
@@ -361,13 +385,13 @@ export function calcularEncargos(base: number, fgts: number, empresa: EmpresaDoM
   };
 }
 
-export function calcularProvisoes(base: number, empresa: EmpresaDoMotor, aprendiz: boolean, domestico = false): Provisoes {
+export function calcularProvisoes(base: number, empresa: EmpresaDoMotor, aprendiz: boolean, domestico = false, ano?: number): Provisoes {
   const ferias = r2(base / 12);
   const tercoFerias = r2(ferias / 3);
   const decimo = r2(base / 12);
   const encargoPct = domestico
     ? DOMESTICO.inssPatronal + DOMESTICO.gilrat + DOMESTICO.indenizacaoCompensatoria + FGTS_ALIQUOTA
-    : aliquotaPatronal(empresa) + (aprendiz ? FGTS_ALIQUOTA_APRENDIZ : FGTS_ALIQUOTA);
+    : aliquotaPatronal(empresa, ano) + (aprendiz ? FGTS_ALIQUOTA_APRENDIZ : FGTS_ALIQUOTA);
   const encargosFerias = r2(((ferias + tercoFerias) * encargoPct) / 100);
   const encargosDecimo = r2((decimo * encargoPct) / 100);
   const memoria = [
@@ -618,6 +642,11 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
   }
   if (irrf.naoRetido) alertas.push(`IRRF de ${reais(irrf.devido)} não retido (abaixo do mínimo de ${reais(e.tabelas.irrf.dados.minimoRetencao)}).`);
 
+  // ── Arredondamento do mês anterior (funcionalidade-758) ──
+  if ((e.arredondamentoAnterior ?? 0) > 0) {
+    itens.push(itemDaRubrica(R("ARREDONDAMENTO_ANTERIOR"), e.arredondamentoAnterior ?? 0, "", "Arredondamento pago no líquido do mês anterior"));
+  }
+
   // ── Totais ──
   let proventos = 0;
   let descontos = 0;
@@ -627,7 +656,14 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
   }
   proventos = r2(proventos);
   descontos = r2(descontos);
-  const liquido = r2(proventos - descontos);
+  let liquido = r2(proventos - descontos);
+  // Arredondamento do líquido (funcionalidade-758): completa até o passo da empresa; desconta no mês seguinte.
+  const arredondamento = arredondamentoDoLiquido(liquido, e.empresa.arredondamento ?? null);
+  if (arredondamento > 0) {
+    itens.push(itemDaRubrica(R("ARREDONDAMENTO"), arredondamento, "", `Líquido ${reais(liquido)} arredondado para ${reais(r2(liquido + arredondamento))} (múltiplo de ${reais(e.empresa.arredondamento ?? 0)}); desconta no mês seguinte`));
+    proventos = r2(proventos + arredondamento);
+    liquido = r2(liquido + arredondamento);
+  }
 
   // ── Conferências ──
   if (v.tipoSalario === "MENSAL" && v.horasMensais >= 220 && v.salarioBase < salarioMinimo && !v.aprendiz) {
@@ -642,10 +678,10 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
 
   // Os encargos patronais das diferenças retroativas entram no custo do mês.
   const baseDosEncargos = r2(baseInss + diferencasRetroativas);
-  const encargos = ehDomestico(v.categoria) ? encargosDoDomestico(baseDosEncargos, fgts) : calcularEncargos(baseDosEncargos, fgts, e.empresa, v.grauExposicao);
+  const encargos = ehDomestico(v.categoria) ? encargosDoDomestico(baseDosEncargos, fgts) : calcularEncargos(baseDosEncargos, fgts, e.empresa, v.grauExposicao, e.ano);
   alertas.push(...alertasDaAposentadoria(e.aposentadoria, v.grauExposicao));
   // A provisão é do salário do mês: as férias gozadas não provisionam férias de novo.
-  const provisoes = calcularProvisoes(r2(Math.max(0, baseInss - baseDasFerias)), e.empresa, v.aprendiz, ehDomestico(v.categoria));
+  const provisoes = calcularProvisoes(r2(Math.max(0, baseInss - baseDasFerias)), e.empresa, v.aprendiz, ehDomestico(v.categoria), e.ano);
   if (feriasDoMes.length) alertas.push(`Férias no mês (${feriasDoMes.map((f) => f.periodo).join(", ")}): pagas no recibo; aqui entram no INSS e no FGTS do mês.`);
 
   return { itens, proventos, descontos, liquido, baseInss, baseFgts, inss, irrf, fgts, encargos, provisoes, diasTrabalhados: dias, alertas };

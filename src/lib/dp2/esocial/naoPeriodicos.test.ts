@@ -194,3 +194,11 @@ describe("transferência entre empresas do grupo (funcionalidade-771)", () => {
     expect(ev.pendencias.map((p) => p.texto).join(" ")).toMatch(/matrícula/);
   });
 });
+
+describe("S-2200 com a função do contrato (funcionalidade-758)", () => {
+  it("leva nmFuncao e CBOFuncao depois do CBO do cargo; sem função, não leva", () => {
+    const com = eventoS2200(empregador, trabalhador({ funcao: { nome: "Confeiteiro chefe", cbo: "848305" } }), sindicato, geradorDeId(empregador.cnpj, quando)).xml;
+    expect(com).toMatch(/<CBOCargo>\d{6}<\/CBOCargo><nmFuncao>Confeiteiro chefe<\/nmFuncao><CBOFuncao>848305<\/CBOFuncao>/);
+    expect(eventoS2200(empregador, trabalhador(), sindicato, geradorDeId(empregador.cnpj, quando)).xml).not.toContain("nmFuncao");
+  });
+});

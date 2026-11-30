@@ -62,7 +62,10 @@ export type PapelDaRubrica =
   | "INSS_DIFERENCA"
   | "SALARIO_FAMILIA_RETROATIVO"
   // Licença-prêmio não gozada paga em dinheiro (27/11/2026, funcionalidade-763): indenizatória.
-  | "LICENCA_PREMIO_INDENIZADA";
+  | "LICENCA_PREMIO_INDENIZADA"
+  // Arredondamento do líquido (30/11/2026, funcionalidade-758): pago no mês, descontado no seguinte.
+  | "ARREDONDAMENTO"
+  | "ARREDONDAMENTO_ANTERIOR";
 
 /** A rubrica como o motor a recebe. */
 export type RubricaDoMotor = {
@@ -134,6 +137,9 @@ const PADRAO: Padrao[] = [
   { codigo: "012", nome: "Diferenças salariais retroativas", tipo: "PROVENTO", papel: "DIFERENCA_RETROATIVA", lancamento: "VALOR", incide: "TODAS" },
   { codigo: "013", nome: "Salário-família retroativo", tipo: "PROVENTO", papel: "SALARIO_FAMILIA_RETROATIVO", lancamento: "VALOR", incide: "NENHUMA" },
   // Licença-prêmio paga em dinheiro (funcionalidade-763): salário ÷ 30 × dias, sem INSS, FGTS e IRRF.
+  // Arredondamento do líquido (funcionalidade-758): sem incidências.
+  { codigo: "015", nome: "Arredondamento do líquido", tipo: "PROVENTO", papel: "ARREDONDAMENTO", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "077", nome: "Arredondamento do mês anterior", tipo: "DESCONTO", papel: "ARREDONDAMENTO_ANTERIOR", lancamento: "VALOR", incide: "NENHUMA" },
   { codigo: "014", nome: "Licença-prêmio indenizada", tipo: "PROVENTO", papel: "LICENCA_PREMIO_INDENIZADA", lancamento: "DIAS", incide: "NENHUMA" },
   // Férias na folha do mês (funcionalidade-745): o IRRF das férias é separado,
   // então férias e 1/3 entram no INSS e no FGTS do mês, mas não no IRRF.

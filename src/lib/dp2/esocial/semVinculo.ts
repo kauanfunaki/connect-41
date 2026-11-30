@@ -37,7 +37,14 @@ function infoComplementaresDoTsve(t: TrabalhadorCompleto) {
   // Remuneração do contrato: no RPA sem valor fixo, "não aplicável" com a descrição.
   const comValorFixo = t.salario > 0;
   return el("infoComplementares", [
-    !estagiario && t.nomeDoCargo && d.cbo ? el("cargoFuncao", [el("nmCargo", t.nomeDoCargo.slice(0, 100)), el("CBOCargo", d.cbo)]) : null,
+    !estagiario && t.nomeDoCargo && d.cbo
+      ? el("cargoFuncao", [
+          el("nmCargo", t.nomeDoCargo.slice(0, 100)),
+          el("CBOCargo", d.cbo),
+          t.funcao ? el("nmFuncao", t.funcao.nome.slice(0, 100)) : null,
+          t.funcao ? el("CBOFuncao", t.funcao.cbo) : null,
+        ])
+      : null,
     el("remuneracao", [
       el("vrSalFx", decimal(comValorFixo ? t.salario : 0)),
       el("undSalFixo", comValorFixo ? "5" : "7"),

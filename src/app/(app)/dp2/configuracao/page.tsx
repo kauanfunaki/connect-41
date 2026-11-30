@@ -16,6 +16,9 @@ import { configDaEmpresa } from "@/lib/dp2/servidor";
 import { responsaveisDeSst } from "@/lib/dp2/esocial/servidor";
 import { aliquotaPatronal } from "@/lib/dp2/mensal";
 import { abrirTelaDeEmpresaDoDp2 } from "@/lib/dp2/tela";
+import { FORMAS_DE_PAGAMENTO, PASSOS_DE_ARREDONDAMENTO } from "@/lib/dp2/parametrosDaEmpresa";
+import { nomeExibicao } from "@/lib/companyName";
+import { aplicarPerfilDeEmpresaAction, criarFuncaoAction, excluirFuncaoAction, excluirPerfilDeEmpresaAction, salvarCargoDoDp2Action, salvarPerfilDeEmpresaAction } from "../actions";
 import { criarAmbienteAction, criarEpiAction, criarHorarioAction, criarMedicoAction, criarNivelAction, excluirNivelAction, excluirAmbienteAction, excluirEpiAction, excluirMedicoAction, excluirHorarioAction, salvarConfigDaEmpresaAction, salvarResponsaveisDeSstAction } from "../actions";
 import { situacaoDoCa } from "@/lib/dp2/sst";
 import { lerFaixas } from "@/lib/dp2/niveis";
@@ -53,7 +56,24 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
       await getPrisma().dp2Vinculo.groupBy({ by: ["horarioId"], where: { tenantId: tela.tenantId, horarioId: { in: horarios.map((h) => h.id) } }, _count: { _all: true } })
     ).map((g) => [g.horarioId, g._count._all])
   );
-  const patronal = aliquotaPatronal(cfg.empresa);
+  const patronal = aliquotaPatronal(cfg.empresa, new Date().getUTCFullYear());
+  // Parâmetros (funcionalidade-758): as empresas do mesmo CNPJ raiz (centralizadora), as centralizadas
+  // nesta, os perfis do escritório e os cargos e funções da empresa.
+  const raiz = (tela.empresa.cnpj ?? "").replace(/\D/g, "").slice(0, 8);
+  const [doGrupo, configsCentralizadas, perfis, cargos, funcoes] = await Promise.all([
+    raiz.length === 8
+      ? getPrisma().company.findMany({ where: { tenantId: tela.tenantId, id: { not: tela.empresa.id } }, select: { id: true, cnpj: true, name: true, tradeName: true, displayName: true } })
+      : Promise.resolve([]),
+    getPrisma().dp2EmpresaConfig.findMany({ where: { tenantId: tela.tenantId, centralizadoraId: tela.empresa.id }, select: { companyId: true } }),
+    getPrisma().dp2PerfilDeEmpresa.findMany({ where: { tenantId: tela.tenantId }, orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
+    getPrisma().cargo.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, cbo: true, _count: { select: { people: true } } } }),
+    getPrisma().dp2Funcao.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, orderBy: { nome: "asc" } }),
+  ]);
+  const mesmaRaiz = doGrupo.filter((c) => (c.cnpj ?? "").replace(/\D/g, "").slice(0, 8) === raiz).map((c) => ({ id: c.id, nome: nomeExibicao(c) }));
+  const centralizadas = doGrupo.filter((c) => configsCentralizadas.some((x) => x.companyId === c.id)).map((c) => ({ id: c.id, nome: nomeExibicao(c) }));
+  const usoDaFuncao = new Map(
+    (await getPrisma().dp2Vinculo.groupBy({ by: ["funcaoId"], where: { tenantId: tela.tenantId, funcaoId: { in: funcoes.map((f) => f.id) } }, _count: { _all: true } })).map((g) => [g.funcaoId, g._count._all])
+  );
   // Cadastros de SST (funcionalidade-761): ambientes de trabalho e EPIs.
   const [ambientes, epis, medicos] = await Promise.all([
     getPrisma().dp2Ambiente.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, orderBy: { nome: "asc" } }),
@@ -170,9 +190,206 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
                 <Input id="adiantamentoDia" name="adiantamentoDia" inputMode="numeric" maxLength={2} defaultValue={cfg.adiantamento ? String(cfg.adiantamento.dia) : ""} />
               </CampoForm>
             </div>
+            <h3 className="text-fs-3 font-semibold text-fg mt-5 mb-2">Parâmetros da folha</h3>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <CampoForm label="Pagamento da folha" htmlFor="pagamentoForma" dica="É a data padrão do S-1210 (decide o mês do IRRF).">
+                <Select id="pagamentoForma" name="pagamentoForma" defaultValue={cfg.parametros.pagamento?.forma ?? ""}>
+                  <option value="">Não definido</option>
+                  {Object.entries(FORMAS_DE_PAGAMENTO).map(([k, t]) => (
+                    <option key={k} value={k}>
+                      {t}
+                    </option>
+                  ))}
+                </Select>
+              </CampoForm>
+              <CampoForm label="Dia (no dia fixo)" htmlFor="pagamentoDia">
+                <Input id="pagamentoDia" name="pagamentoDia" inputMode="numeric" maxLength={2} defaultValue={cfg.parametros.pagamento?.dia != null ? String(cfg.parametros.pagamento.dia) : ""} />
+              </CampoForm>
+              <CampoForm label="Arredondar o líquido" htmlFor="arredondamento" dica="Completa o líquido até o múltiplo e desconta a diferença no mês seguinte.">
+                <Select id="arredondamento" name="arredondamento" defaultValue={cfg.empresa.arredondamento ? String(cfg.empresa.arredondamento) : ""}>
+                  <option value="">Não arredonda</option>
+                  {PASSOS_DE_ARREDONDAMENTO.map((p) => (
+                    <option key={p} value={String(p)}>
+                      Múltiplo de R$ {p}
+                    </option>
+                  ))}
+                </Select>
+              </CampoForm>
+              <CampoForm label="CPRB (desoneração, %)" htmlFor="cprbAliquota" dica="A alíquota da atividade (Lei 12.546/2011). Em branco, a empresa não é desonerada.">
+                <Input id="cprbAliquota" name="cprbAliquota" inputMode="decimal" defaultValue={cfg.empresa.cprbAliquota ? fmt(cfg.empresa.cprbAliquota) : ""} />
+              </CampoForm>
+              <CampoForm label="Empresa centralizadora" htmlFor="centralizadoraId" className="sm:col-span-2" dica="A matriz (ou filial) do mesmo CNPJ raiz que concentra a apuração e a DCTFWeb desta.">
+                <Select id="centralizadoraId" name="centralizadoraId" defaultValue={cfg.parametros.centralizadoraId ?? ""}>
+                  <option value="">Não é centralizada</option>
+                  {mesmaRaiz.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome}
+                    </option>
+                  ))}
+                </Select>
+              </CampoForm>
+            </div>
+            <div className="mt-3">
+              <Checkbox
+                id="sabadoDescanso"
+                name="sabadoDescanso"
+                defaultChecked={cfg.parametros.sabadoDescanso}
+                label="Sábado conta como descanso no DSR (empresa que não trabalha no sábado)"
+                helper="O sábado sai dos dias úteis (DSR sobre as horas extras e vale-transporte) e entra nos dias de descanso."
+              />
+            </div>
           </FormularioDoDp2>
         ) : (
           <p className="text-fs-3 text-fg-muted">Você pode ver, mas não alterar a configuração.</p>
+        )}
+      </Secao>
+      {centralizadas.length > 0 && (
+        <Aviso tom="info" className="mt-5">
+          Esta empresa centraliza a apuração de: {centralizadas.map((c) => c.nome).join(", ")}. A competência daqui mostra a apuração consolidada para a DCTFWeb.
+        </Aviso>
+      )}
+      <Secao titulo="Perfis de empresa" className="mt-5" apoio="Os parâmetros da folha guardados como modelo: convenção, encargos, adiantamento, pagamento, arredondamento, DSR e desoneração. Aplicar um perfil não muda a conta pagadora, a SST nem a centralização.">
+        {perfis.length > 0 && (
+          <ul className="mb-4 flex flex-wrap gap-2">
+            {perfis.map((p) => (
+              <li key={p.id} className="flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-fs-3">
+                {p.nome}
+                {tela.podeAgir && (
+                  <FormularioDoDp2
+                    acao={excluirPerfilDeEmpresaAction}
+                    rotulo="Excluir"
+                    rotuloEnviando="Excluindo…"
+                    variante="secondary"
+                    tamanho="sm"
+                    confirmar={{ titulo: "Excluir o perfil?", texto: `O perfil "${p.nome}" sai da lista. As empresas que o usaram continuam com os parâmetros.`, rotulo: "Excluir" }}
+                  >
+                    <input type="hidden" name="perfilId" value={p.id} />
+                  </FormularioDoDp2>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {tela.podeAgir && (
+          <div className="grid gap-5 lg:grid-cols-2">
+            <FormularioDoDp2 acao={salvarPerfilDeEmpresaAction} rotulo="Guardar como perfil" rotuloEnviando="Guardando…" variante="secondary">
+              <input type="hidden" name="companyId" value={tela.empresa.id} />
+              <CampoForm label="Nome do perfil" htmlFor="perfil-nome" dica="Com o mesmo nome, o perfil é atualizado.">
+                <Input id="perfil-nome" name="nome" maxLength={80} placeholder="Comércio de Curitiba" required />
+              </CampoForm>
+            </FormularioDoDp2>
+            {perfis.length > 0 && (
+              <FormularioDoDp2
+                acao={aplicarPerfilDeEmpresaAction}
+                rotulo="Aplicar nesta empresa"
+                rotuloEnviando="Aplicando…"
+                variante="secondary"
+                confirmar={{ titulo: "Aplicar o perfil?", texto: "Os parâmetros da folha desta empresa passam a ser os do perfil.", rotulo: "Aplicar" }}
+              >
+                <input type="hidden" name="companyId" value={tela.empresa.id} />
+                <CampoForm label="Perfil" htmlFor="perfil-id">
+                  <Select id="perfil-id" name="perfilId" defaultValue={perfis[0].id}>
+                    {perfis.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nome}
+                      </option>
+                    ))}
+                  </Select>
+                </CampoForm>
+              </FormularioDoDp2>
+            )}
+          </div>
+        )}
+      </Secao>
+      <Secao titulo="Cargos e funções" className="mt-5" apoio="O cargo (o mesmo catálogo do RH) e a função, cada um com o CBO 2002. O contrato escolhe os dois; o S-2200 leva o nome e o CBO do cargo e da função.">
+        {(cargos.length > 0 || funcoes.length > 0) && (
+          <div className="overflow-x-auto mb-4">
+            <table className="w-full min-w-[560px] text-fs-3">
+              <thead>
+                <tr>
+                  <th className={TH}>Cargo ou função</th>
+                  <th className={TH}>CBO</th>
+                  <th className={TH}>Contratos</th>
+                  <th className={TH}>
+                    <span className="sr-only">Ações</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {cargos.map((c) => (
+                  <tr key={c.id} className={TR}>
+                    <td className={TD}>
+                      <Selo tom="neutro">Cargo</Selo> <span className="font-medium">{c.name}</span>
+                    </td>
+                    <td className={`${TD} tabular-nums`}>{c.cbo ?? <span className="text-fg-muted">sem CBO</span>}</td>
+                    <td className={`${TD} tabular-nums`}>{c._count.people}</td>
+                    <td className={`${TD} text-right pr-0`}>
+                      {tela.podeAgir && (
+                        <FormularioDoDp2 acao={salvarCargoDoDp2Action} rotulo="Salvar CBO" rotuloEnviando="Salvando…" variante="secondary" tamanho="sm" className="flex items-end justify-end gap-2">
+                          <input type="hidden" name="companyId" value={tela.empresa!.id} />
+                          <input type="hidden" name="cargoId" value={c.id} />
+                          <input type="hidden" name="nome" value={c.name} />
+                          <Input id={`cbo-${c.id}`} name="cbo" inputMode="numeric" maxLength={7} defaultValue={c.cbo ?? ""} placeholder="CBO" className="w-24" aria-label={`CBO de ${c.name}`} />
+                        </FormularioDoDp2>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {funcoes.map((f) => (
+                  <tr key={f.id} className={TR}>
+                    <td className={TD}>
+                      <Selo tom="neutro">Função</Selo> <span className="font-medium">{f.nome}</span>
+                    </td>
+                    <td className={`${TD} tabular-nums`}>{f.cbo}</td>
+                    <td className={`${TD} tabular-nums`}>{usoDaFuncao.get(f.id) ?? 0}</td>
+                    <td className={`${TD} text-right pr-0`}>
+                      {tela.podeAgir && !usoDaFuncao.get(f.id) && (
+                        <FormularioDoDp2
+                          acao={excluirFuncaoAction}
+                          rotulo="Excluir"
+                          rotuloEnviando="Excluindo…"
+                          variante="secondary"
+                          tamanho="sm"
+                          confirmar={{ titulo: "Excluir a função?", texto: `A função "${f.nome}" sai da lista da empresa.`, rotulo: "Excluir" }}
+                        >
+                          <input type="hidden" name="funcaoId" value={f.id} />
+                        </FormularioDoDp2>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {tela.podeAgir && (
+          <div className="grid gap-5 lg:grid-cols-2">
+            <FormularioDoDp2 acao={salvarCargoDoDp2Action} rotulo="Cadastrar cargo" rotuloEnviando="Cadastrando…" variante="secondary">
+              <input type="hidden" name="companyId" value={tela.empresa.id} />
+              <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
+                <CampoForm label="Cargo" htmlFor="cargo-nome">
+                  <Input id="cargo-nome" name="nome" maxLength={100} required />
+                </CampoForm>
+                <CampoForm label="CBO" htmlFor="cargo-cbo">
+                  <Input id="cargo-cbo" name="cbo" inputMode="numeric" maxLength={7} placeholder="4110-10" required />
+                </CampoForm>
+              </div>
+            </FormularioDoDp2>
+            <FormularioDoDp2 acao={criarFuncaoAction} rotulo="Cadastrar função" rotuloEnviando="Cadastrando…" variante="secondary">
+              <input type="hidden" name="companyId" value={tela.empresa.id} />
+              <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
+                <CampoForm label="Função" htmlFor="funcao-nome">
+                  <Input id="funcao-nome" name="nome" maxLength={100} required />
+                </CampoForm>
+                <CampoForm label="CBO" htmlFor="funcao-cbo">
+                  <Input id="funcao-cbo" name="cbo" inputMode="numeric" maxLength={7} required />
+                </CampoForm>
+              </div>
+              <CampoForm label="Atividades" htmlFor="funcao-descricao" className="mt-3">
+                <Input id="funcao-descricao" name="descricao" maxLength={999} />
+              </CampoForm>
+            </FormularioDoDp2>
+          </div>
         )}
       </Secao>
       <Secao titulo="Horários de trabalho" className="mt-5" apoio="O contrato de cada colaborador escolhe um horário: as horas por mês do cálculo e a jornada do eSocial saem dele.">

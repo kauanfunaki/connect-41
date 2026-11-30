@@ -40,7 +40,7 @@ import {
 } from "@/lib/dp2/esocial/cadastro";
 import { CATEGORIAS, regimeDaCategoria } from "@/lib/dp2/categorias";
 import { FAIXAS_ETARIAS, faixasGravadas, TIPOS_DE_PLANO, valorDoBeneficiario } from "@/lib/dp2/planoDeSaude";
-import { apagarSaldoInicialAction, conferirSaldoInicialAction, criarColaboradorDp2Action, excluirOcorrenciaAction, importarSaldoInicialAction, alterarEmLoteAction, aplicarNiveisAction, guardarDocumentoAction, excluirAlocacaoAction, gerarEventoDaTransferenciaAction, excluirEntregaDeEpiAction, registrarEntregaDeEpiAction, reajusteColetivoAction, registrarAlocacaoAction, registrarOcorrenciaAction, registrarLicencaPremioAction, registrarAposentadoriaAction, salvarVinculoAction, transferirColaboradorAction, criarPlanoDeSaudeAction, excluirPlanoDeSaudeAction, aderirAoPlanoAction, encerrarAdesaoAction, excluirAdesaoAction } from "../actions";
+import { incluirSocioNoProLaboreAction, apagarSaldoInicialAction, conferirSaldoInicialAction, criarColaboradorDp2Action, excluirOcorrenciaAction, importarSaldoInicialAction, alterarEmLoteAction, aplicarNiveisAction, guardarDocumentoAction, excluirAlocacaoAction, gerarEventoDaTransferenciaAction, excluirEntregaDeEpiAction, registrarEntregaDeEpiAction, reajusteColetivoAction, registrarAlocacaoAction, registrarOcorrenciaAction, registrarLicencaPremioAction, registrarAposentadoriaAction, salvarVinculoAction, transferirColaboradorAction, criarPlanoDeSaudeAction, excluirPlanoDeSaudeAction, aderirAoPlanoAction, encerrarAdesaoAction, excluirAdesaoAction } from "../actions";
 import { nomeExibicao } from "@/lib/companyName";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { resumirSaldoInicial } from "@/lib/dp2/saldoInicial";
@@ -94,6 +94,18 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
   const cnpjDaEmpresa = cadastroDaEmpresa?.kind === "PESSOA_FISICA" ? null : (cadastroDaEmpresa?.cnpj ?? null);
   const aberta = params.pessoa ? pessoas.find((p) => p.id === params.pessoa) : undefined;
   const v = aberta?.dp2Vinculo;
+  // Cargos e funções da empresa, o cargo de quem está aberto e os sócios do Societário (funcionalidade-758).
+  const [cargosDaEmpresa, funcoesDaEmpresa, sociosDaEmpresa, cargoDaAberta] = await Promise.all([
+    getPrisma().cargo.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id, active: true }, select: { id: true, name: true, cbo: true }, orderBy: { name: "asc" } }),
+    getPrisma().dp2Funcao.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, select: { id: true, nome: true, cbo: true }, orderBy: { nome: "asc" } }),
+    getPrisma().companyPartner.findMany({
+      where: { tenantId: tela.tenantId, companyId: tela.empresa.id, exitDate: null },
+      select: { id: true, name: true, document: true, qualification: true },
+      orderBy: { name: "asc" },
+    }),
+    aberta ? getPrisma().person.findFirst({ where: { id: aberta.id, tenantId: tela.tenantId }, select: { cargoId: true } }) : Promise.resolve(null),
+  ]);
+  const proLaboreDoSocio = new Map(pessoas.filter((p) => p.dp2Vinculo?.socioId).map((p) => [p.dp2Vinculo!.socioId!, p]));
   const fixasDaPessoa = aberta
     ? await getPrisma().dp2RubricaFixa.findMany({ where: { tenantId: tela.tenantId, personId: aberta.id }, orderBy: { createdAt: "asc" } })
     : [];
@@ -368,8 +380,29 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           <CampoForm label="Município (código IBGE)" htmlFor="esocial_codigoMunicipio" dica="7 dígitos (4106902 é Curitiba).">
             <Input id="esocial_codigoMunicipio" name="esocial_codigoMunicipio" inputMode="numeric" maxLength={7} placeholder="4106902" defaultValue={es.codigoMunicipio ?? ""} />
           </CampoForm>
-          <CampoForm label="CBO do cargo" htmlFor="esocial_cbo">
+          <CampoForm label="Cargo" htmlFor="cargoId" dica="Os cargos com CBO ficam em DP 2 › Configuração da empresa.">
+            <Select id="cargoId" name="cargoId" defaultValue={cargoDaAberta?.cargoId ?? ""}>
+              <option value="">{aberta ? "Mantém o do cadastro" : "Pelo nome digitado"}</option>
+              {cargosDaEmpresa.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                  {c.cbo ? ` · CBO ${c.cbo}` : ""}
+                </option>
+              ))}
+            </Select>
+          </CampoForm>
+          <CampoForm label="CBO do cargo" htmlFor="esocial_cbo" dica="Em branco, vale o CBO do cargo escolhido.">
             <Input id="esocial_cbo" name="esocial_cbo" inputMode="numeric" maxLength={7} placeholder="6 dígitos" defaultValue={es.cbo ?? ""} />
+          </CampoForm>
+          <CampoForm label="Função" htmlFor="funcaoId" dica="Vai no S-2200 com o CBO da função.">
+            <Select id="funcaoId" name="funcaoId" defaultValue={v?.funcaoId ?? ""}>
+              <option value="">Sem função</option>
+              {funcoesDaEmpresa.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.nome} · CBO {f.cbo}
+                </option>
+              ))}
+            </Select>
           </CampoForm>
           <CampoForm label="Tipo de contrato" htmlFor="esocial_tipoContrato">
             <Select id="esocial_tipoContrato" name="esocial_tipoContrato" defaultValue={es.tipoContrato ?? "1"}>
@@ -1117,6 +1150,52 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
               </div>
             </FormularioDoDp2>
           )}
+        </Secao>
+      )}
+
+      {sociosDaEmpresa.length > 0 && (
+        <Secao
+          titulo="Sócios no pró-labore"
+          apoio="Os sócios cadastrados no Societário. Incluir no pró-labore cria o contrato de contribuinte individual (categoria 723): INSS de 11% (até o teto), IRRF, 20% de INSS da empresa e o S-2300."
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-fs-3">
+              <thead>
+                <tr>
+                  <th className={TH}>Sócio</th>
+                  <th className={TH}>Qualificação</th>
+                  <th className={TH}>Pró-labore</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sociosDaEmpresa.map((s) => {
+                  const contrato = proLaboreDoSocio.get(s.id);
+                  const temCpf = (s.document ?? "").replace(/\D/g, "").length === 11;
+                  return (
+                    <tr key={s.id} className={TR}>
+                      <td className={`${TD} align-middle font-medium`}>{s.name}</td>
+                      <td className={`${TD} align-middle`}>{s.qualification ?? "—"}</td>
+                      <td className={`${TD} align-middle`}>
+                        {contrato ? (
+                          <Selo tom="sucesso">{brl(Number(contrato.dp2Vinculo!.salarioBase))} por mês</Selo>
+                        ) : !temCpf ? (
+                          <span className="text-fg-muted">Sem o CPF completo no Societário</span>
+                        ) : tela.podeAgir ? (
+                          <FormularioDoDp2 acao={incluirSocioNoProLaboreAction} rotulo="Incluir no pró-labore" rotuloEnviando="Incluindo…" variante="secondary" tamanho="sm" className="flex flex-wrap items-end gap-2">
+                            <input type="hidden" name="socioId" value={s.id} />
+                            <Input id={`pl-valor-${s.id}`} name="valor" inputMode="decimal" prefix="R$" placeholder="Valor" className="w-32" aria-label={`Pró-labore de ${s.name}`} required />
+                            <CampoData id={`pl-inicio-${s.id}`} name="inicio" required />
+                          </FormularioDoDp2>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </Secao>
       )}
 

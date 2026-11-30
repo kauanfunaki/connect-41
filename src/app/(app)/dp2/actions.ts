@@ -16,6 +16,9 @@ import { lancarDiferencas } from "@/lib/dp2/diferencasServidor";
 import { lerAmbiente, lerEntregaDeEpi, lerEpi, lerMedico } from "@/lib/dp2/sst";
 import { lerReajuste, preverReajuste } from "@/lib/dp2/reajuste";
 import { lerOcorrencia } from "@/lib/dp2/ocorrencias";
+import { dataDePagamento } from "@/lib/dp2/parametrosDaEmpresa";
+import { aplicarPerfil, dadosDoPerfil, lerArredondamento, lerCprb, lerPagamento as lerPagamentoDaFolha, podeCentralizar } from "@/lib/dp2/parametrosDaEmpresa";
+import { lerCargoOuFuncao } from "@/lib/dp2/cargosEFuncoes";
 import { FAIXAS_ETARIAS, faixasGravadas, lerPeriodoDaAdesao, lerPlano, valorDoBeneficiario } from "@/lib/dp2/planoDeSaude";
 import { cnpjValido } from "@/lib/dp2/esocial/documentos";
 import { hojeIso } from "@/lib/datas/calendario";
@@ -2103,8 +2106,18 @@ export async function salvarVinculoAction(_: EstadoDoDp2, fd: FormData): Promise
   const anterior = await prisma.dp2Vinculo.findUnique({ where: { personId: pessoa.id }, select: { salarioBase: true } });
   const mudouSalario = !anterior || Number(anterior.salarioBase) !== salarioBase;
   const desde = /^\d{4}-\d{2}-\d{2}$/.test(texto(fd, "salarioDesde")) ? texto(fd, "salarioDesde") : new Date().toISOString().slice(0, 10);
+  // Cargo e função do contrato (funcionalidade-758): da empresa do colaborador.
+  const cargoId = texto(fd, "cargoId");
+  if (cargoId && !(await prisma.cargo.findFirst({ where: { id: cargoId, tenantId: a.tenantId, companyId: pessoa.currentCompanyId }, select: { id: true } }))) {
+    return erro("Cargo não encontrado nesta empresa.");
+  }
+  const funcaoId = texto(fd, "funcaoId") || null;
+  if (funcaoId && !(await prisma.dp2Funcao.findFirst({ where: { id: funcaoId, tenantId: a.tenantId, companyId: pessoa.currentCompanyId }, select: { id: true } }))) {
+    return erro("Função não encontrada nesta empresa.");
+  }
   await prisma.$transaction(async (tx) => {
-    await tx.dp2Vinculo.upsert({ where: { personId: pessoa.id }, create: { tenantId: a.tenantId, personId: pessoa.id, ...dados }, update: dados });
+    await tx.dp2Vinculo.upsert({ where: { personId: pessoa.id }, create: { tenantId: a.tenantId, personId: pessoa.id, ...dados, funcaoId }, update: { ...dados, funcaoId } });
+    if (cargoId) await tx.person.update({ where: { id: pessoa.id }, data: { cargoId } });
     // Histórico salarial (funcionalidade-760): o primeiro salário e cada mudança.
     if (mudouSalario && salarioBase !== null) {
       await tx.dp2HistoricoSalarial.create({
@@ -2170,7 +2183,36 @@ export async function salvarConfigDaEmpresaAction(_: EstadoDoDp2, fd: FormData):
   // Adiantamento salarial (funcionalidade-758): os dois vazios = a empresa não paga vale.
   const adiantamento = lerParametrosDoAdiantamento(texto(fd, "adiantamentoPercentual"), texto(fd, "adiantamentoDia"));
   if (!adiantamento.ok) return erro(adiantamento.erro);
+  // Parâmetros da folha (funcionalidade-758).
+  const pagamento = lerPagamentoDaFolha(texto(fd, "pagamentoForma"), texto(fd, "pagamentoDia"));
+  if (!pagamento.ok) return erro(pagamento.erro);
+  const arredondamento = lerArredondamento(texto(fd, "arredondamento"));
+  if (!arredondamento.ok) return erro(arredondamento.erro);
+  const cprb = lerCprb(texto(fd, "cprbAliquota"));
+  if (!cprb.ok) return erro(cprb.erro);
+  if (cprb.aliquota && marcado(fd, "patronalNoDas")) return erro("Empresa do Simples com a patronal no DAS não é desonerada: deixe a CPRB em branco.");
+  // Empresa centralizadora: do mesmo CNPJ raiz, e que não seja ela mesma centralizada.
+  const centralizadoraId = texto(fd, "centralizadoraId") || null;
+  if (centralizadoraId) {
+    const [esta, central, configDaCentral, centralizadas] = await Promise.all([
+      prisma.company.findFirst({ where: { id: companyId, tenantId: a.tenantId }, select: { id: true, cnpj: true } }),
+      prisma.company.findFirst({ where: { id: centralizadoraId, tenantId: a.tenantId }, select: { id: true, cnpj: true } }),
+      prisma.dp2EmpresaConfig.findFirst({ where: { tenantId: a.tenantId, companyId: centralizadoraId }, select: { centralizadoraId: true } }),
+      prisma.dp2EmpresaConfig.count({ where: { tenantId: a.tenantId, centralizadoraId: companyId } }),
+    ]);
+    if (!esta || !central) return erro("Empresa centralizadora não encontrada.");
+    const motivo = podeCentralizar(esta, central);
+    if (motivo) return erro(motivo);
+    if (configDaCentral?.centralizadoraId) return erro("A empresa escolhida já é centralizada em outra: escolha a que centraliza.");
+    if (centralizadas > 0) return erro("Esta empresa centraliza outras: ela não pode ser centralizada.");
+  }
   const dados = {
+    pagamentoForma: pagamento.pagamento?.forma ?? null,
+    pagamentoDia: pagamento.pagamento?.dia ?? null,
+    arredondamento: arredondamento.passo,
+    sabadoDescanso: marcado(fd, "sabadoDescanso"),
+    cprbAliquota: cprb.aliquota,
+    centralizadoraId,
     convencaoId,
     adiantamentoPercentual: adiantamento.parametros?.percentual ?? null,
     adiantamentoDia: adiantamento.parametros?.dia ?? null,
@@ -2197,6 +2239,173 @@ export async function salvarConfigDaEmpresaAction(_: EstadoDoDp2, fd: FormData):
   });
   revalidatePath("/dp2/configuracao");
   return { ok: true, texto: "Configuração salva. Recalcule as competências abertas." };
+}
+
+// ─── Sócio do Societário no pró-labore (30/11/2026, funcionalidade-758) ────
+
+/**
+ * Inclui o sócio (cadastrado no Societário) no pró-labore do DP 2: a pessoa,
+ * se ainda não existe, e o contrato de contribuinte individual (categoria 723,
+ * INSS de 11% e IRRF no cálculo), ligado ao sócio.
+ */
+export async function incluirSocioNoProLaboreAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const prisma = getPrisma();
+  const socio = await prisma.companyPartner.findFirst({ where: { id: texto(fd, "socioId"), tenantId: a.tenantId }, select: { id: true, companyId: true, name: true, document: true, exitDate: true } });
+  if (!socio) return erro("Sócio não encontrado.");
+  const recusa = await empresaDoEscritorio(a, socio.companyId);
+  if (recusa) return erro(recusa);
+  if (socio.exitDate) return erro(`${socio.name} saiu da sociedade: não recebe pró-labore.`);
+  const cpf = (socio.document ?? "").replace(/\D/g, "");
+  if (!cpfValido(cpf)) return erro(`Informe o CPF completo de ${socio.name} no Societário antes de incluir no pró-labore.`);
+  const valor = lerNumero(texto(fd, "valor"));
+  if (valor === null || valor <= 0) return erro("Informe o valor do pró-labore.");
+  const inicio = texto(fd, "inicio");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return erro("Informe desde quando o sócio recebe pró-labore.");
+  if (await prisma.dp2Vinculo.findFirst({ where: { tenantId: a.tenantId, socioId: socio.id }, select: { id: true } })) return erro(`${socio.name} já está no pró-labore.`);
+  const existente = await prisma.person.findFirst({ where: { tenantId: a.tenantId, cpf: { in: [cpf, formatCpf(cpf)] } }, select: { id: true, currentCompanyId: true, dp2Vinculo: { select: { id: true } } } });
+  if (existente && existente.currentCompanyId !== socio.companyId) return erro("Este CPF já está cadastrado em outra empresa: transfira a pessoa ou ajuste o cadastro.");
+  if (existente?.dp2Vinculo) return erro(`${socio.name} já tem contrato no DP 2: abra o contrato e mude a categoria para 723 (sócio).`);
+  const data = new Date(`${inicio}T00:00:00Z`);
+  const pessoaId = await prisma.$transaction(async (tx) => {
+    const pessoa =
+      existente ??
+      (await tx.person.create({
+        data: {
+          tenantId: a.tenantId,
+          number: await proximoNumero(tx, "pessoa", a.tenantId),
+          name: socio.name,
+          cpf: formatCpf(cpf),
+          admissionDate: data,
+          type: PersonType.COLABORADOR,
+          isInternal: false,
+          currentCompanyId: socio.companyId,
+          employmentStatus: PersonEmploymentStatus.ATIVO,
+          currentSalary: valor,
+        },
+        select: { id: true },
+      }));
+    await tx.dp2Vinculo.create({ data: { tenantId: a.tenantId, companyId: socio.companyId, personId: pessoa.id, salarioBase: valor, categoria: "723", socioId: socio.id } });
+    await tx.dp2HistoricoSalarial.create({
+      data: { tenantId: a.tenantId, companyId: socio.companyId, personId: pessoa.id, data, salarioAnterior: null, salario: valor, motivo: "Pró-labore do sócio", criadoPorId: a.userId },
+    });
+    return pessoa.id;
+  });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.socio_no_pro_labore", entityType: "Person", entityId: pessoaId, metadata: { socio: socio.id, nome: socio.name, valor, inicio } });
+  revalidatePath("/dp2/colaboradores");
+  return { ok: true, texto: `${socio.name} incluído(a) no pró-labore (categoria 723): R$ ${valor.toFixed(2).replace(".", ",")} por mês, com INSS de 11% e IRRF. Gere o S-2300 em DP 2 › eSocial.` };
+}
+
+// ─── Perfis de empresa, cargos e funções (30/11/2026, funcionalidade-758) ──
+
+/** Guarda os parâmetros da folha da empresa como perfil (modelo) para aplicar em outras. */
+export async function salvarPerfilDeEmpresaAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_configuracao", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const companyId = texto(fd, "companyId");
+  const recusa = await empresaDoEscritorio(a, companyId);
+  if (recusa) return erro(recusa);
+  const nome = texto(fd, "nome").slice(0, 80);
+  if (nome.length < 3) return erro("Dê um nome ao perfil.");
+  const prisma = getPrisma();
+  const config = await prisma.dp2EmpresaConfig.findFirst({ where: { tenantId: a.tenantId, companyId } });
+  if (!config) return erro("Salve a configuração da empresa antes de guardar o perfil.");
+  const dados = dadosDoPerfil(config as unknown as Record<string, unknown>);
+  await prisma.dp2PerfilDeEmpresa.upsert({
+    where: { tenantId_nome: { tenantId: a.tenantId, nome } },
+    create: { tenantId: a.tenantId, nome, dados, criadoPorId: a.userId },
+    update: { dados },
+  });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.perfil_de_empresa_salvo", entityType: "Company", entityId: companyId, metadata: { nome, dados } });
+  revalidatePath("/dp2/configuracao");
+  return { ok: true, texto: `Perfil "${nome}" guardado com os parâmetros desta empresa.` };
+}
+
+/** Aplica o perfil na empresa: os parâmetros da folha (não muda conta pagadora, SST nem centralização). */
+export async function aplicarPerfilDeEmpresaAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_configuracao", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const companyId = texto(fd, "companyId");
+  const recusa = await empresaDoEscritorio(a, companyId);
+  if (recusa) return erro(recusa);
+  const prisma = getPrisma();
+  const perfil = await prisma.dp2PerfilDeEmpresa.findFirst({ where: { id: texto(fd, "perfilId"), tenantId: a.tenantId } });
+  if (!perfil) return erro("Escolha um perfil.");
+  const convencoes = new Set((await prisma.dp2Convencao.findMany({ where: { tenantId: a.tenantId }, select: { id: true } })).map((c) => c.id));
+  const dados = aplicarPerfil(perfil.dados, convencoes) as Record<string, unknown>;
+  await prisma.dp2EmpresaConfig.upsert({ where: { companyId }, create: { tenantId: a.tenantId, companyId, ...dados }, update: dados });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.perfil_de_empresa_aplicado", entityType: "Company", entityId: companyId, metadata: { perfil: perfil.nome, campos: Object.keys(dados) } });
+  revalidatePath("/dp2/configuracao");
+  return { ok: true, texto: `Perfil "${perfil.nome}" aplicado. Confira a configuração e recalcule as competências abertas.` };
+}
+
+export async function excluirPerfilDeEmpresaAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_configuracao", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const prisma = getPrisma();
+  const perfil = await prisma.dp2PerfilDeEmpresa.findFirst({ where: { id: texto(fd, "perfilId"), tenantId: a.tenantId }, select: { id: true, nome: true } });
+  if (!perfil) return erro("Perfil não encontrado.");
+  await prisma.dp2PerfilDeEmpresa.delete({ where: { id: perfil.id } });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.perfil_de_empresa_excluido", entityType: "Tenant", entityId: a.tenantId, metadata: { nome: perfil.nome } });
+  revalidatePath("/dp2/configuracao");
+  return { ok: true, texto: `Perfil "${perfil.nome}" excluído. As empresas que o usaram continuam com os parâmetros.` };
+}
+
+/** Cria o cargo da empresa (o mesmo catálogo de cargos do RH) ou acerta o CBO de um que já existe. */
+export async function salvarCargoDoDp2Action(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_configuracao", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const companyId = texto(fd, "companyId");
+  const recusa = await empresaDoEscritorio(a, companyId);
+  if (recusa) return erro(recusa);
+  const lido = lerCargoOuFuncao({ nome: texto(fd, "nome"), cbo: texto(fd, "cbo"), descricao: texto(fd, "descricao") });
+  if (!lido.ok) return erro(lido.erro);
+  const prisma = getPrisma();
+  const cargoId = texto(fd, "cargoId");
+  const existente = cargoId
+    ? await prisma.cargo.findFirst({ where: { id: cargoId, tenantId: a.tenantId, companyId }, select: { id: true } })
+    : await prisma.cargo.findFirst({ where: { companyId, name: lido.dados.nome }, select: { id: true } });
+  const dados = { name: lido.dados.nome, cbo: lido.dados.cbo, ...(lido.dados.descricao ? { description: lido.dados.descricao } : {}) };
+  const cargo = existente
+    ? await prisma.cargo.update({ where: { id: existente.id }, data: dados, select: { id: true } })
+    : await prisma.cargo.create({ data: { tenantId: a.tenantId, companyId, ...dados }, select: { id: true } });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.cargo_salvo", entityType: "Company", entityId: companyId, metadata: { cargo: cargo.id, ...lido.dados } });
+  revalidatePath("/dp2/configuracao");
+  revalidatePath("/dp2/colaboradores");
+  return { ok: true, texto: `Cargo "${lido.dados.nome}" com o CBO ${lido.dados.cbo} salvo. Escolha o cargo no contrato do colaborador.` };
+}
+
+export async function criarFuncaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_configuracao", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const companyId = texto(fd, "companyId");
+  const recusa = await empresaDoEscritorio(a, companyId);
+  if (recusa) return erro(recusa);
+  const lido = lerCargoOuFuncao({ nome: texto(fd, "nome"), cbo: texto(fd, "cbo"), descricao: texto(fd, "descricao") });
+  if (!lido.ok) return erro(lido.erro);
+  const prisma = getPrisma();
+  if (await prisma.dp2Funcao.findFirst({ where: { companyId, nome: lido.dados.nome }, select: { id: true } })) return erro(`A função "${lido.dados.nome}" já existe nesta empresa.`);
+  const r = await prisma.dp2Funcao.create({ data: { tenantId: a.tenantId, companyId, ...lido.dados, criadoPorId: a.userId }, select: { id: true } });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.funcao_criada", entityType: "Company", entityId: companyId, metadata: { funcao: r.id, ...lido.dados } });
+  revalidatePath("/dp2/configuracao");
+  revalidatePath("/dp2/colaboradores");
+  return { ok: true, texto: `Função "${lido.dados.nome}" cadastrada. Escolha a função no contrato do colaborador.` };
+}
+
+export async function excluirFuncaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_configuracao", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const prisma = getPrisma();
+  const f = await prisma.dp2Funcao.findFirst({ where: { id: texto(fd, "funcaoId"), tenantId: a.tenantId }, select: { id: true, companyId: true, nome: true } });
+  if (!f) return erro("Função não encontrada.");
+  const recusa = await empresaDoEscritorio(a, f.companyId);
+  if (recusa) return erro(recusa);
+  if (await prisma.dp2Vinculo.count({ where: { tenantId: a.tenantId, funcaoId: f.id } })) return erro("Há contratos com esta função: troque a função deles antes.");
+  await prisma.dp2Funcao.delete({ where: { id: f.id } });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.funcao_excluida", entityType: "Company", entityId: f.companyId, metadata: { funcao: f.id, nome: f.nome } });
+  revalidatePath("/dp2/configuracao");
+  return { ok: true, texto: `Função "${f.nome}" excluída.` };
 }
 
 /** Médico do PCMSO e responsável pelos registros ambientais (S-2220 e S-2240). */
@@ -2663,11 +2872,16 @@ export async function gerarPeriodicosEsocialAction(_: EstadoDoDp2, fd: FormData)
   const a = await acesso("dp2_esocial", "agir");
   if (!a) return SEM_PERMISSAO;
   const competenciaId = texto(fd, "competenciaId");
-  const comp = await getPrisma().dp2Competencia.findFirst({ where: { id: competenciaId, tenantId: a.tenantId }, select: { companyId: true } });
+  const comp = await getPrisma().dp2Competencia.findFirst({ where: { id: competenciaId, tenantId: a.tenantId }, select: { companyId: true, ano: true, mes: true, tipo: true } });
   if (!comp) return erro("Competência não encontrada.");
   const recusa = await recusaDoFoco(a.ctx, [comp.companyId]);
   if (recusa) return erro(recusa);
-  const dtPgto = texto(fd, "dtPgto");
+  let dtPgto = texto(fd, "dtPgto");
+  // Sem data informada, a da empresa (parâmetro da folha, funcionalidade-758), na folha mensal.
+  if (!dtPgto && comp.tipo === "MENSAL") {
+    const pagamento = (await configDaEmpresa(a.tenantId, comp.companyId)).parametros.pagamento;
+    if (pagamento) dtPgto = dataDePagamento(pagamento, comp.ano, comp.mes);
+  }
   const r = await gerarPeriodicos(a.tenantId, competenciaId, /^\d{4}-\d{2}-\d{2}$/.test(dtPgto) ? dtPgto : null, a.userId);
   if (!r.ok) return erro(r.erro);
   await logAudit({
