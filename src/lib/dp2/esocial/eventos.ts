@@ -20,6 +20,7 @@ import { cnaeDoEsocial, cnpjValido, cpfValido, digitos, idDoEvento, raizDoCnpj }
 import {
   AMBIENTE,
   LOTACAO_PADRAO,
+  lotacaoDoTomador,
   PROCESSO_DE_EMISSAO,
   TABELA_DE_RUBRICAS,
   TAG_DO_EVENTO,
@@ -100,6 +101,8 @@ export type TrabalhadorEsocial = {
   irComplementar?: { previdencia: { cnpj: string | null; valor: number } | null; planos: PlanoParaS1210[]; semCpf: string[] } | null;
   /** Grau de exposição a agente nocivo (funcionalidade-763): vai no infoAgNocivo/grauExp do empregado (1 = não exposto). */
   grauExp?: string | null;
+  /** A lotação do tomador em que a pessoa está alocada no mês (funcionalidade-772); sem ela, a lotação da empresa. */
+  codLotacao?: string | null;
 };
 
 /** Um instrumento (convenção, acordo, dissídio…) e as diferenças de cada mês. */
@@ -229,8 +232,15 @@ export function eventoS1005(e: EmpregadorEsocial, novoId: GeradorDeId): EventoGe
   return { tipo: "S-1005", referencia: digitos(e.cnpj), personId: null, idEvento: id, xml, pendencias };
 }
 
-export function eventoS1020(e: EmpregadorEsocial, novoId: GeradorDeId): EventoGerado {
+/**
+ * A lotação tributária. Sem tomador, a da empresa (tipo 01). Com tomador
+ * (funcionalidade-772), a da pessoa jurídica tomadora da cessão de mão de obra
+ * ou do trabalho temporário (tipo 04, com o CNPJ do tomador), com o FPAS e os
+ * terceiros da própria empresa.
+ */
+export function eventoS1020(e: EmpregadorEsocial, novoId: GeradorDeId, tomador?: { cnpj: string; nome: string }): EventoGerado {
   const pendencias = pendenciasDoEmpregador(e);
+  const codLotacao = tomador ? lotacaoDoTomador(tomador.cnpj) : LOTACAO_PADRAO;
   if (!/^\d{3}$/.test(e.fpas ?? "")) pendencias.push({ onde: "empresa", texto: "Código FPAS (3 dígitos) ausente: informe em Configuração da empresa.", link: "/dp2/configuracao", bloqueia: true });
   if (!/^\d{4}$/.test(e.codTercs ?? "")) pendencias.push({ onde: "empresa", texto: "Código de terceiros (4 dígitos) ausente: informe em Configuração da empresa.", link: "/dp2/configuracao", bloqueia: true });
   const id = novoId();
@@ -239,12 +249,17 @@ export function eventoS1020(e: EmpregadorEsocial, novoId: GeradorDeId): EventoGe
     ideEmpregador(e.cnpj),
     el("infoLotacao", [
       el("inclusao", [
-        el("ideLotacao", [el("codLotacao", LOTACAO_PADRAO), el("iniValid", e.iniValid)]),
-        el("dadosLotacao", [el("tpLotacao", "01"), el("fpasLotacao", [el("fpas", e.fpas), el("codTercs", e.codTercs)])]),
+        el("ideLotacao", [el("codLotacao", codLotacao), el("iniValid", e.iniValid)]),
+        el("dadosLotacao", [
+          el("tpLotacao", tomador ? "04" : "01"),
+          tomador ? el("tpInsc", "1") : null,
+          tomador ? el("nrInsc", digitos(tomador.cnpj)) : null,
+          el("fpasLotacao", [el("fpas", e.fpas), el("codTercs", e.codTercs)]),
+        ]),
       ]),
     ]),
   ]);
-  return { tipo: "S-1020", referencia: LOTACAO_PADRAO, personId: null, idEvento: id, xml, pendencias };
+  return { tipo: "S-1020", referencia: tomador ? `${codLotacao} · ${tomador.nome.slice(0, 60)}` : LOTACAO_PADRAO, personId: null, idEvento: id, xml, pendencias };
 }
 
 export function eventoS1010(e: EmpregadorEsocial, r: RubricaEsocial, novoId: GeradorDeId): EventoGerado {
@@ -374,7 +389,7 @@ export function eventoS1200(e: EmpregadorEsocial, perApur: string, t: Trabalhado
         el("ideEstabLot", [
           el("tpInsc", "1"),
           el("nrInsc", digitos(e.cnpj)),
-          el("codLotacao", LOTACAO_PADRAO),
+          el("codLotacao", t.codLotacao || LOTACAO_PADRAO),
           el("remunPerApur", [
             el("matricula", t.matricula),
             ...itens.map((i) =>

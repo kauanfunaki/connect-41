@@ -13,6 +13,7 @@ import { lerAlocacao, NOME_DA_ALOCACAO, rotuloDoTomador } from "@/lib/dp2/alocac
 import { lerPedidoDeDiferencas } from "@/lib/dp2/diferencasRetroativas";
 import { lerConvocacao, prazoDaResposta } from "@/lib/dp2/intermitente";
 import { lerRecesso, recessoDoEstagio } from "@/lib/dp2/estagio";
+import { retencaoDaNota } from "@/lib/dp2/alocacao";
 import { lerTabelaPatronal } from "@/lib/dp2/grcsu";
 import { faixaDoTempo, lerFaixas, lerNivel, mesesDeCasa, nivelServeAoContrato, rotuloDaFaixa, salarioDaFaixa } from "@/lib/dp2/niveis";
 import { lerHoraAtividade, lerReajusteDaHoraAula, lerResilicao, preverReajusteDaHoraAula, verbasDaResilicao } from "@/lib/dp2/professor";
@@ -754,6 +755,47 @@ export async function incluirInformacaoDaApuracaoAction(_: EstadoDoDp2, fd: Form
   });
   revalidarCompetencia(competenciaId);
   return { ok: true, texto: `${TIPOS_DE_INFORMACAO[info.tipo].curto} incluída na apuração.` };
+}
+
+/**
+ * A retenção de 11% do INSS pela nota de serviço do tomador (30/11/2026,
+ * funcionalidade-772): o valor bruto e os materiais e equipamentos
+ * discriminados dão a base; a retenção entra nas informações da apuração e é
+ * deduzida do INSS da DCTFWeb.
+ */
+export async function lancarRetencaoDaNotaAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_competencia", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const competenciaId = texto(fd, "competenciaId");
+  const r0 = await competenciaEditavel(a, competenciaId);
+  if ("erro" in r0) return erro(r0.erro!);
+  if (r0.comp.situacao === "FECHADA") return erro("Competência fechada: reabra para mexer nas informações da apuração.");
+  if (r0.comp.tipo !== "MENSAL") return erro("A retenção é da folha mensal.");
+  const tomadorCnpj = texto(fd, "tomadorCnpj").replace(/\D/g, "");
+  const prisma = getPrisma();
+  const alocacao = await prisma.dp2Alocacao.findFirst({ where: { tenantId: a.tenantId, companyId: r0.comp.companyId, tomadorCnpj }, select: { tomadorNome: true } });
+  if (!alocacao) return erro("Escolha um dos tomadores das alocações desta empresa.");
+  const nota = texto(fd, "nota").slice(0, 30);
+  if (!nota) return erro("Informe o número da nota fiscal de serviço.");
+  const conta = retencaoDaNota({ bruto: lerNumero(texto(fd, "bruto")) ?? 0, deducoes: lerNumero(texto(fd, "deducoes")) ?? 0 });
+  if ("erro" in conta) return erro(conta.erro);
+  if (conta.dispensada) return erro(`Retenção dispensada: ${conta.memoria}.`);
+  if (await prisma.dp2InformacaoDaApuracao.findFirst({ where: { tenantId: a.tenantId, competenciaId, tipo: "RETENCAO_INSS", documento: tomadorCnpj, referencia: nota }, select: { id: true } })) {
+    return erro(`A nota ${nota} deste tomador já está na apuração.`);
+  }
+  await prisma.dp2InformacaoDaApuracao.create({
+    data: { tenantId: a.tenantId, competenciaId, tipo: "RETENCAO_INSS", valor: conta.valor, documento: tomadorCnpj, referencia: nota, observacao: `${alocacao.tomadorNome}: ${conta.memoria}`.slice(0, 300), criadoPorId: a.userId },
+  });
+  await logAudit({
+    tenantId: a.tenantId,
+    userId: a.userId,
+    action: "folha.informacao_apuracao_incluida",
+    entityType: "Dp2Competencia",
+    entityId: competenciaId,
+    metadata: { tipo: "Retenção de INSS", valor: conta.valor, documento: tomadorCnpj, referencia: nota, base: conta.base },
+  });
+  revalidarCompetencia(competenciaId);
+  return { ok: true, texto: `Retenção de ${conta.memoria.split(" = ").pop()} da nota ${nota} (${alocacao.tomadorNome}) incluída na apuração: sai do INSS a recolher na DCTFWeb.` };
 }
 
 export async function retirarInformacaoDaApuracaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
