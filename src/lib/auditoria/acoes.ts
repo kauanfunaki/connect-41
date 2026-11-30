@@ -215,6 +215,9 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "fiscal.sped.upload.criado": c("abriu no motor SPED o envio em partes"),
   "fiscal.sped.upload.concluido": c("concluiu no motor SPED o envio em partes, na"),
   "fiscal.sped.upload.cancelado": x("cancelou no motor SPED o envio em partes"),
+  // O fechamento da EFD-Reinf (30/11/2026, funcionalidade-902).
+  "fiscal.reinf.fechamento_registrado": c("registrou o fechamento da EFD-Reinf"),
+  "fiscal.reinf.fechamento_desfeito": x("desfez o registro do fechamento da EFD-Reinf"),
   // O cadastro fiscal da empresa (27/11/2026, funcionalidade-899).
   "fiscal.cadastro.atualizado": o("atualizou do acervo o cadastro fiscal da empresa"),
   "fiscal.produto.editado": e("editou um produto do cadastro fiscal da empresa"),
@@ -967,6 +970,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   CollectionReminderConfig: "régua de lembretes",
   Company: "empresa",
   Guia: "guia",
+  FiscalReinfFechamento: "fechamento da EFD-Reinf",
   GithubTeam: "time do GitHub",
   Certidao: "certidão",
   CompanyPartner: "sócio",

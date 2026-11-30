@@ -169,6 +169,8 @@ const EMPRESA: Ligacao[] = [
   { modelo: "ContabilContaPagamento", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["conta dos pagamentos sem nota", "contas dos pagamentos sem nota"] },
   { modelo: "ContabilContaSaida", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["conta das saídas", "contas das saídas"] },
   { modelo: "Guia", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["guia emitida", "guias emitidas"] },
+  // O fechamento da EFD-Reinf (30/11/2026, funcionalidade-902): o recibo é da empresa e vai junto.
+  { modelo: "FiscalReinfFechamento", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["fechamento da EFD-Reinf", "fechamentos da EFD-Reinf"], historico: true },
   // A DCTFWeb do mês pelo Serpro (17/11/2026): a marca de quem entra e o
   // resultado por competência. Os PDFs moram nos Arquivos, que vão junto.
   { modelo: "SerproDctfwebEmpresa", campo: "company", fk: "companyId", tratamento: "cascata" },
@@ -569,6 +571,7 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "Guia", coluna: "pagaPorId", tratamento: "manter", motivo: "quem marcou a guia como paga; a tela não expõe o id" },
   { modelo: "SectorQuadrosBloqueados", coluna: "createdById", tratamento: "manter", motivo: "quem bloqueou o Quadro de tarefas do setor; a tela não expõe o id, e a auditoria guarda o nome" },
   { modelo: "Guia", coluna: "emitidaPorId", tratamento: "manter", motivo: "quem emitiu a guia; a tela não expõe o id" },
+  { modelo: "FiscalReinfFechamento", coluna: "registradoPorId", tratamento: "manter", motivo: "quem registrou o fechamento da Reinf; a tela mostra o nome, não o id" },
   { modelo: "Certidao", coluna: "pedidaPorId", tratamento: "manter", motivo: "quem pediu a certidão; a tela não expõe o id" },
   { modelo: "Certidao", coluna: "vistaPorId", tratamento: "manter", motivo: "quem viu a positiva; a tela não expõe o id" },
   { modelo: "BankReconciliationRule", coluna: "createdById", tratamento: "manter", motivo: "quem criou a regra; a tela não expõe o id" },
