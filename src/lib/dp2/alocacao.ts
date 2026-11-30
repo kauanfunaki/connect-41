@@ -47,6 +47,29 @@ export function tomadorNoMes<T extends Alocacao & { personId: string }>(alocacoe
   return por;
 }
 
+/** O valor mínimo da retenção: abaixo dele, ela é dispensada (IN RFB 2.110/2022, art. 120). */
+export const RETENCAO_MINIMA = 10;
+
+export type RetencaoDaNota = { base: number; valor: number; dispensada: boolean; memoria: string };
+
+const reaisTxt = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
+
+/**
+ * A retenção de 11% do INSS na nota de serviço da cessão de mão de obra ou do
+ * trabalho temporário (Lei 8.212/1991, art. 31): sobre o valor bruto da nota,
+ * menos os materiais e equipamentos discriminados nela (IN RFB 2.110/2022).
+ * Abaixo de R$ 10,00, dispensada.
+ */
+export function retencaoDaNota(e: { bruto: number; deducoes: number }): RetencaoDaNota | { erro: string } {
+  if (!(e.bruto > 0)) return { erro: "Informe o valor bruto da nota." };
+  if (e.deducoes < 0 || e.deducoes >= e.bruto) return { erro: "As deduções de materiais e equipamentos ficam entre zero e o valor da nota." };
+  const base = Math.round((e.bruto - e.deducoes) * 100) / 100;
+  const valor = Math.round(base * RETENCAO_CESSAO) / 100;
+  const conta = `${reaisTxt(base)}${e.deducoes ? ` (nota ${reaisTxt(e.bruto)} − materiais e equipamentos ${reaisTxt(e.deducoes)})` : ""} × ${RETENCAO_CESSAO}% = ${reaisTxt(valor)}`;
+  if (valor < RETENCAO_MINIMA) return { base, valor: 0, dispensada: true, memoria: `${conta}: abaixo de ${reaisTxt(RETENCAO_MINIMA)}, a retenção é dispensada` };
+  return { base, valor, dispensada: false, memoria: conta };
+}
+
 /** "Nome · 00.000.000/0000-00": como o tomador aparece no resumo da folha. */
 export function rotuloDoTomador(a: Pick<Alocacao, "tomadorNome" | "tomadorCnpj">): string {
   const c = a.tomadorCnpj;
