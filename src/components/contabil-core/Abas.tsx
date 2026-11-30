@@ -24,6 +24,7 @@ import { Compor, Reclassificar } from "./Lancamento";
 import { Notas } from "./Notas";
 import { Comprovantes } from "./Comprovantes";
 import { Cartoes } from "./Cartoes";
+import { ConcilPro } from "./ConcilPro";
 import { iaLiberadaParaDocumentos } from "@/lib/contabil-core/servidor/notas";
 import { carteiraDoEscritorio, consultarDivergencias, estatisticasDaEmpresa } from "@/lib/contabil-core/servidor/painel";
 import { ConflitosQualidade } from "./ConflitosQualidade";
@@ -583,6 +584,16 @@ export async function AbaConciliacao({ c }: { c: ContextoDaAba }) {
 
 // Bloco D, Fase D2 (26/11/2026): a página Relatórios do original, com os três relatórios como vistas da aba (a
 // DRE abre) e o período em datas, na URL. Só lê: aparece para quem vê o módulo (o `relatorios.read`).
+// ─── ConcilPro ────────────────────────────────────────────────────────────
+
+// O Razão de fornecedores (Bloco D, Fase D3b, 30/11/2026): a aba "Razão de Fornecedores" da Conciliação Bancária
+// do original. Ler, consultar e exportar pede "ver" (o `concilpro.read`); enviar o Razão pede "agir"
+// (`concilpro.execute`). As rotas recusam igual.
+export async function AbaConcilPro({ c }: { c: ContextoDaAba }) {
+  // A chave zera a tela (o arquivo escolhido, o fornecedor aberto) ao trocar de empresa.
+  return <ConcilPro key={c.empresaId} empresaId={c.empresaId} podeAgir={c.podeAgir} />;
+}
+
 export async function AbaRelatorios({ c }: { c: ContextoDaAba }) {
   const qual: QualRelatorio = c.vista === "balancete" || c.vista === "livro-caixa" ? c.vista : "dre";
   const periodo = { de: c.de, ate: c.ate };
@@ -632,8 +643,8 @@ export async function AbaConfiguracoes({ c }: { c: ContextoDaAba }) {
         </div>
         <p className="text-sm text-fg-muted">
           {iaLigada
-            ? "Ligada para o escritório: a nota fiscal e o comprovante de pagamento em PDF ou imagem vão ao provedor de IA configurado em Integrações › Inteligência artificial."
-            : "Desligada: nenhum documento financeiro vai à IA. A nota em PDF ou imagem é recusada na importação (o XML não usa IA), e o comprovante só é lido pelos rótulos do texto do PDF; o resto se preenche à mão."}
+            ? "Ligada para o escritório: a nota fiscal e o comprovante de pagamento em PDF ou imagem, e os blocos do Razão de fornecedores em PDF (ConcilPro) que a leitura pelas colunas não fecha, vão ao provedor de IA configurado em Integrações › Inteligência artificial."
+            : "Desligada: nenhum documento financeiro vai à IA. A nota em PDF ou imagem é recusada na importação (o XML não usa IA), o comprovante só é lido pelos rótulos do texto do PDF, e no Razão de fornecedores em PDF (ConcilPro) ficam de fora os blocos que a leitura pelas colunas não fecha (a planilha não usa IA); o resto se preenche à mão."}
         </p>
       </section>
 

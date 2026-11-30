@@ -46,7 +46,7 @@ export async function dadosDosHolerites(tenantId: string, competenciaId: string,
   if (!comp) return null;
   const calculos = await prisma.dp2Calculo.findMany({
     where: { tenantId, competenciaId, ...(personId ? { personId } : {}) },
-    include: { person: { select: { name: true, cpf: true, admissionDate: true, dp2Vinculo: { select: { salarioBase: true, tipoSalario: true, horasMensais: true, aulasSemanais: true } } } } },
+    include: { person: { select: { name: true, cpf: true, admissionDate: true, dp2Vinculo: { select: { salarioBase: true, tipoSalario: true, horasMensais: true, aulasSemanais: true, horaAtividade: true } } } } },
   });
   calculos.sort((a, b) => a.person.name.localeCompare(b.person.name, "pt-BR"));
   const empresa = nomeExibicao(comp.company);
@@ -56,7 +56,7 @@ export async function dadosDosHolerites(tenantId: string, competenciaId: string,
     const v = c.person.dp2Vinculo;
     const base = v
       ? v.tipoSalario === "HORA_AULA"
-        ? salarioDoProfessor(n(v.salarioBase), v.aulasSemanais ?? 0).total
+        ? salarioDoProfessor(n(v.salarioBase), v.aulasSemanais ?? 0, n(v.horaAtividade)).total
         : v.tipoSalario === "HORISTA"
           ? n(v.salarioBase) * v.horasMensais
           : n(v.salarioBase)
