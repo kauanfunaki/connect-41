@@ -852,6 +852,39 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
+      {pessoas.some((p) => p.dp2Vinculo) && (
+        <Secao
+          titulo="Ficha financeira anual"
+          apoio="Cada rubrica mês a mês, com o 13º, as férias e a rescisão do ano, os totais e as bases de INSS, IRRF e FGTS. Só entram as competências fechadas, os recibos de férias e a rescisão gravados (funcionalidade-861)."
+        >
+          <form action="/api/dp2/ficha-financeira" method="get" target="_blank" className="flex flex-wrap items-end gap-4">
+            <CampoForm label="Colaborador" htmlFor="ficha-pessoa">
+              <Select id="ficha-pessoa" name="pessoa" defaultValue="" required>
+                <option value="" disabled>
+                  Escolha…
+                </option>
+                {pessoas
+                  .filter((p) => p.dp2Vinculo)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </Select>
+            </CampoForm>
+            <CampoForm label="Ano" htmlFor="ficha-ano">
+              <Input id="ficha-ano" name="ano" inputMode="numeric" maxLength={4} defaultValue={String(new Date().getFullYear())} required />
+            </CampoForm>
+            <Button type="submit" variant="secondary" name="formato" value="pdf">
+              Ficha em PDF
+            </Button>
+            <Button type="submit" variant="ghost" name="formato" value="xlsx">
+              Ficha em Excel
+            </Button>
+          </form>
+        </Secao>
+      )}
+
       {pessoas.length > 0 && (
         <Secao
           titulo="Advertências e suspensões"
