@@ -7215,6 +7215,12 @@ model Dp2EmpresaConfig {
   cprbAliquota           Decimal? @db.Decimal(5, 2)
   /// A empresa (matriz ou filial do mesmo CNPJ raiz) que centraliza a apuração desta.
   centralizadoraId       String?
+  /// Contribuição sindical patronal (30/11/2026, funcionalidade-774): o sindicato
+  /// patronal (Dp2SindicatoPatronal), se a empresa opta por recolher (CLT art. 587)
+  /// e o capital para a tabela (nulo = o capital social da ficha da empresa).
+  sindicatoPatronalId    String?
+  recolhePatronal        Boolean  @default(false)
+  capitalSindical        Decimal? @db.Decimal(14, 2)
   /// RAT/SAT em %: 1, 2 ou 3.
   ratAliquota       Decimal  @default(2) @db.Decimal(5, 2)
   fap               Decimal  @default(1) @db.Decimal(6, 4)
@@ -7248,6 +7254,28 @@ model Dp2EmpresaConfig {
   @@index([tenantId])
   @@index([convencaoId])
   @@map("dp2_empresas_config")
+}
+
+/// Sindicato patronal (30/11/2026, funcionalidade-774), com a tabela da
+/// contribuição patronal da confederação (CLT art. 580, III): faixas de capital
+/// [{ ate, aliquota, parcela }] e a contribuição mínima. Ver src/lib/dp2/grcsu.ts.
+model Dp2SindicatoPatronal {
+  id             String   @id @default(uuid())
+  tenantId       String
+  nome           String   @db.VarChar(160)
+  /// Só dígitos.
+  cnpj           String?  @db.VarChar(14)
+  /// O código da entidade sindical, para a GRCSU.
+  codigoSindical String?  @db.VarChar(30)
+  anoDaTabela    Int?
+  faixas         Json
+  minimo         Decimal? @db.Decimal(12, 2)
+  criadoPorId    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("dp2_sindicatos_patronais")
 }
 
 /// Perfil de empresa do DP 2 (30/11/2026, funcionalidade-758): os parâmetros da
