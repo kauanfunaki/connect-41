@@ -67,6 +67,8 @@ import { enderecoDe, idCurto } from "@/lib/enderecoCurto";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { RegistroNaJunta } from "@/components/societario/RegistroNaJunta";
 import { TIPOS_COM_REGISTRO_NA_JUNTA } from "@/lib/societario/quadro";
+import { GerarDocumentoDoProcesso } from "@/components/societario/GerarDocumentoDoProcesso";
+import { paraGerarNoProcesso } from "@/lib/societario/modelos/servidor";
 
 // `SECTOR` é o setor de origem, usado só como padrão: acesso e equipe seguem o
 // setor que opera o módulo neste tenant — ver `setorDoModulo`.
@@ -315,13 +317,16 @@ export default async function ProcessoDetalhePage({
 
   // O registro na Junta (27/11/2026, melhoria-892): só nos tipos que terminam nela.
   const temRegistroNaJunta = TIPOS_COM_REGISTRO_NA_JUNTA.has(processo.type.code);
-  const [{ taxas, custo }, conversa, avisos, destinos, quadrosDoProcesso, sociosNaSociedade, agePorModulo] = await Promise.all([
+  const [{ taxas, custo }, conversa, avisos, destinos, quadrosDoProcesso, sociosNaSociedade, paraGerar, gereModelos, agePorModulo] = await Promise.all([
     taxasDoProcesso(ctx.tenantId, processo.id),
     conversaDoProcesso({ tenantId: ctx.tenantId, companyIds: null }, processo.id),
     avisosPendentes(ctx.tenantId, processo.id),
     destinosDaEmpresa(ctx, processo.company.id),
     temRegistroNaJunta ? getPrisma().companyQuadroSocietario.count({ where: { tenantId: ctx.tenantId, processId: processo.id } }) : 0,
     temRegistroNaJunta ? getPrisma().companyPartner.count({ where: { tenantId: ctx.tenantId, companyId: processo.company.id, exitDate: null } }) : 0,
+    // Os modelos de documento (27/11/2026, funcionalidade-891).
+    paraGerarNoProcesso(ctx.tenantId, processo.id),
+    podeNoModulo(ctx, MODULE, "gerir"),
     podeNoModulo(ctx, MODULE, "agir"),
   ]);
 
@@ -610,6 +615,25 @@ export default async function ProcessoDetalhePage({
               podeAgir={agePorModulo}
             />
           )}
+          {/* Os modelos do escritório preenchidos com o cadastro (27/11/2026,
+              funcionalidade-891): perto das taxas e horas, que também são do
+              trabalho da equipe, e não no painel da conversa, que o cliente vê. */}
+          <GerarDocumentoDoProcesso
+            processId={processo.id}
+            modelos={paraGerar.modelos}
+            participantes={paraGerar.participantes}
+            escolhidos={paraGerar.escolhidos}
+            historico={paraGerar.historico.map((h) => ({
+              id: h.id,
+              nomeArquivo: h.nomeArquivo,
+              modelo: h.modelo,
+              geradoPor: h.geradoPor,
+              geradoEm: formatInstantDate(h.geradoEm),
+              nosArquivos: h.driveFileId !== null,
+            }))}
+            podeGerirModelos={gereModelos}
+            podeAgir={agePorModulo}
+          />
 
           {/* Conversa e documentos num painel lateral (Processo B, 04/11/2026):
               eram dois cartões altos aqui, com a caixa de mensagem aberta. */}

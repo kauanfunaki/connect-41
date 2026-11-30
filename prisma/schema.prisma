@@ -2627,6 +2627,9 @@ model Company {
   partners                 CompanyPartner[]
   /// As fotos do quadro societário por data (27/11/2026, melhoria-892).
   quadrosSocietarios       CompanyQuadroSocietario[]
+  /// O cadastro fiscal da empresa (27/11/2026, funcionalidade-899).
+  produtosFiscais          FiscalProduto[]
+  participantesFiscais     FiscalParticipante[]
   cargos                   Cargo[]
   vagas                    Vaga[]
   payrollCompetencies      PayrollCompetency[]
@@ -4459,6 +4462,104 @@ model FiscalDocument {
 /// caem fora do ABRASF e do padrão nacional, nem de quais municípios. Aqui ela
 /// fica guardada, uma linha por arquivo (o SHA-256 junta os reenvios), para a
 /// contagem por município e, depois, para a leitura assistida do resíduo.
+/// Produto do cadastro fiscal da empresa (27/11/2026, funcionalidade-899): o
+/// "Arquivos › Produtos" do Domínio Escrita Fiscal. Nasce dos itens das notas do
+/// acervo do SPED ("Atualizar do acervo") e ganha à mão o que a nota não traz
+/// para o Connect — CEST, unidade, grupo, origem e o cClassTrib/CST de IBS/CBS.
+///
+/// Na saída o código é da própria empresa (`participanteDocumento` vazio); na
+/// entrada é o código do fornecedor, que só identifica junto com o CNPJ dele.
+model FiscalProduto {
+  id                    String    @id @default(uuid())
+  tenantId              String
+  companyId             String
+  /// CNPJ/CPF do fornecedor (só dígitos) no produto de entrada; "" no de saída.
+  participanteDocumento String    @default("") @db.VarChar(14)
+  codigo                String    @db.VarChar(120)
+  descricao             String    @db.VarChar(500)
+  /// 8 dígitos; "" quando a nota não trouxe.
+  ncm                   String    @default("") @db.VarChar(8)
+  cest                  String?   @db.VarChar(7)
+  unidade               String?   @db.VarChar(6)
+  grupo                 String?   @db.VarChar(60)
+  /// Origem da mercadoria (0 a 8, tabela A do ICMS).
+  origem                String?   @db.VarChar(1)
+  /// Tipo do item no SPED (00 a 99, registro 0200).
+  tipoItem              String    @default("99") @db.VarChar(2)
+  /// Classificação tributária do IBS/CBS (6 dígitos). Nulo usa o vínculo do NCM.
+  cClassTrib            String?   @db.VarChar(6)
+  cstIbsCbs             String?   @db.VarChar(3)
+  /// ENTRADA ou SAIDA.
+  sentido               String    @db.VarChar(7)
+  /// Quantas linhas de nota trazem o produto, e a nota mais recente.
+  ocorrencias           Int       @default(0)
+  ultimaNotaEm          DateTime?
+  /// Quando alguém mexeu à mão: a atualização do acervo não troca mais a
+  /// descrição nem o NCM.
+  editadoEm             DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, companyId, participanteDocumento, codigo])
+  @@index([companyId])
+  @@index([tenantId, companyId, ncm])
+  @@map("fiscal_produtos")
+}
+
+/// Fornecedor ou cliente do cadastro fiscal da empresa (27/11/2026,
+/// funcionalidade-899): o "Fornecedores" e "Clientes" do Domínio Escrita
+/// Fiscal. Nasce das notas do acervo; UF, inscrição estadual, regime e o
+/// indicador de contribuinte se informam à mão (o acervo não guarda).
+model FiscalParticipante {
+  id                String    @id @default(uuid())
+  tenantId          String
+  companyId         String
+  /// CNPJ (14) ou CPF (11), só dígitos.
+  documento         String    @db.VarChar(14)
+  nome              String    @db.VarChar(180)
+  /// FORNECEDOR, CLIENTE ou AMBOS.
+  papel             String    @db.VarChar(10)
+  uf                String?   @db.VarChar(2)
+  inscricaoEstadual String?   @db.VarChar(30)
+  /// SIMPLES, MEI ou NORMAL.
+  regime            String?   @db.VarChar(8)
+  /// Indicador da IE do destinatário: 1 contribuinte, 2 isento, 9 não contribuinte.
+  contribuinteIcms  String?   @db.VarChar(1)
+  documentos        Int       @default(0)
+  primeiraNotaEm    DateTime?
+  ultimaNotaEm      DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, companyId, documento])
+  @@index([companyId])
+  @@map("fiscal_participantes")
+}
+
+/// O vínculo do NCM com a classificação tributária do IBS/CBS (27/11/2026,
+/// funcionalidade-899): o "IBS e CBS › Vínculo de NCM/NBS por cClassTrib" do
+/// Domínio. Do escritório, e não da empresa: vale para todo produto com o NCM
+/// que não tem cClassTrib próprio.
+model FiscalVinculoNcm {
+  id            String   @id @default(uuid())
+  tenantId      String
+  ncm           String   @db.VarChar(8)
+  cClassTrib    String   @db.VarChar(6)
+  cstIbsCbs     String?  @db.VarChar(3)
+  observacao    String?  @db.VarChar(200)
+  /// Nome de quem gravou por último.
+  atualizadoPor String   @db.VarChar(150)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([tenantId, ncm])
+  @@map("fiscal_vinculos_ncm")
+}
+
 model FiscalXmlRefusal {
   id String @id @default(uuid()) @db.VarChar(36)
   tenantId String @db.VarChar(191)
@@ -9778,6 +9879,10 @@ model Process {
   documents ProcessDocument[]
   /// O quadro societário guardado ao registrar o ato na Junta (melhoria-892).
   quadrosSocietarios CompanyQuadroSocietario[]
+  /// Os documentos gerados dos modelos e quem assina como advogado e
+  /// testemunha (27/11/2026, funcionalidade-891).
+  documentosGerados SocietarioDocumentoGerado[]
+  participantes     ProcessoParticipante[]
   /// O cartão do processo nos Quadros (27/11/2026, funcionalidade-844).
   cartao    PipelineItem?
 
@@ -9846,6 +9951,104 @@ model ProcessDocument {
   @@index([messageId])
   @@index([tenantId])
   @@map("process_documents")
+}
+
+/// Modelo .docx de documento societário do escritório (27/11/2026,
+/// funcionalidade-891): contrato social, alteração, distrato, declaração de
+/// ME/EPP, ata, requerimento — o "Modelos de Documentos" do Domínio Registro.
+/// O arquivo fica no banco, como o modelo do termo aditivo; os campos entre
+/// chaves estão em src/lib/societario/modelos/campos.ts.
+model SocietarioModeloDocumento {
+  id          String   @id @default(uuid())
+  tenantId    String
+  /// CONTRATO_SOCIAL, ALTERACAO_CONTRATUAL, DISTRATO, DECLARACAO_ME_EPP, ATA,
+  /// REQUERIMENTO ou OUTRO (TIPOS_DE_MODELO).
+  tipo        String   @db.VarChar(30)
+  /// "Alteração — endereço", "Contrato social com quotas desiguais".
+  nome        String   @db.VarChar(120)
+  nomeArquivo String   @db.VarChar(255)
+  conteudo    Bytes    @db.MediumBlob
+  /// Desativado sai da lista do processo e fica no histórico dos gerados.
+  ativo       Boolean  @default(true)
+  /// Nome de quem enviou, como em `HonorarioModeloDoTermo.enviadoPor`.
+  enviadoPor  String   @db.VarChar(150)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  gerados SocietarioDocumentoGerado[]
+
+  @@index([tenantId, tipo])
+  @@map("soc_modelos_documento")
+}
+
+/// Advogado ou testemunha que assina os documentos societários (27/11/2026,
+/// funcionalidade-891). Cadastro do escritório, como no Domínio Registro.
+model SocietarioParticipante {
+  id            String   @id @default(uuid())
+  tenantId      String
+  /// ADVOGADO ou TESTEMUNHA.
+  papel         String   @db.VarChar(12)
+  nome          String   @db.VarChar(180)
+  /// Só dígitos.
+  cpf           String?  @db.VarChar(11)
+  rg            String?  @db.VarChar(30)
+  /// "OAB/PR 12.345" — só do advogado.
+  oab           String?  @db.VarChar(30)
+  nacionalidade String?  @db.VarChar(60)
+  estadoCivil   String?  @db.VarChar(40)
+  profissao     String?  @db.VarChar(120)
+  /// Numa linha, como sai no documento.
+  endereco      String?  @db.VarChar(300)
+  ativo         Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  processos ProcessoParticipante[]
+
+  @@index([tenantId, papel])
+  @@map("soc_participantes")
+}
+
+/// Quem assina no processo: um advogado e duas testemunhas, como na aba Geral
+/// da Alteração Contratual do Domínio (27/11/2026, funcionalidade-891).
+model ProcessoParticipante {
+  id             String @id @default(uuid())
+  tenantId       String
+  processId      String
+  participanteId String
+  /// ADVOGADO, TESTEMUNHA_1 ou TESTEMUNHA_2.
+  lugar          String @db.VarChar(14)
+
+  process      Process                @relation(fields: [processId], references: [id], onDelete: Cascade)
+  participante SocietarioParticipante @relation(fields: [participanteId], references: [id], onDelete: Cascade)
+
+  @@unique([processId, lugar])
+  @@index([participanteId])
+  @@index([tenantId])
+  @@map("soc_processo_participantes")
+}
+
+/// Cada documento gerado de um modelo (27/11/2026, funcionalidade-891). O
+/// arquivo fica nos Arquivos da empresa; aqui fica qual modelo, quem e quando.
+model SocietarioDocumentoGerado {
+  id          String   @id @default(uuid())
+  tenantId    String
+  processId   String
+  /// Nulo quando o modelo foi excluído depois.
+  modeloId    String?
+  nomeArquivo String   @db.VarChar(255)
+  /// O arquivo nos Arquivos; nulo quando a pasta da empresa não existia.
+  driveFileId String?
+  geradoPor   String   @db.VarChar(150)
+  geradoEm    DateTime @default(now()) @db.DateTime(3)
+
+  process Process                    @relation(fields: [processId], references: [id], onDelete: Cascade)
+  modelo  SocietarioModeloDocumento? @relation(fields: [modeloId], references: [id], onDelete: SetNull)
+
+  @@index([processId, geradoEm])
+  @@index([modeloId])
+  @@index([tenantId])
+  @@map("soc_documentos_gerados")
 }
 
 model ProcessStep {
