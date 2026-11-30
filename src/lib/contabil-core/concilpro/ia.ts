@@ -5,8 +5,9 @@ import "server-only";
 // - `parsearBlocoFornecedorIa`: o texto do bloco ao agente de texto (`leitor_de_razao_texto`), quando a
 //   leitura pelas colunas não fecha;
 // - `parsearBlocoFornecedorIaVisao`: as páginas do bloco ao agente de imagem (`leitor_de_razao_imagem`), em
-//   lotes de até 3 páginas por chamada, quando o texto também não deu. A falha de um lote interrompe a
-//   leitura do arquivo inteiro (`ErroNoLoteDeImagem`, o `VisionBatchError`);
+//   lotes de até 3 páginas por chamada, quando o texto também não deu. A falha de um lote lança
+//   `ErroNoLoteDeImagem` (o `VisionBatchError`); no original ela interrompia a leitura do arquivo inteiro,
+//   aqui o laço dos blocos (`leitor.ts`) descarta só o bloco, com aviso (decisão do Angelo, 30/11/2026);
 // - `classificarLancamentosIncertos`: os lançamentos de tipo incerto (DEBITO, CREDITO, OUTRO) de uma vez ao
 //   agente de classificação (`classificador_de_razao`), que devolve o tipo e o número da nota.
 //
@@ -24,8 +25,16 @@ import "server-only";
 // - os modelos são os das faixas do catálogo (não `gpt-4o-mini` e `gpt-4o`), sem `temperature=0` e sem
 //   `response_format: json_object`, que a fundação não expõe (o prompt pede o JSON);
 // - o nome de empresa do exemplo do "Formato 2" no prompt de texto foi trocado por um fictício.
+//
+// Decisões do Angelo (30/11/2026), divergências deliberadas da D3a:
+// - a resposta cercada por crases de markdown (```json … ```) é aceita, como na leitura de notas da C1
+//   (`semCerca`), no texto, na imagem e na classificação;
+// - um orçamento por arquivo (`OrcamentoDoRazao`: 30 chamadas e 300 s, os da leitura por imagem da fatura da
+//   C3), contando texto, imagem e classificação: o prazo de cada chamada é o menor entre o do original e o que
+//   resta do orçamento. Esgotado, `lerPorIa` lança `OrcamentoEsgotado` e quem chama (o laço dos blocos e
+//   `lerRazaoDeFornecedores`) segue sem IA, com aviso.
 
-import { lerPorIa, Orcamento, type ContextoDeLeitura, type DependenciasDaIa, type ResultadoDaLeitura } from "../ia/leituraPorIa";
+import { lerPorIa, Orcamento, OrcamentoEsgotado, type ContextoDeLeitura, type DependenciasDaIa, type ResultadoDaLeitura } from "../ia/leituraPorIa";
 import { jsonPython, str as strPy, verdadeiro, type ValorPy } from "../notas/visual";
 import { compara, dec, decimal, fixo, NAO_FINITO } from "../motor/decimal";
 import { len, strip } from "../extrato/py";
@@ -62,6 +71,102 @@ class PrazoDaChamada extends Orcamento {
   override get tempoDaChamadaMs(): number {
     return this.limiteMs;
   }
+}
+
+// ─── O orçamento do arquivo (decisão do Angelo, 30/11/2026) ─────────────────
+
+/** Os limites do orçamento de um arquivo: os da leitura por imagem da fatura (C3, `LIMITES_PADRAO`). */
+export const ORCAMENTO_DO_RAZAO = { segundos: 300, maxChamadas: 30 } as const;
+
+/** O que o orçamento esgotado diz (vai para o aviso da leitura). */
+export const FRASES_DO_ORCAMENTO = {
+  tempo: `acabou o tempo de IA do arquivo (${ORCAMENTO_DO_RAZAO.segundos} s)`,
+  chamadas: `acabaram as chamadas de IA do arquivo (${ORCAMENTO_DO_RAZAO.maxChamadas})`,
+};
+
+export type LimitesDoOrcamento = { segundos?: number; maxChamadas?: number; agora?: () => number };
+
+/**
+ * O orçamento de IA de UM arquivo do Razão (o original não tinha): as chamadas de texto, de imagem e a da
+ * classificação dos incertos contam juntas. `esgotado` guarda a frase da primeira vez que ele acabou.
+ */
+export class OrcamentoDoRazao extends Orcamento {
+  esgotado: string | null = null;
+  private readonly relogio: () => number;
+
+  constructor(limites: LimitesDoOrcamento = {}) {
+    const agora = limites.agora ?? (() => performance.now());
+    super(
+      { segundos: limites.segundos ?? ORCAMENTO_DO_RAZAO.segundos, maxChamadas: limites.maxChamadas ?? ORCAMENTO_DO_RAZAO.maxChamadas, frases: FRASES_DO_ORCAMENTO },
+      agora,
+    );
+    this.relogio = agora;
+  }
+
+  private anotar(f: () => void): void {
+    try {
+      f();
+    } catch (e) {
+      if (e instanceof OrcamentoEsgotado) this.esgotado ??= e.message;
+      throw e;
+    }
+  }
+
+  override verificarTempo(): void {
+    this.anotar(() => super.verificarTempo());
+  }
+
+  override consumirChamada(): void {
+    this.anotar(() => super.consumirChamada());
+  }
+
+  /** O que resta do prazo, em milissegundos. */
+  get restanteMs(): number {
+    return this.prazo - this.relogio();
+  }
+
+  /** A visão de uma chamada: consome deste orçamento, com o prazo do original limitado ao que resta. */
+  paraChamada(limiteMs: number): Orcamento {
+    return new PrazoNoOrcamento(this, limiteMs);
+  }
+}
+
+/** Uma chamada dentro do orçamento do arquivo: o menor entre o prazo do original e o que resta. */
+class PrazoNoOrcamento extends Orcamento {
+  constructor(
+    private readonly dono: OrcamentoDoRazao,
+    private readonly limiteMs: number,
+  ) {
+    super({ segundos: 1e9, maxChamadas: Number.MAX_SAFE_INTEGER });
+  }
+  override verificarTempo(): void {
+    this.dono.verificarTempo();
+  }
+  override consumirChamada(): void {
+    this.dono.consumirChamada();
+  }
+  override get tempoDaChamadaMs(): number {
+    this.dono.verificarTempo();
+    return Math.max(1000, Math.min(this.limiteMs, this.dono.restanteMs));
+  }
+}
+
+/** O prazo da chamada: o do original, ou o dele limitado pelo orçamento do arquivo. */
+const prazo = (limiteMs: number, orcamento?: OrcamentoDoRazao): Orcamento => (orcamento ? orcamento.paraChamada(limiteMs) : new PrazoDaChamada(limiteMs));
+
+// ─── A cerca de markdown (decisão do Angelo, 30/11/2026) ────────────────────
+
+// As mesmas expressões da leitura de notas da C1 (`analisarRespostaIa` em `notas/visual.ts`): os espaços do
+// `str.strip()` do Python em volta da cerca.
+const ESPACOS = "\\t\\n\\v\\f\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
+const CERCA_INICIO = new RegExp(`^\`\`\`(?:json)?[${ESPACOS}]*`, "u");
+const CERCA_FIM = new RegExp(`[${ESPACOS}]*\`\`\`[${ESPACOS}]*$`, "u");
+
+/** A resposta sem a cerca de markdown (```json … ``` ou ``` … ```); sem cerca, o texto sem os espaços das pontas. */
+export function semCerca(bruto: string): string {
+  const t = strip(bruto);
+  if (!t.startsWith("```")) return t;
+  return strip(t.replace(CERCA_INICIO, "").replace(CERCA_FIM, ""));
 }
 
 /** A recusa da IA que não é falha: a chave desligada ou o escritório sem provedor. */
@@ -265,17 +370,17 @@ Responda EXCLUSIVAMENTE com JSON:
  * JSON da resposta quando ele é um objeto com a lista `lancamentos`; qualquer falha (o provedor, o JSON, o
  * formato) é nada, como no original.
  */
-export async function parsearBlocoFornecedorIa(blocoTexto: string, quem: ContextoDeLeitura, ia?: DependenciasDaIa): Promise<RespostaDaIa> {
+export async function parsearBlocoFornecedorIa(blocoTexto: string, quem: ContextoDeLeitura, ia?: DependenciasDaIa, orcamento?: OrcamentoDoRazao): Promise<RespostaDaIa> {
   if (!blocoTexto || len(strip(blocoTexto)) < 30) return null;
   const r = await lerPorIa(
     quem,
-    { agentCode: AGENTE_TEXTO, sistema: PARSE_SYSTEM_PROMPT, texto: blocoTexto, maxTokens: LIMITES.maxTokens, orcamento: new PrazoDaChamada(LIMITES.textoMs) },
+    { agentCode: AGENTE_TEXTO, sistema: PARSE_SYSTEM_PROMPT, texto: blocoTexto, maxTokens: LIMITES.maxTokens, orcamento: prazo(LIMITES.textoMs, orcamento) },
     ia,
   );
   if (!r.ok) return indisponivel(r);
   let dados: ValorPy;
   try {
-    dados = jsonPython(r.texto);
+    dados = jsonPython(semCerca(r.texto));
   } catch {
     return null;
   }
@@ -285,7 +390,7 @@ export async function parsearBlocoFornecedorIa(blocoTexto: string, quem: Context
 
 // ─── As páginas do bloco ────────────────────────────────────────────────────
 
-/** O `VisionBatchError`: o lote de imagens não deu uma resposta completa e confiável. Interrompe a leitura do arquivo. */
+/** O `VisionBatchError`: o lote de imagens não deu uma resposta completa e confiável. O laço dos blocos descarta o bloco. */
 export class ErroNoLoteDeImagem extends Error {
   constructor(mensagem: string) {
     super(mensagem);
@@ -315,6 +420,7 @@ async function visaoLote(
   blocoTexto: string,
   quem: ContextoDeLeitura,
   ia?: DependenciasDaIa,
+  orcamento?: OrcamentoDoRazao,
 ): Promise<Map<string, ValorPy> | { indisponivel: string }> {
   const r = await lerPorIa(
     quem,
@@ -324,7 +430,7 @@ async function visaoLote(
       texto: textoDoLote(blocoTexto) ?? TEXTO_SO_DAS_IMAGENS,
       anexos: paginas.slice(0, LIMITES.paginasPorLote).map((p) => ({ nome: `pagina-${p.numero}.pdf`, mime: "application/pdf", bytes: p.pdf })),
       maxTokens: LIMITES.maxTokens,
-      orcamento: new PrazoDaChamada(LIMITES.imagemMs),
+      orcamento: prazo(LIMITES.imagemMs, orcamento),
     },
     ia,
   );
@@ -335,7 +441,7 @@ async function visaoLote(
   }
   let dados: ValorPy;
   try {
-    dados = jsonPython(r.texto);
+    dados = jsonPython(semCerca(r.texto));
   } catch {
     throw new ErroNoLoteDeImagem("Falha ao processar um batch Vision");
   }
@@ -358,11 +464,12 @@ export async function parsearBlocoFornecedorIaVisao(
   blocoTexto: string,
   quem: ContextoDeLeitura,
   ia?: DependenciasDaIa,
+  orcamento?: OrcamentoDoRazao,
 ): Promise<RespostaDaIa> {
   if (!paginas.length) return null;
   const tamanho = LIMITES.paginasPorLote;
   if (paginas.length <= tamanho) {
-    const r = await visaoLote(paginas, blocoTexto, quem, ia);
+    const r = await visaoLote(paginas, blocoTexto, quem, ia, orcamento);
     return r instanceof Map ? { dados: r } : r;
   }
   const lotes = Math.ceil(paginas.length / tamanho);
@@ -374,7 +481,7 @@ export async function parsearBlocoFornecedorIaVisao(
   for (let k = 0; k < lotes; k++) {
     let r: Map<string, ValorPy> | { indisponivel: string };
     try {
-      r = await visaoLote(paginas.slice(k * tamanho, (k + 1) * tamanho), k === 0 ? blocoTexto : "", quem, ia);
+      r = await visaoLote(paginas.slice(k * tamanho, (k + 1) * tamanho), k === 0 ? blocoTexto : "", quem, ia, orcamento);
     } catch (e) {
       if (e instanceof ErroNoLoteDeImagem) throw new ErroNoLoteDeImagem(`Falha no batch Vision ${k + 1} de ${lotes}`);
       throw e;
@@ -474,9 +581,15 @@ export function mensagemDosIncertos(incertos: readonly LancamentoDoRazao[]): str
  * `classificar_lancamentos_incertos`: os lançamentos com `classificacaoIncerta` vão juntos ao agente de
  * classificação, e cada resultado (pelo `index`) muda o tipo (um dos conhecidos) e preenche o número da nota
  * que faltava (4 dígitos ou mais), marcando `classificadoPorIa`. Altera os lançamentos recebidos. Falha
- * silenciosa: o que já foi aplicado fica. Devolve a frase quando a IA não estava disponível.
+ * silenciosa: o que já foi aplicado fica. Devolve a frase quando a IA não estava disponível. Com o orçamento
+ * do arquivo esgotado, lança `OrcamentoEsgotado` antes de chamar (quem chama pula a classificação, com aviso).
  */
-export async function classificarLancamentosIncertos(lancamentos: readonly LancamentoDoRazao[], quem: ContextoDeLeitura, ia?: DependenciasDaIa): Promise<string | null> {
+export async function classificarLancamentosIncertos(
+  lancamentos: readonly LancamentoDoRazao[],
+  quem: ContextoDeLeitura,
+  ia?: DependenciasDaIa,
+  orcamento?: OrcamentoDoRazao,
+): Promise<string | null> {
   const incertos = lancamentos.filter((l) => l.classificacaoIncerta);
   if (!incertos.length) return null;
   const r = await lerPorIa(
@@ -486,13 +599,13 @@ export async function classificarLancamentosIncertos(lancamentos: readonly Lanca
       sistema: CLASSIFY_SYSTEM_PROMPT,
       texto: mensagemDosIncertos(incertos),
       maxTokens: LIMITES.maxTokensDaClassificacao,
-      orcamento: new PrazoDaChamada(LIMITES.classificacaoMs),
+      orcamento: prazo(LIMITES.classificacaoMs, orcamento),
     },
     ia,
   );
   if (!r.ok) return indisponivel(r)?.indisponivel ?? null;
   try {
-    aplicarClassificacao(jsonPython(r.texto), incertos);
+    aplicarClassificacao(jsonPython(semCerca(r.texto)), incertos);
   } catch {
     // Como no original: a falha só iria para o log.
   }

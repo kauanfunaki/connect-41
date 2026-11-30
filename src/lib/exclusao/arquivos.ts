@@ -29,6 +29,7 @@ export type PastaDoStorage =
   | "contabil-core/financeiro"
   | "contabil-core/comprovantes"
   | "contabil-core/faturas"
+  | "contabil-core/concilpro"
   | "resumes";
 
 export type ArquivosDoCadastro = {

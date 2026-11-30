@@ -1,4 +1,4 @@
-import { BookOpen, CreditCard, FileCheck, FileText, Inbox, LayoutDashboard, Receipt, Scale, SlidersHorizontal, Tags, TrendingUp, Users, Zap } from "lucide-react";
+import { BookOpen, CreditCard, FileCheck, FileText, Inbox, LayoutDashboard, Receipt, Scale, SlidersHorizontal, Tags, TrendingUp, Truck, Users, Zap } from "lucide-react";
 import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -16,6 +16,7 @@ import {
   AbaComprovantes,
   AbaCartoes,
   AbaConciliacao,
+  AbaConcilPro,
   AbaConfiguracoes,
   AbaContrapartes,
   AbaExtrato,
@@ -49,6 +50,7 @@ const ROTULO_DA_ABA: Record<Aba, { rotulo: string; icone: React.ReactNode }> = {
   comprovantes: { rotulo: "Comprovantes", icone: <FileCheck size={16} aria-hidden /> },
   cartoes: { rotulo: "Cartões", icone: <CreditCard size={16} aria-hidden /> },
   conciliacao: { rotulo: "Conciliação", icone: <Scale size={16} aria-hidden /> },
+  concilpro: { rotulo: "ConcilPro", icone: <Truck size={16} aria-hidden /> },
   relatorios: { rotulo: "Relatórios", icone: <TrendingUp size={16} aria-hidden /> },
   configuracoes: { rotulo: "Configurações", icone: <SlidersHorizontal size={16} aria-hidden /> },
 };
@@ -145,6 +147,7 @@ export default async function ContabilCorePage({ searchParams }: { searchParams:
       {aba === "comprovantes" && <AbaComprovantes c={c} />}
       {aba === "cartoes" && <AbaCartoes c={c} />}
       {aba === "conciliacao" && <AbaConciliacao c={c} />}
+      {aba === "concilpro" && <AbaConcilPro c={c} />}
       {aba === "relatorios" && <AbaRelatorios c={c} />}
       {aba === "configuracoes" && <AbaConfiguracoes c={c} />}
     </PageContainer>

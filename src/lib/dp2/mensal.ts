@@ -42,6 +42,8 @@ export type VinculoDoMotor = {
   tipoSalario: "MENSAL" | "HORISTA" | "HORA_AULA";
   /** Aulas por semana do professor (funcionalidade-773). */
   aulasSemanais?: number | null;
+  /** Hora-atividade do professor, em % do mês das aulas (funcionalidade-773). */
+  horaAtividade?: number | null;
   horasMensais: number;
   dependentesIrrf: number;
   filhosSalarioFamilia: number;
@@ -284,16 +286,30 @@ export const SEMANAS_DO_MES = 4.5;
 
 /**
  * O mês do professor (funcionalidade-773): aulas por semana × 4,5 semanas ×
- * valor da hora-aula, mais 1/6 de DSR (Súmula 351 do TST).
+ * valor da hora-aula; a hora-atividade da convenção, em % desse valor; e 1/6
+ * de DSR sobre aulas + hora-atividade (Súmula 351 do TST).
  */
-export function salarioDoProfessor(valorHoraAula: number, aulasSemanais: number): { aulas: number; base: number; dsr: number; total: number } {
+export function salarioDoProfessor(
+  valorHoraAula: number,
+  aulasSemanais: number,
+  horaAtividadePct = 0
+): { aulas: number; base: number; horaAtividade: number; dsr: number; total: number } {
   const base = r2(aulasSemanais * SEMANAS_DO_MES * valorHoraAula);
-  const dsr = r2(base / 6);
-  return { aulas: aulasSemanais, base, dsr, total: r2(base + dsr) };
+  const horaAtividade = r2((base * (horaAtividadePct > 0 ? horaAtividadePct : 0)) / 100);
+  const dsr = r2((base + horaAtividade) / 6);
+  return { aulas: aulasSemanais, base, horaAtividade, dsr, total: r2(base + horaAtividade + dsr) };
+}
+
+/** A conta do mês do professor, para a memória. */
+export function memoriaDoProfessor(valorHoraAula: number, aulasSemanais: number, horaAtividadePct = 0): string {
+  const p = salarioDoProfessor(valorHoraAula, aulasSemanais, horaAtividadePct);
+  return p.horaAtividade > 0
+    ? `${p.aulas} aulas/semana × ${num(SEMANAS_DO_MES)} × ${reais(valorHoraAula)} = ${reais(p.base)} + hora-atividade ${pct(horaAtividadePct)} ${reais(p.horaAtividade)} + 1/6 de DSR ${reais(p.dsr)} = ${reais(p.total)}`
+    : `${p.aulas} aulas/semana × ${num(SEMANAS_DO_MES)} × ${reais(valorHoraAula)} = ${reais(p.base)} + 1/6 de DSR ${reais(p.dsr)} = ${reais(p.total)}`;
 }
 
 export function salarioMensalCheio(v: VinculoDoMotor): number {
-  if (v.tipoSalario === "HORA_AULA") return salarioDoProfessor(v.salarioBase, v.aulasSemanais ?? 0).total;
+  if (v.tipoSalario === "HORA_AULA") return salarioDoProfessor(v.salarioBase, v.aulasSemanais ?? 0, v.horaAtividade ?? 0).total;
   return v.tipoSalario === "HORISTA" ? r2(v.salarioBase * v.horasMensais) : v.salarioBase;
 }
 
@@ -447,10 +463,7 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
       salario,
       `${diasDeSalario} dias`,
       v.tipoSalario === "HORA_AULA"
-        ? (() => {
-            const p = salarioDoProfessor(v.salarioBase, v.aulasSemanais ?? 0);
-            return `${p.aulas} aulas/semana × ${num(SEMANAS_DO_MES)} × ${reais(v.salarioBase)} = ${reais(p.base)} + 1/6 de DSR ${reais(p.dsr)} = ${reais(p.total)}${diasDeSalario < 30 ? ` × ${diasDeSalario}/30` : ""}${deFerias}`;
-          })()
+        ? `${memoriaDoProfessor(v.salarioBase, v.aulasSemanais ?? 0, v.horaAtividade ?? 0)}${diasDeSalario < 30 ? ` × ${diasDeSalario}/30` : ""}${deFerias}`
         : v.tipoSalario === "HORISTA"
         ? `${reais(v.salarioBase)}/h × ${v.horasMensais} h${diasDeSalario < 30 ? ` × ${diasDeSalario}/30` : ""}${deFerias}`
         : diasDeSalario < 30
@@ -544,7 +557,7 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
           alertas.push(`${r.nome}: lançamento sem valor, ignorado.`);
           break;
         }
-        itens.push(itemDaRubrica(r, ev.valor, "", "Valor informado"));
+        itens.push(itemDaRubrica(r, ev.valor, "", ev.memoria ?? "Valor informado"));
     }
     marcarFixa(itens, antes, ev);
   }

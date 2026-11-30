@@ -42,8 +42,9 @@ export const ROTULO_DO_TIPO_DE_CONTA: Record<string, string> = {
 };
 
 // "painel" (Fase D1) é a primeira e a que abre: era a tela inicial do original (o `Dashboard`). "relatorios"
-// (Fase D2) é a página Relatórios do original (DRE, Balancete e Livro Caixa).
-export const ABAS = ["painel", "importacoes", "extrato", "neo", "regras", "contrapartes", "registros", "notas", "comprovantes", "cartoes", "conciliacao", "relatorios", "configuracoes"] as const;
+// (Fase D2) é a página Relatórios do original (DRE, Balancete e Livro Caixa). "concilpro" (Fase D3b) é a aba
+// "Razão de Fornecedores" da Conciliação Bancária do original: a conciliação do Razão de fornecedores.
+export const ABAS = ["painel", "importacoes", "extrato", "neo", "regras", "contrapartes", "registros", "notas", "comprovantes", "cartoes", "conciliacao", "concilpro", "relatorios", "configuracoes"] as const;
 export type Aba = (typeof ABAS)[number];
 
 /**

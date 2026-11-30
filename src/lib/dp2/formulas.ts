@@ -13,6 +13,7 @@
 // Puro, sem banco.
 
 import { diasDoMes } from "./calendario";
+import { verbasDaResilicao, type VerbasDaResilicao } from "./professor";
 import { INSS_CONTRIBUINTE_INDIVIDUAL } from "./categorias";
 import { calcularDecimo, type CalculoDoDecimo } from "./decimo";
 import { calcularFerias, type CalculoDeFerias } from "./ferias";
@@ -87,6 +88,10 @@ export type ExemplosDoMotor = {
   encargosDesonerada: Encargos;
   /** O mensalista que recebe 30 dias de licença-prêmio em dinheiro e é exposto a agente nocivo, aposentadoria aos 25 anos (funcionalidade-763). */
   licencaPremio: CalculoDaPessoa;
+  /** O professor de 20 aulas por semana a R$ 30,00, com 5% de hora-atividade, que passa a 12 aulas no 1º dia do mês (funcionalidade-773). */
+  professor: CalculoDaPessoa;
+  /** As verbas da parte reduzida do professor (8 aulas), com aviso prévio. */
+  resilicao: VerbasDaResilicao;
   ferias: CalculoDeFerias;
   /** A folha do mês das férias do exemplo (gozo de 20 dias a partir do dia 3). */
   feriasNaFolha: CalculoDaPessoa | null;
@@ -308,7 +313,37 @@ export function calcularExemplos(competencia: string, tabelas: TabelasDaCompeten
       ],
     }),
     licencaPremio: calcularMesDaCategoria({ ...base, vinculo: { ...VINCULO, grauExposicao: "4" }, eventos: [evento("LICENCA_PREMIO_INDENIZADA", 30, null)] }),
+    ...professorComResilicao(base),
   };
+}
+
+/** O professor que tem as aulas reduzidas de 20 para 12 no 1º dia do mês, e a folha desse mês. */
+function professorComResilicao(base: Omit<Parameters<typeof calcularMesDaCategoria>[0], "vinculo" | "eventos">): { professor: CalculoDaPessoa; resilicao: VerbasDaResilicao } {
+  const data = `${base.ano}-${String(base.mes).padStart(2, "0")}-01`;
+  const admissao = base.admissao!.toISOString().slice(0, 10);
+  const vespera = new Date(new Date(`${data}T00:00:00Z`).getTime() - 86_400_000);
+  const resilicao = verbasDaResilicao({
+    valorHoraAula: 30,
+    horaAtividade: 5,
+    aulasAntes: 20,
+    aulasDepois: 12,
+    admissao,
+    data,
+    periodos: periodosAquisitivos(base.admissao!, vespera, []),
+    avisoPrevio: true,
+  });
+  const com = (papel: PapelDaRubrica, valor: number, memoria: string): EventoDoMotor[] => (valor > 0 ? [{ ...evento(papel, null, valor), memoria }] : []);
+  const professor = calcularMesDaCategoria({
+    ...base,
+    vinculo: { ...VINCULO, tipoSalario: "HORA_AULA", salarioBase: 30, aulasSemanais: 12, horaAtividade: 5 },
+    eventos: [
+      ...com("AVISO_INDENIZADO", resilicao.aviso?.valor ?? 0, `Resilição: ${resilicao.aviso?.dias ?? 0} dias de aviso prévio da parte reduzida`),
+      ...com("FERIAS_VENCIDAS_INDENIZADAS", resilicao.feriasVencidas.valor, `Resilição: ${resilicao.feriasVencidas.dias} dias de férias vencidas da parte reduzida`),
+      ...com("FERIAS_PROPORC_INDENIZADAS", resilicao.feriasProporcionais.valor, `Resilição: ${resilicao.feriasProporcionais.avos}/12 de férias proporcionais da parte reduzida`),
+      ...com("TERCO_FERIAS_INDENIZADAS", resilicao.feriasVencidas.terco + resilicao.feriasProporcionais.terco, "Resilição: 1/3 das férias indenizadas"),
+    ],
+  });
+  return { professor, resilicao };
 }
 
 // ─── Leitura dos resultados ─────────────────────────────────────────────────
@@ -492,6 +527,28 @@ export const FORMULAS: readonly Formula[] = [
     papeis: ["LICENCA_PREMIO_INDENIZADA"],
     funcao: "saldoDaLicencaPremio (licencaPremio.ts) · calcularMes (mensal.ts)",
     exemplo: (x) => linha(x.licencaPremio, "LICENCA_PREMIO_INDENIZADA"),
+  },
+  {
+    id: "professor-hora-aula",
+    tema: "MENSAL",
+    nome: "Professor por hora-aula",
+    conta: "Aulas por semana × 4,5 semanas × valor da hora-aula; mais a hora-atividade da convenção (% desse valor); mais 1/6 de DSR sobre aulas + hora-atividade.",
+    detalhe: "O valor da aula muda pela alteração da hora-aula (individual ou em grupo) ou pela grade de professor (níveis em hora-aula). Férias, 13º e rescisão usam esse mês. Recalcular um mês antigo usa as aulas daquele mês, de antes de uma resilição posterior.",
+    baseLegal: "CLT, art. 320, § 1º; Súmula 351 do TST",
+    papeis: [],
+    funcao: "salarioDoProfessor · memoriaDoProfessor (mensal.ts) · aulasNoMes (professor.ts)",
+    exemplo: (x) => linha(x.professor, "SALARIO"),
+  },
+  {
+    id: "resilicao-professor",
+    tema: "MENSAL",
+    nome: "Resilição do professor (redução das aulas)",
+    conta: "A parte reduzida (aulas a menos × 4,5 × valor + hora-atividade + DSR) é paga como numa rescisão até a véspera: férias vencidas e proporcionais com 1/3 e, se a convenção manda, o aviso prévio (30 dias + 3 por ano), na folha do mês; o 13º proporcional dela entra no 13º do ano.",
+    detalhe: "A redução vale do 1º dia de um mês. Férias indenizadas não têm INSS, FGTS nem IRRF; o aviso prévio indenizado tem só FGTS. O 13º da parte reduzida soma ao 13º do ano, com a tributação do 13º.",
+    baseLegal: "OJ 244 da SDI-1 do TST; CLT, arts. 146, 487 e 320; Lei 12.506/2011",
+    papeis: ["AVISO_INDENIZADO", "FERIAS_VENCIDAS_INDENIZADAS", "FERIAS_PROPORC_INDENIZADAS", "TERCO_FERIAS_INDENIZADAS"],
+    funcao: "verbasDaResilicao · decimoDasResilicoes (professor.ts) · calcularDecimo (decimo.ts)",
+    exemplo: (x) => [...x.resilicao.memoria, ...linha(x.professor, "AVISO_INDENIZADO"), ...linha(x.professor, "FERIAS_PROPORC_INDENIZADAS"), ...linha(x.professor, "TERCO_FERIAS_INDENIZADAS")],
   },
   {
     id: "aposentadoria-especial",

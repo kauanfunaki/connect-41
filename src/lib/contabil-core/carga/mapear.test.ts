@@ -290,3 +290,97 @@ describe("carga do Bloco C (C4): documentos", () => {
     expect(mapear.puladasPelasTravas(vazio).size).toBe(0);
   });
 });
+
+describe("carga do Bloco D (D3b): ConcilPro", () => {
+  // Os ids conferidos contra o `uuid.uuid5(UUID("c0dec0de-d3b0-4c0a-8c01-000000000000"), "<tabela>:<id>")` do Python.
+  it("id: uuid5 fixo do id inteiro do original, por tabela", () => {
+    expect(mapear.idDoConcilpro("cp_arquivo", 1)).toBe("82fda3bc-65fd-52dd-946d-28dae78ba8e8");
+    expect(mapear.idDoConcilpro("cp_arquivo", 7)).toBe("323882b4-e39e-581b-8f84-ecab38e0ac3d");
+    expect(mapear.idDoConcilpro("cp_fornecedor", 1)).toBe("f626e3eb-1402-54be-a743-6f1f5de02aa1");
+    expect(mapear.idDoConcilpro("cp_lancamento", 123456)).toBe("97c12cf9-3082-5459-ab96-5d3e9773e528");
+    expect(mapear.idDoConcilpro("cp_conciliacao", 2)).toBe("024350fe-7caa-576d-9b5a-efc27bd469f7");
+    expect(mapear.idDoConcilpro("cp_divergencia", "3")).toBe("0528cf65-f7b2-5648-8884-d81a8364a50c");
+  });
+
+  const criado = new Date("2026-03-01T10:20:30.123Z");
+
+  it("arquivo: sem arquivo em disco, colunas renomeadas, a data do período sem fuso", () => {
+    const a = mapear.concilproArquivo(
+      { id: 7, empresa_id: "e1", nome_arquivo: "razao.xlsx", hash_arquivo: "ab".repeat(32), empresa: "EMPRESA", cnpj_empresa: "99.000.000/0001-91", total_fornecedores: 3, total_lancamentos: null, data_inicio: "2026-01-01", data_fim: null, status: "CONCLUIDO", mensagem_erro: null, created_at: criado },
+      T,
+    );
+    expect(a.id).toBe(mapear.idDoConcilpro("cp_arquivo", 7));
+    expect(a).toMatchObject({ empresaDoRazao: "EMPRESA", cnpjDoRazao: "99.000.000/0001-91", totalFornecedores: 3, totalLancamentos: null, dataFim: null, storageKey: null, tamanho: null, updatedAt: criado });
+    expect(a.dataInicio?.toISOString()).toBe("2026-01-01T00:00:00.000Z");
+  });
+
+  it("fornecedor, lançamento, conciliação e divergência: as referências viram uuid5 e o id do original vai em ordem", () => {
+    const f = mapear.concilproFornecedor({ id: 11, empresa_id: "e1", arquivo_origem_id: 7, codigo_conta: "1667", conta_contabil: "2.1.3", nome_fornecedor: "F", cnpj: null, saldo_anterior: "0.00", total_debito: "10.00", total_credito: "5.00", valor_a_pagar: "-5.00", divergencia_calculo: null, created_at: criado, updated_at: null }, T);
+    expect(f).toMatchObject({ arquivoId: mapear.idDoConcilpro("cp_arquivo", 7), ordem: 11, valorAPagar: "-5.00", divergenciaCalculo: null, qtdNfsPendentes: null, updatedAt: criado });
+    const semArquivo = mapear.concilproFornecedor({ id: 12, empresa_id: "e1", arquivo_origem_id: null, codigo_conta: "1", conta_contabil: "2", nome_fornecedor: "G", created_at: criado }, T);
+    expect(semArquivo.arquivoId).toBeNull();
+    const l = mapear.concilproLancamento({ id: 900, empresa_id: "e1", fornecedor_id: 11, data_lancamento: "2026-02-28", historico: "PGTO", valor_debito: "1.00", valor_credito: "0.00", classificado_por_ia: false, created_at: criado }, T);
+    expect(l).toMatchObject({ fornecedorId: f.id, ordem: 900, classificadoPorIa: false, lote: null });
+    expect(l.dataLancamento.toISOString()).toBe("2026-02-28T00:00:00.000Z");
+    const c = mapear.concilproConciliacao({ id: 2, empresa_id: "e1", fornecedor_id: 11, lancamento_credito_id: 900, lancamento_debito_id: null, valor_conciliado: "1.00", confianca: 90, created_at: criado }, T);
+    expect(c).toMatchObject({ lancamentoCreditoId: l.id, lancamentoDebitoId: null, confianca: 90 });
+    const d = mapear.concilproDivergencia({ id: 3, empresa_id: "e1", fornecedor_id: null, lancamento_id: 900, tipo: "X", descricao: "y", resolvido: null, created_at: criado }, T);
+    expect(d).toMatchObject({ id: mapear.idDoConcilpro("cp_divergencia", 3), fornecedorId: null, lancamentoId: l.id, ordem: 3, resolvido: null });
+  });
+
+  it("travas do Connect: estado, unicidade sem caixa, TEXT de 64 KiB, datas, created_at nulo e quem depende cai junto", () => {
+    const base = { empresa_id: "e1", created_at: criado };
+    const arq = (id: number, extra: object) => ({ id, ...base, nome_arquivo: "r.xlsx", hash_arquivo: `h${id}`, status: "CONCLUIDO", ...extra });
+    const puladas = mapear.puladasDoConcilpro({
+      arquivos: [
+        arq(1, {}),
+        arq(2, { status: "CANCELADO" }),
+        arq(3, { status: null }),
+        arq(4, { hash_arquivo: "H1" }),
+        arq(5, { data_fim: "0999-12-31" }),
+        arq(6, { created_at: null }),
+        arq(7, { mensagem_erro: "é".repeat(40_000) }),
+      ],
+      fornecedores: [
+        { id: 10, ...base, arquivo_origem_id: 1, nome_fornecedor: "ok" },
+        { id: 11, ...base, arquivo_origem_id: 2, nome_fornecedor: "dep" },
+        { id: 12, ...base, arquivo_origem_id: 99, nome_fornecedor: "alheio" },
+        { id: 13, ...base, arquivo_origem_id: null, nome_fornecedor: "x".repeat(65_536) },
+      ],
+      lancamentos: [
+        { id: 100, ...base, fornecedor_id: 10, data_lancamento: "2026-01-02", historico: "ok" },
+        { id: 101, ...base, fornecedor_id: 11, data_lancamento: "2026-01-02", historico: "dep" },
+        { id: 102, ...base, fornecedor_id: 10, data_lancamento: "10000-01-01", historico: "ano" },
+      ],
+      conciliacoes: [
+        { id: 1, ...base, fornecedor_id: 10, lancamento_credito_id: 100, lancamento_debito_id: null },
+        { id: 2, ...base, fornecedor_id: 10, lancamento_credito_id: 100, lancamento_debito_id: 101 },
+      ],
+      divergencias: [
+        { id: 1, ...base, fornecedor_id: 10, lancamento_id: null, descricao: "ok" },
+        { id: 2, ...base, fornecedor_id: 11, lancamento_id: null, descricao: "dep" },
+        { id: 3, ...base, fornecedor_id: null, lancamento_id: 102, descricao: "dep do ano" },
+      ],
+    });
+    expect([...puladas.keys()].sort()).toEqual(
+      ["cp_arquivo:2", "cp_arquivo:3", "cp_arquivo:4", "cp_arquivo:5", "cp_arquivo:6", "cp_arquivo:7", "cp_fornecedor:11", "cp_fornecedor:12", "cp_fornecedor:13",
+        "cp_lancamento:101", "cp_lancamento:102", "cp_conciliacao:2", "cp_divergencia:2", "cp_divergencia:3"].sort(),
+    );
+    expect(puladas.get("cp_arquivo:2")).toBe("status do arquivo fora da lista (ck_core_concilpro_arquivo_status)");
+    expect(puladas.get("cp_arquivo:3")).toBe("status do arquivo nulo (ck_core_concilpro_arquivo_status)");
+    expect(puladas.get("cp_arquivo:4")).toMatch(/empresa, hash do arquivo/);
+    expect(puladas.get("cp_arquivo:5")).toMatch(/data_fim fora do que o MySQL guarda/);
+    expect(puladas.get("cp_arquivo:6")).toMatch(/created_at nulo/);
+    // 40 mil "é" são 80 mil bytes: passa do TEXT, mesmo com menos de 65.535 caracteres.
+    expect(puladas.get("cp_arquivo:7")).toMatch(/mensagem_erro passa dos 65535 bytes/);
+    expect(puladas.get("cp_fornecedor:11")).toBe("cp_arquivo:2 ficou de fora");
+    expect(puladas.get("cp_fornecedor:12")).toBe("arquivo_origem_id aponta para cp_arquivo:99, que não é desta empresa");
+    expect(puladas.get("cp_fornecedor:13")).toMatch(/nome_fornecedor passa dos/);
+    expect(puladas.get("cp_lancamento:101")).toBe("cp_fornecedor:11 ficou de fora");
+    expect(puladas.get("cp_lancamento:102")).toMatch(/data_lancamento fora do que o MySQL guarda/);
+    expect(puladas.get("cp_conciliacao:2")).toBe("cp_lancamento:101 ficou de fora");
+    expect(puladas.get("cp_divergencia:2")).toBe("cp_fornecedor:11 ficou de fora");
+    expect(puladas.get("cp_divergencia:3")).toBe("cp_lancamento:102 ficou de fora");
+    expect(mapear.puladasDoConcilpro({ arquivos: [], fornecedores: [], lancamentos: [], conciliacoes: [], divergencias: [] }).size).toBe(0);
+  });
+});

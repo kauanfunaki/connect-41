@@ -38,6 +38,8 @@ export type EntradaDoDecimo = {
   mediaVariaveis: number;
   /** O que já foi pago na 1ª parcela (só na 2ª). */
   primeiraParcelaPaga: number;
+  /** O 13º das aulas reduzidas na resilição do professor no ano (funcionalidade-773). */
+  resilicao?: { valor: number; memoria: string | null };
   rubricas: ReadonlyMap<PapelDaRubrica, RubricaDoMotor>;
   tabelas: TabelasDaCompetencia;
 };
@@ -102,12 +104,14 @@ export function calcularDecimo(e: EntradaDoDecimo): CalculoDoDecimo {
 
   if (e.parcela === 1) {
     const avos = avosNoAno(e.ano, e.mesDoPagamento, e.admissao, e.desligamento);
-    const integral = r2((remuneracao * avos) / 12);
+    const extra = e.resilicao?.valor ?? 0;
+    const integral = r2((remuneracao * avos) / 12 + extra);
     const valor = r2(integral / 2);
-    memoria.push(`${avos}/12 avos até ${String(e.mesDoPagamento).padStart(2, "0")}/${e.ano}: ${reais(remuneracao)} × ${avos}/12 = ${reais(integral)}`);
+    memoria.push(`${avos}/12 avos até ${String(e.mesDoPagamento).padStart(2, "0")}/${e.ano}: ${reais(remuneracao)} × ${avos}/12 = ${reais(r2(integral - extra))}`);
+    if (extra > 0 && e.resilicao?.memoria) memoria.push(`${e.resilicao.memoria}; 13º = ${reais(integral)}`);
     memoria.push(`1ª parcela = metade = ${reais(valor)}`);
     const r = rubrica(e.rubricas, "DECIMO_PRIMEIRA", "13º salário — 1ª parcela", "PROVENTO");
-    if (valor > 0) itens.push(itemDaRubrica(r, valor, `${avos}/12`, `${reais(remuneracao)} × ${avos}/12 ÷ 2`));
+    if (valor > 0) itens.push(itemDaRubrica(r, valor, `${avos}/12`, extra > 0 ? `(${reais(remuneracao)} × ${avos}/12 + ${reais(extra)} das aulas reduzidas) ÷ 2` : `${reais(remuneracao)} × ${avos}/12 ÷ 2`));
     const fgts = r2((valor * aliquotaFgts) / 100);
     if (fgts > 0) itens.push(itemDaRubrica(rubrica(e.rubricas, "FGTS", "FGTS do mês", "INFORMATIVA"), fgts, pct(aliquotaFgts), `${reais(valor)} × ${pct(aliquotaFgts)}`));
     if (avos === 0) alertas.push("Sem avos de 13º até o mês do pagamento.");
@@ -115,9 +119,18 @@ export function calcularDecimo(e: EntradaDoDecimo): CalculoDoDecimo {
   }
 
   const avos = avosNoAno(e.ano, 12, e.admissao, e.desligamento);
-  const integral = r2((remuneracao * avos) / 12);
-  memoria.push(`${avos}/12 avos no ano: ${reais(remuneracao)} × ${avos}/12 = ${reais(integral)}`);
-  itens.push(itemDaRubrica(rubrica(e.rubricas, "DECIMO_SEGUNDA", "13º salário", "PROVENTO"), integral, `${avos}/12`, `${reais(remuneracao)} × ${avos}/12`));
+  const extra = e.resilicao?.valor ?? 0;
+  const integral = r2((remuneracao * avos) / 12 + extra);
+  memoria.push(`${avos}/12 avos no ano: ${reais(remuneracao)} × ${avos}/12 = ${reais(r2(integral - extra))}`);
+  if (extra > 0 && e.resilicao?.memoria) memoria.push(`${e.resilicao.memoria}; 13º = ${reais(integral)}`);
+  itens.push(
+    itemDaRubrica(
+      rubrica(e.rubricas, "DECIMO_SEGUNDA", "13º salário", "PROVENTO"),
+      integral,
+      `${avos}/12`,
+      extra > 0 ? `${reais(remuneracao)} × ${avos}/12 + ${reais(extra)} das aulas reduzidas` : `${reais(remuneracao)} × ${avos}/12`
+    )
+  );
   if (e.primeiraParcelaPaga > 0) {
     itens.push(
       itemDaRubrica(rubrica(e.rubricas, "DECIMO_ADIANTADO", "Adiantamento do 13º", "DESCONTO"), e.primeiraParcelaPaga, "", "1ª parcela já paga")

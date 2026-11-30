@@ -12,7 +12,8 @@ import { avisosDaTransferencia, lerTransferencia } from "@/lib/dp2/transferencia
 import { lerAlocacao, NOME_DA_ALOCACAO, rotuloDoTomador } from "@/lib/dp2/alocacao";
 import { lerPedidoDeDiferencas } from "@/lib/dp2/diferencasRetroativas";
 import { lerTabelaPatronal } from "@/lib/dp2/grcsu";
-import { faixaDoTempo, lerFaixas, lerNivel, mesesDeCasa, rotuloDaFaixa, salarioDaFaixa } from "@/lib/dp2/niveis";
+import { faixaDoTempo, lerFaixas, lerNivel, mesesDeCasa, nivelServeAoContrato, rotuloDaFaixa, salarioDaFaixa } from "@/lib/dp2/niveis";
+import { lerHoraAtividade, lerReajusteDaHoraAula, lerResilicao, preverReajusteDaHoraAula, verbasDaResilicao } from "@/lib/dp2/professor";
 import { lancarDiferencas } from "@/lib/dp2/diferencasServidor";
 import { lerAmbiente, lerEntregaDeEpi, lerEpi, lerMedico } from "@/lib/dp2/sst";
 import { lerReajuste, preverReajuste } from "@/lib/dp2/reajuste";
@@ -1412,7 +1413,15 @@ export async function reajusteColetivoAction(_: EstadoDoDp2, fd: FormData): Prom
   const r = lido.reajuste;
   const pessoas = (await colaboradoresDaEmpresa(a.tenantId, companyId)).filter((p) => p.dp2Vinculo && p.active && !p.dismissalDate && regimeDaCategoria(p.dp2Vinculo.categoria) === "CLT");
   const previsao = preverReajuste(
-    pessoas.map((p) => ({ personId: p.id, nome: p.name, salarioBase: Number(p.dp2Vinculo!.salarioBase), tipoSalario: p.dp2Vinculo!.tipoSalario, horasMensais: p.dp2Vinculo!.horasMensais })),
+    pessoas.map((p) => ({
+      personId: p.id,
+      nome: p.name,
+      salarioBase: Number(p.dp2Vinculo!.salarioBase),
+      tipoSalario: p.dp2Vinculo!.tipoSalario,
+      horasMensais: p.dp2Vinculo!.horasMensais,
+      aulasSemanais: p.dp2Vinculo!.aulasSemanais,
+      horaAtividade: p.dp2Vinculo!.horaAtividade == null ? null : Number(p.dp2Vinculo!.horaAtividade),
+    })),
     r
   ).filter((x) => x.pelo !== "SEM_MUDANCA");
   if (previsao.length === 0) return erro("Ninguém muda de salário com esse reajuste.");
@@ -1748,8 +1757,10 @@ export async function criarNivelAction(_: EstadoDoDp2, fd: FormData): Promise<Es
   if (recusa) return erro(recusa);
   const lido = lerNivel({ nome: texto(fd, "nome"), faixas: texto(fd, "faixas") });
   if (!lido.ok) return erro(lido.erro);
-  const r = await getPrisma().dp2NivelSalarial.create({ data: { tenantId: a.tenantId, companyId, nome: lido.nivel.nome, faixas: lido.nivel.faixas, criadoPorId: a.userId }, select: { id: true } });
-  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.nivel_criado", entityType: "Company", entityId: companyId, metadata: { nivel: r.id, ...lido.nivel } });
+  // Grade do professor (funcionalidade-773): os valores das faixas são de hora-aula.
+  const horaAula = marcado(fd, "horaAula");
+  const r = await getPrisma().dp2NivelSalarial.create({ data: { tenantId: a.tenantId, companyId, nome: lido.nivel.nome, faixas: lido.nivel.faixas, horaAula, criadoPorId: a.userId }, select: { id: true } });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.nivel_criado", entityType: "Company", entityId: companyId, metadata: { nivel: r.id, ...lido.nivel, horaAula } });
   revalidatePath("/dp2/configuracao");
   revalidatePath("/dp2/colaboradores");
   return { ok: true, texto: `Nível "${lido.nivel.nome}" cadastrado com ${lido.nivel.faixas.length} faixa(s). Escolha o nível no contrato e aplique em DP 2 › Colaboradores.` };
@@ -1796,13 +1807,13 @@ export async function aplicarNiveisAction(_: EstadoDoDp2, fd: FormData): Promise
     const v = p.dp2Vinculo;
     if (!v?.nivelId || !p.active || p.dismissalDate || !p.admissionDate) continue;
     const nivel = nivelDe.get(v.nivelId);
-    if (!nivel) continue;
+    if (!nivel || !nivelServeAoContrato(nivel, v.tipoSalario)) continue;
     const faixa = faixaDoTempo(lerFaixas(nivel.faixas), mesesDeCasa(p.admissionDate.toISOString().slice(0, 10), data));
     if (!faixa) continue;
     const depois = salarioDaFaixa(faixa, v);
     const antes = Number(v.salarioBase);
     if (depois === antes) continue;
-    mudancas.push({ personId: p.id, nome: p.name, antes, depois, motivo: `Nível ${nivel.nome} · ${rotuloDaFaixa(faixa)}` });
+    mudancas.push({ personId: p.id, nome: p.name, antes, depois, motivo: `Nível ${nivel.nome} · ${rotuloDaFaixa(faixa)}${nivel.horaAula ? " (hora-aula)" : ""}` });
   }
   if (mudancas.length === 0) return erro("Ninguém muda de salário: os contratos com nível já estão na faixa do tempo de casa.");
   await prisma.$transaction(async (tx) => {
@@ -1820,6 +1831,193 @@ export async function aplicarNiveisAction(_: EstadoDoDp2, fd: FormData): Promise
   await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.niveis_aplicados", entityType: "Company", entityId: companyId, metadata: { data, mudancas: mudancas.map((m) => ({ nome: m.nome, antes: m.antes, depois: m.depois, motivo: m.motivo })), s2206 } });
   revalidatePath("/dp2/colaboradores");
   return { ok: true, texto: `Níveis aplicados: ${mudancas.map((m) => `${m.nome} (${m.motivo})`).join(", ")}.${s2206 ? ` ${s2206} S-2206 gerado(s).` : ""}` };
+}
+
+// ─── Professores (30/11/2026, funcionalidade-773) ───────────────────────────
+
+/** Os professores ativos da empresa (contrato por hora-aula). */
+async function professoresDaEmpresa(tenantId: string, companyId: string) {
+  return (await colaboradoresDaEmpresa(tenantId, companyId)).filter((p) => p.active && !p.dismissalDate && p.dp2Vinculo?.tipoSalario === "HORA_AULA");
+}
+
+const reaisDoTexto = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
+
+/**
+ * Altera o valor da hora-aula, individual ou em grupo (os professores
+ * marcados): um percentual ou o valor novo, a partir de uma data. Cada mudança
+ * entra no histórico salarial e, se pedido, gera o S-2206.
+ */
+export async function reajusteDaHoraAulaAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const companyId = texto(fd, "companyId");
+  const recusa = await empresaDoEscritorio(a, companyId);
+  if (recusa) return erro(recusa);
+  const lido = lerReajusteDaHoraAula({ percentual: texto(fd, "percentual"), novoValor: texto(fd, "novoValor"), data: texto(fd, "data"), motivo: texto(fd, "motivo") });
+  if (!lido.ok) return erro(lido.erro);
+  const r = lido.reajuste;
+  const marcados = new Set(fd.getAll("personId").map(String));
+  if (marcados.size === 0) return erro("Marque os professores que mudam de valor.");
+  const professores = (await professoresDaEmpresa(a.tenantId, companyId)).filter((p) => marcados.has(p.id));
+  if (professores.length === 0) return erro("Nenhum dos marcados é professor ativo desta empresa.");
+  const previsao = preverReajusteDaHoraAula(
+    professores.map((p) => ({
+      personId: p.id,
+      nome: p.name,
+      valor: Number(p.dp2Vinculo!.salarioBase),
+      aulas: p.dp2Vinculo!.aulasSemanais ?? 0,
+      horaAtividade: Number(p.dp2Vinculo!.horaAtividade ?? 0),
+    })),
+    r
+  );
+  if (previsao.length === 0) return erro("Ninguém muda: os marcados já têm esse valor de hora-aula.");
+  const prisma = getPrisma();
+  const data = new Date(`${r.data}T00:00:00Z`);
+  await prisma.$transaction(async (tx) => {
+    for (const x of previsao) {
+      await tx.dp2Vinculo.update({ where: { personId: x.personId }, data: { salarioBase: x.depois } });
+      await tx.person.update({ where: { id: x.personId }, data: { currentSalary: x.depois } });
+      await tx.dp2HistoricoSalarial.create({
+        data: { tenantId: a.tenantId, companyId, personId: x.personId, data, salarioAnterior: x.antes, salario: x.depois, motivo: `${r.motivo} (hora-aula)`.slice(0, 120), criadoPorId: a.userId },
+      });
+    }
+  });
+  let s2206 = 0;
+  if (marcado(fd, "gerarS2206")) {
+    for (const x of previsao) if ((await gerarAlteracao(a.tenantId, x.personId, r.data, `Alteração do valor da hora-aula: ${r.motivo}`, a.userId)).ok) s2206++;
+    revalidatePath("/dp2/esocial");
+  }
+  await logAudit({
+    tenantId: a.tenantId,
+    userId: a.userId,
+    action: "folha.reajuste_hora_aula",
+    entityType: "Company",
+    entityId: companyId,
+    metadata: { ...r, mudancas: previsao.map((x) => ({ nome: x.nome, antes: x.antes, depois: x.depois })), s2206 },
+  });
+  revalidatePath("/dp2/colaboradores");
+  return {
+    ok: true,
+    texto: `Hora-aula alterada a partir de ${r.data.split("-").reverse().join("/")}: ${previsao.map((x) => `${x.nome} ${reaisDoTexto(x.antes)} → ${reaisDoTexto(x.depois)}`).join("; ")}. ${
+      s2206 ? `${s2206} S-2206 gerado(s) em DP 2 › eSocial.` : "Gere o S-2206 de cada um em DP 2 › eSocial."
+    }`,
+  };
+}
+
+/**
+ * Resilição do professor: reduz as aulas por semana a partir do 1º dia de um
+ * mês e grava as verbas da parte reduzida (férias e, se a convenção manda, o
+ * aviso prévio na folha do mês; o 13º no 13º do ano).
+ */
+export async function registrarResilicaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const companyId = texto(fd, "companyId");
+  const recusa = await empresaDoEscritorio(a, companyId);
+  if (recusa) return erro(recusa);
+  const pessoa = (await professoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId"));
+  if (!pessoa?.dp2Vinculo || !pessoa.admissionDate) return erro("Escolha um professor ativo (contrato por hora-aula) com a data de admissão.");
+  const v = pessoa.dp2Vinculo;
+  const aulasAntes = v.aulasSemanais ?? 0;
+  const lido = lerResilicao({ data: texto(fd, "data"), aulasDepois: texto(fd, "aulasDepois"), motivo: texto(fd, "motivo"), avisoPrevio: marcado(fd, "avisoPrevio") }, aulasAntes);
+  if (!lido.ok) return erro(lido.erro);
+  const r = lido.resilicao;
+  if (r.data <= pessoa.admissionDate.toISOString().slice(0, 10)) return erro("A redução tem de ser depois da admissão.");
+  const prisma = getPrisma();
+  const [ano, mes] = r.data.split("-").map(Number);
+  // As verbas entram na folha do mês da redução: ela não pode estar fechada.
+  const competencia = await prisma.dp2Competencia.findFirst({ where: { tenantId: a.tenantId, companyId, ano, mes, tipo: "MENSAL" }, select: { situacao: true } });
+  if (competencia?.situacao === "FECHADA") return erro(`A folha de ${String(mes).padStart(2, "0")}/${ano} já está fechada: reabra a competência para lançar a resilição.`);
+  if (await prisma.dp2ResilicaoProfessor.findFirst({ where: { tenantId: a.tenantId, personId: pessoa.id, data: { gte: new Date(`${r.data}T00:00:00Z`) } }, select: { id: true } })) {
+    return erro("Já há resilição deste professor nesta data ou depois: exclua a mais nova antes.");
+  }
+  const vespera = new Date(new Date(`${r.data}T00:00:00Z`).getTime() - 86_400_000);
+  const periodos = await periodosDaPessoa(a.tenantId, pessoa, vespera);
+  const valorHoraAula = Number(v.salarioBase);
+  const verbas = verbasDaResilicao({
+    valorHoraAula,
+    horaAtividade: Number(v.horaAtividade ?? 0),
+    aulasAntes,
+    aulasDepois: r.aulasDepois,
+    admissao: pessoa.admissionDate.toISOString().slice(0, 10),
+    data: r.data,
+    periodos,
+    avisoPrevio: r.avisoPrevio,
+  });
+  const criada = await prisma.$transaction(async (tx) => {
+    const c = await tx.dp2ResilicaoProfessor.create({
+      data: {
+        tenantId: a.tenantId,
+        companyId,
+        personId: pessoa.id,
+        data: new Date(`${r.data}T00:00:00Z`),
+        aulasAntes,
+        aulasDepois: r.aulasDepois,
+        valorHoraAula,
+        motivo: r.motivo,
+        avisoPrevio: r.avisoPrevio,
+        verbas: JSON.parse(JSON.stringify(verbas)),
+        decimoValor: verbas.decimo.valor,
+        criadoPorId: a.userId,
+      },
+      select: { id: true },
+    });
+    await tx.dp2Vinculo.update({ where: { personId: pessoa.id }, data: { aulasSemanais: r.aulasDepois } });
+    return c;
+  });
+  let s2206 = false;
+  if (marcado(fd, "gerarS2206")) {
+    s2206 = (await gerarAlteracao(a.tenantId, pessoa.id, r.data, `Redução da carga horária: ${aulasAntes} para ${r.aulasDepois} aulas por semana`, a.userId)).ok;
+    revalidatePath("/dp2/esocial");
+  }
+  await logAudit({
+    tenantId: a.tenantId,
+    userId: a.userId,
+    action: "folha.resilicao_professor",
+    entityType: "Person",
+    entityId: pessoa.id,
+    metadata: { resilicao: criada.id, nome: pessoa.name, data: r.data, aulasAntes, aulasDepois: r.aulasDepois, naFolha: verbas.naFolha, decimo: verbas.decimo.valor, avisoPrevio: r.avisoPrevio, s2206 },
+  });
+  revalidatePath("/dp2/colaboradores");
+  return {
+    ok: true,
+    texto: `Resilição de ${pessoa.name} gravada: ${aulasAntes} → ${r.aulasDepois} aulas por semana a partir de ${r.data.split("-").reverse().join("/")}. ${reaisDoTexto(verbas.naFolha)} entram na folha de ${String(mes).padStart(2, "0")}/${ano}${
+      verbas.decimo.valor > 0 ? ` e ${reaisDoTexto(verbas.decimo.valor)} no 13º de ${ano}` : ""
+    }: recalcule a competência.${s2206 ? " S-2206 gerado em DP 2 › eSocial." : " Gere o S-2206 em DP 2 › eSocial."}`,
+  };
+}
+
+/** Exclui a resilição mais nova do professor e devolve as aulas de antes, se a folha do mês não fechou. */
+export async function excluirResilicaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const prisma = getPrisma();
+  const r = await prisma.dp2ResilicaoProfessor.findFirst({ where: { id: texto(fd, "resilicaoId"), tenantId: a.tenantId }, include: { person: { select: { name: true } } } });
+  if (!r) return erro("Resilição não encontrada.");
+  const recusa = await empresaDoEscritorio(a, r.companyId);
+  if (recusa) return erro(recusa);
+  if (await prisma.dp2ResilicaoProfessor.findFirst({ where: { tenantId: a.tenantId, personId: r.personId, data: { gt: r.data } }, select: { id: true } })) {
+    return erro("Há uma resilição mais nova deste professor: exclua a mais nova antes.");
+  }
+  const competencia = await prisma.dp2Competencia.findFirst({
+    where: { tenantId: a.tenantId, companyId: r.companyId, ano: r.data.getUTCFullYear(), mes: r.data.getUTCMonth() + 1, tipo: "MENSAL" },
+    select: { situacao: true },
+  });
+  if (competencia?.situacao === "FECHADA") return erro("A folha do mês da resilição já está fechada: reabra a competência antes de excluir.");
+  await prisma.$transaction(async (tx) => {
+    await tx.dp2ResilicaoProfessor.delete({ where: { id: r.id } });
+    await tx.dp2Vinculo.updateMany({ where: { personId: r.personId, aulasSemanais: r.aulasDepois }, data: { aulasSemanais: r.aulasAntes } });
+  });
+  await logAudit({
+    tenantId: a.tenantId,
+    userId: a.userId,
+    action: "folha.resilicao_professor_excluida",
+    entityType: "Person",
+    entityId: r.personId,
+    metadata: { resilicao: r.id, nome: r.person.name, data: r.data.toISOString().slice(0, 10), aulasAntes: r.aulasAntes, aulasDepois: r.aulasDepois },
+  });
+  revalidatePath("/dp2/colaboradores");
+  return { ok: true, texto: `Resilição de ${r.person.name} excluída: o contrato volta a ${r.aulasAntes} aulas por semana. Recalcule a competência do mês.` };
 }
 
 // ─── Diferenças retroativas (26/11/2026, funcionalidade-760) ────────────────
@@ -2020,6 +2218,9 @@ export async function salvarVinculoAction(_: EstadoDoDp2, fd: FormData): Promise
   // Professor (funcionalidade-773): as aulas por semana; o salário do contrato é o valor da hora-aula.
   const aulasSemanais = tipoSalario === "HORA_AULA" ? lerInteiro(texto(fd, "aulasSemanais")) : null;
   if (tipoSalario === "HORA_AULA" && (!aulasSemanais || aulasSemanais < 1 || aulasSemanais > 60)) return erro("Informe as aulas por semana do professor (1 a 60).");
+  const horaAtividadeLida = tipoSalario === "HORA_AULA" ? lerHoraAtividade(texto(fd, "horaAtividade")) : { ok: true as const, valor: null };
+  if (!horaAtividadeLida.ok) return erro(horaAtividadeLida.erro);
+  const horaAtividade = horaAtividadeLida.valor;
   // Horário de trabalho (funcionalidade-752): com ele, as horas por mês e a jornada do eSocial saem do horário.
   const horarioId = texto(fd, "horarioId") || null;
   const horario = horarioId
@@ -2040,8 +2241,11 @@ export async function salvarVinculoAction(_: EstadoDoDp2, fd: FormData): Promise
   }
   // Nível salarial (funcionalidade-760): um dos níveis da mesma empresa.
   const nivelId = texto(fd, "nivelId") || null;
-  if (nivelId && !(await prisma.dp2NivelSalarial.findFirst({ where: { id: nivelId, tenantId: a.tenantId, companyId: pessoa.currentCompanyId }, select: { id: true } }))) {
-    return erro("Nível salarial não encontrado nesta empresa.");
+  const nivel = nivelId ? await prisma.dp2NivelSalarial.findFirst({ where: { id: nivelId, tenantId: a.tenantId, companyId: pessoa.currentCompanyId }, select: { id: true, horaAula: true } }) : null;
+  if (nivelId && !nivel) return erro("Nível salarial não encontrado nesta empresa.");
+  // A grade de professor é de hora-aula (funcionalidade-773): só serve ao contrato de professor, e vice-versa.
+  if (nivel && !nivelServeAoContrato(nivel, tipoSalario)) {
+    return erro(nivel.horaAula ? "Este nível é uma grade de professor (hora-aula): escolha o tipo “Professor (hora-aula)” ou outro nível." : "O professor usa uma grade de hora-aula: escolha um nível marcado como grade de professor.");
   }
   // Ambiente de trabalho (funcionalidade-761): um dos ambientes da mesma empresa.
   const ambienteId = texto(fd, "ambienteId") || null;
@@ -2058,6 +2262,7 @@ export async function salvarVinculoAction(_: EstadoDoDp2, fd: FormData): Promise
     salarioBase,
     tipoSalario,
     aulasSemanais,
+    horaAtividade,
     horasMensais,
     dependentesIrrf,
     filhosSalarioFamilia,
