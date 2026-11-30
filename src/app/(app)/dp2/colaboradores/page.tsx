@@ -26,6 +26,8 @@ import { horasDoHorario } from "@/lib/dp2/horarios";
 import { abrirTelaDeEmpresaDoDp2, brl, mesAtual } from "@/lib/dp2/tela";
 import { reais } from "@/lib/dp2/formato";
 import { CampoData } from "@/components/ui/CampoData";
+import { NOME_DA_SITUACAO, pagamentoDaConvocacao, prazoDaResposta, type SituacaoDaConvocacao } from "@/lib/dp2/intermitente";
+import { recessoDoEstagio } from "@/lib/dp2/estagio";
 import {
   ESTADOS_CIVIS,
   GRAUS_DE_INSTRUCAO,
@@ -40,7 +42,7 @@ import {
 } from "@/lib/dp2/esocial/cadastro";
 import { CATEGORIAS, regimeDaCategoria } from "@/lib/dp2/categorias";
 import { FAIXAS_ETARIAS, faixasGravadas, TIPOS_DE_PLANO, valorDoBeneficiario } from "@/lib/dp2/planoDeSaude";
-import { incluirSocioNoProLaboreAction, apagarSaldoInicialAction, conferirSaldoInicialAction, criarColaboradorDp2Action, excluirOcorrenciaAction, importarSaldoInicialAction, alterarEmLoteAction, aplicarNiveisAction, guardarDocumentoAction, excluirAlocacaoAction, gerarEventoDaTransferenciaAction, excluirEntregaDeEpiAction, registrarEntregaDeEpiAction, reajusteColetivoAction, registrarAlocacaoAction, registrarOcorrenciaAction, registrarLicencaPremioAction, registrarAposentadoriaAction, salvarVinculoAction, transferirColaboradorAction, criarPlanoDeSaudeAction, excluirPlanoDeSaudeAction, aderirAoPlanoAction, encerrarAdesaoAction, excluirAdesaoAction } from "../actions";
+import { registrarConvocacaoAction, responderConvocacaoAction, excluirConvocacaoAction, registrarRecessoAction, incluirSocioNoProLaboreAction, apagarSaldoInicialAction, conferirSaldoInicialAction, criarColaboradorDp2Action, excluirOcorrenciaAction, importarSaldoInicialAction, alterarEmLoteAction, aplicarNiveisAction, guardarDocumentoAction, excluirAlocacaoAction, gerarEventoDaTransferenciaAction, excluirEntregaDeEpiAction, registrarEntregaDeEpiAction, reajusteColetivoAction, registrarAlocacaoAction, registrarOcorrenciaAction, registrarLicencaPremioAction, registrarAposentadoriaAction, salvarVinculoAction, transferirColaboradorAction, criarPlanoDeSaudeAction, excluirPlanoDeSaudeAction, aderirAoPlanoAction, encerrarAdesaoAction, excluirAdesaoAction } from "../actions";
 import { nomeExibicao } from "@/lib/companyName";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { resumirSaldoInicial } from "@/lib/dp2/saldoInicial";
@@ -94,6 +96,21 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
   const cnpjDaEmpresa = cadastroDaEmpresa?.kind === "PESSOA_FISICA" ? null : (cadastroDaEmpresa?.cnpj ?? null);
   const aberta = params.pessoa ? pessoas.find((p) => p.id === params.pessoa) : undefined;
   const v = aberta?.dp2Vinculo;
+  // Intermitentes e estagiários (funcionalidade-759): as convocações e os recessos da empresa.
+  const hojeDoDp = new Date().toISOString().slice(0, 10);
+  const isoDe = (d: Date) => d.toISOString().slice(0, 10);
+  const intermitentes = pessoas.filter((p) => p.active && !p.dismissalDate && p.dp2Vinculo?.categoria === "111");
+  const estagiarios = pessoas.filter((p) => p.active && !p.dismissalDate && p.dp2Vinculo?.categoria === "901");
+  const [convocacoes, recessos] = await Promise.all([
+    getPrisma().dp2Convocacao.findMany({
+      where: { tenantId: tela.tenantId, companyId: tela.empresa.id },
+      include: { person: { select: { name: true, dp2Vinculo: { select: { salarioBase: true } } } } },
+      orderBy: [{ inicio: "desc" }],
+      take: 60,
+    }),
+    getPrisma().dp2Ocorrencia.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id, tipo: "RECESSO_ESTAGIO" }, orderBy: { data: "desc" } }),
+  ]);
+  const recessosDe = (personId: string) => recessos.filter((o) => o.personId === personId).map((o) => ({ dias: o.dias }));
   // Cargos e funções da empresa, o cargo de quem está aberto e os sócios do Societário (funcionalidade-758).
   const [cargosDaEmpresa, funcoesDaEmpresa, sociosDaEmpresa, cargoDaAberta] = await Promise.all([
     getPrisma().cargo.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id, active: true }, select: { id: true, name: true, cbo: true }, orderBy: { name: "asc" } }),
@@ -1149,6 +1166,235 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                 <Checkbox id="ap-s2230" name="gerarS2230" label="Na incapacidade permanente, gerar o S-2230 (motivo 06): o contrato fica suspenso" defaultChecked />
               </div>
             </FormularioDoDp2>
+          )}
+        </Secao>
+      )}
+
+      {(intermitentes.length > 0 || convocacoes.length > 0) && (
+        <Secao
+          titulo="Trabalho intermitente: convocações"
+          apoio="O empregado intermitente (categoria 111) é convocado com 3 dias corridos de antecedência e responde em 1 dia útil; sem resposta, é recusa (CLT art. 452-A). A convocação aceita entra na folha do mês em que termina: as horas × o valor da hora do contrato, o DSR, as férias proporcionais com 1/3 e o 13º proporcional."
+        >
+          {tela.podeAgir && intermitentes.length > 0 && (
+            <FormularioDoDp2 acao={registrarConvocacaoAction} rotulo="Registrar convocação" rotuloEnviando="Registrando…" variante="secondary">
+              <input type="hidden" name="companyId" value={tela.empresa.id} />
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <CampoForm label="Empregado" htmlFor="conv-personId">
+                  <Select id="conv-personId" name="personId" required defaultValue={intermitentes.length === 1 ? intermitentes[0].id : ""}>
+                    <option value="" disabled>
+                      Escolha
+                    </option>
+                    {intermitentes.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} · {brl(Number(p.dp2Vinculo!.salarioBase))}/h
+                      </option>
+                    ))}
+                  </Select>
+                </CampoForm>
+                <CampoForm label="Convocado em" htmlFor="conv-em">
+                  <CampoData id="conv-em" name="convocadaEm" defaultValue={hojeDoDp} required />
+                </CampoForm>
+                <CampoForm label="Horas no período" htmlFor="conv-horas">
+                  <Input id="conv-horas" name="horas" inputMode="decimal" required />
+                </CampoForm>
+                <CampoForm label="Trabalho de" htmlFor="conv-inicio">
+                  <CampoData id="conv-inicio" name="inicio" required />
+                </CampoForm>
+                <CampoForm label="até" htmlFor="conv-fim">
+                  <CampoData id="conv-fim" name="fim" required />
+                </CampoForm>
+                <CampoForm label="Serviço" htmlFor="conv-desc">
+                  <Input id="conv-desc" name="descricao" maxLength={160} placeholder="Atendimento no evento de fim de ano" />
+                </CampoForm>
+              </div>
+            </FormularioDoDp2>
+          )}
+          {convocacoes.length > 0 && (
+            <div className="overflow-x-auto mt-4">
+              <table className="w-full min-w-[880px] text-fs-3">
+                <thead>
+                  <tr>
+                    <th className={TH}>Empregado</th>
+                    <th className={TH}>Período</th>
+                    <th className={TH_NUM}>Horas</th>
+                    <th className={TH_NUM}>Remuneração + DSR</th>
+                    <th className={TH_NUM}>Férias + 1/3</th>
+                    <th className={TH_NUM}>13º</th>
+                    <th className={TH}>Situação</th>
+                    {tela.podeAgir && <th className={TH} />}
+                  </tr>
+                </thead>
+                <tbody>
+                  {convocacoes.map((c) => {
+                    const valorHora = Number(c.person.dp2Vinculo?.salarioBase ?? 0);
+                    const pg = pagamentoDaConvocacao(valorHora, { inicio: isoDe(c.inicio), fim: isoDe(c.fim), horas: Number(c.horas) });
+                    const situacao = c.situacao as SituacaoDaConvocacao;
+                    const prazo = prazoDaResposta(isoDe(c.convocadaEm));
+                    return (
+                      <tr key={c.id} className={TR}>
+                        <td className={TD}>
+                          {c.person.name}
+                          {c.descricao && <div className="text-fs-2 text-fg-muted">{c.descricao}</div>}
+                        </td>
+                        <td className={`${TD} tabular-nums`}>
+                          {formatCalendarDate(c.inicio)} a {formatCalendarDate(c.fim)}
+                        </td>
+                        <td className={TD_NUM}>{String(Number(c.horas)).replace(".", ",")}</td>
+                        <td className={TD_NUM}>{brl(pg.remuneracao + pg.dsr)}</td>
+                        <td className={TD_NUM}>{brl(pg.ferias + pg.terco)}</td>
+                        <td className={TD_NUM}>{brl(pg.decimo)}</td>
+                        <td className={TD}>
+                          <Selo tom={situacao === "ACEITA" ? "sucesso" : situacao === "RECUSADA" ? "neutro" : hojeDoDp > prazo ? "perigo" : "atencao"}>
+                            {situacao === "AGUARDANDO" && hojeDoDp > prazo ? "Sem resposta (recusa)" : NOME_DA_SITUACAO[situacao] ?? c.situacao}
+                          </Selo>
+                          {situacao === "AGUARDANDO" && hojeDoDp <= prazo && <div className="text-fs-2 text-fg-muted">Responde até {prazo.split("-").reverse().join("/")}</div>}
+                        </td>
+                        {tela.podeAgir && (
+                          <td className={TD}>
+                            <div className="flex flex-wrap justify-end gap-2">
+                              {situacao !== "ACEITA" && (
+                                <FormularioDoDp2 acao={responderConvocacaoAction} rotulo="Aceita" rotuloEnviando="…" variante="secondary" tamanho="sm">
+                                  <input type="hidden" name="convocacaoId" value={c.id} />
+                                  <input type="hidden" name="resposta" value="ACEITA" />
+                                  {hojeDoDp > prazo && <input type="hidden" name="foraDoPrazo" value="on" />}
+                                </FormularioDoDp2>
+                              )}
+                              {situacao !== "RECUSADA" && (
+                                <FormularioDoDp2 acao={responderConvocacaoAction} rotulo="Recusada" rotuloEnviando="…" variante="ghost" tamanho="sm">
+                                  <input type="hidden" name="convocacaoId" value={c.id} />
+                                  <input type="hidden" name="resposta" value="RECUSADA" />
+                                </FormularioDoDp2>
+                              )}
+                              <FormularioDoDp2
+                                acao={excluirConvocacaoAction}
+                                rotulo="Excluir"
+                                rotuloEnviando="Excluindo…"
+                                variante="ghost"
+                                tamanho="sm"
+                                confirmar={{ titulo: "Excluir a convocação?", texto: `A convocação de ${c.person.name} sai da lista e da folha.`, rotulo: "Excluir" }}
+                              >
+                                <input type="hidden" name="convocacaoId" value={c.id} />
+                              </FormularioDoDp2>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Secao>
+      )}
+
+      {estagiarios.length > 0 && (
+        <Secao
+          titulo="Estagiários: recesso e termo de compromisso"
+          apoio="Recesso de 30 dias a cada ano de estágio, proporcional (2,5 dias por mês completo), remunerado: a bolsa do mês continua a mesma (Lei 11.788/2008, art. 13). O termo de compromisso sai com os dados do bloco Estágio do contrato."
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] text-fs-3">
+              <thead>
+                <tr>
+                  <th className={TH}>Estagiário</th>
+                  <th className={TH}>Início</th>
+                  <th className={TH_NUM}>Recesso adquirido</th>
+                  <th className={TH_NUM}>Gozado</th>
+                  <th className={TH_NUM}>Saldo</th>
+                  <th className={TH} />
+                </tr>
+              </thead>
+              <tbody>
+                {estagiarios.map((p) => {
+                  const r = p.admissionDate ? recessoDoEstagio(isoDe(p.admissionDate), hojeDoDp, recessosDe(p.id)) : null;
+                  return (
+                    <tr key={p.id} className={TR}>
+                      <td className={TD}>{p.name}</td>
+                      <td className={`${TD} tabular-nums`}>{p.admissionDate ? formatCalendarDate(p.admissionDate) : "—"}</td>
+                      <td className={TD_NUM}>{r ? `${r.adquiridos} dia(s)` : "—"}</td>
+                      <td className={TD_NUM}>{r ? `${r.gozados} dia(s)` : "—"}</td>
+                      <td className={TD_NUM}>{r ? `${r.saldo} dia(s)` : "—"}</td>
+                      <td className={`${TD} text-right`}>
+                        <Button href={`/api/dp2/estagio?pessoa=${p.id}`} variant="ghost" size="sm" download>
+                          Termo de compromisso (PDF)
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {tela.podeAgir && (
+            <>
+              <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">Registrar recesso</h3>
+              <FormularioDoDp2 acao={registrarRecessoAction} rotulo="Registrar recesso" rotuloEnviando="Registrando…" variante="secondary">
+                <input type="hidden" name="companyId" value={tela.empresa.id} />
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <CampoForm label="Estagiário" htmlFor="rec-personId">
+                    <Select id="rec-personId" name="personId" required defaultValue={estagiarios.length === 1 ? estagiarios[0].id : ""}>
+                      <option value="" disabled>
+                        Escolha
+                      </option>
+                      {estagiarios.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </CampoForm>
+                  <CampoForm label="Primeiro dia" htmlFor="rec-data">
+                    <CampoData id="rec-data" name="data" required />
+                  </CampoForm>
+                  <CampoForm label="Dias" htmlFor="rec-dias">
+                    <Input id="rec-dias" name="dias" inputMode="numeric" maxLength={2} required />
+                  </CampoForm>
+                  <CampoForm label="Observação" htmlFor="rec-motivo">
+                    <Input id="rec-motivo" name="motivo" maxLength={300} placeholder="Férias escolares de julho" />
+                  </CampoForm>
+                </div>
+              </FormularioDoDp2>
+            </>
+          )}
+          {recessos.length > 0 && (
+            <div className="overflow-x-auto mt-4">
+              <table className="w-full min-w-[560px] text-fs-3">
+                <thead>
+                  <tr>
+                    <th className={TH}>Estagiário</th>
+                    <th className={TH}>Desde</th>
+                    <th className={TH_NUM}>Dias</th>
+                    <th className={TH}>Observação</th>
+                    {tela.podeAgir && <th className={TH} />}
+                  </tr>
+                </thead>
+                <tbody>
+                  {recessos.map((o) => (
+                    <tr key={o.id} className={TR}>
+                      <td className={TD}>{estagiarios.find((p) => p.id === o.personId)?.name ?? "—"}</td>
+                      <td className={`${TD} tabular-nums`}>{formatCalendarDate(o.data)}</td>
+                      <td className={TD_NUM}>{o.dias}</td>
+                      <td className={TD}>{o.motivo}</td>
+                      {tela.podeAgir && (
+                        <td className={`${TD} text-right`}>
+                          <FormularioDoDp2
+                            acao={excluirOcorrenciaAction}
+                            rotulo="Excluir"
+                            rotuloEnviando="Excluindo…"
+                            variante="ghost"
+                            tamanho="sm"
+                            confirmar={{ titulo: "Excluir o recesso?", texto: "Os dias voltam para o saldo do estagiário.", rotulo: "Excluir" }}
+                          >
+                            <input type="hidden" name="ocorrenciaId" value={o.id} />
+                          </FormularioDoDp2>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Secao>
       )}

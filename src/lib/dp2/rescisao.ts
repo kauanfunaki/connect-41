@@ -37,6 +37,12 @@ export type EntradaDaRescisao = {
   saldoFgts: number | null;
   decimoAdiantado: number;
   tabelas: TabelasDaCompetencia;
+  /**
+   * Intermitente (funcionalidade-759): a média mensal das parcelas remuneratórias
+   * dos meses em que recebeu nos últimos 12 (Portaria MTP 671/2021). O aviso e a
+   * multa saem dela; saldo, 13º e férias já foram pagos a cada convocação.
+   */
+  mediaDoIntermitente?: { valor: number; meses: number } | null;
 };
 
 export type LinhaDaRescisao = {
@@ -104,6 +110,7 @@ function valorDe(v: VerbaCalculada | undefined): number {
 
 export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
   const v = e.vinculo;
+  const intermitente = v.categoria === "111";
   const inicioAtual = inicioDoPeriodoAtual(e.admissao, e.desligamento);
   const base = calcularRescisao(
     {
@@ -112,11 +119,11 @@ export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
       desligamento: e.desligamento,
       avisoIndenizado: e.avisoIndenizado,
       avisoDispensado: e.avisoDispensado,
-      salarioBase: salarioMensalCheio(v),
+      salarioBase: intermitente ? (e.mediaDoIntermitente?.valor ?? 0) : salarioMensalCheio(v),
       feriasVencidas: periodosVencidosAte(inicioAtual, Math.max(0, Math.min(2, e.periodosVencidos))),
       inicioPeriodoAquisitivoAtual: inicioAtual,
       faltasInjustificadas: e.faltas,
-      mediaVariaveis: e.mediaVariaveis,
+      mediaVariaveis: intermitente ? 0 : e.mediaVariaveis,
       saldoFgtsInformado: e.saldoFgts,
       // O adiantamento sai como desconto aqui: o INSS e o IRRF do 13º são
       // sobre o 13º inteiro, não sobre o que sobra dele.
@@ -131,9 +138,15 @@ export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
   );
 
   const linhas: LinhaDaRescisao[] = [];
+  // Intermitente: o que já foi pago a cada convocação não volta na rescisão (CLT art. 452-A, § 6º).
+  const pagoNaConvocacao = new Set(intermitente ? ["saldo_salario", "decimo_terceiro", "ferias_vencidas", "ferias_proporcionais", "terco_constitucional"] : []);
   for (const chave of Object.keys(NOMES)) {
     const verba = base.verbas[chave];
     if (!verba) continue;
+    if (pagoNaConvocacao.has(chave)) {
+      linhas.push({ chave, nome: NOMES[chave], tipo: "PROVENTO", valor: 0, memoria: "", motivo: "Intermitente: pago a cada convocação (CLT art. 452-A, § 6º)" });
+      continue;
+    }
     const valor = valorDe(verba);
     const desconto = chave === "aviso_previo" && valor < 0;
     linhas.push({
@@ -146,8 +159,8 @@ export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
     });
   }
 
-  const saldo = valorDe(base.verbas.saldo_salario);
-  const decimo = valorDe(base.verbas.decimo_terceiro);
+  const saldo = intermitente ? 0 : valorDe(base.verbas.saldo_salario);
+  const decimo = intermitente ? 0 : valorDe(base.verbas.decimo_terceiro);
   const aviso = Math.max(0, valorDe(base.verbas.aviso_previo));
 
   const inssMes = calcularInss(saldo, e.tabelas.inss.dados);
@@ -195,6 +208,13 @@ export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
   descontos = r2(descontos);
   const alertas: string[] = [];
   if (irrfMes.naoRetido || irrfDecimo.naoRetido) alertas.push("Há IRRF abaixo do mínimo de retenção, não descontado.");
+  if (intermitente) {
+    alertas.push(
+      e.mediaDoIntermitente && e.mediaDoIntermitente.valor > 0
+        ? `Intermitente: aviso prévio e multa do FGTS pela média de ${reais(e.mediaDoIntermitente.valor)} dos ${e.mediaDoIntermitente.meses} mês(es) com remuneração nos últimos 12 (Portaria MTP 671/2021). Saldo, 13º e férias já foram pagos a cada convocação.`
+        : "Intermitente sem remuneração nos últimos 12 meses: sem base para o aviso prévio. Saldo, 13º e férias já foram pagos a cada convocação."
+    );
+  }
   return {
     linhas,
     proventos,

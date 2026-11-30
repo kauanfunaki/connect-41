@@ -3,6 +3,7 @@
 // gravar e gerar o S-2299).
 
 import type { MotivoCanonico } from "@/lib/rescisao/motivos";
+import { getPrisma } from "@/lib/prisma";
 import { calcularRescisaoDoDp2, type CalculoDaRescisao } from "./rescisao";
 import { mediaDaPessoa, tabelasDoEscritorio, vinculoDoMotor } from "./servidor";
 import { tabelasDaCompetencia } from "./tabelas";
@@ -34,6 +35,28 @@ export async function calcularRescisaoDaPessoa(
   const tab = tabelasDaCompetencia(competencia, await tabelasDoEscritorio(tenantId));
   if (!tab.ok) return { ok: false, erro: `Faltam tabelas para ${competencia}: ${tab.faltam.join(", ")}.` };
   const media = await mediaDaPessoa(tenantId, pessoa.id, competencia, "RESCISAO");
+  // Intermitente (funcionalidade-759): a média das parcelas remuneratórias dos meses com remuneração nos últimos 12.
+  let mediaDoIntermitente: { valor: number; meses: number } | null = null;
+  if (pessoa.dp2Vinculo.categoria === "111") {
+    const fim = new Date(`${e.desligamento}T00:00:00.000Z`);
+    const inicio = new Date(Date.UTC(fim.getUTCFullYear(), fim.getUTCMonth() - 12, 1));
+    const calculos = await getPrisma().dp2Calculo.findMany({
+      where: { tenantId, personId: pessoa.id, competencia: { tipo: "MENSAL" } },
+      select: { itens: true, competencia: { select: { ano: true, mes: true } } },
+    });
+    const porMes = calculos
+      .filter((c) => {
+        const d = new Date(Date.UTC(c.competencia.ano, c.competencia.mes - 1, 1));
+        return d >= inicio && d < new Date(Date.UTC(fim.getUTCFullYear(), fim.getUTCMonth() + 1, 1));
+      })
+      .map((c) =>
+        ((c.itens as unknown as { tipo: string; papel: string | null; incideInss: boolean; valor: number }[]) ?? [])
+          .filter((i) => i.tipo === "PROVENTO" && i.incideInss && i.papel !== "FERIAS_INTERMITENTE" && i.papel !== "TERCO_INTERMITENTE")
+          .reduce((s, i) => s + i.valor, 0)
+      )
+      .filter((v) => v > 0);
+    mediaDoIntermitente = porMes.length ? { valor: Math.round((porMes.reduce((s, v) => s + v, 0) / porMes.length) * 100) / 100, meses: porMes.length } : { valor: 0, meses: 0 };
+  }
   const calculo = calcularRescisaoDoDp2({
     motivo: e.motivo,
     admissao: pessoa.admissionDate,
@@ -47,6 +70,7 @@ export async function calcularRescisaoDaPessoa(
     saldoFgts: e.saldoFgts,
     decimoAdiantado: e.adiantado,
     tabelas: tab.tabelas,
+    mediaDoIntermitente,
   });
   return { ok: true, calculo, media };
 }
