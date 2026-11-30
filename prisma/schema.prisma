@@ -3391,6 +3391,8 @@ model Cargo {
   tenantId               String
   companyId              String
   name                   String          @db.VarChar(120)
+  /// CBO 2002 do cargo (6 dígitos), para o eSocial do DP 2 (funcionalidade-758).
+  cbo                    String?         @db.VarChar(6)
   area                   String?         @db.VarChar(80)
   // Família de cargos — agrupa a mesma trilha de carreira em níveis
   // diferentes ("Analista Contábil" jr/pleno/sênior compartilham a família
@@ -7151,6 +7153,17 @@ model Dp2EmpresaConfig {
   /// do salário e o dia do pagamento; nulos = a empresa não paga vale.
   adiantamentoPercentual Decimal? @db.Decimal(5, 2)
   adiantamentoDia        Int?
+  /// Parâmetros da folha (30/11/2026, funcionalidade-758, src/lib/dp2/parametrosDaEmpresa.ts):
+  /// a data de pagamento ("QUINTO_UTIL", "DIA_FIXO" com o dia, "ULTIMO_UTIL"),
+  /// o passo do arredondamento do líquido (R$ 1, 5, 10, 50 ou 100), o sábado como
+  /// descanso no DSR e a alíquota da CPRB da empresa desonerada.
+  pagamentoForma         String?  @db.VarChar(12)
+  pagamentoDia           Int?
+  arredondamento         Decimal? @db.Decimal(8, 2)
+  sabadoDescanso         Boolean  @default(false)
+  cprbAliquota           Decimal? @db.Decimal(5, 2)
+  /// A empresa (matriz ou filial do mesmo CNPJ raiz) que centraliza a apuração desta.
+  centralizadoraId       String?
   /// RAT/SAT em %: 1, 2 ou 3.
   ratAliquota       Decimal  @default(2) @db.Decimal(5, 2)
   fap               Decimal  @default(1) @db.Decimal(6, 4)
@@ -7186,6 +7199,37 @@ model Dp2EmpresaConfig {
   @@map("dp2_empresas_config")
 }
 
+/// Perfil de empresa do DP 2 (30/11/2026, funcionalidade-758): os parâmetros da
+/// folha de uma empresa guardados como modelo para aplicar em outras.
+model Dp2PerfilDeEmpresa {
+  id          String   @id @default(uuid())
+  tenantId    String
+  nome        String   @db.VarChar(80)
+  dados       Json
+  criadoPorId String?
+  createdAt   DateTime @default(now())
+
+  @@unique([tenantId, nome])
+  @@map("dp2_perfis_de_empresa")
+}
+
+/// Função do colaborador (separada do cargo, como na Domínio), com o CBO 2002:
+/// vai no nmFuncao e no CBOFuncao do S-2200 (funcionalidade-758).
+model Dp2Funcao {
+  id          String   @id @default(uuid())
+  tenantId    String
+  companyId   String
+  nome        String   @db.VarChar(100)
+  cbo         String   @db.VarChar(6)
+  descricao   String?  @db.Text
+  criadoPorId String?
+  createdAt   DateTime @default(now())
+
+  @@unique([companyId, nome])
+  @@index([tenantId, companyId])
+  @@map("dp2_funcoes")
+}
+
 /// O contrato do colaborador para o cálculo: salário e o que muda a folha dele.
 /// A pessoa (admissão, desligamento, CPF) continua no cadastro de pessoas.
 model Dp2Vinculo {
@@ -7214,6 +7258,10 @@ model Dp2Vinculo {
   /// O empregado autorizou por escrito o desconto da contribuição sindical
   /// (CLT arts. 545 e 578), 26/11/2026, funcionalidade-774.
   contribuicaoSindical Boolean  @default(false)
+  /// Função do colaborador (Dp2Funcao) e o sócio do Societário que recebe pró-labore
+  /// (CompanyPartner), 30/11/2026, funcionalidade-758.
+  funcaoId             String?
+  socioId              String?
   /// Grau de exposição a agente nocivo (grauExp do S-1200), conforme o LTCAT
   /// (27/11/2026, funcionalidade-763): "1" não exposto; "2", "3" e "4" dão a
   /// aposentadoria especial aos 15, 20 e 25 anos e o adicional de 12%, 9% e 6%.

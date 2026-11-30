@@ -37,7 +37,12 @@ export function feriadosNacionais(ano: number): string[] {
 
 export type DiasDoMes = { diasUteis: number; diasDeDescanso: number; feriados: string[] };
 
-export function diasDoMes(ano: number, mes: number, extras: readonly string[] = []): DiasDoMes {
+/**
+ * Os dias úteis e de descanso do mês. Com `sabadoDescanso` (parâmetro da
+ * empresa que não trabalha no sábado, funcionalidade-758), o sábado conta como
+ * descanso no DSR e sai dos dias úteis (também do vale-transporte).
+ */
+export function diasDoMes(ano: number, mes: number, extras: readonly string[] = [], opcoes: { sabadoDescanso?: boolean } = {}): DiasDoMes {
   const feriados = new Set([...feriadosNacionais(ano), ...extras]);
   const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
   let diasUteis = 0;
@@ -46,7 +51,7 @@ export function diasDoMes(ano: number, mes: number, extras: readonly string[] = 
   for (let dia = 1; dia <= ultimo; dia++) {
     const d = new Date(Date.UTC(ano, mes - 1, dia));
     const chave = iso(d);
-    if (d.getUTCDay() === 0 || feriados.has(chave)) {
+    if (d.getUTCDay() === 0 || feriados.has(chave) || (opcoes.sabadoDescanso && d.getUTCDay() === 6)) {
       diasDeDescanso++;
       if (feriados.has(chave) && d.getUTCDay() !== 0) doMes.push(chave);
     } else {

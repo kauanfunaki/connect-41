@@ -14,6 +14,7 @@
 //
 // Puro, sem banco.
 
+import { cprbDoMes, fatorDaCprb } from "./parametrosDaEmpresa";
 import { lerNumero } from "./entrada";
 import { cnpjValido } from "./esocial/documentos";
 import { reais } from "./formato";
@@ -25,6 +26,7 @@ export const TIPOS_DE_INFORMACAO = {
   COMPENSACAO_INSS: { nome: "Compensação de INSS", curto: "Compensação de INSS" },
   COMPENSACAO_IRRF: { nome: "Compensação de IRRF", curto: "Compensação de IRRF" },
   COMPENSACAO_PIS: { nome: "Compensação de PIS", curto: "Compensação de PIS" },
+  RECEITA_BRUTA: { nome: "Receita bruta do mês (CPRB, empresa desonerada)", curto: "Receita bruta" },
 } as const;
 export type TipoDeInformacao = keyof typeof TIPOS_DE_INFORMACAO;
 export const ehTipoDeInformacao = (v: string): v is TipoDeInformacao => v in TIPOS_DE_INFORMACAO;
@@ -51,6 +53,8 @@ export function lerInformacao(campos: { tipo: string; valor: string; documento?:
     if (!referencia) return { ok: false, erro: "Informe o número da nota fiscal de serviço com a retenção." };
     return { ok: true, info: { tipo, valor: r2(valor), documento: cnpj, referencia, observacao } };
   }
+  // Receita bruta da desonerada (funcionalidade-758): só o valor.
+  if (tipo === "RECEITA_BRUTA") return { ok: true, info: { tipo, valor: r2(valor), documento: null, referencia, observacao } };
   if (!referencia || !/^\d{4}-(0[1-9]|1[0-2])$/.test(referencia)) return { ok: false, erro: "Informe o período de origem do crédito (mês e ano)." };
   return { ok: true, info: { tipo, valor: r2(valor), documento: null, referencia, observacao } };
 }
@@ -93,6 +97,10 @@ export type Apuracao = {
   compensacoesPis: number;
   pisARecolher: number;
   saldoPis: number;
+  /** Desoneração (funcionalidade-758): a receita bruta informada e a CPRB do mês, que vai no DARF da DCTFWeb. */
+  receitaBruta: number;
+  cprb: number;
+  cprbAliquotaEfetiva: number;
   memoria: string[];
 };
 
@@ -100,6 +108,8 @@ export function apurarCompetencia(e: {
   calculos: readonly CalculoParaApurar[];
   informacoes: readonly { tipo: string; valor: number }[];
   pisSobreFolha: boolean;
+  /** A empresa desonerada: a alíquota da CPRB e o ano da competência (funcionalidade-758). */
+  cprb?: { aliquota: number; ano: number } | null;
 }): Apuracao {
   const soma = (f: (c: CalculoParaApurar) => number) => r2(e.calculos.reduce((s, c) => s + f(c), 0));
   const somaInfo = (t: TipoDeInformacao) => r2(e.informacoes.filter((i) => i.tipo === t).reduce((s, i) => s + i.valor, 0));
@@ -139,6 +149,15 @@ export function apurarCompetencia(e: {
   if (saldoCp > 0) memoria.push(`As deduções passam do devido: usa ${reais(deducoesUsadas)} e fica saldo de ${reais(saldoCp)}`);
   memoria.push(`INSS a recolher: ${reais(cpARecolher)} + terceiros ${reais(terceiros)} = ${reais(r2(cpARecolher + terceiros))} (terceiros não abatem retenção nem compensação)`);
   memoria.push(`IRRF: retido ${reais(irrfRetido)} − compensações ${reais(compensacoesIrrf)} = ${reais(irrfARecolher)}`);
+  const receitaBruta = somaInfo("RECEITA_BRUTA");
+  const cprb = e.cprb ? cprbDoMes(receitaBruta, e.cprb.aliquota, e.cprb.ano) : { valor: 0, aliquotaEfetiva: 0 };
+  if (e.cprb) {
+    memoria.push(
+      receitaBruta > 0
+        ? `CPRB (desoneração): receita bruta ${reais(receitaBruta)} × ${String(cprb.aliquotaEfetiva).replace(".", ",")}% (${String(e.cprb.aliquota).replace(".", ",")}% × ${Math.round(fatorDaCprb(e.cprb.ano) * 100)}% em ${e.cprb.ano}) = ${reais(cprb.valor)}`
+        : "CPRB (desoneração): informe a receita bruta do mês nas informações da apuração"
+    );
+  }
   if (e.pisSobreFolha) memoria.push(`PIS sobre a folha: ${reais(basePis)} × ${PIS_SOBRE_A_FOLHA}% = ${reais(pisDevido)} − compensações ${reais(compensacoesPis)} = ${reais(pisARecolher)}`);
 
   return {
@@ -165,6 +184,9 @@ export function apurarCompetencia(e: {
     compensacoesPis,
     pisARecolher,
     saldoPis,
+    receitaBruta,
+    cprb: cprb.valor,
+    cprbAliquotaEfetiva: cprb.aliquotaEfetiva,
     memoria,
   };
 }

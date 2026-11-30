@@ -25,6 +25,7 @@ import { formatCpf, formatInstantDateTime } from "@/lib/format";
 import { num } from "@/lib/dp2/formato";
 import { colaboradoresDaCompetencia, configDaEmpresa, listarRubricas, rubricasFixasDoMes, type TotaisDaCompetencia } from "@/lib/dp2/servidor";
 import { TIPOS_DE_INFORMACAO, apurarCompetencia, ehTipoDeInformacao } from "@/lib/dp2/apuracao";
+import { apuracaoDasCentralizadas } from "@/lib/dp2/centralizacao";
 import { competenciaDe } from "@/lib/dp2/tabelas";
 import { separarFixasDoMes } from "@/lib/dp2/rubricasFixas";
 import { conferirGuias, NOME_DA_SITUACAO_DA_GUIA } from "@/lib/dp2/guiasDaFolha";
@@ -159,8 +160,22 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
           })),
           informacoes: informacoes.map((i) => ({ tipo: i.tipo, valor: n(i.valor) })),
           pisSobreFolha: cfgDaEmpresa.pisSobreFolha,
+          // Desoneração (funcionalidade-758): a CPRB sobre a receita bruta informada.
+          cprb: cfgDaEmpresa.empresa.cprbAliquota ? { aliquota: cfgDaEmpresa.empresa.cprbAliquota, ano: comp.ano } : null,
         })
       : null;
+  // Empresa centralizadora (funcionalidade-758): os estabelecimentos centralizados nesta e a empresa que centraliza esta.
+  const centralizadas = mensal ? await apuracaoDasCentralizadas(ctx.tenantId, comp.companyId, comp.ano, comp.mes) : [];
+  const centralizadora = cfgDaEmpresa.parametros.centralizadoraId
+    ? await prisma.company.findFirst({ where: { id: cfgDaEmpresa.parametros.centralizadoraId, tenantId: ctx.tenantId }, select: { name: true, tradeName: true, displayName: true } })
+    : null;
+  const consolidado = apuracao
+    ? {
+        inss: centralizadas.reduce((s, c) => s + c.inssARecolher + c.cprb, apuracao.inssARecolher + apuracao.cprb),
+        irrf: centralizadas.reduce((s, c) => s + c.irrfARecolher, apuracao.irrfARecolher),
+        fgts: centralizadas.reduce((s, c) => s + c.fgts, calculos.reduce((s, c) => s + n(c.fgts), 0)),
+      }
+    : null;
   const pedidoAtual = pedidos.find((p) => p.situacao !== "CANCELADO") ?? null;
   // Guias da folha (funcionalidade-744): o DARF da DCTFWeb baixado pelo Serpro e a GFD anexada.
   const competenciaDasGuias = `${comp.ano}-${String(comp.mes).padStart(2, "0")}`;
@@ -731,9 +746,15 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
             titulo="Adiantamento salarial"
             apoio={`${cfgDaEmpresa.adiantamento.percentual}% do salário, pago no dia ${cfgDaEmpresa.adiantamento.dia}. Lança para os empregados com contrato, na rubrica de adiantamento; a folha desconta. Quem já tem adiantamento no mês fica como está.`}
           >
-            <FormularioDoDp2 acao={lancarAdiantamentoAction} rotulo="Lançar o adiantamento" rotuloEnviando="Lançando…" variante="secondary">
-              <input type="hidden" name="competenciaId" value={comp.id} />
-            </FormularioDoDp2>
+            <div className="flex flex-wrap items-center gap-3">
+              <FormularioDoDp2 acao={lancarAdiantamentoAction} rotulo="Lançar o adiantamento" rotuloEnviando="Lançando…" variante="secondary">
+                <input type="hidden" name="competenciaId" value={comp.id} />
+              </FormularioDoDp2>
+              {/* Os recibos do vale para assinatura (funcionalidade-758). */}
+              <Button href={`/api/dp2/competencias/${comp.id}/adiantamento`} variant="ghost" download>
+                Recibos do adiantamento (PDF)
+              </Button>
+            </div>
           </Secao>
         )}
 
@@ -1039,6 +1060,17 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                     <td className={TD}>IRRF a recolher {apuracao.compensacoesIrrf > 0 && <span className="font-normal text-fg-muted">(retido {brl(apuracao.irrfRetido)} − compensações {brl(apuracao.compensacoesIrrf)})</span>}</td>
                     <td className={TD_NUM}>{brl(apuracao.irrfARecolher)}</td>
                   </tr>
+                  {cfgDaEmpresa.empresa.cprbAliquota && (
+                    <tr className={`${TR} font-semibold`}>
+                      <td className={TD}>
+                        CPRB a recolher (desoneração){" "}
+                        <span className="font-normal text-fg-muted">
+                          {apuracao.receitaBruta > 0 ? `(${String(apuracao.cprbAliquotaEfetiva).replace(".", ",")}% de ${brl(apuracao.receitaBruta)})` : "(informe a receita bruta do mês abaixo)"}
+                        </span>
+                      </td>
+                      <td className={TD_NUM}>{brl(apuracao.cprb)}</td>
+                    </tr>
+                  )}
                   {apuracao.pisSobreFolha && (
                     <tr className={`${TR} font-semibold`}>
                       <td className={TD}>
@@ -1063,6 +1095,57 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                 <li key={l}>{l}</li>
               ))}
             </ul>
+            {centralizadora && (
+              <Aviso tom="info" className="mt-3">
+                Esta empresa é centralizada em {nomeExibicao(centralizadora)}: a DCTFWeb do CNPJ raiz sai consolidada lá, com esta apuração somada.
+              </Aviso>
+            )}
+            {centralizadas.length > 0 && consolidado && (
+              <>
+                <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">Apuração centralizada (DCTFWeb do CNPJ raiz)</h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[640px] text-fs-3">
+                    <thead>
+                      <tr>
+                        <th className={TH}>Estabelecimento</th>
+                        <th className={TH_NUM}>INSS e CPRB</th>
+                        <th className={TH_NUM}>IRRF</th>
+                        <th className={TH_NUM}>FGTS</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className={TR}>
+                        <td className={TD}>Esta empresa</td>
+                        <td className={TD_NUM}>{brl(apuracao.inssARecolher + apuracao.cprb)}</td>
+                        <td className={TD_NUM}>{brl(apuracao.irrfARecolher)}</td>
+                        <td className={TD_NUM}>{brl(calculos.reduce((s, c) => s + n(c.fgts), 0))}</td>
+                      </tr>
+                      {centralizadas.map((c) => (
+                        <tr key={c.companyId} className={TR}>
+                          <td className={TD}>
+                            {c.nome}
+                            {c.situacao !== "CALCULADA" && c.situacao !== "FECHADA" && (
+                              <Selo tom="atencao" className="ml-2">
+                                {c.situacao ? "Não calculada" : "Sem competência"}
+                              </Selo>
+                            )}
+                          </td>
+                          <td className={TD_NUM}>{brl(c.inssARecolher + c.cprb)}</td>
+                          <td className={TD_NUM}>{brl(c.irrfARecolher)}</td>
+                          <td className={TD_NUM}>{brl(c.fgts)}</td>
+                        </tr>
+                      ))}
+                      <tr className={`${TR} font-semibold`}>
+                        <td className={TD}>Total do CNPJ raiz</td>
+                        <td className={TD_NUM}>{brl(consolidado.inss)}</td>
+                        <td className={TD_NUM}>{brl(consolidado.irrf)}</td>
+                        <td className={TD_NUM}>{brl(consolidado.fgts)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
 
             <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">Retenções e compensações do mês</h3>
             {informacoes.length > 0 && (
@@ -1148,9 +1231,10 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                 </thead>
                 <tbody>
                   {conferirGuias({
-                    inssARecolher: apuracao.inssARecolher,
-                    irrfARecolher: apuracao.irrfARecolher,
-                    fgtsDoMes: calculos.reduce((s, c) => s + n(c.fgts), 0),
+                    // Com a CPRB e, na centralizadora, os estabelecimentos centralizados (funcionalidade-758).
+                    inssARecolher: consolidado?.inss ?? apuracao.inssARecolher,
+                    irrfARecolher: consolidado?.irrf ?? apuracao.irrfARecolher,
+                    fgtsDoMes: consolidado?.fgts ?? calculos.reduce((s, c) => s + n(c.fgts), 0),
                     valorDarf: darfDoMes?.valor != null ? n(darfDoMes.valor) : null,
                     valorGfd: gfdDoMes?.valor != null ? n(gfdDoMes.valor) : null,
                   }).map((l) => {

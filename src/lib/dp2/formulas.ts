@@ -81,6 +81,10 @@ export type ExemplosDoMotor = {
   sindical: CalculoDaPessoa;
   /** O mensalista no plano de saúde com 2 dependentes, no odontológico e com coparticipação no mês (funcionalidade-762). */
   planoDeSaude: CalculoDaPessoa;
+  /** O mensalista da empresa que arredonda o líquido para múltiplos de R$ 10, com o arredondamento do mês anterior (funcionalidade-758). */
+  arredondado: CalculoDaPessoa;
+  /** Os encargos do mensalista se a empresa fosse desonerada (CPRB de 4,5%), no ano da competência (funcionalidade-758). */
+  encargosDesonerada: Encargos;
   /** O mensalista que recebe 30 dias de licença-prêmio em dinheiro e é exposto a agente nocivo, aposentadoria aos 25 anos (funcionalidade-763). */
   licencaPremio: CalculoDaPessoa;
   ferias: CalculoDeFerias;
@@ -192,6 +196,8 @@ export function calcularExemplos(competencia: string, tabelas: TabelasDaCompeten
     eventos: [],
   });
   const encargosSimples = calcularEncargos(clt.baseInss, clt.fgts, EMPRESA_SIMPLES);
+  const encargosDesonerada = calcularEncargos(clt.baseInss, clt.fgts, { ...EMPRESA_NORMAL, cprbAliquota: 4.5 }, null, ano);
+  const arredondado = calcularMesDaCategoria({ ...base, empresa: { ...EMPRESA_NORMAL, arredondamento: 10 }, vinculo: VINCULO, eventos: [], arredondamentoAnterior: 3.5 });
   const inssAlto = calcularInss(SALARIO_ALTO, tabelas.inss.dados);
   const irrfAlto = calcularIrrf({ rendimentos: SALARIO_ALTO, inss: inssAlto.valor, dependentes: 0, pensao: 0 }, tabelas.irrf.dados);
 
@@ -268,6 +274,8 @@ export function calcularExemplos(competencia: string, tabelas: TabelasDaCompeten
     proporcional,
     horista,
     encargosSimples,
+    encargosDesonerada,
+    arredondado,
     irrfAlto,
     media,
     ferias,
@@ -640,6 +648,28 @@ export const FORMULAS: readonly Formula[] = [
     papeis: [],
     funcao: "calcularEncargos (mensal.ts)",
     exemplo: (x) => [...x.clt.encargos.memoria, "Se fosse do Simples:", ...x.encargosSimples.memoria],
+  },
+  {
+    id: "desoneracao",
+    tema: "ENCARGOS",
+    nome: "Desoneração da folha (CPRB) e reoneração gradual",
+    conta: "Na empresa desonerada, a patronal sobre a folha é 0% até 2024, 5% em 2025, 10% em 2026, 15% em 2027 e 20% a partir de 2028 (RAT, terceiros e FGTS seguem normais). A CPRB, sobre a receita bruta informada na apuração, é a alíquota da atividade × 100% até 2024, 80% em 2025, 60% em 2026 e 40% em 2027, e acaba em 2028.",
+    detalhe: "A alíquota da CPRB fica na Configuração da empresa. Na transição, a desonerada não paga a patronal sobre o 13º. A CPRB entra no DARF da DCTFWeb junto com o INSS da folha.",
+    baseLegal: "Lei 12.546/2011, arts. 7º a 9º; Lei 14.973/2024",
+    papeis: [],
+    funcao: "patronalDaDesonerada · cprbDoMes (parametrosDaEmpresa.ts) · calcularEncargos (mensal.ts) · apurarCompetencia (apuracao.ts)",
+    exemplo: (x) => x.encargosDesonerada.memoria.slice(0, 1),
+  },
+  {
+    id: "arredondamento",
+    tema: "MENSAL",
+    nome: "Arredondamento do líquido",
+    conta: "O líquido sobe até o próximo múltiplo do passo da empresa (R$ 1, 5, 10, 50 ou 100) com a rubrica de arredondamento, e o mesmo valor é descontado na folha do mês seguinte.",
+    detalhe: "O passo fica na Configuração da empresa. As duas rubricas não incidem em INSS, FGTS nem IRRF.",
+    baseLegal: "Prática de folha (parâmetro da empresa, como na Domínio)",
+    papeis: ["ARREDONDAMENTO", "ARREDONDAMENTO_ANTERIOR"],
+    funcao: "arredondamentoDoLiquido (parametrosDaEmpresa.ts) · calcularMes (mensal.ts)",
+    exemplo: (x) => [...linha(x.arredondado, "ARREDONDAMENTO_ANTERIOR"), ...linha(x.arredondado, "ARREDONDAMENTO")],
   },
   {
     id: "provisoes",
