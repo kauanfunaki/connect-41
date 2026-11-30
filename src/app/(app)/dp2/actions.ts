@@ -12,6 +12,7 @@ import { avisosDaTransferencia, lerTransferencia } from "@/lib/dp2/transferencia
 import { lerAlocacao, NOME_DA_ALOCACAO, rotuloDoTomador } from "@/lib/dp2/alocacao";
 import { lerPedidoDeDiferencas } from "@/lib/dp2/diferencasRetroativas";
 import { retencaoDaNota } from "@/lib/dp2/alocacao";
+import { lerTabelaPatronal } from "@/lib/dp2/grcsu";
 import { faixaDoTempo, lerFaixas, lerNivel, mesesDeCasa, nivelServeAoContrato, rotuloDaFaixa, salarioDaFaixa } from "@/lib/dp2/niveis";
 import { lerHoraAtividade, lerReajusteDaHoraAula, lerResilicao, preverReajusteDaHoraAula, verbasDaResilicao } from "@/lib/dp2/professor";
 import { lancarDiferencas } from "@/lib/dp2/diferencasServidor";
@@ -2453,7 +2454,20 @@ export async function salvarConfigDaEmpresaAction(_: EstadoDoDp2, fd: FormData):
     if (configDaCentral?.centralizadoraId) return erro("A empresa escolhida já é centralizada em outra: escolha a que centraliza.");
     if (centralizadas > 0) return erro("Esta empresa centraliza outras: ela não pode ser centralizada.");
   }
+  // Contribuição sindical patronal (funcionalidade-774): o sindicato, a opção e o capital.
+  const sindicatoPatronalId = texto(fd, "sindicatoPatronalId") || null;
+  if (sindicatoPatronalId && !(await prisma.dp2SindicatoPatronal.findFirst({ where: { id: sindicatoPatronalId, tenantId: a.tenantId }, select: { id: true } }))) {
+    return erro("Sindicato patronal não encontrado.");
+  }
+  const recolhePatronal = marcado(fd, "recolhePatronal");
+  if (recolhePatronal && !sindicatoPatronalId) return erro("Escolha o sindicato patronal para recolher a contribuição patronal.");
+  const capitalSindicalTxt = texto(fd, "capitalSindical");
+  const capitalSindical = capitalSindicalTxt ? lerNumero(capitalSindicalTxt) : null;
+  if (capitalSindicalTxt && (capitalSindical === null || capitalSindical <= 0)) return erro("O capital para a contribuição sindical tem de ser maior que zero (ou em branco, o da ficha).");
   const dados = {
+    sindicatoPatronalId,
+    recolhePatronal,
+    capitalSindical,
     pagamentoForma: pagamento.pagamento?.forma ?? null,
     pagamentoDia: pagamento.pagamento?.dia ?? null,
     arredondamento: arredondamento.passo,
@@ -2874,6 +2888,56 @@ export async function salvarConvencaoAction(_: EstadoDoDp2, fd: FormData): Promi
   });
   revalidatePath("/dp2/convencoes");
   return { ok: true, texto: id ? "Convenção salva." : "Convenção criada." };
+}
+
+// ─── Sindicatos patronais (30/11/2026, funcionalidade-774) ──────────────────
+
+/** Cadastra ou altera o sindicato patronal e a tabela da contribuição patronal. */
+export async function salvarSindicatoPatronalAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_convencoes", "gerir");
+  if (!a) return erro("Só quem gere o DP 2 mexe nos sindicatos.");
+  const nome = texto(fd, "nome").slice(0, 160);
+  if (nome.length < 3) return erro("Dê o nome do sindicato patronal.");
+  const cnpj = texto(fd, "cnpj").replace(/\D/g, "") || null;
+  if (cnpj && !cnpjValido(cnpj)) return erro("O CNPJ do sindicato não é válido.");
+  const tabela = lerTabelaPatronal(texto(fd, "faixas"));
+  if (!tabela.ok) return erro(tabela.erro);
+  const minimoTxt = texto(fd, "minimo");
+  const minimo = minimoTxt ? lerNumero(minimoTxt) : null;
+  if (minimoTxt && (minimo === null || minimo < 0)) return erro("A contribuição mínima tem de ser um valor.");
+  const ano = lerInteiro(texto(fd, "anoDaTabela"));
+  if (ano !== null && (ano < 2000 || ano > 2100)) return erro("O ano da tabela vai de 2000 a 2100.");
+  const data = { nome, cnpj, codigoSindical: texto(fd, "codigoSindical").slice(0, 30) || null, anoDaTabela: ano, faixas: tabela.faixas, minimo };
+  const prisma = getPrisma();
+  const id = texto(fd, "id");
+  let entityId = id;
+  if (id) {
+    if (!(await prisma.dp2SindicatoPatronal.findFirst({ where: { id, tenantId: a.tenantId }, select: { id: true } }))) return erro("Sindicato não encontrado.");
+    await prisma.dp2SindicatoPatronal.update({ where: { id }, data });
+  } else {
+    entityId = (await prisma.dp2SindicatoPatronal.create({ data: { tenantId: a.tenantId, ...data, criadoPorId: a.userId }, select: { id: true } })).id;
+  }
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.sindicato_patronal_salvo", entityType: "Dp2SindicatoPatronal", entityId, metadata: { nome, faixas: tabela.faixas.length, ano } });
+  revalidatePath("/dp2/convencoes");
+  revalidatePath("/dp2/configuracao");
+  return { ok: true, texto: id ? "Sindicato patronal salvo." : `Sindicato patronal cadastrado com ${tabela.faixas.length} faixa(s). Escolha-o na Configuração da empresa.` };
+}
+
+/** Exclui o sindicato patronal; as empresas ligadas a ele ficam sem sindicato e deixam de recolher. */
+export async function excluirSindicatoPatronalAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_convencoes", "gerir");
+  if (!a) return erro("Só quem gere o DP 2 mexe nos sindicatos.");
+  const prisma = getPrisma();
+  const s = await prisma.dp2SindicatoPatronal.findFirst({ where: { id: texto(fd, "id"), tenantId: a.tenantId }, select: { id: true, nome: true } });
+  if (!s) return erro("Sindicato não encontrado.");
+  const [, soltas] = await prisma.$transaction([
+    prisma.dp2SindicatoPatronal.delete({ where: { id: s.id } }),
+    prisma.dp2EmpresaConfig.updateMany({ where: { tenantId: a.tenantId, sindicatoPatronalId: s.id }, data: { sindicatoPatronalId: null, recolhePatronal: false } }),
+  ]);
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.sindicato_patronal_excluido", entityType: "Dp2SindicatoPatronal", entityId: s.id, metadata: { nome: s.nome, empresas: soltas.count } });
+  revalidatePath("/dp2/convencoes");
+  revalidatePath("/dp2/configuracao");
+  return { ok: true, texto: `Sindicato "${s.nome}" excluído.${soltas.count ? ` ${soltas.count} empresa(s) ficaram sem sindicato patronal.` : ""}` };
 }
 
 // ─── Fase 2 (12/11/2026): eventos importados, link do cliente e saídas ──────

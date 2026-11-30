@@ -1385,6 +1385,12 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                       RPA de {c.person.name}
                     </Button>
                   ))}
+                {/* GRCSU dos empregados no mês do desconto da contribuição sindical (funcionalidade-774). */}
+                {calculos.some((c) => ((c.itens as unknown as { papel: string | null }[]) ?? []).some((i) => i.papel === "CONTRIBUICAO_SINDICAL")) && (
+                  <Button href={`/api/dp2/grcsu?competencia=${comp.id}`} variant="ghost" size="sm" download>
+                    GRCSU dos empregados (PDF)
+                  </Button>
+                )}
                 <Button href={`/api/dp2/competencias/${comp.id}/relatorios`} variant="secondary" size="sm" download>
                   Relatórios da folha (Excel)
                 </Button>
