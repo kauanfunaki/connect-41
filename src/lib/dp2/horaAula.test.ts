@@ -6,7 +6,7 @@ import { tabelasDaCompetencia } from "./tabelas";
 describe("professor por hora-aula", () => {
   it("aulas × 4,5 × valor + 1/6 de DSR", () => {
     // 20 aulas × 4,5 × 30,00 = 2.700,00; DSR 450,00; total 3.150,00.
-    expect(salarioDoProfessor(30, 20)).toEqual({ aulas: 20, base: 2700, dsr: 450, total: 3150 });
+    expect(salarioDoProfessor(30, 20)).toEqual({ aulas: 20, base: 2700, horaAtividade: 0, dsr: 450, total: 3150 });
   });
 
   it("o mês do professor vale para o cálculo, as férias, o 13º e a rescisão (salário mensal cheio)", () => {

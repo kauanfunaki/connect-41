@@ -10,6 +10,7 @@
 
 import { r2 } from "@/lib/rescisao/constantes";
 import { lerNumero } from "./entrada";
+import { horaAulaDoPiso } from "./professor";
 
 export type Reajuste = { percentual: number; piso: number | null; data: string; motivo: string };
 
@@ -28,9 +29,14 @@ export function lerReajuste(e: { percentual: string; piso: string; data: string;
  * O salário depois do reajuste. No horista, o piso é mensal: compara o valor
  * da hora × horas mensais e devolve a hora.
  */
-export function salarioReajustado(atual: { salarioBase: number; tipoSalario: string; horasMensais: number }, r: Pick<Reajuste, "percentual" | "piso">): number {
+export function salarioReajustado(
+  atual: { salarioBase: number; tipoSalario: string; horasMensais: number; aulasSemanais?: number | null; horaAtividade?: number | null },
+  r: Pick<Reajuste, "percentual" | "piso">
+): number {
   const comPercentual = r2(atual.salarioBase * (1 + r.percentual / 100));
   if (r.piso === null) return comPercentual;
+  // Professor (funcionalidade-773): o piso é do mês; a aula sobe até o mês dar o piso.
+  if (atual.tipoSalario === "HORA_AULA") return r2(Math.max(comPercentual, horaAulaDoPiso(r.piso, atual.aulasSemanais ?? 0, atual.horaAtividade ?? 0)));
   if (atual.tipoSalario === "HORISTA") {
     const horas = atual.horasMensais > 0 ? atual.horasMensais : 220;
     return r2(Math.max(comPercentual, r.piso / horas));
@@ -42,7 +48,7 @@ export type PrevisaoDoReajuste = { personId: string; nome: string; antes: number
 
 /** Quem muda e de quanto para quanto, para conferir antes de aplicar. */
 export function preverReajuste(
-  contratos: readonly { personId: string; nome: string; salarioBase: number; tipoSalario: string; horasMensais: number }[],
+  contratos: readonly { personId: string; nome: string; salarioBase: number; tipoSalario: string; horasMensais: number; aulasSemanais?: number | null; horaAtividade?: number | null }[],
   r: Pick<Reajuste, "percentual" | "piso">
 ): PrevisaoDoReajuste[] {
   return contratos.map((c) => {

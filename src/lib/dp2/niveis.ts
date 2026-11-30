@@ -62,10 +62,19 @@ export function faixaDoTempo(faixas: readonly FaixaDoNivel[], meses: number): Fa
   return atual;
 }
 
-/** O salário do contrato pela faixa: mensal no mensalista; a hora (valor ÷ horas do mês) no horista. */
+/**
+ * O salário do contrato pela faixa: mensal no mensalista; a hora (valor ÷
+ * horas do mês) no horista; no professor, a grade é da hora-aula e o valor da
+ * faixa é o da aula (funcionalidade-773).
+ */
 export function salarioDaFaixa(f: FaixaDoNivel, contrato: { tipoSalario: string; horasMensais: number }): number {
   if (contrato.tipoSalario === "HORISTA") return r2(f.valor / (contrato.horasMensais > 0 ? contrato.horasMensais : 220));
   return f.valor;
+}
+
+/** A grade de professor (valores de hora-aula) só serve ao professor, e a mensal só aos outros (funcionalidade-773). */
+export function nivelServeAoContrato(nivel: { horaAula: boolean }, tipoSalario: string): boolean {
+  return nivel.horaAula === (tipoSalario === "HORA_AULA");
 }
 
 export const rotuloDaFaixa = (f: FaixaDoNivel) => `${f.classe}${f.referencia}`;

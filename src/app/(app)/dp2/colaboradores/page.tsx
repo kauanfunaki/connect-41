@@ -26,6 +26,8 @@ import { horasDoHorario } from "@/lib/dp2/horarios";
 import { abrirTelaDeEmpresaDoDp2, brl, mesAtual } from "@/lib/dp2/tela";
 import { reais } from "@/lib/dp2/formato";
 import { CampoData } from "@/components/ui/CampoData";
+import { salarioDoProfessor } from "@/lib/dp2/mensal";
+import { verbasGravadas } from "@/lib/dp2/professor";
 import {
   ESTADOS_CIVIS,
   GRAUS_DE_INSTRUCAO,
@@ -40,7 +42,7 @@ import {
 } from "@/lib/dp2/esocial/cadastro";
 import { CATEGORIAS, regimeDaCategoria } from "@/lib/dp2/categorias";
 import { FAIXAS_ETARIAS, faixasGravadas, TIPOS_DE_PLANO, valorDoBeneficiario } from "@/lib/dp2/planoDeSaude";
-import { incluirSocioNoProLaboreAction, apagarSaldoInicialAction, conferirSaldoInicialAction, criarColaboradorDp2Action, excluirOcorrenciaAction, importarSaldoInicialAction, alterarEmLoteAction, aplicarNiveisAction, guardarDocumentoAction, excluirAlocacaoAction, gerarEventoDaTransferenciaAction, excluirEntregaDeEpiAction, registrarEntregaDeEpiAction, reajusteColetivoAction, registrarAlocacaoAction, registrarOcorrenciaAction, registrarLicencaPremioAction, registrarAposentadoriaAction, salvarVinculoAction, transferirColaboradorAction, criarPlanoDeSaudeAction, excluirPlanoDeSaudeAction, aderirAoPlanoAction, encerrarAdesaoAction, excluirAdesaoAction } from "../actions";
+import { reajusteDaHoraAulaAction, registrarResilicaoAction, excluirResilicaoAction, incluirSocioNoProLaboreAction, apagarSaldoInicialAction, conferirSaldoInicialAction, criarColaboradorDp2Action, excluirOcorrenciaAction, importarSaldoInicialAction, alterarEmLoteAction, aplicarNiveisAction, guardarDocumentoAction, excluirAlocacaoAction, gerarEventoDaTransferenciaAction, excluirEntregaDeEpiAction, registrarEntregaDeEpiAction, reajusteColetivoAction, registrarAlocacaoAction, registrarOcorrenciaAction, registrarLicencaPremioAction, registrarAposentadoriaAction, salvarVinculoAction, transferirColaboradorAction, criarPlanoDeSaudeAction, excluirPlanoDeSaudeAction, aderirAoPlanoAction, encerrarAdesaoAction, excluirAdesaoAction } from "../actions";
 import { nomeExibicao } from "@/lib/companyName";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { resumirSaldoInicial } from "@/lib/dp2/saldoInicial";
@@ -80,7 +82,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
     // Ambientes de trabalho da empresa (funcionalidade-761).
     getPrisma().dp2Ambiente.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, select: { id: true, nome: true }, orderBy: { nome: "asc" } }),
     // Níveis salariais da empresa (funcionalidade-760).
-    getPrisma().dp2NivelSalarial.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, select: { id: true, nome: true }, orderBy: { nome: "asc" } }),
+    getPrisma().dp2NivelSalarial.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, select: { id: true, nome: true, horaAula: true }, orderBy: { nome: "asc" } }),
   ]);
   // As rubricas que podem ser fixas no contrato: as mesmas que o DP lança no mês (funcionalidade-767).
   const paraFixar = linhasDeRubrica
@@ -94,6 +96,16 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
   const cnpjDaEmpresa = cadastroDaEmpresa?.kind === "PESSOA_FISICA" ? null : (cadastroDaEmpresa?.cnpj ?? null);
   const aberta = params.pessoa ? pessoas.find((p) => p.id === params.pessoa) : undefined;
   const v = aberta?.dp2Vinculo;
+  // Professores (funcionalidade-773): os contratos por hora-aula ativos e as resilições da empresa.
+  const professores = pessoas.filter((p) => p.active && !p.dismissalDate && p.dp2Vinculo?.tipoSalario === "HORA_AULA");
+  const resilicoes = await getPrisma().dp2ResilicaoProfessor.findMany({
+    where: { tenantId: tela.tenantId, companyId: tela.empresa.id },
+    include: { person: { select: { name: true } } },
+    orderBy: [{ data: "desc" }, { createdAt: "desc" }],
+    take: 50,
+  });
+  const maisNovaDe = new Map<string, string>();
+  for (const r of resilicoes) if (!maisNovaDe.has(r.personId)) maisNovaDe.set(r.personId, r.id);
   // Cargos e funções da empresa, o cargo de quem está aberto e os sócios do Societário (funcionalidade-758).
   const [cargosDaEmpresa, funcoesDaEmpresa, sociosDaEmpresa, cargoDaAberta] = await Promise.all([
     getPrisma().cargo.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id, active: true }, select: { id: true, name: true, cbo: true }, orderBy: { name: "asc" } }),
@@ -273,6 +285,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                 {niveisSalariais.map((nv) => (
                   <option key={nv.id} value={nv.id}>
                     {nv.nome}
+                    {nv.horaAula ? " (grade de professor)" : ""}
                   </option>
                 ))}
               </Select>
@@ -300,6 +313,9 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           </CampoForm>
           <CampoForm label="Aulas por semana (professor)" htmlFor="aulasSemanais" dica="Só no professor: o salário é o valor da hora-aula, e o mês é aulas × 4,5 semanas × valor + 1/6 de DSR.">
             <Input id="aulasSemanais" name="aulasSemanais" inputMode="numeric" maxLength={2} defaultValue={v?.aulasSemanais != null ? String(v.aulasSemanais) : ""} />
+          </CampoForm>
+          <CampoForm label="Hora-atividade (professor)" htmlFor="horaAtividade" dica="Conforme a convenção (ex.: 5%): sobre o mês das aulas, e o DSR de 1/6 incide sobre aulas + hora-atividade.">
+            <Input id="horaAtividade" name="horaAtividade" inputMode="decimal" suffix="%" placeholder="Não tem" defaultValue={v?.horaAtividade != null ? String(Number(v.horaAtividade)).replace(".", ",") : ""} />
           </CampoForm>
           <CampoForm label="Horas por mês" htmlFor="horasMensais" dica="220 na jornada de 44 h semanais. Com horário escolhido, vale o do horário.">
             <Input id="horasMensais" name="horasMensais" inputMode="numeric" defaultValue={String(v?.horasMensais ?? 220)} />
@@ -1343,6 +1359,184 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                 </tbody>
               </table>
             </div>
+          )}
+        </Secao>
+      )}
+
+      {(professores.length > 0 || resilicoes.length > 0) && (
+        <Secao
+          titulo="Professores"
+          apoio="Os contratos por hora-aula: alteração do valor da aula (individual ou em grupo) e a resilição, a redução das aulas por semana com as verbas da parte reduzida."
+        >
+          {professores.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] text-fs-3">
+                <thead>
+                  <tr>
+                    <th className={TH}>Professor</th>
+                    <th className={TH_NUM}>Aulas por semana</th>
+                    <th className={TH_NUM}>Hora-aula</th>
+                    <th className={TH_NUM}>Hora-atividade</th>
+                    <th className={TH_NUM}>Mês</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {professores.map((p) => {
+                    const pv = p.dp2Vinculo!;
+                    const ha = Number(pv.horaAtividade ?? 0);
+                    return (
+                      <tr key={p.id} className={TR}>
+                        <td className={`${TD} font-medium`}>{p.name}</td>
+                        <td className={TD_NUM}>{pv.aulasSemanais ?? "—"}</td>
+                        <td className={TD_NUM}>{brl(Number(pv.salarioBase))}</td>
+                        <td className={TD_NUM}>{ha ? `${String(ha).replace(".", ",")}%` : "—"}</td>
+                        <td className={TD_NUM}>{brl(salarioDoProfessor(Number(pv.salarioBase), pv.aulasSemanais ?? 0, ha).total)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {tela.podeAgir && professores.length > 0 && (
+            <>
+              <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">Alterar o valor da hora-aula</h3>
+              <FormularioDoDp2
+                acao={reajusteDaHoraAulaAction}
+                rotulo="Alterar a hora-aula"
+                rotuloEnviando="Alterando…"
+                variante="secondary"
+                confirmar={{ titulo: "Alterar o valor da hora-aula?", texto: "O valor da aula dos professores marcados muda a partir da data informada e entra no histórico salarial.", rotulo: "Alterar" }}
+              >
+                <input type="hidden" name="companyId" value={tela.empresa.id} />
+                <fieldset className="mb-3 flex flex-wrap gap-x-6 gap-y-2">
+                  <legend className="mb-1 text-label text-fg-secondary">Professores (desmarque quem não muda; um só = alteração individual)</legend>
+                  {professores.map((p) => (
+                    <Checkbox key={p.id} id={`ha-${p.id}`} name="personId" value={p.id} label={`${p.name} (${brl(Number(p.dp2Vinculo!.salarioBase))})`} defaultChecked />
+                  ))}
+                </fieldset>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <CampoForm label="Percentual" htmlFor="ha-percentual" dica="Ou o valor novo ao lado (um dos dois).">
+                    <Input id="ha-percentual" name="percentual" inputMode="decimal" suffix="%" placeholder="0,00" />
+                  </CampoForm>
+                  <CampoForm label="Valor novo da hora-aula" htmlFor="ha-novoValor">
+                    <Input id="ha-novoValor" name="novoValor" inputMode="decimal" prefix="R$" placeholder="0,00" />
+                  </CampoForm>
+                  <CampoForm label="Vale a partir de" htmlFor="ha-data">
+                    <CampoData id="ha-data" name="data" required />
+                  </CampoForm>
+                  <CampoForm label="Motivo" htmlFor="ha-motivo">
+                    <Input id="ha-motivo" name="motivo" maxLength={120} placeholder="Convenção dos professores 2027" />
+                  </CampoForm>
+                </div>
+                <div className="mt-3">
+                  <Checkbox id="ha-s2206" name="gerarS2206" label="Gerar o S-2206 de cada um (alteração salarial no eSocial)" defaultChecked />
+                </div>
+              </FormularioDoDp2>
+
+              <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">Resilição (redução das aulas)</h3>
+              <p className="mb-3 text-fs-2 text-fg-muted">
+                A parte reduzida é paga como numa rescisão: férias vencidas e proporcionais com 1/3 e, se a convenção manda, o aviso prévio, na folha do mês da redução; o 13º proporcional dela entra no 13º do ano.
+              </p>
+              <FormularioDoDp2
+                acao={registrarResilicaoAction}
+                rotulo="Registrar a resilição"
+                rotuloEnviando="Registrando…"
+                variante="secondary"
+                confirmar={{ titulo: "Registrar a resilição?", texto: "As aulas por semana do contrato diminuem a partir da data, e as verbas da parte reduzida entram na folha do mês. Recalcule a competência depois.", rotulo: "Registrar" }}
+              >
+                <input type="hidden" name="companyId" value={tela.empresa.id} />
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <CampoForm label="Professor" htmlFor="res-personId">
+                    <Select id="res-personId" name="personId" required defaultValue="">
+                      <option value="" disabled>
+                        Escolha
+                      </option>
+                      {professores.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} · {p.dp2Vinculo!.aulasSemanais ?? 0} aulas
+                        </option>
+                      ))}
+                    </Select>
+                  </CampoForm>
+                  <CampoForm label="A partir de" htmlFor="res-data" dica="O 1º dia do mês: o mês inteiro já sai com as aulas novas.">
+                    <CampoData id="res-data" name="data" required />
+                  </CampoForm>
+                  <CampoForm label="Aulas por semana que ficam" htmlFor="res-aulas">
+                    <Input id="res-aulas" name="aulasDepois" inputMode="numeric" maxLength={2} required />
+                  </CampoForm>
+                  <CampoForm label="Motivo" htmlFor="res-motivo">
+                    <Input id="res-motivo" name="motivo" maxLength={160} placeholder="Redução de turmas" />
+                  </CampoForm>
+                </div>
+                <div className="mt-3 flex flex-col gap-2">
+                  <Checkbox id="res-aviso" name="avisoPrevio" label="Pagar o aviso prévio indenizado da parte reduzida (quando a convenção manda)" />
+                  <Checkbox id="res-s2206" name="gerarS2206" label="Gerar o S-2206 (alteração contratual no eSocial)" defaultChecked />
+                </div>
+              </FormularioDoDp2>
+            </>
+          )}
+
+          {resilicoes.length > 0 && (
+            <>
+              <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">Relação de resilições</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[880px] text-fs-3">
+                  <thead>
+                    <tr>
+                      <th className={TH}>Desde</th>
+                      <th className={TH}>Professor</th>
+                      <th className={TH_NUM}>Aulas</th>
+                      <th className={TH_NUM}>Parte reduzida</th>
+                      <th className={TH_NUM}>Aviso prévio</th>
+                      <th className={TH_NUM}>Férias + 1/3</th>
+                      <th className={TH_NUM}>Na folha do mês</th>
+                      <th className={TH_NUM}>No 13º</th>
+                      <th className={TH}>Motivo</th>
+                      {tela.podeAgir && <th className={TH} />}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {resilicoes.map((r) => {
+                      const vb = verbasGravadas(r.verbas);
+                      const ferias = vb ? vb.feriasVencidas.valor + vb.feriasVencidas.terco + vb.feriasProporcionais.valor + vb.feriasProporcionais.terco : 0;
+                      return (
+                        <tr key={r.id} className={TR}>
+                          <td className={`${TD} tabular-nums`}>{formatCalendarDate(r.data)}</td>
+                          <td className={TD}>{r.person.name}</td>
+                          <td className={TD_NUM}>
+                            {r.aulasAntes} → {r.aulasDepois}
+                          </td>
+                          <td className={TD_NUM}>{vb ? `${brl(vb.parteMensal)}/mês` : "—"}</td>
+                          <td className={TD_NUM}>{vb?.aviso ? `${brl(vb.aviso.valor)} (${vb.aviso.dias} dias)` : "—"}</td>
+                          <td className={TD_NUM}>{brl(ferias)}</td>
+                          <td className={TD_NUM}>{vb ? brl(vb.naFolha) : "—"}</td>
+                          <td className={TD_NUM}>{brl(Number(r.decimoValor))}</td>
+                          <td className={TD}>{r.motivo}</td>
+                          {tela.podeAgir && (
+                            <td className={TD}>
+                              {maisNovaDe.get(r.personId) === r.id && (
+                                <FormularioDoDp2
+                                  acao={excluirResilicaoAction}
+                                  rotulo="Excluir"
+                                  rotuloEnviando="Excluindo…"
+                                  variante="ghost"
+                                  tamanho="sm"
+                                  confirmar={{ titulo: "Excluir a resilição?", texto: `O contrato de ${r.person.name} volta a ${r.aulasAntes} aulas por semana. Recalcule a competência do mês depois.`, rotulo: "Excluir" }}
+                                >
+                                  <input type="hidden" name="resilicaoId" value={r.id} />
+                                </FormularioDoDp2>
+                              )}
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </Secao>
       )}
