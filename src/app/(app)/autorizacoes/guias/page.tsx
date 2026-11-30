@@ -80,7 +80,7 @@ export default async function GuiasDoMesPage({ searchParams }: { searchParams: P
       {total === 0 ? (
         <EmptyState
           title="Nenhuma guia neste mês"
-          description="As guias entram aqui quando são emitidas pelo Connect, em Emitir guia na ficha da empresa."
+          description="As guias entram aqui quando são emitidas pelo Connect, em Emitir guia na ficha da empresa, ou registradas em Documentos fiscais › Guias de ICMS e ISS."
           icon={<FileText />}
         />
       ) : (
@@ -147,8 +147,9 @@ export default async function GuiasDoMesPage({ searchParams }: { searchParams: P
         Entram as guias emitidas pelo Connect a partir de 28/10/2026 (DAS, DAS do MEI, DCTFWeb, DARF e parcela), no mês do vencimento; a
         DCTFWeb e a parcela, que o Serpro não devolve com vencimento, entram no mês da competência. &quot;Enviada&quot; é o envio ao cliente
         publicado, e &quot;aberta&quot;, quando alguém do cliente abriu pelo portal ou pelo link do e-mail. Vencida é a que passou do último dia
-        em que o banco aceita a guia. O pagamento é marcado à mão: o Connect ainda não lê o pagamento no extrato. As guias que o Serpro não
-        gera (FGTS, ICMS, ISS) ainda não entram.
+        em que o banco aceita a guia. O pagamento é marcado à mão: o Connect ainda não lê o pagamento no extrato. O ICMS e o ISS, que o Serpro
+        não gera, entram quando a guia do portal do estado ou da prefeitura é registrada em Documentos fiscais › Guias de ICMS e ISS; o FGTS, quando
+        a GFD é anexada na competência do DP 2.
       </NotaDeFonte>
     </PageContainer>
   );

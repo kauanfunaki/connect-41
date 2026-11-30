@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { Upload, FileText, Truck, Hourglass, CheckCircle2, EyeOff, FileX2, Package } from "lucide-react";
+import { Upload, FileText, Truck, Hourglass, CheckCircle2, EyeOff, FileX2, Package, Receipt } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Card } from "@/components/ui/Card";
@@ -72,6 +72,10 @@ export default async function DocumentosFiscaisPage({
           {/* O cadastro fiscal (27/11/2026, funcionalidade-899). */}
           <Button href="/documentos-fiscais/cadastro" variant="secondary">
             <Package size={14} /> Cadastro fiscal
+          </Button>
+          {/* As guias estaduais e municipais (30/11/2026, funcionalidade-901). */}
+          <Button href="/documentos-fiscais/guias" variant="secondary">
+            <Receipt size={14} /> Guias de ICMS e ISS
           </Button>
           <Button href="/documentos-fiscais/cte" variant="secondary">
             <Truck size={14} /> Consultar CT-e

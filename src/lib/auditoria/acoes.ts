@@ -222,6 +222,9 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "fiscal.participante.editado": e("editou um fornecedor ou cliente do cadastro fiscal da empresa"),
   "fiscal.vinculo_ncm.salvo": e("salvou o vínculo do NCM com o cClassTrib", { comNome: false }),
   "fiscal.vinculo_ncm.excluido": x("excluiu o vínculo do NCM com o cClassTrib", { comNome: false }),
+  // As guias estaduais e municipais (30/11/2026, funcionalidade-901).
+  "fiscal.guia.registrada": c("registrou a guia estadual ou municipal gerada no portal"),
+  "fiscal.guia.excluida": x("excluiu a guia estadual ou municipal registrada"),
   "autorizacoes.quem_recebe": e("mudou quem recebe as autorizações de acesso"),
   "autorizacoes.salvar": e("atualizou a autorização de acesso"),
   "autorizacoes.serpro": o("conferiu no Serpro a autorização de acesso"),
