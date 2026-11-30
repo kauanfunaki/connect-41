@@ -65,6 +65,8 @@ import { apagarHorasDoProcesso, editarHorasDoProcesso, iniciarCronometroDoProces
 import { abrirPeloEndereco } from "@/lib/enderecoCurtoServidor";
 import { enderecoDe, idCurto } from "@/lib/enderecoCurto";
 import { podeNoModulo } from "@/lib/auth/modulo";
+import { RegistroNaJunta } from "@/components/societario/RegistroNaJunta";
+import { TIPOS_COM_REGISTRO_NA_JUNTA } from "@/lib/societario/quadro";
 import { GerarDocumentoDoProcesso } from "@/components/societario/GerarDocumentoDoProcesso";
 import { paraGerarNoProcesso } from "@/lib/societario/modelos/servidor";
 
@@ -109,10 +111,10 @@ export default async function ProcessoDetalhePage({
       ownerUserId: true,
       activeTimerUserId: true,
       activeTimerStartedAt: true,
-      company: { select: { id: true, number: true, name: true, displayName: true } },
+      company: { select: { id: true, number: true, name: true, displayName: true, nire: true, juntaRegistradoEm: true } },
       owner: { select: { id: true, name: true } },
       type: {
-        select: { name: true, color: true, expectedDaysMin: true, expectedDaysMax: true, variableFlow: true },
+        select: { name: true, code: true, color: true, expectedDaysMin: true, expectedDaysMax: true, variableFlow: true },
       },
       template: {
         select: {
@@ -313,11 +315,15 @@ export default async function ProcessoDetalhePage({
     }
   }
 
-  const [{ taxas, custo }, conversa, avisos, destinos, paraGerar, gereModelos, agePorModulo] = await Promise.all([
+  // O registro na Junta (27/11/2026, melhoria-892): só nos tipos que terminam nela.
+  const temRegistroNaJunta = TIPOS_COM_REGISTRO_NA_JUNTA.has(processo.type.code);
+  const [{ taxas, custo }, conversa, avisos, destinos, quadrosDoProcesso, sociosNaSociedade, paraGerar, gereModelos, agePorModulo] = await Promise.all([
     taxasDoProcesso(ctx.tenantId, processo.id),
     conversaDoProcesso({ tenantId: ctx.tenantId, companyIds: null }, processo.id),
     avisosPendentes(ctx.tenantId, processo.id),
     destinosDaEmpresa(ctx, processo.company.id),
+    temRegistroNaJunta ? getPrisma().companyQuadroSocietario.count({ where: { tenantId: ctx.tenantId, processId: processo.id } }) : 0,
+    temRegistroNaJunta ? getPrisma().companyPartner.count({ where: { tenantId: ctx.tenantId, companyId: processo.company.id, exitDate: null } }) : 0,
     // Os modelos de documento (27/11/2026, funcionalidade-891).
     paraGerarNoProcesso(ctx.tenantId, processo.id),
     podeNoModulo(ctx, MODULE, "gerir"),
@@ -596,6 +602,19 @@ export default async function ProcessoDetalhePage({
             }}
           />
 
+          {temRegistroNaJunta && (
+            <RegistroNaJunta
+              processId={processo.id}
+              nire={processo.company.nire}
+              dataCampo={campoDaData(processo.company.juntaRegistradoEm)}
+              dataTexto={processo.company.juntaRegistradoEm ? formatInstantDate(processo.company.juntaRegistradoEm) : null}
+              quadroGuardado={quadrosDoProcesso > 0}
+              temSocios={sociosNaSociedade > 0}
+              hoje={campoDaData(new Date())}
+              sociosHref={`${enderecoDe("empresa", processo.company)}/socios`}
+              podeAgir={agePorModulo}
+            />
+          )}
           {/* Os modelos do escritório preenchidos com o cadastro (27/11/2026,
               funcionalidade-891): perto das taxas e horas, que também são do
               trabalho da equipe, e não no painel da conversa, que o cliente vê. */}
