@@ -12,6 +12,7 @@
 //
 // Puro, sem banco.
 
+import { afastamentosNoMes } from "./afastamentos";
 import { diasDoMes } from "./calendario";
 import { verbasDaResilicao, type VerbasDaResilicao } from "./professor";
 import { INSS_CONTRIBUINTE_INDIVIDUAL } from "./categorias";
@@ -90,6 +91,8 @@ export type ExemplosDoMotor = {
   licencaPremio: CalculoDaPessoa;
   /** O intermitente a R$ 20,00/h convocado por 40 h numa semana do mês (funcionalidade-759). */
   intermitente: CalculoDaPessoa;
+  /** O mensalista afastado por acidente do trabalho desde o 1º dia do mês anterior: o INSS paga o mês inteiro (funcionalidade-864). */
+  acidente: CalculoDaPessoa;
   /** O professor de 20 aulas por semana a R$ 30,00, com 5% de hora-atividade, que passa a 12 aulas no 1º dia do mês (funcionalidade-773). */
   professor: CalculoDaPessoa;
   /** As verbas da parte reduzida do professor (8 aulas), com aviso prévio. */
@@ -320,6 +323,12 @@ export function calcularExemplos(competencia: string, tabelas: TabelasDaCompeten
       vinculo: { ...VINCULO, categoria: "111", tipoSalario: "HORISTA", salarioBase: 20 },
       eventos: [],
       convocacoes: [{ inicio: `${competencia}-04`, fim: `${competencia}-10`, horas: 40 }],
+    }),
+    acidente: calcularMesDaCategoria({
+      ...base,
+      vinculo: VINCULO,
+      eventos: [],
+      afastamentos: afastamentosNoMes([{ motivo: "01", inicio: `${base.mes === 1 ? base.ano - 1 : base.ano}-${String(base.mes === 1 ? 12 : base.mes - 1).padStart(2, "0")}-01`, fim: null }], base.ano, base.mes),
     }),
     ...professorComResilicao(base),
   };
@@ -552,6 +561,17 @@ export const FORMULAS: readonly Formula[] = [
       ...linha(x.intermitente, "TERCO_INTERMITENTE"),
       ...linha(x.intermitente, "DECIMO_INTERMITENTE"),
     ],
+  },
+  {
+    id: "fgts-no-acidente",
+    tema: "MENSAL",
+    nome: "FGTS no afastamento por acidente do trabalho",
+    conta: "Base do FGTS = (salário + adicionais fixos) ÷ 30 × dias do afastamento pagos pelo INSS; FGTS = 8% da base do mês, somada a essa.",
+    detalhe: "Só no motivo 01 da Tabela 18 (acidente ou doença do trabalho): na doença comum (03) o FGTS para do 16º dia em diante. Convertida a doença em acidente (DP 2 › eSocial), a folha dos meses do afastamento passa a ter a base ao ser recalculada. A rubrica é informativa: não entra no líquido nem no INSS.",
+    baseLegal: "Lei 8.036/1990, art. 15, § 5º; Decreto 99.684/1990, art. 28, II",
+    papeis: ["BASE_FGTS_ACIDENTE"],
+    funcao: "baseDoFgtsNoAcidente (doencaEmAcidente.ts) · calcularMes (mensal.ts)",
+    exemplo: (x) => [...linha(x.acidente, "SALARIO"), ...linha(x.acidente, "BASE_FGTS_ACIDENTE"), ...linha(x.acidente, "FGTS")],
   },
   {
     id: "professor-hora-aula",

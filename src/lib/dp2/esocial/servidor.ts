@@ -4,6 +4,7 @@
 // mesmo assunto (mesmo tipo, empresa e referência).
 
 import { tomadorNoMes, type TipoDeAlocacao } from "../alocacao";
+import { afastamentosDosXml } from "../afastamentos";
 import { lotacaoDoTomador } from "./leiaute";
 import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
@@ -389,6 +390,45 @@ export async function gerarAfastamento(tenantId: string, personId: string, a: Af
   if (!v) return { ok: false, erro: SEM_CONTRATO };
   const ev = eventoS2230(v.empregador, v.t, a, v.novoId);
   return { ok: true, ...(await guardar(tenantId, v.companyId, null, userId, [ev])) };
+}
+
+/**
+ * Converte o afastamento por doença (03) em acidente do trabalho (01)
+ * (funcionalidade-864): o S-2230 do início sai de novo com o motivo 01 — como
+ * retificação do aceito (indRetif 2, com o recibo) ou no lugar do que ainda não
+ * foi enviado.
+ */
+export async function gerarConversaoEmAcidente(
+  tenantId: string,
+  eventoId: string,
+  observacao: string,
+  userId: string
+): Promise<
+  | { ok: true; total: number; prontos: number; comPendencia: number; personId: string; companyId: string; afastamento: { inicio: string; fim: string | null }; retificacao: boolean }
+  | { ok: false; erro: string }
+> {
+  const prisma = getPrisma();
+  const ev = await prisma.dp2EventoEsocial.findFirst({ where: { id: eventoId, tenantId, tipo: "S-2230" }, select: { id: true, personId: true, situacao: true, recibo: true, xml: true, createdAt: true } });
+  if (!ev?.personId) return { ok: false, erro: "Afastamento não encontrado." };
+  const [lido] = afastamentosDosXml([ev.xml]);
+  if (!lido) return { ok: false, erro: "Não deu para ler o afastamento do S-2230." };
+  // Vale o motivo mais recente do mesmo início (um S-2230 posterior pode ter informado o fim).
+  const doMesmoInicio = await prisma.dp2EventoEsocial.findMany({
+    where: { tenantId, tipo: "S-2230", personId: ev.personId, situacao: { not: "REJEITADO" } },
+    orderBy: { createdAt: "asc" },
+    select: { xml: true },
+  });
+  const atual = afastamentosDosXml(doMesmoInicio.map((x) => x.xml)).find((a) => a.inicio === lido.inicio);
+  if (!atual || atual.motivo !== "03") return { ok: false, erro: "Só o afastamento por doença (motivo 03) se converte em acidente do trabalho." };
+  if (ev.situacao === "ENVIADO") return { ok: false, erro: "O S-2230 foi enviado e ainda não tem recibo: registre o recibo antes de converter." };
+  const aceito = ev.situacao === "ACEITO";
+  if (aceito && !ev.recibo) return { ok: false, erro: "O S-2230 aceito está sem o número do recibo: registre o recibo antes de converter." };
+  if (!aceito && ev.situacao !== "PENDENCIA" && ev.situacao !== "PRONTO") return { ok: false, erro: "Este S-2230 já foi retificado ou excluído: converta o mais recente." };
+  const v = await doVinculo(tenantId, ev.personId, lido.inicio.slice(0, 7));
+  if (!v) return { ok: false, erro: SEM_CONTRATO };
+  const novo = eventoS2230(v.empregador, v.t, { motivo: "01", inicio: lido.inicio, fim: atual.fim, observacao }, v.novoId, aceito ? ev.recibo : null);
+  const r = await guardar(tenantId, v.companyId, null, userId, [{ ...novo, alvoId: aceito ? ev.id : null }]);
+  return { ok: true, ...r, personId: ev.personId, companyId: v.companyId, afastamento: { inicio: lido.inicio, fim: atual.fim }, retificacao: aceito };
 }
 
 /** O S-2298 de quem foi desligado e volta (funcionalidade-756). */
