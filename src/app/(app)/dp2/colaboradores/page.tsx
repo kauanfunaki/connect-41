@@ -1,3 +1,4 @@
+import { ImportarColaboradores } from "@/components/dp2/ImportarColaboradores";
 import Link from "next/link";
 import { NOME_DA_ALOCACAO, rotuloDoTomador, type TipoDeAlocacao } from "@/lib/dp2/alocacao";
 import { situacaoDoCa } from "@/lib/dp2/sst";
@@ -1800,6 +1801,8 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           </div>
         </Secao>
       )}
+
+      {tela.podeAgir && <ImportarColaboradores companyId={tela.empresa.id} />}
 
       {pessoas.length > 0 && (
         <Secao
