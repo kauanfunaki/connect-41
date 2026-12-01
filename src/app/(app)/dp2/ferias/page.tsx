@@ -92,7 +92,8 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
         <Aviso tom="perigo">{c.erro}</Aviso>
       ) : (
         <Secao
-          titulo={`Férias de ${pessoa.name}`}
+          titulo={`Simulação das férias de ${pessoa.name}`}
+          acao={<Selo tom="atencao">Simulação: nada gravado</Selo>}
           apoio={`De ${formatCalendarDate(new Date(`${inicio}T00:00:00.000Z`))} a ${formatCalendarDate(c.fim)}. Pagar até ${formatCalendarDate(c.pagamentoAte)}. FGTS ${brl(c.fgts)}.`}
         >
           <ul className="text-fs-2 text-fg-muted mb-4 space-y-0.5">
@@ -153,7 +154,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
         <div className="flex flex-col gap-5">
           {/* A linha de apoio e o "Falta alguém?" viraram o "?" dos campos
               (17/11/2026, melhoria-707). */}
-          <Secao titulo="Calcular férias">
+          <Secao titulo="Simular férias" apoio="A simulação não grava nada: confira o recibo e, se for valer, grave as férias logo abaixo dele (funcionalidade-765).">
             <FormularioDeFiltro className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_0.6fr_0.6fr_0.6fr_auto] items-end">
               <CampoForm label="Colaborador" htmlFor="pessoa" dica="Só aparece quem tem contrato no DP 2, em Colaboradores.">
                 <Select id="pessoa" name="pessoa" defaultValue={pessoa?.id ?? ""} required>
@@ -179,7 +180,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
               <CampoForm label="Faltas" htmlFor="faltas" dica="Faltas injustificadas no período reduzem o direito.">
                 <Input id="faltas" name="faltas" inputMode="numeric" defaultValue={String(faltas)} />
               </CampoForm>
-              <Button type="submit">Calcular</Button>
+              <Button type="submit">Simular</Button>
             </FormularioDeFiltro>
           </Secao>
           {pessoa && (
