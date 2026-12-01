@@ -31,7 +31,13 @@ export function lotacaoDoTomador(cnpj: string): string {
   return `TOM${cnpj.replace(/\D/g, "")}`;
 }
 
-export type TipoDeEvento = "S-1000" | "S-1005" | "S-1010" | "S-1020" | "S-1200" | "S-1210" | "S-1298" | "S-1299" | "S-2200" | "S-2206" | "S-2210" | "S-2220" | "S-2230" | "S-2240" | "S-2298" | "S-2299" | "S-2300" | "S-2306" | "S-2399" | "S-3000";
+export type TipoDeEvento = "S-1000" | "S-1005" | "S-1010" | "S-1020" | "S-1200" | "S-1210" | "S-1298" | "S-1299" | "S-2200" | "S-2206" | "S-2210" | "S-2220" | "S-2230" | "S-2240" | "S-2298" | "S-2299" | "S-2300" | "S-2306" | "S-2399" | "S-3000"
+  // Processos, registro preliminar e cessão (01/12/2026, funcionalidade-756).
+  | "S-1070"
+  | "S-2190"
+  | "S-2231"
+  | "S-2500"
+  | "S-2501";
 
 export const NOME_DO_EVENTO: Record<TipoDeEvento, string> = {
   "S-1000": "Informações do empregador",
@@ -54,6 +60,11 @@ export const NOME_DO_EVENTO: Record<TipoDeEvento, string> = {
   "S-2399": "Término sem vínculo",
   "S-1298": "Reabertura dos periódicos",
   "S-3000": "Exclusão de evento",
+  "S-1070": "Processo administrativo ou judicial",
+  "S-2190": "Registro preliminar do trabalhador",
+  "S-2231": "Cessão ou exercício em outro órgão",
+  "S-2500": "Processo trabalhista",
+  "S-2501": "Tributos do processo trabalhista",
 };
 
 /** O nome do evento no XML e no namespace. */
@@ -78,6 +89,11 @@ export const TAG_DO_EVENTO: Record<TipoDeEvento, string> = {
   "S-2399": "evtTSVTermino",
   "S-1298": "evtReabreEvPer",
   "S-3000": "evtExclusao",
+  "S-1070": "evtTabProcesso",
+  "S-2190": "evtAdmPrelim",
+  "S-2231": "evtCessao",
+  "S-2500": "evtProcTrab",
+  "S-2501": "evtContProc",
 };
 
 /** Grupo do lote: 1 = tabelas, 2 = não periódicos, 3 = periódicos. */
@@ -102,6 +118,11 @@ export const GRUPO_DO_EVENTO: Record<TipoDeEvento, "1" | "2" | "3"> = {
   "S-2399": "2",
   "S-1298": "3",
   "S-3000": "2",
+  "S-1070": "1",
+  "S-2190": "2",
+  "S-2231": "2",
+  "S-2500": "2",
+  "S-2501": "2",
 };
 
 export function namespaceDoEvento(tipo: TipoDeEvento): string {
