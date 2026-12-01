@@ -64,10 +64,54 @@ export const SITUACOES_ABERTAS = ["PENDENCIA", "PRONTO"] as const;
 export async function empregadorDaEmpresa(tenantId: string, companyId: string, iniValid: string): Promise<EmpregadorEsocial | null> {
   const c = await getPrisma().company.findFirst({
     where: { id: companyId, tenantId },
-    select: { name: true, displayName: true, cnpj: true, taxRegimeKind: true, cnaePrincipal: true, dp2Config: true },
+    select: {
+      name: true,
+      displayName: true,
+      cnpj: true,
+      taxRegimeKind: true,
+      cnaePrincipal: true,
+      dp2Config: true,
+      kind: true,
+      cpf: true,
+      addressStreet: true,
+      addressNumber: true,
+      addressComplement: true,
+      neighborhood: true,
+      zipCode: true,
+      codMunicipioIbge: true,
+      stateCode: true,
+    },
   });
   if (!c) return null;
   const cfg = c.dp2Config;
+  // Empregador doméstico (funcionalidade-777): pessoa física com empregado doméstico (categoria 104).
+  const domestico =
+    c.kind === "PESSOA_FISICA" &&
+    (await getPrisma().dp2Vinculo.count({ where: { categoria: "104", person: { tenantId, currentCompanyId: companyId } } })) > 0;
+  if (domestico) {
+    return {
+      cnpj: (c.cpf ?? "").replace(/\D/g, ""),
+      nome: nomeExibicao(c),
+      // Tabela 08: 21 (pessoa física) ou 22 (segurado especial), escolhido na Configuração.
+      classTrib: cfg?.classTrib === "22" ? "22" : "21",
+      cnae: null,
+      ratAliquota: 0.8,
+      fap: 1,
+      fpas: "868",
+      codTercs: "0000",
+      iniValid,
+      domestico: true,
+      enderecoDomestico: {
+        logradouro: c.addressStreet,
+        numero: c.addressNumber,
+        complemento: c.addressComplement,
+        bairro: c.neighborhood,
+        cep: c.zipCode,
+        codMunic: c.codMunicipioIbge,
+        uf: c.stateCode,
+      },
+    };
+  }
   return {
     cnpj: c.cnpj ?? "",
     nome: nomeExibicao(c),
@@ -117,7 +161,8 @@ export async function gerarTabelas(tenantId: string, companyId: string, iniValid
   await garantirRubricas(tenantId);
   const rubricas = await getPrisma().dp2Rubrica.findMany({ where: { tenantId, ativa: true }, orderBy: { codigo: "asc" } });
   const novoId = geradorDeId(empregador.cnpj || "0", new Date());
-  const eventos: EventoGerado[] = [eventoS1000(empregador, novoId), eventoS1005(empregador, novoId), eventoS1020(empregador, novoId)];
+  // O empregador doméstico não tem estabelecimento (S-1005): o eSocial usa o CAEPF do CPF (funcionalidade-777).
+  const eventos: EventoGerado[] = [eventoS1000(empregador, novoId), ...(empregador.domestico ? [] : [eventoS1005(empregador, novoId)]), eventoS1020(empregador, novoId)];
   // Uma lotação por tomador da cessão de mão de obra ou do trabalho temporário (funcionalidade-772).
   const tomadores = new Map<string, string>();
   for (const al of await getPrisma().dp2Alocacao.findMany({ where: { tenantId, companyId }, orderBy: { inicio: "asc" }, select: { tomadorCnpj: true, tomadorNome: true } })) {

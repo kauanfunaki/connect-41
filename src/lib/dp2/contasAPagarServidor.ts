@@ -1,6 +1,8 @@
 // Lança as contas da folha no Contas a pagar da empresa (25/11/2026,
 // funcionalidade-770). As regras moram em contasAPagarDaFolha.ts.
 
+import { ehDomestico } from "./categorias";
+import { daeDoDomestico } from "./domestico";
 import { getPrisma } from "@/lib/prisma";
 import { ondeDaEmpresa } from "@/lib/financeiro/planoDeContas";
 import { apurarCompetencia } from "./apuracao";
@@ -30,8 +32,15 @@ export async function lancarContasDaFolha(tenantId: string, competenciaId: strin
     prisma.financeCategory.findMany({ where: ondeDaEmpresa(tenantId, comp.companyId, { kind: "PAGAR" }), select: { id: true, name: true, companyId: true } }),
   ]);
   if (calculos.length === 0) return { ok: false, erro: "A competência não tem cálculo." };
+  // O doméstico recolhe tudo no DAE do Simples Doméstico, fora da DCTFWeb e da GFD (funcionalidade-777).
+  const categoriaDe = (personId: string) => pessoas.find((p) => p.id === personId)?.dp2Vinculo?.categoria;
+  const daFolha = calculos.filter((c) => !ehDomestico(categoriaDe(c.personId)));
+  const dosDomesticos = calculos.filter((c) => ehDomestico(categoriaDe(c.personId)));
+  const dae = daeDoDomestico(
+    dosDomesticos.map((c) => ({ nome: "", inss: n(c.inss), irrf: n(c.irrf), fgts: n(c.fgts), encargos: c.encargos as unknown as { inssEmpresa: number; rat: number; indenizacaoCompensatoria?: number } }))
+  ).total;
   const apuracao = apurarCompetencia({
-    calculos: calculos.map((c) => ({
+    calculos: daFolha.map((c) => ({
       proventos: n(c.proventos),
       inss: n(c.inss),
       irrf: n(c.irrf),
@@ -49,7 +58,8 @@ export async function lancarContasDaFolha(tenantId: string, competenciaId: strin
     inssARecolher: apuracao.inssARecolher,
     irrfARecolher: apuracao.irrfARecolher,
     pisARecolher: apuracao.pisARecolher,
-    fgts: calculos.reduce((s, c) => s + n(c.fgts), 0),
+    fgts: daFolha.reduce((s, c) => s + n(c.fgts), 0),
+    dae,
   });
   const competence = `${comp.ano}-${String(comp.mes).padStart(2, "0")}`;
   const r = { criadas: [] as TipoDaContaDaFolha[], atualizadas: [] as TipoDaContaDaFolha[], jaPagas: [] as TipoDaContaDaFolha[], semCategoria: [] as TipoDaContaDaFolha[] };
