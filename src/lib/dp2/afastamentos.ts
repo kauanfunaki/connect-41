@@ -10,7 +10,7 @@
 // - outros motivos: o cálculo avisa para o DP conferir o efeito.
 //
 // No acidente do trabalho (01) o FGTS continua sobre o salário que a pessoa
-// receberia: o cálculo avisa para lançar a base (entrega seguinte).
+// receberia: a folha lança a base na rubrica informativa (funcionalidade-864).
 //
 // Puro, sem banco.
 
@@ -80,7 +80,8 @@ export function afastamentosNoMes(afastamentos: readonly AfastamentoDaPessoa[], 
       const fimDaEmpresa = ini + 14 * DIA;
       diasEmpresa = Math.max(0, Math.round((Math.min(ate, fimDaEmpresa) - de) / DIA) + 1);
       diasInss = dias - diasEmpresa;
-      if (a.motivo === "01" && diasInss > 0) alerta = `Afastamento por acidente do trabalho desde ${br(a.inicio)}: o FGTS continua sobre o salário dos ${diasInss} dia(s) pagos pelo INSS. Lance a base do FGTS até o Connect calcular sozinho.`;
+      // O FGTS desses dias sai na rubrica da base do FGTS no acidente (funcionalidade-864).
+      if (a.motivo === "01" && diasInss > 0) alerta = `Afastamento por acidente do trabalho desde ${br(a.inicio)}: o FGTS continua sobre a remuneração dos ${diasInss} dia(s) pagos pelo INSS.`;
     } else if (a.motivo === "06") {
       // Aposentadoria por incapacidade permanente (funcionalidade-763): o contrato fica suspenso (CLT art. 475).
       diasInss = dias;

@@ -1,0 +1,12 @@
+// As frases da auditoria por tema (01/12/2026). Funcionalidade nova põe as
+// frases dela num arquivo desta pasta (um por tema) e uma linha aqui, na ordem
+// alfabética do nome do arquivo: com vários PRs abertos, todos inseriam no
+// mesmo ponto do acoes.ts, e cada merge dava conflito. O acoes.test.ts confere
+// estes códigos junto com os do catálogo.
+
+import type { DescricaoDaAcao } from "../acoes";
+import { ACOES_DP2_DOENCA_EM_ACIDENTE } from "./dp2-doencaEmAcidente";
+
+export const ACOES_POR_TEMA: Readonly<Record<string, DescricaoDaAcao>> = {
+  ...ACOES_DP2_DOENCA_EM_ACIDENTE,
+};

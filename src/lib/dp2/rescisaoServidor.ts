@@ -2,6 +2,8 @@
 // cálculo de uma pessoa a partir das entradas da tela (o mesmo para mostrar,
 // gravar e gerar o S-2299).
 
+import { afastamentosDosXml } from "./afastamentos";
+import { avisoDeEstabilidade } from "./doencaEmAcidente";
 import type { MotivoCanonico } from "@/lib/rescisao/motivos";
 import { getPrisma } from "@/lib/prisma";
 import { calcularRescisaoDoDp2, type CalculoDaRescisao } from "./rescisao";
@@ -72,6 +74,14 @@ export async function calcularRescisaoDaPessoa(
     tabelas: tab.tabelas,
     mediaDoIntermitente,
   });
+  // Estabilidade do acidente do trabalho (funcionalidade-864): o aviso vai com os alertas do cálculo.
+  const s2230 = await getPrisma().dp2EventoEsocial.findMany({
+    where: { tenantId, personId: pessoa.id, tipo: "S-2230", situacao: { not: "REJEITADO" } },
+    orderBy: { createdAt: "asc" },
+    select: { xml: true },
+  });
+  const estabilidade = avisoDeEstabilidade(afastamentosDosXml(s2230.map((x) => x.xml)), e.desligamento);
+  if (estabilidade) calculo.alertas.unshift(estabilidade);
   return { ok: true, calculo, media };
 }
 

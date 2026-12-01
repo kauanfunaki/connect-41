@@ -41,8 +41,9 @@ export type TrabalhadorCompleto = {
 
 export type SindicatoDoVinculo = { cnpj: string | null; mesDataBase: number | null };
 
-export const ideEventoNaoPeriodico = () =>
-  el("ideEvento", [el("indRetif", "1"), el("tpAmb", AMBIENTE), el("procEmi", PROCESSO_DE_EMISSAO), el("verProc", VERSAO_DO_PROCESSO)]);
+/** `retifica`: o recibo do evento aceito que este retifica (indRetif 2). */
+export const ideEventoNaoPeriodico = (retifica: string | null = null) =>
+  el("ideEvento", [el("indRetif", retifica ? "2" : "1"), el("nrRecibo", retifica), el("tpAmb", AMBIENTE), el("procEmi", PROCESSO_DE_EMISSAO), el("verProc", VERSAO_DO_PROCESSO)]);
 
 const ideVinculo = (t: { cpf: string | null; matricula: string | null }) => el("ideVinculo", [el("cpfTrab", digitos(t.cpf)), el("matricula", t.matricula)]);
 
@@ -257,7 +258,7 @@ export const MOTIVOS_DE_AFASTAMENTO: [string, string][] = [
 
 export type Afastamento = { motivo: string; inicio: string; fim: string | null; observacao: string | null };
 
-export function eventoS2230(e: EmpregadorEsocial, t: { personId: string; nome: string; cpf: string | null; matricula: string | null }, a: Afastamento, novoId: GeradorDeId): EventoGerado {
+export function eventoS2230(e: EmpregadorEsocial, t: { personId: string; nome: string; cpf: string | null; matricula: string | null }, a: Afastamento, novoId: GeradorDeId, retifica: string | null = null): EventoGerado {
   const pendencias = [...pendenciasDoEmpregador(e), ...pendenciasDoVinculo(t)];
   if (!/^\d{2}$/.test(a.motivo)) pendencias.push(falta("colaborador", "Informe o motivo do afastamento (Tabela 18, 2 dígitos).", null));
   if (a.fim && a.fim < a.inicio) pendencias.push(falta("colaborador", "O fim do afastamento é antes do início.", null));
@@ -266,7 +267,7 @@ export function eventoS2230(e: EmpregadorEsocial, t: { personId: string; nome: s
   }
   const id = novoId();
   const xml = envelope("S-2230", id, [
-    ideEventoNaoPeriodico(),
+    ideEventoNaoPeriodico(retifica),
     ideEmpregador(e.cnpj),
     ideVinculo(t),
     el("infoAfastamento", [
