@@ -73,7 +73,9 @@ export type PapelDaRubrica =
   | "TERCO_INTERMITENTE"
   | "DECIMO_INTERMITENTE"
   // Afastamento por acidente do trabalho (01/12/2026, funcionalidade-864): só base do FGTS.
-  | "BASE_FGTS_ACIDENTE";
+  | "BASE_FGTS_ACIDENTE"
+  // Empréstimo consignado (01/12/2026, funcionalidade-750): a parcela do contrato, até a margem.
+  | "CONSIGNADO";
 
 /** A rubrica como o motor a recebe. */
 export type RubricaDoMotor = {
@@ -195,6 +197,8 @@ const PADRAO: Padrao[] = [
   { codigo: "090", nome: "FGTS do mês", tipo: "INFORMATIVA", papel: "FGTS", lancamento: "VALOR", incide: "NENHUMA" },
   // Afastamento por acidente do trabalho (funcionalidade-864): a remuneração dos dias pagos pelo INSS, só para o FGTS.
   { codigo: "091", nome: "Base do FGTS no afastamento por acidente", tipo: "INFORMATIVA", papel: "BASE_FGTS_ACIDENTE", lancamento: "VALOR", incide: "SO_FGTS" },
+  // Empréstimo consignado (funcionalidade-750): a parcela do Crédito do Trabalhador, sem incidências (natureza 9253).
+  { codigo: "078", nome: "Empréstimo consignado", tipo: "DESCONTO", papel: "CONSIGNADO", lancamento: "VALOR", incide: "NENHUMA" },
 ];
 
 /** As rubricas que todo escritório ganha no primeiro acesso ao DP 2. */

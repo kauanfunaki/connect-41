@@ -331,7 +331,8 @@ export const MOTIVO_DO_DESLIGAMENTO: Record<MotivoCanonico, string> = {
   ACORDO_MUTUO: "33",
 };
 
-export type VerbaRescisoria = { codigo: string; valor: number };
+/** `descFolha`: o contrato do consignado (funcionalidade-750), tpDesc 1. */
+export type VerbaRescisoria = { codigo: string; valor: number; descFolha?: { instFinanc: string; nrDoc: string } };
 
 export type Desligamento = {
   motivo: MotivoCanonico;
@@ -366,7 +367,15 @@ export function eventoS2299(e: EmpregadorEsocial, t: { personId: string; nome: s
               el("tpInsc", "1"),
               el("nrInsc", digitos(e.cnpj)),
               el("codLotacao", LOTACAO_PADRAO),
-              ...verbas.map((v) => el("detVerbas", [el("codRubr", v.codigo), el("ideTabRubr", TABELA_DE_RUBRICAS), el("vrRubr", decimal(v.valor)), el("indApurIR", "0")])),
+              ...verbas.map((v) =>
+                el("detVerbas", [
+                  el("codRubr", v.codigo),
+                  el("ideTabRubr", TABELA_DE_RUBRICAS),
+                  el("vrRubr", decimal(v.valor)),
+                  el("indApurIR", "0"),
+                  v.descFolha ? el("descFolha", [el("tpDesc", "1"), el("instFinanc", v.descFolha.instFinanc), el("nrDoc", v.descFolha.nrDoc)]) : null,
+                ])
+              ),
             ]),
           ]),
         ]),
@@ -424,5 +433,6 @@ export const PAPEL_DA_VERBA: Record<string, string> = {
   inss_decimo: "INSS_DECIMO",
   irrf_decimo: "IRRF_DECIMO",
   decimo_adiantado: "DECIMO_ADIANTADO",
+  consignado: "CONSIGNADO",
   fgts: "FGTS",
 };

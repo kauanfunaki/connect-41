@@ -1,0 +1,165 @@
+// A seção "Empréstimo consignado" da tela de colaboradores (01/12/2026,
+// funcionalidade-750): os contratos do Crédito do Trabalhador, o cadastro e o
+// relatório do mês por instituição. Componente do servidor num arquivo próprio.
+
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { FormularioDoDp2 } from "@/components/dp2/Formulario";
+import { Button } from "@/components/ui/Button";
+import { CampoForm } from "@/components/ui/CampoForm";
+import { CampoMes } from "@/components/ui/CampoMes";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { Selo } from "@/components/ui/Selo";
+import { getPrisma } from "@/lib/prisma";
+import { brl } from "@/lib/dp2/tela";
+import { parcelaNoMes, saldoDevedor } from "@/lib/dp2/consignado";
+import { cadastrarConsignadoAction, encerrarConsignadoAction } from "@/app/(app)/dp2/acoes/consignado";
+
+const mesBr = (m: string) => m.split("-").reverse().join("/");
+
+export async function Consignados({ tenantId, companyId, podeAgir, pessoas, hoje }: { tenantId: string; companyId: string; podeAgir: boolean; pessoas: { id: string; name: string }[]; hoje: string }) {
+  const contratos = await getPrisma().dp2Consignado.findMany({
+    where: { tenantId, companyId },
+    include: { person: { select: { name: true } } },
+    orderBy: [{ encerrado: "asc" }, { createdAt: "desc" }],
+  });
+  const ano = Number(hoje.slice(0, 4));
+  const mes = Number(hoje.slice(5, 7));
+  const mesAtual = hoje.slice(0, 7);
+
+  return (
+    <Secao
+      titulo="Empréstimo consignado"
+      apoio="Os contratos do Crédito do Trabalhador (eConsignado). A parcela desconta sozinha na folha de cada mês, até 35% da remuneração disponível; vai no S-1200 com o banco e o contrato, e o valor entra na guia do FGTS Digital. Na rescisão, o saldo desconta até 35% do líquido das verbas."
+    >
+      {contratos.length === 0 ? (
+        <p className="text-fs-3 text-fg-muted">Nenhum contrato cadastrado nesta empresa.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] text-fs-3">
+            <thead>
+              <tr>
+                <th className={TH}>Colaborador</th>
+                <th className={TH}>Instituição</th>
+                <th className={TH}>Contrato</th>
+                <th className={TH_NUM}>Parcela</th>
+                <th className={TH}>Neste mês</th>
+                <th className={TH_NUM}>Saldo</th>
+                <th className={TH} />
+              </tr>
+            </thead>
+            <tbody>
+              {contratos.map((c) => {
+                const contrato = { id: c.id, instituicao: c.instituicao, nomeDaInstituicao: c.nomeDaInstituicao, contrato: c.contrato, valorParcela: Number(c.valorParcela), parcelas: c.parcelas, primeira: c.primeira, encerrado: c.encerrado };
+                const p = parcelaNoMes(contrato, ano, mes);
+                const saldo = saldoDevedor(contrato, ano, mes);
+                return (
+                  <tr key={c.id} className={TR}>
+                    <td className={TD}>{c.person.name}</td>
+                    <td className={TD}>
+                      {c.instituicao} · {c.nomeDaInstituicao}
+                    </td>
+                    <td className={TD}>{c.contrato}</td>
+                    <td className={TD_NUM}>
+                      {brl(Number(c.valorParcela))} × {c.parcelas}
+                    </td>
+                    <td className={TD}>
+                      {c.encerrado ? (
+                        <Selo tom="neutro">encerrado</Selo>
+                      ) : p ? (
+                        `parcela ${p.numero} de ${c.parcelas}`
+                      ) : c.primeira > mesAtual ? (
+                        `começa em ${mesBr(c.primeira)}`
+                      ) : (
+                        <Selo tom="sucesso">quitado</Selo>
+                      )}
+                    </td>
+                    <td className={TD_NUM}>{saldo.valor > 0 ? brl(saldo.valor) : "—"}</td>
+                    <td className={`${TD} text-right`}>
+                      {podeAgir && (
+                        <div className="flex justify-end gap-1">
+                          {!c.encerrado && (
+                            <FormularioDoDp2
+                              acao={encerrarConsignadoAction}
+                              rotulo="Encerrar"
+                              rotuloEnviando="Encerrando…"
+                              variante="ghost"
+                              tamanho="xs"
+                              confirmar={{ titulo: "Encerrar este contrato?", texto: "Quitado antes do prazo ou cancelado pela instituição: a parcela deixa de descontar nas próximas folhas.", rotulo: "Encerrar" }}
+                            >
+                              <input type="hidden" name="consignadoId" value={c.id} />
+                            </FormularioDoDp2>
+                          )}
+                          <FormularioDoDp2
+                            acao={encerrarConsignadoAction}
+                            rotulo="Excluir"
+                            rotuloEnviando="Excluindo…"
+                            variante="ghost"
+                            tamanho="xs"
+                            confirmar={{ titulo: "Excluir este contrato?", texto: "Para o cadastrado por engano. As folhas já calculadas guardam o desconto feito.", rotulo: "Excluir" }}
+                          >
+                            <input type="hidden" name="consignadoId" value={c.id} />
+                            <input type="hidden" name="como" value="excluir" />
+                          </FormularioDoDp2>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="mt-5 grid gap-6 lg:grid-cols-[2fr_1fr]">
+        {podeAgir && pessoas.length > 0 && (
+          <FormularioDoDp2 acao={cadastrarConsignadoAction} rotulo="Cadastrar contrato" rotuloEnviando="Cadastrando…" variante="secondary" tamanho="sm" className="grid gap-3 sm:grid-cols-3 items-end">
+            <input type="hidden" name="companyId" value={companyId} />
+            <CampoForm label="Colaborador" htmlFor="cons-pessoa" className="sm:col-span-3">
+              <Select id="cons-pessoa" name="personId" defaultValue="" required>
+                <option value="" disabled>
+                  Escolha…
+                </option>
+                {pessoas.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </Select>
+            </CampoForm>
+            <CampoForm label="Banco (código)" htmlFor="cons-banco">
+              <Input id="cons-banco" name="instituicao" inputMode="numeric" maxLength={3} placeholder="001" required />
+            </CampoForm>
+            <CampoForm label="Instituição" htmlFor="cons-nome">
+              <Input id="cons-nome" name="nomeDaInstituicao" maxLength={80} placeholder="Banco do Brasil" required />
+            </CampoForm>
+            <CampoForm label="Contrato" htmlFor="cons-contrato">
+              <Input id="cons-contrato" name="contrato" maxLength={40} required />
+            </CampoForm>
+            <CampoForm label="Parcela (R$)" htmlFor="cons-parcela">
+              <Input id="cons-parcela" name="valorParcela" inputMode="decimal" placeholder="0,00" required />
+            </CampoForm>
+            <CampoForm label="Parcelas" htmlFor="cons-parcelas">
+              <Input id="cons-parcelas" name="parcelas" inputMode="numeric" placeholder="24" required />
+            </CampoForm>
+            <CampoForm label="1ª parcela em" htmlFor="cons-primeira">
+              <CampoMes id="cons-primeira" name="primeira" defaultValue={mesAtual} />
+            </CampoForm>
+          </FormularioDoDp2>
+        )}
+        <form action="/api/dp2/consignado" method="get" target="_blank" className="flex flex-col gap-3">
+          <h3 className="text-fs-3 font-semibold text-fg">Relatório do mês por instituição</h3>
+          <input type="hidden" name="empresa" value={companyId} />
+          <CampoForm label="Competência" htmlFor="cons-relatorio">
+            <CampoMes id="cons-relatorio" name="mes" defaultValue={mesAtual} />
+          </CampoForm>
+          <p className="text-fs-2 text-fg-muted">O que a folha calculada descontou de cada contrato, para conferir com a guia do FGTS Digital.</p>
+          <Button type="submit" variant="secondary" size="sm">
+            Baixar (Excel)
+          </Button>
+        </form>
+      </div>
+    </Secao>
+  );
+}
