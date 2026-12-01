@@ -15,7 +15,7 @@ import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { getPrisma } from "@/lib/prisma";
 import { NOME_DA_SITUACAO_DO_PERIODO, periodoSugerido, type SituacaoDoPeriodo } from "@/lib/dp2/periodosDeFerias";
-import { excluirFeriasAction, gravarFeriasAction } from "../actions";
+import { acertarPagamentoDasFeriasAction, excluirFeriasAction, gravarFeriasAction } from "../actions";
 import { Recibo } from "@/components/dp2/Recibo";
 import { formatCalendarDate } from "@/lib/format";
 import { semVinculo } from "@/lib/dp2/categorias";
@@ -275,6 +275,29 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
                   </tbody>
                 </table>
               </div>
+            )}
+            {/* Acerto da data de pagamento do recibo (melhoria-866). */}
+            {tela.podeAgir && gravadas.length > 0 && (
+              <FormularioDoDp2 acao={acertarPagamentoDasFeriasAction} rotulo="Acertar a data" rotuloEnviando="Acertando…" variante="secondary" tamanho="sm" className="mt-4 flex flex-wrap items-end gap-3">
+                <CampoForm label="Férias" htmlFor="acertoferiasId">
+                  <Select id="acertoferiasId" name="feriasId" defaultValue="" required>
+                    <option value="" disabled>
+                      Escolha…
+                    </option>
+                    {gravadas.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.person.name} · gozo em {formatCalendarDate(g.inicioGozo)} · pago em {formatCalendarDate(g.dataPagamento)}
+                      </option>
+                    ))}
+                  </Select>
+                </CampoForm>
+                <CampoForm label="Nova data do pagamento" htmlFor="acertoDataPagamento">
+                  <CampoData id="acertoDataPagamento" name="dataPagamento" required />
+                </CampoForm>
+                <CampoForm label="Motivo" htmlFor="acertoMotivo">
+                  <Input id="acertoMotivo" name="motivo" placeholder="Ex.: pago no dia seguinte" className="w-64" required />
+                </CampoForm>
+              </FormularioDoDp2>
             )}
           </Secao>
         </div>

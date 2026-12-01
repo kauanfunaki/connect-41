@@ -7413,6 +7413,9 @@ model Dp2Competencia {
   fechadaPorId String?
   /// Os totais do último cálculo (proventos, líquido, encargos…), para as listas.
   totais       Json?
+  /// A data em que a folha foi paga, acertada depois do cálculo (melhoria-866).
+  /// Nula = a da Configuração da empresa. Vai no dtPgto do S-1210.
+  dataPagamento DateTime? @db.Date
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -7553,6 +7556,8 @@ model Dp2Rescisao {
   alertas          Json
   /// O S-2299 gerado a partir desta rescisão (Dp2EventoEsocial).
   eventoEsocialId  String?
+  /// Quando a rescisão foi paga (melhoria-866). Nula = o prazo, 10 dias do término.
+  dataPagamento    DateTime? @db.Date
   criadoPorId      String?
   createdAt        DateTime  @default(now())
 

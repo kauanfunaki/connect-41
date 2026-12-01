@@ -20,6 +20,7 @@ import { lerAmbiente, lerEntregaDeEpi, lerEpi, lerMedico } from "@/lib/dp2/sst";
 import { lerReajuste, preverReajuste } from "@/lib/dp2/reajuste";
 import { lerOcorrencia } from "@/lib/dp2/ocorrencias";
 import { dataDePagamento } from "@/lib/dp2/parametrosDaEmpresa";
+import { dataBr, enviadosComOutraData, lerAcerto, pendenciasDepoisDoAcerto, prazoDaRescisao, S1210_A_ENVIAR, trocarDtPgto } from "@/lib/dp2/dataDePagamento";
 import { aplicarPerfil, dadosDoPerfil, lerArredondamento, lerCprb, lerPagamento as lerPagamentoDaFolha, podeCentralizar } from "@/lib/dp2/parametrosDaEmpresa";
 import { lerCargoOuFuncao } from "@/lib/dp2/cargosEFuncoes";
 import { FAIXAS_ETARIAS, faixasGravadas, lerPeriodoDaAdesao, lerPlano, valorDoBeneficiario } from "@/lib/dp2/planoDeSaude";
@@ -266,6 +267,112 @@ export async function reabrirCompetenciaAction(_: EstadoDoDp2, fd: FormData): Pr
   revalidarCompetencia(id);
   if (reabertura?.ok) revalidatePath("/dp2/esocial");
   return { ok: true, texto: reabertura?.ok ? "Competência reaberta, com o S-1298 pronto na fila do eSocial." : "Competência reaberta." };
+}
+
+// ─── Acerto da data de pagamento (01/12/2026, melhoria-866) ─────────────────
+
+/**
+ * Acerta a data em que a folha calculada foi paga, com o motivo: grava na
+ * competência, troca a data nos S-1210 ainda não enviados e avisa dos já
+ * enviados com outra data, que pedem retificação.
+ */
+export async function acertarDataDePagamentoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_competencia", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const id = texto(fd, "competenciaId");
+  const r0 = await competenciaEditavel(a, id);
+  if ("erro" in r0) return erro(r0.erro!);
+  const comp = r0.comp;
+  if (comp.situacao === "ABERTA" && !comp.calculadaEm) return erro("Calcule a folha antes de acertar a data do pagamento.");
+  const lido = lerAcerto({ data: texto(fd, "dataPagamento"), motivo: texto(fd, "motivo") });
+  if (!lido.ok) return erro(lido.erro);
+  const prisma = getPrisma();
+  const anterior = comp.dataPagamento ? comp.dataPagamento.toISOString().slice(0, 10) : null;
+  const s1210 = await prisma.dp2EventoEsocial.findMany({
+    where: { tenantId: a.tenantId, competenciaId: id, tipo: "S-1210" },
+    select: { id: true, situacao: true, xml: true, pendencias: true },
+  });
+  const aTrocar = s1210.filter((e) => (S1210_A_ENVIAR as readonly string[]).includes(e.situacao));
+  await prisma.$transaction(async (tx) => {
+    await tx.dp2Competencia.update({ where: { id }, data: { dataPagamento: new Date(`${lido.data}T00:00:00.000Z`) } });
+    for (const e of aTrocar) {
+      const depois = pendenciasDepoisDoAcerto((Array.isArray(e.pendencias) ? e.pendencias : []) as { texto: string; bloqueia: boolean }[]);
+      await tx.dp2EventoEsocial.update({
+        where: { id: e.id },
+        data: { xml: trocarDtPgto(e.xml, lido.data), pendencias: depois.pendencias as unknown as Prisma.InputJsonValue, situacao: depois.situacao },
+      });
+    }
+  });
+  const enviados = enviadosComOutraData(s1210, lido.data);
+  await logAudit({
+    tenantId: a.tenantId,
+    userId: a.userId,
+    action: "folha.data_pagamento_acertada",
+    entityType: "Dp2Competencia",
+    entityId: id,
+    metadata: { anterior, nova: lido.data, motivo: lido.motivo, s1210Trocados: aTrocar.length, s1210ARetificar: enviados.length },
+  });
+  revalidarCompetencia(id);
+  revalidatePath("/dp2/esocial");
+  const partes = [`Data do pagamento acertada para ${dataBr(lido.data)}.`];
+  if (aTrocar.length) partes.push(`${aTrocar.length} S-1210 ainda não enviado(s) já saem com a data nova.`);
+  if (enviados.length) partes.push(`${enviados.length} S-1210 já enviado(s) com outra data: é preciso retificar.`);
+  return { ok: true, texto: partes.join(" ") };
+}
+
+/** Acerta a data de pagamento do recibo de férias gravado, com o motivo. */
+export async function acertarPagamentoDasFeriasAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_ferias", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const prisma = getPrisma();
+  const f = await prisma.dp2Ferias.findFirst({ where: { id: texto(fd, "feriasId"), tenantId: a.tenantId }, include: { person: { select: { name: true } } } });
+  if (!f) return erro("Férias não encontradas.");
+  const recusa = await empresaDoEscritorio(a, f.companyId);
+  if (recusa) return erro(recusa);
+  const lido = lerAcerto({ data: texto(fd, "dataPagamento"), motivo: texto(fd, "motivo") });
+  if (!lido.ok) return erro(lido.erro);
+  const nova = new Date(`${lido.data}T00:00:00.000Z`);
+  await prisma.dp2Ferias.update({ where: { id: f.id }, data: { dataPagamento: nova } });
+  await logAudit({
+    tenantId: a.tenantId,
+    userId: a.userId,
+    action: "folha.data_pagamento_ferias",
+    entityType: "Dp2Ferias",
+    entityId: f.id,
+    metadata: { pessoa: f.person.name, anterior: f.dataPagamento.toISOString().slice(0, 10), nova: lido.data, motivo: lido.motivo },
+  });
+  revalidatePath("/dp2/ferias");
+  // CLT art. 145: o pagamento das férias vai até 2 dias antes do início do gozo.
+  const limite = new Date(f.inicioGozo.getTime() - 2 * 86_400_000);
+  const aviso = nova.getTime() > limite.getTime() ? " Atenção: ficou depois do prazo (2 dias antes do início, CLT art. 145)." : "";
+  return { ok: true, texto: `Pagamento das férias de ${f.person.name} acertado para ${dataBr(lido.data)}.${aviso}` };
+}
+
+/** Acerta a data em que a rescisão foi paga, com o motivo. */
+export async function acertarPagamentoDaRescisaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_rescisoes", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const prisma = getPrisma();
+  const r = await prisma.dp2Rescisao.findFirst({ where: { id: texto(fd, "rescisaoId"), tenantId: a.tenantId }, include: { person: { select: { name: true } } } });
+  if (!r) return erro("Rescisão não encontrada.");
+  const recusa = await empresaDoEscritorio(a, r.companyId);
+  if (recusa) return erro(recusa);
+  const lido = lerAcerto({ data: texto(fd, "dataPagamento"), motivo: texto(fd, "motivo") });
+  if (!lido.ok) return erro(lido.erro);
+  const desligamento = r.desligamento.toISOString().slice(0, 10);
+  if (lido.data < desligamento) return erro("A rescisão não pode ser paga antes do desligamento.");
+  await prisma.dp2Rescisao.update({ where: { id: r.id }, data: { dataPagamento: new Date(`${lido.data}T00:00:00.000Z`) } });
+  await logAudit({
+    tenantId: a.tenantId,
+    userId: a.userId,
+    action: "folha.data_pagamento_rescisao",
+    entityType: "Dp2Rescisao",
+    entityId: r.id,
+    metadata: { pessoa: r.person.name, anterior: r.dataPagamento ? r.dataPagamento.toISOString().slice(0, 10) : null, nova: lido.data, motivo: lido.motivo },
+  });
+  revalidatePath("/dp2/rescisoes");
+  const aviso = lido.data > prazoDaRescisao(desligamento) ? " Atenção: ficou depois do prazo de 10 dias (CLT art. 477, § 6º), o que gera a multa do § 8º." : "";
+  return { ok: true, texto: `Pagamento da rescisão de ${r.person.name} acertado para ${dataBr(lido.data)}.${aviso}` };
 }
 
 // ─── Eventos do mês ─────────────────────────────────────────────────────────
@@ -3183,11 +3290,13 @@ export async function gerarPeriodicosEsocialAction(_: EstadoDoDp2, fd: FormData)
   const a = await acesso("dp2_esocial", "agir");
   if (!a) return SEM_PERMISSAO;
   const competenciaId = texto(fd, "competenciaId");
-  const comp = await getPrisma().dp2Competencia.findFirst({ where: { id: competenciaId, tenantId: a.tenantId }, select: { companyId: true, ano: true, mes: true, tipo: true } });
+  const comp = await getPrisma().dp2Competencia.findFirst({ where: { id: competenciaId, tenantId: a.tenantId }, select: { companyId: true, ano: true, mes: true, tipo: true, dataPagamento: true } });
   if (!comp) return erro("Competência não encontrada.");
   const recusa = await recusaDoFoco(a.ctx, [comp.companyId]);
   if (recusa) return erro(recusa);
   let dtPgto = texto(fd, "dtPgto");
+  // Sem data informada, a acertada na competência (melhoria-866).
+  if (!dtPgto && comp.dataPagamento) dtPgto = comp.dataPagamento.toISOString().slice(0, 10);
   // Sem data informada, a da empresa (parâmetro da folha, funcionalidade-758), na folha mensal.
   if (!dtPgto && comp.tipo === "MENSAL") {
     const pagamento = (await configDaEmpresa(a.tenantId, comp.companyId)).parametros.pagamento;
