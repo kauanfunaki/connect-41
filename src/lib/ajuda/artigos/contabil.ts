@@ -105,7 +105,8 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como acompanhar o trabalho das empresas",
         passos: [
-          "A aba “Painel” mostra a carteira do escritório na competência: em cada empresa, as transações importadas, as classificadas, as pendências, os erros e o valor pendente, com as de mais pendências primeiro. Clique na empresa para abri-la.",
+          "A aba “Painel” mostra a carteira do escritório na competência: em cada empresa, as transações importadas, as classificadas, as pendências, os erros e o valor pendente, com as de mais pendências primeiro. Clique na empresa para passar a trabalhar nela.",
+          "A empresa se escolhe na faixa “Trabalhando em”, no alto da tela, como nas outras telas do Connect: as abas de empresas da faixa trocam a empresa aberta sem sair da aba do Contábil Core.",
           "Abaixo, os números da empresa aberta: as transações com e sem lançamento, a classificação por conta bancária e a atividade dos últimos meses.",
           "Na aba “NEO”, em “Conflitos e qualidade”, veja quantas classificações por regra tiveram a conta diferente da que a contraparte daria, os pares de contas e os maiores casos.",
         ],
@@ -172,7 +173,7 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
       "Desfazer a classificação de uma transação solta as notas e os comprovantes associados a ela; a nota volta para pendente.",
       "O PDF da fatura é lido pelo texto (data, descrição, parcela e valor) e conferido com o total declarado. A IA só entra quando o layout não é reconhecido, e para o PDF escaneado na revisão; vem desligada, e quem coordena liga em Configurações › “Leitura de documentos por IA”. Desligada, importe o CSV ou lance os gastos à mão.",
       "Se a classificação do pagamento mudar no NEO depois da distribuição aplicada, desfazer pede para “preservar a classificação atual”: o controle da fatura é encerrado sem mexer no que o NEO tem.",
-      "No ConcilPro vai o Razão de fornecedores (Excel ou PDF). O processamento roda em segundo plano: cada fornecedor sai com o total de compras e de pagamentos, o valor a pagar e a conciliação FIFO (os pagamentos abatem as notas mais antigas). Prefira o Excel: a leitura é exata e não usa IA. No PDF, o bloco que a leitura pelas colunas não fecha vai à IA, que vem desligada (Configurações › “Leitura de documentos por IA”); desligada, ele fica de fora e a tela avisa.",
+      "Na aba “Conciliação”, em “Razão de fornecedores” (o antigo ConcilPro), vai o Razão de fornecedores (Excel ou PDF). O processamento roda em segundo plano: cada fornecedor sai com o total de compras e de pagamentos, o valor a pagar e a conciliação FIFO (os pagamentos abatem as notas mais antigas). Prefira o Excel: a leitura é exata e não usa IA. No PDF, o bloco que a leitura pelas colunas não fecha vai à IA, que vem desligada (Configurações › “Leitura de documentos por IA”); desligada, ele fica de fora e a tela avisa.",
       "Enviar de novo o mesmo Razão que terminou com erro, ou que não trouxe nenhum fornecedor, processa de novo. O que já foi concluído com fornecedores é recusado.",
     ],
   },

@@ -1569,3 +1569,44 @@ node scripts/local/com-banco-local.mjs npx tsx --require ./scripts/contabil-core
 **Conferência com arquivos reais** (IA desligada, só contagens, nada no git): os 162 PDFs e planilhas de Downloads (até 3 MB) processados do envio ao gravado, no original (pelo `_processar_arquivo_background`, no SQLite com as regras do PostgreSQL) e no porte (`lerRazaoDeFornecedores` e `gravacaoDoRazao`), **todos iguais**: 8 com fornecedores (241 fornecedores e 14.721 lançamentos, iguais campo a campo, com a conciliação FIFO e a posição), 109 CONCLUIDO sem fornecedores e 45 ERRO (aqui com a frase da recusa do leitor; lá com a genérica).
 
 - **Achado no porte da D3a, corrigido:** dois PDFs reais (que não são Razão) derrubavam a leitura no porte e não no original. O histórico repetido com hífen ("FÉRIAS - PERÍODO …") ia para uma expressão regular com a flag `u`, em que o hífen escapado (`\-`, o `re.escape` do Python) é erro de sintaxe. `escaparRegex` (`concilpro/leitor.ts`) não escapa mais o hífen (fora de uma classe ele não precisa). O gabarito da D3a continua igual (nenhum caso tinha hífen repetido), e o teste novo está em `servico.test.ts`.
+
+## Correções do teste em produção (01/12/2026)
+
+Branch `fix/contabil-core-cartoes-e-regras`. O teste de telas em produção, na empresa [demo], achou dois defeitos.
+
+- **Cartões: remover cartão, remover gasto e desvincular pagamento davam "Empresa não informada."**
+  - A tela manda `{ empresa }` no corpo do DELETE, como nas outras abas.
+  - `escritaJson` (`cartoes/rotaDosCartoes.ts`) ignorava o corpo quando o método era DELETE.
+  - Os testes da rota passavam a empresa na URL e não pegavam o defeito.
+  - Agora o corpo é lido em todos os métodos, e a URL continua valendo. Teste novo em `cartoes/route.test.ts`.
+- **Regra inativa com a conta excluída.**
+  - `excluirConta` só conta as regras e as contrapartes ativas, como o original. Por isso a conta de uma regra inativa sai do plano.
+  - Reativar essa regra fazia o NEO lançar numa conta excluída.
+  - Agora `mudarAtivaDaRegra(true)` recusa: "A conta contábil desta regra foi excluída do plano. Cadastre uma regra nova com outra conta."
+  - O NEO só carrega as regras e as contrapartes cuja conta está viva.
+  - A aba Regras mostra "Conta excluída" e não oferece "Reativar".
+  - Ensaio novo em `ensaio-servicos.ts`.
+
+### A empresa vem da faixa "Trabalhando em" (01/12/2026)
+
+O Contábil Core passa a escolher a empresa como as outras telas de operação (SPED do Contábil, SPED Fiscal e Gerar SPED Contribuições).
+
+- **Seletor próprio removido.** O `SeletorDeEmpresa` saiu da tela. A empresa se escolhe só na faixa "Trabalhando em", e as abas de empresas da faixa trocam a empresa sem sair da aba aberta do Contábil Core.
+- **Registro na faixa.** `/contabil-core` entrou em `TELAS_DO_FOCO` e `contabil_core` em `MODULOS_DO_FOCO`. Com isso, a chave "Trabalhar numa empresa por vez" do setor vale para ele.
+- **Escolha da empresa.** A página escolhe pela regra do Connect: `escolherEmpresaDaTela` com `comFoco`.
+  - A faixa fala em empresas do cadastro (`Company`), e a do Contábil Core é a ligada a ela.
+  - O `?empresa=` dos links internos continua sendo o id da empresa do Contábil Core. Antes da escolha, ele vira o id do cadastro.
+  - Assim, o link de outra empresa (a carteira do Painel) mostra o aviso padrão: "O endereço pedia …, mas você está trabalhando em …", com o botão "Trabalhar em …".
+- **Nunca abre na primeira empresa.** Antes, sem `?empresa=`, a tela abria na primeira da lista. Agora, sem empresa escolhida, mostra o "Escolha uma empresa" do Connect e a carteira do escritório embaixo.
+- **Empresa fora do Contábil Core.** Com a faixa numa empresa que não está no Contábil Core, a tela diz isso. Para quem coordena, oferece "Pôr empresa" já com a empresa da faixa.
+- **Empresa no rodapé dos formulários.** A tela inteira fica dentro de `EmpresaDaTela`, então os formulários mostram em que empresa o registro vai cair.
+- **Teste de regressão.** `telasDoFoco.test.ts` ganhou a página.
+
+### O Razão de fornecedores volta para dentro da Conciliação (01/12/2026)
+
+No original, o ConcilPro é a aba interna "Razão de Fornecedores" da tela **Conciliação Bancária**, ao lado de "Razão × Extrato" e "Conciliação do Financeiro". A D3b tinha posto ele numa aba própria, "ConcilPro", que o time não reconhecia.
+
+- **A aba "ConcilPro" saiu.** Na aba **Conciliação**, ele virou a terceira vista, "Razão de fornecedores" (`vista=fornecedores`), depois de "Razão × extrato", que continua sendo a que abre, e de "Conciliação do financeiro".
+- **Não precisa de conta bancária.** A vista abre mesmo sem conta bancária cadastrada, porque não usa conta.
+- **Endereço antigo.** O `aba=concilpro` redireciona para a vista nova, mantendo a empresa e o mês.
+- **Textos atualizados.** A ajuda e o texto de Configurações › "Leitura de documentos por IA" agora falam em "Conciliação › Razão de fornecedores".

@@ -152,7 +152,9 @@ export async function escritaJson<K extends string, T>(
   if (a.recusa) return a.recusa;
   const ids = idsDoCaminho(await params);
   if (!ids) return naoEncontrado();
-  const corpo = req.method === "DELETE" ? {} : await corpoJsonOuVazio(req);
+  // O DELETE também traz a empresa no corpo (a tela manda `{ empresa }`, como nas outras abas); antes ele era
+  // ignorado e remover cartão, remover gasto e desvincular pagamento davam "Empresa não informada." (01/12/2026).
+  const corpo = await corpoJsonOuVazio(req);
   if (!corpo) return NextResponse.json({ error: "Pedido inválido." }, { status: 400 });
   const empresaId = idValido(corpo.empresa ?? new URL(req.url).searchParams.get("empresa"));
   if (!empresaId) return NextResponse.json({ error: "Empresa não informada." }, { status: 400 });
