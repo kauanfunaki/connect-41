@@ -1,4 +1,5 @@
-import { BookOpen, CreditCard, FileCheck, FileText, Inbox, LayoutDashboard, Receipt, Scale, SlidersHorizontal, Tags, TrendingUp, Truck, Users, Zap } from "lucide-react";
+import { redirect } from "next/navigation";
+import { BookOpen, CreditCard, FileCheck, FileText, Inbox, LayoutDashboard, Receipt, Scale, SlidersHorizontal, Tags, TrendingUp, Users, Zap } from "lucide-react";
 import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -20,7 +21,6 @@ import {
   AbaComprovantes,
   AbaCartoes,
   AbaConciliacao,
-  AbaConcilPro,
   AbaConfiguracoes,
   AbaContrapartes,
   AbaExtrato,
@@ -54,7 +54,6 @@ const ROTULO_DA_ABA: Record<Aba, { rotulo: string; icone: React.ReactNode }> = {
   comprovantes: { rotulo: "Comprovantes", icone: <FileCheck size={16} aria-hidden /> },
   cartoes: { rotulo: "Cartões", icone: <CreditCard size={16} aria-hidden /> },
   conciliacao: { rotulo: "Conciliação", icone: <Scale size={16} aria-hidden /> },
-  concilpro: { rotulo: "ConcilPro", icone: <Truck size={16} aria-hidden /> },
   relatorios: { rotulo: "Relatórios", icone: <TrendingUp size={16} aria-hidden /> },
   configuracoes: { rotulo: "Configurações", icone: <SlidersHorizontal size={16} aria-hidden /> },
 };
@@ -62,6 +61,12 @@ const ROTULO_DA_ABA: Record<Aba, { rotulo: string; icone: React.ReactNode }> = {
 export default async function ContabilCorePage({ searchParams }: { searchParams: Promise<Busca> }) {
   const { ctx } = await abrirTelaDoModulo("contabil_core");
   const q = await searchParams;
+  // O Razão de fornecedores (ConcilPro) era uma aba própria até 01/12/2026: o endereço antigo leva à vista dele na
+  // Conciliação, com o resto do endereço (a empresa, o mês).
+  if (q.aba === "concilpro") {
+    const resto = Object.entries(q).filter((e): e is [string, string] => typeof e[1] === "string" && e[0] !== "aba" && e[0] !== "vista");
+    redirect(`/contabil-core?${new URLSearchParams([...resto, ["aba", "conciliacao"], ["vista", "fornecedores"]])}`);
+  }
   const [podeAgir, podeGerir, empresas] = await Promise.all([
     podeNoModulo(ctx, "contabil_core", "agir"),
     podeNoModulo(ctx, "contabil_core", "gerir"),
@@ -108,7 +113,7 @@ export default async function ContabilCorePage({ searchParams }: { searchParams:
   const doCadastro = empresas.map((e) => ({ id: e.company.id, nome: nomeExibicao(e.company), core: e }));
   const pedidaNoCore = ehUuid(q.empresa) ? empresas.find((e) => e.id === q.empresa!.toLowerCase()) : undefined;
   const pedida = pedidaNoCore ? pedidaNoCore.company.id : q.empresa;
-  const { escolha, empresa: escolhida, foco } = await escolherEmpresaDaTela(ctx, pedida, doCadastro, { comFoco: true });
+  const { escolha, empresa: escolhida, foco } = await escolherEmpresaDaTela<(typeof doCadastro)[number]>(ctx, pedida, doCadastro, { comFoco: true });
   const empresa = escolhida?.core ?? null;
 
   if (!empresa) {
@@ -163,7 +168,7 @@ export default async function ContabilCorePage({ searchParams }: { searchParams:
     pagina: Math.max(1, Number.parseInt(q.pagina ?? "1", 10) || 1),
     status: q.status ?? null,
     mesAtual: mesAtual(),
-    vista: q.vista === "financeiro" || q.vista === "conflitos" || q.vista === "balancete" || q.vista === "livro-caixa" ? q.vista : null,
+    vista: q.vista === "financeiro" || q.vista === "fornecedores" || q.vista === "conflitos" || q.vista === "balancete" || q.vista === "livro-caixa" ? q.vista : null,
     // O período dos relatórios (Fase D2): cada ponta vale só se for uma data válida.
     de: relatorioSchema.safeParse({ de: q.de }).data?.de ?? null,
     ate: relatorioSchema.safeParse({ ate: q.ate }).data?.ate ?? null,
@@ -196,7 +201,6 @@ export default async function ContabilCorePage({ searchParams }: { searchParams:
       {aba === "comprovantes" && <AbaComprovantes c={c} />}
       {aba === "cartoes" && <AbaCartoes c={c} />}
       {aba === "conciliacao" && <AbaConciliacao c={c} />}
-      {aba === "concilpro" && <AbaConcilPro c={c} />}
       {aba === "relatorios" && <AbaRelatorios c={c} />}
       {aba === "configuracoes" && <AbaConfiguracoes c={c} />}
     </PageContainer>

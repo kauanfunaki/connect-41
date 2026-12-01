@@ -1601,3 +1601,12 @@ O Contábil Core passa a escolher a empresa como as outras telas de operação (
 - **Empresa fora do Contábil Core.** Com a faixa numa empresa que não está no Contábil Core, a tela diz isso. Para quem coordena, oferece "Pôr empresa" já com a empresa da faixa.
 - **Empresa no rodapé dos formulários.** A tela inteira fica dentro de `EmpresaDaTela`, então os formulários mostram em que empresa o registro vai cair.
 - **Teste de regressão.** `telasDoFoco.test.ts` ganhou a página.
+
+### O Razão de fornecedores volta para dentro da Conciliação (01/12/2026)
+
+No original, o ConcilPro é a aba interna "Razão de Fornecedores" da tela **Conciliação Bancária**, ao lado de "Razão × Extrato" e "Conciliação do Financeiro". A D3b tinha posto ele numa aba própria, "ConcilPro", que o time não reconhecia.
+
+- **A aba "ConcilPro" saiu.** Na aba **Conciliação**, ele virou a terceira vista, "Razão de fornecedores" (`vista=fornecedores`), depois de "Razão × extrato", que continua sendo a que abre, e de "Conciliação do financeiro".
+- **Não precisa de conta bancária.** A vista abre mesmo sem conta bancária cadastrada, porque não usa conta.
+- **Endereço antigo.** O `aba=concilpro` redireciona para a vista nova, mantendo a empresa e o mês.
+- **Textos atualizados.** A ajuda e o texto de Configurações › "Leitura de documentos por IA" agora falam em "Conciliação › Razão de fornecedores".

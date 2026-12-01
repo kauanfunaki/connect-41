@@ -553,27 +553,43 @@ export async function AbaCartoes({ c }: { c: ContextoDaAba }) {
 // não é gravado. A revisão manual (Fase B3) grava: quem só lê o módulo consulta as revisões salvas e as
 // conferências (o `concilpro.read` do original); conciliar e alterar pede "agir" (as rotas recusam igual).
 export async function AbaConciliacao({ c }: { c: ContextoDaAba }) {
+  // As três vistas da Conciliação Bancária do original, na URL para dar para voltar a elas: o Razão × extrato
+  // (abre), a conferência do financeiro (Fase B4) e o Razão de fornecedores (o ConcilPro, Fase D3b, que até
+  // 01/12/2026 tinha aba própria).
+  const vista: "razao" | "financeiro" | "fornecedores" = c.vista === "financeiro" || c.vista === "fornecedores" ? c.vista : "razao";
+  const href = (v: string | null) => `/contabil-core?${new URLSearchParams({ empresa: c.empresaId, aba: "conciliacao", ...(v ? { vista: v } : {}) })}`;
+  const vistas = (
+    <SegmentedControl
+      label="O que conciliar"
+      tocavel
+      active={vista}
+      items={[
+        { key: "razao", label: "Razão × extrato", href: href(null) },
+        { key: "financeiro", label: "Conciliação do financeiro", href: href("financeiro") },
+        { key: "fornecedores", label: "Razão de fornecedores", href: href("fornecedores") },
+      ]}
+    />
+  );
+  // O Razão de fornecedores não usa conta bancária: abre mesmo sem conta cadastrada.
+  if (vista === "fornecedores") {
+    return (
+      <div className="flex flex-col gap-4">
+        {vistas}
+        {/* A chave zera a tela (o arquivo escolhido, o fornecedor aberto) ao trocar de empresa. */}
+        <ConcilPro key={c.empresaId} empresaId={c.empresaId} podeAgir={c.podeAgir} />
+      </div>
+    );
+  }
   const agencias = await listarAgencias(c.tenantId, c.empresaId);
   // Inclui as inativas, como o original: o Razão de uma conta encerrada continua conciliável.
   const opcoesDeConta = agencias.map((a) => ({ value: a.id, label: `${rotuloDaAgencia(a)}${a.ativa ? "" : " (inativa)"}` }));
-  if (opcoesDeConta.length === 0) return <Aviso tom="atencao">Cadastre uma conta bancária em Configurações e importe o extrato dela antes de conciliar.</Aviso>;
-  // A conferência do financeiro (Fase B4) era a terceira aba da Conciliação Bancária do original, ao
-  // lado do Razão × extrato: aqui é a segunda vista da mesma aba, na URL para dar para voltar a ela.
-  const financeiro = c.vista === "financeiro";
-  const href = (vista: string | null) => `/contabil-core?${new URLSearchParams({ empresa: c.empresaId, aba: "conciliacao", ...(vista ? { vista } : {}) })}`;
   return (
     <div className="flex flex-col gap-4">
-      <SegmentedControl
-        label="O que conciliar"
-        tocavel
-        active={financeiro ? "financeiro" : "razao"}
-        items={[
-          { key: "razao", label: "Razão × extrato", href: href(null) },
-          { key: "financeiro", label: "Conciliação do financeiro", href: href("financeiro") },
-        ]}
-      />
-      {/* A chave zera a tela ao trocar de empresa, como o `useEffect` do original. */}
-      {financeiro ? (
+      {vistas}
+      {opcoesDeConta.length === 0 ? (
+        <Aviso tom="atencao">Cadastre uma conta bancária em Configurações e importe o extrato dela antes de conciliar.</Aviso>
+      ) : vista === "financeiro" ? (
+        /* A chave zera a tela ao trocar de empresa, como o `useEffect` do original. */
         <ConciliacaoFinanceiro key={c.empresaId} empresaId={c.empresaId} agencias={opcoesDeConta} podeAgir={c.podeAgir} />
       ) : (
         <Conciliacao key={c.empresaId} empresaId={c.empresaId} agencias={opcoesDeConta} podeAgir={c.podeAgir} />
@@ -586,16 +602,6 @@ export async function AbaConciliacao({ c }: { c: ContextoDaAba }) {
 
 // Bloco D, Fase D2 (26/11/2026): a página Relatórios do original, com os três relatórios como vistas da aba (a
 // DRE abre) e o período em datas, na URL. Só lê: aparece para quem vê o módulo (o `relatorios.read`).
-// ─── ConcilPro ────────────────────────────────────────────────────────────
-
-// O Razão de fornecedores (Bloco D, Fase D3b, 30/11/2026): a aba "Razão de Fornecedores" da Conciliação Bancária
-// do original. Ler, consultar e exportar pede "ver" (o `concilpro.read`); enviar o Razão pede "agir"
-// (`concilpro.execute`). As rotas recusam igual.
-export async function AbaConcilPro({ c }: { c: ContextoDaAba }) {
-  // A chave zera a tela (o arquivo escolhido, o fornecedor aberto) ao trocar de empresa.
-  return <ConcilPro key={c.empresaId} empresaId={c.empresaId} podeAgir={c.podeAgir} />;
-}
-
 export async function AbaRelatorios({ c }: { c: ContextoDaAba }) {
   const qual: QualRelatorio = c.vista === "balancete" || c.vista === "livro-caixa" ? c.vista : "dre";
   const periodo = { de: c.de, ate: c.ate };
@@ -645,8 +651,8 @@ export async function AbaConfiguracoes({ c }: { c: ContextoDaAba }) {
         </div>
         <p className="text-sm text-fg-muted">
           {iaLigada
-            ? "Ligada para o escritório: a nota fiscal e o comprovante de pagamento em PDF ou imagem, e os blocos do Razão de fornecedores em PDF (ConcilPro) que a leitura pelas colunas não fecha, vão ao provedor de IA configurado em Integrações › Inteligência artificial."
-            : "Desligada: nenhum documento financeiro vai à IA. A nota em PDF ou imagem é recusada na importação (o XML não usa IA), o comprovante só é lido pelos rótulos do texto do PDF, e no Razão de fornecedores em PDF (ConcilPro) ficam de fora os blocos que a leitura pelas colunas não fecha (a planilha não usa IA); o resto se preenche à mão."}
+            ? "Ligada para o escritório: a nota fiscal e o comprovante de pagamento em PDF ou imagem, e os blocos do Razão de fornecedores em PDF (Conciliação › Razão de fornecedores) que a leitura pelas colunas não fecha, vão ao provedor de IA configurado em Integrações › Inteligência artificial."
+            : "Desligada: nenhum documento financeiro vai à IA. A nota em PDF ou imagem é recusada na importação (o XML não usa IA), o comprovante só é lido pelos rótulos do texto do PDF, e no Razão de fornecedores em PDF (Conciliação › Razão de fornecedores) ficam de fora os blocos que a leitura pelas colunas não fecha (a planilha não usa IA); o resto se preenche à mão."}
         </p>
       </section>
 
