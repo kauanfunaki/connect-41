@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Colunas } from "@/components/shared/Graficos";
+import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
 import { abrirTelaDeEmpresaDoDp2, brl, nomeDaCompetencia } from "@/lib/dp2/tela";
@@ -174,7 +175,7 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
         className="mt-5"
         apoio="Escolha as colunas do cadastro, do contrato, do cálculo e das rubricas, filtre e baixe em Excel. As colunas do cálculo e das rubricas são da competência escolhida. O endereço da página guarda o relatório: salve o link para montar de novo."
       >
-        <form method="get" className="space-y-5">
+        <FormularioDeFiltro className="space-y-5">
           <input type="hidden" name="empresa" value={empresaId} />
           <div className="grid gap-5 lg:grid-cols-4">
             {GRUPOS.map((grupo) => (
@@ -282,7 +283,7 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
               </Button>
             </div>
           </div>
-        </form>
+        </FormularioDeFiltro>
 
         <p className="text-fs-2 text-fg-muted mt-5 mb-2">
           {filtros.join(" · ")} · {relatorio.pessoas} colaborador(es)
