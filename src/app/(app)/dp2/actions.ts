@@ -402,7 +402,7 @@ export async function lancarEventoAction(_: EstadoDoDp2, fd: FormData): Promise<
 
   const quantidade = porQuantidade ? lerNumero(texto(fd, "quantidade")) : null;
   const valor = porQuantidade ? null : lerNumero(texto(fd, "valor"));
-  if (porQuantidade && (quantidade === null || quantidade <= 0)) return erro(`Informe ${rubrica.lancamento === "HORAS" ? "as horas" : "os dias"}.`);
+  if (porQuantidade && (quantidade === null || quantidade <= 0)) return erro(`Informe ${rubrica.lancamento === "HORAS" ? "as horas" : rubrica.lancamento === "PERCENTUAL" ? "o percentual" : "os dias"}.`);
   if (!porQuantidade && (valor === null || valor <= 0)) return erro("Informe o valor.");
 
   const evento = await prisma.dp2Evento.create({
