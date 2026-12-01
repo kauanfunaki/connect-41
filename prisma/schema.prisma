@@ -7279,6 +7279,29 @@ model Dp2SindicatoPatronal {
   @@map("dp2_sindicatos_patronais")
 }
 
+/// Feriado estadual ou municipal (30/11/2026, funcionalidade-863): vale para as
+/// empresas da UF (sem município) ou do município (código IBGE). O fixo repete
+/// todo ano no mesmo dia; o móvel vale só na data. Entra nos dias úteis e de
+/// descanso do DSR e do vale-transporte (src/lib/dp2/feriados.ts).
+model Dp2Feriado {
+  id               String   @id @default(uuid())
+  tenantId         String
+  nome             String   @db.VarChar(120)
+  uf               String   @db.VarChar(2)
+  codMunicipioIbge String?  @db.VarChar(7)
+  municipio        String?  @db.VarChar(80)
+  /// A data (o fixo usa só dia e mês); nula no móvel.
+  data             DateTime? @db.Date
+  fixo             Boolean  @default(true)
+  /// Móvel pela Páscoa: CORPUS_CHRISTI, CARNAVAL_SEGUNDA, CARNAVAL_TERCA ou QUARTA_CINZAS.
+  regra            String?  @db.VarChar(20)
+  criadoPorId      String?
+  createdAt        DateTime @default(now())
+
+  @@index([tenantId, uf])
+  @@map("dp2_feriados")
+}
+
 /// Perfil de empresa do DP 2 (30/11/2026, funcionalidade-758): os parâmetros da
 /// folha de uma empresa guardados como modelo para aplicar em outras.
 model Dp2PerfilDeEmpresa {

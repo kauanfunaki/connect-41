@@ -21,6 +21,8 @@ import { r2 } from "@/lib/rescisao/constantes";
 import { diasDoMes } from "./calendario";
 import { CONVENCAO_DA_CLT, type CalculoDaPessoa, type ConvencaoDoMotor, type EmpresaDoMotor, type Insalubridade, type ItemDoHolerite, type VinculoDoMotor } from "./mensal";
 import { calcularDecimo } from "./decimo";
+import { ehRegraMovel, feriadosDaEmpresa, feriadosNoMes, rotuloDosFeriados } from "./feriados";
+import { FERIADOS_DO_BRASIL } from "./feriadosDoBrasil";
 import { aulasNoMes, decimoDasResilicoes, verbasGravadas } from "./professor";
 import { calcularMesDaCategoria } from "./semVinculo";
 import { semVinculo as categoriaSemVinculo } from "./categorias";
@@ -492,8 +494,14 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
     eventos
   );
   const rubricas = rubricasPorPapel(linhasDeRubrica);
-  // Sábado no DSR (parâmetro da empresa, funcionalidade-758).
-  const { diasUteis, diasDeDescanso } = diasDoMes(comp.ano, comp.mes, [], { sabadoDescanso: cfg.parametros.sabadoDescanso });
+  // Sábado no DSR (parâmetro da empresa, funcionalidade-758) e os feriados da UF e do município (funcionalidade-863).
+  const feriadosLocais = await feriadosLocaisDoMes(tenantId, comp.companyId, comp.ano, comp.mes);
+  const { diasUteis, diasDeDescanso } = diasDoMes(
+    comp.ano,
+    comp.mes,
+    feriadosLocais.map((f) => f.data),
+    { sabadoDescanso: cfg.parametros.sabadoDescanso }
+  );
   // Arredondamento do líquido pago no mês anterior (funcionalidade-758): sai como desconto agora.
   const arredondamentosAnteriores = new Map<string, number>();
   if (comp.tipo === "MENSAL") {
@@ -690,6 +698,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
         empresa: cfg.empresa,
         diasUteis,
         diasDeDescanso,
+        feriadosLocais: feriadosLocais.length ? rotuloDosFeriados(feriadosLocais) : undefined,
         ferias: feriasDe.get(p.id),
         diasDeSuspensao: suspensaoDe(p.id),
         afastamentos: afastamentosDe.get(p.id),
@@ -897,4 +906,21 @@ export async function avisosDasEmpresas(tenantId: string, companyIds: readonly s
     }),
     hoje
   );
+}
+
+/** Os feriados estaduais e municipais da empresa que caem no mês (funcionalidade-863). */
+export async function feriadosLocaisDoMes(tenantId: string, companyId: string, ano: number, mes: number): Promise<{ data: string; nome: string }[]> {
+  const prisma = getPrisma();
+  const empresa = await prisma.company.findFirst({ where: { id: companyId, tenantId }, select: { stateCode: true, codMunicipioIbge: true, city: true } });
+  if (!empresa?.stateCode) return [];
+  const cadastrados = await prisma.dp2Feriado.findMany({ where: { tenantId, uf: empresa.stateCode.toUpperCase() } });
+  const daEmpresa = feriadosDaEmpresa(
+    [
+      // O cadastro do escritório primeiro: o nome dele vale quando cai na mesma data da base.
+      ...cadastrados.map((f) => ({ nome: f.nome, uf: f.uf, codMunicipioIbge: f.codMunicipioIbge, municipio: f.municipio, data: f.data ? f.data.toISOString().slice(0, 10) : null, fixo: f.fixo, regra: ehRegraMovel(f.regra) ? f.regra : null })),
+      ...FERIADOS_DO_BRASIL,
+    ],
+    { uf: empresa.stateCode, codMunicipioIbge: empresa.codMunicipioIbge, cidade: empresa.city }
+  );
+  return feriadosNoMes(daEmpresa, ano, mes);
 }
