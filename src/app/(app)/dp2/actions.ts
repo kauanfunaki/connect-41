@@ -17,6 +17,7 @@ import { recusaDaUnificacaoDePessoas, recusaDaUnificacaoDeRubricas, unificarPess
 import { contagensEmDia, lerRenovacao, lerRotina, vencimentoDoDependente } from "@/lib/dp2/utilitarios";
 import { retencaoDaNota } from "@/lib/dp2/alocacao";
 import { lerTabelaPatronal } from "@/lib/dp2/grcsu";
+import { lerFeriado, lerPlanilhaDeFeriados } from "@/lib/dp2/feriados";
 import { faixaDoTempo, lerFaixas, lerNivel, mesesDeCasa, nivelServeAoContrato, rotuloDaFaixa, salarioDaFaixa } from "@/lib/dp2/niveis";
 import { lerHoraAtividade, lerReajusteDaHoraAula, lerResilicao, preverReajusteDaHoraAula, verbasDaResilicao } from "@/lib/dp2/professor";
 import { lancarDiferencas } from "@/lib/dp2/diferencasServidor";
@@ -2171,6 +2172,73 @@ export async function excluirResilicaoAction(_: EstadoDoDp2, fd: FormData): Prom
   });
   revalidatePath("/dp2/colaboradores");
   return { ok: true, texto: `Resilição de ${r.person.name} excluída: o contrato volta a ${r.aulasAntes} aulas por semana. Recalcule a competência do mês.` };
+}
+
+// ─── Feriados estaduais e municipais (30/11/2026, funcionalidade-863) ───────
+
+/** Cadastra um feriado estadual ou municipal (fixo, de data única ou móvel pela Páscoa). */
+export async function cadastrarFeriadoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_configuracao", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const lido = lerFeriado({
+    nome: texto(fd, "nome"),
+    tipo: texto(fd, "tipo"),
+    data: texto(fd, "data"),
+    regra: texto(fd, "regra"),
+    abrangencia: texto(fd, "abrangencia"),
+    uf: texto(fd, "uf"),
+    codMunicipioIbge: texto(fd, "codMunicipioIbge"),
+    municipio: texto(fd, "municipio"),
+  });
+  if (!lido.ok) return erro(lido.erro);
+  const f = lido.feriado;
+  const criado = await getPrisma().dp2Feriado.create({
+    data: { tenantId: a.tenantId, nome: f.nome, uf: f.uf, codMunicipioIbge: f.codMunicipioIbge, municipio: f.municipio, data: f.data ? new Date(`${f.data}T00:00:00Z`) : null, fixo: f.fixo, regra: f.regra, criadoPorId: a.userId },
+    select: { id: true },
+  });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.feriado_cadastrado", entityType: "Dp2Feriado", entityId: criado.id, metadata: { ...f } });
+  revalidatePath("/dp2/configuracao");
+  return { ok: true, texto: `Feriado "${f.nome}" cadastrado${f.codMunicipioIbge ? ` para ${f.municipio ?? `o município ${f.codMunicipioIbge}`}` : ` para ${f.uf}`}. Recalcule as competências abertas do mês dele.` };
+}
+
+/** Importa os feriados colados de uma planilha (UF; IBGE; município; data ou regra; nome). */
+export async function importarFeriadosAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_configuracao", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const linhas = lerPlanilhaDeFeriados(texto(fd, "planilha"));
+  if (linhas.length === 0) return erro("Cole as linhas da planilha: UF; código IBGE; município; data ou regra; nome.");
+  const erros = linhas.filter((l) => l.erro);
+  if (erros.length) return erro(`Nada foi importado. ${erros.slice(0, 5).map((l) => `Linha ${l.linha}: ${l.erro}`).join(" ")}${erros.length > 5 ? ` E mais ${erros.length - 5}.` : ""}`);
+  const prisma = getPrisma();
+  const existentes = await prisma.dp2Feriado.findMany({ where: { tenantId: a.tenantId }, select: { uf: true, codMunicipioIbge: true, data: true, regra: true } });
+  const chave = (uf: string, ibge: string | null, data: string | null, regra: string | null) => `${uf}|${ibge ?? ""}|${data ? data.slice(5) : ""}|${regra ?? ""}`;
+  const ja = new Set(existentes.map((e) => chave(e.uf, e.codMunicipioIbge, e.data ? e.data.toISOString().slice(0, 10) : null, e.regra)));
+  const novos = linhas.map((l) => l.feriado!).filter((f) => {
+    const k = chave(f.uf, f.codMunicipioIbge, f.data, f.regra);
+    if (ja.has(k)) return false;
+    ja.add(k);
+    return true;
+  });
+  if (novos.length) {
+    await prisma.dp2Feriado.createMany({
+      data: novos.map((f) => ({ tenantId: a.tenantId, nome: f.nome, uf: f.uf, codMunicipioIbge: f.codMunicipioIbge, municipio: f.municipio, data: f.data ? new Date(`${f.data}T00:00:00Z`) : null, fixo: f.fixo, regra: f.regra, criadoPorId: a.userId })),
+    });
+  }
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.feriados_importados", entityType: "Company", entityId: texto(fd, "companyId") || undefined, metadata: { linhas: linhas.length, importados: novos.length } });
+  revalidatePath("/dp2/configuracao");
+  return { ok: true, texto: `${novos.length} feriado(s) importado(s)${linhas.length > novos.length ? `; ${linhas.length - novos.length} já estavam cadastrados` : ""}.` };
+}
+
+export async function excluirFeriadoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_configuracao", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const prisma = getPrisma();
+  const f = await prisma.dp2Feriado.findFirst({ where: { id: texto(fd, "id"), tenantId: a.tenantId }, select: { id: true, nome: true, uf: true } });
+  if (!f) return erro("Feriado não encontrado.");
+  await prisma.dp2Feriado.delete({ where: { id: f.id } });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.feriado_excluido", entityType: "Dp2Feriado", entityId: f.id, metadata: { nome: f.nome, uf: f.uf } });
+  revalidatePath("/dp2/configuracao");
+  return { ok: true, texto: `Feriado "${f.nome}" excluído. Recalcule as competências abertas do mês dele.` };
 }
 
 // ─── Intermitente e estagiário (30/11/2026, funcionalidade-759) ─────────────

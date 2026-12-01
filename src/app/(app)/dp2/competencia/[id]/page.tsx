@@ -23,7 +23,7 @@ import { nomeExibicao } from "@/lib/companyName";
 import { lerEmpresaEmFoco, podeUsarOFoco } from "@/lib/empresas/focoServidor";
 import { formatCpf, formatInstantDateTime } from "@/lib/format";
 import { num } from "@/lib/dp2/formato";
-import { colaboradoresDaCompetencia, configDaEmpresa, listarRubricas, rubricasFixasDoMes, type TotaisDaCompetencia } from "@/lib/dp2/servidor";
+import { colaboradoresDaCompetencia, configDaEmpresa, feriadosLocaisDoMes, listarRubricas, rubricasFixasDoMes, type TotaisDaCompetencia } from "@/lib/dp2/servidor";
 import { TIPOS_DE_INFORMACAO, apurarCompetencia, ehTipoDeInformacao } from "@/lib/dp2/apuracao";
 import { apuracaoDasCentralizadas } from "@/lib/dp2/centralizacao";
 import { competenciaDe } from "@/lib/dp2/tabelas";
@@ -276,7 +276,9 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
         )
       : null;
   // Pedido do vale-transporte (funcionalidade-753): custo diário × dias úteis do mês, e o desconto que a folha fez.
-  const diasUteisDoMes = diasDoMes(comp.ano, comp.mes).diasUteis;
+  // Com os feriados estaduais e municipais da empresa (funcionalidade-863).
+  const feriadosDoMes = mensal ? await feriadosLocaisDoMes(ctx.tenantId, comp.companyId, comp.ano, comp.mes) : [];
+  const diasUteisDoMes = diasDoMes(comp.ano, comp.mes, feriadosDoMes.map((f) => f.data), { sabadoDescanso: cfgDaEmpresa.parametros.sabadoDescanso }).diasUteis;
   const pedidoDeVt = mensal
     ? pessoas
         .filter((p) => p.dp2Vinculo?.valeTransporte)

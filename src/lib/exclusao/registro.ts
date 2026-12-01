@@ -496,6 +496,7 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "Dp2AdesaoAoPlano", coluna: "criadoPorId", tratamento: "manter", motivo: "quem registrou a adesão; a auditoria guarda o nome" },
   { modelo: "Dp2Funcao", coluna: "criadoPorId", tratamento: "manter", motivo: "quem cadastrou a função; a auditoria guarda o nome" },
   { modelo: "Dp2PerfilDeEmpresa", coluna: "criadoPorId", tratamento: "manter", motivo: "quem guardou o perfil; a auditoria guarda o nome" },
+  { modelo: "Dp2Feriado", coluna: "criadoPorId", tratamento: "manter", motivo: "quem cadastrou o feriado; a auditoria guarda o nome" },
   { modelo: "Dp2SindicatoPatronal", coluna: "criadoPorId", tratamento: "manter", motivo: "quem cadastrou o sindicato; a auditoria guarda o nome" },
   { modelo: "Dp2Ocorrencia", coluna: "criadoPorId", tratamento: "manter", motivo: "quem registrou a ocorrência; a auditoria guarda o nome" },
   { modelo: "Dp2Horario", coluna: "criadoPorId", tratamento: "manter", motivo: "quem criou o horário; a auditoria guarda o nome" },

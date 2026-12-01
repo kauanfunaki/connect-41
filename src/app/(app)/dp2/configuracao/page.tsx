@@ -25,6 +25,9 @@ import { situacaoDoCa } from "@/lib/dp2/sst";
 import { lerFaixas } from "@/lib/dp2/niveis";
 import { contribuicaoPatronal, faixasGravadas, vencimentoPatronal } from "@/lib/dp2/grcsu";
 import { Textarea } from "@/components/ui/Textarea";
+import { REGRAS_MOVEIS, dataNoAno, ehRegraMovel, feriadosDaEmpresa } from "@/lib/dp2/feriados";
+import { FERIADOS_DO_BRASIL } from "@/lib/dp2/feriadosDoBrasil";
+import { cadastrarFeriadoAction, excluirFeriadoAction, importarFeriadosAction } from "../actions";
 import { CampoData } from "@/components/ui/CampoData";
 import { Selo } from "@/components/ui/Selo";
 
@@ -83,6 +86,32 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
     getPrisma().dp2Medico.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, orderBy: { nome: "asc" } }),
   ]);
   const hoje = new Date().toISOString().slice(0, 10);
+  // Feriados estaduais e municipais (funcionalidade-863): a base do Connect e os cadastrados, os desta empresa no ano.
+  const anoDosFeriados = Number(hoje.slice(0, 4));
+  const fichaDoLocal = await getPrisma().company.findFirst({ where: { id: tela.empresa.id, tenantId: tela.tenantId }, select: { stateCode: true, city: true, codMunicipioIbge: true } });
+  const empresaComLocal = { uf: fichaDoLocal?.stateCode?.toUpperCase() ?? null, cidade: fichaDoLocal?.city ?? null, ibge: fichaDoLocal?.codMunicipioIbge ?? null };
+  const localDaEmpresa = empresaComLocal.uf ? `${empresaComLocal.cidade ? `${empresaComLocal.cidade}/` : ""}${empresaComLocal.uf}${empresaComLocal.ibge ? ` (IBGE ${empresaComLocal.ibge})` : " (sem o código IBGE do município)"}` : "sem UF no cadastro";
+  const feriadosCadastrados = empresaComLocal.uf ? await getPrisma().dp2Feriado.findMany({ where: { tenantId: tela.tenantId, uf: empresaComLocal.uf } }) : [];
+  const feriadosDaEmpresaNoAno = feriadosDaEmpresa(
+    [
+      ...feriadosCadastrados.map((f) => ({
+        id: f.id as string | undefined,
+        nome: f.nome,
+        uf: f.uf,
+        codMunicipioIbge: f.codMunicipioIbge,
+        municipio: f.municipio,
+        data: f.data ? f.data.toISOString().slice(0, 10) : null,
+        fixo: f.fixo,
+        regra: ehRegraMovel(f.regra) ? f.regra : null,
+        lei: "",
+      })),
+      ...FERIADOS_DO_BRASIL.map((f) => ({ ...f, id: undefined as string | undefined, municipio: f.municipio ?? null })),
+    ],
+    { uf: empresaComLocal.uf, codMunicipioIbge: empresaComLocal.ibge, cidade: empresaComLocal.cidade }
+  )
+    .map((f) => ({ ...f, dataNoAno: dataNoAno(f, anoDosFeriados) }))
+    .filter((f): f is typeof f & { dataNoAno: string } => f.dataNoAno !== null)
+    .sort((a, b) => a.dataNoAno.localeCompare(b.dataNoAno));
   const rotina = await getPrisma().dp2EmpresaConfig.findFirst({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, select: { rotinaDia: true, rotinaCalcular: true, rotinaUltima: true } });
   // Contribuição sindical patronal (funcionalidade-774): o sindicato, a opção, o capital e a conta.
   const [sindicatosPatronais, cfgSindical, fichaDaEmpresa] = await Promise.all([
@@ -698,6 +727,112 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
             Gerar a GRCSU avulsa
           </Button>
         </form>
+      </Secao>
+      <Secao
+        titulo="Feriados estaduais e municipais"
+        className="mt-5"
+        apoio={`Somam aos nacionais nos dias úteis e de descanso do mês: o DSR sobre as horas extras, o vale-transporte e a contagem de dias. A base do Connect traz os estaduais das 27 UFs e os municipais das capitais; os dos demais municípios se cadastram aqui, um a um ou por planilha (funcionalidade-863). Esta empresa: ${localDaEmpresa}.`}
+      >
+        {feriadosDaEmpresaNoAno.length > 0 ? (
+          <div className="overflow-x-auto mb-4">
+            <table className="w-full min-w-[640px] text-fs-3">
+              <thead>
+                <tr>
+                  <th className={TH}>Data em {anoDosFeriados}</th>
+                  <th className={TH}>Feriado</th>
+                  <th className={TH}>Abrangência</th>
+                  <th className={TH}>Origem</th>
+                  <th className={TH}>
+                    <span className="sr-only">Ações</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {feriadosDaEmpresaNoAno.map((f) => (
+                  <tr key={`${f.id ?? f.nome}-${f.dataNoAno}`} className={TR}>
+                    <td className={`${TD} tabular-nums`}>{f.dataNoAno.split("-").reverse().join("/")}</td>
+                    <td className={TD}>
+                      {f.nome}
+                      {f.regra && <div className="text-fs-2 text-fg-muted">Móvel ({REGRAS_MOVEIS[f.regra].nome.toLowerCase()})</div>}
+                    </td>
+                    <td className={TD}>{f.codMunicipioIbge ? `Municipal${f.municipio ? ` · ${f.municipio}` : ""}` : `Estadual · ${f.uf}`}</td>
+                    <td className={TD}>{f.id ? "Cadastrado" : <span title={f.lei}>Base do Connect{f.lei ? ` · ${f.lei}` : ""}</span>}</td>
+                    <td className={`${TD} text-right pr-0`}>
+                      {f.id && tela.podeAgir && (
+                        <FormularioDoDp2
+                          acao={excluirFeriadoAction}
+                          rotulo="Excluir"
+                          rotuloEnviando="Excluindo…"
+                          variante="secondary"
+                          tamanho="sm"
+                          confirmar={{ titulo: "Excluir o feriado?", texto: `"${f.nome}" deixa de contar no DSR e no vale-transporte.`, rotulo: "Excluir" }}
+                        >
+                          <input type="hidden" name="id" value={f.id} />
+                        </FormularioDoDp2>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="mb-4 text-fs-3 text-fg-muted">Nenhum feriado estadual ou municipal para esta empresa em {anoDosFeriados}.</p>
+        )}
+        {tela.podeAgir && (
+          <>
+            {!empresaComLocal.uf && <Aviso tom="atencao" className="mb-4">Sem a UF no cadastro da empresa, os feriados locais não entram: atualize o endereço pelo CNPJ.</Aviso>}
+            {empresaComLocal.uf && (
+              <FormularioDoDp2 acao={cadastrarFeriadoAction} rotulo="Cadastrar feriado" rotuloEnviando="Cadastrando…" variante="secondary">
+                <input type="hidden" name="uf" value={empresaComLocal.uf} />
+                <input type="hidden" name="codMunicipioIbge" value={empresaComLocal.ibge ?? ""} />
+                <input type="hidden" name="municipio" value={empresaComLocal.cidade ?? ""} />
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
+                  <CampoForm label="Abrangência" htmlFor="fer-abrangencia">
+                    <Select id="fer-abrangencia" name="abrangencia" defaultValue={empresaComLocal.ibge ? "MUNICIPAL" : "ESTADUAL"}>
+                      {empresaComLocal.ibge && <option value="MUNICIPAL">Município ({empresaComLocal.cidade ?? empresaComLocal.ibge})</option>}
+                      <option value="ESTADUAL">Estado ({empresaComLocal.uf})</option>
+                    </Select>
+                  </CampoForm>
+                  <CampoForm label="Repete" htmlFor="fer-tipo">
+                    <Select id="fer-tipo" name="tipo" defaultValue="FIXO">
+                      <option value="FIXO">Todo ano, no mesmo dia</option>
+                      <option value="UNICO">Só na data</option>
+                      <option value="MOVEL">Móvel pela Páscoa</option>
+                    </Select>
+                  </CampoForm>
+                  <CampoForm label="Data" htmlFor="fer-data" dica="Para o fixo e o de data única.">
+                    <CampoData id="fer-data" name="data" />
+                  </CampoForm>
+                  <CampoForm label="Móvel" htmlFor="fer-regra" dica="Só para o móvel.">
+                    <Select id="fer-regra" name="regra" defaultValue="">
+                      <option value="">—</option>
+                      {Object.entries(REGRAS_MOVEIS).map(([k, r]) => (
+                        <option key={k} value={k}>
+                          {r.nome}
+                        </option>
+                      ))}
+                    </Select>
+                  </CampoForm>
+                  <CampoForm label="Nome" htmlFor="fer-nome">
+                    <Input id="fer-nome" name="nome" maxLength={120} placeholder="Aniversário da cidade" />
+                  </CampoForm>
+                </div>
+              </FormularioDoDp2>
+            )}
+            <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">Importar por planilha (qualquer UF ou município)</h3>
+            <FormularioDoDp2 acao={importarFeriadosAction} rotulo="Importar" rotuloEnviando="Importando…" variante="secondary">
+              <input type="hidden" name="companyId" value={tela.empresa.id} />
+              <CampoForm
+                label="Linhas da planilha"
+                htmlFor="fer-planilha"
+                dica="Uma por linha, separadas por ; ou tabulação: UF; código IBGE (vazio = estadual); município; data (DD/MM todo ano, DD/MM/AAAA só nesse ano) ou CORPUS_CHRISTI, CARNAVAL_SEGUNDA, CARNAVAL_TERCA, QUARTA_CINZAS; nome. Os que já estão cadastrados não repetem."
+              >
+                <Textarea id="fer-planilha" name="planilha" rows={4} placeholder={"UF;IBGE;Município;Data;Nome\nSP;3509502;Campinas;14/07;Aniversário de Campinas\nSP;3509502;Campinas;CORPUS_CHRISTI;Corpus Christi"} />
+              </CampoForm>
+            </FormularioDoDp2>
+          </>
+        )}
       </Secao>
       <Secao titulo="Médicos do ASO" className="mt-5" apoio="Os médicos que assinam os atestados de saúde ocupacional. No S-2220 (DP 2 › eSocial), escolha o médico em vez de digitar nome e CRM.">
         {medicos.length > 0 && (
