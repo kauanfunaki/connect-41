@@ -5,6 +5,7 @@
 
 import { tomadorNoMes, type TipoDeAlocacao } from "../alocacao";
 import { afastamentosDosXml } from "../afastamentos";
+import { consignadosNaRescisao } from "../consignadoServidor";
 import { lotacaoDoTomador } from "./leiaute";
 import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
@@ -252,6 +253,7 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
       referencia: i.referencia,
       valor: i.valor,
       quantidade: /^\d+([.,]\d+)?\s*(h|dias?)$/.test(i.referencia) ? Number(i.referencia.replace(/[^\d,.]/g, "").replace(",", ".")) : null,
+      ...(i.descFolha ? { descFolha: i.descFolha } : {}),
     }));
     const t = {
       personId: c.person.id,
@@ -535,12 +537,13 @@ export async function gerarDesligamento(tenantId: string, personId: string, d: P
     saldoFgts: d.saldoFgts,
     decimoAdiantado: d.adiantado,
     tabelas: tab.tabelas,
+    consignados: await consignadosNaRescisao(tenantId, personId, d.data),
   });
   const verbas = calc.linhas
     .filter((l) => l.valor > 0 && l.chave !== "fgts_multa")
     .map((l) => {
       const papel = l.chave === "aviso_previo" && l.tipo === "DESCONTO" ? "AVISO_DESCONTO" : PAPEL_DA_VERBA[l.chave];
-      return { codigo: (papel && codigoDoPapel.get(papel)) || "", valor: l.valor };
+      return { codigo: (papel && codigoDoPapel.get(papel)) || "", valor: l.valor, ...(l.descFolha ? { descFolha: l.descFolha } : {}) };
     })
     .filter((x) => x.codigo);
   const indenizado = d.aviso === "INDENIZADO";

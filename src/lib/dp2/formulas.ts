@@ -93,6 +93,8 @@ export type ExemplosDoMotor = {
   intermitente: CalculoDaPessoa;
   /** O mensalista afastado por acidente do trabalho desde o 1º dia do mês anterior: o INSS paga o mês inteiro (funcionalidade-864). */
   acidente: CalculoDaPessoa;
+  /** O mensalista com a parcela 3 de 24 de R$ 450,00 do consignado no Banco do Brasil (funcionalidade-750). */
+  consignado: CalculoDaPessoa;
   /** O professor de 20 aulas por semana a R$ 30,00, com 5% de hora-atividade, que passa a 12 aulas no 1º dia do mês (funcionalidade-773). */
   professor: CalculoDaPessoa;
   /** As verbas da parte reduzida do professor (8 aulas), com aviso prévio. */
@@ -323,6 +325,12 @@ export function calcularExemplos(competencia: string, tabelas: TabelasDaCompeten
       vinculo: { ...VINCULO, categoria: "111", tipoSalario: "HORISTA", salarioBase: 20 },
       eventos: [],
       convocacoes: [{ inicio: `${competencia}-04`, fim: `${competencia}-10`, horas: 40 }],
+    }),
+    consignado: calcularMesDaCategoria({
+      ...base,
+      vinculo: VINCULO,
+      eventos: [],
+      consignados: [{ contratoId: "exemplo", instituicao: "001", nomeDaInstituicao: "Banco do Brasil", contrato: "CT123456", numero: 3, parcelas: 24, valor: 450 }],
     }),
     acidente: calcularMesDaCategoria({
       ...base,
@@ -561,6 +569,17 @@ export const FORMULAS: readonly Formula[] = [
       ...linha(x.intermitente, "TERCO_INTERMITENTE"),
       ...linha(x.intermitente, "DECIMO_INTERMITENTE"),
     ],
+  },
+  {
+    id: "consignado",
+    tema: "MENSAL",
+    nome: "Empréstimo consignado (Crédito do Trabalhador)",
+    conta: "Margem = 35% × (proventos − INSS − IRRF − pensão alimentícia); desconto = a parcela do contrato, até a margem (os contratos na ordem de cadastro).",
+    detalhe: "O contrato fica em DP 2 › Colaboradores › Empréstimo consignado (banco, número, parcela, parcelas e o mês da 1ª). No eSocial, a rubrica tem a natureza 9253 e o S-1200 leva o grupo descFolha (tpDesc 1, o banco e o contrato); o valor entra na guia do FGTS Digital, que repassa à instituição. Na rescisão, o saldo devedor desconta até 35% do líquido das verbas, e o resto fica com a instituição (garantia do FGTS).",
+    baseLegal: "Lei 10.820/2003, arts. 1º e 2º; MP 1.292/2025 (Crédito do Trabalhador)",
+    papeis: ["CONSIGNADO"],
+    funcao: "descontosDentroDaMargem · descontosNaRescisao (consignado.ts) · calcularMes (mensal.ts)",
+    exemplo: (x) => linha(x.consignado, "CONSIGNADO"),
   },
   {
     id: "fgts-no-acidente",

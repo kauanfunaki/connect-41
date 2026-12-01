@@ -5,8 +5,10 @@
 // estes códigos junto com os do catálogo.
 
 import type { DescricaoDaAcao } from "../acoes";
+import { ACOES_DP2_CONSIGNADO } from "./dp2-consignado";
 import { ACOES_DP2_DOENCA_EM_ACIDENTE } from "./dp2-doencaEmAcidente";
 
 export const ACOES_POR_TEMA: Readonly<Record<string, DescricaoDaAcao>> = {
+  ...ACOES_DP2_CONSIGNADO,
   ...ACOES_DP2_DOENCA_EM_ACIDENTE,
 };

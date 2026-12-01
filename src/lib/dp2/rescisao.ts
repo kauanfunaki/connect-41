@@ -14,6 +14,7 @@
 //
 // Puro, sem banco.
 
+import { descontosNaRescisao, type SaldoNaRescisao } from "./consignado";
 import { r2 } from "@/lib/rescisao/constantes";
 import { calcularRescisao, type PeriodoFerias, type VerbaCalculada } from "@/lib/rescisao/calculo";
 import { CONFIG_PADRAO } from "@/lib/rescisao/config";
@@ -43,6 +44,8 @@ export type EntradaDaRescisao = {
    * multa saem dela; saldo, 13º e férias já foram pagos a cada convocação.
    */
   mediaDoIntermitente?: { valor: number; meses: number } | null;
+  /** O saldo devedor do consignado (funcionalidade-750): desconta até 35% do líquido das verbas. */
+  consignados?: readonly SaldoNaRescisao[];
 };
 
 export type LinhaDaRescisao = {
@@ -53,6 +56,8 @@ export type LinhaDaRescisao = {
   memoria: string;
   /** Por que não entrou, quando não entrou. */
   motivo: string | null;
+  /** O contrato do consignado (funcionalidade-750): o descFolha do S-2299. */
+  descFolha?: { instFinanc: string; nrDoc: string };
 };
 
 export type CalculoDaRescisao = {
@@ -181,6 +186,20 @@ export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
     linhas.push({ chave: "decimo_adiantado", nome: "Adiantamento do 13º", tipo: "DESCONTO", valor: r2(e.decimoAdiantado), memoria: "Já pago na 1ª parcela", motivo: null });
   }
 
+  // Consignado (funcionalidade-750): o saldo devedor desconta até 35% do líquido das verbas.
+  const avisosDoConsignado: string[] = [];
+  if ((e.consignados ?? []).length > 0) {
+    const liquidoDasVerbas = linhas.reduce((s, l) => s + (l.tipo === "PROVENTO" ? l.valor : l.tipo === "DESCONTO" ? -l.valor : 0), 0);
+    for (const d of descontosNaRescisao(e.consignados!, liquidoDasVerbas)) {
+      if (d.descontado > 0) {
+        linhas.push({ chave: "consignado", nome: `Empréstimo consignado (${d.saldo.nomeDaInstituicao})`, tipo: "DESCONTO", valor: d.descontado, memoria: d.memoria, motivo: null, descFolha: { instFinanc: d.saldo.instituicao, nrDoc: d.saldo.contrato } });
+      }
+      if (d.resta > 0) {
+        avisosDoConsignado.push(`Consignado ${d.saldo.nomeDaInstituicao}, contrato ${d.saldo.contrato}: sobram ${reais(d.resta)} além da margem da rescisão; a instituição cobra pela garantia do FGTS ou direto do trabalhador. Avise a instituição do desligamento.`);
+      }
+    }
+  }
+
   const aliquotaFgts = v.aprendiz ? FGTS_ALIQUOTA_APRENDIZ : FGTS_ALIQUOTA;
   const baseFgts = r2(saldo + decimo + aviso);
   const fgts = r2((baseFgts * aliquotaFgts) / 100);
@@ -206,7 +225,7 @@ export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
   }
   proventos = r2(proventos);
   descontos = r2(descontos);
-  const alertas: string[] = [];
+  const alertas: string[] = [...avisosDoConsignado];
   if (irrfMes.naoRetido || irrfDecimo.naoRetido) alertas.push("Há IRRF abaixo do mínimo de retenção, não descontado.");
   if (intermitente) {
     alertas.push(

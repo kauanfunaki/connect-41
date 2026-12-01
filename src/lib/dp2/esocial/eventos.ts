@@ -71,7 +71,15 @@ export type RubricaEsocial = {
   codIncFGTS: string | null;
 };
 
-export type ItemDaRemuneracao = { codigo: string; tipo: string; referencia: string; valor: number; quantidade: number | null };
+export type ItemDaRemuneracao = {
+  codigo: string;
+  tipo: string;
+  referencia: string;
+  valor: number;
+  quantidade: number | null;
+  /** Consignado do Crédito do Trabalhador (funcionalidade-750): o grupo descFolha, tpDesc 1. */
+  descFolha?: { instFinanc: string; nrDoc: string };
+};
 
 export type TrabalhadorEsocial = {
   personId: string;
@@ -399,6 +407,7 @@ export function eventoS1200(e: EmpregadorEsocial, perApur: string, t: Trabalhado
                 el("qtdRubr", i.quantidade !== null && i.quantidade > 0 ? decimal(i.quantidade) : null),
                 el("vrRubr", decimal(i.valor)),
                 el("indApurIR", "0"),
+                i.descFolha ? el("descFolha", [el("tpDesc", "1"), el("instFinanc", i.descFolha.instFinanc), el("nrDoc", i.descFolha.nrDoc)]) : null,
               ])
             ),
             // Empregado (categorias 1xx): o grau de exposição a agente nocivo, do contrato (aposentadoria especial).

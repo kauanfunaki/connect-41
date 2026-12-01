@@ -28,6 +28,7 @@ import type { TabelasDaCompetencia } from "./tabelas";
 import { MARCA_DA_FIXA } from "./rubricasFixas";
 import { ehDomestico } from "./categorias";
 import { diasPeloInss, type AfastamentoNoMes } from "./afastamentos";
+import { descontosDentroDaMargem, remuneracaoDisponivel, type ParcelaDoMes } from "./consignado";
 import { ACIDENTE, baseDoFgtsNoAcidente } from "./doencaEmAcidente";
 import { descontoDoPlano, type PlanoNoMes } from "./planoDeSaude";
 import { adicionalDaAposentadoriaEspecial, alertasDaAposentadoria } from "./licencaPremio";
@@ -122,6 +123,8 @@ export type ItemDoHolerite = {
   mediaFerias: boolean;
   mediaDecimo: boolean;
   mediaRescisao: boolean;
+  /** O contrato do consignado (funcionalidade-750): o grupo descFolha do S-1200 (tpDesc 1). */
+  descFolha?: { instFinanc: string; nrDoc: string };
 };
 
 export type Encargos = {
@@ -196,6 +199,8 @@ export type EntradaMensal = {
    * pelo INSS saem do salário; os avisos vão para os alertas.
    */
   afastamentos?: readonly AfastamentoNoMes[];
+  /** As parcelas do consignado do mês (funcionalidade-750): descontam até a margem de 35%. */
+  consignados?: readonly ParcelaDoMes[];
   /** Planos de saúde e odontológicos em que a pessoa está no mês (funcionalidade-762): a parte do empregado desconta. */
   planos?: readonly PlanoNoMes[];
   /** A aposentadoria registrada do colaborador (funcionalidade-763): vira aviso no cálculo. */
@@ -667,6 +672,18 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
     }
   }
   if (irrf.naoRetido) alertas.push(`IRRF de ${reais(irrf.devido)} não retido (abaixo do mínimo de ${reais(e.tabelas.irrf.dados.minimoRetencao)}).`);
+
+  // ── Empréstimo consignado (funcionalidade-750): a parcela, até 35% da remuneração disponível ──
+  if ((e.consignados ?? []).length > 0) {
+    for (const d of descontosDentroDaMargem(e.consignados!, remuneracaoDisponivel(itens))) {
+      if (d.descontado > 0) {
+        itens.push({ ...itemDaRubrica(R("CONSIGNADO"), d.descontado, `${d.parcela.numero}/${d.parcela.parcelas}`, d.memoria), descFolha: { instFinanc: d.parcela.instituicao, nrDoc: d.parcela.contrato } });
+      }
+      if (d.descontado < d.parcela.valor) {
+        alertas.push(`Consignado ${d.parcela.nomeDaInstituicao}, contrato ${d.parcela.contrato}: a parcela de ${reais(d.parcela.valor)} passou da margem; descontado ${reais(d.descontado)}. Avise a instituição.`);
+      }
+    }
+  }
 
   // ── Arredondamento do mês anterior (funcionalidade-758) ──
   if ((e.arredondamentoAnterior ?? 0) > 0) {

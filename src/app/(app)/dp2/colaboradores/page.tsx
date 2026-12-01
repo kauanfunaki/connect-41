@@ -9,6 +9,7 @@ import { Selo } from "@/components/ui/Selo";
 import { Aviso } from "@/components/ui/Aviso";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { hojeIso as hojeIsoDoEscritorio } from "@/lib/datas/calendario";
+import { Consignados } from "@/components/dp2/Consignados";
 import { vencimentoDoDependente, type CustoSimulado, type SituacaoDoVencimento } from "@/lib/dp2/utilitarios";
 import { simularCusto } from "@/lib/dp2/simuladorServidor";
 import type { Insalubridade } from "@/lib/dp2/mensal";
@@ -1618,6 +1619,8 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           </FormularioDoDp2>
         </Secao>
       )}
+
+      <Consignados tenantId={tela.tenantId} companyId={tela.empresa.id} podeAgir={tela.podeAgir} pessoas={pessoas.filter((p) => p.dp2Vinculo && p.active && !p.dismissalDate).map((p) => ({ id: p.id, name: p.name }))} hoje={hojeIsoDoEscritorio()} />
 
       {tela.podeGerir && pessoas.length > 1 && (
         <Secao
