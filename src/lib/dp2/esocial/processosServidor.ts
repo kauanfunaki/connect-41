@@ -5,7 +5,7 @@
 import { getPrisma } from "@/lib/prisma";
 import { hojeIso } from "@/lib/datas/calendario";
 import { doVinculo, empregadorDaEmpresa, guardar } from "./servidor";
-import { geradorDeId } from "./eventos";
+import { estabDoEmpregador, geradorDeId } from "./eventos";
 import {
   eventoS1070,
   eventoS2190,
@@ -78,7 +78,8 @@ export async function gerarS2500(
   const processo: ProcessoTrabalhista = {
     ...p,
     trabalhador: { personId, nome: v.t.nome, cpf: v.t.cpf, matricula: v.t.matricula, categoria: v.t.categoria, grauExp: vinculo?.grauExposicao ?? null },
-    estabelecimento: v.empregador.cnpj,
+    estabelecimento: estabDoEmpregador(v.empregador).nrInsc,
+    estabelecimentoTpInsc: estabDoEmpregador(v.empregador).tpInsc,
   };
   const previa = eventoS2500(v.empregador, processo, v.novoId, hojeIso());
   const aceito = await aceitoDe(tenantId, v.companyId, "S-2500", previa.referencia);

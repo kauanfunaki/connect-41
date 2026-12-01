@@ -255,6 +255,8 @@ export type ProcessoTrabalhista = {
   /** Só o tpContr 1: vínculo no eSocial, sem mudar admissão nem desligamento. */
   reintegracao: boolean;
   estabelecimento: string;
+  /** 1 = CNPJ; 3 = CAEPF (o empregador doméstico, funcionalidade-777). */
+  estabelecimentoTpInsc?: string;
   compIni: string;
   compFim: string;
   indReperc: string;
@@ -307,7 +309,7 @@ export function pendenciasDoProcessoTrabalhista(p: ProcessoTrabalhista, hoje: st
   }
   if (!cpfValido(p.trabalhador.cpf)) pend.push(falta("colaborador", `${p.trabalhador.nome}: CPF inválido ou ausente.`));
   if (!p.trabalhador.matricula) pend.push(falta("colaborador", `${p.trabalhador.nome}: informe a matrícula do eSocial no contrato.`));
-  if (!cnpjValido(p.estabelecimento)) pend.push(falta("empresa", "CNPJ do estabelecimento inválido."));
+  if ((p.estabelecimentoTpInsc ?? "1") === "1" ? !cnpjValido(p.estabelecimento) : digitos(p.estabelecimento).length !== 14) pend.push(falta("empresa", "Inscrição do estabelecimento inválida."));
   if (!MES.test(p.compIni) || !MES.test(p.compFim) || p.compFim < p.compIni) pend.push(falta("colaborador", "Informe as competências inicial e final do processo (a final igual ou depois da inicial)."));
   else if (p.compFim > hoje.slice(0, 7)) pend.push(falta("colaborador", "A competência final não pode ser depois do mês atual."));
   if (!REPERCUSSOES.some(([c]) => c === p.indReperc)) pend.push(falta("colaborador", "Escolha a repercussão do processo."));
@@ -350,7 +352,7 @@ export function eventoS2500(e: EmpregadorEsocial, p: ProcessoTrabalhista, novoId
         el("indMotDeslig", "N"),
         el("matricula", t.matricula),
         el("ideEstab", [
-          el("tpInsc", "1"),
+          el("tpInsc", p.estabelecimentoTpInsc ?? "1"),
           el("nrInsc", digitos(p.estabelecimento)),
           el("infoVlr", [
             el("compIni", p.compIni),

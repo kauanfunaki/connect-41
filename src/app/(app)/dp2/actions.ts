@@ -3465,7 +3465,7 @@ export async function lancarContasAPagarAction(_: EstadoDoDp2, fd: FormData): Pr
     metadata: { criadas: r.criadas, atualizadas: r.atualizadas, jaPagas: r.jaPagas, semCategoria: r.semCategoria },
   });
   revalidatePath("/pagar");
-  const nome = { LIQUIDOS: "líquidos", DARF: "DARF", FGTS: "FGTS", PIS: "PIS" } as const;
+  const nome = { LIQUIDOS: "líquidos", DARF: "DARF", FGTS: "FGTS", PIS: "PIS", DAE: "DAE do doméstico" } as const;
   const lista = (t: (keyof typeof nome)[]) => t.map((x) => nome[x]).join(", ");
   const partes = [
     r.criadas.length ? `Lançadas: ${lista(r.criadas)}.` : "",
