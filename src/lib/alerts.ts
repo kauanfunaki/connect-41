@@ -1164,6 +1164,15 @@ export function startAlertScheduler(): void {
         if (r.criadas > 0) console.log("[repeticao] contas criadas", r);
       })
       .catch((err) => console.error("[repeticao] falha ao estender as séries", err));
+    // A rotina automática do DP 2 (30/11/2026, funcionalidade-765): no dia
+    // configurado, abre (e calcula) a competência do mês. Sem empresa com
+    // rotina, uma consulta.
+    import("@/lib/dp2/rotinaServidor")
+      .then(({ executarRotinasDoDp2 }) => executarRotinasDoDp2())
+      .then((r) => {
+        if (r.abertas > 0 || r.calculadas > 0 || r.falhas > 0) console.log("[dp2] rotina automática", r);
+      })
+      .catch((err) => console.error("[dp2] falha na rotina automática", err));
     // As obrigações por regime (22/10/2026): as próximas competências da
     // carteira nascem, e a empresa que mudou de regime perde as futuras que
     // deixou de ter. Sem modelo cadastrado, uma consulta.

@@ -7216,6 +7216,11 @@ model Dp2EmpresaConfig {
   cprbAliquota           Decimal? @db.Decimal(5, 2)
   /// A empresa (matriz ou filial do mesmo CNPJ raiz) que centraliza a apuração desta.
   centralizadoraId       String?
+  /// Rotina automática (30/11/2026, funcionalidade-765): no dia do mês, abre a
+  /// competência mensal (e calcula, se marcado). rotinaUltima = o último mês rodado ("AAAA-MM").
+  rotinaDia              Int?
+  rotinaCalcular         Boolean  @default(false)
+  rotinaUltima           String?  @db.VarChar(7)
   /// Contribuição sindical patronal (30/11/2026, funcionalidade-774): o sindicato
   /// patronal (Dp2SindicatoPatronal), se a empresa opta por recolher (CLT art. 587)
   /// e o capital para a tabela (nulo = o capital social da ficha da empresa).
@@ -9084,6 +9089,11 @@ model Dependente {
   relationship     DependenteRelationship @default(OUTRO)
   isIRDependent    Boolean                @default(false)
   isSalarioFamilia Boolean                @default(false)
+  /// Até quando valem o comprovante do salário-família (vacinação até 6 anos,
+  /// frequência escolar depois) e a dependência no IRRF (filho até 21 anos, ou
+  /// 24 cursando o ensino superior), 30/11/2026, funcionalidade-765.
+  vencimentoSalarioFamilia DateTime?    @db.Date
+  vencimentoIrrf           DateTime?    @db.Date
   createdAt        DateTime               @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
