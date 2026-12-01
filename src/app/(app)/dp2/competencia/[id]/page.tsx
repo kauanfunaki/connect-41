@@ -36,15 +36,15 @@ import { daeDoDomestico } from "@/lib/dp2/domestico";
 import { camposAjustaveis, nomeDoCampo, type AjusteAplicado } from "@/lib/dp2/ajustesDoCalculo";
 import { totaisPorRubrica } from "@/lib/dp2/lancamentoPorRubrica";
 import { LancarPorRubrica } from "@/components/dp2/LancarPorRubrica";
-import { PAPEIS_LANCAVEIS, ehPapel, regraDeLancamento } from "@/lib/dp2/rubricas";
+import { PAPEIS_LANCAVEIS, ehPapel, unidadeDoLancamento } from "@/lib/dp2/rubricas";
 import { compararValores, type CampoComparado } from "@/lib/dp2/comparativo";
 import { diasDoMes } from "@/lib/dp2/calendario";
 import { INSTRUMENTOS } from "@/lib/dp2/diferencasRetroativas";
 import { CampoMes } from "@/components/ui/CampoMes";
 import { brl, nomeDaCompetencia, NOME_DA_SITUACAO, NOME_DO_TIPO_DE_COMPETENCIA, TOM_DA_SITUACAO } from "@/lib/dp2/tela";
 import type { Encargos, ItemDoHolerite, Provisoes } from "@/lib/dp2/mensal";
-import { Checkbox } from "@/components/ui/Checkbox";
 import { CampoData } from "@/components/ui/CampoData";
+import { ImportarLancamentos } from "@/components/dp2/ImportarLancamentos";
 import { dataBr, dtPgtoDoXml, enviadosComOutraData, S1210_A_ENVIAR } from "@/lib/dp2/dataDePagamento";
 import { dataDePagamento } from "@/lib/dp2/parametrosDaEmpresa";
 import { LinkDoCliente } from "@/components/dp2/LinkDoCliente";
@@ -68,7 +68,6 @@ import {
   guardarHoleritesAction,
   lancarContasAPagarAction,
   importarComparativoAction,
-  importarEventosAction,
   lancarEventoAction,
   lancarPorRubricaAction,
   lancarAdiantamentoAction,
@@ -295,8 +294,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
   const lancaveis = rubricas.filter((r) => r.ativa && (r.papel ? ehPapel(r.papel) && PAPEIS_LANCAVEIS.has(r.papel) : r.tipo !== "INFORMATIVA"));
   // Lançar por rubrica e em grupo, e a consulta por rubrica (funcionalidade-767, 1.1).
   const rubricasParaLancar = lancaveis.map((r) => {
-    const porQuantidade = regraDeLancamento(r).porQuantidade;
-    return { id: r.id, rotulo: `${r.codigo} · ${r.nome}`, unidade: porQuantidade ? (r.lancamento === "DIAS" ? ("dias" as const) : ("horas" as const)) : null };
+    return { id: r.id, rotulo: `${r.codigo} · ${r.nome}`, unidade: unidadeDoLancamento(r) };
   });
   const pessoasParaLancar = pessoas.filter((p) => p.dp2Vinculo).map((p) => ({ id: p.id, nome: p.name }));
   // Diferenças retroativas da competência (funcionalidade-760), por lançamento.
@@ -569,12 +567,12 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                       {lancaveis.map((r) => (
                         <option key={r.id} value={r.id}>
                           {r.codigo} · {r.nome}
-                          {r.papel && r.lancamento !== "VALOR" ? ` (${r.lancamento === "HORAS" ? "horas" : "dias"})` : ""}
+                          {unidadeDoLancamento(r) ? ` (${unidadeDoLancamento(r)})` : ""}
                         </option>
                       ))}
                     </Select>
                   </CampoForm>
-                  <CampoForm label="Horas ou dias" htmlFor="quantidade">
+                  <CampoForm label="Horas, dias ou %" htmlFor="quantidade">
                     <Input id="quantidade" name="quantidade" inputMode="decimal" placeholder="10,5" />
                   </CampoForm>
                   <CampoForm label="Valor" htmlFor="valor">
@@ -946,21 +944,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
               )}
             </Secao>
 
-            <Secao titulo="Importar planilha ou Pontomais">
-              <FormularioDoDp2 acao={importarEventosAction} rotulo="Importar" rotuloEnviando="Lendo…" variante="secondary">
-                <input type="hidden" name="competenciaId" value={comp.id} />
-                <Textarea name="texto" rows={5} className="font-mono text-fs-2" placeholder={"Nome\tCPF\tHE 50%\tFaltas\tComissões\nJoana Ribeiro\t123.456.789-09\t10:30\t1\t250,00"} aria-label="Planilha colada" />
-                <div className="flex flex-wrap items-center gap-4 mt-3">
-                  <CampoForm label="De onde veio" htmlFor="origem">
-                    <Select id="origem" name="origem" defaultValue="PLANILHA" compact>
-                      <option value="PLANILHA">Planilha do cliente</option>
-                      <option value="PONTO">Relatório do Pontomais</option>
-                    </Select>
-                  </CampoForm>
-                  <Checkbox id="trocar" name="trocar" defaultChecked label="Trocar o que já veio desta origem (não duplica)" />
-                </div>
-              </FormularioDoDp2>
-            </Secao>
+            <ImportarLancamentos competenciaId={comp.id} />
           </div>
         )}
 

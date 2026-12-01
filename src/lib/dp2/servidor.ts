@@ -2,6 +2,7 @@
 // nos arquivos puros ao lado (`mensal.ts`, `tabelas.ts`…); aqui só se junta o
 // que eles precisam e se guarda o que devolvem.
 
+import { termosGravados } from "./basesDeCalculo";
 import { salarioNoMes } from "./reajuste";
 import { periodoNaEmpresa } from "./transferencia";
 import { avisosDeVencimento } from "./avisos";
@@ -64,6 +65,21 @@ export function rubricaDoMotor(r: LinhaDeRubrica): RubricaDoMotor {
     mediaFerias: r.mediaFerias,
     mediaDecimo: r.mediaDecimo,
     mediaRescisao: r.mediaRescisao,
+  };
+}
+
+/**
+ * A rubrica do motor com a base de cálculo do escritório, quando ela se lança
+ * em % sobre uma base (funcionalidade-862).
+ */
+export async function rubricasComBase(tenantId: string): Promise<(r: LinhaDeRubrica & { baseDeCalculoId?: string | null }) => RubricaDoMotor> {
+  const bases = new Map(
+    (await getPrisma().dp2BaseDeCalculo.findMany({ where: { tenantId } })).map((b) => [b.id, { codigo: b.codigo, nome: b.nome, termos: termosGravados(b.termos) }])
+  );
+  return (r) => {
+    const m = rubricaDoMotor(r);
+    const base = r.baseDeCalculoId ? bases.get(r.baseDeCalculoId) : undefined;
+    return base && r.lancamento === "PERCENTUAL" ? { ...m, base } : m;
   };
 }
 
@@ -487,6 +503,8 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
     prisma.dp2AjusteDeCalculo.findMany({ where: { tenantId, competenciaId }, orderBy: { createdAt: "asc" } }),
   ]);
   const outrasDe = (personId: string) => r2(outrasBases.filter((o) => o.personId === personId).reduce((s, o) => s + dec(o.remuneracao), 0));
+  // Bases de cálculo do escritório (funcionalidade-862): a rubrica em % leva a base dela ao motor.
+  const rubricaComBase = await rubricasComBase(tenantId);
   // As rubricas fixas do contrato que valem no mês entram como eventos (funcionalidade-767),
   // menos as que o DP lançou no mês para a mesma pessoa e rubrica: aí vale o lançamento.
   const { entram: fixas } = separarFixasDoMes(
@@ -697,10 +715,10 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
         desligamento: p.dismissalDate,
         vinculo,
         eventos: [
-          ...daPessoa.map((e) => ({ rubrica: rubricaDoMotor(e.rubrica), quantidade: decOuNulo(e.quantidade), valor: decOuNulo(e.valor) })),
+          ...daPessoa.map((e) => ({ rubrica: rubricaComBase(e.rubrica), quantidade: decOuNulo(e.quantidade), valor: decOuNulo(e.valor) })),
           ...fixas
             .filter((f) => f.personId === p.id && f.rubrica.ativa)
-            .map((f) => ({ rubrica: rubricaDoMotor(f.rubrica), quantidade: decOuNulo(f.quantidade), valor: decOuNulo(f.valor), origem: "FIXA" as const })),
+            .map((f) => ({ rubrica: rubricaComBase(f.rubrica), quantidade: decOuNulo(f.quantidade), valor: decOuNulo(f.valor), origem: "FIXA" as const })),
           ...eventosDasDiferencas(p.id),
           ...licencaPagaDe(p.id),
           ...verbasDaResilicaoDe(p.id),

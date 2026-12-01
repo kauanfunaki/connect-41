@@ -5,8 +5,12 @@
 // estes códigos junto com os do catálogo.
 
 import type { DescricaoDaAcao } from "../acoes";
+import { ACOES_DP2_BASES_DE_CALCULO } from "./dp2-basesDeCalculo";
 import { ACOES_DP2_DOENCA_EM_ACIDENTE } from "./dp2-doencaEmAcidente";
+import { ACOES_DP2_IMPORTACAO_POR_PLANILHA } from "./dp2-importacaoPorPlanilha";
 
 export const ACOES_POR_TEMA: Readonly<Record<string, DescricaoDaAcao>> = {
+  ...ACOES_DP2_BASES_DE_CALCULO,
   ...ACOES_DP2_DOENCA_EM_ACIDENTE,
+  ...ACOES_DP2_IMPORTACAO_POR_PLANILHA,
 };

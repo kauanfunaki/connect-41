@@ -28,6 +28,7 @@ import type { TabelasDaCompetencia } from "./tabelas";
 import { MARCA_DA_FIXA } from "./rubricasFixas";
 import { ehDomestico } from "./categorias";
 import { diasPeloInss, type AfastamentoNoMes } from "./afastamentos";
+import { baseDepoisDosImpostos, resolverPensaoComIrrf, valorSobreBase } from "./basesDeCalculo";
 import { ACIDENTE, baseDoFgtsNoAcidente } from "./doencaEmAcidente";
 import { descontoDoPlano, type PlanoNoMes } from "./planoDeSaude";
 import { adicionalDaAposentadoriaEspecial, alertasDaAposentadoria } from "./licencaPremio";
@@ -513,10 +514,16 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
   let diferencasRetroativas = 0;
   let inssDasDiferencas = 0;
   const horaTxt = reais(r2(horaComAdicionais));
+  // Rubricas sobre base de cálculo (funcionalidade-862): calculadas depois, sobre o holerite montado.
+  const sobreBase: EventoDoMotor[] = [];
   for (const ev of e.eventos) {
     const r = ev.rubrica;
     const q = ev.quantidade ?? 0;
     const antes = itens.length;
+    if (r.base && r.lancamento === "PERCENTUAL" && ev.quantidade !== null) {
+      sobreBase.push(ev);
+      continue;
+    }
     switch (r.papel) {
       case "HE50":
       case "HE100": {
@@ -577,6 +584,19 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
         `${reais(r2(variaveisParaDsr))} ÷ ${e.diasUteis} dias úteis × ${e.diasDeDescanso} domingos e feriados${e.feriadosLocais ? ` (com os feriados locais: ${e.feriadosLocais})` : ""}`
       )
     );
+  }
+
+  // ── Rubricas sobre base, 1ª etapa (funcionalidade-862): bases só de verbas ──
+  const papelDoCodigo = new Map<string, string | null>([...e.rubricas.values()].map((r) => [r.codigo, r.papel]));
+  for (const ev of sobreBase) papelDoCodigo.set(ev.rubrica.codigo, ev.rubrica.papel);
+  const depoisDosImpostos = sobreBase.filter((ev) => baseDepoisDosImpostos(ev.rubrica.base!, papelDoCodigo));
+  for (const ev of sobreBase.filter((x) => !depoisDosImpostos.includes(x))) {
+    const antes = itens.length;
+    const pctDaBase = ev.quantidade ?? 0;
+    const c = valorSobreBase(ev.rubrica.base!, itens, pctDaBase, new Set([ev.rubrica.codigo]));
+    if (ev.rubrica.papel === "PENSAO") pensao += c.valor;
+    itens.push(itemDaRubrica(ev.rubrica, c.valor, `${num(pctDaBase)}%`, c.memoria));
+    marcarFixa(itens, antes, ev);
   }
 
   // ── Vale-transporte ──
@@ -656,8 +676,34 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
   if (previdenciaComplementar > 0) {
     itens.push(itemDaRubrica(R("PREVIDENCIA_COMPLEMENTAR"), previdenciaComplementar, "", "Contribuição do empregado à previdência complementar, deduzida da base do IRRF"));
   }
-  const irrf = calcularIrrf({ rendimentos, inss: r2(Math.max(0, inss.valor - inssDasFerias) + inssDasDiferencas), dependentes: v.dependentesIrrf, pensao, previdenciaComplementar }, e.tabelas.irrf.dados);
+  const irrfCom = (pensaoTotal: number) =>
+    calcularIrrf({ rendimentos, inss: r2(Math.max(0, inss.valor - inssDasFerias) + inssDasDiferencas), dependentes: v.dependentesIrrf, pensao: pensaoTotal, previdenciaComplementar }, e.tabelas.irrf.dados);
+  // ── Rubricas sobre base, 2ª etapa (funcionalidade-862): bases com os impostos ou os descontos ──
+  // A pensão deduz da base do IRRF, e a base dela usa o IRRF: o motor repete a conta até os dois pararem de mudar.
+  const codigoDoIrrf = R("IRRF").codigo;
+  for (const ev of depoisDosImpostos.filter((x) => x.rubrica.papel === "PENSAO")) {
+    const antes = itens.length;
+    const pctDaBase = ev.quantidade ?? 0;
+    const comIrrf = (irrfV: number) => [...itens, { codigo: codigoDoIrrf, tipo: "DESCONTO", valor: irrfV, papel: "IRRF" }];
+    const resolvido = resolverPensaoComIrrf(
+      (p) => irrfCom(pensao + p).valor,
+      (irrfV) => valorSobreBase(ev.rubrica.base!, comIrrf(irrfV), pctDaBase, new Set([ev.rubrica.codigo])).valor
+    );
+    const c = valorSobreBase(ev.rubrica.base!, comIrrf(resolvido.irrf), pctDaBase, new Set([ev.rubrica.codigo]));
+    pensao += c.valor;
+    itens.push(itemDaRubrica(ev.rubrica, c.valor, `${num(pctDaBase)}%`, `${c.memoria} (IRRF de ${reais(resolvido.irrf)}, já com a dedução desta pensão)`));
+    marcarFixa(itens, antes, ev);
+  }
+  const irrf = irrfCom(pensao);
   if (irrf.valor > 0) itens.push(itemDaRubrica(R("IRRF"), irrf.valor, pct(irrf.aliquota), irrf.memoria.join("; ")));
+  for (const ev of depoisDosImpostos.filter((x) => x.rubrica.papel !== "PENSAO")) {
+    // Depois do INSS e do IRRF, a rubrica não muda mais as bases: vale só no líquido.
+    const antes = itens.length;
+    const pctDaBase = ev.quantidade ?? 0;
+    const c = valorSobreBase(ev.rubrica.base!, itens, pctDaBase, new Set([ev.rubrica.codigo]));
+    itens.push({ ...itemDaRubrica(ev.rubrica, c.valor, `${num(pctDaBase)}%`, `${c.memoria} (sobre o holerite já com INSS e IRRF: não entra nas bases)`), incideInss: false, incideFgts: false, incideIrrf: false });
+    marcarFixa(itens, antes, ev);
+  }
 
   // O recibo de férias já pagou: o líquido dele e o IRRF retido nele saem da folha.
   for (const f of feriasDoMes) {

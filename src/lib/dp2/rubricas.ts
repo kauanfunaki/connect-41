@@ -1,3 +1,4 @@
+import type { BaseDeCalculo } from "./basesDeCalculo";
 // As rubricas do DP 2 (11/11/2026): a lista padrão que todo escritório ganha no
 // primeiro acesso e o vocabulário que o motor entende.
 //
@@ -8,7 +9,8 @@
 // Puro, sem banco.
 
 export type TipoDaRubrica = "PROVENTO" | "DESCONTO" | "INFORMATIVA";
-export type LancamentoDaRubrica = "VALOR" | "HORAS" | "DIAS";
+/** PERCENTUAL: rubrica calculada sobre uma base de cálculo do escritório (funcionalidade-862). */
+export type LancamentoDaRubrica = "VALOR" | "HORAS" | "DIAS" | "PERCENTUAL";
 
 export type PapelDaRubrica =
   | "SALARIO"
@@ -87,6 +89,8 @@ export type RubricaDoMotor = {
   mediaFerias: boolean;
   mediaDecimo: boolean;
   mediaRescisao: boolean;
+  /** A base de cálculo do escritório, na rubrica lançada em percentual (funcionalidade-862). */
+  base?: BaseDeCalculo | null;
 };
 
 export const TIPOS_DE_RUBRICA: readonly TipoDaRubrica[] = ["PROVENTO", "DESCONTO", "INFORMATIVA"];
@@ -102,6 +106,7 @@ export const NOME_DO_LANCAMENTO: Record<LancamentoDaRubrica, string> = {
   VALOR: "Valor (R$)",
   HORAS: "Horas",
   DIAS: "Dias",
+  PERCENTUAL: "% sobre uma base",
 };
 
 /**
@@ -216,7 +221,7 @@ export function ehPapel(v: unknown): v is PapelDaRubrica {
  */
 export function regraDeLancamento(r: { papel: string | null; tipo: string; lancamento: string }): { lancavel: boolean; porQuantidade: boolean } {
   const lancavel = r.papel ? ehPapel(r.papel) && PAPEIS_LANCAVEIS.has(r.papel) : r.tipo !== "INFORMATIVA";
-  return { lancavel, porQuantidade: r.papel !== null && r.lancamento !== "VALOR" };
+  return { lancavel, porQuantidade: (r.papel !== null && r.lancamento !== "VALOR") || r.lancamento === "PERCENTUAL" };
 }
 
 /**
@@ -233,4 +238,10 @@ export function rubricasQueFaltam(existentes: readonly { codigo: string; papel: 
     if (papeis.has(r.papel)) return false;
     return !codigos.has(r.codigo) || primeiraVez;
   });
+}
+
+/** A unidade do lançamento da rubrica nas telas: horas, dias, % (sobre a base) ou valor (nulo). */
+export function unidadeDoLancamento(r: { papel: string | null; tipo: string; lancamento: string }): "horas" | "dias" | "%" | null {
+  if (!regraDeLancamento(r).porQuantidade) return null;
+  return r.lancamento === "PERCENTUAL" ? "%" : r.lancamento === "DIAS" ? "dias" : "horas";
 }
