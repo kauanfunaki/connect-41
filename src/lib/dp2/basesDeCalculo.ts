@@ -18,6 +18,8 @@
 //
 // Puro, sem banco.
 
+import { num, reais } from "./formato";
+
 /** Os totais que a base pode usar além das rubricas. */
 export const TOTAIS = {
   PROVENTOS: "Total de proventos",
@@ -35,7 +37,6 @@ export type BaseDeCalculo = { codigo: string; nome: string; termos: TermoDaBase[
 type ItemParaBase = { codigo: string; tipo: string; valor: number; papel: string | null };
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
-const reais = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /**
  * Lê o cadastro: código, nome e os termos ("+010", "-053", "+PROVENTOS"), um
@@ -99,7 +100,7 @@ export function valorDaBase(base: BaseDeCalculo, itens: readonly ItemParaBase[],
 export function valorSobreBase(base: BaseDeCalculo, itens: readonly ItemParaBase[], percentual: number, ignorar?: ReadonlySet<string>): { valor: number; memoria: string } {
   const b = valorDaBase(base, itens, ignorar);
   const valor = r2((b.valor * percentual) / 100);
-  return { valor, memoria: `${b.memoria}; × ${percentual.toLocaleString("pt-BR")}% = ${reais(valor)}` };
+  return { valor, memoria: `${b.memoria}; × ${num(percentual)}% = ${reais(valor)}` };
 }
 
 /**

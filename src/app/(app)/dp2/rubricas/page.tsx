@@ -17,6 +17,7 @@ import { listarRubricas } from "@/lib/dp2/servidor";
 import { NOME_DO_LANCAMENTO, NOME_DO_TIPO, type LancamentoDaRubrica, type TipoDaRubrica } from "@/lib/dp2/rubricas";
 import { contasDaFolha } from "@/lib/dp2/saidas";
 import { CAMPOS_DAS_CONTAS } from "@/lib/dp2/contabilizacao";
+import { BasesDeCalculo } from "@/components/dp2/BasesDeCalculo";
 import { LeitorDeRubricas } from "@/components/dp2/LeitorDeRubricas";
 import { rubricaEsocial } from "@/lib/dp2/esocial/servidor";
 import { salvarContasDaFolhaAction, salvarRubricaAction, unificarRubricasAction } from "../actions";
@@ -222,6 +223,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
           </FormularioDoDp2>
         </Secao>
       )}
+      <BasesDeCalculo tenantId={ctx.tenantId} podeGerir={podeGerir} />
       {podeGerir && (
         <Secao className="mt-5" titulo="Contas da folha">
           <FormularioDoDp2 acao={salvarContasDaFolhaAction} rotulo="Salvar contas">
