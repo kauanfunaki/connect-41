@@ -58,7 +58,7 @@ export function lerRubricasFixas(json: string, rubricas: readonly RubricaDoEscri
     if (!regra.lancavel) return { ok: false, erro: `${n}: ${r.nome} é calculada pelo motor, não pode ser fixa.` };
     const quantidade = regra.porQuantidade ? lerNumero(l.quantidade ?? "") : null;
     const valor = regra.porQuantidade ? null : lerNumero(l.valor ?? "");
-    if (regra.porQuantidade && (quantidade === null || quantidade <= 0)) return { ok: false, erro: `${n} (${r.nome}): informe ${r.lancamento === "HORAS" ? "as horas" : "os dias"}.` };
+    if (regra.porQuantidade && (quantidade === null || quantidade <= 0)) return { ok: false, erro: `${n} (${r.nome}): informe ${r.lancamento === "HORAS" ? "as horas" : r.lancamento === "PERCENTUAL" ? "o percentual" : "os dias"}.` };
     if (!regra.porQuantidade && (valor === null || valor <= 0)) return { ok: false, erro: `${n} (${r.nome}): informe o valor.` };
     const inicio = (l.inicio ?? "").trim();
     const fim = (l.fim ?? "").trim() || null;

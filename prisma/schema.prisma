@@ -7142,6 +7142,9 @@ model Dp2Rubrica {
   codIncCP        String?  @db.VarChar(2)
   codIncIRRF      String?  @db.VarChar(2)
   codIncFGTS      String?  @db.VarChar(2)
+  /// A base de cálculo do escritório, quando a rubrica se lança em % sobre ela
+  /// (lancamento "PERCENTUAL", funcionalidade-862).
+  baseDeCalculoId String?  @db.VarChar(36)
   ativa           Boolean  @default(true)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -14814,4 +14817,22 @@ model HonorarioAcessoriasOperacao {
 
   @@index([tenantId, iniciadaEm])
   @@map("hon_acessorias_operacoes")
+}
+
+/// Base de cálculo personalizada do escritório (01/12/2026, funcionalidade-862):
+/// a soma (e subtração) de rubricas do holerite, para calcular sobre ela uma
+/// rubrica em percentual (src/lib/dp2/basesDeCalculo.ts).
+model Dp2BaseDeCalculo {
+  id        String   @id @default(uuid())
+  tenantId  String
+  codigo    String   @db.VarChar(10)
+  nome      String   @db.VarChar(120)
+  /// [{ codigo: "010" | "PROVENTOS" | "DESCONTOS", sinal: 1 | -1 }]
+  termos    Json
+  criadoPorId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, codigo])
+  @@map("dp2_bases_de_calculo")
 }
