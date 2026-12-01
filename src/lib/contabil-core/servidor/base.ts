@@ -9,6 +9,7 @@ import "server-only";
 import { getPrisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
 import { dec, fixo, centavosDoBanco, deCentavos, type Dec } from "../motor/decimal";
+import { intervaloDeDatas, SEM_FILTRO, type FiltroDaTransacao } from "../filtroDaTransacao";
 
 export type Resultado<T = object> = { ok: true; valor: T } | { ok: false; erro: string };
 export const ok = <T>(valor: T): Resultado<T> => ({ ok: true, valor });
@@ -60,6 +61,20 @@ export function dataDoDia(iso: string): Date {
 }
 
 /** Primeiro e último dia de uma competência "AAAA-MM", como datas UTC. */
+/**
+ * O `where` da transação para a competência e os recortes do Extrato e do NEO (01/12/2026, o
+ * `_filtrar_por_transacao` do original). `null` quando o período não cruza a competência: nenhuma linha.
+ */
+export function ondeDaTransacao(mes: string | null | undefined, f: FiltroDaTransacao = SEM_FILTRO): Prisma.CoreTransacaoWhereInput | null {
+  const datas = intervaloDeDatas(mes ?? null, f);
+  if (datas.vazio) return null;
+  return {
+    ...(datas.gte || datas.lte ? { data: { ...(datas.gte ? { gte: datas.gte } : {}), ...(datas.lte ? { lte: datas.lte } : {}) } } : {}),
+    ...(f.dc ? { dc: f.dc } : {}),
+    ...(f.valorMin || f.valorMax ? { valor: { ...(f.valorMin ? { gte: f.valorMin } : {}), ...(f.valorMax ? { lte: f.valorMax } : {}) } } : {}),
+  };
+}
+
 export function limitesDoMes(mes: string): { inicio: Date; fim: Date } {
   const [a, m] = mes.split("-").map(Number);
   return { inicio: new Date(Date.UTC(a, m - 1, 1)), fim: new Date(Date.UTC(a, m, 0)) };

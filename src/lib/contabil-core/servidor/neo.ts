@@ -37,7 +37,8 @@ import { ESTRATEGIA_VALOR_SUSPEITO, motivoParaNaoContabilizar, ordenarRegras, ty
 import { normalizarParaMatch } from "../motor/texto";
 import { corta } from "@/lib/revisao-contabil/motor/py";
 import type { EntradaClassificacaoManual } from "../entradas";
-import { decDoBanco, empresaDoTenant, falha, limitesDoMes, NAO_ENCONTRADA, ok, type Resultado } from "./base";
+import { decDoBanco, empresaDoTenant, falha, limitesDoMes, NAO_ENCONTRADA, ok, ondeDaTransacao, type Resultado } from "./base";
+import type { FiltroDaTransacao } from "../filtroDaTransacao";
 import { lerPagina } from "../tela";
 import { descricaoDaAgencia } from "./cadastros";
 
@@ -427,14 +428,15 @@ export const PENDENCIAS_POR_PAGINA = 500;
 export async function listarPendencias(
   tenantId: string,
   empresaId: string,
-  filtro: { agenciaId?: string | null; mes?: string | null; busca?: string | null; pagina?: number },
+  filtro: { agenciaId?: string | null; mes?: string | null; busca?: string | null; pagina?: number; recorte?: FiltroDaTransacao },
 ) {
   if (!(await empresaDoTenant(tenantId, empresaId))) return { itens: [], total: 0, pagina: 1 };
-  const periodo = filtro.mes ? limitesDoMes(filtro.mes) : null;
+  const daTransacao = ondeDaTransacao(filtro.mes, filtro.recorte);
+  if (!daTransacao) return { itens: [], total: 0, pagina: 1 };
   const where: Prisma.CoreTransacaoWhereInput = {
     tenantId, empresaId, status: "pendente", deletedAt: null,
+    ...daTransacao,
     ...(filtro.agenciaId ? { agenciaId: filtro.agenciaId } : {}),
-    ...(periodo ? { data: { gte: periodo.inicio, lte: periodo.fim } } : {}),
     ...(filtro.busca?.trim() ? { historico: { contains: filtro.busca.trim() } } : {}),
   };
   const prisma = getPrisma();

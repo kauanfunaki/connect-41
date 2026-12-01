@@ -10,6 +10,7 @@ import { CampoMes } from "@/components/ui/CampoMes";
 import { Aviso } from "@/components/ui/Aviso";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import type { FiltroDaTransacao } from "@/lib/contabil-core/filtroDaTransacao";
 
 // As exportações do Contábil Core: o arquivo de lançamentos do Domínio (Fase 2, 09/11/2026) e, na Fase D1
 // (26/11/2026), os outros arquivos do original (as "Exportações Especializadas" da tela Registros): os
@@ -149,7 +150,21 @@ const SITUACOES = ["pendente", "processada", "erro"];
  * O extrato com os filtros da aba Extrato (Fase D1): as mesmas linhas que a tela mostra, na mesma ordem, sem a
  * paginação. Era o botão "Exportar" da página Extrato do original (lá só em XLSX; a rota aceita também CSV).
  */
-export function ExportarExtrato({ empresaId, mes, agenciaId, busca, status }: { empresaId: string; mes: string | null; agenciaId: string | null; busca: string | null; status: string | null }) {
+export function ExportarExtrato({
+  empresaId,
+  mes,
+  agenciaId,
+  busca,
+  status,
+  recorte,
+}: {
+  empresaId: string;
+  mes: string | null;
+  agenciaId: string | null;
+  busca: string | null;
+  status: string | null;
+  recorte?: FiltroDaTransacao;
+}) {
   const [baixando, setBaixando] = useState<"" | "csv" | "xlsx">("");
   const toast = useToast();
 
@@ -161,6 +176,12 @@ export function ExportarExtrato({ empresaId, mes, agenciaId, busca, status }: { 
     if (busca) q.set("busca", busca);
     // A tela ignora a situação que não existe; o arquivo também.
     if (status && SITUACOES.includes(status)) q.set("status", status);
+    // Os recortes da tela (01/12/2026): D/C, período e faixa de valor.
+    if (recorte?.dc) q.set("dc", recorte.dc);
+    if (recorte?.de) q.set("de", recorte.de);
+    if (recorte?.ate) q.set("ate", recorte.ate);
+    if (recorte?.valorMin) q.set("valorMin", recorte.valorMin);
+    if (recorte?.valorMax) q.set("valorMax", recorte.valorMax);
     const r = await baixar(q, `extrato.${formato}`);
     setBaixando("");
     if (!r.ok) toast.error(r.erro);

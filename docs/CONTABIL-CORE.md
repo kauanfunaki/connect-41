@@ -1610,3 +1610,22 @@ No original, o ConcilPro é a aba interna "Razão de Fornecedores" da tela **Con
 - **Não precisa de conta bancária.** A vista abre mesmo sem conta bancária cadastrada, porque não usa conta.
 - **Endereço antigo.** O `aba=concilpro` redireciona para a vista nova, mantendo a empresa e o mês.
 - **Textos atualizados.** A ajuda e o texto de Configurações › "Leitura de documentos por IA" agora falam em "Conciliação › Razão de fornecedores".
+
+### Paridade de telas com o original (01/12/2026)
+
+Comparando tela a tela com o Contábil Core (contabilcore.41tech.cloud), três lacunas de funcionalidade entraram:
+
+- **Plano de contas** (Configurações):
+  - **Faixas por tipo**: a "Configurar Plano de Contas" do original (`FaixasTipoDialog`, `PUT /plano-contas/faixas-tipo`). A importação já usava `core_plano_faixas` quando falta a coluna "Tipo", mas não havia tela para configurá-las. Salvar substitui o conjunto inteiro (soft delete das antigas). A validação (`cadastro/faixas.ts`) é a do `FaixaTipoItem` e do `_valida_faixas_sem_sobreposicao`: tipo válido (aceita "PL"), código em dígitos e pontos, início ≤ fim comparando como número ("3.10" > "3.9"), sem sobreposição entre tipos diferentes.
+  - **Busca, filtro por tipo e exclusão em lote**: o `remover_lote` do original vira `excluirContasEmLote`. Cada conta passa pela mesma recusa de `excluirConta`, cada uma na sua transação, com as filhas antes das mães; a bloqueada não impede as outras, e a tela diz quantas ficaram e por quê. Auditoria `contabil.core.contas.excluidas_em_lote` e `contabil.core.plano.faixas_salvas`.
+- **NEO**: as vistas "Classificadas", "Erros" e "Desfeitas" (as abas da página NEO do original, `GET /neo/decisoes` e `GET /neo/desfeitas`), com a contagem de cada uma e a linha de resumo, em `servidor/historicoDoNeo.ts`.
+  - Classificadas e Erros listam decisões (o log). Só a decisão mais recente da transação classificada é a vigente e oferece Reclassificar, Compor e Desfazer; a antiga aparece como "Substituída".
+  - Desfeitas lista um lançamento cancelado por linha, a perna da classificação (o D/C da transação), com quem cancelou, o motivo e onde a transação está agora (na fila, classificada de novo, importação desfeita).
+- **Filtros sobre a transação** (`filtroDaTransacao.ts`, o `_filtrar_por_transacao` do original), no Extrato e em todas as vistas do NEO menos "Conflitos e qualidade": D/C, período em datas e faixa de valor.
+  - A competência e o período se acumulam (o período é um recorte dentro do mês), como lá.
+  - O valor é em módulo e aceita "150", "150,50" ou "1.234,56".
+  - Período ou faixa invertidos mostram a frase do original em vez de uma lista vazia calada.
+  - A paginação mantém os recortes.
+- **Extrato**: a coluna Saldo (o saldo que o banco informou depois da linha), o seletor de linhas por página (50, 100, 200 ou 500) e o atalho "Importar extrato". O arquivo exportado leva os recortes novos; o período (`de`/`ate`) entrou em `exportacaoSchema` e corta o período da competência (`recortarPeriodo`).
+
+Ficaram de fora, de propósito ou para depois: o indicador de tarefas em andamento e a competência global do topo do original, o agrupamento por mês e o "Excluir registro" das Importações, o filtro "Só ativas" das Regras e o período em datas dos Registros.

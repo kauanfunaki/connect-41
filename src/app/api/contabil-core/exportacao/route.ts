@@ -32,6 +32,8 @@ export async function GET(req: NextRequest) {
     dc: p.get("dc") || null,
     valorMin: p.get("valorMin") || null,
     valorMax: p.get("valorMax") || null,
+    de: p.get("de") || null,
+    ate: p.get("ate") || null,
   });
   if (!v.success) return NextResponse.json({ error: primeiroErro(v.error) }, { status: 400 });
 

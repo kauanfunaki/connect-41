@@ -91,6 +91,8 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
           "O que ficou pendente aparece com o motivo. Marque as transações, escolha a conta, escreva o histórico e clique em “Classificar”.",
           "Para não repetir o trabalho no mês seguinte, cadastre uma regra na aba “Regras” com o trecho do histórico que se repete.",
           "Para desfazer uma classificação, abra a aba “Extrato” e clique em “Desfazer” na transação. Ela volta para a fila e espera decisão de uma pessoa.",
+          "Na aba “NEO”, “Classificadas” lista o que o NEO e as pessoas já classificaram, com a conta e como (regra, contraparte ou manual); dali dá para reclassificar, compor ou desfazer. “Erros” mostra o motivo de cada erro, e “Desfeitas”, as classificações canceladas, quem cancelou e o motivo.",
+          "No NEO e no Extrato, filtre por débito ou crédito, por período (um recorte dentro da competência) e por faixa de valor. O valor é sem sinal: para achar um débito de R$ 150,00, digite 150.",
         ],
       },
       {
@@ -100,6 +102,14 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
           "Escolha a competência e, se quiser, a conta bancária. No Domínio, escolha TXT para importar ou CSV e Excel para conferir; os outros saem em CSV ou Excel. Clique em “Baixar arquivo”.",
           "Leia os avisos: conta sem código reduzido não é importada pelo Domínio.",
           "Para exportar o extrato, filtre a aba “Extrato” e clique em “Excel” ou “CSV”: o arquivo traz as mesmas linhas da tela, sem a paginação.",
+        ],
+      },
+      {
+        titulo: "Como cuidar do plano de contas",
+        passos: [
+          "Na aba “Configurações”, em “Plano de contas”, busque pelo código, pelo reduzido ou pela descrição e filtre pelo tipo da conta.",
+          "Para excluir várias contas, marque-as e clique em “Excluir marcadas”, ou em “Excluir todas” para o plano inteiro. A conta em uso (regra, contraparte, conta bancária, conta filha, lançamento ou gasto de cartão) fica, e as outras saem.",
+          "Se a planilha do plano não traz a coluna “Tipo”, configure antes as faixas em “Faixas por tipo”: cada código recebe o tipo da faixa em que cai. Um código fora de toda faixa vira erro na importação, e faixas de tipos diferentes não podem se sobrepor.",
         ],
       },
       {

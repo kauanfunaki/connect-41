@@ -68,5 +68,9 @@ describe("entradas das telas do Contábil Core", () => {
     expect(exportacaoSchema.safeParse({ formato: "csv", tipo: "extrato", dc: "d" }).success).toBe(false);
     expect(exportacaoSchema.safeParse({ formato: "csv", tipo: "extrato", valorMin: "-1" }).success).toBe(false);
     expect(exportacaoSchema.parse({ formato: "csv", tipo: "extrato", valorMax: " 10.50 ", busca: "  tarifa " })).toMatchObject({ valorMax: "10.50", busca: "tarifa" });
+    // O período da tela (01/12/2026)
+    expect(exportacaoSchema.parse({ formato: "csv", tipo: "extrato", de: "2026-11-05", ate: "" })).toMatchObject({ de: "2026-11-05", ate: null });
+    expect(exportacaoSchema.safeParse({ formato: "csv", tipo: "extrato", de: "2026-02-30" }).success).toBe(false);
+    expect(exportacaoSchema.safeParse({ formato: "csv", tipo: "extrato", de: "2026-11-10", ate: "2026-11-01" }).success).toBe(false);
   });
 });

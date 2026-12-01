@@ -67,12 +67,22 @@ export async function gerarArquivoDoDominio(
     tenantId,
     userId,
     empresaId,
-    { ...f, tipo: "lancamentos_importacao", status: null, busca: null, dc: null, valorMin: null, valorMax: null },
+    { ...f, tipo: "lancamentos_importacao", status: null, busca: null, dc: null, valorMin: null, valorMax: null, de: null, ate: null },
     opcoes,
   );
   if (!r.ok) return r;
   const { conteudo } = r.valor;
   return typeof conteudo === "string" ? ok({ ...r.valor, conteudo }) : falha("Formato deve ser TXT ou CSV.");
+}
+
+/** O período somado às datas da tela: o maior início e o menor fim (dias UTC, como `periodoDoMes`). */
+export function recortarPeriodo(p: Periodo, de: string | null, ate: string | null): Periodo {
+  const inicio = de ? { ms: Date.parse(`${de}T00:00:00Z`), dia: de } : null;
+  const fim = ate ? { ms: Date.parse(`${ate}T00:00:00Z`) + 86_399_999, dia: ate } : null;
+  return {
+    de: inicio && (!p.de || inicio.ms > p.de.ms) ? inicio : p.de,
+    ate: fim && (!p.ate || fim.ms < p.ate.ms) ? fim : p.ate,
+  };
 }
 
 /** `ExportacaoService.exportar`: confere o pedido, lê as linhas da empresa, monta e serializa o arquivo. */
@@ -90,7 +100,9 @@ export async function gerarExportacao(
   const { tipo, formato } = conferido;
   if (!f.mes && tipo !== "extrato") return falha("Informe a competência.");
 
-  const periodo: Periodo = f.mes ? periodoDoMes(f.mes) : { de: null, ate: null };
+  const doMes: Periodo = f.mes ? periodoDoMes(f.mes) : { de: null, ate: null };
+  // O extrato sai com o período da tela (01/12/2026), um recorte dentro da competência, como a lista.
+  const periodo: Periodo = tipo === "extrato" ? recortarPeriodo(doMes, f.de ?? null, f.ate ?? null) : doMes;
   const pedido: PedidoDeExportacao = {
     tipo,
     periodo,

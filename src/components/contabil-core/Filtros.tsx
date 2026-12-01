@@ -4,6 +4,7 @@ import { Select } from "@/components/ui/Select";
 import { CampoMes } from "@/components/ui/CampoMes";
 import { CampoPeriodo } from "@/components/ui/CampoPeriodo";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
+import type { FiltroDaTransacao } from "@/lib/contabil-core/filtroDaTransacao";
 
 // Filtro por GET (mês, conta bancária e texto), sem recarregar a página: a URL guarda a seleção e o
 // link pode ser mandado para outra pessoa.
@@ -18,6 +19,8 @@ export function Filtros({
   status,
   vista,
   periodo,
+  recorte,
+  porPagina,
 }: {
   empresaId: string;
   aba: string;
@@ -31,6 +34,10 @@ export function Filtros({
   vista?: string | null;
   /** O período em datas, "de" e "ate" (Fase D2: aba Relatórios). */
   periodo?: { de: string | null; ate: string | null };
+  /** D/C, período e faixa de valor sobre a transação (01/12/2026: Extrato e NEO, como no original). */
+  recorte?: FiltroDaTransacao;
+  /** O seletor de quantas linhas por página (aba Extrato). */
+  porPagina?: { valor: number; opcoes: readonly number[] };
 }) {
   return (
     <FormularioDeFiltro role="search" className="mb-3 flex flex-wrap items-end gap-2 text-sm">
@@ -70,6 +77,42 @@ export function Filtros({
             <option value="pendente">Pendentes</option>
             <option value="processada">Classificadas</option>
             <option value="erro">Com erro</option>
+          </Select>
+        </label>
+      )}
+      {recorte && (
+        <>
+          <label className="flex flex-col gap-1">
+            <span className="text-micro text-fg-muted">D/C</span>
+            <Select name="dc" defaultValue={recorte.dc ?? ""} aria-label="Débito ou crédito">
+              <option value="">Todos</option>
+              <option value="D">Débito</option>
+              <option value="C">Crédito</option>
+            </Select>
+          </label>
+          <div className="flex flex-col gap-1">
+            <span className="text-micro text-fg-muted">Período</span>
+            <CampoPeriodo nomeDe="de" nomeAte="ate" defaultDe={recorte.de ?? ""} defaultAte={recorte.ate ?? ""} compact aria-label="Período" />
+          </div>
+          <label className="flex flex-col gap-1">
+            <span className="text-micro text-fg-muted">Valor de</span>
+            <Input name="vmin" inputMode="decimal" defaultValue={recorte.valorMin?.replace(".", ",") ?? ""} placeholder="0,00" className="w-28" aria-label="Valor mínimo" />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-micro text-fg-muted">até</span>
+            <Input name="vmax" inputMode="decimal" defaultValue={recorte.valorMax?.replace(".", ",") ?? ""} placeholder="0,00" className="w-28" aria-label="Valor máximo" />
+          </label>
+        </>
+      )}
+      {porPagina && (
+        <label className="flex flex-col gap-1">
+          <span className="text-micro text-fg-muted">Por página</span>
+          <Select name="por" defaultValue={String(porPagina.valor)} aria-label="Linhas por página">
+            {porPagina.opcoes.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
           </Select>
         </label>
       )}
