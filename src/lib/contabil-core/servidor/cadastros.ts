@@ -395,7 +395,7 @@ export async function listarRegras(
         where,
         select: {
           id: true, descricao: true, historico: true, dc: true, tipo: true, manterHistorico: true, ativa: true, agenciaId: true, contaId: true,
-          conta: { select: { codigo: true, descricao: true } },
+          conta: { select: { codigo: true, descricao: true, deletedAt: true } },
           agencia: { select: { bancoSigla: true, agencia: true, numero: true, digito: true } },
         },
         // O id desempata: o mesmo texto pode estar numa regra global e numa de banco.
@@ -439,6 +439,11 @@ export async function mudarAtivaDaRegra(tenantId: string, empresaId: string, reg
   const prisma = getPrisma();
   const r = await prisma.coreRegra.findFirst({ where: { id: regraId, tenantId, empresaId, deletedAt: null } });
   if (!r) return falha("Regra não encontrada nesta empresa.");
+  // A conta pode ter sido excluída enquanto a regra estava inativa (a exclusão só olha as regras ativas):
+  // reativar assim faria o NEO lançar numa conta excluída (01/12/2026).
+  if (ativa && !(await contaDaEmpresa(prisma, tenantId, empresaId, r.contaId))) {
+    return falha("A conta contábil desta regra foi excluída do plano. Cadastre uma regra nova com outra conta.");
+  }
   try {
     await prisma.coreRegra.update({
       where: { id: regraId },

@@ -385,10 +385,12 @@ export async function AbaRegras({ c }: { c: ContextoDaAba }) {
                   <td className="py-2 pr-3 whitespace-nowrap">{r.agencia ? rotuloDaAgencia(r.agencia) : "Todos"}</td>
                   <td className="py-2 whitespace-nowrap">
                     {!r.ativa && <Selo tom="neutro">Inativa</Selo>}
+                    {r.conta.deletedAt && <Selo tom="atencao">Conta excluída</Selo>}
                     {c.podeAgir && (
                       <span className="flex items-center gap-1">
                         {r.ativa && <FormularioDaRegra empresaId={c.empresaId} contas={opcoesDeConta} agencias={opcoesDeAgencia} regra={{ ...r }} />}
-                        <AlternarRegra empresaId={c.empresaId} regraId={r.id} ativa={r.ativa} />
+                        {/* Reativar com a conta excluída faria o NEO lançar nela: o servidor recusa, e a tela nem oferece. */}
+                        {(r.ativa || !r.conta.deletedAt) && <AlternarRegra empresaId={c.empresaId} regraId={r.id} ativa={r.ativa} />}
                       </span>
                     )}
                   </td>

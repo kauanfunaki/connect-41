@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { getPrisma } from "../../src/lib/prisma";
 import { proximoNumero } from "../../src/lib/enderecoCurtoNumeracao";
 import { agenciaSchema, contaSchema, contraparteSchema, exportacaoSchema, regraSchema } from "../../src/lib/contabil-core/entradas";
-import { criarConta, ligarEmpresa, salvarAgencia, salvarContraparte, salvarRegra } from "../../src/lib/contabil-core/servidor/cadastros";
+import { criarConta, excluirConta, ligarEmpresa, mudarAtivaDaRegra, salvarAgencia, salvarContraparte, salvarRegra } from "../../src/lib/contabil-core/servidor/cadastros";
 import { desfazerImportacao, importarExtrato } from "../../src/lib/contabil-core/servidor/importacao";
 import { cancelarClassificacao, classificarManual, listarPendencias, processarNeo } from "../../src/lib/contabil-core/servidor/neo";
 import { gerarArquivoDoDominio } from "../../src/lib/contabil-core/servidor/exportacao";
@@ -190,6 +190,16 @@ async function main() {
       { historico: "PIX EMITIDO OUTRA IF", agenciaId: null, manterHistorico: true, aplicarNosSemelhantes: true },
     ));
     confere("classificar criando a regra: 1 marcada + 1 semelhante pelo NEO", comRegra.classificadas.length === 1 && !!comRegra.regraCriada && comRegra.semelhantes === 1, comRegra);
+
+    // Regra inativa com a conta excluída (01/12/2026): a exclusão só olha as regras ativas, então a conta sai;
+    // reativar a regra depois faria o NEO lançar numa conta excluída, e é recusado.
+    const avulsa = valor(await criarConta(tenantId, empresaId, contaSchema.parse({ codigo: "3.4.2.99", descricao: "Conta avulsa", tipo: "despesa", contaNumero: 1099 })));
+    const regraAvulsa = valor(await salvarRegra(tenantId, empresaId, null, regraSchema.parse({ contaId: avulsa.id, descricao: "Avulsa", historico: "DEBITO AVULSO TESTE", dc: "D" })));
+    confere("conta com regra ativa não sai", !(await excluirConta(tenantId, empresaId, avulsa.id)).ok);
+    valor(await mudarAtivaDaRegra(tenantId, empresaId, regraAvulsa.id, false));
+    confere("com a regra inativa, a conta sai", (await excluirConta(tenantId, empresaId, avulsa.id)).ok);
+    const reativar = await mudarAtivaDaRegra(tenantId, empresaId, regraAvulsa.id, true);
+    confere("reativar a regra com a conta excluída é recusado", !reativar.ok && reativar.erro.includes("excluída"), reativar);
   } finally {
     await prisma.$transaction((tx) => executarPlano(tx as never, PLANO_DA_EMPRESA, { tenantId, id: company.id }), { timeout: 60_000 });
   }

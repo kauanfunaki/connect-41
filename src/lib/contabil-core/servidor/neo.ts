@@ -196,11 +196,11 @@ export async function processarNeo(tenantId: string, empresaId: string, filtro: 
 
   const [regrasLidas, contrapartesLidas] = await Promise.all([
     prisma.coreRegra.findMany({
-      where: { empresaId, ativa: true, tipo: "automatica", deletedAt: null, ...(filtro.agenciaId ? { OR: [{ agenciaId: filtro.agenciaId }, { agenciaId: null }] } : {}) },
+      where: { empresaId, ativa: true, tipo: "automatica", deletedAt: null, conta: { deletedAt: null }, ...(filtro.agenciaId ? { OR: [{ agenciaId: filtro.agenciaId }, { agenciaId: null }] } : {}) },
       select: { id: true, agenciaId: true, historico: true, dc: true, contaId: true, descricao: true, manterHistorico: true, tipo: true },
     }),
     prisma.coreContraparte.findMany({
-      where: { empresaId, ativa: true, deletedAt: null },
+      where: { empresaId, ativa: true, deletedAt: null, contaContabil: { deletedAt: null } },
       select: { id: true, documento: true, tipo: true, origem: true, razaoSocial: true, nomeFantasia: true, contaContabilId: true },
     }),
   ]);

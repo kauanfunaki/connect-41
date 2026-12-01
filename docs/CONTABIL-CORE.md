@@ -1569,3 +1569,20 @@ node scripts/local/com-banco-local.mjs npx tsx --require ./scripts/contabil-core
 **Conferência com arquivos reais** (IA desligada, só contagens, nada no git): os 162 PDFs e planilhas de Downloads (até 3 MB) processados do envio ao gravado, no original (pelo `_processar_arquivo_background`, no SQLite com as regras do PostgreSQL) e no porte (`lerRazaoDeFornecedores` e `gravacaoDoRazao`), **todos iguais**: 8 com fornecedores (241 fornecedores e 14.721 lançamentos, iguais campo a campo, com a conciliação FIFO e a posição), 109 CONCLUIDO sem fornecedores e 45 ERRO (aqui com a frase da recusa do leitor; lá com a genérica).
 
 - **Achado no porte da D3a, corrigido:** dois PDFs reais (que não são Razão) derrubavam a leitura no porte e não no original. O histórico repetido com hífen ("FÉRIAS - PERÍODO …") ia para uma expressão regular com a flag `u`, em que o hífen escapado (`\-`, o `re.escape` do Python) é erro de sintaxe. `escaparRegex` (`concilpro/leitor.ts`) não escapa mais o hífen (fora de uma classe ele não precisa). O gabarito da D3a continua igual (nenhum caso tinha hífen repetido), e o teste novo está em `servico.test.ts`.
+
+## Correções do teste em produção (01/12/2026)
+
+Branch `fix/contabil-core-cartoes-e-regras`. O teste de telas em produção, na empresa [demo], achou dois defeitos.
+
+- **Cartões: remover cartão, remover gasto e desvincular pagamento davam "Empresa não informada."**
+  - A tela manda `{ empresa }` no corpo do DELETE, como nas outras abas.
+  - `escritaJson` (`cartoes/rotaDosCartoes.ts`) ignorava o corpo quando o método era DELETE.
+  - Os testes da rota passavam a empresa na URL e não pegavam o defeito.
+  - Agora o corpo é lido em todos os métodos, e a URL continua valendo. Teste novo em `cartoes/route.test.ts`.
+- **Regra inativa com a conta excluída.**
+  - `excluirConta` só conta as regras e as contrapartes ativas, como o original. Por isso a conta de uma regra inativa sai do plano.
+  - Reativar essa regra fazia o NEO lançar numa conta excluída.
+  - Agora `mudarAtivaDaRegra(true)` recusa: "A conta contábil desta regra foi excluída do plano. Cadastre uma regra nova com outra conta."
+  - O NEO só carrega as regras e as contrapartes cuja conta está viva.
+  - A aba Regras mostra "Conta excluída" e não oferece "Reativar".
+  - Ensaio novo em `ensaio-servicos.ts`.

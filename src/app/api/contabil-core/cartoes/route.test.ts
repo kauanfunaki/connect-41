@@ -123,6 +123,16 @@ it("as recusas do serviço viram 409 e 422, com a frase", async () => {
   expect(m.audit).not.toHaveBeenCalled();
 });
 
+it("o DELETE aceita a empresa no corpo, como a tela manda (01/12/2026)", async () => {
+  // A tela (Cartoes.tsx) manda `{ empresa }` no corpo do DELETE; antes a rota ignorava o corpo e respondia
+  // "Empresa não informada." ao remover cartão, remover gasto e desvincular pagamento.
+  const r = await umCartao.DELETE(json("DELETE", { empresa: EMPRESA }, `${BASE}/${CARTAO}`), { params: Promise.resolve({ cartaoId: CARTAO }) });
+  expect(r.status).toBe(409);
+  expect(m.removerCartao).toHaveBeenCalledWith("t1", EMPRESA, CARTAO);
+  const semEmpresa = await umCartao.DELETE(new NextRequest(`${BASE}/${CARTAO}`, { method: "DELETE" }), { params: Promise.resolve({ cartaoId: CARTAO }) });
+  expect(semEmpresa.status).toBe(400);
+});
+
 it("o arquivo que não é PDF vai para o CSV", async () => {
   const csv = new File(["data,descricao,valor\n01/01/2026,X,1,00\n"], "fatura.csv", { type: "text/csv" });
   const r = await importar.POST(envio(`${BASE}/${CARTAO}/faturas/${FATURA}/lancamentos/importar`, { empresa: EMPRESA, arquivo: csv }), naFatura);
