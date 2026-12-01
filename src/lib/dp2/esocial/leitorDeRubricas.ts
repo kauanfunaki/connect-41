@@ -37,6 +37,8 @@ export const NATUREZA_DO_PAPEL: Readonly<Record<string, string>> = {
   DECIMO_INTERMITENTE: "5001",
   // Base do FGTS no afastamento por acidente (funcionalidade-864): informativa, Tabela 3.
   BASE_FGTS_ACIDENTE: "9932",
+  // Crédito do Trabalhador (funcionalidade-750): desconto do consignado, com o descFolha no S-1200.
+  CONSIGNADO: "9253",
   FERIAS_INTERMITENTE: "1016",
   TERCO_INTERMITENTE: "1017",
   AVISO_INDENIZADO: "6001",

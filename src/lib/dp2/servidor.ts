@@ -3,6 +3,8 @@
 // que eles precisam e se guarda o que devolvem.
 
 import { termosGravados } from "./basesDeCalculo";
+import { consignadosDoMes } from "./consignadoServidor";
+import type { ParcelaDoMes } from "./consignado";
 import { salarioNoMes } from "./reajuste";
 import { periodoNaEmpresa } from "./transferencia";
 import { avisosDeVencimento } from "./avisos";
@@ -598,6 +600,8 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
   };
   // Afastamentos do mês, dos S-2230 (funcionalidade-749).
   const afastamentosDe = comp.tipo === "MENSAL" ? await afastamentosDoMes(tenantId, pessoas.map((p) => p.id), comp.ano, comp.mes) : new Map<string, AfastamentoNoMes[]>();
+  // Empréstimo consignado (funcionalidade-750): as parcelas do mês.
+  const consignadosDe = comp.tipo === "MENSAL" ? await consignadosDoMes(tenantId, pessoas.map((p) => p.id), comp.ano, comp.mes) : new Map<string, ParcelaDoMes[]>();
 
   // Rescisão gravada com desligamento no mês (funcionalidade-746): as verbas do mês
   // estão na rescisão e vão no S-2299, então a pessoa sai da folha mensal.
@@ -733,6 +737,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
         ferias: feriasDe.get(p.id),
         diasDeSuspensao: suspensaoDe(p.id),
         afastamentos: afastamentosDe.get(p.id),
+        consignados: consignadosDe.get(p.id),
         outrasBasesInss: outrasDe(p.id),
         planos: planosDe(p.id),
         arredondamentoAnterior: arredondamentosAnteriores.get(p.id) ?? 0,
