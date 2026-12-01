@@ -23,6 +23,7 @@ import type { Pendencia } from "@/lib/dp2/esocial/eventos";
 import { Input } from "@/components/ui/Input";
 import { FormulariosDeSst } from "@/components/dp2/FormulariosDeSst";
 import { DoencaEmAcidente } from "@/components/dp2/DoencaEmAcidente";
+import { EventosDeProcessos } from "@/components/dp2/EventosDeProcessos";
 import { colaboradoresDaEmpresa } from "@/lib/dp2/servidor";
 import { MOTIVOS_DE_AFASTAMENTO, TIPOS_DE_REINTEGRACAO } from "@/lib/dp2/esocial/naoPeriodicos";
 import {
@@ -390,6 +391,8 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
       </Secao>
 
       <DoencaEmAcidente tenantId={tela.tenantId} companyId={tela.empresa.id} podeAgir={tela.podeAgir} />
+
+      {tela.podeAgir && <EventosDeProcessos companyId={tela.empresa.id} pessoas={comContrato.map((p) => ({ id: p.id, name: p.name }))} />}
 
       {comContrato.length > 0 && tela.podeAgir && (
         <Secao titulo="Saúde e segurança" className="mb-5">

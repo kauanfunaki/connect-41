@@ -81,7 +81,7 @@ export async function empregadorDaEmpresa(tenantId: string, companyId: string, i
   };
 }
 
-async function guardar(tenantId: string, companyId: string, competenciaId: string | null, userId: string, eventos: EventoGerado[]) {
+export async function guardar(tenantId: string, companyId: string, competenciaId: string | null, userId: string, eventos: EventoGerado[]) {
   const prisma = getPrisma();
   await prisma.$transaction(async (tx) => {
     for (const ev of eventos) {
@@ -359,7 +359,7 @@ type Resultado = { ok: true; total: number; prontos: number; comPendencia: numbe
 
 const SEM_VINCULO_NAO = "Sócio, autônomo e estagiário não têm esse evento: o início é o S-2300 e o término, o S-2399.";
 
-async function doVinculo(tenantId: string, personId: string, iniValid: string) {
+export async function doVinculo(tenantId: string, personId: string, iniValid: string) {
   const r = await trabalhadorCompleto(tenantId, personId);
   if (!r) return null;
   const empregador = await empregadorDaEmpresa(tenantId, r.companyId, iniValid);
