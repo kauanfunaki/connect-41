@@ -6,6 +6,14 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
+import { Aviso } from "@/components/ui/Aviso";
+import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
+import { hojeIso as hojeIsoDoEscritorio } from "@/lib/datas/calendario";
+import { vencimentoDoDependente, type CustoSimulado, type SituacaoDoVencimento } from "@/lib/dp2/utilitarios";
+import { simularCusto } from "@/lib/dp2/simuladorServidor";
+import type { Insalubridade } from "@/lib/dp2/mensal";
+import { lerNumero } from "@/lib/dp2/entrada";
+import { vinculoDoMotor } from "@/lib/dp2/servidor";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Select } from "@/components/ui/Select";
@@ -42,7 +50,7 @@ import {
 } from "@/lib/dp2/esocial/cadastro";
 import { CATEGORIAS, regimeDaCategoria } from "@/lib/dp2/categorias";
 import { FAIXAS_ETARIAS, faixasGravadas, TIPOS_DE_PLANO, valorDoBeneficiario } from "@/lib/dp2/planoDeSaude";
-import { reajusteDaHoraAulaAction, registrarResilicaoAction, excluirResilicaoAction, incluirSocioNoProLaboreAction, apagarSaldoInicialAction, conferirSaldoInicialAction, criarColaboradorDp2Action, excluirOcorrenciaAction, importarSaldoInicialAction, alterarEmLoteAction, aplicarNiveisAction, guardarDocumentoAction, excluirAlocacaoAction, gerarEventoDaTransferenciaAction, excluirEntregaDeEpiAction, registrarEntregaDeEpiAction, reajusteColetivoAction, registrarAlocacaoAction, registrarOcorrenciaAction, registrarLicencaPremioAction, registrarAposentadoriaAction, salvarVinculoAction, transferirColaboradorAction, criarPlanoDeSaudeAction, excluirPlanoDeSaudeAction, aderirAoPlanoAction, encerrarAdesaoAction, excluirAdesaoAction } from "../actions";
+import { contarDependentesEmDiaAction, renovarDependentesAction, unificarPessoasAction, reajusteDaHoraAulaAction, registrarResilicaoAction, excluirResilicaoAction, incluirSocioNoProLaboreAction, apagarSaldoInicialAction, conferirSaldoInicialAction, criarColaboradorDp2Action, excluirOcorrenciaAction, importarSaldoInicialAction, alterarEmLoteAction, aplicarNiveisAction, guardarDocumentoAction, excluirAlocacaoAction, gerarEventoDaTransferenciaAction, excluirEntregaDeEpiAction, registrarEntregaDeEpiAction, reajusteColetivoAction, registrarAlocacaoAction, registrarOcorrenciaAction, registrarLicencaPremioAction, registrarAposentadoriaAction, salvarVinculoAction, transferirColaboradorAction, criarPlanoDeSaudeAction, excluirPlanoDeSaudeAction, aderirAoPlanoAction, encerrarAdesaoAction, excluirAdesaoAction } from "../actions";
 import { nomeExibicao } from "@/lib/companyName";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { resumirSaldoInicial } from "@/lib/dp2/saldoInicial";
@@ -57,7 +65,24 @@ const NOME_DA_INSALUBRIDADE: Record<string, string> = { NENHUM: "", MINIMO: "Ins
  * dependentes, adicionais. A pessoa em si (CPF, admissão, desligamento)
  * continua no cadastro de Colaboradores de clientes.
  */
-export default async function ColaboradoresDoDp2({ searchParams }: { searchParams: Promise<{ empresa?: string; pessoa?: string; novo?: string }> }) {
+type ParametrosDoSimulador = { simPessoa?: string; simSalario?: string; simTipo?: string; simHoras?: string; simDep?: string; simFilhos?: string; simInsal?: string };
+
+const LINHAS_DO_SIMULADOR: [keyof CustoSimulado, string][] = [
+  ["bruto", "Salário bruto"],
+  ["inss", "INSS do empregado"],
+  ["irrf", "IRRF"],
+  ["liquido", "Líquido"],
+  ["fgts", "FGTS"],
+  ["encargos", "Encargos da empresa (com o FGTS)"],
+  ["provisoes", "Provisões de férias e 13º"],
+  ["custoMensal", "Custo do mês para a empresa"],
+  ["custoAnual", "Custo em 12 meses"],
+];
+
+const NOME_DO_VENCIMENTO: Record<SituacaoDoVencimento, string> = { EM_DIA: "Em dia", VENCE_EM_BREVE: "Vence em 30 dias", VENCIDO: "Vencido", SEM_DATA: "Sem data", SEM_DIREITO: "Sem direito" };
+const TOM_DO_VENCIMENTO: Record<SituacaoDoVencimento, "sucesso" | "atencao" | "perigo" | "neutro"> = { EM_DIA: "sucesso", VENCE_EM_BREVE: "atencao", VENCIDO: "perigo", SEM_DATA: "neutro", SEM_DIREITO: "neutro" };
+
+export default async function ColaboradoresDoDp2({ searchParams }: { searchParams: Promise<{ empresa?: string; pessoa?: string; novo?: string } & ParametrosDoSimulador> }) {
   const params = await searchParams;
   const tela = await abrirTelaDeEmpresaDoDp2("dp2_colaboradores", params.empresa);
   const cabecalho = <PageHeader title="Colaboradores" />;
@@ -96,6 +121,71 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
   const cnpjDaEmpresa = cadastroDaEmpresa?.kind === "PESSOA_FISICA" ? null : (cadastroDaEmpresa?.cnpj ?? null);
   const aberta = params.pessoa ? pessoas.find((p) => p.id === params.pessoa) : undefined;
   const v = aberta?.dp2Vinculo;
+  // Utilitários (funcionalidade-765): vencimento dos dependentes, duplicados e o simulador de custo.
+  const hojeDosUtilitarios = hojeIsoDoEscritorio();
+  const dependentesComVencimento = await getPrisma().dependente.findMany({
+    where: { tenantId: tela.tenantId, person: { currentCompanyId: tela.empresa.id }, OR: [{ isSalarioFamilia: true }, { isIRDependent: true }] },
+    include: { person: { select: { name: true } } },
+    orderBy: [{ person: { name: "asc" } }, { name: "asc" }],
+  });
+  const vencimentosDosDependentes = dependentesComVencimento.map((d) => ({
+    pessoa: d.person.name,
+    v: vencimentoDoDependente(
+      {
+        id: d.id,
+        nome: d.name,
+        nascimento: d.birthDate ? d.birthDate.toISOString().slice(0, 10) : null,
+        filho: d.relationship === "FILHO" || d.relationship === "ENTEADO",
+        salarioFamilia: d.isSalarioFamilia,
+        irrf: d.isIRDependent,
+        vencimentoSalarioFamilia: d.vencimentoSalarioFamilia ? d.vencimentoSalarioFamilia.toISOString().slice(0, 10) : null,
+        vencimentoIrrf: d.vencimentoIrrf ? d.vencimentoIrrf.toISOString().slice(0, 10) : null,
+      },
+      hojeDosUtilitarios
+    ),
+  }));
+  const chaveDeNome = (n: string) => n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  const duplicadosProvaveis: string[][] = [];
+  for (let i = 0; i < pessoas.length; i++)
+    for (let j = i + 1; j < pessoas.length; j++) {
+      const a = pessoas[i];
+      const b = pessoas[j];
+      const cpfA = (a.cpf ?? "").replace(/\D/g, "");
+      const cpfB = (b.cpf ?? "").replace(/\D/g, "");
+      if ((cpfA && cpfA === cpfB) || chaveDeNome(a.name) === chaveDeNome(b.name)) duplicadosProvaveis.push([a.name, b.name]);
+    }
+  const mesAtualDoSimulador = `${hojeDosUtilitarios.slice(5, 7)}/${hojeDosUtilitarios.slice(0, 4)}`;
+  const simulacao = await (async () => {
+    const salario = params.simSalario ? lerNumero(params.simSalario) : null;
+    if (salario === null) return null;
+    if (salario <= 0) return { erro: "Informe o salário da simulação." };
+    const tipoNovo = params.simTipo === "HORISTA" ? ("HORISTA" as const) : ("MENSAL" as const);
+    const atual = params.simPessoa ? pessoas.find((p) => p.id === params.simPessoa && p.dp2Vinculo) : null;
+    const pedidos = [];
+    if (atual?.dp2Vinculo) {
+      // Aumento: o contrato de hoje e o mesmo contrato com o salário novo.
+      const vm = vinculoDoMotor(atual.dp2Vinculo);
+      pedidos.push({ ...vm, categoria: vm.categoria ?? "101" });
+      pedidos.push({ ...vm, categoria: vm.categoria ?? "101", salarioBase: salario });
+    } else {
+      pedidos.push({
+        salarioBase: salario,
+        tipoSalario: tipoNovo,
+        horasMensais: Math.max(1, Math.min(300, Number(params.simHoras) || 220)),
+        dependentesIrrf: Math.max(0, Number(params.simDep) || 0),
+        filhosSalarioFamilia: Math.max(0, Number(params.simFilhos) || 0),
+        insalubridade: (["NENHUM", "MINIMO", "MEDIO", "MAXIMO"].includes(params.simInsal ?? "") ? params.simInsal! : "NENHUM") as Insalubridade,
+        periculosidade: false,
+        valeTransporte: false,
+        categoria: "101",
+      });
+    }
+    const r = await simularCusto(tela.tenantId, tela.empresa!.id, Number(hojeDosUtilitarios.slice(0, 4)), Number(hojeDosUtilitarios.slice(5, 7)), pedidos);
+    if (!r.ok) return { erro: r.erro };
+    const colunas = atual ? [{ titulo: `${atual.name} hoje`, custo: r.custos[0] }, { titulo: "Com o aumento", custo: r.custos[1] }] : [{ titulo: "Admissão", custo: r.custos[0] }];
+    return { colunas, alertas: [...new Set(r.alertas.flat())] };
+  })();
+
   // Professores (funcionalidade-773): os contratos por hora-aula ativos e as resilições da empresa.
   const professores = pessoas.filter((p) => p.active && !p.dismissalDate && p.dp2Vinculo?.tipoSalario === "HORA_AULA");
   const resilicoes = await getPrisma().dp2ResilicaoProfessor.findMany({
@@ -852,6 +942,39 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
+      {pessoas.some((p) => p.dp2Vinculo) && (
+        <Secao
+          titulo="Ficha financeira anual"
+          apoio="Cada rubrica mês a mês, com o 13º, as férias e a rescisão do ano, os totais e as bases de INSS, IRRF e FGTS. Só entram as competências fechadas, os recibos de férias e a rescisão gravados (funcionalidade-861)."
+        >
+          <form action="/api/dp2/ficha-financeira" method="get" target="_blank" className="flex flex-wrap items-end gap-4">
+            <CampoForm label="Colaborador" htmlFor="ficha-pessoa">
+              <Select id="ficha-pessoa" name="pessoa" defaultValue="" required>
+                <option value="" disabled>
+                  Escolha…
+                </option>
+                {pessoas
+                  .filter((p) => p.dp2Vinculo)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </Select>
+            </CampoForm>
+            <CampoForm label="Ano" htmlFor="ficha-ano">
+              <Input id="ficha-ano" name="ano" inputMode="numeric" maxLength={4} defaultValue={String(new Date().getFullYear())} required />
+            </CampoForm>
+            <Button type="submit" variant="secondary" name="formato" value="pdf">
+              Ficha em PDF
+            </Button>
+            <Button type="submit" variant="ghost" name="formato" value="xlsx">
+              Ficha em Excel
+            </Button>
+          </form>
+        </Secao>
+      )}
+
       {pessoas.length > 0 && (
         <Secao
           titulo="Advertências e suspensões"
@@ -1168,6 +1291,223 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           )}
         </Secao>
       )}
+
+      {vencimentosDosDependentes.length > 0 && (
+        <Secao
+          titulo="Dependentes: vencimentos"
+          apoio="O salário-família pede o atestado de vacinação (até 6 anos, todo ano) ou a frequência escolar (todo semestre) e acaba aos 14 anos; o filho sai do IRRF aos 21 anos (24 se estudante). Renove os comprovantes em lote e atualize os contratos: o cálculo conta só os dependentes em dia."
+          acao={
+            tela.podeAgir ? (
+              <FormularioDoDp2 acao={contarDependentesEmDiaAction} rotulo="Atualizar os contratos" rotuloEnviando="Atualizando…" variante="secondary" tamanho="sm">
+                <input type="hidden" name="companyId" value={tela.empresa.id} />
+              </FormularioDoDp2>
+            ) : undefined
+          }
+        >
+          <FormularioDoDp2 acao={renovarDependentesAction} rotulo="Renovar os marcados" rotuloEnviando="Renovando…" variante="secondary">
+            <input type="hidden" name="companyId" value={tela.empresa.id} />
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] text-fs-3">
+                <thead>
+                  <tr>
+                    <th className={TH} />
+                    <th className={TH}>Colaborador</th>
+                    <th className={TH}>Dependente</th>
+                    <th className={TH_NUM}>Idade</th>
+                    <th className={TH}>Salário-família</th>
+                    <th className={TH}>IRRF</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {vencimentosDosDependentes.map(({ pessoa, v: d }) => (
+                    <tr key={d.id} className={TR}>
+                      <td className={TD}>{tela.podeAgir && <Checkbox id={`dep-${d.id}`} name="dependenteId" value={d.id} aria-label={`Renovar ${d.nome}`} />}</td>
+                      <td className={TD}>{pessoa}</td>
+                      <td className={TD}>{d.nome}</td>
+                      <td className={TD_NUM}>{d.idade ?? "—"}</td>
+                      <td className={TD}>
+                        {d.salarioFamilia ? (
+                          <>
+                            <Selo tom={TOM_DO_VENCIMENTO[d.salarioFamilia.situacao]}>{NOME_DO_VENCIMENTO[d.salarioFamilia.situacao]}</Selo>
+                            <div className="text-fs-2 text-fg-muted">
+                              {d.salarioFamilia.comprovante}
+                              {d.salarioFamilia.vence ? ` · até ${d.salarioFamilia.vence.split("-").reverse().join("/")}` : ""}
+                            </div>
+                          </>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className={TD}>
+                        {d.irrf ? (
+                          <>
+                            <Selo tom={TOM_DO_VENCIMENTO[d.irrf.situacao]}>{NOME_DO_VENCIMENTO[d.irrf.situacao]}</Selo>
+                            <div className="text-fs-2 text-fg-muted">
+                              {d.irrf.motivo}
+                              {d.irrf.vence ? ` · até ${d.irrf.vence.split("-").reverse().join("/")}` : ""}
+                            </div>
+                          </>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {tela.podeAgir && (
+              <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 items-end">
+                <CampoForm label="Renovar" htmlFor="ren-campo">
+                  <Select id="ren-campo" name="campo" defaultValue="SALARIO_FAMILIA">
+                    <option value="SALARIO_FAMILIA">Comprovante do salário-família</option>
+                    <option value="IRRF">Dependência no IRRF (estudante até 24 anos)</option>
+                  </Select>
+                </CampoForm>
+                <CampoForm label="Vale até" htmlFor="ren-vence">
+                  <CampoData id="ren-vence" name="vence" required />
+                </CampoForm>
+              </div>
+            )}
+          </FormularioDoDp2>
+        </Secao>
+      )}
+
+      {tela.podeGerir && pessoas.length > 1 && (
+        <Secao
+          titulo="Unificar cadastros duplicados"
+          apoio="Quando a mesma pessoa tem dois cadastros: tudo o que está ligado ao duplicado (contrato, cálculos, férias, documentos, dependentes…) passa para o que fica, e o duplicado sai. Os CPFs, se os dois tiverem, precisam ser iguais; os dois não podem ter contrato no DP 2."
+        >
+          {duplicadosProvaveis.length > 0 && (
+            <Aviso tom="atencao" className="mb-4">
+              Possíveis duplicados: {duplicadosProvaveis.map((par) => par.join(" e ")).join("; ")}.
+            </Aviso>
+          )}
+          <FormularioDoDp2
+            acao={unificarPessoasAction}
+            rotulo="Unificar"
+            rotuloEnviando="Unificando…"
+            variante="secondary"
+            confirmar={{ titulo: "Unificar os cadastros?", texto: "O duplicado sai, e o que estava ligado a ele passa para o cadastro que fica. Não dá para desfazer.", rotulo: "Unificar" }}
+          >
+            <input type="hidden" name="companyId" value={tela.empresa.id} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <CampoForm label="Fica" htmlFor="uni-fica">
+                <Select id="uni-fica" name="ficaId" required defaultValue="">
+                  <option value="" disabled>
+                    Escolha o cadastro que fica
+                  </option>
+                  {pessoas.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                      {p.cpf ? ` · ${p.cpf}` : " · sem CPF"}
+                      {p.dp2Vinculo ? " · com contrato" : ""}
+                    </option>
+                  ))}
+                </Select>
+              </CampoForm>
+              <CampoForm label="Sai (duplicado)" htmlFor="uni-sai">
+                <Select id="uni-sai" name="saiId" required defaultValue="">
+                  <option value="" disabled>
+                    Escolha o duplicado
+                  </option>
+                  {pessoas.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                      {p.cpf ? ` · ${p.cpf}` : " · sem CPF"}
+                      {p.dp2Vinculo ? " · com contrato" : ""}
+                    </option>
+                  ))}
+                </Select>
+              </CampoForm>
+            </div>
+          </FormularioDoDp2>
+        </Secao>
+      )}
+
+      <Secao
+        titulo="Simular o custo de uma admissão ou de um aumento"
+        apoio="O mês cheio pelo motor do DP 2, com a convenção, os encargos e as tabelas desta empresa: o que a pessoa recebe e o que a empresa paga, com o FGTS e as provisões de férias e 13º. Nada é gravado."
+      >
+        <FormularioDeFiltro className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
+          <input type="hidden" name="empresa" value={tela.empresa.id} />
+          <CampoForm label="Aumento de" htmlFor="simPessoa" dica="Em branco, simula uma admissão. Com um colaborador, compara o contrato de hoje com o salário novo.">
+            <Select id="simPessoa" name="simPessoa" defaultValue={params.simPessoa ?? ""}>
+              <option value="">Admissão (pessoa nova)</option>
+              {pessoas
+                .filter((p) => p.dp2Vinculo && !p.dismissalDate)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+            </Select>
+          </CampoForm>
+          <CampoForm label="Salário" htmlFor="simSalario" dica="No horista, o valor da hora.">
+            <Input id="simSalario" name="simSalario" inputMode="decimal" prefix="R$" defaultValue={params.simSalario ?? ""} required />
+          </CampoForm>
+          <CampoForm label="Tipo" htmlFor="simTipo">
+            <Select id="simTipo" name="simTipo" defaultValue={params.simTipo ?? "MENSAL"}>
+              <option value="MENSAL">Mensalista</option>
+              <option value="HORISTA">Horista</option>
+            </Select>
+          </CampoForm>
+          <CampoForm label="Horas por mês" htmlFor="simHoras">
+            <Input id="simHoras" name="simHoras" inputMode="numeric" defaultValue={params.simHoras ?? "220"} />
+          </CampoForm>
+          <CampoForm label="Dependentes no IRRF" htmlFor="simDep">
+            <Input id="simDep" name="simDep" inputMode="numeric" defaultValue={params.simDep ?? "0"} />
+          </CampoForm>
+          <CampoForm label="Filhos (salário-família)" htmlFor="simFilhos">
+            <Input id="simFilhos" name="simFilhos" inputMode="numeric" defaultValue={params.simFilhos ?? "0"} />
+          </CampoForm>
+          <CampoForm label="Insalubridade" htmlFor="simInsal">
+            <Select id="simInsal" name="simInsal" defaultValue={params.simInsal ?? "NENHUM"}>
+              <option value="NENHUM">Não tem</option>
+              <option value="MINIMO">Grau mínimo (10%)</option>
+              <option value="MEDIO">Grau médio (20%)</option>
+              <option value="MAXIMO">Grau máximo (40%)</option>
+            </Select>
+          </CampoForm>
+          <Button type="submit">Simular</Button>
+        </FormularioDeFiltro>
+        {simulacao?.erro && (
+          <Aviso tom="perigo" className="mt-4">
+            {simulacao.erro}
+          </Aviso>
+        )}
+        {simulacao?.colunas && (
+          <div className="overflow-x-auto mt-4">
+            <table className="w-full min-w-[560px] text-fs-3">
+              <thead>
+                <tr>
+                  <th className={TH}>{mesAtualDoSimulador}</th>
+                  {simulacao.colunas!.map((c) => (
+                    <th key={c.titulo} className={TH_NUM}>
+                      {c.titulo}
+                    </th>
+                  ))}
+                  {simulacao.colunas!.length === 2 && <th className={TH_NUM}>Diferença</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {LINHAS_DO_SIMULADOR.map(([chave, nome]) => (
+                  <tr key={chave} className={`${TR} ${chave === "custoMensal" || chave === "custoAnual" ? "font-semibold" : ""}`}>
+                    <td className={TD}>{nome}</td>
+                    {simulacao.colunas!.map((c) => (
+                      <td key={c.titulo} className={TD_NUM}>
+                        {brl(c.custo[chave])}
+                      </td>
+                    ))}
+                    {simulacao.colunas!.length === 2 && <td className={TD_NUM}>{brl(Math.round((simulacao.colunas![1].custo[chave] - simulacao.colunas![0].custo[chave]) * 100) / 100)}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {simulacao.alertas!.length > 0 && <p className="mt-2 text-fs-2 text-fg-muted">{simulacao.alertas!.join(" ")}</p>}
+          </div>
+        )}
+      </Secao>
 
       {sociosDaEmpresa.length > 0 && (
         <Secao
