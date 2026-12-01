@@ -35,6 +35,8 @@ export const NATUREZA_DO_PAPEL: Readonly<Record<string, string>> = {
   SALARIO_FAMILIA_RETROATIVO: "1409",
   DECIMO_SEGUNDA: "5001",
   DECIMO_INTERMITENTE: "5001",
+  // Base do FGTS no afastamento por acidente (funcionalidade-864): informativa, Tabela 3.
+  BASE_FGTS_ACIDENTE: "9932",
   FERIAS_INTERMITENTE: "1016",
   TERCO_INTERMITENTE: "1017",
   AVISO_INDENIZADO: "6001",

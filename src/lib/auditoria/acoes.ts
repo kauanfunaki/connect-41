@@ -25,10 +25,8 @@ export type DescricaoDaAcao = {
   chaveDoNome?: string;
 };
 
-const c = (frase: string, extra: Partial<DescricaoDaAcao> = {}): DescricaoDaAcao => ({ tipo: "criou", frase, ...extra });
-const e = (frase: string, extra: Partial<DescricaoDaAcao> = {}): DescricaoDaAcao => ({ tipo: "editou", frase, ...extra });
-const x = (frase: string, extra: Partial<DescricaoDaAcao> = {}): DescricaoDaAcao => ({ tipo: "excluiu", frase, ...extra });
-const o = (frase: string, extra: Partial<DescricaoDaAcao> = {}): DescricaoDaAcao => ({ tipo: "outro", frase, ...extra });
+import { c, e, o, x } from "./acoesPorTema/verbos";
+import { ACOES_POR_TEMA } from "./acoesPorTema";
 
 export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "github.pause": e("pausou a sincronização do GitHub"),
@@ -909,6 +907,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   // O cartão "Connect sob medida" da seção Planos do site (14/10/2026).
   "site.custom_card.show": e("passou a mostrar o cartão “Connect sob medida” no site", { comNome: false }),
   "site.custom_card.hide": e("escondeu do site o cartão “Connect sob medida”", { comNome: false }),
+  // As funcionalidades novas registram as frases por tema, em acoesPorTema/ (01/12/2026).
+  ...ACOES_POR_TEMA,
 };
 
 /** A descrição de um código; código fora do catálogo (de versão antiga) vira uma frase neutra. */

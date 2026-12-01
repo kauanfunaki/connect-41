@@ -29,6 +29,7 @@ import { MARCA_DA_FIXA } from "./rubricasFixas";
 import { ehDomestico } from "./categorias";
 import { diasPeloInss, type AfastamentoNoMes } from "./afastamentos";
 import { baseDepoisDosImpostos, resolverPensaoComIrrf, valorSobreBase } from "./basesDeCalculo";
+import { ACIDENTE, baseDoFgtsNoAcidente } from "./doencaEmAcidente";
 import { descontoDoPlano, type PlanoNoMes } from "./planoDeSaude";
 import { adicionalDaAposentadoriaEspecial, alertasDaAposentadoria } from "./licencaPremio";
 import { arredondamentoDoLiquido, patronalDaDesonerada } from "./parametrosDaEmpresa";
@@ -645,7 +646,17 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
   }
 
   // ── FGTS ──
-  const baseFgts = baseDe(itens, "incideFgts");
+  // Afastamento por acidente do trabalho (funcionalidade-864): o FGTS continua
+  // sobre a remuneração dos dias pagos pelo INSS (Lei 8.036, art. 15, § 5º).
+  const doAcidente = afastamentosDoMes.filter((a) => a.motivo === ACIDENTE);
+  const diasNoAcidente = Math.min(diasDeAfastamento, diasPeloInss(doAcidente));
+  const baseDoAcidente = baseDoFgtsNoAcidente(cheio + insalubridade + periculosidade, diasNoAcidente);
+  if (baseDoAcidente > 0) {
+    itens.push(
+      itemDaRubrica(R("BASE_FGTS_ACIDENTE"), baseDoAcidente, `${diasNoAcidente} dias`, `${reais(cheio + insalubridade + periculosidade)} ÷ 30 × ${diasNoAcidente} dia(s) de afastamento por acidente do trabalho pagos pelo INSS: só base do FGTS`)
+    );
+  }
+  const baseFgts = r2(baseDe(itens, "incideFgts") + baseDoAcidente);
   const aliquotaFgts = v.aprendiz ? FGTS_ALIQUOTA_APRENDIZ : FGTS_ALIQUOTA;
   const fgts = r2((baseFgts * aliquotaFgts) / 100);
   if (fgts > 0) itens.push(itemDaRubrica(R("FGTS"), fgts, pct(aliquotaFgts), `${reais(baseFgts)} × ${pct(aliquotaFgts)}`));

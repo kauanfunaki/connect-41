@@ -49,8 +49,7 @@ import { salarioMensalCheio, type ItemDoHolerite, type Provisoes } from "@/lib/d
 import { SALARIO_OBRIGATORIO, regimeDaCategoria, salarioValido } from "@/lib/dp2/categorias";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getAuthContext, type AuthContext } from "@/lib/auth/context";
-import { podeNoModulo, type NivelNoModulo } from "@/lib/auth/modulo";
+import { podeNoModulo } from "@/lib/auth/modulo";
 import { getPrisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { recusaDoFoco } from "@/lib/empresas/focoServidor";
@@ -82,6 +81,7 @@ import { importarEventos, podeImportar, type RubricaParaImportar } from "@/lib/d
 import { DIAS_DO_LINK, gerarRemessaDaCompetencia, guardarHoleritesNosArquivos, novoToken } from "@/lib/dp2/saidas";
 import { CAMPOS_DAS_CONTAS } from "@/lib/dp2/contabilizacao";
 import type { EstadoDoDp2 } from "@/components/dp2/Formulario";
+import { acesso, competenciaEditavel, empresaDoEscritorio, erro, marcado, revalidarCompetencia, SEM_PERMISSAO, texto, type Acesso } from "@/lib/dp2/acoesComuns";
 import {
   gerarAdmissao,
   gerarAfastamento,
@@ -117,54 +117,14 @@ import {
 } from "@/lib/dp2/esocial/buscaPorCpf";
 import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
 
-type Acesso = { ctx: AuthContext; tenantId: string; userId: string };
-
-async function acesso(modulo: string, nivel: NivelNoModulo): Promise<Acesso | null> {
-  const ctx = await getAuthContext();
-  if (!ctx.tenantId) return null;
-  // A competência serve também ao 13º salário: quem tem um dos dois módulos
-  // abre, calcula e fecha as parcelas.
-  const modulos = modulo === "dp2_competencia" ? ["dp2_competencia", "dp2_decimo"] : [modulo];
-  for (const m of modulos) if (await podeNoModulo(ctx, m, nivel)) return { ctx, tenantId: ctx.tenantId, userId: ctx.userId };
-  return null;
-}
-
-const texto = (fd: FormData, k: string) => {
-  const v = fd.get(k);
-  return typeof v === "string" ? v.trim() : "";
-};
-const marcado = (fd: FormData, k: string) => fd.get(k) === "on" || fd.get(k) === "true";
-
+// Os auxiliares comuns estão em src/lib/dp2/acoesComuns.ts (01/12/2026): as
+// funcionalidades novas põem as ações em src/app/(app)/dp2/acoes/<tema>.ts.
 /** As três médias da rubrica (17/11/2026, melhoria-742), com a coluna antiga sincronizada. */
 function mediasDoFormulario(fd: FormData) {
   const mediaFerias = marcado(fd, "mediaFerias");
   const mediaDecimo = marcado(fd, "mediaDecimo");
   const mediaRescisao = marcado(fd, "mediaRescisao");
   return { mediaFerias, mediaDecimo, mediaRescisao, entraNaMedia: mediaFerias || mediaDecimo || mediaRescisao };
-}
-const erro = (t: string): EstadoDoDp2 => ({ ok: false, texto: t });
-const SEM_PERMISSAO = erro("Sem permissão para isto no DP 2.");
-
-async function empresaDoEscritorio(a: Acesso, companyId: string): Promise<string | null> {
-  if (!companyId) return "Escolha a empresa.";
-  const empresa = await getPrisma().company.findFirst({ where: { id: companyId, tenantId: a.tenantId }, select: { id: true } });
-  if (!empresa) return "Empresa não encontrada.";
-  return recusaDoFoco(a.ctx, [companyId]);
-}
-
-async function competenciaEditavel(a: Acesso, competenciaId: string) {
-  const comp = await getPrisma().dp2Competencia.findFirst({ where: { id: competenciaId, tenantId: a.tenantId } });
-  if (!comp) return { erro: "Competência não encontrada." } as const;
-  const foraDoFoco = await recusaDoFoco(a.ctx, [comp.companyId]);
-  if (foraDoFoco) return { erro: foraDoFoco } as const;
-  return { comp } as const;
-}
-
-function revalidarCompetencia(id?: string) {
-  revalidatePath("/dp2");
-  revalidatePath("/dp2/competencia");
-  revalidatePath("/dp2/decimo-terceiro");
-  if (id) revalidatePath(`/dp2/competencia/${id}`);
 }
 
 // ─── Competência ────────────────────────────────────────────────────────────

@@ -71,7 +71,9 @@ export type PapelDaRubrica =
   // Intermitente (30/11/2026, funcionalidade-759): férias e 13º proporcionais pagos a cada convocação.
   | "FERIAS_INTERMITENTE"
   | "TERCO_INTERMITENTE"
-  | "DECIMO_INTERMITENTE";
+  | "DECIMO_INTERMITENTE"
+  // Afastamento por acidente do trabalho (01/12/2026, funcionalidade-864): só base do FGTS.
+  | "BASE_FGTS_ACIDENTE";
 
 /** A rubrica como o motor a recebe. */
 export type RubricaDoMotor = {
@@ -191,6 +193,8 @@ const PADRAO: Padrao[] = [
   { codigo: "081", nome: "Bolsa de estágio", tipo: "PROVENTO", papel: "BOLSA_ESTAGIO", lancamento: "VALOR", incide: "SO_IRRF" },
   { codigo: "082", nome: "Serviço prestado (RPA)", tipo: "PROVENTO", papel: "SERVICO_AUTONOMO", lancamento: "VALOR", incide: "INSS_IRRF" },
   { codigo: "090", nome: "FGTS do mês", tipo: "INFORMATIVA", papel: "FGTS", lancamento: "VALOR", incide: "NENHUMA" },
+  // Afastamento por acidente do trabalho (funcionalidade-864): a remuneração dos dias pagos pelo INSS, só para o FGTS.
+  { codigo: "091", nome: "Base do FGTS no afastamento por acidente", tipo: "INFORMATIVA", papel: "BASE_FGTS_ACIDENTE", lancamento: "VALOR", incide: "SO_FGTS" },
 ];
 
 /** As rubricas que todo escritório ganha no primeiro acesso ao DP 2. */
