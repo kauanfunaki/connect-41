@@ -45,6 +45,8 @@ import { brl, nomeDaCompetencia, NOME_DA_SITUACAO, NOME_DO_TIPO_DE_COMPETENCIA, 
 import type { Encargos, ItemDoHolerite, Provisoes } from "@/lib/dp2/mensal";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CampoData } from "@/components/ui/CampoData";
+import { dataBr, dtPgtoDoXml, enviadosComOutraData, S1210_A_ENVIAR } from "@/lib/dp2/dataDePagamento";
+import { dataDePagamento } from "@/lib/dp2/parametrosDaEmpresa";
 import { LinkDoCliente } from "@/components/dp2/LinkDoCliente";
 import { centrosDeCustoDasPessoas, lancamentosDaCompetencia } from "@/lib/dp2/saidas";
 import { resumoPorCentro } from "@/lib/dp2/contabilizacao";
@@ -74,6 +76,7 @@ import {
   excluirDiferencasAction,
   pedirEventosAoClienteAction,
   reabrirCompetenciaAction,
+  acertarDataDePagamentoAction,
   removerEventoAction,
   retirarAjusteAction,
 } from "../../actions";
@@ -355,6 +358,16 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
     status: e.chave === etapa ? "current" : e.feita ? "done" : "upcoming",
     disabled: !e.liberada,
   }));
+  // Data do pagamento (melhoria-866): a acertada na competência ou a da Configuração da empresa.
+  const pagamentoAcertado = comp.dataPagamento ? comp.dataPagamento.toISOString().slice(0, 10) : null;
+  const pagamentoDaConfiguracao = mensal && cfgDaEmpresa.parametros.pagamento ? dataDePagamento(cfgDaEmpresa.parametros.pagamento, comp.ano, comp.mes) : null;
+  const pagamentoDaFolha = pagamentoAcertado ?? pagamentoDaConfiguracao;
+  const s1210DaCompetencia =
+    etapa === "fechar" && calculos.length > 0
+      ? await prisma.dp2EventoEsocial.findMany({ where: { tenantId: ctx.tenantId, competenciaId: id, tipo: "S-1210" }, select: { id: true, situacao: true, xml: true } })
+      : [];
+  const s1210AEnviar = s1210DaCompetencia.filter((e) => (S1210_A_ENVIAR as readonly string[]).includes(e.situacao)).length;
+  const s1210ARetificar = enviadosComOutraData(s1210DaCompetencia, pagamentoDaFolha);
   const avisoSemContrato = semContrato.length > 0 && (
     <Aviso tom="info">
       {semContrato.length} colaborador(es) da empresa sem contrato no DP 2 ficam fora do cálculo:{" "}
@@ -1365,6 +1378,49 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                 <p className="mt-2 text-fs-2 text-fg-muted">Em cada célula: o valor do cálculo, o do eSocial e a diferença (cálculo − eSocial). INSS é o descontado do trabalhador; no total, o do S-5011.</p>
               </div>
             )}
+          </Secao>
+        )}
+
+        {etapa === "fechar" && calculada && (
+          <Secao
+            titulo="Data do pagamento"
+            apoio="Vai no S-1210 (dtPgto) e decide o mês do IRRF. Se a folha foi paga em outro dia, acerte aqui, com o motivo: os S-1210 ainda não enviados saem com a data nova."
+          >
+            <div className="flex flex-col gap-4">
+              <p className="text-fs-3">
+                {pagamentoDaFolha ? (
+                  <>
+                    <span className="font-medium">{dataBr(pagamentoDaFolha)}</span>
+                    <span className="text-fg-muted">{pagamentoAcertado ? " · acertada" : " · da Configuração da empresa"}</span>
+                  </>
+                ) : (
+                  <span className="text-fg-muted">Sem data: informe ao gerar os periódicos do eSocial ou acerte aqui.</span>
+                )}
+                {s1210DaCompetencia.length > 0 && (
+                  <span className="text-fg-muted">
+                    {" "}
+                    · {s1210DaCompetencia.length} S-1210 gerado(s){s1210AEnviar ? `, ${s1210AEnviar} a enviar` : ""}
+                  </span>
+                )}
+              </p>
+              {s1210ARetificar.length > 0 && (
+                <Aviso tom="atencao">
+                  {s1210ARetificar.length} S-1210 já enviado(s) ao eSocial com outra data ({[...new Set(s1210ARetificar.map((e) => dtPgtoDoXml(e.xml)).filter((x): x is string => !!x))].map(dataBr).join(", ")}): é preciso retificar.
+                  Os aceitos saem como retificação ao gerar os periódicos de novo em DP 2 › eSocial; os enviados ainda sem recibo, depois de registrar o recibo.
+                </Aviso>
+              )}
+              {podeAgir && (
+                <FormularioDoDp2 acao={acertarDataDePagamentoAction} rotulo="Acertar a data" rotuloEnviando="Acertando…" variante="secondary" tamanho="sm" className="flex flex-wrap items-end gap-3">
+                  <input type="hidden" name="competenciaId" value={comp.id} />
+                  <CampoForm label="Nova data do pagamento" htmlFor="acertoDataPagamento">
+                    <CampoData id="acertoDataPagamento" name="dataPagamento" required />
+                  </CampoForm>
+                  <CampoForm label="Motivo" htmlFor="acertoMotivo">
+                    <Input id="acertoMotivo" name="motivo" placeholder="Ex.: o cliente pagou no dia 7" className="w-72" required />
+                  </CampoForm>
+                </FormularioDoDp2>
+              )}
+            </div>
           </Secao>
         )}
 

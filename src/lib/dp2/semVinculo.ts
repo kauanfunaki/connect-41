@@ -21,6 +21,7 @@ import { r2 } from "@/lib/rescisao/constantes";
 import { calcularIrrf, type ResultadoInss } from "./impostos";
 import { reais, pct } from "./formato";
 import { INSS_CONTRIBUINTE_INDIVIDUAL, regimeDaCategoria } from "./categorias";
+import { calcularMesDoIntermitente } from "./intermitenteNaFolha";
 import {
   baseDe,
   calcularMes,
@@ -54,6 +55,8 @@ const SO_DO_EMPREGADO: ReadonlySet<PapelDaRubrica> = new Set(["HE50", "HE100", "
 /** A folha do mês pela categoria do contrato: CLT no motor de sempre, os demais aqui. */
 export function calcularMesDaCategoria(e: EntradaMensal): CalculoDaPessoa {
   const regime = regimeDaCategoria(e.vinculo.categoria);
+  // Intermitente (funcionalidade-759): o mês é o das convocações.
+  if (e.vinculo.categoria === "111") return calcularMesDoIntermitente(e);
   if (regime === "CLT") return calcularMes(e);
 
   const estagiario = regime === "ESTAGIARIO";

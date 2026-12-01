@@ -395,6 +395,7 @@ export const PLANO_DA_EMPRESA: readonly Passo<AlvoEmpresa>[] = [
   { modelo: "Dp2Alocacao", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2Alocacao.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2Transferencia", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2Transferencia.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2HistoricoSalarial", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2HistoricoSalarial.deleteMany({ where: daEmpresa(a) })) },
+  { modelo: "Dp2Convocacao", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2Convocacao.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2ResilicaoProfessor", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2ResilicaoProfessor.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2AdesaoAoPlano", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2AdesaoAoPlano.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2PlanoDeSaude", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2PlanoDeSaude.deleteMany({ where: daEmpresa(a) })) },

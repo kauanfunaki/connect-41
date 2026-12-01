@@ -11,6 +11,8 @@ import { adiantamentoDoMes, lerParametrosDoAdiantamento } from "@/lib/dp2/adiant
 import { avisosDaTransferencia, lerTransferencia } from "@/lib/dp2/transferencia";
 import { lerAlocacao, NOME_DA_ALOCACAO, rotuloDoTomador } from "@/lib/dp2/alocacao";
 import { lerPedidoDeDiferencas } from "@/lib/dp2/diferencasRetroativas";
+import { lerConvocacao, prazoDaResposta } from "@/lib/dp2/intermitente";
+import { lerRecesso, recessoDoEstagio } from "@/lib/dp2/estagio";
 import { recusaDaUnificacaoDePessoas, recusaDaUnificacaoDeRubricas, unificarPessoas, unificarRubricas } from "@/lib/dp2/unificar";
 import { contagensEmDia, lerRenovacao, lerRotina, vencimentoDoDependente } from "@/lib/dp2/utilitarios";
 import { retencaoDaNota } from "@/lib/dp2/alocacao";
@@ -23,6 +25,7 @@ import { lerAmbiente, lerEntregaDeEpi, lerEpi, lerMedico } from "@/lib/dp2/sst";
 import { lerReajuste, preverReajuste } from "@/lib/dp2/reajuste";
 import { lerOcorrencia } from "@/lib/dp2/ocorrencias";
 import { dataDePagamento } from "@/lib/dp2/parametrosDaEmpresa";
+import { dataBr, enviadosComOutraData, lerAcerto, pendenciasDepoisDoAcerto, prazoDaRescisao, S1210_A_ENVIAR, trocarDtPgto } from "@/lib/dp2/dataDePagamento";
 import { aplicarPerfil, dadosDoPerfil, lerArredondamento, lerCprb, lerPagamento as lerPagamentoDaFolha, podeCentralizar } from "@/lib/dp2/parametrosDaEmpresa";
 import { lerCargoOuFuncao } from "@/lib/dp2/cargosEFuncoes";
 import { FAIXAS_ETARIAS, faixasGravadas, lerPeriodoDaAdesao, lerPlano, valorDoBeneficiario } from "@/lib/dp2/planoDeSaude";
@@ -269,6 +272,112 @@ export async function reabrirCompetenciaAction(_: EstadoDoDp2, fd: FormData): Pr
   revalidarCompetencia(id);
   if (reabertura?.ok) revalidatePath("/dp2/esocial");
   return { ok: true, texto: reabertura?.ok ? "Competência reaberta, com o S-1298 pronto na fila do eSocial." : "Competência reaberta." };
+}
+
+// ─── Acerto da data de pagamento (01/12/2026, melhoria-866) ─────────────────
+
+/**
+ * Acerta a data em que a folha calculada foi paga, com o motivo: grava na
+ * competência, troca a data nos S-1210 ainda não enviados e avisa dos já
+ * enviados com outra data, que pedem retificação.
+ */
+export async function acertarDataDePagamentoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_competencia", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const id = texto(fd, "competenciaId");
+  const r0 = await competenciaEditavel(a, id);
+  if ("erro" in r0) return erro(r0.erro!);
+  const comp = r0.comp;
+  if (comp.situacao === "ABERTA" && !comp.calculadaEm) return erro("Calcule a folha antes de acertar a data do pagamento.");
+  const lido = lerAcerto({ data: texto(fd, "dataPagamento"), motivo: texto(fd, "motivo") });
+  if (!lido.ok) return erro(lido.erro);
+  const prisma = getPrisma();
+  const anterior = comp.dataPagamento ? comp.dataPagamento.toISOString().slice(0, 10) : null;
+  const s1210 = await prisma.dp2EventoEsocial.findMany({
+    where: { tenantId: a.tenantId, competenciaId: id, tipo: "S-1210" },
+    select: { id: true, situacao: true, xml: true, pendencias: true },
+  });
+  const aTrocar = s1210.filter((e) => (S1210_A_ENVIAR as readonly string[]).includes(e.situacao));
+  await prisma.$transaction(async (tx) => {
+    await tx.dp2Competencia.update({ where: { id }, data: { dataPagamento: new Date(`${lido.data}T00:00:00.000Z`) } });
+    for (const e of aTrocar) {
+      const depois = pendenciasDepoisDoAcerto((Array.isArray(e.pendencias) ? e.pendencias : []) as { texto: string; bloqueia: boolean }[]);
+      await tx.dp2EventoEsocial.update({
+        where: { id: e.id },
+        data: { xml: trocarDtPgto(e.xml, lido.data), pendencias: depois.pendencias as unknown as Prisma.InputJsonValue, situacao: depois.situacao },
+      });
+    }
+  });
+  const enviados = enviadosComOutraData(s1210, lido.data);
+  await logAudit({
+    tenantId: a.tenantId,
+    userId: a.userId,
+    action: "folha.data_pagamento_acertada",
+    entityType: "Dp2Competencia",
+    entityId: id,
+    metadata: { anterior, nova: lido.data, motivo: lido.motivo, s1210Trocados: aTrocar.length, s1210ARetificar: enviados.length },
+  });
+  revalidarCompetencia(id);
+  revalidatePath("/dp2/esocial");
+  const partes = [`Data do pagamento acertada para ${dataBr(lido.data)}.`];
+  if (aTrocar.length) partes.push(`${aTrocar.length} S-1210 ainda não enviado(s) já saem com a data nova.`);
+  if (enviados.length) partes.push(`${enviados.length} S-1210 já enviado(s) com outra data: é preciso retificar.`);
+  return { ok: true, texto: partes.join(" ") };
+}
+
+/** Acerta a data de pagamento do recibo de férias gravado, com o motivo. */
+export async function acertarPagamentoDasFeriasAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_ferias", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const prisma = getPrisma();
+  const f = await prisma.dp2Ferias.findFirst({ where: { id: texto(fd, "feriasId"), tenantId: a.tenantId }, include: { person: { select: { name: true } } } });
+  if (!f) return erro("Férias não encontradas.");
+  const recusa = await empresaDoEscritorio(a, f.companyId);
+  if (recusa) return erro(recusa);
+  const lido = lerAcerto({ data: texto(fd, "dataPagamento"), motivo: texto(fd, "motivo") });
+  if (!lido.ok) return erro(lido.erro);
+  const nova = new Date(`${lido.data}T00:00:00.000Z`);
+  await prisma.dp2Ferias.update({ where: { id: f.id }, data: { dataPagamento: nova } });
+  await logAudit({
+    tenantId: a.tenantId,
+    userId: a.userId,
+    action: "folha.data_pagamento_ferias",
+    entityType: "Dp2Ferias",
+    entityId: f.id,
+    metadata: { pessoa: f.person.name, anterior: f.dataPagamento.toISOString().slice(0, 10), nova: lido.data, motivo: lido.motivo },
+  });
+  revalidatePath("/dp2/ferias");
+  // CLT art. 145: o pagamento das férias vai até 2 dias antes do início do gozo.
+  const limite = new Date(f.inicioGozo.getTime() - 2 * 86_400_000);
+  const aviso = nova.getTime() > limite.getTime() ? " Atenção: ficou depois do prazo (2 dias antes do início, CLT art. 145)." : "";
+  return { ok: true, texto: `Pagamento das férias de ${f.person.name} acertado para ${dataBr(lido.data)}.${aviso}` };
+}
+
+/** Acerta a data em que a rescisão foi paga, com o motivo. */
+export async function acertarPagamentoDaRescisaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_rescisoes", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const prisma = getPrisma();
+  const r = await prisma.dp2Rescisao.findFirst({ where: { id: texto(fd, "rescisaoId"), tenantId: a.tenantId }, include: { person: { select: { name: true } } } });
+  if (!r) return erro("Rescisão não encontrada.");
+  const recusa = await empresaDoEscritorio(a, r.companyId);
+  if (recusa) return erro(recusa);
+  const lido = lerAcerto({ data: texto(fd, "dataPagamento"), motivo: texto(fd, "motivo") });
+  if (!lido.ok) return erro(lido.erro);
+  const desligamento = r.desligamento.toISOString().slice(0, 10);
+  if (lido.data < desligamento) return erro("A rescisão não pode ser paga antes do desligamento.");
+  await prisma.dp2Rescisao.update({ where: { id: r.id }, data: { dataPagamento: new Date(`${lido.data}T00:00:00.000Z`) } });
+  await logAudit({
+    tenantId: a.tenantId,
+    userId: a.userId,
+    action: "folha.data_pagamento_rescisao",
+    entityType: "Dp2Rescisao",
+    entityId: r.id,
+    metadata: { pessoa: r.person.name, anterior: r.dataPagamento ? r.dataPagamento.toISOString().slice(0, 10) : null, nova: lido.data, motivo: lido.motivo },
+  });
+  revalidatePath("/dp2/rescisoes");
+  const aviso = lido.data > prazoDaRescisao(desligamento) ? " Atenção: ficou depois do prazo de 10 dias (CLT art. 477, § 6º), o que gera a multa do § 8º." : "";
+  return { ok: true, texto: `Pagamento da rescisão de ${r.person.name} acertado para ${dataBr(lido.data)}.${aviso}` };
 }
 
 // ─── Eventos do mês ─────────────────────────────────────────────────────────
@@ -2132,6 +2241,120 @@ export async function excluirFeriadoAction(_: EstadoDoDp2, fd: FormData): Promis
   return { ok: true, texto: `Feriado "${f.nome}" excluído. Recalcule as competências abertas do mês dele.` };
 }
 
+// ─── Intermitente e estagiário (30/11/2026, funcionalidade-759) ─────────────
+
+/** Registra a convocação do intermitente (CLT art. 452-A): aguarda a resposta. */
+export async function registrarConvocacaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const companyId = texto(fd, "companyId");
+  const recusa = await empresaDoEscritorio(a, companyId);
+  if (recusa) return erro(recusa);
+  const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId") && p.dp2Vinculo?.categoria === "111" && p.active && !p.dismissalDate);
+  if (!pessoa) return erro("Escolha um empregado intermitente (categoria 111) ativo.");
+  const lido = lerConvocacao({ convocadaEm: texto(fd, "convocadaEm"), inicio: texto(fd, "inicio"), fim: texto(fd, "fim"), horas: texto(fd, "horas"), descricao: texto(fd, "descricao") });
+  if (!lido.ok) return erro(lido.erro);
+  const c = lido.convocacao;
+  if (pessoa.admissionDate && c.inicio < pessoa.admissionDate.toISOString().slice(0, 10)) return erro("O período começa antes da admissão.");
+  const prisma = getPrisma();
+  const sobrepoe = await prisma.dp2Convocacao.findFirst({
+    where: { tenantId: a.tenantId, personId: pessoa.id, situacao: { not: "RECUSADA" }, inicio: { lte: new Date(`${c.fim}T00:00:00Z`) }, fim: { gte: new Date(`${c.inicio}T00:00:00Z`) } },
+    select: { id: true },
+  });
+  if (sobrepoe) return erro("Já há convocação deste empregado nesse período.");
+  const criada = await prisma.dp2Convocacao.create({
+    data: {
+      tenantId: a.tenantId,
+      companyId,
+      personId: pessoa.id,
+      convocadaEm: new Date(`${c.convocadaEm}T00:00:00Z`),
+      inicio: new Date(`${c.inicio}T00:00:00Z`),
+      fim: new Date(`${c.fim}T00:00:00Z`),
+      horas: c.horas,
+      descricao: c.descricao || null,
+      criadoPorId: a.userId,
+    },
+    select: { id: true },
+  });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.convocacao_registrada", entityType: "Person", entityId: pessoa.id, metadata: { convocacao: criada.id, nome: pessoa.name, ...c } });
+  revalidatePath("/dp2/colaboradores");
+  return { ok: true, texto: `Convocação de ${pessoa.name} registrada. A resposta vence em ${prazoDaResposta(c.convocadaEm).split("-").reverse().join("/")}; sem resposta, é recusa.` };
+}
+
+/** Registra a resposta do empregado: aceita (entra na folha do mês em que termina) ou recusada. */
+export async function responderConvocacaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const prisma = getPrisma();
+  const c = await prisma.dp2Convocacao.findFirst({ where: { id: texto(fd, "convocacaoId"), tenantId: a.tenantId }, include: { person: { select: { name: true } } } });
+  if (!c) return erro("Convocação não encontrada.");
+  const recusa = await empresaDoEscritorio(a, c.companyId);
+  if (recusa) return erro(recusa);
+  const resposta = texto(fd, "resposta") === "ACEITA" ? "ACEITA" : texto(fd, "resposta") === "RECUSADA" ? "RECUSADA" : null;
+  if (!resposta) return erro("Escolha aceita ou recusada.");
+  const hoje = new Date().toISOString().slice(0, 10);
+  const convocadaEm = c.convocadaEm.toISOString().slice(0, 10);
+  if (resposta === "ACEITA" && hoje > prazoDaResposta(convocadaEm) && !marcado(fd, "foraDoPrazo")) {
+    return erro(`O prazo da resposta venceu em ${prazoDaResposta(convocadaEm).split("-").reverse().join("/")}: sem resposta, a convocação é recusa (CLT art. 452-A, § 2º).`);
+  }
+  if (await competenciaFechadaDoMes(a.tenantId, c.companyId, c.fim)) return erro("A folha do mês em que a convocação termina já está fechada: reabra para mudar a resposta.");
+  await prisma.dp2Convocacao.update({ where: { id: c.id }, data: { situacao: resposta, respondidaEm: new Date(`${hoje}T00:00:00Z`) } });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.convocacao_respondida", entityType: "Person", entityId: c.personId, metadata: { convocacao: c.id, nome: c.person.name, resposta } });
+  revalidatePath("/dp2/colaboradores");
+  return {
+    ok: true,
+    texto:
+      resposta === "ACEITA"
+        ? `${c.person.name} aceitou: a convocação entra na folha de ${String(c.fim.getUTCMonth() + 1).padStart(2, "0")}/${c.fim.getUTCFullYear()} (recalcule se já estiver calculada).`
+        : `${c.person.name} recusou a convocação. A recusa não descaracteriza a subordinação (CLT art. 452-A, § 3º).`,
+  };
+}
+
+export async function excluirConvocacaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const prisma = getPrisma();
+  const c = await prisma.dp2Convocacao.findFirst({ where: { id: texto(fd, "convocacaoId"), tenantId: a.tenantId }, include: { person: { select: { name: true } } } });
+  if (!c) return erro("Convocação não encontrada.");
+  const recusa = await empresaDoEscritorio(a, c.companyId);
+  if (recusa) return erro(recusa);
+  if (c.situacao === "ACEITA" && (await competenciaFechadaDoMes(a.tenantId, c.companyId, c.fim))) return erro("A folha do mês em que a convocação termina já está fechada: reabra para excluir.");
+  await prisma.dp2Convocacao.delete({ where: { id: c.id } });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.convocacao_excluida", entityType: "Person", entityId: c.personId, metadata: { convocacao: c.id, nome: c.person.name, situacao: c.situacao } });
+  revalidatePath("/dp2/colaboradores");
+  return { ok: true, texto: `Convocação de ${c.person.name} excluída.` };
+}
+
+async function competenciaFechadaDoMes(tenantId: string, companyId: string, data: Date): Promise<boolean> {
+  const comp = await getPrisma().dp2Competencia.findFirst({ where: { tenantId, companyId, ano: data.getUTCFullYear(), mes: data.getUTCMonth() + 1, tipo: "MENSAL" }, select: { situacao: true } });
+  return comp?.situacao === "FECHADA";
+}
+
+/** Registra o gozo do recesso do estagiário (Lei 11.788/2008, art. 13), até o saldo adquirido. */
+export async function registrarRecessoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const companyId = texto(fd, "companyId");
+  const recusa = await empresaDoEscritorio(a, companyId);
+  if (recusa) return erro(recusa);
+  const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId") && p.dp2Vinculo?.categoria === "901");
+  if (!pessoa?.admissionDate) return erro("Escolha um estagiário (categoria 901) com a data de início.");
+  const prisma = getPrisma();
+  const gozos = await prisma.dp2Ocorrencia.findMany({ where: { tenantId: a.tenantId, personId: pessoa.id, tipo: "RECESSO_ESTAGIO" }, select: { dias: true } });
+  const data = texto(fd, "data");
+  const saldo = /^\d{4}-\d{2}-\d{2}$/.test(data) ? recessoDoEstagio(pessoa.admissionDate.toISOString().slice(0, 10), data, gozos).saldo : 0;
+  const lido = lerRecesso({ data, dias: texto(fd, "dias") }, saldo);
+  if (!lido.ok) return erro(lido.erro);
+  const r = lido.recesso;
+  const criada = await prisma.dp2Ocorrencia.create({
+    data: { tenantId: a.tenantId, companyId, personId: pessoa.id, tipo: "RECESSO_ESTAGIO", data: new Date(`${r.data}T00:00:00Z`), dias: r.dias, motivo: texto(fd, "motivo").slice(0, 300) || "Recesso remunerado do estágio", criadoPorId: a.userId },
+    select: { id: true },
+  });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.recesso_estagio", entityType: "Person", entityId: pessoa.id, metadata: { ocorrencia: criada.id, nome: pessoa.name, ...r } });
+  revalidatePath("/dp2/colaboradores");
+  return { ok: true, texto: `Recesso de ${r.dias} dia(s) de ${pessoa.name} a partir de ${r.data.split("-").reverse().join("/")} registrado. A bolsa do mês continua a mesma (recesso remunerado).` };
+}
+
 // ─── Utilitários (30/11/2026, funcionalidade-765) ───────────────────────────
 
 /** Junta dois cadastros da mesma pessoa: o histórico do que sai passa para o que fica. */
@@ -3377,11 +3600,13 @@ export async function gerarPeriodicosEsocialAction(_: EstadoDoDp2, fd: FormData)
   const a = await acesso("dp2_esocial", "agir");
   if (!a) return SEM_PERMISSAO;
   const competenciaId = texto(fd, "competenciaId");
-  const comp = await getPrisma().dp2Competencia.findFirst({ where: { id: competenciaId, tenantId: a.tenantId }, select: { companyId: true, ano: true, mes: true, tipo: true } });
+  const comp = await getPrisma().dp2Competencia.findFirst({ where: { id: competenciaId, tenantId: a.tenantId }, select: { companyId: true, ano: true, mes: true, tipo: true, dataPagamento: true } });
   if (!comp) return erro("Competência não encontrada.");
   const recusa = await recusaDoFoco(a.ctx, [comp.companyId]);
   if (recusa) return erro(recusa);
   let dtPgto = texto(fd, "dtPgto");
+  // Sem data informada, a acertada na competência (melhoria-866).
+  if (!dtPgto && comp.dataPagamento) dtPgto = comp.dataPagamento.toISOString().slice(0, 10);
   // Sem data informada, a da empresa (parâmetro da folha, funcionalidade-758), na folha mensal.
   if (!dtPgto && comp.tipo === "MENSAL") {
     const pagamento = (await configDaEmpresa(a.tenantId, comp.companyId)).parametros.pagamento;

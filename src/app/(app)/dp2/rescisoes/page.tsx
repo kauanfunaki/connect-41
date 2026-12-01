@@ -23,7 +23,8 @@ import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
 import { abrirTelaDeEmpresaDoDp2, brl } from "@/lib/dp2/tela";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
-import { excluirRescisaoAction, gerarDesligamentoAction, gravarRescisaoAction } from "../actions";
+import { acertarPagamentoDaRescisaoAction, excluirRescisaoAction, gerarDesligamentoAction, gravarRescisaoAction } from "../actions";
+import { dataBr, prazoDaRescisao } from "@/lib/dp2/dataDePagamento";
 
 const NOME_DO_AVISO: Record<string, string> = { INDENIZADO: "indenizado", TRABALHADO: "trabalhado", DISPENSADO: "dispensado" };
 const SITUACAO_DO_S2299: Record<string, string> = { PENDENCIA: "com pendência", PRONTO: "pronto para enviar" };
@@ -164,6 +165,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
                 <th className={TH}>Colaborador</th>
                 <th className={TH}>Desligamento</th>
                 <th className={TH}>Motivo</th>
+                <th className={TH}>Pagamento</th>
                 <th className={TH_NUM}>Líquido</th>
                 <th className={TH_NUM}>FGTS + multa</th>
                 <th className={TH}>S-2299</th>
@@ -186,6 +188,13 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
                     <td className={TD}>{formatCalendarDate(g.desligamento)}</td>
                     <td className={TD}>
                       {MOTIVO_LABEL[g.motivo as MotivoCanonico] ?? g.motivo} · aviso {NOME_DO_AVISO[g.aviso] ?? g.aviso}
+                    </td>
+                    <td className={TD}>
+                      {g.dataPagamento ? (
+                        formatCalendarDate(g.dataPagamento)
+                      ) : (
+                        <span className="text-fg-muted">até {dataBr(prazoDaRescisao(g.desligamento.toISOString().slice(0, 10)))}</span>
+                      )}
                     </td>
                     <td className={TD_NUM}>{brl(Number(g.liquido))}</td>
                     <td className={TD_NUM}>
@@ -230,6 +239,29 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
             </tbody>
           </table>
         </div>
+      )}
+      {/* Acerto da data em que a rescisão foi paga (melhoria-866). */}
+      {tela.podeAgir && gravadas.length > 0 && (
+        <FormularioDoDp2 acao={acertarPagamentoDaRescisaoAction} rotulo="Acertar a data" rotuloEnviando="Acertando…" variante="secondary" tamanho="sm" className="mt-4 flex flex-wrap items-end gap-3">
+          <CampoForm label="Rescisão" htmlFor="acertorescisaoId">
+            <Select id="acertorescisaoId" name="rescisaoId" defaultValue="" required>
+              <option value="" disabled>
+                Escolha…
+              </option>
+              {gravadas.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.person.name} · desligamento em {formatCalendarDate(g.desligamento)}
+          </option>
+        ))}
+            </Select>
+          </CampoForm>
+          <CampoForm label="Nova data do pagamento" htmlFor="acertoDataPagamento">
+            <CampoData id="acertoDataPagamento" name="dataPagamento" required />
+          </CampoForm>
+          <CampoForm label="Motivo" htmlFor="acertoMotivo">
+            <Input id="acertoMotivo" name="motivo" placeholder="Ex.: pago no dia seguinte" className="w-64" required />
+          </CampoForm>
+        </FormularioDoDp2>
       )}
     </Secao>
   );

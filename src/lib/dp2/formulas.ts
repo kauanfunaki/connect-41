@@ -88,6 +88,8 @@ export type ExemplosDoMotor = {
   encargosDesonerada: Encargos;
   /** O mensalista que recebe 30 dias de licença-prêmio em dinheiro e é exposto a agente nocivo, aposentadoria aos 25 anos (funcionalidade-763). */
   licencaPremio: CalculoDaPessoa;
+  /** O intermitente a R$ 20,00/h convocado por 40 h numa semana do mês (funcionalidade-759). */
+  intermitente: CalculoDaPessoa;
   /** O professor de 20 aulas por semana a R$ 30,00, com 5% de hora-atividade, que passa a 12 aulas no 1º dia do mês (funcionalidade-773). */
   professor: CalculoDaPessoa;
   /** As verbas da parte reduzida do professor (8 aulas), com aviso prévio. */
@@ -313,6 +315,12 @@ export function calcularExemplos(competencia: string, tabelas: TabelasDaCompeten
       ],
     }),
     licencaPremio: calcularMesDaCategoria({ ...base, vinculo: { ...VINCULO, grauExposicao: "4" }, eventos: [evento("LICENCA_PREMIO_INDENIZADA", 30, null)] }),
+    intermitente: calcularMesDaCategoria({
+      ...base,
+      vinculo: { ...VINCULO, categoria: "111", tipoSalario: "HORISTA", salarioBase: 20 },
+      eventos: [],
+      convocacoes: [{ inicio: `${competencia}-04`, fim: `${competencia}-10`, horas: 40 }],
+    }),
     ...professorComResilicao(base),
   };
 }
@@ -527,6 +535,23 @@ export const FORMULAS: readonly Formula[] = [
     papeis: ["LICENCA_PREMIO_INDENIZADA"],
     funcao: "saldoDaLicencaPremio (licencaPremio.ts) · calcularMes (mensal.ts)",
     exemplo: (x) => linha(x.licencaPremio, "LICENCA_PREMIO_INDENIZADA"),
+  },
+  {
+    id: "intermitente",
+    tema: "MENSAL",
+    nome: "Intermitente: pagamento da convocação",
+    conta: "Horas × valor da hora; DSR = remuneração ÷ dias úteis do período × domingos e feriados; férias proporcionais = (remuneração + DSR) ÷ 12, mais 1/3; 13º proporcional = (remuneração + DSR) ÷ 12, com INSS e IRRF à parte.",
+    detalhe: "Entra na folha do mês em que a convocação aceita termina (o período vai até um mês). A convocação tem 3 dias corridos de antecedência, e a resposta, 1 dia útil. O intermitente fica fora do 13º anual e sem provisões: recebe tudo a cada convocação.",
+    baseLegal: "CLT, art. 452-A, §§ 1º, 2º e 6º; Portaria MTP 671/2021",
+    papeis: ["FERIAS_INTERMITENTE", "TERCO_INTERMITENTE", "DECIMO_INTERMITENTE"],
+    funcao: "pagamentoDaConvocacao (intermitente.ts) · calcularMesDoIntermitente (intermitenteNaFolha.ts)",
+    exemplo: (x) => [
+      ...linha(x.intermitente, "SALARIO"),
+      ...linha(x.intermitente, "DSR"),
+      ...linha(x.intermitente, "FERIAS_INTERMITENTE"),
+      ...linha(x.intermitente, "TERCO_INTERMITENTE"),
+      ...linha(x.intermitente, "DECIMO_INTERMITENTE"),
+    ],
   },
   {
     id: "professor-hora-aula",

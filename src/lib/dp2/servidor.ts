@@ -626,6 +626,17 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
       .filter((h) => h.personId === personId)
       .map((h) => ({ data: h.data.toISOString().slice(0, 10), salario: Number(h.salario), salarioAnterior: h.salarioAnterior === null ? null : Number(h.salarioAnterior) }));
 
+  // Intermitente (funcionalidade-759): as convocações aceitas que terminam no mês.
+  const convocacoes =
+    comp.tipo === "MENSAL"
+      ? await prisma.dp2Convocacao.findMany({
+          where: { tenantId, personId: { in: pessoas.map((p) => p.id) }, situacao: "ACEITA", fim: { gte: new Date(Date.UTC(comp.ano, comp.mes - 1, 1)), lte: new Date(Date.UTC(comp.ano, comp.mes, 0)) } },
+          select: { personId: true, inicio: true, fim: true, horas: true },
+          orderBy: { inicio: "asc" },
+        })
+      : [];
+  const convocacoesDe = (personId: string) =>
+    convocacoes.filter((c) => c.personId === personId).map((c) => ({ inicio: c.inicio.toISOString().slice(0, 10), fim: c.fim.toISOString().slice(0, 10), horas: Number(c.horas) }));
   // Resilições do professor (funcionalidade-773): as aulas de cada mês, as verbas da
   // parte reduzida na folha do mês da redução e o 13º dela no 13º do ano.
   const resilicoes = await prisma.dp2ResilicaoProfessor.findMany({
@@ -674,6 +685,8 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
     };
     // 13º é só de empregado: sócio, autônomo e estagiário ficam fora.
     if (comp.tipo !== "MENSAL" && categoriaSemVinculo(vinculo.categoria)) continue;
+    // O intermitente recebe o 13º proporcional a cada convocação (funcionalidade-759): fica fora do 13º anual.
+    if (comp.tipo !== "MENSAL" && vinculo.categoria === "111") continue;
     const daPessoa = eventos.filter((e) => e.personId === p.id);
     let c: CalculoDaPessoa;
     if (comp.tipo === "MENSAL") {
@@ -705,6 +718,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
         outrasBasesInss: outrasDe(p.id),
         planos: planosDe(p.id),
         arredondamentoAnterior: arredondamentosAnteriores.get(p.id) ?? 0,
+        convocacoes: convocacoesDe(p.id),
         aposentadoria: aposentadoriaDe(p.id),
       });
       // Transferência no mês (funcionalidade-771): o fim do trecho não é desligamento.
