@@ -327,6 +327,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "contabil.core.regras.importadas": c("importou por planilha regras do NEO na empresa"),
   "contabil.core.contrapartes.importadas": c("importou da relação fiscal contrapartes na empresa"),
   "contabil.core.plano.importado": c("importou por planilha o plano de contas da empresa"),
+  "contabil.core.contas.excluidas_em_lote": x("excluiu em lote contas do plano de contas da empresa"),
+  "contabil.core.plano.faixas_salvas": e("salvou as faixas de código por tipo do plano de contas da empresa"),
   "contabil.core.extrato.importado": c("importou no Contábil Core o extrato"),
   "contabil.core.extrato.importado_com_confirmacao": c("confirmou a conta e importou no Contábil Core o extrato"),
   "contabil.core.importacao.desfeita": x("desfez a importação do extrato"),
