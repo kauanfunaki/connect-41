@@ -83,6 +83,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
     getPrisma().dp2Medico.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, orderBy: { nome: "asc" } }),
   ]);
   const hoje = new Date().toISOString().slice(0, 10);
+  const rotina = await getPrisma().dp2EmpresaConfig.findFirst({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, select: { rotinaDia: true, rotinaCalcular: true, rotinaUltima: true } });
   // Contribuição sindical patronal (funcionalidade-774): o sindicato, a opção, o capital e a conta.
   const [sindicatosPatronais, cfgSindical, fichaDaEmpresa] = await Promise.all([
     getPrisma().dp2SindicatoPatronal.findMany({ where: { tenantId: tela.tenantId }, orderBy: { nome: "asc" } }),
@@ -273,6 +274,20 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
                 defaultChecked={cfgSindical?.recolhePatronal ?? false}
                 label="Recolhe a contribuição sindical patronal"
                 helper="Desde a Lei 13.467/2017 só recolhe a empresa que opta (CLT art. 587), em janeiro, pela tabela do sindicato patronal sobre o capital."
+              />
+            </div>
+            {/* Rotina automática (funcionalidade-765). */}
+            <h3 className="text-fs-3 font-semibold text-fg mt-5 mb-2">Rotina automática</h3>
+            <div className="grid gap-4 sm:grid-cols-[180px_1fr] items-end">
+              <CampoForm label="Dia do mês" htmlFor="rotinaDia" dica="1 a 28. Nesse dia, a competência mensal do mês abre sozinha. Em branco, sem rotina.">
+                <Input id="rotinaDia" name="rotinaDia" inputMode="numeric" maxLength={2} defaultValue={rotina?.rotinaDia != null ? String(rotina.rotinaDia) : ""} />
+              </CampoForm>
+              <Checkbox
+                id="rotinaCalcular"
+                name="rotinaCalcular"
+                defaultChecked={rotina?.rotinaCalcular ?? false}
+                label="Calcular a competência também (com as rubricas fixas dos contratos)"
+                helper={rotina?.rotinaUltima ? `Última rotina: ${rotina.rotinaUltima.split("-").reverse().join("/")}.` : "A competência fechada não é recalculada."}
               />
             </div>
           </FormularioDoDp2>
