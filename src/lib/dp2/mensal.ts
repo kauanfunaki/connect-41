@@ -201,6 +201,8 @@ export type EntradaMensal = {
   aposentadoria?: { tipo: string; desde: string } | null;
   /** O arredondamento pago no líquido do mês anterior (funcionalidade-758): sai como desconto. */
   arredondamentoAnterior?: number;
+  /** Intermitente (funcionalidade-759): as convocações aceitas que terminam no mês. */
+  convocacoes?: readonly { inicio: string; fim: string; horas: number }[];
 };
 
 export const FGTS_ALIQUOTA = 8;

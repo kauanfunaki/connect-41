@@ -65,7 +65,11 @@ export type PapelDaRubrica =
   | "LICENCA_PREMIO_INDENIZADA"
   // Arredondamento do líquido (30/11/2026, funcionalidade-758): pago no mês, descontado no seguinte.
   | "ARREDONDAMENTO"
-  | "ARREDONDAMENTO_ANTERIOR";
+  | "ARREDONDAMENTO_ANTERIOR"
+  // Intermitente (30/11/2026, funcionalidade-759): férias e 13º proporcionais pagos a cada convocação.
+  | "FERIAS_INTERMITENTE"
+  | "TERCO_INTERMITENTE"
+  | "DECIMO_INTERMITENTE";
 
 /** A rubrica como o motor a recebe. */
 export type RubricaDoMotor = {
@@ -149,6 +153,9 @@ const PADRAO: Padrao[] = [
   { codigo: "043", nome: "1/3 do abono de férias", tipo: "PROVENTO", papel: "TERCO_ABONO_FERIAS", lancamento: "VALOR", incide: "NENHUMA" },
   { codigo: "044", nome: "Líquido de férias pago", tipo: "DESCONTO", papel: "FERIAS_LIQUIDO_PAGO", lancamento: "VALOR", incide: "NENHUMA" },
   { codigo: "045", nome: "IRRF sobre férias", tipo: "DESCONTO", papel: "IRRF_FERIAS", lancamento: "VALOR", incide: "NENHUMA" },
+  { codigo: "046", nome: "Férias proporcionais (intermitente)", tipo: "PROVENTO", papel: "FERIAS_INTERMITENTE", lancamento: "VALOR", incide: "TODAS" },
+  { codigo: "047", nome: "1/3 de férias (intermitente)", tipo: "PROVENTO", papel: "TERCO_INTERMITENTE", lancamento: "VALOR", incide: "TODAS" },
+  { codigo: "048", nome: "13º proporcional (intermitente)", tipo: "PROVENTO", papel: "DECIMO_INTERMITENTE", lancamento: "VALOR", incide: "SO_FGTS" },
   { codigo: "050", nome: "Faltas", tipo: "DESCONTO", papel: "FALTA", lancamento: "DIAS", incide: "TODAS" },
   { codigo: "051", nome: "DSR das faltas", tipo: "DESCONTO", papel: "DSR_FALTA", lancamento: "DIAS", incide: "TODAS" },
   { codigo: "052", nome: "Atrasos", tipo: "DESCONTO", papel: "ATRASO", lancamento: "HORAS", incide: "TODAS" },

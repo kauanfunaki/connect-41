@@ -2843,6 +2843,7 @@ model Person {
   dp2EntregasDeEpi     Dp2EntregaDeEpi[]
   dp2HistoricoSalarial Dp2HistoricoSalarial[]
   dp2ResilicoesProfessor Dp2ResilicaoProfessor[]
+  dp2Convocacoes Dp2Convocacao[]
   dp2DiferencasRetroativas Dp2DiferencaRetroativa[]
   dp2Ocorrencias       Dp2Ocorrencia[]
   dp2AdesoesAoPlano    Dp2AdesaoAoPlano[]
@@ -7898,6 +7899,32 @@ model Dp2ResilicaoProfessor {
   @@index([tenantId, companyId])
   @@index([personId])
   @@map("dp2_resilicoes_professor")
+}
+
+/// Convocação do intermitente (30/11/2026, funcionalidade-759, CLT art. 452-A):
+/// o período, as horas e a resposta. A aceita entra na folha do mês em que
+/// termina (src/lib/dp2/intermitente.ts).
+model Dp2Convocacao {
+  id           String    @id @default(uuid())
+  tenantId     String
+  companyId    String
+  personId     String
+  convocadaEm  DateTime  @db.Date
+  inicio       DateTime  @db.Date
+  fim          DateTime  @db.Date
+  horas        Decimal   @db.Decimal(6, 2)
+  descricao    String?   @db.VarChar(160)
+  /// "AGUARDANDO", "ACEITA" ou "RECUSADA".
+  situacao     String    @default("AGUARDANDO") @db.VarChar(12)
+  respondidaEm DateTime? @db.Date
+  criadoPorId  String?
+  createdAt    DateTime  @default(now())
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, companyId])
+  @@index([personId, fim])
+  @@map("dp2_convocacoes")
 }
 
 /// Histórico salarial do contrato (26/11/2026, funcionalidade-760): cada

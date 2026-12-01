@@ -11,6 +11,8 @@ import { adiantamentoDoMes, lerParametrosDoAdiantamento } from "@/lib/dp2/adiant
 import { avisosDaTransferencia, lerTransferencia } from "@/lib/dp2/transferencia";
 import { lerAlocacao, NOME_DA_ALOCACAO, rotuloDoTomador } from "@/lib/dp2/alocacao";
 import { lerPedidoDeDiferencas } from "@/lib/dp2/diferencasRetroativas";
+import { lerConvocacao, prazoDaResposta } from "@/lib/dp2/intermitente";
+import { lerRecesso, recessoDoEstagio } from "@/lib/dp2/estagio";
 import { recusaDaUnificacaoDePessoas, recusaDaUnificacaoDeRubricas, unificarPessoas, unificarRubricas } from "@/lib/dp2/unificar";
 import { contagensEmDia, lerRenovacao, lerRotina, vencimentoDoDependente } from "@/lib/dp2/utilitarios";
 import { retencaoDaNota } from "@/lib/dp2/alocacao";
@@ -2062,6 +2064,120 @@ export async function excluirResilicaoAction(_: EstadoDoDp2, fd: FormData): Prom
   });
   revalidatePath("/dp2/colaboradores");
   return { ok: true, texto: `Resilição de ${r.person.name} excluída: o contrato volta a ${r.aulasAntes} aulas por semana. Recalcule a competência do mês.` };
+}
+
+// ─── Intermitente e estagiário (30/11/2026, funcionalidade-759) ─────────────
+
+/** Registra a convocação do intermitente (CLT art. 452-A): aguarda a resposta. */
+export async function registrarConvocacaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const companyId = texto(fd, "companyId");
+  const recusa = await empresaDoEscritorio(a, companyId);
+  if (recusa) return erro(recusa);
+  const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId") && p.dp2Vinculo?.categoria === "111" && p.active && !p.dismissalDate);
+  if (!pessoa) return erro("Escolha um empregado intermitente (categoria 111) ativo.");
+  const lido = lerConvocacao({ convocadaEm: texto(fd, "convocadaEm"), inicio: texto(fd, "inicio"), fim: texto(fd, "fim"), horas: texto(fd, "horas"), descricao: texto(fd, "descricao") });
+  if (!lido.ok) return erro(lido.erro);
+  const c = lido.convocacao;
+  if (pessoa.admissionDate && c.inicio < pessoa.admissionDate.toISOString().slice(0, 10)) return erro("O período começa antes da admissão.");
+  const prisma = getPrisma();
+  const sobrepoe = await prisma.dp2Convocacao.findFirst({
+    where: { tenantId: a.tenantId, personId: pessoa.id, situacao: { not: "RECUSADA" }, inicio: { lte: new Date(`${c.fim}T00:00:00Z`) }, fim: { gte: new Date(`${c.inicio}T00:00:00Z`) } },
+    select: { id: true },
+  });
+  if (sobrepoe) return erro("Já há convocação deste empregado nesse período.");
+  const criada = await prisma.dp2Convocacao.create({
+    data: {
+      tenantId: a.tenantId,
+      companyId,
+      personId: pessoa.id,
+      convocadaEm: new Date(`${c.convocadaEm}T00:00:00Z`),
+      inicio: new Date(`${c.inicio}T00:00:00Z`),
+      fim: new Date(`${c.fim}T00:00:00Z`),
+      horas: c.horas,
+      descricao: c.descricao || null,
+      criadoPorId: a.userId,
+    },
+    select: { id: true },
+  });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.convocacao_registrada", entityType: "Person", entityId: pessoa.id, metadata: { convocacao: criada.id, nome: pessoa.name, ...c } });
+  revalidatePath("/dp2/colaboradores");
+  return { ok: true, texto: `Convocação de ${pessoa.name} registrada. A resposta vence em ${prazoDaResposta(c.convocadaEm).split("-").reverse().join("/")}; sem resposta, é recusa.` };
+}
+
+/** Registra a resposta do empregado: aceita (entra na folha do mês em que termina) ou recusada. */
+export async function responderConvocacaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const prisma = getPrisma();
+  const c = await prisma.dp2Convocacao.findFirst({ where: { id: texto(fd, "convocacaoId"), tenantId: a.tenantId }, include: { person: { select: { name: true } } } });
+  if (!c) return erro("Convocação não encontrada.");
+  const recusa = await empresaDoEscritorio(a, c.companyId);
+  if (recusa) return erro(recusa);
+  const resposta = texto(fd, "resposta") === "ACEITA" ? "ACEITA" : texto(fd, "resposta") === "RECUSADA" ? "RECUSADA" : null;
+  if (!resposta) return erro("Escolha aceita ou recusada.");
+  const hoje = new Date().toISOString().slice(0, 10);
+  const convocadaEm = c.convocadaEm.toISOString().slice(0, 10);
+  if (resposta === "ACEITA" && hoje > prazoDaResposta(convocadaEm) && !marcado(fd, "foraDoPrazo")) {
+    return erro(`O prazo da resposta venceu em ${prazoDaResposta(convocadaEm).split("-").reverse().join("/")}: sem resposta, a convocação é recusa (CLT art. 452-A, § 2º).`);
+  }
+  if (await competenciaFechadaDoMes(a.tenantId, c.companyId, c.fim)) return erro("A folha do mês em que a convocação termina já está fechada: reabra para mudar a resposta.");
+  await prisma.dp2Convocacao.update({ where: { id: c.id }, data: { situacao: resposta, respondidaEm: new Date(`${hoje}T00:00:00Z`) } });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.convocacao_respondida", entityType: "Person", entityId: c.personId, metadata: { convocacao: c.id, nome: c.person.name, resposta } });
+  revalidatePath("/dp2/colaboradores");
+  return {
+    ok: true,
+    texto:
+      resposta === "ACEITA"
+        ? `${c.person.name} aceitou: a convocação entra na folha de ${String(c.fim.getUTCMonth() + 1).padStart(2, "0")}/${c.fim.getUTCFullYear()} (recalcule se já estiver calculada).`
+        : `${c.person.name} recusou a convocação. A recusa não descaracteriza a subordinação (CLT art. 452-A, § 3º).`,
+  };
+}
+
+export async function excluirConvocacaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const prisma = getPrisma();
+  const c = await prisma.dp2Convocacao.findFirst({ where: { id: texto(fd, "convocacaoId"), tenantId: a.tenantId }, include: { person: { select: { name: true } } } });
+  if (!c) return erro("Convocação não encontrada.");
+  const recusa = await empresaDoEscritorio(a, c.companyId);
+  if (recusa) return erro(recusa);
+  if (c.situacao === "ACEITA" && (await competenciaFechadaDoMes(a.tenantId, c.companyId, c.fim))) return erro("A folha do mês em que a convocação termina já está fechada: reabra para excluir.");
+  await prisma.dp2Convocacao.delete({ where: { id: c.id } });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.convocacao_excluida", entityType: "Person", entityId: c.personId, metadata: { convocacao: c.id, nome: c.person.name, situacao: c.situacao } });
+  revalidatePath("/dp2/colaboradores");
+  return { ok: true, texto: `Convocação de ${c.person.name} excluída.` };
+}
+
+async function competenciaFechadaDoMes(tenantId: string, companyId: string, data: Date): Promise<boolean> {
+  const comp = await getPrisma().dp2Competencia.findFirst({ where: { tenantId, companyId, ano: data.getUTCFullYear(), mes: data.getUTCMonth() + 1, tipo: "MENSAL" }, select: { situacao: true } });
+  return comp?.situacao === "FECHADA";
+}
+
+/** Registra o gozo do recesso do estagiário (Lei 11.788/2008, art. 13), até o saldo adquirido. */
+export async function registrarRecessoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
+  const a = await acesso("dp2_colaboradores", "agir");
+  if (!a) return SEM_PERMISSAO;
+  const companyId = texto(fd, "companyId");
+  const recusa = await empresaDoEscritorio(a, companyId);
+  if (recusa) return erro(recusa);
+  const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId") && p.dp2Vinculo?.categoria === "901");
+  if (!pessoa?.admissionDate) return erro("Escolha um estagiário (categoria 901) com a data de início.");
+  const prisma = getPrisma();
+  const gozos = await prisma.dp2Ocorrencia.findMany({ where: { tenantId: a.tenantId, personId: pessoa.id, tipo: "RECESSO_ESTAGIO" }, select: { dias: true } });
+  const data = texto(fd, "data");
+  const saldo = /^\d{4}-\d{2}-\d{2}$/.test(data) ? recessoDoEstagio(pessoa.admissionDate.toISOString().slice(0, 10), data, gozos).saldo : 0;
+  const lido = lerRecesso({ data, dias: texto(fd, "dias") }, saldo);
+  if (!lido.ok) return erro(lido.erro);
+  const r = lido.recesso;
+  const criada = await prisma.dp2Ocorrencia.create({
+    data: { tenantId: a.tenantId, companyId, personId: pessoa.id, tipo: "RECESSO_ESTAGIO", data: new Date(`${r.data}T00:00:00Z`), dias: r.dias, motivo: texto(fd, "motivo").slice(0, 300) || "Recesso remunerado do estágio", criadoPorId: a.userId },
+    select: { id: true },
+  });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.recesso_estagio", entityType: "Person", entityId: pessoa.id, metadata: { ocorrencia: criada.id, nome: pessoa.name, ...r } });
+  revalidatePath("/dp2/colaboradores");
+  return { ok: true, texto: `Recesso de ${r.dias} dia(s) de ${pessoa.name} a partir de ${r.data.split("-").reverse().join("/")} registrado. A bolsa do mês continua a mesma (recesso remunerado).` };
 }
 
 // ─── Utilitários (30/11/2026, funcionalidade-765) ───────────────────────────
