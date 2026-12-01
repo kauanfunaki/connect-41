@@ -43,8 +43,8 @@ import { INSTRUMENTOS } from "@/lib/dp2/diferencasRetroativas";
 import { CampoMes } from "@/components/ui/CampoMes";
 import { brl, nomeDaCompetencia, NOME_DA_SITUACAO, NOME_DO_TIPO_DE_COMPETENCIA, TOM_DA_SITUACAO } from "@/lib/dp2/tela";
 import type { Encargos, ItemDoHolerite, Provisoes } from "@/lib/dp2/mensal";
-import { Checkbox } from "@/components/ui/Checkbox";
 import { CampoData } from "@/components/ui/CampoData";
+import { ImportarLancamentos } from "@/components/dp2/ImportarLancamentos";
 import { dataBr, dtPgtoDoXml, enviadosComOutraData, S1210_A_ENVIAR } from "@/lib/dp2/dataDePagamento";
 import { dataDePagamento } from "@/lib/dp2/parametrosDaEmpresa";
 import { LinkDoCliente } from "@/components/dp2/LinkDoCliente";
@@ -68,7 +68,6 @@ import {
   guardarHoleritesAction,
   lancarContasAPagarAction,
   importarComparativoAction,
-  importarEventosAction,
   lancarEventoAction,
   lancarPorRubricaAction,
   lancarAdiantamentoAction,
@@ -944,21 +943,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
               )}
             </Secao>
 
-            <Secao titulo="Importar planilha ou Pontomais">
-              <FormularioDoDp2 acao={importarEventosAction} rotulo="Importar" rotuloEnviando="Lendo…" variante="secondary">
-                <input type="hidden" name="competenciaId" value={comp.id} />
-                <Textarea name="texto" rows={5} className="font-mono text-fs-2" placeholder={"Nome\tCPF\tHE 50%\tFaltas\tComissões\nJoana Ribeiro\t123.456.789-09\t10:30\t1\t250,00"} aria-label="Planilha colada" />
-                <div className="flex flex-wrap items-center gap-4 mt-3">
-                  <CampoForm label="De onde veio" htmlFor="origem">
-                    <Select id="origem" name="origem" defaultValue="PLANILHA" compact>
-                      <option value="PLANILHA">Planilha do cliente</option>
-                      <option value="PONTO">Relatório do Pontomais</option>
-                    </Select>
-                  </CampoForm>
-                  <Checkbox id="trocar" name="trocar" defaultChecked label="Trocar o que já veio desta origem (não duplica)" />
-                </div>
-              </FormularioDoDp2>
-            </Secao>
+            <ImportarLancamentos competenciaId={comp.id} />
           </div>
         )}
 
