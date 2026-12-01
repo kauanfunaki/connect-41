@@ -95,6 +95,8 @@ export type ExemplosDoMotor = {
   acidente: CalculoDaPessoa;
   /** O mensalista com a parcela 3 de 24 de R$ 450,00 do consignado no Banco do Brasil (funcionalidade-750). */
   consignado: CalculoDaPessoa;
+  /** O mensalista com gratificação de 10% sobre o salário e a pensão de 30% sobre o líquido, por bases de cálculo do escritório (funcionalidade-862). */
+  sobreBase: CalculoDaPessoa;
   /** O professor de 20 aulas por semana a R$ 30,00, com 5% de hora-atividade, que passa a 12 aulas no 1º dia do mês (funcionalidade-773). */
   professor: CalculoDaPessoa;
   /** As verbas da parte reduzida do professor (8 aulas), com aviso prévio. */
@@ -138,6 +140,10 @@ const RUBRICAS_DO_MOTOR: ReadonlyMap<PapelDaRubrica, RubricaDoMotor> = new Map(
 );
 const COMISSAO = RUBRICAS_PADRAO.find((r) => r.codigo === "009")!;
 const GRATIFICACAO = RUBRICAS_PADRAO.find((r) => r.codigo === "010")!;
+
+// Bases de cálculo do escritório (funcionalidade-862): o salário; o líquido (proventos − descontos).
+const BASE_DO_SALARIO = { codigo: "B01", nome: "Salário", termos: [{ codigo: RUBRICAS_PADRAO.find((r) => r.papel === "SALARIO")!.codigo, sinal: 1 as const }] };
+const BASE_DO_LIQUIDO = { codigo: "B02", nome: "Líquido", termos: [{ codigo: "PROVENTOS", sinal: 1 as const }, { codigo: "DESCONTOS", sinal: -1 as const }] };
 
 const SALARIO_ALTO = 8000;
 
@@ -332,6 +338,14 @@ export function calcularExemplos(competencia: string, tabelas: TabelasDaCompeten
       eventos: [],
       consignados: [{ contratoId: "exemplo", instituicao: "001", nomeDaInstituicao: "Banco do Brasil", contrato: "CT123456", numero: 3, parcelas: 24, valor: 450 }],
     }),
+    sobreBase: calcularMesDaCategoria({
+      ...base,
+      vinculo: VINCULO,
+      eventos: [
+        { rubrica: { ...GRATIFICACAO, lancamento: "PERCENTUAL", base: BASE_DO_SALARIO }, quantidade: 10, valor: null },
+        { rubrica: { ...RUBRICAS_DO_MOTOR.get("PENSAO")!, lancamento: "PERCENTUAL", base: BASE_DO_LIQUIDO }, quantidade: 30, valor: null },
+      ],
+    }),
     acidente: calcularMesDaCategoria({
       ...base,
       vinculo: VINCULO,
@@ -374,8 +388,8 @@ function professorComResilicao(base: Omit<Parameters<typeof calcularMesDaCategor
 // ─── Leitura dos resultados ─────────────────────────────────────────────────
 
 /** A linha do holerite de um papel, como "valor — conta". */
-function linha(calculo: { itens: readonly ItemDoHolerite[] }, papel: PapelDaRubrica): string[] {
-  const i = calculo.itens.find((x) => x.papel === papel);
+function linha(calculo: { itens: readonly ItemDoHolerite[] }, papel: PapelDaRubrica | null, codigo?: string): string[] {
+  const i = calculo.itens.find((x) => (codigo ? x.codigo === codigo : x.papel === papel));
   return i ? [`${i.nome}: ${reais(i.valor)} = ${i.memoria}`] : [];
 }
 
@@ -678,6 +692,17 @@ export const FORMULAS: readonly Formula[] = [
     papeis: ["PENSAO"],
     funcao: "calcularMes (mensal.ts)",
     exemplo: (x) => linha(x.clt, "PENSAO"),
+  },
+  {
+    id: "base-de-calculo",
+    tema: "MENSAL",
+    nome: "Rubrica em % sobre uma base de cálculo",
+    conta: "Base = soma das rubricas marcadas com + menos as marcadas com − (ou os totais de proventos e de descontos); rubrica = base × % informado no lançamento.",
+    detalhe: "Cadastro em DP 2 › Rubricas › Bases de cálculo. Base só de verbas: a rubrica sai antes do INSS e entra nas incidências dela. Base com INSS, IRRF ou o total de descontos (pensão sobre o líquido): sai depois dos impostos; na pensão, que deduz da base do IRRF, o motor repete a conta até a pensão e o IRRF pararem de mudar.",
+    baseLegal: "Regra do escritório ou da decisão judicial (pensão: Lei 9.250/1995, art. 4º, II)",
+    papeis: [],
+    funcao: "valorSobreBase · resolverPensaoComIrrf (basesDeCalculo.ts) · calcularMes (mensal.ts)",
+    exemplo: (x) => [...linha(x.sobreBase, null, GRATIFICACAO.codigo), ...linha(x.sobreBase, "PENSAO"), ...linha(x.sobreBase, "IRRF")],
   },
   {
     id: "valor-informado",

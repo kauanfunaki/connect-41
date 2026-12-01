@@ -22,7 +22,7 @@ const MANTER = ["rubricaId"];
 export type RubricaParaLancar = {
   id: string;
   rotulo: string;
-  unidade: "horas" | "dias" | null;
+  unidade: "horas" | "dias" | "%" | null;
 };
 export type PessoaParaLancar = { id: string; nome: string };
 
@@ -46,7 +46,7 @@ export function LancarPorRubrica({
   const rubrica = rubricas.find((r) => r.id === rubricaId);
   const unidade = rubrica?.unidade ?? null;
   const rotuloDoCampo =
-    unidade === "dias" ? "Dias" : unidade === "horas" ? "Horas" : "Valor";
+    unidade === "dias" ? "Dias" : unidade === "horas" ? "Horas" : unidade === "%" ? "% sobre a base" : "Valor";
   const exemplo = unidade ? "10" : "0,00";
   const preenchidas = pessoas.filter(
     (p) => (valores[p.id] ?? "").trim() !== "",
