@@ -105,7 +105,8 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como acompanhar o trabalho das empresas",
         passos: [
-          "A aba “Painel” mostra a carteira do escritório na competência: em cada empresa, as transações importadas, as classificadas, as pendências, os erros e o valor pendente, com as de mais pendências primeiro. Clique na empresa para abri-la.",
+          "A aba “Painel” mostra a carteira do escritório na competência: em cada empresa, as transações importadas, as classificadas, as pendências, os erros e o valor pendente, com as de mais pendências primeiro. Clique na empresa para passar a trabalhar nela.",
+          "A empresa se escolhe na faixa “Trabalhando em”, no alto da tela, como nas outras telas do Connect: as abas de empresas da faixa trocam a empresa aberta sem sair da aba do Contábil Core.",
           "Abaixo, os números da empresa aberta: as transações com e sem lançamento, a classificação por conta bancária e a atividade dos últimos meses.",
           "Na aba “NEO”, em “Conflitos e qualidade”, veja quantas classificações por regra tiveram a conta diferente da que a contraparte daria, os pares de contas e os maiores casos.",
         ],

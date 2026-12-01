@@ -36,6 +36,7 @@ const TELAS = [
   "src/app/(app)/documentos-fiscais/cadastro/page.tsx",
   "src/app/(app)/documentos-fiscais/guias/page.tsx",
   "src/app/(app)/colaboradores-clientes/page.tsx",
+  "src/app/(app)/contabil-core/page.tsx",
 ];
 
 const ACOES = [

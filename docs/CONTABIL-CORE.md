@@ -1586,3 +1586,18 @@ Branch `fix/contabil-core-cartoes-e-regras`. O teste de telas em produção, na 
   - O NEO só carrega as regras e as contrapartes cuja conta está viva.
   - A aba Regras mostra "Conta excluída" e não oferece "Reativar".
   - Ensaio novo em `ensaio-servicos.ts`.
+
+### A empresa vem da faixa "Trabalhando em" (01/12/2026)
+
+O Contábil Core passa a escolher a empresa como as outras telas de operação (SPED do Contábil, SPED Fiscal e Gerar SPED Contribuições).
+
+- **Seletor próprio removido.** O `SeletorDeEmpresa` saiu da tela. A empresa se escolhe só na faixa "Trabalhando em", e as abas de empresas da faixa trocam a empresa sem sair da aba aberta do Contábil Core.
+- **Registro na faixa.** `/contabil-core` entrou em `TELAS_DO_FOCO` e `contabil_core` em `MODULOS_DO_FOCO`. Com isso, a chave "Trabalhar numa empresa por vez" do setor vale para ele.
+- **Escolha da empresa.** A página escolhe pela regra do Connect: `escolherEmpresaDaTela` com `comFoco`.
+  - A faixa fala em empresas do cadastro (`Company`), e a do Contábil Core é a ligada a ela.
+  - O `?empresa=` dos links internos continua sendo o id da empresa do Contábil Core. Antes da escolha, ele vira o id do cadastro.
+  - Assim, o link de outra empresa (a carteira do Painel) mostra o aviso padrão: "O endereço pedia …, mas você está trabalhando em …", com o botão "Trabalhar em …".
+- **Nunca abre na primeira empresa.** Antes, sem `?empresa=`, a tela abria na primeira da lista. Agora, sem empresa escolhida, mostra o "Escolha uma empresa" do Connect e a carteira do escritório embaixo.
+- **Empresa fora do Contábil Core.** Com a faixa numa empresa que não está no Contábil Core, a tela diz isso. Para quem coordena, oferece "Pôr empresa" já com a empresa da faixa.
+- **Empresa no rodapé dos formulários.** A tela inteira fica dentro de `EmpresaDaTela`, então os formulários mostram em que empresa o registro vai cair.
+- **Teste de regressão.** `telasDoFoco.test.ts` ganhou a página.

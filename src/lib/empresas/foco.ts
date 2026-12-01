@@ -65,6 +65,8 @@ export const TELAS_DO_FOCO = [
   "/dp2/rescisoes",
   "/dp2/configuracao",
   "/dp2/esocial",
+  // Contábil Core (01/12/2026): uma empresa por vez, escolhida na faixa, como o SPED do Contábil.
+  "/contabil-core",
 ] as const;
 
 /**
@@ -121,6 +123,8 @@ export const MODULOS_DO_FOCO: ReadonlySet<string> = new Set([
   "dp2_rescisoes",
   "dp2_configuracao",
   "dp2_esocial",
+  // 01/12/2026: o Contábil Core também segue a faixa.
+  "contabil_core",
 ]);
 
 /**
