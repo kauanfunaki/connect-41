@@ -151,10 +151,12 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
     prisma.dp2AjusteDeCalculo.findMany({ where: { tenantId: ctx.tenantId, competenciaId: id }, orderBy: { createdAt: "asc" } }),
   ]);
   const ajustesDe = (personId: string) => ajustes.filter((a) => a.personId === personId);
+  // O doméstico fica fora da DCTFWeb e da GFD: recolhe tudo no DAE do Simples Doméstico (funcionalidade-777).
+  const calculosDaDctfweb = calculos.filter((c) => !ehDomestico(pessoas.find((p) => p.id === c.personId)?.dp2Vinculo?.categoria));
   const apuracao =
-    mensal && calculos.length > 0
+    mensal && calculosDaDctfweb.length > 0
       ? apurarCompetencia({
-          calculos: calculos.map((c) => ({
+          calculos: calculosDaDctfweb.map((c) => ({
             proventos: n(c.proventos),
             inss: n(c.inss),
             irrf: n(c.irrf),
@@ -177,7 +179,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
     ? {
         inss: centralizadas.reduce((s, c) => s + c.inssARecolher + c.cprb, apuracao.inssARecolher + apuracao.cprb),
         irrf: centralizadas.reduce((s, c) => s + c.irrfARecolher, apuracao.irrfARecolher),
-        fgts: centralizadas.reduce((s, c) => s + c.fgts, calculos.reduce((s, c) => s + n(c.fgts), 0)),
+        fgts: centralizadas.reduce((s, c) => s + c.fgts, calculosDaDctfweb.reduce((s, c) => s + n(c.fgts), 0)),
       }
     : null;
   const pedidoAtual = pedidos.find((p) => p.situacao !== "CANCELADO") ?? null;

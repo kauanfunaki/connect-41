@@ -211,8 +211,34 @@ export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
     memoria: `(saldo ${reais(saldo)} + 13º ${reais(decimo)} + aviso ${reais(aviso)}) × ${pct(aliquotaFgts)}`,
     motivo: null,
   });
-  const multa = base.verbas.fgts_multa;
+  const domestico = v.categoria === "104";
+  const multa = domestico ? undefined : base.verbas.fgts_multa;
   const multaFgts = multa && multa.situacao === "CALCULADO" ? multa.valor : null;
+  // Doméstico (LC 150/2015, art. 22; funcionalidade-777): não há a multa de 40%; no lugar dela, a
+  // indenização compensatória de 3,2% depositada todo mês. A rescisão recolhe no DAE rescisório.
+  const avisosDoDomestico: string[] = [];
+  if (domestico) {
+    const baseInssResc = r2(saldo + decimo);
+    const indenizacao = r2((baseFgts * 3.2) / 100);
+    linhas.push({ chave: "fgts_multa", nome: "Multa do FGTS (guia)", tipo: "INFORMATIVA", valor: 0, memoria: "", motivo: "Empregado doméstico: no lugar da multa de 40%, a indenização compensatória de 3,2% (LC 150/2015, art. 22)" });
+    linhas.push({ chave: "indenizacao_compensatoria", nome: "Indenização compensatória 3,2% (DAE)", tipo: "INFORMATIVA", valor: indenizacao, memoria: `${reais(baseFgts)} × 3,2%`, motivo: null });
+    linhas.push({ chave: "inss_patronal_domestico", nome: "INSS patronal 8% (DAE)", tipo: "INFORMATIVA", valor: r2(baseInssResc * 0.08), memoria: `(saldo ${reais(saldo)} + 13º ${reais(decimo)}) × 8%`, motivo: null });
+    linhas.push({ chave: "gilrat_domestico", nome: "GILRAT 0,8% (DAE)", tipo: "INFORMATIVA", valor: r2(baseInssResc * 0.008), memoria: `(saldo ${reais(saldo)} + 13º ${reais(decimo)}) × 0,8%`, motivo: null });
+    const dae = r2(
+      inssMes.valor + inssDecimo.valor + irrfMes.valor + irrfDecimo.valor + fgts + indenizacao + r2(baseInssResc * 0.08) + r2(baseInssResc * 0.008)
+    );
+    avisosDoDomestico.push(
+      `DAE rescisório do doméstico: ${reais(dae)} (INSS do empregado, INSS patronal 8%, GILRAT 0,8%, FGTS 8%, indenização compensatória 3,2% e IRRF). Emita no eSocial Doméstico depois do S-2299.`
+    );
+    const motivo = e.motivo;
+    avisosDoDomestico.push(
+      motivo === "DISPENSA_SEM_JUSTA_CAUSA" || motivo === "RESCISAO_INDIRETA"
+        ? "A indenização compensatória depositada no contrato (3,2% ao mês) é liberada ao empregado com o FGTS (LC 150/2015, art. 22)."
+        : motivo === "ACORDO_MUTUO"
+          ? "Acordo entre as partes: confira a divisão da indenização compensatória depositada (LC 150/2015, art. 22, § 2º, metade na culpa recíproca)."
+          : "Neste motivo, a indenização compensatória depositada (3,2% ao mês) volta ao empregador (LC 150/2015, art. 22, § 1º)."
+    );
+  }
   if (multa) {
     linhas.push({ chave: "fgts_multa", nome: "Multa do FGTS (guia)", tipo: "INFORMATIVA", valor: multaFgts ?? 0, memoria: multa.formula ?? "", motivo: multa.situacao === "CALCULADO" ? null : multa.motivo });
   }
@@ -225,7 +251,7 @@ export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
   }
   proventos = r2(proventos);
   descontos = r2(descontos);
-  const alertas: string[] = [...avisosDoConsignado];
+  const alertas: string[] = [...avisosDoConsignado, ...avisosDoDomestico];
   if (irrfMes.naoRetido || irrfDecimo.naoRetido) alertas.push("Há IRRF abaixo do mínimo de retenção, não descontado.");
   if (intermitente) {
     alertas.push(
@@ -246,7 +272,8 @@ export function calcularRescisaoDoDp2(e: EntradaDaRescisao): CalculoDaRescisao {
     baseFgts,
     fgts,
     multaFgts,
-    faltando: base.inputsFaltantes,
+    // Doméstico: sem multa de 40%, o saldo do FGTS não faz falta.
+    faltando: domestico ? base.inputsFaltantes.filter((f) => !/fgts/i.test(String(f))) : base.inputsFaltantes,
     alertas,
   };
 }
