@@ -9,6 +9,7 @@ import {
   renomearDocumentoManual,
   excluirDocumentoManual,
   atualizarIconeDocumento,
+  atualizarIconePagina,
   criarPaginaManual,
   atualizarPaginaManual,
   excluirPaginaManual,
@@ -73,6 +74,7 @@ export default async function ManuaisPage({ searchParams }: { searchParams: Prom
               title: p.title,
               content: p.content,
               coverImageUrl: p.coverImageUrl,
+              icon: p.icon,
               createdByName: p.createdBy.name,
               updatedAt: p.updatedAt.toISOString(),
             })),
@@ -83,6 +85,7 @@ export default async function ManuaisPage({ searchParams }: { searchParams: Prom
           createPageAction={criarPaginaManual}
           updatePageAction={atualizarPaginaManual}
           deletePageAction={excluirPaginaManual}
+          updatePageIconAction={atualizarIconePagina}
         />
       </div>
     </PageContainer>

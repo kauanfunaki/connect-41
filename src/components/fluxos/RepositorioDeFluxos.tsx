@@ -314,7 +314,6 @@ export function RepositorioDeFluxos({
                         );
                       })}
                       {p.fluxos.length === 0 && !termo && <p className="px-2 py-1 text-fs-2 text-fg-muted">Nenhum fluxo nesta pasta.</p>}
-                      {podeEditar && !termo && <NovoFluxo pastas={listaDePastas} pastaInicial={p.id} action={acoes.criarFluxo} aoCriar={aoCriarFluxo} />}
                     </div>
                   )}
                 </div>
@@ -322,9 +321,14 @@ export function RepositorioDeFluxos({
             })}
             {termo && arvore.length === 0 && <p className="px-2 py-1 text-fs-2 text-fg-muted">Nenhum fluxo com “{busca.trim()}”.</p>}
           </div>
+          {/* "+ Pasta" e "+ Fluxo" lado a lado no pé da coluna (02/12/2026,
+              melhoria-951, escolha P2-B: C): o "+ Fluxo" deixou de ocupar uma
+              linha dentro de cada pasta. O fluxo novo vem com a pasta do fluxo
+              aberto já escolhida na janela. */}
           {podeEditar && (
-            <div className="mt-2 flex-shrink-0 border-t border-border pt-2">
+            <div className="mt-2 flex flex-shrink-0 gap-2 border-t border-border pt-2">
               <NovaPastaDeFluxos action={acoes.criarPasta} />
+              {pastas.length > 0 && <NovoFluxo pastas={listaDePastas} pastaInicial={aberto?.pastaId} action={acoes.criarFluxo} aoCriar={aoCriarFluxo} />}
             </div>
           )}
         </nav>
@@ -377,7 +381,9 @@ export function RepositorioDeFluxos({
                       ? podeEditar
                         ? "Comece por uma pasta para o processo (ex.: “Admissão”), no pé da coluna."
                         : `Peça à coordenação de ${setorRotulo} para criar o primeiro fluxo.`
-                      : "Escolha um fluxo na coluna ao lado, ou crie um com “+ Fluxo” dentro de uma pasta."
+                      : podeEditar
+                        ? "Escolha um fluxo na coluna ao lado, ou crie um em “Fluxo”, no pé da coluna."
+                        : "Escolha um fluxo na coluna ao lado."
                   }
                 />
               </div>

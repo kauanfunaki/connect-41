@@ -19,6 +19,8 @@ export type ManualPageData = {
   title: string;
   content: string | null;
   coverImageUrl: string | null;
+  /** Emoji opcional, como o da pasta (02/12/2026, melhoria-951). */
+  icon: string | null;
   createdByName: string;
   updatedAt: string; // ISO
 };
@@ -36,6 +38,7 @@ type Props = {
   createPageAction: (documentId: string, title: string) => Promise<{ error: string } | { id: string }>;
   updatePageAction: (pageId: string, prev: ManualPageState, form: FormData) => Promise<ManualPageState>;
   deletePageAction: (pageId: string) => Promise<void>;
+  updatePageIconAction: (pageId: string, icon: string | null) => Promise<void>;
   /** O que vai no pé da coluna de pastas — o "+ Nova pasta". */
   rodapeDaArvore?: React.ReactNode;
   /**
@@ -398,7 +401,7 @@ function PageCanvas({
 // pra adicionar mais conteúdo, nunca começar um segundo documento.
 export function ManualWorkspace({
   canAct, canDelete, setorRotulo, documents, renameDocumentAction, deleteDocumentAction, updateDocumentIconAction,
-  createPageAction, updatePageAction, deletePageAction, rodapeDaArvore, fileira, comSeletor,
+  createPageAction, updatePageAction, deletePageAction, updatePageIconAction, rodapeDaArvore, fileira, comSeletor,
 }: Props) {
   const firstDoc = documents[0];
   const [activePageId, setActivePageId] = useState<string | null>(firstDoc?.pages[0]?.id ?? null);
@@ -423,6 +426,10 @@ export function ManualWorkspace({
 
   function submitDocumentIcon(docId: string, icon: string | null) {
     startTransition(() => updateDocumentIconAction(docId, icon));
+  }
+
+  function submitPageIcon(pageId: string, icon: string | null) {
+    startTransition(() => updatePageIconAction(pageId, icon));
   }
 
   // Com busca, ficam as pastas cujo nome bate (com todas as páginas) e as
@@ -651,14 +658,42 @@ export function ManualWorkspace({
                       <div className="ml-6 space-y-0.5">
                         {doc.pages.map((p) => (
                           <div key={p.id} className="group flex items-center gap-1">
+                            {/* O ícone da página, como o da pasta (02/12/2026, melhoria-951):
+                                quem edita escolhe na mesma paleta; sem ícone, a folha. Fica
+                                fora do botão da página — botão dentro de botão não vale. */}
+                            <div className="relative flex-shrink-0">
+                              {canAct ? (
+                                <Popover
+                                  width={240}
+                                  aria-label="Ícone da página"
+                                  trigger={({ toggle }) => (
+                                    <button
+                                      type="button"
+                                      onClick={toggle}
+                                      className="size-7 flex items-center justify-center rounded-md text-fs-2 leading-none text-fg-muted hover:bg-surface-hover"
+                                      title="Escolher ícone"
+                                      aria-label={`Escolher ícone da página ${p.title}`}
+                                    >
+                                      {p.icon ?? <FileText size={12} />}
+                                    </button>
+                                  )}
+                                >
+                                  {({ close }) => <IconPicker value={p.icon} onChange={(icon) => submitPageIcon(p.id, icon)} onClose={close} />}
+                                </Popover>
+                              ) : (
+                                <span aria-hidden className="size-7 flex items-center justify-center text-fs-2 leading-none text-fg-muted">
+                                  {p.icon ?? <FileText size={12} />}
+                                </span>
+                              )}
+                            </div>
                             <button
                               type="button"
                               onClick={() => selectPage(p.id)}
-                              className={`flex-1 min-w-0 flex items-center gap-1.5 text-left px-2 py-1 rounded-md text-fs-2 transition-colors truncate ${
+                              aria-current={activePageId === p.id ? "page" : undefined}
+                              className={`flex-1 min-w-0 flex items-center text-left px-2 py-1 rounded-md text-fs-2 transition-colors truncate ${
                                 activePageId === p.id ? "bg-brand-subtle text-brand font-medium" : "text-fg-secondary hover:bg-surface-hover hover:text-fg"
                               }`}
                             >
-                              <FileText size={12} className="flex-shrink-0" />
                               <span className="truncate">{p.title}</span>
                             </button>
                             {canDelete && (
@@ -674,8 +709,10 @@ export function ManualWorkspace({
                           </div>
                         ))}
 
-                        {canAct && !termo && (
-                          creatingPageFor === doc.id ? (
+                        {/* O campo do título nasce na pasta da página aberta, pelo "+ Página"
+                            do pé da coluna ou pelo "Nova página" do cabeçalho (melhoria-951):
+                            o "+ Página" deixou de ocupar uma linha em cada pasta. */}
+                        {canAct && !termo && creatingPageFor === doc.id && (
                             <Input
                               autoFocus
                               value={newPageTitle}
@@ -690,16 +727,6 @@ export function ManualWorkspace({
                               // no celular fica nos 16px do campo, que evitam o zoom do iPhone.
                               className="w-full !h-7 px-2 md:text-fs-2!"
                             />
-                          ) : (
-                            <Button
-                              variant="ghost"
-                              size="xs"
-                              className="h-6! px-2!"
-                              onClick={() => { setCreatingPageFor(doc.id); setNewPageTitle(""); }}
-                            >
-                              <Plus size={12} /> Página
-                            </Button>
-                          )
                         )}
                       </div>
                     )}
@@ -708,8 +735,19 @@ export function ManualWorkspace({
               })}
               {termo && arvore.length === 0 && <p className="px-2 py-1 text-fs-2 text-fg-muted">Nenhum manual com “{busca.trim()}”.</p>}
             </div>
-            {/* "+ Nova pasta" no pé da coluna (lote C de 03/11/2026). */}
-            {rodapeDaArvore && <div className="flex-shrink-0 border-t border-border pt-2 mt-2">{rodapeDaArvore}</div>}
+            {/* "+ Pasta" e "+ Página" lado a lado no pé da coluna (02/12/2026,
+                melhoria-951, escolha P2-B: C) — a pasta estava aqui desde o lote C
+                de 03/11/2026. A página entra na pasta da página aberta. */}
+            {(rodapeDaArvore || (canAct && documents.length > 0)) && (
+              <div className="flex flex-shrink-0 gap-2 border-t border-border pt-2 mt-2">
+                {rodapeDaArvore}
+                {canAct && documents.length > 0 && (
+                  <Button variant="ghost" size="sm" className="flex-1 justify-center max-md:h-11" onClick={novaPagina}>
+                    <Plus size={14} /> Página
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="flex-1 min-w-0 min-h-0">
@@ -732,9 +770,11 @@ export function ManualWorkspace({
                   description={
                     documents.length === 0
                       ? canAct
-                        ? "Use “+ Nova pasta”, no pé da coluna, para começar."
+                        ? "Use “Pasta”, no pé da coluna, para começar."
                         : undefined
-                      : "Selecione ou crie uma página para começar."
+                      : canAct
+                          ? "Selecione uma página, ou crie uma em “Página”, no pé da coluna."
+                          : "Selecione uma página na coluna ao lado."
                   }
                 />
               </div>

@@ -822,9 +822,9 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Criar uma pasta e suas páginas",
         passos: [
-          "No pé da coluna de pastas, à esquerda, clique em “Nova pasta”.",
+          "No pé da coluna de pastas, à esquerda, clique em “Pasta”.",
           "Digite o nome e clique em “Criar pasta”.",
-          "Abaixo da pasta, clique em “Página” — ou em “Nova página”, no topo, que cria na pasta da página aberta.",
+          "Abra uma página da pasta e clique em “Página”, no pé da coluna (ou em “Nova página”, no topo): a página nova entra na mesma pasta. Sem página aberta, entra na primeira pasta.",
           "Digite o título da página e tecle Enter.",
         ],
       },
@@ -842,7 +842,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         titulo: "Organizar os documentos",
         passos: [
           "Clique no nome de um documento para renomeá-lo e tecle Enter.",
-          "Clique no ícone ao lado do nome (“Escolher ícone”) para dar um ícone ao documento.",
+          "Clique no ícone ao lado do nome (“Escolher ícone”) para dar um ícone à pasta ou à página.",
           "Use as setas ao lado dos documentos para expandir ou recolher as páginas.",
           "Para excluir, passe o mouse sobre o documento ou a página e clique no ícone de lixeira.",
         ],
@@ -864,8 +864,8 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Criar uma pasta e um fluxo",
         passos: [
-          "No pé da coluna de pastas, à esquerda, clique em “Nova pasta”, dê o nome do processo (por exemplo, “Admissão”) e clique em “Criar pasta”.",
-          "Dentro da pasta, clique em “Fluxo” (ou em “Novo fluxo”, no topo), dê o nome e escolha a pasta.",
+          "No pé da coluna de pastas, à esquerda, clique em “Pasta”, dê o nome do processo (por exemplo, “Admissão”) e clique em “Criar pasta”.",
+          "No pé da coluna, clique em “Fluxo” (ou em “Novo fluxo”, no topo), dê o nome e escolha a pasta — já vem marcada a do fluxo aberto.",
           "Clique em “Criar e escrever as etapas”: o fluxo abre na edição, já com o Início e o Fim.",
         ],
       },
