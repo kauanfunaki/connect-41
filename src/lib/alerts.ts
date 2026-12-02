@@ -1084,6 +1084,8 @@ async function runForTenant(tenantId: string, today: Date): Promise<TenantResult
     // O e-mail diário de vencimentos do Societário (12/11/2026), o que o Radar
     // Societário mandava: uma vez por dia, a partir das 7h, para a lista da tela de Licenças.
     ["vencimentos por e-mail", async () => (await import("@/lib/societario/avisoDeVencimentoServidor")).enviarVencimentosDoDia(tenantId, today)],
+    // O resumo "Para a diretoria" (02/12/2026, funcionalidade-989): por e-mail, em dia útil, a partir das 17h.
+    ["resumo para a diretoria", async () => (await import("@/lib/societario/paraDiretoriaServidor")).enviarResumoDaDiretoria(tenantId, today)],
     ["gestão", () => checkItensDaGestao(tenantId, today)],
     ["risco de multa", () => checkObrigacoesEmRiscoDeMulta(tenantId, today)],
     ["protocolo parado", () => checkProtocolosParados(tenantId, today)],
