@@ -4,29 +4,17 @@
 // leitura está em `meuDiaDaHomeServidor.ts`.
 
 import { addDaysToKey, saoPauloParts } from "@/lib/agenda";
-import type { Estado, ItemLeve, Origem } from "@/lib/gestao/regras";
+import { diaDoPrazo, ehDiaDoCalendario, type Estado, type ItemLeve, type Origem } from "@/lib/gestao/regras";
+
+// O dia do prazo mora na Gestão desde 02/12/2026 (BUG-985): `classificar` usa
+// a mesma régua. Reexportado para quem já o importava daqui.
+export { diaDoPrazo };
 
 export type FaixaDoPrazo = "atrasada" | "hoje" | "amanha" | "adiante";
 
 /**
- * O prazo guardado como dia do calendário (card, pendência) chega à meia-noite
- * UTC; o que tem hora (o prazo de resposta da solicitação) é um instante. O dia
- * de um é a data UTC, o do outro, a de São Paulo.
- */
-function ehDiaDoCalendario(d: Date): boolean {
-  return d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 && d.getUTCMilliseconds() === 0;
-}
-
-/** O dia do prazo ("aaaa-mm-dd"), pela regra de cima. */
-export function diaDoPrazo(prazo: Date): string {
-  return ehDiaDoCalendario(prazo) ? prazo.toISOString().slice(0, 10) : saoPauloParts(prazo).dateKey;
-}
-
-/**
- * A faixa do prazo pelo dia de São Paulo (02/12/2026). A régua da Gestão
- * (`classificar`) conta horas a partir de agora, e o prazo de hoje à
- * meia-noite UTC já sai "vencido" de manhã — o selo do Início diz o dia.
- * O instante que já passou hoje é atrasado.
+ * A faixa do prazo pelo dia de São Paulo (02/12/2026). A mesma régua de
+ * `classificar` desde o BUG-985. O instante que já passou hoje é atrasado.
  */
 export function faixaDoPrazo(prazo: Date | null, agora: Date): FaixaDoPrazo | null {
   if (!prazo) return null;
