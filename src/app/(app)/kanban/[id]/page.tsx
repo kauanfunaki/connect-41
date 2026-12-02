@@ -6,6 +6,7 @@ import { carregarQuadro, type ItemDoQuadro } from "@/lib/kanban/carregarQuadro";
 import { lerLimiteDeConcluidas } from "@/lib/kanban/concluidasDoQuadro";
 import { getSectorMaps } from "@/lib/sectors";
 import { BoardView } from "@/components/kanban/BoardView";
+import { visaoDoSetor } from "@/lib/kanban/visaoDoQuadro";
 import { AbrirCartaoDoEndereco } from "@/components/kanban/AbrirCartaoDoEndereco";
 import { SeloAutomatico } from "@/components/kanban/SeloAutomatico";
 import { BotaoNovaTarefa } from "@/components/kanban/NovaTarefaEmLinha";
@@ -57,6 +58,10 @@ export default async function KanbanBoardPage({
   // Excluir card e tirar coluna: só o administrador (13/10/2026).
   const canDelete = podeExcluir(ctx);
   const { labels: sectorLabels } = await getSectorMaps(ctx.tenantId);
+  // A visão em que o quadro abre é do setor (02/12/2026, melhoria-953).
+  const visao = visaoDoSetor(
+    (await prisma.sector.findUnique({ where: { tenantId_code: { tenantId: ctx.tenantId, code: pipeline.sectorCode } }, select: { boardView: true } }))?.boardView,
+  );
 
   // O "Duplicar" escolhe a empresa ou pessoa buscando no servidor (13/11/2026,
   // melhoria-662): a página trazia todas, num <select> no HTML de todo quadro.
@@ -193,6 +198,7 @@ export default async function KanbanBoardPage({
         <BoardView
           pipelineId={id}
           basePath={`/kanban/${id}`}
+          visao={visao}
           stages={pipeline.stages.map((s) => ({ id: s.id, name: s.name, color: s.color, isTerminal: s.isTerminal, type: s.type }))}
           items={items}
           concluidas={concluidas}

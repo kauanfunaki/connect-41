@@ -9,6 +9,11 @@ type Props = {
   canAct: boolean;
   description: string | null;
   action: (prev: PipelineState, form: FormData) => Promise<PipelineState>;
+  /**
+   * Dentro da seção recolhível do detalhe (02/12/2026, melhoria-988): sem o
+   * cartão e sem o título, que a seção já desenha.
+   */
+  embutido?: boolean;
 };
 
 // Mesma classe usada dentro do editor (src/components/ui/RichTextEditorTiptap.tsx)
@@ -20,7 +25,7 @@ const RICH_TEXT_CLASS =
 // formatação rica (negrito, títulos, listas) via Tiptap. O HTML é sanitizado
 // no servidor (src/lib/clientDocuments.ts, mesma allowlist do módulo de
 // Documentos para Cliente) antes de ser persistido.
-export function DescriptionEditor({ canAct, description, action }: Props) {
+export function DescriptionEditor({ canAct, description, action, embutido = false }: Props) {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -42,10 +47,12 @@ export function DescriptionEditor({ canAct, description, action }: Props) {
     });
   }
 
+  const moldura = embutido ? "" : "bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] p-5";
+
   if (!canAct) {
     return (
-      <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] p-5">
-        <h2 className="text-card-title font-semibold text-fg mb-3">Descrição</h2>
+      <div className={moldura}>
+        {!embutido && <h2 className="text-card-title font-semibold text-fg mb-3">Descrição</h2>}
         {description ? (
           <div className={RICH_TEXT_CLASS} dangerouslySetInnerHTML={{ __html: description }} />
         ) : (
@@ -56,10 +63,10 @@ export function DescriptionEditor({ canAct, description, action }: Props) {
   }
 
   return (
-    <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] p-5">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-card-title font-semibold text-fg">Descrição</h2>
-        {!editing && (
+    <div className={moldura}>
+      <div className={`flex items-center ${embutido ? "justify-end mb-1" : "justify-between mb-3"}`}>
+        {!embutido && <h2 className="text-card-title font-semibold text-fg">Descrição</h2>}
+        {!editing && (embutido ? !!description : true) && (
           <Button type="button" variant="secondary" size="xs" onClick={openEditing}>
             Editar
           </Button>
