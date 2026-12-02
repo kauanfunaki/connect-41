@@ -72,7 +72,9 @@ describe("menu das configurações por papel", () => {
     // Arquivos), que saíram em 02/12/2026 (MEL-945).
     // E menos Campos customizados (saíram das telas) e Tags (foram para o
     // Quadro de tarefas do setor), também em 02/12/2026 (MEL-945).
-    expect(total).toBe(19 + 1 + 1 - 3 + 1 + 1 + 1 + 1 - 2 - 2);
+    // E o WhatsApp, os números por uso com o custo (02/12/2026, FUN-966).
+    expect(total).toBe(19 + 1 + 1 - 3 + 1 + 1 + 1 + 1 - 2 - 2 + 1);
+    expect(telasDoMenu(ADMIN)["Integrações e IA"]).toEqual(["Integrações", "WhatsApp", "Inteligência artificial"]);
     // O Horário da Agenda mora em Setores e módulos desde 02/12/2026 (MEL-944).
     expect(telasDoMenu(ADMIN)["Setores e módulos"]).toEqual(["Setores e módulos", "Horário da Agenda"]);
   });
@@ -175,6 +177,12 @@ describe("toda tela de configuração cai numa área", () => {
     expect(localDaRota("/admin/portal")?.tela.chave).toBe("portal-acessos");
     expect(localDaRota("/admin/portal", "acessos")?.tela.chave).toBe("portal-acessos");
     expect(localDaRota("/admin/portal", "telas")?.tela.chave).toBe("portal-telas");
+  });
+
+  it("o WhatsApp e a página de um número ficam em Integrações e IA, só para o administrador", () => {
+    expect(localDaRota("/admin/whatsapp")).toMatchObject({ area: { chave: "integracoes" }, tela: { chave: "whatsapp" }, dentro: false });
+    expect(localDaRota("/admin/whatsapp/abc")).toMatchObject({ tela: { chave: "whatsapp" }, dentro: true });
+    expect(telasDoMenu(GESTOR)["Integrações e IA"]).not.toContain("WhatsApp");
   });
 
   it("Minha assinatura fica em Escritório e assinatura", () => {

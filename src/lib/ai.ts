@@ -46,7 +46,7 @@ export type { ContextoDaChamada };
 
 // Trecho comum acrescentado aos prompts que processam texto de terceiros
 // (transcrição de conversa com cliente, justificativa gerada por outra
-// chamada de IA) — esse conteúdo é de quem escreveu a mensagem no Chatwoot,
+// chamada de IA) — esse conteúdo é de quem escreveu a mensagem no WhatsApp,
 // não do operador do Connect, então pode conter tentativas de manipular o
 // modelo ("ignore as instruções anteriores", etc.). O texto é sempre dado a
 // analisar, nunca um comando a seguir.
@@ -317,9 +317,10 @@ export async function extractResumeData(
 // (melhoria-723): passou a ser saída estruturada, por `gerarEstruturado`, com o
 // prompt e o esquema em src/lib/resumoDaEmpresa.ts.
 
-// Avaliação de Atendimentos — nota de escrita (0-50) de um atendimento do
-// Chatwoot, metade da nota final de 0-100 (a outra metade, SLA, é calculada
-// de forma determinística em src/lib/chatwoot/evaluation.ts, sem IA). CSAT foi
+// Avaliação de Atendimentos — nota de escrita (0-50) de um trecho de um
+// atendimento do WhatsApp do escritório, metade da nota final de 0-100 (a
+// outra metade, SLA, é calculada de forma determinística em
+// src/lib/atendimento/avaliacao.ts, sem IA). CSAT foi
 // cogitado e descartado (ver Backlog-Avaliacao-Atendimentos-2026-07-24.md no
 // vault) — só português/educação entram aqui.
 export type WritingEvaluation = { writingScore: number; reasoning: string };

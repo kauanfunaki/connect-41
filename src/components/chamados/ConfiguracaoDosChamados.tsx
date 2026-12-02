@@ -8,38 +8,74 @@ import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Campo } from "./CamposDoChamado";
-import { politica, setoresQueAdministram } from "@/app/(app)/chamados/actions";
-import { PRIORIDADES, ROTULOS_PRIORIDADE } from "@/lib/chamados/regras";
+import { prazos, setoresQueAdministram } from "@/app/(app)/chamados/actions";
+import { PRIORIDADES, ROTULOS_PRIORIDADE, type Prioridade } from "@/lib/chamados/regras";
 import { SLA_PADRAO } from "@/lib/chamados/sla";
+import { horasNoCampo, horasParaMinutos, lerHoras, MAXIMO_DE_MINUTOS } from "@/lib/chamados/configuracaoDaTela";
 
-// "Categorias e formulários" saiu da configuração (26/10/2026): a IA interpreta o
-// pedido, pergunta o que faltar e preenche o que importa. As categorias que já
-// existem continuam nos chamados, e a lista padrão nasce no primeiro rascunho.
-// Saíram também (05/11/2026) a IA alternativa (Groq), porque a triagem é sempre
-// a da Ceci, e a lista de setores que abrem chamado: todos abrem.
+// "Categorias e formulários" saiu da configuração em 26/10/2026 e voltou em
+// 02/12/2026 (melhoria-964), na aba Categorias (`CategoriasDosChamados`).
+// Saíram (05/11/2026) a IA alternativa (Groq), porque a triagem é sempre a da
+// Ceci, e a lista de setores que abrem chamado: todos abrem.
 type Setor = { code: string; label: string; cor?: string };
 export type SetoresDaConfiguracao = { todos: Setor[]; administram: string[]; padrao: string; editavel: boolean };
-export function ConfiguracaoDosChamados({ politicas, setores }: { politicas: { priority: string; firstResponseMinutes: number; resolutionMinutes: number }[]; setores: SetoresDaConfiguracao }) {
-  return <div className="space-y-6">
-    <SetoresQueAdministram {...setores} />
-    <Card className="p-5 space-y-5"><h2 className="font-semibold text-fg">Políticas de SLA</h2>
-      <div className="grid gap-4 md:grid-cols-2">{PRIORIDADES.map(p => <Politica key={p} prioridade={p} inicial={politicas.find(s => s.priority === p) ?? SLA_PADRAO[p]} />)}</div>
-    </Card>
-  </div>;
-}
-function Politica({ prioridade, inicial }: { prioridade: (typeof PRIORIDADES)[number]; inicial: { firstResponseMinutes: number; resolutionMinutes: number } }) {
+type Politica = { priority: string; firstResponseMinutes: number; resolutionMinutes: number };
+type Horas = Record<Prioridade, { resposta: string; resolucao: string }>;
+
+/**
+ * A aba Prazos (02/12/2026, melhoria-964): uma tabela, uma linha por
+ * prioridade, em horas úteis, e um Salvar para tudo. Eram quatro cartões
+ * iguais, em minutos, cada um com o seu "Salvar política". O banco segue em
+ * minutos; sem política gravada, vale o padrão (`SLA_PADRAO`).
+ */
+export function PrazosDosChamados({ politicas }: { politicas: Politica[] }) {
+  const router = useRouter();
+  const [horas, setHoras] = useState<Horas>(() => Object.fromEntries(PRIORIDADES.map(p => {
+    const v = politicas.find(s => s.priority === p) ?? SLA_PADRAO[p];
+    return [p, { resposta: horasNoCampo(v.firstResponseMinutes), resolucao: horasNoCampo(v.resolutionMinutes) }];
+  })) as Horas);
   const [busy, setBusy] = useState(false), [erro, setErro] = useState(""), [ok, setOk] = useState(false);
-  return <form className="space-y-3 rounded-md border border-border p-4" onSubmit={e => {
-    e.preventDefault(); const f = new FormData(e.currentTarget); setBusy(true); setErro(""); setOk(false);
-    void politica({ priority: prioridade, firstResponseMinutes: Number(f.get("resposta")), resolutionMinutes: Number(f.get("resolucao")) }).then(r => { if (!r.ok) setErro(r.error); else setOk(true); }).catch(() => setErro("Falha ao salvar.")).finally(() => setBusy(false));
-  }}><fieldset disabled={busy} className="space-y-3"><h3 className="font-semibold text-fg">{ROTULOS_PRIORIDADE[prioridade]}</h3><Campo label="Primeira resposta (minutos úteis)"><Input name="resposta" type="number" min={1} max={525600} defaultValue={inicial.firstResponseMinutes} required /></Campo><Campo label="Resolução (minutos úteis)"><Input name="resolucao" type="number" min={1} max={525600} defaultValue={inicial.resolutionMinutes} required /></Campo><Button type="submit" variant="secondary" size="sm">Salvar política</Button></fieldset>{erro && <p role="alert" className="text-helper text-danger">{erro}</p>}{ok && <p role="status" className="text-helper text-success-fg">Política salva.</p>}</form>;
+  const mudar = (p: Prioridade, campo: "resposta" | "resolucao", valor: string) => { setOk(false); setHoras(h => ({ ...h, [p]: { ...h[p], [campo]: valor } })); };
+  function salvar(e: React.FormEvent) {
+    e.preventDefault(); setErro(""); setOk(false);
+    const lista = [];
+    for (const p of PRIORIDADES) {
+      const resposta = lerHoras(horas[p].resposta), resolucao = lerHoras(horas[p].resolucao);
+      const minutos = [resposta, resolucao].map(h => h === null ? null : horasParaMinutos(h));
+      if (minutos.some(m => m === null || m < 1 || m > MAXIMO_DE_MINUTOS)) { setErro(`Confira as horas de ${ROTULOS_PRIORIDADE[p]}.`); return; }
+      lista.push({ priority: p, firstResponseMinutes: minutos[0]!, resolutionMinutes: minutos[1]! });
+    }
+    setBusy(true);
+    void prazos(lista).then(r => { if (!r.ok) setErro(r.error); else { setOk(true); router.refresh(); } }).catch(() => setErro("Falha ao salvar.")).finally(() => setBusy(false));
+  }
+  return <form onSubmit={salvar} className="space-y-3">
+    <fieldset disabled={busy} className="space-y-3">
+      <legend className="sr-only">Prazos por prioridade, em horas úteis</legend>
+      <div className="c41-tabela w-fit max-w-full overflow-x-auto rounded-lg border border-border bg-surface">
+        <table>
+          <thead><tr><th className="c41-a-esquerda">Prioridade</th><th>Primeira resposta</th><th>Resolução</th></tr></thead>
+          <tbody>{PRIORIDADES.map(p => <tr key={p} className="border-b border-border-soft">
+            <td className="c41-a-esquerda pr-6 font-medium text-fg">{ROTULOS_PRIORIDADE[p]}</td>
+            <td className="px-4"><Input compact inputMode="decimal" className="mx-auto w-28" suffix="h" aria-label={`Primeira resposta — ${ROTULOS_PRIORIDADE[p]}, em horas úteis`} value={horas[p].resposta} onChange={e => mudar(p, "resposta", e.target.value)} /></td>
+            <td className="px-4"><Input compact inputMode="decimal" className="mx-auto w-28" suffix="h" aria-label={`Resolução — ${ROTULOS_PRIORIDADE[p]}, em horas úteis`} value={horas[p].resolucao} onChange={e => mudar(p, "resolucao", e.target.value)} /></td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      <div className="flex items-center gap-3">
+        <Button type="submit" size="sm">Salvar prazos</Button>
+        {erro && <p role="alert" className="text-helper text-danger">{erro}</p>}{ok && <p role="status" className="text-helper text-success-fg">Prazos salvos.</p>}
+      </div>
+    </fieldset>
+  </form>;
 }
 
 // Quem administra os chamados (12/11/2026, funcionalidade-640): um ou mais
 // setores. Cada um atende a própria fila; o padrão recebe o chamado de quem não
 // escolhe. Com dois ou mais, a tela Novo chamado pergunta o setor, com a
-// sugestão da IA, e a equipe pode redirecionar.
-function SetoresQueAdministram({ todos, administram, padrao: padraoInicial, editavel }: SetoresDaConfiguracao) {
+// sugestão da IA, e a equipe pode redirecionar. Na aba Setores desde
+// 02/12/2026, no tamanho do conteúdo: o cartão ocupava a largura da tela, com
+// o "Setor padrão" esticado.
+export function SetoresQueAdministram({ todos, administram, padrao: padraoInicial, editavel }: SetoresDaConfiguracao) {
   const router = useRouter();
   const [marcados, setMarcados] = useState(administram), [padrao, setPadrao] = useState(padraoInicial);
   const [busy, setBusy] = useState(false), [erro, setErro] = useState(""), [ok, setOk] = useState(false);
@@ -49,7 +85,7 @@ function SetoresQueAdministram({ todos, administram, padrao: padraoInicial, edit
     setMarcados(novos);
     if (!novos.includes(padrao)) setPadrao(novos[0] ?? "");
   }
-  return <Card as="section" id="setores" aria-labelledby="titulo-setores" className="p-5 space-y-4">
+  return <Card as="section" id="setores" aria-labelledby="titulo-setores" className="w-full max-w-md p-5 space-y-4">
     {/* As explicações dos setores e do SLA foram para o artigo de ajuda (17/11/2026, melhoria-707). */}
     <h2 id="titulo-setores" className="font-semibold text-fg">Setores que administram os chamados</h2>
     {editavel ? <form className="space-y-4" onSubmit={e => {
@@ -57,7 +93,7 @@ function SetoresQueAdministram({ todos, administram, padrao: padraoInicial, edit
       void setoresQueAdministram({ setores: marcados, padrao }).then(r => { if (!r.ok) setErro(r.error); else { setOk(true); router.refresh(); } }).catch(() => setErro("Falha ao salvar.")).finally(() => setBusy(false));
     }}><fieldset disabled={busy} className="space-y-4">
       {/* O seletor de setores padrão (25/11/2026, melhoria-812); era uma grade de caixas sem a cor. */}
-      <SeletorDeSetores rotulo="Setores" required opcoes={todos.map(s => ({ value: s.code, label: s.label, cor: s.cor }))} valor={marcados} onChange={mudarSetores} className="max-w-md" />
+      <SeletorDeSetores rotulo="Setores" required opcoes={todos.map(s => ({ value: s.code, label: s.label, cor: s.cor }))} valor={marcados} onChange={mudarSetores} />
       {marcados.length > 1 && <Campo label="Setor padrão (recebe quando quem abre não escolhe)"><Select value={padrao} onChange={e => { setPadrao(e.target.value); setOk(false); }}>{marcados.map(code => <option key={code} value={code}>{nome(code)}</option>)}</Select></Campo>}
       <Button type="submit" variant="secondary" size="sm" disabled={!marcados.length}>Salvar setores</Button>
     </fieldset>

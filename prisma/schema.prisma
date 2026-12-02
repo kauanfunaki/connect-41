@@ -3039,6 +3039,26 @@ model AberturaAutomatica {
   @@map("aberturas_automaticas")
 }
 
+/// Modelo de tarefa do Quadro (02/12/2026, funcionalidade-954): preenche o
+/// modal "Nova tarefa" (nome, descrição, prioridade, etiquetas, responsáveis,
+/// capa, estimativa, aba). Vale para todos os quadros do setor (decisão do
+/// Kauan); excluir é de quem criou ou de quem coordena o setor.
+model ModeloDeTarefa {
+  id          String   @id @default(uuid())
+  tenantId    String
+  sectorCode  String   @db.VarChar(40)
+  nome        String   @db.VarChar(80)
+  /// O que o modal preenche — lido por `lerDadosDoModelo` (src/lib/kanban/novaTarefa.ts).
+  dados       Json
+  /// Quem salvou; sem relação, como as colunas soltas do DP 2 (a auditoria guarda o nome).
+  criadoPorId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, sectorCode])
+  @@map("modelos_de_tarefa")
+}
+
 model PipelineItem {
   id                   String              @id @default(uuid())
   tenantId             String
@@ -11075,6 +11095,18 @@ model WhatsappMessage {
   /// essas mensagens como "time", como se uma pessoa tivesse escrito.
   automatica Boolean @default(false)
 
+  /// A cobrança da Meta, lida do `pricing` do status de envio (02/12/2026,
+  /// FUN-966): a Meta cobra por mensagem entregue desde 01/07/2025. Nulo =
+  /// nenhum status com preço chegou (Evolution, mensagem recebida, ou antes
+  /// desta coluna). A categoria é a da Meta, como veio (`marketing`,
+  /// `utility`, `authentication`, `service`…); a tela traduz.
+  cobrancaCategoria String?  @db.VarChar(40)
+  /// `pricing.type`: `regular` (cobrada), `free_customer_service`, `free_entry_point`.
+  cobrancaTipo      String?  @db.VarChar(40)
+  cobravel          Boolean?
+  /// Saiu com a janela de 24 h aberta (o cliente escreveu nas 24 h anteriores).
+  cobrancaNaJanela  Boolean?
+
   createdAt DateTime @default(now())
 
   tenant Tenant         @relation(fields: [tenantId], references: [id])
@@ -14028,6 +14060,7 @@ model AtendimentoCiclo {
   conversa   AtendimentoConversa    @relation(fields: [conversaId], references: [id], onDelete: Cascade)
   movimentos AtendimentoMovimento[]
   pedidos    AtendimentoPedido[]
+  avaliacoes AtendimentoAvaliacao[]
 
   @@index([tenantId, situacao, sectorCode])
   @@index([tenantId, assignedToId, situacao])
@@ -14069,13 +14102,43 @@ model AtendimentoMensagem {
   midiaNome String? @db.VarChar(180)
   midiaMime String? @db.VarChar(100)
 
+  /// A cobrança da Meta, como em `WhatsappMessage` (02/12/2026, FUN-966).
+  cobrancaCategoria String?  @db.VarChar(40)
+  cobrancaTipo      String?  @db.VarChar(40)
+  cobravel          Boolean?
+  cobrancaNaJanela  Boolean?
+
   createdAt DateTime @default(now())
 
   conversa AtendimentoConversa @relation(fields: [conversaId], references: [id], onDelete: Cascade)
 
   @@index([conversaId, createdAt])
   @@index([cicloId])
+  /// O mês de cada número na tela de WhatsApp: enviadas e cobradas por período.
+  @@index([tenantId, direcao, createdAt])
   @@map("atendimento_mensagens")
+}
+
+/// O preço por mensagem do WhatsApp oficial (Meta), por categoria, em R$
+/// (02/12/2026, FUN-966). É do escritório, e não de cada número: a tabela da
+/// Meta é por categoria e pelo país de quem recebe, igual para todos os números
+/// da mesma empresa, e a faixa de volume conta a empresa inteira.
+///
+/// Mudar o preço grava uma linha nova (`vigenteDesde`), e a mensagem paga o
+/// preço que valia quando saiu — o mês passado não muda quando a Meta reajusta.
+model WhatsappPreco {
+  id             String   @id @default(uuid())
+  tenantId       String
+  /// `marketing`, `utilidade`, `autenticacao` ou `servico`.
+  categoria      String   @db.VarChar(20)
+  /// Com a janela de 24 h aberta (o cliente escreveu nas 24 h anteriores).
+  dentroDaJanela Decimal  @db.Decimal(10, 4)
+  foraDaJanela   Decimal  @db.Decimal(10, 4)
+  vigenteDesde   DateTime
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, categoria, vigenteDesde])
+  @@map("whatsapp_precos")
 }
 
 /// O caminho da conversa: cada passagem, de onde, para onde, quem e por quê.
@@ -14527,6 +14590,37 @@ model AtendimentoModelo {
 
   @@index([tenantId, ativo])
   @@map("atendimento_modelos")
+}
+
+/// A nota de um trecho do atendimento (02/12/2026, MIG-967): a Avaliação em
+/// Conversas, que até então lia o Chatwoot. Sai quando o atendimento é
+/// encerrado — uma por trecho (triagem e tratativa), como era lá. Nota 0-100 =
+/// escrita (IA, 0-50) + SLA (0-50). Ver `src/lib/atendimento/avaliacao.ts`.
+model AtendimentoAvaliacao {
+  id       String            @id @default(uuid())
+  tenantId String
+  cicloId  String
+  segmento EvaluationSegment
+
+  /// Quem respondeu por este trecho: o último da equipe a escrever ao cliente nele.
+  atendenteUserId String @db.VarChar(191)
+
+  score        Int
+  writingScore Int
+  slaScore     Int
+  reasoning    String @db.Text
+
+  /// Tirado da avaliação por um super admin (atendimento de teste): a nota
+  /// fica guardada, mas sai da média e não é refeita.
+  foraDaAvaliacao Boolean @default(false)
+
+  avaliadoEm DateTime @default(now())
+
+  ciclo AtendimentoCiclo @relation(fields: [cicloId], references: [id], onDelete: Cascade)
+
+  @@unique([cicloId, segmento])
+  @@index([tenantId, avaliadoEm])
+  @@map("atendimento_avaliacoes")
 }
 
 // ─── Honorários (vindo do Aditiva Pronto, migracao-622, 11/11/2026) ─────────

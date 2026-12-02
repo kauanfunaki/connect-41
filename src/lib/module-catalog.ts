@@ -316,12 +316,13 @@ export const MODULE_CATALOG: ModuleDef[] = [
   },
   {
     // Era item do menu geral até 30/09; o Kauan decidiu que é do setor novo
-    // Controladoria, que cuida do atendimento do escritório. A avaliação dos
-    // atendentes é uma visão dentro da mesma tela (?view=avaliacao).
+    // Controladoria, que cuida do atendimento do escritório. Desde 02/12/2026
+    // (MIG-967) é só a avaliação dos atendentes, sobre o Atendimento próprio:
+    // o histórico do Chatwoot saiu com ele.
     code: "controladoria_conversas",
     label: "Conversas",
     sectorCode: "controladoria",
-    description: "Os atendimentos do escritório no Chatwoot, ligados a empresas e pessoas, e a avaliação de cada atendente",
+    description: "A avaliação de cada atendente nas conversas do WhatsApp do escritório, com nota de escrita e de tempo de resposta",
     defaultEnabled: true,
     icon: "MessagesSquare",
     group: "Atendimento",

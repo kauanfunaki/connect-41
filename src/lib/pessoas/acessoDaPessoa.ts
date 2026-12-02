@@ -1,8 +1,8 @@
 // O acesso pela ficha da pessoa (lote 8, 28/10/2026 — decisão do Kauan nas
 // perguntas do lote 7): o colaborador interno ganha a aba "Acesso", onde o
 // administrador cria a conta, troca papel e setores e liga uma conta que já
-// existe. Configurações › Usuários continua — é a lista de papéis, assentos e
-// Chatwoot —, e o formulário é o mesmo nos dois lugares.
+// existe. Configurações › Usuários continua — é a lista de papéis e
+// assentos —, e o formulário é o mesmo nos dois lugares.
 //
 // Regras puras, para o teste não depender do Prisma.
 

@@ -43,7 +43,6 @@ import { podeAssistir } from "@/lib/robo/assistenciaServidor";
 import { ChamadaDoRobo } from "@/components/robo/ChamadaDoRobo";
 import { ProvedorDaManutencao } from "@/components/shell/TelasEmManutencao";
 import { lerTelasEmManutencao } from "@/lib/manutencao/leitura";
-import { isChatwootConfigured } from "@/lib/chatwoot/connection";
 
 export default async function AppLayout({
   children,
@@ -186,10 +185,10 @@ export default async function AppLayout({
   // fiscal local): ali o caminho é o Acervo. Em produção a prévia mostra
   // "Processamento fiscal indisponível", e sem esta exceção a tela ficava sem
   // entrada nenhuma (21/10/2026).
-  // Conversas nasce ligado, mas sem conexão do Chatwoot a tela só mostra o
-  // vazio: desde 02/12/2026 (MEL-945) sai do menu, do Ctrl+K e das fixadas
-  // de quem não tem a conexão. Só visibilidade — o módulo segue ligado.
-  const conversasLigadas = moduleStates.some((m) => m.code === "controladoria_conversas" && m.enabled);
+  // Conversas (a Avaliação dos atendentes) nasce ligado, mas avalia as
+  // conversas do Atendimento: sem o módulo Atendimento ligado, sai do menu, do
+  // Ctrl+K e das fixadas (02/12/2026, MIG-967; antes a régua era a conexão do
+  // Chatwoot, MEL-945). Só visibilidade — o módulo segue ligado.
   // A fila das solicitações do portal mora no menu Geral (ver MODULOS_DO_MENU_GERAL).
   const solicitacoesLigadas = moduleStates.some((m) => m.code === "portal_solicitacoes" && m.enabled);
   // As solicitações novas (21/10/2026): o número do item Solicitações do menu.
@@ -200,7 +199,7 @@ export default async function AppLayout({
   // A Academia (10/11/2026): de toda a equipe, inclusive o Somente leitura. O
   // chapéu de formatura do topo só aparece com o módulo ligado.
   const academiaLigada = moduleStates.some((m) => m.code === "academia" && m.enabled);
-  const [telasDoGeral, chamadosLigados, solicitacoesNovas, chamadosNovos, atendimentoNovos, academiaSequencia, chatwootConectado] = await Promise.all([
+  const [telasDoGeral, chamadosLigados, solicitacoesNovas, chamadosNovos, atendimentoNovos, academiaSequencia] = await Promise.all([
     telasDoGeralDaPessoa({ ...ctx, activeSector: activeSector?.code ?? null }),
     temAcessoAoModulo({ ctx, config: helpdeskConfig }),
     solicitacoesLigadas && ctx.userId
@@ -231,16 +230,8 @@ export default async function AppLayout({
             return 0;
           })
       : Promise.resolve(0),
-    // A mesma conferência da tela Conversas (`isChatwootConfigured`); se
-    // falhar, o item fica fora do menu (a tela continua abrindo pelo endereço).
-    conversasLigadas
-      ? isChatwootConfigured(tenantId).catch((err) => {
-          console.error("[layout] conexão do Chatwoot", err);
-          return false;
-        })
-      : Promise.resolve(false),
   ]);
-  const semMenu: ReadonlySet<string> = chatwootConectado
+  const semMenu: ReadonlySet<string> = atendimentoLigado
     ? MODULOS_FORA_DO_MENU
     : new Set([...MODULOS_FORA_DO_MENU, "controladoria_conversas"]);
   // O Apoio do Geral (05/11/2026): Senhas e Manuais para todo setor, cada um
