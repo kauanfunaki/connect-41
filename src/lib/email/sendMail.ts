@@ -1084,6 +1084,24 @@ export async function sendVencimentosDoSocietarioEmail(input: {
   );
 }
 
+/**
+ * O resumo "Para a diretoria" do Societário (02/12/2026, funcionalidade-989):
+ * um e-mail por sócio, com o corpo montado em `montarResumoDaDiretoria`.
+ */
+export async function sendResumoDaDiretoriaEmail(input: {
+  tenantId: string;
+  para: string[];
+  assunto: string;
+  corpoHtml: string;
+}): Promise<ResultadoDoAviso> {
+  const html = emailShell(input.corpoHtml, "Societário");
+  return enviarAvisoIndividual(
+    input.tenantId,
+    "sendResumoDaDiretoriaEmail",
+    input.para.map((to) => ({ to, subject: input.assunto, html }))
+  );
+}
+
 function escapeHtml(input: string): string {
   return input
     .replace(/&/g, "&amp;")

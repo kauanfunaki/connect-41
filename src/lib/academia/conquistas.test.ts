@@ -15,10 +15,10 @@ describe("conquistas", () => {
     expect(new Set(codigos).size).toBe(codigos.length);
   });
 
-  it("25 no catálogo: as 12 de antes, sem raridade, e as 13 novas, com raridade (7C)", () => {
+  it("25 no catálogo: as 12 de antes, Comum, e as 13 novas, com raridade (7C)", () => {
     expect(CONQUISTAS).toHaveLength(25);
-    expect(CONQUISTAS.slice(0, 12).every((c) => !c.raridade)).toBe(true);
-    expect(CONQUISTAS.slice(12).every((c) => c.raridade)).toBe(true);
+    expect(CONQUISTAS.slice(0, 12).every((c) => c.raridade === "comum")).toBe(true);
+    expect(CONQUISTAS.slice(12).every((c) => c.raridade !== "comum")).toBe(true);
     expect(CONQUISTAS.slice(12).map((c) => [c.titulo, c.raridade])).toEqual([
       ["Velocista", "lendaria"], ["Mão cirúrgica", "epica"], ["Trinca de ouro", "lendaria"], ["Dono do pódio", "epica"],
       ["Trimestre firme", "epica"], ["Ano firme", "lendaria"], ["Lógica sem erro", "epica"], ["Atalho relâmpago", "epica"],

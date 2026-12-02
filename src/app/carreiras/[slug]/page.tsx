@@ -130,7 +130,7 @@ export default async function CarreirasPage({
                   buscar apagava a cidade escolhida. */}
               <form method="get" role="search" className="flex flex-1 min-w-[16rem] items-center gap-2">
                 <label htmlFor="q" className="sr-only">Buscar vaga</label>
-                <CampoDeBusca id="q" name="q" defaultValue={filtros.busca} placeholder="Buscar por cargo, área ou palavra-chave" />
+                <CampoDeBusca compact={false} id="q" name="q" defaultValue={filtros.busca} placeholder="Buscar por cargo, área ou palavra-chave" />
                 {(["cidade", "area", "modalidade", "contrato"] as const).map((k) =>
                   filtros[k] ? <input key={k} type="hidden" name={k} value={filtros[k]} /> : null
                 )}

@@ -53,7 +53,7 @@ export function BuscaDoAcervo() {
         name="q"
         compact
         defaultValue={params.get("q") ?? ""}
-        placeholder="Número, contraparte ou chave de acesso"
+        placeholder="Número, contraparte ou chave"
         aria-label="Buscar documento"
         className="w-80 max-w-full"
       />

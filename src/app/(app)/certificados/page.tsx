@@ -325,7 +325,7 @@ export default async function CertificadosPage({ searchParams }: { searchParams:
               compact
               name="q"
               defaultValue={params.q ?? ""}
-              placeholder="Buscar por titular, documento ou entrada do cofre…"
+              placeholder="Titular, documento ou cofre…"
               aria-label="Buscar certificado"
               className="w-80 max-w-full"
             />

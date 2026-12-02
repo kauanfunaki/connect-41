@@ -129,7 +129,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
         busca={
           <FormularioDeFiltro action="/estoque" className="max-w-full">
             {recorte !== "todos" && <input type="hidden" name="recorte" value={recorte} />}
-            <CampoDeBusca compact name="q" defaultValue={params.q ?? ""} placeholder="Buscar por nome, patrimônio, pessoa ou local…" aria-label="Buscar no estoque" className="w-80 max-w-full" />
+            <CampoDeBusca compact name="q" defaultValue={params.q ?? ""} placeholder="Nome, patrimônio, pessoa ou local…" aria-label="Buscar no estoque" className="w-80 max-w-full" />
           </FormularioDeFiltro>
         }
         filtros={<FiltrosDaTela naBarra campos={[{ chave: "recorte", rotulo: "Recorte", vazioLabel: "Todos", opcoes: RECORTES.filter((r) => r.chave !== "todos").map((r) => ({ value: r.chave, label: r.rotulo })) }]} />}

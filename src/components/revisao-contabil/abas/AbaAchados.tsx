@@ -70,7 +70,7 @@ export function AbaAchados({
       <FormularioDeFiltro className="flex flex-wrap items-center gap-2">
         <input type="hidden" name="aba" value="achados" />
         <div className="min-w-56 flex-1">
-          <CampoDeBusca name="q" defaultValue={filtros.q ?? ""} placeholder="Buscar por conta, tema ou responsável…" aria-label="Buscar inconsistências" compact />
+          <CampoDeBusca name="q" defaultValue={filtros.q ?? ""} placeholder="Conta, tema ou responsável…" aria-label="Buscar inconsistências" compact />
         </div>
         <Select name="gravidade" defaultValue={filtros.gravidade ?? ""} aria-label="Filtrar gravidade" compact className="w-auto">
           <option value="">Todas as gravidades</option>

@@ -180,7 +180,7 @@ export function ListaDocumentos({ documentos, selecionavel = false, selecionados
   return <>
     <CascoDaTabela
       contagem={contarItens(filtrados.length, "documento", "documentos")}
-      busca={<CampoDeBusca compact aria-label="Buscar documentos" placeholder="Número, participante, produto, NCM ou CFOP" className="w-80 max-w-full" value={busca} onChange={(e) => {
+      busca={<CampoDeBusca compact aria-label="Buscar documentos" placeholder="Número, produto, NCM ou CFOP" className="w-80 max-w-full" value={busca} onChange={(e) => {
         setBusca(e.target.value);
         // Busca nova começa na primeira página, como fazia o "Anterior / Próxima".
         if (params.get("pagina")) window.history.replaceState(null, "", hrefDaPagina(1));
