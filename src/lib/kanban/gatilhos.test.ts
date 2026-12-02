@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EVENTOS_DOS_GATILHOS, STATUS_DO_CHAMADO_QUE_DISPARA, eventoDoGatilho, lerNovoGatilho, origemDoVencimento, resumoDoGatilho, seloDosGatilhos, competenciaLegivel, rotuloDoSped, tituloDaTarefaDaPessoa, tituloDaTarefaDaSolicitacao, tituloDaTarefaDeVencimento, tituloDaTarefaDoChamado, trechoDoPedido, vencimentoDispara } from "./gatilhos";
+import { EVENTOS_DOS_GATILHOS, STATUS_DO_CHAMADO_QUE_DISPARA, eventoDoGatilho, lerNovoGatilho, origemDoVencimento, resumoDoGatilho, seloDosGatilhos, competenciaLegivel, rotuloDoSped, tituloDasContasDoDia, tituloDaTarefaDaPessoa, tituloDaTarefaDaSolicitacao, tituloDaTarefaDeVencimento, tituloDaTarefaDoChamado, trechoDoPedido, vencimentoDispara } from "./gatilhos";
 
 describe("gatilhos dos quadros", () => {
   it("o catálogo não repete código nem tipo de origem sem querer", () => {
@@ -79,5 +79,10 @@ describe("gatilhos dos quadros", () => {
     expect(rotuloDoSped("contribuicoes")).toBe("EFD Contribuições");
     expect(rotuloDoSped(null)).toBe("SPED");
     expect(competenciaLegivel("2026-11")).toBe("11/2026");
+  });
+  // O 8º grupo (02/12/2026): o BPO.
+  it("a tarefa das contas do dia diz quantas, a empresa e o dia", () => {
+    expect(tituloDasContasDoDia(1, "Padaria", "2026-12-05")).toBe("Pagar 1 conta — Padaria (vence 05/12/2026)");
+    expect(tituloDasContasDoDia(4, "Padaria", "2026-12-05")).toBe("Pagar 4 contas — Padaria (vencem 05/12/2026)");
   });
 });

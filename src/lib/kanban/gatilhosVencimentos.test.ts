@@ -8,6 +8,7 @@ const prisma = {
   pipeline: { findFirst: vi.fn() },
   license: { findMany: vi.fn() },
   certidao: { findMany: vi.fn() },
+  financeEntry: { findMany: vi.fn() },
 };
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => prisma }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -83,5 +84,36 @@ describe("gatilhos de vencimento do Societário", () => {
       ]);
     expect((await rodarGatilhosDosQuadros()).abertas).toBe(1);
     expect(criadas).toEqual([expect.objectContaining({ title: "Renovar Certidão FGTS — Padaria Exemplo (vence 10/12/2026)", origemId: "cert-fgts:2026-12-10" })]);
+  });
+});
+
+// O 8º grupo (02/12/2026): as contas a pagar do BPO, juntas por empresa e dia.
+describe("gatilho das contas a pagar a vencer", () => {
+  const empresa = { name: "PADARIA EXEMPLO LTDA", displayName: "Padaria Exemplo" };
+  const conta = (id: string, companyId: string, dia: string, valor: number) => ({ companyId, dueDate: new Date(`${dia}T00:00:00Z`), amount: valor, description: `Nota ${id}`, counterparty: { name: "Fornecedor" }, company: empresa });
+
+  it("junta as contas da empresa no mesmo dia numa tarefa, com o total; a de longe fica de fora", async () => {
+    prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("bpo.contas_a_vencer")]);
+    prisma.financeEntry.findMany.mockResolvedValue([
+      conta("1", "c1", "2026-12-04", 100),
+      conta("2", "c1", "2026-12-04", 50.5),
+      conta("3", "c1", "2026-12-05", 10),
+    ]);
+    expect((await rodarGatilhosDosQuadros()).abertas).toBe(2);
+    expect(prisma.financeEntry.findMany.mock.calls[0][0].where).toMatchObject({ kind: "PAGAR", status: { notIn: ["PAGO", "CANCELADO"] }, paidAt: null });
+    expect(criadas.map((c) => c.title)).toEqual([
+      "Pagar 2 contas — Padaria Exemplo (vencem 04/12/2026)",
+      "Pagar 1 conta — Padaria Exemplo (vence 05/12/2026)",
+    ]);
+    expect(criadas[0].origemId).toBe("c1:2026-12-04");
+    expect(criadas[0].description).toContain("150,50");
+    expect(criadas[0].dueDate).toEqual(new Date("2026-12-04T00:00:00Z"));
+  });
+
+  it("o dia que já abriu tarefa não abre outra", async () => {
+    prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("bpo.contas_a_vencer")]);
+    prisma.financeEntry.findMany.mockResolvedValue([conta("1", "c1", "2026-12-04", 100)]);
+    prisma.disparoDoGatilho.findMany.mockResolvedValue([{ origemId: "c1:2026-12-04" }]);
+    expect((await rodarGatilhosDosQuadros()).abertas).toBe(0);
   });
 });
