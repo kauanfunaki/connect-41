@@ -3,7 +3,9 @@
 import { useActionState, useState } from "react";
 import type { UsuarioState } from "@/app/(app)/admin/usuarios/actions";
 import type { UserRole } from "@/generated/prisma/enums";
-import { AlinhadoAoCampo, CampoForm } from "@/components/ui/CampoForm";
+import { AjudaDoCampo, AlinhadoAoCampo, CampoForm } from "@/components/ui/CampoForm";
+import { SetoresDaPessoa } from "@/components/ui/SetoresDaPessoa";
+import { veTodosOsSetores } from "@/lib/auth/todosOsSetores";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { FormSection } from "@/components/ui/FormSection";
@@ -207,11 +209,27 @@ export function UsuarioForm({ action, cancelHref, roleOptions, sectorOptions, de
             </CampoForm>
           )}
 
+          {/* Quem vê o escritório inteiro (02/12/2026, melhoria-974): o acesso é
+              "Todos os setores", seja o que for marcado. Os marcados continuam
+              valendo — são os que aparecem na troca de setor do topo —, então o
+              seletor fica, com o nome do que ele faz para esse papel. */}
+          {veTodosOsSetores(papel) && (
+            <div className="flex flex-col gap-1.5">
+              <span className="flex items-center gap-1.5 text-label font-medium text-fg">
+                Setores com acesso
+                <AjudaDoCampo
+                  rotulo="Setores com acesso"
+                  texto="Este papel vê o escritório inteiro, marcados ou não. Os setores marcados abaixo são os que aparecem na troca de setor do topo."
+                />
+              </span>
+              <SetoresDaPessoa role={papel} setores={[]} />
+            </div>
+          )}
           {/* O seletor de setores padrão (25/11/2026, melhoria-812): era uma
               grade de caixas sem a cor do setor, com "Selecionar todos"/"Limpar".
               Cada marcado continua indo como `sectors` no FormData. */}
           <SeletorDeSetores
-            rotulo="Setores com acesso"
+            rotulo={veTodosOsSetores(papel) ? "Setores no menu" : "Setores com acesso"}
             name="sectors"
             opcoes={sectorOptions.map((s) => ({ value: s.value, label: s.label, cor: s.color }))}
             valorInicial={defaultValues?.sectors ?? []}

@@ -11,7 +11,9 @@ import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { normalizar } from "@/lib/buscaDeTelas";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { SectorChip } from "@/components/ui/SectorChip";
+import { SetoresDaPessoa } from "@/components/ui/SetoresDaPessoa";
+import { rotuloDosSetores } from "@/lib/auth/todosOsSetores";
+import type { UserRole } from "@/generated/prisma/enums";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { Select } from "@/components/ui/Select";
 import { useConfirm } from "@/components/ui/useConfirm";
@@ -24,6 +26,8 @@ type Row = {
   name: string;
   email: string;
   roleLabel: string;
+  /** O papel decide se a linha mostra "Todos os setores" (melhoria-974). */
+  role: UserRole;
   active: boolean;
   sectors: SectorTag[];
 };
@@ -147,24 +151,10 @@ export function UsuariosTable({
   // Os chips de setor são idênticos na tabela e no cartão, com a mesma regra de
   // "3 e depois +N" — extraídos para não virar mais uma cópia de um markup que
   // já se repetia.
+  // Desde 02/12/2026 (melhoria-974) pelo `SetoresDaPessoa`: quem vê o
+  // escritório inteiro aparece com "Todos os setores", e o "+N" usa a dica do app.
   function chipsDeSetor(u: Row) {
-    if (u.sectors.length === 0) return <span className="text-fg-muted">—</span>;
-    return (
-      <div className="flex flex-wrap items-center gap-1">
-        {/* O `SectorChip` do app (15/10/2026): era uma cópia dele a 11px. */}
-        {u.sectors.slice(0, 3).map((s) => (
-          <SectorChip key={s.code} label={s.label} color={s.color} />
-        ))}
-        {u.sectors.length > 3 && (
-          <span
-            title={u.sectors.slice(3).map((s) => s.label).join(", ")}
-            className="inline-flex items-center px-2.5 py-1 rounded-full text-fs-2 font-medium bg-surface-hover text-fg-muted border border-border cursor-default"
-          >
-            +{u.sectors.length - 3}
-          </span>
-        )}
-      </div>
-    );
+    return <SetoresDaPessoa role={u.role} setores={u.sectors} max={3} />;
   }
 
   /**
@@ -294,10 +284,12 @@ export function UsuariosTable({
           id: u.id,
           valores: {
             papel: u.roleLabel,
-            setores: u.sectors
-              .map((s) => s.label)
-              .sort((a, b) => a.localeCompare(b, "pt-BR"))
-              .join(", "),
+            // O funil filtra pelo que a coluna mostra: "Todos os setores" para quem vê tudo.
+            setores: rotuloDosSetores(
+              u.role,
+              u.sectors.map((s) => s.label).sort((a, b) => a.localeCompare(b, "pt-BR")),
+              "",
+            ),
             status: u.active ? "Ativo" : "Inativo",
           },
         }))}

@@ -16,6 +16,7 @@ import { Selo } from "@/components/ui/Selo";
 import { IconButton } from "@/components/ui/IconButton";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { SyncStatus } from "@/components/github/SyncStatus";
 import { githubFetch } from "@/lib/github/browser";
 import { tempoRelativo } from "@/lib/notificacoes/tempo";
@@ -260,11 +261,11 @@ export function GithubIntegration() {
       {trocandoCredenciais && <TrocaDeCredenciais data={data} onFechar={() => { setTrocandoCredenciais(false); setCredenciaisSujas(false); }}>{credenciais(() => setTrocandoCredenciais(false))}</TrocaDeCredenciais>}
     </BlocoRecolhivel>
 
-    {mudou && <div className="sticky bottom-0 -mx-1 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-surface px-1 py-3">
-      <Button variant="ghost" disabled={busy} onClick={() => { setSelecao(null); setIntervalo(null); setFuso(null); setRamos(null); }}>Descartar</Button>
-      <Button disabled={busy} loading={emCurso === "settings"} loadingLabel="Salvando…"
-        onClick={() => void act("settings", { repositories: selecionados, timezone: fusoAtual, intervalMinutes: minutos, branches: ramosMudados })}>Salvar e sincronizar</Button>
-    </div>}
+    {/* O rodapé fixo do FormFooter, o do painel lateral (02/12/2026, melhoria-974):
+        era montado à mão, com margem de 4px e o fundo de outro tom que o do painel. */}
+    {mudou && <FormFooter fixo="lateral" pending={emCurso === "settings"} submitDisabled={busy} submitLabel="Salvar e sincronizar"
+      cancelLabel="Descartar" onCancel={() => { setSelecao(null); setIntervalo(null); setFuso(null); setRamos(null); }}
+      onSubmit={() => void act("settings", { repositories: selecionados, timezone: fusoAtual, intervalMinutes: minutos, branches: ramosMudados })} />}
     {dialog}
   </div>;
 }
