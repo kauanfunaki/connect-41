@@ -387,8 +387,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como dizer se o setor faz reuniões (coordenador)",
         passos: [
-          "Clique na sua foto, no alto da tela, e em “Sua conta”.",
-          "Em “Agenda do setor”, escolha o setor, se ele usa reuniões e quais fontes a Agenda mostra para quem é dele.",
+          "Na Agenda, clique em “Agenda do setor”, no alto da tela.",
+          "Escolha o setor, se ele usa reuniões e quais fontes a Agenda mostra para quem é dele.",
           "Clique em “Salvar”. Para voltar ao padrão (usa reuniões e mostra todas as fontes), clique em “Restaurar padrão”.",
         ],
       },

@@ -106,13 +106,14 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
     chave: "geral:sua-conta",
     titulo: "Sua conta",
     caminhos: ["/configuracoes"],
-    resumo: "Sua conta e suas preferências neste workspace: perfil, senha, cor de destaque, avisos e os tokens de acesso para a sua IA.",
+    resumo: "Sua conta neste workspace: foto, nome, tema e cor de destaque, senha e os tokens de acesso para a sua IA.",
     secoes: [
       {
         titulo: "Como mudar o seu perfil",
         passos: [
           "Clique no seu nome, no canto da tela, e escolha “Sua conta”.",
-          "Em “Perfil”, troque o nome ou a foto e clique em “Salvar”.",
+          "Para trocar a foto, clique na câmera, no canto da foto, e escolha a imagem.",
+          "Para trocar o nome, clique no lápis ao lado dele, digite e clique em “Salvar”.",
           "O e-mail de acesso só um administrador muda.",
         ],
       },
@@ -126,6 +127,8 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
+      "O botão “Tema”, ao lado do seu nome, troca o modo (claro, escuro ou o do seu aparelho) e a cor de destaque.",
+      "Os avisos e o som das notificações ficam na Central de notificações; o horário da grade, na própria Agenda.",
       "A cor de destaque muda a cor dos botões, da aba aberta e do item do menu, e o tom da lateral, só para você. As cores das áreas de uso não mudam.",
       "Os tokens de acesso para conectar a sua IA ao Controle interno têm um artigo próprio, “Tokens de acesso e IA”, aberto pelo link da seção.",
     ],

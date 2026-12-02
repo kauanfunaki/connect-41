@@ -7,7 +7,7 @@ import { getMeetingIntegrationHealth } from "@/lib/integrations/health";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { AgendaCalendar } from "@/components/agenda/AgendaCalendar";
 import { criarReuniaoAvulsa, editarReuniaoAvulsa, excluirReuniaoAvulsa } from "./actions";
-import { lembrarVisaoDaAgenda, restaurarFontesDaAgenda, salvarFontesDaAgenda } from "./preferencias-actions";
+import { lembrarVisaoDaAgenda, restaurarAgendaDoSetor, restaurarFontesDaAgenda, salvarAgendaDoSetor, salvarFontesDaAgenda } from "./preferencias-actions";
 import {
   saoPauloParts,
   addDaysToKey,
@@ -19,11 +19,38 @@ import { EXPEDIENTE_PADRAO, intervaloDaBusca } from "@/lib/agendaExpediente";
 import { salvarMeuExpediente } from "@/app/(app)/configuracoes/actions";
 import { carregarExpedientes } from "@/lib/agendaExpedienteDb";
 import { prazosDoPeriodo } from "@/lib/prazosDaAgenda";
-import { agendaResolvida, agendaDosSetores } from "@/lib/agendaDoSetorServidor";
-import { fontesOcultasDaPessoa } from "@/lib/agendaDoSetor";
+import { agendaResolvida, agendaDosSetores, fontesDoEscritorio } from "@/lib/agendaDoSetorServidor";
+import { agendaDosSetoresNaTela, fontesOcultasDaPessoa } from "@/lib/agendaDoSetor";
+import { setoresQueConfigura } from "@/lib/meuDia/configuracao";
+import { AgendaDoSetorForm } from "@/components/agenda/AgendaDoSetorForm";
 import { scopedSectors } from "@/lib/auth/context";
-import { getSectorMaps } from "@/lib/sectors";
+import { getActiveSectors, getSectorMaps } from "@/lib/sectors";
 import { Aviso } from "@/components/ui/Aviso";
+
+/**
+ * A Agenda dos setores que a pessoa configura (10/11/2026, pedido do Kauan):
+ * se o setor usa reuniões e as fontes de prazo padrão. O coordenador não abre
+ * Setores e módulos, por isso a escolha mora aqui também — até 02/12/2026
+ * (Ajustes Gerais 6A) ficava em Sua conta. O administrador vê todos os
+ * setores. Nulo: a pessoa não configura setor nenhum.
+ */
+async function configuracaoDoSetor(ctx: Awaited<ReturnType<typeof getAuthContext>>, porSetor: Awaited<ReturnType<typeof agendaDosSetores>>["porSetor"], disponivel: boolean) {
+  const setores = setoresQueConfigura(ctx, await getActiveSectors(ctx.tenantId));
+  if (setores.length === 0) return null;
+  const fontes = await fontesDoEscritorio(ctx.tenantId);
+  return {
+    titulo: setores.length > 1 ? "Agenda dos setores" : "Agenda do setor",
+    formulario: (
+      <AgendaDoSetorForm
+        setores={agendaDosSetoresNaTela(setores, porSetor)}
+        fontes={fontes}
+        disponivel={disponivel}
+        salvar={salvarAgendaDoSetor}
+        restaurar={restaurarAgendaDoSetor}
+      />
+    ),
+  };
+}
 
 /** Os atrasados que a lista de Prazos busca para trás de hoje: um mês basta para o que ainda pede ação. */
 const DIAS_DE_ATRASO = 30;
@@ -53,7 +80,7 @@ export default async function AgendaPage({
   // última visão que ela escolheu; sem escolha, em Prazos para o setor que não
   // usa reuniões e em Semana para o que usa. As fontes ligadas decidem o que
   // se busca. Regras em src/lib/agendaDoSetor.ts.
-  const [agenda, { porSetor }] = await Promise.all([agendaResolvida(ctx), agendaDosSetores(ctx.tenantId)]);
+  const [agenda, { porSetor, disponivel }] = await Promise.all([agendaResolvida(ctx), agendaDosSetores(ctx.tenantId)]);
   const view = parseAgendaView(viewRaw, agenda.visaoInicial);
   const dateKey = parseAgendaDate(dateRaw);
   const days = agendaDayKeys(view, dateKey);
@@ -217,6 +244,7 @@ export default async function AgendaPage({
         expediente={expediente}
         horarioDaGrade={{ valor: expedienteDaPessoa ?? doEscritorio, doEscritorio: { expediente: doEscritorio, seguindo: expedienteDaPessoa === null }, salvar: salvarMeuExpediente }}
         setorInicial={setorRaw && setores[setorRaw] ? setorRaw : null}
+        configuracaoDoSetor={await configuracaoDoSetor(ctx, porSetor, disponivel)}
       />
     </PageContainer>
   );
