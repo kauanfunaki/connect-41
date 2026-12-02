@@ -5,7 +5,7 @@
 //
 // Ajustes Gerais 7C (FUN-972, 02/12/2026 — tema F, as 13 mantidas pelo
 // Kauan): mais 13, cada uma com a raridade (Rara, Épica ou Lendária). As 12
-// de antes seguem sem raridade. As contas que pedem uma lista (série de
+// de antes passaram a "Comum" (resposta do Kauan às perguntas do 7C, 02/12/2026). As contas que pedem uma lista (série de
 // rodadas, meses do Hall, dias de trabalho, metas) moram em `fatos.ts`.
 //
 // As conquistas aparecem para a própria pessoa no Início; a data em que cada
@@ -69,15 +69,15 @@ export type CodigoDaConquista =
   | "velocista" | "mao-cirurgica" | "trinca-de-ouro" | "dono-do-podio" | "sequencia-60" | "sequencia-200" | "logica-sem-erro"
   | "atalho-relampago" | "dia-cheio" | "mes-sem-falta" | "virada" | "querido-da-equipe" | "tres-metas";
 
-/** A raridade das conquistas novas (7C). As 12 de antes não têm. */
-export type Raridade = "rara" | "epica" | "lendaria";
-export const ROTULO_DA_RARIDADE: Record<Raridade, string> = { rara: "Rara", epica: "Épica", lendaria: "Lendária" };
+/** A raridade (7C): as 12 de antes são "Comum"; as 13 novas, Rara, Épica ou Lendária. */
+export type Raridade = "comum" | "rara" | "epica" | "lendaria";
+export const ROTULO_DA_RARIDADE: Record<Raridade, string> = { comum: "Comum", rara: "Rara", epica: "Épica", lendaria: "Lendária" };
 
 export type DefinicaoDaConquista = {
   codigo: CodigoDaConquista;
   titulo: string;
   descricao: string;
-  raridade?: Raridade;
+  raridade: Raridade;
   tem: (f: FatosDasConquistas) => boolean;
 };
 
@@ -100,18 +100,18 @@ export const PARABENS_DO_QUERIDO = 20;
 export const METAS_SEGUIDAS = 3;
 
 export const CONQUISTAS: readonly DefinicaoDaConquista[] = [
-  { codigo: "primeiro-teste", titulo: "Primeiro passo", descricao: "Fez o primeiro teste valendo.", tem: (f) => f.temResultado },
-  { codigo: "primeiro-desafio", titulo: "Desafio aceito", descricao: "Fez o primeiro desafio do dia.", tem: (f) => f.desafiosFeitos > 0 },
-  { codigo: "sequencia-7", titulo: "Uma semana firme", descricao: "7 dias seguidos no desafio do dia.", tem: (f) => f.maiorSequencia >= 7 },
-  { codigo: "sequencia-30", titulo: "Um mês firme", descricao: "30 dias seguidos no desafio do dia.", tem: (f) => f.maiorSequencia >= 30 },
-  { codigo: "ppm-40", titulo: "40 PPM", descricao: "Chegou a 40 palavras por minuto na digitação.", tem: (f) => (f.maiorPpm ?? 0) >= 40 },
-  { codigo: "ppm-60", titulo: "60 PPM", descricao: "Chegou a 60 palavras por minuto na digitação.", tem: (f) => (f.maiorPpm ?? 0) >= 60 },
-  { codigo: "ppm-80", titulo: "80 PPM", descricao: "Chegou a 80 palavras por minuto na digitação.", tem: (f) => (f.maiorPpm ?? 0) >= 80 },
-  { codigo: "logica-perfeita", titulo: "Todas certas", descricao: "Acertou todas as questões numa rodada de lógica.", tem: (f) => f.logicaPerfeita },
-  { codigo: "atalhos-20", titulo: "Mão no teclado", descricao: "Fez 20 acertos numa rodada de atalhos.", tem: (f) => (f.maiorAcertoNosAtalhos ?? 0) >= 20 },
-  { codigo: "podio", titulo: "No pódio", descricao: "Ficou entre os 3 primeiros de um teste num mês.", tem: (f) => f.podios > 0 },
-  { codigo: "primeiro-lugar", titulo: "Primeiro lugar", descricao: "Ficou em 1º num teste num mês.", tem: (f) => f.primeirosLugares > 0 },
-  { codigo: "maior-evolucao", titulo: "Maior evolução", descricao: "Teve a maior evolução da equipe num mês.", tem: (f) => f.maioresEvolucoes > 0 },
+  { codigo: "primeiro-teste", titulo: "Primeiro passo", descricao: "Fez o primeiro teste valendo.", raridade: "comum", tem: (f) => f.temResultado },
+  { codigo: "primeiro-desafio", titulo: "Desafio aceito", descricao: "Fez o primeiro desafio do dia.", raridade: "comum", tem: (f) => f.desafiosFeitos > 0 },
+  { codigo: "sequencia-7", titulo: "Uma semana firme", descricao: "7 dias seguidos no desafio do dia.", raridade: "comum", tem: (f) => f.maiorSequencia >= 7 },
+  { codigo: "sequencia-30", titulo: "Um mês firme", descricao: "30 dias seguidos no desafio do dia.", raridade: "comum", tem: (f) => f.maiorSequencia >= 30 },
+  { codigo: "ppm-40", titulo: "40 PPM", descricao: "Chegou a 40 palavras por minuto na digitação.", raridade: "comum", tem: (f) => (f.maiorPpm ?? 0) >= 40 },
+  { codigo: "ppm-60", titulo: "60 PPM", descricao: "Chegou a 60 palavras por minuto na digitação.", raridade: "comum", tem: (f) => (f.maiorPpm ?? 0) >= 60 },
+  { codigo: "ppm-80", titulo: "80 PPM", descricao: "Chegou a 80 palavras por minuto na digitação.", raridade: "comum", tem: (f) => (f.maiorPpm ?? 0) >= 80 },
+  { codigo: "logica-perfeita", titulo: "Todas certas", descricao: "Acertou todas as questões numa rodada de lógica.", raridade: "comum", tem: (f) => f.logicaPerfeita },
+  { codigo: "atalhos-20", titulo: "Mão no teclado", descricao: "Fez 20 acertos numa rodada de atalhos.", raridade: "comum", tem: (f) => (f.maiorAcertoNosAtalhos ?? 0) >= 20 },
+  { codigo: "podio", titulo: "No pódio", descricao: "Ficou entre os 3 primeiros de um teste num mês.", raridade: "comum", tem: (f) => f.podios > 0 },
+  { codigo: "primeiro-lugar", titulo: "Primeiro lugar", descricao: "Ficou em 1º num teste num mês.", raridade: "comum", tem: (f) => f.primeirosLugares > 0 },
+  { codigo: "maior-evolucao", titulo: "Maior evolução", descricao: "Teve a maior evolução da equipe num mês.", raridade: "comum", tem: (f) => f.maioresEvolucoes > 0 },
   // ─── 7C (FUN-972) ───
   {
     codigo: "velocista", titulo: "Velocista", raridade: "lendaria",
@@ -188,7 +188,7 @@ export type ConquistaNaTela = { codigo: CodigoDaConquista; titulo: string; descr
 
 /** Todas as conquistas, com as que a pessoa já tem primeiro (na ordem do catálogo). */
 export function conquistasDe(f: FatosDasConquistas): ConquistaNaTela[] {
-  const todas = CONQUISTAS.map((c) => ({ codigo: c.codigo, titulo: c.titulo, descricao: c.descricao, raridade: c.raridade ?? null, tem: c.tem(f) }));
+  const todas = CONQUISTAS.map((c) => ({ codigo: c.codigo, titulo: c.titulo, descricao: c.descricao, raridade: c.raridade, tem: c.tem(f) }));
   return [...todas.filter((c) => c.tem), ...todas.filter((c) => !c.tem)];
 }
 

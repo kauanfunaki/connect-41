@@ -62,7 +62,9 @@ function Legenda() {
  * A sequência do desafio do dia no Início (Ajustes Gerais 7B, MEL-971): os
  * dias de trabalho seguidos, o recorde, o caminho para o desafio de hoje e as
  * últimas três semanas de segunda a sexta. Fim de semana fica de fora do
- * quadro (não conta), e o feriado do escritório aparece com o nome no título.
+ * quadro, e o feriado do escritório aparece com o nome no título. Desde a
+ * resposta do Kauan ao 7B (02/12/2026), o desafio feito no fim de semana ou no
+ * feriado soma; sem ele, o dia não quebra a sequência — por isso é "opcional".
  */
 export function QuadroDaSequencia({
   desafio,
@@ -73,7 +75,7 @@ export function QuadroDaSequencia({
 }: {
   desafio: DesafioDeHoje;
   semanas: SemanaDoQuadro[];
-  /** Hoje é dia de trabalho do escritório; no fim de semana e no feriado, o desafio não conta. */
+  /** Hoje é dia de trabalho do escritório; no fim de semana e no feriado, o desafio é opcional (soma se feito, não quebra se não). */
   hojeConta: boolean;
   podeFazer: boolean;
   className?: string;
@@ -82,7 +84,7 @@ export function QuadroDaSequencia({
   const hoje = desafio.feitoHoje
     ? `feito hoje${desafio.resultado ? `: ${desafio.resultado.ppm} PPM · ${formatarPrecisao(desafio.resultado.precisao)}%` : ""}`
     : !hojeConta
-      ? "hoje não conta"
+      ? "hoje é opcional"
       : desafio.usadoHoje
         ? "o de hoje ficou pela metade"
         : desafio.disponivel
