@@ -61,3 +61,9 @@ a cumpre — tela nova usa o componente, não reescreve o desenho.
   (6F, MEL-965) — um cartão por aba, com grupos — e o DP 2 tem o seu `Secao`;
   os dois ficam para a sua própria rodada.
 
+
+## Peças comuns de 02/12/2026 (melhoria-993)
+
+- **Ação a mais no rodapé:** o `FormFooter` aceita `secundaria` (`{ rotulo, onClick, disabled?, variant? }`), que fica entre o Cancelar e o principal — "Pular este", "Manter só como complementar", "Salvar rascunho". Uma só; rodapé com mais escolhas pede outra tela.
+- **Tabela que não some no celular:** `TabelaPadrao` (`src/components/shared/ListaResponsiva.tsx`), o casco `.c41-tabela` que rola de lado. Para a lista sem o par de cartões (grade de número, Contábil Core, DP 2). Com cartões no celular, continua o `TabelaNoDesktop padrao`.
+- **O "?" de uma linha:** `BotaoDaDica` mora em `src/components/ui/` (era `dre/`). Para a dica de um campo de formulário, use a `dica` do `CampoForm`.

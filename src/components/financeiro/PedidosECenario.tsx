@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { IconButton } from "@/components/ui/IconButton";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { salvarPedidosECenario } from "@/app/(app)/fluxo-de-caixa/actions";
 import type { PedidosECenarioDaEmpresa } from "@/lib/fluxoDeCaixa/previstoServidor";
 import type { TipoDePremissa } from "@/lib/fluxoDeCaixa/cenario";

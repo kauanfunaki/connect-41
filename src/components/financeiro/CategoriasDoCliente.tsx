@@ -30,7 +30,7 @@ import { FileDropzoneField } from "@/components/ui/FileDropzoneField";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { useToast } from "@/components/ui/Toast";
 import { CascoDaTabela } from "@/components/shared/CascoDaTabela";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { GRUPOS_DO_FLUXO, LINHAS_DAS_CATEGORIAS, LINHAS_DO_FLUXO, chaveDeTexto, rotuloDaLinha } from "@/lib/fluxoDeCaixa/estrutura";
 import type { DadosDasCategoriasDoCliente, CategoriaDoClienteNaTela, CategoriaDoOmieNaTela } from "@/lib/fluxoDeCaixa/categoriasDoClienteServidor";
 import {

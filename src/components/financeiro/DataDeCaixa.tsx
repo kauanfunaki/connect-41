@@ -17,7 +17,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { salvarDataDeCaixa } from "@/app/(app)/fluxo-de-caixa/actions";
 import type { ConfiguracaoDoFluxo, OrigemDoSaldo } from "@/lib/fluxoDeCaixa/previstoServidor";
 

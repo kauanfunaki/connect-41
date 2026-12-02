@@ -45,6 +45,22 @@ type Props = {
    * por conta própria (fluxo, roteiro, integração do GitHub).
    */
   onSubmit?: () => void;
+  /**
+   * Uma ação a mais, entre o Cancelar e o principal (02/12/2026, melhoria-993,
+   * pedido do Contábil Core): "Pular este", "Manter só como complementar",
+   * "Salvar rascunho". Botão secundário; fica travado enquanto envia, como o
+   * Cancelar. Só uma: rodapé com mais escolhas pede outra tela.
+   */
+  secundaria?: AcaoSecundaria;
+};
+
+/** A ação a mais do rodapé — ver `secundaria`. */
+export type AcaoSecundaria = {
+  rotulo: React.ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  /** `ghost` para a ação discreta; `danger` para a destrutiva (ex.: "Excluir rascunho"). Padrão: `secondary`. */
+  variant?: "secondary" | "ghost" | "danger";
 };
 
 /** O recipiente em que o rodapé fixo encosta — a margem negativa é o padding dele. */
@@ -90,6 +106,7 @@ export function FormFooter({
   submitVariant = "primary",
   fixo = false,
   onSubmit,
+  secundaria,
 }: Props) {
   const moldura = fixo
     ? molduraDoRodapeFixo(fixo === true ? "pagina" : fixo)
@@ -118,6 +135,18 @@ export function FormFooter({
           {cancelLabel}
         </Button>
       ) : null}
+      {secundaria && (
+        <Button
+          type="button"
+          variant={secundaria.variant ?? "secondary"}
+          size={size}
+          onClick={secundaria.onClick}
+          disabled={pending || secundaria.disabled}
+          className={toque}
+        >
+          {secundaria.rotulo}
+        </Button>
+      )}
       <Button
         type={onSubmit ? "button" : "submit"}
         onClick={onSubmit}
