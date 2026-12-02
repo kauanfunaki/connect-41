@@ -12,6 +12,9 @@ const prisma = {
   absence: { findMany: vi.fn() },
   vaga: { findMany: vi.fn() },
   candidatura: { findMany: vi.fn() },
+  robotTask: { findMany: vi.fn() },
+  spedFiscalGeneration: { findMany: vi.fn() },
+  company: { findMany: vi.fn() },
 };
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => prisma }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -135,5 +138,26 @@ describe("gatilhos do Recrutamento", () => {
     expect((await rodarGatilhosDosQuadros()).abertas).toBe(1);
     expect(criadas).toEqual([expect.objectContaining({ title: "Candidatura — Bruno Lima · Auxiliar administrativo", origemTipo: "Candidatura" })]);
     expect(criadas[0].description).toContain("(Portal de vagas)");
+  });
+});
+
+// O 6º grupo (02/12/2026): o Fiscal.
+describe("gatilho do SPED parado", () => {
+  it("a geração que pede alguém vira tarefa com a obrigação, a competência e o aviso do agente", async () => {
+    prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("fiscal.sped_precisa_de_gente", "fiscal")]);
+    prisma.robotTask.findMany.mockResolvedValue([{ id: "rt1", companyId: "c1", reason: "O Domínio pediu a senha da base" }]);
+    prisma.spedFiscalGeneration.findMany.mockResolvedValue([{ robotTaskId: "rt1", competence: "2026-11", obligation: "icms_ipi" }]);
+    prisma.company.findMany.mockResolvedValue([{ id: "c1", name: "PADARIA EXEMPLO LTDA", displayName: "Padaria Exemplo" }]);
+    expect((await rodarGatilhosDosQuadros()).abertas).toBe(1);
+    expect(prisma.robotTask.findMany.mock.calls[0][0].where).toMatchObject({ kind: "gerar_sped", status: "PRECISA_DE_GENTE" });
+    expect(criadas).toEqual([expect.objectContaining({ title: "EFD ICMS/IPI 11/2026 parou — Padaria Exemplo", origemTipo: "RobotTask", origemId: "rt1" })]);
+    expect(criadas[0].description).toContain("O Domínio pediu a senha da base");
+  });
+
+  it("sem tarefa parada, não busca as gerações", async () => {
+    prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("fiscal.sped_precisa_de_gente", "fiscal")]);
+    prisma.robotTask.findMany.mockResolvedValue([]);
+    expect((await rodarGatilhosDosQuadros()).abertas).toBe(0);
+    expect(prisma.spedFiscalGeneration.findMany).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EVENTOS_DOS_GATILHOS, STATUS_DO_CHAMADO_QUE_DISPARA, eventoDoGatilho, lerNovoGatilho, origemDoVencimento, resumoDoGatilho, seloDosGatilhos, tituloDaTarefaDaPessoa, tituloDaTarefaDaSolicitacao, tituloDaTarefaDeVencimento, tituloDaTarefaDoChamado, trechoDoPedido, vencimentoDispara } from "./gatilhos";
+import { EVENTOS_DOS_GATILHOS, STATUS_DO_CHAMADO_QUE_DISPARA, eventoDoGatilho, lerNovoGatilho, origemDoVencimento, resumoDoGatilho, seloDosGatilhos, competenciaLegivel, rotuloDoSped, tituloDaTarefaDaPessoa, tituloDaTarefaDaSolicitacao, tituloDaTarefaDeVencimento, tituloDaTarefaDoChamado, trechoDoPedido, vencimentoDispara } from "./gatilhos";
 
 describe("gatilhos dos quadros", () => {
   it("o catálogo não repete código nem tipo de origem sem querer", () => {
@@ -72,5 +72,12 @@ describe("gatilhos dos quadros", () => {
     expect(tituloDaTarefaDaPessoa("Rescisão", "Ana Souza", "Padaria")).toBe("Rescisão — Ana Souza · Padaria");
     expect(tituloDaTarefaDaPessoa("Férias", "Ana Souza", null)).toBe("Férias — Ana Souza");
     expect(tituloDaTarefaDaPessoa("x".repeat(300), "Ana", null)).toHaveLength(200);
+  });
+  // O 6º grupo (02/12/2026): o Fiscal.
+  it("o SPED e a competência para gente ler", () => {
+    expect(rotuloDoSped("icms_ipi")).toBe("EFD ICMS/IPI");
+    expect(rotuloDoSped("contribuicoes")).toBe("EFD Contribuições");
+    expect(rotuloDoSped(null)).toBe("SPED");
+    expect(competenciaLegivel("2026-11")).toBe("11/2026");
   });
 });
