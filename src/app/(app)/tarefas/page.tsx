@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Loader,
   PauseCircle,
-  PlayCircle,
   Sparkles,
   Users,
   Video,
@@ -17,8 +16,20 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { Contador } from "@/components/ui/Contador";
 import { ConfigurarTarefasButton, type AlvoDoMeuDia } from "@/components/tarefas/ConfigurarTarefasButton";
-import { blocosDaPessoa, blocosDoSetor, podeConfigurarAPessoa, setoresQueConfigura } from "@/lib/meuDia/configuracao";
+import {
+  blocosDaPessoa,
+  blocosDisponiveis,
+  blocosDisponiveisNoSetor,
+  blocosDoSetor,
+  fixosDaPessoa,
+  podeConfigurarAPessoa,
+  setoresQueConfigura,
+  type ModulosDoMeuDia,
+  type QuemTemOMeuDia,
+} from "@/lib/meuDia/configuracao";
 import { meuDiaDasPessoas } from "@/lib/meuDia/configuracaoServidor";
+import { dadosDosBlocosDeAcao, ehBlocoDeAcao, type ChaveDeAcao, type DadosDoBlocoDeAcao } from "@/lib/meuDia/blocosServidor";
+import { BlocoDeAcao, ICONE_DO_BLOCO } from "@/components/tarefas/BlocoDeAcao";
 import { LinhaDoDia } from "@/components/tarefas/LinhaDoDia";
 import { SecaoDoDia } from "@/components/tarefas/SecaoDoDia";
 import { MatrizDoTime } from "@/components/tarefas/MatrizDoTime";
@@ -26,7 +37,7 @@ import { PrazoItem } from "@/components/agenda/PrazoItem";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite, scopedSectors } from "@/lib/auth/context";
 import { getSectorMaps, getActiveSectors } from "@/lib/sectors";
-import { padraoDoSetor, type TaskWidgetKey } from "@/lib/taskWidgets";
+import { fixosGravados, padraoDoSetor, TASK_WIDGETS, type TaskWidgetKey } from "@/lib/taskWidgets";
 import { agendaDosSetores, agendaResolvida } from "@/lib/agendaDoSetorServidor";
 import { AGENDA_DO_SETOR_PADRAO } from "@/lib/agendaDoSetor";
 import { chaveDoItem, comTitulos, itensDaGestao, type ItemClassificado } from "@/lib/gestao/itens";
@@ -49,7 +60,7 @@ import { addDaysToKey, saoPauloParts, weekdayLabel } from "@/lib/agenda";
 import { formatCalendarDate, formatInstantDate, formatInstantTime, formatarNumero } from "@/lib/format";
 import { salvarWidgetsSetor, restaurarWidgetsSetor, salvarMeuDiaDaPessoa, restaurarMeuDiaDaPessoa } from "./actions";
 import { canActOnSector } from "@/lib/auth/papeis";
-import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
+import { getTenantModuleStates, isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { AVISO_EM_DIAS } from "@/lib/societario/licencas";
 import { fimDoDia, type ItemDePrazo } from "@/lib/societario/prazos";
 import { itensDePrazo } from "@/lib/societario/painel-data";
@@ -97,6 +108,11 @@ const POR_CELULA = 30;
 // src/lib/meuDia/configuracao.ts): desde 10/11/2026 (pedido do Kauan) cada
 // origem das listas e cada bloco ao lado desliga, e o setor que não usa
 // reuniões nasce sem "Próximas reuniões". Bloco desligado nem é buscado.
+//
+// 02/12/2026 (FUN-948): o catálogo por setor — os blocos de ação do BPO e do
+// Fiscal (src/lib/meuDia/blocosServidor.ts), entre "Pede você agora" e as
+// listas do resto —, o cadeado do padrão do setor e os modelos por função. O
+// Início mostra o número; aqui fica a lista com a ação.
 type ItemDoDia = ItemClassificado<ItemDeTrabalho>;
 
 /**
@@ -182,6 +198,12 @@ function Bloco({
 const BLOCOS_DO_DIA = ["agora", "andamento", "fila"] as const;
 type BlocoDoDia = (typeof BLOCOS_DO_DIA)[number];
 const ehBlocoDoDia = (v: string | undefined): v is BlocoDoDia => BLOCOS_DO_DIA.some((b) => b === v);
+/** As três listas viraram blocos do catálogo do Meu dia, com a mesma chave (02/12/2026). */
+const VAZIO_DO_BLOCO: Record<BlocoDoDia, string> = {
+  agora: "Nada atrasado nem parado. Bom trabalho.",
+  andamento: "Nada em andamento sem alerta.",
+  fila: "Nada na sua fila.",
+};
 
 export default async function MeuDiaPage({ searchParams }: { searchParams: Promise<{ visao?: string; bloco?: string; pessoa?: string; situacao?: string }> }) {
   const ctx = await getAuthContext();
@@ -209,16 +231,31 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
       ? [ctx.activeSector]
       : "todos";
 
-  const [{ labels, colors }, taskViews, { porSetor: agendaPorSetor }] = await Promise.all([
+  const [{ labels, colors }, taskViews, { porSetor: agendaPorSetor }, estadosDosModulos] = await Promise.all([
     getSectorMaps(ctx.tenantId),
     prisma.sectorTaskView.findMany({ where: { tenantId: ctx.tenantId }, select: { sectorCode: true, widgets: true } }),
     agendaDosSetores(ctx.tenantId),
+    getTenantModuleStates(ctx.tenantId),
   ]);
   // O padrão do código depende de o setor usar reuniões (10/11/2026).
   const usaDoSetor = (code: string) => (agendaPorSetor[code] ?? AGENDA_DO_SETOR_PADRAO).usaReunioes;
   const padraoDoSetorCode = (code: string) => padraoDoSetor(usaDoSetor(code));
   const configBySector: Record<string, TaskWidgetKey[]> = {};
-  for (const v of taskViews) configBySector[v.sectorCode] = blocosDoSetor(v.widgets, usaDoSetor(v.sectorCode));
+  // O cadeado de cada setor (02/12/2026): o que o padrão fixou para todos.
+  const fixosBySector: Record<string, TaskWidgetKey[]> = {};
+  for (const v of taskViews) {
+    configBySector[v.sectorCode] = blocosDoSetor(v.widgets, usaDoSetor(v.sectorCode));
+    fixosBySector[v.sectorCode] = fixosGravados(v.widgets);
+  }
+  // Cada bloco só existe para quem alcança o setor e o módulo dele (02/12/2026).
+  const modulos: ModulosDoMeuDia = new Map(estadosDosModulos.map((e) => [e.code, { ligado: e.enabled, setores: e.sectorCodes }]));
+  /** O Meu dia de uma pessoa: os blocos dela, com os fixos dos setores dela e só o que ela alcança. */
+  const doMeuDia = (propria: string | undefined, quem: QuemTemOMeuDia) => {
+    const disponiveis = blocosDisponiveis(quem, modulos);
+    const fixos = fixosDaPessoa(quem.sectors, fixosBySector).filter((k) => disponiveis.includes(k));
+    const blocos = blocosDaPessoa(propria, [...quem.sectors], configBySector, padraoDoSetorCode, { fixos, disponiveis });
+    return { blocos, fixos, disponiveis };
+  };
 
   // Quem configura o Meu dia de quem (28/10/2026): cada um o seu, o
   // coordenador o da equipe e, desde 10/11/2026, o padrão dos setores dele;
@@ -237,7 +274,12 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
           .filter((u) => podeConfigurarAPessoa(ctx, u))
       : [];
   const proprios = await meuDiaDasPessoas(ctx.tenantId, [ctx.userId, ...daEquipe.map((u) => u.id)].filter(Boolean));
-  const visiveis = new Set(blocosDaPessoa(proprios.get(ctx.userId), scopedSectors(ctx) ?? ctx.sectors, configBySector, padraoDoSetorCode));
+  const meu = doMeuDia(proprios.get(ctx.userId), {
+    role: ctx.role,
+    sectors: scopedSectors(ctx) ?? ctx.sectors,
+    subscriptionReadOnly: ctx.subscriptionReadOnly,
+  });
+  const visiveis = new Set(meu.blocos);
   const mostraReunioes = visiveis.has("reunioes");
   const mostraPrazos = visiveis.has("prazos-semana");
   // O "Padrão do setor" do Configurar: o admin, todos; o coordenador, os dele.
@@ -246,25 +288,27 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
 
   const alvosDoMeuDia: AlvoDoMeuDia[] = ctx.userId
     ? [
-        { tipo: "pessoa", id: ctx.userId, rotulo: "Você", eu: true, blocos: [...visiveis], proprio: proprios.has(ctx.userId) },
+        { tipo: "pessoa", id: ctx.userId, rotulo: "Você", eu: true, proprio: proprios.has(ctx.userId), ...meu },
         ...daEquipe.map((u): AlvoDoMeuDia => ({
           tipo: "pessoa",
           id: u.id,
           rotulo: u.nome,
           eu: false,
-          blocos: blocosDaPessoa(proprios.get(u.id), u.sectors, configBySector, padraoDoSetorCode),
           proprio: proprios.has(u.id),
+          ...doMeuDia(proprios.get(u.id), { role: u.role, sectors: u.sectors }),
         })),
         ...setoresDoPadrao.map((s): AlvoDoMeuDia => ({
           tipo: "setor",
           code: s.code,
           rotulo: s.label,
           blocos: configBySector[s.code] ?? padraoDoSetorCode(s.code),
+          disponiveis: blocosDisponiveisNoSetor(s.code, modulos),
+          fixos: fixosBySector[s.code] ?? [],
         })),
       ]
     : [];
 
-  const [todos, reunioes, prazos] = await Promise.all([
+  const [todos, reunioes, prazos, deAcao] = await Promise.all([
     itensDaGestao(ctx.tenantId, setoresDaVisao, agora, visaoTime ? {} : { responsavel: ctx.userId }),
     mostraReunioes && ctx.userId
       ? prisma.meeting.findMany({
@@ -283,6 +327,11 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
     mostraPrazos
       ? agendaResolvida(ctx).then((a) => prazosDoPeriodo(ctx, hojeKey, addDaysToKey(hojeKey, 6), { fontes: a.ligadas, hoje: hojeKey }))
       : Promise.resolve([]),
+    // Os blocos de ação ligados — só eles consultam (02/12/2026). Não no Meu
+    // time nem com um bloco aberto pelo "Ver todas".
+    visaoTime || focado
+      ? Promise.resolve({} as Partial<Record<ChaveDeAcao, DadosDoBlocoDeAcao | null>>)
+      : dadosDosBlocosDeAcao(ctx, [...visiveis], hojeKey),
   ]);
   const societario = visaoTime || !visiveis.has("societario") ? null : await doSocietario(ctx, hojeKey);
 
@@ -294,7 +343,10 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
   // Título só dos que os blocos mostram (melhoria-662); o resto entra na conta.
   // O bloco aberto pelo "Ver todas" mostra a lista inteira.
   const listas: Record<BlocoDoDia, typeof itens> = { agora: agoraLista, andamento: andandoLista, fila: filaLista };
-  const visiveisDe = (b: BlocoDoDia) => (visaoTime ? [] : focado === b ? listas[b] : focado ? [] : listas[b].slice(0, POR_BLOCO));
+  // A lista desligada não pede título (02/12/2026); a aberta pelo "Ver todas" aparece mesmo desligada.
+  const mostraLista = (b: BlocoDoDia) => visiveis.has(b) || focado === b;
+  const visiveisDe = (b: BlocoDoDia) =>
+    visaoTime || !mostraLista(b) ? [] : focado === b ? listas[b] : focado ? [] : listas[b].slice(0, POR_BLOCO);
 
   // Meu time (02/12/2026, melhoria-947): a matriz pessoa × situação sobre os
   // mesmos itens, sem consulta nova. A célula vem da URL (dá para voltar e
@@ -465,40 +517,30 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
               </div>
             </SecaoDoDia>
           )}
-          {!visaoTime && (!focado || focado === "agora") && (
-            <Bloco
-              {...contexto}
-              chave="agora"
-              sempreAberto
-              focado={focado === "agora"}
-              titulo="Pede você agora"
-              icone={<AlarmClock />}
-              {...naTela("agora")}
-              vazio="Nada atrasado nem parado. Bom trabalho."
-            />
-          )}
-          {!visaoTime && (!focado || focado === "andamento") && (
-            <Bloco
-              {...contexto}
-              chave="andamento"
-              focado={focado === "andamento"}
-              titulo="Em andamento"
-              icone={<Loader />}
-              {...naTela("andamento")}
-              vazio="Nada em andamento sem alerta."
-            />
-          )}
-          {!visaoTime && (!focado || focado === "fila") && (
-            <Bloco
-              {...contexto}
-              chave="fila"
-              focado={focado === "fila"}
-              titulo="Para começar"
-              icone={<PlayCircle />}
-              {...naTela("fila")}
-              vazio="Nada na sua fila."
-            />
-          )}
+          {/* A coluna na ordem do catálogo (02/12/2026): o que pede agora, os
+              blocos de ação dos setores e as listas do resto. Só o ligado. */}
+          {!visaoTime &&
+            TASK_WIDGETS.filter((w) => w.grupo === "bloco" && w.slot === "main" && (visiveis.has(w.key) || focado === w.key)).map((w) => {
+              if (ehBlocoDoDia(w.key)) {
+                const b = w.key;
+                if (focado && focado !== b) return null;
+                return (
+                  <Bloco
+                    key={b}
+                    {...contexto}
+                    chave={b}
+                    sempreAberto={b === "agora"}
+                    focado={focado === b}
+                    titulo={w.label}
+                    icone={ICONE_DO_BLOCO[w.icone!]}
+                    {...naTela(b)}
+                    vazio={VAZIO_DO_BLOCO[b]}
+                  />
+                );
+              }
+              if (focado || !ehBlocoDeAcao(w.key)) return null;
+              return <BlocoDeAcao key={w.key} chave={w.key} titulo={w.label} icone={ICONE_DO_BLOCO[w.icone!]} dados={deAcao[w.key] ?? null} />;
+            })}
         </div>
 
         <div className="flex flex-col gap-4 min-w-0">

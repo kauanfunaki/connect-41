@@ -19,7 +19,7 @@ import type { ActionState } from "@/lib/actionState";
 import { lerVisaoDaAgenda } from "@/lib/agenda";
 import { defDaFonte, gravarFontesOcultas, lerFontesOcultas, limparFontes } from "@/lib/fontesDaAgenda";
 import { blocosDoSetor, podeConfigurarOSetor } from "@/lib/meuDia/configuracao";
-import { serializeTaskWidgets, type TaskWidgetKey } from "@/lib/taskWidgets";
+import { fixosGravados, serializeTaskWidgets, type TaskWidgetKey } from "@/lib/taskWidgets";
 
 const FALTA_A_MIGRATION =
   "Falta atualizar o banco para guardar a Agenda por setor e por pessoa (a migration “agenda_e_meu_dia_por_setor”). Até lá vale o padrão.";
@@ -127,9 +127,12 @@ async function acompanharNoMeuDia(tenantId: string, sectorCode: string, antes: b
   if (!linha) return;
   const blocos: TaskWidgetKey[] = blocosDoSetor(linha.widgets, antes).filter((k) => k !== "reunioes");
   if (depois) blocos.push("reunioes");
+  // O cadeado do setor (02/12/2026) fica; o de "Próximas reuniões" sai junto
+  // quando o setor deixa de usar reuniões.
+  const fixos = fixosGravados(linha.widgets).filter((k) => depois || k !== "reunioes");
   await prisma.sectorTaskView.update({
     where: { tenantId_sectorCode: { tenantId, sectorCode } },
-    data: { widgets: serializeTaskWidgets(blocos) },
+    data: { widgets: serializeTaskWidgets(blocos, { fixos }) },
   });
 }
 
