@@ -63,6 +63,7 @@ export function ConfiguracaoDaIntegracao({
   urlPublica,
   setor,
   soLigar = false,
+  semCabecalho = false,
 }: {
   integracao: IntegracaoNaTela;
   /** `APP_PUBLIC_URL`, vinda do servidor por prop — `NEXT_PUBLIC_` não chega ao build do container. */
@@ -70,6 +71,11 @@ export function ConfiguracaoDaIntegracao({
   /** O nome do setor da integração ("Recrutamento"), e não o código. */
   setor?: string | null;
   soLigar?: boolean;
+  /**
+   * Sem a situação, a descrição e o fornecedor no topo: a página de um número
+   * do WhatsApp (02/12/2026, FUN-966) já mostra tudo isso no cabeçalho dela.
+   */
+  semCabecalho?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState<ConexaoState, FormData>(salvarConexao, null);
   // Os campos de escolha, como estão no formulário: outro campo pode sair por
@@ -82,7 +88,7 @@ export function ConfiguracaoDaIntegracao({
 
   return (
     <section className="flex flex-col gap-3">
-      <div className="min-w-0">
+      {!semCabecalho && <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <Icone size={16} className="text-fg-muted shrink-0" />
           {i.conectada ? (
@@ -97,7 +103,7 @@ export function ConfiguracaoDaIntegracao({
           {setor && ` · setor ${setor}`}
           {i.nomeDoCliente && ` · ${i.nomeDoCliente}`}
         </p>
-      </div>
+      </div>}
 
       {/* A configuração incompleta é o estado mais comum e o menos explicado:
           "não funciona" sem dizer qual campo falta faz a pessoa tentar de novo

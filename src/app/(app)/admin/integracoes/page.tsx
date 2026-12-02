@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
-import { notFound } from "next/navigation";
-import { Activity, Building2, FileStack, FlaskConical, GitBranch, Mail, MessageSquareText, ShieldCheck, Sparkles, Video } from "lucide-react";
+import { notFound, redirect } from "next/navigation";
+import { Activity, Building2, FileStack, GitBranch, Mail, MessageSquareText, ShieldCheck, Sparkles, Video } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { canManageMeetings } from "@/lib/integrations/oauth";
@@ -19,6 +19,7 @@ import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
 import { CatalogoDeIntegracoes, type BlocoDeIntegracao, type EstadoDaIntegracao } from "@/components/admin/CatalogoDeIntegracoes";
 import { ConfiguracaoDaIntegracao, SAUDE_LABEL, SAUDE_VARIANTE } from "@/components/admin/ConfiguracaoDaIntegracao";
 import { listarIntegracoes, type IntegracaoNaTela } from "@/lib/integracoes/data";
+import { integracaoDoCatalogo } from "@/lib/integracoes/catalogo";
 import { ContasOmie } from "@/components/admin/ContasOmie";
 import { listarContasOmie } from "@/lib/integracoes/omie/contas";
 import { empresasDoSeletor } from "@/lib/financeiro/consultas";
@@ -57,12 +58,11 @@ type Filtro = "todas" | "ligadas" | "problema";
 /** O ícone de cada integração no catálogo. */
 const ICONE_DO_CODIGO: Record<string, React.ReactNode> = {
   sped: <FileStack />,
-  whatsapp_recrutamento: <MessageSquareText />,
-  whatsapp_recrutamento_evolution: <FlaskConical />,
-  whatsapp_atendimento: <MessageSquareText />,
-  whatsapp_atendimento_evolution: <MessageSquareText />,
   serpro_integra_contador: <ShieldCheck />,
 };
+
+/** O cartão "WhatsApp" que abre a tela própria, e não o painel ao lado (02/12/2026, FUN-966). */
+const TELA_PROPRIA: Record<string, string> = { whatsapp: "/admin/whatsapp" };
 
 /** A situação de uma integração do catálogo, no selo e no filtro. */
 function situacaoDoCatalogo(i: IntegracaoNaTela): { selo: { tom: TomDoSelo; rotulo: string }; estado: EstadoDaIntegracao } {
@@ -91,6 +91,9 @@ function situacaoDoCatalogo(i: IntegracaoNaTela): { selo: { tom: TomDoSelo; rotu
  * Conversas › Avaliação) e o SIMA saiu do catálogo. SPED Generator,
  * Orquestrador e GitHub são serviços da 41, não do cliente: só o Super Admin
  * os vê aqui. Quem pode usá-los não mudou — só a vitrine.
+ *
+ * 02/12/2026 (FUN-966): os quatro números de WhatsApp viraram um cartão
+ * "WhatsApp", que abre a tela própria (`/admin/whatsapp`).
  */
 export default async function IntegracoesPage({
   searchParams,
@@ -100,6 +103,8 @@ export default async function IntegracoesPage({
   const { error, connected, integracao: aberta, ver } = await searchParams;
   const ctx = await getAuthContext();
   if (!canManageMeetings(ctx)) notFound();
+  // O endereço antigo do painel de um número de WhatsApp leva à tela própria.
+  if (aberta && integracaoDoCatalogo(aberta)?.agrupadaEm === "whatsapp" && isFullWrite(ctx.role)) redirect("/admin/whatsapp");
   const agora = new Date();
 
   const prisma = getPrisma();
@@ -161,6 +166,8 @@ export default async function IntegracoesPage({
       // mas saiu da tela em 02/12/2026 (MEL-945, etapa 1 da retirada).
       if (i.code === "chatwoot") continue;
       if (i.code === "sped" && !ehSuperAdmin) continue;
+      // Os quatro números de WhatsApp viram um cartão só, logo abaixo.
+      if (integracaoDoCatalogo(i.code)?.agrupadaEm) continue;
       let { selo, estado } = situacaoDoCatalogo(i);
       let detalhe: string | null = i.lastError ? `Último erro: ${i.lastError}` : setorDe(i) ? `Setor ${setorDe(i)}` : null;
       if (i.code === "serpro_integra_contador" && i.conectada && prontidaoSerpro && !prontidaoSerpro.pronta && estado !== "problema") {
@@ -178,6 +185,24 @@ export default async function IntegracoesPage({
         detalhe,
       });
     }
+
+    // O WhatsApp (02/12/2026, FUN-966): os quatro códigos — escritório e
+    // Recrutamento, na Meta ou na Evolution — num cartão que abre /admin/whatsapp.
+    const doWhatsapp = integracoes.filter((i) => integracaoDoCatalogo(i.code)?.agrupadaEm === "whatsapp" && i.conectada);
+    const whatsappComProblema = doWhatsapp.filter((i) => situacaoDoCatalogo(i).estado === "problema").length;
+    blocos.push({
+      chave: "whatsapp",
+      nome: "WhatsApp",
+      icone: <MessageSquareText />,
+      descricao: "Os números do escritório e do Recrutamento, com o custo por mensagem.",
+      selo:
+        doWhatsapp.length === 0
+          ? { tom: "neutro", rotulo: "Nenhum número" }
+          : whatsappComProblema > 0
+            ? { tom: "perigo", rotulo: whatsappComProblema === 1 ? "1 com problema" : `${whatsappComProblema} com problema` }
+            : { tom: "marca", rotulo: doWhatsapp.length === 1 ? "1 número" : `${doWhatsapp.length} números` },
+      estado: doWhatsapp.length === 0 ? "desligada" : whatsappComProblema > 0 ? "problema" : doWhatsapp.some((i) => i.enabled) ? "ligada" : "desligada",
+    });
 
     const comErro = contasOmie.filter((c) => c.saude === "com_erro").length;
     blocos.push({
@@ -290,7 +315,7 @@ export default async function IntegracoesPage({
           {filtro === "problema" ? "Nenhuma integração com problema." : "Nenhuma integração ligada ainda."}
         </Card>
       ) : (
-        <CatalogoDeIntegracoes blocos={visiveis} hrefDe={(chave) => comFiltro(`/admin/integracoes?integracao=${chave}`)} />
+        <CatalogoDeIntegracoes blocos={visiveis} hrefDe={(chave) => TELA_PROPRIA[chave] ?? comFiltro(`/admin/integracoes?integracao=${chave}`)} />
       )}
 
       {bloco && (

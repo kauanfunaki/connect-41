@@ -61,6 +61,12 @@ export type IntegracaoDef = {
    */
   caminhoDoWebhook?: string;
   /**
+   * A tela própria que agrupa esta integração com outras (02/12/2026, FUN-966):
+   * os quatro números de WhatsApp viram um cartão só em Integrações, que abre
+   * `/admin/whatsapp`. Os códigos seguem os mesmos no banco.
+   */
+  agrupadaEm?: "whatsapp";
+  /**
    * Integração **nunca** nasce ligada. Diferente de módulo, ligar aqui
    * significa começar a falar com sistema de terceiro usando credencial de
    * alguém — é ato deliberado, não padrão.
@@ -202,6 +208,7 @@ export const INTEGRATION_CATALOG: IntegracaoDef[] = [
     code: "whatsapp_recrutamento",
     label: "WhatsApp do Recrutamento",
     caminhoDoWebhook: "/api/integrations/whatsapp/webhook/{id}",
+    agrupadaEm: "whatsapp",
     vendor: "Meta (WhatsApp Cloud API)",
     natureza: "API",
     sectorCode: "recrutamento",
@@ -250,6 +257,7 @@ export const INTEGRATION_CATALOG: IntegracaoDef[] = [
     code: "whatsapp_recrutamento_evolution",
     label: "WhatsApp do Recrutamento (Evolution, testes)",
     caminhoDoWebhook: "/api/integrations/whatsapp/webhook/{id}",
+    agrupadaEm: "whatsapp",
     vendor: "Evolution API (self-hosted)",
     natureza: "API",
     sectorCode: "recrutamento",
@@ -292,6 +300,7 @@ export const INTEGRATION_CATALOG: IntegracaoDef[] = [
     code: "whatsapp_atendimento",
     label: "WhatsApp do escritório (Atendimento)",
     caminhoDoWebhook: "/api/integrations/whatsapp/webhook/{id}",
+    agrupadaEm: "whatsapp",
     vendor: "Meta (WhatsApp Cloud API)",
     natureza: "API",
     sectorCode: "controladoria",
@@ -334,6 +343,7 @@ export const INTEGRATION_CATALOG: IntegracaoDef[] = [
     code: "whatsapp_atendimento_evolution",
     label: "WhatsApp do escritório (Evolution)",
     caminhoDoWebhook: "/api/integrations/whatsapp/webhook/{id}",
+    agrupadaEm: "whatsapp",
     vendor: "Evolution API (self-hosted)",
     natureza: "API",
     sectorCode: "controladoria",

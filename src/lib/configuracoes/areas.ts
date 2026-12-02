@@ -264,6 +264,17 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         acesso: "gestorDeReunioes",
       },
       {
+        // Os números de WhatsApp por uso, com o custo por mensagem (02/12/2026,
+        // FUN-966). Só administrador: em Integrações, as conexões de WhatsApp
+        // também só aparecem para ele (o gestor vê só as reuniões).
+        chave: "whatsapp",
+        rotulo: "WhatsApp",
+        descricao: "Os números do escritório e do Recrutamento: situação, mensagens do mês e custo por mensagem.",
+        href: "/admin/whatsapp",
+        rota: "/admin/whatsapp",
+        acesso: "admin",
+      },
+      {
         chave: "ia",
         rotulo: "Inteligência artificial",
         descricao: "Os agentes do chat: o que fizeram no mês, quanto custou e os limites.",

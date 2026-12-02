@@ -101,6 +101,42 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
     ],
   },
 
+  // ─── WhatsApp (os números por uso e o custo, 02/12/2026, FUN-966) ──────────
+  {
+    chave: "geral:whatsapp",
+    titulo: "WhatsApp",
+    caminhos: ["/admin/whatsapp"],
+    resumo:
+      "Os números de WhatsApp do escritório e do Recrutamento numa tela só: a situação de cada um, as mensagens enviadas e o gasto do mês, e o preço por mensagem do WhatsApp oficial.",
+    secoes: [
+      {
+        titulo: "Como conectar ou mudar um número",
+        passos: [
+          "Em “Configurações”, abra “Integrações e IA” e clique em “WhatsApp” (ou no cartão “WhatsApp” de “Integrações”).",
+          "Escolha a aba do uso: “Escritório” (o Atendimento) ou “Recrutamento”.",
+          "Na linha do número, clique em “Configurar” (ou em “Conectar”, se ele ainda não tem conexão).",
+          "Preencha os campos, marque “Conexão ligada” e clique em “Salvar”. Os segredos já guardados ficam como estão quando o campo fica em branco.",
+          "Copie a “URL do webhook” e cadastre no provedor: na Meta, no painel de desenvolvedor do app; na Evolution, “Apontar avisos para o Connect” faz isso sozinho.",
+        ],
+      },
+      {
+        titulo: "Como informar o preço por mensagem",
+        passos: [
+          "Abra a aba “Custos” e desça até “Preço por mensagem”.",
+          "Para cada categoria (Marketing, Utilidade, Autenticação, Serviço), digite o valor em reais dentro da janela de 24 h e fora dela, como na tabela de preços da Meta convertida para reais.",
+          "Clique em “Salvar preços”. O novo preço vale para as mensagens a partir de agora; as que já saíram ficam com o preço de quando saíram.",
+        ],
+      },
+    ],
+    dicas: [
+      "A Meta cobra por mensagem entregue, pela categoria do modelo. O Connect lê a categoria e se a mensagem foi cobrada no aviso de entrega que a Meta manda, e multiplica pelo preço da tabela.",
+      "A janela de 24 h começa na última mensagem do cliente. Dentro dela, a resposta comum e o modelo de utilidade costumam sair de graça na Meta; marketing e autenticação são cobrados sempre.",
+      "A Evolution não é oficial: serve para testes e para a transição até o número ir para a Meta, e não tem custo por mensagem. Número pessoal corre risco de bloqueio por volume.",
+      "“Com problema” conta os números ligados que não estão funcionando: desconectados, com o provedor fora do ar ou faltando configurar. Número desligado é escolha, não problema.",
+      "A tabela de preço é do escritório e vale para todos os números da Meta: a Meta cobra pela categoria e pelo país de quem recebe, igual para todos os números da mesma empresa.",
+    ],
+  },
+
   // ─── Sua conta ─────────────────────────────────────────────────────────────
   {
     chave: "geral:sua-conta",
