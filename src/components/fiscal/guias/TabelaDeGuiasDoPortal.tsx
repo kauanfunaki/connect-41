@@ -23,8 +23,12 @@ export type GuiaDoPortalNaLinha = {
 
 const TOM: Record<SituacaoDaGuia, TomDoSelo> = { VENCIDA: "perigo", EMITIDA: "atencao", ENVIADA: "marca", ABERTA: "marca", PAGA: "sucesso" };
 
-/** As guias estaduais e municipais da empresa (30/11/2026, funcionalidade-901). */
-export function TabelaDeGuiasDoPortal({ companyId, guias }: { companyId: string; guias: GuiaDoPortalNaLinha[] }) {
+/**
+ * As guias estaduais e municipais da empresa (30/11/2026, funcionalidade-901).
+ * Sem `podeAgir` (a Diretoria, 02/12/2026), a lista fica com o PDF e o envio,
+ * sem "Enviar ao cliente" nem excluir.
+ */
+export function TabelaDeGuiasDoPortal({ companyId, guias, podeAgir = true }: { companyId: string; guias: GuiaDoPortalNaLinha[]; podeAgir?: boolean }) {
   const { dialog, requestConfirm } = useConfirm();
 
   function excluir(g: GuiaDoPortalNaLinha) {
@@ -80,6 +84,7 @@ export function TabelaDeGuiasDoPortal({ companyId, guias }: { companyId: string;
                         Ver envio
                       </a>
                     ) : (
+                      podeAgir &&
                       g.arquivoId &&
                       g.situacao !== "PAGA" && (
                         <a href={rotaDeEnviarOArquivo(companyId, g.arquivoId)} className="text-ui text-brand underline">
@@ -87,7 +92,7 @@ export function TabelaDeGuiasDoPortal({ companyId, guias }: { companyId: string;
                         </a>
                       )
                     )}
-                    {!g.envioId && g.situacao !== "PAGA" && (
+                    {podeAgir && !g.envioId && g.situacao !== "PAGA" && (
                       <Button size="xs" variant="ghost" aria-label={`Excluir ${g.descricao}`} onClick={() => excluir(g)}>
                         <Trash2 size={12} aria-hidden />
                       </Button>

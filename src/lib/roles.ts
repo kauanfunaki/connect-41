@@ -5,7 +5,8 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   ADMIN: "Administrador",
   SECTOR_ADMIN: "Gestor de setor",
   SECTOR_USER: "Colaborador",
-  READONLY: "Somente leitura",
+  // "Somente leitura" até 02/12/2026 (FUN-962): o valor do enum segue READONLY.
+  READONLY: "Diretoria",
 };
 
 export const ROLE_OPTIONS: { value: UserRole; label: string }[] = (

@@ -17,6 +17,17 @@ describe("setoresDoApoio", () => {
     expect(setoresDoApoio(quem("READONLY", []), escritorio)).toEqual([]);
   });
 
+  it("na régua de ver (manuais e fluxos, 02/12/2026), a Diretoria alcança todos; nas senhas, nenhum", () => {
+    expect(setoresDoApoio(quem("READONLY", []), escritorio, "ver")).toEqual(escritorio);
+    expect(setoresDoApoio(quem("READONLY", []), escritorio, "agir")).toEqual([]);
+    expect(setoresDoApoio(quem("SECTOR_USER", ["dp"]), escritorio, "ver")).toEqual(["dp"]);
+    // A assinatura em somente leitura lê os do setor, e não age neles.
+    const travada = { ...quem("SECTOR_USER", ["dp"]), subscriptionReadOnly: true };
+    expect(setoresDoApoio(travada, escritorio, "ver")).toEqual(["dp"]);
+    expect(setoresDoApoio(travada, escritorio)).toEqual([]);
+    expect(setorDoApoio(quem("READONLY", []), setoresDoApoio(quem("READONLY", []), escritorio, "ver"), null)).toBe("bpo");
+  });
+
   it("setor que não existe mais no escritório não entra", () => {
     expect(setoresDoApoio(quem("SECTOR_USER", ["dp", "antigo"]), escritorio)).toEqual(["dp"]);
   });

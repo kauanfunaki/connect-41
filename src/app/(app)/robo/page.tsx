@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { CancelarTarefaDoRobo } from "@/components/societario/CancelarTarefaDoRobo";
 import { AtualizacaoDaTelaDoRobo } from "@/components/robo/AtualizacaoDaTelaDoRobo";
-import { getAuthContext, canActOnSector } from "@/lib/auth/context";
+import { getAuthContext, canActOnSector, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
@@ -53,7 +53,10 @@ const TD = "py-2.5 pr-3 align-top";
 export default async function RoboDoSocietarioPage({ searchParams }: { searchParams: Promise<{ pagina?: string }> }) {
   const ctx = await getAuthContext();
   const setores = ctx.tenantId ? ((await setoresDoModulo(ctx.tenantId, MODULE)) ?? "societario") : "societario";
-  if (!ctx.tenantId || !canActOnSector(ctx, setores)) notFound();
+  // Abre para quem vê: a Diretoria acompanha a fila (02/12/2026, FUN-962), sem
+  // cancelar tarefa nem resolver o captcha — os dois pedem "agir".
+  if (!ctx.tenantId || !canViewSector(ctx, setores)) notFound();
+  const podeAgir = canActOnSector(ctx, setores);
   if (!(await isModuleEnabled(ctx.tenantId, MODULE))) notFound();
 
   const params = await searchParams;
@@ -205,9 +208,11 @@ export default async function RoboDoSocietarioPage({ searchParams }: { searchPar
                       {pedindoAjuda.has(t.id) ? (
                         <span className="flex flex-wrap items-center gap-2">
                           <span>Parou no &quot;Não sou um robô&quot; e espera alguém marcar.</span>
-                          <Button href={`/robo/assistir/${t.id}`} size="xs">
-                            Resolver o captcha
-                          </Button>
+                          {podeAgir && (
+                            <Button href={`/robo/assistir/${t.id}`} size="xs">
+                              Resolver o captcha
+                            </Button>
+                          )}
                         </span>
                       ) : t.fileId ? (
                         <Button href={`/api/arquivos/${t.fileId}?ver=1`} nativo target="_blank" rel="noopener" variant="secondary" size="xs" title="O PDF fica em Arquivos › Societário">
@@ -217,7 +222,7 @@ export default async function RoboDoSocietarioPage({ searchParams }: { searchPar
                         (motivoParaPessoa(t.reason) ?? (status === "EM_EXECUCAO" && t.machineSlug ? `Com a máquina ${t.machineSlug}.` : "—"))
                       )}
                     </td>
-                    <td className="py-2.5 text-right">{status === "PENDENTE" && <CancelarTarefaDoRobo id={t.id} />}</td>
+                    <td className="py-2.5 text-right">{podeAgir && status === "PENDENTE" && <CancelarTarefaDoRobo id={t.id} />}</td>
                   </tr>
                 );
               })}

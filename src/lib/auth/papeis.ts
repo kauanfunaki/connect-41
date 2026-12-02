@@ -11,7 +11,7 @@ import type { AuthContext } from "./context";
 /** O que as regras leem de quem pede. */
 type Quem = Pick<AuthContext, "role" | "sectors" | "subscriptionReadOnly">;
 
-// SUPER_ADMIN e ADMIN enxergam/gerenciam tudo do tenant; READONLY enxerga tudo mas nunca escreve.
+// SUPER_ADMIN e ADMIN enxergam/gerenciam tudo do tenant; READONLY (a Diretoria) enxerga tudo mas nunca escreve.
 export function isFullAccess(role: UserRole): boolean {
   return role === "SUPER_ADMIN" || role === "ADMIN" || role === "READONLY";
 }
@@ -83,4 +83,28 @@ export function canActOnSector(ctx: Quem, sectorCode: SetorOuSetores): boolean {
 export function canViewSector(ctx: Quem, sectorCode: SetorOuSetores): boolean {
   if (isFullAccess(ctx.role)) return true;
   return eDeAlgum(ctx, sectorCode);
+}
+
+/**
+ * A Diretoria — o papel `READONLY`, "Somente leitura" até 02/12/2026.
+ *
+ * Regra do Kauan (02/12/2026, FUN-962): a Diretoria lê todas as telas do
+ * escritório, sem botão de criar, editar ou excluir. As telas de trabalho que
+ * abriam com `canActOnSector` (Documentos fiscais, Processos, Licenças, Robô,
+ * DRE) passam a abrir com `canViewSector` — a régua de "ver" — e guardam a de
+ * "agir" para os botões; as ações no servidor seguem pedindo "agir", que a
+ * Diretoria nunca tem.
+ */
+export function eDiretoria(ctx: Pick<Quem, "role">): boolean {
+  return ctx.role === "READONLY";
+}
+
+/**
+ * Quem exporta: quem vê (02/12/2026, FUN-962). Baixar a planilha do que a tela
+ * mostra não grava nada — a DRE e a conciliação do Contábil Core pediam "agir"
+ * e barravam a Diretoria. Assinatura em somente leitura também exporta: ela
+ * barra escrita, e exportar é leitura.
+ */
+export function podeExportar(ctx: Quem, sectorCode: SetorOuSetores): boolean {
+  return canViewSector(ctx, sectorCode);
 }

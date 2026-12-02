@@ -10,6 +10,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { getSectorMaps } from "@/lib/sectors";
 import { ROLE_LABELS } from "@/lib/roles";
 import { getAuthContext, isFullAccess, isFullWrite, canViewSector } from "@/lib/auth/context";
+import { eDiretoria } from "@/lib/auth/papeis";
 import { codigosDeTelasFixadas } from "@/lib/telasFixadas-data";
 import { telasFixadasVisiveis } from "@/lib/telasFixadas";
 import { getPrisma } from "@/lib/prisma";
@@ -243,8 +244,10 @@ export default async function AppLayout({
     ? MODULOS_FORA_DO_MENU
     : new Set([...MODULOS_FORA_DO_MENU, "controladoria_conversas"]);
   // O Apoio do Geral (05/11/2026): Senhas e Manuais para todo setor, cada um
-  // com os seus — quem pode agir em algum setor vê (a tela decide qual).
-  const doApoio = (code: string) => moduleStates.some((m) => m.code === code && m.enabled) && ctx.role !== "READONLY";
+  // com os seus — quem pode agir em algum setor vê (a tela decide qual). A
+  // Diretoria (02/12/2026, FUN-962) lê os manuais e os fluxos, e não as senhas.
+  const ligadoNoApoio = (code: string) => moduleStates.some((m) => m.code === code && m.enabled);
+  const doApoio = (code: string) => ligadoNoApoio(code) && (code !== "bpo_senhas" || !eDiretoria(ctx));
   // O Repositório de fluxos (10/11/2026) entra no mesmo grupo, com a mesma regra.
   // Cálculos do DP 2 (18/11/2026, funcionalidade-778): no mesmo grupo, mas só
   // para quem vê o setor do módulo, e só dentro dele ou em "Todos os setores".
@@ -257,7 +260,7 @@ export default async function AppLayout({
   };
   const telasNavegaveis = semTelasDoGeralOcultas(
     moduleStates
-      .filter((m) => m.enabled && !semMenu.has(m.code) && (m.code === "helpdesk" ? chamadosLigados : MODULOS_DE_TODA_A_EQUIPE.has(m.code) || m.code === "atendimento" ? true : (MODULOS_DO_APOIO as readonly string[]).includes(m.code) ? ctx.role !== "READONLY" : canViewSector(ctx, m.sectorCodes)))
+      .filter((m) => m.enabled && !semMenu.has(m.code) && (m.code === "helpdesk" ? chamadosLigados : MODULOS_DE_TODA_A_EQUIPE.has(m.code) || m.code === "atendimento" ? true : (MODULOS_DO_APOIO as readonly string[]).includes(m.code) ? doApoio(m.code) : canViewSector(ctx, m.sectorCodes)))
       .map((m) => ({
         code: m.code,
         label: m.label,

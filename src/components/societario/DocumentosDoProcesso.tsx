@@ -30,7 +30,8 @@ export function DocumentosDoProcesso({
   processId: string;
   documentos: DocumentoDoProcesso[];
   baseDoDownload: string;
-  acao: (formData: FormData) => Promise<RespostaDaAcao>;
+  /** Sem ela (a Diretoria lê, 02/12/2026, FUN-962), a lista sem "Adicionar documentos". */
+  acao?: (formData: FormData) => Promise<RespostaDaAcao>;
   ladoDeQuemVe: "EQUIPE" | "CLIENTE";
   dica?: string;
   /** Campos a mais no envio — na equipe, o "Guardar também em Arquivos". */
@@ -47,7 +48,7 @@ export function DocumentosDoProcesso({
       {/* O "Adicionar documentos" e o bloco de envio ficam acima da lista, como o
           "Lançar horas" das Horas (escolha 5A, 08/10/2026): o novo de um
           sub-registro da ficha abre em cima, e não no fim da lista. */}
-      {aberto ? (
+      {!acao ? null : aberto ? (
         <form
           key={versao}
           className="flex flex-col gap-4 rounded-md border border-border p-4"

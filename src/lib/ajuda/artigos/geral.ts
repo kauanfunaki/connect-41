@@ -1170,7 +1170,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     ],
     dicas: [
       "Nada da Academia entra em avaliação de desempenho: é para treinar, aprender e disputar com os colegas.",
-      "O Somente leitura vê a Academia e o ranking, mas não faz os testes.",
+      "A Diretoria vê a Academia e o ranking, mas não faz os testes.",
       "Com “Aparecer no ranking” desligado, você também some da evolução, do placar por setor e do Hall, e não manda nem recebe parabéns.",
       "As imagens das questões aceitam JPG, PNG e WEBP de até 4 MB.",
       "Descreva no enunciado o que a imagem mostra: é o que o leitor de tela lê.",
