@@ -2,8 +2,8 @@
 import { isValidElement, useState } from "react";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
+import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { TabelaFiscal } from "@/components/fiscal/previa/Compartilhados";
 
 export function hrefContabil(params: URLSearchParams, mudar: Record<string, string | undefined>) {
@@ -15,16 +15,22 @@ export function FiltrosContabeis({ filtros = [], children }: { filtros?: { chave
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
-  return <form className="flex flex-wrap items-end gap-2 mb-4" onSubmit={(e) => {
-    e.preventDefault();
-    const q = new URLSearchParams(params.toString());
-    for (const [k, v] of new FormData(e.currentTarget)) { if (String(v)) q.set(k, String(v)); else q.delete(k); }
-    q.delete("pagina"); router.push(pathname + "?" + q);
-  }}>
-    <label className="grid gap-1 text-helper text-fg-secondary flex-1 min-w-40">Buscar<Input compact name="q" defaultValue={params.get("q") ?? ""} placeholder="Fornecedor, documento ou conta" /></label>
-    {filtros.map((f) => <label key={f.chave} className="grid gap-1 text-helper text-fg-secondary min-w-32">{f.nome}<Select compact name={f.chave} defaultValue={params.get(f.chave) ?? ""}><option value="">Todos</option>{f.opcoes.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}</Select></label>)}
-    <Button size="sm" type="submit" variant="secondary">Filtrar</Button>{children}
-  </form>;
+  // A fileira de filtro do app (02/12/2026, melhoria-977): busca com lupa e o
+  // "Filtros" com um seletor por filtro, o rótulo dentro do painel. Eram um
+  // "Buscar" e um nome por lista em 12px, acima de campos de 13px, e um botão
+  // "Filtrar" para aplicar. Agora cada filtro aplica na hora, e a busca no Enter.
+  return <div className="mb-4 flex flex-wrap items-center gap-2">
+    <form role="search" className="max-w-full" onSubmit={(e) => {
+      e.preventDefault();
+      const q = new URLSearchParams(params.toString());
+      for (const [k, v] of new FormData(e.currentTarget)) { if (String(v)) q.set(k, String(v)); else q.delete(k); }
+      q.delete("pagina"); router.push(pathname + "?" + q);
+    }}>
+      <CampoDeBusca compact name="q" defaultValue={params.get("q") ?? ""} aria-label="Buscar" placeholder="Fornecedor, documento ou conta" className="w-80 max-w-full" />
+    </form>
+    {filtros.length > 0 && <FiltrosDaTela campos={filtros.map((f) => ({ chave: f.chave, rotulo: f.nome, vazioLabel: "Todos", opcoes: f.opcoes.map(([id, nome]) => ({ value: id, label: nome })) }))} />}
+    {children}
+  </div>;
 }
 function textoDaCelula(v: React.ReactNode): string {
   if (typeof v === "string" || typeof v === "number") return String(v);
@@ -41,7 +47,8 @@ export function TabelaContabil({ colunas, linhas, vazio = "Nenhum registro neste
   const paginas = Math.max(1, Math.ceil(filtradas.length / 50));
   const pagina = Math.min(paginas, local ? paginaLocal : Math.max(1, Math.trunc(Number(params.get("pagina"))) || 1));
   return <div className="space-y-3">
-    {pesquisar && <label className="grid gap-1 text-helper text-fg-secondary max-w-sm">Buscar nos registros carregados<Input compact value={busca} onChange={(e) => { setBusca(e.target.value); setPaginaLocal(1); }} placeholder="Digite para filtrar esta lista" /></label>}
+    {/* A busca do app, com lupa e o "limpar" (02/12/2026, melhoria-977): era um rótulo de 12px sobre um `Input` cru. */}
+    {pesquisar && <CampoDeBusca compact value={busca} onChange={(e) => { setBusca(e.target.value); setPaginaLocal(1); }} aria-label="Buscar nos registros carregados" placeholder="Buscar nesta lista" className="w-72 max-w-full" />}
     <div className="overflow-x-auto rounded-lg border border-border bg-surface"><TabelaFiscal colunas={colunas} linhas={filtradas.slice((pagina - 1) * 50, pagina * 50)} vazio={vazio} descricaoVazio="" /></div>
     <div className="flex flex-wrap justify-between items-center gap-2 text-helper text-fg-secondary">
       <span>{filtradas.length} registro(s) · Página {pagina} de {paginas}</span>

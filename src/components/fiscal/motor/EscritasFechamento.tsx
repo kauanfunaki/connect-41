@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Select } from "@/components/ui/Select";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
@@ -78,13 +79,12 @@ export function AcoesDoPagamento({ raiz, chave: alvo, decisao, falta, correcao, 
 function Descartar({ fechar, enviar, pendente }: { fechar: () => void; enviar: (motivo: string) => void; pendente: boolean }) {
   const [motivo, setMotivo] = useState("");
   return <Modal open title="Descartar o pagamento" onClose={fechar}>
-    <CampoFiscal nome="Motivo"><Input maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: duplicado da página 2" /></CampoFiscal>
-    {/* Rodapé do app: Cancelar e a ação à direita; a ação em vermelho, porque
-        descarta (era o azul de primário). */}
-    <div className="mt-5 flex flex-wrap justify-end gap-2">
-      <Button variant="secondary" onClick={fechar} disabled={pendente}>Cancelar</Button>
-      <Button variant="dangerSolid" loading={pendente} loadingLabel="Gravando…" onClick={() => enviar(motivo)}>Descartar</Button>
-    </div>
+    <form onSubmit={(e) => { e.preventDefault(); enviar(motivo); }}>
+      <CampoFiscal nome="Motivo" className="mb-4"><Input maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: duplicado da página 2" /></CampoFiscal>
+      {/* Rodapé do app: Cancelar e a ação à direita; a ação em vermelho, porque
+          descarta (era o azul de primário). No `FormFooter` desde 02/12/2026 (melhoria-977). */}
+      <FormFooter pending={pendente} pendingLabel="Gravando…" submitLabel="Descartar" submitVariant="dangerSolid" onCancel={fechar} />
+    </form>
   </Modal>;
 }
 
@@ -115,7 +115,9 @@ function Corrigir({ raiz, alvo, inicial, originais, falta, fechar }: {
     setErro(r.mensagem);
     setErrosDosCampos(r.campos ?? {});
   });
+  // O rodapé padrão (02/12/2026, melhoria-977): o "Corrigir" vinha à esquerda do Cancelar.
   return <Modal open title="Corrigir o pagamento" maxWidth="max-w-2xl" onClose={() => fechar()}>
+    <form onSubmit={(e) => { e.preventDefault(); enviar(); }}>
     {falta && <Aviso tom="atencao" className="mt-3">Para aceitar falta: {falta}</Aviso>}
     <div className="mt-4 grid gap-4 sm:grid-cols-2">
       {/* O erro pela prop `erro` (auditoria de UX, 30/10/2026): passado como
@@ -126,12 +128,9 @@ function Corrigir({ raiz, alvo, inicial, originais, falta, fechar }: {
       </CampoFiscal>)}
       <CampoFiscal nome="Motivo" className="sm:col-span-2"><Input maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: conferi o PDF" /></CampoFiscal>
     </div>
-    <Checkbox className="mt-4" label="Aceitar junto" checked={aceitar} onChange={(e) => setAceitar(e.target.checked)} />
-    {erro && <Aviso tom="atencao" className="mt-3">{erro}</Aviso>}
-    <div className="mt-5 flex flex-wrap gap-3">
-      <Button loading={pendente} loadingLabel="Gravando…" onClick={enviar}>{aceitar ? "Corrigir e aceitar" : "Corrigir"}</Button>
-      <Button variant="secondary" onClick={() => fechar()}>Cancelar</Button>
-    </div>
+    <Checkbox className="my-4" label="Aceitar junto" checked={aceitar} onChange={(e) => setAceitar(e.target.checked)} />
+    <FormFooter pending={pendente} pendingLabel="Gravando…" submitLabel={aceitar ? "Corrigir e aceitar" : "Corrigir"} onCancel={() => fechar()} erro={erro} />
+    </form>
   </Modal>;
 }
 
@@ -173,8 +172,10 @@ export function InformarContrato({ raiz, fornecedor, permissao }: { raiz: string
   return <span className="flex flex-col items-center gap-1">
     <Button size="xs" variant="secondary" disabled={!permissao.pode} title={permissao.motivo ?? undefined} onClick={() => { setErro(null); setAberto(true); }}>Informar contrato</Button>
     {resultado && <span role="status" className="max-w-56 text-helper text-success-fg">{resultado.mensagem}</span>}
+    {/* O rodapé padrão (02/12/2026, melhoria-977): o "Informar" vinha à esquerda do Cancelar. */}
     {aberto && <Modal open title={`Contrato de ${fornecedor}`} maxWidth="max-w-2xl" onClose={() => setAberto(false)}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <form onSubmit={(e) => { e.preventDefault(); enviar(); }}>
+      <div className="mb-4 grid gap-4 sm:grid-cols-2">
         {SIM_NAO_DO_CONTRATO.map(([k, rotulo]) => <CampoFiscal key={k} nome={rotulo}>
           <Select value={dados[k] ?? ""} onChange={(e) => setDados((d) => ({ ...d, [k]: e.target.value }))}><option value="">Padrão do motor</option><option value="S">Sim</option><option value="N">Não</option></Select>
         </CampoFiscal>)}
@@ -182,11 +183,8 @@ export function InformarContrato({ raiz, fornecedor, permissao }: { raiz: string
           <Input type={tipo} value={dados[k] ?? ""} error={!!campos[k]} onChange={(e) => setDados((d) => ({ ...d, [k]: e.target.value }))} />
         </CampoFiscal>)}
       </div>
-      {erro && <Aviso tom="atencao" className="mt-3">{erro}</Aviso>}
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Button loading={pendente} loadingLabel="Gravando…" onClick={enviar}>Informar</Button>
-        <Button variant="secondary" onClick={() => setAberto(false)}>Cancelar</Button>
-      </div>
+      <FormFooter pending={pendente} pendingLabel="Gravando…" submitLabel="Informar" onCancel={() => setAberto(false)} erro={erro} />
+      </form>
     </Modal>}
   </span>;
 }

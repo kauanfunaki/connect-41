@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Aviso } from "@/components/ui/Aviso";
 import { Modal } from "@/components/ui/Modal";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { FormSection } from "@/components/ui/FormSection";
 import { CampoFiscal } from "@/components/fiscal/previa/Compartilhados";
 import { atualizarEstabelecimentoNoMotor } from "@/app/(app)/sped-fiscal/motor-actions";
@@ -63,16 +64,15 @@ export function EditarEstabelecimento({ raiz, id, rotulo, valores, sugestoes = {
   });
   return <>
     <Button size="xs" variant="secondary" onClick={() => { setAtuais(iniciais); setErro(null); setAberto(true); }}>Editar</Button>
+    {/* O rodapé padrão (02/12/2026, melhoria-977): o "Salvar no motor" vinha à esquerda do Cancelar. */}
     <Modal open={aberto} title={`Cadastro no motor · ${rotulo}`} onClose={() => setAberto(false)} maxWidth="max-w-3xl">
+      <form onSubmit={(e) => { e.preventDefault(); salvar(); }}>
       {quantasDoCadastro > 0 && <Aviso tom="info" className="mb-4">{quantasDoCadastro === 1 ? "1 campo vazio no motor veio" : `${quantasDoCadastro} campos vazios no motor vieram`} do cadastro da empresa no Connect. Confira e salve para levar ao motor.</Aviso>}
       {GRUPOS.map(([titulo, campos]) => <FormSection key={titulo} title={titulo}><div className="grid gap-4 sm:grid-cols-3">
         {campos.map(([nome, label, max]) => <CampoFiscal key={nome} nome={label} erro={erro?.campos?.[nome]}><Input maxLength={max} inputMode={nome === "dia_vcto_icms" ? "numeric" : undefined} value={atuais[nome] ?? ""} onChange={(e) => setAtuais((a) => ({ ...a, [nome]: e.target.value }))} /></CampoFiscal>)}
       </div></FormSection>)}
-      {erro && <Aviso tom="atencao" className="mt-4">{erro.texto}</Aviso>}
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Button loading={pendente} onClick={salvar}>Salvar no motor</Button>
-        <Button variant="secondary" onClick={() => setAberto(false)}>Cancelar</Button>
-      </div>
+      <FormFooter pending={pendente} submitLabel="Salvar no motor" onCancel={() => setAberto(false)} erro={erro?.texto} />
+      </form>
     </Modal>
   </>;
 }

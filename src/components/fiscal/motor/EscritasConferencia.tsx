@@ -4,10 +4,10 @@
 
 import { useCallback, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Select } from "@/components/ui/Select";
 import { CampoFiscal, TabelaFiscal } from "@/components/fiscal/previa/Compartilhados";
 import { apurarCombustivelNoMotor, decidirDocumentoDaConferenciaNoMotor, definirRegimeDoPrestadorNoMotor, gravarSimulacaoNoMotor } from "@/app/(app)/sped-fiscal/escritas-actions";
@@ -154,17 +154,16 @@ export function DecidirDocumento({ raiz, id, decisao, observacao, chaveDaNota, p
   });
   return <>
     <Button size="xs" variant="secondary" disabled={!permissao.pode} title={permissao.motivo ?? undefined} onClick={() => { setErro(null); setAberto(true); }}>Decidir</Button>
+    {/* O rodapé padrão (02/12/2026, melhoria-977): o "Gravar decisão" vinha à esquerda do Cancelar. */}
     {aberto && <Modal open title={`Decidir o documento #${id}`} onClose={() => setAberto(false)}>
-      <div className="grid gap-4">
+      <form onSubmit={(e) => { e.preventDefault(); enviar(); }}>
+      <div className="mb-4 grid gap-4">
         <CampoFiscal nome="Decisão"><Select value={dados.decisao} onChange={(e) => setDados((d) => ({ ...d, decisao: e.target.value as typeof d.decisao }))}>{DECISOES.map(([v, r]) => <option key={v} value={v}>{r}</option>)}</Select></CampoFiscal>
         {dados.decisao === "corrigido" && <CampoFiscal nome="Chave da nota (44 dígitos, opcional)"><Input inputMode="numeric" value={dados.chaveDaNota} placeholder={chaveDaNota || "A do casamento automático"} onChange={(e) => setDados((d) => ({ ...d, chaveDaNota: e.target.value }))} /></CampoFiscal>}
         <CampoFiscal nome="Observação"><Input maxLength={300} value={dados.observacao} onChange={(e) => setDados((d) => ({ ...d, observacao: e.target.value }))} /></CampoFiscal>
       </div>
-      {erro && <Aviso tom="atencao" className="mt-3">{erro}</Aviso>}
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Button loading={pendente} loadingLabel="Gravando…" onClick={enviar}>Gravar decisão</Button>
-        <Button variant="secondary" onClick={() => setAberto(false)}>Cancelar</Button>
-      </div>
+      <FormFooter pending={pendente} pendingLabel="Gravando…" submitLabel="Gravar decisão" onCancel={() => setAberto(false)} erro={erro} />
+      </form>
     </Modal>}
   </>;
 }

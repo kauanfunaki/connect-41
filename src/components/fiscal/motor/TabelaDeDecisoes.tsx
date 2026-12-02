@@ -9,6 +9,8 @@ import { Select } from "@/components/ui/Select";
 import { CampoData } from "@/components/ui/CampoData";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Aviso } from "@/components/ui/Aviso";
+import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { Modal } from "@/components/ui/Modal";
 import { useConfirm } from "@/components/ui/useConfirm";
@@ -92,7 +94,8 @@ export function TabelaDeDecisoes({ tipo, raiz, linhas, permiteAgir, permiteExclu
         <Button size="sm" variant="ghost" onClick={() => setSelecionadas([])}>Desmarcar</Button>
       </>}
     </div>}
-    {empresaContabil && <label className="grid gap-1 text-helper text-fg-secondary max-w-sm">Buscar nos registros carregados<Input compact value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar parâmetros e ajustes" /></label>}
+    {/* A busca do app, com lupa e o "limpar" (02/12/2026, melhoria-977): era um rótulo de 12px sobre um `Input` cru. */}
+    {empresaContabil && <CampoDeBusca compact value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar nos registros carregados" placeholder="Parâmetros e ajustes" className="w-72 max-w-full" />}
     <TabelaFiscal vazio="Nenhuma decisão neste recorte." descricaoVazio={def.filtros.includes("competencia") ? `Competência ${competencia}. Sem decisão gravada, o motor usa o que vem do documento.` : "Sem decisão gravada, o motor usa o que vem do documento."}
       colunas={[...(permiteAgir ? ["Selecionar"] : []), ...def.colunas.map((c) => rotuloDoCampo(def, c)), "Decidido por", ...(permiteAgir ? ["Ações"] : [])]}
       linhas={visiveis.map((l) => {
@@ -200,16 +203,16 @@ function EdicaoDeDecisao({ tipo, raiz, edicao, estabelecimentos, competencia, fe
   };
   const titulo = nova ? (def.criarPorPost ? `Lançar · ${def.rotulo}` : `Nova decisão · ${def.rotulo}`) : lote ? `Editar ${(edicao as { linhas: unknown[] }).linhas.length} decisões · ${def.rotulo}` : `Editar · ${def.rotulo}`;
   const Dialogo = empresaContabil ? SlideOver : Modal;
+  // O rodapé padrão (02/12/2026, melhoria-977): o "Gravar no motor" vinha à
+  // esquerda do Cancelar, e o erro num aviso solto acima dos botões.
   return <Dialogo open title={titulo} onClose={() => fechar()} maxWidth="max-w-3xl" width="max-w-3xl">
-    {edicao.modo === "editar" && !lote && <p className="mb-4 text-helper text-fg-secondary">{def.chave.map((c) => `${c.rotulo}: ${texto(edicao.linhas[0].chave[c.nome]) || "—"}`).join(" · ")}</p>}
-    {lote && <p className="mb-4 text-helper text-fg-secondary">Só os campos que você alterar serão gravados nas {(edicao as { linhas: unknown[] }).linhas.length} decisões, tudo ou nada.</p>}
-    <div className="grid gap-4 sm:grid-cols-2">
-      {[...camposDaChave, ...camposDoValor].map((c) => <CampoFiscal key={c.nome} nome={c.rotulo} erro={erro?.campos?.[c.nome]}>{entrada(c)}</CampoFiscal>)}
-    </div>
-    {erro && <Aviso tom="atencao" className="mt-4">{erro.texto}</Aviso>}
-    <div className="mt-5 flex flex-wrap gap-3">
-      <Button loading={pendente} onClick={salvar}>{def.criarPorPost && nova ? "Lançar no motor" : "Gravar no motor"}</Button>
-      <Button variant="secondary" onClick={() => fechar()}>Cancelar</Button>
-    </div>
+    <form onSubmit={(e) => { e.preventDefault(); salvar(); }}>
+      {edicao.modo === "editar" && !lote && <p className="mb-4 text-helper text-fg-secondary">{def.chave.map((c) => `${c.rotulo}: ${texto(edicao.linhas[0].chave[c.nome]) || "—"}`).join(" · ")}</p>}
+      {lote && <p className="mb-4 text-helper text-fg-secondary">Só os campos que você alterar serão gravados nas {(edicao as { linhas: unknown[] }).linhas.length} decisões, tudo ou nada.</p>}
+      <div className="mb-4 grid gap-4 sm:grid-cols-2">
+        {[...camposDaChave, ...camposDoValor].map((c) => <CampoFiscal key={c.nome} nome={c.rotulo} erro={erro?.campos?.[c.nome]}>{entrada(c)}</CampoFiscal>)}
+      </div>
+      <FormFooter pending={pendente} pendingLabel="Gravando…" submitLabel={def.criarPorPost && nova ? "Lançar no motor" : "Gravar no motor"} onCancel={() => fechar()} erro={erro?.texto} />
+    </form>
   </Dialogo>;
 }

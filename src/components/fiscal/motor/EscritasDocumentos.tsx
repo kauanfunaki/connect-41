@@ -4,10 +4,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Selo } from "@/components/ui/Selo";
 import { CampoFiscal, TabelaFiscal } from "@/components/fiscal/previa/Compartilhados";
 import { Select } from "@/components/ui/Select";
@@ -124,14 +124,13 @@ export function ResolverRejeitado({ raiz, id, resolvido, permissao }: { raiz: st
   });
   return <>
     <Button size="xs" variant={resolvido ? "ghost" : "secondary"} disabled={!permissao.pode} title={permissao.motivo ?? undefined} onClick={() => { setErro(null); setAberto(true); }}>{resolvido ? "Reabrir" : "Resolver"}</Button>
+    {/* O rodapé padrão (02/12/2026, melhoria-977): o "Resolver" vinha à esquerda do Cancelar. */}
     {aberto && <Modal open title={resolvido ? `Reabrir o rejeitado #${id}` : `Resolver o rejeitado #${id}`} onClose={() => setAberto(false)}>
-      <p className="text-ui text-fg-secondary">{resolvido ? "O rejeitado volta a pendente na quarentena." : "Marca como resolvido. O XML continua guardado no motor; nada é apagado."}</p>
-      <CampoFiscal nome="Observação" className="mt-4"><Input maxLength={255} value={observacao} onChange={(e) => setObservacao(e.target.value)} placeholder={resolvido ? "" : "Ex.: evento, não documento"} /></CampoFiscal>
-      {erro && <Aviso tom="atencao" className="mt-3">{erro}</Aviso>}
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Button loading={pendente} loadingLabel="Gravando…" onClick={enviar}>{resolvido ? "Reabrir" : "Resolver"}</Button>
-        <Button variant="secondary" onClick={() => setAberto(false)}>Cancelar</Button>
-      </div>
+      <form onSubmit={(e) => { e.preventDefault(); enviar(); }}>
+        <p className="text-ui text-fg-secondary">{resolvido ? "O rejeitado volta a pendente na quarentena." : "Marca como resolvido. O XML continua guardado no motor; nada é apagado."}</p>
+        <CampoFiscal nome="Observação" className="my-4"><Input maxLength={255} value={observacao} onChange={(e) => setObservacao(e.target.value)} placeholder={resolvido ? "" : "Ex.: evento, não documento"} /></CampoFiscal>
+        <FormFooter pending={pendente} pendingLabel="Gravando…" submitLabel={resolvido ? "Reabrir" : "Resolver"} onCancel={() => setAberto(false)} erro={erro} />
+      </form>
     </Modal>}
   </>;
 }

@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Select } from "@/components/ui/Select";
 import { CampoMes } from "@/components/ui/CampoMes";
+import { formatarRaiz } from "@/components/fiscal/sped/AbrangenciaLocalSped";
 
 export type OpcaoDeEstabelecimento = { id: number; rotulo: string };
 
@@ -33,23 +34,18 @@ export function FiltroDoMotor({ raizes, raiz, estabelecimentos, estabelecimentoI
     for (const k of [...q.keys()]) if (k.startsWith("c_")) q.delete(k);
     router.push(`${pathname}?${q.toString()}`);
   };
+  // A fileira de filtros sem o rótulo em caixa alta ao lado de cada campo
+  // (02/12/2026, melhoria-977): era 11px ao lado de um valor de 13px. Como nas
+  // outras fileiras abaixo do cabeçalho, o valor se explica ("Raiz 12.345.678",
+  // "Todos os estabelecimentos", "out 2026") e o nome fica no `aria-label`.
   return <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-    {raizes.length > 1 && <div className="flex items-center gap-2">
-      <label htmlFor="motor-raiz" className="c41-rotulo flex-shrink-0">Raiz</label>
-      <Select id="motor-raiz" compact className="w-40" value={raiz} onChange={(e) => trocar({ raiz: e.target.value, estab: null })}>
-        {raizes.map((r) => <option key={r} value={r}>{r}</option>)}
-      </Select>
-    </div>}
-    {!semEstabelecimento && <div className="flex min-w-0 max-w-full items-center gap-2">
-      <label htmlFor="motor-estab" className="c41-rotulo flex-shrink-0">Estabelecimento</label>
-      <Select id="motor-estab" compact className="w-72 max-w-full" value={estabelecimentoId === null ? "" : String(estabelecimentoId)} onChange={(e) => trocar({ estab: e.target.value || null })}>
-        <option value="">Todos os estabelecimentos</option>
-        {estabelecimentos.map((e) => <option key={e.id} value={e.id}>{e.rotulo}</option>)}
-      </Select>
-    </div>}
-    <div className="flex items-center gap-2">
-      <label htmlFor="motor-competencia" className="c41-rotulo flex-shrink-0">Competência</label>
-      <CampoMes id="motor-competencia" compact className="w-40" aria-label="Competência" value={competencia} onChange={(v) => { if (v && v !== competencia) trocar({ competencia: v }); }} />
-    </div>
+    {raizes.length > 1 && <Select id="motor-raiz" compact aria-label="Raiz do CNPJ" className="w-44" value={raiz} onChange={(e) => trocar({ raiz: e.target.value, estab: null })}>
+      {raizes.map((r) => <option key={r} value={r}>Raiz {formatarRaiz(r)}</option>)}
+    </Select>}
+    {!semEstabelecimento && <Select id="motor-estab" compact aria-label="Estabelecimento" className="w-72 max-w-full" value={estabelecimentoId === null ? "" : String(estabelecimentoId)} onChange={(e) => trocar({ estab: e.target.value || null })}>
+      <option value="">Todos os estabelecimentos</option>
+      {estabelecimentos.map((e) => <option key={e.id} value={e.id}>{e.rotulo}</option>)}
+    </Select>}
+    <CampoMes id="motor-competencia" compact className="w-40" aria-label="Competência" value={competencia} onChange={(v) => { if (v && v !== competencia) trocar({ competencia: v }); }} />
   </div>;
 }
