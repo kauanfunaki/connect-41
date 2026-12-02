@@ -34,6 +34,17 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Como ver quem pode o quê",
+        passos: [
+          "Em “Pessoas e acessos”, abra “Permissões”.",
+          "“Papéis” mostra o que cada papel faz — ver, agir, criar e editar, excluir, exportar e configurar o escritório — e onde: em todos os setores ou só nos setores da pessoa. A Diretoria vê e exporta tudo, sem gravar nada.",
+          "“Pessoas” lista o papel, os setores e o setor de origem de cada um; “Editar” abre a pessoa em “Usuários”.",
+          "“Telas por setor” mostra, para cada tela ligada, o setor dono, os que a compartilham e onde ela aparece no menu Geral. Para mudar, use “Mudar em Setores e módulos”.",
+          "Em “Dados sensíveis”, ligue para cada papel quem vê salário, dados bancários, dados médicos e documentos pessoais.",
+          "“Módulos” junta o que é do escritório nos Chamados, no Atendimento e na IA, e conta os registros com restrição própria (vagas, senhas, espaços e pastas); “Portal”, as telas bloqueadas para os clientes.",
+        ],
+      },
+      {
         titulo: "Como configurar o portal do cliente",
         passos: [
           "Em “Acessos ao portal”, veja as contas de clientes que entram no portal. Cada conta enxerga as empresas ligadas a ela e, com “incluir filiais”, as filiais delas, inclusive as cadastradas depois. Dá para criar e ligar acessos também na ficha de cada empresa, em “Acesso ao portal”.",
@@ -68,7 +79,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       "“Nasce compartilhada com o cliente”, no modelo de pastas, vale para as empresas que ganharem a pasta daqui em diante; em cada empresa a equipe pode mudar.",
       "Pasta de rede: o robô do escritório traz para os Arquivos o que a equipe põe na pasta da empresa na rede, nas pastas do modelo (no formato “CNPJ - Nome/Fiscal/2026/arquivo.pdf”). Só entra o que é das empresas ligadas ali.",
       "Feriados: os nacionais entram sozinhos todo ano. Cadastre os estaduais, municipais, pontes e recessos do escritório.",
-      "Campos sensíveis: sem concessão explícita, ninguém vê salário, dados bancários, dados médicos e documentos pessoais — nem o administrador. Toda mudança fica na auditoria. O Super Admin (o suporte do Connect) sempre tem acesso e não aparece na matriz.",
+      "Permissões › Dados sensíveis: sem concessão explícita, ninguém vê salário, dados bancários, dados médicos e documentos pessoais — nem o administrador. Toda mudança fica na auditoria. O Super Admin (o suporte do Connect) sempre tem acesso e não aparece na matriz.",
       "Plano de contas: é o plano padrão que toda empresa herda, e é o que classifica o lançamento gerado a partir de um documento fiscal. Cada empresa ajusta o dela — categoria própria, o que não usa escondido, outra linha da DRE — em Fornecedores e sacados › Plano de contas.",
       "Cálculo de rescisão: o padrão do escritório vale para todas as empresas-cliente, e cada empresa sobrescreve o que for diferente na própria ficha. O cálculo é referência para conferência, não apuração oficial: serve para comparar com o TRCT que a contabilidade enviou. As constantes legais (1/3 constitucional, FGTS 8%, multa 40/20/0%, aviso de 30 + 3 dias por ano) vêm da lei e não se configuram.",
       "No cálculo de rescisão, desmarque “A contabilidade apresenta o 1/3 constitucional como item separado” quando ela envia o 1/3 embutido nas férias: o item deixa de acusar divergência.",
@@ -77,7 +88,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       "Agenda do setor: sem reuniões, a Agenda de quem é do setor abre em Prazos, sem convite para marcar reunião, e o Meu dia começa sem “Próximas reuniões” — cada pessoa ainda pode abrir a Semana e ligar o bloco no Meu dia dela. As fontes padrão valem para quem nunca escolheu as próprias; quem está em mais de um setor vê a soma, e cada fonte só aparece para quem abre a tela de onde ela vem.",
       "Ordem no menu: só o Super Admin muda, e vale para todos do setor. Uma tela fica sempre no grupo dela, a que veio de outra fica embaixo da tela de origem, e as que se ligarem depois entram no fim do grupo. O olho, na ponta de cada linha, esconde do menu do setor uma tela, um item do Geral ou uma tela de dentro de um menu (como Robôs, no Orquestrador) sem tirá-la do lugar: escondida, ela continua na lista com o olho fechado e o nome apagado, e um clique a mostra de novo. Esconder não bloqueia — quem tiver o endereço ainda abre.",
       "Telas do menu Geral: Início e Meu dia aparecem sempre. “Só no setor” é a tela que aparece quando o setor está escolhido no alto da tela, e “Módulo desligado”, a que não aparece para ninguém enquanto o módulo estiver desligado no escritório. Esconder tira a tela do menu, da busca (Ctrl+K) e das telas fixadas, mas não bloqueia — quem tiver o endereço ainda abre. Quem está em mais de um setor vê, em “Todos os setores”, as telas de todos os seus setores juntas; administradores veem ali o padrão do menu.",
-      "Usuários: marque só os setores de que a pessoa precisa — todos marcados por padrão deixam a listagem poluída. O bloco “Atendimento” da pessoa diz quem ela é na equipe (e no Chatwoot), o que põe o nome e a foto reais na avaliação das conversas.",
+      "Usuários: marque só os setores de que a pessoa precisa — todos marcados por padrão deixam a listagem poluída. O bloco “Atendimento” da pessoa diz quem ela é na equipe (e no Chatwoot), o que põe o nome e a foto reais na avaliação das conversas; ele só aparece com o Atendimento ligado no escritório ou com o Chatwoot conectado.",
       "Papéis dos atendentes: “Recepção” é quem recebe o atendimento antes de passar para o setor — a primeira resposta de alguém que não está marcado assim separa a nota de triagem da de tratativa. “Automação” é a conta que a integração usa para saudação, fora de horário e agradecimento final; sem a marcação, ela vira “quem atendeu”. Vale para as próximas avaliações; o histórico só muda quando a repontuação roda.",
       "Portal do cliente, Ceci: ela só consulta o que o portal já mostra ao cliente, e só das empresas ligadas que estão no acesso dele. Não faz nada sozinha: quando o cliente precisa da equipe, prepara uma solicitação, que ele mesmo revisa e envia. Ligada na matriz, vale também para as filiais; cada cliente faz até 20 perguntas por dia.",
       "Envio com lembrete: se ninguém do cliente abrir o documento no prazo, sai um aviso só — o mesmo e-mail do envio, com o texto de lembrete, e o aviso no portal.",

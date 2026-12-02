@@ -103,11 +103,13 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         acesso: "admin",
       },
       {
+        // "Campos sensíveis" até 02/12/2026 (6C-2, FUN-962): virou a aba Dados
+        // sensíveis de Permissões; /admin/permissoes-sensiveis só redireciona.
         chave: "sensiveis",
-        rotulo: "Campos sensíveis",
-        descricao: "Quem vê salário, dados bancários, dados médicos e documentos pessoais.",
-        href: "/admin/permissoes-sensiveis",
-        rota: "/admin/permissoes-sensiveis",
+        rotulo: "Permissões",
+        descricao: "Papéis, pessoas, telas por setor, dados sensíveis, módulos e portal.",
+        href: "/admin/permissoes",
+        rota: "/admin/permissoes",
         acesso: "admin",
       },
     ],

@@ -129,9 +129,18 @@ describe("toda tela de configuração cai numa área", () => {
     expect(rotas.length).toBeGreaterThan(30);
   });
 
+  // Endereços antigos que só redirecionam: não têm tela, então não têm área.
+  const SO_REDIRECIONAM = ["/admin/permissoes-sensiveis"];
+
   it("cada página de /admin (fora o início) tem área — tela nova sem área quebra este teste", () => {
-    const semArea = rotas.filter((r) => r !== "/admin" && !localDaRota(r));
+    const semArea = rotas.filter((r) => r !== "/admin" && !SO_REDIRECIONAM.includes(r) && !localDaRota(r));
     expect(semArea).toEqual([]);
+  });
+
+  it("Campos sensíveis virou Permissões, em /admin/permissoes (6C-2); o endereço antigo só redireciona", () => {
+    expect(localDaRota("/admin/permissoes")).toMatchObject({ area: { chave: "pessoas" }, tela: { chave: "sensiveis", rotulo: "Permissões" } });
+    expect(telasDoMenu(ADMIN)["Pessoas e acessos"]).toEqual(["Usuários", "Permissões"]);
+    for (const r of SO_REDIRECIONAM) expect(rotas).toContain(r);
   });
 
   it("cada tela do catálogo existe de verdade", () => {

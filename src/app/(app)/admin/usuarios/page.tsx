@@ -15,6 +15,7 @@ import { getSectorMaps } from "@/lib/sectors";
 import { UsuariosTable } from "@/components/admin/UsuariosTable";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { canAddUser } from "@/lib/subscriptions";
+import { isModuleEnabled } from "@/lib/modules";
 import { alternarAtivoUsuario, alternarAtivoEmMassa, atribuirSetorEmMassa, atualizarUsuario, criarUsuario } from "./actions";
 import { Aviso } from "@/components/ui/Aviso";
 
@@ -45,10 +46,20 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
 
   // O atendimento da conta em edição: os colaboradores internos e os
   // atendentes do Chatwoot ainda sem conta, mais os desta. O Chatwoot só
-  // aparece com a integração ligada.
-  const atendimento = emEdicao
+  // aparece com a integração ligada. Desde 02/12/2026 (6C-2, FUN-962) a seção
+  // inteira só aparece com o atendimento ligado — o módulo Atendimento ou uma
+  // conexão do Chatwoot (que sai depois, noutro PR); sem nenhum dos dois, era
+  // um bloco sem uso no painel. A pessoa da conta segue na aba Acesso da ficha.
+  const [atendimentoLigado, conexaoDoChatwoot] = emEdicao
+    ? await Promise.all([
+        isModuleEnabled(ctx.tenantId, "atendimento"),
+        prisma.chatwootConnection.findFirst({ where: { tenantId: ctx.tenantId }, select: { id: true } }),
+      ])
+    : [false, null];
+  const atendimento = emEdicao && (atendimentoLigado || conexaoDoChatwoot)
     ? await (async () => {
-        const [pessoas, agentes, conexao] = await Promise.all([
+        const conexao = conexaoDoChatwoot;
+        const [pessoas, agentes] = await Promise.all([
           prisma.person.findMany({
             where: { tenantId: ctx.tenantId, type: PersonType.COLABORADOR, isInternal: true, OR: [{ linkedUserId: null }, { linkedUserId: emEdicao.id }] },
             orderBy: { name: "asc" },
@@ -59,7 +70,6 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
             orderBy: { chatwootAgentName: "asc" },
             select: { id: true, chatwootAgentName: true, linkedUserId: true },
           }),
-          prisma.chatwootConnection.findFirst({ where: { tenantId: ctx.tenantId }, select: { id: true } }),
         ]);
         return {
           pessoas: pessoas.map((p) => ({ id: p.id, nome: p.name })),
