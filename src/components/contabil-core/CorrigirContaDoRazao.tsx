@@ -70,10 +70,10 @@ export function CorrigirContaDoRazao({ empresaId }: { empresaId: string }) {
         }}
         largura="max-w-lg"
       >
-        <div className="flex flex-col gap-2 text-sm text-fg-muted">
+        <div className="flex flex-col gap-2 text-ui text-fg-muted">
           <p>
             Quando uma conta bancária fica <strong className="text-fg">sem conta do plano de contas</strong>, o NEO cria uma conta sintética (
-            <code className="text-xs">1.1.B.…</code>) para a contrapartida bancária. Ela não tem código reduzido, e é o código reduzido que o
+            <code className="text-fs-2">1.1.B.…</code>) para a contrapartida bancária. Ela não tem código reduzido, e é o código reduzido que o
             arquivo do Domínio usa: esses lançamentos saem num formato que o Domínio não importa.
           </p>
           <p>
@@ -90,17 +90,17 @@ export function CorrigirContaDoRazao({ empresaId }: { empresaId: string }) {
       <Modal open={relatorio !== null} onClose={() => setRelatorio(null)} title="Contas corrigidas" maxWidth="max-w-lg">
         <div className="flex flex-col gap-3">
           {relatorio?.map((r) => (
-            <div key={r.contaSintetica} className="rounded-md border border-border px-3 py-2 text-sm">
+            <div key={r.contaSintetica} className="rounded-md border border-border px-3 py-2 text-ui">
               <p className="font-medium">{r.agencia}</p>
-              <p className="font-mono text-xs text-fg-muted">{r.contaSintetica}</p>
+              <p className="font-mono text-fs-2 text-fg-muted">{r.contaSintetica}</p>
               <p className="mt-1">
                 {plural(r.registrosMovidos, "lançamento movido no razão", "lançamentos movidos no razão")}
                 {r.decisoesMovidas ? ` · ${plural(r.decisoesMovidas, "decisão do NEO", "decisões do NEO")}` : ""}
               </p>
               {r.sinteticaDesativada ? (
-                <p className="mt-1 text-xs text-fg-muted">A conta sintética foi desativada.</p>
+                <p className="mt-1 text-fs-2 text-fg-muted">A conta sintética foi desativada.</p>
               ) : (
-                <p className="mt-1 text-xs text-warning-fg">
+                <p className="mt-1 text-fs-2 text-warning-fg">
                   A conta sintética foi mantida porque ainda é usada por:{" "}
                   {REFERENCIAS.filter((k) => r.referenciasRestantes[k])
                     .map((k) => `${ROTULO_DA_REFERENCIA[k]} (${r.referenciasRestantes[k]})`)

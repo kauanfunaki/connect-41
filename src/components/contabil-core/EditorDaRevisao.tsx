@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { CampoData } from "@/components/ui/CampoData";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { Input } from "@/components/ui/Input";
+import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { RadioGroup } from "@/components/ui/RadioGroup";
 import { Selo } from "@/components/ui/Selo";
 import { Textarea } from "@/components/ui/Textarea";
@@ -52,7 +53,7 @@ type Props = {
   onRegistrar: (vinculo: NovoVinculo) => void;
 };
 
-const CARTAO = "flex gap-3 rounded-md border p-3 text-sm";
+const CARTAO = "flex gap-3 rounded-md border p-3 text-ui";
 
 function Paginacao({ total, pagina, paginas, onPagina, rotulo }: { total: number; pagina: number; paginas: number; onPagina: (p: number) => void; rotulo: string }) {
   return (
@@ -135,7 +136,7 @@ export function EditorDaRevisao({ revisao, extratoInicialIds, ocupado, onRegistr
   return (
     <section className="flex flex-col gap-4" aria-labelledby={`${base}-titulo`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={`${base}-titulo`} className="text-sm font-semibold">
+        <h3 id={`${base}-titulo`} className="text-card-title font-semibold">
           Escolher a composição
         </h3>
         <Checkbox
@@ -183,7 +184,7 @@ export function EditorDaRevisao({ revisao, extratoInicialIds, ocupado, onRegistr
           </CampoForm>
         </div>
         {tipoFonte === "RAZAO_APOIO" ? (
-          <div className="flex flex-col gap-1">
+          <div className="flex items-start gap-1">
             <RadioGroup<NaturezaRazao>
               variante="linha"
               legenda="Coluna usada nesta composição"
@@ -198,9 +199,8 @@ export function EditorDaRevisao({ revisao, extratoInicialIds, ocupado, onRegistr
                 { valor: "C", rotulo: "Créditos" },
               ]}
             />
-            <p className="text-micro text-fg-muted">
-              Escolha pela conferência: não misture provisão e baixa da mesma obrigação. Os valores das duas colunas continuam à vista.
-            </p>
+            {/* Menos texto (MEL-978): a orientação da escolha virou a dica do "?". */}
+            <BotaoDaDica rotulo="a coluna" dica="Escolha pela conferência: não misture provisão e baixa da mesma obrigação. Os valores das duas colunas continuam à vista." />
           </div>
         ) : (
           <p className="text-micro text-fg-muted">
@@ -231,9 +231,8 @@ export function EditorDaRevisao({ revisao, extratoInicialIds, ocupado, onRegistr
 
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3">
-          <h4 className="text-sm font-medium">Extrato bancário</h4>
-          <Input
-            type="search"
+          <h4 className="text-label font-medium">Extrato bancário</h4>
+          <CampoDeBusca
             compact
             aria-label="Buscar no extrato"
             placeholder="Histórico, favorecido, documento ou valor"
@@ -285,15 +284,14 @@ export function EditorDaRevisao({ revisao, extratoInicialIds, ocupado, onRegistr
                 </li>
               );
             })}
-            {extratoFiltrado.length === 0 && <li className="py-5 text-center text-sm text-fg-muted">Nenhum lançamento com estes filtros.</li>}
+            {extratoFiltrado.length === 0 && <li className="py-5 text-center text-ui text-fg-muted">Nenhum lançamento com estes filtros.</li>}
           </ul>
           <Paginacao total={extratoFiltrado.length} pagina={pagExtrato.pagina} paginas={pagExtrato.paginas} onPagina={setPaginaExtrato} rotulo="extrato" />
         </div>
 
         <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3">
-          <h4 className="text-sm font-medium">Razão contábil</h4>
-          <Input
-            type="search"
+          <h4 className="text-label font-medium">Razão contábil</h4>
+          <CampoDeBusca
             compact
             aria-label="Buscar no Razão"
             placeholder="Histórico, conta, lote, documento, favorecido ou valor"
@@ -354,7 +352,7 @@ export function EditorDaRevisao({ revisao, extratoInicialIds, ocupado, onRegistr
               );
             })}
             {razaoFiltrado.length === 0 && (
-              <li className="py-5 text-center text-sm text-fg-muted">
+              <li className="py-5 text-center text-ui text-fg-muted">
                 {tipoFonte === "RAZAO_APOIO" && !temApoio
                   ? "Ponha o Razão de apoio em “Arquivos da análise” para consultar FGTS, impostos ou outras contas."
                   : "Nenhum lançamento com estes filtros."}
@@ -366,7 +364,7 @@ export function EditorDaRevisao({ revisao, extratoInicialIds, ocupado, onRegistr
       </div>
 
       <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface-2 p-3">
-        <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3" aria-live="polite">
+        <dl className="grid grid-cols-1 gap-3 text-ui sm:grid-cols-3" aria-live="polite">
           <div>
             <dt className="text-micro text-fg-muted">Extrato ({selExtrato.size})</dt>
             <dd className="tabular-nums font-semibold">{moeda(totais.totalExtrato)}</dd>
@@ -381,7 +379,7 @@ export function EditorDaRevisao({ revisao, extratoInicialIds, ocupado, onRegistr
           </div>
         </dl>
         {!totais.mesmoSentido && (
-          <p role="alert" className="text-sm text-warning-fg">
+          <p role="alert" className="text-ui text-warning-fg">
             Escolha só entradas ou só saídas numa composição.
           </p>
         )}

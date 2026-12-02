@@ -4,13 +4,17 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AlertTriangle, ChevronDown, ChevronRight, FileSpreadsheet, Upload } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { Modal } from "@/components/ui/Modal";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
+import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
+import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { SemLinhas, TabelaPadrao } from "./Tabela";
 import { formatCalendarDate, formatInstantDateTime } from "@/lib/format";
 import { moeda } from "@/lib/contabil-core/tela";
 
@@ -209,17 +213,21 @@ export function ConcilPro({ empresaId, podeAgir }: Props) {
       <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-sm font-medium">Importar Razão</span>
+            {/* Os formatos aceitos, que eram um parágrafo embaixo do botão, viraram a dica do "?" (Menos texto, MEL-978). */}
+            <span className="flex items-center gap-1 text-label font-medium">
+              Importar Razão
+              <BotaoDaDica
+                rotulo="o envio do Razão"
+                dica="Aceita Excel (.xlsx ou .xls) ou PDF do Razão de fornecedores. Prefira o Excel quando o sistema contábil permitir: a leitura é exata e não usa IA."
+              />
+            </span>
             {podeAgir ? (
               <Button type="button" onClick={() => entrada.current?.click()} loading={enviando} disabled={processando}>
                 <Upload size={14} aria-hidden /> {processando ? "Processando…" : "Enviar Razão de fornecedores"}
               </Button>
             ) : (
-              <p className="text-sm text-fg-muted">Enviar o Razão é de quem opera o Contábil Core.</p>
+              <p className="text-ui text-fg-muted">Enviar o Razão é de quem opera o Contábil Core.</p>
             )}
-            <p className="text-micro text-fg-muted">
-              Aceita Excel (.xlsx ou .xls) ou PDF do Razão de fornecedores. Prefira o Excel quando o sistema contábil permitir: a leitura é exata e não usa IA.
-            </p>
             <input
               id={`${base}-arquivo`}
               ref={entrada}
@@ -235,7 +243,7 @@ export function ConcilPro({ empresaId, podeAgir }: Props) {
           </div>
           {arquivos.length > 0 && (
             <div className="flex min-w-0 flex-col gap-1">
-              <label className="text-sm font-medium" htmlFor={`${base}-escolhido`}>
+              <label className="text-label font-medium" htmlFor={`${base}-escolhido`}>
                 Arquivo analisado
               </label>
               <Select id={`${base}-escolhido`} value={arquivoId ?? ""} onChange={(e) => setEscolhido(e.target.value)}>
@@ -275,9 +283,9 @@ export function ConcilPro({ empresaId, podeAgir }: Props) {
 
       {lista.erro && <Aviso>{lista.erro}</Aviso>}
       {lista.carregando && !lista.dados ? (
-        <p className="text-sm text-fg-muted">Carregando os arquivos…</p>
+        <p className="text-ui text-fg-muted">Carregando os arquivos…</p>
       ) : !arquivos.length ? (
-        <p className="text-sm text-fg-muted">Nenhum Razão de fornecedores enviado nesta empresa.</p>
+        <p className="text-ui text-fg-muted">Nenhum Razão de fornecedores enviado nesta empresa.</p>
       ) : (
         arquivoId && <DoArquivo key={arquivoId} empresaId={empresaId} arquivoId={arquivoId} status={status.dados} erro={status.erro} />
       )}
@@ -325,7 +333,7 @@ function DoArquivo({ empresaId, arquivoId, status, erro }: { empresaId: string; 
   const divergencias = useCarga<Divergencia[]>(concluido ? q("divergencias", { arquivo: arquivoId }) : null, "divergencias");
 
   if (erro) return <Aviso>{erro}</Aviso>;
-  if (!status) return <p className="text-sm text-fg-muted">Carregando…</p>;
+  if (!status) return <p className="text-ui text-fg-muted">Carregando…</p>;
   if (status.status === "PROCESSANDO") {
     return (
       <Aviso tom="atencao">
@@ -369,34 +377,32 @@ function DoArquivo({ empresaId, arquivoId, status, erro }: { empresaId: string; 
 
       {aba === "fornecedores" ? (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-[220px] flex-1">
-              <label className="sr-only" htmlFor={`${base}-busca`}>
-                Buscar
-              </label>
-              <Input id={`${base}-busca`} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, conta…" />
-            </div>
-            <div className="w-44">
-              <label className="sr-only" htmlFor={`${base}-status`}>
-                Status
-              </label>
-              <Select id={`${base}-status`} value={filtro} onChange={(e) => setFiltro(e.target.value)}>
-                <option value="todos">Todos</option>
-                <option value="EM_ABERTO">Em aberto</option>
-                <option value="QUITADO">Quitado</option>
-                <option value="ADIANTADO">Adiantado</option>
-                <option value="SEM_MOVIMENTO">Sem movimento</option>
-              </Select>
-            </div>
-          </div>
           {fornecedores.erro && <Aviso>{fornecedores.erro}</Aviso>}
+          {/* No casco das listas (MEL-978): a busca compacta e a situação no painel do Filtros, na barra. */}
+          <CascoDaTabela
+            contagem={fornecedores.dados ? contarItens(lista.length, "fornecedor", "fornecedores") : undefined}
+            busca={<CampoDeBusca compact id={`${base}-busca`} aria-label="Buscar fornecedor" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome ou conta" className="w-64 max-w-full" />}
+            filtros={
+              <FilterButton activeCount={filtro === "todos" ? 0 : 1}>
+                <FilterButtonSection label="Situação">
+                  <Select id={`${base}-status`} compact aria-label="Situação" value={filtro} onChange={(e) => setFiltro(e.target.value)} className="w-full">
+                    <option value="todos">Todos</option>
+                    <option value="EM_ABERTO">Em aberto</option>
+                    <option value="QUITADO">Quitado</option>
+                    <option value="ADIANTADO">Adiantado</option>
+                    <option value="SEM_MOVIMENTO">Sem movimento</option>
+                  </Select>
+                </FilterButtonSection>
+              </FilterButton>
+            }
+          >
           {fornecedores.carregando && !fornecedores.dados ? (
-            <p className="text-sm text-fg-muted">Carregando os fornecedores…</p>
+            <SemLinhas>Carregando os fornecedores…</SemLinhas>
           ) : !lista.length ? (
-            <p className="text-sm text-fg-muted">Nenhum fornecedor encontrado.</p>
+            <SemLinhas>Nenhum fornecedor encontrado.</SemLinhas>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <TabelaPadrao>
+              <table className="w-full">
                 <thead>
                   <tr className={CABECALHO}>
                     <th className={TH}>Fornecedor</th>
@@ -430,18 +436,19 @@ function DoArquivo({ empresaId, arquivoId, status, erro }: { empresaId: string; 
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
+          </CascoDaTabela>
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-fg-muted">As inconsistências registradas nos fornecedores deste arquivo e ainda não resolvidas.</p>
+          <p className="text-ui text-fg-muted">As inconsistências registradas nos fornecedores deste arquivo e ainda não resolvidas.</p>
           {divergencias.erro && <Aviso>{divergencias.erro}</Aviso>}
           {!divs.length ? (
-            <p className="text-sm text-fg-muted">Nenhuma divergência registrada.</p>
+            <p className="text-ui text-fg-muted">Nenhuma divergência registrada.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <TabelaPadrao>
+              <table className="w-full">
                 <thead>
                   <tr className={CABECALHO}>
                     <th className={TH}>Tipo</th>
@@ -461,7 +468,7 @@ function DoArquivo({ empresaId, arquivoId, status, erro }: { empresaId: string; 
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
         </div>
       )}
@@ -491,7 +498,7 @@ function DoFornecedor({ empresaId, fornecedor, fechar }: { empresaId: string; fo
           </p>
           {detalhe.erro && <Aviso>{detalhe.erro}</Aviso>}
           {!d ? (
-            <p className="text-sm text-fg-muted">Carregando…</p>
+            <p className="text-ui text-fg-muted">Carregando…</p>
           ) : (
             <>
               {d.fornecedor.divergenciaMotivo && <Aviso tom="atencao">{d.fornecedor.divergenciaMotivo}</Aviso>}
@@ -516,10 +523,10 @@ function DoFornecedor({ empresaId, fornecedor, fechar }: { empresaId: string; fo
               </div>
               {aba === "pendentes" ? (
                 !d.comprasPendentes.length ? (
-                  <p className="text-sm text-fg-muted">Nenhuma compra pendente.</p>
+                  <p className="text-ui text-fg-muted">Nenhuma compra pendente.</p>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                  <TabelaPadrao>
+                    <table className="w-full">
                       <thead>
                         <tr className={CABECALHO}>
                           <th className={TH}>Data</th>
@@ -549,11 +556,11 @@ function DoFornecedor({ empresaId, fornecedor, fechar }: { empresaId: string; fo
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </TabelaPadrao>
                 )
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                <TabelaPadrao>
+                  <table className="w-full">
                     <thead>
                       <tr className={CABECALHO}>
                         <th className={TH}>Data</th>
@@ -579,7 +586,7 @@ function DoFornecedor({ empresaId, fornecedor, fechar }: { empresaId: string; fo
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TabelaPadrao>
               )}
             </>
           )}
@@ -598,9 +605,9 @@ function DaFifo({ empresaId, fornecedorId, fechar }: { empresaId: string; fornec
     <Modal open onClose={fechar} title="Conciliação FIFO — detalhe" maxWidth="max-w-3xl">
       {carga.erro && <Aviso>{carga.erro}</Aviso>}
       {carga.carregando && !carga.dados ? (
-        <p className="text-sm text-fg-muted">Carregando…</p>
+        <p className="text-ui text-fg-muted">Carregando…</p>
       ) : !itens.length ? (
-        <p className="py-6 text-center text-sm text-fg-muted">Sem compras para conciliar.</p>
+        <p className="py-6 text-center text-ui text-fg-muted">Sem compras para conciliar.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {itens.map((item, i) => (
@@ -609,7 +616,7 @@ function DaFifo({ empresaId, fornecedorId, fechar }: { empresaId: string; fornec
                 <span className="flex items-center gap-2">
                   {expandido === i ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
                   <span>
-                    <span className="block text-sm font-medium">{item.historico}</span>
+                    <span className="block text-ui font-medium">{item.historico}</span>
                     <span className="block text-micro text-fg-muted">
                       {item.numeroNf !== "—" && `NF ${item.numeroNf} · `}
                       {dia(item.dataLancamento)}
@@ -617,7 +624,7 @@ function DaFifo({ empresaId, fornecedorId, fechar }: { empresaId: string; fornec
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className="block font-mono text-sm">{moeda(item.valorTotal)}</span>
+                  <span className="block font-mono text-ui">{moeda(item.valorTotal)}</span>
                   <SeloDoStatus status={item.status} />
                 </span>
               </button>

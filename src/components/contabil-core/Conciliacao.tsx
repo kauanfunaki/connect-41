@@ -12,6 +12,8 @@ import { Selo } from "@/components/ui/Selo";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { TabelaPadrao } from "./Tabela";
 import type { GrupoConciliacaoJson, LinhaRazaoJson, RelatorioConciliacaoJson } from "@/lib/contabil-core/conciliacao/relatorio";
 import {
   agruparPorTipo,
@@ -212,7 +214,7 @@ export function Conciliacao({ empresaId, agencias, podeAgir, podeConciliar = pod
       {podeConciliar ? (
         <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4" aria-labelledby={`${base}-titulo`}>
           {/* O passo a passo do cruzamento foi para o artigo de ajuda (17/11/2026, melhoria-707). */}
-          <h2 id={`${base}-titulo`} className="text-base font-semibold">
+          <h2 id={`${base}-titulo`} className="text-section font-semibold">
             Razão × extrato
           </h2>
           <div className="grid gap-3 md:grid-cols-3 md:items-start">
@@ -223,7 +225,7 @@ export function Conciliacao({ empresaId, agencias, podeAgir, podeConciliar = pod
                 ref={razaoRef}
                 type="file"
                 accept=".xlsx,.XLSX,.xls,.XLS,.pdf,.PDF,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                className="block w-full text-sm"
+                className="block w-full text-ui"
                 onChange={(e) => {
                   setArquivo(e.target.files?.[0] ?? null);
                   mudou();
@@ -247,7 +249,7 @@ export function Conciliacao({ empresaId, agencias, podeAgir, podeConciliar = pod
                 ref={sispagRef}
                 type="file"
                 accept=".xlsx,.XLSX,.xls,.XLS,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                className="block w-full text-sm"
+                className="block w-full text-ui"
                 onChange={(e) => {
                   setSispag(e.target.files?.[0] ?? null);
                   mudou();
@@ -264,8 +266,9 @@ export function Conciliacao({ empresaId, agencias, podeAgir, podeConciliar = pod
                 <Download size={14} aria-hidden /> Baixar planilha
               </Button>
             )}
+            {/* Menos texto (MEL-978): o pré-requisito virou a dica do "?". */}
+            <BotaoDaDica rotulo="o que a conciliação pede" dica="O extrato do período precisa já estar importado nesta conta, na aba Importações." />
           </div>
-          <p className="text-micro text-fg-muted">O extrato do período precisa já estar importado nesta conta, na aba Importações.</p>
           <p aria-live="polite" className="sr-only">
             {situacao}
           </p>
@@ -278,10 +281,10 @@ export function Conciliacao({ empresaId, agencias, podeAgir, podeConciliar = pod
       ) : (
         <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4" aria-labelledby={`${base}-titulo`}>
           <div>
-            <h2 id={`${base}-titulo`} className="text-base font-semibold">
+            <h2 id={`${base}-titulo`} className="text-section font-semibold">
               Razão × extrato
             </h2>
-            <p className="text-sm text-fg-muted">
+            <p className="text-ui text-fg-muted">
               Consulte as revisões salvas da conciliação e as conferências registradas nelas. Conciliar e revisar é de quem opera o Contábil Core.
             </p>
           </div>
@@ -335,10 +338,10 @@ function Relatorio({ relatorio, somas, revisao, onRevisar }: Resposta & DaRevisa
     <>
       <section className="flex flex-col gap-3" aria-label="Resumo da conciliação">
         <div>
-          <h2 className="text-base font-semibold">
+          <h2 className="text-section font-semibold">
             {r.contaRazao} · {dataBr(r.periodoInicio)} a {dataBr(r.periodoFim)}
           </h2>
-          <p className="text-sm text-fg-muted">
+          <p className="text-ui text-fg-muted">
             {r.contaBancaria}
             {relatorio.sispagUsado ? " · com a consulta do SISPAG" : ""}
           </p>
@@ -378,7 +381,7 @@ function Relatorio({ relatorio, somas, revisao, onRevisar }: Resposta & DaRevisa
         )}
         {relatorio.conciliadosPorTipo.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-fg-muted">Conciliados por tipo:</span>
+            <span className="text-ui text-fg-muted">Conciliados por tipo:</span>
             {relatorio.conciliadosPorTipo.map(([tipo, n]) => (
               <Badge key={tipo} variant="success">
                 {rotuloDoGrupo(tipo)}: {NUMERO.format(n)}
@@ -405,10 +408,10 @@ function PorDia({ relatorio, dia, onDia }: { relatorio: RelatorioConciliacaoJson
     <section className="flex flex-col gap-2" aria-labelledby={`${base}-titulo`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 id={`${base}-titulo`} className="text-base font-semibold">
+          <h2 id={`${base}-titulo`} className="text-section font-semibold">
             Por dia
           </h2>
-          <p className="text-sm text-fg-muted">Escolha um dia para ver só as pendências dele.</p>
+          <p className="text-ui text-fg-muted">Escolha um dia para ver só as pendências dele.</p>
         </div>
         <Checkbox
           id={`${base}-filtro`}
@@ -418,10 +421,10 @@ function PorDia({ relatorio, dia, onDia }: { relatorio: RelatorioConciliacaoJson
         />
       </div>
       {dias.length === 0 ? (
-        <p className="text-sm text-fg-muted">Todos os dias conferem.</p>
+        <p className="text-ui text-fg-muted">Todos os dias conferem.</p>
       ) : (
-        <div className="max-h-80 overflow-auto rounded-lg border border-border">
-          <table className="w-full min-w-[560px] text-sm">
+        <TabelaPadrao className="max-h-80 overflow-y-auto">
+          <table className="w-full min-w-[560px]">
             <thead className="sticky top-0 bg-surface">
               <tr className={CABECALHO}>
                 <th className={`${TH} pl-3`}>Data</th>
@@ -468,7 +471,7 @@ function PorDia({ relatorio, dia, onDia }: { relatorio: RelatorioConciliacaoJson
               })}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
     </section>
   );
@@ -496,7 +499,7 @@ function Pendencias({
   return (
     <section className="flex flex-col gap-3" aria-labelledby={`${base}-titulo`}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 id={`${base}-titulo`} className="text-base font-semibold">
+        <h2 id={`${base}-titulo`} className="text-section font-semibold">
           Pendências
         </h2>
         {dia && (
@@ -537,7 +540,7 @@ function Pendencias({
         </div>
       )}
       {doDia.length === 0 ? (
-        <p className="text-sm text-fg-muted">
+        <p className="text-ui text-fg-muted">
           {dia
             ? `Nenhuma pendência em ${dataBr(dia)}. A diferença do dia vem de lançamento casado em outra data.`
             : "Nenhuma pendência. Razão e extrato conferem."}
@@ -545,7 +548,7 @@ function Pendencias({
       ) : (
         visiveis.map((t) => (
           <div key={t.tipo} className="flex flex-col gap-2">
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
+            <h3 className="flex items-center gap-2 text-card-title font-semibold">
               <Badge variant={VARIANTE[t.tipo] ?? "neutral"}>{t.rotulo}</Badge>
               <span className="text-fg-muted font-normal">{plural(t.pendencias.length, "pendência", "pendências")}</span>
             </h3>
@@ -605,7 +608,7 @@ function RevisaoDaPendencia({ registro, onRevisar }: DaPendencia) {
 
 function PendenciaSimples({ grupo: g, registro, onRevisar }: { grupo: GrupoConciliacaoJson } & DaPendencia) {
   return (
-    <li className="grid gap-3 rounded-lg border border-border bg-surface p-3 text-sm sm:grid-cols-[1fr_1fr_auto]">
+    <li className="grid gap-3 rounded-lg border border-border bg-surface p-3 text-ui sm:grid-cols-[1fr_1fr_auto]">
       <RevisaoDaPendencia registro={registro} onRevisar={onRevisar} />
       <div className="flex flex-col gap-2">
         <p className="text-micro uppercase tracking-wide text-fg-muted">Razão</p>
@@ -658,7 +661,7 @@ function Lote({ grupo: g, somas, registro, onRevisar }: { grupo: GrupoConciliaca
     .filter(({ indice }) => escolhido === null || (composicao !== null && composicao.criterio !== "sem_vinculo" && composicao.razaoIndices.includes(indice)));
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 text-sm">
+    <li className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-3 text-ui">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="tabular-nums">{dataBr(data)}</span>
         <span className={`tabular-nums whitespace-nowrap font-semibold ${valorZerado(g.diferenca) ? "" : "text-warning-fg"}`}>Diferença {moeda(g.diferenca)}</span>
@@ -807,17 +810,17 @@ function AplicacaoNaoConferida({ linhas }: { linhas: LinhaRazaoJson[] }) {
   return (
     <section className="flex flex-col gap-2" aria-labelledby={`${base}-titulo`}>
       <div>
-        <h2 id={`${base}-titulo`} className="text-base font-semibold">
+        <h2 id={`${base}-titulo`} className="text-section font-semibold">
           Aplicação automática não conferida ({linhas.length})
         </h2>
-        <p className="text-sm text-fg-muted">
+        <p className="text-ui text-fg-muted">
           O extrato importado não traz estes lançamentos do Razão. Eles ficam fora das pendências: confira no extrato consolidado ou no relatório
           de aplicações do banco.
         </p>
       </div>
-      <Accordion classeDoCabecalho="text-sm text-fg-muted hover:text-fg" titulo="Ver os lançamentos">
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
+      <Accordion classeDoCabecalho="text-ui text-fg-muted hover:text-fg" titulo="Ver os lançamentos">
+        <TabelaPadrao className="mt-3">
+          <table className="w-full min-w-[640px]">
             <thead>
               <tr className={CABECALHO}>
                 <th className={TH}>Data</th>
@@ -839,7 +842,7 @@ function AplicacaoNaoConferida({ linhas }: { linhas: LinhaRazaoJson[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       </Accordion>
     </section>
   );

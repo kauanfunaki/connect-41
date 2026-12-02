@@ -100,7 +100,7 @@ export function ImportarCadastro({ tipo, empresaId, agencias }: { tipo: keyof ty
 
   return (
     <>
-      <Button type="button" variant="secondary" onClick={() => setAberto(true)}>
+      <Button type="button" size="sm" variant="secondary" onClick={() => setAberto(true)}>
         <FileSpreadsheet size={14} aria-hidden /> {textos.botao}
       </Button>
       <Modal open={aberto} onClose={fechar} title={textos.titulo} maxWidth="max-w-5xl">
@@ -108,7 +108,7 @@ export function ImportarCadastro({ tipo, empresaId, agencias }: { tipo: keyof ty
           {!previa && !plano && (
             <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <CampoForm label={textos.arquivo} htmlFor={`${base}-arq`} required>
-                <input id={`${base}-arq`} ref={arquivoRef} type="file" accept={textos.aceita} className="block w-full text-sm" />
+                <input id={`${base}-arq`} ref={arquivoRef} type="file" accept={textos.aceita} className="block w-full text-ui" />
               </CampoForm>
               {tipo === "regras" ? (
                 <CampoForm label="Banco das regras" htmlFor={`${base}-banco`} dica="A escolha vale para todas as linhas.">
@@ -137,7 +137,7 @@ export function ImportarCadastro({ tipo, empresaId, agencias }: { tipo: keyof ty
 
           {previa && (
             <>
-              <p className="text-sm">
+              <p className="text-ui">
                 {previa.totalLinhas} linha(s): <strong>{previa.prontas} pronta(s)</strong>, {previa.duplicadas} já existe(m), {previa.conflitos} em conflito,{" "}
                 {previa.invalidas} inválida(s). Só as prontas entram.
               </p>
@@ -151,7 +151,7 @@ export function ImportarCadastro({ tipo, empresaId, agencias }: { tipo: keyof ty
                 </Aviso>
               )}
               <div className="max-h-[50vh] overflow-auto">
-                <table className="w-full min-w-[760px] text-sm">
+                <table className="w-full min-w-[760px] text-ui">
                   <thead>
                     <tr className="border-b border-border text-left text-fg-muted">
                       <th className="py-2 pr-3 font-medium">Linha</th>
@@ -201,7 +201,7 @@ export function ImportarCadastro({ tipo, empresaId, agencias }: { tipo: keyof ty
                 </p>
               </Aviso>
               {plano.erros.length > 0 && (
-                <ul className="max-h-[40vh] overflow-auto text-sm">
+                <ul className="max-h-[40vh] overflow-auto text-ui">
                   {plano.erros.map((e, k) => (
                     <li key={k} className="border-b border-border/60 py-1">
                       Linha {e.linha}
