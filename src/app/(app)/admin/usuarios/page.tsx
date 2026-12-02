@@ -66,7 +66,6 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
     <PageContainer>
       <PageHeader
         title="Usuários"
-        subtitle={<>{users.length} usuário{users.length !== 1 ? "s" : ""} cadastrado{users.length !== 1 ? "s" : ""}</>}
         action={<>{seatCheck.allowed ? (
           <Button
             href="/admin/usuarios?novo=1"
@@ -95,6 +94,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
           name: u.name,
           email: u.email,
           roleLabel: ROLE_LABELS[u.role],
+          role: u.role,
           active: u.active,
           sectors: u.sectors.map((s) => ({
             code: s.sectorCode,

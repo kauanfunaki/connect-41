@@ -9,9 +9,13 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
-import { Select } from "@/components/ui/Select";
 import { Selo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
+import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { CABECALHO, SemLinhas, TabelaPadrao } from "./Tabela";
 import { formatCalendarDate } from "@/lib/format";
 import { moeda } from "@/lib/contabil-core/tela";
 import type { TransacaoParaAssociar } from "@/lib/contabil-core/notas/telaDasNotas";
@@ -66,7 +70,6 @@ const dataDoPagamento = (iso: string | null) => (iso ? formatCalendarDate(new Da
 type Props = { empresaId: string; podeAgir: boolean };
 
 export function Comprovantes({ empresaId, podeAgir }: Props) {
-  const base = useId();
   const toast = useToast();
   const arquivoRef = useRef<HTMLInputElement>(null);
   const arrastando = useRef(0);
@@ -161,7 +164,7 @@ export function Comprovantes({ empresaId, podeAgir }: Props) {
     <div className="relative flex flex-col gap-4" {...arrastar}>
       {sobre && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-lg border-2 border-dashed border-brand bg-surface/90">
-          <p className="flex flex-col items-center gap-1 text-center text-sm font-medium">
+          <p className="flex flex-col items-center gap-1 text-center text-label font-medium">
             <FileUp size={28} aria-hidden className="text-brand" />
             Solte os comprovantes aqui
             <span className="text-micro font-normal text-fg-muted">PDF, PNG ou JPG; pode soltar vários de uma vez</span>
@@ -169,14 +172,31 @@ export function Comprovantes({ empresaId, podeAgir }: Props) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-fg-muted">
-          Comprovantes de pagamento ligados às transações do extrato.
-          {podeAgir && " Arraste um ou vários arquivos .pdf, .png ou .jpg para esta área para cadastrar."}
-        </p>
-        {podeAgir && (
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" onClick={() => arquivoRef.current?.click()}>
+      {/* No casco das listas (02/12/2026, MEL-978): a contagem, o filtro de situação como recorte e as ações na
+          barra. A frase de "como cadastrar" virou a dica do "?" ao lado do botão. */}
+      <section aria-label="Comprovantes" aria-busy={carregando}>
+      <CascoDaTabela
+        contagem={dados ? contarItens(total, "comprovante", "comprovantes") : undefined}
+        recortes={
+          <SegmentedControl
+            label="Situação dos comprovantes"
+            active={filtros.status || "todos"}
+            onChange={(k) => {
+              setFiltros({ status: (k === "todos" ? "" : k) as FiltrosDaTela["status"] });
+              setPagina(1);
+            }}
+            items={[
+              { key: "todos", label: "Todos" },
+              { key: "associado", label: "Associados" },
+              { key: "nao_associado", label: "Não associados" },
+            ]}
+          />
+        }
+        acoes={
+          podeAgir && (
+          <>
+            <BotaoDaDica rotulo="o cadastro" dica="Arraste um ou vários arquivos .pdf, .png ou .jpg para esta área para cadastrar." />
+            <Button type="button" size="sm" variant="secondary" onClick={() => arquivoRef.current?.click()}>
               <Upload size={14} aria-hidden /> Escolher arquivos
             </Button>
             <input
@@ -189,65 +209,31 @@ export function Comprovantes({ empresaId, podeAgir }: Props) {
               aria-label="Arquivos de comprovantes"
               onChange={(e) => abrirFila(Array.from(e.target.files ?? []))}
             />
-            <Button type="button" onClick={() => setFila([])}>
+            <Button type="button" size="sm" onClick={() => setFila([])}>
               <Plus size={14} aria-hidden /> Novo comprovante
             </Button>
-          </div>
-        )}
-      </div>
-
-      <fieldset className="flex flex-wrap items-end gap-3 rounded-lg border border-border bg-surface p-4">
-        <legend className="sr-only">Filtro dos comprovantes</legend>
-        <CampoForm label="Status" htmlFor={`${base}-status`}>
-          <Select
-            id={`${base}-status`}
-            compact
-            value={filtros.status}
-            onChange={(e) => {
-              setFiltros({ status: e.target.value as FiltrosDaTela["status"] });
-              setPagina(1);
-            }}
-          >
-            <option value="">Todos</option>
-            <option value="associado">Associados</option>
-            <option value="nao_associado">Não associados</option>
-          </Select>
-        </CampoForm>
-        {filtros.status && (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              setFiltros({ status: "" });
-              setPagina(1);
-            }}
-          >
-            Limpar filtro
-          </Button>
-        )}
-      </fieldset>
-
-      <section aria-labelledby={`${base}-titulo`} aria-busy={carregando}>
-        <h2 id={`${base}-titulo`} className="mb-2 text-base font-semibold">
-          Comprovantes {total > 0 && <span className="text-sm font-normal text-fg-muted">({total} no total)</span>}
-        </h2>
+          </>
+          )
+        }
+      >
         {lista.erro ? (
-          <Aviso>
-            {lista.erro}{" "}
-            <button type="button" className="underline" onClick={carregar}>
-              Tentar de novo
-            </button>
-          </Aviso>
+          <div className="c41-sem-linhas">
+            <Aviso>
+              {lista.erro}{" "}
+              <button type="button" className="underline" onClick={carregar}>
+                Tentar de novo
+              </button>
+            </Aviso>
+          </div>
         ) : !dados ? (
-          <p className="text-sm text-fg-muted">Carregando…</p>
+          <SemLinhas>Carregando…</SemLinhas>
         ) : dados.itens.length === 0 ? (
-          <p className="text-sm text-fg-muted">{filtros.status ? "Nenhum comprovante encontrado com esse filtro." : "Nenhum comprovante cadastrado."}</p>
+          <SemLinhas>{filtros.status ? "Nenhum comprovante encontrado com esse filtro." : "Nenhum comprovante cadastrado."}</SemLinhas>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1040px] text-sm">
+          <TabelaPadrao>
+            <table className="w-full min-w-[1040px]">
               <thead>
-                <tr className="border-b border-border text-left text-micro uppercase tracking-wide text-fg-muted">
+                <tr className={CABECALHO}>
                   <th className="py-2 pr-3 font-medium">Pagamento</th>
                   <th className="py-2 pr-3 font-medium">Favorecido</th>
                   <th className="py-2 pr-3 text-right font-medium">Valor pago</th>
@@ -281,10 +267,11 @@ export function Comprovantes({ empresaId, podeAgir }: Props) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         )}
+      </CascoDaTabela>
         {paginas > 1 && (
-          <nav className="mt-3 flex items-center gap-3 text-sm" aria-label="Páginas dos comprovantes">
+          <nav className="mt-3 flex items-center gap-3 text-ui" aria-label="Páginas dos comprovantes">
             <Button type="button" size="sm" variant="ghost" disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)}>
               Anterior
             </Button>
@@ -335,7 +322,7 @@ export function Comprovantes({ empresaId, podeAgir }: Props) {
         onCancel={() => setExcluindo(null)}
       >
         {excluindo && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-md border border-border bg-surface-2 p-3 text-sm">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-md border border-border bg-surface-2 p-3 text-ui">
             <dt className="text-fg-muted">Valor pago</dt>
             <dd className="font-medium">{moeda(excluindo.valorPago)}</dd>
             <dt className="text-fg-muted">Favorecido</dt>
@@ -472,7 +459,6 @@ function AssociarTransacao({
   onEscolher: (transacaoId: string) => void;
   onFechar: () => void;
 }) {
-  const base = useId();
   const [busca, setBusca] = useState("");
   const [estado, setEstado] = useState<{ carregando: boolean; erro: string | null; itens: TransacaoParaAssociar[] }>({ carregando: true, erro: null, itens: [] });
 
@@ -492,20 +478,18 @@ function AssociarTransacao({
   return (
     <Modal open onClose={onFechar} title="Associar a uma transação" maxWidth="max-w-lg">
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-fg-muted">
+        <p className="text-ui text-fg-muted">
           Escolha a transação pendente que corresponde ao comprovante de {moeda(comprovante.valorPago)}
           {comprovante.favorecido ? ` para ${comprovante.favorecido}` : ""}.
         </p>
-        <CampoForm label="Buscar no histórico" htmlFor={`${base}-busca`}>
-          <Input id={`${base}-busca`} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Trecho do histórico" />
-        </CampoForm>
+        <CampoDeBusca compact aria-label="Buscar no histórico" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Trecho do histórico" />
         {erro && <Aviso>{erro}</Aviso>}
         {estado.erro ? (
           <Aviso>{estado.erro}</Aviso>
         ) : estado.carregando ? (
-          <p className="text-sm text-fg-muted">Carregando…</p>
+          <p className="text-ui text-fg-muted">Carregando…</p>
         ) : estado.itens.length === 0 ? (
-          <p className="py-4 text-center text-sm text-fg-muted">Nenhuma transação pendente encontrada.</p>
+          <p className="py-4 text-center text-ui text-fg-muted">Nenhuma transação pendente encontrada.</p>
         ) : (
           <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto" aria-label="Transações pendentes">
             {estado.itens.map((t) => (
@@ -516,7 +500,7 @@ function AssociarTransacao({
                   onClick={() => onEscolher(t.id)}
                   className="w-full rounded-md border border-border p-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60"
                 >
-                  <span className="block text-sm font-medium">{t.historico || "—"}</span>
+                  <span className="block text-ui font-medium">{t.historico || "—"}</span>
                   <span className="block text-micro text-fg-muted">
                     {dataDoDia(t.data)} · {t.dc === "D" ? "Débito" : "Crédito"} · {moeda(t.valor)}
                   </span>
@@ -727,7 +711,7 @@ function NovoComprovante({ empresaId, fila, onSalvo, onFechar }: { empresaId: st
         </div>
 
         <div className="flex flex-col gap-1">
-          <p className="text-sm font-medium">Arquivo (PDF, JPG ou PNG)</p>
+          <p className="text-label font-medium">Arquivo (PDF, JPG ou PNG)</p>
           <div className="flex flex-wrap items-center gap-2">
             {!fila.length && (
               <>

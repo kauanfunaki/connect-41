@@ -2,9 +2,10 @@ import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Selo } from "@/components/ui/Selo";
 import { SectorChip } from "@/components/ui/SectorChip";
+import { SetoresDaPessoa } from "@/components/ui/SetoresDaPessoa";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 import { getPrisma } from "@/lib/prisma";
-import { isFullAccess, type AuthContext } from "@/lib/auth/context";
+import type { AuthContext } from "@/lib/auth/context";
 import { temSetorDeOrigem } from "@/lib/auth/setorDeOrigem";
 import { ROLE_LABELS } from "@/lib/roles";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
@@ -38,15 +39,16 @@ export async function AbaDasPessoas({ ctx }: { ctx: AuthContext }) {
 
   const chip = (code: string) => <SectorChip key={code} label={sectorLabel(labels, code)} color={colors[code] ?? COR_PADRAO} />;
 
-  // Quem tem acesso a todos vê "Todos os setores", e não os setores marcados no cadastro.
-  const setores = (p: Pessoa) =>
-    isFullAccess(p.role) ? (
-      <Selo tom="marca">Todos os setores</Selo>
-    ) : p.sectors.length ? (
-      p.sectors.map((s) => chip(s.sectorCode))
-    ) : (
-      <span className="text-fg-muted">—</span>
-    );
+  // Quem tem acesso a todos vê "Todos os setores", e não os setores marcados no
+  // cadastro — pelo `SetoresDaPessoa`, o mesmo chip de Usuários e da Sua conta
+  // (02/12/2026, melhoria-974; era um Selo só aqui).
+  const setores = (p: Pessoa) => (
+    <SetoresDaPessoa
+      role={p.role}
+      setores={p.sectors.map((s) => ({ code: s.sectorCode, label: sectorLabel(labels, s.sectorCode), color: colors[s.sectorCode] ?? COR_PADRAO }))}
+      semCaixa
+    />
+  );
 
   const origem = (p: Pessoa) =>
     !temSetorDeOrigem(p.role) ? (

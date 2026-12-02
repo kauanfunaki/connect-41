@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { abrirCompetencia } from "./actions";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
@@ -81,7 +82,6 @@ export default async function FolhaPage({
 
       <PageHeader
         title="Folha de pagamento"
-        subtitle={`${competencias.length} competência${competencias.length !== 1 ? "s" : ""}`}
         action={canManage ? <NovaCompetenciaDaFolha action={abrirCompetencia} companyId={companyId} /> : undefined}
       />
 
@@ -94,7 +94,8 @@ export default async function FolhaPage({
           />
         </Card>
       ) : (
-        <Card className="divide-y divide-border">
+        <CascoDaTabela contagem={contarItens(competencias.length, "competência", "competências")}>
+        <Card className="c41-casco-lista divide-y divide-border">
           {competencias.map((c) => (
             <Link
               key={c.id}
@@ -110,6 +111,7 @@ export default async function FolhaPage({
             </Link>
           ))}
         </Card>
+        </CascoDaTabela>
       )}
     </PageContainer>
   );

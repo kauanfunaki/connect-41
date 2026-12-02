@@ -2,7 +2,7 @@
 // (01/12/2026, funcionalidade-756): S-1070, S-2190, S-2231, S-2500 e S-2501.
 // Componente do servidor num arquivo próprio: a tela só o põe no lugar.
 
-import { Secao } from "@/components/dp2/Secao";
+import { Secao, SubtituloComDica } from "@/components/dp2/Secao";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoData } from "@/components/ui/CampoData";
@@ -121,8 +121,7 @@ export function EventosDeProcessos({ companyId, pessoas }: { companyId: string; 
 
         {/* S-2190 */}
         <FormularioDoDp2 acao={gerarRegistroPreliminarAction} rotulo="Gerar S-2190" rotuloEnviando="Gerando…" variante="secondary" tamanho="sm" className={GRADE}>
-          <h3 className={TITULO}>Registro preliminar do trabalhador (S-2190)</h3>
-          <p className="text-fs-2 text-fg-muted sm:col-span-2 lg:col-span-3">Para registrar a admissão no prazo quando o cadastro completo (S-2200) ainda não está pronto. Sai com CPF, nascimento, admissão, matrícula, categoria e, para empregado, o CBO, o salário e o tipo de contrato.</p>
+          <SubtituloComDica className="sm:col-span-2 lg:col-span-4" titulo="Registro preliminar do trabalhador (S-2190)" dica="Para registrar a admissão no prazo quando o cadastro completo (S-2200) ainda não está pronto. Sai com CPF, nascimento, admissão, matrícula, categoria e, para empregado, o CBO, o salário e o tipo de contrato." />
           <Pessoas id="p90-pessoa" pessoas={pessoas} />
         </FormularioDoDp2>
 
@@ -147,8 +146,7 @@ export function EventosDeProcessos({ companyId, pessoas }: { companyId: string; 
 
         {/* S-2500 */}
         <FormularioDoDp2 acao={gerarProcessoTrabalhistaAction} rotulo="Gerar S-2500" rotuloEnviando="Gerando…" variante="secondary" tamanho="sm" className={GRADE}>
-          <h3 className={TITULO}>Processo trabalhista (S-2500)</h3>
-          <p className="text-fs-2 text-fg-muted sm:col-span-2 lg:col-span-4">Para o trabalhador com vínculo no eSocial, sem mudança na admissão nem no desligamento. Reconhecimento de vínculo, mudança de datas, categoria ou unicidade contratual ainda saem pelo eSocial Web.</p>
+          <SubtituloComDica className="sm:col-span-2 lg:col-span-4" titulo="Processo trabalhista (S-2500)" dica="Para o trabalhador com vínculo no eSocial, sem mudança na admissão nem no desligamento. Reconhecimento de vínculo, mudança de datas, categoria ou unicidade contratual ainda saem pelo eSocial Web." />
           <Pessoas id="p500-pessoa" pessoas={pessoas} />
           <CampoForm label="Origem" htmlFor="p500-orig">
             <Select id="p500-orig" name="origem" defaultValue="1">
@@ -211,8 +209,7 @@ export function EventosDeProcessos({ companyId, pessoas }: { companyId: string; 
 
         {/* S-2501 */}
         <FormularioDoDp2 acao={gerarTributosDoProcessoAction} rotulo="Gerar S-2501" rotuloEnviando="Gerando…" variante="secondary" tamanho="sm" className={GRADE}>
-          <h3 className={TITULO}>Tributos do processo trabalhista (S-2501)</h3>
-          <p className="text-fs-2 text-fg-muted sm:col-span-2 lg:col-span-4">No mês do pagamento da parcela do acordo ou da sentença, depois do S-2500 do mesmo processo. Os valores vêm do cálculo do processo (Tabela 29 para as contribuições).</p>
+          <SubtituloComDica className="sm:col-span-2 lg:col-span-4" titulo="Tributos do processo trabalhista (S-2501)" dica="No mês do pagamento da parcela do acordo ou da sentença, depois do S-2500 do mesmo processo. Os valores vêm do cálculo do processo (Tabela 29 para as contribuições)." />
           <Pessoas id="p501-pessoa" pessoas={pessoas} />
           <CampoForm label="Número do processo" htmlFor="p501-nr">
             <Input id="p501-nr" name="nrProcTrab" inputMode="numeric" required />

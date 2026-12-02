@@ -7,6 +7,7 @@ import { Select } from "@/components/ui/Select";
 import { CampoData } from "@/components/ui/CampoData";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { SlideOver } from "@/components/ui/SlideOver";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { useToast } from "@/components/ui/Toast";
@@ -80,8 +81,9 @@ export function EditorDeRegra({ empresaId, mes, inicial, contas, notas, fechar }
         </div>
       </BlocoRecolhivel>
       <BlocoRecolhivel titulo={leitura?.chave === chaveDasNotas && leitura.carregando ? "Consultando notas…" : relacionadas.length + " nota(s) deste fornecedor no período"}>{leitura?.chave === chaveDasNotas && leitura.erro && <Aviso tom="atencao">{leitura.erro}</Aviso>}<ul className="mt-2 space-y-2">{relacionadas.slice(0, 50).map((n) => <li key={n.chave} className="text-helper"><Button size="xs" variant="link" href={"/documentos-fiscais/" + n.documentoId} target="_blank">{n.tipo + " " + n.numero + " · " + n.data.split("-").reverse().join("/")}</Button></li>)}</ul>{relacionadas.length > 50 && <Button variant="link" size="sm" href={"/sped-contabil?" + new URLSearchParams({ empresa: empresaId, mes, aba: "lancamentos", secao: "entradas", q: r.cnpjFornecedor, cfop: r.cfop })}>Consultar todas em Notas de entrada</Button>}</BlocoRecolhivel>
-      {erro && <Aviso tom="perigo">{erro}</Aviso>}
-      <div className="flex gap-2 sticky bottom-0 bg-surface-elevated py-3 border-t border-border"><Button type="submit" loading={pendente}>Salvar regra</Button><Button type="button" variant="secondary" disabled={pendente} onClick={fechar}>Cancelar</Button></div>
+      {/* O rodapé fixo do FormFooter, o do painel lateral (02/12/2026, melhoria-974):
+          o Salvar ia à esquerda do Cancelar e o erro ficava acima, fora da barra. */}
+      <FormFooter fixo="lateral" pending={pendente} submitLabel="Salvar regra" onCancel={fechar} erro={erro || undefined} />
     </form>
   </SlideOver>;
 }

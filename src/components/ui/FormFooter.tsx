@@ -31,13 +31,41 @@ type Props = {
    */
   submitVariant?: "primary" | "danger" | "dangerSolid";
   /**
-   * Preso no pé da tela, como barra (02/12/2026, melhoria-943): o botão fica à
-   * vista enquanto se escreve um texto longo. Encosta nas bordas da moldura do
-   * `PageContainer` (o `p-6`). Antes cada tela montava essa barra à mão, com
-   * uma margem negativa diferente.
+   * Preso no pé da área que rola, como barra (02/12/2026, melhoria-943): o
+   * botão fica à vista enquanto se escreve um texto longo. Encosta nas bordas
+   * do recipiente — `true` ou `"pagina"` para o `PageContainer` (o `p-6`),
+   * `"modal"`, `"lateral"` (SlideOver) e `"cartao"` (Card `p-4`). Antes cada
+   * tela montava essa barra à mão, com uma margem negativa diferente
+   * (melhoria-974: as cópias passaram a usar isto).
    */
-  fixo?: boolean;
+  fixo?: boolean | OndeFica;
+  /**
+   * Envio por clique, fora de um `<form>` (02/12/2026, melhoria-974): o botão
+   * principal vira `type="button"` e chama isto. Para os editores que salvam
+   * por conta própria (fluxo, roteiro, integração do GitHub).
+   */
+  onSubmit?: () => void;
 };
+
+/** O recipiente em que o rodapé fixo encosta — a margem negativa é o padding dele. */
+export type OndeFica = "pagina" | "modal" | "lateral" | "cartao";
+
+const MOLDURA_FIXA: Record<OndeFica, string> = {
+  pagina: "-mx-6 -mb-6 px-6 bg-surface",
+  modal: "-mx-5 -mb-5 px-5 bg-surface-elevated",
+  lateral: "-mx-5 -mb-4 px-5 bg-surface-elevated",
+  cartao: "-mx-4 -mb-4 px-4 rounded-b-lg bg-surface",
+};
+
+/**
+ * A moldura do rodapé fixo (02/12/2026, melhoria-974): grudado no pé da área
+ * que rola, com a linha de cima e o fundo do recipiente, de borda a borda.
+ * Exportada para a barra que não é de formulário (o pé do painel dos
+ * Honorários, com o ⋯ à esquerda) usar a mesma.
+ */
+export function molduraDoRodapeFixo(onde: OndeFica = "pagina") {
+  return `sticky bottom-0 z-10 mt-2 border-t border-border py-3 ${MOLDURA_FIXA[onde]}`;
+}
 
 // Rodapé padrão de formulário: [erro ou nota] … [Cancelar] [Salvar], à
 // direita. Antes servia só à página com link; o mesmo rodapé era repetido à
@@ -61,10 +89,14 @@ export function FormFooter({
   size = "md",
   submitVariant = "primary",
   fixo = false,
+  onSubmit,
 }: Props) {
   const moldura = fixo
-    ? "sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 border-t border-border bg-surface px-6 py-3"
+    ? molduraDoRodapeFixo(fixo === true ? "pagina" : fixo)
     : semDivisoria ? "" : "pt-4 mt-2 border-t border-border";
+  // Na barra fixa os botões ganham os 44px de toque no celular: é a ação
+  // principal da tela, sempre à mão (melhoria-974).
+  const toque = fixo ? "max-md:h-11" : undefined;
   return (
     <div
       className={`flex flex-wrap items-center justify-end gap-3 ${moldura}`.trim()}
@@ -78,15 +110,24 @@ export function FormFooter({
       ) : null}
       <EmpresaDoRegistro />
       {cancelHref !== undefined ? (
-        <Button href={cancelHref} variant="secondary" size={size}>
+        <Button href={cancelHref} variant="secondary" size={size} className={toque}>
           {cancelLabel}
         </Button>
       ) : onCancel ? (
-        <Button type="button" variant="secondary" size={size} onClick={onCancel} disabled={pending}>
+        <Button type="button" variant="secondary" size={size} onClick={onCancel} disabled={pending} className={toque}>
           {cancelLabel}
         </Button>
       ) : null}
-      <Button type="submit" variant={submitVariant} size={size} loading={pending} loadingLabel={pendingLabel} disabled={submitDisabled}>
+      <Button
+        type={onSubmit ? "button" : "submit"}
+        onClick={onSubmit}
+        variant={submitVariant}
+        size={size}
+        loading={pending}
+        loadingLabel={pendingLabel}
+        disabled={submitDisabled}
+        className={toque}
+      >
         {submitLabel}
       </Button>
     </div>
