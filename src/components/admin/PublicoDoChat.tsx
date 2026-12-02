@@ -38,7 +38,7 @@ export function PublicoDoChat({ todos, disponivel }: { todos: boolean; disponive
         />
       </div>
       <p className="text-fs-2 text-fg-muted">
-        {valor ? "Todos os usuários (menos somente leitura) veem o chat." : "Piloto: só coordenadores e administradores veem o chat."}
+        {valor ? "Todos os usuários veem o chat." : "Piloto: só coordenadores, administradores e a Diretoria veem o chat."}
       </p>
       {!disponivel && (
         <p className="text-fs-2 text-warning-fg">A configuração do chat ainda não está no banco — falta rodar a migration.</p>

@@ -18,14 +18,16 @@ export const DIAS_DE_RETENCAO = 90;
 export const MAX_CARACTERES_DA_PERGUNTA = 2_000;
 
 /**
- * Quem conta como coordenador no piloto. `READONLY` (diretoria) fica fora: o
- * chat propõe mudanças, e quem só lê não aplica nenhuma.
+ * Quem vê o chat no piloto: a coordenação, o administrador e, desde 02/12/2026
+ * (FUN-962), a Diretoria (`READONLY`). Ela ficava fora porque o chat propõe
+ * mudanças e quem só lê não aplica nenhuma; agora pergunta como qualquer um, e
+ * o "Sim, aplicar" de uma proposta cai na action da tela, que a recusa.
  */
-const COORDENADORES: ReadonlySet<UserRole> = new Set(["SUPER_ADMIN", "ADMIN", "SECTOR_ADMIN"]);
+const COORDENADORES: ReadonlySet<UserRole> = new Set(["SUPER_ADMIN", "ADMIN", "SECTOR_ADMIN", "READONLY"]);
 
 /** A pessoa vê o chat, dado o público configurado no escritório? */
 export function publicoPermite(role: UserRole, audiencia: AiChatAudience): boolean {
-  if (audiencia === "TODOS") return role !== "READONLY";
+  if (audiencia === "TODOS") return true;
   return COORDENADORES.has(role);
 }
 

@@ -15,7 +15,8 @@ export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const ctx = await getAuthContext();
   if (!ctx.userId || !ctx.tenantId) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
-  if (!(await podeNoModulo(ctx, "contabil_core", "agir"))) return NextResponse.json({ error: "Sem acesso ao Contábil Core." }, { status: 403 });
+  // Quem vê exporta (02/12/2026, FUN-962): o arquivo é o que a tela mostra; a Diretoria baixa.
+  if (!(await podeNoModulo(ctx, "contabil_core", "exportar"))) return NextResponse.json({ error: "Sem acesso ao Contábil Core." }, { status: 403 });
 
   const p = req.nextUrl.searchParams;
   const empresaId = p.get("empresa") ?? "";

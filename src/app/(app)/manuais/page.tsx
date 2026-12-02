@@ -32,7 +32,9 @@ export default async function ManuaisPage({ searchParams }: { searchParams: Prom
   if (!ctx.tenantId) notFound();
   const [{ setor: pedido }, ligado] = await Promise.all([searchParams, isModuleEnabled(ctx.tenantId, MODULE)]);
   if (!ligado) notFound();
-  const apoio = await setorDaTelaDoApoio(ctx, pedido);
+  // A Diretoria lê os manuais (02/12/2026, FUN-962): a régua de "ver" abre a
+  // tela, e `canAct` (abaixo) esconde criar, editar e excluir.
+  const apoio = await setorDaTelaDoApoio(ctx, pedido, "ver");
   if (!apoio) notFound();
   const canAct = canActOnSector(ctx, apoio.setor);
   // Excluir documento, página e capa do manual: só o administrador (13/10/2026).

@@ -30,7 +30,8 @@ export default async function FluxosPage({ searchParams }: { searchParams: Promi
   if (!ctx.tenantId) notFound();
   const [pedido, ligados] = await Promise.all([searchParams, getEnabledModuleCodes(ctx.tenantId)]);
   if (!ligados.has(MODULO_FLUXOS)) notFound();
-  const apoio = await setorDaTelaDoApoio(ctx, pedido.setor);
+  // A Diretoria lê os fluxos (02/12/2026, FUN-962): "ver" abre, `podeEditar` esconde o resto.
+  const apoio = await setorDaTelaDoApoio(ctx, pedido.setor, "ver");
   if (!apoio || !podeVerOsFluxos(ctx, apoio.setor)) notFound();
   const setor = apoio.setor;
 

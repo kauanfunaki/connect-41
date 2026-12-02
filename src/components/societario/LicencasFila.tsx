@@ -26,6 +26,8 @@ type Props = {
   orgaos: OrgaoDaLicenca[];
   /** O módulo do robô está ligado: o ⋯ do alvará oferece "Imprimir pelo robô". */
   roboLigado: boolean;
+  /** Sem ele (a Diretoria lê, 02/12/2026, FUN-962), a fila sem o ⋯ de editar, renovar e pedir ao robô. */
+  podeAgir?: boolean;
 };
 
 /** "Curitiba/PR", ou só o que o cadastro tiver. */
@@ -55,7 +57,7 @@ function prazoEmPalavras(expiresAt: Date | null, hoje: Date): string | null {
  * era a única fila do Societário, com a de exigências, que rolava de lado no
  * celular (`min-w-[920px]`).
  */
-export function LicencasFila({ linhas, hoje, filtrado, orgaos, roboLigado }: Props) {
+export function LicencasFila({ linhas, hoje, filtrado, orgaos, roboLigado, podeAgir = true }: Props) {
   if (linhas.length === 0) {
     return filtrado ? (
       <EmptyState
@@ -66,7 +68,7 @@ export function LicencasFila({ linhas, hoje, filtrado, orgaos, roboLigado }: Pro
     ) : (
       <EmptyState
         title="Nenhuma licença cadastrada"
-        description="Cadastre em “Nova licença”."
+        description={podeAgir ? "Cadastre em “Nova licença”." : undefined}
         icon={<ShieldCheck />}
       />
     );
@@ -117,9 +119,11 @@ export function LicencasFila({ linhas, hoje, filtrado, orgaos, roboLigado }: Pro
               {prazo && <InfoDoCartao>{prazo}</InfoDoCartao>}
               <PeDoCartao>
                 <Selo tom={tomDaVariante(SITUACAO_VARIANTE[situacao])}>{SITUACAO_LABEL[situacao]}</Selo>
-                <div className="ml-auto">
-                  <AcoesDaLicenca orgaos={orgaos} licenca={paraEditar(l)} />
-                </div>
+                {podeAgir && (
+                  <div className="ml-auto">
+                    <AcoesDaLicenca orgaos={orgaos} licenca={paraEditar(l)} />
+                  </div>
+                )}
               </PeDoCartao>
             </Cartao>
           );
@@ -184,9 +188,7 @@ export function LicencasFila({ linhas, hoje, filtrado, orgaos, roboLigado }: Pro
                     <td className="py-2.5 pr-3">
                       <Selo tom={tomDaVariante(SITUACAO_VARIANTE[situacao])}>{SITUACAO_LABEL[situacao]}</Selo>
                     </td>
-                    <td className="py-2.5">
-                      <AcoesDaLicenca orgaos={orgaos} licenca={paraEditar(l)} />
-                    </td>
+                    <td className="py-2.5">{podeAgir && <AcoesDaLicenca orgaos={orgaos} licenca={paraEditar(l)} />}</td>
                   </LinhaFiltravel>
                 );
               })}

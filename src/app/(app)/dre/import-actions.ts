@@ -6,7 +6,7 @@ import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
 import { lerExportDoOmie, mesesDoExport, mesDaData, ExportIlegivel, type Celula } from "@/lib/dre/omie";
-import { podeAbrirADre } from "@/lib/dre/acesso";
+import { podeAgirNaDre } from "@/lib/dre/acesso";
 import { categoriasParaCriar } from "@/lib/dre/categoriasDoImport";
 import { modeloDaEmpresa } from "@/lib/dre/modeloDaEmpresa";
 import { escopoDa, ondeDaEmpresa } from "@/lib/financeiro/planoDeContas";
@@ -53,7 +53,7 @@ const TAMANHO_MAXIMO = 8 * 1024 * 1024;
 export async function importarExportDoOmie(form: FormData): Promise<ResultadoDaImportacao> {
   const ctx = await getAuthContext();
   if (!ctx.tenantId) return { error: "Não autenticado" };
-  if (!(await podeAbrirADre(ctx))) return { error: "Sem permissão no DRE." };
+  if (!(await podeAgirNaDre(ctx))) return { error: "Sem permissão no DRE." };
   const tenantId = ctx.tenantId;
 
   const companyId = String(form.get("companyId") ?? "");

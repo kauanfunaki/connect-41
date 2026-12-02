@@ -65,7 +65,16 @@ function Formulario({ inicial, travarNcm, aoFechar }: { inicial: Rascunho; trava
  * do escritório, vale para todo produto com o NCM que não tem cClassTrib próprio.
  * Ao lado, os NCMs da empresa que ainda não têm vínculo, dos mais usados.
  */
-export function VinculosDoNcm({ vinculos, semVinculo }: { vinculos: VinculoNaTela[]; semVinculo: { ncm: string; produtos: number }[] }) {
+export function VinculosDoNcm({
+  vinculos,
+  semVinculo,
+  podeAgir = true,
+}: {
+  vinculos: VinculoNaTela[];
+  semVinculo: { ncm: string; produtos: number }[];
+  /** Sem ele (a Diretoria lê, 02/12/2026, FUN-962): os vínculos sem criar, editar nem excluir. */
+  podeAgir?: boolean;
+}) {
   const { dialog, requestConfirm } = useConfirm();
   const [editando, setEditando] = useState<{ inicial: Rascunho; travar: boolean } | null>(null);
 
@@ -81,11 +90,13 @@ export function VinculosDoNcm({ vinculos, semVinculo }: { vinculos: VinculoNaTel
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <Button size="sm" onClick={() => setEditando({ inicial: { ncm: "", cClassTrib: "", cstIbsCbs: "", observacao: "" }, travar: false })}>
-          <Plus size={13} aria-hidden /> Novo vínculo
-        </Button>
-      </div>
+      {podeAgir && (
+        <div>
+          <Button size="sm" onClick={() => setEditando({ inicial: { ncm: "", cClassTrib: "", cstIbsCbs: "", observacao: "" }, travar: false })}>
+            <Plus size={13} aria-hidden /> Novo vínculo
+          </Button>
+        </div>
+      )}
 
       {semVinculo.length > 0 && (
         <div className="rounded-lg border border-border-soft p-3 flex flex-col gap-2">
@@ -93,13 +104,19 @@ export function VinculosDoNcm({ vinculos, semVinculo }: { vinculos: VinculoNaTel
           <ul className="flex flex-wrap gap-2">
             {semVinculo.map((s) => (
               <li key={s.ncm}>
-                <Button
-                  size="xs"
-                  variant="secondary"
-                  onClick={() => setEditando({ inicial: { ncm: s.ncm, cClassTrib: "", cstIbsCbs: "", observacao: "" }, travar: true })}
-                >
-                  <Link2 size={11} aria-hidden /> {formatarNcm(s.ncm)} · {s.produtos} {s.produtos === 1 ? "produto" : "produtos"}
-                </Button>
+                {podeAgir ? (
+                  <Button
+                    size="xs"
+                    variant="secondary"
+                    onClick={() => setEditando({ inicial: { ncm: s.ncm, cClassTrib: "", cstIbsCbs: "", observacao: "" }, travar: true })}
+                  >
+                    <Link2 size={11} aria-hidden /> {formatarNcm(s.ncm)} · {s.produtos} {s.produtos === 1 ? "produto" : "produtos"}
+                  </Button>
+                ) : (
+                  <span className="text-fs-2 text-fg-secondary tabular-nums">
+                    {formatarNcm(s.ncm)} · {s.produtos} {s.produtos === 1 ? "produto" : "produtos"}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -113,7 +130,7 @@ export function VinculosDoNcm({ vinculos, semVinculo }: { vinculos: VinculoNaTel
           <table className="w-full min-w-[680px]">
             <thead>
               <tr>
-                {["NCM", "cClassTrib", "CST", "Observação", "Atualizado", ""].map((c, i) => (
+                {["NCM", "cClassTrib", "CST", "Observação", "Atualizado", ...(podeAgir ? [""] : [])].map((c, i) => (
                   <th key={i} className="px-3 py-2">
                     {c || <span className="sr-only">Ações</span>}
                   </th>
@@ -130,19 +147,21 @@ export function VinculosDoNcm({ vinculos, semVinculo }: { vinculos: VinculoNaTel
                   <td className="px-3 py-2">
                     {v.atualizadoEm} · {v.atualizadoPor}
                   </td>
-                  <td className="px-3 py-2 text-right whitespace-nowrap">
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      aria-label={`Editar o vínculo do NCM ${formatarNcm(v.ncm)}`}
-                      onClick={() => setEditando({ inicial: { ncm: v.ncm, cClassTrib: v.cClassTrib, cstIbsCbs: v.cstIbsCbs ?? "", observacao: v.observacao ?? "" }, travar: true })}
-                    >
-                      <Pencil size={12} aria-hidden />
-                    </Button>
-                    <Button size="xs" variant="ghost" aria-label={`Excluir o vínculo do NCM ${formatarNcm(v.ncm)}`} onClick={() => excluir(v)}>
-                      <Trash2 size={12} aria-hidden />
-                    </Button>
-                  </td>
+                  {podeAgir && (
+                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        aria-label={`Editar o vínculo do NCM ${formatarNcm(v.ncm)}`}
+                        onClick={() => setEditando({ inicial: { ncm: v.ncm, cClassTrib: v.cClassTrib, cstIbsCbs: v.cstIbsCbs ?? "", observacao: v.observacao ?? "" }, travar: true })}
+                      >
+                        <Pencil size={12} aria-hidden />
+                      </Button>
+                      <Button size="xs" variant="ghost" aria-label={`Excluir o vínculo do NCM ${formatarNcm(v.ncm)}`} onClick={() => excluir(v)}>
+                        <Trash2 size={12} aria-hidden />
+                      </Button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
