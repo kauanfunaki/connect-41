@@ -2,7 +2,7 @@
 
 import { useRef, useState, useActionState } from "react";
 import { Button } from "@/components/ui/Button";
-import { atualizarSmtp, testarConexaoSmtp, type SmtpConfigState } from "@/app/(app)/admin/tenant/actions";
+import { atualizarSmtp, testarConexaoSmtp, type SmtpConfigState } from "@/app/(app)/admin/integracoes/smtp-actions";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FieldGrid } from "@/components/ui/FieldGrid";

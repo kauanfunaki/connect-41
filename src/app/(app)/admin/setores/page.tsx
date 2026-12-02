@@ -22,6 +22,7 @@ import { MODULOS_DO_MENU_GERAL, MODULOS_NAS_SOLICITACOES, MODULOS_FORA_DO_MENU, 
 import { MODULOS_SPED } from "@/lib/fiscal/menu-sped";
 import { telasDoMenuDoSetor } from "@/lib/telasDoMenuDoSetor";
 import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
+import { itensDoGeralNoOlho } from "@/lib/organizarMenu";
 import { OrganizarMenu } from "@/components/admin/OrganizarMenu";
 import { salvarOrdemDoMenu, restaurarOrdemDoMenu } from "./ordem-do-menu-actions";
 import { lerOcultasDoGeral } from "@/lib/menuGeralDb";
@@ -33,8 +34,14 @@ import { alternarTelaDoGeral, restaurarMenuGeral } from "./menu-geral-actions";
 import { AgendaDoSetorForm } from "@/components/agenda/AgendaDoSetorForm";
 import { agendaDosSetores, fontesDoEscritorio } from "@/lib/agendaDoSetorServidor";
 import { agendaDosSetoresNaTela } from "@/lib/agendaDoSetor";
-import { restaurarAgendaDoSetor, salvarAgendaDoSetor } from "../../agenda/preferencias-actions";
+import { restaurarAgendaDoSetor, salvarAgendaDoSetor, salvarExpedienteDoEscritorio } from "../../agenda/preferencias-actions";
+import { ExpedienteForm } from "@/components/agenda/ExpedienteForm";
+import { EXPEDIENTE_PADRAO } from "@/lib/agendaExpediente";
+import { carregarExpedienteDoEscritorio } from "@/lib/agendaExpedienteDb";
+import { AjudaDoCampo } from "@/components/ui/CampoForm";
 import { Selo } from "@/components/ui/Selo";
+import { Badge } from "@/components/ui/Badge";
+import { SecaoRecolhivel } from "@/components/admin/SecaoRecolhivel";
 import { ManutencaoDaTela } from "@/components/admin/ManutencaoDaTela";
 import { lerTelasEmManutencao, type TelaEmManutencao } from "@/lib/manutencao/leitura";
 import { quandoNoAviso } from "@/lib/manutencao/regras";
@@ -65,7 +72,7 @@ export default async function SetoresPage({
   const { setor: setorPedido, novo, editar } = await searchParams;
 
   const prisma = getPrisma();
-  const [sectors, ocultasDoGeral, modulos, pessoasPorSetor, setoresLigados, agendas, fontesDaAgenda, manutencao] = await Promise.all([
+  const [sectors, ocultasDoGeral, modulos, pessoasPorSetor, setoresLigados, agendas, fontesDaAgenda, manutencao, expediente] = await Promise.all([
     getAllSectors(ctx.tenantId),
     lerOcultasDoGeral(ctx.tenantId),
     getTenantModuleStates(ctx.tenantId),
@@ -80,6 +87,8 @@ export default async function SetoresPage({
     fontesDoEscritorio(ctx.tenantId),
     // As telas em manutenção (13/11/2026).
     lerTelasEmManutencao(ctx.tenantId),
+    // O horário da grade da Agenda do escritório (02/12/2026, veio da tela Empresa).
+    carregarExpedienteDoEscritorio(ctx.tenantId),
   ]);
   const quantasPessoas = new Map(pessoasPorSetor.map((p) => [p.sectorCode, p._count._all]));
   const emEdicao = editar ? sectors.find((s) => s.id === editar) : undefined;
@@ -114,11 +123,12 @@ export default async function SetoresPage({
     rotulo: t.rotulo,
     descricao: t.descricao,
     visivel: !ocultas.has(t.chave),
-    observacao:
+    // Um selo curto, e o porquê na dica (02/12/2026, melhoria-944): era uma frase a mais na linha.
+    selo:
       t.modulo && !ligados.has(t.modulo)
-        ? "O módulo está desligado neste escritório (Configurações › Setores e módulos): a tela não aparece para ninguém."
+        ? { texto: "Módulo desligado", dica: "Desligado neste escritório: a tela não aparece para ninguém." }
         : t.soDentroDoSetor
-          ? "Aparece quando o setor está escolhido no alto da tela."
+          ? { texto: "Só no setor", dica: "Aparece quando o setor está escolhido no alto da tela." }
           : null,
   }));
 
@@ -134,6 +144,20 @@ export default async function SetoresPage({
       }).filter((t) => !MODULOS_SPED.has(t.code) && t.code !== MODULO_NO_LUGAR_DOS_QUADROS)
     : [];
   const ordemDoMenu = escolhido && ctx.role === "SUPER_ADMIN" ? await lerOrdemDoMenuDoSetor(ctx.tenantId, escolhido.code) : null;
+  // O Geral do setor para o olho do "Ordem no menu" (02/12/2026, melhoria-944):
+  // a regra do layout e do AppShell — módulo ligado e, nos que são de um setor
+  // só, o setor dele.
+  const doSetorLigado = (code: string) =>
+    !!escolhido && modulos.some((m) => m.code === code && m.enabled && (m.sectorCode === escolhido.code || m.sectorCodes.includes(escolhido.code)));
+  const geralDoMenu = escolhido
+    ? itensDoGeralNoOlho({
+        ligado: (code) => ligados.has(code),
+        quadros: modulos.find((m) => m.code === MODULO_NO_LUGAR_DOS_QUADROS && doSetorLigado(m.code))?.label ?? "Quadro de tarefas",
+        chamadosNoGeral: !!helpdesk?.enabled && !chamadosNoMenuDoSetor(escolhido.code, helpdesk.sectorCodes),
+        fornecedores: doSetorLigado("bpo_cadastros"),
+        calculos: doSetorLigado("dp2_calculos"),
+      })
+    : [];
 
   const doEscolhido = escolhido ? modulosDo(escolhido.code) : [];
   const ligadosDoEscolhido = doEscolhido.filter((m) => m.enabled).length;
@@ -267,32 +291,30 @@ export default async function SetoresPage({
                 <div className="divide-y divide-border border-t border-border">
                   {doEscolhido.map((m) => (
                     <div key={m.code} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
+                      {/* Uma linha só (02/12/2026, melhoria-944): a descrição do catálogo,
+                          repetida em toda linha, foi para a dica do nome; a origem e a
+                          manutenção viraram selos, com o detalhe na dica. O "Também em"
+                          saiu: o botão "Compartilhado com N" já diz. */}
                       <div className="min-w-0 flex-1 basis-64">
                         <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-fs-3 font-medium ${m.enabled ? "text-fg" : "text-fg-muted"}`}>
-                          {m.label}
-                          {m.enabled && emManutencao.has(m.code) && <Selo tom="atencao">Em manutenção</Selo>}
+                          <span data-dica={m.description}>{m.label}</span>
+                          {m.enabled && emManutencao.has(m.code) && (
+                            <span data-dica={resumoDaManutencao(emManutencao.get(m.code)!)}>
+                              <Selo tom="atencao">Em manutenção</Selo>
+                            </span>
+                          )}
+                          {m.sectorCode !== escolhido?.code ? (
+                            <span data-dica={`Compartilhado por ${rotuloDo(m.sectorCode)}: liga, desliga e move lá`}>
+                              <Badge variant="neutral">De {rotuloDo(m.sectorCode)}</Badge>
+                            </span>
+                          ) : (
+                            m.sectorCode !== m.catalogSectorCode && (
+                              <span data-dica={`Movido de ${rotuloDo(m.catalogSectorCode)}`}>
+                                <Badge variant="neutral">Veio de {rotuloDo(m.catalogSectorCode)}</Badge>
+                              </span>
+                            )
+                          )}
                         </p>
-                        <p className="text-fs-1 text-fg-muted">{m.description}</p>
-                        {m.enabled && emManutencao.has(m.code) && (
-                          <p className="text-fs-1 text-warning-fg mt-0.5">{resumoDaManutencao(emManutencao.get(m.code)!)}</p>
-                        )}
-                        {/* A origem numa linha só (25/11/2026, melhoria-820): eram até três
-                            linhas soltas embaixo da descrição. O "onde se liga, desliga e
-                            move" foi para a dica. */}
-                        {m.sectorCode !== escolhido?.code ? (
-                          <p className="text-fs-1 text-fg-muted mt-0.5">
-                            <span data-dica={`Liga, desliga e move em ${rotuloDo(m.sectorCode)}`}>Compartilhado · de {rotuloDo(m.sectorCode)}</span>
-                          </p>
-                        ) : (
-                          (m.sectorCode !== m.catalogSectorCode || m.sectorCodes.length > 1) && (
-                            <p className="text-fs-1 text-fg-muted mt-0.5">
-                              {[
-                                m.sectorCode !== m.catalogSectorCode ? `Veio de ${rotuloDo(m.catalogSectorCode)}` : null,
-                                m.sectorCodes.length > 1 ? `Também em ${m.sectorCodes.slice(1).map(rotuloDo).join(", ")}` : null,
-                              ].filter(Boolean).join(" · ")}
-                            </p>
-                          )
-                        )}
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         {/* As telas do menu Geral (Solicitações, Arquivos, Chamados) já são de todos. */}
@@ -306,26 +328,32 @@ export default async function SetoresPage({
                             action={ligarModuloAoSetor.bind(null, m.code)}
                           />
                         )}
-                        {m.sectorCode === escolhido?.code && (
-                          <>
-                            {m.enabled && (
-                              <ManutencaoDaTela
-                                nome={m.label}
-                                gravada={gravada(emManutencao.get(m.code))}
-                                disponivel={manutencao.disponivel}
-                                colocar={colocarEmManutencao.bind(null, m.code)}
-                                liberar={tirarDaManutencao.bind(null, m.code)}
-                              />
-                            )}
-                            {!m.fixedSector && <MoverModuloPara
-                              nome={m.label}
-                              destinos={ativos
-                                .filter((s) => s.code !== m.sectorCode)
-                                .map((s) => ({ value: s.code, label: s.label, cor: s.color }))}
-                              action={transferirModulo.bind(null, m.code)}
-                            />}
-                            <ToggleModuleButton action={alternarModulo.bind(null, m.code, !m.enabled)} enabled={m.enabled} nome={m.label} />
-                          </>
+                        {m.sectorCode === escolhido?.code && !m.fixedSector && (
+                          <MoverModuloPara
+                            nome={m.label}
+                            destinos={ativos
+                              .filter((s) => s.code !== m.sectorCode)
+                              .map((s) => ({ value: s.code, label: s.label, cor: s.color }))}
+                            action={transferirModulo.bind(null, m.code)}
+                          />
+                        )}
+                        {/* Manutenção em toda linha, sempre no mesmo lugar, junto do
+                            interruptor (02/12/2026, melhoria-944): toda tela tem, e vale
+                            para o escritório todo — também no setor que só usa o módulo.
+                            Desligada, fica apagada. */}
+                        <ManutencaoDaTela
+                          nome={m.label}
+                          gravada={m.enabled ? gravada(emManutencao.get(m.code)) : null}
+                          disponivel={manutencao.disponivel}
+                          desligada={!m.enabled}
+                          colocar={colocarEmManutencao.bind(null, m.code)}
+                          liberar={tirarDaManutencao.bind(null, m.code)}
+                        />
+                        {m.sectorCode === escolhido?.code ? (
+                          <ToggleModuleButton action={alternarModulo.bind(null, m.code, !m.enabled)} enabled={m.enabled} nome={m.label} />
+                        ) : (
+                          // A largura do interruptor (w-24): a chave fica na mesma coluna das outras linhas.
+                          <span aria-hidden className="w-24" />
                         )}
                       </div>
                     </div>
@@ -334,45 +362,49 @@ export default async function SetoresPage({
               )}
             </Card>
 
-            {/* Organizar menu (05/11/2026): só o Super Admin ordena. */}
+            {/* Organizar menu (05/11/2026): só o Super Admin ordena. Desde
+                02/12/2026 (melhoria-944) é o único lugar: o botão saiu do menu
+                lateral. Ordem, telas do Geral e Agenda começam recolhidas — a
+                chave por setor as fecha de novo a cada setor aberto. */}
             {ordemDoMenu && (
-              <Card className="p-5">
-                <OrganizarMenu
-                  key={escolhido.code}
-                  setor={escolhido.label}
-                  codigoDoSetor={escolhido.code}
-                  telas={telasDoMenu}
-                  ordemInicial={ordemDoMenu.ordem}
-                  personalizada={ordemDoMenu.personalizada}
-                  disponivel={ordemDoMenu.disponivel}
-                  salvar={salvarOrdemDoMenu.bind(null, escolhido.id)}
-                  restaurar={restaurarOrdemDoMenu.bind(null, escolhido.id)}
-                />
-              </Card>
-            )}
-
-            <Card className="p-5">
-              {/* Chave por setor: o interruptor de cada tela guarda o estado
-                  dele, e trocar de setor tem de começar do zero. */}
-              <TelasDoMenuGeral
+              <OrganizarMenu
                 key={escolhido.code}
                 setor={escolhido.label}
-                telas={telasDoGeral}
-                personalizado={(ocultasDoGeral.porSetor[escolhido.code]?.length ?? 0) + (ocultasDoGeral.visiveisPorSetor[escolhido.code]?.length ?? 0) > 0}
-                disponivel={ocultasDoGeral.disponivel}
-                podeEditar={podeConfigurarMenuGeral(ctx)}
-                alternar={alternarTelaDoGeral.bind(null, escolhido.id)}
-                restaurar={restaurarMenuGeral.bind(null, escolhido.id)}
+                codigoDoSetor={escolhido.code}
+                telas={telasDoMenu}
+                geral={geralDoMenu}
+                ordemInicial={ordemDoMenu.ordem}
+                personalizada={ordemDoMenu.personalizada}
+                disponivel={ordemDoMenu.disponivel}
+                salvar={salvarOrdemDoMenu.bind(null, escolhido.id)}
+                restaurar={restaurarOrdemDoMenu.bind(null, escolhido.id)}
               />
-            </Card>
+            )}
+
+            {/* Chave por setor: o interruptor de cada tela guarda o estado
+                dele, e trocar de setor tem de começar do zero. */}
+            <TelasDoMenuGeral
+              key={escolhido.code}
+              setor={escolhido.label}
+              telas={telasDoGeral}
+              personalizado={(ocultasDoGeral.porSetor[escolhido.code]?.length ?? 0) + (ocultasDoGeral.visiveisPorSetor[escolhido.code]?.length ?? 0) > 0}
+              disponivel={ocultasDoGeral.disponivel}
+              podeEditar={podeConfigurarMenuGeral(ctx)}
+              alternar={alternarTelaDoGeral.bind(null, escolhido.id)}
+              restaurar={restaurarMenuGeral.bind(null, escolhido.id)}
+            />
 
             {/* A Agenda do setor (10/11/2026, pedido do Kauan): o mesmo
-                formulário que o coordenador tem em Sua conta. */}
-            <Card as="section" aria-labelledby="agenda-do-setor-titulo" className="p-5 space-y-4">
-              {/* O que este bloco decide foi para o artigo de ajuda (17/11/2026, melhoria-707). */}
-              <h2 id="agenda-do-setor-titulo" className="text-card-title font-semibold text-fg">
-                Agenda e Meu dia
-              </h2>
+                formulário que o coordenador tem em Sua conta. O que este bloco
+                decide foi para o artigo de ajuda (17/11/2026, melhoria-707).
+                Recolhida (02/12/2026, melhoria-944); abre sozinha quando o
+                endereço vem com #horario-da-agenda. */}
+            <SecaoRecolhivel
+              key={escolhido.code}
+              titulo="Agenda e Meu dia"
+              resumo={agendaDosSetoresNaTela([escolhido], agendas.porSetor)[0]?.usaReunioes ? "Com reuniões" : "Sem reuniões"}
+              ancora="horario-da-agenda"
+            >
               <AgendaDoSetorForm
                 key={escolhido.code}
                 setores={agendaDosSetoresNaTela([escolhido], agendas.porSetor)}
@@ -381,7 +413,21 @@ export default async function SetoresPage({
                 salvar={salvarAgendaDoSetor}
                 restaurar={restaurarAgendaDoSetor}
               />
-            </Card>
+              {/* O Horário da Agenda do escritório (02/12/2026, MEL-944): saiu da
+                  tela Empresa — configuração da Agenda fica com a Agenda. Vale
+                  para todos os setores; o `id` é o destino do item do menu das
+                  configurações. */}
+              <div id="horario-da-agenda" className="scroll-mt-6 space-y-3 border-t border-border pt-4">
+                <h3 className="flex items-center gap-1.5 text-fs-3 font-semibold text-fg">
+                  Horário da Agenda · todo o escritório
+                  <AjudaDoCampo
+                    rotulo="Horário da Agenda"
+                    texto="As horas que a grade de dia e de semana da Agenda mostra, em todos os setores. Cada pessoa pode trocar pelo seu em Sua conta."
+                  />
+                </h3>
+                <ExpedienteForm action={salvarExpedienteDoEscritorio} valor={expediente ?? EXPEDIENTE_PADRAO} />
+              </div>
+            </SecaoRecolhivel>
 
             <Card as="section" aria-labelledby="pessoas-do-setor" className="p-5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">

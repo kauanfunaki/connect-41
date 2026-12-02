@@ -5,9 +5,8 @@ import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
-import { encryptSecret, decryptSecret } from "@/lib/crypto";
-import { verifySmtpConnection, type SmtpTestConfig } from "@/lib/email/sendMail";
-import { lerExpediente } from "@/lib/agendaExpediente";
+import type { Prisma } from "@/generated/prisma/client";
+import type { ManagementMode, SubscriptionStatus } from "@/generated/prisma/enums";
 import { aparenciaDoFormulario } from "@/lib/aparencia/formulario";
 import { FALTA_ATUALIZAR_O_BANCO_DA_APARENCIA } from "@/lib/aparencia/leitura";
 import { contabilistaDoFormulario, erroDoContabilista } from "@/lib/empresas/camposSped";
@@ -32,14 +31,46 @@ export async function atualizarTenant(
   // plan/active são configuração de plataforma (cobrança, suspensão) — só o suporte
   // cross-tenant (SUPER_ADMIN) altera; ADMIN do próprio tenant não deve poder se reativar.
   const data: { name: string; cnpj: string | null; plan?: string; active?: boolean } = { name, cnpj };
+  // O plano é um dos cadastrados em Planos e vai para a assinatura do escritório
+  // (02/12/2026, MEL-944): era texto livre no Tenant.plan, que nenhuma tela de
+  // cobrança lia. Sem assinatura, ela nasce aqui, como em Assinaturas.
+  let trocaDePlano: { id: string; setupFee: Prisma.Decimal; existe: boolean } | null = null;
   if (ctx.role === "SUPER_ADMIN") {
-    const plan = (form.get("plan") as string)?.trim();
-    if (plan) data.plan = plan;
     data.active = form.get("active") === "on";
+    const planId = String(form.get("planId") ?? "").trim();
+    if (planId) {
+      const [plano, assinatura] = await Promise.all([
+        prisma.subscriptionPlan.findUnique({ where: { id: planId }, select: { id: true, name: true, setupFee: true } }),
+        prisma.subscription.findUnique({ where: { tenantId: ctx.tenantId }, select: { planId: true } }),
+      ]);
+      if (!plano) return { error: "Plano não encontrado." };
+      if (assinatura?.planId !== plano.id) {
+        trocaDePlano = { id: plano.id, setupFee: plano.setupFee, existe: Boolean(assinatura) };
+        // O Tenant.plan antigo segue o nome do plano: a lista de Workspaces cai nele sem assinatura.
+        data.plan = plano.name.slice(0, 40);
+      }
+    }
   }
 
+  let assinaturaGravada: { status: SubscriptionStatus } | null = null;
+  let modo: ManagementMode | null = null;
   try {
-    await prisma.tenant.update({ where: { id: ctx.tenantId }, data });
+    const tenantId = ctx.tenantId;
+    if (trocaDePlano) {
+      const [tenant, assinatura] = await prisma.$transaction([
+        prisma.tenant.update({ where: { id: tenantId }, data, select: { managementMode: true } }),
+        prisma.subscription.upsert({
+          where: { tenantId },
+          create: { tenantId, planId: trocaDePlano.id, setupFeeAmount: trocaDePlano.setupFee },
+          update: { planId: trocaDePlano.id },
+          select: { status: true },
+        }),
+      ]);
+      assinaturaGravada = assinatura;
+      modo = tenant.managementMode;
+    } else {
+      await prisma.tenant.update({ where: { id: tenantId }, data });
+    }
   } catch (err) {
     if (isPrismaUniqueError(err)) return { error: "Já existe um tenant com este CNPJ." };
     console.error("[atualizarTenant]", err);
@@ -48,41 +79,21 @@ export async function atualizarTenant(
 
   await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "tenant.update", entityType: "Tenant", entityId: ctx.tenantId, metadata: { name } });
 
-  revalidatePath("/admin/tenant");
-  return { success: true };
-}
-
-export type ExpedienteState = { error: string } | { success: true } | null;
-
-// Horário padrão da grade da Agenda no escritório (05/10/2026). Vale para quem
-// não definiu um próprio em /configuracoes. A validação é a mesma da tela —
-// src/lib/agendaExpediente.ts —, refeita aqui porque o formulário não é
-// garantia de nada.
-export async function salvarExpedienteDoEscritorio(_prev: ExpedienteState, form: FormData): Promise<ExpedienteState> {
-  const ctx = await getAuthContext();
-  if (!ctx.tenantId) return { error: "Não autenticado" };
-  if (!isFullWrite(ctx.role)) return { error: "Sem permissão para editar o horário da Agenda do escritório." };
-
-  const lido = lerExpediente(form.get("inicio"), form.get("fim"));
-  if (!lido.ok) return { error: lido.erro };
-  const { inicio, fim } = lido.expediente;
-
-  try {
-    const prisma = getPrisma();
-    await prisma.tenantAgendaConfig.upsert({
-      where: { tenantId: ctx.tenantId },
-      create: { tenantId: ctx.tenantId, inicioHora: inicio, fimHora: fim },
-      update: { inicioHora: inicio, fimHora: fim },
+  if (trocaDePlano && assinaturaGravada) {
+    // A mesma linha de Assinaturas: o histórico da assinatura lê o plano, a situação e o modo daqui.
+    await logAudit({
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      action: trocaDePlano.existe ? "subscription.update" : "subscription.create",
+      entityType: "Subscription",
+      entityId: ctx.tenantId,
+      metadata: { planId: trocaDePlano.id, status: assinaturaGravada.status, managementMode: modo },
     });
-  } catch (err) {
-    console.error("[salvarExpedienteDoEscritorio]", err);
-    return { error: "Erro ao salvar o horário da Agenda." };
+    // O plano é o teto dos módulos: o menu de todas as telas muda junto.
+    revalidatePath("/", "layout");
+  } else {
+    revalidatePath("/admin/tenant");
   }
-
-  await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "tenant.agenda.update", entityType: "Tenant", entityId: ctx.tenantId, metadata: { inicio, fim } });
-
-  revalidatePath("/admin/tenant");
-  revalidatePath("/agenda");
   return { success: true };
 }
 
@@ -152,68 +163,4 @@ export async function salvarContabilistaPadrao(_prev: ContabilistaState, form: F
   revalidatePath("/admin/tenant");
   revalidatePath("/empresas/nova");
   return { success: true };
-}
-
-export type SmtpConfigState = { error: string } | { success: true } | null;
-
-// Senha em branco no "Salvar" mantém a senha já cadastrada (padrão comum de UI
-// pra segredos: nunca reexibe o valor, só permite trocar). No "Testar conexão"
-// o mesmo vazio é resolvido decriptando a senha já salva do tenant.
-export async function atualizarSmtp(_prev: SmtpConfigState, form: FormData): Promise<SmtpConfigState> {
-  const ctx = await getAuthContext();
-  if (!ctx.tenantId) return { error: "Não autenticado" };
-  if (!isFullWrite(ctx.role)) return { error: "Sem permissão para editar configuração de e-mail." };
-
-  const host = (form.get("host") as string)?.trim();
-  const portRaw = (form.get("port") as string)?.trim();
-  const secure = form.get("secure") === "on";
-  const username = (form.get("username") as string)?.trim();
-  const password = (form.get("password") as string) ?? "";
-  const fromName = (form.get("fromName") as string)?.trim();
-  const fromEmail = (form.get("fromEmail") as string)?.trim();
-
-  const port = Number(portRaw);
-  if (!host) return { error: "Host é obrigatório." };
-  if (!Number.isInteger(port) || port < 1 || port > 65535) return { error: "Porta inválida." };
-  if (!username) return { error: "Usuário é obrigatório." };
-  if (!fromName) return { error: "Nome de exibição é obrigatório." };
-  if (!fromEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromEmail)) return { error: "E-mail de remetente inválido." };
-
-  const prisma = getPrisma();
-  const existing = await prisma.tenantSmtpConfig.findUnique({ where: { tenantId: ctx.tenantId } });
-  if (!password && !existing) return { error: "Senha é obrigatória no primeiro cadastro." };
-
-  const passwordEnc = password ? encryptSecret(password) : existing!.passwordEnc;
-
-  try {
-    await prisma.tenantSmtpConfig.upsert({
-      where: { tenantId: ctx.tenantId },
-      create: { tenantId: ctx.tenantId, host, port, secure, username, passwordEnc, fromName, fromEmail },
-      update: { host, port, secure, username, passwordEnc, fromName, fromEmail },
-    });
-  } catch (err) {
-    console.error("[atualizarSmtp]", err);
-    return { error: "Erro ao salvar configuração de e-mail." };
-  }
-
-  await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "tenant.smtp.update", entityType: "Tenant", entityId: ctx.tenantId, metadata: { host, username, fromEmail } });
-
-  revalidatePath("/admin/tenant");
-  return { success: true };
-}
-
-export async function testarConexaoSmtp(input: Omit<SmtpTestConfig, "password"> & { password: string }): Promise<{ ok: true } | { ok: false; error: string }> {
-  const ctx = await getAuthContext();
-  if (!ctx.tenantId) return { ok: false, error: "Não autenticado" };
-  if (!isFullWrite(ctx.role)) return { ok: false, error: "Sem permissão." };
-
-  let password = input.password;
-  if (!password) {
-    const prisma = getPrisma();
-    const existing = await prisma.tenantSmtpConfig.findUnique({ where: { tenantId: ctx.tenantId } });
-    if (!existing) return { ok: false, error: "Informe a senha para testar (nenhuma senha salva ainda)." };
-    password = decryptSecret(existing.passwordEnc);
-  }
-
-  return verifySmtpConnection({ host: input.host, port: input.port, secure: input.secure, username: input.username, password });
 }

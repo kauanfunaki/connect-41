@@ -83,7 +83,7 @@ export function FaltasDoArquivo({ faltas, hrefDaEmpresa }: { faltas: GrupoDeFalt
     <div className="space-y-2">
       <p>Para gerar o EFD ICMS/IPI, complete antes:</p>
       <ul className="list-disc space-y-1 pl-5">{faltas.map((g) => <li key={g.onde}><span className="font-medium">{ONDE_NA_TELA[g.onde]}:</span> {g.itens.join(", ")}.</li>)}</ul>
-      {semContabilista && <p className="text-helper">O contabilista também pode ficar como padrão do escritório, em Administração › Dados e e-mail de envio. Ele vale para todas as empresas sem contabilista próprio.</p>}
+      {semContabilista && <p className="text-helper">O contabilista também pode ficar como padrão do escritório, em Configurações › Dados do escritório. Ele vale para todas as empresas sem contabilista próprio.</p>}
       {doCadastro && <div className="pt-1"><Button size="xs" variant="secondary" href={hrefDaEmpresa}>Abrir cadastro da empresa</Button></div>}
     </div>
   </Aviso>;
