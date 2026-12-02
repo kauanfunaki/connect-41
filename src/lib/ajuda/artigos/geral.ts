@@ -1205,6 +1205,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Use a busca para achar um chamado. Quando aparece a escolha “Buscar em”, dá para procurar pelo chamado, por quem abriu, pelo setor solicitante ou pelo responsável.",
           "Quem atende pode clicar em “Atribuídos a mim” para ver só os seus.",
           "Clique no chamado para abrir o atendimento, com a conversa, o prazo e as informações do pedido.",
+          "Clique no nome de um anexo para ver o arquivo no próprio Connect, sem baixar: imagem com zoom (botões, roda do mouse ou clique duplo) e arraste quando ampliada; PDF com as páginas e o zoom do navegador; Word e Excel para leitura. O ícone ao lado do nome, ou “Baixar” na pré-visualização, baixa o arquivo original.",
         ],
       },
       // O período de teste (26/11/2026, funcionalidade-853).

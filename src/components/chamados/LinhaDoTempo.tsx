@@ -2,6 +2,7 @@ import { AlarmClock, ArrowRightLeft, CalendarClock, CircleDot, FilePlay, Flag, F
 import { IconeDoArquivo as IconeDosArquivos } from "@/components/arquivos/IconeDoArquivo";
 import { formatInstantDateTime, formatInstantTime } from "@/lib/format";
 import { Accordion } from "@/components/ui/Accordion";
+import { AnexoComPrevia } from "./AnexoComPrevia";
 import { agruparLinha, descreverEvento, rotuloDoBloco, tamanhoDoArquivo, type AnexoDaLinha, type EventoNaLinha, type ItemDaLinha } from "@/lib/chamados/linhaDoTempo";
 
 const data = (v: Date | string) => formatInstantDateTime(new Date(v));
@@ -20,8 +21,9 @@ export function IconeDoArquivo({ nome, size = 14 }: { nome: string; size?: numbe
   if (["mp4", "webm"].includes(ext)) return <FilePlay size={size} aria-hidden className="shrink-0 text-fg-muted" />;
   return <IconeDosArquivos nome={nome} size={size} />;
 }
-export function LinkDoAnexo({ anexo }: { anexo: Pick<AnexoDaLinha, "id" | "fileName" | "sizeBytes" | "internal"> }) {
-  return <a href={`/api/chamados/anexos/${anexo.id}`} download className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-1 text-helper text-fg-secondary transition-colors hover:border-border-strong hover:text-fg focus-visible:outline-2 focus-visible:outline-brand"><IconeDoArquivo nome={anexo.fileName} /><span className="min-w-0 truncate font-medium text-brand">{anexo.fileName}</span><span className="shrink-0 text-fg-muted">{tamanhoDoArquivo(anexo.sizeBytes)}</span>{anexo.internal && <Lock size={12} aria-label="Somente a equipe" className="shrink-0 text-warning-fg" />}</a>;
+// O clique abre a pré-visualização; o ícone ao lado baixa (02/12/2026, funcionalidade-987).
+export function LinkDoAnexo({ anexo }: { anexo: Pick<AnexoDaLinha, "id" | "fileName" | "sizeBytes" | "internal" | "mimeType"> }) {
+  return <AnexoComPrevia anexo={anexo} icone={<IconeDoArquivo nome={anexo.fileName} />} tamanho={tamanhoDoArquivo(anexo.sizeBytes)} />;
 }
 
 const ICONE_DO_EVENTO: Record<string, LucideIcon> = { created: Ticket, status: ArrowRightLeft, assignees: UserPlus, participants: Users, priority: Flag, checklist: ListChecks, deadline: CalendarClock, queue: ListOrdered, reopen_requested: RotateCcw, reopen_decided: RotateCcw, sla: AlarmClock, category: Tag, details: Pencil, teste: FlaskConical };
