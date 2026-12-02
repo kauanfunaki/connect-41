@@ -3,7 +3,7 @@
 // próprio: a tela só o põe no lugar, sem crescer (com vários PRs abertos, a
 // mesma tela grande dava conflito a cada merge).
 
-import { Secao, TD, TH, TR } from "@/components/dp2/Secao";
+import { Secao, TD, TH, TR, TABELA } from "@/components/dp2/Secao";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
@@ -48,8 +48,8 @@ export async function DoencaEmAcidente({ tenantId, companyId, podeAgir }: { tena
       apoio="Quando o INSS reconhece que o afastamento por doença (motivo 03) era acidente ou doença do trabalho (01): o S-2230 sai retificado, a folha dos meses afastados passa a ter o FGTS sobre a remuneração (ao recalcular) e, no retorno, vêm 12 meses de estabilidade."
       className="mb-5"
     >
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] text-fs-3">
+      <div className={TABELA}>
+        <table className="w-full min-w-[760px]">
           <thead>
             <tr>
               <th className={TH}>Colaborador</th>

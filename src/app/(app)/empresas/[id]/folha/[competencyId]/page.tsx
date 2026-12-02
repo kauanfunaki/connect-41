@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
+import { Contador } from "@/components/ui/Contador";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { notFound } from "next/navigation";
 import { getPrisma } from "@/lib/prisma";
@@ -90,7 +91,6 @@ export default async function CompetenciaPage({
 
       <PageHeader
         title={<>{MONTH_LABEL[competencia.month - 1]}/{competencia.year} — {company.name}</>}
-        subtitle={<>{competencia.entries.length} lançamento{competencia.entries.length !== 1 ? "s" : ""}</>}
         action={<>{canManage && podeExcluir(ctx) && <DeleteButton action={deleteAction} nome={`competência ${MONTH_LABEL[competencia.month - 1]}/${competencia.year}`} />}</>}
       />
       {canManage && (
@@ -118,7 +118,11 @@ export default async function CompetenciaPage({
       )}
 
       <Card className="p-5">
-        <h2 className="text-card-title font-semibold text-fg mb-3">Lançamentos</h2>
+        {/* A contagem ao lado do título do bloco, e não no subtítulo da tela (02/12/2026, melhoria-975). */}
+        <h2 className="mb-3 flex items-center gap-2 text-card-title font-semibold text-fg">
+          Lançamentos
+          <Contador valor={competencia.entries.length} teto={999} />
+        </h2>
 
         {competencia.entries.length === 0 ? (
           <p className="text-fs-3 text-fg-muted mb-3">Nenhum lançamento ainda.</p>

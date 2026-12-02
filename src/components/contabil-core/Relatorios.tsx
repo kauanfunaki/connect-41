@@ -25,10 +25,10 @@ export function DreDaEmpresa({ r }: { r: Dre }) {
         <MetricCard label="Despesas" value={moeda(r.totalDespesas)} />
         <MetricCard label="Resultado líquido" value={moeda(r.resultadoLiquido)} tom={positivo ? "ok" : "critico"} />
       </div>
-      {r.grupos.length === 0 && <p className="text-sm text-fg-muted">Nenhum lançamento encontrado no período.</p>}
+      {r.grupos.length === 0 && <p className="text-ui text-fg-muted">Nenhum lançamento encontrado no período.</p>}
       {r.grupos.map((g) => (
         <div key={g.tipo} className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
+          <table className="w-full min-w-[720px] text-ui">
             <caption className="mb-1 text-left">
               <span className="flex items-center justify-between font-semibold">
                 <span>{g.label}</span>
@@ -63,11 +63,11 @@ export function DreDaEmpresa({ r }: { r: Dre }) {
 }
 
 export function BalanceteDaEmpresa({ r }: { r: Balancete }) {
-  if (r.linhas.length === 0) return <p className="text-sm text-fg-muted">Nenhuma conta encontrada.</p>;
+  if (r.linhas.length === 0) return <p className="text-ui text-fg-muted">Nenhuma conta encontrada.</p>;
   const traco = (v: string) => (v === "0.00" ? "—" : moeda(v));
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[900px] text-sm">
+      <table className="w-full min-w-[900px] text-ui">
         <thead>
           <tr className={CABECALHO}>
             <th className={`${TH} w-40`}>Código</th>
@@ -120,17 +120,17 @@ export function LivroCaixaDaEmpresa({ r }: { r: LivroCaixa }) {
       {r.agencias.map((a) => (
         <section key={a.agenciaId}>
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-sm font-semibold">{a.descricao}</h3>
+            <h3 className="text-card-title font-semibold">{a.descricao}</h3>
             <p className="text-micro text-fg-muted">
               Saldo inicial: <strong className="tabular-nums text-fg">{moeda(a.saldoInicial)}</strong> · Saldo final:{" "}
               <strong className={`tabular-nums ${negativo(a.saldoFinal) ? "text-danger" : "text-success-fg"}`}>{moeda(a.saldoFinal)}</strong>
             </p>
           </div>
           {a.lancamentos.length === 0 ? (
-            <p className="text-sm text-fg-muted">Sem movimentações no período.</p>
+            <p className="text-ui text-fg-muted">Sem movimentações no período.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-sm">
+              <table className="w-full min-w-[760px] text-ui">
                 <thead>
                   <tr className={CABECALHO}>
                     <th className={TH}>Data</th>

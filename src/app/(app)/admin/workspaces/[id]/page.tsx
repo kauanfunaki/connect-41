@@ -1,5 +1,4 @@
-import { Building2, KeyRound, Package, Settings2, Users } from "lucide-react";
-import { Card } from "@/components/ui/Card";
+import { Building2, Package, Settings2, Users } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { notFound } from "next/navigation";
 import { getPrisma } from "@/lib/prisma";
@@ -104,9 +103,9 @@ export default async function WorkspaceDetailPage({
       <SecaoDeConfiguracao
         titulo="Acesso de Super Admins"
         descricao="Quem de outro workspace pode ver este, sem precisar de uma conta separada."
-        icone={<KeyRound />}
       >
-        <Card className="p-5">
+        {/* O cartão é o do bloco (02/12/2026, melhoria-974): era um segundo
+            cartão na coluna da direita, com o título e o parágrafo à esquerda. */}
           {otherSuperAdmins.length === 0 ? (
             <p className="text-fs-3 text-fg-muted">Não há Super Admins em outros workspaces.</p>
           ) : (
@@ -128,7 +127,6 @@ export default async function WorkspaceDetailPage({
               })}
             </div>
           )}
-        </Card>
       </SecaoDeConfiguracao>
     </PageContainer>
   );

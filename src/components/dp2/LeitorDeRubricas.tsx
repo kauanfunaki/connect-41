@@ -9,7 +9,7 @@ import Link from "next/link";
 import { FileDropzone, type ArquivoNaFila } from "@/components/ui/FileDropzone";
 import { Selo } from "@/components/ui/Selo";
 import { Button } from "@/components/ui/Button";
-import { Secao, TD, TH, TR } from "@/components/dp2/Secao";
+import { Secao, TD, TH, TR, TABELA } from "@/components/dp2/Secao";
 import type { RubricaEsocial } from "@/lib/dp2/esocial/eventos";
 import { compararComEsocial, conferirRubrica, lerS1010, type Divergencia, type RubricaDoEsocial } from "@/lib/dp2/esocial/leitorDeRubricas";
 
@@ -17,8 +17,8 @@ type Props = { rubricas: (RubricaEsocial & { id: string })[] };
 
 function TabelaDeDivergencias({ itens, idDe }: { itens: Divergencia[]; idDe: Map<string, string> }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[620px] text-fs-3">
+    <div className={TABELA}>
+      <table className="w-full min-w-[620px]">
         <thead>
           <tr>
             <th className={TH}>Rubrica</th>
@@ -41,7 +41,7 @@ function TabelaDeDivergencias({ itens, idDe }: { itens: Divergencia[]; idDe: Map
               </td>
               <td className={TD}>{d.campo}</td>
               <td className={TD}>{d.texto}</td>
-              <td className={`${TD} text-right`}>
+              <td className={TD}>
                 <Selo tom={d.gravidade === "erro" ? "perigo" : "atencao"}>{d.gravidade === "erro" ? "Corrigir" : "Conferir"}</Selo>
               </td>
             </tr>

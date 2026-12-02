@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Undo2 } from "lucide-react";
 import { Accordion } from "@/components/ui/Accordion";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Selo } from "@/components/ui/Selo";
@@ -36,15 +37,15 @@ export function VinculosManuais({ revisao, ocupado, podeDesfazer, onDesfazer }: 
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby={`${base}-titulo`}>
-      <h3 id={`${base}-titulo`} className="text-sm font-semibold">
+      <h3 id={`${base}-titulo`} className="text-card-title font-semibold">
         Conferências registradas ({plural(ativas, "ativa", "ativas")})
       </h3>
-      {revisao.vinculos.length === 0 && <p className="text-sm text-fg-muted">Nenhuma composição manual registrada nesta análise.</p>}
+      {revisao.vinculos.length === 0 && <p className="text-ui text-fg-muted">Nenhuma composição manual registrada nesta análise.</p>}
       <ul className="flex flex-col gap-2">
         {revisao.vinculos.map((v) => {
           const ativa = v.estado === "ATIVO";
           return (
-            <li key={v.id} className="rounded-lg border border-border bg-surface p-3 text-sm">
+            <li key={v.id} className="rounded-lg border border-border bg-surface p-3 text-ui">
               <Accordion
                 classeDoCabecalho="w-full text-left"
                 titulo={
@@ -125,7 +126,13 @@ export function VinculosManuais({ revisao, ocupado, podeDesfazer, onDesfazer }: 
                       Desfeita por {informado(v.desfeitoPor)} em {quando(v.desfeitoEm)}. Motivo: {informado(v.motivoDesfazer)}
                     </p>
                   ) : !podeDesfazer ? null : desfazendo === v.id ? (
-                    <div className="flex flex-col gap-2 rounded-md border border-warning/40 p-3">
+                    <form
+                      className="flex flex-col gap-2 rounded-md border border-warning/40 p-3"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (motivo.trim()) onDesfazer(v, motivo.trim());
+                      }}
+                    >
                       <CampoForm label="Motivo para desfazer a conferência" htmlFor={`${base}-motivo-${v.id}`} required dica="O registro e o motivo continuam no histórico da revisão.">
                         <Textarea
                           id={`${base}-motivo-${v.id}`}
@@ -137,23 +144,17 @@ export function VinculosManuais({ revisao, ocupado, podeDesfazer, onDesfazer }: 
                           onChange={(e) => setMotivo(e.target.value)}
                         />
                       </CampoForm>
-                      <div className="flex flex-wrap gap-2">
-                        <Button type="button" size="sm" variant="secondary" disabled={ocupado} onClick={() => setDesfazendo(null)}>
-                          Cancelar
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="danger"
-                          disabled={!motivo.trim()}
-                          loading={ocupado}
-                          loadingLabel="Desfazendo…"
-                          onClick={() => onDesfazer(v, motivo.trim())}
-                        >
-                          Confirmar e desfazer
-                        </Button>
-                      </div>
-                    </div>
+                      <FormFooter
+                        size="sm"
+                        semDivisoria
+                        pending={ocupado}
+                        pendingLabel="Desfazendo…"
+                        submitLabel="Confirmar e desfazer"
+                        submitVariant="danger"
+                        submitDisabled={!motivo.trim()}
+                        onCancel={() => setDesfazendo(null)}
+                      />
+                    </form>
                   ) : (
                     <div>
                       <Button

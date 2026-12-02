@@ -9,6 +9,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { formatCalendarDate } from "@/lib/format";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { SITUACAO_DA_ESCALA, COR_DA_ESCALA, SeloDoDP } from "@/components/pessoas/rotulosDoDP";
 
@@ -36,7 +37,6 @@ export default async function EscalasPage() {
     <PageContainer>
       <PageHeader
         title="Escala — próximos 30 dias"
-        subtitle={<>{entries.length} lançamento{entries.length !== 1 ? "s" : ""} de escala</>}
       />
 
       {entries.length === 0 ? (
@@ -44,7 +44,7 @@ export default async function EscalasPage() {
           <EmptyState icon={<CalendarClock />} title="Nenhuma escala montada" description="Escalas montadas na ficha de cada pessoa para os próximos 30 dias aparecem aqui." />
         </Card>
       ) : (
-        <>
+        <CascoDaTabela contagem={contarItens(entries.length, "lançamento", "lançamentos")}>
           <CartoesNoCelular>
             {entries.map((e) => (
               <Link key={e.id} href={`/pessoas/${e.person.id}/escala`} className="block">
@@ -124,7 +124,7 @@ export default async function EscalasPage() {
               </table>
             </TabelaNoDesktop>
           </TabelaFiltravel>
-        </>
+        </CascoDaTabela>
       )}
     </PageContainer>
   );

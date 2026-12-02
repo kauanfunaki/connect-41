@@ -10,6 +10,7 @@ import { AcoesDoCadastro } from "@/components/empresas/AcoesDoCadastro";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
 import { BenefitCatalogForm } from "@/components/empresas/BenefitCatalogForm";
@@ -77,7 +78,6 @@ export default async function BeneficiosPage({
 
       <PageHeader
         title="Benefícios"
-        subtitle={`${beneficios.length} benefício${beneficios.length !== 1 ? "s" : ""} cadastrado${beneficios.length !== 1 ? "s" : ""} nesta empresa`}
         action={
           canManage && (
             <Button
@@ -104,7 +104,8 @@ export default async function BeneficiosPage({
           />
         </Card>
       ) : (
-        <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] divide-y divide-border">
+        <CascoDaTabela contagem={contarItens(beneficios.length, "benefício", "benefícios")}>
+        <div className="c41-casco-lista bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] divide-y divide-border">
           {beneficios.map((b) => (
             <div key={b.id} className="flex items-center justify-between gap-4 px-4 py-3">
               <div>
@@ -117,6 +118,7 @@ export default async function BeneficiosPage({
             </div>
           ))}
         </div>
+        </CascoDaTabela>
       )}
       {canManage && novo === "1" && (
         <PainelDeCadastro titulo="Novo benefício" voltarPara={listaHref}>

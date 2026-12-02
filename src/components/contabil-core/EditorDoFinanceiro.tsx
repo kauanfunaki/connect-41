@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { CampoData } from "@/components/ui/CampoData";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { Input } from "@/components/ui/Input";
+import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { Select } from "@/components/ui/Select";
 import { Selo } from "@/components/ui/Selo";
 import { Textarea } from "@/components/ui/Textarea";
@@ -202,7 +203,7 @@ export function EditorDoFinanceiro({ empresaId, analise, comparacao, onComparaca
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby={`${base}-titulo`}>
-      <h2 id={`${base}-titulo`} className="text-base font-semibold">
+      <h2 id={`${base}-titulo`} className="text-section font-semibold">
         {nomeDaComparacao(comparacao)}
       </h2>
 
@@ -221,8 +222,13 @@ export function EditorDoFinanceiro({ empresaId, analise, comparacao, onComparaca
 
       <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface-2 p-3" role="group" aria-labelledby={`${base}-filtros`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id={`${base}-filtros`} className="text-sm font-semibold">
+          {/* A regra da composição, que era um parágrafo embaixo dos filtros, virou a dica do "?" (Menos texto, MEL-978). */}
+          <h3 id={`${base}-filtros`} className="flex items-center gap-1 text-card-title font-semibold">
             {podeAgir ? "Selecionar composição manual" : "Consultar os movimentos"}
+            <BotaoDaDica
+              rotulo="a composição"
+              dica="Entradas e saídas não se misturam na mesma composição. Cada par de documentos é conferido de forma independente: o mesmo movimento pode ser conferido com o Extrato e com o SISPAG."
+            />
           </h3>
           <Checkbox
             id={`${base}-vinculados`}
@@ -316,10 +322,6 @@ export function EditorDoFinanceiro({ empresaId, analise, comparacao, onComparaca
             </Select>
           </CampoForm>
         </div>
-        <p className="text-micro text-fg-muted">
-          Entradas e saídas não se misturam na mesma composição. Cada par de documentos é conferido de forma independente: o mesmo movimento pode ser
-          conferido com o Extrato e com o SISPAG.
-        </p>
         <p className="text-micro text-fg-muted" aria-live="polite">
           {usados.financeiro.size + usados.comparacao.size === 0
             ? `Nenhum movimento conferido ainda em ${nomeDaComparacao(comparacao)}.`
@@ -338,7 +340,7 @@ export function EditorDoFinanceiro({ empresaId, analise, comparacao, onComparaca
 
       <div ref={areaRef} tabIndex={-1} aria-label="Movimentos para a conferência" className="scroll-mt-4 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
         {qtdMarcadas > 0 && (
-          <p role="status" className="mb-3 rounded-md border border-brand bg-brand/8 p-3 text-sm">
+          <p role="status" className="mb-3 rounded-md border border-brand bg-brand/8 p-3 text-ui">
             {qtdMarcadas === 1 ? "Sugestão selecionada" : `${qtdMarcadas} sugestões selecionadas`}: os movimentos estão marcados nas listas abaixo, na
             página da última marcada. Confira antes de confirmar; cada sugestão vira uma conferência própria, todas juntas ou nenhuma. Mexer num movimento à
             mão transforma a seleção numa composição manual única.
@@ -380,7 +382,7 @@ export function EditorDoFinanceiro({ empresaId, analise, comparacao, onComparaca
 
       {podeAgir && (
         <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface-2 p-3" role="group" aria-label="Resumo da seleção">
-          <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3" aria-live="polite">
+          <dl className="grid grid-cols-1 gap-3 text-ui sm:grid-cols-3" aria-live="polite">
             <div>
               <dt className="text-micro text-fg-muted">
                 {nomeBase} ({selecao.financeiro.size})
@@ -400,7 +402,7 @@ export function EditorDoFinanceiro({ empresaId, analise, comparacao, onComparaca
           </dl>
           <p className="text-micro text-fg-muted">Os valores dos documentos são comparados, não somados entre si. A seleção inclui itens marcados em outras páginas e filtros.</p>
           {!sit.totais.mesmoSentido && (
-            <p role="alert" className="text-sm text-warning-fg">
+            <p role="alert" className="text-ui text-warning-fg">
               Escolha só entradas ou só saídas numa composição.
             </p>
           )}
@@ -500,11 +502,10 @@ function PainelDeLinhas({
 
   return (
     <section className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3" aria-labelledby={`${base}-titulo`}>
-      <h3 id={`${base}-titulo`} className="text-sm font-medium">
+      <h3 id={`${base}-titulo`} className="text-label font-medium">
         {titulo}
       </h3>
-      <Input
-        type="search"
+      <CampoDeBusca
         compact
         aria-label={`Buscar em ${titulo}`}
         placeholder="Nome, histórico, documento, categoria ou valor"
@@ -557,7 +558,7 @@ function PainelDeLinhas({
               {escolhivel ? (
                 <label
                   htmlFor={id}
-                  className={`flex gap-3 rounded-md border p-3 text-sm ${escolhido ? "border-brand bg-brand/8" : "border-border"} ${travado ? "opacity-60" : "cursor-pointer hover:bg-surface-hover"}`}
+                  className={`flex gap-3 rounded-md border p-3 text-ui ${escolhido ? "border-brand bg-brand/8" : "border-border"} ${travado ? "opacity-60" : "cursor-pointer hover:bg-surface-hover"}`}
                 >
                   <span className="flex h-5 shrink-0 items-center">
                     <Checkbox id={id} checked={escolhido} disabled={travado} onChange={() => onAlternar(l.id)} />
@@ -565,12 +566,12 @@ function PainelDeLinhas({
                   {conteudo}
                 </label>
               ) : (
-                <div className="flex gap-3 rounded-md border border-border p-3 text-sm">{conteudo}</div>
+                <div className="flex gap-3 rounded-md border border-border p-3 text-ui">{conteudo}</div>
               )}
             </li>
           );
         })}
-        {linhas.length === 0 && <li className="py-8 text-center text-sm text-fg-muted">Nenhum movimento com estes filtros. Confira também os arquivos enviados.</li>}
+        {linhas.length === 0 && <li className="py-8 text-center text-ui text-fg-muted">Nenhum movimento com estes filtros. Confira também os arquivos enviados.</li>}
       </ul>
       <div className="flex flex-wrap items-center justify-between gap-2 text-micro text-fg-muted">
         <span>
@@ -652,7 +653,7 @@ function SugestoesDoFinanceiro({
     <div className="rounded-lg border border-border p-3">
       <Accordion
         abertoInicial
-        classeDoCabecalho="w-full text-left text-sm font-semibold"
+        classeDoCabecalho="w-full text-left text-card-title font-semibold"
         titulo={
           <span className="flex items-center gap-2">
             <Lightbulb size={14} aria-hidden /> Sugestões para conferência ({atual.carregando ? "…" : itens.length})
@@ -664,7 +665,7 @@ function SugestoesDoFinanceiro({
           <p className="text-micro text-fg-muted">
             Sugestões não são conferências confirmadas. Confira os documentos antes de registrar. Dá para marcar várias; cada uma vira uma conferência própria.
           </p>
-          {atual.carregando && <p className="text-sm text-fg-muted">Procurando correspondências…</p>}
+          {atual.carregando && <p className="text-ui text-fg-muted">Procurando correspondências…</p>}
           {!atual.carregando && atual.erro !== null && (
             <div className="flex flex-wrap items-center gap-2">
               <Aviso>{atual.erro}</Aviso>
@@ -682,7 +683,7 @@ function SugestoesDoFinanceiro({
               </ul>
             </Aviso>
           )}
-          {!atual.carregando && atual.erro === null && itens.length === 0 && <p className="text-sm">Nenhuma relação clara encontrada. Use a seleção manual abaixo.</p>}
+          {!atual.carregando && atual.erro === null && itens.length === 0 && <p className="text-ui">Nenhuma relação clara encontrada. Use a seleção manual abaixo.</p>}
           <ul className="flex flex-col gap-2">
             {pag.itens.map((s) => {
               const marcada = idsMarcados.has(s.id);
@@ -690,7 +691,7 @@ function SugestoesDoFinanceiro({
               return (
                 <li
                   key={s.id}
-                  className={`flex flex-col gap-2 rounded-md border p-3 text-sm sm:flex-row sm:items-start sm:justify-between ${marcada ? "border-brand bg-brand/8" : "border-border"}`}
+                  className={`flex flex-col gap-2 rounded-md border p-3 text-ui sm:flex-row sm:items-start sm:justify-between ${marcada ? "border-brand bg-brand/8" : "border-border"}`}
                 >
                   <div className="flex min-w-0 flex-col gap-1">
                     <p className="flex flex-wrap items-center gap-2">

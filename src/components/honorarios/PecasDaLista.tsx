@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { molduraDoRodapeFixo } from "@/components/ui/FormFooter";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
@@ -165,7 +166,9 @@ export function SecaoDoPainel({ rotulo, children }: { rotulo: string; children: 
 export function PeDoPainel({ menu, secundaria, principal, nome }: { menu?: (ItemDasAcoes | false | null | undefined)[]; secundaria?: AcaoPrincipal | null; principal?: AcaoPrincipal | null; nome: string }) {
   if (!secundaria && !principal && !(menu ?? []).some(Boolean)) return null;
   return (
-    <div className="sticky bottom-0 -mx-5 -mb-4 mt-2 flex items-center gap-2 border-t border-border bg-surface-elevated px-5 py-3">
+    // A moldura do rodapé fixo do FormFooter, a do painel lateral (02/12/2026,
+    // melhoria-974): a mesma barra de todas as telas.
+    <div className={`flex items-center gap-2 ${molduraDoRodapeFixo("lateral")}`}>
       {menu && <MaisAcoes itens={menu} rotulo={`Mais ações: ${nome}`} size="md" />}
       <span className="flex-1" />
       {secundaria && <BotaoDaAcao acao={secundaria} size="sm" />}

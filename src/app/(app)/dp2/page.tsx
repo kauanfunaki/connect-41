@@ -7,7 +7,7 @@ import { Selo } from "@/components/ui/Selo";
 import { Button } from "@/components/ui/Button";
 import { MesDoPainel } from "@/components/dp2/MesDoPainel";
 import { EmpresaDoPainel } from "@/components/dp2/EmpresaDoPainel";
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
@@ -120,8 +120,8 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
         />
       ) : (
         <Secao titulo={`${ordenadas.length} competência(s)`}>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-fs-3">
+          <div className={TABELA}>
+            <table className="w-full min-w-[720px]">
               <thead>
                 <tr>
                   <th className={TH}>Empresa</th>
@@ -162,8 +162,8 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
 
       {alertasDoCalculo.length > 0 && (
         <Secao titulo={`Avisos do cálculo (${alertasDoCalculo.length})`} apoio={`O que o cálculo de ${nomeDaCompetencia(ano, m)} apontou em cada pessoa.`}>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-fs-3">
+          <div className={TABELA}>
+            <table className="w-full min-w-[640px]">
               <thead>
                 <tr>
                   <th className={TH}>Empresa</th>
@@ -191,11 +191,12 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
 
       <Secao
         titulo={`Avisos de vencimento (${avisos.length})`}
-        apoio={avisos.length === 0 ? "Nada vencendo: férias, contratos por prazo, estágios e dependentes em dia." : "Férias, contratos por prazo determinado, estágios e dependentes, do vencido ao mais distante."}
+        apoio="Férias, contratos por prazo determinado, estágios e dependentes, do vencido ao mais distante."
+        detalhe={avisos.length === 0 ? "Nada vencendo" : undefined}
       >
         {avisos.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-fs-3">
+          <div className={TABELA}>
+            <table className="w-full min-w-[760px]">
               <thead>
                 <tr>
                   <th className={TH}>Colaborador</th>
@@ -256,8 +257,8 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
                 </FormularioDoDp2>
               )}
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-fs-3">
+            <div className={TABELA}>
+              <table className="w-full min-w-[640px]">
                 <thead>
                   <tr>
                     <th className={TH}>Parcela</th>
@@ -285,7 +286,7 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
                       </td>
                       <td className={TD_NUM}>{brl(x.valor)}</td>
                       <td className={`${TD} tabular-nums`}>{x.pagaEm ? `${x.pagaEm.split("-").reverse().join("/")} · ${brl(x.valorPago ?? x.valor)}` : "—"}</td>
-                      <td className={`${TD} text-right pr-0`}>
+                      <td className={TD}>
                         {podeAgir &&
                           (x.pagaEm ? (
                             <FormularioDoDp2 acao={pagarParcelaAction} rotulo="Desfazer" rotuloEnviando="Desfazendo…" variante="secondary" tamanho="sm">
