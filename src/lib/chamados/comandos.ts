@@ -9,7 +9,7 @@ import { chamadoNosDetalhes } from "@/lib/auditoria/metadados";
 import { configDoHelpdesk, exigirAbertura, exigirEscrita, exigirGestaoNo, exigirOperacao, type Contexto } from "./contexto";
 import { podeOperarNo, podeRedirecionar, podeResponder, podeVer, setorQueAtende } from "./acesso";
 import { categoriaAtual, categorias, rascunho, strings } from "./consultas";
-import { categoriaSchema, dadosSchema, dadosRascunhoSchema, validarFormulario, tituloDaDescricao, aberturaSchema, descricaoComRespostas, emTriagem, emTeste, fechado, pausado, aguardandoSolicitante, STATUS, PRIORIDADES, type Categoria, type Status, type DadosDoChamado, type RevisaoAprovada } from "./regras";
+import { categoriaSchema, dadosSchema, dadosRascunhoSchema, validarFormulario, problemasDosCampos, dadosDaCategoria, tituloDaDescricao, aberturaSchema, descricaoComRespostas, emTriagem, emTeste, fechado, pausado, aguardandoSolicitante, STATUS, PRIORIDADES, type Categoria, type Status, type DadosDoChamado, type RevisaoAprovada } from "./regras";
 import { EFEITO_DO_RETORNO, diaDoPrazo, erroDoPrazo, esperaDecisao, fimDoDia, pedidoDeTesteSchema, podeResponderTeste, prorrogacaoDoTesteSchema, retornoDoTesteSchema } from "./teste";
 import { saoPauloParts } from "@/lib/agenda";
 import { anexosDoChamado } from "./armazenamento";
@@ -133,7 +133,19 @@ export async function finalizarRascunho(c: Contexto, id: string, version: number
       if (classificaveis.some(cat => cat.id === escolhida)) revisao = a.revisao;
     } else revisao = a.revisao;
     respondidas = a.respostas.filter(r => r.resposta).length;
-    dados = dadosSchema.parse({ ...bruto, title: bruto.title || tituloDaDescricao(bruto.description), description: descricaoComRespostas(bruto.description, a.respostas), categoryId: pendente.id, tags: [] });
+    // Os campos da categoria confirmada (02/12/2026, funcionalidade-981): a
+    // revisão os pede, e a abertura confere — sem eles, a triagem mandaria o
+    // chamado para A classificar. Ficam só os desta categoria.
+    let requestData = bruto.requestData;
+    if (revisao?.categoryId) {
+      const { categoria: cat } = await categoriaAtual(tenantId, revisao.categoryId);
+      const problema = problemasDosCampos(bruto.requestData, cat.formSchema)[0];
+      if (problema) throw new Error(problema);
+      const semAnexo = cat.requiredAttachments.find(x => x.required && !d.attachments.some(an => an.attachmentKey === x.key));
+      if (semAnexo) throw new Error(`Anexe ${semAnexo.label}.`);
+      requestData = dadosDaCategoria(bruto.requestData, cat.formSchema);
+    }
+    dados = dadosSchema.parse({ ...bruto, requestData, title: bruto.title || tituloDaDescricao(bruto.description), description: descricaoComRespostas(bruto.description, a.respostas), categoryId: pendente.id, tags: [] });
   } else {
     dados = dadosSchema.parse(d.payload);
     validarFormulario(dados, (await categoriaAtual(tenantId, dados.categoryId)).categoria, d.attachments);

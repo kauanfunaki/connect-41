@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Aviso } from "@/components/ui/Aviso";
 import { Stepper } from "@/components/ui/Stepper";
 import { SeletorDeSetores } from "@/components/ui/SeletorDeSetores";
-import { Campo, CamposDoChamado, type CategoriaDaTela } from "./CamposDoChamado";
+import { Campo, CamposDaCategoria, CamposDoChamado, type CategoriaDaTela } from "./CamposDoChamado";
 import { CampoDeCategoria } from "./CampoDeCategoria";
 import { IconeDoArquivo } from "./LinhaDoTempo";
 import { FORMATOS } from "@/lib/chamados/formatos";
@@ -29,7 +29,8 @@ import { tituloDaDescricao, type DadosDoChamado, type RevisaoDaIa } from "@/lib/
 // O envio continua criando o chamado na hora, em "Aguardando triagem": a busca
 // no Orquestrador roda depois, e a triagem respeita a categoria confirmada aqui.
 
-type Anexo = { id: string; fileName: string };
+// `attachmentKey` (02/12/2026, funcionalidade-981): o anexo que a categoria pede, enviado na revisão.
+type Anexo = { id: string; fileName: string; attachmentKey?: string | null };
 type Rascunho = { id: string; version: number };
 export type RascunhoDaTela = { id: string; version: number; dados: DadosDoChamado; anexos: Anexo[] };
 
@@ -99,6 +100,9 @@ export function NovoChamado({ inicial, categorias, setores, atendem, setorPadrao
    */
   function abrir(comRevisao: boolean) {
     if (!(formulario.current?.reportValidity() ?? false)) return;
+    // O anexo que a categoria escolhida pede (02/12/2026, funcionalidade-981): o navegador não confere.
+    const semAnexo = comRevisao ? pedidaNaRevisao?.requiredAttachments.find(x => x.required && !anexos.some(a => a.attachmentKey === x.key)) : undefined;
+    if (semAnexo) { setErro(`Anexe ${semAnexo.label}.`); return; }
     // Se a IA não respondeu e a pessoa não escolheu categoria, a triagem ainda tenta classificar.
     const abertura = comRevisao ? {
       revisao: revisao || categoria ? { categoryId: categoria || null, tags: revisao?.tags ?? [] } : null,
@@ -147,13 +151,13 @@ export function NovoChamado({ inicial, categorias, setores, atendem, setorPadrao
   const classificaveis = useMemo(() => categoriasClassificaveis(categorias), [categorias]);
   const caminhoDe = (id: string) => classificaveis.some(c => c.id === id) ? caminhoDaCategoria(categorias, id) : "";
   function responder(i: number, valor: string) { setRespostas(r => r.map((x, j) => j === i ? valor : x)); }
-  function subir(file: File) {
+  function subir(file: File, chave = "") {
     void executar("Enviando arquivo…", async () => {
-      const d = await obterRascunho(), form = new FormData(); form.set("id", crypto.randomUUID()); form.set("draftId", d.id); form.set("version", String(d.version)); form.set("file", file); form.set("attachmentKey", "");
+      const d = await obterRascunho(), form = new FormData(); form.set("id", crypto.randomUUID()); form.set("draftId", d.id); form.set("version", String(d.version)); form.set("file", file); form.set("attachmentKey", chave);
       abort.current = new AbortController();
       const r = await fetch("/api/chamados/anexos", { method: "POST", body: form, signal: abort.current.signal });
       const resultado = await r.json(); if (!r.ok) throw new Error(resultado.error ?? "Falha no upload.");
-      definirRascunho({ id: d.id, version: resultado.version }); setAnexos(a => [...a, { id: resultado.id, fileName: file.name }]);
+      definirRascunho({ id: d.id, version: resultado.version }); setAnexos(a => [...a, { id: resultado.id, fileName: file.name, attachmentKey: chave || null }]);
     });
   }
   function retirar(a: Anexo) {
@@ -172,6 +176,9 @@ export function NovoChamado({ inicial, categorias, setores, atendem, setorPadrao
 
   const textoDeBusy = busy && busy !== "abrindo" && busy !== "revisando" ? busy : "";
   const sugerida = revisao?.categoryId ? caminhoDe(revisao.categoryId) : "", perguntas = revisao?.perguntas ?? [];
+  // O que a categoria escolhida pede (02/12/2026, funcionalidade-981): os campos e os anexos, antes de abrir.
+  const pedidaNaRevisao = categoria ? classificaveis.find(c => c.id === categoria) : undefined;
+  const pedeAlgo = !!pedidaNaRevisao && (pedidaNaRevisao.formSchema.length > 0 || pedidaNaRevisao.requiredAttachments.length > 0);
   return <form ref={formulario} onSubmit={e => { e.preventDefault(); if (etapa === 1) continuar(); else abrir(true); }} className="space-y-5">
     <Stepper steps={[{ label: "Pedido", status: etapa === 1 ? "current" : "done" }, { label: "Revisão", status: etapa === 2 ? "current" : "upcoming" }]} onStepClick={i => { if (i === 0 && etapa === 2 && !busy) setEtapa(1); }} />
     {etapa === 2 ? <Card className="p-5 sm:p-6">
@@ -199,6 +206,14 @@ export function NovoChamado({ inicial, categorias, setores, atendem, setorPadrao
             : revisao?.perguntaDoSetor ? <Aviso tom="info" icone={<Sparkles aria-hidden />}><p className="font-semibold">A IA ficou em dúvida sobre o setor</p><p>{revisao.perguntaDoSetor}</p><p>Escolha acima o setor que vai atender.</p></Aviso>
             : <p className="text-helper text-fg-muted">Escolha o setor que vai atender o pedido.</p>}
         </div>}
+        {pedeAlgo && pedidaNaRevisao && <section aria-labelledby="pedido-da-categoria" className="space-y-4 rounded-lg border border-border p-4">
+          <div className="space-y-1">
+            <h3 id="pedido-da-categoria" className="text-ui font-semibold text-fg">O que esta categoria pede</h3>
+            <p className="text-helper text-fg-muted">Os itens com * são obrigatórios para abrir nesta categoria. Se preferir não preencher, deixe para a equipe classificar.</p>
+          </div>
+          {pedidaNaRevisao.formSchema.length > 0 && <CamposDaCategoria campos={pedidaNaRevisao.formSchema} valores={dados.requestData} onChange={requestData => editar({ ...dados, requestData })} />}
+          {pedidaNaRevisao.requiredAttachments.map(r => <AnexoDaCategoria key={r.key} rotulo={r.label} obrigatorio={r.required} formatos={r.mime} anexo={anexos.find(a => a.attachmentKey === r.key)} busy={busy} onSubir={f => subir(f, r.key)} onRetirar={retirar} />)}
+        </section>}
         {perguntas.length > 0 && <section aria-labelledby="perguntas-da-ia" className="space-y-4 rounded-lg border border-border p-4">
           <h3 id="perguntas-da-ia" className="text-ui font-semibold text-fg">Perguntas da IA <span className="font-normal text-fg-muted">(opcional)</span></h3>
           {perguntas.map((q, i) => <div key={q.text} className="space-y-2">
@@ -236,6 +251,25 @@ export function NovoChamado({ inicial, categorias, setores, atendem, setorPadrao
       </div>
     </div>
   </form>;
+}
+
+/**
+ * Um anexo que a categoria pede (02/12/2026, funcionalidade-981), na revisão:
+ * o arquivo vai com a chave do pedido, e a triagem o reconhece. Com o arquivo
+ * enviado, a linha mostra o nome e o "Retirar".
+ */
+function AnexoDaCategoria({ rotulo, obrigatorio, formatos, anexo, busy, onSubir, onRetirar }: { rotulo: string; obrigatorio: boolean; formatos: string[]; anexo: Anexo | undefined; busy: string; onSubir: (f: File) => void; onRetirar: (a: Anexo) => void }) {
+  const seletor = useRef<HTMLInputElement>(null);
+  return <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-soft px-3 py-2">
+    <div className="min-w-0">
+      <p className="text-ui font-medium text-fg">{rotulo}{obrigatorio ? " *" : ""}</p>
+      {anexo ? <p className="flex min-w-0 items-center gap-1.5 text-helper text-fg-secondary"><IconeDoArquivo nome={anexo.fileName} /><span className="truncate">{anexo.fileName}</span></p>
+        : <p className="text-helper text-fg-muted">Nenhum arquivo enviado.</p>}
+    </div>
+    {anexo ? <Button variant="secondary" size="sm" disabled={!!busy} onClick={() => onRetirar(anexo)}><X size={14} aria-hidden />Retirar</Button>
+      : <Button variant="secondary" size="sm" disabled={!!busy} onClick={() => seletor.current?.click()}><Upload size={14} aria-hidden />Anexar</Button>}
+    <input ref={seletor} aria-label={`Anexar ${rotulo}`} type="file" accept={formatos.length ? formatos.join(",") : FORMATOS} hidden disabled={!!busy} onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) onSubir(file); }} />
+  </div>;
 }
 
 // Sem o "Tipo de evidência" (10/11/2026): a categoria só existe depois da

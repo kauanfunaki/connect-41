@@ -113,17 +113,35 @@ export function tituloDaDescricao(descricao: string) {
 /** O título ainda é o provisório (o de hoje ou o de antes de 16/11/2026), e pode dar lugar ao da IA. */
 export const ehTituloProvisorio = (titulo: string, descricao: string) => titulo === tituloDaDescricao(descricao) || titulo === tituloDaPrimeiraLinha(descricao);
 
+/**
+ * O que está errado nos campos que a categoria pede (02/12/2026,
+ * funcionalidade-981), na ordem do formulário: uma frase por campo. Vazia = os
+ * campos estão em ordem. A mesma conta vale na revisão do Novo chamado, na
+ * abertura e na Ceci, que pergunta o que faltar antes de propor o chamado.
+ */
+export function problemasDosCampos(requestData: Record<string, string>, campos: Categoria["formSchema"]): string[] {
+  const problemas: string[] = [];
+  for (const campo of campos) {
+    const valor = (requestData[campo.key] ?? "").trim();
+    if (campo.required && !valor) { problemas.push(`Preencha ${campo.label}.`); continue; }
+    if (!valor) continue;
+    if (campo.type === "email" && !z.email().safeParse(valor).success) problemas.push(`E-mail inválido em ${campo.label}.`);
+    else if (campo.type === "select" && !campo.options.includes(valor)) problemas.push(`Opção inválida em ${campo.label}.`);
+    else if (valor.length < (campo.rules.minLen ?? 0) || valor.length > (campo.rules.maxLen ?? 10000)) problemas.push(`Confira o tamanho de ${campo.label}.`);
+    else if (campo.type === "number" && (!Number.isFinite(Number(valor)) || Number(valor) < (campo.rules.min ?? -Infinity) || Number(valor) > (campo.rules.max ?? Infinity))) problemas.push(`Número inválido em ${campo.label}.`);
+  }
+  return problemas;
+}
+/** Só as respostas dos campos da categoria: o que sobrou de outra categoria escolhida antes fica de fora. */
+export function dadosDaCategoria(requestData: Record<string, string>, campos: Categoria["formSchema"]): Record<string, string> {
+  const chaves = new Set(campos.map(c => c.key));
+  return Object.fromEntries(Object.entries(requestData).filter(([chave, valor]) => chaves.has(chave) && valor.trim()));
+}
+
 export function validarFormulario(dados: DadosDoChamado, categoria: Categoria, anexos: { attachmentKey: string | null; mimeType: string }[]) {
   if (!categoria.active) throw new Error("Esta categoria está desativada.");
-  for (const campo of categoria.formSchema) {
-    const valor = (dados.requestData[campo.key] ?? "").trim();
-    if (campo.required && !valor) throw new Error(`Preencha ${campo.label}.`);
-    if (!valor) continue;
-    if (campo.type === "email" && !z.email().safeParse(valor).success) throw new Error(`E-mail inválido em ${campo.label}.`);
-    if (campo.type === "select" && !campo.options.includes(valor)) throw new Error(`Opção inválida em ${campo.label}.`);
-    if (valor.length < (campo.rules.minLen ?? 0) || valor.length > (campo.rules.maxLen ?? 10000)) throw new Error(`Confira o tamanho de ${campo.label}.`);
-    if (campo.type === "number" && (!Number.isFinite(Number(valor)) || Number(valor) < (campo.rules.min ?? -Infinity) || Number(valor) > (campo.rules.max ?? Infinity))) throw new Error(`Número inválido em ${campo.label}.`);
-  }
+  const problema = problemasDosCampos(dados.requestData, categoria.formSchema)[0];
+  if (problema) throw new Error(problema);
   for (const anexo of categoria.requiredAttachments) {
     const encontrados = anexos.filter(a => a.attachmentKey === anexo.key);
     if (anexo.required && !encontrados.length) throw new Error(`Anexe ${anexo.label}.`);

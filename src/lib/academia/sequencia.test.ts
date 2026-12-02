@@ -22,10 +22,11 @@ describe("sequenciaDeDias", () => {
     expect(sequenciaDeDias(["2026-11-05", "2026-11-06", "2026-11-09"], "2026-11-09").atual).toBe(3);
   });
 
-  it("o fim de semana feito não conta (7B: só dias de trabalho)", () => {
-    expect(sequenciaDeDias(["2026-11-06", "2026-11-07", "2026-11-08", "2026-11-09"], "2026-11-09").atual).toBe(2);
-    // Só o fim de semana feito: nenhum dia de trabalho na conta.
-    expect(sequenciaDeDias(["2026-11-07", "2026-11-08"], "2026-11-08")).toMatchObject({ atual: 0, maior: 0, feitoHoje: true });
+  it("o fim de semana feito soma (resposta do Kauan ao 7B)", () => {
+    expect(sequenciaDeDias(["2026-11-06", "2026-11-07", "2026-11-08", "2026-11-09"], "2026-11-09").atual).toBe(4);
+    expect(sequenciaDeDias(["2026-11-07", "2026-11-08"], "2026-11-08")).toMatchObject({ atual: 2, maior: 2, feitoHoje: true });
+    // Feito só no sábado, sem o domingo: o domingo não quebra.
+    expect(sequenciaDeDias(["2026-11-06", "2026-11-07", "2026-11-09"], "2026-11-09").atual).toBe(3);
   });
 
   it("um dia útil perdido na semana é perdoado", () => {
@@ -83,9 +84,9 @@ describe("sequenciaDeDias com os feriados do escritório (7B, decisão 15)", () 
     expect(sequenciaDeDias(feitos, "2026-11-23", feriados)).toMatchObject({ atual: 1, maior: 2 });
   });
 
-  it("o desafio feito no feriado não conta", () => {
+  it("o desafio feito no feriado soma (resposta do Kauan ao 7B)", () => {
     const feitos = ["2026-11-19", "2026-11-20", "2026-11-23"];
-    expect(sequenciaDeDias(feitos, "2026-11-23", feriados).atual).toBe(2);
+    expect(sequenciaDeDias(feitos, "2026-11-23", feriados).atual).toBe(3);
   });
 
   it("aceita o Map data → nome de feriadosDoEscritorio", () => {
@@ -116,10 +117,15 @@ describe("quadroDaSequencia", () => {
     expect(estado["2026-11-16"]).toBe("vazio"); // antes do primeiro desafio
     expect(estado["2026-11-17"]).toBe("feito");
     expect(estado["2026-11-18"]).toBe("perdido");
-    expect(estado["2026-11-20"]).toBe("feriado"); // feito no feriado: não conta
+    expect(estado["2026-11-20"]).toBe("feito"); // feito no feriado: soma
     expect(estado["2026-11-25"]).toBe("hoje");
     expect(estado["2026-11-26"]).toBe("vazio");
     expect(q[1].dias[4].feriado).toBe("Consciência Negra");
+  });
+
+  it("feriado sem o desafio aparece como feriado", () => {
+    const q = quadroDaSequencia(["2026-11-17"], "2026-11-25", feriados);
+    expect(q[1].dias[4]).toMatchObject({ dia: "2026-11-20", estado: "feriado", feriado: "Consciência Negra" });
   });
 
   it("hoje feito aparece como feito", () => {

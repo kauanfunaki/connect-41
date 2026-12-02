@@ -100,6 +100,7 @@ Desde 03/11/2026, toda Ceci da equipe (a de cada setor e a da Ajuda) consulta o 
 
 - **`sistemas_do_ops_center`** responde "já existe algo que faz X?", "quem cuida de Y?" e "o robô Z está funcionando?". Quem vê o Ops Center recebe a situação dos robôs (no ar, sem comunicação, desativado), os arquivos do dia e o último erro. Quem só pode abrir chamado recebe o mesmo catálogo que a triagem já mostra: itens ativos, o que fazem e o responsável.
 - **`categorias_de_chamado`** devolve as categorias folha ativas (**Grupo › Categoria**), os campos e anexos que cada uma pede e os setores de onde a pessoa pode abrir. É a mesma regra do campo Setor da tela Novo chamado (`setoresQuePodemAbrir`).
+- **Campos da categoria (02/12/2026, funcionalidade-981):** `propor_abrir_chamado` tem conferência antes do cartão (`preparar`): faltando campo obrigatório ou com resposta inválida (`problemasDosCampos`, `src/lib/chamados/regras.ts`), a proposta volta ao modelo com o que falta, e a Ceci pergunta, um por vez; categoria que pede anexo não vira cartão (a pessoa abre pela tela). Na tela Novo chamado, a revisão mostra **O que esta categoria pede** — os campos e os anexos da categoria escolhida —, e a abertura recusa a categoria confirmada sem eles; os anexos enviados ali levam a chave do pedido (`attachmentKey`), e o chamado guarda só as respostas da categoria escolhida (`dadosDaCategoria`).
 - **`propor_abrir_chamado`** não grava. Vira um cartão no chat com categoria, título, descrição, setor e prioridade. A categoria e o setor aparecem pelo nome lido do banco. O chamado só é aberto quando a pessoa clica em **Abrir chamado**. O clique chama `abrirPelaCeci`: mesmo rascunho e mesma finalização da tela, com as mesmas regras de abertura, origem, categoria, formulário e aprovação. A triagem não reclassifica, porque a categoria foi confirmada na conversa (o evento de abertura registra `origem: "ceci"`). O rascunho que a pessoa deixou aberto na tela não é descartado. Categoria com anexo obrigatório não é proposta: a Ceci manda abrir pela tela.
 
 Prompts, documentos e corpos de erro do provedor não são gravados nos logs da triagem. O histórico é dado funcional, protegido pelo acesso ao chamado. Conteúdo fornecido pelo usuário é tratado como dado não confiável, sem ferramentas, comandos ou navegação por links.
@@ -188,6 +189,8 @@ Problemas comuns:
 ## Verificações locais
 
 `npm run test:helpdesk` executa regras e contratos simulados. A suíte de integração fica pulada sem configuração explícita; nunca utiliza `DATABASE_URL` de produção.
+
+**Bateria da triagem (02/12/2026, TES-982):** `scripts/bateria-triagem.ts` passa cinco pedidos por categoria do catálogo padrão (`scripts/bateria-triagem/casos.ts`) pela classificação real da triagem (`classificar`, com os exemplos do histórico e a chave de IA do escritório) e escreve o relatório: categoria esperada × categoria da IA, taxa de acerto por categoria e os erros com a descrição usada (`montarRelatorio`, `src/lib/chamados/bateriaDaTriagem.ts`). Não abre chamado nem avisa ninguém; cada caso deixa só a execução do agente `triagem_chamados`. Roda apenas num banco cujo nome termina em `_verificacao` (outro, só com `--banco <nome>`). O modo de rodar está no cabeçalho do script.
 
 Para o banco real descartável, crie um contêiner exclusivo, sem volumes de produção:
 

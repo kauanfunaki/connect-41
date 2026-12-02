@@ -1157,7 +1157,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         passos: [
           "No Início da Academia (ou no painel do chapéu), clique em “Fazer o desafio”: é 1 minuto de digitação, com o mesmo texto para toda a equipe no dia.",
           "Uma vez por dia. Fazer o desafio conta a sua sequência de dias de trabalho; o resultado não entra no ranking do mês.",
-          "Só os dias de trabalho do escritório contam: de segunda a sexta, fora os feriados cadastrados em “Feriados” (Administração). Sábado, domingo e feriado não quebram a sequência e também não somam, mesmo com o desafio feito.",
+          "Só os dias de trabalho do escritório contam: de segunda a sexta, fora os feriados cadastrados em “Feriados” (Administração). Sábado, domingo e feriado são opcionais: com o desafio feito, somam; sem ele, não quebram a sequência.",
           "Um dia de trabalho perdido por semana é perdoado (a folga da semana). O segundo dia perdido na mesma semana zera a sequência.",
           "No Início, o quadro mostra as últimas três semanas, de segunda a sexta: feito, perdido, feriado do escritório e hoje. Passe o mouse num dia para ver a data e o nome do feriado.",
           "A partir de 2 dias seguidos, a chama com o número aparece embaixo do chapéu de formatura, no topo da tela.",
@@ -1236,6 +1236,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Escreva na “Descrição” o que você precisa, o sistema ou recurso envolvido e o que aconteceu. Escolha a prioridade e, se quiser, anexe arquivos em “Anexos”.",
           "Clique em “Continuar”. A IA lê o pedido e sugere o título e a categoria; isso costuma levar alguns segundos, e “Abrir sem esperar” abre o chamado sem a sugestão.",
           "Em “Confira antes de abrir”, ajuste o título e a categoria se precisar. Quando mais de um setor atende chamados, escolha também o “Setor que vai atender” — a IA sugere um.",
+          "Se a categoria escolhida pede informações ou anexos, eles aparecem em “O que esta categoria pede”: os marcados com * são obrigatórios para abrir nela. Pela Ceci, ela pergunta essas informações na conversa antes de preparar o chamado.",
           "Se a IA fizer perguntas, responda o que souber: ajuda a equipe a começar sem precisar perguntar. Sem resposta, o chamado abre com o que você escreveu.",
           "Clique em “Abrir chamado”. Depois, a IA confere se já existe no Orquestrador algo que faça o pedido, e você é avisado no sino.",
         ],

@@ -17,6 +17,6 @@ export default async function NovoPage({ searchParams }: { searchParams: Promise
   if (params.rascunho && !d) notFound(); if (d?.ticket) redirect(`/chamados/${d.ticket.id}`);
   const vazios: DadosDoChamado = { title: "", description: "", categoryId: "", requesterSectorCode: "", priority: "MEDIA", requestData: {}, tags: [], handlingSectorCode: "" };
   const lidos = dadosRascunhoSchema.safeParse(d?.payload);
-  const inicial: RascunhoDaTela | null = d ? { id: d.id, version: d.version, dados: lidos.success ? lidos.data : vazios, anexos: d.attachments.map(a => ({ id: a.id, fileName: a.fileName })) } : null;
+  const inicial: RascunhoDaTela | null = d ? { id: d.id, version: d.version, dados: lidos.success ? lidos.data : vazios, anexos: d.attachments.map(a => ({ id: a.id, fileName: a.fileName, attachmentKey: a.attachmentKey })) } : null;
   return <PageContainer><PageHeader title="Novo chamado" /><NovoChamado inicial={inicial} categorias={cats.map(cat => ({ ...categoriaSchema.parse(cat), id: cat.id }))} setores={setoresQuePodemAbrir(c.ctx, c.config, setores, origem).map(s => ({ code: s.code, label: s.label }))} setorPadrao={origem ?? c.ctx.activeSector ?? undefined} atendem={c.config.sectorCodes.map(code => ({ code, label: setores.find(s => s.code === code)?.label ?? code, cor: setores.find(s => s.code === code)?.color }))} /></PageContainer>;
 }
