@@ -30,11 +30,13 @@ import { atalhoPorId, avaliarAtalhos, sortearPedidos } from "./atalhos";
 import { indiceDoDesafio, sequenciaDeDias, type Sequencia } from "./sequencia";
 import { metaDaPessoa } from "./metaServidor";
 import {
-  melhorDoMes, montarMediaDosTestes, montarRanking, posicaoDe, recorteDoRanking, semQuemSaiu,
+  melhorDoMes, montarMediaDosTestes, montarRanking, numeroEmTexto, posicaoDe, recorteDoRanking, semQuemSaiu,
   type LinhaDoResultado, type PosicaoNoRanking,
 } from "./ranking";
+import { faltaParaOProximo, janelaDoGrafico, mesesDaJanela, serieDoGrafico } from "./colocacao";
 import type {
-  DesafioDeHoje, LinhaDaTela, MediaNaTela, QuestaoNaTela, RankingNaTela, ResultadoDoEnvio, ResumoDaAcademia, ResumoDoTeste, RodadaServida, TextoNaTela,
+  ColocacaoNoMes, DesafioDeHoje, GraficoDoMes, LinhaDaTela, MediaNaTela, QuestaoNaTela, RankingNaTela, ResultadoDoEnvio, ResumoDaAcademia, ResumoDoTeste,
+  RodadaServida, TextoNaTela,
 } from "./tipos";
 
 type Quem = Pick<AuthContext, "userId" | "tenantId" | "homeTenantId" | "role" | "sectors" | "subscriptionReadOnly" | "activeSector">;
@@ -63,7 +65,17 @@ const TETO_DE_LINHAS = 20_000;
 
 type Filtro = { teste: Teste; mes: string; nivel: Nivel | null; setor: string | null };
 
-async function linhasDoMes(tenantId: string, f: Filtro): Promise<LinhaDoResultado[]> {
+/**
+ * As linhas de um mês, lidas uma vez por requisição (Ajustes Gerais 7A,
+ * MEL-970): a página do ranking monta o recorte da tabela, a colocação da
+ * pessoa nos quatro testes, a média e o certificado com as mesmas leituras.
+ */
+const linhasDoMesNaRequisicao = cache((tenantId: string, teste: Teste, mes: string, nivel: Nivel | null, setor: string | null) =>
+  lerLinhasDoMes(tenantId, { teste, mes, nivel, setor }),
+);
+const linhasDoMes = (tenantId: string, f: Filtro) => linhasDoMesNaRequisicao(tenantId, f.teste, f.mes, f.nivel, f.setor);
+
+async function lerLinhasDoMes(tenantId: string, f: Filtro): Promise<LinhaDoResultado[]> {
   const linhas = await getPrisma().academiaResultado.findMany({
     where: {
       tenantId, teste: f.teste, mes: f.mes, valendo: true,
@@ -125,11 +137,11 @@ export async function rankingParaTela(ctx: Pick<Quem, "tenantId" | "userId">, f:
   const minhas = linhas.filter((l) => l.userId === ctx.userId);
   const meusNumeros = minhas.length ? montarRanking(f.teste, minhas, f.nivel)[0] ?? null : null;
   if (!aparece) {
-    return { ...f, foraDoRanking: true, topo: [], eu: null, participantes: ranking.length, meusNumeros };
+    return { ...f, foraDoRanking: true, topo: [], eu: null, participantes: ranking.length, meusNumeros, proximo: null };
   }
   const corte = recorteDoRanking(ranking, ctx.userId, n);
   const [topo, eu] = await Promise.all([comNomes(ctx.tenantId, corte.topo, ctx.userId), comNomes(ctx.tenantId, corte.eu ? [corte.eu] : [], ctx.userId)]);
-  return { ...f, foraDoRanking: false, topo, eu: eu[0] ?? null, participantes: corte.participantes, meusNumeros };
+  return { ...f, foraDoRanking: false, topo, eu: eu[0] ?? null, participantes: corte.participantes, meusNumeros, proximo: faltaParaOProximo(ranking, ctx.userId) };
 }
 
 /**
@@ -153,11 +165,66 @@ export async function mediaParaTela(ctx: Pick<Quem, "tenantId" | "userId">, mes:
     const comigo = new Set(fora);
     comigo.delete(ctx.userId);
     const meusNumeros = posicaoDe(media(comigo), ctx.userId);
-    return { mes, foraDoRanking: true, topo: [], eu: null, participantes: ranking.length, meusNumeros, testesNoMes };
+    return { mes, foraDoRanking: true, topo: [], eu: null, participantes: ranking.length, meusNumeros, testesNoMes, proximo: null };
   }
   const corte = recorteDoRanking(ranking, ctx.userId, n);
   const [topo, eu] = await Promise.all([comNomes(ctx.tenantId, corte.topo, ctx.userId), comNomes(ctx.tenantId, corte.eu ? [corte.eu] : [], ctx.userId)]);
-  return { mes, foraDoRanking: false, topo, eu: eu[0] ?? null, participantes: corte.participantes, meusNumeros: posicaoDe(ranking, ctx.userId), testesNoMes };
+  return {
+    mes, foraDoRanking: false, topo, eu: eu[0] ?? null, participantes: corte.participantes, meusNumeros: posicaoDe(ranking, ctx.userId), testesNoMes,
+    proximo: faltaParaOProximo(ranking.map((p) => ({ ...p, pontos: p.media })), ctx.userId),
+  };
+}
+
+// ─── A coluna "Eu" do ranking (Ajustes Gerais 7A, MEL-970) ───────────────────
+
+/**
+ * A colocação de quem olha em cada teste e na média, no ranking geral do mês
+ * (todos os níveis e setores). Quem está fora do ranking vê o próprio número,
+ * sem posição. As leituras são as do ranking (uma por teste, na requisição).
+ */
+export async function colocacaoNoMes(ctx: Pick<Quem, "tenantId" | "userId">, mes: string): Promise<ColocacaoNoMes> {
+  const [porTeste, fora, aparece] = await Promise.all([
+    Promise.all(TESTES.map((teste) => linhasDoMes(ctx.tenantId, { teste, mes, nivel: null, setor: null }))),
+    foraDoRanking(ctx.tenantId),
+    apareceNoRanking(ctx),
+  ]);
+  const rankings = TESTES.map((teste, i) => montarRanking(teste, semQuemSaiu(porTeste[i], fora), null));
+  const testes = {} as ColocacaoNoMes["testes"];
+  for (const [i, teste] of TESTES.entries()) {
+    const minha = aparece ? posicaoDe(rankings[i], ctx.userId) : montarRanking(teste, porTeste[i].filter((l) => l.userId === ctx.userId), null)[0] ?? null;
+    testes[teste] = {
+      posicao: aparece ? minha?.posicao ?? null : null,
+      participantes: rankings[i].length,
+      numero: minha ? numeroEmTexto(teste, minha) : null,
+    };
+  }
+  const media = aparece ? posicaoDe(montarMediaDosTestes(Object.fromEntries(TESTES.map((t, i) => [t, rankings[i]]))), ctx.userId) : null;
+  return { aparece, testes, media: media && { posicao: media.posicao, media: media.media } };
+}
+
+/** Teto da leitura do gráfico: uma tentativa valendo por dia e nível, em 30 dias, sobra. */
+const TETO_DO_GRAFICO = 500;
+
+/**
+ * A evolução de quem olha nos 30 dias do gráfico, num teste: os resultados
+ * valendo dela pelo índice (userId, teste, mes), nos um ou dois meses que a
+ * janela toca. O dia vem do campo `dia`; nos resultados de antes da Fase 2,
+ * do instante em que foram gravados.
+ */
+export async function graficoDoMes(ctx: Pick<Quem, "tenantId" | "userId">, teste: Teste, mes: string, nivel: Nivel | null, agora: Date = new Date()): Promise<GraficoDoMes> {
+  const janela = janelaDoGrafico(mes, diaDoInstante(agora));
+  const linhas = await getPrisma().academiaResultado.findMany({
+    where: { userId: ctx.userId, tenantId: ctx.tenantId, teste, mes: { in: mesesDaJanela(janela) }, valendo: true, ...(nivel ? { nivel } : {}) },
+    select: { nivel: true, sectorCode: true, ppm: true, acertos: true, total: true, precisao: true, duracaoMs: true, dia: true, createdAt: true },
+    orderBy: { createdAt: "desc" },
+    take: TETO_DO_GRAFICO,
+  });
+  const doDia = linhas.flatMap((l) =>
+    ehNivel(l.nivel)
+      ? [{ ...l, userId: ctx.userId, nivel: l.nivel, precisao: Number(l.precisao), dia: l.dia ?? diaDoInstante(l.createdAt) }]
+      : [],
+  );
+  return { ...janela, ...serieDoGrafico(teste, nivel, doDia, janela) };
 }
 
 // ─── O resumo da pessoa (Início e o painel do topo) ──────────────────────────

@@ -13,7 +13,21 @@ export type ParabensDaLinha = { mes: string; tipo: string; podeMandar: boolean; 
  * pessoa, mês e tipo. Depois de mandar, o botão vira "Parabéns enviado" e não
  * volta. Quem recebe é avisado no sino.
  */
-export function BotaoDeParabens({ paraUserId, nome, parabens }: { paraUserId: string; nome: string; parabens: ParabensDaLinha }) {
+export function BotaoDeParabens({
+  paraUserId,
+  nome,
+  parabens,
+  compacto = false,
+  largo = false,
+}: {
+  paraUserId: string;
+  nome: string;
+  parabens: ParabensDaLinha;
+  /** Só o ícone, em qualquer largura (7A): a linha do 2º e do 3º no cartão-troféu do Hall. */
+  compacto?: boolean;
+  /** Na largura do cartão, com o texto (7A): o campeão no cartão-troféu e o pódio do ranking. */
+  largo?: boolean;
+}) {
   const [enviado, setEnviado] = useState(parabens.enviados.includes(paraUserId));
   const [mandando, iniciar] = useTransition();
   const toast = useToast();
@@ -31,13 +45,15 @@ export function BotaoDeParabens({ paraUserId, nome, parabens }: { paraUserId: st
     });
   }
 
-  const classe =
-    "inline-flex min-h-8 flex-shrink-0 items-center gap-1 rounded-md px-2 text-micro font-semibold [@media(pointer:coarse)]:min-h-11";
+  const classe = `inline-flex min-h-8 flex-shrink-0 items-center gap-1 rounded-md px-2 text-micro font-semibold [@media(pointer:coarse)]:min-h-11 ${
+    largo ? "w-full justify-center" : ""
+  }`;
+  const texto = compacto ? "hidden" : largo ? "inline" : "hidden sm:inline";
   if (enviado) {
     return (
       <span className={`${classe} text-fg-muted`}>
         <PartyPopper size={13} aria-hidden />{" "}
-        <span aria-hidden className="hidden sm:inline">
+        <span aria-hidden className={texto}>
           Enviado
         </span>
         <span className="sr-only">Parabéns enviado para {nome}</span>
@@ -52,7 +68,7 @@ export function BotaoDeParabens({ paraUserId, nome, parabens }: { paraUserId: st
       aria-label={`Dar parabéns para ${nome}`}
       className={`${classe} border border-border text-brand hover:bg-brand-subtle disabled:opacity-[var(--c41-disabled-op)]`}
     >
-      <PartyPopper size={13} aria-hidden /> <span className="hidden sm:inline">{mandando ? "Enviando…" : "Parabéns"}</span>
+      <PartyPopper size={13} aria-hidden /> <span className={texto}>{mandando ? "Enviando…" : "Parabéns"}</span>
     </button>
   );
 }
