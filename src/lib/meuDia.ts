@@ -7,7 +7,17 @@
 // classificação (`classificar`), recortados para a pessoa (ou para o time do
 // coordenador). Aqui só se separa em blocos e se conta — puro, testado.
 
-import { ordemDeAtencao, precisaDeAtencao, type Classificacao, type ItemLeve } from "@/lib/gestao/regras";
+import { ordemDeAtencao, precisaDeAtencao, type Classificacao, type ItemLeve, type Origem } from "@/lib/gestao/regras";
+import type { TaskWidgetKey } from "@/lib/taskWidgets";
+
+/** O interruptor de cada origem das listas (10/11/2026: todas desligam). */
+export const CHAVE_DA_ORIGEM: Record<Origem, TaskWidgetKey> = {
+  CARD: "cards-kanban",
+  PROCESSO: "processos",
+  PENDENCIA: "pendencias",
+  SOLICITACAO: "solicitacoes",
+  TRANSFERENCIA: "transferencias",
+};
 
 type Item = { item: ItemLeve; c: Classificacao };
 
@@ -60,4 +70,12 @@ export function paraComecar<T extends Item>(itens: readonly T[]): T[] {
   return itens
     .filter((x) => aberto(x) && !precisaDeAtencao(x.c) && x.c.coluna !== "ANDAMENTO")
     .sort((a, b) => prazo(a) - prazo(b) || a.item.ultimaMovimentacao.getTime() - b.item.ultimaMovimentacao.getTime());
+}
+
+/**
+ * Os em aberto na ordem da tela Meu dia — pede agora, em andamento, para
+ * começar. O "Meu dia" do Início mostra os primeiros (02/12/2026, decisão 62).
+ */
+export function abertosNaOrdemDoDia<T extends Item>(itens: readonly T[]): T[] {
+  return [...pedeAgora(itens), ...andando(itens), ...paraComecar(itens)];
 }
