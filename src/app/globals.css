@@ -455,13 +455,27 @@
                                     (02/10); conviviam 13, 14, 15 e 18px; o EmptyState,
                                     que usava este token em 16px, passou a --fs-6 */
   --fs-dialog-title: var(--fs-5); /* título de janela (Modal, confirmação, painel lateral) */
-  --fs-input:       var(--fs-6);  /* 16px — não baixar: abaixo disso o iOS dá
-                                     zoom ao focar o campo */
+  --fs-input:       var(--fs-6);  /* 16px no celular — não baixar: abaixo disso o
+                                     iOS dá zoom ao focar o campo. Do `sm` para
+                                     cima, o tamanho do rótulo (ver abaixo). */
   --fs-section:     var(--fs-7);  /* título de SEÇÃO da página, acima de um bloco
                                      (não o título dentro do cartão: esse é --fs-card-title) */
   --fs-title:       var(--fs-8);  /* título intermediário (destino dos 22-26px) */
   --fs-metric:      var(--fs-9);  /* valor de métrica */
   --fs-display:     var(--fs-9);  /* título de página */
+}
+
+/* Campo no tamanho do rótulo (02/12/2026, melhoria-973, decisão 54 do Kauan):
+   o rótulo do CampoForm é 14px (--fs-label) e o texto do campo era 16px em
+   todo formulário — o valor parecia maior que o nome dele. No computador o
+   campo desce para o tamanho do rótulo; no celular continua 16px, que é o que
+   evita o zoom do iPhone ao focar. Vale para todo `text-input` (Input,
+   Select, Textarea, as caixas de data/mês/hora/período/número, SearchableSelect
+   e a busca do topo), sem mexer em componente nenhum. */
+@media (width >= 40rem) {
+  :root {
+    --fs-input: var(--fs-label);
+  }
 }
 
 /* Rótulo em caixa alta (07/10/2026): o mesmo desenho do cabeçalho da tabela

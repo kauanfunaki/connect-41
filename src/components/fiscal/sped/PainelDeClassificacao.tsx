@@ -106,7 +106,7 @@ export function PainelDeClassificacao({ raiz, cnpjEmpresa, competencia, produtos
           { key: "simples", label: "Simples Nacional", contagem: contagens.simples, title: "CST do Simples (CSOSN): o crédito não é automático." },
         ]}
       /></div>
-      <CampoDeBusca compact className="w-72 max-w-full" placeholder="Buscar produto, código, NCM ou CNPJ…" aria-label="Buscar produto" value={busca} onChange={(e) => { setBusca(e.target.value); reiniciar(); }} />
+      <CampoDeBusca compact className="w-72 max-w-full" placeholder="Produto, código, NCM ou CNPJ…" aria-label="Buscar produto" value={busca} onChange={(e) => { setBusca(e.target.value); reiniciar(); }} />
       <Button size="sm" variant={verRegra || cfop ? "secondary" : "ghost"} onClick={() => setVerRegra((v) => !v)} aria-expanded={verRegra}>
         <ListFilter size={14} aria-hidden /> {cfop ? `CFOP ${cfop}` : "Por CFOP"}
       </Button>

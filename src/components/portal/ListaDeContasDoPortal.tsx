@@ -236,7 +236,7 @@ export function ListaDeContasDoPortal({
         busca={
           contas.length > 0 ? (
             <div className="w-full sm:w-64">
-              <CampoDeBusca
+              <CampoDeBusca compact={false}
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder={`Buscar ${contraparte.toLowerCase()} ou descrição`}

@@ -27,7 +27,7 @@ export function GlossarioDoPortal() {
       </h2>
       <p className="mt-1 mb-3 max-w-[60ch] text-body text-fg-muted">As palavras do escritório que aparecem no portal, explicadas sem complicação.</p>
       <div className="mb-4 max-w-xl">
-        <CampoDeBusca
+        <CampoDeBusca compact={false}
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
           placeholder="Ex.: competência, DRE, nota fiscal…"

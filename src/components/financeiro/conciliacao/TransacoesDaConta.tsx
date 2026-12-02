@@ -731,7 +731,8 @@ function EscolherLancamentos({ transacao, onClose }: { transacao: LinhaDaTransac
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             enviarAoLimpar
-            placeholder="Nome, descrição, valor ou data (ex.: 150,00 ou 15/10)"
+            placeholder="Nome, descrição, valor ou data"
+            title="Ex.: 150,00 ou 15/10"
             aria-label="Buscar lançamento"
             className="w-96 max-w-full"
           />

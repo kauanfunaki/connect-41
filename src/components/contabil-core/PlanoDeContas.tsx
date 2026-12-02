@@ -128,7 +128,7 @@ export function PlanoDeContas({
         <>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <div className="w-full max-w-xs">
-              <CampoDeBusca compact placeholder="Buscar por código, reduzido ou descrição" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar no plano de contas" />
+              <CampoDeBusca compact placeholder="Código, reduzido ou descrição" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar no plano de contas" />
             </div>
             <div className="flex flex-wrap gap-1" role="group" aria-label="Filtrar por tipo">
               <Button type="button" size="xs" variant={tipo === null ? "primary" : "secondary"} onClick={() => setTipo(null)}>
