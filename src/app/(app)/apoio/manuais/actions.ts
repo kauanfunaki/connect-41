@@ -91,6 +91,26 @@ export async function atualizarIconeDocumento(documentId: string, iconRaw: strin
   revalidatePath(CAMINHO);
 }
 
+/**
+ * O ícone (emoji) da página, como o da pasta (02/12/2026, melhoria-951): quem
+ * age no setor da pasta escolhe; nulo tira. A mesma paleta da pasta (`IconPicker`).
+ */
+export async function atualizarIconePagina(pageId: string, iconRaw: string | null): Promise<void> {
+  const ctx = await getAuthContext();
+  const p = await pagina(ctx, pageId);
+  if (!p || !canActOnSector(ctx, p.document.sectorCode)) return;
+
+  const icon = iconRaw?.trim() || null;
+  try {
+    await getPrisma().manualPage.update({ where: { id: p.id }, data: { icon } });
+  } catch (err) {
+    console.error("[atualizarIconePagina]", err);
+    return;
+  }
+
+  revalidatePath(CAMINHO);
+}
+
 export async function excluirDocumentoManual(documentId: string): Promise<void> {
   const ctx = await getAuthContext();
   // Excluir documento do manual: só o administrador (13/10/2026). Era o gestor do BPO.
