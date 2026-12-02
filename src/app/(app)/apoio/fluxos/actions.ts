@@ -16,7 +16,7 @@ import { apagarArquivosDosAnexos, fluxoDoEscritorio, pastaDoEscritorio, pessoasD
 // setor, como o Repositório de manuais. Cada action confere de novo o setor da
 // pasta ou do fluxo (nunca o da tela) e a regra de `regras.ts`.
 
-const CAMINHO = "/fluxos";
+const CAMINHO = "/apoio/fluxos";
 const LIMITE_DO_TITULO = 160;
 
 export type Resultado = { error: string } | { id: string };

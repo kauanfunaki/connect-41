@@ -240,14 +240,12 @@ export default async function AppLayout({
   const ligadoNoApoio = (code: string) => moduleStates.some((m) => m.code === code && m.enabled);
   const doApoio = (code: string) => ligadoNoApoio(code) && (code !== "bpo_senhas" || !eDiretoria(ctx));
   // O Repositório de fluxos (10/11/2026) entra no mesmo grupo, com a mesma regra.
-  // Cálculos do DP 2 (18/11/2026, funcionalidade-778): no mesmo grupo, mas só
-  // para quem vê o setor do módulo, e só dentro dele ou em "Todos os setores".
-  const calculos = moduleStates.find((m) => m.code === "dp2_calculos" && m.enabled);
+  // Cálculos do DP 2 esteve aqui de 18/11 a 02/12/2026 (melhoria-949): voltou
+  // ao menu do DP 2, como tela do setor.
   const apoioLigado = {
     senhas: doApoio("bpo_senhas"),
     manuais: doApoio("bpo_manual"),
     fluxos: doApoio("bpo_fluxos"),
-    calculos: !!calculos && canViewSector(ctx, calculos.sectorCodes) && (!activeSector || calculos.sectorCodes.includes(activeSector.code)),
   };
   const telasNavegaveis = semTelasDoGeralOcultas(
     moduleStates

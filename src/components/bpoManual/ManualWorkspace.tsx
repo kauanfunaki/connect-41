@@ -10,8 +10,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Popover } from "@/components/ui/Popover";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { formatInstantDate } from "@/lib/format";
-import type { ManualPageState } from "@/app/(app)/manuais/actions";
+import type { ManualPageState } from "@/app/(app)/apoio/manuais/actions";
 import { Button } from "@/components/ui/Button";
+import { CabecalhoDoApoio } from "@/components/apoio/CabecalhoDoApoio";
 
 export type ManualPageData = {
   id: string;
@@ -37,6 +38,13 @@ type Props = {
   deletePageAction: (pageId: string) => Promise<void>;
   /** O que vai no pé da coluna de pastas — o "+ Nova pasta". */
   rodapeDaArvore?: React.ReactNode;
+  /**
+   * A fileira de abas do Apoio e se ela traz o seletor de setor (02/12/2026,
+   * melhoria-949). O cabeçalho mora aqui, e não na página: o "Nova página"
+   * dele abre o campo do título na árvore.
+   */
+  fileira: React.ReactNode;
+  comSeletor: boolean;
 };
 
 // Paleta curta de ícones comuns pra manual/procedimento — não é um picker de
@@ -390,7 +398,7 @@ function PageCanvas({
 // pra adicionar mais conteúdo, nunca começar um segundo documento.
 export function ManualWorkspace({
   canAct, canDelete, setorRotulo, documents, renameDocumentAction, deleteDocumentAction, updateDocumentIconAction,
-  createPageAction, updatePageAction, deletePageAction, rodapeDaArvore,
+  createPageAction, updatePageAction, deletePageAction, rodapeDaArvore, fileira, comSeletor,
 }: Props) {
   const firstDoc = documents[0];
   const [activePageId, setActivePageId] = useState<string | null>(firstDoc?.pages[0]?.id ?? null);
@@ -491,212 +499,250 @@ export function ManualWorkspace({
     });
   }
 
+  // "Nova página" no cabeçalho (02/12/2026, melhoria-949): o "Novo …" muda
+  // com a aba do Apoio. A página entra na pasta da página aberta — ou na
+  // primeira, sem página aberta —, pelo mesmo campo do título na árvore.
+  function novaPagina() {
+    const pasta = activeDoc ?? documents[0];
+    if (!pasta) return;
+    setBusca("");
+    setExpanded((prev) => new Set([...prev, pasta.id]));
+    setCreatingPageFor(pasta.id);
+    setNewPageTitle("");
+  }
+
+  const cabecalho = (
+    <div className="flex-shrink-0">
+      <CabecalhoDoApoio
+        setorRotulo={setorRotulo}
+        comSeletor={comSeletor}
+        fileira={fileira}
+        acao={
+          canAct && documents.length > 0 ? (
+            <Button type="button" onClick={novaPagina}>
+              <Plus size={14} /> Nova página
+            </Button>
+          ) : undefined
+        }
+      />
+    </div>
+  );
+
   if (documents.length === 0 && !canAct) {
     return (
-      <Card>
-        <EmptyState icon={<FileText />} title="Nenhum documento ainda" description={`Peça à coordenação do setor ${setorRotulo} para criar o primeiro documento do manual.`} />
-      </Card>
+      <div className="flex h-full min-h-0 flex-col">
+        {cabecalho}
+        <Card>
+          <EmptyState icon={<FileText />} title="Nenhum documento ainda" description={`Peça à coordenação do setor ${setorRotulo} para criar o primeiro documento do manual.`} />
+        </Card>
+      </div>
     );
   }
 
   return (
-    // h-full (não uma altura em vh): o pai já reserva exatamente o espaço que
-    // sobra da viewport, então o card nunca empurra a página e a única rolagem
-    // é a interna — árvore de documentos à esquerda, canvas à direita.
-    // overflow-hidden pro canto arredondado recortar essas áreas de rolagem.
-    // No celular a árvore vai em cima, com teto de altura, e a folha embaixo:
-    // lado a lado, os 288px da árvore deixavam uns 50px para o texto.
-    <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] overflow-hidden flex flex-col md:flex-row h-full min-h-0">
-      <div className="w-full md:w-72 max-h-[45%] md:max-h-none flex-shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-border p-3">
-        {documents.length > 0 && (
-          <CampoDeBusca
-            compact
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar manual"
-            aria-label="Buscar pasta ou página pelo nome"
-            className="mb-2 flex-shrink-0"
-          />
-        )}
-        <div className="flex-1 min-h-0 overflow-y-auto space-y-0.5">
-          {arvore.map((doc) => {
-            const isExpanded = termo ? true : expanded.has(doc.id);
-            return (
-              <div key={doc.id}>
-                <div className="group flex items-center gap-1">
-                  <Button
-                    variant="linkMuted"
-                    className="flex-shrink-0 p-0.5"
-                    onClick={() => toggleExpanded(doc.id)}
-                    aria-label={isExpanded ? "Recolher" : "Expandir"}
-                  >
-                    {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                  </Button>
-                  {/* Alvo de 28px (08/10/2026): o botão do ícone tinha 18. */}
-                  <div className="relative flex-shrink-0">
-                    {canAct ? (
-                      <Popover
-                        width={240}
-                        aria-label="Ícone do documento"
-                        trigger={({ toggle }) => (
-                          <button
-                            type="button"
-                            onClick={toggle}
-                            className="size-7 flex items-center justify-center rounded-md text-label leading-none hover:bg-surface-hover"
-                            title="Escolher ícone"
-                            aria-label="Escolher ícone do documento"
-                          >
-                            {doc.icon ?? <Folder size={14} className="text-fg-muted" />}
-                          </button>
-                        )}
+    <div className="flex h-full min-h-0 flex-col">
+      {cabecalho}
+      {/* flex-1 min-h-0: a área de trabalho fica com exatamente o que sobra do cabeçalho. */}
+      <div className="flex-1 min-h-0">
+        {/* h-full (não uma altura em vh): o pai já reserva exatamente o espaço que
+            sobra da viewport, então o card nunca empurra a página e a única rolagem
+            é a interna — árvore de documentos à esquerda, canvas à direita.
+            overflow-hidden pro canto arredondado recortar essas áreas de rolagem.
+            No celular a árvore vai em cima, com teto de altura, e a folha embaixo:
+            lado a lado, os 288px da árvore deixavam uns 50px para o texto. */}
+        <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] overflow-hidden flex flex-col md:flex-row h-full min-h-0">
+          <div className="w-full md:w-72 max-h-[45%] md:max-h-none flex-shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-border p-3">
+            {documents.length > 0 && (
+              <CampoDeBusca
+                compact
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar manual"
+                aria-label="Buscar pasta ou página pelo nome"
+                className="mb-2 flex-shrink-0"
+              />
+            )}
+            <div className="flex-1 min-h-0 overflow-y-auto space-y-0.5">
+              {arvore.map((doc) => {
+                const isExpanded = termo ? true : expanded.has(doc.id);
+                return (
+                  <div key={doc.id}>
+                    <div className="group flex items-center gap-1">
+                      <Button
+                        variant="linkMuted"
+                        className="flex-shrink-0 p-0.5"
+                        onClick={() => toggleExpanded(doc.id)}
+                        aria-label={isExpanded ? "Recolher" : "Expandir"}
                       >
-                        {({ close }) => (
-                          <IconPicker value={doc.icon} onChange={(icon) => submitDocumentIcon(doc.id, icon)} onClose={close} />
-                        )}
-                      </Popover>
-                    ) : doc.icon ? (
-                      <span className="size-7 flex items-center justify-center text-label leading-none">{doc.icon}</span>
-                    ) : (
-                      <span className="size-7 flex items-center justify-center">
-                        <Folder size={14} className="text-fg-muted" />
-                      </span>
-                    )}
-                  </div>
-                  {renamingDocId === doc.id ? (
-                    <Input
-                      autoFocus
-                      value={renameValue}
-                      onChange={(e) => setRenameValue(e.target.value)}
-                      onBlur={() => submitRenameDocument(doc.id)}
-                      onKeyDown={(e) => e.key === "Enter" && submitRenameDocument(doc.id)}
-                      className="flex-1 min-w-0 !h-7 px-2 md:text-ui!"
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (canAct) {
-                          setRenamingDocId(doc.id);
-                          setRenameValue(doc.title);
-                        } else {
-                          toggleExpanded(doc.id);
-                        }
-                      }}
-                      className="flex-1 min-w-0 text-left text-ui font-medium text-fg truncate py-1"
-                      title={canAct ? "Clique para renomear" : doc.title} aria-label={canAct ? "Clique para renomear" : doc.title}
-                    >
-                      {doc.title}
-                    </button>
-                  )}
-                  {/* Excluir aparece no hover, mas também no foco do teclado e sempre
-                      abaixo de `md`, onde não há hover — e com alvo de 28px
-                      (08/10/2026). Só no hover, teclado e toque não o achavam. */}
-                  {canDelete && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteDocument(doc)}
-                      className="flex-shrink-0 size-7 inline-flex items-center justify-center rounded-md text-fg-muted hover:text-danger hover:bg-surface-hover md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity"
-                      aria-label="Excluir documento"
-                    >
-                      <Trash2 size={12} />
-                    </button>
-                  )}
-                </div>
-
-                {isExpanded && (
-                  <div className="ml-6 space-y-0.5">
-                    {doc.pages.map((p) => (
-                      <div key={p.id} className="group flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => selectPage(p.id)}
-                          className={`flex-1 min-w-0 flex items-center gap-1.5 text-left px-2 py-1 rounded-md text-fs-2 transition-colors truncate ${
-                            activePageId === p.id ? "bg-brand-subtle text-brand font-medium" : "text-fg-secondary hover:bg-surface-hover hover:text-fg"
-                          }`}
-                        >
-                          <FileText size={12} className="flex-shrink-0" />
-                          <span className="truncate">{p.title}</span>
-                        </button>
-                        {canDelete && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeletePage(p)}
-                            className="flex-shrink-0 size-7 inline-flex items-center justify-center rounded-md text-fg-muted hover:text-danger hover:bg-surface-hover md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity"
-                            aria-label="Excluir página"
+                        {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      </Button>
+                      {/* Alvo de 28px (08/10/2026): o botão do ícone tinha 18. */}
+                      <div className="relative flex-shrink-0">
+                        {canAct ? (
+                          <Popover
+                            width={240}
+                            aria-label="Ícone do documento"
+                            trigger={({ toggle }) => (
+                              <button
+                                type="button"
+                                onClick={toggle}
+                                className="size-7 flex items-center justify-center rounded-md text-label leading-none hover:bg-surface-hover"
+                                title="Escolher ícone"
+                                aria-label="Escolher ícone do documento"
+                              >
+                                {doc.icon ?? <Folder size={14} className="text-fg-muted" />}
+                              </button>
+                            )}
                           >
-                            <Trash2 size={12} />
-                          </button>
+                            {({ close }) => (
+                              <IconPicker value={doc.icon} onChange={(icon) => submitDocumentIcon(doc.id, icon)} onClose={close} />
+                            )}
+                          </Popover>
+                        ) : doc.icon ? (
+                          <span className="size-7 flex items-center justify-center text-label leading-none">{doc.icon}</span>
+                        ) : (
+                          <span className="size-7 flex items-center justify-center">
+                            <Folder size={14} className="text-fg-muted" />
+                          </span>
                         )}
                       </div>
-                    ))}
-
-                    {canAct && !termo && (
-                      creatingPageFor === doc.id ? (
+                      {renamingDocId === doc.id ? (
                         <Input
                           autoFocus
-                          value={newPageTitle}
-                          onChange={(e) => setNewPageTitle(e.target.value)}
-                          onBlur={() => submitCreatePage(doc.id)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") submitCreatePage(doc.id);
-                            if (e.key === "Escape") closeCreatePage();
-                          }}
-                          placeholder="Título da página…"
-                          // A letra da lista no computador (02/12/2026, melhoria-942);
-                          // no celular fica nos 16px do campo, que evitam o zoom do iPhone.
-                          className="w-full !h-7 px-2 md:text-fs-2!"
+                          value={renameValue}
+                          onChange={(e) => setRenameValue(e.target.value)}
+                          onBlur={() => submitRenameDocument(doc.id)}
+                          onKeyDown={(e) => e.key === "Enter" && submitRenameDocument(doc.id)}
+                          className="flex-1 min-w-0 !h-7 px-2 md:text-ui!"
                         />
                       ) : (
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          className="h-6! px-2!"
-                          onClick={() => { setCreatingPageFor(doc.id); setNewPageTitle(""); }}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (canAct) {
+                              setRenamingDocId(doc.id);
+                              setRenameValue(doc.title);
+                            } else {
+                              toggleExpanded(doc.id);
+                            }
+                          }}
+                          className="flex-1 min-w-0 text-left text-ui font-medium text-fg truncate py-1"
+                          title={canAct ? "Clique para renomear" : doc.title} aria-label={canAct ? "Clique para renomear" : doc.title}
                         >
-                          <Plus size={12} /> Página
-                        </Button>
-                      )
+                          {doc.title}
+                        </button>
+                      )}
+                      {/* Excluir aparece no hover, mas também no foco do teclado e sempre
+                          abaixo de `md`, onde não há hover — e com alvo de 28px
+                          (08/10/2026). Só no hover, teclado e toque não o achavam. */}
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteDocument(doc)}
+                          className="flex-shrink-0 size-7 inline-flex items-center justify-center rounded-md text-fg-muted hover:text-danger hover:bg-surface-hover md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity"
+                          aria-label="Excluir documento"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      )}
+                    </div>
+
+                    {isExpanded && (
+                      <div className="ml-6 space-y-0.5">
+                        {doc.pages.map((p) => (
+                          <div key={p.id} className="group flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => selectPage(p.id)}
+                              className={`flex-1 min-w-0 flex items-center gap-1.5 text-left px-2 py-1 rounded-md text-fs-2 transition-colors truncate ${
+                                activePageId === p.id ? "bg-brand-subtle text-brand font-medium" : "text-fg-secondary hover:bg-surface-hover hover:text-fg"
+                              }`}
+                            >
+                              <FileText size={12} className="flex-shrink-0" />
+                              <span className="truncate">{p.title}</span>
+                            </button>
+                            {canDelete && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeletePage(p)}
+                                className="flex-shrink-0 size-7 inline-flex items-center justify-center rounded-md text-fg-muted hover:text-danger hover:bg-surface-hover md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity"
+                                aria-label="Excluir página"
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+
+                        {canAct && !termo && (
+                          creatingPageFor === doc.id ? (
+                            <Input
+                              autoFocus
+                              value={newPageTitle}
+                              onChange={(e) => setNewPageTitle(e.target.value)}
+                              onBlur={() => submitCreatePage(doc.id)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") submitCreatePage(doc.id);
+                                if (e.key === "Escape") closeCreatePage();
+                              }}
+                              placeholder="Título da página…"
+                              // A letra da lista no computador (02/12/2026, melhoria-942);
+                              // no celular fica nos 16px do campo, que evitam o zoom do iPhone.
+                              className="w-full !h-7 px-2 md:text-fs-2!"
+                            />
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              className="h-6! px-2!"
+                              onClick={() => { setCreatingPageFor(doc.id); setNewPageTitle(""); }}
+                            >
+                              <Plus size={12} /> Página
+                            </Button>
+                          )
+                        )}
+                      </div>
                     )}
                   </div>
-                )}
-              </div>
-            );
-          })}
-          {termo && arvore.length === 0 && <p className="px-2 py-1 text-fs-2 text-fg-muted">Nenhum manual com “{busca.trim()}”.</p>}
-        </div>
-        {/* "+ Nova pasta" no pé da coluna (lote C de 03/11/2026). */}
-        {rodapeDaArvore && <div className="flex-shrink-0 border-t border-border pt-2 mt-2">{rodapeDaArvore}</div>}
-      </div>
-
-      <div className="flex-1 min-w-0 min-h-0">
-        {activePage ? (
-          // A chave por id remonta o canvas ao trocar de página — é o que
-          // dispara a gravação do rascunho pendente na limpeza do efeito.
-          <PageCanvas
-            key={activePage.id}
-            page={activePage}
-            canAct={canAct}
-            canDelete={canDelete}
-            updatePageAction={updatePageAction}
-          />
-        ) : (
-          // O vazio do app, com ícone (08/10/2026): era texto solto no meio da folha.
-          <div className="h-full flex items-center justify-center">
-            <EmptyState
-              icon={<FileText />}
-              title={documents.length === 0 ? "Nenhum documento no manual ainda" : "Nenhuma página aberta"}
-              description={
-                documents.length === 0
-                  ? canAct
-                    ? "Use “+ Nova pasta”, no pé da coluna, para começar."
-                    : undefined
-                  : "Selecione ou crie uma página para começar."
-              }
-            />
+                );
+              })}
+              {termo && arvore.length === 0 && <p className="px-2 py-1 text-fs-2 text-fg-muted">Nenhum manual com “{busca.trim()}”.</p>}
+            </div>
+            {/* "+ Nova pasta" no pé da coluna (lote C de 03/11/2026). */}
+            {rodapeDaArvore && <div className="flex-shrink-0 border-t border-border pt-2 mt-2">{rodapeDaArvore}</div>}
           </div>
-        )}
+
+          <div className="flex-1 min-w-0 min-h-0">
+            {activePage ? (
+              // A chave por id remonta o canvas ao trocar de página — é o que
+              // dispara a gravação do rascunho pendente na limpeza do efeito.
+              <PageCanvas
+                key={activePage.id}
+                page={activePage}
+                canAct={canAct}
+                canDelete={canDelete}
+                updatePageAction={updatePageAction}
+              />
+            ) : (
+              // O vazio do app, com ícone (08/10/2026): era texto solto no meio da folha.
+              <div className="h-full flex items-center justify-center">
+                <EmptyState
+                  icon={<FileText />}
+                  title={documents.length === 0 ? "Nenhum documento no manual ainda" : "Nenhuma página aberta"}
+                  description={
+                    documents.length === 0
+                      ? canAct
+                        ? "Use “+ Nova pasta”, no pé da coluna, para começar."
+                        : undefined
+                      : "Selecione ou crie uma página para começar."
+                  }
+                />
+              </div>
+            )}
+          </div>
+          {dialog}
+        </div>
       </div>
-      {dialog}
     </div>
   );
 }

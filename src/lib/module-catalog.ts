@@ -607,12 +607,10 @@ export const MODULE_CATALOG: ModuleDef[] = [
     icon: "ShieldCheck",
     group: "Cadastros",
   },
-  // Apoio › Cálculos (18/11/2026, funcionalidade-778, pedido do Victor): as
-  // fórmulas do motor, com exemplo calculado. Fica no grupo Apoio do Geral,
-  // ao lado dos repositórios, mas só para quem vê o setor do módulo (o DP 2):
-  // por isso está em MODULOS_DO_MENU_GERAL (sai do menu do setor) e não em
-  // MODULOS_DO_APOIO (que abre para todo setor). Ver `apoioLigado.calculos`
-  // no layout.
+  // Cálculos (18/11/2026, funcionalidade-778, pedido do Victor): as fórmulas
+  // do motor, com exemplo calculado. Esteve no grupo Apoio do Geral até
+  // 02/12/2026; quando o Apoio virou uma tela com abas (melhoria-949), voltou
+  // ao menu do DP 2, no grupo Apoio do setor — decisão do Kauan.
   {
     code: "dp2_calculos",
     label: "Cálculos",
@@ -1187,7 +1185,7 @@ export const MODULOS_DE_TODA_A_EQUIPE: ReadonlySet<string> = new Set(["academia"
  * dono: o setor só serve para ligar e desligar o módulo. Solicitações, Arquivos
  * e Chamados são para todos; os de `MODULOS_NOS_CADASTROS`, só para o setor.
  */
-export const MODULOS_DO_MENU_GERAL: ReadonlySet<string> = new Set(["portal_solicitacoes", "arquivos", "helpdesk", "atendimento", ...MODULOS_NOS_CADASTROS, "bpo_senhas", "bpo_manual", "bpo_fluxos", "dp2_calculos", ...MODULOS_DE_TODA_A_EQUIPE]);
+export const MODULOS_DO_MENU_GERAL: ReadonlySet<string> = new Set(["portal_solicitacoes", "arquivos", "helpdesk", "atendimento", ...MODULOS_NOS_CADASTROS, "bpo_senhas", "bpo_manual", "bpo_fluxos", ...MODULOS_DE_TODA_A_EQUIPE]);
 
 /**
  * O Apoio do Geral (05/11/2026, pedido do Kauan): Repositório de senhas e
