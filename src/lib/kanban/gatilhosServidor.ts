@@ -24,8 +24,10 @@ import {
   STATUS_DO_CHAMADO_QUE_DISPARA,
   eventoDoGatilho,
   origemDoVencimento,
+  tituloDaTarefaDaSolicitacao,
   tituloDaTarefaDeVencimento,
   tituloDaTarefaDoChamado,
+  trechoDoPedido,
   vencimentoDispara,
 } from "./gatilhos";
 
@@ -304,7 +306,61 @@ async function dispararCertidoes(g: GatilhoAtivo): Promise<number> {
   );
 }
 
+// ── Os eventos de registro novo (02/12/2026, 3º grupo em diante) ──────────────
+// O mesmo molde do chamado: o que foi criado depois de ligado o gatilho e nos
+// últimos 30 dias, uma tarefa por registro. Cada evento diz só como buscar.
+
+type OrigemNova = { id: string; titulo: string; descricao: string; prazo?: Date | null };
+
+async function dispararNovos(g: GatilhoAtivo, codigo: string, buscar: (desde: Date, jaAbertos: string[]) => Promise<OrigemNova[]>): Promise<number> {
+  const evento = eventoDoGatilho(codigo)!;
+  const desde = new Date(Math.max(g.createdAt.getTime(), Date.now() - JANELA_EM_DIAS * 86_400_000));
+  const ja = await getPrisma().disparoDoGatilho.findMany({
+    where: { gatilhoId: g.id, origemTipo: evento.origemTipo, createdAt: { gte: new Date(desde.getTime() - 86_400_000) } },
+    select: { origemId: true },
+  });
+  const origens = (await buscar(desde, ja.map((d) => d.origemId))).slice(0, LOTE_POR_GATILHO);
+  if (origens.length === 0) return 0;
+  const destino = await destinoDoGatilho(g);
+  if (!destino) return 0;
+  let abertas = 0;
+  for (const o of origens) {
+    const ok = await abrirTarefa(g, destino, { tipo: evento.origemTipo, id: o.id }, { title: o.titulo, description: o.descricao, dueDate: o.prazo ?? null });
+    if (ok) abertas++;
+  }
+  if (abertas > 0) revalidar(g.pipelineId);
+  return abertas;
+}
+
+/** A descrição padrão: de onde veio, o começo do pedido e o link da tela. */
+function descricaoDaOrigem(motivo: string, link: { href: string; rotulo: string }, trecho?: string): string {
+  return `<p>Aberta pelo gatilho do quadro: ${escapar(motivo)}.</p>${trecho ? `<blockquote>${escapar(trecho)}</blockquote>` : ""}<p><a href="${escapar(link.href)}">${escapar(link.rotulo)}</a></p>`;
+}
+
+/**
+ * "Solicitação do portal chegou ao setor": as solicitações abertas que o
+ * assunto levou ao setor do gatilho. O prazo da tarefa é o prazo de resposta.
+ */
+async function dispararSolicitacoes(g: GatilhoAtivo): Promise<number> {
+  if (!(await isModuleEnabled(g.tenantId, "portal_solicitacoes"))) return 0;
+  return dispararNovos(g, "solicitacao.no_setor", async (desde, ja) => {
+    const lista = await getPrisma().serviceRequest.findMany({
+      where: { tenantId: g.tenantId, sectorCode: g.sectorCode, status: { in: ["ABERTA", "EM_ANDAMENTO", "AGUARDANDO_CLIENTE"] }, createdAt: { gte: desde }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
+      orderBy: { createdAt: "asc" },
+      take: LOTE_POR_GATILHO,
+      select: { id: true, number: true, description: true, responseDue: true, subject: { select: { label: true } }, company: { select: { name: true, displayName: true } } },
+    });
+    return lista.map((s) => ({
+      id: s.id,
+      titulo: tituloDaTarefaDaSolicitacao(s.number, s.subject.label, nomeExibicao(s.company)),
+      descricao: descricaoDaOrigem("o cliente abriu a solicitação pelo portal", { href: endereco("solicitacao", s.number), rotulo: `Abrir a solicitação nº ${s.number}` }, trechoDoPedido(s.description)),
+      prazo: s.responseDue,
+    }));
+  });
+}
+
 const DISPARADORES: Record<string, (g: GatilhoAtivo) => Promise<number>> = {
+  "solicitacao.no_setor": dispararSolicitacoes,
   "chamado.no_setor": dispararChamados,
   "licenca.vencendo": dispararLicencas,
   "certidao.vencendo": dispararCertidoes,
