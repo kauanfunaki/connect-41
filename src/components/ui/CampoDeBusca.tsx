@@ -23,8 +23,14 @@ type Props = Omit<React.ComponentProps<typeof Input>, "type" | "icon" | "direita
  * O botão some com a caixa vazia (sem mudar a largura) e não entra na
  * tabulação: o teclado já limpa com Esc. Serve controlado e não controlado; o
  * limpar dispara o `onChange` como se a pessoa tivesse apagado.
+ *
+ * Compacta por padrão desde 02/12/2026 (melhoria-973): a busca mora na barra
+ * de uma lista, junto dos botões de 32px, e oito telas tinham ficado com a
+ * caixa de 36px e 16px por esquecer o `compact`. A grande (`compact={false}`)
+ * é exceção: a busca-herói da Ajuda, o site de carreiras e o portal, que é
+ * de celular. Regra da largura pelo texto em docs/DESIGN-SYSTEM-CAMPOS.md.
  */
-export function CampoDeBusca({ value, defaultValue, onChange, enviarAoLimpar, compact = false, ...rest }: Props) {
+export function CampoDeBusca({ value, defaultValue, onChange, enviarAoLimpar, compact = true, ...rest }: Props) {
   const [digitado, setDigitado] = useState(String(defaultValue ?? ""));
   const atual = value !== undefined ? String(value) : digitado;
   const enviar = enviarAoLimpar ?? String(defaultValue ?? "").trim() !== "";

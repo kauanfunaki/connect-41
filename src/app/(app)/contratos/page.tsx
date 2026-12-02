@@ -123,7 +123,7 @@ export default async function ContratosPage({ searchParams }: { searchParams: Pr
         busca={
           <FormularioDeFiltro action="/contratos" className="max-w-full">
             {recorte !== "ativos" && <input type="hidden" name="recorte" value={recorte} />}
-            <CampoDeBusca compact name="q" defaultValue={params.q ?? ""} placeholder="Buscar por nome, fornecedor ou responsável…" aria-label="Buscar contrato" className="w-80 max-w-full" />
+            <CampoDeBusca compact name="q" defaultValue={params.q ?? ""} placeholder="Nome, fornecedor ou responsável…" aria-label="Buscar contrato" className="w-80 max-w-full" />
           </FormularioDeFiltro>
         }
         filtros={<FiltrosDaTela naBarra campos={[{ chave: "recorte", rotulo: "Recorte", vazioLabel: "Ativos", opcoes: RECORTES.filter((r) => r.chave !== "ativos").map((r) => ({ value: r.chave, label: r.rotulo })) }]} />}
