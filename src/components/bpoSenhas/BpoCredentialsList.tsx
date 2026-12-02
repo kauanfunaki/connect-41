@@ -154,6 +154,9 @@ function CampoDeQuemVe({
   );
 }
 
+/** Criar e editar na mesma largura: 768 px, as duas colunas do formulário (melhoria-950). */
+const LARGURA_DA_JANELA = "max-w-3xl";
+
 function CredentialFormFields({
   companies,
   defaults,
@@ -163,57 +166,73 @@ function CredentialFormFields({
   defaults?: Partial<CredentialRow>;
   quemVe: React.ComponentProps<typeof CampoDeQuemVe>;
 }) {
+  // Duas colunas a partir de md (02/12/2026, melhoria-950): a credencial à
+  // esquerda e "Quem pode ver a senha" à direita, com um divisor no meio. Em
+  // uma coluna de 448 px a janela passava da altura de uma tela de 768 px e o
+  // Criar/Salvar ficava fora de vista. No celular empilha, a credencial em cima.
   return (
-    <div className="flex flex-col gap-4">
-      <CampoForm label="Título" htmlFor="title" required>
-        <Input id="title" name="title" required defaultValue={defaults?.title} placeholder="Ex: e-CAC, Simples Nacional, Banco Inter" />
-      </CampoForm>
-      <CampoForm label="Empresa" htmlFor="companyId" dica="Deixe em branco para uma credencial geral do setor.">
-        <SearchableSelect
-          id="companyId"
-          name="companyId"
-          defaultValue={defaults?.companyId ?? ""}
-          options={opcoesDeEmpresa(companies)}
-          avatar
-          lembrarRecentes="empresas"
-          vazioLabel="Geral (sem empresa)"
-          placeholder="Buscar empresa…"
-        />
-      </CampoForm>
-      {/* Usuário e senha são o par que se consulta junto: lado a lado. */}
-      <FieldGrid>
-        <CampoForm label="Usuário" htmlFor="username">
-          <Input id="username" name="username" defaultValue={defaults?.username ?? ""} />
+    <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
+      <div className="flex min-w-0 flex-col gap-4 pb-5 md:pb-0 md:pr-6">
+        <CampoForm label="Título" htmlFor="title" required>
+          <Input id="title" name="title" required defaultValue={defaults?.title} placeholder="Ex: e-CAC, Simples Nacional, Banco Inter" />
         </CampoForm>
-        <CampoForm
-          label="Senha"
-          htmlFor="password"
-          required={!defaults}
-        >
-          <CampoDeSenha
-            id="password"
-            name="password"
-            required={!defaults}
-            autoComplete="new-password"
-            placeholder={defaults ? "Em branco, fica a senha atual" : undefined}
+        <CampoForm label="Empresa" htmlFor="companyId" dica="Deixe em branco para uma credencial geral do setor.">
+          <SearchableSelect
+            id="companyId"
+            name="companyId"
+            defaultValue={defaults?.companyId ?? ""}
+            options={opcoesDeEmpresa(companies)}
+            avatar
+            lembrarRecentes="empresas"
+            vazioLabel="Geral (sem empresa)"
+            placeholder="Buscar empresa…"
           />
         </CampoForm>
-      </FieldGrid>
-      <CampoForm label="URL" htmlFor="url">
-        <Input id="url" name="url" type="url" defaultValue={defaults?.url ?? ""} placeholder="https://…" />
-      </CampoForm>
-      {/* "Notas" saiu do cadastro (02/12/2026, melhoria-942). A nota que já
-          existia fica guardada e aparece aqui só para leitura. */}
-      {defaults?.notes && (
-        <div className="flex flex-col gap-1">
-          <p className="text-label font-medium text-fg">Nota antiga</p>
-          <p className="whitespace-pre-wrap rounded-md border border-border bg-subtle px-3 py-2 text-body text-fg-secondary">
-            {defaults.notes}
-          </p>
-        </div>
-      )}
-      {/* Por último, como o "compartilhar" de um documento: primeiro o que é, depois quem vê. */}
-      <CampoDeQuemVe {...quemVe} />
+        {/* Usuário e senha são o par que se consulta junto: lado a lado quando
+            a janela é uma coluna só (sm); na coluna da esquerda (md+), meia
+            coluna espremia a senha com o olho, então um embaixo do outro. */}
+        <FieldGrid columns="sm:grid-cols-2 md:grid-cols-1">
+          <CampoForm label="Usuário" htmlFor="username">
+            <Input id="username" name="username" defaultValue={defaults?.username ?? ""} />
+          </CampoForm>
+          <CampoForm
+            label="Senha"
+            htmlFor="password"
+            required={!defaults}
+          >
+            <CampoDeSenha
+              id="password"
+              name="password"
+              required={!defaults}
+              autoComplete="new-password"
+              placeholder={defaults ? "Em branco, fica a senha atual" : undefined}
+            />
+          </CampoForm>
+        </FieldGrid>
+        <CampoForm label="URL" htmlFor="url">
+          <Input id="url" name="url" type="url" defaultValue={defaults?.url ?? ""} placeholder="https://…" />
+        </CampoForm>
+        {/* "Notas" saiu do cadastro (02/12/2026, melhoria-942). A nota que já
+            existia fica guardada e aparece aqui só para leitura — com altura
+            limitada, para uma nota longa não empurrar o rodapé para fora. */}
+        {defaults?.notes && (
+          <div className="flex flex-col gap-1">
+            <p className="text-label font-medium text-fg">Nota antiga</p>
+            {/* Rola quando é longa: o foco pelo teclado deixa rolar sem mouse. */}
+            <p
+              tabIndex={0}
+              aria-label="Nota antiga"
+              className="max-h-24 overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-subtle px-3 py-2 text-body text-fg-secondary focus-visible:outline-3 focus-visible:outline-focus-ring"
+            >
+              {defaults.notes}
+            </p>
+          </div>
+        )}
+      </div>
+      {/* À direita, como o "compartilhar" de um documento: primeiro o que é, depois quem vê. */}
+      <div className="min-w-0 pt-5 md:pt-0 md:pl-6">
+        <CampoDeQuemVe {...quemVe} />
+      </div>
     </div>
   );
 }
@@ -261,7 +280,7 @@ export function NewCredentialModal({
       <Button type="button" onClick={() => setOpen(true)}>
         <Plus size={14} /> Nova credencial
       </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Nova credencial" maxWidth="max-w-md">
+      <Modal open={open} onClose={() => setOpen(false)} title="Nova credencial" maxWidth={LARGURA_DA_JANELA}>
         <form action={formAction} className="flex flex-col gap-4">
           <CredentialFormFields
             companies={companies}
@@ -303,7 +322,7 @@ function EditCredentialModal({
   const marcaveis = pessoas.filter((p) => p.id !== row.createdById);
 
   return (
-    <Modal open onClose={onClose} title={`Editar — ${row.title}`} maxWidth="max-w-md">
+    <Modal open onClose={onClose} title={`Editar — ${row.title}`} maxWidth={LARGURA_DA_JANELA}>
       <form action={formAction} className="flex flex-col gap-4">
         <CredentialFormFields
           companies={companies}

@@ -34,9 +34,8 @@ import { CompanyOperationsSection } from "@/components/empresas/CompanyOperation
 import { CompanyHistorySection } from "@/components/empresas/CompanyHistorySection";
 import { DocumentsSection } from "@/components/documents/DocumentsSection";
 import { AiCompanySummary } from "@/components/empresas/AiCompanySummary";
-import { AtendimentosAccordion } from "@/components/conversas/AtendimentosAccordion";
-import { channelLabel, statusLabel } from "@/lib/chatwoot/labels";
-import { safeFindConversations } from "@/lib/chatwoot/conversations";
+import { AtendimentosDoCadastro } from "@/components/atendimento/AtendimentosDoCadastro";
+import { atendimentosDoCadastro } from "@/lib/atendimento/doCadastro";
 import { gerarResumoEmpresa } from "./ai-actions";
 import { gravarUltimaEmpresa } from "@/lib/empresas/ultimaEmpresa";
 import { acessoAoPortalDaEmpresa } from "@/lib/portal/acessoNaFicha";
@@ -141,16 +140,12 @@ export default async function EmpresaPage({
   // do cliente; excluir, só administrador.
   const portal = isFullWrite(ctx.role) ? await acessoAoPortalDaEmpresa(ctx.tenantId, company.id) : null;
 
-  const conversations = await safeFindConversations(() =>
-    prisma.chatwootConversation.findMany({
-      where: {
-        tenantId: ctx.tenantId,
-        OR: [{ contactLink: { companyId: id } }, { contactLink: { person: { currentCompanyId: id } } }],
-      },
-      orderBy: { lastActivityAt: "desc" },
-      take: 20,
-    })
-  );
+  // Os atendimentos do WhatsApp do escritório (02/12/2026, MIG-967; eram as
+  // conversas do Chatwoot). Falhar aqui não derruba a ficha.
+  const conversations = await atendimentosDoCadastro(ctx, { companyId: id }).catch((err) => {
+    console.error("[empresas:ficha] atendimentos", err);
+    return [];
+  });
 
   // Serviços contratados + responsável por setor ("tag" no vocabulário do
   // Acessorias) — setores que o usuário atual pode gerenciar, e os usuários
@@ -304,17 +299,7 @@ export default async function EmpresaPage({
         }
         conversations={
           <Card className="px-4 py-2">
-            <AtendimentosAccordion
-              atendimentos={conversations.map((c) => ({
-                id: c.id,
-                dateLabel: c.lastActivityAt ? formatInstantDate(c.lastActivityAt) : "Sem data",
-                channelLabel: channelLabel(c.channel),
-                statusLabel: statusLabel(c.status),
-                status: c.status,
-                assigneeLabel: c.assigneeLabel,
-                messageCount: c.messageCount,
-              }))}
-            />
+            <AtendimentosDoCadastro atendimentos={conversations} />
           </Card>
         }
         history={

@@ -463,7 +463,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Dentro do espaço, clique em “Nova pasta” ou “Nova lista”, dê um nome e clique em “Criar”.",
           "Para mudar o nome, a cor, o ícone ou a permissão do espaço, abra o espaço e clique em “Editar espaço”.",
           "Na tarefa, clique em “Editar estágios” para ajustar os estágios das colunas.",
-          "Para criar uma atividade, na visão “Lista”, clique em “Adicionar atividade” no grupo do status, digite o nome e aperte Enter.",
+          "Para criar uma atividade completa, clique em “Nova tarefa”, no topo da lista. Escolha a aba — “Tarefa”, “Reunião” ou “Recorrente” —, escreva o nome e preencha a descrição e os botões de situação, responsável, vencimento, prioridade e etiquetas. Em “Campos” ficam a empresa ou pessoa, a capa e a estimativa. O clipe anexa arquivos.",
+          "“Criar tarefa” cria e volta ao quadro; a seta ao lado dele tem “Criar e abrir” e “Criar e fazer outra”. Em “Modelos”, escolha um modelo do setor para preencher a janela, ou salve a tarefa que está preenchendo como modelo (datas e empresa não entram).",
+          "Com a Ceci ligada para isso em Administração › IA, “Escrever com a Ceci” escreve um rascunho da descrição a partir do nome. Confira e ajuste antes de criar.",
+          "Para o cadastro rápido, na visão “Lista”, clique em “Adicionar atividade” no grupo do status, digite o nome e aperte Enter.",
           "Para criar a atividade de uma empresa ou pessoa, abra o campo de “Adicionar atividade” e clique em “criar para uma empresa ou pessoa”, embaixo dele; escolha quem é e clique em “Criar atividade”.",
           "Para criar uma subatividade, na visão “Lista”, passe o mouse na atividade e clique no “+” ao lado do nome; digite o nome e aperte Enter. A subatividade também pode ter subatividades, até 5 níveis abaixo da atividade.",
           "A seta à esquerda abre e fecha as subatividades de cada nível, e o número ao lado do nome (como “0/1”) mostra quantas das de baixo já estão concluídas. Com o nível aberto, “Adicionar subatividade” cria mais uma ali.",
@@ -672,46 +675,24 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     titulo: "Conversas",
     caminhos: ["/conversas"],
     resumo:
-      "O histórico dos atendimentos do escritório no Chatwoot, ligados às empresas e pessoas do Connect, e a avaliação de cada atendente feita pela IA.",
+      "A avaliação de cada atendente nas conversas do WhatsApp do escritório: nota de escrita, dada pela IA, e de tempo de resposta.",
     secoes: [
-      {
-        titulo: "Como consultar um atendimento",
-        passos: [
-          "Entre no setor e abra “Conversas” na barra lateral. A aba “Atendimentos” vem aberta.",
-          "Busque pelo contato, pela empresa ou por um trecho da mensagem no campo de busca.",
-          "Clique em “Filtros” para escolher “Período”, “Atendente”, “Status” e “Canal”.",
-          "Cada cartão da lista é um contato, com a situação e a hora do último atendimento. Clique nele para abrir o contato no painel ao lado.",
-          "No painel, em “Atendimentos”, clique num atendimento para ver as mensagens. Use ↑ e ↓ para passar para o contato anterior ou o próximo.",
-          "Para abrir a ficha da pessoa ou da empresa ligada ao contato, clique em “Abrir pessoa” ou “Abrir empresa”, abaixo do nome.",
-        ],
-      },
-      {
-        titulo: "Como ligar um contato a uma pessoa ou empresa",
-        passos: [
-          "Abra o contato sem vínculo e clique em “Vincular”, abaixo do nome.",
-          "Digite pelo menos duas letras do nome e escolha a pessoa ou a empresa.",
-          "Para desfazer, clique em “Desvincular”, o ícone ao lado do nome vinculado.",
-        ],
-      },
       {
         titulo: "Como ver a avaliação dos atendentes",
         passos: [
-          "Clique na aba “Avaliação”.",
-          "Confira os números de “Tratativa” (da transferência até a resolução — o trabalho do setor) e de “Triagem” (da abertura até o setor assumir — o trabalho da recepção): atendimentos avaliados, nota média, escrita média e SLA médio.",
+          "Entre no setor e abra “Conversas” na barra lateral.",
+          "Confira os números de “Tratativa” (de quando a conversa chega ao setor até o encerramento — o trabalho do setor) e de “Triagem” (da chegada até o encaminhamento — o trabalho da triagem): atendimentos avaliados, nota média, escrita média e SLA médio.",
           "Clique no cartão de um atendente e escolha um atendimento da lista para ler a “Justificativa da IA”.",
-          "Clique em “Abrir conversa em Conversas” para ler o atendimento inteiro.",
+          "Clique em “Abrir no Atendimento” para ler a conversa inteira.",
           "Em “Resumo geral”, clique em “Gerar resumo” para juntar os pontos que se repetem nas avaliações daquele atendente.",
         ],
       },
     ],
     dicas: [
-      "A tela é só de consulta: as mensagens não são respondidas por aqui.",
-      "A nota vai de 0 a 100 (escrita até 50 e SLA até 50) e é dada automaticamente quando o atendimento é resolvido.",
-      "Vincular contatos e gerar o resumo do atendente é para quem administra o escritório.",
-      // Os papéis vieram de Integrações e o item do menu passou a depender da
-      // conexão em 02/12/2026 (MEL-945).
-      "Papéis dos atendentes (Recepção e Automação): na aba “Avaliação”, botão “Papéis dos atendentes”, para quem administra o escritório.",
-      "Conversas só aparece no menu do escritório que tem conexão com o Chatwoot.",
+      "A nota vai de 0 a 100 (escrita até 50 e SLA até 50) e sai sozinha quando o atendimento é encerrado no Atendimento. Atendimento encerrado antes de a avaliação passar para o Atendimento não tem nota.",
+      "A nota é de quem escreveu por último ao cliente em cada trecho. Mensagens automáticas e notas internas não contam.",
+      "Gerar o resumo do atendente é para quem administra o escritório; tirar um atendimento da avaliação (um atendimento de teste, por exemplo), só para o Super Admin.",
+      "Conversas só aparece no menu do escritório com o Atendimento ligado.",
     ],
   },
 
@@ -1170,7 +1151,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     ],
     dicas: [
       "Nada da Academia entra em avaliação de desempenho: é para treinar, aprender e disputar com os colegas.",
-      "O Somente leitura vê a Academia e o ranking, mas não faz os testes.",
+      "A Diretoria vê a Academia e o ranking, mas não faz os testes.",
       "Com “Aparecer no ranking” desligado, você também some da evolução, do placar por setor e do Hall, e não manda nem recebe parabéns.",
       "As imagens das questões aceitam JPG, PNG e WEBP de até 4 MB.",
       "Descreva no enunciado o que a imagem mostra: é o que o leitor de tela lê.",

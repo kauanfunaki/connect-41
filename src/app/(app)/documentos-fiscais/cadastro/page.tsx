@@ -12,7 +12,7 @@ import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { Pagination } from "@/components/shared/Pagination";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { getPrisma } from "@/lib/prisma";
-import { getAuthContext, canActOnSector } from "@/lib/auth/context";
+import { getAuthContext, canActOnSector, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
 import { formatInstantDate } from "@/lib/format";
@@ -50,7 +50,11 @@ type Aba = "produtos" | "participantes" | "ncm";
  */
 export default async function CadastroFiscalPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const ctx = await getAuthContext();
-  if (!ctx.tenantId || !canActOnSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) notFound();
+  if (!ctx.tenantId) notFound();
+  // Abre para quem vê: a Diretoria lê (02/12/2026, FUN-962); atualizar e editar pedem "agir".
+  const setores = (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR;
+  if (!canViewSector(ctx, setores)) notFound();
+  const podeAgir = canActOnSector(ctx, setores);
   if (!(await isModuleEnabled(ctx.tenantId, MODULE))) notFound();
   const params = await searchParams;
   const aba: Aba = params.aba === "participantes" || params.aba === "ncm" ? params.aba : "produtos";
@@ -85,7 +89,7 @@ export default async function CadastroFiscalPage({ searchParams }: { searchParam
   let conteudo: React.ReactNode;
   if (aba === "ncm") {
     const [vinculos, semVinculo] = await Promise.all([listarVinculos(ctx.tenantId), ncmsSemVinculo(ctx.tenantId, empresa.id)]);
-    conteudo = <VinculosDoNcm vinculos={vinculos.map((v) => ({ ...v, atualizadoEm: formatInstantDate(v.atualizadoEm) }))} semVinculo={semVinculo} />;
+    conteudo = <VinculosDoNcm vinculos={vinculos.map((v) => ({ ...v, atualizadoEm: formatInstantDate(v.atualizadoEm) }))} semVinculo={semVinculo} podeAgir={podeAgir} />;
   } else if (aba === "participantes") {
     const filtro: FiltroDeParticipantes = { q: params.q, papel: params.papel === "FORNECEDOR" || params.papel === "CLIENTE" ? params.papel : undefined };
     const { itens, total } = await listarParticipantes(ctx.tenantId, empresa.id, filtro, pagina);
@@ -102,10 +106,11 @@ export default async function CadastroFiscalPage({ searchParams }: { searchParam
           ]}
         />
         {itens.length === 0 ? (
-          <Vazio companyId={empresa.id} temCadastro={contagens.participantes > 0} />
+          <Vazio companyId={empresa.id} temCadastro={contagens.participantes > 0} podeAgir={podeAgir} />
         ) : (
           <TabelaDeParticipantes
             companyId={empresa.id}
+            podeAgir={podeAgir}
             participantes={itens.map((p) => ({
               id: p.id,
               documento: p.documento,
@@ -145,12 +150,13 @@ export default async function CadastroFiscalPage({ searchParams }: { searchParam
           ]}
         />
         {itens.length === 0 ? (
-          <Vazio companyId={empresa.id} temCadastro={contagens.produtos > 0} />
+          <Vazio companyId={empresa.id} temCadastro={contagens.produtos > 0} podeAgir={podeAgir} />
         ) : (
           <TabelaDeProdutos
             // A marcação é da página aberta: o filtro troca a lista sem recarregar, e sem a key ela ficaria.
             key={`${empresa.id}|${pagina}|${filtro.q ?? ""}|${filtro.sentido ?? ""}|${filtro.pendencia ?? ""}`}
             companyId={empresa.id}
+            podeAgir={podeAgir}
             produtos={itens.map((p) => ({ ...p, ultimaNota: p.ultimaNotaEm ? formatInstantDate(p.ultimaNotaEm) : null }))}
           />
         )}
@@ -162,7 +168,7 @@ export default async function CadastroFiscalPage({ searchParams }: { searchParam
   return (
     <PageContainer>
       {trilha}
-      <PageHeader title="Cadastro fiscal" action={<AtualizarDoAcervo companyId={empresa.id} variante={contagens.produtos + contagens.participantes > 0 ? "secondary" : "primary"} />} />
+      <PageHeader title="Cadastro fiscal" action={podeAgir ? <AtualizarDoAcervo companyId={empresa.id} variante={contagens.produtos + contagens.participantes > 0 ? "secondary" : "primary"} /> : undefined} />
       <FiltroDaEmpresa foco={foco} />
       <AbasDeLink
         ativa={aba}
@@ -204,10 +210,11 @@ function Filtros({ q, aba, empresa, chips }: { q?: string; aba: Aba; empresa?: s
   );
 }
 
-function Vazio({ companyId, temCadastro }: { companyId: string; temCadastro: boolean }) {
-  return temCadastro ? (
-    <EmptyState icon={<Package />} title="Nada neste recorte" description="Troque o filtro ou limpe a busca." />
-  ) : (
+function Vazio({ companyId, temCadastro, podeAgir }: { companyId: string; temCadastro: boolean; podeAgir: boolean }) {
+  if (temCadastro) return <EmptyState icon={<Package />} title="Nada neste recorte" description="Troque o filtro ou limpe a busca." />;
+  // A Diretoria não atualiza do acervo: o vazio sem a ação (02/12/2026).
+  if (!podeAgir) return <EmptyState icon={<Package />} title="Cadastro ainda vazio" />;
+  return (
     <EmptyState
       icon={<Package />}
       title="Cadastro ainda vazio"

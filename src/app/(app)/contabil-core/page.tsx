@@ -87,9 +87,10 @@ export default async function ContabilCorePage({ searchParams }: { searchParams:
     const resto = Object.entries(q).filter((e): e is [string, string] => typeof e[1] === "string" && e[0] !== "aba" && e[0] !== "vista");
     redirect(`/contabil-core?${new URLSearchParams([...resto, ["aba", "conciliacao"], ["vista", "fornecedores"]])}`);
   }
-  const [podeAgir, podeGerir, empresas] = await Promise.all([
+  const [podeAgir, podeGerir, podeExportar, empresas] = await Promise.all([
     podeNoModulo(ctx, "contabil_core", "agir"),
     podeNoModulo(ctx, "contabil_core", "gerir"),
+    podeNoModulo(ctx, "contabil_core", "exportar"),
     listarEmpresas(ctx.tenantId),
   ]);
   const paraLigar = podeGerir ? await empresasParaLigar(ctx.tenantId) : [];
@@ -183,6 +184,7 @@ export default async function ContabilCorePage({ searchParams }: { searchParams:
     empresaId: empresa.id,
     podeAgir,
     podeGerir,
+    podeExportar,
     mes,
     agenciaId: ehUuid(q.agencia) ? q.agencia.toLowerCase() : null,
     busca: q.busca?.trim().slice(0, 100) || null,

@@ -15,18 +15,9 @@ export function pedirNovaTarefa() {
   window.dispatchEvent(new CustomEvent(EVENTO_NOVA_TAREFA));
 }
 
-/**
- * O "+ Nova tarefa" do topo da lista (05/11/2026): sem formulário — abre o
- * campo em linha na primeira coluna (na visão Lista ou no Kanban). Era um link
- * para o formulário em janela.
- */
-export function BotaoNovaTarefa() {
-  return (
-    <Button type="button" variant="primary" onClick={pedirNovaTarefa}>
-      <Plus size={14} /> Nova tarefa
-    </Button>
-  );
-}
+// O "+ Nova tarefa" do topo abre o modal desde 02/12/2026 (funcionalidade-954,
+// `NovaTarefaModal`); o evento abaixo segue para quem quiser abrir o campo em linha.
+
 
 /**
  * Na coluna que atende ao "+ Nova tarefa" do topo (a primeira): conta os

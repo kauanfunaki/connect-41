@@ -8,7 +8,7 @@
 // - o gestor do setor vê o setor inteiro ("Do setor").
 
 import type { AuthContext } from "@/lib/auth/context";
-import { canActOnSector, canManageSector, canViewSector, isFullWrite } from "@/lib/auth/papeis";
+import { canActOnSector, canManageSector, canViewSector, eDiretoria, isFullWrite } from "@/lib/auth/papeis";
 import { estaEmQuemVeTudo, type QuemVeTudo, type Situacao } from "./regras";
 
 /** `veemTudo`: pessoas e setores que veem todos os atendimentos, sem agir neles. */
@@ -22,9 +22,14 @@ export function ehDaTriagem(ctx: AuthContext, cfg: ConfigDeAcesso): boolean {
   return cfg.enabled && (ctx.sectors.includes(cfg.triagem) || isFullWrite(ctx.role));
 }
 
-/** Escolhido nas configurações para ver todos os atendimentos (pessoa ou setor). */
+/**
+ * Vê todos os atendimentos, sem agir neles: quem foi escolhido nas
+ * configurações (pessoa ou setor) e, desde 02/12/2026 (FUN-962), a Diretoria —
+ * em leitura, sem assumir nem responder (`soLeitura`). Antes ela só via se
+ * estivesse na lista de "quem vê tudo".
+ */
 export function veTudo(ctx: AuthContext, cfg: ConfigDeAcesso): boolean {
-  return cfg.enabled && estaEmQuemVeTudo(cfg.veemTudo ?? [], ctx.userId, ctx.sectors);
+  return cfg.enabled && (eDiretoria(ctx) || estaEmQuemVeTudo(cfg.veemTudo ?? [], ctx.userId, ctx.sectors));
 }
 
 export function podeVerCiclo(ctx: AuthContext, cfg: ConfigDeAcesso, c: CicloParaAcesso): boolean {

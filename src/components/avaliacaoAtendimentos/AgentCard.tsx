@@ -11,7 +11,8 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 export type EvaluationEntry = {
   id: string;
-  conversationLocalId: string;
+  /** O atendimento avaliado (o ciclo do Atendimento próprio, desde 02/12/2026). */
+  cicloId: string;
   score: number;
   writingScore: number;
   slaScore: number;
@@ -43,17 +44,14 @@ type Props = {
    * Tirar um atendimento da avaliação. `null` para quem não é SUPER_ADMIN — a
    * ação some da tela em vez de aparecer e falhar no clique.
    */
-  excludeConversationAction:
-    | ((conversationId: string, excluir: boolean) => Promise<{ error: string } | { ok: true }>)
-    | null;
+  excludeConversationAction: ((cicloId: string) => Promise<{ error: string } | { ok: true }>) | null;
 };
 
 // Card recolhido (grid) que abre um painel lateral com o anel de nota +
 // sub-notas + resumo geral + lista de atendimentos — o anel só existe dentro
 // do painel (por pedido do usuário: "só deve aparecer quando eu clicar no
-// card"). Vínculo com usuário saiu daqui — vive no painel do usuário, em
-// /admin/usuarios (era /admin/atendentes até 20/10/2026), pra não aparecer
-// toda vez que alguém só quer ver a nota (ver Sessions).
+// card"). Desde 02/12/2026 (MIG-967) cada card é uma conta da equipe — a nota
+// vem do Atendimento próprio, que sabe quem escreveu —, sem vínculo a fazer.
 export function AgentCard({
   groupKey, label, linkedUserLabel, avatarUrl, avgScore, avgWriting, avgSla, count, evaluations,
   summary, canGenerateSummary, generateSummaryAction, excludeConversationAction,
@@ -68,19 +66,19 @@ export function AgentCard({
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
   const toast = useToast();
 
-  async function excluirAtendimento(conversationId: string) {
+  async function excluirAtendimento(cicloId: string) {
     if (!excludeConversationAction) return;
     setExcluindo(true);
     setErroExclusao(null);
-    const res = await excludeConversationAction(conversationId, true);
+    const res = await excludeConversationAction(cicloId);
     setExcluindo(false);
     setConfirmandoExclusao(false);
     if ("error" in res) {
       setErroExclusao(res.error);
       return;
     }
-    // Fecha o detalhe: a nota que ele mostra acabou de deixar de existir, e
-    // manter o painel aberto exibindo um número apagado seria mentira.
+    // Fecha o detalhe: a nota que ele mostra acabou de sair da média, e
+    // manter o painel aberto exibindo esse número seria mentira.
     setSelected(null);
     toast.show("Atendimento tirado da avaliação.");
   }
@@ -90,8 +88,8 @@ export function AgentCard({
     setSelected(null);
   }
 
-  function openExample(conversationId: string) {
-    const ev = evaluations.find((e) => e.conversationLocalId === conversationId);
+  function openExample(cicloId: string) {
+    const ev = evaluations.find((e) => e.cicloId === cicloId);
     if (ev) setSelected(ev);
   }
 
@@ -143,8 +141,10 @@ export function AgentCard({
             {/* Eram dois links sublinhados (30/09): as duas são ações, e tirar
                 da avaliação muda a nota de alguém — botão de perigo. */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <Button href={`/conversas?id=${selected.conversationLocalId}`} variant="secondary" size="sm">
-                <MessageCircle size={14} /> Abrir conversa em Conversas
+              {/* A conversa mora no Atendimento desde 02/12/2026 (MIG-967); a
+                  tela de lá confere se quem clicou pode vê-la. */}
+              <Button href={`/atendimento/${selected.cicloId}`} variant="secondary" size="sm">
+                <MessageCircle size={14} /> Abrir no Atendimento
               </Button>
               {excludeConversationAction && (
                 <Button
@@ -161,11 +161,11 @@ export function AgentCard({
             <ConfirmDialog
               open={confirmandoExclusao}
               title="Tirar da avaliação?"
-              description={`A nota deste atendimento é apagada e sai da média de ${label}.`}
+              description={`A nota deste atendimento sai da média de ${label}.`}
               confirmLabel="Tirar da avaliação"
               destructive
               pending={excluindo}
-              onConfirm={() => void excluirAtendimento(selected.conversationLocalId)}
+              onConfirm={() => void excluirAtendimento(selected.cicloId)}
               onCancel={() => setConfirmandoExclusao(false)}
             />
           </div>

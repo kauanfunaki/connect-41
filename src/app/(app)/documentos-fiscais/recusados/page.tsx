@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { RecusasPorMunicipio, UltimasRecusas } from "@/components/fiscal/RecusasDeXml";
-import { getAuthContext, canActOnSector } from "@/lib/auth/context";
+import { getAuthContext, canActOnSector, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { resumoDasRecusas, DIAS_DO_RESUMO } from "@/lib/fiscal/recusasServidor";
 
@@ -25,7 +25,11 @@ const INTEIRO = new Intl.NumberFormat("pt-BR");
 // A leitura desses arquivos vem no passo seguinte, com IA e revisão.
 export default async function XmlRecusadosPage() {
   const ctx = await getAuthContext();
-  if (!ctx.tenantId || !canActOnSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) notFound();
+  if (!ctx.tenantId) notFound();
+  // Abre para quem vê: a Diretoria lê (02/12/2026, FUN-962); os botões e as actions pedem "agir".
+  const setores = (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR;
+  if (!canViewSector(ctx, setores)) notFound();
+  const podeAgir = canActOnSector(ctx, setores);
   if (!(await isModuleEnabled(ctx.tenantId, MODULE))) notFound();
 
   const resumo = await resumoDasRecusas(ctx.tenantId);
@@ -37,9 +41,11 @@ export default async function XmlRecusadosPage() {
         title="XML recusados"
         subtitle={`Últimos ${DIAS_DO_RESUMO} dias`}
         action={
-          <Button href="/documentos-fiscais/entrada" variant="secondary">
-            Entrada de XML
-          </Button>
+          podeAgir ? (
+            <Button href="/documentos-fiscais/entrada" variant="secondary">
+              Entrada de XML
+            </Button>
+          ) : undefined
         }
       />
 

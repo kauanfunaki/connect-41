@@ -4,7 +4,7 @@
 // pergunta (classificações da data, municípios da UF, alíquotas de referência,
 // descrição do NCM/NBS, o cálculo) e a ação confere o módulo antes de
 // repassar à calculadora. Nada é gravado: calcular é consultar, então basta
-// ver o módulo — quem é Somente leitura também confere uma operação.
+// ver o módulo — a Diretoria também confere uma operação.
 
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";

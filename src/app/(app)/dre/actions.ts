@@ -7,7 +7,7 @@ import { logAudit } from "@/lib/audit";
 import { grupoDeTexto } from "@/lib/dre/mapeamento";
 import { ehCodigoDeModelo, grupoAceitaOrigem, modeloDoCodigo } from "@/lib/dre/estrutura";
 import { SEM_CATEGORIA } from "@/lib/dre/calculo";
-import { podeAbrirADre, podeTrocarOModeloDoDre } from "@/lib/dre/acesso";
+import { podeAgirNaDre, podeTrocarOModeloDoDre } from "@/lib/dre/acesso";
 import { modeloDaEmpresa } from "@/lib/dre/modeloDaEmpresa";
 import type { FonteDaTroca, PlanoDaTroca } from "@/lib/dre/restauracaoPorArea";
 import { aplicarTrocaDeModelo, planoDaTrocaDaEmpresa } from "@/lib/dre/trocaDeModelo";
@@ -36,7 +36,7 @@ async function contexto(companyId: string): Promise<Contexto | { ok: false; erro
   // A régua da tela (13/10/2026): quem não abre a DRE não classifica nela. Era
   // só o setor, sem conferir se o módulo está ligado — a tela respondia 404 e
   // a ação, chamada direto, passava.
-  if (!(await podeAbrirADre(ctx))) return { ok: false, erro: "Sem permissão no DRE." };
+  if (!(await podeAgirNaDre(ctx))) return { ok: false, erro: "Sem permissão no DRE." };
   const tenantId = ctx.tenantId;
 
   const prisma = getPrisma();

@@ -19,6 +19,8 @@ type Props = {
   diferencas: DiferencaDaDre[];
   /** O mês nunca foi publicado: o cliente não o vê no portal. */
   nuncaPublicado: boolean;
+  /** Quem publica (02/12/2026, FUN-962): a Diretoria vê a faixa e as diferenças, sem o "Publicar". */
+  podePublicar?: boolean;
 };
 
 const REGIME: Record<"caixa" | "competencia", string> = { caixa: "Caixa", competencia: "Competência" };
@@ -33,7 +35,7 @@ const REGIME: Record<"caixa" | "competencia", string> = { caixa: "Caixa", compet
  * fechando o mês, não um problema. O âmbar fica para o que tira dinheiro do
  * resultado (o aviso do sem grupo, logo abaixo).
  */
-export function FaixaDoRascunho({ companyId, competencia, rotuloDoMes, diferencas, nuncaPublicado }: Props) {
+export function FaixaDoRascunho({ companyId, competencia, rotuloDoMes, diferencas, nuncaPublicado, podePublicar = true }: Props) {
   const [aberto, setAberto] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [publicando, iniciar] = useTransition();
@@ -52,7 +54,7 @@ export function FaixaDoRascunho({ companyId, competencia, rotuloDoMes, diferenca
     ? `${rotuloDoMes} ainda não foi publicado: o cliente não vê este mês no portal.`
     : `${n} ${n === 1 ? "mudança ainda não está" : "mudanças ainda não estão"} no portal.`;
 
-  const botaoPublicar = (
+  const botaoPublicar = podePublicar && (
     <Button variant="primary" size="xs" onClick={publicar} disabled={publicando} aria-busy={publicando || undefined}>
       <Send size={14} aria-hidden /> {publicando ? "Publicando…" : "Publicar para o cliente"}
     </Button>

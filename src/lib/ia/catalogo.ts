@@ -160,7 +160,7 @@ export const AGENT_CATALOG: AgenteDef[] = [
     code: "avaliacao_escrita",
     label: "Avaliação de escrita no atendimento",
     sectorCode: "atendimento",
-    description: "Pontua a escrita de uma conversa do Chatwoot e justifica a nota",
+    description: "Pontua a escrita de um atendimento do WhatsApp do escritório e justifica a nota",
     faixa: "rapido",
     escreve: false,
     ferramentas: [],
@@ -582,6 +582,23 @@ export const AGENT_CATALOG: AgenteDef[] = [
     tetoMensalCentavos: 5_000,
     tetoMensalChamadas: 500,
     padraoLigado: true,
+  },
+  // "Escrever com a Ceci" na Nova tarefa do Quadro (02/12/2026, funcionalidade-954).
+  // Decisão do Kauan: nasce desligado (a regra do catálogo), faixa rápida, R$ 50
+  // e 1.000 chamadas por mês; 20 rascunhos por pessoa por dia, contados nas
+  // execuções (`LIMITE_DE_RASCUNHOS_POR_DIA`). Só escreve o rascunho que a
+  // pessoa edita antes de criar a tarefa.
+  {
+    code: "redator_de_tarefa",
+    label: "Ceci · Tarefas",
+    sectorCode: null,
+    description: "Escreve o rascunho da descrição de uma tarefa nova do Quadro a partir do nome, para a pessoa editar antes de criar",
+    faixa: "rapido",
+    escreve: false,
+    ferramentas: [],
+    tetoMensalCentavos: 5_000,
+    tetoMensalChamadas: 1_000,
+    padraoLigado: false,
   },
 ];
 

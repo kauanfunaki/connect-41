@@ -38,7 +38,9 @@ const nomeSeguro = (nome: string) => nome.normalize("NFD").replace(/[̀-ͯ]/g, "
 export async function POST(req: NextRequest) {
   const ctx = await getAuthContext();
   if (!ctx.userId || !ctx.tenantId) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
-  if (!(await podeNoModulo(ctx, "contabil_core", "agir"))) return NextResponse.json({ error: "Sem acesso ao Contábil Core." }, { status: 403 });
+  // Quem vê exporta (02/12/2026, FUN-962): o cruzamento não grava nada, e a planilha é o relatório da tela —
+  // a Diretoria concilia e baixa; a revisão manual (`/revisoes*`) segue pedindo "agir".
+  if (!(await podeNoModulo(ctx, "contabil_core", "exportar"))) return NextResponse.json({ error: "Sem acesso ao Contábil Core." }, { status: 403 });
 
   const form = await req.formData().catch(() => null);
   if (!form) return NextResponse.json({ error: `O envio chegou incompleto. Algum arquivo passa de ${MB} MB?` }, { status: 400 });

@@ -6,7 +6,7 @@ import { temSmtpConfigurado } from "@/lib/email/sendMail";
 import { Button } from "@/components/ui/Button";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { notFound } from "next/navigation";
-import { getAuthContext, canActOnSector } from "@/lib/auth/context";
+import { getAuthContext, canActOnSector, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getPrisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -45,7 +45,10 @@ export default async function LicencasPage({
     setoresDoModulo(ctx.tenantId, "societario_licencas"),
     isModuleEnabled(ctx.tenantId, "societario_licencas"),
   ]);
-  if (!canActOnSector(ctx, setoresDaTela ?? "societario") || !ligado) notFound();
+  // Abre para quem vê: a Diretoria lê (02/12/2026, FUN-962); cadastrar, importar,
+  // editar e o aviso por e-mail pedem "agir", como as actions.
+  if (!canViewSector(ctx, setoresDaTela ?? "societario") || !ligado) notFound();
+  const podeAgir = canActOnSector(ctx, setoresDaTela ?? "societario");
 
   const { recorte, busca, pagina: paginaDaUrl } = await searchParams;
   const pagina = Math.max(1, Math.min(1000, Number.parseInt(paginaDaUrl ?? "1", 10) || 1));
@@ -110,14 +113,18 @@ export default async function LicencasPage({
             )}
             {/* Importar de planilha (lote B de 03/11/2026), com o modelo do Connect. */}
             {/* O e-mail diário de vencimentos (12/11/2026), o que o Radar Societário mandava. */}
-            <AvisoPorEmail
-              ligado={avisoPorEmail?.ligado ?? false}
-              emails={avisoPorEmail?.emails ?? []}
-              smtp={smtp}
-              comCertidoes={comCertidoes}
-            />
-            <ImportarLicencas />
-            <NovaLicenca orgaos={orgaosDoForm} />
+            {podeAgir && (
+              <>
+                <AvisoPorEmail
+                  ligado={avisoPorEmail?.ligado ?? false}
+                  emails={avisoPorEmail?.emails ?? []}
+                  smtp={smtp}
+                  comCertidoes={comCertidoes}
+                />
+                <ImportarLicencas />
+                <NovaLicenca orgaos={orgaosDoForm} />
+              </>
+            )}
           </div>
         }
       />
@@ -187,6 +194,7 @@ export default async function LicencasPage({
           filtrado={daTela.temAlguma && daTela.total === 0}
           orgaos={orgaosDoForm}
           roboLigado={roboLigado}
+          podeAgir={podeAgir}
         />
       </CascoDaTabela>
       <Pagination page={daTela.pagina} totalPages={daTela.totalDePaginas} buildHref={hrefDaPagina} total={daTela.total} rotulo="licenças" />

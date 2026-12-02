@@ -36,6 +36,8 @@ type Props = {
   eventos: number;
   fechamento: FechamentoNaLinha | null;
   hoje: string;
+  /** Sem ele (a Diretoria, 02/12/2026), o fechamento aparece sem registrar, corrigir nem desfazer. */
+  podeAgir?: boolean;
 };
 
 function Formulario({ companyId, competencia, serie, eventos, fechamento, hoje, aoFechar }: Omit<Props, "prazo"> & { aoFechar: () => void }) {
@@ -89,7 +91,7 @@ function Formulario({ companyId, competencia, serie, eventos, fechamento, hoje, 
 }
 
 /** O fechamento de uma série da Reinf na competência (30/11/2026, funcionalidade-902). */
-export function FechamentoDaSerie(props: Props) {
+export function FechamentoDaSerie({ podeAgir = true, ...props }: Props) {
   const { serie, prazo, fechamento, hoje } = props;
   const [aberto, setAberto] = useState(false);
   const { dialog, requestConfirm } = useConfirm();
@@ -140,16 +142,18 @@ export function FechamentoDaSerie(props: Props) {
       {fechamento?.mudou && (
         <Aviso tom="atencao">As notas da competência mudaram depois do registro: confira se é preciso retificar os eventos e reabrir a série.</Aviso>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant={fechamento ? "secondary" : "primary"} onClick={() => setAberto(true)}>
-          {fechamento ? "Corrigir o registro" : "Registrar o fechamento"}
-        </Button>
-        {fechamento && (
-          <Button size="sm" variant="ghost" onClick={desfazer}>
-            <Undo2 size={13} aria-hidden /> Desfazer
+      {podeAgir && (
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant={fechamento ? "secondary" : "primary"} onClick={() => setAberto(true)}>
+            {fechamento ? "Corrigir o registro" : "Registrar o fechamento"}
           </Button>
-        )}
-      </div>
+          {fechamento && (
+            <Button size="sm" variant="ghost" onClick={desfazer}>
+              <Undo2 size={13} aria-hidden /> Desfazer
+            </Button>
+          )}
+        </div>
+      )}
       <Modal open={aberto} onClose={() => setAberto(false)} title={`Fechamento ${rotulo.fechamento}`} maxWidth="max-w-xl">
         {aberto && <Formulario {...props} aoFechar={() => setAberto(false)} />}
       </Modal>

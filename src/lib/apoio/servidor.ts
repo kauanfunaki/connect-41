@@ -1,6 +1,6 @@
 import type { AuthContext } from "@/lib/auth/context";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
-import { setorDoApoio, setoresDoApoio } from "./setorDoApoio";
+import { setorDoApoio, setoresDoApoio, type ReguaDoApoio } from "./setorDoApoio";
 import { abasDoApoio, type AbaDoApoio, type ChaveDaAba } from "./abas";
 import { getEnabledModuleCodes } from "@/lib/modules";
 import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
@@ -17,12 +17,14 @@ export type SetorDoApoio = {
 
 /**
  * O setor de uma tela do Apoio (Senhas, Manuais) para esta pessoa — ver
- * `setorDoApoio`. Nulo: nenhum setor ao alcance, e a tela não abre.
+ * `setorDoApoio`. Nulo: nenhum setor ao alcance, e a tela não abre. `regua`:
+ * "ver" nos manuais e nos fluxos, que a Diretoria lê (02/12/2026); "agir" nas
+ * senhas.
  */
-export async function setorDaTelaDoApoio(ctx: AuthContext, pedido?: string | null): Promise<SetorDoApoio | null> {
+export async function setorDaTelaDoApoio(ctx: AuthContext, pedido?: string | null, regua: ReguaDoApoio = "agir"): Promise<SetorDoApoio | null> {
   if (!ctx.tenantId) return null;
   const { labels, options } = await getSectorMaps(ctx.tenantId);
-  const disponiveis = setoresDoApoio(ctx, options.map((o) => o.value));
+  const disponiveis = setoresDoApoio(ctx, options.map((o) => o.value), regua);
   // Dentro de um setor, a tela é a dele: o `?setor=` não troca (o seletor nem aparece).
   const noSetor = !!ctx.activeSector && disponiveis.includes(ctx.activeSector);
   const setor = setorDoApoio(ctx, disponiveis, noSetor ? null : pedido);
@@ -37,9 +39,14 @@ export async function setorDaTelaDoApoio(ctx: AuthContext, pedido?: string | nul
  */
 export async function abasDoApoioDaPessoa(ctx: AuthContext, aberta?: ChaveDaAba): Promise<AbaDoApoio[]> {
   if (!ctx.tenantId) return [];
-  const [ligados, ordem] = await Promise.all([
+  const [ligados, ordem, { options }] = await Promise.all([
     getEnabledModuleCodes(ctx.tenantId),
     ctx.activeSector ? lerOrdemDoMenuDoSetor(ctx.tenantId, ctx.activeSector).then((o) => o.ordem) : Promise.resolve(null),
+    getSectorMaps(ctx.tenantId),
   ]);
-  return abasDoApoio((m) => ligados.has(m), ordem, aberta);
+  // A aba Senhas pede a régua de agir (02/12/2026, FUN-962): quem só lê, como a
+  // Diretoria, não tem setor nela, e a aba sai — senão o /apoio abriria nela e
+  // daria "não encontrado".
+  const semSenhas = setoresDoApoio(ctx, options.map((o) => o.value), "agir").length === 0;
+  return abasDoApoio((m) => ligados.has(m), ordem, aberta).filter((a) => !(semSenhas && a.chave === "senhas"));
 }

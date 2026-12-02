@@ -6,7 +6,7 @@
 // mudança de uma delas.
 
 import type { AuthContext } from "@/lib/auth/context";
-import { canActOnSector, canManageSector } from "@/lib/auth/papeis";
+import { canActOnSector, canManageSector, canViewSector, podeExportar } from "@/lib/auth/papeis";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 
 type Quem = Pick<AuthContext, "tenantId" | "role" | "sectors" | "subscriptionReadOnly">;
@@ -17,11 +17,34 @@ type Quem = Pick<AuthContext, "tenantId" | "role" | "sectors" | "subscriptionRea
  * Módulo desligado no escritório, DRE fora — como a DRE econômica e as
  * análises (05/10/2026).
  */
-export async function podeAbrirADre(ctx: Quem): Promise<boolean> {
+async function alcancaADre(ctx: Quem, regua: (ctx: Quem, setores: string[]) => boolean): Promise<boolean> {
   if (!ctx.tenantId) return false;
   const setores = (await setoresDoModulo(ctx.tenantId, "bpo_dre")) ?? ["bpo"];
-  if (!canActOnSector(ctx, setores)) return false;
+  if (!regua(ctx, setores)) return false;
   return isModuleEnabled(ctx.tenantId, "bpo_dre");
+}
+
+/**
+ * Quem abre a tela: a régua de "ver" desde 02/12/2026 (FUN-962) — a Diretoria
+ * lê a DRE, sem importar, classificar nem publicar. Era `canActOnSector`, e a
+ * Diretoria não abria.
+ */
+export async function podeAbrirADre(ctx: Quem): Promise<boolean> {
+  return alcancaADre(ctx, canViewSector);
+}
+
+/**
+ * Quem grava na DRE — importar do Omie, classificar, mover categoria, publicar
+ * para o cliente: a régua de "agir", a de sempre. A Diretoria e a assinatura em
+ * somente leitura ficam de fora.
+ */
+export async function podeAgirNaDre(ctx: Quem): Promise<boolean> {
+  return alcancaADre(ctx, canActOnSector);
+}
+
+/** Quem baixa a planilha da DRE: quem vê exporta (`podeExportar`, 02/12/2026). */
+export async function podeExportarADre(ctx: Quem): Promise<boolean> {
+  return alcancaADre(ctx, podeExportar);
 }
 
 /**
@@ -41,7 +64,7 @@ export async function podeVerComoOCliente(ctx: Quem, regime: "caixa" | "competen
  * é decisão de quem responde pelo relatório, como aprovar o orçamento.
  */
 export async function podeTrocarOModeloDoDre(ctx: Quem): Promise<boolean> {
-  if (!(await podeAbrirADre(ctx))) return false;
+  if (!(await podeAgirNaDre(ctx))) return false;
   const setores = (await setoresDoModulo(ctx.tenantId!, "bpo_dre")) ?? ["bpo"];
   return canManageSector(ctx, setores);
 }
