@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthContext } from "@/lib/auth/context";
 import { competenciaDoInstante } from "@/lib/financeiro/periodo";
 
-// O que se testa: a porta das ações. Quem não é administrador do setor não
-// chega ao Omie — nem para ler as listas, nem para emitir, nem para cancelar —,
-// e o pedido só sai com a confirmação marcada. O lado do Omie e do banco é
-// simulado: nenhuma chamada de verdade.
+// O que se testa: a porta das ações. Quem não é do setor não chega ao Omie —
+// nem para ler as listas, nem para emitir —, só o administrador do setor
+// cancela (melhoria-984), e o pedido só sai com a confirmação marcada. O lado
+// do Omie e do banco é simulado: nenhuma chamada de verdade.
 let ctx: AuthContext;
 let ligado = true;
 let setor = "bpo";
@@ -112,9 +112,19 @@ describe("as ações de Emitir NFS-e", () => {
     expect(logAudit.mock.calls.map((c) => (c[0] as { action: string }).action)).toEqual(["integration.omie.nfse_emitir", "integration.omie.nfse_cancelar"]);
   });
 
-  it("usuário comum do setor não chega ao Omie", async () => {
+  it("usuário comum do setor lê as listas e emite, mas não cancela (melhoria-984)", async () => {
     ctx = perfil("SECTOR_USER", ["bpo"]);
-    expect(await carregarListasAction("c1", false)).toEqual({ ok: false, erro: "Só o administrador do setor emite e cancela NFS-e." });
+    expect(await carregarListasAction("c1", false)).toMatchObject({ ok: true });
+    expect(await emitirNfseAction(pedido())).toEqual({ ok: true, estado: "PROCESSANDO", mensagem: null });
+    expect(await cancelarEmissaoAction("e1")).toEqual({ ok: false, erro: "Só o administrador do setor cancela NFS-e." });
+    expect(servidor.emitirNfse).toHaveBeenCalledTimes(1);
+    expect(servidor.cancelarEmissao).not.toHaveBeenCalled();
+    expect(logAudit.mock.calls.map((c) => (c[0] as { action: string }).action)).toEqual(["integration.omie.nfse_emitir"]);
+  });
+
+  it("usuário de outro setor não chega ao Omie", async () => {
+    ctx = perfil("SECTOR_USER", ["dp"]);
+    expect(await carregarListasAction("c1", false)).toEqual({ ok: false, erro: "Só quem é do setor emite NFS-e." });
     expect(await emitirNfseAction(pedido())).toMatchObject({ ok: false });
     expect(await cancelarEmissaoAction("e1")).toMatchObject({ ok: false });
     expect(servidor.listasParaEmitir).not.toHaveBeenCalled();

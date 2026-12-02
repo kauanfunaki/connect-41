@@ -1354,7 +1354,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     dicas: [
       "A nota sai com a data do faturamento, no mês corrente: o Omie não recebe competência pela API. Para outra competência, emita pela tela do Omie.",
       "Cliente com faturamento bloqueado no Omie fica fora da lista de tomadores. A lista traz os primeiros 1.000 clientes; se não achar, use “Não está na lista? Buscar no Omie”, embaixo do campo.",
-      "Só o administrador do setor emite e cancela NFS-e; os demais acompanham o que foi pedido.",
+      "Quem é do setor emite NFS-e; cancelar fica com o administrador do setor. Leitura geral e outros setores só acompanham o que foi pedido.",
       "A conta do Omie de cada empresa (App Key e App Secret) é cadastrada em Integrações, por quem administra o escritório.",
     ],
   },

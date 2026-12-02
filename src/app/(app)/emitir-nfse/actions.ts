@@ -5,9 +5,10 @@
 // `emissorDaEmpresa` (lote 2, 28/10/2026); daqui não se fala com emissor
 // nenhum diretamente.
 //
-// As três pedem o mesmo nível — administrador do setor que opera o módulo (ver
-// `acessoAEmissao`). Até as listas: ler o Omie de cada empresa gasta o limite
-// da conta, e só quem emite precisa delas.
+// As listas e o pedido pedem quem emite — qualquer pessoa do setor que opera o
+// módulo (melhoria-984, 02/12/2026); o cancelamento pede o administrador do
+// setor (ver `acessoAEmissao`). Até as listas passam pela porta: ler o Omie de
+// cada empresa gasta o limite da conta, e só quem emite precisa delas.
 
 import { revalidatePath } from "next/cache";
 import { getAuthContext, type AuthContext } from "@/lib/auth/context";
@@ -22,7 +23,10 @@ import { emissorDaEmissao, emissorDaEmpresa, SEM_EMISSOR } from "@/lib/fiscal/nf
 import type { EstadoDaEmissao, ProvedorDeNfse, ResultadoDaBusca, ResultadoDasListas } from "@/lib/fiscal/nfse/emissor";
 import { recusaDoFoco } from "@/lib/empresas/focoServidor";
 
-const SEM_PERMISSAO = "Só o administrador do setor emite e cancela NFS-e.";
+const SEM_PERMISSAO: Record<"emitir" | "cancelar", string> = {
+  emitir: "Só quem é do setor emite NFS-e.",
+  cancelar: "Só o administrador do setor cancela NFS-e.",
+};
 
 // As ações do AuditLog por emissor, escritas por extenso: o catálogo da
 // auditoria (`acoes.test.ts`) lê os códigos daqui, e emissor novo sem frase lá
@@ -30,12 +34,14 @@ const SEM_PERMISSAO = "Só o administrador do setor emite e cancela NFS-e.";
 const ACAO_DE_EMITIR: Record<ProvedorDeNfse, string> = { omie: "integration.omie.nfse_emitir" };
 const ACAO_DE_CANCELAR: Record<ProvedorDeNfse, string> = { omie: "integration.omie.nfse_cancelar" };
 
-async function quemEmite(): Promise<{ ok: true; ctx: AuthContext; tenantId: string; userId: string } | { ok: false; erro: string }> {
+async function quemEmite(
+  nivel: "emitir" | "cancelar" = "emitir"
+): Promise<{ ok: true; ctx: AuthContext; tenantId: string; userId: string } | { ok: false; erro: string }> {
   const ctx = await getAuthContext();
   if (!ctx.tenantId || !ctx.userId) return { ok: false, erro: "Não autenticado." };
   const [setor, ligado] = await Promise.all([setoresDoModulo(ctx.tenantId, MODULO_EMITIR_NFSE), isModuleEnabled(ctx.tenantId, MODULO_EMITIR_NFSE)]);
   const acesso = acessoAEmissao(ctx, setor ?? getModuleDef(MODULO_EMITIR_NFSE)!.sectorCode, ligado);
-  if (!acesso.emitir) return { ok: false, erro: ligado ? SEM_PERMISSAO : "O módulo Emitir NFS-e não está ligado." };
+  if (!acesso[nivel]) return { ok: false, erro: ligado ? SEM_PERMISSAO[nivel] : "O módulo Emitir NFS-e não está ligado." };
   return { ok: true, ctx, tenantId: ctx.tenantId, userId: ctx.userId };
 }
 
@@ -137,7 +143,7 @@ export async function emitirNfseAction(
 }
 
 export async function cancelarEmissaoAction(emissaoId: string): Promise<{ ok: true; mensagem: string | null } | { ok: false; erro: string }> {
-  const e = await quemEmite();
+  const e = await quemEmite("cancelar");
   if (!e.ok) return e;
   if (!emissaoId) return { ok: false, erro: "Emissão não encontrada." };
   // Cancela pelo mesmo emissor que emitiu, e não pelo que atende a empresa hoje.
