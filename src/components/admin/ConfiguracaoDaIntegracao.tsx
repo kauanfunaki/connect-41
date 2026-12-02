@@ -55,7 +55,7 @@ const NATUREZA_LABEL = {
  * empilhado com os outros, com o formulário abrindo dentro dele.
  *
  * `soLigar`: só o "Conexão ligada" — para quem tem formulário próprio das
- * credenciais (o Chatwoot), e aqui só liga e desliga. Os campos não vão no
+ * credenciais, e aqui só liga e desliga. Os campos não vão no
  * envio, e o que está guardado fica como estava (`mesclarConfig`).
  */
 export function ConfiguracaoDaIntegracao({

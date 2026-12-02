@@ -81,6 +81,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "atendimento.modelo.criar": c("cadastrou um modelo da Meta do atendimento"),
   "atendimento.modelo.editar": e("editou um modelo da Meta do atendimento"),
   "atendimento.modelo.remover": x("removeu um modelo da Meta do atendimento"),
+  "atendimento.avaliacao.retirada": e("tirou um atendimento da avaliação dos atendentes"),
   // O Financeiro da 41 (05/11/2026): estoque e contratos do escritório.
   "estoque.item.create": c("cadastrou o item do estoque"),
   "estoque.item.update": e("editou o item do estoque"),
@@ -772,6 +773,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "portal.ceci.desligada": e("desligou a Ceci no portal para a empresa", { chaveDoNome: "empresa" }),
 
   // ── Conversas, transferências e agenda ─────────────────────────────────────
+  // As ações `chatwoot.*` não são mais gravadas (o Chatwoot saiu do código em
+  // 02/12/2026, MIG-967); ficam para a trilha antiga continuar com frase.
   "chatwoot.contact.linked": e("vinculou um contato do Chatwoot a um cadastro"),
   "chatwoot.contact.unlinked": e("desfez o vínculo de um contato do Chatwoot"),
   "chatwoot.conversation.excluded": e("mudou se uma conversa entra na avaliação dos atendimentos"),

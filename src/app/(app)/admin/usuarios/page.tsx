@@ -10,7 +10,6 @@ import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
 import { UsuarioForm } from "@/components/admin/UsuarioForm";
 import { AtendimentoDoUsuario } from "@/components/admin/AtendimentoDoUsuario";
 import { vincularUsuarioPessoa } from "@/app/(app)/pessoas/actions";
-import { vincularAgenteChatwoot } from "./atendimento-actions";
 import { getSectorMaps } from "@/lib/sectors";
 import { UsuariosTable } from "@/components/admin/UsuariosTable";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -22,8 +21,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
   const ctx = await getAuthContext();
   if (!isFullWrite(ctx.role)) notFound();
   // Criar e editar no painel ao lado da tabela (escolha 3A dos Ajustes de
-  // 15/10, 20/10/2026): era uma página de 720px encostada à esquerda, e o
-  // atendente do Chatwoot se escolhia noutra tela, Atendentes e vínculos.
+  // 15/10, 20/10/2026): era uma página de 720px encostada à esquerda.
   const { novo, editar } = await searchParams;
 
   const { labels: sectorLabels, colors: sectorColors, options: sectorOptions } = await getSectorMaps(ctx.tenantId);
@@ -43,29 +41,18 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
   const pedido = editar ? users.find((u) => u.id === editar) : undefined;
   const emEdicao = pedido && !(pedido.role === "SUPER_ADMIN" && ctx.role !== "SUPER_ADMIN") ? pedido : undefined;
 
-  // O atendimento da conta em edição: os colaboradores internos e os
-  // atendentes do Chatwoot ainda sem conta, mais os desta. O Chatwoot só
-  // aparece com a integração ligada.
+  // O atendimento da conta em edição: os colaboradores internos ainda sem
+  // conta, mais o desta. O "Atendente do Chatwoot" saiu em 02/12/2026 (MIG-967).
   const atendimento = emEdicao
     ? await (async () => {
-        const [pessoas, agentes, conexao] = await Promise.all([
-          prisma.person.findMany({
-            where: { tenantId: ctx.tenantId, type: PersonType.COLABORADOR, isInternal: true, OR: [{ linkedUserId: null }, { linkedUserId: emEdicao.id }] },
-            orderBy: { name: "asc" },
-            select: { id: true, name: true, linkedUserId: true },
-          }),
-          prisma.chatwootAgentLink.findMany({
-            where: { tenantId: ctx.tenantId, OR: [{ linkedUserId: null }, { linkedUserId: emEdicao.id }] },
-            orderBy: { chatwootAgentName: "asc" },
-            select: { id: true, chatwootAgentName: true, linkedUserId: true },
-          }),
-          prisma.chatwootConnection.findFirst({ where: { tenantId: ctx.tenantId }, select: { id: true } }),
-        ]);
+        const pessoas = await prisma.person.findMany({
+          where: { tenantId: ctx.tenantId, type: PersonType.COLABORADOR, isInternal: true, OR: [{ linkedUserId: null }, { linkedUserId: emEdicao.id }] },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true, linkedUserId: true },
+        });
         return {
           pessoas: pessoas.map((p) => ({ id: p.id, nome: p.name })),
           pessoaAtual: pessoas.find((p) => p.linkedUserId === emEdicao.id)?.id ?? null,
-          agentes: conexao ? agentes.map((a) => ({ id: a.id, nome: a.chatwootAgentName })) : null,
-          agenteAtual: agentes.find((a) => a.linkedUserId === emEdicao.id)?.id ?? null,
         };
       })()
     : null;
@@ -159,10 +146,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
               userId={emEdicao.id}
               pessoas={atendimento.pessoas}
               pessoaAtual={atendimento.pessoaAtual}
-              agentes={atendimento.agentes}
-              agenteAtual={atendimento.agenteAtual}
               vincularPessoa={vincularUsuarioPessoa}
-              vincularAgente={vincularAgenteChatwoot}
             />
           )}
         </PainelDeCadastro>

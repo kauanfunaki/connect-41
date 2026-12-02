@@ -97,7 +97,8 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
       {
         chave: "usuarios",
         rotulo: "Usuários",
-        descricao: "Contas, papéis e setores de cada pessoa da equipe, e quem ela é no Chatwoot.",
+        // Sem o "quem ela é no Chatwoot" desde 02/12/2026 (MIG-967).
+        descricao: "Contas, papéis e setores de cada pessoa da equipe.",
         href: "/admin/usuarios",
         rota: "/admin/usuarios",
         acesso: "admin",

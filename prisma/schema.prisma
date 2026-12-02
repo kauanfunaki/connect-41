@@ -14028,6 +14028,7 @@ model AtendimentoCiclo {
   conversa   AtendimentoConversa    @relation(fields: [conversaId], references: [id], onDelete: Cascade)
   movimentos AtendimentoMovimento[]
   pedidos    AtendimentoPedido[]
+  avaliacoes AtendimentoAvaliacao[]
 
   @@index([tenantId, situacao, sectorCode])
   @@index([tenantId, assignedToId, situacao])
@@ -14527,6 +14528,37 @@ model AtendimentoModelo {
 
   @@index([tenantId, ativo])
   @@map("atendimento_modelos")
+}
+
+/// A nota de um trecho do atendimento (02/12/2026, MIG-967): a Avaliação em
+/// Conversas, que até então lia o Chatwoot. Sai quando o atendimento é
+/// encerrado — uma por trecho (triagem e tratativa), como era lá. Nota 0-100 =
+/// escrita (IA, 0-50) + SLA (0-50). Ver `src/lib/atendimento/avaliacao.ts`.
+model AtendimentoAvaliacao {
+  id       String            @id @default(uuid())
+  tenantId String
+  cicloId  String
+  segmento EvaluationSegment
+
+  /// Quem respondeu por este trecho: o último da equipe a escrever ao cliente nele.
+  atendenteUserId String @db.VarChar(191)
+
+  score        Int
+  writingScore Int
+  slaScore     Int
+  reasoning    String @db.Text
+
+  /// Tirado da avaliação por um super admin (atendimento de teste): a nota
+  /// fica guardada, mas sai da média e não é refeita.
+  foraDaAvaliacao Boolean @default(false)
+
+  avaliadoEm DateTime @default(now())
+
+  ciclo AtendimentoCiclo @relation(fields: [cicloId], references: [id], onDelete: Cascade)
+
+  @@unique([cicloId, segmento])
+  @@index([tenantId, avaliadoEm])
+  @@map("atendimento_avaliacoes")
 }
 
 // ─── Honorários (vindo do Aditiva Pronto, migracao-622, 11/11/2026) ─────────

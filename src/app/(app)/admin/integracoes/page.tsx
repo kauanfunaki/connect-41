@@ -86,9 +86,8 @@ function situacaoDoCatalogo(i: IntegracaoNaTela): { selo: { tom: TomDoSelo; rotu
  * Quem não administra o escritório (o coordenador) vê só as reuniões, que são
  * da conta pessoal de cada um.
  *
- * 02/12/2026 (MEL-945): o Chatwoot saiu da tela (etapa 1 da retirada — a
- * sincronização e o webhook seguem; os papéis dos atendentes foram para
- * Conversas › Avaliação) e o SIMA saiu do catálogo. SPED Generator,
+ * 02/12/2026 (MEL-945 e MIG-967): o Chatwoot saiu da tela e depois do código
+ * inteiro, e o SIMA saiu do catálogo. SPED Generator,
  * Orquestrador e GitHub são serviços da 41, não do cliente: só o Super Admin
  * os vê aqui. Quem pode usá-los não mudou — só a vitrine.
  */
@@ -157,9 +156,6 @@ export default async function IntegracoesPage({
     // empresa); o Serpro ganha a prontidão na situação.
     for (const i of integracoes) {
       if (i.code === "omie" || i.code === "github") continue;
-      // O Chatwoot segue no catálogo (a sincronização lê a credencial de lá),
-      // mas saiu da tela em 02/12/2026 (MEL-945, etapa 1 da retirada).
-      if (i.code === "chatwoot") continue;
       if (i.code === "sped" && !ehSuperAdmin) continue;
       let { selo, estado } = situacaoDoCatalogo(i);
       let detalhe: string | null = i.lastError ? `Último erro: ${i.lastError}` : setorDe(i) ? `Setor ${setorDe(i)}` : null;
