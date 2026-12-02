@@ -234,6 +234,15 @@ export function intervaloDasEntregas(periodo: PeriodoDasEntregas, agora: Date): 
 /** Busca o período e monta as linhas. */
 export async function entregasDoPeriodo(tenantId: string, periodo: PeriodoDasEntregas, agora = new Date()) {
   const { inicio, fim } = intervaloDasEntregas(periodo, agora);
+  return entregasDoIntervalo(tenantId, inicio, fim);
+}
+
+/**
+ * As entregas de um intervalo qualquer, com `fim` incluído (02/12/2026,
+ * melhoria-956): o Resumo do Controle interno lê o dia, a semana, o mês ou o
+ * ano dele, e não os trimestres das Entregas, que saíram como aba.
+ */
+export async function entregasDoIntervalo(tenantId: string, inicio: Date, fim: Date) {
   const prisma = getPrisma();
   const [itens, chamadosBrutos] = await Promise.all([
     prisma.techInternalItem.findMany({
@@ -275,6 +284,12 @@ export async function entregasDoPeriodo(tenantId: string, periodo: PeriodoDasEnt
     entregues: itensEntregues(itensLidos, mudancasLidas, inicio, fim),
     // O time conta cada ciclo de chamado uma vez; por pessoa, ele soma para
     // cada responsável (um chamado com duas pessoas conta para as duas).
-    chamados: { total: chamados.length, noPrazo: chamados.filter((c) => c.resolvedAt <= c.resolutionDueAt).length },
+    chamados: {
+      total: chamados.length,
+      noPrazo: chamados.filter((c) => c.resolvedAt <= c.resolutionDueAt).length,
+      reabertos: chamados.filter((c) => c.cycleNumber > 1).length,
+    },
+    /** Cada ciclo de chamado resolvido no intervalo, com quem estava nele (o Resumo recorta pelo time). */
+    ciclos: chamados,
   };
 }

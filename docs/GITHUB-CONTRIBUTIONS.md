@@ -2,6 +2,8 @@
 
 O módulo mostra a atividade diária de cada usuário nos repositórios monitorados pela conta GitHub conectada ao escritório. Conta commits, aberturas de pull requests e issues e revisões submetidas. A conexão fica em **Integrações → GitHub**. Desde 06/11/2026 o módulo se chama **Produtividade** e tem três abas: **Painel** (`/produtividade`, as entregas do time), **Pessoas** (`/produtividade/pessoas`, os desenvolvedores, agrupados por pessoa ou por time; para quem gerencia o módulo, o botão **Times e cores** abre `/produtividade/pessoas/times`) e **GitHub** (`/produtividade/github`, a visão geral; o botão **Ver repositórios** abre `/produtividade/github/repositorios`). Os endereços antigos (`/github/...`) redirecionam.
 
+Desde 02/12/2026 (melhoria-956) a Produtividade é só o GitHub do time (`/produtividade` abre `/produtividade/github`), sem abas: **Ver repositórios** e, para quem gerencia o módulo, **Times e cores** (`/produtividade/github/times`) são botões. A aba Pessoas saiu: o que cada pessoa entregou, com as contribuições dela no GitHub (commits, pull requests, revisões e dias com atividade, pela conta vinculada em Sua conta), está no Resumo do Controle interno (`/controle-interno/resumo`), com o filtro de Pessoa. `/produtividade/pessoas` redireciona para lá, e `/produtividade/pessoas/times` para os Times e cores.
+
 O módulo `tech_github_contributions` é exclusivo do **Tech**, nasce desligado e respeita o plano contratado. Não pode ser transferido para outro setor. Administradores mantêm o acesso amplo previsto nos papéis do Connect.
 
 ## Preparar e ativar

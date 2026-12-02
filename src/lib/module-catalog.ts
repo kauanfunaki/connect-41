@@ -268,7 +268,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
   },
   {
     code: "tech_controle_interno", label: "Controle interno", sectorCode: "tech",
-    description: "Lista, Kanban, histórico e entregas dos bugs, melhorias e próximos passos da equipe Tech",
+    description: "Lista, Kanban, histórico e resumo por pessoa dos bugs, melhorias e próximos passos da equipe Tech",
     defaultEnabled: false, icon: "ClipboardList", group: "Desenvolvimento", menuDireto: true, fixedSector: true,
   },
   {
@@ -284,7 +284,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     // abas, Pessoas (a de entrada) e GitHub: o Painel com os números do time
     // saiu, a pedido do Kauan. O código do módulo continua o mesmo.
     code: "tech_github_contributions", label: "Produtividade", sectorCode: "tech",
-    description: "Cada desenvolvedor e cada time no GitHub, e a atividade do time nos repositórios",
+    description: "A atividade do time no GitHub: commits, pull requests e revisões nos repositórios",
     defaultEnabled: false, icon: "ChartColumn", group: "Relatórios", menuDireto: true, fixedSector: true,
   },
   // As Entregas da Tech (`tech_entregas`, de 04/11 a 16/11/2026) saíram do

@@ -725,7 +725,7 @@ export function AppShell({
                   // partes do Orquestrador, do SPED Contábil e do Painel de Gestão):
                   // entram na janela dela, como a Tela 2. A primeira aba é a
                   // própria tela, que abre a janela. A Produtividade saiu daqui em
-                  // 09/11/2026: é uma tela só, com as abas Pessoas e GitHub dentro.
+                  // 09/11/2026: é uma tela só (desde 02/12/2026, só o GitHub do time).
                   const subTelas = (code: string): (TelaDoPainel & { ativa: boolean })[] => {
                     switch (code) {
                       case "tech_ops_center":

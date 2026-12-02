@@ -97,10 +97,11 @@ export function criarServidorMcp(ator: AtorDoToken, base: string): McpServer {
 
     server.registerTool("resumo_do_periodo", {
       title: "Resumo do período",
-      description: "O que foi concluído, o que está em andamento e o que está planejado no dia, na semana, no mês ou no ano, numa resposta só. Use para saber o que a equipe já fez num período, em vez de ler o histórico item a item. Concluídos e cancelados contam pela data da mudança de situação; em andamento é a foto de agora; planejados são os pendentes que entraram no período ou vencem nele.",
+      description: "O que foi concluído, o que está em andamento e o que está planejado no dia, na semana, no mês ou no ano, numa resposta só — da equipe toda ou de uma pessoa (assignee). Use para saber o que a equipe, ou alguém, já fez num período, em vez de ler o histórico item a item. Concluídos e cancelados contam pela data da mudança de situação; em andamento é a foto de agora; planejados são os pendentes que entraram no período ou vencem nele. Com assignee, só os itens de que a pessoa é responsável.",
       inputSchema: {
         period: z.enum(["day", "week", "month", "year"]).optional().describe("day, week (segunda a domingo; padrão), month ou year."),
         date: z.string().optional().describe("Uma data dentro do período, AAAA-MM-DD. Padrão: hoje, em São Paulo."),
+        assignee: z.string().max(191).optional().describe("Só os itens desta pessoa: o id de ver_opcoes (people) ou \"me\" para a pessoa dona do token. Sem ele, a equipe toda."),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     }, args => executar(() => resumoParaApi(ator, args, base)));

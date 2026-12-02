@@ -186,23 +186,37 @@ export async function dayEvents(tenantId: string, filters: Filters, userId: stri
  * ela vinculou em Sua conta (05/11/2026, a aba Pessoas da Produtividade): é só
  * contexto, ao lado das entregas. `null` quando o GitHub não está conectado ou
  * não tem repositório para ler — a tela mostra "—", não zero.
+ *
+ * Desde 02/12/2026 (melhoria-956) é o GitHub do Resumo do Controle interno: a
+ * coluna da tabela por pessoa e, com uma pessoa escolhida, o quadro dela — com
+ * o login e os dias com atividade. Quem não vinculou a conta não entra no mapa.
  */
-export async function contribuicoesPorPessoa(tenantId: string, from: string, to: string): Promise<Map<string, Record<ContributionType, number> & { total: number }> | null> {
+export async function contribuicoesPorPessoa(tenantId: string, from: string, to: string): Promise<Map<string, Record<ContributionType, number> & { total: number; login: string | null; diasComAtividade: number }> | null> {
   const access = await readable(tenantId), { connection } = access;
   if (!connection || connection.status !== "connected" || !access.repositories.length) return null;
   const db = getPrisma();
   const links = await db.githubAccountLink.findMany({ where: { tenantId }, select: { userId: true, externalId: true } });
   if (!links.length) return new Map();
-  const users = await db.githubUser.findMany({ where: { tenantId, connectionId: connection.id, externalId: { in: links.map(link => link.externalId) } }, select: { id: true, externalId: true } });
-  const rows = users.length ? await db.githubDailyContribution.groupBy({ by: ["userId", "type"], _sum: { count: true },
-    where: { tenantId, repositoryId: { in: access.repositories.map(repo => repo.id) }, userId: { in: users.map(user => user.id) }, day: { gte: from, lte: to }, count: { gt: 0 }, type: { in: [...CONTRIBUTION_TYPES] } } }) : [];
+  const users = await db.githubUser.findMany({ where: { tenantId, connectionId: connection.id, externalId: { in: links.map(link => link.externalId) } }, select: { id: true, externalId: true, login: true } });
+  const where = { tenantId, repositoryId: { in: access.repositories.map(repo => repo.id) }, userId: { in: users.map(user => user.id) }, day: { gte: from, lte: to }, count: { gt: 0 }, type: { in: [...CONTRIBUTION_TYPES] } } satisfies Prisma.GithubDailyContributionWhereInput;
+  const [rows, dias] = users.length ? await Promise.all([
+    db.githubDailyContribution.groupBy({ by: ["userId", "type"], _sum: { count: true }, where }),
+    db.githubDailyContribution.groupBy({ by: ["userId", "day"], where }),
+  ]) : [[], []];
   const pessoaDoGithub = new Map(users.map(user => [user.id, links.find(link => link.externalId === user.externalId)!.userId]));
-  const porPessoa = new Map<string, Record<ContributionType, number> & { total: number }>();
-  for (const link of links) porPessoa.set(link.userId, { ...emptyCounts(), total: 0 });
+  const porPessoa = new Map<string, Record<ContributionType, number> & { total: number; login: string | null; diasComAtividade: number }>();
+  for (const link of links) porPessoa.set(link.userId, { ...emptyCounts(), total: 0, login: users.find(user => user.externalId === link.externalId)?.login ?? null, diasComAtividade: 0 });
   for (const row of rows) {
     const pessoa = porPessoa.get(pessoaDoGithub.get(row.userId) ?? ""), count = row._sum.count ?? 0;
     if (!pessoa) continue;
     pessoa[row.type as ContributionType] += count; pessoa.total += count;
   }
+  // Um dia conta uma vez por pessoa, mesmo com mais de um repositório nele.
+  const diasDaPessoa = new Map<string, Set<string>>();
+  for (const row of dias) {
+    const userId = pessoaDoGithub.get(row.userId);
+    if (userId) diasDaPessoa.set(userId, (diasDaPessoa.get(userId) ?? new Set()).add(row.day));
+  }
+  for (const [userId, conjunto] of diasDaPessoa) { const pessoa = porPessoa.get(userId); if (pessoa) pessoa.diasComAtividade = conjunto.size; }
   return porPessoa;
 }

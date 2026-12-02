@@ -147,9 +147,103 @@ export function lerFiltros(params: Record<string, string | string[] | undefined>
     page: Number.isInteger(p) && p > 0 ? Math.min(p, 1000000) : 1,
     view: filtroEnum(["lista", "kanban", "agenda"] as const, texto("visao")) ?? "lista",
     month: /^\d{4}-(0[1-9]|1[0-2])$/.test(texto("mes") ?? "") && Number(texto("mes")?.slice(0, 4)) >= 1900 && Number(texto("mes")?.slice(0, 4)) <= 9998 ? texto("mes")! : hojeEmSaoPaulo().slice(0, 7),
+    // O período de conclusão (02/12/2026, melhoria-956): um período pronto ou
+    // "AAAA-MM-DD_AAAA-MM-DD" (o do Resumo). Inválido vale sem filtro.
+    completed: lerPeriodoDeConclusao(texto("concluido")),
   };
 }
 export type Filtros = ReturnType<typeof lerFiltros>;
+/**
+ * Os filtros da tela da lista (02/12/2026, melhoria-943): sem o parâmetro do
+ * responsável vale "Comigo", e "todos" tira o filtro. Não fica no
+ * `lerFiltros`, que a API e o MCP usam com o "sem filtro" de sempre. O
+ * Exportar da lista lê os mesmos (melhoria-956).
+ */
+export function filtrosDaLista(params: Record<string, string | string[] | undefined>) {
+  return lerFiltros(params.responsavel === undefined ? { ...params, responsavel: "me" } : params.responsavel === "todos" ? { ...params, responsavel: undefined } : params);
+}
+
+// ─── Período de conclusão (02/12/2026, melhoria-956) ───────────────────────
+// A aba Entregas saiu do Controle interno: o período em que o item foi
+// concluído virou filtro da lista, pela coluna `completedAt`. Os três períodos
+// das Entregas continuam valendo, para o endereço antigo cair no mesmo recorte.
+
+export const PERIODOS_DE_CONCLUSAO = [
+  { chave: "mes", rotulo: "Este mês" },
+  { chave: "mes-anterior", rotulo: "Mês passado" },
+  { chave: "trimestre", rotulo: "Este trimestre" },
+  { chave: "anterior", rotulo: "Trimestre passado" },
+  { chave: "90", rotulo: "Últimos 90 dias" },
+  { chave: "ano", rotulo: "Este ano" },
+] as const;
+export type PeriodoDeConclusao = (typeof PERIODOS_DE_CONCLUSAO)[number]["chave"];
+const DIA_CIVIL = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const diaValido = (v: string) => DIA_CIVIL.test(v) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v && v >= "1900-01-01" && v <= "9998-12-31";
+
+/** O valor do filtro, se válido: a chave de um período pronto ou "AAAA-MM-DD_AAAA-MM-DD" (de ≤ até). */
+export function lerPeriodoDeConclusao(valor: string | undefined): string | undefined {
+  if (!valor) return undefined;
+  if (PERIODOS_DE_CONCLUSAO.some(p => p.chave === valor)) return valor;
+  const [de, ate, sobra] = valor.split("_");
+  return sobra === undefined && de && ate && diaValido(de) && diaValido(ate) && de <= ate ? valor : undefined;
+}
+/**
+ * Para onde vai o endereço antigo da aba Entregas (melhoria-956): a lista com
+ * todos os responsáveis e os concluídos no período dela (o trimestre, sem ele).
+ */
+export function enderecoDasEntregas(periodo: unknown): string {
+  const p = periodo === "anterior" || periodo === "90" ? periodo : "trimestre";
+  return `${ROTA_TECH_INTERNO}?concluido=${p}&responsavel=todos`;
+}
+/** O valor do filtro para um intervalo de dias ("AAAA-MM-DD", inclusive). */
+export const periodoDeConclusaoEntre = (de: string, ate: string) => `${de}_${ate}`;
+
+const somarDias = (diaIso: string, n: number) => new Date(new Date(`${diaIso}T00:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
+const primeiroDoMes = (ano: number, mes: number) => new Date(Date.UTC(ano, mes, 1)).toISOString().slice(0, 10);
+const brDia = (v: string) => `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}`;
+
+/**
+ * O intervalo do filtro: os dias de São Paulo, do primeiro ao último, e os
+ * instantes [inicio, fim) — da meia-noite de São Paulo (UTC−3). Os períodos
+ * prontos contam a partir de hoje.
+ */
+export function intervaloDeConclusao(valor: string, agora = new Date()): { primeiroDia: string; ultimoDia: string; inicio: Date; fim: Date; rotulo: string } | null {
+  const lido = lerPeriodoDeConclusao(valor);
+  if (!lido) return null;
+  const hoje = hojeEmSaoPaulo(agora), ano = Number(hoje.slice(0, 4)), mes = Number(hoje.slice(5, 7)) - 1, tri = Math.floor(mes / 3) * 3;
+  const pronto = PERIODOS_DE_CONCLUSAO.find(p => p.chave === lido);
+  // [primeiro, depois): o dia seguinte ao último.
+  const [primeiro, depois] =
+    lido === "mes" ? [primeiroDoMes(ano, mes), primeiroDoMes(ano, mes + 1)]
+    : lido === "mes-anterior" ? [primeiroDoMes(ano, mes - 1), primeiroDoMes(ano, mes)]
+    : lido === "trimestre" ? [primeiroDoMes(ano, tri), primeiroDoMes(ano, tri + 3)]
+    : lido === "anterior" ? [primeiroDoMes(ano, tri - 3), primeiroDoMes(ano, tri)]
+    : lido === "90" ? [somarDias(hoje, -89), somarDias(hoje, 1)]
+    : lido === "ano" ? [primeiroDoMes(ano, 0), primeiroDoMes(ano + 1, 0)]
+    : [lido.slice(0, 10), somarDias(lido.slice(11), 1)];
+  const ultimoDia = somarDias(depois, -1);
+  return {
+    primeiroDia: primeiro, ultimoDia,
+    inicio: new Date(`${primeiro}T00:00:00-03:00`), fim: new Date(`${depois}T00:00:00-03:00`),
+    rotulo: pronto?.rotulo ?? (primeiro === ultimoDia ? brDia(primeiro) : `${brDia(primeiro)} a ${brDia(ultimoDia)}`),
+  };
+}
+
+/**
+ * A data de conclusão ao mudar de situação (02/12/2026, melhoria-956): entra
+ * em Concluído, grava agora; sai de Concluído, limpa; senão, não mexe
+ * (`undefined`). Sem situação anterior é a criação.
+ */
+export function conclusaoAoMudar(antes: keyof typeof SITUACOES | null, depois: keyof typeof SITUACOES, agora = new Date()): Date | null | undefined {
+  if (depois === "DONE") return antes === "DONE" ? undefined : agora;
+  return antes === "DONE" ? null : undefined;
+}
+
+/** "#123" do endereço de um PR do GitHub; outro endereço vira "PR". */
+export function rotuloDoPr(prUrl: string): string {
+  const numero = /\/pull\/(\d+)(?:[/?#]|$)/.exec(prUrl)?.[1];
+  return numero ? `#${numero}` : "PR";
+}
 // O "Voltar para a lista" volta ao recorte de onde a pessoa saiu — visão, filtros
 // e página (26/10/2026). Desde 10/11/2026 o recorte não viaja mais no endereço
 // do item (`?voltar=`): a lista o guarda na aba do navegador (`VoltaDaLista`),

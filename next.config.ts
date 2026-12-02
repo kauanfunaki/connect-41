@@ -95,15 +95,19 @@ const nextConfig: NextConfig = {
       // desenvolvedores e os times são a aba Pessoas, e o GitHub fica com o
       // Geral e os repositórios. Os específicos antes do geral. A API
       // (/api/github) não muda.
-      { source: "/github/desenvolvedores", destination: "/produtividade/pessoas", permanent: false },
-      { source: "/github/times", destination: "/produtividade/pessoas/times", permanent: false },
-      { source: "/produtividade/github/desenvolvedores", destination: "/produtividade/pessoas", permanent: false },
-      { source: "/produtividade/github/times", destination: "/produtividade/pessoas/times", permanent: false },
+      // Desde 02/12/2026 (melhoria-956) a aba Pessoas saiu: o que cada pessoa
+      // entregou, e o GitHub dela, mora no Resumo do Controle interno; Times
+      // e cores passou para dentro do GitHub.
+      { source: "/github/desenvolvedores", destination: "/controle-interno/resumo", permanent: false },
+      { source: "/github/times", destination: "/produtividade/github/times", permanent: false },
+      { source: "/produtividade/github/desenvolvedores", destination: "/controle-interno/resumo", permanent: false },
+      { source: "/produtividade/pessoas/times", destination: "/produtividade/github/times", permanent: false },
+      { source: "/produtividade/pessoas", destination: "/controle-interno/resumo", permanent: false },
       { source: "/github/:caminho*", destination: "/produtividade/github/:caminho*", permanent: false },
-      // Desde 09/11/2026 a Produtividade é Pessoas e GitHub, sem o Painel: o
-      // endereço do módulo (o do menu, da busca e dos links antigos do Painel)
-      // abre a aba Pessoas. Só o endereço exato — as abas ficam embaixo dele.
-      { source: "/produtividade", destination: "/produtividade/pessoas", permanent: false },
+      // O endereço do módulo (o do menu, da busca e dos links antigos) abre o
+      // GitHub, a única tela da Produtividade desde 02/12/2026. Só o endereço
+      // exato — as telas ficam embaixo dele.
+      { source: "/produtividade", destination: "/produtividade/github", permanent: false },
       // O grupo "Licenças" do Societário virou "Regularização" (09/11/2026).
       { source: "/setor/:code/grupo/licencas", destination: "/setor/:code/grupo/regularizacao", permanent: false },
       // O Fiscal (05/11/2026), como o SPED do Contábil: as quatro etapas do

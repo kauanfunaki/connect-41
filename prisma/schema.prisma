@@ -93,6 +93,11 @@ model TechInternalItem {
   /// `src/lib/tech-interno/criterioDeAceite.ts`; texto fora dele aparece como
   /// texto simples.
   acceptanceCriteria String?             @db.Text
+  /// Quando o item foi concluído (02/12/2026, melhoria-956): gravado quando
+  /// vai para Concluído e limpo se reabre. É o "Concluído em" da lista e o
+  /// filtro de período dela (a aba Entregas saiu). Os já concluídos vieram do
+  /// histórico, na migration. Os números de entrega seguem lendo o histórico.
+  completedAt   DateTime?
   version       Int                    @default(0)
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt
@@ -118,6 +123,7 @@ model TechInternalItem {
   @@index([tenantId, opsAppId])
   @@index([tenantId, assigneeId])
   @@index([originItemId])
+  @@index([tenantId, completedAt])
   @@map("tech_internal_items")
 }
 

@@ -107,7 +107,7 @@ Só aparecem as ferramentas do escopo do token.
 | `listar_itens` | ler | lista com filtros (situação, tipo, prioridade, sistema, responsável, busca, atrasados, página) |
 | `ver_item` | ler | um item com o critério de aceite (`acceptanceCriteria`), os pontos já conferidos (`acceptanceChecks`), os do "Antes de testar" já marcados (`preTestChecks`), o que o "Conferir" do PR conferiu (`deliveryChecks`), comentários, histórico, anexos e a `version` |
 | `ver_opcoes` | ler | tipos, situações, sistemas do Ops Center (`key`), pessoas (`id`), entregas recentes |
-| `resumo_do_periodo` | ler | concluídos, em andamento, planejados e cancelados no dia, na semana, no mês ou no ano (`period`: `day`, `week`, `month`, `year`; `date`: AAAA-MM-DD) |
+| `resumo_do_periodo` | ler | concluídos, em andamento, planejados e cancelados no dia, na semana, no mês ou no ano (`period`: `day`, `week`, `month`, `year`; `date`: AAAA-MM-DD), da equipe ou de uma pessoa (`assignee`: o `id` de `ver_opcoes` ou `me`) |
 | `criar_item` | escrever | cria e devolve o item com o id curto (`shortId`) e o link curto (`url`) |
 | `atualizar_item` | escrever | altera só os campos enviados |
 | `mudar_situacao` | escrever | Pendente → Em andamento → Em validação → Concluído / Cancelado |
@@ -116,7 +116,8 @@ Só aparecem as ferramentas do escopo do token.
 
 Exemplos de pedido: "registre um bug no Controle interno: a busca de empresas não acha
 pelo CNPJ, prioridade alta, no sistema do Connect"; "mova para Em validação o item da
-busca por CNPJ e comente o link do PR"; "o que a Tech concluiu esta semana?".
+busca por CNPJ e comente o link do PR"; "o que a Tech concluiu esta semana?"; "o que eu
+entreguei este mês?" (`assignee: "me"`).
 
 **O resumo do período** (06/11/2026) responde numa chamada só o que antes pedia ler o
 histórico item a item:
@@ -124,8 +125,15 @@ histórico item a item:
 - em andamento é a foto de agora, com `movedInPeriod` dizendo se o item mudou no período;
 - planejados são os pendentes que entraram no período ou vencem nele.
 
+Com `assignee` (02/12/2026, melhoria-956), só os itens de que a pessoa é responsável: o
+`id` de uma pessoa de `ver_opcoes` ou `me`, a pessoa dona do token. A resposta traz o
+`assignee` do filtro (o id, com o `me` já resolvido) ou `null`, para a equipe toda.
+
 A semana vai de segunda a domingo, e os dias são os de São Paulo. Na tela, é o botão
-"Resumo" no topo do Controle interno, com o texto pronto para colar num canal.
+"Resumo" no topo do Controle interno: o mesmo resumo, com o filtro de Pessoa, os números
+de entrega (pontos, ciclo, retrabalho, chamados no prazo), o fluxo de agora, a tabela por
+pessoa e, com uma pessoa escolhida, o GitHub dela. O "Exportar" dele baixa a lista dos
+concluídos em CSV ou Excel e o resumo em PDF.
 
 **O critério de aceite** (10/11/2026) tem campo próprio, `acceptanceCriteria`, fora da
 descrição: em `criar_item` e `atualizar_item` (e no `POST`/`PATCH` da API). Um rótulo
@@ -197,7 +205,7 @@ Base: `https://app.useconnect.com.br/api/v1/controle-interno`. Cabeçalho
 |---|---|---|
 | `GET /` | ler | filtros na URL: `status` (`OPEN` padrão, `ALL`, `PENDING`…), `type`, `priority` (0–3), `system`, `assignee` (`me`, `none` ou id), `q`, `overdue`, `page` |
 | `GET /opcoes` | ler | — |
-| `GET /resumo` | ler | na URL: `period` (`day`, `week` padrão, `month`, `year`) e `date` (AAAA-MM-DD; padrão hoje) |
+| `GET /resumo` | ler | na URL: `period` (`day`, `week` padrão, `month`, `year`), `date` (AAAA-MM-DD; padrão hoje) e `assignee` (`me` ou id; sem ele, a equipe) |
 | `GET /{id}` | ler | — (`{id}` é o UUID ou o id curto, como `BUG-123` ou `fun-816`, aqui e nas rotas abaixo) |
 | `POST /` | escrever | `title`, `type` obrigatórios; `description`, `acceptanceCriteria`, `priority`, `status`, `systemKey`, `systemMode`, `assigneeId`, `dueDate` (AAAA-MM-DD), `size` (P/M/G), `originItemId`, `prUrl`, `commitSha` |
 | `PATCH /{id}` | escrever | os campos que mudam, mais `version` |

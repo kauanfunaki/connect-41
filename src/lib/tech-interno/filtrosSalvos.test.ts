@@ -31,10 +31,10 @@ describe("filtros salvos do Controle interno: a query", () => {
   });
 
   it("guarda todos os filtros que a lista lê", () => {
-    const query = normalizarQueryDoFiltro("situacao=ALL&tipo=FEATURE&prioridade=2&sistema=NEW&responsavel=me&atrasados=1&q=painel");
+    const query = normalizarQueryDoFiltro("situacao=ALL&tipo=FEATURE&prioridade=2&sistema=NEW&responsavel=me&atrasados=1&q=painel&concluido=trimestre");
     expect(new URLSearchParams(query).size).toBe(CHAVES_DO_FILTRO_SALVO.length);
     expect(lerFiltros(Object.fromEntries(new URLSearchParams(query)))).toMatchObject({
-      status: "ALL", type: "FEATURE", priority: "2", system: "NEW", assignee: "me", overdue: true, q: "painel",
+      status: "ALL", type: "FEATURE", priority: "2", system: "NEW", assignee: "me", overdue: true, q: "painel", completed: "trimestre",
     });
   });
 

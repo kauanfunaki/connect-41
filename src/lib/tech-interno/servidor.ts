@@ -9,7 +9,7 @@ import { intervaloMes } from "./agenda";
 import {
   MODULO_TECH_INTERNO, TAMANHO_PAGINA, CARTOES_POR_COLUNA, TIPOS, SITUACOES, PRIORIDADES, EM_ABERTO, TAMANHOS,
   CONFLITO, SEM_VINCULO, CAMPO_DO_CRITERIO, itemSchema, comentarioSchema, versaoSchema, hojeEmSaoPaulo, diferencas,
-  vinculoDoSistema, chaveDoSistema, nomeDoSistema, entregaSchema, enderecoDoItem, ehUuid, lerIdCurto,
+  vinculoDoSistema, chaveDoSistema, nomeDoSistema, entregaSchema, enderecoDoItem, ehUuid, lerIdCurto, intervaloDeConclusao, conclusaoAoMudar,
   type DadosItem, type Filtros, type SistemaTech, type Alteracao,
 } from "./regras";
 import { intervaloDoResumo, montarResumo, type PeriodoDoResumo } from "./resumo";
@@ -94,11 +94,15 @@ export async function opcoesTech(ctx: AuthContext) {
 export function whereDosItens(tenantId: string, userId: string, filtros: Filtros): Prisma.TechInternalItemWhereInput {
   // O id curto na busca ("bug-123", 10/11/2026) acha o item pelo número.
   const curto = filtros.q ? lerIdCurto(filtros.q) : null;
+  // O período de conclusão (02/12/2026, melhoria-956): só concluídos têm a
+  // data, então o padrão "Em aberto" da situação não vale com ele.
+  const conclusao = filtros.completed ? intervaloDeConclusao(filtros.completed) : null;
   return {
     tenantId,
+    ...(conclusao ? { completedAt: { gte: conclusao.inicio, lt: conclusao.fim } } : {}),
     // No Kanban, sem filtro, todas as situações: as colunas Concluído e Cancelado
     // ficavam sempre vazias e o cartão sumia ao ser movido para lá (26/10/2026).
-    status: filtros.status === "ALL" || (!filtros.status && filtros.view === "kanban") ? undefined : filtros.status ? filtros.status as keyof typeof SITUACOES : { in: [...EM_ABERTO] },
+    status: filtros.status === "ALL" || (!filtros.status && (filtros.view === "kanban" || conclusao)) ? undefined : filtros.status ? filtros.status as keyof typeof SITUACOES : { in: [...EM_ABERTO] },
     ...(filtros.type ? { type: filtros.type } : {}),
     ...(filtros.priority ? { priority: Number(filtros.priority) } : {}),
     // Um endereço salvo antes de 29/10/2026 traz só o id do cadastro anterior.
@@ -109,13 +113,28 @@ export function whereDosItens(tenantId: string, userId: string, filtros: Filtros
     ...(filtros.q ? { OR: [{ title: { contains: filtros.q } }, { description: { contains: filtros.q } }, { acceptanceCriteria: { contains: filtros.q } }, ...curto ? [{ number: curto.numero }] : []] } : {}),
   };
 }
+// Com o período de conclusão, as entregas mais recentes primeiro, como na aba Entregas (melhoria-956).
+function ordemDosItens(filtros: Filtros): Prisma.TechInternalItemOrderByWithRelationInput[] {
+  return filtros.completed
+    ? [{ completedAt: { sort: "desc", nulls: "last" } }, { id: "asc" }]
+    : [{ priority: "desc" }, { dueDate: { sort: "asc", nulls: "last" } }, { updatedAt: "desc" }, { id: "asc" }];
+}
+/** Até tantas linhas no Exportar da lista (melhoria-956): o recorte filtrado inteiro, sem a paginação. */
+export const LIMITE_DA_EXPORTACAO = 5000;
+/** A lista filtrada inteira, para o Exportar (CSV e Excel), na ordem da tela. */
+export async function itensParaExportar(ctx: AuthContext, filtros: Filtros) {
+  await conferirAcesso(ctx, "ver");
+  return getPrisma().techInternalItem.findMany({
+    where: whereDosItens(ctx.tenantId, ctx.userId, { ...filtros, view: "lista" }), include: incluir, orderBy: ordemDosItens(filtros), take: LIMITE_DA_EXPORTACAO,
+  });
+}
 export async function listarItens(ctx: AuthContext, filtros: Filtros) {
   await conferirAcesso(ctx, "ver");
   const db = getPrisma(), base = whereDosItens(ctx.tenantId, ctx.userId, filtros);
   const mes = intervaloMes(filtros.month);
   const where: Prisma.TechInternalItemWhereInput = filtros.view === "agenda"
     ? { AND: [base, { OR: [{ dueDate: null }, { dueDate: { gte: mes.inicio, lt: mes.fim } }] }] } : base;
-  const ordem: Prisma.TechInternalItemOrderByWithRelationInput[] = [{ priority: "desc" }, { dueDate: { sort: "asc", nulls: "last" } }, { updatedAt: "desc" }, { id: "asc" }];
+  const ordem = ordemDosItens(filtros);
   // Uma mesma fotografia para contagem e página, inclusive com gravações simultâneas.
   return db.$transaction(async tx => {
     const total = await tx.techInternalItem.count({ where });
@@ -164,7 +183,7 @@ export async function mudarSituacaoItem(ctx: AtorTech, id: string, raw: unknown,
         ...("commitSha" in codigo && codigo.commitSha !== item.commitSha ? [{ field: "Commit", before: item.commitSha, after: codigo.commitSha ?? null }] : []),
       ];
       if (!changes.length) return null;
-      const atualizado = await tx.techInternalItem.updateMany({ where: { id, tenantId: ctx.tenantId, version: version.data }, data: { status: parsed.data, ...codigo, version: { increment: 1 } } });
+      const atualizado = await tx.techInternalItem.updateMany({ where: { id, tenantId: ctx.tenantId, version: version.data }, data: { status: parsed.data, ...codigo, completedAt: conclusaoAoMudar(item.status, parsed.data), version: { increment: 1 } } });
       if (atualizado.count !== 1) throw new ErroTechInterno(CONFLITO, "conflict");
       await tx.techInternalChange.create({ data: { tenantId: ctx.tenantId, itemId: id, version: version.data + 1, changes, ...await autor(tx, ctx) } });
       return { title: item.title, antes: SITUACOES[item.status], depois: SITUACOES[parsed.data] };
@@ -381,7 +400,8 @@ export async function salvarItem(ctx: AtorTech, raw: unknown, id?: string, versa
         const origem = await tx.techInternalItem.count({ where: { id: dados.originItemId, tenantId: ctx.tenantId, status: "DONE" } });
         if (!origem) throw new ErroTechInterno("Escolha uma entrega concluída em \"Veio de\".");
       }
-      const data = { ...campos, ...vinculoDoSistema(systemKey) ?? SEM_VINCULO, dueDate: dados.dueDate ? new Date(dados.dueDate) : null };
+      // A data de conclusão acompanha a situação (melhoria-956).
+      const data = { ...campos, ...vinculoDoSistema(systemKey) ?? SEM_VINCULO, dueDate: dados.dueDate ? new Date(dados.dueDate) : null, completedAt: conclusaoAoMudar(anterior?.status ?? null, dados.status) };
       let item: ItemCompleto;
       if (anterior) {
         const atualizado = await tx.techInternalItem.updateMany({ where: { id: anterior.id, tenantId: ctx.tenantId, version: anterior.version }, data: { ...data, version: { increment: 1 } } });
@@ -461,7 +481,11 @@ export async function historicoTech(ctx: AuthContext, filtros: { pagina: number;
  * ver da lista. Lê os itens mexidos no período, os em andamento e os pendentes
  * que entraram ou vencem nele, e o histórico de "Situação" de cada um.
  */
-export async function resumoTech(ctx: AuthContext, periodo: PeriodoDoResumo, dataIso: string) {
+/**
+ * `pessoa` (02/12/2026, melhoria-956): só os itens de quem é responsável
+ * — o filtro do Resumo e do `resumo_do_periodo`; null é o time todo.
+ */
+export async function resumoTech(ctx: AuthContext, periodo: PeriodoDoResumo, dataIso: string, pessoa: string | null = null) {
   await conferirAcesso(ctx, "ver");
   const intervalo = intervaloDoResumo(periodo, dataIso);
   const db = getPrisma(), tenantId = ctx.tenantId;
@@ -469,7 +493,7 @@ export async function resumoTech(ctx: AuthContext, periodo: PeriodoDoResumo, dat
     where: { tenantId, createdAt: { gte: intervalo.inicio, lt: intervalo.fim } }, distinct: ["itemId"], select: { itemId: true }, take: 5000,
   });
   const itens = await db.techInternalItem.findMany({
-    where: { tenantId, OR: [
+    where: { tenantId, ...(pessoa ? { assigneeId: pessoa } : {}), OR: [
       { id: { in: mexidos.map(m => m.itemId) } },
       { status: { in: ["IN_PROGRESS", "VALIDATION"] } },
       { status: "PENDING", OR: [
