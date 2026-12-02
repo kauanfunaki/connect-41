@@ -1581,6 +1581,9 @@ model Tenant {
   academiaCampeoes AcademiaCampeao[]
   academiaMesesFechados AcademiaMesFechado[]
   academiaParabens AcademiaParabens[]
+  academiaAcontecimentos AcademiaAcontecimento[]
+  academiaParabensDoFeed AcademiaParabensDoFeed[]
+  academiaMetasHistorico AcademiaMetaHistorico[]
   flowFolders FlowFolder[]
   flowDocs FlowDoc[]
   techInternalTools TechInternalTool[]
@@ -2211,6 +2214,10 @@ model User {
   academiaCampeoes        AcademiaCampeao[]
   academiaParabensEnviados  AcademiaParabens[] @relation("AcademiaParabensDe")
   academiaParabensRecebidos AcademiaParabens[] @relation("AcademiaParabensPara")
+  academiaAcontecimentos    AcademiaAcontecimento[]
+  academiaParabensDoFeedEnviados  AcademiaParabensDoFeed[] @relation("AcademiaParabensDoFeedDe")
+  academiaParabensDoFeedRecebidos AcademiaParabensDoFeed[] @relation("AcademiaParabensDoFeedPara")
+  academiaMetasHistorico    AcademiaMetaHistorico[]
   opsWatchers                OpsWatcher[]
   opsSites                    OpsSite[]
   opsApps                     OpsApp[]
@@ -14404,6 +14411,91 @@ model AcademiaParabens {
   @@index([paraUserId, mes])
   @@index([tenantId, mes, tipo])
   @@map("academia_parabens")
+}
+
+// ─── Academia: Feed e conquistas novas (Ajustes Gerais 7C, FUN-972, 02/12/2026)
+//
+// O Feed mostra o que aconteceu com os colegas (conquista ganha, meta batida,
+// recorde pessoal), com o "Parabéns" por item. As conquistas continuam
+// calculadas a partir do que já está gravado; o acontecimento guarda a data
+// em que cada uma saiu. A meta pessoal segue uma por pessoa (`AcademiaMeta`);
+// o histórico guarda todas, para a conquista "Três metas".
+
+/// Um acontecimento do Feed: a conquista ganha, a meta batida ou o recorde pessoal.
+model AcademiaAcontecimento {
+  id        String   @id @default(uuid())
+  tenantId  String
+  userId    String
+  /// "conquista", "meta", "recorde" — ou "marca" (a marca de que as conquistas da pessoa já foram semeadas; nunca vai ao Feed).
+  tipo      String   @db.VarChar(12)
+  /// Única por pessoa: "conquista:velocista", "meta:<id do histórico>", "recorde:digitacao:medio:62".
+  chave     String   @db.VarChar(120)
+  /// O código da conquista, ou o teste da meta e do recorde.
+  codigo    String   @db.VarChar(40)
+  nivel     String?  @db.VarChar(10)
+  /// O que aconteceu, pronto para a linha: "62 PPM em Digitação, nível Médio".
+  valor     String   @db.VarChar(160)
+  /// "AAAA-MM-DD", em São Paulo: o dia do Feed.
+  dia       String   @db.Char(10)
+  /// Falso nas conquistas que a pessoa já tinha antes do Feed (semeadas na primeira leitura): contam, mas não aparecem.
+  noFeed    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  tenant   Tenant                   @relation(fields: [tenantId], references: [id])
+  user     User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parabens AcademiaParabensDoFeed[]
+
+  @@unique([userId, chave])
+  @@index([tenantId, noFeed, createdAt])
+  @@map("academia_acontecimentos")
+}
+
+/// O "Parabéns" num item do Feed: um por pessoa e item. Avisa quem recebe no sino.
+model AcademiaParabensDoFeed {
+  id              String   @id @default(uuid())
+  tenantId        String
+  acontecimentoId String
+  deUserId        String
+  paraUserId      String
+  /// "AAAA-MM" de quando foi dado: conta para a conquista "Querido da equipe".
+  mes             String   @db.Char(7)
+  createdAt       DateTime @default(now())
+
+  tenant        Tenant                @relation(fields: [tenantId], references: [id])
+  acontecimento AcademiaAcontecimento @relation(fields: [acontecimentoId], references: [id], onDelete: Cascade)
+  de            User                  @relation("AcademiaParabensDoFeedDe", fields: [deUserId], references: [id], onDelete: Cascade)
+  para          User                  @relation("AcademiaParabensDoFeedPara", fields: [paraUserId], references: [id], onDelete: Cascade)
+
+  @@unique([acontecimentoId, deUserId])
+  @@index([paraUserId, mes])
+  @@index([deUserId])
+  @@map("academia_parabens_do_feed")
+}
+
+/// Cada meta pessoal definida, na ordem: quando foi batida e quando foi trocada ou tirada.
+model AcademiaMetaHistorico {
+  id          String    @id @default(uuid())
+  tenantId    String
+  userId      String
+  teste       String    @db.VarChar(12)
+  nivel       String?   @db.VarChar(10)
+  alvo        Int
+  /// "AAAA-MM-DD".
+  prazo       String    @db.Char(10)
+  /// O `createdAt` da meta: o progresso conta a partir daqui.
+  definidaEm  DateTime
+  /// O dia (São Paulo) em que o alvo foi alcançado; nulo enquanto não.
+  diaBatida   String?   @db.Char(10)
+  /// Quando a meta foi trocada por outra ou tirada; nulo na meta de agora.
+  encerradaEm DateTime?
+  createdAt   DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, definidaEm])
+  @@index([tenantId])
+  @@map("academia_metas_historico")
 }
 
 // ─── Repositório de fluxos (10/11/2026, pedido do Kauan) ────────────────────

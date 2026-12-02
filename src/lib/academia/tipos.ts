@@ -11,6 +11,8 @@ import type { ProgressoDaMeta } from "./metas";
 import type { PosicaoNaMedia, PosicaoNoRanking } from "./ranking";
 import type { Nivel, Teste } from "./regras";
 import type { Sequencia } from "./sequencia";
+import type { Raridade } from "./conquistas";
+import type { DiaDoFeed, TipoDoFeed } from "./feed";
 
 /** Uma linha do ranking na tela: a posição com o nome e o setor. */
 export type LinhaDaTela = PosicaoNoRanking & { nome: string; fotoUrl: string | null; setor: string | null; eu: boolean };
@@ -163,6 +165,8 @@ export type ResultadoDoEnvio =
       correcao?: CorrecaoDoPedido[];
       /** O desafio do dia: a sequência depois dele. */
       desafio?: { sequencia: Sequencia };
+      /** O resultado gravado: o Feed (7C) confere o recorde sem contar ele mesmo. */
+      resultadoId?: string;
     }
   | { ok: false; erro: string };
 
@@ -210,6 +214,40 @@ export type MesDoHall = { mes: string; campeoes: CampeaoNaTela[] };
  * botão (somente leitura, fora do ranking, visitando outro escritório).
  */
 export type ParabensDeQuemOlha = { podeMandar: boolean; enviados: Record<string, string[]> };
+
+// ─── Feed (Ajustes Gerais 7C, FUN-972) ───────────────────────────────────────
+
+/** Um item do Feed na tela: quem, o que aconteceu, e os parabéns do item. */
+export type ItemDoFeed = {
+  id: string;
+  userId: string;
+  nome: string;
+  fotoUrl: string | null;
+  eu: boolean;
+  tipo: TipoDoFeed;
+  /** "ganhou a conquista", "bateu a meta"… */
+  acao: string;
+  /** "Velocista", "60 PPM em Digitação"… */
+  destaque: string;
+  /** A raridade, nas conquistas novas. */
+  raridade: Raridade | null;
+  dia: string;
+  /** "14:32", em São Paulo. */
+  hora: string;
+  parabens: number;
+  /** Quem olha já deu parabéns neste item. */
+  dei: boolean;
+};
+
+export type FeedNaTela = {
+  dias: DiaDoFeed<ItemDoFeed>[];
+  /** Quem olha pode dar parabéns (faz teste no escritório e aparece no ranking). */
+  podeMandar: boolean;
+  /** Quem olha saiu do ranking: vê só os próprios itens. */
+  foraDoRanking: boolean;
+  /** A migration do Feed ainda não rodou: a tela mostra o vazio, sem cair. */
+  indisponivel: boolean;
+};
 
 export type TextoNaTela = {
   id: string;

@@ -1,8 +1,8 @@
-import { Crown, House, Keyboard, Settings2, Trophy } from "lucide-react";
+import { Crown, House, Keyboard, Newspaper, Settings2, Trophy } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AbasDeLink, type AbaDeLink } from "@/components/ui/AbasDeLink";
 
-export type AbaDaAcademia = "inicio" | "testes" | "ranking" | "hall" | "admin";
+export type AbaDaAcademia = "inicio" | "testes" | "ranking" | "feed" | "hall" | "admin";
 
 /**
  * O cabeçalho de toda página da Academia (10/11/2026, pedido do Kauan): o
@@ -17,6 +17,8 @@ export function CabecalhoDaAcademia({ ativa, podeAdministrar, acao }: { ativa: A
     { chave: "inicio", rotulo: "Início", href: "/academia", icone: <House /> },
     { chave: "testes", rotulo: "Testes", href: "/academia/testes", icone: <Keyboard /> },
     { chave: "ranking", rotulo: "Ranking", href: "/academia/ranking", icone: <Trophy /> },
+    // O Feed (Ajustes Gerais 7C, FUN-972): o que aconteceu com os colegas, com o Parabéns por item.
+    { chave: "feed", rotulo: "Feed", href: "/academia/feed", icone: <Newspaper /> },
     { chave: "hall", rotulo: "Hall dos campeões", href: "/academia/hall", icone: <Crown /> },
     ...(podeAdministrar ? [{ chave: "admin", rotulo: "Administração", href: "/academia/admin", icone: <Settings2 /> }] : []),
   ];

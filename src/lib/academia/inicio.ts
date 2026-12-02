@@ -104,6 +104,9 @@ type Medida = { grupo: string; unidade: string; alvo: number; atual: (f: FatosDa
 const MEDIDAS: Partial<Record<CodigoDaConquista, Medida>> = {
   "sequencia-7": { grupo: "sequencia", unidade: "dias", alvo: 7, atual: (_f, s) => s },
   "sequencia-30": { grupo: "sequencia", unidade: "dias", alvo: 30, atual: (_f, s) => s },
+  // 7C (FUN-972): depois da de 30, a de 60 e a de 200 dias de trabalho.
+  "sequencia-60": { grupo: "sequencia", unidade: "dias", alvo: 60, atual: (_f, s) => s },
+  "sequencia-200": { grupo: "sequencia", unidade: "dias", alvo: 200, atual: (_f, s) => s },
   "ppm-40": { grupo: "ppm", unidade: "PPM", alvo: 40, atual: (f) => f.maiorPpm ?? 0 },
   "ppm-60": { grupo: "ppm", unidade: "PPM", alvo: 60, atual: (f) => f.maiorPpm ?? 0 },
   "ppm-80": { grupo: "ppm", unidade: "PPM", alvo: 80, atual: (f) => f.maiorPpm ?? 0 },

@@ -295,7 +295,7 @@ const diasDoDesafio = cache(async (userId: string): Promise<string[]> => {
  * Os feriados do escritório (os nacionais e os de /admin/feriados), que não
  * contam nem quebram a sequência (7B, decisão 15). Memorizado por requisição.
  */
-const feriadosDaSequencia = cache((tenantId: string) => feriadosDoEscritorio(tenantId));
+export const feriadosDaSequencia = cache((tenantId: string) => feriadosDoEscritorio(tenantId));
 
 /**
  * A sequência de dias de trabalho de quem olha. Barata: uma leitura pelo
@@ -664,13 +664,17 @@ export async function enviarDigitacao(ctx: Quem, raw: unknown): Promise<Resultad
   });
   if (!r.ok) return { ok: false, erro: `Resultado descartado: ${r.motivo}` };
 
-  await getPrisma().academiaResultado.create({
+  const { id: resultadoId } = await getPrisma().academiaResultado.create({
     data: {
       tenantId: ctx.tenantId, userId: ctx.userId, sectorCode: setorDoResultado(ctx), teste: sessao.teste, nivel: sessao.nivel,
       ...quandoDoResultado(agora), ppm: r.ppm, precisao: r.precisao, duracaoMs: r.duracaoMs, valendo: sessao.valendo, sessaoId: sessao.id,
     },
+    select: { id: true },
   });
-  const base = { ok: true as const, teste, nivel: sessao.nivel, valendo: sessao.valendo, ppm: r.ppm, acertos: null, total: null, precisao: r.precisao, duracaoMs: r.duracaoMs };
+  const base = {
+    ok: true as const, teste, nivel: sessao.nivel, valendo: sessao.valendo, ppm: r.ppm, acertos: null, total: null, precisao: r.precisao, duracaoMs: r.duracaoMs,
+    resultadoId,
+  };
   return desafio ? { ...base, desafio: { sequencia: await sequenciaDaPessoa(ctx, agora) } } : base;
 }
 
@@ -694,15 +698,16 @@ export async function enviarAtalhos(ctx: Quem, raw: unknown): Promise<ResultadoD
   if (!r.ok) return { ok: false, erro: `Resultado descartado: ${r.motivo}` };
   if (r.total === 0) return { ok: false, erro: "Nenhum atalho respondido: a rodada não conta." };
 
-  await getPrisma().academiaResultado.create({
+  const { id: resultadoId } = await getPrisma().academiaResultado.create({
     data: {
       tenantId: ctx.tenantId, userId: ctx.userId, sectorCode: setorDoResultado(ctx), teste: "atalhos", nivel: sessao.nivel,
       ...quandoDoResultado(agora), acertos: r.acertos, total: r.total, precisao: r.precisao, duracaoMs: r.duracaoMs, valendo: sessao.valendo, sessaoId: sessao.id,
     },
+    select: { id: true },
   });
   return {
     ok: true, teste: "atalhos", nivel: sessao.nivel, valendo: sessao.valendo, ppm: null, acertos: r.acertos, total: r.total,
-    precisao: r.precisao, duracaoMs: r.duracaoMs, correcao: r.correcao,
+    precisao: r.precisao, duracaoMs: r.duracaoMs, correcao: r.correcao, resultadoId,
   };
 }
 
@@ -724,13 +729,17 @@ export async function enviarLogica(ctx: Quem, raw: unknown): Promise<ResultadoDo
   });
   if (!r.ok) return { ok: false, erro: `Resultado descartado: ${r.motivo}` };
 
-  await getPrisma().academiaResultado.create({
+  const { id: resultadoId } = await getPrisma().academiaResultado.create({
     data: {
       tenantId: ctx.tenantId, userId: ctx.userId, sectorCode: setorDoResultado(ctx), teste: "logica", nivel: sessao.nivel,
       ...quandoDoResultado(agora), acertos: r.acertos, total: r.total, precisao: r.precisao, duracaoMs: r.duracaoMs, valendo: sessao.valendo, sessaoId: sessao.id,
     },
+    select: { id: true },
   });
-  return { ok: true, teste: "logica", nivel: sessao.nivel, valendo: sessao.valendo, ppm: null, acertos: r.acertos, total: r.total, precisao: r.precisao, duracaoMs: r.duracaoMs };
+  return {
+    ok: true, teste: "logica", nivel: sessao.nivel, valendo: sessao.valendo, ppm: null, acertos: r.acertos, total: r.total, precisao: r.precisao, duracaoMs: r.duracaoMs,
+    resultadoId,
+  };
 }
 
 // ─── Preferência ─────────────────────────────────────────────────────────────
