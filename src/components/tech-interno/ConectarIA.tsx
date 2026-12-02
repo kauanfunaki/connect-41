@@ -196,7 +196,7 @@ export function ConectarIA() {
             {etapa === 1 && (dados.noEscritorioDeOrigem ? (
               <form onSubmit={criar} className="flex flex-col gap-4" aria-label="Criar token de acesso">
                 <p className="text-ui text-fg-secondary">
-                  O token deixa a sua IA (Claude Code, Codex, Cursor) ou um script consultar e registrar itens do Controle interno em seu nome. Ele age com o seu acesso, e cada alteração fica no histórico com o seu nome.
+                  O token age com o seu acesso: cada alteração que a sua IA ou um script fizer fica no histórico com o seu nome.
                 </p>
                 <CampoForm label="Nome do token" htmlFor="token-nome" required dica="Onde ele vai ser usado, para você reconhecer depois.">
                   <Input id="token-nome" value={nome} maxLength={120} required autoComplete="off" placeholder="Ex.: Claude Code no notebook" onChange={e => setNome(e.target.value)} />

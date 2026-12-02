@@ -9,6 +9,7 @@ import { useId, useState, type ComponentProps } from "react";
 import { CheckCircle2, ClipboardList, Layers3, Plus, Save, Trash2 } from "lucide-react";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { AlinhadoAoCampo, CampoForm } from "@/components/ui/CampoForm";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FieldGrid } from "@/components/ui/FieldGrid";
@@ -298,11 +299,11 @@ export function AtividadesDaAvaliacao({
       ) : (
         <>
           <section className={PAINEL}>
-            <h2 className={TITULO_DO_PAINEL}>Composição da empresa</h2>
-            <p className="text-ui text-fg-secondary">
-              Escolha um modelo ou adicione atividades individualmente. Os modelos distribuem a receita atual em partes iguais;
-              ajuste os valores e confira os parâmetros.
-            </p>
+            {/* Menos texto (MEL-979): como os modelos distribuem a receita foi para o "?". */}
+            <div className="flex items-center gap-1">
+              <h2 className={TITULO_DO_PAINEL}>Composição da empresa</h2>
+              <BotaoDaDica rotulo="os modelos" dica="Os modelos distribuem a receita atual em partes iguais; depois, ajuste os valores e confira os parâmetros de cada atividade." />
+            </div>
             <div className="flex flex-wrap gap-2">
               {activityPresets.map((p) => (
                 <Button variant="secondary" size="sm" key={p.label} onClick={() => preset(p.kinds)}>

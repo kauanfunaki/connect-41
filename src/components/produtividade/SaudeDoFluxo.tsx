@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CircleCheck, Hourglass, Ruler, RotateCcw, TriangleAlert, Wrench } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { ROTA_TECH_INTERNO, SITUACOES } from "@/lib/tech-interno/regras";
 import { DIAS_PARADO, type ItemDoFluxo, type SaudeDoFluxo as Saude } from "@/lib/tech-interno/produtividade";
 
@@ -85,11 +86,12 @@ export function SaudeDoFluxo({ saude }: { saude: Saude }) {
   const totalAndamento = emAndamentoPorPessoa.reduce((s, p) => s + p.total, 0);
   return (
     <Card as="section" aria-labelledby="saude-do-fluxo" className="p-4 sm:p-5 flex flex-col gap-4">
-      <div className="flex flex-col gap-0.5">
+      {/* Menos texto (MEL-979): para que serve o bloco e como ler o período foram para o "?". */}
+      <div className="flex items-center gap-1">
         <h2 id="saude-do-fluxo" className="text-section font-semibold text-fg">
           Saúde do fluxo
         </h2>
-        <p className="text-fs-2 text-fg-muted">Para quem coordena: o que está travando o time hoje. Só a média de voltas depende do período.</p>
+        <BotaoDaDica rotulo="a saúde do fluxo" dica="Para quem coordena: o que está travando o time hoje. Só a média de voltas depende do período escolhido." />
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <Bloco
