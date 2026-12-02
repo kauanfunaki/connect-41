@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { AjudaDoCampo, CampoForm } from "@/components/ui/CampoForm";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -382,30 +383,25 @@ export function EditorDoRoteiro({ tipoId, versaoBase, vigente, inicial, orgaos, 
       </Button>
 
       {/* O rodapé fica preso embaixo enquanto a lista rola: publicar não pede
-          descer até o fim de um roteiro de dez etapas abertas. */}
-      <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-wrap items-center justify-end gap-3 rounded-b-lg border-t border-border bg-surface px-4 py-3">
-        {erro ? (
-          <p className="mr-auto text-helper font-medium text-danger" role="alert">
-            {erro.mensagem}
-          </p>
-        ) : (
-          <p className="mr-auto text-helper text-fg-muted">
-            {mudou
-              ? "Mudanças ainda não publicadas — os processos só veem o roteiro depois de publicar."
-              : vigente === null
-                ? "Monte as etapas e publique para o tipo ganhar roteiro."
-                : `Sem mudanças em relação à versão ${vigente}.`}
-          </p>
-        )}
-        {mudou && (
-          <Button type="button" variant="secondary" onClick={descartar}>
-            Descartar mudanças
-          </Button>
-        )}
-        <Button type="button" disabled={!mudou} onClick={publicar}>
-          Publicar versão {proxima}
-        </Button>
-      </div>
+          descer até o fim de um roteiro de dez etapas abertas. A barra é a do
+          FormFooter, na moldura do cartão (02/12/2026, melhoria-974). */}
+      <FormFooter
+        fixo="cartao"
+        pending={false}
+        erro={erro?.mensagem}
+        nota={
+          mudou
+            ? "Mudanças ainda não publicadas — os processos só veem o roteiro depois de publicar."
+            : vigente === null
+              ? "Monte as etapas e publique para o tipo ganhar roteiro."
+              : `Sem mudanças em relação à versão ${vigente}.`
+        }
+        cancelLabel="Descartar mudanças"
+        onCancel={mudou ? descartar : undefined}
+        submitLabel={`Publicar versão ${proxima}`}
+        submitDisabled={!mudou}
+        onSubmit={publicar}
+      />
       {dialog}
     </Card>
   );

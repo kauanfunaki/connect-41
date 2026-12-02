@@ -342,8 +342,10 @@ export function RepositorioDeFluxos({
         </nav>
 
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-          {/* Na edição, sem o limite de 1.280 px: a página cheia é das etapas e do desenho. */}
-          <div className={`mx-auto w-full px-4 py-6 md:px-6 ${emEdicao ? "" : "max-w-[1280px]"}`}>
+          {/* Na edição, sem o limite de 1.280 px: a página cheia é das etapas e do desenho.
+              E com o p-6 do PageContainer, que é a moldura em que o rodapé fixo do
+              editor encosta (02/12/2026, melhoria-974). */}
+          <div className={`mx-auto w-full ${emEdicao ? "p-6" : "max-w-[1280px] px-4 py-6 md:px-6"}`}>
             {aberto ? (
               emEdicao ? (
                 <EditorDoFluxo

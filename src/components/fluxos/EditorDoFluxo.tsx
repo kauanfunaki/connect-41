@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CampoData } from "@/components/ui/CampoData";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
@@ -420,22 +421,18 @@ export function EditorDoFluxo({ fluxo, pessoas, setores, telas, setorDaTela, rot
         />
       </Card>
 
-      {/* O rodapé fica preso embaixo enquanto a página rola: salvar não pede descer até o fim. */}
-      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 rounded-lg border border-border bg-surface px-4 py-3 shadow-md">
-        {erro ? (
-          <p className="mr-auto text-helper font-medium text-danger" role="alert">
-            {erro.mensagem}
-          </p>
-        ) : (
-          <p className="mr-auto text-helper text-fg-muted">{sujo ? "Mudanças ainda não salvas." : fluxo.versao > 0 ? `Sem mudanças em relação à versão ${fluxo.versao}.` : "Escreva as etapas e salve a primeira versão."}</p>
-        )}
-        <Button type="button" variant="secondary" onClick={cancelar} className="max-md:h-11">
-          Cancelar
-        </Button>
-        <Button type="button" onClick={salvar} loading={salvando} className="max-md:h-11">
-          Salvar versão {proxima}
-        </Button>
-      </div>
+      {/* O rodapé fica preso embaixo enquanto a página rola: salvar não pede descer até o fim.
+          Era uma ilha com borda e sombra; desde 02/12/2026 (melhoria-974) é a
+          barra do FormFooter, de borda a borda como nas outras telas. */}
+      <FormFooter
+        fixo="pagina"
+        pending={salvando}
+        erro={erro?.mensagem}
+        nota={sujo ? "Mudanças ainda não salvas." : fluxo.versao > 0 ? `Sem mudanças em relação à versão ${fluxo.versao}.` : "Escreva as etapas e salve a primeira versão."}
+        onCancel={cancelar}
+        submitLabel={`Salvar versão ${proxima}`}
+        onSubmit={() => void salvar()}
+      />
       {dialog}
     </div>
   );

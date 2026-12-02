@@ -94,6 +94,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
           name: u.name,
           email: u.email,
           roleLabel: ROLE_LABELS[u.role],
+          role: u.role,
           active: u.active,
           sectors: u.sectors.map((s) => ({
             code: s.sectorCode,
