@@ -9,6 +9,7 @@ import { AcoesDoCadastro } from "@/components/empresas/AcoesDoCadastro";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
 import { WorkShiftForm } from "@/components/empresas/WorkShiftForm";
@@ -61,7 +62,6 @@ export default async function TurnosPage({
 
       <PageHeader
         title="Turnos"
-        subtitle={`${turnos.length} turno${turnos.length !== 1 ? "s" : ""} cadastrado${turnos.length !== 1 ? "s" : ""} nesta empresa`}
         action={
           canManage && (
             <Button
@@ -88,7 +88,8 @@ export default async function TurnosPage({
           />
         </Card>
       ) : (
-        <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] divide-y divide-border">
+        <CascoDaTabela contagem={contarItens(turnos.length, "turno", "turnos")}>
+        <div className="c41-casco-lista bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] divide-y divide-border">
           {turnos.map((t) => (
             <div key={t.id} className="flex items-center justify-between gap-4 px-4 py-3">
               <div>
@@ -101,6 +102,7 @@ export default async function TurnosPage({
             </div>
           ))}
         </div>
+        </CascoDaTabela>
       )}
       {canManage && novo === "1" && (
         <PainelDeCadastro titulo="Novo turno" voltarPara={listaHref}>

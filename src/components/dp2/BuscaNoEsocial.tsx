@@ -8,7 +8,7 @@ import { Selo } from "@/components/ui/Selo";
 import { Textarea } from "@/components/ui/Textarea";
 import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
-import { TD, TH, TR } from "@/components/dp2/Secao";
+import { TD, TH, TR, TABELA } from "@/components/dp2/Secao";
 import { formatCpf } from "@/lib/format";
 import { baixarEventos, certificadoDaEmpresa, consultarTrabalhador, statusDoAssinador, type CertificadoNoWindows } from "@/lib/dp2/esocial/assinador";
 import { LIMITE_DE_ACESSOS_POR_DIA, janelaDaConsulta, pacotesParaBaixar, type ItemDaBusca, type SituacaoDaBusca } from "@/lib/dp2/esocial/buscaPorCpf";
@@ -236,8 +236,8 @@ export function BuscaNoEsocial({ companyId, cnpj, onArquivos, ocupado }: { compa
               Acessos ao eSocial hoje: {busca.usadosHoje} de {LIMITE_DE_ACESSOS_POR_DIA}
             </span>
           </div>
-          <div className="overflow-x-auto max-h-56 overflow-y-auto border border-border rounded-md">
-            <table className="w-full min-w-[560px] text-fs-2">
+          <div className={`${TABELA} max-h-56 overflow-y-auto`}>
+            <table className="w-full min-w-[560px]">
               <thead className="sticky top-0 bg-surface-elevated">
                 <tr>
                   <th className={`${TH} pl-3`}>CPF</th>

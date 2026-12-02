@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
 import {
@@ -75,19 +76,7 @@ function Molde({
       <Modal open={aberto} onClose={() => setAberto(false)} title={titulo} maxWidth="max-w-lg">
         <form action={enviar} className="flex flex-col gap-4">
           {children}
-          {erro && (
-            <p role="alert" className="text-helper text-danger">
-              {erro}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={() => setAberto(false)} disabled={pendente}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={pendente} disabled={pendente}>
-              Salvar
-            </Button>
-          </div>
+          <FormFooter pending={pendente} onCancel={() => setAberto(false)} erro={erro} />
         </form>
       </Modal>
     </>

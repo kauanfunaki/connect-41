@@ -125,7 +125,6 @@ export default async function CandidatosPage({
     <PageContainer>
       <PageHeader
         title="Candidatos"
-        subtitle={<>{total} candidato{total !== 1 ? "s" : ""} no banco de talentos</>}
         action={<>{canCreate && (
           // Ícone no lugar do "+" escrito, sem `font-medium` por cima do
           // Button — o botão de criar das outras listas (DRG-17, 07/10/2026).

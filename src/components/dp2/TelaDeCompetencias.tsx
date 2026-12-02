@@ -9,7 +9,7 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { Select } from "@/components/ui/Select";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
 import { getPrisma } from "@/lib/prisma";
 import { abrirTelaDeEmpresaDoDp2, brl, mesAtual, nomeDaCompetencia, NOME_DA_SITUACAO, NOME_DO_TIPO_DE_COMPETENCIA, TOM_DA_SITUACAO } from "@/lib/dp2/tela";
 import type { TotaisDaCompetencia } from "@/lib/dp2/servidor";
@@ -52,8 +52,8 @@ export async function TelaDeCompetencias({ modulo, empresaPedida, soDecimo }: { 
           {competencias.length === 0 ? (
             <p className="text-fs-3 text-fg-muted">Nenhuma competência ainda. Abra a primeira ao lado.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] text-fs-3">
+            <div className={TABELA}>
+              <table className="w-full min-w-[560px]">
                 <thead>
                   <tr>
                     <th className={TH}>Mês</th>

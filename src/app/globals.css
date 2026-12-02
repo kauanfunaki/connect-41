@@ -1172,7 +1172,12 @@ tr.c41-linha:hover > :first-child {
     border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
     box-shadow: none;
   }
-  .c41-casco .c41-tabela {
+  /* A lista em linhas (sem <table>) no mesmo casco (02/12/2026, melhoria-975):
+     os cadastros da ficha da empresa (Cargos, Turnos, Sócios…) ganharam a
+     barra com a contagem, que ficava no subtítulo. No celular ela segue um
+     cartão próprio, com a borda dela. */
+  .c41-casco .c41-tabela,
+  .c41-casco > .c41-casco-lista {
     border: 0;
     border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
     box-shadow: none;

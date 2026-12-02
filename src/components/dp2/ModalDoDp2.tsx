@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Modal } from "@/components/ui/Modal";
-import { Button } from "@/components/ui/Button";
+import { FormFooter } from "@/components/ui/FormFooter";
 import type { AcaoDoDp2 } from "@/components/dp2/Formulario";
 
 /**
@@ -52,19 +52,15 @@ export function ModalDoDp2({
           onInput={pularAoCompletar}
         >
           {children}
-          <div className="sticky bottom-0 -mx-5 -mb-5 mt-2 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-surface-elevated px-5 py-4">
-            {estado && !estado.ok && (
-              <span role="status" className="mr-auto text-fs-2 text-danger">
-                {estado.texto}
-              </span>
-            )}
-            <Button type="button" variant="secondary" onClick={fechar}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={enviando} loadingLabel="Salvando…">
-              {rotulo}
-            </Button>
-          </div>
+          {/* O rodapé preso no pé do modal é o do FormFooter (02/12/2026,
+              melhoria-974): era montado à mão, com o erro em 12px. */}
+          <FormFooter
+            fixo="modal"
+            pending={enviando}
+            submitLabel={rotulo}
+            onCancel={fechar}
+            erro={estado && !estado.ok ? estado.texto : undefined}
+          />
         </form>
       ) : (
         children

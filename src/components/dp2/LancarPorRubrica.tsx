@@ -15,7 +15,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { PREFIXO_DO_ITEM } from "@/lib/dp2/lancamentoPorRubrica";
-import { TD, TH, TR } from "@/components/dp2/Secao";
+import { TD, TH, TR, TABELA } from "@/components/dp2/Secao";
 
 const MANTER = ["rubricaId"];
 
@@ -158,8 +158,8 @@ export function LancarPorRubrica({
           </span>
         </div>
 
-        <div className="max-h-[420px] overflow-auto">
-          <table className="w-full min-w-[420px] text-fs-3">
+        <div className={`${TABELA} max-h-[420px] overflow-auto`}>
+          <table className="w-full min-w-[420px]">
             <thead>
               <tr>
                 <th className={`${TH} w-10`}>
