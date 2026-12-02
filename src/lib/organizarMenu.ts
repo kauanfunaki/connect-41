@@ -121,7 +121,7 @@ export type ItemDoOlho = { chave: string; label: string; filhos?: ItemDoOlho[] }
 export const ABAS_NO_MENU: Readonly<Record<string, readonly string[]>> = {
   tech_ops_center: ["Robôs", "Apps", "Sites"],
   contabil_sped: ["Gerar SPED Contribuições"],
-  gestao_painel: ["Alertas", "Coordenadores", "Produtividade", "Horas de operação"],
+  gestao_painel: ["Alertas", "Coordenadores", "Produtividade", "Horas de operação", "Para a diretoria"],
 };
 
 /** As abas de uma tela como itens do olho (`sub:<nome>`). */

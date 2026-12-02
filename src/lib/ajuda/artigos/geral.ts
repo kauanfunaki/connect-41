@@ -487,6 +487,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "No Quadro de tarefas, o que o sistema criou sozinho fica em “Automáticos”, no topo, com o selo “Automático”. Embaixo, em “Criados pela equipe”, ficam os espaços que vocês criaram.",
           "O espaço automático pode ser renomeado e mexido à mão, como qualquer outro: colunas, etiquetas, cartões. Ele não se exclui; para parar de receber cartões, desligue a abertura automática.",
           "Os processos societários são o primeiro automático: o espaço “Processos”, com a lista “Processos societários” e uma coluna por situação do processo.",
+          "No comentário do cartão de processo, marque “Avisar a diretoria” quando for algo que os sócios precisam saber, como uma intercorrência que mexe no prazo. Só os marcados vão para a aba “Para a diretoria”, na Gestão, e para o resumo do dia.",
           "No cartão de processo, o selo “Automático · Processo nº” diz de onde ele veio. A coluna, o responsável, a prioridade e o prazo seguem o processo: arrastar o cartão para outra coluna não vale, e o aviso pede para registrar no processo. Clique em “Abrir processo” para ir até ele.",
         ],
       },
@@ -841,6 +842,15 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Clique no nome da pessoa para ver os itens dela.",
           "Na aba “Horas de operação”, clique em “Filtros” para escolher “Setor”, “Período” e “Pessoa”.",
           "Veja as horas “Por setor” e “Por pessoa”, e clique em “Exportar CSV” para baixar os apontamentos.",
+        ],
+      },
+      {
+        titulo: "Para a diretoria: o que o Societário marcou para os sócios",
+        passos: [
+          "Na aba “Para a diretoria”, veja os comentários dos cartões de processo marcados “Avisar a diretoria”, por processo, nos últimos 30 dias. “Novo” é o que ainda não entrou num resumo.",
+          "Clique em “Abrir” para ir ao processo, ou em “Ver no cartão” para ler o comentário no Quadro.",
+          "Em “Prévia do resumo de hoje”, veja a mensagem que os sócios receberiam com o que é novo.",
+          "O administrador escolhe em “Quem recebe” as pessoas que recebem o resumo do dia.",
         ],
       },
     ],

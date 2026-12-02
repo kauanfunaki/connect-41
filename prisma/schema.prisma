@@ -9514,11 +9514,35 @@ model TenantSocietarioConfig {
   /// Depois de quantos dias sem resposta o protocolo pendente avisa o
   /// responsável para cobrar o órgão. 0 = não avisa; null = o padrão.
   cobrarProtocoloAposDias Int?
+  /// Quem recebe o resumo diário "Para a diretoria" (02/12/2026, funcionalidade-989):
+  /// a lista de ids de usuário, configurável na Gestão. Nulo ou vazio = ninguém.
+  diretoriaIds            Json?
   updatedAt               DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
   @@map("tenant_societario_configs")
+}
+
+/// Comentário do cartão de processo marcado "Avisar a diretoria" (02/12/2026,
+/// funcionalidade-989, CHA-22 do Societário): entra no resumo diário dos sócios
+/// e na visão "Para a diretoria" da Gestão. O texto é o do comentário
+/// (`Activity`), lido na hora; comentário apagado sai das duas.
+model AvisoParaDiretoria {
+  id             String    @id @default(uuid())
+  tenantId       String
+  activityId     String    @unique
+  pipelineItemId String
+  processId      String?
+  /// Quem marcou; solta, sem relação (a auditoria guarda o nome).
+  autorId        String?
+  createdAt      DateTime  @default(now())
+  /// Quando entrou num resumo enviado; nulo = ainda não foi.
+  resumidoEm     DateTime?
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, resumidoEm])
+  @@map("avisos_para_diretoria")
 }
 
 /// Horário próprio de uma pessoa. Sem linha, ela usa o do escritório. Por
