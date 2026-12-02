@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agruparPorProcesso, ehDiaUtil, lerDiretoria, montarResumoDaDiretoria, textoDoComentario, type AvisoDoResumo } from "./paraDiretoria";
+import { agruparPorProcesso, diaDoResumo, ehDiaUtil, ehHoraDoResumo, lerDiretoria, montarResumoDaDiretoria, textoDoComentario, type AvisoDoResumo } from "./paraDiretoria";
 
 const aviso = (o: Partial<AvisoDoResumo>): AvisoDoResumo => ({
   processoNumero: 12,
@@ -28,6 +28,13 @@ describe("para a diretoria", () => {
     expect(ehDiaUtil(new Date("2026-12-06T12:00:00Z"))).toBe(false); // domingo
   });
 
+  // 02/12/2026: o envio por e-mail sai no fim da tarde de dia útil.
+  it("a hora do resumo é a partir das 17h, de segunda a sexta", () => {
+    expect(ehHoraDoResumo("2026-12-02", 17)).toBe(true);
+    expect(ehHoraDoResumo("2026-12-02", 16)).toBe(false);
+    expect(ehHoraDoResumo("2026-12-05", 18)).toBe(false); // sábado
+    expect(diaDoResumo("2026-12-02")).toBe("02/12/2026");
+  });
   it("dia sem comentário marcado não gera resumo", () => {
     expect(montarResumoDaDiretoria([], "02/12/2026", "https://app")).toBeNull();
   });
