@@ -65,6 +65,7 @@ import { getSectorUsers } from "@/lib/sectorUsers";
 import { formatCalendarDate, formatInstantDate, formatInstantDateTime } from "@/lib/format";
 import { duracaoDoLancamento } from "@/lib/horas/edicao";
 import { alvoDoEndereco, endereco, enderecoDe, idCurto, segmentoDaTarefa } from "@/lib/enderecoCurto";
+import { EnderecoCurtoDaTarefa } from "./EnderecoCurtoDaTarefa";
 
 const ACTIVITY_LABEL: Record<string, string> = {
   NOTE: "Nota",
@@ -361,6 +362,7 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
 
   return (
     <div className={isModal ? "flex flex-col h-full min-h-0" : undefined}>
+      {isModal && <EnderecoCurtoDaTarefa daRota={itemDaRota} curto={segmentoDaTarefa(item)} />}
       {/* A trilha pelo `Breadcrumb` compartilhado (07/10/2026) — era escrita à
           mão. No caminho que a lista mostra, e não a partir de "Kanban" (15/10/2026). */}
       {showBreadcrumb && (

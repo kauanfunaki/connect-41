@@ -4,7 +4,7 @@ import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { MODULO_TECH_INTERNO, ROTA_TECH_INTERNO, LINK_DO_ITEM, SITUACOES, nomeDoSistema, enderecoDoItem, type Alteracao } from "@/lib/tech-interno/regras";
 import { getPrisma } from "@/lib/prisma";
 import { formatInstantDate } from "@/lib/format";
-import { historicoTech } from "@/lib/tech-interno/servidor";
+import { historicoTech, opcoesTech } from "@/lib/tech-interno/servidor";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
@@ -28,11 +28,16 @@ export default async function HistoricoTechPage({ searchParams }: { searchParams
   const { ctx } = await abrirTelaDoModulo(MODULO_TECH_INTERNO), params = await searchParams;
   const texto = (chave: string) => typeof params[chave] === "string" ? (params[chave] as string).trim() : "";
   const p = Number(texto("page") || 1), q = texto("q").slice(0, 200), autor = texto("autor").slice(0, 191);
-  const [{ pages, page, changes, autores }, podeEditar] = await Promise.all([
-    historicoTech(ctx, { pagina: Number.isInteger(p) && p > 0 ? Math.min(p, 1000000) : 1, q, autor }),
+  // Abre nos itens da pessoa (02/12/2026, melhoria-943): sem o parâmetro vale
+  // "Comigo"; "todos" tira o filtro. A lista cresce todo dia.
+  const respNaUrl = texto("responsavel").slice(0, 191);
+  const responsavel = respNaUrl === "" ? "me" : respNaUrl === "todos" ? undefined : respNaUrl;
+  const [{ pages, page, changes, autores }, podeEditar, opcoes] = await Promise.all([
+    historicoTech(ctx, { pagina: Number.isInteger(p) && p > 0 ? Math.min(p, 1000000) : 1, q, autor, responsavel }),
     podeNoModulo(ctx, MODULO_TECH_INTERNO, "agir"),
+    opcoesTech(ctx),
   ]);
-  const aqui = new URLSearchParams(); if (q) aqui.set("q", q); if (autor) aqui.set("autor", autor);
+  const aqui = new URLSearchParams(); if (q) aqui.set("q", q); if (autor) aqui.set("autor", autor); if (respNaUrl) aqui.set("responsavel", respNaUrl);
   const hrefPagina = (n: number) => { const u = new URLSearchParams(aqui); u.set("page", String(n)); return `${ROTA_TECH_INTERNO}/historico?${u}`; };
   // Um item por linha: vários registros seguidos do mesmo item viram um só.
   const vistos = new Set<string>(), itens = changes.filter(c => !vistos.has(c.itemId) && vistos.add(c.itemId)).map(c => c.item);
@@ -56,9 +61,12 @@ export default async function HistoricoTechPage({ searchParams }: { searchParams
     <VisoesDoControle ativa="historico" href={hrefVisao} />
     <CascoDaTabela buscaAEsquerda
       busca={<DebouncedSearchInput key={q} paramName="q" placeholder="Buscar pelo título do item" />}
-      filtros={<FiltrosDaTela naBarra campos={[{ chave: "autor", rotulo: "Quem mexeu", vazioLabel: "Todos", opcoes: autores.map(a => ({ value: a.authorId, label: a.authorName })) }]} />}>
-      {!itens.length ? <EmptyState icon={<History />} title={q || autor ? "Nenhum item neste recorte" : "Nada registrado ainda"}
-        description={q || autor ? "Ajuste a busca ou o filtro para ver outros itens." : "Os itens concluídos ou cancelados aparecem aqui, do mais recente para o mais antigo."} />
+      filtros={<FiltrosDaTela naBarra campos={[
+        { chave: "responsavel", rotulo: "Responsável", vazioLabel: "Comigo", opcoes: [{ value: "todos", label: "Todos" }, { value: "none", label: "Sem responsável" }, ...opcoes.users.map(u => ({ value: u.id, label: u.name }))] },
+        { chave: "autor", rotulo: "Quem mexeu", vazioLabel: "Todos", opcoes: autores.map(a => ({ value: a.authorId, label: a.authorName })) },
+      ]} />}>
+      {!itens.length ? <EmptyState icon={<History />} title={q || autor || responsavel ? "Nenhum item neste recorte" : "Nada registrado ainda"}
+        description={q || autor || responsavel ? "Ajuste a busca ou o filtro para ver outros itens." : "Os itens concluídos ou cancelados aparecem aqui, do mais recente para o mais antigo."} />
         : <>
           <CartoesNoCelular>{itens.map(item => <Cartao key={item.id} className="relative cursor-pointer hover:bg-surface-hover">
             <TopoDoCartao nome={<Link className={`text-fg hover:text-brand ${LINK_DO_ITEM}`} href={enderecoDoItem(item)}>{item.title}</Link>} />

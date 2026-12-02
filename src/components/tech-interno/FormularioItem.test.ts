@@ -39,10 +39,13 @@ describe("FormularioItem — item novo (disposição de página)", () => {
     expect(evidencias).toBeGreaterThan(descricao);
     expect(detalhes).toBeGreaterThan(evidencias);
   });
-  it("título grande e descrição alta", () => {
+  // O título voltou à escala dos outros campos (02/12/2026, melhoria-943): o
+  // `grande` (18px) fugia do padrão do formulário. A descrição segue alta.
+  it("título na escala dos campos e descrição alta", () => {
     const h = html();
     const campo = /<input[^>]*id="tech-title"[^>]*>/.exec(h)?.[0] ?? "";
-    expect(campo).toContain("h-12 text-fs-7");
+    expect(campo).toContain("h-9 text-input");
+    expect(campo).not.toContain("text-fs-7");
     expect(h).toMatch(/<textarea[^>]*rows="12"/);
   });
   it("evidências aceitam arrastar, colar e escolher", () => {

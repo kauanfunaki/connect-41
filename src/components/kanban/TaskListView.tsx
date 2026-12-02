@@ -312,7 +312,16 @@ function Row({
               </button>
             </div>
 
-            <div className="flex items-center gap-2 min-w-0 flex-1">
+            {/* O nome no centro da coluna, como as outras (02/12/2026,
+                melhoria-943, decisão 57 dos Ajustes Gerais): a seta e a bolinha
+                seguem recuando a cada nível, e a subatividade se marca pelo "↳",
+                como a filial em Empresas. */}
+            <div className="flex items-center justify-center gap-2 min-w-0 flex-1">
+              {depth > 0 && (
+                <span aria-hidden className="flex-shrink-0 text-fg-muted">
+                  ↳
+                </span>
+              )}
               <Link
                 href={`${basePath}/itens/${segmentoDaTarefa(item)}`}
                 // Cortado, o nome inteiro sai na dica (o `DicaFlutuante` cuida do
@@ -1102,7 +1111,7 @@ export function TaskListView({ basePath, pipelineId, stages, items, canAct, rena
             <thead className="c41-cabecalho-dividido sticky top-0 z-10">
               <tr className="text-left">
                 <th className={`${DOT_COL} bg-table-header-bg pt-2.5 pb-2 border-b border-border`} />
-                <th className="c41-a-esquerda text-fs-1 font-semibold text-fg-muted uppercase tracking-wide bg-table-header-bg pt-2.5 pb-2 px-2 border-b border-border">
+                <th className="text-center text-fs-1 font-semibold text-fg-muted uppercase tracking-wide bg-table-header-bg pt-2.5 pb-2 px-2 border-b border-border">
                   <FiltroDaColuna rotulo="Atividade" chave="tarefa" />
                 </th>
                 <th className="text-center text-fs-1 font-semibold text-fg-muted uppercase tracking-wide bg-table-header-bg pt-2.5 pb-2 px-2 w-44 border-b border-border">

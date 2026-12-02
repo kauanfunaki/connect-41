@@ -30,6 +30,13 @@ type Props = {
    * rodapé à mão só para trocar a cor do botão.
    */
   submitVariant?: "primary" | "danger" | "dangerSolid";
+  /**
+   * Preso no pé da tela, como barra (02/12/2026, melhoria-943): o botão fica à
+   * vista enquanto se escreve um texto longo. Encosta nas bordas da moldura do
+   * `PageContainer` (o `p-6`). Antes cada tela montava essa barra à mão, com
+   * uma margem negativa diferente.
+   */
+  fixo?: boolean;
 };
 
 // Rodapé padrão de formulário: [erro ou nota] … [Cancelar] [Salvar], à
@@ -53,10 +60,14 @@ export function FormFooter({
   semDivisoria = false,
   size = "md",
   submitVariant = "primary",
+  fixo = false,
 }: Props) {
+  const moldura = fixo
+    ? "sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 border-t border-border bg-surface px-6 py-3"
+    : semDivisoria ? "" : "pt-4 mt-2 border-t border-border";
   return (
     <div
-      className={`flex flex-wrap items-center justify-end gap-3 ${semDivisoria ? "" : "pt-4 mt-2 border-t border-border"}`.trim()}
+      className={`flex flex-wrap items-center justify-end gap-3 ${moldura}`.trim()}
     >
       {erro ? (
         <p className="mr-auto text-helper font-medium text-danger" role="alert">
