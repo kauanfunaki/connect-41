@@ -7,9 +7,10 @@
 // Custo: tudo é da própria pessoa, pelos índices de `userId` (resultados por
 // (userId, teste, mes) e (userId, teste, dia), Hall por (userId, categoria),
 // parabéns por (paraUserId, mes)), e roda quando ELA faz uma rodada ou abre o
-// Início — nunca para o escritório inteiro. A "Virada" olha só o mês de agora
-// e o anterior; a "Mão cirúrgica", as últimas 500 digitações do Médio e do
-// Difícil.
+// Início — nunca para o escritório inteiro. A "Virada" lê os resultados
+// valendo da pessoa em 4 meses (o do resultado e os 3 anteriores) de uma vez,
+// pelo índice (userId, teste, mes); a "Mão cirúrgica", as últimas 500
+// digitações do Médio e do Difícil.
 
 import { getPrisma } from "@/lib/prisma";
 import type { AuthContext } from "@/lib/auth/context";
@@ -18,7 +19,7 @@ import {
   LOGICA_RAPIDA_MS, VELOCISTA, codigosQueTem, conquistaPorCodigo, conquistasDe, type ConquistaNaTela, type FatosDasConquistas,
 } from "./conquistas";
 import {
-  maiorDiaCheio, maiorEvolucaoDaPessoa, maiorSerieComPrecisaoTotal, maiorSerieDeMetas, maiorSerieNoPodio, maisParabensNumMes, maisPrimeirosNoMesmoMes,
+  evolucaoDaPessoa, maiorDiaCheio, maiorSerieComPrecisaoTotal, maiorSerieDeMetas, maiorSerieNoPodio, maisParabensNumMes, maisPrimeirosNoMesmoMes,
   mesesDaVirada, mesesSemFalta,
 } from "./fatos";
 import { CHAVE_DA_MARCA, TIPO_DA_MARCA, chaveDaConquista } from "./feed";
@@ -53,7 +54,6 @@ export async function fatosDaPessoa(ctx: Quem, agora: Date = new Date()): Promis
   const doTeste = (teste: string) => ({ userId: ctx.userId, teste, valendo: true });
   const hoje = diaDoInstante(agora);
   const mes = mesDoInstante(agora);
-  const virada = mesesDaVirada(mes);
   const [
     algum, desafios, sequencia, ppm, perfeita, atalhos, noHall, parabensDoRanking, parabensDoFeed,
     velocista, precisoes, logicaRapida, atalhosDificil, porDia, feriados, paraVirada, metas,
@@ -88,7 +88,8 @@ export async function fatosDaPessoa(ctx: Quem, agora: Date = new Date()): Promis
     }),
     feriadosDaSequencia(ctx.tenantId),
     db.academiaResultado.findMany({
-      where: { userId: ctx.userId, teste: { in: [...TESTES] }, valendo: true, mes: { in: virada.lidos } },
+      // A "Virada": o mês do resultado (o de agora) e os 3 anteriores, numa leitura só.
+      where: { userId: ctx.userId, teste: { in: [...TESTES] }, valendo: true, mes: { in: mesesDaVirada(mes) } },
       select: { teste: true, mes: true, nivel: true, sectorCode: true, ppm: true, acertos: true, total: true, precisao: true, duracaoMs: true },
       take: 3000,
     }),
@@ -102,7 +103,7 @@ export async function fatosDaPessoa(ctx: Quem, agora: Date = new Date()): Promis
     const linhas = paraVirada.flatMap((l) =>
       l.teste === teste && ehNivel(l.nivel) ? [{ ...l, userId: ctx.userId, nivel: l.nivel, precisao: Number(l.precisao) }] : [],
     );
-    const e = maiorEvolucaoDaPessoa(teste, linhas, virada.avaliados);
+    const e = evolucaoDaPessoa(teste, linhas, mes);
     if (e !== null && (maiorEvolucao === null || e > maiorEvolucao)) maiorEvolucao = e;
   }
   const dosTestes = noHall.filter((c) => c.categoria !== CATEGORIA_DA_EVOLUCAO);

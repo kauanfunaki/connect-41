@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  diasDeTrabalhoDoMes, maiorDiaCheio, maiorEvolucaoDaPessoa, maiorSerieComPrecisaoTotal, maiorSerieDeMetas, maiorSerieNoPodio, maisParabensNumMes,
+  diasDeTrabalhoDoMes, evolucaoDaPessoa, maiorDiaCheio, maiorSerieComPrecisaoTotal, maiorSerieDeMetas, maiorSerieNoPodio, maisParabensNumMes,
   maisPrimeirosNoMesmoMes, mesesDaVirada, mesesSemFalta,
 } from "./fatos";
 import type { Nivel } from "./regras";
@@ -94,27 +94,43 @@ describe("Virada: a evolução da pessoa sobre a própria média", () => {
     userId: "u1", mes, nivel, sectorCode: null, ppm, acertos: null, total: null, precisao: 100, duracaoMs: 60_000,
   });
 
-  it("25% sobre a média dos 3 meses anteriores, com 3 tentativas no mês", () => {
-    const linhas = [linha("2026-12", 100), linha("2026-12", 90), linha("2026-12", 95), linha("2026-11", 80), linha("2026-10", 80)];
-    expect(maiorEvolucaoDaPessoa("digitacao", linhas, ["2026-12"])).toBe(25);
+  it("o número do mês do resultado contra a média dos números dos 3 meses anteriores", () => {
+    // Dezembro: 100 (o melhor do mês). Média de setembro a novembro: (70 + 80 + 90) / 3 = 80 → +25%.
+    const linhas = [linha("2026-12", 100), linha("2026-12", 90), linha("2026-11", 90), linha("2026-10", 80), linha("2026-09", 70)];
+    expect(evolucaoDaPessoa("digitacao", linhas, "2026-12")).toBe(25);
   });
 
-  it("menos de 3 tentativas no mês, ou sem mês anterior: nada", () => {
-    expect(maiorEvolucaoDaPessoa("digitacao", [linha("2026-12", 100), linha("2026-11", 50)], ["2026-12"])).toBeNull();
-    expect(maiorEvolucaoDaPessoa("digitacao", [linha("2026-12", 100), linha("2026-12", 100), linha("2026-12", 100)], ["2026-12"])).toBeNull();
-    expect(maiorEvolucaoDaPessoa("digitacao", [], ["2026-12"])).toBeNull();
+  it("uma tentativa no mês já basta (a regra não pede mínimo)", () => {
+    expect(evolucaoDaPessoa("digitacao", [linha("2026-12", 100), linha("2026-11", 80)], "2026-12")).toBe(25);
   });
 
-  it("o maior entre os meses olhados", () => {
-    const linhas = [
-      linha("2026-11", 120), linha("2026-11", 120), linha("2026-11", 120), linha("2026-10", 80),
-      linha("2026-12", 125), linha("2026-12", 125), linha("2026-12", 125),
-    ];
-    expect(maiorEvolucaoDaPessoa("digitacao", linhas, ["2026-12", "2026-11"])).toBe(50);
+  it("mês anterior sem resultado fica de fora da média", () => {
+    // Só outubro tem resultado: a média é 80, e não (0 + 80 + 0) / 3.
+    expect(evolucaoDaPessoa("digitacao", [linha("2026-12", 100), linha("2026-10", 80)], "2026-12")).toBe(25);
   });
 
-  it("lê o mês de agora e os 4 antes; avalia o de agora e o anterior", () => {
-    expect(mesesDaVirada("2026-02")).toEqual({ avaliados: ["2026-02", "2026-01"], lidos: ["2026-02", "2026-01", "2025-12", "2025-11", "2025-10"] });
+  it("só os 3 meses anteriores: o 4º mês para trás não entra", () => {
+    // Agosto fica de fora: com só ele antes, não há média — não ganha; e não puxa a média de setembro.
+    expect(evolucaoDaPessoa("digitacao", [linha("2026-12", 100), linha("2026-08", 50)], "2026-12")).toBeNull();
+    expect(evolucaoDaPessoa("digitacao", [linha("2026-12", 100), linha("2026-09", 80), linha("2026-08", 200)], "2026-12")).toBe(25);
+  });
+
+  it("sem nenhum mês anterior com resultado, ou sem resultado no mês: não ganha", () => {
+    expect(evolucaoDaPessoa("digitacao", [linha("2026-12", 100), linha("2026-12", 100)], "2026-12")).toBeNull();
+    expect(evolucaoDaPessoa("digitacao", [linha("2026-11", 100)], "2026-12")).toBeNull();
+    expect(evolucaoDaPessoa("digitacao", [], "2026-12")).toBeNull();
+  });
+
+  it("piorar dá negativo (não ganha)", () => {
+    expect(evolucaoDaPessoa("digitacao", [linha("2026-12", 60), linha("2026-11", 80)], "2026-12")).toBe(-25);
+  });
+
+  it("atravessa a virada do ano", () => {
+    expect(evolucaoDaPessoa("digitacao", [linha("2027-01", 100), linha("2026-12", 80)], "2027-01")).toBe(25);
+  });
+
+  it("lê o mês do resultado e os 3 anteriores, de uma vez", () => {
+    expect(mesesDaVirada("2026-02")).toEqual(["2026-02", "2026-01", "2025-12", "2025-11"]);
   });
 });
 

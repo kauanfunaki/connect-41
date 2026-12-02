@@ -7,7 +7,7 @@
 // sexta, fora os feriados do escritório.
 
 import { CATEGORIA_DA_EVOLUCAO } from "./hall";
-import { montarEvolucao, mesesAntes } from "./evolucao";
+import { mesesAntes, numeroDoMes } from "./evolucao";
 import { montarRanking, type LinhaDoResultado } from "./ranking";
 import { mesAnterior, type Teste } from "./regras";
 import { ehDiaDeTrabalho, type FeriadosDoEscritorio } from "./sequencia";
@@ -105,39 +105,37 @@ export function mesesSemFalta(diasComTentativa: Iterable<string>, hoje: string, 
   return n;
 }
 
-/**
- * A evolução da pessoa num mês, pela regra do ranking de evolução
- * (`montarEvolucao`): o número do mês contra a média dos 3 meses anteriores,
- * com pelo menos 3 tentativas valendo no mês. `linhas` são os resultados
- * valendo da pessoa no teste, de qualquer mês (com o `mes` de cada um).
- * Devolve o maior percentual entre os `meses` pedidos, ou nulo.
- */
-export function maiorEvolucaoDaPessoa(
-  teste: Teste,
-  linhas: readonly (LinhaDoResultado & { mes: string })[],
-  meses: readonly string[],
-): number | null {
-  const userId = linhas[0]?.userId;
-  if (!userId) return null;
-  const doMes = (mes: string) => montarRanking(teste, linhas.filter((l) => l.mes === mes), null);
-  let maior: number | null = null;
-  for (const mes of meses) {
-    const { todas } = montarEvolucao(teste, doMes(mes), mesesAntes(mes, 3).map(doMes));
-    const e = todas.get(userId)?.evolucao;
-    if (e !== undefined && (maior === null || e > maior)) maior = e;
-  }
-  return maior;
-}
+/** Os meses anteriores da média da "Virada" (a regra aprovada: os 3 meses antes do mês do resultado). */
+export const MESES_DA_VIRADA = 3;
 
 /**
- * Os meses que a conquista "Virada" olha (`avaliados`: o de agora e o
- * anterior) e os que o servidor lê para isso (`lidos`: eles e os 3 antes de
- * cada). Mais para trás não é olhado: a conta fica barata.
+ * A evolução da pessoa no mês do resultado (a "Virada", regra aprovada pelo
+ * Kauan): o número do mês contra a média dos números dela nos 3 meses
+ * anteriores. O número do mês é o do ranking geral (`montarRanking` com todos
+ * os níveis → `numeroDoMes`), o mesmo da evolução. Mês anterior sem resultado
+ * fica de fora da média; sem nenhum mês anterior com resultado (ou sem
+ * resultado no mês), nulo — não ganha. `linhas` são os resultados valendo da
+ * pessoa no teste (com o `mes` de cada um). Em %, com uma casa.
  */
-export function mesesDaVirada(mesAtual: string): { avaliados: string[]; lidos: string[] } {
-  const avaliados = [mesAtual, mesAnterior(mesAtual)];
-  return { avaliados, lidos: [mesAtual, ...mesesAntes(mesAtual, 4)] };
+export function evolucaoDaPessoa(teste: Teste, linhas: readonly (LinhaDoResultado & { mes: string })[], mes: string): number | null {
+  const numero = (m: string) => {
+    const [p] = montarRanking(teste, linhas.filter((l) => l.mes === m), null);
+    return p ? numeroDoMes(teste, p) : null;
+  };
+  const atual = numero(mes);
+  if (atual === null) return null;
+  const antes = mesesAntes(mes, MESES_DA_VIRADA).flatMap((m) => {
+    const n = numero(m);
+    return n === null ? [] : [n];
+  });
+  if (antes.length === 0) return null;
+  const media = antes.reduce((a, b) => a + b, 0) / antes.length;
+  if (media <= 0) return null;
+  return Math.round(((atual - media) / media) * 1000) / 10;
 }
+
+/** Os meses que o servidor lê para a "Virada": o do resultado e os 3 anteriores. */
+export const mesesDaVirada = (mes: string): string[] => [mes, ...mesesAntes(mes, MESES_DA_VIRADA)];
 
 /** O mês com mais parabéns recebidos, somando as fontes (ranking/Hall e Feed): cada uma, mês → quantos. */
 export function maisParabensNumMes(...fontes: Iterable<readonly [string, number]>[]): number {
