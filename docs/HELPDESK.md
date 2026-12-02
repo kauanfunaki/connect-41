@@ -162,7 +162,7 @@ As situações de espera pausam o ciclo. A retomada acrescenta o tempo útil da 
 
 Resolver pede a **solução** e a confirmação da categoria (não resolve em "A classificar"); cancelar pede o **motivo** (funcionalidade-980, 1ª parte). O chamado guarda a categoria de abertura e a de encerramento.
 
-O solicitante pede reabertura de um chamado resolvido, e o gestor decide com justificativa. Aceitar retoma Em andamento e cria novo ciclo de SLA. Mudar para categoria que exige aprovação cria um novo pedido e pausa o atendimento; uma aprovação pendente precisa ser decidida antes de trocar a categoria novamente.
+**Régua e fechamento (02/12/2026, funcionalidade-980, 3ª parte):** o chamado que espera quem pediu (Aguardando usuário/requerente) recebe lembrete no 2º e no 4º dia útil e, sem resposta, é resolvido no 5º com o texto "Encerrado por falta de retorno…". O Resolvido aceita a resposta de quem pediu por 3 dias úteis — a resposta reabre direto, em Em andamento, com prazo novo —; depois fica **Fechado** (`finalizedAt`), e Fechado não reabre: abre-se outro chamado. Os dias se ajustam em Configurar › Prazos › Lembretes e fechamento (`HelpdeskRegua`); o agendador dos alertas roda a régua (`rodarReguaDosChamados`). O pedido de reabertura com decisão do gestor saiu da tela; os pedidos pendentes de antes seguem para a decisão. Mudar para categoria que exige aprovação cria um novo pedido e pausa o atendimento; uma aprovação pendente precisa ser decidida antes de trocar a categoria novamente.
 
 A conversa do chamado é uma linha do tempo única: mensagens, arquivos e eventos (situação, responsáveis, prazo, aprovação, fila…) em ordem, cada evento com quem fez e o quê. Notas e eventos internos aparecem marcados e só para quem tem consulta interna.
 

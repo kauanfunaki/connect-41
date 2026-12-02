@@ -143,7 +143,11 @@ describe("quem pediu escreve no chamado aberto", () => {
   it("em qualquer situação aberta, não no encerrado nem na triagem", () => {
     const meu = { ...alvo, createdById: "u" };
     for (const s of ["ABERTO", "NA_FILA", "EM_ANDAMENTO", "STANDBY", "AGUARDANDO_USUARIO", "EM_TESTE"]) expect(podeResponder(ctx, config, meu, s, false)).toBe(true);
-    for (const s of ["RESOLVIDO", "CANCELADO", "AGUARDANDO_TRIAGEM"]) expect(podeResponder(ctx, config, meu, s, false)).toBe(false);
+    for (const s of ["CANCELADO", "AGUARDANDO_TRIAGEM"]) expect(podeResponder(ctx, config, meu, s, false)).toBe(false);
+    // O Resolvido ainda na janela aceita a resposta (que reabre); o Fechado, não.
+    expect(podeResponder(ctx, config, meu, "RESOLVIDO", false)).toBe(true);
+    expect(podeResponder(ctx, config, { ...meu, finalizedAt: new Date() }, "RESOLVIDO", false)).toBe(false);
+    expect(podeResponder(ctx, config, { ...meu, createdById: "outro" }, "RESOLVIDO", false)).toBe(false);
     expect(podeResponder(ctx, config, meu, "EM_ANDAMENTO", true)).toBe(false);
   });
 });

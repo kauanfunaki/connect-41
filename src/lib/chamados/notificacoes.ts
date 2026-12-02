@@ -39,12 +39,18 @@ export async function despacharEventos(tenantId: string, ticketId?: string) {
     // Quando o chamado passa a esperar o solicitante (27/10/2026), o aviso dele
     // é próprio, com tom de alerta: o atendimento está parado até ele responder.
     const esperaOSolicitante = e.type === "status" && aguardandoSolicitante(data.to ?? "");
+    // O lembrete da régua (02/12/2026, funcionalidade-980): para quem pediu, com o dia do encerramento.
+    const lembrete = e.type === "lembrete";
     try {
       for (const u of usuarios) {
         // O teste da entrega (funcionalidade-853): quem abriu recebe o aviso da vez dele; a equipe, o resumo.
         if (e.type === "teste") {
           const aviso = avisoDoTeste(e.data, t.title, u.id === t.createdById);
           if (aviso) await notifyUser(u.id, { tenantId, type: aviso.tipo, message: aviso.mensagem, entityId: t.id, actorUserId: e.actorId, deduplicationId: idDaNotificacao(e.id, u.id) });
+          continue;
+        }
+        if (lembrete) {
+          if (u.id === t.createdById) await notifyUser(u.id, { tenantId, type: "CHAMADO_AGUARDANDO_VOCE", message: `Lembrete: seu chamado aguarda a sua resposta e será encerrado em ${data.encerraEm ?? "breve"} sem ela: ${t.title}`, entityId: t.id, actorUserId: null, deduplicationId: idDaNotificacao(e.id, u.id) });
           continue;
         }
         const suaVez = esperaOSolicitante && u.id === t.createdById;

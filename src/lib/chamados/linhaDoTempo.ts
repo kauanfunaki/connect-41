@@ -88,6 +88,9 @@ export function descreverEvento(e: Pick<EventoDaLinha, "type" | "actorId" | "dat
     case "sla": return { texto: TEXTO_DO_AVISO[d.tipo as AvisoDoPrazo] ?? "O prazo de atendimento venceu" };
     case "category": return { texto: d.aoResolver ? `${quem} corrigiu a categoria ao resolver` : `${quem} alterou a categoria` };
     case "details": return { texto: `${quem} atualizou os dados do chamado` };
+    // A régua (02/12/2026, funcionalidade-980).
+    case "lembrete": return { texto: `Lembrete ${d.n === 2 ? "2" : "1"} enviado a quem pediu${typeof d.encerraEm === "string" ? `: encerra em ${d.encerraEm} sem resposta` : ""}` };
+    case "fechado": return { texto: `O chamado foi fechado: passaram ${typeof d.dias === "number" ? d.dias : 3} dias úteis da resolução sem resposta` };
     case "setor": {
       // Os tipos de envio (16/11/2026, funcionalidade-709); o evento antigo, sem tipo, segue como "redirecionou".
       const de = typeof d.fromLabel === "string" ? ` de ${d.fromLabel}` : "", para = typeof d.toLabel === "string" ? d.toLabel : "outro setor";

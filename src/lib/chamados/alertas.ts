@@ -4,6 +4,7 @@ import { configDoHelpdesk } from "./contexto";
 import { despacharEventos } from "./notificacoes";
 import { diaDoPrazo } from "./teste";
 import { avisosDoCiclo } from "./sla";
+import { rodarReguaDosChamados } from "./reguaServidor";
 
 export async function verificarSla(tenantId: string, agora: Date) {
   if (!(await configDoHelpdesk(tenantId)).enabled) return 0;
@@ -18,6 +19,9 @@ export async function verificarSla(tenantId: string, agora: Date) {
       catch (err) { if (!isPrismaUniqueError(err)) throw err; }
     }
   }
+  // A régua do chamado (02/12/2026, funcionalidade-980): lembretes, encerramento por
+  // falta de retorno e o Resolvido que passa a Fechado.
+  await rodarReguaDosChamados(tenantId, new Date());
   // O motor passa o começo do dia; o teste vence no fim do dia escolhido, então a conta é com a hora de agora.
   await marcarTestesVencidos(tenantId, new Date());
   return despacharEventos(tenantId);

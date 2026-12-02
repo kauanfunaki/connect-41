@@ -6,7 +6,7 @@ import { contexto } from "@/lib/chamados/contexto";
 import { criarRascunho, salvarRascunho, enviarRascunho, excluirRascunho, alterar, comentar } from "@/lib/chamados/comandos";
 import { triarChamado } from "@/lib/chamados/triagem-servidor";
 import { motivoDaFalha } from "@/lib/chamados/falhaDaIa";
-import { salvarCategoria, salvarPoliticas } from "@/lib/chamados/configuracao";
+import { salvarCategoria, salvarPoliticas, salvarRegua } from "@/lib/chamados/configuracao";
 import { removerAnexoRascunho } from "@/lib/chamados/anexos";
 import { salvarSetores } from "@/lib/chamados/configuracao";
 import { endereco } from "@/lib/enderecoCurto";
@@ -22,6 +22,8 @@ export async function mudar(id: string, version: number, operacao: string, valor
 export async function responder(id: string, version: number, input: unknown) { return executar(async () => comentar(await contexto(), id, version, input)); }
 /** Os prazos das quatro prioridades, com um Salvar só (02/12/2026, melhoria-964). */
 export async function prazos(input: unknown) { return executar(async () => salvarPoliticas(await contexto(), input)); }
+// A régua do chamado (02/12/2026, funcionalidade-980).
+export async function regua(input: unknown) { return executar(async () => salvarRegua(await contexto(), input)); }
 /** Cria ou edita uma categoria, pelo painel da aba Categorias (02/12/2026, melhoria-964). */
 export async function categoria(input: unknown) { return executar(async () => salvarCategoria(await contexto(), input)); }
 /** Os setores que administram os chamados (12/11/2026): só o administrador do escritório. */

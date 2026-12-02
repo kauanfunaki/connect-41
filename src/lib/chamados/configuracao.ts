@@ -10,6 +10,7 @@ import { setorParaGravar } from "@/lib/modulo-setor";
 import { json, travarEscritorio } from "./comandos";
 import { A_CLASSIFICAR } from "./catalogo";
 import { daListaPadrao, filhaDaListaPadrao, MAXIMO_DE_MINUTOS } from "./configuracaoDaTela";
+import { reguaSchema } from "./regua";
 
 /**
  * Cria ou edita uma categoria. Desde 02/12/2026 (melhoria-964) é a tela
@@ -104,4 +105,18 @@ export async function salvarSetores(c: Contexto, input: unknown) {
   await setModuleSector(tenantId, MODULO, setorParaGravar(def.sectorCode, d.padrao));
   await setModuleSharedSectors(tenantId, MODULO, setores.filter(s => s !== d.padrao));
   await logAudit({ tenantId, userId: c.ctx.userId, action: "helpdesk.sectors", entityType: "TenantModule", entityId: MODULO, metadata: { setores, padrao: d.padrao, antes: c.config.sectorCodes } });
+}
+
+/**
+ * A régua do chamado (02/12/2026, funcionalidade-980): os dias úteis dos
+ * lembretes, do encerramento sem retorno e da janela do Resolvido. Quem
+ * gerencia os chamados ajusta, na aba Prazos.
+ */
+export async function salvarRegua(c: Contexto, input: unknown) {
+  exigirGestao(c);
+  const lido = reguaSchema.safeParse(input);
+  if (!lido.success) throw new Error(lido.error.issues[0]?.message ?? "Os dias vão de 1 a 30.");
+  const tenantId = c.ctx.tenantId;
+  await getPrisma().helpdeskRegua.upsert({ where: { tenantId }, create: { tenantId, ...lido.data }, update: lido.data });
+  await logAudit({ tenantId, userId: c.ctx.userId, action: "helpdesk.regua", entityType: "HelpdeskRegua", entityId: tenantId, metadata: { ...lido.data } });
 }

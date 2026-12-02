@@ -146,7 +146,10 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
   const feitos = checklist.filter(i => i.done).length;
   const aprovacaoPendente = t.approvalStatus === "PENDING" && t.status === "AGUARDANDO_APROVACAO";
   const reaberturaPendente = t.status === "RESOLVIDO" ? t.reopenRequests.find(r => r.status === "PENDING") : undefined;
-  const podePedirReabertura = t.status === "RESOLVIDO" && p.escrever && !reaberturaPendente;
+  // Desde 02/12/2026 (funcionalidade-980): na janela, quem pediu responde e a resposta
+  // reabre; fechado não reabre. O pedido de reabertura saiu (os pendentes seguem com o gestor).
+  const podePedirReabertura = false;
+  const fechadoDeVez = t.status === "RESOLVIDO" && !!t.finalizedAt;
   const podeAssumir = papel === "equipe" && !encerrado && !responsaveis.includes(eu) && atendentes.some(u => u.id === eu);
   const souQuemPediu = papel === "solicitante";
   // O período de teste (26/11/2026, funcionalidade-853).
@@ -230,7 +233,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
 
   // O que quem pediu vê no lugar da caixa de resposta, quando a regra a tira (`podeResponder`).
   const avisoSemCaixa = t.status === "RESOLVIDO"
-    ? <Aviso tom="neutro" icone={<Info />}><p className="font-semibold text-fg">O chamado foi resolvido.</p>{t.closingNote && <p className="whitespace-pre-wrap text-fg-secondary"><span className="font-medium text-fg">Solução:</span> {t.closingNote}</p>}<p>{reaberturaPendente ? "O pedido de reabertura está com a equipe." : podePedirReabertura ? "Se o problema voltou, peça a reabertura." : "A conversa está encerrada."}</p>{podePedirReabertura && <Button variant="secondary" size="sm" className="mt-2" onClick={() => abrirJanela("pedir_reabertura")}><RotateCcw size={14} aria-hidden />Pedir reabertura</Button>}</Aviso>
+    ? <Aviso tom="neutro" icone={<Info />}><p className="font-semibold text-fg">{fechadoDeVez ? "O chamado foi fechado." : "O chamado foi resolvido."}</p>{fechadoDeVez && <p className="text-fg-secondary">Se o problema voltou, abra um novo chamado citando este.</p>}{t.closingNote && <p className="whitespace-pre-wrap text-fg-secondary"><span className="font-medium text-fg">Solução:</span> {t.closingNote}</p>}<p>{reaberturaPendente ? "O pedido de reabertura está com a equipe." : podePedirReabertura ? "Se o problema voltou, peça a reabertura." : "A conversa está encerrada."}</p>{podePedirReabertura && <Button variant="secondary" size="sm" className="mt-2" onClick={() => abrirJanela("pedir_reabertura")}><RotateCcw size={14} aria-hidden />Pedir reabertura</Button>}</Aviso>
     : t.status === "CANCELADO" ? <Aviso tom="neutro" icone={<Info />}><p className="font-semibold text-fg">O chamado foi cancelado.</p>{t.closingNote && <p className="whitespace-pre-wrap text-fg-secondary"><span className="font-medium text-fg">Motivo:</span> {t.closingNote}</p>}<p>A conversa está encerrada.</p></Aviso>
     : souQuemPediu ? <Aviso tom="info" icone={<Info />}><p className="font-semibold text-fg">{t.status === "AGUARDANDO_APROVACAO" ? "O chamado aguarda aprovação." : triando ? "A triagem automática está analisando o pedido." : "A equipe está cuidando do seu pedido."}</p><p className="text-fg-secondary">Quando ela precisar de algo seu, a pergunta aparece aqui e o sino avisa. Aí você responde por esta caixa.</p></Aviso>
     : null;
