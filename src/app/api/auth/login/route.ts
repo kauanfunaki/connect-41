@@ -83,6 +83,7 @@ export async function POST(req: NextRequest) {
       tenantId: user.tenantId,
       role: user.role,
       sectors,
+      originSector: user.originSectorCode ?? null,
       accessibleTenants,
     });
 

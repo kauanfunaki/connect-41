@@ -1,19 +1,34 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { temSetorDeOrigem } from "@/lib/auth/setorDeOrigem";
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import type { UserRole } from "@/generated/prisma/enums";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { assignableRoles } from "@/lib/roles";
 import { hashPassword } from "@/lib/auth/password";
-import { revokeAllUserSessions } from "@/lib/auth/sessions";
+import { reissueAccessTokenForSelf, revokeAllUserSessions } from "@/lib/auth/sessions";
 import { logAudit } from "@/lib/audit";
 import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import { canAddUser } from "@/lib/subscriptions";
 import { destinoDepoisDoUsuario } from "@/lib/pessoas/acessoDaPessoa";
 
 export type UsuarioState = { error: string } | null;
+
+/**
+ * O setor de origem do formulário (02/12/2026, Ajustes Gerais 6D): obrigatório
+ * para o Administrador e o Super Admin, e precisa ser um setor ativo do
+ * escritório; para os outros papéis, nulo (eles não usam).
+ */
+async function lerSetorDeOrigem(tenantId: string, role: UserRole, form: FormData): Promise<{ codigo: string | null } | { error: string }> {
+  if (!temSetorDeOrigem(role)) return { codigo: null };
+  const codigo = String(form.get("originSectorCode") ?? "").trim();
+  if (!codigo) return { error: "Escolha o setor de origem: Administrador e Super Admin enviam transferências e chamados por ele." };
+  const setor = await getPrisma().sector.findFirst({ where: { tenantId, code: codigo, active: true }, select: { code: true } });
+  if (!setor) return { error: "Setor de origem inválido." };
+  return { codigo: setor.code };
+}
 
 export async function criarUsuario(
   _prev: UsuarioState,
@@ -28,6 +43,7 @@ export async function criarUsuario(
   const password = (form.get("password") as string) ?? "";
   const role = form.get("role") as UserRole;
   const sectors = (form.getAll("sectors") as string[]).filter(Boolean);
+  const origem = await lerSetorDeOrigem(ctx.tenantId, role, form);
   // Criado pela aba Acesso da ficha (lote 8, 28/10/2026): a conta já nasce
   // ligada à pessoa, e o formulário volta para a ficha.
   const personId = (form.get("personId") as string | null)?.trim() || null;
@@ -37,6 +53,7 @@ export async function criarUsuario(
   if (!email) return { error: "E-mail é obrigatório" };
   if (password.length < 8) return { error: "Senha deve ter ao menos 8 caracteres" };
   if (!assignableRoles(ctx.role).includes(role)) return { error: "Papel inválido." };
+  if ("error" in origem) return origem;
 
   const seatCheck = await canAddUser(ctx.tenantId);
   if (!seatCheck.allowed) return { error: seatCheck.reason! };
@@ -53,6 +70,7 @@ export async function criarUsuario(
         email,
         passwordHash,
         role,
+        originSectorCode: origem.codigo,
         sectors: { create: sectors.map((s) => ({ sectorCode: s })) },
       },
     });
@@ -101,10 +119,12 @@ export async function atualizarUsuario(
   const sectors = (form.getAll("sectors") as string[]).filter(Boolean);
   const active = form.get("active") === "on";
   const destino = destinoDepoisDoUsuario(form.get("voltarPara"));
+  const origem = await lerSetorDeOrigem(ctx.tenantId, role, form);
 
   if (!name) return { error: "Nome é obrigatório" };
   if (!email) return { error: "E-mail é obrigatório" };
   if (!assignableRoles(ctx.role).includes(role)) return { error: "Papel inválido." };
+  if ("error" in origem) return origem;
   if (id === ctx.userId && !active) {
     return { error: "Você não pode desativar sua própria conta." };
   }
@@ -130,6 +150,7 @@ export async function atualizarUsuario(
           email,
           role,
           active,
+          originSectorCode: origem.codigo,
           ...(passwordHash ? { passwordHash } : {}),
         },
       }),
@@ -149,6 +170,10 @@ export async function atualizarUsuario(
   // Trocar senha ou desativar a conta encerra as sessões abertas do usuário.
   if (password.length > 0 || !active) {
     await revokeAllUserSessions(id);
+  } else if (id === ctx.userId && existing.originSectorCode !== origem.codigo) {
+    // O setor de origem viaja no token (Ajustes Gerais 6D): quem muda o
+    // próprio vê valer já; o dos outros entra no próximo refresh (até 15 min).
+    await reissueAccessTokenForSelf(id);
   }
 
   revalidatePath("/admin/usuarios");

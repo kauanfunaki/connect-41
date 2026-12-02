@@ -91,6 +91,7 @@ export async function AcessoDaPessoa({
                 role: conta.role,
                 active: conta.active,
                 sectors: conta.sectors.map((s) => s.sectorCode),
+                originSectorCode: conta.originSectorCode,
               }}
               extras={{ voltarPara: voltar }}
             />

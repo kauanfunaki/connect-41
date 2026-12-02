@@ -5,6 +5,9 @@ export interface AccessTokenPayload {
   tenantId: string;   // tenant "titular" da conta — nunca muda
   role: UserRole;
   sectors: string[];  // sectorCode[]
+  // O setor de origem (02/12/2026, Ajustes Gerais 6D): o setor real de quem tem
+  // acesso a todos, gravado no que a pessoa envia. Tokens antigos não o trazem.
+  originSector?: string | null;
   // Tenants extras que este usuário pode visualizar (só populado para SUPER_ADMIN).
   // Usado pelo middleware para validar a troca de workspace sem acesso a banco (Edge runtime).
   accessibleTenants?: string[];

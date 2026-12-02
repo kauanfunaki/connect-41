@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
+import { setorDeOrigemAtivo } from "@/lib/auth/setorDeOrigemServidor";
 import { getPrisma } from "@/lib/prisma";
 import { proximoNumero } from "@/lib/enderecoCurtoNumeracao";
 import { isFullWrite } from "@/lib/auth/papeis";
@@ -67,6 +68,9 @@ export async function excluirRascunho(c: Contexto, id: string) {
   if (!await apagarRascunhos(c, [identidade.parse(id)])) throw new Error("Rascunho não encontrado ou já enviado.");
 }
 async function conferirOrigem(c: Contexto, dados: DadosDoChamado) {
+  // Com setor de origem (Ajustes Gerais 6D, 02/12/2026), o chamado sai dele.
+  const origem = await setorDeOrigemAtivo(c.ctx);
+  if (origem && dados.requesterSectorCode !== origem) throw new Error("O chamado sai do seu setor de origem. Atualize a página e tente de novo.");
   const valido = isFullWrite(c.ctx.role) || c.ctx.sectors.includes(dados.requesterSectorCode);
   const setor = await getPrisma().sector.findFirst({ where: { tenantId: c.ctx.tenantId, code: dados.requesterSectorCode, active: true } });
   if (!valido || !setor) throw new Error("Setor solicitante não autorizado.");

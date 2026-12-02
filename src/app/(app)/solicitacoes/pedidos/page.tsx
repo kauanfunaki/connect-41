@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { setorDeOrigemAtivo } from "@/lib/auth/setorDeOrigemServidor";
 import { notFound } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Hourglass, MessageCircleReply, MessageSquareWarning, Paperclip } from "lucide-react";
 import { getAuthContext, canActOnSector } from "@/lib/auth/context";
@@ -57,6 +58,8 @@ export default async function PedidosAoClientePage({
   const setor = params.setor && opcoesDeSetor.some((s) => s.code === params.setor) ? params.setor : null;
   const empresaId = params.empresa && empresas.some((e) => e.id === params.empresa) ? params.empresa : null;
   const podePedirEm = opcoesDeSetor.filter((s) => canActOnSector(ctx, s.code)).map((s) => ({ code: s.code, label: s.label }));
+  // O Administrador e o Super Admin pedem, por padrão, pelo setor de origem (Ajustes Gerais 6D, 02/12/2026).
+  const origem = await setorDeOrigemAtivo(ctx);
   const agora = new Date();
 
   const codigos = setor ? [setor] : opcoesDeSetor.map((s) => s.code);
@@ -87,7 +90,7 @@ export default async function PedidosAoClientePage({
     <PageContainer>
       <PageHeader
         title="Pedidos ao cliente"
-        action={podePedirEm.length > 0 ? <NovaPendencia empresas={empresas} setores={podePedirEm} /> : undefined}
+        action={podePedirEm.length > 0 ? <NovaPendencia empresas={empresas} setores={podePedirEm} setorPadrao={origem} /> : undefined}
       />
 
       <AbasDoAtendimento ativa="pedidos" />

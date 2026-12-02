@@ -2219,6 +2219,13 @@ model User {
   /// A paleta da pessoa (30/10/2026): a cor de destaque, em hex. Nula usa a
   /// do escritório. Ver `src/lib/aparencia/paletas.ts`.
   accentColor  String?  @db.VarChar(7)
+  /// O setor de origem (02/12/2026, Ajustes Gerais 6D): o setor real de quem
+  /// tem acesso a todos (Admin e Super Admin), gravado no que a pessoa envia —
+  /// transferência, chamado, resultado da Academia — no lugar do setor em que
+  /// ela está navegando. Código de `Sector`, sem FK, como todo campo de setor.
+  /// Anulável no banco: a obrigatoriedade para Admin e Super Admin fica na
+  /// aplicação. Ver `src/lib/auth/setorDeOrigem.ts`.
+  originSectorCode String? @db.VarChar(40)
   role         UserRole @default(SECTOR_USER)
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())

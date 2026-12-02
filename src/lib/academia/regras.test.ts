@@ -84,5 +84,9 @@ describe("quem pode", () => {
     expect(setorDoResultado(ctx({ sectors: ["fiscal", "bpo"], activeSector: "fiscal" }))).toBe("fiscal");
     expect(setorDoResultado(ctx({ sectors: ["fiscal", "bpo"], activeSector: "dp" }))).toBe("bpo");
     expect(setorDoResultado(ctx({ sectors: [] }))).toBeNull();
+    // O setor de origem do admin ganha do ativo (Ajustes Gerais 6D); de outro papel, não vale.
+    expect(setorDoResultado(ctx({ role: "SUPER_ADMIN", sectors: [], activeSector: "fiscal", originSector: "tech" }))).toBe("tech");
+    expect(setorDoResultado(ctx({ role: "ADMIN", sectors: ["fiscal"], activeSector: "fiscal", originSector: "dp" }))).toBe("dp");
+    expect(setorDoResultado(ctx({ role: "SECTOR_USER", sectors: ["fiscal"], activeSector: "fiscal", originSector: "dp" }))).toBe("fiscal");
   });
 });

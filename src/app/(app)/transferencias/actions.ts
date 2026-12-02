@@ -7,6 +7,7 @@ import { criarComNumero } from "@/lib/enderecoCurtoNumeracao";
 import { endereco } from "@/lib/enderecoCurto";
 import type { EntityType, HandoffPriority } from "@/generated/prisma/enums";
 import { getAuthContext, canManageSector } from "@/lib/auth/context";
+import { setorDeOrigemAtivo } from "@/lib/auth/setorDeOrigemServidor";
 import { scopedCompanyWhere, scopedHandoffWhere, scopedPersonWhere } from "@/lib/auth/scope";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { notifySector, notifyUser } from "@/lib/notifications";
@@ -86,6 +87,12 @@ export async function criarHandoff(
   const priority = priorityRaw as HandoffPriority;
   if (!canManageSector(ctx, fromSector)) {
     return { error: "Sem permissão para pedir transferência a partir deste setor.", campo: "origem" };
+  }
+  // Com setor de origem (Ajustes Gerais 6D, 02/12/2026), é dele que a
+  // transferência sai: o formulário já o mostra fixo, e o servidor confere.
+  const origem = await setorDeOrigemAtivo(ctx);
+  if (origem && fromSector !== origem) {
+    return { error: "A transferência sai do seu setor de origem. Atualize a página e tente de novo.", campo: "origem" };
   }
 
   const prisma = getPrisma();
