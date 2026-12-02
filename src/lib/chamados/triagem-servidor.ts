@@ -165,6 +165,8 @@ async function concluir(tenantId: string, t: Chamado, d: Decisao): Promise<Triag
     const triagem: Triagem = { existente: d.busca.existente, categoria: categoria ? caminhoDaCategoria(d.caminhos, categoria.id) : null, semCategoria: categoria ? null : semCategoria ?? "falha", justificativa: d.classificacao.reason.slice(0, 500), confirmadaPorQuemAbriu: !!categoria && d.confirmada, setor: novoSetor?.label ?? null };
     const r = await tx.helpdeskTicket.updateMany({ where: { tenantId, id: t.id, status: "AGUARDANDO_TRIAGEM", handlingSectorCode: t.handlingSectorCode }, data: {
       status: comAprovacao ? "AGUARDANDO_APROVACAO" : "ABERTO", categoryId: categoria?.id ?? pendente.id, title: titulo,
+      // A categoria de abertura (02/12/2026, funcionalidade-980): a que a triagem deu.
+      ...(categoria ? { openingCategoryId: categoria.id } : {}),
       ...(novoSetor ? { handlingSectorCode: novoSetor.code } : {}),
       ...(d.classificacao.tags.length ? { tags: d.classificacao.tags } : {}),
       approvalRequired: comAprovacao, approvalStatus: comAprovacao ? "PENDING" : "NOT_REQUIRED", approverIds: aprovadores, version: { increment: 1 },
