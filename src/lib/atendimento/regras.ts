@@ -8,8 +8,24 @@
 
 export const MODULO = "atendimento";
 
-/** Quem assina o que o Connect manda sozinho (boas-vindas, fora do horário, PARAR). */
+/** Quem assina o que o Connect manda sozinho (boas-vindas, fora do horário, PARAR), quando o escritório não escolheu outra. */
 export const ASSINATURA_AUTOMATICA = "Atendimento 41";
+
+/** Tamanho máximo da assinatura (a coluna `AtendimentoConfig.assinatura`). */
+export const ASSINATURA_MAXIMA = 60;
+
+/**
+ * A assinatura das mensagens automáticas (Ajustes Gerais 6F, 02/12/2026): a
+ * que o escritório escreveu em Configurações › Geral, ou "Atendimento 41".
+ */
+export function assinaturaAutomatica(config: { assinatura?: string | null }): string {
+  return config.assinatura?.trim() || ASSINATURA_AUTOMATICA;
+}
+
+/** O que se grava: sem espaços nas pontas, até o tamanho da coluna; vazio volta ao padrão (nulo). */
+export function assinaturaParaGravar(texto: string | null | undefined): string | null {
+  return (texto ?? "").trim().replace(/\s+/g, " ").slice(0, ASSINATURA_MAXIMA) || null;
+}
 
 export type Situacao = "TRIAGEM" | "NO_SETOR" | "EM_ATENDIMENTO" | "AGUARDANDO_CLIENTE" | "ENCERRADO";
 

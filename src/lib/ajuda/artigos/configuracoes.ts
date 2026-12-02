@@ -169,7 +169,8 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
     dicas: [
       "Na barra lateral, abra o grupo “Atendimento” e escolha “Atendimento”; no grupo ficam também Solicitações e Arquivos. O número no grupo soma o que espera você nas três; dentro dele, cada tela mostra o seu.",
       "“Métricas” mostra os atendimentos abertos no período. Os tempos são a mediana: o do meio, que um atendimento esquecido não distorce.",
-      "As configurações do Atendimento valem para o WhatsApp do escritório; o WhatsApp do Recrutamento tem as configurações dele.",
+      "As configurações do Atendimento valem para o WhatsApp do escritório; o WhatsApp do Recrutamento tem as configurações dele. O número em si se conecta na tela de WhatsApp.",
+      "As mensagens automáticas saem com a assinatura escolhida em Configurações › Geral; em branco, saem como “Atendimento 41”.",
       "Com as respostas automáticas desligadas, o Connect não manda nada sozinho: nem boas-vindas, nem fora do horário, nem a confirmação de quem pede para parar. As conversas chegam na triagem do mesmo jeito. Os textos só saem com elas ligadas, e texto vazio não manda nada.",
       "A sugestão de setor da Ceci na triagem não aparece na conversa: fica guardada ao lado do setor que a triagem escolheu, para medir se ela está aprendendo.",
       "O aviso de conversa nova vem desligado para cada pessoa: ligue só para quem precisa saber de cada conversa nova, e salve as configurações para valer.",

@@ -24,6 +24,7 @@ import {
   MAX_NOTA,
   MAX_RESUMO,
   assinaturaDe,
+  assinaturaParaGravar,
   diasDoHorario,
   lerQuemVeTudo,
   PERGUNTA_DA_NOTA,
@@ -395,6 +396,8 @@ export async function salvarConfiguracao(
     setores: string[];
     ceciLigada: boolean;
     veemTudo: QuemVeTudo[];
+    /** Quem assina as mensagens automáticas (6F); vazio volta a "Atendimento 41". Sem o campo, fica como está. */
+    assinatura?: string;
   }
 ) {
   exigir(podeConfigurar(c.ctx, c.cfg), "Só o administrador ou o gestor da triagem muda as configurações.");
@@ -433,6 +436,7 @@ export async function salvarConfiguracao(
       setores: setores.length > 0 ? setores : undefined,
       ceciLigada: p.ceciLigada,
       veemTudo,
+      ...(p.assinatura !== undefined ? { assinatura: assinaturaParaGravar(p.assinatura) } : {}),
       updatedById: c.ctx.userId,
     },
   });
