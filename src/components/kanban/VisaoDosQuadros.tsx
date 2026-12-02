@@ -71,7 +71,7 @@ export function VisaoDosQuadros({ visao, salvar }: Props) {
       )}
     >
       <div className="space-y-3">
-        <FilterButtonSection label="Os quadros abrem em">
+        <FilterButtonSection label="Abrir os quadros em">
           <SegmentedControl
             label="Visão dos quadros do setor"
             active={escolhida}
