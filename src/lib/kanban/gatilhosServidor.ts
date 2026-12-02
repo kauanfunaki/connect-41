@@ -14,7 +14,20 @@ import { criarComNumero } from "@/lib/enderecoCurtoNumeracao";
 import { boardPath } from "@/lib/kanbanPaths";
 import { getSectorUsers } from "@/lib/sectorUsers";
 import { endereco } from "@/lib/enderecoCurto";
-import { LOTE_POR_GATILHO, STATUS_DO_CHAMADO_QUE_DISPARA, eventoDoGatilho, tituloDaTarefaDoChamado } from "./gatilhos";
+import { isModuleEnabled } from "@/lib/modules";
+import { addDaysToKey, saoPauloParts } from "@/lib/agenda";
+import { nomeExibicao } from "@/lib/companyName";
+import { ROTULO_DA_CERTIDAO, type TipoDeCertidao } from "@/lib/certidoes/regras";
+import {
+  ANTECEDENCIA_DO_VENCIMENTO,
+  LOTE_POR_GATILHO,
+  STATUS_DO_CHAMADO_QUE_DISPARA,
+  eventoDoGatilho,
+  origemDoVencimento,
+  tituloDaTarefaDeVencimento,
+  tituloDaTarefaDoChamado,
+  vencimentoDispara,
+} from "./gatilhos";
 
 export type GatilhoNaTela = {
   id: string;
@@ -124,7 +137,7 @@ async function abrirTarefa(
   g: GatilhoAtivo,
   destino: { stageId: string; responsavelId: string | null },
   origem: { tipo: string; id: string },
-  tarefa: { title: string; description: string },
+  tarefa: { title: string; description: string; dueDate?: Date | null },
 ): Promise<boolean> {
   try {
     await criarComNumero("tarefa", g.tenantId, async (tx, number) => {
@@ -136,6 +149,7 @@ async function abrirTarefa(
           stageId: destino.stageId,
           title: tarefa.title,
           description: tarefa.description,
+          dueDate: tarefa.dueDate ?? null,
           assignees: destino.responsavelId ? { create: [{ userId: destino.responsavelId }] } : undefined,
         },
         select: { id: true },
@@ -199,8 +213,101 @@ async function dispararChamados(g: GatilhoAtivo): Promise<number> {
   return abertas;
 }
 
+// ── 2º grupo (02/12/2026): os vencimentos do Societário ─────────────────────
+// Os módulos são os do e-mail diário de vencimentos (avisoDeVencimentoServidor.ts).
+const MODULO_DAS_LICENCAS = "societario_licencas";
+const MODULO_DAS_CERTIDOES = "societario_certidoes";
+
+type Vencimento = { id: string; documento: string; empresa: string; venceEm: string; caminho: string; tela: string };
+
+/** Abre as tarefas dos vencimentos que entraram na antecedência e ainda não abriram. */
+async function abrirVencimentos(g: GatilhoAtivo, codigo: keyof typeof ANTECEDENCIA_DO_VENCIMENTO, candidatos: Vencimento[], hoje: string): Promise<number> {
+  const evento = eventoDoGatilho(codigo)!;
+  const ligadoEm = saoPauloParts(g.createdAt).dateKey;
+  const noPrazo = candidatos.filter((v) => vencimentoDispara(v.venceEm, ANTECEDENCIA_DO_VENCIMENTO[codigo], ligadoEm, hoje));
+  if (noPrazo.length === 0) return 0;
+  const origens = noPrazo.map((v) => origemDoVencimento(v.id, v.venceEm));
+  const ja = new Set(
+    (await getPrisma().disparoDoGatilho.findMany({ where: { gatilhoId: g.id, origemTipo: evento.origemTipo, origemId: { in: origens } }, select: { origemId: true } })).map((d) => d.origemId),
+  );
+  const novos = noPrazo.filter((v) => !ja.has(origemDoVencimento(v.id, v.venceEm))).slice(0, LOTE_POR_GATILHO);
+  if (novos.length === 0) return 0;
+  const destino = await destinoDoGatilho(g);
+  if (!destino) return 0;
+  let abertas = 0;
+  for (const v of novos) {
+    const [ano, mes, dia] = v.venceEm.split("-");
+    const ok = await abrirTarefa(g, destino, { tipo: evento.origemTipo, id: origemDoVencimento(v.id, v.venceEm) }, {
+      title: tituloDaTarefaDeVencimento(v.documento, v.empresa, v.venceEm),
+      description: `<p>Aberta pelo gatilho do quadro: ${escapar(v.documento)} de ${escapar(v.empresa)} vence em ${dia}/${mes}/${ano}.</p><p><a href="${escapar(v.caminho)}">Abrir ${escapar(v.tela)}</a></p>`,
+      // O prazo da tarefa é o vencimento, gravado como o "Vencimento" da Nova tarefa.
+      dueDate: new Date(`${v.venceEm}T00:00:00Z`),
+    });
+    if (ok) abertas++;
+  }
+  if (abertas > 0) revalidar(g.pipelineId);
+  return abertas;
+}
+
+/** "Licença a 30 dias de vencer": as licenças em vigor de empresas ativas. */
+async function dispararLicencas(g: GatilhoAtivo): Promise<number> {
+  if (!(await isModuleEnabled(g.tenantId, MODULO_DAS_LICENCAS))) return 0;
+  const hoje = saoPauloParts(new Date()).dateKey;
+  const ate = new Date(`${addDaysToKey(hoje, ANTECEDENCIA_DO_VENCIMENTO["licenca.vencendo"] + 1)}T23:59:59Z`);
+  const licencas = await getPrisma().license.findMany({
+    where: { tenantId: g.tenantId, revokedAt: null, expiresAt: { gte: new Date(`${addDaysToKey(hoje, -1)}T00:00:00Z`), lte: ate }, company: { status: "ACTIVE" } },
+    select: { id: true, kind: true, expiresAt: true, company: { select: { name: true, displayName: true } } },
+  });
+  return abrirVencimentos(
+    g,
+    "licenca.vencendo",
+    licencas.map((l) => ({ id: l.id, documento: l.kind, empresa: nomeExibicao(l.company), venceEm: saoPauloParts(l.expiresAt!).dateKey, caminho: "/licencas", tela: "Licenças" })),
+    hoje,
+  );
+}
+
+/**
+ * "Certidão a 15 dias de vencer": vale a mais nova de cada empresa e tipo, como
+ * na tela de Certidões — a que já foi renovada não abre tarefa.
+ */
+async function dispararCertidoes(g: GatilhoAtivo): Promise<number> {
+  if (!(await isModuleEnabled(g.tenantId, MODULO_DAS_CERTIDOES))) return 0;
+  const prisma = getPrisma();
+  const hoje = saoPauloParts(new Date()).dateKey;
+  const ate = addDaysToKey(hoje, ANTECEDENCIA_DO_VENCIMENTO["certidao.vencendo"]);
+  const perto = await prisma.certidao.findMany({
+    where: { tenantId: g.tenantId, situacao: { not: "NAO_SAIU" }, validaAte: { gte: hoje, lte: ate }, company: { status: "ACTIVE" } },
+    select: { companyId: true },
+  });
+  if (perto.length === 0) return 0;
+  const certidoes = await prisma.certidao.findMany({
+    where: { tenantId: g.tenantId, situacao: { not: "NAO_SAIU" }, companyId: { in: [...new Set(perto.map((c) => c.companyId))] } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, companyId: true, tipo: true, validaAte: true, company: { select: { name: true, displayName: true } } },
+  });
+  const vistas = new Set<string>();
+  const queValem = certidoes.filter((c) => {
+    const chave = `${c.companyId}:${c.tipo}`;
+    if (vistas.has(chave)) return false;
+    vistas.add(chave);
+    return true;
+  });
+  return abrirVencimentos(
+    g,
+    "certidao.vencendo",
+    queValem.flatMap((c) =>
+      c.validaAte
+        ? [{ id: c.id, documento: `Certidão ${ROTULO_DA_CERTIDAO[c.tipo as TipoDeCertidao] ?? c.tipo}`, empresa: nomeExibicao(c.company), venceEm: c.validaAte, caminho: "/certidoes", tela: "Certidões" }]
+        : [],
+    ),
+    hoje,
+  );
+}
+
 const DISPARADORES: Record<string, (g: GatilhoAtivo) => Promise<number>> = {
   "chamado.no_setor": dispararChamados,
+  "licenca.vencendo": dispararLicencas,
+  "certidao.vencendo": dispararCertidoes,
 };
 
 /**
