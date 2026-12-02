@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_TASK_WIDGETS, padraoDoSetor, serializeTaskWidgets } from "@/lib/taskWidgets";
-import { blocosDaPessoa, blocosDoSetor, podeConfigurarAPessoa, podeConfigurarOSetor, setoresQueConfigura } from "./configuracao";
+import { DEFAULT_TASK_WIDGETS, padraoDoSetor, serializeTaskWidgets, TASK_WIDGETS, type TaskWidgetKey } from "@/lib/taskWidgets";
+import {
+  blocoDisponivel,
+  blocosDaPessoa,
+  blocosDisponiveis,
+  blocosDisponiveisNoSetor,
+  blocosDoSetor,
+  fixosDaPessoa,
+  podeConfigurarAPessoa,
+  podeConfigurarOSetor,
+  setoresQueConfigura,
+  type ModulosDoMeuDia,
+} from "./configuracao";
 
 const coordenador = { userId: "c", role: "SECTOR_ADMIN" as const, sectors: ["bpo"] };
 const colaborador = { userId: "u", role: "SECTOR_USER" as const, sectors: ["bpo"] };
@@ -91,5 +102,77 @@ describe("blocosDaPessoa", () => {
     expect(blocos).toContain("prazos-semana");
     expect(blocos).not.toContain("societario");
     expect(blocos).not.toContain("transferencias");
+  });
+});
+
+// 02/12/2026 (FUN-948): o catálogo por setor, o cadeado e quem alcança cada bloco.
+const def = (k: TaskWidgetKey) => TASK_WIDGETS.find((w) => w.key === k)!;
+const ligados = (extra: Record<string, { ligado: boolean; setores: string[] }> = {}): ModulosDoMeuDia =>
+  new Map(
+    Object.entries({
+      bpo_contas_pagar: { ligado: true, setores: ["bpo"] },
+      bpo_conciliacao: { ligado: true, setores: ["bpo"] },
+      bpo_aprovacoes: { ligado: true, setores: ["bpo"] },
+      fiscal_autorizacoes: { ligado: true, setores: ["fiscal"] },
+      societario_minha_area: { ligado: true, setores: ["societario"] },
+      ...extra,
+    })
+  );
+
+describe("blocoDisponivel", () => {
+  it("o bloco de setor só para quem é do setor", () => {
+    const bpo = { role: "SECTOR_USER" as const, sectors: ["bpo"] };
+    expect(blocoDisponivel(def("bpo-contas-hoje"), bpo, ligados())).toBe(true);
+    expect(blocoDisponivel(def("fiscal-guias"), bpo, ligados())).toBe(false);
+    expect(blocoDisponivel(def("fiscal-obrigacoes"), bpo, ligados())).toBe(false);
+    expect(blocoDisponivel(def("agora"), bpo, ligados())).toBe(true);
+  });
+
+  it("módulo desligado tira o bloco", () => {
+    const bpo = { role: "SECTOR_USER" as const, sectors: ["bpo"] };
+    expect(blocoDisponivel(def("bpo-conciliacao"), bpo, ligados({ bpo_conciliacao: { ligado: false, setores: ["bpo"] } }))).toBe(false);
+  });
+
+  it("o módulo que mudou de setor leva o bloco junto", () => {
+    const fin = { role: "SECTOR_USER" as const, sectors: ["financeiro"] };
+    expect(blocoDisponivel(def("bpo-contas-hoje"), fin, ligados({ bpo_contas_pagar: { ligado: true, setores: ["financeiro"] } }))).toBe(true);
+  });
+
+  it("bloco que pede agir some para o somente leitura", () => {
+    expect(blocoDisponivel(def("bpo-contas-hoje"), { role: "READONLY", sectors: [] }, ligados())).toBe(false);
+    expect(blocoDisponivel(def("bpo-conciliacao"), { role: "READONLY", sectors: [] }, ligados())).toBe(true);
+  });
+
+  it("“No Societário, com você” só para quem age no Societário", () => {
+    expect(blocoDisponivel(def("societario"), { role: "SECTOR_USER", sectors: ["fiscal"] }, ligados())).toBe(false);
+    expect(blocoDisponivel(def("societario"), { role: "SECTOR_USER", sectors: ["societario"] }, ligados())).toBe(true);
+  });
+
+  it("o admin sem setor alcança todos; o padrão do setor vê como uma pessoa do setor", () => {
+    expect(blocosDisponiveis({ role: "ADMIN", sectors: [] }, ligados())).toEqual(TASK_WIDGETS.map((w) => w.key));
+    const doFiscal = blocosDisponiveisNoSetor("fiscal", ligados());
+    expect(doFiscal).toContain("fiscal-guias");
+    expect(doFiscal).not.toContain("bpo-contas-hoje");
+    expect(doFiscal).not.toContain("societario");
+  });
+});
+
+describe("o cadeado do padrão do setor", () => {
+  it("o fixo de um setor vale para todos os setores da pessoa somados", () => {
+    expect(fixosDaPessoa(["bpo", "fiscal"], { bpo: ["agora"], fiscal: ["fiscal-obrigacoes"] })).toEqual(["agora", "fiscal-obrigacoes"]);
+    expect(fixosDaPessoa(["dp"], { bpo: ["agora"] })).toEqual([]);
+  });
+
+  it("a pessoa não desliga o fixo, e o que ela não alcança não aparece", () => {
+    const desligouTudo = serializeTaskWidgets([]);
+    expect(blocosDaPessoa(desligouTudo, ["fiscal"], {}, undefined, { fixos: ["fiscal-obrigacoes"] })).toEqual(["fiscal-obrigacoes"]);
+    const semBpo = blocosDaPessoa(null, ["fiscal"], {}, undefined, { disponiveis: blocosDisponiveisNoSetor("fiscal", ligados()) });
+    expect(semBpo).toContain("fiscal-guias");
+    expect(semBpo).not.toContain("bpo-contas-hoje");
+  });
+
+  it("o padrão do setor lê os próprios fixos como visíveis", () => {
+    const gravado = serializeTaskWidgets([], { fixos: ["agora"] });
+    expect(blocosDoSetor(gravado, true)).toEqual(["agora"]);
   });
 });
