@@ -11,6 +11,7 @@ import { AFASTAMENTO_ENCERRADO } from "@/lib/situacoesDoDP";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import {
   TIPO_DO_AFASTAMENTO,
@@ -39,7 +40,6 @@ export default async function AfastamentosPage() {
     <PageContainer>
       <PageHeader
         title="Afastamentos ativos"
-        subtitle={<>{absences.length} afastamento{absences.length !== 1 ? "s" : ""} em aberto</>}
       />
 
       {absences.length === 0 ? (
@@ -47,7 +47,7 @@ export default async function AfastamentosPage() {
           <EmptyState icon={<Stethoscope />} title="Nenhum afastamento ativo" description="Afastamentos lançados na ficha de cada pessoa aparecem aqui enquanto estiverem ativos." />
         </Card>
       ) : (
-        <>
+        <CascoDaTabela contagem={contarItens(absences.length, "afastamento", "afastamentos")}>
           <CartoesNoCelular>
             {absences.map((a) => (
               <Link key={a.id} href={`/pessoas/${a.person.id}/afastamentos`} className="block">
@@ -141,7 +141,7 @@ export default async function AfastamentosPage() {
               </table>
             </TabelaNoDesktop>
           </TabelaFiltravel>
-        </>
+        </CascoDaTabela>
       )}
     </PageContainer>
   );

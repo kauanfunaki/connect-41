@@ -78,7 +78,7 @@ export default async function TabelasOficiaisDoDp2() {
           const vigente = tabelaVigente(tipo, hoje, doEscritorio);
           const versoes = [...TABELAS_DA_LEI, ...doEscritorio].filter((v) => v.tipo === tipo).sort((a, b) => (a.vigencia < b.vigencia ? 1 : -1));
           return (
-            <Secao key={tipo} titulo={NOME_DA_TABELA[tipo]} apoio={vigente ? `Vale hoje a de ${mesDe(vigente.vigencia)}.` : "Nenhuma tabela vale hoje."}>
+            <Secao key={tipo} titulo={NOME_DA_TABELA[tipo]} detalhe={vigente ? `Vale hoje a de ${mesDe(vigente.vigencia)}` : "Nenhuma vale hoje"}>
               <ul className="flex flex-col gap-4">
                 {versoes.map((v) => (
                   <li key={`${v.origem}-${v.vigencia}`} className="border-t border-border pt-3 first:border-0 first:pt-0">

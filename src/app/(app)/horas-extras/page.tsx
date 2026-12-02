@@ -9,6 +9,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { formatCalendarDate } from "@/lib/format";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao } from "@/components/shared/ListaResponsiva";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { TIPO_DO_DIA, horasDoDP } from "@/components/pessoas/rotulosDoDP";
 
@@ -26,7 +27,6 @@ export default async function HorasExtrasPage() {
     <PageContainer>
       <PageHeader
         title="Horas extras pendentes"
-        subtitle={<>{entries.length} lançamento{entries.length !== 1 ? "s" : ""} aguardando aprovação</>}
       />
 
       {entries.length === 0 ? (
@@ -34,7 +34,7 @@ export default async function HorasExtrasPage() {
           <EmptyState icon={<Clock />} title="Nenhum lançamento pendente" description="Lançamentos de horas extras aguardando aprovação aparecem aqui." />
         </Card>
       ) : (
-        <>
+        <CascoDaTabela contagem={contarItens(entries.length, "lançamento", "lançamentos")}>
           <CartoesNoCelular>
             {entries.map((o) => (
               <Link key={o.id} href={`/pessoas/${o.person.id}/horas-extras`} className="block">
@@ -102,7 +102,7 @@ export default async function HorasExtrasPage() {
               </table>
             </TabelaNoDesktop>
           </TabelaFiltravel>
-        </>
+        </CascoDaTabela>
       )}
     </PageContainer>
   );

@@ -66,7 +66,6 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
     <PageContainer>
       <PageHeader
         title="Usuários"
-        subtitle={<>{users.length} usuário{users.length !== 1 ? "s" : ""} cadastrado{users.length !== 1 ? "s" : ""}</>}
         action={<>{seatCheck.allowed ? (
           <Button
             href="/admin/usuarios?novo=1"

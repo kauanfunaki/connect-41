@@ -1,5 +1,5 @@
 import { Aviso } from "@/components/ui/Aviso";
-import { TD, TD_NUM, TH, TH_NUM, TR } from "./Secao";
+import { TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "./Secao";
 import { brl } from "@/lib/dp2/tela";
 
 export type LinhaDeRecibo = { nome: string; referencia?: string; valor: number; tipo: "PROVENTO" | "DESCONTO" | "INFORMATIVA"; memoria: string; motivo?: string | null };
@@ -17,8 +17,8 @@ export function Recibo({ linhas, proventos, descontos, liquido, alertas = [] }: 
           </ul>
         </Aviso>
       )}
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-fs-3">
+      <div className={TABELA}>
+        <table className="w-full min-w-[720px]">
           <thead>
             <tr>
               <th className={TH}>Verba</th>

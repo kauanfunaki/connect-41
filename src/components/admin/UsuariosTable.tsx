@@ -6,6 +6,7 @@ import { Pencil, Power, PowerOff, Trash2, UserRoundCog } from "lucide-react";
 import { BulkActionBar } from "@/components/shared/BulkActionBar";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { normalizar } from "@/lib/buscaDeTelas";
@@ -249,9 +250,14 @@ export function UsuariosTable({
     );
   }
 
+  // A contagem na barra do casco (02/12/2026, melhoria-975): era "N usuários
+  // cadastrados" no subtítulo da tela e, com busca, um segundo número ao lado
+  // do campo. Agora um só, que acompanha a busca.
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
+    <CascoDaTabela
+      contagem={<span role="status">{contarItens(visiveis.length, "usuário", "usuários")}</span>}
+      busca={
         <CampoDeBusca
           compact
           value={busca}
@@ -260,12 +266,8 @@ export function UsuariosTable({
           aria-label="Buscar usuários"
           className="w-80 max-w-full"
         />
-        {termo && (
-          <span className="text-ui text-fg-muted tabular-nums" role="status">
-            {visiveis.length === 1 ? "1 usuário" : `${visiveis.length} usuários`}
-          </span>
-        )}
-      </div>
+      }
+    >
 
       {/* Abaixo de md, cartões; de md para cima, a tabela. As duas
           compartilham a seleção — quem esconde uma delas é o CSS. */}
@@ -280,7 +282,7 @@ export function UsuariosTable({
         {!visiveis.length && <p className="px-4 py-6 text-center text-ui text-fg-muted">Nenhum usuário com “{busca.trim()}”.</p>}
       </div>
       {!visiveis.length && (
-        <p className="hidden md:block mb-3 rounded-lg border border-border bg-surface px-4 py-6 text-center text-ui text-fg-muted">
+        <p className="c41-sem-linhas hidden md:block text-center text-ui text-fg-muted">
           Nenhum usuário com “{busca.trim()}”.
         </p>
       )}
@@ -366,6 +368,7 @@ export function UsuariosTable({
           </table>
         </div>
       </TabelaFiltravel>
+    </CascoDaTabela>
 
       {dialog}
       {excluindo && (
