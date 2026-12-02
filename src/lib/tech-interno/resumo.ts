@@ -18,6 +18,8 @@ export const PERIODOS_DO_RESUMO = [
   { chave: "ano", rotulo: "Ano" },
 ] as const;
 export type PeriodoDoResumo = (typeof PERIODOS_DO_RESUMO)[number]["chave"];
+/** "Semana de 30/11 a 06/12/2026": o nome do período antes do rótulo (a tela e o PDF). */
+export const NOME_DO_PERIODO_DO_RESUMO: Record<PeriodoDoResumo, string> = { dia: "Dia", semana: "Semana", mes: "Mês", ano: "Ano" };
 
 export function ehPeriodoDoResumo(v: unknown): v is PeriodoDoResumo {
   return PERIODOS_DO_RESUMO.some((p) => p.chave === v);

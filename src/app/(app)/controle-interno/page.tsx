@@ -7,6 +7,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CascoDaTabela } from "@/components/shared/CascoDaTabela";
+import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
@@ -18,7 +19,7 @@ import { VisoesTech } from "@/components/tech-interno/VisoesTech";
 import { SituacaoTech } from "@/components/tech-interno/SituacaoTech";
 import { listarItens, opcoesTech } from "@/lib/tech-interno/servidor";
 import { LembrarDaLista } from "@/components/tech-interno/VoltaDaLista";
-import { MODULO_TECH_INTERNO, ROTA_TECH_INTERNO, TIPOS, SITUACOES, PRIORIDADES, EM_ABERTO, hojeEmSaoPaulo, lerFiltros, enderecoDoItem, nomeDoSistema, LINK_DO_ITEM } from "@/lib/tech-interno/regras";
+import { MODULO_TECH_INTERNO, ROTA_TECH_INTERNO, TIPOS, SITUACOES, PRIORIDADES, EM_ABERTO, PERIODOS_DE_CONCLUSAO, hojeEmSaoPaulo, filtrosDaLista, intervaloDeConclusao, rotuloDoPr, enderecoDoItem, nomeDoSistema, LINK_DO_ITEM } from "@/lib/tech-interno/regras";
 import { setoresDoModulo } from "@/lib/modules";
 
 export const dynamic = "force-dynamic";
@@ -27,11 +28,8 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
   const { ctx } = await abrirTelaDoModulo(MODULO_TECH_INTERNO);
   const params = await searchParams;
   // Abre nos itens da pessoa logada (02/12/2026, melhoria-943): sem o
-  // parâmetro vale "Comigo", e "todos" tira o filtro. Fica aqui, e não no
-  // `lerFiltros`, que a API e o MCP também usam com o "sem filtro" de sempre.
-  const filtros = lerFiltros(
-    params.responsavel === undefined ? { ...params, responsavel: "me" } : params.responsavel === "todos" ? { ...params, responsavel: undefined } : params
-  );
+  // parâmetro vale "Comigo", e "todos" tira o filtro (`filtrosDaLista`).
+  const filtros = filtrosDaLista(params);
   // A Agenda do controle interno saiu (lote C de 03/11/2026): os prazos dos
   // itens estão na Agenda geral, filtrada no setor do Tech.
   const setorDoTech = (await setoresDoModulo(ctx.tenantId!, MODULO_TECH_INTERNO))?.[0] ?? "tech";
@@ -65,6 +63,17 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
     return <span className={atrasado ? "text-danger font-medium" : ""}>{item.dueDate ? formatCalendarDate(item.dueDate) : "Sem prazo"}{atrasado ? " · Atrasado" : ""}</span>;
   };
   const nomeSistema = (item: typeof lista.items[number]) => nomeDoSistema(item, true);
+  // A aba Entregas saiu (02/12/2026, melhoria-956): o período de conclusão é
+  // filtro e o PR é coluna. "Concluído em" aparece quando a lista pode ter
+  // concluídos — com o período, ou com a situação Concluído ou Todos.
+  const conclusao = filtros.completed ? intervaloDeConclusao(filtros.completed) : null;
+  const comConclusao = !!conclusao || filtros.status === "DONE" || filtros.status === "ALL";
+  const colunas = ["Título", "Tipo", "Prioridade", "Sistema", "Situação", "Responsável", "Data de abertura", "Prazo", ...(comConclusao ? ["Concluído em"] : []), "PR"];
+  const doPr = (item: typeof lista.items[number]) => item.prUrl
+    ? <a href={item.prUrl} target="_blank" rel="noreferrer" title={item.prUrl} className="relative z-10 rounded-sm text-fg-secondary underline-offset-2 hover:text-brand hover:underline">{rotuloDoPr(item.prUrl)}<span className="sr-only"> (abre o PR em outra aba)</span></a>
+    : <span className="text-fg-muted">—</span>;
+  // O Exportar leva os filtros da tela, sem a página e a visão.
+  const exportar = new URLSearchParams(); for (const [k, v] of Object.entries(params)) if (typeof v === "string" && !["page", "pagina", "visao", "mes", "voltar"].includes(k)) exportar.set(k, v);
   // O Kanban ocupa a altura da tela, sem rolagem de lado (lote C de 03/11/2026).
   return <PageContainer className={view === "kanban" ? "h-full flex flex-col" : ""}>
     <LembrarDaLista endereco={voltar} />
@@ -72,28 +81,33 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
       action={<AcoesDoControle podeEditar={podeEditar} novoHref={`${ROTA_TECH_INTERNO}/novo`} />} />
     <div className="flex-shrink-0"><VisoesDoControle ativa={view} href={v => hrefVisao(v)} /></div>
     <CascoDaTabela className={view === "kanban" ? "flex min-h-0 flex-1 flex-col" : ""} buscaAEsquerda contagem={`${lista.total} ${lista.total === 1 ? "item" : "itens"}`} busca={<DebouncedSearchInput key={filtros.q} paramName="q" placeholder="Buscar título ou descrição" />} filtros={<FiltrosDaTela naBarra aoLado={<FiltrosSalvos salvos={filtrosSalvos} />} campos={[
-      { chave: "situacao", rotulo: "Situação", vazioLabel: view === "kanban" ? "Todas" : "Em aberto", opcoes: [...Object.entries(SITUACOES).map(([value, label]) => ({ value, label })), ...(view !== "kanban" || filtros.status === "ALL" ? [{ value: "ALL", label: "Todos" }] : [])] },
+      { chave: "situacao", rotulo: "Situação", vazioLabel: view === "kanban" || conclusao ? "Todas" : "Em aberto", opcoes: [...Object.entries(SITUACOES).map(([value, label]) => ({ value, label })), ...(view !== "kanban" || filtros.status === "ALL" ? [{ value: "ALL", label: "Todos" }] : [])] },
       { chave: "tipo", rotulo: "Tipo", opcoes: Object.entries(TIPOS).map(([value, label]) => ({ value, label })) },
       { chave: "prioridade", rotulo: "Prioridade", opcoes: PRIORIDADES.map((label, i) => ({ value: String(i), label })) },
       { chave: "sistema", rotulo: "Sistema", opcoes: [{ value: "NONE", label: "Sem sistema" }, { value: "NEW", label: "Novo sistema" }, ...opcoes.sistemas.map(s => ({ value: s.chave, label: `${s.nome}${s.ativo ? "" : " (inativo)"}` }))] },
       { chave: "responsavel", rotulo: "Responsável", vazioLabel: "Comigo", opcoes: [{ value: "todos", label: "Todos" }, { value: "none", label: "Sem responsável" }, ...opcoes.users.map(u => ({ value: u.id, label: u.name }))] },
       { chave: "atrasados", rotulo: "Prazo", vazioLabel: "Todos", opcoes: [{ value: "1", label: "Atrasados" }] },
-    ]} />}>
+      // O período do Resumo ("AAAA-MM-DD_AAAA-MM-DD") entra como opção, para a etiqueta dizer as datas.
+      { chave: "concluido", rotulo: "Concluído em", vazioLabel: "Qualquer data", opcoes: [...PERIODOS_DE_CONCLUSAO.map(p => ({ value: p.chave, label: p.rotulo })), ...(conclusao && !PERIODOS_DE_CONCLUSAO.some(p => p.chave === filtros.completed) ? [{ value: filtros.completed!, label: conclusao.rotulo }] : [])] },
+    ]} />} acoes={view === "lista" ? <BotaoDeExportar href={`${ROTA_TECH_INTERNO}/exportar${exportar.size ? `?${exportar}` : ""}`} descricoes={{ xlsx: "A lista filtrada, todas as páginas, numa Tabela do Excel.", csv: "A lista filtrada, separada por ponto e vírgula." }} /> : undefined}>
       {view === "kanban" ? <div className="min-h-0 flex-1 rounded-lg border border-border bg-surface"><VisoesTech today={hoje} canEdit={podeEditar} totais={lista.porSituacao ?? {}} verTodos={verTodos} items={lista.items.map(item => ({ id: item.id, endereco: enderecoDoItem(item), title: item.title, type: item.type, status: item.status, priority: item.priority, version: item.version, dueDate: item.dueDate?.toISOString().slice(0, 10) ?? null, assignee: item.assignee?.name ?? null, system: nomeSistema(item), prUrl: item.prUrl, commitSha: item.commitSha }))} /></div> : !lista.items.length ? <EmptyState icon={<ClipboardList />} title="Nenhum item neste recorte" description="Cadastre uma pendência ou ajuste os filtros para encontrar outros itens." /> : <>
         <CartoesNoCelular>{lista.items.map(item => <Cartao key={item.id} className="relative cursor-pointer hover:bg-surface-hover">
           <TopoDoCartao nome={<Link className={`text-fg hover:text-brand ${LINK_DO_ITEM}`} href={enderecoDoItem(item)}>{item.title}</Link>} />
           <InfoDoCartao>{TIPOS[item.type]} · {PRIORIDADES[item.priority]}</InfoDoCartao><InfoDoCartao>{nomeSistema(item)}</InfoDoCartao>
           <InfoDoCartao>{item.assignee?.name ?? "Sem responsável"} · {prazoDoItem(item)}</InfoDoCartao>
-          <InfoDoCartao>Aberto em {formatInstantDate(item.createdAt)}</InfoDoCartao>
+          <InfoDoCartao>Aberto em {formatInstantDate(item.createdAt)}{item.completedAt && ` · Concluído em ${formatInstantDate(item.completedAt)}`}</InfoDoCartao>
+          {item.prUrl && <InfoDoCartao>PR {doPr(item)}</InfoDoCartao>}
           <PeDoCartao><SituacaoTech key={`${item.id}:${item.version}`} forma="selo" id={item.id} titulo={item.title} status={item.status} version={item.version} podeEditar={podeEditar} prUrl={item.prUrl} commitSha={item.commitSha} /></PeDoCartao>
         </Cartao>)}</CartoesNoCelular>
-        <TabelaNoDesktop padrao><table className="w-full text-ui"><thead><tr>{["Título", "Tipo", "Prioridade", "Sistema", "Situação", "Responsável", "Data de abertura", "Prazo"].map(label => <th key={label} className="text-left px-4 py-3 font-medium text-fg-secondary">{label}</th>)}</tr></thead>
+        <TabelaNoDesktop padrao><table className="w-full text-ui"><thead><tr>{colunas.map(label => <th key={label} className="text-left px-4 py-3 font-medium text-fg-secondary">{label}</th>)}</tr></thead>
           <tbody className="divide-y divide-border">{lista.items.map(item => <tr key={item.id} className="relative cursor-pointer hover:bg-surface-hover">
             <td className="px-4 py-3 min-w-48 max-w-xs break-words"><Link href={enderecoDoItem(item)} className={`font-medium text-fg hover:text-brand ${LINK_DO_ITEM}`}>{item.title}</Link></td>
             <td className="px-4 py-3">{TIPOS[item.type]}</td><td className={`px-4 py-3 ${item.priority >= 2 ? "font-semibold" : ""}`}>{PRIORIDADES[item.priority]}</td>
             <td className="px-4 py-3 break-words max-w-48">{nomeSistema(item)}</td><td className="relative h-12 w-44 min-w-40 !p-0"><SituacaoTech key={`${item.id}:${item.version}`} id={item.id} titulo={item.title} status={item.status} version={item.version} podeEditar={podeEditar} prUrl={item.prUrl} commitSha={item.commitSha} /></td>
             <td className="px-4 py-3">{item.assignee?.name ?? "Sem responsável"}</td>
             <td className="px-4 py-3 whitespace-nowrap tabular-nums">{formatInstantDate(item.createdAt)}</td><td className="px-4 py-3 whitespace-nowrap">{prazoDoItem(item)}</td>
+            {comConclusao && <td className="px-4 py-3 whitespace-nowrap tabular-nums">{item.completedAt ? formatInstantDate(item.completedAt) : <span className="text-fg-muted">—</span>}</td>}
+            <td className="px-4 py-3 whitespace-nowrap">{doPr(item)}</td>
           </tr>)}</tbody>
         </table></TabelaNoDesktop>
       </>}

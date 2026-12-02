@@ -1,17 +1,18 @@
-import { CalendarRange, Columns3, History, List, PackageCheck, Plus } from "lucide-react";
+import { CalendarRange, Columns3, History, List, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { ROTA_TECH_INTERNO } from "@/lib/tech-interno/regras";
 
 // Lista, Kanban e Histórico nas abas do app, como no Ops Center (05/11/2026).
 // Antes Lista e Kanban ficavam num seletor e o Histórico num botão do topo.
-// Entregas é a quarta visão (16/11/2026, melhoria-706): era a tela "Entregas
-// da Tech" do menu do Tech, redundante com o Controle interno.
-export type VisaoTech = "lista" | "kanban" | "historico" | "entregas";
+// Entregas foi a quarta visão de 16/11/2026 (melhoria-706) a 02/12/2026: saiu
+// (melhoria-956, decisão 11) — o período virou o filtro "Concluído em" da
+// lista, o PR virou coluna e os números por pessoa foram para o Resumo.
+export type VisaoTech = "lista" | "kanban" | "historico";
 
-/** As visões que têm endereço próprio, sem os filtros da lista (Histórico e Entregas). */
+/** As visões que têm endereço próprio, sem os filtros da lista (o Histórico). */
 export function enderecoDaVisao(visao: string): string | null {
-  return visao === "historico" || visao === "entregas" ? `${ROTA_TECH_INTERNO}/${visao}` : null;
+  return visao === "historico" ? `${ROTA_TECH_INTERNO}/${visao}` : null;
 }
 
 export function VisoesDoControle({ ativa, href }: { ativa: VisaoTech; href: (visao: VisaoTech) => string }) {
@@ -23,7 +24,6 @@ export function VisoesDoControle({ ativa, href }: { ativa: VisaoTech; href: (vis
         { chave: "lista", rotulo: "Lista", icone: <List />, href: href("lista") },
         { chave: "kanban", rotulo: "Kanban", icone: <Columns3 />, href: href("kanban") },
         { chave: "historico", rotulo: "Histórico", icone: <History />, href: href("historico") },
-        { chave: "entregas", rotulo: "Entregas", icone: <PackageCheck />, href: href("entregas") },
       ]}
     />
   );

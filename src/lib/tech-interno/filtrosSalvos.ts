@@ -16,8 +16,12 @@ import { ROTA_TECH_INTERNO } from "./regras";
  * Regra pura, sem Prisma: o painel (componente cliente) usa as mesmas funções.
  */
 
-/** Os parâmetros que formam um filtro salvo, na ordem em que são gravados. */
-export const CHAVES_DO_FILTRO_SALVO = ["situacao", "tipo", "prioridade", "sistema", "responsavel", "atrasados", "q"] as const;
+/**
+ * Os parâmetros que formam um filtro salvo, na ordem em que são gravados.
+ * "concluido" (02/12/2026, melhoria-956) é o período de conclusão, que era a
+ * aba Entregas; vai no fim para as queries já salvas não mudarem.
+ */
+export const CHAVES_DO_FILTRO_SALVO = ["situacao", "tipo", "prioridade", "sistema", "responsavel", "atrasados", "q", "concluido"] as const;
 /** Quantos filtros salvos cada pessoa pode ter. */
 export const LIMITE_DE_FILTROS_SALVOS = 20;
 export const TAMANHO_DO_NOME_DO_FILTRO = 80;

@@ -122,15 +122,26 @@ describe("servidor MCP: as ações", () => {
     });
     const { isError, dados } = await ferramenta(LEITOR, "resumo_do_periodo", { period: "month", date: "2026-11-06" });
     expect(isError).toBe(false);
-    expect(s.resumoTech).toHaveBeenCalledWith(ator, "mes", "2026-11-06");
+    expect(s.resumoTech).toHaveBeenCalledWith(ator, "mes", "2026-11-06", null);
     expect(dados).toMatchObject({
-      period: "month", from: "2026-11-01", to: "2026-11-30", label: "novembro de 2026",
+      period: "month", from: "2026-11-01", to: "2026-11-30", label: "novembro de 2026", assignee: null,
       totals: { done: 1, inProgress: 1, planned: 0, canceled: 0 },
       done: [{ id: ID_ITEM, title: "Corrigir X", typeLabel: "Bug", prUrl: "https://github.com/a/b/pull/1", doneAt: quando.toISOString(), shortId: ID_CURTO, url: "https://connect.example.test/controle-interno/bug-7" }],
       inProgress: [{ id: "outro", shortId: "BUG-8", url: "https://connect.example.test/controle-interno/bug-8", statusLabel: "Em validação", priorityLabel: "Alta", movedInPeriod: true }],
     });
     await ferramenta(LEITOR, "resumo_do_periodo", {});
-    expect(s.resumoTech).toHaveBeenLastCalledWith(ator, "semana", expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
+    expect(s.resumoTech).toHaveBeenLastCalledWith(ator, "semana", expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), null);
+  });
+
+  // O filtro de pessoa (02/12/2026, melhoria-956): o id de ver_opcoes ou "me".
+  it("resumo_do_periodo filtra pela pessoa: \"me\" é a dona do token", async () => {
+    s.resumoTech.mockResolvedValue({ periodo: "semana", primeiroDia: "2026-11-30", ultimoDia: "2026-12-06", rotulo: "30/11 a 06/12/2026", concluidos: [], emAndamento: [], planejados: [], cancelados: [] });
+    const { isError, dados } = await ferramenta(LEITOR, "resumo_do_periodo", { assignee: "me" });
+    expect(isError).toBe(false);
+    expect(s.resumoTech).toHaveBeenLastCalledWith(ator, "semana", expect.any(String), "pessoa-1");
+    expect(dados).toMatchObject({ assignee: "pessoa-1" });
+    await ferramenta(LEITOR, "resumo_do_periodo", { assignee: "pessoa-2" });
+    expect(s.resumoTech).toHaveBeenLastCalledWith(ator, "semana", expect.any(String), "pessoa-2");
   });
 
   it("resumo_do_periodo recusa data que não existe", async () => {

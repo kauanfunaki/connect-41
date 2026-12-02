@@ -39,7 +39,6 @@ export function DeveloperName({ login, name }: { login: string; name: string | n
 export function GithubOverview({ data, query, modo, onDay }: { data: DashboardView; query: string; modo: ModoDeCor; onDay: (id: string, day: string) => void }) {
   const summary = data.summary;
   const developers = new URLSearchParams(query); developers.delete("page"); developers.delete("view");
-  const developersHref = `${ROTAS_DO_GITHUB.developers}?${developers}`;
   const atividade = linhasDaAtividade(summary?.leaders ?? [], data.paleta, modo, developers.get("time"));
   return <>
     <FaixaDeTotais itens={[
@@ -63,18 +62,18 @@ export function GithubOverview({ data, query, modo, onDay }: { data: DashboardVi
         <CadenceChart data={data} />
       </section>
       <section className={styles.panel} aria-labelledby="github-team">
-        <div className={styles.panelHeading}><div><h2 id="github-team">Atividade do time</h2><p>Contribuições no período</p></div><Link href={developersHref}>Ver todos</Link></div>
+        <div className={styles.panelHeading}><div><h2 id="github-team">Atividade do time</h2><p>Contribuições no período</p></div></div>
         <div className={styles.leaders}>{!summary?.leaders.length ? <EmptyState icon={<Users />} title="Nenhuma atividade no período" />
           : atividade.tipo === "times" ? atividade.times.map((time, index) => <div key={time.id} className={styles.person}>
           <span className={styles.position}>{String(index + 1).padStart(2, "0")}</span>
           <SeloDoTime nome={time.nome} cor={time.cor} />
-          <Link href={`${ROTAS_DO_GITHUB.developers}?${new URLSearchParams({ ...Object.fromEntries(developers), cor: "time", ...(time.id ? { time: time.id } : {}) })}`} className={styles.personName}>
+          <Link href={`${ROTAS_DO_GITHUB.general}?${new URLSearchParams({ ...Object.fromEntries(developers), cor: "time", ...(time.id ? { time: time.id } : {}) })}`} className={styles.personName}>
             <span title={time.pessoas.map(p => p.name ?? p.login).join(", ")}>{time.nome}</span></Link>
           <span className={styles.personCount}><strong>{number(time.total)}</strong><small>contribuições</small></span>
         </div>) : atividade.pessoas.map((person, index) => <div key={person.id} className={styles.person}>
           <span className={styles.position}>{String(index + 1).padStart(2, "0")}</span><span className="relative"><DeveloperAvatar login={person.login} />
             <span aria-hidden className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-surface" style={{ background: corDaPessoa(person.id, data.paleta, modo) }} /></span>
-          <Link href={`${ROTAS_DO_GITHUB.developers}?${new URLSearchParams({ ...Object.fromEntries(developers), user: person.login })}`} className={styles.personName}><DeveloperName login={person.login} name={person.name} /></Link>
+          <span className={styles.personName}><DeveloperName login={person.login} name={person.name} /></span>
           <span className={styles.personCount}><strong>{number(person.total)}</strong><small>contribuições</small></span>
         </div>)}</div>
       </section>

@@ -17,9 +17,9 @@ import { CampoData } from "@/components/ui/CampoData";
 import { Select } from "@/components/ui/Select";
 import { formatInstantDateTime } from "@/lib/format";
 import { githubFetch } from "@/lib/github/browser";
-import { TYPE_LABELS, CONTRIBUTION_TYPES, type ContributionType, type DashboardView, type CalendarDay, type DayEvent, type HeatmapUser, type RepositoryHeatmap } from "@/lib/github/types";
+import { TYPE_LABELS, CONTRIBUTION_TYPES, type ContributionType, type DashboardView, type DayEvent, type RepositoryHeatmap } from "@/lib/github/types";
 import { dateLabel } from "@/lib/github/calendar";
-import { corDaPessoa, COR_SEM_TIME, type ModoDeCor, type Paleta } from "@/lib/github/cores";
+import { corDaPessoa, type ModoDeCor, type Paleta } from "@/lib/github/cores";
 import { timesDoRepositorio } from "@/lib/github/atividadeDoTime";
 import { ContributionCalendar } from "./ContributionCalendar";
 import { DeveloperAvatar, DeveloperName, GithubOverview, SeloDoTime } from "./GithubOverview";
@@ -28,11 +28,12 @@ import { CabecalhoDaProdutividade } from "@/components/produtividade/CabecalhoDa
 import { ROTAS_DO_GITHUB } from "@/lib/tech-interno/rotasDaProdutividade";
 import styles from "./GithubContributions.module.css";
 
-export type View = "general" | "developers" | "repositories" | "teams";
-// Dentro da Produtividade (05/11/2026); desde 06/11 os desenvolvedores e os times
-// são a aba Pessoas, e o Geral é a aba GitHub, com os repositórios num botão.
+export type View = "general" | "repositories" | "teams";
+// Dentro da Produtividade (05/11/2026). Desde 02/12/2026 (melhoria-956) a aba
+// Pessoas saiu: o que cada pessoa entregou, e o GitHub dela, mora no Resumo do
+// Controle interno. O Geral é a tela; repositórios e Times e cores, botões.
 const PATHS: Record<View, string> = ROTAS_DO_GITHUB;
-const SUBTITLES: Record<View, string> = { general: "A atividade do time no GitHub. É contexto: commits e PRs ficam fora das contas de entrega.", developers: "Cada desenvolvedor, ou cada time, e as contribuições no GitHub.", repositories: "Repositórios conectados e a contribuição de cada desenvolvedor.",
+const SUBTITLES: Record<View, string> = { general: "A atividade do time no GitHub. É contexto: commits e PRs ficam fora das contas de entrega.", repositories: "Repositórios conectados e a contribuição de cada desenvolvedor.",
   teams: "Monte os times e escolha a cor de cada pessoa e de cada time." };
 const TYPE_SINGULAR: Record<ContributionType, string> = { COMMIT: "Commit", PULL_REQUEST: "Pull request", ISSUE: "Issue", REVIEW: "Revisão" };
 // O dia aberto: de um desenvolvedor (aba Desenvolvedores) ou de um repositório (aba Repositórios).
@@ -45,24 +46,21 @@ export function GithubContributions({ initialQuery: suppliedQuery, canConfigure,
   return <Dashboard initialQuery={suppliedQuery} canConfigure={canConfigure} conectar={conectar} view={view} />;
 }
 
-// Cabeçalho comum às quatro telas, sem segunda fileira de abas (06/11/2026): os
-// desenvolvedores são a aba Pessoas e o Geral é a aba GitHub. Repositórios (do
-// GitHub) e Times (de Pessoas, só para quem gerencia o módulo) abrem por botão
-// e voltam por um "Voltar" — telas de dentro, não abas.
+// Cabeçalho comum às três telas, sem abas (02/12/2026, melhoria-956): o Geral é
+// a tela da Produtividade; Repositórios e Times e cores (só para quem gerencia
+// o módulo) abrem por botão e voltam por um "Voltar" — telas de dentro.
 function GithubShell({ view, suppliedQuery, canConfigure, conectar, children }: { view: View; suppliedQuery: string; canConfigure: boolean; conectar: boolean; children: React.ReactNode }) {
   // O período e a busca vão junto ao trocar de tela.
   const params = new URLSearchParams(suppliedQuery); params.delete("page"); params.delete("view");
   const comParams = (path: string) => params.size ? `${path}?${params}` : path;
-  const aba = view === "developers" || view === "teams" ? "pessoas" : "github";
   const acoes = <>
+    {view === "general" && canConfigure && <Button href={PATHS.teams} variant="secondary"><UsersRound size={14} aria-hidden />Times e cores</Button>}
     {view === "general" && <Button href={comParams(PATHS.repositories)} variant="secondary"><FolderGit2 size={14} aria-hidden />Ver repositórios</Button>}
-    {view === "repositories" && <Button href={comParams(PATHS.general)} variant="ghost"><ArrowLeft size={14} aria-hidden />Voltar ao GitHub</Button>}
-    {view === "developers" && canConfigure && <Button href={PATHS.teams} variant="secondary"><UsersRound size={14} aria-hidden />Times e cores</Button>}
-    {view === "teams" && <Button href={PATHS.developers} variant="ghost"><ArrowLeft size={14} aria-hidden />Voltar a Pessoas</Button>}
+    {(view === "repositories" || view === "teams") && <Button href={view === "teams" ? PATHS.general : comParams(PATHS.general)} variant="ghost"><ArrowLeft size={14} aria-hidden />Voltar ao GitHub</Button>}
     {conectar && <Button href="/api/integrations/github/conta" nativo><Plus size={14} aria-hidden />Conectar GitHub</Button>}
   </>;
   return <PageContainer>
-    <CabecalhoDaProdutividade aba={aba} subtitulo={SUBTITLES[view]} acao={<div className="flex flex-wrap gap-2">{acoes}</div>} />
+    <CabecalhoDaProdutividade subtitulo={SUBTITLES[view]} acao={<div className="flex flex-wrap gap-2">{acoes}</div>} />
     {children}
   </PageContainer>;
 }
@@ -78,7 +76,6 @@ function Dashboard({ initialQuery: suppliedQuery, canConfigure, conectar, view }
   const [data, setData] = useState<DashboardView | null>(null), [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true), [tentativa, setTentativa] = useState(0), [dates, setDates] = useState<{ from: string; to: string } | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
-  const openUserDay = useCallback((id: string, day: string) => setDetail({ kind: "user", id, day }), [setDetail]);
   const openRepositoryDay = useCallback((id: string, day: string) => setDetail({ kind: "repository", id, day }), [setDetail]);
   const openTeamDay = useCallback((id: string, day: string) => setDetail({ kind: "team", id, day }), [setDetail]);
   // Uma leitura por busca ou período, sem polling: o painel lê o acervo gravado e o
@@ -93,14 +90,10 @@ function Dashboard({ initialQuery: suppliedQuery, canConfigure, conectar, view }
     return () => { controller.abort(); window.clearTimeout(timer); };
   }, [initialQuery, tentativa]);
   function pageHref(page: number) { const params = new URLSearchParams(initialQuery); params.delete("view"); params.set("page", String(page)); return `${path}?${params}`; }
-  const params = new URLSearchParams(initialQuery);
-  // Repositório, organização, tipo e robôs saíram da tela com a caixa de filtros (26/10/2026);
-  // um link antigo com eles ainda filtra, e o Limpar aparece para desfazer.
-  const filtered = ["user", "from", "to", "repository", "organization", "type", "all", "time"].some(key => params.has(key)) || params.get("bots") === "1";
   const detailUser = detail?.kind === "user" ? data?.users.find(item => item.id === detail.id) : undefined;
   const detailTitle = detailUser ? (detailUser.name ? `${detailUser.login} — ${detailUser.name}` : detailUser.login)
     : detail?.kind === "repository" ? data?.repositories.find(repo => repo.id === detail.id)?.fullName : detail?.kind === "team" ? "Todo o time" : undefined;
-  // O título é o nome do módulo no menu; o Geral é a aba GitHub e os desenvolvedores, a aba Pessoas.
+  // O título é o nome do módulo no menu.
   return <GithubShell view={view} suppliedQuery={suppliedQuery} canConfigure={canConfigure} conectar={conectar}>
     {dates && !data?.message && <Toolbar path={path} query={suppliedQuery} from={dates.from} to={dates.to} modo={modo} times={data?.paleta.times ?? []} />}
     {error && <Aviso className="mb-4">{error}{!data && !loading && <> <Button variant="link" onClick={() => { setError(null); setTentativa(n => n + 1); }}>Tentar novamente</Button></>}</Aviso>}
@@ -109,64 +102,10 @@ function Dashboard({ initialQuery: suppliedQuery, canConfigure, conectar, view }
     {data && !data.message && !loading && <>
       {!data.all && !data.linked && <Aviso tom="info" className="mb-4">Ninguém vinculou a conta GitHub ainda, por isso o painel está vazio. Cada pessoa do Tech vincula a sua em <Link href="/configuracoes#github" className="font-medium underline">Sua conta</Link>.</Aviso>}
       {view === "general" ? <GithubOverview data={data} query={suppliedQuery} modo={cores} onDay={openTeamDay} />
-        : view === "developers" ? <Developers data={data} filtered={filtered} canConfigure={canConfigure} onDay={openUserDay} pageHref={pageHref} modo={cores} />
-          : <Repositories data={data} onDay={openRepositoryDay} pageHref={pageHref} modo={cores} />}
+        : <Repositories data={data} onDay={openRepositoryDay} pageHref={pageHref} modo={cores} />}
     </>}
     {detail && detailTitle && data && !loading && <DayDetails key={`${detail.kind}:${detail.id}:${detail.day}`} detail={detail} title={detailTitle} query={initialQuery} timezone={data.timezone} onClose={() => setDetail(null)} />}
   </GithubShell>;
-}
-
-function Developers({ data, filtered, onDay, pageHref, modo }: { data: DashboardView; filtered: boolean; canConfigure: boolean; onDay: (id: string, day: string) => void; pageHref: (page: number) => string; modo: ModoDeCor }) {
-  const times = modo === "time" ? timesDaPagina(data.users, data.paleta) : [];
-  return <>
-    <div className={styles.listHeading}><span>{modo === "time" ? `${times.length} ${times.length === 1 ? "time" : "times"} · ` : ""}{data.totalUsers} desenvolvedores · {Number(data.total).toLocaleString("pt-BR")} contribuições</span></div>
-    <div className={styles.developerList}>
-      {!data.users.length ? <Card><EmptyState icon={<GitCommitHorizontal />} title="Nenhum desenvolvedor encontrado" description={filtered ? "Ajuste a busca ou o período para ver outros desenvolvedores." : undefined} /></Card>
-        : modo === "time" ? times.map(time => <TeamCard key={time.id} time={time} from={data.from} to={data.to} paleta={data.paleta} />)
-        : data.users.map(user => <DeveloperCard key={user.id} user={user} from={data.from} to={data.to} onDay={onDay} paleta={data.paleta} modo={modo} />)}
-    </div>
-    <Pagination page={data.page} totalPages={Math.max(1, Math.ceil(data.totalUsers / data.pageSize))} buildHref={pageHref} total={data.totalUsers} rotulo="desenvolvedores" />
-  </>;
-}
-
-// "Por time" (05/11/2026): um card por time, somando os desenvolvedores dele
-// nesta página; quem está sem time vira o card "Sem time".
-type TimeNoPainel = { id: string; nome: string; cor: string; users: HeatmapUser[]; total: number; activeDays: number; counts: Record<ContributionType, number>; days: CalendarDay[] };
-function timesDaPagina(users: HeatmapUser[], paleta: Paleta): TimeNoPainel[] {
-  const grupos = new Map<string, HeatmapUser[]>();
-  for (const user of users) { const id = paleta.pessoas[user.id]?.time ?? ""; grupos.set(id, [...(grupos.get(id) ?? []), user]); }
-  return [...grupos].map(([id, membros]) => {
-    const time = paleta.times.find(item => item.id === id), porDia = new Map<string, CalendarDay>();
-    for (const user of membros) for (const d of user.days) {
-      const dia = porDia.get(d.day) ?? { day: d.day, count: 0, parts: [] };
-      dia.count += d.count; dia.parts!.push([user.id, d.count]); porDia.set(d.day, dia);
-    }
-    const counts = Object.fromEntries(CONTRIBUTION_TYPES.map(type => [type, membros.reduce((s, u) => s + u.counts[type], 0)])) as Record<ContributionType, number>;
-    return { id: id || "sem-time", nome: time?.nome ?? "Sem time", cor: time?.cor ?? COR_SEM_TIME, users: membros, total: membros.reduce((s, u) => s + u.total, 0),
-      activeDays: porDia.size, counts, days: [...porDia.values()].sort((a, b) => a.day.localeCompare(b.day)) };
-  }).sort((a, b) => (a.id === "sem-time" ? 1 : 0) - (b.id === "sem-time" ? 1 : 0) || b.total - a.total);
-}
-function TeamCard({ time, from, to, paleta }: { time: TimeNoPainel; from: string; to: string; paleta: Paleta }) {
-  return <section className={styles.developer}>
-    <div className={styles.developerHeading}><div className={styles.developerIdentity}>
-      <SeloDoTime nome={time.nome} cor={time.cor} />
-      <div><h2 title={time.users.map(u => u.name ?? u.login).join(", ")}>{time.nome}</h2>
-        <p>{time.users.length} {time.users.length === 1 ? "desenvolvedor" : "desenvolvedores"} · {Number(time.total).toLocaleString("pt-BR")} contribuições · {time.activeDays} dias com atividade</p></div></div>
-      <div className={styles.developerCounts}>{CONTRIBUTION_TYPES.map(type => <span key={type}>{TYPE_LABELS[type]} <strong>{time.counts[type]}</strong></span>)}</div>
-    </div>
-    <ContributionCalendar label={time.nome} id={time.id} from={from} to={to} days={time.days} onDay={() => {}} paleta={paleta} modo="time" />
-  </section>;
-}
-
-function DeveloperCard({ user, from, to, onDay, paleta, modo }: { user: HeatmapUser; from: string; to: string; onDay: (id: string, day: string) => void; paleta: Paleta; modo: ModoDeCor }) {
-  const time = paleta.times.find(item => item.id === paleta.pessoas[user.id]?.time);
-  return <section className={styles.developer}>
-    <div className={styles.developerHeading}><div className={styles.developerIdentity}><DeveloperAvatar login={user.login} /><div><h2><DeveloperName login={user.login} name={user.name} />{user.isBot && <span className="ml-2 text-helper font-normal text-fg-muted">Robô (bot)</span>}</h2>
-      <p>{time && <><span className={styles.swatch} style={{ "--swatch": time.cor } as React.CSSProperties}>{time.nome}</span> · </>}{Number(user.total).toLocaleString("pt-BR")} contribuições · {user.activeDays} dias com atividade</p></div></div>
-      <div className={styles.developerCounts}>{CONTRIBUTION_TYPES.map(type => <span key={type}>{TYPE_LABELS[type]} <strong>{user.counts[type]}</strong></span>)}</div>
-    </div>
-    <ContributionCalendar label={user.login} id={user.id} from={from} to={to} days={user.days} onDay={onDay} paleta={paleta} modo={modo} pessoa={user.id} />
-  </section>;
 }
 
 // Aba Repositórios (27/10/2026): o calendário de cada repositório conectado e, ao lado,

@@ -12,7 +12,13 @@ Clicar em qualquer ponto de um item (linha da lista, cartão do celular, Kanban,
 
 A lista pagina 50 itens. Kanban e agenda paginam 500 itens, com navegação explícita quando o recorte ultrapassa esse volume. A contagem por coluna corresponde à página exibida. A agenda considera o mês escolhido mais os itens sem prazo, respeitando os filtros.
 
-## Visão Entregas
+## Concluído em, PR e o Resumo por pessoa (a visão Entregas saiu)
+
+Desde 02/12/2026 (melhoria-956) a visão Entregas não existe mais. O item tem a data de conclusão (`completedAt`, gravada quando vai para Concluído e limpa se reabre; a migration `20261203010000_tech_interno_concluido_em` preencheu os já concluídos pela última mudança de situação para "Concluído" no histórico). Na lista, o filtro **Concluído em** (este mês, mês passado, este trimestre, trimestre passado, últimos 90 dias, este ano, ou o intervalo que vem do Resumo, `?concluido=AAAA-MM-DD_AAAA-MM-DD`) e as colunas **Concluído em** (com o filtro, ou com a situação Concluído ou Todos) e **PR**. O endereço antigo, `/controle-interno/entregas?periodo=`, abre a lista com o mesmo período e todos os responsáveis. O **Exportar** da barra da lista baixa a lista filtrada (todas as páginas) em Excel ou CSV.
+
+Os números por pessoa (pontos, ciclo, voltas, retrabalho, chamados no prazo) e o GitHub de cada um estão no **Resumo** (`/controle-interno/resumo`), com o filtro de Pessoa; o Exportar de lá baixa os concluídos do período em Excel ou CSV e o resumo em PDF. A Produtividade ficou só com o GitHub do time.
+
+### Como era (16/11 a 02/12/2026)
 
 Desde 16/11/2026 (melhoria-706) as Entregas são a quarta visão do Controle interno, depois de Lista, Kanban e Histórico, em `/controle-interno/entregas`. Mostram os itens concluídos no período (este trimestre, o passado ou os últimos 90 dias), com pessoa, data, tamanho, pontos, ciclo, voltas da validação, de onde veio e retrabalho. O seletor de período e o total (itens e pontos) ficam na barra da tabela; a regra dos pontos, no rodapé. O item aberto de lá volta para lá, no mesmo período.
 

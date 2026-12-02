@@ -17,17 +17,18 @@ async function destinoDe(caminho: string): Promise<string | null> {
   return null;
 }
 
-// Desde 09/11/2026: Pessoas (desenvolvedores e times) e GitHub (Geral + repositórios), sem o Painel.
+// Desde 02/12/2026 (melhoria-956): só o GitHub (Geral + repositórios + Times e
+// cores); a aba Pessoas saiu para o Resumo do Controle interno.
 describe("os endereços antigos", () => {
   it.each([
-    // O Painel saiu (09/11/2026): o endereço dele abre a aba Pessoas.
-    ["/produtividade", "/produtividade/pessoas"],
+    ["/produtividade", "/produtividade/github"],
     ["/github", "/produtividade/github"],
     ["/github/repositorios", "/produtividade/github/repositorios"],
-    ["/github/desenvolvedores", "/produtividade/pessoas"],
-    ["/github/times", "/produtividade/pessoas/times"],
-    ["/produtividade/github/desenvolvedores", "/produtividade/pessoas"],
-    ["/produtividade/github/times", "/produtividade/pessoas/times"],
+    ["/github/desenvolvedores", "/controle-interno/resumo"],
+    ["/github/times", "/produtividade/github/times"],
+    ["/produtividade/github/desenvolvedores", "/controle-interno/resumo"],
+    ["/produtividade/pessoas", "/controle-interno/resumo"],
+    ["/produtividade/pessoas/times", "/produtividade/github/times"],
   ])("%s vai para %s", async (de, para) => {
     expect(await destinoDe(de)).toBe(para);
   });
@@ -35,9 +36,8 @@ describe("os endereços antigos", () => {
   it("cada visão do painel do GitHub tem a sua tela", () => {
     expect(ROTAS_DO_GITHUB).toEqual({
       general: "/produtividade/github",
-      developers: "/produtividade/pessoas",
       repositories: "/produtividade/github/repositorios",
-      teams: "/produtividade/pessoas/times",
+      teams: "/produtividade/github/times",
     });
   });
 
@@ -51,17 +51,17 @@ describe("os endereços antigos", () => {
 describe("o endereço da Produtividade", () => {
   // O endereço do módulo fica na raiz: o menu acende o item em qualquer aba
   // (`/produtividade/…`), e a raiz abre a aba de entrada.
-  it("o módulo abre na aba Pessoas, a de entrada", async () => {
+  it("o módulo abre no GitHub", async () => {
     expect(MODULE_ROUTES.tech_github_contributions).toBe(ROTA_PRODUTIVIDADE);
-    expect(await destinoDe(ROTA_PRODUTIVIDADE)).toBe(ROTAS_DA_PRODUTIVIDADE.pessoas);
+    expect(await destinoDe(ROTA_PRODUTIVIDADE)).toBe(ROTAS_DA_PRODUTIVIDADE.github);
   });
 
-  it("são duas abas: Pessoas e GitHub", () => {
-    expect(Object.keys(ROTAS_DA_PRODUTIVIDADE)).toEqual(["pessoas", "github"]);
+  it("é uma tela só: o GitHub (a aba Pessoas foi para o Resumo)", () => {
+    expect(Object.keys(ROTAS_DA_PRODUTIVIDADE)).toEqual(["github"]);
   });
 
-  it("só o endereço exato redireciona; as abas e as telas de dentro, não", async () => {
-    for (const caminho of ["/produtividade/pessoas/times", "/produtividade/github/repositorios", "/produtividade-x"]) {
+  it("só o endereço exato redireciona; as telas de dentro, não", async () => {
+    for (const caminho of ["/produtividade/github/times", "/produtividade/github/repositorios", "/produtividade-x"]) {
       expect(await destinoDe(caminho)).toBeNull();
     }
   });
