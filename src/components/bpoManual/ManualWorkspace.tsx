@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Card } from "@/components/ui/Card";
 import { ChevronDown, ChevronRight, FileText, Folder, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { Input } from "@/components/ui/Input";
+import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Popover } from "@/components/ui/Popover";
@@ -398,6 +399,8 @@ export function ManualWorkspace({
   const [newPageTitle, setNewPageTitle] = useState("");
   const [renamingDocId, setRenamingDocId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  // Busca na árvore, a mesma dos Fluxos (02/12/2026, melhoria-942).
+  const [busca, setBusca] = useState("");
   const [, startTransition] = useTransition();
   const { dialog, requestConfirm } = useConfirm();
 
@@ -413,6 +416,16 @@ export function ManualWorkspace({
   function submitDocumentIcon(docId: string, icon: string | null) {
     startTransition(() => updateDocumentIconAction(docId, icon));
   }
+
+  // Com busca, ficam as pastas cujo nome bate (com todas as páginas) e as
+  // páginas que batem, dentro da pasta delas — abertas.
+  const termo = busca.trim().toLocaleLowerCase("pt-BR");
+  const bate = (texto: string) => texto.toLocaleLowerCase("pt-BR").includes(termo);
+  const arvore = termo
+    ? documents
+        .map((d) => (bate(d.title) ? d : { ...d, pages: d.pages.filter((p) => bate(p.title)) }))
+        .filter((d) => d.pages.length > 0 || bate(d.title))
+    : documents;
 
   const activeDoc = documents.find((d) => d.pages.some((p) => p.id === activePageId));
   const activePage = activeDoc?.pages.find((p) => p.id === activePageId) ?? null;
@@ -495,9 +508,19 @@ export function ManualWorkspace({
     // lado a lado, os 288px da árvore deixavam uns 50px para o texto.
     <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] overflow-hidden flex flex-col md:flex-row h-full min-h-0">
       <div className="w-full md:w-72 max-h-[45%] md:max-h-none flex-shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-border p-3">
+        {documents.length > 0 && (
+          <CampoDeBusca
+            compact
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar manual"
+            aria-label="Buscar pasta ou página pelo nome"
+            className="mb-2 flex-shrink-0"
+          />
+        )}
         <div className="flex-1 min-h-0 overflow-y-auto space-y-0.5">
-          {documents.map((doc) => {
-            const isExpanded = expanded.has(doc.id);
+          {arvore.map((doc) => {
+            const isExpanded = termo ? true : expanded.has(doc.id);
             return (
               <div key={doc.id}>
                 <div className="group flex items-center gap-1">
@@ -546,7 +569,7 @@ export function ManualWorkspace({
                       onChange={(e) => setRenameValue(e.target.value)}
                       onBlur={() => submitRenameDocument(doc.id)}
                       onKeyDown={(e) => e.key === "Enter" && submitRenameDocument(doc.id)}
-                      className="flex-1 min-w-0 !h-7 px-2 text-ui"
+                      className="flex-1 min-w-0 !h-7 px-2 md:text-ui!"
                     />
                   ) : (
                     <button
@@ -607,7 +630,7 @@ export function ManualWorkspace({
                       </div>
                     ))}
 
-                    {canAct && (
+                    {canAct && !termo && (
                       creatingPageFor === doc.id ? (
                         <Input
                           autoFocus
@@ -619,7 +642,9 @@ export function ManualWorkspace({
                             if (e.key === "Escape") closeCreatePage();
                           }}
                           placeholder="Título da página…"
-                          className="w-full !h-7 px-2 text-fs-2"
+                          // A letra da lista no computador (02/12/2026, melhoria-942);
+                          // no celular fica nos 16px do campo, que evitam o zoom do iPhone.
+                          className="w-full !h-7 px-2 md:text-fs-2!"
                         />
                       ) : (
                         <Button
@@ -637,6 +662,7 @@ export function ManualWorkspace({
               </div>
             );
           })}
+          {termo && arvore.length === 0 && <p className="px-2 py-1 text-fs-2 text-fg-muted">Nenhum manual com “{busca.trim()}”.</p>}
         </div>
         {/* "+ Nova pasta" no pé da coluna (lote C de 03/11/2026). */}
         {rodapeDaArvore && <div className="flex-shrink-0 border-t border-border pt-2 mt-2">{rodapeDaArvore}</div>}

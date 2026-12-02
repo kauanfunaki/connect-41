@@ -7,6 +7,7 @@ import { ChevronDown, ChevronRight, Folder, PanelLeftClose, PanelLeftOpen, Trash
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
+import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Popover } from "@/components/ui/Popover";
 import { useConfirm } from "@/components/ui/useConfirm";
@@ -222,7 +223,8 @@ export function RepositorioDeFluxos({
           className={`${arvoreAVista ? "flex" : "hidden"} max-h-[40%] w-full flex-shrink-0 flex-col border-b border-border p-3 md:max-h-none md:w-72 md:border-r md:border-b-0`}
         >
           {pastas.some((p) => p.fluxos.length > 0) && (
-            <Input compact value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar fluxo" aria-label="Buscar fluxo pelo nome" className="mb-2 flex-shrink-0" />
+            // A caixa de busca do Connect, com o "limpar", igual à dos Manuais (02/12/2026).
+            <CampoDeBusca compact value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar fluxo" aria-label="Buscar fluxo pelo nome" className="mb-2 flex-shrink-0" />
           )}
           <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">
             {arvore.map((p) => {

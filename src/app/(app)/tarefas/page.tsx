@@ -3,7 +3,6 @@ import {
   CalendarClock,
   CalendarDays,
   CheckCircle2,
-  Columns3,
   Loader,
   PauseCircle,
   PlayCircle,
@@ -21,6 +20,7 @@ import { ConfigurarTarefasButton, type AlvoDoMeuDia } from "@/components/tarefas
 import { blocosDaPessoa, blocosDoSetor, podeConfigurarAPessoa, setoresQueConfigura } from "@/lib/meuDia/configuracao";
 import { meuDiaDasPessoas } from "@/lib/meuDia/configuracaoServidor";
 import { LinhaDoDia } from "@/components/tarefas/LinhaDoDia";
+import { SecaoDoDia } from "@/components/tarefas/SecaoDoDia";
 import { PrazoItem } from "@/components/agenda/PrazoItem";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite, scopedSectors } from "@/lib/auth/context";
@@ -97,6 +97,7 @@ type ItemDoDia = ItemClassificado<ItemDeTrabalho>;
  * aparecem (até POR_BLOCO, já com título); `total` é o tamanho do bloco.
  */
 function Bloco({
+  chave,
   titulo,
   icone,
   lista,
@@ -105,7 +106,11 @@ function Bloco({
   visaoTime,
   setores,
   nomeDe,
+  sempreAberto = false,
+  focado = false,
 }: {
+  /** Qual bloco é — a chave do "Ver todas" e da lembrança de aberto. */
+  chave: BlocoDoDia;
   titulo: string;
   icone: React.ReactNode;
   lista: ItemDoDia[];
@@ -114,18 +119,22 @@ function Bloco({
   visaoTime: boolean;
   setores: Record<string, { rotulo: string; cor: string }>;
   nomeDe: Map<string, string>;
+  /** "Pede você agora" não recolhe (02/12/2026). */
+  sempreAberto?: boolean;
+  /** Aberto pelo "Ver todas": a lista inteira, sem recolher. */
+  focado?: boolean;
 }) {
   const resto = total - lista.length;
+  const doTime = visaoTime ? "visao=time&" : "";
   return (
-    <section className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] overflow-hidden">
-      <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border">
-        <h2 className="flex items-center gap-2 text-card-title font-semibold text-fg [&>svg]:size-4 [&>svg]:text-fg-muted">
-          {icone}
-          {titulo}
-        </h2>
-        {/* No `Contador` (15/10/2026): era o número solto. */}
-        <Contador valor={total} teto={Number.MAX_SAFE_INTEGER} />
-      </header>
+    <SecaoDoDia
+      chave={`${visaoTime ? "time-" : ""}${chave}`}
+      titulo={titulo}
+      icone={icone}
+      // No `Contador` (15/10/2026): era o número solto.
+      resumo={<Contador valor={total} teto={Number.MAX_SAFE_INTEGER} />}
+      recolhivel={!sempreAberto && !focado && total > 0}
+    >
       {total === 0 ? (
         <p className="px-4 py-5 text-body text-fg-muted">{vazio}</p>
       ) : (
@@ -141,15 +150,26 @@ function Bloco({
           ))}
         </ul>
       )}
-      {/* Os destinos são botões (15/10/2026), e não links no meio da frase. */}
-      {resto > 0 && (
+      {/* Os destinos são botões (15/10/2026), e não links no meio da frase.
+          "Ver todas" abre o próprio Meu dia só com este bloco, a lista inteira
+          (02/12/2026, decisões 5 e 61): o Quadro de tarefas não junta os
+          quadros nem as outras origens do Meu dia. */}
+      {(resto > 0 || focado) && (
         <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 border-t border-border">
-          <p className="mr-auto text-fs-2 text-fg-muted">
-            + {resto} {resto === 1 ? "outro" : "outros"}
-          </p>
-          <Button href="/kanban" variant="secondary" size="xs">
-            Ver todas as tarefas
-          </Button>
+          {resto > 0 && (
+            <p className="mr-auto text-fs-2 text-fg-muted">
+              + {resto} {resto === 1 ? "outro" : "outros"}
+            </p>
+          )}
+          {focado ? (
+            <Button href={visaoTime ? "/tarefas?visao=time" : "/tarefas"} variant="secondary" size="xs" className="ml-auto">
+              Voltar {visaoTime ? "ao Meu time" : "ao Meu dia"}
+            </Button>
+          ) : (
+            <Button href={`/tarefas?${doTime}bloco=${chave}`} variant="secondary" size="xs">
+              Ver todas
+            </Button>
+          )}
           {visaoTime && (
             <Button href="/gestao" variant="secondary" size="xs">
               Ver na Gestão
@@ -157,9 +177,14 @@ function Bloco({
           )}
         </div>
       )}
-    </section>
+    </SecaoDoDia>
   );
 }
+
+/** Os blocos de lista do Meu dia, pela ordem da tela. */
+const BLOCOS_DO_DIA = ["agora", "andamento", "fila"] as const;
+type BlocoDoDia = (typeof BLOCOS_DO_DIA)[number];
+const ehBlocoDoDia = (v: string | undefined): v is BlocoDoDia => BLOCOS_DO_DIA.some((b) => b === v);
 
 /**
  * A carga de uma pessoa como linha do gráfico de situação (07/10, auditoria
@@ -184,7 +209,7 @@ function linhaDaCarga(p: CargaDaPessoa, nome: string): LinhaDeSituacao {
   return { chave: p.userId, rotulo: nome, segmentos };
 }
 
-export default async function MeuDiaPage({ searchParams }: { searchParams: Promise<{ visao?: string }> }) {
+export default async function MeuDiaPage({ searchParams }: { searchParams: Promise<{ visao?: string; bloco?: string }> }) {
   const ctx = await getAuthContext();
   const params = await searchParams;
   const prisma = getPrisma();
@@ -194,6 +219,8 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
   const recorte = recorteDaGestao(ctx);
   const podeVerTime = recorte !== null;
   const visaoTime = params.visao === "time" && podeVerTime;
+  // O "Ver todas" de um bloco (02/12/2026): só ele, com a lista inteira.
+  const focado: BlocoDoDia | null = ehBlocoDoDia(params.bloco) ? params.bloco : null;
   // Com setor ativo, as duas visões ficam nele (quando é um setor que a pessoa coordena).
   const setoresDaVisao: "todos" | string[] = visaoTime
     ? recorte === "todos"
@@ -290,12 +317,18 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
   const andandoLista = andando(itens);
   const filaLista = paraComecar(itens);
   // Título só dos que os blocos mostram (melhoria-662); o resto entra na conta.
+  // O bloco aberto pelo "Ver todas" mostra a lista inteira.
+  const listas: Record<BlocoDoDia, typeof itens> = { agora: agoraLista, andamento: andandoLista, fila: filaLista };
+  const visiveisDe = (b: BlocoDoDia) => (focado === b ? listas[b] : focado ? [] : listas[b].slice(0, POR_BLOCO));
   const titulados = new Map(
-    (await comTitulos(ctx.tenantId, [agoraLista, andandoLista, filaLista].flatMap((l) => l.slice(0, POR_BLOCO)))).map(
+    (await comTitulos(ctx.tenantId, BLOCOS_DO_DIA.flatMap(visiveisDe))).map(
       (x) => [chaveDoItem(x.item.origem, x.item.id), x] as const
     )
   );
-  const naTela = (l: typeof itens) => ({ lista: l.slice(0, POR_BLOCO).map((x) => titulados.get(chaveDoItem(x.item.origem, x.item.id))!), total: l.length });
+  const naTela = (b: BlocoDoDia) => ({
+    lista: visiveisDe(b).map((x) => titulados.get(chaveDoItem(x.item.origem, x.item.id))!),
+    total: listas[b].length,
+  });
 
   const carga = visaoTime
     ? Array.from(cargaPorPessoa(itens).values()).sort((a, b) => b.vencidos - a.vencidos || b.abertos - a.abertos)
@@ -344,15 +377,14 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
                 restaurarSetor={restaurarWidgetsSetor}
               />
             )}
-            {/* "Todas as tarefas", o nome da tela que abre (20/10/2026, Quadro ›
-                Pasta › Tarefa): era "Kanban", e antes "Quadros". */}
             {/* A Agenda saiu do menu por padrão (25/11/2026, melhoria-843):
-                o caminho fixo para ela passa a ser este botão. */}
+                o caminho fixo para ela passa a ser este botão — o único da tela
+                desde 02/12/2026, quando saiu o "Abrir agenda" dos Prazos. O
+                "Todas as tarefas" saiu no mesmo dia: quem quer o quadro entra
+                pelo Quadro de tarefas, e o "Ver todas" de cada bloco abre a
+                lista inteira aqui mesmo (decisões 2 e 5 dos Ajustes Gerais). */}
             <Button href="/agenda" variant="secondary" size="sm">
               <CalendarDays size={14} /> Agenda
-            </Button>
-            <Button href="/kanban" variant="secondary" size="sm">
-              <Columns3 size={14} /> Todas as tarefas
             </Button>
           </div>
         }
@@ -397,21 +429,40 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
 
       <div className="grid grid-cols-1 lg:grid-cols-[1.7fr_1fr] gap-4 items-start">
         <div className="flex flex-col gap-4 min-w-0">
-          <Bloco
-            {...contexto}
-            titulo={visaoTime ? "Pede o time agora" : "Pede você agora"}
-            icone={<AlarmClock />}
-            {...naTela(agoraLista)}
-            vazio={visaoTime ? "Nada atrasado nem parado no time." : "Nada atrasado nem parado. Bom trabalho."}
-          />
-          <Bloco {...contexto} titulo="Em andamento" icone={<Loader />} {...naTela(andandoLista)} vazio="Nada em andamento sem alerta." />
-          <Bloco
-            {...contexto}
-            titulo="Para começar"
-            icone={<PlayCircle />}
-            {...naTela(filaLista)}
-            vazio={visaoTime ? "Nada na fila do time." : "Nada na sua fila."}
-          />
+          {(!focado || focado === "agora") && (
+            <Bloco
+              {...contexto}
+              chave="agora"
+              sempreAberto
+              focado={focado === "agora"}
+              titulo={visaoTime ? "Pede o time agora" : "Pede você agora"}
+              icone={<AlarmClock />}
+              {...naTela("agora")}
+              vazio={visaoTime ? "Nada atrasado nem parado no time." : "Nada atrasado nem parado. Bom trabalho."}
+            />
+          )}
+          {(!focado || focado === "andamento") && (
+            <Bloco
+              {...contexto}
+              chave="andamento"
+              focado={focado === "andamento"}
+              titulo="Em andamento"
+              icone={<Loader />}
+              {...naTela("andamento")}
+              vazio="Nada em andamento sem alerta."
+            />
+          )}
+          {(!focado || focado === "fila") && (
+            <Bloco
+              {...contexto}
+              chave="fila"
+              focado={focado === "fila"}
+              titulo="Para começar"
+              icone={<PlayCircle />}
+              {...naTela("fila")}
+              vazio={visaoTime ? "Nada na fila do time." : "Nada na sua fila."}
+            />
+          )}
         </div>
 
         <div className="flex flex-col gap-4 min-w-0">
@@ -439,11 +490,13 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
           )}
 
           {mostraReunioes && (
-            <section className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] overflow-hidden">
-              <header className="flex items-center gap-2 px-4 py-3 border-b border-border">
-                <Video size={16} className="text-fg-muted" />
-                <h2 className="text-card-title font-semibold text-fg">Próximas reuniões</h2>
-              </header>
+            <SecaoDoDia
+              chave="reunioes"
+              titulo="Próximas reuniões"
+              icone={<Video />}
+              resumo={<Contador valor={reunioes.length} teto={Number.MAX_SAFE_INTEGER} />}
+              recolhivel={reunioes.length > 0}
+            >
               {reunioes.length === 0 ? (
                 <p className="px-4 py-5 text-body text-fg-muted">Nenhuma reunião marcada.</p>
               ) : (
@@ -467,7 +520,7 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
                   })}
                 </ul>
               )}
-            </section>
+            </SecaoDoDia>
           )}
 
           {societario && societario.length > 0 && (
@@ -487,18 +540,14 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
           )}
 
           {mostraPrazos && (
-            <section className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] overflow-hidden">
-              <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border">
-                <h2 className="flex items-center gap-2 text-card-title font-semibold text-fg">
-                  <CalendarDays size={16} className="text-fg-muted" /> Prazos da semana
-                </h2>
-                {/* Botão, como o "Entrar" das reuniões (15/10/2026): era link de
-                    texto. Abre na visão da pessoa (10/11/2026): a lista de Prazos
-                    para quem não usa reuniões, a semana para quem usa. */}
-                <Button href="/agenda" variant="secondary" size="xs">
-                  Abrir agenda
-                </Button>
-              </header>
+            // Sem o "Abrir agenda" (02/12/2026): repetia o botão "Agenda" do topo.
+            <SecaoDoDia
+              chave="prazos"
+              titulo="Prazos da semana"
+              icone={<CalendarDays />}
+              resumo={<Contador valor={prazos.length} teto={Number.MAX_SAFE_INTEGER} />}
+              recolhivel={diasComPrazo.length > 0}
+            >
               {diasComPrazo.length === 0 ? (
                 <p className="px-4 py-5 text-body text-fg-muted">
                   <Sparkles size={14} className="inline -mt-0.5 mr-1 text-fg-muted" />
@@ -524,7 +573,7 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
                   ))}
                 </ul>
               )}
-            </section>
+            </SecaoDoDia>
           )}
         </div>
       </div>
