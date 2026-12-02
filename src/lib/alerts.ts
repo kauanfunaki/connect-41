@@ -910,7 +910,9 @@ async function checkItensDaGestao(tenantId: string, today: Date): Promise<number
             ? `Prazo vencido há ${c.prazo.dias} ${c.prazo.dias === 1 ? "dia" : "dias"}: ${item.titulo}`
             : c.prazo.dias === 0
               ? `Prazo vence hoje: ${item.titulo}`
-              : `Prazo vence em ${c.prazo.dias} ${c.prazo.dias === 1 ? "dia" : "dias"}: ${item.titulo}`,
+              : c.prazo.dias === 1
+                ? `Prazo vence amanhã: ${item.titulo}`
+                : `Prazo vence em ${c.prazo.dias} dias: ${item.titulo}`,
         tipo: "GESTAO_PRAZO",
       });
     }
