@@ -478,6 +478,8 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "Dp2TabelaOficial", coluna: "criadaPorId", tratamento: "manter", motivo: "quem gravou a tabela; a auditoria guarda o nome" },
   { modelo: "Dp2Competencia", coluna: "abertaPorId", tratamento: "manter", motivo: "quem abriu a competência; a auditoria guarda o nome" },
   { modelo: "Dp2Competencia", coluna: "fechadaPorId", tratamento: "manter", motivo: "quem fechou a folha; a auditoria guarda o nome" },
+  // "Avisar a diretoria" (02/12/2026, funcionalidade-989): o aviso fica, como o comentário.
+  { modelo: "AvisoParaDiretoria", coluna: "autorId", tratamento: "manter", motivo: "quem marcou o comentário para a diretoria; o comentário guarda o autor" },
   { modelo: "Dp2Evento", coluna: "criadoPorId", tratamento: "manter", motivo: "quem lançou o evento; a auditoria guarda o nome" },
   { modelo: "Dp2RubricaFixa", coluna: "criadoPorId", tratamento: "manter", motivo: "quem cadastrou a rubrica fixa; a auditoria guarda o nome" },
   // Modelo de tarefa do Quadro (02/12/2026, funcionalidade-954): fica para o setor.

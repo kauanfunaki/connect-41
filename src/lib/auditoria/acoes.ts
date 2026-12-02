@@ -670,6 +670,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "societario.ia.varredura_aplicada": e("aplicou a varredura da IA"),
   "societario.ia.proposta_rejeitada": e("recusou uma proposta da IA"),
   "societario.cobranca_de_protocolo": e("mudou o prazo para cobrar o órgão do protocolo parado"),
+  // Quem recebe o resumo "Para a diretoria" (02/12/2026, funcionalidade-989).
+  "societario.diretoria_do_resumo": e("mudou quem recebe o resumo para a diretoria"),
   "societario.certidao_emitida": o("pediu uma certidão da empresa pela InfoSimples"),
   "societario.certidao_vista": e("marcou a certidão positiva como vista"),
   "empresa.socio.importado_da_receita": c("importou da Receita os sócios da empresa"),

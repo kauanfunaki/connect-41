@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useRef, useState, useTransition } from "react";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { Selo } from "@/components/ui/Selo";
 import { uploadComProgresso } from "@/lib/uploadComProgresso";
 import { aceitaArquivo, formatarBytes } from "@/lib/fileSize";
 import { FileSpreadsheet, FileText, Paperclip, Presentation, Search, LinkIcon, X } from "lucide-react";
@@ -40,6 +42,8 @@ export type FeedItem = {
   canEdit: boolean;
   canDelete: boolean;
   replies: FeedReply[];
+  /** Marcado "Avisar a diretoria" (02/12/2026, funcionalidade-989). */
+  paraDiretoria?: boolean;
 };
 
 export type TaskMentionCandidate = { id: string; name: string; href: string };
@@ -53,6 +57,8 @@ type Props = {
   addNoteAction: (prev: PipelineState, form: FormData) => Promise<PipelineState>;
   editAction: (activityId: string, content: string) => Promise<void>;
   deleteAction: (activityId: string) => Promise<void>;
+  /** O cartão é de processo: o comentário pode "Avisar a diretoria". */
+  podeAvisarDiretoria?: boolean;
 };
 
 function TaskMentionPicker({ candidates, onPick }: { candidates: TaskMentionCandidate[]; onPick: (c: TaskMentionCandidate) => void }) {
@@ -146,7 +152,10 @@ function Composer({
   defaultValue = "",
   onSubmit,
   onCancel,
+  podeAvisarDiretoria = false,
 }: {
+  /** O "Avisar a diretoria" no comentário de cima do cartão de processo (funcionalidade-989). */
+  podeAvisarDiretoria?: boolean;
   mentionUsers: MentionUser[];
   taskCandidates: TaskMentionCandidate[];
   pipelineItemId: string;
@@ -158,6 +167,7 @@ function Composer({
   onCancel?: () => void;
 }) {
   const [value, setValue] = useState(defaultValue);
+  const [avisarDiretoria, setAvisarDiretoria] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [mentionedTasks, setMentionedTasks] = useState<TaskMentionCandidate[]>([]);
   const [isPending, startTransition] = useTransition();
@@ -175,9 +185,11 @@ function Composer({
     const form = new FormData();
     form.set("content", content);
     if (parentActivityId) form.set("parentActivityId", parentActivityId);
+    if (podeAvisarDiretoria && avisarDiretoria) form.set("avisarDiretoria", "1");
     startTransition(() => {
       onSubmit(form);
       setValue("");
+      setAvisarDiretoria(false);
       setAttachments([]);
       setMentionedTasks([]);
     });
@@ -302,6 +314,15 @@ function Composer({
         />
 
         <div className="flex-1" />
+        {/* Só o que o Societário escolhe vai para os sócios: o resumo diário e a
+            visão "Para a diretoria" da Gestão (02/12/2026, funcionalidade-989). */}
+        {podeAvisarDiretoria && (
+          <Checkbox
+            label="Avisar a diretoria"
+            checked={avisarDiretoria}
+            onChange={(e) => setAvisarDiretoria(e.target.checked)}
+          />
+        )}
         {onCancel && (
           <Button type="button" variant="secondary" size="sm" onClick={onCancel}>
             Cancelar
@@ -411,7 +432,10 @@ function Comment({
       <AvatarImage src={null} name={item.userName} size={24} fontSize={11} />
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <p className="text-helper text-fg font-medium">{item.userName}</p>
+          <p className="flex flex-wrap items-center gap-1.5 text-helper text-fg font-medium">
+            {item.userName}
+            {item.paraDiretoria && <Selo tom="marca">Para a diretoria</Selo>}
+          </p>
           <span className="font-mono text-fs-1 text-fg-muted whitespace-nowrap flex-shrink-0">
             {item.createdAtLabel}{item.edited && " · editado"}
           </span>
@@ -536,7 +560,7 @@ function summarize(items: FeedItem[]): FeedItem[] {
 const ANEXO_ACCEPT = ".jpg,.jpeg,.png,.webp,.pdf";
 const ANEXO_MAX_MB = 20;
 
-export function ActivityFeed({ items, canAct, mentionUsers, pipelineItemId, taskCandidates, addNoteAction, editAction, deleteAction }: Props) {
+export function ActivityFeed({ items, canAct, mentionUsers, pipelineItemId, taskCandidates, addNoteAction, editAction, deleteAction, podeAvisarDiretoria = false }: Props) {
   const [detailed, setDetailed] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -648,6 +672,7 @@ export function ActivityFeed({ items, canAct, mentionUsers, pipelineItemId, task
             placeholder="Escrever um comentário… use @ para mencionar"
             submitLabel="Comentar"
             onSubmit={(form) => addNoteAction(null, form)}
+            podeAvisarDiretoria={podeAvisarDiretoria}
           />
         </div>
       )}
