@@ -5,24 +5,40 @@ import { sectorScope } from "@/lib/auth/activeSector";
 import { isFullAccess, isFullWrite } from "@/lib/auth/papeis";
 import { SITUACOES_COM_O_SETOR, whereDaSituacao } from "@/lib/handoffs";
 
-// As abas da caixa de entrada de /transferencias (10/11/2026, escolha "B ·
-// Caixa de entrada em tabela" do Kauan). Cada aba é um filtro do banco, sempre
-// somado ao `scopedHandoffWhere` de quem olha — a aba recorta o que a pessoa já
-// podia ver, nunca alarga. As regras moram aqui, sem Prisma de verdade (só os
-// tipos), para o teste conferir cada filtro e a Home contar exatamente o que a
-// aba "Para o meu setor" conta.
+// A caixa de entrada de /transferencias (10/11/2026, escolha "B · Caixa de
+// entrada em tabela" do Kauan). Desde 02/12/2026 (melhoria-958, P7 tema B,
+// alternativa B) são só duas abas, "Em aberto" e "Finalizadas", e os recortes
+// que eram abas — "Para o meu setor", "A distribuir", "Comigo" e "Enviadas" —
+// viraram um seletor na barra da tabela, com a contagem de cada um.
+//
+// Cada recorte é um filtro do banco, sempre somado ao `scopedHandoffWhere` de
+// quem olha — o recorte corta o que a pessoa já podia ver, nunca alarga. As
+// regras moram aqui, sem Prisma de verdade (só os tipos), para o teste conferir
+// cada filtro e a Home contar exatamente o que o recorte "Para o meu setor"
+// conta.
 
-export type AbaDaTransferencia = "setor" | "distribuir" | "comigo" | "enviadas" | "finalizadas";
+/** As abas da tela (melhoria-958): o que ainda tem setor trabalhando e o que acabou. */
+export type AbaDaTransferencia = "aberto" | "finalizadas";
 
 export const ABAS_DA_TRANSFERENCIA: { chave: AbaDaTransferencia; rotulo: string }[] = [
+  { chave: "aberto", rotulo: "Em aberto" },
+  { chave: "finalizadas", rotulo: "Finalizadas" },
+];
+
+/** Os recortes da aba "Em aberto" — eram abas até 02/12/2026 (melhoria-958). */
+export type RecorteDaTransferencia = "setor" | "distribuir" | "comigo" | "enviadas";
+
+export const RECORTES_DA_TRANSFERENCIA: { chave: RecorteDaTransferencia; rotulo: string }[] = [
   { chave: "setor", rotulo: "Para o meu setor" },
   { chave: "distribuir", rotulo: "A distribuir" },
   { chave: "comigo", rotulo: "Comigo" },
   { chave: "enviadas", rotulo: "Enviadas" },
-  { chave: "finalizadas", rotulo: "Finalizadas" },
 ];
 
-/** O que as abas precisam saber de quem olha — tirado do AuthContext. */
+/** O que a tela mostra: a aba e, em "Em aberto", o recorte. */
+export type VisaoDaTransferencia = { aba: "aberto"; recorte: RecorteDaTransferencia } | { aba: "finalizadas"; recorte: null };
+
+/** O que os recortes precisam saber de quem olha — tirado do AuthContext. */
 export type QuemVeAsTransferencias = {
   userId: string;
   /** Os setores da pessoa (UserSector). */
@@ -51,9 +67,9 @@ export function quemVeAsTransferencias(ctx: Pick<AuthContext, "userId" | "sector
 }
 
 /**
- * Os setores da aba "A distribuir" (17/11/2026, melhoria-705): os que a pessoa
- * coordena, recortados pelo setor ativo quando ele é um deles; null = todos
- * (administrador em "Todos os setores"); vazio = a aba não aparece.
+ * Os setores do recorte "A distribuir" (17/11/2026, melhoria-705): os que a
+ * pessoa coordena, recortados pelo setor ativo quando ele é um deles; null =
+ * todos (administrador em "Todos os setores"); vazio = o recorte não aparece.
  */
 export function setoresADistribuir(q: QuemVeAsTransferencias): string[] | null {
   const coordena = q.coordena === undefined ? [] : q.coordena;
@@ -63,40 +79,70 @@ export function setoresADistribuir(q: QuemVeAsTransferencias): string[] | null {
 }
 
 /**
- * Os setores de destino que a aba "Para o meu setor" olha: o setor ativo,
+ * Os setores de destino que o recorte "Para o meu setor" olha: o setor ativo,
  * quando há um; senão os setores da pessoa; e null (todos) para quem tem visão
  * geral e está em "Todos os setores". É a mesma regra do escopo de leitura do
  * resto do app (`sectorScope`).
  *
  * O `scopedHandoffWhere` ignora o setor ativo de propósito (a transferência não
- * pode sumir ao trocar de setor). A aba pode usá-lo porque é só um recorte da
- * caixa: "Comigo", "Enviadas" e os outros setores continuam a um clique.
+ * pode sumir ao trocar de setor). O recorte pode usá-lo porque é só um pedaço
+ * da caixa: "Comigo", "Enviadas" e os outros setores continuam a um clique.
  */
 export function setoresDaCaixa(q: QuemVeAsTransferencias): string[] | null {
   return sectorScope(q.setorAtivo, q.setores, q.visaoGeral);
 }
 
 /**
- * As abas que a pessoa vê. Sem setor nenhum na caixa (quem não é de setor e não
- * tem visão geral), "Para o meu setor" sairia sempre vazia, então não aparece.
+ * O rótulo do recorte para quem olha (02/12/2026, melhoria-958): quem tem
+ * visão geral e está em "Todos os setores" vê a caixa de todos os setores, e
+ * "Para o meu setor" diria uma coisa que não é — vira "Todos os setores". Com
+ * um setor ativo, a caixa é a dele, e o rótulo continua o de sempre.
  */
-export function abasVisiveis(q: QuemVeAsTransferencias): AbaDaTransferencia[] {
+export function rotuloDoRecorte(recorte: RecorteDaTransferencia, q: QuemVeAsTransferencias): string {
+  if (recorte === "setor" && setoresDaCaixa(q) === null) return "Todos os setores";
+  return RECORTES_DA_TRANSFERENCIA.find((r) => r.chave === recorte)?.rotulo ?? recorte;
+}
+
+/**
+ * Os recortes que a pessoa vê, na ordem do seletor. Sem setor nenhum na caixa
+ * (quem não é de setor e não tem visão geral), "Para o meu setor" sairia
+ * sempre vazio, então não aparece; "A distribuir" é só de quem coordena.
+ */
+export function recortesVisiveis(q: QuemVeAsTransferencias): RecorteDaTransferencia[] {
   const setores = setoresDaCaixa(q);
   const temCaixa = setores === null || setores.length > 0;
   const aDistribuir = setoresADistribuir(q);
   const distribui = aDistribuir === null || aDistribuir.length > 0;
-  return ABAS_DA_TRANSFERENCIA.map((a) => a.chave).filter((c) => (c !== "setor" || temCaixa) && (c !== "distribuir" || distribui));
+  return RECORTES_DA_TRANSFERENCIA.map((r) => r.chave).filter((c) => (c !== "setor" || temCaixa) && (c !== "distribuir" || distribui));
 }
 
 /**
- * A aba aberta: a da URL quando é uma das visíveis; senão "Para o meu setor"
- * (o que chegou e espera alguém) ou, para quem não tem caixa de setor,
+ * O recorte em que a tela abre — o mesmo de quando eram abas: "Para o meu
+ * setor" (o que chegou e espera alguém) ou, para quem não tem caixa de setor,
  * "Enviadas" (o que ela pediu, o único lugar em que ela aparece).
  */
-export function lerAba(valor: string | undefined | null, q: QuemVeAsTransferencias): AbaDaTransferencia {
-  const visiveis = abasVisiveis(q);
-  if (valor && (visiveis as string[]).includes(valor)) return valor as AbaDaTransferencia;
-  return visiveis[0] === "setor" ? "setor" : "enviadas";
+export function recortePadrao(q: QuemVeAsTransferencias): RecorteDaTransferencia {
+  return recortesVisiveis(q)[0] === "setor" ? "setor" : "enviadas";
+}
+
+/**
+ * O que a tela mostra, a partir da URL (02/12/2026, melhoria-958):
+ * - `?aba=finalizadas` → a aba Finalizadas;
+ * - `?recorte=comigo` → Em aberto, no recorte (quando a pessoa o vê);
+ * - `?aba=setor|distribuir|comigo|enviadas` → o endereço de quando os recortes
+ *   eram abas (links salvos, cartões do Início, avisos): abre o recorte;
+ * - o resto (nada, `?aba=aberto`, valor desconhecido ou recorte escondido) →
+ *   Em aberto, no recorte padrão de quem olha.
+ */
+export function lerVisao(
+  params: { aba?: string | null; recorte?: string | null },
+  q: QuemVeAsTransferencias
+): VisaoDaTransferencia {
+  if (params.aba === "finalizadas") return { aba: "finalizadas", recorte: null };
+  const visiveis = recortesVisiveis(q) as string[];
+  const pedido = params.recorte || params.aba;
+  if (pedido && visiveis.includes(pedido)) return { aba: "aberto", recorte: pedido as RecorteDaTransferencia };
+  return { aba: "aberto", recorte: recortePadrao(q) };
 }
 
 /** Sentinela de "não pode ver nada": um `in: []` devolveria zero linhas por acidente. */
@@ -112,9 +158,21 @@ const ALGUM_SETOR_ABERTO: Prisma.HandoffWhereInput = { sectors: { some: { status
  */
 const COM_O_SETOR = { in: SITUACOES_COM_O_SETOR };
 
-/** O filtro do banco de cada aba — somar sempre ao `scopedHandoffWhere`. */
-export function whereDaAba(aba: AbaDaTransferencia, q: QuemVeAsTransferencias): Prisma.HandoffWhereInput {
-  switch (aba) {
+/** O filtro do banco do que a tela mostra — somar sempre ao `scopedHandoffWhere`. */
+export function whereDaVisao(visao: VisaoDaTransferencia, q: QuemVeAsTransferencias): Prisma.HandoffWhereInput {
+  // Todos os setores finalizaram — a mesma regra da situação "Finalizada".
+  if (visao.aba === "finalizadas") return whereDaSituacao("DONE");
+  return whereDoRecorte(visao.recorte, q);
+}
+
+/**
+ * O filtro do banco de cada recorte — somar sempre ao `scopedHandoffWhere`.
+ * Nenhum traz transferência finalizada por todos os setores (todos pedem uma
+ * parte ainda com o setor ou algum setor em aberto), e por isso cabem na aba
+ * "Em aberto".
+ */
+export function whereDoRecorte(recorte: RecorteDaTransferencia, q: QuemVeAsTransferencias): Prisma.HandoffWhereInput {
+  switch (recorte) {
     // Chegou para um setor da caixa e a parte está com ele (nova ou resolvendo).
     case "setor": {
       const setores = setoresDaCaixa(q);
@@ -145,9 +203,6 @@ export function whereDaAba(aba: AbaDaTransferencia, q: QuemVeAsTransferencias): 
         ],
       };
     }
-    // Todos os setores finalizaram — a mesma regra da situação "Finalizada".
-    case "finalizadas":
-      return whereDaSituacao("DONE");
   }
 }
 
