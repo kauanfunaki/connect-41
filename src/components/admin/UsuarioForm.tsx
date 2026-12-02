@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { SeletorDeSetores } from "@/components/ui/SeletorDeSetores";
+import { temSetorDeOrigem } from "@/lib/auth/setorDeOrigem";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 
@@ -20,6 +21,8 @@ export type UsuarioDefaultValues = {
   email?: string;
   role?: UserRole;
   sectors?: string[];
+  /** O setor de origem (Ajustes Gerais 6D): só do Administrador e do Super Admin. */
+  originSectorCode?: string | null;
   active?: boolean;
 };
 
@@ -49,6 +52,8 @@ export function UsuarioForm({ action, cancelHref, roleOptions, sectorOptions, de
   // Campos <select>/<input> com `disabled` não são enviados no FormData — quando o próprio
   // usuário está editando seu registro, travamos as opções (papel único, ativo forçado) em
   // vez de desabilitar, para o valor continuar sendo submetido e bater com a regra do servidor.
+  // O papel decide se aparece o "Setor de origem" (Ajustes Gerais 6D).
+  const [papel, setPapel] = useState<UserRole>(defaultValues?.role ?? "SECTOR_USER");
   const roleOptionsForSelect =
     isSelf && defaultValues?.role
       ? roleOptions.filter((r) => r.value === defaultValues.role)
@@ -146,7 +151,8 @@ export function UsuarioForm({ action, cancelHref, roleOptions, sectorOptions, de
                 id="role"
                 name="role"
                 required
-                defaultValue={defaultValues?.role ?? "SECTOR_USER"}
+                value={papel}
+                onChange={(e) => setPapel(e.target.value as UserRole)}
               >
                 {roleOptionsForSelect.map((r) => (
                   <option key={r.value} value={r.value}>{r.label}</option>
@@ -174,6 +180,32 @@ export function UsuarioForm({ action, cancelHref, roleOptions, sectorOptions, de
               </AlinhadoAoCampo>
             )}
           </FieldGrid>
+
+          {/* O setor de origem (02/12/2026, Ajustes Gerais 6D, decisões 25 e 43):
+              o setor real de quem tem acesso a todos, que vai no que a pessoa
+              envia (transferência, chamado, Academia) no lugar do setor em que
+              ela está navegando. Obrigatório para Administrador e Super Admin;
+              os outros papéis não usam, e o campo nem aparece. */}
+          {temSetorDeOrigem(papel) && (
+            <CampoForm
+              label="Setor de origem"
+              htmlFor="originSectorCode"
+              required
+              dica="O setor real da pessoa. Transferências, chamados e resultados da Academia saem dele, e não do setor em que ela estiver navegando."
+              className="sm:max-w-md"
+            >
+              <Select id="originSectorCode" name="originSectorCode" required defaultValue={defaultValues?.originSectorCode ?? ""}>
+                <option value="" disabled>
+                  Escolha o setor
+                </option>
+                {sectorOptions.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </Select>
+            </CampoForm>
+          )}
 
           {/* O seletor de setores padrão (25/11/2026, melhoria-812): era uma
               grade de caixas sem a cor do setor, com "Selecionar todos"/"Limpar".

@@ -29,6 +29,7 @@ import { podeNoModulo } from "@/lib/auth/modulo";
 import { MODULO_OPS } from "@/lib/ops/regras";
 import { configDoHelpdesk } from "@/lib/chamados/contexto";
 import { podeAbrir, setoresQuePodemAbrir } from "@/lib/chamados/acesso";
+import { setorDeOrigemAtivo } from "@/lib/auth/setorDeOrigemServidor";
 import { caminhoDaCategoria, categoriasClassificaveis } from "@/lib/chamados/catalogo";
 import { getActiveSectors } from "@/lib/sectors";
 import {
@@ -407,12 +408,15 @@ export async function escopoDoTech(ctx: AuthContext): Promise<Record<string, str
     configDoHelpdesk(ctx.tenantId),
   ]);
   const abre = podeAbrir(ctx, config);
-  const setores = abre ? setoresQuePodemAbrir(ctx, config, await getActiveSectors(ctx.tenantId)).map((s) => s.code) : [];
+  // O setor de origem (Ajustes Gerais 6D, 02/12/2026): o chamado pela Ceci sai
+  // dele, como o da tela, e não do setor em que a pessoa está.
+  const origem = abre ? await setorDeOrigemAtivo(ctx) : null;
+  const setores = abre ? setoresQuePodemAbrir(ctx, config, await getActiveSectors(ctx.tenantId), origem).map((s) => s.code) : [];
   return {
     ops: verOps ? "completo" : opsLigado && abre ? "catalogo" : "",
     chamado: setores.length ? "1" : "",
     setoresDoChamado: setores.join(","),
-    setorAtivo: ctx.activeSector ?? "",
+    setorAtivo: origem ?? ctx.activeSector ?? "",
   };
 }
 

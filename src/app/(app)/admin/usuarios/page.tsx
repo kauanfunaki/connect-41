@@ -150,6 +150,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
               role: emEdicao.role,
               active: emEdicao.active,
               sectors: emEdicao.sectors.map((s) => s.sectorCode),
+              originSectorCode: emEdicao.originSectorCode,
             }}
           />
           {atendimento && (

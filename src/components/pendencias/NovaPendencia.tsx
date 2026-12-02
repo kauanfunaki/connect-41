@@ -32,6 +32,7 @@ export function NovaPendencia({
   lancamento,
   abertoDeInicio = false,
   setores,
+  setorPadrao,
 }: {
   empresas: { id: string; nome: string }[];
   empresaPadrao?: string;
@@ -42,6 +43,8 @@ export function NovaPendencia({
    * ao cliente). Sem a lista é a tela do BPO, que pede pelo setor do módulo.
    */
   setores?: { code: string; label: string }[];
+  /** O setor que já vem escolhido: o de origem do Administrador e do Super Admin (Ajustes Gerais 6D, 02/12/2026). */
+  setorPadrao?: string | null;
 }) {
   const deOutrosSetores = !!setores && setores.length > 0;
   const router = useRouter();
@@ -98,7 +101,7 @@ export function NovaPendencia({
             {setores && setores.length === 1 && <input type="hidden" name="sectorCode" value={setores[0]!.code} />}
             {setores && setores.length > 1 && (
               <CampoForm label="Setor que pede" htmlFor="pendencia-setor" required dica="O cliente vê de qual setor veio o pedido.">
-                <Select id="pendencia-setor" name="sectorCode" defaultValue="" required>
+                <Select id="pendencia-setor" name="sectorCode" defaultValue={setorPadrao && setores.some((s) => s.code === setorPadrao) ? setorPadrao : ""} required>
                   <option value="" disabled>
                     Escolha o setor
                   </option>

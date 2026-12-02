@@ -6,6 +6,7 @@ import { HandoffForm } from "@/components/transferencias/HandoffForm";
 import { criarHandoff } from "../actions";
 import { buscarEntidades } from "@/app/(app)/busca-actions";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
+import { setorDeOrigemAtivo } from "@/lib/auth/setorDeOrigemServidor";
 import { scopedCompanyWhere, scopedPersonWhere } from "@/lib/auth/scope";
 import { getSectorMaps } from "@/lib/sectors";
 import { getSectorUsers } from "@/lib/sectorUsers";
@@ -30,7 +31,7 @@ export default async function NovoHandoffPage({
   if (!canCreate) notFound();
 
   const prisma = getPrisma();
-  const [{ options: allSectorOptions, colors: sectorColors }, usos] = await Promise.all([
+  const [{ options: allSectorOptions, colors: sectorColors }, usos, origem] = await Promise.all([
     getSectorMaps(ctx.tenantId),
     // Quantas vezes cada modelo foi usado no escritório: os mais usados abrem
     // a lista de assuntos (10/11/2026).
@@ -39,10 +40,17 @@ export default async function NovoHandoffPage({
       where: { tenantId: ctx.tenantId, templateKey: { not: null } },
       _count: { _all: true },
     }),
+    setorDeOrigemAtivo(ctx),
   ]);
-  const fromSectorOptions = isFullWrite(ctx.role)
-    ? allSectorOptions
-    : allSectorOptions.filter((s) => ctx.sectors.includes(s.value));
+  // O Administrador e o Super Admin pedem pelo setor de origem, fixo
+  // (02/12/2026, Ajustes Gerais 6D): antes era o setor em que estavam
+  // navegando, e a transferência ia para a coordenação errada. Sem setor de
+  // origem (ou visitando outro escritório), o seletor de todos, como antes.
+  const fromSectorOptions = origem
+    ? allSectorOptions.filter((s) => s.value === origem)
+    : isFullWrite(ctx.role)
+      ? allSectorOptions
+      : allSectorOptions.filter((s) => ctx.sectors.includes(s.value));
 
   if (fromSectorOptions.length === 0) notFound();
 

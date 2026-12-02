@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth/activeSector";
 import { RENOVACAO_COOKIE, accessCookieOptions } from "@/lib/auth/cookies";
 import { identidadeNoEscritorio } from "@/lib/auth/trocaDeEscritorio";
+import { HEADER_SETOR_DE_ORIGEM } from "@/lib/auth/setorDeOrigem";
 import { ehHostDoSite } from "@/lib/site/host";
 import {
   COOKIE_DE_ENTRADA,
@@ -151,6 +152,7 @@ const IDENTITY_HEADERS = [
   "x-user-role",
   "x-user-sectors",
   "x-home-tenant-id",
+  HEADER_SETOR_DE_ORIGEM,
   // Setor ativo é só filtro de visão, não permissão — mas ainda assim não pode
   // vir do cliente: quem o define é este proxy, a partir do host e do cookie.
   HEADER_SETOR_ATIVO,
@@ -204,6 +206,10 @@ function applyIdentityHeaders(headers: Headers, payload: AccessTokenPayload, req
   headers.set("x-user-role", payload.role);
   headers.set("x-user-sectors", efetiva.sectors.join(","));
   headers.set("x-home-tenant-id", payload.tenantId);
+  // O setor de origem só vale no escritório de origem (Ajustes Gerais 6D,
+  // 02/12/2026): visitando outro, o código pode nem existir lá, e a pessoa
+  // escolhe o setor como sempre.
+  if (payload.originSector && efetiva.tenantId === payload.tenantId) headers.set(HEADER_SETOR_DE_ORIGEM, payload.originSector);
 
   // Candidato a setor ativo — o subdomínio ganha do cookie, para link
   // compartilhado abrir no setor certo em vez do último que o destinatário
