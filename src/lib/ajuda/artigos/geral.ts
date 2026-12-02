@@ -1185,6 +1185,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "A lista mostra os chamados que você pode ver, com o total no alto.",
           "Use a busca para achar um chamado. Quando aparece a escolha “Buscar em”, dá para procurar pelo chamado, por quem abriu, pelo setor solicitante ou pelo responsável.",
           "Quem atende pode clicar em “Atribuídos a mim” para ver só os seus.",
+          "Para encerrar, quem atende usa o seletor de situação: “Resolver o chamado” pede a solução e a confirmação da categoria (não resolve em “A classificar”); “Cancelar o chamado” pede o motivo. Quem pediu vê a solução ou o motivo no chamado.",
+          "Quem pediu pode escrever no chamado em qualquer situação aberta, para acrescentar informação, sem esperar a equipe perguntar.",
           "Clique no chamado para abrir o atendimento, com a conversa, o prazo e as informações do pedido.",
         ],
       },

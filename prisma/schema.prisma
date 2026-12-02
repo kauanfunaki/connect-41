@@ -828,6 +828,13 @@ model HelpdeskTicket {
   /// O último retorno que espera a decisão de quem atende ("nao_testou" ou
   /// "outro"); nulo quando não há retorno pendente.
   testFeedback String? @db.VarChar(20)
+  /// A categoria com que o chamado abriu — a da triagem ou a que quem pediu
+  /// confirmou (02/12/2026, funcionalidade-980). Fica, para medir o acerto.
+  openingCategoryId String?
+  /// A categoria confirmada ao resolver; os indicadores usam esta.
+  closingCategoryId String?
+  /// A solução, ao resolver, ou o motivo, ao cancelar (obrigatórios desde 02/12/2026).
+  closingNote String? @db.Text
   tenant Tenant @relation(fields: [tenantId], references: [id])
   draft HelpdeskDraft @relation(fields: [tenantId, draftId], references: [tenantId, id])
   category HelpdeskCategory @relation(fields: [tenantId, categoryId], references: [tenantId, id])
