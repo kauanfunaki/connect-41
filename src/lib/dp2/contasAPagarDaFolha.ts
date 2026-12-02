@@ -17,7 +17,8 @@
 import { r2 } from "@/lib/rescisao/constantes";
 import { feriadosNacionais } from "./calendario";
 
-export type TipoDaContaDaFolha = "LIQUIDOS" | "DARF" | "FGTS" | "PIS";
+/** DAE: o Simples Doméstico (funcionalidade-777), que no doméstico substitui o DARF e a guia do FGTS. */
+export type TipoDaContaDaFolha = "LIQUIDOS" | "DARF" | "FGTS" | "PIS" | "DAE";
 
 export type ContaDaFolha = {
   tipo: TipoDaContaDaFolha;
@@ -64,7 +65,7 @@ export function antecipadoAoDiaUtil(ano: number, mes: number, dia: number): stri
 }
 
 /** As contas a pagar da competência mensal `ano`/`mes`; as de valor zero ficam de fora. */
-export function contasDaFolha(e: { ano: number; mes: number; liquido: number; inssARecolher: number; irrfARecolher: number; pisARecolher: number; fgts: number }): ContaDaFolha[] {
+export function contasDaFolha(e: { ano: number; mes: number; liquido: number; inssARecolher: number; irrfARecolher: number; pisARecolher: number; fgts: number; dae?: number }): ContaDaFolha[] {
   const [anoSeg, mesSeg] = e.mes === 12 ? [e.ano + 1, 1] : [e.ano, e.mes + 1];
   const ref = `${String(e.mes).padStart(2, "0")}/${e.ano}`;
   const prefixo = `DP2 ${e.ano}-${String(e.mes).padStart(2, "0")}`;
@@ -74,6 +75,8 @@ export function contasDaFolha(e: { ano: number; mes: number; liquido: number; in
     { tipo: "DARF", chave: `${prefixo} DARF`, descricao: `Folha ${ref} — DARF da DCTFWeb (INSS ${e.inssARecolher.toFixed(2).replace(".", ",")} + IRRF ${e.irrfARecolher.toFixed(2).replace(".", ",")})`, valor: darf, vencimento: antecipadoAoDiaUtil(anoSeg, mesSeg, 20), credor: RECEITA_FEDERAL, categoria: /inss|previd|encargos? sociais|encargos? (sobre|da) folha|dctf/i },
     { tipo: "FGTS", chave: `${prefixo} FGTS`, descricao: `Folha ${ref} — FGTS Digital (GFD)`, valor: r2(e.fgts), vencimento: antecipadoAoDiaUtil(anoSeg, mesSeg, 20), credor: CAIXA_FGTS, categoria: /fgts/i },
     { tipo: "PIS", chave: `${prefixo} PIS`, descricao: `Folha ${ref} — DARF do PIS sobre a folha (8301)`, valor: r2(e.pisARecolher), vencimento: antecipadoAoDiaUtil(anoSeg, mesSeg, 25), credor: RECEITA_FEDERAL, categoria: /pis/i },
+    // Empregado doméstico (LC 150/2015, art. 35): o DAE vence no dia 7, antecipado se não for dia útil.
+    { tipo: "DAE", chave: `${prefixo} DAE`, descricao: `Folha ${ref} — DAE do Simples Doméstico (INSS, GILRAT, FGTS, indenização compensatória e IRRF)`, valor: r2(e.dae ?? 0), vencimento: antecipadoAoDiaUtil(anoSeg, mesSeg, 7), credor: RECEITA_FEDERAL, categoria: /dom[eé]stic|inss|previd|encargos? sociais|encargos? (sobre|da) folha/i },
   ];
   return contas.filter((c) => c.valor > 0);
 }

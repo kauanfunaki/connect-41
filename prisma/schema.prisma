@@ -2833,6 +2833,7 @@ model Person {
   terminations         Termination[]
   payrollEntries       PayrollEntry[]
   dp2Vinculo           Dp2Vinculo?
+  dp2Consignados Dp2Consignado[]
   dp2Eventos           Dp2Evento[]
   dp2RubricasFixas     Dp2RubricaFixa[]
   dp2Totalizadores     Dp2TotalizadorEsocial[]
@@ -7142,6 +7143,9 @@ model Dp2Rubrica {
   codIncCP        String?  @db.VarChar(2)
   codIncIRRF      String?  @db.VarChar(2)
   codIncFGTS      String?  @db.VarChar(2)
+  /// A base de cálculo do escritório, quando a rubrica se lança em % sobre ela
+  /// (lancamento "PERCENTUAL", funcionalidade-862).
+  baseDeCalculoId String?  @db.VarChar(36)
   ativa           Boolean  @default(true)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -14837,4 +14841,50 @@ model HonorarioAcessoriasOperacao {
 
   @@index([tenantId, iniciadaEm])
   @@map("hon_acessorias_operacoes")
+}
+
+/// Empréstimo consignado do colaborador (01/12/2026, funcionalidade-750): o
+/// contrato do Crédito do Trabalhador (eConsignado) que desconta na folha
+/// (src/lib/dp2/consignado.ts).
+model Dp2Consignado {
+  id               String   @id @default(uuid())
+  tenantId         String
+  companyId        String
+  personId         String
+  /// Código do banco (COMPE), 3 dígitos: o instFinanc do descFolha no eSocial.
+  instituicao      String   @db.VarChar(3)
+  nomeDaInstituicao String  @db.VarChar(80)
+  contrato         String   @db.VarChar(40)
+  valorParcela     Decimal  @db.Decimal(12, 2)
+  parcelas         Int
+  /// "AAAA-MM": o mês da 1ª parcela.
+  primeira         String   @db.VarChar(7)
+  encerrado        Boolean  @default(false)
+  criadoPorId      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, personId, contrato])
+  @@index([tenantId, companyId])
+  @@map("dp2_consignados")
+}
+
+/// Base de cálculo personalizada do escritório (01/12/2026, funcionalidade-862):
+/// a soma (e subtração) de rubricas do holerite, para calcular sobre ela uma
+/// rubrica em percentual (src/lib/dp2/basesDeCalculo.ts).
+model Dp2BaseDeCalculo {
+  id        String   @id @default(uuid())
+  tenantId  String
+  codigo    String   @db.VarChar(10)
+  nome      String   @db.VarChar(120)
+  /// [{ codigo: "010" | "PROVENTOS" | "DESCONTOS", sinal: 1 | -1 }]
+  termos    Json
+  criadoPorId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, codigo])
+  @@map("dp2_bases_de_calculo")
 }

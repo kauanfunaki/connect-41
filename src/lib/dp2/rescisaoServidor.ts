@@ -2,6 +2,7 @@
 // cálculo de uma pessoa a partir das entradas da tela (o mesmo para mostrar,
 // gravar e gerar o S-2299).
 
+import { consignadosNaRescisao } from "./consignadoServidor";
 import { afastamentosDosXml } from "./afastamentos";
 import { avisoDeEstabilidade } from "./doencaEmAcidente";
 import type { MotivoCanonico } from "@/lib/rescisao/motivos";
@@ -73,6 +74,8 @@ export async function calcularRescisaoDaPessoa(
     decimoAdiantado: e.adiantado,
     tabelas: tab.tabelas,
     mediaDoIntermitente,
+    // Consignado (funcionalidade-750): o saldo devedor no mês do desligamento.
+    consignados: await consignadosNaRescisao(tenantId, pessoa.id, e.desligamento),
   });
   // Estabilidade do acidente do trabalho (funcionalidade-864): o aviso vai com os alertas do cálculo.
   const s2230 = await getPrisma().dp2EventoEsocial.findMany({

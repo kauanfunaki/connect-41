@@ -5,6 +5,7 @@
 
 import { tomadorNoMes, type TipoDeAlocacao } from "../alocacao";
 import { afastamentosDosXml } from "../afastamentos";
+import { consignadosNaRescisao } from "../consignadoServidor";
 import { lotacaoDoTomador } from "./leiaute";
 import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
@@ -63,10 +64,54 @@ export const SITUACOES_ABERTAS = ["PENDENCIA", "PRONTO"] as const;
 export async function empregadorDaEmpresa(tenantId: string, companyId: string, iniValid: string): Promise<EmpregadorEsocial | null> {
   const c = await getPrisma().company.findFirst({
     where: { id: companyId, tenantId },
-    select: { name: true, displayName: true, cnpj: true, taxRegimeKind: true, cnaePrincipal: true, dp2Config: true },
+    select: {
+      name: true,
+      displayName: true,
+      cnpj: true,
+      taxRegimeKind: true,
+      cnaePrincipal: true,
+      dp2Config: true,
+      kind: true,
+      cpf: true,
+      addressStreet: true,
+      addressNumber: true,
+      addressComplement: true,
+      neighborhood: true,
+      zipCode: true,
+      codMunicipioIbge: true,
+      stateCode: true,
+    },
   });
   if (!c) return null;
   const cfg = c.dp2Config;
+  // Empregador doméstico (funcionalidade-777): pessoa física com empregado doméstico (categoria 104).
+  const domestico =
+    c.kind === "PESSOA_FISICA" &&
+    (await getPrisma().dp2Vinculo.count({ where: { categoria: "104", person: { tenantId, currentCompanyId: companyId } } })) > 0;
+  if (domestico) {
+    return {
+      cnpj: (c.cpf ?? "").replace(/\D/g, ""),
+      nome: nomeExibicao(c),
+      // Tabela 08: 21 (pessoa física) ou 22 (segurado especial), escolhido na Configuração.
+      classTrib: cfg?.classTrib === "22" ? "22" : "21",
+      cnae: null,
+      ratAliquota: 0.8,
+      fap: 1,
+      fpas: "868",
+      codTercs: "0000",
+      iniValid,
+      domestico: true,
+      enderecoDomestico: {
+        logradouro: c.addressStreet,
+        numero: c.addressNumber,
+        complemento: c.addressComplement,
+        bairro: c.neighborhood,
+        cep: c.zipCode,
+        codMunic: c.codMunicipioIbge,
+        uf: c.stateCode,
+      },
+    };
+  }
   return {
     cnpj: c.cnpj ?? "",
     nome: nomeExibicao(c),
@@ -80,7 +125,7 @@ export async function empregadorDaEmpresa(tenantId: string, companyId: string, i
   };
 }
 
-async function guardar(tenantId: string, companyId: string, competenciaId: string | null, userId: string, eventos: EventoGerado[]) {
+export async function guardar(tenantId: string, companyId: string, competenciaId: string | null, userId: string, eventos: EventoGerado[]) {
   const prisma = getPrisma();
   await prisma.$transaction(async (tx) => {
     for (const ev of eventos) {
@@ -116,7 +161,8 @@ export async function gerarTabelas(tenantId: string, companyId: string, iniValid
   await garantirRubricas(tenantId);
   const rubricas = await getPrisma().dp2Rubrica.findMany({ where: { tenantId, ativa: true }, orderBy: { codigo: "asc" } });
   const novoId = geradorDeId(empregador.cnpj || "0", new Date());
-  const eventos: EventoGerado[] = [eventoS1000(empregador, novoId), eventoS1005(empregador, novoId), eventoS1020(empregador, novoId)];
+  // O empregador doméstico não tem estabelecimento (S-1005): o eSocial usa o CAEPF do CPF (funcionalidade-777).
+  const eventos: EventoGerado[] = [eventoS1000(empregador, novoId), ...(empregador.domestico ? [] : [eventoS1005(empregador, novoId)]), eventoS1020(empregador, novoId)];
   // Uma lotação por tomador da cessão de mão de obra ou do trabalho temporário (funcionalidade-772).
   const tomadores = new Map<string, string>();
   for (const al of await getPrisma().dp2Alocacao.findMany({ where: { tenantId, companyId }, orderBy: { inicio: "asc" }, select: { tomadorCnpj: true, tomadorNome: true } })) {
@@ -252,6 +298,7 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
       referencia: i.referencia,
       valor: i.valor,
       quantidade: /^\d+([.,]\d+)?\s*(h|dias?)$/.test(i.referencia) ? Number(i.referencia.replace(/[^\d,.]/g, "").replace(",", ".")) : null,
+      ...(i.descFolha ? { descFolha: i.descFolha } : {}),
     }));
     const t = {
       personId: c.person.id,
@@ -357,7 +404,7 @@ type Resultado = { ok: true; total: number; prontos: number; comPendencia: numbe
 
 const SEM_VINCULO_NAO = "Sócio, autônomo e estagiário não têm esse evento: o início é o S-2300 e o término, o S-2399.";
 
-async function doVinculo(tenantId: string, personId: string, iniValid: string) {
+export async function doVinculo(tenantId: string, personId: string, iniValid: string) {
   const r = await trabalhadorCompleto(tenantId, personId);
   if (!r) return null;
   const empregador = await empregadorDaEmpresa(tenantId, r.companyId, iniValid);
@@ -535,12 +582,13 @@ export async function gerarDesligamento(tenantId: string, personId: string, d: P
     saldoFgts: d.saldoFgts,
     decimoAdiantado: d.adiantado,
     tabelas: tab.tabelas,
+    consignados: await consignadosNaRescisao(tenantId, personId, d.data),
   });
   const verbas = calc.linhas
     .filter((l) => l.valor > 0 && l.chave !== "fgts_multa")
     .map((l) => {
       const papel = l.chave === "aviso_previo" && l.tipo === "DESCONTO" ? "AVISO_DESCONTO" : PAPEL_DA_VERBA[l.chave];
-      return { codigo: (papel && codigoDoPapel.get(papel)) || "", valor: l.valor };
+      return { codigo: (papel && codigoDoPapel.get(papel)) || "", valor: l.valor, ...(l.descFolha ? { descFolha: l.descFolha } : {}) };
     })
     .filter((x) => x.codigo);
   const indenizado = d.aviso === "INDENIZADO";

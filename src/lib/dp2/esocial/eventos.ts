@@ -55,6 +55,15 @@ export type EmpregadorEsocial = {
   codTercs: string | null;
   /** "AAAA-MM": desde quando as tabelas valem. */
   iniValid: string;
+  /**
+   * Empregador doméstico (01/12/2026, funcionalidade-777): pessoa física com
+   * empregado doméstico (categoria 104). O `cnpj` guarda então o CPF; os
+   * eventos saem com tpInsc 2, o estabelecimento pelo CAEPF (os 9 primeiros
+   * dígitos do CPF + 00000), a lotação tipo 24 (FPAS 868) e o indGuia 1 (DAE).
+   */
+  domestico?: boolean;
+  /** O endereço do local de trabalho do doméstico (localTempDom do S-2200). */
+  enderecoDomestico?: { logradouro: string | null; numero: string | null; complemento: string | null; bairro: string | null; cep: string | null; codMunic: string | null; uf: string | null } | null;
 };
 
 export type RubricaEsocial = {
@@ -71,7 +80,15 @@ export type RubricaEsocial = {
   codIncFGTS: string | null;
 };
 
-export type ItemDaRemuneracao = { codigo: string; tipo: string; referencia: string; valor: number; quantidade: number | null };
+export type ItemDaRemuneracao = {
+  codigo: string;
+  tipo: string;
+  referencia: string;
+  valor: number;
+  quantidade: number | null;
+  /** Consignado do Crédito do Trabalhador (funcionalidade-750): o grupo descFolha, tpDesc 1. */
+  descFolha?: { instFinanc: string; nrDoc: string };
+};
 
 export type TrabalhadorEsocial = {
   personId: string;
@@ -176,8 +193,19 @@ const TIPO_DA_RUBRICA: Record<RubricaEsocial["tipo"], string> = { PROVENTO: "1",
 // ─── Montagem comum ─────────────────────────────────────────────────────────
 
 export function ideEmpregador(cnpj: string): No | null {
+  // Pessoa física (o empregador doméstico, funcionalidade-777): o CPF inteiro.
+  if (digitos(cnpj).length === 11) return el("ideEmpregador", [el("tpInsc", "2"), el("nrInsc", digitos(cnpj))]);
   return el("ideEmpregador", [el("tpInsc", "1"), el("nrInsc", raizDoCnpj(cnpj))]);
 }
+
+/** O estabelecimento do S-1200 (ideEstabLot): o CNPJ, ou o CAEPF do empregador doméstico (CPF com 9 dígitos + 00000). */
+export function estabDoEmpregador(e: Pick<EmpregadorEsocial, "cnpj" | "domestico">): { tpInsc: string; nrInsc: string } {
+  if (e.domestico) return { tpInsc: "3", nrInsc: `${digitos(e.cnpj).slice(0, 9)}00000` };
+  return { tpInsc: "1", nrInsc: digitos(e.cnpj) };
+}
+
+/** indGuia 1 (DAE) nos periódicos e no desligamento do empregador doméstico. */
+export const indGuiaDoEmpregador = (e: Pick<EmpregadorEsocial, "domestico">) => el("indGuia", e.domestico ? "1" : null);
 
 function ideEventoDeTabela(): No | null {
   return el("ideEvento", [el("tpAmb", AMBIENTE), el("procEmi", PROCESSO_DE_EMISSAO), el("verProc", VERSAO_DO_PROCESSO)]);
@@ -189,6 +217,10 @@ export function envelope(tipo: TipoDeEvento, id: string, corpo: (No | null)[]): 
 
 export function pendenciasDoEmpregador(e: EmpregadorEsocial): Pendencia[] {
   const p: Pendencia[] = [];
+  if (e.domestico) {
+    if (!cpfValido(e.cnpj)) p.push({ onde: "empresa", texto: "CPF do empregador doméstico inválido ou ausente no cadastro.", link: null, bloqueia: true });
+    return p;
+  }
   if (!cnpjValido(e.cnpj)) p.push({ onde: "empresa", texto: "CNPJ da empresa inválido ou ausente no cadastro.", link: null, bloqueia: true });
   return p;
 }
@@ -241,6 +273,21 @@ export function eventoS1005(e: EmpregadorEsocial, novoId: GeradorDeId): EventoGe
 export function eventoS1020(e: EmpregadorEsocial, novoId: GeradorDeId, tomador?: { cnpj: string; nome: string }): EventoGerado {
   const pendencias = pendenciasDoEmpregador(e);
   const codLotacao = tomador ? lotacaoDoTomador(tomador.cnpj) : LOTACAO_PADRAO;
+  if (e.domestico && !tomador) {
+    // Empregador doméstico (Tabela 10, tipo 24; Tabela 04, FPAS 868): sem inscrição da lotação.
+    const idDom = novoId();
+    const xmlDom = envelope("S-1020", idDom, [
+      ideEventoDeTabela(),
+      ideEmpregador(e.cnpj),
+      el("infoLotacao", [
+        el("inclusao", [
+          el("ideLotacao", [el("codLotacao", codLotacao), el("iniValid", e.iniValid)]),
+          el("dadosLotacao", [el("tpLotacao", "24"), el("fpasLotacao", [el("fpas", "868"), el("codTercs", "0000")])]),
+        ]),
+      ]),
+    ]);
+    return { tipo: "S-1020", referencia: LOTACAO_PADRAO, personId: null, idEvento: idDom, xml: xmlDom, pendencias };
+  }
   if (!/^\d{3}$/.test(e.fpas ?? "")) pendencias.push({ onde: "empresa", texto: "Código FPAS (3 dígitos) ausente: informe em Configuração da empresa.", link: "/dp2/configuracao", bloqueia: true });
   if (!/^\d{4}$/.test(e.codTercs ?? "")) pendencias.push({ onde: "empresa", texto: "Código de terceiros (4 dígitos) ausente: informe em Configuração da empresa.", link: "/dp2/configuracao", bloqueia: true });
   const id = novoId();
@@ -365,6 +412,7 @@ export function eventoS1200(e: EmpregadorEsocial, perApur: string, t: Trabalhado
       el("nrRecibo", retifica),
       el("indApuracao", apuracaoAnual(perApur) ? "2" : "1"),
       el("perApur", perApur),
+      indGuiaDoEmpregador(e),
       el("tpAmb", AMBIENTE),
       el("procEmi", PROCESSO_DE_EMISSAO),
       el("verProc", VERSAO_DO_PROCESSO),
@@ -387,8 +435,8 @@ export function eventoS1200(e: EmpregadorEsocial, perApur: string, t: Trabalhado
       el("codCateg", t.categoria),
       el("infoPerApur", [
         el("ideEstabLot", [
-          el("tpInsc", "1"),
-          el("nrInsc", digitos(e.cnpj)),
+          el("tpInsc", estabDoEmpregador(e).tpInsc),
+          el("nrInsc", estabDoEmpregador(e).nrInsc),
           el("codLotacao", t.codLotacao || LOTACAO_PADRAO),
           el("remunPerApur", [
             el("matricula", t.matricula),
@@ -399,6 +447,7 @@ export function eventoS1200(e: EmpregadorEsocial, perApur: string, t: Trabalhado
                 el("qtdRubr", i.quantidade !== null && i.quantidade > 0 ? decimal(i.quantidade) : null),
                 el("vrRubr", decimal(i.valor)),
                 el("indApurIR", "0"),
+                i.descFolha ? el("descFolha", [el("tpDesc", "1"), el("instFinanc", i.descFolha.instFinanc), el("nrDoc", i.descFolha.nrDoc)]) : null,
               ])
             ),
             // Empregado (categorias 1xx): o grau de exposição a agente nocivo, do contrato (aposentadoria especial).
@@ -418,7 +467,7 @@ export function eventoS1200(e: EmpregadorEsocial, perApur: string, t: Trabalhado
                 ...a.periodos.map((p) =>
                   el("idePeriodo", [
                     el("perRef", p.perRef),
-                    el("ideEstabLot", [el("tpInsc", "1"), el("nrInsc", digitos(e.cnpj)), el("codLotacao", LOTACAO_PADRAO), el("remunPerAnt", [el("matricula", t.matricula), ...remunDosItens(p.itens)])]),
+                    el("ideEstabLot", [el("tpInsc", estabDoEmpregador(e).tpInsc), el("nrInsc", estabDoEmpregador(e).nrInsc), el("codLotacao", LOTACAO_PADRAO), el("remunPerAnt", [el("matricula", t.matricula), ...remunDosItens(p.itens)])]),
                   ])
                 ),
               ])
@@ -468,7 +517,7 @@ export function eventoS1210(e: EmpregadorEsocial, perApur: string, dtPgto: strin
       : null;
   const id = novoId();
   const xml = envelope("S-1210", id, [
-    el("ideEvento", [el("indRetif", retifica ? "2" : "1"), el("nrRecibo", retifica), el("perApur", perApur), el("tpAmb", AMBIENTE), el("procEmi", PROCESSO_DE_EMISSAO), el("verProc", VERSAO_DO_PROCESSO)]),
+    el("ideEvento", [el("indRetif", retifica ? "2" : "1"), el("nrRecibo", retifica), el("perApur", perApur), indGuiaDoEmpregador(e), el("tpAmb", AMBIENTE), el("procEmi", PROCESSO_DE_EMISSAO), el("verProc", VERSAO_DO_PROCESSO)]),
     ideEmpregador(e.cnpj),
     el("ideBenef", [
       el("cpfBenef", digitos(t.cpf)),
@@ -485,6 +534,7 @@ export function eventoS1299(e: EmpregadorEsocial, perApur: string, comRemuneraca
     el("ideEvento", [
       el("indApuracao", apuracaoAnual(perApur) ? "2" : "1"),
       el("perApur", perApur),
+      indGuiaDoEmpregador(e),
       el("tpAmb", AMBIENTE),
       el("procEmi", PROCESSO_DE_EMISSAO),
       el("verProc", VERSAO_DO_PROCESSO),
@@ -504,6 +554,7 @@ export function eventoS1298(e: EmpregadorEsocial, perApur: string, novoId: Gerad
     el("ideEvento", [
       el("indApuracao", apuracaoAnual(perApur) ? "2" : "1"),
       el("perApur", perApur),
+      indGuiaDoEmpregador(e),
       el("tpAmb", AMBIENTE),
       el("procEmi", PROCESSO_DE_EMISSAO),
       el("verProc", VERSAO_DO_PROCESSO),

@@ -1,3 +1,4 @@
+import { ImportarColaboradores } from "@/components/dp2/ImportarColaboradores";
 import Link from "next/link";
 import { NOME_DA_ALOCACAO, rotuloDoTomador, type TipoDeAlocacao } from "@/lib/dp2/alocacao";
 import { situacaoDoCa } from "@/lib/dp2/sst";
@@ -9,6 +10,7 @@ import { Selo } from "@/components/ui/Selo";
 import { Aviso } from "@/components/ui/Aviso";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { hojeIso as hojeIsoDoEscritorio } from "@/lib/datas/calendario";
+import { Consignados } from "@/components/dp2/Consignados";
 import { vencimentoDoDependente, type CustoSimulado, type SituacaoDoVencimento } from "@/lib/dp2/utilitarios";
 import { simularCusto } from "@/lib/dp2/simuladorServidor";
 import type { Insalubridade } from "@/lib/dp2/mensal";
@@ -28,7 +30,7 @@ import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
 import { formatCalendarDate, formatCpf } from "@/lib/format";
 import { colaboradoresDaEmpresa, listarRubricas } from "@/lib/dp2/servidor";
 import { RubricasFixasDoContrato } from "@/components/dp2/RubricasFixasDoContrato";
-import { regraDeLancamento } from "@/lib/dp2/rubricas";
+import { regraDeLancamento, unidadeDoLancamento } from "@/lib/dp2/rubricas";
 import { relatorioDeTransparencia, salarioMensalDoContrato, LIMITE_DA_LEI } from "@/lib/dp2/transparenciaSalarial";
 import { horasDoHorario } from "@/lib/dp2/horarios";
 import { abrirTelaDeEmpresaDoDp2, brl, mesAtual } from "@/lib/dp2/tela";
@@ -117,7 +119,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
     .map((r) => ({
       id: r.id,
       rotulo: `${r.codigo} · ${r.nome}`,
-      unidade: regraDeLancamento(r).porQuantidade ? (r.lancamento === "DIAS" ? ("dias" as const) : ("horas" as const)) : null,
+      unidade: unidadeDoLancamento(r),
     }));
   // O CNPJ vai para o Assinador escolher o certificado e montar a consulta ao eSocial.
   const cnpjDaEmpresa = cadastroDaEmpresa?.kind === "PESSOA_FISICA" ? null : (cadastroDaEmpresa?.cnpj ?? null);
@@ -1619,6 +1621,8 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
+      <Consignados tenantId={tela.tenantId} companyId={tela.empresa.id} podeAgir={tela.podeAgir} pessoas={pessoas.filter((p) => p.dp2Vinculo && p.active && !p.dismissalDate).map((p) => ({ id: p.id, name: p.name }))} hoje={hojeIsoDoEscritorio()} />
+
       {tela.podeGerir && pessoas.length > 1 && (
         <Secao
           titulo="Unificar cadastros duplicados"
@@ -1800,6 +1804,8 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           </div>
         </Secao>
       )}
+
+      {tela.podeAgir && <ImportarColaboradores companyId={tela.empresa.id} />}
 
       {pessoas.length > 0 && (
         <Secao

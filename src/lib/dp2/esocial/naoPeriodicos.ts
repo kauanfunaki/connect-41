@@ -11,7 +11,7 @@
 import { el, decimal, type No } from "./xml";
 import { cnpjValido, cpfValido, digitos } from "./documentos";
 import { AMBIENTE, LOTACAO_PADRAO, PROCESSO_DE_EMISSAO, TABELA_DE_RUBRICAS, VERSAO_DO_PROCESSO } from "./leiaute";
-import { envelope, ideEmpregador, pendenciasDoEmpregador, type EmpregadorEsocial, type EventoGerado, type GeradorDeId, type Pendencia } from "./eventos";
+import { envelope, estabDoEmpregador, ideEmpregador, pendenciasDoEmpregador, type EmpregadorEsocial, type EventoGerado, type GeradorDeId, type Pendencia } from "./eventos";
 import { horasSemanais, type DadosEsocialDoVinculo } from "./cadastro";
 import type { MotivoCanonico } from "@/lib/rescisao/motivos";
 
@@ -42,8 +42,8 @@ export type TrabalhadorCompleto = {
 export type SindicatoDoVinculo = { cnpj: string | null; mesDataBase: number | null };
 
 /** `retifica`: o recibo do evento aceito que este retifica (indRetif 2). */
-export const ideEventoNaoPeriodico = (retifica: string | null = null) =>
-  el("ideEvento", [el("indRetif", retifica ? "2" : "1"), el("nrRecibo", retifica), el("tpAmb", AMBIENTE), el("procEmi", PROCESSO_DE_EMISSAO), el("verProc", VERSAO_DO_PROCESSO)]);
+export const ideEventoNaoPeriodico = (retifica: string | null = null, guiaDae = false) =>
+  el("ideEvento", [el("indRetif", retifica ? "2" : "1"), el("nrRecibo", retifica), el("indGuia", guiaDae ? "1" : null), el("tpAmb", AMBIENTE), el("procEmi", PROCESSO_DE_EMISSAO), el("verProc", VERSAO_DO_PROCESSO)]);
 
 const ideVinculo = (t: { cpf: string | null; matricula: string | null }) => el("ideVinculo", [el("cpfTrab", digitos(t.cpf)), el("matricula", t.matricula)]);
 
@@ -91,8 +91,20 @@ function infoCeletista(t: TrabalhadorCompleto, sindicato: SindicatoDoVinculo, co
   ]);
 }
 
-function infoContrato(t: TrabalhadorCompleto, cnpjEstab: string): No | null {
+function infoContrato(t: TrabalhadorCompleto, cnpjEstab: string, domestico: EmpregadorEsocial["enderecoDomestico"] = null, ehDomestico = false): No | null {
   const d = t.dados;
+  // Doméstico (funcionalidade-777): o endereço onde trabalha (localTempDom), não o estabelecimento.
+  const local = ehDomestico
+    ? el("localTempDom", [
+        el("dscLograd", domestico?.logradouro?.slice(0, 100)),
+        el("nrLograd", domestico?.numero?.slice(0, 10) || "S/N"),
+        el("complemento", domestico?.complemento?.slice(0, 30)),
+        el("bairro", domestico?.bairro?.slice(0, 90)),
+        el("cep", digitos(domestico?.cep)),
+        el("codMunic", domestico?.codMunic),
+        el("uf", domestico?.uf),
+      ])
+    : el("localTrabGeral", [el("tpInsc", "1"), el("nrInsc", digitos(cnpjEstab))]);
   return el("infoContrato", [
     el("nmCargo", t.nomeDoCargo?.slice(0, 100)),
     el("CBOCargo", d.cbo),
@@ -101,7 +113,7 @@ function infoContrato(t: TrabalhadorCompleto, cnpjEstab: string): No | null {
     el("codCateg", t.categoria),
     el("remuneracao", [el("vrSalFx", decimal(t.salario)), el("undSalFixo", t.tipoSalario === "HORISTA" ? "1" : "5"), el("dscSalVar", d.remuneracaoVariavel?.slice(0, 999))]),
     el("duracao", [el("tpContr", d.tipoContrato ?? "1"), el("dtTerm", d.tipoContrato === "2" ? d.dataTermino : null)]),
-    el("localTrabalho", [el("localTrabGeral", [el("tpInsc", "1"), el("nrInsc", digitos(cnpjEstab))])]),
+    el("localTrabalho", [local]),
     el("horContratual", [
       el("qtdHrsSem", decimal(horasSemanais(t.horasMensais))),
       el("tpJornada", d.tipoJornada),
@@ -179,6 +191,12 @@ export type SucessaoDoVinculo = { cnpjAnterior: string | null; matriculaAnterior
 
 export function eventoS2200(e: EmpregadorEsocial, t: TrabalhadorCompleto, sindicato: SindicatoDoVinculo, novoId: GeradorDeId, sucessao: SucessaoDoVinculo | null = null): EventoGerado {
   const pendencias = [...pendenciasDoEmpregador(e), ...pendenciasDoVinculo(t), ...pendenciasDoContrato(t, sindicato), ...pendenciasPessoais(t)];
+  if (e.domestico) {
+    const end = e.enderecoDomestico;
+    if (!end?.logradouro || digitos(end.cep).length !== 8 || !/^\d{7}$/.test(end.codMunic ?? "") || !end.uf) {
+      pendencias.push(falta("empresa", "Empregador doméstico: endereço do local de trabalho incompleto no cadastro (logradouro, CEP, código IBGE do município e UF).", null));
+    }
+  }
   if (!t.admissao) pendencias.push(falta("colaborador", `${t.nome}: sem data de admissão no cadastro.`, linkDoCadastro(t.personId)));
   if (sucessao) {
     if (digitos(sucessao.cnpjAnterior).length !== 14) pendencias.push(falta("empresa", "A empresa de origem da transferência está sem CNPJ.", null));
@@ -196,7 +214,7 @@ export function eventoS2200(e: EmpregadorEsocial, t: TrabalhadorCompleto, sindic
       el("tpRegPrev", "1"),
       el("cadIni", "N"),
       el("infoRegimeTrab", [infoCeletista(t, sindicato, true, sucessao ? "2" : "1")]),
-      infoContrato(t, e.cnpj),
+      infoContrato(t, e.cnpj, e.enderecoDomestico, e.domestico),
       sucessao
         ? el("sucessaoVinc", [
             el("tpInsc", "1"),
@@ -239,7 +257,7 @@ export function eventoS2206(
       el("dscAlt", alteracao.descricao?.slice(0, 150)),
       el("vinculo", [el("tpRegPrev", "1")]),
       el("infoRegimeTrab", [infoCeletista(t, sindicato, false)]),
-      infoContrato(t, e.cnpj),
+      infoContrato(t, e.cnpj, e.enderecoDomestico, e.domestico),
     ]),
   ]);
   return { tipo: "S-2206", referencia: `${digitos(t.cpf) || t.nome} · ${alteracao.data ?? "sem data"}`, personId: t.personId, idEvento: id, xml, pendencias };
@@ -331,7 +349,8 @@ export const MOTIVO_DO_DESLIGAMENTO: Record<MotivoCanonico, string> = {
   ACORDO_MUTUO: "33",
 };
 
-export type VerbaRescisoria = { codigo: string; valor: number };
+/** `descFolha`: o contrato do consignado (funcionalidade-750), tpDesc 1. */
+export type VerbaRescisoria = { codigo: string; valor: number; descFolha?: { instFinanc: string; nrDoc: string } };
 
 export type Desligamento = {
   motivo: MotivoCanonico;
@@ -349,7 +368,7 @@ export function eventoS2299(e: EmpregadorEsocial, t: { personId: string; nome: s
   if (verbas.length === 0) pendencias.push(falta("colaborador", `${t.nome}: a rescisão não tem verbas calculadas.`, null));
   const id = novoId();
   const xml = envelope("S-2299", id, [
-    ideEventoNaoPeriodico(),
+    ideEventoNaoPeriodico(null, !!e.domestico),
     ideEmpregador(e.cnpj),
     ideVinculo(t),
     el("infoDeslig", [
@@ -363,10 +382,18 @@ export function eventoS2299(e: EmpregadorEsocial, t: { personId: string; nome: s
           el("ideDmDev", `RESC${d.data.replace(/-/g, "")}`),
           el("infoPerApur", [
             el("ideEstabLot", [
-              el("tpInsc", "1"),
-              el("nrInsc", digitos(e.cnpj)),
+              el("tpInsc", estabDoEmpregador(e).tpInsc),
+              el("nrInsc", estabDoEmpregador(e).nrInsc),
               el("codLotacao", LOTACAO_PADRAO),
-              ...verbas.map((v) => el("detVerbas", [el("codRubr", v.codigo), el("ideTabRubr", TABELA_DE_RUBRICAS), el("vrRubr", decimal(v.valor)), el("indApurIR", "0")])),
+              ...verbas.map((v) =>
+                el("detVerbas", [
+                  el("codRubr", v.codigo),
+                  el("ideTabRubr", TABELA_DE_RUBRICAS),
+                  el("vrRubr", decimal(v.valor)),
+                  el("indApurIR", "0"),
+                  v.descFolha ? el("descFolha", [el("tpDesc", "1"), el("instFinanc", v.descFolha.instFinanc), el("nrDoc", v.descFolha.nrDoc)]) : null,
+                ])
+              ),
             ]),
           ]),
         ]),
@@ -392,7 +419,7 @@ export function eventoS2299Transferencia(
   if (digitos(d.cnpjSucessora).length !== 14) pendencias.push(falta("empresa", "A empresa de destino da transferência está sem CNPJ.", null));
   const id = novoId();
   const xml = envelope("S-2299", id, [
-    ideEventoNaoPeriodico(),
+    ideEventoNaoPeriodico(null, !!e.domestico),
     ideEmpregador(e.cnpj),
     ideVinculo(t),
     el("infoDeslig", [
@@ -424,5 +451,6 @@ export const PAPEL_DA_VERBA: Record<string, string> = {
   inss_decimo: "INSS_DECIMO",
   irrf_decimo: "IRRF_DECIMO",
   decimo_adiantado: "DECIMO_ADIANTADO",
+  consignado: "CONSIGNADO",
   fgts: "FGTS",
 };

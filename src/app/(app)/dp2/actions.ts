@@ -363,7 +363,7 @@ export async function lancarEventoAction(_: EstadoDoDp2, fd: FormData): Promise<
 
   const quantidade = porQuantidade ? lerNumero(texto(fd, "quantidade")) : null;
   const valor = porQuantidade ? null : lerNumero(texto(fd, "valor"));
-  if (porQuantidade && (quantidade === null || quantidade <= 0)) return erro(`Informe ${rubrica.lancamento === "HORAS" ? "as horas" : "os dias"}.`);
+  if (porQuantidade && (quantidade === null || quantidade <= 0)) return erro(`Informe ${rubrica.lancamento === "HORAS" ? "as horas" : rubrica.lancamento === "PERCENTUAL" ? "o percentual" : "os dias"}.`);
   if (!porQuantidade && (valor === null || valor <= 0)) return erro("Informe o valor.");
 
   const evento = await prisma.dp2Evento.create({
@@ -3465,7 +3465,7 @@ export async function lancarContasAPagarAction(_: EstadoDoDp2, fd: FormData): Pr
     metadata: { criadas: r.criadas, atualizadas: r.atualizadas, jaPagas: r.jaPagas, semCategoria: r.semCategoria },
   });
   revalidatePath("/pagar");
-  const nome = { LIQUIDOS: "líquidos", DARF: "DARF", FGTS: "FGTS", PIS: "PIS" } as const;
+  const nome = { LIQUIDOS: "líquidos", DARF: "DARF", FGTS: "FGTS", PIS: "PIS", DAE: "DAE do doméstico" } as const;
   const lista = (t: (keyof typeof nome)[]) => t.map((x) => nome[x]).join(", ");
   const partes = [
     r.criadas.length ? `Lançadas: ${lista(r.criadas)}.` : "",

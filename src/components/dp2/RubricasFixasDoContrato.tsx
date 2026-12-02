@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import type { LinhaDaRubricaFixa } from "@/lib/dp2/rubricasFixas";
 
-export type RubricaParaFixar = { id: string; rotulo: string; unidade: "horas" | "dias" | null };
+export type RubricaParaFixar = { id: string; rotulo: string; unidade: "horas" | "dias" | "%" | null };
 
 type Linha = Required<LinhaDaRubricaFixa> & { chave: string };
 
@@ -55,7 +55,7 @@ export function RubricasFixasDoContrato({ rubricas, iniciais, mesPadrao }: { rub
                   ))}
                 </Select>
               </CampoForm>
-              <CampoForm label={porQuantidade ? (r?.unidade === "dias" ? "Dias" : "Horas") : "Valor"} htmlFor={`${l.chave}-quanto`}>
+              <CampoForm label={porQuantidade ? (r?.unidade === "dias" ? "Dias" : r?.unidade === "%" ? "% sobre a base" : "Horas") : "Valor"} htmlFor={`${l.chave}-quanto`}>
                 <Input
                   id={`${l.chave}-quanto`}
                   inputMode="decimal"
