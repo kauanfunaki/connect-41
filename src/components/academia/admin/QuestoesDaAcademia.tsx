@@ -22,6 +22,7 @@ import { salvarQuestaoAction } from "@/app/(app)/academia/actions";
 import { NIVEIS, ROTULO_DO_NIVEL, type Nivel } from "@/lib/academia/regras";
 import { MAXIMO_DE_ALTERNATIVAS, MINIMO_DE_ALTERNATIVAS, TAMANHO_DA_ALTERNATIVA, TAMANHO_DO_ENUNCIADO, letraDaAlternativa } from "@/lib/academia/logica";
 import type { QuestaoNaTela } from "@/lib/academia/tipos";
+import { MINIMO_DE_QUESTOES_POR_NIVEL, sorteadoEmTexto } from "@/lib/academia/saude";
 import { CampoDeImagem } from "./CampoDeImagem";
 import { AtivoNaLinha, AtivosPorNivel, FiltrosDoBanco, SEM_FILTRO, filtrar } from "./FiltrosDoBanco";
 
@@ -105,17 +106,18 @@ export function QuestoesDaAcademia({ questoes }: { questoes: QuestaoNaTela[] }) 
       ) : (
         <CascoDaTabela
           contagem={contarItens(visiveis.length, "questão", "questões")}
-          total={<AtivosPorNivel itens={questoes} />}
+          total={<AtivosPorNivel itens={questoes} minimo={MINIMO_DE_QUESTOES_POR_NIVEL} />}
           filtros={<FiltrosDoBanco filtro={filtro} onChange={setFiltro} feminino />}
           acoes={nova}
         >
           <TabelaNoDesktop padrao>
-            <table className="w-full min-w-[680px]">
+            <table className="w-full min-w-[760px]">
               <thead>
                 <tr className="border-b border-border">
                   <th scope="col" className="py-2 pr-3 w-24">Nível</th>
                   <th scope="col" className="py-2 pr-3">Enunciado</th>
                   <th scope="col" className="py-2 pr-3 w-20">Certa</th>
+                  <th scope="col" className="py-2 pr-3 w-24 text-center" title="Quantas rodadas de lógica serviram esta questão">Sorteado</th>
                   <th scope="col" className="py-2 pr-3 w-16">Ativa</th>
                   <th scope="col" className="py-2 pr-3 w-12"><span className="sr-only">Editar</span></th>
                 </tr>
@@ -131,6 +133,7 @@ export function QuestoesDaAcademia({ questoes }: { questoes: QuestaoNaTela[] }) 
                       </span>
                     </td>
                     <td className="py-1.5 pr-3 text-ui tabular-nums">{letraDaAlternativa(q.correta)} de {q.alternativas.length}</td>
+                    <td className="py-1.5 pr-3 text-center text-ui tabular-nums">{sorteadoEmTexto(q.sorteado)}</td>
                     <td className="py-1.5 pr-3">{ativa(q)}</td>
                     <td className="py-1.5 pr-3 text-right">
                       <IconButton title="Editar questão" onClick={() => setRascunho(doCadastro(q))}>
@@ -141,7 +144,7 @@ export function QuestoesDaAcademia({ questoes }: { questoes: QuestaoNaTela[] }) 
                 ))}
                 {visiveis.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="py-6 text-center text-ui text-fg-muted">Nenhuma questão neste filtro.</td>
+                    <td colSpan={6} className="py-6 text-center text-ui text-fg-muted">Nenhuma questão neste filtro.</td>
                   </tr>
                 )}
               </tbody>
@@ -155,6 +158,7 @@ export function QuestoesDaAcademia({ questoes }: { questoes: QuestaoNaTela[] }) 
                   {ativa(q)}
                 </div>
                 <p className="mt-1 line-clamp-2 text-ui text-fg-secondary">{q.enunciado}</p>
+                <p className="mt-1 text-helper text-fg-muted tabular-nums">Sorteada {sorteadoEmTexto(q.sorteado)}</p>
                 <Button size="sm" variant="secondary" className="mt-2 min-h-11" onClick={() => setRascunho(doCadastro(q))}>
                   <Pencil size={14} aria-hidden /> Editar
                 </Button>

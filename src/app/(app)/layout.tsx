@@ -221,9 +221,10 @@ export default async function AppLayout({
           })
       : Promise.resolve(0),
     // A sequência do desafio do dia (Academia, Fase 2, 11/11/2026): a chama do
-    // chapéu do topo. Uma leitura pelo índice; se falhar, o chapéu fica sem chama.
+    // chapéu do topo. Uma leitura pelo índice e os feriados do escritório (a
+    // sequência conta dias de trabalho, 7B); se falhar, o chapéu fica sem chama.
     academiaLigada && ctx.userId
-      ? sequenciaDaPessoa(ctx.userId)
+      ? sequenciaDaPessoa({ tenantId, userId: ctx.userId })
           .then((s) => s.atual)
           .catch((err) => {
             console.error("[layout] sequência da Academia", err);

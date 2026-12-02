@@ -211,7 +211,18 @@ export type MesDoHall = { mes: string; campeoes: CampeaoNaTela[] };
  */
 export type ParabensDeQuemOlha = { podeMandar: boolean; enviados: Record<string, string[]> };
 
-export type TextoNaTela ={ id: string; nivel: Nivel; conteudo: string; ativo: boolean; doHub: boolean; criadoEm: string };
+export type TextoNaTela = {
+  id: string;
+  nivel: Nivel;
+  conteudo: string;
+  ativo: boolean;
+  doHub: boolean;
+  criadoEm: string;
+  /** Quantas vezes saiu nas rodadas (7B). */
+  sorteado: number;
+  /** O PPM médio de quem terminou a rodada com ele, ou nulo (7B). */
+  mediaPpm: number | null;
+};
 export type QuestaoNaTela = {
   id: string;
   nivel: Nivel;
@@ -221,4 +232,6 @@ export type QuestaoNaTela = {
   correta: number;
   ativo: boolean;
   doHub: boolean;
+  /** Quantas rodadas de lógica a serviram (7B). */
+  sorteado: number;
 };

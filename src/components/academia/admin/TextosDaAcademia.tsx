@@ -19,6 +19,7 @@ import { useToast } from "@/components/ui/Toast";
 import { salvarTextoAction } from "@/app/(app)/academia/actions";
 import { NIVEIS, ROTULO_DO_NIVEL, type Nivel } from "@/lib/academia/regras";
 import type { TextoNaTela } from "@/lib/academia/tipos";
+import { MINIMO_DE_TEXTOS_POR_NIVEL, mediaEmTexto, sorteadoEmTexto } from "@/lib/academia/saude";
 import { AtivoNaLinha, AtivosPorNivel, FiltrosDoBanco, SEM_FILTRO, filtrar } from "./FiltrosDoBanco";
 
 type Rascunho = { id?: string; nivel: Nivel; conteudo: string; ativo: boolean };
@@ -86,16 +87,18 @@ export function TextosDaAcademia({ textos }: { textos: TextoNaTela[] }) {
       ) : (
         <CascoDaTabela
           contagem={contarItens(visiveis.length, "texto", "textos")}
-          total={<AtivosPorNivel itens={textos} />}
+          total={<AtivosPorNivel itens={textos} minimo={MINIMO_DE_TEXTOS_POR_NIVEL} />}
           filtros={<FiltrosDoBanco filtro={filtro} onChange={setFiltro} />}
           acoes={novo}
         >
           <TabelaNoDesktop padrao>
-            <table className="w-full min-w-[640px]">
+            <table className="w-full min-w-[760px]">
               <thead>
                 <tr className="border-b border-border">
                   <th scope="col" className="py-2 pr-3 w-24">Nível</th>
                   <th scope="col" className="py-2 pr-3">Texto</th>
+                  <th scope="col" className="py-2 pr-3 w-24 text-center" title="Quantas vezes o texto saiu nas rodadas (valendo, treino e desafio do dia)">Sorteado</th>
+                  <th scope="col" className="py-2 pr-3 w-24 text-center" title="PPM médio de quem terminou a rodada com este texto">Média</th>
                   <th scope="col" className="py-2 pr-3 w-16">Ativo</th>
                   <th scope="col" className="py-2 pr-3 w-12"><span className="sr-only">Editar</span></th>
                 </tr>
@@ -107,6 +110,8 @@ export function TextosDaAcademia({ textos }: { textos: TextoNaTela[] }) {
                     <td className="max-w-0 py-1.5 pr-3 text-ui text-fg-secondary" title={detalhe(t)}>
                       <span className="block truncate">{t.conteudo}</span>
                     </td>
+                    <td className="py-1.5 pr-3 text-center text-ui tabular-nums">{sorteadoEmTexto(t.sorteado)}</td>
+                    <td className="py-1.5 pr-3 text-center text-ui tabular-nums">{mediaEmTexto(t.mediaPpm)}</td>
                     <td className="py-1.5 pr-3">{ativo(t)}</td>
                     <td className="py-1.5 pr-3 text-right">
                       <IconButton title="Editar texto" onClick={() => setRascunho(doCadastro(t))}>
@@ -117,7 +122,7 @@ export function TextosDaAcademia({ textos }: { textos: TextoNaTela[] }) {
                 ))}
                 {visiveis.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="py-6 text-center text-ui text-fg-muted">Nenhum texto neste filtro.</td>
+                    <td colSpan={6} className="py-6 text-center text-ui text-fg-muted">Nenhum texto neste filtro.</td>
                   </tr>
                 )}
               </tbody>
@@ -131,6 +136,9 @@ export function TextosDaAcademia({ textos }: { textos: TextoNaTela[] }) {
                   {ativo(t)}
                 </div>
                 <p className="mt-1 line-clamp-2 text-ui text-fg-secondary">{t.conteudo}</p>
+                <p className="mt-1 text-helper text-fg-muted tabular-nums">
+                  Sorteado {sorteadoEmTexto(t.sorteado)} · Média {mediaEmTexto(t.mediaPpm)}
+                </p>
                 <Button size="sm" variant="secondary" className="mt-2 min-h-11" onClick={() => setRascunho(doCadastro(t))}>
                   <Pencil size={14} aria-hidden /> Editar
                 </Button>
