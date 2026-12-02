@@ -66,7 +66,8 @@ export function descreverEvento(e: Pick<EventoDaLinha, "type" | "actorId" | "dat
   const quem = quemAgiu ?? (e.actorId ? nome(e.actorId) : "O Connect"), d = (e.data ?? {}) as Record<string, unknown>;
   switch (e.type) {
     case "created": return { texto: `${quem} abriu o chamado${d.semAnalise ? " sem a revisão da IA" : ""}` };
-    case "status": return { texto: `${quem} alterou a situação para ${ROTULOS[d.to as Status] ?? "outra situação"}` };
+    // A solução ou o motivo do encerramento vêm como detalhe (02/12/2026, funcionalidade-980).
+    case "status": return { texto: d.to === "RESOLVIDO" && typeof d.solucao === "string" ? `${quem} resolveu o chamado` : d.to === "CANCELADO" && typeof d.motivo === "string" ? `${quem} cancelou o chamado` : `${quem} alterou a situação para ${ROTULOS[d.to as Status] ?? "outra situação"}`, ...(typeof d.solucao === "string" && d.solucao ? { detalhe: `Solução: ${d.solucao}` } : typeof d.motivo === "string" && d.motivo ? { detalhe: `Motivo: ${d.motivo}` } : {}) };
     case "assignees": {
       if (d.assumiu) return { texto: `${quem} assumiu o chamado` };
       const nomes = lista(d.userIds, nome);
@@ -84,7 +85,7 @@ export function descreverEvento(e: Pick<EventoDaLinha, "type" | "actorId" | "dat
     case "reopen_requested": return { texto: `${quem} pediu a reabertura` };
     case "reopen_decided": return { texto: d.aprovado ? `${quem} aceitou a reabertura` : `${quem} recusou a reabertura` };
     case "sla": return { texto: "O prazo de atendimento venceu" };
-    case "category": return { texto: `${quem} alterou a categoria` };
+    case "category": return { texto: d.aoResolver ? `${quem} corrigiu a categoria ao resolver` : `${quem} alterou a categoria` };
     case "details": return { texto: `${quem} atualizou os dados do chamado` };
     case "setor": {
       // Os tipos de envio (16/11/2026, funcionalidade-709); o evento antigo, sem tipo, segue como "redirecionou".

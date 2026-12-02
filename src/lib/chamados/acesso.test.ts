@@ -51,7 +51,7 @@ describe("acesso aos chamados", () => {
   it("solicitante responde apenas em espera e nunca envia nota interna", () => {
     const meu = { ...alvo, createdById: "u" };
     expect(podeResponder(ctx, config, meu, "AGUARDANDO_USUARIO", false)).toBe(true);
-    expect(podeResponder(ctx, config, meu, "EM_ANDAMENTO", false)).toBe(false);
+    expect(podeResponder(ctx, config, meu, "EM_ANDAMENTO", false)).toBe(true); // desde 02/12/2026: em qualquer situação aberta
     expect(podeResponder(ctx, config, meu, "AGUARDANDO_USUARIO", true)).toBe(false);
   });
   it("módulo desligado impede leitura, abertura e atendimento", () => {
@@ -117,5 +117,14 @@ describe("setor que acompanha o chamado depois de encaminhá-lo", () => {
     expect(podeVer(fiscal, varios, encaminhado)).toBe(false);
     expect(podeVerInternoNo(fiscal, varios, "rh", ["tech"])).toBe(false);
     expect(podeVer(tech, varios, { ...encaminhado, followingSectors: [] })).toBe(false);
+  });
+});
+// Quem pediu escreve em qualquer situação aberta (02/12/2026, funcionalidade-980).
+describe("quem pediu escreve no chamado aberto", () => {
+  it("em qualquer situação aberta, não no encerrado nem na triagem", () => {
+    const meu = { ...alvo, createdById: "u" };
+    for (const s of ["ABERTO", "NA_FILA", "EM_ANDAMENTO", "STANDBY", "AGUARDANDO_USUARIO", "EM_TESTE"]) expect(podeResponder(ctx, config, meu, s, false)).toBe(true);
+    for (const s of ["RESOLVIDO", "CANCELADO", "AGUARDANDO_TRIAGEM"]) expect(podeResponder(ctx, config, meu, s, false)).toBe(false);
+    expect(podeResponder(ctx, config, meu, "EM_ANDAMENTO", true)).toBe(false);
   });
 });
