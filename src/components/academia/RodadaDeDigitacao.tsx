@@ -10,6 +10,7 @@ import { enviarDigitacaoAction } from "@/app/(app)/academia/actions";
 import { ROTULO_DO_NIVEL, ROTULO_DO_TESTE, TEMPO_DA_DIGITACAO_S } from "@/lib/academia/regras";
 import type { TelemetriaDaDigitacao } from "@/lib/academia/digitacao";
 import type { ResultadoDoEnvio, RodadaServida } from "@/lib/academia/tipos";
+import { RodapeDaRodada, type AcoesDaRodada } from "./RodapeDaRodada";
 
 type Rodada = Extract<RodadaServida, { teste: "digitacao" | "numeros" }>;
 
@@ -35,8 +36,12 @@ const relogio = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(
  * Acessível: o texto vai inteiro para o leitor de tela (a cópia colorida é
  * só visual), o relógio é um `timer` e um aviso educado fala o tempo que
  * falta em alguns marcos. Sem animação para quem pediu menos movimento.
+ *
+ * MEL-943 (02/12/2026): a caixa do texto tem altura fixa e acompanha a
+ * posição de quem digita, para o campo não descer conforme o tamanho do
+ * texto; o "Finalizar" foi para o rodapé, ao lado do Cancelar.
  */
-export function RodadaDeDigitacao({ rodada, onFim }: { rodada: Rodada; onFim: (r: ResultadoDoEnvio) => void }) {
+export function RodadaDeDigitacao({ rodada, onFim, acoes }: { rodada: Rodada; onFim: (r: ResultadoDoEnvio) => void; acoes?: AcoesDaRodada }) {
   const texto = rodada.texto;
   const [digitado, setDigitado] = useState("");
   const [estado, setEstado] = useState<"pronto" | "rodando" | "enviando">("pronto");
@@ -47,6 +52,7 @@ export function RodadaDeDigitacao({ rodada, onFim }: { rodada: Rodada; onFim: (r
   const intervalo = useRef<ReturnType<typeof setInterval> | null>(null);
   const atual = useRef("");
   const enviado = useRef(false);
+  const caixaDoTexto = useRef<HTMLDivElement>(null);
   const medida = useRef({
     colagens: 0, maiorSalto: 0, sintetico: false, tamanhoAnterior: 0, ultimaTecla: null as number | null,
     intervalos: [] as number[], descidas: new Map<string, number>(), pressoes: [] as number[],
@@ -79,6 +85,18 @@ export function RodadaDeDigitacao({ rodada, onFim }: { rodada: Rodada; onFim: (r
   useEffect(() => () => {
     if (intervalo.current) clearInterval(intervalo.current);
   }, []);
+
+  // A caixa do texto rola por dentro (MEL-943, 02/12/2026): a letra da vez
+  // fica sempre à vista, sem rolar a página.
+  useEffect(() => {
+    const caixa = caixaDoTexto.current;
+    const cursor = caixa?.querySelector<HTMLElement>("[data-cursor]");
+    if (!caixa || !cursor) return;
+    const folga = cursor.offsetHeight;
+    if (cursor.offsetTop < caixa.scrollTop + folga || cursor.offsetTop + cursor.offsetHeight > caixa.scrollTop + caixa.clientHeight - folga) {
+      caixa.scrollTop = Math.max(0, cursor.offsetTop - caixa.clientHeight / 3);
+    }
+  }, [digitado.length]);
 
   function comecarRelogio() {
     inicio.current = performance.now();
@@ -152,8 +170,8 @@ export function RodadaDeDigitacao({ rodada, onFim }: { rodada: Rodada; onFim: (r
 
   const progresso = Math.round((digitado.length / texto.length) * 100);
   return (
-    <section aria-label={`${ROTULO_DO_TESTE[rodada.teste]}, nível ${ROTULO_DO_NIVEL[rodada.nivel]}`} className="mx-auto flex max-w-3xl flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section aria-label={`${ROTULO_DO_TESTE[rodada.teste]}, nível ${ROTULO_DO_NIVEL[rodada.nivel]}`} className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span
             role="timer"
@@ -171,9 +189,6 @@ export function RodadaDeDigitacao({ rodada, onFim }: { rodada: Rodada; onFim: (r
             {rodada.desafio ? "Desafio do dia" : `${rodada.valendo ? "Valendo" : "Treino livre"} · ${ROTULO_DO_NIVEL[rodada.nivel]}`}
           </Selo>
         </div>
-        <Button variant="secondary" size="sm" onClick={() => void finalizar()} disabled={estado !== "rodando"} className="min-h-11 sm:min-h-0">
-          <Square size={13} aria-hidden /> Finalizar
-        </Button>
       </div>
 
       <div className="h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
@@ -184,7 +199,12 @@ export function RodadaDeDigitacao({ rodada, onFim }: { rodada: Rodada; onFim: (r
       <p id={idDoTexto} className="sr-only">
         Texto para digitar: {texto}
       </p>
-      <div aria-hidden className="select-none whitespace-pre-wrap break-words rounded-lg border border-border bg-surface p-4 font-mono text-fs-4 leading-relaxed">
+      <div
+        ref={caixaDoTexto}
+        aria-hidden
+        tabIndex={-1}
+        className="relative h-40 select-none overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-surface p-4 font-mono text-fs-4 leading-relaxed sm:h-48"
+      >
         {[...texto].map((ch, i) => {
           const d = digitado[i];
           const classe =
@@ -197,7 +217,7 @@ export function RodadaDeDigitacao({ rodada, onFim }: { rodada: Rodada; onFim: (r
                 : // O erro não fica só na cor: fundo e sublinhado ondulado também.
                   "rounded-sm bg-danger/10 text-danger underline decoration-wavy decoration-danger underline-offset-4";
           return (
-            <span key={i} className={classe}>
+            <span key={i} className={classe} data-cursor={i === digitado.length ? "" : undefined}>
               {ch}
             </span>
           );
@@ -232,6 +252,11 @@ export function RodadaDeDigitacao({ rodada, onFim }: { rodada: Rodada; onFim: (r
       />
       {aviso && <Aviso tom="atencao">{aviso}</Aviso>}
       {estado === "enviando" && <p className="text-ui text-fg-muted">Conferindo o resultado…</p>}
+      <RodapeDaRodada acoes={acoes} enviando={estado === "enviando"}>
+        <Button onClick={() => void finalizar()} disabled={estado !== "rodando"} className="min-h-11 sm:min-h-0">
+          <Square size={13} aria-hidden /> Finalizar
+        </Button>
+      </RodapeDaRodada>
       <p className="sr-only" aria-live="polite">
         {anuncio}
       </p>

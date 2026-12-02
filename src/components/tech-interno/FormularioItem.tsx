@@ -98,7 +98,9 @@ export function FormularioItem({ item, sistemas, users, entregas = [], podeEdita
   const pagina = disposicao === "pagina";
 
   const titulo = <CampoForm label="Título" htmlFor="tech-title" required>
-    <Input id="tech-title" name="title" required maxLength={200} defaultValue={item?.title} grande={pagina}
+    {/* Sem o `grande` (02/12/2026, melhoria-943): o título em 18px fugia da
+        escala dos outros campos do formulário. */}
+    <Input id="tech-title" name="title" required maxLength={200} defaultValue={item?.title}
       placeholder={pagina ? "Em uma frase: o que precisa ser feito ou o que está errado" : undefined} />
   </CampoForm>;
   const descricao = <CampoForm label="Descrição" htmlFor="tech-description" dica={pagina ? "Onde acontece, o que se esperava e os passos para ver de novo." : undefined}>
@@ -150,7 +152,7 @@ export function FormularioItem({ item, sistemas, users, entregas = [], podeEdita
         ? <div className={GRADE_DISCRETA}>
           {/* Travado não vai no envio: o valor de antes segue num campo escondido. */}
           <input type="hidden" name="size" value={item?.size ?? ""} />
-          <span className="text-ui font-medium text-fg-secondary">Tamanho</span>
+          <span className="text-label font-medium text-fg-secondary">Tamanho</span>
           <span className="text-ui text-fg">{item?.size ? `${item.size} · ${TAMANHOS[item.size]}` : "Sem tamanho"}</span>
           <p className="col-start-2 flex items-center gap-1.5 text-helper text-fg-muted"><Lock size={12} aria-hidden className="shrink-0" />{!podeDefinirTamanho ? "Quem coordena a Tech define." : "Travado: o item já começou."}</p>
         </div>
@@ -217,11 +219,9 @@ export function FormularioItem({ item, sistemas, users, entregas = [], podeEdita
     {!podeEditar ? <p className="text-helper text-fg-muted text-right">Acesso somente para consulta.</p>
       : pagina
         // Preso no pé da tela: o "Criar item" fica à vista enquanto se escreve
-        // uma descrição longa. Encosta nas bordas da moldura (o `p-6` do
-        // PageContainer) para ler como barra, não como mais um cartão.
-        ? <div className="sticky bottom-0 z-10 -mx-6 -mb-6 border-t border-border bg-surface px-6 py-3">
-          <FormFooter semDivisoria pending={pendente} submitLabel={item ? "Salvar alterações" : "Criar item"} pendingLabel={item ? undefined : "Criando…"} cancelHref={voltar} erro={erro || undefined} />
-        </div>
+        // uma descrição longa — agora pelo `fixo` do FormFooter (02/12/2026),
+        // que era montado à mão aqui.
+        ? <FormFooter fixo pending={pendente} submitLabel={item ? "Salvar alterações" : "Criar item"} pendingLabel={item ? undefined : "Criando…"} cancelHref={voltar} erro={erro || undefined} />
         : <FormFooter pending={pendente} submitLabel={item ? "Salvar alterações" : "Criar item"} pendingLabel={item ? undefined : "Criando…"} cancelHref={item && aoTerminar ? aoTerminar : voltar} erro={erro || undefined} />}
   </form>;
 }
@@ -236,7 +236,9 @@ const GRADE_DISCRETA = "grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x
 function LinhaDiscreta({ rotulo, htmlFor, dica, ajuda, children }: { rotulo: string; htmlFor: string; dica?: string; ajuda?: React.ReactNode; children: React.ReactNode }) {
   return <div className={GRADE_DISCRETA}>
     <span className="flex items-center gap-1.5 min-w-0">
-      <label htmlFor={htmlFor} className="text-ui font-medium text-fg-secondary">{rotulo}</label>
+      {/* Rótulo no tamanho de rótulo de campo (02/12/2026): em 13px ficava
+          menor que o do CampoForm, logo acima no mesmo cartão. */}
+      <label htmlFor={htmlFor} className="text-label font-medium text-fg-secondary">{rotulo}</label>
       {dica && <AjudaDoCampo texto={dica} rotulo={rotulo} />}
     </span>
     {children}
