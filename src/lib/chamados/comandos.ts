@@ -45,6 +45,9 @@ export async function depois(c: Contexto, id: string, action: string, extra: Rec
   await Promise.allSettled([
     logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: action === "created" ? "helpdesk.created" : "helpdesk.updated", entityType: "HelpdeskTicket", entityId: id, metadata: { operacao: action, ...extra, ...chamado } }),
     despacharEventos(c.ctx.tenantId, id),
+    // O chamado que chegou ao setor vira tarefa no quadro com gatilho (02/12/2026,
+    // funcionalidade-955) logo, sem esperar a passada de 15 min do agendador.
+    import("@/lib/kanban/gatilhosServidor").then(({ rodarGatilhosDosQuadros }) => rodarGatilhosDosQuadros({ tenantId: c.ctx.tenantId, evento: "chamado.no_setor" })),
   ]);
 }
 // Apaga rascunhos abertos da própria pessoa e, depois do banco, os arquivos
