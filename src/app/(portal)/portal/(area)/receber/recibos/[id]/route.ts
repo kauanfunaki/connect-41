@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const sessao = await sessaoAtivaDoPortal();
   if (!sessao) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
-  if (await telaBloqueadaNoPortal(sessao.tenantId, "/portal/receber")) return NextResponse.json({ error: "Não encontrado." }, { status: 404 });
+  if (await telaBloqueadaNoPortal(sessao.tenantId, "/portal/receber", { conta: sessao.sub })) return NextResponse.json({ error: "Não encontrado." }, { status: 404 });
   const { id } = await params;
   return reciboDaBaixaNoPortal(sessao, "RECEBER", id);
 }

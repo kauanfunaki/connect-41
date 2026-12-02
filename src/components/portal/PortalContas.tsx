@@ -32,7 +32,7 @@ const LIMITE = 500;
  * navegador, sem ida ao servidor. Aqui fica só a leitura.
  */
 export async function PortalContas({ kind, empresaPedida }: { kind: "PAGAR" | "RECEBER"; empresaPedida?: string }) {
-  const { escopo, modulos } = await contextoFinanceiroDoPortal();
+  const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   const modulo = kind === "PAGAR" ? "bpo_contas_pagar" : "bpo_contas_receber";
   if (!modulos.has(modulo)) notFound();
 
@@ -48,7 +48,7 @@ export async function PortalContas({ kind, empresaPedida }: { kind: "PAGAR" | "R
   const [contas, totais, bloqueadas] = await Promise.all([
     contasDoEscopo(recorte, kind, hojeKey),
     totaisDoEscopo(recorte, kind, hojeKey),
-    telasBloqueadasDoPortal(escopo.tenantId),
+    telasBloqueadasDoPortal(escopo.tenantId, { conta: sessao.sub }),
   ]);
   // A empresa do cliente só aparece quando o acesso cobre mais de uma — ele
   // sabe quem é; repetir o próprio nome em toda linha só empurrava o resto.

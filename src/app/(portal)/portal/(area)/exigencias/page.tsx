@@ -31,13 +31,13 @@ export default async function PortalExigenciasPage({
 }) {
   const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   if (!modulos.has("societario_processos")) notFound();
-  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/exigencias")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/exigencias", { conta: sessao.sub })) return <TelaIndisponivel />;
 
   const params = await searchParams;
   const recorte = RECORTES.find((r) => r.chave === params.recorte)?.chave ?? "abertas";
   const [linhas, bloqueadas] = await Promise.all([
     exigenciasDoPortal(sessao.tenantId, escopo.companyIds ?? [], recorte === "abertas"),
-    telasBloqueadasDoPortal(escopo.tenantId),
+    telasBloqueadasDoPortal(escopo.tenantId, { conta: sessao.sub }),
   ]);
   // Com os Processos ainda não liberados pelo escritório (14/10/2026), o
   // cartão mostra a exigência sem levar à tela do processo.

@@ -91,6 +91,16 @@ function LinhaDaTela({
         <p className="text-fs-3 text-fg">{t.rotulo}</p>
         <p className="text-fs-1 text-fg-muted">{t.descricao}</p>
         {t.foraDoMenu && <p className="text-fs-1 text-fg-muted mt-0.5">{t.foraDoMenu}</p>}
+        {/* As exceções por empresa (02/12/2026, FUN-968), feitas na ficha de cada uma. */}
+        {t.excecoes.length > 0 && (
+          <p className="mt-1 flex flex-wrap gap-1.5">
+            {t.excecoes.map((x) => (
+              <Selo key={x} tom="marca">
+                {x}
+              </Selo>
+            ))}
+          </p>
+        )}
         {!liberada && t.avisoAoBloquear && (
           <Aviso tom="atencao" className="mt-1.5">
             {t.avisoAoBloquear}

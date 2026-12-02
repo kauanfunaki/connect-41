@@ -209,3 +209,26 @@ describe("o plano da geração", () => {
     expect(plano.criar).toEqual([]);
   });
 });
+
+describe("o plano com a jornada de cada empresa (02/12/2026, FUN-968)", () => {
+  // A empresa "b" trabalha menos dias: o prazo interno dela é outro; a data legal, a mesma.
+  const daEmpresa = (companyId: string, d: (typeof OCORRENCIAS)[number]) =>
+    companyId === "b" ? { ...d, prazoInterno: `${d.dataLegal}-b` } : d;
+
+  it("cria cada empresa com as datas dela", () => {
+    const plano = planejarGeracao({ ativo: true, empresasQueAtendem: ["a", "b"], ocorrencias: OCORRENCIAS, existentes: [], hoje: HOJE, datasDe, daEmpresa });
+    const deA = plano.criar.filter((c) => c.companyId === "a");
+    const deB = plano.criar.filter((c) => c.companyId === "b");
+    expect(deA.map((c) => c.datas.prazoInterno)).toEqual(OCORRENCIAS.map((o) => o.prazoInterno));
+    expect(deB.map((c) => c.datas.prazoInterno)).toEqual(OCORRENCIAS.map((o) => `${o.dataLegal}-b`));
+    expect(deB.map((c) => c.datas.dataLegal)).toEqual(OCORRENCIAS.map((o) => o.dataLegal));
+  });
+
+  it("a jornada que mudou reprograma só o prazo interno das futuras abertas da empresa", () => {
+    const existentes = ["2026-10", "2026-11", "2026-12"].flatMap((c) => [existente("a", c), existente("b", c)]);
+    const plano = planejarGeracao({ ativo: true, empresasQueAtendem: ["a", "b"], ocorrencias: OCORRENCIAS, existentes, hoje: HOJE, datasDe, daEmpresa });
+    expect(plano.criar).toEqual([]);
+    expect(plano.reprogramar.map((r) => `${r.existente.companyId}:${r.existente.competencia}`)).toEqual(["b:2026-10", "b:2026-11", "b:2026-12"]);
+    expect(plano.reprogramar.every((r) => r.datas.dataLegal === r.existente.dataLegal)).toBe(true);
+  });
+});

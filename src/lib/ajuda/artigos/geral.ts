@@ -164,6 +164,17 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Como informar os dias de trabalho da empresa",
+        passos: [
+          "Na ficha da empresa, clique em “Editar” e vá à etapa “Responsáveis”.",
+          "Em “Jornada”, marque os dias em que a empresa trabalha. Vem de segunda a sexta; qualquer combinação vale, como segunda a quinta ou sexta e sábado.",
+          "Clique em “Salvar alterações”. A ficha mostra os dias em “Dias de trabalho”.",
+          "Os dias valem no prazo interno das obrigações por regime (os dias úteis antes da data legal): o dia de segunda a sexta em que a empresa não trabalha não conta. As obrigações já geradas e ainda abertas se ajustam sozinhas.",
+          "A data legal das obrigações e das guias não muda, nem o vencimento das obrigações recorrentes: continuam no dia útil bancário, de segunda a sexta menos os feriados. Sábado e domingo continuam fora dos prazos, mesmo para quem trabalha neles.",
+          "No DP, o dia de segunda a sexta em que a empresa não trabalha entra como descanso no DSR e sai dos dias úteis do vale-transporte. O sábado segue o parâmetro “sábado como descanso” da Configuração da empresa do DP.",
+        ],
+      },
+      {
         titulo: "Como dar acesso ao portal a uma empresa",
         passos: [
           "Na ficha da empresa, abra a aba “Acesso ao portal”.",
@@ -171,6 +182,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Se a pessoa já entra no portal por outra empresa, clique em “Ligar acesso existente”, busque pelo nome ou e-mail e clique em “Ligar”.",
           "Quando a empresa tem filiais, “Incluir as filiais” vem marcado: a pessoa vê também as filiais, inclusive as cadastradas depois.",
           "No “⋯” de cada linha: incluir ou tirar as filiais, desligar o acesso desta empresa (a conta continua), desativar ou excluir.",
+          "Em “Telas do portal”, embaixo dos acessos, libere ou bloqueie uma tela só para esta empresa; “Como o escritório” volta à regra de Configurações › Portal do cliente › Telas liberadas. Na matriz, vale também para as filiais que o acesso vê por ela.",
+          "Quem tem acesso a várias empresas vê a tela que estiver liberada para alguma delas.",
         ],
       },
       {

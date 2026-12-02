@@ -38,9 +38,9 @@ const rotuloDoAtraso = (faixa: ChaveDaFaixa) => FAIXAS_DE_ATRASO.find((f) => f.c
  * equipe, e o cliente acompanha. A anotação interna do contato não sai daqui.
  */
 export default async function PortalCobrancaPage({ searchParams }: { searchParams: Promise<{ empresa?: string }> }) {
-  const { escopo, modulos } = await contextoFinanceiroDoPortal();
+  const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   if (!modulos.has(MODULO_DE_COBRANCA)) notFound();
-  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/cobranca")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/cobranca", { conta: sessao.sub })) return <TelaIndisponivel />;
 
   // A empresa escolhida no portal vale aqui também (11/11/2026, P12): da URL ou
   // a guardada, e só se for do acesso — senão, todas as do cliente.

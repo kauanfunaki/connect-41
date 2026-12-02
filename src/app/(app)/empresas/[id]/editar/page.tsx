@@ -87,6 +87,7 @@ export default async function EditarEmpresaPage({
             contabilistaCrc:         company.contabilistaCrc         ?? undefined,
             spedContaContabilPadrao: company.spedContaContabilPadrao ?? undefined,
             spedCodObservacaoPadrao: company.spedCodObservacaoPadrao ?? undefined,
+            diasDeTrabalho:          company.diasDeTrabalho          ?? undefined,
           }}
         />
     </PageContainer>

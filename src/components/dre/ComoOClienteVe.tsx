@@ -31,7 +31,7 @@ export async function ComoOClienteVe({
   /** O seletor "Visão", na fileira do mês. */
   naFileira: React.ReactNode;
 }) {
-  const bloqueada = await telaBloqueadaNoPortal(tenantId, "/portal/dre");
+  const bloqueada = await telaBloqueadaNoPortal(tenantId, "/portal/dre", { empresa: companyId });
   return (
     <>
       {bloqueada && (
