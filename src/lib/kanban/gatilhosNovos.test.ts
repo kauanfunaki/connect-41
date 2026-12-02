@@ -17,6 +17,7 @@ const prisma = {
   company: { findMany: vi.fn() },
   clientRequest: { findMany: vi.fn() },
   financeApprovalEvent: { findMany: vi.fn() },
+  lead: { findMany: vi.fn() },
 };
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => prisma }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -197,5 +198,18 @@ describe("gatilho da aprovação pedida", () => {
     expect(prisma.financeApprovalEvent.findMany.mock.calls[0][0].where).toMatchObject({ decision: "ENVIADO", entry: { tenantId: "t1" } });
     expect(criadas[0].title).toMatch(/^Aprovação de R\$\s?1\.234,50 — Imobiliária · Padaria Exemplo$/);
     expect(criadas[0]).toMatchObject({ origemTipo: "FinanceApprovalEvent", dueDate: vence });
+  });
+});
+
+// O 9º grupo (02/12/2026): o Comercial.
+describe("gatilho do lead novo", () => {
+  it("o lead novo vira tarefa com o nome, a empresa e a origem", async () => {
+    prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("comercial.lead", "comercial")]);
+    prisma.lead.findMany.mockResolvedValue([{ id: "l1", name: "Maria", companyName: "Padaria Exemplo", source: "PORTAL_FICHA" }]);
+    expect((await rodarGatilhosDosQuadros()).abertas).toBe(1);
+    expect(prisma.lead.findMany.mock.calls[0][0].where).toMatchObject({ status: "NOVO" });
+    expect(criadas).toEqual([expect.objectContaining({ title: "Lead — Maria · Padaria Exemplo", origemTipo: "Lead" })]);
+    expect(criadas[0].description).toContain("Ficha do portal");
+    expect(criadas[0].description).toContain('href="/leads/l1"');
   });
 });

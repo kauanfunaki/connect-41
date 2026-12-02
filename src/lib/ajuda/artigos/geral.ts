@@ -523,6 +523,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "No Fiscal, “SPED parou e precisa de alguém” abre uma tarefa quando a geração do SPED pelo agente para com um aviso, com o aviso na descrição.",
           "“Cliente respondeu a pendência” abre uma tarefa quando o cliente responde, pelo portal, uma pendência do setor — na primeira resposta; as seguintes ficam na conversa da pendência.",
           "No BPO, “Contas a pagar a 3 dias de vencer” abre uma tarefa por empresa e dia de vencimento, com as contas e o total; “Pagamento mandado para aprovação” abre uma por envio ao cliente.",
+          "No Comercial, “Lead novo” abre uma tarefa por lead que entrar, com a origem (por exemplo, a ficha do portal).",
           "Embaixo, em “Outras origens do setor”, ficam os processos societários, as solicitações do cliente e as obrigações recorrentes e por regime.",
           "Nos “Processos societários”, ligue ou desligue a abertura e escolha a “Lista onde o processo vira cartão”. Clique em “Salvar”.",
           "Trocar a lista vale para os processos novos; os cartões que já existem ficam onde estão. Desligar não apaga cartão: os que já existem seguem acompanhando os processos.",

@@ -21,6 +21,7 @@ import { ROTULO_DA_CERTIDAO, type TipoDeCertidao } from "@/lib/certidoes/regras"
 import { formatarReais, formatInstantDate } from "@/lib/format";
 import { TIPO_DO_AFASTAMENTO, TIPO_DO_DESLIGAMENTO } from "@/components/pessoas/rotulosDoDP";
 import { rotuloDaOrigem } from "@/lib/recrutamento/fichaDoCandidato";
+import { rotuloDaOrigem as origemDoLead } from "@/lib/leads/regras";
 import {
   ANTECEDENCIA_DAS_CONTAS,
   ANTECEDENCIA_DO_VENCIMENTO,
@@ -635,7 +636,28 @@ async function dispararAprovacoesPedidas(g: GatilhoAtivo): Promise<number> {
   });
 }
 
+// ── 9º grupo (02/12/2026): o Comercial ───────────────────────────────────────
+
+/** "Lead novo": o lead que entrou como novo depois de ligado o gatilho, com a origem. */
+async function dispararLeads(g: GatilhoAtivo): Promise<number> {
+  if (!(await isModuleEnabled(g.tenantId, "comercial_leads"))) return 0;
+  return dispararNovos(g, "comercial.lead", async (desde, ja) => {
+    const lista = await getPrisma().lead.findMany({
+      where: { tenantId: g.tenantId, status: "NOVO", createdAt: { gte: desde }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
+      orderBy: { createdAt: "asc" },
+      take: LOTE_POR_GATILHO,
+      select: { id: true, name: true, companyName: true, source: true },
+    });
+    return lista.map((l) => ({
+      id: l.id,
+      titulo: tituloDaTarefaDaPessoa("Lead", l.name, l.companyName),
+      descricao: descricaoDaOrigem(`o lead ${l.name} entrou (${origemDoLead(l.source)})`, { href: `/leads/${l.id}`, rotulo: "Abrir o lead" }),
+    }));
+  });
+}
+
 const DISPARADORES: Record<string, (g: GatilhoAtivo) => Promise<number>> = {
+  "comercial.lead": dispararLeads,
   "bpo.contas_a_vencer": dispararContasAVencer,
   "bpo.aprovacao_pedida": dispararAprovacoesPedidas,
   "pendencia.respondida": dispararPendenciasRespondidas,
