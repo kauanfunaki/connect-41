@@ -1,6 +1,6 @@
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { notFound } from "next/navigation";
-import { Layers, Users, Truck, HandCoins, ListTree, FolderKanban, Percent } from "lucide-react";
+import { Layers, Users, ListTree, FolderKanban, Percent } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canViewSector, canActOnSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
@@ -38,10 +38,31 @@ export const dynamic = "force-dynamic";
 const MODULE = "bpo_cadastros";
 const SECTOR = getModuleDef(MODULE)!.sectorCode;
 
+/**
+ * O papel da ficha na lista de cadastros. Fornecedores, Sacados e Todos eram
+ * três abas (02/12/2026, MEL-976, decisão 56): são a mesma lista com outro
+ * recorte — o "Todos" é a soma das outras duas —, e aba troca a tela. Viraram o
+ * filtro "Papel" no "Filtros", no mesmo parâmetro de antes (`?aba=sacados`,
+ * `?aba=todos`), para os links antigos seguirem valendo; sem ele, Fornecedores.
+ */
+const PAPEIS = [
+  { chave: "fornecedores", rotulo: "Fornecedores", um: "fornecedor" },
+  { chave: "sacados", rotulo: "Sacados", um: "sacado" },
+  { chave: "todos", rotulo: "Todos", um: "cadastro" },
+] as const;
+type Papel = (typeof PAPEIS)[number]["chave"];
+
+const FILTRO_DO_PAPEL: CampoDeFiltro = {
+  chave: "aba",
+  rotulo: "Papel",
+  vazioLabel: PAPEIS[0].rotulo,
+  sempreVisivel: true,
+  opcoes: PAPEIS.slice(1).map((p) => ({ value: p.chave, label: p.rotulo })),
+};
+
+/** As abas que trocam a tela. A primeira é a lista de cadastros, em qualquer papel. */
 const ABAS = [
-  { chave: "fornecedores", rotulo: "Fornecedores", icone: <Truck /> },
-  { chave: "sacados", rotulo: "Sacados", icone: <HandCoins /> },
-  { chave: "todos", rotulo: "Todos", icone: <Users /> },
+  { chave: "cadastros", rotulo: "Fornecedores e sacados", icone: <Users /> },
   { chave: "centros", rotulo: "Centros de custo", icone: <Layers /> },
   { chave: "projetos", rotulo: "Projetos", icone: <FolderKanban /> },
   { chave: "plano", rotulo: "Plano de contas", icone: <ListTree /> },
@@ -93,8 +114,8 @@ const FILTRO_DA_SITUACAO: CampoDeFiltro[] = [
  * Fornecedores e sacados da empresa cliente, e os centros de custo dela.
  *
  * **Uma ficha só para os dois papéis** — é como o schema modela
- * (`FinanceCounterparty`), porque o mesmo CNPJ costuma ser as duas coisas. As
- * abas não são tabelas diferentes: o papel sai do movimento. Fornecedor é quem
+ * (`FinanceCounterparty`), porque o mesmo CNPJ costuma ser as duas coisas. Os
+ * papéis não são tabelas diferentes: o papel sai do movimento. Fornecedor é quem
  * tem conta a pagar, sacado é quem tem conta a receber, e a ficha ainda sem
  * movimento aparece em Todos até a primeira conta dizer o que ela é.
  *
@@ -114,7 +135,8 @@ export default async function CadastrosFinanceirosPage({
   if (!(await isModuleEnabled(ctx.tenantId, MODULE))) notFound();
 
   const params = await searchParams;
-  const aba = ABAS.find((a) => a.chave === params.aba)?.chave ?? "fornecedores";
+  const aba = ABAS.find((a) => a.chave === params.aba)?.chave ?? "cadastros";
+  const papel: Papel = PAPEIS.find((p) => p.chave === params.aba)?.chave ?? "fornecedores";
   const situacao = lerSituacao(params.situacao);
   const podeEditar = canActOnSector(ctx, setores);
   // A empresa da URL, a última aberta pela pessoa — ou nenhuma, e a tela pede
@@ -129,8 +151,8 @@ export default async function CadastrosFinanceirosPage({
   // (08/10/2026): o "Novo cadastro" ficava à direita da fileira do filtro.
   // Era aba de Cadastros (21/10/2026), com a barra de Empresas e Pessoas em
   // cima; desde 10/11/2026 (pedido do Kauan) é um item do grupo Cadastros no
-  // menu lateral, com o título dela. As abas de baixo (Fornecedores, Sacados…)
-  // continuam: são desta tela.
+  // menu lateral, com o título dela. As abas de baixo (a lista, Centros de
+  // custo, Projetos…) continuam: são desta tela.
   const comAcao = (action?: React.ReactNode) => (
     <PageHeader
       title="Fornecedores e sacados"
@@ -163,7 +185,7 @@ export default async function CadastrosFinanceirosPage({
   );
 
   const prisma = getPrisma();
-  const href = (a: string) => `/fornecedores-e-sacados?empresa=${companyId}${a === "fornecedores" ? "" : `&aba=${a}`}`;
+  const href = (a: string) => `/fornecedores-e-sacados?empresa=${companyId}${a === "fornecedores" || a === "cadastros" ? "" : `&aba=${a}`}`;
   const centros = await prisma.costCenter.findMany({
     where: { tenantId: ctx.tenantId, companyId },
     select: { id: true, name: true, code: true, active: true },
@@ -300,13 +322,13 @@ export default async function CadastrosFinanceirosPage({
   const busca = (params.q ?? "").trim().toLowerCase();
   const daAbaEBusca = contrapartes.filter((c) => {
     const n = contas.get(c.id) ?? { pagar: 0, receber: 0 };
-    const naAba = aba === "todos" || (aba === "fornecedores" ? n.pagar > 0 : n.receber > 0);
+    const naAba = papel === "todos" || (papel === "fornecedores" ? n.pagar > 0 : n.receber > 0);
     const naBusca = !busca || c.name.toLowerCase().includes(busca) || (c.document ?? "").includes(busca.replace(/\D/g, "") || "\u0000");
     return naAba && naBusca;
   });
   const visiveis = daAbaEBusca.filter((c) => naSituacao(c.active, situacao));
   const inativosDeFora = situacao === "ativos" ? daAbaEBusca.length - visiveis.length : 0;
-  const hrefDeTodos = `${href(aba)}${params.q ? `&q=${encodeURIComponent(params.q)}` : ""}&situacao=todos`;
+  const hrefDeTodos = `${href(papel)}${params.q ? `&q=${encodeURIComponent(params.q)}` : ""}&situacao=todos`;
 
   const listaDeCategorias = categorias.map((c) => ({ id: c.id, nome: c.name }));
   // Inativo não é oferecido como padrão novo — ver `centroPadraoValido`.
@@ -351,17 +373,21 @@ export default async function CadastrosFinanceirosPage({
         busca={
           <FormularioDeFiltro action="/fornecedores-e-sacados" className="max-w-full">
             <input type="hidden" name="empresa" value={companyId} />
-            {aba !== "fornecedores" && <input type="hidden" name="aba" value={aba} />}
+            {papel !== "fornecedores" && <input type="hidden" name="aba" value={papel} />}
             {situacao !== "ativos" && <input type="hidden" name="situacao" value={situacao} />}
             {/* Com a lupa e o "limpar" das outras listas (15/10/2026). */}
             <CampoDeBusca compact name="q" defaultValue={params.q ?? ""} placeholder="Buscar por nome ou documento…" aria-label="Buscar cadastro" className="w-72 max-w-full" />
           </FormularioDeFiltro>
         }
-        filtros={<FiltrosDaTela campos={FILTRO_DA_SITUACAO} naBarra />}
+        filtros={<FiltrosDaTela campos={[FILTRO_DO_PAPEL, ...FILTRO_DA_SITUACAO]} naBarra />}
       >
       {visiveis.length === 0 ? (
         <EmptyState
-          title={busca ? "Nada encontrado" : situacao === "inativos" ? "Nenhum cadastro inativo nesta aba" : "Nenhum cadastro nesta aba"}
+          title={
+            busca
+              ? "Nada encontrado"
+              : `Nenhum ${PAPEIS.find((p) => p.chave === papel)!.um}${situacao === "inativos" ? " inativo" : ""}`
+          }
           description="Cadastros nascem do lançamento de uma nota, de um lançamento manual, da importação por CSV, ou daqui."
           icon={<Users />}
         />

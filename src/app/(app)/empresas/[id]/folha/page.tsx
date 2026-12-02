@@ -72,7 +72,6 @@ export default async function FolhaPage({
     <PageContainer>
       <Breadcrumb
         items={[
-          { label: "Cadastros", href: "/empresas" },
           { label: "Empresas", href: "/empresas" },
           { label: company.name, href: `${fichaDaEmpresa}?tab=operations`, truncate: true },
           { label: "Folha de pagamento" },

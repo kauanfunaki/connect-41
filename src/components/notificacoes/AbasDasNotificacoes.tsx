@@ -1,50 +1,45 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { AtSign, Bell, CalendarClock, MessageCircle } from "lucide-react";
+import { Tabs } from "@/components/ui/Tabs";
 import { ABAS, type AbaOuTodas } from "@/lib/notificacoes/catalogo";
-import { Contador } from "@/components/ui/Contador";
+
+/** O ícone de cada aba: o mesmo do tipo de notificação que ela mais traz. */
+export const ICONE_DA_ABA: Record<AbaOuTodas, ReactNode> = {
+  todas: <Bell />,
+  para_mim: <AtSign />,
+  clientes: <MessageCircle />,
+  alertas: <CalendarClock />,
+};
 
 /**
- * As quatro abas por natureza, em trilho com a ativa em pílula (referência do
- * Searcheye), cada uma com a contagem de não lidas. No sino e no celular da
- * central; no desktop da central elas viram a coluna da esquerda.
+ * As quatro abas por natureza, cada uma com a contagem de não lidas — no sino.
  *
- * Sem barra de rolagem (02/10/2026): com "99+" em duas abas, o trilho passava
- * da largura do sino e aparecia uma barra embaixo. O espaço ficou mais justo
- * para caber, e se ainda assim não couber, rola sem mostrar a barra.
+ * Desde 02/12/2026 (MEL-976) no desenho das abas do app (`ui/Tabs`): eram
+ * pílulas num trilho, um desenho que só as notificações tinham. A contagem
+ * fica: a caixa de notificações é fila (as não lidas esperam leitura), e só
+ * fila tem contador na aba. A central monta a mesma fileira com as Arquivadas
+ * no fim.
  */
 export function AbasDasNotificacoes({
   ativa,
   contagens,
   onEscolher,
+  className = "",
 }: {
-  /** `null` quando a central está nas arquivadas (05/10/2026): nenhuma aba acesa. */
-  ativa: AbaOuTodas | null;
+  ativa: AbaOuTodas;
   /** `null` enquanto carrega: as abas aparecem sem número. */
   contagens: Record<AbaOuTodas, number> | null;
   onEscolher: (aba: AbaOuTodas) => void;
+  className?: string;
 }) {
   return (
-    <div role="tablist" aria-label="Tipos de notificação" className="flex gap-0.5 rounded-lg bg-surface-2 p-0.5 overflow-x-auto scroll-x-hidden">
-      {ABAS.map((a) => {
-        const eAtiva = a.chave === ativa;
-        const n = contagens?.[a.chave] ?? 0;
-        return (
-          <button
-            key={a.chave}
-            type="button"
-            role="tab"
-            aria-selected={eAtiva}
-            title={a.descricao}
-            onClick={() => onEscolher(a.chave)}
-            className={`flex-1 min-w-fit inline-flex items-center justify-center gap-1 h-8 px-2 rounded-md text-fs-2 font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-              eAtiva ? "bg-surface-elevated text-fg shadow-[var(--c41-shadow-xs)]" : "text-fg-muted hover:text-fg"
-            }`}
-          >
-            {a.rotulo}
-            {n > 0 && <Contador valor={n} tom={eAtiva ? "cheio" : "neutro"} pequeno />}
-          </button>
-        );
-      })}
-    </div>
+    <Tabs
+      className={className}
+      active={ativa}
+      onChange={(k) => onEscolher(k as AbaOuTodas)}
+      tabs={ABAS.map((a) => ({ key: a.chave, label: a.rotulo, icon: ICONE_DA_ABA[a.chave], count: contagens?.[a.chave] || undefined }))}
+    />
   );
 }

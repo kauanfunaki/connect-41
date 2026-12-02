@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { MODULO_TECH_INTERNO, PESO_DO_TAMANHO, ROTA_TECH_INTERNO, TIPOS, enderecoDoItem, hojeEmSaoPaulo, periodoDeConclusaoEntre } from "@/lib/tech-interno/regras";
-import { NOME_DO_PERIODO_DO_RESUMO, PERIODOS_DO_RESUMO, deslocarPeriodo, type ItemParaResumo, type PeriodoDoResumo } from "@/lib/tech-interno/resumo";
+import { NOME_DO_PERIODO_DO_RESUMO, PERIODOS_DO_RESUMO, PERIODO_PADRAO_DO_RESUMO, deslocarPeriodo, type ItemParaResumo, type PeriodoDoResumo } from "@/lib/tech-interno/resumo";
 import { agrupamentoDoRitmo, ritmoDoPeriodo, type AgrupamentoDoRitmo, type GrupoDoRitmo } from "@/lib/tech-interno/ritmo";
 import { cartoesDeEntrega, cartoesDoFluxo, lerTelaDoResumo } from "@/lib/tech-interno/resumoPorPessoa";
 import { carregarResumo } from "@/lib/tech-interno/resumoServidor";
@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { Selo } from "@/components/ui/Selo";
 import { SeletorDePessoaDoResumo } from "@/components/tech-interno/SeletorDePessoaDoResumo";
 import { TabelaPorPessoa } from "@/components/produtividade/TabelaPorPessoa";
@@ -91,8 +91,12 @@ export default async function ResumoTechPage({ searchParams }: { searchParams: P
   const r = d.resumo, pessoaId = d.pessoa?.id ?? null;
 
   const RESUMO = `${ROTA_TECH_INTERNO}/resumo`;
+  // A semana é o padrão e não vai na URL (MEL-976): o "Filtros" lê a ausência
+  // do `periodo` como "Semana", e um `?periodo=semana` escrito apareceria como
+  // filtro ligado.
   const consulta = (p: PeriodoDoResumo, data: string, pessoa: string | null) => {
-    const q = new URLSearchParams({ periodo: p });
+    const q = new URLSearchParams();
+    if (p !== PERIODO_PADRAO_DO_RESUMO) q.set("periodo", p);
     if (data !== hoje) q.set("data", data);
     if (pessoa) q.set("pessoa", pessoa);
     return q.toString();
@@ -129,7 +133,20 @@ export default async function ResumoTechPage({ searchParams }: { searchParams: P
       />
 
       <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <SegmentedControl label="Período" active={periodo} items={PERIODOS_DO_RESUMO.map((p) => ({ key: p.chave, label: p.rotulo, href: href(p.chave, dataIso) }))} />
+        {/* Dia, Semana, Mês e Ano eram uma fileira de botões (02/12/2026,
+            MEL-976, decisão 56): período é filtro. Segue em ?periodo=; a data
+            e a pessoa ficam. */}
+        <FiltrosDaTela
+          campos={[
+            {
+              chave: "periodo",
+              rotulo: "Período",
+              vazioLabel: NOME_DO_PERIODO_DO_RESUMO[PERIODO_PADRAO_DO_RESUMO],
+              sempreVisivel: true,
+              opcoes: PERIODOS_DO_RESUMO.filter((p) => p.chave !== PERIODO_PADRAO_DO_RESUMO).map((p) => ({ value: p.chave, label: p.rotulo })),
+            },
+          ]}
+        />
         <nav aria-label="Outro período" className="flex items-center gap-1">
           <Button href={href(periodo, deslocarPeriodo(periodo, dataIso, -1))} variant="ghost" size="sm" aria-label={`${NOME_DO_PERIODO_DO_RESUMO[periodo]} anterior`}>
             <ChevronLeft size={14} aria-hidden />

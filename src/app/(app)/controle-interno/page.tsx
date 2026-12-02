@@ -14,7 +14,7 @@ import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, 
 import { formatCalendarDate, formatInstantDate } from "@/lib/format";
 import { FiltrosSalvos } from "@/components/tech-interno/FiltrosSalvos";
 import { listarFiltrosSalvos } from "@/lib/tech-interno/filtrosSalvosServidor";
-import { VisoesDoControle, AcoesDoControle, enderecoDaVisao } from "@/components/tech-interno/NavegacaoTech";
+import { VisoesDoControle, AcoesDoControle, SeletorDaVisaoTech, enderecoDaVisao } from "@/components/tech-interno/NavegacaoTech";
 import { VisoesTech } from "@/components/tech-interno/VisoesTech";
 import { SituacaoTech } from "@/components/tech-interno/SituacaoTech";
 import { listarItens, opcoesTech } from "@/lib/tech-interno/servidor";
@@ -89,7 +89,11 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
       { chave: "atrasados", rotulo: "Prazo", vazioLabel: "Todos", opcoes: [{ value: "1", label: "Atrasados" }] },
       // O período do Resumo ("AAAA-MM-DD_AAAA-MM-DD") entra como opção, para a etiqueta dizer as datas.
       { chave: "concluido", rotulo: "Concluído em", vazioLabel: "Qualquer data", opcoes: [...PERIODOS_DE_CONCLUSAO.map(p => ({ value: p.chave, label: p.rotulo })), ...(conclusao && !PERIODOS_DE_CONCLUSAO.some(p => p.chave === filtros.completed) ? [{ value: filtros.completed!, label: conclusao.rotulo }] : [])] },
-    ]} />} acoes={view === "lista" ? <BotaoDeExportar href={`${ROTA_TECH_INTERNO}/exportar${exportar.size ? `?${exportar}` : ""}`} descricoes={{ xlsx: "A lista filtrada, todas as páginas, numa Tabela do Excel.", csv: "A lista filtrada, separada por ponto e vírgula." }} /> : undefined}>
+    ]} />} acoes={<>
+      {/* Lista ou Kanban: a visão dos mesmos itens, e não aba (MEL-976). */}
+      <SeletorDaVisaoTech ativa={view} href={v => hrefVisao(v)} />
+      {view === "lista" && <BotaoDeExportar href={`${ROTA_TECH_INTERNO}/exportar${exportar.size ? `?${exportar}` : ""}`} descricoes={{ xlsx: "A lista filtrada, todas as páginas, numa Tabela do Excel.", csv: "A lista filtrada, separada por ponto e vírgula." }} />}
+    </>}>
       {view === "kanban" ? <div className="min-h-0 flex-1 rounded-lg border border-border bg-surface"><VisoesTech today={hoje} canEdit={podeEditar} totais={lista.porSituacao ?? {}} verTodos={verTodos} items={lista.items.map(item => ({ id: item.id, endereco: enderecoDoItem(item), title: item.title, type: item.type, status: item.status, priority: item.priority, version: item.version, dueDate: item.dueDate?.toISOString().slice(0, 10) ?? null, assignee: item.assignee?.name ?? null, system: nomeSistema(item), prUrl: item.prUrl, commitSha: item.commitSha }))} /></div> : !lista.items.length ? <EmptyState icon={<ClipboardList />} title="Nenhum item neste recorte" description="Cadastre uma pendência ou ajuste os filtros para encontrar outros itens." /> : <>
         <CartoesNoCelular>{lista.items.map(item => <Cartao key={item.id} className="relative cursor-pointer hover:bg-surface-hover">
           <TopoDoCartao nome={<Link className={`text-fg hover:text-brand ${LINK_DO_ITEM}`} href={enderecoDoItem(item)}>{item.title}</Link>} />

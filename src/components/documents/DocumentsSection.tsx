@@ -50,9 +50,16 @@ type Props = {
   // várias imagens (ex.: prints de comprovante) deixava a tela poluída.
   // Empresa/Pessoa continuam com a lista cheia (default).
   compact?: boolean;
+  /**
+   * Sem o título "Documentos" (02/12/2026, MEL-976): nas fichas de empresa e
+   * de pessoa a seção é a aba "Documentos", e o título repetia o nome dela.
+   * Onde a seção divide a tela com outras (a conferência do desligamento), o
+   * título fica.
+   */
+  semTitulo?: boolean;
 };
 
-export function DocumentsSection({ entityType, entityId, documents, canUpload, compact = false }: Props) {
+export function DocumentsSection({ entityType, entityId, documents, canUpload, compact = false, semTitulo = false }: Props) {
   const images = compact ? documents.filter((d) => isImageFile(d.fileName)) : [];
   const otherDocs = compact ? documents.filter((d) => !isImageFile(d.fileName)) : documents;
 
@@ -62,7 +69,7 @@ export function DocumentsSection({ entityType, entityId, documents, canUpload, c
     <div className={compact ? "" : "bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] p-5"}>
       {/* Título no tamanho dos outros cartões das fichas de empresa e de
           pessoa, onde esta seção é uma aba (era 14px, os vizinhos 18px). */}
-      {!compact && <h2 className="text-section font-semibold text-fg mb-4">Documentos</h2>}
+      {!compact && !semTitulo && <h2 className="text-section font-semibold text-fg mb-4">Documentos</h2>}
 
       {documents.length === 0 ? (
         <p className="text-fs-3 text-fg-muted mb-4">Nenhum documento anexado ainda.</p>

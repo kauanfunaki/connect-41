@@ -175,7 +175,7 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
         abas Robôs e Histórico são as do app (`Tabs`, 03/11/2026), como GitHub
         e Chamados, no lugar das pílulas dentro do bloco. */}
     {!doCatalogo && painel && <Tabs className="mb-4" active={visao} onChange={v => setVisao(v as typeof visao)} tabs={[
-      { key: "automations", label: "Robôs", icon: <Activity size={14} aria-hidden />, count: painel.watchers.length },
+      { key: "automations", label: "Robôs", icon: <Activity size={14} aria-hidden /> },
       { key: "history", label: "Histórico", icon: <History size={14} aria-hidden /> },
     ]} />}
     {!doCatalogo && painel && <div className="rounded-xl border border-border bg-surface-2/60 p-3 sm:p-4">

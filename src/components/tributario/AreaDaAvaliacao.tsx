@@ -277,7 +277,7 @@ export function AreaDaAvaliacao({ id, revisaoInicial, estudoInicial, empresa, ve
             { key: "premissas", label: "Premissas", icon: <SlidersHorizontal size={15} /> },
             { key: "resultado", label: "Resultado", icon: <ChartColumn size={15} /> },
             { key: "relatorio", label: "Relatório", icon: <FileText size={15} /> },
-            { key: "historico", label: "Histórico", icon: <History size={15} />, count: versoes.length },
+            { key: "historico", label: "Histórico", icon: <History size={15} /> },
           ]}
         />
       </nav>

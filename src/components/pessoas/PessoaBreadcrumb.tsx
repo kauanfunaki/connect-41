@@ -2,7 +2,7 @@ import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { enderecoDe } from "@/lib/enderecoCurto";
 
 /**
- * Trilha "Cadastros / Pessoas / Fulano" no topo da ficha e das sub-páginas.
+ * Trilha "Pessoas / Fulano" no topo da ficha e das sub-páginas.
  *
  * Existe porque a lista de origem deixou de ser sempre `/pessoas`: em
  * 2026-09-02 os colaboradores das empresas clientes foram para
@@ -37,14 +37,16 @@ export function PessoaBreadcrumb({
   /** A aba da ficha a que a sub-página pertence. */
   aba?: "vinculo" | "trabalhista";
 }) {
+  // Sem "Cadastros" na frente de Pessoas (02/12/2026, MEL-976): é o grupo do
+  // menu, não uma tela, e os dois níveis levavam ao mesmo /pessoas.
   const origem = isInternal
-    ? { href: "/pessoas", raiz: "Cadastros", label: "Pessoas" }
+    ? { href: "/pessoas", raiz: null, label: "Pessoas" }
     : { href: "/colaboradores-clientes", raiz: "Recrutamento", label: "Colaboradores de clientes" };
 
   return (
     <Breadcrumb
       items={[
-        { label: origem.raiz, href: origem.href },
+        ...(origem.raiz ? [{ label: origem.raiz, href: origem.href }] : []),
         { label: origem.label, href: origem.href },
         ...(atual
           ? [{ label: personName, href: `${enderecoDe("pessoa", { id: personId, number: numero })}${aba ? `?tab=${aba}` : ""}`, truncate: true }, { label: atual }]

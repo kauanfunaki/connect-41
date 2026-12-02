@@ -36,7 +36,6 @@ export default async function EditarEmpresaPage({
     <PageContainer>
       <Breadcrumb
         items={[
-          { label: "Cadastros", href: "/empresas" },
           { label: "Empresas", href: "/empresas" },
           { label: company.name, href: fichaDaEmpresa, truncate: true },
           { label: "Editar" },

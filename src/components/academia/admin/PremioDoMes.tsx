@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Gift } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CampoForm } from "@/components/ui/CampoForm";
@@ -54,10 +53,9 @@ export function PremioDoMes({ premios, meses }: { premios: Premios; meses: strin
 
   const comPremio = (m: string) => Boolean(premios[m]?.podio || premios[m]?.evolucao);
   return (
-    <Card as="section" aria-labelledby="premio-titulo" className="max-w-2xl p-5">
-      <h2 id="premio-titulo" className="mb-4 flex items-center gap-2 text-body font-semibold text-fg">
-        <Gift size={16} aria-hidden className="text-brand" /> Prêmio do mês
-      </h2>
+    // Sem o título "Prêmio do mês" (02/12/2026, MEL-976): é o nome da aba,
+    // logo acima. O nome fica para o leitor de tela.
+    <Card as="section" aria-label="Prêmio do mês" className="max-w-2xl p-5">
       <form onSubmit={salvar} className="flex flex-col gap-4">
         <CampoForm label="Mês" htmlFor="premio-mes">
           <Select id="premio-mes" value={mes} onChange={(e) => escolherMes(e.target.value)} className="w-full sm:w-60">

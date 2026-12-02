@@ -106,7 +106,6 @@ export default async function SociosPage({ params }: { params: Promise<{ id: str
     <PageContainer>
       <Breadcrumb
         items={[
-          { label: "Cadastros", href: "/empresas" },
           { label: "Empresas", href: "/empresas" },
           { label: company.name, href: `${fichaDaEmpresa}?tab=operations`, truncate: true },
           { label: "Sócios" },

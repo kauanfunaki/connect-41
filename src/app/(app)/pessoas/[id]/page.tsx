@@ -339,6 +339,7 @@ export default async function PessoaPage({
 
   const documentsContent = (
     <DocumentsSection
+      semTitulo
       entityType="PERSON"
       entityId={id}
       canUpload={canEdit}
@@ -407,13 +408,11 @@ export default async function PessoaPage({
         acesso={person.isInternal ? <AcessoDaPessoa ctx={ctx} pessoa={{ id, name: person.name, email: person.email, linkedUserId: person.linkedUserId }} /> : undefined}
         trabalhista={trabalhistaContent}
         documents={documentsContent}
-        documentsCount={documents.length}
         conversations={
           <Card className="px-4 py-2">
             <AtendimentosDoCadastro atendimentos={conversations} />
           </Card>
         }
-        conversationsCount={conversations.length}
         history={historyContent}
       />
     </PageContainer>

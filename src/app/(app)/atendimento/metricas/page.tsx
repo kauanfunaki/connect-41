@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, CalendarRange, CalendarClock } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { MetricCard } from "@/components/ui/MetricCard";
-import { AbasDeLink } from "@/components/ui/AbasDeLink";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { contextoDaTela } from "@/lib/atendimento/contexto";
 import { ehDaTriagem, veTudo } from "@/lib/atendimento/acesso";
@@ -18,7 +17,8 @@ import { formatInstantDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-const ICONES = { 7: <CalendarDays size={16} />, 30: <CalendarRange size={16} />, 90: <CalendarClock size={16} /> } as const;
+/** O período sem `?dias=` na URL. */
+const PERIODO_PADRAO = periodoValido(undefined);
 const HISTORICO = 100;
 
 const UMA_CASA = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -63,10 +63,19 @@ export default async function MetricasDoAtendimentoPage({ searchParams }: { sear
         }
       />
 
-      <AbasDeLink
-        aria-label="Período"
-        ativa={String(dias)}
-        abas={PERIODOS.map((p) => ({ chave: String(p), rotulo: `Últimos ${p} dias`, href: `/atendimento/metricas?dias=${p}`, icone: ICONES[p] }))}
+      {/* O período era uma fileira de abas (02/12/2026, MEL-976, decisão 56):
+          aba troca a tela; período é filtro. Segue em ?dias= na URL; sem ele,
+          vale o padrão (30 dias). */}
+      <FiltrosDaTela
+        campos={[
+          {
+            chave: "dias",
+            rotulo: "Período",
+            vazioLabel: `Últimos ${PERIODO_PADRAO} dias`,
+            sempreVisivel: true,
+            opcoes: PERIODOS.filter((p) => p !== PERIODO_PADRAO).map((p) => ({ value: String(p), label: `Últimos ${p} dias` })),
+          },
+        ]}
       />
 
       <section aria-label="Agora" className="mt-5">

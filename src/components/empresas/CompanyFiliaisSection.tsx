@@ -3,6 +3,7 @@ import { Building2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { formatCnpj } from "@/lib/format";
@@ -64,12 +65,12 @@ export function CompanyFiliaisSection({ matriz, filiais, statusLabel, statusColo
         </Card>
       )}
 
-      {/* Tabela no casco padrão (30/09), com o título fora dela: dentro de um
-          Card eram duas bordas. Todas as filiais já vêm, então o funil de
-          status e de localização filtra no navegador. */}
+      {/* Tabela no casco padrão (30/09). Todas as filiais já vêm, então o
+          funil de status e de localização filtra no navegador. O título
+          "Filiais (N)" saiu (02/12/2026, MEL-976): repetia a aba "Filiais", e
+          a contagem foi para a barra do casco, como nas outras listas. */}
       {filiais.length > 0 && (
-        <section>
-          <h2 className="text-section font-semibold text-fg mb-3">Filiais ({filiais.length})</h2>
+        <CascoDaTabela contagem={contarItens(filiais.length, "filial", "filiais")}>
           {/* No celular, um cartão por filial (15/10/2026): a tabela de 560px
               rolava de lado. O cartão inteiro leva à ficha da filial. */}
           <CartoesNoCelular>
@@ -125,7 +126,7 @@ export function CompanyFiliaisSection({ matriz, filiais, statusLabel, statusColo
               </table>
             </TabelaNoDesktop>
           </TabelaFiltravel>
-        </section>
+        </CascoDaTabela>
       )}
     </div>
   );

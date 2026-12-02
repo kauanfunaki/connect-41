@@ -1,6 +1,7 @@
-import { CalendarRange, Columns3, History, List, Plus } from "lucide-react";
+import { CalendarRange, ClipboardList, Columns3, History, List, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { ROTA_TECH_INTERNO } from "@/lib/tech-interno/regras";
 import { ConectarIA } from "@/components/tech-interno/ConectarIA";
 
@@ -16,15 +17,32 @@ export function enderecoDaVisao(visao: string): string | null {
   return visao === "historico" ? `${ROTA_TECH_INTERNO}/${visao}` : null;
 }
 
+// Desde 02/12/2026 (MEL-976, decisão 56) só Itens e Histórico são abas — são
+// telas diferentes. Lista e Kanban mostram os mesmos itens, com os mesmos
+// filtros, de dois jeitos: viraram a "Visão" na barra da lista
+// (`SeletorDaVisaoTech`), no mesmo `?visao=` de antes.
 export function VisoesDoControle({ ativa, href }: { ativa: VisaoTech; href: (visao: VisaoTech) => string }) {
   return (
     <AbasDeLink
-      aria-label="Visão do Controle interno"
-      ativa={ativa}
+      aria-label="Telas do Controle interno"
+      ativa={ativa === "historico" ? "historico" : "itens"}
       abas={[
-        { chave: "lista", rotulo: "Lista", icone: <List />, href: href("lista") },
-        { chave: "kanban", rotulo: "Kanban", icone: <Columns3 />, href: href("kanban") },
+        { chave: "itens", rotulo: "Itens", icone: <ClipboardList />, href: href(ativa === "kanban" ? "kanban" : "lista") },
         { chave: "historico", rotulo: "Histórico", icone: <History />, href: href("historico") },
+      ]}
+    />
+  );
+}
+
+/** Lista ou Kanban dos itens: o seletor de visão na barra da lista, e não aba. */
+export function SeletorDaVisaoTech({ ativa, href }: { ativa: "lista" | "kanban"; href: (visao: "lista" | "kanban") => string }) {
+  return (
+    <SegmentedControl
+      label="Visão"
+      active={ativa}
+      items={[
+        { key: "lista", label: "Lista", icon: <List size={14} aria-hidden />, href: href("lista") },
+        { key: "kanban", label: "Kanban", icon: <Columns3 size={14} aria-hidden />, href: href("kanban") },
       ]}
     />
   );

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { CircleCheck, FileText, Gift, Puzzle, TriangleAlert } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { AbasDeLink, type AbaDeLink } from "@/components/ui/AbasDeLink";
 import { FaixaDeTotais, type ItemDeTotal } from "@/components/ui/FaixaDeTotais";
 import { CabecalhoDaAcademia } from "@/components/academia/CabecalhoDaAcademia";
 import { TextosDaAcademia } from "@/components/academia/admin/TextosDaAcademia";
@@ -12,10 +12,12 @@ import { mesAnterior, mesDoInstante, nomeDoMes } from "@/lib/academia/regras";
 import { ativosEmTexto, faltaCadastrar, faltaEmDetalhe, faltaEmTexto, totalDeAtivos, type AtivosPorNivel, type Banco } from "@/lib/academia/saude";
 
 type Aba = "textos" | "questoes" | "premio";
-const ABAS: { key: Aba; label: string }[] = [
-  { key: "textos", label: "Textos de digitação" },
-  { key: "questoes", label: "Questões de lógica" },
-  { key: "premio", label: "Prêmio do mês" },
+// Abas no desenho do app (02/12/2026, MEL-976): eram um seletor de segmentos
+// trocando a tela, com outro desenho que o das abas da Academia logo acima.
+const ABAS: AbaDeLink[] = [
+  { chave: "textos", rotulo: "Textos de digitação", icone: <FileText />, href: "/academia/admin?aba=textos" },
+  { chave: "questoes", rotulo: "Questões de lógica", icone: <Puzzle />, href: "/academia/admin?aba=questoes" },
+  { chave: "premio", rotulo: "Prêmio do mês", icone: <Gift />, href: "/academia/admin?aba=premio" },
 ];
 
 /** O próximo mês ("AAAA-MM"). */
@@ -86,13 +88,7 @@ export default async function AdminDaAcademiaPage({ searchParams }: { searchPara
     <PageContainer>
       <CabecalhoDaAcademia ativa="admin" podeAdministrar />
       <FaixaDeTotais itens={itensDaSaude(ativos, premios, atual, seguinte)} />
-      <SegmentedControl
-        label="O que administrar"
-        active={aba}
-        tocavel
-        className="mb-4"
-        items={ABAS.map((a) => ({ ...a, href: `/academia/admin?aba=${a.key}` }))}
-      />
+      <AbasDeLink aria-label="O que administrar" ativa={aba} abas={ABAS} />
       {textos && <TextosDaAcademia textos={textos} />}
       {questoes && <QuestoesDaAcademia questoes={questoes} />}
       {aba === "premio" && <PremioDoMes premios={premios} meses={meses} />}

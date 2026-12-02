@@ -19,7 +19,7 @@ export default async function NovaEmpresaPage() {
 
   return (
     <PageContainer>
-      <Breadcrumb items={[{ label: "Cadastros", href: "/empresas" }, { label: "Empresas", href: "/empresas" }, { label: "Nova empresa" }]} />
+      <Breadcrumb items={[{ label: "Empresas", href: "/empresas" }, { label: "Nova empresa" }]} />
 
 
       <PageHeader title="Nova empresa" />

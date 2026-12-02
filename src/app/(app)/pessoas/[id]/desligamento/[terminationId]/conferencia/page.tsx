@@ -132,10 +132,8 @@ export default async function ConferenciaRescisaoPage({
     <PageContainer>
       <Breadcrumb
         items={[
-          {
-            label: person.isInternal ? "Cadastros" : "Recrutamento",
-            href: person.isInternal ? "/pessoas" : "/colaboradores-clientes",
-          },
+          // Sem "Cadastros" na frente de Pessoas (MEL-976), como na `PessoaBreadcrumb`.
+          ...(person.isInternal ? [] : [{ label: "Recrutamento", href: "/colaboradores-clientes" }]),
           {
             label: person.isInternal ? "Pessoas" : "Colaboradores de clientes",
             href: person.isInternal ? "/pessoas" : "/colaboradores-clientes",

@@ -47,7 +47,7 @@ export default async function FechamentoPage({ params, searchParams }: { params:
   const href = (a: Aba) => `/revisao-contabil/${f.id}?aba=${a}`;
 
   const abas = [
-    { chave: "documentos", rotulo: "Documentos", href: href("documentos"), icone: <FileText size={16} aria-hidden />, contagem: f.documentos.length },
+    { chave: "documentos", rotulo: "Documentos", href: href("documentos"), icone: <FileText size={16} aria-hidden /> },
     { chave: "analise", rotulo: "Análise", href: href("analise"), icone: <FlaskConical size={16} aria-hidden /> },
     { chave: "achados", rotulo: "Inconsistências", href: href("achados"), icone: <ListChecks size={16} aria-hidden />, contagem: r ? abertos : undefined },
     { chave: "manual", rotulo: "Manual", href: href("manual"), icone: <BookOpenCheck size={16} aria-hidden /> },
