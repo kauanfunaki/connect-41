@@ -50,6 +50,7 @@ function mover(lista: HomeWidgetKey[], de: number, para: number): HomeWidgetKey[
 export function InicioEditavel({
   titulo,
   subtitulo,
+  fichas,
   data,
   criar,
   cartoes,
@@ -61,7 +62,9 @@ export function InicioEditavel({
 }: {
   titulo: React.ReactNode;
   subtitulo: React.ReactNode;
-  /** A data de hoje, ao lado dos botões. */
+  /** As fichas de pendências, embaixo do título (02/12/2026). */
+  fichas?: React.ReactNode;
+  /** A data de hoje, em caixa alta acima do "Olá" (02/12/2026: era cinza, ao lado dos botões). */
   data: string;
   /** O "Criar" do cabeçalho. */
   criar: React.ReactNode;
@@ -218,9 +221,10 @@ export function InicioEditavel({
       <PageHeader
         title={titulo}
         subtitle={subtitulo}
+        sobretitulo={<time className="tnum">{data}</time>}
+        meta={fichas}
         action={
           <div className="flex items-center gap-3">
-            <p className="hidden sm:block text-helper text-fg-muted tnum">{data}</p>
             {/* O contorno do Connect, na altura do "Criar" ao lado (15/10/2026). */}
             <Button
               variant="secondary"

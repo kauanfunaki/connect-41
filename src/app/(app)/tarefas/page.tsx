@@ -29,10 +29,10 @@ import { padraoDoSetor, type TaskWidgetKey } from "@/lib/taskWidgets";
 import { agendaDosSetores, agendaResolvida } from "@/lib/agendaDoSetorServidor";
 import { AGENDA_DO_SETOR_PADRAO } from "@/lib/agendaDoSetor";
 import { chaveDoItem, comTitulos, itensDaGestao, type ItemClassificado } from "@/lib/gestao/itens";
-import { cargaPorPessoa, recorteDaGestao, type CargaDaPessoa, type ItemDeTrabalho, type Origem } from "@/lib/gestao/regras";
+import { cargaPorPessoa, recorteDaGestao, type CargaDaPessoa, type ItemDeTrabalho } from "@/lib/gestao/regras";
 import { LinhasDeSituacao, type LinhaDeSituacao, type Segmento } from "@/components/shared/Graficos";
 import { nomesDasPessoas } from "@/lib/gestao/telas";
-import { andando, paraComecar, pedeAgora, resumirDia } from "@/lib/meuDia";
+import { andando, CHAVE_DA_ORIGEM, paraComecar, pedeAgora, resumirDia } from "@/lib/meuDia";
 import { prazosDoPeriodo } from "@/lib/prazosDaAgenda";
 import { addDaysToKey, saoPauloParts, weekdayLabel } from "@/lib/agenda";
 import { formatCalendarDate, formatInstantDate, formatInstantTime, formatarNumero } from "@/lib/format";
@@ -67,15 +67,6 @@ export const dynamic = "force-dynamic";
 
 /** Quantos itens cada bloco mostra antes do "+N". */
 const POR_BLOCO = 8;
-
-/** O interruptor de cada origem das listas (10/11/2026: todas desligam). */
-const CHAVE_DA_ORIGEM: Record<Origem, TaskWidgetKey> = {
-  CARD: "cards-kanban",
-  PROCESSO: "processos",
-  PENDENCIA: "pendencias",
-  SOLICITACAO: "solicitacoes",
-  TRANSFERENCIA: "transferencias",
-};
 
 // Meu dia (30/09) — a antiga tela de Tarefas, virada na primeira tela do
 // expediente. Pedido do Kauan: ao começar o dia, a pessoa abre aqui para ver o

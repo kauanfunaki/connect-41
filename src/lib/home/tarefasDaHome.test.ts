@@ -37,7 +37,7 @@ vi.mock("@/lib/prisma", () => {
   };
 });
 
-const { atividadesPorDia, contarTarefasDaHome, tarefasDoMeuDia } = await import("./tarefasDaHome");
+const { atividadesPorDia, contarTarefasDaHome } = await import("./tarefasDaHome");
 
 function ctx(role: AuthContext["role"], sectors: string[], extra: Partial<AuthContext> = {}): AuthContext {
   return { userId: "eu", tenantId: "t1", homeTenantId: "t1", role, sectors, subscriptionReadOnly: false, canSelfRegularizeSubscription: true, activeSector: null, ...extra };
@@ -104,32 +104,6 @@ describe("as contas da Home, no banco", () => {
     expect(onde).toContainEqual(expect.objectContaining({ dueDate: null }));
     expect(onde).toContainEqual(expect.objectContaining({ assignees: { some: { userId: "eu" } } }));
     for (const o of onde) expect(o.stage).toEqual({ isTerminal: false });
-  });
-});
-
-describe("o Meu dia da Home", () => {
-  const card = (id: string, dueDate: Date | null, minha: boolean, createdAt = dia(-30)) => ({ id, dueDate, createdAt, assignees: minha ? [{ userId: "eu" }] : [] });
-
-  it("prazo mais perto primeiro; no mesmo prazo, o da pessoa antes; depois os dela sem prazo", async () => {
-    banco.listas = [
-      [card("m1", dia(1), true), card("m2", dia(3), true)], // da pessoa, com prazo
-      [card("o1", dia(-2), false), card("o2", dia(1), false), card("m1", dia(1), true)], // todos com prazo
-      [card("s1", null, true, dia(-1)), card("s2", null, true, dia(-5))], // da pessoa, sem prazo
-    ];
-    const r = await tarefasDoMeuDia(ctx("SECTOR_USER", ["dp"]));
-    expect(r.map((i) => i.id)).toEqual(["o1", "m1", "o2", "m2", "s1", "s2"]);
-  });
-
-  it("para em oito", async () => {
-    banco.listas = [[], Array.from({ length: 8 }, (_, i) => card(`c${i}`, dia(i), false)), [card("s1", null, true)]];
-    expect(await tarefasDoMeuDia(ctx("ADMIN", []))).toHaveLength(8);
-  });
-
-  it("sem usuário, só os com prazo, e nenhuma consulta de atribuídos", async () => {
-    banco.listas = [[card("o1", dia(0), false)]];
-    const r = await tarefasDoMeuDia(ctx("READONLY", [], { userId: "" }));
-    expect(r.map((i) => i.id)).toEqual(["o1"]);
-    expect(banco.pedidos.filter((p) => p.metodo === "findMany")).toHaveLength(1);
   });
 });
 
