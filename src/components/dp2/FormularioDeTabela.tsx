@@ -61,24 +61,28 @@ export function FormularioDeTabela({ acao }: { acao: AcaoDoDp2 }) {
               <Input id="minimoRetencao" name="minimoRetencao" inputMode="decimal" prefix="R$" defaultValue="10,00" />
             </CampoForm>
           </div>
-          <p className="text-fs-2 text-fg-muted mt-4">Redução da Lei 15.270 (deixe vazio se a tabela não tiver):</p>
-          <div className="grid gap-4 sm:grid-cols-5 mt-2">
-            <CampoForm label="Isento até" htmlFor="reducaoIsentoAte">
-              <Input id="reducaoIsentoAte" name="reducaoIsentoAte" inputMode="decimal" placeholder="5.000,00" />
-            </CampoForm>
-            <CampoForm label="Redução máxima" htmlFor="reducaoMaxima">
-              <Input id="reducaoMaxima" name="reducaoMaxima" inputMode="decimal" placeholder="312,89" />
-            </CampoForm>
-            <CampoForm label="Reduz até" htmlFor="reducaoAte">
-              <Input id="reducaoAte" name="reducaoAte" inputMode="decimal" placeholder="7.350,00" />
-            </CampoForm>
-            <CampoForm label="Constante" htmlFor="reducaoConstante">
-              <Input id="reducaoConstante" name="reducaoConstante" inputMode="decimal" placeholder="978,62" />
-            </CampoForm>
-            <CampoForm label="Fator" htmlFor="reducaoFator">
-              <Input id="reducaoFator" name="reducaoFator" inputMode="decimal" placeholder="0,133145" />
-            </CampoForm>
-          </div>
+          {/* O nome do grupo no tamanho de rótulo (02/12/2026, melhoria-977): era
+              uma frase em 12px acima de campos de 16px. */}
+          <fieldset className="mt-4">
+            <legend className="text-label font-medium text-fg">Redução da Lei 15.270 (deixe vazio se a tabela não tiver)</legend>
+            <div className="grid gap-4 sm:grid-cols-5 mt-2">
+              <CampoForm label="Isento até" htmlFor="reducaoIsentoAte">
+                <Input id="reducaoIsentoAte" name="reducaoIsentoAte" inputMode="decimal" placeholder="5.000,00" />
+              </CampoForm>
+              <CampoForm label="Redução máxima" htmlFor="reducaoMaxima">
+                <Input id="reducaoMaxima" name="reducaoMaxima" inputMode="decimal" placeholder="312,89" />
+              </CampoForm>
+              <CampoForm label="Reduz até" htmlFor="reducaoAte">
+                <Input id="reducaoAte" name="reducaoAte" inputMode="decimal" placeholder="7.350,00" />
+              </CampoForm>
+              <CampoForm label="Constante" htmlFor="reducaoConstante">
+                <Input id="reducaoConstante" name="reducaoConstante" inputMode="decimal" placeholder="978,62" />
+              </CampoForm>
+              <CampoForm label="Fator" htmlFor="reducaoFator">
+                <Input id="reducaoFator" name="reducaoFator" inputMode="decimal" placeholder="0,133145" />
+              </CampoForm>
+            </div>
+          </fieldset>
           <div className="mt-3">
             <Checkbox id="reducaoNoDecimo" name="reducaoNoDecimo" label="A redução vale também para o 13º" />
           </div>

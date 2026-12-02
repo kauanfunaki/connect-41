@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { CampoData } from "@/components/ui/CampoData";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect } from "@/components/shared/SearchableSelect";
@@ -137,19 +138,14 @@ export function FormularioDoFechamento(props: Props) {
           <CampoForm label="Finalidade" htmlFor={`${base}-fin`}>
             <Input id={`${base}-fin`} name="finalidade" maxLength={120} defaultValue={editando ? props.finalidade : FINALIDADE_PADRAO} autoComplete="off" />
           </CampoForm>
-          {erro && (
-            <p role="alert" className="text-helper text-danger">
-              {erro}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={() => setAberto(false)} disabled={pendente}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={pendente} disabled={pendente}>
-              {editando ? "Salvar" : "Abrir fechamento"}
-            </Button>
-          </div>
+          {/* O rodapé padrão (02/12/2026, melhoria-977). */}
+          <FormFooter
+            pending={pendente}
+            submitLabel={editando ? "Salvar" : "Abrir fechamento"}
+            pendingLabel={editando ? undefined : "Abrindo…"}
+            onCancel={() => setAberto(false)}
+            erro={erro ?? undefined}
+          />
         </form>
       </Modal>
     </>

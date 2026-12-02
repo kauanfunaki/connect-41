@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { useToast } from "@/components/ui/Toast";
 import { ESTADOS_DO_ACHADO } from "@/lib/revisao-contabil/regras-da-tela";
 import { salvarAcompanhamentoAction } from "@/app/(app)/revisao-contabil/actions";
@@ -73,19 +74,9 @@ export function AcompanharAchado({ fechamentoId, execucaoId, achadoId, titulo, r
           <CampoForm label="Anotação" htmlFor={`${base}-nota`} dica="Entra no relatório, na pendência.">
             <Textarea id={`${base}-nota`} name="nota" rows={6} maxLength={5000} defaultValue={nota} placeholder="O que foi pedido, a quem, e o que falta." />
           </CampoForm>
-          {erro && (
-            <p role="alert" className="text-helper text-danger">
-              {erro}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={() => setAberto(false)} disabled={pendente}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={pendente} disabled={pendente}>
-              Salvar acompanhamento
-            </Button>
-          </div>
+          {/* O rodapé padrão (02/12/2026, melhoria-977): erro e "Salvando…" do
+              componente, o Cancelar travado durante o envio. */}
+          <FormFooter pending={pendente} submitLabel="Salvar acompanhamento" onCancel={() => setAberto(false)} erro={erro ?? undefined} />
         </form>
       </SlideOver>
     </>

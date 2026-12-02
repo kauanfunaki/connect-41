@@ -180,7 +180,7 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
           <div className="grid gap-5 lg:grid-cols-4">
             {GRUPOS.map((grupo) => (
               <fieldset key={grupo}>
-                <legend className="text-fs-2 font-semibold text-fg mb-2">{grupo}</legend>
+                <legend className="mb-2 text-label font-medium text-fg">{grupo}</legend>
                 <div className="grid gap-1.5">
                   {COLUNAS.filter((c) => c.grupo === grupo).map((c) => (
                     <Checkbox key={c.chave} id={`col-${c.chave}`} name="col" value={c.chave} defaultChecked={escolhida.has(c.chave)} label={c.titulo} />
@@ -189,7 +189,7 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
               </fieldset>
             ))}
             <fieldset>
-              <legend className="text-fs-2 font-semibold text-fg mb-2">Rubricas{dados.competencia ? ` de ${nomeDe(dados.competencia)}` : ""}</legend>
+              <legend className="mb-2 text-label font-medium text-fg">Rubricas{dados.competencia ? ` de ${nomeDe(dados.competencia)}` : ""}</legend>
               {rubricasDaTela.length === 0 ? (
                 <p className="text-fs-2 text-fg-muted">Sem cálculo na competência: calcule a folha para escolher rubricas.</p>
               ) : (

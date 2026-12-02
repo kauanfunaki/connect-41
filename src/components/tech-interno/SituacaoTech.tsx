@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronDown } from "lucide-react";
 import { Popover } from "@/components/ui/Popover";
 import { Modal } from "@/components/ui/Modal";
-import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
 import { mudarSituacaoTech } from "@/app/(app)/controle-interno/actions";
@@ -71,10 +71,9 @@ export function SituacaoTech({ id, titulo, status, version, podeEditar, forma = 
         <CampoForm label="Commit" htmlFor={`commit-${id}`}>
           <Input id={`commit-${id}`} name="commitSha" maxLength={64} pattern="[0-9a-fA-F]{7,64}" title="7 a 64 caracteres, só 0-9 e a-f." placeholder="a1b2c3d" className="font-mono" defaultValue={commitSha ?? undefined} autoFocus={!!prUrl} />
         </CampoForm>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={() => setConcluindo(false)}>Cancelar</Button>
-          <Button type="submit"><Check size={14} aria-hidden />Concluir</Button>
-        </div>
+        {/* O rodapé padrão (02/12/2026, melhoria-977). A janela fecha ao enviar, e a
+            gravação segue na situação da linha: o envio aqui não fica pendente. */}
+        <FormFooter pending={false} submitLabel="Concluir" onCancel={() => setConcluindo(false)} />
       </form>
     </Modal>
   </div>;

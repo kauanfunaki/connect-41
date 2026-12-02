@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { Selo } from "@/components/ui/Selo";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { CampoForm } from "@/components/ui/CampoForm";
 import { TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
 import type { LinhaDaPrevia, SituacaoNaPrevia } from "@/lib/dp2/esocial/importacaoServidor";
 import { BuscaNoEsocial } from "@/components/dp2/BuscaNoEsocial";
@@ -87,21 +88,22 @@ export function ImportarDoEsocial({ companyId, cnpj, empresa }: { companyId: str
                 <FileUp size={18} aria-hidden="true" />
                 Ou envie os arquivos
               </h3>
-              <label className="text-fs-2 font-medium text-fg" htmlFor="arquivosDoEsocial">
-                Arquivos (.zip ou .xml)
-              </label>
-              <input
-                id="arquivosDoEsocial"
-                type="file"
-                accept=".zip,.xml,application/zip,text/xml,application/xml"
-                multiple
-                disabled={pendente}
-                className="text-fs-2"
-                onChange={(e) => {
-                  const lista = Array.from(e.target.files ?? []);
-                  if (lista.length) verPrevia(lista);
-                }}
-              />
+              {/* Rótulo do CampoForm (02/12/2026, melhoria-977): era um <label> à
+                  mão em 12px. */}
+              <CampoForm label="Arquivos (.zip ou .xml)" htmlFor="arquivosDoEsocial">
+                <input
+                  id="arquivosDoEsocial"
+                  type="file"
+                  accept=".zip,.xml,application/zip,text/xml,application/xml"
+                  multiple
+                  disabled={pendente}
+                  className="text-fs-2"
+                  onChange={(e) => {
+                    const lista = Array.from(e.target.files ?? []);
+                    if (lista.length) verPrevia(lista);
+                  }}
+                />
+              </CampoForm>
             </section>
             </div>
             {pendente && <p className="text-fs-2 text-fg-muted" role="status">Lendo os eventos…</p>}

@@ -2296,7 +2296,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                 </CampoForm>
               </div>
               <fieldset className="mt-4">
-                <legend className="text-fs-3 text-fg-muted mb-2">Ou o valor por faixa etária da ANS (as 10 faixas; vale para o titular e cada dependente, pela idade no mês)</legend>
+                <legend className="mb-2 text-label font-medium text-fg">Ou o valor por faixa etária da ANS (as 10 faixas; vale para o titular e cada dependente, pela idade no mês)</legend>
                 <div className="grid gap-3 grid-cols-2 sm:grid-cols-5">
                   {FAIXAS_ETARIAS.map((f, i) => (
                     <CampoForm key={f} label={`${f} anos`} htmlFor={`pl-faixa${i}`}>
@@ -2411,7 +2411,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
               </div>
               {dependentesDaEmpresa.length > 0 && (
                 <fieldset className="mt-4">
-                  <legend className="text-fs-3 text-fg-muted mb-2">Dependentes no plano (marque só os do colaborador escolhido)</legend>
+                  <legend className="mb-2 text-label font-medium text-fg">Dependentes no plano (marque só os do colaborador escolhido)</legend>
                   <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {dependentesDaEmpresa.map((d) => (
                       <Checkbox key={d.id} id={`ad-dep-${d.id}`} name="dependentes" value={d.id} label={`${d.name} (de ${nomeDaPessoa.get(d.personId) ?? "—"})${d.cpf ? "" : " · sem CPF"}`} />
