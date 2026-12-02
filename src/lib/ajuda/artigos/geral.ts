@@ -1099,11 +1099,20 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como fazer um teste",
         passos: [
-          "Clique no chapéu de formatura, no alto da tela, e em “Treinar” — ou abra “Testes” dentro da Academia.",
-          "No cartão do teste, escolha “Valendo” (conta para o ranking) ou “Treino livre” (sem limite, fora do ranking).",
+          "Clique no chapéu de formatura, no alto da tela, e em “Treinar” — ou abra “Testes” dentro da Academia, o catálogo com os quatro testes.",
+          "No cartão do teste, veja em “Valendo hoje” quais níveis estão livres e escolha “Valendo” (conta para o ranking) ou “Treino livre” (sem limite, fora do ranking).",
           "Escolha o nível — Fácil, Médio ou Difícil — e clique em “Começar”.",
           "Na digitação e nos números, o relógio de 60 segundos começa na primeira tecla. Colar não vale, e o que ficar sem digitar desconta da precisão.",
           "Na lógica, são 10 questões em 3 minutos. Use os números no alto para pular entre as questões e “Enviar respostas” no fim; quando o tempo acaba, o que estiver marcado é enviado.",
+        ],
+      },
+      {
+        titulo: "O Início: o seu progresso",
+        passos: [
+          "No alto, a sua sequência de dias de trabalho no desafio do dia, com o recorde e as últimas três semanas.",
+          "Ao lado, o “Próximo passo”: uma sugestão do que fazer agora. A ordem é: o desafio do dia, se ainda não foi feito num dia de trabalho; o teste da sua meta, se ela está em andamento; um teste que você ainda não fez valendo no mês; o teste em que você está mais para baixo no ranking. Com tudo feito, o treino livre.",
+          "O nível sugerido é o do seu melhor resultado do mês, se estiver livre; senão, o primeiro livre, do Fácil ao Difícil. “Outro teste” abre o catálogo.",
+          "Embaixo, a sua meta, as suas posições no mês em cada teste (clique para abrir o ranking daquele teste) e as conquistas que estão perto de sair. Todas as conquistas ficam no bloco “Conquistas”, no fim da página.",
         ],
       },
       {
@@ -1129,6 +1138,9 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Como administrar (Administrador e coordenação da Tech)",
         passos: [
           "Abra a aba “Administração” da Academia.",
+          "No topo, os números do banco: quantos textos e questões ativos há em cada nível, o que falta cadastrar e o prêmio do mês (com o do mês seguinte embaixo). Clique num número para abrir a aba dele.",
+          "O mínimo é de 10 textos ativos por nível e de 20 questões ativas por nível (duas rodadas de lógica sem repetir questão). Abaixo disso, o nível aparece em âmbar no topo e na barra da lista.",
+          "Na lista de textos, “Sorteado” é quantas vezes o texto saiu nas rodadas (valendo, treino e desafio do dia) e “Média” é o PPM médio de quem terminou a rodada com ele. Na de questões, “Sorteado” é em quantas rodadas a questão entrou.",
           "Em “Textos de digitação”, cadastre e edite os textos de cada nível. Para não sortear mais um texto, desligue em vez de excluir.",
           "Em “Questões de lógica”, escreva o enunciado, ponha uma imagem se precisar e cadastre de 2 a 6 alternativas — cada uma com texto, imagem ou os dois — marcando a certa.",
           "Em “Prêmio do mês”, escreva o prêmio do pódio (por exemplo, “Top 3 ganham chocolate”) e, se quiser, o da maior evolução. Eles aparecem no painel do topo, no Início e no ranking, e ficam gravados no Hall dos campeões quando o mês fecha. Deixe vazio para o mês não ter prêmio.",
@@ -1138,8 +1150,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Desafio do dia e sequência",
         passos: [
           "No Início da Academia (ou no painel do chapéu), clique em “Fazer o desafio”: é 1 minuto de digitação, com o mesmo texto para toda a equipe no dia.",
-          "Uma vez por dia. Fazer o desafio conta a sua sequência de dias; o resultado não entra no ranking do mês.",
-          "Sábado e domingo não quebram a sequência, e um dia útil perdido por semana é perdoado.",
+          "Uma vez por dia. Fazer o desafio conta a sua sequência de dias de trabalho; o resultado não entra no ranking do mês.",
+          "Só os dias de trabalho do escritório contam: de segunda a sexta, fora os feriados cadastrados em “Feriados” (Administração). Sábado, domingo e feriado não quebram a sequência e também não somam, mesmo com o desafio feito.",
+          "Um dia de trabalho perdido por semana é perdoado (a folga da semana). O segundo dia perdido na mesma semana zera a sequência.",
+          "No Início, o quadro mostra as últimas três semanas, de segunda a sexta: feito, perdido, feriado do escritório e hoje. Passe o mouse num dia para ver a data e o nome do feriado.",
           "A partir de 2 dias seguidos, a chama com o número aparece embaixo do chapéu de formatura, no topo da tela.",
         ],
       },

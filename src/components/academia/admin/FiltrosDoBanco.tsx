@@ -6,6 +6,7 @@ import { Select } from "@/components/ui/Select";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
 import { NIVEIS, ROTULO_DO_NIVEL, ehNivel, type Nivel } from "@/lib/academia/regras";
+import { ativosPorNivel } from "@/lib/academia/saude";
 
 // O banco de textos e de questões da administração (melhoria-823, 25/11/2026):
 // a lista ficou mais curta de ler e de mexer — filtro de nível e situação no
@@ -23,11 +24,26 @@ export function filtrar<T extends { nivel: Nivel; ativo: boolean }>(itens: reado
   );
 }
 
-/** "Ativos: Fácil 4 · Médio 6 · Difícil 3" — onde falta cadastrar, de relance. */
-export function AtivosPorNivel({ itens }: { itens: readonly { nivel: Nivel; ativo: boolean }[] }) {
+/**
+ * "Ativos: Fácil 4 · Médio 6 · Difícil 3" — onde falta cadastrar, de relance.
+ * O nível abaixo do `minimo` (7B, `MINIMO_DO_BANCO`) sai em âmbar.
+ */
+export function AtivosPorNivel({ itens, minimo }: { itens: readonly { nivel: Nivel; ativo: boolean }[]; minimo: number }) {
+  const ativos = ativosPorNivel(itens);
   return (
     <span className="text-fg-muted tabular-nums">
-      Ativos: {NIVEIS.map((n) => `${ROTULO_DO_NIVEL[n]} ${itens.filter((i) => i.ativo && i.nivel === n).length}`).join(" · ")}
+      Ativos:{" "}
+      {NIVEIS.map((n, i) => (
+        <span key={n}>
+          {i > 0 && " · "}
+          <span
+            className={ativos[n] < minimo ? "font-medium text-warning-fg" : undefined}
+            title={ativos[n] < minimo ? `Abaixo do mínimo de ${minimo} por nível` : undefined}
+          >
+            {ROTULO_DO_NIVEL[n]} {ativos[n]}
+          </span>
+        </span>
+      ))}
     </span>
   );
 }

@@ -27,7 +27,9 @@ import { avaliarDigitacao } from "./digitacao";
 import { gerarTextoDeNumeros } from "./numeros";
 import { avaliarLogica, embaralhar, lerAlternativas, questaoSchema } from "./logica";
 import { atalhoPorId, avaliarAtalhos, sortearPedidos } from "./atalhos";
-import { indiceDoDesafio, sequenciaDeDias, type Sequencia } from "./sequencia";
+import { ehDiaDeTrabalho, indiceDoDesafio, quadroDaSequencia, sequenciaDeDias, type SemanaDoQuadro, type Sequencia } from "./sequencia";
+import { usoPorId, type AtivosPorNivel, type Banco, type LinhaDoUso } from "./saude";
+import { feriadosDoEscritorio } from "@/lib/feriados";
 import { metaDaPessoa } from "./metaServidor";
 import {
   melhorDoMes, montarMediaDosTestes, montarRanking, numeroEmTexto, posicaoDe, recorteDoRanking, semQuemSaiu,
@@ -275,8 +277,11 @@ export async function premioDoMes(tenantId: string, mes: string): Promise<string
 
 // ─── Desafio do dia e sequência (Fase 2) ─────────────────────────────────────
 
-/** Os dias com o desafio feito (a pessoa faz no máximo um por dia). */
-async function diasDoDesafio(userId: string): Promise<string[]> {
+/**
+ * Os dias com o desafio feito (a pessoa faz no máximo um por dia). Memorizado
+ * por requisição: o Início lê a sequência e o quadro dela.
+ */
+const diasDoDesafio = cache(async (userId: string): Promise<string[]> => {
   const linhas = await getPrisma().academiaResultado.findMany({
     where: { userId, teste: TESTE_DO_DESAFIO, dia: { not: null } },
     select: { dia: true },
@@ -284,11 +289,34 @@ async function diasDoDesafio(userId: string): Promise<string[]> {
     take: 2000,
   });
   return linhas.flatMap((l) => (l.dia ? [l.dia] : []));
+});
+
+/**
+ * Os feriados do escritório (os nacionais e os de /admin/feriados), que não
+ * contam nem quebram a sequência (7B, decisão 15). Memorizado por requisição.
+ */
+const feriadosDaSequencia = cache((tenantId: string) => feriadosDoEscritorio(tenantId));
+
+/**
+ * A sequência de dias de trabalho de quem olha. Barata: uma leitura pelo
+ * índice (userId, teste, dia) e os feriados do escritório (pelo tenantId).
+ */
+export async function sequenciaDaPessoa(ctx: Pick<Quem, "tenantId" | "userId">, agora: Date = new Date()): Promise<Sequencia> {
+  const [feitos, feriados] = await Promise.all([diasDoDesafio(ctx.userId), feriadosDaSequencia(ctx.tenantId)]);
+  return sequenciaDeDias(feitos, diaDoInstante(agora), feriados);
 }
 
-/** A sequência de dias de quem olha. Barata: uma leitura pelo índice (userId, teste, dia). */
-export async function sequenciaDaPessoa(userId: string, agora: Date = new Date()): Promise<Sequencia> {
-  return sequenciaDeDias(await diasDoDesafio(userId), diaDoInstante(agora));
+/**
+ * O quadro das últimas semanas da sequência, no Início (7B), e se hoje é dia
+ * de trabalho (no fim de semana e no feriado, o desafio não conta).
+ */
+export async function quadroDaSequenciaDaPessoa(
+  ctx: Pick<Quem, "tenantId" | "userId">,
+  agora: Date = new Date(),
+): Promise<{ semanas: SemanaDoQuadro[]; hojeConta: boolean }> {
+  const [feitos, feriados] = await Promise.all([diasDoDesafio(ctx.userId), feriadosDaSequencia(ctx.tenantId)]);
+  const hoje = diaDoInstante(agora);
+  return { semanas: quadroDaSequencia(feitos, hoje, feriados), hojeConta: ehDiaDeTrabalho(hoje, feriados) };
 }
 
 /** O texto do desafio do dia: o mesmo para todo o escritório (`indiceDoDesafio`). */
@@ -307,7 +335,7 @@ export async function desafioDeHoje(ctx: Pick<Quem, "tenantId" | "userId">, agor
     db.academiaTexto.count({ where: { tenantId: ctx.tenantId, ativo: true } }),
     db.academiaResultado.findFirst({ where: { userId: ctx.userId, teste: TESTE_DO_DESAFIO, dia }, select: { ppm: true, precisao: true } }),
     db.academiaSessao.findFirst({ where: { userId: ctx.userId, teste: TESTE_DO_DESAFIO, diaValendo: dia }, select: { id: true } }),
-    sequenciaDaPessoa(ctx.userId, agora),
+    sequenciaDaPessoa(ctx, agora),
   ]);
   return {
     disponivel: quantos > 0,
@@ -643,7 +671,7 @@ export async function enviarDigitacao(ctx: Quem, raw: unknown): Promise<Resultad
     },
   });
   const base = { ok: true as const, teste, nivel: sessao.nivel, valendo: sessao.valendo, ppm: r.ppm, acertos: null, total: null, precisao: r.precisao, duracaoMs: r.duracaoMs };
-  return desafio ? { ...base, desafio: { sequencia: await sequenciaDaPessoa(ctx.userId, agora) } } : base;
+  return desafio ? { ...base, desafio: { sequencia: await sequenciaDaPessoa(ctx, agora) } } : base;
 }
 
 /** Atalhos (Fase 2): as teclas apertadas, na ordem dos pedidos servidos. */
@@ -726,12 +754,86 @@ async function podeAdministrar(ctx: Quem): Promise<boolean> {
 }
 const SEM_PERMISSAO = { erro: "Só quem administra a Academia (Administrador, Super Admin ou a coordenação da Tech) pode alterar isto." };
 
+// ─── Saúde do banco (7B, MEL-971) ────────────────────────────────────────────
+
+/**
+ * Quantos textos e questões ativos há em cada nível — a faixa do topo da
+ * Administração. Duas contagens pelo índice (tenantId, nivel, ativo).
+ */
+export async function ativosDoBanco(tenantId: string): Promise<Record<Banco, AtivosPorNivel>> {
+  const db = getPrisma();
+  const where = { tenantId, ativo: true };
+  const [textos, questoes] = await Promise.all([
+    db.academiaTexto.groupBy({ by: ["nivel"], where, _count: { _all: true } }),
+    db.academiaQuestao.groupBy({ by: ["nivel"], where, _count: { _all: true } }),
+  ]);
+  const porNivel = (linhas: { nivel: string; _count: { _all: number } }[]) => {
+    const c: AtivosPorNivel = { facil: 0, medio: 0, dificil: 0 };
+    for (const l of linhas) if (ehNivel(l.nivel)) c[l.nivel] += l._count._all;
+    return c;
+  };
+  return { textos: porNivel(textos), questoes: porNivel(questoes) };
+}
+
+/**
+ * Quantas vezes cada texto saiu nas rodadas (valendo, treino e desafio do dia)
+ * e o PPM médio de quem terminou. O id do texto mora no `payload` da sessão
+ * (não há coluna), então a conta é uma consulta crua que lê o JSON; a rodada
+ * retomada é a mesma sessão e conta uma vez. Sem migration. Se o banco
+ * recusar a consulta, a lista sai sem os números (e o erro vai para o log).
+ */
+async function usoDosTextos(tenantId: string): Promise<ReturnType<typeof usoPorId>> {
+  try {
+    const linhas = await getPrisma().$queryRaw<LinhaDoUso[]>`
+      SELECT JSON_UNQUOTE(JSON_EXTRACT(s.payload, '$.textoId')) AS id, COUNT(*) AS sorteado, AVG(r.ppm) AS media
+      FROM academia_sessoes s
+      LEFT JOIN academia_resultados r ON r.sessaoId = s.id
+      WHERE s.tenantId = ${tenantId} AND s.teste IN ('digitacao', ${TESTE_DO_DESAFIO})
+      GROUP BY JSON_UNQUOTE(JSON_EXTRACT(s.payload, '$.textoId'))`;
+    return usoPorId(linhas);
+  } catch (err) {
+    console.error("[academia] uso dos textos", err);
+    return new Map();
+  }
+}
+
+/**
+ * Quantas vezes cada questão saiu nas rodadas de lógica: a sessão guarda a
+ * lista das questões servidas no `payload`, aberta pelo JSON_TABLE (MySQL 8).
+ * A taxa de acerto por questão não existe: o resultado guarda só o total da
+ * rodada, não a resposta de cada questão.
+ */
+async function usoDasQuestoes(tenantId: string): Promise<ReturnType<typeof usoPorId>> {
+  try {
+    const linhas = await getPrisma().$queryRaw<LinhaDoUso[]>`
+      SELECT q.questaoId AS id, COUNT(*) AS sorteado
+      FROM academia_sessoes s,
+        JSON_TABLE(s.payload, '$.questoes[*]' COLUMNS (questaoId VARCHAR(191) PATH '$.id')) AS q
+      WHERE s.tenantId = ${tenantId} AND s.teste = 'logica'
+      GROUP BY q.questaoId`;
+    return usoPorId(linhas);
+  } catch (err) {
+    console.error("[academia] uso das questões", err);
+    return new Map();
+  }
+}
+
 export async function listarTextos(tenantId: string): Promise<TextoNaTela[]> {
-  const textos = await getPrisma().academiaTexto.findMany({
-    where: { tenantId }, orderBy: [{ ativo: "desc" }, { createdAt: "desc" }], take: 500,
-    select: { id: true, nivel: true, conteudo: true, ativo: true, origemHubId: true, createdAt: true },
-  });
-  return textos.flatMap((t) => (ehNivel(t.nivel) ? [{ id: t.id, nivel: t.nivel, conteudo: t.conteudo, ativo: t.ativo, doHub: Boolean(t.origemHubId), criadoEm: t.createdAt.toISOString() }] : []));
+  const [textos, uso] = await Promise.all([
+    getPrisma().academiaTexto.findMany({
+      where: { tenantId }, orderBy: [{ ativo: "desc" }, { createdAt: "desc" }], take: 500,
+      select: { id: true, nivel: true, conteudo: true, ativo: true, origemHubId: true, createdAt: true },
+    }),
+    usoDosTextos(tenantId),
+  ]);
+  return textos.flatMap((t) =>
+    ehNivel(t.nivel)
+      ? [{
+          id: t.id, nivel: t.nivel, conteudo: t.conteudo, ativo: t.ativo, doHub: Boolean(t.origemHubId), criadoEm: t.createdAt.toISOString(),
+          sorteado: uso.get(t.id)?.sorteado ?? 0, mediaPpm: uso.get(t.id)?.mediaPpm ?? null,
+        }]
+      : [],
+  );
 }
 
 export const TAMANHO_DO_TEXTO = { minimo: 40, maximo: 1500 } as const;
@@ -763,13 +865,19 @@ export async function salvarTexto(ctx: Quem, raw: unknown): Promise<{ ok: true }
 }
 
 export async function listarQuestoes(tenantId: string): Promise<QuestaoNaTela[]> {
-  const questoes = await getPrisma().academiaQuestao.findMany({
-    where: { tenantId }, orderBy: [{ ativo: "desc" }, { createdAt: "desc" }], take: 500,
-    select: { id: true, nivel: true, enunciado: true, imagemUrl: true, alternativas: true, correta: true, ativo: true, origemHubId: true },
-  });
+  const [questoes, uso] = await Promise.all([
+    getPrisma().academiaQuestao.findMany({
+      where: { tenantId }, orderBy: [{ ativo: "desc" }, { createdAt: "desc" }], take: 500,
+      select: { id: true, nivel: true, enunciado: true, imagemUrl: true, alternativas: true, correta: true, ativo: true, origemHubId: true },
+    }),
+    usoDasQuestoes(tenantId),
+  ]);
   return questoes.flatMap((q) =>
     ehNivel(q.nivel)
-      ? [{ id: q.id, nivel: q.nivel, enunciado: q.enunciado, imagemUrl: q.imagemUrl, alternativas: lerAlternativas(q.alternativas), correta: q.correta, ativo: q.ativo, doHub: Boolean(q.origemHubId) }]
+      ? [{
+          id: q.id, nivel: q.nivel, enunciado: q.enunciado, imagemUrl: q.imagemUrl, alternativas: lerAlternativas(q.alternativas), correta: q.correta, ativo: q.ativo,
+          doHub: Boolean(q.origemHubId), sorteado: uso.get(q.id)?.sorteado ?? 0,
+        }]
       : [],
   );
 }
