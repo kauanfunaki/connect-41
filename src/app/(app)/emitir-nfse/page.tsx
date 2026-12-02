@@ -82,7 +82,7 @@ function NumeroDaNota({ e }: { e: EmissaoNaTela }) {
 export default async function EmitirNfsePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { ctx, setor } = await abrirTelaDoModulo(MODULO_EMITIR_NFSE);
   // `abrirTelaDoModulo` já garantiu o módulo ligado e o "ver".
-  const { emitir: podeEmitir } = acessoAEmissao(ctx, setor, true);
+  const { emitir: podeEmitir, cancelar: podeCancelar } = acessoAEmissao(ctx, setor, true);
   const params = await searchParams;
   const agora = new Date();
 
@@ -162,9 +162,7 @@ export default async function EmitirNfsePage({ searchParams }: { searchParams: P
         )}
       </div>
 
-      {!podeEmitir && (
-        <p className="text-ui text-fg-muted mb-4">Só o administrador do setor emite e cancela NFS-e. Aqui você acompanha o que foi pedido.</p>
-      )}
+      {!podeEmitir && <p className="text-ui text-fg-muted mb-4">Só quem é do setor emite NFS-e. Aqui você acompanha o que foi pedido.</p>}
 
       <CascoDaTabela contagem={contarItens(linhas.length, "emissão", "emissões", limitado)}>
         {linhas.length === 0 ? (
@@ -189,7 +187,7 @@ export default async function EmitirNfsePage({ searchParams }: { searchParams: P
                     <span className="text-fs-2">
                       <NumeroDaNota e={e} />
                     </span>
-                    {podeEmitir && e.podeCancelar && (
+                    {podeCancelar && e.podeCancelar && (
                       <span className="ml-auto">
                         <CancelarEmissao emissaoId={e.id} naPrefeitura={e.cancelaNaPrefeitura} rotulo={e.nfseNumero ? `NFS-e ${e.nfseNumero}` : `OS ${e.omieNumeroOS ?? ""}`.trim()} />
                       </span>
@@ -256,7 +254,7 @@ export default async function EmitirNfsePage({ searchParams }: { searchParams: P
                       </td>
                       <td className="py-2 pr-3 max-w-[320px] text-helper text-fg-muted whitespace-pre-line break-words">{mensagemCurta(e.mensagem) ?? "—"}</td>
                       <td className="py-2 text-right">
-                        {podeEmitir && e.podeCancelar && (
+                        {podeCancelar && e.podeCancelar && (
                           <CancelarEmissao
                             emissaoId={e.id}
                             naPrefeitura={e.cancelaNaPrefeitura}
