@@ -33,6 +33,7 @@ import {
   AbaRelatorios,
   type ContextoDaAba,
 } from "@/components/contabil-core/Abas";
+import { lerFiltroDaTransacao } from "@/lib/contabil-core/filtroDaTransacao";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +41,26 @@ export const dynamic = "force-dynamic";
 // O módulo segue desligado até a virada do Bloco A (docs/CONTABIL-CORE.md); enquanto isso o time usa o
 // Contábil Core, e esta tela serve para conferir o porte com dados de teste e com a carga ensaiada.
 
-type Busca = { empresa?: string; aba?: string; mes?: string; agencia?: string; busca?: string; pagina?: string; status?: string; vista?: string; de?: string; ate?: string };
+type Busca = {
+  empresa?: string;
+  aba?: string;
+  mes?: string;
+  agencia?: string;
+  busca?: string;
+  pagina?: string;
+  status?: string;
+  vista?: string;
+  de?: string;
+  ate?: string;
+  dc?: string;
+  vmin?: string;
+  vmax?: string;
+  por?: string;
+};
+
+// As vistas de dentro das abas: Conciliação (financeiro, fornecedores), NEO (classificadas, erros, desfeitas,
+// conflitos) e Relatórios (balancete, livro-caixa).
+const VISTAS = ["financeiro", "fornecedores", "classificadas", "erros", "desfeitas", "conflitos", "balancete", "livro-caixa"];
 
 const ROTULO_DA_ABA: Record<Aba, { rotulo: string; icone: React.ReactNode }> = {
   painel: { rotulo: "Painel", icone: <LayoutDashboard size={16} aria-hidden /> },
@@ -157,6 +177,7 @@ export default async function ContabilCorePage({ searchParams }: { searchParams:
     );
   }
 
+  const recorte = lerFiltroDaTransacao(q);
   const c: ContextoDaAba = {
     tenantId: ctx.tenantId,
     empresaId: empresa.id,
@@ -168,10 +189,14 @@ export default async function ContabilCorePage({ searchParams }: { searchParams:
     pagina: Math.max(1, Number.parseInt(q.pagina ?? "1", 10) || 1),
     status: q.status ?? null,
     mesAtual: mesAtual(),
-    vista: q.vista === "financeiro" || q.vista === "fornecedores" || q.vista === "conflitos" || q.vista === "balancete" || q.vista === "livro-caixa" ? q.vista : null,
+    vista: VISTAS.includes(q.vista ?? "") ? q.vista! : null,
     // O período dos relatórios (Fase D2): cada ponta vale só se for uma data válida.
     de: relatorioSchema.safeParse({ de: q.de }).data?.de ?? null,
     ate: relatorioSchema.safeParse({ ate: q.ate }).data?.ate ?? null,
+    // D/C, período e faixa de valor do Extrato e do NEO (01/12/2026).
+    recorte: recorte.filtro,
+    recorteErro: recorte.erro,
+    porPagina: Number.parseInt(q.por ?? "", 10) || null,
   };
 
 

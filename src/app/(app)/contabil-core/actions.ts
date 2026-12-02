@@ -18,7 +18,10 @@ import {
   criarConta,
   editarConta,
   excluirConta,
+  excluirContasEmLote,
   ligarEmpresa,
+  salvarFaixas,
+  type ResultadoDaExclusaoEmLote,
   mudarAtivaDaAgencia,
   mudarAtivaDaRegra,
   salvarAgencia,
@@ -107,6 +110,37 @@ export async function excluirContaAction(empresaId: unknown, contaId: unknown): 
   const r = await excluirConta(c.tenantId, e, conta);
   if (!r.ok) return { error: r.erro };
   await logAudit({ tenantId: c.tenantId, userId: c.userId, action: "contabil.core.conta.excluida", entityType: "CorePlanoConta", entityId: conta, metadata: { nome: r.valor.nome } });
+  revalidatePath(ROTA);
+  return { ok: true };
+}
+
+export async function excluirContasEmLoteAction(empresaId: unknown, pedido: unknown): Promise<Retorno<ResultadoDaExclusaoEmLote>> {
+  const c = await contexto("gerir");
+  if (!c) return { error: SEM_ACESSO };
+  const e = id(empresaId);
+  if (!e) return { error: "Empresa não informada." };
+  const p = objeto(pedido);
+  const todas = p.todas === true;
+  const ids = Array.isArray(p.ids) ? p.ids.map(id) : [];
+  if (!todas && (ids.length === 0 || ids.some((x) => x === null))) return { error: "Marque ao menos uma conta." };
+  const r = await excluirContasEmLote(c.tenantId, e, todas ? { todas: true } : { ids: ids as string[] });
+  if (!r.ok) return { error: r.erro };
+  await logAudit({
+    tenantId: c.tenantId, userId: c.userId, action: "contabil.core.contas.excluidas_em_lote", entityType: "CoreEmpresa", entityId: e,
+    metadata: { todas, removidas: r.valor.removidas, bloqueadas: r.valor.bloqueadas.map((b) => b.codigo) },
+  });
+  revalidatePath(ROTA);
+  return { ok: true, ...r.valor };
+}
+
+export async function salvarFaixasAction(empresaId: unknown, faixas: unknown): Promise<Retorno> {
+  const c = await contexto("gerir");
+  if (!c) return { error: SEM_ACESSO };
+  const e = id(empresaId);
+  if (!e) return { error: "Empresa não informada." };
+  const r = await salvarFaixas(c.tenantId, e, faixas);
+  if (!r.ok) return { error: r.erro };
+  await logAudit({ tenantId: c.tenantId, userId: c.userId, action: "contabil.core.plano.faixas_salvas", entityType: "CoreEmpresa", entityId: e, metadata: { total: r.valor.total } });
   revalidatePath(ROTA);
   return { ok: true };
 }

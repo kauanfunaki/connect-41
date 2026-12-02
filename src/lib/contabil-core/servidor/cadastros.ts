@@ -13,6 +13,8 @@ import { agenciaChave, codigoAtivo, contraparteChaveAtiva, historicoNormalizado,
 import type { EntradaAgencia, EntradaConta, EntradaContraparte, EntradaRegra } from "../entradas";
 import { descricaoDaAgencia, reapontar, type BancoDoReapontamento, type ItemDoReapontamento } from "../cadastro/reapontamento";
 import type { Distribuicoes } from "../cartoes/servico";
+import { ordemDeExclusao, validarFaixas } from "../cadastro/faixas";
+import type { FaixaDoPlano } from "../cadastro/loteDoPlano";
 import { ehDuplicado, empresaDoTenant, falha, NAO_ENCONTRADA, ok, type Resultado } from "./base";
 import { lerPagina } from "../tela";
 import { POR_PAGINA } from "./consultas";
@@ -123,8 +125,11 @@ export async function editarConta(tenantId: string, empresaId: string, contaId: 
  */
 export async function excluirConta(tenantId: string, empresaId: string, contaId: string): Promise<Resultado<{ nome: string }>> {
   if (!(await empresaDoTenant(tenantId, empresaId))) return falha(NAO_ENCONTRADA);
-  const prisma = getPrisma();
-  return prisma.$transaction(async (tx) => {
+  return excluirContaDaEmpresa(tenantId, empresaId, contaId);
+}
+
+function excluirContaDaEmpresa(tenantId: string, empresaId: string, contaId: string): Promise<Resultado<{ nome: string }>> {
+  return getPrisma().$transaction(async (tx) => {
     const conta = await tx.corePlanoConta.findFirst({ where: { id: contaId, tenantId, empresaId, deletedAt: null }, select: { id: true, codigo: true, descricao: true } });
     if (!conta) return falha<{ nome: string }>("Conta não encontrada nesta empresa.");
     const [filhas, regras, contrapartes, agencias, registros, gastosDeCartao] = await Promise.all([
@@ -148,6 +153,57 @@ export async function excluirConta(tenantId: string, empresaId: string, contaId:
     await tx.corePlanoConta.update({ where: { id: contaId }, data: { deletedAt: agora, codigoAtivo: null } });
     return ok({ nome: `${conta.codigo} ${conta.descricao}` });
   });
+}
+
+export type ResultadoDaExclusaoEmLote = { removidas: number; bloqueadas: { codigo: string; erro: string }[] };
+
+/**
+ * Exclui várias contas, ou o plano inteiro (`todas`), o `remover_lote` do original (01/12/2026). Cada
+ * conta passa pelas mesmas recusas de `excluirConta`, cada uma na sua transação: a bloqueada não
+ * impede as outras, e as filhas vêm antes das mães, para a mãe marcada junto com as filhas sair na
+ * mesma chamada.
+ */
+export async function excluirContasEmLote(
+  tenantId: string,
+  empresaId: string,
+  pedido: { ids: string[] } | { todas: true },
+): Promise<Resultado<ResultadoDaExclusaoEmLote>> {
+  if (!(await empresaDoTenant(tenantId, empresaId))) return falha(NAO_ENCONTRADA);
+  if (!("todas" in pedido) && pedido.ids.length === 0) return falha("Marque ao menos uma conta.");
+  const alvo = await getPrisma().corePlanoConta.findMany({
+    where: { tenantId, empresaId, deletedAt: null, ...("todas" in pedido ? {} : { id: { in: pedido.ids } }) },
+    select: { id: true, codigo: true },
+  });
+  const resultado: ResultadoDaExclusaoEmLote = { removidas: 0, bloqueadas: [] };
+  for (const conta of ordemDeExclusao(alvo)) {
+    const r = await excluirContaDaEmpresa(tenantId, empresaId, conta.id);
+    if (r.ok) resultado.removidas++;
+    else resultado.bloqueadas.push({ codigo: conta.codigo, erro: r.erro });
+  }
+  return ok(resultado);
+}
+
+// ─── Faixas de código por tipo (a "Configurar Plano de Contas" do original) ─
+
+export async function listarFaixas(tenantId: string, empresaId: string): Promise<FaixaDoPlano[]> {
+  if (!(await empresaDoTenant(tenantId, empresaId))) return [];
+  return getPrisma().corePlanoFaixa.findMany({
+    where: { tenantId, empresaId, deletedAt: null },
+    select: { tipo: true, codigoDe: true, codigoAte: true },
+    orderBy: [{ tipo: "asc" }, { codigoDe: "asc" }],
+  });
+}
+
+/** Substitui o conjunto inteiro de faixas da empresa (o `salvar_faixas_tipo`): as antigas saem por soft delete. */
+export async function salvarFaixas(tenantId: string, empresaId: string, entrada: unknown): Promise<Resultado<{ total: number }>> {
+  if (!(await empresaDoTenant(tenantId, empresaId))) return falha(NAO_ENCONTRADA);
+  const v = validarFaixas(entrada);
+  if (!v.ok) return falha(v.erro);
+  await getPrisma().$transaction(async (tx) => {
+    await tx.corePlanoFaixa.updateMany({ where: { tenantId, empresaId, deletedAt: null }, data: { deletedAt: new Date() } });
+    if (v.faixas.length) await tx.corePlanoFaixa.createMany({ data: v.faixas.map((f) => ({ tenantId, empresaId, ...f })) });
+  });
+  return ok({ total: v.faixas.length });
 }
 
 // ─── Contas bancárias (agências) ──────────────────────────────────────────

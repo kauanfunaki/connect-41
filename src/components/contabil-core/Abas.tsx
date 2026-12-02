@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { Selo } from "@/components/ui/Selo";
 import { Aviso } from "@/components/ui/Aviso";
+import { Button } from "@/components/ui/Button";
 import { formatCalendarDate, formatCnpj, formatCpf, formatInstantDateTime } from "@/lib/format";
-import { listarAgencias, listarContas, listarContrapartes, listarRegras } from "@/lib/contabil-core/servidor/cadastros";
+import { listarAgencias, listarContas, listarContrapartes, listarFaixas, listarRegras } from "@/lib/contabil-core/servidor/cadastros";
 import { listarImportacoes } from "@/lib/contabil-core/servidor/importacao";
 import { listarPendencias, PENDENCIAS_POR_PAGINA } from "@/lib/contabil-core/servidor/neo";
 import { filaAgrupada } from "@/lib/contabil-core/servidor/neoAvancado";
 import { texto as textoDec } from "@/lib/contabil-core/motor/decimal";
-import { listarExtrato, listarRegistros, POR_PAGINA, ultimoMesComLancamento } from "@/lib/contabil-core/servidor/consultas";
-import { moeda, moedaComSinal, ROTULO_DO_TIPO_DE_CONTA, rotuloDaAgencia, rotuloDaConta } from "@/lib/contabil-core/tela";
-import { AlternarAgencia, AlternarIaParaDocumentos, AlternarRegra, CancelarClassificacao, DesfazerImportacao, ExcluirConta } from "./Botoes";
+import { listarExtrato, listarRegistros, POR_PAGINA, TAMANHOS_DE_PAGINA_DO_EXTRATO, ultimoMesComLancamento } from "@/lib/contabil-core/servidor/consultas";
+import { moeda, moedaComSinal, rotuloDaAgencia, rotuloDaConta } from "@/lib/contabil-core/tela";
+import { paramsDoFiltro, type FiltroDaTransacao } from "@/lib/contabil-core/filtroDaTransacao";
+import { contagensDoNeo, DECISOES_POR_PAGINA, listarDecisoes, listarDesfeitas } from "@/lib/contabil-core/servidor/historicoDoNeo";
+import { AlternarAgencia, AlternarIaParaDocumentos, AlternarRegra, CancelarClassificacao, DesfazerImportacao } from "./Botoes";
 import { CorrigirContaDoRazao } from "./CorrigirContaDoRazao";
 import { EnvioDeExtrato } from "./EnvioDeExtrato";
 import { ImportarCadastro } from "./ImportarCadastro";
@@ -18,7 +21,8 @@ import { Conciliacao } from "./Conciliacao";
 import { ConciliacaoFinanceiro } from "./ConciliacaoFinanceiro";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Filtros } from "./Filtros";
-import { FormularioDaAgencia, FormularioDaConta, FormularioDaContraparte, FormularioDaRegra } from "./Formularios";
+import { FormularioDaAgencia, FormularioDaContraparte, FormularioDaRegra } from "./Formularios";
+import { PlanoDeContas } from "./PlanoDeContas";
 import { FilaDoNeo, ProcessarNeo } from "./Neo";
 import { Compor, Reclassificar } from "./Lancamento";
 import { Notas } from "./Notas";
@@ -55,6 +59,11 @@ export type ContextoDaAba = {
   /** O período dos relatórios (Fase D2), em datas "AAAA-MM-DD" já conferidas; nula é "sem limite". */
   de: string | null;
   ate: string | null;
+  /** D/C, período e faixa de valor do Extrato e do NEO (01/12/2026). `recorteErro`: período ou faixa invertidos. */
+  recorte: FiltroDaTransacao;
+  recorteErro: string | null;
+  /** Linhas por página do Extrato; nula é o padrão. */
+  porPagina: number | null;
 };
 
 const TH = "py-2 pr-3 font-medium";
@@ -85,6 +94,10 @@ function Paginacao({ c, aba, total, pagina = c.pagina, porPagina = POR_PAGINA }:
     if (c.agenciaId) q.set("agencia", c.agenciaId);
     if (c.busca) q.set("busca", c.busca);
     if (c.status) q.set("status", c.status);
+    if (c.vista) q.set("vista", c.vista);
+    // Os recortes só existem no Extrato e no NEO; nas outras abas a página nem os lê.
+    if (aba === "extrato" || aba === "neo") for (const [k, v] of Object.entries(paramsDoFiltro(c.recorte))) q.set(k, v);
+    if (aba === "extrato" && c.porPagina) q.set("por", String(c.porPagina));
     return `/contabil-core?${q}`;
   };
   return (
@@ -196,9 +209,11 @@ const ROTULO_STATUS: Record<string, { texto: string; tom: "neutro" | "sucesso" |
 };
 
 export async function AbaExtrato({ c }: { c: ContextoDaAba }) {
-  const [{ opcoesDeAgencia, opcoesDeConta }, { itens, total }] = await Promise.all([
+  const [{ opcoesDeAgencia, opcoesDeConta }, { itens, total, porPagina }] = await Promise.all([
     opcoes(c),
-    listarExtrato(c.tenantId, c.empresaId, { agenciaId: c.agenciaId, mes: c.mes, busca: c.busca, status: c.status, pagina: c.pagina }),
+    c.recorteErro
+      ? { itens: [], total: 0, porPagina: POR_PAGINA }
+      : listarExtrato(c.tenantId, c.empresaId, { agenciaId: c.agenciaId, mes: c.mes, busca: c.busca, status: c.status, pagina: c.pagina, recorte: c.recorte, porPagina: c.porPagina ?? undefined }),
   ]);
   return (
     <div>
@@ -211,23 +226,34 @@ export async function AbaExtrato({ c }: { c: ContextoDaAba }) {
           agencias={opcoesDeAgencia}
           busca={c.busca}
           status={c.status}
+          recorte={c.recorte}
+          porPagina={{ valor: porPagina, opcoes: TAMANHOS_DE_PAGINA_DO_EXTRATO }}
         />
-        {/* Fase D1: o arquivo traz as MESMAS linhas da tela (os filtros vão junto), sem a paginação. */}
-        {c.podeAgir && total > 0 && (
-          <ExportarExtrato empresaId={c.empresaId} mes={c.mes} agenciaId={c.agenciaId} busca={c.busca} status={c.status} />
-        )}
+        <div className="mb-3 flex flex-wrap gap-2">
+          {c.podeAgir && (
+            <Button href={`/contabil-core?${new URLSearchParams({ empresa: c.empresaId, aba: "importacoes" })}`} size="sm" variant="secondary">
+              Importar extrato
+            </Button>
+          )}
+          {/* Fase D1: o arquivo traz as MESMAS linhas da tela (os filtros vão junto), sem a paginação. */}
+          {c.podeAgir && total > 0 && (
+            <ExportarExtrato empresaId={c.empresaId} mes={c.mes} agenciaId={c.agenciaId} busca={c.busca} status={c.status} recorte={c.recorte} />
+          )}
+        </div>
       </div>
+      {c.recorteErro && <Aviso tom="atencao">{c.recorteErro}</Aviso>}
       {itens.length === 0 ? (
-        <p className="text-sm text-fg-muted">Nenhuma transação nesta seleção.</p>
+        !c.recorteErro && <p className="text-sm text-fg-muted">Nenhuma transação nesta seleção.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-sm">
+          <table className="w-full min-w-[960px] text-sm">
             <thead>
               <tr className={CABECALHO}>
                 <th className={TH}>Data</th>
                 <th className={TH}>Conta</th>
                 <th className={TH}>Histórico</th>
                 <th className={`${TH} text-right`}>Valor</th>
+                <th className={`${TH} text-right`} title="O saldo depois da linha, como o banco informou no arquivo">Saldo</th>
                 <th className={TH}>Situação</th>
               </tr>
             </thead>
@@ -238,6 +264,7 @@ export async function AbaExtrato({ c }: { c: ContextoDaAba }) {
                   <td className="py-2 pr-3 whitespace-nowrap">{rotuloDaAgencia(t.agencia)}</td>
                   <td className="py-2 pr-3">{t.historico}</td>
                   <td className={`py-2 pr-3 text-right tabular-nums whitespace-nowrap ${t.dc === "D" ? "text-danger" : "text-success-fg"}`}>{moedaComSinal(t.valor, t.dc)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap text-fg-muted">{t.saldoApos === null ? "—" : moeda(t.saldoApos)}</td>
                   <td className="py-2">
                     <span className="flex items-center gap-2">
                       <Selo tom={ROTULO_STATUS[t.status]?.tom ?? "neutro"}>{ROTULO_STATUS[t.status]?.texto ?? t.status}</Selo>
@@ -256,30 +283,64 @@ export async function AbaExtrato({ c }: { c: ContextoDaAba }) {
           </table>
         </div>
       )}
-      <Paginacao c={c} aba="extrato" total={total} />
+      <Paginacao c={c} aba="extrato" total={total} porPagina={porPagina} />
     </div>
   );
 }
 
 // ─── NEO ──────────────────────────────────────────────────────────────────
 
+const VISTAS_DO_NEO = ["pendencias", "classificadas", "erros", "desfeitas", "conflitos"] as const;
+type VistaDoNeo = (typeof VISTAS_DO_NEO)[number];
+
+const ROTULO_DA_ESTRATEGIA: Record<string, string> = {
+  exato: "Regra (exata)",
+  substring: "Regra (trecho)",
+  todas_palavras: "Regra (palavras)",
+  contraparte: "Contraparte",
+  manual: "Manual",
+  valor_suspeito: "Valor suspeito",
+};
+
 export async function AbaNeo({ c }: { c: ContextoDaAba }) {
-  // "Conflitos e qualidade" (Fase D1) era a terceira aba da página Classificação do original; aqui é a segunda
-  // vista da aba NEO, porque mede o que o NEO decidiu (a conta da regra × a da contraparte). Na URL, para voltar.
-  const conflitos = c.vista === "conflitos";
-  const href = (vista: string | null) => `/contabil-core?${new URLSearchParams({ empresa: c.empresaId, aba: "neo", ...(vista ? { vista } : {}) })}`;
+  // As vistas da aba NEO: a fila (Pendências) e o que o NEO já decidiu (Classificadas, Erros, Desfeitas:
+  // as abas da página NEO do original, 01/12/2026), mais "Conflitos e qualidade" (Fase D1), que era a terceira
+  // aba da página Classificação. Na URL, para voltar. A contagem usa os mesmos filtros da lista.
+  const vista: VistaDoNeo = (VISTAS_DO_NEO as readonly string[]).includes(c.vista ?? "") ? (c.vista as VistaDoNeo) : "pendencias";
+  const filtroDoHistorico = { agenciaId: c.agenciaId, mes: c.mes, busca: c.busca, recorte: c.recorte };
+  const contagens = c.recorteErro ? null : await contagensDoNeo(c.tenantId, c.empresaId, filtroDoHistorico);
+  const href = (v: VistaDoNeo) =>
+    `/contabil-core?${new URLSearchParams({
+      empresa: c.empresaId,
+      aba: "neo",
+      ...(v === "pendencias" ? {} : { vista: v }),
+      ...(c.mes ? { mes: c.mes } : {}),
+      ...(c.agenciaId ? { agencia: c.agenciaId } : {}),
+      ...(c.busca && v !== "conflitos" ? { busca: c.busca } : {}),
+      ...(v !== "conflitos" ? paramsDoFiltro(c.recorte) : {}),
+    })}`;
+  const comContagem = (rotulo: string, n: number | undefined) => (n === undefined ? rotulo : `${rotulo} (${n})`);
   const vistas = (
     <SegmentedControl
       label="O que ver no NEO"
       tocavel
-      active={conflitos ? "conflitos" : "pendencias"}
+      active={vista}
       items={[
-        { key: "pendencias", label: "Pendências", href: href(null) },
+        { key: "pendencias", label: comContagem("Pendências", contagens?.pendencias), href: href("pendencias") },
+        { key: "classificadas", label: comContagem("Classificadas", contagens?.classificadas), href: href("classificadas") },
+        { key: "erros", label: comContagem("Erros", contagens?.erros), href: href("erros") },
+        { key: "desfeitas", label: comContagem("Desfeitas", contagens?.desfeitas), href: href("desfeitas") },
         { key: "conflitos", label: "Conflitos e qualidade", href: href("conflitos") },
       ]}
     />
   );
-  if (conflitos) {
+  // O resumo do original: classificadas, pendentes e erros no recorte da tela.
+  const resumo = contagens && (
+    <p className="text-sm text-fg-muted">
+      {contagens.classificadas} classificada(s) · {contagens.pendencias} pendente(s) · {contagens.erros} com erro · {contagens.desfeitas} desfeita(s)
+    </p>
+  );
+  if (vista === "conflitos") {
     const [{ opcoesDeAgencia }, divergencias] = await Promise.all([opcoes(c), consultarDivergencias(c.tenantId, c.empresaId, { mes: c.mes, agenciaId: c.agenciaId })]);
     return (
       <div className="flex flex-col gap-4">
@@ -291,13 +352,155 @@ export async function AbaNeo({ c }: { c: ContextoDaAba }) {
       </div>
     );
   }
-  return <PendenciasDoNeo c={c} vistas={vistas} />;
+  if (vista === "pendencias") return <PendenciasDoNeo c={c} vistas={vistas} resumo={resumo} />;
+  const { opcoesDeAgencia, opcoesDeConta } = await opcoes(c);
+  const filtros = (
+    <Filtros empresaId={c.empresaId} aba="neo" vista={vista} mes={c.mes} agenciaId={c.agenciaId} agencias={opcoesDeAgencia} busca={c.busca} recorte={c.recorte} />
+  );
+  const cabeca = (
+    <>
+      {vistas}
+      <div>
+        {filtros}
+        {resumo}
+      </div>
+      {c.recorteErro && <Aviso tom="atencao">{c.recorteErro}</Aviso>}
+    </>
+  );
+  if (c.recorteErro) return <div className="flex flex-col gap-4">{cabeca}</div>;
+  if (vista === "desfeitas") {
+    const { itens, total, pagina } = await listarDesfeitas(c.tenantId, c.empresaId, { ...filtroDoHistorico, pagina: c.pagina });
+    return (
+      <div className="flex flex-col gap-4">
+        {cabeca}
+        {itens.length === 0 ? (
+          <p className="text-sm text-fg-muted">Nenhuma classificação desfeita nesta seleção.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[960px] text-sm">
+              <thead>
+                <tr className={CABECALHO}>
+                  <th className={TH}>Desfeita em</th>
+                  <th className={TH}>Data</th>
+                  <th className={TH}>Histórico</th>
+                  <th className={`${TH} text-right`}>Valor</th>
+                  <th className={TH}>Conta que tinha</th>
+                  <th className={TH}>Motivo</th>
+                  <th className={TH}>Agora</th>
+                </tr>
+              </thead>
+              <tbody>
+                {itens.map((d) => (
+                  <tr key={d.lancamentoId} className={LINHA}>
+                    <td className="py-2 pr-3 whitespace-nowrap tabular-nums">
+                      {formatInstantDateTime(d.canceladoEm)}
+                      {d.por && <span className="block text-helper text-fg-muted">{d.por}</span>}
+                    </td>
+                    <td className="py-2 pr-3 whitespace-nowrap tabular-nums">{formatCalendarDate(d.transacao.data)}</td>
+                    <td className="py-2 pr-3">
+                      {d.transacao.historico}
+                      {d.transacao.arquivo && <span className="block text-helper text-fg-muted">{d.transacao.arquivo}</span>}
+                    </td>
+                    <td className={`py-2 pr-3 text-right tabular-nums whitespace-nowrap ${d.transacao.dc === "D" ? "text-danger" : "text-success-fg"}`}>{moedaComSinal(d.transacao.valor, d.transacao.dc)}</td>
+                    <td className="py-2 pr-3">{d.contas.map((x) => rotuloDaConta(x)).join("; ") || "—"}</td>
+                    <td className="py-2 pr-3">{d.motivo ?? "—"}</td>
+                    <td className="py-2">
+                      {d.transacao.status === "excluida" ? (
+                        <Selo tom="neutro">Importação desfeita</Selo>
+                      ) : (
+                        <Selo tom={ROTULO_STATUS[d.transacao.status]?.tom ?? "neutro"}>{d.transacao.status === "pendente" ? "Na fila" : (ROTULO_STATUS[d.transacao.status]?.texto ?? d.transacao.status)}</Selo>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <Paginacao c={c} aba="neo" total={total} pagina={pagina} porPagina={DECISOES_POR_PAGINA} />
+      </div>
+    );
+  }
+  const resultado = vista === "classificadas" ? "associada" : "erro";
+  const { itens, total, pagina } = await listarDecisoes(c.tenantId, c.empresaId, resultado, { ...filtroDoHistorico, pagina: c.pagina });
+  return (
+    <div className="flex flex-col gap-4">
+      {cabeca}
+      {itens.length === 0 ? (
+        <p className="text-sm text-fg-muted">{vista === "classificadas" ? "Nenhuma classificação nesta seleção." : "Nenhum erro nesta seleção."}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[960px] text-sm">
+            <thead>
+              <tr className={CABECALHO}>
+                <th className={TH}>Data</th>
+                <th className={TH}>Conta bancária</th>
+                <th className={TH}>Histórico</th>
+                <th className={`${TH} text-right`}>Valor</th>
+                {vista === "classificadas" ? (
+                  <>
+                    <th className={TH}>Conta</th>
+                    <th className={TH}>Como</th>
+                  </>
+                ) : (
+                  <th className={TH}>Motivo</th>
+                )}
+                <th className={TH}>Decidido em</th>
+                {vista === "classificadas" && <th className="py-2 font-medium" />}
+              </tr>
+            </thead>
+            <tbody>
+              {itens.map((d) => (
+                <tr key={d.id} className={`${LINHA} ${vista === "classificadas" && !d.vigente ? "opacity-60" : ""}`}>
+                  <td className="py-2 pr-3 whitespace-nowrap tabular-nums">{formatCalendarDate(d.transacao.data)}</td>
+                  <td className="py-2 pr-3 whitespace-nowrap">{rotuloDaAgencia(d.transacao.agencia)}</td>
+                  <td className="py-2 pr-3">{d.transacao.historico}</td>
+                  <td className={`py-2 pr-3 text-right tabular-nums whitespace-nowrap ${d.transacao.dc === "D" ? "text-danger" : "text-success-fg"}`}>{moedaComSinal(d.transacao.valor, d.transacao.dc)}</td>
+                  {vista === "classificadas" ? (
+                    <>
+                      <td className="py-2 pr-3">{d.contaAplicada ? rotuloDaConta(d.contaAplicada) : "—"}</td>
+                      <td className="py-2 pr-3">
+                        {ROTULO_DA_ESTRATEGIA[d.estrategia ?? ""] ?? d.estrategia ?? "—"}
+                        {d.regra && <span className="block text-helper text-fg-muted">{d.regra.descricao}</span>}
+                        {d.contraparte && <span className="block text-helper text-fg-muted">{d.contraparte.nomeFantasia || d.contraparte.razaoSocial}</span>}
+                      </td>
+                    </>
+                  ) : (
+                    <td className="py-2 pr-3">{d.motivo ?? "—"}</td>
+                  )}
+                  <td className="py-2 pr-3 whitespace-nowrap tabular-nums">{formatInstantDateTime(d.processadoEm)}</td>
+                  {vista === "classificadas" && (
+                    <td className="py-2 whitespace-nowrap">
+                      {d.vigente ? (
+                        c.podeAgir && (
+                          <span className="flex items-center gap-1">
+                            <Reclassificar empresaId={c.empresaId} transacaoId={d.transacaoId} contas={opcoesDeConta} />
+                            <Compor empresaId={c.empresaId} transacaoId={d.transacaoId} contas={opcoesDeConta} />
+                            <CancelarClassificacao empresaId={c.empresaId} transacaoId={d.transacaoId} />
+                          </span>
+                        )
+                      ) : (
+                        <Selo tom="neutro">Substituída</Selo>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Paginacao c={c} aba="neo" total={total} pagina={pagina} porPagina={DECISOES_POR_PAGINA} />
+    </div>
+  );
 }
 
-async function PendenciasDoNeo({ c, vistas }: { c: ContextoDaAba; vistas: React.ReactNode }) {
+async function PendenciasDoNeo({ c, vistas, resumo }: { c: ContextoDaAba; vistas: React.ReactNode; resumo: React.ReactNode }) {
   const [{ opcoesDeAgencia, opcoesDeConta }, { itens: pendencias, total, pagina }, fila] = await Promise.all([
     opcoes(c),
-    listarPendencias(c.tenantId, c.empresaId, { agenciaId: c.agenciaId, mes: c.mes, busca: c.busca, pagina: c.pagina }),
+    c.recorteErro
+      ? { itens: [], total: 0, pagina: 1 }
+      : listarPendencias(c.tenantId, c.empresaId, { agenciaId: c.agenciaId, mes: c.mes, busca: c.busca, pagina: c.pagina, recorte: c.recorte }),
     filaAgrupada(c.tenantId, c.empresaId, { agenciaId: c.agenciaId, mes: c.mes }),
   ]);
   // Os grupos marcam só o que está na tela (as pendências da página aberta).
@@ -305,7 +508,11 @@ async function PendenciasDoNeo({ c, vistas }: { c: ContextoDaAba; vistas: React.
   return (
     <div className="flex flex-col gap-4">
       {vistas}
-      <Filtros empresaId={c.empresaId} aba="neo" mes={c.mes} agenciaId={c.agenciaId} agencias={opcoesDeAgencia} busca={c.busca} />
+      <div>
+        <Filtros empresaId={c.empresaId} aba="neo" mes={c.mes} agenciaId={c.agenciaId} agencias={opcoesDeAgencia} busca={c.busca} recorte={c.recorte} />
+        {resumo}
+      </div>
+      {c.recorteErro && <Aviso tom="atencao">{c.recorteErro}</Aviso>}
       {c.podeAgir && <ProcessarNeo empresaId={c.empresaId} agenciaId={c.agenciaId} mes={c.mes} />}
       <FilaDoNeo
         // A chave zera as marcadas ao trocar de página: a marca de uma página não vale na outra.
@@ -641,7 +848,11 @@ export async function AbaRelatorios({ c }: { c: ContextoDaAba }) {
 // ─── Configurações ────────────────────────────────────────────────────────
 
 export async function AbaConfiguracoes({ c }: { c: ContextoDaAba }) {
-  const [{ contas, agencias, todasAsContas, opcoesDeConta }, iaLigada] = await Promise.all([opcoes(c), iaLiberadaParaDocumentos(c.tenantId)]);
+  const [{ contas, agencias, todasAsContas, opcoesDeConta }, iaLigada, faixas] = await Promise.all([
+    opcoes(c),
+    iaLiberadaParaDocumentos(c.tenantId),
+    listarFaixas(c.tenantId, c.empresaId),
+  ]);
   return (
     <div className="flex flex-col gap-6">
       <section>
@@ -700,52 +911,7 @@ export async function AbaConfiguracoes({ c }: { c: ContextoDaAba }) {
         )}
       </section>
 
-      <section>
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">Plano de contas</h2>
-          {c.podeGerir && (
-            <div className="flex flex-wrap gap-2">
-              <ImportarCadastro tipo="plano" empresaId={c.empresaId} />
-              <FormularioDaConta empresaId={c.empresaId} contas={todasAsContas} />
-            </div>
-          )}
-        </div>
-        {contas.length === 0 ? (
-          <p className="text-sm text-fg-muted">Plano de contas vazio. Ele chega com a carga dos dados, ou cadastre as contas aqui.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead>
-                <tr className={CABECALHO}>
-                  <th className={TH}>Código</th>
-                  <th className={TH}>Reduzido</th>
-                  <th className={TH}>Descrição</th>
-                  <th className={TH}>Tipo</th>
-                  <th className="py-2 font-medium" />
-                </tr>
-              </thead>
-              <tbody>
-                {contas.map((x) => (
-                  <tr key={x.id} className={LINHA}>
-                    <td className="py-2 pr-3 tabular-nums whitespace-nowrap">{x.codigo}</td>
-                    <td className="py-2 pr-3 tabular-nums">{x.contaNumero ?? "—"}</td>
-                    <td className={`py-2 pr-3 ${x.tipoSa === "S" ? "font-semibold" : ""}`}>{x.descricao}</td>
-                    <td className="py-2 pr-3">{ROTULO_DO_TIPO_DE_CONTA[x.tipo] ?? x.tipo}</td>
-                    <td className="py-2 whitespace-nowrap">
-                      {c.podeGerir && (
-                        <span className="flex items-center gap-1">
-                          <FormularioDaConta empresaId={c.empresaId} contas={todasAsContas} conta={{ ...x }} />
-                          <ExcluirConta empresaId={c.empresaId} contaId={x.id} codigo={x.codigo} />
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <PlanoDeContas empresaId={c.empresaId} podeGerir={c.podeGerir} contas={contas} todasAsContas={todasAsContas} faixas={faixas} />
     </div>
   );
 }

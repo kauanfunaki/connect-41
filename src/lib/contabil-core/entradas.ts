@@ -149,6 +149,21 @@ const valorDoFiltro = (nome: string) =>
     .transform((v) => (v ? v : null))
     .refine((v) => v === null || /^\d+(?:\.\d+)?$/.test(v), `${nome} deve ser um número maior ou igual a zero.`);
 
+/** Dia de filtro "AAAA-MM-DD" (o período do extrato exportado, 01/12/2026); vazio é sem limite. */
+const diaDoFiltro = (nome: string) =>
+  z
+    .string()
+    .trim()
+    .nullish()
+    .transform((v) => (v ? v : null))
+    .refine((v) => {
+      if (v === null) return true;
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+      if (!m) return false;
+      const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+      return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
+    }, `${nome} deve estar no formato AAAA-MM-DD.`);
+
 /**
  * A exportação (Fase 2; tipos e filtros do extrato na Fase D1, 26/11/2026). O tipo e o formato são
  * conferidos depois, por `conferirPedido`, com as frases e a ordem do original. A competência é o período,
@@ -167,8 +182,11 @@ export const exportacaoSchema = z
     dc: z.enum(["D", "C"], { error: "Escolha débito (D) ou crédito (C)." }).nullish().transform((v) => v ?? null),
     valorMin: valorDoFiltro("O valor mínimo"),
     valorMax: valorDoFiltro("O valor máximo"),
+    de: diaDoFiltro("A data inicial"),
+    ate: diaDoFiltro("A data final"),
   })
-  .refine((v) => v.mes !== null || v.tipo === "extrato", { message: "Informe a competência.", path: ["mes"] });
+  .refine((v) => v.mes !== null || v.tipo === "extrato", { message: "Informe a competência.", path: ["mes"] })
+  .refine((v) => !v.de || !v.ate || v.de <= v.ate, { message: "A data inicial não pode ser maior que a final.", path: ["de"] });
 export type EntradaExportacao = z.infer<typeof exportacaoSchema>;
 
 /** "Conflitos e qualidade" (Fase D1): competência e conta bancária opcionais, como o `GET /neo/divergencias`. */

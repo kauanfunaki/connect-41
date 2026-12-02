@@ -5,24 +5,38 @@ import "server-only";
 // primeiro), posição da linha no arquivo e id — a tela e o arquivo exportado saem na mesma ordem.
 
 import { getPrisma } from "@/lib/prisma";
-import { empresaDoTenant, limitesDoMes } from "./base";
+import { empresaDoTenant, limitesDoMes, ondeDaTransacao } from "./base";
+import type { FiltroDaTransacao } from "../filtroDaTransacao";
 
 export const POR_PAGINA = 100;
 
-export type FiltroDoExtrato = { agenciaId?: string | null; mes?: string | null; status?: string | null; dc?: string | null; busca?: string | null; pagina?: number };
+/** As quantidades por página que a aba Extrato oferece (o seletor do original). */
+export const TAMANHOS_DE_PAGINA_DO_EXTRATO = [50, 100, 200, 500] as const;
+
+export type FiltroDoExtrato = {
+  agenciaId?: string | null;
+  mes?: string | null;
+  status?: string | null;
+  busca?: string | null;
+  pagina?: number;
+  /** D/C, período e faixa de valor (01/12/2026). */
+  recorte?: FiltroDaTransacao;
+  porPagina?: number;
+};
 
 export async function listarExtrato(tenantId: string, empresaId: string, f: FiltroDoExtrato) {
-  if (!(await empresaDoTenant(tenantId, empresaId))) return { itens: [], total: 0 };
-  const periodo = f.mes ? limitesDoMes(f.mes) : null;
+  if (!(await empresaDoTenant(tenantId, empresaId))) return { itens: [], total: 0, porPagina: POR_PAGINA };
+  const daTransacao = ondeDaTransacao(f.mes, f.recorte);
+  if (!daTransacao) return { itens: [], total: 0, porPagina: POR_PAGINA };
   const where = {
     tenantId, empresaId, deletedAt: null,
+    ...daTransacao,
     ...(f.agenciaId ? { agenciaId: f.agenciaId } : {}),
-    ...(periodo ? { data: { gte: periodo.inicio, lte: periodo.fim } } : {}),
     ...(f.status && ["pendente", "processada", "erro"].includes(f.status) ? { status: f.status } : {}),
-    ...(f.dc === "D" || f.dc === "C" ? { dc: f.dc } : {}),
     ...(f.busca?.trim() ? { historico: { contains: f.busca.trim() } } : {}),
   };
   const prisma = getPrisma();
+  const porPagina = (TAMANHOS_DE_PAGINA_DO_EXTRATO as readonly number[]).includes(f.porPagina ?? 0) ? f.porPagina! : POR_PAGINA;
   const pagina = Math.max(1, Math.floor(f.pagina ?? 1));
   const [total, itens] = await Promise.all([
     prisma.coreTransacao.count({ where }),
@@ -35,11 +49,11 @@ export async function listarExtrato(tenantId: string, empresaId: string, f: Filt
       },
       // Transação sem lote vem primeiro no dia (o `nullsfirst` do original): no MySQL o nulo já vem antes em ordem crescente.
       orderBy: [{ data: "asc" }, { importacao: { createdAt: "asc" } }, { ordem: { sort: "asc", nulls: "last" } }, { id: "asc" }],
-      skip: (pagina - 1) * POR_PAGINA,
-      take: POR_PAGINA,
+      skip: (pagina - 1) * porPagina,
+      take: porPagina,
     }),
   ]);
-  return { itens, total };
+  return { itens, total, porPagina };
 }
 
 /** O mês ("AAAA-MM") do último lançamento vivo: a competência que a exportação sugere. */
