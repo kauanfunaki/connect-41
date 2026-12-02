@@ -91,7 +91,11 @@ export function LeituraDoFluxo({ fluxo, versaoAberta, setorRotulo, rotuloDoSetor
                 <GitCommitHorizontal size={13} aria-hidden /> versão {versao}
               </span>
             ) : (
-              <Selo tom="neutro">Sem versão salva</Selo>
+              <>
+                <Selo tom="neutro">Sem versão salva</Selo>
+                {/* O rascunho da Ceci (02/12/2026, funcionalidade-983): o selo some na versão 1. */}
+                {fluxo.rascunhoDaCeci && <Selo tom="marca">Rascunho da Ceci</Selo>}
+              </>
             )}
           </p>
         </div>

@@ -14,6 +14,9 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { PropostaConfianca, PropostaStatus } from "@/generated/prisma/enums";
 import { getPrisma } from "@/lib/prisma";
 
+/** Agentes cuja proposta se revisa noutra tela (o rascunho de fluxo, no editor). */
+export const FORA_DA_FILA = ["gerador_de_fluxo"] as const;
+
 export async function criarProposta(dados: {
   tenantId: string;
   agentCode: string;
@@ -58,13 +61,15 @@ export async function propostasDoSetor(tenantId: string, sectorCode: string) {
   const prisma = getPrisma();
   const [pendentes, revisadas] = await Promise.all([
     prisma.agentProposal.findMany({
-      where: { tenantId, sectorCode, status: "PENDENTE" },
+      // O rascunho de fluxo da Ceci fecha ao salvar a versão 1, no editor, e não
+      // nesta fila (02/12/2026, funcionalidade-983).
+      where: { tenantId, sectorCode, status: "PENDENTE", agentCode: { notIn: [...FORA_DA_FILA] } },
       orderBy: { createdAt: "desc" },
       take: 50,
       include: { createdBy: { select: { name: true } } },
     }),
     prisma.agentProposal.findMany({
-      where: { tenantId, sectorCode, status: { not: "PENDENTE" } },
+      where: { tenantId, sectorCode, status: { not: "PENDENTE" }, agentCode: { notIn: [...FORA_DA_FILA] } },
       orderBy: { reviewedAt: "desc" },
       take: 20,
       include: { reviewedBy: { select: { name: true } } },
@@ -74,7 +79,7 @@ export async function propostasDoSetor(tenantId: string, sectorCode: string) {
 }
 
 export async function contarPendentesDoSetor(tenantId: string, sectorCode: string): Promise<number> {
-  return getPrisma().agentProposal.count({ where: { tenantId, sectorCode, status: "PENDENTE" } });
+  return getPrisma().agentProposal.count({ where: { tenantId, sectorCode, status: "PENDENTE", agentCode: { notIn: [...FORA_DA_FILA] } } });
 }
 
 /**

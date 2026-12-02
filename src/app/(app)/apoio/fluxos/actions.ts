@@ -7,9 +7,11 @@ import { logAudit } from "@/lib/audit";
 import { sanitizeDocumentHtml } from "@/lib/clientDocuments";
 import { isModuleEnabled } from "@/lib/modules";
 import { getSectorMaps } from "@/lib/sectors";
-import { fluxoEmBranco, lerFluxo, type CampoDaEtapa } from "@/lib/fluxos/etapas";
+import { assinaturaDasEtapas, fluxoEmBranco, lerFluxo, lerListaDeEtapas, type CampoDaEtapa } from "@/lib/fluxos/etapas";
 import { ehTelaDoConnect } from "@/lib/fluxos/telas";
-import { MODULO_FLUXOS, dataParaOBanco, podeEditarOsFluxos, podeExcluirDosFluxos } from "@/lib/fluxos/regras";
+import { MODULO_FLUXOS, dataParaOBanco, podeEditarOsFluxos, podeExcluirDosFluxos, podeExcluirEsteFluxo } from "@/lib/fluxos/regras";
+import { AGENTE_DOS_FLUXOS } from "@/lib/fluxos/geracao";
+import { concluirProposta } from "@/lib/ia/propostas";
 import { apagarArquivosDosAnexos, fluxoDoEscritorio, pastaDoEscritorio, pessoasDoSetor } from "@/lib/fluxos/servidor";
 
 // O Repositório de fluxos (10/11/2026, pedido do Kauan): pastas → fluxos por
@@ -201,6 +203,19 @@ export async function salvarVersaoDoFluxo(entrada: EntradaDaVersao): Promise<Res
     if (!salvou) {
       return { ok: false, mensagem: `Outra pessoa salvou a versão ${fluxo.version} enquanto você editava. Copie o que mudou, recarregue a página e edite de novo.` };
     }
+    // O rascunho da Ceci (02/12/2026, funcionalidade-983): a versão 1 fecha a
+    // proposta — aprovada se a lista ficou igual à gerada, editada se mudou.
+    if (entrada.versaoBase === 0) {
+      const proposta = await prisma.agentProposal.findFirst({
+        where: { tenantId, agentCode: AGENTE_DOS_FLUXOS, entityType: "FlowDoc", entityId: fluxo.id, status: "PENDENTE" },
+        select: { id: true, payload: true },
+      });
+      if (proposta) {
+        const geradas = lerListaDeEtapas((proposta.payload as { etapas?: unknown } | null)?.etapas) ?? [];
+        const igual = assinaturaDasEtapas(geradas) === assinaturaDasEtapas(lido.etapas);
+        await concluirProposta({ id: proposta.id, tenantId, status: igual ? "APROVADA" : "EDITADA", appliedPayload: { etapas: lido.etapas }, reviewedById: userId });
+      }
+    }
     await logAudit({
       tenantId,
       userId,
@@ -221,7 +236,10 @@ export async function excluirFluxo(fluxoId: string): Promise<{ error: string } |
   const ctx = await getAuthContext();
   const fluxo = await fluxoDoEscritorio(ctx, fluxoId);
   if (!fluxo) return { error: "Fluxo não encontrado." };
-  if (!podeExcluirDosFluxos(ctx, fluxo.folder.sectorCode)) return { error: "Só o Administrador ou o Super Admin pode excluir." };
+  // O autor exclui o próprio fluxo em versão 0 (decisão 31, 02/12/2026).
+  if (!podeExcluirEsteFluxo(ctx, fluxo.folder.sectorCode, { versao: fluxo.version, criadoPorId: fluxo.createdById })) {
+    return { error: "Só o Administrador ou o Super Admin pode excluir. O autor exclui o próprio rascunho enquanto não tem versão salva." };
+  }
   try {
     const prisma = getPrisma();
     const anexos = await prisma.flowAttachment.findMany({ where: { flowDocId: fluxo.id }, select: { storagePath: true } });

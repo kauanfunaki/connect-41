@@ -867,6 +867,8 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
           "No pé da coluna de pastas, à esquerda, clique em “Pasta”, dê o nome do processo (por exemplo, “Admissão”) e clique em “Criar pasta”.",
           "No pé da coluna, clique em “Fluxo” (ou em “Novo fluxo”, no topo), dê o nome e escolha a pasta — já vem marcada a do fluxo aberto.",
           "Clique em “Criar e escrever as etapas”: o fluxo abre na edição, já com o Início e o Fim.",
+          "Com a Ceci · Fluxos ligada em Administração › IA, escolha “Gerar com a Ceci” na janela do Novo fluxo: descreva o processo (quem faz o quê, em que ordem e o que se decide) ou escolha um manual do setor, e clique em “Gerar com a Ceci”. O rascunho abre na edição, com o selo “Rascunho da Ceci” e o que conferir. A Ceci escreve as etapas, quem executa e as telas; prazos, entradas, saídas e a metodologia ficam com você. Nada vale até “Salvar versão 1”, e cada pessoa gera até 10 por dia.",
+          "Desistiu do rascunho? Quem criou o fluxo pode excluí-lo enquanto ele não tem versão salva.",
         ],
       },
       {

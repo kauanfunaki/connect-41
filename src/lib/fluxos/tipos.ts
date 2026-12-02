@@ -4,7 +4,8 @@
 
 import type { Etapa } from "./etapas";
 
-export type FluxoNaArvore = { id: string; titulo: string; versao: number };
+/** `daCeci`: rascunho gerado pela Ceci, ainda em versão 0 (02/12/2026, funcionalidade-983). */
+export type FluxoNaArvore = { id: string; titulo: string; versao: number; daCeci?: boolean };
 export type PastaDaArvore = { id: string; titulo: string; icone: string | null; fluxos: FluxoNaArvore[] };
 
 export type AnexoDoFluxo = {
@@ -36,6 +37,10 @@ export type FluxoAberto = {
   etapas: Etapa[];
   anexos: AnexoDoFluxo[];
   versoes: VersaoNoHistorico[];
+  /** Quem criou: o autor exclui o próprio fluxo em versão 0 (decisão 31, 02/12/2026). */
+  criadoPorId: string | null;
+  /** Rascunho da Ceci ainda sem versão salva: o selo, a fonte e o que conferir. */
+  rascunhoDaCeci: { fonte: string; avisos: string[] } | null;
 };
 
 /** Uma versão antiga, aberta em "Ver esta versão" — só leitura. */

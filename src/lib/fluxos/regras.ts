@@ -19,6 +19,14 @@ export const podeVerOsFluxos = (ctx: Quem, setor: string) => canViewSector(ctx, 
 export const podeEditarOsFluxos = (ctx: Quem, setor: string) => canActOnSector(ctx, setor);
 export const podeExcluirDosFluxos = (ctx: Quem, setor: string) => podeExcluir(ctx) && canManageSector(ctx, setor);
 
+/**
+ * Excluir um fluxo: quem exclui no setor, ou o autor do fluxo ainda em versão 0
+ * — o rascunho que ele gerou com a Ceci e desistiu (decisão 31, 02/12/2026,
+ * funcionalidade-983). Depois da versão 1, só quem exclui no setor.
+ */
+export const podeExcluirEsteFluxo = (ctx: Quem & { userId: string | null }, setor: string, fluxo: { versao: number; criadoPorId: string | null }) =>
+  podeExcluirDosFluxos(ctx, setor) || (fluxo.versao === 0 && !!ctx.userId && fluxo.criadoPorId === ctx.userId && podeEditarOsFluxos(ctx, setor));
+
 /** "AAAA-MM-DD" de uma coluna `@db.Date` (o Prisma devolve meia-noite UTC). */
 export const dataDoBanco = (d: Date | null | undefined): string | null => (d ? d.toISOString().slice(0, 10) : null);
 

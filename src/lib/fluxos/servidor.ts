@@ -10,6 +10,7 @@ import { lerListaDeEtapas } from "./etapas";
 import { dataDoBanco } from "./regras";
 import { ehArquivoGuardado } from "./arquivos";
 import type { FluxoAberto, PastaDaArvore, Pessoa, VersaoAberta } from "./tipos";
+import { AGENTE_DOS_FLUXOS } from "./geracao";
 
 /** A pasta, com o setor — ou nula, se não é deste escritório. */
 export async function pastaDoEscritorio(ctx: Pick<AuthContext, "tenantId">, pastaId: string) {
@@ -22,7 +23,7 @@ export async function fluxoDoEscritorio(ctx: Pick<AuthContext, "tenantId">, flux
   if (!ctx.tenantId) return null;
   return getPrisma().flowDoc.findFirst({
     where: { id: fluxoId, tenantId: ctx.tenantId },
-    select: { id: true, title: true, version: true, folderId: true, folder: { select: { sectorCode: true } } },
+    select: { id: true, title: true, version: true, folderId: true, createdById: true, folder: { select: { sectorCode: true } } },
   });
 }
 
@@ -63,6 +64,14 @@ export async function pessoasDoSetor(tenantId: string, setor: string, incluir: s
   return pessoas.map((p) => ({ id: p.id, nome: p.name }));
 }
 
+/** O que o rascunho da Ceci guardou na proposta: a fonte e os avisos. */
+function lerPayloadDoRascunho(payload: unknown): { fonte: string; avisos: string[] } {
+  const o = (typeof payload === "object" && payload !== null ? payload : {}) as Record<string, unknown>;
+  const fonte = typeof o.fonteRotulo === "string" ? o.fonteRotulo : "uma descrição";
+  const avisos = Array.isArray(o.avisos) ? o.avisos.filter((a): a is string => typeof a === "string").slice(0, 12) : [];
+  return { fonte, avisos };
+}
+
 export type Repositorio = {
   pastas: PastaDaArvore[];
   aberto: FluxoAberto | null;
@@ -86,7 +95,20 @@ export async function lerRepositorio(tenantId: string, setor: string, pedido: { 
       flows: { orderBy: [{ order: "asc" }, { createdAt: "asc" }], select: { id: true, title: true, version: true } },
     },
   });
-  const arvore: PastaDaArvore[] = pastas.map((p) => ({ id: p.id, titulo: p.title, icone: p.icon, fluxos: p.flows.map((f) => ({ id: f.id, titulo: f.title, versao: f.version })) }));
+  // Os rascunhos da Ceci ainda em versão 0 (02/12/2026, funcionalidade-983): a
+  // proposta pendente da Ceci ligada ao fluxo dá o selo e o aviso.
+  const emZero = pastas.flatMap((p) => p.flows.filter((f) => f.version === 0).map((f) => f.id));
+  const rascunhos = new Map(
+    emZero.length > 0
+      ? (
+          await prisma.agentProposal.findMany({
+            where: { tenantId, agentCode: AGENTE_DOS_FLUXOS, entityType: "FlowDoc", status: "PENDENTE", entityId: { in: emZero } },
+            select: { entityId: true, payload: true },
+          })
+        ).map((p) => [p.entityId!, p.payload])
+      : [],
+  );
+  const arvore: PastaDaArvore[] = pastas.map((p) => ({ id: p.id, titulo: p.title, icone: p.icon, fluxos: p.flows.map((f) => ({ id: f.id, titulo: f.title, versao: f.version, ...(rascunhos.has(f.id) ? { daCeci: true } : {}) })) }));
 
   // O fluxo pedido no endereço, se é deste setor; senão o primeiro, como os manuais abrem a primeira página.
   const todos = arvore.flatMap((p) => p.fluxos);
@@ -100,6 +122,7 @@ export async function lerRepositorio(tenantId: string, setor: string, pedido: { 
       folderId: true,
       title: true,
       ownerUserId: true,
+      createdById: true,
       reviewedAt: true,
       version: true,
       methodology: true,
@@ -135,6 +158,8 @@ export async function lerRepositorio(tenantId: string, setor: string, pedido: { 
       enviadoPor: nomes.get(a.uploadedById) ?? null,
     })),
     versoes: fluxo.versions.map((v) => ({ versao: v.version, salvaEm: v.savedAt.toISOString(), salvaPor: v.savedByName })),
+    criadoPorId: fluxo.createdById,
+    rascunhoDaCeci: fluxo.version === 0 && rascunhos.has(fluxo.id) ? lerPayloadDoRascunho(rascunhos.get(fluxo.id)) : null,
   };
 
   // "Ver esta versão": só uma versão anterior à atual.

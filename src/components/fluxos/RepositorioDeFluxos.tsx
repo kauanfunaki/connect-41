@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronRight, Folder, PanelLeftClose, PanelLeftOpen, Trash2, Workflow } from "lucide-react";
+import { ChevronDown, ChevronRight, Folder, PanelLeftClose, PanelLeftOpen, Trash2, Workflow, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
@@ -16,6 +16,7 @@ import type { EntradaDaVersao, Resultado, ResultadoDaVersao } from "@/app/(app)/
 import { LeituraDoFluxo } from "./LeituraDoFluxo";
 import { EditorDoFluxo } from "./EditorDoFluxo";
 import { NovaPastaDeFluxos, NovoFluxo } from "./NovosNoRepositorio";
+import type { EntradaDaGeracao } from "@/app/(app)/apoio/fluxos/ceci-actions";
 import { CabecalhoDoApoio } from "@/components/apoio/CabecalhoDoApoio";
 
 type Props = {
@@ -32,6 +33,10 @@ type Props = {
   editarDeInicio: boolean;
   podeEditar: boolean;
   podeExcluir: boolean;
+  /** O fluxo aberto: quem exclui no setor, ou o autor em versão 0 (decisão 31, 02/12/2026). */
+  podeExcluirAberto: boolean;
+  /** "Gerar com a Ceci" no Novo fluxo (02/12/2026, funcionalidade-983): com a Ceci · Fluxos ligada. */
+  ceci?: { manuais: { id: string; titulo: string }[]; gerar: (entrada: EntradaDaGeracao) => Promise<Resultado> } | null;
   pessoas: Pessoa[];
   setores: OpcaoDeSetor[];
   telas: OpcaoDeTela[];
@@ -76,6 +81,8 @@ export function RepositorioDeFluxos({
   editarDeInicio,
   podeEditar,
   podeExcluir,
+  podeExcluirAberto,
+  ceci = null,
   pessoas,
   setores,
   telas,
@@ -215,7 +222,7 @@ export function RepositorioDeFluxos({
           setorRotulo={setorRotulo}
           comSeletor={comSeletor}
           fileira={fileira}
-          acao={podeEditar && pastas.length > 0 ? <NovoFluxo noCabecalho pastas={listaDePastas} pastaInicial={aberto?.pastaId} action={acoes.criarFluxo} aoCriar={aoCriarFluxo} /> : undefined}
+          acao={podeEditar && pastas.length > 0 ? <NovoFluxo noCabecalho pastas={listaDePastas} pastaInicial={aberto?.pastaId} action={acoes.criarFluxo} ceci={ceci} aoCriar={aoCriarFluxo} /> : undefined}
         />
       </div>
 
@@ -310,6 +317,7 @@ export function RepositorioDeFluxos({
                           >
                             <Workflow size={12} className="flex-shrink-0" aria-hidden />
                             <span className="truncate">{f.titulo}</span>
+                            {f.daCeci && <Sparkles size={11} aria-label="Rascunho da Ceci" className="ml-auto flex-shrink-0 text-brand" />}
                           </Link>
                         );
                       })}
@@ -328,7 +336,7 @@ export function RepositorioDeFluxos({
           {podeEditar && (
             <div className="mt-2 flex flex-shrink-0 gap-2 border-t border-border pt-2">
               <NovaPastaDeFluxos action={acoes.criarPasta} />
-              {pastas.length > 0 && <NovoFluxo pastas={listaDePastas} pastaInicial={aberto?.pastaId} action={acoes.criarFluxo} aoCriar={aoCriarFluxo} />}
+              {pastas.length > 0 && <NovoFluxo pastas={listaDePastas} pastaInicial={aberto?.pastaId} action={acoes.criarFluxo} ceci={ceci} aoCriar={aoCriarFluxo} />}
             </div>
           )}
         </nav>
@@ -364,7 +372,7 @@ export function RepositorioDeFluxos({
                   setorRotulo={setorRotulo}
                   rotuloDoSetor={rotuloDoSetor}
                   podeEditar={podeEditar}
-                  podeExcluir={podeExcluir}
+                  podeExcluir={podeExcluirAberto}
                   enderecoDaVersao={(v) => endereco(aberto.id, v)}
                   aoEditar={() => setEditando(aberto.id)}
                   aoExcluir={() => excluirFluxo(aberto)}
