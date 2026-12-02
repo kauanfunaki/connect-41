@@ -3,8 +3,9 @@ import {
   HANDOFF_TEMPLATES,
   TAREFAS_POR_SETOR,
   TAREFA_MAXIMA,
+  DICA_DA_DESCRICAO,
   assuntoParaGravar,
-  contatoDoCadastro,
+  detalhesDoModelo,
   detalhesParaGravar,
   getHandoffTemplate,
   lerDetalhes,
@@ -94,6 +95,75 @@ describe("tarefasParaGravar", () => {
   });
 });
 
+// As perguntas por modelo depois do estudo de 02/12/2026 (melhoria-959).
+describe("Detalhes do pedido por modelo", () => {
+  const rotulos = (key: string) => detalhesDoModelo(key).campos.map((c) => c.rotulo);
+
+  it("nenhum modelo pergunta Quem pediu, nem copia a ficha da empresa ou a Descrição", () => {
+    const saem = [
+      "Quem pediu",
+      "Regime tributário",
+      "Contato do cliente",
+      "Capital social",
+      "Data de abertura",
+      "Sobre o cliente",
+      "O que ainda falta",
+      "Particularidades da abertura",
+      "Pendências da conciliação",
+      "Responsável comercial",
+      "Origem do cliente",
+    ];
+    for (const t of HANDOFF_TEMPLATES) expect(rotulos(t.key).filter((r) => saem.includes(r))).toEqual([]);
+  });
+
+  it("mantém Distrato, Fechamento BPO e Abertura de nova empresa", () => {
+    expect(rotulos("DISTRATO_VARIAS_EMPRESAS")).toEqual(["Empresas incluídas (nome e CNPJ)", "Empresas a confirmar com o cliente"]);
+    expect(rotulos("FECHAMENTO_MENSAL_BPO")).toEqual(["Competência (mês/ano)", "Acesso bancário"]);
+    expect(rotulos("ABERTURA_NOVA_EMPRESA")).toEqual(["Ramo de atividade", "Sócios", "Endereço pretendido", "Nome empresarial pretendido", "Nome fantasia"]);
+  });
+
+  it("simplifica os nove indicados", () => {
+    expect(rotulos("BAIXA_CNPJ")).toEqual(["Depois da baixa"]);
+    expect(rotulos("REGULARIZACAO_BAIXA")).toEqual(["Situação da empresa", "Valor acordado", "Depois da baixa"]);
+    expect(rotulos("ALTERACAO_CONTRATUAL")).toEqual(["O que muda"]);
+    expect(rotulos("SETUP_MIGRACAO")).toEqual(["Início dos serviços", "Antigo contador (nome e contato)", "Funcionários ativos", "Pró-labores ativos", "Estabelecimentos"]);
+    expect(rotulos("CONFIGURACAO_EMPRESA_NOVA")).toEqual(["Início dos serviços", "Procuração na Receita", "Acessos pendentes"]);
+    expect(rotulos("INCLUSAO_CNAE")).toEqual(["CNAE a incluir (código e descrição)", "A atividade será"]);
+    expect(rotulos("ALTERACAO_CNAES")).toEqual(["Atividades a incluir", "Atividades a excluir", "Atividade principal depois da alteração"]);
+    expect(rotulos("ALTERACAO_ENDERECO_ATIVIDADES")).toEqual(["Novo endereço", "Atividades a incluir", "Atividades a excluir", "Empresa de referência"]);
+    expect(rotulos("REGULARIZACAO_MUNICIPAL_ESTADUAL")).toEqual(["O que está bloqueado"]);
+  });
+
+  it("o Setup completo de abertura manda os dados da ficha para o cadastro e fica com as formas de atuação", () => {
+    const setup = detalhesDoModelo("SETUP_ABERTURA");
+    expect(setup.campos.map((c) => c.rotulo)).toEqual(["Formas de atuação"]);
+    expect(setup.notaDoCadastro).toContain("cadastro da empresa");
+  });
+
+  it("remove as perguntas de Novo cliente constituído, Encerramento e Multissetorial (e de Outro assunto)", () => {
+    for (const key of ["NOVO_CLIENTE_CONSTITUIDO", "ENCERRAMENTO_EMPRESA", "SOLICITACAO_MULTISSETORIAL", null, "INEXISTENTE"]) {
+      expect(detalhesDoModelo(key).campos).toEqual([]);
+    }
+  });
+
+  it("a data-limite em texto virou o prazo nos quatro modelos que a pediam, e só neles", () => {
+    const comPrazo = HANDOFF_TEMPLATES.filter((t) => detalhesDoModelo(t.key).prazo).map((t) => [t.key, t.prazo?.rotulo]);
+    expect(comPrazo).toEqual([
+      ["ENCERRAMENTO_EMPRESA", "Previsão de conclusão"],
+      ["DISTRATO_VARIAS_EMPRESAS", "Último dia da prestação dos serviços"],
+      ["REGULARIZACAO_MUNICIPAL_ESTADUAL", "Prazo para atualizar"],
+      ["SOLICITACAO_MULTISSETORIAL", "Prazo"],
+    ]);
+    for (const t of HANDOFF_TEMPLATES) expect(t.campos.some((c) => /prazo|previs|[uú]ltimo dia/i.test(c.rotulo))).toBe(false);
+  });
+
+  it("o que repetia a Descrição virou a dica dela; sem dica própria, vale a de sempre", () => {
+    expect(detalhesDoModelo("FECHAMENTO_MENSAL_BPO").dicaDaDescricao).toContain("Pendências da conciliação");
+    expect(detalhesDoModelo("BAIXA_CNPJ").dicaDaDescricao).toBe(DICA_DA_DESCRICAO);
+    expect(detalhesDoModelo(null).dicaDaDescricao).toBe(DICA_DA_DESCRICAO);
+  });
+});
+
 describe("detalhesParaGravar", () => {
   it("grava as respostas na ordem do modelo, com o rótulo; o que fica em branco sai", () => {
     expect(detalhesParaGravar("REGULARIZACAO_BAIXA", { depois: "Abrir MEI", situacao: "Inapta", valor: "  R$ 1.800  " })).toEqual([
@@ -103,19 +173,18 @@ describe("detalhesParaGravar", () => {
     ]);
   });
 
-  it("em branco, regime e contato vêm do cadastro; preenchido, vale o que a pessoa escreveu", () => {
-    const cadastro = { regime: "Simples Nacional", contato: "(41) 3333-0000" };
-    expect(detalhesParaGravar("SETUP_MIGRACAO", {}, cadastro)).toEqual([{ rotulo: "Regime tributário", valor: "Simples Nacional" }]);
-    expect(detalhesParaGravar("REGULARIZACAO_BAIXA", { contato: "Falar com a Ana" }, cadastro)).toEqual([
-      { rotulo: "Contato do cliente", valor: "Falar com a Ana" },
-    ]);
+  it("pergunta que saiu do modelo não é gravada, mesmo que chegue no envio", () => {
+    expect(detalhesParaGravar("BAIXA_CNPJ", { quemPediu: "Ana", novaEmpresa: "Nada" })).toEqual([{ rotulo: "Depois da baixa", valor: "Nada" }]);
+    expect(detalhesParaGravar("SETUP_MIGRACAO", { regime: "Simples Nacional" })).toEqual([]);
   });
 
   it("opção que não é do seletor é ignorada; a data vira DD/MM/AAAA", () => {
     expect(detalhesParaGravar("INCLUSAO_CNAE", { tipo: "Terciária" })).toEqual([]);
-    expect(detalhesParaGravar("ENCERRAMENTO_EMPRESA", { inicio: "2026-11-17", previsao: "17/11" })).toEqual([
-      { rotulo: "Data de início", valor: "17/11/2026" },
+    expect(detalhesParaGravar("SETUP_MIGRACAO", { inicio: "2026-11-17", estabelecimentos: "  Matriz  " })).toEqual([
+      { rotulo: "Início dos serviços", valor: "17/11/2026" },
+      { rotulo: "Estabelecimentos", valor: "Matriz" },
     ]);
+    expect(detalhesParaGravar("CONFIGURACAO_EMPRESA_NOVA", { inicio: "17/11" })).toEqual([]);
   });
 
   it("sem modelo não há dados", () => {
@@ -124,16 +193,19 @@ describe("detalhesParaGravar", () => {
   });
 });
 
-describe("lerDetalhes e contatoDoCadastro", () => {
+describe("lerDetalhes", () => {
   it("lê de volta só o que tem a forma certa", () => {
     expect(lerDetalhes([{ rotulo: "A", valor: "1" }, { rotulo: "B" }, "x", null])).toEqual([{ rotulo: "A", valor: "1" }]);
     expect(lerDetalhes(null)).toEqual([]);
   });
 
-  it("junta telefone e e-mail; sem nenhum, null", () => {
-    expect(contatoDoCadastro({ phone: "(41) 3333-0000", email: "a@b.com" })).toBe("(41) 3333-0000 · a@b.com");
-    expect(contatoDoCadastro({ phone: " ", email: null })).toBeNull();
-    expect(contatoDoCadastro(null)).toBeNull();
+  it("a transferência de antes continua mostrando as perguntas que saíram do modelo", () => {
+    const antiga = [
+      { rotulo: "Quem pediu", valor: "Ana" },
+      { rotulo: "Regime tributário", valor: "Simples Nacional" },
+      { rotulo: "Previsão de conclusão", valor: "17/12/2026" },
+    ];
+    expect(lerDetalhes(antiga)).toEqual(antiga);
   });
 });
 

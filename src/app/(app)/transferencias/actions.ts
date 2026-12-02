@@ -13,7 +13,9 @@ import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { notifySector, notifyUser } from "@/lib/notifications";
 import { findMentionedUserIds } from "@/lib/handoffMentions";
 import { logAudit } from "@/lib/audit";
-import { assuntoParaGravar, contatoDoCadastro, detalhesParaGravar, getHandoffTemplate, tarefasParaGravar } from "@/lib/handoffTemplates";
+import { assuntoParaGravar, detalhesParaGravar, getHandoffTemplate, tarefasParaGravar } from "@/lib/handoffTemplates";
+import { isoDoPrazo, prazoBR, prazoParaGravar } from "@/lib/handoffPrazo";
+import { hojeIso } from "@/lib/datas/calendario";
 import { ASSUNTO_MAXIMO, HANDOFF_PRIORITY_LABEL, HANDOFF_STATUS_LABEL, tituloDaTransferencia } from "@/lib/handoffs";
 import {
   TRANSICOES,
@@ -36,11 +38,12 @@ import {
 } from "@/lib/handoffTransicoes";
 
 /**
- * O campo que causou o erro (10/11/2026): a nova transferência em três passos
+ * O campo que causou o erro (10/11/2026): a nova transferência em passos
  * volta ao passo dele e mostra a frase junto do campo, e não solta no meio do
  * formulário. `geral` é o erro que não é de campo nenhum (falha ao gravar).
+ * `prazo` (02/12/2026, melhoria-959) mora no passo "Detalhes do pedido".
  */
-export type CampoDaTransferencia = "entidade" | "assunto" | "prioridade" | "origem" | "setores" | "geral";
+export type CampoDaTransferencia = "entidade" | "assunto" | "prioridade" | "origem" | "setores" | "prazo" | "geral";
 
 export type HandoffState = { error: string; campo?: CampoDaTransferencia } | null;
 
@@ -144,15 +147,13 @@ export async function criarHandoff(
     toSectors.map((sectorCode) => [sectorCode, tarefasParaGravar(form.getAll(`tarefa_${sectorCode}`).map(String))])
   );
 
-  // O "O que este modelo precisa saber": as respostas, na ordem do modelo. Em
-  // branco, regime e contato vêm do cadastro da empresa.
+  // O "Detalhes do pedido" (02/12/2026, melhoria-959): as respostas, na ordem
+  // do modelo, e o prazo, quando o modelo tem data-limite.
   const modelo = assunto.templateKey ? getHandoffTemplate(assunto.templateKey) : undefined;
   const respostas = Object.fromEntries((modelo?.campos ?? []).map((c) => [c.chave, (form.get(`detalhe_${c.chave}`) as string | null) ?? ""]));
-  const empresa = entityType === "COMPANY" ? (entity as { taxRegime?: string | null; phone?: string | null; email?: string | null }) : null;
-  const detalhes = detalhesParaGravar(assunto.templateKey, respostas, {
-    regime: empresa?.taxRegime ?? null,
-    contato: contatoDoCadastro(empresa),
-  });
+  const detalhes = detalhesParaGravar(assunto.templateKey, respostas);
+  const prazoLido = prazoParaGravar(form.get("prazo") as string | null, hojeIso(), Boolean(modelo?.prazo));
+  if (!prazoLido.ok) return { error: prazoLido.erro, campo: "prazo" };
 
   let handoffId: string;
   let numero: number;
@@ -172,6 +173,7 @@ export async function criarHandoff(
         templateKey: assunto.templateKey,
         description,
         details: detalhes.length > 0 ? detalhes : undefined,
+        prazo: prazoLido.prazo,
         priority,
         sectors: {
           create: toSectors.map((sectorCode) => ({
@@ -659,7 +661,12 @@ export async function comentarNaTransferencia(handoffId: string, texto: string):
   return { ok: true };
 }
 
-export type DadosDaEdicao = { subject: string; description: string; priority: HandoffPriority };
+/**
+ * `prazo` (02/12/2026, melhoria-959): "AAAA-MM-DD", ou "" para tirar o prazo;
+ * ausente quando a janela não mostra o campo (a transferência não tem prazo e
+ * o modelo dela não pede).
+ */
+export type DadosDaEdicao = { subject: string; description: string; priority: HandoffPriority; prazo?: string };
 
 /** O tamanho da descrição na edição — a coluna é TEXT; o teto é para a tela. */
 const DESCRICAO_MAXIMA = 10_000;
@@ -685,20 +692,32 @@ export async function editarTransferencia(handoffId: string, dados: DadosDaEdica
   const prisma = getPrisma();
   const handoff = await prisma.handoff.findFirst({
     where: { id: handoffId, ...scopedHandoffWhere(ctx) },
-    select: { id: true, subject: true, description: true, priority: true, requestedBy: true, fromSector: true },
+    select: { id: true, subject: true, description: true, priority: true, prazo: true, requestedBy: true, fromSector: true },
   });
   if (!handoff) return falha("Transferência não encontrada.");
   if (!podeEditarATransferencia(ctx, handoff)) return falha("Só quem pediu, a coordenação do setor de origem ou um administrador edita a transferência.");
+
+  // O prazo só muda quando a janela manda o campo e a data é outra. A data
+  // que já passou só barra quando é nova: manter um prazo vencido é válido.
+  const prazoAntes = handoff.prazo ? isoDoPrazo(handoff.prazo) : "";
+  const prazoNovo = typeof dados.prazo === "string" ? dados.prazo.trim() : prazoAntes;
+  let prazo: Date | null = handoff.prazo;
+  if (prazoNovo !== prazoAntes) {
+    const lido = prazoParaGravar(prazoNovo, hojeIso());
+    if (!lido.ok) return falha(lido.erro);
+    prazo = lido.prazo;
+  }
 
   const campos: string[] = [];
   if (subject !== (handoff.subject ?? "")) campos.push("o assunto");
   if ((description ?? "") !== (handoff.description ?? "")) campos.push("a descrição");
   if (dados.priority !== handoff.priority) campos.push(`a prioridade para ${HANDOFF_PRIORITY_LABEL[dados.priority]}`);
+  if (prazoNovo !== prazoAntes) campos.push(prazo ? `o prazo para ${prazoBR(prazo)}` : "o prazo (agora sem data)");
   if (campos.length === 0) return { ok: true };
 
   try {
     await prisma.$transaction([
-      prisma.handoff.update({ where: { id: handoff.id }, data: { subject, description, priority: dados.priority } }),
+      prisma.handoff.update({ where: { id: handoff.id }, data: { subject, description, priority: dados.priority, prazo } }),
       prisma.handoffEvent.create({
         data: { tenantId: ctx.tenantId, handoffId: handoff.id, type: "EDITED", userId: ctx.userId, body: `Mudou ${juntarNomes(campos)}.` },
       }),

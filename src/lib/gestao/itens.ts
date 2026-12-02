@@ -323,7 +323,7 @@ async function transferencias(tenantId: string, agora: Date, filtro: FiltroDeIte
       updatedAt: true,
       resolvedAt: true,
       assignees: { select: { userId: true } },
-      handoff: { select: { number: true } },
+      handoff: { select: { number: true, prazo: true } },
     },
     take: TETO,
   });
@@ -336,7 +336,9 @@ async function transferencias(tenantId: string, agora: Date, filtro: FiltroDeIte
     // "pausada" — parada de propósito, sem alerta de parado para o setor.
     estado: h.status === "DONE" ? "CONCLUIDO" : h.status === "IN_PROGRESS" ? "ANDAMENTO" : h.status === "RETURNED" ? "PAUSADO" : "NAO_INICIADO",
     ultimaMovimentacao: h.updatedAt,
-    prazo: null,
+    // O prazo da transferência (02/12/2026, melhoria-959) vale para cada
+    // setor dela; era sempre nulo, porque a transferência não tinha prazo.
+    prazo: h.handoff.prazo ?? null,
     concluidoEm: h.resolvedAt,
     href: enderecoDe("transferencia", { id: h.handoffId, number: h.handoff.number }),
   }));

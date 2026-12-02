@@ -12,6 +12,12 @@ export type StepDef = {
 type Props = {
   steps: StepDef[];
   onStepClick?: (index: number) => void;
+  /**
+   * A ligação entre as etapas mais curta, do `sm` para cima (02/12/2026,
+   * melhoria-959): os quatro passos da nova transferência cabem numa fileira
+   * nos 900 px do cartão sem descer para uma segunda linha.
+   */
+  compacto?: boolean;
 };
 
 const STATUS_LABEL: Record<StepStatus, string> = {
@@ -38,7 +44,7 @@ const STATUS_LABEL: Record<StepStatus, string> = {
 // Lista ordenada com `aria-current="step"`, e não `tablist`/`tab` (07/10/2026):
 // não há `tabpanel` do outro lado, e o leitor de tela anunciava "aba 1 de 6"
 // num assistente — o mesmo erro que o `SegmentedControl` descreve.
-export function Stepper({ steps, onStepClick }: Props) {
+export function Stepper({ steps, onStepClick, compacto = false }: Props) {
   return (
     <ol className="flex flex-col items-start sm:flex-row sm:items-center sm:justify-center sm:flex-wrap sm:gap-y-3 px-6 py-5 border-b border-border">
       {steps.map((step, i) => (
@@ -82,7 +88,7 @@ export function Stepper({ steps, onStepClick }: Props) {
           {i < steps.length - 1 && (
             <span
               aria-hidden
-              className={`ml-[14px] my-1 h-4 w-[1.5px] sm:ml-2.5 sm:mr-2.5 sm:my-0 sm:h-[1.5px] sm:w-14 flex-shrink-0 ${
+              className={`ml-[14px] my-1 h-4 w-[1.5px] sm:ml-2.5 sm:mr-2.5 sm:my-0 sm:h-[1.5px] ${compacto ? "sm:w-6" : "sm:w-14"} flex-shrink-0 ${
                 step.status === "done" ? "bg-success" : "bg-border-strong"
               }`}
             />

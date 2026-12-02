@@ -118,6 +118,17 @@ describe("a leitura leve da Gestão (melhoria-662)", () => {
     expect(itens.get("h1")!.item.href).toContain("9");
   });
 
+  // O prazo de verdade da transferência (02/12/2026, melhoria-959): era sempre nulo.
+  it("a transferência com prazo conta como prazo em cada setor dela", async () => {
+    const [h1] = banco.transferencias;
+    banco.transferencias = [{ ...h1, handoff: { ...(h1.handoff as Linha), prazo: dias(2) } }];
+    const itens = porId(await itensDaGestao("t1", "todos", AGORA));
+    expect(itens.get("h1")!.item.prazo).toEqual(dias(2));
+    expect(itens.get("h1")!.c.prazo).toMatchObject({ situacao: "VENCENDO" });
+    const select = banco.pedidos.find((p) => p.modelo === "handoffSector" && p.metodo === "findMany")!.args.select as Record<string, unknown>;
+    expect(select).toMatchObject({ handoff: { select: { prazo: true } } });
+  });
+
   it("não traz título, empresa nem a lista de atividades, etapas ou mensagens", async () => {
     await itensDaGestao("t1", "todos", AGORA);
     const select = (m: string) => banco.pedidos.find((p) => p.modelo === m && p.metodo === "findMany")!.args.select as Record<string, unknown>;
