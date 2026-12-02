@@ -101,39 +101,76 @@ export async function listarIntegracoes(
     if (!porCodigo.has(c.integrationCode)) porCodigo.set(c.integrationCode, c);
   }
 
-  return INTEGRATION_CATALOG.map((def) => {
-    const conexao = porCodigo.get(def.code) ?? null;
-    const config = conexao ? lerConfig(conexao.configEnc) : {};
-    return {
-      code: def.code,
-      label: def.label,
-      vendor: def.vendor,
-      natureza: def.natureza,
-      sectorCode: def.sectorCode,
-      description: def.description,
-      campos: def.campos,
-      conectada: conexao !== null,
-      id: conexao?.id ?? null,
-      instanceKey: conexao?.instanceKey ?? "default",
-      nomeDoCliente: conexao?.label ?? null,
-      enabled: conexao?.enabled ?? false,
-      saude: saudeDaIntegracao(
-        {
-          enabled: conexao?.enabled ?? false,
-          lastRunAt: conexao?.lastRunAt ?? null,
-          lastError: conexao?.lastError ?? null,
-        },
-        agora
-      ),
-      lastRunAt: conexao?.lastRunAt ?? null,
-      lastError: conexao?.lastError ?? null,
-      valores: configParaTela(def, config),
-      segredosGuardados: segredosPreenchidos(def, config),
-      faltando: camposFaltando(def, config),
-      caminhoDoWebhook:
-        conexao && def.caminhoDoWebhook ? def.caminhoDoWebhook.replace("{id}", conexao.id) : null,
-    };
+  return INTEGRATION_CATALOG.map((def) => integracaoParaTela(def, porCodigo.get(def.code) ?? null, agora));
+}
+
+/** As colunas de `TenantIntegration` que a tela lê. */
+type ConexaoGravada = {
+  id: string;
+  instanceKey: string;
+  label: string | null;
+  enabled: boolean;
+  configEnc: string;
+  lastRunAt: Date | null;
+  lastError: string | null;
+};
+
+/** Uma conexão (ou a falta dela) na forma da tela, sem segredo. */
+function integracaoParaTela(def: IntegracaoDef, conexao: ConexaoGravada | null, agora: Date): IntegracaoNaTela {
+  const config = conexao ? lerConfig(conexao.configEnc) : {};
+  return {
+    code: def.code,
+    label: def.label,
+    vendor: def.vendor,
+    natureza: def.natureza,
+    sectorCode: def.sectorCode,
+    description: def.description,
+    campos: def.campos,
+    conectada: conexao !== null,
+    id: conexao?.id ?? null,
+    instanceKey: conexao?.instanceKey ?? "default",
+    nomeDoCliente: conexao?.label ?? null,
+    enabled: conexao?.enabled ?? false,
+    saude: saudeDaIntegracao(
+      {
+        enabled: conexao?.enabled ?? false,
+        lastRunAt: conexao?.lastRunAt ?? null,
+        lastError: conexao?.lastError ?? null,
+      },
+      agora
+    ),
+    lastRunAt: conexao?.lastRunAt ?? null,
+    lastError: conexao?.lastError ?? null,
+    valores: configParaTela(def, config),
+    segredosGuardados: segredosPreenchidos(def, config),
+    faltando: camposFaltando(def, config),
+    caminhoDoWebhook:
+      conexao && def.caminhoDoWebhook ? def.caminhoDoWebhook.replace("{id}", conexao.id) : null,
+  };
+}
+
+/**
+ * Uma conexão pelo id, na forma da tela — a página de um número do WhatsApp
+ * (02/12/2026, FUN-966), que pode ter mais de uma conexão do mesmo código.
+ * `null` = não existe, é de outro escritório ou o código saiu do catálogo.
+ */
+export async function integracaoDaConexao(tenantId: string, id: string, agora: Date): Promise<IntegracaoNaTela | null> {
+  const conexao = await getPrisma().tenantIntegration.findFirst({ where: { id, tenantId } });
+  const def = conexao ? integracaoDoCatalogo(conexao.integrationCode) : null;
+  return conexao && def ? integracaoParaTela(def, conexao, agora) : null;
+}
+
+/**
+ * Um código ainda sem conexão gravada, na forma da tela: o "Conectar". Se a
+ * conexão padrão do código já existe, devolve ela — salvar grava na mesma.
+ */
+export async function integracaoDoCodigo(tenantId: string, code: string, agora: Date): Promise<IntegracaoNaTela | null> {
+  const def = integracaoDoCatalogo(code);
+  if (!def) return null;
+  const conexao = await getPrisma().tenantIntegration.findUnique({
+    where: { tenantId_integrationCode_instanceKey: { tenantId, integrationCode: code, instanceKey: "default" } },
   });
+  return integracaoParaTela(def, conexao, agora);
 }
 
 export type ResultadoDeSalvar = { ok: true; id: string } | { ok: false; erro: string };

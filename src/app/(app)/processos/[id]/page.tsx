@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { Selo, tomDaVariante } from "@/components/ui/Selo";
-import { getAuthContext, canActOnSector, canViewSector, podeExcluir } from "@/lib/auth/context";
+import { getAuthContext, canViewSector, podeExcluir } from "@/lib/auth/context";
 import { SquareKanban } from "lucide-react";
 import { cartaoDoProcesso } from "@/lib/kanban/cartaoDoProcessoServidor";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
@@ -85,7 +85,10 @@ export default async function ProcessoDetalhePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const ctx = await getAuthContext();
-  if (!ctx.tenantId || !canActOnSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) notFound();
+  // Abre para quem vê: a Diretoria lê o processo (02/12/2026, FUN-962). Os
+  // botões e os formulários pedem "agir" (`agePorModulo`, abaixo), e as actions
+  // conferem de novo.
+  if (!ctx.tenantId || !canViewSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) notFound();
   if (!(await isModuleEnabled(ctx.tenantId, MODULE))) notFound();
 
   // O endereço curto (10/11/2026, pedido do Kauan): /processos/processo-12. O
@@ -381,16 +384,18 @@ export default async function ProcessoDetalhePage({
         title={`${processo.type.name} — ${empresaNome}`}
         subtitle={[idCurto("processo", numeroDoProcesso), processo.title].filter(Boolean).join(" · ")}
         action={
-          <EditarDadosDoProcesso
-            processoId={processo.id}
-            responsaveis={responsaveis}
-            valores={{
-              titulo: processo.title ?? "",
-              responsavelId: processo.ownerUserId ?? "",
-              prioridade: processo.priority,
-              prazoCombinado: campoDaData(processo.dueAt),
-            }}
-          />
+          agePorModulo ? (
+            <EditarDadosDoProcesso
+              processoId={processo.id}
+              responsaveis={responsaveis}
+              valores={{
+                titulo: processo.title ?? "",
+                responsavelId: processo.ownerUserId ?? "",
+                prioridade: processo.priority,
+                prazoCombinado: campoDaData(processo.dueAt),
+              }}
+            />
+          ) : undefined
         }
         meta={
           <>
@@ -486,7 +491,7 @@ export default async function ProcessoDetalhePage({
             </p>
           </Aviso>
         )}
-        <SituacaoDoProcesso processoId={processo.id} status={processo.status} mudar={mudarSituacaoDoProcesso} />
+        {agePorModulo && <SituacaoDoProcesso processoId={processo.id} status={processo.status} mudar={mudarSituacaoDoProcesso} />}
       </div>
 
       {/* Duas colunas no computador (escolha do Kauan na página de decisões,
@@ -513,7 +518,7 @@ export default async function ProcessoDetalhePage({
               só aqui: o portal não lê `notes`. */}
           {processo.notes && <ObservacoesDoProcesso texto={processo.notes} />}
 
-          {avisos.length > 0 && (
+          {agePorModulo && avisos.length > 0 && (
             <Card as="section" aria-labelledby="avisos-da-junta" className="p-4 flex flex-col gap-4">
               <h2 id="avisos-da-junta" className="text-section font-semibold text-fg">
                 Avisos da Junta por e-mail
@@ -528,7 +533,7 @@ export default async function ProcessoDetalhePage({
             </h2>
             <RoteiroDoProcesso
               etapas={etapas}
-              podeEditar={processo.concludedAt === null && !encerradoSemConclusao}
+              podeEditar={agePorModulo && processo.concludedAt === null && !encerradoSemConclusao}
               acoes={{
                 concluir: concluirEtapa,
                 dispensar: dispensarEtapa,
@@ -558,7 +563,7 @@ export default async function ProcessoDetalhePage({
           <TaxasDoProcesso
             taxas={taxas}
             custo={custo}
-            edicao={{
+            edicao={!agePorModulo ? undefined : {
               processId: processo.id,
               apresentacoes: processo.protocols.map((p) => ({
                 id: p.id,
@@ -592,7 +597,7 @@ export default async function ProcessoDetalhePage({
                   }
                 : null
             }
-            podeAgir={processo.concludedAt === null}
+            podeAgir={agePorModulo && processo.concludedAt === null}
             acoes={{
               iniciar: iniciarCronometroDoProcesso,
               parar: pararCronometroDoProcesso,
@@ -652,14 +657,16 @@ export default async function ProcessoDetalhePage({
                     ladoDeQuemVe="EQUIPE"
                   />
                 )}
-                <ResponderPendencia
-                  alvo={processo.id}
-                  campo="processId"
-                  acao={enviarMensagemNoProcesso}
-                  rotulo="Enviar ao cliente"
-                  dica="Anexe PDF, PNG, JPG ou XML de até 10 MB."
-                  extras={<CampoGuardarNosArquivos companyId={processo.company.id} destinos={destinos} id="processo-msg-guardar" />}
-                />
+                {agePorModulo && (
+                  <ResponderPendencia
+                    alvo={processo.id}
+                    campo="processId"
+                    acao={enviarMensagemNoProcesso}
+                    rotulo="Enviar ao cliente"
+                    dica="Anexe PDF, PNG, JPG ou XML de até 10 MB."
+                    extras={<CampoGuardarNosArquivos companyId={processo.company.id} destinos={destinos} id="processo-msg-guardar" />}
+                  />
+                )}
               </section>
 
               <section aria-labelledby="painel-documentos" className="flex flex-col gap-4 border-t border-border pt-5">
@@ -670,7 +677,7 @@ export default async function ProcessoDetalhePage({
                   processId={processo.id}
                   documentos={conversa.documentos}
                   baseDoDownload="/api/processos/documentos"
-                  acao={adicionarDocumentosAoProcesso}
+                  acao={agePorModulo ? adicionarDocumentosAoProcesso : undefined}
                   ladoDeQuemVe="EQUIPE"
                   dica="O cliente vê e é avisado."
                   extras={<CampoGuardarNosArquivos companyId={processo.company.id} destinos={destinos} id="processo-doc-guardar" />}

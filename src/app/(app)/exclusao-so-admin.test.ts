@@ -245,16 +245,19 @@ describe("exceções do dia a dia seguem com quem age no setor", () => {
   });
 });
 
-describe("Conversas: desvincular contato do Chatwoot", () => {
-  it("Somente leitura e gestor não desvinculam (antes o Somente leitura podia); o administrador desvincula", async () => {
-    for (const role of ["READONLY", "SECTOR_ADMIN", "SECTOR_USER"] as const) {
+// O vínculo de contato do Chatwoot saiu com ele (02/12/2026, MIG-967); o que
+// fica em Conversas é tirar um atendimento da avaliação, só do super admin.
+describe("Conversas: tirar atendimento da avaliação", () => {
+  it("só o super admin tira; nem o administrador mexe nas notas", async () => {
+    for (const role of ["READONLY", "SECTOR_ADMIN", "SECTOR_USER", "ADMIN"] as const) {
       ctx.role = role;
-      expect(await conversas.desvincularContatoChatwoot("ln1")).toEqual({ ok: false, error: "Sem permissão para desvincular contatos." });
-      expect(await conversas.vincularContatoChatwoot("ln1", { personId: "p1" })).toEqual({ ok: false, error: "Sem permissão para vincular contatos." });
+      expect(await conversas.excluirConversaDaAvaliacao("ci1")).toEqual({ error: "Só um SUPER_ADMIN pode tirar um atendimento da avaliação." });
     }
-    expect(chamadas.some((c) => c.modelo === "chatwootContactLink" && c.op === "update")).toBe(false);
-    ctx.role = "ADMIN";
-    expect(await conversas.desvincularContatoChatwoot("ln1")).toEqual({ ok: true });
+    expect(chamadas.some((c) => c.modelo === "atendimentoAvaliacao")).toBe(false);
+    ctx.role = "SUPER_ADMIN";
+    expect(await conversas.excluirConversaDaAvaliacao("ci1")).toEqual({ ok: true });
+    const marcou = chamadas.find((c) => c.modelo === "atendimentoAvaliacao" && c.op === "updateMany");
+    expect(marcou?.args).toEqual({ where: { tenantId: "t1", cicloId: "ci1" }, data: { foraDaAvaliacao: true } });
   });
 });
 

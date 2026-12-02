@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
 import { getPrisma } from "@/lib/prisma";
-import { getAuthContext, canActOnSector } from "@/lib/auth/context";
+import { getAuthContext, canActOnSector, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
 import { formatInstantDate, formatarCompetencia } from "@/lib/format";
@@ -35,8 +35,12 @@ const MODULE = "fiscal_documentos";
  */
 export default async function GuiasEstaduaisEMunicipaisPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const ctx = await getAuthContext();
-  if (!ctx.tenantId || !canActOnSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) notFound();
+  // Abre para quem vê (a Diretoria lê, 02/12/2026, FUN-962); registrar, enviar e excluir pedem "agir".
+  if (!ctx.tenantId) notFound();
+  const setores = (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR;
+  if (!canViewSector(ctx, setores)) notFound();
   if (!(await isModuleEnabled(ctx.tenantId, MODULE))) notFound();
+  const podeAgir = canActOnSector(ctx, setores);
   const params = await searchParams;
 
   const empresas = (
@@ -74,7 +78,7 @@ export default async function GuiasEstaduaisEMunicipaisPage({ searchParams }: { 
             <Button href="/autorizacoes/guias" variant="secondary">
               Guias do mês
             </Button>
-            <RegistrarGuiaDoPortal empresa={paraOFormulario} />
+            {podeAgir && <RegistrarGuiaDoPortal empresa={paraOFormulario} />}
           </div>
         }
       />
@@ -92,6 +96,7 @@ export default async function GuiasEstaduaisEMunicipaisPage({ searchParams }: { 
               // A lista troca de empresa sem recarregar: a key zera o que estiver aberto.
               key={empresa.id}
               companyId={empresa.id}
+              podeAgir={podeAgir}
               guias={guias.map((g) => ({
                 id: g.id,
                 descricao: g.descricao,

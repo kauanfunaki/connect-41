@@ -30,7 +30,7 @@ export default async function FluxosPage({ searchParams }: { searchParams: Promi
   if (!ctx.tenantId) notFound();
   const [pedido, ligados] = await Promise.all([searchParams, getEnabledModuleCodes(ctx.tenantId)]);
   if (!ligados.has(MODULO_FLUXOS)) notFound();
-  const [apoio, abas] = await Promise.all([setorDaTelaDoApoio(ctx, pedido.setor), abasDoApoioDaPessoa(ctx, "fluxos")]);
+  const [apoio, abas] = await Promise.all([setorDaTelaDoApoio(ctx, pedido.setor, "ver"), abasDoApoioDaPessoa(ctx, "fluxos")]);
   if (!apoio || !podeVerOsFluxos(ctx, apoio.setor)) notFound();
   const setor = apoio.setor;
 

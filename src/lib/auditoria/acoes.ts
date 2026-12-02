@@ -81,6 +81,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "atendimento.modelo.criar": c("cadastrou um modelo da Meta do atendimento"),
   "atendimento.modelo.editar": e("editou um modelo da Meta do atendimento"),
   "atendimento.modelo.remover": x("removeu um modelo da Meta do atendimento"),
+  "atendimento.avaliacao.retirada": e("tirou um atendimento da avaliação dos atendentes"),
   // O Financeiro da 41 (05/11/2026): estoque e contratos do escritório.
   "estoque.item.create": c("cadastrou o item do estoque"),
   "estoque.item.update": e("editou o item do estoque"),
@@ -702,6 +703,9 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "kanban.abertura_automatica": e("mudou a abertura automática de tarefas do setor"),
   // Lista ou Kanban para os quadros do setor (02/12/2026, melhoria-953).
   "kanban.visao_dos_quadros": e("mudou a visão dos quadros do setor"),
+  // Modelos de tarefa do setor, no modal "Nova tarefa" (02/12/2026, funcionalidade-954).
+  "kanban.modelo_de_tarefa.criar": c("salvou o modelo de tarefa"),
+  "kanban.modelo_de_tarefa.excluir": x("excluiu o modelo de tarefa"),
   "valora.parametros": e("mudou os parâmetros do Valora"),
   "valora.proposta.criar": c("criou uma proposta no Valora"),
   "valora.proposta.atualizar": e("editou uma proposta do Valora"),
@@ -772,6 +776,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "portal.ceci.desligada": e("desligou a Ceci no portal para a empresa", { chaveDoNome: "empresa" }),
 
   // ── Conversas, transferências e agenda ─────────────────────────────────────
+  // As ações `chatwoot.*` não são mais gravadas (o Chatwoot saiu do código em
+  // 02/12/2026, MIG-967); ficam para a trilha antiga continuar com frase.
   "chatwoot.contact.linked": e("vinculou um contato do Chatwoot a um cadastro"),
   "chatwoot.contact.unlinked": e("desfez o vínculo de um contato do Chatwoot"),
   "chatwoot.conversation.excluded": e("mudou se uma conversa entra na avaliação dos atendimentos"),
@@ -895,6 +901,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "integration.disconnect": x("desconectou a conta das reuniões", { comNome: false }),
   "integration.save": e("salvou uma integração"),
   "integration.webhook_url": e("apontou para o Connect o endereço dos avisos da integração"),
+  // A tabela de preço por mensagem do WhatsApp oficial (02/12/2026, FUN-966).
+  "integration.whatsapp_precos": e("mudou o preço por mensagem do WhatsApp", { comNome: false }),
   "integration.omie.conta": e("configurou a conta do Omie da empresa"),
   "integration.serpro_termo": e("guardou o termo de autorização do Serpro", { comNome: false }),
 
@@ -1086,6 +1094,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   Pipeline: "tarefa",
   PipelineItem: "atividade",
   AberturaAutomatica: "abertura automática de tarefas",
+  ModeloDeTarefa: "modelo de tarefa",
   PortalApprovalLimit: "alçada de aprovação",
   PortalTelaBloqueada: "tela do portal",
   TenantEnviosConfig: "padrão dos envios",

@@ -9,7 +9,9 @@ import { BoardView } from "@/components/kanban/BoardView";
 import { visaoDoSetor } from "@/lib/kanban/visaoDoQuadro";
 import { AbrirCartaoDoEndereco } from "@/components/kanban/AbrirCartaoDoEndereco";
 import { SeloAutomatico } from "@/components/kanban/SeloAutomatico";
-import { BotaoNovaTarefa } from "@/components/kanban/NovaTarefaEmLinha";
+import { BotaoNovaTarefa } from "@/components/kanban/NovaTarefaModal";
+import { carregarNovaTarefa } from "@/lib/kanban/novaTarefaServidor";
+import { criarTarefaPeloModal, escreverDescricaoComCeci, excluirModeloDeTarefa, salvarModeloDeTarefa } from "@/app/(app)/kanban/nova-tarefa-actions";
 import { DuplicatePipelineButton } from "@/components/kanban/DuplicatePipelineButton";
 import { EditPipelineStagesModal } from "@/components/kanban/EditPipelineStagesModal";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -57,6 +59,8 @@ export default async function KanbanBoardPage({
   const canAddItem = (await poderesNaLista(ctx, pipeline)).editar;
   // Excluir card e tirar coluna: só o administrador (13/10/2026).
   const canDelete = podeExcluir(ctx);
+  // O modal "Nova tarefa" (02/12/2026, funcionalidade-954): só para quem cria.
+  const novaTarefa = canAddItem ? await carregarNovaTarefa(ctx, pipeline) : null;
   const { labels: sectorLabels } = await getSectorMaps(ctx.tenantId);
   // A visão em que o quadro abre é do setor (02/12/2026, melhoria-953).
   const visao = visaoDoSetor(
@@ -185,8 +189,20 @@ export default async function KanbanBoardPage({
                 defaultName={`${pipeline.name} — cópia`}
               />
             )}
-            {/* Sem formulário (05/11/2026): abre o campo em linha na primeira coluna. */}
-            <BotaoNovaTarefa />
+            {/* Em modal no modelo do ClickUp (02/12/2026, funcionalidade-954); o
+                campo em linha das colunas segue para o cadastro rápido. */}
+            {novaTarefa && (
+              <BotaoNovaTarefa
+                contexto={novaTarefa}
+                acoes={{
+                  criar: criarTarefaPeloModal,
+                  escreverComCeci: escreverDescricaoComCeci,
+                  salvarModelo: salvarModeloDeTarefa,
+                  excluirModelo: excluirModeloDeTarefa,
+                  buscarEntidades,
+                }}
+              />
+            )}
           </div>
           )
         }

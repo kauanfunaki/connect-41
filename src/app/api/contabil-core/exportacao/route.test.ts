@@ -35,7 +35,8 @@ describe("exportação", () => {
   it("sem tipo é o arquivo do Domínio, como na Fase 2; o arquivo vem para baixar, sem cache, com os avisos no cabeçalho", async () => {
     const r = await get(`empresa=${EMPRESA.toUpperCase()}&mes=2026-03&formato=txt&historicoExtrato=1`);
     expect(r.status).toBe(200);
-    expect(m.pode).toHaveBeenCalledWith(m.ctx, "contabil_core", "agir");
+    // Quem vê exporta (02/12/2026, FUN-962): a régua é "exportar", não mais "agir".
+    expect(m.pode).toHaveBeenCalledWith(m.ctx, "contabil_core", "exportar");
     const [tenant, user, empresa, f] = m.gerar.mock.calls[0];
     expect([tenant, user, empresa]).toEqual(["t1", "u1", EMPRESA]);
     expect(f).toMatchObject({ tipo: "lancamentos_importacao", formato: "txt", mes: "2026-03", usarHistoricoExtrato: true, incluirContasInativas: false, agenciaId: null });

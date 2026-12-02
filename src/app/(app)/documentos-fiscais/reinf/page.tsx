@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { CampoMes } from "@/components/ui/CampoMes";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { getPrisma } from "@/lib/prisma";
-import { getAuthContext, canActOnSector } from "@/lib/auth/context";
+import { getAuthContext, canActOnSector, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
 import { formatCnpj, formatInstantDate, formatarCompetencia } from "@/lib/format";
@@ -127,7 +127,11 @@ function Evento({ codigo, titulo, explicacao, quem, linhas }: { codigo: string; 
  */
 export default async function ReinfPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const ctx = await getAuthContext();
-  if (!ctx.tenantId || !canActOnSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) notFound();
+  if (!ctx.tenantId) notFound();
+  // Abre para quem vê: a Diretoria lê (02/12/2026, FUN-962); registrar o fechamento pede "agir".
+  const setores = (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR;
+  if (!canViewSector(ctx, setores)) notFound();
+  const podeAgir = canActOnSector(ctx, setores);
   if (!(await isModuleEnabled(ctx.tenantId, MODULE))) notFound();
   const params = await searchParams;
   const hoje = hojeIso();
@@ -225,6 +229,7 @@ export default async function ReinfPage({ searchParams }: { searchParams: Promis
                   prazo={prazo}
                   eventos={agora.eventos}
                   hoje={hoje}
+                  podeAgir={podeAgir}
                   fechamento={
                     f
                       ? {

@@ -22,7 +22,7 @@ export type BlocoDeIntegracao = {
  * As integrações em blocos iguais (escolha 6A dos Ajustes de 15/10,
  * 20/10/2026): ícone, situação, uma linha do que faz e "Configurar", que abre
  * o painel ao lado. Era uma página com cada seção num desenho — cartões
- * empilhados com o botão à esquerda, o Chatwoot e o Serpro duas vezes, o Omie
+ * empilhados com o botão à esquerda, integrações duas vezes, o Omie
  * num parágrafo longo e a chave da IA no meio. O que está com problema salta
  * aos olhos pela borda.
  */

@@ -34,9 +34,8 @@ import { podeNoModulo } from "@/lib/auth/modulo";
 import { scopedPersonWhere } from "@/lib/auth/scope";
 import { listDocuments } from "@/lib/documents";
 import { DocumentsSection } from "@/components/documents/DocumentsSection";
-import { AtendimentosAccordion } from "@/components/conversas/AtendimentosAccordion";
-import { channelLabel, statusLabel } from "@/lib/chatwoot/labels";
-import { safeFindConversations } from "@/lib/chatwoot/conversations";
+import { AtendimentosDoCadastro } from "@/components/atendimento/AtendimentosDoCadastro";
+import { atendimentosDoCadastro } from "@/lib/atendimento/doCadastro";
 import { formatCalendarDate, formatInstantDate, maskCpf, formatPhone, formatCep } from "@/lib/format";
 
 const TYPE_LABEL: Record<PersonType, string> = {
@@ -146,13 +145,12 @@ export default async function PessoaPage({
 
   if (!person) notFound();
 
-  const conversations = await safeFindConversations(() =>
-    prisma.chatwootConversation.findMany({
-      where: { tenantId: ctx.tenantId, contactLink: { personId: id } },
-      orderBy: { lastActivityAt: "desc" },
-      take: 20,
-    })
-  );
+  // Os atendimentos do WhatsApp do escritório (02/12/2026, MIG-967; eram as
+  // conversas do Chatwoot). Falhar aqui não derruba a ficha.
+  const conversations = await atendimentosDoCadastro(ctx, { personId: id }).catch((err) => {
+    console.error("[pessoas:ficha] atendimentos", err);
+    return [];
+  });
 
   // Admissão digital: carrega o link ativo (não concluído) só quando faz sentido
   // — colaborador ainda em admissão.
@@ -412,17 +410,7 @@ export default async function PessoaPage({
         documentsCount={documents.length}
         conversations={
           <Card className="px-4 py-2">
-            <AtendimentosAccordion
-              atendimentos={conversations.map((c) => ({
-                id: c.id,
-                dateLabel: c.lastActivityAt ? formatInstantDate(c.lastActivityAt) : "Sem data",
-                channelLabel: channelLabel(c.channel),
-                statusLabel: statusLabel(c.status),
-                status: c.status,
-                assigneeLabel: c.assigneeLabel,
-                messageCount: c.messageCount,
-              }))}
-            />
+            <AtendimentosDoCadastro atendimentos={conversations} />
           </Card>
         }
         conversationsCount={conversations.length}

@@ -1,4 +1,4 @@
-import { canActOnSector, isFullAccess } from "@/lib/auth/papeis";
+import { canActOnSector, canViewSector, isFullAccess } from "@/lib/auth/papeis";
 import type { AuthContext } from "@/lib/auth/context";
 
 // O Apoio no Geral (05/11/2026, escolha do Kauan): Repositório de senhas,
@@ -13,13 +13,22 @@ type Quem = Pick<AuthContext, "role" | "sectors" | "subscriptionReadOnly" | "act
 export const SETOR_DO_APOIO_ANTIGO = "bpo";
 
 /**
- * Os setores cujo Apoio a pessoa pode abrir: os dela, ou todos os do escritório
- * para quem tem acesso total — sempre com a regra de agir no setor
- * (`canActOnSector`), a mesma que as telas usavam.
+ * A régua de uma tela do Apoio (02/12/2026, FUN-962): "agir" no Repositório de
+ * senhas, que a Diretoria não abre; "ver" nos manuais e nos fluxos, que ela lê
+ * sem criar, editar nem excluir.
  */
-export function setoresDoApoio(ctx: Quem, setoresDoEscritorio: readonly string[]): string[] {
+export type ReguaDoApoio = "agir" | "ver";
+
+/**
+ * Os setores cujo Apoio a pessoa pode abrir: os dela, ou todos os do escritório
+ * para quem tem acesso total — com a regra de agir no setor (`canActOnSector`),
+ * a mesma que as telas usavam, ou a de ver (`canViewSector`) nas telas que a
+ * Diretoria lê.
+ */
+export function setoresDoApoio(ctx: Quem, setoresDoEscritorio: readonly string[], regua: ReguaDoApoio = "agir"): string[] {
   const base = isFullAccess(ctx.role) ? setoresDoEscritorio : setoresDoEscritorio.filter((s) => ctx.sectors.includes(s));
-  return base.filter((s) => canActOnSector(ctx, s));
+  const alcanca = regua === "ver" ? canViewSector : canActOnSector;
+  return base.filter((s) => alcanca(ctx, s));
 }
 
 /**

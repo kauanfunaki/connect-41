@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
-import { podeAbrirADre } from "@/lib/dre/acesso";
+import { podeAgirNaDre } from "@/lib/dre/acesso";
 import { recusaDoFoco } from "@/lib/empresas/focoServidor";
 import { competenciaValida } from "@/lib/financeiro/periodo";
 import { diferencasDaDre, fotoTemMovimento } from "@/lib/dre/publicacao";
@@ -21,7 +21,7 @@ export type ResultadoDaPublicacao = { error: string } | { success: true };
 export async function publicarDreDoMes(companyId: string, competencia: string): Promise<ResultadoDaPublicacao> {
   const ctx = await getAuthContext();
   if (!ctx.tenantId) return { error: "Não autenticado" };
-  if (!(await podeAbrirADre(ctx))) return { error: "Sem permissão no DRE." };
+  if (!(await podeAgirNaDre(ctx))) return { error: "Sem permissão no DRE." };
   const tenantId = ctx.tenantId;
 
   const mes = competenciaValida(competencia);

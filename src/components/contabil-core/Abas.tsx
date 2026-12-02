@@ -48,6 +48,8 @@ export type ContextoDaAba = {
   empresaId: string;
   podeAgir: boolean;
   podeGerir: boolean;
+  /** Quem vê exporta (02/12/2026, FUN-962): os downloads e a conciliação Razão × extrato, que não grava nada. */
+  podeExportar: boolean;
   mes: string | null;
   agenciaId: string | null;
   busca: string | null;
@@ -236,7 +238,7 @@ export async function AbaExtrato({ c }: { c: ContextoDaAba }) {
             </Button>
           )}
           {/* Fase D1: o arquivo traz as MESMAS linhas da tela (os filtros vão junto), sem a paginação. */}
-          {c.podeAgir && total > 0 && (
+          {c.podeExportar && total > 0 && (
             <ExportarExtrato empresaId={c.empresaId} mes={c.mes} agenciaId={c.agenciaId} busca={c.busca} status={c.status} recorte={c.recorte} />
           )}
         </div>
@@ -683,7 +685,7 @@ export async function AbaRegistros({ c }: { c: ContextoDaAba }) {
   ]);
   return (
     <div className="flex flex-col gap-4">
-      {c.podeAgir && <Exportar empresaId={c.empresaId} agencias={opcoesDeAgencia} mes={c.mes ?? ultimoMes ?? c.mesAtual} />}
+      {c.podeExportar && <Exportar empresaId={c.empresaId} agencias={opcoesDeAgencia} mes={c.mes ?? ultimoMes ?? c.mesAtual} />}
       <div>
         <Filtros empresaId={c.empresaId} aba="registros" mes={c.mes} agenciaId={c.agenciaId} agencias={opcoesDeAgencia} />
         {itens.length === 0 ? (
@@ -799,7 +801,7 @@ export async function AbaConciliacao({ c }: { c: ContextoDaAba }) {
         /* A chave zera a tela ao trocar de empresa, como o `useEffect` do original. */
         <ConciliacaoFinanceiro key={c.empresaId} empresaId={c.empresaId} agencias={opcoesDeConta} podeAgir={c.podeAgir} />
       ) : (
-        <Conciliacao key={c.empresaId} empresaId={c.empresaId} agencias={opcoesDeConta} podeAgir={c.podeAgir} />
+        <Conciliacao key={c.empresaId} empresaId={c.empresaId} agencias={opcoesDeConta} podeAgir={c.podeAgir} podeConciliar={c.podeExportar} />
       )}
     </div>
   );

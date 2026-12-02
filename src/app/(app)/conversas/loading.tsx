@@ -1,29 +1,18 @@
 import { PageContainer } from "@/components/shared/PageContainer";
-import {
-  SkeletonPageHeader,
-  SkeletonTabs,
-  SkeletonLine,
-  SkeletonFilterBar,
-  SkeletonCardList,
-} from "@/components/shared/SkeletonParts";
+import { SkeletonPageHeader, SkeletonLine, SkeletonMetrics, SkeletonTiles } from "@/components/shared/SkeletonParts";
 
-// Espelha o formato de /conversas: cabeçalho com ação à direita, duas abas
-// (Atendimentos · Avaliação), a linha de contagem, a barra de filtros e os
-// cards de contato.
-//
-// É a rota mais pesada de carregar do app — lê o cache do Chatwoot e agrega
-// avaliação por atendente —, então é onde a ausência de esqueleto mais
-// aparecia: a navegação ficava em tela branca.
+// Espelha o formato de /conversas, que desde 02/12/2026 (MIG-967) é só a
+// Avaliação dos atendentes: o título da seção, os quatro totais e os cartões
+// de cada atendente.
 export default function LoadingConversas() {
   return (
     <PageContainer>
-      <SkeletonPageHeader comAcao />
-      <SkeletonTabs abas={2} />
-      <div className="mb-3">
-        <SkeletonLine w="w-56" h="h-3" />
+      <SkeletonPageHeader />
+      <div className="mb-4">
+        <SkeletonLine w="w-32" h="h-5" />
       </div>
-      <SkeletonFilterBar />
-      <SkeletonCardList cards={5} linhas={2} />
+      <SkeletonMetrics cartoes={4} />
+      <SkeletonTiles tiles={6} />
     </PageContainer>
   );
 }

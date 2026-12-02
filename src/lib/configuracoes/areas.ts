@@ -97,7 +97,8 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
       {
         chave: "usuarios",
         rotulo: "Usuários",
-        descricao: "Contas, papéis e setores de cada pessoa da equipe, e quem ela é no Chatwoot.",
+        // Sem o "quem ela é no Chatwoot" desde 02/12/2026 (MIG-967).
+        descricao: "Contas, papéis e setores de cada pessoa da equipe.",
         href: "/admin/usuarios",
         rota: "/admin/usuarios",
         acesso: "admin",
@@ -262,6 +263,17 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         href: "/admin/integracoes",
         rota: "/admin/integracoes",
         acesso: "gestorDeReunioes",
+      },
+      {
+        // Os números de WhatsApp por uso, com o custo por mensagem (02/12/2026,
+        // FUN-966). Só administrador: em Integrações, as conexões de WhatsApp
+        // também só aparecem para ele (o gestor vê só as reuniões).
+        chave: "whatsapp",
+        rotulo: "WhatsApp",
+        descricao: "Os números do escritório e do Recrutamento: situação, mensagens do mês e custo por mensagem.",
+        href: "/admin/whatsapp",
+        rota: "/admin/whatsapp",
+        acesso: "admin",
       },
       {
         chave: "ia",

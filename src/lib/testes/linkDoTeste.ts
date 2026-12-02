@@ -6,7 +6,7 @@
 // vale (7 dias). Não guarda se o e-mail saiu nem se o candidato abriu.
 
 import { hojeIso } from "@/lib/datas/calendario";
-import { normalizePhoneBR } from "@/lib/chatwoot/linking";
+import { normalizePhoneBR } from "@/lib/telefone";
 import { formatInstantDate } from "@/lib/format";
 import type { AssessmentType } from "@/generated/prisma/enums";
 
