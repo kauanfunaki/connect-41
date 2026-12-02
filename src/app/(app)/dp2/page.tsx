@@ -96,6 +96,12 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
       <PageHeader
         title="Painel do DP 2"
         subtitle={`${nomeDaCompetencia(ano, m)} · ${filtro ? filtro.nome : "todas as empresas"}`}
+        // Indicadores dos 12 meses fechados e o relatório montado (funcionalidade-865).
+        action={
+          <Button href={filtro ? `/dp2/indicadores?empresa=${filtro.id}` : "/dp2/indicadores"} variant="secondary">
+            Indicadores e relatórios
+          </Button>
+        }
       />
       <div className="flex flex-wrap items-center gap-3 mb-5">
         <MesDoPainel mes={mes} />

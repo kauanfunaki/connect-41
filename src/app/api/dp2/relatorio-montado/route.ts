@@ -1,0 +1,32 @@
+import { NextResponse } from "next/server";
+import { dadosDoRelatorioMontado, empresaParaOPainel } from "@/lib/dp2/indicadoresServidor";
+import { descreverFiltros, lerPedido, montarRelatorio, planilhaDoRelatorio } from "@/lib/dp2/relatorioMontado";
+import { hojeIso } from "@/lib/datas/calendario";
+
+export const dynamic = "force-dynamic";
+
+// O relatório montado pelo DP em Excel (01/12/2026, funcionalidade-865): as
+// colunas e os filtros vêm no endereço, os mesmos da tela.
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const acesso = await empresaParaOPainel(url.searchParams.get("empresa"));
+  if ("erro" in acesso) return NextResponse.json({ error: acesso.erro }, { status: acesso.status });
+  const parametros: Record<string, string[]> = {};
+  url.searchParams.forEach((v, k) => (parametros[k] = [...(parametros[k] ?? []), v]));
+  const pedido = lerPedido(parametros);
+  const d = await dadosDoRelatorioMontado(acesso.ctx.tenantId!, acesso.empresa.id, pedido, hojeIso());
+  const relatorio = montarRelatorio(d.pessoas, { ...pedido, competencia: d.competencia }, new Map(d.rubricas.map((r) => [r.codigo, r.nome])));
+  const filtros = descreverFiltros(pedido, {
+    competencia: d.competencias.find((c) => c.chave === d.competencia)?.nome ?? null,
+    centroDeCusto: d.centrosDeCusto.find((c) => c.id === pedido.centroDeCusto)?.nome ?? null,
+    funcao: d.funcoes.find((f) => f.id === pedido.funcao)?.nome ?? null,
+  });
+  const planilha = await planilhaDoRelatorio(`Relatório de colaboradores · ${acesso.empresa.nome}`, filtros, relatorio);
+  return new NextResponse(new Uint8Array(planilha), {
+    headers: {
+      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(`Relatório de colaboradores - ${acesso.empresa.nome}.xlsx`)}`,
+      "Cache-Control": "no-store",
+    },
+  });
+}
