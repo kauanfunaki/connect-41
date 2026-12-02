@@ -40,7 +40,7 @@ import {
   type TipoDeExecutor,
 } from "@/lib/fluxos/etapas";
 import type { FluxoAberto, OpcaoDeSetor, OpcaoDeTela, Pessoa } from "@/lib/fluxos/tipos";
-import type { EntradaDaVersao, ResultadoDaVersao } from "@/app/(app)/fluxos/actions";
+import type { EntradaDaVersao, ResultadoDaVersao } from "@/app/(app)/apoio/fluxos/actions";
 import { DesenhoDoFluxo } from "./DesenhoDoFluxo";
 
 type Props = {

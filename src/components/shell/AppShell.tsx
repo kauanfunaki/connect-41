@@ -173,7 +173,7 @@ type Props = {
    * As telas do Apoio ligadas no escritório (05/11/2026): Repositório de senhas
    * e de manuais, no grupo Apoio do Geral, para todo setor (cada um vê os seus).
    */
-  apoioLigado?: { senhas: boolean; manuais: boolean; fluxos?: boolean; calculos?: boolean };
+  apoioLigado?: { senhas: boolean; manuais: boolean; fluxos?: boolean };
   /** A Academia ligada no escritório (10/11/2026): o chapéu de formatura no topo, antes do tema. */
   academiaLigada?: boolean;
   /** A sequência de dias do desafio do dia (Academia, Fase 2): a chama do chapéu, de 2 dias em diante. */
@@ -348,12 +348,14 @@ export function AppShell({
   // Geral, logo depois de Cadastros (`listaDoGeral`).
   const apoioBruto = (): ItemDoGrupo[] => {
     const telas: ItemDoGrupo[] = [
-      ...(apoioLigado.senhas ? [{ chave: "senhas", label: "Repositório de senhas", href: "/senhas", icon: <ModuleIcon code="bpo_senhas" />, area: areaDoModulo("bpo_senhas") ?? "marca" }] : []),
-      ...(apoioLigado.manuais ? [{ chave: "manuais", label: "Repositório de manuais", href: "/manuais", icon: <ModuleIcon code="bpo_manual" />, area: areaDoModulo("bpo_manual") ?? "marca" }] : []),
-      // O Repositório de fluxos (10/11/2026), ao lado dos manuais.
-      ...(apoioLigado.fluxos ? [{ chave: "fluxos", label: "Repositório de fluxos", href: "/fluxos", icon: <ModuleIcon code="bpo_fluxos" />, area: areaDoModulo("bpo_fluxos") ?? "marca" }] : []),
-      // Cálculos do DP 2 (18/11/2026): só chega aqui ligado para quem é do DP 2 (ver o layout).
-      ...(apoioLigado.calculos ? [{ chave: "calculos", label: "Cálculos", href: "/dp2/calculos", icon: <ModuleIcon code="dp2_calculos" />, area: areaDoModulo("dp2_calculos") ?? "marca" }] : []),
+      // Desde 02/12/2026 (melhoria-949) as três são abas de uma tela só,
+      // /apoio, na ordem Senhas, Fluxos, Manuais; o organizador continua
+      // ordenando e escondendo estas chaves, e isso vale para as abas. Cálculos
+      // do DP 2 saiu do grupo no mesmo dia: voltou ao menu do DP 2.
+      ...(apoioLigado.senhas ? [{ chave: "senhas", label: "Senhas", href: "/apoio/senhas", icon: <ModuleIcon code="bpo_senhas" />, area: areaDoModulo("bpo_senhas") ?? "marca" }] : []),
+      // O Repositório de fluxos (10/11/2026).
+      ...(apoioLigado.fluxos ? [{ chave: "fluxos", label: "Fluxos", href: "/apoio/fluxos", icon: <ModuleIcon code="bpo_fluxos" />, area: areaDoModulo("bpo_fluxos") ?? "marca" }] : []),
+      ...(apoioLigado.manuais ? [{ chave: "manuais", label: "Manuais", href: "/apoio/manuais", icon: <ModuleIcon code="bpo_manual" />, area: areaDoModulo("bpo_manual") ?? "marca" }] : []),
     ];
     return telas;
   };
@@ -406,7 +408,10 @@ export function AppShell({
     // Mais de uma: a janela ao lado, como os grupos do setor (05/11/2026, opção C).
     return <ItemComJanela label={grupo.label} icon={grupo.icon} area={grupo.area} telas={telas.map((i) => ({ label: i.label, href: i.href, icon: i.icon, ativa: acesa(i), contador: i.contador }))} />;
   };
-  const blocoDoApoio = () => blocoDoGrupo(telasDoApoio(), { label: "Apoio", icon: <BookOpen size={16} />, area: "escritorio" });
+  // O Apoio é um item só desde 02/12/2026 (melhoria-949): /apoio abre a
+  // primeira aba na ordem do setor. Some quando nenhuma aba sobra.
+  const blocoDoApoio = () =>
+    telasDoApoio().length > 0 ? <NavItem href="/apoio" icon={<BookOpen size={16} />} label="Apoio" area="escritorio" /> : null;
   // O mesmo trecho nos dois modos (dentro de um setor e em "Todos os setores").
   // O Geral com as cores juntas (28/10/2026): os azuis — sem área e Chamados —
   // e depois os de Clientes e atendimento. `quadros` é o item do setor ativo:
@@ -430,7 +435,6 @@ export function AppShell({
     const chamados = areaDoModulo("helpdesk") ?? "marca";
     const clientes = clientesBruto();
     const areaDoCliente = areaDoModulo("atendimento") ?? "marca";
-    const apoio =[apoioLigado.senhas && "Repositório de senhas", apoioLigado.manuais && "Repositório de manuais", apoioLigado.fluxos && "Repositório de fluxos", apoioLigado.calculos && "Cálculos"].filter(Boolean) as string[];
     const itens: { chave: string; area: string; label: string; icon: React.ReactNode; filhos?: ItemDentro[]; existe?: boolean; no: React.ReactNode }[] = [
       {
         chave: "cadastros",
@@ -462,7 +466,7 @@ export function AppShell({
       {
         chave: "apoio",
         area: "escritorio",
-        label: apoio.length === 1 ? apoio[0]! : "Apoio",
+        label: "Apoio",
         icon: <BookOpen size={16} />,
         filhos: telasDoApoio(comAOrdemEscolhida, comOcultas).map((t) => ({ chave: t.chave, label: t.label, icon: t.icon })),
         existe: apoioBruto().length > 0,

@@ -7,6 +7,8 @@ import { sanitizeDocumentHtml } from "@/lib/clientDocuments";
 import { isModuleEnabled } from "@/lib/modules";
 
 const MODULE = "bpo_manual";
+// A aba Manuais do Apoio (02/12/2026, melhoria-949); /manuais redireciona para cá.
+const CAMINHO = "/apoio/manuais";
 
 export type ManualPageState = { error: string } | null;
 
@@ -47,7 +49,7 @@ export async function criarDocumentoManual(setor: string, titleRaw: string): Pro
     const doc = await prisma.manualDocument.create({
       data: { tenantId, sectorCode: setor, title, createdById: userId },
     });
-    revalidatePath("/manuais");
+    revalidatePath(CAMINHO);
     return { id: doc.id };
   } catch (err) {
     console.error("[criarDocumentoManual]", err);
@@ -68,7 +70,7 @@ export async function renomearDocumentoManual(documentId: string, titleRaw: stri
     return;
   }
 
-  revalidatePath("/manuais");
+  revalidatePath(CAMINHO);
 }
 
 // Emoji do documento (aparece na árvore da sidebar, estilo ícone de página do
@@ -86,7 +88,7 @@ export async function atualizarIconeDocumento(documentId: string, iconRaw: strin
     return;
   }
 
-  revalidatePath("/manuais");
+  revalidatePath(CAMINHO);
 }
 
 export async function excluirDocumentoManual(documentId: string): Promise<void> {
@@ -103,7 +105,7 @@ export async function excluirDocumentoManual(documentId: string): Promise<void> 
     return;
   }
 
-  revalidatePath("/manuais");
+  revalidatePath(CAMINHO);
 }
 
 export async function criarPaginaManual(documentId: string, titleRaw: string): Promise<{ error: string } | { id: string }> {
@@ -122,7 +124,7 @@ export async function criarPaginaManual(documentId: string, titleRaw: string): P
     const page = await prisma.manualPage.create({
       data: { tenantId, documentId, title, createdById: userId, order: (lastPage?.order ?? -1) + 1 },
     });
-    revalidatePath("/manuais");
+    revalidatePath(CAMINHO);
     return { id: page.id };
   } catch (err) {
     console.error("[criarPaginaManual]", err);
@@ -150,7 +152,7 @@ export async function atualizarPaginaManual(pageId: string, _prev: ManualPageSta
     return { error: "Erro ao salvar página." };
   }
 
-  revalidatePath("/manuais");
+  revalidatePath(CAMINHO);
   return null;
 }
 
@@ -168,5 +170,5 @@ export async function excluirPaginaManual(pageId: string): Promise<void> {
     return;
   }
 
-  revalidatePath("/manuais");
+  revalidatePath(CAMINHO);
 }

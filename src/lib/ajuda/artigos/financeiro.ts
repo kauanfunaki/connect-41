@@ -749,7 +749,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
   {
     chave: "bpo_senhas",
     titulo: "Repositório de senhas",
-    caminhos: ["/senhas"],
+    caminhos: ["/senhas", "/apoio/senhas"],
     resumo:
       "Guarda as credenciais de portais, bancos e sistemas dos clientes num lugar só, com registro de quem consultou cada senha.",
     secoes: [
@@ -815,7 +815,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
   {
     chave: "bpo_manual",
     titulo: "Repositório de manuais",
-    caminhos: ["/manuais"],
+    caminhos: ["/manuais", "/apoio/manuais"],
     resumo:
       "Instruções internas escritas pela própria equipe, organizadas em documentos e páginas, para ninguém ficar sem saber o que fazer em ausências e férias.",
     secoes: [
@@ -824,7 +824,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         passos: [
           "No pé da coluna de pastas, à esquerda, clique em “Nova pasta”.",
           "Digite o nome e clique em “Criar pasta”.",
-          "Abaixo da pasta, clique em “Página”.",
+          "Abaixo da pasta, clique em “Página” — ou em “Nova página”, no topo, que cria na pasta da página aberta.",
           "Digite o título da página e tecle Enter.",
         ],
       },
@@ -857,7 +857,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
   {
     chave: "bpo_fluxos",
     titulo: "Repositório de fluxos",
-    caminhos: ["/fluxos"],
+    caminhos: ["/fluxos", "/apoio/fluxos"],
     resumo:
       "Os fluxogramas e as metodologias de cada setor. O setor escreve as etapas em lista — início, etapas, decisões com o Sim e o Não, voltas e fim — e o Connect desenha o fluxograma sozinho, com quem executa cada etapa.",
     secoes: [

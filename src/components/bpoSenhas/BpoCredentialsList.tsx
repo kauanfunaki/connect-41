@@ -21,7 +21,7 @@ import { RadioGroup } from "@/components/ui/RadioGroup";
 import { AttendeePicker } from "@/components/shared/AttendeePicker";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/useConfirm";
-import type { BpoCredencialState } from "@/app/(app)/senhas/actions";
+import type { BpoCredencialState } from "@/app/(app)/apoio/senhas/actions";
 import { SearchableSelect } from "@/components/shared/SearchableSelect";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import { FormFooter } from "@/components/ui/FormFooter";

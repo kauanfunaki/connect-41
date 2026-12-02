@@ -1,6 +1,9 @@
 import type { AuthContext } from "@/lib/auth/context";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { setorDoApoio, setoresDoApoio } from "./setorDoApoio";
+import { abasDoApoio, type AbaDoApoio, type ChaveDaAba } from "./abas";
+import { getEnabledModuleCodes } from "@/lib/modules";
+import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
 
 export type SetorDoApoio = {
   /** O setor que a tela mostra. */
@@ -25,4 +28,18 @@ export async function setorDaTelaDoApoio(ctx: AuthContext, pedido?: string | nul
   const setor = setorDoApoio(ctx, disponiveis, noSetor ? null : pedido);
   if (!setor) return null;
   return { setor, rotulo: sectorLabel(labels, setor), setores: disponiveis.map((code) => ({ code, label: sectorLabel(labels, code) })), noSetor };
+}
+
+/**
+ * As abas do Apoio para esta pessoa (02/12/2026, melhoria-949): os módulos
+ * ligados no escritório, na ordem e com o olho do organizador do setor em que
+ * ela está — em "Todos os setores", a ordem padrão. Ver `abasDoApoio`.
+ */
+export async function abasDoApoioDaPessoa(ctx: AuthContext, aberta?: ChaveDaAba): Promise<AbaDoApoio[]> {
+  if (!ctx.tenantId) return [];
+  const [ligados, ordem] = await Promise.all([
+    getEnabledModuleCodes(ctx.tenantId),
+    ctx.activeSector ? lerOrdemDoMenuDoSetor(ctx.tenantId, ctx.activeSector).then((o) => o.ordem) : Promise.resolve(null),
+  ]);
+  return abasDoApoio((m) => ligados.has(m), ordem, aberta);
 }

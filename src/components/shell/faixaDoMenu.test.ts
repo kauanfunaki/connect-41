@@ -423,12 +423,14 @@ function itensDoGeral(html: string, setor: string): string[] {
 describe("o Apoio no Geral", () => {
   const TECH = { code: "tech", label: "Tech", color: "#1A84C2" };
 
-  it("Senhas e Manuais na janela do Apoio, acesa na tela de um deles; o Quadro de tarefas fora dela", () => {
-    rota.atual = "/senhas";
+  // Desde 02/12/2026 (melhoria-949) o Apoio é uma tela com abas: um link só,
+  // sem a janela do grupo, aceso em qualquer aba.
+  it("o Apoio é um link só para /apoio, aceso numa aba dele; o Quadro de tarefas fora dele", () => {
+    rota.atual = "/apoio/senhas";
     const aside = lateral(casco(false, { telasFixadas: [], apoioLigado: { senhas: true, manuais: true } }));
-    const apoio = botaoComJanela(aside, "Apoio");
-    expect(apoio.telas).toBe(2);
-    expect(apoio.tag).toContain('aria-current="true"');
+    expect(botoesComJanela(aside).map((b) => b.nome)).not.toContain("Apoio");
+    expect(tagDoLink(aside, "Apoio")).toContain('href="/apoio"');
+    expect(tagDoLink(aside, "Apoio")).toContain('aria-current="page"');
     expect(aside).not.toContain('href="/senhas"');
     expect(tagDoLink(aside, "Quadro de tarefas")).toContain('href="/setor/dp"');
   });
@@ -446,10 +448,10 @@ describe("o Apoio no Geral", () => {
     expect(geral.indexOf("Atendimento")).toBeLessThan(geral.indexOf("Apoio"));
   });
 
-  it("com uma tela só no Apoio, ela fica solta, também no fim do Geral", () => {
+  it("com uma aba só no Apoio, o item continua \"Apoio\", no fim do Geral", () => {
     const geral = itensDoGeral(lateral(casco(false, { telasFixadas: [], apoioLigado: { senhas: true, manuais: false } })), "dp");
     expect(geral.slice(0, 2)).toEqual(["Cadastros", "Quadro de tarefas"]);
-    expect(geral.at(-1)).toBe("Repositório de senhas");
+    expect(geral.at(-1)).toBe("Apoio");
   });
 
   it("com o Apoio desligado, o Quadro de tarefas continua solto, logo depois de Cadastros", () => {
@@ -479,7 +481,7 @@ describe("o Apoio no Geral", () => {
     const ordemDoMenu = { grupos: [], telas: [], geral: ["apoio", "cadastros", "transferencias", "agenda"], dentro: { apoio: ["quadros", "senhas", "manuais"] } };
     const aside = lateral(casco(false, { telasFixadas: [], apoioLigado: { senhas: true, manuais: true }, ordemDoMenu: lerOrdemDoMenu(JSON.stringify(ordemDoMenu)) }));
     expect(itensDoGeral(aside, "dp")).toEqual(["Apoio", "Cadastros", "Quadro de tarefas", "Transferências", "Agenda"]);
-    expect(botaoComJanela(aside, "Apoio").telas).toBe(2);
+    expect(tagDoLink(aside, "Apoio")).toContain('href="/apoio"');
   });
 
   it("escondido pelo olho dentro do Apoio, na ordem antiga, continua fora do menu", () => {
@@ -527,9 +529,7 @@ describe("o Apoio no Geral", () => {
     it("com o Apoio ligado, fica solto logo depois de Cadastros, fora da janela do Apoio", () => {
       rota.atual = "/controle-interno";
       const aside = naTech({ apoioLigado: { senhas: true, manuais: true } });
-      const apoio = botaoComJanela(aside, "Apoio");
-      expect(apoio.telas).toBe(2);
-      expect(apoio.tag).not.toContain("aria-current");
+      expect(tagDoLink(aside, "Apoio")).not.toContain("aria-current");
       expect(tagDoLink(aside, "Controle interno")).toContain('aria-current="page"');
       const geral = itensDoGeral(aside, "tech");
       expect(geral.slice(0, 2)).toEqual(["Cadastros", "Controle interno"]);
@@ -569,9 +569,10 @@ describe("Cadastros no Geral", () => {
   it("os grupos do Geral sem a contagem de telas, na coluna e no nome da faixa", () => {
     const comTudo = { telasFixadas: [], solicitacoesLigadas: true, atendimentoLigado: true, arquivosLigados: true, apoioLigado: { senhas: true, manuais: true } };
     const aberto = botoesComJanela(lateral(casco(false, comTudo)));
-    expect(aberto.map((b) => [b.nome, b.texto])).toEqual([["Cadastros", "Cadastros›"], ["Atendimento", "Atendimento›"], ["Apoio", "Apoio›"]]);
+    // O Apoio é link desde 02/12/2026 (melhoria-949): sem janela, sem "›".
+    expect(aberto.map((b) => [b.nome, b.texto])).toEqual([["Cadastros", "Cadastros›"], ["Atendimento", "Atendimento›"]]);
     const faixa = botoesComJanela(lateral(casco(true, comTudo)));
-    expect(faixa.map((b) => /aria-label="([^"]*)"/.exec(b.tag)?.[1])).toEqual(["Cadastros", "Atendimento", "Apoio"]);
+    expect(faixa.map((b) => /aria-label="([^"]*)"/.exec(b.tag)?.[1])).toEqual(["Cadastros", "Atendimento"]);
   });
 
   it("fora das telas de Cadastros, o grupo fica apagado", () => {
@@ -723,13 +724,13 @@ describe("a ordem do menu escolhida", () => {
     expect(linksDoMenu(aside).map((l) => l.texto)).toContain("Transferências");
   });
 
-  it("dentro do Apoio, a tela escondida sai e o Apoio fica com as outras", () => {
-    // Com os fluxos: desde 25/11/2026 o Quadro de tarefas não conta no Apoio.
+  it("dentro do Apoio, o olho esconde abas; com todas escondidas, o Apoio sai do menu", () => {
+    // As telas do Apoio são abas desde 02/12/2026 (melhoria-949): o olho vale nas abas (ver lib/apoio/abas).
     const apoio = { senhas: true, manuais: true, fluxos: true };
-    const todas = lateral(casco(false, { telasFixadas: [], activeSector: SOCIETARIO, activeSectorModules: soc, apoioLigado: apoio }));
-    expect(botaoComJanela(todas, "Apoio").telas).toBe(3);
     const semSenhas = lateral(casco(false, { telasFixadas: [], activeSector: SOCIETARIO, activeSectorModules: soc, apoioLigado: apoio, ordemDoMenu: { grupos: [], telas: [], ocultasDentro: { apoio: ["senhas"] } } }));
-    expect(botaoComJanela(semSenhas, "Apoio").telas).toBe(2);
+    expect(tagDoLink(semSenhas, "Apoio")).toContain('href="/apoio"');
+    const nenhuma = lateral(casco(false, { telasFixadas: [], activeSector: SOCIETARIO, activeSectorModules: soc, apoioLigado: apoio, ordemDoMenu: { grupos: [], telas: [], ocultasDentro: { apoio: ["senhas", "manuais", "fluxos"] } } }));
+    expect(linksDoMenu(nenhuma).map((l) => l.texto)).not.toContain("Apoio");
   });
 
   // Os Cadastros são grupo do Geral como o Apoio (10/11/2026): o olho vale dentro deles.
