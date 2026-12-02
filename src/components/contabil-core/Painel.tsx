@@ -6,15 +6,13 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LinhasDeSituacao } from "@/components/shared/Graficos";
 import { moeda } from "@/lib/contabil-core/tela";
 import type { Estatisticas, ItemDaCarteira } from "@/lib/contabil-core/painel/painel";
+import { CABECALHO, LINHA, TabelaPadrao, TH } from "./Tabela";
 
 // O painel do Contábil Core (Bloco D, Fase D1, 26/11/2026): a tela `Dashboard` do original, como uma aba do
 // módulo. A carteira do escritório (o trabalho da competência em cada empresa) e os números da empresa aberta
 // (o resumo, a classificação por conta bancária e a atividade dos últimos meses). Só mostra: os números vêm do
 // servidor (`servidor/painel.ts`), já contados e com o dinheiro em decimal exato.
 
-const TH = "py-2 pr-3 font-medium";
-const CABECALHO = "text-micro uppercase tracking-wide text-fg-muted border-b border-border text-left";
-const LINHA = "border-b border-border last:border-0 align-top";
 const NUMERO = new Intl.NumberFormat("pt-BR");
 const PCT = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -40,12 +38,12 @@ function SituacaoNaCarteira({ item }: { item: ItemDaCarteira }) {
  * empresa no NEO (ou em Importações, quando ainda não há extrato no mês), como o "abrir trabalho" do original.
  */
 export function CarteiraDoEscritorio({ mes, itens, atual }: { mes: string; itens: ItemDaCarteira[]; atual: string }) {
-  if (itens.length === 0) return <p className="text-sm text-fg-muted">Nenhuma empresa ativa no Contábil Core.</p>;
+  if (itens.length === 0) return <p className="text-ui text-fg-muted">Nenhuma empresa ativa no Contábil Core.</p>;
   const href = (i: ItemDaCarteira) =>
     `/contabil-core?${new URLSearchParams({ empresa: i.empresaId, aba: i.haExtratoImportado ? "neo" : "importacoes", ...(i.haExtratoImportado ? { mes } : {}) })}`;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] text-sm">
+    <TabelaPadrao>
+      <table className="w-full min-w-[760px]">
         <caption className="sr-only">Carteira do escritório em {mes}</caption>
         <thead>
           <tr className={CABECALHO}>
@@ -77,7 +75,7 @@ export function CarteiraDoEscritorio({ mes, itens, atual }: { mes: string; itens
           ))}
         </tbody>
       </table>
-    </div>
+    </TabelaPadrao>
   );
 }
 
@@ -120,9 +118,10 @@ export function NumerosDaEmpresa({ e }: { e: Estatisticas }) {
         />
       )}
 
-      <div className="overflow-x-auto">
-        <p className="mb-2 text-fs-2 font-medium text-fg-secondary">Atividade nos últimos {e.mensal.length} meses</p>
-        <table className="w-full min-w-[560px] text-sm">
+      <div>
+        <h3 className="mb-2 text-card-title font-semibold">Atividade nos últimos {e.mensal.length} meses</h3>
+        <TabelaPadrao>
+        <table className="w-full min-w-[560px]">
           <thead>
             <tr className={CABECALHO}>
               <th className={TH}>Mês</th>
@@ -144,6 +143,7 @@ export function NumerosDaEmpresa({ e }: { e: Estatisticas }) {
             ))}
           </tbody>
         </table>
+        </TabelaPadrao>
       </div>
     </div>
   );

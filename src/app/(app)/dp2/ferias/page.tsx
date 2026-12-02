@@ -10,7 +10,7 @@ import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
 import { CampoData } from "@/components/ui/CampoData";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { getPrisma } from "@/lib/prisma";
@@ -94,7 +94,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
         <Secao
           titulo={`Simulação das férias de ${pessoa.name}`}
           acao={<Selo tom="atencao">Simulação: nada gravado</Selo>}
-          apoio={`De ${formatCalendarDate(new Date(`${inicio}T00:00:00.000Z`))} a ${formatCalendarDate(c.fim)}. Pagar até ${formatCalendarDate(c.pagamentoAte)}. FGTS ${brl(c.fgts)}.`}
+          detalhe={`De ${formatCalendarDate(new Date(`${inicio}T00:00:00.000Z`))} a ${formatCalendarDate(c.fim)} · pagar até ${formatCalendarDate(c.pagamentoAte)} · FGTS ${brl(c.fgts)}`}
         >
           <ul className="text-fs-2 text-fg-muted mb-4 space-y-0.5">
             {c.memoria.map((m) => (
@@ -188,8 +188,8 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
               {periodos.length === 0 ? (
                 <p className="text-fs-3 text-fg-muted">Sem data de admissão no cadastro: preencha para ver os períodos.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[640px] text-fs-3">
+                <div className={TABELA}>
+                  <table className="w-full min-w-[640px]">
                     <thead>
                       <tr>
                         <th className={TH}>Período aquisitivo</th>
@@ -228,8 +228,8 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
             {gravadas.length === 0 ? (
               <p className="text-fs-3 text-fg-muted">Nenhuma férias gravada nesta empresa.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[760px] text-fs-3">
+              <div className={TABELA}>
+                <table className="w-full min-w-[760px]">
                   <thead>
                     <tr>
                       <th className={TH}>Colaborador</th>
@@ -257,7 +257,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
                         </td>
                         <td className={TD}>{formatCalendarDate(g.dataPagamento)}</td>
                         <td className={TD_NUM}>{brl(Number(g.liquido))}</td>
-                        <td className={`${TD} text-right`}>
+                        <td className={TD}>
                           {tela.podeAgir && (
                             <FormularioDoDp2
                               acao={excluirFeriasAction}

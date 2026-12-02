@@ -2,7 +2,7 @@
 // funcionalidade-862). Componente do servidor num arquivo próprio: a tela só o
 // põe no lugar.
 
-import { Secao, TD, TH, TR } from "@/components/dp2/Secao";
+import { Secao, TD, TH, TR, TABELA } from "@/components/dp2/Secao";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
@@ -34,8 +34,8 @@ export async function BasesDeCalculo({ tenantId, podeGerir }: { tenantId: string
       {bases.length === 0 ? (
         <p className="text-fs-3 text-fg-muted">Nenhuma base cadastrada.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-fs-3">
+        <div className={TABELA}>
+          <table className="w-full min-w-[720px]">
             <thead>
               <tr>
                 <th className={TH}>Base</th>
@@ -55,7 +55,7 @@ export async function BasesDeCalculo({ tenantId, podeGerir }: { tenantId: string
                     </td>
                     <td className={TD}>{formulaDaBase({ codigo: b.codigo, nome: b.nome, termos }, nomes)}</td>
                     <td className={TD}>{usam.length ? usam.map((r) => `${r.codigo} ${r.nome}`).join(", ") : <span className="text-fg-muted">nenhuma</span>}</td>
-                    <td className={`${TD} text-right`}>
+                    <td className={TD}>
                       {podeGerir && usam.length === 0 && (
                         <FormularioDoDp2 acao={excluirBaseDeCalculoAction} rotulo="Excluir" rotuloEnviando="Excluindo…" variante="ghost" tamanho="xs">
                           <input type="hidden" name="baseId" value={b.id} />

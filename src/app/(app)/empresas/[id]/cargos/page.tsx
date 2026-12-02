@@ -9,6 +9,7 @@ import { AcoesDoCadastro } from "@/components/empresas/AcoesDoCadastro";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { excluirCargo } from "./actions";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
@@ -53,7 +54,6 @@ export default async function CargosPage({
 
       <PageHeader
         title="Cargos"
-        subtitle={`${cargos.length} cargo${cargos.length !== 1 ? "s" : ""} cadastrado${cargos.length !== 1 ? "s" : ""} nesta empresa`}
         action={
           canManage && (
             <Button
@@ -80,7 +80,8 @@ export default async function CargosPage({
           />
         </Card>
       ) : (
-        <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] divide-y divide-border">
+        <CascoDaTabela contagem={contarItens(cargos.length, "cargo", "cargos")}>
+        <div className="c41-casco-lista bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] divide-y divide-border">
           {cargos.map((c) => (
             <div key={c.id} className="flex items-center justify-between gap-4 px-4 py-3">
               <div>
@@ -93,6 +94,7 @@ export default async function CargosPage({
             </div>
           ))}
         </div>
+        </CascoDaTabela>
       )}
     </PageContainer>
   );

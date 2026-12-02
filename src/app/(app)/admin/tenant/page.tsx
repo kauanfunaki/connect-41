@@ -1,13 +1,12 @@
 import { notFound } from "next/navigation";
-import { Building2, FileSignature, Package, Palette } from "lucide-react";
+import { Building2, Package } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
-import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Selo } from "@/components/ui/Selo";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
+import { BlocosDeConfiguracao, SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
 import { CapaDePerfil, ChipDestaque } from "@/components/configuracoes/CapaDePerfil";
 import { LogoDaEmpresa } from "@/components/admin/LogoDaEmpresa";
 import { NomeDaEmpresa } from "@/components/admin/NomeDaEmpresa";
@@ -74,56 +73,51 @@ export default async function TenantPage() {
         />
       </div>
 
-      {/* Seções em duas colunas (escolha 1B dos Ajustes de 15/10): o título e o
-          que a seção faz à esquerda, o cartão com os campos à direita. */}
-      {isSuperAdmin && (
-        <SecaoDeConfiguracao titulo="Assinatura" descricao="O plano do catálogo e se o workspace está ativo." icone={<Package />}>
-          <Card className="p-6">
+      {/* Um cartão por bloco, com a explicação no "?" do título (02/12/2026,
+          melhoria-974, decisão 55): eram duas colunas, título e parágrafo à
+          esquerda e o cartão com os campos à direita (escolha 1B de 15/10). */}
+      <BlocosDeConfiguracao>
+        {isSuperAdmin && (
+          <SecaoDeConfiguracao titulo="Assinatura" descricao="O plano do catálogo e se o workspace está ativo.">
             <AssinaturaDoTenantForm
               action={atualizarAssinaturaDoTenant}
               planos={planos.map((p) => ({ id: p.id, nome: p.name, ativo: p.active }))}
               planId={assinatura?.planId ?? null}
               active={tenant.active}
             />
-          </Card>
-        </SecaoDeConfiguracao>
-      )}
-
-      {/* A aparência do portal (21/10/2026): a cor do escritório, uma cor por
-          grupo de telas (no jeito do Omie) e o logo no menu. O `id` é o destino
-          do link da Administração › Portal do cliente. */}
-      <SecaoDeConfiguracao
-        id="aparencia-do-portal"
-        titulo="Aparência"
-        descricao="A cor que os clientes do escritório veem no portal, e uma cor para cada grupo de telas — no portal e no Connect da equipe. A prévia mostra os dois temas antes de salvar."
-        icone={<Palette />}
-      >
-        {leituraDaAparencia.situacao === "sem-tabela" && <Aviso tom="atencao">{FALTA_ATUALIZAR_O_BANCO_DA_APARENCIA}</Aviso>}
-        {leituraDaAparencia.situacao === "erro" && (
-          <Aviso>Não foi possível ler a aparência agora. Atualize a página em instantes antes de salvar.</Aviso>
+          </SecaoDeConfiguracao>
         )}
-        <Card className="p-6">
+
+        {/* A aparência do portal (21/10/2026): a cor do escritório, uma cor por
+            grupo de telas (no jeito do Omie) e o logo no menu. O `id` é o destino
+            do link da Administração › Portal do cliente. */}
+        <SecaoDeConfiguracao
+          id="aparencia-do-portal"
+          titulo="Aparência"
+          descricao="A cor que os clientes do escritório veem no portal, e uma cor para cada grupo de telas — no portal e no Connect da equipe. A prévia mostra os dois temas antes de salvar."
+        >
+          {leituraDaAparencia.situacao === "sem-tabela" && <Aviso tom="atencao">{FALTA_ATUALIZAR_O_BANCO_DA_APARENCIA}</Aviso>}
+          {leituraDaAparencia.situacao === "erro" && (
+            <Aviso>Não foi possível ler a aparência agora. Atualize a página em instantes antes de salvar.</Aviso>
+          )}
           <AparenciaDoPortalForm
             action={salvarAparencia}
             inicial={leituraDaAparencia.aparencia}
             escritorio={leituraDaAparencia.escritorio}
             bloqueado={leituraDaAparencia.situacao !== "ok"}
           />
-        </Card>
-      </SecaoDeConfiguracao>
+        </SecaoDeConfiguracao>
 
-      {/* O contabilista padrão (06/11/2026): vem preenchido no cadastro de
-          empresa nova, na etapa SPED fiscal. Cada escritório configura o seu. */}
-      <SecaoDeConfiguracao
-        id="contabilista-padrao"
-        titulo="Contabilista responsável"
-        descricao="Quem assina o SPED das empresas que não têm um contabilista próprio no cadastro. Já vem preenchido em empresa nova."
-        icone={<FileSignature />}
-      >
-        <Card className="p-6">
+        {/* O contabilista padrão (06/11/2026): vem preenchido no cadastro de
+            empresa nova, na etapa SPED fiscal. Cada escritório configura o seu. */}
+        <SecaoDeConfiguracao
+          id="contabilista-padrao"
+          titulo="Contabilista responsável"
+          descricao="Quem assina o SPED das empresas que não têm um contabilista próprio no cadastro. Já vem preenchido em empresa nova."
+        >
           <ContabilistaPadraoForm action={salvarContabilistaPadrao} valor={contabilista} />
-        </Card>
-      </SecaoDeConfiguracao>
+        </SecaoDeConfiguracao>
+      </BlocosDeConfiguracao>
     </PageContainer>
   );
 }

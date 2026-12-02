@@ -13,7 +13,7 @@ import { Select } from "@/components/ui/Select";
 import { Colunas } from "@/components/shared/Graficos";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
 import { abrirTelaDeEmpresaDoDp2, brl, nomeDaCompetencia } from "@/lib/dp2/tela";
 import { hojeIso } from "@/lib/datas/calendario";
 import { dadosDoRelatorioMontado, indicadoresDaEmpresa } from "@/lib/dp2/indicadoresServidor";
@@ -120,8 +120,8 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
               <Colunas titulo="Custo total por mês" colunas={meses.map((m) => ({ chave: m.competencia, rotulo: mesCurto(m.competencia), valor: m.custoTotal, destaque: m === meses[meses.length - 1] }))} formatar={(v) => brl(v)} />
               <Colunas titulo="Pessoas na folha por mês" colunas={meses.map((m) => ({ chave: m.competencia, rotulo: mesCurto(m.competencia), valor: m.pessoas, dica: `${m.admissoes} admissão(ões), ${m.desligamentos} desligamento(s)`, destaque: m === meses[meses.length - 1] }))} />
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1100px] text-fs-3">
+            <div className={TABELA}>
+              <table className="w-full min-w-[1100px]">
                 <thead>
                   <tr>
                     <th className={TH}>Competência</th>
@@ -292,8 +292,8 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
         {relatorio.linhas.length === 0 ? (
           <p className="text-fs-3 text-fg-muted">Ninguém passa nos filtros escolhidos.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-fs-3">
+          <div className={TABELA}>
+            <table className="w-full">
               <thead>
                 <tr>
                   {relatorio.colunas.map((c) => (

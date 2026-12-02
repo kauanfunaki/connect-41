@@ -18,12 +18,12 @@ export function TitulosAbertos({ linhas }: { linhas: readonly LinhaFinanceiroJso
   const pag = paginaDe(linhas, pagina, TITULOS_POR_PAGINA);
   return (
     <div className="rounded-lg border border-border p-3">
-      <Accordion classeDoCabecalho="w-full text-left text-sm font-semibold" titulo={`Títulos em aberto — só apoio (${linhas.length})`}>
+      <Accordion classeDoCabecalho="w-full text-left text-card-title font-semibold" titulo={`Títulos em aberto — só apoio (${linhas.length})`}>
         <div className="mt-3 flex flex-col gap-3">
           <p className="text-micro text-fg-muted">Não entram nos totais e não podem ser escolhidos para uma composição. A data abaixo é o vencimento, não o pagamento.</p>
           <ul className="flex flex-col gap-2">
             {pag.itens.map((l) => (
-              <li key={l.id} className="flex flex-col gap-1 rounded-md border border-border p-3 text-sm">
+              <li key={l.id} className="flex flex-col gap-1 rounded-md border border-border p-3 text-ui">
                 <p className="flex flex-wrap justify-between gap-3">
                   <span>Em aberto · Vencimento: {dataBr(l.data)}</span>
                   <span className="tabular-nums whitespace-nowrap font-semibold">{moeda(l.valor)}</span>

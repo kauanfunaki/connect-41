@@ -11,6 +11,7 @@ import { AbasDoCiclo } from "@/components/dp/AbasDoCiclo";
 import { formatInstantDate } from "@/lib/format";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import {
   TIPO_DO_DESLIGAMENTO,
@@ -37,7 +38,6 @@ export default async function DesligamentosPage() {
     <PageContainer>
       <PageHeader
         title="Desligamentos em andamento"
-        subtitle={<>{terminations.length} desligamento{terminations.length !== 1 ? "s" : ""} em processo</>}
       />
       <AbasDoCiclo ativa="desligamentos" />
 
@@ -46,7 +46,7 @@ export default async function DesligamentosPage() {
           <EmptyState icon={<UserMinus />} title="Nenhum desligamento em andamento" description="Desligamentos iniciados na ficha de cada pessoa aparecem aqui enquanto estiverem em andamento." />
         </Card>
       ) : (
-        <>
+        <CascoDaTabela contagem={contarItens(terminations.length, "desligamento", "desligamentos")}>
           <CartoesNoCelular>
             {terminations.map((t) => (
               <Link key={t.id} href={`/pessoas/${t.person.id}/desligamento`} className="block">
@@ -121,7 +121,7 @@ export default async function DesligamentosPage() {
               </table>
             </TabelaNoDesktop>
           </TabelaFiltravel>
-        </>
+        </CascoDaTabela>
       )}
     </PageContainer>
   );

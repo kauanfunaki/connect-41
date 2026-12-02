@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { SITUACAO_DAS_FERIAS, COR_DAS_FERIAS, SeloDoDP } from "@/components/pessoas/rotulosDoDP";
 import { DIAS_DAS_FERIAS_A_VENCER, DIAS_DO_AVISO_DAS_FERIAS, FERIAS_EM_ABERTO } from "@/lib/ferias/regras";
@@ -44,7 +45,6 @@ export default async function FeriasPage() {
     <PageContainer>
       <PageHeader
         title="Férias"
-        subtitle={<>{vacations.length} registro{vacations.length !== 1 ? "s" : ""} em aberto</>}
       />
       <AbasDoCiclo ativa="ferias" />
       {/* Os prazos, ditos na tela (lote 9, 28/10/2026 — o Kauan decidiu manter
@@ -83,7 +83,7 @@ export default async function FeriasPage() {
           <EmptyState icon={<Palmtree />} title="Nenhuma férias em aberto" description="Períodos de férias lançados na ficha de cada pessoa aparecem aqui até serem concluídos." />
         </Card>
       ) : (
-        <>
+        <CascoDaTabela contagem={contarItens(vacations.length, "período em aberto", "períodos em aberto")}>
           <CartoesNoCelular>
             {linhas.map(({ v, vencida }) => (
               <Link key={v.id} href={`/pessoas/${v.person.id}/ferias`} className="block">
@@ -170,7 +170,7 @@ export default async function FeriasPage() {
               </table>
             </TabelaNoDesktop>
           </TabelaFiltravel>
-        </>
+        </CascoDaTabela>
       )}
     </PageContainer>
   );

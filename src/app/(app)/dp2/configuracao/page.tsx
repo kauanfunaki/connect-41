@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Aviso } from "@/components/ui/Aviso";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
-import { Secao, TD, TH, TR } from "@/components/dp2/Secao";
+import { Secao, TD, TH, TR, TABELA } from "@/components/dp2/Secao";
 import { horasDoHorario, NOMES_DOS_DIAS } from "@/lib/dp2/horarios";
 import { getPrisma } from "@/lib/prisma";
 import { configDaEmpresa } from "@/lib/dp2/servidor";
@@ -141,7 +141,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
           Esta empresa ainda não foi configurada: o cálculo usa a CLT (hora extra 50% e 100%, noturno 20%), RAT 2%, FAP 1 e terceiros 5,8%.
         </Aviso>
       )}
-      <Secao titulo={tela.empresa.nome} apoio={`Encargo patronal atual: ${fmt(patronal)}% sobre a folha${cfg.empresa.patronalNoDas ? " (no DAS)" : ""}, mais o FGTS.`}>
+      <Secao titulo={tela.empresa.nome} detalhe={`Patronal ${fmt(patronal)}% sobre a folha${cfg.empresa.patronalNoDas ? " (no DAS)" : ""} + FGTS`}>
         {tela.podeAgir ? (
           <FormularioDoDp2 acao={salvarConfigDaEmpresaAction} rotulo="Salvar configuração">
             <input type="hidden" name="companyId" value={tela.empresa.id} />
@@ -384,8 +384,8 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
       </Secao>
       <Secao titulo="Cargos e funções" className="mt-5" apoio="O cargo (o mesmo catálogo do RH) e a função, cada um com o CBO 2002. O contrato escolhe os dois; o S-2200 leva o nome e o CBO do cargo e da função.">
         {(cargos.length > 0 || funcoes.length > 0) && (
-          <div className="overflow-x-auto mb-4">
-            <table className="w-full min-w-[560px] text-fs-3">
+          <div className={`${TABELA} mb-4`}>
+            <table className="w-full min-w-[560px]">
               <thead>
                 <tr>
                   <th className={TH}>Cargo ou função</th>
@@ -404,7 +404,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
                     </td>
                     <td className={`${TD} tabular-nums`}>{c.cbo ?? <span className="text-fg-muted">sem CBO</span>}</td>
                     <td className={`${TD} tabular-nums`}>{c._count.people}</td>
-                    <td className={`${TD} text-right pr-0`}>
+                    <td className={TD}>
                       {tela.podeAgir && (
                         <FormularioDoDp2 acao={salvarCargoDoDp2Action} rotulo="Salvar CBO" rotuloEnviando="Salvando…" variante="secondary" tamanho="sm" className="flex items-end justify-end gap-2">
                           <input type="hidden" name="companyId" value={tela.empresa!.id} />
@@ -423,7 +423,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
                     </td>
                     <td className={`${TD} tabular-nums`}>{f.cbo}</td>
                     <td className={`${TD} tabular-nums`}>{usoDaFuncao.get(f.id) ?? 0}</td>
-                    <td className={`${TD} text-right pr-0`}>
+                    <td className={TD}>
                       {tela.podeAgir && !usoDaFuncao.get(f.id) && (
                         <FormularioDoDp2
                           acao={excluirFuncaoAction}
@@ -475,8 +475,8 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
       </Secao>
       <Secao titulo="Horários de trabalho" className="mt-5" apoio="O contrato de cada colaborador escolhe um horário: as horas por mês do cálculo e a jornada do eSocial saem dele.">
         {horarios.length > 0 && (
-          <div className="overflow-x-auto mb-4">
-            <table className="w-full min-w-[640px] text-fs-3">
+          <div className={`${TABELA} mb-4`}>
+            <table className="w-full min-w-[640px]">
               <thead>
                 <tr>
                   <th className={TH}>Horário</th>
@@ -500,7 +500,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
                         {fmt(horas.semanais, 0)} h/semana · {horas.mensais} h/mês
                       </td>
                       <td className={`${TD} tabular-nums`}>{uso}</td>
-                      <td className={`${TD} text-right pr-0`}>
+                      <td className={TD}>
                         {tela.podeAgir && uso === 0 && (
                           <FormularioDoDp2
                             acao={excluirHorarioAction}
@@ -609,8 +609,8 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
       </Secao>
       <Secao titulo="Níveis salariais" className="mt-5" apoio="As faixas de classe e referência com o tempo de casa e o valor. O contrato escolhe o nível; em DP 2 › Colaboradores, Aplicar níveis leva o salário de cada um para a faixa do tempo de casa.">
         {niveis.length > 0 && (
-          <div className="overflow-x-auto mb-4">
-            <table className="w-full min-w-[640px] text-fs-3">
+          <div className={`${TABELA} mb-4`}>
+            <table className="w-full min-w-[640px]">
               <thead>
                 <tr>
                   <th className={TH}>Nível</th>
@@ -638,7 +638,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
                         .join(" · ")}
                     </td>
                     <td className={`${TD} tabular-nums`}>{usoDoNivel.get(nv.id) ?? 0}</td>
-                    <td className={`${TD} text-right pr-0`}>
+                    <td className={TD}>
                       {tela.podeAgir && (
                         <FormularioDoDp2
                           acao={excluirNivelAction}
@@ -731,11 +731,12 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
       <Secao
         titulo="Feriados estaduais e municipais"
         className="mt-5"
-        apoio={`Somam aos nacionais nos dias úteis e de descanso do mês: o DSR sobre as horas extras, o vale-transporte e a contagem de dias. A base do Connect traz os estaduais das 27 UFs e os municipais das capitais; os dos demais municípios se cadastram aqui, um a um ou por planilha (funcionalidade-863). Esta empresa: ${localDaEmpresa}.`}
+        apoio={`Somam aos nacionais nos dias úteis e de descanso do mês: o DSR sobre as horas extras, o vale-transporte e a contagem de dias. A base do Connect traz os estaduais das 27 UFs e os municipais das capitais; os dos demais municípios se cadastram aqui, um a um ou por planilha (funcionalidade-863).`}
+        detalhe={localDaEmpresa}
       >
         {feriadosDaEmpresaNoAno.length > 0 ? (
-          <div className="overflow-x-auto mb-4">
-            <table className="w-full min-w-[640px] text-fs-3">
+          <div className={`${TABELA} mb-4`}>
+            <table className="w-full min-w-[640px]">
               <thead>
                 <tr>
                   <th className={TH}>Data em {anoDosFeriados}</th>
@@ -757,7 +758,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
                     </td>
                     <td className={TD}>{f.codMunicipioIbge ? `Municipal${f.municipio ? ` · ${f.municipio}` : ""}` : `Estadual · ${f.uf}`}</td>
                     <td className={TD}>{f.id ? "Cadastrado" : <span title={f.lei}>Base do Connect{f.lei ? ` · ${f.lei}` : ""}</span>}</td>
-                    <td className={`${TD} text-right pr-0`}>
+                    <td className={TD}>
                       {f.id && tela.podeAgir && (
                         <FormularioDoDp2
                           acao={excluirFeriadoAction}
@@ -836,8 +837,8 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
       </Secao>
       <Secao titulo="Médicos do ASO" className="mt-5" apoio="Os médicos que assinam os atestados de saúde ocupacional. No S-2220 (DP 2 › eSocial), escolha o médico em vez de digitar nome e CRM.">
         {medicos.length > 0 && (
-          <div className="overflow-x-auto mb-4">
-            <table className="w-full min-w-[480px] text-fs-3">
+          <div className={`${TABELA} mb-4`}>
+            <table className="w-full min-w-[480px]">
               <thead>
                 <tr>
                   <th className={TH}>Médico</th>
@@ -854,7 +855,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
                     <td className={`${TD} tabular-nums`}>
                       {m.crm}/{m.uf}
                     </td>
-                    <td className={`${TD} text-right pr-0`}>
+                    <td className={TD}>
                       {tela.podeAgir && (
                         <FormularioDoDp2
                           acao={excluirMedicoAction}
@@ -893,8 +894,8 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
       </Secao>
       <Secao titulo="Ambientes de trabalho" className="mt-5" apoio="Os setores do LTCAT, com os agentes nocivos (Tabela 24) e o uso de EPC e EPI. O S-2240 do colaborador sai do ambiente escolhido em DP 2 › eSocial.">
         {ambientes.length > 0 && (
-          <div className="overflow-x-auto mb-4">
-            <table className="w-full min-w-[640px] text-fs-3">
+          <div className={`${TABELA} mb-4`}>
+            <table className="w-full min-w-[640px]">
               <thead>
                 <tr>
                   <th className={TH}>Ambiente</th>
@@ -916,7 +917,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
                     <td className={TD}>
                       {NOME_EPC_EPI[amb.usaEpc] ?? "—"} / {NOME_EPC_EPI[amb.usaEpi] ?? "—"}
                     </td>
-                    <td className={`${TD} text-right pr-0`}>
+                    <td className={TD}>
                       {tela.podeAgir && (
                         <FormularioDoDp2
                           acao={excluirAmbienteAction}
@@ -973,8 +974,8 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
       </Secao>
       <Secao titulo="Equipamentos de proteção individual (EPI)" className="mt-5" apoio="O EPI com o número do CA e a validade. A entrega a cada colaborador e a ficha para assinatura ficam em DP 2 › Colaboradores.">
         {epis.length > 0 && (
-          <div className="overflow-x-auto mb-4">
-            <table className="w-full min-w-[640px] text-fs-3">
+          <div className={`${TABELA} mb-4`}>
+            <table className="w-full min-w-[640px]">
               <thead>
                 <tr>
                   <th className={TH}>EPI</th>
@@ -997,7 +998,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
                         <Selo tom={ca.tom === "vencido" ? "perigo" : ca.tom === "vence" ? "atencao" : ca.tom === "ok" ? "sucesso" : "neutro"}>{ca.texto}</Selo>
                       </td>
                       <td className={`${TD} tabular-nums`}>{e._count.entregas}</td>
-                      <td className={`${TD} text-right pr-0`}>
+                      <td className={TD}>
                         {tela.podeAgir && e._count.entregas === 0 && (
                           <FormularioDoDp2
                             acao={excluirEpiAction}

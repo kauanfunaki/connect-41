@@ -75,9 +75,9 @@ export function ImprimirRelatorio({
         createPortal(
           <div id={ID_DA_IMPRESSAO} className="bg-white text-black">
             <div className="mb-4 border-b pb-3">
-              <h2 className="text-xl font-bold">{titulo}</h2>
-              <p className="text-sm">{empresa}</p>
-              <p className="text-xs">Período: {periodo}</p>
+              <h2 className="text-section font-bold">{titulo}</h2>
+              <p className="text-ui">{empresa}</p>
+              <p className="text-fs-2">Período: {periodo}</p>
             </div>
             {children}
           </div>,

@@ -9,6 +9,7 @@ import { getPrisma } from "@/lib/prisma";
 import { contextoDaGestao, recorteComFiltro } from "@/lib/gestao/acesso";
 import { comTitulos, itensDaGestao } from "@/lib/gestao/itens";
 import { cargaPorPessoa, ordemDeAtencao } from "@/lib/gestao/regras";
+import { rotuloDosSetores } from "@/lib/auth/todosOsSetores";
 import { itensDaPessoaNaGestao } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +55,8 @@ export default async function CoordenadoresPage({ searchParams }: { searchParams
   const semDono = itens.filter((x) => x.c.coluna !== "CONCLUIDO" && x.item.responsaveis.length === 0).sort(ordemDeAtencao);
   // Título só dos 50 que a lista mostra.
   const semDonoNaTela = await comTitulos(ctx.tenantId, semDono.slice(0, 50));
-  const setoresDe = (p: (typeof pessoas)[number]) => p.sectors.map((s) => g.rotuloDoSetor(s.sectorCode)).join(", ");
+  // Quem vê o escritório inteiro aparece com "Todos os setores" (02/12/2026, melhoria-974).
+  const setoresDe = (p: (typeof pessoas)[number]) => rotuloDosSetores(p.role, p.sectors.map((s) => g.rotuloDoSetor(s.sectorCode)), "");
   const TH_POR_TIPO = "px-3 hidden md:table-cell";
 
   return (

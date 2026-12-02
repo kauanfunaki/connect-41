@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
@@ -293,12 +294,12 @@ export function RevisaoManual(props: Props) {
     <>
       <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4" aria-labelledby={`${base}-salvas`}>
         <div>
-          <h2 id={`${base}-salvas`} className="flex items-center gap-2 text-base font-semibold">
+          <h2 id={`${base}-salvas`} className="flex items-center gap-2 text-section font-semibold">
             <FolderOpen size={16} aria-hidden /> Revisões salvas
           </h2>
-          <p className="text-sm text-fg-muted">Reabra as conferências desta empresa{agenciaId ? " e desta conta bancária" : ""}, sem reenviar o Razão.</p>
+          <p className="text-ui text-fg-muted">Reabra as conferências desta empresa{agenciaId ? " e desta conta bancária" : ""}, sem reenviar o Razão.</p>
         </div>
-        {lista.carregando && !dados && <p className="text-sm text-fg-muted">Carregando as revisões…</p>}
+        {lista.carregando && !dados && <p className="text-ui text-fg-muted">Carregando as revisões…</p>}
         {lista.erro && (
           <div className="flex flex-wrap items-center gap-2">
             <Aviso>Não deu para consultar as revisões salvas. {lista.erro}</Aviso>
@@ -308,7 +309,7 @@ export function RevisaoManual(props: Props) {
           </div>
         )}
         {dados && dados.itens.length === 0 && (
-          <p className="text-sm text-fg-muted">
+          <p className="text-ui text-fg-muted">
             Nenhuma revisão salva.{podeAgir ? " Depois de conciliar, use “Revisar composição manualmente” nas pendências." : ""}
           </p>
         )}
@@ -369,8 +370,8 @@ export function RevisaoManual(props: Props) {
           {!rev ? (
             podeAgir ? (
               <div className="flex flex-col gap-3">
-                <p className="text-sm">O Razão, o relatório e as referências do extrato ficam guardados nesta análise, para consultar depois.</p>
-                <p className="text-sm text-fg-muted">
+                <p className="text-ui">O Razão, o relatório e as referências do extrato ficam guardados nesta análise, para consultar depois.</p>
+                <p className="text-ui text-fg-muted">
                   Razão: {arquivo?.name ?? "nenhum arquivo escolhido"} · Empresa: {empresaNome}
                 </p>
                 {exigeConfirmarCriacao && <ConfirmacaoDaEmpresa id={`${base}-conf-criar`} empresa={empresaNome} marcada={confirmarCriacao} onChange={setConfirmarCriacao} />}
@@ -392,7 +393,7 @@ export function RevisaoManual(props: Props) {
             )
           ) : (
             <>
-              <div className="flex flex-col gap-1 rounded-md bg-surface-2 p-3 text-sm">
+              <div className="flex flex-col gap-1 rounded-md bg-surface-2 p-3 text-ui">
                 <p className="font-medium">
                   {rev.relatorio.resumo.empresa} · {rev.contaBancaria}
                 </p>
@@ -419,7 +420,7 @@ export function RevisaoManual(props: Props) {
               {!podeAgir && <Aviso tom="info">Só consulta: registrar ou desfazer conferência é de quem opera o Contábil Core.</Aviso>}
 
               <div className="rounded-lg border border-border p-3">
-                <Accordion abertoInicial={rev.fontes.length === 1} classeDoCabecalho="text-sm font-medium" titulo={`Arquivos da análise e Razão de apoio (${rev.fontes.length})`}>
+                <Accordion abertoInicial={rev.fontes.length === 1} classeDoCabecalho="text-label font-medium" titulo={`Arquivos da análise e Razão de apoio (${rev.fontes.length})`}>
                   <div className="mt-3 flex flex-col gap-3">
                     <ul className="flex flex-col gap-1 text-micro text-fg-muted">
                       {rev.fontes.map((f) => (
@@ -442,7 +443,7 @@ export function RevisaoManual(props: Props) {
                             ref={apoioRef}
                             type="file"
                             accept=".xlsx,.XLSX,.xls,.XLS,.pdf,.PDF,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                            className="block w-full text-sm"
+                            className="block w-full text-ui"
                             disabled={ocupado}
                             onChange={(e) => {
                               setArquivoApoio(e.target.files?.[0] ?? null);
@@ -560,7 +561,7 @@ function ItemSalvo({
   const bloqueado = ocupado || salvando;
   return (
     <li className={`flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between ${aberta ? "border-brand bg-brand/8" : "border-border"}`}>
-      <div className="min-w-0 text-sm">
+      <div className="min-w-0 text-ui">
         <p className="break-words font-medium">{nome}</p>
         <p className="text-micro text-fg-muted">
           {item.contaBancaria} · {dataBr(item.periodoInicio)} a {dataBr(item.periodoFim)}
@@ -591,18 +592,11 @@ function ItemSalvo({
             void confirmar();
           }}
         >
-          <p className="text-sm text-fg-muted">Muda só o nome. Banco, período, arquivos e conferências ficam como estão.</p>
+          <p className="text-ui text-fg-muted">Muda só o nome. Banco, período, arquivos e conferências ficam como estão.</p>
           <CampoForm label="Nome" htmlFor={`${base}-nome`} required error={erro ?? undefined}>
             <Input id={`${base}-nome`} value={titulo} maxLength={200} disabled={salvando} onChange={(e) => setTitulo(e.target.value)} />
           </CampoForm>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" disabled={salvando} onClick={() => setModo(null)}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={!titulo.trim()} loading={salvando} loadingLabel="Salvando…">
-              Salvar nome
-            </Button>
-          </div>
+          <FormFooter pending={salvando} submitLabel="Salvar nome" submitDisabled={!titulo.trim()} onCancel={() => setModo(null)} />
         </form>
       </Modal>
 
@@ -618,7 +612,7 @@ function ItemSalvo({
         onConfirm={() => void confirmar()}
         onCancel={() => setModo(null)}
       >
-        <p className="text-sm break-words font-medium">{nome}</p>
+        <p className="text-ui break-words font-medium">{nome}</p>
       </ConfirmDialog>
     </li>
   );

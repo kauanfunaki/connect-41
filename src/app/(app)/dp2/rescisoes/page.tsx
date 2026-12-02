@@ -10,7 +10,7 @@ import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
 import { CampoData } from "@/components/ui/CampoData";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
 import { Selo } from "@/components/ui/Selo";
 import { getPrisma } from "@/lib/prisma";
 import { calcularRescisaoDaPessoa } from "@/lib/dp2/rescisaoServidor";
@@ -115,7 +115,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
         <Secao
           titulo={`Simulação da rescisão de ${pessoa.name}`}
           acao={<Selo tom="atencao">Simulação: nada gravado</Selo>}
-          apoio={`${MOTIVO_LABEL[motivo]} · admitido em ${formatCalendarDate(pessoa.admissionDate!)}, desligado em ${formatCalendarDate(new Date(`${desligamento}T00:00:00.000Z`))}. FGTS na guia: ${brl(c.fgts)}${c.multaFgts !== null ? ` + multa ${brl(c.multaFgts)}` : ""}.`}
+          detalhe={`${MOTIVO_LABEL[motivo]} · admitido em ${formatCalendarDate(pessoa.admissionDate!)} · desligado em ${formatCalendarDate(new Date(`${desligamento}T00:00:00.000Z`))} · FGTS na guia ${brl(c.fgts)}${c.multaFgts !== null ? ` + multa ${brl(c.multaFgts)}` : ""}`}
         >
           {c.faltando.length > 0 && (
             <Aviso tom="info" className="mb-4">
@@ -158,8 +158,8 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
       {gravadas.length === 0 ? (
         <p className="text-fs-3 text-fg-muted">Nenhuma rescisão gravada nesta empresa.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-fs-3">
+        <div className={TABELA}>
+          <table className="w-full min-w-[820px]">
             <thead>
               <tr>
                 <th className={TH}>Colaborador</th>
@@ -208,7 +208,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
                         <span className="text-fg-muted">não gerado</span>
                       )}
                     </td>
-                    <td className={`${TD} text-right`}>
+                    <td className={TD}>
                       <div className="flex justify-end gap-1">
                         {comEsocial && tela.podeAgir && (!situacao || situacao === "PENDENCIA" || situacao === "PRONTO") && (
                           <FormularioDoDp2 acao={gerarDesligamentoAction} rotulo={situacao ? "Gerar o S-2299 de novo" : "Gerar o S-2299"} rotuloEnviando="Gerando…" variante="secondary" tamanho="xs">

@@ -9,6 +9,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { AbasDoCiclo } from "@/components/dp/AbasDoCiclo";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 
 const PENDING_EXAM_STATUSES = new Set(["SOLICITADO", "AGENDADO", "REALIZADO", "ASO_PENDENTE"]);
@@ -66,7 +67,6 @@ export default async function AdmissoesPage() {
     <PageContainer>
       <PageHeader
         title="Admissões em andamento"
-        subtitle={<>{people.length} colaborador{people.length !== 1 ? "es" : ""} em processo de admissão</>}
       />
       <AbasDoCiclo ativa="admissoes" />
 
@@ -75,7 +75,7 @@ export default async function AdmissoesPage() {
           <EmptyState icon={<UserPlus />} title="Nenhuma admissão em andamento" description="Admissões iniciadas na ficha de cada pessoa aparecem aqui enquanto estiverem em andamento." />
         </Card>
       ) : (
-        <>
+        <CascoDaTabela contagem={contarItens(people.length, "colaborador", "colaboradores")}>
           <CartoesNoCelular>
             {linhas.map((l) => (
               <Link key={l.id} href={`/pessoas/${l.id}`} className="block">
@@ -150,7 +150,7 @@ export default async function AdmissoesPage() {
               </table>
             </TabelaNoDesktop>
           </TabelaFiltravel>
-        </>
+        </CascoDaTabela>
       )}
     </PageContainer>
   );

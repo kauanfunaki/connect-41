@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { AjudaDoCampo, CampoForm } from "@/components/ui/CampoForm";
+import { CampoForm } from "@/components/ui/CampoForm";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Input } from "@/components/ui/Input";
 import { CampoNumero } from "@/components/ui/CampoNumero";
@@ -14,7 +14,7 @@ import { contagemDoBloco, marcarGrupo, quantosNoConjunto } from "@/lib/listaEmBl
 import type { RescisaoConfig, OrigemCampo } from "@/lib/rescisao/config";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
-import { Card } from "@/components/ui/Card";
+import { SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
 import { FormFooter } from "@/components/ui/FormFooter";
 
 export type RescisaoConfigState = { error: string } | null;
@@ -67,15 +67,16 @@ export function RescisaoConfigForm({ action, valores, origem, nivelEmpresa, canE
     // MEL-944 (02/12/2026): sai o `SecaoDeConfiguracao` (ícone, título e
     // parágrafo numa coluna à esquerda) e entra o padrão comum de configuração:
     // um cartão por bloco, o título dentro com a explicação no "?", os campos
-    // embaixo e o FormFooter no fim. Um salvar só, como antes.
+    // embaixo e o FormFooter no fim. Um salvar só, como antes. Desde a
+    // melhoria-974 o cartão é o próprio SecaoDeConfiguracao (era um bloco local).
     <form action={formAction} className="flex flex-col gap-4">
       {state?.error && (
         <Aviso>{state.error}</Aviso>
       )}
 
-      <BlocoDaRescisao
+      <SecaoDeConfiguracao
         titulo="Adicionais"
-        dica="Os percentuais são fixos em lei — o que varia por empresa é o grau apurado no laudo e a incidência."
+        descricao="Os percentuais são fixos em lei — o que varia por empresa é o grau apurado no laudo e a incidência."
       >
         <FieldGrid>
           <CampoForm label="Grau de insalubridade" htmlFor="insalubridadeGrau" helper={heranca("insalubridadeGrau")}>
@@ -116,11 +117,11 @@ export function RescisaoConfigForm({ action, valores, origem, nivelEmpresa, canE
             label="Periculosidade sobre a remuneração integral — somente eletricitários (Súmula 191 TST)"
           />
         </div>
-      </BlocoDaRescisao>
+      </SecaoDeConfiguracao>
 
-      <BlocoDaRescisao
+      <SecaoDeConfiguracao
         titulo="Médias de variáveis"
-        dica="A janela e o período de onde sai a média das verbas variáveis nas férias e no 13º."
+        descricao="A janela e o período de onde sai a média das verbas variáveis nas férias e no 13º."
       >
         <FieldGrid columns="sm:grid-cols-3">
           <CampoForm label="Janela" htmlFor="mediaMeses" helper={heranca("mediaMeses")} dica="Entre 3 e 12.">
@@ -156,11 +157,11 @@ export function RescisaoConfigForm({ action, valores, origem, nivelEmpresa, canE
             </Select>
           </CampoForm>
         </FieldGrid>
-      </BlocoDaRescisao>
+      </SecaoDeConfiguracao>
 
-      <BlocoDaRescisao
+      <SecaoDeConfiguracao
         titulo="Conferência"
-        dica="Quanto de diferença o cálculo aceita antes de acusar divergência no TRCT, e como o 1/3 vem."
+        descricao="Quanto de diferença o cálculo aceita antes de acusar divergência no TRCT, e como o 1/3 vem."
       >
         {/* Um campo só, de percentual: na coluna de um terço, a mesma das
             médias acima — era meia tela para um número de até 5. */}
@@ -194,11 +195,11 @@ export function RescisaoConfigForm({ action, valores, origem, nivelEmpresa, canE
             label="A contabilidade apresenta o 1/3 constitucional como item separado"
           />
         </div>
-      </BlocoDaRescisao>
+      </SecaoDeConfiguracao>
 
-      <BlocoDaRescisao
+      <SecaoDeConfiguracao
         titulo="Verbas não praticadas"
-        dica="Marcadas aqui deixam de entrar no total — mas continuam aparecendo na conferência com o valor que teriam, pra ninguém esconder verba devida sem querer."
+        descricao="Marcadas aqui deixam de entrar no total — mas continuam aparecendo na conferência com o valor que teriam, pra ninguém esconder verba devida sem querer."
       >
         {/* A chave remonta o bloco quando o que está gravado muda (depois de
             salvar), para a marcação partir do valor novo. */}
@@ -207,11 +208,11 @@ export function RescisaoConfigForm({ action, valores, origem, nivelEmpresa, canE
           iniciais={valores.verbasDesabilitadas}
           canEdit={canEdit}
         />
-      </BlocoDaRescisao>
+      </SecaoDeConfiguracao>
 
-      <BlocoDaRescisao
+      <SecaoDeConfiguracao
         titulo="Convenção coletiva"
-        dica="Texto de orientação exibido ao conferente — não é regra executável. O motor não interpreta cláusula de CCT."
+        descricao="Texto de orientação exibido ao conferente — não é regra executável. O motor não interpreta cláusula de CCT."
       >
         <CampoForm label="Sindicato / CCT" htmlFor="cctNome" helper={heranca("cctNome")}>
           <Input id="cctNome" name="cctNome" type="text" defaultValue={valores.cctNome ?? ""} maxLength={180} disabled={!canEdit} />
@@ -226,7 +227,7 @@ export function RescisaoConfigForm({ action, valores, origem, nivelEmpresa, canE
             placeholder="Ex: piso da categoria, adicionais previstos, prazos específicos…"
           />
         </CampoForm>
-      </BlocoDaRescisao>
+      </SecaoDeConfiguracao>
 
       {canEdit && <FormFooter pending={isPending} submitLabel="Salvar configuração" />}
     </form>
@@ -237,18 +238,6 @@ export function RescisaoConfigForm({ action, valores, origem, nivelEmpresa, canE
  * Um bloco da configuração (MEL-944, 02/12/2026): o cartão com o título dentro
  * e o que o bloco faz no "?" — no lugar do parágrafo ao lado.
  */
-function BlocoDaRescisao({ titulo, dica, children }: { titulo: string; dica: string; children: React.ReactNode }) {
-  return (
-    <Card as="section" className="p-5 flex flex-col gap-4">
-      <div className="flex items-center gap-1.5">
-        <h2 className="text-card-title font-semibold text-fg">{titulo}</h2>
-        <AjudaDoCampo texto={dica} rotulo={titulo} />
-      </div>
-      {children}
-    </Card>
-  );
-}
-
 const GRUPOS_DE_VERBAS = gruposDeVerbas();
 const PALAVRA = { um: "marcada", varios: "marcadas" };
 

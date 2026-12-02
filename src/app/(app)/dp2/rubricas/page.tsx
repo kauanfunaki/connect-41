@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Pencil, Plus } from "lucide-react";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { ModalDoDp2 } from "@/components/dp2/ModalDoDp2";
-import { Secao, TD, TH, TR } from "@/components/dp2/Secao";
+import { Secao, TD, TH, TR, TABELA } from "@/components/dp2/Secao";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { canManageSector } from "@/lib/auth/context";
 import { listarRubricas } from "@/lib/dp2/servidor";
@@ -57,8 +57,8 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
       />
         {/* O que é "do motor" e o que é livre foi para o artigo do DP 2 (17/11/2026, melhoria-707). */}
         <Secao titulo={`${rubricas.length} rubricas`}>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-fs-3">
+          <div className={TABELA}>
+            <table className="w-full min-w-[720px]">
               <thead>
                 <tr>
                   <th className={TH}>Cód.</th>
@@ -99,7 +99,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
                     <td className={TD}>{mediasDaRubrica(r)}</td>
                     <td className={TD}>{r.papel ? <Selo tom="neutro">do motor</Selo> : <Selo tom="marca">livre</Selo>}</td>
                     {podeGerir && (
-                      <td className={`${TD} text-right pr-0`}>
+                      <td className={TD}>
                         <Button href={`/dp2/rubricas?rubrica=${r.id}`} scroll={false} variant="secondary" size="sm" aria-label={`Editar a rubrica ${r.nome}`}>
                           <Pencil size={14} aria-hidden="true" />
                           Editar

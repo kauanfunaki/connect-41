@@ -19,8 +19,11 @@ import { ImportarCadastro } from "./ImportarCadastro";
 import { Exportar, ExportarExtrato } from "./Exportar";
 import { Conciliacao } from "./Conciliacao";
 import { ConciliacaoFinanceiro } from "./ConciliacaoFinanceiro";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { AbasDeLink } from "@/components/ui/AbasDeLink";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { ArrowLeftRight, BookOpen, ChartColumn, CircleCheck, ListTodo, Scale, Shuffle, TriangleAlert, Truck, Undo2, Wallet } from "lucide-react";
 import { Filtros } from "./Filtros";
+import { CABECALHO, LINHA, SemLinhas, TabelaPadrao, TH } from "./Tabela";
 import { FormularioDaAgencia, FormularioDaContraparte, FormularioDaRegra } from "./Formularios";
 import { PlanoDeContas } from "./PlanoDeContas";
 import { FilaDoNeo, ProcessarNeo } from "./Neo";
@@ -39,6 +42,7 @@ import { RELATORIOS, rotuloDoPeriodo, TITULO_DO_RELATORIO, type QualRelatorio } 
 import type { Balancete, Dre, LivroCaixa } from "@/lib/contabil-core/relatorios/relatorios";
 import { BalanceteDaEmpresa, DreDaEmpresa, LivroCaixaDaEmpresa } from "./Relatorios";
 import { ImprimirRelatorio } from "./ImprimirRelatorio";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 
 // As abas do Contábil Core (Fase 2, 09/11/2026). Componentes de servidor: leem pelo serviço (que
 // confere tenant e empresa) e passam para o navegador só o que a tela mostra.
@@ -67,10 +71,6 @@ export type ContextoDaAba = {
   /** Linhas por página do Extrato; nula é o padrão. */
   porPagina: number | null;
 };
-
-const TH = "py-2 pr-3 font-medium";
-const CABECALHO = "text-micro uppercase tracking-wide text-fg-muted border-b border-border text-left";
-const LINHA = "border-b border-border last:border-0 align-top";
 
 async function opcoes(c: ContextoDaAba) {
   const [contas, agencias] = await Promise.all([listarContas(c.tenantId, c.empresaId), listarAgencias(c.tenantId, c.empresaId)]);
@@ -103,7 +103,7 @@ function Paginacao({ c, aba, total, pagina = c.pagina, porPagina = POR_PAGINA }:
     return `/contabil-core?${q}`;
   };
   return (
-    <nav className="mt-3 flex items-center gap-3 text-sm" aria-label="Páginas">
+    <nav className="mt-3 flex items-center gap-3 text-ui" aria-label="Páginas">
       {pagina > 1 && <Link href={href(pagina - 1)} className="text-brand hover:underline">Anterior</Link>}
       <span className="text-fg-muted">
         Página {pagina} de {paginas} · {total} itens
@@ -124,13 +124,12 @@ export async function AbaPainel({ c }: { c: ContextoDaAba }) {
   return (
     <div className="flex flex-col gap-8">
       <section>
-        <h2 className="text-base font-semibold">Carteira do escritório</h2>
-        <p className="mb-2 text-sm text-fg-muted">O trabalho da competência em cada empresa, com as de mais pendências primeiro.</p>
-        <Filtros empresaId={c.empresaId} aba="painel" mes={competencia} />
+        <h2 className="mb-3 text-section font-semibold">Carteira do escritório</h2>
+        <Filtros empresaId={c.empresaId} aba="painel" mes={competencia} mesPadrao={c.mesAtual} />
         <CarteiraDoEscritorio mes={competencia} itens={carteira.itens} atual={c.empresaId} />
       </section>
       <section>
-        <h2 className="mb-3 text-base font-semibold">Esta empresa</h2>
+        <h2 className="mb-3 text-section font-semibold">Esta empresa</h2>
         {estatisticas.ok ? <NumerosDaEmpresa e={estatisticas.valor} /> : <Aviso tom="atencao">{estatisticas.erro}</Aviso>}
       </section>
     </div>
@@ -150,10 +149,11 @@ export async function AbaImportacoes({ c }: { c: ContextoDaAba }) {
           <Aviso tom="atencao">Cadastre uma conta bancária em Configurações antes de importar extratos.</Aviso>
         ))}
       {lotes.length === 0 ? (
-        <p className="text-sm text-fg-muted">Nenhum extrato importado ainda.</p>
+        <p className="text-ui text-fg-muted">Nenhum extrato importado ainda.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-sm">
+        <CascoDaTabela contagem={contarItens(lotes.length, "arquivo", "arquivos")}>
+        <TabelaPadrao>
+          <table className="w-full min-w-[860px]">
             <thead>
               <tr className={CABECALHO}>
                 <th className={TH}>Arquivo</th>
@@ -196,7 +196,8 @@ export async function AbaImportacoes({ c }: { c: ContextoDaAba }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
+        </CascoDaTabela>
       )}
     </div>
   );
@@ -218,37 +219,43 @@ export async function AbaExtrato({ c }: { c: ContextoDaAba }) {
       : listarExtrato(c.tenantId, c.empresaId, { agenciaId: c.agenciaId, mes: c.mes, busca: c.busca, status: c.status, pagina: c.pagina, recorte: c.recorte, porPagina: c.porPagina ?? undefined }),
   ]);
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <Filtros
-          empresaId={c.empresaId}
-          aba="extrato"
-          mes={c.mes}
-          agenciaId={c.agenciaId}
-          agencias={opcoesDeAgencia}
-          busca={c.busca}
-          status={c.status}
-          recorte={c.recorte}
-          porPagina={{ valor: porPagina, opcoes: TAMANHOS_DE_PAGINA_DO_EXTRATO }}
-        />
-        <div className="mb-3 flex flex-wrap gap-2">
-          {c.podeAgir && (
-            <Button href={`/contabil-core?${new URLSearchParams({ empresa: c.empresaId, aba: "importacoes" })}`} size="sm" variant="secondary">
-              Importar extrato
-            </Button>
-          )}
-          {/* Fase D1: o arquivo traz as MESMAS linhas da tela (os filtros vão junto), sem a paginação. */}
-          {c.podeExportar && total > 0 && (
-            <ExportarExtrato empresaId={c.empresaId} mes={c.mes} agenciaId={c.agenciaId} busca={c.busca} status={c.status} recorte={c.recorte} />
-          )}
-        </div>
-      </div>
+    <div className="flex flex-col gap-3">
       {c.recorteErro && <Aviso tom="atencao">{c.recorteErro}</Aviso>}
+      <CascoDaTabela
+        contagem={c.recorteErro ? undefined : contarItens(total, "transação", "transações")}
+        filtros={
+          <Filtros
+            naBarra
+            empresaId={c.empresaId}
+            aba="extrato"
+            mes={c.mes}
+            agenciaId={c.agenciaId}
+            agencias={opcoesDeAgencia}
+            busca={c.busca}
+            status={c.status}
+            recorte={c.recorte}
+            porPagina={{ valor: porPagina, opcoes: TAMANHOS_DE_PAGINA_DO_EXTRATO }}
+          />
+        }
+        acoes={
+          <>
+            {c.podeAgir && (
+              <Button href={`/contabil-core?${new URLSearchParams({ empresa: c.empresaId, aba: "importacoes" })}`} size="sm" variant="secondary">
+                Importar extrato
+              </Button>
+            )}
+            {/* Fase D1: o arquivo traz as MESMAS linhas da tela (os filtros vão junto), sem a paginação. */}
+            {c.podeExportar && total > 0 && (
+              <ExportarExtrato empresaId={c.empresaId} mes={c.mes} agenciaId={c.agenciaId} busca={c.busca} status={c.status} recorte={c.recorte} />
+            )}
+          </>
+        }
+      >
       {itens.length === 0 ? (
-        !c.recorteErro && <p className="text-sm text-fg-muted">Nenhuma transação nesta seleção.</p>
+        !c.recorteErro && <SemLinhas>Nenhuma transação nesta seleção.</SemLinhas>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[960px] text-sm">
+        <TabelaPadrao>
+          <table className="w-full min-w-[960px]">
             <thead>
               <tr className={CABECALHO}>
                 <th className={TH}>Data</th>
@@ -283,8 +290,9 @@ export async function AbaExtrato({ c }: { c: ContextoDaAba }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
+      </CascoDaTabela>
       <Paginacao c={c} aba="extrato" total={total} porPagina={porPagina} />
     </div>
   );
@@ -321,26 +329,22 @@ export async function AbaNeo({ c }: { c: ContextoDaAba }) {
       ...(c.busca && v !== "conflitos" ? { busca: c.busca } : {}),
       ...(v !== "conflitos" ? paramsDoFiltro(c.recorte) : {}),
     })}`;
-  const comContagem = (rotulo: string, n: number | undefined) => (n === undefined ? rotulo : `${rotulo} (${n})`);
+  // Sub-abas (02/12/2026, MEL-978): cada vista é uma lista própria, com as suas colunas, então é navegação e
+  // ganha o desenho de aba do Connect. A contagem vai no contador da aba; o resumo em frase que repetia os
+  // mesmos quatro números saiu.
   const vistas = (
-    <SegmentedControl
-      label="O que ver no NEO"
-      tocavel
-      active={vista}
-      items={[
-        { key: "pendencias", label: comContagem("Pendências", contagens?.pendencias), href: href("pendencias") },
-        { key: "classificadas", label: comContagem("Classificadas", contagens?.classificadas), href: href("classificadas") },
-        { key: "erros", label: comContagem("Erros", contagens?.erros), href: href("erros") },
-        { key: "desfeitas", label: comContagem("Desfeitas", contagens?.desfeitas), href: href("desfeitas") },
-        { key: "conflitos", label: "Conflitos e qualidade", href: href("conflitos") },
+    <AbasDeLink
+      aria-label="O que ver no NEO"
+      ativa={vista}
+      className="mb-0"
+      abas={[
+        { chave: "pendencias", rotulo: "Pendências", icone: <ListTodo aria-hidden />, href: href("pendencias"), contagem: contagens?.pendencias },
+        { chave: "classificadas", rotulo: "Classificadas", icone: <CircleCheck aria-hidden />, href: href("classificadas"), contagem: contagens?.classificadas },
+        { chave: "erros", rotulo: "Erros", icone: <TriangleAlert aria-hidden />, href: href("erros"), contagem: contagens?.erros },
+        { chave: "desfeitas", rotulo: "Desfeitas", icone: <Undo2 aria-hidden />, href: href("desfeitas"), contagem: contagens?.desfeitas },
+        { chave: "conflitos", rotulo: "Conflitos e qualidade", icone: <Shuffle aria-hidden />, href: href("conflitos") },
       ]}
     />
-  );
-  // O resumo do original: classificadas, pendentes e erros no recorte da tela.
-  const resumo = contagens && (
-    <p className="text-sm text-fg-muted">
-      {contagens.classificadas} classificada(s) · {contagens.pendencias} pendente(s) · {contagens.erros} com erro · {contagens.desfeitas} desfeita(s)
-    </p>
   );
   if (vista === "conflitos") {
     const [{ opcoesDeAgencia }, divergencias] = await Promise.all([opcoes(c), consultarDivergencias(c.tenantId, c.empresaId, { mes: c.mes, agenciaId: c.agenciaId })]);
@@ -354,32 +358,35 @@ export async function AbaNeo({ c }: { c: ContextoDaAba }) {
       </div>
     );
   }
-  if (vista === "pendencias") return <PendenciasDoNeo c={c} vistas={vistas} resumo={resumo} />;
+  if (vista === "pendencias") return <PendenciasDoNeo c={c} vistas={vistas} />;
   const { opcoesDeAgencia, opcoesDeConta } = await opcoes(c);
   const filtros = (
-    <Filtros empresaId={c.empresaId} aba="neo" vista={vista} mes={c.mes} agenciaId={c.agenciaId} agencias={opcoesDeAgencia} busca={c.busca} recorte={c.recorte} />
+    <Filtros naBarra empresaId={c.empresaId} aba="neo" vista={vista} mes={c.mes} agenciaId={c.agenciaId} agencias={opcoesDeAgencia} busca={c.busca} recorte={c.recorte} />
   );
-  const cabeca = (
-    <>
-      {vistas}
-      <div>
-        {filtros}
-        {resumo}
+  if (c.recorteErro) {
+    return (
+      <div className="flex flex-col gap-4">
+        {vistas}
+        {/* O erro do filtro dentro do casco: a barra com o Filtros fica à vista para corrigir. */}
+        <CascoDaTabela filtros={filtros}>
+          <div className="c41-sem-linhas">
+            <Aviso tom="atencao">{c.recorteErro}</Aviso>
+          </div>
+        </CascoDaTabela>
       </div>
-      {c.recorteErro && <Aviso tom="atencao">{c.recorteErro}</Aviso>}
-    </>
-  );
-  if (c.recorteErro) return <div className="flex flex-col gap-4">{cabeca}</div>;
+    );
+  }
   if (vista === "desfeitas") {
     const { itens, total, pagina } = await listarDesfeitas(c.tenantId, c.empresaId, { ...filtroDoHistorico, pagina: c.pagina });
     return (
       <div className="flex flex-col gap-4">
-        {cabeca}
+        {vistas}
+        <CascoDaTabela contagem={contarItens(total, "classificação desfeita", "classificações desfeitas")} filtros={filtros}>
         {itens.length === 0 ? (
-          <p className="text-sm text-fg-muted">Nenhuma classificação desfeita nesta seleção.</p>
+          <SemLinhas>Nenhuma classificação desfeita nesta seleção.</SemLinhas>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[960px] text-sm">
+          <TabelaPadrao>
+            <table className="w-full min-w-[960px]">
               <thead>
                 <tr className={CABECALHO}>
                   <th className={TH}>Desfeita em</th>
@@ -417,8 +424,9 @@ export async function AbaNeo({ c }: { c: ContextoDaAba }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         )}
+        </CascoDaTabela>
         <Paginacao c={c} aba="neo" total={total} pagina={pagina} porPagina={DECISOES_POR_PAGINA} />
       </div>
     );
@@ -427,12 +435,13 @@ export async function AbaNeo({ c }: { c: ContextoDaAba }) {
   const { itens, total, pagina } = await listarDecisoes(c.tenantId, c.empresaId, resultado, { ...filtroDoHistorico, pagina: c.pagina });
   return (
     <div className="flex flex-col gap-4">
-      {cabeca}
+      {vistas}
+      <CascoDaTabela contagem={vista === "classificadas" ? contarItens(total, "classificação", "classificações") : contarItens(total, "erro", "erros")} filtros={filtros}>
       {itens.length === 0 ? (
-        <p className="text-sm text-fg-muted">{vista === "classificadas" ? "Nenhuma classificação nesta seleção." : "Nenhum erro nesta seleção."}</p>
+        <SemLinhas>{vista === "classificadas" ? "Nenhuma classificação nesta seleção." : "Nenhum erro nesta seleção."}</SemLinhas>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[960px] text-sm">
+        <TabelaPadrao>
+          <table className="w-full min-w-[960px]">
             <thead>
               <tr className={CABECALHO}>
                 <th className={TH}>Data</th>
@@ -490,14 +499,15 @@ export async function AbaNeo({ c }: { c: ContextoDaAba }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
+      </CascoDaTabela>
       <Paginacao c={c} aba="neo" total={total} pagina={pagina} porPagina={DECISOES_POR_PAGINA} />
     </div>
   );
 }
 
-async function PendenciasDoNeo({ c, vistas, resumo }: { c: ContextoDaAba; vistas: React.ReactNode; resumo: React.ReactNode }) {
+async function PendenciasDoNeo({ c, vistas }: { c: ContextoDaAba; vistas: React.ReactNode }) {
   const [{ opcoesDeAgencia, opcoesDeConta }, { itens: pendencias, total, pagina }, fila] = await Promise.all([
     opcoes(c),
     c.recorteErro
@@ -510,10 +520,7 @@ async function PendenciasDoNeo({ c, vistas, resumo }: { c: ContextoDaAba; vistas
   return (
     <div className="flex flex-col gap-4">
       {vistas}
-      <div>
-        <Filtros empresaId={c.empresaId} aba="neo" mes={c.mes} agenciaId={c.agenciaId} agencias={opcoesDeAgencia} busca={c.busca} recorte={c.recorte} />
-        {resumo}
-      </div>
+      <Filtros empresaId={c.empresaId} aba="neo" mes={c.mes} agenciaId={c.agenciaId} agencias={opcoesDeAgencia} busca={c.busca} recorte={c.recorte} />
       {c.recorteErro && <Aviso tom="atencao">{c.recorteErro}</Aviso>}
       {c.podeAgir && <ProcessarNeo empresaId={c.empresaId} agenciaId={c.agenciaId} mes={c.mes} />}
       <FilaDoNeo
@@ -559,21 +566,24 @@ export async function AbaRegras({ c }: { c: ContextoDaAba }) {
     listarRegras(c.tenantId, c.empresaId, { busca: c.busca ?? undefined, agenciaId: c.agenciaId, pagina: c.pagina }),
   ]);
   return (
-    <div>
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <Filtros empresaId={c.empresaId} aba="regras" agenciaId={c.agenciaId} agencias={opcoesDeAgencia} busca={c.busca} />
-        {c.podeAgir && (
-          <div className="flex flex-wrap gap-2">
-            <ImportarCadastro tipo="regras" empresaId={c.empresaId} agencias={opcoesDeAgencia} />
-            <FormularioDaRegra empresaId={c.empresaId} contas={opcoesDeConta} agencias={opcoesDeAgencia} />
-          </div>
-        )}
-      </div>
+    <div className="flex flex-col gap-3">
+      <CascoDaTabela
+        contagem={contarItens(total, "regra", "regras")}
+        filtros={<Filtros naBarra empresaId={c.empresaId} aba="regras" agenciaId={c.agenciaId} agencias={opcoesDeAgencia} busca={c.busca} />}
+        acoes={
+          c.podeAgir && (
+            <>
+              <ImportarCadastro tipo="regras" empresaId={c.empresaId} agencias={opcoesDeAgencia} />
+              <FormularioDaRegra empresaId={c.empresaId} contas={opcoesDeConta} agencias={opcoesDeAgencia} />
+            </>
+          )
+        }
+      >
       {regras.length === 0 ? (
-        <p className="text-sm text-fg-muted">Nenhuma regra cadastrada.</p>
+        <SemLinhas>Nenhuma regra cadastrada.</SemLinhas>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-sm">
+        <TabelaPadrao>
+          <table className="w-full min-w-[860px]">
             <thead>
               <tr className={CABECALHO}>
                 <th className={TH}>Texto do extrato</th>
@@ -607,8 +617,9 @@ export async function AbaRegras({ c }: { c: ContextoDaAba }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
+      </CascoDaTabela>
       <Paginacao c={c} aba="regras" total={total} pagina={pagina} />
     </div>
   );
@@ -624,21 +635,24 @@ export async function AbaContrapartes({ c }: { c: ContextoDaAba }) {
     listarContrapartes(c.tenantId, c.empresaId, { busca: c.busca ?? undefined, pagina: c.pagina }),
   ]);
   return (
-    <div>
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <Filtros empresaId={c.empresaId} aba="contrapartes" busca={c.busca} />
-        {c.podeAgir && (
-          <div className="flex flex-wrap gap-2">
-            <ImportarCadastro tipo="contrapartes" empresaId={c.empresaId} />
-            <FormularioDaContraparte empresaId={c.empresaId} contas={opcoesDeConta} />
-          </div>
-        )}
-      </div>
+    <div className="flex flex-col gap-3">
+      <CascoDaTabela
+        contagem={contarItens(total, "contraparte", "contrapartes")}
+        filtros={<Filtros naBarra empresaId={c.empresaId} aba="contrapartes" busca={c.busca} />}
+        acoes={
+          c.podeAgir && (
+            <>
+              <ImportarCadastro tipo="contrapartes" empresaId={c.empresaId} />
+              <FormularioDaContraparte empresaId={c.empresaId} contas={opcoesDeConta} />
+            </>
+          )
+        }
+      >
       {contrapartes.length === 0 ? (
-        <p className="text-sm text-fg-muted">Nenhuma contraparte cadastrada.</p>
+        <SemLinhas>Nenhuma contraparte cadastrada.</SemLinhas>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
+        <TabelaPadrao>
+          <table className="w-full min-w-[760px]">
             <thead>
               <tr className={CABECALHO}>
                 <th className={TH}>Razão social</th>
@@ -666,8 +680,9 @@ export async function AbaContrapartes({ c }: { c: ContextoDaAba }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
+      </CascoDaTabela>
       <Paginacao c={c} aba="contrapartes" total={total} pagina={pagina} />
     </div>
   );
@@ -686,13 +701,16 @@ export async function AbaRegistros({ c }: { c: ContextoDaAba }) {
   return (
     <div className="flex flex-col gap-4">
       {c.podeExportar && <Exportar empresaId={c.empresaId} agencias={opcoesDeAgencia} mes={c.mes ?? ultimoMes ?? c.mesAtual} />}
-      <div>
-        <Filtros empresaId={c.empresaId} aba="registros" mes={c.mes} agenciaId={c.agenciaId} agencias={opcoesDeAgencia} />
+      <div className="flex flex-col gap-3">
+        <CascoDaTabela
+          contagem={contarItens(total, "lançamento", "lançamentos")}
+          filtros={<Filtros naBarra empresaId={c.empresaId} aba="registros" mes={c.mes} agenciaId={c.agenciaId} agencias={opcoesDeAgencia} />}
+        >
         {itens.length === 0 ? (
-          <p className="text-sm text-fg-muted">Nenhum lançamento nesta seleção.</p>
+          <SemLinhas>Nenhum lançamento nesta seleção.</SemLinhas>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-sm">
+          <TabelaPadrao>
+            <table className="w-full min-w-[860px]">
               <thead>
                 <tr className={CABECALHO}>
                   <th className={TH}>Data</th>
@@ -719,8 +737,9 @@ export async function AbaRegistros({ c }: { c: ContextoDaAba }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         )}
+        </CascoDaTabela>
         <Paginacao c={c} aba="registros" total={total} />
       </div>
     </div>
@@ -767,15 +786,16 @@ export async function AbaConciliacao({ c }: { c: ContextoDaAba }) {
   // 01/12/2026 tinha aba própria).
   const vista: "razao" | "financeiro" | "fornecedores" = c.vista === "financeiro" || c.vista === "fornecedores" ? c.vista : "razao";
   const href = (v: string | null) => `/contabil-core?${new URLSearchParams({ empresa: c.empresaId, aba: "conciliacao", ...(v ? { vista: v } : {}) })}`;
+  // Três ferramentas, cada uma com a sua tela: é navegação, no desenho de aba do Connect (02/12/2026, MEL-978).
   const vistas = (
-    <SegmentedControl
-      label="O que conciliar"
-      tocavel
-      active={vista}
-      items={[
-        { key: "razao", label: "Razão × extrato", href: href(null) },
-        { key: "financeiro", label: "Conciliação do financeiro", href: href("financeiro") },
-        { key: "fornecedores", label: "Razão de fornecedores", href: href("fornecedores") },
+    <AbasDeLink
+      aria-label="O que conciliar"
+      ativa={vista}
+      className="mb-0"
+      abas={[
+        { chave: "razao", rotulo: "Razão × extrato", icone: <ArrowLeftRight aria-hidden />, href: href(null) },
+        { chave: "financeiro", rotulo: "Conciliação do financeiro", icone: <Wallet aria-hidden />, href: href("financeiro") },
+        { chave: "fornecedores", rotulo: "Razão de fornecedores", icone: <Truck aria-hidden />, href: href("fornecedores") },
       ]}
     />
   );
@@ -809,6 +829,12 @@ export async function AbaConciliacao({ c }: { c: ContextoDaAba }) {
 
 // ─── Relatórios ───────────────────────────────────────────────────────────
 
+const ICONE_DO_RELATORIO: Record<QualRelatorio, React.ReactNode> = {
+  dre: <ChartColumn aria-hidden />,
+  balancete: <Scale aria-hidden />,
+  "livro-caixa": <BookOpen aria-hidden />,
+};
+
 // Bloco D, Fase D2 (26/11/2026): a página Relatórios do original, com os três relatórios como vistas da aba (a
 // DRE abre) e o período em datas, na URL. Só lê: aparece para quem vê o módulo (o `relatorios.read`).
 export async function AbaRelatorios({ c }: { c: ContextoDaAba }) {
@@ -820,19 +846,26 @@ export async function AbaRelatorios({ c }: { c: ContextoDaAba }) {
   const planilha = `/api/contabil-core/relatorios/${qual}?${new URLSearchParams({ empresa: c.empresaId, formato: "xlsx", ...(c.de ? { de: c.de } : {}), ...(c.ate ? { ate: c.ate } : {}) })}`;
   return (
     <div className="flex flex-col gap-4">
-      <SegmentedControl
-        label="Qual relatório"
-        tocavel
-        active={qual}
-        items={RELATORIOS.map((k) => ({ key: k, label: TITULO_DO_RELATORIO[k], href: href(k) }))}
+      {/* Cada relatório é uma tela: aba do Connect (02/12/2026, MEL-978). O que o relatório soma, que era
+          um parágrafo embaixo do filtro, virou a dica do "?" no fim da fileira. */}
+      <AbasDeLink
+        aria-label="Qual relatório"
+        ativa={qual}
+        className="mb-0"
+        abas={RELATORIOS.map((k) => ({ chave: k, rotulo: TITULO_DO_RELATORIO[k], icone: ICONE_DO_RELATORIO[k], href: href(k) }))}
+        aoLado={
+          <BotaoDaDica
+            rotulo="este relatório"
+            dica={
+              qual === "livro-caixa"
+                ? "As transações do extrato de cada conta bancária, classificadas ou não, com o saldo acumulado. O saldo inicial é o que veio antes do período."
+                : "As partidas vivas do razão no período (a classificação desfeita não entra), por conta. A conta sintética mostra só o próprio movimento: não soma as analíticas."
+            }
+          />
+        }
       />
       <div>
         <Filtros empresaId={c.empresaId} aba="relatorios" vista={qual === "dre" ? null : qual} periodo={periodo} />
-        <p className="mb-3 text-micro text-fg-muted">
-          {qual === "livro-caixa"
-            ? "As transações do extrato de cada conta bancária, classificadas ou não, com o saldo acumulado. O saldo inicial é o que veio antes do período."
-            : "As partidas vivas do razão no período (a classificação desfeita não entra), por conta. A conta sintética mostra só o próprio movimento: não soma as analíticas."}
-        </p>
         {!r.ok || !empresa ? (
           <Aviso tom="atencao">{r.ok ? "Empresa não encontrada no Contábil Core." : r.erro}</Aviso>
         ) : (
@@ -859,19 +892,26 @@ export async function AbaConfiguracoes({ c }: { c: ContextoDaAba }) {
     <div className="flex flex-col gap-6">
       <section>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">Leitura de documentos por IA</h2>
+          <h2 className="text-section font-semibold">Leitura de documentos por IA</h2>
           {c.podeGerir && <AlternarIaParaDocumentos ligada={iaLigada} />}
         </div>
-        <p className="text-sm text-fg-muted">
-          {iaLigada
-            ? "Ligada para o escritório: a nota fiscal e o comprovante de pagamento em PDF ou imagem, e os blocos do Razão de fornecedores em PDF (Conciliação › Razão de fornecedores) que a leitura pelas colunas não fecha, vão ao provedor de IA configurado em Integrações › Inteligência artificial."
-            : "Desligada: nenhum documento financeiro vai à IA. A nota em PDF ou imagem é recusada na importação (o XML não usa IA), o comprovante só é lido pelos rótulos do texto do PDF, e no Razão de fornecedores em PDF (Conciliação › Razão de fornecedores) ficam de fora os blocos que a leitura pelas colunas não fecha (a planilha não usa IA); o resto se preenche à mão."}
+        {/* Menos texto (02/12/2026, MEL-978): a situação numa frase curta; o que vai ou não à IA, na dica. */}
+        <p className="flex items-center gap-1 text-ui text-fg-muted">
+          {iaLigada ? "Ligada para o escritório." : "Desligada: nenhum documento financeiro vai à IA."}
+          <BotaoDaDica
+            rotulo="a leitura por IA"
+            dica={
+              iaLigada
+                ? "A nota fiscal e o comprovante de pagamento em PDF ou imagem, e os blocos do Razão de fornecedores em PDF (Conciliação › Razão de fornecedores) que a leitura pelas colunas não fecha, vão ao provedor de IA configurado em Integrações › Inteligência artificial."
+                : "A nota em PDF ou imagem é recusada na importação (o XML não usa IA), o comprovante só é lido pelos rótulos do texto do PDF, e no Razão de fornecedores em PDF (Conciliação › Razão de fornecedores) ficam de fora os blocos que a leitura pelas colunas não fecha (a planilha não usa IA); o resto se preenche à mão."
+            }
+          />
         </p>
       </section>
 
       <section>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">Contas bancárias</h2>
+          <h2 className="text-section font-semibold">Contas bancárias</h2>
           {c.podeGerir && (
             <div className="flex flex-wrap gap-2">
               {agencias.length > 0 && <CorrigirContaDoRazao empresaId={c.empresaId} />}
@@ -880,9 +920,10 @@ export async function AbaConfiguracoes({ c }: { c: ContextoDaAba }) {
           )}
         </div>
         {agencias.length === 0 ? (
-          <p className="text-sm text-fg-muted">Nenhuma conta bancária cadastrada.</p>
+          <p className="text-ui text-fg-muted">Nenhuma conta bancária cadastrada.</p>
         ) : (
-          <table className="w-full text-sm">
+          <TabelaPadrao>
+          <table className="w-full">
             <thead>
               <tr className={CABECALHO}>
                 <th className={TH}>Conta</th>
@@ -910,6 +951,7 @@ export async function AbaConfiguracoes({ c }: { c: ContextoDaAba }) {
               ))}
             </tbody>
           </table>
+          </TabelaPadrao>
         )}
       </section>
 

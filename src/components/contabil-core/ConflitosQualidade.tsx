@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Aviso } from "@/components/ui/Aviso";
 import { moeda } from "@/lib/contabil-core/tela";
 import type { Divergencias } from "@/lib/contabil-core/painel/painel";
+import { CABECALHO, LINHA, TabelaPadrao, TH } from "./Tabela";
 
 // "Conflitos e qualidade" (Bloco D, Fase D1, 26/11/2026): a `ConflitosQualidadeTab` da página Classificação do
 // original, aqui como a segunda vista da aba NEO. Quando uma regra classifica, o NEO mede em paralelo a conta
@@ -11,9 +12,6 @@ import type { Divergencias } from "@/lib/contabil-core/painel/painel";
 // classificações foram medidas, quantas divergiram, o valor envolvido, os pares de contas e uma amostra dos
 // maiores valores. Só mostra.
 
-const TH = "py-2 pr-3 font-medium";
-const CABECALHO = "text-micro uppercase tracking-wide text-fg-muted border-b border-border text-left";
-const LINHA = "border-b border-border last:border-0 align-top";
 const NUMERO = new Intl.NumberFormat("pt-BR");
 const PCT = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
 
@@ -47,9 +45,9 @@ export function ConflitosQualidade({ d }: { d: Divergencias }) {
       ) : (
         <>
           <section>
-            <h3 className="mb-2 text-sm font-semibold">Conflitos por par de contas</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-sm">
+            <h3 className="mb-2 text-card-title font-semibold">Conflitos por par de contas</h3>
+            <TabelaPadrao>
+              <table className="w-full min-w-[720px]">
                 <thead>
                   <tr className={CABECALHO}>
                     <th className={TH}>Conta pela regra</th>
@@ -69,16 +67,16 @@ export function ConflitosQualidade({ d }: { d: Divergencias }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           </section>
 
           <section>
-            <h3 className="mb-2 text-sm font-semibold">Amostra para conferência (os maiores valores)</h3>
+            <h3 className="mb-2 text-card-title font-semibold">Amostra para conferência (os maiores valores)</h3>
             {d.amostra.length === 0 ? (
-              <p className="text-sm text-fg-muted">A medição registrou conflitos, mas nenhum deles tem as duas contas para mostrar.</p>
+              <p className="text-ui text-fg-muted">A medição registrou conflitos, mas nenhum deles tem as duas contas para mostrar.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[900px] text-sm">
+              <TabelaPadrao>
+                <table className="w-full min-w-[900px]">
                   <thead>
                     <tr className={CABECALHO}>
                       <th className={TH}>Histórico</th>
@@ -100,7 +98,7 @@ export function ConflitosQualidade({ d }: { d: Divergencias }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TabelaPadrao>
             )}
           </section>
         </>

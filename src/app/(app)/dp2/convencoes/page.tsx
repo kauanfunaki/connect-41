@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CampoData } from "@/components/ui/CampoData";
 import { ModalDoDp2 } from "@/components/dp2/ModalDoDp2";
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { canManageSector } from "@/lib/auth/context";
 import { getPrisma } from "@/lib/prisma";
@@ -62,8 +62,8 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
           <EmptyState icon={<ShieldCheck />} title="Nenhuma convenção cadastrada" description="Sem convenção, a empresa é calculada pela CLT." />
         ) : (
           <Secao titulo={`${convencoes.length} convenção(ões)`}>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-fs-3">
+            <div className={TABELA}>
+              <table className="w-full min-w-[640px]">
                 <thead>
                   <tr>
                     <th className={TH}>Nome</th>
@@ -97,7 +97,7 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
                       <td className={TD_NUM}>{pct(c.noturno)}</td>
                       <td className={TD_NUM}>{c._count.empresas}</td>
                       {podeGerir && (
-                        <td className={`${TD} text-right pr-0`}>
+                        <td className={TD}>
                           <Button href={`/dp2/convencoes?convencao=${c.id}`} scroll={false} variant="secondary" size="sm" aria-label={`Editar a convenção ${c.nome}`}>
                             <Pencil size={14} aria-hidden="true" />
                             Editar
@@ -118,8 +118,8 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
           apoio="O sindicato da categoria econômica de cada empresa, com a tabela da contribuição patronal da confederação (CLT art. 580, III): faixas de capital social com alíquota e parcela a adicionar. A empresa que opta por recolher escolhe o sindicato na Configuração da empresa e emite a GRCSU de janeiro."
         >
           {sindicatos.length > 0 && (
-            <div className="overflow-x-auto mb-4">
-              <table className="w-full min-w-[640px] text-fs-3">
+            <div className={`${TABELA} mb-4`}>
+              <table className="w-full min-w-[640px]">
                 <thead>
                   <tr>
                     <th className={TH}>Sindicato</th>
@@ -150,7 +150,7 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
                       <td className={TD_NUM}>{x.minimo !== null ? brl(Number(x.minimo)) : "—"}</td>
                       <td className={TD_NUM}>{empresasDoSindicato.get(x.id) ?? 0}</td>
                       {podeGerir && (
-                        <td className={`${TD} text-right pr-0`}>
+                        <td className={TD}>
                           <div className="flex justify-end gap-2">
                             <Button href={`/dp2/convencoes?sindicato=${x.id}`} scroll={false} variant="secondary" size="sm" aria-label={`Editar o sindicato ${x.nome}`}>
                               <Pencil size={14} aria-hidden="true" />

@@ -9,6 +9,7 @@ import { CampoData } from "@/components/ui/CampoData";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { RadioGroup } from "@/components/ui/RadioGroup";
@@ -360,13 +361,13 @@ export function ConciliacaoFinanceiro({ empresaId, agencias, podeAgir }: Props) 
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4" aria-labelledby={`${base}-titulo`}>
         {/* O que a conciliação compara foi para o artigo de ajuda (17/11/2026, melhoria-707). */}
-        <h2 id={`${base}-titulo`} className="text-base font-semibold">
+        <h2 id={`${base}-titulo`} className="text-section font-semibold">
           Conciliação do financeiro
         </h2>
 
         {analise ? (
           <div className="flex flex-col gap-2 rounded-md bg-surface-2 p-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0 text-sm">
+            <div className="min-w-0 text-ui">
               <p className="break-words font-medium">{analise.titulo}</p>
               <p className="text-fg-muted break-words">
                 {analise.contaBancaria} · {dataBr(analise.periodoInicio)} a {dataBr(analise.periodoFim)}
@@ -389,7 +390,8 @@ export function ConciliacaoFinanceiro({ empresaId, agencias, podeAgir }: Props) 
                 <CampoData id={`${base}-fim`} value={fim} min={inicio || undefined} onChange={setFim} disabled={ocupado} required />
               </CampoForm>
             </div>
-            <p className="text-micro text-fg-muted">Conta e período são obrigatórios: o período não é presumido pelo arquivo.</p>
+            {/* "Conta e período são obrigatórios" saiu (Menos texto, MEL-978): os três campos já vêm marcados
+                como obrigatórios, e o "o período não é presumido pelo arquivo" foi para o artigo de ajuda. */}
           </div>
         ) : (
           <Aviso tom="info">Abrir uma análise e registrar conferências é de quem opera o Contábil Core. Abra uma análise salva para consultar.</Aviso>
@@ -425,7 +427,7 @@ export function ConciliacaoFinanceiro({ empresaId, agencias, podeAgir }: Props) 
                     type="file"
                     multiple={documentoBase === "FINANCEIRO"}
                     accept={ACEITA_PLANILHA_OU_PDF}
-                    className="block w-full text-sm"
+                    className="block w-full text-ui"
                     disabled={ocupado}
                     onChange={(e) => {
                       setArquivos(Array.from(e.target.files ?? []));
@@ -475,7 +477,7 @@ export function ConciliacaoFinanceiro({ empresaId, agencias, podeAgir }: Props) 
                       id={`${base}-origem`}
                       type="file"
                       accept={origem === "RAZAO" ? ACEITA_PLANILHA_OU_PDF : ACEITA_PLANILHA}
-                      className="block w-full text-sm"
+                      className="block w-full text-ui"
                       disabled={ocupado}
                       onChange={(e) => {
                         setArquivoDaOrigem(e.target.files?.[0] ?? null);
@@ -528,7 +530,7 @@ export function ConciliacaoFinanceiro({ empresaId, agencias, podeAgir }: Props) 
             )}
 
             <div className="rounded-md border border-border p-3">
-              <Accordion classeDoCabecalho="text-sm font-medium" titulo="Opções e orientações">
+              <Accordion classeDoCabecalho="text-label font-medium" titulo="Opções e orientações">
                 <div className="mt-3 flex flex-col gap-2 text-micro text-fg-muted">
                   {!analise && (
                     <CampoForm label="Nome da análise (opcional)" htmlFor={`${base}-nome`}>
@@ -552,10 +554,10 @@ export function ConciliacaoFinanceiro({ empresaId, agencias, podeAgir }: Props) 
 
         {analise && (
           <div className="rounded-md border border-border p-3">
-            <Accordion classeDoCabecalho="text-sm font-medium" titulo={`Arquivos da análise (${analise.fontes.length})`}>
+            <Accordion classeDoCabecalho="text-label font-medium" titulo={`Arquivos da análise (${analise.fontes.length})`}>
               <ul className="mt-3 flex flex-col gap-2">
                 {analise.fontes.map((f) => (
-                  <li key={f.id} className="flex flex-col gap-2 rounded-md border border-border p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+                  <li key={f.id} className="flex flex-col gap-2 rounded-md border border-border p-3 text-ui sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <p className="flex flex-wrap items-center gap-2 break-words">
                         <Selo tom="neutro">{NOMES_DAS_FONTES[f.tipo]}</Selo>
@@ -644,12 +646,12 @@ export function ConciliacaoFinanceiro({ empresaId, agencias, podeAgir }: Props) 
       {!analise && (
         <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4" aria-labelledby={`${base}-salvas`}>
           <div>
-            <h2 id={`${base}-salvas`} className="flex items-center gap-2 text-base font-semibold">
+            <h2 id={`${base}-salvas`} className="flex items-center gap-2 text-section font-semibold">
               <FolderOpen size={16} aria-hidden /> Análises salvas
             </h2>
-            <p className="text-sm text-fg-muted">Reabra uma conferência anterior desta empresa, sem reenviar os arquivos.</p>
+            <p className="text-ui text-fg-muted">Reabra uma conferência anterior desta empresa, sem reenviar os arquivos.</p>
           </div>
-          {lista.carregando && !dados && <p className="text-sm text-fg-muted">Carregando as análises…</p>}
+          {lista.carregando && !dados && <p className="text-ui text-fg-muted">Carregando as análises…</p>}
           {lista.erro && (
             <div className="flex flex-wrap items-center gap-2">
               <Aviso>Não deu para consultar as análises salvas. {lista.erro}</Aviso>
@@ -658,7 +660,7 @@ export function ConciliacaoFinanceiro({ empresaId, agencias, podeAgir }: Props) 
               </Button>
             </div>
           )}
-          {dados && dados.itens.length === 0 && <p className="text-sm text-fg-muted">Nenhuma análise salva para esta empresa.</p>}
+          {dados && dados.itens.length === 0 && <p className="text-ui text-fg-muted">Nenhuma análise salva para esta empresa.</p>}
           {dados && dados.itens.length > 0 && (
             <ul className="flex flex-col gap-2" aria-busy={lista.carregando}>
               {dados.itens.map((item) => (
@@ -763,7 +765,7 @@ function AnaliseSalva({
   const bloqueado = ocupado || salvando;
   return (
     <li className="flex flex-col gap-2 rounded-md border border-border p-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0 text-sm">
+      <div className="min-w-0 text-ui">
         <p className="break-words font-medium">{nome}</p>
         <p className="text-micro text-fg-muted break-words">
           {item.contaBancaria} · {dataBr(item.periodoInicio)} a {dataBr(item.periodoFim)}
@@ -802,18 +804,11 @@ function AnaliseSalva({
             void confirmar();
           }}
         >
-          <p className="text-sm text-fg-muted">Muda só o nome. Banco, período, arquivos e conferências ficam como estão; para corrigir uma conferência, desfaça-a com o motivo.</p>
+          <p className="text-ui text-fg-muted">Muda só o nome. Banco, período, arquivos e conferências ficam como estão; para corrigir uma conferência, desfaça-a com o motivo.</p>
           <CampoForm label="Nome" htmlFor={`${base}-nome`} required error={erro ?? undefined}>
             <Input id={`${base}-nome`} value={titulo} maxLength={200} disabled={salvando} autoFocus onChange={(e) => setTitulo(e.target.value)} />
           </CampoForm>
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="secondary" disabled={salvando} onClick={() => setModo(null)}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={!titulo.trim()} loading={salvando} loadingLabel="Salvando…">
-              Salvar nome
-            </Button>
-          </div>
+          <FormFooter pending={salvando} submitLabel="Salvar nome" submitDisabled={!titulo.trim()} onCancel={() => setModo(null)} />
         </form>
       </Modal>
 
@@ -829,7 +824,7 @@ function AnaliseSalva({
         onConfirm={() => void confirmar()}
         onCancel={() => setModo(null)}
       >
-        <p className="text-sm break-words font-medium">{nome}</p>
+        <p className="text-ui break-words font-medium">{nome}</p>
       </ConfirmDialog>
     </li>
   );
