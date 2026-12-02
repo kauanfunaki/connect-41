@@ -6,8 +6,8 @@
 // seguidos (decisão 15 do Kauan, Ajustes Gerais 7B, 02/12/2026):
 //   - dia de trabalho = segunda a sexta (a jornada do escritório), fora os
 //     feriados do escritório (os nacionais e os de /admin/feriados);
-//   - sábado, domingo e feriado não quebram e também não contam, mesmo que a
-//     pessoa faça o desafio nesse dia;
+//   - sábado, domingo e feriado não quebram; feito nesse dia, soma (resposta
+//     do Kauan às perguntas do 7B, 02/12/2026: "todas pela recomendação");
 //   - um dia de trabalho perdido por semana é perdoado ("uma folga por
 //     semana"; a semana vai de segunda a domingo, como a ISO);
 //   - o segundo dia de trabalho perdido na mesma semana zera;
@@ -57,13 +57,13 @@ export function sequenciaDeDias(feitos: Iterable<string>, hoje: string, feriados
   // sequência zera: a semana teve a sua folga.
   let folga: string | null = null;
   for (let d = primeiro; d <= hoje; d = somarDias(d, 1)) {
-    if (!ehDiaDeTrabalho(d, feriados)) continue;
     if (dias.has(d)) {
       atual++;
       if (atual > maior) maior = atual;
       continue;
     }
-    if (d === hoje || atual === 0) continue;
+    // Fim de semana e feriado sem o desafio não quebram nem gastam a folga.
+    if (!ehDiaDeTrabalho(d, feriados) || d === hoje || atual === 0) continue;
     const semana = segundaDaSemana(d);
     if (folga === semana) atual = 0;
     else folga = semana;
@@ -83,7 +83,8 @@ export const SEMANAS_DO_QUADRO = 3;
 /**
  * O quadro da sequência no Início (7B): as últimas semanas, de segunda a sexta
  * (a jornada do escritório), com o que aconteceu em cada dia. O feriado
- * aparece como feriado mesmo que a pessoa tenha feito o desafio: ele não conta.
+ * aparece como feito quando a pessoa fez o desafio nele (ele soma); senão, como
+ * feriado.
  */
 export function quadroDaSequencia(
   feitos: Iterable<string>,
@@ -102,9 +103,9 @@ export function quadroDaSequencia(
         const dia = somarDias(segunda, j);
         const feriado = feriados.get(dia) ?? null;
         const estado: EstadoDoDia =
-          feriado !== null ? "feriado"
+          dia <= hoje && dias.has(dia) ? "feito"
+          : feriado !== null ? "feriado"
           : dia > hoje ? "vazio"
-          : dias.has(dia) ? "feito"
           : dia === hoje ? "hoje"
           : dia < primeiro ? "vazio"
           : "perdido";

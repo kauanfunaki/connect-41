@@ -11,7 +11,7 @@ import { NIVEIS, TESTES, type Nivel, type Teste } from "./regras";
 
 export type EntradaDoProximoPasso = {
   podeFazer: boolean;
-  /** `contaHoje`: hoje é dia de trabalho do escritório (no fim de semana e no feriado, o desafio não conta). */
+  /** `contaHoje`: hoje é dia de trabalho do escritório (no fim de semana e no feriado, o desafio é opcional: soma se feito, não quebra se não; por isso não é o próximo passo sugerido). */
   desafio: { disponivel: boolean; usadoHoje: boolean; contaHoje: boolean };
   testes: Record<Teste, { usadosHoje: readonly Nivel[]; melhor: { nivel: Nivel } | null; posicao: number | null; participantes: number }>;
   /** Há texto ou questão ativa no nível (números e atalhos sempre têm). */
