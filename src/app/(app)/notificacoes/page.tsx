@@ -35,10 +35,9 @@ export default async function NotificacoesPage({
 
   return (
     <PageContainer>
-      <PageHeader
-        title="Notificações"
-        subtitle={contagens.todas > 0 ? `${contagens.todas} não lida${contagens.todas !== 1 ? "s" : ""}` : "Tudo em dia"}
-      />
+      {/* Sem o "X não lidas" no subtítulo (02/12/2026, melhoria-943): a mesma
+          conta já está na aba "Todas", logo acima da lista. */}
+      <PageHeader title="Notificações" />
       <CentralDeNotificacoes
         // Filtro novo, lista nova: a seleção e o "carregar mais" não atravessam abas.
         // O atalho das preferências entra na chave para abrir mesmo já estando aqui.

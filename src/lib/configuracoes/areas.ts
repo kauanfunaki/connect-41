@@ -39,8 +39,8 @@ export type TelaDeConfiguracao = {
   /**
    * O endereço que acende o item no menu e dá a área da trilha — vale também
    * para as telas de dentro (`/admin/usuarios/novo`). Sem `rota`, o item é um
-   * atalho para um trecho de outra tela (o "Horário da Agenda" mora na tela
-   * Empresa) e não acende sozinho.
+   * atalho para um trecho de outra tela (o "Horário da Agenda" mora em Setores
+   * e módulos) e não acende sozinho.
    */
   rota?: string;
   /** A aba (`?aba=`) que distingue duas telas na mesma rota — o Portal tem Acessos e Telas liberadas. */
@@ -70,17 +70,12 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
     telas: [
       {
         chave: "tenant",
-        rotulo: "Dados e e-mail de envio",
-        descricao: "Nome e CNPJ do escritório e o e-mail que envia documentos aos clientes.",
+        // 02/12/2026 (MEL-944): o e-mail de envio foi para Integrações e o
+        // Horário da Agenda para Setores e módulos.
+        rotulo: "Dados do escritório",
+        descricao: "Nome e CNPJ do escritório, a aparência do portal e o contabilista responsável.",
         href: "/admin/tenant",
         rota: "/admin/tenant",
-        acesso: "admin",
-      },
-      {
-        chave: "agenda",
-        rotulo: "Horário da Agenda",
-        descricao: "As horas que a Agenda mostra para todo o escritório.",
-        href: "/admin/tenant#horario-da-agenda",
         acesso: "admin",
       },
       {
@@ -129,6 +124,15 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         descricao: "Cada setor com os módulos que opera, as telas do menu Geral e as pessoas.",
         href: "/admin/setores",
         rota: "/admin/setores",
+        acesso: "admin",
+      },
+      {
+        // Atalho para o trecho da Agenda em Setores e módulos (02/12/2026,
+        // MEL-944): saiu da tela Empresa, a configuração da Agenda fica junta.
+        chave: "agenda",
+        rotulo: "Horário da Agenda",
+        descricao: "As horas que a Agenda mostra para todo o escritório.",
+        href: "/admin/setores#horario-da-agenda",
         acesso: "admin",
       },
       // Campos customizados e Tags saíram daqui em 02/12/2026 (MEL-945): os
@@ -250,9 +254,10 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         rotulo: "Integrações",
         // O cartão dizia só "Google Meet / Microsoft Teams" (achado de 14/10);
         // a tela tem Serpro, Omie, IA e a conta das reuniões. O Chatwoot saiu
-        // da tela em 02/12/2026 (MEL-945), e com ele do cartão; o WhatsApp
-        // do escritório entra, que é o canal que ficou.
-        descricao: "Serpro, Omie, WhatsApp do escritório, a chave da IA e a conta Google ou Microsoft das reuniões.",
+        // da tela em 02/12/2026 (MEL-945); o WhatsApp do escritório entra, que
+        // é o canal que ficou. O e-mail de envio (SMTP) entrou como bloco no
+        // mesmo dia (MEL-944).
+        descricao: "Serpro, Omie, WhatsApp do escritório, a chave da IA, o e-mail de envio e a conta Google ou Microsoft das reuniões.",
         descricaoDoGestor: "A conta Google ou Microsoft usada nas reuniões.",
         href: "/admin/integracoes",
         rota: "/admin/integracoes",

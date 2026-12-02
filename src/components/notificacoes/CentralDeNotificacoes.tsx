@@ -174,8 +174,11 @@ export function CentralDeNotificacoes({
             irPara({ q: String(new FormData(e.currentTarget).get("q") ?? "") });
           }}
         >
-          {/* A caixa de busca do Connect, com o "limpar" próprio (15/10/2026). */}
+          {/* A caixa de busca do Connect, com o "limpar" próprio (15/10/2026).
+              Compacta como as outras buscas de barra (02/12/2026): em 16px a
+              letra destoava do resto da tela. */}
           <CampoDeBusca
+            compact
             name="q"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}

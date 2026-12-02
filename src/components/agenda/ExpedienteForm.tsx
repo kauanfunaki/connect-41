@@ -38,7 +38,7 @@ function resumo(e: Expediente): string {
 
 /**
  * Horário da grade de dia e de semana da Agenda (05/10/2026) — o mesmo
- * formulário no escritório (/admin/tenant) e na pessoa (/configuracoes).
+ * formulário no escritório (/admin/setores, desde 02/12/2026) e na pessoa (/configuracoes).
  * Horas cheias, de 4 a 24 horas, podendo passar da meia-noite; a regra é a de
  * src/lib/agendaExpediente.ts, que o servidor confere de novo.
  */

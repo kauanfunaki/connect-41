@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { UsuarioState } from "@/app/(app)/admin/usuarios/actions";
 import type { UserRole } from "@/generated/prisma/enums";
 import { AlinhadoAoCampo, CampoForm } from "@/components/ui/CampoForm";
@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/Select";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { SeletorDeSetores } from "@/components/ui/SeletorDeSetores";
 import { Aviso } from "@/components/ui/Aviso";
+import { Button } from "@/components/ui/Button";
 
 export type UsuarioDefaultValues = {
   id?: string;
@@ -41,6 +42,10 @@ type Props = {
 export function UsuarioForm({ action, cancelHref, roleOptions, sectorOptions, defaultValues, isSelf, extras }: Props) {
   const [state, formAction, isPending] = useActionState(action, null);
   const isEdit = Boolean(defaultValues?.id);
+  // MEL-944 (02/12/2026): na edição a senha só abre no "Trocar senha" — o campo
+  // vazio com "Deixe em branco…" parecia pedir uma senha nova. Fechado, o campo
+  // nem vai no FormData e o servidor mantém a atual (senha vazia = mantém).
+  const [trocandoSenha, setTrocandoSenha] = useState(false);
   // Campos <select>/<input> com `disabled` não são enviados no FormData — quando o próprio
   // usuário está editando seu registro, travamos as opções (papel único, ativo forçado) em
   // vez de desabilitar, para o valor continuar sendo submetido e bater com a regra do servidor.
@@ -86,16 +91,46 @@ export function UsuarioForm({ action, cancelHref, roleOptions, sectorOptions, de
                 placeholder="nome@41contabil.com.br"
               />
             </CampoForm>
-            <CampoForm label={isEdit ? "Nova senha" : "Senha"} htmlFor="password" required={!isEdit}>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                required={!isEdit}
-                minLength={8}
-                placeholder={isEdit ? "Deixe em branco para manter a atual" : "Mínimo 8 caracteres"}
-              />
-            </CampoForm>
+            {!isEdit ? (
+              <CampoForm label="Senha" htmlFor="password" required>
+                <Input
+                  id="password"
+                  name="password"
+                  type="password"
+                  required
+                  minLength={8}
+                  placeholder="Mínimo 8 caracteres"
+                />
+              </CampoForm>
+            ) : trocandoSenha ? (
+              <CampoForm
+                label="Nova senha"
+                htmlFor="password"
+                required
+                acao={
+                  <Button variant="linkMuted" onClick={() => setTrocandoSenha(false)}>
+                    Manter a atual
+                  </Button>
+                }
+              >
+                <Input
+                  id="password"
+                  name="password"
+                  type="password"
+                  required
+                  minLength={8}
+                  autoFocus
+                  autoComplete="new-password"
+                  placeholder="Mínimo 8 caracteres"
+                />
+              </CampoForm>
+            ) : (
+              <AlinhadoAoCampo>
+                <Button variant="secondary" onClick={() => setTrocandoSenha(true)}>
+                  Trocar senha
+                </Button>
+              </AlinhadoAoCampo>
+            )}
           </FieldGrid>
         </FormSection>
 

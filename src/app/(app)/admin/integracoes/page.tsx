@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { notFound } from "next/navigation";
-import { Activity, Building2, FileStack, FlaskConical, GitBranch, MessageSquareText, ShieldCheck, Sparkles, Video } from "lucide-react";
+import { Activity, Building2, FileStack, FlaskConical, GitBranch, Mail, MessageSquareText, ShieldCheck, Sparkles, Video } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { canManageMeetings } from "@/lib/integrations/oauth";
@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/Card";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { DisconnectButton } from "@/components/admin/DisconnectButton";
 import { AiConfigForm } from "@/components/admin/AiConfigForm";
+import { SmtpConfigForm } from "@/components/admin/SmtpConfigForm";
 import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
 import { CatalogoDeIntegracoes, type BlocoDeIntegracao, type EstadoDaIntegracao } from "@/components/admin/CatalogoDeIntegracoes";
 import { ConfiguracaoDaIntegracao, SAUDE_LABEL, SAUDE_VARIANTE } from "@/components/admin/ConfiguracaoDaIntegracao";
@@ -79,8 +80,8 @@ function situacaoDoCatalogo(i: IntegracaoNaTela): { selo: { tom: TomDoSelo; rotu
  * o teste) era duas seções; o Omie por empresa, as reuniões e a chave de
  * IA viram blocos como os outros. O filtro do topo separa as ligadas e as com
  * problema; "Configurar" abre o painel ao lado (2B), no endereço
- * (`?integracao=<chave>`). O setor aparece pelo nome. O e-mail de envio continua
- * na tela Empresa.
+ * (`?integracao=<chave>`). O setor aparece pelo nome. O e-mail de envio (SMTP)
+ * é um bloco daqui desde 02/12/2026 (MEL-944); antes ficava na tela Empresa.
  *
  * Quem não administra o escritório (o coordenador) vê só as reuniões, que são
  * da conta pessoal de cada um.
@@ -128,7 +129,7 @@ export default async function IntegracoesPage({
   const podeGerirGithub = await podeNoModulo(ctx, GITHUB_MODULE, "gerir");
   const verGithub = ehSuperAdmin && podeGerirGithub;
   const github = verGithub ? await integrationView(ctx.tenantId).catch(() => null) : null;
-  const [integracoes, contasOmie, empresasParaOmie, serpro, aiConfig, { labels: nomesDosSetores }, credencialOps] = podeConfigurar
+  const [integracoes, contasOmie, empresasParaOmie, serpro, aiConfig, { labels: nomesDosSetores }, credencialOps, smtpConfig] = podeConfigurar
     ? await Promise.all([
         listarIntegracoes(ctx.tenantId!, agora),
         listarContasOmie(ctx.tenantId!, agora),
@@ -137,8 +138,12 @@ export default async function IntegracoesPage({
         prisma.tenantAiConfig.findUnique({ where: { tenantId: ctx.tenantId } }),
         getSectorMaps(ctx.tenantId),
         verOps ? prisma.opsApiCredential.findUnique({ where: { tenantId: ctx.tenantId }, select: { tokenHash: true, version: true } }) : Promise.resolve(null),
+        prisma.tenantSmtpConfig.findUnique({
+          where: { tenantId: ctx.tenantId },
+          select: { host: true, port: true, secure: true, username: true, fromName: true, fromEmail: true },
+        }),
       ])
-    : [[], [], [], null, null, { labels: {} as Record<string, string> }, null];
+    : [[], [], [], null, null, { labels: {} as Record<string, string> }, null, null];
   const chavesOps = verOps ? await listarChavesOps(ctx.tenantId!) : [];
   const temChaveOps = Boolean(credencialOps?.tokenHash) || chavesOps.some(c => c.hasToken);
   const prontidaoSerpro = serpro ? prontidaoDoSerpro(serpro) : null;
@@ -197,6 +202,18 @@ export default async function IntegracoesPage({
       selo: aiConfig ? { tom: "sucesso", rotulo: aiConfig.provider === "OPENAI" ? "OpenAI" : "Anthropic" } : { tom: "neutro", rotulo: "Sem chave" },
       estado: aiConfig ? "ligada" : "desligada",
       detalhe: aiConfig ? `Modelo ${aiConfig.model}` : "Sem chave, a IA fica desligada.",
+    });
+
+    // O e-mail de envio (02/12/2026, MEL-944): a conta que manda documentos aos
+    // clientes, com prova de recebimento. Veio da tela Empresa, com o mesmo formulário.
+    blocos.push({
+      chave: "smtp",
+      nome: "E-mail de envio (SMTP)",
+      icone: <Mail />,
+      descricao: "A conta que manda documentos aos clientes, com prova de recebimento.",
+      selo: smtpConfig ? { tom: "sucesso", rotulo: "Configurado" } : { tom: "neutro", rotulo: "Não configurado" },
+      estado: smtpConfig ? "ligada" : "desligada",
+      detalhe: smtpConfig ? smtpConfig.fromEmail : "Sem ele, o Connect não envia e-mail.",
     });
 
     if (verOps) blocos.push({
@@ -294,6 +311,8 @@ export default async function IntegracoesPage({
                 defaultValues={aiConfig ? { provider: aiConfig.provider, model: aiConfig.model } : undefined}
               />
             </div>
+          ) : bloco.chave === "smtp" ? (
+            <SmtpConfigForm hasConfig={Boolean(smtpConfig)} defaultValues={smtpConfig ?? undefined} />
           ) : bloco.chave === "omie" ? (
             <ContasOmie contas={contasOmie} empresas={empresasParaOmie} podeDesfazerVirada={ctx.role === "SUPER_ADMIN"} />
           ) : bloco.chave === "github" ? (

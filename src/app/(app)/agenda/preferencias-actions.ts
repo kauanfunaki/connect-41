@@ -12,11 +12,12 @@
 
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
-import { getAuthContext } from "@/lib/auth/context";
+import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
 import { isPrismaMissingTableError } from "@/lib/prismaErrors";
 import type { ActionState } from "@/lib/actionState";
 import { lerVisaoDaAgenda } from "@/lib/agenda";
+import { lerExpediente } from "@/lib/agendaExpediente";
 import { defDaFonte, gravarFontesOcultas, lerFontesOcultas, limparFontes } from "@/lib/fontesDaAgenda";
 import { blocosDoSetor, podeConfigurarOSetor } from "@/lib/meuDia/configuracao";
 import { serializeTaskWidgets, type TaskWidgetKey } from "@/lib/taskWidgets";
@@ -205,4 +206,42 @@ export async function restaurarAgendaDoSetor(sectorCode: string): Promise<Action
   }
   revalidarAsTelas();
   return null;
+}
+
+// ─── Do escritório ──────────────────────────────────────────────────────────
+
+export type ExpedienteState = { error: string } | { success: true } | null;
+
+// Horário padrão da grade da Agenda no escritório (05/10/2026). Vale para quem
+// não definiu um próprio em /configuracoes. A validação é a mesma da tela —
+// src/lib/agendaExpediente.ts —, refeita aqui porque o formulário não é
+// garantia de nada. Veio da tela Empresa em 02/12/2026 (MEL-944): configuração
+// da Agenda fica com a Agenda, em Setores e módulos; a gravação é a mesma.
+export async function salvarExpedienteDoEscritorio(_prev: ExpedienteState, form: FormData): Promise<ExpedienteState> {
+  const ctx = await getAuthContext();
+  if (!ctx.tenantId) return { error: "Não autenticado" };
+  if (!isFullWrite(ctx.role)) return { error: "Sem permissão para editar o horário da Agenda do escritório." };
+
+  const lido = lerExpediente(form.get("inicio"), form.get("fim"));
+  if (!lido.ok) return { error: lido.erro };
+  const { inicio, fim } = lido.expediente;
+
+  try {
+    const prisma = getPrisma();
+    await prisma.tenantAgendaConfig.upsert({
+      where: { tenantId: ctx.tenantId },
+      create: { tenantId: ctx.tenantId, inicioHora: inicio, fimHora: fim },
+      update: { inicioHora: inicio, fimHora: fim },
+    });
+  } catch (err) {
+    console.error("[salvarExpedienteDoEscritorio]", err);
+    return { error: "Erro ao salvar o horário da Agenda." };
+  }
+
+  await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "tenant.agenda.update", entityType: "Tenant", entityId: ctx.tenantId, metadata: { inicio, fim } });
+
+  revalidatePath("/admin/setores");
+  revalidatePath("/agenda");
+  revalidatePath("/configuracoes");
+  return { success: true };
 }

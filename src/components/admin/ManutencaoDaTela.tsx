@@ -3,6 +3,7 @@
 import { useActionState, useId, useState } from "react";
 import { Wrench } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { Modal } from "@/components/ui/Modal";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Textarea } from "@/components/ui/Textarea";
@@ -25,7 +26,7 @@ const SEGUNDOS = Math.round(VALIDADE_MS / 1000);
 
 /**
  * Manutenção de uma tela (13/11/2026), na linha do módulo em Setores e
- * módulos. Fora de manutenção, um botão só ("Manutenção"); em manutenção, os
+ * módulos. Fora de manutenção, um botão só (a chave inglesa); em manutenção, os
  * dois gestos que fazem sentido ali: mudar o aviso e liberar. Colocar abre a
  * janela com o aviso para a equipe e a previsão, os dois opcionais — a pressa
  * de tirar uma tela do ar não pode esperar texto.
@@ -34,6 +35,7 @@ export function ManutencaoDaTela({
   nome,
   gravada,
   disponivel,
+  desligada = false,
   colocar,
   liberar,
 }: {
@@ -41,6 +43,8 @@ export function ManutencaoDaTela({
   gravada: ManutencaoGravada | null;
   /** `false`: falta a migration — o botão explica em vez de abrir a janela. */
   disponivel: boolean;
+  /** A tela está desligada: o botão fica, apagado — desligada, ela já não abre para ninguém. */
+  desligada?: boolean;
   colocar: (dados: { motivo: string; previsao: string }) => Promise<Recusa>;
   liberar: () => Promise<Recusa>;
 }) {
@@ -58,29 +62,30 @@ export function ManutencaoDaTela({
     );
   }
 
+  // 02/12/2026 (melhoria-944): a chave inglesa é o botão fixo de toda linha —
+  // toda tela tem Manutenção, e nem todas têm Mover ou Compartilhar; com texto,
+  // a posição dele mudava de uma linha para outra. Em manutenção, a mesma chave
+  // (acesa) abre o aviso, e "Liberar" vem antes dela.
+  const motivoDoBloqueio = !disponivel ? "falta atualizar o banco (migration)" : desligada ? "ligue a tela antes" : null;
+
   return (
     <>
-      {gravada ? (
-        <>
-          <Button variant="secondary" size="xs" onClick={() => setAberto(true)} className="whitespace-nowrap">
-            Editar aviso
-          </Button>
-          <Button variant="secondary" size="xs" onClick={pedirLiberacao} className="whitespace-nowrap">
-            Liberar
-          </Button>
-        </>
-      ) : (
-        <Button
-          variant="secondary"
-          size="xs"
-          onClick={() => setAberto(true)}
-          disabled={!disponivel}
-          title={disponivel ? undefined : "Falta atualizar o banco (migration) para usar a manutenção."}
-          className="whitespace-nowrap"
-        >
-          <Wrench size={12} /> Manutenção
+      {gravada && (
+        <Button variant="secondary" size="xs" onClick={pedirLiberacao} className="whitespace-nowrap">
+          Liberar
         </Button>
       )}
+      <IconButton
+        variant="framed"
+        size="sm"
+        active={!!gravada}
+        onClick={() => setAberto(true)}
+        disabled={!!motivoDoBloqueio}
+        title={motivoDoBloqueio ? `Manutenção: ${motivoDoBloqueio}` : "Manutenção"}
+        aria-label={gravada ? `Aviso de manutenção de ${nome}` : `Manutenção de ${nome}`}
+      >
+        <Wrench size={14} aria-hidden />
+      </IconButton>
       <Modal open={aberto} onClose={() => setAberto(false)} title={gravada ? `Aviso de manutenção: ${nome}` : `Colocar "${nome}" em manutenção`}>
         {/* Remonta a cada abertura: a janela parte sempre do que está salvo. */}
         {aberto && <FormularioDaManutencao gravada={gravada} colocar={colocar} onFechar={() => setAberto(false)} />}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { CampoForm } from "@/components/ui/CampoForm";
+import { AjudaDoCampo, CampoForm } from "@/components/ui/CampoForm";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Input } from "@/components/ui/Input";
 import { CampoNumero } from "@/components/ui/CampoNumero";
@@ -15,8 +15,7 @@ import type { RescisaoConfig, OrigemCampo } from "@/lib/rescisao/config";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { Card } from "@/components/ui/Card";
-import { SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
-import { CalendarRange, Handshake, HardHat, ListX, Scale } from "lucide-react";
+import { FormFooter } from "@/components/ui/FormFooter";
 
 export type RescisaoConfigState = { error: string } | null;
 
@@ -65,151 +64,141 @@ export function RescisaoConfigForm({ action, valores, origem, nivelEmpresa, canE
     nivelEmpresa && origem ? `Origem: ${ORIGEM_LABEL[origem[campo]]}` : undefined;
 
   return (
-    // Seções em duas colunas (escolha 1B dos Ajustes de 15/10, 20/10/2026): o
-    // título e o que a seção faz à esquerda, o cartão com os campos à direita.
-    // Era um cartão só, na largura toda, com os campos nas pontas. Um salvar
-    // só, no fim, como antes.
-    <form action={formAction}>
+    // MEL-944 (02/12/2026): sai o `SecaoDeConfiguracao` (ícone, título e
+    // parágrafo numa coluna à esquerda) e entra o padrão comum de configuração:
+    // um cartão por bloco, o título dentro com a explicação no "?", os campos
+    // embaixo e o FormFooter no fim. Um salvar só, como antes.
+    <form action={formAction} className="flex flex-col gap-4">
       {state?.error && (
-        <Aviso className="mb-4">{state.error}</Aviso>
+        <Aviso>{state.error}</Aviso>
       )}
 
-      <SecaoDeConfiguracao
+      <BlocoDaRescisao
         titulo="Adicionais"
-        descricao="Os percentuais são fixos em lei — o que varia por empresa é o grau apurado no laudo e a incidência."
-        icone={<HardHat />}
+        dica="Os percentuais são fixos em lei — o que varia por empresa é o grau apurado no laudo e a incidência."
       >
-        <Card className="p-5">
-          <FieldGrid>
-            <CampoForm label="Grau de insalubridade" htmlFor="insalubridadeGrau" helper={heranca("insalubridadeGrau")}>
-              <Select id="insalubridadeGrau" name="insalubridadeGrau" defaultValue={valores.insalubridadeGrau} disabled={!canEdit}>
-                {GRAU_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </Select>
-            </CampoForm>
+        <FieldGrid>
+          <CampoForm label="Grau de insalubridade" htmlFor="insalubridadeGrau" helper={heranca("insalubridadeGrau")}>
+            <Select id="insalubridadeGrau" name="insalubridadeGrau" defaultValue={valores.insalubridadeGrau} disabled={!canEdit}>
+              {GRAU_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </Select>
+          </CampoForm>
 
-            <CampoForm
-              label="Base da insalubridade"
-              htmlFor="insalubridadeBase"
-              helper={heranca("insalubridadeBase")}
-              dica="A Súmula Vinculante 4 do STF deixou o tema em aberto."
-            >
-              <Select id="insalubridadeBase" name="insalubridadeBase" defaultValue={valores.insalubridadeBase} disabled={!canEdit}>
-                {BASE_INSALUBRIDADE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </Select>
-            </CampoForm>
-          </FieldGrid>
+          <CampoForm
+            label="Base da insalubridade"
+            htmlFor="insalubridadeBase"
+            helper={heranca("insalubridadeBase")}
+            dica="A Súmula Vinculante 4 do STF deixou o tema em aberto."
+          >
+            <Select id="insalubridadeBase" name="insalubridadeBase" defaultValue={valores.insalubridadeBase} disabled={!canEdit}>
+              {BASE_INSALUBRIDADE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </Select>
+          </CampoForm>
+        </FieldGrid>
 
-          <div className="mt-4 space-y-2">
-            <Checkbox
-              name="periculosidadeAplica"
-              value="true"
-              defaultChecked={valores.periculosidadeAplica}
-              disabled={!canEdit}
-              label="Aplica periculosidade (30% sobre o salário base)"
-            />
-            <Checkbox
-              name="periculosidadeIntegral"
-              value="true"
-              defaultChecked={valores.periculosidadeIntegral}
-              disabled={!canEdit}
-              label="Periculosidade sobre a remuneração integral — somente eletricitários (Súmula 191 TST)"
-            />
-          </div>
-        </Card>
-      </SecaoDeConfiguracao>
+        <div className="space-y-2">
+          <Checkbox
+            name="periculosidadeAplica"
+            value="true"
+            defaultChecked={valores.periculosidadeAplica}
+            disabled={!canEdit}
+            label="Aplica periculosidade (30% sobre o salário base)"
+          />
+          <Checkbox
+            name="periculosidadeIntegral"
+            value="true"
+            defaultChecked={valores.periculosidadeIntegral}
+            disabled={!canEdit}
+            label="Periculosidade sobre a remuneração integral — somente eletricitários (Súmula 191 TST)"
+          />
+        </div>
+      </BlocoDaRescisao>
 
-      <SecaoDeConfiguracao
+      <BlocoDaRescisao
         titulo="Médias de variáveis"
-        descricao="A janela e o período de onde sai a média das verbas variáveis nas férias e no 13º."
-        icone={<CalendarRange />}
+        dica="A janela e o período de onde sai a média das verbas variáveis nas férias e no 13º."
       >
-        <Card className="p-5">
-          <FieldGrid columns="sm:grid-cols-3">
-            <CampoForm label="Janela" htmlFor="mediaMeses" helper={heranca("mediaMeses")} dica="Entre 3 e 12.">
-              <CampoNumero
-                id="mediaMeses"
-                name="mediaMeses"
-                min={3}
-                max={12}
-                suffix="meses"
-                defaultValue={valores.mediaMeses}
-                disabled={!canEdit}
-              />
-            </CampoForm>
-
-            <CampoForm label="Base das férias" htmlFor="mediaBaseFerias" helper={heranca("mediaBaseFerias")}>
-              <Select id="mediaBaseFerias" name="mediaBaseFerias" defaultValue={valores.mediaBaseFerias} disabled={!canEdit}>
-                {MEDIA_BASE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </Select>
-            </CampoForm>
-
-            <CampoForm label="Base do 13º" htmlFor="mediaBaseDecimoTerceiro" helper={heranca("mediaBaseDecimoTerceiro")}>
-              <Select
-                id="mediaBaseDecimoTerceiro"
-                name="mediaBaseDecimoTerceiro"
-                defaultValue={valores.mediaBaseDecimoTerceiro}
-                disabled={!canEdit}
-              >
-                {MEDIA_BASE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </Select>
-            </CampoForm>
-          </FieldGrid>
-        </Card>
-      </SecaoDeConfiguracao>
-
-      <SecaoDeConfiguracao
-        titulo="Conferência"
-        descricao="Quanto de diferença o cálculo aceita antes de acusar divergência no TRCT, e como o 1/3 vem."
-        icone={<Scale />}
-      >
-        <Card className="p-5">
-          {/* Um campo só, de percentual: na coluna de um terço, a mesma das
-              médias acima — era meia tela para um número de até 5. */}
-          <FieldGrid columns="sm:grid-cols-3">
-            <CampoForm
-              label="Tolerância de divergência"
-              htmlFor="toleranciaPct"
-              helper={heranca("toleranciaPct")}
-              dica="Máximo 5% — acima disso divergências reais deixariam de acender."
-            >
-              <Input
-                id="toleranciaPct"
-                name="toleranciaPct"
-                type="number"
-                step="0.1"
-                min={0}
-                max={5}
-                suffix="%"
-                defaultValue={valores.toleranciaPct}
-                disabled={!canEdit}
-              />
-            </CampoForm>
-          </FieldGrid>
-
-          <div className="mt-4">
-            <Checkbox
-              name="tercoApresentadoSeparado"
-              value="true"
-              defaultChecked={valores.tercoApresentadoSeparado}
+        <FieldGrid columns="sm:grid-cols-3">
+          <CampoForm label="Janela" htmlFor="mediaMeses" helper={heranca("mediaMeses")} dica="Entre 3 e 12.">
+            <CampoNumero
+              id="mediaMeses"
+              name="mediaMeses"
+              min={3}
+              max={12}
+              suffix="meses"
+              defaultValue={valores.mediaMeses}
               disabled={!canEdit}
-              label="A contabilidade apresenta o 1/3 constitucional como item separado"
             />
-          </div>
-        </Card>
-      </SecaoDeConfiguracao>
+          </CampoForm>
 
-      <SecaoDeConfiguracao
+          <CampoForm label="Base das férias" htmlFor="mediaBaseFerias" helper={heranca("mediaBaseFerias")}>
+            <Select id="mediaBaseFerias" name="mediaBaseFerias" defaultValue={valores.mediaBaseFerias} disabled={!canEdit}>
+              {MEDIA_BASE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </Select>
+          </CampoForm>
+
+          <CampoForm label="Base do 13º" htmlFor="mediaBaseDecimoTerceiro" helper={heranca("mediaBaseDecimoTerceiro")}>
+            <Select
+              id="mediaBaseDecimoTerceiro"
+              name="mediaBaseDecimoTerceiro"
+              defaultValue={valores.mediaBaseDecimoTerceiro}
+              disabled={!canEdit}
+            >
+              {MEDIA_BASE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </Select>
+          </CampoForm>
+        </FieldGrid>
+      </BlocoDaRescisao>
+
+      <BlocoDaRescisao
+        titulo="Conferência"
+        dica="Quanto de diferença o cálculo aceita antes de acusar divergência no TRCT, e como o 1/3 vem."
+      >
+        {/* Um campo só, de percentual: na coluna de um terço, a mesma das
+            médias acima — era meia tela para um número de até 5. */}
+        <FieldGrid columns="sm:grid-cols-3">
+          <CampoForm
+            label="Tolerância de divergência"
+            htmlFor="toleranciaPct"
+            helper={heranca("toleranciaPct")}
+            dica="Máximo 5% — acima disso divergências reais deixariam de acender."
+          >
+            <Input
+              id="toleranciaPct"
+              name="toleranciaPct"
+              type="number"
+              step="0.1"
+              min={0}
+              max={5}
+              suffix="%"
+              defaultValue={valores.toleranciaPct}
+              disabled={!canEdit}
+            />
+          </CampoForm>
+        </FieldGrid>
+
+        <div>
+          <Checkbox
+            name="tercoApresentadoSeparado"
+            value="true"
+            defaultChecked={valores.tercoApresentadoSeparado}
+            disabled={!canEdit}
+            label="A contabilidade apresenta o 1/3 constitucional como item separado"
+          />
+        </div>
+      </BlocoDaRescisao>
+
+      <BlocoDaRescisao
         titulo="Verbas não praticadas"
-        descricao="Marcadas aqui deixam de entrar no total — mas continuam aparecendo na conferência com o valor que teriam, pra ninguém esconder verba devida sem querer."
-        icone={<ListX />}
+        dica="Marcadas aqui deixam de entrar no total — mas continuam aparecendo na conferência com o valor que teriam, pra ninguém esconder verba devida sem querer."
       >
         {/* A chave remonta o bloco quando o que está gravado muda (depois de
             salvar), para a marcação partir do valor novo. */}
@@ -218,48 +207,45 @@ export function RescisaoConfigForm({ action, valores, origem, nivelEmpresa, canE
           iniciais={valores.verbasDesabilitadas}
           canEdit={canEdit}
         />
-      </SecaoDeConfiguracao>
+      </BlocoDaRescisao>
 
-      <SecaoDeConfiguracao
+      <BlocoDaRescisao
         titulo="Convenção coletiva"
-        descricao={
-          <>
-            Texto de orientação exibido ao conferente — <strong>não é regra executável</strong>. O motor não interpreta
-            cláusula de CCT.
-          </>
-        }
-        icone={<Handshake />}
+        dica="Texto de orientação exibido ao conferente — não é regra executável. O motor não interpreta cláusula de CCT."
       >
-        <Card className="p-5 space-y-4">
-          <CampoForm label="Sindicato / CCT" htmlFor="cctNome" helper={heranca("cctNome")}>
-            <Input id="cctNome" name="cctNome" type="text" defaultValue={valores.cctNome ?? ""} maxLength={180} disabled={!canEdit} />
-          </CampoForm>
-          <CampoForm label="Observações da CCT" htmlFor="cctObservacoes" helper={heranca("cctObservacoes")}>
-            <Textarea
-              id="cctObservacoes"
-              name="cctObservacoes"
-              rows={3}
-              defaultValue={valores.cctObservacoes ?? ""}
-              disabled={!canEdit}
-              placeholder="Ex: piso da categoria, adicionais previstos, prazos específicos…"
-            />
-          </CampoForm>
-        </Card>
-      </SecaoDeConfiguracao>
+        <CampoForm label="Sindicato / CCT" htmlFor="cctNome" helper={heranca("cctNome")}>
+          <Input id="cctNome" name="cctNome" type="text" defaultValue={valores.cctNome ?? ""} maxLength={180} disabled={!canEdit} />
+        </CampoForm>
+        <CampoForm label="Observações da CCT" htmlFor="cctObservacoes" helper={heranca("cctObservacoes")}>
+          <Textarea
+            id="cctObservacoes"
+            name="cctObservacoes"
+            rows={3}
+            defaultValue={valores.cctObservacoes ?? ""}
+            disabled={!canEdit}
+            placeholder="Ex: piso da categoria, adicionais previstos, prazos específicos…"
+          />
+        </CampoForm>
+      </BlocoDaRescisao>
 
-      {canEdit && (
-        <div className="flex items-center justify-end gap-3 pt-5 border-t border-border">
-          <Button
-            variant="primary"
-            size="md"
-            type="submit"
-            disabled={isPending}
-          >
-            {isPending ? "Salvando…" : "Salvar configuração"}
-          </Button>
-        </div>
-      )}
+      {canEdit && <FormFooter pending={isPending} submitLabel="Salvar configuração" />}
     </form>
+  );
+}
+
+/**
+ * Um bloco da configuração (MEL-944, 02/12/2026): o cartão com o título dentro
+ * e o que o bloco faz no "?" — no lugar do parágrafo ao lado.
+ */
+function BlocoDaRescisao({ titulo, dica, children }: { titulo: string; dica: string; children: React.ReactNode }) {
+  return (
+    <Card as="section" className="p-5 flex flex-col gap-4">
+      <div className="flex items-center gap-1.5">
+        <h2 className="text-card-title font-semibold text-fg">{titulo}</h2>
+        <AjudaDoCampo texto={dica} rotulo={titulo} />
+      </div>
+      {children}
+    </Card>
   );
 }
 

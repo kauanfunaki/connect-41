@@ -15,7 +15,8 @@ import { CHAVES_DO_GERAL, GRUPOS_DO_GERAL } from "@/lib/organizarMenu";
 //
 // Desde 09/11/2026 dá para organizar no próprio menu lateral, que conhece o
 // setor pelo código (as funções `...PeloCodigo`), e esconder telas do menu
-// (`ocultas`). Admin › Setores segue usando o id.
+// (`ocultas`). Admin › Setores segue usando o id. 02/12/2026 (melhoria-944):
+// o organizador da lateral saiu, e as `...PeloCodigo` ficaram sem tela.
 
 const SO_SUPER_ADMIN = "Só o Super Admin organiza o menu dos setores.";
 const GRUPOS = new Set<string>(ORDEM_DOS_GRUPOS);

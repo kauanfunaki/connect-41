@@ -87,7 +87,7 @@ export function AvisoPorEmail({ ligado, emails, smtp, comCertidoes }: Props) {
 
           {!smtp && (
             <Aviso tom="atencao">
-              O escritório não tem SMTP configurado: nada sai até um administrador configurar em Configurações › Empresa.
+              O escritório não tem SMTP configurado: nada sai até um administrador configurar em Configurações › Integrações.
             </Aviso>
           )}
           {estado && "error" in estado && <Aviso>{estado.error}</Aviso>}

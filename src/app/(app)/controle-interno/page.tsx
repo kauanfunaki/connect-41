@@ -25,7 +25,13 @@ export const dynamic = "force-dynamic";
 
 export default async function ControleInternoPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { ctx } = await abrirTelaDoModulo(MODULO_TECH_INTERNO);
-  const params = await searchParams, filtros = lerFiltros(params);
+  const params = await searchParams;
+  // Abre nos itens da pessoa logada (02/12/2026, melhoria-943): sem o
+  // parâmetro vale "Comigo", e "todos" tira o filtro. Fica aqui, e não no
+  // `lerFiltros`, que a API e o MCP também usam com o "sem filtro" de sempre.
+  const filtros = lerFiltros(
+    params.responsavel === undefined ? { ...params, responsavel: "me" } : params.responsavel === "todos" ? { ...params, responsavel: undefined } : params
+  );
   // A Agenda do controle interno saiu (lote C de 03/11/2026): os prazos dos
   // itens estão na Agenda geral, filtrada no setor do Tech.
   const setorDoTech = (await setoresDoModulo(ctx.tenantId!, MODULO_TECH_INTERNO))?.[0] ?? "tech";
@@ -70,7 +76,7 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
       { chave: "tipo", rotulo: "Tipo", opcoes: Object.entries(TIPOS).map(([value, label]) => ({ value, label })) },
       { chave: "prioridade", rotulo: "Prioridade", opcoes: PRIORIDADES.map((label, i) => ({ value: String(i), label })) },
       { chave: "sistema", rotulo: "Sistema", opcoes: [{ value: "NONE", label: "Sem sistema" }, { value: "NEW", label: "Novo sistema" }, ...opcoes.sistemas.map(s => ({ value: s.chave, label: `${s.nome}${s.ativo ? "" : " (inativo)"}` }))] },
-      { chave: "responsavel", rotulo: "Responsável", opcoes: [{ value: "me", label: "Comigo" }, { value: "none", label: "Sem responsável" }, ...opcoes.users.map(u => ({ value: u.id, label: u.name }))] },
+      { chave: "responsavel", rotulo: "Responsável", vazioLabel: "Comigo", opcoes: [{ value: "todos", label: "Todos" }, { value: "none", label: "Sem responsável" }, ...opcoes.users.map(u => ({ value: u.id, label: u.name }))] },
       { chave: "atrasados", rotulo: "Prazo", vazioLabel: "Todos", opcoes: [{ value: "1", label: "Atrasados" }] },
     ]} />}>
       {view === "kanban" ? <div className="min-h-0 flex-1 rounded-lg border border-border bg-surface"><VisoesTech today={hoje} canEdit={podeEditar} totais={lista.porSituacao ?? {}} verTodos={verTodos} items={lista.items.map(item => ({ id: item.id, endereco: enderecoDoItem(item), title: item.title, type: item.type, status: item.status, priority: item.priority, version: item.version, dueDate: item.dueDate?.toISOString().slice(0, 10) ?? null, assignee: item.assignee?.name ?? null, system: nomeSistema(item), prUrl: item.prUrl, commitSha: item.commitSha }))} /></div> : !lista.items.length ? <EmptyState icon={<ClipboardList />} title="Nenhum item neste recorte" description="Cadastre uma pendência ou ajuste os filtros para encontrar outros itens." /> : <>

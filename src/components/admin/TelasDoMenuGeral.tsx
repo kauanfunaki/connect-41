@@ -4,17 +4,20 @@ import { useState, useTransition } from "react";
 import { Switch } from "@/components/ui/Switch";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
+import { Selo } from "@/components/ui/Selo";
+import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { useToast } from "@/components/ui/Toast";
-import { TELAS_SEMPRE_NO_MENU, type TelaDoGeral } from "@/lib/menuGeral";
+import type { TelaDoGeral } from "@/lib/menuGeral";
 import type { ActionState } from "@/lib/actionState";
 
 export type TelaDaConfiguracao = {
   chave: TelaDoGeral;
   rotulo: string;
+  /** Vai para a dica do nome (02/12/2026, melhoria-944): era uma linha em cada tela. */
   descricao: string;
   visivel: boolean;
-  /** Uma linha a mais quando a tela depende de algo além desta escolha. */
-  observacao: string | null;
+  /** Um selo curto quando a tela depende de algo além desta escolha; o porquê vai na dica. */
+  selo: { texto: string; dica: string } | null;
 };
 
 type Props = {
@@ -31,17 +34,15 @@ type Props = {
   restaurar: () => Promise<ActionState>;
 };
 
-/** "Início e Meu dia". */
-function emLista(nomes: readonly string[]): string {
-  if (nomes.length <= 1) return nomes.join("");
-  return `${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}`;
-}
-
 /**
  * As telas do menu Geral de um setor, com um interruptor cada (14/10/2026,
  * pedido do Kauan para o Recrutamento). Cada clique grava na hora, como os
  * módulos; enquanto um salva, os outros esperam — dois cliques seguidos não
  * podem se atropelar na mesma linha do banco.
+ *
+ * 02/12/2026 (melhoria-944): recolhida ao abrir o setor — o foco da tela são
+ * os Módulos —, com "X de Y aparecem" na linha. Sem a frase das telas que
+ * aparecem sempre (foi para o "?"), e cada tela numa linha só.
  */
 export function TelasDoMenuGeral({ setor, telas, personalizado, disponivel, podeEditar, alternar, restaurar }: Props) {
   const toast = useToast();
@@ -50,6 +51,7 @@ export function TelasDoMenuGeral({ setor, telas, personalizado, disponivel, pode
     Object.fromEntries(telas.map((t) => [t.chave, t.visivel])),
   );
   const algumaEscondida = Object.values(visiveis).some((v) => !v);
+  const quantasAparecem = telas.filter((t) => visiveis[t.chave] ?? true).length;
   const editavel = disponivel && podeEditar;
 
   function trocar(tela: TelaDaConfiguracao, visivel: boolean) {
@@ -78,55 +80,52 @@ export function TelasDoMenuGeral({ setor, telas, personalizado, disponivel, pode
   }
 
   return (
-    <section aria-labelledby="telas-do-menu-geral" className="space-y-4">
-      <div className="space-y-1.5">
-        <h2 id="telas-do-menu-geral" className="text-card-title font-semibold text-fg">
-          Telas do menu Geral
-        </h2>
-        {/* Fica o que muda com o catálogo; o que esconder faz foi para o artigo de ajuda (17/11/2026, melhoria-707). */}
-        <p className="text-body text-fg-secondary">{emLista(TELAS_SEMPRE_NO_MENU)} aparecem sempre.</p>
-      </div>
+    <section aria-label="Telas do menu Geral">
+      <BlocoRecolhivel
+        titulo={<span className="text-card-title">Telas do menu Geral</span>}
+        resumo={`${quantasAparecem} de ${telas.length} aparecem`}
+        className="bg-surface shadow-xs"
+        classeDoConteudo="space-y-3 px-4 pb-4"
+      >
+        {!disponivel ? (
+          <Aviso tom="atencao">Falta atualizar o banco (migration): por ora valem os padrões.</Aviso>
+        ) : (
+          !podeEditar && <Aviso tom="atencao">Assinatura em somente leitura: o menu não pode ser alterado.</Aviso>
+        )}
 
-      {!disponivel ? (
-        <Aviso tom="atencao">
-          Esta escolha ainda não pode ser salva: falta a atualização do banco desta versão. Até lá, valem os padrões
-          do menu Geral e a ativação de cada módulo.
-        </Aviso>
-      ) : (
-        !podeEditar && (
-          <Aviso tom="atencao">A assinatura está em modo somente leitura: o menu dos setores não pode ser alterado agora.</Aviso>
-        )
-      )}
-
-      <div className="border border-border rounded-lg divide-y divide-border overflow-hidden">
-        {telas.map((t) => {
-          const visivel = visiveis[t.chave] ?? true;
-          return (
-            <div key={t.chave} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 bg-surface">
-              <div className="min-w-0">
-                <p className="text-fs-3 font-medium text-fg">{t.rotulo}</p>
-                <p className="text-fs-1 text-fg-muted">{t.descricao}</p>
-                {t.observacao && <p className="text-fs-1 text-fg-muted mt-0.5">{t.observacao}</p>}
+        <div className="border border-border rounded-lg divide-y divide-border overflow-hidden">
+          {telas.map((t) => {
+            const visivel = visiveis[t.chave] ?? true;
+            return (
+              <div key={t.chave} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 bg-surface">
+                <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-fs-3 font-medium text-fg">
+                  <span data-dica={t.descricao}>{t.rotulo}</span>
+                  {t.selo && (
+                    <span data-dica={t.selo.dica}>
+                      <Selo tom="neutro">{t.selo.texto}</Selo>
+                    </span>
+                  )}
+                </p>
+                {/* Largura fixa: "Aparece" e "Escondida" têm tamanhos diferentes. */}
+                <Switch
+                  checked={visivel}
+                  onCheckedChange={(ligado) => trocar(t, ligado)}
+                  disabled={!editavel || isPending}
+                  rotulo={visivel ? "Aparece" : "Escondida"}
+                  aria-label={`${t.rotulo} aparece no menu de ${setor}`}
+                  className="w-28 shrink-0"
+                />
               </div>
-              {/* Largura fixa: "Aparece" e "Escondida" têm tamanhos diferentes. */}
-              <Switch
-                checked={visivel}
-                onCheckedChange={(ligado) => trocar(t, ligado)}
-                disabled={!editavel || isPending}
-                rotulo={visivel ? "Aparece" : "Escondida"}
-                aria-label={`${t.rotulo} aparece no menu de ${setor}`}
-                className="w-28 shrink-0"
-              />
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
 
-      {editavel && (personalizado || algumaEscondida) && (
-        <Button variant="ghost" size="sm" onClick={voltarAoPadrao} disabled={isPending}>
-          Voltar aos padrões
-        </Button>
-      )}
+        {editavel && (personalizado || algumaEscondida) && (
+          <Button variant="ghost" size="sm" onClick={voltarAoPadrao} disabled={isPending}>
+            Voltar aos padrões
+          </Button>
+        )}
+      </BlocoRecolhivel>
     </section>
   );
 }

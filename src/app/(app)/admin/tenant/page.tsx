@@ -1,34 +1,36 @@
 import { notFound } from "next/navigation";
-import { Building2, CalendarClock, FileSignature, Mail, Palette } from "lucide-react";
+import { Building2, FileSignature, Palette } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { TenantForm } from "@/components/admin/TenantForm";
-import { SmtpConfigForm } from "@/components/admin/SmtpConfigForm";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
-import { ExpedienteForm } from "@/components/agenda/ExpedienteForm";
-import { EXPEDIENTE_PADRAO } from "@/lib/agendaExpediente";
-import { carregarExpedienteDoEscritorio } from "@/lib/agendaExpedienteDb";
 import { AparenciaDoPortalForm } from "@/components/admin/AparenciaDoPortalForm";
 import { FALTA_ATUALIZAR_O_BANCO_DA_APARENCIA, lerAparencia } from "@/lib/aparencia/leitura";
 import { ContabilistaPadraoForm } from "@/components/admin/ContabilistaPadraoForm";
 import { lerContabilistaPadrao } from "@/lib/empresas/contabilistaPadraoDb";
-import { atualizarTenant, salvarAparencia, salvarContabilistaPadrao, salvarExpedienteDoEscritorio } from "./actions";
+import { atualizarTenant, salvarAparencia, salvarContabilistaPadrao } from "./actions";
 
 export default async function TenantPage() {
   const ctx = await getAuthContext();
   if (!isFullWrite(ctx.role)) notFound();
 
   const prisma = getPrisma();
-  const [tenant, smtpConfig, expediente, leituraDaAparencia, contabilista] = await Promise.all([
+  const isSuperAdmin = ctx.role === "SUPER_ADMIN";
+  // 02/12/2026 (MEL-944): o Horário da Agenda foi para Setores e módulos, junto
+  // da Agenda e Meu dia, e o e-mail de envio (SMTP) para as Integrações. O plano
+  // é o da assinatura, escolhido entre os de Planos — só o Super Admin os lê.
+  const [tenant, leituraDaAparencia, contabilista, planos, assinatura] = await Promise.all([
     prisma.tenant.findFirst({ where: { id: ctx.tenantId } }),
-    prisma.tenantSmtpConfig.findUnique({ where: { tenantId: ctx.tenantId } }),
-    carregarExpedienteDoEscritorio(ctx.tenantId),
     lerAparencia(ctx.tenantId),
     lerContabilistaPadrao(ctx.tenantId),
+    isSuperAdmin
+      ? prisma.subscriptionPlan.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, active: true } })
+      : Promise.resolve([]),
+    isSuperAdmin ? prisma.subscription.findUnique({ where: { tenantId: ctx.tenantId }, select: { planId: true } }) : Promise.resolve(null),
   ]);
   if (!tenant) notFound();
 
@@ -49,12 +51,13 @@ export default async function TenantPage() {
         <Card className="p-6">
           <TenantForm
             action={atualizarTenant}
-            isSuperAdmin={ctx.role === "SUPER_ADMIN"}
+            isSuperAdmin={isSuperAdmin}
+            planos={planos.map((p) => ({ id: p.id, nome: p.name, ativo: p.active }))}
             defaultValues={{
               name: tenant.name,
               cnpj: tenant.cnpj ?? undefined,
               slug: tenant.slug,
-              plan: tenant.plan,
+              planId: assinatura?.planId ?? null,
               active: tenant.active,
             }}
           />
@@ -85,20 +88,6 @@ export default async function TenantPage() {
         </Card>
       </SecaoDeConfiguracao>
 
-      {/* Horário da Agenda (05/10/2026): o padrão de quem não definiu um
-          próprio em /configuracoes. O `id` é o destino do item "Horário da
-          Agenda" da área do escritório, no início das configurações (14/10/2026). */}
-      <SecaoDeConfiguracao
-        id="horario-da-agenda"
-        titulo="Horário da Agenda"
-        descricao="As horas que a grade de dia e de semana mostra. Vale para todo o escritório; cada pessoa pode trocar pelo seu em Sua conta."
-        icone={<CalendarClock />}
-      >
-        <Card className="p-6">
-          <ExpedienteForm action={salvarExpedienteDoEscritorio} valor={expediente ?? EXPEDIENTE_PADRAO} />
-        </Card>
-      </SecaoDeConfiguracao>
-
       {/* O contabilista padrão (06/11/2026): vem preenchido no cadastro de
           empresa nova, na etapa SPED fiscal. Cada escritório configura o seu. */}
       <SecaoDeConfiguracao
@@ -109,30 +98,6 @@ export default async function TenantPage() {
       >
         <Card className="p-6">
           <ContabilistaPadraoForm action={salvarContabilistaPadrao} valor={contabilista} />
-        </Card>
-      </SecaoDeConfiguracao>
-
-      <SecaoDeConfiguracao
-        titulo="E-mail de envio (SMTP)"
-        descricao="A conta que manda documentos aos clientes, com prova de recebimento. Cada workspace usa a sua."
-        icone={<Mail />}
-      >
-        <Card className="p-6">
-          <SmtpConfigForm
-            hasConfig={!!smtpConfig}
-            defaultValues={
-              smtpConfig
-                ? {
-                    host: smtpConfig.host,
-                    port: smtpConfig.port,
-                    secure: smtpConfig.secure,
-                    username: smtpConfig.username,
-                    fromName: smtpConfig.fromName,
-                    fromEmail: smtpConfig.fromEmail,
-                  }
-                : undefined
-            }
-          />
         </Card>
       </SecaoDeConfiguracao>
     </PageContainer>
