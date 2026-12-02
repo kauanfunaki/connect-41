@@ -18,6 +18,8 @@ import { levarAoHub } from "./hub-servidor";
 import { exemplosParaATriagem } from "./historico-servidor";
 import { motivoDaFalha } from "./falhaDaIa";
 import { categoriaSchema, dadosRascunhoSchema, dadosSchema, ehTituloProvisorio, emTriagem, resultadoDaTriagem, revisaoDoRascunho, validarFormulario, type Categoria, type MotivoSemCategoria, type RevisaoAprovada, type Triagem } from "./regras";
+import { abrirCicloSeFaltar } from "./ciclo";
+import type { Prioridade } from "./regras";
 
 // A triagem depois do envio (10/11/2026). O chamado da tela nasce em
 // "Aguardando triagem" (`enviarRascunho`); aqui, fora da resposta, a IA confere
@@ -170,6 +172,8 @@ async function concluir(tenantId: string, t: Chamado, d: Decisao): Promise<Triag
       approvalRequired: comAprovacao, approvalStatus: comAprovacao ? "PENDING" : "NOT_REQUIRED", approverIds: aprovadores, version: { increment: 1 },
     } });
     if (r.count !== 1) return null;
+    // Saindo da triagem para o setor, o prazo começa (02/12/2026, funcionalidade-980).
+    if (!comAprovacao) await abrirCicloSeFaltar(tx, tenantId, { id: t.id, priority: t.priority as Prioridade }, new Date());
     if (categoria?.checklistTemplate.length) await tx.helpdeskChecklistItem.createMany({ data: categoria.checklistTemplate.map(i => ({ tenantId, ticketId: t.id, key: i.key, label: i.label })) });
     if (comAprovacao) await tx.helpdeskApproval.create({ data: { tenantId, ticketId: t.id, cycleNumber: 1 } });
     await evento(tx, tenantId, t.id, null, "triagem", triagem, false, `triagem:${t.id}`);

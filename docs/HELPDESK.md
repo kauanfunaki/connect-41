@@ -149,7 +149,7 @@ A categoria criada entra na hora no **Novo chamado** e na triagem: as duas leem 
 
 O fluxo mantém as situações do Hub: Aberto, Na fila, Em andamento, Aguardando usuário, Aguardando aprovação, Aguardando requerente, Em espera, Resolvido e Cancelado. O solicitante responde publicamente nas situações de espera correspondentes; a resposta devolve o atendimento à equipe.
 
-O SLA começa em **Em andamento**. O calendário é o do Hub: segunda a quinta das 08h às 18h e sexta das 08h às 17h, em Brasília, sem expediente nos fins de semana. Não usa o horário visual da Agenda nem depende do fuso do servidor. Os valores iniciais, em minutos úteis (a tela mostra em horas), são:
+Desde 02/12/2026 (funcionalidade-980), o SLA começa quando o chamado fica com o setor: no fim da triagem, na abertura sem triagem ou na aprovação (era só em **Em andamento**, posto à mão). A situação acompanha o que a equipe faz: **assumir**, ganhar responsável ou mandar a **primeira mensagem pública** tira o chamado de Aberto/Na fila para **Em andamento**; a primeira mensagem pública da equipe marca a primeira resposta do ciclo. O calendário é o do Hub — segunda a quinta das 08h às 18h e sexta das 08h às 17h, em Brasília, sem expediente nos fins de semana — **e sem os feriados do escritório**. Não usa o horário visual da Agenda nem depende do fuso do servidor. Os valores iniciais, em minutos úteis (a tela mostra em horas), são:
 
 | Prioridade | Primeira resposta | Resolução |
 |---|---:|---:|
@@ -158,7 +158,9 @@ O SLA começa em **Em andamento**. O calendário é o do Hub: segunda a quinta d
 | Alta | 240 | 1.440 |
 | Urgente | 60 | 480 |
 
-As situações de espera pausam o ciclo. A retomada acrescenta o tempo útil da pausa ao prazo calculado; um prazo ajustado manualmente é preservado. A primeira resposta segue a convenção do Hub de início do atendimento. Alterar uma política vale para ciclos futuros, sem reescrever os anteriores.
+As situações de espera pausam o ciclo. A retomada acrescenta o tempo útil da pausa ao prazo calculado; um prazo ajustado manualmente é preservado. A primeira resposta é a primeira mensagem pública da equipe no ciclo (era gravada igual ao começo, e o indicador dava sempre no prazo). Alterar uma política vale para ciclos futuros, sem reescrever os anteriores.
+
+Resolver pede a **solução** e a confirmação da categoria (não resolve em "A classificar"); cancelar pede o **motivo** (funcionalidade-980, 1ª parte). O chamado guarda a categoria de abertura e a de encerramento.
 
 O solicitante pede reabertura de um chamado resolvido, e o gestor decide com justificativa. Aceitar retoma Em andamento e cria novo ciclo de SLA. Mudar para categoria que exige aprovação cria um novo pedido e pausa o atendimento; uma aprovação pendente precisa ser decidida antes de trocar a categoria novamente.
 
@@ -172,7 +174,7 @@ Indicadores e filtros respeitam o mesmo acesso da lista. Os tempos médios de en
 
 Eventos são persistidos junto com a operação, e as notificações saem após o commit, pelo sino/push existentes. O identificador estável por evento/destinatário evita duplicações. Falha de entrega mantém o evento pendente para retomada pelo motor de alertas. A mensagem de notificação não contém o corpo de uma nota interna, e o autor não recebe o próprio aviso.
 
-O agendador já existente verifica SLA e retoma entregas pendentes apenas com o módulo ativo. Um alerta de vencimento é único por ciclo. Nenhum agendador adicional é instalado.
+O agendador já existente verifica SLA e retoma entregas pendentes apenas com o módulo ativo. Os avisos são a 75% do prazo e no vencimento, da primeira resposta e da resolução, um por aviso e ciclo (era só a resolução vencida). Nenhum agendador adicional é instalado.
 
 Problemas comuns:
 

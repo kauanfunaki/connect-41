@@ -15,7 +15,8 @@ import { saoPauloParts } from "@/lib/agenda";
 import { anexosDoChamado } from "./armazenamento";
 import { prepararCatalogo } from "./catalogo-servidor";
 import { A_CLASSIFICAR, categoriasClassificaveis } from "./catalogo";
-import { SLA_PADRAO, somarMinutosUteis, minutosUteisEntre } from "./sla";
+import { somarMinutosUteis, minutosUteisEntre } from "./sla";
+import { abrirCicloSeFaltar, aindaNovo, feriadosDoPrazo, marcarPrimeiraResposta } from "./ciclo";
 import { despacharEventos } from "./notificacoes";
 
 type Tx = Prisma.TransactionClient;
@@ -160,6 +161,8 @@ export async function finalizarRascunho(c: Contexto, id: string, version: number
     await tx.helpdeskAttachment.updateMany({ where: { tenantId, draftId: id, ticketId: null }, data: { ticketId: ticket.id } });
     if (!triagem && cat.checklistTemplate.length) await tx.helpdeskChecklistItem.createMany({ data: cat.checklistTemplate.map(i => ({ tenantId, ticketId: ticket.id, key: i.key, label: i.label })) });
     if (comAprovacao) await tx.helpdeskApproval.create({ data: { tenantId, ticketId: ticket.id, cycleNumber: 1 } });
+    // Sem triagem nem aprovação, o chamado já está com o setor: o prazo começa (funcionalidade-980).
+    if (ticket.status === "ABERTO") await abrirCicloSeFaltar(tx, tenantId, ticket, new Date());
     await evento(tx, tenantId, ticket.id, c.ctx.userId, "created", triagem ? { triagem: true, ...(revisao ? { revisao: true } : {}), ...(respondidas ? { respostas: respondidas } : {}) } : { revisadoPelaPessoa: true, classificacao: (d.payload as Record<string, unknown>)._classificacao });
     return { ticketId: ticket.id, numero: number };
   });
@@ -206,18 +209,20 @@ async function mudarStatus(tx: Tx, c: Contexto, t: Awaited<ReturnType<typeof par
     const max = await tx.helpdeskTicket.aggregate({ where: { tenantId: c.ctx.tenantId, handlingSectorCode: t.handlingSectorCode, status: "NA_FILA" }, _max: { queueOrder: true } });
     queueOrder = t.status === "NA_FILA" ? t.queueOrder : (max._max.queueOrder ?? 0) + 1;
   }
-  if (novo === "EM_ANDAMENTO" && (!ciclo || ciclo.resolvedAt)) {
-    const politica = await tx.helpdeskSlaPolicy.findUnique({ where: { tenantId_priority: { tenantId: c.ctx.tenantId, priority: t.priority } } }) ?? SLA_PADRAO[t.priority];
-    await tx.helpdeskSlaCycle.create({ data: { tenantId: c.ctx.tenantId, ticketId: t.id, cycleNumber: (ciclo?.cycleNumber ?? 0) + 1, openedAt: agora, firstResponseDueAt: somarMinutosUteis(agora, politica.firstResponseMinutes), resolutionDueAt: somarMinutosUteis(agora, politica.resolutionMinutes), firstResponseAt: agora } });
+  // O prazo começa quando o chamado fica com o setor (02/12/2026, funcionalidade-980):
+  // Aberto, Na fila ou Em andamento sem ciclo em curso abrem um. Era só no "Em andamento".
+  if ((novo === "ABERTO" || novo === "NA_FILA" || novo === "EM_ANDAMENTO") && (!ciclo || ciclo.resolvedAt)) {
+    await abrirCicloSeFaltar(tx, c.ctx.tenantId, t, agora);
   } else if (ciclo && !ciclo.resolvedAt) {
+    const feriados = await feriadosDoPrazo(c.ctx.tenantId);
     if (fechado(novo)) {
-      const minutos = ciclo.pausedAt ? minutosUteisEntre(ciclo.pausedAt, agora) : 0;
-      await tx.helpdeskSlaCycle.update({ where: { id: ciclo.id }, data: { resolvedAt: agora, pausedAt: null, pausedMinutes: { increment: minutos }, ...(!ciclo.manualDeadline && minutos ? { resolutionDueAt: somarMinutosUteis(ciclo.resolutionDueAt, minutos) } : {}) } });
+      const minutos = ciclo.pausedAt ? minutosUteisEntre(ciclo.pausedAt, agora, feriados) : 0;
+      await tx.helpdeskSlaCycle.update({ where: { id: ciclo.id }, data: { resolvedAt: agora, pausedAt: null, pausedMinutes: { increment: minutos }, ...(!ciclo.manualDeadline && minutos ? { resolutionDueAt: somarMinutosUteis(ciclo.resolutionDueAt, minutos, feriados) } : {}) } });
     }
     else if (pausado(novo) && !ciclo.pausedAt) await tx.helpdeskSlaCycle.update({ where: { id: ciclo.id }, data: { pausedAt: agora } });
     else if (!pausado(novo) && ciclo.pausedAt) {
-      const minutos = minutosUteisEntre(ciclo.pausedAt, agora);
-      await tx.helpdeskSlaCycle.update({ where: { id: ciclo.id }, data: { pausedAt: null, pausedMinutes: { increment: minutos }, ...(!ciclo.manualDeadline ? { resolutionDueAt: somarMinutosUteis(ciclo.resolutionDueAt, minutos) } : {}) } });
+      const minutos = minutosUteisEntre(ciclo.pausedAt, agora, feriados);
+      await tx.helpdeskSlaCycle.update({ where: { id: ciclo.id }, data: { pausedAt: null, pausedMinutes: { increment: minutos }, ...(!ciclo.manualDeadline ? { resolutionDueAt: somarMinutosUteis(ciclo.resolutionDueAt, minutos, feriados) } : {}) } });
     }
   }
   await tx.helpdeskTicket.update({ where: { id: t.id }, data: { status: novo, queueOrder, closedAt: fechado(novo) ? agora : null } });
@@ -253,6 +258,12 @@ export async function comentar(c: Contexto, id: string, version: number, input: 
     const comentario = await tx.helpdeskComment.create({ data: { tenantId: c.ctx.tenantId, ticketId: id, authorId: c.ctx.userId, ...dados } });
     if (attachmentIds.length && (await tx.helpdeskAttachment.updateMany({ where: { tenantId: c.ctx.tenantId, ticketId: id, id: { in: attachmentIds }, uploadedById: c.ctx.userId, commentId: null, internal: dados.internal }, data: { commentId: comentario.id } })).count !== attachmentIds.length) throw new Error("Os arquivos não puderam ser ligados à mensagem. Atualize a página e tente novamente.");
     if (!dados.internal && aguardandoSolicitante(t.status) && !c.ctx.sectors.includes(t.handlingSectorCode) && !isFullWrite(c.ctx.role)) await mudarStatus(tx, c, t, "EM_ANDAMENTO");
+    // A mensagem pública da equipe (02/12/2026, funcionalidade-980): marca a primeira
+    // resposta do ciclo e tira o chamado de "Novo" (Aberto/Na fila) para Em andamento.
+    else if (!dados.internal && podeOperarNo(c.ctx, c.config, t.handlingSectorCode)) {
+      await marcarPrimeiraResposta(tx, c.ctx.tenantId, id, new Date());
+      if (aindaNovo(t.status)) await mudarStatus(tx, c, t, "EM_ANDAMENTO");
+    }
     await evento(tx, c.ctx.tenantId, id, c.ctx.userId, "comment", { commentId: comentario.id, anexos: attachmentIds.length }, dados.internal);
   });
   await depois(c, id, "comment");
@@ -416,6 +427,8 @@ export async function alterar(c: Contexto, id: string, version: number, operacao
       else if (operacao === "assumir") {
         await tx.helpdeskAssignee.upsert({ where: { tenantId_ticketId_userId: { tenantId, ticketId: id, userId: c.ctx.userId } }, create: { tenantId, ticketId: id, userId: c.ctx.userId }, update: {} });
         await evento(tx, tenantId, id, c.ctx.userId, "assignees", { assumiu: true });
+        // Assumir é começar o atendimento (02/12/2026, funcionalidade-980).
+        if (aindaNovo(t.status)) await mudarStatus(tx, c, t, "EM_ANDAMENTO");
       } else if (operacao === "responsaveis" || operacao === "participantes") {
         exigirGestaoNo(c, t.handlingSectorCode); const escolhidos = ids.parse(valor);
         const validos = await tx.user.findMany({ where: { tenantId, active: true, id: { in: escolhidos }, ...(operacao === "responsaveis" ? { role: { not: "READONLY" }, sectors: { some: { sectorCode: t.handlingSectorCode } } } : {}) }, select: { id: true } });
@@ -428,6 +441,8 @@ export async function alterar(c: Contexto, id: string, version: number, operacao
           if (escolhidos.length) await tx.helpdeskParticipant.createMany({ data: escolhidos.map(userId => ({ tenantId, ticketId: id, userId })) });
         }
         await evento(tx, tenantId, id, c.ctx.userId, operacao === "responsaveis" ? "assignees" : "participants", { userIds: escolhidos });
+        // Ganhar responsável é começar o atendimento (02/12/2026, funcionalidade-980).
+        if (operacao === "responsaveis" && escolhidos.length && aindaNovo(t.status)) await mudarStatus(tx, c, t, "EM_ANDAMENTO");
       } else if (operacao === "prioridade") {
         await tx.helpdeskTicket.update({ where: { id }, data: { priority: z.enum(PRIORIDADES).parse(valor) } });
         await evento(tx, tenantId, id, c.ctx.userId, "priority", { priority: valor });

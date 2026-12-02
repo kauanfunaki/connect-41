@@ -23,31 +23,65 @@ function instanteDoRelogio(civil: Date) {
   throw new Error("Não foi possível determinar o horário do SLA.");
 }
 const fim = (dia: number) => dia >= 1 && dia <= 4 ? 18 : dia === 5 ? 17 : 0;
+/**
+ * A hora em que o dia útil termina; 0 em fim de semana e nos feriados do
+ * escritório (02/12/2026, funcionalidade-980 — o calendário era fixo, sem
+ * feriado). `feriados` são datas "AAAA-MM-DD" do relógio de Brasília.
+ */
+const horaFinal = (d: Date, feriados?: ReadonlySet<string>) => (feriados?.has(d.toISOString().slice(0, 10)) ? 0 : fim(d.getUTCDay()));
 function proximoDia(d: Date) { d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(8, 0, 0, 0); }
-export function somarMinutosUteis(inicio: Date, minutos: number): Date {
+export function somarMinutosUteis(inicio: Date, minutos: number, feriados?: ReadonlySet<string>): Date {
   if (!Number.isFinite(minutos) || minutos < 0 || minutos > 525600) throw new Error("Prazo de SLA inválido.");
   const d = relogioCivil(inicio);
   let restante = minutos;
   while (restante > 0) {
-    const horaFinal = fim(d.getUTCDay());
-    if (!horaFinal || d.getUTCHours() >= horaFinal) { proximoDia(d); continue; }
+    const ate = horaFinal(d, feriados);
+    if (!ate || d.getUTCHours() >= ate) { proximoDia(d); continue; }
     if (d.getUTCHours() < 8) d.setUTCHours(8, 0, 0, 0);
-    const limite = new Date(d); limite.setUTCHours(horaFinal, 0, 0, 0);
+    const limite = new Date(d); limite.setUTCHours(ate, 0, 0, 0);
     const passo = Math.min(restante, (limite.getTime() - d.getTime()) / 60000);
     d.setTime(d.getTime() + passo * 60000); restante -= passo;
   }
   return instanteDoRelogio(d);
 }
-export function minutosUteisEntre(inicio: Date, final: Date): number {
+export function minutosUteisEntre(inicio: Date, final: Date, feriados?: ReadonlySet<string>): number {
   const d = relogioCivil(inicio), ate = relogioCivil(final);
   let total = 0;
   while (d < ate) {
-    const horaFinal = fim(d.getUTCDay());
-    if (!horaFinal || d.getUTCHours() >= horaFinal) { proximoDia(d); continue; }
+    const horaDoFim = horaFinal(d, feriados);
+    if (!horaDoFim || d.getUTCHours() >= horaDoFim) { proximoDia(d); continue; }
     if (d.getUTCHours() < 8) d.setUTCHours(8, 0, 0, 0);
-    const limite = new Date(d); limite.setUTCHours(horaFinal, 0, 0, 0);
+    const limite = new Date(d); limite.setUTCHours(horaDoFim, 0, 0, 0);
     const ultimo = Math.min(ate.getTime(), limite.getTime());
     total += Math.max(0, ultimo - d.getTime()) / 60000; proximoDia(d);
   }
   return Math.round(total);
 }
+
+/**
+ * Os avisos do prazo (02/12/2026, funcionalidade-980): a 75% do tempo e no
+ * vencimento, da primeira resposta e da resolução. Era só a resolução já
+ * vencida. Quem chama grava um evento por aviso (a chave não repete).
+ */
+export type AvisoDoPrazo = "resposta_75" | "resposta" | "resolucao_75" | "resolucao";
+export const LIMIAR_DO_AVISO = 0.75;
+
+export function avisosDoCiclo(ciclo: { openedAt: Date; firstResponseDueAt: Date; resolutionDueAt: Date; firstResponseAt: Date | null }, agora: Date): AvisoDoPrazo[] {
+  const passou = (ate: Date) => agora.getTime() >= ate.getTime();
+  const limiar = (ate: Date) => new Date(ciclo.openedAt.getTime() + (ate.getTime() - ciclo.openedAt.getTime()) * LIMIAR_DO_AVISO);
+  const avisos: AvisoDoPrazo[] = [];
+  if (!ciclo.firstResponseAt) {
+    if (passou(ciclo.firstResponseDueAt)) avisos.push("resposta");
+    else if (passou(limiar(ciclo.firstResponseDueAt))) avisos.push("resposta_75");
+  }
+  if (passou(ciclo.resolutionDueAt)) avisos.push("resolucao");
+  else if (passou(limiar(ciclo.resolutionDueAt))) avisos.push("resolucao_75");
+  return avisos;
+}
+
+export const TEXTO_DO_AVISO: Record<AvisoDoPrazo, string> = {
+  resposta_75: "A primeira resposta está perto do prazo",
+  resposta: "O prazo da primeira resposta venceu",
+  resolucao_75: "O prazo de atendimento está perto de vencer",
+  resolucao: "O prazo de atendimento venceu",
+};
