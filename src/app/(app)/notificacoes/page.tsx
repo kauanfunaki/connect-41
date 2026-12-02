@@ -1,4 +1,3 @@
-import { PageHeader } from "@/components/ui/PageHeader";
 import { getAuthContext } from "@/lib/auth/context";
 import { CentralDeNotificacoes } from "@/components/notificacoes/CentralDeNotificacoes";
 import { SomEAvisoNoComputador } from "@/components/notificacoes/SomEAvisoNoComputador";
@@ -35,9 +34,6 @@ export default async function NotificacoesPage({
 
   return (
     <PageContainer>
-      {/* Sem o "X não lidas" no subtítulo (02/12/2026, melhoria-943): a mesma
-          conta já está na aba "Todas", logo acima da lista. */}
-      <PageHeader title="Notificações" />
       <CentralDeNotificacoes
         // Filtro novo, lista nova: a seleção e o "carregar mais" não atravessam abas.
         // O atalho das preferências entra na chave para abrir mesmo já estando aqui.
@@ -48,8 +44,8 @@ export default async function NotificacoesPage({
         ocultos={ocultos}
         abrirPreferencias={sp.preferencias === "abrir"}
         // O som (cinco opções e o volume) e o aviso no aparelho se ajustam
-        // aqui (09/11/2026). O interruptor do aviso morava em Configurações
-        // (sua conta) e veio para cá; lá ficou só o atalho.
+        // aqui (09/11/2026), na janela "Preferências" desde o 6J (02/12/2026).
+        // O interruptor do aviso morava em Configurações (sua conta).
         preferencias={
           <SomEAvisoNoComputador
             publicKey={getVapidPublicKey()}

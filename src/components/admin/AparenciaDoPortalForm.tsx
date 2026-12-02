@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { SeletorDeCor, PALETA_DO_CONNECT } from "@/components/ui/SeletorDeCor";
 import { Switch } from "@/components/ui/Switch";
-import { WorkspaceLogoUpload } from "@/components/admin/WorkspaceLogoUpload";
 import { PreviaDoPortal } from "@/components/aparencia/PreviaDoPortal";
 import {
   GRUPOS,
@@ -28,7 +27,6 @@ const PALETA = [AZUL_DO_CONNECT, ...PALETA_DO_CONNECT];
 type Props = {
   action: (prev: AparenciaState, form: FormData) => Promise<AparenciaState>;
   inicial: Aparencia;
-  tenantId: string;
   escritorio: { nome: string; logoUrl: string | null };
   /** A migration ainda não rodou: dá para ver, não para salvar. */
   bloqueado?: boolean;
@@ -40,7 +38,7 @@ type Props = {
  * prévia nos dois temas. Nada vale antes do "Salvar": a prévia mostra a
  * escolha, o portal só muda depois.
  */
-export function AparenciaDoPortalForm({ action, inicial, tenantId, escritorio, bloqueado = false }: Props) {
+export function AparenciaDoPortalForm({ action, inicial, escritorio, bloqueado = false }: Props) {
   const [state, formAction, isPending] = useActionState(action, null);
   const [usarCor, setUsarCor] = useState(inicial.corPrincipal !== null);
   const [cor, setCor] = useState(inicial.corPrincipal ?? AZUL_DO_CONNECT);
@@ -48,7 +46,9 @@ export function AparenciaDoPortalForm({ action, inicial, tenantId, escritorio, b
   const [cores, setCores] = useState<Record<GrupoDeCor, string>>(() =>
     Object.fromEntries(GRUPOS_DE_COR.map((g) => [g, corDoGrupo(inicial, g)])) as Record<GrupoDeCor, string>
   );
-  const [logoUrl, setLogoUrl] = useState(escritorio.logoUrl);
+  // A logo troca na capa da tela (Ajustes Gerais 6B, 02/12/2026), que
+  // recarrega a página: aqui ela só se lê, para a prévia e a trava abaixo.
+  const logoUrl = escritorio.logoUrl;
   const [logoNoPortal, setLogoNoPortal] = useState(inicial.logoNoPortal);
   const [noConnect, setNoConnect] = useState(inicial.noConnect);
 
@@ -131,7 +131,6 @@ export function AparenciaDoPortalForm({ action, inicial, tenantId, escritorio, b
 
       <div className="space-y-3 border-t border-border pt-5">
         <h3 className="text-label font-semibold text-fg">Logo</h3>
-        <WorkspaceLogoUpload tenantId={tenantId} tenantName={escritorio.nome} logoUrl={logoUrl} aoTrocar={setLogoUrl} oQue="logo" />
         <Checkbox
           id="logoNoPortal"
           name="logoNoPortal"
@@ -141,7 +140,7 @@ export function AparenciaDoPortalForm({ action, inicial, tenantId, escritorio, b
           label="Mostrar o logo e o nome do escritório no menu do portal"
           // 22/10/2026: o logo e a cor também vão para a entrada do portal e os e-mails ao cliente.
           // Embaixo, só o motivo da trava; onde o logo aparece está no artigo de ajuda (17/11/2026, melhoria-707).
-          helper={logoUrl ? undefined : "Adicione o logo primeiro. O envio vale na hora, sem o Salvar."}
+          helper={logoUrl ? undefined : "Adicione o logo primeiro, na câmera do alto da tela."}
         />
       </div>
 

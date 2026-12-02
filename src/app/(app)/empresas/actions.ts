@@ -9,7 +9,6 @@ import { CompanyStatus, CompanyKind } from "@/generated/prisma/enums";
 import { getAuthContext, canManageSector } from "@/lib/auth/context";
 import { canWriteEntity } from "@/lib/auth/policy";
 import { scopedCompanyWhere } from "@/lib/auth/scope";
-import { getCompanySectors, getApplicableCustomFields, saveCustomFieldValues } from "@/lib/customFields";
 import { pick, pickDate } from "@/lib/forms";
 import { isValidCNPJ, isValidCPF, digitsOnly } from "@/lib/validation/common";
 import { logAudit } from "@/lib/audit";
@@ -220,9 +219,8 @@ export async function atualizarEmpresa(
     metadata: { name: data.name },
   });
 
-  const companySectors = await getCompanySectors(ctx.tenantId, id);
-  const applicableFields = await getApplicableCustomFields(ctx, "COMPANY", id, companySectors);
-  await saveCustomFieldValues(ctx.tenantId, id, applicableFields, form);
+  // Os campos customizados não se gravam mais aqui (02/12/2026, melhoria-945):
+  // saíram do formulário, e regravar com o vazio apagaria os valores do banco.
 
   revalidatePath(`/empresas/${id}`);
   redirect(endereco("empresa", existing.number));

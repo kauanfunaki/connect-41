@@ -2028,6 +2028,10 @@ model Sector {
   /// Configurações › Setores. Nulo = ligado, o de antes da chave; só vale nos
   /// setores cujas telas seguem o foco (`setoresDoFoco`, hoje o BPO).
   companyFocus Boolean?
+  /// A visão em que os quadros do setor abrem (02/12/2026, melhoria-953):
+  /// "LIST" ou "KANBAN", escolhida por quem coordena no Quadro de tarefas.
+  /// Nulo = Lista, a de antes da escolha.
+  boardView String? @db.VarChar(10)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -13911,6 +13915,11 @@ model AtendimentoConfig {
   /// A Ceci registra uma sugestão de setor em cada triagem, só para medir o
   /// acerto. Ninguém vê a sugestão na conversa.
   ceciLigada Boolean @default(false)
+
+  /// Quem assina o que o Connect manda sozinho (boas-vindas, fora do horário,
+  /// confirmação do PARAR). Editável desde 02/12/2026 (Ajustes Gerais 6F); nulo
+  /// usa "Atendimento 41", o texto fixo de antes (`ASSINATURA_AUTOMATICA`).
+  assinatura String? @db.VarChar(60)
 
   updatedById String?
   createdAt   DateTime @default(now())

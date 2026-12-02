@@ -2,26 +2,24 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
-import { ChevronRight, UserRound, ShieldCheck, KeyRound, Palette, Bell, CalendarClock, CalendarCog, GitBranch, Bot } from "lucide-react";
-import { Card } from "@/components/ui/Card";
+import { KeyRound, GitBranch, Bot, Mail, ShieldCheck } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { menuDasConfiguracoes } from "@/lib/configuracoes/areas";
-import { getActiveSectors, getSectorMaps, sectorLabel } from "@/lib/sectors";
+import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { ROLE_LABELS } from "@/lib/roles";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { PerfilForm } from "@/components/configuracoes/PerfilForm";
+import { SectorChip } from "@/components/ui/SectorChip";
+import { CapaDePerfil, ChipDestaque } from "@/components/configuracoes/CapaDePerfil";
+import { FotoDoMeuPerfil } from "@/components/configuracoes/FotoDoMeuPerfil";
+import { NomeDoMeuPerfil } from "@/components/configuracoes/NomeDoMeuPerfil";
+import { BotaoDeTema } from "@/components/configuracoes/BotaoDeTema";
 import { AlterarSenhaForm } from "@/components/configuracoes/AlterarSenhaForm";
-import { TemaSelector } from "@/components/configuracoes/TemaSelector";
-import { SeletorDePaleta } from "@/components/configuracoes/SeletorDePaleta";
 import { aparenciaDoEscritorio } from "@/lib/aparencia/leitura";
 import { AZUL_DO_CONNECT } from "@/lib/aparencia/paletas";
-import { ExpedienteForm } from "@/components/agenda/ExpedienteForm";
-import { EXPEDIENTE_PADRAO } from "@/lib/agendaExpediente";
-import { carregarExpedientes } from "@/lib/agendaExpedienteDb";
 import { ContaGithub } from "@/components/configuracoes/ContaGithub";
 import { accountLinkView } from "@/lib/github/conta";
-import { atualizarMeuPerfil, alterarMinhaSenha, salvarMeuExpediente, desvincularGithub } from "./actions";
+import { atualizarMeuPerfil, alterarMinhaSenha, desvincularGithub } from "./actions";
 import { TokensDeAcesso } from "@/components/configuracoes/TokensDeAcesso";
 import { listarMeusTokens, listarTokensDoEscritorio } from "@/lib/tokens-pessoais/servidor";
 import { origemDoComando } from "@/lib/tokens-pessoais/regras";
@@ -30,24 +28,6 @@ import { podeNoModulo } from "@/lib/auth/modulo";
 import { MODULO_TECH_INTERNO } from "@/lib/tech-interno/regras";
 import { MODULO_ACADEMIA } from "@/lib/academia/regras";
 import { isModuleEnabled } from "@/lib/modules";
-import { AgendaDoSetorForm } from "@/components/agenda/AgendaDoSetorForm";
-import { agendaDosSetores, fontesDoEscritorio } from "@/lib/agendaDoSetorServidor";
-import { agendaDosSetoresNaTela } from "@/lib/agendaDoSetor";
-import { setoresQueConfigura } from "@/lib/meuDia/configuracao";
-import { restaurarAgendaDoSetor, salvarAgendaDoSetor } from "../agenda/preferencias-actions";
-
-/**
- * A Agenda dos setores que a pessoa coordena (10/11/2026, pedido do Kauan): se
- * o setor usa reuniões e as fontes de prazo padrão. O coordenador não abre
- * Setores e módulos, por isso a escolha mora aqui também; o administrador vê
- * todos os setores. Nulo: a pessoa não configura setor nenhum.
- */
-async function dadosDaAgendaDoSetor(ctx: Awaited<ReturnType<typeof getAuthContext>>) {
-  const setores = setoresQueConfigura(ctx, await getActiveSectors(ctx.tenantId));
-  if (setores.length === 0) return null;
-  const [{ porSetor, disponivel }, fontes] = await Promise.all([agendaDosSetores(ctx.tenantId), fontesDoEscritorio(ctx.tenantId)]);
-  return { setores: agendaDosSetoresNaTela(setores, porSetor), fontes, disponivel };
-}
 
 /**
  * Os tokens de acesso (05/11/2026): quem vê o Controle interno, para a IA
@@ -76,23 +56,21 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
   if (!ctx.userId) notFound();
 
   const prisma = getPrisma();
-  const [me, { labels: sectorLabels }, expedientes, github, params, aparencia] = await Promise.all([
+  const [me, { labels: sectorLabels, colors: sectorColors }, github, params, aparencia, tokens] = await Promise.all([
     prisma.user.findFirst({
       where: { id: ctx.userId, tenantId: ctx.tenantId },
       select: { name: true, email: true, photoUrl: true, accentColor: true },
     }),
     getSectorMaps(ctx.tenantId),
-    carregarExpedientes(ctx.tenantId, ctx.userId),
     // Só quem vê GitHub (o Tech e os administradores) tem a seção.
     // Sem a migration do GitHub aplicada, a tela segue sem a seção.
     accountLinkView(ctx).catch(() => null),
     searchParams,
     // A cor do escritório, para a bolinha "Do escritório" da paleta (05/11/2026).
     aparenciaDoEscritorio(ctx.tenantId),
+    dadosDosTokens(ctx).catch(() => null),
   ]);
-  const [tokens, agendaDoSetor] = await Promise.all([dadosDosTokens(ctx).catch(() => null), dadosDaAgendaDoSetor(ctx)]);
   if (!me) notFound();
-  const doEscritorio = expedientes.escritorio ?? EXPEDIENTE_PADRAO;
 
   const roleLabel = ROLE_LABELS[ctx.role as keyof typeof ROLE_LABELS] ?? ctx.role;
   // Quem configura o escritório (o `menuDasConfiguracoes` de 14/10/2026) vê
@@ -106,69 +84,44 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
         title={temMenu ? "Sua conta" : "Configurações"}
       />
 
-      <SecaoDeConfiguracao titulo="Perfil" descricao="Seu nome e sua foto, como aparecem para a equipe." icone={<UserRound />}>
-        <PerfilForm
-          action={atualizarMeuPerfil}
-          defaultName={me.name}
-          email={me.email}
-          photoUrl={me.photoUrl}
+      {/* A capa do perfil (Ajustes Gerais 6A, escolha P4 · A1 do Kauan,
+          02/12/2026): foto grande com a câmera, nome com o lápis, e-mail e o
+          acesso em chips — antes eram as seções "Perfil" e "Acesso", com a foto
+          de 64px e papel e setores em texto. O tema e a cor de destaque saíram
+          da seção "Aparência" para o botão "Tema". Saíram também, para os
+          lugares de cada um: Notificações (a Central), o horário e a Agenda do
+          setor (a própria Agenda). Papel e setores continuam só leitura —
+          quem muda é /admin/usuarios. */}
+      <div className="mb-6">
+        <CapaDePerfil
+          avatar={<FotoDoMeuPerfil photoUrl={me.photoUrl} nome={me.name} />}
+          titulo={<NomeDoMeuPerfil nome={me.name} email={me.email} salvar={atualizarMeuPerfil} />}
+          linha={
+            <>
+              <Mail aria-hidden />
+              <span className="truncate">{me.email}</span>
+            </>
+          }
+          chips={
+            <>
+              <ChipDestaque icone={<ShieldCheck aria-hidden />}>{roleLabel}</ChipDestaque>
+              {/* O super admin vê o escritório inteiro: um chip só, e não a lista. */}
+              {ctx.role === "SUPER_ADMIN" ? (
+                <SectorChip label="Todos os setores" color="var(--c41-fg-muted)" />
+              ) : ctx.sectors.length > 0 ? (
+                ctx.sectors.map((code) => <SectorChip key={code} label={sectorLabel(sectorLabels, code)} color={sectorColors[code] ?? "#586577"} />)
+              ) : (
+                <SectorChip label="Nenhum setor" color="var(--c41-fg-muted)" />
+              )}
+            </>
+          }
+          acoes={<BotaoDeTema cor={me.accentColor} corDoEscritorio={(aparencia.aparencia.noConnect ? aparencia.aparencia.corPrincipal : null) ?? AZUL_DO_CONNECT} />}
         />
-      </SecaoDeConfiguracao>
-
-      <SecaoDeConfiguracao titulo="Acesso" descricao="Seu papel e os setores em que você atua. Quem define é um administrador do workspace." icone={<ShieldCheck />}>
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <dt className="text-helper text-fg-muted">Papel</dt>
-            <dd className="text-body text-fg mt-0.5">{roleLabel}</dd>
-          </div>
-          <div>
-            <dt className="text-helper text-fg-muted">Setores</dt>
-            <dd className="text-body text-fg mt-0.5">
-              {ctx.sectors.length > 0
-                ? ctx.sectors.map((code) => sectorLabel(sectorLabels, code)).join(", ")
-                : "Nenhum setor atribuído"}
-            </dd>
-          </div>
-        </dl>
-      </SecaoDeConfiguracao>
+      </div>
 
       <SecaoDeConfiguracao titulo="Segurança" descricao="Troque a sua senha de acesso ao Connect." icone={<KeyRound />}>
         <AlterarSenhaForm action={alterarMinhaSenha} />
       </SecaoDeConfiguracao>
-
-      <SecaoDeConfiguracao titulo="Aparência" descricao="O tema claro, o escuro ou o do seu aparelho, e a paleta de cores, só para você." icone={<Palette />}>
-        <div className="flex flex-col gap-6">
-          <TemaSelector />
-          <SeletorDePaleta atual={me.accentColor} corDoEscritorio={(aparencia.aparencia.noConnect ? aparencia.aparencia.corPrincipal : null) ?? AZUL_DO_CONNECT} />
-        </div>
-      </SecaoDeConfiguracao>
-
-      {/* 05/10/2026: quem trabalha à noite ou de madrugada não via as
-          próprias reuniões na grade fixa das 7h às 21h. */}
-      <SecaoDeConfiguracao id="agenda" titulo="Agenda" descricao="As horas que a grade de dia e de semana da Agenda mostra para você." icone={<CalendarClock />}>
-        <ExpedienteForm
-          action={salvarMeuExpediente}
-          valor={expedientes.pessoa ?? doEscritorio}
-          doEscritorio={{ expediente: doEscritorio, seguindo: expedientes.pessoa === null }}
-        />
-      </SecaoDeConfiguracao>
-
-      {agendaDoSetor && (
-        <SecaoDeConfiguracao
-          id="agenda-do-setor"
-          titulo={agendaDoSetor.setores.length > 1 ? "Agenda dos setores" : "Agenda do setor"}
-          descricao="Para quem é do setor: se ele usa reuniões e quais fontes de prazo a Agenda mostra. Cada pessoa ainda pode mudar as dela."
-          icone={<CalendarCog />}
-        >
-          <AgendaDoSetorForm
-            setores={agendaDoSetor.setores}
-            fontes={agendaDoSetor.fontes}
-            disponivel={agendaDoSetor.disponivel}
-            salvar={salvarAgendaDoSetor}
-            restaurar={restaurarAgendaDoSetor}
-          />
-        </SecaoDeConfiguracao>
-      )}
 
       {github && (
         <SecaoDeConfiguracao id="github" titulo="GitHub" descricao="Sua conta do GitHub, para o painel de contribuições mostrar o seu nome ao lado do login." icone={<GitBranch />}>
@@ -186,35 +139,6 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
           <TokensDeAcesso {...tokens} />
         </SecaoDeConfiguracao>
       )}
-
-      <SecaoDeConfiguracao id="notificacoes" titulo="Notificações" descricao="O som, o aviso neste aparelho e o histórico do que chegou." icone={<Bell />}>
-        {/* O interruptor do aviso no aparelho saiu daqui (09/11/2026, pedido do
-            Victor): mora só em Notificações, junto do som e do volume. Aqui
-            fica o caminho. O cartão-atalho do app (`Card href`): borda azul,
-            sobe 2px. */}
-        <Card
-          href="/notificacoes"
-          className="group flex items-center justify-between gap-2 px-3.5 py-2.5"
-        >
-          <span className="text-fs-3 text-fg">Som e aviso neste aparelho</span>
-          <ChevronRight size={16} className="text-fg-muted group-hover:text-fg transition-colors" />
-        </Card>
-        <Card
-          href="/notificacoes"
-          className="group flex items-center justify-between gap-2 px-3.5 py-2.5"
-        >
-          <span className="text-fs-3 text-fg">Ver todas as notificações</span>
-          <ChevronRight size={16} className="text-fg-muted group-hover:text-fg transition-colors" />
-        </Card>
-        {/* 05/10/2026: os tipos que aparecem em cada aba do sino e da central. */}
-        <Card
-          href="/notificacoes?preferencias=abrir"
-          className="group flex items-center justify-between gap-2 px-3.5 py-2.5"
-        >
-          <span className="text-fs-3 text-fg">Escolher o que cada aba mostra</span>
-          <ChevronRight size={16} className="text-fg-muted group-hover:text-fg transition-colors" />
-        </Card>
-      </SecaoDeConfiguracao>
 
       {/* A seção "Workspace" saiu (MEL-944, 02/12/2026): só levava às
           configurações do escritório, que o botão do topo já abre. */}

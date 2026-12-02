@@ -25,13 +25,6 @@ function InscricaoEstadual({ company }: { company: Pick<Props["company"], "state
   );
 }
 
-type CustomFieldValue = {
-  id: string;
-  label: string;
-  fieldType: string;
-  value: string | null;
-};
-
 type Props = {
   company: {
     name: string;
@@ -65,7 +58,6 @@ type Props = {
     createdAt: Date;
     updatedAt: Date;
   };
-  customFields: CustomFieldValue[];
 };
 
 // Revisão de alinhamento (30/09): todos os cartões da ficha usam a mesma
@@ -76,7 +68,7 @@ type Props = {
 const GRADE = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-4";
 const TITULO = "text-section font-semibold text-fg mb-4";
 
-export function CompanyOverviewSection({ company, customFields }: Props) {
+export function CompanyOverviewSection({ company }: Props) {
   const ehPF = company.kind === "PESSOA_FISICA";
   const fullAddress = [
     company.addressStreet,
@@ -183,21 +175,7 @@ export function CompanyOverviewSection({ company, customFields }: Props) {
           />
         </div>
       </Card>
-
-      {customFields.length > 0 && (
-        <Card className="p-5">
-          <h2 className={TITULO}>Campos adicionais</h2>
-          <div className={GRADE}>
-            {customFields.map((f) => (
-              <InfoRow
-                key={f.id}
-                label={f.label}
-                value={f.fieldType === "BOOLEAN" ? (f.value === "true" ? "Sim" : "Não") : f.value}
-              />
-            ))}
-          </div>
-        </Card>
-      )}
+      {/* Sem os campos customizados desde 02/12/2026 (melhoria-945); os valores seguem no banco. */}
     </div>
   );
 }

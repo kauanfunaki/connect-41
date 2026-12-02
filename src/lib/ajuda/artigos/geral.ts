@@ -387,8 +387,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como dizer se o setor faz reuniões (coordenador)",
         passos: [
-          "Clique na sua foto, no alto da tela, e em “Sua conta”.",
-          "Em “Agenda do setor”, escolha o setor, se ele usa reuniões e quais fontes a Agenda mostra para quem é dele.",
+          "Na Agenda, clique em “Agenda do setor”, no alto da tela.",
+          "Escolha o setor, se ele usa reuniões e quais fontes a Agenda mostra para quem é dele.",
           "Clique em “Salvar”. Para voltar ao padrão (usa reuniões e mostra todas as fontes), clique em “Restaurar padrão”.",
         ],
       },
@@ -451,7 +451,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Entre no setor e clique em “Quadro de tarefas”, no Geral da barra lateral, logo abaixo de “Cadastros”.",
           "Cada cartão é um espaço, com as tarefas logo abaixo do nome. Clique em uma tarefa para abri-la.",
           "Clique no nome do espaço para ver as “Pastas” e as “Tarefas” que estão nele — as das pastas também, com a pasta de cada uma.",
-          "Dentro da tarefa, troque entre “Lista” e “Kanban” para ver as atividades em linhas ou em colunas por status.",
+          "A tarefa abre em “Lista” e “Kanban” conforme o setor: quem coordena escolhe em “Visão dos quadros”, no Quadro de tarefas, e vale para todos do setor.",
           "Use a busca e o botão “Filtros” para filtrar por “Responsável”, “Criador”, “Etiqueta”, “Prioridade” e “Prazo”.",
         ],
       },
@@ -475,10 +475,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Clique no nome da atividade para abri-la. No “Kanban”, você também pode arrastar a atividade para outra coluna.",
           "Em “Situação”, escolha a etapa em que a atividade está.",
           "Em “Responsáveis”, marque quem faz a atividade; em “Participantes”, quem acompanha.",
-          "A atividade nova começa com os campos “Vazio”. Preencha “Datas”, “Prioridade” e “Etiquetas”; os outros campos entram por “Adicionar campo”. Embaixo da descrição, “Subatividade”, “Vínculo”, “Checklist” e “Anexo” abrem a seção de cada um.",
-          "Para pôr uma capa colorida no cartão do “Kanban”, como no Trello, clique em “Capa”, ao lado do código da atividade, e escolha a cor. “Sem capa” tira a cor. A troca fica no histórico da atividade.",
+          "A atividade nova começa com os campos “Vazio”. Preencha “Datas”, “Prioridade” e “Etiquetas”; os outros campos entram por “Adicionar campo”. As seções com conteúdo abrem abertas; as vazias ficam fechadas, com “Adicionar” na linha. Clique no título para recolher ou abrir — o navegador lembra como você deixou cada atividade.",
+          "Para pôr uma capa colorida no cartão do “Kanban”, como no Trello, clique em “Capa”, na barra do topo da atividade, e escolha a cor. A cor aparece no topo do cartão e da atividade aberta. “Sem capa” tira a cor. A troca fica no histórico da atividade.",
           "Em “Comentários e atividade”, escreva no campo de comentário, use @ para mencionar alguém e clique em “Comentar”.",
-          "Quando terminar, clique em “Marcar como concluída”, ao lado da “Situação”. Se ainda houver subatividades abertas, marque “Concluir também as subatividades abertas” para fechar todas juntas, ou desmarque para concluir só esta.",
+          "Quando terminar, clique em “Concluir”, na barra do topo da atividade. Se ainda houver subatividades abertas, marque “Concluir também as subatividades abertas” para fechar todas juntas, ou desmarque para concluir só esta. Para desfazer, “Reabrir” fica no mesmo lugar; “Copiar link” e “Excluir tarefa” estão no “⋯”.",
         ],
       },
       {
@@ -505,6 +505,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       "Criar e editar espaços é para o gestor do setor e os administradores. O que os colaboradores fazem em cada espaço é a “Permissão padrão” dele: “Edição total” (criam e editam, e criam pastas), “Editar” (criam e editam, sem pastas), “Comentário” (só comentam) ou “Apenas exibição” (só veem).",
       "Excluir atividade, subatividade, comentário, item do checklist, coluna, espaço, pasta ou tarefa é só do Administrador ou do Super Admin, e não pode ser desfeito. Excluir uma atividade leva junto as subatividades de todos os níveis abaixo dela; a confirmação diz quantas são. Quem escreveu um comentário corrige pelo “Editar”.",
       "Hora apontada errada se corrige na atividade, em “Horas apontadas”: clique no lápis do lançamento.",
+      "As tags que aparecem em “Etiquetas” se cadastram no Quadro de tarefas do setor, no botão “Tags”, ao lado de “Abertura automática”. O botão aparece para quem coordena o setor; excluir uma tag é só do Administrador.",
       "Cada tarefa tem um código curto, TAR e o número (TAR-77), no alto da tarefa aberta. Digite o código na busca (Ctrl+K) para abrir a tarefa no quadro dela.",
       "A tela “Todas as tarefas” reúne num lugar só as tarefas de todos os seus setores. Para chegar nela, clique em “Todas as tarefas”, no topo do Meu dia.",
     ],
@@ -583,6 +584,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     dicas: [
       "Com os Arquivos ligados, a aba “Documentos” da ficha da empresa dá lugar à aba “Arquivos”. Os documentos que estavam lá aparecem em “Do Connect”, e os vencimentos deles continuam avisando.",
       "As “Pastas do escritório” são os arquivos da casa, fora das empresas: não aparecem no portal do cliente.",
+      // Vieram do artigo de Configurações com a tela, em 02/12/2026 (MEL-945).
+      "Modelo de pastas (botão no topo dos Arquivos, para Administrador e Super Admin): são as pastas que toda empresa ganha nos Arquivos. Mudar nome ou setor vale na hora para todas; pasta nova chega a cada empresa na próxima vez que alguém abrir os Arquivos dela. Além delas, toda empresa tem “Enviados pelo cliente”, e desligar uma pasta do modelo não tira a pasta de quem já tem.",
+      "“Nasce compartilhada com o cliente”, no modelo de pastas, vale para as empresas que ganharem a pasta daqui em diante; em cada empresa a equipe pode mudar.",
+      "Pasta de rede: o robô do escritório traz para os Arquivos o que a equipe põe na pasta da empresa na rede, nas pastas do modelo (no formato “CNPJ - Nome/Fiscal/2026/arquivo.pdf”). Só entra o que é das empresas ligadas ali.",
     ],
   },
 
@@ -703,6 +708,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       "A tela é só de consulta: as mensagens não são respondidas por aqui.",
       "A nota vai de 0 a 100 (escrita até 50 e SLA até 50) e é dada automaticamente quando o atendimento é resolvido.",
       "Vincular contatos e gerar o resumo do atendente é para quem administra o escritório.",
+      // Os papéis vieram de Integrações e o item do menu passou a depender da
+      // conexão em 02/12/2026 (MEL-945).
+      "Papéis dos atendentes (Recepção e Automação): na aba “Avaliação”, botão “Papéis dos atendentes”, para quem administra o escritório.",
+      "Conversas só aparece no menu do escritório que tem conexão com o Chatwoot.",
     ],
   },
 
@@ -1306,7 +1315,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como escolher o que cada aba mostra",
         passos: [
-          "Em “Preferências”, clique em “O que cada aba mostra”.",
+          "Clique em “Preferências”, no alto da tela. A janela abre em “O que cada aba mostra”.",
           "Desligue os tipos que você não quer ver, um a um ou o grupo inteiro.",
           "Clique em “Salvar”. O tipo desligado sai do sino e das abas e não manda aviso no celular, mas continua guardado: ligue de novo e ele volta, com o que chegou nesse meio-tempo.",
         ],
@@ -1314,7 +1323,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como ligar o som e o aviso no aparelho",
         passos: [
-          "Em “Preferências”, ligue “Som ao chegar notificação”, escolha o som e ajuste o volume.",
+          "Clique em “Preferências”, no alto da tela, e na aba “Som e aviso”.",
+          "Ligue “Som ao chegar notificação”, escolha o som e ajuste o volume.",
           "Ligue “Aviso neste aparelho” para a notificação aparecer no canto da tela do computador (ou nas notificações do celular), como um programa instalado.",
           "Clique em “Testar” para conferir.",
         ],

@@ -3,7 +3,6 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
-import { Accordion } from "@/components/ui/Accordion";
 import { PainelFlutuante } from "@/components/ui/PainelFlutuante";
 import { SeletorDeCorLivre } from "@/components/ui/SeletorDeCorLivre";
 import { useToast } from "@/components/ui/Toast";
@@ -24,8 +23,20 @@ const ARCO_IRIS = "conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)";
  * escritório (mostrava a cor de destaque em uso, a da própria pessoa); a
  * personalizada é um botão como os outros, que abre o seletor livre e aplica
  * no "Confirmar"; e a paleta "41" saiu.
+ *
+ * Desde 02/12/2026 (Ajustes Gerais 6A, P4 · A1) mora no painel do botão
+ * "Tema", na capa do Meu perfil, sem o recolhível: o botão já mostra a cor
+ * atual, e `onEscolha` avisa a ele na hora do clique.
  */
-export function SeletorDePaleta({ atual, corDoEscritorio }: { atual: string | null; corDoEscritorio: string }) {
+export function SeletorDePaleta({
+  atual,
+  corDoEscritorio,
+  onEscolha,
+}: {
+  atual: string | null;
+  corDoEscritorio: string;
+  onEscolha?: (cor: string | null) => void;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [escolhida, setEscolhida] = useState<string | null>(atual);
@@ -36,10 +47,12 @@ export function SeletorDePaleta({ atual, corDoEscritorio }: { atual: string | nu
   function aplicar(cor: string | null) {
     const antes = escolhida;
     setEscolhida(cor);
+    onEscolha?.(cor);
     iniciar(async () => {
       const r = await salvarMinhaPaleta(cor);
       if (r && "error" in r) {
         setEscolhida(antes);
+        onEscolha?.(antes);
         toast.error(r.error);
         return;
       }
@@ -47,26 +60,11 @@ export function SeletorDePaleta({ atual, corDoEscritorio }: { atual: string | nu
     });
   }
 
-  const pronta = paletaDaCor(escolhida);
-  const ehPropria = escolhida !== null && !pronta;
-  const resumo = escolhida === null ? { nome: "Do escritório", cor: corDoEscritorio } : pronta ? { nome: pronta.nome, cor: pronta.cor } : { nome: "Personalizada", cor: escolhida };
+  const ehPropria = escolhida !== null && !paletaDaCor(escolhida);
 
   return (
-    <Accordion
-      chevron="fim"
-      classeDoCabecalho="w-full"
-      classeDoConteudo="flex flex-col gap-3 pt-3"
-      titulo={
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-ui font-medium text-fg">Cor de destaque</span>
-          <span className="flex items-center gap-1.5 text-ui text-fg-secondary">
-            <span aria-hidden className="size-3.5 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)]" style={{ background: resumo.cor }} />
-            {resumo.nome}
-          </span>
-        </span>
-      }
-    >
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="radiogroup" aria-label="Cor de destaque" aria-busy={pendente || undefined}>
+    <>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Cor de destaque" aria-busy={pendente || undefined}>
         <Amostra nome="Do escritório" cor={corDoEscritorio} ativa={escolhida === null} onClick={() => aplicar(null)} disabled={pendente} />
         {PALETAS.map((p) => (
           <Amostra key={p.codigo} nome={p.nome} cor={p.cor} ativa={escolhida === p.cor} onClick={() => aplicar(p.cor)} disabled={pendente} />
@@ -98,7 +96,7 @@ export function SeletorDePaleta({ atual, corDoEscritorio }: { atual: string | nu
           />
         )}
       </PainelFlutuante>
-    </Accordion>
+    </>
   );
 }
 

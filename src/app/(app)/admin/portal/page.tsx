@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Aviso } from "@/components/ui/Aviso";
@@ -30,13 +30,14 @@ import { FALTA_ATUALIZAR_O_BANCO_DOS_ENVIOS, lerLembretePadrao } from "@/lib/env
 import { definirLembretePadraoDosEnvios } from "./envios-actions";
 import { LembretePadraoDosEnvios } from "@/components/portal/LembretePadraoDosEnvios";
 import Link from "next/link";
-import { KeyRound, PanelsTopLeft, Send, Sparkles } from "lucide-react";
+import { KeyRound, PanelsTopLeft, Sparkles } from "lucide-react";
 
+// A aba "Envios" saiu em 02/12/2026 (MEL-945): tinha um campo só, o lembrete
+// padrão, que agora fica embaixo da lista de acessos.
 const ABAS = [
   { chave: "acessos", rotulo: "Acessos", href: "/admin/portal", icone: <KeyRound /> },
   { chave: "telas", rotulo: "Telas liberadas", href: "/admin/portal?aba=telas", icone: <PanelsTopLeft /> },
   { chave: "ceci", rotulo: "Ceci", href: "/admin/portal?aba=ceci", icone: <Sparkles /> },
-  { chave: "envios", rotulo: "Envios", href: "/admin/portal?aba=envios", icone: <Send /> },
 ];
 
 // O portal do cliente, do lado do escritório. Tela de administração do tenant,
@@ -57,16 +58,19 @@ export default async function AdminPortalPage({ searchParams }: { searchParams: 
   const { aba } = await searchParams;
   if (aba === "telas") return <AbaDasTelas tenantId={ctx.tenantId} somenteLeitura={ctx.subscriptionReadOnly} />;
   if (aba === "ceci") return <AbaDaCeci tenantId={ctx.tenantId} somenteLeitura={ctx.subscriptionReadOnly} />;
-  if (aba === "envios") return <AbaDosEnvios tenantId={ctx.tenantId} somenteLeitura={ctx.subscriptionReadOnly} />;
+  // O endereço da antiga aba "Envios" (links e favoritos) cai na aba principal,
+  // onde o campo está desde 02/12/2026 (MEL-945).
+  if (aba === "envios") redirect("/admin/portal");
 
   const prisma = getPrisma();
-  const [acessos, empresas] = await Promise.all([
+  const [acessos, empresas, lembrete] = await Promise.all([
     prisma.portalUser.findMany({
       where: { tenantId: ctx.tenantId },
       orderBy: [{ active: "desc" }, { name: "asc" }],
       select: { id: true, name: true, email: true, active: true, lastLoginAt: true },
     }),
     opcoesDeEmpresaDoPortal(ctx.tenantId),
+    lerLembretePadrao(ctx.tenantId),
   ]);
   const ligadas = await empresasLigadasDasContas(ctx.tenantId, acessos);
 
@@ -96,6 +100,25 @@ export default async function AdminPortalPage({ searchParams }: { searchParams: 
         excluirAction={excluirAcessoDoPortal}
         podeExcluir={podeExcluir(ctx)}
       />
+
+      {/* O lembrete padrão dos envios (02/12/2026, MEL-945): era a aba "Envios". */}
+      <section aria-label="Envios ao cliente" className="mt-6 space-y-3">
+        {lembrete.situacao === "sem-tabela" && (
+          <Aviso tom="atencao" className="max-w-3xl">
+            {FALTA_ATUALIZAR_O_BANCO_DOS_ENVIOS}
+          </Aviso>
+        )}
+        {lembrete.situacao === "erro" && (
+          <Aviso tom="perigo" className="max-w-3xl">
+            Não foi possível ler o padrão dos envios agora. Atualize a página em instantes.
+          </Aviso>
+        )}
+        <LembretePadraoDosEnvios
+          dias={lembrete.dias}
+          definirAction={definirLembretePadraoDosEnvios}
+          somenteLeitura={lembrete.situacao !== "ok" || ctx.subscriptionReadOnly}
+        />
+      </section>
     </PageContainer>
   );
 }
@@ -197,47 +220,6 @@ async function AbaDaCeci({ tenantId, somenteLeitura }: { tenantId: string; somen
       )}
 
       <CeciDoPortalAdmin empresas={empresas ?? []} definirAction={definirCeciDaEmpresa} somenteLeitura={empresas === null || somenteLeitura} />
-    </PageContainer>
-  );
-}
-
-/**
- * O padrão dos envios ao cliente (23/10/2026): o lembrete de não lido que um
- * envio novo já traz escolhido. Os envios são de Solicitações › Envios, mas
- * o que o escritório configura para o portal mora aqui — e o lembrete é o
- * aviso que o cliente recebe no portal e por e-mail.
- */
-async function AbaDosEnvios({ tenantId, somenteLeitura }: { tenantId: string; somenteLeitura: boolean }) {
-  const leitura = await lerLembretePadrao(tenantId);
-
-  return (
-    <PageContainer>
-      <PageHeader
-        title="Portal do cliente"
-      />
-      <AbasDeLink abas={ABAS} ativa="envios" />
-
-      {leitura.situacao === "sem-tabela" && (
-        <Aviso tom="atencao" className="mb-4 max-w-3xl">
-          {FALTA_ATUALIZAR_O_BANCO_DOS_ENVIOS}
-        </Aviso>
-      )}
-      {leitura.situacao === "erro" && (
-        <Aviso tom="perigo" className="mb-4 max-w-3xl">
-          Não foi possível ler o padrão dos envios agora. Atualize a página em instantes.
-        </Aviso>
-      )}
-      {somenteLeitura && (
-        <Aviso tom="atencao" className="mb-4 max-w-3xl">
-          A assinatura está em somente leitura: dá para ver, mas não para mudar.
-        </Aviso>
-      )}
-
-      <LembretePadraoDosEnvios
-        dias={leitura.dias}
-        definirAction={definirLembretePadraoDosEnvios}
-        somenteLeitura={leitura.situacao !== "ok" || somenteLeitura}
-      />
     </PageContainer>
   );
 }

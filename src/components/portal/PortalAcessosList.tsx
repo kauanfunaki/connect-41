@@ -1,8 +1,10 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { Pencil, Power, PowerOff, Send, Trash2, UsersRound } from "lucide-react";
+import { Pencil, Power, PowerOff, Search, Send, Trash2, UsersRound } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
+import { normalizar } from "@/lib/buscaDeTelas";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { ItemDoMenu } from "@/components/ui/Popover";
@@ -421,9 +423,16 @@ export function useAcoesDoAcesso({ enviarLinkAction, alternarAction, resumoParaE
  * 14/10/2026: a coluna "Cliente" virou "Empresas" — o acesso é ligado direto a
  * elas, com "+ filiais" quando inclui as filiais.
  */
-export function PortalAcessosList({ acessos, empresas, editarAction, podeExcluir, ...acoesDaLinha }: Props) {
+export function PortalAcessosList({ acessos: todos, empresas, editarAction, podeExcluir, ...acoesDaLinha }: Props) {
   const [editando, setEditando] = useState<Acesso | null>(null);
   const { pendente, enviarLink, alternar, abrirExclusao, dialogos } = useAcoesDoAcesso(acoesDaLinha);
+  // A busca (02/12/2026, MEL-945): nome, e-mail e empresa, sem acento e sem
+  // caixa. A lista vem inteira, então filtra no navegador, como a de Usuários.
+  const [busca, setBusca] = useState("");
+  const termo = normalizar(busca);
+  const acessos = termo
+    ? todos.filter((a) => normalizar(`${a.nome} ${a.email} ${a.empresas.map((e) => e.nome).join(" ")}`).includes(termo))
+    : todos;
 
   // "Enviar link" é botão; editar, desativar/reativar e excluir vão no "⋯" —
   // era texto cinza colado no "Enviar link", a um clique de tirar o acesso de
@@ -481,13 +490,29 @@ export function PortalAcessosList({ acessos, empresas, editarAction, podeExcluir
   return (
     <>
       <div>
-        <CascoDaTabela contagem={contarItens(acessos.length, "acesso", "acessos")}>
-        {acessos.length === 0 ? (
+        <CascoDaTabela
+          contagem={contarItens(acessos.length, "acesso", "acessos")}
+          busca={
+            todos.length > 0 && (
+              <CampoDeBusca
+                compact
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar por nome, e-mail ou empresa"
+                aria-label="Buscar acessos"
+                className="w-72 max-w-full"
+              />
+            )
+          }
+        >
+        {todos.length === 0 ? (
           <EmptyState
             icon={<UsersRound />}
             title="Nenhum acesso criado ainda"
             description="Crie o primeiro em “Novo acesso” ou na ficha da empresa, em “Acesso ao portal”."
           />
+        ) : acessos.length === 0 ? (
+          <EmptyState icon={<Search />} title={`Nenhum acesso com “${busca.trim()}”`} />
         ) : (
           <>
             <CartoesNoCelular>

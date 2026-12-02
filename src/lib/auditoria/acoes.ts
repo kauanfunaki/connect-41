@@ -700,6 +700,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   // A abertura automática de tarefas do setor (27/11/2026, funcionalidade-872):
   // a lista de destino e o liga/desliga; os detalhes guardam o antes e o depois.
   "kanban.abertura_automatica": e("mudou a abertura automática de tarefas do setor"),
+  // Lista ou Kanban para os quadros do setor (02/12/2026, melhoria-953).
+  "kanban.visao_dos_quadros": e("mudou a visão dos quadros do setor"),
   "valora.parametros": e("mudou os parâmetros do Valora"),
   "valora.proposta.criar": c("criou uma proposta no Valora"),
   "valora.proposta.atualizar": e("editou uma proposta do Valora"),

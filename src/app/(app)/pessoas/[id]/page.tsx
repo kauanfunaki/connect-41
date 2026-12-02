@@ -32,7 +32,6 @@ import { OperationsLinkList, type OperationLink } from "@/components/shared/Oper
 import { getAuthContext, canWrite, isFullWrite, podeExcluir } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { scopedPersonWhere } from "@/lib/auth/scope";
-import { getPersonSectors, getApplicableCustomFields } from "@/lib/customFields";
 import { listDocuments } from "@/lib/documents";
 import { DocumentsSection } from "@/components/documents/DocumentsSection";
 import { AtendimentosAccordion } from "@/components/conversas/AtendimentosAccordion";
@@ -146,9 +145,6 @@ export default async function PessoaPage({
   ]);
 
   if (!person) notFound();
-
-  const personSectors = await getPersonSectors(ctx.tenantId, id);
-  const customFields = await getApplicableCustomFields(ctx, "PERSON", id, personSectors);
 
   const conversations = await safeFindConversations(() =>
     prisma.chatwootConversation.findMany({
@@ -339,21 +335,7 @@ export default async function PessoaPage({
         <OperationsLinkList basePath={fichaDaPessoa} links={atalhosTrabalhistas} />
       )}
 
-      {/* Campos Adicionais (setoriais) */}
-      {customFields.length > 0 && (
-        <Card className="p-5">
-          <h2 className={TITULO}>Campos adicionais</h2>
-          <div className={GRADE}>
-            {customFields.map((f) => (
-              <InfoRow
-                key={f.id}
-                label={f.label}
-                value={f.fieldType === "BOOLEAN" ? (f.value === "true" ? "Sim" : "Não") : f.value}
-              />
-            ))}
-          </div>
-        </Card>
-      )}
+      {/* Os campos customizados saíram da ficha em 02/12/2026 (melhoria-945); os valores seguem no banco. */}
     </div>
   );
 

@@ -67,15 +67,18 @@ describe("menu das configurações por papel", () => {
     // também o catálogo de Chamados internos e as Obrigações por regime (22/10),
     // e os Envios ao cliente do Portal (23/10).
     const total = Object.values(telasDoMenu(ADMIN_AUTO)).flat().length;
-    // E o Atendimento, o WhatsApp do escritório (10/11/2026).
-    expect(total).toBe(19 + 1 + 1 - 3 + 1 + 1 + 1 + 1);
+    // E o Atendimento, o WhatsApp do escritório (10/11/2026). Menos os Envios
+    // ao cliente (campo da aba Acessos) e o Modelo de pastas (abre pelos
+    // Arquivos), que saíram em 02/12/2026 (MEL-945).
+    // E menos Campos customizados (saíram das telas) e Tags (foram para o
+    // Quadro de tarefas do setor), também em 02/12/2026 (MEL-945).
+    expect(total).toBe(19 + 1 + 1 - 3 + 1 + 1 + 1 + 1 - 2 - 2);
     // O Horário da Agenda mora em Setores e módulos desde 02/12/2026 (MEL-944).
-    expect(telasDoMenu(ADMIN)["Setores e módulos"]).toEqual(["Setores e módulos", "Horário da Agenda", "Campos customizados", "Tags"]);
+    expect(telasDoMenu(ADMIN)["Setores e módulos"]).toEqual(["Setores e módulos", "Horário da Agenda"]);
   });
 
-  it("gestor de setor vê só o que abre hoje: campos, tags, obrigações por regime e integrações — sem Plano de contas (dava 404)", () => {
+  it("gestor de setor vê só o que abre hoje: obrigações por regime e integrações — sem Plano de contas (dava 404)", () => {
     expect(telasDoMenu(GESTOR)).toEqual({
-      "Setores e módulos": ["Campos customizados", "Tags"],
       "Rotinas e cálculos": ["Obrigações por regime"],
       "Integrações e IA": ["Integrações"],
     });
@@ -87,7 +90,9 @@ describe("menu das configurações por papel", () => {
     const doAdmin = menuDasConfiguracoes(ADMIN)!.areas.flatMap((a) => a.telas).find((t) => t.chave === "integracoes")!;
     expect(doGestor.descricao).toMatch(/reuni/);
     expect(doGestor.descricao).not.toMatch(/Serpro/);
-    for (const nome of ["Serpro", "Omie", "Chatwoot", "IA", "reuniões"]) expect(doAdmin.descricao).toContain(nome);
+    for (const nome of ["Serpro", "Omie", "WhatsApp", "IA", "reuniões"]) expect(doAdmin.descricao).toContain(nome);
+    // O Chatwoot saiu da tela de Integrações em 02/12/2026 (MEL-945).
+    expect(doAdmin.descricao).not.toMatch(/Chatwoot/);
   });
 
   it("gestor sem setor só tem Integrações e não abre o início", () => {
@@ -130,7 +135,10 @@ describe("toda tela de configuração cai numa área", () => {
   });
 
   // Endereços antigos que só redirecionam: não têm tela, então não têm área.
-  const SO_REDIRECIONAM = ["/admin/permissoes-sensiveis"];
+  // /admin/tags vai para o Quadro de tarefas do setor da tag (02/12/2026,
+  // MEL-945): o destino depende do banco, não cabe no next.config.
+  // /admin/permissoes-sensiveis vai para Permissões › Dados sensíveis (6C-2).
+  const SO_REDIRECIONAM = ["/admin/tags", "/admin/permissoes-sensiveis"];
 
   it("cada página de /admin (fora o início) tem área — tela nova sem área quebra este teste", () => {
     const semArea = rotas.filter((r) => r !== "/admin" && !SO_REDIRECIONAM.includes(r) && !localDaRota(r));
@@ -183,10 +191,11 @@ describe("trilha das configurações", () => {
   });
 
   it("tela de dentro ganha o nome da tela, com link para a lista", () => {
-    expect(trilhaDasConfiguracoes("/admin/tags/x1/editar", null, GESTOR)).toEqual([
+    // Era a edição de uma tag, que saiu das Configurações em 02/12/2026 (MEL-945).
+    expect(trilhaDasConfiguracoes("/admin/usuarios/x1/editar", null, ADMIN)).toEqual([
       { rotulo: "Configurações", href: "/admin" },
-      { rotulo: "Setores e módulos", href: "/admin#area-setores" },
-      { rotulo: "Tags", href: "/admin/tags" },
+      { rotulo: "Pessoas e acessos", href: "/admin#area-pessoas" },
+      { rotulo: "Usuários", href: "/admin/usuarios" },
     ]);
   });
 

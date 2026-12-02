@@ -5,9 +5,8 @@ import {
   CheckCircle2,
   Loader,
   PauseCircle,
-  PlayCircle,
   Sparkles,
-  UserX,
+  Users,
   Video,
 } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -17,28 +16,51 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { Contador } from "@/components/ui/Contador";
 import { ConfigurarTarefasButton, type AlvoDoMeuDia } from "@/components/tarefas/ConfigurarTarefasButton";
-import { blocosDaPessoa, blocosDoSetor, podeConfigurarAPessoa, setoresQueConfigura } from "@/lib/meuDia/configuracao";
+import {
+  blocosDaPessoa,
+  blocosDisponiveis,
+  blocosDisponiveisNoSetor,
+  blocosDoSetor,
+  fixosDaPessoa,
+  podeConfigurarAPessoa,
+  setoresQueConfigura,
+  type ModulosDoMeuDia,
+  type QuemTemOMeuDia,
+} from "@/lib/meuDia/configuracao";
 import { meuDiaDasPessoas } from "@/lib/meuDia/configuracaoServidor";
+import { dadosDosBlocosDeAcao, ehBlocoDeAcao, type ChaveDeAcao, type DadosDoBlocoDeAcao } from "@/lib/meuDia/blocosServidor";
+import { BlocoDeAcao, ICONE_DO_BLOCO } from "@/components/tarefas/BlocoDeAcao";
 import { LinhaDoDia } from "@/components/tarefas/LinhaDoDia";
 import { SecaoDoDia } from "@/components/tarefas/SecaoDoDia";
+import { MatrizDoTime } from "@/components/tarefas/MatrizDoTime";
 import { PrazoItem } from "@/components/agenda/PrazoItem";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite, scopedSectors } from "@/lib/auth/context";
 import { getSectorMaps, getActiveSectors } from "@/lib/sectors";
-import { padraoDoSetor, type TaskWidgetKey } from "@/lib/taskWidgets";
+import { fixosGravados, padraoDoSetor, TASK_WIDGETS, type TaskWidgetKey } from "@/lib/taskWidgets";
 import { agendaDosSetores, agendaResolvida } from "@/lib/agendaDoSetorServidor";
 import { AGENDA_DO_SETOR_PADRAO } from "@/lib/agendaDoSetor";
 import { chaveDoItem, comTitulos, itensDaGestao, type ItemClassificado } from "@/lib/gestao/itens";
-import { cargaPorPessoa, recorteDaGestao, type CargaDaPessoa, type ItemDeTrabalho, type Origem } from "@/lib/gestao/regras";
-import { LinhasDeSituacao, type LinhaDeSituacao, type Segmento } from "@/components/shared/Graficos";
+import { recorteDaGestao, type ItemDeTrabalho } from "@/lib/gestao/regras";
 import { nomesDasPessoas } from "@/lib/gestao/telas";
-import { andando, paraComecar, pedeAgora, resumirDia } from "@/lib/meuDia";
+import {
+  andando,
+  CHAVE_DA_ORIGEM,
+  celulaMaisUrgente,
+  ehSituacaoDoTime,
+  itensDaCelula,
+  matrizDoTime,
+  paraComecar,
+  pedeAgora,
+  resumirDia,
+  SITUACOES_DO_TIME,
+} from "@/lib/meuDia";
 import { prazosDoPeriodo } from "@/lib/prazosDaAgenda";
 import { addDaysToKey, saoPauloParts, weekdayLabel } from "@/lib/agenda";
 import { formatCalendarDate, formatInstantDate, formatInstantTime, formatarNumero } from "@/lib/format";
 import { salvarWidgetsSetor, restaurarWidgetsSetor, salvarMeuDiaDaPessoa, restaurarMeuDiaDaPessoa } from "./actions";
 import { canActOnSector } from "@/lib/auth/papeis";
-import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
+import { getTenantModuleStates, isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { AVISO_EM_DIAS } from "@/lib/societario/licencas";
 import { fimDoDia, type ItemDePrazo } from "@/lib/societario/prazos";
 import { itensDePrazo } from "@/lib/societario/painel-data";
@@ -67,15 +89,11 @@ export const dynamic = "force-dynamic";
 
 /** Quantos itens cada bloco mostra antes do "+N". */
 const POR_BLOCO = 8;
-
-/** O interruptor de cada origem das listas (10/11/2026: todas desligam). */
-const CHAVE_DA_ORIGEM: Record<Origem, TaskWidgetKey> = {
-  CARD: "cards-kanban",
-  PROCESSO: "processos",
-  PENDENCIA: "pendencias",
-  SOLICITACAO: "solicitacoes",
-  TRANSFERENCIA: "transferencias",
-};
+/**
+ * Teto da lista de uma célula do Meu time (02/12/2026): a linha "Time" pode
+ * ter centenas na fila, e cada item mostrado pede o título. O resto, na Gestão.
+ */
+const POR_CELULA = 30;
 
 // Meu dia (30/09) — a antiga tela de Tarefas, virada na primeira tela do
 // expediente. Pedido do Kauan: ao começar o dia, a pessoa abre aqui para ver o
@@ -90,6 +108,11 @@ const CHAVE_DA_ORIGEM: Record<Origem, TaskWidgetKey> = {
 // src/lib/meuDia/configuracao.ts): desde 10/11/2026 (pedido do Kauan) cada
 // origem das listas e cada bloco ao lado desliga, e o setor que não usa
 // reuniões nasce sem "Próximas reuniões". Bloco desligado nem é buscado.
+//
+// 02/12/2026 (FUN-948): o catálogo por setor — os blocos de ação do BPO e do
+// Fiscal (src/lib/meuDia/blocosServidor.ts), entre "Pede você agora" e as
+// listas do resto —, o cadeado do padrão do setor e os modelos por função. O
+// Início mostra o número; aqui fica a lista com a ação.
 type ItemDoDia = ItemClassificado<ItemDeTrabalho>;
 
 /**
@@ -103,9 +126,7 @@ function Bloco({
   lista,
   total,
   vazio,
-  visaoTime,
   setores,
-  nomeDe,
   sempreAberto = false,
   focado = false,
 }: {
@@ -116,19 +137,17 @@ function Bloco({
   lista: ItemDoDia[];
   total: number;
   vazio: string;
-  visaoTime: boolean;
   setores: Record<string, { rotulo: string; cor: string }>;
-  nomeDe: Map<string, string>;
   /** "Pede você agora" não recolhe (02/12/2026). */
   sempreAberto?: boolean;
   /** Aberto pelo "Ver todas": a lista inteira, sem recolher. */
   focado?: boolean;
 }) {
   const resto = total - lista.length;
-  const doTime = visaoTime ? "visao=time&" : "";
+  // Só no Meu dia desde 02/12/2026: o Meu time trocou as listas pela matriz.
   return (
     <SecaoDoDia
-      chave={`${visaoTime ? "time-" : ""}${chave}`}
+      chave={chave}
       titulo={titulo}
       icone={icone}
       // No `Contador` (15/10/2026): era o número solto.
@@ -145,7 +164,6 @@ function Bloco({
               item={x.item}
               c={x.c}
               setor={setores[x.item.setor] ?? { rotulo: x.item.setor, cor: "#586577" }}
-              responsaveis={visaoTime ? x.item.responsaveis.map((id) => nomeDe.get(id) ?? "—") : undefined}
             />
           ))}
         </ul>
@@ -162,17 +180,12 @@ function Bloco({
             </p>
           )}
           {focado ? (
-            <Button href={visaoTime ? "/tarefas?visao=time" : "/tarefas"} variant="secondary" size="xs" className="ml-auto">
-              Voltar {visaoTime ? "ao Meu time" : "ao Meu dia"}
+            <Button href="/tarefas" variant="secondary" size="xs" className="ml-auto">
+              Voltar ao Meu dia
             </Button>
           ) : (
-            <Button href={`/tarefas?${doTime}bloco=${chave}`} variant="secondary" size="xs">
+            <Button href={`/tarefas?bloco=${chave}`} variant="secondary" size="xs">
               Ver todas
-            </Button>
-          )}
-          {visaoTime && (
-            <Button href="/gestao" variant="secondary" size="xs">
-              Ver na Gestão
             </Button>
           )}
         </div>
@@ -185,31 +198,14 @@ function Bloco({
 const BLOCOS_DO_DIA = ["agora", "andamento", "fila"] as const;
 type BlocoDoDia = (typeof BLOCOS_DO_DIA)[number];
 const ehBlocoDoDia = (v: string | undefined): v is BlocoDoDia => BLOCOS_DO_DIA.some((b) => b === v);
+/** As três listas viraram blocos do catálogo do Meu dia, com a mesma chave (02/12/2026). */
+const VAZIO_DO_BLOCO: Record<BlocoDoDia, string> = {
+  agora: "Nada atrasado nem parado. Bom trabalho.",
+  andamento: "Nada em andamento sem alerta.",
+  fila: "Nada na sua fila.",
+};
 
-/**
- * A carga de uma pessoa como linha do gráfico de situação (07/10, auditoria
- * dos gráficos): era uma barrinha de 6px à mão com "2 atrasados · 1 parado" em
- * texto. Cada item cai numa situação só — a mais urgente, na régua do topo
- * da tela (`resumirDia`): atrasado, parado, vence em breve, e o resto em dia.
- */
-function linhaDaCarga(p: CargaDaPessoa, nome: string): LinhaDeSituacao {
-  const n = { atrasado: 0, parado: 0, vencendo: 0, em_dia: 0 };
-  for (const { c } of p.itens) {
-    if (c.prazo?.situacao === "VENCIDO") n.atrasado++;
-    else if (c.coluna === "PARADO") n.parado++;
-    else if (c.prazo?.situacao === "VENCENDO") n.vencendo++;
-    else n.em_dia++;
-  }
-  const segmentos: Segmento[] = [
-    { chave: "atrasado", rotulo: "Atrasados", valor: n.atrasado, tom: "critico" },
-    { chave: "parado", rotulo: "Parados", valor: n.parado, tom: "atencao" },
-    { chave: "vencendo", rotulo: "Vencem em breve", valor: n.vencendo, tom: "proximo" },
-    { chave: "em_dia", rotulo: "Em dia", valor: n.em_dia, tom: "neutro" },
-  ];
-  return { chave: p.userId, rotulo: nome, segmentos };
-}
-
-export default async function MeuDiaPage({ searchParams }: { searchParams: Promise<{ visao?: string; bloco?: string }> }) {
+export default async function MeuDiaPage({ searchParams }: { searchParams: Promise<{ visao?: string; bloco?: string; pessoa?: string; situacao?: string }> }) {
   const ctx = await getAuthContext();
   const params = await searchParams;
   const prisma = getPrisma();
@@ -219,8 +215,9 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
   const recorte = recorteDaGestao(ctx);
   const podeVerTime = recorte !== null;
   const visaoTime = params.visao === "time" && podeVerTime;
-  // O "Ver todas" de um bloco (02/12/2026): só ele, com a lista inteira.
-  const focado: BlocoDoDia | null = ehBlocoDoDia(params.bloco) ? params.bloco : null;
+  // O "Ver todas" de um bloco (02/12/2026): só ele, com a lista inteira. Só
+  // no Meu dia — o Meu time não tem mais as listas.
+  const focado: BlocoDoDia | null = !visaoTime && ehBlocoDoDia(params.bloco) ? params.bloco : null;
   // Com setor ativo, as duas visões ficam nele (quando é um setor que a pessoa coordena).
   const setoresDaVisao: "todos" | string[] = visaoTime
     ? recorte === "todos"
@@ -234,16 +231,31 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
       ? [ctx.activeSector]
       : "todos";
 
-  const [{ labels, colors }, taskViews, { porSetor: agendaPorSetor }] = await Promise.all([
+  const [{ labels, colors }, taskViews, { porSetor: agendaPorSetor }, estadosDosModulos] = await Promise.all([
     getSectorMaps(ctx.tenantId),
     prisma.sectorTaskView.findMany({ where: { tenantId: ctx.tenantId }, select: { sectorCode: true, widgets: true } }),
     agendaDosSetores(ctx.tenantId),
+    getTenantModuleStates(ctx.tenantId),
   ]);
   // O padrão do código depende de o setor usar reuniões (10/11/2026).
   const usaDoSetor = (code: string) => (agendaPorSetor[code] ?? AGENDA_DO_SETOR_PADRAO).usaReunioes;
   const padraoDoSetorCode = (code: string) => padraoDoSetor(usaDoSetor(code));
   const configBySector: Record<string, TaskWidgetKey[]> = {};
-  for (const v of taskViews) configBySector[v.sectorCode] = blocosDoSetor(v.widgets, usaDoSetor(v.sectorCode));
+  // O cadeado de cada setor (02/12/2026): o que o padrão fixou para todos.
+  const fixosBySector: Record<string, TaskWidgetKey[]> = {};
+  for (const v of taskViews) {
+    configBySector[v.sectorCode] = blocosDoSetor(v.widgets, usaDoSetor(v.sectorCode));
+    fixosBySector[v.sectorCode] = fixosGravados(v.widgets);
+  }
+  // Cada bloco só existe para quem alcança o setor e o módulo dele (02/12/2026).
+  const modulos: ModulosDoMeuDia = new Map(estadosDosModulos.map((e) => [e.code, { ligado: e.enabled, setores: e.sectorCodes }]));
+  /** O Meu dia de uma pessoa: os blocos dela, com os fixos dos setores dela e só o que ela alcança. */
+  const doMeuDia = (propria: string | undefined, quem: QuemTemOMeuDia) => {
+    const disponiveis = blocosDisponiveis(quem, modulos);
+    const fixos = fixosDaPessoa(quem.sectors, fixosBySector).filter((k) => disponiveis.includes(k));
+    const blocos = blocosDaPessoa(propria, [...quem.sectors], configBySector, padraoDoSetorCode, { fixos, disponiveis });
+    return { blocos, fixos, disponiveis };
+  };
 
   // Quem configura o Meu dia de quem (28/10/2026): cada um o seu, o
   // coordenador o da equipe e, desde 10/11/2026, o padrão dos setores dele;
@@ -262,7 +274,12 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
           .filter((u) => podeConfigurarAPessoa(ctx, u))
       : [];
   const proprios = await meuDiaDasPessoas(ctx.tenantId, [ctx.userId, ...daEquipe.map((u) => u.id)].filter(Boolean));
-  const visiveis = new Set(blocosDaPessoa(proprios.get(ctx.userId), scopedSectors(ctx) ?? ctx.sectors, configBySector, padraoDoSetorCode));
+  const meu = doMeuDia(proprios.get(ctx.userId), {
+    role: ctx.role,
+    sectors: scopedSectors(ctx) ?? ctx.sectors,
+    subscriptionReadOnly: ctx.subscriptionReadOnly,
+  });
+  const visiveis = new Set(meu.blocos);
   const mostraReunioes = visiveis.has("reunioes");
   const mostraPrazos = visiveis.has("prazos-semana");
   // O "Padrão do setor" do Configurar: o admin, todos; o coordenador, os dele.
@@ -271,25 +288,27 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
 
   const alvosDoMeuDia: AlvoDoMeuDia[] = ctx.userId
     ? [
-        { tipo: "pessoa", id: ctx.userId, rotulo: "Você", eu: true, blocos: [...visiveis], proprio: proprios.has(ctx.userId) },
+        { tipo: "pessoa", id: ctx.userId, rotulo: "Você", eu: true, proprio: proprios.has(ctx.userId), ...meu },
         ...daEquipe.map((u): AlvoDoMeuDia => ({
           tipo: "pessoa",
           id: u.id,
           rotulo: u.nome,
           eu: false,
-          blocos: blocosDaPessoa(proprios.get(u.id), u.sectors, configBySector, padraoDoSetorCode),
           proprio: proprios.has(u.id),
+          ...doMeuDia(proprios.get(u.id), { role: u.role, sectors: u.sectors }),
         })),
         ...setoresDoPadrao.map((s): AlvoDoMeuDia => ({
           tipo: "setor",
           code: s.code,
           rotulo: s.label,
           blocos: configBySector[s.code] ?? padraoDoSetorCode(s.code),
+          disponiveis: blocosDisponiveisNoSetor(s.code, modulos),
+          fixos: fixosBySector[s.code] ?? [],
         })),
       ]
     : [];
 
-  const [todos, reunioes, prazos] = await Promise.all([
+  const [todos, reunioes, prazos, deAcao] = await Promise.all([
     itensDaGestao(ctx.tenantId, setoresDaVisao, agora, visaoTime ? {} : { responsavel: ctx.userId }),
     mostraReunioes && ctx.userId
       ? prisma.meeting.findMany({
@@ -308,6 +327,11 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
     mostraPrazos
       ? agendaResolvida(ctx).then((a) => prazosDoPeriodo(ctx, hojeKey, addDaysToKey(hojeKey, 6), { fontes: a.ligadas, hoje: hojeKey }))
       : Promise.resolve([]),
+    // Os blocos de ação ligados — só eles consultam (02/12/2026). Não no Meu
+    // time nem com um bloco aberto pelo "Ver todas".
+    visaoTime || focado
+      ? Promise.resolve({} as Partial<Record<ChaveDeAcao, DadosDoBlocoDeAcao | null>>)
+      : dadosDosBlocosDeAcao(ctx, [...visiveis], hojeKey),
   ]);
   const societario = visaoTime || !visiveis.has("societario") ? null : await doSocietario(ctx, hojeKey);
 
@@ -319,22 +343,34 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
   // Título só dos que os blocos mostram (melhoria-662); o resto entra na conta.
   // O bloco aberto pelo "Ver todas" mostra a lista inteira.
   const listas: Record<BlocoDoDia, typeof itens> = { agora: agoraLista, andamento: andandoLista, fila: filaLista };
-  const visiveisDe = (b: BlocoDoDia) => (focado === b ? listas[b] : focado ? [] : listas[b].slice(0, POR_BLOCO));
+  // A lista desligada não pede título (02/12/2026); a aberta pelo "Ver todas" aparece mesmo desligada.
+  const mostraLista = (b: BlocoDoDia) => visiveis.has(b) || focado === b;
+  const visiveisDe = (b: BlocoDoDia) =>
+    visaoTime || !mostraLista(b) ? [] : focado === b ? listas[b] : focado ? [] : listas[b].slice(0, POR_BLOCO);
+
+  // Meu time (02/12/2026, melhoria-947): a matriz pessoa × situação sobre os
+  // mesmos itens, sem consulta nova. A célula vem da URL (dá para voltar e
+  // compartilhar); sem ela, abre a mais urgente — a primeira situação com
+  // item (Atrasados, depois Parados…), na pessoa que tem mais nela.
+  const nomeDe = visaoTime ? await nomesDasPessoas(ctx.tenantId, itens.flatMap((x) => x.item.responsaveis)) : new Map<string, string>();
+  const nomeDaLinha = (chave: string) => (chave === "time" ? "Time" : chave === "sem" ? "Sem responsável" : (nomeDe.get(chave) ?? "—"));
+  const matriz = visaoTime ? matrizDoTime(itens, agora, nomeDaLinha) : null;
+  const linhasDaMatriz = matriz ? [matriz.time, ...matriz.pessoas, ...(matriz.semResponsavel ? [matriz.semResponsavel] : [])] : [];
+  const celula =
+    matriz && ehSituacaoDoTime(params.situacao) && linhasDaMatriz.some((l) => l.chave === params.pessoa)
+      ? { pessoa: params.pessoa!, situacao: params.situacao }
+      : matriz
+        ? celulaMaisUrgente(linhasDaMatriz.slice(1))
+        : null;
+  const daCelula = celula ? itensDaCelula(itens, celula.pessoa, celula.situacao) : [];
+
   const titulados = new Map(
-    (await comTitulos(ctx.tenantId, BLOCOS_DO_DIA.flatMap(visiveisDe))).map(
+    (await comTitulos(ctx.tenantId, [...BLOCOS_DO_DIA.flatMap(visiveisDe), ...daCelula.slice(0, POR_CELULA)])).map(
       (x) => [chaveDoItem(x.item.origem, x.item.id), x] as const
     )
   );
-  const naTela = (b: BlocoDoDia) => ({
-    lista: visiveisDe(b).map((x) => titulados.get(chaveDoItem(x.item.origem, x.item.id))!),
-    total: listas[b].length,
-  });
-
-  const carga = visaoTime
-    ? Array.from(cargaPorPessoa(itens).values()).sort((a, b) => b.vencidos - a.vencidos || b.abertos - a.abertos)
-    : [];
-  const semResponsavel = visaoTime ? itens.filter((x) => x.c.coluna !== "CONCLUIDO" && x.item.responsaveis.length === 0).length : 0;
-  const nomeDe = visaoTime ? await nomesDasPessoas(ctx.tenantId, itens.flatMap((x) => x.item.responsaveis)) : new Map<string, string>();
+  const comTitulo = (x: (typeof itens)[number]) => titulados.get(chaveDoItem(x.item.origem, x.item.id))!;
+  const naTela = (b: BlocoDoDia) => ({ lista: visiveisDe(b).map(comTitulo), total: listas[b].length });
 
   const setorDe = (code: string) => ({ rotulo: labels[code] ?? code, cor: colors[code] ?? "#586577" });
   const setores = Object.fromEntries(Object.keys(labels).map((code) => [code, setorDe(code)]));
@@ -349,7 +385,7 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
   for (const p of prazos) prazosPorDia.set(p.dia, [...(prazosPorDia.get(p.dia) ?? []), p]);
   const diasComPrazo = Array.from(prazosPorDia.keys()).sort();
 
-  const contexto = { visaoTime, setores, nomeDe };
+  const contexto = { setores };
 
   return (
     <PageContainer>
@@ -390,105 +426,124 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
         }
       />
 
+      {/* No Meu time, a matriz no lugar da faixa e das três listas (02/12/2026,
+          melhoria-947): a linha "Time" dela já traz os totais. */}
+      {matriz && (
+        <MatrizDoTime
+          time={matriz.time}
+          pessoas={matriz.pessoas}
+          semResponsavel={matriz.semResponsavel}
+          nomeDe={nomeDaLinha}
+          selecionada={celula}
+        />
+      )}
+
       {/* Sem o cartão azul (15/10/2026): o primeiro número é de situação
           (atrasados), não o total — com zero, ele virava o número principal. */}
-      <FaixaDeTotais
-        destaque={false}
-        itens={[
-          {
-            rotulo: "Atrasados",
-            valor: formatarNumero(resumo.atrasados, 0),
-            icone: <AlarmClock />,
-            tom: resumo.atrasados > 0 ? "text-danger" : undefined,
-            detalhe: "prazo já passou",
-          },
-          {
-            rotulo: "Vencem em breve",
-            valor: formatarNumero(resumo.vencendo, 0),
-            icone: <CalendarClock />,
-            tom: resumo.vencendo > 0 ? "text-warning-fg" : undefined,
-            detalhe: "nos próximos dias",
-          },
-          {
-            rotulo: "Parados",
-            valor: formatarNumero(resumo.parados, 0),
-            icone: <PauseCircle />,
-            tom: resumo.parados > 0 ? "text-warning-fg" : undefined,
-            detalhe: "sem movimento ou esperando",
-          },
-          { rotulo: "Em andamento", valor: formatarNumero(resumo.andamento, 0), icone: <Loader />, detalhe: "alguém está fazendo" },
-          {
-            rotulo: "Feitos na semana",
-            valor: formatarNumero(resumo.concluidosNaSemana, 0),
-            icone: <CheckCircle2 />,
-            tom: resumo.concluidosNaSemana > 0 ? "text-success-fg" : undefined,
-            detalhe: "últimos 7 dias",
-          },
-        ]}
-      />
+      {!visaoTime && (
+        <FaixaDeTotais
+          destaque={false}
+          itens={[
+            {
+              rotulo: "Atrasados",
+              valor: formatarNumero(resumo.atrasados, 0),
+              icone: <AlarmClock />,
+              tom: resumo.atrasados > 0 ? "text-danger" : undefined,
+              detalhe: "prazo já passou",
+            },
+            {
+              rotulo: "Vencem em breve",
+              valor: formatarNumero(resumo.vencendo, 0),
+              icone: <CalendarClock />,
+              tom: resumo.vencendo > 0 ? "text-warning-fg" : undefined,
+              detalhe: "nos próximos dias",
+            },
+            {
+              rotulo: "Parados",
+              valor: formatarNumero(resumo.parados, 0),
+              icone: <PauseCircle />,
+              tom: resumo.parados > 0 ? "text-warning-fg" : undefined,
+              detalhe: "sem movimento ou esperando",
+            },
+            { rotulo: "Em andamento", valor: formatarNumero(resumo.andamento, 0), icone: <Loader />, detalhe: "alguém está fazendo" },
+            {
+              rotulo: "Feitos na semana",
+              valor: formatarNumero(resumo.concluidosNaSemana, 0),
+              icone: <CheckCircle2 />,
+              tom: resumo.concluidosNaSemana > 0 ? "text-success-fg" : undefined,
+              detalhe: "últimos 7 dias",
+            },
+          ]}
+        />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[1.7fr_1fr] gap-4 items-start">
         <div className="flex flex-col gap-4 min-w-0">
-          {(!focado || focado === "agora") && (
-            <Bloco
-              {...contexto}
-              chave="agora"
-              sempreAberto
-              focado={focado === "agora"}
-              titulo={visaoTime ? "Pede o time agora" : "Pede você agora"}
-              icone={<AlarmClock />}
-              {...naTela("agora")}
-              vazio={visaoTime ? "Nada atrasado nem parado no time." : "Nada atrasado nem parado. Bom trabalho."}
-            />
+          {celula && (
+            <SecaoDoDia
+              chave="time-celula"
+              titulo={`${nomeDaLinha(celula.pessoa)} · ${SITUACOES_DO_TIME.find((x) => x.chave === celula.situacao)!.rotulo}`}
+              icone={<Users />}
+              resumo={<Contador valor={daCelula.length} teto={Number.MAX_SAFE_INTEGER} />}
+              recolhivel={false}
+            >
+              {daCelula.length === 0 ? (
+                <p className="px-4 py-5 text-body text-fg-muted">Nada nesta situação agora.</p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {daCelula.slice(0, POR_CELULA).map((x) => {
+                    const t = comTitulo(x);
+                    return (
+                      <LinhaDoDia
+                        key={`${x.item.origem}-${x.item.id}`}
+                        item={t.item}
+                        c={t.c}
+                        setor={setores[x.item.setor] ?? { rotulo: x.item.setor, cor: "#586577" }}
+                        responsaveis={x.item.responsaveis.map((id) => nomeDe.get(id) ?? "—")}
+                      />
+                    );
+                  })}
+                </ul>
+              )}
+              <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 border-t border-border">
+                {daCelula.length > POR_CELULA && (
+                  <p className="mr-auto text-fs-2 text-fg-muted">
+                    + {daCelula.length - POR_CELULA} {daCelula.length - POR_CELULA === 1 ? "outro" : "outros"}
+                  </p>
+                )}
+                <Button href="/gestao" variant="secondary" size="xs" className="ml-auto">
+                  Ver na Gestão
+                </Button>
+              </div>
+            </SecaoDoDia>
           )}
-          {(!focado || focado === "andamento") && (
-            <Bloco
-              {...contexto}
-              chave="andamento"
-              focado={focado === "andamento"}
-              titulo="Em andamento"
-              icone={<Loader />}
-              {...naTela("andamento")}
-              vazio="Nada em andamento sem alerta."
-            />
-          )}
-          {(!focado || focado === "fila") && (
-            <Bloco
-              {...contexto}
-              chave="fila"
-              focado={focado === "fila"}
-              titulo="Para começar"
-              icone={<PlayCircle />}
-              {...naTela("fila")}
-              vazio={visaoTime ? "Nada na fila do time." : "Nada na sua fila."}
-            />
-          )}
+          {/* A coluna na ordem do catálogo (02/12/2026): o que pede agora, os
+              blocos de ação dos setores e as listas do resto. Só o ligado. */}
+          {!visaoTime &&
+            TASK_WIDGETS.filter((w) => w.grupo === "bloco" && w.slot === "main" && (visiveis.has(w.key) || focado === w.key)).map((w) => {
+              if (ehBlocoDoDia(w.key)) {
+                const b = w.key;
+                if (focado && focado !== b) return null;
+                return (
+                  <Bloco
+                    key={b}
+                    {...contexto}
+                    chave={b}
+                    sempreAberto={b === "agora"}
+                    focado={focado === b}
+                    titulo={w.label}
+                    icone={ICONE_DO_BLOCO[w.icone!]}
+                    {...naTela(b)}
+                    vazio={VAZIO_DO_BLOCO[b]}
+                  />
+                );
+              }
+              if (focado || !ehBlocoDeAcao(w.key)) return null;
+              return <BlocoDeAcao key={w.key} chave={w.key} titulo={w.label} icone={ICONE_DO_BLOCO[w.icone!]} dados={deAcao[w.key] ?? null} />;
+            })}
         </div>
 
         <div className="flex flex-col gap-4 min-w-0">
-          {visaoTime && (
-            <section className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] overflow-hidden">
-              <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border">
-                <h2 className="text-card-title font-semibold text-fg">Carga do time</h2>
-                {semResponsavel > 0 && (
-                  <span className="inline-flex items-center gap-1 text-fs-2 font-medium text-warning-fg">
-                    <UserX size={13} /> {semResponsavel} sem responsável
-                  </span>
-                )}
-              </header>
-              {carga.length === 0 ? (
-                <p className="px-4 py-5 text-body text-fg-muted">Ninguém com atividade em aberto.</p>
-              ) : (
-                <div className="px-4 py-3.5">
-                  <LinhasDeSituacao
-                    titulo="Atividades em aberto por pessoa e situação"
-                    linhas={carga.slice(0, 10).map((p) => linhaDaCarga(p, nomeDe.get(p.userId) ?? "—"))}
-                  />
-                </div>
-              )}
-            </section>
-          )}
-
           {mostraReunioes && (
             <SecaoDoDia
               chave="reunioes"

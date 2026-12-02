@@ -522,7 +522,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
     dicas: [
       "A leitura do currículo precisa de um PDF: o enviado pela candidatura no portal ou um documento da categoria Currículo na ficha. Vale o mais recente. O currículo anexado pelo bloco “Currículo” entra nos documentos da ficha, nessa categoria.",
       "Marcar tags deixa o candidato fácil de achar no banco de talentos, mesmo que ele não avance na vaga atual.",
-      "As tags do Recrutamento são cadastradas em Configurações › Setores e módulos › Tags.",
+      "As tags do Recrutamento são cadastradas no Quadro de tarefas do Recrutamento, no botão “Tags”.",
     ],
   },
 

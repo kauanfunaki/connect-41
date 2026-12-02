@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FolderKanban, FolderClosed, ListTodo, UserCog, Zap } from "lucide-react";
+import { FolderKanban, FolderClosed, ListTodo, Tag, UserCog, Zap } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -23,6 +23,9 @@ import { boardPath } from "@/lib/kanbanPaths";
 import { poderesNoEspaco, ROTULO_DA_PERMISSAO } from "@/lib/kanban/permissaoDoEspaco";
 import { separarAutomaticos } from "@/lib/kanban/aberturaAutomatica";
 import { SeloAutomatico } from "@/components/kanban/SeloAutomatico";
+import { VisaoDosQuadros } from "@/components/kanban/VisaoDosQuadros";
+import { visaoDoSetor } from "@/lib/kanban/visaoDoQuadro";
+import { salvarVisaoDosQuadros } from "./actions";
 
 /** Quantas listas o cartão do espaço mostra pelo nome antes do "+N". */
 const LISTAS_NO_CARTAO = 4;
@@ -81,6 +84,10 @@ export default async function EspacosDoSetorPage({ params }: { params: Promise<{
   const podeCriar = canManageSector(ctx, code);
   const comPoderes = spaces.map((s) => ({ ...s, poderes: poderesNoEspaco(ctx, { sectorCode: code, defaultPermission: s.defaultPermission }) }));
   const { automaticos, daEquipe } = separarAutomaticos(comPoderes);
+  // A visão dos quadros do setor (02/12/2026, melhoria-953): só quem coordena escolhe.
+  const visao = podeCriar
+    ? visaoDoSetor((await prisma.sector.findUnique({ where: { tenantId_code: { tenantId: ctx.tenantId, code } }, select: { boardView: true } }))?.boardView)
+    : null;
 
   return (
     <PageContainer>
@@ -107,11 +114,21 @@ export default async function EspacosDoSetorPage({ params }: { params: Promise<{
               criarLista={criarListaNoLocalEscolhido}
               criarPasta={criarPastaNoEspacoEscolhido}
             />
+            {/* Lista ou Kanban para todos os quadros do setor (02/12/2026,
+                melhoria-953): o botão de troca saiu de dentro do quadro. */}
+            {visao && <VisaoDosQuadros visao={visao} salvar={salvarVisaoDosQuadros.bind(null, code)} />}
             {/* De onde as tarefas do setor nascem sozinhas (27/11/2026,
                 funcionalidade-872): quem coordena o setor vê e configura. */}
             {podeCriar && (
               <Button href={`/setor/${code}/abertura-automatica`} variant="secondary">
                 <Zap size={14} aria-hidden /> Abertura automática
+              </Button>
+            )}
+            {/* As tags do setor saíram de Configurações para cá, onde são
+                usadas (02/12/2026, melhoria-945): mesma regra, quem coordena o setor. */}
+            {podeCriar && (
+              <Button href={`/setor/${code}/tags`} variant="secondary">
+                <Tag size={14} aria-hidden /> Tags
               </Button>
             )}
             {podeCriar && <JanelaDoEspaco modo="criar" action={criarEspaco.bind(null, code)} />}

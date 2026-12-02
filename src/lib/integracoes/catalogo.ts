@@ -125,6 +125,8 @@ export const INTEGRATION_CATALOG: IntegracaoDef[] = [
     ],
   },
   {
+    // Fica no catálogo: a sincronização e o webhook leem a credencial daqui.
+    // O bloco saiu da tela de Integrações em 02/12/2026 (MEL-945, etapa 1).
     code: "chatwoot",
     label: "Chatwoot",
     vendor: "Chatwoot",
@@ -357,34 +359,9 @@ export const INTEGRATION_CATALOG: IntegracaoDef[] = [
       },
     ],
   },
-  {
-    code: "sima_curitiba",
-    label: "SIMA — Meio Ambiente Curitiba",
-    vendor: "Prefeitura de Curitiba",
-    natureza: "ROBO",
-    sectorCode: "societario",
-    description:
-      "Acompanha solicitações de licença ambiental e captura a DAM — o portal onde o alvará de Meio Ambiente tramita",
-    defaultEnabled: false,
-    campos: [
-      {
-        name: "loginIdentidade",
-        label: "Login que abriu o pedido",
-        type: "text",
-        required: true,
-        help:
-          "O SIMA exige que a consulta seja feita no MESMO login que solicitou. Credencial de escritório não serve para pedido aberto por outro login.",
-      },
-      {
-        name: "certificadoRef",
-        label: "Certificado digital (referência)",
-        type: "secret",
-        required: true,
-        help:
-          "Referência ao A1 no cofre, nunca o arquivo aqui. Autorizado em 11/09/2026.",
-      },
-    ],
-  },
+  // O SIMA (sima_curitiba) saiu em 02/12/2026 (MEL-945): nenhum código lia a
+  // credencial dele — o robô do SIMA é do Orquestrador (certificados/usos.ts).
+  // Linha gravada em TenantIntegration fica no banco; só não aparece na tela.
   {
     // Preparação para o Serpro (09/10/2026). O contratante autentica com o
     // e-CNPJ dele (mTLS) e a chave da Loja; o certificado fica na configuração

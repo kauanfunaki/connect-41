@@ -15,11 +15,16 @@
 // reuniões). A da pessoa é uma só — gravada por ela, pelo coordenador ou pelo
 // admin, vale a última —, e "Voltar ao padrão do setor" apaga.
 //
+// 02/12/2026 (FUN-948): o padrão do setor pode FIXAR blocos (o cadeado) — o
+// fixo aparece para todo o setor e a pessoa não desliga —, e cada bloco só
+// existe para quem alcança o setor e o módulo dele (`blocoDisponivel`).
+//
 // Só regra: sem banco.
 
 import type { AuthContext } from "@/lib/auth/context";
-import { isFullWrite } from "@/lib/auth/papeis";
-import { padraoDoSetor, parseTaskWidgets, visibleTaskWidgets, type TaskWidgetKey } from "@/lib/taskWidgets";
+import type { UserRole } from "@/generated/prisma/enums";
+import { canActOnSector, canViewSector, isFullAccess, isFullWrite } from "@/lib/auth/papeis";
+import { padraoDoSetor, parseTaskWidgets, TASK_WIDGETS, visibleTaskWidgets, type TaskWidgetDef, type TaskWidgetKey } from "@/lib/taskWidgets";
 
 type Quem = Pick<AuthContext, "userId" | "role" | "sectors">;
 /** A pessoa cujo Meu dia se configura. */
@@ -63,8 +68,60 @@ export function blocosDaPessoa(
   setores: string[],
   configPorSetor: Record<string, TaskWidgetKey[]>,
   padraoDoSetorCode?: (code: string) => readonly TaskWidgetKey[],
+  limites: { fixos?: readonly TaskWidgetKey[]; disponiveis?: readonly TaskWidgetKey[] } = {},
 ): TaskWidgetKey[] {
   const dosSetores = visibleTaskWidgets(setores, configPorSetor, padraoDoSetorCode);
-  if (propria != null) return parseTaskWidgets(propria, dosSetores);
-  return dosSetores;
+  const escolhidos = propria != null ? parseTaskWidgets(propria, dosSetores) : dosSetores;
+  // O fixo do setor vale mais que a escolha da pessoa; o que ela não alcança
+  // (outro setor, módulo desligado) não aparece nem consulta (02/12/2026).
+  const fixos = limites.fixos ?? [];
+  const disponiveis = limites.disponiveis;
+  return TASK_WIDGETS.filter(
+    (w) => (escolhidos.includes(w.key) || fixos.includes(w.key)) && (!disponiveis || disponiveis.includes(w.key)),
+  ).map((w) => w.key);
+}
+
+/** Os fixos que valem para a pessoa: a soma dos fixos dos setores dela (02/12/2026). */
+export function fixosDaPessoa(setores: readonly string[], fixosPorSetor: Record<string, readonly TaskWidgetKey[]>): TaskWidgetKey[] {
+  const todos = new Set(setores.flatMap((s) => fixosPorSetor[s] ?? []));
+  return TASK_WIDGETS.filter((w) => todos.has(w.key)).map((w) => w.key);
+}
+
+// ─── Quem alcança cada bloco (02/12/2026) ─────────────────────────────────
+
+/** Os módulos do escritório como as regras leem: ligado e os setores que o operam. */
+export type ModulosDoMeuDia = ReadonlyMap<string, { ligado: boolean; setores: readonly string[] }>;
+
+/** De quem é o Meu dia: o papel e os setores (os do recorte, quando há setor ativo). */
+export type QuemTemOMeuDia = { role: UserRole; sectors: readonly string[]; subscriptionReadOnly?: boolean };
+
+/**
+ * Se o bloco existe para esta pessoa: o módulo dele ligado e alcançado no
+ * nível pedido (a mesma régua da tela para onde o bloco leva) e, no bloco de
+ * setor, um setor dela entre os do bloco. Quem não é de setor (a visão global
+ * do admin) alcança todos — e liga no Configurar, porque o padrão dele vem sem
+ * os blocos de setor.
+ */
+export function blocoDisponivel(def: TaskWidgetDef, quem: QuemTemOMeuDia, modulos: ModulosDoMeuDia): boolean {
+  const q = { role: quem.role, sectors: [...quem.sectors], subscriptionReadOnly: quem.subscriptionReadOnly ?? false };
+  let setoresDoBloco = def.setores;
+  if (def.modulo) {
+    const m = modulos.get(def.modulo.codigo);
+    if (!m?.ligado || m.setores.length === 0) return false;
+    if (!(def.modulo.nivel === "agir" ? canActOnSector(q, m.setores) : canViewSector(q, m.setores))) return false;
+    // O módulo pode ter mudado de setor no escritório: vale o setor dele.
+    if (setoresDoBloco) setoresDoBloco = m.setores;
+  }
+  if (!setoresDoBloco || q.sectors.length === 0) return !setoresDoBloco || isFullAccess(q.role);
+  return setoresDoBloco.some((s) => q.sectors.includes(s));
+}
+
+/** As chaves que existem para esta pessoa, na ordem do catálogo. */
+export function blocosDisponiveis(quem: QuemTemOMeuDia, modulos: ModulosDoMeuDia): TaskWidgetKey[] {
+  return TASK_WIDGETS.filter((w) => blocoDisponivel(w, quem, modulos)).map((w) => w.key);
+}
+
+/** O padrão de um setor visto como uma pessoa do setor — o que o painel do "Padrão do setor" oferece. */
+export function blocosDisponiveisNoSetor(sectorCode: string, modulos: ModulosDoMeuDia): TaskWidgetKey[] {
+  return blocosDisponiveis({ role: "SECTOR_USER", sectors: [sectorCode] }, modulos);
 }

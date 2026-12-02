@@ -7,7 +7,6 @@ import { EmpresaForm } from "@/components/empresas/EmpresaForm";
 import { atualizarEmpresa } from "../../actions";
 import { getAuthContext, canWrite } from "@/lib/auth/context";
 import { scopedCompanyWhere } from "@/lib/auth/scope";
-import { getCompanySectors, getApplicableCustomFields } from "@/lib/customFields";
 import { getMatrizOptions } from "@/lib/companyHierarchyDb";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
 import { endereco } from "@/lib/enderecoCurto";
@@ -31,8 +30,6 @@ export default async function EditarEmpresaPage({
 
   if (!company) notFound();
 
-  const companySectors = await getCompanySectors(ctx.tenantId, id);
-  const customFields = await getApplicableCustomFields(ctx, "COMPANY", id, companySectors);
   const matrizOptions = await getMatrizOptions(ctx.tenantId, id);
 
   return (
@@ -51,7 +48,6 @@ export default async function EditarEmpresaPage({
       <EmpresaForm
           action={atualizarEmpresa}
           cancelHref={fichaDaEmpresa}
-          customFields={customFields}
           matrizOptions={matrizOptions}
           defaultValues={{
             id,

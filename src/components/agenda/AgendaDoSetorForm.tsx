@@ -25,8 +25,9 @@ type Props = {
 
 /**
  * A Agenda de um setor (10/11/2026, pedido do Kauan): se o setor usa reuniões
- * e as fontes de prazo que a Agenda mostra por padrão. Fica em Sua conta ›
- * Agenda do setor (para o coordenador, que não abre Setores e módulos) e em
+ * e as fontes de prazo que a Agenda mostra por padrão. Fica na própria Agenda,
+ * no botão "Agenda do setor" (para o coordenador, que não abre Setores e
+ * módulos; até 02/12/2026 morava em Sua conta) e em
  * Setores e módulos (para o administrador, no setor escolhido). Salva no
  * botão, como o formulário do horário: são duas escolhas que valem para o
  * setor inteiro, e um clique por engano não deve mudar a tela de ninguém.

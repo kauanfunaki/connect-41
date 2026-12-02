@@ -82,7 +82,7 @@ export async function criarCandidato(
 // Banco de talentos: tag/skill do candidato, preservada mesmo se ele for
 // reprovado/desistir de uma vaga específica — é o que o torna pesquisável pra
 // oportunidades futuras. Mesmo catálogo de Tag do setor "recrutamento" já
-// usado no Kanban (gerenciado em /admin/tags), só um join novo.
+// usado no Kanban (gerenciado no Quadro de tarefas do setor, /setor/[code]/tags, desde 02/12/2026), só um join novo.
 // Devolve `{ error }` quando não grava (30/10/2026): a ficha marca a tag na hora
 // e precisa saber quando desfazer.
 export async function alternarTagPessoa(personId: string, tagId: string, marcado: boolean): Promise<{ error: string } | void> {

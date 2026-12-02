@@ -36,11 +36,14 @@ async function pessoaConfiguravel(userId: string) {
 /**
  * O Meu dia de uma pessoa (28/10/2026): ela mesma, o coordenador de um setor
  * dela (se ela é colaboradora) ou o admin. Vale mais que a do setor.
+ * `conhecidas` (02/12/2026): as chaves que o painel mostrou — o bloco de um
+ * setor que a pessoa ganhar depois segue o padrão dele. O fixo do setor não
+ * passa por aqui: vale por cima do que a pessoa gravar.
  */
-export async function salvarMeuDiaDaPessoa(userId: string, keys: TaskWidgetKey[]): Promise<ActionState> {
+export async function salvarMeuDiaDaPessoa(userId: string, keys: TaskWidgetKey[], conhecidas?: TaskWidgetKey[]): Promise<ActionState> {
   const r = await pessoaConfiguravel(userId);
   if (!r.ok) return { error: r.erro };
-  const widgets = serializeTaskWidgets(keys);
+  const widgets = serializeTaskWidgets(keys, { conhecidas });
   try {
     await getPrisma().userTaskView.upsert({
       where: { userId },
@@ -71,9 +74,15 @@ export async function restaurarMeuDiaDaPessoa(userId: string): Promise<ActionSta
   return null;
 }
 
+/**
+ * O padrão do setor. `fixos` (02/12/2026, o cadeado): os blocos que aparecem
+ * para todo o setor e que a pessoa não desliga — no mesmo JSON, sem migration.
+ */
 export async function salvarWidgetsSetor(
   sectorCode: string,
-  keys: TaskWidgetKey[]
+  keys: TaskWidgetKey[],
+  fixos: TaskWidgetKey[] = [],
+  conhecidas?: TaskWidgetKey[]
 ): Promise<ActionState> {
   const ctx = await getAuthContext();
   if (!ctx.userId || !ctx.tenantId) return { error: "Não autenticado" };
@@ -90,7 +99,7 @@ export async function salvarWidgetsSetor(
   });
   if (!setor) return { error: "Setor não encontrado neste workspace." };
 
-  const widgets = serializeTaskWidgets(keys);
+  const widgets = serializeTaskWidgets(keys, { fixos, conhecidas });
 
   try {
     await prisma.sectorTaskView.upsert({
@@ -110,7 +119,7 @@ export async function salvarWidgetsSetor(
     action: "sector.meu_dia.update",
     entityType: "Sector",
     entityId: setor.id,
-    metadata: { setor: setor.label, blocos: keys.join(", ") },
+    metadata: { setor: setor.label, blocos: keys.join(", "), fixos: fixos.join(", ") },
   });
 
   revalidatePath("/tarefas");

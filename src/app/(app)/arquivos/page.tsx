@@ -91,8 +91,9 @@ export default async function ArquivosPage({
         title="Arquivos"
         action={
           <div className="flex flex-wrap gap-2">
+            {/* 02/12/2026 (MEL-945): o modelo saiu das Configurações e abre só por aqui. */}
             {isFullWrite(ctx.role) && (
-              <Button href="/admin/arquivos" variant="secondary" size="sm">
+              <Button href="/arquivos/modelo" variant="secondary" size="sm">
                 <FolderTree size={14} /> Modelo de pastas
               </Button>
             )}

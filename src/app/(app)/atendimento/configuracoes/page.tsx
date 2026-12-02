@@ -2,7 +2,9 @@ import { notFound } from "next/navigation";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
-import { ConfiguracoesDoAtendimento } from "@/components/atendimento/ConfiguracoesDoAtendimento";
+import { ConfiguracoesDoAtendimento, type AbaDoAtendimento } from "@/components/atendimento/ConfiguracoesDoAtendimento";
+import { AbasDeLink, type AbaDeLink } from "@/components/ui/AbasDeLink";
+import { CalendarClock, CircleCheckBig, FileText, MessagesSquare, Settings2, Users } from "lucide-react";
 import { contextoDaTela } from "@/lib/atendimento/contexto";
 import { podeConfigurar } from "@/lib/atendimento/acesso";
 import { desfechosDoEscritorio, lerConfiguracao, setoresQueAtendem } from "@/lib/atendimento/dados";
@@ -14,7 +16,13 @@ import { diasDoHorario, lerQuemVeTudo } from "@/lib/atendimento/regras";
 
 export const dynamic = "force-dynamic";
 
-export default async function ConfiguracoesDoAtendimentoPage() {
+const ABAS: AbaDoAtendimento[] = ["geral", "horario", "equipe", "desfechos", "mensagens", "modelos"];
+
+// As configurações em abas por endereço (Ajustes Gerais 6F, escolha P5 · B:A
+// do Kauan, 02/12/2026), no padrão das telas de IA e Portal: ?aba=.
+export default async function ConfiguracoesDoAtendimentoPage({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
+  const { aba: abaPedida } = await searchParams;
+  const aba: AbaDoAtendimento = ABAS.includes(abaPedida as AbaDoAtendimento) ? (abaPedida as AbaDoAtendimento) : "geral";
   const c = await contextoDaTela();
   if (!c || !podeConfigurar(c.ctx, c.cfg)) notFound();
   const tenantId = c.ctx.tenantId;
@@ -29,6 +37,15 @@ export default async function ConfiguracoesDoAtendimentoPage() {
   ]);
   const ativos = maps.options.map((o) => o.value);
   const marcados = setoresQueAtendem(config.setores, ativos, c.cfg.triagem);
+  const href = (a: AbaDoAtendimento) => (a === "geral" ? "/atendimento/configuracoes" : `/atendimento/configuracoes?aba=${a}`);
+  const abas: AbaDeLink[] = [
+    { chave: "geral", rotulo: "Geral", href: href("geral"), icone: <Settings2 size={14} /> },
+    { chave: "horario", rotulo: "Horário", href: href("horario"), icone: <CalendarClock size={14} /> },
+    { chave: "equipe", rotulo: "Equipe", href: href("equipe"), icone: <Users size={14} /> },
+    { chave: "desfechos", rotulo: "Desfechos", href: href("desfechos"), icone: <CircleCheckBig size={14} />, contagem: desfechos.length },
+    { chave: "mensagens", rotulo: "Mensagens padrão", href: href("mensagens"), icone: <MessagesSquare size={14} />, contagem: mensagens.length },
+    { chave: "modelos", rotulo: "Modelos da Meta", href: href("modelos"), icone: <FileText size={14} />, contagem: modelos.length },
+  ];
 
   return (
     <PageContainer>
@@ -40,7 +57,10 @@ export default async function ConfiguracoesDoAtendimentoPage() {
           </Button>
         }
       />
+      <AbasDeLink abas={abas} ativa={aba} />
       <ConfiguracoesDoAtendimento
+        key={aba}
+        aba={aba}
         triagem={sectorLabel(maps.labels, c.cfg.triagem)}
         conexoes={conexoes.map((x) => ({
           id: x.id,
@@ -60,6 +80,7 @@ export default async function ConfiguracoesDoAtendimentoPage() {
           setores: marcados,
           ceciLigada: config.ceciLigada,
           veemTudo: lerQuemVeTudo(config.veemTudo),
+          assinatura: config.assinatura ?? "",
         }}
         pessoas={pessoas.map((u) => ({ id: u.id, nome: u.name }))}
         setores={maps.options.filter((o) => o.value !== c.cfg.triagem).map((o) => ({ code: o.value, label: o.label, cor: maps.colors[o.value] ?? "#586577" }))}

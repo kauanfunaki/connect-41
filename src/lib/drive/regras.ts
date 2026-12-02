@@ -203,7 +203,7 @@ export function moverCriaCiclo(pastaId: string, novoPaiId: string | null, mapa: 
 export type PastaDoModelo = { name: string; sectorCode: string | null; sharedWithPortal: boolean };
 
 /**
- * O modelo com que o escritório começa, até alguém mudar em /admin/arquivos.
+ * O modelo com que o escritório começa, até alguém mudar em /arquivos/modelo.
  * Só o DP nasce fechado ao setor (holerite, ASO, rescisão); Guias e Certidões
  * nascem compartilhadas porque são do cliente por natureza.
  */

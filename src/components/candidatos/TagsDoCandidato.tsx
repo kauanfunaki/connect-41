@@ -21,8 +21,8 @@ type Props = {
  * As tags do candidato no banco de talentos, na coluna da direita da ficha
  * (escolha 1A do Kauan, 14/10/2026): as marcadas à vista e um "+ tag" que abre
  * a busca. Antes a lista inteira de tags disponíveis ficava aberta no topo da
- * ficha. Mesmo catálogo e mesma ação de antes (Configurações › Setores e
- * módulos › Tags, setor Recrutamento).
+ * ficha. Mesmo catálogo e mesma ação de antes (desde 02/12/2026 cadastrado no
+ * botão "Tags" do Quadro de tarefas do Recrutamento).
  */
 export function TagsDoCandidato({ todas, marcadas, alternar, podeEditar }: Props) {
   const [selecionadas, setSelecionadas] = useState(() => new Set(marcadas));

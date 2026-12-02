@@ -17,7 +17,7 @@ import { configDoAtendimento } from "./contexto";
 import { cadastroPeloTelefone, lerConfiguracao, nomesDosContatos } from "./dados";
 import { avisarQuemVeTudo, avisarResposta, avisarTriagem } from "./avisos";
 import {
-  ASSINATURA_AUTOMATICA,
+  assinaturaAutomatica,
   decidirChegada,
   esperaNota,
   mensagemDeChegada,
@@ -181,7 +181,7 @@ async function processar(conexao: ConexaoDoWebhook, provedor: ProvedorWhatsapp, 
       waPhone: c.de,
       conexao: conexaoEnvio,
       texto: CONFIRMACAO_DE_SAIDA,
-      assinatura: ASSINATURA_AUTOMATICA,
+      assinatura: assinaturaAutomatica(config),
       senderUserId: null,
       automatica: true,
     });
@@ -267,7 +267,7 @@ async function processar(conexao: ConexaoDoWebhook, provedor: ProvedorWhatsapp, 
       waPhone: c.de,
       conexao: conexaoEnvio,
       texto: automatica,
-      assinatura: ASSINATURA_AUTOMATICA,
+      assinatura: assinaturaAutomatica(config),
       senderUserId: null,
       automatica: true,
     });
