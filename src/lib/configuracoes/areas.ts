@@ -255,7 +255,7 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
       {
         chave: "helpdesk",
         rotulo: "Chamados internos",
-        descricao: "Categorias, formulários, aprovações e prazos do atendimento interno.",
+        descricao: "Categorias com as perguntas da IA e a aprovação, prazos por prioridade e setores que atendem.",
         href: "/chamados/configuracoes",
         rota: "/admin/modulos/helpdesk",
         acesso: "admin",
