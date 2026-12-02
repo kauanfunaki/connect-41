@@ -8747,6 +8747,10 @@ model Handoff {
   /// [{ rotulo, valor }], na ordem do modelo. Era o que ficava entre colchetes
   /// no texto do modelo. Nulo no "Outro assunto" e nas transferências de antes.
   details     Json?
+  /// O prazo de verdade (02/12/2026, melhoria-959): a data-limite que os
+  /// modelos pediam em texto. Avisa quando está perto de vencer e conta como
+  /// prazo na Gestão e no Meu dia. Nulo = sem prazo (e nas de antes).
+  prazo       DateTime?       @db.Date
   priority    HandoffPriority @default(MEDIUM)
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt

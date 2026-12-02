@@ -24,6 +24,9 @@ import { scopedCompanyWhere, scopedHandoffWhere, scopedPersonWhere } from "@/lib
 import { nomeExibicao } from "@/lib/companyName";
 import { formatInstantDate } from "@/lib/format";
 import { endereco } from "@/lib/enderecoCurto";
+import { aggregateHandoffStatus } from "@/lib/handoffs";
+import { prazoBR, seloDoPrazo } from "@/lib/handoffPrazo";
+import type { TomDoSelo } from "@/components/ui/Selo";
 import {
   abertaHa,
   assuntoDaTransferencia,
@@ -181,6 +184,7 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
         entityId: true,
         priority: true,
         createdAt: true,
+        prazo: true,
         // Só a visualização de quem olha: sem ela, o ponto azul de "ainda não aberta".
         views: { where: { userId: ctx.userId || "__none__" }, select: { id: true }, take: 1 },
         sectors: {
@@ -275,6 +279,9 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
       abertaEm: formatInstantDate(h.createdAt, { day: "2-digit", month: "long", year: "numeric" }),
       parada: transferenciaParada(h.sectors, agora),
       devolvida: h.sectors.some((s) => s.status === "RETURNED"),
+      // O prazo de verdade (02/12/2026, melhoria-959): a data e o selo quando pede atenção.
+      prazo: h.prazo ? prazoBR(h.prazo) : null,
+      seloDoPrazo: seloDoPrazo(h.prazo, agora, aggregateHandoffStatus(h.sectors.map((s) => s.status)) === "DONE"),
     };
   });
 
@@ -370,6 +377,7 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
                   <RotaDosSetores de={l.fromSector} para={l.sectors} rotulos={sectorLabels} cores={sectorColors} className="mt-2" />
                   <PeDoCartao>
                     <Selo tom={HANDOFF_PRIORITY_TOM[l.priority]}>{HANDOFF_PRIORITY_LABEL[l.priority]}</Selo>
+                    {l.prazo && <PrazoDaLinha prazo={l.prazo} selo={l.seloDoPrazo} />}
                     <AbertaHa linha={l} />
                     <span className="text-ui text-fg-muted">·</span>
                     <Responsaveis pessoas={l.responsaveis} vazio={semResponsavel} />
@@ -390,6 +398,7 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
                     <th className="px-3">Setores</th>
                     <th className="px-3">Responsável</th>
                     <th className="px-3">Prioridade</th>
+                    <th className="px-3">Prazo</th>
                     <th className="px-3">Aberta há</th>
                   </tr>
                 </thead>
@@ -410,6 +419,9 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
                       </td>
                       <td className="px-3">
                         <Selo tom={HANDOFF_PRIORITY_TOM[l.priority]}>{HANDOFF_PRIORITY_LABEL[l.priority]}</Selo>
+                      </td>
+                      <td className="px-3 whitespace-nowrap">
+                        {l.prazo ? <PrazoDaLinha prazo={l.prazo} selo={l.seloDoPrazo} /> : <span className="text-ui text-fg-muted">Sem prazo</span>}
                       </td>
                       <td className="px-3 whitespace-nowrap">
                         <AbertaHa linha={l} />
@@ -517,6 +529,23 @@ function AbertaHa({ linha }: { linha: Linha }) {
       <Clock size={13} aria-hidden />
       {linha.abertaHa}
       <span className="sr-only">, parada: um setor está sem finalizar há {HANDOFF_PARADA_DIAS} dias ou mais</span>
+    </span>
+  );
+}
+
+/**
+ * O prazo da linha (02/12/2026, melhoria-959): a data e, quando pede atenção,
+ * o selo — "Vence em 2 dias" em atenção, "Venceu ontem" em perigo — com a data
+ * na dica e para o leitor de tela.
+ */
+function PrazoDaLinha({ prazo, selo }: { prazo: string; selo: { rotulo: string; tom: TomDoSelo } | null }) {
+  if (!selo) return <span className="text-ui text-fg-secondary tabular-nums">{prazo}</span>;
+  return (
+    <span className="relative z-10 inline-flex" title={`Prazo: ${prazo}`}>
+      <Selo tom={selo.tom}>
+        {selo.rotulo}
+        <span className="sr-only"> (prazo: {prazo})</span>
+      </Selo>
     </span>
   );
 }

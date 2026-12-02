@@ -9,8 +9,18 @@
 // - `campos`: o que o modelo precisa saber de quem pede (situação, valor,
 //   datas…). Era o que ficava entre colchetes no texto, e aparecia cru para
 //   quem pedia e para quem recebia.
-// Empresa e CNPJ já vêm da transferência; regime e contato vêm do cadastro da
-// empresa quando o campo fica em branco (`deCadastro`).
+// Empresa e CNPJ já vêm da transferência.
+//
+// Desde 02/12/2026 (melhoria-959, decisões 38 e 39 do Kauan) as perguntas
+// moram no passo "Detalhes do pedido" e ficaram só as específicas do assunto:
+// saiu "Quem pediu" de todos (conflitava com "Pedida pelo setor" e com quem
+// abriu), saíram os campos que copiavam a ficha da empresa (regime, contato,
+// capital, data de abertura — o `deCadastro` acabou) e os que repetiam a
+// Descrição (viraram a dica dela, `dicaDaDescricao`). A data-limite que quatro
+// modelos pediam em texto virou o prazo de verdade da transferência
+// (`prazo`, coluna `handoffs.prazo`), que avisa quando está perto de vencer.
+// As transferências já enviadas guardam o rótulo e o valor de cada resposta
+// (`handoffs.details`) e continuam mostrando o que tinham.
 //
 // Os setores e as tarefas são a proposta de 17/11/2026, para as coordenações
 // validarem. Mudar um modelo é mudar este arquivo: as transferências já
@@ -40,8 +50,6 @@ export type CampoDoModelo = {
   rotulo: string;
   tipo: "texto" | "longo" | "opcoes" | "data";
   opcoes?: string[];
-  /** Em branco, a transferência leva o dado do cadastro da empresa. */
-  deCadastro?: "regime" | "contato";
 };
 
 /** Um setor do modelo: as palavras que acham o setor do escritório e as tarefas dele. */
@@ -52,6 +60,16 @@ export type HandoffTemplate = {
   label: string;
   campos: CampoDoModelo[];
   setores: SetorDoModelo[];
+  /**
+   * O modelo tem data-limite (02/12/2026, melhoria-959): o "Detalhes do pedido"
+   * mostra o campo de data com este rótulo, e a data vai para o prazo da
+   * transferência (`handoffs.prazo`), não para o texto.
+   */
+  prazo?: { rotulo: string };
+  /** O texto de exemplo da Descrição, com o que antes era um campo que a repetia. */
+  dicaDaDescricao?: string;
+  /** Aviso no "Detalhes do pedido" sobre o que fica no cadastro da empresa, e não na transferência. */
+  notaDoCadastro?: string;
 };
 
 // As palavras de cada setor, comparadas sem acento com o código e o nome do
@@ -62,17 +80,15 @@ const CONTABIL = ["contabil"];
 const DP = ["dp", "pessoal"];
 const FINANCEIRO = ["financeiro"];
 
-const QUEM_PEDIU: CampoDoModelo = { chave: "quemPediu", rotulo: "Quem pediu", tipo: "texto" };
-const CONTATO: CampoDoModelo = { chave: "contato", rotulo: "Contato do cliente", tipo: "texto", deCadastro: "contato" };
-const REGIME: CampoDoModelo = { chave: "regime", rotulo: "Regime tributário", tipo: "texto", deCadastro: "regime" };
 const VALOR: CampoDoModelo = { chave: "valor", rotulo: "Valor acordado", tipo: "texto" };
-const REGIMES = ["MEI", "Simples Nacional", "Lucro Presumido", "Lucro Real"];
 
+// As perguntas de cada modelo seguem a recomendação do estudo de 02/12/2026
+// (melhoria-959): manter, simplificar, mover para o cadastro ou remover.
 export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
   {
     key: "BAIXA_CNPJ",
     label: "Baixa de CNPJ",
-    campos: [QUEM_PEDIU, { chave: "novaEmpresa", rotulo: "Depois da baixa", tipo: "opcoes", opcoes: ["Nada", "Abrir outra empresa", "Abrir MEI", "Ainda não sabe"] }],
+    campos: [{ chave: "novaEmpresa", rotulo: "Depois da baixa", tipo: "opcoes", opcoes: ["Nada", "Abrir outra empresa", "Abrir MEI", "Ainda não sabe"] }],
     setores: [
       { setor: SOCIETARIO, tarefas: ["Iniciar a baixa nos órgãos", "Acompanhar o encerramento até a conclusão", "Guardar os documentos finais na ficha"] },
       { setor: FISCAL, tarefas: ["Levantar as pendências fiscais", "Entregar as declarações em atraso e as de encerramento"] },
@@ -86,7 +102,6 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
     campos: [
       { chave: "situacao", rotulo: "Situação da empresa", tipo: "opcoes", opcoes: ["Inapta", "Suspensa", "Com declarações omitidas", "Outra"] },
       VALOR,
-      CONTATO,
       { chave: "depois", rotulo: "Depois da baixa", tipo: "opcoes", opcoes: ["Nada", "Abrir outra empresa", "Abrir MEI"] },
     ],
     setores: [
@@ -101,7 +116,7 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
   {
     key: "ALTERACAO_CONTRATUAL",
     label: "Alteração contratual",
-    campos: [QUEM_PEDIU, { chave: "mudancas", rotulo: "O que muda", tipo: "longo" }],
+    campos: [{ chave: "mudancas", rotulo: "O que muda", tipo: "longo" }],
     setores: [
       {
         setor: SOCIETARIO,
@@ -115,14 +130,13 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
     key: "SETUP_MIGRACAO",
     label: "Setup de migração de cliente",
     campos: [
-      REGIME,
       { chave: "inicio", rotulo: "Início dos serviços", tipo: "data" },
       { chave: "antigoContador", rotulo: "Antigo contador (nome e contato)", tipo: "texto" },
       { chave: "funcionarios", rotulo: "Funcionários ativos", tipo: "texto" },
       { chave: "proLabores", rotulo: "Pró-labores ativos", tipo: "texto" },
       { chave: "estabelecimentos", rotulo: "Estabelecimentos", tipo: "texto" },
-      { chave: "resumo", rotulo: "Sobre o cliente", tipo: "longo" },
     ],
+    dicaDaDescricao: "Sobre o cliente: o que os setores precisam saber da migração. Digite @ para chamar um colega.",
     setores: [
       {
         setor: CONTABIL,
@@ -137,14 +151,13 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
     key: "ABERTURA_NOVA_EMPRESA",
     label: "Abertura de nova empresa",
     campos: [
-      QUEM_PEDIU,
       { chave: "atividade", rotulo: "Ramo de atividade", tipo: "texto" },
       { chave: "socios", rotulo: "Sócios", tipo: "texto" },
       { chave: "endereco", rotulo: "Endereço pretendido", tipo: "texto" },
       { chave: "nome", rotulo: "Nome empresarial pretendido", tipo: "texto" },
       { chave: "fantasia", rotulo: "Nome fantasia", tipo: "texto" },
-      { chave: "faltando", rotulo: "O que ainda falta", tipo: "longo" },
     ],
+    dicaDaDescricao: "O que ainda falta para abrir a empresa. Digite @ para chamar um colega.",
     setores: [
       {
         setor: SOCIETARIO,
@@ -155,17 +168,12 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
   {
     key: "SETUP_ABERTURA",
     label: "Setup completo de abertura",
-    campos: [
-      { chave: "nome", rotulo: "Nome empresarial", tipo: "texto" },
-      { chave: "fantasia", rotulo: "Nome fantasia", tipo: "texto" },
-      { chave: "regime", rotulo: "Regime pretendido", tipo: "opcoes", opcoes: REGIMES },
-      { chave: "capital", rotulo: "Capital social", tipo: "texto" },
-      { chave: "cnaePrincipal", rotulo: "Atividade principal (CNAE)", tipo: "texto" },
-      { chave: "cnaesSecundarios", rotulo: "Atividades secundárias", tipo: "longo" },
-      { chave: "atuacao", rotulo: "Formas de atuação", tipo: "longo" },
-      { chave: "endereco", rotulo: "Endereço da empresa", tipo: "longo" },
-      { chave: "responsavel", rotulo: "Responsável legal", tipo: "texto" },
-    ],
+    // Os dados da ficha (nome, fantasia, regime, capital, CNAEs, endereço,
+    // responsável legal) moram no cadastro da empresa, que já tem todos esses
+    // campos; na transferência fica só "Formas de atuação" (melhoria-959).
+    campos: [{ chave: "atuacao", rotulo: "Formas de atuação", tipo: "longo" }],
+    notaDoCadastro:
+      "Nome, nome fantasia, regime, capital social, CNAEs, endereço e responsável legal ficam no cadastro da empresa: confira lá antes de enviar.",
     setores: [
       { setor: SOCIETARIO, tarefas: ["Registrar a empresa na Junta e na Receita", "Tirar as inscrições municipal e estadual", "Tirar o alvará e as licenças"] },
       { setor: FISCAL, tarefas: ["Enquadrar o regime tributário", "Liberar a emissão de notas"] },
@@ -176,10 +184,7 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
     key: "CONFIGURACAO_EMPRESA_NOVA",
     label: "Configuração e parametrização de empresa nova",
     campos: [
-      REGIME,
-      { chave: "abertura", rotulo: "Data de abertura", tipo: "data" },
       { chave: "inicio", rotulo: "Início dos serviços", tipo: "data" },
-      { chave: "capital", rotulo: "Capital social", tipo: "texto" },
       { chave: "procuracao", rotulo: "Procuração na Receita", tipo: "opcoes", opcoes: ["Ativa", "Pendente", "Não sei"] },
       { chave: "acessos", rotulo: "Acessos pendentes", tipo: "texto" },
     ],
@@ -194,7 +199,6 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
     key: "INCLUSAO_CNAE",
     label: "Inclusão de CNAE",
     campos: [
-      QUEM_PEDIU,
       { chave: "cnae", rotulo: "CNAE a incluir (código e descrição)", tipo: "texto" },
       { chave: "tipo", rotulo: "A atividade será", tipo: "opcoes", opcoes: ["Principal", "Secundária"] },
     ],
@@ -207,7 +211,6 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
     key: "ALTERACAO_CNAES",
     label: "Alteração de CNAEs ou atividades",
     campos: [
-      QUEM_PEDIU,
       { chave: "incluir", rotulo: "Atividades a incluir", tipo: "longo" },
       { chave: "excluir", rotulo: "Atividades a excluir", tipo: "longo" },
       { chave: "principal", rotulo: "Atividade principal depois da alteração", tipo: "texto" },
@@ -221,7 +224,6 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
     key: "ALTERACAO_ENDERECO_ATIVIDADES",
     label: "Alteração de endereço e atividades",
     campos: [
-      QUEM_PEDIU,
       { chave: "endereco", rotulo: "Novo endereço", tipo: "longo" },
       { chave: "incluir", rotulo: "Atividades a incluir", tipo: "longo" },
       { chave: "excluir", rotulo: "Atividades a excluir", tipo: "longo" },
@@ -238,12 +240,10 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
   {
     key: "NOVO_CLIENTE_CONSTITUIDO",
     label: "Novo cliente constituído pelo próprio escritório",
-    campos: [
-      { chave: "comercial", rotulo: "Responsável comercial", tipo: "texto" },
-      { chave: "origem", rotulo: "Origem do cliente", tipo: "texto" },
-      { chave: "relacionada", rotulo: "Empresa relacionada", tipo: "texto" },
-      { chave: "particularidades", rotulo: "Particularidades da abertura", tipo: "longo" },
-    ],
+    // Sem perguntas (melhoria-959): comercial e origem são do cadastro, e o
+    // resto cabe na Descrição.
+    campos: [],
+    dicaDaDescricao: "Particularidades da abertura e a empresa relacionada, se houver. Digite @ para chamar um colega.",
     setores: [
       { setor: FISCAL, tarefas: ["Conferir o setup fiscal", "Cadastrar a empresa no sistema fiscal"] },
       { setor: CONTABIL, tarefas: ["Conferir o setup contábil", "Abrir a contabilidade da empresa"] },
@@ -253,7 +253,9 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
   {
     key: "ENCERRAMENTO_EMPRESA",
     label: "Encerramento de empresa",
-    campos: [QUEM_PEDIU, { chave: "inicio", rotulo: "Data de início", tipo: "data" }, { chave: "previsao", rotulo: "Previsão de conclusão", tipo: "data" }],
+    // Sem perguntas; a previsão de conclusão virou o prazo (melhoria-959).
+    campos: [],
+    prazo: { rotulo: "Previsão de conclusão" },
     setores: [
       { setor: SOCIETARIO, tarefas: ["Iniciar o encerramento", "Acompanhar a conclusão nos órgãos", "Guardar os documentos finais na ficha"] },
       { setor: FISCAL, tarefas: ["Levantar as pendências fiscais, municipais e estaduais", "Entregar as declarações de encerramento"] },
@@ -264,8 +266,9 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
   {
     key: "DISTRATO_VARIAS_EMPRESAS",
     label: "Distrato de várias empresas",
+    // O último dia da prestação é o prazo de todos os setores (melhoria-959).
+    prazo: { rotulo: "Último dia da prestação dos serviços" },
     campos: [
-      { chave: "ultimoDia", rotulo: "Último dia da prestação dos serviços", tipo: "data" },
       { chave: "empresas", rotulo: "Empresas incluídas (nome e CNPJ)", tipo: "longo" },
       { chave: "aConfirmar", rotulo: "Empresas a confirmar com o cliente", tipo: "longo" },
     ],
@@ -280,11 +283,12 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
   {
     key: "REGULARIZACAO_MUNICIPAL_ESTADUAL",
     label: "Regularização municipal e estadual",
+    // "O que está bloqueado" e "Situação" viraram um seletor só (as opções já
+    // dizem o bloqueio), e o prazo para atualizar virou o prazo (melhoria-959).
     campos: [
-      { chave: "bloqueio", rotulo: "O que está bloqueado", tipo: "texto" },
-      { chave: "situacao", rotulo: "Situação", tipo: "opcoes", opcoes: ["Sem alvará", "Inscrição municipal pendente", "Inscrição estadual pendente", "Emissão de notas bloqueada", "Outra"] },
-      { chave: "prazo", rotulo: "Prazo para atualizar", tipo: "data" },
+      { chave: "situacao", rotulo: "O que está bloqueado", tipo: "opcoes", opcoes: ["Sem alvará", "Inscrição municipal pendente", "Inscrição estadual pendente", "Emissão de notas bloqueada", "Outra"] },
     ],
+    prazo: { rotulo: "Prazo para atualizar" },
     setores: [
       { setor: SOCIETARIO, tarefas: ["Consultar a Prefeitura e o protocolo existente", "Regularizar o alvará e a inscrição municipal", "Registrar protocolos e prazos"] },
       { setor: FISCAL, tarefas: ["Consultar a Secretaria da Fazenda e o motivo do bloqueio", "Regularizar a inscrição estadual", "Pedir a volta da emissão de notas"] },
@@ -294,7 +298,8 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
     // O genérico: quem pede escolhe os setores e escreve as tarefas.
     key: "SOLICITACAO_MULTISSETORIAL",
     label: "Solicitação multissetorial (genérico)",
-    campos: [QUEM_PEDIU, { chave: "prazo", rotulo: "Prazo", tipo: "data" }],
+    campos: [],
+    prazo: { rotulo: "Prazo" },
     setores: [],
   },
   {
@@ -303,8 +308,8 @@ export const HANDOFF_TEMPLATES: HandoffTemplate[] = [
     campos: [
       { chave: "competencia", rotulo: "Competência (mês/ano)", tipo: "texto" },
       { chave: "acessoBancario", rotulo: "Acesso bancário", tipo: "opcoes", opcoes: ["OK", "Pendente", "Bloqueado"] },
-      { chave: "pendencias", rotulo: "Pendências da conciliação", tipo: "longo" },
     ],
+    dicaDaDescricao: "Pendências da conciliação, se houver. Digite @ para chamar um colega.",
     setores: [
       { setor: CONTABIL, tarefas: ["Receber os extratos conciliados", "Conferir a planilha de fechamento", "Lançar a competência"] },
       { setor: FISCAL, tarefas: ["Receber os XML e os relatórios de notas", "Conferir as guias pagas", "Apurar a competência"] },
@@ -432,15 +437,12 @@ const VALOR_MAXIMO = 2000;
 
 /**
  * As respostas aos campos do modelo, na ordem do modelo, para gravar. Campo em
- * branco com `deCadastro` leva o dado do cadastro da empresa (regime, contato);
- * o resto em branco fica de fora. Resposta de seletor que não é uma das opções
- * é ignorada. A data chega como AAAA-MM-DD e fica como DD/MM/AAAA.
+ * branco fica de fora (desde 02/12/2026, melhoria-959, nada mais vem do
+ * cadastro da empresa: o dado já está na ficha). Resposta de seletor que não é
+ * uma das opções é ignorada, e chave que o modelo não pergunta também. A data
+ * chega como AAAA-MM-DD e fica como DD/MM/AAAA.
  */
-export function detalhesParaGravar(
-  key: string | null | undefined,
-  respostas: Record<string, string | null | undefined>,
-  doCadastro: { regime?: string | null; contato?: string | null } = {}
-): DadoDoPedido[] {
+export function detalhesParaGravar(key: string | null | undefined, respostas: Record<string, string | null | undefined>): DadoDoPedido[] {
   const modelo = key ? getHandoffTemplate(key) : undefined;
   if (!modelo) return [];
   const dados: DadoDoPedido[] = [];
@@ -452,14 +454,18 @@ export function detalhesParaGravar(
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
       valor = m ? `${m[3]}/${m[2]}/${m[1]}` : "";
     }
-    if (!valor && campo.deCadastro) valor = (doCadastro[campo.deCadastro] ?? "").trim();
     if (!valor) continue;
     dados.push({ rotulo: campo.rotulo, valor: valor.slice(0, VALOR_MAXIMO) });
   }
   return dados;
 }
 
-/** Os dados do pedido gravados, lidos de volta do JSON (o que não tem a forma certa fica de fora). */
+/**
+ * Os dados do pedido gravados, lidos de volta do JSON (o que não tem a forma
+ * certa fica de fora). As transferências de antes de 02/12/2026 guardam as
+ * perguntas que saíram dos modelos ("Quem pediu", "Regime tributário"…) e
+ * continuam mostrando tudo: a leitura não olha o modelo de hoje.
+ */
 export function lerDetalhes(json: unknown): DadoDoPedido[] {
   if (!Array.isArray(json)) return [];
   return json.filter(
@@ -467,8 +473,21 @@ export function lerDetalhes(json: unknown): DadoDoPedido[] {
   );
 }
 
-/** O contato do cadastro da empresa, numa linha: telefone e e-mail. */
-export function contatoDoCadastro(empresa: { phone?: string | null; email?: string | null } | null | undefined): string | null {
-  const partes = [empresa?.phone?.trim(), empresa?.email?.trim()].filter(Boolean);
-  return partes.length > 0 ? partes.join(" · ") : null;
+/** O passo "Detalhes do pedido" do modelo: as perguntas, o prazo (se houver) e o que ajuda a Descrição. */
+export function detalhesDoModelo(key: string | null | undefined): {
+  campos: CampoDoModelo[];
+  prazo: { rotulo: string } | null;
+  dicaDaDescricao: string;
+  notaDoCadastro: string | null;
+} {
+  const modelo = key ? getHandoffTemplate(key) : undefined;
+  return {
+    campos: modelo?.campos ?? [],
+    prazo: modelo?.prazo ?? null,
+    dicaDaDescricao: modelo?.dicaDaDescricao ?? DICA_DA_DESCRICAO,
+    notaDoCadastro: modelo?.notaDoCadastro ?? null,
+  };
 }
+
+/** O texto de exemplo da Descrição quando o modelo não traz um próprio. */
+export const DICA_DA_DESCRICAO = "O contexto do pedido. Digite @ para chamar um colega.";

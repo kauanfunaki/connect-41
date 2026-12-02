@@ -35,7 +35,8 @@ import {
   tituloDaTransferencia,
 } from "@/lib/handoffs";
 import { acoesDaParte, aoSetor, podeComentar, podeEditarATransferencia, podeMarcarTarefa, podeMudarResponsaveis } from "@/lib/handoffTransicoes";
-import { lerDetalhes } from "@/lib/handoffTemplates";
+import { getHandoffTemplate, lerDetalhes } from "@/lib/handoffTemplates";
+import { isoDoPrazo, prazoBR, seloDoPrazo } from "@/lib/handoffPrazo";
 import {
   fraseDoItem,
   itensDaAtividade,
@@ -160,7 +161,14 @@ export default async function HandoffDetailPage({
       marcaTarefas: podeMarcarTarefa(ctx, { sectorCode: s.sectorCode, status: s.status, responsaveis }),
     };
   });
+  // As respostas gravadas, como foram gravadas: as transferências de antes de
+  // 02/12/2026 continuam mostrando as perguntas que saíram dos modelos.
   const detalhesDoPedido = lerDetalhes(handoff.details);
+  // O prazo de verdade (02/12/2026, melhoria-959): a data e, quando pede
+  // atenção, o selo — perto de vencer, atenção; vencido, perigo.
+  const seloDoPrazoAtual = seloDoPrazo(handoff.prazo, agora, aggregate === "DONE");
+  const rotuloDoPrazo = (handoff.templateKey ? getHandoffTemplate(handoff.templateKey)?.prazo?.rotulo : undefined) ?? "Prazo";
+  const editaPrazo = Boolean(handoff.prazo) || Boolean(handoff.templateKey && getHandoffTemplate(handoff.templateKey)?.prazo);
 
   const colunas: ColunaDoAndamento[] = partes.map((p) => ({
     id: p.s.id,
@@ -237,6 +245,15 @@ export default async function HandoffDetailPage({
         </dd>
         <dt className="text-fg-muted">Aberta em</dt>
         <dd className="text-fg-secondary">{formatInstantDateTime(handoff.createdAt, DATA_E_HORA)}</dd>
+        {handoff.prazo && (
+          <>
+            <dt className="text-fg-muted">{rotuloDoPrazo}</dt>
+            <dd className="flex flex-wrap items-center gap-1.5">
+              <span className="tabular-nums text-fg-secondary">{prazoBR(handoff.prazo)}</span>
+              {seloDoPrazoAtual && <Selo tom={seloDoPrazoAtual.tom}>{seloDoPrazoAtual.rotulo}</Selo>}
+            </dd>
+          </>
+        )}
         <dt className="text-fg-muted">Viram</dt>
         <dd>
           {views.length === 0 ? (
@@ -289,6 +306,15 @@ export default async function HandoffDetailPage({
           <>
             <Selo tom={tomDaVariante(HANDOFF_STATUS_BADGE[aggregate])}>{HANDOFF_STATUS_LABEL[aggregate]}</Selo>
             <Selo tom={HANDOFF_PRIORITY_TOM[handoff.priority]}>Prioridade {HANDOFF_PRIORITY_LABEL[handoff.priority].toLowerCase()}</Selo>
+            {/* O prazo no topo quando pede atenção; a data fica nos Detalhes. */}
+            {seloDoPrazoAtual && handoff.prazo && (
+              <span title={`${rotuloDoPrazo}: ${prazoBR(handoff.prazo)}`} className="inline-flex">
+                <Selo tom={seloDoPrazoAtual.tom}>
+                  {seloDoPrazoAtual.rotulo}
+                  <span className="sr-only"> ({rotuloDoPrazo.toLowerCase()}: {prazoBR(handoff.prazo)})</span>
+                </Selo>
+              </span>
+            )}
           </>
         }
         // Sem o "⋯": não há, por ora, ação secundária para pôr nele.
@@ -296,7 +322,13 @@ export default async function HandoffDetailPage({
           edita ? (
             <EditarTransferencia
               handoffId={handoff.id}
-              inicial={{ subject: handoff.subject ?? "", description: handoff.description ?? "", priority: handoff.priority }}
+              inicial={{
+                subject: handoff.subject ?? "",
+                description: handoff.description ?? "",
+                priority: handoff.priority,
+                prazo: handoff.prazo ? isoDoPrazo(handoff.prazo) : "",
+              }}
+              prazo={editaPrazo ? { rotulo: rotuloDoPrazo } : null}
               pessoas={mencionaveis}
             />
           ) : undefined

@@ -7,6 +7,9 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { CampoData } from "@/components/ui/CampoData";
+import { erroDoPrazo } from "@/lib/handoffPrazo";
+import { hojeIso } from "@/lib/datas/calendario";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
@@ -14,24 +17,31 @@ import { MentionTextarea, type MentionUser } from "@/components/transferencias/M
 import { editarTransferencia } from "@/app/(app)/transferencias/actions";
 import { ASSUNTO_MAXIMO, HANDOFF_PRIORITY_OPTIONS, HANDOFF_PRIORITY_TOM } from "@/lib/handoffs";
 
-type Dados = { subject: string; description: string; priority: HandoffPriority };
+/** `prazo` é "AAAA-MM-DD", ou "" sem prazo. */
+type Dados = { subject: string; description: string; priority: HandoffPriority; prazo: string };
 
 type Props = {
   handoffId: string;
   inicial: Dados;
   pessoas: MentionUser[];
+  /**
+   * O campo do prazo (02/12/2026, melhoria-959), com o rótulo do modelo: só
+   * quando a transferência tem prazo ou o modelo dela pede data-limite.
+   */
+  prazo: { rotulo: string } | null;
 };
 
 const TOM_DO_SEGMENTO = { neutro: "neutral", marca: "brand", atencao: "warning", perigo: "danger" } as const;
 
 /**
  * "Editar" no cabeçalho da transferência aberta (10/11/2026, pedido do
- * Kauan): assunto, descrição e prioridade, numa janela. Fica com quem pediu, a
+ * Kauan): assunto, descrição e prioridade, numa janela — e o prazo, desde
+ * 02/12/2026 (melhoria-959), quando a transferência tem um. Fica com quem pediu, a
  * coordenação do setor de origem e o administrador (quem decide aparece na
  * página). A mudança vira um item da Atividade. Fechar com algo alterado
  * pergunta antes, como no "Editar dados" dos Chamados.
  */
-export function EditarTransferencia({ handoffId, inicial, pessoas }: Props) {
+export function EditarTransferencia({ handoffId, inicial, pessoas, prazo }: Props) {
   const [aberto, setAberto] = useState(false);
   return (
     <>
@@ -40,21 +50,25 @@ export function EditarTransferencia({ handoffId, inicial, pessoas }: Props) {
         Editar
       </Button>
       {/* Monta só quando abre: cada abertura parte dos dados atuais. */}
-      {aberto && <JanelaDeEdicao handoffId={handoffId} inicial={inicial} pessoas={pessoas} onFechar={() => setAberto(false)} />}
+      {aberto && <JanelaDeEdicao handoffId={handoffId} inicial={inicial} pessoas={pessoas} prazo={prazo} onFechar={() => setAberto(false)} />}
     </>
   );
 }
 
-function JanelaDeEdicao({ handoffId, inicial, pessoas, onFechar }: Props & { onFechar: () => void }) {
+function JanelaDeEdicao({ handoffId, inicial, pessoas, prazo, onFechar }: Props & { onFechar: () => void }) {
   const toast = useToast();
   const idDoAssunto = useId();
   const idDaDescricao = useId();
+  const idDoPrazo = useId();
   const [dados, setDados] = useState<Dados>(inicial);
   const [erro, setErro] = useState<string | null>(null);
   const [descartar, setDescartar] = useState(false);
   const [pendente, iniciar] = useTransition();
   const mudou =
-    dados.subject.trim() !== inicial.subject.trim() || dados.description.trim() !== inicial.description.trim() || dados.priority !== inicial.priority;
+    dados.subject.trim() !== inicial.subject.trim() ||
+    dados.description.trim() !== inicial.description.trim() ||
+    dados.priority !== inicial.priority ||
+    dados.prazo !== inicial.prazo;
 
   function pedirParaFechar() {
     if (pendente) return;
@@ -69,9 +83,20 @@ function JanelaDeEdicao({ handoffId, inicial, pessoas, onFechar }: Props & { onF
       setErro("Escreva o assunto.");
       return;
     }
+    // O prazo novo não pode ser de um dia que já passou; o que já estava gravado vale.
+    const erroPrazo = prazo && dados.prazo !== inicial.prazo ? erroDoPrazo(dados.prazo, hojeIso()) : null;
+    if (erroPrazo) {
+      setErro(erroPrazo);
+      return;
+    }
     setErro(null);
     iniciar(async () => {
-      const r = await editarTransferencia(handoffId, dados);
+      const r = await editarTransferencia(handoffId, {
+        subject: dados.subject,
+        description: dados.description,
+        priority: dados.priority,
+        ...(prazo ? { prazo: dados.prazo } : {}),
+      });
       if (r.ok) {
         toast.success("Transferência atualizada.");
         onFechar();
@@ -104,6 +129,11 @@ function JanelaDeEdicao({ handoffId, inicial, pessoas, onFechar }: Props & { onF
                 items={HANDOFF_PRIORITY_OPTIONS.map((o) => ({ key: o.value, label: o.label, tone: TOM_DO_SEGMENTO[HANDOFF_PRIORITY_TOM[o.value]] }))}
               />
             </div>
+            {prazo && (
+              <CampoForm label={prazo.rotulo} htmlFor={idDoPrazo} helper="Deixe em branco para ficar sem prazo." className="sm:max-w-xs">
+                <CampoData id={idDoPrazo} value={dados.prazo} onChange={(v) => setDados({ ...dados, prazo: v })} />
+              </CampoForm>
+            )}
             <div className="flex flex-col gap-1.5">
               <label htmlFor={idDaDescricao} className="text-label font-medium leading-5 text-fg">
                 Descrição

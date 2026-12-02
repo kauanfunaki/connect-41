@@ -152,7 +152,7 @@ export default async function NovoHandoffPage({
 }
 
 // Só a trilha em cima do cartão (10/11/2026): o título "Nova transferência" e
-// os três passos moram dentro do cartão, centralizados, como no desenho
+// os passos (quatro desde 02/12/2026, melhoria-959) moram dentro do cartão, centralizados, como no desenho
 // escolhido e no Novo processo.
 function FormShell({
   backHref,

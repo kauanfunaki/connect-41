@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Building2, Check, Plus, Search, Send, TriangleAlert, User, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Check, ExternalLink, Info, Plus, Search, Send, TriangleAlert, User, X } from "lucide-react";
 import type { CampoDaTransferencia, HandoffState } from "@/app/(app)/transferencias/actions";
 import type { EntityType, HandoffPriority } from "@/generated/prisma/enums";
 import { Card } from "@/components/ui/Card";
@@ -27,12 +27,16 @@ import { doSetor } from "@/lib/handoffTransicoes";
 import {
   TAREFA_MAXIMA,
   TAREFAS_POR_SETOR,
+  detalhesDoModelo,
   getHandoffTemplate,
   normalizarTexto,
   setoresDoModelo,
   type CampoDoModelo,
   type HandoffTemplate,
 } from "@/lib/handoffTemplates";
+import { PASSOS_DA_TRANSFERENCIA, PASSO_DO_CAMPO, PASSO_DOS_DETALHES, PASSO_DOS_SETORES, errosDoPasso as errosDoPassoDaTransferencia } from "@/lib/handoffAssistente";
+import { dataBR, hojeIso } from "@/lib/datas/calendario";
+import { enderecoDe } from "@/lib/enderecoCurto";
 import { formatCnpj } from "@/lib/format";
 
 type FixedEntity = { entityType: EntityType; entityId: string; entityName: string; entityCnpj?: string | null };
@@ -62,18 +66,11 @@ type Props = {
   ordemDosModelos: string[];
 };
 
-const PASSOS = ["Empresa e assunto", "Setores e tarefas", "Revisar e enviar"] as const;
+// Quatro passos (02/12/2026, melhoria-959): a lista, o passo de cada campo e o
+// que cada passo confere moram em src/lib/handoffAssistente.ts.
+const PASSOS = PASSOS_DA_TRANSFERENCIA;
 /** Quantos blocos de assunto aparecem antes do "Ver os outros". */
 const MODELOS_A_VISTA = 6;
-
-// Em que passo mora cada campo: o erro do servidor volta a pessoa para ele.
-const PASSO_DO_CAMPO: Record<Exclude<CampoDaTransferencia, "geral">, number> = {
-  entidade: 0,
-  assunto: 0,
-  prioridade: 0,
-  origem: 1,
-  setores: 1,
-};
 
 type Erros = Partial<Record<CampoDaTransferencia, string>>;
 
@@ -83,16 +80,18 @@ const mesmaLista = (a: readonly string[] = [], b: readonly string[] = []) => a.l
 const coordenacaoDecide = (setor: string) => `A coordenação ${doSetor(setor)} decide`;
 
 /**
- * A nova transferência em três passos centralizados num cartão (10/11/2026,
+ * A nova transferência em passos centralizados num cartão (10/11/2026,
  * escolha "B · Três passos no cartão" do Kauan). Desde 17/11/2026
  * (melhoria-705, escolhas "A · Blocos com os setores e busca" e "A · Tarefas
- * marcáveis e a coordenação como responsável"):
+ * marcáveis e a coordenação como responsável") e 02/12/2026 (melhoria-959,
+ * quatro passos):
  * 1. a empresa ou pessoa e o assunto em blocos, cada um com os setores que o
  *    modelo marca, com busca entre os 16; a prioridade fica na linha dos botões;
- * 2. os setores que recebem, o que o modelo precisa saber (as perguntas que
- *    ficavam entre colchetes no texto) e, por setor, as tarefas e o responsável
- *    — ou "A coordenação do setor decide";
- * 3. a revisão do que cada setor vai receber e o "Enviar".
+ * 2. "Setores e responsáveis": a origem, os setores que recebem e, por setor,
+ *    as tarefas e o responsável — ou "A coordenação do setor decide";
+ * 3. "Detalhes do pedido": as perguntas que ficaram no modelo, o prazo (nos
+ *    modelos com data-limite) e a Descrição. Sem perguntas, só a Descrição;
+ * 4. a revisão do que cada setor vai receber e o "Enviar".
  *
  * Tudo mora no estado deste componente, e o que vai para o servidor sai dos
  * campos escondidos no fim do formulário: cada passo aparece só quando é a
@@ -137,6 +136,8 @@ export function HandoffForm({
   // que a pessoa não mexeu.
   const [tarefasDoModelo, setTarefasDoModelo] = useState<Record<string, string[]>>({});
   const [respostas, setRespostas] = useState<Record<string, string>>({});
+  // O prazo (02/12/2026, melhoria-959), "AAAA-MM-DD": só vai quando o modelo tem data-limite.
+  const [prazo, setPrazo] = useState("");
   const [assignees, setAssignees] = useState<Record<string, string[]>>({});
   const [description, setDescription] = useState(inicial?.description ?? "");
   const { dialog: templateConfirmDialog, requestConfirm: requestTemplateConfirm } = useConfirm();
@@ -188,7 +189,9 @@ export function HandoffForm({
   const selectedInOrder = destinationOptions.filter((s) => selectedSectors.includes(s.value));
   const origemFixa = fromSectorOptions.length === 1;
   const modeloEscolhido = modelo ? getHandoffTemplate(modelo) : undefined;
-  const campos = modeloEscolhido?.campos ?? [];
+  const detalhesDoPedido = detalhesDoModelo(modelo);
+  const campos = detalhesDoPedido.campos;
+  const comPrazo = detalhesDoPedido.prazo !== null;
 
   function limparErro(campo: CampoDaTransferencia) {
     if (erroDoServidor?.campo === campo) setErroDispensado(true);
@@ -275,16 +278,20 @@ export function HandoffForm({
   const assuntoEscolhido = modeloEscolhido ? modeloEscolhido.label : outroAssunto ? assuntoLivre.replace(/\s+/g, " ").trim() : "";
 
   function errosDoPasso(p: number): Erros {
-    const e: Erros = {};
-    if (p === 0) {
-      if (!entityId) e.entidade = `Escolha ${entityType === "COMPANY" ? "a empresa" : "a pessoa"}.`;
-      if (!assuntoEscolhido) e.assunto = outroAssunto ? "Escreva o assunto." : "Escolha um assunto ou escreva o seu em “Outro assunto”.";
-    }
-    if (p === 1) {
-      if (!fromSector) e.origem = "Escolha o setor que pede a transferência.";
-      if (selectedInOrder.length === 0) e.setores = "Escolha pelo menos um setor para receber.";
-    }
-    return e;
+    return errosDoPassoDaTransferencia(
+      p,
+      {
+        ehEmpresa: entityType === "COMPANY",
+        entidade: entityId,
+        assunto: assuntoEscolhido,
+        outroAssunto,
+        origem: fromSector,
+        setores: selectedInOrder.length,
+        comPrazo,
+        prazo,
+      },
+      hojeIso()
+    );
   }
 
   function continuar() {
@@ -304,9 +311,16 @@ export function HandoffForm({
   const nomeDoResponsavel = (code: string, id: string) => assigneeOptionsBySector[code]?.find((u) => u.id === id)?.name ?? null;
   const nomesDosResponsaveis = (code: string) =>
     (assignees[code] ?? []).map((id) => nomeDoResponsavel(code, id)).filter((n): n is string => Boolean(n));
+  // A data do campo de data vai como DD/MM/AAAA na revisão, como fica gravada.
   const respostasPreenchidas = campos
-    .map((c) => ({ campo: c, valor: (respostas[c.chave] ?? "").trim() }))
-    .filter((r) => r.valor || (r.campo.deCadastro && ehEmpresa));
+    .map((c) => {
+      const valor = (respostas[c.chave] ?? "").trim();
+      return { campo: c, valor: c.tipo === "data" ? dataBR(valor) : valor };
+    })
+    .filter((r) => r.valor);
+  const idDaEntidade = fixedEntity?.entityId ?? entityId;
+  // A ficha abre em outra aba: o assistente não perde o que já foi escolhido.
+  const linkDoCadastro = ehEmpresa && idDaEntidade ? enderecoDe("empresa", { id: idDaEntidade }) : null;
 
   const blocoDeAcao = "flex min-h-11 flex-col items-start justify-center gap-0.5 rounded-lg border border-dashed border-border-strong bg-surface px-3 py-2.5 text-left transition-colors hover:border-brand hover:bg-surface-hover";
 
@@ -328,7 +342,7 @@ export function HandoffForm({
         <div className="flex flex-col items-center gap-1 px-6 pt-6 text-center">
           <h1 className="text-title font-bold text-fg tracking-[-0.01em]">Nova transferência</h1>
         </div>
-        <Stepper steps={passos} onStepClick={(i) => i < passo && setPasso(i)} />
+        <Stepper steps={passos} compacto onStepClick={(i) => i < passo && setPasso(i)} />
 
         <div className="flex flex-col gap-6 px-5 py-6 sm:px-8">
           {passo === 0 && (
@@ -546,23 +560,6 @@ export function HandoffForm({
                 className="sm:max-w-md"
               />
 
-              {campos.length > 0 && (
-                <fieldset className="flex min-w-0 flex-col gap-3">
-                  <legend className="mb-1.5 text-label font-medium leading-5 text-fg">O que este modelo precisa saber</legend>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {campos.map((c) => (
-                      <CampoDoPedido
-                        key={c.chave}
-                        campo={c}
-                        valor={respostas[c.chave] ?? ""}
-                        doCadastro={ehEmpresa}
-                        onChange={(v) => setRespostas((atuais) => ({ ...atuais, [c.chave]: v }))}
-                      />
-                    ))}
-                  </div>
-                </fieldset>
-              )}
-
               {selectedInOrder.length > 0 && (
                 <div className="flex flex-col gap-2">
                   <span className="text-label font-medium leading-5 text-fg">Tarefas e responsável de cada setor</span>
@@ -634,13 +631,73 @@ export function HandoffForm({
                   })}
                 </div>
               )}
+            </>
+          )}
+
+          {passo === PASSO_DOS_DETALHES && (
+            <>
+              {/* O que o modelo mandou para o cadastro (o "Setup completo de abertura"). */}
+              {detalhesDoPedido.notaDoCadastro && (
+                <Aviso tom="info" icone={<Info aria-hidden />}>
+                  <p>{detalhesDoPedido.notaDoCadastro}</p>
+                  {linkDoCadastro && (
+                    <a
+                      href={linkDoCadastro}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex min-h-11 items-center gap-1 font-medium underline underline-offset-2 hover:no-underline sm:min-h-0"
+                    >
+                      Abrir o cadastro da empresa <ExternalLink size={12} aria-hidden />
+                      <span className="sr-only"> (abre em outra aba)</span>
+                    </a>
+                  )}
+                </Aviso>
+              )}
+
+              {campos.length > 0 && (
+                <fieldset className="flex min-w-0 flex-col gap-3">
+                  <legend className="mb-1.5 text-label font-medium leading-5 text-fg">O que este modelo precisa saber</legend>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {campos.map((c) => (
+                      <CampoDoPedido
+                        key={c.chave}
+                        campo={c}
+                        valor={respostas[c.chave] ?? ""}
+                        onChange={(v) => setRespostas((atuais) => ({ ...atuais, [c.chave]: v }))}
+                      />
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+
+              {/* O prazo de verdade (decisão 39): a data-limite do modelo. */}
+              {detalhesDoPedido.prazo && (
+                <CampoForm
+                  label={detalhesDoPedido.prazo.rotulo}
+                  htmlFor="prazo"
+                  helper="Opcional. A transferência avisa quando o prazo estiver perto de vencer."
+                  error={erroDe("prazo")}
+                  className="sm:max-w-xs"
+                >
+                  <CampoData
+                    id="prazo"
+                    value={prazo}
+                    min={hojeIso()}
+                    error={Boolean(erroDe("prazo"))}
+                    onChange={(v) => {
+                      limparErro("prazo");
+                      setPrazo(v);
+                    }}
+                  />
+                </CampoForm>
+              )}
 
               <CampoForm label="Descrição" htmlFor="descricao">
                 <MentionTextarea
                   id="descricao"
                   rows={4}
                   crescer
-                  placeholder="O contexto do pedido. Digite @ para chamar um colega."
+                  placeholder={detalhesDoPedido.dicaDaDescricao}
                   value={description}
                   onChange={setDescription}
                   users={mentionUsers}
@@ -649,12 +706,17 @@ export function HandoffForm({
             </>
           )}
 
-          {passo === 2 && (
+          {passo === 3 && (
             <>
               <section aria-labelledby="revisao-resumo" className="flex flex-col gap-3 rounded-lg border border-border bg-surface-2 p-4">
-                <h2 id="revisao-resumo" className="c41-rotulo">
-                  A transferência
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 id="revisao-resumo" className="c41-rotulo">
+                    A transferência
+                  </h2>
+                  <Button variant="link" onClick={() => setPasso(PASSO_DOS_DETALHES)} className="min-h-11 sm:min-h-0">
+                    Editar<span className="sr-only"> os detalhes do pedido</span>
+                  </Button>
+                </div>
                 <p className="text-card-title font-semibold text-fg break-words">{assuntoEscolhido}</p>
                 <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-ui sm:grid-cols-[max-content_1fr]">
                   <dt className="text-fg-muted">{ehEmpresa ? "Empresa" : "Pessoa"}</dt>
@@ -671,9 +733,15 @@ export function HandoffForm({
                   {respostasPreenchidas.map(({ campo, valor }) => (
                     <div key={campo.chave} className="contents">
                       <dt className="text-fg-muted">{campo.rotulo}</dt>
-                      <dd className="min-w-0 whitespace-pre-line break-words text-fg-secondary">{valor || <span className="text-fg-muted">Do cadastro da empresa</span>}</dd>
+                      <dd className="min-w-0 whitespace-pre-line break-words text-fg-secondary">{valor}</dd>
                     </div>
                   ))}
+                  {comPrazo && detalhesDoPedido.prazo && (
+                    <>
+                      <dt className="text-fg-muted">{detalhesDoPedido.prazo.rotulo}</dt>
+                      <dd className="tabular-nums text-fg-secondary">{prazo ? dataBR(prazo) : <span className="text-fg-muted">Sem prazo</span>}</dd>
+                    </>
+                  )}
                   <dt className="text-fg-muted">Descrição</dt>
                   <dd className="min-w-0">
                     {description.trim() ? (
@@ -696,7 +764,7 @@ export function HandoffForm({
                     <article key={s.value} className="flex flex-col gap-2.5 rounded-lg border border-border p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <SectorChip label={s.label} color={s.color} />
-                        <Button variant="link" onClick={() => setPasso(1)} className="min-h-11 sm:min-h-0">
+                        <Button variant="link" onClick={() => setPasso(PASSO_DOS_SETORES)} className="min-h-11 sm:min-h-0">
                           Editar<span className="sr-only"> o que vai para {s.label}</span>
                         </Button>
                       </div>
@@ -792,6 +860,7 @@ export function HandoffForm({
       {campos.map((c) => (
         <input key={c.chave} type="hidden" name={`detalhe_${c.chave}`} value={respostas[c.chave] ?? ""} />
       ))}
+      {comPrazo && <input type="hidden" name="prazo" value={prazo} />}
       {selectedInOrder.map((s) => (
         <span key={s.value} hidden>
           <input type="hidden" name="toSectors" value={s.value} />
@@ -809,24 +878,12 @@ export function HandoffForm({
 }
 
 /** Uma pergunta do modelo, no tipo de campo dela. */
-function CampoDoPedido({
-  campo,
-  valor,
-  doCadastro,
-  onChange,
-}: {
-  campo: CampoDoModelo;
-  valor: string;
-  /** A transferência é de uma empresa: o campo em branco leva o dado do cadastro. */
-  doCadastro: boolean;
-  onChange: (v: string) => void;
-}) {
+function CampoDoPedido({ campo, valor, onChange }: { campo: CampoDoModelo; valor: string; onChange: (v: string) => void }) {
   const id = `detalhe-${campo.chave}`;
-  const placeholder = campo.deCadastro && doCadastro ? "Do cadastro da empresa" : undefined;
   return (
     <CampoForm label={campo.rotulo} htmlFor={id} className={campo.tipo === "longo" ? "sm:col-span-2" : undefined}>
       {campo.tipo === "longo" ? (
-        <Textarea id={id} rows={3} value={valor} maxLength={2000} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+        <Textarea id={id} rows={3} value={valor} maxLength={2000} onChange={(e) => onChange(e.target.value)} />
       ) : campo.tipo === "opcoes" ? (
         <Select id={id} value={valor} onChange={(e) => onChange(e.target.value)}>
           <option value="">Selecionar…</option>
@@ -848,7 +905,6 @@ function CampoDoPedido({
           onKeyDown={(e) => {
             if (e.key === "Enter") e.preventDefault();
           }}
-          placeholder={placeholder}
         />
       )}
     </CampoForm>
