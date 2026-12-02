@@ -2,7 +2,7 @@
 // funcionalidade-750): os contratos do Crédito do Trabalhador, o cadastro e o
 // relatório do mês por instituição. Componente do servidor num arquivo próprio.
 
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR, TABELA, SubtituloComDica } from "@/components/dp2/Secao";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
@@ -35,8 +35,8 @@ export async function Consignados({ tenantId, companyId, podeAgir, pessoas, hoje
       {contratos.length === 0 ? (
         <p className="text-fs-3 text-fg-muted">Nenhum contrato cadastrado nesta empresa.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-fs-3">
+        <div className={TABELA}>
+          <table className="w-full min-w-[820px]">
             <thead>
               <tr>
                 <th className={TH}>Colaborador</th>
@@ -75,7 +75,7 @@ export async function Consignados({ tenantId, companyId, podeAgir, pessoas, hoje
                       )}
                     </td>
                     <td className={TD_NUM}>{saldo.valor > 0 ? brl(saldo.valor) : "—"}</td>
-                    <td className={`${TD} text-right`}>
+                    <td className={TD}>
                       {podeAgir && (
                         <div className="flex justify-end gap-1">
                           {!c.encerrado && (
@@ -149,12 +149,11 @@ export async function Consignados({ tenantId, companyId, podeAgir, pessoas, hoje
           </FormularioDoDp2>
         )}
         <form action="/api/dp2/consignado" method="get" target="_blank" className="flex flex-col gap-3">
-          <h3 className="text-fs-3 font-semibold text-fg">Relatório do mês por instituição</h3>
+          <SubtituloComDica titulo="Relatório do mês por instituição" dica="O que a folha calculada descontou de cada contrato, para conferir com a guia do FGTS Digital." />
           <input type="hidden" name="empresa" value={companyId} />
           <CampoForm label="Competência" htmlFor="cons-relatorio">
             <CampoMes id="cons-relatorio" name="mes" defaultValue={mesAtual} />
           </CampoForm>
-          <p className="text-fs-2 text-fg-muted">O que a folha calculada descontou de cada contrato, para conferir com a guia do FGTS Digital.</p>
           <Button type="submit" variant="secondary" size="sm">
             Baixar (Excel)
           </Button>

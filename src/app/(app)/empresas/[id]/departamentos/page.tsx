@@ -9,6 +9,7 @@ import { AcoesDoCadastro } from "@/components/empresas/AcoesDoCadastro";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
 import { DepartmentForm } from "@/components/empresas/DepartmentForm";
@@ -61,7 +62,6 @@ export default async function DepartamentosPage({
 
       <PageHeader
         title="Departamentos"
-        subtitle={`${departments.length} departamento${departments.length !== 1 ? "s" : ""} cadastrado${departments.length !== 1 ? "s" : ""} nesta empresa`}
         action={
           canManage && (
             <Button
@@ -88,7 +88,8 @@ export default async function DepartamentosPage({
           />
         </Card>
       ) : (
-        <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] divide-y divide-border">
+        <CascoDaTabela contagem={contarItens(departments.length, "departamento", "departamentos")}>
+        <div className="c41-casco-lista bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] divide-y divide-border">
           {departments.map((d) => (
             <div key={d.id} className="flex items-center justify-between gap-4 px-4 py-3">
               <p className="text-fs-3 text-fg font-medium">{d.name}</p>
@@ -98,6 +99,7 @@ export default async function DepartamentosPage({
             </div>
           ))}
         </div>
+        </CascoDaTabela>
       )}
       {canManage && novo === "1" && (
         <PainelDeCadastro titulo="Novo departamento" voltarPara={listaHref}>

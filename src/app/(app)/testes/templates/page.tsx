@@ -10,6 +10,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { AcoesDoModelo } from "@/components/teste/AcoesDoModelo";
 import { setoresDoModulo, isModuleEnabled } from "@/lib/modules";
@@ -51,7 +52,6 @@ export default async function TemplatesPage() {
 
       <PageHeader
         title="Modelos de teste"
-        subtitle={<>{templates.length} modelo{templates.length !== 1 ? "s" : ""}</>}
         action={
           // Ícone no lugar do "+" escrito (DRG-17, 07/10/2026).
           <Button href="/testes/templates/novo" variant="primary">
@@ -70,7 +70,7 @@ export default async function TemplatesPage() {
           />
         </Card>
       ) : (
-        <>
+        <CascoDaTabela contagem={contarItens(templates.length, "modelo", "modelos")}>
           <CartoesNoCelular>
             {templates.map((t) => (
               <Cartao key={t.id}>
@@ -142,7 +142,7 @@ export default async function TemplatesPage() {
               </table>
             </TabelaNoDesktop>
           </TabelaFiltravel>
-        </>
+        </CascoDaTabela>
       )}
     </PageContainer>
   );
