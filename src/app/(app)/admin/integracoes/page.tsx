@@ -1,26 +1,23 @@
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { notFound } from "next/navigation";
-import { Activity, Building2, FileStack, FlaskConical, GitBranch, Leaf, Mail, MessageCircle, MessageSquareText, ShieldCheck, Sparkles, Video } from "lucide-react";
+import { Activity, Building2, FileStack, FlaskConical, GitBranch, Mail, MessageSquareText, ShieldCheck, Sparkles, Video } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { canManageMeetings } from "@/lib/integrations/oauth";
 import { getMeetingIntegrationHealth } from "@/lib/integrations/health";
 import { isGoogleConfigured } from "@/lib/integrations/google";
 import { isMicrosoftConfigured } from "@/lib/integrations/microsoft";
-import { formatInstantDate, formatCnpj } from "@/lib/format";
+import { formatCnpj } from "@/lib/format";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Card } from "@/components/ui/Card";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { DisconnectButton } from "@/components/admin/DisconnectButton";
 import { AiConfigForm } from "@/components/admin/AiConfigForm";
-import { ChatwootConfigForm } from "@/components/admin/ChatwootConfigForm";
 import { SmtpConfigForm } from "@/components/admin/SmtpConfigForm";
-import { PapeisDosAtendentes } from "@/components/admin/PapeisDosAtendentes";
 import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
 import { CatalogoDeIntegracoes, type BlocoDeIntegracao, type EstadoDaIntegracao } from "@/components/admin/CatalogoDeIntegracoes";
 import { ConfiguracaoDaIntegracao, SAUDE_LABEL, SAUDE_VARIANTE } from "@/components/admin/ConfiguracaoDaIntegracao";
-import { canWriteEntity } from "@/lib/auth/policy";
 import { listarIntegracoes, type IntegracaoNaTela } from "@/lib/integracoes/data";
 import { ContasOmie } from "@/components/admin/ContasOmie";
 import { listarContasOmie } from "@/lib/integracoes/omie/contas";
@@ -59,13 +56,11 @@ type Filtro = "todas" | "ligadas" | "problema";
 
 /** O ícone de cada integração no catálogo. */
 const ICONE_DO_CODIGO: Record<string, React.ReactNode> = {
-  chatwoot: <MessageCircle />,
   sped: <FileStack />,
   whatsapp_recrutamento: <MessageSquareText />,
   whatsapp_recrutamento_evolution: <FlaskConical />,
   whatsapp_atendimento: <MessageSquareText />,
   whatsapp_atendimento_evolution: <MessageSquareText />,
-  sima_curitiba: <Leaf />,
   serpro_integra_contador: <ShieldCheck />,
 };
 
@@ -81,9 +76,8 @@ function situacaoDoCatalogo(i: IntegracaoNaTela): { selo: { tom: TomDoSelo; rotu
 /**
  * Integrações como catálogo (escolha 6A dos Ajustes de 15/10, 20/10/2026).
  *
- * Todas em blocos iguais, cada uma **uma vez**: o Chatwoot (a conexão com as
- * credenciais, o ligar e os papéis dos atendentes) e o Serpro (o formulário e
- * o teste) eram duas seções cada; o Omie por empresa, as reuniões e a chave de
+ * Todas em blocos iguais, cada uma **uma vez**: o Serpro (o formulário e
+ * o teste) era duas seções; o Omie por empresa, as reuniões e a chave de
  * IA viram blocos como os outros. O filtro do topo separa as ligadas e as com
  * problema; "Configurar" abre o painel ao lado (2B), no endereço
  * (`?integracao=<chave>`). O setor aparece pelo nome. O e-mail de envio (SMTP)
@@ -91,6 +85,12 @@ function situacaoDoCatalogo(i: IntegracaoNaTela): { selo: { tom: TomDoSelo; rotu
  *
  * Quem não administra o escritório (o coordenador) vê só as reuniões, que são
  * da conta pessoal de cada um.
+ *
+ * 02/12/2026 (MEL-945): o Chatwoot saiu da tela (etapa 1 da retirada — a
+ * sincronização e o webhook seguem; os papéis dos atendentes foram para
+ * Conversas › Avaliação) e o SIMA saiu do catálogo. SPED Generator,
+ * Orquestrador e GitHub são serviços da 41, não do cliente: só o Super Admin
+ * os vê aqui. Quem pode usá-los não mudou — só a vitrine.
  */
 export default async function IntegracoesPage({
   searchParams,
@@ -115,37 +115,38 @@ export default async function IntegracoesPage({
     getMeetingIntegrationHealth(ctx.tenantId, ctx.userId, "MICROSOFT"),
   ]);
 
-  // Credencial de sistema de terceiro, a chave da IA e o Chatwoot são
-  // configuração do escritório inteiro — só quem o administra vê e mexe.
+  // Credencial de sistema de terceiro e a chave da IA são configuração do
+  // escritório inteiro — só quem o administra vê e mexe.
   const podeConfigurar = isFullWrite(ctx.role);
+  // SPED Generator, Orquestrador e GitHub são serviços da 41 (02/12/2026,
+  // MEL-945): na tela, só para o Super Admin. As permissões de uso seguem as
+  // de antes (podeGerirOps, podeGerirGithub); muda só quem vê o bloco.
+  const ehSuperAdmin = ctx.role === "SUPER_ADMIN";
   const podeGerirOps = podeConfigurar && await podeNoModulo(ctx, MODULO_OPS, "gerir");
+  const verOps = ehSuperAdmin && podeGerirOps;
   // O GitHub é do Tech: quem gere o módulo (o coordenador, além do admin)
   // configura tudo, inclusive as credenciais do OAuth App (04/11/2026).
   const podeGerirGithub = await podeNoModulo(ctx, GITHUB_MODULE, "gerir");
-  const github = podeGerirGithub ? await integrationView(ctx.tenantId).catch(() => null) : null;
-  const [integracoes, contasOmie, empresasParaOmie, serpro, aiConfig, chatwootConnection, { labels: nomesDosSetores }, credencialOps, smtpConfig] = podeConfigurar
+  const verGithub = ehSuperAdmin && podeGerirGithub;
+  const github = verGithub ? await integrationView(ctx.tenantId).catch(() => null) : null;
+  const [integracoes, contasOmie, empresasParaOmie, serpro, aiConfig, { labels: nomesDosSetores }, credencialOps, smtpConfig] = podeConfigurar
     ? await Promise.all([
         listarIntegracoes(ctx.tenantId!, agora),
         listarContasOmie(ctx.tenantId!, agora),
         empresasDoSeletor(ctx.tenantId!),
         configuracaoDoSerpro(ctx.tenantId!),
         prisma.tenantAiConfig.findUnique({ where: { tenantId: ctx.tenantId } }),
-        prisma.chatwootConnection.findFirst({ where: { tenantId: ctx.tenantId }, orderBy: { createdAt: "asc" } }),
         getSectorMaps(ctx.tenantId),
-        podeGerirOps ? prisma.opsApiCredential.findUnique({ where: { tenantId: ctx.tenantId }, select: { tokenHash: true, version: true } }) : Promise.resolve(null),
+        verOps ? prisma.opsApiCredential.findUnique({ where: { tenantId: ctx.tenantId }, select: { tokenHash: true, version: true } }) : Promise.resolve(null),
         prisma.tenantSmtpConfig.findUnique({
           where: { tenantId: ctx.tenantId },
           select: { host: true, port: true, secure: true, username: true, fromName: true, fromEmail: true },
         }),
       ])
-    : [[], [], [], null, null, null, { labels: {} as Record<string, string> }, null, null];
-  const chavesOps = podeGerirOps ? await listarChavesOps(ctx.tenantId!) : [];
+    : [[], [], [], null, null, { labels: {} as Record<string, string> }, null, null];
+  const chavesOps = verOps ? await listarChavesOps(ctx.tenantId!) : [];
   const temChaveOps = Boolean(credencialOps?.tokenHash) || chavesOps.some(c => c.hasToken);
   const prontidaoSerpro = serpro ? prontidaoDoSerpro(serpro) : null;
-  const chatwootWebhookUrl =
-    chatwootConnection && process.env.APP_PUBLIC_URL
-      ? `${process.env.APP_PUBLIC_URL}/api/integrations/chatwoot/webhook/${chatwootConnection.id}`
-      : null;
   const doCodigo = new Map(integracoes.map((i) => [i.code, i]));
   const setorDe = (i: IntegracaoNaTela) => (i.sectorCode ? (nomesDosSetores[i.sectorCode] ?? i.sectorCode) : null);
 
@@ -156,15 +157,16 @@ export default async function IntegracoesPage({
     // empresa); o Serpro ganha a prontidão na situação.
     for (const i of integracoes) {
       if (i.code === "omie" || i.code === "github") continue;
+      // O Chatwoot segue no catálogo (a sincronização lê a credencial de lá),
+      // mas saiu da tela em 02/12/2026 (MEL-945, etapa 1 da retirada).
+      if (i.code === "chatwoot") continue;
+      if (i.code === "sped" && !ehSuperAdmin) continue;
       let { selo, estado } = situacaoDoCatalogo(i);
       let detalhe: string | null = i.lastError ? `Último erro: ${i.lastError}` : setorDe(i) ? `Setor ${setorDe(i)}` : null;
       if (i.code === "serpro_integra_contador" && i.conectada && prontidaoSerpro && !prontidaoSerpro.pronta && estado !== "problema") {
         selo = { tom: "atencao", rotulo: "Com pendência" };
         estado = "problema";
         detalhe = prontidaoSerpro.motivo;
-      }
-      if (i.code === "chatwoot" && chatwootConnection?.lastSyncAt && estado === "ligada") {
-        detalhe = `Última sincronização ${formatInstantDate(chatwootConnection.lastSyncAt)}`;
       }
       blocos.push({
         chave: i.code,
@@ -214,7 +216,7 @@ export default async function IntegracoesPage({
       detalhe: smtpConfig ? smtpConfig.fromEmail : "Sem ele, o Connect não envia e-mail.",
     });
 
-    if (podeGerirOps) blocos.push({
+    if (verOps) blocos.push({
       chave: "ops_center",
       nome: "Orquestrador",
       icone: <Activity />,
@@ -224,7 +226,7 @@ export default async function IntegracoesPage({
       detalhe: "Os bots continuam identificados pelo próprio slug.",
     });
   }
-  if (podeGerirGithub) blocos.push({
+  if (verGithub) blocos.push({
     chave: "github", nome: "GitHub", icone: <GitBranch />,
     descricao: "Conta e repositórios monitorados pelo módulo de contribuições do Tech.",
     selo: github?.error || github?.status === "needs_reconnect" ? { tom: "atencao", rotulo: "Com pendência" }
@@ -292,7 +294,7 @@ export default async function IntegracoesPage({
       )}
 
       {bloco && (
-        <PainelDeCadastro titulo={bloco.nome} voltarPara={aqui} largo={bloco.chave === "omie" || bloco.chave === "chatwoot" || bloco.chave === "github"}>
+        <PainelDeCadastro titulo={bloco.nome} voltarPara={aqui} largo={bloco.chave === "omie" || bloco.chave === "github"}>
           {bloco.chave === "reunioes" ? (
             <ContasDeReuniao
               google={{ conectada: Boolean(google), expirada: Boolean(google) && googleHealth === "NEEDS_RECONNECT", email: google?.accountEmail ?? null }}
@@ -317,22 +319,6 @@ export default async function IntegracoesPage({
             <GithubIntegration />
           ) : bloco.chave === "ops_center" ? (
             <OpsCredentialForm hasToken={Boolean(credencialOps?.tokenHash)} version={credencialOps?.version ?? 0} keys={chavesOps} />
-          ) : bloco.chave === "chatwoot" ? (
-            <div className="flex flex-col gap-5">
-              <ChatwootConfigForm
-                hasConfig={Boolean(chatwootConnection)}
-                defaultValues={chatwootConnection ? { baseUrl: chatwootConnection.baseUrl, accountId: chatwootConnection.accountId } : undefined}
-                webhookUrl={chatwootWebhookUrl}
-                lastSyncAtLabel={chatwootConnection?.lastSyncAt ? formatInstantDate(chatwootConnection.lastSyncAt) : null}
-              />
-              {/* O ligar e desligar, que era o cartão do Chatwoot na vitrine
-                  (a credencial é a do formulário acima). */}
-              {doCodigo.get("chatwoot")?.conectada && (
-                <ConfiguracaoDaIntegracao integracao={doCodigo.get("chatwoot")!} urlPublica={urlPublica} setor={setorDe(doCodigo.get("chatwoot")!)} soLigar />
-              )}
-              {/* Os papéis dos atendentes moram aqui desde 20/10/2026 (escolha 3A). */}
-              {chatwootConnection && <PapeisDosAtendentes tenantId={ctx.tenantId} canEdit={canWriteEntity(ctx)} />}
-            </div>
           ) : doCodigo.get(bloco.chave) ? (
             <div className="flex flex-col gap-5">
               {/* O Serpro: o certificado lido e o teste, antes do formulário. */}

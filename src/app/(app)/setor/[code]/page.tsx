@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FolderKanban, FolderClosed, ListTodo, UserCog, Zap } from "lucide-react";
+import { FolderKanban, FolderClosed, ListTodo, Tag, UserCog, Zap } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -112,6 +112,13 @@ export default async function EspacosDoSetorPage({ params }: { params: Promise<{
             {podeCriar && (
               <Button href={`/setor/${code}/abertura-automatica`} variant="secondary">
                 <Zap size={14} aria-hidden /> Abertura automática
+              </Button>
+            )}
+            {/* As tags do setor saíram de Configurações para cá, onde são
+                usadas (02/12/2026, melhoria-945): mesma regra, quem coordena o setor. */}
+            {podeCriar && (
+              <Button href={`/setor/${code}/tags`} variant="secondary">
+                <Tag size={14} aria-hidden /> Tags
               </Button>
             )}
             {podeCriar && <JanelaDoEspaco modo="criar" action={criarEspaco.bind(null, code)} />}

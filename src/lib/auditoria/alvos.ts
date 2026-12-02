@@ -178,17 +178,19 @@ const BUSCADORES: Readonly<Record<string, Buscador>> = {
       empresaId: null,
     })),
   Tag: async (tenantId, ids) =>
-    (await getPrisma().tag.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, name: true } })).map((r) => ({
+    (await getPrisma().tag.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, name: true, sectorCode: true } })).map((r) => ({
       id: r.id,
       nome: r.name,
-      href: `/admin/tags?editar=${r.id}`,
+      // No Quadro de tarefas do setor desde 02/12/2026 (melhoria-945).
+      href: `/setor/${r.sectorCode}/tags?editar=${r.id}`,
       empresaId: null,
     })),
   CustomField: async (tenantId, ids) =>
     (await getPrisma().customField.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, label: true } })).map((r) => ({
       id: r.id,
       nome: r.label,
-      href: `/admin/campos?editar=${r.id}`,
+      // Sem tela desde 02/12/2026 (melhoria-945): os campos saíram das telas e os dados ficaram no banco.
+      href: null,
       empresaId: null,
     })),
   FinanceCategory: async (tenantId, ids) =>

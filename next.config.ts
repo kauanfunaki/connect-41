@@ -118,6 +118,16 @@ const nextConfig: NextConfig = {
       // O Apoio no Geral (05/11/2026): senhas e manuais deixam de ser só do BPO.
       { source: "/bpo-senhas/:caminho*", destination: "/senhas/:caminho*", permanent: false },
       { source: "/bpo-manual/:caminho*", destination: "/manuais/:caminho*", permanent: false },
+      // O modelo de pastas saiu das Configurações para dentro dos Arquivos
+      // (02/12/2026, MEL-945): o endereço antigo leva ao novo.
+      { source: "/admin/arquivos", destination: "/arquivos/modelo", permanent: false },
+      // Campos customizados saíram das telas (02/12/2026, MEL-945): os endereços
+      // antigos levam a Configurações. Os dados seguem no banco.
+      { source: "/admin/campos/:caminho*", destination: "/admin", permanent: false },
+      // As tags foram para o Quadro de tarefas do setor (02/12/2026, MEL-945):
+      // /admin/tags descobre o setor; os endereços de antes de 20/10 passam por ela.
+      { source: "/admin/tags/novo", destination: "/admin/tags?novo=1", permanent: false },
+      { source: "/admin/tags/:id/editar", destination: "/admin/tags?editar=:id", permanent: false },
     ];
   },
   async headers() {

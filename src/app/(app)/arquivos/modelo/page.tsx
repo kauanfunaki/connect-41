@@ -1,20 +1,29 @@
 import { notFound } from "next/navigation";
-import { getAuthContext, isFullWrite } from "@/lib/auth/context";
+import { isFullWrite } from "@/lib/auth/context";
 import { getActiveSectors, getAllSectors } from "@/lib/sectors";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { ModeloDePastas, NovaPastaNoModelo } from "@/components/arquivos/ModeloDePastas";
 import { PastaDeRedeAdmin } from "@/components/arquivos/PastaDeRedeAdmin";
 import { Aviso } from "@/components/ui/Aviso";
 import { modeloDoEscritorio } from "@/lib/drive/servidor";
 import { empresasDaPastaDeRede } from "@/lib/drive/pastaDeRedeServidor";
 import { FALTA_ATUALIZAR_O_BANCO_DA_REDE } from "@/lib/drive/pastaDeRede";
+import { abrirArquivos } from "../acesso";
 import { definirPastaDeRedeDaEmpresa } from "./actions";
 
-/** O modelo de pastas dos Arquivos (09/10/2026): o que toda empresa ganha ao abrir os Arquivos dela. */
+/**
+ * O modelo de pastas dos Arquivos (09/10/2026): o que toda empresa ganha ao abrir os Arquivos dela.
+ *
+ * 02/12/2026 (MEL-945): saiu de /admin/arquivos para dentro dos Arquivos — é
+ * configuração de uma tela só, e quem mexe nela já está nos Arquivos. A regra
+ * de quem abre é a de antes (Administrador e Super Admin); o endereço antigo
+ * redireciona para cá (next.config.ts).
+ */
 export default async function ModeloDePastasPage() {
-  const ctx = await getAuthContext();
-  if (!ctx.tenantId || !isFullWrite(ctx.role)) notFound();
+  const ctx = await abrirArquivos();
+  if (!isFullWrite(ctx.role)) notFound();
 
   const [modelo, ativos, todos, daRede] = await Promise.all([
     modeloDoEscritorio(ctx.tenantId),
@@ -27,6 +36,7 @@ export default async function ModeloDePastasPage() {
 
   return (
     <PageContainer>
+      <Breadcrumb items={[{ label: "Arquivos", href: "/arquivos" }, { label: "Modelo de pastas" }]} />
       <PageHeader
         title="Modelo de pastas"
         action={<NovaPastaNoModelo setores={setores} />}

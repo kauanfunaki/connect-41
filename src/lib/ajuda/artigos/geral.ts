@@ -505,6 +505,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       "Criar e editar espaços é para o gestor do setor e os administradores. O que os colaboradores fazem em cada espaço é a “Permissão padrão” dele: “Edição total” (criam e editam, e criam pastas), “Editar” (criam e editam, sem pastas), “Comentário” (só comentam) ou “Apenas exibição” (só veem).",
       "Excluir atividade, subatividade, comentário, item do checklist, coluna, espaço, pasta ou tarefa é só do Administrador ou do Super Admin, e não pode ser desfeito. Excluir uma atividade leva junto as subatividades de todos os níveis abaixo dela; a confirmação diz quantas são. Quem escreveu um comentário corrige pelo “Editar”.",
       "Hora apontada errada se corrige na atividade, em “Horas apontadas”: clique no lápis do lançamento.",
+      "As tags que aparecem em “Etiquetas” se cadastram no Quadro de tarefas do setor, no botão “Tags”, ao lado de “Abertura automática”. O botão aparece para quem coordena o setor; excluir uma tag é só do Administrador.",
       "Cada tarefa tem um código curto, TAR e o número (TAR-77), no alto da tarefa aberta. Digite o código na busca (Ctrl+K) para abrir a tarefa no quadro dela.",
       "A tela “Todas as tarefas” reúne num lugar só as tarefas de todos os seus setores. Para chegar nela, clique em “Todas as tarefas”, no topo do Meu dia.",
     ],
@@ -583,6 +584,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     dicas: [
       "Com os Arquivos ligados, a aba “Documentos” da ficha da empresa dá lugar à aba “Arquivos”. Os documentos que estavam lá aparecem em “Do Connect”, e os vencimentos deles continuam avisando.",
       "As “Pastas do escritório” são os arquivos da casa, fora das empresas: não aparecem no portal do cliente.",
+      // Vieram do artigo de Configurações com a tela, em 02/12/2026 (MEL-945).
+      "Modelo de pastas (botão no topo dos Arquivos, para Administrador e Super Admin): são as pastas que toda empresa ganha nos Arquivos. Mudar nome ou setor vale na hora para todas; pasta nova chega a cada empresa na próxima vez que alguém abrir os Arquivos dela. Além delas, toda empresa tem “Enviados pelo cliente”, e desligar uma pasta do modelo não tira a pasta de quem já tem.",
+      "“Nasce compartilhada com o cliente”, no modelo de pastas, vale para as empresas que ganharem a pasta daqui em diante; em cada empresa a equipe pode mudar.",
+      "Pasta de rede: o robô do escritório traz para os Arquivos o que a equipe põe na pasta da empresa na rede, nas pastas do modelo (no formato “CNPJ - Nome/Fiscal/2026/arquivo.pdf”). Só entra o que é das empresas ligadas ali.",
     ],
   },
 
@@ -703,6 +708,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       "A tela é só de consulta: as mensagens não são respondidas por aqui.",
       "A nota vai de 0 a 100 (escrita até 50 e SLA até 50) e é dada automaticamente quando o atendimento é resolvido.",
       "Vincular contatos e gerar o resumo do atendente é para quem administra o escritório.",
+      // Os papéis vieram de Integrações e o item do menu passou a depender da
+      // conexão em 02/12/2026 (MEL-945).
+      "Papéis dos atendentes (Recepção e Automação): na aba “Avaliação”, botão “Papéis dos atendentes”, para quem administra o escritório.",
+      "Conversas só aparece no menu do escritório que tem conexão com o Chatwoot.",
     ],
   },
 

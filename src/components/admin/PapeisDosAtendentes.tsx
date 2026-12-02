@@ -10,7 +10,8 @@ import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao }
  * Chatwoot em Integrações (escolha 3A dos Ajustes de 15/10, 20/10/2026). Era a
  * segunda tabela da tela Atendentes e vínculos, que saiu: o vínculo de cada
  * pessoa com o atendente foi para a edição do usuário, e isto aqui não é de
- * usuário, é da integração.
+ * usuário, é da integração. Desde 02/12/2026 (MEL-945) fica em Conversas ›
+ * Avaliação › "Papéis dos atendentes": o bloco do Chatwoot saiu de Integrações.
  *
  * A lista sai de todo NOME que já apareceu como autor, não só dos agentes
  * sincronizados: `ChatwootAgentLink` só ganha linha para quem foi responsável

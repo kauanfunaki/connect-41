@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import type { PessoaCreateState } from "@/app/(app)/pessoas/actions";
 import { PersonEmploymentStatus, type DocumentCategory } from "@/generated/prisma/enums";
 import { CATEGORY_LABEL, CATEGORY_OPTIONS } from "@/lib/document-categories";
-import { CustomFieldsSection, type CustomFieldInput } from "@/components/shared/CustomFieldsSection";
 import { FormSection } from "@/components/ui/FormSection";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { CampoForm, AlinhadoAoCampo } from "@/components/ui/CampoForm";
@@ -113,7 +112,6 @@ type Props = {
   cargos: CargoOption[];
   departments: DepartmentOption[];
   canEditSensitive: boolean;
-  customFields?: CustomFieldInput[];
   // Valor inicial do toggle "Funcionário interno" — pré-marcado quando a
   // pessoa já é interna (edição) ou quando veio de /pessoas/nova?internal=1
   // (criação a partir da aba Internos). Editável no próprio formulário.
@@ -133,7 +131,6 @@ export function PessoaForm({
   cargos,
   departments,
   canEditSensitive,
-  customFields = [],
   defaultIsInternal = false,
 }: Props) {
   const [state, formAction, isPending] = useActionState(action, null);
@@ -599,7 +596,7 @@ export function PessoaForm({
               <Textarea id="notes" name="notes" rows={3} value={values.notes} />
             </CampoForm>
 
-            <CustomFieldsSection fields={customFields} />
+            {/* Sem os campos customizados desde 02/12/2026 (melhoria-945): saíram das telas, e a action não regrava os valores do banco. */}
           </FormSection>
 
           {/* Era um título montado à mão no meio da seção (até 30/09): virou

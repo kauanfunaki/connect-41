@@ -19,8 +19,11 @@ type Props = {
 
 /**
  * O lembrete de não lido padrão dos envios (23/10/2026), em Administração ›
- * Portal do cliente › Envios. Vale na hora, como os interruptores das outras
- * abas: trocar o prazo já grava; um erro volta o campo para onde estava.
+ * Portal do cliente. Vale na hora, como os interruptores das outras abas:
+ * trocar o prazo já grava; um erro volta o campo para onde estava.
+ *
+ * 02/12/2026 (MEL-945): era a aba "Envios", só com este campo; virou um campo
+ * embaixo da lista de acessos. Fora da aba, o rótulo diz que é dos envios.
  */
 export function LembretePadraoDosEnvios({ dias, definirAction, somenteLeitura = false }: Props) {
   const toast = useToast();
@@ -42,11 +45,11 @@ export function LembretePadraoDosEnvios({ dias, definirAction, somenteLeitura = 
   }
 
   return (
-    <Card className="p-4 max-w-3xl">
+    <Card className="p-4 max-w-md">
       <CampoForm
-        label="Lembrete de não lido padrão"
+        label="Lembrete padrão dos envios ao cliente"
         htmlFor="lembretePadrao"
-        dica="O prazo que um envio novo já traz escolhido. Quem envia ainda troca, envio a envio; os envios que já existem não mudam."
+        dica="O lembrete de não lido que um envio novo já traz escolhido. Quem envia ainda troca, envio a envio; os envios que já existem não mudam."
       >
         <Select id="lembretePadrao" value={valor} onChange={(e) => trocar(e.target.value)} disabled={somenteLeitura || pendente}>
           {OPCOES_DO_LEMBRETE.map((o) => (

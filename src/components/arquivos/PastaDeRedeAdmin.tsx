@@ -21,8 +21,8 @@ type Props = {
 const quando = (iso: string) => formatInstantDateTime(new Date(iso), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 /**
- * O piloto da pasta de rede, empresa a empresa (21/10/2026), em Administração ›
- * Arquivos. As ligadas ficam na lista, com um interruptor; as outras se
+ * O piloto da pasta de rede, empresa a empresa (21/10/2026), em Arquivos ›
+ * Modelo de pastas (era Administração › Arquivos até 02/12/2026). As ligadas ficam na lista, com um interruptor; as outras se
  * escolhem na busca — são centenas, e o piloto é de poucas por vez.
  */
 export function PastaDeRedeAdmin({ empresas, definirAction, somenteLeitura = false }: Props) {

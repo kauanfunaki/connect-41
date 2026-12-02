@@ -12,7 +12,8 @@ export type ResultadoDoLembretePadrao = { ok: true } | { erro: string };
 
 /**
  * O lembrete de não lido padrão dos envios ao cliente (23/10/2026) —
- * Administração › Portal do cliente › Envios. O envio novo já vem com esse
+ * Administração › Portal do cliente, embaixo dos acessos (era a aba "Envios"
+ * até 02/12/2026, MEL-945). O envio novo já vem com esse
  * prazo escolhido; quem envia ainda troca, envio a envio. Os envios que já
  * existem não mudam.
  *

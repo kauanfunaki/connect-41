@@ -1,19 +1,17 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import type { TagState } from "@/app/(app)/admin/tags/actions";
+import type { TagState } from "@/app/(app)/setor/[code]/tags/actions";
 import { SeletorDeCor, PALETA_DO_CONNECT, hexCanonico } from "@/components/ui/SeletorDeCor";
 import { EtiquetaColorida } from "@/components/ui/EtiquetaColorida";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Aviso } from "@/components/ui/Aviso";
 
 export type TagDefaultValues = {
   id?: string;
-  sectorCode?: string;
   name?: string;
   color?: string;
 };
@@ -21,13 +19,11 @@ export type TagDefaultValues = {
 type Props = {
   action: (prev: TagState, form: FormData) => Promise<TagState>;
   cancelHref: string;
-  sectorOptions: { value: string; label: string }[];
   defaultValues?: TagDefaultValues;
 };
 
-export function TagForm({ action, cancelHref, sectorOptions, defaultValues }: Props) {
+export function TagForm({ action, cancelHref, defaultValues }: Props) {
   const [state, formAction, isPending] = useActionState(action, null);
-  const isEdit = Boolean(defaultValues?.id);
 
   // A prévia acompanha o nome e a cor enquanto se digita (escolha 2B,
   // 20/10/2026). Os campos seguem não controlados; o "limpar" do formulário
@@ -58,25 +54,9 @@ export function TagForm({ action, cancelHref, sectorOptions, defaultValues }: Pr
         </Aviso>
       )}
 
-      {isEdit && (
-        <p className="text-helper text-fg-muted">
-          O setor não pode ser alterado após criado — exclua e recrie a tag se precisar mudar.
-        </p>
-      )}
-
-      {/* Setor e nome lado a lado; na edição, o nome fica sozinho na primeira
-          coluna, na mesma largura. */}
+      {/* Sem o campo "Setor" desde 02/12/2026 (melhoria-945): a tag nasce no
+          setor do Quadro de tarefas em que a tela foi aberta. */}
       <FieldGrid>
-        {!isEdit && (
-          <CampoForm label="Setor" htmlFor="sectorCode" required>
-            <Select id="sectorCode" name="sectorCode" required>
-              <option value="">Selecionar…</option>
-              {sectorOptions.map((s) => (
-                <option key={s.value} value={s.value}>{s.label}</option>
-              ))}
-            </Select>
-          </CampoForm>
-        )}
         <CampoForm label="Nome da tag" htmlFor="name" required>
           <Input
             id="name"

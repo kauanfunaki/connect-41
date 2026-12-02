@@ -9,7 +9,6 @@ import { atualizarPessoa } from "../../actions";
 import { getAuthContext, canWrite } from "@/lib/auth/context";
 import { scopedPersonWhere } from "@/lib/auth/scope";
 import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
-import { getPersonSectors, getApplicableCustomFields } from "@/lib/customFields";
 import { CAMPOS_DA_EMPRESA_NO_SELETOR } from "@/lib/empresas/opcoesDoSeletor";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
 import { endereco } from "@/lib/enderecoCurto";
@@ -53,9 +52,6 @@ export default async function EditarPessoaPage({
 
   if (!person) notFound();
 
-  const personSectors = await getPersonSectors(ctx.tenantId, id);
-  const customFields = await getApplicableCustomFields(ctx, "PERSON", id, personSectors);
-
   return (
     <PageContainer>
       <PessoaBreadcrumb
@@ -74,7 +70,6 @@ export default async function EditarPessoaPage({
           cargos={cargos}
           departments={departments}
           canEditSensitive={canEditSensitive}
-          customFields={customFields}
           defaultValues={{
             id,
             name:             person.name,
