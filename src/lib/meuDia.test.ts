@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { classificar, LIMITES_PADRAO, type ItemDeTrabalho } from "@/lib/gestao/regras";
 import {
+  abertosNaOrdemDoDia,
   andando,
   celulaMaisUrgente,
   itensDaCelula,
@@ -67,6 +68,13 @@ describe("Meu dia", () => {
 
   it("'para começar' é a fila e o que espera alguém, prazo mais perto primeiro", () => {
     expect(paraComecar(ITENS).map((x) => x.item.id)).toEqual(["fila-com-prazo", "fila-sem-prazo", "esperando-cliente"]);
+  });
+
+  it("o Início lista os em aberto na ordem da tela: pede agora, andando, para começar (02/12/2026)", () => {
+    const ids = abertosNaOrdemDoDia(ITENS).map((x) => x.item.id);
+    expect(ids).toEqual([...pedeAgora(ITENS), ...andando(ITENS), ...paraComecar(ITENS)].map((x) => x.item.id));
+    expect(ids).not.toContain("feito-ontem");
+    expect(ids).toHaveLength(8);
   });
 });
 

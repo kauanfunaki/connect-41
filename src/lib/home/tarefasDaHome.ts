@@ -4,8 +4,8 @@
 // quadro e responsáveis, e todas as atividades do histórico de 14 dias, só
 // para contar em JS: atrasadas, de hoje, por setor, por coluna, por dia. Com
 // os quadros do escritório inteiro, isso crescia sem teto a cada abertura da
-// primeira tela do dia. Aqui as contas são `count`/`groupBy`, e só os oito
-// itens do "Meu dia" vêm como linha.
+// primeira tela do dia. Aqui as contas são `count`/`groupBy`. O "Meu dia" do
+// Início lê a fonte da tela Meu dia desde 02/12/2026 (`meuDiaDaHomeServidor`).
 
 import { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
@@ -93,48 +93,6 @@ export async function contarTarefasDaHome(ctx: AuthContext, inicioDeHoje: Date, 
     porSetor,
     colunas: [...barras.values()].sort((a, b) => b.value - a.value),
   };
-}
-
-const CAMPOS_DO_MEU_DIA = {
-  id: true,
-  number: true,
-  entityId: true,
-  entityType: true,
-  title: true,
-  dueDate: true,
-  createdAt: true,
-  pipelineId: true,
-  stage: { select: { name: true, color: true } },
-  pipeline: { select: { name: true, sectorCode: true } },
-  assignees: { select: { userId: true } },
-} satisfies Prisma.PipelineItemSelect;
-
-export type ItemDoMeuDia = Prisma.PipelineItemGetPayload<{ select: typeof CAMPOS_DO_MEU_DIA }>;
-
-/**
- * O "Meu dia" da Home: os atribuídos a quem vê e todo card com prazo no
- * alcance — prazo mais perto primeiro (no mesmo prazo, os da pessoa antes),
- * depois os atribuídos sem prazo, do mais novo ao mais antigo. Os primeiros
- * `limite` vêm de três consultas ordenadas, de no máximo `limite` linhas cada:
- * os da pessoa com prazo, todos com prazo e os da pessoa sem prazo.
- */
-export async function tarefasDoMeuDia(ctx: AuthContext, limite = 8): Promise<ItemDoMeuDia[]> {
-  const prisma = getPrisma();
-  const onde = emAberto(ctx);
-  const daPessoa = ctx.userId ? { assignees: { some: { userId: ctx.userId } } } : null;
-  const porPrazo = [{ dueDate: "asc" as const }, { id: "asc" as const }];
-  const [minhasComPrazo, todasComPrazo, minhasSemPrazo] = await Promise.all([
-    daPessoa ? prisma.pipelineItem.findMany({ where: { ...onde, ...daPessoa, dueDate: { not: null } }, orderBy: porPrazo, take: limite, select: CAMPOS_DO_MEU_DIA }) : [],
-    prisma.pipelineItem.findMany({ where: { ...onde, dueDate: { not: null } }, orderBy: porPrazo, take: limite, select: CAMPOS_DO_MEU_DIA }),
-    daPessoa
-      ? prisma.pipelineItem.findMany({ where: { ...onde, ...daPessoa, dueDate: null }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: limite, select: CAMPOS_DO_MEU_DIA })
-      : [],
-  ]);
-  const minha = (i: ItemDoMeuDia) => !!ctx.userId && i.assignees.some((a) => a.userId === ctx.userId);
-  const comPrazo = [...new Map([...minhasComPrazo, ...todasComPrazo].map((i) => [i.id, i])).values()].sort(
-    (a, b) => a.dueDate!.getTime() - b.dueDate!.getTime() || Number(minha(b)) - Number(minha(a))
-  );
-  return [...comPrazo, ...minhasSemPrazo].slice(0, limite);
 }
 
 /**

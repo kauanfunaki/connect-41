@@ -10,9 +10,11 @@ type Props = {
    *  — as telas de detalhe montavam isso à mão depois do cabeçalho, a 40px do
    *  título (02/10/2026). */
   meta?: React.ReactNode;
+  /** Linha em caixa alta acima do título, ao lado do traço (a data do Início, 02/12/2026). */
+  sobretitulo?: React.ReactNode;
 };
 
-export function PageHeader({ title, subtitle, action, meta }: Props) {
+export function PageHeader({ title, subtitle, action, meta, sobretitulo }: Props) {
   // Quando título e ações não cabem lado a lado, as ações descem para a linha
   // de baixo. Sem o `flex-wrap`, ações largas espremiam o título numa coluna
   // estreita e a página ganhava rolagem lateral (visto em /processos, 30/09).
@@ -22,7 +24,14 @@ export function PageHeader({ title, subtitle, action, meta }: Props) {
         {/* O traço na cor do setor é a assinatura da tela (polimento de 30/09):
             diz de quem ela é sem ocupar uma linha de texto. Fora de setor, e no
             portal, é o azul da marca. */}
-        <span aria-hidden className="block h-[3px] w-7 rounded-full bg-[var(--c41-setor)] mb-3" />
+        {sobretitulo ? (
+          <p className="mb-2.5 flex items-center gap-2 text-fs-2 font-bold uppercase tracking-[0.06em] text-brand">
+            <span aria-hidden className="block h-[3px] w-7 flex-shrink-0 rounded-full bg-[var(--c41-setor)]" />
+            {sobretitulo}
+          </p>
+        ) : (
+          <span aria-hidden className="block h-[3px] w-7 rounded-full bg-[var(--c41-setor)] mb-3" />
+        )}
         {/* O título na letra da área de uso, no Connect da equipe (28/10/2026, `--c41-titulo`).
             No celular um degrau abaixo (11/11/2026, polimento do portal): os
             30px do `display` quebravam o título em três linhas e empurravam a

@@ -30,10 +30,11 @@ import { padraoDoSetor, type TaskWidgetKey } from "@/lib/taskWidgets";
 import { agendaDosSetores, agendaResolvida } from "@/lib/agendaDoSetorServidor";
 import { AGENDA_DO_SETOR_PADRAO } from "@/lib/agendaDoSetor";
 import { chaveDoItem, comTitulos, itensDaGestao, type ItemClassificado } from "@/lib/gestao/itens";
-import { recorteDaGestao, type ItemDeTrabalho, type Origem } from "@/lib/gestao/regras";
+import { recorteDaGestao, type ItemDeTrabalho } from "@/lib/gestao/regras";
 import { nomesDasPessoas } from "@/lib/gestao/telas";
 import {
   andando,
+  CHAVE_DA_ORIGEM,
   celulaMaisUrgente,
   ehSituacaoDoTime,
   itensDaCelula,
@@ -82,15 +83,6 @@ const POR_BLOCO = 8;
  * ter centenas na fila, e cada item mostrado pede o título. O resto, na Gestão.
  */
 const POR_CELULA = 30;
-
-/** O interruptor de cada origem das listas (10/11/2026: todas desligam). */
-const CHAVE_DA_ORIGEM: Record<Origem, TaskWidgetKey> = {
-  CARD: "cards-kanban",
-  PROCESSO: "processos",
-  PENDENCIA: "pendencias",
-  SOLICITACAO: "solicitacoes",
-  TRANSFERENCIA: "transferencias",
-};
 
 // Meu dia (30/09) — a antiga tela de Tarefas, virada na primeira tela do
 // expediente. Pedido do Kauan: ao começar o dia, a pessoa abre aqui para ver o
