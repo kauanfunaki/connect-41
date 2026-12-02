@@ -2972,6 +2972,7 @@ model Pipeline {
   assuntosDeSolicitacao ServiceRequestSubject[]
   /// A abertura automática que escolheu esta lista como destino (27/11/2026).
   aberturasAutomaticas AberturaAutomatica[]
+  gatilhos             GatilhoDoQuadro[]
 
   @@unique([tenantId, sectorCode, systemKey])
   @@index([tenantId, sectorCode])
@@ -3057,6 +3058,54 @@ model ModeloDeTarefa {
 
   @@index([tenantId, sectorCode])
   @@map("modelos_de_tarefa")
+}
+
+/// Gatilho de um quadro (02/12/2026, funcionalidade-955, escolha P3-B: B): um
+/// evento de um módulo que abre tarefa nesta lista, na coluna e com o
+/// responsável escolhidos. Um quadro pode ter vários. O evento vem do catálogo
+/// em código (`src/lib/kanban/gatilhos.ts`); vale só para o que acontecer
+/// depois de ligado.
+model GatilhoDoQuadro {
+  id            String   @id @default(uuid())
+  tenantId      String
+  sectorCode    String   @db.VarChar(40)
+  pipelineId    String
+  evento        String   @db.VarChar(60)
+  ativo         Boolean  @default(true)
+  /// A coluna em que a tarefa nasce; nula = a primeira da lista.
+  stageId       String?
+  /// Quem recebe a tarefa; nulo = sem responsável. Solta, sem relação.
+  responsavelId String?
+  criadoPorId   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  pipeline Pipeline             @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  disparos DisparoDoGatilho[]
+
+  @@index([tenantId, sectorCode])
+  @@index([tenantId, evento, ativo])
+  @@index([pipelineId])
+  @@map("gatilhos_do_quadro")
+}
+
+/// O que um gatilho já abriu: uma linha por origem (o chamado, a licença…),
+/// para o mesmo evento nunca virar duas tarefas.
+model DisparoDoGatilho {
+  id             String   @id @default(uuid())
+  tenantId       String
+  gatilhoId      String
+  origemTipo     String   @db.VarChar(40)
+  origemId       String   @db.VarChar(191)
+  /// A tarefa aberta; nula se ela foi apagada depois.
+  pipelineItemId String?
+  createdAt      DateTime @default(now())
+
+  gatilho GatilhoDoQuadro @relation(fields: [gatilhoId], references: [id], onDelete: Cascade)
+
+  @@unique([gatilhoId, origemTipo, origemId])
+  @@index([tenantId])
+  @@map("disparos_do_gatilho")
 }
 
 model PipelineItem {

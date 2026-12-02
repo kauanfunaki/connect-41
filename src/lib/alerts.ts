@@ -1191,6 +1191,15 @@ export function startAlertScheduler(): void {
         if (r.verificados > 0) console.log("[processos-no-quadro] cartões conferidos", r);
       })
       .catch((err) => console.error("[processos-no-quadro] falha na reconciliação", err));
+    // Os gatilhos dos quadros (02/12/2026, funcionalidade-955): o evento que
+    // aconteceu desde a última passada vira tarefa no quadro escolhido, uma vez
+    // só (o disparo tem chave única). Sem gatilho ligado, uma consulta.
+    import("@/lib/kanban/gatilhosServidor")
+      .then(({ rodarGatilhosDosQuadros }) => rodarGatilhosDosQuadros())
+      .then((r) => {
+        if (r.abertas > 0) console.log("[gatilhos] tarefas abertas", r);
+      })
+      .catch((err) => console.error("[gatilhos] falha na passada", err));
     // Os envios ao cliente (22/10/2026): o agendado sai na hora marcada, e o
     // lembrete de não lido sai quando o prazo vence — cada um travado antes do
     // e-mail, então duas passadas juntas não mandam em dobro. Sem nada

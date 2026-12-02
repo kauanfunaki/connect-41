@@ -700,6 +700,10 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   // A abertura automática de tarefas do setor (27/11/2026, funcionalidade-872):
   // a lista de destino e o liga/desliga; os detalhes guardam o antes e o depois.
   "kanban.abertura_automatica": e("mudou a abertura automática de tarefas do setor"),
+  // Gatilhos dos quadros (02/12/2026, funcionalidade-955).
+  "kanban.gatilho.criar": c("criou o gatilho do quadro"),
+  "kanban.gatilho.alterar": e("ligou ou desligou o gatilho do quadro"),
+  "kanban.gatilho.excluir": x("excluiu o gatilho do quadro"),
   // Lista ou Kanban para os quadros do setor (02/12/2026, melhoria-953).
   "kanban.visao_dos_quadros": e("mudou a visão dos quadros do setor"),
   // Modelos de tarefa do setor, no modal "Nova tarefa" (02/12/2026, funcionalidade-954).
@@ -1090,6 +1094,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   PipelineItem: "atividade",
   AberturaAutomatica: "abertura automática de tarefas",
   ModeloDeTarefa: "modelo de tarefa",
+  GatilhoDoQuadro: "gatilho do quadro",
   PortalApprovalLimit: "alçada de aprovação",
   PortalTelaBloqueada: "tela do portal",
   TenantEnviosConfig: "padrão dos envios",

@@ -497,7 +497,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Abertura automática: de onde as tarefas nascem sozinhas",
         passos: [
           "No Quadro de tarefas do setor, clique em “Abertura automática”. O botão aparece para quem coordena o setor.",
-          "A tela mostra todas as origens que criam tarefas sozinhas no setor: processos societários, solicitações do cliente, obrigações recorrentes e obrigações por regime.",
+          "No alto ficam os quadros do setor, cada um com quantos gatilhos tem. Clique num quadro para ver, à direita, os eventos que abrem tarefa nele.",
+          "Clique em “Adicionar gatilho”, escolha o evento (por exemplo, “Chamado chegou ao setor”), a coluna e o responsável, e clique em “Adicionar”. Um quadro pode ter vários gatilhos.",
+          "Cada evento vira uma tarefa só, e só o que acontecer depois de ligado o gatilho. O interruptor liga e desliga; desligar não apaga as tarefas já abertas. Excluir fica no “⋯”.",
+          "Embaixo, em “Outras origens do setor”, ficam os processos societários, as solicitações do cliente e as obrigações recorrentes e por regime.",
           "Nos “Processos societários”, ligue ou desligue a abertura e escolha a “Lista onde o processo vira cartão”. Clique em “Salvar”.",
           "Trocar a lista vale para os processos novos; os cartões que já existem ficam onde estão. Desligar não apaga cartão: os que já existem seguem acompanhando os processos.",
           "As outras origens se configuram na tela de cada uma. Use “Configurar os assuntos”, “Ver as obrigações” ou “Ver os modelos” para chegar até ela.",
