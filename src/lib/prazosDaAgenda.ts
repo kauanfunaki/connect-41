@@ -18,7 +18,8 @@ import { cache } from "react";
 import { getPrisma } from "@/lib/prisma";
 import type { AuthContext } from "@/lib/auth/context";
 import { scopedPipelineWhere, scopedVagaWhere } from "@/lib/auth/scope";
-import { saoPauloParts, saoPauloDateTimeToUtc } from "@/lib/agenda";
+import { addDaysToKey, saoPauloDateTimeToUtc } from "@/lib/agenda";
+import { diaDoPrazo } from "@/lib/gestao/regras";
 import { acessoDosPaineis } from "@/lib/home/acessoDosPaineis";
 import { centavosDeDecimal } from "@/lib/financeiro/contas";
 import { nomeExibicao } from "@/lib/companyName";
@@ -125,11 +126,24 @@ export async function prazosDoPeriodo(ctx: AuthContext, de: string, ate: string,
   const hoje = opcoes.hoje ?? hojeIso();
   const inicio = saoPauloDateTimeToUtc(de, 0, 0);
   const fim = saoPauloDateTimeToUtc(ate, 23, 59);
-  const noPeriodo = { gte: inicio, lte: fim };
+  // O dia de cada prazo (02/12/2026, BUG-992): a data do calendário (férias,
+  // vencimento, prazo do card…) é gravada à meia-noite UTC, e o instante (a
+  // hora do exame, o prazo do processo) é lido no dia de São Paulo — a régua
+  // `diaDoPrazo` da Gestão (BUG-985). A janela em hora de São Paulo perdia a
+  // data do primeiro dia (00:00 UTC < 03:00 UTC) e trazia a do dia seguinte ao
+  // fim. Agora o banco lê uma janela que cobre os dois jeitos — da meia-noite
+  // UTC do primeiro dia à meia-noite de São Paulo do dia seguinte ao fim — e
+  // `noDia` deixa só o que cai de `de` a `ate` pela régua.
+  const noPeriodo = { gte: new Date(`${de}T00:00:00Z`), lt: saoPauloDateTimeToUtc(addDaysToKey(ate, 1), 0, 0) };
+  const noDia = (d: Date | null) => {
+    if (!d) return false;
+    const k = diaDoPrazo(d);
+    return k >= de && k <= ate;
+  };
   const acesso = await acessoAsFontes(ctx);
   const ligadas = new Set(opcoes.fontes ?? acesso.fontes);
   const liga = (f: FonteDaAgenda) => ligadas.has(f) && acesso.fontes.includes(f);
-  const dia = (d: Date) => saoPauloParts(d).dateKey;
+  const dia = (d: Date) => diaDoPrazo(d);
 
   const contas = liga("contas") ? acesso.paineis.get("painel-contas") : undefined;
   const pendencias = liga("pendencias") ? acesso.paineis.get("painel-pendencias") : undefined;
@@ -143,7 +157,7 @@ export async function prazosDoPeriodo(ctx: AuthContext, de: string, ate: string,
   if (contas?.modulos.has("bpo_contas_pagar")) kinds.push("PAGAR");
   if (contas?.modulos.has("bpo_contas_receber")) kinds.push("RECEBER");
 
-  const [cards, titulos, reqs, procs, ferias, exames, vagasAbertas, certs, exigencias, taxas, licencas, obrigacoes, guiasAbertas] = await Promise.all([
+  const [cardsLidos, titulosLidos, reqsLidos, procsLidos, feriasLidas, examesLidos, vagasLidas, certs, exigenciasLidas, taxasLidas, licencasLidas, obrigacoes, guiasAbertas] = await Promise.all([
     liga("tarefas")
       ? prisma.pipelineItem.findMany({
           where: {
@@ -292,6 +306,19 @@ export async function prazosDoPeriodo(ctx: AuthContext, de: string, ate: string,
         })
       : Promise.resolve([]),
   ]);
+
+  // Só o que cai no período pela régua do dia (BUG-992): a janela do banco é
+  // um pouco mais larga que o período.
+  const cards = cardsLidos.filter((c) => noDia(c.dueDate));
+  const titulos = titulosLidos.filter((t) => noDia(t.dueDate));
+  const reqs = reqsLidos.filter((r) => noDia(r.dueDate));
+  const procs = procsLidos.filter((p) => noDia(p.dueAt));
+  const ferias = feriasLidas.filter((f) => noDia(f.startDate));
+  const exames = examesLidos.filter((e) => noDia(e.scheduledAt));
+  const vagasAbertas = vagasLidas.filter((v) => noDia(v.applicationDeadline));
+  const exigencias = exigenciasLidas.filter((e) => noDia(e.dueAt));
+  const taxas = taxasLidas.filter((t) => noDia(t.dueDate));
+  const licencas = licencasLidas.filter((l) => noDia(l.expiresAt));
 
   // As empresas das atividades: a entidade é polimórfica (sem chave), então
   // vem numa busca só, pelos ids.
