@@ -3039,6 +3039,26 @@ model AberturaAutomatica {
   @@map("aberturas_automaticas")
 }
 
+/// Modelo de tarefa do Quadro (02/12/2026, funcionalidade-954): preenche o
+/// modal "Nova tarefa" (nome, descrição, prioridade, etiquetas, responsáveis,
+/// capa, estimativa, aba). Vale para todos os quadros do setor (decisão do
+/// Kauan); excluir é de quem criou ou de quem coordena o setor.
+model ModeloDeTarefa {
+  id          String   @id @default(uuid())
+  tenantId    String
+  sectorCode  String   @db.VarChar(40)
+  nome        String   @db.VarChar(80)
+  /// O que o modal preenche — lido por `lerDadosDoModelo` (src/lib/kanban/novaTarefa.ts).
+  dados       Json
+  /// Quem salvou; sem relação, como as colunas soltas do DP 2 (a auditoria guarda o nome).
+  criadoPorId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, sectorCode])
+  @@map("modelos_de_tarefa")
+}
+
 model PipelineItem {
   id                   String              @id @default(uuid())
   tenantId             String
