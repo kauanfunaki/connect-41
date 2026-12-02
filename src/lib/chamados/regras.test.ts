@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoriaSchema, dadosSchema, dadosRascunhoSchema, validarFormulario, parecerSchema, tituloDaDescricao, ehTituloProvisorio, triagemSchema, textoDaTriagem, avisoDaTriagem, resultadoDaTriagem, intervaloDaTriagem, SITUACOES_MANUAIS, STATUS, ROTULOS, emTriagem, situacoesPermitidas, situacoesDoSeletor } from "./regras";
+import { categoriaSchema, dadosSchema, dadosRascunhoSchema, validarFormulario, problemasDosCampos, dadosDaCategoria, parecerSchema, tituloDaDescricao, ehTituloProvisorio, triagemSchema, textoDaTriagem, avisoDaTriagem, resultadoDaTriagem, intervaloDaTriagem, SITUACOES_MANUAIS, STATUS, ROTULOS, emTriagem, situacoesPermitidas, situacoesDoSeletor } from "./regras";
 import { minutosUteisEntre, somarMinutosUteis } from "./sla";
 
 const dados = dadosSchema.parse({ title: "Acesso ao sistema", description: "Preciso de acesso ao sistema de atendimento para trabalhar.", categoryId: "cat", requesterSectorCode: "fiscal" });
@@ -13,6 +13,17 @@ describe("formulários do helpdesk", () => {
     expect(() => validarFormulario({ ...dados, requestData: { email: "teste@example.test" } }, c, [])).toThrow("Print");
     expect(() => validarFormulario({ ...dados, requestData: { email: "teste@example.test" } }, c, [{ attachmentKey: "print", mimeType: "application/pdf" }])).toThrow("Formato incompatível");
     expect(() => validarFormulario({ ...dados, requestData: { email: "teste@example.test", perfil: "Leitura", quantidade: "2" } }, c, [{ attachmentKey: "print", mimeType: "image/png" }])).not.toThrow();
+  });
+  // 02/12/2026 (funcionalidade-981): a mesma conta na revisão, na abertura e na Ceci.
+  it("lista os problemas dos campos na ordem do formulário, um por campo", () => {
+    const c = categoriaSchema.parse({ name: "Acesso", formSchema: [{ key: "sistema", label: "Sistema", type: "select", required: true, options: ["Connect", "Domínio"] }, { key: "empresa", label: "Empresa", type: "text", required: true }, { key: "email", label: "E-mail", type: "email" }] });
+    expect(problemasDosCampos({}, c.formSchema)).toEqual(["Preencha Sistema.", "Preencha Empresa."]);
+    expect(problemasDosCampos({ sistema: "Outro", empresa: "  ", email: "x" }, c.formSchema)).toEqual(["Opção inválida em Sistema.", "Preencha Empresa.", "E-mail inválido em E-mail."]);
+    expect(problemasDosCampos({ sistema: "Connect", empresa: "Matriz" }, c.formSchema)).toEqual([]);
+  });
+  it("guarda só as respostas dos campos da categoria escolhida", () => {
+    const c = categoriaSchema.parse({ name: "Acesso", formSchema: [{ key: "sistema", label: "Sistema", type: "text" }] });
+    expect(dadosDaCategoria({ sistema: "Connect", tela: "de outra categoria", vazio: "" }, c.formSchema)).toEqual({ sistema: "Connect" });
   });
   it("recusa chaves repetidas e categoria desativada", () => {
     expect(categoriaSchema.safeParse({ name: "x", checklistTemplate: [{ key: "a", label: "1" }, { key: "a", label: "2" }] }).success).toBe(false);

@@ -1236,6 +1236,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Escreva na “Descrição” o que você precisa, o sistema ou recurso envolvido e o que aconteceu. Escolha a prioridade e, se quiser, anexe arquivos em “Anexos”.",
           "Clique em “Continuar”. A IA lê o pedido e sugere o título e a categoria; isso costuma levar alguns segundos, e “Abrir sem esperar” abre o chamado sem a sugestão.",
           "Em “Confira antes de abrir”, ajuste o título e a categoria se precisar. Quando mais de um setor atende chamados, escolha também o “Setor que vai atender” — a IA sugere um.",
+          "Se a categoria escolhida pede informações ou anexos, eles aparecem em “O que esta categoria pede”: os marcados com * são obrigatórios para abrir nela. Pela Ceci, ela pergunta essas informações na conversa antes de preparar o chamado.",
           "Se a IA fizer perguntas, responda o que souber: ajuda a equipe a começar sem precisar perguntar. Sem resposta, o chamado abre com o que você escreveu.",
           "Clique em “Abrir chamado”. Depois, a IA confere se já existe no Orquestrador algo que faça o pedido, e você é avisado no sino.",
         ],

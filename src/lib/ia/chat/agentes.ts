@@ -112,7 +112,9 @@ const GUARDA_DO_CHAT =
   "faltar (o que acontece, onde, desde quando, o que ela espera), uma coisa por vez; chame categorias_de_chamado e " +
   "escolha a categoria folha que melhor descreve o pedido (Desenvolvimento = criar ou alterar código, automação, " +
   "relatório, integração, bug no código; Infraestrutura = acesso, senha, rede, e-mail, máquina; Suporte = dúvida de " +
-  "uso, treinamento, sistema travando no uso); preencha os campos que a categoria pede com as respostas dela; e só " +
+  "uso, treinamento, sistema travando no uso); pergunte, uma por vez, cada informação que a categoria pede em campos " +
+  // Os campos da categoria (02/12/2026, funcionalidade-981): os obrigatórios são perguntados antes da proposta.
+  "(as obrigatórias antes de propor; com opcoes, ofereça as opções), e preencha os campos com as respostas dela; e só " +
   "então chame propor_abrir_chamado. Na resposta, mostre o resumo (categoria, título e descrição) e diga que o " +
   "chamado só é aberto quando ela clicar em \"Abrir chamado\" no cartão — nunca diga que já abriu. Se a categoria " +
   "pedir anexo, não proponha: mande abrir pela tela, com o link que categorias_de_chamado devolveu. Se a ferramenta " +

@@ -31,10 +31,10 @@ import { getPrisma } from "@/lib/prisma";
 import type { FerramentaRegistrada } from "@/lib/ia/ferramentas";
 import { catalogoParaTriagem, robosComSituacao, type ItemExistente, type RoboComSituacao } from "@/lib/ops/catalogo";
 import { caminhoDaCategoria, categoriasClassificaveis } from "@/lib/chamados/catalogo";
-import { categoriaSchema, PRIORIDADES, ROTULOS_PRIORIDADE } from "@/lib/chamados/regras";
+import { categoriaSchema, PRIORIDADES, problemasDosCampos, ROTULOS_PRIORIDADE } from "@/lib/chamados/regras";
 import { palavrasDaBusca } from "@/lib/ia/ferramentas-ajuda";
 import { linkDaTela } from "@/lib/ia/legivel";
-import { ABRIR_CHAMADO } from "@/lib/ia/chat/regras";
+import { ABRIR_CHAMADO, camposDaProposta } from "@/lib/ia/chat/regras";
 
 export const SISTEMAS_DO_OPS = "sistemas_do_ops_center";
 export const CATEGORIAS_DE_CHAMADO = "categorias_de_chamado";
@@ -213,6 +213,20 @@ export const FERRAMENTAS_DO_TECH: Record<string, FerramentaRegistrada> = {
         additionalProperties: false,
       },
       natureza: "escrita",
+    },
+    // O que a categoria pede (02/12/2026, funcionalidade-981): o cartão só sai
+    // com os campos obrigatórios respondidos. Até aqui, faltando um, o "Abrir
+    // chamado" recusava no clique e a pessoa precisava pedir de novo à Ceci.
+    preparar: async (args, ctx) => {
+      const id = typeof args.categoriaId === "string" ? args.categoriaId : "";
+      const linhas = await getPrisma().helpdeskCategory.findMany({ where: { tenantId: ctx.tenantId } });
+      if (!categoriasClassificaveis(linhas).some((c) => c.id === id)) return { erro: "a categoria não é uma categoria ativa da árvore (grupo não vale). Chame categorias_de_chamado e escolha de novo." };
+      const lida = categoriaSchema.safeParse(linhas.find((c) => c.id === id));
+      if (!lida.success) return { erro: "a categoria está com o cadastro incompleto. Mande a pessoa abrir pela tela Novo chamado." };
+      if (lida.data.requiredAttachments.some((a) => a.required)) return { erro: "a categoria pede anexo, e a conversa não leva arquivo. Não proponha: mande a pessoa abrir pela tela Novo chamado, com o link de categorias_de_chamado." };
+      const problemas = problemasDosCampos(camposDaProposta(args), lida.data.formSchema);
+      if (problemas.length) return { erro: `faltam informações que a categoria pede: ${problemas.join(" ")} Pergunte à pessoa, uma por vez (com as opções, se o campo tiver), e chame propor_abrir_chamado de novo com os campos preenchidos.` };
+      return { argumentos: args };
     },
   },
 };

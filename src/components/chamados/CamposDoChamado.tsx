@@ -53,6 +53,22 @@ export function CategoriaDoChamado({ dados, onChange, categorias, id }: { dados:
 }
 
 /**
+ * Os campos que a categoria pede (`formSchema`), em duas colunas; o
+ * obrigatório leva "*" e o `required` do navegador. Saiu do `CamposDoChamado`
+ * em 02/12/2026 (funcionalidade-981) para a revisão do Novo chamado pedir os
+ * mesmos campos quando a categoria é escolhida.
+ */
+export function CamposDaCategoria({ campos, valores, onChange }: { campos: CategoriaDaTela["formSchema"]; valores: Record<string, string>; onChange: (valores: Record<string, string>) => void }) {
+  const mudar = (chave: string, valor: string) => onChange({ ...valores, [chave]: valor });
+  return <div className="grid gap-4 sm:grid-cols-2">{campos.map(f => <Campo key={f.key} label={`${f.label}${f.required ? " *" : ""}`}>
+    {f.type === "textarea" ? <Textarea required={f.required} value={valores[f.key] ?? ""} onChange={e => mudar(f.key, e.target.value)} maxLength={f.rules.maxLen ?? 10000} minLength={f.rules.minLen} placeholder={f.placeholder} />
+      : f.type === "select" ? <Select required={f.required} value={valores[f.key] ?? ""} onChange={e => mudar(f.key, e.target.value)}><option value="">Selecione</option>{f.options.map(o => <option key={o}>{o}</option>)}</Select>
+      : <Input required={f.required} type={f.type === "number" ? "number" : f.type === "email" ? "email" : "text"} min={f.rules.min} max={f.rules.max} maxLength={f.rules.maxLen ?? 10000} minLength={f.rules.minLen} value={valores[f.key] ?? ""} onChange={e => mudar(f.key, e.target.value)} placeholder={f.placeholder} />}
+    {f.helpText && <span className="text-helper text-fg-muted">{f.helpText}</span>}
+  </Campo>)}</div>;
+}
+
+/**
  * Os campos do chamado. Uma coluna (26/11/2026, melhoria-809): categoria,
  * título, descrição com o contador, os campos que a categoria pede, e
  * prioridade e tags lado a lado. O setor solicitante vem antes, a não ser que
@@ -84,12 +100,7 @@ export function CamposDoChamado({ dados, onChange, categorias, setores, ocultarS
         {formatarNumero(tamanho, 0)} / {formatarNumero(LIMITE_DA_DESCRICAO, 0)}<span className="sr-only"> caracteres</span>
       </span>
     </div>
-    {categoria?.formSchema.length ? <div className="grid gap-4 sm:grid-cols-2">{categoria.formSchema.map(f => <Campo key={f.key} label={`${f.label}${f.required ? " *" : ""}`}>
-      {f.type === "textarea" ? <Textarea required={f.required} value={dados.requestData[f.key] ?? ""} onChange={e => mudar({ requestData: { ...dados.requestData, [f.key]: e.target.value } })} maxLength={f.rules.maxLen ?? 10000} minLength={f.rules.minLen} placeholder={f.placeholder} />
-        : f.type === "select" ? <Select required={f.required} value={dados.requestData[f.key] ?? ""} onChange={e => mudar({ requestData: { ...dados.requestData, [f.key]: e.target.value } })}><option value="">Selecione</option>{f.options.map(o => <option key={o}>{o}</option>)}</Select>
-        : <Input required={f.required} type={f.type === "number" ? "number" : f.type === "email" ? "email" : "text"} min={f.rules.min} max={f.rules.max} maxLength={f.rules.maxLen ?? 10000} minLength={f.rules.minLen} value={dados.requestData[f.key] ?? ""} onChange={e => mudar({ requestData: { ...dados.requestData, [f.key]: e.target.value } })} placeholder={f.placeholder} />}
-      {f.helpText && <span className="text-helper text-fg-muted">{f.helpText}</span>}
-    </Campo>)}</div> : null}
+    {categoria?.formSchema.length ? <CamposDaCategoria campos={categoria.formSchema} valores={dados.requestData} onChange={requestData => mudar({ requestData })} /> : null}
     {!abertura && <div className="grid items-start gap-4 sm:grid-cols-2">
       <SeletorDePrioridade value={dados.priority} onChange={priority => mudar({ priority })} />
       {!ocultarTags && <div className="flex min-w-0 flex-col gap-1.5">
