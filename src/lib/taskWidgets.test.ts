@@ -30,10 +30,34 @@ describe("catálogo do Meu dia", () => {
   // 02/12/2026 (FUN-948): as três listas de sempre e os blocos de ação do BPO e do Fiscal.
   it("as listas de sempre e os blocos de ação entram no catálogo, cada um com ícone", () => {
     const principais = TASK_WIDGETS.filter((w) => w.grupo === "bloco" && w.slot === "main").map((w) => w.key);
-    expect(principais).toEqual(["agora", "bpo-contas-hoje", "bpo-conciliacao", "bpo-aprovacoes", "fiscal-obrigacoes", "fiscal-guias", "andamento", "fila"]);
+    expect(principais).toEqual([
+      "agora",
+      "bpo-contas-hoje",
+      "bpo-conciliacao",
+      "bpo-aprovacoes",
+      "fiscal-obrigacoes",
+      "fiscal-guias",
+      "dp-admissoes",
+      "dp-ferias",
+      "dp-exames",
+      "dp-desligamentos",
+      "dp2-folha",
+      "contabil-revisao",
+      "contabil-transferencias",
+      "societario-licencas",
+      "societario-certidoes",
+      "recrutamento-candidaturas",
+      "recrutamento-vagas",
+      "andamento",
+      "fila",
+    ]);
     for (const w of TASK_WIDGETS.filter((x) => x.grupo === "bloco")) expect(w.icone).toBeTruthy();
     for (const k of ["bpo-contas-hoje", "bpo-conciliacao", "bpo-aprovacoes"]) expect(TASK_WIDGETS.find((w) => w.key === k)?.setores).toEqual(["bpo"]);
     for (const k of ["fiscal-obrigacoes", "fiscal-guias"]) expect(TASK_WIDGETS.find((w) => w.key === k)?.setores).toEqual(["fiscal"]);
+    // 2C-2 (02/12/2026): o prefixo da chave é o setor do bloco.
+    for (const w of TASK_WIDGETS.filter((x) => /^(dp|dp2|contabil|societario|recrutamento)-/.test(x.key))) {
+      expect(w.setores, w.key).toEqual([w.key.split("-")[0]]);
+    }
   });
 
   it("o bloco fora do padrão só entra para quem liga", () => {

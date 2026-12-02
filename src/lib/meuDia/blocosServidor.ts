@@ -21,14 +21,11 @@
 // de destino já usa — nunca a lista inteira. Um bloco cuja consulta falha não
 // derruba a tela: vira `null` e o bloco diz que não deu para carregar.
 
-import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { getPrisma } from "@/lib/prisma";
 import type { AuthContext } from "@/lib/auth/context";
-import { setoresDoModulo } from "@/lib/modules";
-import { addDaysToKey, saoPauloParts, weekdayLabel } from "@/lib/agenda";
+import { addDaysToKey, saoPauloParts } from "@/lib/agenda";
 import { somarDias } from "@/lib/datas/calendario";
-import { nomeExibicao } from "@/lib/companyName";
 import { centavosDeDecimal } from "@/lib/financeiro/contas";
 import { inicioDeHoje } from "@/lib/financeiro/consultas";
 import { moeda } from "@/lib/financeiro/formato";
@@ -37,37 +34,39 @@ import { SO_EMPRESA_DE_VERDADE } from "@/lib/demonstracao/marca";
 import { feriadosDoEscritorio } from "@/lib/feriados";
 import { DIAS_DEPOIS_DA_DATA_LEGAL, riscoDeMulta } from "@/lib/obrigacoes/riscoDeMulta";
 import { enderecoDaTarefa } from "@/lib/enderecoCurto";
-import type { TomDoSelo } from "@/components/ui/Selo";
 import type { TaskWidgetKey } from "@/lib/taskWidgets";
+import { CAMPOS_DA_EMPRESA, carteiraDoModulo, empresaDe, POR_BLOCO_DE_ACAO, rotuloDoDia, SEM_CARTEIRA, type DadosDoBlocoDeAcao } from "./blocosComuns";
+import { CONSULTAS_DO_DP } from "./blocosDoDp";
+import { CONSULTAS_DOS_SETORES } from "./blocosDosSetores";
 
-/** Quantas linhas cada bloco de ação mostra; o resto fica no "+N" e no destino. */
-export const POR_BLOCO_DE_ACAO = 6;
+export { POR_BLOCO_DE_ACAO };
+export type { DadosDoBlocoDeAcao, LinhaDeAcao } from "./blocosComuns";
 
-/** Os blocos de ação desta entrega — os outros blocos do catálogo a página monta. */
-export const BLOCOS_DE_ACAO = ["bpo-contas-hoje", "bpo-conciliacao", "bpo-aprovacoes", "fiscal-obrigacoes", "fiscal-guias"] as const;
+/**
+ * Os blocos de ação — os outros blocos do catálogo a página monta. BPO e
+ * Fiscal no 2C-1; DP, DP 2, Contábil, Societário e Recrutamento no 2C-2
+ * (02/12/2026), com as consultas em blocosDoDp.ts e blocosDosSetores.ts.
+ */
+export const BLOCOS_DE_ACAO = [
+  "bpo-contas-hoje",
+  "bpo-conciliacao",
+  "bpo-aprovacoes",
+  "fiscal-obrigacoes",
+  "fiscal-guias",
+  "dp-admissoes",
+  "dp-ferias",
+  "dp-exames",
+  "dp-desligamentos",
+  "dp2-folha",
+  "contabil-revisao",
+  "contabil-transferencias",
+  "societario-licencas",
+  "societario-certidoes",
+  "recrutamento-candidaturas",
+  "recrutamento-vagas",
+] as const;
 export type ChaveDeAcao = (typeof BLOCOS_DE_ACAO)[number];
 export const ehBlocoDeAcao = (k: TaskWidgetKey): k is ChaveDeAcao => (BLOCOS_DE_ACAO as readonly string[]).includes(k);
-
-/** Uma linha de bloco de ação: o que é, de quem, quanto, a situação e o botão da ação. */
-export type LinhaDeAcao = {
-  id: string;
-  titulo: string;
-  detalhe: string;
-  /** À direita: o valor, a data ou a quantidade. */
-  valor?: string;
-  selo?: { texto: string; tom: TomDoSelo };
-  href: string;
-  acao: string;
-};
-
-export type DadosDoBlocoDeAcao = {
-  linhas: LinhaDeAcao[];
-  total: number;
-  /** A tela onde o bloco inteiro se resolve. */
-  verTodas: { href: string; rotulo: string };
-  /** A frase do bloco vazio — diferente para quem não tem carteira. */
-  vazio: string;
-};
 
 /** A consulta, ou `null` quando ela falha — o erro fica no log do servidor. */
 async function tentar<T>(nome: string, consulta: () => Promise<T>): Promise<T | null> {
@@ -79,37 +78,6 @@ async function tentar<T>(nome: string, consulta: () => Promise<T>): Promise<T | 
     return null;
   }
 }
-
-/**
- * A carteira da pessoa num setor: as empresas em que ela é a responsável pelo
- * serviço do setor (CompanyService ativo — a "Carteira do BPO" usa o mesmo).
- * Uma leitura por requisição e setores.
- */
-const carteira = cache(async (tenantId: string, userId: string, setores: string): Promise<string[]> => {
-  const linhas = await getPrisma().companyService.findMany({
-    where: { tenantId, responsibleUserId: userId, status: "ACTIVE", sectorCode: { in: setores.split(",") } },
-    select: { companyId: true },
-    take: 2000,
-  });
-  return linhas.map((l) => l.companyId);
-});
-
-async function carteiraDoModulo(ctx: AuthContext, modulo: string, setorDoCatalogo: string): Promise<string[]> {
-  const setores = (await setoresDoModulo(ctx.tenantId, modulo)) ?? [setorDoCatalogo];
-  return carteira(ctx.tenantId, ctx.userId, [...setores].sort().join(","));
-}
-
-const SEM_CARTEIRA = "Você não é responsável por nenhuma empresa neste setor.";
-
-/** "Hoje", "Amanhã" ou "Qui, 03/12". */
-function rotuloDoDia(dia: string, hojeKey: string): string {
-  if (dia === hojeKey) return "Hoje";
-  if (dia === addDaysToKey(hojeKey, 1)) return "Amanhã";
-  return `${weekdayLabel(dia)}, ${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
-}
-
-const empresaDe = (c: { name: string; displayName: string | null }) => nomeExibicao(c);
-const CAMPOS_DA_EMPRESA = { select: { name: true, displayName: true } } as const;
 
 // ─── BPO ───────────────────────────────────────────────────────────────────
 
@@ -360,6 +328,8 @@ const CONSULTAS: Record<ChaveDeAcao, (ctx: AuthContext, hojeKey: string) => Prom
   "bpo-aprovacoes": aprovacoesAguardando,
   "fiscal-obrigacoes": obrigacoesDaSemana,
   "fiscal-guias": guiasAVencer,
+  ...CONSULTAS_DO_DP,
+  ...CONSULTAS_DOS_SETORES,
 };
 
 /**
