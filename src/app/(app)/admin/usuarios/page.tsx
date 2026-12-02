@@ -14,6 +14,7 @@ import { getSectorMaps } from "@/lib/sectors";
 import { UsuariosTable } from "@/components/admin/UsuariosTable";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { canAddUser } from "@/lib/subscriptions";
+import { isModuleEnabled } from "@/lib/modules";
 import { alternarAtivoUsuario, alternarAtivoEmMassa, atribuirSetorEmMassa, atualizarUsuario, criarUsuario } from "./actions";
 import { Aviso } from "@/components/ui/Aviso";
 
@@ -42,8 +43,12 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
   const emEdicao = pedido && !(pedido.role === "SUPER_ADMIN" && ctx.role !== "SUPER_ADMIN") ? pedido : undefined;
 
   // O atendimento da conta em edição: os colaboradores internos ainda sem
-  // conta, mais o desta. O "Atendente do Chatwoot" saiu em 02/12/2026 (MIG-967).
-  const atendimento = emEdicao
+  // conta, mais o desta. Só com o módulo Atendimento ligado (regra do 6C-2,
+  // FUN-962: sem ele, era um bloco sem uso no painel; a pessoa da conta segue
+  // na aba Acesso da ficha). O "Atendente do Chatwoot" saiu em 02/12/2026
+  // (6H, MIG-967), e com ele a conexão do Chatwoot como segunda condição.
+  const atendimentoLigado = emEdicao ? await isModuleEnabled(ctx.tenantId, "atendimento") : false;
+  const atendimento = emEdicao && atendimentoLigado
     ? await (async () => {
         const pessoas = await prisma.person.findMany({
           where: { tenantId: ctx.tenantId, type: PersonType.COLABORADOR, isInternal: true, OR: [{ linkedUserId: null }, { linkedUserId: emEdicao.id }] },
