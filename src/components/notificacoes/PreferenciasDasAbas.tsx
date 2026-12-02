@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { BellRing, SlidersHorizontal } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
+import { Tabs } from "@/components/ui/Tabs";
 import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
@@ -23,22 +25,56 @@ import { contagemDoBloco } from "@/lib/listaEmBlocos";
 const GRUPOS = tiposConfiguraveis();
 const LIGADOS = { um: "ligado", varios: "ligados" };
 
-export function PreferenciasDasAbas({
+type AbaDasPreferencias = "abas" | "som";
+
+/**
+ * As preferências das notificações numa janela só (Ajustes Gerais 6J,
+ * 02/12/2026): "O que cada aba mostra" e "Som e aviso". Antes o som e o aviso
+ * ficavam abertos na coluna da Central, embaixo das abas, e o Meu perfil tinha
+ * três atalhos para cá; agora a Central abre só com as notificações, e o botão
+ * "Preferências" do cabeçalho abre esta janela.
+ *
+ * As duas abas ficam montadas (a escondida com `hidden`): trocar de aba não
+ * perde o rascunho dos tipos. O som e o aviso valem na hora, como sempre; os
+ * tipos, no "Salvar".
+ */
+export function PreferenciasDasNotificacoes({
   aberto,
   onFechar,
   ocultos,
   onSalvo,
+  somEAviso,
 }: {
   aberto: boolean;
   onFechar: () => void;
   /** Os tipos desligados hoje. */
   ocultos: string[];
   onSalvo: () => void;
+  /** O som e o aviso no aparelho, montados pela página (a chave do push vem do servidor). */
+  somEAviso: React.ReactNode;
 }) {
+  const [aba, setAba] = useState<AbaDasPreferencias>("abas");
   return (
-    <Modal open={aberto} onClose={onFechar} title="O que cada aba mostra" maxWidth="max-w-lg">
-      {/* Remonta a cada abertura: o rascunho parte sempre do que está gravado. */}
-      {aberto && <Formulario ocultos={ocultos} onFechar={onFechar} onSalvo={onSalvo} />}
+    <Modal open={aberto} onClose={onFechar} title="Preferências das notificações" maxWidth="max-w-lg">
+      {aberto && (
+        <div className="flex flex-col gap-4">
+          <Tabs
+            active={aba}
+            onChange={(k) => setAba(k as AbaDasPreferencias)}
+            tabs={[
+              { key: "abas", label: "O que cada aba mostra", icon: <SlidersHorizontal size={14} />, panelId: "pref-notif-abas" },
+              { key: "som", label: "Som e aviso", icon: <BellRing size={14} />, panelId: "pref-notif-som" },
+            ]}
+          />
+          {/* Remonta a cada abertura: o rascunho parte sempre do que está gravado. */}
+          <div id="pref-notif-abas" role="tabpanel" hidden={aba !== "abas"}>
+            <Formulario ocultos={ocultos} onFechar={onFechar} onSalvo={onSalvo} />
+          </div>
+          <div id="pref-notif-som" role="tabpanel" hidden={aba !== "som"} className="flex flex-col gap-4">
+            {somEAviso}
+          </div>
+        </div>
+      )}
     </Modal>
   );
 }

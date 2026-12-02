@@ -387,8 +387,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como dizer se o setor faz reuniões (coordenador)",
         passos: [
-          "Clique na sua foto, no alto da tela, e em “Sua conta”.",
-          "Em “Agenda do setor”, escolha o setor, se ele usa reuniões e quais fontes a Agenda mostra para quem é dele.",
+          "Na Agenda, clique em “Agenda do setor”, no alto da tela.",
+          "Escolha o setor, se ele usa reuniões e quais fontes a Agenda mostra para quem é dele.",
           "Clique em “Salvar”. Para voltar ao padrão (usa reuniões e mostra todas as fontes), clique em “Restaurar padrão”.",
         ],
       },
@@ -451,7 +451,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Entre no setor e clique em “Quadro de tarefas”, no Geral da barra lateral, logo abaixo de “Cadastros”.",
           "Cada cartão é um espaço, com as tarefas logo abaixo do nome. Clique em uma tarefa para abri-la.",
           "Clique no nome do espaço para ver as “Pastas” e as “Tarefas” que estão nele — as das pastas também, com a pasta de cada uma.",
-          "Dentro da tarefa, troque entre “Lista” e “Kanban” para ver as atividades em linhas ou em colunas por status.",
+          "A tarefa abre em “Lista” e “Kanban” conforme o setor: quem coordena escolhe em “Visão dos quadros”, no Quadro de tarefas, e vale para todos do setor.",
           "Use a busca e o botão “Filtros” para filtrar por “Responsável”, “Criador”, “Etiqueta”, “Prioridade” e “Prazo”.",
         ],
       },
@@ -475,10 +475,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Clique no nome da atividade para abri-la. No “Kanban”, você também pode arrastar a atividade para outra coluna.",
           "Em “Situação”, escolha a etapa em que a atividade está.",
           "Em “Responsáveis”, marque quem faz a atividade; em “Participantes”, quem acompanha.",
-          "A atividade nova começa com os campos “Vazio”. Preencha “Datas”, “Prioridade” e “Etiquetas”; os outros campos entram por “Adicionar campo”. Embaixo da descrição, “Subatividade”, “Vínculo”, “Checklist” e “Anexo” abrem a seção de cada um.",
-          "Para pôr uma capa colorida no cartão do “Kanban”, como no Trello, clique em “Capa”, ao lado do código da atividade, e escolha a cor. “Sem capa” tira a cor. A troca fica no histórico da atividade.",
+          "A atividade nova começa com os campos “Vazio”. Preencha “Datas”, “Prioridade” e “Etiquetas”; os outros campos entram por “Adicionar campo”. As seções com conteúdo abrem abertas; as vazias ficam fechadas, com “Adicionar” na linha. Clique no título para recolher ou abrir — o navegador lembra como você deixou cada atividade.",
+          "Para pôr uma capa colorida no cartão do “Kanban”, como no Trello, clique em “Capa”, na barra do topo da atividade, e escolha a cor. A cor aparece no topo do cartão e da atividade aberta. “Sem capa” tira a cor. A troca fica no histórico da atividade.",
           "Em “Comentários e atividade”, escreva no campo de comentário, use @ para mencionar alguém e clique em “Comentar”.",
-          "Quando terminar, clique em “Marcar como concluída”, ao lado da “Situação”. Se ainda houver subatividades abertas, marque “Concluir também as subatividades abertas” para fechar todas juntas, ou desmarque para concluir só esta.",
+          "Quando terminar, clique em “Concluir”, na barra do topo da atividade. Se ainda houver subatividades abertas, marque “Concluir também as subatividades abertas” para fechar todas juntas, ou desmarque para concluir só esta. Para desfazer, “Reabrir” fica no mesmo lugar; “Copiar link” e “Excluir tarefa” estão no “⋯”.",
         ],
       },
       {
@@ -1217,18 +1217,23 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         ],
       },
       {
-        titulo: "Como configurar quem atende e os prazos (gestão)",
+        titulo: "Como configurar as categorias, os prazos e quem atende (gestão)",
+        // Em abas desde 02/12/2026 (melhoria-964): Categorias · Prazos · Setores.
         passos: [
-          "Na lista, clique na engrenagem “Configurar chamados”.",
-          "Em “Setores que administram os chamados”, marque os setores que atendem e clique em “Salvar setores”. Com mais de um, escolha o “Setor padrão”, que recebe o chamado de quem não escolhe.",
-          "Em “Políticas de SLA”, informe para cada prioridade a “Primeira resposta” e a “Resolução”, em minutos úteis, e clique em “Salvar política”.",
+          "Na lista, clique na engrenagem “Configurar chamados”. A tela tem três abas: “Categorias”, “Prazos” e “Setores”.",
+          "Em “Categorias”, a tabela mostra cada categoria no seu grupo, o que a IA pergunta, quem aprova, os chamados dos últimos 90 dias e se está ativa. Clique em “Nova categoria” para criar, ou numa linha para editar.",
+          "No painel da categoria, informe o “Nome”, o “Grupo” e se está “Ativa”. Em “O que a IA pergunta”, acrescente as informações que o chamado precisa ter (rótulo, tipo e se é obrigatória; no tipo “Lista”, as opções separadas por ponto e vírgula). Em “Anexos”, os arquivos que o chamado pede. Em “Aprovação”, quem aprova: ninguém, a coordenação de quem pede ou pessoas específicas. Clique em “Criar categoria” ou “Salvar”.",
+          "Em “Prazos”, informe para cada prioridade a “Primeira resposta” e a “Resolução”, em horas úteis, e clique em “Salvar prazos”.",
+          "Em “Setores”, marque os setores que atendem e clique em “Salvar setores”. Com mais de um, escolha o “Setor padrão”, que recebe o chamado de quem não escolhe.",
         ],
       },
     ],
     dicas: [
       "Quem é da equipe que atende vê e gerencia os chamados do setor. O gestor de outro setor vê os chamados que ele e o seu setor abriram; os demais, os que abriram.",
       "Cada setor marcado atende os chamados enviados a ele. Com mais de um, a IA propõe o setor na revisão e quem abre confirma; a equipe pode encaminhar o chamado depois.",
-      "Os prazos contam em minutos úteis: de segunda a quinta, das 8h às 18h, e na sexta, das 8h às 17h, no horário de Brasília. O ciclo começa em “Em andamento” e pausa nas situações de espera.",
+      "Os prazos contam em horas úteis: de segunda a quinta, das 8h às 18h, e na sexta, das 8h às 17h, no horário de Brasília. O ciclo começa em “Em andamento” e pausa nas situações de espera.",
+      "A categoria nova entra na hora no “Novo chamado” e na triagem da IA. Desligada, some das duas, e os chamados que já estão nela continuam como estão.",
+      "As categorias da lista padrão (as de Desenvolvimento, Infraestrutura e Suporte) não trocam de nome nem ficam sem grupo, porque o Connect as recria pelo nome; dá para desligar, mudar de grupo e editar as perguntas, os anexos e a aprovação. “A classificar”, para onde vai o chamado que a triagem não classificou, não se edita.",
       "Quem entrou num setor que passou a atender precisa sair e entrar de novo no Connect para ver a fila.",
       "Cada chamado tem um código curto, CHA e o número (CHA-45), no cartão e no protocolo. Na busca, o código, “#45” ou só “45” acham o chamado; um link antigo, como o de “chamado-45”, continua abrindo.",
     ],
@@ -1315,7 +1320,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como escolher o que cada aba mostra",
         passos: [
-          "Em “Preferências”, clique em “O que cada aba mostra”.",
+          "Clique em “Preferências”, no alto da tela. A janela abre em “O que cada aba mostra”.",
           "Desligue os tipos que você não quer ver, um a um ou o grupo inteiro.",
           "Clique em “Salvar”. O tipo desligado sai do sino e das abas e não manda aviso no celular, mas continua guardado: ligue de novo e ele volta, com o que chegou nesse meio-tempo.",
         ],
@@ -1323,7 +1328,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como ligar o som e o aviso no aparelho",
         passos: [
-          "Em “Preferências”, ligue “Som ao chegar notificação”, escolha o som e ajuste o volume.",
+          "Clique em “Preferências”, no alto da tela, e na aba “Som e aviso”.",
+          "Ligue “Som ao chegar notificação”, escolha o som e ajuste o volume.",
           "Ligue “Aviso neste aparelho” para a notificação aparecer no canto da tela do computador (ou nas notificações do celular), como um programa instalado.",
           "Clique em “Testar” para conferir.",
         ],

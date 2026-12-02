@@ -13,6 +13,14 @@
 // transferências e atividades) e os blocos ao lado que antes não desligavam
 // (Prazos da semana e No Societário, com você). E "Próximas reuniões" nasce
 // desligado no setor que não usa reuniões (SectorAgendaView.usaReunioes).
+//
+// 02/12/2026 (FUN-948, alternativa B + modelos da C): o catálogo ganhou os
+// blocos de ação por setor (BPO e Fiscal nesta entrega) e as três listas de
+// sempre (Pede você agora, Em andamento, Para começar) viraram blocos dele.
+// Cada bloco diz a que setor se aplica e de que módulo depende; a consulta e a
+// lista de cada um estão em src/lib/meuDia/blocosServidor.ts e
+// src/components/tarefas/BlocoDeAcao.tsx. O coordenador pode fixar blocos no
+// padrão do setor (o cadeado, `fixos` no mesmo JSON, sem migration).
 
 export type TaskWidgetKey =
   | "transferencias"
@@ -22,14 +30,25 @@ export type TaskWidgetKey =
   | "pendencias"
   | "solicitacoes"
   | "prazos-semana"
-  | "societario";
+  | "societario"
+  | "agora"
+  | "andamento"
+  | "fila"
+  | "bpo-contas-hoje"
+  | "bpo-conciliacao"
+  | "bpo-aprovacoes"
+  | "fiscal-obrigacoes"
+  | "fiscal-guias";
 
 // Onde o bloco mora no layout de duas colunas. Assim como na Home, a coluna é
 // do Design System e não é configurável — decide-se o que aparece, não onde.
 export type TaskWidgetSlot = "main" | "side";
 
-/** "origem": entra nas listas da esquerda; "bloco": um cartão da direita. */
+/** "origem": entra nas listas da esquerda; "bloco": um cartão da tela. */
 export type TaskWidgetGrupo = "origem" | "bloco";
+
+/** O ícone do bloco, pelo nome — o mapa para o lucide fica no componente (02/12/2026). */
+export type IconeDoBloco = "alarme" | "andando" | "comecar" | "video" | "calendario" | "processo" | "dinheiro" | "banco" | "aprovacao" | "obrigacao" | "guia";
 
 export type TaskWidgetDef = {
   key: TaskWidgetKey;
@@ -37,6 +56,16 @@ export type TaskWidgetDef = {
   description: string;
   slot: TaskWidgetSlot;
   grupo: TaskWidgetGrupo;
+  icone?: IconeDoBloco;
+  /**
+   * Os setores do catálogo a que o bloco se aplica (02/12/2026); sem isto,
+   * todos. Com módulo, valem os setores que operam o módulo no escritório.
+   */
+  setores?: readonly string[];
+  /** O módulo que precisa estar ligado, e o nível que a pessoa precisa ter no setor dele. */
+  modulo?: { codigo: string; nivel: "ver" | "agir" };
+  /** Fora do padrão do código: só aparece para quem liga — o "adicionar" do catálogo. */
+  foraDoPadrao?: true;
 };
 
 export const TASK_WIDGETS: TaskWidgetDef[] = [
@@ -75,12 +104,89 @@ export const TASK_WIDGETS: TaskWidgetDef[] = [
     slot: "main",
     grupo: "origem",
   },
+  // A ordem dos blocos da coluna principal é a da tela (02/12/2026): o que
+  // pede agora, os blocos de ação do setor e as listas do resto do trabalho.
+  {
+    key: "agora",
+    label: "Pede você agora",
+    description: "O que está atrasado ou parado com você.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "alarme",
+  },
+  {
+    key: "bpo-contas-hoje",
+    label: "Contas a pagar de hoje",
+    description: "As contas a pagar que vencem hoje nas empresas da sua carteira do BPO.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "dinheiro",
+    setores: ["bpo"],
+    modulo: { codigo: "bpo_contas_pagar", nivel: "agir" },
+  },
+  {
+    key: "bpo-conciliacao",
+    label: "Conciliação pendente",
+    description: "As contas bancárias da sua carteira com linhas do extrato a conciliar.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "banco",
+    setores: ["bpo"],
+    modulo: { codigo: "bpo_conciliacao", nivel: "ver" },
+  },
+  {
+    key: "bpo-aprovacoes",
+    label: "Aprovações aguardando",
+    description: "As contas a pagar da sua carteira que esperam aprovação para a baixa.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "aprovacao",
+    setores: ["bpo"],
+    modulo: { codigo: "bpo_aprovacoes", nivel: "ver" },
+    foraDoPadrao: true,
+  },
+  {
+    key: "fiscal-obrigacoes",
+    label: "Obrigações da semana",
+    description: "As obrigações com você cuja data legal cai nos próximos 7 dias ou acabou de passar.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "obrigacao",
+    setores: ["fiscal"],
+  },
+  {
+    key: "fiscal-guias",
+    label: "Guias a vencer",
+    description: "As guias não pagas das empresas da sua carteira do Fiscal que vencem nos próximos 7 dias.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "guia",
+    setores: ["fiscal"],
+    modulo: { codigo: "fiscal_autorizacoes", nivel: "ver" },
+  },
+  {
+    key: "andamento",
+    label: "Em andamento",
+    description: "O que está andando com você, sem alerta.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "andando",
+  },
+  {
+    key: "fila",
+    label: "Para começar",
+    description: "A sua fila: o que ainda não começou.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "comecar",
+  },
   {
     key: "reunioes",
     label: "Próximas reuniões",
     description: "As próximas reuniões que você marcou ou para as quais foi chamado.",
     slot: "side",
     grupo: "bloco",
+    icone: "video",
   },
   {
     key: "societario",
@@ -88,6 +194,10 @@ export const TASK_WIDGETS: TaskWidgetDef[] = [
     description: "Exigências, taxas e licenças dos processos em que você responde.",
     slot: "side",
     grupo: "bloco",
+    icone: "processo",
+    // A Minha área do Societário (02/12/2026): antes o interruptor aparecia
+    // para todo setor, e só a consulta sabia que ele não servia.
+    modulo: { codigo: "societario_minha_area", nivel: "agir" },
   },
   {
     key: "prazos-semana",
@@ -95,13 +205,23 @@ export const TASK_WIDGETS: TaskWidgetDef[] = [
     description: "Os vencimentos dos seus setores nos próximos 7 dias, das fontes ligadas na sua Agenda.",
     slot: "side",
     grupo: "bloco",
+    icone: "calendario",
   },
 ];
 
 const KNOWN_KEYS = new Set<string>(TASK_WIDGETS.map((w) => w.key));
+const DEF = new Map(TASK_WIDGETS.map((w) => [w.key, w]));
 
-/** Tudo visível: o setor sem linha que usa reuniões (e a visão global). */
-export const DEFAULT_TASK_WIDGETS: TaskWidgetKey[] = TASK_WIDGETS.map((w) => w.key);
+/** A definição de uma chave do catálogo. */
+export function definicaoDoBloco(key: TaskWidgetKey): TaskWidgetDef {
+  return DEF.get(key)!;
+}
+
+/** Todas as chaves de hoje — as que a configuração gravada passa a conhecer. */
+export const TODAS_AS_CHAVES: TaskWidgetKey[] = TASK_WIDGETS.map((w) => w.key);
+
+/** O padrão do código: tudo o que não é "fora do padrão". */
+export const DEFAULT_TASK_WIDGETS: TaskWidgetKey[] = TASK_WIDGETS.filter((w) => !w.foraDoPadrao).map((w) => w.key);
 
 /**
  * As chaves que existiam até 10/11/2026 — eram as únicas que desligavam. A
@@ -109,6 +229,21 @@ export const DEFAULT_TASK_WIDGETS: TaskWidgetKey[] = TASK_WIDGETS.map((w) => w.k
  * vieram depois ficam no padrão, que é como a pessoa as via (não desligavam).
  */
 export const LEGACY_TASK_WIDGETS: readonly TaskWidgetKey[] = ["transferencias", "cards-kanban", "reunioes"];
+
+/**
+ * As chaves de 10/11/2026 a 02/12/2026 — o que o objeto gravado sem
+ * `conhecidas` conhecia. Os blocos de 02/12 seguem o padrão de baixo.
+ */
+const CHAVES_DE_10_11: readonly TaskWidgetKey[] = [
+  "cards-kanban",
+  "processos",
+  "pendencias",
+  "solicitacoes",
+  "transferencias",
+  "reunioes",
+  "societario",
+  "prazos-semana",
+];
 
 /** O padrão do código para um setor: tudo, menos "Próximas reuniões" no setor que não usa reuniões. */
 export function padraoDoSetor(usaReunioes: boolean): TaskWidgetKey[] {
@@ -127,11 +262,20 @@ function limpar(lista: unknown): TaskWidgetKey[] {
   return keys;
 }
 
-/** A configuração gravada: as chaves visíveis e as que ela conhece (as que existiam quando foi gravada). */
-export type BlocosGravados = { visiveis: TaskWidgetKey[]; conhecidas: TaskWidgetKey[] };
+/** Só os blocos fixam (02/12/2026): as origens das listas não têm cadeado. */
+function soBlocos(keys: readonly TaskWidgetKey[]): TaskWidgetKey[] {
+  return keys.filter((k) => DEF.get(k)!.grupo === "bloco");
+}
+
+/**
+ * A configuração gravada: as chaves visíveis, as que ela conhece (as que
+ * existiam quando foi gravada) e, no padrão do setor, as fixas (02/12/2026).
+ */
+export type BlocosGravados = { visiveis: TaskWidgetKey[]; conhecidas: TaskWidgetKey[]; fixos: TaskWidgetKey[] };
 
 // Nunca confia no conteúdo da coluna: JSON quebrado ou de outro formato é
 // "sem configuração" (null), chave que já não existe ou repetida cai fora.
+// Os formatos de antes (a lista e o objeto sem `fixos`) leem sem fixos.
 export function lerBlocosGravados(raw: string | null | undefined): BlocosGravados | null {
   if (!raw) return null;
   let parsed: unknown;
@@ -140,10 +284,14 @@ export function lerBlocosGravados(raw: string | null | undefined): BlocosGravado
   } catch {
     return null;
   }
-  if (Array.isArray(parsed)) return { visiveis: limpar(parsed), conhecidas: [...LEGACY_TASK_WIDGETS] };
+  if (Array.isArray(parsed)) return { visiveis: limpar(parsed), conhecidas: [...LEGACY_TASK_WIDGETS], fixos: [] };
   if (parsed && typeof parsed === "object" && Array.isArray((parsed as { visiveis?: unknown }).visiveis)) {
-    const o = parsed as { visiveis: unknown; conhecidas?: unknown };
-    return { visiveis: limpar(o.visiveis), conhecidas: Array.isArray(o.conhecidas) ? limpar(o.conhecidas) : [...DEFAULT_TASK_WIDGETS] };
+    const o = parsed as { visiveis: unknown; conhecidas?: unknown; fixos?: unknown };
+    return {
+      visiveis: limpar(o.visiveis),
+      conhecidas: Array.isArray(o.conhecidas) ? limpar(o.conhecidas) : [...CHAVES_DE_10_11],
+      fixos: soBlocos(limpar(o.fixos)),
+    };
   }
   return null;
 }
@@ -151,21 +299,41 @@ export function lerBlocosGravados(raw: string | null | undefined): BlocosGravado
 /**
  * O que a configuração gravada mostra, chave a chave: a chave que ela conhece
  * segue o que foi gravado; a que ela não conhece (bloco lançado depois), o
- * `padrao` de baixo — o do setor para a pessoa, o do código para o setor.
+ * `padrao` de baixo — o do setor para a pessoa, o do código para o setor. O
+ * que está fixo está sempre visível.
  */
 export function parseTaskWidgets(raw: string | null | undefined, padrao: readonly TaskWidgetKey[] = DEFAULT_TASK_WIDGETS): TaskWidgetKey[] {
   const gravados = lerBlocosGravados(raw);
   return TASK_WIDGETS.filter((w) =>
-    gravados && gravados.conhecidas.includes(w.key) ? gravados.visiveis.includes(w.key) : padrao.includes(w.key),
+    gravados?.fixos.includes(w.key)
+      ? true
+      : gravados && gravados.conhecidas.includes(w.key)
+        ? gravados.visiveis.includes(w.key)
+        : padrao.includes(w.key),
   ).map((w) => w.key);
 }
 
+/** Os blocos que o padrão de um setor fixou (02/12/2026). Sem configuração, nenhum. */
+export function fixosGravados(raw: string | null | undefined): TaskWidgetKey[] {
+  return lerBlocosGravados(raw)?.fixos ?? [];
+}
+
 /**
- * Grava as visíveis junto com todas as chaves de hoje: bloco que vier depois
- * entra no padrão para quem já configurou, em vez de sumir.
+ * Grava as visíveis junto com as chaves que quem configurou conhecia — por
+ * padrão, todas as de hoje: bloco que vier depois entra no padrão para quem já
+ * configurou, em vez de sumir. Desde 02/12/2026 o painel manda só as chaves que
+ * mostrou (as do catálogo dos setores do alvo): o bloco de um setor que a
+ * pessoa ganhar depois segue o padrão dele. `fixos` só no padrão do setor; o
+ * que está fixo fica visível.
  */
-export function serializeTaskWidgets(keys: TaskWidgetKey[]): string {
-  return JSON.stringify({ visiveis: limpar(keys), conhecidas: DEFAULT_TASK_WIDGETS });
+export function serializeTaskWidgets(
+  keys: readonly TaskWidgetKey[],
+  opcoes: { conhecidas?: readonly TaskWidgetKey[]; fixos?: readonly TaskWidgetKey[] } = {},
+): string {
+  const fixos = soBlocos(limpar(opcoes.fixos ?? []));
+  const visiveis = limpar([...keys, ...fixos]);
+  const conhecidas = limpar([...(opcoes.conhecidas ?? TODAS_AS_CHAVES), ...visiveis]);
+  return JSON.stringify(fixos.length ? { visiveis, conhecidas, fixos } : { visiveis, conhecidas });
 }
 
 /**
@@ -176,8 +344,9 @@ export function serializeTaskWidgets(keys: TaskWidgetKey[]): string {
  * trabalho real de alguém.
  *
  * `sectorCodes` vazio significa visão global (ADMIN/SUPER_ADMIN/READONLY, que
- * não são "de um setor"): esses veem tudo, porque a tela deles é a soma do
- * workspace, não a de um setor específico.
+ * não são "de um setor"): esses veem o padrão sem os blocos de setor
+ * (02/12/2026) — a "carteira" de quem não é do setor é vazia, e o bloco de
+ * setor viraria um cartão vazio. Eles ligam no Configurar se quiserem.
  *
  * Setor sem configuração vê o `padraoDoSetorCode` dele (o do código, que
  * depende de o setor usar reuniões). A ordem é sempre a do catálogo: duas
@@ -189,7 +358,7 @@ export function visibleTaskWidgets(
   configBySector: Record<string, TaskWidgetKey[]>,
   padraoDoSetorCode: (code: string) => readonly TaskWidgetKey[] = () => DEFAULT_TASK_WIDGETS,
 ): TaskWidgetKey[] {
-  if (sectorCodes.length === 0) return DEFAULT_TASK_WIDGETS;
+  if (sectorCodes.length === 0) return DEFAULT_TASK_WIDGETS.filter((k) => !DEF.get(k)!.setores);
 
   const union = new Set<TaskWidgetKey>();
   for (const code of sectorCodes) {

@@ -94,11 +94,14 @@ describe("a tela Quadro de tarefas (antes Quadros e Espaços)", () => {
 });
 
 describe("as visões da tarefa: Lista e Kanban", () => {
-  it("o seletor da tarefa", () => {
-    const codigo = semComentarios("src/components/kanban/BoardView.tsx");
-    expect(codigo).toContain('label: "Lista"');
-    expect(codigo).toContain('label: "Kanban"');
-    expect(codigo).not.toMatch(/label: "(Listas|Quadro)"/);
+  // Desde 02/12/2026 (melhoria-953) o setor escolhe a visão em "Visão dos
+  // quadros"; o seletor saiu de dentro do quadro.
+  it("o seletor da visão dos quadros do setor", () => {
+    const codigo = semComentarios("src/lib/kanban/visaoDoQuadro.ts");
+    expect(codigo).toContain('LIST: "Lista"');
+    expect(codigo).toContain('KANBAN: "Kanban"');
+    expect(codigo).not.toMatch(/: "(Listas|Quadro)"/);
+    expect(semComentarios("src/components/kanban/BoardView.tsx")).not.toContain("SegmentedControl");
   });
 
   it("a ajuda fala dos nomes novos", () => {

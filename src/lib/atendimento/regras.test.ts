@@ -221,3 +221,21 @@ describe("conversa de um contato para quem quer falar com ele", () => {
     expect(setorAoCeder("fiscal", [])).toBe("fiscal");
   });
 });
+
+import { ASSINATURA_AUTOMATICA, assinaturaAutomatica, assinaturaParaGravar } from "./regras";
+
+describe("assinatura das mensagens automáticas (Ajustes Gerais 6F)", () => {
+  it("usa a do escritório, ou a de antes quando não há", () => {
+    expect(assinaturaAutomatica({ assinatura: "Escritório Modelo" })).toBe("Escritório Modelo");
+    expect(assinaturaAutomatica({ assinatura: "   " })).toBe(ASSINATURA_AUTOMATICA);
+    expect(assinaturaAutomatica({ assinatura: null })).toBe(ASSINATURA_AUTOMATICA);
+    expect(assinaturaAutomatica({})).toBe(ASSINATURA_AUTOMATICA);
+  });
+
+  it("grava sem espaços sobrando, até 60 caracteres, e vazio volta ao padrão", () => {
+    expect(assinaturaParaGravar("  Equipe   Fiscal ")).toBe("Equipe Fiscal");
+    expect(assinaturaParaGravar("")).toBeNull();
+    expect(assinaturaParaGravar(null)).toBeNull();
+    expect(assinaturaParaGravar("x".repeat(80))).toHaveLength(60);
+  });
+});

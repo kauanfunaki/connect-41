@@ -2028,6 +2028,10 @@ model Sector {
   /// Configurações › Setores. Nulo = ligado, o de antes da chave; só vale nos
   /// setores cujas telas seguem o foco (`setoresDoFoco`, hoje o BPO).
   companyFocus Boolean?
+  /// A visão em que os quadros do setor abrem (02/12/2026, melhoria-953):
+  /// "LIST" ou "KANBAN", escolhida por quem coordena no Quadro de tarefas.
+  /// Nulo = Lista, a de antes da escolha.
+  boardView String? @db.VarChar(10)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -2219,6 +2223,13 @@ model User {
   /// A paleta da pessoa (30/10/2026): a cor de destaque, em hex. Nula usa a
   /// do escritório. Ver `src/lib/aparencia/paletas.ts`.
   accentColor  String?  @db.VarChar(7)
+  /// O setor de origem (02/12/2026, Ajustes Gerais 6D): o setor real de quem
+  /// tem acesso a todos (Admin e Super Admin), gravado no que a pessoa envia —
+  /// transferência, chamado, resultado da Academia — no lugar do setor em que
+  /// ela está navegando. Código de `Sector`, sem FK, como todo campo de setor.
+  /// Anulável no banco: a obrigatoriedade para Admin e Super Admin fica na
+  /// aplicação. Ver `src/lib/auth/setorDeOrigem.ts`.
+  originSectorCode String? @db.VarChar(40)
   role         UserRole @default(SECTOR_USER)
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
@@ -13916,6 +13927,11 @@ model AtendimentoConfig {
   /// A Ceci registra uma sugestão de setor em cada triagem, só para medir o
   /// acerto. Ninguém vê a sugestão na conversa.
   ceciLigada Boolean @default(false)
+
+  /// Quem assina o que o Connect manda sozinho (boas-vindas, fora do horário,
+  /// confirmação do PARAR). Editável desde 02/12/2026 (Ajustes Gerais 6F); nulo
+  /// usa "Atendimento 41", o texto fixo de antes (`ASSINATURA_AUTOMATICA`).
+  assinatura String? @db.VarChar(60)
 
   updatedById String?
   createdAt   DateTime @default(now())

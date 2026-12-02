@@ -3,6 +3,8 @@ import {
   DEFAULT_TASK_WIDGETS,
   LEGACY_TASK_WIDGETS,
   TASK_WIDGETS,
+  TODAS_AS_CHAVES,
+  fixosGravados,
   lerBlocosGravados,
   padraoDoSetor,
   parseTaskWidgets,
@@ -19,8 +21,24 @@ describe("catálogo do Meu dia", () => {
     expect(TASK_WIDGETS.filter((w) => w.grupo === "origem").map((w) => w.key).sort()).toEqual(
       ["cards-kanban", "pendencias", "processos", "solicitacoes", "transferencias"].sort(),
     );
-    expect(TASK_WIDGETS.filter((w) => w.grupo === "bloco").map((w) => w.key).sort()).toEqual(["prazos-semana", "reunioes", "societario"].sort());
+    expect(TASK_WIDGETS.filter((w) => w.grupo === "bloco" && w.slot === "side").map((w) => w.key).sort()).toEqual(
+      ["prazos-semana", "reunioes", "societario"].sort(),
+    );
     for (const w of TASK_WIDGETS) expect(w.label.length && w.description.length).toBeGreaterThan(0);
+  });
+
+  // 02/12/2026 (FUN-948): as três listas de sempre e os blocos de ação do BPO e do Fiscal.
+  it("as listas de sempre e os blocos de ação entram no catálogo, cada um com ícone", () => {
+    const principais = TASK_WIDGETS.filter((w) => w.grupo === "bloco" && w.slot === "main").map((w) => w.key);
+    expect(principais).toEqual(["agora", "bpo-contas-hoje", "bpo-conciliacao", "bpo-aprovacoes", "fiscal-obrigacoes", "fiscal-guias", "andamento", "fila"]);
+    for (const w of TASK_WIDGETS.filter((x) => x.grupo === "bloco")) expect(w.icone).toBeTruthy();
+    for (const k of ["bpo-contas-hoje", "bpo-conciliacao", "bpo-aprovacoes"]) expect(TASK_WIDGETS.find((w) => w.key === k)?.setores).toEqual(["bpo"]);
+    for (const k of ["fiscal-obrigacoes", "fiscal-guias"]) expect(TASK_WIDGETS.find((w) => w.key === k)?.setores).toEqual(["fiscal"]);
+  });
+
+  it("o bloco fora do padrão só entra para quem liga", () => {
+    expect(DEFAULT_TASK_WIDGETS).not.toContain("bpo-aprovacoes");
+    expect(TODAS_AS_CHAVES).toContain("bpo-aprovacoes");
   });
 
   it("o padrão do setor que não usa reuniões vem sem Próximas reuniões", () => {
@@ -62,6 +80,7 @@ describe("parseTaskWidgets", () => {
     expect(lerBlocosGravados('{"visiveis":["processos","fantasma","processos"],"conhecidas":["processos","fantasma"]}')).toEqual({
       visiveis: ["processos"],
       conhecidas: ["processos"],
+      fixos: [],
     });
   });
 
@@ -75,7 +94,12 @@ describe("parseTaskWidgets", () => {
 describe("serializeTaskWidgets", () => {
   it("remove duplicata e chave inválida, e grava todas as chaves de hoje como conhecidas", () => {
     const sujo = ["reunioes", "reunioes", "fantasma"] as TaskWidgetKey[];
-    expect(JSON.parse(serializeTaskWidgets(sujo))).toEqual({ visiveis: ["reunioes"], conhecidas: DEFAULT_TASK_WIDGETS });
+    expect(JSON.parse(serializeTaskWidgets(sujo))).toEqual({ visiveis: ["reunioes"], conhecidas: TODAS_AS_CHAVES });
+  });
+
+  it("com as conhecidas do painel, o resto segue o padrão de baixo (02/12/2026)", () => {
+    const gravado = serializeTaskWidgets(["agora"], { conhecidas: ["agora", "andamento"] });
+    expect(parseTaskWidgets(gravado, ["andamento", "bpo-contas-hoje"])).toEqual(["agora", "bpo-contas-hoje"]);
   });
 
   it("faz ida e volta", () => {
@@ -85,8 +109,12 @@ describe("serializeTaskWidgets", () => {
 });
 
 describe("visibleTaskWidgets", () => {
-  it("usa o padrão para quem não é de setor nenhum (visão global)", () => {
-    expect(visibleTaskWidgets([], { fiscal: [] })).toEqual(DEFAULT_TASK_WIDGETS);
+  // 02/12/2026: sem os blocos de setor — a carteira de quem não é do setor é vazia.
+  it("usa o padrão sem os blocos de setor para quem não é de setor nenhum (visão global)", () => {
+    const global = visibleTaskWidgets([], { fiscal: [] });
+    expect(global).toEqual(DEFAULT_TASK_WIDGETS.filter((k) => !TASK_WIDGETS.find((w) => w.key === k)!.setores));
+    expect(global).toContain("agora");
+    expect(global).not.toContain("bpo-contas-hoje");
   });
 
   it("usa o padrão para setor ainda não configurado", () => {
@@ -122,5 +150,29 @@ describe("visibleTaskWidgets", () => {
 
   it("devolve vazio quando todos os setores do usuário estão vazios", () => {
     expect(visibleTaskWidgets(["a", "b"], { a: [], b: [] })).toEqual([]);
+  });
+});
+
+// O cadeado do padrão do setor (02/12/2026, FUN-948): no mesmo JSON, sem migration.
+describe("fixos do padrão do setor", () => {
+  it("o formato de antes lê sem fixos", () => {
+    expect(fixosGravados('["reunioes"]')).toEqual([]);
+    expect(fixosGravados(JSON.stringify({ visiveis: ["processos"], conhecidas: ["processos"] }))).toEqual([]);
+    expect(fixosGravados(null)).toEqual([]);
+  });
+
+  it("grava os fixos e os deixa visíveis; sem fixo, o JSON fica como antes", () => {
+    const gravado = serializeTaskWidgets(["processos"], { fixos: ["fiscal-obrigacoes"] });
+    expect(JSON.parse(gravado)).toMatchObject({ visiveis: ["processos", "fiscal-obrigacoes"], fixos: ["fiscal-obrigacoes"] });
+    expect(JSON.parse(serializeTaskWidgets(["processos"]))).not.toHaveProperty("fixos");
+  });
+
+  it("origem das listas não fixa", () => {
+    expect(fixosGravados(serializeTaskWidgets([], { fixos: ["processos", "agora"] }))).toEqual(["agora"]);
+  });
+
+  it("o fixo vale mesmo que a lista gravada o tenha desligado", () => {
+    const raw = JSON.stringify({ visiveis: [], conhecidas: TODAS_AS_CHAVES, fixos: ["agora"] });
+    expect(parseTaskWidgets(raw)).toEqual(["agora"]);
   });
 });

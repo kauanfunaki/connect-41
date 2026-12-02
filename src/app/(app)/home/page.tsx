@@ -4,10 +4,20 @@ import { ChevronRight, Video, ExternalLink } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Selo, type TomDoSelo } from "@/components/ui/Selo";
+import type { TomDoSelo } from "@/components/ui/Selo";
 import { QuickCreateMenu } from "@/components/shared/QuickCreateMenu";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { InicioEditavel, type LayoutDoInicio } from "@/components/home/InicioEditavel";
+import { ListaQueExpande } from "@/components/home/ListaQueExpande";
+import {
+  FichaDePendencia,
+  LINHAS_DO_BLOCO,
+  TabelaDasTransferencias,
+  TabelaDoMeuDia,
+  VerTodas,
+  type LinhaDaTransferenciaNaTela,
+  type LinhaDoMeuDiaNaTela,
+} from "@/components/home/TabelasDoInicio";
 import { CartoesDoTopo } from "@/components/home/CartoesDoTopo";
 import { FaixaDeCartoesCarregando } from "@/components/home/FaixaDeCartoes";
 import { HorizontalBarChart, TrendChart } from "@/components/shared/Charts";
@@ -16,8 +26,15 @@ import { getAuthContext, canWrite, isFullWrite, isFullAccess, scopedSectors } fr
 import { agendaDosSetores } from "@/lib/agendaDoSetorServidor";
 import { usaReunioes } from "@/lib/agendaDoSetor";
 import { scopedPipelineWhere, scopedHandoffWhere } from "@/lib/auth/scope";
-import { abasVisiveis, quemVeAsTransferencias, whereDaAba } from "@/lib/handoffAbas";
-import { assuntoDaTransferencia, SEM_ASSUNTO } from "@/lib/handoffs";
+import { abasVisiveis, quemVeAsTransferencias, setoresDaCaixa, whereDaAba } from "@/lib/handoffAbas";
+import {
+  assuntoDaTransferencia,
+  HANDOFF_PRIORITY_LABEL,
+  HANDOFF_PRIORITY_TOM,
+  HANDOFF_STATUS_LABEL,
+  HANDOFF_STATUS_TOM,
+  SITUACOES_COM_O_SETOR,
+} from "@/lib/handoffs";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { getSectorsWithEnabledModules } from "@/lib/modules";
 import { enderecoDaTarefa, enderecoDe } from "@/lib/enderecoCurto";
@@ -25,7 +42,9 @@ import { formatCalendarDate, formatInstantDate, formatInstantTime } from "@/lib/
 import { BLOCOS_DE_REUNIAO, HOME_WIDGETS, parseHomeWidgets, visibleWidgets, widgetsDisponiveis, type HomeWidgetKey } from "@/lib/homeWidgets";
 import { acessoDosPaineis } from "@/lib/home/acessoDosPaineis";
 import { precarregarHistoricoDaHome } from "@/lib/home/historico";
-import { atividadesPorDia, contarTarefasDaHome, tarefasDoMeuDia } from "@/lib/home/tarefasDaHome";
+import { atividadesPorDia, contarTarefasDaHome } from "@/lib/home/tarefasDaHome";
+import { meuDiaDaHome } from "@/lib/home/meuDiaDaHomeServidor";
+import { diaDoPrazo, faixaDoPrazo } from "@/lib/home/meuDiaDaHome";
 import {
   PainelCarregando,
   PainelDeCertificados,
@@ -73,18 +92,15 @@ function formatRelativeTime(date: Date): string {
   return formatInstantDate(date, { day: "2-digit", month: "short" });
 }
 
-type DueBadgeInfo = { label: string; tom: TomDoSelo };
-
-// Classifica prazo em badge semântico — vencido some silenciosamente na versão
-// antiga (query só pegava dueDate >= hoje); aqui é o ponto central da tela.
-function classifyDueDate(dueDate: Date | null, todayStart: Date, todayEnd: Date): DueBadgeInfo | null {
-  if (!dueDate) return null;
-  if (dueDate < todayStart) return { label: "Atrasada", tom: "perigo" };
-  if (dueDate <= todayEnd) return { label: "Hoje", tom: "atencao" };
-  const tomorrowEnd = new Date(todayEnd);
-  tomorrowEnd.setDate(tomorrowEnd.getDate() + 1);
-  if (dueDate <= tomorrowEnd) return { label: "Amanhã", tom: "neutro" };
-  return { label: formatCalendarDate(dueDate, { day: "2-digit", month: "short" }), tom: "neutro" };
+// O selo do prazo pelo dia (02/12/2026): as mesmas faixas que as fichas do
+// cabeçalho contam (`faixaDoPrazo`).
+function seloDoPrazo(prazo: Date | null, agora: Date): { rotulo: string; tom: TomDoSelo } | null {
+  const faixa = faixaDoPrazo(prazo, agora);
+  if (!prazo || !faixa) return null;
+  if (faixa === "atrasada") return { rotulo: "Atrasada", tom: "perigo" };
+  if (faixa === "hoje") return { rotulo: "Hoje", tom: "atencao" };
+  if (faixa === "amanha") return { rotulo: "Amanhã", tom: "neutro" };
+  return { rotulo: formatCalendarDate(new Date(`${diaDoPrazo(prazo)}T12:00:00Z`), { day: "2-digit", month: "short" }), tom: "neutro" };
 }
 
 function formatMeetingWhen(d: Date, todayStart: Date, todayEnd: Date): string {
@@ -161,21 +177,22 @@ export default async function HomePage() {
   // os quatro que a pessoa tem no topo (`components/home/CartoesDoTopo`).
   // As atividades em aberto e o histórico de 14 dias são contados no banco
   // (13/11/2026, melhoria-662): vinham todas as linhas para contar em JS.
+  // Desde 02/12/2026 (MEL-946) o "Meu dia" é o da tela Meu dia, só da pessoa,
+  // e as transferências vêm com o total (o bloco mostra cinco e o "Ver todas").
   const [
     me,
-    tenant,
     tarefas,
-    meuDiaItems,
+    meuDia,
     recentActivitiesRaw,
     atividadesNoDia,
     upcomingMeetings,
     incomingHandoffsRaw,
+    incomingHandoffsTotal,
     selectedWidgets,
   ] = await Promise.all([
     ctx.userId ? prisma.user.findUnique({ where: { id: ctx.userId }, select: { name: true } }) : Promise.resolve(null),
-    prisma.tenant.findUnique({ where: { id: ctx.tenantId }, select: { name: true } }),
     contarTarefasDaHome(ctx, todayStart, todayEnd),
-    tarefasDoMeuDia(ctx),
+    meuDiaDaHome(ctx, now, LINHAS_DO_BLOCO),
     prisma.activity.findMany({
       where: { tenantId: ctx.tenantId, pipelineItem: { pipeline: scopedPipelineWhere(ctx) } },
       orderBy: { createdAt: "desc" },
@@ -193,19 +210,24 @@ export default async function HomePage() {
       ? prisma.handoff.findMany({
           where: incomingHandoffWhere,
           orderBy: { createdAt: "desc" },
-          take: 4,
-          include: {
-            sectors: { select: { sectorCode: true }, orderBy: { createdAt: "asc" } },
+          take: LINHAS_DO_BLOCO,
+          select: {
+            id: true,
+            number: true,
+            subject: true,
+            priority: true,
+            fromSector: true,
+            createdAt: true,
+            sectors: { select: { sectorCode: true, status: true, createdAt: true }, orderBy: { createdAt: "asc" } },
           },
         })
       : Promise.resolve([]),
+    incomingHandoffWhere ? prisma.handoff.count({ where: incomingHandoffWhere }) : Promise.resolve(0),
     blocosP,
   ]);
 
-  // "Meu dia" — itens atribuídos a mim (qualquer prazo) unidos com todo item
-  // com prazo definido no meu escopo (inclui vencidos, que a versão antiga
-  // nunca mostrava porque a query só pegava dueDate >= hoje). Os oito
-  // primeiros vêm prontos do banco (`tarefasDoMeuDia`).
+  // Os números do escopo (cartões do topo, painel de tarefas, "Seus setores").
+  // As fichas do cabeçalho contam só o que é da pessoa (`meuDia`, decisão 63).
   const vencidosCount = tarefas.porFaixa.atrasada;
   const hojeCount = tarefas.porFaixa.hoje;
   // As atrasadas por setor, da mesma contagem: os cartões "Tarefas atrasadas"
@@ -213,17 +235,13 @@ export default async function HomePage() {
   const atrasadasPorSetor: Record<string, number> = {};
   for (const [setor, s] of tarefas.porSetor) if (s.atrasadas > 0) atrasadasPorSetor[setor] = s.atrasadas;
 
-  // Nomes das entidades referenciadas (Company ou Person) — item de "Meu dia",
-  // atividade recente e transferências para o setor, tudo numa só rodada.
+  // Nomes das entidades referenciadas (Company ou Person) da atividade recente.
+  // O "Meu dia" traz o título pronto, e a transferência mostra o assunto (02/12/2026).
   const companyIds = new Set<string>();
   const personIds = new Set<string>();
-  for (const i of meuDiaItems) {
-    if (i.entityId) (i.entityType === "COMPANY" ? companyIds : personIds).add(i.entityId);
-  }
   for (const a of recentActivitiesRaw) {
     if (a.pipelineItem.entityId) (a.pipelineItem.entityType === "COMPANY" ? companyIds : personIds).add(a.pipelineItem.entityId);
   }
-  for (const h of incomingHandoffsRaw) (h.entityType === "COMPANY" ? companyIds : personIds).add(h.entityId);
   const [companiesNamed, peopleNamed] = await Promise.all([
     companyIds.size > 0
       ? prisma.company.findMany({ where: { id: { in: Array.from(companyIds) } }, select: { id: true, name: true } })
@@ -248,14 +266,20 @@ export default async function HomePage() {
     pipelineItemNumber: number;
     label: string;
     count: number;
+    /** Quantos eventos do grupo caem nos 14 dias do gráfico — para o "+N". */
+    noPeriodo: number;
     createdAt: Date;
   };
   const activityGroups: ActivityGroup[] = [];
   for (const a of recentActivitiesRaw) {
     const last = activityGroups[activityGroups.length - 1];
+    const noPeriodo = a.createdAt >= fourteenDaysAgo ? 1 : 0;
     if (last && last.userName === a.user.name && last.entityId === a.pipelineItem.entityId) {
       last.count += 1;
+      last.noPeriodo += noPeriodo;
     } else {
+      // Cinco grupos inteiros (02/12/2026): o sexto nem começa.
+      if (activityGroups.length >= LINHAS_DO_BLOCO) break;
       activityGroups.push({
         id: a.id,
         userName: a.user.name,
@@ -266,11 +290,16 @@ export default async function HomePage() {
         pipelineItemNumber: a.pipelineItem.number,
         label: ACTIVITY_LABEL[a.type] ?? "atualizou",
         count: 1,
+        noPeriodo,
         createdAt: a.createdAt,
       });
     }
-    if (activityGroups.length >= 6) break;
   }
+  // Não há tela de atividade para um "Ver todas": o "+N" diz quantas mais
+  // houve nos 14 dias, da mesma contagem do gráfico de movimentações.
+  let atividadesNoPeriodo = 0;
+  for (const n of atividadesNoDia.values()) atividadesNoPeriodo += n;
+  const outrasAtividades = Math.max(0, atividadesNoPeriodo - activityGroups.reduce((s, g) => s + g.noPeriodo, 0));
 
   // Widget "seus setores" — só setores com módulo habilitado; métrica agora é
   // volume de trabalho (abertos/vencidos), não "N módulos disponíveis".
@@ -318,9 +347,45 @@ export default async function HomePage() {
   for (const [key, n] of atividadesNoDia) if (dayBuckets.has(key)) dayBuckets.set(key, n);
   const trendData = Array.from(dayBuckets.entries()).map(([label, value]) => ({ label, value }));
 
-  const today = formatInstantDate(new Date(), { day: "2-digit", month: "long", year: "numeric" });
+  // A data em destaque acima do "Olá" (02/12/2026): "Quarta-feira · 2 de dezembro".
+  const today = `${formatInstantDate(now, { weekday: "long" })} · ${formatInstantDate(now, { day: "numeric", month: "long" })}`;
   const firstName = me?.name?.trim().split(/\s+/)[0] ?? "";
-  const pendingForMe = vencidosCount + hojeCount + incomingHandoffsRaw.length;
+  // As pendências da pessoa (decisão 63): os prazos dela e as transferências
+  // para o setor, contadas inteiras — a soma é a das fichas.
+  const fichas = [
+    { tipo: "atrasadas" as const, valor: meuDia.atrasadas, href: "/tarefas?bloco=agora" },
+    { tipo: "hoje" as const, valor: meuDia.hoje, href: "/tarefas?bloco=agora" },
+    { tipo: "transferencias" as const, valor: incomingHandoffsTotal, href: "/transferencias?aba=setor" },
+  ].filter((f) => f.valor > 0);
+  const pendingForMe = fichas.reduce((s, f) => s + f.valor, 0);
+
+  // As linhas das duas tabelinhas (escolha B do tema A, 02/12/2026).
+  const setorDaLinha = (code: string) => ({ rotulo: sectorLabel(sectorLabels, code), cor: sectorColors[code] ?? "#586577" });
+  const linhasDoMeuDia: LinhaDoMeuDiaNaTela[] = meuDia.linhas.map(({ item, etapa }) => ({
+    chave: `${item.origem}-${item.id}`,
+    href: item.href,
+    titulo: item.titulo,
+    setor: setorDaLinha(item.setor),
+    etapa,
+    prazo: seloDoPrazo(item.prazo, now),
+  }));
+  // A situação é a da parte do seu setor; com dois setores seus, a que está com vocês.
+  const caixa = setoresDaCaixa(quemVe);
+  const linhasDasTransferencias: LinhaDaTransferenciaNaTela[] = incomingHandoffsRaw.map((h) => {
+    const minhas = h.sectors.filter((s) => caixa === null || caixa.includes(s.sectorCode));
+    const parte = minhas.find((s) => SITUACOES_COM_O_SETOR.includes(s.status)) ?? minhas[0] ?? h.sectors[0];
+    const status = parte?.status ?? "NEW";
+    return {
+      id: h.id,
+      href: enderecoDe("transferencia", h),
+      assunto: assuntoDaTransferencia(h),
+      prioridade: h.priority === "HIGH" || h.priority === "URGENT" ? { rotulo: HANDOFF_PRIORITY_LABEL[h.priority], tom: HANDOFF_PRIORITY_TOM[h.priority] } : null,
+      de: sectorLabel(sectorLabels, h.fromSector),
+      para: h.sectors.map((s) => sectorLabel(sectorLabels, s.sectorCode)),
+      situacao: { rotulo: HANDOFF_STATUS_LABEL[status], tom: HANDOFF_STATUS_TOM[status] },
+      chegou: formatRelativeTime(parte?.createdAt ?? h.createdAt),
+    };
+  });
   const nextMeeting = upcomingMeetings[0] && upcomingMeetings[0].startAt <= todayEnd ? upcomingMeetings[0] : null;
 
   const restrictedOpts = { showRestricted: showWorkspaceOverview, paineisDoSetor: new Set(paineis.keys()) };
@@ -416,75 +481,29 @@ export default async function HomePage() {
     "meu-dia": (
       <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] p-5">
         <h2 className="text-section font-semibold text-fg mb-3.5">Meu dia</h2>
-        {meuDiaItems.length === 0 ? (
-          <p className="text-body text-fg-muted">Nenhuma atividade com prazo ou atribuída a você.</p>
+        {/* Tabelinha (02/12/2026, escolha B do tema A): os itens da tela Meu dia
+            em que você responde, cinco e o "Ver todas" com o total. */}
+        {linhasDoMeuDia.length === 0 ? (
+          <p className="text-body text-fg-muted">Nada em aberto com você.</p>
         ) : (
-          <div className="space-y-1">
-            {meuDiaItems.map((item) => {
-              const badge = classifyDueDate(item.dueDate, todayStart, todayEnd);
-              return (
-                <Link
-                  key={item.id}
-                  href={enderecoDaTarefa(item.pipelineId, item)}
-                  className="flex items-center justify-between gap-3 py-2 group"
-                >
-                  <span className="text-body text-fg group-hover:text-brand transition-colors truncate min-w-0">
-                    {item.title ?? (item.entityId ? entityNames[item.entityId] : null) ?? "(sem título)"}
-                    <span className="text-fg-muted font-normal">
-                      {" · "}
-                      {sectorLabels[item.pipeline.sectorCode] ?? item.pipeline.sectorCode}
-                      {" · "}
-                      {item.stage.name}
-                    </span>
-                  </span>
-                  {badge ? (
-                    <Selo tom={badge.tom} className="flex-shrink-0">
-                      {badge.label}
-                    </Selo>
-                  ) : (
-                    <span className="flex-shrink-0 text-helper text-fg-muted">Sem prazo</span>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
+          <TabelaDoMeuDia linhas={linhasDoMeuDia} />
         )}
+        {meuDia.total > linhasDoMeuDia.length && <VerTodas href="/tarefas" total={meuDia.total} />}
       </div>
     ),
 
     transferencias: (
       <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] p-5">
-        {/* As quatro mais recentes da aba "Para o meu setor" (10/11/2026): o
-            título diz o que é, e o botão "Abrir" diz o que faz — "Revisar"
-            prometia uma ação que a tela não tem. */}
+        {/* A aba "Para o meu setor" (10/11/2026) em tabelinha (02/12/2026), com
+            a situação da parte do seu setor e o "Ver todas" com o total. */}
         <h2 className="text-section font-semibold text-fg mb-3.5">Transferências para o seu setor</h2>
-        {incomingHandoffsRaw.length === 0 ? (
+        {linhasDasTransferencias.length === 0 ? (
           <p className="text-body text-fg-muted">Nenhuma transferência aguardando o seu setor.</p>
         ) : (
-          <div className="space-y-3">
-            {incomingHandoffsRaw.map((h) => {
-              const assunto = assuntoDaTransferencia(h);
-              return (
-                <div key={h.id} className="flex items-center justify-between gap-3">
-                  <p className="text-body text-fg truncate min-w-0">
-                    <span className={assunto ? "font-medium" : "text-fg-muted"}>{assunto ?? SEM_ASSUNTO}</span>
-                    {" · "}
-                    {entityNames[h.entityId] ?? "(removido)"}
-                    <span className="text-fg-muted">
-                      {" · "}
-                      {sectorLabel(sectorLabels, h.fromSector)} →{" "}
-                      {h.sectors.map((s) => sectorLabel(sectorLabels, s.sectorCode)).join(", ")}
-                      {" · "}
-                      {formatRelativeTime(h.createdAt)}
-                    </span>
-                  </p>
-                  <Button href={enderecoDe("transferencia", h)} variant="secondary" size="xs" className="flex-shrink-0">
-                    Abrir
-                  </Button>
-                </div>
-              );
-            })}
-          </div>
+          <TabelaDasTransferencias linhas={linhasDasTransferencias} />
+        )}
+        {incomingHandoffsTotal > linhasDasTransferencias.length && (
+          <VerTodas href="/transferencias?aba=setor" total={incomingHandoffsTotal} />
         )}
       </div>
     ),
@@ -567,6 +586,11 @@ export default async function HomePage() {
             ))}
           </div>
         )}
+        {outrasAtividades > 0 && (
+          <p className="mt-3 border-t border-border pt-3 text-fs-2 text-fg-muted">
+            + {outrasAtividades} nos últimos 14 dias
+          </p>
+        )}
       </div>
     ),
 
@@ -575,8 +599,11 @@ export default async function HomePage() {
         <h2 className="text-section font-semibold text-fg mb-3.5">
           {sectorWidgets.length > 1 ? "Seus setores" : "Seu setor"}
         </h2>
-        <div className="flex flex-col gap-2">
-          {sectorWidgets.map((s) => (
+        {/* Cinco e o resto no "Ver todos" (02/12/2026): não há lista de setores para onde levar. */}
+        <ListaQueExpande
+          limite={LINHAS_DO_BLOCO}
+          className="flex flex-col gap-2"
+          itens={sectorWidgets.map((s) => (
             // O cartão-atalho do app (`Card href`): borda azul, sobe 2px.
             <Card
               key={s.code}
@@ -596,7 +623,7 @@ export default async function HomePage() {
               <ChevronRight size={15} className="text-fg-muted flex-shrink-0 group-hover:text-fg transition-colors" />
             </Card>
           ))}
-        </div>
+        />
       </div>
     ),
   };
@@ -621,9 +648,21 @@ export default async function HomePage() {
       <InicioEditavel
         key={JSON.stringify(layout)}
         titulo={firstName ? `Olá, ${firstName}` : "Início"}
-        subtitulo={<>{pendingForMe > 0
-              ? `${pendingForMe} pendência${pendingForMe !== 1 ? "s" : ""} precisa${pendingForMe !== 1 ? "m" : ""} de você`
-              : <>Aqui está um resumo do workspace {tenant?.name ? <span className="text-fg font-medium">{tenant.name}</span> : ""}</>}</>}
+        // As pendências em fichas clicáveis (02/12/2026, escolha A do tema B);
+        // sem nenhuma, uma frase curta.
+        subtitulo={pendingForMe > 0 ? null : "Nada pendente com você agora."}
+        fichas={
+          pendingForMe > 0 && (
+            <>
+              <span className="sr-only">
+                {pendingForMe} {pendingForMe === 1 ? "pendência precisa" : "pendências precisam"} de você:
+              </span>
+              {fichas.map((f) => (
+                <FichaDePendencia key={f.tipo} {...f} />
+              ))}
+            </>
+          )
+        }
         data={today}
         criar={
           <QuickCreateMenu

@@ -8,12 +8,34 @@ import { setModuleSector, setModuleSharedSectors } from "@/lib/modules";
 import { getModuleDef } from "@/lib/module-catalog";
 import { setorParaGravar } from "@/lib/modulo-setor";
 import { json, travarEscritorio } from "./comandos";
+import { A_CLASSIFICAR } from "./catalogo";
+import { daListaPadrao, filhaDaListaPadrao, MAXIMO_DE_MINUTOS } from "./configuracaoDaTela";
 
+/**
+ * Cria ou edita uma categoria. Desde 02/12/2026 (melhoria-964) é a tela
+ * Configurar chamados › Categorias que chama; até lá, só os testes. As
+ * conferências da tela: o nome não repete; a categoria da lista padrão não
+ * troca de nome nem fica sem grupo (`daListaPadrao`); o grupo é uma raiz, e um
+ * grupo não entra em outro.
+ */
 export async function salvarCategoria(c: Contexto, input: unknown) {
-  exigirGestao(c); const dados = categoriaSchema.parse(input), { id, ...values } = dados;
+  exigirGestao(c);
+  const lido = categoriaSchema.safeParse(input);
+  // A frase da regra da categoria ("Informe as opções de…"); a do zod, em inglês, não vai para a tela.
+  if (!lido.success) throw new Error(lido.error.issues.find(i => i.code === "custom")?.message ?? "Confira os campos da categoria.");
+  const dados = lido.data, { id, ...values } = dados;
   await getPrisma().$transaction(async tx => {
     await travarEscritorio(tx, c.ctx.tenantId);
-    if (id && !await tx.helpdeskCategory.count({ where: { id, tenantId: c.ctx.tenantId } })) throw new Error("Categoria não encontrada.");
+    const atual = id ? await tx.helpdeskCategory.findFirst({ where: { id, tenantId: c.ctx.tenantId }, select: { name: true } }) : null;
+    if (id && !atual) throw new Error("Categoria não encontrada.");
+    if (await tx.helpdeskCategory.count({ where: { tenantId: c.ctx.tenantId, name: dados.name, ...(id ? { id: { not: id } } : {}) } })) throw new Error("Já existe uma categoria com esse nome.");
+    if (atual && daListaPadrao(atual.name) && atual.name !== dados.name) throw new Error("O nome de uma categoria da lista padrão não muda.");
+    if (filhaDaListaPadrao(atual?.name ?? dados.name) && !dados.parentId) throw new Error("Esta categoria da lista padrão precisa de um grupo.");
+    if (dados.parentId) {
+      const grupo = await tx.helpdeskCategory.findFirst({ where: { id: dados.parentId, tenantId: c.ctx.tenantId }, select: { name: true, parentId: true } });
+      if (grupo && (grupo.parentId || grupo.name === A_CLASSIFICAR)) throw new Error("Escolha um grupo da lista.");
+      if (id && await tx.helpdeskCategory.count({ where: { tenantId: c.ctx.tenantId, parentId: id } })) throw new Error("Um grupo não entra em outro grupo.");
+    }
     let parentId = dados.parentId;
     const visitados = new Set(id ? [id] : []);
     while (parentId) {
@@ -30,11 +52,27 @@ export async function salvarCategoria(c: Contexto, input: unknown) {
   });
   await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "helpdesk.category", entityType: "HelpdeskCategory", entityId: id ?? "new" });
 }
+const politicaSchema = z.object({ priority: z.enum(PRIORIDADES), firstResponseMinutes: z.number().int().min(1).max(MAXIMO_DE_MINUTOS), resolutionMinutes: z.number().int().min(1).max(MAXIMO_DE_MINUTOS) });
 export async function salvarPolitica(c: Contexto, input: unknown) {
   exigirGestao(c);
-  const d = z.object({ priority: z.enum(PRIORIDADES), firstResponseMinutes: z.number().int().min(1).max(525600), resolutionMinutes: z.number().int().min(1).max(525600) }).parse(input);
+  const d = politicaSchema.parse(input);
   await getPrisma().helpdeskSlaPolicy.upsert({ where: { tenantId_priority: { tenantId: c.ctx.tenantId, priority: d.priority } }, create: { tenantId: c.ctx.tenantId, ...d }, update: d });
   await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "helpdesk.sla", entityType: "HelpdeskSlaPolicy", entityId: d.priority });
+}
+/**
+ * Os prazos das prioridades de uma vez (02/12/2026, melhoria-964): a tabela
+ * da aba Prazos tem um Salvar só. Mesma validação de `salvarPolitica`, uma
+ * prioridade por linha, tudo numa transação.
+ */
+export async function salvarPoliticas(c: Contexto, input: unknown) {
+  exigirGestao(c);
+  const lido = z.array(politicaSchema).min(1).max(PRIORIDADES.length).safeParse(input);
+  if (!lido.success) throw new Error("Os prazos vão de 1 minuto a 1 ano de horas úteis.");
+  const politicas = lido.data;
+  if (new Set(politicas.map(p => p.priority)).size !== politicas.length) throw new Error("Prioridade repetida.");
+  const tenantId = c.ctx.tenantId;
+  await getPrisma().$transaction(politicas.map(d => getPrisma().helpdeskSlaPolicy.upsert({ where: { tenantId_priority: { tenantId, priority: d.priority } }, create: { tenantId, ...d }, update: d })));
+  await logAudit({ tenantId, userId: c.ctx.userId, action: "helpdesk.sla", entityType: "HelpdeskSlaPolicy", entityId: politicas.map(p => p.priority).join(","), metadata: { politicas } });
 }
 
 /**

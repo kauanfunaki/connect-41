@@ -4,6 +4,7 @@ import type { UserRole } from "@/generated/prisma/enums";
 import { getPrisma } from "@/lib/prisma";
 import { isSubscriptionReadOnly, canSelfRegularize } from "@/lib/subscription-policy";
 import { HEADER_SETOR_ATIVO, resolveActiveSector, sectorScope } from "@/lib/auth/activeSector";
+import { HEADER_SETOR_DE_ORIGEM } from "@/lib/auth/setorDeOrigem";
 import { isFullAccess } from "./papeis";
 
 export interface AuthContext {
@@ -30,6 +31,11 @@ export interface AuthContext {
   // `role`; nenhum deles olha para cá. Quem tem dois setores não pode receber
   // "sem permissão" por causa do seletor — só ver menos por padrão.
   activeSector: string | null;
+  // O setor de origem (02/12/2026, Ajustes Gerais 6D): o setor real de quem
+  // tem acesso a todos, no escritório de origem. Opcional no tipo porque os
+  // contextos montados à mão (testes, robôs) não o trazem. Use
+  // `setorDeOrigem(ctx)` (src/lib/auth/setorDeOrigem.ts), e não este campo.
+  originSector?: string | null;
 }
 
 // cache() por requisição: getAuthContext() é chamado uma vez por server
@@ -70,6 +76,7 @@ export async function getAuthContext(): Promise<AuthContext> {
       userSectors: sectors,
       isFullAccess: isFullAccess(role),
     }),
+    originSector: h.get(HEADER_SETOR_DE_ORIGEM) || null,
   };
 }
 

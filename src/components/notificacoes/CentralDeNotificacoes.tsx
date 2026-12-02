@@ -11,7 +11,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { CartaoDeNotificacao, IconeDaNotificacao } from "@/components/notificacoes/CartaoDeNotificacao";
 import { AbasDasNotificacoes } from "@/components/notificacoes/AbasDasNotificacoes";
-import { PreferenciasDasAbas } from "@/components/notificacoes/PreferenciasDasAbas";
+import { PreferenciasDasNotificacoes } from "@/components/notificacoes/PreferenciasDasAbas";
+import { PageHeader } from "@/components/ui/PageHeader";
 import {
   arquivarLidas,
   arquivarNotificacoes,
@@ -163,8 +164,21 @@ export function CentralDeNotificacoes({
   const temLidas = itens.some((n) => n.lida);
 
   return (
+    <>
+    {/* Sem o "X não lidas" no subtítulo (02/12/2026, melhoria-943): a mesma
+        conta já está na aba "Todas", logo acima da lista. O cabeçalho veio da
+        página para cá no 6J (02/12/2026): o botão "Preferências" abre a janela
+        que vive no estado da Central. */}
+    <PageHeader
+      title="Notificações"
+      action={
+        <Button variant="secondary" onClick={() => setPrefsAbertas(true)}>
+          <SlidersHorizontal size={14} /> Preferências
+        </Button>
+      }
+    />
     <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-6 items-start">
-      {/* ── Esquerda: busca, abas e preferências ── */}
+      {/* ── Esquerda: busca e abas ── */}
       <aside className="flex flex-col gap-4 lg:sticky lg:top-4">
         <form
           role="search"
@@ -235,14 +249,6 @@ export function CentralDeNotificacoes({
             <span className="flex-1">Arquivadas</span>
           </button>
         </nav>
-
-        <div className="border-t border-border pt-4 flex flex-col gap-3">
-          <p className="px-1 text-fs-1 font-semibold uppercase tracking-[0.04em] text-fg-muted">Preferências</p>
-          <Button variant="secondary" size="sm" className="self-start" onClick={() => setPrefsAbertas(true)}>
-            <SlidersHorizontal size={14} /> O que cada aba mostra
-          </Button>
-          {preferencias}
-        </div>
       </aside>
 
       {/* ── Direita: a linha do tempo ── */}
@@ -391,7 +397,7 @@ export function CentralDeNotificacoes({
         )}
       </section>
 
-      <PreferenciasDasAbas
+      <PreferenciasDasNotificacoes
         aberto={prefsAbertas}
         onFechar={() => {
           setPrefsAbertas(false);
@@ -400,8 +406,10 @@ export function CentralDeNotificacoes({
         }}
         ocultos={ocultos}
         onSalvo={() => router.refresh()}
+        somEAviso={preferencias}
       />
     </div>
+    </>
   );
 }
 

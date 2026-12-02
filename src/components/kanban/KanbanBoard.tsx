@@ -154,11 +154,14 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
                     setDraggingId(item.id);
                   }}
                   onDragEnd={() => setDraggingId(null)}
+                  // Com capa, a cor da coluna sai da lateral (02/12/2026,
+                  // melhoria-952): duas cores no mesmo cartão disputavam o olho,
+                  // e a capa é a marca que a equipe escolheu. Sem capa, fica.
                   style={{
-                    borderLeftColor: color,
+                    borderLeftColor: capa ? undefined : color,
                     animationDelay: `${Math.min(i, 8) * 25}ms`,
                   }}
-                  className={`kanban-card-enter group block overflow-hidden bg-surface border border-l-[3px] rounded-lg pl-3 pr-3 py-3 cursor-grab active:cursor-grabbing transition-[border-color,box-shadow,opacity,background-color] duration-150 hover:bg-surface-hover hover:shadow-[var(--c41-shadow-sm)] ${
+                  className={`kanban-card-enter group block overflow-hidden bg-surface border ${capa ? "" : "border-l-[3px]"} rounded-lg pl-3 pr-3 py-3 cursor-grab active:cursor-grabbing transition-[border-color,box-shadow,opacity,background-color] duration-150 hover:bg-surface-hover hover:shadow-[var(--c41-shadow-sm)] ${
                     selectedId === item.id
                       ? "border-brand shadow-[0_0_0_3px_var(--c41-brand-subtle)]"
                       : "border-border hover:border-border-strong"

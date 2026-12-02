@@ -2,17 +2,21 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Lock, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { CampoForm } from "@/components/ui/CampoForm";
+import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { Selo } from "@/components/ui/Selo";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CampoHora } from "@/components/ui/CampoHora";
+import { SlideOver } from "@/components/ui/SlideOver";
 import { SeletorDeSetores } from "@/components/ui/SeletorDeSetores";
 import { SearchableSelect } from "@/components/shared/SearchableSelect";
-import type { QuemVeTudo } from "@/lib/atendimento/regras";
+import { ASSINATURA_AUTOMATICA, ASSINATURA_MAXIMA, type QuemVeTudo } from "@/lib/atendimento/regras";
 import { useToast } from "@/components/ui/Toast";
 import {
   criarDesfechoAction,
@@ -25,6 +29,15 @@ import {
   removerModeloAction,
   type Resultado,
 } from "@/app/(app)/atendimento/actions";
+
+// A configuração do Atendimento em abas (Ajustes Gerais 6F, escolha P5 · B:A
+// do Kauan, 02/12/2026): Geral · Horário · Equipe · Desfechos · Mensagens
+// padrão · Modelos da Meta, no padrão das telas de IA e Portal. Era uma página
+// só, no formato do Meu perfil (título e texto à esquerda), com os
+// formulários de cadastro sempre abertos e dois jeitos de salvar. Agora cada
+// aba de ajustes tem o seu Salvar, e cada lista cria e edita num painel ao lado.
+
+export type AbaDoAtendimento = "geral" | "horario" | "equipe" | "desfechos" | "mensagens" | "modelos";
 
 type Conexao = { id: string; rotulo: string; ligada: boolean; erro: string | null };
 type Config = {
@@ -39,6 +52,7 @@ type Config = {
   setores: string[];
   ceciLigada: boolean;
   veemTudo: QuemVeTudo[];
+  assinatura: string;
 };
 type Setor = { code: string; label: string; cor: string };
 type Desfecho = { id: string; label: string; ativo: boolean; ordem: number };
@@ -67,20 +81,29 @@ function useAcao() {
   };
 }
 
-/** Uma seção: o rótulo à esquerda e o conteúdo à direita (as seções em duas colunas do Connect). */
-function Bloco({ titulo, texto, children }: { titulo: string; texto: string; children: React.ReactNode }) {
+/** O pé das abas de ajustes: um Salvar por aba. */
+function Rodape({ ocupado, onSalvar }: { ocupado: boolean; onSalvar: () => void }) {
   return (
-    <section className="flex flex-wrap gap-6 py-5 border-t border-border first:border-t-0">
-      <div className="basis-56 grow max-w-72 flex flex-col gap-1">
-        <h2 className="text-card-title font-semibold text-fg">{titulo}</h2>
-        <p className="text-ui text-fg-muted">{texto}</p>
-      </div>
-      <div className="basis-[26rem] grow-[999] min-w-0 flex flex-col gap-3">{children}</div>
+    <div className="flex justify-end border-t border-border pt-4">
+      <Button loading={ocupado} onClick={onSalvar}>
+        Salvar
+      </Button>
+    </div>
+  );
+}
+
+/** Título de um grupo de campos dentro do cartão da aba. */
+function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="c41-rotulo">{titulo}</h2>
+      {children}
     </section>
   );
 }
 
 export function ConfiguracoesDoAtendimento(p: {
+  aba: AbaDoAtendimento;
   triagem: string;
   conexoes: Conexao[];
   config: Config;
@@ -90,137 +113,126 @@ export function ConfiguracoesDoAtendimento(p: {
   mensagens: Mensagem[];
   modelos: Modelo[];
 }) {
+  // As três abas de ajustes gravam a configuração inteira (a mesma action de
+  // sempre); a aba muda pelo endereço e remonta, então cada uma parte do salvo.
   const [c, setC] = useState<Config>(p.config);
   const { ocupado, rodar } = useAcao();
   const mudar = (x: Partial<Config>) => setC((a) => ({ ...a, ...x }));
+  const salvar = () => rodar(() => salvarConfiguracaoAction(c), "Configurações salvas.");
 
-  return (
-    <div className="max-w-5xl flex flex-col">
-      <Bloco titulo="Número" texto="A conexão do WhatsApp do escritório. Cadastre em Integrações e escolha aqui.">
-        {p.conexoes.length === 0 ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-ui">
-            <span className="flex-1">Nenhuma conexão do Atendimento ainda.</span>
-            <Button href="/admin/integracoes?integracao=whatsapp_atendimento_evolution" variant="secondary" size="sm">
-              Conectar pela Evolution
-            </Button>
-            <Button href="/admin/integracoes?integracao=whatsapp_atendimento" variant="secondary" size="sm">
-              Conectar pela Meta
-            </Button>
-          </div>
-        ) : (
-          <Select aria-label="Conexão do número" value={c.integrationId ?? ""} onChange={(e) => mudar({ integrationId: e.target.value || null })}>
-            <option value="">Qualquer conexão ligada do Atendimento</option>
-            {p.conexoes.map((x) => (
-              <option key={x.id} value={x.id} disabled={!x.ligada}>
-                {x.rotulo}
-                {x.ligada ? "" : " (desligada)"}
-              </option>
+  if (p.aba === "desfechos") return <Desfechos desfechos={p.desfechos} />;
+  if (p.aba === "mensagens") return <MensagensPadrao mensagens={p.mensagens} setores={p.setores} />;
+  if (p.aba === "modelos") return <ModelosDaMeta modelos={p.modelos} />;
+
+  if (p.aba === "horario") {
+    return (
+      <Card className="flex max-w-3xl flex-col gap-6 p-6">
+        <Grupo titulo="Dias e horário">
+          <fieldset className="flex flex-wrap gap-1.5">
+            <legend className="sr-only">Dias de atendimento</legend>
+            {DIAS.map((rot, i) => (
+              <label key={rot} className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-md border px-3 text-ui ${c.diasDaSemana.includes(i) ? "border-brand bg-brand/10 font-semibold text-brand" : "border-border text-fg-secondary"}`}>
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={c.diasDaSemana.includes(i)}
+                  onChange={(e) => mudar({ diasDaSemana: e.target.checked ? [...c.diasDaSemana, i] : c.diasDaSemana.filter((x) => x !== i) })}
+                />
+                {rot}
+              </label>
             ))}
-          </Select>
-        )}
-        {p.conexoes.some((x) => x.erro) && <p className="text-micro text-danger">Último erro: {p.conexoes.find((x) => x.erro)!.erro}</p>}
-      </Bloco>
-
-      <Bloco titulo="Entrada" texto="Toda conversa nova chega na triagem.">
-        <div className="flex flex-wrap items-center gap-2 text-ui">
-          <label htmlFor="atd-reabrir">Volta para a mesma pessoa até</label>
-          <Input id="atd-reabrir" type="number" min={0} max={60} value={c.diasParaReabrir} onChange={(e) => mudar({ diasParaReabrir: Number(e.target.value) })} className="w-20" />
-          <span>dias depois de encerrada</span>
-        </div>
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <Checkbox
-            id="atd-ceci"
-            checked={c.ceciLigada}
-            onChange={(e) => mudar({ ceciLigada: e.target.checked })}
-            label="Ceci registra uma sugestão de setor em cada triagem"
-          />
-        </div>
-      </Bloco>
-
-      <Bloco titulo="Setores que atendem" texto="Aparecem no “Encaminhar”. Quem é do setor recebe os avisos.">
-        {/* O seletor de setores padrão (25/11/2026, melhoria-812); era uma grade de cartões. */}
-        <SeletorDeSetores
-          rotulo="Setores"
-          opcoes={p.setores.map((s) => ({ value: s.code, label: s.label, cor: s.cor }))}
-          valor={c.setores}
-          onChange={(setores) => mudar({ setores })}
-          className="max-w-md"
-        />
-      </Bloco>
-
-      <Bloco
-        titulo="Quem vê todos os atendimentos"
-        texto={`Além da ${p.triagem}, que já vê tudo. Pode ser uma pessoa ou um setor inteiro. Só olham: assumir e responder seguem as regras de sempre.`}
-      >
-        <QuemVeTudoNaTela
-          lista={c.veemTudo}
-          mudar={(veemTudo) => mudar({ veemTudo })}
-          pessoas={p.pessoas}
-          setores={p.setores}
-        />
-      </Bloco>
-
-      <Bloco titulo="Horário e mensagens automáticas" texto="Saem assinadas como “Atendimento 41” para quem escreve pela primeira vez.">
-        <fieldset className="flex flex-wrap gap-1.5">
-          <legend className="sr-only">Dias de atendimento</legend>
-          {DIAS.map((rot, i) => (
-            <label key={rot} className={`inline-flex items-center justify-center h-9 px-3 rounded-md border text-ui cursor-pointer ${c.diasDaSemana.includes(i) ? "border-brand bg-brand/10 text-brand font-semibold" : "border-border text-fg-secondary"}`}>
-              <input
-                type="checkbox"
-                className="sr-only"
-                checked={c.diasDaSemana.includes(i)}
-                onChange={(e) => mudar({ diasDaSemana: e.target.checked ? [...c.diasDaSemana, i] : c.diasDaSemana.filter((x) => x !== i) })}
-              />
-              {rot}
-            </label>
-          ))}
-        </fieldset>
-        <div className="flex flex-wrap gap-3">
-          <div className="flex flex-col gap-1 text-ui font-semibold">
-            <label htmlFor="atd-abre">Abre</label>
-            <CampoHora id="atd-abre" value={c.abreAs} onChange={(v) => mudar({ abreAs: v })} />
-          </div>
-          <div className="flex flex-col gap-1 text-ui font-semibold">
-            <label htmlFor="atd-fecha">Fecha</label>
-            <CampoHora id="atd-fecha" value={c.fechaAs} onChange={(v) => mudar({ fechaAs: v })} />
-          </div>
-        </div>
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
+          </fieldset>
+          <FieldGrid columns="grid-cols-2 sm:grid-cols-[10rem_10rem]">
+            <CampoForm label="Abre" htmlFor="atd-abre">
+              <CampoHora id="atd-abre" value={c.abreAs} onChange={(v) => mudar({ abreAs: v })} />
+            </CampoForm>
+            <CampoForm label="Fecha" htmlFor="atd-fecha">
+              <CampoHora id="atd-fecha" value={c.fechaAs} onChange={(v) => mudar({ fechaAs: v })} />
+            </CampoForm>
+          </FieldGrid>
+        </Grupo>
+        <Grupo titulo="Mensagens automáticas">
           <Checkbox
             id="atd-automaticas"
             checked={c.respostasAutomaticas}
             onChange={(e) => mudar({ respostasAutomaticas: e.target.checked })}
             label="Mandar respostas automáticas"
           />
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="flex flex-col gap-1 text-ui font-semibold">
-            Boas-vindas
-            <Textarea rows={3} value={c.boasVindas} onChange={(e) => mudar({ boasVindas: e.target.value })} placeholder="Olá! Recebemos sua mensagem. Em instantes alguém da equipe responde por aqui." />
-          </label>
-          <label className="flex flex-col gap-1 text-ui font-semibold">
-            Fora do horário
-            <Textarea rows={3} value={c.foraDoHorario} onChange={(e) => mudar({ foraDoHorario: e.target.value })} placeholder="Nosso atendimento é de segunda a sexta, das 8h às 18h. Respondemos assim que abrirmos." />
-          </label>
-        </div>
-      </Bloco>
+          <FieldGrid>
+            <CampoForm label="Boas-vindas" htmlFor="atd-boas-vindas">
+              <Textarea id="atd-boas-vindas" rows={3} value={c.boasVindas} onChange={(e) => mudar({ boasVindas: e.target.value })} placeholder="Olá! Recebemos sua mensagem. Em instantes alguém da equipe responde por aqui." />
+            </CampoForm>
+            <CampoForm label="Fora do horário" htmlFor="atd-fora">
+              <Textarea id="atd-fora" rows={3} value={c.foraDoHorario} onChange={(e) => mudar({ foraDoHorario: e.target.value })} placeholder="Nosso atendimento é de segunda a sexta, das 8h às 18h. Respondemos assim que abrirmos." />
+            </CampoForm>
+          </FieldGrid>
+        </Grupo>
+        <Rodape ocupado={ocupado} onSalvar={salvar} />
+      </Card>
+    );
+  }
 
-      <div className="flex justify-end py-4 border-t border-border">
-        <Button loading={ocupado} onClick={() => rodar(() => salvarConfiguracaoAction(c), "Configurações salvas.")}>
-          Salvar configurações
-        </Button>
-      </div>
+  if (p.aba === "equipe") {
+    return (
+      <Card className="flex max-w-3xl flex-col gap-6 p-6">
+        <Grupo titulo="Setores que atendem">
+          {/* O seletor de setores padrão (25/11/2026, melhoria-812). */}
+          <SeletorDeSetores
+            rotulo="Setores no “Encaminhar”"
+            opcoes={p.setores.map((s) => ({ value: s.code, label: s.label, cor: s.cor }))}
+            valor={c.setores}
+            onChange={(setores) => mudar({ setores })}
+            className="max-w-md"
+          />
+        </Grupo>
+        <Grupo titulo={`Quem vê todos os atendimentos, além da ${p.triagem}`}>
+          <QuemVeTudoNaTela lista={c.veemTudo} mudar={(veemTudo) => mudar({ veemTudo })} pessoas={p.pessoas} setores={p.setores} />
+        </Grupo>
+        <Rodape ocupado={ocupado} onSalvar={salvar} />
+      </Card>
+    );
+  }
 
-      <Desfechos desfechos={p.desfechos} />
-      <MensagensPadrao mensagens={p.mensagens} setores={p.setores} />
-      <ModelosDaMeta modelos={p.modelos} />
-    </div>
+  // Geral: o número (só leitura, desde o 6F: a conexão mora na tela de
+  // WhatsApp), a entrada e a assinatura das mensagens automáticas.
+  const emUso = p.conexoes.find((x) => x.id === c.integrationId) ?? (c.integrationId ? null : p.conexoes.find((x) => x.ligada));
+  const comErro = p.conexoes.find((x) => x.erro);
+  return (
+    <Card className="flex max-w-3xl flex-col gap-6 p-6">
+      <Grupo titulo="Número">
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-2 px-4 py-3 text-ui">
+          <span className="min-w-0 flex-1 truncate text-fg">
+            {emUso ? emUso.rotulo : p.conexoes.length === 0 ? "Nenhum número conectado." : "Nenhuma conexão ligada."}
+          </span>
+          {emUso && <Selo tom={emUso.ligada ? "sucesso" : "neutro"}>{emUso.ligada ? "Ligado" : "Desligado"}</Selo>}
+          <Button href="/admin/whatsapp?aba=escritorio" variant="secondary" size="sm">
+            <ExternalLink size={13} aria-hidden /> {p.conexoes.length === 0 ? "Conectar" : "Ver em WhatsApp"}
+          </Button>
+        </div>
+        {comErro && <p className="text-fs-2 text-danger">Último erro: {comErro.erro}</p>}
+      </Grupo>
+      <Grupo titulo="Entrada">
+        <div className="flex flex-wrap items-center gap-2 text-ui text-fg">
+          <label htmlFor="atd-reabrir">Volta para a mesma pessoa até</label>
+          <Input id="atd-reabrir" type="number" min={0} max={60} value={c.diasParaReabrir} onChange={(e) => mudar({ diasParaReabrir: Number(e.target.value) })} className="w-20" />
+          <span>dias depois de encerrada</span>
+        </div>
+        <Checkbox id="atd-ceci" checked={c.ceciLigada} onChange={(e) => mudar({ ceciLigada: e.target.checked })} label="Ceci registra uma sugestão de setor em cada triagem" />
+      </Grupo>
+      <Grupo titulo="Assinatura">
+        <CampoForm label="Assinatura das mensagens automáticas" htmlFor="atd-assinatura" dica="Vai nas boas-vindas, no fora do horário e na confirmação do PARAR. Em branco, sai “Atendimento 41”." className="max-w-md">
+          <Input id="atd-assinatura" value={c.assinatura} onChange={(e) => mudar({ assinatura: e.target.value })} maxLength={ASSINATURA_MAXIMA} placeholder={ASSINATURA_AUTOMATICA} />
+        </CampoForm>
+      </Grupo>
+      <Rodape ocupado={ocupado} onSalvar={salvar} />
+    </Card>
   );
 }
 
+// ─── Desfechos ───────────────────────────────────────────────────────────────
+
 function Desfechos({ desfechos }: { desfechos: Desfecho[] }) {
-  const [novo, setNovo] = useState("");
-  const [editando, setEditando] = useState<{ id: string; label: string } | null>(null);
+  const [painel, setPainel] = useState<{ id: string | null; label: string } | null>(null);
   const { ocupado, rodar } = useAcao();
   const ids = desfechos.map((d) => d.id);
   const mover = (i: number, delta: number) => {
@@ -233,86 +245,103 @@ function Desfechos({ desfechos }: { desfechos: Desfecho[] }) {
   const botao = "inline-flex items-center justify-center w-8 h-8 rounded-md text-fg-secondary hover:bg-surface-hover hover:text-fg disabled:opacity-40";
 
   return (
-    <Bloco titulo="Desfechos" texto="As opções do “Encerrar atendimento”. “Outro” fica sempre por último e pede para escrever.">
-      <ul className="flex flex-col rounded-lg border border-border bg-surface overflow-hidden">
+    <div className="flex max-w-3xl flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-card-title font-semibold text-fg">Opções do “Encerrar atendimento”</h2>
+        <Button variant="secondary" size="sm" onClick={() => setPainel({ id: null, label: "" })}>
+          <Plus size={14} /> Novo desfecho
+        </Button>
+      </div>
+      <ul className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface">
         {desfechos.map((d, i) => (
-          <li key={d.id} className="flex items-center gap-2 min-h-11 px-3 border-t border-border first:border-t-0">
-            {editando?.id === d.id ? (
-              <form
-                className="flex-1 flex items-center gap-2 py-1.5"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  rodar(() => editarDesfechoAction(d.id, { label: editando.label }), "Desfecho salvo.", () => setEditando(null));
-                }}
-              >
-                <Input aria-label="Nome do desfecho" value={editando.label} onChange={(e) => setEditando({ id: d.id, label: e.target.value })} maxLength={60} className="flex-1" autoFocus />
-                <Button size="sm" type="submit" loading={ocupado}>
-                  Salvar
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setEditando(null)}>
-                  Cancelar
-                </Button>
-              </form>
-            ) : (
-              <>
-                <span className={`flex-1 text-ui ${d.ativo ? "text-fg" : "text-fg-muted line-through"}`}>{d.label}</span>
-                {!d.ativo && <Selo tom="neutro">Desligado</Selo>}
-                <button type="button" className={botao} aria-label={`Subir ${d.label}`} disabled={i === 0 || ocupado} onClick={() => mover(i, -1)}>
-                  <ArrowUp size={15} />
-                </button>
-                <button type="button" className={botao} aria-label={`Descer ${d.label}`} disabled={i === desfechos.length - 1 || ocupado} onClick={() => mover(i, 1)}>
-                  <ArrowDown size={15} />
-                </button>
-                <button type="button" className={botao} aria-label={`Editar ${d.label}`} onClick={() => setEditando({ id: d.id, label: d.label })}>
-                  <Pencil size={15} />
-                </button>
-                <Button size="xs" variant="ghost" onClick={() => rodar(() => editarDesfechoAction(d.id, { ativo: !d.ativo }))}>
-                  {d.ativo ? "Desligar" : "Ligar"}
-                </Button>
-              </>
-            )}
+          <li key={d.id} className="flex min-h-11 items-center gap-2 border-t border-border px-3 first:border-t-0">
+            <span className={`flex-1 text-ui ${d.ativo ? "text-fg" : "text-fg-muted line-through"}`}>{d.label}</span>
+            {!d.ativo && <Selo tom="neutro">Desligado</Selo>}
+            <button type="button" className={botao} aria-label={`Subir ${d.label}`} disabled={i === 0 || ocupado} onClick={() => mover(i, -1)}>
+              <ArrowUp size={15} />
+            </button>
+            <button type="button" className={botao} aria-label={`Descer ${d.label}`} disabled={i === desfechos.length - 1 || ocupado} onClick={() => mover(i, 1)}>
+              <ArrowDown size={15} />
+            </button>
+            <button type="button" className={botao} aria-label={`Editar ${d.label}`} onClick={() => setPainel({ id: d.id, label: d.label })}>
+              <Pencil size={15} />
+            </button>
+            <Button size="xs" variant="ghost" onClick={() => rodar(() => editarDesfechoAction(d.id, { ativo: !d.ativo }))}>
+              {d.ativo ? "Desligar" : "Ligar"}
+            </Button>
           </li>
         ))}
-        <li className="flex items-center gap-2 min-h-11 px-3 border-t border-border bg-surface-2 text-ui text-fg-secondary">
+        <li className="flex min-h-11 items-center gap-2 border-t border-border bg-surface-2 px-3 text-ui text-fg-secondary">
           <Lock size={15} aria-hidden /> <span className="flex-1">Outro (a pessoa escreve)</span>
           <span className="text-micro text-fg-muted">sempre por último</span>
         </li>
       </ul>
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          rodar(() => criarDesfechoAction(novo), "Desfecho criado.", () => setNovo(""));
-        }}
-      >
-        <Input aria-label="Novo desfecho" placeholder="Novo desfecho, por exemplo “Reunião marcada”" value={novo} onChange={(e) => setNovo(e.target.value)} maxLength={60} className="flex-1" />
-        <Button type="submit" variant="secondary" disabled={!novo.trim()} loading={ocupado}>
-          <Plus size={14} /> Adicionar
-        </Button>
-      </form>
-    </Bloco>
+
+      <SlideOver open={painel !== null} onClose={() => setPainel(null)} title={painel?.id ? "Editar desfecho" : "Novo desfecho"} width="max-w-md">
+        {painel && (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const feito = () => setPainel(null);
+              if (painel.id) rodar(() => editarDesfechoAction(painel.id!, { label: painel.label }), "Desfecho salvo.", feito);
+              else rodar(() => criarDesfechoAction(painel.label), "Desfecho criado.", feito);
+            }}
+          >
+            <CampoForm label="Nome" htmlFor="atd-desfecho" required>
+              <Input id="atd-desfecho" value={painel.label} onChange={(e) => setPainel({ ...painel, label: e.target.value })} maxLength={60} placeholder="Reunião marcada" autoFocus />
+            </CampoForm>
+            <PeDoPainel ocupado={ocupado} pronto={!!painel.label.trim()} onCancelar={() => setPainel(null)} />
+          </form>
+        )}
+      </SlideOver>
+    </div>
   );
 }
+
+/** Os botões do pé de um painel de cadastro. */
+function PeDoPainel({ ocupado, pronto, onCancelar }: { ocupado: boolean; pronto: boolean; onCancelar: () => void }) {
+  return (
+    <div className="flex justify-end gap-2 border-t border-border pt-4">
+      <Button variant="secondary" onClick={onCancelar}>
+        Cancelar
+      </Button>
+      <Button type="submit" loading={ocupado} disabled={!pronto}>
+        Salvar
+      </Button>
+    </div>
+  );
+}
+
+// ─── Mensagens padrão ────────────────────────────────────────────────────────
 
 const CAMPOS = ["{nome do contato}", "{empresa}", "{seu nome}", "{seu setor}"];
 
 function MensagensPadrao({ mensagens, setores }: { mensagens: Mensagem[]; setores: Setor[] }) {
   const vazia: Mensagem = { id: "", titulo: "", sectorCode: null, texto: "", ativo: true };
-  const [form, setForm] = useState<Mensagem>(vazia);
+  const [form, setForm] = useState<Mensagem | null>(null);
   const { ocupado, rodar } = useAcao();
   const nomeDoSetor = (code: string | null) => (code ? (setores.find((s) => s.code === code)?.label ?? code) : "Todos");
 
   return (
-    <Bloco titulo="Mensagens padrão" texto="Textos prontos que a equipe usa na conversa, para todos os setores ou só para um. Valem dentro da janela de 24 h.">
-      {mensagens.length > 0 && (
-        <div className="rounded-lg border border-border bg-surface overflow-x-auto">
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-card-title font-semibold text-fg">Textos prontos da conversa</h2>
+        <Button variant="secondary" size="sm" onClick={() => setForm(vazia)}>
+          <Plus size={14} /> Nova mensagem
+        </Button>
+      </div>
+      {mensagens.length === 0 ? (
+        <p className="text-ui text-fg-muted">Nenhuma mensagem padrão ainda.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
           <table className="w-full min-w-[34rem] text-ui">
             <thead>
               <tr className="text-left">
                 <th className="px-3 py-2">Título</th>
                 <th className="px-3 py-2">Para</th>
                 <th className="px-3 py-2">Texto</th>
-                <th className="px-3 py-2 w-24">
+                <th className="w-24 px-3 py-2">
                   <span className="sr-only">Ações</span>
                 </th>
               </tr>
@@ -320,17 +349,17 @@ function MensagensPadrao({ mensagens, setores }: { mensagens: Mensagem[]; setore
             <tbody>
               {mensagens.map((m) => (
                 <tr key={m.id} className="border-t border-border">
-                  <td className="px-3 py-2 font-medium whitespace-nowrap">
+                  <td className="whitespace-nowrap px-3 py-2 font-medium">
                     {m.titulo}
                     {!m.ativo && <span className="text-fg-muted"> (desligada)</span>}
                   </td>
                   <td className="px-3 py-2 text-fg-secondary">{nomeDoSetor(m.sectorCode)}</td>
-                  <td className="px-3 py-2 text-fg-secondary max-w-[28rem] truncate">{m.texto}</td>
-                  <td className="px-1 py-1 whitespace-nowrap">
-                    <button type="button" className="inline-flex items-center justify-center w-8 h-8 rounded-md hover:bg-surface-hover" aria-label={`Editar ${m.titulo}`} onClick={() => setForm(m)}>
+                  <td className="max-w-[28rem] truncate px-3 py-2 text-fg-secondary">{m.texto}</td>
+                  <td className="whitespace-nowrap px-1 py-1">
+                    <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-surface-hover" aria-label={`Editar ${m.titulo}`} onClick={() => setForm(m)}>
                       <Pencil size={15} />
                     </button>
-                    <button type="button" className="inline-flex items-center justify-center w-8 h-8 rounded-md text-danger hover:bg-danger/8" aria-label={`Remover ${m.titulo}`} onClick={() => rodar(() => removerMensagemPadraoAction(m.id), "Mensagem removida.")}>
+                    <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-danger hover:bg-danger/8" aria-label={`Remover ${m.titulo}`} onClick={() => rodar(() => removerMensagemPadraoAction(m.id), "Mensagem removida.")}>
                       <Trash2 size={15} />
                     </button>
                   </td>
@@ -340,130 +369,118 @@ function MensagensPadrao({ mensagens, setores }: { mensagens: Mensagem[]; setore
           </table>
         </div>
       )}
-      <form
-        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          rodar(() => salvarMensagemPadraoAction({ ...form, id: form.id || null }), form.id ? "Mensagem salva." : "Mensagem criada.", () => setForm(vazia));
-        }}
-      >
-        <b className="text-ui">{form.id ? "Editar mensagem padrão" : "Nova mensagem padrão"}</b>
-        <div className="flex flex-wrap gap-3">
-          <label className="flex-[2_1_14rem] flex flex-col gap-1 text-ui font-semibold">
-            Título
-            <Input value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} maxLength={80} />
-          </label>
-          <label className="flex-[1_1_10rem] flex flex-col gap-1 text-ui font-semibold">
-            Para
-            <Select value={form.sectorCode ?? ""} onChange={(e) => setForm({ ...form, sectorCode: e.target.value || null })}>
-              <option value="">Todos os setores</option>
-              {setores.map((s) => (
-                <option key={s.code} value={s.code}>
-                  {s.label}
-                </option>
+
+      <SlideOver open={form !== null} onClose={() => setForm(null)} title={form?.id ? "Editar mensagem padrão" : "Nova mensagem padrão"} width="max-w-lg">
+        {form && (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              rodar(() => salvarMensagemPadraoAction({ ...form, id: form.id || null }), form.id ? "Mensagem salva." : "Mensagem criada.", () => setForm(null));
+            }}
+          >
+            <CampoForm label="Título" htmlFor="atd-msg-titulo" required>
+              <Input id="atd-msg-titulo" value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} maxLength={80} autoFocus />
+            </CampoForm>
+            <CampoForm label="Para" htmlFor="atd-msg-para">
+              <Select id="atd-msg-para" value={form.sectorCode ?? ""} onChange={(e) => setForm({ ...form, sectorCode: e.target.value || null })}>
+                <option value="">Todos os setores</option>
+                {setores.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.label}
+                  </option>
+                ))}
+              </Select>
+            </CampoForm>
+            <CampoForm label="Texto" htmlFor="atd-msg-texto" required>
+              <Textarea id="atd-msg-texto" rows={5} value={form.texto} onChange={(e) => setForm({ ...form, texto: e.target.value })} />
+            </CampoForm>
+            <div className="flex flex-wrap items-center gap-1.5 text-fs-2 text-fg-muted">
+              Inserir:
+              {CAMPOS.map((campo) => (
+                <button key={campo} type="button" className="h-7 rounded-full border border-border-strong px-2 text-fg hover:bg-surface-hover" onClick={() => setForm({ ...form, texto: `${form.texto}${form.texto && !form.texto.endsWith(" ") ? " " : ""}${campo}` })}>
+                  {campo}
+                </button>
               ))}
-            </Select>
-          </label>
-        </div>
-        <label className="flex flex-col gap-1 text-ui font-semibold">
-          Texto
-          <Textarea rows={3} value={form.texto} onChange={(e) => setForm({ ...form, texto: e.target.value })} />
-        </label>
-        <div className="flex flex-wrap items-center gap-1.5 text-micro text-fg-muted">
-          Inserir:
-          {CAMPOS.map((campo) => (
-            <button key={campo} type="button" className="h-7 px-2 rounded-full border border-border-strong text-fg hover:bg-surface-hover" onClick={() => setForm({ ...form, texto: `${form.texto}${form.texto && !form.texto.endsWith(" ") ? " " : ""}${campo}` })}>
-              {campo}
-            </button>
-          ))}
-        </div>
-        <Checkbox id="atd-mensagem-ligada" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} label="Ligada" />
-        <div className="flex justify-end gap-2">
-          {form.id && (
-            <Button variant="ghost" onClick={() => setForm(vazia)}>
-              Cancelar
-            </Button>
-          )}
-          <Button type="submit" loading={ocupado} disabled={!form.titulo.trim() || !form.texto.trim()}>
-            {form.id ? "Salvar mensagem" : "Criar mensagem"}
-          </Button>
-        </div>
-      </form>
-    </Bloco>
+            </div>
+            <Checkbox id="atd-mensagem-ligada" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} label="Ligada" />
+            <PeDoPainel ocupado={ocupado} pronto={!!form.titulo.trim() && !!form.texto.trim()} onCancelar={() => setForm(null)} />
+          </form>
+        )}
+      </SlideOver>
+    </div>
   );
 }
 
+// ─── Modelos da Meta ─────────────────────────────────────────────────────────
+
 function ModelosDaMeta({ modelos }: { modelos: Modelo[] }) {
   const vazio: Modelo = { id: "", rotulo: "", nomeNaMeta: "", idioma: "pt_BR", texto: "", ativo: true };
-  const [form, setForm] = useState<Modelo>(vazio);
+  const [form, setForm] = useState<Modelo | null>(null);
   const { ocupado, rodar } = useAcao();
   return (
-    <Bloco
-      titulo="Modelos da Meta"
-      texto="Usados no “Retomar conversa”, depois de 24 h sem mensagem do cliente. Cadastre igual ao aprovado na Meta; o {{1}} recebe a assinatura de quem manda."
-    >
-      {modelos.length > 0 && (
-        <ul className="flex flex-col rounded-lg border border-border bg-surface overflow-hidden">
+    <div className="flex max-w-3xl flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-card-title font-semibold text-fg">Modelos do “Retomar conversa”</h2>
+        <Button variant="secondary" size="sm" onClick={() => setForm(vazio)}>
+          <Plus size={14} /> Novo modelo
+        </Button>
+      </div>
+      {modelos.length === 0 ? (
+        <p className="text-ui text-fg-muted">Nenhum modelo cadastrado.</p>
+      ) : (
+        <ul className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface">
           {modelos.map((m) => (
-            <li key={m.id} className="flex items-start gap-3 px-3 py-2.5 border-t border-border first:border-t-0">
-              <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+            <li key={m.id} className="flex items-start gap-3 border-t border-border px-3 py-2.5 first:border-t-0">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-ui font-medium">
-                  {m.rotulo} {!m.ativo && <span className="text-fg-muted font-normal">(desligado)</span>}
+                  {m.rotulo} {!m.ativo && <span className="font-normal text-fg-muted">(desligado)</span>}
                 </span>
                 <span className="text-micro text-fg-muted">
                   {m.nomeNaMeta} · {m.idioma}
                 </span>
-                <span className="text-micro text-fg-secondary truncate">{m.texto}</span>
+                <span className="truncate text-micro text-fg-secondary">{m.texto}</span>
               </div>
-              <button type="button" className="inline-flex items-center justify-center w-8 h-8 rounded-md hover:bg-surface-hover" aria-label={"Editar " + m.rotulo} onClick={() => setForm(m)}>
+              <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-surface-hover" aria-label={"Editar " + m.rotulo} onClick={() => setForm(m)}>
                 <Pencil size={15} />
               </button>
-              <button type="button" className="inline-flex items-center justify-center w-8 h-8 rounded-md text-danger hover:bg-danger/8" aria-label={"Remover " + m.rotulo} onClick={() => rodar(() => removerModeloAction(m.id), "Modelo removido.")}>
+              <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-danger hover:bg-danger/8" aria-label={"Remover " + m.rotulo} onClick={() => rodar(() => removerModeloAction(m.id), "Modelo removido.")}>
                 <Trash2 size={15} />
               </button>
             </li>
           ))}
         </ul>
       )}
-      <form
-        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          rodar(() => salvarModeloAction({ ...form, id: form.id || null }), form.id ? "Modelo salvo." : "Modelo cadastrado.", () => setForm(vazio));
-        }}
-      >
-        <b className="text-ui">{form.id ? "Editar modelo" : "Novo modelo"}</b>
-        <div className="flex flex-wrap gap-3">
-          <label className="flex-[2_1_12rem] flex flex-col gap-1 text-ui font-semibold">
-            Nome na tela
-            <Input value={form.rotulo} onChange={(e) => setForm({ ...form, rotulo: e.target.value })} maxLength={80} placeholder="Continuar o atendimento" />
-          </label>
-          <label className="flex-[2_1_12rem] flex flex-col gap-1 text-ui font-semibold">
-            Nome na Meta
-            <Input value={form.nomeNaMeta} onChange={(e) => setForm({ ...form, nomeNaMeta: e.target.value })} maxLength={120} placeholder="retomar_atendimento" />
-          </label>
-          <label className="flex-[1_1_6rem] flex flex-col gap-1 text-ui font-semibold">
-            Idioma
-            <Input value={form.idioma} onChange={(e) => setForm({ ...form, idioma: e.target.value })} maxLength={10} />
-          </label>
-        </div>
-        <label className="flex flex-col gap-1 text-ui font-semibold">
-          Texto aprovado
-          <Textarea rows={3} value={form.texto} onChange={(e) => setForm({ ...form, texto: e.target.value })} placeholder="*{{1}}*&#10;Olá! Ainda precisamos de {{2}} para seguir com o seu atendimento. Pode responder por aqui?" />
-        </label>
-        <Checkbox id="atd-modelo-ligado" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} label="Ligado" />
-        <div className="flex justify-end gap-2">
-          {form.id && (
-            <Button variant="ghost" onClick={() => setForm(vazio)}>
-              Cancelar
-            </Button>
-          )}
-          <Button type="submit" loading={ocupado} disabled={!form.rotulo.trim() || !form.nomeNaMeta.trim() || !form.texto.trim()}>
-            {form.id ? "Salvar modelo" : "Cadastrar modelo"}
-          </Button>
-        </div>
-      </form>
-    </Bloco>
+
+      <SlideOver open={form !== null} onClose={() => setForm(null)} title={form?.id ? "Editar modelo" : "Novo modelo"} width="max-w-lg">
+        {form && (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              rodar(() => salvarModeloAction({ ...form, id: form.id || null }), form.id ? "Modelo salvo." : "Modelo cadastrado.", () => setForm(null));
+            }}
+          >
+            <CampoForm label="Nome na tela" htmlFor="atd-mod-rotulo" required>
+              <Input id="atd-mod-rotulo" value={form.rotulo} onChange={(e) => setForm({ ...form, rotulo: e.target.value })} maxLength={80} placeholder="Continuar o atendimento" autoFocus />
+            </CampoForm>
+            <FieldGrid columns="sm:grid-cols-[minmax(0,1fr)_7rem]">
+              <CampoForm label="Nome na Meta" htmlFor="atd-mod-meta" required>
+                <Input id="atd-mod-meta" value={form.nomeNaMeta} onChange={(e) => setForm({ ...form, nomeNaMeta: e.target.value })} maxLength={120} placeholder="retomar_atendimento" />
+              </CampoForm>
+              <CampoForm label="Idioma" htmlFor="atd-mod-idioma">
+                <Input id="atd-mod-idioma" value={form.idioma} onChange={(e) => setForm({ ...form, idioma: e.target.value })} maxLength={10} />
+              </CampoForm>
+            </FieldGrid>
+            <CampoForm label="Texto aprovado" htmlFor="atd-mod-texto" required dica="Igual ao aprovado na Meta. O {{1}} recebe a assinatura de quem manda.">
+              <Textarea id="atd-mod-texto" rows={5} value={form.texto} onChange={(e) => setForm({ ...form, texto: e.target.value })} placeholder="*{{1}}*&#10;Olá! Ainda precisamos de {{2}} para seguir com o seu atendimento. Pode responder por aqui?" />
+            </CampoForm>
+            <Checkbox id="atd-modelo-ligado" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} label="Ligado" />
+            <PeDoPainel ocupado={ocupado} pronto={!!form.rotulo.trim() && !!form.nomeNaMeta.trim() && !!form.texto.trim()} onCancelar={() => setForm(null)} />
+          </form>
+        )}
+      </SlideOver>
+    </div>
   );
 }
 
@@ -471,8 +488,7 @@ function ModelosDaMeta({ modelos }: { modelos: Modelo[] }) {
 
 /**
  * A lista de quem vê todos os atendimentos (12/11/2026): pessoas ou setores,
- * cada um com o aviso de conversa nova ligado ou não. Vale ao salvar as
- * configurações.
+ * cada um com o aviso de conversa nova ligado ou não. Vale ao salvar a aba.
  */
 function QuemVeTudoNaTela(p: {
   lista: QuemVeTudo[];
@@ -506,7 +522,7 @@ function QuemVeTudoNaTela(p: {
             const nome = q.tipo === "PESSOA" ? (nomeDaPessoa.get(q.id) ?? "Pessoa desativada") : `${nomeDoSetor.get(q.id) ?? q.id} (setor inteiro)`;
             return (
               <li key={`${q.tipo}:${q.id}`} className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-4 py-2.5">
-                <span className="flex-1 min-w-40 text-ui font-semibold text-fg">{nome}</span>
+                <span className="min-w-40 flex-1 text-ui font-semibold text-fg">{nome}</span>
                 <Checkbox
                   id={`atd-vt-aviso-${i}`}
                   checked={q.avisos}
@@ -535,16 +551,9 @@ function QuemVeTudoNaTela(p: {
           <option value="PESSOA">Pessoa</option>
           <option value="SETOR">Setor inteiro</option>
         </Select>
-        <div className="flex-1 min-w-56">
+        <div className="min-w-56 flex-1">
           {tipo === "PESSOA" ? (
-            <SearchableSelect
-              key={`p-${rodada}`}
-              name="atd-vt-pessoa"
-              aria-label="Escolha a pessoa"
-              options={opcoesDePessoas}
-              onChange={setEscolha}
-              placeholder="Digite o nome…"
-            />
+            <SearchableSelect key={`p-${rodada}`} name="atd-vt-pessoa" aria-label="Escolha a pessoa" options={opcoesDePessoas} onChange={setEscolha} placeholder="Digite o nome…" />
           ) : (
             <Select key={`s-${rodada}`} aria-label="Escolha o setor" value={escolha} onChange={(e) => setEscolha(e.target.value)}>
               <option value="">Escolha o setor…</option>

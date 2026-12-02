@@ -80,7 +80,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       "Papéis dos atendentes (em Conversas › Avaliação › “Papéis dos atendentes”): “Recepção” é quem recebe o atendimento antes de passar para o setor — a primeira resposta de alguém que não está marcado assim separa a nota de triagem da de tratativa. “Automação” é a conta que a integração usa para saudação, fora de horário e agradecimento final; sem a marcação, ela vira “quem atendeu”. Vale para as próximas avaliações; o histórico só muda quando a repontuação roda.",
       "Portal do cliente, Ceci: ela só consulta o que o portal já mostra ao cliente, e só das empresas ligadas que estão no acesso dele. Não faz nada sozinha: quando o cliente precisa da equipe, prepara uma solicitação, que ele mesmo revisa e envia. Ligada na matriz, vale também para as filiais; cada cliente faz até 20 perguntas por dia.",
       "Envio com lembrete: se ninguém do cliente abrir o documento no prazo, sai um aviso só — o mesmo e-mail do envio, com o texto de lembrete, e o aviso no portal.",
-      "Aparência do portal: a cor principal vai nos botões, no item aberto do menu, nos links e no cabeçalho das tabelas do portal. O logo, quando ligado, fica no lugar do logo do Connect, também na entrada do portal e no topo dos e-mails ao cliente.",
+      "Aparência do portal: a cor principal vai nos botões, no item aberto do menu, nos links e no cabeçalho das tabelas do portal. O logo troca na câmera da capa, no alto da tela de Dados do escritório (o nome e o CNPJ, no lápis ao lado do nome); quando ligado, fica no lugar do logo do Connect, também na entrada do portal e no topo dos e-mails ao cliente.",
       "Cores das áreas de uso: como no Omie, a cor diz o uso da tela (Finanças, Pessoas, Recrutamento…), não o setor. Aparece no ícone de cada item do menu, no traço do título e no cartão do número; no Connect da equipe, também na linha e na etiqueta do cabeçalho, no título, no botão principal e no cabeçalho das tabelas. Desligado, tudo fica na cor principal. Pessoas, Recrutamento e Escritório só aparecem no Connect da equipe.",
       "“Usar a cor principal também no Connect da equipe”: desligado, a equipe segue no azul do Connect onde a tela não tem área de uso. As cores das áreas valem para a equipe de qualquer jeito.",
       "Integrações › IA: a chave serve a todos os agentes de IA do Connect (triagem de currículo, atendimento do WhatsApp, resumos). Cada escritório usa a própria conta; sem a chave, a IA fica desligada. Os agentes, os tetos e o gasto ficam em “Inteligência artificial”.",
@@ -142,13 +142,14 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
     chave: "geral:sua-conta",
     titulo: "Sua conta",
     caminhos: ["/configuracoes"],
-    resumo: "Sua conta e suas preferências neste workspace: perfil, senha, cor de destaque, avisos e os tokens de acesso para a sua IA.",
+    resumo: "Sua conta neste workspace: foto, nome, tema e cor de destaque, senha e os tokens de acesso para a sua IA.",
     secoes: [
       {
         titulo: "Como mudar o seu perfil",
         passos: [
           "Clique no seu nome, no canto da tela, e escolha “Sua conta”.",
-          "Em “Perfil”, troque o nome ou a foto e clique em “Salvar”.",
+          "Para trocar a foto, clique na câmera, no canto da foto, e escolha a imagem.",
+          "Para trocar o nome, clique no lápis ao lado dele, digite e clique em “Salvar”.",
           "O e-mail de acesso só um administrador muda.",
         ],
       },
@@ -162,6 +163,8 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
+      "O botão “Tema”, ao lado do seu nome, troca o modo (claro, escuro ou o do seu aparelho) e a cor de destaque.",
+      "Os avisos e o som das notificações ficam na Central de notificações; o horário da grade, na própria Agenda.",
       "A cor de destaque muda a cor dos botões, da aba aberta e do item do menu, e o tom da lateral, só para você. As cores das áreas de uso não mudam.",
       "Os tokens de acesso para conectar a sua IA ao Controle interno têm um artigo próprio, “Tokens de acesso e IA”, aberto pelo link da seção.",
     ],
@@ -202,7 +205,8 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
     dicas: [
       "Na barra lateral, abra o grupo “Atendimento” e escolha “Atendimento”; no grupo ficam também Solicitações e Arquivos. O número no grupo soma o que espera você nas três; dentro dele, cada tela mostra o seu.",
       "“Métricas” mostra os atendimentos abertos no período. Os tempos são a mediana: o do meio, que um atendimento esquecido não distorce.",
-      "As configurações do Atendimento valem para o WhatsApp do escritório; o WhatsApp do Recrutamento tem as configurações dele.",
+      "As configurações do Atendimento valem para o WhatsApp do escritório; o WhatsApp do Recrutamento tem as configurações dele. O número em si se conecta na tela de WhatsApp.",
+      "As mensagens automáticas saem com a assinatura escolhida em Configurações › Geral; em branco, saem como “Atendimento 41”.",
       "Com as respostas automáticas desligadas, o Connect não manda nada sozinho: nem boas-vindas, nem fora do horário, nem a confirmação de quem pede para parar. As conversas chegam na triagem do mesmo jeito. Os textos só saem com elas ligadas, e texto vazio não manda nada.",
       "A sugestão de setor da Ceci na triagem não aparece na conversa: fica guardada ao lado do setor que a triagem escolheu, para medir se ela está aprendendo.",
       "O aviso de conversa nova vem desligado para cada pessoa: ligue só para quem precisa saber de cada conversa nova, e salve as configurações para valer.",
