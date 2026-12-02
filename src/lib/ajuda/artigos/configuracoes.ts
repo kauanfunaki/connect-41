@@ -35,11 +35,11 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       {
         titulo: "Como configurar o portal do cliente",
         passos: [
-          "Em “Acessos ao portal”, veja as contas de clientes que entram no portal. Cada conta enxerga as empresas ligadas a ela e, com “incluir filiais”, as filiais delas, inclusive as cadastradas depois. Dá para criar e ligar acessos também na ficha de cada empresa, em “Acesso ao portal”.",
+          "Em “Acessos ao portal”, veja as contas de clientes que entram no portal; a busca acha a conta pelo nome, pelo e-mail ou pela empresa. Cada conta enxerga as empresas ligadas a ela e, com “incluir filiais”, as filiais delas, inclusive as cadastradas depois. Dá para criar e ligar acessos também na ficha de cada empresa, em “Acesso ao portal”.",
           "Uma conta nova nasce sem senha — nem quem cria sabe qual é. O cliente recebe por e-mail o link para definir a dele.",
           "Em “Telas liberadas”, libere cada tela do portal depois de testar. Uma tela bloqueada some do menu, do Início, da ajuda e do tutorial do portal; quem abrir pelo endereço vê “Esta tela ainda não está disponível”. Vale na hora e para todos os clientes; telas novas chegam liberadas, e Início, Minha conta e Ajuda ficam sempre liberadas.",
           "Na aba da Ceci, ligue as empresas em que ela responde ao cliente sobre pendências, contas, processos, notas e solicitações.",
-          "Em “Envios ao cliente”, escolha o lembrete de não lido padrão: o prazo que um envio novo já traz escolhido. Quem envia ainda troca, envio a envio, e os envios que já existem não mudam.",
+          "Em “Acessos ao portal”, embaixo da lista, escolha o “Lembrete padrão dos envios ao cliente”: o prazo de não lido que um envio novo já traz escolhido. Quem envia ainda troca, envio a envio, e os envios que já existem não mudam.",
           "Em “Assuntos das solicitações”, cadastre o que o cliente escolhe ao pedir algo pelo portal: o setor que atende, em quantos dias úteis a equipe responde e se aceita pedido por link público, de quem ainda não é cliente.",
         ],
       },
@@ -63,9 +63,8 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
-      "Modelo de pastas: são as pastas que toda empresa ganha nos Arquivos. Mudar nome ou setor vale na hora para todas; pasta nova chega a cada empresa na próxima vez que alguém abrir os Arquivos dela. Além delas, toda empresa tem “Enviados pelo cliente”, e desligar uma pasta do modelo não tira a pasta de quem já tem.",
-      "“Nasce compartilhada com o cliente”, no modelo de pastas, vale para as empresas que ganharem a pasta daqui em diante; em cada empresa a equipe pode mudar.",
-      "Pasta de rede: o robô do escritório traz para os Arquivos o que a equipe põe na pasta da empresa na rede, nas pastas do modelo (no formato “CNPJ - Nome/Fiscal/2026/arquivo.pdf”). Só entra o que é das empresas ligadas ali.",
+      // Modelo de pastas e pasta de rede foram para o artigo dos Arquivos em
+      // 02/12/2026 (MEL-945), junto com a tela.
       "Feriados: os nacionais entram sozinhos todo ano. Cadastre os estaduais, municipais, pontes e recessos do escritório.",
       "Campos sensíveis: sem concessão explícita, ninguém vê salário, dados bancários, dados médicos e documentos pessoais — nem o administrador. Toda mudança fica na auditoria. O Super Admin (o suporte do Connect) sempre tem acesso e não aparece na matriz.",
       "Plano de contas: é o plano padrão que toda empresa herda, e é o que classifica o lançamento gerado a partir de um documento fiscal. Cada empresa ajusta o dela — categoria própria, o que não usa escondido, outra linha da DRE — em Fornecedores e sacados › Plano de contas.",
@@ -77,16 +76,19 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       "Ordem no menu: só o Super Admin muda, e vale para todos do setor. Uma tela fica sempre no grupo dela, a que veio de outra fica embaixo da tela de origem, e as que se ligarem depois entram no fim do grupo.",
       "Telas do menu Geral: esconder tira a tela do menu, da busca (Ctrl+K) e das telas fixadas, mas não bloqueia — quem tiver o endereço ainda abre. Quem está em mais de um setor vê, em “Todos os setores”, as telas de todos os seus setores juntas; administradores veem ali o padrão do menu.",
       "Usuários: marque só os setores de que a pessoa precisa — todos marcados por padrão deixam a listagem poluída. O bloco “Atendimento” da pessoa diz quem ela é na equipe (e no Chatwoot), o que põe o nome e a foto reais na avaliação das conversas.",
-      "Papéis dos atendentes: “Recepção” é quem recebe o atendimento antes de passar para o setor — a primeira resposta de alguém que não está marcado assim separa a nota de triagem da de tratativa. “Automação” é a conta que a integração usa para saudação, fora de horário e agradecimento final; sem a marcação, ela vira “quem atendeu”. Vale para as próximas avaliações; o histórico só muda quando a repontuação roda.",
+      "Papéis dos atendentes (em Conversas › Avaliação › “Papéis dos atendentes”): “Recepção” é quem recebe o atendimento antes de passar para o setor — a primeira resposta de alguém que não está marcado assim separa a nota de triagem da de tratativa. “Automação” é a conta que a integração usa para saudação, fora de horário e agradecimento final; sem a marcação, ela vira “quem atendeu”. Vale para as próximas avaliações; o histórico só muda quando a repontuação roda.",
       "Portal do cliente, Ceci: ela só consulta o que o portal já mostra ao cliente, e só das empresas ligadas que estão no acesso dele. Não faz nada sozinha: quando o cliente precisa da equipe, prepara uma solicitação, que ele mesmo revisa e envia. Ligada na matriz, vale também para as filiais; cada cliente faz até 20 perguntas por dia.",
       "Envio com lembrete: se ninguém do cliente abrir o documento no prazo, sai um aviso só — o mesmo e-mail do envio, com o texto de lembrete, e o aviso no portal.",
       "Aparência do portal: a cor principal vai nos botões, no item aberto do menu, nos links e no cabeçalho das tabelas do portal. O logo, quando ligado, fica no lugar do logo do Connect, também na entrada do portal e no topo dos e-mails ao cliente.",
       "Cores das áreas de uso: como no Omie, a cor diz o uso da tela (Finanças, Pessoas, Recrutamento…), não o setor. Aparece no ícone de cada item do menu, no traço do título e no cartão do número; no Connect da equipe, também na linha e na etiqueta do cabeçalho, no título, no botão principal e no cabeçalho das tabelas. Desligado, tudo fica na cor principal. Pessoas, Recrutamento e Escritório só aparecem no Connect da equipe.",
       "“Usar a cor principal também no Connect da equipe”: desligado, a equipe segue no azul do Connect onde a tela não tem área de uso. As cores das áreas valem para a equipe de qualquer jeito.",
       "Integrações › IA: a chave serve a todos os agentes de IA do Connect (triagem de currículo, atendimento do WhatsApp, resumos). Cada escritório usa a própria conta; sem a chave, a IA fica desligada. Os agentes, os tetos e o gasto ficam em “Inteligência artificial”.",
-      "Integrações › Chatwoot: o histórico de conversas fica ligado às empresas e pessoas cadastradas, só para leitura por enquanto. As conversas ficam em Conversas, no menu lateral.",
+      // O Chatwoot saiu da tela de Integrações em 02/12/2026 (MEL-945).
+      "Chatwoot: não se configura mais em Integrações. O escritório que já tem a conexão continua vendo o histórico em Conversas, no menu lateral; sem a conexão, Conversas não aparece no menu.",
       "Integrações › reuniões: a conta pessoal do Google Meet ou do Microsoft Teams serve para agendar reuniões direto das atividades do Quadro de tarefas, e vale só para quem conectou.",
       "Integrações › Omie: uma conta para cada empresa cliente do BPO. A App Key e o App Secret ficam no Omie da empresa, em Configurações › Aplicativos — login e senha não servem para a API. “Testar” lê a empresa no Omie e confere o CNPJ. As notas de saída entram no acervo fiscal a cada 30 minutos (ou em “Importar notas”), inclusive as das filiais cadastradas com ela como matriz: cadastre a conta na matriz. As contas a pagar e a receber entram em “Importar contas”, depois da prévia, e daí se atualizam sozinhas a cada 6 horas. Só leitura: nada muda no Omie.",
+      // SPED, Orquestrador e GitHub: só o Super Admin vê os blocos (02/12/2026, MEL-945).
+      "Integrações › Motor SPED, Orquestrador e GitHub: são serviços do próprio Connect, não do escritório, e só o Super Admin (o suporte do Connect) vê esses blocos na tela.",
       "Integrações › GitHub: a autorização pede o escopo “repo”, mas o Connect só faz leituras. Ao trocar a conta, ela precisa ser autorizada de novo; o histórico é preservado.",
       "Integrações › Orquestrador: cadastre uma ou mais chaves para as automações do escritório; cada bot informa seu identificador (slug), e a chave completa só aparece ao gerar ou trocar.",
       "Integrações › Motor SPED: o “Gerar SPED” não usa os tokens — o pedido vai pela fila do Connect, e o agente do motor busca com uma chave do Orquestrador. O token de escrita só libera as ações das telas antigas do motor, como executar e gravar decisões; sem ele, essas telas só consultam.",
@@ -94,7 +96,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       "Chat de IA no canto da tela: aparece para quem tem acesso a alguma IA ligada — a do setor ou a Ajuda do Connect. Cada pessoa faz até 30 perguntas por dia, e as conversas são apagadas 90 dias depois da última mensagem.",
       "Avaliação das respostas do chat: mostra o que as pessoas acharam (útil ou não ajudou). As que não ajudaram aparecem com a pergunta, sem o nome de quem perguntou e sem o resto da conversa; quem marca é avisado disso na hora.",
       "Orquestrador do chat: a Ceci de cada setor reconhece pergunta de outro setor e a passa adiante — para a Ceci daquele setor, se a pessoa tiver acesso, ou como sugestão de transferência. O painel mostra só contagens.",
-      "Campos customizados: são campos a mais nas fichas de empresa e de pessoa, por setor, na ordem em que aparecem. Arraste pela alça para mudar a ordem, ou use as setas com ela selecionada. Tags são reutilizáveis em todos os kanbans do mesmo setor.",
+      "Tags: ficam no Quadro de tarefas de cada setor, no botão “Tags”, para quem coordena o setor. São reutilizáveis em todas as tarefas do mesmo setor.",
     ],
   },
 

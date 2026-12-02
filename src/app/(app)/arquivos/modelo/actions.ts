@@ -12,6 +12,9 @@
 // - desligar: empresa nova não ganha mais; quem já tem continua com a pasta.
 //
 // Não há excluir: as pastas das empresas apontam para o modelo pela chave.
+//
+// 02/12/2026 (MEL-945): vieram de /admin/arquivos com a tela, que passou a
+// abrir pelos Arquivos (/arquivos/modelo). A regra de quem mexe não mudou.
 
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
@@ -42,7 +45,7 @@ async function validar(tenantId: string, dados: Dados): Promise<{ ok: true; nome
 }
 
 function revalidar() {
-  revalidatePath("/admin/arquivos");
+  revalidatePath("/arquivos/modelo");
   revalidatePath("/arquivos", "layout");
 }
 
@@ -151,7 +154,7 @@ export async function definirPastaDeRedeDaEmpresa(companyId: string, ligada: boo
     empresa = await prisma.company.findFirst({ where: { id: companyId, tenantId: ctx.tenantId }, select: { name: true, displayName: true } });
   } catch (err) {
     if ((err as { code?: unknown })?.code === "P2022") return { erro: FALTA_ATUALIZAR_O_BANCO_DA_REDE };
-    console.error("[admin/arquivos] pasta de rede da empresa", err);
+    console.error("[arquivos/modelo] pasta de rede da empresa", err);
     return { erro: "Não foi possível salvar agora. Tente de novo em instantes." };
   }
 
@@ -163,6 +166,6 @@ export async function definirPastaDeRedeDaEmpresa(companyId: string, ligada: boo
     entityId: companyId,
     metadata: { empresa: empresa ? nomeExibicao(empresa) : null },
   });
-  revalidatePath("/admin/arquivos");
+  revalidatePath("/arquivos/modelo");
   return { ok: true };
 }

@@ -131,22 +131,9 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         rota: "/admin/setores",
         acesso: "admin",
       },
-      {
-        chave: "campos",
-        rotulo: "Campos customizados",
-        descricao: "Campos extras por setor e por tipo de cadastro.",
-        href: "/admin/campos",
-        rota: "/admin/campos",
-        acesso: "gestorDeCampos",
-      },
-      {
-        chave: "tags",
-        rotulo: "Tags",
-        descricao: "As etiquetas coloridas das atividades.",
-        href: "/admin/tags",
-        rota: "/admin/tags",
-        acesso: "gestorDeCampos",
-      },
+      // Campos customizados e Tags saíram daqui em 02/12/2026 (MEL-945): os
+      // campos saíram das telas (os dados ficam no banco); as tags abrem pelo
+      // botão "Tags" do Quadro de tarefas de cada setor (/setor/[code]/tags).
     ],
   },
   {
@@ -158,7 +145,9 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
       {
         chave: "portal-acessos",
         rotulo: "Acessos ao portal",
-        descricao: "Quem do cliente entra no portal e quais empresas cada acesso vê.",
+        // 02/12/2026 (MEL-945): o lembrete padrão dos envios virou campo desta
+        // aba — o cartão "Envios ao cliente" saiu, e a descrição diz onde ele está.
+        descricao: "Quem do cliente entra no portal, quais empresas cada acesso vê e o lembrete padrão dos envios.",
         href: "/admin/portal",
         rota: "/admin/portal",
         acesso: "admin",
@@ -173,16 +162,6 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         acesso: "admin",
       },
       {
-        // 23/10/2026: o lembrete de não lido que o envio novo já traz escolhido.
-        chave: "portal-envios",
-        rotulo: "Envios ao cliente",
-        descricao: "O lembrete de não lido que um envio novo de documento já traz escolhido.",
-        href: "/admin/portal?aba=envios",
-        rota: "/admin/portal",
-        aba: "envios",
-        acesso: "admin",
-      },
-      {
         chave: "assuntos",
         rotulo: "Assuntos das solicitações",
         descricao: "O que o cliente escolhe ao pedir algo pelo portal, o setor que atende e o prazo.",
@@ -190,14 +169,8 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         rota: "/admin/assuntos",
         acesso: "admin",
       },
-      {
-        chave: "pastas",
-        rotulo: "Modelo de pastas",
-        descricao: "As pastas que toda empresa ganha nos Arquivos, com o setor de cada uma.",
-        href: "/admin/arquivos",
-        rota: "/admin/arquivos",
-        acesso: "admin",
-      },
+      // O "Modelo de pastas" saiu daqui em 02/12/2026 (MEL-945): abre pelo
+      // botão do cabeçalho dos Arquivos (/arquivos/modelo).
     ],
   },
   {
@@ -276,8 +249,10 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         chave: "integracoes",
         rotulo: "Integrações",
         // O cartão dizia só "Google Meet / Microsoft Teams" (achado de 14/10);
-        // a tela tem Serpro, Omie, Chatwoot, IA e a conta das reuniões.
-        descricao: "Serpro, Omie, Chatwoot, a chave da IA e a conta Google ou Microsoft das reuniões.",
+        // a tela tem Serpro, Omie, IA e a conta das reuniões. O Chatwoot saiu
+        // da tela em 02/12/2026 (MEL-945), e com ele do cartão; o WhatsApp
+        // do escritório entra, que é o canal que ficou.
+        descricao: "Serpro, Omie, WhatsApp do escritório, a chave da IA e a conta Google ou Microsoft das reuniões.",
         descricaoDoGestor: "A conta Google ou Microsoft usada nas reuniões.",
         href: "/admin/integracoes",
         rota: "/admin/integracoes",

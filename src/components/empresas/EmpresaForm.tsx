@@ -3,7 +3,6 @@
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import type { EmpresaState } from "@/app/(app)/empresas/actions";
 import { CompanyStatus } from "@/generated/prisma/enums";
-import { CustomFieldsSection, type CustomFieldInput } from "@/components/shared/CustomFieldsSection";
 import { FormSection } from "@/components/ui/FormSection";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { CampoForm } from "@/components/ui/CampoForm";
@@ -81,7 +80,6 @@ type Props = {
   action: (prev: EmpresaState, form: FormData) => Promise<EmpresaState>;
   cancelHref: string;
   defaultValues?: EmpresaDefaultValues;
-  customFields?: CustomFieldInput[];
   matrizOptions?: Opcao[];
 };
 
@@ -89,7 +87,6 @@ export function EmpresaForm({
   action,
   cancelHref,
   defaultValues,
-  customFields = [],
   matrizOptions = [],
 }: Props) {
   const [state, formAction, isPending] = useActionState(action, null);
@@ -677,7 +674,7 @@ export function EmpresaForm({
               </CampoForm>
             </FieldGrid>
             {/* Onde ficam os responsáveis por setor saiu daqui para o artigo de ajuda (17/11/2026, melhoria-707). */}
-            <CustomFieldsSection fields={customFields} />
+            {/* Sem os campos customizados desde 02/12/2026 (melhoria-945): saíram das telas, e a action não regrava os valores do banco. */}
           </FormSection>
         </div>
 

@@ -136,8 +136,7 @@ const manual = await import("./manuais/actions");
 const fluxos = await import("./fluxos/actions");
 const modelosDeTeste = await import("./testes/templates/actions");
 const testes = await import("./testes/actions");
-const campos = await import("./admin/campos/actions");
-const tags = await import("./admin/tags/actions");
+const tags = await import("./setor/[code]/tags/actions");
 const agenda = await import("./agenda/actions");
 const entrevistas = await import("./vagas/[id]/candidaturas/[candidaturaId]/meeting-actions");
 const pareceres = await import("./vagas/[id]/candidaturas/[candidaturaId]/actions");
@@ -176,7 +175,6 @@ const acoes: [string, () => Promise<unknown>][] = [
   ["Apoio › pasta de fluxos", () => fluxos.excluirPastaDeFluxos("ff1")],
   ["Apoio › fluxo", () => fluxos.excluirFluxo("fd1")],
   ["Apoio › arquivo do fluxo", () => fluxos.excluirAnexoDoFluxo("fa1")],
-  ["Configuração › campo personalizado", () => campos.excluirCampo("cf1")],
   ["Configuração › tag", () => tags.excluirTag("tg1")],
   ["Agenda › reunião avulsa", () => agenda.excluirReuniaoAvulsa("m1")],
   ["Societário › horas do processo", () => horasDoProcesso.apagarHorasDoProcesso("pr1", "te1")],

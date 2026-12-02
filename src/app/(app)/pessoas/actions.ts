@@ -10,7 +10,6 @@ import { getAuthContext } from "@/lib/auth/context";
 import { canWriteEntity } from "@/lib/auth/policy";
 import { scopedPersonWhere } from "@/lib/auth/scope";
 import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
-import { getPersonSectors, getApplicableCustomFields, saveCustomFieldValues } from "@/lib/customFields";
 import { pick, pickDate } from "@/lib/forms";
 import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import { validatePersonForm } from "@/lib/validation/person";
@@ -173,9 +172,8 @@ export async function atualizarPessoa(
     metadata: { name: data.name },
   });
 
-  const personSectors = await getPersonSectors(ctx.tenantId, id);
-  const applicableFields = await getApplicableCustomFields(ctx, "PERSON", id, personSectors);
-  await saveCustomFieldValues(ctx.tenantId, id, applicableFields, form);
+  // Os campos customizados não se gravam mais aqui (02/12/2026, melhoria-945):
+  // saíram do formulário, e regravar com o vazio apagaria os valores do banco.
 
   revalidatePath(`/pessoas/${id}`);
   redirect(endereco("pessoa", existing.number));

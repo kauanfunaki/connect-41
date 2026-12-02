@@ -1,19 +1,25 @@
 "use server";
-import { isPrismaUniqueError } from "@/lib/prismaErrors";
+
+// As tags do setor (02/12/2026, melhoria-945): saíram de Configurações
+// (/admin/tags) para o Quadro de tarefas do setor, onde são usadas. Mesmas
+// regras de antes: cria e edita quem coordena o setor; exclui só o administrador.
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
+import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import { getAuthContext, canManageSector, podeExcluir } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
 
 export type TagState = { error: string } | null;
 
-export async function criarTag(_prev: TagState, form: FormData): Promise<TagState> {
+const telaDasTags = (sectorCode: string) => `/setor/${sectorCode}/tags`;
+
+/** O setor vem da tela (a tag nasce no setor do Quadro aberto), não do formulário. */
+export async function criarTag(sectorCode: string, _prev: TagState, form: FormData): Promise<TagState> {
   const ctx = await getAuthContext();
   if (!ctx.tenantId) return { error: "Não autenticado" };
 
-  const sectorCode = (form.get("sectorCode") as string)?.trim();
   const name = (form.get("name") as string)?.trim();
   const color = (form.get("color") as string)?.trim();
 
@@ -38,8 +44,8 @@ export async function criarTag(_prev: TagState, form: FormData): Promise<TagStat
 
   await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "tag.create", entityType: "Tag", metadata: { sectorCode, name } });
 
-  revalidatePath("/admin/tags");
-  redirect("/admin/tags");
+  revalidatePath(telaDasTags(sectorCode));
+  redirect(telaDasTags(sectorCode));
 }
 
 export async function atualizarTag(_prev: TagState, form: FormData): Promise<TagState> {
@@ -71,8 +77,8 @@ export async function atualizarTag(_prev: TagState, form: FormData): Promise<Tag
 
   await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "tag.update", entityType: "Tag", entityId: id, metadata: { name } });
 
-  revalidatePath("/admin/tags");
-  redirect("/admin/tags");
+  revalidatePath(telaDasTags(existing.sectorCode));
+  redirect(telaDasTags(existing.sectorCode));
 }
 
 export async function excluirTag(id: string): Promise<void> {
@@ -93,5 +99,5 @@ export async function excluirTag(id: string): Promise<void> {
 
   await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "tag.delete", entityType: "Tag", entityId: id, metadata: { name: existing.name } });
 
-  revalidatePath("/admin/tags");
+  revalidatePath(telaDasTags(existing.sectorCode));
 }

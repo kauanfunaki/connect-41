@@ -20,7 +20,7 @@ import {
   editarPastaDoModelo,
   moverPastaDoModelo,
   type ResultadoDoModelo,
-} from "@/app/(app)/admin/arquivos/actions";
+} from "@/app/(app)/arquivos/modelo/actions";
 
 type PastaDoModeloNaTela = {
   id: string;

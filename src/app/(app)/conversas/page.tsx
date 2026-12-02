@@ -4,7 +4,10 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { MessageCircle, Building2, User, Gauge, Settings, ClipboardCheck, PenLine, Timer, Mail, Phone, Headset } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
-import { getAuthContext, isFullAccess, canViewSector, podeExcluir } from "@/lib/auth/context";
+import { getAuthContext, isFullAccess, isFullWrite, canViewSector, podeExcluir } from "@/lib/auth/context";
+import { canWriteEntity } from "@/lib/auth/policy";
+import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
+import { PapeisDosAtendentes } from "@/components/admin/PapeisDosAtendentes";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { scopedChatwootConversationWhere } from "@/lib/auth/scope";
 import { isChatwootConfigured } from "@/lib/chatwoot/connection";
@@ -32,6 +35,8 @@ type SearchParams = {
   de?: string; ate?: string; page?: string; id?: string; view?: string;
   /** O contato aberto no painel (id do vínculo do Chatwoot, ou "sem-contato"). */
   contato?: string;
+  /** "1" abre o painel dos papéis dos atendentes, na Avaliação (02/12/2026). */
+  papeis?: string;
 };
 
 // Visão de auditoria: agrupada por contato, com os atendimentos (janelas de
@@ -57,28 +62,23 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
         <PageHeader title="Conversas" />
         <EmptyState
           icon={<MessageCircle />}
-          title="Chatwoot não configurado"
-          description={
-            isFullAccess(ctx.role)
-              ? "Configure a conexão em Configurações › Integrações para ver o histórico de conversas aqui."
-              : "Peça a um administrador para configurar a integração com o Chatwoot em Integrações."
-          }
-          action={
-            isFullAccess(ctx.role) ? (
-              <Button
-                href="/admin/integracoes?integracao=chatwoot"
-                variant="primary" className="font-medium"
-              >
-                Ir para Integrações
-              </Button>
-            ) : undefined
-          }
+          title="Chatwoot não conectado"
+          // Sem o "Ir para Integrações" (02/12/2026, MEL-945): o bloco do
+          // Chatwoot saiu da tela de Integrações, e o menu já esconde Conversas
+          // de quem não tem a conexão — aqui só chega quem tem o endereço.
+          description="Este escritório não tem conexão com o Chatwoot, então não há histórico de conversas para mostrar."
         />
       </PageContainer>
     );
   }
 
   const view = params.view === "avaliacao" ? "avaliacao" : "lista";
+  // Os papéis dos atendentes (Recepção e Automação) moravam no bloco do
+  // Chatwoot em Integrações, que saiu em 02/12/2026 (MEL-945): vieram para cá,
+  // num painel ao lado da Avaliação, que é quem usa os papéis. Mesmo público de
+  // antes: quem administra o escritório.
+  const podeVerPapeis = isFullWrite(ctx.role);
+  const papeisAbertos = view === "avaliacao" && podeVerPapeis && params.papeis === "1";
 
   return (
     // Na lista, a caixa de conversas ocupa o resto da janela e a página não
@@ -90,15 +90,23 @@ export default async function ConversasPage({ searchParams }: { searchParams: Pr
         title="Conversas"
         action={
           view === "avaliacao" &&
-          isFullAccess(ctx.role) && (
-            // Os papéis dos atendentes ficam na seção do Chatwoot, em
-            // Integrações; quem cada um é na equipe, em Usuários (3A, 20/10).
-            <Button href="/admin/integracoes?integracao=chatwoot" variant="secondary">
+          podeVerPapeis && (
+            // Quem cada um é na equipe continua em Usuários (3A, 20/10).
+            <Button href="/conversas?view=avaliacao&papeis=1" variant="secondary">
               <Settings size={14} /> Papéis dos atendentes
             </Button>
           )
         }
       />
+
+      {papeisAbertos && (
+        <PainelDeCadastro titulo="Papéis dos atendentes" voltarPara="/conversas?view=avaliacao" largo>
+          <p className="text-fs-2 text-fg-muted">
+            “Recepção” é quem recebe o atendimento antes de passar para o setor; “Automação” é a conta que a integração usa para as mensagens automáticas. Vale para as próximas avaliações.
+          </p>
+          <PapeisDosAtendentes tenantId={ctx.tenantId} canEdit={canWriteEntity(ctx)} />
+        </PainelDeCadastro>
+      )}
 
       {/* As duas visões são abas — trocam a tela. Eram abas escritas à mão; agora
           são as `AbasDeLink` do resto do Connect. */}

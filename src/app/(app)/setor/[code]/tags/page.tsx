@@ -1,0 +1,112 @@
+import { notFound } from "next/navigation";
+import { Tag as TagIcon } from "lucide-react";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageContainer } from "@/components/shared/PageContainer";
+import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { AcoesDoItem } from "@/components/admin/AcoesDoItem";
+import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
+import { TagForm } from "@/components/admin/TagForm";
+import { getPrisma } from "@/lib/prisma";
+import { getAuthContext, canManageSector, podeExcluir } from "@/lib/auth/context";
+import { getSectorMaps, sectorLabel } from "@/lib/sectors";
+import { atualizarTag, criarTag, excluirTag } from "./actions";
+
+/**
+ * As tags do setor (02/12/2026, melhoria-945): moravam em Configurações ›
+ * Setores e módulos › Tags (/admin/tags), longe de onde são usadas — nos
+ * cartões do Quadro de tarefas e no banco de talentos do Recrutamento. Agora
+ * abrem pelo botão "Tags" do Quadro de tarefas do setor, ao lado de "Abertura
+ * automática", com a mesma regra de antes: quem coordena o setor cria e edita;
+ * excluir é só do administrador. Criar e editar no painel ao lado (2B, 20/10).
+ */
+export default async function TagsDoSetorPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ code: string }>;
+  searchParams: Promise<{ novo?: string; editar?: string }>;
+}) {
+  const [{ code }, { novo, editar }] = await Promise.all([params, searchParams]);
+  const ctx = await getAuthContext();
+  if (!canManageSector(ctx, code)) notFound();
+
+  const [{ labels }, tags] = await Promise.all([
+    getSectorMaps(ctx.tenantId),
+    getPrisma().tag.findMany({
+      where: { tenantId: ctx.tenantId, sectorCode: code },
+      orderBy: { name: "asc" },
+    }),
+  ]);
+
+  const setor = sectorLabel(labels, code);
+  const aqui = `/setor/${code}/tags`;
+  const emEdicao = editar ? tags.find((t) => t.id === editar) : undefined;
+
+  return (
+    <PageContainer>
+      <Breadcrumb className="mb-1!" items={[{ label: `Quadro de tarefas · ${setor}`, href: `/setor/${code}` }, { label: "Tags" }]} />
+      <PageHeader
+        title="Tags"
+        subtitle={`As etiquetas coloridas das tarefas de ${setor}: ${tags.length} tag${tags.length !== 1 ? "s" : ""} cadastrada${tags.length !== 1 ? "s" : ""}.`}
+        action={
+          <Button href={`${aqui}?novo=1`} variant="primary" className="font-medium">
+            + Nova tag
+          </Button>
+        }
+      />
+      {tags.length === 0 ? (
+        <Card>
+          {/* Sem repetir o "+ Nova tag": ele mora no cabeçalho, e o texto diz onde (P19, 15/10/2026). */}
+          <EmptyState
+            icon={<TagIcon />}
+            title="Nenhuma tag cadastrada"
+            description="Use “+ Nova tag”, no alto da tela, para cadastrar tags reutilizáveis que marcam as tarefas do setor."
+          />
+        </Card>
+      ) : (
+        <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] divide-y divide-border">
+          {tags.map((t) => (
+            <div key={t.id} className={`flex items-center justify-between gap-3 px-4 py-2.5 ${t.id === emEdicao?.id ? "bg-surface-hover" : ""}`}>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: t.color }} />
+                <p className="text-fs-3 text-fg">{t.name}</p>
+              </div>
+              {/* Editar é botão e Excluir vai no "⋯" (polimento de 30/09). */}
+              <AcoesDoItem
+                editar={`${aqui}?editar=${t.id}`}
+                excluir={
+                  podeExcluir(ctx)
+                    ? {
+                        action: excluirTag.bind(null, t.id),
+                        titulo: `Excluir a tag "${t.name}"?`,
+                        descricao: "Ela sai de todas as tarefas e cadastros em que estiver marcada.",
+                      }
+                    : undefined
+                }
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {novo === "1" && (
+        <PainelDeCadastro titulo="Nova tag" voltarPara={aqui}>
+          <TagForm action={criarTag.bind(null, code)} cancelHref={aqui} />
+        </PainelDeCadastro>
+      )}
+      {emEdicao && (
+        <PainelDeCadastro titulo="Editar tag" voltarPara={aqui}>
+          <TagForm
+            key={emEdicao.id}
+            action={atualizarTag}
+            cancelHref={aqui}
+            defaultValues={{ id: emEdicao.id, name: emEdicao.name, color: emEdicao.color }}
+          />
+        </PainelDeCadastro>
+      )}
+    </PageContainer>
+  );
+}

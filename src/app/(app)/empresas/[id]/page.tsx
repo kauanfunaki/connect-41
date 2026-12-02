@@ -6,7 +6,6 @@ import { abrirPeloEndereco } from "@/lib/enderecoCurtoServidor";
 import { adicionarServico, atribuirResponsavelServico } from "../actions";
 import { getAuthContext, canWrite, isFullWrite, canManageSector, podeExcluir } from "@/lib/auth/context";
 import { scopedCompanyWhere } from "@/lib/auth/scope";
-import { getCompanySectors, getApplicableCustomFields } from "@/lib/customFields";
 import { getSectorMaps, getAllSectors } from "@/lib/sectors";
 import { getSectorUsers } from "@/lib/sectorUsers";
 import { listDocuments } from "@/lib/documents";
@@ -119,8 +118,7 @@ export default async function EmpresaPage({
   // O que o Serpro disse da empresa (Fase 1, 20/10/2026): com a conexão de produção salva.
   const receita = serpro?.ambiente === "producao" ? await receitaDaEmpresa(ctx.tenantId, company.id) : null;
 
-  const [companySectors, sectorMaps, documents, pipelineItems, activities] = await Promise.all([
-    getCompanySectors(ctx.tenantId, id),
+  const [sectorMaps, documents, pipelineItems, activities] = await Promise.all([
     getSectorMaps(ctx.tenantId),
     // Com os Arquivos ligados, a aba Documentos sai da ficha (09/10/2026): os
     // documentos antigos aparecem em Arquivos › "Do Connect".
@@ -137,8 +135,6 @@ export default async function EmpresaPage({
       include: { user: { select: { name: true } }, pipelineItem: { include: { pipeline: { select: { name: true } } } } },
     }),
   ]);
-
-  const customFields = await getApplicableCustomFields(ctx, "COMPANY", id, companySectors);
 
   // Acesso ao portal (14/10/2026): quem entra no portal e vê esta empresa. Só
   // para quem administra o portal — a mesma régua de Administração › Portal
@@ -236,7 +232,7 @@ export default async function EmpresaPage({
         overview={
           <div className="space-y-4">
             <AiCompanySummary action={gerarResumoEmpresa.bind(null, company.id)} />
-            <CompanyOverviewSection company={company} customFields={customFields} />
+            <CompanyOverviewSection company={company} />
             {/* Um cartão só para a Receita (16/11/2026, melhoria-715): a autorização
                 e o que vem do Serpro, cada parte com o próprio portão. */}
             {(autorizacao || receita) && (
