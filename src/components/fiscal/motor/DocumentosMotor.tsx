@@ -1,6 +1,7 @@
 import { AlertTriangle, FileWarning, Inbox, ShieldAlert } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { Selo } from "@/components/ui/Selo";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
@@ -42,8 +43,8 @@ export async function AcervoMotor({ tela, params }: { tela: TelaDoMotor; params:
   if (acervo.erro !== null) return <ErroDaLeitura falha={acervo} hrefDeNovo={hrefComParams(CAMINHO, params)} />;
   const a = acervo.dados;
   return <div className="space-y-4">
-    <Aviso tom="neutro">Documentos que a sincronização com o SPED já trouxe para o Connect. Os rejeitados na importação não entram no acervo: ficam na quarentena, na aba Importações. CT-e continua na consulta ao vivo.</Aviso>
-    <CascoDaTabela contagem={contarItens(a.total, "documento", "documentos", a.totalLimitado)} filtros={<FiltrosDaTela naBarra campos={FILTROS_DO_ACERVO} />} acoes={abreNoAcervo && <Button variant="secondary" href={hrefAcervo}>Abrir no acervo</Button>}>
+    {/* Menos texto (MEL-979): o que entra no acervo foi para o "?" da barra. */}
+    <CascoDaTabela contagem={contarItens(a.total, "documento", "documentos", a.totalLimitado)} fora={<BotaoDaDica rotulo="o acervo" dica="Os documentos que a sincronização com o SPED já trouxe para o Connect. Os rejeitados na importação ficam na quarentena, na aba Importações. CT-e continua na consulta ao vivo." />} filtros={<FiltrosDaTela naBarra campos={FILTROS_DO_ACERVO} />} acoes={abreNoAcervo && <Button variant="secondary" href={hrefAcervo}>Abrir no acervo</Button>}>
       <TabelaFiscal vazio="Nenhum documento neste filtro." descricaoVazio={`Competência ${contexto.competencia} · ${estabelecimento.companyNome}.`} colunas={["Número", "Tipo", "Sentido", "Participante", "Emissão", "Valor", "XML", ...(abreNoAcervo ? ["Ações"] : [])]} linhas={a.linhas.map((d) => ({ id: d.id, celulas: [
         d.numero,
         d.tipo,

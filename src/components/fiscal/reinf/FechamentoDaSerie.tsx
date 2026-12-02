@@ -60,7 +60,7 @@ function Formulario({ companyId, competencia, serie, eventos, fechamento, hoje, 
       <input type="hidden" name="serie" value={serie} />
       <p className="text-fs-2 text-fg-secondary">
         Depois de transmitir os eventos ({ROTULO_DA_SERIE[serie].eventos}) e o {ROTULO_DA_SERIE[serie].fechamento} no programa da Reinf, registre aqui o recibo
-        que a Receita devolveu. O Connect guarda a apuração deste momento e avisa se as notas mudarem depois.
+        que a Receita devolveu.
       </p>
       <FieldGrid>
         <CampoForm label="Recibo do fechamento" htmlFor="reinf-recibo" required>

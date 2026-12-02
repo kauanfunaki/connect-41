@@ -32,7 +32,7 @@ export function TrocarCategoria({ inicial, categorias, salvando, erro, onSalvar,
     <Modal open onClose={() => { if (!salvando) onFechar(); }} title="Trocar categoria" maxWidth="max-w-lg">
       <form onSubmit={(e) => { e.preventDefault(); if (mudou) onSalvar(dados.categoryId); }} className="space-y-4">
         <p className="text-ui text-fg-secondary">
-          Só a categoria muda; o resto do chamado fica como está. A troca fica no histórico do chamado e na Auditoria.
+          A troca fica no histórico do chamado e na Auditoria.
         </p>
         <fieldset disabled={salvando}>
           <CategoriaDoChamado dados={dados} onChange={setDados} categorias={categorias} />

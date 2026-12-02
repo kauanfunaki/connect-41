@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight, CircleAlert, CircleCheck, FileText, Scale, Wallet } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
@@ -53,8 +54,10 @@ export async function FechamentoDoSped({ tela, params }: { tela: TelaDoSped; par
   } : undefined;
 
   return <div className="space-y-6">
-    <p className="text-ui text-fg-secondary">
-      Fechamento de <strong className="text-fg">{mesPorExtenso(tela.competencia)}</strong> da base inteira (raiz {raiz}: matriz e filiais), como no motor. Valor sem número é “não levantado”, não zero.
+    {/* Menos texto (MEL-979): como ler o valor sem número foi para o "?". */}
+    <p className="flex flex-wrap items-center gap-x-1 text-ui text-fg-secondary">
+      <span>Fechamento de <strong className="text-fg">{mesPorExtenso(tela.competencia)}</strong> · raiz {raiz} (matriz e filiais)</span>
+      <BotaoDaDica rotulo="valor sem número" dica="Valor sem número é “não levantado”, não zero." />
     </p>
     {escrita.visivel && escrita.motivo && <Aviso tom="neutro">{escrita.motivo}</Aviso>}
 

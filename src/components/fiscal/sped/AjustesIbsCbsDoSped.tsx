@@ -1,6 +1,7 @@
 "use client";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { reaisExatos, somar } from "@/lib/fiscal/sped/local/dominio";
 import type { AjusteIbsCbs } from "@/lib/fiscal/sped/local/calculo";
 import { FINALIDADE_LABEL, chaveFormatada } from "@/lib/fiscal/finalidade";
@@ -27,9 +28,11 @@ export function AjustesIbsCbsDoSped({ ajustes, onAbrir }: { ajustes: AjusteIbsCb
     // No celular, só a contagem: a linha não cabe os dois valores, e eles estão na tabela.
     resumo={<span className="tnum">{contagem}<span className="hidden sm:inline"> · IBS {reaisExatos(ibs)} · CBS {reaisExatos(cbs)}</span></span>}
     className="bg-surface"
+    // Menos texto (MEL-979): por que ficam à parte foi para o "?" do cabeçalho.
+    acao={<BotaoDaDica rotulo="estas notas" dica="Ajustam só o IBS e a CBS da nota referenciada. Ficam fora do faturamento acima e da apuração de ICMS, IPI, PIS e COFINS, e não viram conta a pagar nem a receber." />}
+    espacoDaAcao="pr-12"
   >
     <div className="space-y-3 pb-1">
-      <p className="text-ui text-fg-secondary">Ajustam só o IBS e a CBS da nota referenciada. Ficam fora do faturamento acima e da apuração de ICMS, IPI, PIS e COFINS, e não viram conta a pagar nem a receber.</p>
       <div className="c41-tabela overflow-x-auto rounded-lg border border-border bg-surface">
         <table className="w-full">
           <thead><tr>{["Nota", "Finalidade", "Motivo", "Valor", "IBS", "CBS", "Notas referenciadas", ""].map((c, i) => <th key={i} scope="col" className="px-3">{c}</th>)}</tr></thead>

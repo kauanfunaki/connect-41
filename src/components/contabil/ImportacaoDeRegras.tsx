@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { Aviso } from "@/components/ui/Aviso";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { useToast } from "@/components/ui/Toast";
 import { TabelaContabil } from "./TabelaContabil";
 import { importarRegras } from "@/app/(app)/sped-contabil/actions";
@@ -26,7 +27,8 @@ export function ImportacaoDeRegras({ empresaId, fechar }: { empresaId: string; f
     if ("previa" in r) { setPrevia(r.previa); setErro(""); if (r.aplicada) { toast.success(r.mensagem); router.refresh(); fechar(); } }
   });
   return <SlideOver open onClose={() => { if (!pendente) fechar(); }} title="Importar regras" width="max-w-3xl"><div className="space-y-4">
-    <p className="text-label text-fg-secondary">CSV ou XLSX, até 5 MB e 5.000 linhas. Use o arquivo de regras ou de pendências exportado aqui. Reenviar atualiza fornecedor + CFOP; linhas ainda sem contas são ignoradas.</p>
+    {/* Menos texto (MEL-979): fica o limite do arquivo; o resto foi para o "?". */}
+    <p className="flex items-center gap-1 text-label text-fg-secondary">CSV ou XLSX, até 5 MB e 5.000 linhas.<BotaoDaDica rotulo="a planilha de regras" dica="Use o arquivo de regras ou de pendências exportado aqui. Reenviar atualiza fornecedor + CFOP; linhas ainda sem contas são ignoradas." /></p>
     <label className="grid gap-2 text-label text-fg-secondary">Planilha de regras<input ref={arquivo} type="file" accept=".csv,.xlsx" disabled={pendente} onChange={() => { setPrevia(null); setErro(""); }} /></label>
     <Button variant="secondary" loading={pendente} onClick={() => enviar(false)}>Conferir arquivo</Button>
     {erro && <Aviso tom="perigo">{erro}</Aviso>}

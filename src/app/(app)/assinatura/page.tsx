@@ -41,10 +41,8 @@ export default async function AssinaturaPage() {
 
   return (
     <PageContainer>
-      <PageHeader
-        title="Minha assinatura"
-        subtitle="Plano contratado e uso atual."
-      />
+      {/* Menos texto (MEL-979): o subtítulo repetia o que os cartões abaixo mostram. */}
+      <PageHeader title="Minha assinatura" />
 
       {!subscription ? (
         <Card>

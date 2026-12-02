@@ -2,6 +2,7 @@ import { TabelaContabilDoMotor } from "@/components/contabil/TabelaContabil";
 import { Suspense } from "react";
 import { FileText, Receipt, Wallet } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
@@ -48,7 +49,7 @@ export async function FechamentoMotor({ tela, params }: { tela: TelaDoMotor; par
   const filtros: CampoDeFiltro[] = [{ chave: "periodo", rotulo: "Período", vazioLabel: `Competência do recorte (${contexto.competencia})`, sempreVisivel: true, opcoes: [...anos.map((a) => ({ value: a, label: `Ano de ${a}` })), ...comps.map((c) => ({ value: c, label: c }))] }];
   return <div className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-ui text-fg-secondary">Fechamento de <strong className="text-fg">{d.periodo.length === 4 ? `todo o ano de ${d.periodo}` : d.periodo}</strong>. Valor nulo é “não levantado”, não zero.</p>
+      <p className="flex flex-wrap items-center gap-x-1 text-ui text-fg-secondary"><span>Fechamento de <strong className="text-fg">{d.periodo.length === 4 ? `todo o ano de ${d.periodo}` : d.periodo}</strong></span><BotaoDaDica rotulo="valor nulo" dica="Valor nulo é “não levantado”, não zero." /></p>
       <FiltrosDaTela campos={filtros} />
     </div>
     {d.competencias.erro !== null && <ErroDaLeitura falha={d.competencias} hrefDeNovo={aqui()} />}

@@ -246,6 +246,9 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
       "A conta escolhida para um fornecedor sem CPF/CNPJ vale para todo pagamento com esse nome (sem acento, pontuação e LTDA/S.A. no fim).",
       "O crédito padrão de uma categoria só vale quando o fornecedor não tem conta pelo CPF/CNPJ, pelo nome ou no plano.",
       "No SPED Contribuições, as decisões e os parâmetros são os mesmos usados pelo Fiscal, e as alterações ficam registradas na auditoria.",
+      "Em “Documentos lidos” fica só o que precisa de gente: leitura que não fechou, documento sem texto, possível duplicata e o que já foi decidido. O que a leitura deu como certo entra direto.",
+      "A sugestão de débito por CFOP preenche o débito ao cadastrar uma regra; o lançamento continua exigindo a confirmação da regra de fornecedor.",
+      "Em “Importar regras”, use o arquivo de regras ou de pendências exportado na própria tela. Reenviar atualiza fornecedor + CFOP, e as linhas ainda sem contas são ignoradas.",
     ],
   },
 ];

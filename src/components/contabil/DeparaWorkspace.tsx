@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Selo } from "@/components/ui/Selo";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { Aviso } from "@/components/ui/Aviso";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { ConfiguracaoDoContabil } from "./ConfiguracaoDoContabil";
@@ -49,7 +50,6 @@ export function DeparaWorkspace({ painel: p, empresaId, mes, secao, filtros: f, 
   return <div className="space-y-4 min-w-0">
     {daMatriz && <p className="text-helper text-fg-secondary">Regras, plano e contas compartilhados com a matriz: {daMatriz}.</p>}
     {secao === "visao" && <>
-      <p className="text-label text-fg-secondary">Resumo das entradas e dos lançamentos da empresa no período.</p>
       <dl className="grid grid-cols-2 xl:grid-cols-4 gap-4 border-y border-border py-4">{[["Notas de entrada", String(p.conferencia.entradas)], ["Prontas", String(p.conferencia.lancadas)], ["Pendentes", String(p.conferencia.pendentes)], ["Fora dos lançamentos", String(p.conferencia.fora)]].map(([nome, v]) => <div key={nome}><dt className="text-helper text-fg-secondary">{nome}</dt><dd className="mt-1 text-xl tabular-nums font-semibold">{v}</dd></div>)}</dl>
       <div className="grid gap-4 sm:grid-cols-2 text-label"><div><p className="text-fg-secondary">Valor das entradas</p><p className="font-semibold tabular-nums mt-1">{moeda(p.conferencia.centavos)}</p></div><div><p className="text-fg-secondary">De-para e plano</p><p className="mt-1">{p.regras.length} regras · {p.configuracao.contasNoPlano} contas</p></div></div>
       {!p.entradas.length && <Aviso tom="info">Este mês ainda não tem notas de entrada. Você pode cadastrar regras e configurar o plano de contas.</Aviso>}
@@ -100,8 +100,8 @@ function CfopContas({ painel, empresaId, podeAgir, permiteExcluir, fechar }: { p
     const r = await salvarCfopConta({ empresa: empresaId, ...c, remover });
     if (!r.ok) { setErro(r.erro); return; } setErro(""); toast.success(r.mensagem); router.refresh();
   });
-  return <SlideOver open onClose={fechar} title="Sugestão de débito por CFOP" width="max-w-2xl"><div className="space-y-4"><p className="text-label text-fg-secondary">Preenche o débito ao cadastrar uma regra. O lançamento exige a confirmação da regra de fornecedor.</p>
-    {podeAgir && <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); salvar({ cfop, contaDebito, observacao }); }}><label className="grid gap-1 text-label">CFOP<Input value={cfop} maxLength={4} onChange={(e) => setCfop(e.target.value.replace(/\D/g, ""))} /></label><CampoConta nome="Conta de débito" valor={contaDebito} mudar={setConta} contas={painel.contas} /><label className="grid gap-1 text-label">Observação<Input value={observacao} maxLength={500} onChange={(e) => setObs(e.target.value)} /></label><Button type="submit" size="sm" loading={pendente}>Salvar CFOP</Button></form>}
+  return <SlideOver open onClose={fechar} title="Sugestão de débito por CFOP" width="max-w-2xl"><div className="space-y-4">
+    {podeAgir && <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); salvar({ cfop, contaDebito, observacao }); }}><label className="grid gap-1 text-label">CFOP<Input value={cfop} maxLength={4} onChange={(e) => setCfop(e.target.value.replace(/\D/g, ""))} /></label><CampoConta nome="Conta de débito" valor={contaDebito} mudar={setConta} contas={painel.contas} /><label className="grid gap-1 text-label">Observação<Input value={observacao} maxLength={500} onChange={(e) => setObs(e.target.value)} /></label><div className="flex items-center gap-1"><Button type="submit" size="sm" loading={pendente}>Salvar CFOP</Button><BotaoDaDica rotulo="a sugestão por CFOP" dica="Preenche o débito ao cadastrar uma regra. O lançamento continua exigindo a confirmação da regra de fornecedor." /></div></form>}
     {erro && <Aviso tom="perigo">{erro}</Aviso>}
     <TabelaContabil local pesquisar colunas={["CFOP", "Débito", "Observação", ""]} linhas={painel.cfopContas.map((c) => ({ id: c.id, celulas: [c.cfop, c.contaDebito, c.observacao, podeAgir && <span key="acoes" className="flex gap-1"><Button size="xs" variant="secondary" onClick={() => { setCfop(c.cfop); setConta(c.contaDebito); setObs(c.observacao); }}>Editar</Button>{permiteExcluir && <Button size="xs" variant="ghost" disabled={pendente} onClick={() => salvar(c, true)}>Remover</Button>}</span>] }))} />
   </div></SlideOver>;

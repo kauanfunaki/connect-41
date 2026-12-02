@@ -29,11 +29,12 @@ export default async function AreaPage({ params }: { params: Promise<{ area: str
     telasDoGeralDaPessoa(ctx),
   ]);
   const blocos = telasDaArea(area, semTelasDoGeralOcultas(modulos, telasDoGeral), (setor) => canViewSector(ctx, setor));
-  const { rotulo, telas } = GRUPOS[area];
+  const { rotulo } = GRUPOS[area];
 
   return (
     <PageContainer>
-      <PageHeader title={rotulo} subtitle={`As telas de ${rotulo} que você abre, de todos os seus setores. ${telas}`} />
+      {/* Menos texto (MEL-979): o subtítulo listava as telas que os blocos abaixo já mostram. */}
+      <PageHeader title={rotulo} />
       {blocos.length === 0 ? (
         <Card>
           <EmptyState

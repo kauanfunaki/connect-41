@@ -1202,6 +1202,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Marcar e atualizar é de quem atua no setor Fiscal; os demais só consultam.",
       "A autorização é o que o Serpro confere antes de cada consulta ou guia em nome do cliente.",
       "Em “Todos os serviços” entram também os serviços que a Receita criar depois. Desmarque só quando o cliente escolheu alguns.",
+      "“Conferir no Serpro” pergunta ao Serpro, cliente por cliente, se o escritório tem a autorização de acesso, e atualiza a lista com o que voltar.",
       "“Caixa Postal da Receita” traz as mensagens da Receita pelo Serpro; a lista se atualiza sozinha quando o Serpro avisa de mensagem nova. Abrir uma mensagem dá ciência da intimação, e o prazo começa a contar.",
       "“Consumo do Serpro” mostra as chamadas cobradas do mês e o custo estimado pela tabela da Loja do Serpro. A fatura que vale é a do Serpro.",
       "“Guias do mês” lista as guias emitidas pelo Connect que vencem no mês, e onde cada uma está: emitida, enviada, aberta pelo cliente, paga ou vencida.",
@@ -1322,6 +1323,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "O destino é a única decisão do escritório sobre o documento: a origem e a situação vêm de fora.",
       "O XML é a fonte. Corrigir em “Corrigir documento” faz o acervo divergir dele, e a mudança fica registrada na auditoria. Documento que já virou lançamento só se corrige depois do estorno.",
       "Nota cancelada depois de lançada aparece com aviso na ficha, e o estorno no financeiro é manual.",
+      "Na Reinf, o recibo do fechamento é registrado depois de transmitir os eventos no programa da Reinf. O Connect guarda a apuração daquele momento e avisa se as notas mudarem depois.",
     ],
   },
 
@@ -1391,6 +1393,10 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     dicas: [
       "A classificação e a apuração são lidas do arquivo que o motor gera: depois de decidir, gere de novo para o arquivo levar as decisões.",
       "Os dados da empresa no perfil vêm do cadastro da empresa. Sem contabilista no cadastro, vale o padrão do escritório.",
+      "“Gerar SPED” usa as decisões gravadas até aquele momento (classificação, créditos e ajustes) e guarda uma nova versão do arquivo.",
+      "No fechamento, valor sem número é “não levantado”, não zero.",
+      "As notas de crédito e de débito da reforma (IBS/CBS) aparecem num bloco à parte no faturamento: ajustam só o IBS e a CBS da nota referenciada, ficam fora do faturamento e da apuração de ICMS, IPI, PIS e COFINS, e não viram conta a pagar nem a receber.",
+      "Na importação de documentos, CSV e Excel seguem o modelo do Connect (“Baixar modelo”), e PDF fica como anexo para conferência.",
     ],
   },
 
@@ -1438,6 +1444,8 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Ao “Simular uma linha”, o valor digitado entra na prévia como simulado. Apagar a simulação volta a linha a “não levantado”, que não é zero.",
       "Em “Empresas no motor”, os estabelecimentos se ligam às empresas do escritório pelo CNPJ. Editar o cadastro vai para os registros 0000, 0005 e 0100 dos próximos SPEDs e deixa os já gerados defasados; CNPJ, UF e situação só mudam no painel do motor.",
       "Para tentar de novo os CT-e com erro de extração, peça a execução “erros” em “Executar”. A lista de NFS-e está no acervo; em “Documentos e importações” aparece só o que chegou sem XML.",
+      "O acervo do motor mostra os documentos que a sincronização com o SPED já trouxe para o Connect. Os rejeitados na importação não entram: ficam na quarentena, na aba Importações. O CT-e continua na consulta ao vivo.",
+      "No fechamento de Contribuições, valor nulo é “não levantado”, não zero.",
     ],
   },
 
@@ -1562,6 +1570,11 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
           "Se a empresa não tem pasta na rede de propósito, marque como sem pasta: ela sai da auditoria de contratos e aditivos.",
         ],
       },
+    ],
+    dicas: [
+      "Em “Conferir valor”, abra o documento na pasta, confira e confirme (ou corrija). Depois de confirmado, o valor vale mesmo que a leitura mude.",
+      "Ao usar o valor do Acessórias, se chegar documento novo com outro valor, a empresa ganha um alerta. Para desfazer, abra a empresa e use “Remover e voltar ao valor lido”.",
+      "Ao atualizar o honorário no Acessórias, o Connect lê a ficha da empresa lá antes e depois do envio. Se outro campo mudar, os envios travam até alguém conferir. O limite da API do Acessórias dá cerca de 2 segundos por empresa.",
     ],
   },
 ];

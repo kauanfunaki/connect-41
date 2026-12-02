@@ -6,6 +6,7 @@ import { Play } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { Card } from "@/components/ui/Card";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -64,8 +65,11 @@ export function GerarArquivo({ raiz, estabelecimentoId, competencia, nomeDoMes, 
   return <Card className="p-5">
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0 max-w-xl">
-        <h2 className="text-card-title font-semibold text-fg">{jaTemArquivo ? `Gerar de novo o arquivo de ${nomeDoMes}` : `Gerar o arquivo de ${nomeDoMes}`}</h2>
-        <p className="mt-1 text-ui text-fg-secondary">O motor SPED gera com as decisões gravadas até agora (classificação, créditos e ajustes) e guarda uma nova versão. Acompanhe o andamento aqui mesmo.</p>
+        {/* Menos texto (MEL-979): como a geração funciona foi para o "?" do título. */}
+        <div className="flex items-center gap-1">
+          <h2 className="text-card-title font-semibold text-fg">{jaTemArquivo ? `Gerar de novo o arquivo de ${nomeDoMes}` : `Gerar o arquivo de ${nomeDoMes}`}</h2>
+          <BotaoDaDica rotulo="a geração" dica="O motor SPED gera com as decisões gravadas até agora (classificação, créditos e ajustes) e guarda uma nova versão. O andamento aparece nesta tela." />
+        </div>
       </div>
       <SegmentedControl<"0" | "1"> label="Tipo do arquivo" active={tipo} onChange={setTipo}
         items={[{ key: "0", label: "Original" }, { key: "1", label: "Substituto", title: "Retificação de um arquivo já entregue." }]} />
