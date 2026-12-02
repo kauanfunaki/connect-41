@@ -405,7 +405,7 @@ export async function enviarTesteDoAvisoPorEmail(): Promise<ResultadoDoTesteDoAv
   if (erro || !ctx?.tenantId) return { error: erro ?? "Não autenticado" };
   const r = await enviarTesteDoAviso(ctx.tenantId);
   if ("erro" in r) return { error: r.erro };
-  if (r.semSmtp) return { error: "O escritório não tem SMTP configurado. Um administrador configura o SMTP em Configurações › Empresa." };
+  if (r.semSmtp) return { error: "O escritório não tem SMTP configurado. Um administrador configura o SMTP em Configurações › Integrações." };
   await logAudit({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
@@ -414,7 +414,7 @@ export async function enviarTesteDoAvisoPorEmail(): Promise<ResultadoDoTesteDoAv
     entityId: ctx.tenantId,
     metadata: { itens: r.itens, enviados: r.enviados, falhas: r.falhas },
   });
-  if (r.enviados === 0) return { error: "O e-mail não saiu para nenhum endereço. Confira o SMTP em Configurações › Empresa." };
+  if (r.enviados === 0) return { error: "O e-mail não saiu para nenhum endereço. Confira o SMTP em Configurações › Integrações." };
   const itens = r.itens === 1 ? "1 documento" : `${r.itens} documentos`;
   const para = r.enviados === 1 ? "1 endereço" : `${r.enviados} endereços`;
   return { ok: true, texto: `Teste enviado para ${para}, com ${itens}.${r.falhas > 0 ? ` ${r.falhas} não saiu.` : ""}` };

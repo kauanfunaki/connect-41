@@ -672,8 +672,8 @@ describe("Atendimento no Geral", () => {
   });
 });
 
-// Organizar menu (05/11/2026): a ordem do super admin vale no menu, e o link
-// "Organizar menu" aparece só para ele.
+// Organizar menu (05/11/2026): a ordem do super admin vale no menu. Desde
+// 02/12/2026 (melhoria-944) ela se escolhe só em Admin › Setores e módulos.
 describe("a ordem do menu escolhida", () => {
   const SOCIETARIO = { code: "societario", label: "Societário", color: "#D44A3C" };
   const soc = [
@@ -692,16 +692,11 @@ describe("a ordem do menu escolhida", () => {
     expect(ordemDosGrupos(escolhida)).toEqual(["Regularização", "Operação"]);
   });
 
-  // 09/11/2026: organizar no próprio menu — o botão é o rodapé da lateral, e
-  // não mais o link para Admin › Setores no fim da lista.
-  it("“Organizar menu” só para quem pode, no rodapé da lateral", () => {
+  // 02/12/2026 (melhoria-944): o "Organizar menu" do rodapé da lateral
+  // (09/11/2026) saiu; a ordem se configura em Admin › Setores e módulos.
+  it("“Organizar menu” não está mais na lateral", () => {
     expect(lateral(casco(false, { telasFixadas: [], activeSector: SOCIETARIO, activeSectorModules: soc }))).not.toContain("Organizar menu");
-    const aside = lateral(casco(false, { telasFixadas: [], activeSector: SOCIETARIO, activeSectorModules: soc, podeOrganizarMenu: true }));
-    const rodape = aside.slice(aside.indexOf("</nav>"));
-    expect(rodape).toMatch(/<button[^>]*>[\s\S]*?Organizar menu[\s\S]*?<\/button>/);
-    expect(linksDoMenu(aside).some((l) => l.texto === "Organizar menu")).toBe(false);
-    // Na faixa de ícones não há lugar para organizar.
-    expect(lateral(casco(true, { telasFixadas: [], activeSector: SOCIETARIO, activeSectorModules: soc, podeOrganizarMenu: true }))).not.toContain("Organizar menu");
+    expect(lateral(casco(true, { telasFixadas: [], activeSector: SOCIETARIO, activeSectorModules: soc }))).not.toContain("Organizar menu");
   });
 
   it("o Geral segue a ordem escolhida, só entre os itens dele", () => {

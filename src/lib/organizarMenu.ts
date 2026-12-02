@@ -1,9 +1,12 @@
-import { telasDoBloco, type BlocoDoMenu, type EntradaDoMenu, type OrdemDoMenu, type TelaDoMenu } from "./menuDoSetor";
+import { GRUPO_DO_CLIENTE, NOME_DO_GRUPO_DO_CLIENTE, telasDoBloco, type BlocoDoMenu, type EntradaDoMenu, type OrdemDoMenu, type TelaDoMenu } from "./menuDoSetor";
 
 // Organizar no próprio menu (09/11/2026, desenho "A · Organizar no próprio
 // menu"): as contas do arrastar e do olho, sem tela. O modo de edição da
 // lateral (`OrganizarMenuNaLateral`) só chama estas funções e grava o
 // resultado na mesma ordem do setor que Admin › Setores usa.
+// 02/12/2026 (melhoria-944): o modo de edição da lateral saiu (a ordem se
+// configura só em Admin › Setores, com o olho no bloco "Ordem no menu" — ver
+// `itensDoGeralNoOlho`, no fim).
 //
 // A regra de sempre continua: uma tela fica no grupo dela, e a que veio de
 // outra fica embaixo da tela de origem. Por isso cada arrasto mexe numa lista
@@ -100,4 +103,74 @@ export function moverNoMenu<T extends TelaDoMenu>(blocos: readonly BlocoDoMenu<T
 /** Esconde a tela ou a devolve ao menu. */
 export function alternarOculta(ocultas: readonly string[], code: string): string[] {
   return ocultas.includes(code) ? ocultas.filter((c) => c !== code) : [...ocultas, code];
+}
+
+// O olho em Admin › Setores (02/12/2026, melhoria-944): com o organizador fora
+// da lateral, o bloco "Ordem no menu" esconde e mostra o que ele escondia — as
+// telas do setor (`ocultas`), os itens do Geral (`ocultasGeral`) e o que fica
+// dentro de um menu (`ocultasDentro`). As listas abaixo são as do AppShell.
+
+/** Um item que o olho esconde: a chave gravada e o nome. */
+export type ItemDoOlho = { chave: string; label: string; filhos?: ItemDoOlho[] };
+
+/**
+ * As abas de uma tela que têm entrada no menu (as `subTelas` do AppShell),
+ * pelo nome: a chave em `ocultasDentro[tela]` é `sub:<nome>`. A Gestão são as
+ * abas de `ABAS_DA_GESTAO` depois do Painel (o teste confere).
+ */
+export const ABAS_NO_MENU: Readonly<Record<string, readonly string[]>> = {
+  tech_ops_center: ["Robôs", "Apps", "Sites"],
+  contabil_sped: ["Gerar SPED Contribuições"],
+  gestao_painel: ["Alertas", "Coordenadores", "Produtividade", "Horas de operação"],
+};
+
+/** As abas de uma tela como itens do olho (`sub:<nome>`). */
+export function abasNoMenu(code: string): ItemDoOlho[] {
+  return (ABAS_NO_MENU[code] ?? []).map((label) => ({ chave: `sub:${label}`, label }));
+}
+
+/**
+ * Os itens do Geral de um setor, com as telas de dentro dos grupos (Cadastros,
+ * Atendimento, Apoio), pela mesma regra do `listaDoGeral` do AppShell — só o
+ * que pode aparecer; o que a tela "Telas do menu Geral" esconde continua aqui,
+ * porque são duas escolhas separadas.
+ */
+export function itensDoGeralNoOlho(o: {
+  /** O módulo está ligado no escritório. */
+  ligado: (code: string) => boolean;
+  /** O nome do item "quadros": o Quadro de tarefas, ou o Controle interno na Tech. */
+  quadros: string;
+  /** Os Chamados ficam no Geral (e não no menu do setor). */
+  chamadosNoGeral: boolean;
+  /** Fornecedores e sacados nos Cadastros: só para quem vê o BPO. */
+  fornecedores: boolean;
+  /** Cálculos do DP 2 no Apoio: só no setor do módulo. */
+  calculos: boolean;
+}): ItemDoOlho[] {
+  const grupo = (chave: string, label: string, filhos: (ItemDoOlho | false)[]): ItemDoOlho[] => {
+    const presentes = filhos.filter((f): f is ItemDoOlho => !!f);
+    return presentes.length ? [{ chave, label, filhos: presentes }] : [];
+  };
+  return [
+    ...grupo("cadastros", "Cadastros", [
+      { chave: "empresas", label: "Empresas" },
+      { chave: "pessoas", label: "Pessoas" },
+      o.fornecedores && { chave: "fornecedores", label: "Fornecedores e sacados" },
+    ]),
+    { chave: "quadros", label: o.quadros },
+    { chave: "transferencias", label: "Transferências" },
+    ...grupo(GRUPO_DO_CLIENTE, NOME_DO_GRUPO_DO_CLIENTE, [
+      o.ligado("portal_solicitacoes") && { chave: "solicitacoes", label: "Solicitações" },
+      o.ligado("atendimento") && { chave: "atendimento", label: "Atendimento" },
+      o.ligado("arquivos") && { chave: "arquivos", label: "Arquivos" },
+    ]),
+    ...(o.chamadosNoGeral ? [{ chave: "chamados", label: "Chamados" }] : []),
+    { chave: "agenda", label: "Agenda" },
+    ...grupo("apoio", "Apoio", [
+      o.ligado("bpo_senhas") && { chave: "senhas", label: "Repositório de senhas" },
+      o.ligado("bpo_manual") && { chave: "manuais", label: "Repositório de manuais" },
+      o.ligado("bpo_fluxos") && { chave: "fluxos", label: "Repositório de fluxos" },
+      o.calculos && { chave: "calculos", label: "Cálculos" },
+    ]),
+  ];
 }

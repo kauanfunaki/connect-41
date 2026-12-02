@@ -310,7 +310,6 @@ export default async function AppLayout({
         academiaLigada={academiaLigada}
         academiaSequencia={academiaSequencia}
         ordemDoMenu={ordemDoMenu}
-        podeOrganizarMenu={role === "SUPER_ADMIN"}
         telasDoGeral={telasDoGeral}
         profileName={me?.name ?? "Usuário"}
         profileRoleLabel={ROLE_LABELS[role as keyof typeof ROLE_LABELS] ?? role}

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { MODULE_CATALOG } from "@/lib/module-catalog";
 import { lerOrdemDoMenu, montarMenuDoSetor, ordemEhPadrao, telasDoBloco, telasVisiveis } from "./menuDoSetor";
-import { alternarOculta, moverNaLista, moverNoMenu, ordemDosBlocos } from "./organizarMenu";
+import { ABAS_NO_MENU, abasNoMenu, alternarOculta, itensDoGeralNoOlho, moverNaLista, moverNoMenu, ordemDosBlocos } from "./organizarMenu";
+import { ABAS_DA_GESTAO } from "@/components/gestao/AbasDaGestao";
 
 // Organizar no próprio menu (09/11/2026): arrastar mexe numa lista só, e o
 // olho tira a tela do menu (com as filhas dela) sem tirá-la do lugar.
@@ -139,5 +140,31 @@ describe("ordem gravada com o Quadro de tarefas dentro do Apoio", () => {
     expect(ler({ ocultas: ["x"] })).toEqual({ grupos: [], telas: [], ocultas: ["x"] });
     // Só a posição no Apoio: sai, e a ordem volta a ser a padrão.
     expect(ordemEhPadrao(ler({ dentro: { apoio: ["quadros"] } }))).toBe(true);
+  });
+});
+
+// O olho em Admin › Setores (02/12/2026, melhoria-944): as listas que ele mostra
+// são as do menu, com as mesmas chaves que o menu lê.
+describe("o olho do Ordem no menu", () => {
+  it("as abas da Gestão no menu são as de ABAS_DA_GESTAO depois do Painel", () => {
+    expect(ABAS_NO_MENU.gestao_painel).toEqual(ABAS_DA_GESTAO.slice(1).map((a) => a.rotulo));
+    expect(abasNoMenu("tech_ops_center").map((a) => a.chave)).toEqual(["sub:Robôs", "sub:Apps", "sub:Sites"]);
+    expect(abasNoMenu("societario_processos")).toEqual([]);
+  });
+
+  it("o Geral traz só o que pode aparecer, e os grupos com as telas de dentro", () => {
+    const ligados = new Set(["portal_solicitacoes", "arquivos", "bpo_manual"]);
+    const itens = itensDoGeralNoOlho({ ligado: (c) => ligados.has(c), quadros: "Quadro de tarefas", chamadosNoGeral: false, fornecedores: false, calculos: false });
+    expect(itens.map((i) => i.chave)).toEqual(["cadastros", "quadros", "transferencias", "clientes", "agenda", "apoio"]);
+    expect(itens.find((i) => i.chave === "clientes")?.filhos?.map((f) => f.chave)).toEqual(["solicitacoes", "arquivos"]);
+    expect(itens.find((i) => i.chave === "apoio")?.filhos?.map((f) => f.chave)).toEqual(["manuais"]);
+    expect(itens.find((i) => i.chave === "cadastros")?.filhos?.map((f) => f.chave)).toEqual(["empresas", "pessoas"]);
+  });
+
+  it("sem nenhuma tela de dentro ligada, o grupo não aparece", () => {
+    const itens = itensDoGeralNoOlho({ ligado: () => false, quadros: "Controle interno", chamadosNoGeral: true, fornecedores: true, calculos: false });
+    expect(itens.map((i) => i.chave)).toEqual(["cadastros", "quadros", "transferencias", "chamados", "agenda"]);
+    expect(itens.find((i) => i.chave === "quadros")?.label).toBe("Controle interno");
+    expect(itens.find((i) => i.chave === "cadastros")?.filhos?.map((f) => f.chave)).toEqual(["empresas", "pessoas", "fornecedores"]);
   });
 });

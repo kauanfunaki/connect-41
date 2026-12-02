@@ -2,11 +2,10 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
-import { ChevronRight, UserRound, ShieldCheck, KeyRound, Palette, Bell, Settings2, CalendarClock, CalendarCog, GitBranch, Bot } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { ChevronRight, UserRound, ShieldCheck, KeyRound, Palette, Bell, CalendarClock, CalendarCog, GitBranch, Bot } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { getPrisma } from "@/lib/prisma";
-import { getAuthContext, isFullWrite } from "@/lib/auth/context";
+import { getAuthContext } from "@/lib/auth/context";
 import { menuDasConfiguracoes } from "@/lib/configuracoes/areas";
 import { getActiveSectors, getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { ROLE_LABELS } from "@/lib/roles";
@@ -217,17 +216,8 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
         </Card>
       </SecaoDeConfiguracao>
 
-      {isFullWrite(ctx.role) && (
-        <SecaoDeConfiguracao
-          titulo="Workspace"
-          descricao="Usuários, setores, módulos, integrações e o resto do que vale para todo mundo."
-          icone={<Settings2 />}
-        >
-          <Button href="/admin" variant="secondary">
-            <Settings2 size={14} /> Abrir as configurações do escritório
-          </Button>
-        </SecaoDeConfiguracao>
-      )}
+      {/* A seção "Workspace" saiu (MEL-944, 02/12/2026): só levava às
+          configurações do escritório, que o botão do topo já abre. */}
     </PageContainer>
   );
 }

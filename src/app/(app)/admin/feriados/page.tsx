@@ -1,8 +1,6 @@
-import { CalendarDays } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { Badge } from "@/components/ui/Badge";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
@@ -11,6 +9,7 @@ import { feriadosNacionais, juntarFeriados } from "@/lib/datas/feriadosNacionais
 import { AcoesDoItem } from "@/components/admin/AcoesDoItem";
 import { NovoFeriado } from "@/components/admin/AddFeriadoForm";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { criarFeriado, excluirFeriado } from "./actions";
 
 // Só as exceções se cadastram aqui (21/10/2026, pedido do Kauan de 15/10): os
@@ -43,15 +42,22 @@ export default async function FeriadosPage({ searchParams }: { searchParams: Pro
         action={<NovoFeriado action={criarFeriado} />}
       />
 
-      <AbasDeLink
-        ativa={String(ano)}
-        abas={[anoAtual - 1, anoAtual, anoAtual + 1].map((a) => ({
-          chave: String(a),
-          rotulo: String(a),
-          href: `/admin/feriados?ano=${a}`,
-          icone: <CalendarDays />,
-        }))}
-      />
+      {/* MEL-944 (02/12/2026): o ano era uma fileira de abas; virou filtro,
+          como manda a regra de 30/09 (aba troca a tela, ano é filtro). Segue
+          em ?ano= na URL; sem ele, vale o ano atual. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
+        <FiltrosDaTela
+          campos={[
+            {
+              chave: "ano",
+              rotulo: "Ano",
+              vazioLabel: String(anoAtual),
+              sempreVisivel: true,
+              opcoes: [anoAtual - 1, anoAtual + 1].map((a) => ({ value: String(a), label: String(a) })),
+            },
+          ]}
+        />
+      </div>
 
       <Card className="p-0 overflow-hidden">
         <p className="px-4 py-2.5 border-b border-border text-helper text-fg-muted">

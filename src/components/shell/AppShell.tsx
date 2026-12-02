@@ -46,7 +46,6 @@ import { RegistroDeTelasRecentes } from "@/components/shell/TelasRecentes";
 import { slugDoGrupo, ICONE_DO_GRUPO, MODULO_NO_LUGAR_DOS_QUADROS, TELAS_DO_BPO_NAS_SOLICITACOES } from "@/lib/module-catalog";
 import { caminhoDoMenuAtivo, quadrosAtivo } from "@/lib/caminhoDoMenu";
 import { GRUPO_DO_CLIENTE, NOME_DO_GRUPO_DO_CLIENTE, montarMenuDoSetor, ordemTemPosicao, pelaOrdem, telasDoBloco, telasVisiveis, type BlocoDoMenu, type EntradaDoMenu, type OrdemDoMenu } from "@/lib/menuDoSetor";
-import { AvisoDaOrganizacao, GeralEmOrganizacao, MenuEmOrganizacao, RodapeDaOrganizacao, useOrganizarMenu, type ItemDentro } from "@/components/shell/OrganizarMenuNaLateral";
 import { ItemComJanela } from "@/components/shell/ItemComJanela";
 import { CAMINHO_DOS_FORNECEDORES } from "@/lib/cadastrosNav";
 import type { TelaNavegavel } from "@/lib/buscaDeTelas";
@@ -64,6 +63,9 @@ import {
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import type { TelaDoPainel } from "@/components/shell/PainelDoItem";
 import type { GrupoDoGeral } from "@/lib/organizarMenu";
+
+/** Uma tela de dentro de um grupo do Geral (Apoio, Cadastros) — morava no organizador da lateral, que saiu em 02/12/2026. */
+type ItemDentro = { chave: string; label: string; icon: React.ReactNode };
 import { ABAS_DA_GESTAO } from "@/components/gestao/AbasDaGestao";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
@@ -178,8 +180,6 @@ type Props = {
   academiaSequencia?: number;
   /** A ordem do menu do setor que o super admin escolheu (05/11/2026); sem ela, a do catálogo. */
   ordemDoMenu?: OrdemDoMenu;
-  /** Mostra "Organizar menu" no fim das telas do setor — só o Super Admin. */
-  podeOrganizarMenu?: boolean;
   /**
    * As telas do Geral que o setor (ou os setores da pessoa, em "Todos os
    * setores") não escondeu — ver `src/lib/menuGeral.ts`. Sem a prop, todas.
@@ -233,7 +233,6 @@ export function AppShell({
   academiaLigada = false,
   academiaSequencia = 0,
   ordemDoMenu,
-  podeOrganizarMenu = false,
   telasDoGeral = TODAS_AS_TELAS_DO_GERAL,
   profileName,
   profileRoleLabel,
@@ -494,20 +493,9 @@ export function AppShell({
       : noGeral("espacos")
         ? { chave: "quadros", label: "Quadro de tarefas", href: `/setor/${activeSector.code}`, icon: <FolderKanban size={16} />, area: "marca", ativo: quadrosAtivo(pathname, activeSector.code) }
         : null;
-  // Organizar no próprio menu (09/11/2026): o rodapé da lateral abre o modo de edição.
-  const organizacao = useOrganizarMenu({
-    setor: activeSector,
-    blocosAtuais: naOrdemDoMenu(montarMenuDoSetor(telasDoSetor, ordemDoMenu, setorDoMenu), ordemEscolhida),
-    blocosPadrao: naOrdemDoMenu(montarMenuDoSetor(telasDoSetor, undefined, setorDoMenu), false),
-    ocultasAtuais: ordemDoMenu?.ocultas ?? [],
-    dentroAtual: ordemDoMenu?.dentro ?? {},
-    geralAtual: listaDoGeral(quadrosDoSetor, true, true),
-    geralPadrao: listaDoGeral(quadrosDoSetor, false, true),
-    ocultasGeralAtual: ordemDoMenu?.ocultasGeral ?? [],
-    ocultasDentroAtual: ordemDoMenu?.ocultasDentro ?? {},
-  });
-  const podeOrganizar = !!activeSector && podeOrganizarMenu && telasDoSetor.length > 0;
-  const organizando = podeOrganizar && organizacao.aberto && !naFaixa;
+  // O "Organizar menu" no rodapé da lateral (09/11/2026) saiu em 02/12/2026
+  // (melhoria-944): a ordem do menu se configura só em Configurações › Setores
+  // e módulos, junto do resto do setor. A ordem gravada continua valendo aqui.
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -654,8 +642,6 @@ export function AppShell({
                     A identidade do setor não é mais um rótulo solto no topo: ela
                     está no seletor acima (com a cor) e volta como título das telas
                     do setor, que é onde diz de quem são aqueles grupos. */}
-                {/* O aviso do organizador no topo do menu, como no desenho (09/11/2026). */}
-                {organizando && <AvisoDaOrganizacao setor={activeSector.label} />}
                 <NavItem href="/home" icon={<Home size={16} />} label="Início" area="marca" />
                 <NavItem href="/tarefas" icon={<CalendarCheck size={16} />} label="Meu dia" area="marca" />
 
@@ -675,14 +661,14 @@ export function AppShell({
                     (Configurações › Setores) — o Recrutamento sem Solicitações e
                     Transferências, pedido do Kauan. É só o menu: o endereço da
                     tela continua abrindo. Sem nenhuma tela, o título também sai. */}
-                {(organizando ? organizacao.geral.length > 0 : listaDoGeral(quadrosDoSetor).length > 0) && (
+                {listaDoGeral(quadrosDoSetor).length > 0 && (
                   <TituloDoBloco nome="Geral">
                     <p className="c41-rotulo px-2.5 pt-4 pb-1.5">
                       Geral
                     </p>
                   </TituloDoBloco>
                 )}
-                {organizando ? <GeralEmOrganizacao org={organizacao} /> : itensDoGeral(quadrosDoSetor)}
+                {itensDoGeral(quadrosDoSetor)}
 
                 <TelasFixadas telas={telasFixadas} />
 
@@ -812,17 +798,6 @@ export function AppShell({
                     lateraisDoSped,
                   );
 
-                  if (organizando) {
-                    return (
-                      <>
-                        <MenuEmOrganizacao
-                          org={organizacao}
-                          itemNoTopo={itemSped ? { label: "SPED", icon: <ReceiptText size={15} /> } : undefined}
-                          subsDe={(code) => subTelas(code).map((t) => ({ chave: `sub:${t.label}`, label: t.label, icon: t.icon }))}
-                        />
-                      </>
-                    );
-                  }
                   return <>{itemSped}{blocosDoMenu.map((b) => {
                     if (b.tipo === "solta") return entrada(b.entrada);
                     // O grupo: a janela com todas as telas dele, a mãe antes das filhas.
@@ -881,7 +856,6 @@ export function AppShell({
             )}
           </nav>
 
-          {podeOrganizar && !naFaixa && <RodapeDaOrganizacao org={organizacao} />}
         </aside>
       </ProvedorDaFaixa>
 

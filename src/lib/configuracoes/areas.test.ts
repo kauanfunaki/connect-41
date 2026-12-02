@@ -37,7 +37,7 @@ describe("menu das configurações por papel", () => {
       "Integrações e IA",
       "Clientes e planos",
     ]);
-    expect(menu["Escritório e assinatura"]).toEqual(["Dados e e-mail de envio", "Horário da Agenda"]);
+    expect(menu["Escritório e assinatura"]).toEqual(["Dados do escritório"]);
     expect(menu["Clientes e planos"]).toEqual(["Workspaces", "Assinaturas", "Planos", "Auditoria"]);
     expect(menuDasConfiguracoes(SUPER)?.inicio).toBe(true);
   });
@@ -60,7 +60,7 @@ describe("menu das configurações por papel", () => {
     // desempenho, de quem gere o módulo (escolha 8A).
     // Os 19 cartões do administrador em autoatendimento (levantamento de 14/10),
     // mais o Portal em duas telas (Acessos e Telas liberadas) e o atalho do
-    // Horário da Agenda, que é um trecho da tela Empresa — menos Competências,
+    // Horário da Agenda, que é um trecho de Setores e módulos — menos Competências,
     // que foi para Avaliações de desempenho; Módulos, que virou parte de
     // Setores e módulos; e Atendentes e vínculos, que foi para o painel do
     // usuário e para o Chatwoot em Integrações (8A, 4A e 3A, 20/10). Inclui
@@ -69,7 +69,8 @@ describe("menu das configurações por papel", () => {
     const total = Object.values(telasDoMenu(ADMIN_AUTO)).flat().length;
     // E o Atendimento, o WhatsApp do escritório (10/11/2026).
     expect(total).toBe(19 + 1 + 1 - 3 + 1 + 1 + 1 + 1);
-    expect(telasDoMenu(ADMIN)["Setores e módulos"]).toEqual(["Setores e módulos", "Campos customizados", "Tags"]);
+    // O Horário da Agenda mora em Setores e módulos desde 02/12/2026 (MEL-944).
+    expect(telasDoMenu(ADMIN)["Setores e módulos"]).toEqual(["Setores e módulos", "Horário da Agenda", "Campos customizados", "Tags"]);
   });
 
   it("gestor de setor vê só o que abre hoje: campos, tags, obrigações por regime e integrações — sem Plano de contas (dava 404)", () => {
