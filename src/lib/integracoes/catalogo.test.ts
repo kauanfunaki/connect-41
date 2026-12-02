@@ -32,7 +32,7 @@ describe("INTEGRATION_CATALOG", () => {
   // primeiro `configParaTela` — e aí o segredo está no HTML.
   //
   // A regra é sobre **o que sozinho dá acesso**, e não sobre o nome parecer
-  // credencial. `appKey` do Omie, `accountId` do Chatwoot e `phoneNumberId` da
+  // credencial. `appKey` do Omie e `phoneNumberId` da
   // Meta são identificadores: dizem *qual* conta, não abrem nenhuma. Escondê-los
   // tiraria da tela a única forma de alguém notar que configurou a conta errada.
   it("todo campo que sozinho dá acesso é do tipo secret", () => {
@@ -60,28 +60,10 @@ describe("INTEGRATION_CATALOG", () => {
 });
 
 
-describe("Chatwoot e SPED, depois da convergência de 11/09", () => {
-  it("os dois estão no catálogo", () => {
-    expect(integracaoDoCatalogo("chatwoot")).not.toBeNull();
+describe("SPED, depois da convergência de 11/09", () => {
+  it("está no catálogo; o Chatwoot saiu (02/12/2026, MIG-967)", () => {
     expect(integracaoDoCatalogo("sped")).not.toBeNull();
-  });
-
-  // O `accountId` é o que distingue duas contas do mesmo Chatwoot no mesmo
-  // cliente — é ele que vira `instanceKey`, e sem ele a segunda conta
-  // sobrescreveria a primeira.
-  it("o Chatwoot pede o accountId, que vira a instância", () => {
-    const def = integracaoDoCatalogo("chatwoot")!;
-    expect(def.campos.map((c) => c.name)).toContain("accountId");
-    expect(def.campos.find((c) => c.name === "accountId")!.required).toBe(true);
-  });
-
-  // Os dois segredos do Chatwoot não podem voltar para a tela: o token abre a
-  // conta inteira, e o segredo do webhook é o que autentica cada entrega.
-  it("token e segredo do webhook são secret, não texto", () => {
-    const def = integracaoDoCatalogo("chatwoot")!;
-    for (const nome of ["apiToken", "webhookSecret"]) {
-      expect(def.campos.find((c) => c.name === nome)!.type).toBe("secret");
-    }
+    expect(integracaoDoCatalogo("chatwoot")).toBeNull();
   });
 
   // É o bloqueio de produtização: hoje o token vive no .env do servidor, que é
@@ -101,8 +83,7 @@ describe("Chatwoot e SPED, depois da convergência de 11/09", () => {
     expect(camposFaltando(def, { baseUrl: "https://x", serviceToken: "t" })).toEqual([]);
   });
 
-  it("nenhuma das duas nasce ligada", () => {
-    expect(integracaoDoCatalogo("chatwoot")!.defaultEnabled).toBe(false);
+  it("não nasce ligado", () => {
     expect(integracaoDoCatalogo("sped")!.defaultEnabled).toBe(false);
   });
 

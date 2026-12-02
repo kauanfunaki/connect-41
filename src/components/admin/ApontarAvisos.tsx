@@ -7,12 +7,11 @@ import { useToast } from "@/components/ui/Toast";
 import { apontarAvisosParaOConnect } from "@/app/(app)/admin/integracoes/conexao-actions";
 
 /**
- * "Apontar para o Connect" (21/10): troca, pela API do Chatwoot ou da
- * Evolution, o endereço para onde eles mandam os avisos — o que antes era
- * copiar a URL daqui e colar lá. Rodar de novo não faz mal: se já está certo,
- * só diz isso.
+ * "Apontar para o Connect" (21/10): troca, pela API da Evolution, o endereço
+ * para onde ela manda os avisos — o que antes era copiar a URL daqui e colar
+ * lá. Rodar de novo não faz mal: se já está certo, só diz isso.
  */
-export function ApontarAvisos({ alvo }: { alvo: { tipo: "chatwoot" } | { tipo: "whatsapp"; integrationId: string } }) {
+export function ApontarAvisos({ alvo }: { alvo: { tipo: "whatsapp"; integrationId: string } }) {
   const [pendente, startTransition] = useTransition();
   const toast = useToast();
   return (

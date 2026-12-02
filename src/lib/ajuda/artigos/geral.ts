@@ -675,46 +675,24 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     titulo: "Conversas",
     caminhos: ["/conversas"],
     resumo:
-      "O histórico dos atendimentos do escritório no Chatwoot, ligados às empresas e pessoas do Connect, e a avaliação de cada atendente feita pela IA.",
+      "A avaliação de cada atendente nas conversas do WhatsApp do escritório: nota de escrita, dada pela IA, e de tempo de resposta.",
     secoes: [
-      {
-        titulo: "Como consultar um atendimento",
-        passos: [
-          "Entre no setor e abra “Conversas” na barra lateral. A aba “Atendimentos” vem aberta.",
-          "Busque pelo contato, pela empresa ou por um trecho da mensagem no campo de busca.",
-          "Clique em “Filtros” para escolher “Período”, “Atendente”, “Status” e “Canal”.",
-          "Cada cartão da lista é um contato, com a situação e a hora do último atendimento. Clique nele para abrir o contato no painel ao lado.",
-          "No painel, em “Atendimentos”, clique num atendimento para ver as mensagens. Use ↑ e ↓ para passar para o contato anterior ou o próximo.",
-          "Para abrir a ficha da pessoa ou da empresa ligada ao contato, clique em “Abrir pessoa” ou “Abrir empresa”, abaixo do nome.",
-        ],
-      },
-      {
-        titulo: "Como ligar um contato a uma pessoa ou empresa",
-        passos: [
-          "Abra o contato sem vínculo e clique em “Vincular”, abaixo do nome.",
-          "Digite pelo menos duas letras do nome e escolha a pessoa ou a empresa.",
-          "Para desfazer, clique em “Desvincular”, o ícone ao lado do nome vinculado.",
-        ],
-      },
       {
         titulo: "Como ver a avaliação dos atendentes",
         passos: [
-          "Clique na aba “Avaliação”.",
-          "Confira os números de “Tratativa” (da transferência até a resolução — o trabalho do setor) e de “Triagem” (da abertura até o setor assumir — o trabalho da recepção): atendimentos avaliados, nota média, escrita média e SLA médio.",
+          "Entre no setor e abra “Conversas” na barra lateral.",
+          "Confira os números de “Tratativa” (de quando a conversa chega ao setor até o encerramento — o trabalho do setor) e de “Triagem” (da chegada até o encaminhamento — o trabalho da triagem): atendimentos avaliados, nota média, escrita média e SLA médio.",
           "Clique no cartão de um atendente e escolha um atendimento da lista para ler a “Justificativa da IA”.",
-          "Clique em “Abrir conversa em Conversas” para ler o atendimento inteiro.",
+          "Clique em “Abrir no Atendimento” para ler a conversa inteira.",
           "Em “Resumo geral”, clique em “Gerar resumo” para juntar os pontos que se repetem nas avaliações daquele atendente.",
         ],
       },
     ],
     dicas: [
-      "A tela é só de consulta: as mensagens não são respondidas por aqui.",
-      "A nota vai de 0 a 100 (escrita até 50 e SLA até 50) e é dada automaticamente quando o atendimento é resolvido.",
-      "Vincular contatos e gerar o resumo do atendente é para quem administra o escritório.",
-      // Os papéis vieram de Integrações e o item do menu passou a depender da
-      // conexão em 02/12/2026 (MEL-945).
-      "Papéis dos atendentes (Recepção e Automação): na aba “Avaliação”, botão “Papéis dos atendentes”, para quem administra o escritório.",
-      "Conversas só aparece no menu do escritório que tem conexão com o Chatwoot.",
+      "A nota vai de 0 a 100 (escrita até 50 e SLA até 50) e sai sozinha quando o atendimento é encerrado no Atendimento. Atendimento encerrado antes de a avaliação passar para o Atendimento não tem nota.",
+      "A nota é de quem escreveu por último ao cliente em cada trecho. Mensagens automáticas e notas internas não contam.",
+      "Gerar o resumo do atendente é para quem administra o escritório; tirar um atendimento da avaliação (um atendimento de teste, por exemplo), só para o Super Admin.",
+      "Conversas só aparece no menu do escritório com o Atendimento ligado.",
     ],
   },
 

@@ -29,7 +29,16 @@
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { proximoNumero } from "../src/lib/enderecoCurtoNumeracao";
-import { normalizarNomeAtendente } from "../src/lib/chatwoot/evaluation";
+
+/**
+ * Nome reduzido à forma comparável: espaço interno colapsado, sem espaço nas
+ * pontas, minúsculas; acento preservado. Vinha de `src/lib/chatwoot/evaluation.ts`,
+ * que saiu com o Chatwoot em 02/12/2026 (MIG-967).
+ */
+function normalizarNomeAtendente(nome: string | null | undefined): string | null {
+  const limpo = nome?.replace(/\s+/g, " ").trim().toLowerCase();
+  return limpo ? limpo : null;
+}
 
 const aplicar = process.argv.includes("--aplicar");
 const TENANT_41_TECH = "11a68cef-dbc0-4377-a54a-5071ffa59747";
