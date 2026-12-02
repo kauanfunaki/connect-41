@@ -189,6 +189,8 @@ Problemas comuns:
 
 `npm run test:helpdesk` executa regras e contratos simulados. A suíte de integração fica pulada sem configuração explícita; nunca utiliza `DATABASE_URL` de produção.
 
+**Bateria da triagem (02/12/2026, TES-982):** `scripts/bateria-triagem.ts` passa cinco pedidos por categoria do catálogo padrão (`scripts/bateria-triagem/casos.ts`) pela classificação real da triagem (`classificar`, com os exemplos do histórico e a chave de IA do escritório) e escreve o relatório: categoria esperada × categoria da IA, taxa de acerto por categoria e os erros com a descrição usada (`montarRelatorio`, `src/lib/chamados/bateriaDaTriagem.ts`). Não abre chamado nem avisa ninguém; cada caso deixa só a execução do agente `triagem_chamados`. Roda apenas num banco cujo nome termina em `_verificacao` (outro, só com `--banco <nome>`). O modo de rodar está no cabeçalho do script.
+
 Para o banco real descartável, crie um contêiner exclusivo, sem volumes de produção:
 
 ```powershell
