@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import { ChevronLeft, ChevronRight, Clock, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Plus, Settings2 } from "lucide-react";
 import { CreateMeetingDialog } from "./CreateMeetingDialog";
 import { MiniCalendar } from "./MiniCalendar";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -11,6 +11,7 @@ import { ListaDosPrazos } from "./ListaDosPrazos";
 import { BotoesDeFonte } from "./BotoesDeFonte";
 import { ExpedienteForm } from "./ExpedienteForm";
 import { Dropdown } from "@/components/ui/Dropdown";
+import { Modal } from "@/components/ui/Modal";
 import { shiftAgendaDate, agendaTitle, AGENDA_VIEWS, type AgendaView } from "@/lib/agenda";
 import { descreverExpediente, expedienteCurto, slotNoDia, slotParaNovaReuniao, type Expediente, type Slot } from "@/lib/agendaExpediente";
 import { alternarFonte, type OrigemDasFontes } from "@/lib/agendaDoSetor";
@@ -98,6 +99,13 @@ type Props = {
    * filtro, e "Ver todos os setores" o tira.
    */
   setorInicial?: string | null;
+  /**
+   * A Agenda do setor (se usa reuniões e as fontes padrão), para quem
+   * configura algum setor: o coordenador, os dele; o administrador, todos.
+   * Morava em Sua conta até 02/12/2026 (Ajustes Gerais 6A); veio para a
+   * própria Agenda, num botão do cabeçalho que abre a janela.
+   */
+  configuracaoDoSetor?: { titulo: string; formulario: React.ReactNode } | null;
 };
 
 export function agendaHref(view: AgendaView, dateKey: string): string {
@@ -137,8 +145,10 @@ export function AgendaCalendar({
   expediente,
   horarioDaGrade,
   setorInicial = null,
+  configuracaoDoSetor = null,
 }: Props) {
   const [dialogSlot, setDialogSlot] = useState<Slot | null>(null);
+  const [configAberta, setConfigAberta] = useState(false);
   const [setorFiltro, setSetorFiltro] = useState<string | null>(setorInicial && setores[setorInicial] ? setorInicial : null);
   const toast = useToast();
 
@@ -190,13 +200,27 @@ export function AgendaCalendar({
         <PageHeader
           title={titulo}
           action={
-            mostraNovaReuniao && (
-              <Button variant="primary" onClick={openDialogForNow}>
-                <Plus size={14} /> Nova reunião
-              </Button>
+            (configuracaoDoSetor || mostraNovaReuniao) && (
+              <div className="flex items-center gap-2">
+                {configuracaoDoSetor && (
+                  <Button variant="secondary" onClick={() => setConfigAberta(true)}>
+                    <Settings2 size={14} /> {configuracaoDoSetor.titulo}
+                  </Button>
+                )}
+                {mostraNovaReuniao && (
+                  <Button variant="primary" onClick={openDialogForNow}>
+                    <Plus size={14} /> Nova reunião
+                  </Button>
+                )}
+              </div>
             )
           }
         />
+        {configuracaoDoSetor && (
+          <Modal open={configAberta} onClose={() => setConfigAberta(false)} title={configuracaoDoSetor.titulo} maxWidth="max-w-xl">
+            {configuracaoDoSetor.formulario}
+          </Modal>
+        )}
         {antesDaGrade}
         {/* As fontes (10/11/2026): com uma só, o botão não teria o que escolher. */}
         {fontes.acessiveis.length > 1 && (
