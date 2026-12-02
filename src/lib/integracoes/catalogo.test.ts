@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { camposFaltando, INTEGRATION_CATALOG, integracaoDoCatalogo, valorDaEscolha } from "./catalogo";
+import { CODIGOS_DO_WHATSAPP } from "@/lib/whatsapp/custos";
 
 describe("INTEGRATION_CATALOG", () => {
   it("não tem código repetido", () => {
@@ -11,6 +12,14 @@ describe("INTEGRATION_CATALOG", () => {
   // de terceiro usando credencial de alguém. É ato deliberado, não padrão.
   it("nenhuma nasce ligada", () => {
     expect(INTEGRATION_CATALOG.every((i) => i.defaultEnabled === false)).toBe(true);
+  });
+
+  // Os quatro números de WhatsApp são um cartão só em Integrações, que abre a
+  // tela própria (02/12/2026, FUN-966): a marca e a lista da tela batem.
+  it("os agrupados no WhatsApp são exatamente os quatro códigos da tela de WhatsApp", () => {
+    const agrupados = INTEGRATION_CATALOG.filter((i) => i.agrupadaEm === "whatsapp").map((i) => i.code).sort();
+    expect(agrupados).toEqual(CODIGOS_DO_WHATSAPP.map((c) => c.codigo).sort());
+    expect(agrupados).toHaveLength(4);
   });
 
   it("toda integração declara ao menos um campo obrigatório", () => {

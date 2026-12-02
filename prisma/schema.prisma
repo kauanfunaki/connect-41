@@ -11075,6 +11075,18 @@ model WhatsappMessage {
   /// essas mensagens como "time", como se uma pessoa tivesse escrito.
   automatica Boolean @default(false)
 
+  /// A cobrança da Meta, lida do `pricing` do status de envio (02/12/2026,
+  /// FUN-966): a Meta cobra por mensagem entregue desde 01/07/2025. Nulo =
+  /// nenhum status com preço chegou (Evolution, mensagem recebida, ou antes
+  /// desta coluna). A categoria é a da Meta, como veio (`marketing`,
+  /// `utility`, `authentication`, `service`…); a tela traduz.
+  cobrancaCategoria String?  @db.VarChar(40)
+  /// `pricing.type`: `regular` (cobrada), `free_customer_service`, `free_entry_point`.
+  cobrancaTipo      String?  @db.VarChar(40)
+  cobravel          Boolean?
+  /// Saiu com a janela de 24 h aberta (o cliente escreveu nas 24 h anteriores).
+  cobrancaNaJanela  Boolean?
+
   createdAt DateTime @default(now())
 
   tenant Tenant         @relation(fields: [tenantId], references: [id])
@@ -14069,13 +14081,43 @@ model AtendimentoMensagem {
   midiaNome String? @db.VarChar(180)
   midiaMime String? @db.VarChar(100)
 
+  /// A cobrança da Meta, como em `WhatsappMessage` (02/12/2026, FUN-966).
+  cobrancaCategoria String?  @db.VarChar(40)
+  cobrancaTipo      String?  @db.VarChar(40)
+  cobravel          Boolean?
+  cobrancaNaJanela  Boolean?
+
   createdAt DateTime @default(now())
 
   conversa AtendimentoConversa @relation(fields: [conversaId], references: [id], onDelete: Cascade)
 
   @@index([conversaId, createdAt])
   @@index([cicloId])
+  /// O mês de cada número na tela de WhatsApp: enviadas e cobradas por período.
+  @@index([tenantId, direcao, createdAt])
   @@map("atendimento_mensagens")
+}
+
+/// O preço por mensagem do WhatsApp oficial (Meta), por categoria, em R$
+/// (02/12/2026, FUN-966). É do escritório, e não de cada número: a tabela da
+/// Meta é por categoria e pelo país de quem recebe, igual para todos os números
+/// da mesma empresa, e a faixa de volume conta a empresa inteira.
+///
+/// Mudar o preço grava uma linha nova (`vigenteDesde`), e a mensagem paga o
+/// preço que valia quando saiu — o mês passado não muda quando a Meta reajusta.
+model WhatsappPreco {
+  id             String   @id @default(uuid())
+  tenantId       String
+  /// `marketing`, `utilidade`, `autenticacao` ou `servico`.
+  categoria      String   @db.VarChar(20)
+  /// Com a janela de 24 h aberta (o cliente escreveu nas 24 h anteriores).
+  dentroDaJanela Decimal  @db.Decimal(10, 4)
+  foraDaJanela   Decimal  @db.Decimal(10, 4)
+  vigenteDesde   DateTime
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, categoria, vigenteDesde])
+  @@map("whatsapp_precos")
 }
 
 /// O caminho da conversa: cada passagem, de onde, para onde, quem e por quê.

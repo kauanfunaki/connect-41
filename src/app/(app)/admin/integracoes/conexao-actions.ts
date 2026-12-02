@@ -14,6 +14,12 @@ import { CODIGO_DA_INTEGRACAO } from "@/lib/serpro/regras";
 
 export type ConexaoState = { error: string } | { success: true } | null;
 
+/** Os números de WhatsApp se configuram na tela própria (02/12/2026, FUN-966): a lista e a página do número. */
+function revalidarTelasDoWhatsapp() {
+  revalidatePath("/admin/whatsapp");
+  revalidatePath("/admin/whatsapp/[id]", "page");
+}
+
 /**
  * Salva uma conexão da vitrine.
  *
@@ -74,6 +80,7 @@ export async function salvarConexao(_prev: ConexaoState, form: FormData): Promis
   });
 
   revalidatePath("/admin/integracoes");
+  revalidarTelasDoWhatsapp();
   return { success: true };
 }
 
@@ -133,5 +140,6 @@ export async function apontarAvisosParaOConnect(
     });
   }
   revalidatePath("/admin/integracoes");
+  revalidarTelasDoWhatsapp();
   return { ok: true, mensagem: r.mudou ? `Pronto: os avisos agora chegam em ${urlNova}.` : "Os avisos já chegavam no endereço do Connect." };
 }

@@ -895,6 +895,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "integration.disconnect": x("desconectou a conta das reuniões", { comNome: false }),
   "integration.save": e("salvou uma integração"),
   "integration.webhook_url": e("apontou para o Connect o endereço dos avisos da integração"),
+  // A tabela de preço por mensagem do WhatsApp oficial (02/12/2026, FUN-966).
+  "integration.whatsapp_precos": e("mudou o preço por mensagem do WhatsApp", { comNome: false }),
   "integration.omie.conta": e("configurou a conta do Omie da empresa"),
   "integration.serpro_termo": e("guardou o termo de autorização do Serpro", { comNome: false }),
 
