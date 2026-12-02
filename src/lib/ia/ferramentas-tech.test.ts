@@ -118,4 +118,27 @@ describe("categorias de chamado", () => {
     expect(r.setorSugerido).toBe("dp");
     expect(r.link).toBe("[Abrir pela tela Novo chamado](/chamados/novo)");
   });
+
+  // 02/12/2026 (funcionalidade-981): o cartão só sai com o que a categoria pede.
+  describe("a proposta de abrir chamado", () => {
+    const preparar = FERRAMENTAS_DO_TECH.propor_abrir_chamado!.preparar!;
+    const proposta = (categoriaId: string, campos: { chave: string; nome: string; valor: string }[] = []) => ({ categoriaId, titulo: "Erro na tela", descricao: "A tela trava ao salvar.", setor: "dp", prioridade: "MEDIA", campos });
+    beforeEach(() => prisma.helpdeskCategory.findMany.mockResolvedValue(linhas));
+
+    it("sem o campo obrigatório, volta ao modelo pedindo para perguntar", async () => {
+      const r = await preparar(proposta("c-bug"), ctx({ chamado: "1" }));
+      expect(r).toEqual({ erro: expect.stringContaining("Preencha Tela.") });
+      expect((r as { erro: string }).erro).toMatch(/Pergunte à pessoa/);
+    });
+    it("com o campo, a proposta segue como veio", async () => {
+      const args = proposta("c-bug", [{ chave: "tela", nome: "Tela", valor: "Folha de pagamento" }]);
+      expect(await preparar(args, ctx({ chamado: "1" }))).toEqual({ argumentos: args });
+    });
+    it("categoria que pede anexo não vira cartão: a pessoa abre pela tela", async () => {
+      expect(await preparar(proposta("c-anexo"), ctx({ chamado: "1" }))).toEqual({ erro: expect.stringContaining("pede anexo") });
+    });
+    it("grupo, inativa ou inventada são recusadas", async () => {
+      for (const id of ["g-dev", "c-velha", "nao-existe"]) expect(await preparar(proposta(id), ctx({ chamado: "1" }))).toEqual({ erro: expect.stringContaining("categorias_de_chamado") });
+    });
+  });
 });
