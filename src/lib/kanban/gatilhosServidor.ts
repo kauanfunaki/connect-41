@@ -18,12 +18,15 @@ import { isModuleEnabled } from "@/lib/modules";
 import { addDaysToKey, saoPauloParts } from "@/lib/agenda";
 import { nomeExibicao } from "@/lib/companyName";
 import { ROTULO_DA_CERTIDAO, type TipoDeCertidao } from "@/lib/certidoes/regras";
+import { formatInstantDate } from "@/lib/format";
+import { TIPO_DO_AFASTAMENTO, TIPO_DO_DESLIGAMENTO } from "@/components/pessoas/rotulosDoDP";
 import {
   ANTECEDENCIA_DO_VENCIMENTO,
   LOTE_POR_GATILHO,
   STATUS_DO_CHAMADO_QUE_DISPARA,
   eventoDoGatilho,
   origemDoVencimento,
+  tituloDaTarefaDaPessoa,
   tituloDaTarefaDaSolicitacao,
   tituloDaTarefaDeVencimento,
   tituloDaTarefaDoChamado,
@@ -359,7 +362,78 @@ async function dispararSolicitacoes(g: GatilhoAtivo): Promise<number> {
   });
 }
 
+// ── 4º grupo (02/12/2026): o DP ──────────────────────────────────────────────
+// A pessoa e a empresa onde ela está. O motivo do afastamento (dado médico) não
+// vai para a tarefa: fica na tela de Afastamentos, com a permissão dela.
+const PESSOA = { select: { name: true, currentCompany: { select: { name: true, displayName: true } } } } as const;
+const empresaDa = (p: { currentCompany: { name: string; displayName: string | null } | null }) => (p.currentCompany ? nomeExibicao(p.currentCompany) : null);
+
+/** "Rescisão registrada": o desligamento lançado (o cancelado fica de fora); o prazo é a data do desligamento. */
+async function dispararRescisoes(g: GatilhoAtivo): Promise<number> {
+  if (!(await isModuleEnabled(g.tenantId, "dp_colaboradores"))) return 0;
+  return dispararNovos(g, "dp.rescisao", async (desde, ja) => {
+    const lista = await getPrisma().termination.findMany({
+      where: { tenantId: g.tenantId, status: { not: "CANCELADO" }, createdAt: { gte: desde }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
+      orderBy: { createdAt: "asc" },
+      take: LOTE_POR_GATILHO,
+      select: { id: true, type: true, terminationDate: true, person: PESSOA },
+    });
+    return lista.map((r) => ({
+      id: r.id,
+      titulo: tituloDaTarefaDaPessoa("Rescisão", r.person.name, empresaDa(r.person)),
+      descricao: descricaoDaOrigem(`a rescisão (${TIPO_DO_DESLIGAMENTO[r.type] ?? r.type}) de ${r.person.name} foi registrada${r.terminationDate ? `, com desligamento em ${formatInstantDate(r.terminationDate)}` : ""}`, { href: "/desligamentos", rotulo: "Abrir Desligamentos" }),
+      prazo: r.terminationDate,
+    }));
+  });
+}
+
+/** "Férias registradas": as férias lançadas (as canceladas ficam de fora); o prazo é o início do gozo. */
+async function dispararFerias(g: GatilhoAtivo): Promise<number> {
+  if (!(await isModuleEnabled(g.tenantId, "dp_colaboradores"))) return 0;
+  return dispararNovos(g, "dp.ferias", async (desde, ja) => {
+    const lista = await getPrisma().vacation.findMany({
+      where: { tenantId: g.tenantId, status: { not: "CANCELADA" }, createdAt: { gte: desde }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
+      orderBy: { createdAt: "asc" },
+      take: LOTE_POR_GATILHO,
+      select: { id: true, startDate: true, returnDate: true, person: PESSOA },
+    });
+    return lista.map((f) => {
+      const periodo = f.startDate ? ` de ${formatInstantDate(f.startDate)}${f.returnDate ? ` a ${formatInstantDate(f.returnDate)}` : ""}` : "";
+      return {
+        id: f.id,
+        titulo: tituloDaTarefaDaPessoa("Férias", f.person.name, empresaDa(f.person)),
+        descricao: descricaoDaOrigem(`as férias de ${f.person.name}${periodo} foram registradas`, { href: "/ferias", rotulo: "Abrir Férias" }),
+        prazo: f.startDate,
+      };
+    });
+  });
+}
+
+/** "Afastamento lançado": o afastamento lançado (o reprovado fica de fora), sem o motivo. */
+async function dispararAfastamentos(g: GatilhoAtivo): Promise<number> {
+  if (!(await isModuleEnabled(g.tenantId, "dp_afastamentos"))) return 0;
+  return dispararNovos(g, "dp.afastamento", async (desde, ja) => {
+    const lista = await getPrisma().absence.findMany({
+      where: { tenantId: g.tenantId, status: { not: "REPROVADO" }, createdAt: { gte: desde }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
+      orderBy: { createdAt: "asc" },
+      take: LOTE_POR_GATILHO,
+      select: { id: true, type: true, startDate: true, person: PESSOA },
+    });
+    return lista.map((a) => {
+      const tipo = TIPO_DO_AFASTAMENTO[a.type] ?? a.type;
+      return {
+        id: a.id,
+        titulo: tituloDaTarefaDaPessoa(tipo, a.person.name, empresaDa(a.person)),
+        descricao: descricaoDaOrigem(`${tipo} de ${a.person.name} lançado, a partir de ${formatInstantDate(a.startDate)}`, { href: "/afastamentos", rotulo: "Abrir Afastamentos" }),
+      };
+    });
+  });
+}
+
 const DISPARADORES: Record<string, (g: GatilhoAtivo) => Promise<number>> = {
+  "dp.rescisao": dispararRescisoes,
+  "dp.ferias": dispararFerias,
+  "dp.afastamento": dispararAfastamentos,
   "solicitacao.no_setor": dispararSolicitacoes,
   "chamado.no_setor": dispararChamados,
   "licenca.vencendo": dispararLicencas,
