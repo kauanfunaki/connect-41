@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Blocks } from "lucide-react";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Button } from "@/components/ui/Button";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Modal } from "@/components/ui/Modal";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
@@ -230,14 +231,8 @@ function JanelaDosModulos({
         </div>
       )}
 
-      <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
-        <Button variant="secondary" onClick={onCancelar} disabled={salvando}>
-          Cancelar
-        </Button>
-        <Button onClick={() => onSalvar(rascunho)} loading={salvando}>
-          Salvar
-        </Button>
-      </div>
+      {/* O FormFooter (02/12/2026, melhoria-977): era o mesmo rodapé, à mão. */}
+      <FormFooter pending={salvando} onCancel={onCancelar} onSubmit={() => onSalvar(rascunho)} />
     </div>
   );
 }

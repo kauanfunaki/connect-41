@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { Select } from "@/components/ui/Select";
+import { CampoForm } from "@/components/ui/CampoForm";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { baixarAssinadorDoTermo, enviarTermoAssinado } from "@/app/(app)/admin/integracoes/serpro-actions";
 import { BOM_DO_ASSINADOR, NOME_DO_ASSINADOR, NOME_DO_TERMO_ASSINADO, VIGENCIAS_DO_TERMO } from "@/lib/serpro/assinador";
@@ -120,18 +121,18 @@ export function TermoDoSerpro({
         <ol className="flex flex-col gap-4 text-ui text-fg-secondary list-decimal pl-5">
           <li>
             <p>Baixe o assinador, com o termo dentro.</p>
-            <div className="flex flex-wrap items-center gap-2 mt-2">
-              <label htmlFor={idDaVigencia} className="text-ui text-fg-muted">
-                Vigência
-              </label>
-              <Select id={idDaVigencia} value={String(meses)} onChange={(e) => setMeses(Number(e.target.value))} className="w-36">
-                {VIGENCIAS_DO_TERMO.map((m) => (
-                  <option key={m} value={m}>
-                    {m} meses
-                  </option>
-                ))}
-              </Select>
-              <Button size="sm" variant="secondary" loading={baixando} onClick={baixar}>
+            {/* Rótulo do CampoForm em cima (02/12/2026, melhoria-977): era 13px ao lado do campo de 16px. */}
+            <div className="flex flex-wrap items-end gap-2 mt-2">
+              <CampoForm label="Vigência" htmlFor={idDaVigencia} className="w-36">
+                <Select id={idDaVigencia} value={String(meses)} onChange={(e) => setMeses(Number(e.target.value))}>
+                  {VIGENCIAS_DO_TERMO.map((m) => (
+                    <option key={m} value={m}>
+                      {m} meses
+                    </option>
+                  ))}
+                </Select>
+              </CampoForm>
+              <Button variant="secondary" loading={baixando} onClick={baixar}>
                 <Download size={14} /> Baixar o assinador
               </Button>
             </div>

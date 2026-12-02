@@ -14,6 +14,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Modal } from "@/components/ui/Modal";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { CampoData } from "@/components/ui/CampoData";
+import { CampoForm } from "@/components/ui/CampoForm";
 import { Select } from "@/components/ui/Select";
 import { formatInstantDateTime } from "@/lib/format";
 import { githubFetch } from "@/lib/github/browser";
@@ -182,20 +183,21 @@ function Toolbar({ path, query, from, to, modo, times }: { path: string; query: 
     if (next.from && next.to && next.from <= next.to) apply({ user: user.trim(), from: next.from, to: next.to });
   }
   return <div role="search" className={styles.toolbar}>
-    <label className={styles.dateField}><span>De</span><CampoData aria-label="De" value={period.from} max={period.to || undefined} onChange={value => changeDate("from", value)} /></label>
-    <label className={styles.dateField}><span>Até</span><CampoData aria-label="Até" value={period.to} min={period.from || undefined} onChange={value => changeDate("to", value)} /></label>
+    {/* Os rótulos do CampoForm (02/12/2026, melhoria-977): eram 12px sobre os campos de 16px. */}
+    <CampoForm label="De" htmlFor="github-de" className={styles.dateField}><CampoData id="github-de" value={period.from} max={period.to || undefined} onChange={value => changeDate("from", value)} /></CampoForm>
+    <CampoForm label="Até" htmlFor="github-ate" className={styles.dateField}><CampoData id="github-ate" value={period.to} min={period.from || undefined} onChange={value => changeDate("to", value)} /></CampoForm>
     {/* A busca por pessoa fica fora da aba Geral (05/11/2026). */}
     {path !== PATHS.general && <label className="min-w-0 flex-1 basis-48"><span className="sr-only">Buscar desenvolvedor</span><CampoDeBusca aria-label="Buscar desenvolvedor" placeholder="Buscar desenvolvedor…" value={user} enviarAoLimpar={false}
       onChange={event => setUser(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && user.trim() !== sent.current) apply({ user: user.trim() }); }} /></label>}
     {/* Um campo só (05/11/2026): agrupa por pessoa ou por time, e escolhe um time. */}
-    <label className="flex flex-col gap-1 text-helper text-fg-secondary"><span>Agrupar por</span>
-      <Select aria-label="Agrupar por" value={modo === "time" ? (time ? `time:${time}` : "time") : "pessoa"}
+    <CampoForm label="Agrupar por" htmlFor="github-agrupar">
+      <Select id="github-agrupar" value={modo === "time" ? (time ? `time:${time}` : "time") : "pessoa"}
         onChange={event => { const v = event.target.value; apply({ user: user.trim(), cor: v === "pessoa" ? "pessoa" : "time", time: v.startsWith("time:") ? v.slice(5) : "" }); }}>
         <option value="pessoa">Pessoas</option>
         <option value="time">Times · todos</option>
         {times.map(item => <option key={item.id} value={`time:${item.id}`}>{item.nome}</option>)}
       </Select>
-    </label>
+    </CampoForm>
   </div>;
 }
 

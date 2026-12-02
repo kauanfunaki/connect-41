@@ -5,6 +5,8 @@ import { Plus, Trash2, UserPlus, UsersRound, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { Input } from "@/components/ui/Input";
+import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Select } from "@/components/ui/Select";
 import { IconButton } from "@/components/ui/IconButton";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -74,11 +76,13 @@ function NovoTime({ proximaCor, onCriar }: { proximaCor: string; onCriar: (nome:
   if (!aberto) return <Button onClick={() => { setCor(proximaCor); setAberto(true); }}><Plus size={16} /> Novo time</Button>;
   return <form className={`${styles.panel} space-y-3 p-5`} onSubmit={event => { event.preventDefault(); setSalvando(true);
     void onCriar(nome.trim(), cor).finally(() => { setSalvando(false); setNome(""); setAberto(false); }); }}>
-    <label className="block space-y-1 text-ui text-fg-secondary"><span>Nome do time</span>
-      <Input autoFocus required maxLength={80} value={nome} onChange={event => setNome(event.target.value)} placeholder="Ex.: Desenvolvimento, Suporte" /></label>
-    <div className="space-y-1 text-ui text-fg-secondary"><span>Cor</span><SeletorDeCor valor={cor} onChange={setCor} aria-label="Cor do novo time" /></div>
-    <div className="flex gap-2"><Button type="submit" loading={salvando} loadingLabel="Criando…" disabled={!nome.trim()}>Criar time</Button>
-      <Button type="button" variant="ghost" onClick={() => setAberto(false)}>Cancelar</Button></div>
+    {/* CampoForm e FormFooter (02/12/2026, melhoria-977): os rótulos eram 13px à
+        mão e o "Criar time" vinha antes do Cancelar. */}
+    <CampoForm label="Nome do time" htmlFor="github-novo-time" required>
+      <Input id="github-novo-time" autoFocus required maxLength={80} value={nome} onChange={event => setNome(event.target.value)} placeholder="Ex.: Desenvolvimento, Suporte" />
+    </CampoForm>
+    <div className="flex flex-col gap-1.5"><span className="text-label font-medium leading-5 text-fg">Cor</span><SeletorDeCor valor={cor} onChange={setCor} aria-label="Cor do novo time" /></div>
+    <FormFooter pending={salvando} pendingLabel="Criando…" submitLabel="Criar time" submitDisabled={!nome.trim()} onCancel={() => setAberto(false)} />
   </form>;
 }
 
@@ -129,10 +133,12 @@ function LinhaDaPessoa({ pessoa, times, onPessoa, onDeixar, noTime }: { pessoa: 
 // Quem ainda não contribuiu nem vinculou a conta entra aqui pelo login do GitHub.
 function Acompanhar({ onAcompanhar }: { onAcompanhar: (login: string) => Promise<void> }) {
   const [login, setLogin] = useState(""), [salvando, setSalvando] = useState(false);
-  return <form className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4" onSubmit={event => { event.preventDefault(); setSalvando(true);
+  return <form className="mt-4 flex flex-wrap items-end gap-2 border-t border-border pt-4" onSubmit={event => { event.preventDefault(); setSalvando(true);
     void onAcompanhar(login.trim()).finally(() => { setSalvando(false); setLogin(""); }); }}>
-    <label htmlFor="github-acompanhar" className="text-ui text-fg-secondary">Falta alguém?</label>
-    <Input id="github-acompanhar" required value={login} onChange={event => setLogin(event.target.value)} placeholder="Login no GitHub" className="min-w-0 flex-1 basis-48" />
+    {/* Rótulo do CampoForm, em cima (melhoria-977): era 13px ao lado do campo. */}
+    <CampoForm label="Falta alguém?" htmlFor="github-acompanhar" className="flex-1 basis-48">
+      <Input id="github-acompanhar" required value={login} onChange={event => setLogin(event.target.value)} placeholder="Login no GitHub" />
+    </CampoForm>
     <Button type="submit" variant="secondary" loading={salvando} loadingLabel="Buscando…">Acompanhar</Button>
   </form>;
 }

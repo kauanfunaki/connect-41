@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 import { Play, Plus, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Switch } from "@/components/ui/Switch";
 import { Modal } from "@/components/ui/Modal";
@@ -50,14 +52,13 @@ export function AjusteDaRotina({ ligada, diaSemEvento, teto }: { ligada: boolean
       }}
     >
       <Switch name="ligada" value="on" defaultChecked={ligada} rotulo="Rodar sozinha todo mês" />
-      <label className="flex flex-col gap-1 text-ui">
-        <span className="text-fg-muted">Tentar sem o evento a partir do dia</span>
-        <Input compact name="diaSemEvento" type="number" min={1} max={28} defaultValue={diaSemEvento} className="w-24" />
-      </label>
-      <label className="flex flex-col gap-1 text-ui">
-        <span className="text-fg-muted">Teto da rotina no mês (R$)</span>
-        <Input compact name="teto" defaultValue={teto} placeholder="só o da conexão" className="w-40" />
-      </label>
+      {/* Rótulos do CampoForm (02/12/2026, melhoria-977): eram 13px, cinza, à mão. */}
+      <CampoForm label="Tentar sem o evento a partir do dia" htmlFor="dctfweb-dia-sem-evento">
+        <Input id="dctfweb-dia-sem-evento" compact name="diaSemEvento" type="number" min={1} max={28} defaultValue={diaSemEvento} className="w-24" />
+      </CampoForm>
+      <CampoForm label="Teto da rotina no mês (R$)" htmlFor="dctfweb-teto">
+        <Input id="dctfweb-teto" compact name="teto" defaultValue={teto} placeholder="só o da conexão" className="w-40" />
+      </CampoForm>
       <Button type="submit" variant="secondary" size="sm" loading={pendente}>
         Salvar
       </Button>
@@ -110,27 +111,22 @@ export function IncluirEmpresas({ empresas }: { empresas: { id: string; nome: st
               </li>
             ))}
           </ul>
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setAberto(false)}>
-              Cancelar
-            </Button>
-            <Button
-              size="sm"
-              loading={pendente}
-              disabled={!marcadas.size}
-              onClick={() =>
-                rodar(
-                  () => marcarEmpresasAction([...marcadas], true),
-                  () => {
-                    setMarcadas(new Set());
-                    setAberto(false);
-                  }
-                )
-              }
-            >
-              Incluir {marcadas.size || ""}
-            </Button>
-          </div>
+          <FormFooter
+            size="sm"
+            pending={pendente}
+            onCancel={() => setAberto(false)}
+            submitLabel={`Incluir ${marcadas.size || ""}`.trim()}
+            submitDisabled={!marcadas.size}
+            onSubmit={() =>
+              rodar(
+                () => marcarEmpresasAction([...marcadas], true),
+                () => {
+                  setMarcadas(new Set());
+                  setAberto(false);
+                }
+              )
+            }
+          />
         </div>
       </Modal>
     </>

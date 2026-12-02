@@ -133,10 +133,12 @@ export function GithubIntegration() {
     </div>;
   }
 
-  const credenciais = (aoSalvar?: () => void) => (
-    <Credenciais data={data} busy={busy} salvando={emCurso === "credentials"} onSujo={setCredenciaisSujas}
+  const credenciais = (aoSalvar?: () => void, aoCancelar?: () => void) => (
+    <Credenciais data={data} busy={busy} salvando={emCurso === "credentials"} onSujo={setCredenciaisSujas} onCancelar={aoCancelar}
       onSalvar={async values => { const ok = await act("credentials", values); if (ok) { setCredenciaisSujas(false); aoSalvar?.(); } return ok; }} />
   );
+  const fecharTroca = () => { setTrocandoCredenciais(false); setCredenciaisSujas(false); };
+  const trocaDeCredenciais = trocandoCredenciais && <TrocaDeCredenciais data={data}>{credenciais(() => setTrocandoCredenciais(false), fecharTroca)}</TrocaDeCredenciais>;
   // Sem credenciais salvas (estado A) ou com o formulário delas alterado, o Conectar levaria ao app errado.
   const conectar = (rotulo: string) => busy || credenciaisSujas || !data.configured
     ? <Button disabled>{rotulo}</Button>
@@ -169,7 +171,7 @@ export function GithubIntegration() {
         {conectar(reconectar ? "Reconectar GitHub" : "Conectar GitHub")}
         {!trocandoCredenciais && <Button variant="ghost" disabled={busy} onClick={() => setTrocandoCredenciais(true)}>Trocar credenciais</Button>}
       </div>
-      {trocandoCredenciais && <TrocaDeCredenciais data={data} onFechar={() => { setTrocandoCredenciais(false); setCredenciaisSujas(false); }}>{credenciais(() => setTrocandoCredenciais(false))}</TrocaDeCredenciais>}
+      {trocaDeCredenciais}
       {dialog}
     </div>;
   }
@@ -258,7 +260,7 @@ export function GithubIntegration() {
           Desconectar
         </Button>
       </div>
-      {trocandoCredenciais && <TrocaDeCredenciais data={data} onFechar={() => { setTrocandoCredenciais(false); setCredenciaisSujas(false); }}>{credenciais(() => setTrocandoCredenciais(false))}</TrocaDeCredenciais>}
+      {trocaDeCredenciais}
     </BlocoRecolhivel>
 
     {/* O rodapé fixo do FormFooter, o do painel lateral (02/12/2026, melhoria-974):
@@ -321,12 +323,14 @@ function Passo({ n, titulo, children }: { n: number; titulo: React.ReactNode; ch
   </li>;
 }
 
+// Os rótulos são os do CampoForm (02/12/2026, melhoria-977): eram 12px sobre
+// um campo de 16px. O "Cancelar" da troca de credenciais saiu do título e foi
+// para o rodapé do formulário, à esquerda do Salvar.
 function CallbackUrl({ url }: { url: string | null }) {
   const toast = useToast();
   const id = useId();
   if (!url) return null;
-  return <div className="space-y-1">
-    <label htmlFor={id} className="block text-fs-2 text-fg-secondary">Authorization callback URL</label>
+  return <CampoForm label="Authorization callback URL" htmlFor={id}>
     <div className="flex gap-2">
       <Input id={id} readOnly value={url} className="min-w-0 flex-1" onFocus={event => event.target.select()} />
       <IconButton title="Copiar o endereço" variant="framed" size="lg"
@@ -334,35 +338,37 @@ function CallbackUrl({ url }: { url: string | null }) {
         <Copy size={15} />
       </IconButton>
     </div>
-  </div>;
+  </CampoForm>;
 }
 
-function TrocaDeCredenciais({ data, onFechar, children }: { data: IntegrationView; onFechar: () => void; children: React.ReactNode }) {
+function TrocaDeCredenciais({ data, children }: { data: IntegrationView; children: React.ReactNode }) {
   return <div className="space-y-3 rounded-lg border border-border p-4">
-    <div className="flex items-center justify-between gap-2">
-      <p className="font-medium text-fg">Credenciais do OAuth App</p>
-      <Button variant="link" size="sm" onClick={onFechar}>Cancelar</Button>
-    </div>
+    <p className="font-medium text-fg">Credenciais do OAuth App</p>
     <CallbackUrl url={data.callbackUrl} />
     {children}
   </div>;
 }
 
-function Credenciais({ data, busy, salvando, onSujo, onSalvar }: {
+function Credenciais({ data, busy, salvando, onSujo, onSalvar, onCancelar }: {
   data: IntegrationView; busy: boolean; salvando: boolean;
   onSujo: (sujo: boolean) => void; onSalvar: (values: { clientId: string; clientSecret: string }) => Promise<boolean>;
+  /** Na troca de credenciais: fecha o formulário sem salvar. */
+  onCancelar?: () => void;
 }) {
   const [clientId, setClientId] = useState(data.clientId);
   const [clientSecret, setClientSecret] = useState("");
+  const id = useId();
   const editar = (fn: () => void) => { fn(); onSujo(true); };
   return <form className="space-y-3" onSubmit={event => { event.preventDefault(); void onSalvar({ clientId, clientSecret }).then(ok => { if (ok) setClientSecret(""); }); }}>
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="space-y-1"><span className="text-fs-2 text-fg-secondary">Client ID</span>
-        <Input required maxLength={255} autoComplete="off" value={clientId} disabled={busy} onChange={event => editar(() => setClientId(event.target.value))} /></label>
-      <label className="space-y-1"><span className="text-fs-2 text-fg-secondary">Client Secret</span>
-        <Input type="password" required={!data.hasClientSecret || clientId.trim() !== data.clientId} maxLength={1024} autoComplete="new-password" value={clientSecret} disabled={busy}
-          placeholder={data.hasClientSecret ? "Salvo — deixe vazio para manter" : ""} onChange={event => editar(() => setClientSecret(event.target.value))} /></label>
+      <CampoForm label="Client ID" htmlFor={`${id}-client-id`} required>
+        <Input id={`${id}-client-id`} required maxLength={255} autoComplete="off" value={clientId} disabled={busy} onChange={event => editar(() => setClientId(event.target.value))} />
+      </CampoForm>
+      <CampoForm label="Client Secret" htmlFor={`${id}-client-secret`} required={!data.hasClientSecret}>
+        <Input id={`${id}-client-secret`} type="password" required={!data.hasClientSecret || clientId.trim() !== data.clientId} maxLength={1024} autoComplete="new-password" value={clientSecret} disabled={busy}
+          placeholder={data.hasClientSecret ? "Salvo — deixe vazio para manter" : ""} onChange={event => editar(() => setClientSecret(event.target.value))} />
+      </CampoForm>
     </div>
-    <Button type="submit" variant="secondary" size="sm" disabled={busy} loading={salvando} loadingLabel="Salvando…">Salvar</Button>
+    <FormFooter size="sm" semDivisoria pending={salvando} submitDisabled={busy} onCancel={onCancelar} />
   </form>;
 }

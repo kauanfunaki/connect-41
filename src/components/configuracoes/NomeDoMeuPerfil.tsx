@@ -2,9 +2,8 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { Pencil } from "lucide-react";
-import { Aviso } from "@/components/ui/Aviso";
-import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
@@ -51,21 +50,14 @@ function JanelaDoNome({ nome, email, salvar, onFechar }: Props & { onFechar: () 
   return (
     <Modal open onClose={onFechar} title="Seu nome" maxWidth="max-w-md">
       <form action={formAction} className="space-y-4">
-        {state && "error" in state && <Aviso>{state.error}</Aviso>}
         <CampoForm label="Nome" htmlFor="perfil-nome" required>
           <Input id="perfil-nome" name="name" type="text" required maxLength={120} defaultValue={nome} autoFocus />
         </CampoForm>
         <CampoForm label="E-mail" htmlFor="perfil-email" travado="Só um administrador pode alterar seu e-mail de acesso.">
           <Input id="perfil-email" type="email" value={email} readOnly disabled />
         </CampoForm>
-        <div className="flex justify-end gap-2 border-t border-border pt-4">
-          <Button type="button" variant="secondary" onClick={onFechar}>
-            Cancelar
-          </Button>
-          <Button type="submit" loading={isPending}>
-            Salvar
-          </Button>
-        </div>
+        {/* O FormFooter (02/12/2026, melhoria-977), com o erro à esquerda dos botões. */}
+        <FormFooter pending={isPending} erro={state && "error" in state ? state.error : null} onCancel={onFechar} />
       </form>
     </Modal>
   );

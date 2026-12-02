@@ -13,7 +13,8 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { AjudaDoCampo } from "@/components/ui/CampoForm";
+import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { RadioGroup } from "@/components/ui/RadioGroup";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect } from "@/components/shared/SearchableSelect";
@@ -58,21 +59,10 @@ function useAcao(aoTerminar: () => void) {
   return { ocupado, erro, rodar };
 }
 
-// A ajuda no "?" ao lado do rótulo, como no CampoForm — era uma linha embaixo
-// do campo (17/11/2026, melhoria-707).
-function Campo({ rotulo, htmlFor, ajuda, children }: { rotulo: string; htmlFor?: string; ajuda?: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="flex items-center gap-1.5">
-        <label htmlFor={htmlFor} className="text-ui font-semibold text-fg">
-          {rotulo}
-        </label>
-        {ajuda && <AjudaDoCampo texto={ajuda} rotulo={rotulo} />}
-      </span>
-      {children}
-    </div>
-  );
-}
+// Os campos usam o CampoForm, com a ajuda no "?" (02/12/2026, melhoria-977):
+// o `Campo` local repetia o desenho com o rótulo em 13px, menor que o texto do
+// campo. Os rodapés são o FormFooter — Cancelar e o botão principal à direita,
+// o erro à esquerda e o "Enviando…" do componente.
 
 function Erro({ erro }: { erro: string | null }) {
   return erro ? (
@@ -148,7 +138,7 @@ export function PainelDeEncaminhar({ d, aberto, aoFechar }: { d: DetalheDoAtendi
         />
 
         {direto && setor && (
-          <Campo rotulo="Para uma pessoa (opcional)" htmlFor="atd-pessoa" ajuda="Sem pessoa, a conversa fica em “Sem responsável” até alguém do setor assumir.">
+          <CampoForm label="Para uma pessoa (opcional)" htmlFor="atd-pessoa" dica="Sem pessoa, a conversa fica em “Sem responsável” até alguém do setor assumir.">
             <Select id="atd-pessoa" value={pessoa} onChange={(e) => setPessoa(e.target.value)}>
               <option value="">Ninguém: avisar o setor inteiro</option>
               {pessoas.map((p) => (
@@ -157,16 +147,17 @@ export function PainelDeEncaminhar({ d, aberto, aoFechar }: { d: DetalheDoAtendi
                 </option>
               ))}
             </Select>
-          </Campo>
+          </CampoForm>
         )}
 
-        <Campo
-          rotulo={direto ? "Nota interna" : "Motivo (nota interna)"}
+        <CampoForm
+          label={direto ? "Nota interna" : "Motivo (nota interna)"}
           htmlFor="atd-nota"
-          ajuda={direto ? "Só a equipe vê. Vai junto do aviso ao setor." : "Só a equipe vê. A triagem lê antes de aprovar."}
+          required={!direto}
+          dica={direto ? "Só a equipe vê. Vai junto do aviso ao setor." : "Só a equipe vê. A triagem lê antes de aprovar."}
         >
           <Textarea id="atd-nota" rows={3} value={nota} onChange={(e) => setNota(e.target.value)} />
-        </Campo>
+        </CampoForm>
 
         <div className="flex flex-col gap-2.5 rounded-lg border border-border p-3.5">
           <Checkbox
@@ -184,15 +175,15 @@ export function PainelDeEncaminhar({ d, aberto, aoFechar }: { d: DetalheDoAtendi
             ))}
         </div>
 
-        <Erro erro={erro} />
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={aoFechar}>
-            Cancelar
-          </Button>
-          <Button onClick={confirmar} loading={ocupado} loadingLabel="Enviando…" disabled={!setor || (!direto && !nota.trim())}>
-            {direto ? `Encaminhar${rotuloDoSetor ? ` ao ${rotuloDoSetor}` : ""}` : "Pedir encaminhamento"}
-          </Button>
-        </div>
+        <FormFooter
+          pending={ocupado}
+          pendingLabel="Enviando…"
+          erro={erro}
+          onCancel={aoFechar}
+          onSubmit={confirmar}
+          submitDisabled={!setor || (!direto && !nota.trim())}
+          submitLabel={direto ? `Encaminhar${rotuloDoSetor ? ` ao ${rotuloDoSetor}` : ""}` : "Pedir encaminhamento"}
+        />
       </div>
     </SlideOver>
   );
@@ -229,15 +220,18 @@ export function FaixaDoPedido({ d, podeDecidir }: { d: DetalheDoAtendimento; pod
             )}
             <Input aria-label="Nota (opcional)" placeholder="Nota para quem pediu (opcional)" value={nota} onChange={(e) => setNota(e.target.value)} />
             <Erro erro={erro} />
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => rodar(() => decidirPedidoAction({ pedidoId: p.id, aprovar: true, sectorCode: setor || null, nota }), "Pedido aprovado.")} loading={ocupado} disabled={!setor}>
-                Aprovar
+            {/* O principal por último, à direita do Cancelar (melhoria-977): o
+                Aprovar abria a fileira e o Cancelar a fechava. Três botões, por
+                isso não cabe no FormFooter. */}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button size="sm" variant="secondary" onClick={() => setDecidindo(false)} disabled={ocupado}>
+                Cancelar
               </Button>
               <Button size="sm" variant="danger" onClick={() => rodar(() => decidirPedidoAction({ pedidoId: p.id, aprovar: false, sectorCode: null, nota }), "Pedido recusado.")} disabled={ocupado}>
                 Recusar
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setDecidindo(false)}>
-                Cancelar
+              <Button size="sm" onClick={() => rodar(() => decidirPedidoAction({ pedidoId: p.id, aprovar: true, sectorCode: setor || null, nota }), "Pedido aprovado.")} loading={ocupado} disabled={!setor}>
+                Aprovar
               </Button>
             </div>
           </div>
@@ -313,7 +307,7 @@ export function PainelDoContato({ d, aberto, aoFechar }: { d: DetalheDoAtendimen
 
         {tipo === "CLIENTE" && (
           <div className="flex flex-col gap-3">
-            <Campo rotulo="Empresa" htmlFor="atd-empresa">
+            <CampoForm label="Empresa" htmlFor="atd-empresa">
               {empresas === null ? (
                 <p className="text-ui text-fg-muted">Carregando as empresas…</p>
               ) : empresas.length === 0 ? (
@@ -329,7 +323,7 @@ export function PainelDoContato({ d, aberto, aoFechar }: { d: DetalheDoAtendimen
                   placeholder="Digite o nome ou o CNPJ…"
                 />
               )}
-            </Campo>
+            </CampoForm>
             {CONVITE_NA_TELA &&
               (d.contato.empresa && escolhida === d.contato.empresa.id && !d.contato.temPortal && d.pode.convidar ? (
               <ConviteParaOPortal d={d} aoTerminar={aoFechar} />
@@ -341,27 +335,22 @@ export function PainelDoContato({ d, aberto, aoFechar }: { d: DetalheDoAtendimen
           </div>
         )}
 
-        <Erro erro={erro} />
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={aoFechar}>
-            Cancelar
-          </Button>
-          <Button
-            loading={ocupado}
-            disabled={tipo === "CLIENTE" && !escolhida}
-            onClick={() =>
-              rodar(
-                () =>
-                  tipo === "CLIENTE"
-                    ? vincularContatoAction({ cicloId: d.ciclo.id, tipo: "CLIENTE", companyId: escolhida })
-                    : vincularContatoAction({ cicloId: d.ciclo.id, tipo: "NOVO" }),
-                "Contato atualizado."
-              )
-            }
-          >
-            {tipo === "CLIENTE" ? "Ligar à empresa" : "Marcar como contato novo"}
-          </Button>
-        </div>
+        <FormFooter
+          pending={ocupado}
+          erro={erro}
+          onCancel={aoFechar}
+          submitDisabled={tipo === "CLIENTE" && !escolhida}
+          submitLabel={tipo === "CLIENTE" ? "Ligar à empresa" : "Marcar como contato novo"}
+          onSubmit={() =>
+            rodar(
+              () =>
+                tipo === "CLIENTE"
+                  ? vincularContatoAction({ cicloId: d.ciclo.id, tipo: "CLIENTE", companyId: escolhida })
+                  : vincularContatoAction({ cicloId: d.ciclo.id, tipo: "NOVO" }),
+              "Contato atualizado."
+            )
+          }
+        />
       </div>
     </SlideOver>
   );
@@ -382,7 +371,7 @@ export function JanelaDeEncerrar({ d, aberta, aoFechar }: { d: DetalheDoAtendime
   return (
     <Modal open={aberta} onClose={aoFechar} title="Encerrar atendimento" maxWidth="max-w-lg">
       <div className="flex flex-col gap-4">
-        <Campo rotulo="Desfecho" htmlFor="atd-desfecho" ajuda="A lista vem das configurações do Atendimento. Escolha “Outro” para escrever um que não está nela.">
+        <CampoForm label="Desfecho" htmlFor="atd-desfecho" dica="A lista vem das configurações do Atendimento. Escolha “Outro” para escrever um que não está nela.">
           <Select id="atd-desfecho" value={desfecho} onChange={(e) => setDesfecho(e.target.value)}>
             {d.desfechos.map((x) => (
               <option key={x.id} value={x.id}>
@@ -391,15 +380,15 @@ export function JanelaDeEncerrar({ d, aberta, aoFechar }: { d: DetalheDoAtendime
             ))}
             <option value={DESFECHO_OUTRO}>Outro</option>
           </Select>
-        </Campo>
+        </CampoForm>
         {desfecho === DESFECHO_OUTRO && (
-          <Campo rotulo="Qual foi o desfecho?" htmlFor="atd-desfecho-outro">
+          <CampoForm label="Qual foi o desfecho?" htmlFor="atd-desfecho-outro" required>
             <Input id="atd-desfecho-outro" value={outro} onChange={(e) => setOutro(e.target.value)} placeholder="Escreva em poucas palavras" maxLength={120} />
-          </Campo>
+          </CampoForm>
         )}
-        <Campo rotulo="Resumo (opcional)" htmlFor="atd-resumo" ajuda="Fica no histórico do atendimento.">
+        <CampoForm label="Resumo (opcional)" htmlFor="atd-resumo" dica="Fica no histórico do atendimento.">
           <Textarea id="atd-resumo" rows={3} value={resumo} onChange={(e) => setResumo(e.target.value)} />
-        </Campo>
+        </CampoForm>
         <div className="flex flex-col gap-2.5 rounded-lg border border-border p-3.5">
           <Checkbox id="atd-despedida" checked={despedir} disabled={!d.janela.ok} onChange={(e) => setDespedir(e.target.checked)} label="Mandar uma mensagem de despedida" />
           {d.janela.ok ? (
@@ -415,29 +404,29 @@ export function JanelaDeEncerrar({ d, aberta, aoFechar }: { d: DetalheDoAtendime
             label="Pedir uma nota de 1 a 5 ao cliente"
           />
         </div>
-        <Erro erro={erro} />
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={aoFechar}>
-            Voltar à conversa
-          </Button>
-          <Button
-            loading={ocupado}
-            loadingLabel="Encerrando…"
-            disabled={desfecho === DESFECHO_OUTRO && !outro.trim()}
-            onClick={() =>
-              rodar(() => encerrarAction({
-                    cicloId: d.ciclo.id,
-                    desfechoId: desfecho,
-                    desfechoOutro: outro,
-                    resumo,
-                    despedida: despedir && d.janela.ok ? despedida : null,
-                    pedirNota: pedirNota && d.janela.ok,
-                  }), "Atendimento encerrado.")
-            }
-          >
-            Encerrar
-          </Button>
-        </div>
+        <FormFooter
+          pending={ocupado}
+          pendingLabel="Encerrando…"
+          erro={erro}
+          cancelLabel="Voltar à conversa"
+          onCancel={aoFechar}
+          submitLabel="Encerrar"
+          submitDisabled={desfecho === DESFECHO_OUTRO && !outro.trim()}
+          onSubmit={() =>
+            rodar(
+              () =>
+                encerrarAction({
+                  cicloId: d.ciclo.id,
+                  desfechoId: desfecho,
+                  desfechoOutro: outro,
+                  resumo,
+                  despedida: despedir && d.janela.ok ? despedida : null,
+                  pedirNota: pedirNota && d.janela.ok,
+                }),
+              "Atendimento encerrado."
+            )
+          }
+        />
       </div>
     </Modal>
   );
@@ -452,7 +441,7 @@ export function JanelaDeTransferir({ d, aberta, aoFechar }: { d: DetalheDoAtendi
   return (
     <Modal open={aberta} onClose={aoFechar} title="Transferir conversa" maxWidth="max-w-md">
       <div className="flex flex-col gap-4">
-        <Campo rotulo={`Para quem do ${setor}`} htmlFor="atd-transferir" ajuda="A pessoa recebe um aviso e a conversa fica em destaque para ela, que assume para responder. Para outro setor, use Encaminhar.">
+        <CampoForm label={`Para quem do ${setor}`} htmlFor="atd-transferir" dica="A pessoa recebe um aviso e a conversa fica em destaque para ela, que assume para responder. Para outro setor, use Encaminhar.">
           <Select id="atd-transferir" value={para} onChange={(e) => setPara(e.target.value)}>
             {d.pessoasDoSetor.map((p) => (
               <option key={p.id} value={p.id}>
@@ -460,19 +449,18 @@ export function JanelaDeTransferir({ d, aberta, aoFechar }: { d: DetalheDoAtendi
               </option>
             ))}
           </Select>
-        </Campo>
+        </CampoForm>
         <p className="flex items-center gap-1.5 text-micro text-fg-muted">
           <Lock size={12} aria-hidden /> Até ela assumir, os avisos de mensagem nova vão para ela, e não mais para você.
         </p>
-        <Erro erro={erro} />
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={aoFechar}>
-            Cancelar
-          </Button>
-          <Button loading={ocupado} disabled={!para} onClick={() => rodar(() => transferirAction(d.ciclo.id, para), "Conversa transferida.")}>
-            Transferir
-          </Button>
-        </div>
+        <FormFooter
+          pending={ocupado}
+          erro={erro}
+          onCancel={aoFechar}
+          submitLabel="Transferir"
+          submitDisabled={!para}
+          onSubmit={() => rodar(() => transferirAction(d.ciclo.id, para), "Conversa transferida.")}
+        />
       </div>
     </Modal>
   );
@@ -493,12 +481,12 @@ function ConviteParaOPortal({ d, aoTerminar }: { d: DetalheDoAtendimento; aoTerm
       </p>
       {!d.janela.ok && <p className="text-micro text-warning-fg">{d.janela.motivo}</p>}
       <div className="grid grid-cols-2 gap-3">
-        <Campo rotulo="Nome de quem acessa" htmlFor="atd-convite-nome">
+        <CampoForm label="Nome de quem acessa" htmlFor="atd-convite-nome">
           <Input id="atd-convite-nome" value={nome} onChange={(e) => setNome(e.target.value)} />
-        </Campo>
-        <Campo rotulo="E-mail (o login)" htmlFor="atd-convite-email">
+        </CampoForm>
+        <CampoForm label="E-mail (o login)" htmlFor="atd-convite-email">
           <Input id="atd-convite-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </Campo>
+        </CampoForm>
       </div>
       <Erro erro={erro} />
       <Button
@@ -559,18 +547,18 @@ export function JanelaDeTirar({ d, aberta, aoFechar }: { d: DetalheDoAtendimento
         <p className="text-ui text-fg-secondary">
           A conversa volta para a triagem, sem responsável, e {quem} deixa de poder responder. Depois, a triagem assume ou encaminha.
         </p>
-        <Campo rotulo="Motivo" htmlFor="atd-tirar-motivo" ajuda="Fica no caminho da conversa e vai no aviso para a pessoa.">
+        <CampoForm label="Motivo" htmlFor="atd-tirar-motivo" required dica="Fica no caminho da conversa e vai no aviso para a pessoa.">
           <Textarea id="atd-tirar-motivo" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={500} />
-        </Campo>
-        <Erro erro={erro} />
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={aoFechar}>
-            Cancelar
-          </Button>
-          <Button variant="danger" loading={ocupado} disabled={!motivo.trim()} onClick={() => rodar(() => tirarDaConversaAction(d.ciclo.id, motivo), "Pessoa tirada da conversa.")}>
-            Tirar da conversa
-          </Button>
-        </div>
+        </CampoForm>
+        <FormFooter
+          pending={ocupado}
+          erro={erro}
+          onCancel={aoFechar}
+          submitVariant="danger"
+          submitLabel="Tirar da conversa"
+          submitDisabled={!motivo.trim()}
+          onSubmit={() => rodar(() => tirarDaConversaAction(d.ciclo.id, motivo), "Pessoa tirada da conversa.")}
+        />
       </div>
     </Modal>
   );

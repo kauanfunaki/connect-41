@@ -12,6 +12,7 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoData } from "@/components/ui/CampoData";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Aviso } from "@/components/ui/Aviso";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { useToast } from "@/components/ui/Toast";
 import { atualizarAutorizacao, atualizarEmLote, conferirNoSerproAction, definirQuemRecebeAction, pedirConferenciaGeralAction } from "@/app/(app)/autorizacoes/actions";
 import { prazoParaValidar, ROTULO_DO_STATUS, STATUS, type EntradaDaAutorizacao, type StatusDaAutorizacao } from "@/lib/autorizacoes/regras";
@@ -119,18 +120,9 @@ function CamposDaSituacao({ id, campos, mudar, comObservacao = true }: { id: str
   );
 }
 
-function Rodape({ onClose, pendente, rotulo }: { onClose: () => void; pendente: boolean; rotulo: string }) {
-  return (
-    <div className="flex justify-end gap-2 pt-2">
-      <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={pendente}>
-        Cancelar
-      </Button>
-      <Button type="submit" size="sm" loading={pendente}>
-        {rotulo}
-      </Button>
-    </div>
-  );
-}
+// Os rodapés dos diálogos são o FormFooter (02/12/2026, melhoria-977): o erro
+// à esquerda, Cancelar e o botão principal à direita. Eram montados à mão, com
+// o erro em 13px solto acima.
 
 /** Botão "Atualizar" de um cliente, na lista e na ficha. */
 export function BotaoDaAutorizacao({
@@ -193,11 +185,6 @@ export function BotaoDaAutorizacao({
             <p className="text-fs-1 text-fg-muted tabular-nums">{chave.length === 11 ? `CPF ${documento}` : `Raiz do CNPJ ${documento} · vale para matriz e filiais`}</p>
           </div>
           <CamposDaSituacao id={`aut-${chave}`} campos={campos} mudar={(c) => setCampos((a) => ({ ...a, ...c }))} />
-          {erro && (
-            <p className="text-fs-3 text-danger" role="alert">
-              {erro}
-            </p>
-          )}
           {serpro && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-3 py-2">
               <span className="text-ui text-fg-secondary min-w-0">Em vez de marcar à mão, pergunte ao Serpro (uma consulta, cobrada).</span>
@@ -225,7 +212,7 @@ export function BotaoDaAutorizacao({
               </Button>
             </div>
           )}
-          <Rodape onClose={() => setAberto(false)} pendente={pendente || conferindo} rotulo="Salvar" />
+          <FormFooter size="sm" pending={pendente} submitDisabled={conferindo} erro={erro} onCancel={() => setAberto(false)} />
         </form>
       </Modal>
     </>
@@ -271,35 +258,26 @@ export function ConferirNoSerpro({
             <Aviso tom="atencao">Passa do teto do mês: a conferência para quando chegar nele. Para ir até o fim, aumente o teto em Configurações › Integrações.</Aviso>
           )}
           <p className="text-ui text-fg-muted">Roda aos poucos, 40 clientes a cada 15 minutos. Você recebe um aviso no sino quando terminar.</p>
-          {erro && (
-            <p className="text-fs-3 text-danger" role="alert">
-              {erro}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setAberto(false)} disabled={pendente}>
-              Cancelar
-            </Button>
-            <Button
-              size="sm"
-              loading={pendente}
-              onClick={() => {
-                setErro(null);
-                startTransition(async () => {
-                  const r = await pedirConferenciaGeralAction();
-                  if (!r.ok) {
-                    setErro(r.erro);
-                    return;
-                  }
-                  toast.success(`Conferência de ${r.clientes} clientes pedida.`);
-                  setAberto(false);
-                  router.refresh();
-                });
-              }}
-            >
-              Conferir {estimativa.clientes} clientes
-            </Button>
-          </div>
+          <FormFooter
+            size="sm"
+            pending={pendente}
+            erro={erro}
+            onCancel={() => setAberto(false)}
+            submitLabel={`Conferir ${estimativa.clientes} clientes`}
+            onSubmit={() => {
+              setErro(null);
+              startTransition(async () => {
+                const r = await pedirConferenciaGeralAction();
+                if (!r.ok) {
+                  setErro(r.erro);
+                  return;
+                }
+                toast.success(`Conferência de ${r.clientes} clientes pedida.`);
+                setAberto(false);
+                router.refresh();
+              });
+            }}
+          />
         </div>
       </Modal>
     </>
@@ -360,14 +338,14 @@ export function AtualizarEmLote({ hoje }: { hoje: string }) {
               {resumo.invalidos.length > 0 && <p>Não são CNPJ ou CPF válidos: {resumo.invalidos.join(", ")}.</p>}
             </Aviso>
           )}
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="secondary" size="sm" onClick={() => setAberto(false)} disabled={pendente}>
-              {resumo && resumo.atualizadas > 0 ? "Fechar" : "Cancelar"}
-            </Button>
-            <Button type="submit" size="sm" loading={pendente} disabled={!texto.trim()}>
-              Atualizar
-            </Button>
-          </div>
+          <FormFooter
+            size="sm"
+            pending={pendente}
+            onCancel={() => setAberto(false)}
+            cancelLabel={resumo && resumo.atualizadas > 0 ? "Fechar" : "Cancelar"}
+            submitLabel="Atualizar"
+            submitDisabled={!texto.trim()}
+          />
         </form>
       </Modal>
     </>
@@ -426,19 +404,7 @@ function QuemRecebe({
             <Input id="aut-recebe-cnpj" value={cnpj} onChange={(e) => setCnpj(e.target.value)} inputMode="numeric" />
           </CampoForm>
         </div>
-        {erro && (
-          <p className="text-fs-3 text-danger" role="alert">
-            {erro}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={() => setEditando(false)} disabled={pendente}>
-            Cancelar
-          </Button>
-          <Button type="submit" size="sm" loading={pendente}>
-            Salvar
-          </Button>
-        </div>
+        <FormFooter size="sm" semDivisoria pending={pendente} erro={erro} onCancel={() => setEditando(false)} />
       </form>
     );
   }

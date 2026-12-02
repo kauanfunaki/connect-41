@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Copy, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { CampoForm } from "@/components/ui/CampoForm";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { useToast } from "@/components/ui/Toast";
 import { Aviso } from "@/components/ui/Aviso";
@@ -35,7 +36,8 @@ export function OpsAdditionalKeys({ initialKeys }: { initialKeys: ChaveOps[] }) 
   return <section className="space-y-3 border-t border-border pt-4" aria-label="Chaves adicionais">
     <h3 className="font-semibold text-fg">Chaves adicionais</h3>
     <div className="flex flex-wrap items-end gap-2">
-      <div className="min-w-0 flex-1"><label htmlFor="ops-key-name" className="block text-helper mb-1">Nome da chave</label><Input id="ops-key-name" value={name} maxLength={120} onChange={e => setName(e.target.value)} placeholder="Ex.: Central do servidor" /></div>
+      {/* Rótulos do CampoForm (02/12/2026, melhoria-977): eram 12px sobre o campo de 16px. */}
+      <CampoForm label="Nome da chave" htmlFor="ops-key-name" className="flex-1"><Input id="ops-key-name" value={name} maxLength={120} onChange={e => setName(e.target.value)} placeholder="Ex.: Central do servidor" /></CampoForm>
       <Button type="button" disabled={busy || !name.trim()} onClick={() => void execute()}><Plus size={14} /> Adicionar chave</Button>
     </div>
     {!keys.length && <p className="text-helper text-fg-muted">Nenhuma chave adicional.</p>}
@@ -43,7 +45,7 @@ export function OpsAdditionalKeys({ initialKeys }: { initialKeys: ChaveOps[] }) 
       <span className="min-w-0 break-words text-ui">{key.name} <span className="text-helper text-fg-muted">· {key.hasToken ? "Ativa" : "Revogada"}</span></span>
       <div className="flex gap-2"><Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => key.hasToken ? alter(key, false) : void execute(key)}> {key.hasToken ? "Trocar" : "Gerar nova chave"}</Button>{key.hasToken && <Button type="button" size="sm" variant="danger" disabled={busy} onClick={() => alter(key, true)}>Revogar</Button>}</div>
     </li>)}</ul>
-    {generated && <div className="space-y-2"><label htmlFor="ops-extra-token" className="block text-helper font-semibold">{generated.name} — copie agora; esta chave aparece uma única vez</label><div className="flex gap-2"><Input id="ops-extra-token" value={generated.token} readOnly className="min-w-0 font-mono" onFocus={e => e.target.select()} /><Button type="button" variant="secondary" onClick={() => void navigator.clipboard.writeText(generated.token).then(() => toast.success("Chave copiada."), () => toast.error("Não foi possível copiar. Selecione e copie a chave manualmente."))}><Copy size={14} /> Copiar</Button></div></div>}
+    {generated && <CampoForm label={`Nova chave de ${generated.name}`} htmlFor="ops-extra-token" helper="Copie agora: esta chave aparece uma única vez."><div className="flex gap-2"><Input id="ops-extra-token" value={generated.token} readOnly className="min-w-0 font-mono" onFocus={e => e.target.select()} /><Button type="button" variant="secondary" onClick={() => void navigator.clipboard.writeText(generated.token).then(() => toast.success("Chave copiada."), () => toast.error("Não foi possível copiar. Selecione e copie a chave manualmente."))}><Copy size={14} /> Copiar</Button></div></CampoForm>}
     {/* O copiar avisa como o da chave principal, e o erro sai no `Aviso` (auditoria de UX, 30/10/2026). */}
     {error && <Aviso>{error}</Aviso>}{dialog}
   </section>;

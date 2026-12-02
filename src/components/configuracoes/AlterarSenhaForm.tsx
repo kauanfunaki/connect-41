@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { CampoDeSenha } from "@/components/ui/CampoDeSenha";
-import { Button } from "@/components/ui/Button";
+import { FormFooter } from "@/components/ui/FormFooter";
 import type { TrocaSenhaState } from "@/app/(app)/configuracoes/actions";
 import { Aviso } from "@/components/ui/Aviso";
 
@@ -48,12 +48,6 @@ export function AlterarSenhaForm({ action }: Props) {
 
   return (
     <form action={formAction} className="space-y-4">
-      {state && "error" in state && (
-        <Aviso>
-          {state.error}
-        </Aviso>
-      )}
-
       <p className="text-helper text-fg-muted">
         Ao trocar a senha, todas as sessões abertas são encerradas — inclusive esta. Você vai precisar entrar de novo.
       </p>
@@ -75,11 +69,9 @@ export function AlterarSenhaForm({ action }: Props) {
         </CampoForm>
       </FieldGrid>
 
-      <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
-        <Button type="submit" loading={isPending}>
-          Alterar senha
-        </Button>
-      </div>
+      {/* O FormFooter (02/12/2026, melhoria-977): o erro do envio fica à
+          esquerda do botão, e o "Salvando…" é o do componente. */}
+      <FormFooter pending={isPending} submitLabel="Alterar senha" erro={state && "error" in state ? state.error : null} />
     </form>
   );
 }

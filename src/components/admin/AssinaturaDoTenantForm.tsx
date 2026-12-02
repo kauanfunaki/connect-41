@@ -6,7 +6,7 @@ import { AlinhadoAoCampo, CampoForm } from "@/components/ui/CampoForm";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Select } from "@/components/ui/Select";
-import { Button } from "@/components/ui/Button";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Aviso } from "@/components/ui/Aviso";
 
 type Props = {
@@ -68,11 +68,8 @@ export function AssinaturaDoTenantForm({ action, planos, planId, active }: Props
         </AlinhadoAoCampo>
       </FieldGrid>
 
-      <div className="flex items-center justify-end gap-3 border-t border-border pt-4">
-        <Button type="submit" loading={isPending}>
-          Salvar
-        </Button>
-      </div>
+      {/* O FormFooter (02/12/2026, melhoria-977): era o mesmo rodapé, à mão. */}
+      <FormFooter pending={isPending} />
     </form>
   );
 }

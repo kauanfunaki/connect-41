@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { FieldGrid } from "@/components/ui/FieldGrid";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
@@ -81,15 +82,12 @@ function useAcao() {
   };
 }
 
-/** O pé das abas de ajustes: um Salvar por aba. */
+/**
+ * O pé das abas de ajustes: um Salvar por aba. É o `FormFooter` (02/12/2026,
+ * melhoria-977): era um botão à mão, sem o "Salvando…" do componente.
+ */
 function Rodape({ ocupado, onSalvar }: { ocupado: boolean; onSalvar: () => void }) {
-  return (
-    <div className="flex justify-end border-t border-border pt-4">
-      <Button loading={ocupado} onClick={onSalvar}>
-        Salvar
-      </Button>
-    </div>
-  );
+  return <FormFooter pending={ocupado} onSubmit={onSalvar} />;
 }
 
 /** Título de um grupo de campos dentro do cartão da aba. */
@@ -212,11 +210,16 @@ export function ConfiguracoesDoAtendimento(p: {
         {comErro && <p className="text-fs-2 text-danger">Último erro: {comErro.erro}</p>}
       </Grupo>
       <Grupo titulo="Entrada">
-        <div className="flex flex-wrap items-center gap-2 text-ui text-fg">
-          <label htmlFor="atd-reabrir">Volta para a mesma pessoa até</label>
-          <Input id="atd-reabrir" type="number" min={0} max={60} value={c.diasParaReabrir} onChange={(e) => mudar({ diasParaReabrir: Number(e.target.value) })} className="w-20" />
-          <span>dias depois de encerrada</span>
-        </div>
+        {/* Rótulo do CampoForm (02/12/2026, melhoria-977): a frase em volta do
+            campo era um rótulo à mão em 13px, menor que o número digitado. */}
+        <CampoForm
+          label="Dias para voltar à mesma pessoa"
+          htmlFor="atd-reabrir"
+          dica="Se o contato escrever de novo até esse número de dias depois de encerrada a conversa, ela volta para quem atendeu."
+          className="max-w-xs"
+        >
+          <Input id="atd-reabrir" type="number" min={0} max={60} value={c.diasParaReabrir} onChange={(e) => mudar({ diasParaReabrir: Number(e.target.value) })} className="w-24" />
+        </CampoForm>
         <Checkbox id="atd-ceci" checked={c.ceciLigada} onChange={(e) => mudar({ ceciLigada: e.target.checked })} label="Ceci registra uma sugestão de setor em cada triagem" />
       </Grupo>
       <Grupo titulo="Assinatura">
@@ -299,18 +302,9 @@ function Desfechos({ desfechos }: { desfechos: Desfecho[] }) {
   );
 }
 
-/** Os botões do pé de um painel de cadastro. */
+/** Os botões do pé de um painel de cadastro — o `FormFooter` (melhoria-977). */
 function PeDoPainel({ ocupado, pronto, onCancelar }: { ocupado: boolean; pronto: boolean; onCancelar: () => void }) {
-  return (
-    <div className="flex justify-end gap-2 border-t border-border pt-4">
-      <Button variant="secondary" onClick={onCancelar}>
-        Cancelar
-      </Button>
-      <Button type="submit" loading={ocupado} disabled={!pronto}>
-        Salvar
-      </Button>
-    </div>
-  );
+  return <FormFooter pending={ocupado} submitDisabled={!pronto} onCancel={onCancelar} />;
 }
 
 // ─── Mensagens padrão ────────────────────────────────────────────────────────
