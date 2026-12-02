@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EVENTOS_DOS_GATILHOS, STATUS_DO_CHAMADO_QUE_DISPARA, eventoDoGatilho, lerNovoGatilho, resumoDoGatilho, seloDosGatilhos, tituloDaTarefaDoChamado } from "./gatilhos";
+import { EVENTOS_DOS_GATILHOS, STATUS_DO_CHAMADO_QUE_DISPARA, eventoDoGatilho, lerNovoGatilho, origemDoVencimento, resumoDoGatilho, seloDosGatilhos, tituloDaTarefaDeVencimento, tituloDaTarefaDoChamado, vencimentoDispara } from "./gatilhos";
 
 describe("gatilhos dos quadros", () => {
   it("o catálogo não repete código nem tipo de origem sem querer", () => {
@@ -37,5 +37,27 @@ describe("gatilhos dos quadros", () => {
     expect(seloDosGatilhos(0)).toBe("Sem gatilho");
     expect(seloDosGatilhos(1)).toBe("1 gatilho");
     expect(seloDosGatilhos(3)).toBe("3 gatilhos");
+  });
+  // O 2º grupo (02/12/2026): licença e certidão perto de vencer.
+  it("o vencimento abre na antecedência, antes de vencer e só depois de ligado o gatilho", () => {
+    // Licença vence em 31/12; a antecedência de 30 dias começa em 01/12.
+    expect(vencimentoDispara("2026-12-31", 30, "2026-11-20", "2026-11-30")).toBe(false); // ainda não entrou
+    expect(vencimentoDispara("2026-12-31", 30, "2026-11-20", "2026-12-01")).toBe(true);
+    expect(vencimentoDispara("2026-12-31", 30, "2026-11-20", "2026-12-10")).toBe(true); // passada atrasada não perde
+    expect(vencimentoDispara("2026-12-31", 30, "2026-11-20", "2027-01-01")).toBe(false); // já venceu
+    expect(vencimentoDispara("2026-12-31", 30, "2026-12-05", "2026-12-10")).toBe(false); // já estava perto quando ligaram
+    expect(vencimentoDispara("2026-12-31", 30, "2026-12-01", "2026-12-01")).toBe(true); // ligado no dia em que entrou
+  });
+
+  it("a origem leva a data: renovada, a licença abre outra tarefa no vencimento seguinte", () => {
+    expect(origemDoVencimento("lic-1", "2026-12-31")).toBe("lic-1:2026-12-31");
+    expect(origemDoVencimento("lic-1", "2027-12-31")).not.toBe(origemDoVencimento("lic-1", "2026-12-31"));
+    expect(eventoDoGatilho("licenca.vencendo")?.origemTipo).toBe("License");
+    expect(eventoDoGatilho("certidao.vencendo")?.modulo).toBe("Societário");
+  });
+
+  it("o nome da tarefa do vencimento diz o documento, a empresa e a data", () => {
+    expect(tituloDaTarefaDeVencimento("Alvará de Funcionamento", "Padaria Exemplo", "2026-12-31")).toBe("Renovar Alvará de Funcionamento — Padaria Exemplo (vence 31/12/2026)");
+    expect(tituloDaTarefaDeVencimento("x".repeat(300), "y", "2026-12-31")).toHaveLength(200);
   });
 });
