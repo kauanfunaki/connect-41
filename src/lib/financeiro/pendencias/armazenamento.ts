@@ -135,12 +135,31 @@ export const gravarAnexos = daPendencia.gravarAnexos;
 export const apagarAnexosGravados = daPendencia.apagarAnexosGravados;
 export const lerAnexo = daPendencia.lerAnexo;
 
+/**
+ * O `Content-Disposition` do arquivo com o nome dele (02/12/2026, BUG-986): o
+ * `filename` em ASCII (acento vira a letra sem acento; aspas, barra e controle
+ * saem) e o `filename*` com o nome inteiro em UTF-8. Só com o `filename*`, o
+ * cliente que o ignora (gerenciador de download, navegador antigo, app que
+ * abre o link por fora) salvava com o nome tirado do endereço — o id, sem
+ * extensão — e escolhia a extensão por conta própria.
+ */
+export function disposicaoDoArquivo(nome: string, modo: "attachment" | "inline" = "attachment"): string {
+  const ascii =
+    nome
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^\x20-\x7e]/g, "_")
+      .replace(/["\\/]/g, "_")
+      .trim() || "arquivo";
+  return `${modo}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(nome)}`;
+}
+
 /** A resposta de download, igual em todas as rotas. Sempre anexo e sem sniffing: o tipo é o conferido na entrada. */
 export function respostaDoAnexo(conteudo: Buffer, anexo: { fileName: string; mimeType: string }): Response {
   return new Response(new Uint8Array(conteudo), {
     headers: {
       "Content-Type": anexo.mimeType,
-      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(anexo.fileName)}`,
+      "Content-Disposition": disposicaoDoArquivo(anexo.fileName),
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, max-age=0, must-revalidate",
     },
