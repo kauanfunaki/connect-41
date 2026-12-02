@@ -9,7 +9,6 @@
 import { getPrisma } from "@/lib/prisma";
 import { criarComNumero } from "@/lib/enderecoCurtoNumeracao";
 import { nacionaisEmUso } from "@/lib/feriados";
-import { jornadaDosPrazos } from "@/lib/empresas/jornada";
 import { notifyUser, notifySector } from "@/lib/notifications";
 import { formatCalendarDate } from "@/lib/format";
 import type { RecurringFrequency } from "@/generated/prisma/enums";
@@ -42,13 +41,11 @@ function dateKeyUTC(date: Date): string {
 
 // Prorroga para o próximo dia útil quando cai em fim de semana ou feriado —
 // padrão das obrigações fiscais brasileiras (DAS/DCTF prorrogam, não antecipam).
-// Com a jornada da empresa (02/12/2026, FUN-968), o dia de segunda a sexta em
-// que ela não trabalha também prorroga (`jornadaDosPrazos`; nula = seg–sex).
-export function nextBusinessDay(date: Date, holidays: Set<number>, jornada: ReadonlySet<number> | null = null): Date {
+function nextBusinessDay(date: Date, holidays: Set<number>): Date {
   let d = date;
   for (let i = 0; i < 14; i++) {
     const weekday = d.getUTCDay();
-    if (weekday !== 0 && weekday !== 6 && !holidays.has(d.getTime()) && (!jornada || jornada.has(weekday))) return d;
+    if (weekday !== 0 && weekday !== 6 && !holidays.has(d.getTime())) return d;
     d = new Date(d.getTime() + DAY_MS);
   }
   return d; // 14 dias seguidos de folga não existem — fallback defensivo
@@ -93,7 +90,7 @@ export async function generateRecurringObligations(): Promise<{ generated: numbe
 
   const obligations = await prisma.recurringObligation.findMany({
     where: { active: true },
-    include: { company: { select: { name: true, diasDeTrabalho: true } } },
+    include: { company: { select: { name: true } } },
   });
   if (obligations.length === 0) return { generated: 0 };
 
@@ -124,11 +121,7 @@ export async function generateRecurringObligations(): Promise<{ generated: numbe
     }
 
     try {
-      const dueDate = nextBusinessDay(
-        period.target,
-        holidaysByTenant.get(ob.tenantId) ?? new Set(nacionais),
-        jornadaDosPrazos(ob.company.diasDeTrabalho)
-      );
+      const dueDate = nextBusinessDay(period.target, holidaysByTenant.get(ob.tenantId) ?? new Set(nacionais));
 
       const firstStage = await prisma.pipelineStage.findFirst({
         where: { pipelineId: ob.pipelineId },

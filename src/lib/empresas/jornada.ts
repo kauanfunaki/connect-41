@@ -10,15 +10,16 @@
 // para "padrão" ter um jeito só de estar no banco.
 //
 // Onde vale (decisão do Kauan, 02/12/2026):
-// - nos prazos internos da empresa — o prazo interno das obrigações ("N dias
-//   úteis antes da data legal") e o vencimento das tarefas recorrentes: o dia
-//   em que a empresa não trabalha deixa de ser útil (`trabalhaNoDia`). A
-//   jornada só tira dias: sábado e domingo seguem fora, porque o escritório
-//   não trabalha neles;
+// - no prazo interno das obrigações por regime ("N dias úteis antes da data
+//   legal"): o dia em que a empresa não trabalha deixa de ser útil
+//   (`trabalhaNoDia`). A jornada só tira dias: sábado e domingo seguem fora,
+//   porque o escritório não trabalha neles;
 // - no DSR do DP: o dia de segunda a sexta em que a empresa não trabalha entra
 //   como descanso (`descansoDaJornada`); o sábado continua com o parâmetro
 //   "sábado é descanso" do DP, e domingo e feriado continuam descanso.
-// A data legal de obrigações e guias não muda: é o dia útil bancário, por lei.
+// A data legal de obrigações e guias não muda, nem o vencimento das
+// obrigações recorrentes (src/lib/recurringObligations.ts, que é o vencimento
+// legal prorrogado): é o dia útil bancário, por lei.
 
 /** Os dias da semana, 0 = domingo, como `Date.getUTCDay()`. */
 export const DIAS_DA_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"] as const;
@@ -60,7 +61,7 @@ export function jornadaPersonalizada(texto: string | null | undefined): Readonly
 }
 
 /**
- * A jornada para os prazos internos (obrigações e tarefas recorrentes): só tira
+ * A jornada para o prazo interno das obrigações por regime: só tira
  * dias de segunda a sexta. A empresa que não trabalha em nenhum deles (só no
  * fim de semana) não tira nada — senão não sobraria dia útil para o prazo.
  */

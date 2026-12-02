@@ -2628,8 +2628,8 @@ model Company {
   /// Os dias da semana em que a empresa trabalha (02/12/2026, FUN-968), no
   /// formato do Atendimento: 0 = domingo, separados por vírgula ("1,2,3,4").
   /// Nulo é o padrão, segunda a sexta (a tela grava nulo quando a escolha é
-  /// seg–sex). Vale no prazo interno das obrigações, no vencimento das tarefas
-  /// recorrentes e no DSR do DP; a data legal não muda. Ver
+  /// seg–sex). Vale no prazo interno das obrigações por regime e no DSR do DP;
+  /// a data legal e o vencimento das obrigações recorrentes não mudam. Ver
   /// src/lib/empresas/jornada.ts.
   diasDeTrabalho        String?       @db.VarChar(20)
   createdAt             DateTime      @default(now())

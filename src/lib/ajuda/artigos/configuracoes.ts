@@ -52,7 +52,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
           "Em “Obrigações por regime”, cadastre a obrigação uma vez por setor e diga a que empresas ela se aplica — regime, sem movimento, funcionários, estado, cidade.",
           "O Connect gera as atividades das próximas competências no kanban do setor, com o responsável da empresa, e ajusta sozinho quando a empresa muda de regime.",
           "Com “Só empresas com o setor contratado”, o responsável do setor na empresa vira o responsável da atividade.",
-          "Os dias úteis do prazo interno e da prorrogação seguem os dias de trabalho de cada empresa (na ficha, em “Jornada”): o dia de segunda a sexta em que ela não trabalha não conta. A data legal não muda: é o dia útil bancário.",
+          "Os dias úteis do prazo interno das obrigações por regime seguem os dias de trabalho de cada empresa (na ficha, em “Jornada”): o dia de segunda a sexta em que ela não trabalha não conta. A data legal e o vencimento das obrigações recorrentes não mudam: ficam no dia útil bancário.",
         ],
       },
       {
