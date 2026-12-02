@@ -1,0 +1,63 @@
+# Design system — rodapé, setores e configuração
+
+Regras de 02/12/2026 (melhoria-974). Complementam as de 30/09 em `docs/PLANO-CORRECAO-DESIGN.md` e as de campos e busca em `docs/DESIGN-SYSTEM-CAMPOS.md`.
+
+Saíram da varredura de padrão visual dos Ajustes Gerais (Fase 8, PRs 3 a 5;
+decisões 28 e 55 do Kauan). Como as de 30/09, a regra vem com o componente que
+a cumpre — tela nova usa o componente, não reescreve o desenho.
+
+### Rodapé de formulário
+
+- Todo rodapé de formulário é o `ui/FormFooter`: `[erro ou nota] … [Cancelar]
+  [Salvar]`, à direita, o principal por último. Modal e painel usam `onCancel`;
+  página usa `cancelHref`; o editor que salva por clique, fora de um `<form>`,
+  usa `onSubmit` (o botão vira `type="button"`).
+- **Rodapé preso no pé da tela** (o botão à vista enquanto se escreve um texto
+  longo) é o `fixo` do `FormFooter`, nunca uma `div sticky` à mão. O valor diz
+  em que recipiente a barra encosta, porque a margem negativa é o padding dele:
+  `true`/`"pagina"` (`PageContainer`, `p-6`), `"modal"` (`Modal`, `px-5 pb-5`),
+  `"lateral"` (`SlideOver`, `px-5 py-4`) e `"cartao"` (`Card` `p-4`). A moldura
+  é sempre a mesma: linha em cima, o fundo do recipiente, de borda a borda,
+  `py-3`, e os botões com 44px no celular.
+- Barra fixa que não é de formulário (o pé do painel dos Honorários, com o "⋯"
+  à esquerda) usa `molduraDoRodapeFixo(onde)`, a mesma moldura.
+- O rodapé fixo só fica no fim do recipiente que rola — o último filho dele.
+  Recipiente com outro padding não inventa margem: ganha o padding do padrão
+  (o editor de fluxo passou a `p-6`).
+- O "Cancelar" do rodapé já volta para a lista; a página não repete um
+  "Voltar para a lista" no cabeçalho.
+
+### "Todos os setores"
+
+- Quem vê o escritório inteiro — Super Admin, Administrador e Diretoria
+  (`isFullAccess`) — aparece com **"Todos os setores"**, nunca com a lista dos
+  setores marcados no cadastro. A regra é `lib/auth/todosOsSetores`
+  (`veTodosOsSetores`, `rotuloDosSetores` para texto corrido) e o desenho é o
+  `ui/SetoresDaPessoa` (um `SectorChip` com a cor da marca; os outros, um chip
+  por setor e "+N" com a dica do app).
+- Só o papel decide. Quem tem todos os setores marcados sem o papel de acesso
+  total continua com a lista: o setor criado amanhã não é dele.
+- No formulário de usuário, para esses papéis, o acesso aparece como "Todos os
+  setores" e o seletor vira "Setores no menu" — os marcados continuam valendo,
+  são os que aparecem na troca de setor do topo.
+- Onde vale: Sua conta, Usuários (tabela, cartão e formulário), aba Acesso da
+  pessoa, Permissões › Pessoas e Gestão › Coordenadores.
+
+### Telas de configuração
+
+- Um formato só (decisão 55): **um cartão por bloco**, o título dentro do
+  cartão (`text-card-title`) com a explicação no **"?"** ao lado (a dica do
+  app, `AjudaDoCampo`), os campos embaixo e o `FormFooter` no fim. É o
+  `configuracoes/SecaoDeConfiguracao` (`titulo`, `descricao` → o "?", `acao`
+  à direita do título, `id` para link ao meio da tela), empilhado pelo
+  `BlocosDeConfiguracao`.
+- Sai o formato de duas colunas (escolha 1B de 15/10: ícone, título e parágrafo
+  à esquerda, campos à direita). Sem segundo cartão dentro do bloco.
+- A explicação é curta e vai no "?", não em parágrafo (a regra do "Menos
+  texto", #646). Aviso de bloqueio, de erro ou de consequência (sessões
+  encerradas ao trocar a senha) continua visível.
+- Onde vale: Sua conta, Empresa (tenant), Workspace e Cálculo de rescisão (a
+  do escritório e a da empresa). As Configurações do Atendimento estão em abas
+  (6F, MEL-965) — um cartão por aba, com grupos — e o DP 2 tem o seu `Secao`;
+  os dois ficam para a sua própria rodada.
+

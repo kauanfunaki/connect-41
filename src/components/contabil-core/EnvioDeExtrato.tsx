@@ -68,7 +68,7 @@ export function EnvioDeExtrato({ empresaId, agencias }: { empresaId: string; age
           <SearchableSelect id={`${base}-ag`} name="agenciaId" options={agencias} defaultValue={agenciaId} onChange={setAgenciaId} placeholder="Escolha a conta" />
         </CampoForm>
         <CampoForm label="Arquivo do extrato" htmlFor={`${base}-arq`} required dica="OFX, PDF ou planilha do banco (.xlsx, .xls ou .csv).">
-          <input id={`${base}-arq`} ref={arquivoRef} type="file" accept=".ofx,.OFX,.pdf,.PDF,.xlsx,.xlsm,.xls,.csv,.XLS,.XLSX,.CSV,application/x-ofx,application/pdf,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="block w-full text-sm" />
+          <input id={`${base}-arq`} ref={arquivoRef} type="file" accept=".ofx,.OFX,.pdf,.PDF,.xlsx,.xlsm,.xls,.csv,.XLS,.XLSX,.CSV,application/x-ofx,application/pdf,text/plain,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="block w-full text-ui" />
         </CampoForm>
         <Button type="button" onClick={() => enviar(false)} loading={enviando} loadingLabel="Importando…">
           <Upload size={14} aria-hidden /> Importar
@@ -82,12 +82,13 @@ export function EnvioDeExtrato({ empresaId, agencias }: { empresaId: string; age
       {confirmar && (
         <Aviso tom="atencao">
           <p>{confirmar}</p>
-          <div className="mt-2 flex gap-2">
-            <Button type="button" size="sm" onClick={() => enviar(true)}>
-              É desta conta: importar
-            </Button>
+          {/* O principal à direita do Cancelar, como no rodapé do Connect (MEL-978). */}
+          <div className="mt-2 flex justify-end gap-2">
             <Button type="button" size="sm" variant="secondary" onClick={() => setConfirmar(null)}>
               Cancelar
+            </Button>
+            <Button type="button" size="sm" onClick={() => enviar(true)}>
+              É desta conta: importar
             </Button>
           </div>
         </Aviso>

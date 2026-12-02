@@ -178,7 +178,6 @@ export default async function TestesPage({
     <PageContainer>
       <PageHeader
         title="Testes"
-        subtitle={<>{total} teste{total !== 1 ? "s" : ""}</>}
         action={<>{canCreate && (
           <>
             {/* Era um link de texto cinza (30/09): botão não é link. */}

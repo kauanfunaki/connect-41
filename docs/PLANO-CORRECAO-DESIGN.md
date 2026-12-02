@@ -862,6 +862,63 @@ dentro de célula de `.c41-tabela` herdava o centro), `Badge` (24px, era 28),
 
 ---
 
+## Menos texto e contagem na barra (02/12/2026, melhoria-975)
+
+Generalizam o PR #646 (melhoria-814: os inativos na barra de Empresas e o
+painel da Academia enxuto) e a melhoria-707 (o "como funciona" no artigo de
+ajuda). Valem para tela nova também.
+
+### Menos texto
+
+1. **Não repetir em frase o que a tela já mostra**: contagem, selo, título da
+   aba, mês. "Pessoas vinculadas" embaixo da aba "Pessoas" sai; "Filiais (3)"
+   com o 3 já na aba sai.
+2. **Aviso de estado é curto e fica junto do dado** — na barra da tabela, na
+   linha do título da seção —, não num parágrafo acima. "12 inativas ocultas ·
+   Mostrar todas" ao lado da contagem; "Vale hoje a de março" ao lado do nome
+   da tabela.
+3. **Texto só quando a tela não se explica.** O "como funciona" vai para o
+   "?" ou para o artigo de ajuda, nunca para um parágrafo cinza sob o título.
+   A informação continua acessível: o "?" é um botão (mouse, foco pelo teclado
+   e toque abrem a dica) com o texto no `aria-label`.
+
+Fica na tela: o aviso de bloqueio (permissão, somente leitura, erro, falta de
+migration) e o estado vazio com a ação.
+
+| Onde | Como |
+|---|---|
+| Campo de formulário | `dica` do `CampoForm` (o "?"); campo travado: `travado` (o cadeado) |
+| Título de seção ou bloco | `AjudaDoCampo` ao lado do título; no DP 2, a prop `apoio` do `dp2/Secao` e o `SubtituloComDica` |
+| Dado ou estado curto de uma seção do DP 2 | a prop `detalhe` do `dp2/Secao`, na linha do título |
+| Atalho de ficha (`OperationsLinkList`) | só o nome; a `description` vai para a dica (`data-dica`) e para o `aria-describedby` |
+| Nome de módulo, tela ou selo | `data-dica` no nome (Setores e módulos, melhoria-944) |
+| Explicação longa (regra legal, passo a passo) | artigo de ajuda |
+
+### Contagem na barra
+
+- **A contagem de uma lista mora na barra da tabela** — `CascoDaTabela`
+  com `contagem={contarItens(n, "um", "vários")}` —, e não no subtítulo do
+  `PageHeader`. Com busca, a contagem acompanha o que está na tela; um número
+  só, não um no subtítulo e outro ao lado da busca.
+- **Lista em linhas, sem `<table>`** (os cadastros da ficha da empresa: Cargos,
+  Turnos, Sócios…), entra no mesmo casco com a classe `c41-casco-lista` na
+  lista: no computador o casco desenha a borda; no celular a lista segue
+  cartão próprio.
+- **Bloco dentro de cartão** (os lançamentos de uma competência): `Contador`
+  ao lado do título do bloco.
+- Grade de cartões sem barra (Workspaces) fica como está até ganhar barra.
+
+### Tabelas do DP 2
+
+As tabelas do DP 2 estão no casco padrão desde 02/12/2026: o contêiner é o
+`TABELA` de `dp2/Secao.tsx` (`.c41-tabela` com borda e fundo, **sem** o
+`hidden md:block` do `TabelaNoDesktop` — o DP 2 não tem cartões no celular, e
+a tabela rola de lado). `TH`, `TD`, `TD_NUM` e `TR` só dão o espaço entre as
+colunas; cabeçalho em caixa alta de 11px, centralizado e densidade vêm do
+`globals.css`. Tamanho de fonte na `<table>` não se escreve.
+
+---
+
 ## Sequenciamento
 
 ```

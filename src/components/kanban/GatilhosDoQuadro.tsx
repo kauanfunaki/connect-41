@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Inbox, Plus, Trash2, Zap } from "lucide-react";
+import { Inbox, Landmark, Plus, Trash2, Zap } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { FilterButtonSection } from "@/components/ui/FilterButton";
@@ -26,7 +26,7 @@ type Props = {
   excluir: (id: string) => Promise<Resultado>;
 };
 
-const ICONE: Record<string, typeof Inbox> = { Chamados: Inbox };
+const ICONE: Record<string, typeof Inbox> = { Chamados: Inbox, Societário: Landmark };
 
 /**
  * Os gatilhos de um quadro (02/12/2026, funcionalidade-955, escolha P3-B: B):

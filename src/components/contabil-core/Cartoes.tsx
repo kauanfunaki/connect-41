@@ -16,6 +16,10 @@ import { Select } from "@/components/ui/Select";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
+import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
+import { FormFooter } from "@/components/ui/FormFooter";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { CABECALHO, LINHA, TabelaPadrao } from "./Tabela";
 import { formatCalendarDate } from "@/lib/format";
 import { moeda } from "@/lib/contabil-core/tela";
 import {
@@ -154,8 +158,7 @@ function ListaDeCartoes({ empresaId, podeAgir, abrir }: { empresaId: string; pod
   const cartoes = lista.dados ?? [];
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-fg-muted">Cartões de crédito da empresa, com as faturas de cada competência.</p>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {podeAgir && (
           <Button type="button" onClick={() => setEditando("novo")}>
             <Plus size={14} aria-hidden /> Novo cartão
@@ -164,9 +167,9 @@ function ListaDeCartoes({ empresaId, podeAgir, abrir }: { empresaId: string; pod
       </div>
       {lista.erro && <Aviso>{lista.erro}</Aviso>}
       {lista.carregando && !lista.dados ? (
-        <p className="text-sm text-fg-muted">Carregando os cartões…</p>
+        <p className="text-ui text-fg-muted">Carregando os cartões…</p>
       ) : !cartoes.length ? (
-        <p className="text-sm text-fg-muted">Nenhum cartão cadastrado.</p>
+        <p className="text-ui text-fg-muted">Nenhum cartão cadastrado.</p>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {cartoes.map((c) => (
@@ -175,7 +178,7 @@ function ListaDeCartoes({ empresaId, podeAgir, abrir }: { empresaId: string; pod
                 <div className="flex items-center gap-2">
                   <CreditCard size={18} aria-hidden className="text-brand" />
                   <div>
-                    <p className="text-sm font-semibold">{c.nome}</p>
+                    <p className="text-card-title font-semibold">{c.nome}</p>
                     <p className="text-micro text-fg-muted">
                       {NOMES_DAS_BANDEIRAS[c.bandeira] ?? c.bandeira}
                       {c.ultimosDigitos ? ` •••• ${c.ultimosDigitos}` : ""}
@@ -333,15 +336,7 @@ function FormularioDoCartao({ empresaId, cartao, fechar, salvo }: { empresaId: s
           <Input id={`${base}-limite`} value={f.limite} prefix="R$" inputMode="decimal" onChange={(e) => mudar("limite", e.target.value)} />
         </CampoForm>
         {cartao && <Checkbox id={`${base}-ativo`} label="Cartão ativo" checked={f.ativo} onChange={(e) => mudar("ativo", e.target.checked)} />}
-        {erro && <Aviso>{erro}</Aviso>}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={fechar}>
-            Cancelar
-          </Button>
-          <Button type="submit" loading={ocupado}>
-            Salvar
-          </Button>
-        </div>
+        <FormFooter pending={ocupado} onCancel={fechar} erro={erro} />
       </form>
     </Modal>
   );
@@ -351,7 +346,7 @@ function FormularioDoCartao({ empresaId, cartao, fechar, salvo }: { empresaId: s
 
 function Trilha({ itens }: { itens: { rotulo: string; acao?: () => void }[] }) {
   return (
-    <nav aria-label="Onde você está" className="flex flex-wrap items-center gap-1 text-sm text-fg-muted">
+    <nav aria-label="Onde você está" className="flex flex-wrap items-center gap-1 text-ui text-fg-muted">
       {itens.map((i, n) => (
         <span key={n} className="flex items-center gap-1">
           {n > 0 && <span aria-hidden>›</span>}
@@ -429,14 +424,14 @@ function FaturasDoCartao({ empresaId, podeAgir, cartao, abrir, voltar }: { empre
       </div>
       {lista.erro && <Aviso>{lista.erro}</Aviso>}
       {lista.carregando && !lista.dados ? (
-        <p className="text-sm text-fg-muted">Carregando as faturas…</p>
+        <p className="text-ui text-fg-muted">Carregando as faturas…</p>
       ) : !faturas.length ? (
-        <p className="text-sm text-fg-muted">Nenhuma fatura cadastrada.</p>
+        <p className="text-ui text-fg-muted">Nenhuma fatura cadastrada.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <TabelaPadrao>
+          <table className="w-full">
             <thead>
-              <tr className="border-b border-border text-left text-micro uppercase tracking-wide text-fg-muted">
+              <tr className={CABECALHO}>
                 <th className="py-2 pr-3 font-medium">Competência</th>
                 <th className="py-2 pr-3 font-medium">Vencimento</th>
                 <th className="py-2 pr-3 text-right font-medium">Total</th>
@@ -449,7 +444,7 @@ function FaturasDoCartao({ empresaId, podeAgir, cartao, abrir, voltar }: { empre
             </thead>
             <tbody>
               {faturas.map((f) => (
-                <tr key={f.id} className="border-b border-border last:border-0 align-top">
+                <tr key={f.id} className={LINHA}>
                   <td className="py-2 pr-3 font-medium">{nomeDaCompetencia(f.competencia)}</td>
                   <td className="py-2 pr-3">{dia(f.dataVencimento)}</td>
                   <td className="py-2 pr-3 text-right tabular-nums">{moeda(f.valorTotal)}</td>
@@ -478,7 +473,7 @@ function FaturasDoCartao({ empresaId, podeAgir, cartao, abrir, voltar }: { empre
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
       <Modal open={nova} onClose={() => setNova(false)} title="Nova fatura">
         <form onSubmit={(e) => void criar(e)} className="flex flex-col gap-3" noValidate>
@@ -491,15 +486,7 @@ function FaturasDoCartao({ empresaId, podeAgir, cartao, abrir, voltar }: { empre
           <CampoForm label="Observação" htmlFor={`${base}-obs`}>
             <Textarea id={`${base}-obs`} value={form.observacao} maxLength={500} onChange={(e) => setForm((x) => ({ ...x, observacao: e.target.value }))} />
           </CampoForm>
-          {erro && <Aviso>{erro}</Aviso>}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={() => setNova(false)}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={ocupado} loadingLabel="Criando…">
-              Criar fatura
-            </Button>
-          </div>
+          <FormFooter pending={ocupado} pendingLabel="Criando…" submitLabel="Criar fatura" onCancel={() => setNova(false)} erro={erro} />
         </form>
       </Modal>
       <ConfirmDialog
@@ -680,7 +667,7 @@ function DetalheDaFatura({ empresaId, podeAgir, contas, cartao, faturaId, voltar
         </div>
       )}
       {f && (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 text-ui">
           <span className="text-fg-muted">Observação:</span>
           <span>{f.observacao || "—"}</span>
           {podeAgir && (
@@ -706,19 +693,19 @@ function DetalheDaFatura({ empresaId, podeAgir, contas, cartao, faturaId, voltar
       )}
 
       <section aria-labelledby={`${base}-gastos`} className="flex flex-col gap-2">
-        <h2 id={`${base}-gastos`} className="text-sm font-semibold">
+        <h2 id={`${base}-gastos`} className="text-card-title font-semibold">
           Gastos
         </h2>
         {gastos.erro && <Aviso>{gastos.erro}</Aviso>}
         {gastos.carregando && !gastos.dados ? (
-          <p className="text-sm text-fg-muted">Carregando os gastos…</p>
+          <p className="text-ui text-fg-muted">Carregando os gastos…</p>
         ) : !itens.length ? (
-          <p className="text-sm text-fg-muted">Nenhum gasto nesta fatura.</p>
+          <p className="text-ui text-fg-muted">Nenhum gasto nesta fatura.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <TabelaPadrao>
+            <table className="w-full">
               <thead>
-                <tr className="border-b border-border text-left text-micro uppercase tracking-wide text-fg-muted">
+                <tr className={CABECALHO}>
                   <th className="py-2 pr-3 font-medium">Data</th>
                   <th className="py-2 pr-3 font-medium">Descrição</th>
                   <th className="py-2 pr-3 font-medium">Parcela</th>
@@ -731,7 +718,7 @@ function DetalheDaFatura({ empresaId, podeAgir, contas, cartao, faturaId, voltar
               </thead>
               <tbody>
                 {itens.map((l) => (
-                  <tr key={l.id} className="border-b border-border last:border-0 align-top">
+                  <tr key={l.id} className={LINHA}>
                     <td className="py-2 pr-3 whitespace-nowrap">{dia(l.dataCompra)}</td>
                     <td className="py-2 pr-3">{l.descricao}</td>
                     <td className="py-2 pr-3">{l.parcelaAtual && l.parcelaTotal ? `${l.parcelaAtual}/${l.parcelaTotal}` : "—"}</td>
@@ -748,7 +735,7 @@ function DetalheDaFatura({ empresaId, podeAgir, contas, cartao, faturaId, voltar
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         )}
       </section>
 
@@ -798,31 +785,21 @@ function DetalheDaFatura({ empresaId, podeAgir, contas, cartao, faturaId, voltar
               <Input id={`${base}-pt`} value={gasto.parcelaTotal} inputMode="numeric" onChange={(e) => setGasto((x) => ({ ...x, parcelaTotal: e.target.value.replace(/\D/g, "") }))} />
             </CampoForm>
           </div>
-          {erro && <Aviso>{erro}</Aviso>}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={() => setNovoGasto(false)}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={ocupado}>
-              Lançar
-            </Button>
-          </div>
+          <FormFooter pending={ocupado} submitLabel="Lançar" onCancel={() => setNovoGasto(false)} erro={erro} />
         </form>
       </Modal>
 
       <Modal open={observando !== null} onClose={() => setObservando(null)} title="Observação da fatura">
-        <div className="flex flex-col gap-3">
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void salvarObservacao();
+          }}
+        >
           <Textarea aria-label="Observação" value={observando ?? ""} maxLength={500} onChange={(e) => setObservando(e.target.value)} />
-          {erro && <Aviso>{erro}</Aviso>}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={() => setObservando(null)}>
-              Cancelar
-            </Button>
-            <Button type="button" loading={ocupado} onClick={() => void salvarObservacao()}>
-              Salvar
-            </Button>
-          </div>
-        </div>
+          <FormFooter pending={ocupado} onCancel={() => setObservando(null)} erro={erro} />
+        </form>
       </Modal>
 
       <ConfirmDialog
@@ -849,7 +826,7 @@ function Resumo({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
     <div className="flex flex-col gap-1 rounded-lg border border-border bg-surface p-3">
       <span className="text-micro text-fg-muted">{rotulo}</span>
-      <span className="text-lg font-semibold tabular-nums">{valor}</span>
+      <span className="text-fs-7 font-semibold tabular-nums">{valor}</span>
     </div>
   );
 }
@@ -906,15 +883,15 @@ function PagamentoDaFatura({
   const t = fatura.transacao;
   return (
     <section aria-label="Pagamento da fatura" className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4">
-      <h2 className="text-sm font-semibold">Pagamento</h2>
+      <h2 className="text-card-title font-semibold">Pagamento</h2>
       {fatura.transacaoId ? (
         <>
           {t ? (
-            <p className="text-sm">
+            <p className="text-ui">
               {diaDoCalendario(t.data)} · {t.historico} · <span className="tabular-nums">{moeda(t.valor)}</span>
             </p>
           ) : (
-            <p className="text-sm text-fg-muted">Transação {fatura.transacaoId}</p>
+            <p className="text-ui text-fg-muted">Transação {fatura.transacaoId}</p>
           )}
           {t?.desfeita && <Aviso tom="atencao">A importação desta transação foi desfeita. Desvincule o pagamento e associe o novo.</Aviso>}
           {podeAgir && (
@@ -926,10 +903,13 @@ function PagamentoDaFatura({
           )}
         </>
       ) : fatura.status === "aberta" ? (
-        <p className="text-sm text-fg-muted">Feche a fatura para poder associar o pagamento.</p>
+        <p className="text-ui text-fg-muted">Feche a fatura para poder associar o pagamento.</p>
       ) : (
         <>
-          <p className="text-sm text-fg-muted">Nenhuma transação do extrato associada. O pagamento precisa ser um débito com o valor exato do total ({moeda(totalAtual)}).</p>
+          <p className="flex items-center gap-1 text-ui text-fg-muted">
+            Nenhuma transação do extrato associada.
+            <BotaoDaDica rotulo="o pagamento" dica={`O pagamento precisa ser um débito do extrato com o valor exato do total (${moeda(totalAtual)}).`} />
+          </p>
           {podeAgir && (
             <div>
               <Button
@@ -951,18 +931,25 @@ function PagamentoDaFatura({
       )}
       <Modal open={escolhendo} onClose={() => setEscolhendo(false)} title="Associar o pagamento da fatura" maxWidth="max-w-2xl">
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-fg-muted">Débitos do extrato com o valor de {moeda(totalAtual)} que ainda não pagaram outra fatura.</p>
-          <div className="flex gap-2">
-            <Input aria-label="Buscar pelo histórico" placeholder="Buscar pelo histórico" value={busca} onChange={(e) => setBusca(e.target.value)} />
-            <Button type="button" variant="secondary" onClick={() => setBuscaAplicada(busca)}>
+          <p className="text-ui text-fg-muted">Débitos do extrato com o valor de {moeda(totalAtual)} que ainda não pagaram outra fatura.</p>
+          <form
+            role="search"
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setBuscaAplicada(busca);
+            }}
+          >
+            <CampoDeBusca compact enviarAoLimpar aria-label="Buscar pelo histórico" placeholder="Buscar pelo histórico" value={busca} onChange={(e) => setBusca(e.target.value)} className="flex-1" />
+            <Button type="submit" size="sm" variant="secondary">
               Buscar
             </Button>
-          </div>
+          </form>
           {possiveis.erro && <Aviso>{possiveis.erro}</Aviso>}
           {possiveis.carregando ? (
-            <p className="text-sm text-fg-muted">Consultando o extrato…</p>
+            <p className="text-ui text-fg-muted">Consultando o extrato…</p>
           ) : !(possiveis.dados ?? []).length ? (
-            <p className="text-sm text-fg-muted">Nenhuma transação de débito com esse valor.</p>
+            <p className="text-ui text-fg-muted">Nenhuma transação de débito com esse valor.</p>
           ) : (
             <ul className="flex max-h-80 flex-col overflow-auto rounded-md border border-border">
               {(possiveis.dados ?? []).map((p) => (
@@ -971,7 +958,7 @@ function PagamentoDaFatura({
                     type="button"
                     aria-pressed={escolhida === p.id}
                     onClick={() => setEscolhida(p.id)}
-                    className={`flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 text-left text-sm ${escolhida === p.id ? "bg-brand/10" : "hover:bg-surface-hover"}`}
+                    className={`flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 text-left text-ui ${escolhida === p.id ? "bg-brand/10" : "hover:bg-surface-hover"}`}
                   >
                     <span>
                       {diaDoCalendario(p.data)} · {p.historico}
@@ -985,15 +972,14 @@ function PagamentoDaFatura({
               ))}
             </ul>
           )}
-          {erro && <Aviso>{erro}</Aviso>}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={() => setEscolhendo(false)}>
-              Cancelar
-            </Button>
-            <Button type="button" disabled={!escolhida} loading={ocupado} loadingLabel="Associando…" onClick={() => void associar()}>
-              Associar
-            </Button>
-          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void associar();
+            }}
+          >
+            <FormFooter pending={ocupado} pendingLabel="Associando…" submitLabel="Associar" submitDisabled={!escolhida} onCancel={() => setEscolhendo(false)} erro={erro} />
+          </form>
         </div>
       </Modal>
       <ConfirmDialog
@@ -1106,7 +1092,7 @@ function Distribuicao({
   }
 
   if (erroDaCarga && !vista) return <Aviso>{erroDaCarga}</Aviso>;
-  if (!vista) return <p className="text-sm text-fg-muted">Carregando a distribuição…</p>;
+  if (!vista) return <p className="text-ui text-fg-muted">Carregando a distribuição…</p>;
 
   const v = vista;
   const salvar = () =>
@@ -1151,15 +1137,17 @@ function Distribuicao({
 
   return (
     <section aria-label="Distribuição contábil da fatura" className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-      <h2 className="text-sm font-semibold">Distribuir o pagamento entre contas</h2>
-      <p className="text-sm text-fg-muted">
-        A transação do extrato continua única: aplicar troca a classificação dela por um par para cada componente, na data do pagamento, sem contabilizar o total de novo.
-      </p>
+      <h2 className="flex items-center gap-1 text-card-title font-semibold">
+        Distribuir o pagamento entre contas
+        <BotaoDaDica
+          rotulo="a distribuição"
+          dica="A transação do extrato continua única: aplicar troca a classificação dela por um par para cada componente, na data do pagamento, sem contabilizar o total de novo."
+        />
+      </h2>
       {v.gastosAlterados && <Aviso tom="atencao">Houve remoção de gastos depois da última distribuição. Confira e salve de novo antes de aplicar.</Aviso>}
 
       <BlocoRecolhivel titulo={`Documentos e revisão (${v.documentos.length})`} resumo={lendo ? "lendo…" : undefined}>
         <div className="flex flex-col gap-2">
-          <p className="text-micro text-fg-muted">Envie o PDF da fatura ou da composição. Revise a leitura e escolha uma fonte principal; os outros documentos não são somados aos gastos.</p>
           {podeAgir && (
             <div>
               <Button type="button" size="sm" variant="secondary" loading={ocupado === "/documentos"} loadingLabel="Enviando…" onClick={() => pdfRef.current?.click()}>
@@ -1180,7 +1168,7 @@ function Distribuicao({
             </div>
           )}
           {v.documentos.map((d) => (
-            <div key={d.id} className="flex flex-wrap items-center gap-2 border-t border-border pt-2 text-sm">
+            <div key={d.id} className="flex flex-wrap items-center gap-2 border-t border-border pt-2 text-ui">
               <span className="font-medium">{d.nome}</span>
               <Selo tom={TOM_DO_DOCUMENTO[d.status] ?? "neutro"}>{NOMES_DOS_DOCUMENTOS[d.status] ?? d.status}</Selo>
               {d.temArquivo && (
@@ -1204,13 +1192,13 @@ function Distribuicao({
                   {d.status === "falhou" ? "Manter como comprovante" : d.status === "complementar" ? "Revisar fonte complementar" : "Revisar leitura"}
                 </Button>
               )}
-              {d.erro && <p className="w-full text-sm text-danger">{d.erro}</p>}
+              {d.erro && <p className="w-full text-ui text-danger">{d.erro}</p>}
             </div>
           ))}
         </div>
       </BlocoRecolhivel>
 
-      <div className="flex flex-wrap gap-4 text-sm">
+      <div className="flex flex-wrap gap-4 text-ui">
         <span>
           Total: <strong className="tabular-nums">{moeda(v.total)}</strong>
         </span>
@@ -1225,10 +1213,17 @@ function Distribuicao({
       {v.aplicacao === "DESATUALIZADA" && <Aviso tom="atencao">A classificação do pagamento mudou no NEO depois da aplicação. Revise antes de continuar.</Aviso>}
       {!v.pagamentoId && <Aviso tom="info">Associe primeiro a transação que pagou a fatura para aplicar a distribuição.</Aviso>}
 
-      <Input aria-label="Buscar gasto" placeholder="Buscar gasto por descrição, data ou valor" value={busca} onChange={(e) => {
-        setBusca(e.target.value);
-        setPagina(0);
-      }} />
+      <CampoDeBusca
+        compact
+        aria-label="Buscar gasto por descrição, data ou valor"
+        placeholder="Descrição, data ou valor"
+        value={busca}
+        onChange={(e) => {
+          setBusca(e.target.value);
+          setPagina(0);
+        }}
+        className="w-72 max-w-full"
+      />
       {podeAgir && (
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-64 flex-1">
@@ -1258,10 +1253,10 @@ function Distribuicao({
         </div>
       )}
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+      <TabelaPadrao>
+        <table className="w-full">
           <thead>
-            <tr className="border-b border-border text-left text-micro uppercase tracking-wide text-fg-muted">
+            <tr className={CABECALHO}>
               <th className="w-8 py-2 pr-2">
                 {podeAgir && (
                   <Checkbox
@@ -1280,7 +1275,7 @@ function Distribuicao({
           </thead>
           <tbody>
             {filtrados.slice(pag * POR_PAGINA, pag * POR_PAGINA + POR_PAGINA).map((i) => (
-              <tr key={i.id} className="border-b border-border last:border-0 align-top">
+              <tr key={i.id} className={LINHA}>
                 <td className="py-2 pr-2">
                   {podeAgir && (
                     <Checkbox
@@ -1322,9 +1317,9 @@ function Distribuicao({
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
       {paginas > 1 && (
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex items-center gap-2 text-ui">
           <Button type="button" size="xs" variant="secondary" disabled={pag === 0} onClick={() => setPagina(pag - 1)}>
             Anterior
           </Button>
@@ -1361,8 +1356,16 @@ function Distribuicao({
 
       <Modal open={!!dividindo} onClose={() => setDividindo(null)} title={dividindo ? `Distribuir ${dividindo.descricao}` : ""} maxWidth="max-w-2xl">
         {dividindo && (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm text-fg-muted">Valor do gasto: {moeda(dividindo.valor)}</p>
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (problemaDaDivisao(divisao, dividindo.valor)) return;
+              setPartes((a) => ({ ...a, [dividindo.id]: partesParaEnviar(divisao) }));
+              setDividindo(null);
+            }}
+          >
+            <p className="text-ui text-fg-muted">Valor do gasto: {moeda(dividindo.valor)}</p>
             {divisao.map((p, n) => (
               <fieldset key={n} className="flex flex-col gap-2 rounded-md border border-border p-3">
                 <legend className="px-1 text-micro text-fg-muted">Parte {n + 1}</legend>
@@ -1388,29 +1391,26 @@ function Distribuicao({
                 <Plus size={14} aria-hidden /> Adicionar parte
               </Button>
             </div>
-            {problemaDaDivisao(divisao, dividindo.valor) && <p className="text-sm text-fg-muted">{problemaDaDivisao(divisao, dividindo.valor)}</p>}
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="secondary" onClick={() => setDividindo(null)}>
-                Cancelar
-              </Button>
-              <Button
-                type="button"
-                disabled={!!problemaDaDivisao(divisao, dividindo.valor)}
-                onClick={() => {
-                  setPartes((a) => ({ ...a, [dividindo.id]: partesParaEnviar(divisao) }));
-                  setDividindo(null);
-                }}
-              >
-                Usar esta distribuição
-              </Button>
-            </div>
-          </div>
+            <FormFooter
+              pending={false}
+              submitLabel="Usar esta distribuição"
+              submitDisabled={!!problemaDaDivisao(divisao, dividindo.valor)}
+              onCancel={() => setDividindo(null)}
+              nota={problemaDaDivisao(divisao, dividindo.valor) || undefined}
+            />
+          </form>
         )}
       </Modal>
 
       <Modal open={!!motivo} onClose={() => setMotivo(null)} title={motivo?.acao === "aplicar" ? "Aplicar a distribuição ao pagamento" : "Desfazer a distribuição aplicada"}>
         {motivo && (
-          <div className="flex flex-col gap-3">
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void confirmarMotivo();
+            }}
+          >
             <CampoForm label={motivo.acao === "aplicar" ? "Motivo ou observação" : "Motivo do desfazimento"} htmlFor={`${base}-motivo`} required>
               <Input id={`${base}-motivo`} maxLength={300} value={motivo.texto} onChange={(e) => setMotivo({ ...motivo, texto: e.target.value })} />
             </CampoForm>
@@ -1422,22 +1422,15 @@ function Distribuicao({
                 onChange={(e) => setMotivo({ ...motivo, preservar: e.target.checked })}
               />
             )}
-            {erro && <Aviso>{erro}</Aviso>}
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="secondary" onClick={() => setMotivo(null)}>
-                Cancelar
-              </Button>
-              <Button
-                type="button"
-                variant={motivo.acao === "desfazer" ? "dangerSolid" : "primary"}
-                disabled={!motivo.texto.trim() || (motivo.acao === "desfazer" && v.aplicacao === "DESATUALIZADA" && !motivo.preservar)}
-                loading={ocupado !== null}
-                onClick={() => void confirmarMotivo()}
-              >
-                {motivo.acao === "aplicar" ? "Aplicar" : "Desfazer"}
-              </Button>
-            </div>
-          </div>
+            <FormFooter
+              pending={ocupado !== null}
+              submitLabel={motivo.acao === "aplicar" ? "Aplicar" : "Desfazer"}
+              submitVariant={motivo.acao === "desfazer" ? "dangerSolid" : "primary"}
+              submitDisabled={!motivo.texto.trim() || (motivo.acao === "desfazer" && v.aplicacao === "DESATUALIZADA" && !motivo.preservar)}
+              onCancel={() => setMotivo(null)}
+              erro={erro}
+            />
+          </form>
         )}
       </Modal>
 
@@ -1530,7 +1523,7 @@ function RevisaoDoDocumento({
           </Aviso>
         ))}
         {(rascunho.pagamentos_anteriores ?? []).map((p, n) => (
-          <p key={`a${n}`} className="text-sm text-fg-muted">
+          <p key={`a${n}`} className="text-ui text-fg-muted">
             Pagamento da fatura anterior (fora dos gastos): {p}
           </p>
         ))}
@@ -1556,7 +1549,7 @@ function RevisaoDoDocumento({
           <Button type="button" size="xs" variant="secondary" disabled={pag === 0} onClick={() => setPagina(pag - 1)}>
             Anterior
           </Button>
-          <span className="text-sm">
+          <span className="text-ui">
             {pag + 1} / {paginas} · {itens.length} itens
           </span>
           <Button type="button" size="xs" variant="secondary" disabled={pag + 1 >= paginas} onClick={() => setPagina(pag + 1)}>
@@ -1574,7 +1567,7 @@ function RevisaoDoDocumento({
             <Plus size={12} aria-hidden /> Adicionar item
           </Button>
         </div>
-        <p className="text-sm">
+        <p className="text-ui">
           Soma dos itens:{" "}
           <strong className="tabular-nums">{(() => {
             const s = somaEmCentavos(itens.map((i) => i.valor));

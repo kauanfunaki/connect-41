@@ -15,7 +15,7 @@ import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { FiltroDaEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { FocoNaEmpresaDaTela } from "@/components/dp2/FocoNaEmpresaDaTela";
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR, TABELA, SubtituloComDica } from "@/components/dp2/Secao";
 import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { canActOnSector, canManageSector, getAuthContext } from "@/lib/auth/context";
 import { getPrisma } from "@/lib/prisma";
@@ -507,8 +507,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                   </Link>
                 </p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[480px] text-fs-3">
+                <div className={TABELA}>
+                  <table className="w-full min-w-[480px]">
                     <thead>
                       <tr>
                         <th className={TH}>Colaborador</th>
@@ -526,7 +526,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                             {brl(n(p.dp2Vinculo!.salarioBase))}
                             {p.dp2Vinculo!.tipoSalario === "HORISTA" ? "/h" : ""}
                           </td>
-                          <td className={`${TD} align-middle text-right pr-0`}>
+                          <td className={TD}>
                             <Button href={`/dp2/colaboradores?pessoa=${p.id}`} variant="secondary" size="sm" aria-label={`Editar o contrato de ${p.name}`}>
                               <Pencil size={14} aria-hidden="true" />
                               Editar
@@ -592,8 +592,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
             {eventos.length === 0 && fixasDoMes.length === 0 ? (
               <p className="text-fs-3 text-fg-muted">Nenhum lançamento.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-fs-3">
+              <div className={TABELA}>
+                <table className="w-full min-w-[640px]">
                   <thead>
                     <tr>
                       <th className={TH}>Colaborador</th>
@@ -616,7 +616,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                         <td className={TD_NUM}>{e.valor !== null ? brl(n(e.valor)) : "—"}</td>
                         <td className={TD}>{NOME_DA_ORIGEM[e.origem] ?? e.origem}</td>
                         <td className={`${TD} text-fg-muted`}>{e.observacao ?? ""}</td>
-                        <td className={`${TD} text-right`}>
+                        <td className={TD}>
                           {podeAgir && !fechada && (
                             <FormularioDoDp2 acao={removerEventoAction} rotulo="Retirar" rotuloEnviando="Retirando…" variante="ghost" tamanho="xs">
                               <input type="hidden" name="eventoId" value={e.id} />
@@ -635,7 +635,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                         <td className={TD_NUM}>{f.valor !== null ? brl(n(f.valor)) : "—"}</td>
                         <td className={TD}>{f.substituida ? <span className="text-fg-muted">Fixa · substituída pelo lançamento do mês</span> : "Fixa do contrato"}</td>
                         <td className={`${TD} text-fg-muted`}>{f.observacao ?? ""}</td>
-                        <td className={`${TD} text-right`}>
+                        <td className={TD}>
                           <Link href={`/dp2/colaboradores?pessoa=${f.personId}`} className="text-fs-2 text-brand hover:underline">
                             No contrato
                           </Link>
@@ -695,8 +695,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
             {outrasBases.length === 0 ? (
               <p className="text-fs-3 text-fg-muted">Ninguém com remuneração em outra empresa neste mês.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[560px] text-fs-3">
+              <div className={TABELA}>
+                <table className="w-full min-w-[560px]">
                   <thead>
                     <tr>
                       <th className={TH}>Colaborador</th>
@@ -713,7 +713,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                         <td className={`${TD} tabular-nums`}>{documentoFormatado(o.tpInsc, o.nrInsc)}</td>
                         <td className={TD}>{o.codCateg}</td>
                         <td className={TD_NUM}>{brl(n(o.remuneracao))}</td>
-                        <td className={`${TD} text-right`}>
+                        <td className={TD}>
                           {podeAgir && !fechada && (
                             <FormularioDoDp2 acao={retirarOutraBaseInssAction} rotulo="Retirar" rotuloEnviando="Retirando…" variante="ghost" tamanho="xs">
                               <input type="hidden" name="outraBaseId" value={o.id} />
@@ -731,8 +731,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
 
         {mensal && etapa === "eventos" && porRubrica.length > 0 && (
           <Secao titulo="Consulta por rubrica">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] text-fs-3">
+            <div className={TABELA}>
+              <table className="w-full min-w-[560px]">
                 <thead>
                   <tr>
                     <th className={TH}>Rubrica</th>
@@ -767,7 +767,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
         {mensal && etapa === "eventos" && !fechada && podeAgir && cfgDaEmpresa.adiantamento && pessoasParaLancar.length > 0 && (
           <Secao
             titulo="Adiantamento salarial"
-            apoio={`${cfgDaEmpresa.adiantamento.percentual}% do salário, pago no dia ${cfgDaEmpresa.adiantamento.dia}. Lança para os empregados com contrato, na rubrica de adiantamento; a folha desconta. Quem já tem adiantamento no mês fica como está.`}
+            detalhe={`${cfgDaEmpresa.adiantamento.percentual}% do salário, dia ${cfgDaEmpresa.adiantamento.dia}`}
+            apoio="Lança para os empregados com contrato, na rubrica de adiantamento; a folha desconta. Quem já tem adiantamento no mês fica como está."
           >
             <div className="flex flex-wrap items-center gap-3">
               <FormularioDoDp2 acao={lancarAdiantamentoAction} rotulo="Lançar o adiantamento" rotuloEnviando="Lançando…" variante="secondary">
@@ -787,8 +788,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
             apoio="Convenção, acordo ou dissídio que saiu depois da data-base, rubrica paga a menor ou salário-família que faltou: o Connect refaz os meses fechados do período e lança a diferença nesta folha. O INSS é apurado mês a mês; no eSocial, as diferenças vão no S-1200 deste mês, grupo infoPerAnt."
           >
             {lotesDeDiferencas.length > 0 && (
-              <div className="overflow-x-auto mb-4">
-                <table className="w-full min-w-[720px] text-fs-3">
+              <div className={`${TABELA} mb-4`}>
+                <table className="w-full min-w-[720px]">
                   <thead>
                     <tr>
                       <th className={TH}>Lançamento</th>
@@ -812,7 +813,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                         <td className={`${TD_NUM} align-middle`}>{l.pessoas}</td>
                         <td className={`${TD_NUM} align-middle`}>{brl(l.valor)}</td>
                         <td className={`${TD_NUM} align-middle`}>{l.inss ? brl(l.inss) : "—"}</td>
-                        <td className={`${TD} align-middle text-right pr-0`}>
+                        <td className={TD}>
                           {!fechada && (
                             <FormularioDoDp2
                               acao={excluirDiferencasAction}
@@ -960,17 +961,17 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
         {etapa === "conferir" && (
           <Secao
             titulo="Resultado do cálculo"
-            apoio={
+            detalhe={
               calculos.length === 0
-                ? "Calcule a folha para ver o resultado de cada pessoa."
+                ? "Calcule a folha para ver o resultado de cada pessoa"
                 : comparativos.length
-                  ? `${divergentes} pessoa(s) diferem da Domínio em mais de 1 centavo.`
+                  ? `${divergentes} pessoa(s) diferem da Domínio em mais de 1 centavo`
                   : undefined
             }
           >
             {calculos.length > 0 && (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[820px] text-fs-3">
+              <div className={TABELA}>
+                <table className="w-full min-w-[820px]">
                   <thead>
                     <tr>
                       <th className={TH}>Colaborador</th>
@@ -1042,8 +1043,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
 
         {etapa === "conferir" && apuracao && (
           <Secao titulo="Apuração da competência" apoio="O que se recolhe no mês, com as retenções e compensações informadas abaixo.">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-fs-3">
+            <div className={TABELA}>
+              <table className="w-full min-w-[520px]">
                 <tbody>
                   <tr className={TR}>
                     <td className={TD}>INSS dos segurados</td>
@@ -1112,8 +1113,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
             {centralizadas.length > 0 && consolidado && (
               <>
                 <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">Apuração centralizada (DCTFWeb do CNPJ raiz)</h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[640px] text-fs-3">
+                <div className={TABELA}>
+                  <table className="w-full min-w-[640px]">
                     <thead>
                       <tr>
                         <th className={TH}>Estabelecimento</th>
@@ -1158,8 +1159,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
 
             <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">Retenções e compensações do mês</h3>
             {informacoes.length > 0 && (
-              <div className="overflow-x-auto mb-4">
-                <table className="w-full min-w-[640px] text-fs-3">
+              <div className={`${TABELA} mb-4`}>
+                <table className="w-full min-w-[640px]">
                   <thead>
                     <tr>
                       <th className={TH}>Tipo</th>
@@ -1178,7 +1179,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                         </td>
                         <td className={TD_NUM}>{brl(n(i.valor))}</td>
                         <td className={`${TD} text-fg-muted`}>{i.observacao ?? ""}</td>
-                        <td className={`${TD} text-right`}>
+                        <td className={TD}>
                           {podeAgir && !fechada && (
                             <FormularioDoDp2 acao={retirarInformacaoDaApuracaoAction} rotulo="Retirar" rotuloEnviando="Retirando…" variante="ghost" tamanho="xs">
                               <input type="hidden" name="informacaoId" value={i.id} />
@@ -1226,9 +1227,9 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
         )}
 
         {etapa === "fechar" && apuracao && (
-          <Secao titulo="Guias da folha" apoio="O DARF da DCTFWeb (baixado pela rotina do Serpro) e a GFD do FGTS Digital, conferidos com a apuração da competência.">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-fs-3">
+          <Secao titulo="Guias da folha" apoio="O DARF da DCTFWeb (baixado pela rotina do Serpro) e a GFD do FGTS Digital, conferidos com a apuração da competência. O PIS sobre a folha, quando houver, sai em DARF à parte (código 8301), fora da DCTFWeb.">
+            <div className={TABELA}>
+              <table className="w-full min-w-[640px]">
                 <thead>
                   <tr>
                     <th className={TH}>Guia</th>
@@ -1293,19 +1294,19 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                 </div>
               </FormularioDoDp2>
             )}
-            <p className="mt-2 text-fs-2 text-fg-muted">O PIS sobre a folha, quando houver, sai em DARF à parte (código 8301), fora da DCTFWeb.</p>
           </Secao>
         )}
 
         {etapa === "conferir" && calculos.length > 0 && (mensal || comp.tipo === "DECIMO_2") && (
           <Secao
             titulo="Totalizadores do eSocial"
-            apoio={
+            apoio="Importe os XML de retorno do eSocial (S-5001, S-5002, S-5003, S-5011 e S-5013) para conferir com o cálculo."
+            detalhe={
               conferenciaEsocial
                 ? conferenciaEsocial.divergentes
-                  ? `${conferenciaEsocial.divergentes} pessoa(s) com diferença entre o cálculo e o eSocial.`
-                  : "O cálculo bate com o que o eSocial totalizou."
-                : "Importe os XML de retorno do eSocial (S-5001, S-5002, S-5003, S-5011 e S-5013) para conferir com o cálculo."
+                  ? `${conferenciaEsocial.divergentes} pessoa(s) com diferença entre o cálculo e o eSocial`
+                  : "O cálculo bate com o que o eSocial totalizou"
+                : undefined
             }
           >
             {podeAgir && (
@@ -1317,8 +1318,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
               </FormularioDoDp2>
             )}
             {conferenciaEsocial && (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[760px] text-fs-3">
+              <div className={TABELA}>
+                <table className="w-full min-w-[760px]">
                   <thead>
                     <tr>
                       <th className={TH}>Colaborador</th>
@@ -1416,7 +1417,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
         {etapa === "fechar" && calculada && (
           <Secao
             titulo="Saídas da folha"
-            apoio={fechada ? undefined : "Guardar nos Arquivos e gerar o arquivo do banco ficam liberados ao fechar a competência."}
+            detalhe={fechada ? undefined : "Guardar nos Arquivos e o arquivo do banco: ao fechar a competência"}
           >
             <div className="grid gap-5 lg:grid-cols-3">
               <div className="flex flex-col gap-3">
@@ -1449,7 +1450,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
               </div>
 
               <div className="flex flex-col gap-3">
-                <h3 className="text-fs-3 font-semibold text-fg">Contas a pagar</h3>
+                <SubtituloComDica titulo="Contas a pagar" dica="Líquidos (5º dia útil), DARF da DCTFWeb e FGTS (dia 20) e PIS (dia 25) do mês seguinte. Lançar de novo atualiza as que seguem em aberto." />
                 {fechada && podeAgir ? (
                   <FormularioDoDp2 acao={lancarContasAPagarAction} rotulo="Lançar no Contas a pagar" rotuloEnviando="Lançando…" variante="secondary" tamanho="sm">
                     <input type="hidden" name="competenciaId" value={comp.id} />
@@ -1457,7 +1458,6 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                 ) : (
                   <p className="text-fs-2 text-fg-muted">Feche a competência para lançar.</p>
                 )}
-                <p className="text-fs-2 text-fg-muted">Líquidos (5º dia útil), DARF da DCTFWeb e FGTS (dia 20) e PIS (dia 25) do mês seguinte. Lançar de novo atualiza as que seguem em aberto.</p>
               </div>
 
               <div className="flex flex-col gap-3">
@@ -1522,8 +1522,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
 
         {etapa === "conferir" && porCentro.length > 0 && (
           <Secao titulo="Folha por centro de custo" apoio="Pelo centro de custo do contrato de cada pessoa (DP 2 › Colaboradores). A contabilização sai separada do mesmo jeito.">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-fs-3">
+            <div className={TABELA}>
+              <table className="w-full min-w-[720px]">
                 <thead>
                   <tr>
                     <th className={TH}>Centro de custo</th>
@@ -1558,8 +1558,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
             titulo="Folha por tomador"
             apoio={`Quem está alocado em cessão de mão de obra ou trabalho temporário no mês (DP 2 › Colaboradores). O tomador retém ${RETENCAO_CESSAO}% do INSS sobre o valor da nota; a coluna de referência é ${RETENCAO_CESSAO}% dos proventos, para comparar com a retenção e compensar na DCTFWeb.`}
           >
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-fs-3">
+            <div className={TABELA}>
+              <table className="w-full min-w-[720px]">
                 <thead>
                   <tr>
                     <th className={TH}>Tomador</th>
@@ -1628,8 +1628,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
 
         {etapa === "conferir" && pedidoDeVt.length > 0 && (
           <Secao titulo="Vale-transporte do mês" apoio={`O pedido: custo diário × ${diasUteisDoMes} dias úteis. O desconto é o que a folha fez (6% do salário, limitado ao custo); a diferença é o custo da empresa.`}>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-fs-3">
+            <div className={TABELA}>
+              <table className="w-full min-w-[640px]">
                 <thead>
                   <tr>
                     <th className={TH}>Colaborador</th>
@@ -1663,9 +1663,13 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
         )}
 
         {etapa === "conferir" && dae && (
-          <Secao titulo="DAE do Simples Doméstico" apoio={`${dosDomesticos.length} empregado(s) doméstico(s). O DAE sai do eSocial Doméstico com a folha fechada; confira o total da guia com o cálculo.`}>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[420px] text-fs-3">
+          <Secao
+            titulo="DAE do Simples Doméstico"
+            detalhe={`${dosDomesticos.length} empregado(s) doméstico(s)`}
+            apoio="O DAE sai do eSocial Doméstico com a folha fechada; confira o total da guia com o cálculo."
+          >
+            <div className={TABELA}>
+              <table className="w-full min-w-[420px]">
                 <tbody>
                   {dae.linhas.map((l) => (
                     <tr key={l.rotulo} className={TR}>
@@ -1762,7 +1766,7 @@ function Holerite({
   return (
     <Secao
       titulo={`Holerite de ${nome}`}
-      apoio={`${cpf ? `CPF ${formatCpf(cpf)} · ` : ""}${memoria.diasTrabalhados ?? 30} dia(s) no mês`}
+      detalhe={`${cpf ? `CPF ${formatCpf(cpf)} · ` : ""}${memoria.diasTrabalhados ?? 30} dia(s) no mês`}
       acao={
         <div className="flex gap-2">
           <Button href={pdfHref} variant="secondary" size="sm" download>
@@ -1783,8 +1787,8 @@ function Holerite({
           </ul>
         </Aviso>
       )}
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-fs-3">
+      <div className={TABELA}>
+        <table className="w-full min-w-[720px]">
           <thead>
             <tr>
               <th className={TH}>Cód.</th>
@@ -1858,8 +1862,8 @@ function Holerite({
         <div className="mt-6 border-t border-border pt-5">
           <h3 className="font-semibold text-fg text-fs-3 mb-2">Ajustes manuais</h3>
           {ajustes.length > 0 && (
-            <div className="overflow-x-auto mb-4">
-              <table className="w-full min-w-[640px] text-fs-3">
+            <div className={`${TABELA} mb-4`}>
+              <table className="w-full min-w-[640px]">
                 <thead>
                   <tr>
                     <th className={TH}>Valor ajustado</th>
@@ -1885,7 +1889,7 @@ function Holerite({
                         <td className={TD_NUM}>{a.valorCalculado !== null ? brl(a.valorCalculado) : "—"}</td>
                         <td className={`${TD_NUM} font-medium`}>{brl(a.valor)}</td>
                         <td className={`${TD} text-fg-muted max-w-[42ch]`}>{a.motivo}</td>
-                        <td className={`${TD} text-right`}>
+                        <td className={TD}>
                           {podeAjustar && (
                             <FormularioDoDp2 acao={retirarAjusteAction} rotulo="Retirar" rotuloEnviando="Retirando…" variante="ghost" tamanho="xs">
                               <input type="hidden" name="ajusteId" value={a.id} />

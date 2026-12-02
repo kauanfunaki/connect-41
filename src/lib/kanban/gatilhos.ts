@@ -5,9 +5,12 @@
 // seguem com a configuração própria e aparecem aqui como gatilho do quadro deles).
 //
 // O catálogo cresce por grupo de eventos, um PR por grupo (o item no Controle
-// interno). Este é o primeiro: o chamado que chega ao setor.
+// interno). O primeiro foi o chamado que chega ao setor; o segundo (02/12/2026),
+// a licença e a certidão perto de vencer, do Societário.
 //
 // Regra pura, sem banco.
+
+import { addDaysToKey } from "@/lib/agenda";
 
 export type EventoDoGatilho = {
   codigo: string;
@@ -27,6 +30,23 @@ export const EVENTOS_DOS_GATILHOS = [
     exemplo: "Ex.: “Sem acesso ao Domínio”, aberto para o setor",
     origemTipo: "HelpdeskTicket",
   },
+  // O 2º grupo (02/12/2026): os vencimentos do Societário. A origem é a licença
+  // ou a certidão com a data de vencimento: renovada, ela abre outra tarefa no
+  // vencimento seguinte.
+  {
+    codigo: "licenca.vencendo",
+    modulo: "Societário",
+    rotulo: "Licença a 30 dias de vencer",
+    exemplo: "Ex.: o Alvará de Funcionamento de uma empresa vence daqui a 30 dias",
+    origemTipo: "License",
+  },
+  {
+    codigo: "certidao.vencendo",
+    modulo: "Societário",
+    rotulo: "Certidão a 15 dias de vencer",
+    exemplo: "Ex.: a CND Federal de uma empresa vence daqui a 15 dias",
+    origemTipo: "Certidao",
+  },
 ] as const satisfies readonly EventoDoGatilho[];
 
 export type CodigoDoEvento = (typeof EVENTOS_DOS_GATILHOS)[number]["codigo"];
@@ -41,6 +61,37 @@ export function eventoDoGatilho(codigo: string): EventoDoGatilho | null {
  * passadas (resolvido em minutos) não vira tarefa.
  */
 export const STATUS_DO_CHAMADO_QUE_DISPARA = ["ABERTO", "NA_FILA", "EM_ANDAMENTO", "AGUARDANDO_USUARIO", "AGUARDANDO_REQUERENTE", "STANDBY"] as const;
+
+/**
+ * Com quantos dias de antecedência o vencimento abre a tarefa: a licença no
+ * maior marco que ainda dá tempo de renovar (o e-mail diário avisa a 90/60/30),
+ * a certidão a 15 dias, como o e-mail (ela vale de 30 a 180 dias).
+ */
+export const ANTECEDENCIA_DO_VENCIMENTO = { "licenca.vencendo": 30, "certidao.vencendo": 15 } as const;
+
+/** A origem do vencimento: o documento e a data ("lic-1:2026-12-31"). */
+export function origemDoVencimento(id: string, venceEm: string): string {
+  return `${id}:${venceEm}`;
+}
+
+/**
+ * O vencimento abre a tarefa quando entra na antecedência (e ainda não venceu)
+ * e entrou depois de o gatilho ser ligado — como no chamado, ligar não despeja
+ * no quadro o que já estava perto de vencer. Datas em "AAAA-MM-DD", no dia de
+ * Brasília. Um dia sem passada do agendador não perde nada: o que entrou na
+ * antecedência continua valendo até vencer.
+ */
+export function vencimentoDispara(venceEm: string, antecedencia: number, ligadoEm: string, hoje: string): boolean {
+  const entrada = addDaysToKey(venceEm, -antecedencia);
+  return entrada <= hoje && venceEm >= hoje && entrada >= ligadoEm;
+}
+
+/** "Renovar Alvará de Funcionamento — Padaria (vence 31/12/2026)", até 200 caracteres. */
+export function tituloDaTarefaDeVencimento(documento: string, empresa: string, venceEm: string): string {
+  const [ano, mes, dia] = venceEm.split("-");
+  const t = `Renovar ${documento.trim()} — ${empresa.trim()} (vence ${dia}/${mes}/${ano})`;
+  return t.length > 200 ? `${t.slice(0, 199)}…` : t;
+}
 
 /** Quantas origens uma passada trata por gatilho — o resto fica para a próxima. */
 export const LOTE_POR_GATILHO = 100;

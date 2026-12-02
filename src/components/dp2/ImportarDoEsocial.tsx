@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { Selo } from "@/components/ui/Selo";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
 import type { LinhaDaPrevia, SituacaoNaPrevia } from "@/lib/dp2/esocial/importacaoServidor";
 import { BuscaNoEsocial } from "@/components/dp2/BuscaNoEsocial";
 import { importarDoEsocialAction, previaDoEsocialAction, type EstadoDaImportacao } from "@/app/(app)/dp2/actions";
@@ -123,8 +123,8 @@ export function ImportarDoEsocial({ companyId, cnpj, empresa }: { companyId: str
                 </ul>
               </Aviso>
             )}
-            <div className="overflow-x-auto max-h-[50vh] overflow-y-auto border border-border rounded-md">
-              <table className="w-full min-w-[760px] text-fs-3">
+            <div className={`${TABELA} max-h-[50vh] overflow-y-auto`}>
+              <table className="w-full min-w-[760px]">
                 <thead className="sticky top-0 bg-surface-elevated">
                   <tr>
                     <th className={`${TH} pl-3`}>

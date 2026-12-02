@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/ui/PageHeader";
-import { SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
+import { BlocosDeConfiguracao, SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
 import { notFound } from "next/navigation";
-import { KeyRound, GitBranch, Mail, ShieldCheck } from "lucide-react";
+import { Mail, ShieldCheck } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { menuDasConfiguracoes } from "@/lib/configuracoes/areas";
@@ -9,6 +9,7 @@ import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { ROLE_LABELS } from "@/lib/roles";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { SectorChip } from "@/components/ui/SectorChip";
+import { SetoresDaPessoa } from "@/components/ui/SetoresDaPessoa";
 import { CapaDePerfil, ChipDestaque } from "@/components/configuracoes/CapaDePerfil";
 import { FotoDoMeuPerfil } from "@/components/configuracoes/FotoDoMeuPerfil";
 import { NomeDoMeuPerfil } from "@/components/configuracoes/NomeDoMeuPerfil";
@@ -77,29 +78,34 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
           chips={
             <>
               <ChipDestaque icone={<ShieldCheck aria-hidden />}>{roleLabel}</ChipDestaque>
-              {/* O super admin vê o escritório inteiro: um chip só, e não a lista. */}
-              {ctx.role === "SUPER_ADMIN" ? (
-                <SectorChip label="Todos os setores" color="var(--c41-fg-muted)" />
-              ) : ctx.sectors.length > 0 ? (
-                ctx.sectors.map((code) => <SectorChip key={code} label={sectorLabel(sectorLabels, code)} color={sectorColors[code] ?? "#586577"} />)
-              ) : (
-                <SectorChip label="Nenhum setor" color="var(--c41-fg-muted)" />
-              )}
+              {/* Quem vê o escritório inteiro (Super Admin, Administrador e
+                  Diretoria): um chip só, e não a lista (melhoria-974 — era só o
+                  Super Admin). */}
+              <SetoresDaPessoa
+                role={ctx.role}
+                setores={ctx.sectors.map((code) => ({ code, label: sectorLabel(sectorLabels, code), color: sectorColors[code] ?? "#586577" }))}
+                vazio={<SectorChip label="Nenhum setor" color="var(--c41-fg-muted)" />}
+                semCaixa
+              />
             </>
           }
           acoes={<BotaoDeTema cor={me.accentColor} corDoEscritorio={(aparencia.aparencia.noConnect ? aparencia.aparencia.corPrincipal : null) ?? AZUL_DO_CONNECT} />}
         />
       </div>
 
-      <SecaoDeConfiguracao titulo="Segurança" descricao="Troque a sua senha de acesso ao Connect." icone={<KeyRound />}>
-        <AlterarSenhaForm action={alterarMinhaSenha} />
-      </SecaoDeConfiguracao>
-
-      {github && (
-        <SecaoDeConfiguracao id="github" titulo="GitHub" descricao="Sua conta do GitHub, para o painel de contribuições mostrar o seu nome ao lado do login." icone={<GitBranch />}>
-          <ContaGithub view={github} retorno={typeof params.github === "string" ? params.github : undefined} desvincular={desvincularGithub} />
+      {/* Um cartão por bloco, com a explicação no "?" do título (02/12/2026,
+          melhoria-974, decisão 55) — o desenho das outras configurações. */}
+      <BlocosDeConfiguracao>
+        <SecaoDeConfiguracao titulo="Segurança" descricao="Troque a sua senha de acesso ao Connect.">
+          <AlterarSenhaForm action={alterarMinhaSenha} />
         </SecaoDeConfiguracao>
-      )}
+
+        {github && (
+          <SecaoDeConfiguracao id="github" titulo="GitHub" descricao="Sua conta do GitHub, para o painel de contribuições mostrar o seu nome ao lado do login.">
+            <ContaGithub view={github} retorno={typeof params.github === "string" ? params.github : undefined} desvincular={desvincularGithub} />
+          </SecaoDeConfiguracao>
+        )}
+      </BlocosDeConfiguracao>
 
       {/* Os tokens de acesso saíram (MEL-957, 02/12/2026, escolha P4 · D2):
           ficam no botão "Conectar IA" do Controle interno. */}

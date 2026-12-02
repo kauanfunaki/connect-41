@@ -92,7 +92,7 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
           "Para não repetir o trabalho no mês seguinte, cadastre uma regra na aba “Regras” com o trecho do histórico que se repete.",
           "Para desfazer uma classificação, abra a aba “Extrato” e clique em “Desfazer” na transação. Ela volta para a fila e espera decisão de uma pessoa.",
           "Na aba “NEO”, “Classificadas” lista o que o NEO e as pessoas já classificaram, com a conta e como (regra, contraparte ou manual); dali dá para reclassificar, compor ou desfazer. “Erros” mostra o motivo de cada erro, e “Desfeitas”, as classificações canceladas, quem cancelou e o motivo.",
-          "No NEO e no Extrato, filtre por débito ou crédito, por período (um recorte dentro da competência) e por faixa de valor. O valor é sem sinal: para achar um débito de R$ 150,00, digite 150.",
+          "No NEO e no Extrato, a busca fica à vista; a competência, a conta bancária, o débito ou crédito, o período (um recorte dentro da competência) e a faixa de valor ficam no botão “Filtros”: escolha e clique em “Aplicar”. O valor é sem sinal: para achar um débito de R$ 150,00, digite 150.",
         ],
       },
       {
@@ -125,7 +125,7 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
         titulo: "Como gerar a DRE, o Balancete e o Livro Caixa",
         passos: [
           "Abra a aba “Relatórios” e escolha o relatório: “DRE”, “Balancete de Verificação” ou “Livro Caixa”.",
-          "Escolha o período (as duas datas entram; sem datas, é todo o histórico) e clique em “Filtrar”.",
+          "Em “Filtros”, escolha o período (as duas datas entram; sem datas, é todo o histórico) e clique em “Aplicar”. O “?” ao lado das abas diz o que o relatório soma.",
           "A DRE e o Balancete somam os lançamentos do razão de cada conta (a classificação desfeita não entra; a conta sintética mostra só o próprio movimento). O Livro Caixa percorre o extrato de cada conta bancária, com o saldo acumulado a partir do que veio antes do período.",
           "Clique em “Excel” para baixar a planilha do relatório ou em “Imprimir” para imprimir ou salvar em PDF.",
         ],
@@ -173,6 +173,8 @@ export const ARTIGOS_CONTABEIS: ArtigoDeAjuda[] = [
       "O módulo está sendo trazido do Contábil Core por partes. Até a virada, o trabalho do dia continua no Contábil Core.",
       "Antes da virada, quem coordena o setor pode clicar em “Pôr empresa” para testar com uma empresa do cadastro. As empresas, os planos de contas, as regras e os lançamentos de verdade chegam com a carga dos dados.",
       "A “Conciliação do financeiro” compara os documentos do financeiro com o extrato, o SISPAG ou o Razão — ou o Razão com o extrato detalhado e o SISPAG — sem alterar lançamentos, saldos ou o NEO.",
+      "Na “Conciliação do financeiro”, a conta bancária e o período são obrigatórios: o período não é presumido pelo arquivo.",
+      "Na aba “Notas”, a busca é pelo número; o tipo, a situação, o emitente, o CNPJ, a chave de acesso e a emissão ficam no botão “Filtros”.",
       "O PDF é lido pelo leitor do banco cadastrado na conta (BB, Bradesco, Itaú, Caixa, Sicredi, Sicoob, Santander, Inter, Stone e outros) e só entra se os saldos do extrato fecharem com os lançamentos.",
       "Na planilha (.xlsx, .xls ou .csv), o Connect acha as colunas pelo cabeçalho (Data, Histórico, Crédito, Débito, Valor, Saldo), e o saldo de cada linha confere os lançamentos.",
       "PDF que é imagem (sem texto selecionável) ainda não é lido: importe o OFX ou a planilha da conta.",

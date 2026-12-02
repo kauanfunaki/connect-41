@@ -10,6 +10,7 @@ import { CampoMes } from "@/components/ui/CampoMes";
 import { Aviso } from "@/components/ui/Aviso";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import type { FiltroDaTransacao } from "@/lib/contabil-core/filtroDaTransacao";
 
 // As exportações do Contábil Core: o arquivo de lançamentos do Domínio (Fase 2, 09/11/2026) e, na Fase D1
@@ -85,7 +86,16 @@ export function Exportar({ empresaId, agencias, mes }: { empresaId: string; agen
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-      <p className="text-sm font-medium">Exportar arquivo</p>
+      {/* Como as notas entram no arquivo, que era um parágrafo embaixo dos campos, virou a dica do "?" (Menos texto, MEL-978). */}
+      <p className="flex items-center gap-1 text-card-title font-semibold">
+        Exportar arquivo
+        {NOTAS.includes(tipo) && (
+          <BotaoDaDica
+            rotulo="as notas do arquivo"
+            dica="As notas da empresa saem pela comparação do CNPJ dela com o emitente (saída e prestada) ou o destinatário (entrada e tomada), na emissão em UTC dentro da competência."
+          />
+        )}
+      </p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <CampoForm label="Arquivo" htmlFor={`${base}-tipo`}>
           <Select id={`${base}-tipo`} value={tipo} onChange={(e) => trocarTipo(e.target.value as Tipo)}>
@@ -121,12 +131,6 @@ export function Exportar({ empresaId, agencias, mes }: { empresaId: string; agen
           )}
           {comConta && <Checkbox checked={inativas} onChange={(e) => setInativas(e.target.checked)} label="Incluir contas bancárias inativas" />}
         </div>
-      )}
-      {NOTAS.includes(tipo) && (
-        <p className="text-micro text-fg-muted">
-          As notas da empresa saem pela comparação do CNPJ dela com o emitente (saída e prestada) ou o destinatário (entrada e tomada), na
-          emissão em UTC dentro da competência.
-        </p>
       )}
       <div>
         <Button type="button" onClick={gerar} loading={baixando} loadingLabel="Gerando…" disabled={!/^\d{4}-\d{2}$/.test(competencia)}>

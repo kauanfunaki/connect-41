@@ -11,6 +11,7 @@ import { Selo } from "@/components/ui/Selo";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { BuscarSociosNaReceita } from "@/components/empresas/BuscarSociosNaReceita";
@@ -114,7 +115,6 @@ export default async function SociosPage({ params }: { params: Promise<{ id: str
 
       <PageHeader
         title="Sócios"
-        subtitle={`${socios.length} sócio${socios.length !== 1 ? "s" : ""} no quadro societário desta empresa`}
         action={
           podeEditar && (
             <div className="flex flex-wrap items-center gap-2">
@@ -163,7 +163,8 @@ export default async function SociosPage({ params }: { params: Promise<{ id: str
         </Card>
       ) : (
         <>
-          <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] divide-y divide-border mb-4">
+          <CascoDaTabela contagem={contarItens(socios.length, "sócio", "sócios")} className="mb-4">
+          <div className="c41-casco-lista bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] divide-y divide-border">
             {socios.map((s) => (
               <div key={s.id} className="flex items-start justify-between gap-4 px-4 py-3">
                 <div className="min-w-0">
@@ -203,6 +204,7 @@ export default async function SociosPage({ params }: { params: Promise<{ id: str
               </div>
             ))}
           </div>
+          </CascoDaTabela>
 
           {exSocios.length > 0 && (
             <section className="mb-4" aria-labelledby="ex-socios">

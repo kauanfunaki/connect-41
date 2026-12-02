@@ -12,6 +12,7 @@ import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
 import { TrainingForm } from "@/components/treinamentos/TrainingForm";
 import { criarTreinamento } from "./actions";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao } from "@/components/shared/ListaResponsiva";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { horasDoDP } from "@/components/pessoas/rotulosDoDP";
 
@@ -52,7 +53,6 @@ export default async function TreinamentosPage({ searchParams }: { searchParams:
     <PageContainer>
       <PageHeader
         title="Treinamentos"
-        subtitle={<>{treinamentos.length} treinamento{treinamentos.length !== 1 ? "s" : ""} cadastrado{treinamentos.length !== 1 ? "s" : ""}</>}
         action={novo || undefined}
       />
       {treinamentos.length === 0 ? (
@@ -70,7 +70,7 @@ export default async function TreinamentosPage({ searchParams }: { searchParams:
           />
         </Card>
       ) : (
-        <>
+        <CascoDaTabela contagem={contarItens(treinamentos.length, "treinamento", "treinamentos")}>
           <CartoesNoCelular>
             {linhas.map((l) => (
               <Link key={l.id} href={`/treinamentos/${l.id}`} className="block">
@@ -123,7 +123,7 @@ export default async function TreinamentosPage({ searchParams }: { searchParams:
               </table>
             </TabelaNoDesktop>
           </TabelaFiltravel>
-        </>
+        </CascoDaTabela>
       )}
       {canManage && abrirNovo === "1" && (
         <PainelDeCadastro titulo="Novo treinamento" voltarPara="/treinamentos">

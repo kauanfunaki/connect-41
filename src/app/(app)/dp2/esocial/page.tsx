@@ -13,7 +13,7 @@ import { Select } from "@/components/ui/Select";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
-import { Secao, TD, TH, TR } from "@/components/dp2/Secao";
+import { Secao, TD, TH, TR, TABELA } from "@/components/dp2/Secao";
 import { getPrisma } from "@/lib/prisma";
 import { formatInstantDateTime } from "@/lib/format";
 import { abrirTelaDeEmpresaDoDp2, mesAtual, nomeDaCompetencia } from "@/lib/dp2/tela";
@@ -215,8 +215,8 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
           </p>
         ) : (
           <>
-            <div className="overflow-x-auto mb-5">
-              <table className="w-full min-w-[560px] text-fs-3">
+            <div className={`${TABELA} mb-5`}>
+              <table className="w-full min-w-[560px]">
                 <thead>
                   <tr>
                     <th className={TH}>Colaborador</th>
@@ -238,7 +238,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
                         </td>
                         <td className={`${TD} tabular-nums`}>{p.dp2Vinculo?.matricula ?? <span className="text-warning-fg">sem matrícula</span>}</td>
                         <td className={TD}>{s ? <Selo tom={TOM[s] ?? "neutro"}>{NOME_DA_SITUACAO[s] ?? s}</Selo> : <span className="text-fg-muted">não gerada</span>}</td>
-                        <td className={`${TD} text-right`}>
+                        <td className={TD}>
                           {tela.podeAgir && (
                             <FormularioDoDp2 acao={gerarAdmissaoAction} rotulo={s ? `Gerar ${inicio} de novo` : `Gerar ${inicio}`} rotuloEnviando="Gerando…" variante="ghost" tamanho="xs">
                               <input type="hidden" name="personId" value={p.id} />
@@ -447,8 +447,8 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
         {visiveis.length === 0 ? (
           <p className="text-fs-3 text-fg-muted">Nenhum evento gerado ainda. Comece pelas tabelas.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-fs-3">
+          <div className={TABELA}>
+            <table className="w-full min-w-[720px]">
               <thead>
                 <tr>
                   <th className={TH}>Evento</th>

@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { SetoresDaPessoa } from "@/components/ui/SetoresDaPessoa";
 import { UsuarioForm } from "@/components/admin/UsuarioForm";
 import { LigarContaExistente, DesligarConta } from "@/components/pessoas/LigarContaDaPessoa";
 import { criarUsuario, atualizarUsuario } from "@/app/(app)/admin/usuarios/actions";
@@ -47,7 +48,7 @@ export async function AcessoDaPessoa({
     );
   }
 
-  const { options: sectorOptions, labels } = await getSectorMaps(ctx.tenantId);
+  const { options: sectorOptions, labels, colors } = await getSectorMaps(ctx.tenantId);
   const voltar = abaDeAcesso(pessoa.id);
   const permitidos = assignableRoles(ctx.role);
 
@@ -63,13 +64,17 @@ export async function AcessoDaPessoa({
               <p className="text-body text-fg break-words">
                 {conta.email} · {ROLE_LABELS[conta.role]}
               </p>
-              <div className="flex flex-wrap gap-1.5 mt-2">
+              {/* Os setores pelo `SetoresDaPessoa` (02/12/2026, melhoria-974): quem
+                  vê o escritório inteiro aparece com "Todos os setores", e não
+                  com um Badge por setor do cadastro. */}
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
                 <Badge variant={conta.active ? "success" : "neutral"}>{conta.active ? "Ativa" : "Desativada"}</Badge>
-                {conta.sectors.map((s) => (
-                  <Badge key={s.sectorCode} variant="neutral">
-                    {labels[s.sectorCode] ?? s.sectorCode}
-                  </Badge>
-                ))}
+                <SetoresDaPessoa
+                  role={conta.role}
+                  setores={conta.sectors.map((s) => ({ code: s.sectorCode, label: labels[s.sectorCode] ?? s.sectorCode, color: colors[s.sectorCode] ?? "#586577" }))}
+                  vazio={null}
+                  semCaixa
+                />
               </div>
             </div>
             <DesligarConta personId={pessoa.id} ligar={ligarContaDaPessoa} />

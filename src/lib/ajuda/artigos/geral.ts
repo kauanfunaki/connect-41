@@ -516,6 +516,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "No alto ficam os quadros do setor, cada um com quantos gatilhos tem. Clique num quadro para ver, à direita, os eventos que abrem tarefa nele.",
           "Clique em “Adicionar gatilho”, escolha o evento (por exemplo, “Chamado chegou ao setor”), a coluna e o responsável, e clique em “Adicionar”. Um quadro pode ter vários gatilhos.",
           "Cada evento vira uma tarefa só, e só o que acontecer depois de ligado o gatilho. O interruptor liga e desliga; desligar não apaga as tarefas já abertas. Excluir fica no “⋯”.",
+          "No Societário, “Licença a 30 dias de vencer” e “Certidão a 15 dias de vencer” abrem a tarefa de renovação com o vencimento como prazo. Renovada (com a data nova), a licença ou certidão abre outra tarefa no vencimento seguinte.",
           "Embaixo, em “Outras origens do setor”, ficam os processos societários, as solicitações do cliente e as obrigações recorrentes e por regime.",
           "Nos “Processos societários”, ligue ou desligue a abertura e escolha a “Lista onde o processo vira cartão”. Clique em “Salvar”.",
           "Trocar a lista vale para os processos novos; os cartões que já existem ficam onde estão. Desligar não apaga cartão: os que já existem seguem acompanhando os processos.",
