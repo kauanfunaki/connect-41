@@ -1100,7 +1100,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     titulo: "Academia",
     caminhos: ["/academia"],
     resumo:
-      "Testes de digitação, de digitação de números, de lógica e de atalhos para treinar e disputar com os colegas, com desafio do dia, meta pessoal, ranking do mês e de evolução, Hall dos campeões e certificado para o pódio. Nada daqui entra em avaliação de desempenho.",
+      "Testes de digitação, de digitação de números, de lógica e de atalhos para treinar e disputar com os colegas, com desafio do dia, meta pessoal, conquistas, ranking do mês e de evolução, Feed da equipe, Hall dos campeões e certificado para o pódio. Nada daqui entra em avaliação de desempenho.",
     secoes: [
       {
         titulo: "Como fazer um teste",
@@ -1189,11 +1189,31 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "No ranking geral do mês, na evolução e no Hall, o botão “Parabéns” manda um aviso para o colega, que chega no sino — um por pessoa, mês e tipo.",
         ],
       },
+      {
+        titulo: "Feed",
+        passos: [
+          "Abra a aba “Feed” da Academia: o que aconteceu com a equipe nos últimos 30 dias, agrupado por dia (Hoje, Ontem e a data).",
+          "Cada linha é um acontecimento: uma conquista ganha, uma meta pessoal batida ou um recorde pessoal — o melhor resultado valendo da pessoa naquele teste e nível, passando o de antes.",
+          "Use os botões no alto para ver só as conquistas, só as metas batidas ou só os recordes.",
+          "Clique em “Parabéns” na linha para dar parabéns ao colega por aquele item. É um por pessoa e item; o número ao lado é quantos ele já recebeu, e o aviso chega no sino dele.",
+          "Não há comentários: o Feed é só para comemorar.",
+        ],
+      },
+      {
+        titulo: "Conquistas",
+        passos: [
+          "Todas as conquistas ficam no bloco “Conquistas”, no fim do Início, com o que cada uma pede. As que você ainda não tem aparecem apagadas.",
+          "As mais difíceis têm raridade: Rara, Épica ou Lendária.",
+          "As de dias contam os dias de trabalho do escritório, como a sequência do desafio do dia: de segunda a sexta, fora os feriados.",
+          "As do Hall (pódio e 1º lugar) saem quando o mês fecha. A “Mês sem falta” sai no último dia de trabalho do mês.",
+          "Cada conquista nova vira um item do Feed no dia em que sai. As que você já tinha quando o Feed chegou continuam com você, mas não aparecem nele.",
+        ],
+      },
     ],
     dicas: [
       "Nada da Academia entra em avaliação de desempenho: é para treinar, aprender e disputar com os colegas.",
       "A Diretoria vê a Academia e o ranking, mas não faz os testes.",
-      "Com “Aparecer no ranking” desligado, você também some da evolução, do placar por setor e do Hall, e não manda nem recebe parabéns.",
+      "Com “Aparecer no ranking” desligado, você também some da evolução, do placar por setor, do Hall e do Feed dos colegas, e não manda nem recebe parabéns.",
       "As imagens das questões aceitam JPG, PNG e WEBP de até 4 MB.",
       "Descreva no enunciado o que a imagem mostra: é o que o leitor de tela lê.",
     ],

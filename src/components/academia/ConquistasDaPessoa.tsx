@@ -1,8 +1,10 @@
 import {
-  Award, CalendarCheck, Crown, Flame, Footprints, Gauge, Keyboard, Lock, Medal, PartyPopper, Puzzle, TrendingUp, Zap,
+  Award, CalendarCheck, CalendarCheck2, CalendarDays, CalendarRange, Command, Crosshair, Crown, Flame, Footprints, Gauge, Gem, Heart, Keyboard,
+  Lock, Medal, PartyPopper, Puzzle, Rocket, Sparkles, Sun, Target, Timer, TrendingUp, Trophy, Zap,
   type LucideIcon,
 } from "lucide-react";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
+import { SeloDaRaridade } from "./SeloDaRaridade";
 import { nomeDoMes } from "@/lib/academia/regras";
 import type { CodigoDaConquista, ConquistaNaTela } from "@/lib/academia/conquistas";
 
@@ -19,6 +21,20 @@ const ICONE: Record<CodigoDaConquista, LucideIcon> = {
   podio: Medal,
   "primeiro-lugar": Crown,
   "maior-evolucao": TrendingUp,
+  // 7C (FUN-972)
+  velocista: Rocket,
+  "mao-cirurgica": Crosshair,
+  "trinca-de-ouro": Trophy,
+  "dono-do-podio": Gem,
+  "sequencia-60": CalendarRange,
+  "sequencia-200": CalendarDays,
+  "logica-sem-erro": Timer,
+  "atalho-relampago": Command,
+  "dia-cheio": Sun,
+  "mes-sem-falta": CalendarCheck2,
+  virada: Sparkles,
+  "querido-da-equipe": Heart,
+  "tres-metas": Target,
 };
 
 /**
@@ -74,6 +90,12 @@ export function ConquistasDaPessoa({
                   {c.titulo}
                   <span className="sr-only">{c.tem ? " (conquistada)" : " (ainda não)"}</span>
                 </span>
+                {/* A raridade das conquistas novas (7C). */}
+                {c.raridade && (
+                  <span className="mt-0.5 block">
+                    <SeloDaRaridade raridade={c.raridade} />
+                  </span>
+                )}
                 <span className="block text-helper text-fg-muted">{c.descricao}</span>
               </span>
             </li>

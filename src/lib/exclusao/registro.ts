@@ -471,6 +471,13 @@ const USUARIO: Ligacao[] = [
   { modelo: "AcademiaCampeao", campo: "user", fk: "userId", tratamento: "cascata", rotulo: ["lugar no Hall da Academia", "lugares no Hall da Academia"] },
   { modelo: "AcademiaParabens", campo: "de", fk: "deUserId", tratamento: "cascata" },
   { modelo: "AcademiaParabens", campo: "para", fk: "paraUserId", tratamento: "cascata" },
+  // A Academia, Feed (Ajustes Gerais 7C, 02/12/2026): os acontecimentos da
+  // pessoa, os parabéns por item (mandados e recebidos) e o histórico das
+  // metas também são dela — saem com a conta.
+  { modelo: "AcademiaAcontecimento", campo: "user", fk: "userId", tratamento: "cascata" },
+  { modelo: "AcademiaParabensDoFeed", campo: "de", fk: "deUserId", tratamento: "cascata" },
+  { modelo: "AcademiaParabensDoFeed", campo: "para", fk: "paraUserId", tratamento: "cascata" },
+  { modelo: "AcademiaMetaHistorico", campo: "user", fk: "userId", tratamento: "cascata" },
 ];
 
 const USUARIO_SOLTAS: ColunaSolta[] = [

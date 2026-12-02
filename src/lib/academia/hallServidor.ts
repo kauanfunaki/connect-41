@@ -1,7 +1,8 @@
 // O banco da Fase 2 da Academia (11/11/2026, Controle interno
 // funcionalidade-594): ranking de evolução, placar por setor, Hall dos
-// campeões, parabéns entre colegas e conquistas. As regras moram nos arquivos
-// puros (`evolucao.ts`, `hall.ts`, `conquistas.ts`); aqui se lê e se grava.
+// campeões e parabéns entre colegas. As regras moram nos arquivos puros
+// (`evolucao.ts`, `hall.ts`); aqui se lê e se grava. As conquistas foram para
+// `conquistasServidor.ts` na 7C (FUN-972, 02/12/2026).
 //
 // "Aparecer no ranking" desligado vale em tudo daqui: a pessoa não aparece
 // para os colegas (evolução, placar, Hall), não recebe nem manda parabéns, e
@@ -16,14 +17,12 @@ import type { AuthContext } from "@/lib/auth/context";
 import { notifyUser } from "@/lib/notifications";
 import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import { sectorLabel } from "@/lib/sectors";
-import { conquistasDe, type ConquistaNaTela, type FatosDasConquistas } from "./conquistas";
-import { conquistasPerto, type ConquistaPerto } from "./inicio";
 import { MESES_DA_MEDIA_DA_EVOLUCAO, mesesAntes, montarEvolucao, placarPorSetor } from "./evolucao";
 import { CATEGORIA_DA_EVOLUCAO, MESES_DO_HALL, ROTULO_DA_CATEGORIA, campeoesDoMes, ehCategoriaDoHall, type CategoriaDoHall } from "./hall";
 import type { PosicaoNoRanking } from "./ranking";
-import { TESTES, TESTE_DO_DESAFIO, ehMes, ehTeste, mesDoInstante, mesPorExtensoLongo, nomeDoMes, podeFazerTeste, type Teste } from "./regras";
+import { TESTES, ehMes, ehTeste, mesDoInstante, mesPorExtensoLongo, nomeDoMes, podeFazerTeste, type Teste } from "./regras";
 import {
-  apareceNoRanking, comNomes, desafioDeHoje, foraDoRanking, premiosDoMes, rankingDoMes, rotulosDosSetores, sequenciaDaPessoa,
+  apareceNoRanking, comNomes, desafioDeHoje, foraDoRanking, premiosDoMes, rankingDoMes, rotulosDosSetores,
 } from "./servidor";
 import type { NumeroDoCartao } from "@/lib/home/cartoes";
 import type { CampeaoNaTela, EvolucaoNaTela, MesDoHall, ParabensDeQuemOlha, PlacarNaTela } from "./tipos";
@@ -181,7 +180,7 @@ export async function cartaoDaAcademia(ctx: Pick<Quem, "tenantId" | "userId">): 
 // ─── Parabéns ────────────────────────────────────────────────────────────────
 
 /** Quem olha pode mandar parabéns: faz teste no escritório dele e aparece no ranking. */
-async function podeMandarParabens(ctx: Quem): Promise<boolean> {
+export async function podeMandarParabens(ctx: Quem): Promise<boolean> {
   return podeFazerTeste(ctx) && (await apareceNoRanking(ctx));
 }
 
@@ -247,40 +246,4 @@ export async function mandarParabens(ctx: Quem, raw: unknown): Promise<{ ok: tru
     console.error("[academia] aviso dos parabéns", err);
   }
   return { ok: true };
-}
-
-// ─── Conquistas ──────────────────────────────────────────────────────────────
-
-/** As conquistas de quem olha e os parabéns que ela recebeu no mês. */
-export async function conquistasDaPessoa(
-  ctx: Pick<Quem, "tenantId" | "userId">,
-  agora: Date = new Date(),
-): Promise<{ conquistas: ConquistaNaTela[]; perto: ConquistaPerto[]; parabensNoMes: number }> {
-  await fecharMesesPendentes(ctx.tenantId, agora);
-  const db = getPrisma();
-  const doTeste = (teste: string) => ({ userId: ctx.userId, teste, valendo: true });
-  const [algum, desafios, sequencia, ppm, perfeita, atalhos, noHall, parabens] = await Promise.all([
-    db.academiaResultado.findFirst({ where: { userId: ctx.userId, teste: { in: [...TESTES] }, valendo: true }, select: { id: true } }),
-    db.academiaResultado.count({ where: { userId: ctx.userId, teste: TESTE_DO_DESAFIO } }),
-    sequenciaDaPessoa(ctx, agora),
-    db.academiaResultado.aggregate({ where: doTeste("digitacao"), _max: { ppm: true } }),
-    db.academiaResultado.findFirst({ where: { ...doTeste("logica"), precisao: { gte: 100 } }, select: { id: true } }),
-    db.academiaResultado.aggregate({ where: doTeste("atalhos"), _max: { acertos: true } }),
-    db.academiaCampeao.findMany({ where: { userId: ctx.userId }, select: { categoria: true, posicao: true }, take: 500 }),
-    db.academiaParabens.count({ where: { paraUserId: ctx.userId, mes: mesDoInstante(agora) } }),
-  ]);
-  const dosTestes = noHall.filter((c) => c.categoria !== CATEGORIA_DA_EVOLUCAO);
-  const fatos: FatosDasConquistas = {
-    temResultado: Boolean(algum),
-    desafiosFeitos: desafios,
-    maiorSequencia: sequencia.maior,
-    maiorPpm: ppm._max.ppm,
-    logicaPerfeita: Boolean(perfeita),
-    maiorAcertoNosAtalhos: atalhos._max.acertos,
-    podios: dosTestes.length,
-    primeirosLugares: dosTestes.filter((c) => c.posicao === 1).length,
-    maioresEvolucoes: noHall.length - dosTestes.length,
-  };
-  // As perto de sair (7B, Início): a sequência de agora conta para as de sequência.
-  return { conquistas: conquistasDe(fatos), perto: conquistasPerto(fatos, sequencia.atual), parabensNoMes: parabens };
 }

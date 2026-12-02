@@ -58,6 +58,11 @@ describe("linkDaNotificacao", () => {
     expect(linkDaNotificacao({ type: "WHATSAPP_HANDOFF", entityId: "t1" })).toBe("/whatsapp/t1");
   });
 
+  it("parabéns da Academia: o do ranking e do Hall abre o Início; o de um item do Feed, o Feed (7C)", () => {
+    expect(linkDaNotificacao({ type: "ACADEMIA_PARABENS" })).toBe("/academia");
+    expect(linkDaNotificacao({ type: "ACADEMIA_PARABENS", entityId: "a1" })).toBe("/academia/feed");
+  });
+
   it("aviso da Junta sem processo leva à lista de avisos", () => {
     expect(linkDaNotificacao({ type: "AVISO_ORGAO_SEM_PROCESSO" })).toBe("/processos/avisos");
     expect(linkDaNotificacao({ type: "PROCESS_AVISO_JUNTA", entityId: "pr1" })).toBe("/processos/pr1");

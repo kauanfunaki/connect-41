@@ -8,6 +8,7 @@ import {
 } from "@/lib/academia/servidor";
 import { gravarMeta, tirarMeta } from "@/lib/academia/metaServidor";
 import { mandarParabens } from "@/lib/academia/hallServidor";
+import { mandarParabensNoFeed, registrarDepoisDoResultado } from "@/lib/academia/feedServidor";
 import { isModuleEnabled } from "@/lib/modules";
 import { MODULO_ACADEMIA } from "@/lib/academia/regras";
 import type { ResultadoDoEnvio, ResumoDaAcademia, RodadaServida } from "@/lib/academia/tipos";
@@ -33,16 +34,25 @@ export async function comecarRodadaAction(entrada: { teste: string; nivel: strin
   return comecarRodada(await quem(), entrada);
 }
 
-export async function enviarDigitacaoAction(envio: unknown): Promise<ResultadoDoEnvio> {
-  const r = await enviarDigitacao(await quem(), envio);
-  if (r.ok) revalidatePath("/academia", "layout");
+/**
+ * Depois do resultado gravado: o Feed (7C, FUN-972) — recorde, meta batida e
+ * conquistas — e a tela refeita. O Feed nunca derruba o envio.
+ */
+async function depoisDoEnvio(ctx: Awaited<ReturnType<typeof quem>>, r: ResultadoDoEnvio): Promise<ResultadoDoEnvio> {
+  if (!r.ok) return r;
+  await registrarDepoisDoResultado(ctx, r);
+  revalidatePath("/academia", "layout");
   return r;
 }
 
+export async function enviarDigitacaoAction(envio: unknown): Promise<ResultadoDoEnvio> {
+  const ctx = await quem();
+  return depoisDoEnvio(ctx, await enviarDigitacao(ctx, envio));
+}
+
 export async function enviarLogicaAction(envio: unknown): Promise<ResultadoDoEnvio> {
-  const r = await enviarLogica(await quem(), envio);
-  if (r.ok) revalidatePath("/academia", "layout");
-  return r;
+  const ctx = await quem();
+  return depoisDoEnvio(ctx, await enviarLogica(ctx, envio));
 }
 
 // ─── Fase 2 (11/11/2026) ─────────────────────────────────────────────────────
@@ -52,9 +62,8 @@ export async function comecarDesafioAction(): Promise<RodadaServida | { erro: st
 }
 
 export async function enviarAtalhosAction(envio: unknown): Promise<ResultadoDoEnvio> {
-  const r = await enviarAtalhos(await quem(), envio);
-  if (r.ok) revalidatePath("/academia", "layout");
-  return r;
+  const ctx = await quem();
+  return depoisDoEnvio(ctx, await enviarAtalhos(ctx, envio));
 }
 
 async function comAcademia<T>(fazer: (ctx: Awaited<ReturnType<typeof quem>>) => Promise<T>): Promise<T | { erro: string }> {
@@ -78,6 +87,13 @@ export async function tirarMetaAction(): Promise<{ ok: true } | { erro: string }
 export async function mandarParabensAction(dados: { paraUserId: string; mes: string; tipo: string }): Promise<{ ok: true } | { erro: string }> {
   const r = await comAcademia((ctx) => mandarParabens(ctx, dados));
   if ("ok" in r) revalidatePath("/academia", "layout");
+  return r;
+}
+
+/** O "Parabéns" num item do Feed (7C, FUN-972): um por pessoa e item. */
+export async function mandarParabensNoFeedAction(acontecimentoId: string): Promise<{ ok: true } | { erro: string }> {
+  const r = await comAcademia((ctx) => mandarParabensNoFeed(ctx, { acontecimentoId }));
+  if ("ok" in r) revalidatePath("/academia/feed");
   return r;
 }
 

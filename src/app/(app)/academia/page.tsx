@@ -8,7 +8,7 @@ import { PosicoesDoMes } from "@/components/academia/PosicoesDoMes";
 import { ProximoPassoDoInicio } from "@/components/academia/ProximoPassoDoInicio";
 import { QuadroDaSequencia } from "@/components/academia/QuadroDaSequencia";
 import { abrirAcademia, quadroDaSequenciaDaPessoa, resumoDaAcademia } from "@/lib/academia/servidor";
-import { conquistasDaPessoa } from "@/lib/academia/hallServidor";
+import { conquistasDaPessoa } from "@/lib/academia/conquistasServidor";
 import { proximoPasso } from "@/lib/academia/inicio";
 import { diaDoInstante, motivoSemTeste } from "@/lib/academia/regras";
 

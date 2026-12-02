@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { conquistasPerto, proximoPasso, type EntradaDoProximoPasso } from "./inicio";
-import type { FatosDasConquistas } from "./conquistas";
+import { SEM_FATOS, type FatosDasConquistas } from "./conquistas";
 import type { Nivel, Teste } from "./regras";
 
 const tudoDisponivel = { facil: true, medio: true, dificil: true };
@@ -97,8 +97,7 @@ describe("proximoPasso", () => {
 });
 
 const fatos = (o: Partial<FatosDasConquistas> = {}): FatosDasConquistas => ({
-  temResultado: true, desafiosFeitos: 3, maiorSequencia: 3, maiorPpm: null, logicaPerfeita: false, maiorAcertoNosAtalhos: null,
-  podios: 0, primeirosLugares: 0, maioresEvolucoes: 0, ...o,
+  ...SEM_FATOS, temResultado: true, desafiosFeitos: 3, maiorSequencia: 3, ...o,
 });
 
 describe("conquistasPerto", () => {
@@ -125,7 +124,12 @@ describe("conquistasPerto", () => {
   });
 
   it("o que já tem não aparece", () => {
-    const p = conquistasPerto(fatos({ maiorPpm: 85, maiorAcertoNosAtalhos: 20, maiorSequencia: 30 }), 2);
+    const p = conquistasPerto(fatos({ maiorPpm: 85, maiorAcertoNosAtalhos: 20, maiorSequencia: 200 }), 2);
     expect(p).toEqual([]);
+  });
+
+  it("depois da de 30 dias, a sequência mira a de 60 e a de 200 (7C)", () => {
+    expect(conquistasPerto(fatos({ maiorSequencia: 30 }), 12).map((c) => [c.codigo, c.alvo])).toEqual([["sequencia-60", 60]]);
+    expect(conquistasPerto(fatos({ maiorSequencia: 61 }), 61).map((c) => [c.codigo, c.alvo])).toEqual([["sequencia-200", 200]]);
   });
 });
