@@ -521,6 +521,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "No DP, “Rescisão registrada”, “Férias registradas” e “Afastamento lançado” abrem uma tarefa por lançamento, com a pessoa e a empresa no nome. O motivo do afastamento não vai para a tarefa.",
           "No Recrutamento, “Vaga aberta” e “Candidatura nova numa vaga” abrem uma tarefa por vaga ou por candidato. A de candidatura pode abrir muitas tarefas numa vaga concorrida: ligue num quadro próprio da triagem.",
           "No Fiscal, “SPED parou e precisa de alguém” abre uma tarefa quando a geração do SPED pelo agente para com um aviso, com o aviso na descrição.",
+          "“Cliente respondeu a pendência” abre uma tarefa quando o cliente responde, pelo portal, uma pendência do setor — na primeira resposta; as seguintes ficam na conversa da pendência.",
           "Embaixo, em “Outras origens do setor”, ficam os processos societários, as solicitações do cliente e as obrigações recorrentes e por regime.",
           "Nos “Processos societários”, ligue ou desligue a abertura e escolha a “Lista onde o processo vira cartão”. Clique em “Salvar”.",
           "Trocar a lista vale para os processos novos; os cartões que já existem ficam onde estão. Desligar não apaga cartão: os que já existem seguem acompanhando os processos.",

@@ -15,6 +15,7 @@ const prisma = {
   robotTask: { findMany: vi.fn() },
   spedFiscalGeneration: { findMany: vi.fn() },
   company: { findMany: vi.fn() },
+  clientRequest: { findMany: vi.fn() },
 };
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => prisma }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -159,5 +160,28 @@ describe("gatilho do SPED parado", () => {
     prisma.robotTask.findMany.mockResolvedValue([]);
     expect((await rodarGatilhosDosQuadros()).abertas).toBe(0);
     expect(prisma.spedFiscalGeneration.findMany).not.toHaveBeenCalled();
+  });
+});
+
+// O 7º grupo (02/12/2026): a pendência respondida pelo cliente.
+describe("gatilho da pendência respondida", () => {
+  it("busca a pendência do setor com resposta do portal depois de ligado; o prazo é o da pendência", async () => {
+    prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("pendencia.respondida", "contabil")]);
+    const prazo = new Date("2026-12-10T12:00:00Z");
+    prisma.clientRequest.findMany.mockResolvedValue([{ id: "p1", number: 8, title: "Extrato de novembro", dueDate: prazo, company: { name: "PADARIA EXEMPLO LTDA", displayName: "Padaria Exemplo" } }]);
+    expect((await rodarGatilhosDosQuadros()).abertas).toBe(1);
+    const where = prisma.clientRequest.findMany.mock.calls[0][0].where;
+    expect(where).toMatchObject({ tenantId: "t1", sectorCode: "contabil" });
+    expect(where.messages.some.authorPortalUserId).toEqual({ not: null });
+    expect(where.messages.some.createdAt.gte.getTime()).toBeGreaterThanOrEqual(ligadoEm.getTime());
+    expect(criadas).toEqual([expect.objectContaining({ title: "Pendência nº 8 respondida — Extrato de novembro · Padaria Exemplo", origemTipo: "ClientRequest", dueDate: prazo })]);
+    expect(criadas[0].description).toContain('href="/pendencias/');
+  });
+
+  it("no BPO, a pendência sem setor também conta", async () => {
+    prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("pendencia.respondida", "bpo")]);
+    prisma.clientRequest.findMany.mockResolvedValue([]);
+    await rodarGatilhosDosQuadros();
+    expect(prisma.clientRequest.findMany.mock.calls[0][0].where.OR).toEqual([{ sectorCode: "bpo" }, { sectorCode: null }]);
   });
 });

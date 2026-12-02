@@ -510,7 +510,41 @@ async function dispararSpedParado(g: GatilhoAtivo): Promise<number> {
   });
 }
 
+// ── 7º grupo (02/12/2026): a pendência que o cliente respondeu ───────────────
+
+/**
+ * "Cliente respondeu a pendência": a pendência do setor do gatilho (a sem setor
+ * é do BPO, como na tela) que o cliente respondeu pelo portal depois de ligado
+ * o gatilho. Uma tarefa por pendência, na primeira resposta; as seguintes ficam
+ * na conversa da pendência.
+ */
+async function dispararPendenciasRespondidas(g: GatilhoAtivo): Promise<number> {
+  if (!(await isModuleEnabled(g.tenantId, "bpo_pendencias"))) return 0;
+  return dispararNovos(g, "pendencia.respondida", async (desde, ja) => {
+    const doSetor = g.sectorCode === "bpo" ? { OR: [{ sectorCode: "bpo" }, { sectorCode: null }] } : { sectorCode: g.sectorCode };
+    const lista = await getPrisma().clientRequest.findMany({
+      where: {
+        tenantId: g.tenantId,
+        ...doSetor,
+        status: { in: ["ABERTA", "RESPONDIDA"] },
+        messages: { some: { authorPortalUserId: { not: null }, createdAt: { gte: desde } } },
+        ...(ja.length > 0 ? { id: { notIn: ja } } : {}),
+      },
+      orderBy: { updatedAt: "asc" },
+      take: LOTE_POR_GATILHO,
+      select: { id: true, number: true, title: true, dueDate: true, company: { select: { name: true, displayName: true } } },
+    });
+    return lista.map((p) => ({
+      id: p.id,
+      titulo: tituloDaTarefaDaPessoa(`Pendência nº ${p.number} respondida`, p.title, nomeExibicao(p.company)),
+      descricao: descricaoDaOrigem(`o cliente respondeu a pendência “${p.title}”`, { href: endereco("pendencia", p.number), rotulo: `Abrir a pendência nº ${p.number}` }),
+      prazo: p.dueDate,
+    }));
+  });
+}
+
 const DISPARADORES: Record<string, (g: GatilhoAtivo) => Promise<number>> = {
+  "pendencia.respondida": dispararPendenciasRespondidas,
   "fiscal.sped_precisa_de_gente": dispararSpedParado,
   "recrutamento.vaga": dispararVagas,
   "recrutamento.candidatura": dispararCandidaturas,
