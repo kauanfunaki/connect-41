@@ -280,6 +280,21 @@ export function EditorDoFluxo({ fluxo, pessoas, setores, telas, setorDaTela, rot
         {controleDasPastas}
       </div>
 
+      {/* O rascunho da Ceci (02/12/2026, funcionalidade-983): conferir antes de valer. */}
+      {fluxo.rascunhoDaCeci && (
+        <Aviso tom="info">
+          <p className="font-semibold text-fg">Rascunho gerado pela Ceci a partir de {fluxo.rascunhoDaCeci.fonte}.</p>
+          <p>Confira cada etapa, quem executa e as telas antes de salvar. Prazos, entradas, saídas e a metodologia ficam com você. Nada vale até “Salvar versão 1”.</p>
+          {fluxo.rascunhoDaCeci.avisos.length > 0 && (
+            <ul className="mt-1 list-disc pl-5">
+              {fluxo.rascunhoDaCeci.avisos.map((a, i) => (
+                <li key={i}>{a}</li>
+              ))}
+            </ul>
+          )}
+        </Aviso>
+      )}
+
       <Card className="grid gap-4 p-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
         <CampoForm label="Nome do fluxo" htmlFor="titulo-do-fluxo" required error={erro?.campo === "titulo-do-fluxo" ? erro.mensagem : undefined}>
           <Input id="titulo-do-fluxo" value={titulo} maxLength={160} onChange={(e) => { setTitulo(e.target.value); setErro(null); }} error={erro?.campo === "titulo-do-fluxo"} />

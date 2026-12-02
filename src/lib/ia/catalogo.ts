@@ -600,6 +600,22 @@ export const AGENT_CATALOG: AgenteDef[] = [
     tetoMensalChamadas: 1_000,
     padraoLigado: false,
   },
+  // "Gerar com a Ceci" no Novo fluxo (02/12/2026, funcionalidade-983; decisões 29–37).
+  // Faixa forte (montar um fluxo coerente pede raciocínio), teto mensal próprio,
+  // nasce desligado; 10 gerações por pessoa por dia (`GERACOES_POR_DIA`). Só
+  // escreve o rascunho em versão 0, que a pessoa confere e salva.
+  {
+    code: "gerador_de_fluxo",
+    label: "Ceci · Fluxos",
+    sectorCode: null,
+    description: "Escreve o rascunho de um fluxo do Repositório de fluxos a partir de uma descrição ou de um manual do setor, para a pessoa conferir no editor e salvar",
+    faixa: "complexo",
+    escreve: false,
+    ferramentas: [],
+    tetoMensalCentavos: 10_000,
+    tetoMensalChamadas: 500,
+    padraoLigado: false,
+  },
 ];
 
 export function agenteDoCatalogo(code: string): AgenteDef | null {

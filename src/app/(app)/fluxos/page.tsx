@@ -6,7 +6,11 @@ import { getSectorMaps } from "@/lib/sectors";
 import { setorDaTelaDoApoio } from "@/lib/apoio/servidor";
 import { SeletorDoSetorDoApoio } from "@/components/apoio/SeletorDoSetorDoApoio";
 import { RepositorioDeFluxos } from "@/components/fluxos/RepositorioDeFluxos";
-import { MODULO_FLUXOS, podeEditarOsFluxos, podeExcluirDosFluxos, podeVerOsFluxos } from "@/lib/fluxos/regras";
+import { MODULO_FLUXOS, podeEditarOsFluxos, podeExcluirDosFluxos, podeExcluirEsteFluxo, podeVerOsFluxos } from "@/lib/fluxos/regras";
+import { AGENTE_DOS_FLUXOS } from "@/lib/fluxos/geracao";
+import { estadoDosAgentes } from "@/lib/ia/data";
+import { getPrisma } from "@/lib/prisma";
+import { gerarRascunhoDeFluxo } from "./ceci-actions";
 import { lerRepositorio, pessoasDoSetor } from "@/lib/fluxos/servidor";
 import { telasParaEscolher } from "@/lib/fluxos/telas";
 import {
@@ -40,6 +44,18 @@ export default async function FluxosPage({ searchParams }: { searchParams: Promi
   ]);
   const podeEditar = podeEditarOsFluxos(ctx, setor);
   const pessoas = podeEditar && aberto ? await pessoasDoSetor(ctx.tenantId, setor, aberto.donoId) : [];
+  // "Gerar com a Ceci" (02/12/2026, funcionalidade-983): para quem edita, com a
+  // Ceci · Fluxos ligada e a chave do escritório; os manuais são só do setor.
+  const ceciDosFluxos = podeEditar ? (await estadoDosAgentes(ctx.tenantId, [AGENTE_DOS_FLUXOS])).get(AGENTE_DOS_FLUXOS) : undefined;
+  const ceci =
+    ceciDosFluxos?.ligado && ceciDosFluxos.temChave
+      ? {
+          manuais: (
+            await getPrisma().manualDocument.findMany({ where: { tenantId: ctx.tenantId, sectorCode: setor }, orderBy: { title: "asc" }, select: { id: true, title: true } })
+          ).map((m) => ({ id: m.id, titulo: m.title })),
+          gerar: gerarRascunhoDeFluxo,
+        }
+      : null;
   const telas = podeEditar && aberto ? telasParaEscolher(ligados, aberto.etapas.map((e) => e.tela).filter((t): t is string => !!t)).map((t) => ({ href: t.href, rotulo: t.rotulo })) : [];
 
   // Altura fechada, sem rolagem de página: o cabeçalho fica fixo e a área de
@@ -57,6 +73,8 @@ export default async function FluxosPage({ searchParams }: { searchParams: Promi
         editarDeInicio={pedido.editar === "1"}
         podeEditar={podeEditar}
         podeExcluir={podeExcluirDosFluxos(ctx, setor)}
+        podeExcluirAberto={!!aberto && podeExcluirEsteFluxo(ctx, setor, { versao: aberto.versao, criadoPorId: aberto.criadoPorId })}
+        ceci={ceci}
         pessoas={pessoas}
         setores={options.map((o) => ({ codigo: o.value, rotulo: o.label }))}
         telas={telas}
