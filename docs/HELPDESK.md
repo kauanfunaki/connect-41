@@ -8,7 +8,7 @@ O módulo `helpdesk` porta o atendimento do Hub para o Connect: categorias e for
 2. Publique o build normal do Connect, mantendo o volume persistente `storage/`.
 3. Em **Configurações → Setores e módulos**, no setor Tech, encontre **Chamados**. Escolha um setor ativo que será responsável pelo atendimento e habilite o módulo. Ele nasce desligado e continua sujeito aos módulos liberados pelo plano contratado.
 4. Em **Configurações → Rotinas e cálculos → Chamados internos** (`/admin/modulos/helpdesk`), escolha os setores solicitantes. Marque os setores que podem abrir chamados. A seleção começa vazia; administradores continuam podendo abrir.
-5. Em **Chamados → Configurar** (ícone de engrenagem), revise as políticas de SLA. Desde 26/10/2026 a configuração não cadastra categorias nem formulários: a IA interpreta o pedido e pergunta o que faltar. Sem categoria ativa, a primeira abertura cria a categoria **Geral**; as categorias já cadastradas continuam valendo (com uma só, a abertura nem pergunta a categoria).
+5. Em **Chamados → Configurar** (ícone de engrenagem), revise as categorias, os prazos e os setores. A tela tem três abas, por endereço (`?aba=categorias|prazos|setores`, padrão Categorias) — veja **Configurar chamados** abaixo.
 
 Chamados começa desativado no controle de módulos. Ao ativá-lo, o atalho aparece para quem tem acesso, sem uma ocultação adicional por padrão no menu Geral. Personalizações de visibilidade feitas explicitamente pelo administrador continuam sendo respeitadas.
 
@@ -135,11 +135,21 @@ A análise considera até cinco arquivos, 10 MB por arquivo e 20 MB no total, pr
 
 Falha na transação de upload desfaz o arquivo recém-gravado. Não existe rotina de limpeza automática de rascunhos ou histórico. Mantenha backup do banco e do volume de arquivos em conjunto.
 
+## Configurar chamados
+
+Desde 02/12/2026 (melhoria-964) a tela `/chamados/configuracoes` é de quem gerencia os chamados e tem três abas, com o botão **Histórico do Hub** no cabeçalho:
+
+- **Categorias** — tabela agrupada pelo grupo (a categoria-pai; as raízes com filhas são os grupos, e as raízes sem filhas vão em **Sem grupo**) com as colunas Categoria, **O que a IA pergunta** (os rótulos de `formSchema`, até três), Aprovação, **Chamados nos últimos 90 dias** (pela data de abertura) e Situação. Abrir a aba prepara a lista padrão (`prepararCatalogo`), como o primeiro rascunho. **Nova categoria** e o clique na linha abrem o painel lateral: nome, grupo, ativa, perguntas da IA (rótulo, tipo, obrigatória e, no tipo Lista, as opções separadas por ";"), anexos (`requiredAttachments`) e aprovação (nenhuma, coordenação de quem pede ou pessoas específicas). O painel grava por `salvarCategoria` (`src/lib/chamados/configuracao.ts`) e devolve como vieram o modelo da descrição, o modo de aplicá-lo, o checklist, as regras e a ajuda de cada campo e os formatos de cada anexo. A chave de uma pergunta ou anexo que já existe não muda (as respostas dos chamados antigos estão nela); a nova sai do rótulo (`chaveNova`).
+- **Prazos** — uma tabela, uma linha por prioridade, com **Primeira resposta** e **Resolução** em horas úteis (aceita fração, como 1,5) e um **Salvar prazos** que grava as quatro numa transação (`salvarPoliticas`). O banco segue em minutos úteis; sem política gravada, vale o padrão (`SLA_PADRAO`).
+- **Setores** — os setores que administram os chamados e o padrão (veja acima).
+
+A categoria criada entra na hora no **Novo chamado** e na triagem: as duas leem as categorias ativas do banco (`categoriasClassificaveis`), e não a lista do código. Regras da gravação: o nome não repete no escritório; uma categoria da lista padrão (`catalogo.ts`) não troca de nome e a filha dela não fica sem grupo, porque `prepararCatalogo` recria pelo nome; o grupo é uma raiz (não "A classificar") e um grupo não entra em outro. **A classificar** aparece na tabela sem edição. Os grupos não se editam pela tela.
+
 ## Atendimento e SLA
 
 O fluxo mantém as situações do Hub: Aberto, Na fila, Em andamento, Aguardando usuário, Aguardando aprovação, Aguardando requerente, Em espera, Resolvido e Cancelado. O solicitante responde publicamente nas situações de espera correspondentes; a resposta devolve o atendimento à equipe.
 
-O SLA começa em **Em andamento**. O calendário é o do Hub: segunda a quinta das 08h às 18h e sexta das 08h às 17h, em Brasília, sem expediente nos fins de semana. Não usa o horário visual da Agenda nem depende do fuso do servidor. Os valores iniciais, em minutos úteis, são:
+O SLA começa em **Em andamento**. O calendário é o do Hub: segunda a quinta das 08h às 18h e sexta das 08h às 17h, em Brasília, sem expediente nos fins de semana. Não usa o horário visual da Agenda nem depende do fuso do servidor. Os valores iniciais, em minutos úteis (a tela mostra em horas), são:
 
 | Prioridade | Primeira resposta | Resolução |
 |---|---:|---:|

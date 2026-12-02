@@ -1217,18 +1217,23 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         ],
       },
       {
-        titulo: "Como configurar quem atende e os prazos (gestão)",
+        titulo: "Como configurar as categorias, os prazos e quem atende (gestão)",
+        // Em abas desde 02/12/2026 (melhoria-964): Categorias · Prazos · Setores.
         passos: [
-          "Na lista, clique na engrenagem “Configurar chamados”.",
-          "Em “Setores que administram os chamados”, marque os setores que atendem e clique em “Salvar setores”. Com mais de um, escolha o “Setor padrão”, que recebe o chamado de quem não escolhe.",
-          "Em “Políticas de SLA”, informe para cada prioridade a “Primeira resposta” e a “Resolução”, em minutos úteis, e clique em “Salvar política”.",
+          "Na lista, clique na engrenagem “Configurar chamados”. A tela tem três abas: “Categorias”, “Prazos” e “Setores”.",
+          "Em “Categorias”, a tabela mostra cada categoria no seu grupo, o que a IA pergunta, quem aprova, os chamados dos últimos 90 dias e se está ativa. Clique em “Nova categoria” para criar, ou numa linha para editar.",
+          "No painel da categoria, informe o “Nome”, o “Grupo” e se está “Ativa”. Em “O que a IA pergunta”, acrescente as informações que o chamado precisa ter (rótulo, tipo e se é obrigatória; no tipo “Lista”, as opções separadas por ponto e vírgula). Em “Anexos”, os arquivos que o chamado pede. Em “Aprovação”, quem aprova: ninguém, a coordenação de quem pede ou pessoas específicas. Clique em “Criar categoria” ou “Salvar”.",
+          "Em “Prazos”, informe para cada prioridade a “Primeira resposta” e a “Resolução”, em horas úteis, e clique em “Salvar prazos”.",
+          "Em “Setores”, marque os setores que atendem e clique em “Salvar setores”. Com mais de um, escolha o “Setor padrão”, que recebe o chamado de quem não escolhe.",
         ],
       },
     ],
     dicas: [
       "Quem é da equipe que atende vê e gerencia os chamados do setor. O gestor de outro setor vê os chamados que ele e o seu setor abriram; os demais, os que abriram.",
       "Cada setor marcado atende os chamados enviados a ele. Com mais de um, a IA propõe o setor na revisão e quem abre confirma; a equipe pode encaminhar o chamado depois.",
-      "Os prazos contam em minutos úteis: de segunda a quinta, das 8h às 18h, e na sexta, das 8h às 17h, no horário de Brasília. O ciclo começa em “Em andamento” e pausa nas situações de espera.",
+      "Os prazos contam em horas úteis: de segunda a quinta, das 8h às 18h, e na sexta, das 8h às 17h, no horário de Brasília. O ciclo começa em “Em andamento” e pausa nas situações de espera.",
+      "A categoria nova entra na hora no “Novo chamado” e na triagem da IA. Desligada, some das duas, e os chamados que já estão nela continuam como estão.",
+      "As categorias da lista padrão (as de Desenvolvimento, Infraestrutura e Suporte) não trocam de nome nem ficam sem grupo, porque o Connect as recria pelo nome; dá para desligar, mudar de grupo e editar as perguntas, os anexos e a aprovação. “A classificar”, para onde vai o chamado que a triagem não classificou, não se edita.",
       "Quem entrou num setor que passou a atender precisa sair e entrar de novo no Connect para ver a fila.",
       "Cada chamado tem um código curto, CHA e o número (CHA-45), no cartão e no protocolo. Na busca, o código, “#45” ou só “45” acham o chamado; um link antigo, como o de “chamado-45”, continua abrindo.",
     ],
