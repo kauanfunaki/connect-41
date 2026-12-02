@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { campeoesDoMes } from "./hall";
+import { campeoesDoMes, campeoesNaLinha, cartoesDoTrofeu, galeriaDoHall, partesDoValor, type CategoriaDoHall } from "./hall";
 import type { PosicaoNoRanking } from "./ranking";
 import type { LinhaDaEvolucao } from "./evolucao";
 
@@ -28,5 +28,60 @@ describe("campeoesDoMes", () => {
   it("mês sem resultado: ninguém", () => {
     const vazio = { digitacao: [], numeros: [], logica: [], atalhos: [] };
     expect(campeoesDoMes(vazio, vazio)).toEqual([]);
+  });
+});
+
+// A galeria do mês (7A, MEL-970): o mês em destaque, os cartões-troféu e a linha dos meses recolhidos.
+type C = { categoria: CategoriaDoHall; posicao: number; nome: string };
+const c = (categoria: CategoriaDoHall, posicao: number, nome: string): C => ({ categoria, posicao, nome });
+
+describe("galeriaDoHall", () => {
+  it("o mês mais recente em destaque; os anteriores do mais novo para o mais antigo", () => {
+    const g = galeriaDoHall([{ mes: "2026-09" }, { mes: "2026-11" }, { mes: "2026-10" }]);
+    expect(g.destaque).toEqual({ mes: "2026-11" });
+    expect(g.anteriores.map((m) => m.mes)).toEqual(["2026-10", "2026-09"]);
+  });
+
+  it("Hall vazio: sem destaque", () => {
+    expect(galeriaDoHall([])).toEqual({ destaque: null, anteriores: [] });
+  });
+});
+
+describe("cartoesDoTrofeu", () => {
+  it("um cartão por categoria na ordem do Hall, o 1º como principal e os demais na ordem", () => {
+    const cartoes = cartoesDoTrofeu([
+      c("evolucao", 1, "Isa Prado"), c("logica", 2, "Rui Melo"), c("digitacao", 3, "Caio Dias"), c("digitacao", 1, "Ana Souza"), c("logica", 1, "Fabio Nunes"),
+      c("digitacao", 2, "Bia Lima"),
+    ]);
+    expect(cartoes.map((k) => [k.categoria, k.principal.nome, k.demais.map((d) => d.posicao)])).toEqual([
+      ["digitacao", "Ana Souza", [2, 3]],
+      ["logica", "Fabio Nunes", [2]],
+      ["evolucao", "Isa Prado", []],
+    ]);
+  });
+
+  it("quem está fora do ranking vê só a própria linha: ela é a principal, com a posição dela", () => {
+    const [k] = cartoesDoTrofeu([c("numeros", 3, "Eu Mesmo")]);
+    expect(k.principal.posicao).toBe(3);
+  });
+});
+
+describe("campeoesNaLinha", () => {
+  it("o primeiro nome dos 1º lugares, sem repetir", () => {
+    expect(campeoesNaLinha([c("digitacao", 1, "Ana Souza"), c("numeros", 1, "Ana Souza"), c("logica", 1, " Fabio Nunes"), c("logica", 2, "Rui Melo"), c("evolucao", 1, "Isa")]))
+      .toBe("Ana, Fabio, Isa");
+  });
+
+  it("sem 1º lugar à vista: vazio", () => {
+    expect(campeoesNaLinha([c("numeros", 3, "Eu Mesmo")])).toBe("");
+  });
+});
+
+describe("partesDoValor", () => {
+  it("o número grande e o resto", () => {
+    expect(partesDoValor("digitacao", "81 PPM · 98%")).toEqual(["81 PPM", "98%"]);
+    expect(partesDoValor("logica", "10 de 10 · 100%")).toEqual(["10 de 10", "100%"]);
+    expect(partesDoValor("evolucao", "+18% em Digitação (58 PPM)")).toEqual(["+18%", "em Digitação (58 PPM)"]);
+    expect(partesDoValor("atalhos", "31 acertos")).toEqual(["31 acertos", null]);
   });
 });

@@ -1115,7 +1115,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Como funciona o ranking",
         passos: [
           "Abra “Ranking” e escolha o teste nas abas; filtre por mês, nível e setor.",
-          "A lista mostra os 10 primeiros e a sua linha, se você estiver abaixo deles.",
+          "À esquerda fica o seu lado: a sua posição, quanto falta para passar quem está logo acima, a sua colocação em cada teste (clique para trocar de teste) e o seu número dia a dia nos últimos 30 dias.",
+          "À direita, os 3 primeiros em cartões e, na tabela, do 4º ao 10º e a sua linha, se você estiver abaixo deles.",
           "Na digitação, a ordem é pelas palavras por minuto descontada a precisão; na lógica, pela precisão, e o empate vai para quem fez menos tentativas e em menos tempo.",
           "Para sair do ranking, desligue “Aparecer no ranking”. Você some da lista dos colegas e do post do ranking, e passa a ver só os seus números.",
           "Quem fica entre os 3 primeiros de um mês encerrado baixa o certificado de destaque em PDF, no aviso que aparece no ranking daquele mês.",
@@ -1161,6 +1162,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "No “Ranking”, troque a visão para “Evolução”: quem mais melhorou no mês contra a própria média dos 3 meses anteriores (os meses em que a pessoa fez o teste), com pelo menos 3 tentativas valendo no mês.",
           "Em “Por setor”, a média do melhor de cada pessoa do setor, o mesmo número do ranking geral. Só entram setores com pelo menos 3 pessoas no mês.",
           "O “Hall dos campeões” guarda, dos últimos 12 meses encerrados, o pódio de cada teste (o do ranking geral do mês) e a maior evolução da equipe, com o prêmio. Um mês entra no Hall quando fecha.",
+          "No Hall, o mês que acabou de fechar aparece em destaque, com um cartão por teste: o campeão grande e o 2º e o 3º embaixo. Os meses anteriores ficam recolhidos, com os campeões na linha — clique no mês para abrir.",
           "No ranking geral do mês, na evolução e no Hall, o botão “Parabéns” manda um aviso para o colega, que chega no sino — um por pessoa, mês e tipo.",
         ],
       },

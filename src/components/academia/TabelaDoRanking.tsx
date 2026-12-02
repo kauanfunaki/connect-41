@@ -1,7 +1,7 @@
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { CartoesNoCelular, TabelaNoDesktop } from "@/components/shared/ListaResponsiva";
 import { Selo } from "@/components/ui/Selo";
-import { ROTULO_DO_NIVEL, ehDeDigitar, type Teste } from "@/lib/academia/regras";
+import { ehDeDigitar, type Teste } from "@/lib/academia/regras";
 import { formatarPrecisao, numeroEmTexto } from "@/lib/academia/ranking";
 import type { LinhaDaTela } from "@/lib/academia/tipos";
 import { BotaoDeParabens, type ParabensDaLinha } from "./BotaoDeParabens";
@@ -71,21 +71,25 @@ export function ListaDoRanking({ teste, topo, eu, rotulo, parabens }: PropsDaLis
   );
 }
 
-/** A tabela da página do ranking (computador) e a lista no celular. */
+/**
+ * A tabela da página do ranking (computador) e a lista no celular. Desde o 7A
+ * (MEL-970, 02/12/2026) a página passa o topo a partir do 4º — o 1º, o 2º e o
+ * 3º estão nos cartões do pódio — e a coluna Nível saiu (a tabela divide a
+ * largura com a coluna "Eu"); os números ficam centrados.
+ */
 export function TabelaDoRanking({ teste, topo, eu, rotulo, parabens }: PropsDaLista) {
   const linhas = eu ? [...topo, eu] : topo;
   return (
     <>
       <TabelaNoDesktop padrao>
-        <table className="w-full min-w-[640px]" aria-label={rotulo}>
+        <table className="w-full min-w-[560px]" aria-label={rotulo}>
           <thead>
             <tr className="border-b border-border">
-              <th scope="col" className="py-2 pr-3 w-16">Posição</th>
+              <th scope="col" className="py-2 pr-3 w-20 text-center">Posição</th>
               <th scope="col" className="py-2 pr-3">Pessoa</th>
               <th scope="col" className="py-2 pr-3">Setor</th>
-              <th scope="col" className="py-2 pr-3">Nível</th>
-              <th scope="col" className="py-2 pr-3 text-right">{ehDeDigitar(teste) ? "PPM" : "Acertos"}</th>
-              <th scope="col" className="py-2 pr-3 text-right">Precisão</th>
+              <th scope="col" className="py-2 pr-3 text-center">{ehDeDigitar(teste) ? "PPM" : "Acertos"}</th>
+              <th scope="col" className="py-2 pr-3 text-center">Precisão</th>
               {parabens?.podeMandar && <th scope="col" className="py-2 pr-1 w-28"><span className="sr-only">Parabéns</span></th>}
             </tr>
           </thead>
@@ -96,12 +100,11 @@ export function TabelaDoRanking({ teste, topo, eu, rotulo, parabens }: PropsDaLi
                 className={`border-b border-border-soft ${l.eu ? "bg-brand-subtle" : ""} ${eu && i === topo.length ? "border-t-2 border-t-border-strong" : ""}`}
                 aria-current={l.eu ? "true" : undefined}
               >
-                <td className="py-2.5 pr-3"><Posicao l={l} /></td>
+                <td className="py-2.5 pr-3 text-center"><Posicao l={l} /></td>
                 <td className="py-2.5 pr-3 text-ui"><Nome l={l} /></td>
                 <td className="py-2.5 pr-3 text-ui text-fg-secondary">{l.setor ?? "—"}</td>
-                <td className="py-2.5 pr-3 text-ui text-fg-secondary">{l.niveis.length > 1 ? l.niveis.map((n) => ROTULO_DO_NIVEL[n]).join(", ") : ROTULO_DO_NIVEL[l.nivel]}</td>
-                <td className="py-2.5 pr-3 text-right text-ui font-semibold tabular-nums">{numero(teste, l)}</td>
-                <td className="py-2.5 pr-3 text-right text-ui tabular-nums">{formatarPrecisao(l.precisao)}%</td>
+                <td className="py-2.5 pr-3 text-center text-ui font-semibold tabular-nums">{numero(teste, l)}</td>
+                <td className="py-2.5 pr-3 text-center text-ui tabular-nums">{formatarPrecisao(l.precisao)}%</td>
                 {parabens?.podeMandar && (
                   <td className="py-1.5 pr-1 text-right">{!l.eu && <BotaoDeParabens paraUserId={l.userId} nome={l.nome} parabens={parabens} />}</td>
                 )}
