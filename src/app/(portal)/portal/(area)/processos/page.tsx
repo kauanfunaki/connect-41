@@ -40,7 +40,7 @@ export default async function PortalProcessosPage({
 }) {
   const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   if (!modulos.has("societario_processos")) notFound();
-  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/processos")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/processos", { conta: sessao.sub })) return <TelaIndisponivel />;
 
   const params = await searchParams;
   const recorte = RECORTES.find((r) => r.chave === params.recorte)?.chave ?? "abertos";

@@ -15,7 +15,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!sessao) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
   const modulos = await getEnabledModuleCodes(sessao.tenantId);
   if (!pedidosAoClienteNoConjunto(modulos)) return NextResponse.json({ error: "Não encontrado." }, { status: 404 });
-  if (await telaBloqueadaNoPortal(sessao.tenantId, "/portal/pendencias")) return NextResponse.json({ error: "Não encontrado." }, { status: 404 });
+  if (await telaBloqueadaNoPortal(sessao.tenantId, "/portal/pendencias", { conta: sessao.sub })) return NextResponse.json({ error: "Não encontrado." }, { status: 404 });
 
   const alcance = await alcanceDoCliente(sessao);
   const companyIds = alcance.tipo === "EMPRESAS" ? alcance.companyIds : [];

@@ -29,9 +29,9 @@ export default async function PortalComunicacaoPage({
 }: {
   searchParams: Promise<{ empresa?: string }>;
 }) {
-  const { escopo, modulos } = await contextoFinanceiroDoPortal();
+  const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   if (!modulos.has("bpo_comunicacao")) notFound();
-  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/comunicacao")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/comunicacao", { conta: sessao.sub })) return <TelaIndisponivel />;
   // As solicitações substituíram a conversa livre (01/10). Desde 22/10/2026 o
   // que já foi conversado fica para consulta, só leitura, a partir do link
   // "Conversas anteriores" das Solicitações; quem nunca conversou vai direto

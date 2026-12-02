@@ -39,7 +39,7 @@ const ICONE_DA_ETAPA = {
 export default async function PortalProcessoPage({ params }: { params: Promise<{ id: string }> }) {
   const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   if (!modulos.has("societario_processos")) notFound();
-  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/processos")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/processos", { conta: sessao.sub })) return <TelaIndisponivel />;
 
   const { id } = await params;
   const feriados = await feriadosDoTenant(sessao.tenantId);

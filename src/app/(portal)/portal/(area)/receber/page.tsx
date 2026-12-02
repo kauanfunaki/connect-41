@@ -9,6 +9,6 @@ export const dynamic = "force-dynamic";
 export default async function PortalReceberPage({ searchParams }: { searchParams: Promise<{ empresa?: string }> }) {
   const sessao = await sessaoAtivaDoPortal();
   if (!sessao) redirect("/portal/login");
-  if (await telaBloqueadaNoPortal(sessao.tenantId, "/portal/receber")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(sessao.tenantId, "/portal/receber", { conta: sessao.sub })) return <TelaIndisponivel />;
   return <PortalContas kind="RECEBER" empresaPedida={(await searchParams).empresa} />;
 }

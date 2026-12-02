@@ -22,6 +22,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
 import { r2 } from "@/lib/rescisao/constantes";
 import { diasDoMes } from "./calendario";
+import { descansoDaJornada } from "@/lib/empresas/jornada";
 import { CONVENCAO_DA_CLT, type CalculoDaPessoa, type ConvencaoDoMotor, type EmpresaDoMotor, type Insalubridade, type ItemDoHolerite, type VinculoDoMotor } from "./mensal";
 import { calcularDecimo } from "./decimo";
 import { ehRegraMovel, feriadosDaEmpresa, feriadosNoMes, rotuloDosFeriados } from "./feriados";
@@ -156,12 +157,21 @@ export type ConfigDaEmpresa = {
   adiantamento: { percentual: number; dia: number } | null;
   pagadora: ContaPagadora | null;
   esocial: { fpas: string | null; codTercs: string | null; classTrib: string | null } | null;
-  /** Parâmetros da folha (funcionalidade-758): data de pagamento, sábado no DSR e a centralizadora. */
-  parametros: { pagamento: Pagamento | null; sabadoDescanso: boolean; centralizadoraId: string | null };
+  /**
+   * Parâmetros da folha (funcionalidade-758): data de pagamento, sábado no DSR e
+   * a centralizadora. `descansoDaJornada` (02/12/2026, FUN-968): os dias de
+   * segunda a sexta em que a empresa não trabalha, pela jornada do cadastro da
+   * empresa — descanso no DSR, como o sábado do parâmetro. Vazio sem jornada.
+   */
+  parametros: { pagamento: Pagamento | null; sabadoDescanso: boolean; centralizadoraId: string | null; descansoDaJornada: number[] };
 };
 
 export async function configDaEmpresa(tenantId: string, companyId: string): Promise<ConfigDaEmpresa> {
-  const c = await getPrisma().dp2EmpresaConfig.findFirst({ where: { tenantId, companyId }, include: { convencao: true } });
+  const [c, empresa] = await Promise.all([
+    getPrisma().dp2EmpresaConfig.findFirst({ where: { tenantId, companyId }, include: { convencao: true } }),
+    getPrisma().company.findFirst({ where: { tenantId, id: companyId }, select: { diasDeTrabalho: true } }),
+  ]);
+  const descanso = descansoDaJornada(empresa?.diasDeTrabalho);
   if (!c) {
     return {
       empresa: { patronalNoDas: false, ratAliquota: 2, fap: 1, terceirosAliquota: 5.8 },
@@ -172,7 +182,7 @@ export async function configDaEmpresa(tenantId: string, companyId: string): Prom
       adiantamento: null,
       pagadora: null,
       esocial: null,
-      parametros: { pagamento: null, sabadoDescanso: false, centralizadoraId: null },
+      parametros: { pagamento: null, sabadoDescanso: false, centralizadoraId: null, descansoDaJornada: descanso },
     };
   }
   return {
@@ -205,6 +215,7 @@ export async function configDaEmpresa(tenantId: string, companyId: string): Prom
       pagamento: c.pagamentoForma === "QUINTO_UTIL" || c.pagamentoForma === "DIA_FIXO" || c.pagamentoForma === "ULTIMO_UTIL" ? { forma: c.pagamentoForma, dia: c.pagamentoDia } : null,
       sabadoDescanso: c.sabadoDescanso,
       centralizadoraId: c.centralizadoraId,
+      descansoDaJornada: descanso,
     },
   };
 }
@@ -520,7 +531,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
     comp.ano,
     comp.mes,
     feriadosLocais.map((f) => f.data),
-    { sabadoDescanso: cfg.parametros.sabadoDescanso }
+    { sabadoDescanso: cfg.parametros.sabadoDescanso, descansoDaJornada: cfg.parametros.descansoDaJornada }
   );
   // Arredondamento do líquido pago no mês anterior (funcionalidade-758): sai como desconto agora.
   const arredondamentosAnteriores = new Map<string, number>();

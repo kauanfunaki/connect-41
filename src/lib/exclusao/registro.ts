@@ -157,6 +157,8 @@ const EMPRESA: Ligacao[] = [
   // comunicado já enviado fica, sem esta empresa entre os destinatários.
   { modelo: "PortalUserCompany", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["acesso ao portal ligado a ela (a conta continua)", "acessos ao portal ligados a ela (as contas continuam)"] },
   { modelo: "ClientAnnouncementCompany", campo: "company", fk: "companyId", tratamento: "cascata" },
+  // A tela do portal liberada ou bloqueada só para ela (02/12/2026, FUN-968): configuração, sai junto.
+  { modelo: "PortalTelaDaEmpresa", campo: "company", fk: "companyId", tratamento: "cascata" },
   { modelo: "DominioAccountMap", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["conta do de-para da Domínio", "contas do de-para da Domínio"] },
   { modelo: "DominioExportacao", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["planilha da Domínio baixada", "planilhas da Domínio baixadas"] },
   { modelo: "ContabilRegra", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["regra do de-para contábil", "regras do de-para contábil"] },

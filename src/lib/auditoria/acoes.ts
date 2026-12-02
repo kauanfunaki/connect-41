@@ -767,6 +767,10 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "portal.user.company.filiais": e("mudou o “incluir filiais” do acesso ao portal de"),
   "portal.tela.liberada": e("liberou no portal a tela", { chaveDoNome: "tela" }),
   "portal.tela.bloqueada": e("bloqueou no portal a tela", { chaveDoNome: "tela" }),
+  // A tela do portal por empresa (02/12/2026, FUN-968): a exceção na ficha da empresa.
+  "portal.tela.empresa.liberada": e("liberou no portal, só para uma empresa, a tela", { chaveDoNome: "tela" }),
+  "portal.tela.empresa.bloqueada": e("bloqueou no portal, só para uma empresa, a tela", { chaveDoNome: "tela" }),
+  "portal.tela.empresa.padrao": e("voltou a seguir o escritório, numa empresa, a tela do portal", { chaveDoNome: "tela" }),
   // A Ceci no portal, ligada por empresa (21/10/2026).
   "portal.ceci.ligada": e("ligou a Ceci no portal para a empresa", { chaveDoNome: "empresa" }),
   "portal.ceci.desligada": e("desligou a Ceci no portal para a empresa", { chaveDoNome: "empresa" }),
@@ -1088,6 +1092,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   AberturaAutomatica: "abertura automática de tarefas",
   PortalApprovalLimit: "alçada de aprovação",
   PortalTelaBloqueada: "tela do portal",
+  PortalTelaDaEmpresa: "tela do portal da empresa",
   TenantEnviosConfig: "padrão dos envios",
   TenantSocietarioConfig: "configuração do Societário",
   ProcessProtocol: "protocolo do processo",

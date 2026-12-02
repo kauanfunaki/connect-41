@@ -18,6 +18,7 @@ import { ATIVIDADES, DICAS_SPED, PERFIS, atividadePeloCnae, formatarCnae } from 
 import { NATUREZA_JURIDICA_MAX, naturezaJuridicaDaConsulta } from "@/lib/empresas/naturezaJuridica";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
 import { Aviso } from "@/components/ui/Aviso";
+import { DIAS_DA_SEMANA, descreverJornada, lerJornada } from "@/lib/empresas/jornada";
 
 const STATUS_OPTIONS: { value: CompanyStatus; label: string }[] = [
   { value: "ACTIVE",   label: "Ativo" },
@@ -74,6 +75,8 @@ export type EmpresaDefaultValues = {
   contabilistaCrc?: string;
   spedContaContabilPadrao?: string;
   spedCodObservacaoPadrao?: string;
+  /** "1,2,3,4" (0 = domingo); vazio é segunda a sexta. */
+  diasDeTrabalho?: string;
 };
 
 type Props = {
@@ -139,6 +142,12 @@ export function EmpresaForm({
     spedContaContabilPadrao: defaultValues?.spedContaContabilPadrao ?? "",
     spedCodObservacaoPadrao: defaultValues?.spedCodObservacaoPadrao ?? "",
   }));
+
+  // Os dias de trabalho (02/12/2026, FUN-968): fora de `values` porque são uma
+  // lista, e os botões de alternar não têm `name` — o que vai no envio é o
+  // campo escondido `diasDeTrabalho`.
+  const [dias, setDias] = useState<number[]>(() => lerJornada(defaultValues?.diasDeTrabalho));
+  const alternarDia = (d: number) => setDias((atual) => (atual.includes(d) ? atual.filter((x) => x !== d) : [...atual, d].sort((a, b) => a - b)));
 
   const lastStep = STEP_LABELS.length - 1;
 
@@ -676,6 +685,34 @@ export function EmpresaForm({
             {/* Onde ficam os responsáveis por setor saiu daqui para o artigo de ajuda (17/11/2026, melhoria-707). */}
             {/* Sem os campos customizados desde 02/12/2026 (melhoria-945): saíram das telas, e a action não regrava os valores do banco. */}
           </FormSection>
+          {/* A jornada da empresa (02/12/2026, FUN-968): os dias em botões de
+              alternar, como os dias do Atendimento. Onde ela vale está no
+              artigo de ajuda, não aqui. */}
+          <FormSection title="Jornada">
+            <CampoForm label="Dias de trabalho" htmlFor="diasDeTrabalho-1" error={dias.length === 0 ? "Escolha pelo menos um dia." : undefined}>
+              <div role="group" aria-label="Dias de trabalho" className="flex flex-wrap gap-1.5">
+                {DIAS_DA_SEMANA.map((rotulo, i) => {
+                  const marcado = dias.includes(i);
+                  return (
+                    <button
+                      key={rotulo}
+                      id={`diasDeTrabalho-${i}`}
+                      type="button"
+                      aria-pressed={marcado}
+                      onClick={() => alternarDia(i)}
+                      className={`inline-flex h-9 min-w-12 items-center justify-center rounded-md border px-3 text-ui ${
+                        marcado ? "border-brand bg-brand/10 font-semibold text-brand" : "border-border text-fg-secondary"
+                      }`}
+                    >
+                      {rotulo}
+                    </button>
+                  );
+                })}
+              </div>
+            </CampoForm>
+            {/* O que vai no envio. Sem dia nenhum, a action devolve o erro. */}
+            <input type="hidden" name="diasDeTrabalho" value={dias.join(",")} />
+          </FormSection>
         </div>
 
         {/* ── 7. Revisão e salvar ───────────────────────── */}
@@ -756,6 +793,7 @@ export function EmpresaForm({
               onEdit={() => goTo(5)}
               items={[
                 { label: "Origem", value: values.source },
+                { label: "Dias de trabalho", value: dias.length > 0 ? descreverJornada(dias.join(",")) : "" },
               ]}
             />
           </FormSection>

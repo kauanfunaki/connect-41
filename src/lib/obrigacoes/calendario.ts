@@ -10,6 +10,7 @@
 // do vencimento é uma só — "N meses depois do último mês da competência".
 
 import { diasNoMes, ehFimDeSemana, paraIso, somarDias, somarMeses } from "@/lib/datas/calendario";
+import { trabalhaNoDia } from "@/lib/empresas/jornada";
 
 export type Periodicidade = "MENSAL" | "TRIMESTRAL" | "ANUAL";
 export type Ajuste = "ANTECIPAR" | "ADIAR";
@@ -70,15 +71,35 @@ export function ultimoDiaUtilDoMes(ano: number, mes: number, feriados: Feriados)
   return ajustarAoDiaUtil(paraIso({ ano, mes, dia: diasNoMes(ano, mes) }), "ANTECIPAR", feriados);
 }
 
-/** N dias úteis antes de `iso` (0 = o próprio `iso`). */
-export function voltarDiasUteis(iso: string, n: number, feriados: Feriados): string {
+/**
+ * N dias úteis antes de `iso` (0 = o próprio `iso`). Com a jornada da empresa
+ * (02/12/2026, FUN-968), o dia em que ela não trabalha também não conta — é a
+ * conta do prazo interno; a data legal nunca passa por aqui com jornada.
+ */
+export function voltarDiasUteis(iso: string, n: number, feriados: Feriados, jornada: ReadonlySet<number> | null = null): string {
   let d = iso;
   let faltam = Math.max(0, Math.floor(n));
   for (let i = 0; faltam > 0 && i < faltam * 7 + LIMITE_DE_DIAS; i++) {
     d = somarDias(d, -1);
-    if (ehDiaUtil(d, feriados)) faltam--;
+    if (ehDiaUtil(d, feriados) && trabalhaNoDia(d, jornada)) faltam--;
   }
   return d;
+}
+
+/**
+ * As datas da obrigação para uma empresa com jornada própria (02/12/2026,
+ * FUN-968): a data legal fica (é o dia útil bancário, por lei) e o prazo
+ * interno é contado nos dias úteis em que a empresa trabalha. Sem jornada, as
+ * datas de sempre.
+ */
+export function datasDaEmpresa(
+  datas: DatasDaObrigacao,
+  diasUteisAntes: number,
+  feriados: Feriados,
+  jornada: ReadonlySet<number> | null | undefined
+): DatasDaObrigacao {
+  if (!jornada) return datas;
+  return { ...datas, prazoInterno: voltarDiasUteis(datas.dataLegal, diasUteisAntes, feriados, jornada) };
 }
 
 function lerCompetencia(comp: string): { ano: number; mes: number } | null {

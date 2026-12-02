@@ -27,9 +27,9 @@ export default async function PortalSolicitacoesPage({
 }: {
   searchParams: Promise<{ recorte?: string }>;
 }) {
-  const { escopo, modulos } = await contextoFinanceiroDoPortal();
+  const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   if (!modulos.has("portal_solicitacoes")) notFound();
-  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/solicitacoes")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/solicitacoes", { conta: sessao.sub })) return <TelaIndisponivel />;
 
   const { recorte: pedido } = await searchParams;
   // "Aguardando você" (05/10) é onde o Início leva quando a equipe espera o cliente.
@@ -40,7 +40,7 @@ export default async function PortalSolicitacoesPage({
     // link aparece só para quem tem o que consultar.
     modulos.has("bpo_comunicacao")
       ? temConversa({ tenantId: escopo.tenantId, companyIds: escopo.companyIds ?? [] }).then(
-          async (tem) => tem && !(await telaBloqueadaNoPortal(escopo.tenantId, "/portal/comunicacao"))
+          async (tem) => tem && !(await telaBloqueadaNoPortal(escopo.tenantId, "/portal/comunicacao", { conta: sessao.sub }))
         )
       : Promise.resolve(false),
   ]);

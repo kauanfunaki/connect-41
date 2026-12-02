@@ -119,6 +119,8 @@ export type PlanoDaGeracao = {
  * O que já venceu (data legal até hoje) ou foi concluído nunca é tocado.
  *
  * `datasDe` recalcula uma competência existente (nulo se ela não vale mais).
+ * `daEmpresa` (02/12/2026, FUN-968) ajusta as datas a cada empresa — o prazo
+ * interno na jornada dela; sem ele, as datas valem iguais para todas.
  */
 export function planejarGeracao(p: {
   ativo: boolean;
@@ -127,15 +129,17 @@ export function planejarGeracao(p: {
   existentes: readonly ObrigacaoExistente[];
   hoje: string;
   datasDe: (competencia: string) => DatasDaObrigacao | null;
+  daEmpresa?: (companyId: string, datas: DatasDaObrigacao) => DatasDaObrigacao;
 }): PlanoDaGeracao {
   const atendem = new Set(p.ativo ? p.empresasQueAtendem : []);
   const chave = (companyId: string, competencia: string) => `${companyId}|${competencia}`;
   const jaTem = new Set(p.existentes.map((e) => chave(e.companyId, e.competencia)));
+  const daEmpresa = p.daEmpresa ?? ((_companyId: string, datas: DatasDaObrigacao) => datas);
 
   const criar: PlanoDaGeracao["criar"] = [];
   for (const companyId of atendem) {
     for (const datas of p.ocorrencias) {
-      if (!jaTem.has(chave(companyId, datas.competencia))) criar.push({ companyId, datas });
+      if (!jaTem.has(chave(companyId, datas.competencia))) criar.push({ companyId, datas: daEmpresa(companyId, datas) });
     }
   }
 
@@ -144,7 +148,8 @@ export function planejarGeracao(p: {
   for (const e of p.existentes) {
     const mexivel = !e.concluida && e.pipelineItemId !== null && e.dataLegal > p.hoje;
     if (!mexivel) continue;
-    const datas = p.datasDe(e.competencia);
+    const geral = p.datasDe(e.competencia);
+    const datas = geral && daEmpresa(e.companyId, geral);
     if (!atendem.has(e.companyId) || !datas) {
       remover.push(e);
       continue;

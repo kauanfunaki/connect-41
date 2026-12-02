@@ -2625,6 +2625,13 @@ model Company {
   lateFinePercent       Decimal?      @db.Decimal(7, 4)
   lateInterestPercent   Decimal?      @db.Decimal(7, 4)
   earlyDiscountPercent  Decimal?      @db.Decimal(7, 4)
+  /// Os dias da semana em que a empresa trabalha (02/12/2026, FUN-968), no
+  /// formato do Atendimento: 0 = domingo, separados por vírgula ("1,2,3,4").
+  /// Nulo é o padrão, segunda a sexta (a tela grava nulo quando a escolha é
+  /// seg–sex). Vale no prazo interno das obrigações, no vencimento das tarefas
+  /// recorrentes e no DSR do DP; a data legal não muda. Ver
+  /// src/lib/empresas/jornada.ts.
+  diasDeTrabalho        String?       @db.VarChar(20)
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
 
@@ -2711,6 +2718,8 @@ model Company {
   drePublicacaoEmpresa     DrePublicacaoEmpresa?
   processFees              ProcessFee[]
   portalUserLinks          PortalUserCompany[]
+  /// As telas do portal liberadas ou bloqueadas só para esta empresa (02/12/2026, FUN-968).
+  portalTelas              PortalTelaDaEmpresa[]
   announcementLinks        ClientAnnouncementCompany[]
   revisaoFechamentos       RevisaoFechamento[]
   // Contábil Core: a empresa do Contábil Core ligada a esta (no máximo uma).
@@ -9782,6 +9791,25 @@ model PortalTelaBloqueada {
 
   @@id([tenantId, href])
   @@map("portal_telas_bloqueadas")
+}
+
+/// A exceção de uma tela do portal para uma empresa (02/12/2026, FUN-968): a
+/// tela liberada (`liberada = true`) ou bloqueada só para ela, por cima da
+/// regra do escritório (`PortalTelaBloqueada`). Sem linha, vale a regra do
+/// escritório. Sai com a empresa. Ver src/lib/portal/telasPorEmpresa.ts.
+model PortalTelaDaEmpresa {
+  tenantId  String
+  companyId String
+  href      String   @db.VarChar(80)
+  liberada  Boolean
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, href])
+  @@index([tenantId])
+  @@map("portal_telas_empresa")
 }
 
 // Auditoria de acesso — quem revelou/copiou a senha e quando. Não impede

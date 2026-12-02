@@ -52,7 +52,7 @@ export default async function AreaDoClienteLayout({ children }: { children: Reac
   const [nome, modulos, bloqueadas, { aparencia, escritorio }, comCeci, conta, alcance] = await Promise.all([
     nomeDoAcessoNoPortal(sessao.tenantId, sessao.sub),
     getEnabledModuleCodes(sessao.tenantId),
-    telasBloqueadasDoPortal(sessao.tenantId),
+    telasBloqueadasDoPortal(sessao.tenantId, { conta: sessao.sub }),
     aparenciaDoEscritorio(sessao.tenantId),
     ceciNoPortalDaConta(sessao.tenantId, sessao.sub).catch((err) => {
       console.error("[portal] Ceci", err);

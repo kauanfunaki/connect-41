@@ -29,9 +29,9 @@ export default async function PortalDrePage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const { escopo, modulos } = await contextoFinanceiroDoPortal();
+  const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   if (!modulos.has("bpo_dre")) notFound();
-  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/dre")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/dre", { conta: sessao.sub })) return <TelaIndisponivel />;
 
   const params = await searchParams;
   const empresas = await empresasDoSeletor(escopo.tenantId, escopo.companyIds ?? []);

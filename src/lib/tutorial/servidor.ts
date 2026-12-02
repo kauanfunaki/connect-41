@@ -118,7 +118,7 @@ export async function montarTutorialDoPortal(sessao: PortalAccessTokenPayload): 
       console.error("[tutorial] módulos do portal", err);
       return new Set<string>();
     }),
-    telasBloqueadasDoPortal(sessao.tenantId),
+    telasBloqueadasDoPortal(sessao.tenantId, { conta: sessao.sub }),
   ]);
   return tutorialDoPortal({ escritorio, modulos, bloqueadas, avisosNoCelular: Boolean(getVapidPublicKey()) });
 }
