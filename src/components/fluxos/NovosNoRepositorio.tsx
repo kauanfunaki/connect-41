@@ -9,7 +9,7 @@ import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { Textarea } from "@/components/ui/Textarea";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { LIMITE_DA_DESCRICAO, type FonteDaGeracao } from "@/lib/fluxos/geracao";
-import type { EntradaDaGeracao } from "@/app/(app)/fluxos/ceci-actions";
+import type { EntradaDaGeracao } from "@/app/(app)/apoio/fluxos/ceci-actions";
 
 type Ceci = { manuais: { id: string; titulo: string }[]; gerar: (entrada: EntradaDaGeracao) => Promise<Resultado> };
 
@@ -18,15 +18,16 @@ type Resultado = { error: string } | { id: string };
 /**
  * "+ Nova pasta" no pé da coluna de pastas, numa janela — como no Repositório
  * de manuais (10/11/2026). A pasta é o processo ("Admissão", "Folha do mês").
+ * Desde 02/12/2026 (melhoria-951) o botão é "+ Pasta", ao lado do "+ Fluxo".
  */
 export function NovaPastaDeFluxos({ action }: { action: (titulo: string) => Promise<Resultado> }) {
   return (
-    <JanelaDeCadastro rotulo="Nova pasta" botao={{ variant: "ghost", size: "sm", className: "w-full justify-start max-md:h-11" }}>
+    <JanelaDeCadastro rotulo="Pasta" titulo="Nova pasta" botao={{ variant: "ghost", size: "sm", className: "flex-1 justify-center max-md:h-11" }}>
       {(fechar) => (
         <FormDeTitulo
           id="fluxos-nova-pasta"
           rotulo="Nome da pasta"
-          dica="O processo do setor. Os fluxos entram depois, pelo “+ Fluxo” da pasta."
+          dica="O processo do setor. Os fluxos entram depois, pelo “Fluxo”, no pé da coluna."
           placeholder="Admissão, Folha do mês"
           enviar={action}
           botao="Criar pasta"
@@ -56,14 +57,14 @@ export function NovoFluxo({
   /** "Gerar com a Ceci" (02/12/2026, funcionalidade-983): só com a Ceci · Fluxos ligada. */
   ceci?: Ceci | null;
   aoCriar: (id: string) => void;
-  /** O botão do cabeçalho (primário) ou o "+ Fluxo" de dentro da pasta. */
+  /** O botão do cabeçalho (primário) ou o "+ Fluxo" do pé da coluna, ao lado do "+ Pasta" (melhoria-951). */
   noCabecalho?: boolean;
 }) {
   return (
     <JanelaDeCadastro
       rotulo={noCabecalho ? "Novo fluxo" : "Fluxo"}
       titulo="Novo fluxo"
-      botao={noCabecalho ? undefined : { variant: "ghost", size: "xs", className: "h-6! px-2! max-md:h-11!" }}
+      botao={noCabecalho ? undefined : { variant: "ghost", size: "sm", className: "flex-1 justify-center max-md:h-11" }}
     >
       {(fechar) => <FormDoFluxo pastas={pastas} pastaInicial={pastaInicial ?? pastas[0]?.id ?? ""} action={action} ceci={ceci} aoCriar={(id) => { fechar(); aoCriar(id); }} aoCancelar={fechar} />}
     </JanelaDeCadastro>

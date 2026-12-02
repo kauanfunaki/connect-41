@@ -3181,6 +3181,7 @@ model ManualPage {
   title         String   @db.VarChar(160)
   content       String?  @db.Text // HTML do RichTextEditor, sanitizado no servidor
   coverImageUrl String?  @db.VarChar(255) // capa estilo Notion, mesmo padrão de upload do logo de empresa
+  icon          String?  @db.VarChar(8) // emoji opcional, como o da pasta (02/12/2026, melhoria-951)
   order         Int      @default(0)
   createdById   String
   createdAt     DateTime @default(now())

@@ -31,6 +31,7 @@ export function AbasDeLink({
   ativa,
   className = "mb-4",
   "aria-label": rotuloDaNav = "Abas",
+  aoLado,
 }: {
   abas: AbaDeLink[];
   ativa: string;
@@ -38,9 +39,17 @@ export function AbasDeLink({
   className?: string;
   /** Nomeia a navegação quando a tela empilha mais de uma fileira de abas. */
   "aria-label"?: string;
+  /**
+   * Um controle no fim da fileira, sobre a mesma linha (o seletor de setor do
+   * Apoio, 02/12/2026 — melhoria-949). Fica fora da `nav`, que rola de lado:
+   * dentro dela, o painel do controle seria cortado.
+   */
+  aoLado?: React.ReactNode;
 }) {
-  return (
-    <nav className={`${classeDaFileira} ${className}`.trim()} aria-label={rotuloDaNav}>
+  // Com controle ao lado, a linha de baixo passa para quem envolve os dois.
+  const classeDaNav = aoLado ? `${classeDaFileira.replace("border-b border-border", "")} min-w-0 flex-1` : `${classeDaFileira} ${className}`.trim();
+  const nav = (
+    <nav className={classeDaNav} aria-label={rotuloDaNav}>
       {abas.map((a) => {
         const ativo = a.chave === ativa;
         // Sem anel próprio: o `:focus-visible` global desenha o dele, e o
@@ -57,5 +66,12 @@ export function AbasDeLink({
         );
       })}
     </nav>
+  );
+  if (!aoLado) return nav;
+  return (
+    <div className={`flex items-end gap-3 border-b border-border ${className}`.trim()}>
+      {nav}
+      <div className="flex-shrink-0 self-center">{aoLado}</div>
+    </div>
   );
 }

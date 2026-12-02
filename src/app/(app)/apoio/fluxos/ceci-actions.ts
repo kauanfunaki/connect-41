@@ -143,7 +143,7 @@ export async function gerarRascunhoDeFluxo(entrada: EntradaDaGeracao): Promise<{
       createdById: userId,
     });
     await logAudit({ tenantId, userId, action: "fluxo.create", entityType: "FlowDoc", entityId: fluxo.id, metadata: { title: nome, pasta: pasta.title, geradoPelaCeci: true, fonte: entrada.fonte } });
-    revalidatePath("/fluxos");
+    revalidatePath("/apoio/fluxos");
     return { id: fluxo.id };
   } catch (err) {
     console.error("[gerarRascunhoDeFluxo] gravação", err);

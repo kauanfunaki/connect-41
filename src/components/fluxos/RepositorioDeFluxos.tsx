@@ -8,16 +8,16 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { Popover } from "@/components/ui/Popover";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { IconPicker } from "@/components/bpoManual/ManualWorkspace";
 import type { FluxoAberto, OpcaoDeSetor, OpcaoDeTela, PastaDaArvore, Pessoa, VersaoAberta } from "@/lib/fluxos/tipos";
-import type { EntradaDaVersao, Resultado, ResultadoDaVersao } from "@/app/(app)/fluxos/actions";
+import type { EntradaDaVersao, Resultado, ResultadoDaVersao } from "@/app/(app)/apoio/fluxos/actions";
 import { LeituraDoFluxo } from "./LeituraDoFluxo";
 import { EditorDoFluxo } from "./EditorDoFluxo";
 import { NovaPastaDeFluxos, NovoFluxo } from "./NovosNoRepositorio";
-import type { EntradaDaGeracao } from "@/app/(app)/fluxos/ceci-actions";
+import type { EntradaDaGeracao } from "@/app/(app)/apoio/fluxos/ceci-actions";
+import { CabecalhoDoApoio } from "@/components/apoio/CabecalhoDoApoio";
 
 type Props = {
   setor: string;
@@ -40,8 +40,10 @@ type Props = {
   pessoas: Pessoa[];
   setores: OpcaoDeSetor[];
   telas: OpcaoDeTela[];
-  /** As abas de setor do Apoio (só em "Todos os setores", para quem alcança mais de um). */
-  seletorDoSetor?: React.ReactNode;
+  /** A fileira de abas do Apoio, com o seletor de setor no fim (02/12/2026, melhoria-949). */
+  fileira: React.ReactNode;
+  /** O seletor de setor aparece: o subtítulo do cabeçalho não repete o setor. */
+  comSeletor: boolean;
   acoes: {
     criarPasta: (titulo: string) => Promise<Resultado>;
     renomearPasta: (pastaId: string, titulo: string) => Promise<void>;
@@ -84,7 +86,8 @@ export function RepositorioDeFluxos({
   pessoas,
   setores,
   telas,
-  seletorDoSetor,
+  fileira,
+  comSeletor,
   acoes,
 }: Props) {
   const router = useRouter();
@@ -145,7 +148,8 @@ export function RepositorioDeFluxos({
     if (versao) q.set("versao", String(versao));
     if (editar) q.set("editar", "1");
     const s = q.toString();
-    return s ? `/fluxos?${s}` : "/fluxos";
+    // A aba Fluxos do Apoio (02/12/2026, melhoria-949); /fluxos redireciona para cá.
+    return s ? `/apoio/fluxos?${s}` : "/apoio/fluxos";
   };
 
   /** Ir para outro fluxo por código (depois de criar): com edição não salva, pergunta antes. */
@@ -214,12 +218,12 @@ export function RepositorioDeFluxos({
     <div className="flex h-full min-h-0 flex-col">
       {/* O cabeçalho mora aqui, e não na página: o "Novo fluxo" confere a edição não salva antes de sair dela. */}
       <div className="flex-shrink-0">
-        <PageHeader
-          title="Repositório de fluxos"
-          subtitle={setorRotulo}
-          action={podeEditar && pastas.length > 0 ? <NovoFluxo noCabecalho pastas={listaDePastas} pastaInicial={aberto?.pastaId} action={acoes.criarFluxo} ceci={ceci} aoCriar={aoCriarFluxo} /> : undefined}
+        <CabecalhoDoApoio
+          setorRotulo={setorRotulo}
+          comSeletor={comSeletor}
+          fileira={fileira}
+          acao={podeEditar && pastas.length > 0 ? <NovoFluxo noCabecalho pastas={listaDePastas} pastaInicial={aberto?.pastaId} action={acoes.criarFluxo} ceci={ceci} aoCriar={aoCriarFluxo} /> : undefined}
         />
-        {seletorDoSetor}
       </div>
 
       {/* h-full, sem altura em vh: a página reserva exatamente o espaço que sobra, e as rolagens são as de dentro (como nos manuais). */}
@@ -318,7 +322,6 @@ export function RepositorioDeFluxos({
                         );
                       })}
                       {p.fluxos.length === 0 && !termo && <p className="px-2 py-1 text-fs-2 text-fg-muted">Nenhum fluxo nesta pasta.</p>}
-                      {podeEditar && !termo && <NovoFluxo pastas={listaDePastas} pastaInicial={p.id} action={acoes.criarFluxo} ceci={ceci} aoCriar={aoCriarFluxo} />}
                     </div>
                   )}
                 </div>
@@ -326,9 +329,14 @@ export function RepositorioDeFluxos({
             })}
             {termo && arvore.length === 0 && <p className="px-2 py-1 text-fs-2 text-fg-muted">Nenhum fluxo com “{busca.trim()}”.</p>}
           </div>
+          {/* "+ Pasta" e "+ Fluxo" lado a lado no pé da coluna (02/12/2026,
+              melhoria-951, escolha P2-B: C): o "+ Fluxo" deixou de ocupar uma
+              linha dentro de cada pasta. O fluxo novo vem com a pasta do fluxo
+              aberto já escolhida na janela. */}
           {podeEditar && (
-            <div className="mt-2 flex-shrink-0 border-t border-border pt-2">
+            <div className="mt-2 flex flex-shrink-0 gap-2 border-t border-border pt-2">
               <NovaPastaDeFluxos action={acoes.criarPasta} />
+              {pastas.length > 0 && <NovoFluxo pastas={listaDePastas} pastaInicial={aberto?.pastaId} action={acoes.criarFluxo} ceci={ceci} aoCriar={aoCriarFluxo} />}
             </div>
           )}
         </nav>
@@ -381,7 +389,9 @@ export function RepositorioDeFluxos({
                       ? podeEditar
                         ? "Comece por uma pasta para o processo (ex.: “Admissão”), no pé da coluna."
                         : `Peça à coordenação de ${setorRotulo} para criar o primeiro fluxo.`
-                      : "Escolha um fluxo na coluna ao lado, ou crie um com “+ Fluxo” dentro de uma pasta."
+                      : podeEditar
+                        ? "Escolha um fluxo na coluna ao lado, ou crie um em “Fluxo”, no pé da coluna."
+                        : "Escolha um fluxo na coluna ao lado."
                   }
                 />
               </div>
