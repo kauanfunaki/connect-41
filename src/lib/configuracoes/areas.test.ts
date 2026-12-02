@@ -136,12 +136,21 @@ describe("toda tela de configuração cai numa área", () => {
     expect(rotas.length).toBeGreaterThan(30);
   });
 
+  // Endereços antigos que só redirecionam: não têm tela, então não têm área.
+  // /admin/tags vai para o Quadro de tarefas do setor da tag (02/12/2026,
+  // MEL-945): o destino depende do banco, não cabe no next.config.
+  // /admin/permissoes-sensiveis vai para Permissões › Dados sensíveis (6C-2).
+  const SO_REDIRECIONAM = ["/admin/tags", "/admin/permissoes-sensiveis"];
+
   it("cada página de /admin (fora o início) tem área — tela nova sem área quebra este teste", () => {
-    // /admin/tags só redireciona para o Quadro de tarefas do setor da tag
-    // (02/12/2026, MEL-945): o destino depende do banco, não cabe no next.config.
-    const SO_REDIRECIONAM = ["/admin/tags"];
     const semArea = rotas.filter((r) => r !== "/admin" && !SO_REDIRECIONAM.includes(r) && !localDaRota(r));
     expect(semArea).toEqual([]);
+  });
+
+  it("Campos sensíveis virou Permissões, em /admin/permissoes (6C-2); o endereço antigo só redireciona", () => {
+    expect(localDaRota("/admin/permissoes")).toMatchObject({ area: { chave: "pessoas" }, tela: { chave: "sensiveis", rotulo: "Permissões" } });
+    expect(telasDoMenu(ADMIN)["Pessoas e acessos"]).toEqual(["Usuários", "Permissões"]);
+    for (const r of SO_REDIRECIONAM) expect(rotas).toContain(r);
   });
 
   it("cada tela do catálogo existe de verdade", () => {

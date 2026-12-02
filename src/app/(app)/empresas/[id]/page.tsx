@@ -49,6 +49,10 @@ import {
   ligarEmpresaAoAcesso,
   desligarEmpresaDoAcesso,
 } from "@/app/(app)/admin/portal/actions";
+import { definirTelaDaEmpresa } from "@/app/(app)/admin/portal/telas-actions";
+import { telasDoPortalNaFicha } from "@/lib/portal/telasDaEmpresaServidor";
+import { FALTA_ATUALIZAR_O_BANCO_DAS_EXCECOES } from "@/lib/portal/telasLiberadas";
+import { TelasDoPortalDaEmpresa } from "@/components/portal/TelasDoPortalDaEmpresa";
 
 const STATUS_LABEL: Record<CompanyStatus, string> = {
   PROSPECT: "Prospecto",
@@ -139,6 +143,8 @@ export default async function EmpresaPage({
   // para quem administra o portal — a mesma régua de Administração › Portal
   // do cliente; excluir, só administrador.
   const portal = isFullWrite(ctx.role) ? await acessoAoPortalDaEmpresa(ctx.tenantId, company.id) : null;
+  // As telas do portal só para esta empresa (02/12/2026, FUN-968), na mesma aba e para o mesmo público.
+  const telasDoPortal = portal ? await telasDoPortalNaFicha(ctx.tenantId, company.id) : null;
 
   // Os atendimentos do WhatsApp do escritório (02/12/2026, MIG-967; eram as
   // conversas do Chatwoot). Falhar aqui não derruba a ficha.
@@ -204,24 +210,43 @@ export default async function EmpresaPage({
         portalCount={portal?.acessos.length}
         portal={
           portal ? (
-            <AcessoAoPortalDaEmpresa
-              empresa={{
-                id: company.id,
-                nome: nomeExibicao(company),
-                filiais: company.filiais.length,
-                matriz: company.parent ? { id: company.parent.id, nome: nomeExibicao(company.parent) } : null,
-              }}
-              acessos={portal.acessos}
-              outras={portal.outras}
-              podeExcluir={podeExcluir(ctx)}
-              criarAction={criarAcessoDoPortal}
-              ligarAction={ligarEmpresaAoAcesso}
-              desligarAction={desligarEmpresaDoAcesso}
-              enviarLinkAction={enviarLinkDeSenha}
-              alternarAction={alternarAcessoDoPortal}
-              resumoParaExcluirAction={resumoDoAcessoParaExcluir}
-              excluirAction={excluirAcessoDoPortal}
-            />
+            <div className="space-y-4">
+              <AcessoAoPortalDaEmpresa
+                empresa={{
+                  id: company.id,
+                  nome: nomeExibicao(company),
+                  filiais: company.filiais.length,
+                  matriz: company.parent ? { id: company.parent.id, nome: nomeExibicao(company.parent) } : null,
+                }}
+                acessos={portal.acessos}
+                outras={portal.outras}
+                podeExcluir={podeExcluir(ctx)}
+                criarAction={criarAcessoDoPortal}
+                ligarAction={ligarEmpresaAoAcesso}
+                desligarAction={desligarEmpresaDoAcesso}
+                enviarLinkAction={enviarLinkDeSenha}
+                alternarAction={alternarAcessoDoPortal}
+                resumoParaExcluirAction={resumoDoAcessoParaExcluir}
+                excluirAction={excluirAcessoDoPortal}
+              />
+              {telasDoPortal && (
+                <TelasDoPortalDaEmpresa
+                  companyId={company.id}
+                  telas={telasDoPortal.telas}
+                  definirAction={definirTelaDaEmpresa}
+                  somenteLeitura={telasDoPortal.situacao !== "ok" || ctx.subscriptionReadOnly}
+                  aviso={
+                    telasDoPortal.situacao === "sem-tabela"
+                      ? FALTA_ATUALIZAR_O_BANCO_DAS_EXCECOES
+                      : telasDoPortal.situacao === "erro"
+                        ? "Não foi possível ler as telas do portal agora. Atualize a página em instantes."
+                        : ctx.subscriptionReadOnly
+                          ? "A assinatura está em somente leitura: dá para ver, mas não para mudar."
+                          : null
+                  }
+                />
+              )}
+            </div>
           ) : undefined
         }
         overview={

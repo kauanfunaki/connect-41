@@ -26,9 +26,9 @@ export const dynamic = "force-dynamic";
  * portal já mostra as contas, e o vínculo é ferramenta da equipe.
  */
 export default async function PortalPendenciaPage({ params }: { params: Promise<{ id: string }> }) {
-  const { escopo, modulos } = await contextoFinanceiroDoPortal();
+  const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   if (!pedidosAoClienteNoConjunto(modulos)) notFound();
-  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/pendencias")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/pendencias", { conta: sessao.sub })) return <TelaIndisponivel />;
 
   const { id } = await params;
   const [p, padrao, { labels }] = await Promise.all([

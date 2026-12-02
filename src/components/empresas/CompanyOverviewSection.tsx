@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/Card";
 import { InfoRow } from "@/components/empresas/InfoRow";
 import { formatCalendarDate, formatInstantDate, formatDocumento, formatPhone, formatCep } from "@/lib/format";
 import { rotuloDoDocumento } from "@/lib/companyTaxId";
+import { descreverJornada } from "@/lib/empresas/jornada";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { ehSituacaoDaIE, ROTULO_DA_SITUACAO_DA_IE, type SituacaoDaIE } from "@/lib/societario/inscricaoEstadual";
 
@@ -55,6 +56,8 @@ type Props = {
     cnaeSecundarios: string | null;
     naturezaJuridica: string | null;
     source: string | null;
+    /** A jornada (02/12/2026, FUN-968); nula é segunda a sexta. */
+    diasDeTrabalho?: string | null;
     createdAt: Date;
     updatedAt: Date;
   };
@@ -104,6 +107,7 @@ export function CompanyOverviewSection({ company }: Props) {
           <InfoRow label="Nome no sistema" value={company.displayName} />
           <InfoRow label="ID" value={company.externalId} mono />
           <InfoRow label="Regime tributário" value={company.taxRegime} className="sm:col-span-2" />
+          <InfoRow label="Dias de trabalho" value={descreverJornada(company.diasDeTrabalho)} />
         </div>
       </Card>
 

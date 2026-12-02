@@ -1,0 +1,125 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowRight, Briefcase, Megaphone } from "lucide-react";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Aviso } from "@/components/ui/Aviso";
+import { Selo } from "@/components/ui/Selo";
+import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
+import { DiretoriaDoResumo } from "@/components/gestao/DiretoriaDoResumo";
+import { contextoDaGestao } from "@/lib/gestao/acesso";
+import { isFullWrite } from "@/lib/auth/context";
+import { getPrisma } from "@/lib/prisma";
+import { formatInstantDate, formatInstantDateTime } from "@/lib/format";
+import { agruparPorProcesso, montarResumoDaDiretoria } from "@/lib/societario/paraDiretoria";
+import { avisosParaDiretoria, diretoriaDoResumo } from "@/lib/societario/paraDiretoriaServidor";
+import { salvarDiretoriaDoResumo } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+/** Quantos dias a visão mostra. */
+const DIAS_NA_VISAO = 30;
+
+/**
+ * "Para a diretoria" na Gestão (02/12/2026, funcionalidade-989, CHA-22 do
+ * Societário): os comentários que o Societário marcou "Avisar a diretoria" nos
+ * cartões de processo, por processo, nos últimos 30 dias — o que os sócios
+ * precisam saber, sem receber tudo. Embaixo, a prévia do resumo do dia, com o
+ * que ainda não entrou em resumo, e quem recebe.
+ *
+ * O envio do resumo ainda não está ligado: o canal (e-mail ou WhatsApp) está
+ * com a Ana e os sócios.
+ */
+export default async function ParaDiretoriaPage() {
+  const g = await contextoDaGestao();
+  if (!g) notFound();
+  const { ctx } = g;
+  const admin = isFullWrite(ctx.role);
+
+  const [avisos, diretoria, pessoas] = await Promise.all([
+    avisosParaDiretoria(ctx.tenantId, { dias: DIAS_NA_VISAO }),
+    diretoriaDoResumo(ctx.tenantId),
+    admin
+      ? getPrisma().user.findMany({ where: { tenantId: ctx.tenantId, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } })
+      : Promise.resolve([]),
+  ]);
+  const grupos = agruparPorProcesso(avisos).reverse();
+  const pendentes = avisos.filter((a) => !a.resumidoEm);
+  const hoje = formatInstantDate(new Date());
+  const resumo = montarResumoDaDiretoria(pendentes, hoje, process.env.APP_PUBLIC_URL ?? "");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-fs-3 text-fg-secondary">
+          O que o Societário marcou “Avisar a diretoria” nos cartões de processo, nos últimos {DIAS_NA_VISAO} dias.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-fs-2 text-fg-muted">
+            {diretoria.length === 0 ? "Ninguém recebe o resumo ainda." : `Recebem: ${diretoria.map((p) => p.name).join(", ")}`}
+          </span>
+          {admin && <DiretoriaDoResumo escolhidos={diretoria} pessoas={pessoas} salvar={salvarDiretoriaDoResumo} />}
+        </div>
+      </div>
+
+      {grupos.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<Megaphone />}
+            title="Nada para a diretoria"
+            description="Quando alguém do Societário marcar “Avisar a diretoria” num comentário do cartão de processo, ele aparece aqui."
+          />
+        </Card>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {grupos.map((grupo) => (
+            <Card key={grupo.href} className="p-4">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <Briefcase size={16} aria-hidden className="text-fg-muted" />
+                <h2 className="min-w-0 flex-1 truncate text-fs-4 font-semibold text-fg">
+                  {grupo.numero != null ? `Processo nº ${grupo.numero} — ${grupo.titulo}` : grupo.titulo}
+                </h2>
+                <Button href={grupo.href} variant="secondary" size="xs">
+                  Abrir <ArrowRight size={11} aria-hidden />
+                </Button>
+              </div>
+              <ul className="flex flex-col divide-y divide-border">
+                {[...grupo.avisos].reverse().map((a) => (
+                  <li key={a.id} className="flex flex-col gap-0.5 py-2">
+                    <span className="flex flex-wrap items-center gap-2 text-fs-2 text-fg-muted">
+                      <b className="font-medium text-fg-secondary">{a.autor}</b> · {formatInstantDateTime(a.quando)}
+                      {!a.resumidoEm && <Selo tom="marca">Novo</Selo>}
+                      <Link href={a.hrefDoCartao} className="text-brand hover:underline">
+                        Ver no cartão
+                      </Link>
+                    </span>
+                    <p className="text-body text-fg">{a.comentario}</p>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <BlocoRecolhivel
+        titulo="Prévia do resumo de hoje"
+        resumo={resumo ? `${resumo.avisos} ${resumo.avisos === 1 ? "comentário" : "comentários"} em ${resumo.processos} ${resumo.processos === 1 ? "processo" : "processos"}` : "Nada novo"}
+        className="bg-surface"
+      >
+        <Aviso className="mb-3">
+          O envio ainda não está ligado: o canal (e-mail ou WhatsApp) está sendo combinado com os sócios. Esta é a mensagem que eles receberiam.
+        </Aviso>
+        {resumo ? (
+          <div className="rounded-md border border-border bg-surface-hover p-3">
+            <p className="mb-2 text-fs-3 font-semibold text-fg">{resumo.assunto}</p>
+            <pre className="whitespace-pre-wrap font-sans text-fs-2 text-fg-secondary">{resumo.texto}</pre>
+          </div>
+        ) : (
+          <p className="text-fs-2 text-fg-muted">Nenhum comentário marcado desde o último resumo: hoje não haveria envio.</p>
+        )}
+      </BlocoRecolhivel>
+    </div>
+  );
+}

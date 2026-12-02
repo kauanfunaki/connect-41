@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { HandoffPriority, HandoffSectorStatus } from "@/generated/prisma/enums";
 import {
-  abasVisiveis,
   digitosDaBusca,
-  lerAba,
+  lerVisao,
   quemVeAsTransferencias,
+  recortePadrao,
+  recortesVisiveis,
+  rotuloDoRecorte,
   setoresADistribuir,
   setoresDaCaixa,
-  whereDaAba,
   whereDaBusca,
+  whereDaVisao,
   whereDosFiltros,
-  type AbaDaTransferencia,
   type QuemVeAsTransferencias,
+  type RecorteDaTransferencia,
 } from "./handoffAbas";
 
 // Um avaliador mínimo do filtro do Prisma, só com o que as abas usam — como o
@@ -102,8 +104,10 @@ const ACERVO: Record<string, Transferencia> = {
   fiscalDevolveuAMim: t({ requestedBy: EU, fromSector: "dp", sectors: [setor("fiscal", "RETURNED"), setor("contabil", "DONE")] }),
 };
 
-function quaisCasam(aba: AbaDaTransferencia, quem: QuemVeAsTransferencias): string[] {
-  const filtro = whereDaAba(aba, quem) as Filtro;
+// O recorte da aba "Em aberto", ou "finalizadas" para a aba Finalizadas (melhoria-958).
+function quaisCasam(o: RecorteDaTransferencia | "finalizadas", quem: QuemVeAsTransferencias): string[] {
+  const visao = o === "finalizadas" ? ({ aba: "finalizadas", recorte: null } as const) : ({ aba: "aberto", recorte: o } as const);
+  const filtro = whereDaVisao(visao, quem) as Filtro;
   return Object.entries(ACERVO)
     .filter(([, x]) => casa(x, filtro))
     .map(([nome]) => nome)
@@ -114,7 +118,7 @@ const DO_FISCAL: QuemVeAsTransferencias = { userId: EU, setores: ["fiscal"], set
 const DE_DOIS_SETORES: QuemVeAsTransferencias = { userId: EU, setores: ["fiscal", "contabil"], setorAtivo: null, visaoGeral: false };
 const ADMIN_EM_TODOS: QuemVeAsTransferencias = { userId: EU, setores: [], setorAtivo: null, visaoGeral: true };
 
-describe("aba Para o meu setor", () => {
+describe("recorte Para o meu setor", () => {
   it("é o que chegou para o setor da pessoa e ele ainda não finalizou", () => {
     expect(quaisCasam("setor", DO_FISCAL)).toEqual(["paraOFiscalNova", "paraOFiscalResolvendo"]);
   });
@@ -146,15 +150,23 @@ describe("aba Para o meu setor", () => {
     }
   });
 
-  it("quem não tem setor nenhum não vê nada (e a aba nem aparece)", () => {
+  it("quem não tem setor nenhum não vê nada (e o recorte nem aparece)", () => {
     const semSetor = { userId: EU, setores: [], setorAtivo: null, visaoGeral: false };
     expect(quaisCasam("setor", semSetor)).toEqual([]);
-    expect(abasVisiveis(semSetor)).toEqual(["comigo", "enviadas", "finalizadas"]);
+    expect(recortesVisiveis(semSetor)).toEqual(["comigo", "enviadas"]);
+  });
+
+  it("para quem vê a caixa de todos os setores, o rótulo é Todos os setores (melhoria-958)", () => {
+    expect(rotuloDoRecorte("setor", ADMIN_EM_TODOS)).toBe("Todos os setores");
+    expect(rotuloDoRecorte("setor", { ...ADMIN_EM_TODOS, setorAtivo: "fiscal" })).toBe("Para o meu setor");
+    expect(rotuloDoRecorte("setor", DO_FISCAL)).toBe("Para o meu setor");
+    expect(rotuloDoRecorte("setor", DE_DOIS_SETORES)).toBe("Para o meu setor");
+    expect(rotuloDoRecorte("comigo", ADMIN_EM_TODOS)).toBe("Comigo");
   });
 });
 
 // "A coordenação do setor decide" (17/11/2026, melhoria-705).
-describe("aba A distribuir", () => {
+describe("recorte A distribuir", () => {
   const COORDENA_O_FISCAL: QuemVeAsTransferencias = { ...DO_FISCAL, coordena: ["fiscal"] };
 
   it("é a parte sem responsável, ainda com o setor, num setor que a pessoa coordena", () => {
@@ -182,14 +194,19 @@ describe("aba A distribuir", () => {
   });
 
   it("só aparece para quem coordena algum setor ou administra", () => {
-    expect(abasVisiveis(DO_FISCAL)).not.toContain("distribuir");
-    expect(abasVisiveis(COORDENA_O_FISCAL)).toEqual(["setor", "distribuir", "comigo", "enviadas", "finalizadas"]);
-    expect(abasVisiveis({ ...ADMIN_EM_TODOS, coordena: null })).toContain("distribuir");
-    expect(lerAba("distribuir", DO_FISCAL)).toBe("setor");
+    expect(recortesVisiveis(DO_FISCAL)).not.toContain("distribuir");
+    expect(recortesVisiveis(COORDENA_O_FISCAL)).toEqual(["setor", "distribuir", "comigo", "enviadas"]);
+    expect(recortesVisiveis({ ...ADMIN_EM_TODOS, coordena: null })).toContain("distribuir");
+    // O somente leitura tem visão geral, mas não coordena.
+    expect(recortesVisiveis({ ...ADMIN_EM_TODOS, coordena: [] })).toEqual(["setor", "comigo", "enviadas"]);
+    // Nem pela URL nova, nem pela antiga, quem não coordena chega nele.
+    expect(lerVisao({ recorte: "distribuir" }, DO_FISCAL)).toEqual({ aba: "aberto", recorte: "setor" });
+    expect(lerVisao({ aba: "distribuir" }, DO_FISCAL)).toEqual({ aba: "aberto", recorte: "setor" });
+    expect(lerVisao({ aba: "distribuir" }, COORDENA_O_FISCAL)).toEqual({ aba: "aberto", recorte: "distribuir" });
   });
 });
 
-describe("aba Comigo", () => {
+describe("recorte Comigo", () => {
   it("é onde a pessoa responde por um setor que ainda não finalizou", () => {
     expect(quaisCasam("comigo", DO_FISCAL)).toEqual(["comigoNoContabil"]);
   });
@@ -204,7 +221,7 @@ describe("aba Comigo", () => {
   });
 });
 
-describe("aba Enviadas", () => {
+describe("recorte Enviadas", () => {
   it("é o que a pessoa ou o setor dela pediu, com algum setor em aberto — devolvida incluída", () => {
     expect(quaisCasam("enviadas", DO_FISCAL)).toEqual(["fiscalDevolveuAMim", "pedidaPeloFiscal", "pedidaPorMim"]);
   });
@@ -229,27 +246,55 @@ describe("aba Finalizadas", () => {
 });
 
 describe("as abas juntas", () => {
-  it("Para o meu setor, Enviadas e Finalizadas não trazem nada finalizado por todos, e Finalizadas só traz isso", () => {
-    for (const quem of [DO_FISCAL, DE_DOIS_SETORES, ADMIN_EM_TODOS]) {
+  it("nenhum recorte da aba Em aberto traz o finalizado por todos, e Finalizadas só traz isso", () => {
+    for (const quem of [DO_FISCAL, DE_DOIS_SETORES, { ...ADMIN_EM_TODOS, coordena: null }]) {
       const finalizadas = new Set(quaisCasam("finalizadas", quem));
-      for (const aba of ["setor", "comigo", "enviadas"] as const) {
-        expect(quaisCasam(aba, quem).filter((n) => finalizadas.has(n))).toEqual([]);
+      for (const recorte of ["setor", "distribuir", "comigo", "enviadas"] as const) {
+        expect(quaisCasam(recorte, quem).filter((n) => finalizadas.has(n))).toEqual([]);
       }
     }
   });
 });
 
-describe("lerAba", () => {
-  it("abre em Para o meu setor; aba desconhecida volta ao padrão", () => {
-    expect(lerAba(undefined, DO_FISCAL)).toBe("setor");
-    expect(lerAba("comigo", DO_FISCAL)).toBe("comigo");
-    expect(lerAba("lixo", DO_FISCAL)).toBe("setor");
+const SEM_SETOR: QuemVeAsTransferencias = { userId: EU, setores: [], setorAtivo: null, visaoGeral: false };
+
+describe("recortePadrao", () => {
+  it("cada perfil abre no recorte de quando eram abas: Para o meu setor, ou Enviadas sem caixa de setor", () => {
+    expect(recortePadrao(DO_FISCAL)).toBe("setor");
+    expect(recortePadrao({ ...DO_FISCAL, coordena: ["fiscal"] })).toBe("setor");
+    expect(recortePadrao({ ...ADMIN_EM_TODOS, coordena: null })).toBe("setor");
+    expect(recortePadrao(SEM_SETOR)).toBe("enviadas");
+  });
+});
+
+describe("lerVisao", () => {
+  it("sem nada na URL, abre Em aberto no recorte padrão", () => {
+    expect(lerVisao({}, DO_FISCAL)).toEqual({ aba: "aberto", recorte: "setor" });
+    expect(lerVisao({}, SEM_SETOR)).toEqual({ aba: "aberto", recorte: "enviadas" });
+    expect(lerVisao({ aba: "aberto" }, DO_FISCAL)).toEqual({ aba: "aberto", recorte: "setor" });
   });
 
-  it("quem não tem caixa de setor abre em Enviadas, e não chega na aba escondida pela URL", () => {
-    const semSetor = { userId: EU, setores: [], setorAtivo: null, visaoGeral: false };
-    expect(lerAba(undefined, semSetor)).toBe("enviadas");
-    expect(lerAba("setor", semSetor)).toBe("enviadas");
+  it("o recorte da URL nova vale quando a pessoa o vê; o desconhecido volta ao padrão", () => {
+    expect(lerVisao({ recorte: "comigo" }, DO_FISCAL)).toEqual({ aba: "aberto", recorte: "comigo" });
+    expect(lerVisao({ aba: "aberto", recorte: "enviadas" }, DO_FISCAL)).toEqual({ aba: "aberto", recorte: "enviadas" });
+    expect(lerVisao({ recorte: "lixo" }, DO_FISCAL)).toEqual({ aba: "aberto", recorte: "setor" });
+    expect(lerVisao({ aba: "lixo" }, DO_FISCAL)).toEqual({ aba: "aberto", recorte: "setor" });
+  });
+
+  it("os endereços de quando os recortes eram abas abrem o recorte certo", () => {
+    expect(lerVisao({ aba: "setor" }, DO_FISCAL)).toEqual({ aba: "aberto", recorte: "setor" });
+    expect(lerVisao({ aba: "comigo" }, DO_FISCAL)).toEqual({ aba: "aberto", recorte: "comigo" });
+    expect(lerVisao({ aba: "enviadas" }, DO_FISCAL)).toEqual({ aba: "aberto", recorte: "enviadas" });
+    expect(lerVisao({ aba: "finalizadas" }, DO_FISCAL)).toEqual({ aba: "finalizadas", recorte: null });
+  });
+
+  it("Finalizadas não leva recorte", () => {
+    expect(lerVisao({ aba: "finalizadas", recorte: "comigo" }, DO_FISCAL)).toEqual({ aba: "finalizadas", recorte: null });
+  });
+
+  it("quem não tem caixa de setor abre em Enviadas, e não chega no recorte escondido pela URL", () => {
+    expect(lerVisao({ aba: "setor" }, SEM_SETOR)).toEqual({ aba: "aberto", recorte: "enviadas" });
+    expect(lerVisao({ recorte: "setor" }, SEM_SETOR)).toEqual({ aba: "aberto", recorte: "enviadas" });
   });
 });
 

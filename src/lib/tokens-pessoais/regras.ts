@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 // Token pessoal de acesso (05/11/2026, decisão D2 da página de opções): a
-// pessoa cria nas Configurações e usa na IA dela (Claude Code, Codex, Cursor)
+// pessoa cria no painel "Conectar IA" do Controle interno (era nas
+// Configurações até 02/12/2026, melhoria-957) e usa na IA dela (Claude Code, Codex, Cursor)
 // ou num script para agir no Connect em nome dela. Este arquivo é a regra sem
 // banco — o proxy importa daqui, e o proxy não pode carregar o Prisma.
 
@@ -88,11 +89,5 @@ export function origemDoComando(paginaAberta: string, hostNeutro: string | null)
   return `${proto}://${hostNeutro}`;
 }
 
-/**
- * O comando do Claude Code. `--scope user` vale para todas as pastas: sem ele, o
- * servidor fica só na pasta onde o terminal estava (o Kauan rodou em
- * `C:\WINDOWS\system32`, e o Claude Code aberto no projeto não o enxergava).
- */
-export function comandoDoClaudeCode(origem: string, token: string): string {
-  return `claude mcp add --scope user --transport http connect ${origem}/api/mcp --header "Authorization: Bearer ${token}"`;
-}
+// O comando do Claude Code mudou para `ferramentas.ts` (02/12/2026,
+// melhoria-957), junto da configuração do Codex, do Cursor e do script.

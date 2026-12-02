@@ -157,6 +157,8 @@ const EMPRESA: Ligacao[] = [
   // comunicado já enviado fica, sem esta empresa entre os destinatários.
   { modelo: "PortalUserCompany", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["acesso ao portal ligado a ela (a conta continua)", "acessos ao portal ligados a ela (as contas continuam)"] },
   { modelo: "ClientAnnouncementCompany", campo: "company", fk: "companyId", tratamento: "cascata" },
+  // A tela do portal liberada ou bloqueada só para ela (02/12/2026, FUN-968): configuração, sai junto.
+  { modelo: "PortalTelaDaEmpresa", campo: "company", fk: "companyId", tratamento: "cascata" },
   { modelo: "DominioAccountMap", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["conta do de-para da Domínio", "contas do de-para da Domínio"] },
   { modelo: "DominioExportacao", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["planilha da Domínio baixada", "planilhas da Domínio baixadas"] },
   { modelo: "ContabilRegra", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["regra do de-para contábil", "regras do de-para contábil"] },
@@ -483,10 +485,15 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   { modelo: "Dp2TabelaOficial", coluna: "criadaPorId", tratamento: "manter", motivo: "quem gravou a tabela; a auditoria guarda o nome" },
   { modelo: "Dp2Competencia", coluna: "abertaPorId", tratamento: "manter", motivo: "quem abriu a competência; a auditoria guarda o nome" },
   { modelo: "Dp2Competencia", coluna: "fechadaPorId", tratamento: "manter", motivo: "quem fechou a folha; a auditoria guarda o nome" },
+  // "Avisar a diretoria" (02/12/2026, funcionalidade-989): o aviso fica, como o comentário.
+  { modelo: "AvisoParaDiretoria", coluna: "autorId", tratamento: "manter", motivo: "quem marcou o comentário para a diretoria; o comentário guarda o autor" },
   { modelo: "Dp2Evento", coluna: "criadoPorId", tratamento: "manter", motivo: "quem lançou o evento; a auditoria guarda o nome" },
   { modelo: "Dp2RubricaFixa", coluna: "criadoPorId", tratamento: "manter", motivo: "quem cadastrou a rubrica fixa; a auditoria guarda o nome" },
   // Modelo de tarefa do Quadro (02/12/2026, funcionalidade-954): fica para o setor.
   { modelo: "ModeloDeTarefa", coluna: "criadoPorId", tratamento: "manter", motivo: "quem salvou o modelo de tarefa; o modelo é do setor e a auditoria guarda o nome" },
+  // Gatilhos dos quadros (02/12/2026, funcionalidade-955): o gatilho é do setor.
+  { modelo: "GatilhoDoQuadro", coluna: "criadoPorId", tratamento: "manter", motivo: "quem criou o gatilho; a auditoria guarda o nome" },
+  { modelo: "GatilhoDoQuadro", coluna: "responsavelId", tratamento: "manter", motivo: "quem recebe as tarefas do gatilho; quem saiu do setor deixa de receber (o disparo confere)" },
   { modelo: "Dp2TotalizadorEsocial", coluna: "importadoPorId", tratamento: "manter", motivo: "quem importou os totalizadores; a auditoria guarda o nome" },
   { modelo: "Dp2Rescisao", coluna: "criadoPorId", tratamento: "manter", motivo: "quem gravou a rescisão; a auditoria guarda o nome" },
   { modelo: "Dp2Ferias", coluna: "criadoPorId", tratamento: "manter", motivo: "quem gravou as férias; a auditoria guarda o nome" },

@@ -1,10 +1,10 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { BellRing, Clock, LayoutDashboard, TrendingUp, Users } from "lucide-react";
+import { BellRing, Clock, LayoutDashboard, Megaphone, TrendingUp, Users } from "lucide-react";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 
-type Aba = "painel" | "alertas" | "coordenadores" | "produtividade" | "horas";
+type Aba = "painel" | "alertas" | "coordenadores" | "produtividade" | "horas" | "diretoria";
 
 export const ABAS_DA_GESTAO: { chave: Aba; rotulo: string; href: string; icone: React.ReactNode }[] = [
   { chave: "painel", rotulo: "Painel", href: "/gestao", icone: <LayoutDashboard /> },
@@ -13,6 +13,8 @@ export const ABAS_DA_GESTAO: { chave: Aba; rotulo: string; href: string; icone: 
   // A produtividade por pessoa (05/11/2026, Gestão C).
   { chave: "produtividade", rotulo: "Produtividade", href: "/gestao/produtividade", icone: <TrendingUp /> },
   { chave: "horas", rotulo: "Horas de operação", href: "/gestao/horas", icone: <Clock /> },
+  // O que o Societário marcou para os sócios (02/12/2026, funcionalidade-989).
+  { chave: "diretoria", rotulo: "Para a diretoria", href: "/gestao/diretoria", icone: <Megaphone /> },
 ];
 
 /**
@@ -33,7 +35,9 @@ export function AbasDaGestao() {
         ? "produtividade"
         : pathname.startsWith("/gestao/horas")
           ? "horas"
-          : "painel";
+          : pathname.startsWith("/gestao/diretoria")
+            ? "diretoria"
+            : "painel";
   return (
     <AbasDeLink
       abas={ABAS_DA_GESTAO.map((a) => ({ ...a, href: setor ? `${a.href}?setor=${encodeURIComponent(setor)}` : a.href }))}

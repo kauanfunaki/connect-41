@@ -47,7 +47,7 @@ const NOME_INTEIRO = "truncate c41-cortavel max-sm:whitespace-normal max-sm:brea
 export default async function PortalArquivosPage({ searchParams }: { searchParams: Promise<{ empresa?: string; pasta?: string; pagina?: string }> }) {
   const cliente = await clienteAtivoDoPortal();
   if (!cliente || !cliente.modulos.has(MODULO_ARQUIVOS)) notFound();
-  if (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/arquivos")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/arquivos", { conta: cliente.usuario.id })) return <TelaIndisponivel />;
 
   const empresas = await empresasDoSeletor(cliente.tenantId, cliente.companyIds);
   const { empresa: pedida, pasta, pagina } = await searchParams;

@@ -41,17 +41,29 @@ export type DiasDoMes = { diasUteis: number; diasDeDescanso: number; feriados: s
  * Os dias úteis e de descanso do mês. Com `sabadoDescanso` (parâmetro da
  * empresa que não trabalha no sábado, funcionalidade-758), o sábado conta como
  * descanso no DSR e sai dos dias úteis (também do vale-transporte).
+ *
+ * `descansoDaJornada` (02/12/2026, FUN-968): os dias de segunda a sexta em que
+ * a empresa não trabalha, pela jornada do cadastro (0 = domingo, como
+ * `getUTCDay`). Entram como descanso do mesmo jeito que o sábado do parâmetro;
+ * vazio é a conta de sempre.
  */
-export function diasDoMes(ano: number, mes: number, extras: readonly string[] = [], opcoes: { sabadoDescanso?: boolean } = {}): DiasDoMes {
+export function diasDoMes(
+  ano: number,
+  mes: number,
+  extras: readonly string[] = [],
+  opcoes: { sabadoDescanso?: boolean; descansoDaJornada?: readonly number[] } = {}
+): DiasDoMes {
   const feriados = new Set([...feriadosNacionais(ano), ...extras]);
   const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  const daJornada = new Set(opcoes.descansoDaJornada ?? []);
   let diasUteis = 0;
   let diasDeDescanso = 0;
   const doMes: string[] = [];
   for (let dia = 1; dia <= ultimo; dia++) {
     const d = new Date(Date.UTC(ano, mes - 1, dia));
     const chave = iso(d);
-    if (d.getUTCDay() === 0 || feriados.has(chave) || (opcoes.sabadoDescanso && d.getUTCDay() === 6)) {
+    const semana = d.getUTCDay();
+    if (semana === 0 || feriados.has(chave) || (opcoes.sabadoDescanso && semana === 6) || daJornada.has(semana)) {
       diasDeDescanso++;
       if (feriados.has(chave) && d.getUTCDay() !== 0) doMes.push(chave);
     } else {

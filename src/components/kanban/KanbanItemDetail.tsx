@@ -308,6 +308,12 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
   function canEditNote(noteUserId: string): boolean {
     return podeComentar && noteUserId === ctx.userId;
   }
+  // Os comentários marcados "Avisar a diretoria" (02/12/2026, funcionalidade-989).
+  const paraDiretoria = processo
+    ? new Set(
+        (await prisma.avisoParaDiretoria.findMany({ where: { tenantId, pipelineItemId: itemId }, select: { activityId: true } })).map((a) => a.activityId),
+      )
+    : new Set<string>();
   const repliesByParent = new Map<string, typeof activities>();
   for (const a of activities) {
     if (a.parentActivityId) {
@@ -332,6 +338,7 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
       edited: a.editedAt != null,
       canEdit: a.type === "NOTE" && canEditNote(a.user.id),
       canDelete: a.type === "NOTE" && canDelete,
+      paraDiretoria: paraDiretoria.has(a.id),
       replies: (repliesByParent.get(a.id) ?? [])
         .slice()
         .sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime())
@@ -703,6 +710,7 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
             addNoteAction={addNoteAction}
             editAction={editNoteAction}
             deleteAction={deleteNoteAction}
+            podeAvisarDiretoria={!!processo}
           />
         </div>
       </div>

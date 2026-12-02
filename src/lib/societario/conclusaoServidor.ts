@@ -179,7 +179,7 @@ async function enviarAoClienteNoFim(processo: ProcessoCarregado): Promise<string
   const semEnvio: MotivoParaAEquipe | null =
     destinatarios.length === 0
       ? { tipo: "sem_portal" }
-      : (await telaBloqueadaNoPortal(processo.tenantId, TELA_DO_PORTAL))
+      : (await telaBloqueadaNoPortal(processo.tenantId, TELA_DO_PORTAL, { empresa: processo.companyId }))
         ? { tipo: "tela_bloqueada" }
         : null;
   if (semEnvio) {

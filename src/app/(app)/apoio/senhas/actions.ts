@@ -33,6 +33,8 @@ export type BpoCredencialState = ActionState;
 // credencial do banco e confere por elas — o que a tela mostra ou esconde é
 // só conforto, nunca a trava.
 const MODULE = "bpo_senhas";
+// A aba Senhas do Apoio (02/12/2026, melhoria-949); /senhas redireciona para cá.
+const CAMINHO = "/apoio/senhas";
 
 /** O que as regras leem da credencial, com as marcas de "menos…". */
 const SELECAO_DA_REGRA = {
@@ -129,7 +131,7 @@ export async function criarCredencial(
     metadata: { title: data.title, visibilidade: visibility, ...(restritos.length > 0 ? { naoVeem: restritos.length } : {}) },
   });
 
-  revalidatePath("/senhas");
+  revalidatePath(CAMINHO);
   return null;
 }
 
@@ -214,7 +216,7 @@ export async function atualizarCredencial(
     metadata: { title: data.title, visibilidade: visibility, ...(marcas !== null ? { naoVeem: marcas.length } : {}) },
   });
 
-  revalidatePath("/senhas");
+  revalidatePath(CAMINHO);
   return null;
 }
 
@@ -245,7 +247,7 @@ export async function excluirCredencial(id: string): Promise<void> {
     metadata: { title: existing.title, visibilidade: existing.visibility },
   });
 
-  revalidatePath("/senhas");
+  revalidatePath(CAMINHO);
 }
 
 // Revela a senha em texto puro — qualquer colaborador do setor pode (não só

@@ -8,6 +8,7 @@ import {
   recorteDaGestao,
   type ItemDeTrabalho,
 } from "./regras";
+import { faixaDoPrazo } from "@/lib/home/meuDiaDaHome";
 
 const AGORA = new Date("2026-09-29T12:00:00Z");
 const dias = (n: number) => new Date(AGORA.getTime() + n * 86_400_000);
@@ -55,6 +56,33 @@ describe("coluna e alertas de cada item", () => {
     expect(classificar(item({ prazo: dias(-2) }), LIMITES_PADRAO, AGORA).prazo).toEqual({ situacao: "VENCIDO", dias: 2 });
     expect(classificar(item({ prazo: dias(3) }), LIMITES_PADRAO, AGORA).prazo).toEqual({ situacao: "VENCENDO", dias: 3 });
     expect(classificar(item({ prazo: dias(4) }), LIMITES_PADRAO, AGORA).prazo).toBeNull();
+  });
+
+  // BUG-985 (02/12/2026): o prazo só com data é contado pelo dia de São Paulo,
+  // não em horas — o de hoje (meia-noite UTC) saía vencido de manhã.
+  it("prazo só com data: hoje vence hoje, amanhã vence amanhã, ontem venceu há 1 dia — a qualquer hora", () => {
+    const dia = (d: string) => new Date(`${d}T00:00:00Z`);
+    for (const hora of ["2026-12-02T10:00:00Z", "2026-12-02T15:00:00Z", "2026-12-03T02:30:00Z"]) {
+      const agora = new Date(hora); // 07h, 12h e 23h30 em São Paulo, do dia 02/12
+      expect(classificar(item({ prazo: dia("2026-12-02") }), LIMITES_PADRAO, agora).prazo, hora).toEqual({ situacao: "VENCENDO", dias: 0 });
+      expect(classificar(item({ prazo: dia("2026-12-03") }), LIMITES_PADRAO, agora).prazo, hora).toEqual({ situacao: "VENCENDO", dias: 1 });
+      expect(classificar(item({ prazo: dia("2026-12-01") }), LIMITES_PADRAO, agora).prazo, hora).toEqual({ situacao: "VENCIDO", dias: 1 });
+    }
+  });
+
+  it("prazo com hora vence quando a hora passa, mesmo no dia", () => {
+    const agora = new Date("2026-12-02T15:00:00Z"); // 12h em São Paulo
+    expect(classificar(item({ prazo: new Date("2026-12-02T14:00:00Z") }), LIMITES_PADRAO, agora).prazo).toEqual({ situacao: "VENCIDO", dias: 0 });
+    expect(classificar(item({ prazo: new Date("2026-12-02T18:00:00Z") }), LIMITES_PADRAO, agora).prazo).toEqual({ situacao: "VENCENDO", dias: 0 });
+    expect(classificar(item({ prazo: new Date("2026-12-01T18:00:00Z") }), LIMITES_PADRAO, agora).prazo).toEqual({ situacao: "VENCIDO", dias: 1 });
+  });
+
+  it("vencido aqui é atrasado no Início (os números do Meu dia e das fichas batem)", () => {
+    const agora = new Date("2026-12-02T15:00:00Z");
+    const prazos = ["2026-11-30T00:00:00Z", "2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z", "2026-12-03T00:00:00Z", "2026-12-02T14:59:00Z", "2026-12-02T15:01:00Z", "2026-12-01T23:00:00Z"].map((d) => new Date(d));
+    for (const p of prazos) {
+      expect(classificar(item({ prazo: p }), LIMITES_PADRAO, agora).prazo?.situacao === "VENCIDO", p.toISOString()).toBe(faixaDoPrazo(p, agora) === "atrasada");
+    }
   });
 
   it("concluído não alerta, nem com prazo vencido", () => {

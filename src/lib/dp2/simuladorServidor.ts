@@ -22,7 +22,10 @@ export async function simularCusto(
   if (!tab.ok) return { ok: false, erro: `Faltam tabelas para ${String(mes).padStart(2, "0")}/${ano}: ${tab.faltam.join(", ")}.` };
   const [cfg, linhas] = await Promise.all([configDaEmpresa(tenantId, companyId), listarRubricas(tenantId)]);
   const rubricas = rubricasPorPapel(linhas);
-  const { diasUteis, diasDeDescanso } = diasDoMes(ano, mes, [], { sabadoDescanso: cfg.parametros.sabadoDescanso });
+  const { diasUteis, diasDeDescanso } = diasDoMes(ano, mes, [], {
+    sabadoDescanso: cfg.parametros.sabadoDescanso,
+    descansoDaJornada: cfg.parametros.descansoDaJornada,
+  });
   const calculos = vinculos.map((v) =>
     calcularMesDaCategoria({
       ano,

@@ -6,6 +6,8 @@ import { aplicarModelo, MODELOS_DO_MEU_DIA, modeloEmUso, modelosDisponiveis } fr
 
 const TODAS = TASK_WIDGETS.map((w) => w.key);
 const SEM_BPO = TODAS.filter((k) => !k.startsWith("bpo-"));
+/** Os blocos de quem é só do Fiscal: os de todo setor e os do Fiscal. */
+const SO_FISCAL = TASK_WIDGETS.filter((w) => !w.setores || w.setores.includes("fiscal")).map((w) => w.key);
 const modelo = (chave: string) => MODELOS_DO_MEU_DIA.find((m) => m.chave === chave)!;
 
 describe("modelos do Meu dia", () => {
@@ -16,8 +18,10 @@ describe("modelos do Meu dia", () => {
   });
 
   it("o alvo vê só os modelos dos setores que ele alcança", () => {
-    const doFiscal = modelosDisponiveis(SEM_BPO).map((m) => m.setor);
+    const doFiscal = modelosDisponiveis(SO_FISCAL).map((m) => m.setor);
     expect(new Set(doFiscal)).toEqual(new Set(["fiscal"]));
+    // Os setores do 2C-2 têm modelos próprios (02/12/2026).
+    expect(new Set(modelosDisponiveis(TODAS).map((m) => m.setor))).toEqual(new Set(["bpo", "fiscal", "dp", "dp2", "contabil", "societario", "recrutamento"]));
     expect(modelosDisponiveis(["agora", "andamento", "fila"])).toEqual([]);
   });
 

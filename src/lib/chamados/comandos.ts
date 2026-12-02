@@ -13,6 +13,7 @@ import { categoriaSchema, dadosSchema, dadosRascunhoSchema, validarFormulario, t
 import { EFEITO_DO_RETORNO, diaDoPrazo, erroDoPrazo, esperaDecisao, fimDoDia, pedidoDeTesteSchema, podeResponderTeste, prorrogacaoDoTesteSchema, retornoDoTesteSchema } from "./teste";
 import { saoPauloParts } from "@/lib/agenda";
 import { anexosDoChamado } from "./armazenamento";
+import { CANCELAR_PELA_JANELA, NAO_RESOLVE_A_CLASSIFICAR, RESOLVER_PELA_JANELA, aberturaParaGravar, cancelarSchema, categoriaEncerra, resolverSchema } from "./encerramento";
 import { prepararCatalogo } from "./catalogo-servidor";
 import { A_CLASSIFICAR, categoriasClassificaveis } from "./catalogo";
 import { SLA_PADRAO, somarMinutosUteis, minutosUteisEntre } from "./sla";
@@ -45,6 +46,9 @@ export async function depois(c: Contexto, id: string, action: string, extra: Rec
   await Promise.allSettled([
     logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: action === "created" ? "helpdesk.created" : "helpdesk.updated", entityType: "HelpdeskTicket", entityId: id, metadata: { operacao: action, ...extra, ...chamado } }),
     despacharEventos(c.ctx.tenantId, id),
+    // O chamado que chegou ao setor vira tarefa no quadro com gatilho (02/12/2026,
+    // funcionalidade-955) logo, sem esperar a passada de 15 min do agendador.
+    import("@/lib/kanban/gatilhosServidor").then(({ rodarGatilhosDosQuadros }) => rodarGatilhosDosQuadros({ tenantId: c.ctx.tenantId, evento: "chamado.no_setor" })),
   ]);
 }
 // Apaga rascunhos abertos da própria pessoa e, depois do banco, os arquivos
@@ -156,7 +160,7 @@ export async function finalizarRascunho(c: Contexto, id: string, version: number
     // (10/11/2026, pedido do Kauan), reservado no contador da tela, que fica
     // travado até o fim desta transação.
     const number = await proximoNumero(tx, "chamado", tenantId);
-    const ticket = await tx.helpdeskTicket.create({ data: { tenantId, number, draftId: id, title: dados.title, description: dados.description, categoryId: dados.categoryId, requesterSectorCode: dados.requesterSectorCode, handlingSectorCode: setorQueAtende(c.config, dados.handlingSectorCode), createdById: c.ctx.userId, priority: dados.priority, requestData: json(dados.requestData), tags: dados.tags, approverIds: aprovadores, approvalRequired: comAprovacao, approvalStatus: comAprovacao ? "PENDING" : "NOT_REQUIRED", status: triagem ? "AGUARDANDO_TRIAGEM" : comAprovacao ? "AGUARDANDO_APROVACAO" : "ABERTO" } });
+    const ticket = await tx.helpdeskTicket.create({ data: { tenantId, number, draftId: id, title: dados.title, description: dados.description, categoryId: dados.categoryId, openingCategoryId: !triagem && categoriaEncerra(cat.name) ? dados.categoryId : null, requesterSectorCode: dados.requesterSectorCode, handlingSectorCode: setorQueAtende(c.config, dados.handlingSectorCode), createdById: c.ctx.userId, priority: dados.priority, requestData: json(dados.requestData), tags: dados.tags, approverIds: aprovadores, approvalRequired: comAprovacao, approvalStatus: comAprovacao ? "PENDING" : "NOT_REQUIRED", status: triagem ? "AGUARDANDO_TRIAGEM" : comAprovacao ? "AGUARDANDO_APROVACAO" : "ABERTO" } });
     await tx.helpdeskAttachment.updateMany({ where: { tenantId, draftId: id, ticketId: null }, data: { ticketId: ticket.id } });
     if (!triagem && cat.checklistTemplate.length) await tx.helpdeskChecklistItem.createMany({ data: cat.checklistTemplate.map(i => ({ tenantId, ticketId: ticket.id, key: i.key, label: i.label })) });
     if (comAprovacao) await tx.helpdeskApproval.create({ data: { tenantId, ticketId: ticket.id, cycleNumber: 1 } });
@@ -374,20 +378,47 @@ export async function alterar(c: Contexto, id: string, version: number, operacao
       // grava a categoria, o título e a situação de abertura. O resto (assumir,
       // participantes, prioridade, mensagem) segue liberado.
       if (emTriagem(t.status) && (operacao === "status" || operacao === "dados" || operacao === "teste_pedir")) throw new Error("A triagem automática ainda está analisando este chamado. Aguarde alguns segundos e tente de novo.");
-      if (operacao === "status") {
+      if (operacao === "resolver") {
+        // Resolver pela janela (02/12/2026, funcionalidade-980): a solução e a
+        // categoria confirmada. A categoria de abertura fica gravada; a de
+        // encerramento é a confirmada, e a troca vai ao histórico.
+        const d = lerOuRecusar(resolverSchema.safeParse(valor));
+        const [atual, nova] = await Promise.all([
+          tx.helpdeskCategory.findFirstOrThrow({ where: { tenantId, id: t.categoryId }, select: { id: true, name: true } }),
+          tx.helpdeskCategory.findFirst({ where: { tenantId, id: d.categoryId }, select: { id: true, name: true } }),
+        ]);
+        if (!nova || !categoriaEncerra(nova.name)) throw new Error(NAO_RESOLVE_A_CLASSIFICAR);
+        if (!categoriasClassificaveis(await categorias(c, true)).some(cat => cat.id === nova.id)) throw new Error("Escolha uma categoria ativa da árvore de chamados, e não um grupo.");
+        if (nova.id !== t.categoryId) await evento(tx, tenantId, id, c.ctx.userId, "category", { from: t.categoryId, to: nova.id, manual: true, aoResolver: true });
+        await tx.helpdeskTicket.update({ where: { id }, data: { categoryId: nova.id, openingCategoryId: aberturaParaGravar(t.openingCategoryId, { id: atual.id, nome: atual.name }), closingCategoryId: nova.id, closingNote: d.solucao } });
+        if (emTeste(t.status)) await concluirTeste(tx, c, t);
+        else {
+          await mudarStatus(tx, c, t, "RESOLVIDO", false);
+          await evento(tx, tenantId, id, c.ctx.userId, "status", { from: t.status, to: "RESOLVIDO", solucao: d.solucao });
+        }
+        extra.solucao = "sim";
+      }
+      else if (operacao === "cancelar") {
+        // Cancelar pede o motivo (02/12/2026, funcionalidade-980).
+        const d = lerOuRecusar(cancelarSchema.safeParse(valor));
+        await tx.helpdeskTicket.update({ where: { id }, data: { closingNote: d.motivo, ...(emTeste(t.status) ? { testFeedback: null } : {}) } });
+        await mudarStatus(tx, c, t, "CANCELADO", false);
+        await evento(tx, tenantId, id, c.ctx.userId, "status", { from: t.status, to: "CANCELADO", motivo: d.motivo });
+      }
+      else if (operacao === "status") {
         const novo = z.enum(STATUS).parse(valor);
         if (emTriagem(novo)) throw new Error("Só a triagem automática põe o chamado em Aguardando triagem.");
+        // Encerrar é pela janela, que pede a solução ou o motivo (02/12/2026).
+        if (novo === "RESOLVIDO") throw new Error(RESOLVER_PELA_JANELA);
+        if (novo === "CANCELADO") throw new Error(CANCELAR_PELA_JANELA);
         if (emTeste(novo)) throw new Error("Para pôr o chamado em teste, use “Pedir teste”: ele pede o prazo.");
-        // Saindo do teste pelo seletor (funcionalidade-853): resolver é concluir
-        // o teste (com ou sem retorno, registrado); outra situação encerra o
-        // teste, e o evento dele é só histórico — quem avisa é o "status".
-        if (emTeste(t.status) && novo === "RESOLVIDO") await concluirTeste(tx, c, t);
-        else {
-          await mudarStatus(tx, c, t, novo);
-          if (emTeste(t.status)) {
-            await tx.helpdeskTicket.update({ where: { id }, data: { testFeedback: null } });
-            await tx.helpdeskEvent.create({ data: { tenantId, ticketId: id, actorId: c.ctx.userId, type: "teste", data: json({ acao: "encerrado", para: novo }), dispatchedAt: new Date() } });
-          }
+        // Saindo do teste pelo seletor (funcionalidade-853): outra situação
+        // encerra o teste, e o evento dele é só histórico — quem avisa é o
+        // "status". Resolver o que está em teste é pela janela ("resolver").
+        await mudarStatus(tx, c, t, novo);
+        if (emTeste(t.status)) {
+          await tx.helpdeskTicket.update({ where: { id }, data: { testFeedback: null } });
+          await tx.helpdeskEvent.create({ data: { tenantId, ticketId: id, actorId: c.ctx.userId, type: "teste", data: json({ acao: "encerrado", para: novo }), dispatchedAt: new Date() } });
         }
       }
       else if (operacao === "teste_pedir") {

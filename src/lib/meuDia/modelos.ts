@@ -5,8 +5,8 @@
 // sem tirar o que o setor fixou.
 //
 // Ficam no código nesta entrega: modelo editável pelo coordenador pediria
-// tabela própria (migration) e tela para geri-los. DP, Contábil, Societário e
-// Recrutamento entram com os blocos deles (2C-2).
+// tabela própria (migration) e tela para geri-los. DP, DP 2, Contábil,
+// Societário e Recrutamento entraram com os blocos deles no 2C-2 (02/12/2026).
 //
 // Só regra: sem banco.
 
@@ -56,6 +56,67 @@ export const MODELOS_DO_MEU_DIA: readonly ModeloDoMeuDia[] = [
     rotulo: "Coordenação do Fiscal",
     setor: "fiscal",
     blocos: ["agora", "fiscal-obrigacoes", "andamento", "reunioes", "prazos-semana"],
+  },
+  // ─── 2C-2 (02/12/2026) ───
+  {
+    chave: "dp-analista",
+    rotulo: "Analista de DP",
+    setor: "dp",
+    blocos: ["agora", "dp-ferias", "dp-desligamentos", "andamento", "fila", "prazos-semana"],
+  },
+  {
+    chave: "dp-admissoes",
+    rotulo: "Admissões",
+    setor: "dp",
+    blocos: ["agora", "dp-admissoes", "dp-exames", "andamento", "prazos-semana"],
+  },
+  {
+    chave: "dp-coordenacao",
+    rotulo: "Coordenação do DP",
+    setor: "dp",
+    blocos: ["agora", "dp-admissoes", "dp-desligamentos", "andamento", "reunioes", "prazos-semana"],
+  },
+  {
+    chave: "dp2-folha",
+    rotulo: "Analista de folha",
+    setor: "dp2",
+    blocos: ["agora", "dp2-folha", "andamento", "fila", "prazos-semana"],
+  },
+  {
+    chave: "contabil-analista",
+    rotulo: "Analista contábil",
+    setor: "contabil",
+    blocos: ["agora", "contabil-revisao", "andamento", "fila", "prazos-semana"],
+  },
+  {
+    chave: "contabil-coordenacao",
+    rotulo: "Coordenação do Contábil",
+    setor: "contabil",
+    blocos: ["agora", "contabil-transferencias", "contabil-revisao", "andamento", "reunioes", "prazos-semana"],
+  },
+  {
+    chave: "societario-analista",
+    rotulo: "Analista societário",
+    setor: "societario",
+    blocos: ["agora", "societario", "societario-licencas", "societario-certidoes", "andamento", "fila"],
+  },
+  {
+    chave: "societario-coordenacao",
+    rotulo: "Coordenação do Societário",
+    setor: "societario",
+    blocos: ["agora", "societario", "societario-licencas", "andamento", "reunioes", "prazos-semana"],
+  },
+  {
+    chave: "recrutamento-recrutador",
+    rotulo: "Recrutamento",
+    setor: "recrutamento",
+    blocos: ["agora", "recrutamento-candidaturas", "recrutamento-vagas", "reunioes", "andamento"],
+  },
+  {
+    chave: "recrutamento-coordenacao",
+    rotulo: "Coordenação do Recrutamento",
+    setor: "recrutamento",
+    blocos: ["agora", "recrutamento-vagas", "andamento", "reunioes", "prazos-semana"],
   },
 ];
 

@@ -81,6 +81,8 @@ export function podeVer(ctx: AuthContext, config: ConfigDeAcesso, chamado: Alvo)
 export function podeResponder(ctx: AuthContext, config: ConfigDeAcesso, chamado: Alvo, status: string, interna: boolean) {
   if (!podeVer(ctx, config, chamado) || ctx.subscriptionReadOnly || ctx.role === "READONLY") return false;
   if (podeOperarNo(ctx, config, chamado.handlingSectorCode)) return status !== "RESOLVIDO" && status !== "CANCELADO";
-  // Em teste (26/11/2026, funcionalidade-853), quem pediu também conversa: tira dúvidas sobre o que testar.
-  return !interna && (status === "AGUARDANDO_USUARIO" || status === "AGUARDANDO_REQUERENTE" || status === "EM_TESTE") && (chamado.createdById === ctx.userId || (ctx.role === "SECTOR_ADMIN" && ctx.sectors.includes(chamado.requesterSectorCode)));
+  // Quem pediu escreve em qualquer situação aberta (02/12/2026, funcionalidade-980):
+  // acrescentar informação não depende de a equipe pedir. Era só nas esperas e no
+  // teste (26/11/2026, funcionalidade-853). A resposta só muda a situação nas esperas.
+  return !interna && status !== "RESOLVIDO" && status !== "CANCELADO" && status !== "AGUARDANDO_TRIAGEM" && (chamado.createdById === ctx.userId || (ctx.role === "SECTOR_ADMIN" && ctx.sectors.includes(chamado.requesterSectorCode)));
 }

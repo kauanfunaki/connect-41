@@ -61,7 +61,7 @@ export default async function InicioDoPortalPage({
   const [alcance, modulos, bloqueadas, usuario] = await Promise.all([
     alcanceDoCliente(sessao),
     getEnabledModuleCodes(sessao.tenantId),
-    telasBloqueadasDoPortal(sessao.tenantId),
+    telasBloqueadasDoPortal(sessao.tenantId, { conta: sessao.sub }),
     prisma.portalUser.findFirst({
       where: { id: sessao.sub, tenantId: sessao.tenantId },
       select: { name: true },

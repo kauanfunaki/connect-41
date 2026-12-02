@@ -155,7 +155,6 @@ export default async function SetoresPage({
         quadros: modulos.find((m) => m.code === MODULO_NO_LUGAR_DOS_QUADROS && doSetorLigado(m.code))?.label ?? "Quadro de tarefas",
         chamadosNoGeral: !!helpdesk?.enabled && !chamadosNoMenuDoSetor(escolhido.code, helpdesk.sectorCodes),
         fornecedores: doSetorLigado("bpo_cadastros"),
-        calculos: doSetorLigado("dp2_calculos"),
       })
     : [];
 
