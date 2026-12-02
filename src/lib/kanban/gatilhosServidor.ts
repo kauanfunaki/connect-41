@@ -20,6 +20,7 @@ import { nomeExibicao } from "@/lib/companyName";
 import { ROTULO_DA_CERTIDAO, type TipoDeCertidao } from "@/lib/certidoes/regras";
 import { formatInstantDate } from "@/lib/format";
 import { TIPO_DO_AFASTAMENTO, TIPO_DO_DESLIGAMENTO } from "@/components/pessoas/rotulosDoDP";
+import { rotuloDaOrigem } from "@/lib/recrutamento/fichaDoCandidato";
 import {
   ANTECEDENCIA_DO_VENCIMENTO,
   LOTE_POR_GATILHO,
@@ -430,7 +431,50 @@ async function dispararAfastamentos(g: GatilhoAtivo): Promise<number> {
   });
 }
 
+// ── 5º grupo (02/12/2026): o Recrutamento ────────────────────────────────────
+
+/** "Vaga aberta": as vagas abertas ou em andamento, criadas depois de ligado o gatilho. */
+async function dispararVagas(g: GatilhoAtivo): Promise<number> {
+  if (!(await isModuleEnabled(g.tenantId, "recrutamento_vagas"))) return 0;
+  return dispararNovos(g, "recrutamento.vaga", async (desde, ja) => {
+    const lista = await getPrisma().vaga.findMany({
+      where: { tenantId: g.tenantId, status: { in: ["ABERTA", "EM_ANDAMENTO"] }, createdAt: { gte: desde }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
+      orderBy: { createdAt: "asc" },
+      take: LOTE_POR_GATILHO,
+      select: { id: true, title: true, company: { select: { name: true, displayName: true } } },
+    });
+    return lista.map((v) => ({
+      id: v.id,
+      titulo: tituloDaTarefaDaPessoa("Vaga", v.title, nomeExibicao(v.company)),
+      descricao: descricaoDaOrigem(`a vaga ${v.title} foi aberta`, { href: `/vagas/${v.id}`, rotulo: "Abrir a vaga" }),
+    }));
+  });
+}
+
+/** "Candidatura nova numa vaga": cada candidatura em andamento, com a pessoa, a vaga e a origem. */
+async function dispararCandidaturas(g: GatilhoAtivo): Promise<number> {
+  if (!(await isModuleEnabled(g.tenantId, "recrutamento_vagas"))) return 0;
+  return dispararNovos(g, "recrutamento.candidatura", async (desde, ja) => {
+    const lista = await getPrisma().candidatura.findMany({
+      where: { tenantId: g.tenantId, status: "EM_ANDAMENTO", createdAt: { gte: desde }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
+      orderBy: { createdAt: "asc" },
+      take: LOTE_POR_GATILHO,
+      select: { id: true, origin: true, person: { select: { name: true } }, vaga: { select: { id: true, title: true } } },
+    });
+    return lista.map((c) => {
+      const origem = rotuloDaOrigem(c.origin);
+      return {
+        id: c.id,
+        titulo: tituloDaTarefaDaPessoa("Candidatura", c.person.name, c.vaga.title),
+        descricao: descricaoDaOrigem(`${c.person.name} se candidatou à vaga ${c.vaga.title}${origem ? ` (${origem})` : ""}`, { href: `/vagas/${c.vaga.id}`, rotulo: "Abrir a vaga" }),
+      };
+    });
+  });
+}
+
 const DISPARADORES: Record<string, (g: GatilhoAtivo) => Promise<number>> = {
+  "recrutamento.vaga": dispararVagas,
+  "recrutamento.candidatura": dispararCandidaturas,
   "dp.rescisao": dispararRescisoes,
   "dp.ferias": dispararFerias,
   "dp.afastamento": dispararAfastamentos,

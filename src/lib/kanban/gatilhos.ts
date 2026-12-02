@@ -80,6 +80,21 @@ export const EVENTOS_DOS_GATILHOS = [
     exemplo: "Ex.: um atestado ou licença de um colaborador foi lançado",
     origemTipo: "Absence",
   },
+  // O 5º grupo (02/12/2026): o Recrutamento.
+  {
+    codigo: "recrutamento.vaga",
+    modulo: "Recrutamento",
+    rotulo: "Vaga aberta",
+    exemplo: "Ex.: uma empresa cliente abriu a vaga de Auxiliar administrativo",
+    origemTipo: "Vaga",
+  },
+  {
+    codigo: "recrutamento.candidatura",
+    modulo: "Recrutamento",
+    rotulo: "Candidatura nova numa vaga",
+    exemplo: "Ex.: alguém se candidatou pelo portal de vagas",
+    origemTipo: "Candidatura",
+  },
 ] as const satisfies readonly EventoDoGatilho[];
 
 export type CodigoDoEvento = (typeof EVENTOS_DOS_GATILHOS)[number]["codigo"];

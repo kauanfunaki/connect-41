@@ -10,6 +10,8 @@ const prisma = {
   termination: { findMany: vi.fn() },
   vacation: { findMany: vi.fn() },
   absence: { findMany: vi.fn() },
+  vaga: { findMany: vi.fn() },
+  candidatura: { findMany: vi.fn() },
 };
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => prisma }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -113,5 +115,25 @@ describe("gatilhos do DP", () => {
     expect((await rodarGatilhosDosQuadros()).abertas).toBe(0);
     expect(prisma.termination.findMany).not.toHaveBeenCalled();
     expect(prisma.absence.findMany).not.toHaveBeenCalled();
+  });
+});
+
+// O 5º grupo (02/12/2026): o Recrutamento.
+describe("gatilhos do Recrutamento", () => {
+  it("vaga aberta: só aberta ou em andamento, com a empresa no nome e o link da vaga", async () => {
+    prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("recrutamento.vaga", "recrutamento")]);
+    prisma.vaga.findMany.mockResolvedValue([{ id: "v1", title: "Auxiliar administrativo", company: { name: "PADARIA EXEMPLO LTDA", displayName: "Padaria Exemplo" } }]);
+    expect((await rodarGatilhosDosQuadros()).abertas).toBe(1);
+    expect(prisma.vaga.findMany.mock.calls[0][0].where).toMatchObject({ status: { in: ["ABERTA", "EM_ANDAMENTO"] } });
+    expect(criadas).toEqual([expect.objectContaining({ title: "Vaga — Auxiliar administrativo · Padaria Exemplo", origemTipo: "Vaga" })]);
+    expect(criadas[0].description).toContain('href="/vagas/v1"');
+  });
+
+  it("candidatura nova: a pessoa, a vaga e a origem do portal", async () => {
+    prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("recrutamento.candidatura", "recrutamento")]);
+    prisma.candidatura.findMany.mockResolvedValue([{ id: "c1", origin: "PORTAL", person: { name: "Bruno Lima" }, vaga: { id: "v1", title: "Auxiliar administrativo" } }]);
+    expect((await rodarGatilhosDosQuadros()).abertas).toBe(1);
+    expect(criadas).toEqual([expect.objectContaining({ title: "Candidatura — Bruno Lima · Auxiliar administrativo", origemTipo: "Candidatura" })]);
+    expect(criadas[0].description).toContain("(Portal de vagas)");
   });
 });
