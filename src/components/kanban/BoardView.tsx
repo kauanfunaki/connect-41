@@ -2,18 +2,18 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Columns3, List, X } from "lucide-react";
+import { X } from "lucide-react";
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
 import { TaskListView, type SubtaskRow, type TaskRow, type StageOption } from "@/components/kanban/TaskListView";
 import { Select } from "@/components/ui/Select";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
 import { Button } from "@/components/ui/Button";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { contarItens } from "@/components/shared/CascoDaTabela";
 import { formatarNumero } from "@/lib/format";
 import { temMaisConcluidas, type ResumoDaConcluida } from "@/lib/kanban/concluidasDoQuadro";
 import { VerMaisConcluidas, enderecoComMaisConcluidas } from "@/components/kanban/VerMaisConcluidas";
+import type { VisaoDoQuadro } from "@/lib/kanban/visaoDoQuadro";
 
 type Item = TaskRow & {
   tags?: { id: string; name: string; color: string }[];
@@ -30,6 +30,11 @@ type Item = TaskRow & {
 type Props = {
   pipelineId: string;
   basePath: string;
+  /**
+   * Lista ou Kanban, escolhida pelo setor (02/12/2026, melhoria-953). O botão
+   * de troca saiu daqui: era estado do navegador e sempre começava em Lista.
+   */
+  visao: VisaoDoQuadro;
   stages: StageOption[];
   items: Item[];
   /** Por coluna concluída, o total e quantas vieram — a página traz só as mais recentes (10/11/2026). */
@@ -78,8 +83,7 @@ function nomesAbaixo(item: { subtasks?: SubtaskRow[] }): string[] {
   return (item.subtasks ?? []).flatMap((s) => [s.entityName, ...nomesAbaixo(s)]);
 }
 
-export function BoardView({ pipelineId, basePath, stages, items, concluidas, limiteDeConcluidas, canAct, moveAction, repositionAction, renameStageAction, createTaskAction, createSubtaskAction, priorityAction, concluirAction, reabrirAction, deleteAction }: Props) {
-  const [view, setView] = useState<"board" | "list">("list");
+export function BoardView({ pipelineId, basePath, visao, stages, items, concluidas, limiteDeConcluidas, canAct, moveAction, repositionAction, renameStageAction, createTaskAction, createSubtaskAction, priorityAction, concluirAction, reabrirAction, deleteAction }: Props) {
   const [search, setSearch] = useState("");
   const [assigneeFilter, setAssigneeFilter] = useState("");
   const [creatorFilter, setCreatorFilter] = useState("");
@@ -146,19 +150,6 @@ export function BoardView({ pipelineId, basePath, stages, items, concluidas, lim
   return (
     <div className="h-full flex flex-col min-h-0">
       <div className="flex items-center gap-2 mb-3 flex-wrap flex-shrink-0">
-        <SegmentedControl
-          label="Visão do pipeline"
-          active={view}
-          onChange={setView}
-          items={[
-            // "Lista" e "Kanban": as duas visões da tarefa (Ajustes 15/10, G4 —
-            // Quadro › Pasta › Tarefa). Foram "Lista"/"Quadro" até 14/10 e "Listas"
-            // até 20/10, quando a lista virou Tarefa e o nome deixou de repetir.
-            { key: "list", label: "Lista", icon: <List size={14} /> },
-            { key: "board", label: "Kanban", icon: <Columns3 size={14} /> },
-          ]}
-        />
-
         {/* A contagem à esquerda, como na barra do casco das outras listas
             (padrão aceito em 08/10/2026) — era "3 de 3" solto na ponta direita.
             Busca e Filtros vão para a direita. */}
@@ -272,7 +263,7 @@ export function BoardView({ pipelineId, basePath, stages, items, concluidas, lim
       )}
 
       <div className="flex-1 min-h-0">
-        {view === "board" ? (
+        {visao === "KANBAN" ? (
           <KanbanBoard
             pipelineId={pipelineId}
             basePath={basePath}

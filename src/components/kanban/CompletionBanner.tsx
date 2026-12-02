@@ -1,59 +1,20 @@
-"use client";
-
-import { useTransition } from "react";
-import { CheckCircle2, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { CheckCircle2 } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
-import { useToast } from "@/components/ui/Toast";
 
 type Props = {
-  canAct: boolean;
   isCompleted: boolean;
   completedByLabel: string | null; // ex: "Concluída em 22/07 por Ana"
-  /** `{ error }` quando não reabre — o cartão de uma solicitação encerrada (09/11/2026). */
-  reabrirAction: () => Promise<{ error: string } | void>;
 };
 
-// Botão explícito de conclusão/reabertura — faz o mesmo que arrastar o card
-// pro estágio terminal/inicial, mas com 1 clique e um evento de histórico
-// dedicado (COMPLETED/REOPENED), em vez de depender do Kanban.
-export function CompletionBanner({ canAct, isCompleted, completedByLabel, reabrirAction }: Props) {
-  const [isPending, startTransition] = useTransition();
-  const toast = useToast();
-
-  function reabrir() {
-    startTransition(async () => {
-      try {
-        const r = await reabrirAction();
-        if (r && "error" in r) toast.error(r.error);
-      } catch {
-        toast.error("Não deu para falar com o servidor. A atividade não foi reaberta.");
-      }
-    });
-  }
-
-  if (isCompleted) {
-    return (
-      <Aviso tom="sucesso" className="flex items-center justify-between gap-3 mb-4">
-        <div className="flex items-center gap-2 font-medium">
-          <CheckCircle2 size={16} />
-          {completedByLabel ?? "Atividade concluída"}
-        </div>
-        {canAct && (
-          <Button
-            variant="secondary"
-            size="xs"
-            disabled={isPending}
-            onClick={reabrir}
-          >
-            <RotateCcw size={12} /> Reabrir
-          </Button>
-        )}
-      </Aviso>
-    );
-  }
-
-  // Por concluir, o convite mora na linha da Situação ("Marcar como
-  // concluída", 05/11/2026) — era um botão solto acima dos campos.
-  return null;
+// O aviso verde da tarefa concluída, com quem concluiu e quando. Concluir e
+// reabrir moraram aqui e na linha da Situação até 02/12/2026, quando foram para
+// a barra do topo da tarefa (melhoria-952, `BarraDaTarefa`).
+export function CompletionBanner({ isCompleted, completedByLabel }: Props) {
+  if (!isCompleted) return null;
+  return (
+    <Aviso tom="sucesso" className="flex items-center gap-2 mb-4 font-medium">
+      <CheckCircle2 size={16} aria-hidden />
+      {completedByLabel ?? "Atividade concluída"}
+    </Aviso>
+  );
 }

@@ -1,68 +1,111 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Plus } from "lucide-react";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
+import { Button } from "@/components/ui/Button";
+import { abertaAoAbrir, gravarSecao, lerSecao, type SecaoDaTarefa } from "@/lib/kanban/secoesDaTarefa";
 
-/** Os atalhos do detalhe ("+ Checklist"…) abrem a seção por este evento. */
+/** O "+ Adicionar" da linha abre a seção por este evento. */
 export const EVENTO_ABRIR_SECAO = "connect41:detalhe-abrir-secao";
 
 export function abrirSecaoDoDetalhe(id: string) {
   window.dispatchEvent(new CustomEvent<string>(EVENTO_ABRIR_SECAO, { detail: id }));
 }
 
+function armazenamento(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function aoMudarOArmazenamento(avisar: () => void) {
+  window.addEventListener("storage", avisar);
+  return () => window.removeEventListener("storage", avisar);
+}
+
 type Props = {
+  /** A tarefa: o navegador lembra o aberto/fechado de cada uma. */
+  itemId: string;
+  /** Qual seção — vira o id no HTML (`secao-…`) e a chave da lembrança. */
+  secao: SecaoDaTarefa;
   title: string;
   /** Resumo curto à direita do título — ex.: "3", "0/7". */
   summary?: React.ReactNode;
-  /** Começa aberta. Padrão é fechada, inclusive com conteúdo. */
-  defaultOpen?: boolean;
-  /** Para os atalhos do detalhe abrirem esta seção (05/11/2026). */
-  id?: string;
+  /** Com conteúdo, abre aberta; vazia, abre fechada (decisão do Kauan, 02/12/2026). */
+  temConteudo: boolean;
+  /** Vazia e fechada, o "+ Adicionar" na linha — só para quem pode adicionar. */
+  podeAdicionar?: boolean;
   children: React.ReactNode;
 };
 
-// Seção colapsável do rodapé do detalhamento de tarefa (Subtarefas, Tarefas
-// relacionadas, Checklist, Anexos, Horas apontadas).
+// Seção recolhível do detalhe da tarefa: Campos, Descrição, Subatividades,
+// Atividades relacionadas, Checklist, Anexos e Horas apontadas.
 //
-// Fecha por padrão MESMO com conteúdo — as quatro seções abertas ao mesmo
-// tempo empurravam a descrição e os campos da tarefa pra fora da tela, e na
-// maior parte das vezes o que se quer ver ao abrir uma tarefa é o topo. O
-// resumo no cabeçalho é o que evita que fechado vire "escondido".
-//
-// No desenho aprovado da lista longa (15/10/2026): o `BlocoRecolhivel`, com o
-// resumo encostado à direita da linha. Era um abre-e-fecha escrito aqui, sem
-// borda, com a contagem colada ao título.
-//
-// 05/11/2026: com `id`, os atalhos embaixo da descrição ("+ Checklist",
-// "+ Anexo"…) abrem a seção, rolam até ela e põem o foco no primeiro campo.
-export function DetailSection({ title, summary, defaultOpen = false, id, children }: Props) {
-  const [aberto, setAberto] = useState(defaultOpen);
+// 02/12/2026 (melhoria-988, CHA-23 do Societário): a seção com conteúdo abre
+// aberta, como no Trello, que mostra a tarefa inteira de uma vez; a vazia abre
+// fechada com o "+ Adicionar" na linha, que abre a seção e põe o foco no campo.
+// O navegador lembra, por tarefa, o que a pessoa recolheu ou abriu. Até aqui
+// todas começavam fechadas (15/10/2026), com os atalhos "+ Checklist"… embaixo
+// da descrição para abrir as vazias — eles saíram: o "+ Adicionar" mora na
+// linha da própria seção.
+export function DetailSection({ itemId, secao, title, summary, temConteudo, podeAdicionar = false, children }: Props) {
+  const id = `secao-${secao}`;
+  // A lembrança só existe no navegador: o servidor desenha pelo conteúdo, e a
+  // hidratação acerta o que a pessoa deixou diferente da última vez.
+  const lembrada = useSyncExternalStore(aoMudarOArmazenamento, () => lerSecao(armazenamento(), itemId, secao), () => null);
+  const [escolha, setEscolha] = useState<boolean | null>(null);
+  const aberto = escolha ?? abertaAoAbrir(temConteudo, lembrada);
   const caixaRef = useRef<HTMLDivElement>(null);
 
+  function mudar(proximo: boolean) {
+    setEscolha(proximo);
+    gravarSecao(armazenamento(), itemId, secao, proximo);
+  }
+
   useEffect(() => {
-    if (!id) return;
     function abrir(e: Event) {
       if ((e as CustomEvent<string>).detail !== id) return;
-      setAberto(true);
+      setEscolha(true);
+      gravarSecao(armazenamento(), itemId, secao, true);
       // Dois quadros: o primeiro monta o conteúdo, o segundo já o tem no lugar.
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
           const caixa = caixaRef.current;
           if (!caixa) return;
           caixa.scrollIntoView({ block: "nearest", behavior: "smooth" });
-          const campo = caixa.querySelector<HTMLElement>("input:not([type=hidden]), textarea");
-          (campo ?? caixa.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
+          const campo = caixa.querySelector<HTMLElement>("[data-conteudo-da-secao] input:not([type=hidden]), [data-conteudo-da-secao] textarea");
+          (campo ?? caixa.querySelector<HTMLElement>("[data-conteudo-da-secao] button"))?.focus({ preventScroll: true });
         }),
       );
     }
     window.addEventListener(EVENTO_ABRIR_SECAO, abrir);
     return () => window.removeEventListener(EVENTO_ABRIR_SECAO, abrir);
-  }, [id]);
+  }, [id, itemId, secao]);
+
+  const adicionarNaLinha = podeAdicionar && !temConteudo && !aberto;
 
   return (
     <div ref={caixaRef} id={id} className="scroll-mt-4">
-      <BlocoRecolhivel titulo={title} resumo={summary} aberto={aberto} onAbertoChange={setAberto} classeDoConteudo="px-4 pb-4">
-        {children}
+      <BlocoRecolhivel
+        titulo={title}
+        resumo={adicionarNaLinha ? undefined : summary}
+        aberto={aberto}
+        onAbertoChange={mudar}
+        classeDoConteudo="px-4 pb-4"
+        className="bg-surface"
+        espacoDaAcao="pr-32"
+        acao={
+          adicionarNaLinha ? (
+            <Button type="button" variant="ghost" size="xs" onClick={() => abrirSecaoDoDetalhe(id)} aria-label={`Adicionar em ${title}`}>
+              <Plus size={12} aria-hidden /> Adicionar
+            </Button>
+          ) : undefined
+        }
+      >
+        <div data-conteudo-da-secao>{children}</div>
       </BlocoRecolhivel>
     </div>
   );

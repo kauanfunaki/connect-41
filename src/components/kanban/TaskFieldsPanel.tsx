@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import Link from "next/link";
-import { Check, CheckCircle2, ChevronDown, Circle, Eye, Flag, Lock, Play, Plus, Square, Tag as TagIcon, Timer, Users, Calendar, Repeat } from "lucide-react";
+import { Check, ChevronDown, Circle, Eye, Flag, Lock, Play, Plus, Square, Tag as TagIcon, Timer, Users, Calendar, Repeat } from "lucide-react";
 import { formatCalendarDate } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { TempoDecorrido } from "@/components/kanban/TempoDecorrido";
@@ -19,7 +19,6 @@ import { EtiquetaColorida } from "@/components/ui/EtiquetaColorida";
 import { Selo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
 import type { StageDotType } from "@/components/kanban/StageDot";
-import { useConcluirComSubatividades } from "@/components/kanban/useConcluirComSubatividades";
 import {
   CAMPOS_EXTRAS,
   OPCOES_DE_PRIORIDADE,
@@ -86,13 +85,8 @@ type Props = {
   currentStageId: string;
   moveAction: (itemId: string, newStageId: string) => Promise<{ error: string } | void>;
 
-  /** "Marcar como concluída" ao lado da situação (05/11/2026); concluída, o aviso verde acima tem o Reabrir. */
-  isCompleted?: boolean;
-  concluirAction?: (comSubatividades?: boolean) => Promise<{ error: string } | void>;
-  /** As subatividades abertas abaixo, em todos os níveis: com alguma, concluir pergunta antes (06/11/2026). */
-  subatividadesAbertas?: number;
-  /** O nome na pergunta de concluir. */
-  nomeDaTarefa?: string;
+  // "Marcar como concluída" saiu da linha da Situação para a barra do topo da
+  // tarefa, como "Concluir" (02/12/2026, melhoria-952, `BarraDaTarefa`).
 
   dueDate: string | null;
   startDate: string | null;
@@ -131,7 +125,6 @@ type Props = {
 
 export function TaskFieldsPanel({
   canAct, itemId, stages, currentStageId, moveAction,
-  isCompleted = false, concluirAction, subatividadesAbertas = 0, nomeDaTarefa = "esta atividade",
   dueDate, startDate, recurring, recurrenceFrequency, priority, datesAction,
   estimateMinutes, estimateAction,
   activeTimer, currentUserId, startTimerAction, stopTimerAction,
@@ -144,9 +137,7 @@ export function TaskFieldsPanel({
   const podeMexer = canAct && !doProcesso;
   // Os campos extras que a pessoa pediu agora em "Adicionar campo" (05/11/2026).
   const [extrasPedidos, setExtrasPedidos] = useState<CampoExtra[]>([]);
-  const [mudando, startTransition] = useTransition();
-  const { dialog: perguntaDeConcluir, concluir, pendente: concluindoPelaPergunta } = useConcluirComSubatividades();
-  const concluindo = mudando || concluindoPelaPergunta;
+  const [, startTransition] = useTransition();
   const toast = useToast();
 
   // Trocar a situação avisa quando não grava (auditoria de UX, 30/10/2026).
@@ -175,7 +166,9 @@ export function TaskFieldsPanel({
   const extrasParaPedir = CAMPOS_EXTRAS.filter((c) => !extras.has(c));
 
   return (
-    <div className="border-b border-border pb-3 mb-4">
+    // Dentro da seção "Campos" do detalhe (02/12/2026, melhoria-988): a
+    // moldura e o título vêm da seção; era uma faixa com borda embaixo.
+    <div>
       {/* Os campos na ordem do ClickUp (05/11/2026): Situação, Datas, Rastrear
           tempo, Responsáveis, Prioridade e Etiquetas sempre à vista, "Vazio"
           até alguém preencher; os outros entram por "Adicionar campo".
@@ -210,21 +203,6 @@ export function TaskFieldsPanel({
             <Selo tom={tomDaSituacao}>{currentStageName}</Selo>
           )}
           {doProcesso && <MudarNoProcesso href={doProcesso.href} />}
-          {/* "Marcar como concluída" ao lado da situação, como no ClickUp
-              (05/11/2026) — era um botão solto acima dos campos. */}
-          {podeMexer && concluirAction && !isCompleted && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="xs"
-              disabled={concluindo}
-              onClick={() => concluir({ nome: nomeDaTarefa, abertas: subatividadesAbertas, concluir: (junto) => concluirAction(junto) })}
-              className="hover:text-success-fg hover:border-success/40 hover:bg-success/5"
-            >
-              <CheckCircle2 size={12} /> Marcar como concluída
-            </Button>
-          )}
-          {perguntaDeConcluir}
         </span>
       </FieldRow>
 

@@ -19,6 +19,12 @@ type Props = {
   "aria-label"?: string;
   /** Uma linha embaixo das cores, no painel. */
   ajuda?: string;
+  /**
+   * Na barra do topo da tarefa (02/12/2026, melhoria-952): o botão diz só o
+   * rótulo, com a amostra, na altura `sm` dos botões vizinhos — a faixa logo
+   * acima já mostra a cor, e "Capa: Roxo" repetia.
+   */
+  compacto?: boolean;
 };
 
 /**
@@ -32,7 +38,7 @@ type Props = {
  * o painel; o botão já mostra a cor nova enquanto o servidor responde e volta à
  * de antes, com aviso, se a gravação falhar.
  */
-export function SeletorDeCapa({ valor, onEscolher, rotulo, textoSemCor, "aria-label": ariaLabel, ajuda }: Props) {
+export function SeletorDeCapa({ valor, onEscolher, rotulo, textoSemCor, "aria-label": ariaLabel, ajuda, compacto = false }: Props) {
   const [aberto, setAberto] = useState(false);
   const [escolhida, setEscolhida] = useState<string | null>(valor);
   // A cor mudou por fora (a página revalidou): o botão acompanha.
@@ -103,7 +109,7 @@ export function SeletorDeCapa({ valor, onEscolher, rotulo, textoSemCor, "aria-la
         aria-label={`${nome}: ${atual ? atual.nome : textoSemCor}`}
         aria-busy={gravando || undefined}
         onClick={() => setAberto((v) => !v)}
-        className={`inline-flex h-7 max-w-full cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-button-sm font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${
+        className={`inline-flex ${compacto ? "h-8 px-3" : "h-7 px-2.5"} max-w-full cursor-pointer items-center gap-1.5 rounded-md border text-button-sm font-semibold transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${
           aberto ? "border-brand/40 bg-brand-subtle text-fg" : "border-border-strong text-fg hover:bg-surface-hover"
         }`}
       >
@@ -114,7 +120,7 @@ export function SeletorDeCapa({ valor, onEscolher, rotulo, textoSemCor, "aria-la
         )}
         <span className="truncate">
           {rotulo}
-          {atual ? `: ${atual.nome}` : ""}
+          {atual && !compacto ? `: ${atual.nome}` : ""}
         </span>
         {gravando && <span className="text-fg-muted font-normal">· salvando…</span>}
       </button>

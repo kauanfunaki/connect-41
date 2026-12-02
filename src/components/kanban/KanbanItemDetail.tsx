@@ -12,8 +12,7 @@ import { LinkedItemsSection } from "@/components/kanban/LinkedItemsSection";
 import { DetailSection } from "@/components/kanban/DetailSection";
 import { TaskFieldsPanel } from "@/components/kanban/TaskFieldsPanel";
 import { CompletionBanner } from "@/components/kanban/CompletionBanner";
-import { AtalhosDoDetalhe, type AtalhoDoDetalhe } from "@/components/kanban/AtalhosDoDetalhe";
-import { DeleteTaskButton } from "@/components/kanban/DeleteTaskButton";
+import { BarraDaTarefa } from "@/components/kanban/BarraDaTarefa";
 import { Button } from "@/components/ui/Button";
 import { ArrowRight, Briefcase, ChevronRight, Inbox } from "lucide-react";
 import { SeloDaSolicitacao } from "@/components/solicitacoes/SelosDaSolicitacao";
@@ -51,8 +50,7 @@ import {
   excluirLancamentoTempo,
   trocarCapaDoItem,
 } from "@/app/(app)/kanban/actions";
-import { SeletorDeCapa } from "@/components/kanban/SeletorDeCapa";
-import { EtiquetaDaCor } from "@/components/kanban/CapaDoCartao";
+import { EtiquetaDaCor, FaixaDaCapa } from "@/components/kanban/CapaDoCartao";
 import { corDaCapa, ehTrocaDeCapa } from "@/lib/kanban/capa";
 import { ListaDeHoras } from "@/components/shared/ListaDeHoras";
 import { campoDaData } from "@/lib/societario/datas";
@@ -369,327 +367,344 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
         <Breadcrumb className="mb-4!" items={[...trilhaDaLista(pipeline, nomeDoSetor), { label: title, truncate: true }]} />
       )}
 
-      {/* No modal, o "Excluir tarefa" fica no canto, na mesma linha e altura do
-          fechar (`top-4`, h-8, do `KanbanItemModal`). Ao lado do título, ele
-          descia junto com a primeira linha do título grande e ficava torto em
-          relação ao X (Ajustes de 27/10/2026). */}
-      {isModal && podeExcluirCartao && (
-        <div className="absolute top-4 right-14 z-10 flex h-8 items-center">
-          <DeleteTaskButton entityName={title} subatividades={abaixoDoItem.length} deleteAction={deleteAction} />
-        </div>
-      )}
+      {/* A capa no topo da tarefa aberta, como no Trello (02/12/2026,
+          melhoria-952): no modal encosta nas bordas da janela; na página
+          cheia, uma faixa com os cantos arredondados. */}
+      {capa && <FaixaDaCapa cor={capa} className={isModal ? "h-8!" : "h-8! rounded-lg mb-3"} />}
 
-      <div className={isModal ? (podeExcluirCartao ? "mb-3 pr-40" : "mb-3 pr-12") : "mb-3"}>
-        {/* Os pais, de cima até o imediato (06/11/2026): com vários níveis, o
-            "← Subtarefa de X" sozinho não dizia onde a subatividade mora. */}
-        {pais.length > 0 && (
-          <nav aria-label="Atividades acima desta" className="mb-1">
-            <ol className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-fs-2 text-fg-muted">
-              <li className="flex-shrink-0">Subatividade de</li>
-              {pais.map((p, i) => (
-                <li key={p.id} className="flex items-center gap-1 min-w-0">
-                  {i > 0 && <ChevronRight size={12} aria-hidden className="flex-shrink-0" />}
-                  <Link
-                    href={`${basePath}/itens/${segmentoDaTarefa(p)}`}
-                    title={nomeDoPai(p)}
-                    className="truncate max-w-[16rem] underline-offset-2 hover:text-fg hover:underline transition-colors"
-                  >
-                    {nomeDoPai(p)}
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </nav>
-        )}
-        <div className="flex items-start justify-between gap-3">
+      {/* A barra do topo (melhoria-952, escolha P3-A: A): número e trilha à
+          esquerda; Concluir, Capa, ⋯ e o X à direita, no mesmo lugar com ou
+          sem capa. */}
+      <div className={isModal ? "flex-shrink-0 border-b border-border px-6 py-2.5" : "mb-4 border-b border-border pb-3"}>
+        <BarraDaTarefa
+          numero={idCurto("tarefa", item.number)}
+          trilha={[pipeline.folder?.name, pipeline.name].filter((p): p is string => !!p)}
+          nome={title}
+          capa={canAct ? { valor: item.coverColor, onEscolher: capaAction } : null}
+          // Concluir e reabrir o cartão de processo é pelo processo (27/11/2026).
+          conclusao={
+            canAct && !processo
+              ? {
+                  concluida: isCompleted,
+                  subatividadesAbertas: abaixoDoItem.filter((s) => !concluida(s)).length,
+                  concluir: concluirAction,
+                  reabrir: reabrirAction,
+                }
+              : null
+          }
+          excluir={podeExcluirCartao ? { subatividades: abaixoDoItem.length, acao: deleteAction } : null}
+          noModal={isModal}
+        />
+      </div>
+
+      <div className={isModal ? "flex flex-1 flex-col min-h-0 overflow-y-auto lg:overflow-hidden px-6 pt-4 pb-6" : undefined}>
+        <div className="mb-3">
+          {/* Os pais, de cima até o imediato (06/11/2026): com vários níveis, o
+              "← Subtarefa de X" sozinho não dizia onde a subatividade mora. */}
+          {pais.length > 0 && (
+            <nav aria-label="Atividades acima desta" className="mb-1">
+              <ol className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-fs-2 text-fg-muted">
+                <li className="flex-shrink-0">Subatividade de</li>
+                {pais.map((p, i) => (
+                  <li key={p.id} className="flex items-center gap-1 min-w-0">
+                    {i > 0 && <ChevronRight size={12} aria-hidden className="flex-shrink-0" />}
+                    <Link
+                      href={`${basePath}/itens/${segmentoDaTarefa(p)}`}
+                      title={nomeDoPai(p)}
+                      className="truncate max-w-[16rem] underline-offset-2 hover:text-fg hover:underline transition-colors"
+                    >
+                      {nomeDoPai(p)}
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
           {/* O `id` dá nome ao modal da tarefa (`KanbanItemModal`): o leitor de
               tela anunciava "Detalhe do item" para toda tarefa. */}
           <h1 id="titulo-da-tarefa" className="text-display leading-tight font-bold text-fg tracking-[-0.015em] mb-1">
             {title}
           </h1>
-          {!isModal && podeExcluirCartao && <DeleteTaskButton entityName={title} subatividades={abaixoDoItem.length} deleteAction={deleteAction} />}
-        </div>
-        {/* "Ver ficha completa" era link azul (30/09): botão não é link. O nome
-            da empresa/pessoa segue ao lado quando a tarefa tem título próprio. */}
-        {/* A linha fica sempre: o id curto da tarefa (TAR-77), discreto, vem
-            primeiro, como no Controle interno (10/11/2026, pedido do Kauan). */}
-        <div className="flex flex-wrap items-center gap-2 mt-1">
-          <span className="text-fs-2 text-fg-muted tnum">{idCurto("tarefa", item.number)}</span>
-          {/* A capa do cartão no quadro, como no Trello (27/11/2026,
-              funcionalidade-845): quem edita troca; quem só vê, lê o nome. */}
-          {canAct ? (
-            <SeletorDeCapa
-              valor={item.coverColor}
-              onEscolher={capaAction}
-              rotulo="Capa"
-              textoSemCor="Sem capa"
-              aria-label="Capa do cartão no Kanban"
-              ajuda="A capa aparece no topo do cartão, no Kanban."
-            />
-          ) : (
-            capa && <EtiquetaDaCor cor={capa}>Capa: {capa.nome}</EtiquetaDaCor>
-          )}
-          {entity && item.title && <span className="text-fs-3 text-fg-muted">{entity.name}</span>}
-          {entity && (
-            <Button
-              href={enderecoDe(item.entityType === "COMPANY" ? "empresa" : "pessoa", entity)}
-              variant="secondary"
-              size="xs"
-            >
-              Ver ficha completa <ArrowRight size={11} />
-            </Button>
-          )}
-          {/* O cartão nasceu de uma solicitação do cliente (09/11/2026): o
-              caminho até ela, com a situação, ao lado da ficha da empresa. */}
-          {solicitacao &&
-            (abreASolicitacao ? (
-              <Button href={endereco("solicitacao", solicitacao.number)} variant="secondary" size="xs">
-                <Inbox size={11} aria-hidden /> Solicitação nº {solicitacao.number}
+          {/* "Ver ficha completa" era link azul (30/09): botão não é link. O nome
+              da empresa/pessoa segue ao lado quando a tarefa tem título próprio. */}
+          {/* O número e a capa foram para a barra do topo (02/12/2026,
+              melhoria-952); quem só vê lê o nome da capa aqui. */}
+          <div className="flex flex-wrap items-center gap-2 mt-1">
+            {!canAct && capa && <EtiquetaDaCor cor={capa}>Capa: {capa.nome}</EtiquetaDaCor>}
+            {entity && item.title && <span className="text-fs-3 text-fg-muted">{entity.name}</span>}
+            {entity && (
+              <Button
+                href={enderecoDe(item.entityType === "COMPANY" ? "empresa" : "pessoa", entity)}
+                variant="secondary"
+                size="xs"
+              >
+                Ver ficha completa <ArrowRight size={11} />
               </Button>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-fs-2 text-fg-muted">
-                <Inbox size={11} aria-hidden /> Solicitação nº {solicitacao.number}
-              </span>
-            ))}
-          {solicitacao && <SeloDaSolicitacao status={solicitacao.status} lado="EQUIPE" />}
-          {/* O cartão que o processo abriu (27/11/2026, funcionalidade-844):
-              o selo de origem e o caminho até o processo. */}
-          {processo && <SeloAutomatico processo={processo.number} />}
-          {processo && hrefDoProcesso && (
-            <Button href={hrefDoProcesso} variant="secondary" size="xs">
-              <Briefcase size={11} aria-hidden /> Abrir processo
-            </Button>
-          )}
-        </div>
-        {processo && (
-          <p className="mt-1.5 text-fs-2 text-fg-muted">
-            A coluna, o responsável, a prioridade e o prazo vêm do Processo nº {processo.number}: para mudar, registre no processo.
-            Comentário, etiqueta, anexo, checklist e capa ficam livres aqui.
-          </p>
-        )}
-        {solicitacao && (
-          <p className="mt-1.5 text-fs-2 text-fg-muted">
-            {emAberto(solicitacao.status)
-              ? "A coluna deste cartão segue a situação da solicitação. Pôr na coluna concluída conclui a solicitação e avisa o cliente."
-              : "A solicitação está encerrada, e o cartão fica na coluna concluída. Para reabrir o cartão, reabra a solicitação."}
-          </p>
-        )}
-      </div>
-
-      <CompletionBanner
-        // Reabrir o cartão de processo é retomar o processo (27/11/2026).
-        canAct={canAct && !processo}
-        isCompleted={isCompleted}
-        completedByLabel={
-          isCompleted && lastCompletion
-            ? `Concluída em ${formatInstantDate(lastCompletion.createdAt)} por ${lastCompletion.user.name}`
-            : isCompleted
-              ? "Atividade concluída"
-              : null
-        }
-        reabrirAction={reabrirAction}
-      />
-
-      <div
-        // Coluna de comentários de 380px → 420px: a barra de rolagem do feed
-        // encostava no texto das mensagens e no campo de comentário.
-        className={`grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-4 items-stretch ${
-          isModal ? "flex-1 min-h-0 lg:[grid-template-rows:minmax(0,1fr)]" : ""
-        }`}
-      >
-        <div className={`flex flex-col gap-4 min-w-0 ${isModal ? "lg:overflow-y-auto lg:min-h-0" : ""}`}>
-          <TaskFieldsPanel
-            canAct={canAct}
-            itemId={itemId}
-            stages={pipeline.stages.map((s) => ({ id: s.id, name: s.name, type: s.type }))}
-            currentStageId={item.stageId}
-            moveAction={moverItem}
-            isCompleted={isCompleted}
-            concluirAction={concluirAction}
-            subatividadesAbertas={abaixoDoItem.filter((s) => !concluida(s)).length}
-            nomeDaTarefa={title}
-            dueDate={item.dueDate ? item.dueDate.toISOString() : null}
-            startDate={item.startDate ? item.startDate.toISOString() : null}
-            recurring={item.recurring}
-            recurrenceFrequency={item.recurrenceFrequency}
-            priority={item.priority}
-            datesAction={datesAction}
-            estimateMinutes={item.estimateMinutes}
-            estimateAction={estimateAction}
-            activeTimer={item.activeTimerUserId && item.activeTimerStartedAt ? {
-              userId: item.activeTimerUserId,
-              userName: activeTimerUser?.name ?? "Alguém",
-              startedAt: item.activeTimerStartedAt.toISOString(),
-            } : null}
-            currentUserId={ctx.userId}
-            startTimerAction={startTimerAction}
-            stopTimerAction={stopTimerAction}
-            allTags={sectorTags}
-            selectedTagIds={item.tags.map((t) => t.tagId)}
-            tagToggleAction={tagToggleAction}
-            allUsers={sectorUsers}
-            selectedUserIds={item.assignees.map((a) => a.userId)}
-            assigneeToggleAction={assigneeToggleAction}
-            selectedWatcherIds={item.watchers.map((w) => w.userId)}
-            watcherToggleAction={watcherToggleAction}
-            doProcesso={processo ? { href: hrefDoProcesso, prazo: processo.dueAt ? processo.dueAt.toISOString() : null } : null}
-          />
-
-          <DescriptionEditor canAct={canAct} description={item.description} action={descricaoAction} />
-
-          {/* Os atalhos para o que se acrescenta à tarefa (05/11/2026, como no
-              ClickUp): abrem a seção certa, que começa fechada. */}
-          {canAct && (
-            <AtalhosDoDetalhe
-              atalhos={[
-                ...(aceitaSubatividade(profundidade) ? (["subatividades"] as AtalhoDoDetalhe[]) : []),
-                "relacionadas",
-                "checklist",
-                "anexos",
-              ]}
-            />
-          )}
-
-          {/* Rodapé do detalhamento — as seções em blocos recolhíveis, que
-              começam fechados com o resumo na linha (15/10/2026). Cada uma só
-              aparece se tiver conteúdo ou se o usuário puder criar algo ali. */}
-          <div className="flex flex-col gap-2">
-            {/* Em qualquer nível (06/11/2026; era só na atividade de cima). No
-                último nível, sem filhas, a seção fica para dizer o porquê. */}
-            {(filhas.length > 0 || canAct) && (
-              <DetailSection
-                id="secao-subatividades"
-                title="Subatividades"
-                summary={
-                  filhas.length > 0
-                    ? `${filhas.filter(concluida).length}/${filhas.length}`
-                    : undefined
-                }
-              >
-                <SubtasksSection
-                  canAct={canAct}
-                  canDelete={canDelete}
-                  basePath={basePath}
-                  pipelineId={id}
-                  noLimite={!aceitaSubatividade(profundidade)}
-                  subtasks={filhas.map((s) => {
-                    const netas = contarFilhas(s, concluida);
-                    const abaixo = descendentes(s);
-                    return {
-                      id: s.id,
-                      number: s.number,
-                      title: s.title ?? "(sem título)",
-                      stageName: s.stage.name,
-                      stageColor: s.stage.color,
-                      isTerminal: s.stage.isTerminal,
-                      stageType: s.stage.type,
-                      filhasConcluidas: netas.concluidas,
-                      filhasTotal: netas.total,
-                      abaixo: abaixo.length,
-                      abertasAbaixo: abaixo.filter((n) => !concluida(n)).length,
-                    };
-                  })}
-                  createAction={createSubtaskAction}
-                  deleteAction={deleteSubtaskAction}
-                  concluirAction={concluirTarefa}
-                  reabrirAction={reabrirTarefa}
-                />
-              </DetailSection>
             )}
-
-            {(relatedItems.length > 0 || canAct) && (
-              <DetailSection
-                id="secao-relacionadas"
-                title="Atividades relacionadas"
-                summary={relatedItems.length > 0 ? relatedItems.length : undefined}
-              >
-                <LinkedItemsSection
-                  canAct={canAct}
-                  basePath={basePath}
-                  links={relatedItems.map((r) => ({ id: r.id, number: r.number, name: nameFor(r) }))}
-                  candidates={taskCandidates}
-                  createAction={createLinkAction}
-                  deleteAction={deleteLinkAction}
-                />
-              </DetailSection>
-            )}
-
-            {(checklistItems.length > 0 || canAct) && (
-              <DetailSection
-                id="secao-checklist"
-                title="Checklist"
-                summary={
-                  checklistItems.length > 0
-                    ? `${checklistItems.filter((c) => c.done).length}/${checklistItems.length}`
-                    : undefined
-                }
-              >
-                <ChecklistSection
-                  canAct={canAct}
-                  canDelete={canDelete}
-                  items={checklistItems.map((c) => ({ id: c.id, text: c.text, done: c.done }))}
-                  createAction={createChecklistAction}
-                  toggleAction={toggleChecklistAction}
-                  editAction={editChecklistAction}
-                  deleteAction={deleteChecklistAction}
-                  reorderAction={reorderChecklistAction}
-                />
-              </DetailSection>
-            )}
-
-            {(documents.length > 0 || canAct) && (
-              <DetailSection id="secao-anexos" title="Anexos" summary={documents.length > 0 ? documents.length : undefined}>
-                <TaskAttachmentsSection
-                  entityId={itemId}
-                  canUpload={canAct}
-                  documents={documents.map((d) => ({
-                    id: d.id,
-                    fileName: d.fileName,
-                    category: d.category,
-                    sensitive: d.sensitive,
-                    uploadedByName: d.uploadedBy.name,
-                    uploadedByPhotoUrl: d.uploadedBy.photoUrl,
-                    createdAtLabel: formatInstantDate(d.createdAt),
-                    expiresAtLabel: d.expiresAt ? formatCalendarDate(d.expiresAt) : null,
-                    expired: d.expiresAt != null && d.expiresAt < new Date(),
-                  }))}
-                />
-              </DetailSection>
-            )}
-
-            {timeEntries.length > 0 && (
-              <DetailSection
-                title="Horas apontadas"
-                summary={duracaoDoLancamento(timeEntries.reduce((s, t) => s + t.minutes, 0))}
-              >
-                <ListaDeHoras
-                  linhas={timeEntries.map((t) => ({
-                    id: t.id,
-                    quem: t.user.name,
-                    minutos: t.minutes,
-                    dia: formatInstantDate(t.loggedOn),
-                    diaDoCampo: campoDaData(t.loggedOn),
-                    nota: t.note,
-                    podeEditar: canAct && (t.userId === ctx.userId || canManage),
-                    podeExcluir: canDelete,
-                  }))}
-                  editar={editTimeEntryAction}
-                  excluir={deleteTimeEntryAction}
-                />
-              </DetailSection>
+            {/* O cartão nasceu de uma solicitação do cliente (09/11/2026): o
+                caminho até ela, com a situação, ao lado da ficha da empresa. */}
+            {solicitacao &&
+              (abreASolicitacao ? (
+                <Button href={endereco("solicitacao", solicitacao.number)} variant="secondary" size="xs">
+                  <Inbox size={11} aria-hidden /> Solicitação nº {solicitacao.number}
+                </Button>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-fs-2 text-fg-muted">
+                  <Inbox size={11} aria-hidden /> Solicitação nº {solicitacao.number}
+                </span>
+              ))}
+            {solicitacao && <SeloDaSolicitacao status={solicitacao.status} lado="EQUIPE" />}
+            {/* O cartão que o processo abriu (27/11/2026, funcionalidade-844):
+                o selo de origem e o caminho até o processo. */}
+            {processo && <SeloAutomatico processo={processo.number} />}
+            {processo && hrefDoProcesso && (
+              <Button href={hrefDoProcesso} variant="secondary" size="xs">
+                <Briefcase size={11} aria-hidden /> Abrir processo
+              </Button>
             )}
           </div>
+          {processo && (
+            <p className="mt-1.5 text-fs-2 text-fg-muted">
+              A coluna, o responsável, a prioridade e o prazo vêm do Processo nº {processo.number}: para mudar, registre no processo.
+              Comentário, etiqueta, anexo, checklist e capa ficam livres aqui.
+            </p>
+          )}
+          {solicitacao && (
+            <p className="mt-1.5 text-fs-2 text-fg-muted">
+              {emAberto(solicitacao.status)
+                ? "A coluna deste cartão segue a situação da solicitação. Pôr na coluna concluída conclui a solicitação e avisa o cliente."
+                : "A solicitação está encerrada, e o cartão fica na coluna concluída. Para reabrir o cartão, reabra a solicitação."}
+            </p>
+          )}
         </div>
-        <ActivityFeed
-          items={feedItems}
-          canAct={podeComentar}
-          mentionUsers={mentionUsers}
-          pipelineItemId={itemId}
-          taskCandidates={taskCandidates}
-          addNoteAction={addNoteAction}
-          editAction={editNoteAction}
-          deleteAction={deleteNoteAction}
+
+        <CompletionBanner
+          isCompleted={isCompleted}
+          completedByLabel={
+            isCompleted && lastCompletion
+              ? `Concluída em ${formatInstantDate(lastCompletion.createdAt)} por ${lastCompletion.user.name}`
+              : isCompleted
+                ? "Atividade concluída"
+                : null
+          }
         />
+
+        <div
+          // Coluna de comentários de 380px → 420px: a barra de rolagem do feed
+          // encostava no texto das mensagens e no campo de comentário.
+          className={`grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-4 items-stretch ${
+            isModal ? "flex-1 min-h-0 lg:[grid-template-rows:minmax(0,1fr)]" : ""
+          }`}
+        >
+          <div className={`flex flex-col gap-4 min-w-0 ${isModal ? "lg:overflow-y-auto lg:min-h-0" : ""}`}>
+            {/* As seções recolhem (02/12/2026, melhoria-988, CHA-23 do Societário):
+                com conteúdo abrem abertas, como no Trello; vazias abrem fechadas,
+                com o "+ Adicionar" na linha; o navegador lembra, por tarefa. A
+                `key` zera a escolha ao trocar de tarefa no mesmo modal. */}
+            <div key={itemId} className="flex flex-col gap-2">
+              <DetailSection
+                itemId={itemId}
+                secao="campos"
+                title="Campos"
+                temConteudo
+                summary={[currentStage?.name, item.dueDate ? `prazo ${formatCalendarDate(item.dueDate)}` : null].filter(Boolean).join(" · ")}
+              >
+                <TaskFieldsPanel
+                  canAct={canAct}
+                  itemId={itemId}
+                  stages={pipeline.stages.map((s) => ({ id: s.id, name: s.name, type: s.type }))}
+                  currentStageId={item.stageId}
+                  moveAction={moverItem}
+                  dueDate={item.dueDate ? item.dueDate.toISOString() : null}
+                  startDate={item.startDate ? item.startDate.toISOString() : null}
+                  recurring={item.recurring}
+                  recurrenceFrequency={item.recurrenceFrequency}
+                  priority={item.priority}
+                  datesAction={datesAction}
+                  estimateMinutes={item.estimateMinutes}
+                  estimateAction={estimateAction}
+                  activeTimer={item.activeTimerUserId && item.activeTimerStartedAt ? {
+                    userId: item.activeTimerUserId,
+                    userName: activeTimerUser?.name ?? "Alguém",
+                    startedAt: item.activeTimerStartedAt.toISOString(),
+                  } : null}
+                  currentUserId={ctx.userId}
+                  startTimerAction={startTimerAction}
+                  stopTimerAction={stopTimerAction}
+                  allTags={sectorTags}
+                  selectedTagIds={item.tags.map((t) => t.tagId)}
+                  tagToggleAction={tagToggleAction}
+                  allUsers={sectorUsers}
+                  selectedUserIds={item.assignees.map((a) => a.userId)}
+                  assigneeToggleAction={assigneeToggleAction}
+                  selectedWatcherIds={item.watchers.map((w) => w.userId)}
+                  watcherToggleAction={watcherToggleAction}
+                  doProcesso={processo ? { href: hrefDoProcesso, prazo: processo.dueAt ? processo.dueAt.toISOString() : null } : null}
+                />
+              </DetailSection>
+
+              {(item.description || canAct) && (
+                <DetailSection itemId={itemId} secao="descricao" title="Descrição" temConteudo={!!item.description} podeAdicionar={canAct}>
+                  <DescriptionEditor canAct={canAct} description={item.description} action={descricaoAction} embutido />
+                </DetailSection>
+              )}
+
+              {/* Em qualquer nível (06/11/2026; era só na atividade de cima). No
+                  último nível, sem filhas, a seção fica para dizer o porquê. */}
+              {(filhas.length > 0 || canAct) && (
+                <DetailSection
+                  itemId={itemId}
+                  secao="subatividades"
+                  title="Subatividades"
+                  temConteudo={filhas.length > 0}
+                  podeAdicionar={canAct && aceitaSubatividade(profundidade)}
+                  summary={
+                    filhas.length > 0
+                      ? `${filhas.filter(concluida).length}/${filhas.length}`
+                      : undefined
+                  }
+                >
+                  <SubtasksSection
+                    canAct={canAct}
+                    canDelete={canDelete}
+                    basePath={basePath}
+                    pipelineId={id}
+                    noLimite={!aceitaSubatividade(profundidade)}
+                    subtasks={filhas.map((s) => {
+                      const netas = contarFilhas(s, concluida);
+                      const abaixo = descendentes(s);
+                      return {
+                        id: s.id,
+                        number: s.number,
+                        title: s.title ?? "(sem título)",
+                        stageName: s.stage.name,
+                        stageColor: s.stage.color,
+                        isTerminal: s.stage.isTerminal,
+                        stageType: s.stage.type,
+                        filhasConcluidas: netas.concluidas,
+                        filhasTotal: netas.total,
+                        abaixo: abaixo.length,
+                        abertasAbaixo: abaixo.filter((n) => !concluida(n)).length,
+                      };
+                    })}
+                    createAction={createSubtaskAction}
+                    deleteAction={deleteSubtaskAction}
+                    concluirAction={concluirTarefa}
+                    reabrirAction={reabrirTarefa}
+                  />
+                </DetailSection>
+              )}
+
+              {(relatedItems.length > 0 || canAct) && (
+                <DetailSection
+                  itemId={itemId}
+                  secao="relacionadas"
+                  title="Atividades relacionadas"
+                  temConteudo={relatedItems.length > 0}
+                  podeAdicionar={canAct}
+                  summary={relatedItems.length > 0 ? relatedItems.length : undefined}
+                >
+                  <LinkedItemsSection
+                    canAct={canAct}
+                    basePath={basePath}
+                    links={relatedItems.map((r) => ({ id: r.id, number: r.number, name: nameFor(r) }))}
+                    candidates={taskCandidates}
+                    createAction={createLinkAction}
+                    deleteAction={deleteLinkAction}
+                  />
+                </DetailSection>
+              )}
+
+              {(checklistItems.length > 0 || canAct) && (
+                <DetailSection
+                  itemId={itemId}
+                  secao="checklist"
+                  title="Checklist"
+                  temConteudo={checklistItems.length > 0}
+                  podeAdicionar={canAct}
+                  summary={
+                    checklistItems.length > 0
+                      ? `${checklistItems.filter((c) => c.done).length}/${checklistItems.length}`
+                      : undefined
+                  }
+                >
+                  <ChecklistSection
+                    canAct={canAct}
+                    canDelete={canDelete}
+                    items={checklistItems.map((c) => ({ id: c.id, text: c.text, done: c.done }))}
+                    createAction={createChecklistAction}
+                    toggleAction={toggleChecklistAction}
+                    editAction={editChecklistAction}
+                    deleteAction={deleteChecklistAction}
+                    reorderAction={reorderChecklistAction}
+                  />
+                </DetailSection>
+              )}
+
+              {(documents.length > 0 || canAct) && (
+                <DetailSection
+                  itemId={itemId}
+                  secao="anexos"
+                  title="Anexos"
+                  temConteudo={documents.length > 0}
+                  podeAdicionar={canAct}
+                  summary={documents.length > 0 ? documents.length : undefined}
+                >
+                  <TaskAttachmentsSection
+                    entityId={itemId}
+                    canUpload={canAct}
+                    documents={documents.map((d) => ({
+                      id: d.id,
+                      fileName: d.fileName,
+                      category: d.category,
+                      sensitive: d.sensitive,
+                      uploadedByName: d.uploadedBy.name,
+                      uploadedByPhotoUrl: d.uploadedBy.photoUrl,
+                      createdAtLabel: formatInstantDate(d.createdAt),
+                      expiresAtLabel: d.expiresAt ? formatCalendarDate(d.expiresAt) : null,
+                      expired: d.expiresAt != null && d.expiresAt < new Date(),
+                    }))}
+                  />
+                </DetailSection>
+              )}
+
+              {timeEntries.length > 0 && (
+                <DetailSection
+                  itemId={itemId}
+                  secao="horas"
+                  title="Horas apontadas"
+                  temConteudo
+                  summary={duracaoDoLancamento(timeEntries.reduce((s, t) => s + t.minutes, 0))}
+                >
+                  <ListaDeHoras
+                    linhas={timeEntries.map((t) => ({
+                      id: t.id,
+                      quem: t.user.name,
+                      minutos: t.minutes,
+                      dia: formatInstantDate(t.loggedOn),
+                      diaDoCampo: campoDaData(t.loggedOn),
+                      nota: t.note,
+                      podeEditar: canAct && (t.userId === ctx.userId || canManage),
+                      podeExcluir: canDelete,
+                    }))}
+                    editar={editTimeEntryAction}
+                    excluir={deleteTimeEntryAction}
+                  />
+                </DetailSection>
+              )}
+            </div>
+          </div>
+          <ActivityFeed
+            items={feedItems}
+            canAct={podeComentar}
+            mentionUsers={mentionUsers}
+            pipelineItemId={itemId}
+            taskCandidates={taskCandidates}
+            addNoteAction={addNoteAction}
+            editAction={editNoteAction}
+            deleteAction={deleteNoteAction}
+          />
+        </div>
       </div>
     </div>
   );

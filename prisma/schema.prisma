@@ -2028,6 +2028,10 @@ model Sector {
   /// Configurações › Setores. Nulo = ligado, o de antes da chave; só vale nos
   /// setores cujas telas seguem o foco (`setoresDoFoco`, hoje o BPO).
   companyFocus Boolean?
+  /// A visão em que os quadros do setor abrem (02/12/2026, melhoria-953):
+  /// "LIST" ou "KANBAN", escolhida por quem coordena no Quadro de tarefas.
+  /// Nulo = Lista, a de antes da escolha.
+  boardView String? @db.VarChar(10)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

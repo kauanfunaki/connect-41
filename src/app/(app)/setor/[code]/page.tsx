@@ -23,6 +23,9 @@ import { boardPath } from "@/lib/kanbanPaths";
 import { poderesNoEspaco, ROTULO_DA_PERMISSAO } from "@/lib/kanban/permissaoDoEspaco";
 import { separarAutomaticos } from "@/lib/kanban/aberturaAutomatica";
 import { SeloAutomatico } from "@/components/kanban/SeloAutomatico";
+import { VisaoDosQuadros } from "@/components/kanban/VisaoDosQuadros";
+import { visaoDoSetor } from "@/lib/kanban/visaoDoQuadro";
+import { salvarVisaoDosQuadros } from "./actions";
 
 /** Quantas listas o cartão do espaço mostra pelo nome antes do "+N". */
 const LISTAS_NO_CARTAO = 4;
@@ -81,6 +84,10 @@ export default async function EspacosDoSetorPage({ params }: { params: Promise<{
   const podeCriar = canManageSector(ctx, code);
   const comPoderes = spaces.map((s) => ({ ...s, poderes: poderesNoEspaco(ctx, { sectorCode: code, defaultPermission: s.defaultPermission }) }));
   const { automaticos, daEquipe } = separarAutomaticos(comPoderes);
+  // A visão dos quadros do setor (02/12/2026, melhoria-953): só quem coordena escolhe.
+  const visao = podeCriar
+    ? visaoDoSetor((await prisma.sector.findUnique({ where: { tenantId_code: { tenantId: ctx.tenantId, code } }, select: { boardView: true } }))?.boardView)
+    : null;
 
   return (
     <PageContainer>
@@ -107,6 +114,9 @@ export default async function EspacosDoSetorPage({ params }: { params: Promise<{
               criarLista={criarListaNoLocalEscolhido}
               criarPasta={criarPastaNoEspacoEscolhido}
             />
+            {/* Lista ou Kanban para todos os quadros do setor (02/12/2026,
+                melhoria-953): o botão de troca saiu de dentro do quadro. */}
+            {visao && <VisaoDosQuadros visao={visao} salvar={salvarVisaoDosQuadros.bind(null, code)} />}
             {/* De onde as tarefas do setor nascem sozinhas (27/11/2026,
                 funcionalidade-872): quem coordena o setor vê e configura. */}
             {podeCriar && (
