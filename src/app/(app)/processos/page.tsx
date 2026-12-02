@@ -248,7 +248,7 @@ export default async function ProcessosPage({
               compact
               name="q"
               defaultValue={busca}
-              placeholder="Buscar por empresa, tipo, título ou responsável…"
+              placeholder="Empresa, tipo ou responsável…"
               aria-label="Buscar processo"
               className="w-80 max-w-full"
             />

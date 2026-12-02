@@ -143,7 +143,7 @@ function BuscaDaAuditoria() {
       compact
       value={valor}
       onChange={(e) => setValor(e.target.value)}
-      placeholder="Buscar por empresa, pessoa, ação ou nome do cadastro"
+      placeholder="Empresa, pessoa, ação ou cadastro"
       aria-label="Buscar na auditoria"
     />
   );

@@ -6,7 +6,9 @@ import { getPrisma } from "@/lib/prisma";
 import { enderecoDe, segmentoDaTarefa } from "@/lib/enderecoCurto";
 import { boardPath } from "@/lib/kanbanPaths";
 import { nomeExibicao } from "@/lib/companyName";
-import { lerDiretoria, textoDoComentario, type AvisoDoResumo } from "./paraDiretoria";
+import { saoPauloParts } from "@/lib/agenda";
+import { sendResumoDaDiretoriaEmail } from "@/lib/email/sendMail";
+import { diaDoResumo, ehHoraDoResumo, lerDiretoria, montarResumoDaDiretoria, textoDoComentario, type AvisoDoResumo } from "./paraDiretoria";
 
 export type AvisoNaTela = AvisoDoResumo & {
   id: string;
@@ -75,4 +77,55 @@ export async function diretoriaDoResumo(tenantId: string): Promise<{ id: string;
   const ids = lerDiretoria(config?.diretoriaIds);
   if (ids.length === 0) return [];
   return prisma.user.findMany({ where: { tenantId, active: true, id: { in: ids } }, orderBy: { name: "asc" }, select: { id: true, name: true } });
+}
+
+/** Até quantos dias para trás um comentário marcado ainda entra no resumo. */
+export const DIAS_DO_RESUMO = 30;
+
+/**
+ * O envio do resumo (02/12/2026, funcionalidade-989), na passada do agendador
+ * dos alertas (a cada 15 minutos): em dia útil, a partir das 17h de Brasília,
+ * um e-mail por pessoa de "Quem recebe", com os comentários marcados que ainda
+ * não entraram num resumo. Devolve quantos comentários saíram (0 quando não era
+ * hora, não havia o que mandar ou o envio falhou).
+ *
+ * Como o e-mail de vencimentos do Societário: a trava do dia
+ * (`DIRETORIA_RESUMO:DIA:<dia>`) impede dois resumos no mesmo dia; o comentário
+ * só fica marcado como resumido depois que o e-mail saiu para ao menos um sócio.
+ * Com o SMTP fora do ar, a trava é solta e a passada seguinte tenta de novo.
+ */
+export async function enviarResumoDaDiretoria(tenantId: string, today: Date, agora: Date = new Date()): Promise<number> {
+  const { hour, dateKey: hoje } = saoPauloParts(agora);
+  if (!ehHoraDoResumo(hoje, hour)) return 0;
+  const diretoria = await diretoriaDoResumo(tenantId);
+  if (diretoria.length === 0) return 0;
+
+  const prisma = getPrisma();
+  const trava = `DIRETORIA_RESUMO:DIA:${hoje}`;
+  if (await prisma.alertDispatch.findFirst({ where: { tenantId, alertKey: trava }, select: { id: true } })) return 0;
+  try {
+    await prisma.alertDispatch.create({ data: { tenantId, alertKey: trava, sentOn: today } });
+  } catch {
+    return 0; // outra passada pegou a trava
+  }
+  const soltar = () => prisma.alertDispatch.deleteMany({ where: { tenantId, alertKey: trava } });
+
+  try {
+    const pendentes = await avisosParaDiretoria(tenantId, { dias: DIAS_DO_RESUMO, soPendentes: true });
+    const resumo = montarResumoDaDiretoria(pendentes, diaDoResumo(hoje), process.env.APP_PUBLIC_URL ?? "");
+    if (!resumo) return 0;
+    const emails = await prisma.user.findMany({ where: { tenantId, id: { in: diretoria.map((p) => p.id) } }, select: { email: true } });
+    const para = [...new Set(emails.map((u) => u.email.trim()).filter(Boolean))];
+    if (para.length === 0) return 0;
+    const r = await sendResumoDaDiretoriaEmail({ tenantId, para, assunto: resumo.assunto, corpoHtml: resumo.html });
+    if (r.enviados === 0) {
+      await soltar();
+      return 0;
+    }
+    await prisma.avisoParaDiretoria.updateMany({ where: { tenantId, id: { in: pendentes.map((a) => a.id) }, resumidoEm: null }, data: { resumidoEm: agora } });
+    return pendentes.length;
+  } catch (err) {
+    await soltar();
+    throw err;
+  }
 }

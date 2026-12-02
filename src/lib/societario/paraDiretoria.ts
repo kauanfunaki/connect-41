@@ -4,8 +4,9 @@
 // comentários marcados entram num resumo único por dia útil, por sócio, e numa
 // visão "Para a diretoria" na Gestão. Sem assinatura por processo.
 //
-// O canal do resumo (e-mail ou WhatsApp) ainda está com a Ana e os sócios: esta
-// regra monta o resumo; o envio se liga quando o canal for decidido.
+// O canal (02/12/2026, decisão do Kauan): e-mail, pelo SMTP do escritório, uma
+// vez por dia útil no fim da tarde, para quem está em "Quem recebe". O envio
+// mora em paraDiretoriaServidor.ts (`enviarResumoDaDiretoria`).
 //
 // Regra pura, sem banco.
 
@@ -50,6 +51,20 @@ export function lerDiretoria(v: unknown): string[] {
 export function ehDiaUtil(dia: Date): boolean {
   const d = dia.getUTCDay();
   return d >= 1 && d <= 5;
+}
+
+/** Hora de Brasília a partir da qual o resumo do dia sai: o fim da tarde. */
+export const HORA_DO_RESUMO = 17;
+
+/** É hora do resumo: dia útil (pelo dia de Brasília, "2026-12-02") e a partir das 17h. */
+export function ehHoraDoResumo(dateKey: string, hora: number): boolean {
+  return hora >= HORA_DO_RESUMO && ehDiaUtil(new Date(`${dateKey}T12:00:00Z`));
+}
+
+/** O dia do assunto do e-mail, "02/12/2026", a partir de "2026-12-02". */
+export function diaDoResumo(dateKey: string): string {
+  const [ano, mes, dia] = dateKey.split("-");
+  return `${dia}/${mes}/${ano}`;
 }
 
 function escapar(s: string): string {

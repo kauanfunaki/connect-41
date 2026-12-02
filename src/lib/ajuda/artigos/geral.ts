@@ -848,8 +848,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         passos: [
           "Na aba “Para a diretoria”, veja os comentários dos cartões de processo marcados “Avisar a diretoria”, por processo, nos últimos 30 dias. “Novo” é o que ainda não entrou num resumo.",
           "Clique em “Abrir” para ir ao processo, ou em “Ver no cartão” para ler o comentário no Quadro.",
-          "Em “Prévia do resumo de hoje”, veja a mensagem que os sócios receberiam com o que é novo.",
-          "O administrador escolhe em “Quem recebe” as pessoas que recebem o resumo do dia.",
+          "Em “Prévia do resumo de hoje”, veja a mensagem que os sócios recebem com o que é novo.",
+          "O administrador escolhe em “Quem recebe” as pessoas que recebem o resumo do dia. O resumo sai por e-mail em dia útil, a partir das 17h, pelo e-mail do escritório; dia sem comentário marcado não manda nada.",
         ],
       },
     ],

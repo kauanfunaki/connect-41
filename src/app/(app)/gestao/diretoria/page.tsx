@@ -14,6 +14,8 @@ import { getPrisma } from "@/lib/prisma";
 import { formatInstantDate, formatInstantDateTime } from "@/lib/format";
 import { agruparPorProcesso, montarResumoDaDiretoria } from "@/lib/societario/paraDiretoria";
 import { avisosParaDiretoria, diretoriaDoResumo } from "@/lib/societario/paraDiretoriaServidor";
+import { HORA_DO_RESUMO } from "@/lib/societario/paraDiretoria";
+import { temSmtpConfigurado } from "@/lib/email/sendMail";
 import { salvarDiretoriaDoResumo } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -28,8 +30,8 @@ const DIAS_NA_VISAO = 30;
  * precisam saber, sem receber tudo. Embaixo, a prévia do resumo do dia, com o
  * que ainda não entrou em resumo, e quem recebe.
  *
- * O envio do resumo ainda não está ligado: o canal (e-mail ou WhatsApp) está
- * com a Ana e os sócios.
+ * O resumo sai por e-mail (02/12/2026, decisão do Kauan): em dia útil, a partir
+ * das 17h, pelo SMTP do escritório (`enviarResumoDaDiretoria`, no agendador).
  */
 export default async function ParaDiretoriaPage() {
   const g = await contextoDaGestao();
@@ -37,12 +39,13 @@ export default async function ParaDiretoriaPage() {
   const { ctx } = g;
   const admin = isFullWrite(ctx.role);
 
-  const [avisos, diretoria, pessoas] = await Promise.all([
+  const [avisos, diretoria, pessoas, comSmtp] = await Promise.all([
     avisosParaDiretoria(ctx.tenantId, { dias: DIAS_NA_VISAO }),
     diretoriaDoResumo(ctx.tenantId),
     admin
       ? getPrisma().user.findMany({ where: { tenantId: ctx.tenantId, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } })
       : Promise.resolve([]),
+    temSmtpConfigurado(ctx.tenantId),
   ]);
   const grupos = agruparPorProcesso(avisos).reverse();
   const pendentes = avisos.filter((a) => !a.resumidoEm);
@@ -108,9 +111,24 @@ export default async function ParaDiretoriaPage() {
         resumo={resumo ? `${resumo.avisos} ${resumo.avisos === 1 ? "comentário" : "comentários"} em ${resumo.processos} ${resumo.processos === 1 ? "processo" : "processos"}` : "Nada novo"}
         className="bg-surface"
       >
-        <Aviso className="mb-3">
-          O envio ainda não está ligado: o canal (e-mail ou WhatsApp) está sendo combinado com os sócios. Esta é a mensagem que eles receberiam.
-        </Aviso>
+        {comSmtp ? (
+          <Aviso className="mb-3">
+            O resumo sai por e-mail em dia útil, a partir das {HORA_DO_RESUMO}h, para quem recebe, com o que ainda não entrou num resumo. Esta é a mensagem de hoje.
+          </Aviso>
+        ) : (
+          <Aviso tom="atencao" className="mb-3">
+            O resumo sai pelo e-mail do escritório, que ainda não está configurado: sem ele, nada é enviado.{admin ? (
+              <>
+                {" "}
+                <Link href="/admin/integracoes?integracao=smtp" className="font-medium underline">
+                  Configurar o e-mail de envio
+                </Link>
+              </>
+            ) : (
+              " Peça ao administrador para configurar."
+            )}
+          </Aviso>
+        )}
         {resumo ? (
           <div className="rounded-md border border-border bg-surface-hover p-3">
             <p className="mb-2 text-fs-3 font-semibold text-fg">{resumo.assunto}</p>

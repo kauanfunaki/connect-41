@@ -234,7 +234,7 @@ export function CentralDeAjuda({
         <p className="mt-1.5 text-body text-fg-muted max-w-[60ch]">{introducao}</p>
         <div className="mt-5 max-w-xl">
           {/* A caixa de busca do Connect, com o "limpar" próprio (15/10/2026). */}
-          <CampoDeBusca
+          <CampoDeBusca compact={false}
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder={exemploDeBusca}

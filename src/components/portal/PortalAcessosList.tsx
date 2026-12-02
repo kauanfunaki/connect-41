@@ -498,7 +498,7 @@ export function PortalAcessosList({ acessos: todos, empresas, editarAction, pode
                 compact
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                placeholder="Buscar por nome, e-mail ou empresa"
+                placeholder="Nome, e-mail ou empresa"
                 aria-label="Buscar acessos"
                 className="w-72 max-w-full"
               />
