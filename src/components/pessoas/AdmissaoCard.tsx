@@ -90,7 +90,7 @@ export function AdmissaoCard({ personId, initialLink, canManage, urlPublica }: P
       {!link && (
         <>
           <p className="text-ui text-fg-muted mb-3">
-            Gere um link para o colaborador preencher os próprios dados e enviar os documentos — sem digitação manual.
+            Gere um link para o colaborador preencher os próprios dados e enviar os documentos.
           </p>
           {canManage && (
             <Button

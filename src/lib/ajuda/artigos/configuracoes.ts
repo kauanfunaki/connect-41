@@ -79,6 +79,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
     dicas: [
       // Modelo de pastas e pasta de rede foram para o artigo dos Arquivos em
       // 02/12/2026 (MEL-945), junto com a tela.
+      "Pedido por link público: quem ainda não é cliente preenche um formulário sem login, e o pedido chega ao setor como solicitação do assunto, numa empresa prospecto com o nome que a pessoa der.",
       "Feriados: os nacionais entram sozinhos todo ano. Cadastre os estaduais, municipais, pontes e recessos do escritório.",
       "Permissões › Dados sensíveis: sem concessão explícita, ninguém vê salário, dados bancários, dados médicos e documentos pessoais — nem o administrador. Toda mudança fica na auditoria. O Super Admin (o suporte do Connect) sempre tem acesso e não aparece na matriz.",
       "Plano de contas: é o plano padrão que toda empresa herda, e é o que classifica o lançamento gerado a partir de um documento fiscal. Cada empresa ajusta o dela — categoria própria, o que não usa escondido, outra linha da DRE — em Fornecedores e sacados › Plano de contas.",

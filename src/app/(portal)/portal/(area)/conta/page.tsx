@@ -121,7 +121,7 @@ export default async function MinhaContaDoPortalPage() {
       <section aria-labelledby="conta-avisos" className="mb-8 max-w-3xl">
         <TituloDeSecao id="conta-avisos">Avisos</TituloDeSecao>
         <p className="mb-3 text-helper text-fg-muted">
-          O aviso por e-mail chega sempre que a equipe precisar de você. Neste aparelho, você também pode receber um aviso na tela.
+          O aviso por e-mail chega sempre que a equipe precisar de você.
         </p>
         <PushNotificationToggle
           publicKey={getVapidPublicKey()}

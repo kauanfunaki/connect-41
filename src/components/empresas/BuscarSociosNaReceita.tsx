@@ -90,8 +90,7 @@ export function BuscarSociosNaReceita({
           ) : (
             <>
               <p className="text-fs-2 text-fg-secondary">
-                A Receita informa quem é sócio, o papel e a data de entrada. Participação, quotas e endereço vêm do
-                contrato social e continuam sendo preenchidos à mão.
+                Participação, quotas e endereço não vêm da Receita: continuam à mão, pelo contrato social.
               </p>
               <Lista titulo={`Entram (${novos})`} linhas={resultado.novos} vazio="Nenhum sócio novo." />
               <Lista

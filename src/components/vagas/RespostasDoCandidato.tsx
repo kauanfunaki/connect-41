@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Input } from "@/components/ui/Input";
@@ -50,10 +51,12 @@ export function RespostasDoCandidato({
     <Card className="p-5 mb-4">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
         <div>
-          <h2 className="text-section font-semibold text-fg">Respostas do candidato</h2>
-          <p className="text-fs-2 text-fg-muted mt-0.5">
-            Respondidas na inscrição pelo portal, coletadas pelo atendente do WhatsApp ou preenchidas aqui. Não entram na nota da triagem.
-          </p>
+          {/* Menos texto (MEL-979): de onde vêm as respostas foi para o "?". */}
+          <div className="flex items-center gap-1">
+            <h2 className="text-section font-semibold text-fg">Respostas do candidato</h2>
+            <BotaoDaDica rotulo="as respostas" dica="Respondidas na inscrição pelo portal, coletadas pelo atendente do WhatsApp ou preenchidas aqui." />
+          </div>
+          <p className="text-fs-2 text-fg-muted mt-0.5">Não entram na nota da triagem.</p>
         </div>
         {podeEditar && !editando && (
           <Button variant="secondary" size="sm" onClick={() => setEditando(true)}>
