@@ -4,6 +4,7 @@ import { formatInstantDateTime, formatarNumero } from "@/lib/format";
 import { ROTULOS, ROTULOS_EXISTENTE, ROTULOS_PRIORIDADE, textoDaTriagem, triagemSchema, type Prioridade, type Status } from "./regras";
 import { ROTULOS_EVENTO } from "./eventos";
 import { descreverEventoDoTeste } from "./teste";
+import { TEXTO_DO_AVISO, type AvisoDoPrazo } from "./sla";
 
 type Quando = Date | string;
 export type MensagemDaLinha = { id: string; authorId: string; body: string; internal: boolean; createdAt: Quando };
@@ -84,7 +85,7 @@ export function descreverEvento(e: Pick<EventoDaLinha, "type" | "actorId" | "dat
     case "approval": return { texto: d.aprovado ? `${quem} aprovou o chamado` : `${quem} recusou o chamado` };
     case "reopen_requested": return { texto: `${quem} pediu a reabertura` };
     case "reopen_decided": return { texto: d.aprovado ? `${quem} aceitou a reabertura` : `${quem} recusou a reabertura` };
-    case "sla": return { texto: "O prazo de atendimento venceu" };
+    case "sla": return { texto: TEXTO_DO_AVISO[d.tipo as AvisoDoPrazo] ?? "O prazo de atendimento venceu" };
     case "category": return { texto: d.aoResolver ? `${quem} corrigiu a categoria ao resolver` : `${quem} alterou a categoria` };
     case "details": return { texto: `${quem} atualizou os dados do chamado` };
     case "setor": {

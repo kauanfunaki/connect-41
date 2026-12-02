@@ -3,13 +3,20 @@ import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import { configDoHelpdesk } from "./contexto";
 import { despacharEventos } from "./notificacoes";
 import { diaDoPrazo } from "./teste";
+import { avisosDoCiclo } from "./sla";
 
 export async function verificarSla(tenantId: string, agora: Date) {
   if (!(await configDoHelpdesk(tenantId)).enabled) return 0;
-  const ciclos = await getPrisma().helpdeskSlaCycle.findMany({ where: { tenantId, resolvedAt: null, pausedAt: null, resolutionDueAt: { lt: agora }, ticket: { status: { notIn: ["RESOLVIDO", "CANCELADO"] } } }, select: { id: true, ticketId: true }, take: 1000 });
+  // A 75% e no vencimento, da primeira resposta e da resolução (02/12/2026,
+  // funcionalidade-980): era só a resolução vencida. Um evento por aviso e ciclo;
+  // a chave do vencimento da resolução é a de antes, para não repetir o que já foi.
+  const ciclos = await getPrisma().helpdeskSlaCycle.findMany({ where: { tenantId, resolvedAt: null, pausedAt: null, ticket: { status: { notIn: ["RESOLVIDO", "CANCELADO"] } } }, select: { id: true, ticketId: true, openedAt: true, firstResponseDueAt: true, resolutionDueAt: true, firstResponseAt: true }, take: 2000 });
   for (const c of ciclos) {
-    try { await getPrisma().helpdeskEvent.create({ data: { tenantId, ticketId: c.ticketId, type: "sla", data: {}, internal: true, dedupKey: `sla:${c.id}:resolution` } }); }
-    catch (err) { if (!isPrismaUniqueError(err)) throw err; }
+    for (const aviso of avisosDoCiclo(c, agora)) {
+      const chave = aviso === "resolucao" ? `sla:${c.id}:resolution` : `sla:${c.id}:${aviso}`;
+      try { await getPrisma().helpdeskEvent.create({ data: { tenantId, ticketId: c.ticketId, type: "sla", data: { tipo: aviso }, internal: true, dedupKey: chave } }); }
+      catch (err) { if (!isPrismaUniqueError(err)) throw err; }
+    }
   }
   // O motor passa o começo do dia; o teste vence no fim do dia escolhido, então a conta é com a hora de agora.
   await marcarTestesVencidos(tenantId, new Date());
