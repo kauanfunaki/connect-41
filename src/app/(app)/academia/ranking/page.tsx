@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { CabecalhoDaAcademia } from "@/components/academia/CabecalhoDaAcademia";
+import { ColunaDoEu } from "@/components/academia/ColunaDoEu";
 import { FiltrosDoRanking } from "@/components/academia/FiltrosDoRanking";
 import { PodioDoRanking } from "@/components/academia/PodioDoRanking";
 import { PreferenciaDoRanking } from "@/components/academia/PreferenciaDoRanking";
@@ -12,9 +13,12 @@ import { TabelaDoRanking } from "@/components/academia/TabelaDoRanking";
 import { TabelaDaMedia, testesEmTexto } from "@/components/academia/TabelaDaMedia";
 import { TabelaDaEvolucao } from "@/components/academia/TabelaDaEvolucao";
 import { PlacarPorSetor } from "@/components/academia/PlacarPorSetor";
-import { abrirAcademia, mediaParaTela, premiosDoMes, rankingDoMes, rankingParaTela } from "@/lib/academia/servidor";
+import {
+  abrirAcademia, colocacaoNoMes, graficoDoMes, mediaParaTela, premiosDoMes, rankingDoMes, rankingParaTela,
+} from "@/lib/academia/servidor";
 import { evolucaoParaTela, parabensDeQuemOlha, placarParaTela } from "@/lib/academia/hallServidor";
 import { CATEGORIA_DA_EVOLUCAO } from "@/lib/academia/hall";
+import type { RecorteDaColuna } from "@/lib/academia/colocacao";
 import {
   RANKING_DA_MEDIA, ROTULO_CURTO_DO_TESTE, ROTULO_DA_MEDIA, ROTULO_DO_NIVEL, ROTULO_DO_TESTE, TESTES, ehMes, ehNivel, ehTeste, mesDoInstante,
   mesFechado, mesPorExtensoLongo, mesesParaEscolher,
@@ -30,6 +34,11 @@ import { getSectorMaps } from "@/lib/sectors";
  * Melhoria-823 (25/11/2026): a aba "Média geral" (a média de todos os testes,
  * um pódio só no mês), o top 3 num pódio acima da tabela e os filtros no
  * painel do botão Filtros.
+ *
+ * Ajustes Gerais 7A (MEL-970, 02/12/2026 — alternativa C "Eu × todos"): a
+ * coluna da esquerda é só de quem olha (posição, quanto falta para o de cima,
+ * a colocação em cada teste e a evolução em 30 dias); à direita, o pódio em
+ * três cartões e a tabela a partir do 4º, sem a coluna Nível.
  */
 type Visao = "mes" | "evolucao" | "setores";
 const VISOES: { key: Visao; label: string }[] = [
@@ -57,7 +66,7 @@ export default async function RankingDaAcademiaPage({
   const setor = visao === "mes" && !media && sp.setor && setores.some((s) => s.value === sp.setor) ? sp.setor : null;
   const encerrado = mesFechado(mes);
 
-  const [ranking, daMedia, premios, geral, evolucao, placar, parabens] = await Promise.all([
+  const [ranking, daMedia, premios, geral, evolucao, placar, parabens, colocacao, grafico] = await Promise.all([
     media ? Promise.resolve(null) : rankingParaTela(ctx, { teste, mes, nivel, setor }),
     media ? mediaParaTela(ctx, mes) : Promise.resolve(null),
     premiosDoMes(ctx.tenantId, mes),
@@ -66,6 +75,9 @@ export default async function RankingDaAcademiaPage({
     visao === "evolucao" ? evolucaoParaTela(ctx, teste, mes) : Promise.resolve(null),
     visao === "setores" ? placarParaTela(ctx, teste, mes) : Promise.resolve(null),
     parabensDeQuemOlha(ctx, [mes]),
+    // A coluna "Eu" (7A): a colocação nos quatro testes e na média, e o gráfico dos 30 dias.
+    colocacaoNoMes(ctx, mes),
+    media ? Promise.resolve(null) : graficoDoMes(ctx, teste, mes, nivel),
   ]);
   const foraDoRanking = (daMedia ?? ranking)?.foraDoRanking ?? false;
   const premio = premios.podio;
@@ -94,6 +106,7 @@ export default async function RankingDaAcademiaPage({
       </p>
     </section>
   );
+  const hrefDoValendo = media ? "/academia/testes" : `/academia/testes/${teste}?modo=valendo`;
   const fazerValendo = (href: string) =>
     mes === atual ? (
       <Button href={href} className="min-h-11 sm:min-h-0">
@@ -121,13 +134,14 @@ export default async function RankingDaAcademiaPage({
           icon={<Trophy />}
           title="Ninguém no ranking ainda"
           description={`Ninguém fez ${ROTULO_DO_TESTE[teste].toLowerCase()} valendo neste recorte. Os resultados de treino livre não entram.`}
-          action={fazerValendo(`/academia/testes/${teste}?modo=valendo`)}
+          action={fazerValendo(hrefDoValendo)}
         />
       ) : (
         <>
           <PodioDoRanking
             titulo={tituloDoPodio(`${ROTULO_DO_TESTE[teste]}${nivel ? `, ${ROTULO_DO_NIVEL[nivel]}` : ""}`)}
             lugares={ranking.topo.slice(0, 3).map((l) => ({ ...l, valor: numeroEmTexto(teste, l), detalhe: `${formatarPrecisao(l.precisao)}% de precisão` }))}
+            parabens={!nivel && !setor ? parabensDo(teste) : undefined}
           />
           <p className="mb-2 text-ui text-fg-secondary">
             <span className="font-semibold text-fg">{ranking.participantes}</span> {ranking.participantes === 1 ? "pessoa" : "pessoas"} no ranking ·{" "}
@@ -137,13 +151,16 @@ export default async function RankingDaAcademiaPage({
                 ? nivel ? "ordem pelos acertos em 60 segundos, depois a precisão" : "ordem pela média dos acertos ponderada pelo nível"
                 : nivel ? "ordem pelo PPM líquido (PPM × precisão)" : "ordem pela média do PPM ponderada pelo nível"}
           </p>
-          <TabelaDoRanking
-            teste={teste}
-            topo={ranking.topo}
-            eu={ranking.eu}
-            rotulo={rotuloDoRecorte}
-            parabens={!nivel && !setor ? parabensDo(teste) : undefined}
-          />
+          {/* O 1º, o 2º e o 3º estão nos cartões do pódio: a tabela começa no 4º (7A). */}
+          {(ranking.topo.length > 3 || ranking.eu) && (
+            <TabelaDoRanking
+              teste={teste}
+              topo={ranking.topo.slice(3)}
+              eu={ranking.eu}
+              rotulo={rotuloDoRecorte}
+              parabens={!nivel && !setor ? parabensDo(teste) : undefined}
+            />
+          )}
         </>
       )}
     </>
@@ -158,7 +175,7 @@ export default async function RankingDaAcademiaPage({
         icon={<Trophy />}
         title="Ninguém no ranking ainda"
         description={`Ninguém fez teste valendo em ${mesPorExtensoLongo(mes)}. Os resultados de treino livre não entram.`}
-        action={fazerValendo("/academia/testes")}
+        action={fazerValendo(hrefDoValendo)}
       />
     ) : (
       <>
@@ -170,10 +187,26 @@ export default async function RankingDaAcademiaPage({
           <span className="font-semibold text-fg">{daMedia.participantes}</span> {daMedia.participantes === 1 ? "pessoa" : "pessoas"} no ranking ·
           em cada teste, o quanto a pessoa chegou do 1º lugar do mês (100% é empatar com ele); o teste que ela não fez vale 0
         </p>
-        <TabelaDaMedia topo={daMedia.topo} eu={daMedia.eu} rotulo={`${ROTULO_DA_MEDIA} em ${mesPorExtensoLongo(mes)}`} />
+        {(daMedia.topo.length > 3 || daMedia.eu) && (
+          <TabelaDaMedia topo={daMedia.topo.slice(3)} eu={daMedia.eu} rotulo={`${ROTULO_DA_MEDIA} em ${mesPorExtensoLongo(mes)}`} />
+        )}
       </>
     )
   );
+
+  // A coluna "Eu" (7A): o recorte da tabela — o teste com o nível e o setor filtrados, ou a média.
+  const recorte: RecorteDaColuna = media ? "media" : teste;
+  const rotuloDoSetor = setor ? setores.find((s) => s.value === setor)?.label ?? null : null;
+  const rotuloDaColuna = media
+    ? "Média geral"
+    : [ROTULO_CURTO_DO_TESTE[teste], nivel ? ROTULO_DO_NIVEL[nivel] : null, rotuloDoSetor].filter(Boolean).join(", ");
+  const meuNumero = media
+    ? daMedia?.meusNumeros ? mediaEmTexto(daMedia.meusNumeros.media) : null
+    : ranking?.meusNumeros ? resultadoEmTexto(teste, ranking.meusNumeros) : null;
+  const links = {
+    ...Object.fromEntries(TESTES.map((t) => [t, busca(t)])),
+    media: busca(RANKING_DA_MEDIA, "mes"),
+  } as Record<RecorteDaColuna, string>;
 
   return (
     <PageContainer>
@@ -216,33 +249,49 @@ export default async function RankingDaAcademiaPage({
         </div>
       </div>
 
-      {(premio || premios.evolucao) && (
-        <Aviso tom="marca" icone={<Gift size={16} />} className="mb-4">
-          {premio && (
-            <span className="block">
-              <span className="font-medium">Prêmio de {mesPorExtensoLongo(mes)}:</span> {premio}
-            </span>
-          )}
-          {premios.evolucao && (
-            <span className="block">
-              <span className="font-medium">Maior evolução:</span> {premios.evolucao}
-            </span>
-          )}
-        </Aviso>
-      )}
-
       {/* A chave é o recorte: o filtro troca a página sem remontar, e o
           "Parabéns enviado" de uma linha não pode passar para o mês seguinte. */}
-      <div key={`${media ? RANKING_DA_MEDIA : teste}-${mes}-${visao}-${nivel ?? ""}-${setor ?? ""}`}>
-        {evolucao ? (
-          <TabelaDaEvolucao evolucao={evolucao} parabens={parabensDo(CATEGORIA_DA_EVOLUCAO)} />
-        ) : placar ? (
-          <PlacarPorSetor placar={placar} />
-        ) : media ? (
-          vistaDaMedia
-        ) : (
-          vistaDoMes
-        )}
+      <div key={`${media ? RANKING_DA_MEDIA : teste}-${mes}-${visao}-${nivel ?? ""}-${setor ?? ""}`} className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)]">
+        <ColunaDoEu
+          recorte={recorte}
+          nivel={nivel}
+          rotulo={rotuloDaColuna}
+          proximo={(media ? daMedia?.proximo : ranking?.proximo) ?? null}
+          foraDoRanking={foraDoRanking}
+          meuNumero={meuNumero}
+          fazerValendo={mes === atual ? hrefDoValendo : null}
+          colocacao={colocacao}
+          links={links}
+          grafico={grafico}
+          mesCorrente={mes === atual}
+        />
+
+        <div className="min-w-0">
+          {(premio || premios.evolucao) && (
+            <Aviso tom="marca" icone={<Gift size={16} />} className="mb-4">
+              {premio && (
+                <span className="block">
+                  <span className="font-medium">Prêmio de {mesPorExtensoLongo(mes)}:</span> {premio}
+                </span>
+              )}
+              {premios.evolucao && (
+                <span className="block">
+                  <span className="font-medium">Maior evolução:</span> {premios.evolucao}
+                </span>
+              )}
+            </Aviso>
+          )}
+
+          {evolucao ? (
+            <TabelaDaEvolucao evolucao={evolucao} parabens={parabensDo(CATEGORIA_DA_EVOLUCAO)} />
+          ) : placar ? (
+            <PlacarPorSetor placar={placar} />
+          ) : media ? (
+            vistaDaMedia
+          ) : (
+            vistaDoMes
+          )}
+        </div>
       </div>
     </PageContainer>
   );

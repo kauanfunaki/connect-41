@@ -34,11 +34,23 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Como ver quem pode o quê",
+        passos: [
+          "Em “Pessoas e acessos”, abra “Permissões”.",
+          "“Papéis” mostra o que cada papel faz — ver, agir, criar e editar, excluir, exportar e configurar o escritório — e onde: em todos os setores ou só nos setores da pessoa. A Diretoria vê e exporta tudo, sem gravar nada.",
+          "“Pessoas” lista o papel, os setores e o setor de origem de cada um; “Editar” abre a pessoa em “Usuários”.",
+          "“Telas por setor” mostra, para cada tela ligada, o setor dono, os que a compartilham e onde ela aparece no menu Geral. Para mudar, use “Mudar em Setores e módulos”.",
+          "Em “Dados sensíveis”, ligue para cada papel quem vê salário, dados bancários, dados médicos e documentos pessoais.",
+          "“Módulos” junta o que é do escritório nos Chamados, no Atendimento e na IA, e conta os registros com restrição própria (vagas, senhas, espaços e pastas); “Portal”, as telas bloqueadas para os clientes.",
+        ],
+      },
+      {
         titulo: "Como configurar o portal do cliente",
         passos: [
           "Em “Acessos ao portal”, veja as contas de clientes que entram no portal; a busca acha a conta pelo nome, pelo e-mail ou pela empresa. Cada conta enxerga as empresas ligadas a ela e, com “incluir filiais”, as filiais delas, inclusive as cadastradas depois. Dá para criar e ligar acessos também na ficha de cada empresa, em “Acesso ao portal”.",
           "Uma conta nova nasce sem senha — nem quem cria sabe qual é. O cliente recebe por e-mail o link para definir a dele.",
           "Em “Telas liberadas”, libere cada tela do portal depois de testar. Uma tela bloqueada some do menu, do Início, da ajuda e do tutorial do portal; quem abrir pelo endereço vê “Esta tela ainda não está disponível”. Vale na hora e para todos os clientes; telas novas chegam liberadas, e Início, Minha conta e Ajuda ficam sempre liberadas.",
+          "Para liberar ou bloquear uma tela só para uma empresa, use a ficha dela, aba “Acesso ao portal”, em “Telas do portal”: a escolha da empresa vence a regra do escritório. A tela com exceção mostra aqui o selo “Liberada em…” ou “Bloqueada em…”, com quantas empresas. Quem tem acesso a várias empresas vê a tela que estiver liberada para alguma delas.",
           "Na aba da Ceci, ligue as empresas em que ela responde ao cliente sobre pendências, contas, processos, notas e solicitações.",
           "Em “Acessos ao portal”, embaixo da lista, escolha o “Lembrete padrão dos envios ao cliente”: o prazo de não lido que um envio novo já traz escolhido. Quem envia ainda troca, envio a envio, e os envios que já existem não mudam.",
           "Em “Assuntos das solicitações”, cadastre o que o cliente escolhe ao pedir algo pelo portal: o setor que atende, em quantos dias úteis a equipe responde e se aceita pedido por link público, de quem ainda não é cliente.",
@@ -51,6 +63,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
           "Em “Obrigações por regime”, cadastre a obrigação uma vez por setor e diga a que empresas ela se aplica — regime, sem movimento, funcionários, estado, cidade.",
           "O Connect gera as atividades das próximas competências no kanban do setor, com o responsável da empresa, e ajusta sozinho quando a empresa muda de regime.",
           "Com “Só empresas com o setor contratado”, o responsável do setor na empresa vira o responsável da atividade.",
+          "Os dias úteis do prazo interno das obrigações por regime seguem os dias de trabalho de cada empresa (na ficha, em “Jornada”): o dia de segunda a sexta em que ela não trabalha não conta. A data legal e o vencimento das obrigações recorrentes não mudam: ficam no dia útil bancário.",
         ],
       },
       {
@@ -67,7 +80,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       // Modelo de pastas e pasta de rede foram para o artigo dos Arquivos em
       // 02/12/2026 (MEL-945), junto com a tela.
       "Feriados: os nacionais entram sozinhos todo ano. Cadastre os estaduais, municipais, pontes e recessos do escritório.",
-      "Campos sensíveis: sem concessão explícita, ninguém vê salário, dados bancários, dados médicos e documentos pessoais — nem o administrador. Toda mudança fica na auditoria. O Super Admin (o suporte do Connect) sempre tem acesso e não aparece na matriz.",
+      "Permissões › Dados sensíveis: sem concessão explícita, ninguém vê salário, dados bancários, dados médicos e documentos pessoais — nem o administrador. Toda mudança fica na auditoria. O Super Admin (o suporte do Connect) sempre tem acesso e não aparece na matriz.",
       "Plano de contas: é o plano padrão que toda empresa herda, e é o que classifica o lançamento gerado a partir de um documento fiscal. Cada empresa ajusta o dela — categoria própria, o que não usa escondido, outra linha da DRE — em Fornecedores e sacados › Plano de contas.",
       "Cálculo de rescisão: o padrão do escritório vale para todas as empresas-cliente, e cada empresa sobrescreve o que for diferente na própria ficha. O cálculo é referência para conferência, não apuração oficial: serve para comparar com o TRCT que a contabilidade enviou. As constantes legais (1/3 constitucional, FGTS 8%, multa 40/20/0%, aviso de 30 + 3 dias por ano) vêm da lei e não se configuram.",
       "No cálculo de rescisão, desmarque “A contabilidade apresenta o 1/3 constitucional como item separado” quando ela envia o 1/3 embutido nas férias: o item deixa de acusar divergência.",
@@ -139,7 +152,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
     chave: "geral:sua-conta",
     titulo: "Sua conta",
     caminhos: ["/configuracoes"],
-    resumo: "Sua conta neste workspace: foto, nome, tema e cor de destaque, senha e os tokens de acesso para a sua IA.",
+    resumo: "Sua conta neste workspace: foto, nome, tema e cor de destaque e senha.",
     secoes: [
       {
         titulo: "Como mudar o seu perfil",
@@ -163,7 +176,8 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       "O botão “Tema”, ao lado do seu nome, troca o modo (claro, escuro ou o do seu aparelho) e a cor de destaque.",
       "Os avisos e o som das notificações ficam na Central de notificações; o horário da grade, na própria Agenda.",
       "A cor de destaque muda a cor dos botões, da aba aberta e do item do menu, e o tom da lateral, só para você. As cores das áreas de uso não mudam.",
-      "Os tokens de acesso para conectar a sua IA ao Controle interno têm um artigo próprio, “Tokens de acesso e IA”, aberto pelo link da seção.",
+      // Os tokens saíram de Sua conta (02/12/2026, melhoria-957).
+      "Os tokens de acesso para conectar a sua IA ficam no Controle interno, no botão “Conectar IA”, no topo da tela. O artigo “Tokens de acesso e IA” explica o passo a passo.",
     ],
   },
 

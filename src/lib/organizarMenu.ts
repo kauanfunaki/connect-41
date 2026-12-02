@@ -121,7 +121,7 @@ export type ItemDoOlho = { chave: string; label: string; filhos?: ItemDoOlho[] }
 export const ABAS_NO_MENU: Readonly<Record<string, readonly string[]>> = {
   tech_ops_center: ["Robôs", "Apps", "Sites"],
   contabil_sped: ["Gerar SPED Contribuições"],
-  gestao_painel: ["Alertas", "Coordenadores", "Produtividade", "Horas de operação"],
+  gestao_painel: ["Alertas", "Coordenadores", "Produtividade", "Horas de operação", "Para a diretoria"],
 };
 
 /** As abas de uma tela como itens do olho (`sub:<nome>`). */
@@ -144,8 +144,6 @@ export function itensDoGeralNoOlho(o: {
   chamadosNoGeral: boolean;
   /** Fornecedores e sacados nos Cadastros: só para quem vê o BPO. */
   fornecedores: boolean;
-  /** Cálculos do DP 2 no Apoio: só no setor do módulo. */
-  calculos: boolean;
 }): ItemDoOlho[] {
   const grupo = (chave: string, label: string, filhos: (ItemDoOlho | false)[]): ItemDoOlho[] => {
     const presentes = filhos.filter((f): f is ItemDoOlho => !!f);
@@ -167,10 +165,10 @@ export function itensDoGeralNoOlho(o: {
     ...(o.chamadosNoGeral ? [{ chave: "chamados", label: "Chamados" }] : []),
     { chave: "agenda", label: "Agenda" },
     ...grupo("apoio", "Apoio", [
-      o.ligado("bpo_senhas") && { chave: "senhas", label: "Repositório de senhas" },
-      o.ligado("bpo_manual") && { chave: "manuais", label: "Repositório de manuais" },
-      o.ligado("bpo_fluxos") && { chave: "fluxos", label: "Repositório de fluxos" },
-      o.calculos && { chave: "calculos", label: "Cálculos" },
+      // As abas da tela Apoio desde 02/12/2026 (melhoria-949), na ordem padrão delas.
+      o.ligado("bpo_senhas") && { chave: "senhas", label: "Senhas" },
+      o.ligado("bpo_fluxos") && { chave: "fluxos", label: "Fluxos" },
+      o.ligado("bpo_manual") && { chave: "manuais", label: "Manuais" },
     ]),
   ];
 }

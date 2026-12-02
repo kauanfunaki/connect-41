@@ -5,6 +5,7 @@ import {
   competenciaQueContem,
   competenciaValida,
   datasDaCompetencia,
+  datasDaEmpresa,
   descreverRegraDeData,
   ehDiaUtil,
   proximasOcorrencias,
@@ -182,5 +183,36 @@ describe("descrição da regra", () => {
     expect(descreverRegraDeData({ periodicidade: "ANUAL", mesesAposCompetencia: 7, diaLegal: null, diasUteisAntes: 0, ajuste: "ADIAR" })).toBe(
       "último dia útil, 7 meses depois do fim do ano"
     );
+  });
+});
+
+describe("o prazo interno na jornada da empresa (02/12/2026, FUN-968)", () => {
+  const SEG_A_QUI = new Set([1, 2, 3, 4]);
+
+  it("o dia em que a empresa não trabalha não conta como útil", () => {
+    // Segunda, 07/12/2026: sem jornada, 2 úteis antes é a quinta (sexta e quinta).
+    expect(voltarDiasUteis("2026-12-07", 2, NACIONAIS)).toBe("2026-12-03");
+    // De segunda a quinta: a sexta sai da conta, e o prazo cai na quarta.
+    expect(voltarDiasUteis("2026-12-07", 2, NACIONAIS, SEG_A_QUI)).toBe("2026-12-02");
+  });
+
+  it("sem jornada, a conta de sempre", () => {
+    expect(voltarDiasUteis("2026-12-07", 2, NACIONAIS, null)).toBe(voltarDiasUteis("2026-12-07", 2, NACIONAIS));
+  });
+
+  it("a data legal não muda: é o dia útil bancário; só o prazo interno anda", () => {
+    const regra: RegraDeData = { ...DAS, diasUteisAntes: 2 };
+    const geral = datasDaCompetencia(regra, "2026-11", NACIONAIS)!;
+    // Dia 20/12/2026 é domingo: adia para segunda, 21.
+    expect(geral).toMatchObject({ dataLegal: "2026-12-21", prazoInterno: "2026-12-17" });
+    expect(datasDaEmpresa(geral, regra.diasUteisAntes, NACIONAIS, SEG_A_QUI)).toEqual({ ...geral, prazoInterno: "2026-12-16" });
+    expect(datasDaEmpresa(geral, regra.diasUteisAntes, NACIONAIS, null)).toBe(geral);
+  });
+
+  it("data legal numa sexta, empresa de segunda a quinta: a data legal fica na sexta", () => {
+    const regra: RegraDeData = { periodicidade: "MENSAL", mesesAposCompetencia: 1, diaLegal: 4, diasUteisAntes: 1, ajuste: "ADIAR" };
+    const geral = datasDaCompetencia(regra, "2026-11", NACIONAIS)!;
+    expect(geral.dataLegal).toBe("2026-12-04");
+    expect(datasDaEmpresa(geral, 1, NACIONAIS, SEG_A_QUI)).toMatchObject({ dataLegal: "2026-12-04", prazoInterno: "2026-12-03" });
   });
 });

@@ -1,15 +1,26 @@
 import Link from "next/link";
 import {
   AlarmClock,
+  ArrowRightLeft,
   BadgeCheck,
+  BriefcaseBusiness,
+  Calculator,
   CalendarCheck,
   CalendarDays,
+  ClipboardCheck,
+  FileBadge,
   FileSignature,
   HandCoins,
   Landmark,
   Loader,
+  Palmtree,
   PlayCircle,
   Receipt,
+  ShieldCheck,
+  Stethoscope,
+  UserMinus,
+  UserPlus,
+  UserSearch,
   Video,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -32,6 +43,18 @@ export const ICONE_DO_BLOCO: Record<IconeDoBloco, React.ReactNode> = {
   aprovacao: <BadgeCheck />,
   obrigacao: <CalendarCheck />,
   guia: <Receipt />,
+  // 2C-2 (02/12/2026): os ícones dos módulos de onde os blocos vêm, quando há.
+  admissao: <UserPlus />,
+  ferias: <Palmtree />,
+  exame: <Stethoscope />,
+  desligamento: <UserMinus />,
+  folha: <Calculator />,
+  revisao: <ClipboardCheck />,
+  transferencia: <ArrowRightLeft />,
+  licenca: <FileBadge />,
+  certidao: <ShieldCheck />,
+  candidatura: <UserSearch />,
+  vaga: <BriefcaseBusiness />,
 };
 
 /**

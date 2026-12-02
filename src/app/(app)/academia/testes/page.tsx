@@ -1,15 +1,19 @@
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
+import { Selo } from "@/components/ui/Selo";
 import { CabecalhoDaAcademia } from "@/components/academia/CabecalhoDaAcademia";
 import { CartaoDoTeste } from "@/components/academia/CartaoDoTeste";
-import { CartaoDoDesafio } from "@/components/academia/CartaoDoDesafio";
 import { abrirAcademia, resumoDaAcademia } from "@/lib/academia/servidor";
 import { TESTES, motivoSemTeste } from "@/lib/academia/regras";
 
 /**
  * Os testes da Academia (10/11/2026): cada um valendo (uma tentativa por dia
  * em cada nível) ou em treino livre (sem limite, fora do ranking).
+ *
+ * Ajustes Gerais 7B (MEL-971, 02/12/2026 — alternativa A "Painel pessoal +
+ * catálogo"): esta aba é o catálogo, só os quatro cartões com o estado de cada
+ * nível e os dois botões. O desafio do dia e o progresso foram para o Início.
  */
 export default async function TestesDaAcademiaPage() {
   const { ctx, podeAdministrar, podeFazer } = await abrirAcademia();
@@ -18,12 +22,20 @@ export default async function TestesDaAcademiaPage() {
     <PageContainer>
       <CabecalhoDaAcademia ativa="testes" podeAdministrar={podeAdministrar} />
       {!podeFazer && <Aviso tom="info" className="mb-4">{motivoSemTeste(ctx)}</Aviso>}
-      <div className="mb-4">
-        <CartaoDoDesafio desafio={resumo.desafio} podeFazer={podeFazer} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 className="text-body font-semibold text-fg">{TESTES.length} testes</h2>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ui text-fg-secondary">
+          <span className="inline-flex items-center gap-1.5">
+            <Selo tom="marca">Valendo</Selo> 1 por dia em cada nível
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Selo tom="neutro">Treino livre</Selo> sem limite
+          </span>
+        </p>
       </div>
       <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
         {TESTES.map((t) => (
-          <CartaoDoTeste key={t} resumo={resumo.testes[t]} podeFazer={podeFazer} />
+          <CartaoDoTeste key={t} resumo={resumo.testes[t]} disponivel={resumo.disponivel[t]} podeFazer={podeFazer} />
         ))}
       </div>
       {/* As regras num bloco que começa fechado (17/11/2026, melhoria-707): o

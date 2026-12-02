@@ -32,7 +32,7 @@ export default async function PortalDocumentosPage({
 }) {
   const sessao = await sessaoAtivaDoPortal();
   if (!sessao) redirect("/portal/login");
-  if (await telaBloqueadaNoPortal(sessao.tenantId, "/portal/documentos")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(sessao.tenantId, "/portal/documentos", { conta: sessao.sub })) return <TelaIndisponivel />;
 
   const params = await searchParams;
   const alcance = await alcanceDoCliente(sessao);

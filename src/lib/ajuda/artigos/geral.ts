@@ -164,6 +164,17 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Como informar os dias de trabalho da empresa",
+        passos: [
+          "Na ficha da empresa, clique em “Editar” e vá à etapa “Responsáveis”.",
+          "Em “Jornada”, marque os dias em que a empresa trabalha. Vem de segunda a sexta; qualquer combinação vale, como segunda a quinta ou sexta e sábado.",
+          "Clique em “Salvar alterações”. A ficha mostra os dias em “Dias de trabalho”.",
+          "Os dias valem no prazo interno das obrigações por regime (os dias úteis antes da data legal): o dia de segunda a sexta em que a empresa não trabalha não conta. As obrigações já geradas e ainda abertas se ajustam sozinhas.",
+          "A data legal das obrigações e das guias não muda, nem o vencimento das obrigações recorrentes: continuam no dia útil bancário, de segunda a sexta menos os feriados. Sábado e domingo continuam fora dos prazos, mesmo para quem trabalha neles.",
+          "No DP, o dia de segunda a sexta em que a empresa não trabalha entra como descanso no DSR e sai dos dias úteis do vale-transporte. O sábado segue o parâmetro “sábado como descanso” da Configuração da empresa do DP.",
+        ],
+      },
+      {
         titulo: "Como dar acesso ao portal a uma empresa",
         passos: [
           "Na ficha da empresa, abra a aba “Acesso ao portal”.",
@@ -171,6 +182,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Se a pessoa já entra no portal por outra empresa, clique em “Ligar acesso existente”, busque pelo nome ou e-mail e clique em “Ligar”.",
           "Quando a empresa tem filiais, “Incluir as filiais” vem marcado: a pessoa vê também as filiais, inclusive as cadastradas depois.",
           "No “⋯” de cada linha: incluir ou tirar as filiais, desligar o acesso desta empresa (a conta continua), desativar ou excluir.",
+          "Em “Telas do portal”, embaixo dos acessos, libere ou bloqueie uma tela só para esta empresa; “Como o escritório” volta à regra de Configurações › Portal do cliente › Telas liberadas. Na matriz, vale também para as filiais que o acesso vê por ela.",
+          "Quem tem acesso a várias empresas vê a tela que estiver liberada para alguma delas.",
         ],
       },
       {
@@ -299,7 +312,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Como acompanhar as transferências",
         passos: [
           "Abra “Transferências” na barra lateral.",
-          "As abas separam o que chegou para o seu setor (“Para o meu setor”), o que está com você (“Comigo”), o que você ou o seu setor pediu (“Enviadas”) e as finalizadas. Quem coordena um setor vê também “A distribuir”: as partes do setor que ainda estão sem responsável. O número na aba é quantas há em cada uma.",
+          "No alto, a aba “Em aberto” traz o que ainda tem setor trabalhando, e a “Finalizadas”, o que todos os setores já terminaram.",
+          "Em “Em aberto”, o seletor na barra da tabela escolhe o que ver: o que chegou para o seu setor (“Para o meu setor”; para quem vê todos os setores, “Todos os setores”), o que está com você (“Comigo”) e o que você ou o seu setor pediu (“Enviadas”). Quem coordena um setor vê também “A distribuir”: as partes do setor que ainda estão sem responsável. O número em cada opção é quantas há nela.",
           "Use a busca para achar pelo assunto, pela empresa ou pelo CNPJ, e o “Filtros” para escolher a prioridade, o setor que recebe ou o responsável.",
           "Na coluna “Setores”, cada setor tem o seu sinal: nova, resolvendo, finalizada ou devolvida. O ponto azul antes do assunto marca a transferência que você ainda não abriu, e o relógio âmbar, a que tem setor sem finalizar há 3 dias ou mais. O selo vermelho “Devolvida” marca a que um setor devolveu para quem pediu responder.",
           "Clique em uma transferência para abri-la. No alto, a faixa mostra cada setor: com quem está e desde quando, quem finalizou, ou o motivo da devolução. O seu setor aparece destacado.",
@@ -308,9 +322,9 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como atender uma transferência que chegou ao seu setor",
         passos: [
-          "Abra a transferência pela aba “Para o meu setor”, pelo aviso no sino ou pelo botão “Abrir”, no Início.",
+          "Abra a transferência pelo “Para o meu setor”, em “Em aberto”, pelo aviso no sino ou pelo botão “Abrir”, no Início.",
           "No cartão “Parte do” seu setor, à direita (no celular, logo abaixo da faixa), veja as tarefas do setor. Marque cada uma quando estiver feita: a faixa do alto mostra quantas já foram (“2 de 3 tarefas”).",
-          "Se você coordena o setor, use “Responsáveis” para pôr ou tirar pessoas. Quem entra recebe um aviso; quem já estava não é avisado de novo. A transferência que chega sem responsável avisa só a coordenação, e fica na aba “A distribuir” até alguém ser escolhido.",
+          "Se você coordena o setor, use “Responsáveis” para pôr ou tirar pessoas. Quem entra recebe um aviso; quem já estava não é avisado de novo. A transferência que chega sem responsável avisa só a coordenação, e fica em “A distribuir” até alguém ser escolhido.",
           "Clique em “Começar” quando o setor começar a trabalhar e em “Finalizar a parte” quando terminar.",
           "Se falta algo de quem pediu (um documento, uma informação), clique em “Devolver”, escreva o motivo e confirme. A parte volta para quem pediu, que é avisado, e sai da sua caixa até ser reenviada.",
           "Se a parte foi finalizada por engano, clique em “Reabrir a parte”.",
@@ -319,7 +333,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como responder uma transferência devolvida",
         passos: [
-          "Abra a transferência pelo aviso no sino ou pela aba “Enviadas”, onde ela aparece com o selo “Devolvida”.",
+          "Abra a transferência pelo aviso no sino ou pelo “Enviadas”, em “Em aberto”, onde ela aparece com o selo “Devolvida”.",
           "No cartão “Devolvida pelo” setor, leia o motivo.",
           "Escreva a sua resposta e clique em “Responder e reenviar”. A parte volta a ser nova para o setor, e quem responde por ela é avisado.",
         ],
@@ -490,6 +504,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "No Quadro de tarefas, o que o sistema criou sozinho fica em “Automáticos”, no topo, com o selo “Automático”. Embaixo, em “Criados pela equipe”, ficam os espaços que vocês criaram.",
           "O espaço automático pode ser renomeado e mexido à mão, como qualquer outro: colunas, etiquetas, cartões. Ele não se exclui; para parar de receber cartões, desligue a abertura automática.",
           "Os processos societários são o primeiro automático: o espaço “Processos”, com a lista “Processos societários” e uma coluna por situação do processo.",
+          "No comentário do cartão de processo, marque “Avisar a diretoria” quando for algo que os sócios precisam saber, como uma intercorrência que mexe no prazo. Só os marcados vão para a aba “Para a diretoria”, na Gestão, e para o resumo do dia.",
           "No cartão de processo, o selo “Automático · Processo nº” diz de onde ele veio. A coluna, o responsável, a prioridade e o prazo seguem o processo: arrastar o cartão para outra coluna não vale, e o aviso pede para registrar no processo. Clique em “Abrir processo” para ir até ele.",
         ],
       },
@@ -497,7 +512,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Abertura automática: de onde as tarefas nascem sozinhas",
         passos: [
           "No Quadro de tarefas do setor, clique em “Abertura automática”. O botão aparece para quem coordena o setor.",
-          "A tela mostra todas as origens que criam tarefas sozinhas no setor: processos societários, solicitações do cliente, obrigações recorrentes e obrigações por regime.",
+          "No alto ficam os quadros do setor, cada um com quantos gatilhos tem. Clique num quadro para ver, à direita, os eventos que abrem tarefa nele.",
+          "Clique em “Adicionar gatilho”, escolha o evento (por exemplo, “Chamado chegou ao setor”), a coluna e o responsável, e clique em “Adicionar”. Um quadro pode ter vários gatilhos.",
+          "Cada evento vira uma tarefa só, e só o que acontecer depois de ligado o gatilho. O interruptor liga e desliga; desligar não apaga as tarefas já abertas. Excluir fica no “⋯”.",
+          "Embaixo, em “Outras origens do setor”, ficam os processos societários, as solicitações do cliente e as obrigações recorrentes e por regime.",
           "Nos “Processos societários”, ligue ou desligue a abertura e escolha a “Lista onde o processo vira cartão”. Clique em “Salvar”.",
           "Trocar a lista vale para os processos novos; os cartões que já existem ficam onde estão. Desligar não apaga cartão: os que já existem seguem acompanhando os processos.",
           "As outras origens se configuram na tela de cada uma. Use “Configurar os assuntos”, “Ver as obrigações” ou “Ver os modelos” para chegar até ela.",
@@ -824,6 +842,15 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Veja as horas “Por setor” e “Por pessoa”, e clique em “Exportar CSV” para baixar os apontamentos.",
         ],
       },
+      {
+        titulo: "Para a diretoria: o que o Societário marcou para os sócios",
+        passos: [
+          "Na aba “Para a diretoria”, veja os comentários dos cartões de processo marcados “Avisar a diretoria”, por processo, nos últimos 30 dias. “Novo” é o que ainda não entrou num resumo.",
+          "Clique em “Abrir” para ir ao processo, ou em “Ver no cartão” para ler o comentário no Quadro.",
+          "Em “Prévia do resumo de hoje”, veja a mensagem que os sócios receberiam com o que é novo.",
+          "O administrador escolhe em “Quem recebe” as pessoas que recebem o resumo do dia.",
+        ],
+      },
     ],
     dicas: [
       "Administradores e quem é do setor Gestão veem todos os setores. O gestor de um setor vê só os setores que coordena.",
@@ -1017,8 +1044,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
   },
 
   // ─── Tokens de acesso e IA (05/11/2026) ────────────────────────────────────
-  // Sem caminho: a seção fica dentro de “Sua conta”, e o “?” de lá não pode
-  // virar este artigo. Chega-se pelo link da própria seção e pela central.
+  // Sem caminho: os tokens ficam no painel “Conectar IA” do Controle interno
+  // (desde 02/12/2026, melhoria-957; antes, em “Sua conta”), e o “?” de lá é o
+  // artigo do Controle interno. Chega-se pelo link do painel, pela dica do
+  // artigo do Controle interno e pela central.
   {
     chave: "geral:tokens-de-acesso",
     titulo: "Tokens de acesso e IA",
@@ -1029,33 +1058,27 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como criar um token",
         passos: [
-          "Abra “Configurações” e, em “Sua conta”, vá até “Tokens de acesso”.",
+          "Abra o “Controle interno” e clique em “Conectar IA”, no alto da tela. Abre um painel ao lado.",
           "Dê um “Nome do token” que diga onde ele vai ser usado, como “Claude Code no notebook”.",
           "Em “O que o token pode fazer”, escolha “Consultar e registrar” ou “Só consultar”.",
           "Escolha a “Validade” e clique em “Criar token”.",
-          "Copie o token na hora: depois que você sair da tela, ele não aparece de novo.",
+          "Copie o token na hora: depois que você clicar em “Concluir” ou sair da tela, ele não aparece de novo.",
         ],
       },
       {
-        titulo: "Como conectar o Claude Code",
+        titulo: "Como conectar a sua IA",
         passos: [
-          "Logo depois de criar o token, copie o comando de “Para o Claude Code, rode no terminal”.",
-          "Cole e rode o comando no terminal do seu computador.",
-          "Abra o Claude Code e peça, por exemplo: “registre um bug no Controle interno: a busca de empresas não acha pelo CNPJ”.",
-        ],
-      },
-      {
-        titulo: "Como conectar o Codex ou o Cursor",
-        passos: [
-          "No Codex, acrescente ao arquivo de configuração dele um servidor MCP chamado “connect”, com o endereço do Connect terminado em “/api/mcp” e o cabeçalho “Authorization: Bearer” seguido do token.",
-          "No Cursor, acrescente o mesmo servidor no arquivo “mcp.json”, com o endereço e o cabeçalho.",
-          "O passo a passo com os arquivos prontos para copiar fica no guia técnico do Connect, para quem cuida da integração.",
+          "Depois de copiar o token, clique em “Próximo: configurar”.",
+          "Escolha a ferramenta — “Claude Code”, “Codex”, “Cursor” ou “Script” — e clique em “Copiar”. O texto já vem com o endereço do Connect e o seu token.",
+          "No Claude Code, cole e rode o comando no terminal. No Codex, cole no arquivo “config.toml” da pasta “.codex”; no Cursor, no arquivo “mcp.json” da pasta “.cursor”. O painel diz onde fica cada um.",
+          "Abra uma sessão nova da ferramenta e peça, por exemplo: “registre um bug no Controle interno: a busca de empresas não acha pelo CNPJ”.",
+          "Quando terminar, clique em “Concluir”.",
         ],
       },
       {
         titulo: "Como revogar um token",
         passos: [
-          "Em “Tokens de acesso”, encontre o token em “Seus tokens”.",
+          "No Controle interno, clique em “Conectar IA” e encontre o token em “Seus tokens”, embaixo no painel.",
           "Clique em “Revogar” e confirme. A IA ou o script que usava o token para de funcionar na hora.",
         ],
       },
@@ -1064,7 +1087,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       "O token age com o seu acesso de hoje: se o seu papel ou os seus setores mudarem, o que ele pode fazer muda junto.",
       "Tudo o que a IA faz fica no histórico do item com o seu nome, e a Auditoria marca que veio pelo token.",
       "Todo token vence. Perto de vencer, ele aparece como “Vence em breve”; crie outro e revogue o antigo.",
-      "O administrador vê os tokens ativos do escritório e pode revogar qualquer um.",
+      "O administrador vê os tokens ativos do escritório no mesmo painel, em “Tokens ativos do escritório”, e pode revogar qualquer um.",
+      "Cada token mostra o que pode fazer, até quando vale e quando foi usado pela última vez.",
       "Trate o token como uma senha: não cole em chat, e-mail ou repositório.",
     ],
   },
@@ -1080,11 +1104,20 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como fazer um teste",
         passos: [
-          "Clique no chapéu de formatura, no alto da tela, e em “Treinar” — ou abra “Testes” dentro da Academia.",
-          "No cartão do teste, escolha “Valendo” (conta para o ranking) ou “Treino livre” (sem limite, fora do ranking).",
+          "Clique no chapéu de formatura, no alto da tela, e em “Treinar” — ou abra “Testes” dentro da Academia, o catálogo com os quatro testes.",
+          "No cartão do teste, veja em “Valendo hoje” quais níveis estão livres e escolha “Valendo” (conta para o ranking) ou “Treino livre” (sem limite, fora do ranking).",
           "Escolha o nível — Fácil, Médio ou Difícil — e clique em “Começar”.",
           "Na digitação e nos números, o relógio de 60 segundos começa na primeira tecla. Colar não vale, e o que ficar sem digitar desconta da precisão.",
           "Na lógica, são 10 questões em 3 minutos. Use os números no alto para pular entre as questões e “Enviar respostas” no fim; quando o tempo acaba, o que estiver marcado é enviado.",
+        ],
+      },
+      {
+        titulo: "O Início: o seu progresso",
+        passos: [
+          "No alto, a sua sequência de dias de trabalho no desafio do dia, com o recorde e as últimas três semanas.",
+          "Ao lado, o “Próximo passo”: uma sugestão do que fazer agora. A ordem é: o desafio do dia, se ainda não foi feito num dia de trabalho; o teste da sua meta, se ela está em andamento; um teste que você ainda não fez valendo no mês; o teste em que você está mais para baixo no ranking. Com tudo feito, o treino livre.",
+          "O nível sugerido é o do seu melhor resultado do mês, se estiver livre; senão, o primeiro livre, do Fácil ao Difícil. “Outro teste” abre o catálogo.",
+          "Embaixo, a sua meta, as suas posições no mês em cada teste (clique para abrir o ranking daquele teste) e as conquistas que estão perto de sair. Todas as conquistas ficam no bloco “Conquistas”, no fim da página.",
         ],
       },
       {
@@ -1099,7 +1132,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Como funciona o ranking",
         passos: [
           "Abra “Ranking” e escolha o teste nas abas; filtre por mês, nível e setor.",
-          "A lista mostra os 10 primeiros e a sua linha, se você estiver abaixo deles.",
+          "À esquerda fica o seu lado: a sua posição, quanto falta para passar quem está logo acima, a sua colocação em cada teste (clique para trocar de teste) e o seu número dia a dia nos últimos 30 dias.",
+          "À direita, os 3 primeiros em cartões e, na tabela, do 4º ao 10º e a sua linha, se você estiver abaixo deles.",
           "Na digitação, a ordem é pelas palavras por minuto descontada a precisão; na lógica, pela precisão, e o empate vai para quem fez menos tentativas e em menos tempo.",
           "Para sair do ranking, desligue “Aparecer no ranking”. Você some da lista dos colegas e do post do ranking, e passa a ver só os seus números.",
           "Quem fica entre os 3 primeiros de um mês encerrado baixa o certificado de destaque em PDF, no aviso que aparece no ranking daquele mês.",
@@ -1109,6 +1143,9 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Como administrar (Administrador e coordenação da Tech)",
         passos: [
           "Abra a aba “Administração” da Academia.",
+          "No topo, os números do banco: quantos textos e questões ativos há em cada nível, o que falta cadastrar e o prêmio do mês (com o do mês seguinte embaixo). Clique num número para abrir a aba dele.",
+          "O mínimo é de 10 textos ativos por nível e de 20 questões ativas por nível (duas rodadas de lógica sem repetir questão). Abaixo disso, o nível aparece em âmbar no topo e na barra da lista.",
+          "Na lista de textos, “Sorteado” é quantas vezes o texto saiu nas rodadas (valendo, treino e desafio do dia) e “Média” é o PPM médio de quem terminou a rodada com ele. Na de questões, “Sorteado” é em quantas rodadas a questão entrou.",
           "Em “Textos de digitação”, cadastre e edite os textos de cada nível. Para não sortear mais um texto, desligue em vez de excluir.",
           "Em “Questões de lógica”, escreva o enunciado, ponha uma imagem se precisar e cadastre de 2 a 6 alternativas — cada uma com texto, imagem ou os dois — marcando a certa.",
           "Em “Prêmio do mês”, escreva o prêmio do pódio (por exemplo, “Top 3 ganham chocolate”) e, se quiser, o da maior evolução. Eles aparecem no painel do topo, no Início e no ranking, e ficam gravados no Hall dos campeões quando o mês fecha. Deixe vazio para o mês não ter prêmio.",
@@ -1118,8 +1155,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Desafio do dia e sequência",
         passos: [
           "No Início da Academia (ou no painel do chapéu), clique em “Fazer o desafio”: é 1 minuto de digitação, com o mesmo texto para toda a equipe no dia.",
-          "Uma vez por dia. Fazer o desafio conta a sua sequência de dias; o resultado não entra no ranking do mês.",
-          "Sábado e domingo não quebram a sequência, e um dia útil perdido por semana é perdoado.",
+          "Uma vez por dia. Fazer o desafio conta a sua sequência de dias de trabalho; o resultado não entra no ranking do mês.",
+          "Só os dias de trabalho do escritório contam: de segunda a sexta, fora os feriados cadastrados em “Feriados” (Administração). Sábado, domingo e feriado não quebram a sequência e também não somam, mesmo com o desafio feito.",
+          "Um dia de trabalho perdido por semana é perdoado (a folga da semana). O segundo dia perdido na mesma semana zera a sequência.",
+          "No Início, o quadro mostra as últimas três semanas, de segunda a sexta: feito, perdido, feriado do escritório e hoje. Passe o mouse num dia para ver a data e o nome do feriado.",
           "A partir de 2 dias seguidos, a chama com o número aparece embaixo do chapéu de formatura, no topo da tela.",
         ],
       },
@@ -1145,6 +1184,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "No “Ranking”, troque a visão para “Evolução”: quem mais melhorou no mês contra a própria média dos 3 meses anteriores (os meses em que a pessoa fez o teste), com pelo menos 3 tentativas valendo no mês.",
           "Em “Por setor”, a média do melhor de cada pessoa do setor, o mesmo número do ranking geral. Só entram setores com pelo menos 3 pessoas no mês.",
           "O “Hall dos campeões” guarda, dos últimos 12 meses encerrados, o pódio de cada teste (o do ranking geral do mês) e a maior evolução da equipe, com o prêmio. Um mês entra no Hall quando fecha.",
+          "No Hall, o mês que acabou de fechar aparece em destaque, com um cartão por teste: o campeão grande e o 2º e o 3º embaixo. Os meses anteriores ficam recolhidos, com os campeões na linha — clique no mês para abrir.",
           "No ranking geral do mês, na evolução e no Hall, o botão “Parabéns” manda um aviso para o colega, que chega no sino — um por pessoa, mês e tipo.",
         ],
       },
@@ -1188,6 +1228,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Para encerrar, quem atende usa o seletor de situação: “Resolver o chamado” pede a solução e a confirmação da categoria (não resolve em “A classificar”); “Cancelar o chamado” pede o motivo. Quem pediu vê a solução ou o motivo no chamado.",
           "Quem pediu pode escrever no chamado em qualquer situação aberta, para acrescentar informação, sem esperar a equipe perguntar.",
           "Clique no chamado para abrir o atendimento, com a conversa, o prazo e as informações do pedido.",
+          "Clique no nome de um anexo para ver o arquivo no próprio Connect, sem baixar: imagem com zoom (botões, roda do mouse ou clique duplo) e arraste quando ampliada; PDF com as páginas e o zoom do navegador; Word e Excel para leitura. O ícone ao lado do nome, ou “Baixar” na pré-visualização, baixa o arquivo original.",
         ],
       },
       // O período de teste (26/11/2026, funcionalidade-853).
@@ -1254,6 +1295,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       "No Resumo, concluídos e cancelados contam pela data da mudança de situação; “em andamento” é a situação de agora.",
       "O “Tamanho” (P, M ou G) trava quando o item começa, e quem define é a coordenação da Tech. Nas Entregas, só a entrega que passou por “Em validação” e tem tamanho conta pontos.",
       "“Veio de” liga o item à entrega que o gerou: é o retrabalho daquela entrega.",
+      "Para a sua IA (Claude Code, Codex, Cursor) ou um script registrar e atualizar itens em seu nome, clique em “Conectar IA”, no alto da tela. O artigo “Tokens de acesso e IA” explica o passo a passo.",
       "Cada item tem um código curto: a sigla do tipo em três letras e o número, como FUN-816. As siglas são BUG (bug), MEL (melhoria), FUN (nova funcionalidade), TES (teste) e MIG (migração). Digite o código na busca para achar o item; o link do item também usa ele, e um link antigo, como o de “funcionalidade-816”, continua abrindo.",
     ],
   },

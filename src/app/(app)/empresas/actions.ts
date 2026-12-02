@@ -17,6 +17,7 @@ import { rotuloDoDocumento } from "@/lib/companyTaxId";
 import { camposDoRegime } from "@/lib/taxRegime";
 import { dadosSpedDoFormulario, erroDosDadosSped } from "@/lib/empresas/camposSped";
 import { erroDaNaturezaJuridica, naturezaJuridicaDoFormulario } from "@/lib/empresas/naturezaJuridica";
+import { jornadaDoFormulario } from "@/lib/empresas/jornada";
 import { ASSINATURA_SOMENTE_LEITURA, papelExclui } from "@/lib/exclusao/comum";
 import { SO_ADMIN_EXCLUI } from "@/lib/auth/papeis";
 import { excluirEmpresasEmMassa as excluirEmpresasEmMassaDeVez } from "@/lib/exclusao/empresa";
@@ -58,7 +59,21 @@ function companyData(form: FormData) {
     parentCompanyId:       pick(form, "parentCompanyId"),
     // Os dados do SPED (06/11/2026): opcionais, já normalizados.
     ...dadosSpedDoFormulario(form),
+    // Os dias de trabalho (02/12/2026, FUN-968): só quando o formulário traz o
+    // campo — sem ele, a gravação não mexe na jornada. O erro ("nenhum dia")
+    // é conferido em `erroDoFormulario`.
+    ...diasDeTrabalhoDoFormulario(form),
   };
+}
+
+function diasDeTrabalhoDoFormulario(form: FormData): { diasDeTrabalho?: string | null } {
+  const { diasDeTrabalho } = jornadaDoFormulario(form);
+  return diasDeTrabalho === undefined ? {} : { diasDeTrabalho };
+}
+
+/** O que o formulário traz de errado antes de chegar aos dados (hoje, só a jornada sem dia). */
+function erroDoFormulario(form: FormData): string | null {
+  return jornadaDoFormulario(form).erro ?? null;
 }
 
 // PJ é o default: formulário antigo, importador e qualquer chamada que não
@@ -139,6 +154,8 @@ export async function criarEmpresa(
   if (!ctx.tenantId) return { error: "Não autenticado" };
   if (!canWriteEntity(ctx)) return { error: "Sem permissão para criar empresas." };
 
+  const erroDoForm = erroDoFormulario(form);
+  if (erroDoForm) return { error: erroDoForm };
   const data = normalizarDocumento(companyData(form));
   const validationError = await validateCompany(data, ctx.tenantId);
   if (validationError) return { error: validationError };
@@ -183,6 +200,8 @@ export async function atualizarEmpresa(
   if (!canWriteEntity(ctx)) return { error: "Sem permissão para editar empresas." };
 
   const id = form.get("id") as string;
+  const erroDoForm = erroDoFormulario(form);
+  if (erroDoForm) return { error: erroDoForm };
   const data = normalizarDocumento(companyData(form));
   const validationError = await validateCompany(data, ctx.tenantId, id);
   if (validationError) return { error: validationError };

@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 export default async function PortalCalculadoraPage() {
   const cliente = await clienteAtivoDoPortal();
   if (!cliente || !cliente.modulos.has(MODULO_DA_CALCULADORA)) notFound();
-  if (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/calculadora-tributaria")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/calculadora-tributaria", { conta: cliente.usuario.id })) return <TelaIndisponivel />;
 
   const hoje = hojeIso();
   const iniciais = await dadosIniciaisDaCalculadora(hoje);

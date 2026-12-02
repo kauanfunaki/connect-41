@@ -22,6 +22,12 @@ export type TelaParaLiberar = {
    * tela bloqueada.
    */
   avisoAoBloquear: string | null;
+  /**
+   * As empresas com exceção nesta tela (02/12/2026, FUN-968), feita na ficha
+   * de cada uma: "Liberada em 2 empresas", "Bloqueada em 1 empresa". Vazio sem
+   * exceção.
+   */
+  excecoes: string[];
 };
 
 export type GrupoDeTelas = { chave: string; titulo: string; telas: TelaParaLiberar[] };
@@ -29,6 +35,10 @@ export type GrupoDeTelas = { chave: string; titulo: string; telas: TelaParaLiber
 /** Sem a tabela das bloqueadas: a migration desta versão ainda não rodou. */
 export const FALTA_ATUALIZAR_O_BANCO =
   "Falta a atualização do banco desta versão do Connect. Até ela rodar, nenhuma tela fica bloqueada, e os interruptores não salvam.";
+
+/** Sem a tabela das exceções por empresa (02/12/2026, FUN-968): vale só a regra do escritório. */
+export const FALTA_ATUALIZAR_O_BANCO_DAS_EXCECOES =
+  "Falta a atualização do banco desta versão do Connect. Até ela rodar, vale para a empresa o que o escritório liberou, e as escolhas daqui não salvam.";
 
 /**
  * O que a equipe ainda faz que leva o cliente a uma tela bloqueada. O link do
@@ -66,10 +76,16 @@ function motivoForaDoMenu(t: TelaDoPortal, modulos: ReadonlySet<string>): string
  * As telas do catálogo agrupadas como no menu do portal: primeiro as do topo
  * (Início e Documentos fiscais), depois Financeiro, Societário e Com a equipe.
  */
-export function telasParaLiberar(modulos: ReadonlySet<string>, bloqueadas: ReadonlySet<string>): GrupoDeTelas[] {
+export function telasParaLiberar(
+  modulos: ReadonlySet<string>,
+  bloqueadas: ReadonlySet<string>,
+  excecoes: ReadonlyMap<string, { liberada: number; bloqueada: number }> = new Map()
+): GrupoDeTelas[] {
+  const empresas = (n: number) => (n === 1 ? "1 empresa" : `${n} empresas`);
   const linha = (t: TelaDoPortal): TelaParaLiberar => {
     const bloqueavel = telaBloqueavel(t.href);
     const liberada = !bloqueavel || !bloqueadas.has(t.href);
+    const daTela = bloqueavel ? excecoes.get(t.href) : undefined;
     return {
       href: t.href,
       rotulo: t.rotulo,
@@ -78,6 +94,10 @@ export function telasParaLiberar(modulos: ReadonlySet<string>, bloqueadas: Reado
       liberada,
       foraDoMenu: motivoForaDoMenu(t, modulos),
       avisoAoBloquear: bloqueavel ? (AVISO_AO_BLOQUEAR[t.href] ?? null) : null,
+      excecoes: [
+        ...(daTela?.liberada ? [`Liberada em ${empresas(daTela.liberada)}`] : []),
+        ...(daTela?.bloqueada ? [`Bloqueada em ${empresas(daTela.bloqueada)}`] : []),
+      ],
     };
   };
   const grupos: GrupoDeTelas[] = [

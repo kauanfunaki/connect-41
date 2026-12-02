@@ -133,6 +133,17 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // A pré-visualização do anexo do chamado (02/12/2026, funcionalidade-987):
+      // o PDF abre num quadro dentro do próprio Connect, então este caminho — e
+      // só ele — aceita ser emoldurado pela mesma origem. Vem depois da regra
+      // geral: a última chave igual vence. O resto da política segue fechado.
+      {
+        source: "/api/chamados/anexos/:id/ver",
+        headers: [
+          { key: "Content-Security-Policy", value: "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
       // Sem isto, qualquer cache intermediário (CDN/proxy na frente do domínio,
       // fora do controle deste app) pode servir HTML de um deploy anterior —
       // e como a referência de Server Action embutida no HTML é específica de

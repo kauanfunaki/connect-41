@@ -38,9 +38,9 @@ export default async function PortalFluxoDeCaixaPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const { escopo, modulos } = await contextoFinanceiroDoPortal();
+  const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   if (!modulos.has("bpo_fluxo_caixa")) notFound();
-  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/fluxo-de-caixa")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/fluxo-de-caixa", { conta: sessao.sub })) return <TelaIndisponivel />;
 
   const params = await searchParams;
   const pedida = params.aba === "realizado" || params.aba === "cenario" ? params.aba : "previsto";

@@ -14,10 +14,10 @@ import { TIPO_DO_XLSX } from "@/lib/planilha/tabelaDoExcel";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const { escopo, modulos } = await contextoFinanceiroDoPortal();
+  const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   const naoEncontrado = NextResponse.json({ error: "Não encontrado" }, { status: 404 });
   if (!modulos.has("bpo_fluxo_caixa")) return naoEncontrado;
-  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/fluxo-de-caixa")) return naoEncontrado;
+  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/fluxo-de-caixa", { conta: sessao.sub })) return naoEncontrado;
 
   const empresas = await empresasDoSeletor(escopo.tenantId, escopo.companyIds ?? []);
   const pedida = req.nextUrl.searchParams.get("empresa");

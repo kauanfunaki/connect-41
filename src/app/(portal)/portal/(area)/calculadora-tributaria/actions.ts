@@ -13,7 +13,7 @@ import { responderPergunta } from "@/lib/tributario/calculadora/calculadoraServi
 export async function consultarCalculadoraDoPortal(pergunta: unknown): Promise<RetornoDaCalculadora<unknown>> {
   const cliente = await clienteAtivoDoPortal();
   if (!cliente) return { ok: false, mensagem: "Sua sessão expirou. Entre de novo." };
-  if (!cliente.modulos.has(MODULO_DA_CALCULADORA) || (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/calculadora-tributaria"))) {
+  if (!cliente.modulos.has(MODULO_DA_CALCULADORA) || (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/calculadora-tributaria", { conta: cliente.usuario.id }))) {
     return { ok: false, mensagem: "A calculadora não está disponível no seu portal." };
   }
   return responderPergunta(pergunta, "portal");

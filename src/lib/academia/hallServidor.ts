@@ -16,7 +16,8 @@ import type { AuthContext } from "@/lib/auth/context";
 import { notifyUser } from "@/lib/notifications";
 import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import { sectorLabel } from "@/lib/sectors";
-import { conquistasDe, type ConquistaNaTela } from "./conquistas";
+import { conquistasDe, type ConquistaNaTela, type FatosDasConquistas } from "./conquistas";
+import { conquistasPerto, type ConquistaPerto } from "./inicio";
 import { MESES_DA_MEDIA_DA_EVOLUCAO, mesesAntes, montarEvolucao, placarPorSetor } from "./evolucao";
 import { CATEGORIA_DA_EVOLUCAO, MESES_DO_HALL, ROTULO_DA_CATEGORIA, campeoesDoMes, ehCategoriaDoHall, type CategoriaDoHall } from "./hall";
 import type { PosicaoNoRanking } from "./ranking";
@@ -251,14 +252,17 @@ export async function mandarParabens(ctx: Quem, raw: unknown): Promise<{ ok: tru
 // ─── Conquistas ──────────────────────────────────────────────────────────────
 
 /** As conquistas de quem olha e os parabéns que ela recebeu no mês. */
-export async function conquistasDaPessoa(ctx: Pick<Quem, "tenantId" | "userId">, agora: Date = new Date()): Promise<{ conquistas: ConquistaNaTela[]; parabensNoMes: number }> {
+export async function conquistasDaPessoa(
+  ctx: Pick<Quem, "tenantId" | "userId">,
+  agora: Date = new Date(),
+): Promise<{ conquistas: ConquistaNaTela[]; perto: ConquistaPerto[]; parabensNoMes: number }> {
   await fecharMesesPendentes(ctx.tenantId, agora);
   const db = getPrisma();
   const doTeste = (teste: string) => ({ userId: ctx.userId, teste, valendo: true });
   const [algum, desafios, sequencia, ppm, perfeita, atalhos, noHall, parabens] = await Promise.all([
     db.academiaResultado.findFirst({ where: { userId: ctx.userId, teste: { in: [...TESTES] }, valendo: true }, select: { id: true } }),
     db.academiaResultado.count({ where: { userId: ctx.userId, teste: TESTE_DO_DESAFIO } }),
-    sequenciaDaPessoa(ctx.userId, agora),
+    sequenciaDaPessoa(ctx, agora),
     db.academiaResultado.aggregate({ where: doTeste("digitacao"), _max: { ppm: true } }),
     db.academiaResultado.findFirst({ where: { ...doTeste("logica"), precisao: { gte: 100 } }, select: { id: true } }),
     db.academiaResultado.aggregate({ where: doTeste("atalhos"), _max: { acertos: true } }),
@@ -266,18 +270,17 @@ export async function conquistasDaPessoa(ctx: Pick<Quem, "tenantId" | "userId">,
     db.academiaParabens.count({ where: { paraUserId: ctx.userId, mes: mesDoInstante(agora) } }),
   ]);
   const dosTestes = noHall.filter((c) => c.categoria !== CATEGORIA_DA_EVOLUCAO);
-  return {
-    conquistas: conquistasDe({
-      temResultado: Boolean(algum),
-      desafiosFeitos: desafios,
-      maiorSequencia: sequencia.maior,
-      maiorPpm: ppm._max.ppm,
-      logicaPerfeita: Boolean(perfeita),
-      maiorAcertoNosAtalhos: atalhos._max.acertos,
-      podios: dosTestes.length,
-      primeirosLugares: dosTestes.filter((c) => c.posicao === 1).length,
-      maioresEvolucoes: noHall.length - dosTestes.length,
-    }),
-    parabensNoMes: parabens,
+  const fatos: FatosDasConquistas = {
+    temResultado: Boolean(algum),
+    desafiosFeitos: desafios,
+    maiorSequencia: sequencia.maior,
+    maiorPpm: ppm._max.ppm,
+    logicaPerfeita: Boolean(perfeita),
+    maiorAcertoNosAtalhos: atalhos._max.acertos,
+    podios: dosTestes.length,
+    primeirosLugares: dosTestes.filter((c) => c.posicao === 1).length,
+    maioresEvolucoes: noHall.length - dosTestes.length,
   };
+  // As perto de sair (7B, Início): a sequência de agora conta para as de sequência.
+  return { conquistas: conquistasDe(fatos), perto: conquistasPerto(fatos, sequencia.atual), parabensNoMes: parabens };
 }

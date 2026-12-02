@@ -78,7 +78,8 @@ export async function criarTokenPessoal(ctx: AuthContext, raw: unknown): Promise
   if (scopes.includes("controle-interno:escrever") && !await podeNoModulo(ctx, MODULO_TECH_INTERNO, "agir")) {
     throw new ErroApi("forbidden", "Você não pode criar nem alterar itens do Controle interno, então o token também não pode.");
   }
-  // A tela dos tokens mora no Controle interno, e só quem o vê cria token.
+  // A tela dos tokens mora no Controle interno (o painel "Conectar IA", desde
+  // 02/12/2026), e só quem o vê cria token.
   if (!await podeNoModulo(ctx, MODULO_TECH_INTERNO, "ver")) throw new ErroApi("forbidden", "O Controle interno não está disponível para você.");
   // O ranking da Academia (10/11/2026) é de toda a equipe: basta o módulo ligado.
   if (scopes.includes("academia:ler") && !await isModuleEnabled(ctx.tenantId, MODULO_ACADEMIA)) {
@@ -118,7 +119,9 @@ export async function revogarTokenPessoal(ctx: AuthContext, id: string): Promise
 export type AtorDoToken = AtorTech & { via: { tokenId: string; tokenName: string }; escopos: Escopo[] };
 
 const dataLegivel = (d: Date) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" }).format(d);
-const CRIAR_OUTRO = "Crie outro em Configurações › Sua conta › Tokens de acesso.";
+// O lugar dos tokens desde 02/12/2026 (melhoria-957): o botão "Conectar IA" do Controle interno.
+const ONDE_CRIAR = "Controle interno › Conectar IA";
+const CRIAR_OUTRO = `Crie outro em ${ONDE_CRIAR}.`;
 
 /**
  * Confere o token do cabeçalho `Authorization: Bearer c41_…` e devolve quem
@@ -131,7 +134,7 @@ const CRIAR_OUTRO = "Crie outro em Configurações › Sua conta › Tokens de a
 export async function autenticarTokenPessoal(request: Request, escopo?: Escopo): Promise<AtorDoToken> {
   const token = tokenDoCabecalho(request.headers.get("authorization"));
   if (!token) {
-    throw new ErroApi("unauthenticated", "Envie o token pessoal no cabeçalho \"Authorization: Bearer c41_…\". Ele é criado em Configurações › Sua conta › Tokens de acesso.");
+    throw new ErroApi("unauthenticated", `Envie o token pessoal no cabeçalho "Authorization: Bearer c41_…". Ele é criado em ${ONDE_CRIAR}.`);
   }
   const db = getPrisma();
   const registro = await db.personalApiToken.findUnique({

@@ -6,6 +6,7 @@ import type { Alternativa } from "./logica";
 import type { CorrecaoDoPedido, OndeDoAtalho } from "./atalhos";
 import type { LinhaDaEvolucao, LinhaDoPlacar } from "./evolucao";
 import type { CategoriaDoHall } from "./hall";
+import type { FaltaParaOProximo, JanelaDoGrafico, SerieDoGrafico } from "./colocacao";
 import type { ProgressoDaMeta } from "./metas";
 import type { PosicaoNaMedia, PosicaoNoRanking } from "./ranking";
 import type { Nivel, Teste } from "./regras";
@@ -27,6 +28,8 @@ export type RankingNaTela = {
   participantes: number;
   /** Os números de quem olha neste recorte — também para quem está fora do ranking. */
   meusNumeros: PosicaoNoRanking | null;
+  /** Onde quem olha está e quanto falta para o de cima (7A); nulo sem resultado ou fora do ranking. */
+  proximo: FaltaParaOProximo | null;
 };
 
 /** Uma linha da "Média de todos os testes" na tela (melhoria-823). */
@@ -42,7 +45,23 @@ export type MediaNaTela = {
   meusNumeros: PosicaoNaMedia | null;
   /** Quantos testes contaram na média do mês (os que alguém fez). */
   testesNoMes: number;
+  /** Onde quem olha está na média e quanto falta para o de cima (7A). */
+  proximo: FaltaParaOProximo | null;
 };
+
+/**
+ * A colocação de quem olha no mês (a coluna "Eu" do ranking, 7A): em cada
+ * teste, a posição no ranking geral e o número; e a posição na média. Fora do
+ * ranking, só o número.
+ */
+export type ColocacaoNoMes = {
+  aparece: boolean;
+  testes: Record<Teste, { posicao: number | null; participantes: number; numero: string | null }>;
+  media: { posicao: number; media: number } | null;
+};
+
+/** A evolução de quem olha nos 30 dias do gráfico (7A). */
+export type GraficoDoMes = JanelaDoGrafico & SerieDoGrafico;
 
 export type MelhorDoMes ={ nivel: Nivel; ppm: number | null; acertos: number | null; total: number | null; precisao: number };
 
@@ -192,7 +211,18 @@ export type MesDoHall = { mes: string; campeoes: CampeaoNaTela[] };
  */
 export type ParabensDeQuemOlha = { podeMandar: boolean; enviados: Record<string, string[]> };
 
-export type TextoNaTela ={ id: string; nivel: Nivel; conteudo: string; ativo: boolean; doHub: boolean; criadoEm: string };
+export type TextoNaTela = {
+  id: string;
+  nivel: Nivel;
+  conteudo: string;
+  ativo: boolean;
+  doHub: boolean;
+  criadoEm: string;
+  /** Quantas vezes saiu nas rodadas (7B). */
+  sorteado: number;
+  /** O PPM médio de quem terminou a rodada com ele, ou nulo (7B). */
+  mediaPpm: number | null;
+};
 export type QuestaoNaTela = {
   id: string;
   nivel: Nivel;
@@ -202,4 +232,6 @@ export type QuestaoNaTela = {
   correta: number;
   ativo: boolean;
   doHub: boolean;
+  /** Quantas rodadas de lógica a serviram (7B). */
+  sorteado: number;
 };

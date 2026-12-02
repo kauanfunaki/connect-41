@@ -49,9 +49,9 @@ export default async function PortalPendenciasPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const { escopo, modulos } = await contextoFinanceiroDoPortal();
+  const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   if (!pedidosAoClienteNoConjunto(modulos)) notFound();
-  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/pendencias")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/pendencias", { conta: sessao.sub })) return <TelaIndisponivel />;
 
   const params = await searchParams;
   const recorte = RECORTES.find((r) => r.chave === params.recorte)?.chave ?? "andamento";

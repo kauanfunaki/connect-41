@@ -21,10 +21,10 @@ export function SelosDoItem({ c }: { c: Classificacao }) {
     <>
       {c.prazo?.situacao === "VENCIDO" && (
         <Selo tom="perigo">
-          Prazo vencido há {c.prazo.dias} {c.prazo.dias === 1 ? "dia" : "dias"}
+          {c.prazo.dias === 0 ? "Prazo venceu hoje" : `Prazo vencido há ${c.prazo.dias} ${c.prazo.dias === 1 ? "dia" : "dias"}`}
         </Selo>
       )}
-      {c.prazo?.situacao === "VENCENDO" && <Selo tom="atencao">{c.prazo.dias === 0 ? "Vence hoje" : `Vence em ${c.prazo.dias} ${c.prazo.dias === 1 ? "dia" : "dias"}`}</Selo>}
+      {c.prazo?.situacao === "VENCENDO" && <Selo tom="atencao">{c.prazo.dias === 0 ? "Vence hoje" : c.prazo.dias === 1 ? "Vence amanhã" : `Vence em ${c.prazo.dias} dias`}</Selo>}
       {c.parado !== null && <Selo tom="atencao">Parado há {c.parado} dias</Selo>}
       {c.paradoDeProposito && <Selo tom="marca">Esperando</Selo>}
     </>

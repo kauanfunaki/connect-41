@@ -21,16 +21,16 @@ export function TabelaDaMedia({ topo, eu, rotulo }: { topo: LinhaDaMediaNaTela[]
   return (
     <>
       <TabelaNoDesktop padrao>
-        <table className="w-full min-w-[760px]" aria-label={rotulo}>
+        <table className="w-full min-w-[680px]" aria-label={rotulo}>
           <thead>
             <tr className="border-b border-border">
-              <th scope="col" className="py-2 pr-3 w-16">Posição</th>
+              <th scope="col" className="py-2 pr-3 w-20 text-center">Posição</th>
               <th scope="col" className="py-2 pr-3">Pessoa</th>
               <th scope="col" className="py-2 pr-3">Setor</th>
               {TESTES.map((t) => (
-                <th key={t} scope="col" className="py-2 pr-3 text-right">{ROTULO_CURTO_DO_TESTE[t]}</th>
+                <th key={t} scope="col" className="py-2 pr-3 text-center">{ROTULO_CURTO_DO_TESTE[t]}</th>
               ))}
-              <th scope="col" className="py-2 pr-3 text-right">Média</th>
+              <th scope="col" className="py-2 pr-3 text-center">Média</th>
             </tr>
           </thead>
           <tbody>
@@ -40,13 +40,13 @@ export function TabelaDaMedia({ topo, eu, rotulo }: { topo: LinhaDaMediaNaTela[]
                 className={`border-b border-border-soft ${l.eu ? "bg-brand-subtle" : ""} ${eu && i === topo.length ? "border-t-2 border-t-border-strong" : ""}`}
                 aria-current={l.eu ? "true" : undefined}
               >
-                <td className="py-2.5 pr-3"><Posicao l={l} /></td>
+                <td className="py-2.5 pr-3 text-center"><Posicao l={l} /></td>
                 <td className="py-2.5 pr-3 text-ui"><Nome l={l} /></td>
                 <td className="py-2.5 pr-3 text-ui text-fg-secondary">{l.setor ?? "—"}</td>
                 {TESTES.map((t) => (
-                  <td key={t} className="py-2.5 pr-3 text-right text-ui tabular-nums text-fg-secondary">{pct(l.porTeste[t])}</td>
+                  <td key={t} className="py-2.5 pr-3 text-center text-ui tabular-nums text-fg-secondary">{pct(l.porTeste[t])}</td>
                 ))}
-                <td className="py-2.5 pr-3 text-right text-ui font-semibold tabular-nums">{mediaEmTexto(l.media)}</td>
+                <td className="py-2.5 pr-3 text-center text-ui font-semibold tabular-nums">{mediaEmTexto(l.media)}</td>
               </tr>
             ))}
           </tbody>
