@@ -14,6 +14,7 @@ import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSele
 import { classificarComRegraAction, classificarManualAction, processarNeoAction, simularRegraAction } from "@/app/(app)/contabil-core/actions";
 import { prefixoComumDePalavras } from "@/lib/contabil-core/motor/fila";
 import { LiberarParaAutomatico } from "./Botoes";
+import { CABECALHO, LINHA, TabelaPadrao } from "./Tabela";
 
 // O NEO na tela: rodar o motor sobre as pendências e classificar o que ficou (Fase 2), com a fila
 // agrupada por padrão, a regra da seleção e a simulação de alcance (Fase 3, 09/11/2026).
@@ -155,13 +156,13 @@ export function FilaDoNeo({
     });
   }
 
-  if (!pendencias.length) return <p className="text-sm text-fg-muted">Nenhuma pendência nesta seleção.</p>;
+  if (!pendencias.length) return <p className="text-ui text-fg-muted">Nenhuma pendência nesta seleção.</p>;
 
   return (
     <div className="flex flex-col gap-3">
       {grupos.length > 0 && (
         <section aria-label="Pendências por padrão" className="flex flex-col gap-2">
-          <p className="text-sm font-medium">Por padrão de histórico</p>
+          <p className="text-label font-medium">Por padrão de histórico</p>
           {parcial && <p className="text-micro text-fg-muted">A fila é grande: os grupos descrevem as 10.000 primeiras pendências. Filtre por mês ou conta.</p>}
           <div className="flex flex-wrap gap-2">
             {grupos.map((g) => {
@@ -186,10 +187,10 @@ export function FilaDoNeo({
         </section>
       )}
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[760px] text-sm">
+      <TabelaPadrao>
+        <table className="w-full min-w-[760px]">
           <thead>
-            <tr className="text-micro uppercase tracking-wide text-fg-muted border-b border-border text-left">
+            <tr className={CABECALHO}>
               <th className="py-2 pr-2 w-8">
                 <Checkbox aria-label="Marcar todas" checked={marcadas.size === pendencias.length} onChange={(e) => marcar(pendencias.map((p) => p.id), e.target.checked)} />
               </th>
@@ -201,7 +202,7 @@ export function FilaDoNeo({
           </thead>
           <tbody>
             {pendencias.map((p) => (
-              <tr key={p.id} className="border-b border-border last:border-0 align-top">
+              <tr key={p.id} className={LINHA}>
                 <td className="py-2 pr-2">
                   <Checkbox aria-label={`Marcar ${p.historico}`} checked={marcadas.has(p.id)} onChange={(e) => marcar([p.id], e.target.checked)} />
                 </td>
@@ -223,10 +224,10 @@ export function FilaDoNeo({
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
 
       <div className="rounded-lg border border-border bg-surface p-4">
-        <p className="mb-3 text-sm font-medium">
+        <p className="mb-3 text-label font-medium">
           Classificar à mão {marcadas.size ? `(${marcadas.size} marcada${marcadas.size > 1 ? "s" : ""})` : ""}
         </p>
         {lados.size > 1 && <Aviso tom="atencao">A seleção mistura débito e crédito. Confira se a mesma conta vale para os dois lados; regra não pode ser criada.</Aviso>}

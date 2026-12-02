@@ -16,6 +16,10 @@ import { ROTULO_DO_TIPO_DE_CONTA } from "@/lib/contabil-core/tela";
 import { FormularioDaConta } from "./Formularios";
 import { ExcluirConta } from "./Botoes";
 import { ImportarCadastro } from "./ImportarCadastro";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { FormFooter } from "@/components/ui/FormFooter";
+import { CABECALHO, LINHA, SemLinhas, TabelaPadrao, TH } from "./Tabela";
 
 // O plano de contas da aba Configurações (01/12/2026), com o que o `PlanoContasTab` do original tem:
 // busca, filtro por tipo, marcar várias e excluir em lote (ou o plano inteiro), e as faixas de código
@@ -25,9 +29,6 @@ type Conta = { id: string; contaNumero: number | null; codigo: string; descricao
 type Faixa = { tipo: string; codigoDe: string; codigoAte: string };
 
 const TIPOS = Object.keys(ROTULO_DO_TIPO_DE_CONTA);
-const TH = "py-2 pr-3 font-medium";
-const CABECALHO = "text-micro uppercase tracking-wide text-fg-muted border-b border-border text-left";
-const LINHA = "border-b border-border last:border-0 align-top";
 
 function normalizar(s: string) {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -112,7 +113,7 @@ export function PlanoDeContas({
   return (
     <section>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">Plano de contas</h2>
+        <h2 className="text-section font-semibold">Plano de contas</h2>
         {podeGerir && (
           <div className="flex flex-wrap gap-2">
             <FaixasPorTipo empresaId={empresaId} faixas={faixas} />
@@ -123,42 +124,53 @@ export function PlanoDeContas({
       </div>
 
       {contas.length === 0 ? (
-        <p className="text-sm text-fg-muted">Plano de contas vazio. Ele chega com a carga dos dados, ou cadastre as contas aqui.</p>
+        <p className="text-ui text-fg-muted">Plano de contas vazio. Ele chega com a carga dos dados, ou cadastre as contas aqui.</p>
       ) : (
-        <>
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <div className="w-full max-w-xs">
-              <CampoDeBusca compact placeholder="Buscar por código, reduzido ou descrição" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar no plano de contas" />
-            </div>
-            <div className="flex flex-wrap gap-1" role="group" aria-label="Filtrar por tipo">
-              <Button type="button" size="xs" variant={tipo === null ? "primary" : "secondary"} onClick={() => setTipo(null)}>
-                Todos ({contas.length})
+        // No casco das listas (02/12/2026, MEL-978): a contagem, o filtro por tipo como recorte (um segmento com
+        // a contagem de cada tipo, como nas Transferências), a busca e as exclusões na barra; com conta marcada,
+        // a barra vira a do lote.
+        <CascoDaTabela
+          contagem={contarItens(visiveis.length, "conta", "contas")}
+          recortes={
+            <SegmentedControl
+              label="Filtrar por tipo"
+              active={tipo ?? "todos"}
+              onChange={(k) => setTipo(k === "todos" ? null : k)}
+              items={[
+                { key: "todos", label: "Todos", contagem: contas.length },
+                ...TIPOS.filter((t) => porTipo.has(t)).map((t) => ({ key: t, label: ROTULO_DO_TIPO_DE_CONTA[t], contagem: porTipo.get(t) })),
+              ]}
+            />
+          }
+          busca={<CampoDeBusca compact placeholder="Código, reduzido ou descrição" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar no plano de contas" className="w-72 max-w-full" />}
+          acoes={
+            podeGerir && (
+              <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmar("todas")}>
+                Excluir todas
               </Button>
-              {TIPOS.filter((t) => porTipo.has(t)).map((t) => (
-                <Button key={t} type="button" size="xs" variant={tipo === t ? "primary" : "secondary"} onClick={() => setTipo(tipo === t ? null : t)} aria-pressed={tipo === t}>
-                  {ROTULO_DO_TIPO_DE_CONTA[t]} ({porTipo.get(t)})
+            )
+          }
+          lote={
+            podeGerir && marcadas.size > 0 ? (
+              <>
+                <span className="font-semibold text-fg">
+                  {marcadas.size} {marcadas.size === 1 ? "marcada" : "marcadas"}
+                </span>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setMarcadas(new Set())}>
+                  Limpar
                 </Button>
-              ))}
-            </div>
-            {podeGerir && (
-              <div className="ml-auto flex gap-2">
-                {marcadas.size > 0 && (
-                  <Button type="button" size="xs" variant="danger" onClick={() => setConfirmar("marcadas")}>
-                    <Trash2 size={14} aria-hidden /> Excluir marcadas ({marcadas.size})
-                  </Button>
-                )}
-                <Button type="button" size="xs" variant="ghost" onClick={() => setConfirmar("todas")}>
-                  Excluir todas
+                <Button type="button" size="sm" variant="danger" className="ml-auto" onClick={() => setConfirmar("marcadas")}>
+                  <Trash2 size={14} aria-hidden /> Excluir marcadas ({marcadas.size})
                 </Button>
-              </div>
-            )}
-          </div>
-
+              </>
+            ) : undefined
+          }
+        >
           {visiveis.length === 0 ? (
-            <p className="text-sm text-fg-muted">Nenhuma conta com esse filtro.</p>
+            <SemLinhas>Nenhuma conta com esse filtro.</SemLinhas>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-sm">
+            <TabelaPadrao>
+              <table className="w-full min-w-[640px]">
                 <thead>
                   <tr className={CABECALHO}>
                     {podeGerir && (
@@ -197,9 +209,9 @@ export function PlanoDeContas({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
-        </>
+        </CascoDaTabela>
       )}
 
       <ConfirmDialog
@@ -262,8 +274,14 @@ function FaixasPorTipo({ empresaId, faixas }: { empresaId: string; faixas: Faixa
         <Settings size={14} aria-hidden /> Faixas por tipo{faixas.length > 0 ? ` (${faixas.length})` : ""}
       </Button>
       <Modal open={aberto} onClose={() => setAberto(false)} title="Faixas de código por tipo" maxWidth="max-w-2xl">
-        <div className="flex flex-col gap-4">
-          <p className="text-sm text-fg-muted">
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            salvar();
+          }}
+        >
+          <p className="text-ui text-fg-muted">
             Quando a planilha do plano não traz a coluna “Tipo”, o tipo da conta vem da faixa em que o código cai. Um código fora de toda faixa vira erro na importação, nunca é adivinhado. Faixas de tipos diferentes não podem se sobrepor.
           </p>
           <div className="flex max-h-[55vh] flex-col gap-4 overflow-y-auto pr-1">
@@ -272,7 +290,7 @@ function FaixasPorTipo({ empresaId, faixas }: { empresaId: string; faixas: Faixa
               return (
                 <div key={t} className="flex flex-col gap-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">{ROTULO_DO_TIPO_DE_CONTA[t]}</span>
+                    <span className="text-label font-medium">{ROTULO_DO_TIPO_DE_CONTA[t]}</span>
                     <Button
                       type="button"
                       size="xs"
@@ -300,20 +318,8 @@ function FaixasPorTipo({ empresaId, faixas }: { empresaId: string; faixas: Faixa
               );
             })}
           </div>
-          {erro && (
-            <p role="alert" className="text-helper text-danger">
-              {erro}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={() => setAberto(false)} disabled={pendente}>
-              Cancelar
-            </Button>
-            <Button type="button" onClick={salvar} loading={pendente} disabled={pendente}>
-              Salvar faixas
-            </Button>
-          </div>
-        </div>
+          <FormFooter pending={pendente} submitLabel="Salvar faixas" onCancel={() => setAberto(false)} erro={erro} />
+        </form>
       </Modal>
     </>
   );

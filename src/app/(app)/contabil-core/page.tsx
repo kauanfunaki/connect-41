@@ -170,8 +170,7 @@ export default async function ContabilCorePage({ searchParams }: { searchParams:
           <EscolhaAEmpresa escolha={escolha} porQue="O Contábil Core mostra uma empresa por vez." />
         )}
         <section className="mt-8">
-          <h2 className="text-base font-semibold">Carteira do escritório</h2>
-          <p className="mb-2 text-sm text-fg-muted">O trabalho da competência em cada empresa, com as de mais pendências primeiro.</p>
+          <h2 className="mb-3 text-section font-semibold">Carteira do escritório</h2>
           <CarteiraDoEscritorio mes={competencia} itens={carteira.itens} atual="" />
         </section>
       </PageContainer>

@@ -7,6 +7,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
 import { alterarComposicaoAction, obterComposicaoAction, reclassificarAction } from "@/app/(app)/contabil-core/actions";
@@ -54,19 +55,7 @@ export function Reclassificar({ empresaId, transacaoId, contas }: { empresaId: s
           <CampoForm label="Motivo" htmlFor={`${base}-mot`} required dica="Fica nas partidas canceladas e na auditoria.">
             <Input id={`${base}-mot`} name="motivo" maxLength={300} autoComplete="off" required />
           </CampoForm>
-          {erro && (
-            <p role="alert" className="text-helper text-danger">
-              {erro}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={() => setAberto(false)} disabled={pendente}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={pendente}>
-              Reclassificar
-            </Button>
-          </div>
+          <FormFooter pending={pendente} submitLabel="Reclassificar" onCancel={() => setAberto(false)} erro={erro} />
         </form>
       </Modal>
     </>
@@ -123,10 +112,16 @@ export function Compor({ empresaId, transacaoId, contas }: { empresaId: string; 
       </Button>
       <Modal open={aberto} onClose={() => setAberto(false)} title="Compor a transação em vários lançamentos" maxWidth="max-w-3xl">
         {carregando ? (
-          <p className="text-sm text-fg-muted">Carregando…</p>
+          <p className="text-ui text-fg-muted">Carregando…</p>
         ) : cabecalho ? (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm">
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (fecha && motivo.trim().length >= 3) salvar();
+            }}
+          >
+            <p className="text-ui">
               {cabecalho.historico} · <strong>{moeda(cabecalho.valor)}</strong>
             </p>
             {linhas.map((l, i) => (
@@ -149,27 +144,15 @@ export function Compor({ empresaId, transacaoId, contas }: { empresaId: string; 
               <Button type="button" size="sm" variant="secondary" onClick={() => setLinhas((ls) => [...ls, { contaId: "", historico: "", valor: "" }])}>
                 <Plus size={14} aria-hidden /> Componente
               </Button>
-              <span className={`text-sm tabular-nums ${fecha ? "text-success-fg" : "text-danger"}`}>
+              <span className={`text-ui tabular-nums ${fecha ? "text-success-fg" : "text-danger"}`}>
                 Soma: {total ? moeda(textoDec(total)) : "—"} {fecha ? "(fecha)" : "(precisa fechar o valor da transação)"}
               </span>
             </div>
             <CampoForm label="Motivo" htmlFor={`${base}-mot`} required>
               <Input id={`${base}-mot`} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={300} autoComplete="off" />
             </CampoForm>
-            {erro && (
-              <p role="alert" className="text-helper text-danger">
-                {erro}
-              </p>
-            )}
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="secondary" onClick={() => setAberto(false)} disabled={pendente}>
-                Cancelar
-              </Button>
-              <Button type="button" onClick={salvar} loading={pendente} disabled={!fecha || motivo.trim().length < 3}>
-                Salvar composição
-              </Button>
-            </div>
-          </div>
+            <FormFooter pending={pendente} submitLabel="Salvar composição" submitDisabled={!fecha || motivo.trim().length < 3} onCancel={() => setAberto(false)} erro={erro} />
+          </form>
         ) : (
           erro && (
             <p role="alert" className="text-helper text-danger">

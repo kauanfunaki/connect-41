@@ -12,6 +12,12 @@ import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
 import { Selo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
+import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
+import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
+import { FormFooter } from "@/components/ui/FormFooter";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { CABECALHO, SemLinhas, TabelaPadrao } from "./Tabela";
 import { formatCalendarDate } from "@/lib/format";
 import { moeda } from "@/lib/contabil-core/tela";
 import {
@@ -217,40 +223,13 @@ export function Notas({ empresaId, podeAgir }: Props) {
     <div className="relative flex flex-col gap-4" {...arrastar}>
       {sobre && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-lg border-2 border-dashed border-brand bg-surface/90">
-          <p className="flex flex-col items-center gap-1 text-center text-sm font-medium">
+          <p className="flex flex-col items-center gap-1 text-center text-label font-medium">
             <FileUp size={28} aria-hidden className="text-brand" />
             Solte os arquivos aqui
             <span className="text-micro font-normal text-fg-muted">XML, ZIP, PDF ou imagem de notas fiscais</span>
           </p>
         </div>
       )}
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-fg-muted">
-          NF-e e NFS-e da empresa, associadas às transações do extrato.
-          {podeAgir && " Arraste arquivos .xml, .zip, .pdf ou imagem para esta área para importar."}
-        </p>
-        {podeAgir && (
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" onClick={() => arquivoRef.current?.click()} loading={importando} loadingLabel="Importando…">
-              <Upload size={14} aria-hidden /> Importar notas
-            </Button>
-            <input
-              ref={arquivoRef}
-              type="file"
-              accept={ACEITA}
-              multiple
-              className="sr-only"
-              tabIndex={-1}
-              aria-label="Arquivos de notas fiscais"
-              onChange={(e) => void importar(Array.from(e.target.files ?? []))}
-            />
-            <Button type="button" onClick={() => setCriando(true)}>
-              <Plus size={14} aria-hidden /> Nova nota
-            </Button>
-          </div>
-        )}
-      </div>
 
       {importacao && (
         <Aviso tom={importacao.erros.length ? (importacao.importadas ? "atencao" : "perigo") : "sucesso"}>
@@ -273,70 +252,106 @@ export function Notas({ empresaId, podeAgir }: Props) {
         </Aviso>
       )}
 
-      <fieldset className="grid gap-3 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <legend className="sr-only">Filtros das notas</legend>
-        <CampoForm label="Tipo" htmlFor={`${base}-tipo`}>
-          <Select id={`${base}-tipo`} compact value={filtros.tipo} onChange={(e) => mudarFiltro("tipo", e.target.value)}>
-            <option value="">Todos</option>
-            <option value="nfe">NF-e</option>
-            <option value="nfse">NFS-e</option>
-          </Select>
-        </CampoForm>
-        <CampoForm label="Situação" htmlFor={`${base}-status`}>
-          <Select id={`${base}-status`} compact value={filtros.status} onChange={(e) => mudarFiltro("status", e.target.value)}>
-            <option value="">Todas</option>
-            <option value="pendente">Pendente</option>
-            <option value="associada">Associada</option>
-            <option value="cancelada">Cancelada</option>
-          </Select>
-        </CampoForm>
-        <CampoForm label="Número" htmlFor={`${base}-numero`}>
-          <Input id={`${base}-numero`} compact value={digitados.numero} placeholder="Buscar por número" onChange={(e) => mudarFiltro("numero", e.target.value, true)} />
-        </CampoForm>
-        <CampoForm label="Emitente" htmlFor={`${base}-emitente`}>
-          <Input id={`${base}-emitente`} compact value={digitados.emitente} placeholder="Nome do emitente" onChange={(e) => mudarFiltro("emitente", e.target.value, true)} />
-        </CampoForm>
-        <CampoForm label="CNPJ" htmlFor={`${base}-cnpj`}>
-          <Input id={`${base}-cnpj`} compact value={digitados.cnpj} placeholder="Emitente ou destinatário" onChange={(e) => mudarFiltro("cnpj", e.target.value, true)} />
-        </CampoForm>
-        <CampoForm label="Chave de acesso" htmlFor={`${base}-chave`}>
-          <Input id={`${base}-chave`} compact value={digitados.chave} placeholder="Trecho da chave" inputMode="numeric" onChange={(e) => mudarFiltro("chave", e.target.value, true)} />
-        </CampoForm>
-        <CampoForm label="Emissão de" htmlFor={`${base}-de`}>
-          <CampoData id={`${base}-de`} compact value={filtros.de} onChange={(v) => mudarFiltro("de", v)} />
-        </CampoForm>
-        <CampoForm label="Emissão até" htmlFor={`${base}-ate`}>
-          <CampoData id={`${base}-ate`} compact value={filtros.ate} min={filtros.de || undefined} onChange={(v) => mudarFiltro("ate", v)} />
-        </CampoForm>
-        {filtrosAtivos(digitados) && (
-          <div className="sm:col-span-2 lg:col-span-4">
-            <Button type="button" size="sm" variant="ghost" onClick={limpar}>
-              Limpar busca
+      {/* No casco das listas (02/12/2026, MEL-978): o número na busca à vista, os outros filtros no painel do
+          Filtros (eram oito campos numa caixa acima da lista), a contagem e as ações na barra. A frase de "como
+          importar" virou a dica do "?". */}
+      <section aria-label="Notas fiscais" aria-busy={carregando}>
+      <CascoDaTabela
+        contagem={dados ? contarItens(total, "nota", "notas") : undefined}
+        busca={
+          <CampoDeBusca
+            compact
+            id={`${base}-numero`}
+            aria-label="Buscar pelo número da nota"
+            placeholder="Número da nota"
+            value={digitados.numero}
+            onChange={(e) => mudarFiltro("numero", e.target.value, true)}
+            className="w-56 max-w-full"
+          />
+        }
+        filtros={
+          <FilterButton activeCount={[digitados.tipo, digitados.status, digitados.emitente, digitados.cnpj, digitados.chave, digitados.de, digitados.ate].filter(Boolean).length} width={320}>
+            <div className="space-y-3">
+              <FilterButtonSection label="Tipo">
+                <Select id={`${base}-tipo`} compact aria-label="Tipo" value={filtros.tipo} onChange={(e) => mudarFiltro("tipo", e.target.value)} className="w-full">
+                  <option value="">Todos</option>
+                  <option value="nfe">NF-e</option>
+                  <option value="nfse">NFS-e</option>
+                </Select>
+              </FilterButtonSection>
+              <FilterButtonSection label="Situação">
+                <Select id={`${base}-status`} compact aria-label="Situação" value={filtros.status} onChange={(e) => mudarFiltro("status", e.target.value)} className="w-full">
+                  <option value="">Todas</option>
+                  <option value="pendente">Pendente</option>
+                  <option value="associada">Associada</option>
+                  <option value="cancelada">Cancelada</option>
+                </Select>
+              </FilterButtonSection>
+              <FilterButtonSection label="Emitente">
+                <Input id={`${base}-emitente`} compact aria-label="Emitente" value={digitados.emitente} placeholder="Nome do emitente" onChange={(e) => mudarFiltro("emitente", e.target.value, true)} />
+              </FilterButtonSection>
+              <FilterButtonSection label="CNPJ">
+                <Input id={`${base}-cnpj`} compact aria-label="CNPJ" value={digitados.cnpj} placeholder="Emitente ou destinatário" onChange={(e) => mudarFiltro("cnpj", e.target.value, true)} />
+              </FilterButtonSection>
+              <FilterButtonSection label="Chave de acesso">
+                <Input id={`${base}-chave`} compact aria-label="Chave de acesso" value={digitados.chave} placeholder="Trecho da chave" inputMode="numeric" onChange={(e) => mudarFiltro("chave", e.target.value, true)} />
+              </FilterButtonSection>
+              <FilterButtonSection label="Emissão">
+                <div className="flex items-center gap-2">
+                  <CampoData id={`${base}-de`} compact aria-label="Emissão de" value={filtros.de} onChange={(v) => mudarFiltro("de", v)} />
+                  <CampoData id={`${base}-ate`} compact aria-label="Emissão até" value={filtros.ate} min={filtros.de || undefined} onChange={(v) => mudarFiltro("ate", v)} />
+                </div>
+              </FilterButtonSection>
+              {filtrosAtivos(digitados) && (
+                <Button type="button" size="xs" variant="ghost" onClick={limpar}>
+                  Limpar filtros
+                </Button>
+              )}
+            </div>
+          </FilterButton>
+        }
+        acoes={
+          podeAgir && (
+          <>
+            <BotaoDaDica rotulo="a importação" dica="Arraste arquivos .xml, .zip, .pdf ou imagem para esta área para importar." />
+            <Button type="button" size="sm" variant="secondary" onClick={() => arquivoRef.current?.click()} loading={importando} loadingLabel="Importando…">
+              <Upload size={14} aria-hidden /> Importar notas
             </Button>
-          </div>
-        )}
-      </fieldset>
-
-      <section aria-labelledby={`${base}-titulo`} aria-busy={carregando}>
-        <h2 id={`${base}-titulo`} className="mb-2 text-base font-semibold">
-          Notas {total > 0 && <span className="text-sm font-normal text-fg-muted">({total} no total)</span>}
-        </h2>
+            <input
+              ref={arquivoRef}
+              type="file"
+              accept={ACEITA}
+              multiple
+              className="sr-only"
+              tabIndex={-1}
+              aria-label="Arquivos de notas fiscais"
+              onChange={(e) => void importar(Array.from(e.target.files ?? []))}
+            />
+            <Button type="button" size="sm" onClick={() => setCriando(true)}>
+              <Plus size={14} aria-hidden /> Nova nota
+            </Button>
+          </>
+          )
+        }
+      >
         {lista.erro ? (
-          <Aviso>
-            {lista.erro}{" "}
-            <button type="button" className="underline" onClick={carregar}>
-              Tentar de novo
-            </button>
-          </Aviso>
+          <div className="c41-sem-linhas">
+            <Aviso>
+              {lista.erro}{" "}
+              <button type="button" className="underline" onClick={carregar}>
+                Tentar de novo
+              </button>
+            </Aviso>
+          </div>
         ) : !dados ? (
-          <p className="text-sm text-fg-muted">Carregando…</p>
+          <SemLinhas>Carregando…</SemLinhas>
         ) : dados.itens.length === 0 ? (
-          <p className="text-sm text-fg-muted">{filtrosAtivos(filtros) ? "Nenhuma nota fiscal encontrada com esses filtros." : "Nenhuma nota fiscal cadastrada."}</p>
+          <SemLinhas>{filtrosAtivos(filtros) ? "Nenhuma nota fiscal encontrada com esses filtros." : "Nenhuma nota fiscal cadastrada."}</SemLinhas>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[960px] text-sm">
+          <TabelaPadrao>
+            <table className="w-full min-w-[960px]">
               <thead>
-                <tr className="border-b border-border text-left text-micro uppercase tracking-wide text-fg-muted">
+                <tr className={CABECALHO}>
                   <th className="py-2 pr-3 font-medium">Tipo</th>
                   <th className="py-2 pr-3 font-medium">Número</th>
                   <th className="py-2 pr-3 font-medium">Emitente</th>
@@ -367,10 +382,11 @@ export function Notas({ empresaId, podeAgir }: Props) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         )}
+      </CascoDaTabela>
         {paginas > 1 && (
-          <nav className="mt-3 flex items-center gap-3 text-sm" aria-label="Páginas das notas">
+          <nav className="mt-3 flex items-center gap-3 text-ui" aria-label="Páginas das notas">
             <Button type="button" size="sm" variant="ghost" disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)}>
               Anterior
             </Button>
@@ -409,7 +425,7 @@ export function Notas({ empresaId, podeAgir }: Props) {
         onCancel={() => setCancelando(null)}
       >
         {cancelando && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-md border border-border bg-surface-2 p-3 text-sm">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-md border border-border bg-surface-2 p-3 text-ui">
             <dt className="text-fg-muted">Nota</dt>
             <dd className="font-medium">{numeroComSerie(cancelando)}</dd>
             <dt className="text-fg-muted">Emitente</dt>
@@ -542,7 +558,6 @@ function AssociarTransacao({
   onEscolher: (transacaoId: string) => void;
   onFechar: () => void;
 }) {
-  const base = useId();
   const [busca, setBusca] = useState("");
   const [estado, setEstado] = useState<{ carregando: boolean; erro: string | null; itens: TransacaoParaAssociar[] }>({ carregando: true, erro: null, itens: [] });
 
@@ -562,19 +577,17 @@ function AssociarTransacao({
   return (
     <Modal open onClose={onFechar} title="Associar transação" maxWidth="max-w-lg">
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-fg-muted">
+        <p className="text-ui text-fg-muted">
           Escolha a transação pendente que corresponde à nota {numeroComSerie(nota)} ({moeda(nota.valor)}).
         </p>
-        <CampoForm label="Buscar no histórico" htmlFor={`${base}-busca`}>
-          <Input id={`${base}-busca`} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Trecho do histórico" />
-        </CampoForm>
+        <CampoDeBusca compact aria-label="Buscar no histórico" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Trecho do histórico" />
         {erro && <Aviso>{erro}</Aviso>}
         {estado.erro ? (
           <Aviso>{estado.erro}</Aviso>
         ) : estado.carregando ? (
-          <p className="text-sm text-fg-muted">Carregando…</p>
+          <p className="text-ui text-fg-muted">Carregando…</p>
         ) : estado.itens.length === 0 ? (
-          <p className="py-4 text-center text-sm text-fg-muted">Nenhuma transação pendente encontrada.</p>
+          <p className="py-4 text-center text-ui text-fg-muted">Nenhuma transação pendente encontrada.</p>
         ) : (
           <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto" aria-label="Transações pendentes">
             {estado.itens.map((t) => (
@@ -585,7 +598,7 @@ function AssociarTransacao({
                   onClick={() => onEscolher(t.id)}
                   className="w-full rounded-md border border-border p-3 text-left transition-colors hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60"
                 >
-                  <span className="block text-sm font-medium">{t.historico || "—"}</span>
+                  <span className="block text-ui font-medium">{t.historico || "—"}</span>
                   <span className="block text-micro text-fg-muted">
                     {dataDaTransacao(t.data)} · {t.dc === "D" ? "Débito" : "Crédito"} · {moeda(t.valor)}
                   </span>
@@ -682,15 +695,7 @@ function NovaNota({ empresaId, onFechar, onCriada }: { empresaId: string; onFech
             <Input id={`${base}-obs`} name="observacao" maxLength={500} />
           </CampoForm>
         </div>
-        {erro && <Aviso>{erro}</Aviso>}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onFechar}>
-            Cancelar
-          </Button>
-          <Button type="submit" loading={enviando} loadingLabel="Salvando…">
-            Cadastrar nota
-          </Button>
-        </div>
+        <FormFooter pending={enviando} submitLabel="Cadastrar nota" onCancel={onFechar} erro={erro} />
       </form>
     </Modal>
   );
