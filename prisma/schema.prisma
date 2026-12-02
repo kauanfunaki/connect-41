@@ -13905,6 +13905,11 @@ model AtendimentoConfig {
   /// acerto. Ninguém vê a sugestão na conversa.
   ceciLigada Boolean @default(false)
 
+  /// Quem assina o que o Connect manda sozinho (boas-vindas, fora do horário,
+  /// confirmação do PARAR). Editável desde 02/12/2026 (Ajustes Gerais 6F); nulo
+  /// usa "Atendimento 41", o texto fixo de antes (`ASSINATURA_AUTOMATICA`).
+  assinatura String? @db.VarChar(60)
+
   updatedById String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
