@@ -1315,7 +1315,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como escolher o que cada aba mostra",
         passos: [
-          "Em “Preferências”, clique em “O que cada aba mostra”.",
+          "Clique em “Preferências”, no alto da tela. A janela abre em “O que cada aba mostra”.",
           "Desligue os tipos que você não quer ver, um a um ou o grupo inteiro.",
           "Clique em “Salvar”. O tipo desligado sai do sino e das abas e não manda aviso no celular, mas continua guardado: ligue de novo e ele volta, com o que chegou nesse meio-tempo.",
         ],
@@ -1323,7 +1323,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como ligar o som e o aviso no aparelho",
         passos: [
-          "Em “Preferências”, ligue “Som ao chegar notificação”, escolha o som e ajuste o volume.",
+          "Clique em “Preferências”, no alto da tela, e na aba “Som e aviso”.",
+          "Ligue “Som ao chegar notificação”, escolha o som e ajuste o volume.",
           "Ligue “Aviso neste aparelho” para a notificação aparecer no canto da tela do computador (ou nas notificações do celular), como um programa instalado.",
           "Clique em “Testar” para conferir.",
         ],
