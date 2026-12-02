@@ -735,6 +735,21 @@ model HelpdeskCategory {
   @@map("helpdesk_categories")
 }
 
+/// A régua do escritório (02/12/2026, funcionalidade-980), em dias úteis: quanto
+/// tempo o Resolvido fica aberto à resposta de quem pediu antes de fechar, e os
+/// lembretes e o encerramento do chamado que espera quem pediu. Sem linha, vale
+/// o padrão (3; 2 e 4; 5). Sem relação, como as configurações soltas.
+model HelpdeskRegua {
+  tenantId          String   @id
+  diasParaFechar    Int      @default(3)
+  primeiroLembrete  Int      @default(2)
+  segundoLembrete   Int      @default(4)
+  encerrarNoDia     Int      @default(5)
+  updatedAt         DateTime @updatedAt
+
+  @@map("helpdesk_reguas")
+}
+
 model HelpdeskSlaPolicy {
   tenantId String
   priority HelpdeskPriority
@@ -835,6 +850,12 @@ model HelpdeskTicket {
   closingCategoryId String?
   /// A solução, ao resolver, ou o motivo, ao cancelar (obrigatórios desde 02/12/2026).
   closingNote String? @db.Text
+  /// Desde quando o chamado espera quem pediu (Aguardando usuário/requerente) —
+  /// a régua da pendência conta daqui (02/12/2026, funcionalidade-980). Nulo fora da espera.
+  pendingSince DateTime?
+  /// Fechado: o Resolvido passou da janela em que a resposta de quem pediu
+  /// reabre. Fechado não reabre — abre-se outro chamado.
+  finalizedAt DateTime?
   tenant Tenant @relation(fields: [tenantId], references: [id])
   draft HelpdeskDraft @relation(fields: [tenantId, draftId], references: [tenantId, id])
   category HelpdeskCategory @relation(fields: [tenantId, categoryId], references: [tenantId, id])

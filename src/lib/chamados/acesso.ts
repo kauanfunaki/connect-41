@@ -10,7 +10,7 @@ import { canActOnSector, canManageSector, eDiretoria, isFullWrite } from "@/lib/
 // valer por chamado, no setor dele.
 export type ConfigDeAcesso = { enabled: boolean; sectorCode: string; sectorCodes: string[] };
 /** `followingSectors` (16/11/2026, funcionalidade-709): os setores que encaminharam o chamado para outro continuar e o acompanham. */
-export type Alvo = { tenantId: string; createdById: string; requesterSectorCode: string; handlingSectorCode: string; participants: { userId: string }[]; approverIds: string[]; followingSectors?: { sectorCode: string }[] };
+export type Alvo = { tenantId: string; createdById: string; requesterSectorCode: string; handlingSectorCode: string; participants: { userId: string }[]; approverIds: string[]; followingSectors?: { sectorCode: string }[]; finalizedAt?: Date | string | null };
 
 /** Os setores administradores em que a pessoa atende. */
 export const setoresQueAtendo = (ctx: AuthContext, config: ConfigDeAcesso) =>
@@ -84,5 +84,8 @@ export function podeResponder(ctx: AuthContext, config: ConfigDeAcesso, chamado:
   // Quem pediu escreve em qualquer situação aberta (02/12/2026, funcionalidade-980):
   // acrescentar informação não depende de a equipe pedir. Era só nas esperas e no
   // teste (26/11/2026, funcionalidade-853). A resposta só muda a situação nas esperas.
-  return !interna && status !== "RESOLVIDO" && status !== "CANCELADO" && status !== "AGUARDANDO_TRIAGEM" && (chamado.createdById === ctx.userId || (ctx.role === "SECTOR_ADMIN" && ctx.sectors.includes(chamado.requesterSectorCode)));
+  // No Resolvido ainda na janela (02/12/2026, funcionalidade-980), quem pediu responde,
+  // e a resposta reabre; o Fechado (`finalizedAt`) não.
+  const resolvidoNaJanela = status === "RESOLVIDO" && !chamado.finalizedAt && chamado.createdById === ctx.userId;
+  return !interna && (status !== "RESOLVIDO" || resolvidoNaJanela) && status !== "CANCELADO" && status !== "AGUARDANDO_TRIAGEM" && (chamado.createdById === ctx.userId || (ctx.role === "SECTOR_ADMIN" && ctx.sectors.includes(chamado.requesterSectorCode)));
 }

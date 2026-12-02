@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { PrazosDosChamados, SetoresQueAdministram } from "@/components/chamados/ConfiguracaoDosChamados";
+import { ReguaDosChamados } from "@/components/chamados/ReguaDosChamados";
+import { reguaDoEscritorio } from "@/lib/chamados/reguaServidor";
 import { CategoriasDosChamados } from "@/components/chamados/CategoriasDosChamados";
 import { contexto } from "@/lib/chamados/contexto";
 import { podeEscolherSetores, podeGerenciar } from "@/lib/chamados/acesso";
@@ -44,7 +46,9 @@ export default async function ConfiguracaoPage({ searchParams }: { searchParams:
   let conteudo: React.ReactNode;
   if (aba === "prazos") {
     const politicas = await db.helpdeskSlaPolicy.findMany({ where: { tenantId }, select: { priority: true, firstResponseMinutes: true, resolutionMinutes: true } });
-    conteudo = <PrazosDosChamados politicas={politicas} />;
+    // A régua (02/12/2026, funcionalidade-980): lembretes e fechamento, abaixo dos prazos.
+    const regua = await reguaDoEscritorio(tenantId);
+    conteudo = <div className="space-y-8"><PrazosDosChamados politicas={politicas} /><ReguaDosChamados regua={regua} /></div>;
   } else if (aba === "setores") {
     const ativos = await getActiveSectors(tenantId);
     conteudo = <SetoresQueAdministram todos={ativos.map(s => ({ code: s.code, label: s.label, cor: s.color }))} administram={c.config.sectorCodes} padrao={c.config.sectorCode} editavel={podeEscolherSetores(c.ctx, c.config)} />;

@@ -229,7 +229,10 @@ async function mudarStatus(tx: Tx, c: Contexto, t: Awaited<ReturnType<typeof par
       await tx.helpdeskSlaCycle.update({ where: { id: ciclo.id }, data: { pausedAt: null, pausedMinutes: { increment: minutos }, ...(!ciclo.manualDeadline ? { resolutionDueAt: somarMinutosUteis(ciclo.resolutionDueAt, minutos, feriados) } : {}) } });
     }
   }
-  await tx.helpdeskTicket.update({ where: { id: t.id }, data: { status: novo, queueOrder, closedAt: fechado(novo) ? agora : null } });
+  // A espera por quem pediu (02/12/2026, funcionalidade-980): a régua conta desde
+  // quando ela começou; sair dela (ou reabrir) zera.
+  const pendingSince = aguardandoSolicitante(novo) ? (aguardandoSolicitante(t.status) ? t.pendingSince : agora) : null;
+  await tx.helpdeskTicket.update({ where: { id: t.id }, data: { status: novo, queueOrder, closedAt: fechado(novo) ? agora : null, pendingSince, ...(novo !== "RESOLVIDO" ? { finalizedAt: null } : {}) } });
   if (registrar) await evento(tx, c.ctx.tenantId, t.id, c.ctx.userId, "status", { from: t.status, to: novo });
 }
 
@@ -262,6 +265,9 @@ export async function comentar(c: Contexto, id: string, version: number, input: 
     const comentario = await tx.helpdeskComment.create({ data: { tenantId: c.ctx.tenantId, ticketId: id, authorId: c.ctx.userId, ...dados } });
     if (attachmentIds.length && (await tx.helpdeskAttachment.updateMany({ where: { tenantId: c.ctx.tenantId, ticketId: id, id: { in: attachmentIds }, uploadedById: c.ctx.userId, commentId: null, internal: dados.internal }, data: { commentId: comentario.id } })).count !== attachmentIds.length) throw new Error("Os arquivos não puderam ser ligados à mensagem. Atualize a página e tente novamente.");
     if (!dados.internal && aguardandoSolicitante(t.status) && !c.ctx.sectors.includes(t.handlingSectorCode) && !isFullWrite(c.ctx.role)) await mudarStatus(tx, c, t, "EM_ANDAMENTO");
+    // Resolvido, ainda na janela (02/12/2026, funcionalidade-980): a resposta de quem
+    // pediu reabre direto, com prazo novo. Fechado não chega aqui (`podeResponder`).
+    else if (!dados.internal && t.status === "RESOLVIDO" && !t.finalizedAt && t.createdById === c.ctx.userId) await mudarStatus(tx, c, t, "EM_ANDAMENTO");
     // A mensagem pública da equipe (02/12/2026, funcionalidade-980): marca a primeira
     // resposta do ciclo e tira o chamado de "Novo" (Aberto/Na fila) para Em andamento.
     else if (!dados.internal && podeOperarNo(c.ctx, c.config, t.handlingSectorCode)) {
@@ -327,6 +333,9 @@ export async function alterar(c: Contexto, id: string, version: number, operacao
     } else if (operacao === "pedir_reabertura") {
       const reason = z.string().trim().min(5).max(2000).parse(valor);
       if (t.status !== "RESOLVIDO") throw new Error("Só um chamado resolvido pode receber pedido de reabertura.");
+      // Desde 02/12/2026 (funcionalidade-980): na janela, a resposta reabre direto;
+      // fechado não reabre — abre-se outro chamado.
+      if (t.finalizedAt) throw new Error("O chamado está fechado e não reabre. Abra um novo chamado, citando este.");
       if (await tx.helpdeskReopenRequest.count({ where: { tenantId, ticketId: id, status: "PENDING" } })) throw new Error("Já existe um pedido de reabertura pendente.");
       await tx.helpdeskReopenRequest.create({ data: { tenantId, ticketId: id, requestedById: c.ctx.userId, reason } });
       await evento(tx, tenantId, id, c.ctx.userId, "reopen_requested");
