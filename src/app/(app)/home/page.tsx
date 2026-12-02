@@ -26,7 +26,7 @@ import { getAuthContext, canWrite, isFullWrite, isFullAccess, scopedSectors } fr
 import { agendaDosSetores } from "@/lib/agendaDoSetorServidor";
 import { usaReunioes } from "@/lib/agendaDoSetor";
 import { scopedPipelineWhere, scopedHandoffWhere } from "@/lib/auth/scope";
-import { abasVisiveis, quemVeAsTransferencias, setoresDaCaixa, whereDaAba } from "@/lib/handoffAbas";
+import { quemVeAsTransferencias, recortesVisiveis, setoresDaCaixa, whereDoRecorte } from "@/lib/handoffAbas";
 import {
   assuntoDaTransferencia,
   HANDOFF_PRIORITY_LABEL,
@@ -129,13 +129,13 @@ export default async function HomePage() {
   todayEnd.setHours(23, 59, 59, 999);
   const fourteenDaysAgo = daysFromNow(-14);
 
-  // O painel "Transferências para o seu setor" é a aba "Para o meu setor" da
-  // lista, com o mesmo filtro (10/11/2026, pedido do Kauan) — e o cartão
+  // O painel "Transferências para o seu setor" é o recorte "Para o meu setor"
+  // da lista, com o mesmo filtro (10/11/2026, pedido do Kauan) — e o cartão
   // "Transferências para o meu setor" do topo conta o mesmo (`cartoesServidor`).
   // Sem caixa de setor (quem não é de setor nenhum), fica vazio.
   const quemVe = quemVeAsTransferencias(ctx);
-  const incomingHandoffWhere = abasVisiveis(quemVe).includes("setor")
-    ? { AND: [scopedHandoffWhere(ctx), whereDaAba("setor", quemVe)] }
+  const incomingHandoffWhere = recortesVisiveis(quemVe).includes("setor")
+    ? { AND: [scopedHandoffWhere(ctx), whereDoRecorte("setor", quemVe)] }
     : null;
 
   // Leitura tolerante a falha de propósito: a Home é a primeira tela depois
@@ -355,7 +355,7 @@ export default async function HomePage() {
   const fichas = [
     { tipo: "atrasadas" as const, valor: meuDia.atrasadas, href: "/tarefas?bloco=agora" },
     { tipo: "hoje" as const, valor: meuDia.hoje, href: "/tarefas?bloco=agora" },
-    { tipo: "transferencias" as const, valor: incomingHandoffsTotal, href: "/transferencias?aba=setor" },
+    { tipo: "transferencias" as const, valor: incomingHandoffsTotal, href: "/transferencias?recorte=setor" },
   ].filter((f) => f.valor > 0);
   const pendingForMe = fichas.reduce((s, f) => s + f.valor, 0);
 
@@ -494,7 +494,7 @@ export default async function HomePage() {
 
     transferencias: (
       <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] p-5">
-        {/* A aba "Para o meu setor" (10/11/2026) em tabelinha (02/12/2026), com
+        {/* O recorte "Para o meu setor" (10/11/2026) em tabelinha (02/12/2026), com
             a situação da parte do seu setor e o "Ver todas" com o total. */}
         <h2 className="text-section font-semibold text-fg mb-3.5">Transferências para o seu setor</h2>
         {linhasDasTransferencias.length === 0 ? (
@@ -503,7 +503,7 @@ export default async function HomePage() {
           <TabelaDasTransferencias linhas={linhasDasTransferencias} />
         )}
         {incomingHandoffsTotal > linhasDasTransferencias.length && (
-          <VerTodas href="/transferencias?aba=setor" total={incomingHandoffsTotal} />
+          <VerTodas href="/transferencias?recorte=setor" total={incomingHandoffsTotal} />
         )}
       </div>
     ),

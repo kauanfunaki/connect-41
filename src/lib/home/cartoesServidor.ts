@@ -21,7 +21,7 @@ import { isPrismaMissingTableError } from "@/lib/prismaErrors";
 import type { AuthContext } from "@/lib/auth/context";
 import { isFullWrite } from "@/lib/auth/papeis";
 import { scopedHandoffWhere, scopedPipelineWhere, scopedVagaWhere } from "@/lib/auth/scope";
-import { abasVisiveis, quemVeAsTransferencias, whereDaAba } from "@/lib/handoffAbas";
+import { quemVeAsTransferencias, recortesVisiveis, whereDoRecorte } from "@/lib/handoffAbas";
 import { SITUACOES_COM_O_SETOR } from "@/lib/handoffs";
 import { getTenantModuleStates } from "@/lib/modules";
 import { getActiveSectors } from "@/lib/sectors";
@@ -175,18 +175,18 @@ const tarefasAtrasadasDoSetor = cache((ctx: AuthContext, setor: string) =>
   )
 );
 
-/** A aba "Para o meu setor" das Transferências — o mesmo filtro da lista. */
+/** O recorte "Para o meu setor" das Transferências — o mesmo filtro da lista. */
 const transferenciasDaCaixa = cache((ctx: AuthContext) =>
   tentar("transferências", async () => {
     const quem = quemVeAsTransferencias(ctx);
-    if (!abasVisiveis(quem).includes("setor")) return 0;
-    return getPrisma().handoff.count({ where: { AND: [scopedHandoffWhere(ctx), whereDaAba("setor", quem)] } });
+    if (!recortesVisiveis(quem).includes("setor")) return 0;
+    return getPrisma().handoff.count({ where: { AND: [scopedHandoffWhere(ctx), whereDoRecorte("setor", quem)] } });
   })
 );
 
 /**
  * O que chegou para um setor e está com ele — nova ou resolvendo; a devolvida
- * está com quem pediu (a regra da aba "Para o meu setor", 10/11/2026).
+ * está com quem pediu (a regra do recorte "Para o meu setor", 10/11/2026).
  */
 const transferenciasParaOSetor = cache((ctx: AuthContext, setor: string) =>
   tentar(`transferências para ${setor}`, () =>
@@ -199,7 +199,7 @@ const transferenciasParaOSetor = cache((ctx: AuthContext, setor: string) =>
 const transferenciasEnviadas = cache((ctx: AuthContext) =>
   tentar("transferências enviadas", () =>
     getPrisma().handoff.count({
-      where: { AND: [scopedHandoffWhere(ctx), whereDaAba("enviadas", quemVeAsTransferencias(ctx))] },
+      where: { AND: [scopedHandoffWhere(ctx), whereDoRecorte("enviadas", quemVeAsTransferencias(ctx))] },
     })
   )
 );

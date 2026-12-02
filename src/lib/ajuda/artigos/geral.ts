@@ -312,7 +312,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Como acompanhar as transferências",
         passos: [
           "Abra “Transferências” na barra lateral.",
-          "As abas separam o que chegou para o seu setor (“Para o meu setor”), o que está com você (“Comigo”), o que você ou o seu setor pediu (“Enviadas”) e as finalizadas. Quem coordena um setor vê também “A distribuir”: as partes do setor que ainda estão sem responsável. O número na aba é quantas há em cada uma.",
+          "No alto, a aba “Em aberto” traz o que ainda tem setor trabalhando, e a “Finalizadas”, o que todos os setores já terminaram.",
+          "Em “Em aberto”, o seletor na barra da tabela escolhe o que ver: o que chegou para o seu setor (“Para o meu setor”; para quem vê todos os setores, “Todos os setores”), o que está com você (“Comigo”) e o que você ou o seu setor pediu (“Enviadas”). Quem coordena um setor vê também “A distribuir”: as partes do setor que ainda estão sem responsável. O número em cada opção é quantas há nela.",
           "Use a busca para achar pelo assunto, pela empresa ou pelo CNPJ, e o “Filtros” para escolher a prioridade, o setor que recebe ou o responsável.",
           "Na coluna “Setores”, cada setor tem o seu sinal: nova, resolvendo, finalizada ou devolvida. O ponto azul antes do assunto marca a transferência que você ainda não abriu, e o relógio âmbar, a que tem setor sem finalizar há 3 dias ou mais. O selo vermelho “Devolvida” marca a que um setor devolveu para quem pediu responder.",
           "Clique em uma transferência para abri-la. No alto, a faixa mostra cada setor: com quem está e desde quando, quem finalizou, ou o motivo da devolução. O seu setor aparece destacado.",
@@ -321,9 +322,9 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como atender uma transferência que chegou ao seu setor",
         passos: [
-          "Abra a transferência pela aba “Para o meu setor”, pelo aviso no sino ou pelo botão “Abrir”, no Início.",
+          "Abra a transferência pelo “Para o meu setor”, em “Em aberto”, pelo aviso no sino ou pelo botão “Abrir”, no Início.",
           "No cartão “Parte do” seu setor, à direita (no celular, logo abaixo da faixa), veja as tarefas do setor. Marque cada uma quando estiver feita: a faixa do alto mostra quantas já foram (“2 de 3 tarefas”).",
-          "Se você coordena o setor, use “Responsáveis” para pôr ou tirar pessoas. Quem entra recebe um aviso; quem já estava não é avisado de novo. A transferência que chega sem responsável avisa só a coordenação, e fica na aba “A distribuir” até alguém ser escolhido.",
+          "Se você coordena o setor, use “Responsáveis” para pôr ou tirar pessoas. Quem entra recebe um aviso; quem já estava não é avisado de novo. A transferência que chega sem responsável avisa só a coordenação, e fica em “A distribuir” até alguém ser escolhido.",
           "Clique em “Começar” quando o setor começar a trabalhar e em “Finalizar a parte” quando terminar.",
           "Se falta algo de quem pediu (um documento, uma informação), clique em “Devolver”, escreva o motivo e confirme. A parte volta para quem pediu, que é avisado, e sai da sua caixa até ser reenviada.",
           "Se a parte foi finalizada por engano, clique em “Reabrir a parte”.",
@@ -332,7 +333,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como responder uma transferência devolvida",
         passos: [
-          "Abra a transferência pelo aviso no sino ou pela aba “Enviadas”, onde ela aparece com o selo “Devolvida”.",
+          "Abra a transferência pelo aviso no sino ou pelo “Enviadas”, em “Em aberto”, onde ela aparece com o selo “Devolvida”.",
           "No cartão “Devolvida pelo” setor, leia o motivo.",
           "Escreva a sua resposta e clique em “Responder e reenviar”. A parte volta a ser nova para o setor, e quem responde por ela é avisado.",
         ],

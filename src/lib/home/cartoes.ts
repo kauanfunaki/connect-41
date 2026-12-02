@@ -143,7 +143,7 @@ function doSetor(setor: string): DefinicaoDoCartao["pode"] {
 
 const sempre: DefinicaoDoCartao["pode"] = () => true;
 
-/** A aba "Para o meu setor" das Transferências só existe para quem tem caixa de setor (`abasVisiveis`). */
+/** O recorte "Para o meu setor" das Transferências só existe para quem tem caixa de setor (`recortesVisiveis`). */
 const temCaixaDeSetor: DefinicaoDoCartao["pode"] = (quem) => {
   const setores = sectorScope(quem.activeSector, quem.sectors, isFullAccess(quem.role));
   return setores === null || setores.length > 0;
@@ -228,7 +228,7 @@ export const CATALOGO_DE_CARTOES: readonly DefinicaoDoCartao[] = [
     pode: temCaixaDeSetor,
     // Transferência em aberto espera alguém — âmbar (15/10/2026).
     tom: TOM.atencaoSePositivo,
-    href: fixo("/transferencias?aba=setor"),
+    href: fixo("/transferencias?recorte=setor"),
   },
   {
     chave: "solicitacoes_atrasadas",
@@ -266,7 +266,7 @@ export const CATALOGO_DE_CARTOES: readonly DefinicaoDoCartao[] = [
     icone: "enviada",
     pode: sempre,
     tom: TOM.nenhum,
-    href: fixo("/transferencias?aba=enviadas"),
+    href: fixo("/transferencias?recorte=enviadas"),
   },
 
   // BPO
@@ -396,7 +396,7 @@ export const CATALOGO_DE_CARTOES: readonly DefinicaoDoCartao[] = [
     icone: "transferencia",
     pode: doSetor("contabil"),
     tom: TOM.atencaoSePositivo,
-    href: fixo("/transferencias?aba=setor&setor=contabil"),
+    href: fixo("/transferencias?recorte=setor&setor=contabil"),
   },
   {
     chave: "tarefas_atrasadas_contabil",

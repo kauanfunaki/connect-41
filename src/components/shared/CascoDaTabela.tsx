@@ -31,7 +31,15 @@ export function CascoDaTabela({
   className = "",
   buscaAEsquerda = false,
   lote,
+  recortes,
 }: {
+  /**
+   * O filtro rápido da lista (02/12/2026, melhoria-958): um `SegmentedControl`
+   * com a contagem de cada recorte, na frente da busca — as Transferências
+   * trocaram quatro abas por ele. No celular, se não couber, rola de lado em
+   * vez de quebrar os segmentos.
+   */
+  recortes?: ReactNode;
   /**
    * A barra do lote (26/11/2026, melhoria-813): com linha marcada, a barra do
    * casco vira "3 selecionadas · Limpar · …ação" no mesmo lugar, em vez de uma
@@ -69,6 +77,9 @@ export function CascoDaTabela({
   );
   const temResumo = Boolean(contagem || total || fora);
   const temControles = Boolean(busca || filtros || acoes);
+  // `p-0.5 -m-0.5`: a folga para o anel de foco do segmento não ser cortado
+  // pela rolagem lateral.
+  const blocoDosRecortes = recortes ? <div className="max-w-full overflow-x-auto p-0.5 -m-0.5">{recortes}</div> : null;
   const resumo = temResumo && (
     <p className={`flex flex-wrap items-baseline gap-x-2 min-w-0 text-ui${buscaAEsquerda ? " ml-auto" : ""}`}>
       {contagem && <span className="font-semibold text-fg">{contagem}</span>}
@@ -79,6 +90,7 @@ export function CascoDaTabela({
   if (buscaAEsquerda) return (
     <div className={`c41-casco ${className}`.trim()}>
       <div className="c41-casco-barra flex flex-wrap items-center gap-x-4 gap-y-2 min-h-[52px] px-4 py-2.5 mb-2 bg-surface border border-border rounded-lg shadow-xs">
+        {blocoDosRecortes}
         {busca && <div className="flex-1 min-w-52 max-w-md">{busca}</div>}
         {(filtros || acoes) && <div className="flex flex-wrap items-center gap-2 min-w-0">{filtros}{acoes}</div>}
         {resumo}
@@ -89,6 +101,7 @@ export function CascoDaTabela({
   return (
     <div className={`c41-casco ${className}`.trim()}>
       <div className="c41-casco-barra flex flex-wrap items-center gap-x-4 gap-y-2 min-h-[52px] px-4 py-2.5 mb-2 bg-surface border border-border rounded-lg shadow-xs">
+        {blocoDosRecortes}
         {temResumo && (
           <p className="flex flex-wrap items-baseline gap-x-2 min-w-0 text-ui">
             {contagem && <span className="font-semibold text-fg">{contagem}</span>}
