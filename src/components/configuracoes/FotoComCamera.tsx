@@ -17,6 +17,8 @@ type Props = {
   enviar: (recorte: Blob) => Promise<string | null>;
   /** Sem permissão de trocar: só a foto, sem a câmera. */
   somenteLeitura?: boolean;
+  /** Tira a foto (a logo da empresa). Devolve a mensagem de erro, ou null. Só aparece com foto. */
+  remover?: () => Promise<string | null>;
 };
 
 /**
@@ -24,7 +26,7 @@ type Props = {
  * 02/12/2026): trocar a foto é um clique — a câmera abre a escolha do arquivo,
  * e o recorte abre em seguida (o `ImageCropModal` de sempre).
  */
-export function FotoComCamera({ src, nome, quadrada = false, rotulo, enviar, somenteLeitura = false }: Props) {
+export function FotoComCamera({ src, nome, quadrada = false, rotulo, enviar, somenteLeitura = false, remover }: Props) {
   const entrada = useRef<HTMLInputElement>(null);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -43,6 +45,17 @@ export function FotoComCamera({ src, nome, quadrada = false, rotulo, enviar, som
     } finally {
       setEnviando(false);
       limpar();
+    }
+  }
+
+  async function tirar() {
+    if (!remover) return;
+    setEnviando(true);
+    setErro(null);
+    try {
+      setErro(await remover());
+    } finally {
+      setEnviando(false);
     }
   }
 
@@ -68,6 +81,16 @@ export function FotoComCamera({ src, nome, quadrada = false, rotulo, enviar, som
           </button>
         )}
       </div>
+      {remover && src && !somenteLeitura && (
+        <button
+          type="button"
+          onClick={tirar}
+          disabled={enviando}
+          className="ml-1 text-fs-2 font-medium text-fg-muted underline-offset-2 hover:text-danger hover:underline disabled:opacity-[var(--c41-disabled-op)]"
+        >
+          Remover
+        </button>
+      )}
       {erro && (
         <p role="alert" className="max-w-[200px] text-fs-2 text-danger">
           {erro}

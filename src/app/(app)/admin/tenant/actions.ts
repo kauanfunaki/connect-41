@@ -13,42 +13,62 @@ import { contabilistaDoFormulario, erroDoContabilista } from "@/lib/empresas/cam
 
 export type TenantState = { error: string } | { success: true } | null;
 
-export async function atualizarTenant(
-  _prev: TenantState,
-  form: FormData
-): Promise<TenantState> {
+/**
+ * O nome e o CNPJ do escritório — a janela do lápis na capa da Empresa
+ * (Ajustes Gerais 6B, 02/12/2026). Até então era um formulário só com o plano
+ * e a situação; o plano foi para a seção Assinatura (`atualizarAssinaturaDoTenant`).
+ */
+export async function atualizarDadosDoTenant(_prev: TenantState, form: FormData): Promise<TenantState> {
   const ctx = await getAuthContext();
   if (!ctx.tenantId) return { error: "Não autenticado" };
   if (!isFullWrite(ctx.role)) return { error: "Sem permissão para editar dados do tenant." };
 
   const name = (form.get("name") as string)?.trim();
   const cnpj = (form.get("cnpj") as string)?.trim() || null;
-
   if (!name) return { error: "Nome é obrigatório" };
 
-  const prisma = getPrisma();
+  try {
+    await getPrisma().tenant.update({ where: { id: ctx.tenantId }, data: { name, cnpj } });
+  } catch (err) {
+    if (isPrismaUniqueError(err)) return { error: "Já existe um tenant com este CNPJ." };
+    console.error("[atualizarDadosDoTenant]", err);
+    return { error: "Erro ao atualizar dados do tenant." };
+  }
 
-  // plan/active são configuração de plataforma (cobrança, suspensão) — só o suporte
-  // cross-tenant (SUPER_ADMIN) altera; ADMIN do próprio tenant não deve poder se reativar.
-  const data: { name: string; cnpj: string | null; plan?: string; active?: boolean } = { name, cnpj };
-  // O plano é um dos cadastrados em Planos e vai para a assinatura do escritório
-  // (02/12/2026, MEL-944): era texto livre no Tenant.plan, que nenhuma tela de
-  // cobrança lia. Sem assinatura, ela nasce aqui, como em Assinaturas.
+  await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "tenant.update", entityType: "Tenant", entityId: ctx.tenantId, metadata: { name } });
+  // O nome do escritório aparece no topo do Connect e na troca de workspace.
+  revalidatePath("/", "layout");
+  return { success: true };
+}
+
+/**
+ * O plano e a situação do workspace — a seção Assinatura da Empresa (6B,
+ * 02/12/2026). São configuração de plataforma (cobrança, suspensão): só o
+ * suporte cross-tenant (SUPER_ADMIN) altera; o ADMIN do próprio tenant não
+ * deve poder se reativar. O plano é um dos cadastrados em Planos e vai para a
+ * assinatura do escritório (MEL-944): era texto livre no Tenant.plan, que
+ * nenhuma tela de cobrança lia. Sem assinatura, ela nasce aqui, como em
+ * Assinaturas.
+ */
+export async function atualizarAssinaturaDoTenant(_prev: TenantState, form: FormData): Promise<TenantState> {
+  const ctx = await getAuthContext();
+  if (!ctx.tenantId) return { error: "Não autenticado" };
+  if (ctx.role !== "SUPER_ADMIN") return { error: "Só o Super Admin muda o plano e a situação do workspace." };
+
+  const prisma = getPrisma();
+  const data: { plan?: string; active: boolean } = { active: form.get("active") === "on" };
   let trocaDePlano: { id: string; setupFee: Prisma.Decimal; existe: boolean } | null = null;
-  if (ctx.role === "SUPER_ADMIN") {
-    data.active = form.get("active") === "on";
-    const planId = String(form.get("planId") ?? "").trim();
-    if (planId) {
-      const [plano, assinatura] = await Promise.all([
-        prisma.subscriptionPlan.findUnique({ where: { id: planId }, select: { id: true, name: true, setupFee: true } }),
-        prisma.subscription.findUnique({ where: { tenantId: ctx.tenantId }, select: { planId: true } }),
-      ]);
-      if (!plano) return { error: "Plano não encontrado." };
-      if (assinatura?.planId !== plano.id) {
-        trocaDePlano = { id: plano.id, setupFee: plano.setupFee, existe: Boolean(assinatura) };
-        // O Tenant.plan antigo segue o nome do plano: a lista de Workspaces cai nele sem assinatura.
-        data.plan = plano.name.slice(0, 40);
-      }
+  const planId = String(form.get("planId") ?? "").trim();
+  if (planId) {
+    const [plano, assinatura] = await Promise.all([
+      prisma.subscriptionPlan.findUnique({ where: { id: planId }, select: { id: true, name: true, setupFee: true } }),
+      prisma.subscription.findUnique({ where: { tenantId: ctx.tenantId }, select: { planId: true } }),
+    ]);
+    if (!plano) return { error: "Plano não encontrado." };
+    if (assinatura?.planId !== plano.id) {
+      trocaDePlano = { id: plano.id, setupFee: plano.setupFee, existe: Boolean(assinatura) };
+      // O Tenant.plan antigo segue o nome do plano: a lista de Workspaces cai nele sem assinatura.
+      data.plan = plano.name.slice(0, 40);
     }
   }
 
@@ -72,12 +92,11 @@ export async function atualizarTenant(
       await prisma.tenant.update({ where: { id: tenantId }, data });
     }
   } catch (err) {
-    if (isPrismaUniqueError(err)) return { error: "Já existe um tenant com este CNPJ." };
-    console.error("[atualizarTenant]", err);
-    return { error: "Erro ao atualizar dados do tenant." };
+    console.error("[atualizarAssinaturaDoTenant]", err);
+    return { error: "Erro ao atualizar a assinatura do workspace." };
   }
 
-  await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "tenant.update", entityType: "Tenant", entityId: ctx.tenantId, metadata: { name } });
+  await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "tenant.update", entityType: "Tenant", entityId: ctx.tenantId, metadata: { active: data.active } });
 
   if (trocaDePlano && assinaturaGravada) {
     // A mesma linha de Assinaturas: o histórico da assinatura lê o plano, a situação e o modo daqui.

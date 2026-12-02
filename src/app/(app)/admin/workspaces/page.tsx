@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { Selo, type TomDoSelo } from "@/components/ui/Selo";
+import { Selo } from "@/components/ui/Selo";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -12,23 +12,8 @@ import { formatCnpj } from "@/lib/format";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { NovoWorkspace } from "@/components/admin/WorkspaceForm";
 import { SUBSCRIPTION_STATUS_LABEL } from "@/lib/subscription-labels";
-import type { ManagementMode, SubscriptionStatus } from "@/generated/prisma/enums";
+import { MODO_DO_WORKSPACE as MODO, TOM_DA_ASSINATURA, nomeDoPlano, plural } from "@/lib/workspaces/rotulos";
 import { criarWorkspace } from "./actions";
-
-// Os tons das situações da assinatura, os mesmos de Administração › Assinaturas.
-const TOM_DA_ASSINATURA: Record<SubscriptionStatus, TomDoSelo> = {
-  ACTIVE: "sucesso",
-  TRIAL: "marca",
-  PAST_DUE: "perigo",
-  CANCELED: "neutro",
-};
-
-const MODO: Record<ManagementMode, string> = { MANAGED: "Gerenciado", SELF_SERVICE: "Autoatendimento" };
-
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
-
-/** "starter" → "Starter": o `plan` antigo do tenant é um código em minúsculas. */
-const nomeDoPlano = (nome: string) => nome.charAt(0).toUpperCase() + nome.slice(1);
 
 /**
  * Workspaces em cartões, com o plano e o uso (escolha 9A dos Ajustes de 15/10,
