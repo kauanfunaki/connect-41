@@ -8,9 +8,14 @@ import type { ReactNode } from "react";
 
 export const classeDaFileira = "scroll-x-hidden flex items-end gap-1 border-b border-border overflow-x-auto";
 
-export function classeDaAba(ativa: boolean) {
+/**
+ * `desabilitada` (02/12/2026, melhoria-994): a aba que existe mas não abre
+ * agora — apagada, sem o fundo do hover, com o cursor de "não". O motivo vai na
+ * dica da aba.
+ */
+export function classeDaAba(ativa: boolean, desabilitada = false) {
   return `relative flex flex-col items-center justify-center gap-1 min-w-16 px-3.5 h-14 text-fs-2 font-medium whitespace-nowrap transition-colors rounded-t-md ${
-    ativa ? "text-brand" : "text-fg-secondary hover:text-fg hover:bg-surface-hover"
+    desabilitada ? "text-fg-muted opacity-60 cursor-not-allowed" : ativa ? "text-brand" : "text-fg-secondary hover:text-fg hover:bg-surface-hover"
   }`;
 }
 

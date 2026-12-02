@@ -12,6 +12,10 @@ export type TabItem = {
   /** Vira um contador no canto do ícone — em vez de "Pessoas (12)" no texto. */
   count?: number;
   panelId?: string; // id do painel controlado, para aria-controls
+  /** A aba que existe mas não abre agora (02/12/2026, melhoria-994): apagada, fora das setas. Diga o motivo na `dica`. */
+  disabled?: boolean;
+  /** Uma frase sobre a aba, na dica do app (mouse, foco e toque) — o que ela mostra, ou por que está desabilitada. */
+  dica?: string;
 };
 
 type Props = {
@@ -30,13 +34,22 @@ type Props = {
 // painel. Antes cada aba era uma parada do Tab, e o `role="tab"` prometia ao
 // leitor de tela as setas que não funcionavam.
 export function Tabs({ tabs, active, onChange, className = "" }: Props) {
+  // As setas e Home/End pulam a aba desabilitada (melhoria-994).
   function noTeclado(e: React.KeyboardEvent<HTMLDivElement>) {
     const atual = tabs.findIndex((t) => t.key === active);
+    const n = tabs.length;
+    const andar = (de: number, passo: number) => {
+      for (let i = 1; i <= n; i++) {
+        const j = (((de + passo * i) % n) + n) % n;
+        if (!tabs[j]!.disabled) return j;
+      }
+      return -1;
+    };
     let proxima = -1;
-    if (e.key === "ArrowRight") proxima = (atual + 1) % tabs.length;
-    else if (e.key === "ArrowLeft") proxima = (atual - 1 + tabs.length) % tabs.length;
-    else if (e.key === "Home") proxima = 0;
-    else if (e.key === "End") proxima = tabs.length - 1;
+    if (e.key === "ArrowRight") proxima = andar(atual, 1);
+    else if (e.key === "ArrowLeft") proxima = andar(atual, -1);
+    else if (e.key === "Home") proxima = andar(-1, 1);
+    else if (e.key === "End") proxima = andar(n, -1);
     if (proxima < 0) return;
     e.preventDefault();
     onChange(tabs[proxima].key);
@@ -54,9 +67,13 @@ export function Tabs({ tabs, active, onChange, className = "" }: Props) {
             role="tab"
             aria-selected={isActive}
             aria-controls={t.panelId}
+            aria-disabled={t.disabled || undefined}
+            data-dica={t.dica}
             tabIndex={isActive ? 0 : -1}
-            onClick={() => onChange(t.key)}
-            className={classeDaAba(isActive)}
+            onClick={() => {
+              if (!t.disabled) onChange(t.key);
+            }}
+            className={classeDaAba(isActive, t.disabled)}
           >
             <ConteudoDaAba
               icone={t.icon}

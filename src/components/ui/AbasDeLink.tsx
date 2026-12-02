@@ -10,6 +10,10 @@ export type AbaDeLink = {
   icone: React.ReactNode;
   /** Vira um contador no canto do ícone — em vez de "Contas · 6" no texto. */
   contagem?: number;
+  /** A aba que existe mas não abre agora (02/12/2026, melhoria-994): sem link, apagada. Diga o motivo na `dica`. */
+  desabilitada?: boolean;
+  /** Uma frase sobre a aba, na dica do app (mouse, foco e toque). */
+  dica?: string;
 };
 
 /**
@@ -55,14 +59,21 @@ export function AbasDeLink({
         // Sem anel próprio: o `:focus-visible` global desenha o dele, e o
         // `ring` que havia aqui nunca aparecia (07/10/2026).
         return (
-          <Link key={a.chave} href={a.href} aria-current={ativo ? "page" : undefined} className={classeDaAba(ativo)}>
-            <ConteudoDaAba
-              icone={a.icone}
-              rotulo={a.rotulo}
-              contador={a.contagem !== undefined && <Contador valor={a.contagem} tom={ativo ? "marca" : "neutro"} pequeno teto={999} />}
-            />
-            {ativo && <MarcaDaAbaAtiva />}
-          </Link>
+          // Desabilitada: sem link, mas focável, para a dica dizer o motivo no teclado também.
+          a.desabilitada ? (
+            <span key={a.chave} role="link" aria-disabled="true" tabIndex={0} data-dica={a.dica} className={classeDaAba(false, true)}>
+              <ConteudoDaAba icone={a.icone} rotulo={a.rotulo} contador={a.contagem !== undefined && <Contador valor={a.contagem} tom="neutro" pequeno teto={999} />} />
+            </span>
+          ) : (
+            <Link key={a.chave} href={a.href} aria-current={ativo ? "page" : undefined} data-dica={a.dica} className={classeDaAba(ativo)}>
+              <ConteudoDaAba
+                icone={a.icone}
+                rotulo={a.rotulo}
+                contador={a.contagem !== undefined && <Contador valor={a.contagem} tom={ativo ? "marca" : "neutro"} pequeno teto={999} />}
+              />
+              {ativo && <MarcaDaAbaAtiva />}
+            </Link>
+          )
         );
       })}
     </nav>

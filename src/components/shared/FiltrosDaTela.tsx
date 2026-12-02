@@ -28,7 +28,28 @@ export type CampoDeFiltro = {
    * não há o que tirar.
    */
   sempreVisivel?: boolean;
+  /**
+   * O valor da opção que é o padrão da tela (02/12/2026, melhoria-994): ela é
+   * o "sem filtro" — escolhida quando a URL não diz nada, e escolhê-la tira o
+   * parâmetro. A lista fica na ordem natural ("Dia, Semana, Mês, Ano", e não o
+   * vazio primeiro), e o padrão escrito à mão na URL (`?dias=30` quando 30 é o
+   * padrão) não conta como filtro ligado. Com `padrao`, o `vazioLabel` não é
+   * usado: o rótulo é o da própria opção.
+   */
+  padrao?: string;
 };
+
+/** O valor do campo na URL, com o padrão lido como "sem filtro" (melhoria-994). */
+export function valorDoCampo(c: Pick<CampoDeFiltro, "padrao">, daUrl: string | null): string {
+  const v = daUrl ?? "";
+  return c.padrao !== undefined && v === c.padrao ? "" : v;
+}
+
+/** As opções do painel: com padrão, só as do campo, na ordem dele; sem, o "sem filtro" primeiro. */
+export function opcoesDoPainel(c: Pick<CampoDeFiltro, "padrao" | "vazioLabel">, opcoes: OpcaoDeFiltro[]): OpcaoDeFiltro[] {
+  if (c.padrao !== undefined) return opcoes.map((o) => (o.value === c.padrao ? { ...o, value: "" } : o));
+  return [{ value: "", label: c.vazioLabel ?? "Todos" }, ...opcoes];
+}
 
 /** Acima disto a lista ganha busca — a mesma regra de "muitas competências". */
 const COM_BUSCA = 7;
@@ -91,10 +112,12 @@ export function FiltrosDaTela({
     return s ? `${pathname}?${s}` : pathname;
   }
 
-  const ativos = campos.filter((c) => params.get(c.chave));
+  // O valor de cada campo, com o padrão escrito na URL lido como vazio.
+  const valor = (c: CampoDeFiltro) => valorDoCampo(c, params.get(c.chave));
+  const ativos = campos.filter((c) => valor(c));
   const umSo = campos.length === 1;
   const campo = campos.find((c) => c.chave === campoAberto) ?? campos[0];
-  const valorAtual = campo ? (params.get(campo.chave) ?? "") : "";
+  const valorAtual = campo ? valor(campo) : "";
 
   const opcoesVisiveis = useMemo(() => {
     if (!campo) return [];
@@ -103,8 +126,8 @@ export function FiltrosDaTela({
   }, [campo, busca]);
 
   function rotuloDoValor(c: CampoDeFiltro) {
-    const v = params.get(c.chave);
-    if (!v) return c.vazioLabel ?? "Todos";
+    const v = valor(c);
+    if (!v) return c.padrao !== undefined ? (c.opcoes.find((o) => o.value === c.padrao)?.label ?? c.vazioLabel ?? "Todos") : (c.vazioLabel ?? "Todos");
     return c.opcoes.find((o) => o.value === v)?.label ?? v;
   }
 
@@ -113,9 +136,9 @@ export function FiltrosDaTela({
   // O que está filtrado fica à vista, com o "x" que tira só aquele. O campo
   // `sempreVisivel` aparece também no padrão, neutro e sem o "x".
   const etiquetas = campos
-    .filter((c) => params.get(c.chave) || c.sempreVisivel)
+    .filter((c) => valor(c) || c.sempreVisivel)
     .map((c) => {
-      const filtrado = Boolean(params.get(c.chave));
+      const filtrado = Boolean(valor(c));
       return (
         <span
           key={c.chave}
@@ -169,7 +192,7 @@ export function FiltrosDaTela({
                     >
                       <span className={`block text-ui font-medium ${ativo ? "text-brand" : "text-fg"}`}>{c.rotulo}</span>
                       <span
-                        className={`block text-micro truncate ${params.get(c.chave) ? "text-fg-secondary" : "text-fg-muted"}`}
+                        className={`block text-micro truncate ${valor(c) ? "text-fg-secondary" : "text-fg-muted"}`}
                       >
                         {rotuloDoValor(c)}
                       </span>
@@ -209,7 +232,7 @@ export function FiltrosDaTela({
                     role="listbox"
                     aria-label={campo.rotulo}
                   >
-                    {[{ value: "", label: campo.vazioLabel ?? "Todos" }, ...opcoesVisiveis].map((o) => {
+                    {opcoesDoPainel(campo, opcoesVisiveis).map((o) => {
                       const escolhida = o.value === valorAtual;
                       return (
                         <li key={o.value || "__vazio"}>
