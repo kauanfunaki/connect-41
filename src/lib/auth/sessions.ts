@@ -43,6 +43,7 @@ export async function reissueAccessTokenForSelf(userId: string): Promise<void> {
     tenantId: user.tenantId,
     role: user.role,
     sectors: user.sectors.map((s: { sectorCode: string }) => s.sectorCode),
+    originSector: user.originSectorCode ?? null,
     accessibleTenants: await getAccessibleTenantIds(user.id, user.role, user.tenantId),
   });
 

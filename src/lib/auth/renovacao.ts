@@ -132,6 +132,7 @@ export async function renovarSessao(raw: string | undefined, agora: Date = new D
     tenantId: user.tenantId,
     role: user.role,
     sectors: user.sectors.map((s: { sectorCode: string }) => s.sectorCode),
+    originSector: user.originSectorCode ?? null,
     accessibleTenants: await getAccessibleTenantIds(user.id, user.role, user.tenantId),
   });
   const maxAge = Math.max(0, Math.ceil((sucessor.expiresAt.getTime() - agora.getTime()) / 1000));

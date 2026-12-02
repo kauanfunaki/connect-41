@@ -7,6 +7,7 @@
 // mora em `servidor.ts`.
 
 import type { AuthContext } from "@/lib/auth/context";
+import { setorDeOrigem } from "@/lib/auth/setorDeOrigem";
 import { canManageSector } from "@/lib/auth/papeis";
 import { MESES, hojeIso } from "@/lib/datas/calendario";
 
@@ -183,8 +184,15 @@ export function nivelDoHub(level: string | null | undefined): Nivel | null {
   return null;
 }
 
-/** O setor gravado com o resultado: o setor ativo, se a pessoa é dele; senão o primeiro dela. */
-export function setorDoResultado(ctx: Pick<AuthContext, "sectors" | "activeSector">): string | null {
+/**
+ * O setor gravado com o resultado: o de origem do Administrador e do Super
+ * Admin (Ajustes Gerais 6D, 02/12/2026 — antes o admin sem setor gravava nulo,
+ * e com vários, o ativo); senão o setor ativo, se a pessoa é dele; senão o
+ * primeiro dela.
+ */
+export function setorDoResultado(ctx: Pick<AuthContext, "sectors" | "activeSector" | "role" | "originSector">): string | null {
+  const origem = setorDeOrigem(ctx);
+  if (origem) return origem;
   if (ctx.activeSector && ctx.sectors.includes(ctx.activeSector)) return ctx.activeSector;
   return [...ctx.sectors].sort()[0] ?? null;
 }

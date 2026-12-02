@@ -29,6 +29,8 @@ export type ContaDaEquipe = {
   tenantId: string;
   role: UserRole;
   sectors: { sectorCode: string }[];
+  /** O setor de origem (Ajustes Gerais 6D); vem no `include` da conta. */
+  originSectorCode?: string | null;
 };
 
 // O destino entra no HTML de redirect em dois lugares: num atributo (o meta
@@ -105,6 +107,7 @@ export async function abrirSessaoDaEquipe(
     tenantId: user.tenantId,
     role: user.role,
     sectors,
+    originSector: user.originSectorCode ?? null,
     accessibleTenants,
   });
 

@@ -60,8 +60,14 @@ export function escoposDaBusca(ctx: AuthContext, config: ConfigDeAcesso): Escopo
 export function podeAbrir(ctx: AuthContext, config: ConfigDeAcesso) {
   return !!ctx.userId && !!ctx.tenantId && config.enabled && !ctx.subscriptionReadOnly && ctx.role !== "READONLY";
 }
-/** De onde a pessoa pode abrir: o campo Setor da tela Novo chamado e o da Ceci (`conferirOrigem` confere de novo ao gravar). */
-export function setoresQuePodemAbrir<T extends { code: string }>(ctx: AuthContext, config: ConfigDeAcesso, ativos: T[]): T[] {
+/**
+ * De onde a pessoa pode abrir: o campo Setor da tela Novo chamado e o da Ceci
+ * (`conferirOrigem` confere de novo ao gravar). Com setor de origem (o
+ * Administrador e o Super Admin, Ajustes Gerais 6D, 02/12/2026), só ele — o
+ * chamado sai do setor real da pessoa, e não do setor em que ela está.
+ */
+export function setoresQuePodemAbrir<T extends { code: string }>(ctx: AuthContext, config: ConfigDeAcesso, ativos: T[], origem: string | null = null): T[] {
+  if (origem && ativos.some(s => s.code === origem)) return ativos.filter(s => s.code === origem);
   return ativos.filter(s => isFullWrite(ctx.role) || ctx.sectors.includes(s.code));
 }
 /** O setor que vai atender: o escolhido, se administra os chamados; senão o padrão (o dono do módulo). */
