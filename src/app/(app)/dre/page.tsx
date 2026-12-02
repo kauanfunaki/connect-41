@@ -28,7 +28,7 @@ import { MenuDaDre } from "@/components/dre/MenuDaDre";
 import { AbasDaDre } from "@/components/dre/AbasDaDre";
 import { modeloDaEmpresa } from "@/lib/dre/modeloDaEmpresa";
 import { desconsideradasDoPeriodo, excecoesDaEmpresa, itensDaFila, totalForaDasLinhas, type ItemDaFila } from "@/lib/dre/fila";
-import { podeAbrirADre, podeTrocarOModeloDoDre, podeVerComoOCliente } from "@/lib/dre/acesso";
+import { podeAbrirADre, podeAgirNaDre, podeTrocarOModeloDoDre, podeVerComoOCliente } from "@/lib/dre/acesso";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { ComoOClienteVe } from "@/components/dre/ComoOClienteVe";
 import { ControleDaVisao } from "@/components/dre/ControleDaVisao";
@@ -119,10 +119,14 @@ export default async function DrePage({
   // A foto inicial da empresa (05/11/2026, ver `publicacaoServidor.ts`): na
   // primeira abertura depois do deploy da publicação, o que o cliente já via
   // vira a versão publicada de cada mês.
-  const [meses, modelo, podeTrocarModelo] = await Promise.all([
+  // A Diretoria abre a DRE em leitura (02/12/2026, FUN-962): sem importar,
+  // classificar, mover categoria nem publicar — `podeAgir` esconde os botões, e
+  // as actions conferem de novo (`podeAgirNaDre`).
+  const [meses, modelo, podeTrocarModelo, podeAgir] = await Promise.all([
     mesesComMovimento(ctx.tenantId, companyId),
     modeloDaEmpresa(ctx.tenantId, companyId),
     podeTrocarOModeloDoDre(ctx),
+    podeAgirNaDre(ctx),
     garantirFotoInicial(ctx.tenantId, companyId),
   ]);
   const opcoes = opcoesDaUrl(impostos, modelo);
@@ -156,7 +160,7 @@ export default async function DrePage({
         subtitle={subtitulo}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <ImportarDoOmie companyId={companyId} />
+            {podeAgir && <ImportarDoOmie companyId={companyId} />}
             <MenuDaDre
               companyId={companyId}
               exportar={exportar}
@@ -244,6 +248,7 @@ export default async function DrePage({
           contas={await linksDasContas(ctx, companyId, fila)}
           excecoes={excecoesDaEmpresa(categoriasDoAno)}
           desconsideradas={desconsideradasDoPeriodo(desconsideradoDoAno, categoriasDoAno)}
+          podeClassificar={podeAgir}
         >
           {topo({
             exportar: `/dre/exportar?empresa=${companyId}&visao=ano&ano=${anoEscolhido}${sufixoDosImpostos(opcoes)}`,
@@ -304,7 +309,7 @@ export default async function DrePage({
             aqui que quem ainda monta o DRE fora do Connect começa. */}
         <PageHeader
           title="DRE"
-          action={<ImportarDoOmie companyId={companyId} />}
+          action={podeAgir ? <ImportarDoOmie companyId={companyId} /> : undefined}
         />
         <AbasDaDre ativa="caixa" companyId={companyId} />
         <FiltroDaEmpresa className="" foco={foco} />
@@ -353,6 +358,7 @@ export default async function DrePage({
         contas={await linksDasContas(ctx, companyId, fila)}
         excecoes={excecoesDaEmpresa(categorias)}
         desconsideradas={desconsideradasDoPeriodo(resultado.desconsiderado, categorias)}
+        podeClassificar={podeAgir}
       >
         {/* O mês escrito na tela (07/10, auditoria dos gráficos): ficava só
             dentro do botão Filtros ("Mais recente (…)"), e a tabela inteira
@@ -400,6 +406,7 @@ export default async function DrePage({
             rotuloDoMes={rotuloDoMes(escolhido)}
             diferencas={diferencas}
             nuncaPublicado={!publicada}
+            podePublicar={podeAgir}
           />
         )}
         <AvisoDeSemGrupo />
@@ -438,7 +445,7 @@ export default async function DrePage({
         </NotaDeFonte>
 
         {/* A categoria aberta muda de linha só nesta empresa (28/10/2026, pedido do BPO). */}
-        <RelatorioDoDre resultado={resultado} mover={{ companyId, modelo: modelo.codigo }} />
+        <RelatorioDoDre resultado={resultado} mover={podeAgir ? { companyId, modelo: modelo.codigo } : undefined} />
 
         <NotaDeFonte>
           {lancamentos} {lancamentos === 1 ? "lançamento" : "lançamentos"} pagos ou recebidos em{" "}

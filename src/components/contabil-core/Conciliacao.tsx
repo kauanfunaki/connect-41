@@ -63,7 +63,11 @@ const VARIANTE: Record<string, VarianteDoBadge> = {
 const TH = "py-2 pr-3 font-medium";
 const CABECALHO = "text-micro uppercase tracking-wide text-fg-muted border-b border-border text-left";
 
-export function Conciliacao({ empresaId, agencias, podeAgir }: { empresaId: string; agencias: Opcao[]; podeAgir: boolean }) {
+/**
+ * `podeAgir` salva e desfaz a revisão manual; `podeConciliar` (quem vê exporta, 02/12/2026, FUN-962) cruza o
+ * Razão com o extrato e baixa a planilha — o cruzamento não grava nada, e a Diretoria também o faz.
+ */
+export function Conciliacao({ empresaId, agencias, podeAgir, podeConciliar = podeAgir }: { empresaId: string; agencias: Opcao[]; podeAgir: boolean; podeConciliar?: boolean }) {
   const base = useId();
   const razaoRef = useRef<HTMLInputElement>(null);
   const sispagRef = useRef<HTMLInputElement>(null);
@@ -187,7 +191,7 @@ export function Conciliacao({ empresaId, agencias, podeAgir }: { empresaId: stri
       : "";
 
   const seletorDaConta = (
-    <CampoForm label="Conta bancária" htmlFor={`${base}-ag`} required={podeAgir}>
+    <CampoForm label="Conta bancária" htmlFor={`${base}-ag`} required={podeConciliar}>
       <SearchableSelect
         key={versaoDaConta}
         id={`${base}-ag`}
@@ -205,7 +209,7 @@ export function Conciliacao({ empresaId, agencias, podeAgir }: { empresaId: stri
 
   return (
     <div className="flex flex-col gap-6">
-      {podeAgir ? (
+      {podeConciliar ? (
         <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4" aria-labelledby={`${base}-titulo`}>
           {/* O passo a passo do cruzamento foi para o artigo de ajuda (17/11/2026, melhoria-707). */}
           <h2 id={`${base}-titulo`} className="text-base font-semibold">

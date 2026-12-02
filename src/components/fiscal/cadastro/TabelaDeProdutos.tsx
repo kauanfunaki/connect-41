@@ -160,7 +160,7 @@ function FormularioDoLote({ companyId, ids, aoFechar }: { companyId: string; ids
  * página aberta, com a edição de um produto e a de vários marcados de uma vez
  * (CEST, unidade, grupo, origem e o cClassTrib/CST de IBS/CBS).
  */
-export function TabelaDeProdutos({ companyId, produtos }: { companyId: string; produtos: ProdutoNaTela[] }) {
+export function TabelaDeProdutos({ companyId, produtos, podeAgir = true }: { companyId: string; produtos: ProdutoNaTela[]; podeAgir?: boolean }) {
   const [marcados, setMarcados] = useState<Set<string>>(new Set());
   const [editando, setEditando] = useState<ProdutoNaTela | null>(null);
   const [emLote, setEmLote] = useState(false);
@@ -177,28 +177,33 @@ export function TabelaDeProdutos({ companyId, produtos }: { companyId: string; p
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="secondary" onClick={() => setEmLote(true)} disabled={marcados.size === 0}>
-          <PencilLine size={13} aria-hidden /> Editar marcados{marcados.size > 0 ? ` (${marcados.size})` : ""}
-        </Button>
-        {marcados.size > 0 && (
-          <Button size="sm" variant="ghost" onClick={() => setMarcados(new Set())}>
-            Desmarcar
+      {/* Sem `podeAgir` (a Diretoria lê, 02/12/2026, FUN-962): a lista sem marcar nem editar. */}
+      {podeAgir && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="secondary" onClick={() => setEmLote(true)} disabled={marcados.size === 0}>
+            <PencilLine size={13} aria-hidden /> Editar marcados{marcados.size > 0 ? ` (${marcados.size})` : ""}
           </Button>
-        )}
-      </div>
+          {marcados.size > 0 && (
+            <Button size="sm" variant="ghost" onClick={() => setMarcados(new Set())}>
+              Desmarcar
+            </Button>
+          )}
+        </div>
+      )}
       <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
         <table className="w-full min-w-[980px]">
           <thead>
             <tr>
-              <th className="w-8 px-3 py-2">
-                <Checkbox
-                  aria-label="Marcar os produtos desta página"
-                  checked={todos}
-                  onChange={() => setMarcados(todos ? new Set() : new Set(produtos.map((p) => p.id)))}
-                />
-              </th>
-              {["Código", "Descrição", "NCM", "CEST", "Un.", "cClassTrib", "Sentido", "Notas", ""].map((c, i) => (
+              {podeAgir && (
+                <th className="w-8 px-3 py-2">
+                  <Checkbox
+                    aria-label="Marcar os produtos desta página"
+                    checked={todos}
+                    onChange={() => setMarcados(todos ? new Set() : new Set(produtos.map((p) => p.id)))}
+                  />
+                </th>
+              )}
+              {["Código", "Descrição", "NCM", "CEST", "Un.", "cClassTrib", "Sentido", "Notas", ...(podeAgir ? [""] : [])].map((c, i) => (
                 <th key={i} className="px-3 py-2">
                   {c || <span className="sr-only">Ações</span>}
                 </th>
@@ -208,9 +213,11 @@ export function TabelaDeProdutos({ companyId, produtos }: { companyId: string; p
           <tbody>
             {produtos.map((p) => (
               <tr key={p.id}>
-                <td className="px-3 py-2">
-                  <Checkbox aria-label={`Marcar ${p.descricao}`} checked={marcados.has(p.id)} onChange={() => marcar(p.id)} />
-                </td>
+                {podeAgir && (
+                  <td className="px-3 py-2">
+                    <Checkbox aria-label={`Marcar ${p.descricao}`} checked={marcados.has(p.id)} onChange={() => marcar(p.id)} />
+                  </td>
+                )}
                 <td className="px-3 py-2 break-all">{p.codigo}</td>
                 <td className="px-3 py-2">
                   <span className="text-fg">{p.descricao}</span>
@@ -239,11 +246,13 @@ export function TabelaDeProdutos({ companyId, produtos }: { companyId: string; p
                   {p.ocorrencias}
                   {p.ultimaNota && <span className="block text-micro text-fg-muted">{p.ultimaNota}</span>}
                 </td>
-                <td className="px-3 py-2 text-right">
-                  <Button size="xs" variant="ghost" onClick={() => setEditando(p)} aria-label={`Editar ${p.descricao}`}>
-                    <Pencil size={12} aria-hidden />
-                  </Button>
-                </td>
+                {podeAgir && (
+                  <td className="px-3 py-2 text-right">
+                    <Button size="xs" variant="ghost" onClick={() => setEditando(p)} aria-label={`Editar ${p.descricao}`}>
+                      <Pencil size={12} aria-hidden />
+                    </Button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

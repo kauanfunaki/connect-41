@@ -17,7 +17,7 @@ const estado = vi.hoisted(() => ({
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/context", () => ({ getAuthContext: async () => ({ tenantId: "t1", userId: "u1" }) }));
-vi.mock("@/lib/dre/acesso", () => ({ podeAbrirADre: async () => estado.pode }));
+vi.mock("@/lib/dre/acesso", () => ({ podeAgirNaDre: async () => estado.pode }));
 vi.mock("@/lib/empresas/focoServidor", () => ({ recusaDoFoco: async () => estado.foraDoFoco }));
 vi.mock("@/lib/audit", () => ({
   logAudit: async (a: { action: string; metadata: unknown }) => {

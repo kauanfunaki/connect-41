@@ -4,6 +4,8 @@ import { lerConfig } from "@/lib/integracoes/data";
 import { CODIGOS_COM_WEBHOOK, ehDoAtendimento, provedorDaIntegracao } from "@/lib/whatsapp/provedores";
 import { atenderMensagem, tratarNaoTexto, type Conexao } from "@/lib/whatsapp/atendimento";
 import { atenderEntrada, atenderMidia } from "@/lib/atendimento/entrada";
+import { ehDaMeta, lerCobrancas } from "@/lib/whatsapp/custos";
+import { gravarCobrancas } from "@/lib/whatsapp/custos-dados";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +82,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ int
   }
 
   const evento = provedor.lerEvento(payload);
+
+  // O custo (02/12/2026, FUN-966): a Meta manda a cobrança de cada mensagem
+  // enviada no status dela (`pricing`). Grava antes de sair cedo; nunca lança.
+  if (ehDaMeta(conexao.integrationCode)) {
+    const cobrancas = lerCobrancas(payload);
+    if (cobrancas.length > 0) await gravarCobrancas(conexao, cobrancas);
+  }
 
   // Confirmação de entrega e leitura é a maior parte do volume. Sai cedo.
   if (evento.somenteStatus) return NextResponse.json({ ok: true });

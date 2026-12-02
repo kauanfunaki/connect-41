@@ -86,7 +86,7 @@ export function podeAdministrarAcademia(ctx: Quem): boolean {
 }
 
 /**
- * Quem faz os testes: toda a equipe, menos o Somente leitura (que vê a
+ * Quem faz os testes: toda a equipe, menos a Diretoria (que vê a
  * Academia, mas não grava resultado), o escritório em somente leitura e o
  * Super Admin visitando outro escritório — o resultado entraria no ranking de
  * uma equipe que não é a dele.
@@ -98,7 +98,7 @@ export function podeFazerTeste(ctx: Quem & Pick<AuthContext, "tenantId" | "homeT
 export function motivoSemTeste(ctx: Quem & Pick<AuthContext, "tenantId" | "homeTenantId">): string {
   if (ctx.subscriptionReadOnly) return "O escritório está em modo somente leitura: os testes voltam quando a assinatura for regularizada.";
   if (ctx.tenantId !== ctx.homeTenantId) return "Você está visitando outro escritório: os testes são feitos no seu escritório de origem.";
-  return "Seu perfil é somente leitura: você vê a Academia e o ranking, mas não faz os testes.";
+  return "No perfil Diretoria você vê a Academia e o ranking, mas não faz os testes.";
 }
 
 // ─── Mês e dia (São Paulo) ───────────────────────────────────────────────────

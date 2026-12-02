@@ -30,13 +30,18 @@ type Dados = {
   contas: { pagamento: string | null; recebimento: string | null };
   excecoes: { categoryId: string; nome: string; grupo: string }[];
   desconsideradas: Desconsiderada[];
+  /**
+   * Quem classifica (02/12/2026, FUN-962). Sem ele — a Diretoria lê a DRE —, o
+   * aviso do sem grupo fica com o número e sem o botão, e o painel não abre.
+   */
+  podeClassificar?: boolean;
 };
 
-type Contexto = { abrir: () => void; faltam: number; total: number; temOQueVer: boolean };
+type Contexto = { abrir: () => void; faltam: number; total: number; temOQueVer: boolean; podeClassificar: boolean };
 
 const Ctx = createContext<Contexto | null>(null);
 
-export function PainelDeClassificacao({ children, ...dados }: Dados & { children: React.ReactNode }) {
+export function PainelDeClassificacao({ children, podeClassificar = true, ...dados }: Dados & { children: React.ReactNode }) {
   const [aberto, setAberto] = useState(false);
   const contexto: Contexto = {
     abrir: () => setAberto(true),
@@ -44,15 +49,18 @@ export function PainelDeClassificacao({ children, ...dados }: Dados & { children
     total: totalForaDasLinhas(dados.itens),
     // Sem nada a classificar, o painel ainda é a porta do "Voltar ao padrão"
     // das exceções e das desconsideradas — o botão só some quando não há nada.
-    temOQueVer: dados.itens.length + dados.excecoes.length + dados.desconsideradas.length > 0,
+    temOQueVer: podeClassificar && dados.itens.length + dados.excecoes.length + dados.desconsideradas.length > 0,
+    podeClassificar,
   };
 
   return (
     <Ctx.Provider value={contexto}>
       {children}
-      <SlideOver open={aberto} onClose={() => setAberto(false)} title="Classificar no DRE" width="max-w-xl" fundo="leve">
-        <FilaDeClassificacao {...dados} />
-      </SlideOver>
+      {podeClassificar && (
+        <SlideOver open={aberto} onClose={() => setAberto(false)} title="Classificar no DRE" width="max-w-xl" fundo="leve">
+          <FilaDeClassificacao {...dados} />
+        </SlideOver>
+      )}
     </Ctx.Provider>
   );
 }
@@ -84,9 +92,11 @@ export function AvisoDeSemGrupo({ className = "mb-4" }: { className?: string }) 
           <strong>{ctx.faltam}</strong> {ctx.faltam === 1 ? "item sem grupo" : "itens sem grupo"} no DRE:{" "}
           <strong>{moeda(ctx.total)}</strong> fora das linhas abaixo.
         </p>
-        <Button variant="secondary" size="xs" onClick={ctx.abrir} aria-haspopup="dialog">
-          Classificar
-        </Button>
+        {ctx.podeClassificar && (
+          <Button variant="secondary" size="xs" onClick={ctx.abrir} aria-haspopup="dialog">
+            Classificar
+          </Button>
+        )}
       </div>
     </Aviso>
   );

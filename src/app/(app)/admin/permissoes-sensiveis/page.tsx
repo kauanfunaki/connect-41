@@ -15,7 +15,7 @@ const ROLES: { code: UserRole; label: string; hint: string }[] = [
   { code: "ADMIN", label: "Administrador", hint: "Administra o tenant" },
   { code: "SECTOR_ADMIN", label: "Gestor de setor", hint: "CRUD no(s) próprio(s) setor(es)" },
   { code: "SECTOR_USER", label: "Colaborador", hint: "Leitura + atividades no setor" },
-  { code: "READONLY", label: "Somente leitura", hint: "Diretoria — leitura geral" },
+  { code: "READONLY", label: "Diretoria", hint: "Leitura geral, sem criar, editar nem excluir" },
 ];
 
 const FIELD_GROUPS: { code: SensitiveFieldGroup; label: string }[] = [

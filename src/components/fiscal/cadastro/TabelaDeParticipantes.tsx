@@ -95,7 +95,7 @@ function Formulario({ companyId, p, aoFechar }: { companyId: string; p: Particip
 }
 
 /** Fornecedores e clientes do cadastro fiscal (27/11/2026, funcionalidade-899). */
-export function TabelaDeParticipantes({ companyId, participantes }: { companyId: string; participantes: ParticipanteNaTela[] }) {
+export function TabelaDeParticipantes({ companyId, participantes, podeAgir = true }: { companyId: string; participantes: ParticipanteNaTela[]; podeAgir?: boolean }) {
   const [editando, setEditando] = useState<ParticipanteNaTela | null>(null);
   return (
     <>
@@ -103,7 +103,7 @@ export function TabelaDeParticipantes({ companyId, participantes }: { companyId:
         <table className="w-full min-w-[880px]">
           <thead>
             <tr>
-              {["Nome", "CNPJ/CPF", "Papel", "UF", "IE", "Regime", "Notas", ""].map((c, i) => (
+              {["Nome", "CNPJ/CPF", "Papel", "UF", "IE", "Regime", "Notas", ...(podeAgir ? [""] : [])].map((c, i) => (
                 <th key={i} className="px-3 py-2">
                   {c || <span className="sr-only">Ações</span>}
                 </th>
@@ -123,11 +123,13 @@ export function TabelaDeParticipantes({ companyId, participantes }: { companyId:
                   {p.documentos}
                   {p.ultimaNota && <span className="block text-micro text-fg-muted">{p.ultimaNota}</span>}
                 </td>
-                <td className="px-3 py-2 text-right">
-                  <Button size="xs" variant="ghost" onClick={() => setEditando(p)} aria-label={`Editar ${p.nome}`}>
-                    <Pencil size={12} aria-hidden />
-                  </Button>
-                </td>
+                {podeAgir && (
+                  <td className="px-3 py-2 text-right">
+                    <Button size="xs" variant="ghost" onClick={() => setEditando(p)} aria-label={`Editar ${p.nome}`}>
+                      <Pencil size={12} aria-hidden />
+                    </Button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

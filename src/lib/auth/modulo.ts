@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getAuthContext, canViewSector, canActOnSector, canManageSector, type AuthContext } from "@/lib/auth/context";
+import { podeExportar } from "@/lib/auth/papeis";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 
 // Porta de entrada das telas e das ações de um módulo (02/10/2026).
@@ -12,7 +13,7 @@ import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 // só, para as telas que faltavam (e para as que vierem).
 
 /** O que a pessoa precisa poder fazer no setor do módulo. */
-export type NivelNoModulo = "ver" | "agir" | "gerir";
+export type NivelNoModulo = "ver" | "agir" | "gerir" | "exportar";
 
 /**
  * A regra, sem banco: pode se o módulo está ligado e o perfil alcança o setor
@@ -27,6 +28,8 @@ export function alcancaModulo(ctx: AuthContext, setor: string | readonly string[
   if (!ligado) return false;
   if (nivel === "gerir") return canManageSector(ctx, setor);
   if (nivel === "agir") return canActOnSector(ctx, setor);
+  // "exportar" (02/12/2026, FUN-962): quem vê exporta — ver `podeExportar`.
+  if (nivel === "exportar") return podeExportar(ctx, setor);
   return canViewSector(ctx, setor);
 }
 

@@ -1,5 +1,5 @@
 import type { AuthContext } from "@/lib/auth/context";
-import { canActOnSector, canManageSector, isFullWrite } from "@/lib/auth/papeis";
+import { canActOnSector, canManageSector, eDiretoria, isFullWrite } from "@/lib/auth/papeis";
 
 // Todos os setores abrem chamado (05/11/2026): a lista de setores solicitantes saiu.
 //
@@ -30,16 +30,24 @@ export const podeEscolherSetores = (ctx: AuthContext, config: ConfigDeAcesso) =>
  */
 export const podeRedirecionar = (ctx: AuthContext, config: ConfigDeAcesso, setor: string) =>
   config.enabled && config.sectorCodes.length > 1 && !ctx.subscriptionReadOnly && ctx.role !== "READONLY" && (isFullWrite(ctx.role) || podeOperarNo(ctx, config, setor));
+/**
+ * Lê todos os chamados do escritório, inclusive o que é interno: o
+ * administrador e, desde 02/12/2026 (FUN-962), a Diretoria — em leitura, sem
+ * abrir, responder nem operar (`podeAbrir`, `podeResponder` e `exigirEscrita`
+ * a barram). Antes ela via só o que tivesse aberto, isto é, nada.
+ */
+export const leTodosOsChamados = (ctx: Pick<AuthContext, "role">) => isFullWrite(ctx.role) || eDiretoria(ctx);
 // Quem acompanha a fila (27/10/2026): a equipe de um setor administrador e o
-// administrador. O resto vê só o que abriu; o gestor do setor, também o que o
-// setor dele abriu (`podeVer`/`whereVisivel`).
-export const podeVerInterno = (ctx: AuthContext, config: ConfigDeAcesso) => config.enabled && (config.sectorCodes.some(s => ctx.sectors.includes(s)) || isFullWrite(ctx.role));
+// administrador (e a Diretoria, em leitura). O resto vê só o que abriu; o
+// gestor do setor, também o que o setor dele abriu (`podeVer`/`whereVisivel`).
+export const podeVerInterno = (ctx: AuthContext, config: ConfigDeAcesso) => config.enabled && (config.sectorCodes.some(s => ctx.sectors.includes(s)) || leTodosOsChamados(ctx));
 /**
  * Vê o que é interno deste chamado: a equipe do setor que atende, a dos setores
- * que o acompanham depois de encaminhá-lo (funcionalidade-709) e o administrador.
+ * que o acompanham depois de encaminhá-lo (funcionalidade-709), o administrador
+ * e a Diretoria.
  */
 export const podeVerInternoNo = (ctx: AuthContext, config: ConfigDeAcesso, setor: string, acompanham: readonly string[] = []) =>
-  config.enabled && (ctx.sectors.includes(setor) || acompanham.some(s => ctx.sectors.includes(s)) || isFullWrite(ctx.role));
+  config.enabled && (ctx.sectors.includes(setor) || acompanham.some(s => ctx.sectors.includes(s)) || leTodosOsChamados(ctx));
 export const podeVerIndicadores = podeOperar;
 // Onde a busca da lista procura, por papel (27/10/2026): a equipe procura em
 // tudo; o coordenador do setor, também por quem abriu; o resto, só no chamado.

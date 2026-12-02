@@ -7,7 +7,7 @@ import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { Card } from "@/components/ui/Card";
 import { Selo, tomDaVariante } from "@/components/ui/Selo";
 import { InfoRow } from "@/components/empresas/InfoRow";
-import { getAuthContext, canActOnSector, canManageSector, podeExcluir } from "@/lib/auth/context";
+import { getAuthContext, canActOnSector, canManageSector, canViewSector, podeExcluir } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { obterDocumento, documentosPorChave } from "@/lib/fiscal/data";
 import { Badge } from "@/components/ui/Badge";
@@ -63,7 +63,11 @@ function documentoLegivel(valor: string | null): string {
 
 export default async function DocumentoFiscalPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await getAuthContext();
-  if (!ctx.tenantId || !canActOnSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) notFound();
+  if (!ctx.tenantId) notFound();
+  // Abre para quem vê: a Diretoria lê (02/12/2026, FUN-962); os botões e as actions pedem "agir".
+  const setores = (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR;
+  if (!canViewSector(ctx, setores)) notFound();
+  const podeAgir = canActOnSector(ctx, setores);
   if (!(await isModuleEnabled(ctx.tenantId, MODULE))) notFound();
 
   const { id } = await params;
@@ -357,30 +361,32 @@ export default async function DocumentoFiscalPage({ params }: { params: Promise<
         estornarAction={estornarLancamento}
       />
 
-      <EditarDocumentoCard
-        documentoId={doc.id}
-        acao={editarDocumento}
-        excluir={podeExcluir(ctx) ? excluirDocumento.bind(null, doc.id) : undefined}
-        empresas={empresas.map((e) => ({
-          id: e.id,
-          nome: nomeExibicao(e),
-          logoUrl: e.logoUrl,
-          cnpj: e.cnpj,
-          matrizId: e.parentCompanyId,
-        }))}
-        bloqueado={primeiraConta !== null}
-        editadoEm={doc.editedAt ? formatInstantDate(doc.editedAt) : null}
-        valores={{
-          companyId: doc.companyId,
-          number: doc.number,
-          series: doc.series,
-          issuerName: doc.issuerName,
-          recipientName: doc.recipientName,
-          amount: doc.amount === null ? null : String(doc.amount),
-          issuedAt: doc.issuedAt.toISOString().slice(0, 10),
-          competence: doc.competence,
-        }}
-      />
+      {podeAgir && (
+        <EditarDocumentoCard
+          documentoId={doc.id}
+          acao={editarDocumento}
+          excluir={podeExcluir(ctx) ? excluirDocumento.bind(null, doc.id) : undefined}
+          empresas={empresas.map((e) => ({
+            id: e.id,
+            nome: nomeExibicao(e),
+            logoUrl: e.logoUrl,
+            cnpj: e.cnpj,
+            matrizId: e.parentCompanyId,
+          }))}
+          bloqueado={primeiraConta !== null}
+          editadoEm={doc.editedAt ? formatInstantDate(doc.editedAt) : null}
+          valores={{
+            companyId: doc.companyId,
+            number: doc.number,
+            series: doc.series,
+            issuerName: doc.issuerName,
+            recipientName: doc.recipientName,
+            amount: doc.amount === null ? null : String(doc.amount),
+            issuedAt: doc.issuedAt.toISOString().slice(0, 10),
+            competence: doc.competence,
+          }}
+        />
+      )}
 
       {/* Só com o que dizer: sem quem subiu, o cartão ficava só com o título.
           O texto vinha 24px abaixo dele (mb-2 + mt-4) e em 11px; agora segue

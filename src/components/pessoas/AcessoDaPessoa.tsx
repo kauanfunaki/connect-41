@@ -22,7 +22,7 @@ const TITULO = "text-section font-semibold text-fg mb-1";
  * usuários cria a conta aqui, já ligada à pessoa, ou liga uma que já existe, e
  * troca papel, setores e senha no mesmo formulário de Configurações › Usuários.
  * Quem não administra vê só qual é a conta. Usuários continua sendo a lista
- * de papéis, assentos e Chatwoot.
+ * de papéis e assentos.
  */
 export async function AcessoDaPessoa({
   ctx,

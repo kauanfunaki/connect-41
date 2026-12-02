@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { getPrisma } from "@/lib/prisma";
-import { getAuthContext, canActOnSector } from "@/lib/auth/context";
+import { getAuthContext, canActOnSector, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { listarPaginaDoAcervo, contarDocumentos, competenciasDisponiveis, resumoPorDestino, type Contagem, type FiltroDoAcervo } from "@/lib/fiscal/data";
 import type { AlcanceFiscal } from "@/lib/fiscal/alcance";
@@ -40,7 +40,11 @@ export default async function DocumentosFiscaisPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const ctx = await getAuthContext();
-  if (!ctx.tenantId || !canActOnSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) notFound();
+  if (!ctx.tenantId) notFound();
+  // Abre para quem vê: a Diretoria lê (02/12/2026, FUN-962); os botões e as actions pedem "agir".
+  const setores = (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR;
+  if (!canViewSector(ctx, setores)) notFound();
+  const podeAgir = canActOnSector(ctx, setores);
   // Gate de módulo além do gate de setor: o módulo é vendido por plano, e quem
   // é do fiscal num tenant que não contratou não deve ver a tela.
   if (!(await isModuleEnabled(ctx.tenantId, MODULE))) notFound();
@@ -87,9 +91,11 @@ export default async function DocumentosFiscaisPage({
           <Button href="/documentos-fiscais/recusados" variant="secondary">
             <FileX2 size={14} /> XML recusados
           </Button>
-          <Button href="/documentos-fiscais/entrada">
-            <Upload size={14} /> Entrada de XML
-          </Button>
+          {podeAgir && (
+            <Button href="/documentos-fiscais/entrada">
+              <Upload size={14} /> Entrada de XML
+            </Button>
+          )}
         </div>
       }
     />

@@ -100,7 +100,8 @@ describe("conciliação Razão × extrato", () => {
     m.ctx = { tenantId: "t1", userId: "u1" };
     m.pode.mockResolvedValueOnce(false);
     expect((await POST(req())).status).toBe(403);
-    expect(m.pode).toHaveBeenCalledWith(m.ctx, "contabil_core", "agir");
+    // Quem vê exporta (02/12/2026, FUN-962): a régua é "exportar", não mais "agir".
+    expect(m.pode).toHaveBeenCalledWith(m.ctx, "contabil_core", "exportar");
     const malformados: Record<string, string | File | null>[] = [{ empresa: "x" }, { agencia: "" }, { formato: "pdf" }, { arquivo: null }, { arquivo: new File([], "vazio.xlsx") }];
     for (const campos of malformados) {
       expect((await POST(req(campos))).status).toBe(400);

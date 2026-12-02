@@ -75,7 +75,7 @@ export function ItemForm({ action, pipelineId, entityType, entities, tags = [], 
         </Field>
         <Field label="Prioridade" htmlFor="priority">
           <Select id="priority" name="priority" defaultValue="0">
-            <option value="0">Normal</option>
+            <option value="0">Sem prioridade</option>
             <option value="1">Alta</option>
             <option value="2">Urgente</option>
           </Select>

@@ -2,7 +2,7 @@ import { opcoesDaUrl } from "@/lib/dre/estrutura";
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
 import { getPrisma } from "@/lib/prisma";
-import { podeAbrirADre } from "@/lib/dre/acesso";
+import { podeExportarADre } from "@/lib/dre/acesso";
 import { leituraNoFoco } from "@/lib/empresas/focoServidor";
 import { lancamentosDoAno, lancamentosDoMes, mesesComMovimento, type MesDoDre } from "@/lib/dre/data";
 import { montarDreNoModeloDoBpo, nomeDoArquivoDaDre, type EntradaDoModelo } from "@/lib/dre/modeloDoBpo";
@@ -26,7 +26,7 @@ const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 export async function GET(req: NextRequest) {
   const ctx = await getAuthContext();
   // 404, e não 403: para quem não abre a DRE, a tela também não existe.
-  if (!(await podeAbrirADre(ctx))) {
+  if (!(await podeExportarADre(ctx))) {
     return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
   }
 
