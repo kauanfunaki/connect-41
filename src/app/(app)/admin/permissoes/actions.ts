@@ -41,5 +41,7 @@ export async function alternarPermissaoSensivel(
     metadata: { role, fieldGroup },
   });
 
-  revalidatePath("/admin/permissoes-sensiveis");
+  // A matriz mora na aba Dados sensíveis de Configurações › Permissões desde
+  // 02/12/2026 (6C-2); o endereço antigo só redireciona.
+  revalidatePath("/admin/permissoes");
 }

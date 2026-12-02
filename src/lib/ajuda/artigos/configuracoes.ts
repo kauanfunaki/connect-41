@@ -34,6 +34,17 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Como ver quem pode o quê",
+        passos: [
+          "Em “Pessoas e acessos”, abra “Permissões”.",
+          "“Papéis” mostra o que cada papel faz — ver, agir, criar e editar, excluir, exportar e configurar o escritório — e onde: em todos os setores ou só nos setores da pessoa. A Diretoria vê e exporta tudo, sem gravar nada.",
+          "“Pessoas” lista o papel, os setores e o setor de origem de cada um; “Editar” abre a pessoa em “Usuários”.",
+          "“Telas por setor” mostra, para cada tela ligada, o setor dono, os que a compartilham e onde ela aparece no menu Geral. Para mudar, use “Mudar em Setores e módulos”.",
+          "Em “Dados sensíveis”, ligue para cada papel quem vê salário, dados bancários, dados médicos e documentos pessoais.",
+          "“Módulos” junta o que é do escritório nos Chamados, no Atendimento e na IA, e conta os registros com restrição própria (vagas, senhas, espaços e pastas); “Portal”, as telas bloqueadas para os clientes.",
+        ],
+      },
+      {
         titulo: "Como configurar o portal do cliente",
         passos: [
           "Em “Acessos ao portal”, veja as contas de clientes que entram no portal; a busca acha a conta pelo nome, pelo e-mail ou pela empresa. Cada conta enxerga as empresas ligadas a ela e, com “incluir filiais”, as filiais delas, inclusive as cadastradas depois. Dá para criar e ligar acessos também na ficha de cada empresa, em “Acesso ao portal”.",
@@ -67,7 +78,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       // Modelo de pastas e pasta de rede foram para o artigo dos Arquivos em
       // 02/12/2026 (MEL-945), junto com a tela.
       "Feriados: os nacionais entram sozinhos todo ano. Cadastre os estaduais, municipais, pontes e recessos do escritório.",
-      "Campos sensíveis: sem concessão explícita, ninguém vê salário, dados bancários, dados médicos e documentos pessoais — nem o administrador. Toda mudança fica na auditoria. O Super Admin (o suporte do Connect) sempre tem acesso e não aparece na matriz.",
+      "Permissões › Dados sensíveis: sem concessão explícita, ninguém vê salário, dados bancários, dados médicos e documentos pessoais — nem o administrador. Toda mudança fica na auditoria. O Super Admin (o suporte do Connect) sempre tem acesso e não aparece na matriz.",
       "Plano de contas: é o plano padrão que toda empresa herda, e é o que classifica o lançamento gerado a partir de um documento fiscal. Cada empresa ajusta o dela — categoria própria, o que não usa escondido, outra linha da DRE — em Fornecedores e sacados › Plano de contas.",
       "Cálculo de rescisão: o padrão do escritório vale para todas as empresas-cliente, e cada empresa sobrescreve o que for diferente na própria ficha. O cálculo é referência para conferência, não apuração oficial: serve para comparar com o TRCT que a contabilidade enviou. As constantes legais (1/3 constitucional, FGTS 8%, multa 40/20/0%, aviso de 30 + 3 dias por ano) vêm da lei e não se configuram.",
       "No cálculo de rescisão, desmarque “A contabilidade apresenta o 1/3 constitucional como item separado” quando ela envia o 1/3 embutido nas férias: o item deixa de acusar divergência.",
