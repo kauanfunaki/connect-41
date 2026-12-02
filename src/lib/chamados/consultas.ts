@@ -1,7 +1,7 @@
 import { getPrisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
-import { isFullWrite } from "@/lib/auth/papeis";
-import { podeAbrir, podeVerInterno, podeVerInternoNo, podeVer, escoposDaBusca, type EscopoDaBusca } from "./acesso";
+import { eDiretoria, isFullWrite } from "@/lib/auth/papeis";
+import { podeAbrir, podeVerInterno, podeVerInternoNo, podeVer, escoposDaBusca, leTodosOsChamados, type EscopoDaBusca } from "./acesso";
 import type { Contexto } from "./contexto";
 import { ordemDaLista, ORDEM_DE_ATENDIMENTO } from "./ordem";
 import { categoriaSchema, dadosRascunhoSchema, tituloDaDescricao, numeroDaBusca, PRIORIDADES, STATUS, fechado } from "./regras";
@@ -50,17 +50,19 @@ export async function marcarChamadoVisto(c: Contexto, ticketId: string) {
  * equipe, os dos setores administradores em que está. Nulo = não acompanha fila.
  */
 function filtroDaEquipe({ ctx, config }: Contexto): Prisma.HelpdeskTicketWhereInput | null {
-  if (!podeVerInterno(ctx, config)) return null;
+  // A Diretoria lê a fila, mas não atende: o número do menu não conta para ela (02/12/2026).
+  if (!podeVerInterno(ctx, config) || eDiretoria(ctx)) return null;
   if (isFullWrite(ctx.role)) return {};
   return { handlingSectorCode: { in: config.sectorCodes.filter(s => ctx.sectors.includes(s)) } };
 }
 /** Só os eventos e mensagens que a pessoa pode ler: os internos, no chamado do setor dela. */
 function soOQuePodeLer({ ctx }: Contexto) {
-  return isFullWrite(ctx.role) ? {} : { OR: [{ internal: false }, { ticket: { handlingSectorCode: { in: ctx.sectors } } }, { ticket: { followingSectors: { some: { sectorCode: { in: ctx.sectors } } } } }] };
+  return leTodosOsChamados(ctx) ? {} : { OR: [{ internal: false }, { ticket: { handlingSectorCode: { in: ctx.sectors } } }, { ticket: { followingSectors: { some: { sectorCode: { in: ctx.sectors } } } } }] };
 }
 export function whereVisivel({ ctx, config }: Contexto): Prisma.HelpdeskTicketWhereInput {
   if (!config.enabled) return { tenantId: ctx.tenantId, id: { in: [] } };
-  if (isFullWrite(ctx.role)) return { tenantId: ctx.tenantId };
+  // O administrador e a Diretoria (em leitura, 02/12/2026) veem todos.
+  if (leTodosOsChamados(ctx)) return { tenantId: ctx.tenantId };
   return { tenantId: ctx.tenantId, OR: [
     { handlingSectorCode: { in: ctx.sectors } },
     // O setor que encaminhou o chamado para outro continuar segue vendo (funcionalidade-709).

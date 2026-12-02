@@ -90,7 +90,7 @@ export async function abrirPortal(ctx: ContextoDaFerramenta): Promise<PortalDaFe
   const [acesso, modulos, bloqueadas] = await Promise.all([
     lerEscopoDaCeci(ctx.tenantId, portalUserId),
     getEnabledModuleCodes(ctx.tenantId),
-    lerTelasBloqueadas(ctx.tenantId),
+    lerTelasBloqueadas(ctx.tenantId, { conta: portalUserId }),
   ]);
   return { acesso, telas: new Set(telasVisiveis(modulos, bloqueadas.bloqueadas).map((t) => t.href)) };
 }

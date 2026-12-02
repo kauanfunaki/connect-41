@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AuthContext } from "@/lib/auth/context";
-import { podeAbrir, podeVer, podeVerInterno, podeVerInternoNo, podeOperar, podeOperarNo, podeGerenciar, podeGerenciarNo, podeRedirecionar, podeResponder, escoposDaBusca, setorQueAtende, setoresQueAtendo } from "./acesso";
+import { podeAbrir, podeVer, podeVerInterno, podeVerInternoNo, podeOperar, podeOperarNo, podeGerenciar, podeGerenciarNo, podeRedirecionar, podeResponder, escoposDaBusca, setorQueAtende, setoresQueAtendo, leTodosOsChamados } from "./acesso";
 
 const ctx: AuthContext = { userId: "u", tenantId: "t", homeTenantId: "t", role: "SECTOR_USER", sectors: ["fiscal"], activeSector: "fiscal", subscriptionReadOnly: false, canSelfRegularizeSubscription: false };
 const config = { enabled: true, sectorCode: "tech", sectorCodes: ["tech"] };
@@ -45,13 +45,32 @@ describe("acesso aos chamados", () => {
       expect(podeAbrir(c, config)).toBe(false); expect(podeOperar(c, config)).toBe(false); expect(podeGerenciar(c, config)).toBe(false);
       expect(podeResponder(c, config, { ...alvo, createdById: "u" }, "AGUARDANDO_USUARIO", false)).toBe(false);
     }
-    expect(podeVer({ ...ctx, role: "READONLY" }, config, alvo)).toBe(false);
+    // A Diretoria lê todos os chamados (02/12/2026, FUN-962), sem escrever.
+    expect(podeVer({ ...ctx, role: "READONLY" }, config, alvo)).toBe(true);
     expect(podeVer({ ...ctx, role: "READONLY" }, config, { ...alvo, createdById: ctx.userId })).toBe(true);
+  });
+  it("a Diretoria lê todos os chamados, inclusive o interno, e não abre, responde, opera nem redireciona", () => {
+    const diretoria = { ...ctx, role: "READONLY" as const, sectors: [] };
+    const varios = { ...config, sectorCodes: ["tech", "rh"] };
+    expect(leTodosOsChamados(diretoria)).toBe(true);
+    expect(leTodosOsChamados(ctx)).toBe(false);
+    expect(podeVer(diretoria, config, alvo)).toBe(true);
+    expect(podeVerInterno(diretoria, config)).toBe(true);
+    expect(podeVerInternoNo(diretoria, config, "tech")).toBe(true);
+    expect(podeAbrir(diretoria, config)).toBe(false);
+    expect(podeOperar(diretoria, config)).toBe(false);
+    expect(podeOperarNo(diretoria, config, "tech")).toBe(false);
+    expect(podeGerenciar(diretoria, config)).toBe(false);
+    expect(podeRedirecionar(diretoria, varios, "tech")).toBe(false);
+    for (const status of ["AGUARDANDO_USUARIO", "EM_ANDAMENTO", "EM_TESTE"]) expect(podeResponder(diretoria, config, alvo, status, false)).toBe(false);
+    // De outro escritório ou com o módulo desligado, nada.
+    expect(podeVer(diretoria, config, { ...alvo, tenantId: "outro" })).toBe(false);
+    expect(podeVer(diretoria, { ...config, enabled: false }, alvo)).toBe(false);
   });
   it("solicitante responde apenas em espera e nunca envia nota interna", () => {
     const meu = { ...alvo, createdById: "u" };
     expect(podeResponder(ctx, config, meu, "AGUARDANDO_USUARIO", false)).toBe(true);
-    expect(podeResponder(ctx, config, meu, "EM_ANDAMENTO", false)).toBe(false);
+    expect(podeResponder(ctx, config, meu, "EM_ANDAMENTO", false)).toBe(true); // desde 02/12/2026: em qualquer situação aberta
     expect(podeResponder(ctx, config, meu, "AGUARDANDO_USUARIO", true)).toBe(false);
   });
   it("módulo desligado impede leitura, abertura e atendimento", () => {
@@ -117,5 +136,14 @@ describe("setor que acompanha o chamado depois de encaminhá-lo", () => {
     expect(podeVer(fiscal, varios, encaminhado)).toBe(false);
     expect(podeVerInternoNo(fiscal, varios, "rh", ["tech"])).toBe(false);
     expect(podeVer(tech, varios, { ...encaminhado, followingSectors: [] })).toBe(false);
+  });
+});
+// Quem pediu escreve em qualquer situação aberta (02/12/2026, funcionalidade-980).
+describe("quem pediu escreve no chamado aberto", () => {
+  it("em qualquer situação aberta, não no encerrado nem na triagem", () => {
+    const meu = { ...alvo, createdById: "u" };
+    for (const s of ["ABERTO", "NA_FILA", "EM_ANDAMENTO", "STANDBY", "AGUARDANDO_USUARIO", "EM_TESTE"]) expect(podeResponder(ctx, config, meu, s, false)).toBe(true);
+    for (const s of ["RESOLVIDO", "CANCELADO", "AGUARDANDO_TRIAGEM"]) expect(podeResponder(ctx, config, meu, s, false)).toBe(false);
+    expect(podeResponder(ctx, config, meu, "EM_ANDAMENTO", true)).toBe(false);
   });
 });

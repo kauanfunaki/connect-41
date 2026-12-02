@@ -7,7 +7,8 @@ import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite, podeExcluir } from "@/lib/auth/context";
 import { getEnabledModuleCodes } from "@/lib/modules";
 import { formatInstantDate } from "@/lib/format";
-import { lerTelasBloqueadas } from "@/lib/portal/telasBloqueadas";
+import { lerExcecoesDeTelas, lerTelasBloqueadas } from "@/lib/portal/telasBloqueadas";
+import { excecoesPorTela } from "@/lib/portal/telasPorEmpresa";
 import { FALTA_ATUALIZAR_O_BANCO, resumoDasLiberadas, telasParaLiberar } from "@/lib/portal/telasLiberadas";
 import { empresasLigadasDasContas } from "@/lib/portal/empresasDaContaDb";
 import { opcoesDeEmpresaDoPortal } from "@/lib/portal/opcoesDeEmpresa";
@@ -129,8 +130,14 @@ export default async function AdminPortalPage({ searchParams }: { searchParams: 
  * outro motivo — bloquear ou não, ela não está no menu.
  */
 async function AbaDasTelas({ tenantId, somenteLeitura }: { tenantId: string; somenteLeitura: boolean }) {
-  const [modulos, leitura] = await Promise.all([getEnabledModuleCodes(tenantId), lerTelasBloqueadas(tenantId)]);
-  const grupos = telasParaLiberar(modulos, leitura.bloqueadas);
+  // As exceções por empresa (02/12/2026, FUN-968) entram como selo na tela: quem
+  // muda a regra do escritório vê que algumas empresas não seguem ela.
+  const [modulos, leitura, excecoes] = await Promise.all([
+    getEnabledModuleCodes(tenantId),
+    lerTelasBloqueadas(tenantId),
+    lerExcecoesDeTelas(tenantId),
+  ]);
+  const grupos = telasParaLiberar(modulos, leitura.bloqueadas, excecoesPorTela(excecoes.excecoes));
   const { liberadas, total } = resumoDasLiberadas(grupos);
 
   return (

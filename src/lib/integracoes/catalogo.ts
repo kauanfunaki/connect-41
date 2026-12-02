@@ -61,6 +61,12 @@ export type IntegracaoDef = {
    */
   caminhoDoWebhook?: string;
   /**
+   * A tela própria que agrupa esta integração com outras (02/12/2026, FUN-966):
+   * os quatro números de WhatsApp viram um cartão só em Integrações, que abre
+   * `/admin/whatsapp`. Os códigos seguem os mesmos no banco.
+   */
+  agrupadaEm?: "whatsapp";
+  /**
    * Integração **nunca** nasce ligada. Diferente de módulo, ligar aqui
    * significa começar a falar com sistema de terceiro usando credencial de
    * alguém — é ato deliberado, não padrão.
@@ -77,10 +83,11 @@ export type IntegracaoDef = {
  * confirmado como plugin piloto em 10/09, e os campos dele são os que a forma
  * precisa exercitar — chave de aplicação e segredo, que é o formato mais comum.
  *
- * Chatwoot e SPED entraram em 11/09, na convergência: as duas já rodavam com
- * tabela própria, e agora a **credencial** delas mora aqui, enquanto o dado de
- * domínio (conversa, cursor por raiz) segue onde estava. Ver
- * `scripts/converger-integracoes.ts`.
+ * O SPED entrou em 11/09, na convergência: já rodava com tabela própria, e
+ * agora a **credencial** mora aqui, enquanto o dado de domínio (cursor por
+ * raiz) segue onde estava. Ver `scripts/converger-integracoes.ts`. O Chatwoot
+ * entrou junto e saiu em 02/12/2026 (MIG-967): a linha gravada dele fica no
+ * banco, mas fora do catálogo nenhuma tela nem rotina a lê.
  *
  * O **cofre do BPO ficou de fora, e de propósito**. `BpoCredential` não é
  * integração: é um cofre de senhas que **pessoas leem**, com registro de quem
@@ -121,42 +128,6 @@ export const INTEGRATION_CATALOG: IntegracaoDef[] = [
         label: "App Secret",
         type: "secret",
         required: true,
-      },
-    ],
-  },
-  {
-    // Fica no catálogo: a sincronização e o webhook leem a credencial daqui.
-    // O bloco saiu da tela de Integrações em 02/12/2026 (MEL-945, etapa 1).
-    code: "chatwoot",
-    label: "Chatwoot",
-    vendor: "Chatwoot",
-    natureza: "SYNC",
-    sectorCode: "atendimento",
-    description:
-      "Conversas de atendimento — sincroniza os atendimentos e recebe webhook de cada evento",
-    defaultEnabled: false,
-    campos: [
-      {
-        name: "baseUrl",
-        label: "URL da instância",
-        type: "url",
-        required: true,
-        help: "Ex.: https://chat.suaempresa.com.br — sem barra no fim.",
-      },
-      {
-        name: "accountId",
-        label: "Account ID",
-        type: "text",
-        required: true,
-        help: "O número da conta no Chatwoot. Um cliente pode ter mais de uma — use uma conexão para cada.",
-      },
-      { name: "apiToken", label: "Token de acesso", type: "secret", required: true },
-      {
-        name: "webhookSecret",
-        label: "Segredo do webhook",
-        type: "secret",
-        required: true,
-        help: "Gerado pelo Chatwoot ao criar a inscrição de webhook. É com ele que a assinatura de cada entrega é conferida.",
       },
     ],
   },
@@ -202,6 +173,7 @@ export const INTEGRATION_CATALOG: IntegracaoDef[] = [
     code: "whatsapp_recrutamento",
     label: "WhatsApp do Recrutamento",
     caminhoDoWebhook: "/api/integrations/whatsapp/webhook/{id}",
+    agrupadaEm: "whatsapp",
     vendor: "Meta (WhatsApp Cloud API)",
     natureza: "API",
     sectorCode: "recrutamento",
@@ -250,6 +222,7 @@ export const INTEGRATION_CATALOG: IntegracaoDef[] = [
     code: "whatsapp_recrutamento_evolution",
     label: "WhatsApp do Recrutamento (Evolution, testes)",
     caminhoDoWebhook: "/api/integrations/whatsapp/webhook/{id}",
+    agrupadaEm: "whatsapp",
     vendor: "Evolution API (self-hosted)",
     natureza: "API",
     sectorCode: "recrutamento",
@@ -292,6 +265,7 @@ export const INTEGRATION_CATALOG: IntegracaoDef[] = [
     code: "whatsapp_atendimento",
     label: "WhatsApp do escritório (Atendimento)",
     caminhoDoWebhook: "/api/integrations/whatsapp/webhook/{id}",
+    agrupadaEm: "whatsapp",
     vendor: "Meta (WhatsApp Cloud API)",
     natureza: "API",
     sectorCode: "controladoria",
@@ -334,6 +308,7 @@ export const INTEGRATION_CATALOG: IntegracaoDef[] = [
     code: "whatsapp_atendimento_evolution",
     label: "WhatsApp do escritório (Evolution)",
     caminhoDoWebhook: "/api/integrations/whatsapp/webhook/{id}",
+    agrupadaEm: "whatsapp",
     vendor: "Evolution API (self-hosted)",
     natureza: "API",
     sectorCode: "controladoria",

@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 export default async function PortalComunicadosPage() {
   const cliente = await clienteAtivoDoPortal();
   if (!cliente || !cliente.modulos.has("portal_solicitacoes")) notFound();
-  if (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/comunicados")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/comunicados", { conta: cliente.usuario.id })) return <TelaIndisponivel />;
 
   const [lista, { labels }] = await Promise.all([
     comunicadosDoCliente(cliente.tenantId, cliente.companyIds, cliente.usuario.id),

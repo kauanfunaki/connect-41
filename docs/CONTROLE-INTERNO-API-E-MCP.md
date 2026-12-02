@@ -21,11 +21,20 @@ Nos exemplos, troque `https://app.useconnect.com.br` pelo endereço do seu Conne
 
 ## 1. Gerar o token
 
-1. Configurações › Sua conta › **Tokens de acesso**.
-2. Dê um nome (onde vai ser usado), escolha **Consultar e registrar** ou **Só
-   consultar** e a validade (30, 90, 180 dias ou 1 ano).
-3. Clique em **Criar token** e copie: o token (`c41_…`) aparece uma vez só. Para o
-   Claude Code, a tela já mostra o comando pronto.
+Desde 02/12/2026 (melhoria-957) os tokens ficam no **Controle interno**, no botão
+**Conectar IA** do topo da tela (antes, em Configurações › Sua conta). O painel tem três
+etapas:
+
+1. **Nome e acesso**: dê um nome (onde vai ser usado), escolha **Consultar e
+   registrar** ou **Só consultar** e a validade (30, 90, 180 dias ou 1 ano), e clique
+   em **Criar token**.
+2. **Copiar o token**: o token (`c41_…`) aparece uma vez só — some ao clicar em
+   **Concluir** ou ao sair da tela.
+3. **Configurar**: o texto pronto, com o endereço do Connect e o token, para Claude
+   Code, Codex, Cursor e script (`curl`). Os mesmos da seção 2, com o token no lugar
+   da variável.
+
+Quem vê o botão é quem pode criar token: quem vê o Controle interno.
 
 Escopos:
 
@@ -34,7 +43,8 @@ Escopos:
 | `controle-interno:ler` | listar, ver item, ver opções |
 | `controle-interno:escrever` | criar, atualizar, mudar situação, comentar, anexar (inclui ler) |
 
-O administrador do escritório vê os tokens ativos de todo mundo na mesma seção e pode
+Embaixo do painel ficam os seus tokens (o que podem fazer, a validade e o último uso),
+e o administrador do escritório vê também os tokens ativos de todo mundo e pode
 revogar qualquer um. Revogar vale na hora. Guarde o token numa variável de ambiente
 (`CONNECT_TOKEN` nos exemplos), nunca no repositório.
 
@@ -43,7 +53,7 @@ revogar qualquer um. Revogar vale na hora. Guarde o token numa variável de ambi
 ### Claude Code
 
 ```bash
-claude mcp add --transport http connect https://app.useconnect.com.br/api/mcp --header "Authorization: Bearer $CONNECT_TOKEN"
+claude mcp add --scope user --transport http connect https://app.useconnect.com.br/api/mcp --header "Authorization: Bearer $CONNECT_TOKEN"
 ```
 
 Ou, num `.mcp.json` de projeto (o Claude Code expande a variável):
@@ -69,6 +79,9 @@ Em `~/.codex/config.toml`:
 url = "https://app.useconnect.com.br/api/mcp"
 bearer_token_env_var = "CONNECT_TOKEN"
 ```
+
+O painel "Conectar IA" entrega a forma com o token escrito no arquivo, sem variável:
+`http_headers = { "Authorization" = "Bearer c41_…" }` no lugar de `bearer_token_env_var`.
 
 ### Cursor
 
@@ -249,4 +262,6 @@ No MCP, o mesmo `{ error: { code, message } }` volta como resultado da ferrament
 - Tradução API ↔ servidor: `src/lib/tech-interno/api.ts`.
 - Rotas: `src/app/api/v1/controle-interno/`, `src/app/api/mcp/route.ts`,
   ferramentas em `src/lib/mcp/servidor.ts` (SDK oficial `@modelcontextprotocol/sdk`).
-- Tela: `src/components/configuracoes/TokensDeAcesso.tsx`.
+- Tela: o painel `src/components/tech-interno/ConectarIA.tsx` (botão em
+  `NavegacaoTech.tsx`), com as ações em `src/app/(app)/controle-interno/tokens-actions.ts`
+  e o texto de cada ferramenta em `src/lib/tokens-pessoais/ferramentas.ts`.

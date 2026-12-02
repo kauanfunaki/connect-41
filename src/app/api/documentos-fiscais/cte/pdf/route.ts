@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getAuthContext, canActOnSector } from "@/lib/auth/context";
+import { getAuthContext, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { obterPdf, ErroDoSped } from "@/lib/sped/client";
 import { credenciaisDoSped } from "@/lib/sped/credenciais";
@@ -32,8 +32,9 @@ const MODULE = "fiscal_documentos";
  */
 export async function GET(req: NextRequest) {
   const ctx = await getAuthContext();
-  // Setor que opera o módulo neste tenant; `SECTOR` é só o padrão.
-  if (!ctx.tenantId || !canActOnSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) {
+  // Setor que opera o módulo neste tenant; `SECTOR` é só o padrão. Abrir o PDF
+  // é leitura: quem vê a tela do CT-e abre, a Diretoria inclusive (02/12/2026).
+  if (!ctx.tenantId || !canViewSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) {
     return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
   }
   if (!(await isModuleEnabled(ctx.tenantId, MODULE))) {

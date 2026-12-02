@@ -22,13 +22,13 @@ export const dynamic = "force-dynamic";
 export default async function PortalComunicadoPage({ params }: { params: Promise<{ id: string }> }) {
   const cliente = await clienteAtivoDoPortal();
   if (!cliente || !cliente.modulos.has("portal_solicitacoes")) notFound();
-  if (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/comunicados")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/comunicados", { conta: cliente.usuario.id })) return <TelaIndisponivel />;
 
   const { id } = await params;
   const [c, { labels }, bloqueadas] = await Promise.all([
     abrirComunicadoDoCliente(cliente.tenantId, cliente.companyIds, cliente.usuario.id, id),
     getSectorMaps(cliente.tenantId),
-    telasBloqueadasDoPortal(cliente.tenantId),
+    telasBloqueadasDoPortal(cliente.tenantId, { conta: cliente.usuario.id }),
   ]);
   if (!c) notFound();
   // A "Nova solicitação" só com a tela liberada pelo escritório (14/10/2026).

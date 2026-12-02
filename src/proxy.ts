@@ -123,12 +123,8 @@ const PUBLIC_PATHS = [
   // admissão, teste do candidato e a entrada do portal —, e com 401 a imagem
   // simplesmente não aparecia (08/10/2026).
   "/api/workspace-logos/",
-  // Webhook do Chatwoot — chamado pelo próprio Chatwoot, sem sessão de
-  // usuário. A autenticação de verdade é a assinatura HMAC
-  // (X-Chatwoot-Signature), verificada dentro da rota contra o segredo da
-  // conexão identificada pelo :connectionId da URL (ver
-  // src/app/api/integrations/chatwoot/webhook/[connectionId]/route.ts).
-  "/api/integrations/chatwoot/webhook/",
+  // O webhook do Chatwoot saiu em 02/12/2026 (MIG-967), com a rota: o Connect
+  // não recebe mais nada do Chatwoot.
   // Webhook do WhatsApp — chamado pela Meta, sem sessão. O :integrationId da
   // URL NÃO autentica nada: quem autentica é a assinatura HMAC do App Secret
   // da BM (X-Hub-Signature-256), verificada dentro da rota. O GET da mesma

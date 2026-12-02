@@ -10,6 +10,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { getSectorMaps } from "@/lib/sectors";
 import { ROLE_LABELS } from "@/lib/roles";
 import { getAuthContext, isFullAccess, isFullWrite, canViewSector } from "@/lib/auth/context";
+import { eDiretoria } from "@/lib/auth/papeis";
 import { codigosDeTelasFixadas } from "@/lib/telasFixadas-data";
 import { telasFixadasVisiveis } from "@/lib/telasFixadas";
 import { getPrisma } from "@/lib/prisma";
@@ -42,7 +43,6 @@ import { podeAssistir } from "@/lib/robo/assistenciaServidor";
 import { ChamadaDoRobo } from "@/components/robo/ChamadaDoRobo";
 import { ProvedorDaManutencao } from "@/components/shell/TelasEmManutencao";
 import { lerTelasEmManutencao } from "@/lib/manutencao/leitura";
-import { isChatwootConfigured } from "@/lib/chatwoot/connection";
 
 export default async function AppLayout({
   children,
@@ -185,10 +185,10 @@ export default async function AppLayout({
   // fiscal local): ali o caminho é o Acervo. Em produção a prévia mostra
   // "Processamento fiscal indisponível", e sem esta exceção a tela ficava sem
   // entrada nenhuma (21/10/2026).
-  // Conversas nasce ligado, mas sem conexão do Chatwoot a tela só mostra o
-  // vazio: desde 02/12/2026 (MEL-945) sai do menu, do Ctrl+K e das fixadas
-  // de quem não tem a conexão. Só visibilidade — o módulo segue ligado.
-  const conversasLigadas = moduleStates.some((m) => m.code === "controladoria_conversas" && m.enabled);
+  // Conversas (a Avaliação dos atendentes) nasce ligado, mas avalia as
+  // conversas do Atendimento: sem o módulo Atendimento ligado, sai do menu, do
+  // Ctrl+K e das fixadas (02/12/2026, MIG-967; antes a régua era a conexão do
+  // Chatwoot, MEL-945). Só visibilidade — o módulo segue ligado.
   // A fila das solicitações do portal mora no menu Geral (ver MODULOS_DO_MENU_GERAL).
   const solicitacoesLigadas = moduleStates.some((m) => m.code === "portal_solicitacoes" && m.enabled);
   // As solicitações novas (21/10/2026): o número do item Solicitações do menu.
@@ -199,7 +199,7 @@ export default async function AppLayout({
   // A Academia (10/11/2026): de toda a equipe, inclusive o Somente leitura. O
   // chapéu de formatura do topo só aparece com o módulo ligado.
   const academiaLigada = moduleStates.some((m) => m.code === "academia" && m.enabled);
-  const [telasDoGeral, chamadosLigados, solicitacoesNovas, chamadosNovos, atendimentoNovos, academiaSequencia, chatwootConectado] = await Promise.all([
+  const [telasDoGeral, chamadosLigados, solicitacoesNovas, chamadosNovos, atendimentoNovos, academiaSequencia] = await Promise.all([
     telasDoGeralDaPessoa({ ...ctx, activeSector: activeSector?.code ?? null }),
     temAcessoAoModulo({ ctx, config: helpdeskConfig }),
     solicitacoesLigadas && ctx.userId
@@ -221,30 +221,25 @@ export default async function AppLayout({
           })
       : Promise.resolve(0),
     // A sequência do desafio do dia (Academia, Fase 2, 11/11/2026): a chama do
-    // chapéu do topo. Uma leitura pelo índice; se falhar, o chapéu fica sem chama.
+    // chapéu do topo. Uma leitura pelo índice e os feriados do escritório (a
+    // sequência conta dias de trabalho, 7B); se falhar, o chapéu fica sem chama.
     academiaLigada && ctx.userId
-      ? sequenciaDaPessoa(ctx.userId)
+      ? sequenciaDaPessoa({ tenantId, userId: ctx.userId })
           .then((s) => s.atual)
           .catch((err) => {
             console.error("[layout] sequência da Academia", err);
             return 0;
           })
       : Promise.resolve(0),
-    // A mesma conferência da tela Conversas (`isChatwootConfigured`); se
-    // falhar, o item fica fora do menu (a tela continua abrindo pelo endereço).
-    conversasLigadas
-      ? isChatwootConfigured(tenantId).catch((err) => {
-          console.error("[layout] conexão do Chatwoot", err);
-          return false;
-        })
-      : Promise.resolve(false),
   ]);
-  const semMenu: ReadonlySet<string> = chatwootConectado
+  const semMenu: ReadonlySet<string> = atendimentoLigado
     ? MODULOS_FORA_DO_MENU
     : new Set([...MODULOS_FORA_DO_MENU, "controladoria_conversas"]);
   // O Apoio do Geral (05/11/2026): Senhas e Manuais para todo setor, cada um
-  // com os seus — quem pode agir em algum setor vê (a tela decide qual).
-  const doApoio = (code: string) => moduleStates.some((m) => m.code === code && m.enabled) && ctx.role !== "READONLY";
+  // com os seus — quem pode agir em algum setor vê (a tela decide qual). A
+  // Diretoria (02/12/2026, FUN-962) lê os manuais e os fluxos, e não as senhas.
+  const ligadoNoApoio = (code: string) => moduleStates.some((m) => m.code === code && m.enabled);
+  const doApoio = (code: string) => ligadoNoApoio(code) && (code !== "bpo_senhas" || !eDiretoria(ctx));
   // O Repositório de fluxos (10/11/2026) entra no mesmo grupo, com a mesma regra.
   // Cálculos do DP 2 esteve aqui de 18/11 a 02/12/2026 (melhoria-949): voltou
   // ao menu do DP 2, como tela do setor.
@@ -255,7 +250,7 @@ export default async function AppLayout({
   };
   const telasNavegaveis = semTelasDoGeralOcultas(
     moduleStates
-      .filter((m) => m.enabled && !semMenu.has(m.code) && (m.code === "helpdesk" ? chamadosLigados : MODULOS_DE_TODA_A_EQUIPE.has(m.code) || m.code === "atendimento" ? true : (MODULOS_DO_APOIO as readonly string[]).includes(m.code) ? ctx.role !== "READONLY" : canViewSector(ctx, m.sectorCodes)))
+      .filter((m) => m.enabled && !semMenu.has(m.code) && (m.code === "helpdesk" ? chamadosLigados : MODULOS_DE_TODA_A_EQUIPE.has(m.code) || m.code === "atendimento" ? true : (MODULOS_DO_APOIO as readonly string[]).includes(m.code) ? doApoio(m.code) : canViewSector(ctx, m.sectorCodes)))
       .map((m) => ({
         code: m.code,
         label: m.label,

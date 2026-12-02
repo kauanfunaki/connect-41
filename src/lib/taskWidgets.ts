@@ -21,6 +21,13 @@
 // lista de cada um estão em src/lib/meuDia/blocosServidor.ts e
 // src/components/tarefas/BlocoDeAcao.tsx. O coordenador pode fixar blocos no
 // padrão do setor (o cadeado, `fixos` no mesmo JSON, sem migration).
+//
+// 02/12/2026 (FUN-948, 2C-2): os blocos de DP, DP 2, Contábil, Societário e
+// Recrutamento. As consultas estão em src/lib/meuDia/blocosDoDp.ts e
+// blocosDosSetores.ts. Ficaram de fora, do catálogo proposto na P1: "SPED
+// contábil a gerar" (nada gravado diz o que falta gerar), "Processos com você"
+// (já é a origem "processos") e "Entrevistas de hoje" (já estão em "Próximas
+// reuniões").
 
 export type TaskWidgetKey =
   | "transferencias"
@@ -38,7 +45,18 @@ export type TaskWidgetKey =
   | "bpo-conciliacao"
   | "bpo-aprovacoes"
   | "fiscal-obrigacoes"
-  | "fiscal-guias";
+  | "fiscal-guias"
+  | "dp-admissoes"
+  | "dp-ferias"
+  | "dp-exames"
+  | "dp-desligamentos"
+  | "dp2-folha"
+  | "contabil-revisao"
+  | "contabil-transferencias"
+  | "societario-licencas"
+  | "societario-certidoes"
+  | "recrutamento-candidaturas"
+  | "recrutamento-vagas";
 
 // Onde o bloco mora no layout de duas colunas. Assim como na Home, a coluna é
 // do Design System e não é configurável — decide-se o que aparece, não onde.
@@ -48,7 +66,29 @@ export type TaskWidgetSlot = "main" | "side";
 export type TaskWidgetGrupo = "origem" | "bloco";
 
 /** O ícone do bloco, pelo nome — o mapa para o lucide fica no componente (02/12/2026). */
-export type IconeDoBloco = "alarme" | "andando" | "comecar" | "video" | "calendario" | "processo" | "dinheiro" | "banco" | "aprovacao" | "obrigacao" | "guia";
+export type IconeDoBloco =
+  | "alarme"
+  | "andando"
+  | "comecar"
+  | "video"
+  | "calendario"
+  | "processo"
+  | "dinheiro"
+  | "banco"
+  | "aprovacao"
+  | "obrigacao"
+  | "guia"
+  | "admissao"
+  | "ferias"
+  | "exame"
+  | "desligamento"
+  | "folha"
+  | "revisao"
+  | "transferencia"
+  | "licenca"
+  | "certidao"
+  | "candidatura"
+  | "vaga";
 
 export type TaskWidgetDef = {
   key: TaskWidgetKey;
@@ -163,6 +203,118 @@ export const TASK_WIDGETS: TaskWidgetDef[] = [
     icone: "guia",
     setores: ["fiscal"],
     modulo: { codigo: "fiscal_autorizacoes", nivel: "ver" },
+  },
+  // ─── 2C-2 (02/12/2026): DP, DP 2, Contábil, Societário e Recrutamento ───
+  {
+    key: "dp-admissoes",
+    label: "Admissões em andamento",
+    description: "As admissões em andamento nas empresas da sua carteira do DP.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "admissao",
+    setores: ["dp"],
+    modulo: { codigo: "dp_colaboradores", nivel: "ver" },
+  },
+  {
+    key: "dp-ferias",
+    label: "Férias começando",
+    description: "As férias aprovadas que começam nas próximas duas semanas, na sua carteira do DP.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "ferias",
+    setores: ["dp"],
+    modulo: { codigo: "dp_colaboradores", nivel: "ver" },
+  },
+  {
+    key: "dp-exames",
+    label: "Exames admissionais pendentes",
+    description: "Os exames admissionais ainda sem ASO nas empresas da sua carteira do DP.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "exame",
+    setores: ["dp"],
+    modulo: { codigo: "dp_colaboradores", nivel: "ver" },
+  },
+  {
+    key: "dp-desligamentos",
+    label: "Desligamentos em andamento",
+    description: "Os desligamentos em andamento na sua carteira do DP, com os que passaram do prazo de pagamento.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "desligamento",
+    setores: ["dp"],
+    modulo: { codigo: "dp_colaboradores", nivel: "ver" },
+  },
+  {
+    key: "dp2-folha",
+    label: "Folha do mês",
+    description: "As folhas do mês da sua carteira que ainda não foram fechadas ou nem foram abertas.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "folha",
+    setores: ["dp2"],
+    modulo: { codigo: "dp2_competencia", nivel: "ver" },
+  },
+  {
+    key: "contabil-revisao",
+    label: "Revisão do fechamento",
+    description: "Os fechamentos recentes da sua carteira do Contábil sem análise ou com achados.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "revisao",
+    setores: ["contabil"],
+    modulo: { codigo: "contabil_revisao", nivel: "ver" },
+  },
+  {
+    key: "contabil-transferencias",
+    label: "Transferências a distribuir",
+    description: "As transferências que chegaram ao Contábil e ainda não têm responsável.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "transferencia",
+    setores: ["contabil"],
+    // Só a coordenação distribui: fora do padrão, no modelo "Coordenação do Contábil".
+    foraDoPadrao: true,
+  },
+  {
+    key: "societario-licencas",
+    label: "Licenças a renovar",
+    description: "As licenças vencidas ou perto de vencer nas empresas da sua carteira do Societário.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "licenca",
+    setores: ["societario"],
+    modulo: { codigo: "societario_licencas", nivel: "ver" },
+  },
+  {
+    key: "societario-certidoes",
+    label: "Certidões vencendo",
+    description: "As certidões vencendo ou positivas nas empresas da sua carteira do Societário.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "certidao",
+    setores: ["societario"],
+    modulo: { codigo: "societario_certidoes", nivel: "ver" },
+  },
+  {
+    key: "recrutamento-candidaturas",
+    label: "Candidaturas novas",
+    description: "As candidaturas em triagem nas vagas em que você é responsável.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "candidatura",
+    setores: ["recrutamento"],
+    modulo: { codigo: "recrutamento_vagas", nivel: "ver" },
+  },
+  {
+    key: "recrutamento-vagas",
+    label: "Vagas fechando inscrição",
+    description: "As suas vagas cuja inscrição termina nos próximos 7 dias.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "vaga",
+    setores: ["recrutamento"],
+    modulo: { codigo: "recrutamento_vagas", nivel: "ver" },
   },
   {
     key: "andamento",

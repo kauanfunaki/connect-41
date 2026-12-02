@@ -54,7 +54,8 @@ export function AvisosDaJunta({
   embutido = false,
 }: {
   avisos: AvisoNaTela[];
-  acoes: Acoes;
+  /** Sem elas (a Diretoria lê, 02/12/2026, FUN-962), o aviso e o e-mail, sem aplicar nem descartar. */
+  acoes?: Acoes;
   mostrarProcesso?: boolean;
   /** Dentro do cartão da seção (detalhe do processo, 07/10/2026): cada aviso
    *  vira um bloco separado por linha, e não um cartão dentro do cartão. */
@@ -77,7 +78,7 @@ function CartaoDoAviso({
   embutido,
 }: {
   aviso: AvisoNaTela;
-  acoes: Acoes;
+  acoes?: Acoes;
   mostrarProcesso: boolean;
   embutido: boolean;
 }) {
@@ -134,7 +135,7 @@ function CartaoDoAviso({
         )}
       </div>
 
-      {aviso.aplicavel ? (
+      {!acoes ? null : aviso.aplicavel ? (
         <div className="flex flex-col gap-3">
           <SegmentedControl<"DEFERIDO" | "EXIGENCIA">
             label="Desfecho a aplicar"
@@ -195,29 +196,31 @@ function CartaoDoAviso({
 
       {/* Descartar tira o aviso da fila: fica separado, à esquerda, e o
           primário ("Aplicar") por último, à direita. */}
-      <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-border">
-        <Button
-          variant="secondary"
-          disabled={pendente}
-          loading={pendente && acaoEmCurso === "descartar"}
-          loadingLabel="Descartando…"
-          onClick={() => rodar("descartar", () => acoes.descartar(aviso.id))}
-          className={aviso.aplicavel ? "mr-auto" : undefined}
-        >
-          Descartar
-        </Button>
-        {aviso.aplicavel && (
+      {acoes && (
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-border">
           <Button
-            variant="primary"
-            disabled={pendente || (desfecho === "EXIGENCIA" && !descricao.trim())}
-            loading={pendente && acaoEmCurso === "aplicar"}
-            loadingLabel="Aplicando…"
-            onClick={() => rodar("aplicar", () => acoes.aplicar(aviso.id, desfecho, descricao, prazo || null))}
+            variant="secondary"
+            disabled={pendente}
+            loading={pendente && acaoEmCurso === "descartar"}
+            loadingLabel="Descartando…"
+            onClick={() => rodar("descartar", () => acoes.descartar(aviso.id))}
+            className={aviso.aplicavel ? "mr-auto" : undefined}
           >
-            Aplicar no protocolo
+            Descartar
           </Button>
-        )}
-      </div>
+          {aviso.aplicavel && (
+            <Button
+              variant="primary"
+              disabled={pendente || (desfecho === "EXIGENCIA" && !descricao.trim())}
+              loading={pendente && acaoEmCurso === "aplicar"}
+              loadingLabel="Aplicando…"
+              onClick={() => rodar("aplicar", () => acoes.aplicar(aviso.id, desfecho, descricao, prazo || null))}
+            >
+              Aplicar no protocolo
+            </Button>
+          )}
+        </div>
+      )}
     </>
   );
 

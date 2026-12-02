@@ -22,13 +22,19 @@ import { hojeIso, dataBR } from "@/lib/datas/calendario";
 import { nomeExibicao } from "@/lib/companyName";
 import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import { apagarAtividadeComAnexos } from "@/lib/kanban/exclusaoDeAtividade";
-import { datasDaCompetencia, proximasOcorrencias, rotuloDaCompetencia, type DatasDaObrigacao, type Feriados, type RegraDeData } from "./calendario";
+import { jornadaDosPrazos } from "@/lib/empresas/jornada";
+import { datasDaCompetencia, datasDaEmpresa, proximasOcorrencias, rotuloDaCompetencia, type DatasDaObrigacao, type Feriados, type RegraDeData } from "./calendario";
 import { empresaAtende, lerListaJson, planejarGeracao, type EmpresaDaRegra, type RegraDeAplicacao } from "./regra";
 
 export type EmpresaDaCarteira = EmpresaDaRegra & {
   nome: string;
   /** Responsável de cada setor contratado (CompanyService.responsibleUserId). */
   responsaveis: Record<string, string | null>;
+  /**
+   * Os dias em que a empresa trabalha, quando não é segunda a sexta (02/12/2026,
+   * FUN-968): o prazo interno é contado neles. Nulo (ou ausente): o de sempre.
+   */
+  jornada?: ReadonlySet<number> | null;
 };
 
 /** O modelo gravado, nas formas das funções puras. */
@@ -82,6 +88,7 @@ export async function carregarCarteira(tenantId: string): Promise<EmpresaDaCarte
         taxHasEmployees: true,
         stateCode: true,
         city: true,
+        diasDeTrabalho: true,
         services: { where: { status: "ACTIVE" }, select: { sectorCode: true, responsibleUserId: true } },
       },
       orderBy: { name: "asc" },
@@ -112,6 +119,7 @@ export async function carregarCarteira(tenantId: string): Promise<EmpresaDaCarte
     stateCode: e.stateCode,
     city: e.city,
     setoresContratados: e.services.map((s) => s.sectorCode),
+    jornada: jornadaDosPrazos(e.diasDeTrabalho),
     // Responsável desligado não recebe atividade: fica sem responsável.
     responsaveis: Object.fromEntries(
       e.services.map((s) => [s.sectorCode, s.responsibleUserId && ativos.has(s.responsibleUserId) ? s.responsibleUserId : null])
@@ -173,6 +181,8 @@ export async function gerarObrigacoesPorRegime(
       const carteira = carteiras.get(m.tenantId)!;
       const feriados = feriadosDo.get(m.tenantId)!;
       const { datas: regraDeData, aplicacao } = regrasDoModelo(m);
+      // O prazo interno na jornada de cada empresa (02/12/2026, FUN-968); a data legal é a mesma para todas.
+      const jornadaDe = new Map(carteira.map((e) => [e.id, e.jornada ?? null]));
 
       const existentes = await prisma.obrigacaoGerada.findMany({
         where: { modeloId: m.id },
@@ -201,6 +211,7 @@ export async function gerarObrigacoesPorRegime(
         })),
         hoje,
         datasDe: (comp) => datasDaCompetencia(regraDeData, comp, feriados),
+        daEmpresa: (companyId, datas) => datasDaEmpresa(datas, regraDeData.diasUteisAntes, feriados, jornadaDe.get(companyId)),
       });
 
       for (const e of plano.remover) {

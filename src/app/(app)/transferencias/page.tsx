@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowRightLeft, Clock, History, Inbox, Plus, Send, UserCheck, UserPlus } from "lucide-react";
+import { ArrowRightLeft, Clock, History, Inbox, Plus } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
 import type { HandoffPriority, HandoffSectorStatus } from "@/generated/prisma/enums";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Selo } from "@/components/ui/Selo";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
@@ -38,16 +39,19 @@ import {
 } from "@/lib/handoffs";
 import {
   ABAS_DA_TRANSFERENCIA,
-  abasVisiveis,
   digitosDaBusca,
-  lerAba,
+  lerVisao,
   quemVeAsTransferencias,
+  recortesVisiveis,
+  rotuloDoRecorte,
   setoresDaCaixa,
-  whereDaAba,
   whereDaBusca,
+  whereDaVisao,
   whereDosFiltros,
   type AbaDaTransferencia,
   type QuemVeAsTransferencias,
+  type RecorteDaTransferencia,
+  type VisaoDaTransferencia,
 } from "@/lib/handoffAbas";
 
 /** Transferências por página — a lista pagina no servidor desde 10/11/2026. */
@@ -56,18 +60,21 @@ const POR_PAGINA = 50;
 const TETO_DA_BUSCA = 500;
 
 const ICONE_DA_ABA: Record<AbaDaTransferencia, React.ReactNode> = {
-  setor: <Inbox size={14} aria-hidden />,
-  distribuir: <UserPlus size={14} aria-hidden />,
-  comigo: <UserCheck size={14} aria-hidden />,
-  enviadas: <Send size={14} aria-hidden />,
+  aberto: <Inbox size={14} aria-hidden />,
   finalizadas: <History size={14} aria-hidden />,
 };
 
-// O vazio de cada aba diz o que entra nela, para a lista vazia não parecer erro.
-const VAZIO_DA_ABA: Record<AbaDaTransferencia, { titulo: string; texto: string }> = {
+// O vazio de cada recorte (e da aba Finalizadas) diz o que entra nele, para a
+// lista vazia não parecer erro.
+const VAZIO: Record<RecorteDaTransferencia | "finalizadas" | "todosOsSetores", { titulo: string; texto: string }> = {
   setor: {
     titulo: "Nada esperando o seu setor",
     texto: "Quando outro setor pedir ao seu para acompanhar uma empresa ou pessoa, a transferência aparece aqui, e o setor é avisado no sino.",
+  },
+  // "Para o meu setor" de quem tem visão geral em "Todos os setores" (melhoria-958).
+  todosOsSetores: {
+    titulo: "Nada esperando os setores",
+    texto: "Aqui ficam as transferências que chegaram a algum setor e ainda estão com ele, novas ou resolvendo.",
   },
   distribuir: {
     titulo: "Nada para distribuir",
@@ -87,22 +94,43 @@ const VAZIO_DA_ABA: Record<AbaDaTransferencia, { titulo: string; texto: string }
   },
 };
 
-type Parametros = { aba?: string; q?: string; prioridade?: string; setor?: string; responsavel?: string; pagina?: string };
+// A dica de cada recorte no seletor: o que entra nele, já que o rótulo é curto.
+const DICA_DO_RECORTE: Record<RecorteDaTransferencia, string> = {
+  setor: "O que chegou para o setor e ainda está com ele: nova ou resolvendo",
+  distribuir: "As partes dos setores que você coordena ainda sem responsável",
+  comigo: "As partes em que você é responsável e que o setor ainda não finalizou",
+  enviadas: "O que você ou o seu setor pediu, até todos finalizarem; a devolvida espera a sua resposta",
+};
+
+type Parametros = {
+  aba?: string;
+  recorte?: string;
+  q?: string;
+  prioridade?: string;
+  setor?: string;
+  responsavel?: string;
+  pagina?: string;
+};
 
 /**
  * A caixa de entrada das transferências (10/11/2026, escolha "B · Caixa de
- * entrada em tabela" do Kauan): abas com a contagem, como nos Chamados, e a
- * tabela padrão. As abas trocaram os três cartões de situação e o "Situação"
- * do Filtros, que repetiam o "Novas" em dois lugares. As regras das abas
- * moram em src/lib/handoffAbas.ts.
+ * entrada em tabela" do Kauan), com a tabela padrão.
+ *
+ * Desde 02/12/2026 (melhoria-958, P7 tema B, alternativa B) são só duas abas,
+ * "Em aberto" e "Finalizadas", sem contador. "Para o meu setor", "A
+ * distribuir", "Comigo" e "Enviadas" eram abas e viraram o seletor da barra da
+ * tabela, com a contagem de cada recorte: se leem como filtro da lista, não
+ * como troca de tela. Cada perfil abre no mesmo recorte de antes, e os
+ * endereços antigos (`?aba=comigo`) abrem o recorte. As regras moram em
+ * src/lib/handoffAbas.ts.
  */
 export default async function HandoffsPage({ searchParams }: { searchParams: Promise<Parametros> }) {
   const params = await searchParams;
   const ctx = await getAuthContext();
   const canCreate = isFullWrite(ctx.role) || (ctx.role === "SECTOR_ADMIN" && ctx.sectors.length > 0);
   const quem = quemVeAsTransferencias(ctx);
-  const abas = abasVisiveis(quem);
-  const aba = lerAba(params.aba, quem);
+  const recortes = recortesVisiveis(quem);
+  const visao = lerVisao(params, quem);
   const prisma = getPrisma();
   const agora = new Date();
 
@@ -128,18 +156,19 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
   // transferência guarda só o id dela, sem relação para o Prisma seguir.
   const achados = termo ? await idsDaBusca(ctx, termo) : null;
 
-  // O mesmo filtro de base para a lista e para a contagem de cada aba, como nos
-  // Chamados: o número da aba é o que ela mostraria com a busca e os filtros.
+  // O mesmo filtro de base para a lista e para a contagem de cada recorte, como
+  // nos Chamados: o número do recorte é o que ele mostraria com a busca e os
+  // filtros.
   const base: Prisma.HandoffWhereInput[] = [
     scopedHandoffWhere(ctx),
     ...whereDosFiltros({ prioridade, setor, responsavel }),
     ...(achados ? [whereDaBusca(termo, achados)] : []),
   ];
-  const whereDa = (a: AbaDaTransferencia): Prisma.HandoffWhereInput => ({ AND: [...base, whereDaAba(a, quem)] });
+  const whereDa = (v: VisaoDaTransferencia): Prisma.HandoffWhereInput => ({ AND: [...base, whereDaVisao(v, quem)] });
 
   const buscarPagina = (p: number) =>
     prisma.handoff.findMany({
-      where: whereDa(aba),
+      where: whereDa(visao),
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (p - 1) * POR_PAGINA,
       take: POR_PAGINA,
@@ -166,12 +195,20 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
       },
     });
 
-  const [contagensDasAbas, primeira] = await Promise.all([
-    Promise.all(abas.map((a) => prisma.handoff.count({ where: whereDa(a) }))),
+  // Em "Em aberto", conta cada recorte do seletor (o escolhido entre eles); em
+  // "Finalizadas", que não tem seletor, só a própria aba. As abas não levam
+  // contador (melhoria-958), então nada se conta para elas.
+  const [contagens, primeira] = await Promise.all([
+    visao.aba === "aberto"
+      ? Promise.all(recortes.map((r) => prisma.handoff.count({ where: whereDa({ aba: "aberto", recorte: r }) })))
+      : Promise.all([prisma.handoff.count({ where: whereDa(visao) })]),
     buscarPagina(pedida),
   ]);
-  const contagem = Object.fromEntries(abas.map((a, i) => [a, contagensDasAbas[i]])) as Partial<Record<AbaDaTransferencia, number>>;
-  const total = contagem[aba] ?? 0;
+  const contagem =
+    visao.aba === "aberto"
+      ? (Object.fromEntries(recortes.map((r, i) => [r, contagens[i]])) as Partial<Record<RecorteDaTransferencia, number>>)
+      : {};
+  const total = (visao.aba === "aberto" ? contagem[visao.recorte] : contagens[0]) ?? 0;
   const ultima = Math.max(1, Math.ceil(total / POR_PAGINA));
   // Página além do fim (link antigo, a última esvaziou): mostra a última que existe.
   const pagina = Math.min(pedida, ultima);
@@ -192,9 +229,14 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
   companies.forEach((c) => (entityNames[c.id] = nomeExibicao(c)));
   people.forEach((p) => (entityNames[p.id] = p.name));
 
+  // O endereço guarda a aba só quando é Finalizadas, e o recorte só quando veio
+  // pedido (pela URL nova ou pela antiga, `?aba=comigo`, que sai daqui já no
+  // formato novo); sem ele, a tela abre no recorte padrão de quem olha.
+  const recorteDaUrl = visao.aba === "aberto" && (params.recorte || params.aba) ? visao.recorte : null;
   function href(mudancas: Partial<Record<keyof Parametros, string | null>>) {
     const atual: Record<string, string | null | undefined> = {
-      aba: params.aba ? aba : null,
+      aba: visao.aba === "finalizadas" ? "finalizadas" : null,
+      recorte: recorteDaUrl,
       q: termo || null,
       prioridade,
       setor,
@@ -208,9 +250,16 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
   }
 
   const filtrando = Boolean(termo || prioridade || setor || responsavel);
+  const vazio =
+    visao.aba === "finalizadas"
+      ? VAZIO.finalizadas
+      : visao.recorte === "setor" && setoresDaCaixa(quem) === null
+        ? VAZIO.todosOsSetores
+        : VAZIO[visao.recorte];
+  const semResponsavel = visao.aba === "finalizadas" ? "Sem responsável" : "A coordenação decide";
   const linhas = handoffs.map((h) => {
     const assunto = assuntoDaTransferencia(h);
-    const pessoas = responsaveisDaLinha(aba, h.sectors, quem);
+    const pessoas = responsaveisDaLinha(visao.recorte, h.sectors, quem);
     return {
       id: h.id,
       // O endereço curto (10/11/2026, pedido do Kauan): /transferencias/transferencia-8.
@@ -243,20 +292,42 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
         }
       />
 
+      {/* Só as duas abas, sem contador (melhoria-958): a contagem fica nos
+          recortes, na barra da tabela. Trocar de aba volta ao recorte padrão. */}
       <AbasDeLink
-        aria-label="Recortes das transferências"
-        ativa={aba}
-        abas={ABAS_DA_TRANSFERENCIA.filter((a) => abas.includes(a.chave)).map((a) => ({
+        aria-label="Situação das transferências"
+        ativa={visao.aba}
+        abas={ABAS_DA_TRANSFERENCIA.map((a) => ({
           chave: a.chave,
           rotulo: a.rotulo,
-          href: href({ aba: a.chave, pagina: null }),
+          href: href({ aba: a.chave === "finalizadas" ? "finalizadas" : null, recorte: null, pagina: null }),
           icone: ICONE_DA_ABA[a.chave],
-          contagem: contagem[a.chave],
         }))}
       />
 
       <CascoDaTabela
         buscaAEsquerda
+        // O seletor dos recortes só em "Em aberto": na Finalizadas nenhum deles
+        // tem o que mostrar — todos pedem uma parte ainda com o setor ou um
+        // setor em aberto —, e o "Filtros" (setor que recebe, responsável) já
+        // recorta o histórico (melhoria-958).
+        recortes={
+          visao.aba === "aberto" ? (
+            <SegmentedControl
+              label="Recorte das transferências em aberto"
+              tone="brand"
+              tocavel
+              active={visao.recorte}
+              items={recortes.map((r) => ({
+                key: r,
+                label: rotuloDoRecorte(r, quem),
+                href: href({ aba: null, recorte: r, pagina: null }),
+                contagem: contagem[r] ?? 0,
+                title: DICA_DO_RECORTE[r],
+              }))}
+            />
+          ) : undefined
+        }
         contagem={contarItens(total, "transferência", "transferências")}
         busca={<DebouncedSearchInput paramName="q" placeholder="Buscar por assunto, empresa ou CNPJ" aria-label="Buscar transferência por assunto, empresa ou CNPJ" className="w-full" />}
         filtros={
@@ -286,8 +357,8 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
         {linhas.length === 0 ? (
           <EmptyState
             icon={<ArrowRightLeft />}
-            title={filtrando ? "Nenhuma transferência encontrada" : VAZIO_DA_ABA[aba].titulo}
-            description={filtrando ? "Tente outra busca ou tire um filtro." : VAZIO_DA_ABA[aba].texto}
+            title={filtrando ? "Nenhuma transferência encontrada" : vazio.titulo}
+            description={filtrando ? "Tente outra busca ou tire um filtro." : vazio.texto}
           />
         ) : (
           <>
@@ -301,7 +372,7 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
                     <Selo tom={HANDOFF_PRIORITY_TOM[l.priority]}>{HANDOFF_PRIORITY_LABEL[l.priority]}</Selo>
                     <AbertaHa linha={l} />
                     <span className="text-ui text-fg-muted">·</span>
-                    <Responsaveis pessoas={l.responsaveis} vazio={aba === "finalizadas" ? "Sem responsável" : "A coordenação decide"} />
+                    <Responsaveis pessoas={l.responsaveis} vazio={semResponsavel} />
                   </PeDoCartao>
                 </Cartao>
               ))}
@@ -335,7 +406,7 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
                         <RotaDosSetores de={l.fromSector} para={l.sectors} rotulos={sectorLabels} cores={sectorColors} className="justify-center" />
                       </td>
                       <td className="px-3">
-                        <Responsaveis pessoas={l.responsaveis} vazio={aba === "finalizadas" ? "Sem responsável" : "A coordenação decide"} />
+                        <Responsaveis pessoas={l.responsaveis} vazio={semResponsavel} />
                       </td>
                       <td className="px-3">
                         <Selo tom={HANDOFF_PRIORITY_TOM[l.priority]}>{HANDOFF_PRIORITY_LABEL[l.priority]}</Selo>
@@ -478,20 +549,25 @@ type SetorDaLinha = {
 /**
  * Quem aparece em "Responsável": em "Para o meu setor" e "Comigo", os
  * responsáveis da parte que cabe a quem olha (o setor da caixa, ou o setor em
- * que a pessoa responde); nas outras abas, os da transferência inteira, na
- * ordem dos setores. Sem repetir quem responde por dois setores.
+ * que a pessoa responde); em "Enviadas" e na aba Finalizadas (`recorte`
+ * null), os da transferência inteira, na ordem dos setores. Sem repetir quem
+ * responde por dois setores.
  */
-function responsaveisDaLinha(aba: AbaDaTransferencia, setores: SetorDaLinha[], quem: QuemVeAsTransferencias): Pessoa[] {
+function responsaveisDaLinha(
+  recorte: RecorteDaTransferencia | null,
+  setores: SetorDaLinha[],
+  quem: QuemVeAsTransferencias
+): Pessoa[] {
   let daVez = setores;
-  // A parte que está com o setor (nova ou resolvendo) — a mesma regra das abas;
-  // a devolvida está com quem pediu (10/11/2026).
-  if (aba === "setor") {
+  // A parte que está com o setor (nova ou resolvendo) — a mesma regra dos
+  // recortes; a devolvida está com quem pediu (10/11/2026).
+  if (recorte === "setor") {
     const caixa = setoresDaCaixa(quem);
     daVez = setores.filter((s) => SITUACOES_COM_O_SETOR.includes(s.status) && (caixa === null || caixa.includes(s.sectorCode)));
-  } else if (aba === "distribuir") {
+  } else if (recorte === "distribuir") {
     // A parte que está para distribuir não tem responsável.
     daVez = [];
-  } else if (aba === "comigo") {
+  } else if (recorte === "comigo") {
     daVez = setores.filter((s) => SITUACOES_COM_O_SETOR.includes(s.status) && s.assignees.some((a) => a.user.id === quem.userId));
   }
   const vistos = new Map<string, Pessoa>();

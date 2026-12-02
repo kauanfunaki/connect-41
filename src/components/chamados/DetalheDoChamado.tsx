@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { RadioGroup } from "@/components/ui/RadioGroup";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Campo, nomeDaCategoria, type CategoriaDaTela } from "./CamposDoChamado";
+import { ResolverOChamado } from "./ResolverOChamado";
 import { CaixaDeMensagem } from "./CaixaDeMensagem";
 import { EditarDadosDoChamado } from "./EditarDadosDoChamado";
 import { TrocarCategoria } from "./TrocarCategoria";
@@ -51,7 +52,7 @@ type PrazosDoTeste = { atalhos: { dias: number; ate: string }[]; hoje: string; m
 type Props = { chamado: Chamado; eu: string; agora: string; usuarios: Usuario[]; categorias: CategoriaDaTela[]; setores: Setor[]; setoresQueAtendem: Setor[]; prazosDoTeste: PrazosDoTeste | null; permissoes: { operar: boolean; responderTeste: boolean; gerenciar: boolean; responder: boolean; interno: boolean; aprovar: boolean; escrever: boolean; verOrquestrador: boolean; redirecionar: boolean; reclassificar: boolean } };
 type Resultado = { ok: true; valor: unknown } | { ok: false; error: string };
 /** As janelas que saem do menu "…" e dos avisos do alto (18/11/2026): os formulários deixaram de morar no cartão. */
-type Janela = "editar" | "categoria" | "setor" | "prazo" | "aprovar" | "recusar" | "reabrir" | "recusar_reabertura" | "pedir_reabertura" | "teste_pedir" | "teste_prorrogar" | "teste_retorno";
+type Janela = "editar" | "categoria" | "setor" | "prazo" | "aprovar" | "recusar" | "reabrir" | "recusar_reabertura" | "pedir_reabertura" | "teste_pedir" | "teste_prorrogar" | "teste_retorno" | "resolver" | "cancelar";
 const data = (v: Date | string) => formatInstantDateTime(new Date(v));
 const ID_DA_CAIXA = "caixa-de-resposta";
 // O cabeçalho de um recolhível do cartão: a linha inteira, com o resumo à direita e a seta na ponta.
@@ -172,9 +173,10 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
   const enviarDaJanela = (op: string, valor: unknown) => void executar("janela", () => mudar(t.id, t.version, op, valor), true).then(ok => { if (ok) setJanela(null); });
   const abrirJanela = (j: Janela) => { setErroDaJanela(""); setJanela(j); };
   const fecharJanela = () => { setJanela(null); setErroDaJanela(""); };
-  // Resolver e cancelar encerram o chamado: passam pela confirmação (auditoria de
-  // UX, 30/10/2026). No seletor (18/11/2026) continua assim.
-  const [finalPedido, setFinalPedido] = useState<"RESOLVIDO" | "CANCELADO" | null>(null);
+  // Resolver e cancelar encerram o chamado: abrem a janela que pede a solução e
+  // confirma a categoria, ou o motivo (02/12/2026, funcionalidade-980). Era uma
+  // confirmação simples (auditoria de UX, 30/10/2026).
+  const pedirEncerramento = (s: "RESOLVIDO" | "CANCELADO") => abrirJanela(s === "RESOLVIDO" ? "resolver" : "cancelar");
   function trocarSituacao(nova: Status) { const anterior = situacao; setSituacao(nova); void executar("situacao", () => mudar(t.id, t.version, "status", nova)).then(ok => { if (!ok) setSituacao(anterior); }); }
   // A prioridade muda no lugar (18/11/2026): o controle deslizante troca a faixa
   // a cada passo do arraste, então a gravação espera a pessoa parar.
@@ -209,7 +211,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
     </>}
     action={<div className="flex flex-wrap items-center gap-2">
       {papel === "equipe" && !encerrado && !triando
-        ? <SeletorDeSituacao atual={situacao} opcoes={opcoes} aprovacaoPendente={t.approvalStatus === "PENDING"} salvando={salvando === "situacao"} onTrocar={trocarSituacao} onEncerrar={setFinalPedido} onPedirTeste={podePedirOTeste ? () => abrirJanela("teste_pedir") : undefined} />
+        ? <SeletorDeSituacao atual={situacao} opcoes={opcoes} aprovacaoPendente={t.approvalStatus === "PENDING"} salvando={salvando === "situacao"} onTrocar={trocarSituacao} onEncerrar={pedirEncerramento} onPedirTeste={podePedirOTeste ? () => abrirJanela("teste_pedir") : undefined} />
         : <SeloDaSituacao status={situacao} />}
       {acaoPrincipal}
       <MenuDeMaisAcoes sempreMenu size="md" width={232} rotulo="Mais ações do chamado">
@@ -228,17 +230,20 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
 
   // O que quem pediu vê no lugar da caixa de resposta, quando a regra a tira (`podeResponder`).
   const avisoSemCaixa = t.status === "RESOLVIDO"
-    ? <Aviso tom="neutro" icone={<Info />}><p className="font-semibold text-fg">O chamado foi resolvido.</p><p>{reaberturaPendente ? "O pedido de reabertura está com a equipe." : podePedirReabertura ? "Se o problema voltou, peça a reabertura." : "A conversa está encerrada."}</p>{podePedirReabertura && <Button variant="secondary" size="sm" className="mt-2" onClick={() => abrirJanela("pedir_reabertura")}><RotateCcw size={14} aria-hidden />Pedir reabertura</Button>}</Aviso>
-    : t.status === "CANCELADO" ? <Aviso tom="neutro" icone={<Info />}><p className="font-semibold text-fg">O chamado foi cancelado.</p><p>A conversa está encerrada.</p></Aviso>
+    ? <Aviso tom="neutro" icone={<Info />}><p className="font-semibold text-fg">O chamado foi resolvido.</p>{t.closingNote && <p className="whitespace-pre-wrap text-fg-secondary"><span className="font-medium text-fg">Solução:</span> {t.closingNote}</p>}<p>{reaberturaPendente ? "O pedido de reabertura está com a equipe." : podePedirReabertura ? "Se o problema voltou, peça a reabertura." : "A conversa está encerrada."}</p>{podePedirReabertura && <Button variant="secondary" size="sm" className="mt-2" onClick={() => abrirJanela("pedir_reabertura")}><RotateCcw size={14} aria-hidden />Pedir reabertura</Button>}</Aviso>
+    : t.status === "CANCELADO" ? <Aviso tom="neutro" icone={<Info />}><p className="font-semibold text-fg">O chamado foi cancelado.</p>{t.closingNote && <p className="whitespace-pre-wrap text-fg-secondary"><span className="font-medium text-fg">Motivo:</span> {t.closingNote}</p>}<p>A conversa está encerrada.</p></Aviso>
     : souQuemPediu ? <Aviso tom="info" icone={<Info />}><p className="font-semibold text-fg">{t.status === "AGUARDANDO_APROVACAO" ? "O chamado aguarda aprovação." : triando ? "A triagem automática está analisando o pedido." : "A equipe está cuidando do seu pedido."}</p><p className="text-fg-secondary">Quando ela precisar de algo seu, a pergunta aparece aqui e o sino avisa. Aí você responde por esta caixa.</p></Aviso>
     : null;
 
   return <div className="space-y-5">
     {cabecalho}
-    <ConfirmDialog open={finalPedido !== null} title={finalPedido === "CANCELADO" ? "Cancelar o chamado?" : "Marcar o chamado como resolvido?"}
-      description={finalPedido === "CANCELADO" ? "O chamado é encerrado sem solução e sai da fila. O solicitante é avisado." : "O chamado é encerrado e o solicitante é avisado. Ele pode pedir reabertura depois."}
-      confirmLabel={finalPedido === "CANCELADO" ? "Cancelar o chamado" : "Marcar como resolvido"} cancelLabel="Voltar" destructive={finalPedido === "CANCELADO"}
-      onConfirm={() => { if (finalPedido) trocarSituacao(finalPedido); setFinalPedido(null); }} onCancel={() => setFinalPedido(null)} />
+    {janela === "resolver" && <ResolverOChamado categoriaAtual={t.categoryId} categorias={categorias} salvando={salvando === "janela"} erro={erroDaJanela} onFechar={fecharJanela}
+      onResolver={v => enviarDaJanela("resolver", v)} />}
+    <JanelaDeAcao titulo="Cancelar o chamado" aberta={janela === "cancelar"} salvando={salvando === "janela"} erro={erroDaJanela} rotulo="Cancelar o chamado" perigo onFechar={fecharJanela}
+      onEnviar={f => enviarDaJanela("cancelar", { motivo: String(f.get("motivo")) })}>
+      <p className="text-ui text-fg-secondary">O chamado é encerrado sem solução e sai da fila. Quem pediu é avisado e vê o motivo.</p>
+      <Campo label="Motivo do cancelamento"><Textarea name="motivo" required minLength={5} maxLength={1000} rows={3} placeholder="Ex.: aberto em duplicidade com o chamado nº 120" /></Campo>
+    </JanelaDeAcao>
     {janela === "editar" && <EditarDadosDoChamado inicial={dadosAtuais} categorias={categorias} setores={setores} salvando={salvando === "janela"} erro={erroDaJanela} onFechar={fecharJanela}
       onSalvar={dados => enviarDaJanela("dados", dados)} />}
     {janela === "categoria" && <TrocarCategoria inicial={dadosAtuais} categorias={categorias} setores={setores} salvando={salvando === "janela"} erro={erroDaJanela} onFechar={fecharJanela}

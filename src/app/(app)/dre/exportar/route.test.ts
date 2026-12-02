@@ -120,10 +120,11 @@ describe("quem baixa a DRE no modelo do BPO (a régua da tela)", () => {
     expect((await baixar(ctx("SECTOR_USER", ["bpo"]))).status).toBe(404);
   });
 
-  it("admin baixa; só leitura e assinatura vencida não — a tela também não abre para eles", async () => {
+  it("quem vê exporta (02/12/2026): admin, Diretoria e assinatura vencida baixam; quem não vê, não", async () => {
     expect((await baixar(ctx("ADMIN", []))).status).toBe(200);
-    expect((await baixar(ctx("READONLY", []))).status).toBe(404);
-    expect((await baixar(ctx("SECTOR_USER", ["bpo"], { subscriptionReadOnly: true }))).status).toBe(404);
+    expect((await baixar(ctx("READONLY", []))).status).toBe(200);
+    expect((await baixar(ctx("SECTOR_USER", ["bpo"], { subscriptionReadOnly: true }))).status).toBe(200);
+    expect((await baixar(ctx("SECTOR_USER", ["dp"], { subscriptionReadOnly: true }))).status).toBe(404);
   });
 
   it("empresa de outro escritório ou fora de atividade não sai", async () => {

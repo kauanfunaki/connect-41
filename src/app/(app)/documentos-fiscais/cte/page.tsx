@@ -9,7 +9,7 @@ import { CampoForm, AlinhadoAoCampo } from "@/components/ui/CampoForm";
 import { CampoData } from "@/components/ui/CampoData";
 import { Select } from "@/components/ui/Select";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
-import { getAuthContext, canActOnSector } from "@/lib/auth/context";
+import { getAuthContext, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { listarCtePorRota, ErroDoSped } from "@/lib/sped/client";
 import { credenciaisDoSped } from "@/lib/sped/credenciais";
@@ -62,7 +62,8 @@ export default async function CtePage({
   searchParams: Promise<{ raiz?: string; de?: string; ate?: string; cursor?: string }>;
 }) {
   const ctx = await getAuthContext();
-  if (!ctx.tenantId || !canActOnSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) notFound();
+  // Consultar é leitura: abre para quem vê, a Diretoria inclusive (02/12/2026, FUN-962).
+  if (!ctx.tenantId || !canViewSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) notFound();
   if (!(await isModuleEnabled(ctx.tenantId, MODULE))) notFound();
 
   const sp = await searchParams;

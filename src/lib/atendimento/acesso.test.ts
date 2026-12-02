@@ -98,6 +98,23 @@ describe("quem vê todos os atendimentos", () => {
     expect(podeAgirNoCiclo(diretor, comLista, noFiscal)).toBe(false);
     expect(podeAssumir(dp, comLista, noFiscal)).toBe(false);
   });
+  it("a Diretoria vê todos os atendimentos, a triagem inclusive, e não age em nenhum (02/12/2026)", () => {
+    const diretoria = ctx({ userId: "dir", role: "READONLY", sectors: [] });
+    const comAna = { situacao: "EM_ATENDIMENTO" as const, sectorCode: "fiscal", assignedToId: "ana" };
+    expect(veTudo(diretoria, cfg)).toBe(true);
+    expect(veTudo(diretoria, { ...cfg, enabled: false })).toBe(false);
+    expect(podeVerCiclo(diretoria, cfg, naTriagem)).toBe(true);
+    expect(podeVerCiclo(diretoria, cfg, noFiscal)).toBe(true);
+    expect(podeAgirNoCiclo(diretoria, cfg, noFiscal)).toBe(false);
+    expect(podeAssumir(diretoria, cfg, noFiscal)).toBe(false);
+    expect(podeResponder(diretoria, cfg, comAna)).toBe(false);
+    expect(podeEncaminharDireto(diretoria, cfg, naTriagem)).toBe(false);
+    expect(podePedirEncaminhamento(diretoria, cfg, noFiscal)).toBe(false);
+    expect(podeTirarDaConversa(diretoria, cfg, comAna)).toBe(false);
+    expect(podeDecidirPedido(diretoria, cfg)).toBe(false);
+    expect(podeDecidirPedidoDeAssumir(diretoria, cfg, comAna)).toBe(false);
+    expect(ehDaTriagem(diretoria, cfg)).toBe(false);
+  });
   it("sem estar na lista, nada muda", () => {
     expect(veTudo(fiscal, comLista)).toBe(false);
     expect(podeVerCiclo(dp, cfg, noFiscal)).toBe(false);

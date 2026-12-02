@@ -50,3 +50,51 @@ export function campeoesDoMes(
   }
   return lista;
 }
+
+// ─── A galeria do mês (Ajustes Gerais 7A, MEL-970, 02/12/2026) ───────────────
+//
+// Alternativa A "Galeria do mês", escolhida pelo Kauan: o mês encerrado mais
+// recente em destaque, um cartão-troféu por categoria (o campeão grande, o 2º
+// e o 3º embaixo); os meses anteriores recolhidos, com os campeões na linha.
+
+type Colocado = { categoria: CategoriaDoHall; posicao: number };
+
+/** O mês em destaque (o mais recente) e os anteriores, do mais novo para o mais antigo. */
+export function galeriaDoHall<M extends { mes: string }>(meses: readonly M[]): { destaque: M | null; anteriores: M[] } {
+  const ordem = [...meses].sort((a, b) => b.mes.localeCompare(a.mes));
+  return { destaque: ordem[0] ?? null, anteriores: ordem.slice(1) };
+}
+
+export type CartaoDoTrofeu<C extends Colocado> = { categoria: CategoriaDoHall; principal: C; demais: C[] };
+
+/**
+ * Um cartão por categoria, na ordem do Hall (os testes e a maior evolução),
+ * só das que têm alguém. O principal é a melhor posição que sobrou — o 1º,
+ * ou a própria linha de quem está fora do ranking e vê só as suas.
+ */
+export function cartoesDoTrofeu<C extends Colocado>(campeoes: readonly C[]): CartaoDoTrofeu<C>[] {
+  return CATEGORIAS_DO_HALL.flatMap((categoria) => {
+    const [principal, ...demais] = campeoes.filter((c) => c.categoria === categoria).sort((a, b) => a.posicao - b.posicao);
+    return principal ? [{ categoria, principal, demais }] : [];
+  });
+}
+
+/** "Ana, Diego, Fábio" — o primeiro nome dos campeões (1º lugar) de cada categoria, sem repetir. */
+export function campeoesNaLinha(campeoes: readonly (Colocado & { nome: string })[]): string {
+  const nomes = cartoesDoTrofeu(campeoes)
+    .filter((c) => c.principal.posicao === 1)
+    .map((c) => c.principal.nome.trim().split(/\s+/)[0] || c.principal.nome);
+  return [...new Set(nomes)].join(", ");
+}
+
+/**
+ * O valor gravado em duas partes, para o cartão: o número grande e o resto.
+ * "81 PPM · 98%" → ["81 PPM", "98%"]; "+18% em Digitação (58 PPM)" →
+ * ["+18%", "em Digitação (58 PPM)"].
+ */
+export function partesDoValor(categoria: CategoriaDoHall, valor: string): [string, string | null] {
+  const separador = categoria === CATEGORIA_DA_EVOLUCAO ? " em " : " · ";
+  const i = valor.indexOf(separador);
+  if (i < 0) return [valor, null];
+  return [valor.slice(0, i), categoria === CATEGORIA_DA_EVOLUCAO ? valor.slice(i + 1) : valor.slice(i + separador.length)];
+}

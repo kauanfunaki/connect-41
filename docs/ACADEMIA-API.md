@@ -10,7 +10,7 @@ Token pessoal no cabeçalho, como o resto da `/api/v1`:
 Authorization: Bearer c41_…
 ```
 
-Crie o token em **Configurações › Sua conta › Tokens de acesso**, opção **Ranking da Academia** (escopo `academia:ler`). O token só funciona com a Academia ligada no escritório; vale o escritório da pessoa dona do token.
+Crie o token em **Controle interno › Conectar IA** (desde 02/12/2026; antes, em Configurações › Sua conta), opção **Ranking da Academia** (escopo `academia:ler`). O token só funciona com a Academia ligada no escritório; vale o escritório da pessoa dona do token.
 
 ## `GET /api/v1/academia/ranking`
 

@@ -16,16 +16,16 @@ import {
 import { normalizarHistorico, MAX_TURNOS_DO_HISTORICO } from "@/lib/ia/laco";
 
 describe("publicoPermite", () => {
-  it("no piloto, só coordenadores e administradores", () => {
+  it("no piloto, só coordenadores, administradores e a Diretoria", () => {
     expect(publicoPermite("SECTOR_ADMIN", "COORDENADORES")).toBe(true);
     expect(publicoPermite("ADMIN", "COORDENADORES")).toBe(true);
     expect(publicoPermite("SUPER_ADMIN", "COORDENADORES")).toBe(true);
     expect(publicoPermite("SECTOR_USER", "COORDENADORES")).toBe(false);
-    expect(publicoPermite("READONLY", "COORDENADORES")).toBe(false);
+    expect(publicoPermite("READONLY", "COORDENADORES")).toBe(true);
   });
-  it("aberto a todos, menos a quem só lê", () => {
+  it("aberto a todos, a Diretoria inclusive (02/12/2026)", () => {
     expect(publicoPermite("SECTOR_USER", "TODOS")).toBe(true);
-    expect(publicoPermite("READONLY", "TODOS")).toBe(false);
+    expect(publicoPermite("READONLY", "TODOS")).toBe(true);
   });
 });
 

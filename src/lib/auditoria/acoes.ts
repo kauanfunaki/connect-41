@@ -81,6 +81,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "atendimento.modelo.criar": c("cadastrou um modelo da Meta do atendimento"),
   "atendimento.modelo.editar": e("editou um modelo da Meta do atendimento"),
   "atendimento.modelo.remover": x("removeu um modelo da Meta do atendimento"),
+  "atendimento.avaliacao.retirada": e("tirou um atendimento da avaliação dos atendentes"),
   // O Financeiro da 41 (05/11/2026): estoque e contratos do escritório.
   "estoque.item.create": c("cadastrou o item do estoque"),
   "estoque.item.update": e("editou o item do estoque"),
@@ -669,6 +670,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "societario.ia.varredura_aplicada": e("aplicou a varredura da IA"),
   "societario.ia.proposta_rejeitada": e("recusou uma proposta da IA"),
   "societario.cobranca_de_protocolo": e("mudou o prazo para cobrar o órgão do protocolo parado"),
+  // Quem recebe o resumo "Para a diretoria" (02/12/2026, funcionalidade-989).
+  "societario.diretoria_do_resumo": e("mudou quem recebe o resumo para a diretoria"),
   "societario.certidao_emitida": o("pediu uma certidão da empresa pela InfoSimples"),
   "societario.certidao_vista": e("marcou a certidão positiva como vista"),
   "empresa.socio.importado_da_receita": c("importou da Receita os sócios da empresa"),
@@ -700,6 +703,10 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   // A abertura automática de tarefas do setor (27/11/2026, funcionalidade-872):
   // a lista de destino e o liga/desliga; os detalhes guardam o antes e o depois.
   "kanban.abertura_automatica": e("mudou a abertura automática de tarefas do setor"),
+  // Gatilhos dos quadros (02/12/2026, funcionalidade-955).
+  "kanban.gatilho.criar": c("criou o gatilho do quadro"),
+  "kanban.gatilho.alterar": e("ligou ou desligou o gatilho do quadro"),
+  "kanban.gatilho.excluir": x("excluiu o gatilho do quadro"),
   // Lista ou Kanban para os quadros do setor (02/12/2026, melhoria-953).
   "kanban.visao_dos_quadros": e("mudou a visão dos quadros do setor"),
   // Modelos de tarefa do setor, no modal "Nova tarefa" (02/12/2026, funcionalidade-954).
@@ -770,11 +777,17 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "portal.user.company.filiais": e("mudou o “incluir filiais” do acesso ao portal de"),
   "portal.tela.liberada": e("liberou no portal a tela", { chaveDoNome: "tela" }),
   "portal.tela.bloqueada": e("bloqueou no portal a tela", { chaveDoNome: "tela" }),
+  // A tela do portal por empresa (02/12/2026, FUN-968): a exceção na ficha da empresa.
+  "portal.tela.empresa.liberada": e("liberou no portal, só para uma empresa, a tela", { chaveDoNome: "tela" }),
+  "portal.tela.empresa.bloqueada": e("bloqueou no portal, só para uma empresa, a tela", { chaveDoNome: "tela" }),
+  "portal.tela.empresa.padrao": e("voltou a seguir o escritório, numa empresa, a tela do portal", { chaveDoNome: "tela" }),
   // A Ceci no portal, ligada por empresa (21/10/2026).
   "portal.ceci.ligada": e("ligou a Ceci no portal para a empresa", { chaveDoNome: "empresa" }),
   "portal.ceci.desligada": e("desligou a Ceci no portal para a empresa", { chaveDoNome: "empresa" }),
 
   // ── Conversas, transferências e agenda ─────────────────────────────────────
+  // As ações `chatwoot.*` não são mais gravadas (o Chatwoot saiu do código em
+  // 02/12/2026, MIG-967); ficam para a trilha antiga continuar com frase.
   "chatwoot.contact.linked": e("vinculou um contato do Chatwoot a um cadastro"),
   "chatwoot.contact.unlinked": e("desfez o vínculo de um contato do Chatwoot"),
   "chatwoot.conversation.excluded": e("mudou se uma conversa entra na avaliação dos atendimentos"),
@@ -898,6 +911,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "integration.disconnect": x("desconectou a conta das reuniões", { comNome: false }),
   "integration.save": e("salvou uma integração"),
   "integration.webhook_url": e("apontou para o Connect o endereço dos avisos da integração"),
+  // A tabela de preço por mensagem do WhatsApp oficial (02/12/2026, FUN-966).
+  "integration.whatsapp_precos": e("mudou o preço por mensagem do WhatsApp", { comNome: false }),
   "integration.omie.conta": e("configurou a conta do Omie da empresa"),
   "integration.serpro_termo": e("guardou o termo de autorização do Serpro", { comNome: false }),
 
@@ -1090,8 +1105,10 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   PipelineItem: "atividade",
   AberturaAutomatica: "abertura automática de tarefas",
   ModeloDeTarefa: "modelo de tarefa",
+  GatilhoDoQuadro: "gatilho do quadro",
   PortalApprovalLimit: "alçada de aprovação",
   PortalTelaBloqueada: "tela do portal",
+  PortalTelaDaEmpresa: "tela do portal da empresa",
   TenantEnviosConfig: "padrão dos envios",
   TenantSocietarioConfig: "configuração do Societário",
   ProcessProtocol: "protocolo do processo",

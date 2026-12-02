@@ -13,6 +13,8 @@
 // para o painel, para a carga de cada coordenador e para os alertas: três
 // telas, uma conta.
 
+import { saoPauloParts } from "@/lib/agenda";
+
 export type Origem = "PROCESSO" | "CARD" | "PENDENCIA" | "TRANSFERENCIA" | "SOLICITACAO";
 
 /**
@@ -62,6 +64,25 @@ export const DIAS_PARADO_ESPERANDO_ORGAO = 30;
 const DIA = 24 * 60 * 60 * 1000;
 const diasEntre = (a: Date, b: Date) => Math.floor((b.getTime() - a.getTime()) / DIA);
 
+/**
+ * O prazo guardado como dia do calendário (card, pendência) chega à meia-noite
+ * UTC; o que tem hora (o prazo de resposta da solicitação) é um instante. O dia
+ * de um é a data UTC, o do outro, a de São Paulo.
+ */
+export function ehDiaDoCalendario(d: Date): boolean {
+  return d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 && d.getUTCMilliseconds() === 0;
+}
+
+/** O dia do prazo ("aaaa-mm-dd"), pela regra de cima. */
+export function diaDoPrazo(prazo: Date): string {
+  return ehDiaDoCalendario(prazo) ? prazo.toISOString().slice(0, 10) : saoPauloParts(prazo).dateKey;
+}
+
+/** Quantos dias do calendário de "de" até "ate" ("aaaa-mm-dd"); negativo se "ate" vem antes. */
+function diasDoCalendario(de: string, ate: string): number {
+  return Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / DIA);
+}
+
 export type Classificacao = {
   coluna: Coluna;
   /** Dias sem movimentação, quando passou do limite. */
@@ -84,10 +105,17 @@ export function classificar(item: Pick<ItemLeve, "estado" | "ultimaMovimentacao"
   const semMexer = diasEntre(item.ultimaMovimentacao, agora);
   const parado = podeParar && semMexer >= limiteDoItem ? semMexer : null;
 
+  // O prazo pelo dia do calendário de São Paulo (02/12/2026, BUG-985). Contado
+  // em horas a partir de agora, o prazo de hoje — gravado à meia-noite UTC —
+  // saía "vencido há 1 dia" já de manhã, e o de amanhã, "vence hoje". O prazo
+  // só com data vence no fim do dia dele; o que tem hora vence quando a hora
+  // passa (vencido no mesmo dia = "há 0 dias"). É a régua do Início
+  // (`faixaDoPrazo`, em lib/home/meuDiaDaHome.ts).
   let prazo: Classificacao["prazo"] = null;
   if (item.prazo) {
-    const dias = diasEntre(agora, item.prazo);
-    if (dias < 0) prazo = { situacao: "VENCIDO", dias: -dias };
+    const dias = diasDoCalendario(saoPauloParts(agora).dateKey, diaDoPrazo(item.prazo));
+    const passouAHora = !ehDiaDoCalendario(item.prazo) && item.prazo < agora;
+    if (dias < 0 || passouAHora) prazo = { situacao: "VENCIDO", dias: Math.max(0, -dias) };
     else if (dias <= limites.diasAvisoPrazo) prazo = { situacao: "VENCENDO", dias };
   }
 

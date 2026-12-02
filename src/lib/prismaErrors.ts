@@ -24,3 +24,9 @@ export function isPrismaForeignKeyError(err: unknown): boolean {
 export function isPrismaMissingTableError(err: unknown): boolean {
   return code(err) === "P2021";
 }
+
+// P2022 — coluna referenciada pelo schema não existe no banco. O par do P2021
+// quando a migration pendente só acrescenta colunas a uma tabela que já existe.
+export function isPrismaMissingColumnError(err: unknown): boolean {
+  return code(err) === "P2022";
+}

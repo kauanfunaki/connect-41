@@ -1,12 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apontarWebhookDaEvolution, apontarWebhookDoChatwoot, lerWebhooksDoChatwoot, urlDoAviso } from "./enderecoDosAvisos";
+import { apontarWebhookDaEvolution, urlDoAviso } from "./enderecoDosAvisos";
 
-// O que se testa (21/10): o Connect troca só a URL do aviso, no webhook que é
-// dele — achado pelo caminho, em qualquer domínio —, sem criar outro nem
-// perder os eventos e o segredo.
-
-const NOVA = "https://app.useconnect.com.br/api/integrations/chatwoot/webhook/con1";
-const CREDS = { baseUrl: "https://chat.41.com.br/", accountId: "3", apiToken: "tok" };
+// O que se testa (21/10): o Connect troca só a URL do aviso, sem perder os
+// eventos e o segredo. (Os casos do Chatwoot saíram com ele, 02/12/2026.)
 
 function resposta(status: number, corpo: unknown) {
   return new Response(typeof corpo === "string" ? corpo : JSON.stringify(corpo), { status });
@@ -17,55 +13,6 @@ afterEach(() => vi.unstubAllGlobals());
 describe("urlDoAviso", () => {
   it("junta o domínio e o caminho sem barra dobrada", () => {
     expect(urlDoAviso("https://app.useconnect.com.br/", "/api/x")).toBe("https://app.useconnect.com.br/api/x");
-  });
-});
-
-describe("lerWebhooksDoChatwoot", () => {
-  it("lê o formato novo e o antigo, e ignora o que não tem id ou url", () => {
-    expect(lerWebhooksDoChatwoot({ payload: { webhooks: [{ id: 1, url: "https://a/x" }, { id: 2 }] } })).toHaveLength(1);
-    expect(lerWebhooksDoChatwoot({ payload: [{ id: 1, url: "https://a/x" }] })).toHaveLength(1);
-    expect(lerWebhooksDoChatwoot(null)).toEqual([]);
-  });
-});
-
-describe("apontarWebhookDoChatwoot", () => {
-  it("troca a URL do webhook do Connect, mantendo as inscrições", async () => {
-    const fetch = vi.fn().mockResolvedValueOnce(
-      resposta(200, {
-        payload: {
-          webhooks: [
-            { id: 7, url: "https://outro.sistema/hook", subscriptions: ["message_created"] },
-            { id: 9, url: "https://connect.41contabil.com.br/api/integrations/chatwoot/webhook/con1", subscriptions: ["conversation_updated"] },
-          ],
-        },
-      })
-    ).mockResolvedValueOnce(resposta(200, { payload: { webhook: { id: 9 } } }));
-    vi.stubGlobal("fetch", fetch);
-    const r = await apontarWebhookDoChatwoot(CREDS, NOVA);
-    expect(r).toEqual({ ok: true, mudou: true, antes: "https://connect.41contabil.com.br/api/integrations/chatwoot/webhook/con1" });
-    expect(fetch.mock.calls[1]![0]).toBe("https://chat.41.com.br/api/v1/accounts/3/webhooks/9");
-    expect(fetch.mock.calls[1]![1]).toMatchObject({ method: "PATCH" });
-    expect(JSON.parse(fetch.mock.calls[1]![1].body)).toEqual({ url: NOVA, subscriptions: ["conversation_updated"] });
-  });
-
-  it("já no endereço novo, não grava", async () => {
-    const fetch = vi.fn().mockResolvedValueOnce(resposta(200, { payload: { webhooks: [{ id: 9, url: NOVA }] } }));
-    vi.stubGlobal("fetch", fetch);
-    expect(await apontarWebhookDoChatwoot(CREDS, NOVA)).toEqual({ ok: true, mudou: false, antes: NOVA });
-    expect(fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it("sem o webhook do Connect, não cria outro e diz o que fazer", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(resposta(200, { payload: { webhooks: [{ id: 7, url: "https://outro/hook" }] } })));
-    const r = await apontarWebhookDoChatwoot(CREDS, NOVA);
-    expect(r.ok).toBe(false);
-  });
-
-  it("token sem permissão vira mensagem clara", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(resposta(401, { error: "unauthorized" })));
-    const r = await apontarWebhookDoChatwoot(CREDS, NOVA);
-    expect(r).toMatchObject({ ok: false });
-    if (!r.ok) expect(r.erro).toContain("administrador");
   });
 });
 

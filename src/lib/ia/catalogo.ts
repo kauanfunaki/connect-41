@@ -160,7 +160,7 @@ export const AGENT_CATALOG: AgenteDef[] = [
     code: "avaliacao_escrita",
     label: "Avaliação de escrita no atendimento",
     sectorCode: "atendimento",
-    description: "Pontua a escrita de uma conversa do Chatwoot e justifica a nota",
+    description: "Pontua a escrita de um atendimento do WhatsApp do escritório e justifica a nota",
     faixa: "rapido",
     escreve: false,
     ferramentas: [],

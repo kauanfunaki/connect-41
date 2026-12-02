@@ -72,7 +72,9 @@ describe("menu das configurações por papel", () => {
     // Arquivos), que saíram em 02/12/2026 (MEL-945).
     // E menos Campos customizados (saíram das telas) e Tags (foram para o
     // Quadro de tarefas do setor), também em 02/12/2026 (MEL-945).
-    expect(total).toBe(19 + 1 + 1 - 3 + 1 + 1 + 1 + 1 - 2 - 2);
+    // E o WhatsApp, os números por uso com o custo (02/12/2026, FUN-966).
+    expect(total).toBe(19 + 1 + 1 - 3 + 1 + 1 + 1 + 1 - 2 - 2 + 1);
+    expect(telasDoMenu(ADMIN)["Integrações e IA"]).toEqual(["Integrações", "WhatsApp", "Inteligência artificial"]);
     // O Horário da Agenda mora em Setores e módulos desde 02/12/2026 (MEL-944).
     expect(telasDoMenu(ADMIN)["Setores e módulos"]).toEqual(["Setores e módulos", "Horário da Agenda"]);
   });
@@ -134,12 +136,21 @@ describe("toda tela de configuração cai numa área", () => {
     expect(rotas.length).toBeGreaterThan(30);
   });
 
+  // Endereços antigos que só redirecionam: não têm tela, então não têm área.
+  // /admin/tags vai para o Quadro de tarefas do setor da tag (02/12/2026,
+  // MEL-945): o destino depende do banco, não cabe no next.config.
+  // /admin/permissoes-sensiveis vai para Permissões › Dados sensíveis (6C-2).
+  const SO_REDIRECIONAM = ["/admin/tags", "/admin/permissoes-sensiveis"];
+
   it("cada página de /admin (fora o início) tem área — tela nova sem área quebra este teste", () => {
-    // /admin/tags só redireciona para o Quadro de tarefas do setor da tag
-    // (02/12/2026, MEL-945): o destino depende do banco, não cabe no next.config.
-    const SO_REDIRECIONAM = ["/admin/tags"];
     const semArea = rotas.filter((r) => r !== "/admin" && !SO_REDIRECIONAM.includes(r) && !localDaRota(r));
     expect(semArea).toEqual([]);
+  });
+
+  it("Campos sensíveis virou Permissões, em /admin/permissoes (6C-2); o endereço antigo só redireciona", () => {
+    expect(localDaRota("/admin/permissoes")).toMatchObject({ area: { chave: "pessoas" }, tela: { chave: "sensiveis", rotulo: "Permissões" } });
+    expect(telasDoMenu(ADMIN)["Pessoas e acessos"]).toEqual(["Usuários", "Permissões"]);
+    for (const r of SO_REDIRECIONAM) expect(rotas).toContain(r);
   });
 
   it("cada tela do catálogo existe de verdade", () => {
@@ -166,6 +177,12 @@ describe("toda tela de configuração cai numa área", () => {
     expect(localDaRota("/admin/portal")?.tela.chave).toBe("portal-acessos");
     expect(localDaRota("/admin/portal", "acessos")?.tela.chave).toBe("portal-acessos");
     expect(localDaRota("/admin/portal", "telas")?.tela.chave).toBe("portal-telas");
+  });
+
+  it("o WhatsApp e a página de um número ficam em Integrações e IA, só para o administrador", () => {
+    expect(localDaRota("/admin/whatsapp")).toMatchObject({ area: { chave: "integracoes" }, tela: { chave: "whatsapp" }, dentro: false });
+    expect(localDaRota("/admin/whatsapp/abc")).toMatchObject({ tela: { chave: "whatsapp" }, dentro: true });
+    expect(telasDoMenu(GESTOR)["Integrações e IA"]).not.toContain("WhatsApp");
   });
 
   it("Minha assinatura fica em Escritório e assinatura", () => {

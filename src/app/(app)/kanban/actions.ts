@@ -569,11 +569,14 @@ export async function adicionarNota(
 
   const item = await prisma.pipelineItem.findFirst({
     where: { id: itemId, tenantId },
-    select: { entityType: true, entityId: true, title: true },
+    select: { entityType: true, entityId: true, title: true, processId: true },
   });
+  // "Avisar a diretoria" (02/12/2026, funcionalidade-989): só no comentário de
+  // cima do cartão de processo — resposta não entra no resumo dos sócios.
+  const avisarDiretoria = form.get("avisarDiretoria") === "1" && !validParentId && !!item?.processId;
 
   try {
-    await prisma.activity.create({
+    const nota = await prisma.activity.create({
       data: {
         tenantId,
         pipelineItemId: itemId,
@@ -582,7 +585,13 @@ export async function adicionarNota(
         content,
         parentActivityId: validParentId,
       },
+      select: { id: true },
     });
+    if (avisarDiretoria) {
+      await prisma.avisoParaDiretoria.create({
+        data: { tenantId, activityId: nota.id, pipelineItemId: itemId, processId: item!.processId, autorId: userId },
+      });
+    }
   } catch (err) {
     console.error("[adicionarNota]", err);
     return { error: "Erro ao adicionar nota." };

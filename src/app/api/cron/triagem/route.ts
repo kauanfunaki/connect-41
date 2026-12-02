@@ -4,7 +4,7 @@ import { pontuarNovasCandidaturas } from "@/lib/recrutamento/triagemServidor";
 export const dynamic = "force-dynamic";
 
 // Pontuação automática da triagem (R1). Chamado pelo n8n a cada poucos minutos,
-// sem sessão — mesmo padrão de evaluate-conversations/route.ts (token de
+// sem sessão — mesmo padrão de alerts/route.ts (token de
 // serviço; "/api/cron/" já está em PUBLIC_PATHS no proxy). Cada chamada pontua
 // um lote pequeno de candidaturas novas; o teto de gasto de cada tenant vale.
 export async function POST(req: NextRequest) {

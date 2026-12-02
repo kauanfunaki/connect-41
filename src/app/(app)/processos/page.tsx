@@ -65,7 +65,12 @@ export default async function ProcessosPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const ctx = await getAuthContext();
-  if (!ctx.tenantId || !canActOnSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) notFound();
+  if (!ctx.tenantId) notFound();
+  // Abre para quem vê: a Diretoria lê a fila (02/12/2026, FUN-962), sem abrir
+  // processo nem falar com a Ceci do Societário — as actions pedem "agir".
+  const setoresDaTela = (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR;
+  if (!canViewSector(ctx, setoresDaTela)) notFound();
+  const podeAgir = canActOnSector(ctx, setoresDaTela);
   // Gate de módulo além do gate de setor: o módulo é vendido por plano, e quem
   // é do societário num tenant que não contratou não deve ver a tela.
   if (!(await isModuleEnabled(ctx.tenantId, MODULE))) notFound();
@@ -186,10 +191,12 @@ export default async function ProcessosPage({
         </Button>
         {/* A abertura em três passos (04/11/2026) é página própria: a janela
             não comportava o checklist nem o pedido ao cliente. */}
-        <Button href="/processos/novo">
-          <Plus size={14} />
-          Abrir processo
-        </Button>
+        {podeAgir && (
+          <Button href="/processos/novo">
+            <Plus size={14} />
+            Abrir processo
+          </Button>
+        )}
         {/* Configuração de pouco uso, no "⋯" e não num quinto botão (09/11/2026):
             o cabeçalho já tem a fila do dia. 36px, na altura dos botões ao lado. */}
         {editaRoteiros && (
@@ -285,9 +292,11 @@ export default async function ProcessosPage({
       </CascoDaTabela>
       <Pagination page={pagina} totalPages={totalDePaginas} buildHref={hrefDaPagina} total={linhas.length} rotulo="processos" />
 
-      <div className="mt-6">
-        <AssistenteDoSocietario />
-      </div>
+      {podeAgir && (
+        <div className="mt-6">
+          <AssistenteDoSocietario />
+        </div>
+      )}
     </PageContainer>
   );
 }

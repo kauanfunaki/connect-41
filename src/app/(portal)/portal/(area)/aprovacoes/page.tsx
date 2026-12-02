@@ -24,7 +24,7 @@ const quantas = (n: number) => `${n} ${n === 1 ? "conta" : "contas"}`;
 export default async function PortalAprovacoesPage({ searchParams }: { searchParams: Promise<{ empresa?: string }> }) {
   const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   if (!modulos.has("bpo_aprovacoes")) notFound();
-  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/aprovacoes")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/aprovacoes", { conta: sessao.sub })) return <TelaIndisponivel />;
 
   // A empresa escolhida no portal vale aqui também (11/11/2026): da URL ou a
   // guardada, e só se for do acesso — senão, todas as do cliente.

@@ -19,9 +19,9 @@ export default async function PortalRelatoriosPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const { escopo, modulos } = await contextoFinanceiroDoPortal();
+  const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   if (!modulos.has("bpo_fluxo_caixa")) notFound();
-  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/relatorios")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/relatorios", { conta: sessao.sub })) return <TelaIndisponivel />;
 
   const params = await searchParams;
   const agora = new Date();

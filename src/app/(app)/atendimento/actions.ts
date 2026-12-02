@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { contexto } from "@/lib/atendimento/contexto";
+import { avaliarAoEncerrar } from "@/lib/atendimento/avaliacaoServidor";
 import * as cmd from "@/lib/atendimento/comandos";
 import * as midia from "@/lib/atendimento/comandosDeMidia";
 import * as contato from "@/lib/atendimento/comandosDeContato";
@@ -52,7 +54,12 @@ export async function transferirAction(cicloId: string, paraUserId: string) {
 }
 
 export async function encerrarAction(p: Parameters<typeof cmd.encerrar>[1]) {
-  return rodar((c) => cmd.encerrar(c, p));
+  return rodar(async (c) => {
+    await cmd.encerrar(c, p);
+    // A nota da Avaliação (Conversas) sai depois da resposta (02/12/2026,
+    // MIG-967): quem encerrou não espera a IA. Era a rotina externa do Chatwoot.
+    after(() => avaliarAoEncerrar(c.ctx.tenantId, p.cicloId));
+  });
 }
 
 export async function vincularContatoAction(

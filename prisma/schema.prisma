@@ -828,6 +828,13 @@ model HelpdeskTicket {
   /// O último retorno que espera a decisão de quem atende ("nao_testou" ou
   /// "outro"); nulo quando não há retorno pendente.
   testFeedback String? @db.VarChar(20)
+  /// A categoria com que o chamado abriu — a da triagem ou a que quem pediu
+  /// confirmou (02/12/2026, funcionalidade-980). Fica, para medir o acerto.
+  openingCategoryId String?
+  /// A categoria confirmada ao resolver; os indicadores usam esta.
+  closingCategoryId String?
+  /// A solução, ao resolver, ou o motivo, ao cancelar (obrigatórios desde 02/12/2026).
+  closingNote String? @db.Text
   tenant Tenant @relation(fields: [tenantId], references: [id])
   draft HelpdeskDraft @relation(fields: [tenantId, draftId], references: [tenantId, id])
   category HelpdeskCategory @relation(fields: [tenantId, categoryId], references: [tenantId, id])
@@ -2625,6 +2632,13 @@ model Company {
   lateFinePercent       Decimal?      @db.Decimal(7, 4)
   lateInterestPercent   Decimal?      @db.Decimal(7, 4)
   earlyDiscountPercent  Decimal?      @db.Decimal(7, 4)
+  /// Os dias da semana em que a empresa trabalha (02/12/2026, FUN-968), no
+  /// formato do Atendimento: 0 = domingo, separados por vírgula ("1,2,3,4").
+  /// Nulo é o padrão, segunda a sexta (a tela grava nulo quando a escolha é
+  /// seg–sex). Vale no prazo interno das obrigações por regime e no DSR do DP;
+  /// a data legal e o vencimento das obrigações recorrentes não mudam. Ver
+  /// src/lib/empresas/jornada.ts.
+  diasDeTrabalho        String?       @db.VarChar(20)
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
 
@@ -2711,6 +2725,8 @@ model Company {
   drePublicacaoEmpresa     DrePublicacaoEmpresa?
   processFees              ProcessFee[]
   portalUserLinks          PortalUserCompany[]
+  /// As telas do portal liberadas ou bloqueadas só para esta empresa (02/12/2026, FUN-968).
+  portalTelas              PortalTelaDaEmpresa[]
   announcementLinks        ClientAnnouncementCompany[]
   revisaoFechamentos       RevisaoFechamento[]
   // Contábil Core: a empresa do Contábil Core ligada a esta (no máximo uma).
@@ -2972,6 +2988,7 @@ model Pipeline {
   assuntosDeSolicitacao ServiceRequestSubject[]
   /// A abertura automática que escolheu esta lista como destino (27/11/2026).
   aberturasAutomaticas AberturaAutomatica[]
+  gatilhos             GatilhoDoQuadro[]
 
   @@unique([tenantId, sectorCode, systemKey])
   @@index([tenantId, sectorCode])
@@ -3057,6 +3074,54 @@ model ModeloDeTarefa {
 
   @@index([tenantId, sectorCode])
   @@map("modelos_de_tarefa")
+}
+
+/// Gatilho de um quadro (02/12/2026, funcionalidade-955, escolha P3-B: B): um
+/// evento de um módulo que abre tarefa nesta lista, na coluna e com o
+/// responsável escolhidos. Um quadro pode ter vários. O evento vem do catálogo
+/// em código (`src/lib/kanban/gatilhos.ts`); vale só para o que acontecer
+/// depois de ligado.
+model GatilhoDoQuadro {
+  id            String   @id @default(uuid())
+  tenantId      String
+  sectorCode    String   @db.VarChar(40)
+  pipelineId    String
+  evento        String   @db.VarChar(60)
+  ativo         Boolean  @default(true)
+  /// A coluna em que a tarefa nasce; nula = a primeira da lista.
+  stageId       String?
+  /// Quem recebe a tarefa; nulo = sem responsável. Solta, sem relação.
+  responsavelId String?
+  criadoPorId   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  pipeline Pipeline             @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  disparos DisparoDoGatilho[]
+
+  @@index([tenantId, sectorCode])
+  @@index([tenantId, evento, ativo])
+  @@index([pipelineId])
+  @@map("gatilhos_do_quadro")
+}
+
+/// O que um gatilho já abriu: uma linha por origem (o chamado, a licença…),
+/// para o mesmo evento nunca virar duas tarefas.
+model DisparoDoGatilho {
+  id             String   @id @default(uuid())
+  tenantId       String
+  gatilhoId      String
+  origemTipo     String   @db.VarChar(40)
+  origemId       String   @db.VarChar(191)
+  /// A tarefa aberta; nula se ela foi apagada depois.
+  pipelineItemId String?
+  createdAt      DateTime @default(now())
+
+  gatilho GatilhoDoQuadro @relation(fields: [gatilhoId], references: [id], onDelete: Cascade)
+
+  @@unique([gatilhoId, origemTipo, origemId])
+  @@index([tenantId])
+  @@map("disparos_do_gatilho")
 }
 
 model PipelineItem {
@@ -9535,11 +9600,35 @@ model TenantSocietarioConfig {
   /// Depois de quantos dias sem resposta o protocolo pendente avisa o
   /// responsável para cobrar o órgão. 0 = não avisa; null = o padrão.
   cobrarProtocoloAposDias Int?
+  /// Quem recebe o resumo diário "Para a diretoria" (02/12/2026, funcionalidade-989):
+  /// a lista de ids de usuário, configurável na Gestão. Nulo ou vazio = ninguém.
+  diretoriaIds            Json?
   updatedAt               DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
   @@map("tenant_societario_configs")
+}
+
+/// Comentário do cartão de processo marcado "Avisar a diretoria" (02/12/2026,
+/// funcionalidade-989, CHA-22 do Societário): entra no resumo diário dos sócios
+/// e na visão "Para a diretoria" da Gestão. O texto é o do comentário
+/// (`Activity`), lido na hora; comentário apagado sai das duas.
+model AvisoParaDiretoria {
+  id             String    @id @default(uuid())
+  tenantId       String
+  activityId     String    @unique
+  pipelineItemId String
+  processId      String?
+  /// Quem marcou; solta, sem relação (a auditoria guarda o nome).
+  autorId        String?
+  createdAt      DateTime  @default(now())
+  /// Quando entrou num resumo enviado; nulo = ainda não foi.
+  resumidoEm     DateTime?
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, resumidoEm])
+  @@map("avisos_para_diretoria")
 }
 
 /// Horário próprio de uma pessoa. Sem linha, ela usa o do escritório. Por
@@ -9803,6 +9892,25 @@ model PortalTelaBloqueada {
 
   @@id([tenantId, href])
   @@map("portal_telas_bloqueadas")
+}
+
+/// A exceção de uma tela do portal para uma empresa (02/12/2026, FUN-968): a
+/// tela liberada (`liberada = true`) ou bloqueada só para ela, por cima da
+/// regra do escritório (`PortalTelaBloqueada`). Sem linha, vale a regra do
+/// escritório. Sai com a empresa. Ver src/lib/portal/telasPorEmpresa.ts.
+model PortalTelaDaEmpresa {
+  tenantId  String
+  companyId String
+  href      String   @db.VarChar(80)
+  liberada  Boolean
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@id([companyId, href])
+  @@index([tenantId])
+  @@map("portal_telas_empresa")
 }
 
 // Auditoria de acesso — quem revelou/copiou a senha e quando. Não impede
@@ -11095,6 +11203,18 @@ model WhatsappMessage {
   /// PARAR, pergunta do nome, aviso de transferência. Sem isto a tela mostrava
   /// essas mensagens como "time", como se uma pessoa tivesse escrito.
   automatica Boolean @default(false)
+
+  /// A cobrança da Meta, lida do `pricing` do status de envio (02/12/2026,
+  /// FUN-966): a Meta cobra por mensagem entregue desde 01/07/2025. Nulo =
+  /// nenhum status com preço chegou (Evolution, mensagem recebida, ou antes
+  /// desta coluna). A categoria é a da Meta, como veio (`marketing`,
+  /// `utility`, `authentication`, `service`…); a tela traduz.
+  cobrancaCategoria String?  @db.VarChar(40)
+  /// `pricing.type`: `regular` (cobrada), `free_customer_service`, `free_entry_point`.
+  cobrancaTipo      String?  @db.VarChar(40)
+  cobravel          Boolean?
+  /// Saiu com a janela de 24 h aberta (o cliente escreveu nas 24 h anteriores).
+  cobrancaNaJanela  Boolean?
 
   createdAt DateTime @default(now())
 
@@ -14049,6 +14169,7 @@ model AtendimentoCiclo {
   conversa   AtendimentoConversa    @relation(fields: [conversaId], references: [id], onDelete: Cascade)
   movimentos AtendimentoMovimento[]
   pedidos    AtendimentoPedido[]
+  avaliacoes AtendimentoAvaliacao[]
 
   @@index([tenantId, situacao, sectorCode])
   @@index([tenantId, assignedToId, situacao])
@@ -14090,13 +14211,43 @@ model AtendimentoMensagem {
   midiaNome String? @db.VarChar(180)
   midiaMime String? @db.VarChar(100)
 
+  /// A cobrança da Meta, como em `WhatsappMessage` (02/12/2026, FUN-966).
+  cobrancaCategoria String?  @db.VarChar(40)
+  cobrancaTipo      String?  @db.VarChar(40)
+  cobravel          Boolean?
+  cobrancaNaJanela  Boolean?
+
   createdAt DateTime @default(now())
 
   conversa AtendimentoConversa @relation(fields: [conversaId], references: [id], onDelete: Cascade)
 
   @@index([conversaId, createdAt])
   @@index([cicloId])
+  /// O mês de cada número na tela de WhatsApp: enviadas e cobradas por período.
+  @@index([tenantId, direcao, createdAt])
   @@map("atendimento_mensagens")
+}
+
+/// O preço por mensagem do WhatsApp oficial (Meta), por categoria, em R$
+/// (02/12/2026, FUN-966). É do escritório, e não de cada número: a tabela da
+/// Meta é por categoria e pelo país de quem recebe, igual para todos os números
+/// da mesma empresa, e a faixa de volume conta a empresa inteira.
+///
+/// Mudar o preço grava uma linha nova (`vigenteDesde`), e a mensagem paga o
+/// preço que valia quando saiu — o mês passado não muda quando a Meta reajusta.
+model WhatsappPreco {
+  id             String   @id @default(uuid())
+  tenantId       String
+  /// `marketing`, `utilidade`, `autenticacao` ou `servico`.
+  categoria      String   @db.VarChar(20)
+  /// Com a janela de 24 h aberta (o cliente escreveu nas 24 h anteriores).
+  dentroDaJanela Decimal  @db.Decimal(10, 4)
+  foraDaJanela   Decimal  @db.Decimal(10, 4)
+  vigenteDesde   DateTime
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, categoria, vigenteDesde])
+  @@map("whatsapp_precos")
 }
 
 /// O caminho da conversa: cada passagem, de onde, para onde, quem e por quê.
@@ -14548,6 +14699,37 @@ model AtendimentoModelo {
 
   @@index([tenantId, ativo])
   @@map("atendimento_modelos")
+}
+
+/// A nota de um trecho do atendimento (02/12/2026, MIG-967): a Avaliação em
+/// Conversas, que até então lia o Chatwoot. Sai quando o atendimento é
+/// encerrado — uma por trecho (triagem e tratativa), como era lá. Nota 0-100 =
+/// escrita (IA, 0-50) + SLA (0-50). Ver `src/lib/atendimento/avaliacao.ts`.
+model AtendimentoAvaliacao {
+  id       String            @id @default(uuid())
+  tenantId String
+  cicloId  String
+  segmento EvaluationSegment
+
+  /// Quem respondeu por este trecho: o último da equipe a escrever ao cliente nele.
+  atendenteUserId String @db.VarChar(191)
+
+  score        Int
+  writingScore Int
+  slaScore     Int
+  reasoning    String @db.Text
+
+  /// Tirado da avaliação por um super admin (atendimento de teste): a nota
+  /// fica guardada, mas sai da média e não é refeita.
+  foraDaAvaliacao Boolean @default(false)
+
+  avaliadoEm DateTime @default(now())
+
+  ciclo AtendimentoCiclo @relation(fields: [cicloId], references: [id], onDelete: Cascade)
+
+  @@unique([cicloId, segmento])
+  @@index([tenantId, avaliadoEm])
+  @@map("atendimento_avaliacoes")
 }
 
 // ─── Honorários (vindo do Aditiva Pronto, migracao-622, 11/11/2026) ─────────

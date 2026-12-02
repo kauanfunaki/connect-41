@@ -32,7 +32,7 @@ export const dynamic = "force-dynamic";
 export default async function PortalEnvioPage({ params }: { params: Promise<{ id: string }> }) {
   const cliente = await clienteAtivoDoPortal();
   if (!cliente || !cliente.modulos.has("portal_solicitacoes")) notFound();
-  if (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/envios")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/envios", { conta: cliente.usuario.id })) return <TelaIndisponivel />;
 
   const { id } = await params;
   const h = await headers();
@@ -43,7 +43,7 @@ export default async function PortalEnvioPage({ params }: { params: Promise<{ id
       id,
       { ipAddress: clientIp({ headers: h }), userAgent: h.get("user-agent") }
     ),
-    telasBloqueadasDoPortal(cliente.tenantId),
+    telasBloqueadasDoPortal(cliente.tenantId, { conta: cliente.usuario.id }),
     // A empresa do envio, para a dúvida já sair com ela escolhida. No mesmo
     // escopo do cliente: envio de outra empresa não devolve nada.
     getPrisma().clientDocument.findFirst({

@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
 export default async function PortalEnviosPage() {
   const cliente = await clienteAtivoDoPortal();
   if (!cliente || !cliente.modulos.has("portal_solicitacoes")) notFound();
-  if (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/envios")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(cliente.tenantId, "/portal/envios", { conta: cliente.usuario.id })) return <TelaIndisponivel />;
 
   const lista = await enviosDoCliente({ tenantId: cliente.tenantId, companyIds: cliente.companyIds }, cliente.usuario.email);
   // O nome da empresa só ajuda a quem tem mais de uma no acesso.

@@ -34,11 +34,23 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Como ver quem pode o quê",
+        passos: [
+          "Em “Pessoas e acessos”, abra “Permissões”.",
+          "“Papéis” mostra o que cada papel faz — ver, agir, criar e editar, excluir, exportar e configurar o escritório — e onde: em todos os setores ou só nos setores da pessoa. A Diretoria vê e exporta tudo, sem gravar nada.",
+          "“Pessoas” lista o papel, os setores e o setor de origem de cada um; “Editar” abre a pessoa em “Usuários”.",
+          "“Telas por setor” mostra, para cada tela ligada, o setor dono, os que a compartilham e onde ela aparece no menu Geral. Para mudar, use “Mudar em Setores e módulos”.",
+          "Em “Dados sensíveis”, ligue para cada papel quem vê salário, dados bancários, dados médicos e documentos pessoais.",
+          "“Módulos” junta o que é do escritório nos Chamados, no Atendimento e na IA, e conta os registros com restrição própria (vagas, senhas, espaços e pastas); “Portal”, as telas bloqueadas para os clientes.",
+        ],
+      },
+      {
         titulo: "Como configurar o portal do cliente",
         passos: [
           "Em “Acessos ao portal”, veja as contas de clientes que entram no portal; a busca acha a conta pelo nome, pelo e-mail ou pela empresa. Cada conta enxerga as empresas ligadas a ela e, com “incluir filiais”, as filiais delas, inclusive as cadastradas depois. Dá para criar e ligar acessos também na ficha de cada empresa, em “Acesso ao portal”.",
           "Uma conta nova nasce sem senha — nem quem cria sabe qual é. O cliente recebe por e-mail o link para definir a dele.",
           "Em “Telas liberadas”, libere cada tela do portal depois de testar. Uma tela bloqueada some do menu, do Início, da ajuda e do tutorial do portal; quem abrir pelo endereço vê “Esta tela ainda não está disponível”. Vale na hora e para todos os clientes; telas novas chegam liberadas, e Início, Minha conta e Ajuda ficam sempre liberadas.",
+          "Para liberar ou bloquear uma tela só para uma empresa, use a ficha dela, aba “Acesso ao portal”, em “Telas do portal”: a escolha da empresa vence a regra do escritório. A tela com exceção mostra aqui o selo “Liberada em…” ou “Bloqueada em…”, com quantas empresas. Quem tem acesso a várias empresas vê a tela que estiver liberada para alguma delas.",
           "Na aba da Ceci, ligue as empresas em que ela responde ao cliente sobre pendências, contas, processos, notas e solicitações.",
           "Em “Acessos ao portal”, embaixo da lista, escolha o “Lembrete padrão dos envios ao cliente”: o prazo de não lido que um envio novo já traz escolhido. Quem envia ainda troca, envio a envio, e os envios que já existem não mudam.",
           "Em “Assuntos das solicitações”, cadastre o que o cliente escolhe ao pedir algo pelo portal: o setor que atende, em quantos dias úteis a equipe responde e se aceita pedido por link público, de quem ainda não é cliente.",
@@ -51,6 +63,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
           "Em “Obrigações por regime”, cadastre a obrigação uma vez por setor e diga a que empresas ela se aplica — regime, sem movimento, funcionários, estado, cidade.",
           "O Connect gera as atividades das próximas competências no kanban do setor, com o responsável da empresa, e ajusta sozinho quando a empresa muda de regime.",
           "Com “Só empresas com o setor contratado”, o responsável do setor na empresa vira o responsável da atividade.",
+          "Os dias úteis do prazo interno das obrigações por regime seguem os dias de trabalho de cada empresa (na ficha, em “Jornada”): o dia de segunda a sexta em que ela não trabalha não conta. A data legal e o vencimento das obrigações recorrentes não mudam: ficam no dia útil bancário.",
         ],
       },
       {
@@ -67,7 +80,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       // Modelo de pastas e pasta de rede foram para o artigo dos Arquivos em
       // 02/12/2026 (MEL-945), junto com a tela.
       "Feriados: os nacionais entram sozinhos todo ano. Cadastre os estaduais, municipais, pontes e recessos do escritório.",
-      "Campos sensíveis: sem concessão explícita, ninguém vê salário, dados bancários, dados médicos e documentos pessoais — nem o administrador. Toda mudança fica na auditoria. O Super Admin (o suporte do Connect) sempre tem acesso e não aparece na matriz.",
+      "Permissões › Dados sensíveis: sem concessão explícita, ninguém vê salário, dados bancários, dados médicos e documentos pessoais — nem o administrador. Toda mudança fica na auditoria. O Super Admin (o suporte do Connect) sempre tem acesso e não aparece na matriz.",
       "Plano de contas: é o plano padrão que toda empresa herda, e é o que classifica o lançamento gerado a partir de um documento fiscal. Cada empresa ajusta o dela — categoria própria, o que não usa escondido, outra linha da DRE — em Fornecedores e sacados › Plano de contas.",
       "Cálculo de rescisão: o padrão do escritório vale para todas as empresas-cliente, e cada empresa sobrescreve o que for diferente na própria ficha. O cálculo é referência para conferência, não apuração oficial: serve para comparar com o TRCT que a contabilidade enviou. As constantes legais (1/3 constitucional, FGTS 8%, multa 40/20/0%, aviso de 30 + 3 dias por ano) vêm da lei e não se configuram.",
       "No cálculo de rescisão, desmarque “A contabilidade apresenta o 1/3 constitucional como item separado” quando ela envia o 1/3 embutido nas férias: o item deixa de acusar divergência.",
@@ -76,16 +89,13 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       "Agenda do setor: sem reuniões, a Agenda de quem é do setor abre em Prazos, sem convite para marcar reunião, e o Meu dia começa sem “Próximas reuniões” — cada pessoa ainda pode abrir a Semana e ligar o bloco no Meu dia dela. As fontes padrão valem para quem nunca escolheu as próprias; quem está em mais de um setor vê a soma, e cada fonte só aparece para quem abre a tela de onde ela vem.",
       "Ordem no menu: só o Super Admin muda, e vale para todos do setor. Uma tela fica sempre no grupo dela, a que veio de outra fica embaixo da tela de origem, e as que se ligarem depois entram no fim do grupo. O olho, na ponta de cada linha, esconde do menu do setor uma tela, um item do Geral ou uma tela de dentro de um menu (como Robôs, no Orquestrador) sem tirá-la do lugar: escondida, ela continua na lista com o olho fechado e o nome apagado, e um clique a mostra de novo. Esconder não bloqueia — quem tiver o endereço ainda abre.",
       "Telas do menu Geral: Início e Meu dia aparecem sempre. “Só no setor” é a tela que aparece quando o setor está escolhido no alto da tela, e “Módulo desligado”, a que não aparece para ninguém enquanto o módulo estiver desligado no escritório. Esconder tira a tela do menu, da busca (Ctrl+K) e das telas fixadas, mas não bloqueia — quem tiver o endereço ainda abre. Quem está em mais de um setor vê, em “Todos os setores”, as telas de todos os seus setores juntas; administradores veem ali o padrão do menu.",
-      "Usuários: marque só os setores de que a pessoa precisa — todos marcados por padrão deixam a listagem poluída. O bloco “Atendimento” da pessoa diz quem ela é na equipe (e no Chatwoot), o que põe o nome e a foto reais na avaliação das conversas.",
-      "Papéis dos atendentes (em Conversas › Avaliação › “Papéis dos atendentes”): “Recepção” é quem recebe o atendimento antes de passar para o setor — a primeira resposta de alguém que não está marcado assim separa a nota de triagem da de tratativa. “Automação” é a conta que a integração usa para saudação, fora de horário e agradecimento final; sem a marcação, ela vira “quem atendeu”. Vale para as próximas avaliações; o histórico só muda quando a repontuação roda.",
+      "Usuários: marque só os setores de que a pessoa precisa — todos marcados por padrão deixam a listagem poluída. O bloco “Atendimento” da pessoa diz quem ela é na equipe (o colaborador interno ligado à conta); ele só aparece com o Atendimento ligado no escritório.",
       "Portal do cliente, Ceci: ela só consulta o que o portal já mostra ao cliente, e só das empresas ligadas que estão no acesso dele. Não faz nada sozinha: quando o cliente precisa da equipe, prepara uma solicitação, que ele mesmo revisa e envia. Ligada na matriz, vale também para as filiais; cada cliente faz até 20 perguntas por dia.",
       "Envio com lembrete: se ninguém do cliente abrir o documento no prazo, sai um aviso só — o mesmo e-mail do envio, com o texto de lembrete, e o aviso no portal.",
       "Aparência do portal: a cor principal vai nos botões, no item aberto do menu, nos links e no cabeçalho das tabelas do portal. O logo troca na câmera da capa, no alto da tela de Dados do escritório (o nome e o CNPJ, no lápis ao lado do nome); quando ligado, fica no lugar do logo do Connect, também na entrada do portal e no topo dos e-mails ao cliente.",
       "Cores das áreas de uso: como no Omie, a cor diz o uso da tela (Finanças, Pessoas, Recrutamento…), não o setor. Aparece no ícone de cada item do menu, no traço do título e no cartão do número; no Connect da equipe, também na linha e na etiqueta do cabeçalho, no título, no botão principal e no cabeçalho das tabelas. Desligado, tudo fica na cor principal. Pessoas, Recrutamento e Escritório só aparecem no Connect da equipe.",
       "“Usar a cor principal também no Connect da equipe”: desligado, a equipe segue no azul do Connect onde a tela não tem área de uso. As cores das áreas valem para a equipe de qualquer jeito.",
       "Integrações › IA: a chave serve a todos os agentes de IA do Connect (triagem de currículo, atendimento do WhatsApp, resumos). Cada escritório usa a própria conta; sem a chave, a IA fica desligada. Os agentes, os tetos e o gasto ficam em “Inteligência artificial”.",
-      // O Chatwoot saiu da tela de Integrações em 02/12/2026 (MEL-945).
-      "Chatwoot: não se configura mais em Integrações. O escritório que já tem a conexão continua vendo o histórico em Conversas, no menu lateral; sem a conexão, Conversas não aparece no menu.",
       "Integrações › reuniões: a conta pessoal do Google Meet ou do Microsoft Teams serve para agendar reuniões direto das atividades do Quadro de tarefas, e vale só para quem conectou.",
       "Integrações › Omie: uma conta para cada empresa cliente do BPO. A App Key e o App Secret ficam no Omie da empresa, em Configurações › Aplicativos — login e senha não servem para a API. “Testar” lê a empresa no Omie e confere o CNPJ. As notas de saída entram no acervo fiscal a cada 30 minutos (ou em “Importar notas”), inclusive as das filiais cadastradas com ela como matriz: cadastre a conta na matriz. As contas a pagar e a receber entram em “Importar contas”, depois da prévia, e daí se atualizam sozinhas a cada 6 horas. Só leitura: nada muda no Omie.",
       // SPED, Orquestrador e GitHub: só o Super Admin vê os blocos (02/12/2026, MEL-945).
@@ -101,12 +111,48 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
     ],
   },
 
+  // ─── WhatsApp (os números por uso e o custo, 02/12/2026, FUN-966) ──────────
+  {
+    chave: "geral:whatsapp",
+    titulo: "WhatsApp",
+    caminhos: ["/admin/whatsapp"],
+    resumo:
+      "Os números de WhatsApp do escritório e do Recrutamento numa tela só: a situação de cada um, as mensagens enviadas e o gasto do mês, e o preço por mensagem do WhatsApp oficial.",
+    secoes: [
+      {
+        titulo: "Como conectar ou mudar um número",
+        passos: [
+          "Em “Configurações”, abra “Integrações e IA” e clique em “WhatsApp” (ou no cartão “WhatsApp” de “Integrações”).",
+          "Escolha a aba do uso: “Escritório” (o Atendimento) ou “Recrutamento”.",
+          "Na linha do número, clique em “Configurar” (ou em “Conectar”, se ele ainda não tem conexão).",
+          "Preencha os campos, marque “Conexão ligada” e clique em “Salvar”. Os segredos já guardados ficam como estão quando o campo fica em branco.",
+          "Copie a “URL do webhook” e cadastre no provedor: na Meta, no painel de desenvolvedor do app; na Evolution, “Apontar avisos para o Connect” faz isso sozinho.",
+        ],
+      },
+      {
+        titulo: "Como informar o preço por mensagem",
+        passos: [
+          "Abra a aba “Custos” e desça até “Preço por mensagem”.",
+          "Para cada categoria (Marketing, Utilidade, Autenticação, Serviço), digite o valor em reais dentro da janela de 24 h e fora dela, como na tabela de preços da Meta convertida para reais.",
+          "Clique em “Salvar preços”. O novo preço vale para as mensagens a partir de agora; as que já saíram ficam com o preço de quando saíram.",
+        ],
+      },
+    ],
+    dicas: [
+      "A Meta cobra por mensagem entregue, pela categoria do modelo. O Connect lê a categoria e se a mensagem foi cobrada no aviso de entrega que a Meta manda, e multiplica pelo preço da tabela.",
+      "A janela de 24 h começa na última mensagem do cliente. Dentro dela, a resposta comum e o modelo de utilidade costumam sair de graça na Meta; marketing e autenticação são cobrados sempre.",
+      "A Evolution não é oficial: serve para testes e para a transição até o número ir para a Meta, e não tem custo por mensagem. Número pessoal corre risco de bloqueio por volume.",
+      "“Com problema” conta os números ligados que não estão funcionando: desconectados, com o provedor fora do ar ou faltando configurar. Número desligado é escolha, não problema.",
+      "A tabela de preço é do escritório e vale para todos os números da Meta: a Meta cobra pela categoria e pelo país de quem recebe, igual para todos os números da mesma empresa.",
+    ],
+  },
+
   // ─── Sua conta ─────────────────────────────────────────────────────────────
   {
     chave: "geral:sua-conta",
     titulo: "Sua conta",
     caminhos: ["/configuracoes"],
-    resumo: "Sua conta neste workspace: foto, nome, tema e cor de destaque, senha e os tokens de acesso para a sua IA.",
+    resumo: "Sua conta neste workspace: foto, nome, tema e cor de destaque e senha.",
     secoes: [
       {
         titulo: "Como mudar o seu perfil",
@@ -130,7 +176,8 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       "O botão “Tema”, ao lado do seu nome, troca o modo (claro, escuro ou o do seu aparelho) e a cor de destaque.",
       "Os avisos e o som das notificações ficam na Central de notificações; o horário da grade, na própria Agenda.",
       "A cor de destaque muda a cor dos botões, da aba aberta e do item do menu, e o tom da lateral, só para você. As cores das áreas de uso não mudam.",
-      "Os tokens de acesso para conectar a sua IA ao Controle interno têm um artigo próprio, “Tokens de acesso e IA”, aberto pelo link da seção.",
+      // Os tokens saíram de Sua conta (02/12/2026, melhoria-957).
+      "Os tokens de acesso para conectar a sua IA ficam no Controle interno, no botão “Conectar IA”, no topo da tela. O artigo “Tokens de acesso e IA” explica o passo a passo.",
     ],
   },
 

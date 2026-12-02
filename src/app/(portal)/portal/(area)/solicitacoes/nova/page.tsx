@@ -28,9 +28,9 @@ export default async function NovaSolicitacaoPage({
 }: {
   searchParams: Promise<{ empresa?: string; assunto?: string; descricao?: string; de?: string }>;
 }) {
-  const { escopo, modulos } = await contextoFinanceiroDoPortal();
+  const { sessao, escopo, modulos } = await contextoFinanceiroDoPortal();
   if (!modulos.has("portal_solicitacoes")) notFound();
-  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/solicitacoes")) return <TelaIndisponivel />;
+  if (await telaBloqueadaNoPortal(escopo.tenantId, "/portal/solicitacoes", { conta: sessao.sub })) return <TelaIndisponivel />;
 
   const pedido = await searchParams;
   const [empresas, assuntos] = await Promise.all([

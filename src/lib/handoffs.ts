@@ -54,7 +54,7 @@ export const HANDOFF_STATUS_TOM: Record<HandoffSectorStatus, "atencao" | "marca"
 /**
  * As situações em que a parte está COM o setor de destino (10/11/2026): nova
  * ou resolvendo. A devolvida está com quem pediu, e a finalizada, com ninguém.
- * É o que as abas "Para o meu setor" e "Comigo" e o aviso de parada olham.
+ * É o que os recortes "Para o meu setor" e "Comigo" e o aviso de parada olham.
  */
 export const SITUACOES_COM_O_SETOR: HandoffSectorStatus[] = ["NEW", "IN_PROGRESS"];
 

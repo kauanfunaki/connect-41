@@ -66,7 +66,7 @@ export default async function AjudaDoPortalPage() {
     getEnabledModuleCodes(sessao.tenantId),
     alcanceDoCliente(sessao),
     montarTutorialDoPortal(sessao),
-    telasBloqueadasDoPortal(sessao.tenantId),
+    telasBloqueadasDoPortal(sessao.tenantId, { conta: sessao.sub }),
     ceciNoPortalDaConta(sessao.tenantId, sessao.sub).catch(() => false),
   ]);
   const modulos = new Set(ligados);
