@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ehRotaDeTokenPessoal, escoposEfetivos, gravarEscopos, lerEscopos, novoTokenSchema, pistaDoToken, situacaoDoToken, tokenDoCabecalho, comandoDoClaudeCode, origemDoComando,
+  ehRotaDeTokenPessoal, escoposEfetivos, gravarEscopos, lerEscopos, novoTokenSchema, pistaDoToken, situacaoDoToken, tokenDoCabecalho, origemDoComando,
 } from "./regras";
 
 const TOKEN_FALSO = `c41_${"ab".repeat(32)}`;
@@ -59,10 +59,5 @@ describe("o comando da IA", () => {
   it("usa o endereço neutro do Connect, e não o do setor em que a página foi aberta", () => {
     expect(origemDoComando("https://societario.useconnect.com.br", "app.useconnect.com.br")).toBe("https://app.useconnect.com.br");
     expect(origemDoComando("http://localhost:3000", null)).toBe("http://localhost:3000");
-  });
-
-  it("o Claude Code com --scope user, para valer em todas as pastas", () => {
-    const c = comandoDoClaudeCode("https://app.useconnect.com.br", "c41_abc");
-    expect(c).toBe('claude mcp add --scope user --transport http connect https://app.useconnect.com.br/api/mcp --header "Authorization: Bearer c41_abc"');
   });
 });

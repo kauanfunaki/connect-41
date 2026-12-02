@@ -1036,8 +1036,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
   },
 
   // ─── Tokens de acesso e IA (05/11/2026) ────────────────────────────────────
-  // Sem caminho: a seção fica dentro de “Sua conta”, e o “?” de lá não pode
-  // virar este artigo. Chega-se pelo link da própria seção e pela central.
+  // Sem caminho: os tokens ficam no painel “Conectar IA” do Controle interno
+  // (desde 02/12/2026, melhoria-957; antes, em “Sua conta”), e o “?” de lá é o
+  // artigo do Controle interno. Chega-se pelo link do painel, pela dica do
+  // artigo do Controle interno e pela central.
   {
     chave: "geral:tokens-de-acesso",
     titulo: "Tokens de acesso e IA",
@@ -1048,33 +1050,27 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como criar um token",
         passos: [
-          "Abra “Configurações” e, em “Sua conta”, vá até “Tokens de acesso”.",
+          "Abra o “Controle interno” e clique em “Conectar IA”, no alto da tela. Abre um painel ao lado.",
           "Dê um “Nome do token” que diga onde ele vai ser usado, como “Claude Code no notebook”.",
           "Em “O que o token pode fazer”, escolha “Consultar e registrar” ou “Só consultar”.",
           "Escolha a “Validade” e clique em “Criar token”.",
-          "Copie o token na hora: depois que você sair da tela, ele não aparece de novo.",
+          "Copie o token na hora: depois que você clicar em “Concluir” ou sair da tela, ele não aparece de novo.",
         ],
       },
       {
-        titulo: "Como conectar o Claude Code",
+        titulo: "Como conectar a sua IA",
         passos: [
-          "Logo depois de criar o token, copie o comando de “Para o Claude Code, rode no terminal”.",
-          "Cole e rode o comando no terminal do seu computador.",
-          "Abra o Claude Code e peça, por exemplo: “registre um bug no Controle interno: a busca de empresas não acha pelo CNPJ”.",
-        ],
-      },
-      {
-        titulo: "Como conectar o Codex ou o Cursor",
-        passos: [
-          "No Codex, acrescente ao arquivo de configuração dele um servidor MCP chamado “connect”, com o endereço do Connect terminado em “/api/mcp” e o cabeçalho “Authorization: Bearer” seguido do token.",
-          "No Cursor, acrescente o mesmo servidor no arquivo “mcp.json”, com o endereço e o cabeçalho.",
-          "O passo a passo com os arquivos prontos para copiar fica no guia técnico do Connect, para quem cuida da integração.",
+          "Depois de copiar o token, clique em “Próximo: configurar”.",
+          "Escolha a ferramenta — “Claude Code”, “Codex”, “Cursor” ou “Script” — e clique em “Copiar”. O texto já vem com o endereço do Connect e o seu token.",
+          "No Claude Code, cole e rode o comando no terminal. No Codex, cole no arquivo “config.toml” da pasta “.codex”; no Cursor, no arquivo “mcp.json” da pasta “.cursor”. O painel diz onde fica cada um.",
+          "Abra uma sessão nova da ferramenta e peça, por exemplo: “registre um bug no Controle interno: a busca de empresas não acha pelo CNPJ”.",
+          "Quando terminar, clique em “Concluir”.",
         ],
       },
       {
         titulo: "Como revogar um token",
         passos: [
-          "Em “Tokens de acesso”, encontre o token em “Seus tokens”.",
+          "No Controle interno, clique em “Conectar IA” e encontre o token em “Seus tokens”, embaixo no painel.",
           "Clique em “Revogar” e confirme. A IA ou o script que usava o token para de funcionar na hora.",
         ],
       },
@@ -1083,7 +1079,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       "O token age com o seu acesso de hoje: se o seu papel ou os seus setores mudarem, o que ele pode fazer muda junto.",
       "Tudo o que a IA faz fica no histórico do item com o seu nome, e a Auditoria marca que veio pelo token.",
       "Todo token vence. Perto de vencer, ele aparece como “Vence em breve”; crie outro e revogue o antigo.",
-      "O administrador vê os tokens ativos do escritório e pode revogar qualquer um.",
+      "O administrador vê os tokens ativos do escritório no mesmo painel, em “Tokens ativos do escritório”, e pode revogar qualquer um.",
+      "Cada token mostra o que pode fazer, até quando vale e quando foi usado pela última vez.",
       "Trate o token como uma senha: não cole em chat, e-mail ou repositório.",
     ],
   },
@@ -1271,6 +1268,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       "No Resumo, concluídos e cancelados contam pela data da mudança de situação; “em andamento” é a situação de agora.",
       "O “Tamanho” (P, M ou G) trava quando o item começa, e quem define é a coordenação da Tech. Nas Entregas, só a entrega que passou por “Em validação” e tem tamanho conta pontos.",
       "“Veio de” liga o item à entrega que o gerou: é o retrabalho daquela entrega.",
+      "Para a sua IA (Claude Code, Codex, Cursor) ou um script registrar e atualizar itens em seu nome, clique em “Conectar IA”, no alto da tela. O artigo “Tokens de acesso e IA” explica o passo a passo.",
       "Cada item tem um código curto: a sigla do tipo em três letras e o número, como FUN-816. As siglas são BUG (bug), MEL (melhoria), FUN (nova funcionalidade), TES (teste) e MIG (migração). Digite o código na busca para achar o item; o link do item também usa ele, e um link antigo, como o de “funcionalidade-816”, continua abrindo.",
     ],
   },
