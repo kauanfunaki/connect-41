@@ -15,7 +15,6 @@ import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Input } from "@/components/ui/Input";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { CampoDeSenha } from "@/components/ui/CampoDeSenha";
-import { Textarea } from "@/components/ui/Textarea";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Badge } from "@/components/ui/Badge";
 import { RadioGroup } from "@/components/ui/RadioGroup";
@@ -203,9 +202,16 @@ function CredentialFormFields({
       <CampoForm label="URL" htmlFor="url">
         <Input id="url" name="url" type="url" defaultValue={defaults?.url ?? ""} placeholder="https://…" />
       </CampoForm>
-      <CampoForm label="Notas" htmlFor="notes">
-        <Textarea id="notes" name="notes" rows={2} defaultValue={defaults?.notes ?? ""} />
-      </CampoForm>
+      {/* "Notas" saiu do cadastro (02/12/2026, melhoria-942). A nota que já
+          existia fica guardada e aparece aqui só para leitura. */}
+      {defaults?.notes && (
+        <div className="flex flex-col gap-1">
+          <p className="text-label font-medium text-fg">Nota antiga</p>
+          <p className="whitespace-pre-wrap rounded-md border border-border bg-subtle px-3 py-2 text-body text-fg-secondary">
+            {defaults.notes}
+          </p>
+        </div>
+      )}
       {/* Por último, como o "compartilhar" de um documento: primeiro o que é, depois quem vê. */}
       <CampoDeQuemVe {...quemVe} />
     </div>
@@ -501,7 +507,9 @@ export function BpoCredentialsList({ credentials, companies, canManage, setorRot
               compact
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por título, empresa ou usuário…"
+              // Curto para caber na barra (02/12/2026): o texto longo era cortado.
+              placeholder="Buscar credencial…"
+              title="Busca por título, empresa ou usuário"
               aria-label="Buscar credenciais"
               className="w-72 max-w-full"
             />

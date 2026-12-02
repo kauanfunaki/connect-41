@@ -50,7 +50,9 @@ function credencialData(form: FormData) {
     companyId: pick(form, "companyId"),
     username:  pick(form, "username"),
     url:       pick(form, "url"),
-    notes:     pick(form, "notes"),
+    // "Notas" saiu do formulário (02/12/2026, melhoria-942): não aparecia em
+    // lugar nenhum. A coluna fica, e a edição não mexe nela — a nota antiga
+    // continua gravada e aparece só para leitura ao editar.
   };
 }
 
@@ -106,7 +108,6 @@ export async function criarCredencial(
         companyId: data.companyId,
         username: data.username,
         url: data.url,
-        notes: data.notes,
         passwordEnc: encryptSecret(password),
         createdById: ctx.userId,
         visibility,
@@ -180,7 +181,6 @@ export async function atualizarCredencial(
           companyId: data.companyId,
           username: data.username,
           url: data.url,
-          notes: data.notes,
           visibility,
           // Senha só é regravada se o usuário digitou uma nova — campo vazio no
           // formulário de edição significa "manter a atual" (nunca mostramos a
