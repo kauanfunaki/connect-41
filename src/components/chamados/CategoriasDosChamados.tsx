@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/Switch";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Selo } from "@/components/ui/Selo";
 import { SeletorDePessoas } from "./SeletorDePessoas";
 import type { CategoriaDaTela } from "./CamposDoChamado";
@@ -196,11 +197,8 @@ function PainelDaCategoria({ categoria, categorias, pessoas, onFechar }: { categ
           onAdicionar={id => setAprovadores(a => [...a, id])} onRetirar={id => setAprovadores(a => a.filter(x => x !== id))} />}
       </BlocoRecolhivel>
 
-      {erro && <p role="alert" className="text-helper font-medium text-danger">{erro}</p>}
-      <div className="flex items-center justify-end gap-2 pt-1">
-        <Button type="button" variant="secondary" onClick={onFechar}>Cancelar</Button>
-        <Button type="submit">{categoria ? "Salvar" : "Criar categoria"}</Button>
-      </div>
+      {/* O rodapé padrão (02/12/2026, melhoria-977): erro ao lado dos botões e "Salvando…" no envio. */}
+      <FormFooter pending={busy} submitLabel={categoria ? "Salvar" : "Criar categoria"} pendingLabel={categoria ? undefined : "Criando…"} onCancel={onFechar} erro={erro || undefined} />
     </fieldset>
   </form>;
 }

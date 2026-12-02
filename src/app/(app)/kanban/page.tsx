@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Columns3 } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Contador } from "@/components/ui/Contador";
 import { NovoKanban } from "@/components/kanban/NovoKanban";
 import { getPrisma } from "@/lib/prisma";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
@@ -35,9 +36,11 @@ export default async function KanbanListPage({ searchParams }: { searchParams: P
 
   return (
     <PageContainer>
+      {/* Sem a contagem no subtítulo (02/12/2026, melhoria-977): é uma grade de
+          cartões por setor, sem barra de tabela; o número de cada setor vai no
+          `Contador` ao lado do nome dele, como bloco dentro da tela. */}
       <PageHeader
         title="Todas as tarefas"
-        subtitle={<>{pipelines.length} tarefa{pipelines.length !== 1 ? "s" : ""} de todos os seus setores</>}
         action={canCreate ? <NovoKanban key={novo === "1" ? "novo" : "lista"} sectorOptions={sectorOptions} abertaDeInicio={novo === "1"} /> : undefined}
       />
       {pipelines.length === 0 ? (
@@ -66,6 +69,8 @@ export default async function KanbanListPage({ searchParams }: { searchParams: P
                 <h2 className="text-section font-semibold text-fg">
                   {sectorLabel(sectorLabels, sectorCode)}
                 </h2>
+                <Contador valor={list.length} teto={999} />
+                <span className="sr-only">{list.length === 1 ? "tarefa" : "tarefas"}</span>
               </div>
               {/* Cartão-link no desenho único (07/10/2026): o `Card` com `href`
               (borda azul, sombra e sobe 2px no hover — o mesmo da

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Lock } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
-import { Button } from "@/components/ui/Button";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CamposDoChamado, type CategoriaDaTela } from "./CamposDoChamado";
 import { aoFecharEdicao, dadosMudaram } from "@/lib/chamados/edicaoDosDados";
@@ -53,12 +53,9 @@ export function EditarDadosDoChamado({ inicial, categorias, setores, salvando, e
         <fieldset disabled={salvando} className="min-w-0">
           <CamposDoChamado dados={dados} onChange={setDados} categorias={categorias} setores={setores} ocultarSetor />
         </fieldset>
-        {erro && <p role="alert" className="rounded-md bg-danger/8 p-3 text-ui text-danger">{erro}</p>}
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-          {!mudou && <span className="mr-auto text-helper text-fg-muted">Nada alterado ainda.</span>}
-          <Button type="button" variant="secondary" disabled={salvando} onClick={pedirParaFechar}>Cancelar</Button>
-          <Button type="submit" disabled={!mudou} loading={salvando} loadingLabel="Salvando…">Salvar dados</Button>
-        </div>
+        {/* O rodapé padrão (02/12/2026, melhoria-977): o erro e o "Nada alterado ainda." ao lado dos botões. */}
+        <FormFooter pending={salvando} submitLabel="Salvar dados" onCancel={pedirParaFechar} submitDisabled={!mudou}
+          erro={erro || undefined} nota={mudou ? undefined : "Nada alterado ainda."} />
       </form>
     </Modal>
     <ConfirmDialog open={descartar} title="Descartar as alterações?" description="O que você mudou nos dados do chamado ainda não foi salvo."

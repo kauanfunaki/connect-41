@@ -7,7 +7,7 @@ import { SeletorDeSetores } from "@/components/ui/SeletorDeSetores";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Campo } from "./CamposDoChamado";
+import { CampoForm } from "@/components/ui/CampoForm";
 import { prazos, setoresQueAdministram } from "@/app/(app)/chamados/actions";
 import { PRIORIDADES, ROTULOS_PRIORIDADE, type Prioridade } from "@/lib/chamados/regras";
 import { SLA_PADRAO } from "@/lib/chamados/sla";
@@ -94,7 +94,7 @@ export function SetoresQueAdministram({ todos, administram, padrao: padraoInicia
     }}><fieldset disabled={busy} className="space-y-4">
       {/* O seletor de setores padrão (25/11/2026, melhoria-812); era uma grade de caixas sem a cor. */}
       <SeletorDeSetores rotulo="Setores" required opcoes={todos.map(s => ({ value: s.code, label: s.label, cor: s.cor }))} valor={marcados} onChange={mudarSetores} />
-      {marcados.length > 1 && <Campo label="Setor padrão (recebe quando quem abre não escolhe)"><Select value={padrao} onChange={e => { setPadrao(e.target.value); setOk(false); }}>{marcados.map(code => <option key={code} value={code}>{nome(code)}</option>)}</Select></Campo>}
+      {marcados.length > 1 && <CampoForm label="Setor padrão (recebe quando quem abre não escolhe)" htmlFor="setor-padrao-dos-chamados"><Select id="setor-padrao-dos-chamados" value={padrao} onChange={e => { setPadrao(e.target.value); setOk(false); }}>{marcados.map(code => <option key={code} value={code}>{nome(code)}</option>)}</Select></CampoForm>}
       <Button type="submit" variant="secondary" size="sm" disabled={!marcados.length}>Salvar setores</Button>
     </fieldset>
       {!marcados.length && <p className="text-helper text-fg-muted">Marque ao menos um setor.</p>}

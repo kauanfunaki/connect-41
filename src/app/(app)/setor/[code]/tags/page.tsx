@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { AcoesDoItem } from "@/components/admin/AcoesDoItem";
 import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
 import { TagForm } from "@/components/admin/TagForm";
@@ -48,9 +49,10 @@ export default async function TagsDoSetorPage({
   return (
     <PageContainer>
       <Breadcrumb className="mb-1!" items={[{ label: `Quadro de tarefas · ${setor}`, href: `/setor/${code}` }, { label: "Tags" }]} />
+      {/* Sem subtítulo (02/12/2026, melhoria-977): a contagem foi para a barra
+          da lista, e o setor já está na trilha. */}
       <PageHeader
         title="Tags"
-        subtitle={`As etiquetas coloridas das tarefas de ${setor}: ${tags.length} tag${tags.length !== 1 ? "s" : ""} cadastrada${tags.length !== 1 ? "s" : ""}.`}
         action={
           <Button href={`${aqui}?novo=1`} variant="primary" className="font-medium">
             + Nova tag
@@ -67,7 +69,8 @@ export default async function TagsDoSetorPage({
           />
         </Card>
       ) : (
-        <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] divide-y divide-border">
+        <CascoDaTabela contagem={contarItens(tags.length, "tag", "tags")}>
+        <div className="c41-casco-lista bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] divide-y divide-border">
           {tags.map((t) => (
             <div key={t.id} className={`flex items-center justify-between gap-3 px-4 py-2.5 ${t.id === emEdicao?.id ? "bg-surface-hover" : ""}`}>
               <div className="flex items-center gap-2.5 min-w-0">
@@ -90,6 +93,7 @@ export default async function TagsDoSetorPage({
             </div>
           ))}
         </div>
+        </CascoDaTabela>
       )}
 
       {novo === "1" && (

@@ -12,6 +12,7 @@ import type { StageDotType } from "@/components/kanban/StageDot";
 import { isUsableAccent, normalizeAccentColor } from "@/lib/color";
 import type { EditStagesState, StageInput } from "@/app/(app)/kanban/actions";
 import { Aviso } from "@/components/ui/Aviso";
+import { FormFooter } from "@/components/ui/FormFooter";
 
 const DEFAULT_COLORS = ["#586577", "#2E6FB8", "#C8860D", "#1E8E5A", "#C5374B"];
 
@@ -103,12 +104,14 @@ export function EditPipelineStagesModal({ initialStages, action, podeExcluirColu
               a cor que a linha já mostra. */}
           {/* Os espaçadores têm a largura exata de cada peça da linha (o botão
               de arrastar e o de excluir são IconButton `sm`, 28px): com 13px e
-              27px, o título da coluna ficava 15px à esquerda do campo. */}
+              27px, o título da coluna ficava 15px à esquerda do campo.
+              Título da coluna e campo no mesmo tamanho, 13px (02/12/2026,
+              melhoria-977): o título tinha 11px sobre um campo de 14px. */}
           <div className="flex items-center gap-2 px-0.5">
             <span className="w-7 flex-shrink-0" />
             <span className="w-9 flex-shrink-0" />
-            <span className="flex-1 min-w-0 text-fs-1 font-medium text-fg-muted">Estágio</span>
-            <span className="w-[130px] flex-shrink-0 text-center text-fs-1 font-medium text-fg-muted">Conclui atividades</span>
+            <span className="flex-1 min-w-0 text-ui font-medium text-fg-secondary">Estágio</span>
+            <span className="w-[130px] flex-shrink-0 text-center text-ui font-medium text-fg-secondary">Conclui atividades</span>
             {algumaLixeira && <span className="w-7 flex-shrink-0" />}
           </div>
           <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-1">
@@ -126,6 +129,7 @@ export function EditPipelineStagesModal({ initialStages, action, podeExcluirColu
                   aria-label={`Cor do estágio ${i + 1}`}
                 />
                 <Input
+                  compact
                   aria-label={`Título do estágio ${i + 1}`}
                   value={row.name}
                   onChange={(e) => update(i, { name: e.target.value })}
@@ -164,18 +168,10 @@ export function EditPipelineStagesModal({ initialStages, action, podeExcluirColu
             </Aviso>
           )}
 
-          {error && <Aviso>{error}</Aviso>}
-
-          {/* Rodapé de modal no padrão (30/09): Cancelar à esquerda do
-              primário, os dois à direita, com divisor. */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
-            <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
-              Cancelar
-            </Button>
-            <Button type="button" onClick={save} disabled={isPending} variant="primary">
-              {isPending ? "Salvando…" : "Salvar"}
-            </Button>
-          </div>
+          {/* Rodapé de modal no padrão: o `FormFooter` (02/12/2026,
+              melhoria-977), com o erro ao lado dos botões e o "Salvando…" do
+              componente. Era montado à mão. */}
+          <FormFooter pending={isPending} onSubmit={save} onCancel={() => setOpen(false)} erro={error ?? undefined} />
         </div>
       </Modal>
     </>

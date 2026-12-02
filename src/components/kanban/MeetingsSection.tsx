@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { CampoDataHora } from "@/components/ui/CampoDataHora";
 import { Select } from "@/components/ui/Select";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { CopyLinkButton } from "@/components/shared/CopyLinkButton";
 import { AttendeePicker } from "@/components/shared/AttendeePicker";
 import { formatInstantDateTime } from "@/lib/format";
@@ -54,7 +55,10 @@ export function MeetingsSection({ meetings, canSchedule, hasGoogle, hasMicrosoft
           <Video size={14} className="text-fg-muted" />
           Reuniões
         </h2>
-        {canSchedule && (
+        {/* Com o formulário aberto, o Cancelar mora no rodapé dele, à esquerda
+            do Agendar (02/12/2026, melhoria-977); aqui fica só sem integração,
+            quando o formulário é só o aviso. */}
+        {canSchedule && (!open || !hasAnyProvider) && (
           // Eram links azuis (30/09): "Agendar" e "Cancelar" são ações.
           <Button variant="secondary" size="xs" type="button" onClick={() => setOpen((o) => !o)}>
             {open ? (
@@ -109,16 +113,15 @@ export function MeetingsSection({ meetings, canSchedule, hasGoogle, hasMicrosoft
 
               <AttendeePicker users={allUsers} label="Responsáveis pela reunião" />
 
-              <Button
-                variant="primary"
-                type="submit"
-                disabled={isPending}
-              >
-                {isPending ? "Agendando…" : "Agendar"}
-              </Button>
+              <FormFooter
+                pending={isPending}
+                pendingLabel="Agendando…"
+                submitLabel="Agendar"
+                onCancel={() => setOpen(false)}
+                erro={state?.error}
+              />
             </>
           )}
-          {state?.error && <p className="text-helper font-medium text-danger">{state.error}</p>}
         </form>
       )}
 

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { regua as salvarRegua } from "@/app/(app)/chamados/actions";
 import type { Regua } from "@/lib/chamados/regua";
+import { CampoForm } from "@/components/ui/CampoForm";
 
 const CAMPOS: { chave: keyof Regua; rotulo: string; dica: string }[] = [
   { chave: "primeiroLembrete", rotulo: "1º lembrete", dica: "dias úteis esperando quem pediu" },
@@ -51,10 +52,11 @@ export function ReguaDosChamados({ regua }: { regua: Regua }) {
       </div>
       <fieldset disabled={busy} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <legend className="sr-only">Lembretes e fechamento, em dias úteis</legend>
+        {/* No CampoForm (02/12/2026, melhoria-977): era um <label> à mão, com a ajuda em 11px. */}
         {CAMPOS.map((c) => (
-          <label key={c.chave} className="flex flex-col gap-1 text-label font-medium text-fg">
-            {c.rotulo}
+          <CampoForm key={c.chave} label={c.rotulo} htmlFor={`regua-${c.chave}`} helper={c.dica}>
             <Input
+              id={`regua-${c.chave}`}
               compact
               inputMode="numeric"
               suffix="dias"
@@ -63,12 +65,8 @@ export function ReguaDosChamados({ regua }: { regua: Regua }) {
                 setOk(false);
                 setValores((v) => ({ ...v, [c.chave]: e.target.value }));
               }}
-              aria-describedby={`regua-${c.chave}`}
             />
-            <span id={`regua-${c.chave}`} className="text-fs-1 font-normal text-fg-muted">
-              {c.dica}
-            </span>
-          </label>
+          </CampoForm>
         ))}
       </fieldset>
       <div className="flex items-center gap-3">

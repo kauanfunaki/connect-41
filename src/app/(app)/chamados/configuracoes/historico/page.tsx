@@ -75,7 +75,7 @@ export default async function HistoricoDosChamadosPage({ searchParams }: { searc
       <Breadcrumb items={[{ label: "Chamados", href: "/chamados" }, { label: "Configurações", href: "/chamados/configuracoes" }, { label: "Histórico do Hub" }]} />
       <PageHeader
         title="Histórico do Hub"
-        subtitle={total > 0 ? `${total} ${total === 1 ? "caso" : "casos"}` : undefined}
+        // Sem o total no subtítulo (02/12/2026, melhoria-977): as abas já trazem a contagem de cada situação.
         action={ligado ? <ImportarHistorico jaImportou={total > 0} /> : undefined}
       />
 

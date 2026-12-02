@@ -64,6 +64,14 @@ function MudarNoProcesso({ href }: { href: string | null }) {
   );
 }
 
+/**
+ * Uma linha da ficha de campos do cartão: nome à esquerda, valor à direita,
+ * como no ClickUp (05/11/2026). Fica fora do `CampoForm` de propósito
+ * (02/12/2026, melhoria-977): não é formulário, cada valor é um botão que abre
+ * o seu painel e grava sozinho, e o nome e o valor têm o mesmo tamanho (13px,
+ * `text-fs-3`) — a regra "rótulo não menor que o campo" vale. Os campos de
+ * dentro do painel das datas é que usam o `CampoForm`.
+ */
 function FieldRow({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
     // min-h-9: a linha tem a mesma altura com texto, selo ou botão do lado
@@ -544,6 +552,7 @@ function EstimatePopover({
               }
             }}
             placeholder="min"
+            aria-label="Estimativa em minutos"
             autoFocus
           />
           <Button

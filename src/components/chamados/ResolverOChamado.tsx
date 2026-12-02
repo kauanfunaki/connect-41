@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { categoriasClassificaveis } from "@/lib/chamados/catalogo";
 import { LIMITES_DO_ENCERRAMENTO } from "@/lib/chamados/encerramento";
-import { Campo, nomeDaCategoria, type CategoriaDaTela } from "./CamposDoChamado";
+import { CampoForm } from "@/components/ui/CampoForm";
+import { nomeDaCategoria, type CategoriaDaTela } from "./CamposDoChamado";
 import { CampoDeCategoria } from "./CampoDeCategoria";
 
 type Props = {
@@ -43,16 +44,16 @@ export function ResolverOChamado({ categoriaAtual, categorias, salvando, erro, o
       >
         <p className="text-ui text-fg-secondary">O chamado é encerrado e quem pediu é avisado, com a solução. Ele pode pedir reabertura depois.</p>
         <fieldset disabled={salvando} className="space-y-4">
-          <Campo label="A categoria está certa?" htmlFor={`${id}-categoria`}>
+          <CampoForm label="A categoria está certa?" htmlFor={`${id}-categoria`}>
             <CampoDeCategoria id={`${id}-categoria`} required categorias={categorias} escolhiveis={escolhiveis} value={categoryId} onChange={setCategoryId} />
-          </Campo>
+          </CampoForm>
           {!escolhiveis.some((c) => c.id === categoriaAtual) && (
             <p className="rounded-md bg-warning/10 p-3 text-ui text-warning-fg">
               O chamado está em &quot;{nomeDaCategoria(categorias, categoriaAtual)}&quot;: escolha a categoria certa para resolver.
             </p>
           )}
           {trocou && <p className="text-helper text-fg-muted">A categoria muda para {nomeDaCategoria(categorias, categoryId)}; a troca fica no histórico.</p>}
-          <Campo label="Solução" htmlFor={`${id}-solucao`}>
+          <CampoForm label="Solução" htmlFor={`${id}-solucao`}>
             <Textarea
               id={`${id}-solucao`}
               required
@@ -63,7 +64,7 @@ export function ResolverOChamado({ categoriaAtual, categorias, salvando, erro, o
               onChange={(e) => setSolucao(e.target.value)}
               placeholder="O que foi feito para resolver o pedido."
             />
-          </Campo>
+          </CampoForm>
         </fieldset>
         {erro && <p role="alert" className="rounded-md bg-danger/8 p-3 text-ui text-danger">{erro}</p>}
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">

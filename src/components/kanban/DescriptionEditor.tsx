@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import type { PipelineState } from "@/app/(app)/kanban/actions";
 import { Button } from "@/components/ui/Button";
+import { FormFooter } from "@/components/ui/FormFooter";
 
 type Props = {
   canAct: boolean;
@@ -75,16 +76,11 @@ export function DescriptionEditor({ canAct, description, action, embutido = fals
 
       {editing ? (
         <form ref={formRef} className="space-y-2">
-          {error && <p className="text-fs-2 text-danger">{error}</p>}
           <RichTextEditor name="description" defaultValue={description ?? ""} />
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="primary" size="sm" onClick={save} loading={isPending}>
-              Salvar
-            </Button>
-            <Button type="button" variant="secondary" size="sm" onClick={() => setEditing(false)} disabled={isPending}>
-              Cancelar
-            </Button>
-          </div>
+          {/* O rodapé padrão (02/12/2026, melhoria-977): Cancelar e Salvar à
+              direita, o principal por último, e o erro ao lado deles. O Salvar
+              estava à esquerda do Cancelar. */}
+          <FormFooter pending={isPending} size="sm" semDivisoria onSubmit={save} onCancel={() => setEditing(false)} erro={error ?? undefined} />
         </form>
       ) : description ? (
         <div

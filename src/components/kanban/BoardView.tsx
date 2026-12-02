@@ -159,12 +159,14 @@ export function BoardView({ pipelineId, basePath, visao, stages, items, concluid
         </p>
 
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {/* A caixa de busca do Connect, com o "limpar" próprio (15/10/2026). */}
+          {/* A caixa de busca do Connect, com o "limpar" próprio (15/10/2026).
+              Placeholder sem o "Buscar" (02/12/2026, melhoria-977): com 25
+              caracteres, era cortado nos 22 que cabem no w-56. */}
           <CampoDeBusca
             compact
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar título, descrição…"
+            placeholder="Título ou descrição"
             aria-label="Buscar atividade"
             className="w-56 max-w-full"
           />
