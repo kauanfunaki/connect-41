@@ -201,6 +201,13 @@ export async function criarPipeline(
   redirect(boardPath({ id }));
 }
 
+/** A descrição de quem cria: limpa, e o "<p></p>" do editor vazio conta como nada. */
+function descricaoDaCriacao(bruta: string | undefined): string | null {
+  if (!bruta) return null;
+  const limpa = sanitizeDocumentHtml(bruta);
+  return limpa.replace(/<[^>]+>/g, "").trim() ? limpa : null;
+}
+
 export async function criarItem(
   _prev: PipelineState,
   form: FormData
@@ -253,7 +260,9 @@ export async function criarItem(
         title,
         dueDate: dueDateRaw ? new Date(dueDateRaw) : null,
         priority: priorityRaw ? parseInt(priorityRaw) : 0,
-        description: descriptionRaw ? descriptionRaw : null,
+        // Limpa como a edição (`atualizarDescricao`): a tarefa aberta mostra a
+        // descrição como HTML (02/12/2026, bug-990 — gravava o que viesse).
+        description: descricaoDaCriacao(descriptionRaw),
         tags: tagIds.length > 0 ? { create: tagIds.map((tagId) => ({ tagId })) } : undefined,
         assignees: assigneeIds.length > 0 ? { create: assigneeIds.map((userId) => ({ userId })) } : undefined,
       },

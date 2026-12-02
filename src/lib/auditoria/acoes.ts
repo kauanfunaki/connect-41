@@ -702,6 +702,9 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "kanban.abertura_automatica": e("mudou a abertura automática de tarefas do setor"),
   // Lista ou Kanban para os quadros do setor (02/12/2026, melhoria-953).
   "kanban.visao_dos_quadros": e("mudou a visão dos quadros do setor"),
+  // Modelos de tarefa do setor, no modal "Nova tarefa" (02/12/2026, funcionalidade-954).
+  "kanban.modelo_de_tarefa.criar": c("salvou o modelo de tarefa"),
+  "kanban.modelo_de_tarefa.excluir": x("excluiu o modelo de tarefa"),
   "valora.parametros": e("mudou os parâmetros do Valora"),
   "valora.proposta.criar": c("criou uma proposta no Valora"),
   "valora.proposta.atualizar": e("editou uma proposta do Valora"),
@@ -1086,6 +1089,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   Pipeline: "tarefa",
   PipelineItem: "atividade",
   AberturaAutomatica: "abertura automática de tarefas",
+  ModeloDeTarefa: "modelo de tarefa",
   PortalApprovalLimit: "alçada de aprovação",
   PortalTelaBloqueada: "tela do portal",
   TenantEnviosConfig: "padrão dos envios",

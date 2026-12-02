@@ -19,6 +19,11 @@ type Props = {
   maxWidth?: string; // ex: "max-w-lg" — default abaixo
   /** Fundo desfocado em vez de só escurecido — para janelas de navegação, como a troca de setor. */
   desfocar?: boolean;
+  /**
+   * O nome da janela sem título visível — a "Nova tarefa", que abre com as
+   * abas no lugar do título (02/12/2026, funcionalidade-954).
+   */
+  "aria-label"?: string;
   children: React.ReactNode;
 };
 
@@ -32,7 +37,7 @@ type Props = {
 // na hidratação fica no lugar — `document` não existe lá — e muda no navegador.
 const semAssinatura = () => () => {};
 
-export function Modal({ open, onClose, title, aoLadoDoTitulo, maxWidth = "max-w-md", desfocar = false, children }: Props) {
+export function Modal({ open, onClose, title, aoLadoDoTitulo, maxWidth = "max-w-md", desfocar = false, "aria-label": ariaLabel, children }: Props) {
   const panelRef = useDialog(open, onClose);
   const titleId = useId();
   const noNavegador = useSyncExternalStore(semAssinatura, () => true, () => false);
@@ -51,7 +56,7 @@ export function Modal({ open, onClose, title, aoLadoDoTitulo, maxWidth = "max-w-
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
-        {...(title ? { "aria-labelledby": titleId } : { "aria-label": "Diálogo" })}
+        {...(title ? { "aria-labelledby": titleId } : { "aria-label": ariaLabel ?? "Diálogo" })}
         className={`c41-surgir relative w-full ${maxWidth} text-left bg-surface-elevated border border-border-strong rounded-lg shadow-lg max-h-[calc(100dvh-2rem)] overflow-y-auto`}
       >
         <div className="flex items-center justify-between gap-2 px-5 pt-5 pb-2">
