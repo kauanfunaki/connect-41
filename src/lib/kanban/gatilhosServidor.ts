@@ -27,6 +27,8 @@ import {
   STATUS_DO_CHAMADO_QUE_DISPARA,
   eventoDoGatilho,
   origemDoVencimento,
+  competenciaLegivel,
+  rotuloDoSped,
   tituloDaTarefaDaPessoa,
   tituloDaTarefaDaSolicitacao,
   tituloDaTarefaDeVencimento,
@@ -472,7 +474,44 @@ async function dispararCandidaturas(g: GatilhoAtivo): Promise<number> {
   });
 }
 
+// ── 6º grupo (02/12/2026): o Fiscal ──────────────────────────────────────────
+
+/**
+ * "SPED parou e precisa de alguém": a geração do SPED que o agente devolveu com
+ * aviso, depois de ligado o gatilho (pela última mudança da tarefa do robô). O
+ * aviso do agente vai na descrição.
+ */
+async function dispararSpedParado(g: GatilhoAtivo): Promise<number> {
+  return dispararNovos(g, "fiscal.sped_precisa_de_gente", async (desde, ja) => {
+    const prisma = getPrisma();
+    const tarefas = await prisma.robotTask.findMany({
+      where: { tenantId: g.tenantId, kind: "gerar_sped", status: "PRECISA_DE_GENTE", updatedAt: { gte: desde }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
+      orderBy: { updatedAt: "asc" },
+      take: LOTE_POR_GATILHO,
+      select: { id: true, companyId: true, reason: true },
+    });
+    if (tarefas.length === 0) return [];
+    const [geracoes, empresas] = await Promise.all([
+      prisma.spedFiscalGeneration.findMany({ where: { tenantId: g.tenantId, robotTaskId: { in: tarefas.map((t) => t.id) } }, select: { robotTaskId: true, competence: true, obligation: true } }),
+      prisma.company.findMany({ where: { tenantId: g.tenantId, id: { in: tarefas.flatMap((t) => (t.companyId ? [t.companyId] : [])) } }, select: { id: true, name: true, displayName: true } }),
+    ]);
+    const geracaoDa = new Map(geracoes.map((x) => [x.robotTaskId, x]));
+    const empresaDe = new Map(empresas.map((e) => [e.id, nomeExibicao(e)]));
+    return tarefas.map((t) => {
+      const geracao = geracaoDa.get(t.id);
+      const sped = rotuloDoSped(geracao?.obligation);
+      const oQue = geracao ? `${sped} ${competenciaLegivel(geracao.competence)}` : sped;
+      return {
+        id: t.id,
+        titulo: tituloDaTarefaDaPessoa(`${oQue} parou`, (t.companyId && empresaDe.get(t.companyId)) || "empresa não encontrada", null),
+        descricao: descricaoDaOrigem(`a geração do ${oQue} parou e precisa de alguém`, { href: "/sped-fiscal", rotulo: "Abrir o SPED Fiscal" }, t.reason ?? undefined),
+      };
+    });
+  });
+}
+
 const DISPARADORES: Record<string, (g: GatilhoAtivo) => Promise<number>> = {
+  "fiscal.sped_precisa_de_gente": dispararSpedParado,
   "recrutamento.vaga": dispararVagas,
   "recrutamento.candidatura": dispararCandidaturas,
   "dp.rescisao": dispararRescisoes,

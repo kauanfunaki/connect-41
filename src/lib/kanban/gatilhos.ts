@@ -95,6 +95,15 @@ export const EVENTOS_DOS_GATILHOS = [
     exemplo: "Ex.: alguém se candidatou pelo portal de vagas",
     origemTipo: "Candidatura",
   },
+  // O 6º grupo (02/12/2026): o Fiscal. A geração do SPED pelo agente que para e
+  // pede alguém (o "Precisa de alguém" da fila do robô).
+  {
+    codigo: "fiscal.sped_precisa_de_gente",
+    modulo: "Fiscal",
+    rotulo: "SPED parou e precisa de alguém",
+    exemplo: "Ex.: a geração da EFD ICMS/IPI de uma empresa parou com um aviso do agente",
+    origemTipo: "RobotTask",
+  },
 ] as const satisfies readonly EventoDoGatilho[];
 
 export type CodigoDoEvento = (typeof EVENTOS_DOS_GATILHOS)[number]["codigo"];
@@ -157,6 +166,19 @@ export function trechoDoPedido(texto: string, limite = 400): string {
 export function tituloDaTarefaDaPessoa(oQue: string, pessoa: string, empresa: string | null): string {
   const t = `${oQue.trim()} — ${pessoa.trim()}${empresa?.trim() ? ` · ${empresa.trim()}` : ""}`;
   return t.length > 200 ? `${t.slice(0, 199)}…` : t;
+}
+
+/** O nome do SPED para gente ler, pela obrigação gravada na geração. */
+export function rotuloDoSped(obrigacao: string | null | undefined): string {
+  if (obrigacao === "icms_ipi") return "EFD ICMS/IPI";
+  if (obrigacao === "contribuicoes") return "EFD Contribuições";
+  return "SPED";
+}
+
+/** "2026-11" → "11/2026". */
+export function competenciaLegivel(competencia: string): string {
+  const [ano, mes] = competencia.split("-");
+  return mes && ano ? `${mes}/${ano}` : competencia;
 }
 
 /** Quantas origens uma passada trata por gatilho — o resto fica para a próxima. */
