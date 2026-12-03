@@ -6,6 +6,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { useToast } from "@/components/ui/Toast";
 import { CAMPOS_DA_CORRECAO, ROTULO_DO_CAMPO } from "@/lib/revisao-contabil/regras-da-tela";
 import { corrigirLeituraAction } from "@/app/(app)/revisao-contabil/actions";
@@ -68,19 +69,8 @@ export function CorrigirLinha({ fechamentoId, documentoId, linha, conta, lido, c
               </CampoForm>
             ))}
           </div>
-          {erro && (
-            <p role="alert" className="text-helper text-danger">
-              {erro}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={() => setAberto(false)} disabled={pendente}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={pendente} disabled={pendente}>
-              Salvar correção
-            </Button>
-          </div>
+          {/* O rodapé padrão (02/12/2026, melhoria-977). */}
+          <FormFooter pending={pendente} submitLabel="Salvar correção" onCancel={() => setAberto(false)} erro={erro ?? undefined} />
         </form>
       </Modal>
     </>

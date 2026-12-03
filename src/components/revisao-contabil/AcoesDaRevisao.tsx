@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { CampoForm } from "@/components/ui/CampoForm";
 import { Switch } from "@/components/ui/Switch";
 import { ConfirmActionButton } from "@/components/ui/ConfirmActionButton";
 import { useToast } from "@/components/ui/Toast";
@@ -135,10 +136,11 @@ export function Tolerancia({ fechamentoId, centavos, podeAgir }: { fechamentoId:
         });
       }}
     >
-      <label htmlFor={id} className="flex flex-col gap-1 text-helper text-fg-secondary">
-        Tolerância das conferências
+      {/* Rótulo do CampoForm (02/12/2026, melhoria-977): era um <label> à mão
+          em 12px, menor que o valor do campo. */}
+      <CampoForm label="Tolerância das conferências" htmlFor={id}>
         <Input id={id} name="tolerancia" prefix="R$" inputMode="decimal" defaultValue={reais} className="w-32" disabled={!podeAgir} compact />
-      </label>
+      </CampoForm>
       {podeAgir && (
         <Button type="submit" variant="secondary" size="sm" loading={pendente} disabled={pendente}>
           Salvar

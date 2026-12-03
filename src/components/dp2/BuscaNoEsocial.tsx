@@ -8,6 +8,7 @@ import { Selo } from "@/components/ui/Selo";
 import { Textarea } from "@/components/ui/Textarea";
 import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
+import { CampoForm } from "@/components/ui/CampoForm";
 import { TD, TH, TR, TABELA } from "@/components/dp2/Secao";
 import { formatCpf } from "@/lib/format";
 import { baixarEventos, certificadoDaEmpresa, consultarTrabalhador, statusDoAssinador, type CertificadoNoWindows } from "@/lib/dp2/esocial/assinador";
@@ -198,10 +199,9 @@ export function BuscaNoEsocial({ companyId, cnpj, onArquivos, ocupado }: { compa
           .
         </Aviso>
       ) : (
-        <div className="flex flex-col gap-1">
-          <label htmlFor="certificadoDaBusca" className="text-fs-2 font-medium text-fg">
-            Certificado
-          </label>
+        // Rótulos do CampoForm (02/12/2026, melhoria-977): eram <label> à mão em
+        // 12px, menores que o texto do campo.
+        <CampoForm label="Certificado" htmlFor="certificadoDaBusca">
           <Select id="certificadoDaBusca" value={thumbprint} onChange={(e) => setThumbprint(e.target.value)}>
             {certs.map((c) => (
               <option key={c.thumbprint} value={c.thumbprint}>
@@ -211,14 +211,13 @@ export function BuscaNoEsocial({ companyId, cnpj, onArquivos, ocupado }: { compa
               </option>
             ))}
           </Select>
-        </div>
+        </CampoForm>
       )}
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="listaDeCpfs" className="text-fs-2 font-medium text-fg">
-          CPF e admissão, um por linha
-        </label>
-        <Textarea id="listaDeCpfs" rows={3} value={lista} onChange={(e) => setLista(e.target.value)} placeholder={"529.982.247-25;03/02/2025\n153.509.460-56;10/06/2019"} className="font-mono text-fs-2" />
+      <div className="flex flex-col gap-2">
+        <CampoForm label="CPF e admissão, um por linha" htmlFor="listaDeCpfs">
+          <Textarea id="listaDeCpfs" rows={3} value={lista} onChange={(e) => setLista(e.target.value)} placeholder={"529.982.247-25;03/02/2025\n153.509.460-56;10/06/2019"} className="font-mono text-fs-2" />
+        </CampoForm>
         <div>
           <Button variant="secondary" size="sm" onClick={preparar} disabled={!lista.trim() || ocupado || Boolean(andamento)}>
             {busca ? "Juntar à lista" : "Montar a lista"}

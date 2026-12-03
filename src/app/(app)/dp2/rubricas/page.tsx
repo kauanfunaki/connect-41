@@ -145,7 +145,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
                     <Checkbox id="incideFgts" name="incideFgts" label="Incide FGTS" defaultChecked={aberta?.incideFgts ?? true} />
                     <Checkbox id="incideIrrf" name="incideIrrf" label="Incide IRRF" defaultChecked={aberta?.incideIrrf ?? true} />
                     <fieldset className="flex flex-col gap-2">
-                      <legend className="text-fs-2 text-fg-muted mb-1">Entra na média de</legend>
+                      <legend className="mb-1 text-label font-medium text-fg">Entra na média de</legend>
                       <Checkbox id="mediaFerias" name="mediaFerias" label="Férias" defaultChecked={aberta?.mediaFerias ?? false} />
                       <Checkbox id="mediaDecimo" name="mediaDecimo" label="13º salário" defaultChecked={aberta?.mediaDecimo ?? false} />
                       <Checkbox id="mediaRescisao" name="mediaRescisao" label="Rescisão (aviso prévio e verbas)" defaultChecked={aberta?.mediaRescisao ?? false} />
