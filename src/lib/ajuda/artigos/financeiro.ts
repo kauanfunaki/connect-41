@@ -478,7 +478,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Encontrar, editar ou inativar um cadastro",
         passos: [
-          "Use as abas “Fornecedores” (os cadastros com contas a pagar), “Sacados” (com contas a receber) ou “Todos”. A mesma ficha aparece nas duas primeiras quando tem contas a pagar e a receber; cadastro ainda sem conta fica só em “Todos”.",
+          "Na aba “Fornecedores e sacados”, clique em “Filtros” e escolha o “Papel”: “Fornecedores” (os cadastros com contas a pagar, o padrão), “Sacados” (com contas a receber) ou “Todos”. A mesma ficha aparece nos dois primeiros quando tem contas a pagar e a receber; cadastro ainda sem conta fica só em “Todos”.",
           "Digite em “Buscar por nome ou documento…” e tecle Enter.",
           "Clique em “Editar” na linha do cadastro.",
           "Altere os dados ou mude a “Situação” para “Inativo” e clique em “Salvar”.",
@@ -928,7 +928,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         titulo: "Ver o DRE de um mês",
         passos: [
           "Em “Empresa”, no topo da tela, escolha a empresa. A tela troca sozinha e, da próxima vez, já abre na última empresa que você abriu — ou, trabalhando numa empresa por vez, nela.",
-          "Em “Por mês”, ao lado dos filtros, o DRE abre no mês mais recente com movimento.",
+          "Com o “Período” em “Por mês” (o padrão, em “Filtros”), o DRE abre no mês mais recente com movimento.",
           "Para ver outro mês, clique em “Filtros” e escolha o “Mês”.",
           "Confira, abaixo do relatório, quantos lançamentos entraram e se algum valor não fechou.",
         ],
@@ -936,7 +936,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Ver o ano inteiro",
         passos: [
-          "Clique em “Ano inteiro”, ao lado dos filtros.",
+          "Clique em “Filtros” e, em “Período”, escolha “Ano inteiro”.",
           "Para trocar o ano, clique em “Filtros” e escolha o “Ano”.",
           "Compare os doze meses lado a lado. A coluna “Média” divide pelos meses com movimento, não por doze.",
         ],
@@ -1009,7 +1009,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         titulo: "Ver o resultado do período",
         passos: [
           "Escolha a empresa em “Empresa” (a tela troca sozinha); depois o mês, e clique em “Aplicar”.",
-          "Ao lado do mês, escolha o período: “Mês”, “Acumulado no ano” ou “Últimos 12 meses”.",
+          "Em “Filtros”, escolha o “Período”: “Mês” (o padrão), “Acumulado no ano” ou “Últimos 12 meses”.",
           "Leia os cartões do topo: “Receita bruta”, “Margem de contribuição”, “Resultado operacional (EBITDA)” e “Resultado do período”.",
           "No modelo padrão, para tirar os impostos sobre a receita do resultado, clique em “Impostos fora do resultado”, ao lado dos filtros. “Impostos no EBITDA” é o padrão.",
           "Confira os avisos em amarelo, como lançamentos ainda a conferir que entram no resultado.",

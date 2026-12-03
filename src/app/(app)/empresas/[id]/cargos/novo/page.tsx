@@ -42,7 +42,6 @@ export default async function NovoCargoPage({
     <PageContainer>
       <Breadcrumb
         items={[
-          { label: "Cadastros", href: "/empresas" },
           { label: "Empresas", href: "/empresas" },
           { label: company.name, href: `${fichaDaEmpresa}?tab=operations`, truncate: true },
           { label: "Cargos", href: `${fichaDaEmpresa}/cargos` },

@@ -49,7 +49,6 @@ export default async function EmpresaRescisaoConfigPage({ params }: { params: Pr
           outro espaçamento). */}
       <Breadcrumb
         items={[
-          { label: "Cadastros", href: "/empresas" },
           { label: "Empresas", href: "/empresas" },
           { label: company.name, href: `${fichaDaEmpresa}?tab=operations`, truncate: true },
           { label: "Cálculo de rescisão" },

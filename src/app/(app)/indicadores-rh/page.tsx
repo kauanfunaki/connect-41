@@ -5,7 +5,7 @@ import { getTenantModuleStates } from "@/lib/modules";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { FaixaDeTotais, type ItemDeTotal } from "@/components/ui/FaixaDeTotais";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { carregarIndicadoresRH, MESES_DO_HISTORICO, type IndicadoresRH } from "@/lib/indicadoresRH";
 import { mesPorExtenso, periodoDosMeses, rotuloDoMes } from "@/lib/indicadoresRHMensal";
 import { AVISO_DAS_FERIAS_DIAS } from "@/lib/home/paineis";
@@ -177,19 +177,24 @@ export default async function IndicadoresRhPage({ searchParams }: { searchParams
         <FaixaDeTotais itens={quatroNumeros(d, hrefs)} className="" rotulosInteiros />
       </section>
 
-      {/* O período vale para os três gráficos mês a mês; o funil é sempre do trimestre. */}
+      {/* O período vale para os três gráficos mês a mês; o funil é sempre do
+          trimestre. Era uma fileira de dois botões (02/12/2026, MEL-976,
+          decisão 56): período é filtro. Segue em ?meses=12; sem ele, 6 meses. */}
       <div className="mt-8 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <FiltrosDaTela
+          campos={[
+            {
+              chave: "meses",
+              rotulo: "Período dos gráficos",
+              vazioLabel: "6 meses",
+              sempreVisivel: true,
+              opcoes: [{ value: "12", label: "12 meses" }],
+            },
+          ]}
+        />
         <p className="text-fs-3 text-fg-secondary">
           Gráficos de <span className="font-medium text-fg">{periodoDosMeses(quadro.map((m) => m.mes))}</span>
         </p>
-        <SegmentedControl
-          label="Período dos gráficos"
-          active={String(janela)}
-          items={[
-            { key: "6", label: "6 meses", href: "/indicadores-rh" },
-            { key: "12", label: "12 meses", href: "/indicadores-rh?meses=12" },
-          ]}
-        />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">

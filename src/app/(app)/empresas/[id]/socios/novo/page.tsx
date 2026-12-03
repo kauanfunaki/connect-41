@@ -49,7 +49,6 @@ export default async function NovoSocioPage({ params }: { params: Promise<{ id: 
     <PageContainer>
       <Breadcrumb
         items={[
-          { label: "Cadastros", href: "/empresas" },
           { label: "Empresas", href: "/empresas" },
           { label: company.name, href: `${fichaDaEmpresa}?tab=operations`, truncate: true },
           { label: "Sócios", href: `${fichaDaEmpresa}/socios` },

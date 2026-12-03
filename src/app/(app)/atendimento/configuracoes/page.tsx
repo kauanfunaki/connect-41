@@ -42,9 +42,9 @@ export default async function ConfiguracoesDoAtendimentoPage({ searchParams }: {
     { chave: "geral", rotulo: "Geral", href: href("geral"), icone: <Settings2 size={14} /> },
     { chave: "horario", rotulo: "Horário", href: href("horario"), icone: <CalendarClock size={14} /> },
     { chave: "equipe", rotulo: "Equipe", href: href("equipe"), icone: <Users size={14} /> },
-    { chave: "desfechos", rotulo: "Desfechos", href: href("desfechos"), icone: <CircleCheckBig size={14} />, contagem: desfechos.length },
-    { chave: "mensagens", rotulo: "Mensagens padrão", href: href("mensagens"), icone: <MessagesSquare size={14} />, contagem: mensagens.length },
-    { chave: "modelos", rotulo: "Modelos da Meta", href: href("modelos"), icone: <FileText size={14} />, contagem: modelos.length },
+    { chave: "desfechos", rotulo: "Desfechos", href: href("desfechos"), icone: <CircleCheckBig size={14} /> },
+    { chave: "mensagens", rotulo: "Mensagens padrão", href: href("mensagens"), icone: <MessagesSquare size={14} /> },
+    { chave: "modelos", rotulo: "Modelos da Meta", href: href("modelos"), icone: <FileText size={14} /> },
   ];
 
   return (

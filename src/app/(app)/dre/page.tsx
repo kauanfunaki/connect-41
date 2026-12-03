@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { AlertTriangle, FilePen, FileText, CalendarDays, CalendarRange } from "lucide-react";
+import { AlertTriangle, FilePen, FileText } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canActOnSector, type AuthContext } from "@/lib/auth/context";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EscolhaAEmpresa, FiltroDaEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
-import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
+import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
 import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -256,17 +255,20 @@ export default async function DrePage({
             competencia: null,
           })}
           <FiltroDaEmpresa className="" foco={foco} />
-          {/* "Visão", Por mês | Ano inteiro e o ano no "Filtros", numa fileira
-              só — sem outra fileira de abas embaixo das de cima. */}
+          {/* "Visão" e, no "Filtros", o período (Por mês | Ano inteiro) e o
+              ano, numa fileira só — sem outra fileira de abas embaixo das de
+              cima. */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
             <ControleDaVisao
               ativa="equipe"
               equipe={`/dre?empresa=${companyId}&visao=ano&ano=${anoEscolhido}${sufixoDosImpostos(opcoes)}`}
               cliente={hrefDaVisaoDoCliente("caixa", companyId, { ano: String(anoEscolhido) })}
             />
-            <SeletorDaVisao companyId={companyId} ativa="ano" ano={anoEscolhido} sufixo={sufixoDosImpostos(opcoes)} />
             <FiltrosDaTela
-              campos={[{ chave: "ano", rotulo: "Ano", vazioLabel: `Mais recente (${anos[0] ?? anoEscolhido})`, sempreVisivel: true, opcoes: anos.map((a) => ({ value: String(a), label: String(a) })) }]}
+              campos={[
+                CAMPO_DO_PERIODO,
+                { chave: "ano", rotulo: "Ano", vazioLabel: `Mais recente (${anos[0] ?? anoEscolhido})`, sempreVisivel: true, opcoes: anos.map((a) => ({ value: String(a), label: String(a) })) },
+              ]}
             />
           </div>
           <RascunhoDoAno companyId={companyId} ano={anoEscolhido} meses={comRascunho} />
@@ -382,9 +384,9 @@ export default async function DrePage({
             equipe={`/dre?empresa=${companyId}${mes ? `&mes=${mes}` : ""}${sufixoDosImpostos(opcoes)}`}
             cliente={hrefDaVisaoDoCliente("caixa", companyId, { mes: competencia })}
           />
-          <SeletorDaVisao companyId={companyId} ativa="mes" ano={escolhido.ano} sufixo={sufixoDosImpostos(opcoes)} />
           <FiltrosDaTela
             campos={[
+              CAMPO_DO_PERIODO,
               {
                 chave: "mes",
                 rotulo: "Mês",
@@ -527,22 +529,19 @@ function RascunhoDoAno({ companyId, ano, meses }: { companyId: string; ano: numb
 /**
  * "Por mês" e "Ano inteiro" trocam o período do relatório. Eram abas embaixo
  * da fileira dos filtros; com as quatro DREs em abas no alto (05/11/2026,
- * escolha 5A do Kauan), viram um seletor na fileira, ao lado do mês. Não
- * confundir com "Visão: Equipe | Cliente" (`ControleDaVisao`), que vem antes
- * dele na mesma fileira.
+ * escolha 5A do Kauan), viraram um seletor de dois botões na fileira. Desde
+ * 02/12/2026 (MEL-976, decisão 56) são o primeiro campo do "Filtros", junto do
+ * mês ou do ano: período é filtro, não fileira de botões. Segue em
+ * `?visao=ano`; sem ele, por mês. Não confundir com "Visão: Equipe | Cliente"
+ * (`ControleDaVisao`), que vem antes na mesma fileira.
  */
-function SeletorDaVisao({ companyId, ativa, ano, sufixo }: { companyId: string; ativa: "mes" | "ano"; ano: number; sufixo: string }) {
-  return (
-    <SegmentedControl
-      label="Período do relatório"
-      active={ativa}
-      items={[
-        { key: "mes", label: "Por mês", href: `/dre?empresa=${companyId}${sufixo}`, icon: <CalendarDays size={14} aria-hidden /> },
-        { key: "ano", label: "Ano inteiro", href: `/dre?empresa=${companyId}&visao=ano&ano=${ano}${sufixo}`, icon: <CalendarRange size={14} aria-hidden /> },
-      ]}
-    />
-  );
-}
+const CAMPO_DO_PERIODO: CampoDeFiltro = {
+  chave: "visao",
+  rotulo: "Período",
+  vazioLabel: "Por mês",
+  sempreVisivel: true,
+  opcoes: [{ value: "ano", label: "Ano inteiro" }],
+};
 
 type LinksDasContas = { pagamento: string | null; recebimento: string | null };
 

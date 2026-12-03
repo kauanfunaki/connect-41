@@ -20,8 +20,9 @@ type Props = {
 export function CompanyPeopleSection({ companyId, people }: Props) {
   return (
     <Card className="p-5">
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <h2 className="text-section font-semibold text-fg">Pessoas vinculadas</h2>
+      {/* Sem o título "Pessoas vinculadas" (02/12/2026, MEL-976): repetia a
+          aba "Pessoas", logo acima. Fica a ação, no canto. */}
+      <div className="flex items-center justify-end gap-3 mb-3">
         {/* Era link de texto (30/09): ação de cabeçalho de seção é botão. */}
         <Button href={`/colaboradores-clientes?empresa=${companyId}`} variant="secondary" size="xs">
           Ver todas <ArrowRight size={14} />

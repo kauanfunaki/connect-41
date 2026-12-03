@@ -924,7 +924,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Entre no setor e abra “Indicadores de RH” na barra lateral.",
           "No topo ficam “Headcount”, “Turnover (12 meses)”, “Absenteísmo (30 dias)” e “Vagas abertas”. Leia a linha abaixo do número: ela diz o que ele conta.",
           "Embaixo, quatro gráficos: “Headcount, admissões e desligamentos”, as férias vencidas e a vencer no fim de cada mês, as “Horas extras por mês” e o “Funil do trimestre”.",
-          "Escolha “6 meses” ou “12 meses” acima dos gráficos para mudar o período. O funil é sempre do mês atual e dos dois anteriores.",
+          "Para mudar o período dos gráficos, clique em “Filtros”, acima deles, e escolha “6 meses” ou “12 meses”. O funil é sempre do mês atual e dos dois anteriores.",
           "Passe o mouse sobre um mês para ver os números dele. Clique em “Abrir” no gráfico para ir à tela de onde os números saem.",
         ],
       },
@@ -1312,7 +1312,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como acompanhar",
         passos: [
-          "Troque a visão entre “Lista”, “Kanban”, “Histórico” e “Entregas”.",
+          "Na aba “Itens”, troque a “Visão” entre “Lista” e “Kanban”, na barra da lista. Os fechados ficam na aba “Histórico”.",
           "Use a busca e os filtros para achar um item por título, situação, tipo, prioridade, sistema, responsável ou prazo.",
           "Para concluir, mude a situação e informe, se houver, o PR e o commit da mudança.",
           "Clique em “Resumo” para ver o que a equipe concluiu, tem em andamento e planejou no período, e copiar o texto.",

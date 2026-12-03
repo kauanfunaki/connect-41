@@ -631,6 +631,40 @@ Societário (até 12/10 — `/processos`, `/licencas`, `/exigencias`,
 DP, Recrutamento, Fiscal, Gestão e as telas comuns (Empresas, Pessoas e Clientes
 já têm o "Filtros"; falta o funil nas colunas e o centralizado).
 
+### Abas de navegação, abas de fila e filtro (02/12/2026, MEL-976, decisão 56)
+
+A regra de cima ("aba troca a tela") ganhou as três peças que a varredura de
+02/12 achou misturadas. Um desenho só para toda aba — o `desenhoDaAba`: ícone
+de 20px em cima do rótulo, barra embaixo da ativa, sobre a linha que atravessa a
+página. Por link é o `AbasDeLink`; com os painéis já na tela, o `Tabs`.
+
+| O que é | Como se reconhece | Peça | Contador na aba |
+|---|---|---|---|
+| **Aba de navegação** | Cada aba é outra tela ou outro painel: outros dados, outras colunas, outras ações. | `AbasDeLink` / `Tabs` | **Não.** A contagem da lista mora na barra do casco (`CascoDaTabela`), não na aba. |
+| **Aba de fila** | A situação de uma fila de trabalho — o que espera alguém. O número é a informação: quantos esperam em cada etapa. | `AbasDeLink` / `Tabs` com `contagem` | **Sim** — é a única que tem. |
+| **Filtro** | A mesma lista (ou os mesmos números) com outro recorte: papel, situação, período, competência, mês, ano. | `FiltrosDaTela` (botão "Filtros"); período, mês e ano com `sempreVisivel`, para a tela dizer de quando é | — |
+| **Seletor de visão** | Os mesmos itens, com os mesmos filtros, desenhados de outro jeito: Lista × Kanban. | `SegmentedControl` neutro, na barra da lista | — |
+
+**Abas de fila — a exceção documentada:** Chamados, Transferências,
+Solicitações (com Aprovações e Pendências, `AbasDoAtendimento`), Exigências
+(`AbasDePrazos`), as Inconsistências abertas da Revisão contábil e a caixa de
+notificações (as não lidas, na central e no sino). Fora delas, aba sem número.
+
+**Período nunca em fileira de botões**: "Últimos 7/30/90 dias" (Métricas do
+Atendimento), Dia/Semana/Mês/Ano (Resumo do Controle interno), 6/12 meses
+(Indicadores de RH), Por mês/Ano inteiro (DRE de caixa) e Mês/Acumulado/12
+meses (DRE econômica) são o campo "Período" do "Filtros", no mesmo parâmetro da
+URL de antes — o link antigo continua abrindo no mesmo recorte. O valor padrão
+não vai na URL (sem `?periodo=` é a semana), senão a etiqueta aparece como filtro
+ligado.
+
+**O painel da aba não repete o nome da aba**: sem "Pessoas vinculadas" embaixo da
+aba Pessoas, sem "Documentos" embaixo da aba Documentos. Título só quando a aba
+tem mais de um bloco e é preciso dizer qual é qual.
+
+**Trilha**: o grupo do menu não é nível da trilha — "Cadastros › Empresas" levava
+duas vezes a /empresas; fica "Empresas › Fulana".
+
 ---
 
 ## Polimento do Perímetro — onda 1 (30/09)

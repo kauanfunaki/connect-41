@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Iniciais } from "@/components/conversas/caixa/Caixa";
 import { NavegacaoPorTeclado } from "@/components/conversas/caixa/Interativos";
 import { Button } from "@/components/ui/Button";
+import { classeDaAba, classeDaFileira, ConteudoDaAba, MarcaDaAbaAtiva } from "@/components/ui/desenhoDaAba";
 import { Selo } from "@/components/ui/Selo";
 import { Textarea } from "@/components/ui/Textarea";
 import { Aviso } from "@/components/ui/Aviso";
@@ -28,6 +29,12 @@ const dia = (iso: string) => formatInstantDate(new Date(iso), { day: "2-digit", 
 const quando = (iso: string) => `${dia(iso).slice(0, 5)} ${hora(iso)}`;
 
 type Abertura = null | "encaminhar" | "contato" | "encerrar" | "transferir" | "tirar" | "caminho";
+
+/** As duas abas da caixa de escrever. */
+const MODOS = [
+  { chave: "cliente", rotulo: "Responder ao cliente", icone: <Send /> },
+  { chave: "nota", rotulo: "Nota interna", icone: <Lock /> },
+] as const;
 
 /** O arquivo vai ao cliente: precisa ter assumido, a janela de 24 h aberta e o envio de arquivo ligado. */
 const podeMandarArquivo = (d: DetalheDoAtendimento) => d.pode.responder && d.janela.ok && d.enviaArquivo && d.ciclo.situacao !== "ENCERRADO";
@@ -414,6 +421,16 @@ function Escrever({ d, arquivo, aoMudarArquivo: setArquivo, aoAssumir, ocupado }
   const [modoEscolhido, setModo] = useState<"cliente" | "nota">("cliente");
   // O arquivo (arrastado ou escolhido) só vai ao cliente: com ele, a aba é a da resposta.
   const modo = podeCliente ? (arquivo ? "cliente" : modoEscolhido) : "nota";
+  // ←/→ trocam de aba, como no `Tabs` (o padrão de abas do ARIA); a
+  // desabilitada fica de fora.
+  function andarNasAbas(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const outra = modo === "cliente" ? "nota" : "cliente";
+    if (outra === "cliente" && !podeCliente) return;
+    e.preventDefault();
+    setModo(outra);
+    e.currentTarget.querySelector<HTMLElement>(`[data-modo="${outra}"]`)?.focus();
+  }
   const [texto, setTexto] = useState("");
   const campoDoArquivo = useRef<HTMLInputElement>(null);
   // A prévia da imagem, enquanto o arquivo espera para sair.
@@ -485,26 +502,31 @@ function Escrever({ d, arquivo, aoMudarArquivo: setArquivo, aoAssumir, ocupado }
 
   return (
     <div className="shrink-0 border-t border-border bg-surface">
-      <div role="tablist" aria-label="Tipo de mensagem" className="flex gap-1 px-3 pt-2">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={modo === "cliente"}
-          disabled={!podeCliente}
-          onClick={() => setModo("cliente")}
-          className={`h-8 px-3 text-ui border-b-2 ${modo === "cliente" ? "border-brand font-semibold text-fg" : "border-transparent text-fg-secondary"} disabled:opacity-50`}
-        >
-          Responder ao cliente
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={modo === "nota"}
-          onClick={() => setModo("nota")}
-          className={`h-8 px-3 text-ui border-b-2 inline-flex items-center gap-1.5 ${modo === "nota" ? "border-warning font-semibold text-fg" : "border-transparent text-fg-secondary"}`}
-        >
-          <Lock size={13} aria-hidden /> Nota interna
-        </button>
+      {/* As abas no desenho do app (02/12/2026, MEL-976): eram texto com
+          sublinhado, outro desenho. Montadas com as peças do `desenhoDaAba`, e
+          não com o `Tabs`, porque "Responder ao cliente" fica desabilitada
+          enquanto a pessoa não assume — e o `Tabs` não tem aba desabilitada. */}
+      <div role="tablist" aria-label="Tipo de mensagem" onKeyDown={andarNasAbas} className={`${classeDaFileira} px-3`}>
+        {MODOS.map((m) => {
+          const ativa = modo === m.chave;
+          const desabilitada = m.chave === "cliente" && !podeCliente;
+          return (
+            <button
+              key={m.chave}
+              data-modo={m.chave}
+              type="button"
+              role="tab"
+              aria-selected={ativa}
+              tabIndex={ativa ? 0 : -1}
+              disabled={desabilitada}
+              onClick={() => setModo(m.chave)}
+              className={`${classeDaAba(ativa)} disabled:opacity-[var(--c41-disabled-op)] disabled:cursor-not-allowed disabled:hover:bg-transparent`}
+            >
+              <ConteudoDaAba icone={m.icone} rotulo={m.rotulo} />
+              {ativa && <MarcaDaAbaAtiva />}
+            </button>
+          );
+        })}
       </div>
       <div className="px-4 pb-3 pt-2 flex flex-col gap-2">
         {modo === "cliente" ? (

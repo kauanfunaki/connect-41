@@ -53,7 +53,6 @@ export function ModulosDoSetor({
               chave: g.grupo,
               rotulo: g.grupo,
               icone: <Icone nome={ICONE_DO_GRUPO[g.grupo]} />,
-              contagem: g.itens.length,
               href: `/setor/${code}/grupo/${slugDoGrupo(g.grupo)}`,
             })),
           ]}

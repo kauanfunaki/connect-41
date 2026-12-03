@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { Archive, Bell, EyeOff, SlidersHorizontal } from "lucide-react";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { Button } from "@/components/ui/Button";
-import { Contador } from "@/components/ui/Contador";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { CartaoDeNotificacao, IconeDaNotificacao } from "@/components/notificacoes/CartaoDeNotificacao";
-import { AbasDasNotificacoes } from "@/components/notificacoes/AbasDasNotificacoes";
+import { CartaoDeNotificacao } from "@/components/notificacoes/CartaoDeNotificacao";
+import { ICONE_DA_ABA } from "@/components/notificacoes/AbasDasNotificacoes";
+import { Tabs } from "@/components/ui/Tabs";
 import { PreferenciasDasNotificacoes } from "@/components/notificacoes/PreferenciasDasAbas";
 import { PageHeader } from "@/components/ui/PageHeader";
 import {
@@ -21,7 +21,7 @@ import {
   marcarTodasLidas,
   removerNotificacoes,
 } from "@/app/(app)/notificacoes/actions";
-import { ABAS, type AbaOuTodas, type IconeDaNotificacao as Icone, type Tom } from "@/lib/notificacoes/catalogo";
+import { ABAS, type AbaOuTodas } from "@/lib/notificacoes/catalogo";
 import type { FiltrosDasNotificacoes, NotificacaoNaTela } from "@/lib/notificacoes/consultas";
 import { chaveDoDia, grupoDoDia, hora } from "@/lib/notificacoes/tempo";
 
@@ -33,17 +33,12 @@ import { chaveDoDia, grupoDoDia, hora } from "@/lib/notificacoes/tempo";
 // Segunda leva (05/10/2026): a caixa das arquivadas (?arquivadas=1), "Arquivar
 // as lidas" e o que cada aba mostra — com o aviso de quantos tipos estão
 // ocultos, para nada sumir sem a pessoa saber.
+//
+// Desde 02/12/2026 (MEL-976) as abas são a fileira de abas do app, em cima, e
+// a busca foi para o cabeçalho da lista.
 
 type Filtros = Pick<FiltrosDasNotificacoes, "aba" | "status" | "q"> & { arquivadas: boolean };
 type Contagens = Record<AbaOuTodas, number>;
-
-const ICONE_DA_ABA: Record<AbaOuTodas, { icone: Icone; tom: Tom }> = {
-  todas: { icone: "sino", tom: "brand" },
-  para_mim: { icone: "mencao", tom: "brand" },
-  clientes: { icone: "mensagem", tom: "info" },
-  alertas: { icone: "prazo", tom: "warning" },
-};
-const ICONE_DAS_ARQUIVADAS: { icone: Icone; tom: Tom } = { icone: "arquivo", tom: "neutral" };
 
 function urlDe(f: Filtros): string {
   const p = new URLSearchParams();
@@ -86,9 +81,6 @@ export function CentralDeNotificacoes({
 
   const irPara = (parcial: Partial<Filtros>) => router.replace(urlDe({ ...filtros, ...parcial }), { scroll: false });
   const aba = ABAS.find((a) => a.chave === filtros.aba) ?? ABAS[0];
-  const cabecalho = filtros.arquivadas
-    ? { rotulo: "Arquivadas", descricao: "O que você arquivou, de todas as abas. Desarquive para voltar às abas.", ...ICONE_DAS_ARQUIVADAS }
-    : { rotulo: aba.rotulo, descricao: aba.descricao, ...ICONE_DA_ABA[filtros.aba] };
 
   async function carregarMais() {
     if (!cursor) return;
@@ -177,88 +169,52 @@ export function CentralDeNotificacoes({
         </Button>
       }
     />
-    <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-6 items-start">
-      {/* ── Esquerda: busca e abas ── */}
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-4">
-        <form
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            // Do formulário: no "limpar", o envio vem antes do estado mudar.
-            irPara({ q: String(new FormData(e.currentTarget).get("q") ?? "") });
-          }}
-        >
-          {/* A caixa de busca do Connect, com o "limpar" próprio (15/10/2026).
-              Compacta como as outras buscas de barra (02/12/2026): em 16px a
-              letra destoava do resto da tela. */}
-          <CampoDeBusca
-            compact
-            name="q"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            enviarAoLimpar={Boolean(filtros.q)}
-            placeholder="Buscar nas notificações…"
-            aria-label="Buscar nas notificações"
-          />
-        </form>
-
-        <div className="lg:hidden flex flex-col gap-2">
-          <AbasDasNotificacoes
-            ativa={filtros.arquivadas ? null : filtros.aba}
-            contagens={contagens}
-            onEscolher={(a) => irPara({ aba: a, arquivadas: false })}
-          />
-          <Button
-            size="sm"
-            variant={filtros.arquivadas ? "secondary" : "ghost"}
-            className="self-start"
-            onClick={() => irPara({ arquivadas: !filtros.arquivadas })}
+    {/* As abas no desenho do app (02/12/2026, MEL-976): eram uma coluna à
+        esquerda no computador e um trilho de pílulas no celular — dois
+        desenhos que nenhuma outra tela tem. Agora a fileira de abas de sempre,
+        em cima, com as Arquivadas como a última; o contador das não lidas
+        fica, porque a caixa de notificações é fila. */}
+    <Tabs
+      className="mb-4"
+      active={filtros.arquivadas ? "arquivadas" : filtros.aba}
+      onChange={(k) => (k === "arquivadas" ? irPara({ arquivadas: true }) : irPara({ aba: k as AbaOuTodas, arquivadas: false }))}
+      tabs={[
+        ...ABAS.map((a) => ({ key: a.chave, label: a.rotulo, icon: ICONE_DA_ABA[a.chave], count: contagens[a.chave] || undefined, panelId: "notificacoes-da-aba" })),
+        { key: "arquivadas", label: "Arquivadas", icon: <Archive />, panelId: "notificacoes-da-aba" },
+      ]}
+    />
+    <div>
+      {/* Sem o título com o nome da aba (MEL-976): repetia a aba, logo acima.
+          No lugar dele, a busca, que ficava na coluna da esquerda. */}
+      <section
+        id="notificacoes-da-aba"
+        role="tabpanel"
+        aria-label={filtros.arquivadas ? "Arquivadas" : aba.rotulo}
+        className="min-w-0 bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)]"
+      >
+        <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-border">
+          <form
+            role="search"
+            className="w-full sm:w-80"
+            onSubmit={(e) => {
+              e.preventDefault();
+              // Do formulário: no "limpar", o envio vem antes do estado mudar.
+              irPara({ q: String(new FormData(e.currentTarget).get("q") ?? "") });
+            }}
           >
-            <Archive size={14} /> {filtros.arquivadas ? "Voltar às abas" : "Arquivadas"}
-          </Button>
-        </div>
-        <nav aria-label="Tipos de notificação" className="hidden lg:flex flex-col gap-0.5">
-          {ABAS.map((a) => {
-            const ativa = !filtros.arquivadas && a.chave === filtros.aba;
-            const n = contagens[a.chave];
-            return (
-              <button
-                key={a.chave}
-                type="button"
-                aria-current={ativa ? "page" : undefined}
-                onClick={() => irPara({ aba: a.chave, arquivadas: false })}
-                className={`flex items-center gap-2.5 h-10 px-2.5 rounded-lg text-left text-fs-4 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                  ativa ? "bg-surface-elevated text-fg font-semibold shadow-[var(--c41-shadow-xs)] border border-border" : "text-fg-secondary hover:bg-surface-hover"
-                }`}
-              >
-                <IconeDaNotificacao icone={ICONE_DA_ABA[a.chave].icone} tom={ICONE_DA_ABA[a.chave].tom} tamanho={26} />
-                <span className="flex-1">{a.rotulo}</span>
-                {n > 0 && <Contador valor={n} tom="cheio" />}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            aria-current={filtros.arquivadas ? "page" : undefined}
-            onClick={() => irPara({ arquivadas: true })}
-            className={`mt-1.5 flex items-center gap-2.5 h-10 px-2.5 rounded-lg text-left text-fs-4 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-              filtros.arquivadas ? "bg-surface-elevated text-fg font-semibold shadow-[var(--c41-shadow-xs)] border border-border" : "text-fg-secondary hover:bg-surface-hover"
-            }`}
-          >
-            <IconeDaNotificacao icone={ICONE_DAS_ARQUIVADAS.icone} tom={ICONE_DAS_ARQUIVADAS.tom} tamanho={26} />
-            <span className="flex-1">Arquivadas</span>
-          </button>
-        </nav>
-      </aside>
-
-      {/* ── Direita: a linha do tempo ── */}
-      <section className="min-w-0 bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)]">
-        <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-border">
-          <div className="flex items-center gap-3 min-w-0">
-            <IconeDaNotificacao icone={cabecalho.icone} tom={cabecalho.tom} />
-            {/* Só o nome da aba (17/11/2026, melhoria-707): o que cada uma traz fica na dica da aba e no artigo de ajuda. */}
-            <h2 className="min-w-0 text-card-title font-semibold text-fg">{cabecalho.rotulo}</h2>
-          </div>
+            {/* A caixa de busca do Connect, com o "limpar" próprio (15/10/2026).
+                Compacta como as outras buscas de barra (02/12/2026): em 16px a
+                letra destoava do resto da tela. */}
+            <CampoDeBusca
+              compact
+              name="q"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              enviarAoLimpar={Boolean(filtros.q)}
+              placeholder="Buscar nas notificações…"
+              aria-label="Buscar nas notificações"
+            />
+          </form>
           {!filtros.arquivadas && (
             <SegmentedControl
               label="Mostrar"

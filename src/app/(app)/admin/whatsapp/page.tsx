@@ -57,10 +57,9 @@ export default async function WhatsappPage({ searchParams }: { searchParams: Pro
     ).map((l) => ({ codigo: l.codigo, provedor: l.provedor, numero: l.conexao }));
 
   const ativa: Aba = aba === "recrutamento" || aba === "custos" ? aba : "escritorio";
-  const contar = (uso: UsoDoNumero) => numeros.filter((n) => n.uso === uso).length;
   const abas = [
-    { chave: "escritorio", rotulo: "Escritório", href: "/admin/whatsapp", icone: <Building2 />, contagem: contar("escritorio") },
-    { chave: "recrutamento", rotulo: "Recrutamento", href: "/admin/whatsapp?aba=recrutamento", icone: <UserSearch />, contagem: contar("recrutamento") },
+    { chave: "escritorio", rotulo: "Escritório", href: "/admin/whatsapp", icone: <Building2 /> },
+    { chave: "recrutamento", rotulo: "Recrutamento", href: "/admin/whatsapp?aba=recrutamento", icone: <UserSearch /> },
     { chave: "custos", rotulo: "Custos", href: "/admin/whatsapp?aba=custos", icone: <Wallet /> },
   ];
 

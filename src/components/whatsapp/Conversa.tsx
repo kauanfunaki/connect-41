@@ -599,9 +599,9 @@ export function Conversa({ conversa, agora, candidaturas }: Props) {
     >
       <AbasDoPainel
         abas={[
-          { chave: "conversa", rotulo: "Conversa", icone: <MessageCircle />, contagem: conversa.totalMensagens, conteudo: abaConversa, cheia: true },
+          { chave: "conversa", rotulo: "Conversa", icone: <MessageCircle />, conteudo: abaConversa, cheia: true },
           { chave: "candidatura", rotulo: conversa.candidaturaId ? "Candidatura" : "Ligar à candidatura", icone: <ClipboardList />, conteudo: abaCandidatura },
-          { chave: "historico", rotulo: "Atendimentos encerrados", icone: <Archive />, contagem: conversa.encerramentos.length, conteudo: abaHistorico },
+          { chave: "historico", rotulo: "Atendimentos encerrados", icone: <Archive />, conteudo: abaHistorico },
         ]}
       />
     </PainelDeConversa>

@@ -69,11 +69,10 @@ export default async function AgentesDeIAPage({ searchParams }: { searchParams: 
   const totalChamadas = linhas.reduce((n, l) => n + l.gasto.chamadas, 0);
   const totalSemCusto = linhas.reduce((n, l) => n + l.gasto.semCusto, 0);
 
-  const quantasChamadas = chamadas.length;
   const abas = [
-    { chave: "agentes", rotulo: "Agentes", href: "/admin/ia", icone: <Bot />, contagem: linhas.length },
+    { chave: "agentes", rotulo: "Agentes", href: "/admin/ia", icone: <Bot /> },
     ...(painel ? [{ chave: "respostas", rotulo: "Respostas do chat", href: "/admin/ia?aba=respostas", icone: <MessagesSquare /> }] : []),
-    { chave: "chamadas", rotulo: "Últimas chamadas", href: "/admin/ia?aba=chamadas", icone: <Activity />, contagem: quantasChamadas },
+    { chave: "chamadas", rotulo: "Últimas chamadas", href: "/admin/ia?aba=chamadas", icone: <Activity /> },
     { chave: "publico", rotulo: "Quem usa o chat", href: "/admin/ia?aba=publico", icone: <Users /> },
   ];
   const ativa = aba && abas.some((a) => a.chave === aba) ? aba : "agentes";

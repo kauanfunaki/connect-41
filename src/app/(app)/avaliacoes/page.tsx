@@ -54,8 +54,8 @@ export default async function AvaliacoesPage({
     );
 
   const abas = [
-    { chave: "ciclos", rotulo: "Ciclos", href: "/avaliacoes", icone: <RefreshCcw />, contagem: ciclos.length },
-    { chave: "competencias", rotulo: "Competências", href: "/avaliacoes?aba=competencias", icone: <Star />, contagem: competencias.length },
+    { chave: "ciclos", rotulo: "Ciclos", href: "/avaliacoes", icone: <RefreshCcw /> },
+    { chave: "competencias", rotulo: "Competências", href: "/avaliacoes?aba=competencias", icone: <Star /> },
   ];
 
   return (

@@ -8,16 +8,12 @@ import { Tabs } from "@/components/ui/Tabs";
 type Props = {
   overview: React.ReactNode;
   people: React.ReactNode;
-  peopleCount: number;
   filiais: React.ReactNode;
-  filiaisCount: number;
   operations: React.ReactNode;
   /** A aba Documentos antiga. Ausente com os Arquivos ligados — os documentos vão para lá. */
   documents?: React.ReactNode;
-  documentsCount?: number;
   history: React.ReactNode;
   conversations: React.ReactNode;
-  conversationsCount: number;
   /** As pastas da empresa nos Arquivos. Ausente com o módulo desligado — e aí a aba some. */
   files?: React.ReactNode;
   /**
@@ -25,24 +21,18 @@ type Props = {
    * não administra o portal — e aí a aba some.
    */
   portal?: React.ReactNode;
-  portalCount?: number;
 };
 
 export function CompanyDetailTabs({
   overview,
   people,
-  peopleCount,
   filiais,
-  filiaisCount,
   operations,
   documents,
-  documentsCount,
   history,
   conversations,
-  conversationsCount,
   files,
   portal,
-  portalCount,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -63,13 +53,13 @@ export function CompanyDetailTabs({
 
   const tabs = [
     { key: "overview", label: "Visão geral", icon: <LayoutGrid /> },
-    { key: "filiais", label: "Filiais", count: filiaisCount || undefined, icon: <Network /> },
-    { key: "people", label: "Pessoas", count: peopleCount || undefined, icon: <Users /> },
+    { key: "filiais", label: "Filiais", icon: <Network /> },
+    { key: "people", label: "Pessoas", icon: <Users /> },
     { key: "operations", label: "RH & operação", icon: <Briefcase /> },
-    ...(documents ? [{ key: "documents", label: "Documentos", count: documentsCount || undefined, icon: <FileText /> }] : []),
+    ...(documents ? [{ key: "documents", label: "Documentos", icon: <FileText /> }] : []),
     ...(files ? [{ key: "files", label: "Arquivos", icon: <FolderOpen /> }] : []),
-    ...(portal ? [{ key: "portal", label: "Acesso ao portal", count: portalCount || undefined, icon: <KeyRound /> }] : []),
-    { key: "conversations", label: "Conversas", count: conversationsCount || undefined, icon: <MessageCircle /> },
+    ...(portal ? [{ key: "portal", label: "Acesso ao portal", icon: <KeyRound /> }] : []),
+    { key: "conversations", label: "Conversas", icon: <MessageCircle /> },
     { key: "history", label: "Histórico", icon: <History /> },
   ];
 

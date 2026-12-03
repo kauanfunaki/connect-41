@@ -173,8 +173,8 @@ export default async function CadastroFiscalPage({ searchParams }: { searchParam
       <AbasDeLink
         ativa={aba}
         abas={[
-          { chave: "produtos", rotulo: "Produtos", href: href({ aba: undefined, q: undefined, pagina: undefined, papel: undefined }), icone: <Package size={14} />, contagem: contagens.produtos },
-          { chave: "participantes", rotulo: "Fornecedores e clientes", href: href({ aba: "participantes", q: undefined, pagina: undefined, sentido: undefined, pendencia: undefined }), icone: <Users size={14} />, contagem: contagens.participantes },
+          { chave: "produtos", rotulo: "Produtos", href: href({ aba: undefined, q: undefined, pagina: undefined, papel: undefined }), icone: <Package size={14} /> },
+          { chave: "participantes", rotulo: "Fornecedores e clientes", href: href({ aba: "participantes", q: undefined, pagina: undefined, sentido: undefined, pendencia: undefined }), icone: <Users size={14} /> },
           { chave: "ncm", rotulo: "NCM e cClassTrib", href: href({ aba: "ncm", q: undefined, pagina: undefined, sentido: undefined, pendencia: undefined, papel: undefined }), icone: <Link2 size={14} /> },
         ]}
       />

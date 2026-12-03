@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, CalendarDays, CalendarRange, FileText, Percent, TrendingUp } from "lucide-react";
+import { AlertTriangle, FileText, Percent } from "lucide-react";
 import { getAuthContext, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getModuleDef } from "@/lib/module-catalog";
@@ -12,7 +12,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Select } from "@/components/ui/Select";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { Accordion } from "@/components/ui/Accordion";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
@@ -64,11 +64,14 @@ const MODULE = "dre_economica";
 const SECTOR = getModuleDef(MODULE)!.sectorCode;
 
 // Mês, acumulado e doze meses num seletor ao lado do mês (05/11/2026): eram
-// abas, e embaixo das quatro DREs em abas viravam uma segunda fileira.
+// abas, e embaixo das quatro DREs em abas viravam uma segunda fileira. Desde
+// 02/12/2026 (MEL-976, decisão 56) são o campo "Período" do "Filtros", e não
+// uma fileira de três botões: período é filtro. Segue em `?visao=`; sem ele,
+// o mês.
 const VISOES = [
-  { chave: "mes", rotulo: "Mês", icone: <CalendarDays size={14} aria-hidden /> },
-  { chave: "acumulado", rotulo: "Acumulado no ano", icone: <CalendarRange size={14} aria-hidden /> },
-  { chave: "12meses", rotulo: "Últimos 12 meses", icone: <TrendingUp size={14} aria-hidden /> },
+  { chave: "mes", rotulo: "Mês" },
+  { chave: "acumulado", rotulo: "Acumulado no ano" },
+  { chave: "12meses", rotulo: "Últimos 12 meses" },
 ] as const;
 
 /**
@@ -345,10 +348,16 @@ export default async function DreEconomicaPage({
             </Select>
           )}
         </FiltroDePeriodo>
-        <SegmentedControl
-          label="Período do relatório"
-          active={visao}
-          items={VISOES.map((v) => ({ key: v.chave, label: v.rotulo, icon: v.icone, href: hrefDaVisao(v.chave) }))}
+        <FiltrosDaTela
+          campos={[
+            {
+              chave: "visao",
+              rotulo: "Período",
+              vazioLabel: VISOES[0].rotulo,
+              sempreVisivel: true,
+              opcoes: VISOES.slice(1).map((v) => ({ value: v.chave, label: v.rotulo })),
+            },
+          ]}
         />
       </FiltroDaEmpresa>
 

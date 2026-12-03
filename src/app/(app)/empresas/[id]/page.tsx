@@ -176,7 +176,6 @@ export default async function EmpresaPage({
           que o das sub-páginas da empresa. */}
       <Breadcrumb
         items={[
-          { label: "Cadastros", href: "/empresas" },
           { label: "Empresas", href: "/empresas" },
           { label: company.name, truncate: true },
         ]}
@@ -203,11 +202,6 @@ export default async function EmpresaPage({
       />
 
       <CompanyDetailTabs
-        peopleCount={company.people.length}
-        filiaisCount={company.filiais.length}
-        documentsCount={arquivos ? undefined : documents.length}
-        conversationsCount={conversations.length}
-        portalCount={portal?.acessos.length}
         portal={
           portal ? (
             <div className="space-y-4">
@@ -301,6 +295,7 @@ export default async function EmpresaPage({
         documents={
           arquivos ? undefined : (
             <DocumentsSection
+              semTitulo
               entityType="COMPANY"
               entityId={company.id}
               canUpload={canEdit}

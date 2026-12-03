@@ -12,10 +12,8 @@ type Props = {
   acesso?: React.ReactNode;
   trabalhista: React.ReactNode;
   documents: React.ReactNode;
-  documentsCount: number;
   history: React.ReactNode;
   conversations: React.ReactNode;
-  conversationsCount: number;
 };
 
 // Mesmo padrão visual/estrutural do CompanyDetailTabs — reduz a poluição visual
@@ -26,10 +24,8 @@ export function PersonDetailTabs({
   acesso,
   trabalhista,
   documents,
-  documentsCount,
   history,
   conversations,
-  conversationsCount,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -45,8 +41,8 @@ export function PersonDetailTabs({
     { key: "vinculo", label: "Vínculo", icon: <Building2 /> },
     ...(acesso ? [{ key: "acesso", label: "Acesso", icon: <KeyRound /> }] : []),
     { key: "trabalhista", label: "Dados trabalhistas", icon: <Briefcase /> },
-    { key: "documents", label: "Documentos", count: documentsCount || undefined, icon: <FileText /> },
-    { key: "conversations", label: "Conversas", count: conversationsCount || undefined, icon: <MessageCircle /> },
+    { key: "documents", label: "Documentos", icon: <FileText /> },
+    { key: "conversations", label: "Conversas", icon: <MessageCircle /> },
     { key: "history", label: "Histórico", icon: <History /> },
   ];
 

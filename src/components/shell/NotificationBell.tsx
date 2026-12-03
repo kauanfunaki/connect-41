@@ -476,11 +476,14 @@ export function NotificationBell({ unreadCount }: { unreadCount: number }) {
             <RefreshCw size={14} className={carregando ? "animate-spin" : ""} />
           </IconButton>
         </div>
-        <div className="px-3 pb-2">
+        {/* As abas no desenho do app (02/12/2026, MEL-976), com a linha de
+            baixo delas separando a lista — a lista só desenha a dela quando
+            o aviso dos ocultos fica no meio. */}
+        <div className="px-3">
           <AbasDasNotificacoes ativa={aba} contagens={dados?.contagens ?? null} onEscolher={trocarAba} />
           {/* Nada some sem a pessoa saber: o que ela ocultou fica dito, com o atalho de volta. */}
           {!!dados?.ocultos && (
-            <div className="mt-1.5 flex items-center justify-between gap-2 px-1 text-micro text-fg-muted">
+            <div className="mt-1.5 mb-2 flex items-center justify-between gap-2 px-1 text-micro text-fg-muted">
               <span className="inline-flex items-center gap-1">
                 <EyeOff size={12} /> {dados.ocultos} tipo{dados.ocultos === 1 ? "" : "s"} oculto{dados.ocultos === 1 ? "" : "s"}
               </span>
@@ -491,7 +494,7 @@ export function NotificationBell({ unreadCount }: { unreadCount: number }) {
           )}
         </div>
 
-        <div className="scroll-y flex-1 min-h-0 overflow-y-auto border-t border-border px-1.5 py-1.5">
+        <div className={`scroll-y flex-1 min-h-0 overflow-y-auto px-1.5 py-1.5 ${dados?.ocultos ? "border-t border-border" : ""}`}>
           {!dados && carregando ? (
             <ListaCarregando />
           ) : dados && dados.itens.length === 0 ? (
