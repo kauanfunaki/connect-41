@@ -129,6 +129,14 @@ export const EVENTOS_DOS_GATILHOS = [
     exemplo: "Ex.: uma conta foi enviada ao cliente para aprovar o pagamento",
     origemTipo: "FinanceApprovalEvent",
   },
+  // O 9º grupo (02/12/2026): o Comercial.
+  {
+    codigo: "comercial.lead",
+    modulo: "Comercial",
+    rotulo: "Lead novo",
+    exemplo: "Ex.: alguém preencheu a ficha de interesse no portal",
+    origemTipo: "Lead",
+  },
 ] as const satisfies readonly EventoDoGatilho[];
 
 export type CodigoDoEvento = (typeof EVENTOS_DOS_GATILHOS)[number]["codigo"];
