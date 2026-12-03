@@ -3,9 +3,8 @@
 import { useActionState, useEffect, useState } from "react";
 import { Lock, Pencil } from "lucide-react";
 import type { TenantState } from "@/app/(app)/admin/tenant/actions";
-import { Aviso } from "@/components/ui/Aviso";
-import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { IconButton } from "@/components/ui/IconButton";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
@@ -53,7 +52,6 @@ function JanelaDosDados({ nome, cnpj, slug, salvar, onFechar }: Props & { onFech
   return (
     <Modal open onClose={onFechar} title="Dados do escritório" maxWidth="max-w-lg">
       <form action={formAction} className="space-y-4">
-        {state && "error" in state && <Aviso>{state.error}</Aviso>}
         <CampoForm label="Nome" htmlFor="tenant-nome" required>
           <Input id="tenant-nome" name="name" type="text" required defaultValue={nome} autoFocus />
         </CampoForm>
@@ -66,14 +64,8 @@ function JanelaDosDados({ nome, cnpj, slug, salvar, onFechar }: Props & { onFech
             Código interno <span className="font-mono text-fg">{slug}</span> · não muda por aqui
           </p>
         )}
-        <div className="flex justify-end gap-2 border-t border-border pt-4">
-          <Button type="button" variant="secondary" onClick={onFechar}>
-            Cancelar
-          </Button>
-          <Button type="submit" loading={isPending}>
-            Salvar
-          </Button>
-        </div>
+        {/* O FormFooter (02/12/2026, melhoria-977), com o erro à esquerda dos botões. */}
+        <FormFooter pending={isPending} erro={state && "error" in state ? state.error : null} onCancel={onFechar} />
       </form>
     </Modal>
   );

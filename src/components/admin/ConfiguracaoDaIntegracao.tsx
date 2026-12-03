@@ -5,6 +5,7 @@ import { FileKey, Bot, RefreshCw, Zap } from "lucide-react";
 import { Selo, tomDaVariante } from "@/components/ui/Selo";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Input } from "@/components/ui/Input";
@@ -212,11 +213,8 @@ export function ConfiguracaoDaIntegracao({
             quer dizer foi para o artigo de ajuda (17/11/2026, melhoria-707). */}
         <Checkbox id={`${i.code}-enabled`} name="enabled" defaultChecked={i.enabled} label="Conexão ligada" />
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-border-soft">
-          <Button type="submit" disabled={isPending}>
-            {isPending ? "Salvando…" : i.conectada ? "Salvar" : "Conectar"}
-          </Button>
-        </div>
+        {/* O FormFooter (02/12/2026, melhoria-977): o "Salvando…" é o do componente. */}
+        <FormFooter pending={isPending} submitLabel={i.conectada ? "Salvar" : "Conectar"} pendingLabel={i.conectada ? "Salvando…" : "Conectando…"} />
       </form>
     </section>
   );

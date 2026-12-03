@@ -10,6 +10,7 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoMes } from "@/components/ui/CampoMes";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
@@ -178,8 +179,7 @@ export function EmitirGuia({ companyId, desabilitado, sugestao }: { companyId: s
             </CampoForm>
           )}
 
-          {resultado &&
-            (resultado.ok ? (
+          {resultado?.ok && (
               <Aviso tom="sucesso">
                 {resultado.texto}{" "}
                 <a href={`/api/arquivos/${resultado.arquivoId}?ver=1`} target="_blank" rel="noreferrer" className="text-brand underline">
@@ -191,21 +191,20 @@ export function EmitirGuia({ companyId, desabilitado, sugestao }: { companyId: s
                   Enviar ao cliente
                 </a>
               </Aviso>
-            ) : (
-              <Aviso tom="perigo">{resultado.erro}</Aviso>
-            ))}
+          )}
 
           <p className="text-micro text-fg-muted">
             Uma emissão, cobrada pelo Serpro. O PDF vai para a pasta Guias da empresa nos Arquivos, que o cliente vê no portal.
           </p>
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={fechar}>
-              {resultado?.ok ? "Fechar" : "Cancelar"}
-            </Button>
-            <Button loading={pendente} onClick={emitir}>
-              {resultado?.ok ? "Emitir outra" : "Emitir"}
-            </Button>
-          </div>
+          {/* O FormFooter (02/12/2026, melhoria-977): o erro da emissão fica à esquerda dos botões. */}
+          <FormFooter
+            pending={pendente}
+            erro={resultado && !resultado.ok ? resultado.erro : null}
+            onCancel={fechar}
+            cancelLabel={resultado?.ok ? "Fechar" : "Cancelar"}
+            submitLabel={resultado?.ok ? "Emitir outra" : "Emitir"}
+            onSubmit={emitir}
+          />
         </div>
       </Modal>
     </>

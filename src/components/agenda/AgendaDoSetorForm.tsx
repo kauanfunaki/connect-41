@@ -5,6 +5,7 @@ import { RotateCcw } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
+import { CampoForm } from "@/components/ui/CampoForm";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
 import { alternarFonte, type AgendaDoSetorNaTela } from "@/lib/agendaDoSetor";
@@ -83,19 +84,17 @@ export function AgendaDoSetorForm({ setores, fontes, disponivel, salvar, restaur
         </Aviso>
       )}
 
+      {/* Rótulos no tamanho do CampoForm (02/12/2026, melhoria-977): eram 13px à mão. */}
       {setores.length > 1 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="agenda-do-setor" className="text-fs-3 font-medium text-fg">
-            Setor
-          </label>
-          <Select id="agenda-do-setor" compact value={setor.code} onChange={(e) => escolher(e.target.value)} className="w-60 max-w-full">
+        <CampoForm label="Setor" htmlFor="agenda-do-setor" className="w-60 max-w-full">
+          <Select id="agenda-do-setor" value={setor.code} onChange={(e) => escolher(e.target.value)}>
             {setores.map((s) => (
               <option key={s.code} value={s.code}>
                 {s.rotulo}
               </option>
             ))}
           </Select>
-        </div>
+        </CampoForm>
       )}
 
       <div className="space-y-1">
@@ -103,7 +102,7 @@ export function AgendaDoSetorForm({ setores, fontes, disponivel, salvar, restaur
       </div>
 
       <div className="space-y-2">
-        <p id="fontes-padrao-da-agenda" className="text-fs-3 font-medium text-fg">
+        <p id="fontes-padrao-da-agenda" className="text-label font-medium text-fg">
           Fontes padrão da Agenda
         </p>
         {fontes.length === 0 ? (
@@ -122,15 +121,18 @@ export function AgendaDoSetorForm({ setores, fontes, disponivel, salvar, restaur
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={enviar} disabled={!disponivel || !mudou} loading={isPending} loadingLabel="Salvando…">
-          Salvar
-        </Button>
+      {/* O Salvar por último, à direita (melhoria-977): abria a fileira, com o
+          "Restaurar padrão" depois dele. A volta ao padrão fica à esquerda,
+          longe da ação principal. */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {setor.personalizado && (
-          <Button variant="ghost" onClick={voltarAoPadrao} disabled={!disponivel || isPending}>
+          <Button variant="ghost" className="mr-auto" onClick={voltarAoPadrao} disabled={!disponivel || isPending}>
             <RotateCcw size={13} /> Restaurar padrão
           </Button>
         )}
+        <Button onClick={enviar} disabled={!disponivel || !mudou} loading={isPending} loadingLabel="Salvando…">
+          Salvar
+        </Button>
       </div>
     </div>
   );
