@@ -12,12 +12,30 @@ import { getConnection } from "@/lib/github/store";
 import { validToken, withGithubLease } from "@/lib/github/sync";
 import { formatInstantDateTime } from "@/lib/format";
 import {
-  REPOSITORIO_DO_CONNECT_PADRAO, commitDoDeploy, conferenciasDoItem, estaNoDeploy, lerPr, migrationsDosArquivos,
-  type ChaveDaConferencia, type ItemParaConferir, type PrDoGithub, type ResultadoDaConferencia,
+  REPOSITORIO_DO_CONNECT_PADRAO, avisosDaConferencia, chaveDoPr, commitDoDeploy, conferenciasDoItem, ehDoConnect, estaNoDeploy, lerPr,
+  migrationsDosArquivos, migrationsLidasDoPr,
+  type ItemParaConferir, type PrDoGithub, type ResultadoDaConferencia, type UltimaConferencia,
 } from "./conferenciaDaEntrega";
 
 /** Uma consulta à API do GitHub, já com a conta (ou sem ela). */
 export type PedirAoGithub = (path: string) => Promise<unknown>;
+
+/**
+ * A falha do GitHub numa frase para quem conferiu (03/12/2026, bug-1014). As
+ * mensagens do cliente falam da sincronização ("a sincronização será
+ * retomada"), que não é o caso aqui; e, sem permissão, a frase diz se faltou a
+ * conta de Integrações ou o acesso dela ao repositório.
+ */
+export function explicarFalhaDoGithub(e: unknown, comConta: boolean, oQue = "o PR"): string {
+  if (!(e instanceof GithubError)) return `não foi possível ler ${oQue} no GitHub`;
+  if (e.category === "network") return `o GitHub não respondeu ao ler ${oQue}; tente de novo em instantes`;
+  if (e.category === "limit") return comConta ? "o GitHub limitou as consultas da conta de Integrações; tente de novo mais tarde" : "o GitHub limitou as consultas sem conta; conecte a conta do GitHub em Integrações";
+  if (e.category === "access" && /SSO/.test(e.message)) return e.message;
+  if (e.category === "access") return comConta
+    ? `a conta do GitHub de Integrações não tem permissão para ler ${oQue} (repositório privado de outra conta?)`
+    : `sem permissão para ler ${oQue}: conecte a conta do GitHub em Integrações`;
+  return e.message;
+}
 
 /** O repositório do Connect: o padrão, ou CONNECT_REPOSITORIO ("dono/repo") no ambiente. */
 export function repositorioDoConnect(): string {
@@ -39,14 +57,14 @@ export function commitQueEstaRodando(): string | null {
  * conta, ou com ela ocupada pela sincronização, consulta sem token: o PR do
  * Connect é público, e o de um repositório privado volta "sem permissão".
  */
-export async function comGithub<T>(tenantId: string, fn: (pedir: PedirAoGithub) => Promise<T>): Promise<T> {
-  const semConta = () => fn(async path => (await new GithubClient("").request(path)).data);
+export async function comGithub<T>(tenantId: string, fn: (pedir: PedirAoGithub, comConta: boolean) => Promise<T>): Promise<T> {
+  const semConta = () => fn(async path => (await new GithubClient("").request(path)).data, false);
   const conexao = await getConnection(tenantId);
   if (!conexao || conexao.status !== "connected" || !conexao.githubUserId) return semConta();
   try {
     return await withGithubLease(conexao.githubUserId, async dono => {
       const cliente = new GithubClient(await validToken(conexao, dono));
-      return fn(async path => (await cliente.request(path)).data);
+      return fn(async path => (await cliente.request(path)).data, true);
     });
   } catch (e) {
     if (e instanceof GithubError && e.status === 409) return semConta();
@@ -63,24 +81,37 @@ const prSchema = z.object({
 const arquivosSchema = z.array(z.object({ filename: z.string() })).max(100);
 const comparacaoSchema = z.object({ status: z.string() });
 
-export type DadosDoPr = { estado: "aberto" | "mergeado" | "fechado"; mergeadoEm: Date | null; commitDoMerge: string | null; arquivos: string[] };
+/**
+ * `arquivos` é null quando não foram pedidos ou quando a leitura deles falhou
+ * — e então `falhaDosArquivos` traz o erro, para a tela dizer (bug-1014).
+ */
+export type DadosDoPr = {
+  estado: "aberto" | "mergeado" | "fechado"; mergeadoEm: Date | null; commitDoMerge: string | null;
+  arquivos: string[] | null; falhaDosArquivos?: unknown;
+};
 
 export async function lerDadosDoPr(pedir: PedirAoGithub, pr: PrDoGithub, comArquivos: boolean): Promise<DadosDoPr> {
   const base = `${repoPath(pr.dono, pr.repo)}/pulls/${pr.numero}`;
   const dados = prSchema.parse(await pedir(base));
   const mergeado = !!dados.merged || !!dados.merged_at;
-  const arquivos: string[] = [];
-  // Até 300 arquivos (3 páginas): a migration fica em prisma/migrations, e PR maior que isso é exceção.
-  for (let pagina = 1; comArquivos && pagina <= 3; pagina++) {
-    const lote = arquivosSchema.parse(await pedir(`${base}/files?per_page=100&page=${pagina}`));
-    arquivos.push(...lote.map(a => a.filename));
-    if (lote.length < 100) break;
+  let arquivos: string[] | null = null, falha: { falhaDosArquivos: unknown } | null = null;
+  if (comArquivos) {
+    try {
+      const lidos: string[] = [];
+      // Até 300 arquivos (3 páginas): a migration fica em prisma/migrations, e PR maior que isso é exceção.
+      for (let pagina = 1; pagina <= 3; pagina++) {
+        const lote = arquivosSchema.parse(await pedir(`${base}/files?per_page=100&page=${pagina}`));
+        lidos.push(...lote.map(a => a.filename));
+        if (lote.length < 100) break;
+      }
+      arquivos = lidos;
+    } catch (e) { falha = { falhaDosArquivos: e }; }
   }
   return {
     estado: mergeado ? "mergeado" : dados.state === "closed" ? "fechado" : "aberto",
     mergeadoEm: dados.merged_at ? new Date(dados.merged_at) : null,
     commitDoMerge: mergeado ? dados.merge_commit_sha ?? null : null,
-    arquivos,
+    arquivos, ...falha,
   };
 }
 
@@ -106,29 +137,38 @@ const DETALHE_DA_MIGRATION: Record<SituacaoDaMigration, string> = {
 
 export type FontesDaConferencia = {
   repositorio: string;
+  /** A consulta usa a conta do GitHub de Integrações (muda a frase da falha). */
+  comConta?: boolean;
   deploy: string | null;
   pedir: PedirAoGithub;
   migrations: (nomes: readonly string[]) => Promise<Map<string, SituacaoDaMigration>>;
 };
 
+export type ConferenciaDoItem = { resultados: ResultadoDaConferencia[]; ultima: UltimaConferencia; avisos: string[] };
+
 /**
- * Confere o item. `jaMarcadas` são as chaves da conferência anterior (para não
- * perder uma migration achada nos arquivos do PR). Um erro do GitHub vira o
- * detalhe da linha, e as outras conferências seguem.
+ * Confere o item. `jaMarcadas` são as chaves da conferência anterior e
+ * `anterior`, o que ela guardou (para não perder uma migration achada nos
+ * arquivos do PR quando o GitHub não responde agora). Um erro do GitHub vira o
+ * detalhe da linha e um aviso, e as outras conferências seguem.
+ *
+ * No PR do Connect os arquivos são lidos sempre (03/12/2026, bug-1014): antes,
+ * só com a linha "no ar", e o item ficava sem as migrations do PR.
  */
-export async function conferirItem(item: ItemParaConferir, jaMarcadas: readonly string[], fontes: FontesDaConferencia): Promise<ResultadoDaConferencia[]> {
+export async function conferirItem(
+  item: ItemParaConferir, jaMarcadas: readonly string[], fontes: FontesDaConferencia, anterior: UltimaConferencia | null = null,
+): Promise<ConferenciaDoItem> {
   const pr = lerPr(item.prUrl);
   let dados: DadosDoPr | null = null, erroDoGithub: string | null = null;
-  const chaves = conferenciasDoItem(item, fontes.repositorio, jaMarcadas);
   if (pr) {
-    try { dados = await lerDadosDoPr(fontes.pedir, pr, chaves.includes("no-ar")); }
-    catch (e) { erroDoGithub = e instanceof GithubError ? e.message : "não foi possível ler o PR no GitHub"; }
+    try { dados = await lerDadosDoPr(fontes.pedir, pr, ehDoConnect(pr, fontes.repositorio)); }
+    catch (e) { erroDoGithub = explicarFalhaDoGithub(e, !!fontes.comConta); }
   }
-  // As migrations que o PR traz entram na lista mesmo sem o texto citar.
-  for (const nome of migrationsDosArquivos(dados?.arquivos ?? [])) {
-    const chave: ChaveDaConferencia = `migration:${nome}`, antesDoNoAr = chaves.indexOf("no-ar");
-    if (antesDoNoAr >= 0 && !chaves.includes(chave)) chaves.splice(antesDoNoAr, 0, chave);
-  }
+  const erroDosArquivos = dados && "falhaDosArquivos" in dados ? explicarFalhaDoGithub(dados.falhaDosArquivos, !!fontes.comConta, "os arquivos do PR") : null;
+  // Os arquivos mandam; sem eles agora, vale a lista lida antes, deste mesmo PR.
+  const lidas = dados?.arquivos ? migrationsDosArquivos(dados.arquivos) : migrationsLidasDoPr(item, anterior);
+  const leitura = { pr: pr ? chaveDoPr(pr) : null, migrations: lidas, erro: erroDoGithub ?? erroDosArquivos };
+  const chaves = conferenciasDoItem(item, fontes.repositorio, jaMarcadas, leitura);
   const nomes = chaves.filter(c => c.startsWith("migration:")).map(c => c.slice("migration:".length));
   const migrations = await fontes.migrations(nomes);
 
@@ -137,7 +177,7 @@ export async function conferirItem(item: ItemParaConferir, jaMarcadas: readonly 
     if (chave === "pr") {
       resultados.push(dados
         ? { chave, ok: dados.estado === "mergeado", detalhe: dados.estado === "mergeado" ? `mergeado${dados.mergeadoEm ? ` em ${formatInstantDateTime(dados.mergeadoEm)}` : ""}` : dados.estado === "fechado" ? "fechado sem merge" : "aberto, ainda não mergeado" }
-        : { chave, ok: false, detalhe: erroDoGithub ?? "PR não lido" });
+        : { chave, ok: false, detalhe: erroDoGithub ?? "PR não lido", naoLido: true });
     } else if (chave === "no-ar") {
       resultados.push(await conferirNoAr(item, dados, erroDoGithub, fontes));
     } else {
@@ -145,13 +185,16 @@ export async function conferirItem(item: ItemParaConferir, jaMarcadas: readonly 
       resultados.push({ chave, ok: situacao === "aplicada", detalhe: DETALHE_DA_MIGRATION[situacao] });
     }
   }
-  return resultados;
+  const ultima: UltimaConferencia = {
+    ...leitura, faltas: Object.fromEntries(resultados.filter(r => !r.ok).map(r => [r.chave, r.detalhe])), em: new Date().toISOString(),
+  };
+  return { resultados, ultima, avisos: avisosDaConferencia(item, fontes.repositorio, ultima) };
 }
 
 async function conferirNoAr(item: ItemParaConferir, dados: DadosDoPr | null, erroDoGithub: string | null, fontes: FontesDaConferencia): Promise<ResultadoDaConferencia> {
   const chave = "no-ar" as const;
   if (!fontes.deploy) return { chave, ok: false, detalhe: "este ambiente não sabe o commit do deploy (só a produção sabe)" };
-  if (item.prUrl && !dados) return { chave, ok: false, detalhe: erroDoGithub ?? "PR não lido" };
+  if (item.prUrl && !dados) return { chave, ok: false, detalhe: erroDoGithub ?? "PR não lido", naoLido: true };
   if (dados && dados.estado !== "mergeado") return { chave, ok: false, detalhe: "o PR ainda não foi mergeado" };
   const alvo = (dados?.commitDoMerge ?? item.commitSha ?? "").toLowerCase();
   if (!/^[0-9a-f]{7,40}$/.test(alvo)) return { chave, ok: false, detalhe: "sem o commit do merge" };
@@ -163,6 +206,6 @@ async function conferirNoAr(item: ItemParaConferir, dados: DadosDoPr | null, err
       ? { chave, ok: true, detalhe: `no ar (deploy ${fontes.deploy.slice(0, 7)})` }
       : { chave, ok: false, detalhe: `ainda não está no deploy de produção (${fontes.deploy.slice(0, 7)})` };
   } catch (e) {
-    return { chave, ok: false, detalhe: e instanceof GithubError ? e.message : "não foi possível comparar com o deploy" };
+    return { chave, ok: false, detalhe: explicarFalhaDoGithub(e, !!fontes.comConta, "a comparação com o deploy"), naoLido: true };
   }
 }

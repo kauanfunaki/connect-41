@@ -5,7 +5,10 @@ vi.mock("@/lib/prisma", () => ({ getPrisma: vi.fn() }));
 vi.mock("@/lib/github/store", () => ({ getConnection: vi.fn() }));
 vi.mock("@/lib/github/sync", () => ({ validToken: vi.fn(), withGithubLease: vi.fn() }));
 
-import { commitDoDeploy, conferenciasDoItem, ehDoConnect, lerPr, migrationsCitadas, migrationsDosArquivos, resumoDaConferencia } from "./conferenciaDaEntrega";
+import {
+  avisosDaConferencia, chaveDoPr, commitDoDeploy, conferenciasDoItem, ehDoConnect, lerPr, lerUltimaConferencia, migrationsCitadas, migrationsDosArquivos, resumoDaConferencia,
+  type UltimaConferencia,
+} from "./conferenciaDaEntrega";
 import { conferirItem, type FontesDaConferencia, type SituacaoDaMigration } from "./conferenciaDaEntregaServidor";
 import { GithubError } from "@/lib/github/rules";
 
@@ -72,14 +75,14 @@ describe("conferirItem", () => {
       [`${BASE}/pulls/502`]: mergeado,
       [`${BASE}/compare/${DEPLOY}...${MERGE}`]: { status: "behind" },
     });
-    const r = await conferirItem(item(), [], fontes(pedir, { [MIGRATION]: "aplicada" }));
+    const { resultados: r } = await conferirItem(item(), [], fontes(pedir, { [MIGRATION]: "aplicada" }));
     expect(r.map(x => [x.chave, x.ok])).toEqual([["pr", true], [`migration:${MIGRATION}`, true], ["no-ar", true]]);
     expect(resumoDaConferencia(r)).toMatch(/^Tudo conferido/);
   });
 
   it("PR aberto: não está mergeado nem no ar, e a migration citada ainda não foi aplicada", async () => {
-    const pedir = github({ [`${BASE}/pulls/502/files`]: [], [`${BASE}/pulls/502`]: { state: "open", merged: false, merged_at: null, merge_commit_sha: "abc" } });
-    const r = await conferirItem(item({ acceptanceCriteria: `migration ${MIGRATION}` }), [], fontes(pedir));
+    const pedir = github({ [`${BASE}/pulls/502/files`]: [{ filename: `prisma/migrations/${MIGRATION}/migration.sql` }], [`${BASE}/pulls/502`]: { state: "open", merged: false, merged_at: null, merge_commit_sha: "abc" } });
+    const { resultados: r } = await conferirItem(item({ acceptanceCriteria: `migration ${MIGRATION}` }), [], fontes(pedir));
     expect(r).toEqual([
       { chave: "pr", ok: false, detalhe: "aberto, ainda não mergeado" },
       { chave: `migration:${MIGRATION}`, ok: false, detalhe: "ainda não aplicada" },
@@ -90,13 +93,13 @@ describe("conferirItem", () => {
 
   it("mergeado mas o deploy é anterior ao merge: falta subir", async () => {
     const pedir = github({ [`${BASE}/pulls/502/files`]: [], [`${BASE}/pulls/502`]: mergeado, [`${BASE}/compare/`]: { status: "ahead" } });
-    const r = await conferirItem(item(), [], fontes(pedir));
+    const { resultados: r } = await conferirItem(item(), [], fontes(pedir));
     expect(r.find(x => x.chave === "no-ar")).toMatchObject({ ok: false, detalhe: expect.stringContaining("ainda não está no deploy") });
   });
 
   it("fora da produção não há commit do deploy: o no ar fica sem conferir, e o resto segue", async () => {
     const pedir = github({ [`${BASE}/pulls/502/files`]: [], [`${BASE}/pulls/502`]: mergeado });
-    const r = await conferirItem(item(), [], fontes(pedir, {}, null));
+    const { resultados: r } = await conferirItem(item(), [], fontes(pedir, {}, null));
     expect(r).toEqual([
       { chave: "pr", ok: true, detalhe: expect.stringContaining("mergeado") },
       { chave: "no-ar", ok: false, detalhe: expect.stringContaining("só a produção sabe") },
@@ -105,25 +108,100 @@ describe("conferirItem", () => {
 
   it("o deploy é o próprio commit do merge: no ar sem perguntar ao GitHub", async () => {
     const pedir = github({ [`${BASE}/pulls/502/files`]: [], [`${BASE}/pulls/502`]: mergeado });
-    const r = await conferirItem(item(), [], fontes(pedir, {}, MERGE));
+    const { resultados: r } = await conferirItem(item(), [], fontes(pedir, {}, MERGE));
     expect(r.find(x => x.chave === "no-ar")).toMatchObject({ ok: true });
     expect(pedir).not.toHaveBeenCalledWith(expect.stringContaining("/compare/"));
   });
 
   it("sem acesso ao PR no GitHub: a linha diz o motivo, e a migration ainda é conferida no banco", async () => {
     const pedir = github({ [`${BASE}/pulls/502`]: new GithubError("Recurso indisponível ou sem permissão no GitHub.", 404, undefined, "access") });
-    const r = await conferirItem(item({ acceptanceCriteria: MIGRATION }), [], fontes(pedir, { [MIGRATION]: "aplicada" }));
+    const { resultados: r } = await conferirItem(item({ acceptanceCriteria: MIGRATION }), [], fontes(pedir, { [MIGRATION]: "aplicada" }));
     expect(r).toEqual([
-      { chave: "pr", ok: false, detalhe: "Recurso indisponível ou sem permissão no GitHub." },
+      { chave: "pr", ok: false, detalhe: "sem permissão para ler o PR: conecte a conta do GitHub em Integrações", naoLido: true },
       { chave: `migration:${MIGRATION}`, ok: true, detalhe: "aplicada" },
-      { chave: "no-ar", ok: false, detalhe: "Recurso indisponível ou sem permissão no GitHub." },
+      { chave: "no-ar", ok: false, detalhe: "sem permissão para ler o PR: conecte a conta do GitHub em Integrações", naoLido: true },
     ]);
   });
 
   it("PR de outro sistema: só o PR, e os arquivos nem são lidos", async () => {
     const pedir = github({ "/repos/kauanfunaki/sped_generator/pulls/64": mergeado });
-    const r = await conferirItem(item({ prUrl: "https://github.com/kauanfunaki/sped_generator/pull/64" }), [], fontes(pedir));
+    const { resultados: r } = await conferirItem(item({ prUrl: "https://github.com/kauanfunaki/sped_generator/pull/64" }), [], fontes(pedir));
     expect(r.map(x => x.chave)).toEqual(["pr"]);
     expect(pedir).toHaveBeenCalledTimes(1);
+  });
+});
+
+// 03/12/2026, bug-1014: a migration do PR não some ao recarregar, os arquivos
+// do PR mandam sobre o nome citado no texto, e a falha do GitHub aparece.
+describe("a última conferência (bug-1014)", () => {
+  const ANTIGA = "20261125200000_dp2_ferias", NOVA = "20261126110000_dp2_ferias";
+  const arquivos = (...nomes: string[]) => nomes.map(n => ({ filename: `prisma/migrations/${n}/migration.sql` }));
+  const ultima = (sobre: Partial<UltimaConferencia> = {}): UltimaConferencia => ({
+    pr: "kauanfunaki/connect-41#502", migrations: [MIGRATION], erro: null, faltas: {}, em: "2026-12-03T12:00:00.000Z", ...sobre,
+  });
+
+  it("a migration renomeada: vale a do PR, e o nome antigo do critério vira aviso", async () => {
+    const pedir = github({ [`${BASE}/pulls/502/files`]: arquivos(NOVA), [`${BASE}/pulls/502`]: mergeado, [`${BASE}/compare/`]: { status: "behind" } });
+    const doItem = item({ acceptanceCriteria: `Mudança: PR com a migration ${ANTIGA}.` });
+    const { resultados, ultima: guardada, avisos } = await conferirItem(doItem, [], fontes(pedir, { [NOVA]: "aplicada" }));
+    expect(resultados.map(r => [r.chave, r.ok])).toEqual([["pr", true], [`migration:${NOVA}`, true], ["no-ar", true]]);
+    expect(guardada).toMatchObject({ pr: "kauanfunaki/connect-41#502", migrations: [NOVA], erro: null, faltas: {} });
+    expect(avisos).toEqual([`O item cita a migration ${ANTIGA}, que não está no PR. Confira o nome no critério.`]);
+    // Depois de recarregar, sem o GitHub: as mesmas linhas e o mesmo aviso.
+    expect(conferenciasDoItem(doItem, REPO, [], guardada)).toEqual(["pr", `migration:${NOVA}`, "no-ar"]);
+    expect(avisosDaConferencia(doItem, REPO, guardada)).toEqual(avisos);
+  });
+
+  it("a migration do PR ainda não aplicada fica guardada, com o que falta", async () => {
+    const pedir = github({ [`${BASE}/pulls/502/files`]: arquivos(MIGRATION), [`${BASE}/pulls/502`]: mergeado, [`${BASE}/compare/`]: { status: "behind" } });
+    const { ultima: guardada } = await conferirItem(item(), [], fontes(pedir));
+    expect(guardada.faltas).toEqual({ [`migration:${MIGRATION}`]: "ainda não aplicada" });
+    // O texto do item não cita a migration, e nenhuma marca a tem: ela vem da conferência guardada.
+    expect(conferenciasDoItem(item(), REPO, ["pr", "no-ar"], guardada)).toEqual(["pr", `migration:${MIGRATION}`, "no-ar"]);
+  });
+
+  it("o GitHub não responde: a lista de antes continua, as linhas não lidas ficam marcadas assim, e o aviso diz o motivo", async () => {
+    const pedir = github({ [`${BASE}/pulls/502`]: new GithubError("Não foi possível consultar o GitHub. A sincronização será retomada.", 503, undefined, "network") });
+    const { resultados, ultima: guardada, avisos } = await conferirItem(item(), ["pr", "no-ar"], fontes(pedir, { [MIGRATION]: "aplicada" }), ultima());
+    expect(resultados).toEqual([
+      { chave: "pr", ok: false, detalhe: "o GitHub não respondeu ao ler o PR; tente de novo em instantes", naoLido: true },
+      { chave: `migration:${MIGRATION}`, ok: true, detalhe: "aplicada" },
+      { chave: "no-ar", ok: false, detalhe: "o GitHub não respondeu ao ler o PR; tente de novo em instantes", naoLido: true },
+    ]);
+    expect(guardada).toMatchObject({ migrations: [MIGRATION], erro: "o GitHub não respondeu ao ler o PR; tente de novo em instantes" });
+    expect(avisos).toEqual(["Na última conferência, o GitHub falhou: o GitHub não respondeu ao ler o PR; tente de novo em instantes"]);
+  });
+
+  it("o PR é lido, mas os arquivos não: o PR confere, e o aviso fala dos arquivos", async () => {
+    const pedir = github({
+      [`${BASE}/pulls/502/files`]: new GithubError("Limite de consultas do GitHub. Aguardando liberação.", 429, undefined, "limit"),
+      [`${BASE}/pulls/502`]: mergeado, [`${BASE}/compare/`]: { status: "identical" },
+    });
+    const { resultados, ultima: guardada } = await conferirItem(item(), [], { ...fontes(pedir), comConta: true });
+    expect(resultados.map(r => [r.chave, r.ok])).toEqual([["pr", true], ["no-ar", true]]);
+    expect(guardada).toMatchObject({ migrations: null, erro: "o GitHub limitou as consultas da conta de Integrações; tente de novo mais tarde" });
+  });
+
+  it("os arquivos são lidos no PR do Connect mesmo sem a linha no ar", async () => {
+    const pedir = github({ [`${BASE}/pulls/502/files`]: arquivos(MIGRATION), [`${BASE}/pulls/502`]: mergeado });
+    const { resultados } = await conferirItem(item(), [], fontes(pedir, { [MIGRATION]: "aplicada" }, null));
+    expect(resultados.map(r => r.chave)).toEqual(["pr", `migration:${MIGRATION}`, "no-ar"]);
+    expect(pedir).toHaveBeenCalledWith(`${BASE}/pulls/502/files?per_page=100&page=1`);
+  });
+
+  it("a conferência de outro PR não vale: o PR do item mudou", () => {
+    const outro = ultima({ pr: "kauanfunaki/connect-41#499", migrations: [NOVA], erro: "fora do ar" });
+    expect(conferenciasDoItem(item({ acceptanceCriteria: MIGRATION }), REPO, [], outro)).toEqual(["pr", `migration:${MIGRATION}`, "no-ar"]);
+    expect(avisosDaConferencia(item({ acceptanceCriteria: MIGRATION }), REPO, outro)).toEqual([]);
+  });
+
+  it("lê a conferência gravada e descarta o que não está no formato", () => {
+    expect(chaveDoPr(lerPr("https://github.com/KauanFunaki/Connect-41/pull/502")!)).toBe("kauanfunaki/connect-41#502");
+    expect(lerUltimaConferencia(ultima())).toEqual(ultima());
+    expect(lerUltimaConferencia({ pr: 3, migrations: ["../x", MIGRATION], faltas: { pr: 1, "no-ar": "ok" }, em: "2026-12-03T12:00:00.000Z" }))
+      .toEqual({ pr: null, migrations: [MIGRATION], erro: null, faltas: { "no-ar": "ok" }, em: "2026-12-03T12:00:00.000Z" });
+    expect(lerUltimaConferencia(null)).toBeNull();
+    expect(lerUltimaConferencia([1])).toBeNull();
+    expect(lerUltimaConferencia({ pr: "x" })).toBeNull();
   });
 });

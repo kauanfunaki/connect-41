@@ -18,7 +18,11 @@
 // Puro, sem banco nem rede: a leitura está em conferenciaDaEntregaServidor.ts.
 
 export type ChaveDaConferencia = "pr" | "no-ar" | `migration:${string}`;
-export type ResultadoDaConferencia = { chave: ChaveDaConferencia; ok: boolean; detalhe: string };
+/**
+ * `naoLido`: o GitHub não respondeu, e a linha não foi conferida agora — a marca
+ * de uma conferência anterior continua valendo (03/12/2026, bug-1014).
+ */
+export type ResultadoDaConferencia = { chave: ChaveDaConferencia; ok: boolean; detalhe: string; naoLido?: boolean };
 
 /** O repositório do Connect, onde valem a migration e o "no ar". */
 export const REPOSITORIO_DO_CONNECT_PADRAO = "kauanfunaki/connect-41";
@@ -67,24 +71,94 @@ export type ItemParaConferir = {
   description: string | null;
 };
 
+/** O PR numa chave curta, sem diferença de caixa: "dono/repo#123". */
+export function chaveDoPr(pr: PrDoGithub): string {
+  return `${pr.dono}/${pr.repo}#${pr.numero}`.toLowerCase();
+}
+
+/**
+ * A última conferência, guardada no item (03/12/2026, bug-1014) para a tela
+ * não depender do GitHub a cada abertura: as migrations achadas nos arquivos do
+ * PR — aplicadas ou não —, o que faltava em cada linha e a falha do GitHub.
+ * Antes só o que deu certo ficava gravado, e a migration ainda não aplicada
+ * sumia ao recarregar.
+ */
+export type UltimaConferencia = {
+  /** O PR lido ("dono/repo#n"); null no item só com commit. */
+  pr: string | null;
+  /** As migrations dos arquivos do PR; null quando os arquivos não foram lidos. */
+  migrations: string[] | null;
+  /** Por que o GitHub não respondeu, quando não respondeu. */
+  erro: string | null;
+  /** O que faltava em cada linha que não fechou: chave → detalhe. */
+  faltas: Record<string, string>;
+  /** Quando foi (ISO). */
+  em: string;
+};
+
+const NOME_DA_MIGRATION = /^\d{14}_[a-z0-9_]+$/;
+
+/** A última conferência gravada no item; null se não houver (ou vier noutro formato). */
+export function lerUltimaConferencia(valor: unknown): UltimaConferencia | null {
+  if (!valor || typeof valor !== "object" || Array.isArray(valor)) return null;
+  const v = valor as Record<string, unknown>;
+  const texto = (x: unknown) => typeof x === "string" ? x : null;
+  if (!texto(v.em)) return null;
+  const migrations = Array.isArray(v.migrations) ? v.migrations.filter((m): m is string => typeof m === "string" && NOME_DA_MIGRATION.test(m)) : null;
+  const faltas = v.faltas && typeof v.faltas === "object" && !Array.isArray(v.faltas)
+    ? Object.fromEntries(Object.entries(v.faltas).filter((e): e is [string, string] => typeof e[1] === "string"))
+    : {};
+  return { pr: texto(v.pr), migrations, erro: texto(v.erro), faltas, em: texto(v.em)! };
+}
+
+/** As migrations do PR de agora, lidas numa conferência; null se não foram lidas (ou o PR do item mudou). */
+export function migrationsLidasDoPr(item: Pick<ItemParaConferir, "prUrl">, ultima: Pick<UltimaConferencia, "pr" | "migrations"> | null): string[] | null {
+  const pr = lerPr(item.prUrl);
+  return pr && ultima?.migrations && ultima.pr === chaveDoPr(pr) ? ultima.migrations : null;
+}
+
 /**
  * As conferências que o item mostra, na ordem: o PR, cada migration e o "no
  * ar". A migration e o "no ar" só valem para o repositório do Connect — num PR
  * de outro sistema, o banco e o deploy daqui não dizem nada sobre ele.
- * `jaMarcadas` traz as migrations achadas nos arquivos do PR numa conferência
- * anterior, que o texto do item pode não citar.
+ *
+ * Com os arquivos do PR lidos (`ultima`), as migrations são as do PR, e só
+ * elas (03/12/2026, bug-1014): o critério escrito antes de a migration ser
+ * renomeada citava um nome que nunca chegou ao banco, e a linha dele não
+ * fechava nunca. O nome citado só no texto vira aviso (`avisosDaConferencia`).
+ * Sem os arquivos (item só com commit, ou o GitHub não respondeu), valem os
+ * nomes do texto e os de `jaMarcadas`, as marcas de uma conferência anterior.
  */
-export function conferenciasDoItem(item: ItemParaConferir, repositorio: string, jaMarcadas: readonly string[] = []): ChaveDaConferencia[] {
+export function conferenciasDoItem(
+  item: ItemParaConferir, repositorio: string, jaMarcadas: readonly string[] = [], ultima: Pick<UltimaConferencia, "pr" | "migrations"> | null = null,
+): ChaveDaConferencia[] {
   const pr = lerPr(item.prUrl);
   const doConnect = pr ? ehDoConnect(pr, repositorio) : !!item.commitSha;
   const chaves: ChaveDaConferencia[] = [];
   if (pr) chaves.push("pr");
   if (doConnect) {
     const anteriores = jaMarcadas.filter(c => c.startsWith("migration:")).map(c => c.slice("migration:".length));
-    for (const nome of new Set([...migrationsCitadas(item.acceptanceCriteria, item.description), ...anteriores])) chaves.push(`migration:${nome}`);
+    const nomes = migrationsLidasDoPr(item, ultima) ?? [...migrationsCitadas(item.acceptanceCriteria, item.description), ...anteriores];
+    for (const nome of new Set(nomes)) chaves.push(`migration:${nome}`);
     chaves.push("no-ar");
   }
   return chaves;
+}
+
+/**
+ * Os avisos que acompanham as linhas: a falha do GitHub na última conferência
+ * e cada migration citada no texto do item que não está no PR — quase sempre o
+ * nome antigo de uma migration renomeada.
+ */
+export function avisosDaConferencia(item: ItemParaConferir, repositorio: string, ultima: Pick<UltimaConferencia, "pr" | "migrations" | "erro"> | null): string[] {
+  const pr = lerPr(item.prUrl);
+  const avisos: string[] = [];
+  if (ultima?.erro && ultima.pr === (pr ? chaveDoPr(pr) : null)) avisos.push(`Na última conferência, o GitHub falhou: ${ultima.erro}`);
+  const doPr = pr && ehDoConnect(pr, repositorio) ? migrationsLidasDoPr(item, ultima) : null;
+  for (const nome of doPr ? migrationsCitadas(item.acceptanceCriteria, item.description) : []) {
+    if (!doPr!.includes(nome)) avisos.push(`O item cita a migration ${nome}, que não está no PR. Confira o nome no critério.`);
+  }
+  return avisos;
 }
 
 /** O texto da linha na tela. */
