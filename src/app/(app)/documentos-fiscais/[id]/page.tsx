@@ -49,6 +49,8 @@ import { resumoDasRetencoes, retencoesDaNota } from "@/lib/financeiro/retencoes"
 import { centavosDeDecimal } from "@/lib/financeiro/contas";
 import { Aviso } from "@/components/ui/Aviso";
 import { planoDaNota } from "@/lib/financeiro/parcelasDaNota";
+import { reformaDaColuna } from "@/lib/fiscal/reforma";
+import { ReformaDaNotaBloco } from "@/components/fiscal/ReformaDaNota";
 
 // `SECTOR` é a chave do dado (onde o módulo nasce) e o padrão do gate; o
 // acesso segue o setor que opera o módulo neste tenant — ver `setorDoModulo`.
@@ -162,6 +164,8 @@ export default async function DocumentoFiscalPage({ params }: { params: Promise<
   const ajusteIbsCbs = ajustaSoIbsCbs(finalidade);
   const motivo = motivoDoAjuste(finalidade, doc.tipoAjuste);
   const chavesReferenciadas = chavesReferenciadasDaColuna(doc.chavesReferenciadas);
+  // IBS/CBS item a item (melhoria-1002): só a nota que entrou pelo XML depois de 03/12/2026.
+  const reforma = reformaDaColuna(doc.ibsCbs);
   const noAcervo = new Map(
     (await documentosPorChave(alcanceDaEquipe(ctx.tenantId), chavesReferenciadas)).map((r) => [r.accessKey, r])
   );
@@ -288,6 +292,7 @@ export default async function DocumentoFiscalPage({ params }: { params: Promise<
             </ul>
           </div>
         )}
+        {reforma && <ReformaDaNotaBloco reforma={reforma} />}
       </Card>
 
       <Card className="p-5 mb-4">

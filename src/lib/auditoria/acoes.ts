@@ -172,6 +172,7 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
 
   // ── Fiscal ─────────────────────────────────────────────────────────────────
   "fiscal.document.uploaded": c("enviou o documento fiscal"),
+  "fiscal.document.ibs_cbs_completed": e("completou o IBS/CBS item a item do documento fiscal"),
   "fiscal.document.edit": e("editou o documento fiscal"),
   "fiscal.document.destination": e("mudou o destino do documento fiscal"),
   "fiscal.document.delete": x("excluiu o documento fiscal"),

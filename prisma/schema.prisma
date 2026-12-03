@@ -4491,6 +4491,12 @@ model FiscalDocument {
   /// Totais de IBS e de CBS da nota (`total/IBSCBSTot`), quando o grupo existe.
   valorIbs            Decimal? @db.Decimal(12, 2)
   valorCbs            Decimal? @db.Decimal(12, 2)
+  /// IBS, CBS e Imposto Seletivo item a item e nos totais (melhoria-1002,
+  /// 03/12/2026), no formato `ReformaDaNota` de src/lib/fiscal/reforma.ts
+  /// (versão 1). Vem do XML na entrada: NF-e/NFC-e, NFS-e do padrão nacional
+  /// e CT-e. Nulo em nota sem grupo da reforma, em NFS-e municipal e na nota
+  /// que chegou sem XML (índice do SPED, Omie).
+  ibsCbs              Json?
   issuedAt        DateTime
 
   /// Competência "AAAA-MM" — string e não data, porque é agrupador de mês e não

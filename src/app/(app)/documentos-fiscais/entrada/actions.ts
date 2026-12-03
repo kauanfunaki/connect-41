@@ -9,6 +9,7 @@ import { lerXmlFiscal } from "@/lib/fiscal/xml";
 import { registrarRecusaSemTravar } from "@/lib/fiscal/recusasServidor";
 import { chaveDeDeduplicacao, competenciaDaEmissao } from "@/lib/fiscal/documentos";
 import { colunasDaFinalidade } from "@/lib/fiscal/finalidade";
+import { completarComAReforma } from "@/lib/fiscal/reforma";
 import { documentoDaEmpresa } from "@/lib/companyTaxId";
 import { alcanceDaEquipe } from "../alcance";
 import { acharPorDedupKey } from "@/lib/fiscal/data";
@@ -138,10 +139,26 @@ export async function importarXmls(_anterior: EstadoDaEntrada, form: FormData): 
 
     const jaExiste = await acharPorDedupKey(alcance, dedupKey);
     if (jaExiste) {
+      // Nota antiga, de antes da leitura do IBS/CBS por item (03/12/2026): o
+      // mesmo XML de novo completa o que faltava, sem mexer no resto.
+      const completar = completarComAReforma(jaExiste, doc);
+      if (completar) {
+        await prisma.fiscalDocument.update({ where: { id: jaExiste.id }, data: completar });
+        await logAudit({
+          tenantId: ctx.tenantId,
+          userId: ctx.userId,
+          action: "fiscal.document.ibs_cbs_completed",
+          entityType: "FiscalDocument",
+          entityId: jaExiste.id,
+          metadata: { arquivo: nome, itens: completar.ibsCbs.itens.length },
+        });
+      }
       vereditos.push({
         arquivo: nome,
         situacao: "duplicata",
-        detalhe: `Já está no acervo como nº ${jaExiste.number}.`,
+        detalhe: completar
+          ? `Já está no acervo como nº ${jaExiste.number}. O IBS/CBS item a item foi gravado agora.`
+          : `Já está no acervo como nº ${jaExiste.number}.`,
       });
       continue;
     }
@@ -182,6 +199,8 @@ export async function importarXmls(_anterior: EstadoDaEntrada, form: FormData): 
           // crédito/débito (finNFe 5/6) já nasce IGNORADO, com o motivo: ajusta
           // só IBS/CBS e não vira conta — ver src/lib/fiscal/finalidade.ts.
           ...colunasDaFinalidade(doc),
+          // IBS/CBS e IS item a item (melhoria-1002, 03/12/2026) — src/lib/fiscal/reforma.ts.
+          ibsCbs: doc.ibsCbs ?? undefined,
           uploadedById: ctx.userId,
         },
         select: { id: true },
