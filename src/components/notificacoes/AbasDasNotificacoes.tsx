@@ -37,6 +37,7 @@ export function AbasDasNotificacoes({
 }) {
   return (
     <Tabs
+      aria-label="Grupos de notificações"
       className={className}
       active={ativa}
       onChange={(k) => onEscolher(k as AbaOuTodas)}

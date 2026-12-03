@@ -497,8 +497,10 @@ function Escrever({ d, arquivo, aoMudarArquivo: setArquivo, aoAssumir, ocupado }
       {/* As abas no desenho do app (02/12/2026, MEL-976): eram texto com
           sublinhado, outro desenho. Desde o melhoria-994 na `Tabs`, que tem a
           aba desabilitada: "Responder ao cliente" fica apagada enquanto a
-          pessoa não assume, com o motivo na dica. */}
+          pessoa não assume, com o motivo na dica. O nome da fileira para o
+          leitor de tela voltou com o aria-label da Tabs (03/12/2026, melhoria-995). */}
       <Tabs
+        aria-label="Tipo de mensagem"
         className="px-3"
         active={modo}
         onChange={(k) => setModo(k as "cliente" | "nota")}
@@ -520,7 +522,9 @@ function Escrever({ d, arquivo, aoMudarArquivo: setArquivo, aoAssumir, ocupado }
         )}
         {!d.pode.responder && (
           <div className="flex flex-wrap items-center gap-2 text-ui text-fg-secondary">
-            Assuma a conversa para responder ao cliente. Quem assume vira o responsável e assina as mensagens.
+            {/* Só o que a dica da aba apagada não diz (03/12/2026, MEL-979): o
+                "assuma para responder" já está nela. */}
+            Quem assume vira o responsável e assina as mensagens.
             {d.pode.assumir && (
               <Button size="xs" onClick={aoAssumir} loading={ocupado} loadingLabel="Assumindo…">
                 Assumir e responder

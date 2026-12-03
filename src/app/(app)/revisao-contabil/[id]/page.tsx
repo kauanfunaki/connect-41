@@ -88,7 +88,7 @@ export default async function FechamentoPage({ params, searchParams }: { params:
         <Aviso tom={valida ? "info" : "atencao"} className="mb-4">
           {valida
             ? `Análise de ${formatInstantDateTime(execucao.executadaEm)}${ultimaPor ? ` por ${ultimaPor}` : ""}: revisão documental parcial, nenhum ajuste lançado.`
-            : "O fechamento, os documentos, as correções ou a tolerância mudaram depois da última análise. Os resultados abaixo são dela: execute a análise de novo."}
+            : "O fechamento, os documentos, as correções ou a tolerância mudaram depois da última análise. Os resultados abaixo são dela: execute a análise de novo antes de entregar o relatório."}
         </Aviso>
       )}
 
