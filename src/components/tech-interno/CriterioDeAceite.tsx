@@ -3,6 +3,7 @@
 import { Fragment, useOptimistic, useTransition } from "react";
 import { CircleCheck, ListChecks, TriangleAlert } from "lucide-react";
 import { Accordion } from "@/components/ui/Accordion";
+import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { useToast } from "@/components/ui/Toast";
@@ -11,8 +12,12 @@ import { lerCriterioDeAceite, type BlocoDoCriterio, type PontoDeConferencia } fr
 
 /** Quem conferiu o ponto e quando, já no texto da tela. */
 export type MarcaDoPonto = { por: string; quando: string };
-/** Uma conferência que o "Conferir" do PR faz sozinho (11/11/2026): PR mergeado, migration aplicada, no ar. */
-export type ConferenciaAutomatica = { chave: string; rotulo: string; marca: MarcaDoPonto | null };
+/**
+ * Uma conferência que o "Conferir" do PR faz sozinho (11/11/2026): PR mergeado,
+ * migration aplicada, no ar. `falta`: o que faltava nela na última
+ * conferência, já com a data (03/12/2026, bug-1014).
+ */
+export type ConferenciaAutomatica = { chave: string; rotulo: string; marca: MarcaDoPonto | null; falta?: string | null };
 type Secao = "aprovado" | "antes";
 /** As marcas na tela, por "secao:posicao". */
 type Marcas = Record<string, MarcaDoPonto | null>;
@@ -37,7 +42,7 @@ const SALVANDO: MarcaDoPonto = { por: "", quando: "" };
  *
  * Texto fora do formato aparece como texto simples, sem quebrar a tela.
  */
-export function CriterioDeAceite({ itemId, texto, marcas, marcasDoPreparo = {}, automaticas = [], podeEditar, editarHref, concluido = false }: {
+export function CriterioDeAceite({ itemId, texto, marcas, marcasDoPreparo = {}, automaticas = [], avisosDoConferir = [], podeEditar, editarHref, concluido = false }: {
   itemId: string;
   texto: string | null;
   /** As marcas do "Aprovado quando" que valem, por posição do ponto (a partir de 1). */
@@ -46,6 +51,8 @@ export function CriterioDeAceite({ itemId, texto, marcas, marcasDoPreparo = {}, 
   marcasDoPreparo?: Record<number, MarcaDoPonto>;
   /** O que o "Conferir" do PR confere, na ordem, com a marca da última conferência. */
   automaticas?: ConferenciaAutomatica[];
+  /** A falha do GitHub e a migration citada que não está no PR, da última conferência. */
+  avisosDoConferir?: string[];
   podeEditar: boolean;
   /** A edição do item, para escrever o critério que ainda não existe. */
   editarHref?: string;
@@ -73,7 +80,7 @@ export function CriterioDeAceite({ itemId, texto, marcas, marcasDoPreparo = {}, 
     });
   }
   const preparoSolto = automaticas.length > 0 && !lido?.preparo.length;
-  const props = { otimistas, podeEditar, alternar, automaticas };
+  const props = { otimistas, podeEditar, alternar, automaticas, avisosDoConferir };
 
   return <section aria-labelledby="tech-criterio" className="flex flex-col gap-4">
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -130,12 +137,12 @@ function agrupar(blocos: BlocoDoCriterio[], comPreparo = false): Grupo[] {
 }
 
 type PropsDoBloco = {
-  otimistas: Marcas; podeEditar: boolean; automaticas: ConferenciaAutomatica[];
+  otimistas: Marcas; podeEditar: boolean; automaticas: ConferenciaAutomatica[]; avisosDoConferir: string[];
   alternar: (ponto: PontoDeConferencia, marcar: boolean, secao: Secao) => void;
 };
 
-function Bloco({ bloco, otimistas, podeEditar, alternar, automaticas }: PropsDoBloco & { bloco: Exclude<BlocoDoCriterio, { tipo: "campo" }> }) {
-  if (bloco.tipo === "preparo") return <Preparo pontos={bloco.pontos} otimistas={otimistas} podeEditar={podeEditar} alternar={alternar} automaticas={automaticas} />;
+function Bloco({ bloco, otimistas, podeEditar, alternar, automaticas, avisosDoConferir }: PropsDoBloco & { bloco: Exclude<BlocoDoCriterio, { tipo: "campo" }> }) {
+  if (bloco.tipo === "preparo") return <Preparo pontos={bloco.pontos} otimistas={otimistas} podeEditar={podeEditar} alternar={alternar} automaticas={automaticas} avisosDoConferir={avisosDoConferir} />;
   if (bloco.tipo === "texto") return <TextoComCodigo texto={bloco.texto} />;
   if (bloco.tipo === "contexto") return <Accordion titulo={<span className="text-ui font-medium text-fg-secondary">Contexto anterior</span>} classeDoConteudo="pt-2">
     <TextoComCodigo texto={bloco.texto} apoio />
@@ -189,7 +196,7 @@ function PontoParaMarcar({ secao, ponto, otimistas, podeEditar, alternar }: Pick
  * escritos no critério, para a pessoa marcar. Com algo por fazer, a seção fica
  * em destaque de atenção — não pode passar batida.
  */
-function Preparo({ pontos, otimistas, podeEditar, alternar, automaticas }: PropsDoBloco & { pontos: PontoDeConferencia[] }) {
+function Preparo({ pontos, otimistas, podeEditar, alternar, automaticas, avisosDoConferir }: PropsDoBloco & { pontos: PontoDeConferencia[] }) {
   const total = automaticas.length + pontos.length;
   const feitos = automaticas.filter(a => a.marca).length + pontos.filter(p => otimistas[chaveDoPonto("antes", p.posicao)]).length;
   const pendente = feitos < total;
@@ -204,23 +211,28 @@ function Preparo({ pontos, otimistas, podeEditar, alternar, automaticas }: Props
           <div className="min-w-0 flex-1">
             <label htmlFor={id} className="block break-words text-body text-fg [overflow-wrap:anywhere]">{a.rotulo}</label>
             <p id={`${id}-quem`} className="mt-0.5 text-helper text-fg-muted">
-              {a.marca ? `Conferido pelo Connect em ${a.marca.quando}, a pedido de ${a.marca.por}` : "O Connect confere sozinho: use o Conferir, junto ao PR."}
+              {a.marca ? `Conferido pelo Connect em ${a.marca.quando}, a pedido de ${a.marca.por}` : a.falta ?? "O Connect confere sozinho: use o Conferir, junto ao PR."}
             </p>
           </div>
         </li>;
       })}
       {pontos.map(ponto => <PontoParaMarcar key={ponto.posicao} secao="antes" ponto={ponto} otimistas={otimistas} podeEditar={podeEditar} alternar={alternar} />)}
   </>;
+  // Fora da lista, para aparecer também com a seção recolhida (bug-1014).
+  const avisos = avisosDoConferir.map(texto => <Aviso key={texto} tom="atencao" icone={<TriangleAlert size={14} aria-hidden />}>{texto}</Aviso>);
   // Tudo feito (25/11/2026, melhoria-826): a seção recolhe numa linha com a
   // contagem e abre num clique. Desmarcar um ponto lá dentro a devolve aberta,
   // em destaque de atenção.
-  if (!pendente) return <Accordion className="rounded-md border border-border" classeDoCabecalho="w-full px-3 py-2.5" classeDoConteudo="border-t border-border"
-    titulo={<span className="flex w-full flex-wrap items-baseline justify-between gap-x-3">
-      <span className="flex items-center gap-1.5 text-ui font-semibold text-fg-secondary"><CircleCheck size={14} aria-hidden className="shrink-0 text-success-fg" />Antes de testar</span>
-      {contagem}
-    </span>}>
-    <ul aria-label="Antes de testar" className="flex flex-col divide-y divide-border">{linhas}</ul>
-  </Accordion>;
+  if (!pendente) return <div className="flex flex-col gap-2">
+    <Accordion className="rounded-md border border-border" classeDoCabecalho="w-full px-3 py-2.5" classeDoConteudo="border-t border-border"
+      titulo={<span className="flex w-full flex-wrap items-baseline justify-between gap-x-3">
+        <span className="flex items-center gap-1.5 text-ui font-semibold text-fg-secondary"><CircleCheck size={14} aria-hidden className="shrink-0 text-success-fg" />Antes de testar</span>
+        {contagem}
+      </span>}>
+      <ul aria-label="Antes de testar" className="flex flex-col divide-y divide-border">{linhas}</ul>
+    </Accordion>
+    {avisos}
+  </div>;
   return <div className="flex flex-col gap-2">
     <div className="flex flex-wrap items-baseline justify-between gap-x-3">
       <h3 id="tech-antes-de-testar" className="flex items-center gap-1.5 text-ui font-semibold text-fg-secondary">
@@ -231,6 +243,7 @@ function Preparo({ pontos, otimistas, podeEditar, alternar, automaticas }: Props
     <ul aria-labelledby="tech-antes-de-testar" className="flex flex-col divide-y divide-warning/20 overflow-hidden rounded-md border border-warning/30">
       {linhas}
     </ul>
+    {avisos}
   </div>;
 }
 
