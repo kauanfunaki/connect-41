@@ -22,7 +22,9 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { RadioGroup } from "@/components/ui/RadioGroup";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Campo, nomeDaCategoria, type CategoriaDaTela } from "./CamposDoChamado";
+import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
+import { nomeDaCategoria, type CategoriaDaTela } from "./CamposDoChamado";
 import { ResolverOChamado } from "./ResolverOChamado";
 import { CaixaDeMensagem } from "./CaixaDeMensagem";
 import { EditarDadosDoChamado } from "./EditarDadosDoChamado";
@@ -74,13 +76,20 @@ function JanelaDeAcao({ titulo, aberta, salvando, erro, rotulo, perigo = false, 
   return <Modal open={aberta} onClose={() => { if (!salvando) onFechar(); }} title={titulo} maxWidth="max-w-lg">
     <form onSubmit={e => { e.preventDefault(); onEnviar(new FormData(e.currentTarget)); }} className="space-y-4">
       <fieldset disabled={salvando} className="space-y-4">{children}</fieldset>
-      {erro && <Aviso>{erro}</Aviso>}
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-        <Button type="button" variant="secondary" disabled={salvando} onClick={onFechar}>Cancelar</Button>
-        <Button type="submit" variant={perigo ? "danger" : "primary"} loading={salvando} loadingLabel="Salvando…">{rotulo}</Button>
-      </div>
+      {/* O rodapé padrão (02/12/2026, melhoria-977): o erro ao lado dos botões e o "Salvando…" do componente. */}
+      <FormFooter pending={salvando} submitLabel={rotulo} onCancel={onFechar} submitVariant={perigo ? "danger" : "primary"} erro={erro || undefined} />
     </form>
   </Modal>;
+}
+/**
+ * Um campo de uma janela no `CampoForm` (02/12/2026, melhoria-977): era o
+ * `Campo` local, com o `<label>` em volta — sem ajuda, erro nem
+ * `aria-describedby`, e no `Select` ligado ao `<select>` escondido. Cada
+ * campo tem o seu id, e só uma janela abre por vez.
+ */
+function CampoDaJanela({ campo, label, children }: { campo: string; label: string; children: (id: string) => React.ReactElement }) {
+  const id = `janela-do-chamado-${campo}`;
+  return <CampoForm label={label} htmlFor={id}>{children(id)}</CampoForm>;
 }
 /** O relógio da faixa do prazo: parte da hora do servidor (a mesma na hidratação) e anda de minuto em minuto. */
 function useAgora(inicial: string) {
@@ -245,7 +254,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
     <JanelaDeAcao titulo="Cancelar o chamado" aberta={janela === "cancelar"} salvando={salvando === "janela"} erro={erroDaJanela} rotulo="Cancelar o chamado" perigo onFechar={fecharJanela}
       onEnviar={f => enviarDaJanela("cancelar", { motivo: String(f.get("motivo")) })}>
       <p className="text-ui text-fg-secondary">O chamado é encerrado sem solução e sai da fila. Quem pediu é avisado e vê o motivo.</p>
-      <Campo label="Motivo do cancelamento"><Textarea name="motivo" required minLength={5} maxLength={1000} rows={3} placeholder="Ex.: aberto em duplicidade com o chamado nº 120" /></Campo>
+      <CampoDaJanela campo="cancelar-motivo" label="Motivo do cancelamento">{id => <Textarea id={id} name="motivo" required minLength={5} maxLength={1000} rows={3} placeholder="Ex.: aberto em duplicidade com o chamado nº 120" />}</CampoDaJanela>
     </JanelaDeAcao>
     {janela === "editar" && <EditarDadosDoChamado inicial={dadosAtuais} categorias={categorias} setores={setores} salvando={salvando === "janela"} erro={erroDaJanela} onFechar={fecharJanela}
       onSalvar={dados => enviarDaJanela("dados", dados)} />}
@@ -255,19 +264,19 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
     {janela === "setor" && <EnviarParaOutroSetor destinos={destinos} salvando={salvando === "janela"} erro={erroDaJanela} onFechar={fecharJanela} onEnviar={v => enviarDaJanela("redirecionar", v)} />}
     <JanelaDeAcao titulo="Ajustar prazo" aberta={janela === "prazo"} salvando={salvando === "janela"} erro={erroDaJanela} rotulo="Salvar prazo" onFechar={fecharJanela}
       onEnviar={f => enviarDaJanela("prazo", { prazo: new Date(`${f.get("prazo")}:00-03:00`).toISOString(), motivo: String(f.get("motivo")) })}>
-      <Campo label="Novo prazo de resolução (Brasília)"><CampoDataHora name="prazo" required /></Campo>
-      <Campo label="Justificativa"><Textarea name="motivo" required minLength={5} maxLength={1000} rows={3} /></Campo>
+      <CampoDaJanela campo="prazo-data" label="Novo prazo de resolução (Brasília)">{id => <CampoDataHora id={id} name="prazo" required />}</CampoDaJanela>
+      <CampoDaJanela campo="prazo-motivo" label="Justificativa">{id => <Textarea id={id} name="motivo" required minLength={5} maxLength={1000} rows={3} />}</CampoDaJanela>
     </JanelaDeAcao>
     <JanelaDeAcao titulo={janela === "recusar" ? "Recusar o chamado" : "Aprovar o chamado"} aberta={janela === "aprovar" || janela === "recusar"} salvando={salvando === "janela"} erro={erroDaJanela}
       rotulo={janela === "recusar" ? "Recusar" : "Aprovar"} perigo={janela === "recusar"} onFechar={fecharJanela}
       onEnviar={f => enviarDaJanela("aprovar", { aprovado: janela === "aprovar", motivo: String(f.get("motivo")) })}>
       <p className="text-ui text-fg-secondary">{janela === "recusar" ? "O chamado é cancelado e quem pediu é avisado." : "O chamado segue para a equipe atender."}</p>
-      <Campo label="Justificativa da decisão"><Textarea name="motivo" required maxLength={2000} rows={3} /></Campo>
+      <CampoDaJanela campo="aprovacao-motivo" label="Justificativa da decisão">{id => <Textarea id={id} name="motivo" required maxLength={2000} rows={3} />}</CampoDaJanela>
     </JanelaDeAcao>
     <JanelaDeAcao titulo={janela === "recusar_reabertura" ? "Recusar a reabertura" : "Reabrir o chamado"} aberta={janela === "reabrir" || janela === "recusar_reabertura"} salvando={salvando === "janela"} erro={erroDaJanela}
       rotulo={janela === "recusar_reabertura" ? "Recusar reabertura" : "Reabrir"} perigo={janela === "recusar_reabertura"} onFechar={fecharJanela}
       onEnviar={f => enviarDaJanela("decidir_reabertura", { aprovado: janela === "reabrir", motivo: String(f.get("motivo")) })}>
-      <Campo label="Motivo da decisão"><Textarea name="motivo" required maxLength={2000} rows={3} /></Campo>
+      <CampoDaJanela campo="reabertura-motivo" label="Motivo da decisão">{id => <Textarea id={id} name="motivo" required maxLength={2000} rows={3} />}</CampoDaJanela>
     </JanelaDeAcao>
     {/* O período de teste (funcionalidade-853): pedir, prorrogar, responder e concluir. */}
     {prazosDoTeste && (janela === "teste_pedir" || janela === "teste_prorrogar") && <JanelaDoPrazoDoTeste prorrogar={janela === "teste_prorrogar"} prazos={prazosDoTeste}
@@ -277,7 +286,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
       rotulo={retornoEscolhido === "ok" ? "Confirmar e concluir" : retornoEscolhido === "problema" ? "Enviar e voltar ao atendimento" : "Enviar retorno"} onFechar={fecharJanela}
       onEnviar={f => enviarDaJanela("teste_retorno", { retorno: retornoEscolhido, texto: String(f.get("texto") ?? "") })}>
       <p className="text-ui text-fg-secondary">{EFEITO_NA_JANELA[retornoEscolhido]}</p>
-      <Campo label={ROTULO_DO_TEXTO[retornoEscolhido]}><Textarea key={retornoEscolhido} name="texto" required={retornoEscolhido !== "ok"} minLength={retornoEscolhido === "ok" ? undefined : 5} maxLength={2000} rows={3} /></Campo>
+      <CampoDaJanela campo="retorno-texto" label={ROTULO_DO_TEXTO[retornoEscolhido]}>{id => <Textarea id={id} key={retornoEscolhido} name="texto" required={retornoEscolhido !== "ok"} minLength={retornoEscolhido === "ok" ? undefined : 5} maxLength={2000} rows={3} />}</CampoDaJanela>
     </JanelaDeAcao>
     <ConfirmDialog open={concluindoTeste} title={retornoPendente ? "Concluir o chamado?" : "Concluir sem retorno do teste?"}
       description={retornoPendente ? `O chamado é concluído depois do retorno “${ROTULOS_DO_RETORNO[retornoPendente.retorno]}”, e isso fica registrado. Quem pediu é avisado e pode pedir reabertura.` : "O chamado é concluído, e fica registrado que foi sem retorno do teste. Quem pediu é avisado e pode pedir reabertura."}
@@ -285,7 +294,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
       onConfirm={() => { setConcluindoTeste(false); acao("teste", "teste_concluir", null); }} />
     <JanelaDeAcao titulo="Pedir reabertura" aberta={janela === "pedir_reabertura"} salvando={salvando === "janela"} erro={erroDaJanela} rotulo="Pedir reabertura" onFechar={fecharJanela}
       onEnviar={f => enviarDaJanela("pedir_reabertura", String(f.get("motivo")))}>
-      <Campo label="Por que precisa reabrir?"><Textarea name="motivo" required minLength={5} maxLength={2000} rows={3} /></Campo>
+      <CampoDaJanela campo="pedir-reabertura-motivo" label="Por que precisa reabrir?">{id => <Textarea id={id} name="motivo" required minLength={5} maxLength={2000} rows={3} />}</CampoDaJanela>
     </JanelaDeAcao>
 
     {/* Os avisos do alto (18/11/2026): a próxima ação, à vista sem rolar. */}
@@ -440,8 +449,8 @@ function EnviarParaOutroSetor({ destinos, salvando, erro, onFechar, onEnviar }: 
       { valor: "continuar", rotulo: "Para o outro setor continuar", descricao: "Este setor fez a parte dele e segue acompanhando o chamado." },
       { valor: "corrigir", rotulo: "O chamado está no setor errado", descricao: "Este setor sai do chamado." },
     ]} />
-    <Campo label="Setor"><Select name="setor" required defaultValue=""><option value="" disabled>Selecione o setor</option>{destinos.map(st => <option key={st.code} value={st.code}>{st.label}</option>)}</Select></Campo>
-    <Campo label={continuar ? "O que o outro setor precisa fazer" : "Motivo (opcional)"}><Textarea name="motivo" required={continuar} minLength={continuar ? 5 : undefined} maxLength={1000} rows={2} placeholder={continuar ? "Ex.: emitir a guia do INSS com os valores do anexo." : "Conte por que o chamado é do outro setor."} /></Campo>
+    <CampoDaJanela campo="setor-destino" label="Setor">{id => <Select id={id} name="setor" required defaultValue=""><option value="" disabled>Selecione o setor</option>{destinos.map(st => <option key={st.code} value={st.code}>{st.label}</option>)}</Select>}</CampoDaJanela>
+    <CampoDaJanela campo="setor-motivo" label={continuar ? "O que o outro setor precisa fazer" : "Motivo (opcional)"}>{id => <Textarea id={id} name="motivo" required={continuar} minLength={continuar ? 5 : undefined} maxLength={1000} rows={2} placeholder={continuar ? "Ex.: emitir a guia do INSS com os valores do anexo." : "Conte por que o chamado é do outro setor."} />}</CampoDaJanela>
     <p className="text-helper text-fg-muted">Os responsáveis atuais saem do chamado, a equipe do outro setor e quem abriu são avisados.</p>
   </JanelaDeAcao>;
 }
@@ -472,7 +481,7 @@ function JanelaDoPrazoDoTeste({ prorrogar, prazos, atual, salvando, erro, onFech
       ...prazos.atalhos.map(a => ({ valor: String(a.dias), rotulo: `${a.dias} dias úteis`, descricao: `até ${diaCurto(a.ate)}` })),
       { valor: "data", rotulo: "Outra data" },
     ]} />
-    {outraData && <Campo label="Testar até"><CampoData name="ate" required min={prazos.hoje} max={prazos.maximo} /></Campo>}
-    <Campo label={prorrogar ? "Motivo (opcional)" : "O que testar (opcional)"}><Textarea name="texto" maxLength={1000} rows={3} placeholder={prorrogar ? "Ex.: quem pediu estava de férias." : "Ex.: gerar a guia de um cliente e conferir os valores."} /></Campo>
+    {outraData && <CampoDaJanela campo="teste-ate" label="Testar até">{id => <CampoData id={id} name="ate" required min={prazos.hoje} max={prazos.maximo} />}</CampoDaJanela>}
+    <CampoDaJanela campo="teste-texto" label={prorrogar ? "Motivo (opcional)" : "O que testar (opcional)"}>{id => <Textarea id={id} name="texto" maxLength={1000} rows={3} placeholder={prorrogar ? "Ex.: quem pediu estava de férias." : "Ex.: gerar a guia de um cliente e conferir os valores."} />}</CampoDaJanela>
   </JanelaDeAcao>;
 }

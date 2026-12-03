@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Calendar, CheckCircle2, ChevronDown, Flag, FolderKanban, LayoutTemplate, Paperclip, Plus, Repeat, Sparkles, Tag as TagIcon,
@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { CampoData } from "@/components/ui/CampoData";
 import { CampoDataHora } from "@/components/ui/CampoDataHora";
+import { CampoForm } from "@/components/ui/CampoForm";
 import { Aviso } from "@/components/ui/Aviso";
 import { EtiquetaColorida } from "@/components/ui/EtiquetaColorida";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
@@ -82,6 +83,7 @@ export function BotaoNovaTarefa({ contexto, acoes }: Props) {
 function NovaTarefaModal({ contexto, acoes, onFechar }: Props & { onFechar: () => void }) {
   const router = useRouter();
   const toast = useToast();
+  const uid = useId();
   const primeira = contexto.colunas[0]?.id ?? "";
 
   const [aba, setAba] = useState<AbaDaNovaTarefa>("TAREFA");
@@ -309,23 +311,21 @@ function NovaTarefaModal({ contexto, acoes, onFechar }: Props & { onFechar: () =
           ) : contexto.reuniao.provedores.length === 0 ? (
             <Aviso>Para agendar, conecte sua conta Google ou Microsoft em Configurações › Integrações.</Aviso>
           ) : (
+            // No CampoForm (02/12/2026, melhoria-977): eram <label> à mão em volta do controle.
             <div key={versaoDoEditor} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label className="flex flex-col gap-1 text-label font-medium text-fg">
-                Início
-                <CampoDataHora defaultValue={inicio} onChange={setInicio} aria-label="Início da reunião" />
-              </label>
-              <label className="flex flex-col gap-1 text-label font-medium text-fg">
-                Fim
-                <CampoDataHora defaultValue={fim} onChange={setFim} aria-label="Fim da reunião" />
-              </label>
-              <label className="flex flex-col gap-1 text-label font-medium text-fg">
-                Onde
-                <Select value={provedor} onChange={(e) => setProvedor(e.target.value as ProvedorDaReuniao)}>
+              <CampoForm label="Início" htmlFor={`${uid}-inicio`}>
+                <CampoDataHora id={`${uid}-inicio`} defaultValue={inicio} onChange={setInicio} />
+              </CampoForm>
+              <CampoForm label="Fim" htmlFor={`${uid}-fim`}>
+                <CampoDataHora id={`${uid}-fim`} defaultValue={fim} onChange={setFim} />
+              </CampoForm>
+              <CampoForm label="Onde" htmlFor={`${uid}-onde`}>
+                <Select id={`${uid}-onde`} value={provedor} onChange={(e) => setProvedor(e.target.value as ProvedorDaReuniao)}>
                   {contexto.reuniao.provedores.map((p) => (
                     <option key={p} value={p}>{ROTULO_DO_PROVEDOR[p]}</option>
                   ))}
                 </Select>
-              </label>
+              </CampoForm>
               <p className="sm:col-span-3 text-fs-2 text-fg-muted">Os responsáveis entram como participantes.</p>
             </div>
           ))}
@@ -433,14 +433,19 @@ function NovaTarefaModal({ contexto, acoes, onFechar }: Props & { onFechar: () =
           )}
         </div>
 
-        {/* Campos: o que nem toda tarefa usa. */}
+        {/* Campos: o que nem toda tarefa usa. Rótulo à esquerda, como os campos
+            do cartão (`TaskFieldsPanel`); os controles são os compactos, de
+            13px como o rótulo (02/12/2026, melhoria-977) — eram de 14px ao
+            lado de um rótulo de 13px, e o rótulo passou a apontar para eles. */}
         <div>
           <p className="c41-rotulo mb-1">Campos</p>
           <div className="flex flex-col">
             <div className="flex min-h-9 items-center gap-3 py-1">
-              <span className="w-32 flex-shrink-0 text-fs-3 text-fg-muted">{rotuloDaEntidade}</span>
+              <label htmlFor={`${uid}-entidade`} className="w-32 flex-shrink-0 text-fs-3 text-fg-muted">{rotuloDaEntidade}</label>
               <div className="min-w-0 flex-1 sm:max-w-[320px]">
                 <SearchableSelect
+                  id={`${uid}-entidade`}
+                  compact
                   name="entidadeId"
                   options={[]}
                   buscar={(termo, incluir) => acoes.buscarEntidades(contexto.entityType, termo, incluir)}
@@ -464,9 +469,11 @@ function NovaTarefaModal({ contexto, acoes, onFechar }: Props & { onFechar: () =
               />
             </div>
             <div className="flex min-h-9 items-center gap-3 py-1">
-              <span className="w-32 flex-shrink-0 text-fs-3 text-fg-muted">Estimativa</span>
+              <label htmlFor={`${uid}-estimativa`} className="w-32 flex-shrink-0 text-fs-3 text-fg-muted">Estimativa</label>
               <div className="flex items-center gap-2">
                 <Input
+                  id={`${uid}-estimativa`}
+                  compact
                   type="number"
                   min={1}
                   inputMode="numeric"

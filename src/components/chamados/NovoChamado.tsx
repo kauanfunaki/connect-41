@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/Input";
 import { Aviso } from "@/components/ui/Aviso";
 import { Stepper } from "@/components/ui/Stepper";
 import { SeletorDeSetores } from "@/components/ui/SeletorDeSetores";
-import { Campo, CamposDaCategoria, CamposDoChamado, type CategoriaDaTela } from "./CamposDoChamado";
+import { CampoForm } from "@/components/ui/CampoForm";
+import { CamposDaCategoria, CamposDoChamado, type CategoriaDaTela } from "./CamposDoChamado";
 import { CampoDeCategoria } from "./CampoDeCategoria";
 import { IconeDoArquivo } from "./LinhaDoTempo";
 import { FORMATOS } from "@/lib/chamados/formatos";
@@ -192,10 +193,10 @@ export function NovoChamado({ inicial, categorias, setores, atendem, setorPadrao
           <p className="text-helper font-medium text-fg-secondary">Seu pedido</p>
           <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-ui text-fg">{dados.description}</p>
         </div>
-        <Campo label="Título"><Input required minLength={3} maxLength={255} value={dados.title} onChange={e => editar({ ...dados, title: e.target.value })} placeholder="O que você precisa?" /></Campo>
+        <CampoForm label="Título" htmlFor="titulo-da-revisao"><Input id="titulo-da-revisao" required minLength={3} maxLength={255} value={dados.title} onChange={e => editar({ ...dados, title: e.target.value })} placeholder="O que você precisa?" /></CampoForm>
         <div className="space-y-1.5">
           {/* O mesmo campo do "Editar dados" e do "Trocar categoria" (26/11/2026, melhoria-809), com a sugestão da IA marcada na lista. */}
-          <Campo label="Categoria" htmlFor="categoria-da-revisao"><CampoDeCategoria id="categoria-da-revisao" categorias={categorias} escolhiveis={classificaveis} value={categoria} onChange={setCategoria} vazia="Deixar para a equipe classificar" sugerida={revisao?.categoryId} /></Campo>
+          <CampoForm label="Categoria" htmlFor="categoria-da-revisao"><CampoDeCategoria id="categoria-da-revisao" categorias={categorias} escolhiveis={classificaveis} value={categoria} onChange={setCategoria} vazia="Deixar para a equipe classificar" sugerida={revisao?.categoryId} /></CampoForm>
           {sugerida ? <p className="flex flex-wrap items-start gap-1.5 text-helper text-fg-secondary"><Sparkles size={14} aria-hidden className="mt-0.5 shrink-0 text-brand" /><span>Sugestão da IA: <strong className="text-fg">{sugerida}</strong>{revisao?.motivo ? ` — ${revisao.motivo}` : ""}</span>{categoria !== revisao?.categoryId && <Button variant="link" onClick={() => setCategoria(revisao?.categoryId ?? "")}>Usar a sugestão</Button>}</p>
             : revisao ? <p className="text-helper text-fg-muted">A IA não identificou a categoria só pela descrição. Escolha uma, ou deixe para a equipe classificar.</p> : null}
         </div>

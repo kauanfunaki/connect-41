@@ -223,16 +223,12 @@ function FormularioDoEspaco({
         </CampoForm>
       )}
 
-      {erro && (
-        <p role="alert" className="text-helper font-medium text-danger">
-          {erro}
-        </p>
-      )}
       <FormFooter
         pending={pendente}
         pendingLabel={modo === "criar" ? "Criando…" : "Salvando…"}
         submitLabel={modo === "criar" ? "Criar espaço" : "Salvar"}
         onCancel={onCancelar}
+        erro={erro || undefined}
       />
     </form>
   );

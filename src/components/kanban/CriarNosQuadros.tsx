@@ -130,12 +130,7 @@ function FormularioDaLista({ espacos, action, onCancelar }: { espacos: EspacoPar
           )}
         </Select>
       </CampoForm>
-      {state?.error && (
-        <p role="alert" className="text-helper font-medium text-danger">
-          {state.error}
-        </p>
-      )}
-      <FormFooter pending={isPending} pendingLabel="Criando…" submitLabel="Criar lista" onCancel={onCancelar} />
+      <FormFooter pending={isPending} pendingLabel="Criando…" submitLabel="Criar lista" onCancel={onCancelar} erro={state?.error} />
     </form>
   );
 }
@@ -157,12 +152,7 @@ function FormularioDaPasta({ espacos, action, onCancelar }: { espacos: EspacoPar
           ))}
         </Select>
       </CampoForm>
-      {state?.error && (
-        <p role="alert" className="text-helper font-medium text-danger">
-          {state.error}
-        </p>
-      )}
-      <FormFooter pending={isPending} pendingLabel="Criando…" submitLabel="Criar pasta" onCancel={onCancelar} />
+      <FormFooter pending={isPending} pendingLabel="Criando…" submitLabel="Criar pasta" onCancel={onCancelar} erro={state?.error} />
     </form>
   );
 }

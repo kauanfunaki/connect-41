@@ -4,6 +4,7 @@ import { useId } from "react";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Select } from "@/components/ui/Select";
+import { CampoForm } from "@/components/ui/CampoForm";
 import type { Categoria, DadosDoChamado } from "@/lib/chamados/regras";
 import { caminhoDaCategoria, categoriasDaEdicao } from "@/lib/chamados/catalogo";
 import { formatarNumero } from "@/lib/format";
@@ -18,17 +19,10 @@ export function nomeDaCategoria(categorias: CategoriaDaTela[], id: string): stri
 /** O limite da descrição no `dadosSchema` (lib/chamados/regras.ts). */
 export const LIMITE_DA_DESCRICAO = 15000;
 
-// O rótulo no desenho do `CampoForm` (14px, médio, na cor do texto), o único do
-// app desde 30/09 — aqui era 13px negrito cinza, e o chamado destoava das outras
-// telas (auditoria de UX, 30/10/2026). Fica o `<label>` em volta do controle:
-// a ligação com o campo vem de graça, sem `id`. Com `htmlFor`, o rótulo aponta
-// para o controle (26/11/2026): o `Select` tem um `<select>` escondido antes do
-// gatilho, e o `<label>` em volta ligaria o rótulo a ele, e não ao gatilho.
-export function Campo({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
-  const rotulo = <span className="text-label font-medium leading-5 text-fg">{label}</span>;
-  if (htmlFor) return <div className="flex min-w-0 flex-col gap-1.5"><label htmlFor={htmlFor}>{rotulo}</label>{children}</div>;
-  return <label className="flex min-w-0 flex-col gap-1.5">{rotulo}{children}</label>;
-}
+// Os campos do chamado usam o `CampoForm` (02/12/2026, melhoria-977). Havia
+// aqui um `Campo` local, cópia do desenho dele sem a ajuda, o erro e o
+// `aria-describedby`; e o `<label>` em volta do `Select` ligava o rótulo ao
+// `<select>` escondido, e não ao gatilho. Cada controle tem o seu `id`.
 
 /**
  * A categoria com a regra do modelo da descrição: com a descrição vazia, o
@@ -46,10 +40,10 @@ export function comCategoria(dados: DadosDoChamado, categorias: CategoriaDaTela[
  */
 export function CategoriaDoChamado({ dados, onChange, categorias, id }: { dados: DadosDoChamado; onChange: (d: DadosDoChamado) => void; categorias: CategoriaDaTela[]; id?: string }) {
   const proprio = useId(), campo = id ?? `${proprio}categoria`;
-  return <Campo label="Categoria" htmlFor={campo}>
+  return <CampoForm label="Categoria" htmlFor={campo}>
     <CampoDeCategoria id={campo} required categorias={categorias} escolhiveis={categoriasDaEdicao(categorias, dados.categoryId)}
       value={dados.categoryId} onChange={categoryId => onChange(comCategoria(dados, categorias, categoryId))} />
-  </Campo>;
+  </CampoForm>;
 }
 
 /**
@@ -60,12 +54,13 @@ export function CategoriaDoChamado({ dados, onChange, categorias, id }: { dados:
  */
 export function CamposDaCategoria({ campos, valores, onChange }: { campos: CategoriaDaTela["formSchema"]; valores: Record<string, string>; onChange: (valores: Record<string, string>) => void }) {
   const mudar = (chave: string, valor: string) => onChange({ ...valores, [chave]: valor });
-  return <div className="grid gap-4 sm:grid-cols-2">{campos.map(f => <Campo key={f.key} label={`${f.label}${f.required ? " *" : ""}`}>
-    {f.type === "textarea" ? <Textarea required={f.required} value={valores[f.key] ?? ""} onChange={e => mudar(f.key, e.target.value)} maxLength={f.rules.maxLen ?? 10000} minLength={f.rules.minLen} placeholder={f.placeholder} />
-      : f.type === "select" ? <Select required={f.required} value={valores[f.key] ?? ""} onChange={e => mudar(f.key, e.target.value)}><option value="">Selecione</option>{f.options.map(o => <option key={o}>{o}</option>)}</Select>
-      : <Input required={f.required} type={f.type === "number" ? "number" : f.type === "email" ? "email" : "text"} min={f.rules.min} max={f.rules.max} maxLength={f.rules.maxLen ?? 10000} minLength={f.rules.minLen} value={valores[f.key] ?? ""} onChange={e => mudar(f.key, e.target.value)} placeholder={f.placeholder} />}
-    {f.helpText && <span className="text-helper text-fg-muted">{f.helpText}</span>}
-  </Campo>)}</div>;
+  const ids = useId();
+  // O texto de ajuda do campo vai no `helper` do CampoForm, ligado ao controle pelo `aria-describedby`.
+  return <div className="grid gap-4 sm:grid-cols-2">{campos.map(f => { const id = `${ids}campo-${f.key}`; return <CampoForm key={f.key} label={f.label} htmlFor={id} required={f.required} helper={f.helpText || undefined}>
+    {f.type === "textarea" ? <Textarea id={id} required={f.required} value={valores[f.key] ?? ""} onChange={e => mudar(f.key, e.target.value)} maxLength={f.rules.maxLen ?? 10000} minLength={f.rules.minLen} placeholder={f.placeholder} />
+      : f.type === "select" ? <Select id={id} required={f.required} value={valores[f.key] ?? ""} onChange={e => mudar(f.key, e.target.value)}><option value="">Selecione</option>{f.options.map(o => <option key={o}>{o}</option>)}</Select>
+      : <Input id={id} required={f.required} type={f.type === "number" ? "number" : f.type === "email" ? "email" : "text"} min={f.rules.min} max={f.rules.max} maxLength={f.rules.maxLen ?? 10000} minLength={f.rules.minLen} value={valores[f.key] ?? ""} onChange={e => mudar(f.key, e.target.value)} placeholder={f.placeholder} />}
+  </CampoForm>; })}</div>;
 }
 
 /**
@@ -85,28 +80,27 @@ export function CamposDoChamado({ dados, onChange, categorias, setores, ocultarS
   const tamanho = dados.description.length, perto = tamanho > LIMITE_DA_DESCRICAO * 0.9;
   return <div className="space-y-5">
     {!ocultarSetor && <div className="grid gap-4 sm:grid-cols-2">
-      <Campo label="Setor solicitante"><Select required value={dados.requesterSectorCode} onChange={e => mudar({ requesterSectorCode: e.target.value })}><option value="">Selecione o setor</option>{setores.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}</Select></Campo>
+      <CampoForm label="Setor solicitante" htmlFor={`${ids}setor`}><Select id={`${ids}setor`} required value={dados.requesterSectorCode} onChange={e => mudar({ requesterSectorCode: e.target.value })}><option value="">Selecione o setor</option>{setores.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}</Select></CampoForm>
       {/* Na abertura (28/10/2026) a prioridade sobe para o lado do setor, e a descrição ganha a altura. */}
       {abertura && <SeletorDePrioridade value={dados.priority} onChange={priority => mudar({ priority })} />}
     </div>}
     {!ocultarCategoria && <CategoriaDoChamado dados={dados} onChange={onChange} categorias={categorias} id={`${ids}categoria`} />}
-    {!ocultarTitulo && <Campo label="Título"><Input required minLength={3} maxLength={255} value={dados.title} onChange={e => mudar({ title: e.target.value })} placeholder="O que você precisa?" /></Campo>}
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={`${ids}descricao`} className="text-label font-medium leading-5 text-fg">Descrição</label>
+    {!ocultarTitulo && <CampoForm label="Título" htmlFor={`${ids}titulo`}><Input id={`${ids}titulo`} required minLength={3} maxLength={255} value={dados.title} onChange={e => mudar({ title: e.target.value })} placeholder="O que você precisa?" /></CampoForm>}
+    {/* O contador fica embaixo da caixa, à direita: vai junto, no mesmo bloco do CampoForm. */}
+    <CampoForm label="Descrição" htmlFor={`${ids}descricao`}><>
       <Textarea id={`${ids}descricao`} required rows={8} className={abertura ? "xl:min-h-80" : "min-h-48"} maxLength={LIMITE_DA_DESCRICAO} aria-describedby={`${ids}contador`}
         value={dados.description} onChange={e => mudar({ description: e.target.value })} placeholder="Descreva o pedido, o sistema ou recurso envolvido e o que aconteceu." />
       {/* O contador (26/11/2026, melhoria-809): quanto do limite já foi; perto do fim, em cor de atenção. */}
       <span id={`${ids}contador`} className={`self-end text-helper tabular-nums ${perto ? "font-medium text-warning-fg" : "text-fg-muted"}`}>
         {formatarNumero(tamanho, 0)} / {formatarNumero(LIMITE_DA_DESCRICAO, 0)}<span className="sr-only"> caracteres</span>
       </span>
-    </div>
+    </></CampoForm>
     {categoria?.formSchema.length ? <CamposDaCategoria campos={categoria.formSchema} valores={dados.requestData} onChange={requestData => mudar({ requestData })} /> : null}
     {!abertura && <div className="grid items-start gap-4 sm:grid-cols-2">
       <SeletorDePrioridade value={dados.priority} onChange={priority => mudar({ priority })} />
-      {!ocultarTags && <div className="flex min-w-0 flex-col gap-1.5">
-        <label htmlFor={`${ids}tags`} className="text-label font-medium leading-5 text-fg">Tags</label>
+      {!ocultarTags && <CampoForm label="Tags" htmlFor={`${ids}tags`}>
         <CampoDeTags id={`${ids}tags`} valor={dados.tags} onChange={tags => mudar({ tags })} />
-      </div>}
+      </CampoForm>}
     </div>}
   </div>;
 }

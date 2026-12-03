@@ -46,14 +46,15 @@ export function NewListButton({ action }: Props) {
               <Plus size={12} /> descrição
             </Button>
           )}
-          {state?.error && <p className="text-helper font-medium text-danger">{state.error}</p>}
           {/* Rodapé de modal no padrão (30/09): Cancelar e Criar à direita,
-              com divisor — era um "Criar" de largura inteira, sem Cancelar. */}
+              com divisor — era um "Criar" de largura inteira, sem Cancelar.
+              O erro mora no rodapé (02/12/2026, melhoria-977). */}
           <FormFooter
             pending={isPending}
             pendingLabel="Criando…"
             submitLabel="Criar"
             onCancel={() => setOpen(false)}
+            erro={state?.error}
           />
         </form>
       </Modal>

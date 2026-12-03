@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { Button } from "@/components/ui/Button";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { CategoriaDoChamado, nomeDaCategoria, type CategoriaDaTela } from "./CamposDoChamado";
 import type { DadosDoChamado } from "@/lib/chamados/regras";
 
@@ -42,12 +42,9 @@ export function TrocarCategoria({ inicial, categorias, salvando, erro, onSalvar,
             {nomeDaCategoria(categorias, nova.id)} pede aprovação: o chamado volta para &quot;Aguardando aprovação&quot;.
           </p>
         )}
-        {erro && <p role="alert" className="rounded-md bg-danger/8 p-3 text-ui text-danger">{erro}</p>}
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-          {!mudou && <span className="mr-auto text-helper text-fg-muted">Escolha a nova categoria.</span>}
-          <Button type="button" variant="secondary" disabled={salvando} onClick={onFechar}>Cancelar</Button>
-          <Button type="submit" disabled={!mudou} loading={salvando} loadingLabel="Salvando…">Trocar categoria</Button>
-        </div>
+        {/* O rodapé padrão (02/12/2026, melhoria-977). */}
+        <FormFooter pending={salvando} submitLabel="Trocar categoria" onCancel={onFechar} submitDisabled={!mudou}
+          erro={erro || undefined} nota={mudou ? undefined : "Escolha a nova categoria."} />
       </form>
     </Modal>
   );

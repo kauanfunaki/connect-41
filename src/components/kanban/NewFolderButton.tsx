@@ -39,14 +39,15 @@ export function NewFolderButton({ action }: Props) {
           <CampoForm label="Nome" htmlFor="folder-name" required>
             <Input id="folder-name" name="name" required autoFocus placeholder="ex: Financeiro" />
           </CampoForm>
-          {state?.error && <p className="text-helper font-medium text-danger">{state.error}</p>}
           {/* Rodapé de modal no padrão (30/09): Cancelar e Criar à direita,
-              com divisor — era um "Criar" de largura inteira, sem Cancelar. */}
+              com divisor — era um "Criar" de largura inteira, sem Cancelar.
+              O erro mora no rodapé (02/12/2026, melhoria-977). */}
           <FormFooter
             pending={isPending}
             pendingLabel="Criando…"
             submitLabel="Criar"
             onCancel={() => setOpen(false)}
+            erro={state?.error}
           />
         </form>
       </Modal>
