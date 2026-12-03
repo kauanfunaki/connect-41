@@ -49,7 +49,7 @@ export function AlterarSenhaForm({ action }: Props) {
   return (
     <form action={formAction} className="space-y-4">
       <p className="text-helper text-fg-muted">
-        Ao trocar a senha, todas as sessões abertas são encerradas — inclusive esta. Você vai precisar entrar de novo.
+        Trocar a senha encerra todas as sessões, inclusive esta: você entra de novo com a senha nova.
       </p>
 
       {/* A senha atual na largura de uma coluna, alinhada às duas de baixo —

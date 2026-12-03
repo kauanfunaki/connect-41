@@ -120,7 +120,7 @@ export function PainelDeEncaminhar({ d, aberto, aoFechar }: { d: DetalheDoAtendi
           <div className="flex gap-2.5 rounded-lg border border-brand/30 bg-brand/5 px-3.5 py-3 text-ui">
             <Info size={16} className="text-brand shrink-0 mt-0.5" aria-hidden />
             <p>
-              <b>A {d.setorDaTriagem.label} aprova antes.</b> Até ela aprovar, a conversa continua com você. Se não souber para onde vai, escolha “A definir”.
+              <b>A {d.setorDaTriagem.label} aprova antes.</b> Até ela aprovar, a conversa continua com você.
             </p>
           </div>
         )}
@@ -477,7 +477,7 @@ function ConviteParaOPortal({ d, aoTerminar }: { d: DetalheDoAtendimento; aoTerm
     <div className="flex flex-col gap-3 rounded-lg border border-border p-3.5">
       <b className="text-ui">Convidar para o portal</b>
       <p className="text-micro text-fg-muted">
-        A {d.contato.empresa?.nome} ainda não tem acesso. O Connect cria o acesso e manda pela conversa o link para definir a senha (vale por 1 hora).
+        A {d.contato.empresa?.nome} ainda não tem acesso. O link para definir a senha vai pela conversa e vale por 1 hora.
       </p>
       {!d.janela.ok && <p className="text-micro text-warning-fg">{d.janela.motivo}</p>}
       <div className="grid grid-cols-2 gap-3">
@@ -545,7 +545,7 @@ export function JanelaDeTirar({ d, aberta, aoFechar }: { d: DetalheDoAtendimento
     <Modal open={aberta} onClose={aoFechar} title={`Tirar ${quem} da conversa`} maxWidth="max-w-md">
       <div className="flex flex-col gap-4">
         <p className="text-ui text-fg-secondary">
-          A conversa volta para a triagem, sem responsável, e {quem} deixa de poder responder. Depois, a triagem assume ou encaminha.
+          A conversa volta para a triagem, sem responsável, e {quem} deixa de poder responder.
         </p>
         <CampoForm label="Motivo" htmlFor="atd-tirar-motivo" required dica="Fica no caminho da conversa e vai no aviso para a pessoa.">
           <Textarea id="atd-tirar-motivo" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={500} />

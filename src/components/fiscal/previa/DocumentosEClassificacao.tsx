@@ -74,7 +74,7 @@ export function DocumentosFiscal({ aba }: { aba: string }) {
     </div>
     {quarentena && totais.rejeitados === 0 && modulos.includes("fiscal_classificacao") && <div><AtalhoFiscal modulo="fiscal_classificacao">Continuar para classificação</AtalhoFiscal></div>}
     <Modal open={abrirEntrada} onClose={() => setAbrirEntrada(false)} title="Enviar documentos de teste" maxWidth="max-w-lg">
-      <p className="mb-4 text-ui text-fg-secondary">Escolha um lote fictício para simular a recepção e acompanhar a importação sem sair desta tela.</p>
+      {/* Menos texto (MEL-979): saiu a frase que repetia o título e o campo "Tipo de lote". */}
       {/* O rodapé padrão (02/12/2026, melhoria-977): era montado à mão. */}
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); simular({ tipo: "importar", origem: lote }); setAbrirEntrada(false); }}><CampoFiscal nome="Tipo de lote"><Select value={lote} className={classeSelectFiscal} onChange={(e) => setLote(e.target.value)}><option>Lote XML de exemplo</option><option>Lote de contratos e recibos</option></Select></CampoFiscal><FormFooter pending={false} submitLabel="Carregar lote" onCancel={() => setAbrirEntrada(false)} /></form>
     </Modal>

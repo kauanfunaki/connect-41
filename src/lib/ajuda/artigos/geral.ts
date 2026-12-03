@@ -1144,6 +1144,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "À esquerda fica o seu lado: a sua posição, quanto falta para passar quem está logo acima, a sua colocação em cada teste (clique para trocar de teste) e o seu número dia a dia nos últimos 30 dias.",
           "À direita, os 3 primeiros em cartões e, na tabela, do 4º ao 10º e a sua linha, se você estiver abaixo deles.",
           "Na digitação, a ordem é pelas palavras por minuto descontada a precisão; na lógica, pela precisão, e o empate vai para quem fez menos tentativas e em menos tempo.",
+          "Em “Média de todos os testes”, cada teste conta o quanto a pessoa chegou do 1º lugar do mês (100% é empatar com ele); o teste que ela não fez vale 0.",
           "Para sair do ranking, desligue “Aparecer no ranking”. Você some da lista dos colegas e do post do ranking, e passa a ver só os seus números.",
           "Quem fica entre os 3 primeiros de um mês encerrado baixa o certificado de destaque em PDF, no aviso que aparece no ranking daquele mês.",
         ],

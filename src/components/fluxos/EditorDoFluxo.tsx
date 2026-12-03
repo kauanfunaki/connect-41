@@ -394,7 +394,7 @@ export function EditorDoFluxo({ fluxo, pessoas, setores, telas, setorDaTela, rot
             Desenho
           </h3>
           <DesenhoDoFluxo etapas={etapas} titulo={titulo.trim() || "fluxo sem nome"} rotuloDoSetor={rotuloDoSetor} />
-          {desenho.simplificado && <p className="text-fs-2 text-fg-muted">O desenho foi simplificado: há caminhos que se cruzam ou ramos dentro de ramos. A lista continua valendo como está.</p>}
+          {desenho.simplificado && <p className="text-fs-2 text-fg-muted">Desenho simplificado (caminhos que se cruzam ou ramos dentro de ramos); a lista vale como está.</p>}
           {validacao.avisos.map((a) => (
             <Aviso key={a.etapaId ?? a.mensagem} tom="atencao">
               {a.mensagem}

@@ -121,7 +121,6 @@ export default async function FechamentoPage({ params, searchParams }: { params:
         <AbaRelatorio
           execucaoId={execucao?.id ?? null}
           markdown={r ? reportMarkdown(r, achados, Object.fromEntries(achados.map((a) => [a.id, a.nota]))) : null}
-          valida={valida}
         />
       )}
     </PageContainer>

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Select } from "@/components/ui/Select";
 import { Selo } from "@/components/ui/Selo";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { useToast } from "@/components/ui/Toast";
 import { ORIGENS, formatarNcm } from "@/lib/fiscal/cadastro/regras";
 import { salvarProdutoFiscal, salvarProdutosEmLote } from "@/app/(app)/documentos-fiscais/cadastro/actions";
@@ -131,8 +132,12 @@ function FormularioDoLote({ companyId, ids, aoFechar }: { companyId: string; ids
       {ids.map((id) => (
         <input key={id} type="hidden" name="ids" value={id} />
       ))}
-      <p className="text-fs-2 text-fg-secondary">
-        {ids.length} {ids.length === 1 ? "produto marcado" : "produtos marcados"}. Só os campos preenchidos mudam; descrição e NCM se editam produto a produto.
+      {/* Menos texto (MEL-979): por que faltam descrição e NCM foi para o "?". */}
+      <p className="flex items-center gap-1 text-fs-2 text-fg-secondary">
+        <span>
+          {ids.length} {ids.length === 1 ? "produto marcado" : "produtos marcados"}. Só os campos preenchidos mudam.
+        </span>
+        <BotaoDaDica rotulo="a edição em lote" dica="Descrição e NCM se editam produto a produto." />
       </p>
       <CamposComuns p={null} emLote />
       <FormFooter pending={salvando} submitLabel="Aplicar aos marcados" onCancel={() => aoFechar(false)} erro={erro} />

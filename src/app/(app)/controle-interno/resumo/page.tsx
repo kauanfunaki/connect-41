@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { ColunasPareadas } from "@/components/shared/Graficos";
 import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -167,8 +168,15 @@ export default async function ResumoTechPage({ searchParams }: { searchParams: P
           className="mb-2"
           itens={cartoesDeEntrega(d.numeros, !!d.pessoa).map((c) => ({ rotulo: c.rotulo, valor: c.valor, detalhe: c.detalhe }))}
         />
-        <p className="mb-5 text-micro text-fg-muted">
-          Pontos só na entrega que passou por “Em validação” e tem tamanho: P = {PESO_DO_TAMANHO.P}, M = {PESO_DO_TAMANHO.M}, G = {PESO_DO_TAMANHO.G}. Retrabalho são os itens que dizem ter vindo de uma entrega do período.
+        {/* Menos texto (MEL-979): os pesos ficam à vista; quando a entrega pontua e o que é retrabalho foram para o "?". */}
+        <p className="mb-5 flex items-center gap-1 text-micro text-fg-muted">
+          <span>
+            Pontos: P = {PESO_DO_TAMANHO.P}, M = {PESO_DO_TAMANHO.M}, G = {PESO_DO_TAMANHO.G}.
+          </span>
+          <BotaoDaDica
+            rotulo="os pontos"
+            dica="Só pontua a entrega que passou por “Em validação” e tem tamanho. Retrabalho são os itens que dizem ter vindo de uma entrega do período."
+          />
         </p>
       </section>
 

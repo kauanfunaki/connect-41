@@ -9,6 +9,7 @@ import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { Select } from "@/components/ui/Select";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { baixarAssinadorDoTermo, enviarTermoAssinado } from "@/app/(app)/admin/integracoes/serpro-actions";
 import { BOM_DO_ASSINADOR, NOME_DO_ASSINADOR, NOME_DO_TERMO_ASSINADO, VIGENCIAS_DO_TERMO } from "@/lib/serpro/assinador";
 
@@ -142,11 +143,14 @@ export function TermoDoSerpro({
               Na máquina onde está o e-CNPJ de {autor.nome}, abra o PowerShell na pasta do arquivo e rode o comando abaixo. Ele assina com o certificado instalado (o
               token A3 pede o PIN) e grava <code className="text-micro">{NOME_DO_TERMO_ASSINADO}</code> na mesma pasta. O certificado não sai da máquina.
             </p>
-            <code className="block mt-2 text-micro break-all">powershell.exe -ExecutionPolicy Bypass -File .\{NOME_DO_ASSINADOR}</code>
-            <p className="mt-1 text-micro text-fg-muted">
-              O “Executar com o PowerShell” do botão direito costuma fechar sem fazer nada: o Windows barra script baixado da internet. O comando libera só esta
-              execução.
-            </p>
+            {/* Menos texto (MEL-979): por que rodar pelo comando, e não pelo botão direito, foi para o "?". */}
+            <div className="mt-2 flex items-start gap-1">
+              <code className="block min-w-0 flex-1 py-1 text-micro break-all">powershell.exe -ExecutionPolicy Bypass -File .\{NOME_DO_ASSINADOR}</code>
+              <BotaoDaDica
+                rotulo="o comando"
+                dica="O “Executar com o PowerShell” do botão direito costuma fechar sem fazer nada: o Windows barra script baixado da internet. O comando libera só esta execução."
+              />
+            </div>
           </li>
           <li>
             <p>Envie o termo assinado. O Connect confere a assinatura e, com a conexão pronta, já o leva ao Serpro (não é cobrado).</p>

@@ -208,7 +208,8 @@ function EdicaoDeDecisao({ tipo, raiz, edicao, estabelecimentos, competencia, fe
   return <Dialogo open title={titulo} onClose={() => fechar()} maxWidth="max-w-3xl" width="max-w-3xl">
     <form onSubmit={(e) => { e.preventDefault(); salvar(); }}>
       {edicao.modo === "editar" && !lote && <p className="mb-4 text-helper text-fg-secondary">{def.chave.map((c) => `${c.rotulo}: ${texto(edicao.linhas[0].chave[c.nome]) || "—"}`).join(" · ")}</p>}
-      {lote && <p className="mb-4 text-helper text-fg-secondary">Só os campos que você alterar serão gravados nas {(edicao as { linhas: unknown[] }).linhas.length} decisões, tudo ou nada.</p>}
+      {/* Menos texto (MEL-979): o número de decisões já está no título. */}
+      {lote && <p className="mb-4 text-helper text-fg-secondary">Só os campos alterados são gravados, tudo ou nada.</p>}
       <div className="mb-4 grid gap-4 sm:grid-cols-2">
         {[...camposDaChave, ...camposDoValor].map((c) => <CampoFiscal key={c.nome} nome={c.rotulo} erro={erro?.campos?.[c.nome]}>{entrada(c)}</CampoFiscal>)}
       </div>
