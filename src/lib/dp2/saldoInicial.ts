@@ -53,14 +53,16 @@ export function lerSaldoInicial(texto: string, pessoas: readonly PessoaDoSaldo[]
   const erros: string[] = [];
   const foraDaMedia = new Set<string>();
   const descontos = new Set<string>();
+  let primeiraLinha = true;
 
   texto.split(/\r?\n/).forEach((bruta, i) => {
     const linha = bruta.trim();
     if (!linha) return;
     const n = i + 1;
     const campos = linha.split(/\t|;/).map((c) => c.trim());
-    // Cabeçalho ("CPF;Competência;…"): o primeiro campo não tem número.
-    if (!/\d/.test(campos[0] ?? "")) return;
+    const podeSerCabecalho = primeiraLinha;
+    primeiraLinha = false;
+    if (podeSerCabecalho && /^cpf;compet[eê]ncia;(?:c[oó]digo da )?rubrica;valor$/i.test(campos.join(";"))) return;
     if (campos.length < 4) return void erros.push(`Linha ${n}: são 4 campos (CPF; competência; rubrica; valor).`);
     const [cpfBruto, compBruta, codigoBruto, valorBruto] = campos;
     const pessoa = porCpf.get(soDigitos(cpfBruto).padStart(11, "0"));
