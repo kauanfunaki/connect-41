@@ -49,6 +49,7 @@ import { resumoDasRetencoes, retencoesDaNota } from "@/lib/financeiro/retencoes"
 import { centavosDeDecimal } from "@/lib/financeiro/contas";
 import { Aviso } from "@/components/ui/Aviso";
 import { planoDaNota } from "@/lib/financeiro/parcelasDaNota";
+import { empresaLidaDoOmie } from "@/lib/integracoes/omie/viradaServidor";
 import { reformaDaColuna } from "@/lib/fiscal/reforma";
 import { ReformaDaNotaBloco } from "@/components/fiscal/ReformaDaNota";
 
@@ -106,6 +107,8 @@ export default async function DocumentoFiscalPage({ params }: { params: Promise<
     jaTemLancamento: primeiraConta !== null,
     valor: doc.amount === null ? null : String(doc.amount),
     direcao,
+    // Nota de entrada em empresa lida do Omie: a conta nasce lá (FUN-1019, 03/12/2026).
+    empresaLidaDoOmie: direcao === "PAGAR" && (await empresaLidaDoOmie(ctx.tenantId, doc.companyId)),
   });
 
   // Empresas do tenant para o seletor de correção: reatribuir o documento é a

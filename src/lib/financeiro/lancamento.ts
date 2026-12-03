@@ -35,7 +35,8 @@ export type MotivoDeRecusa =
   | "removido_na_origem"
   | "direcao_indefinida"
   | "sem_valor"
-  | "sem_categoria";
+  | "sem_categoria"
+  | "pagar_vem_do_omie";
 
 export type DocumentoParaLancar = {
   situacao: "AUTORIZADA" | "CANCELADA";
@@ -44,7 +45,16 @@ export type DocumentoParaLancar = {
   jaTemLancamento: boolean;
   valor: string | null;
   direcao: DirecaoDoLancamento;
+  /**
+   * A empresa ainda tem o financeiro lido do Omie (`empresaLidaDoOmie`: não
+   * virou e a leitura está ligada). Ausente vale como não.
+   */
+  empresaLidaDoOmie?: boolean;
 };
+
+/** O porquê da trava da nota de entrada em empresa lida do Omie — a tela e a action dizem o mesmo. */
+export const EXPLICACAO_PAGAR_VEM_DO_OMIE =
+  "A empresa tem o financeiro lido do Omie: a conta a pagar desta nota nasce lá, ao concluir o recebimento da NF-e, e a próxima leitura traz para cá. Lançar aqui deixaria a conta em dobro.";
 
 export type Veredito =
   | { pode: true; kind: "PAGAR" | "RECEBER" }
@@ -65,6 +75,10 @@ export type Veredito =
  *   não existe;
  * - **sem valor** — linha `PARCIAL` do índice não tem valor apurado, e zero
  *   somaria no fluxo de caixa um número que ninguém conferiu;
+ * - **a pagar de empresa lida do Omie** (03/12/2026, FUN-1019) — a conta da
+ *   nota de entrada nasce no Omie ao concluir o recebimento, e a leitura do
+ *   financeiro a traz casando só pelo código do título do Omie: lançar aqui
+ *   deixava duas contas da mesma nota. A nota de saída segue como estava.
  *
  * A categoria **não** entra aqui: ela é escolha da tela, e recusar antes de a
  * pessoa escolher esconderia o próprio formulário. Fica em
@@ -110,6 +124,9 @@ export function podeLancar(doc: DocumentoParaLancar): Veredito {
       motivo: "sem_valor",
       explicacao: "O documento veio sem valor apurado (linha parcial do índice). Lançar zero somaria um número que ninguém conferiu.",
     };
+  }
+  if (doc.direcao === "PAGAR" && doc.empresaLidaDoOmie) {
+    return { pode: false, motivo: "pagar_vem_do_omie", explicacao: EXPLICACAO_PAGAR_VEM_DO_OMIE };
   }
 
   return { pode: true, kind: doc.direcao === "PAGAR" ? "PAGAR" : "RECEBER" };
