@@ -57,6 +57,15 @@ describe("EditarDadosDoChamado — a janela (melhoria-809, uma coluna)", () => {
   it("mostra o erro da gravação dentro da janela", () => {
     expect(html({ erro: "O chamado mudou. Atualize a página." })).toContain('role="alert"');
   });
+  it("no concluído (MEL-1007): corrige, sem a prioridade, com o texto do encerramento", () => {
+    const h = html({ concluido: { situacao: "resolvido", rotulo: "Solução", texto: "Troquei o toner." } });
+    expect(h).toContain("Corrigir dados do chamado");
+    expect(h).toContain("O chamado continua resolvido.");
+    expect(h).not.toContain('aria-label="Prioridade"');
+    expect(h).toContain("Solução");
+    expect(h).toContain("Troquei o toner.");
+    expect(html()).not.toContain("Corrigir dados do chamado");
+  });
   it("a confirmação de descarte só aparece ao pedir para fechar", () => {
     expect(html()).not.toContain("Descartar as alterações?");
   });

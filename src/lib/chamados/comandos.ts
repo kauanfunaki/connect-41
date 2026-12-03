@@ -19,6 +19,7 @@ import { A_CLASSIFICAR, categoriasClassificaveis } from "./catalogo";
 import { somarMinutosUteis, minutosUteisEntre } from "./sla";
 import { abrirCicloSeFaltar, aindaNovo, feriadosDoPrazo, marcarPrimeiraResposta } from "./ciclo";
 import { despacharEventos } from "./notificacoes";
+import { camposCorrigidos, correcaoDoEncerramentoSchema, operaNoConcluido, reaberturaSchema, textoDaReabertura } from "./concluido";
 
 type Tx = Prisma.TransactionClient;
 export const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
@@ -430,7 +431,12 @@ export async function alterar(c: Contexto, id: string, version: number, operacao
       await evento(tx, tenantId, id, c.ctx.userId, "category", { from: t.categoryId, to: categoryId, manual: true });
     } else {
       exigirOperacao(c, t.handlingSectorCode);
-      if (fechado(t.status)) throw new Error("O chamado está encerrado.");
+      // O concluído (resolvido, fechado ou cancelado) era todo travado; desde
+      // 03/12/2026 a equipe corrige os dados e os responsáveis (MEL-1007) e
+      // reabre o resolvido (FUN-1008). O resto continua travado.
+      const concluido = fechado(t.status);
+      if (concluido && !operaNoConcluido(operacao)) throw new Error("O chamado está encerrado.");
+      if (!concluido && operacao === "reabrir") throw new Error("Só um chamado resolvido reabre.");
       // Enquanto a triagem roda (10/11/2026), situação e dados são dela: é ela que
       // grava a categoria, o título e a situação de abertura. O resto (assumir,
       // participantes, prioridade, mensagem) segue liberado.
@@ -462,6 +468,19 @@ export async function alterar(c: Contexto, id: string, version: number, operacao
         await tx.helpdeskTicket.update({ where: { id }, data: { closingNote: d.motivo, ...(emTeste(t.status) ? { testFeedback: null } : {}) } });
         await mudarStatus(tx, c, t, "CANCELADO", false);
         await evento(tx, tenantId, id, c.ctx.userId, "status", { from: t.status, to: "CANCELADO", motivo: d.motivo });
+      }
+      else if (operacao === "reabrir") {
+        // Reabrir pela equipe (03/12/2026, FUN-1008): o resolvido, ainda na janela
+        // ou já fechado, volta para Em andamento com o motivo da lista. O prazo
+        // anda como na reabertura pela resposta de quem pediu (`mudarStatus`
+        // abre um ciclo novo e limpa o `finalizedAt`). O cancelado não reabre.
+        if (t.status !== "RESOLVIDO") throw new Error("Só um chamado resolvido reabre.");
+        const d = lerOuRecusar(reaberturaSchema.safeParse(valor));
+        // Um pedido de reabertura antigo que esperava o gestor fica atendido.
+        await tx.helpdeskReopenRequest.updateMany({ where: { tenantId, ticketId: id, status: "PENDING" }, data: { status: "APPROVED", decidedById: c.ctx.userId, decidedAt: new Date(), note: "Reaberto pela equipe." } });
+        await mudarStatus(tx, c, t, "EM_ANDAMENTO", false);
+        await evento(tx, tenantId, id, c.ctx.userId, "status", { from: t.status, to: "EM_ANDAMENTO", reaberto: true, codigo: d.motivo, motivo: textoDaReabertura(d), ...(t.finalizedAt ? { estavaFechado: true } : {}) });
+        extra.reabertura = d.motivo;
       }
       else if (operacao === "status") {
         const novo = z.enum(STATUS).parse(valor);
@@ -530,6 +549,27 @@ export async function alterar(c: Contexto, id: string, version: number, operacao
         const catRow = await tx.helpdeskCategory.findFirstOrThrow({ where: { tenantId, id: d.categoryId } });
         const cat = categoriaSchema.parse(catRow);
         validarFormulario(d, cat, await tx.helpdeskAttachment.findMany({ where: { tenantId, ticketId: id } }));
+        if (concluido) {
+          // A correção do concluído (03/12/2026, MEL-1007): a situação, a
+          // prioridade e a aprovação ficam como estão; a solução (ou o motivo do
+          // cancelamento) também se corrige; o resolvido segue numa categoria que
+          // encerra, e a de encerramento acompanha a correção. A linha do tempo
+          // diz o que mudou.
+          const { solucao } = correcaoDoEncerramentoSchema.parse(valor);
+          const mudouCategoria = d.categoryId !== t.categoryId;
+          if (mudouCategoria && t.status === "RESOLVIDO") {
+            if (!categoriaEncerra(catRow.name)) throw new Error(NAO_RESOLVE_A_CLASSIFICAR);
+            if (!categoriasClassificaveis(await categorias(c, true)).some(cat => cat.id === d.categoryId)) throw new Error("Escolha uma categoria ativa da árvore de chamados, e não um grupo.");
+          }
+          const antes = { title: t.title, description: t.description, categoryId: t.categoryId, requestData: t.requestData as Record<string, string>, tags: strings(t.tags), closingNote: t.closingNote };
+          const depois = { title: d.title, description: d.description, categoryId: d.categoryId, requestData: d.requestData, tags: d.tags, closingNote: solucao ?? t.closingNote };
+          const campos = camposCorrigidos(antes, depois, t.status === "CANCELADO");
+          if (!campos.length) throw new Error("Nada mudou nos dados do chamado.");
+          await tx.helpdeskTicket.update({ where: { id }, data: { title: d.title, description: d.description, categoryId: d.categoryId, requestData: json(d.requestData), tags: d.tags, closingNote: depois.closingNote, ...(mudouCategoria && t.status === "RESOLVIDO" ? { closingCategoryId: d.categoryId } : {}) } });
+          await evento(tx, tenantId, id, c.ctx.userId, mudouCategoria ? "category" : "details", { corrigido: true, campos, ...(mudouCategoria ? { from: t.categoryId, to: d.categoryId } : {}) });
+          extra.correcao = campos.join(", ");
+          return;
+        }
         if (d.categoryId !== t.categoryId) await aprovacaoDaNovaCategoria(tx, c, t, cat);
         await tx.helpdeskTicket.update({ where: { id }, data: { title: d.title, description: d.description, categoryId: d.categoryId, requestData: json(d.requestData), tags: d.tags, priority: d.priority } });
         await evento(tx, tenantId, id, c.ctx.userId, d.categoryId === t.categoryId ? "details" : "category");

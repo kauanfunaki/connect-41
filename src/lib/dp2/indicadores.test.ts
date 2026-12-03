@@ -175,6 +175,21 @@ describe("relatório montado (funcionalidade-865)", () => {
     expect(montarRelatorio(PESSOAS, { ...p, ordem: "salario" }).linhas.map((l) => l[0])).toEqual(["Bruna", "Ana"]);
   });
 
+  it("omite o total de salários com unidades diferentes na prévia e no Excel", async () => {
+    const pedido = lerPedido({ col: ["nome", "salario", "liquido"] });
+    const horista = pessoa("Diego", { vinculo: { ...pessoa("x").vinculo!, tipoSalario: "HORISTA", salario: 9.8 } });
+    const pessoas = [...PESSOAS, horista];
+    const relatorio = montarRelatorio(pessoas, pedido);
+    expect(relatorio.linhas.at(-1)).toEqual(["Diego", 9.8, 3000]);
+    expect(totaisDoRelatorio(relatorio)).toEqual([null, null, 9000]);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load((await planilhaDoRelatorio("Teste", [], relatorio)) as unknown as ArrayBuffer);
+    const total = wb.getWorksheet("Relatório")!.lastRow!;
+    expect(total.getCell(2).value).toBeNull();
+    expect(total.getCell(3).value).toBe(9000);
+    expect(totaisDoRelatorio(montarRelatorio(pessoas, { ...pedido, categoria: "103" }))).toEqual([null, 5000, 3000]);
+  });
+
   it("descreve os filtros", () => {
     const p = lerPedido({ sit: "DESLIGADOS", cc: "cc1", dep: "Vendas", adDe: "2026-01-01", adAte: "2026-12-31", calc: "1" });
     expect(descreverFiltros(p, { centroDeCusto: "Loja", competencia: "Junho/2027" })).toEqual([

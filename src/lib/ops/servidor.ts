@@ -9,6 +9,7 @@ import { sendWebPushToUser } from "@/lib/webPush";
 import { isSubscriptionReadOnly } from "@/lib/subscription-policy";
 import { configDoHelpdesk } from "@/lib/chamados/contexto";
 import { whereVisivel } from "@/lib/chamados/consultas";
+import { getConnection } from "@/lib/github/store";
 import { MODULO_OPS, diaEmSaoPaulo, periodoDoDia, type FiltrosOps, eventoSchema } from "./regras";
 import type { PainelOps } from "./tipos";
 
@@ -26,7 +27,7 @@ export async function acessoOps(nivel: NivelNoModulo = "ver") {
 // Nunca devolve tokenHash ao navegador; a chave aparece só ao ser gerada.
 const camposWatcher = {
   ownerId: true, owner: { select: { name: true } },
-  slug: true, name: true, description: true, client: true, folderInput: true, folderOutput: true,
+  slug: true, name: true, description: true, client: true, folderInput: true, folderOutput: true, repository: true,
   isActive: true, version: true, lastHeartbeatAt: true, instabilityReportedAt: true,
   instabilityReportedBy: true, instabilityNote: true, instabilityTicketId: true,
   tokenHash: true,
@@ -49,6 +50,7 @@ export async function painelOps(ctx: AuthContext, filtros: FiltrosOps): Promise<
     db.opsEvent.groupBy({ by: ["watcherSlug", "status"], where: { tenantId, processedAt: hoje, ...(filtros.mine ? { watcher: dono } : {}) }, _count: { _all: true } }),
     db.opsEvent.count({ where }),
   ]);
+  const gestor = await podeNoModulo(ctx, MODULO_OPS, "gerir");
   const page = Math.min(filtros.page, Math.max(1, Math.ceil(total / pageSize)));
   const events = await db.opsEvent.findMany({ where, include: { watcher: { select: { name: true } } },
     orderBy: [{ processedAt: "desc" }, { id: "desc" }], take: pageSize, skip: (page - 1) * pageSize });
@@ -75,11 +77,12 @@ export async function painelOps(ctx: AuthContext, filtros: FiltrosOps): Promise<
   summary.successRate = summary.total ? Math.round(summary.success / summary.total * 1000) / 10 : null;
   return {
     summary, total, page, pageSize, serverTime: agora.toISOString(), events: events.map(serializarEvento),
-    owners: await podeNoModulo(ctx, MODULO_OPS, "gerir") ? await responsaveisOps(ctx.tenantId) : [],
+    owners: gestor ? await responsaveisOps(ctx.tenantId) : [],
+    repositorios: gestor ? await repositoriosDoEscritorio(ctx.tenantId) : [],
     watchers: watchers.map(w => ({
       ownerId: w.ownerId, ownerName: w.owner?.name ?? null,
       slug: w.slug, name: w.name, description: w.description, client: w.client, folderInput: w.folderInput, folderOutput: w.folderOutput,
-      isActive: w.isActive, version: w.version, hasToken: !!w.tokenHash, lastHeartbeatAt: w.lastHeartbeatAt?.toISOString() ?? null,
+      repository: w.repository, isActive: w.isActive, version: w.version, hasToken: !!w.tokenHash, lastHeartbeatAt: w.lastHeartbeatAt?.toISOString() ?? null,
       lastEvent: w.events[0] ? serializarEvento(w.events[0]) : null,
       totalToday: counts.get(w.slug)?.total ?? 0, successToday: counts.get(w.slug)?.success ?? 0, errorToday: counts.get(w.slug)?.error ?? 0,
       instabilityReportedAt: w.instabilityReportedAt?.toISOString() ?? null, instabilityNote: w.instabilityNote,
@@ -168,6 +171,18 @@ export async function conferirChamado(ctx: AuthContext, ticketId: string) {
   const config = await configDoHelpdesk(ctx.tenantId);
   const chamado = await getPrisma().helpdeskTicket.findFirst({ where: { AND: [whereVisivel({ ctx, config }), { id: ticketId }] }, select: { id: true } });
   if (!chamado) throw new ErroOps("Chamado não encontrado ou indisponível para seu acesso.", 404);
+}
+
+/**
+ * Os repositórios selecionados na integração do GitHub, pelo nome completo: a
+ * lista do app e, desde 03/12/2026 (funcionalidade-1015), as sugestões do
+ * campo de repositório do site e do robô.
+ */
+export async function repositoriosDoEscritorio(tenantId: string) {
+  const conexao = await getConnection(tenantId);
+  if (!conexao) return [];
+  const repos = await getPrisma().githubRepository.findMany({ where: { tenantId, connectionId: conexao.id, selected: true }, select: { fullName: true }, orderBy: { fullName: "asc" } });
+  return repos.map(r => r.fullName);
 }
 
 export async function responsaveisOps(tenantId: string) {

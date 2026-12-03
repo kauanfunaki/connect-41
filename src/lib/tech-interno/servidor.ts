@@ -35,7 +35,11 @@ export type ItemSalvo = { ok: true; id: string; endereco: string } | FalhaTech;
  */
 export type AtorTech = AuthContext & { via?: { tokenId: string; tokenName: string } };
 const conflito = (): FalhaTech => ({ error: CONFLITO, code: "conflict" });
-const doOps = { select: { name: true, isActive: true } } as const;
+const doOps = { select: { name: true, isActive: true, repository: true } } as const;
+/** O repositório do GitHub do sistema do item no Orquestrador (03/12/2026, funcionalidade-1015). */
+export function repositorioDoSistema(item: { opsSite?: { repository: string | null } | null; opsApp?: { repository: string | null } | null; opsWatcher?: { repository: string | null } | null }): string | null {
+  return item.opsSite?.repository ?? item.opsApp?.repository ?? item.opsWatcher?.repository ?? null;
+}
 const incluir = { tool: { select: { name: true, active: true } }, opsWatcher: doOps, opsSite: doOps, opsApp: doOps, assignee: { select: { name: true, active: true } }, originItem: { select: { title: true, type: true, number: true } } } as const;
 type ItemCompleto = Prisma.TechInternalItemGetPayload<{ include: typeof incluir }>;
 
@@ -295,11 +299,14 @@ export async function conferirEntrega(ctx: AtorTech, id: string): Promise<Confer
       where: { id, tenantId: ctx.tenantId },
       select: {
         title: true, prUrl: true, commitSha: true, acceptanceCriteria: true, description: true, updatedAt: true, lastDeliveryCheck: true,
+        opsSite: { select: { repository: true } }, opsApp: { select: { repository: true } }, opsWatcher: { select: { repository: true } },
         acceptanceChecks: { where: { section: "auto" }, select: { text: true, checkedById: true, checkedByName: true, createdAt: true } },
       },
     });
     if (!item) return { error: "Item não encontrado.", code: "not_found" };
-    const { resultados, ultima, avisos } = await comGithub(ctx.tenantId, (pedir, comConta) => conferirItem(item, item.acceptanceChecks.map(m => m.text), {
+    // O repositório do sistema do item (03/12/2026, funcionalidade-1015): onde se confere o commit de outro sistema.
+    const doItem = { ...item, repositorioDoSistema: repositorioDoSistema(item) };
+    const { resultados, ultima, avisos } = await comGithub(ctx.tenantId, (pedir, comConta) => conferirItem(doItem, item.acceptanceChecks.map(m => m.text), {
       repositorio: repositorioDoConnect(), deploy: commitQueEstaRodando(), pedir, comConta, migrations: situacaoDasMigrations,
     }, lerUltimaConferencia(item.lastDeliveryCheck)));
     await db.$transaction(async tx => {

@@ -30,6 +30,14 @@ describe("lerCompetencia", () => {
 });
 
 describe("lerSaldoInicial", () => {
+  it("só ignora o cabeçalho na primeira linha preenchida", () => {
+    const cabecalho = "CPF;Competência;Rubrica;Valor";
+    const r = lerSaldoInicial(["", cabecalho, "12345678909;03/2026;150;10", "linha-sem-campos", cabecalho].join("\n"), pessoas, rubricas);
+    expect(r.linhas).toHaveLength(1);
+    expect(r.erros).toEqual([expect.stringMatching(/^Linha 4: são 4 campos/), expect.stringMatching(/^Linha 5: CPF/)]);
+    expect(lerSaldoInicial("linha-sem-campos", pessoas, rubricas).erros).toHaveLength(1);
+  });
+
   it("lê ; e tabulação, ignora o cabeçalho e soma linhas repetidas", () => {
     const texto = "CPF;Competência;Rubrica;Valor\n123.456.789-09;03/2026;150;412,30\n123.456.789-09\t03/2026\t150\t100,00\n1234567890;04/2026;25;1.000,00\n";
     const r = lerSaldoInicial(texto, pessoas, rubricas);

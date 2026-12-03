@@ -101,7 +101,7 @@ describe("matriz legal por motivo", () => {
     // Admissão em 2022: 4 anos completos dariam 42 dias de aviso a favor do empregado.
     const r = calcularRescisao(input({ motivo: "PEDIDO_DEMISSAO", avisoIndenizado: false, admissao: d("2022-03-10") }), cfg());
     expect(r.verbas.aviso_previo!.valor).toBe(-3000); // 3000 ÷ 30 × 30
-    expect(r.verbas.aviso_previo!.formula).toContain("× 30 dias");
+    expect(r.verbas.aviso_previo!.formula).toContain("R$ 3.000,00 ÷ 30 × 30 dias = R$ -3.000,00");
   });
 
   it("o aviso indenizado a favor do empregado continua proporcional", () => {
@@ -258,7 +258,7 @@ describe("adicionais configuráveis", () => {
       cfg({ insalubridadeGrau: "MEDIO" })
     );
     // 20% de 1621 (mínimo 2026) = 324,20
-    expect(r.verbas.saldo_salario!.premissas.join()).toContain("324.20");
+    expect(r.verbas.saldo_salario!.premissas.join()).toContain("R$ 324,20");
   });
 
   it("ano fora da tabela de salário mínimo não extrapola — avisa na premissa", () => {

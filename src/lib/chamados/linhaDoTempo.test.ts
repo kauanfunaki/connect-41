@@ -18,6 +18,13 @@ describe("linha do tempo do chamado", () => {
     expect(itens.map(i => `${i.tipo}:${i.id}`)).toEqual(["evento:e3", "mensagem:m1", "anexo:a2"]);
     expect(itens[1].tipo === "mensagem" && itens[1].anexos.map(a => a.id)).toEqual(["a1"]);
   });
+  it("a correção e a reabertura do concluído dizem quem e o quê (MEL-1007, FUN-1008)", () => {
+    expect(descreverEvento({ type: "details", actorId: "ana", data: { corrigido: true, campos: ["título", "solução"] } }, nome).texto).toBe("Ana corrigiu o chamado concluído: título, solução");
+    expect(descreverEvento({ type: "category", actorId: "ana", data: { corrigido: true, campos: ["categoria"], from: "c1", to: "c2" } }, nome).texto).toBe("Ana corrigiu o chamado concluído: categoria");
+    expect(descreverEvento({ type: "details", actorId: "ana", data: {} }, nome).texto).toBe("Ana atualizou os dados do chamado");
+    expect(descreverEvento({ type: "status", actorId: "bia", data: { from: "RESOLVIDO", to: "EM_ANDAMENTO", reaberto: true, codigo: "engano", motivo: "Concluído por engano" } }, nome)).toEqual({ texto: "Bia reabriu o chamado", detalhe: "Motivo: Concluído por engano" });
+    expect(descreverEvento({ type: "status", actorId: "bia", data: { from: "RESOLVIDO", to: "EM_ANDAMENTO", reaberto: true, motivo: "Faltou parte do pedido", estavaFechado: true } }, nome).texto).toBe("Bia reabriu o chamado fechado");
+  });
   it("descreve quem fez e o quê", () => {
     expect(descreverEvento({ type: "status", actorId: "ana", data: { to: "EM_ANDAMENTO" } }, nome).texto).toBe("Ana alterou a situação para Em andamento");
     expect(descreverEvento({ type: "assignees", actorId: "ana", data: { userIds: ["ana", "bia"] } }, nome).texto).toBe("Ana definiu os responsáveis: Ana, Bia");
