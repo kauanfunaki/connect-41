@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AlertCircle, ArrowRight, Clock, Play, SquareKanban } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { saoPauloParts } from "@/lib/agenda";
@@ -216,15 +217,17 @@ export function ProcessosFila({ linhas, filtrado, agora, quadros }: Props) {
         }))}
       >
         <TabelaNoDesktop padrao>
-          <table className="w-full table-fixed min-w-[1040px]">
+          <table className="w-full table-fixed min-w-[1054px]">
             <colgroup>
               <col />
-              <col className="w-[120px]" />
+              <col className="w-[112px]" />
               <col className="w-[190px]" />
               <col className="w-[160px]" />
-              <col className="w-[150px]" />
-              <col className="w-[112px]" />
-              <col className="w-[96px]" />
+              <col className="w-[144px]" />
+              <col className="w-[104px]" />
+              {/* Ações: o ícone do Quadro e o "Abrir" (03/12/2026, bug-1005). Com
+                  96px, o "Abrir" saía da borda desde que o Quadro entrou. */}
+              <col className="w-[132px]" />
             </colgroup>
             <thead>
               <tr className="border-b border-border text-micro font-semibold uppercase tracking-wide text-fg-muted">
@@ -289,20 +292,21 @@ export function ProcessosFila({ linhas, filtrado, agora, quadros }: Props) {
                     {l.responsavelNome ?? <span className="text-fg-muted">Sem responsável</span>}
                   </td>
                   <td className="px-4 py-3 text-fg-muted whitespace-nowrap">{formatInstantDate(l.iniciadoEm)}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-center gap-1.5">
+                  <td className="px-3 py-3">
+                    <div className="flex items-center justify-end gap-1.5">
                       {/* O cartão do processo nos Quadros, aberto por cima da
-                          lista (27/11/2026, funcionalidade-844). */}
+                          lista (27/11/2026, funcionalidade-844). Só o ícone,
+                          com a dica (03/12/2026, bug-1005): escrito, não
+                          cabia ao lado do "Abrir". */}
                       {quadros?.[l.id] && (
-                        <Button
+                        <IconButton
                           href={quadros[l.id]}
-                          variant="ghost"
-                          size="xs"
+                          size="sm"
                           aria-label={`Ver o processo nº ${l.numero} no quadro`}
                           title="Ver no quadro"
                         >
-                          <SquareKanban size={12} aria-hidden /> Quadro
-                        </Button>
+                          <SquareKanban size={14} aria-hidden />
+                        </IconButton>
                       )}
                       <Button href={enderecoDe("processo", { id: l.id, number: l.numero })} variant="secondary" size="xs">
                         Abrir <ArrowRight size={12} />
