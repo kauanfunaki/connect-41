@@ -88,3 +88,27 @@ describe("FormFooter — ação secundária", () => {
     expect(rotulos(html({ onCancel: () => {} }))).toEqual(["Cancelar", "Salvar"]);
   });
 });
+
+// O envio verde e a ação a mais livre durante o envio (03/12/2026, melhoria-977):
+// o "Resolver o chamado" e o Novo chamado escreviam o rodapé à mão por isso.
+describe("FormFooter — Resolver o chamado e Novo chamado", () => {
+  const botao = (h: string, rotulo: string) => new RegExp("<button[^>]*>(?:(?!</button>)[^])*" + rotulo).exec(h)?.[0] ?? "";
+
+  it("submitVariant success pinta o envio de verde", () => {
+    const h = html({ submitLabel: "Resolver o chamado", submitVariant: "success", onCancel: () => {}, cancelLabel: "Voltar" });
+    expect(botao(h, "Resolver o chamado")).toContain("text-success-fg");
+  });
+
+  it("a ação a mais com noEnvio fica livre enquanto envia; sem, trava", () => {
+    const livre = html({ pending: true, secundaria: { rotulo: "Abrir sem esperar", onClick: () => {}, noEnvio: true } });
+    expect(botao(livre, "Abrir sem esperar")).not.toContain('disabled=""');
+    const presa = html({ pending: true, secundaria: { rotulo: "Abrir sem esperar", onClick: () => {} } });
+    expect(botao(presa, "Abrir sem esperar")).toContain('disabled=""');
+  });
+
+  it("size lg chega aos botões", () => {
+    const h = html({ size: "lg", onCancel: () => {} });
+    expect(botao(h, "Cancelar")).toContain("h-10");
+    expect(botao(h, "Salvar")).toContain("h-10");
+  });
+});

@@ -22,14 +22,18 @@ type Props = {
   submitDisabled?: boolean;
   /** Sem a linha de cima: rodapé dentro de um bloco que já tem a sua. */
   semDivisoria?: boolean;
-  /** `sm` para barra compacta (edição na linha, painel pequeno). */
-  size?: "sm" | "md";
+  /**
+   * `sm` para barra compacta (edição na linha, painel pequeno); `lg` para o
+   * envio que é a ação da página inteira (o Novo chamado, 03/12/2026).
+   */
+  size?: "sm" | "md" | "lg";
   /**
    * O botão de envio de uma ação destrutiva — Reprovar, Baixar por perda,
    * Cancelar lançamento (07/10/2026). Sem isto, esses modais escreviam o
-   * rodapé à mão só para trocar a cor do botão.
+   * rodapé à mão só para trocar a cor do botão. `success` (03/12/2026,
+   * melhoria-977) para o envio que encerra bem — "Resolver o chamado".
    */
-  submitVariant?: "primary" | "danger" | "dangerSolid";
+  submitVariant?: "primary" | "danger" | "dangerSolid" | "success";
   /**
    * Preso no pé da área que rola, como barra (02/12/2026, melhoria-943): o
    * botão fica à vista enquanto se escreve um texto longo. Encosta nas bordas
@@ -61,6 +65,12 @@ export type AcaoSecundaria = {
   disabled?: boolean;
   /** `ghost` para a ação discreta; `danger` para a destrutiva (ex.: "Excluir rascunho"). Padrão: `secondary`. */
   variant?: "secondary" | "ghost" | "danger";
+  /**
+   * A ação que vale justamente enquanto o principal espera (03/12/2026,
+   * melhoria-977): o "Abrir sem esperar" do Novo chamado, que aparece enquanto
+   * a IA lê o pedido. Sem isto, ela trava com o envio, como o Cancelar.
+   */
+  noEnvio?: boolean;
 };
 
 /** O recipiente em que o rodapé fixo encosta — a margem negativa é o padding dele. */
@@ -141,7 +151,7 @@ export function FormFooter({
           variant={secundaria.variant ?? "secondary"}
           size={size}
           onClick={secundaria.onClick}
-          disabled={pending || secundaria.disabled}
+          disabled={(pending && !secundaria.noEnvio) || secundaria.disabled}
           className={toque}
         >
           {secundaria.rotulo}

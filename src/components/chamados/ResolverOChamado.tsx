@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
-import { Button } from "@/components/ui/Button";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Textarea } from "@/components/ui/Textarea";
 import { categoriasClassificaveis } from "@/lib/chamados/catalogo";
 import { LIMITES_DO_ENCERRAMENTO } from "@/lib/chamados/encerramento";
@@ -66,11 +66,17 @@ export function ResolverOChamado({ categoriaAtual, categorias, salvando, erro, o
             />
           </CampoForm>
         </fieldset>
-        {erro && <p role="alert" className="rounded-md bg-danger/8 p-3 text-ui text-danger">{erro}</p>}
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-          <Button type="button" variant="secondary" disabled={salvando} onClick={onFechar}>Voltar</Button>
-          <Button type="submit" variant="success" disabled={!pronto} loading={salvando} loadingLabel="Resolvendo…">Resolver o chamado</Button>
-        </div>
+        {/* O rodapé padrão, com o envio verde (03/12/2026, melhoria-977): era escrito à mão só pela cor. */}
+        <FormFooter
+          pending={salvando}
+          submitLabel="Resolver o chamado"
+          pendingLabel="Resolvendo…"
+          submitVariant="success"
+          submitDisabled={!pronto}
+          cancelLabel="Voltar"
+          onCancel={onFechar}
+          erro={erro || undefined}
+        />
       </form>
     </Modal>
   );
