@@ -18,10 +18,11 @@ import { isModuleEnabled } from "@/lib/modules";
 import { addDaysToKey, saoPauloParts } from "@/lib/agenda";
 import { nomeExibicao } from "@/lib/companyName";
 import { ROTULO_DA_CERTIDAO, type TipoDeCertidao } from "@/lib/certidoes/regras";
-import { formatInstantDate } from "@/lib/format";
+import { formatarReais, formatInstantDate } from "@/lib/format";
 import { TIPO_DO_AFASTAMENTO, TIPO_DO_DESLIGAMENTO } from "@/components/pessoas/rotulosDoDP";
 import { rotuloDaOrigem } from "@/lib/recrutamento/fichaDoCandidato";
 import {
+  ANTECEDENCIA_DAS_CONTAS,
   ANTECEDENCIA_DO_VENCIMENTO,
   LOTE_POR_GATILHO,
   STATUS_DO_CHAMADO_QUE_DISPARA,
@@ -29,6 +30,7 @@ import {
   origemDoVencimento,
   competenciaLegivel,
   rotuloDoSped,
+  tituloDasContasDoDia,
   tituloDaTarefaDaPessoa,
   tituloDaTarefaDaSolicitacao,
   tituloDaTarefaDeVencimento,
@@ -543,7 +545,99 @@ async function dispararPendenciasRespondidas(g: GatilhoAtivo): Promise<number> {
   });
 }
 
+// ── 8º grupo (02/12/2026): o BPO ─────────────────────────────────────────────
+
+/**
+ * "Contas a pagar a 3 dias de vencer": as contas em aberto, juntas por empresa
+ * e dia de vencimento — uma tarefa "Pagar 4 contas — Empresa (vencem 05/12)",
+ * com a lista na descrição. A origem é a empresa com o dia: a conta lançada
+ * depois que a tarefa do dia abriu entra na lista de Contas a pagar, não numa
+ * tarefa nova. Como nos vencimentos do Societário, só o dia que entrar na
+ * antecedência depois de ligado o gatilho.
+ */
+async function dispararContasAVencer(g: GatilhoAtivo): Promise<number> {
+  if (!(await isModuleEnabled(g.tenantId, "bpo_contas_pagar"))) return 0;
+  const prisma = getPrisma();
+  const evento = eventoDoGatilho("bpo.contas_a_vencer")!;
+  const hoje = saoPauloParts(new Date()).dateKey;
+  const ligadoEm = saoPauloParts(g.createdAt).dateKey;
+  // O vencimento da conta é data de calendário (meia-noite UTC).
+  const contas = await prisma.financeEntry.findMany({
+    where: {
+      tenantId: g.tenantId,
+      kind: "PAGAR",
+      status: { notIn: ["PAGO", "CANCELADO"] },
+      paidAt: null,
+      dueDate: { gte: new Date(`${hoje}T00:00:00Z`), lte: new Date(`${addDaysToKey(hoje, ANTECEDENCIA_DAS_CONTAS)}T23:59:59Z`) },
+    },
+    orderBy: [{ dueDate: "asc" }, { amount: "desc" }],
+    take: 2000,
+    select: { companyId: true, dueDate: true, amount: true, description: true, counterparty: { select: { name: true } }, company: { select: { name: true, displayName: true } } },
+  });
+  const grupos = new Map<string, { companyId: string; empresa: string; venceEm: string; contas: typeof contas }>();
+  for (const c of contas) {
+    const venceEm = c.dueDate.toISOString().slice(0, 10);
+    if (!vencimentoDispara(venceEm, ANTECEDENCIA_DAS_CONTAS, ligadoEm, hoje)) continue;
+    const chave = origemDoVencimento(c.companyId, venceEm);
+    const grupo = grupos.get(chave) ?? { companyId: c.companyId, empresa: nomeExibicao(c.company), venceEm, contas: [] };
+    grupo.contas.push(c);
+    grupos.set(chave, grupo);
+  }
+  if (grupos.size === 0) return 0;
+  const ja = new Set(
+    (await prisma.disparoDoGatilho.findMany({ where: { gatilhoId: g.id, origemTipo: evento.origemTipo, origemId: { in: [...grupos.keys()] } }, select: { origemId: true } })).map((d) => d.origemId),
+  );
+  const novos = [...grupos.entries()].filter(([chave]) => !ja.has(chave)).slice(0, LOTE_POR_GATILHO);
+  if (novos.length === 0) return 0;
+  const destino = await destinoDoGatilho(g);
+  if (!destino) return 0;
+  let abertas = 0;
+  for (const [chave, grupo] of novos) {
+    const total = grupo.contas.reduce((soma, c) => soma + Number(c.amount), 0);
+    const itens = grupo.contas
+      .slice(0, 30)
+      .map((c) => `<li>${escapar(c.counterparty.name)}${c.description ? ` — ${escapar(c.description)}` : ""}: ${escapar(formatarReais(Number(c.amount)))}</li>`)
+      .join("");
+    const resto = grupo.contas.length > 30 ? `<p>E mais ${grupo.contas.length - 30} na tela de Contas a pagar.</p>` : "";
+    const ok = await abrirTarefa(g, destino, { tipo: evento.origemTipo, id: chave }, {
+      title: tituloDasContasDoDia(grupo.contas.length, grupo.empresa, grupo.venceEm),
+      description: `<p>Aberta pelo gatilho do quadro: contas de ${escapar(grupo.empresa)} a vencer, ${escapar(formatarReais(total))} no total.</p><ul>${itens}</ul>${resto}<p><a href="/pagar">Abrir Contas a pagar</a></p>`,
+      dueDate: new Date(`${grupo.venceEm}T00:00:00Z`),
+    });
+    if (ok) abertas++;
+  }
+  if (abertas > 0) revalidar(g.pipelineId);
+  return abertas;
+}
+
+/** "Pagamento mandado para aprovação": cada envio da conta ao cliente para aprovar. */
+async function dispararAprovacoesPedidas(g: GatilhoAtivo): Promise<number> {
+  if (!(await isModuleEnabled(g.tenantId, "bpo_aprovacoes"))) return 0;
+  return dispararNovos(g, "bpo.aprovacao_pedida", async (desde, ja) => {
+    const lista = await getPrisma().financeApprovalEvent.findMany({
+      where: { decision: "ENVIADO", createdAt: { gte: desde }, entry: { tenantId: g.tenantId }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
+      orderBy: { createdAt: "asc" },
+      take: LOTE_POR_GATILHO,
+      select: {
+        id: true,
+        entry: { select: { amount: true, dueDate: true, description: true, counterparty: { select: { name: true } }, company: { select: { name: true, displayName: true } } } },
+      },
+    });
+    return lista.map((e) => {
+      const valor = formatarReais(Number(e.entry.amount));
+      return {
+        id: e.id,
+        titulo: tituloDaTarefaDaPessoa(`Aprovação de ${valor}`, e.entry.counterparty.name, nomeExibicao(e.entry.company)),
+        descricao: descricaoDaOrigem(`o pagamento de ${valor} a ${e.entry.counterparty.name} foi mandado para a aprovação do cliente`, { href: "/aprovacoes", rotulo: "Abrir Aprovações" }, e.entry.description ?? undefined),
+        prazo: e.entry.dueDate,
+      };
+    });
+  });
+}
+
 const DISPARADORES: Record<string, (g: GatilhoAtivo) => Promise<number>> = {
+  "bpo.contas_a_vencer": dispararContasAVencer,
+  "bpo.aprovacao_pedida": dispararAprovacoesPedidas,
   "pendencia.respondida": dispararPendenciasRespondidas,
   "fiscal.sped_precisa_de_gente": dispararSpedParado,
   "recrutamento.vaga": dispararVagas,

@@ -16,6 +16,7 @@ const prisma = {
   spedFiscalGeneration: { findMany: vi.fn() },
   company: { findMany: vi.fn() },
   clientRequest: { findMany: vi.fn() },
+  financeApprovalEvent: { findMany: vi.fn() },
 };
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => prisma }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -183,5 +184,18 @@ describe("gatilho da pendência respondida", () => {
     prisma.clientRequest.findMany.mockResolvedValue([]);
     await rodarGatilhosDosQuadros();
     expect(prisma.clientRequest.findMany.mock.calls[0][0].where.OR).toEqual([{ sectorCode: "bpo" }, { sectorCode: null }]);
+  });
+});
+
+// O 8º grupo (02/12/2026): a aprovação de pagamento pedida.
+describe("gatilho da aprovação pedida", () => {
+  it("cada envio para aprovação vira tarefa com o valor, o fornecedor e a empresa", async () => {
+    prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("bpo.aprovacao_pedida", "bpo")]);
+    const vence = new Date("2026-12-08T00:00:00Z");
+    prisma.financeApprovalEvent.findMany.mockResolvedValue([{ id: "e1", entry: { amount: 1234.5, dueDate: vence, description: "Aluguel", counterparty: { name: "Imobiliária" }, company: { name: "PADARIA EXEMPLO LTDA", displayName: "Padaria Exemplo" } } }]);
+    expect((await rodarGatilhosDosQuadros()).abertas).toBe(1);
+    expect(prisma.financeApprovalEvent.findMany.mock.calls[0][0].where).toMatchObject({ decision: "ENVIADO", entry: { tenantId: "t1" } });
+    expect(criadas[0].title).toMatch(/^Aprovação de R\$\s?1\.234,50 — Imobiliária · Padaria Exemplo$/);
+    expect(criadas[0]).toMatchObject({ origemTipo: "FinanceApprovalEvent", dueDate: vence });
   });
 });

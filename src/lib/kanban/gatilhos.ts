@@ -113,6 +113,22 @@ export const EVENTOS_DOS_GATILHOS = [
     exemplo: "Ex.: o cliente mandou o extrato que o setor pediu pelo portal",
     origemTipo: "ClientRequest",
   },
+  // O 8º grupo (02/12/2026): o BPO. As contas a pagar vão juntas por empresa e
+  // dia de vencimento — uma tarefa por conta encheria o quadro.
+  {
+    codigo: "bpo.contas_a_vencer",
+    modulo: "BPO",
+    rotulo: "Contas a pagar a 3 dias de vencer",
+    exemplo: "Ex.: 4 contas de uma empresa vencem na sexta",
+    origemTipo: "ContasDoDia",
+  },
+  {
+    codigo: "bpo.aprovacao_pedida",
+    modulo: "BPO",
+    rotulo: "Pagamento mandado para aprovação",
+    exemplo: "Ex.: uma conta foi enviada ao cliente para aprovar o pagamento",
+    origemTipo: "FinanceApprovalEvent",
+  },
 ] as const satisfies readonly EventoDoGatilho[];
 
 export type CodigoDoEvento = (typeof EVENTOS_DOS_GATILHOS)[number]["codigo"];
@@ -134,6 +150,16 @@ export const STATUS_DO_CHAMADO_QUE_DISPARA = ["ABERTO", "NA_FILA", "EM_ANDAMENTO
  * a certidão a 15 dias, como o e-mail (ela vale de 30 a 180 dias).
  */
 export const ANTECEDENCIA_DO_VENCIMENTO = { "licenca.vencendo": 30, "certidao.vencendo": 15 } as const;
+
+/** As contas a pagar abrem a tarefa a 3 dias do vencimento (02/12/2026, 8º grupo). */
+export const ANTECEDENCIA_DAS_CONTAS = 3;
+
+/** "Pagar 4 contas — Padaria (vencem 05/12/2026)", até 200 caracteres. */
+export function tituloDasContasDoDia(quantas: number, empresa: string, venceEm: string): string {
+  const [ano, mes, dia] = venceEm.split("-");
+  const t = quantas === 1 ? `Pagar 1 conta — ${empresa.trim()} (vence ${dia}/${mes}/${ano})` : `Pagar ${quantas} contas — ${empresa.trim()} (vencem ${dia}/${mes}/${ano})`;
+  return t.length > 200 ? `${t.slice(0, 199)}…` : t;
+}
 
 /** A origem do vencimento: o documento e a data ("lic-1:2026-12-31"). */
 export function origemDoVencimento(id: string, venceEm: string): string {
