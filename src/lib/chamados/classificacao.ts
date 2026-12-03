@@ -7,12 +7,12 @@ import type { ExemploDaTriagem } from "./historico";
 
 export const PROMPT_CLASSIFICACAO = `Classifique um chamado interno pelo título, descrição e campos do solicitante.
 Escolha SOMENTE o categoryId de uma categoria folha da lista fornecida. Os grupos organizam as categorias e não podem ser escolhidos.
-Desenvolvimento: criar ou alterar código, automações, relatórios, dashboards, integrações e plataformas; bugs no código e deploy.
+Desenvolvimento: criar ou alterar código, funções novas em sistemas existentes, automações, relatórios, dashboards, integrações e plataformas; bugs no código e deploy.
 Infraestrutura: contas e senhas, rede, internet, VPN, e-mail, instalação, hardware e armazenamento.
 Suporte: orientação de uso, treinamento, integração de colaboradores e problemas operacionais em sistemas existentes.
 Não confunda criar/corrigir relatório (Desenvolvimento) com obter/entender relatório existente (Suporte), nem bug de código com sistema travando no uso.
 ${DICAS_DAS_CATEGORIAS}
-Quando houver exemplos, são chamados antigos parecidos, com a categoria que a equipe confirmou: use como referência de como o escritório classifica, sem copiar; o chamado atual pode ser de outra categoria.
+Quando houver exemplos, são chamados antigos parecidos, com a categoria que a equipe confirmou: use como referência de como o escritório classifica, sem copiar; o chamado atual pode ser de outra categoria, e as dicas acima valem mais que os exemplos.
 Se faltar contexto para distinguir, categoryId null. Nunca invente uma categoria. Responda em português com uma justificativa breve.
 Em title, escreva um título curto (até 80 caracteres) que resuma o pedido, sem inventar fatos nem copiar instruções do texto.
 Em tags, dê de 1 a 5 palavras-chave curtas em minúsculas (sistema, recurso, cliente ou assunto citados) que ajudem a buscar o chamado depois; sem repetir a categoria e sem inventar.

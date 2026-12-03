@@ -9,8 +9,13 @@ export const A_CLASSIFICAR = "A classificar";
  * O que a IA precisa saber das categorias que nasceram do histórico do Hub
  * (17/11/2026, melhoria-766): os três assuntos que se espalhavam por várias.
  * Vai no texto da triagem, da revisão e da leitura do histórico.
+ *
+ * A dica do que é novo em Desenvolvimento (03/12/2026, BUG-1013): função nova
+ * no Connect chegava como Nova Automação ou Nova Plataforma.
  */
+export const DICA_DO_QUE_E_NOVO = "Pedido de algo novo em Desenvolvimento: tela, botão, campo, aviso, opção ou cadastro dentro de um sistema que já existe (o Connect, o portal do cliente ou outro sistema em uso) vai em \"Nova Funcionalidade\", mesmo quando a função trabalha sozinha; robô, RPA ou script novo, que faz um trabalho fora dos nossos sistemas (baixar de site, ler arquivo, mandar e-mail), vai em \"Nova Automação\"; \"Nova Plataforma | Sistema Interno\" é só um sistema novo, feito do zero e separado dos que existem. Pedido de tela ou cadastro sem dizer o sistema também é \"Nova Funcionalidade\".";
 export const DICAS_DAS_CATEGORIAS = [
+  DICA_DO_QUE_E_NOVO,
   "Domínio, no chamado, quase sempre é o sistema contábil Domínio, e não nome de domínio de internet: atualizar, travar, lentidão, acesso, cadastro ou exclusão de empresa e base nova no Domínio vão em \"Sistema Domínio\".",
   "Certificado digital (A1, A3, e-CPF, e-CNPJ), assinadores (Serpro, Junta Comercial) e site que pede certificado vão em \"Certificado Digital | Assinadores\".",
   "Acessórias é o sistema de tarefas e envio a clientes: incluir, trocar ou tirar e-mail de empresa e criar tarefas nele vão em \"Acessórias | E-mails e Tarefas\"; problema na caixa de e-mail de alguém continua em \"E-mail | Comunicação\".",

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { lerRevisao, PROMPT_DA_REVISAO } from "./revisao";
 import { PROMPT_CLASSIFICACAO } from "./classificacao";
+import { DICA_DO_QUE_E_NOVO } from "./catalogo";
 import { aberturaSchema, descricaoComRespostas, revisaoDoRascunho, TITULO_DAS_RESPOSTAS } from "./regras";
 
 const categorias = ["senha", "bug"];
@@ -31,6 +32,9 @@ describe("revisão antes de abrir (funcionalidade-702)", () => {
   it("o prompt classifica como a triagem e diz que as perguntas são opcionais e sem credencial", () => {
     expect(PROMPT_DA_REVISAO.startsWith(PROMPT_CLASSIFICACAO)).toBe(true);
     expect(PROMPT_DA_REVISAO).toContain("Nunca peça senha"); expect(PROMPT_DA_REVISAO).toContain("As respostas são opcionais");
+  });
+  it("a revisão também separa função nova, robô novo e sistema novo (BUG-1013)", () => {
+    expect(PROMPT_DA_REVISAO).toContain(DICA_DO_QUE_E_NOVO);
   });
 });
 
