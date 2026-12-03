@@ -35,8 +35,8 @@ export function PastaDoConnect({ grupos, destinos }: { grupos: GrupoDoConnect[];
   return (
     <div className="flex flex-col gap-4">
       <p className="text-fs-3 text-fg-secondary">
-        Os anexos que já estão nos módulos — solicitações, pendências, processos, envios e os documentos da ficha. Eles continuam onde estão; para
-        organizar, use “Guardar numa pasta”.
+        {/* Menos texto (MEL-979): a lista de módulos saiu — os grupos abaixo já são por origem. */}
+        Os anexos dos módulos continuam onde estão; para organizar, use “Guardar numa pasta”.
       </p>
 
       {total === 0 ? (
