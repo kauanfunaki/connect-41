@@ -47,6 +47,19 @@ describe("totaisDoRelatorio", () => {
 });
 
 describe("planilhaDosRelatorios", () => {
+  it("mostra o FGTS na coluna informativa da analítica sem alterar os totais da folha", async () => {
+    const pessoa = calc("Teste", [item("001", "Salário", "PROVENTO", 3000), item("090", "FGTS", "INFORMATIVA", 240)]);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load((await planilhaDosRelatorios("Teste", [pessoa])) as unknown as ArrayBuffer);
+    const aba = wb.getWorksheet("Analítica")!;
+    expect(aba.getCell("H3").value).toBe("Informativa");
+    expect(aba.getCell("H5").value).toBe(240);
+    expect(aba.getCell("F5").value).toBeNull();
+    expect(aba.getCell("G5").value).toBeNull();
+    expect(aba.lastRow!.getCell(6).value).toBe(3000);
+    expect(aba.lastRow!.getCell(7).value).toBe(0);
+  });
+
   it("gera as quatro abas, com as pessoas em ordem alfabética na analítica", async () => {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load((await planilhaDosRelatorios("Empresa · 06/2027", calculos)) as unknown as ArrayBuffer);

@@ -142,10 +142,16 @@ export async function planilhaDosRelatorios(titulo: string, calculos: readonly C
     { titulo: "Referência", largura: 14 },
     { titulo: "Provento", largura: 14, moeda: true },
     { titulo: "Desconto", largura: 14, moeda: true },
+    { titulo: "Informativa", largura: 14, moeda: true },
   ]);
   for (const c of pessoas) {
     for (const i of c.itens) {
-      analitica.addRow([c.nome, cpfFormatado(c.cpf), i.codigo, i.nome, i.referencia, i.tipo === "PROVENTO" ? i.valor : null, i.tipo === "DESCONTO" ? i.valor : null]);
+      analitica.addRow([
+        c.nome, cpfFormatado(c.cpf), i.codigo, i.nome, i.referencia,
+        i.tipo === "PROVENTO" ? i.valor : null,
+        i.tipo === "DESCONTO" ? i.valor : null,
+        i.tipo === "INFORMATIVA" ? i.valor : null,
+      ]);
     }
     linhaDeTotal(analitica, [c.nome, null, null, `Líquido ${c.liquido.toFixed(2).replace(".", ",")} · base INSS ${c.baseInss.toFixed(2).replace(".", ",")} · base IRRF ${c.baseIrrf.toFixed(2).replace(".", ",")} · FGTS ${c.fgts.toFixed(2).replace(".", ",")}`, null, c.proventos, c.descontos]);
     analitica.addRow([]);
