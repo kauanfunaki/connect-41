@@ -126,10 +126,12 @@ export function FiltroDoContextoFiscal() {
   const { contexto } = cenario;
   const empresa = cenario.empresas.find((e) => e.id === contexto.empresaId)!;
   const trocar = (mudanca: Partial<ContextoFiscal>) => simular({ tipo: "contexto", contexto: { ...contexto, ...mudanca } });
+  // Sem o rótulo em caixa alta ao lado de cada campo (02/12/2026, melhoria-977):
+  // era 11px ao lado de um valor de 13px. O valor se explica (a empresa com o
+  // avatar, "Todos os estabelecimentos", "out 2026") e o nome fica no `aria-label`.
   return <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
     {/* O seletor não tem `disabled`; o fieldset o desliga com os vizinhos enquanto a gravação não volta (26/10/2026). */}
-    <fieldset disabled={!pronto} className="flex min-w-0 max-w-full items-center gap-2">
-      <span className="c41-rotulo flex-shrink-0">Empresa</span>
+    <fieldset disabled={!pronto} className="flex min-w-0 max-w-full items-center">
       <SearchableSelect
         key={empresa.id}
         name="empresa"
@@ -144,17 +146,11 @@ export function FiltroDoContextoFiscal() {
         onChange={(id) => { if (id && id !== empresa.id) trocar({ empresaId: id, estabelecimentoId: "" }); }}
       />
     </fieldset>
-    <div className="flex min-w-0 max-w-full items-center gap-2">
-      <label htmlFor="fiscal-estabelecimento" className="c41-rotulo flex-shrink-0">Estabelecimento</label>
-      <Select id="fiscal-estabelecimento" compact className="w-60 max-w-full" disabled={!pronto} value={contexto.estabelecimentoId} onChange={(e) => trocar({ estabelecimentoId: e.target.value })}>
-        <option value="">Todos os estabelecimentos</option>
-        {empresa.estabelecimentos.map((e) => <option key={e.id} value={e.id}>{e.nome} · {e.uf}</option>)}
-      </Select>
-    </div>
-    <div className="flex items-center gap-2">
-      <label htmlFor="fiscal-competencia" className="c41-rotulo flex-shrink-0">Competência</label>
-      <CampoMes id="fiscal-competencia" compact className="w-40" aria-label="Competência" disabled={!pronto} value={contexto.competencia} min={COMPETENCIAS[0]} max={COMPETENCIAS.at(-1)} onChange={(v) => { if (COMPETENCIAS.includes(v) && v !== contexto.competencia) trocar({ competencia: v }); }} />
-    </div>
+    <Select id="fiscal-estabelecimento" compact aria-label="Estabelecimento" className="w-60 max-w-full" disabled={!pronto} value={contexto.estabelecimentoId} onChange={(e) => trocar({ estabelecimentoId: e.target.value })}>
+      <option value="">Todos os estabelecimentos</option>
+      {empresa.estabelecimentos.map((e) => <option key={e.id} value={e.id}>{e.nome} · {e.uf}</option>)}
+    </Select>
+    <CampoMes id="fiscal-competencia" compact className="w-40" aria-label="Competência" disabled={!pronto} value={contexto.competencia} min={COMPETENCIAS[0]} max={COMPETENCIAS.at(-1)} onChange={(v) => { if (COMPETENCIAS.includes(v) && v !== contexto.competencia) trocar({ competencia: v }); }} />
   </div>;
 }
 

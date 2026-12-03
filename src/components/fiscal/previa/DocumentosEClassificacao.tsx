@@ -8,6 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { Upload, ShieldAlert, FileText, Wallet, FileX, ListChecks, CheckCircle2, ShieldOff } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { AlinhadoAoCampo } from "@/components/ui/CampoForm";
@@ -74,7 +75,8 @@ export function DocumentosFiscal({ aba }: { aba: string }) {
     {quarentena && totais.rejeitados === 0 && modulos.includes("fiscal_classificacao") && <div><AtalhoFiscal modulo="fiscal_classificacao">Continuar para classificação</AtalhoFiscal></div>}
     <Modal open={abrirEntrada} onClose={() => setAbrirEntrada(false)} title="Enviar documentos de teste" maxWidth="max-w-lg">
       <p className="mb-4 text-ui text-fg-secondary">Escolha um lote fictício para simular a recepção e acompanhar a importação sem sair desta tela.</p>
-      <div className="flex flex-col gap-4"><CampoFiscal nome="Tipo de lote"><Select value={lote} className={classeSelectFiscal} onChange={(e) => setLote(e.target.value)}><option>Lote XML de exemplo</option><option>Lote de contratos e recibos</option></Select></CampoFiscal><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setAbrirEntrada(false)}>Cancelar</Button><Button onClick={() => { simular({ tipo: "importar", origem: lote }); setAbrirEntrada(false); }}><Upload size={14} />Carregar lote</Button></div></div>
+      {/* O rodapé padrão (02/12/2026, melhoria-977): era montado à mão. */}
+      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); simular({ tipo: "importar", origem: lote }); setAbrirEntrada(false); }}><CampoFiscal nome="Tipo de lote"><Select value={lote} className={classeSelectFiscal} onChange={(e) => setLote(e.target.value)}><option>Lote XML de exemplo</option><option>Lote de contratos e recibos</option></Select></CampoFiscal><FormFooter pending={false} submitLabel="Carregar lote" onCancel={() => setAbrirEntrada(false)} /></form>
     </Modal>
   </div>;
 }

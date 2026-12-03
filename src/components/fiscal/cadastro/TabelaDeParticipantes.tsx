@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { Aviso } from "@/components/ui/Aviso";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Input } from "@/components/ui/Input";
@@ -81,15 +81,8 @@ function Formulario({ companyId, p, aoFechar }: { companyId: string; p: Particip
           </Select>
         </CampoForm>
       </FieldGrid>
-      {erro && <Aviso>{erro}</Aviso>}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="secondary" onClick={aoFechar} disabled={salvando}>
-          Cancelar
-        </Button>
-        <Button type="submit" loading={salvando} loadingLabel="Salvando…">
-          Salvar
-        </Button>
-      </div>
+      {/* O rodapé padrão, com o erro nele (02/12/2026, melhoria-977): era montado à mão. */}
+      <FormFooter pending={salvando} onCancel={aoFechar} erro={erro} />
     </form>
   );
 }

@@ -5,6 +5,7 @@ import { Download } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Select } from "@/components/ui/Select";
+import { CampoForm } from "@/components/ui/CampoForm";
 import { RadioGroup } from "@/components/ui/RadioGroup";
 
 /**
@@ -22,8 +23,10 @@ export function LoteDoAno({ empresaId, mes }: { empresaId: string; mes: string }
     {/* O que entra no lote foi para o artigo de ajuda (17/11/2026, melhoria-707). */}
     <h3 className="text-card-title font-semibold">Gerar o ano inteiro</h3>
     <div className="flex flex-wrap items-end gap-4">
-      <label className="block w-32"><span className="block text-helper text-fg-secondary mb-1">Ano</span>
-        <Select compact value={ano} onChange={(e) => setAno(e.target.value)}>{anos.map((a) => <option key={a} value={a}>{a}</option>)}</Select></label>
+      {/* O rótulo do `CampoForm` (02/12/2026, melhoria-977): era 12px à mão. */}
+      <CampoForm label="Ano" htmlFor="lote-do-ano" className="w-32">
+        <Select id="lote-do-ano" value={ano} onChange={(e) => setAno(e.target.value)}>{anos.map((a) => <option key={a} value={a}>{a}</option>)}</Select>
+      </CampoForm>
       <RadioGroup variante="linha" legenda="Formato" valor={formato} onChange={setFormato} opcoes={[{ valor: "xlsx", rotulo: "Planilha (.xlsx)" }, { valor: "txt", rotulo: "Texto (.txt)" }]} />
     </div>
     <Button href={href} download><Download size={14} aria-hidden />Baixar o ZIP de {ano}</Button>

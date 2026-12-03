@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { Aviso } from "@/components/ui/Aviso";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FieldGrid } from "@/components/ui/FieldGrid";
@@ -47,15 +47,8 @@ function Formulario({ inicial, travarNcm, aoFechar }: { inicial: Rascunho; trava
       <CampoForm label="Observação" htmlFor="vinc-obs" dica="Por que este cClassTrib, ou a fonte da classificação.">
         <Input id="vinc-obs" name="observacao" defaultValue={inicial.observacao} maxLength={200} />
       </CampoForm>
-      {erro && <Aviso>{erro}</Aviso>}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="secondary" onClick={aoFechar} disabled={salvando}>
-          Cancelar
-        </Button>
-        <Button type="submit" loading={salvando} loadingLabel="Salvando…">
-          Salvar
-        </Button>
-      </div>
+      {/* O rodapé padrão, com o erro nele (02/12/2026, melhoria-977): era montado à mão. */}
+      <FormFooter pending={salvando} onCancel={aoFechar} erro={erro} />
     </form>
   );
 }

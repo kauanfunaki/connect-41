@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { CampoForm } from "@/components/ui/CampoForm";
 import { Selo } from "@/components/ui/Selo";
 import { Aviso } from "@/components/ui/Aviso";
 import { useToast } from "@/components/ui/Toast";
@@ -45,8 +46,9 @@ function ContaDoTipo({ tipo, inicial, padrao, empresaId, podeAgir }: { tipo: Tip
   const toast = useToast();
   const router = useRouter();
   const mudou = valores.debito !== inicial.debito || valores.credito !== inicial.credito || valores.historico !== inicial.historico;
-  const campo = (chave: keyof ContaDaSaida, rotulo: string) => <label className="block w-28"><span className="block text-helper text-fg-secondary">{rotulo}</span>
-    <Input compact inputMode="numeric" value={valores[chave]} disabled={!podeAgir || pendente} onChange={(e) => setValores((v) => ({ ...v, [chave]: e.target.value }))} /></label>;
+  // O rótulo do `CampoForm` (02/12/2026, melhoria-977): era 12px à mão, sobre um campo de 13px.
+  const campo = (chave: keyof ContaDaSaida, rotulo: string) => <CampoForm label={rotulo} htmlFor={`saida-${tipo}-${chave}`} className="w-28">
+    <Input id={`saida-${tipo}-${chave}`} compact inputMode="numeric" value={valores[chave]} disabled={!podeAgir || pendente} onChange={(e) => setValores((v) => ({ ...v, [chave]: e.target.value }))} /></CampoForm>;
   return <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); iniciar(async () => {
     const r = await salvarContaDaSaida({ empresa: empresaId, tipo, ...valores });
     if (r.ok) { toast.success(r.mensagem); router.refresh(); } else toast.error(r.erro);
