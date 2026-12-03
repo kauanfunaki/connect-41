@@ -14,7 +14,8 @@ import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSele
 import { classificarComRegraAction, classificarManualAction, processarNeoAction, simularRegraAction } from "@/app/(app)/contabil-core/actions";
 import { prefixoComumDePalavras } from "@/lib/contabil-core/motor/fila";
 import { LiberarParaAutomatico } from "./Botoes";
-import { CABECALHO, LINHA, TabelaPadrao } from "./Tabela";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { CABECALHO, LINHA } from "./Tabela";
 
 // O NEO na tela: rodar o motor sobre as pendências e classificar o que ficou (Fase 2), com a fila
 // agrupada por padrão, a regra da seleção e a simulação de alcance (Fase 3, 09/11/2026).

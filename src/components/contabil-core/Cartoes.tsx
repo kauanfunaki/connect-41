@@ -18,8 +18,9 @@ import { Textarea } from "@/components/ui/Textarea";
 import { useToast } from "@/components/ui/Toast";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { FormFooter } from "@/components/ui/FormFooter";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
-import { CABECALHO, LINHA, TabelaPadrao } from "./Tabela";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { CABECALHO, LINHA } from "./Tabela";
 import { formatCalendarDate } from "@/lib/format";
 import { moeda } from "@/lib/contabil-core/tela";
 import {
@@ -1577,18 +1578,15 @@ function RevisaoDoDocumento({
         </p>
         <Checkbox id={`rev-ok-${documento.id}`} label="Conferi os itens, o total e resolvi as pendências da leitura." checked={revisado} onChange={(e) => setRevisado(e.target.checked)} />
         <p className="text-micro text-fg-muted">Usar como principal substitui a lista anterior; não soma documentos. Os gastos de fatura paga não podem ser substituídos.</p>
-        {erro && <Aviso>{erro}</Aviso>}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={fechar}>
-            Cancelar
-          </Button>
-          <Button type="button" variant="secondary" disabled={ocupado || documento.status === "complementar"} onClick={() => void confirmar(false)}>
-            Manter só como complementar
-          </Button>
-          <Button type="button" disabled={!podePrincipal} loading={ocupado} onClick={() => (haGastos ? setSubstituindo(true) : void confirmar(true))}>
-            Confirmar fonte principal
-          </Button>
-        </div>
+        <FormFooter
+          pending={ocupado}
+          submitLabel="Confirmar fonte principal"
+          submitDisabled={!podePrincipal}
+          onSubmit={() => (haGastos ? setSubstituindo(true) : void confirmar(true))}
+          onCancel={fechar}
+          secundaria={{ rotulo: "Manter só como complementar", onClick: () => void confirmar(false), disabled: documento.status === "complementar" }}
+          erro={erro}
+        />
       </div>
       <ConfirmDialog
         open={substituindo}

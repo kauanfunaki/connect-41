@@ -16,8 +16,9 @@ import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
-import { CABECALHO, SemLinhas, TabelaPadrao } from "./Tabela";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { CABECALHO, SemLinhas } from "./Tabela";
 import { formatCalendarDate } from "@/lib/format";
 import { moeda } from "@/lib/contabil-core/tela";
 import {

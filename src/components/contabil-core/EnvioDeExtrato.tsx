@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Aviso } from "@/components/ui/Aviso";
 import { useToast } from "@/components/ui/Toast";
@@ -82,14 +83,8 @@ export function EnvioDeExtrato({ empresaId, agencias }: { empresaId: string; age
       {confirmar && (
         <Aviso tom="atencao">
           <p>{confirmar}</p>
-          {/* O principal à direita do Cancelar, como no rodapé do Connect (MEL-978). */}
-          <div className="mt-2 flex justify-end gap-2">
-            <Button type="button" size="sm" variant="secondary" onClick={() => setConfirmar(null)}>
-              Cancelar
-            </Button>
-            <Button type="button" size="sm" onClick={() => enviar(true)}>
-              É desta conta: importar
-            </Button>
+          <div className="mt-2">
+            <FormFooter pending={enviando} pendingLabel="Importando…" submitLabel="É desta conta: importar" onSubmit={() => enviar(true)} onCancel={() => setConfirmar(null)} semDivisoria size="sm" />
           </div>
         </Aviso>
       )}

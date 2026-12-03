@@ -6,7 +6,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { LinhasDeSituacao } from "@/components/shared/Graficos";
 import { moeda } from "@/lib/contabil-core/tela";
 import type { Estatisticas, ItemDaCarteira } from "@/lib/contabil-core/painel/painel";
-import { CABECALHO, LINHA, TabelaPadrao, TH } from "./Tabela";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { CABECALHO, LINHA, TH } from "./Tabela";
 
 // O painel do Contábil Core (Bloco D, Fase D1, 26/11/2026): a tela `Dashboard` do original, como uma aba do
 // módulo. A carteira do escritório (o trabalho da competência em cada empresa) e os números da empresa aberta
