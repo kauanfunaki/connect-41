@@ -160,6 +160,8 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
   const podePedirReabertura = false;
   const fechadoDeVez = t.status === "RESOLVIDO" && !!t.finalizedAt;
   const podeAssumir = papel === "equipe" && !encerrado && !responsaveis.includes(eu) && atendentes.some(u => u.id === eu);
+  // Concluir sem responsável põe quem concluiu como responsável, se pode ser (03/12/2026, MEL-1006).
+  const euFicoResponsavel = !responsaveis.length && atendentes.some(u => u.id === eu);
   const souQuemPediu = papel === "solicitante";
   // O período de teste (26/11/2026, funcionalidade-853).
   const estadoDoTesteAgora = estadoDoTeste(t, agora);
@@ -217,7 +219,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
     : p.responder ? <Button onClick={irParaResposta}><MessageSquareReply size={15} aria-hidden />Responder</Button> : null;
   const cabecalho = <PageHeader title={t.title}
     meta={<>
-      <span>Pedido por <span className="font-semibold text-fg">{nome(t.createdById)}</span> ({nomeDoSetor(t.requesterSectorCode)})</span>
+      <span>Requerente: <span className="font-semibold text-fg">{nome(t.createdById)}</span> ({nomeDoSetor(t.requesterSectorCode)})</span>
       <span aria-hidden>·</span><time dateTime={new Date(t.createdAt).toISOString()} className="tabular-nums">{data(t.createdAt)}</time>
       <Selo tom={TOM_DA_PRIORIDADE[prioridade]}>Prioridade {ROTULOS_PRIORIDADE[prioridade].toLocaleLowerCase("pt-BR")}</Selo>
     </>}
@@ -249,7 +251,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
 
   return <div className="space-y-5">
     {cabecalho}
-    {janela === "resolver" && <ResolverOChamado categoriaAtual={t.categoryId} categorias={categorias} salvando={salvando === "janela"} erro={erroDaJanela} onFechar={fecharJanela}
+    {janela === "resolver" && <ResolverOChamado categoriaAtual={t.categoryId} categorias={categorias} responsaveis={responsaveis.map(nome)} euFicoResponsavel={euFicoResponsavel} salvando={salvando === "janela"} erro={erroDaJanela} onFechar={fecharJanela}
       onResolver={v => enviarDaJanela("resolver", v)} />}
     <JanelaDeAcao titulo="Cancelar o chamado" aberta={janela === "cancelar"} salvando={salvando === "janela"} erro={erroDaJanela} rotulo="Cancelar o chamado" perigo onFechar={fecharJanela}
       onEnviar={f => enviarDaJanela("cancelar", { motivo: String(f.get("motivo")) })}>
@@ -289,7 +291,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
       <CampoDaJanela campo="retorno-texto" label={ROTULO_DO_TEXTO[retornoEscolhido]}>{id => <Textarea id={id} key={retornoEscolhido} name="texto" required={retornoEscolhido !== "ok"} minLength={retornoEscolhido === "ok" ? undefined : 5} maxLength={2000} rows={3} />}</CampoDaJanela>
     </JanelaDeAcao>
     <ConfirmDialog open={concluindoTeste} title={retornoPendente ? "Concluir o chamado?" : "Concluir sem retorno do teste?"}
-      description={retornoPendente ? `O chamado é concluído depois do retorno “${ROTULOS_DO_RETORNO[retornoPendente.retorno]}”, e isso fica registrado. Quem pediu é avisado e pode pedir reabertura.` : "O chamado é concluído, e fica registrado que foi sem retorno do teste. Quem pediu é avisado e pode pedir reabertura."}
+      description={`${retornoPendente ? `O chamado é concluído depois do retorno “${ROTULOS_DO_RETORNO[retornoPendente.retorno]}”, e isso fica registrado.` : "O chamado é concluído, e fica registrado que foi sem retorno do teste."} Quem pediu é avisado e pode pedir reabertura.${euFicoResponsavel ? " Você fica como responsável." : ""}`}
       confirmLabel="Concluir o chamado" cancelLabel="Voltar" onCancel={() => setConcluindoTeste(false)}
       onConfirm={() => { setConcluindoTeste(false); acao("teste", "teste_concluir", null); }} />
     <JanelaDeAcao titulo="Pedir reabertura" aberta={janela === "pedir_reabertura"} salvando={salvando === "janela"} erro={erroDaJanela} rotulo="Pedir reabertura" onFechar={fecharJanela}
@@ -366,7 +368,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
           <div className="grid gap-5 p-5 md:max-xl:grid-cols-3">
             <SecaoDoCartao titulo="Pessoas" salvando={salvando === "pessoas"}>
               <div className="space-y-2">
-                <h3 className="text-helper font-semibold text-fg-secondary">Quem pediu</h3>
+                <h3 className="text-helper font-semibold text-fg-secondary">Requerente</h3>
                 <p className="flex min-w-0 items-center gap-2 text-ui text-fg"><Avatar nome={nome(t.createdById)} className="size-6 text-micro" /><span className="min-w-0 truncate font-medium" data-dica={nome(t.createdById)}>{nome(t.createdById)}</span><span className="shrink-0 text-helper text-fg-muted">{nomeDoSetor(t.requesterSectorCode)}</span></p>
               </div>
               <SeletorDePessoas titulo="Responsáveis" selecionados={responsaveis} nome={nome} vazio="Ninguém ainda" disabled={busy || encerrado}
@@ -385,7 +387,6 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
                 {variosSetores && <DadoDoChamado rotulo="Setor que atende">{nomeDoSetor(t.handlingSectorCode)}</DadoDoChamado>}
                 {/* Quem encaminhou para outro setor continuar segue acompanhando (16/11/2026, funcionalidade-709). */}
                 {variosSetores && t.followingSectors.length > 0 && <DadoDoChamado rotulo="Acompanham">{t.followingSectors.map(f => nomeDoSetor(f.sectorCode)).join(", ")}</DadoDoChamado>}
-                {!!(t.tags as string[]).length && <DadoDoChamado rotulo="Tags">{(t.tags as string[]).join(", ")}</DadoDoChamado>}
               </dl>
               {/* A prioridade muda ali mesmo (18/11/2026), pela operação "prioridade" que já existia. */}
               {papel === "equipe" && !encerrado && <SeletorDePrioridade value={prioridade} onChange={trocarPrioridade} disabled={salvando === "prioridade"} />}
@@ -421,10 +422,12 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
               {checklist.map(i => <label key={i.id} className="flex items-start gap-2 text-ui text-fg-secondary"><Checkbox checked={i.done} disabled={busy || papel !== "equipe" || encerrado} onChange={e => { const done = e.target.checked; setChecklist(itens => itens.map(item => item.id === i.id ? { ...item, done } : item)); void executar("checklist", () => mudar(t.id, t.version, "checklist", { id: i.id, done })).then(ok => { if (!ok) setChecklist(itens => itens.map(item => item.id === i.id ? { ...item, done: !done } : item)); }); }} />{i.label}</label>)}
             </Accordion>}
             {/* A triagem é material da equipe, como as notas internas: a justificativa
-                da classificação e, nos chamados de 28/10 a 10/11, a conversa com a IA. */}
+                da classificação e, nos chamados de 28/10 a 10/11, a conversa com a IA.
+                A categoria fica só em Classificação (03/12/2026, MEL-1009): aqui, nem
+                no resumo da linha nem dentro. */}
             {p.interno && <Accordion chevron="fim" classeDoCabecalho={LINHA_RECOLHIVEL} classeDoConteudo="pb-4 pt-1"
-              titulo={<span className="flex min-w-0 items-center gap-1.5"><ScanSearch size={14} aria-hidden className="shrink-0 text-fg-muted" /><span className="shrink-0">{t.draft.messages.length ? "Conversa da triagem" : "Triagem automática"}</span><span className="ml-auto min-w-0 truncate font-medium text-fg-secondary" data-dica={triagem?.categoria ?? undefined}>{triando ? "Rodando" : triagem ? triagem.categoria ?? "A classificar" : t.draft.messages.length ? `${t.draft.messages.length} mensagens` : "Não houve"}</span></span>}>
-              {triagem && <dl className="mb-3 space-y-2 text-ui"><div><dt className="text-helper font-semibold text-fg">Classificação</dt><dd className="text-fg-secondary">{triagem.categoria ?? "A classificar"}{triagem.justificativa ? ` — ${triagem.justificativa}` : ""}</dd></div><div><dt className="text-helper font-semibold text-fg">Orquestrador</dt><dd className="text-fg-secondary">{triagem.existente ? `${triagem.existente.match === "same" ? "Já existe" : "Parecido"}: ${triagem.existente.nome}${triagem.existente.reason ? ` — ${triagem.existente.reason}` : ""}` : "Nada cadastrado faz o pedido."}</dd></div></dl>}
+              titulo={<span className="flex min-w-0 items-center gap-1.5"><ScanSearch size={14} aria-hidden className="shrink-0 text-fg-muted" /><span className="shrink-0">{t.draft.messages.length ? "Conversa da triagem" : "Triagem automática"}</span><span className="ml-auto min-w-0 truncate font-medium text-fg-secondary">{triando ? "Rodando" : t.draft.messages.length ? `${t.draft.messages.length} mensagens` : triagem ? "Concluída" : "Não houve"}</span></span>}>
+              {triagem && <dl className="mb-3 space-y-2 text-ui">{triagem.justificativa && <div><dt className="text-helper font-semibold text-fg">Justificativa</dt><dd className="text-fg-secondary">{triagem.justificativa}</dd></div>}<div><dt className="text-helper font-semibold text-fg">Orquestrador</dt><dd className="text-fg-secondary">{triagem.existente ? `${triagem.existente.match === "same" ? "Já existe" : "Parecido"}: ${triagem.existente.nome}${triagem.existente.reason ? ` — ${triagem.existente.reason}` : ""}` : "Nada cadastrado faz o pedido."}</dd></div></dl>}
               {triando && <p className="mb-3 text-ui text-fg-muted">A triagem ainda está rodando.</p>}
               {t.draft.messages.map(m => <div key={m.id} className="mb-3 rounded-md bg-surface-hover p-3"><p className="text-helper font-semibold text-fg">{m.role === "user" ? "Solicitante" : "Assistente"}</p><p className="whitespace-pre-wrap break-words text-ui text-fg-secondary">{m.body}</p></div>)}{parecer.success && <div className="space-y-2 text-helper text-fg-secondary">{!resumoNaConversa && <p>{parecer.data.summary}</p>}{parecer.data.attachments.map(a => <p key={a.id}><strong>{a.name}:</strong> {a.reason}</p>)}</div>}{!t.draft.messages.length && !triagem && !triando && <p className="text-ui text-fg-muted">Chamado enviado sem triagem automática.</p>}
             </Accordion>}

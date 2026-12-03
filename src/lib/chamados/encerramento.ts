@@ -56,3 +56,15 @@ export function aberturaParaGravar(ja: string | null, atual: { id: string; nome:
 export function aberturaDaTriagem(ja: string | null, nova: { id: string; nome: string }): string | null {
   return ja ?? (categoriaEncerra(nova.nome) ? nova.id : null);
 }
+
+/**
+ * Quem fica como responsável quando o chamado é concluído sem nenhum
+ * (03/12/2026, MEL-1006): o primeiro candidato que pode ser responsável — quem
+ * concluiu e, nos caminhos do teste, quem entregou para teste. Com responsável,
+ * ninguém entra. `podeSer`: a regra da troca de responsáveis (ativo, sem ser
+ * só leitura, do setor que atende).
+ */
+export function responsavelAoConcluir(a: { responsaveis: readonly string[]; candidatos: readonly (string | null | undefined)[]; podeSer: (id: string) => boolean }): string | null {
+  if (a.responsaveis.length) return null;
+  return a.candidatos.find((id): id is string => !!id && a.podeSer(id)) ?? null;
+}

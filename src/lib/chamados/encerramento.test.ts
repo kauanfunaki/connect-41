@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { aberturaDaTriagem, aberturaParaGravar, cancelarSchema, categoriaEncerra, resolverSchema } from "./encerramento";
+import { aberturaDaTriagem, aberturaParaGravar, cancelarSchema, categoriaEncerra, resolverSchema, responsavelAoConcluir } from "./encerramento";
+
+describe("responsável ao concluir (MEL-1006)", () => {
+  const podeSer = (id: string) => ["ana", "bia"].includes(id);
+  it("sem responsável, fica quem concluiu, se pode ser responsável", () => {
+    expect(responsavelAoConcluir({ responsaveis: [], candidatos: ["ana"], podeSer })).toBe("ana");
+  });
+  it("com responsável, ninguém entra", () => {
+    expect(responsavelAoConcluir({ responsaveis: ["bia"], candidatos: ["ana"], podeSer })).toBeNull();
+  });
+  it("quem concluiu de fora do setor (o requerente no “Deu tudo certo”) passa a vez para quem entregou para teste", () => {
+    expect(responsavelAoConcluir({ responsaveis: [], candidatos: ["requerente", "bia"], podeSer })).toBe("bia");
+    expect(responsavelAoConcluir({ responsaveis: [], candidatos: ["requerente", null], podeSer })).toBeNull();
+  });
+});
 
 describe("resolver e cancelar o chamado", () => {
   it("resolver pede a solução e a categoria", () => {
