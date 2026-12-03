@@ -122,6 +122,7 @@ export function montarFicha(ano: number, calculos: readonly CalculoDaFicha[], fe
 export type CabecalhoDaFicha = { empresa: string; documentoDaEmpresa: string | null; colaborador: string; cpf: string | null; admissao: string | null; cargo: string | null };
 
 const NUM = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const tituloDoTipo = (tipo: string) => tipo === "TOTAL" ? "" : tipo === "PROVENTO" ? "Provento" : tipo === "DESCONTO" ? "Desconto" : "Informativa";
 const limpo = (t: string) => t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7E -ÿ]/g, "");
 
 export async function planilhaDaFicha(f: FichaFinanceira, cab: CabecalhoDaFicha): Promise<Buffer> {
@@ -132,7 +133,7 @@ export async function planilhaDaFicha(f: FichaFinanceira, cab: CabecalhoDaFicha)
   ws.addRow([]);
   const cabecalho = ws.addRow(["Código", "Rubrica", "Tipo", ...f.colunas.map((c) => (c.informativa ? `${c.titulo} (recibo)` : c.titulo)), "Total"]);
   cabecalho.font = { bold: true };
-  for (const l of f.rubricas) ws.addRow([l.codigo ?? "", l.nome, l.tipo === "PROVENTO" ? "Provento" : l.tipo === "DESCONTO" ? "Desconto" : "Informativa", ...f.colunas.map((c) => l.valores[c.chave] ?? null), l.total]);
+  for (const l of f.rubricas) ws.addRow([l.codigo ?? "", l.nome, tituloDoTipo(l.tipo), ...f.colunas.map((c) => l.valores[c.chave] ?? null), l.total]);
   ws.addRow([]);
   for (const l of f.totais) ws.addRow(["", l.nome, "", ...f.colunas.map((c) => l.valores[c.chave] ?? null), l.total]).font = { bold: l.chave === "liquido" };
   ws.addRow(["", "Líquido pago no ano (com os recibos de férias)", "", ...f.colunas.map(() => null), f.liquidoPago]).font = { bold: true };
@@ -160,8 +161,11 @@ export async function pdfDaFicha(f: FichaFinanceira, cab: CabecalhoDaFicha): Pro
   const altura = 595.28;
   const m = 28;
   const larguraDoNome = 150;
+  const xNome = m + 30;
+  const xTipo = xNome + larguraDoNome;
+  const xValores = xTipo + 40;
   const colunas = [...f.colunas.map((c) => ({ chave: c.chave, titulo: c.informativa ? `${c.titulo}*` : c.titulo })), { chave: "TOTAL", titulo: "Total" }];
-  const larguraDaColuna = (largura - 2 * m - larguraDoNome) / colunas.length;
+  const larguraDaColuna = (largura - m - xValores) / colunas.length;
   const tamanho = colunas.length > 14 ? 5.5 : 6.5;
   let page = pdf.addPage([largura, altura]);
   let y = altura - m;
@@ -174,8 +178,10 @@ export async function pdfDaFicha(f: FichaFinanceira, cab: CabecalhoDaFicha): Pro
     y -= 11;
     texto(`${cab.empresa}${cab.documentoDaEmpresa ? ` · ${cab.documentoDaEmpresa}` : ""}`, m, normal, 8, cinza);
     y -= 16;
-    texto("Rubrica", m, negrito);
-    colunas.forEach((c, i) => direita(c.titulo, m + larguraDoNome + (i + 1) * larguraDaColuna, negrito));
+    texto("Código", m, negrito);
+    texto("Rubrica", xNome, negrito);
+    texto("Tipo", xTipo, negrito);
+    colunas.forEach((c, i) => direita(c.titulo, xValores + (i + 1) * larguraDaColuna, negrito));
     y -= 4;
     page.drawLine({ start: { x: m, y }, end: { x: largura - m, y }, thickness: 0.5, color: cinza });
     y -= 9;
@@ -187,13 +193,15 @@ export async function pdfDaFicha(f: FichaFinanceira, cab: CabecalhoDaFicha): Pro
       y = altura - m;
       cabecalho();
     }
-    const nome = `${l.codigo ? `${l.codigo} ` : ""}${l.nome}`;
+    const nome = l.nome;
+    if (l.codigo) texto(l.codigo, m, fonte);
     let corte = nome;
     while (normal.widthOfTextAtSize(limpo(corte), tamanho) > larguraDoNome - 4 && corte.length > 4) corte = corte.slice(0, -1);
-    texto(corte === nome ? nome : `${corte}.`, m, fonte);
+    texto(corte === nome ? nome : `${corte}.`, xNome, fonte);
+    texto(tituloDoTipo(l.tipo), xTipo, fonte);
     colunas.forEach((c, i) => {
       const v = c.chave === "TOTAL" ? l.total : l.valores[c.chave];
-      if (v) direita(NUM.format(v), m + larguraDoNome + (i + 1) * larguraDaColuna, fonte);
+      if (v != null) direita(NUM.format(v), xValores + (i + 1) * larguraDaColuna, fonte);
     });
     y -= tamanho + 3;
   };
@@ -202,7 +210,7 @@ export async function pdfDaFicha(f: FichaFinanceira, cab: CabecalhoDaFicha): Pro
   page.drawLine({ start: { x: m, y: y + tamanho }, end: { x: largura - m, y: y + tamanho }, thickness: 0.5, color: cinza });
   for (const l of f.totais) linha(l, l.chave === "liquido" ? negrito : normal);
   y -= 4;
-  texto(`Líquido pago no ano (com os recibos de férias): ${NUM.format(f.liquidoPago)}`, m, negrito, 7);
+  linha({ chave: "liquidoPago", nome: "Líquido pago no ano (com os recibos de férias)", codigo: null, tipo: "TOTAL", valores: {}, total: f.liquidoPago }, negrito);
   if (f.colunas.some((c) => c.informativa)) {
     y -= 11;
     texto("* Férias (recibo): as férias gozadas já entram na folha do mês; a coluna é informativa e fica fora do total das rubricas.", m, normal, 6.5, cinza);
