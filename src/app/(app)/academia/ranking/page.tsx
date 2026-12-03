@@ -2,6 +2,7 @@ import { Award, Download, Gift, Trophy } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { CabecalhoDaAcademia } from "@/components/academia/CabecalhoDaAcademia";
@@ -183,9 +184,12 @@ export default async function RankingDaAcademiaPage({
           titulo={tituloDoPodio(ROTULO_DA_MEDIA)}
           lugares={daMedia.topo.slice(0, 3).map((l) => ({ ...l, valor: mediaEmTexto(l.media), detalhe: testesEmTexto(l) }))}
         />
-        <p className="mb-2 text-ui text-fg-secondary">
-          <span className="font-semibold text-fg">{daMedia.participantes}</span> {daMedia.participantes === 1 ? "pessoa" : "pessoas"} no ranking ·
-          em cada teste, o quanto a pessoa chegou do 1º lugar do mês (100% é empatar com ele); o teste que ela não fez vale 0
+        {/* Menos texto (MEL-979): como a média é calculada foi para o "?". */}
+        <p className="mb-2 flex items-center gap-1 text-ui text-fg-secondary">
+          <span>
+            <span className="font-semibold text-fg">{daMedia.participantes}</span> {daMedia.participantes === 1 ? "pessoa" : "pessoas"} no ranking
+          </span>
+          <BotaoDaDica rotulo="a média" dica="Em cada teste, o quanto a pessoa chegou do 1º lugar do mês (100% é empatar com ele); o teste que ela não fez vale 0." />
         </p>
         {(daMedia.topo.length > 3 || daMedia.eu) && (
           <TabelaDaMedia topo={daMedia.topo.slice(3)} eu={daMedia.eu} rotulo={`${ROTULO_DA_MEDIA} em ${mesPorExtensoLongo(mes)}`} />

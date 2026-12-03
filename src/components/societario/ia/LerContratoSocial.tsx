@@ -35,8 +35,7 @@ export function LerContratoSocial({
       <div className="flex flex-col gap-0.5">
         <p className="text-card-title font-semibold text-fg">Ler contrato social com a IA</p>
         <p className="text-fs-2 text-fg-muted">
-          Contrato social, alteração ou consolidação, em PDF. A IA lê participação, quotas, capital e quem administra; você revisa antes
-          de gravar. O arquivo não fica guardado.
+          Contrato social, alteração ou consolidação, em PDF. Você revisa antes de gravar; o arquivo não fica guardado.
         </p>
       </div>
       {/* Só a extensão no `accept`: o campo escreve o que recebe aqui na faixa

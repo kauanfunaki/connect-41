@@ -169,8 +169,8 @@ export function AssuntoForm({
           aria-describedby="publicLink-ajuda"
         />
         <p id="publicLink-ajuda" className="text-helper text-fg-muted">
-          Quem ainda não é cliente preenche um formulário pelo link, sem login, e o pedido chega ao setor como solicitação deste assunto,
-          numa empresa prospecto com o nome que a pessoa der. A equipe responde por telefone ou e-mail: a conversa da solicitação não chega
+          {/* Menos texto (MEL-979): como o pedido chega ao setor foi para o artigo de Configurações. */}
+          Quem ainda não é cliente pede pelo link, sem login. A equipe responde por telefone ou e-mail: a conversa da solicitação não chega
           a quem não tem portal.
         </p>
         {aceitaLink &&

@@ -6,6 +6,7 @@ import { ArrowLeft, CalendarCheck, Play } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { Card } from "@/components/ui/Card";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { comecarDesafioAction } from "@/app/(app)/academia/actions";
 import { formatarPrecisao } from "@/lib/academia/ranking";
 import { diasEmTexto, type Sequencia } from "@/lib/academia/sequencia";
@@ -101,10 +102,12 @@ export function RodadaDoDesafio({ inicial, motivoSemTeste }: { inicial: DesafioD
           <CalendarCheck size={20} />
         </span>
         <div>
-          <h2 id="desafio-titulo" className="text-section font-semibold text-fg">Desafio do dia</h2>
-          <p className="text-ui text-fg-secondary">
-            1 minuto de digitação, com o mesmo texto para toda a equipe hoje. Uma vez por dia: fazer conta a sua sequência de dias. Não entra no ranking do mês.
-          </p>
+          {/* Menos texto (MEL-979): a regra da sequência e do ranking foi para o "?". */}
+          <div className="flex items-center gap-1">
+            <h2 id="desafio-titulo" className="text-section font-semibold text-fg">Desafio do dia</h2>
+            <BotaoDaDica rotulo="o desafio do dia" dica="Uma vez por dia: fazer conta a sua sequência de dias. Não entra no ranking do mês." />
+          </div>
+          <p className="text-ui text-fg-secondary">1 minuto de digitação, com o mesmo texto para toda a equipe hoje.</p>
         </div>
       </div>
       <FraseDaSequencia sequencia={inicial.sequencia} />

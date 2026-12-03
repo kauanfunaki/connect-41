@@ -753,7 +753,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
         titulo: "Revisar as propostas da Ceci",
         passos: [
           "Clique em “Ceci · Societário”, no alto de “Processos”. O botão aparece para a coordenação.",
-          "Clique em “Rodar varredura” para a Ceci procurar as pendências do setor. A leitura de contrato social fica na tela de sócios de cada empresa.",
+          "Clique em “Rodar varredura” para a Ceci procurar as pendências do setor. A leitura de contrato social fica na tela de sócios de cada empresa: a IA lê participação, quotas, capital e quem administra.",
           "Em “Esperando revisão”, clique em “Revisar →” na proposta.",
           "Na varredura, desmarque o que não quer encaminhar e clique em “Encaminhar”. Encaminhar sobe a prioridade de cada processo para alta e avisa o responsável com o próximo passo.",
           "No contrato social, confira cada sócio com o contrato ao lado, corrija o que a IA leu errado e desmarque quem não deve entrar.",

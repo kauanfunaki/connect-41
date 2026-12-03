@@ -25,8 +25,8 @@ export function GlossarioDoPortal() {
       <h2 id="ajuda-o-que-quer-dizer" className="font-display text-section font-semibold text-fg">
         O que quer dizer…
       </h2>
-      <p className="mt-1 mb-3 max-w-[60ch] text-body text-fg-muted">As palavras do escritório que aparecem no portal, explicadas sem complicação.</p>
-      <div className="mb-4 max-w-xl">
+      {/* Menos texto (MEL-979): a frase repetia o título. */}
+      <div className="mt-3 mb-4 max-w-xl">
         <CampoDeBusca compact={false}
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
