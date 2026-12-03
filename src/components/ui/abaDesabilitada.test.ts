@@ -44,4 +44,14 @@ describe("abas desabilitadas e com dica", () => {
     expect(h).toContain('aria-disabled="true"');
     expect(h).toContain('data-dica="Notas só para a equipe"');
   });
+
+  // O nome da fileira (03/12/2026, melhoria-995): a caixa de escrever do
+  // Atendimento era anunciada como "Tipo de mensagem" e perdeu isso ao passar à Tabs.
+  it("Tabs: o aria-label vai na fileira, e sem ele a fileira fica sem nome", () => {
+    const tabs = [{ key: "a", label: "Responder", icon: null }];
+    const com = renderToStaticMarkup(React.createElement(Tabs, { active: "a", onChange: () => {}, tabs, "aria-label": "Tipo de mensagem" }));
+    expect(com).toContain('role="tablist" aria-label="Tipo de mensagem"');
+    const sem = renderToStaticMarkup(React.createElement(Tabs, { active: "a", onChange: () => {}, tabs }));
+    expect(sem).not.toContain("aria-label=");
+  });
 });
