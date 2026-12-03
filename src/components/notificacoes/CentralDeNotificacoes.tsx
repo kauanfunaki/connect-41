@@ -175,6 +175,7 @@ export function CentralDeNotificacoes({
         em cima, com as Arquivadas como a última; o contador das não lidas
         fica, porque a caixa de notificações é fila. */}
     <Tabs
+      aria-label="Grupos de notificações"
       className="mb-4"
       active={filtros.arquivadas ? "arquivadas" : filtros.aba}
       onChange={(k) => (k === "arquivadas" ? irPara({ arquivadas: true }) : irPara({ aba: k as AbaOuTodas, arquivadas: false }))}
