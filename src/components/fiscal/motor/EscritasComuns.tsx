@@ -189,7 +189,7 @@ export function EnvioDeArquivo<T>({ destino, raiz, permissao, campos = {}, aoCon
         onAdicionar={adicionar(setFilaExtra, true)} onRemover={(id) => setFilaExtra((f) => f.filter((a) => a.id !== id))} />
     </div>}
     {problema && <Aviso tom="atencao">{problema}</Aviso>}
-    {emPartes?.modo === "partes" && fila.length > 0 && !enviando && <p className="text-helper text-fg-secondary">Acima de 25 MB: o Connect manda em partes de 8 MB, um arquivo por vez. Se a conexão cair, “Retomar” continua de onde parou.</p>}
+    {emPartes?.modo === "partes" && fila.length > 0 && !enviando && <p className="text-helper text-fg-secondary">Acima de 25 MB vai em partes: se a conexão cair, “Retomar” continua de onde parou.</p>}
     <div className="flex flex-wrap items-center gap-3">
       <Button size="sm" disabled={!permissao.pode || fila.length === 0 || !!problema} loading={enviando} loadingLabel={emPartes?.modo === "partes" ? "Enviando em partes…" : "Enviando ao motor…"} onClick={enviar}>{resultado?.retomavel ? "Retomar" : rotuloDoBotao}</Button>
       {enviando && emPartes?.modo === "partes" && <Button size="sm" variant="secondary" onClick={cancelar}>Cancelar envio</Button>}

@@ -44,7 +44,7 @@ export function DialogoDeEnvio({ empresa: e, aoFechar }: { empresa: EmpresaHonor
           <Aviso tom="atencao">Este valor tem alerta: {alerta.map((a) => ROTULO_ALERTA[a].toLowerCase()).join("; ")}.</Aviso>
         )}
         <p className="text-label text-fg-muted">
-          O Connect lê a ficha da empresa no Acessórias antes e depois do envio. Se algum outro campo mudar, os envios travam até alguém conferir.
+          Se outro campo da ficha mudar no Acessórias com o envio, os envios travam até alguém conferir.
         </p>
         {resultado && (
           <Aviso tom={resultado.ok ? "sucesso" : "perigo"} className="text-label">
@@ -134,7 +134,7 @@ export function DialogoDeLote({ empresas, aoFechar, aoEnviar }: { empresas: Empr
           </table>
         </div>
         <p className="text-label text-fg-muted">
-          São cerca de 2 segundos por empresa (limite da API do Acessórias). O envio para sozinho se alguma atualização mexer em outro campo.
+          Cerca de 2 segundos por empresa. O envio para sozinho se alguma atualização mexer em outro campo.
         </p>
         {erro && <Aviso tom="perigo">{erro}</Aviso>}
         <div className="flex justify-end gap-2">

@@ -103,7 +103,7 @@ export function PagamentosSemNota({ painel: p, empresaId, mes, secao, podeAgir, 
     </>}
 
     {secao === "documentos-lidos" && <>
-      <p className="text-label text-fg-secondary">O que precisa de gente: leitura que não fechou, documento sem texto, possível duplicata e o que já foi decidido. O que a leitura deu como certo entra direto.</p>
+      {/* Menos texto (MEL-979): o que entra nesta lista foi para o artigo de ajuda do SPED contábil. */}
       <p className="text-helper text-fg-muted">{Object.entries(p.situacoes).map(([s, n]) => `${SITUACAO[s]?.[0] ?? s}: ${n}`).join(" · ") || "Nenhum documento lido neste mês."}</p>
       <TabelaContabil local pesquisar vazio="Nada para conferir neste mês." colunas={["Documento", "Quem", "Valor", "Data / competência", "Situação", ""]} linhas={p.conferir.map((c) => ({
         id: c.id,

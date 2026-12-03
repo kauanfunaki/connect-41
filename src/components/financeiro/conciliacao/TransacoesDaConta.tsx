@@ -482,8 +482,7 @@ export function TransacoesDaConta({
         <Modal open onClose={() => setOferta(null)} title="Lançado e conciliado">
           <div className="flex flex-col gap-4">
             <p className="text-helper text-fg-secondary">
-              Isto se repete? Com uma regra de conciliação, o Connect sugere — ou lança sozinho — as próximas linhas assim do
-              extrato, com o mesmo lançamento.
+              Isto se repete? Uma regra sugere — ou lança sozinha — as próximas linhas assim do extrato.
             </p>
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="secondary" onClick={() => setOferta(null)}>

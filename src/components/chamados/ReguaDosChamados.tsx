@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
 import { regua as salvarRegua } from "@/app/(app)/chamados/actions";
 import type { Regua } from "@/lib/chamados/regua";
 
@@ -43,11 +44,10 @@ export function ReguaDosChamados({ regua }: { regua: Regua }) {
   }
   return (
     <form onSubmit={salvar} className="space-y-3">
-      <div>
+      {/* Menos texto (MEL-979): como a régua funciona foi para o "?" do título. */}
+      <div className="flex items-center gap-1">
         <h2 className="text-fs-4 font-semibold text-fg">Lembretes e fechamento</h2>
-        <p className="text-fs-2 text-fg-muted">
-          O chamado que espera quem pediu recebe dois lembretes e, sem resposta, é resolvido por falta de retorno. O resolvido aceita a resposta de quem pediu (que o reabre) por alguns dias e depois fica fechado.
-        </p>
+        <BotaoDaDica rotulo="os lembretes e o fechamento" dica="O chamado que espera quem pediu recebe dois lembretes e, sem resposta, é resolvido por falta de retorno. O resolvido aceita a resposta de quem pediu (que o reabre) por alguns dias e depois fica fechado." />
       </div>
       <fieldset disabled={busy} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <legend className="sr-only">Lembretes e fechamento, em dias úteis</legend>

@@ -302,8 +302,7 @@ export function PreviaDaRegra({ id, nome, onClose }: { id: string; nome: string;
     <Modal open onClose={() => !pendente && onClose()} title={`Aplicar “${nome}” às pendentes`} maxWidth="max-w-3xl">
       <div className="flex flex-col gap-4">
         <p className="text-helper text-fg-secondary">
-          As linhas pendentes do extrato que a regra pega agora. Nada foi gravado: confira, desmarque o que não for, e lance. Cada
-          linha marcada vira um lançamento pago e conciliado.
+          Nada foi gravado ainda: cada linha marcada vira um lançamento pago e conciliado.
         </p>
         {lidaDoOmie && <Aviso tom="atencao">Esta empresa ainda é lida do Omie: lance aqui só o que o BPO não vai lançar no Omie.</Aviso>}
         <div className="max-h-[380px] overflow-y-auto border border-border rounded-md">

@@ -195,9 +195,8 @@ export default async function DocumentoFiscalPage({ params }: { params: Promise<
         <Aviso icone={<AlertTriangle />} className="mb-4">
           <p className="font-semibold">Removido na origem</p>
               <p className="text-helper text-fg-secondary mt-0.5">
-                O índice do SPED deixou de ter este documento — em geral porque o Portal Nacional
-                passou a mostrá-lo como cancelado ou substituído. Ele saiu da listagem, mas a linha
-                fica aqui: se já tiver virado lançamento, alguém precisa decidir o estorno.
+                O índice do SPED deixou de ter este documento (em geral, cancelado ou substituído no
+                Portal Nacional). Se já virou lançamento, alguém precisa decidir o estorno.
                 {doc.removedAtOriginAt ? ` Detectado em ${formatInstantDate(doc.removedAtOriginAt)}.` : ""}
               </p>
         </Aviso>

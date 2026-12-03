@@ -57,8 +57,8 @@ export function ImportarOfx({ bankAccountId, omie }: { bankAccountId: string; om
         <Upload size={16} className="text-brand" />
         <h2 className="text-card-title font-semibold text-fg">Importar extrato</h2>
       </div>
-      {/* A planilha do banco (funcionalidade-398, 27/11/2026), para os bancos sem OFX. */}
-      <p className="text-helper text-fg-secondary max-w-[70ch]">OFX ou a planilha do extrato que o banco exporta (.xls, .xlsx ou .csv).</p>
+      {/* A planilha do banco (funcionalidade-398, 27/11/2026), para os bancos sem OFX.
+          Menos texto (MEL-979): a frase dos formatos saiu — o campo já mostra os formatos e o limite. */}
       <form
         ref={formRef}
         className="flex flex-col gap-3"

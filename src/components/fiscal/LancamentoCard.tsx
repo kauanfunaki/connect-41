@@ -247,9 +247,9 @@ export function LancamentoCard({
           {duplicatas?.tipo === "PARCELAS" && (
             <div className="mt-4">
               <p className="text-helper text-fg-muted mb-2">
-                A nota traz {duplicatas.parcelas.length} duplicatas: a conta nasce em{" "}
-                <span className="font-medium text-fg">{duplicatas.parcelas.length} parcelas</span>, cada uma no vencimento e
-                no valor da sua, todas na competência da nota.
+                {/* Menos texto (MEL-979): vencimento e valor de cada parcela estão na lista abaixo. */}
+                A conta nasce em <span className="font-medium text-fg">{duplicatas.parcelas.length} parcelas</span>, todas na
+                competência da nota.
               </p>
               <ul className="divide-y divide-border border border-border rounded-md">
                 {duplicatas.parcelas.map((p) => (

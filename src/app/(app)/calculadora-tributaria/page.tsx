@@ -26,10 +26,8 @@ export default async function CalculadoraTributariaPage() {
 
   return (
     <PageContainer>
-      <PageHeader
-        title="Calculadora da reforma"
-        subtitle="CBS, IBS e Imposto Seletivo de uma operação, item a item, pelo cálculo oficial da Receita Federal."
-      />
+      {/* Menos texto (MEL-979): o que a calculadora faz está no resumo do artigo de ajuda. */}
+      <PageHeader title="Calculadora da reforma" />
       {iniciais.ok ? (
         <CalculadoraDaReforma
           consultar={consultarCalculadoraDaEquipe}

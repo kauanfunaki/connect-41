@@ -59,8 +59,7 @@ export function DialogoDoValor({ empresa: e, aoFechar }: { empresa: EmpresaHonor
         <p className="font-semibold text-fg">{e.empresa.razaoSocial}</p>
         {conferir && e.documento && (
           <p className="text-label text-fg-secondary">
-            Valor lido em {e.documento.nome}. Abra o documento na pasta, confira e confirme (ou corrija). Depois de confirmado, ele vale mesmo que a
-            leitura mude.
+            Valor lido em {e.documento.nome}. Depois de confirmado, ele vale mesmo que a leitura mude.
             {graves.length > 0 && ` Alerta: ${graves.map((a) => ROTULO_ALERTA[a].toLowerCase()).join("; ")}.`}
           </p>
         )}
@@ -153,8 +152,7 @@ export function DialogoAcessoriasCerto({ empresa: e, aoFechar }: { empresa: Empr
           </dd>
         </dl>
         <p className="text-label text-fg-secondary">
-          O Connect passa a usar o valor do Acessórias para esta empresa e deixa a leitura da pasta de lado. Nada é enviado ao Acessórias. Se chegar
-          documento novo com outro valor, a empresa ganha um alerta. Para desfazer, abra a empresa e use “Remover e voltar ao valor lido”.
+          O Connect passa a usar o valor do Acessórias para esta empresa e deixa a leitura da pasta de lado. Nada é enviado ao Acessórias.
         </p>
         <div>
           <label htmlFor={`${ids}-motivo`} className="mb-1 block text-label font-medium text-fg">

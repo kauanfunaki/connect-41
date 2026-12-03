@@ -241,8 +241,7 @@ export function ConferirNoSerpro({
       <Modal open={aberto} onClose={() => !pendente && setAberto(false)} title="Conferir no Serpro" maxWidth="max-w-lg">
         <div className="flex flex-col gap-4">
           <p className="text-ui text-fg-secondary">
-            O Connect pergunta ao Serpro, cliente por cliente, se o escritório tem a autorização de acesso — e atualiza a lista com o que voltar.
-            Quem já tem fica ativa, com a validade; a validada que não aparece mais vira cancelada.
+            Quem tem a autorização no Serpro fica ativa, com a validade; a validada que não aparece mais vira cancelada.
           </p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-ui">
             <dt className="text-fg-muted">Clientes</dt>
