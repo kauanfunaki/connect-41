@@ -23,6 +23,8 @@ describe("linha do tempo do chamado", () => {
     expect(descreverEvento({ type: "assignees", actorId: "ana", data: { userIds: ["ana", "bia"] } }, nome).texto).toBe("Ana definiu os responsáveis: Ana, Bia");
     expect(descreverEvento({ type: "assignees", actorId: "bia", data: {} }, nome).texto).toBe("Bia alterou os responsáveis");
     expect(descreverEvento({ type: "assignees", actorId: "bia", data: { assumiu: true } }, nome).texto).toBe("Bia assumiu o chamado");
+    // MEL-1006: concluído sem responsável, quem concluiu (ou quem entregou para teste) fica.
+    expect(descreverEvento({ type: "assignees", actorId: "bia", data: { userIds: ["ana"], aoConcluir: true } }, nome).texto).toBe("Ana ficou como responsável: o chamado foi concluído sem ninguém atribuído");
     expect(descreverEvento({ type: "deadline", actorId: "ana", data: { motivo: "Depende do fornecedor" } }, nome).detalhe).toBe("Depende do fornecedor");
     expect(descreverEvento({ type: "sla", actorId: null, data: {} }, nome).texto).toBe("O prazo de atendimento venceu");
   });

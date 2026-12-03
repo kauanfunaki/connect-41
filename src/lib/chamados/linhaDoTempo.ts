@@ -72,6 +72,8 @@ export function descreverEvento(e: Pick<EventoDaLinha, "type" | "actorId" | "dat
     case "assignees": {
       if (d.assumiu) return { texto: `${quem} assumiu o chamado` };
       const nomes = lista(d.userIds, nome);
+      // Concluído sem responsável (03/12/2026, MEL-1006): quem concluiu, ou quem entregou para teste, fica.
+      if (d.aoConcluir && nomes) return { texto: `${nomes} ficou como responsável: o chamado foi concluído sem ninguém atribuído` };
       return { texto: nomes === null ? `${quem} alterou os responsáveis` : nomes ? `${quem} definiu os responsáveis: ${nomes}` : `${quem} retirou todos os responsáveis` };
     }
     case "participants": {

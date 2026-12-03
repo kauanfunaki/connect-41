@@ -13,7 +13,7 @@ import { categoriaSchema, dadosSchema, dadosRascunhoSchema, validarFormulario, p
 import { EFEITO_DO_RETORNO, diaDoPrazo, erroDoPrazo, esperaDecisao, fimDoDia, pedidoDeTesteSchema, podeResponderTeste, prorrogacaoDoTesteSchema, retornoDoTesteSchema } from "./teste";
 import { saoPauloParts } from "@/lib/agenda";
 import { anexosDoChamado } from "./armazenamento";
-import { CANCELAR_PELA_JANELA, NAO_RESOLVE_A_CLASSIFICAR, RESOLVER_PELA_JANELA, aberturaParaGravar, cancelarSchema, categoriaEncerra, resolverSchema } from "./encerramento";
+import { CANCELAR_PELA_JANELA, NAO_RESOLVE_A_CLASSIFICAR, RESOLVER_PELA_JANELA, aberturaParaGravar, cancelarSchema, categoriaEncerra, resolverSchema, responsavelAoConcluir } from "./encerramento";
 import { prepararCatalogo } from "./catalogo-servidor";
 import { A_CLASSIFICAR, categoriasClassificaveis } from "./catalogo";
 import { somarMinutosUteis, minutosUteisEntre } from "./sla";
@@ -257,8 +257,31 @@ function lerOuRecusar<T>(r: { success: true; data: T } | { success: false; error
   return r.data;
 }
 const hoje = () => saoPauloParts(new Date()).dateKey;
+/**
+ * O chamado concluído sem responsável ganha um (03/12/2026, MEL-1006): quem
+ * concluiu e, nos caminhos do teste, quem entregou para teste — o primeiro que
+ * pode ser responsável (`responsavelAoConcluir`). O evento entra na linha do
+ * tempo já despachado: o aviso da conclusão basta, sem um "Responsáveis
+ * alterados" a mais no sino.
+ */
+async function responsavelSeFaltar(tx: Tx, c: Contexto, t: Awaited<ReturnType<typeof paraAgir>>, comQuemEntregou: boolean) {
+  if (t.assignees.length) return;
+  const tenantId = c.ctx.tenantId;
+  let entregou: string | null = null;
+  if (comQuemEntregou) {
+    const passos = await tx.helpdeskEvent.findMany({ where: { tenantId, ticketId: t.id, type: "teste" }, orderBy: { createdAt: "desc" }, take: 30, select: { actorId: true, data: true } });
+    entregou = passos.find(p => (p.data as Record<string, unknown> | null)?.acao === "pedido")?.actorId ?? null;
+  }
+  const candidatos = [...new Set([c.ctx.userId, entregou].filter((id): id is string => !!id))];
+  const podem = new Set((await tx.user.findMany({ where: { tenantId, active: true, id: { in: candidatos }, role: { not: "READONLY" }, sectors: { some: { sectorCode: t.handlingSectorCode } } }, select: { id: true } })).map(u => u.id));
+  const userId = responsavelAoConcluir({ responsaveis: t.assignees.map(a => a.userId), candidatos, podeSer: id => podem.has(id) });
+  if (!userId) return;
+  await tx.helpdeskAssignee.create({ data: { tenantId, ticketId: t.id, userId } });
+  await tx.helpdeskEvent.create({ data: { tenantId, ticketId: t.id, actorId: c.ctx.userId, type: "assignees", data: json({ userIds: [userId], aoConcluir: true }), dispatchedAt: new Date() } });
+}
 /** Conclui o chamado em teste, com ou sem o retorno de quem pediu: fica registrado qual foi o caso. */
 async function concluirTeste(tx: Tx, c: Contexto, t: Awaited<ReturnType<typeof paraAgir>>) {
+  await responsavelSeFaltar(tx, c, t, true);
   await mudarStatus(tx, c, t, "RESOLVIDO", false);
   await tx.helpdeskTicket.update({ where: { id: t.id }, data: { testFeedback: null } });
   await evento(tx, c.ctx.tenantId, t.id, c.ctx.userId, "teste", { acao: "concluido", retorno: esperaDecisao(t.testFeedback) ? t.testFeedback : null, de: t.status, para: "RESOLVIDO" });
@@ -327,6 +350,8 @@ export async function alterar(c: Contexto, id: string, version: number, operacao
       if (!podeResponderTeste({ userId: c.ctx.userId, role: c.ctx.role, somenteLeitura: c.ctx.subscriptionReadOnly }, t)) throw new Error("Só quem abriu o chamado ou o administrador responde o teste.");
       const d = lerOuRecusar(retornoDoTesteSchema.safeParse(valor));
       const para = EFEITO_DO_RETORNO[d.retorno];
+      // "Deu tudo certo" conclui: sem responsável, fica quem entregou para teste (MEL-1006).
+      if (para === "RESOLVIDO") await responsavelSeFaltar(tx, c, t, true);
       if (para) await mudarStatus(tx, c, t, para, false);
       await tx.helpdeskTicket.update({ where: { id }, data: { testFeedback: para ? null : d.retorno } });
       await evento(tx, tenantId, id, c.ctx.userId, "teste", { acao: "retorno", retorno: d.retorno, ...(d.texto ? { texto: d.texto } : {}), ...(para ? { de: t.status, para } : {}) });
@@ -425,6 +450,7 @@ export async function alterar(c: Contexto, id: string, version: number, operacao
         await tx.helpdeskTicket.update({ where: { id }, data: { categoryId: nova.id, openingCategoryId: aberturaParaGravar(t.openingCategoryId, { id: atual.id, nome: atual.name }), closingCategoryId: nova.id, closingNote: d.solucao } });
         if (emTeste(t.status)) await concluirTeste(tx, c, t);
         else {
+          await responsavelSeFaltar(tx, c, t, false);
           await mudarStatus(tx, c, t, "RESOLVIDO", false);
           await evento(tx, tenantId, id, c.ctx.userId, "status", { from: t.status, to: "RESOLVIDO", solucao: d.solucao });
         }
