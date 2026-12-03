@@ -27,6 +27,7 @@ import type { ReferenciaProps } from "@/components/rescisao/ItemConferenciaRow";
 import { salvarItemConferencia, salvarDadosRescisao } from "./actions";
 import { Selo } from "@/components/ui/Selo";
 import { Aviso } from "@/components/ui/Aviso";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
 import { endereco } from "@/lib/enderecoCurto";
 
@@ -230,9 +231,8 @@ export default async function ConferenciaRescisaoPage({
                 Descontos: {formatarReais(referencia.calculo.totalDescontos)}
               </Selo>
             )}
-            <span className="text-fs-1 text-fg-muted">
-              INSS/IRRF não entram no cálculo — sem eles não há líquido a apresentar.
-            </span>
+            {/* Menos texto (MEL-979): por que não há líquido foi para o "?". */}
+            <BotaoDaDica rotulo="os totais" dica="INSS e IRRF não entram no cálculo; sem eles, não há líquido a apresentar." />
           </div>
 
           {referencia.calculo.inputsFaltantes.length > 0 && (

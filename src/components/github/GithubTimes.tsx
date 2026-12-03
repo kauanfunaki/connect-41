@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus, Trash2, UserPlus, UsersRound, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { Input } from "@/components/ui/Input";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { FormFooter } from "@/components/ui/FormFooter";
@@ -58,8 +59,11 @@ export function GithubTimes() {
         onPessoa={mudarPessoa} />)}
     </div>
     <section className={`${styles.panel} p-5`} aria-labelledby="github-sem-time">
-      <h2 id="github-sem-time" className="text-ui font-semibold text-fg">Sem time <span className="font-normal text-fg-muted">· {semTime.length}</span></h2>
-      <p className="mt-1 text-helper text-fg-muted">Clique na cor para trocar a de cada pessoa. Ela vale em Cor por pessoa.</p>
+      {/* Menos texto (MEL-979): como trocar a cor da pessoa foi para o "?" do título. */}
+      <div className="flex items-center gap-1">
+        <h2 id="github-sem-time" className="text-ui font-semibold text-fg">Sem time <span className="font-normal text-fg-muted">· {semTime.length}</span></h2>
+        <BotaoDaDica rotulo="a cor de cada pessoa" dica="Clique na cor para trocar a de cada pessoa. Ela vale em Cor por pessoa." />
+      </div>
       <div className="mt-3 divide-y divide-border">
         {semTime.length ? semTime.map(pessoa => <LinhaDaPessoa key={pessoa.externalId} pessoa={pessoa} times={data.times} onPessoa={mudarPessoa}
           onDeixar={pessoa.tracked && pessoa.userId ? () => salvar({ action: "deixarDeAcompanhar", userId: pessoa.userId, generation: data.generation }, undefined, `${pessoa.login} não é mais acompanhado.`) : undefined} />)

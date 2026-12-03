@@ -146,7 +146,7 @@ export default async function MetricasDoAtendimentoPage({ searchParams }: { sear
             <section className="mt-5">
               <h3 className="text-ui font-semibold text-fg mb-2">Histórico</h3>
               <p className="text-micro text-fg-muted mb-2">
-                Os {Math.min(HISTORICO, ciclos.length)} atendimentos mais recentes do período. Clique para abrir a conversa.
+                Os {Math.min(HISTORICO, ciclos.length)} atendimentos mais recentes do período.
               </p>
               <div className="overflow-x-auto rounded-lg border border-border bg-surface">
                 <table className="w-full min-w-[900px] text-ui">

@@ -582,15 +582,18 @@ function CopiarDePara({ companyId, empresas, onFeito, onCancelar }: DaJanela & {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-helper text-fg-muted">Para matriz e filiais com a mesma nomenclatura. As categorias do Omie casam pelo nome.</p>
-      <Select compact aria-label="Empresa de onde copiar" value={origem} onChange={(e) => escolher(e.target.value)} className="w-full">
-        <option value="">Copiar de…</option>
-        {empresas.map((e) => (
-          <option key={e.id} value={e.id}>
-            {e.nome}
-          </option>
-        ))}
-      </Select>
+      {/* Menos texto (MEL-979): para quem serve e como casa foram para o "?" ao lado da escolha. */}
+      <div className="flex items-center gap-0.5">
+        <Select compact aria-label="Empresa de onde copiar" value={origem} onChange={(e) => escolher(e.target.value)} className="w-full min-w-0 flex-1">
+          <option value="">Copiar de…</option>
+          {empresas.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.nome}
+            </option>
+          ))}
+        </Select>
+        <BotaoDaDica rotulo="a cópia do de-para" dica="Para matriz e filiais com a mesma nomenclatura: as categorias do Omie casam pelo nome." />
+      </div>
       {pendente && !previa && origem && <p className="text-helper text-fg-muted">Comparando…</p>}
       {erro && <Aviso>{erro}</Aviso>}
       {previa && <PreviaDoPlano previa={previa} rotulo="Copiar" icone={<Copy size={15} />} pendente={pendente} onConfirmar={confirmar} onCancelar={onCancelar} />}

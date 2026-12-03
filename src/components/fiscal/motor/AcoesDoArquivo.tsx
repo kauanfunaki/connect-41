@@ -114,7 +114,7 @@ function Regerar({ raiz, id, fechar }: { raiz: string; id: number; fechar: (r?: 
   // Cancelar. O pedido repetido continua no aviso: é uma pergunta, não um erro.
   return <Modal open title={`Regerar o arquivo #${id}`} onClose={() => fechar()}>
     <form onSubmit={(e) => { e.preventDefault(); enviar(!!duplicado); }}>
-      <p className="text-ui text-fg-secondary">Cria um pedido de geração do mesmo período na fila do motor. O arquivo atual continua guardado.</p>
+      <p className="text-ui text-fg-secondary">O pedido entra na fila do motor; o arquivo atual continua guardado.</p>
       <CampoFiscal nome="Tipo do arquivo" className="mt-4"><Select value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}><option value="">Selecione</option><option value="0">Original</option><option value="1">Substituto</option></Select></CampoFiscal>
       {duplicado && <Aviso tom="atencao" className="mt-3">{duplicado}</Aviso>}
       <div className="mt-4"><FormFooter pending={pendente} pendingLabel="Enviando…" submitLabel={duplicado ? "Enviar mesmo assim" : "Regerar"} onCancel={() => fechar()} erro={erro} /></div>

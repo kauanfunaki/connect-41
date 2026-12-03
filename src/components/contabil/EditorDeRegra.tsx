@@ -10,6 +10,7 @@ import { SlideOver } from "@/components/ui/SlideOver";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { useToast } from "@/components/ui/Toast";
 import { salvarRegra } from "@/app/(app)/sped-contabil/actions";
 import { aplicarCoringas, fornecedorNoFim, HISTORICO_PADRAO, CORINGAS_DO_HISTORICO, type ContaDoPlano, type Entrada, type Regra } from "@/lib/contabil/lancamentos";
@@ -70,11 +71,12 @@ export function EditorDeRegra({ empresaId, mes, inicial, contas, notas, fechar }
       {campo("codigoHistorico", "Código do histórico (opcional)", 10)}
       {campo("historico", "Complemento do histórico")}
       <div className="flex flex-wrap gap-1">{CORINGAS_DO_HISTORICO.map((c) => <Button key={c} type="button" size="xs" variant="ghost" onClick={() => mudar("historico", (r.historico ? r.historico + " " : "") + c)}>{c}</Button>)}</div>
-      <p className="rounded-md bg-surface-hover p-3 text-helper text-fg-secondary"><strong>Prévia {relacionadas.length ? "com uma nota do período" : "ilustrativa"}:</strong> {previa}<span className="block mt-1">CT-e, NFS-e e imobilizado configurados usam o histórico do modelo.</span></p>
+      {/* Menos texto (MEL-979): a exceção do CT-e, da NFS-e e do imobilizado foi para o "?" da prévia. */}
+      <div className="flex items-start gap-1 rounded-md bg-surface-hover p-3 text-helper text-fg-secondary"><p className="min-w-0 flex-1 py-1"><strong>Prévia {relacionadas.length ? "com uma nota do período" : "ilustrativa"}:</strong> {previa}</p><BotaoDaDica rotulo="a prévia" dica="CT-e, NFS-e e imobilizado configurados usam o histórico do modelo, não este." /></div>
       <Checkbox label="Deixar fora dos lançamentos" checked={r.desconsiderar} onChange={(e) => mudar("desconsiderar", e.target.checked)} />
       <BlocoRecolhivel titulo="Opções avançadas">
         <div className="mt-4 space-y-3">
-          <Aviso tom="info">Data e valor preenchidos substituem os dados de todas as notas abrangidas pela regra. Em branco, valem os dados de cada nota.</Aviso>
+          <Aviso tom="info">Data e valor preenchidos substituem os de todas as notas da regra.</Aviso>
           {campo("observacao", "Observação", 500)}
           <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-label text-fg-secondary">Data substituta<CampoData value={r.dataLancamento} onChange={(v) => mudar("dataLancamento", v)} /></label>{campo("valor", "Valor substituto (sem milhar)", 16)}</div>
           <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-label text-fg-secondary">Inicia lote<Select value={r.iniciaLote} onChange={(e) => mudar("iniciaLote", e.target.value)}><option value="">Padrão</option><option value="S">Sim</option><option value="N">Não</option></Select></label>{campo("codigoFilial", "Código matriz/filial", 10)}{campo("centroCustoDebito", "Centro de custo débito", 40)}{campo("centroCustoCredito", "Centro de custo crédito", 40)}</div>

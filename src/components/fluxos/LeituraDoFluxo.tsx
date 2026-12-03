@@ -159,7 +159,7 @@ export function LeituraDoFluxo({ fluxo, versaoAberta, setorRotulo, rotuloDoSetor
           <Card className="min-w-0 p-3 max-md:order-3 md:order-2">
             <DesenhoDoFluxo etapas={etapas} titulo={titulo} rotuloDoSetor={rotuloDoSetor} selecionada={escolhida} aoEscolher={(id) => escolher(id, "etapa-")} painelId={painelId} />
             {desenho.simplificado && (
-              <p className="mt-2 text-fs-2 text-fg-muted">O desenho foi simplificado: há caminhos que se cruzam ou ramos dentro de ramos. A lista das etapas mostra cada caminho.</p>
+              <p className="mt-2 text-fs-2 text-fg-muted">Desenho simplificado (caminhos que se cruzam ou ramos dentro de ramos); a lista das etapas mostra cada caminho.</p>
             )}
           </Card>
 

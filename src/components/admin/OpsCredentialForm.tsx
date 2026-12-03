@@ -54,7 +54,7 @@ export function OpsCredentialForm({ hasToken: inicial, version: versaoInicial, k
 
   return <div className="space-y-4">
     <h3 className="font-semibold text-fg">Chave principal</h3>
-    {hasToken ? <p className="text-helper text-fg-secondary">Chave principal configurada. Guarde-a na configuração protegida dos bots autorizados.</p> : <p className="text-helper text-warning-fg">Nenhuma chave principal configurada. Você também pode usar as chaves adicionais abaixo.</p>}
+    {hasToken ? <p className="text-helper text-fg-secondary">Chave principal configurada. Guarde-a na configuração protegida dos bots autorizados.</p> : <p className="text-helper text-warning-fg">Nenhuma chave principal configurada.</p>}
     {/* Rótulo do CampoForm (02/12/2026, melhoria-977): era 12px, e o aviso de copiar foi para a linha de ajuda. */}
     {token && <CampoForm label="Nova chave" htmlFor="ops-shared-token" helper="Copie agora: ela não poderá ser consultada depois."><div className="flex min-w-0 gap-2"><Input id="ops-shared-token" readOnly value={token} onFocus={e => e.target.select()} className="min-w-0 font-mono" /><Button type="button" variant="secondary" onClick={() => void copiar()}><Copy size={14} /> Copiar</Button></div></CampoForm>}
     {erro && <Aviso>{erro}</Aviso>}

@@ -194,7 +194,7 @@ export function EmitirGuia({ companyId, desabilitado, sugestao }: { companyId: s
           )}
 
           <p className="text-micro text-fg-muted">
-            Uma emissão, cobrada pelo Serpro. O PDF vai para a pasta Guias da empresa nos Arquivos, que o cliente vê no portal.
+            Emissão cobrada pelo Serpro. O PDF vai para Arquivos › Guias, que o cliente vê no portal.
           </p>
           {/* O FormFooter (02/12/2026, melhoria-977): o erro da emissão fica à esquerda dos botões. */}
           <FormFooter
