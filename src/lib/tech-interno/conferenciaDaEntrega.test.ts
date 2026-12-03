@@ -6,7 +6,8 @@ vi.mock("@/lib/github/store", () => ({ getConnection: vi.fn() }));
 vi.mock("@/lib/github/sync", () => ({ validToken: vi.fn(), withGithubLease: vi.fn() }));
 
 import {
-  avisosDaConferencia, chaveDoPr, commitDoDeploy, conferenciasDoItem, ehDoConnect, lerPr, lerUltimaConferencia, migrationsCitadas, migrationsDosArquivos, resumoDaConferencia,
+  avisosDaConferencia, chaveDoPr, commitDoDeploy, conferenciasDoItem, ehDoConnect, lerPr, lerUltimaConferencia, migrationsCitadas, migrationsDosArquivos, normalizarEnderecoDoPr,
+  resumoDaConferencia, rotuloDaConferencia,
   type UltimaConferencia,
 } from "./conferenciaDaEntrega";
 import { conferirItem, type FontesDaConferencia, type SituacaoDaMigration } from "./conferenciaDaEntregaServidor";
@@ -203,5 +204,64 @@ describe("a última conferência (bug-1014)", () => {
     expect(lerUltimaConferencia(null)).toBeNull();
     expect(lerUltimaConferencia([1])).toBeNull();
     expect(lerUltimaConferencia({ pr: "x" })).toBeNull();
+  });
+});
+
+// 03/12/2026, funcionalidade-1015: o Conferir em outros sistemas, pelo
+// repositório do sistema no Orquestrador.
+describe("outros sistemas (funcionalidade-1015)", () => {
+  const OUTRO = "victorgomesdesa/loggers-nfse", BASE_OUTRO = "/repos/victorgomesdesa/loggers-nfse";
+  const SHA = "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567";
+  const soCommit = (sobre: Partial<Parameters<typeof conferirItem>[0]> = {}) => item({ prUrl: null, commitSha: SHA, repositorioDoSistema: OUTRO, ...sobre });
+
+  it("lê o PR com http e www e normaliza o endereço", () => {
+    expect(lerPr("http://www.github.com/victorgomesdesa/41-ia/pull/7")).toEqual({ dono: "victorgomesdesa", repo: "41-ia", numero: 7 });
+    expect(normalizarEnderecoDoPr("http://github.com/victorgomesdesa/41-ia/pull/7/files")).toBe("https://github.com/victorgomesdesa/41-ia/pull/7");
+    expect(normalizarEnderecoDoPr("https://exemplo.com/x")).toBe("https://exemplo.com/x");
+  });
+
+  it("as linhas: só com commit de outro sistema, o commit; sem repositório no sistema, o Connect como antes", () => {
+    expect(conferenciasDoItem(soCommit({ acceptanceCriteria: MIGRATION }), REPO)).toEqual(["commit"]);
+    expect(conferenciasDoItem(soCommit({ repositorioDoSistema: null }), REPO)).toEqual(["no-ar"]);
+    // O sistema com o repositório do Connect é o Connect.
+    expect(conferenciasDoItem(soCommit({ repositorioDoSistema: "KauanFunaki/Connect-41" }), REPO)).toEqual(["no-ar"]);
+    // Com PR, vale o repositório do PR, qualquer que seja o do sistema.
+    expect(conferenciasDoItem(soCommit({ prUrl: "https://github.com/victorgomesdesa/loggers-nfse/pull/3" }), REPO)).toEqual(["pr"]);
+    expect(rotuloDaConferencia("commit", OUTRO)).toBe(`Commit na branch principal de ${OUTRO}`);
+  });
+
+  it("o commit na branch principal do repositório do sistema: conferido, sem perguntar ao do Connect", async () => {
+    const pedir = github({ [`${BASE_OUTRO}/compare/main...${SHA}`]: { status: "behind" }, [BASE_OUTRO]: { default_branch: "main" } });
+    const { resultados } = await conferirItem(soCommit(), [], fontes(pedir));
+    expect(resultados).toEqual([{ chave: "commit", ok: true, detalhe: `na main de ${OUTRO}` }]);
+    expect(pedir).not.toHaveBeenCalledWith(expect.stringContaining("kauanfunaki"));
+  });
+
+  it("o commit fora da branch principal, ou que não existe no repositório", async () => {
+    const fora = github({ [`${BASE_OUTRO}/compare/`]: { status: "diverged" }, [BASE_OUTRO]: { default_branch: "master" } });
+    expect((await conferirItem(soCommit(), [], fontes(fora))).resultados[0]).toEqual({ chave: "commit", ok: false, detalhe: `o commit não está na master de ${OUTRO}` });
+    const inexistente = github({ [`${BASE_OUTRO}/compare/`]: new GithubError("Recurso indisponível ou sem permissão no GitHub.", 404, undefined, "access"), [BASE_OUTRO]: { default_branch: "main" } });
+    expect((await conferirItem(soCommit(), [], fontes(inexistente))).resultados[0]).toMatchObject({ ok: false, detalhe: `o commit ${SHA.slice(0, 7)} não existe em ${OUTRO}` });
+  });
+
+  it("sem acesso ao repositório do sistema: a frase diz que a conta de Integrações não lê o repositório", async () => {
+    const pedir = github({ [BASE_OUTRO]: new GithubError("Recurso indisponível ou sem permissão no GitHub.", 404, undefined, "access") });
+    const { resultados } = await conferirItem(soCommit(), [], { ...fontes(pedir), comConta: true });
+    expect(resultados[0]).toEqual({
+      chave: "commit", ok: false, naoLido: true,
+      detalhe: `a conta do GitHub de Integrações não tem permissão para ler o repositório ${OUTRO} (repositório privado de outra conta?)`,
+    });
+  });
+
+  it("o PR de outro sistema confere no repositório dele, sem migration nem no ar", async () => {
+    const pedir = github({ [`${BASE_OUTRO}/pulls/3`]: mergeado });
+    const { resultados } = await conferirItem(soCommit({ prUrl: "http://www.github.com/victorgomesdesa/loggers-nfse/pull/3", acceptanceCriteria: MIGRATION }), [], fontes(pedir));
+    expect(resultados.map(r => [r.chave, r.ok])).toEqual([["pr", true]]);
+  });
+
+  it("commit sem PR que não existe no Connect, num sistema sem repositório: a linha diz para informar o repositório", async () => {
+    const pedir = github({ [`${BASE}/compare/`]: new GithubError("Recurso indisponível ou sem permissão no GitHub.", 404, undefined, "access") });
+    const { resultados } = await conferirItem(soCommit({ repositorioDoSistema: null }), [], fontes(pedir));
+    expect(resultados).toEqual([{ chave: "no-ar", ok: false, detalhe: `o commit não está em ${REPO}; se é de outro sistema, informe o repositório dele no Orquestrador` }]);
   });
 });

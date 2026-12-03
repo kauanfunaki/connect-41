@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { CampoComSugestoes } from "@/components/ui/CampoComSugestoes";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { IconButton } from "@/components/ui/IconButton";
@@ -24,7 +25,7 @@ import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Tabs } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
-import { atividade, caminhoDoEvento, ROTULOS_OPS } from "@/lib/ops/regras";
+import { atividade, caminhoDoEvento, lerRepositorio, ROTULOS_OPS } from "@/lib/ops/regras";
 import type { EventoOps, PainelOps, WatcherOps } from "@/lib/ops/tipos";
 import styles from "./OpsCenter.module.css";
 import { CatalogoOps } from "./CatalogoOps";
@@ -46,7 +47,7 @@ function situacao(w: WatcherOps, agora: number): Situacao {
   return w.instabilityReportedAt ? "unstable" : "online";
 }
 const iniciais = (nome: string) => nome.trim().split(/\s+/).filter(Boolean).map(p => p[0]).filter((_, i, partes) => i === 0 || i === partes.length - 1).join("").toLocaleUpperCase("pt-BR");
-const emBranco = { slug: "", name: "", ownerId: "", description: "", client: "", folderInput: "", folderOutput: "", isActive: true };
+const emBranco = { slug: "", name: "", ownerId: "", description: "", client: "", folderInput: "", folderOutput: "", repository: "", isActive: true };
 type Formulario = typeof emBranco;
 async function gravar(url: string, method: string, body: unknown) {
   const response = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
@@ -72,7 +73,7 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
   const [busca, setBusca] = useState("");
   const [filtroSituacao, setFiltroSituacao] = useState<"all" | "online" | "offline">("all");
   const [pagina, setPagina] = useState(Math.max(1, Math.min(100000, Number.parseInt(params.get("page") ?? "1", 10) || 1))), [loading, setLoading] = useState(true), [erro, setErro] = useState("");
-  const [ocupado, setOcupado] = useState(false), [erroAcao, setErroAcao] = useState("");
+  const [ocupado, setOcupado] = useState(false), [erroAcao, setErroAcao] = useState(""), [erroRepo, setErroRepo] = useState("");
   const [edicao, setEdicao] = useState<WatcherOps | "novo" | null>(null), [form, setForm] = useState<Formulario>(emBranco);
   const [instabilidade, setInstabilidade] = useState<WatcherOps | null>(null), [nota, setNota] = useState(""), [chamado, setChamado] = useState("");
   const [detalhe, setDetalhe] = useState<EventoOps | null>(null);
@@ -120,8 +121,8 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
     catch { toast.error("Não foi possível copiar. Selecione e copie o texto manualmente."); }
   }
   function editar(w: WatcherOps | "novo") {
-    setErroAcao(""); setEdicao(w);
-    setForm(w === "novo" ? emBranco : { slug: w.slug, name: w.name, ownerId: w.ownerId ?? "", description: w.description ?? "", client: w.client ?? "", folderInput: w.folderInput ?? "", folderOutput: w.folderOutput ?? "", isActive: w.isActive });
+    setErroAcao(""); setErroRepo(""); setEdicao(w);
+    setForm(w === "novo" ? emBranco : { slug: w.slug, name: w.name, ownerId: w.ownerId ?? "", description: w.description ?? "", client: w.client ?? "", folderInput: w.folderInput ?? "", folderOutput: w.folderOutput ?? "", repository: w.repository ?? "", isActive: w.isActive });
   }
   async function agir(fn: () => Promise<void>) {
     setOcupado(true); setErroAcao("");
@@ -263,14 +264,19 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
     </div>}
 
     <Modal open={!!edicao} onClose={() => { if (!ocupado) setEdicao(null); }} title={edicao === "novo" ? "Nova automação" : "Editar automação"} maxWidth="max-w-xl">
-      <form className="mt-3 space-y-4" onSubmit={e => { e.preventDefault(); void agir(async () => {
-        await gravar(edicao === "novo" ? "/api/ops/watchers" : endpoint(edicao!), edicao === "novo" ? "POST" : "PATCH", { ...form, ...(edicao !== "novo" && edicao ? { version: edicao.version } : {}) });
+      <form className="mt-3 space-y-4" onSubmit={e => { e.preventDefault();
+        // O repositório do robô (03/12/2026, funcionalidade-1015): o endereço colado vira "dono/nome".
+        const repository = form.repository.trim() ? lerRepositorio(form.repository) : "";
+        if (repository === null) { setErroRepo("Informe o repositório como dono/nome (ex.: kauanfunaki/connect-41)."); return; }
+        void agir(async () => {
+        await gravar(edicao === "novo" ? "/api/ops/watchers" : endpoint(edicao!), edicao === "novo" ? "POST" : "PATCH", { ...form, repository, ...(edicao !== "novo" && edicao ? { version: edicao.version } : {}) });
         setEdicao(null); toast.success("Automação salva.");
       }); }}>
         <div className="grid gap-4 sm:grid-cols-2"><CampoForm label="Nome" htmlFor="ops-nome" required><Input id="ops-nome" required maxLength={120} value={form.name} onChange={e => atualizarCampo("name", e.target.value)} /></CampoForm><CampoForm label="Identificador" htmlFor="ops-identificador" required helper={edicao === "novo" ? "Letras minúsculas, números, - ou _ (sem começar ou terminar com - ou _)." : "O identificador não muda depois do cadastro."}><Input id="ops-identificador" required maxLength={60} pattern="[a-z0-9]+([-_][a-z0-9]+)*" title="Letras minúsculas, números, - ou _" disabled={edicao !== "novo"} value={form.slug} placeholder="ex.: dominio_xls_to_txt" onChange={e => atualizarCampo("slug", e.target.value)} /></CampoForm></div>
         <CampoForm label="Dono da automação" htmlFor="ops-dono" helper="O responsável recebe uma notificação no Connect quando a automação registra um erro."><Select id="ops-dono" value={form.ownerId} onChange={e => atualizarCampo("ownerId", e.target.value)}><option value="">Sem responsável</option>{form.ownerId && !painel?.owners.some(u => u.id === form.ownerId) && <option value={form.ownerId}>Responsável indisponível — selecione outro</option>}{painel?.owners.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</Select></CampoForm>
         <CampoForm label="Cliente ou grupo" htmlFor="ops-cliente"><Input id="ops-cliente" maxLength={120} value={form.client} onChange={e => atualizarCampo("client", e.target.value)} /></CampoForm>
         <CampoForm label="Descrição" htmlFor="ops-descricao"><Textarea id="ops-descricao" maxLength={1000} value={form.description} onChange={e => atualizarCampo("description", e.target.value)} /></CampoForm>
+        <CampoForm label="Repositório no GitHub" htmlFor="ops-repositorio" error={erroRepo || undefined}><CampoComSugestoes id="ops-repositorio" maxLength={300} placeholder="dono/nome" sugestoes={painel?.repositorios ?? []} value={form.repository} onChange={e => { atualizarCampo("repository", e.target.value); setErroRepo(""); }} /></CampoForm>
         <CampoForm label="Pasta de entrada" htmlFor="ops-pasta-entrada"><Input id="ops-pasta-entrada" maxLength={1000} value={form.folderInput} onChange={e => atualizarCampo("folderInput", e.target.value)} /></CampoForm>
         <CampoForm label="Pasta de saída" htmlFor="ops-pasta-saida"><Input id="ops-pasta-saida" maxLength={1000} value={form.folderOutput} onChange={e => atualizarCampo("folderOutput", e.target.value)} /></CampoForm>
         <Checkbox label="Recebimento ativo" checked={form.isActive} onChange={e => atualizarCampo("isActive", e.target.checked)} />

@@ -8,9 +8,9 @@ import {
 } from "@/lib/tech-interno/regras";
 import { CORES_DO_TIPO } from "@/lib/tech-interno/cores";
 import { lerCriterioDeAceite, marcasQueValem } from "@/lib/tech-interno/criterioDeAceite";
-import { avisosDaConferencia, conferenciasDoItem, lerUltimaConferencia, rotuloDaConferencia } from "@/lib/tech-interno/conferenciaDaEntrega";
+import { avisosDaConferencia, conferenciasDoItem, lerPr, lerUltimaConferencia, rotuloDaConferencia } from "@/lib/tech-interno/conferenciaDaEntrega";
 import { repositorioDoConnect } from "@/lib/tech-interno/conferenciaDaEntregaServidor";
-import { detalheItem, opcoesTech } from "@/lib/tech-interno/servidor";
+import { detalheItem, opcoesTech, repositorioDoSistema } from "@/lib/tech-interno/servidor";
 import { FormularioItem, FormularioComentario } from "@/components/tech-interno/FormularioItem";
 import { CriterioDeAceite, type ConferenciaAutomatica, type MarcaDoPonto } from "@/components/tech-interno/CriterioDeAceite";
 import { ConferirEntrega } from "@/components/tech-interno/ConferirEntrega";
@@ -107,9 +107,10 @@ export default async function DetalheTechPage({ params, searchParams }: { params
   const auto = daSecao("auto");
   const ultima = lerUltimaConferencia(item.lastDeliveryCheck);
   const quandoConferiu = ultima ? formatInstantDateTime(new Date(ultima.em)) : null;
-  const automaticas: ConferenciaAutomatica[] = conferenciasDoItem(item, repositorioDoConnect(), auto.map(m => m.text), ultima).map(chave => {
+  const doSistema = repositorioDoSistema(item);
+  const automaticas: ConferenciaAutomatica[] = conferenciasDoItem({ ...item, repositorioDoSistema: doSistema }, repositorioDoConnect(), auto.map(m => m.text), ultima).map(chave => {
     const marca = auto.find(m => m.text === chave), falta = ultima?.faltas[chave];
-    return { chave, rotulo: rotuloDaConferencia(chave), marca: marca ? naTela(marca) : null, falta: falta ? `Na conferência de ${quandoConferiu}: ${falta}.` : null };
+    return { chave, rotulo: rotuloDaConferencia(chave, doSistema), marca: marca ? naTela(marca) : null, falta: falta ? `Na conferência de ${quandoConferiu}: ${falta}.` : null };
   });
   const avisosDoConferir = avisosDaConferencia(item, repositorioDoConnect(), ultima);
   return <PageContainer>
@@ -163,9 +164,13 @@ function rotuloDoPr(url: string) {
   const m = /github\.com\/[^/]+\/([^/]+)\/pull\/(\d+)/i.exec(url);
   return m ? `${m[1]} #${m[2]}` : url.replace(/^https?:\/\//i, "");
 }
-/** O commit no mesmo repositório do PR, quando o PR é do GitHub. */
-function linkDoCommit(prUrl: string | null, sha: string) {
-  const repo = prUrl ? /^(https:\/\/github\.com\/[^/]+\/[^/]+)\/pull\/\d+/i.exec(prUrl)?.[1] : undefined;
+/**
+ * O commit no mesmo repositório do PR, quando o PR é do GitHub; sem PR, no
+ * repositório do sistema do item (03/12/2026, funcionalidade-1015).
+ */
+function linkDoCommit(prUrl: string | null, sha: string, repositorioDoSistema: string | null) {
+  const pr = lerPr(prUrl);
+  const repo = pr ? `https://github.com/${pr.dono}/${pr.repo}` : !prUrl && repositorioDoSistema ? `https://github.com/${repositorioDoSistema}` : undefined;
   return repo ? `${repo}/commit/${sha}` : null;
 }
 
@@ -173,7 +178,7 @@ function linkDoCommit(prUrl: string | null, sha: string) {
 function DadosDoItem({ item, podeEditar }: { item: Item; podeEditar: boolean }) {
   const prazo = item.dueDate?.toISOString().slice(0, 10) ?? null;
   const atrasado = !!prazo && prazo < hojeEmSaoPaulo() && (EM_ABERTO as readonly string[]).includes(item.status);
-  const commit = item.commitSha ? linkDoCommit(item.prUrl, item.commitSha) : null;
+  const commit = item.commitSha ? linkDoCommit(item.prUrl, item.commitSha, repositorioDoSistema(item)) : null;
   const linhas: [string, React.ReactNode][] = [
     ["Situação", <SituacaoTech key={item.version} id={item.id} titulo={item.title} status={item.status} version={item.version} podeEditar={podeEditar} forma="selo" prUrl={item.prUrl} commitSha={item.commitSha} />],
     ["Tipo", <span key="t" className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: CORES_DO_TIPO[item.type] }} />{TIPOS[item.type]}</span>],

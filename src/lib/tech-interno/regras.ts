@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizarEnderecoDoPr } from "./conferenciaDaEntrega";
 
 export const MODULO_TECH_INTERNO = "tech_controle_interno";
 export const ROTA_TECH_INTERNO = "/controle-interno";
@@ -78,7 +79,8 @@ const idOpcional = opcional(191);
 // hash do commit, curto ou completo. Opcionais; vazio limpa.
 const ENDERECO_DO_PR = /^https?:\/\/[^\s]+$/i, HASH_DO_COMMIT = /^[0-9a-f]{7,64}$/i;
 export const entregaNoCodigo = {
-  prUrl: opcional(500).refine(v => !v || ENDERECO_DO_PR.test(v), "Informe o endereço completo do PR (https://…)."),
+  // O PR do GitHub vai normalizado para https://github.com/… (03/12/2026, funcionalidade-1015).
+  prUrl: opcional(500).refine(v => !v || ENDERECO_DO_PR.test(v), "Informe o endereço completo do PR (https://…).").transform(v => v && normalizarEnderecoDoPr(v)),
   commitSha: opcional(64).refine(v => !v || HASH_DO_COMMIT.test(v), "Informe o hash do commit (7 a 64 caracteres, só 0-9 e a-f)."),
 };
 export const entregaSchema = z.object(entregaNoCodigo);

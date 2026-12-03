@@ -10,7 +10,8 @@ export async function responderOps(fn: () => Promise<unknown>, duplicado = "Já 
   try { return Response.json(await fn(), { headers: { "Cache-Control": "no-store" } }); }
   catch (err) {
     if (err instanceof ErroOps) return Response.json({ error: err.message }, { status: err.status });
-    if (err instanceof ZodError) return Response.json({ error: "Confira os dados informados.", details: err.issues.map(i => ({ path: i.path, message: i.message })) }, { status: 400 });
+    // A mensagem escrita para a pessoa (a do repositório, por exemplo) vai no erro; o resto fica genérico.
+    if (err instanceof ZodError) return Response.json({ error: err.issues.find(i => i.code === "custom")?.message ?? "Confira os dados informados.", details: err.issues.map(i => ({ path: i.path, message: i.message })) }, { status: 400 });
     if (err instanceof SyntaxError) return Response.json({ error: "JSON inválido." }, { status: 400 });
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return Response.json({ error: duplicado }, { status: 409 });
     console.error("[ops] Falha na operação", err instanceof Error ? err.name : "erro");

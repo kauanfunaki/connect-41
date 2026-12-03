@@ -2,10 +2,9 @@ import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import type { AuthContext } from "@/lib/auth/context";
-import { getConnection } from "@/lib/github/store";
-import { acessoOps, conferirResponsavel, exigirAtualizacao, ErroOps, responsaveisOps } from "./servidor";
+import { acessoOps, conferirResponsavel, exigirAtualizacao, ErroOps, repositoriosDoEscritorio, responsaveisOps } from "./servidor";
 import { exigirOrigem, lerJsonOps } from "./http";
-import { MODULO_OPS, atividade, diaEmSaoPaulo, periodoDoDia } from "./regras";
+import { MODULO_OPS, atividade, diaEmSaoPaulo, periodoDoDia, repositorioSchema } from "./regras";
 
 // Sites e Apps do Ops Center (28/10/2026): o catálogo do que o Tech já entregou,
 // ao lado dos robôs. A triagem dos chamados consulta os três antes de abrir um
@@ -14,7 +13,9 @@ import { MODULO_OPS, atividade, diaEmSaoPaulo, periodoDoDia } from "./regras";
 const textoOpcional = (max: number) => z.string().trim().max(max).nullish().transform(v => v || null);
 const endereco = z.string().trim().max(500).refine(v => { try { return ["http:", "https:"].includes(new URL(v).protocol); } catch { return false; } }, "Informe um endereço que comece com http:// ou https://.");
 const base = { name: z.string().trim().min(1).max(120), ownerId: textoOpcional(191), description: textoOpcional(2000), isActive: z.boolean().default(true) };
-export const siteSchema = z.object({ ...base, url: endereco });
+// O site guarda o repositório em texto livre (03/12/2026, funcionalidade-1015):
+// os dos sistemas de outras contas do GitHub não estão na integração.
+export const siteSchema = z.object({ ...base, url: endereco, repository: repositorioSchema });
 export const appSchema = z.object({ ...base, repository: textoOpcional(210), url: endereco.nullish().or(z.literal("")).transform(v => v || null) });
 const versao = { version: z.number().int().min(0) };
 const idSchema = z.uuid();
@@ -29,19 +30,12 @@ const campos = { id: true, name: true, description: true, url: true, ownerId: tr
 const serializar = (i: { id: string; name: string; description: string | null; url: string | null; repository?: string | null; ownerId: string | null; owner: { name: string } | null; isActive: boolean; version: number }): ItemDoCatalogo =>
   ({ id: i.id, name: i.name, description: i.description, url: i.url, repository: i.repository ?? null, ownerId: i.ownerId, ownerName: i.owner?.name ?? null, isActive: i.isActive, version: i.version });
 
-/** Repositórios selecionados na integração do GitHub, pelo nome completo. */
-async function repositoriosDoEscritorio(tenantId: string) {
-  const conexao = await getConnection(tenantId);
-  if (!conexao) return [];
-  const repos = await getPrisma().githubRepository.findMany({ where: { tenantId, connectionId: conexao.id, selected: true }, select: { fullName: true }, orderBy: { fullName: "asc" } });
-  return repos.map(r => r.fullName);
-}
 
 export async function catalogoOps(ctx: AuthContext): Promise<CatalogoOps> {
   const db = getPrisma(), tenantId = ctx.tenantId, gestor = await podeNoModulo(ctx, MODULO_OPS, "gerir");
   const ordem = [{ isActive: "desc" as const }, { name: "asc" as const }];
   const [sites, apps] = await Promise.all([
-    db.opsSite.findMany({ where: { tenantId }, select: campos, orderBy: ordem }),
+    db.opsSite.findMany({ where: { tenantId }, select: { ...campos, repository: true }, orderBy: ordem }),
     db.opsApp.findMany({ where: { tenantId }, select: { ...campos, repository: true }, orderBy: ordem }),
   ]);
   return { sites: sites.map(serializar), apps: apps.map(serializar), owners: gestor ? await responsaveisOps(tenantId) : [], repositorios: gestor ? await repositoriosDoEscritorio(tenantId) : [] };

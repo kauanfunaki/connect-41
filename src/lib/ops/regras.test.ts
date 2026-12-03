@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atividade, caminhoDoEvento, diaEmSaoPaulo, ehIngestaoOps, eventoSchema, filtrosSchema, periodoDoDia, watcherSchema } from "./regras";
+import { atividade, caminhoDoEvento, diaEmSaoPaulo, ehIngestaoOps, eventoSchema, filtrosSchema, periodoDoDia, lerRepositorio, watcherSchema } from "./regras";
 import { getModuleDef, getModuleRoute } from "@/lib/module-catalog";
 import { linkDaNotificacao } from "@/lib/notificacaoLink";
 
@@ -80,5 +80,27 @@ describe("Ops Center", () => {
   });
   it("o sino abre os erros da automação", () => {
     expect(linkDaNotificacao({ type: "OPS_AUTOMACAO_ERRO", entityId: "meu_bot" })).toBe("/ops?watcher=meu_bot&status=ERROR");
+  });
+});
+
+describe("repositório do sistema (03/12/2026, funcionalidade-1015)", () => {
+  it("lê dono/nome e o endereço colado do GitHub", () => {
+    expect(lerRepositorio("victorgomesdesa/loggers-nfse")).toBe("victorgomesdesa/loggers-nfse");
+    expect(lerRepositorio(" https://github.com/victorgomesdesa/41-ia.git ")).toBe("victorgomesdesa/41-ia");
+    expect(lerRepositorio("http://www.github.com/kauanfunaki/connect-41/")).toBe("kauanfunaki/connect-41");
+    expect(lerRepositorio("connect-41")).toBeNull();
+    expect(lerRepositorio("https://github.com/kauanfunaki/connect-41/pull/1")).toBeNull();
+    expect(lerRepositorio("dono/nome com espaço")).toBeNull();
+    expect(lerRepositorio("")).toBeNull();
+  });
+
+  it("o robô guarda o repositório normalizado; vazio limpa; o resto é recusado com a frase", () => {
+    const base = { slug: "loggers_nfse", name: "Loggers NFS-e" };
+    expect(watcherSchema.parse({ ...base, repository: "https://github.com/victorgomesdesa/loggers-nfse" }).repository).toBe("victorgomesdesa/loggers-nfse");
+    expect(watcherSchema.parse({ ...base, repository: "" }).repository).toBeNull();
+    expect(watcherSchema.parse(base).repository).toBeNull();
+    const r = watcherSchema.safeParse({ ...base, repository: "loggers" });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0].message).toMatch(/dono\/nome/);
   });
 });

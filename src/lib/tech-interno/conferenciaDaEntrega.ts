@@ -17,7 +17,11 @@
 //
 // Puro, sem banco nem rede: a leitura está em conferenciaDaEntregaServidor.ts.
 
-export type ChaveDaConferencia = "pr" | "no-ar" | `migration:${string}`;
+/**
+ * "commit" (03/12/2026, funcionalidade-1015): o item de outro sistema só com
+ * commit — o commit está na branch principal do repositório do sistema.
+ */
+export type ChaveDaConferencia = "pr" | "commit" | "no-ar" | `migration:${string}`;
 /**
  * `naoLido`: o GitHub não respondeu, e a linha não foi conferida agora — a marca
  * de uma conferência anterior continua valendo (03/12/2026, bug-1014).
@@ -33,10 +37,20 @@ const ARQUIVO_DE_MIGRATION = /^prisma\/migrations\/(\d{14}_[a-z0-9_]+)\/migratio
 
 export type PrDoGithub = { dono: string; repo: string; numero: number };
 
-/** O PR do GitHub a partir do endereço do item; `null` em outro endereço. */
+/**
+ * O PR do GitHub a partir do endereço do item; `null` em outro endereço.
+ * Aceita http e www (03/12/2026, funcionalidade-1015): o endereço colado de
+ * outro lugar nem sempre vem como https://github.com.
+ */
 export function lerPr(url: string | null | undefined): PrDoGithub | null {
-  const m = /^https:\/\/github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+)\/pull\/(\d{1,7})(?:[/?#].*)?$/i.exec((url ?? "").trim());
+  const m = /^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+)\/pull\/(\d{1,7})(?:[/?#].*)?$/i.exec((url ?? "").trim());
   return m ? { dono: m[1], repo: m[2], numero: Number(m[3]) } : null;
+}
+
+/** O endereço do PR como o item guarda: https://github.com/dono/repo/pull/n; outro endereço fica como veio. */
+export function normalizarEnderecoDoPr(url: string): string {
+  const pr = lerPr(url);
+  return pr ? `https://github.com/${pr.dono}/${pr.repo}/pull/${pr.numero}` : url;
 }
 
 /** O PR é do repositório do Connect (sem diferença de caixa). */
@@ -69,7 +83,22 @@ export type ItemParaConferir = {
   commitSha: string | null;
   acceptanceCriteria: string | null;
   description: string | null;
+  /**
+   * O repositório do sistema do item no Orquestrador, "dono/nome"
+   * (03/12/2026, funcionalidade-1015); null sem sistema ou sem repositório.
+   */
+  repositorioDoSistema?: string | null;
 };
+
+/**
+ * O item só com commit é de outro sistema quando o sistema dele tem um
+ * repositório, e não é o do Connect. Sem repositório no sistema, vale o
+ * Connect, como antes.
+ */
+export function commitDeOutroSistema(item: ItemParaConferir, repositorio: string): boolean {
+  const doSistema = item.repositorioDoSistema?.trim();
+  return !lerPr(item.prUrl) && !!item.commitSha && !!doSistema && doSistema.toLowerCase() !== repositorio.toLowerCase();
+}
 
 /** O PR numa chave curta, sem diferença de caixa: "dono/repo#123". */
 export function chaveDoPr(pr: PrDoGithub): string {
@@ -133,9 +162,11 @@ export function conferenciasDoItem(
   item: ItemParaConferir, repositorio: string, jaMarcadas: readonly string[] = [], ultima: Pick<UltimaConferencia, "pr" | "migrations"> | null = null,
 ): ChaveDaConferencia[] {
   const pr = lerPr(item.prUrl);
-  const doConnect = pr ? ehDoConnect(pr, repositorio) : !!item.commitSha;
+  const deOutro = commitDeOutroSistema(item, repositorio);
+  const doConnect = pr ? ehDoConnect(pr, repositorio) : !!item.commitSha && !deOutro;
   const chaves: ChaveDaConferencia[] = [];
   if (pr) chaves.push("pr");
+  if (deOutro) chaves.push("commit");
   if (doConnect) {
     const anteriores = jaMarcadas.filter(c => c.startsWith("migration:")).map(c => c.slice("migration:".length));
     const nomes = migrationsLidasDoPr(item, ultima) ?? [...migrationsCitadas(item.acceptanceCriteria, item.description), ...anteriores];
@@ -162,7 +193,8 @@ export function avisosDaConferencia(item: ItemParaConferir, repositorio: string,
 }
 
 /** O texto da linha na tela. */
-export function rotuloDaConferencia(chave: ChaveDaConferencia): string {
+export function rotuloDaConferencia(chave: ChaveDaConferencia, repositorioDoSistema?: string | null): string {
+  if (chave === "commit") return repositorioDoSistema ? `Commit na branch principal de ${repositorioDoSistema}` : "Commit na branch principal do repositório do sistema";
   if (chave === "pr") return "PR mergeado";
   if (chave === "no-ar") return "No ar: o merge está no deploy de produção";
   return `Migration ${chave.slice("migration:".length)} aplicada no banco`;
@@ -178,7 +210,7 @@ export function estaNoDeploy(statusDaComparacao: string): boolean {
 
 /** O resumo para o aviso da tela: "2 de 3 conferidos; falta: No ar…". */
 export function resumoDaConferencia(resultados: readonly ResultadoDaConferencia[]): string {
-  if (!resultados.length) return "Nada para conferir: o item não tem PR nem commit do Connect.";
+  if (!resultados.length) return "Nada para conferir: o item não tem PR nem commit.";
   const ok = resultados.filter(r => r.ok).length;
   const faltam = resultados.filter(r => !r.ok).map(r => `${rotuloDaConferencia(r.chave)} (${r.detalhe})`);
   return faltam.length ? `${ok} de ${resultados.length} conferido${resultados.length === 1 ? "" : "s"}. Falta: ${faltam.join("; ")}.` : `Tudo conferido: ${resultados.map(r => rotuloDaConferencia(r.chave)).join("; ")}.`;
