@@ -186,9 +186,12 @@ export default async function IndicadoresRhPage({ searchParams }: { searchParams
             {
               chave: "meses",
               rotulo: "Período dos gráficos",
-              vazioLabel: "6 meses",
+              padrao: "6",
               sempreVisivel: true,
-              opcoes: [{ value: "12", label: "12 meses" }],
+              opcoes: [
+                { value: "6", label: "6 meses" },
+                { value: "12", label: "12 meses" },
+              ],
             },
           ]}
         />

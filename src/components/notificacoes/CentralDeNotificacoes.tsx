@@ -179,8 +179,8 @@ export function CentralDeNotificacoes({
       active={filtros.arquivadas ? "arquivadas" : filtros.aba}
       onChange={(k) => (k === "arquivadas" ? irPara({ arquivadas: true }) : irPara({ aba: k as AbaOuTodas, arquivadas: false }))}
       tabs={[
-        ...ABAS.map((a) => ({ key: a.chave, label: a.rotulo, icon: ICONE_DA_ABA[a.chave], count: contagens[a.chave] || undefined, panelId: "notificacoes-da-aba" })),
-        { key: "arquivadas", label: "Arquivadas", icon: <Archive />, panelId: "notificacoes-da-aba" },
+        ...ABAS.map((a) => ({ key: a.chave, label: a.rotulo, icon: ICONE_DA_ABA[a.chave], count: contagens[a.chave] || undefined, dica: a.descricao, panelId: "notificacoes-da-aba" })),
+        { key: "arquivadas", label: "Arquivadas", icon: <Archive />, dica: "As que você arquivou. Dá para desarquivar.", panelId: "notificacoes-da-aba" },
       ]}
     />
     <div>

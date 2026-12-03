@@ -353,9 +353,9 @@ export default async function DreEconomicaPage({
             {
               chave: "visao",
               rotulo: "Período",
-              vazioLabel: VISOES[0].rotulo,
+              padrao: "mes",
               sempreVisivel: true,
-              opcoes: VISOES.slice(1).map((v) => ({ value: v.chave, label: v.rotulo })),
+              opcoes: VISOES.map((v) => ({ value: v.chave, label: v.rotulo })),
             },
           ]}
         />
