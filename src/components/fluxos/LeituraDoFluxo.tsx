@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { GitCommitHorizontal, MousePointerClick, Pencil, Trash2, Workflow } from "lucide-react";
+import { GitCommitHorizontal, MousePointerClick, Pencil, Presentation, Trash2, Workflow } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
@@ -30,6 +30,8 @@ type Props = {
   podeExcluir: boolean;
   /** Endereço do fluxo nesta tela, com `?versao=` quando é uma versão antiga. */
   enderecoDaVersao: (versao: number | null) => string;
+  /** O Modo Apresentação deste fluxo, na versão aberta (03/12/2026, funcionalidade-1016). */
+  apresentarHref: string;
   aoEditar: () => void;
   aoExcluir: () => void;
   excluirAnexoAction: (anexoId: string) => Promise<{ error: string } | null>;
@@ -45,7 +47,7 @@ type Props = {
  * estreita), o painel da etapa logo abaixo dela e o desenho por último, numa
  * caixa que rola de lado.
  */
-export function LeituraDoFluxo({ fluxo, versaoAberta, setorRotulo, rotuloDoSetor, podeEditar, podeExcluir, enderecoDaVersao, aoEditar, aoExcluir, excluirAnexoAction }: Props) {
+export function LeituraDoFluxo({ fluxo, versaoAberta, setorRotulo, rotuloDoSetor, podeEditar, podeExcluir, enderecoDaVersao, apresentarHref, aoEditar, aoExcluir, excluirAnexoAction }: Props) {
   const titulo = versaoAberta?.titulo ?? fluxo.titulo;
   const etapas = versaoAberta?.etapas ?? fluxo.etapas;
   const metodologia = versaoAberta ? versaoAberta.metodologia : fluxo.metodologia;
@@ -99,22 +101,24 @@ export function LeituraDoFluxo({ fluxo, versaoAberta, setorRotulo, rotuloDoSetor
             )}
           </p>
         </div>
-        {!versaoAberta && (podeEditar || podeExcluir) && (
-          <div className="flex items-center gap-2">
-            {podeEditar && (
-              <Button variant="secondary" size="sm" onClick={aoEditar} className="max-md:h-11">
-                <Pencil size={14} /> Editar
-              </Button>
-            )}
-            {podeExcluir && (
-              <MenuDeMaisAcoes rotulo="Mais ações do fluxo" size="md" classeDoGatilho="max-md:size-11">
-                <ItemDoMenu danger icone={<Trash2 size={14} />} onClick={aoExcluir}>
-                  Excluir fluxo
-                </ItemDoMenu>
-              </MenuDeMaisAcoes>
-            )}
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          {/* Para todos, também numa versão antiga (03/12/2026, funcionalidade-1016). */}
+          <Button variant="secondary" size="sm" href={apresentarHref} className="max-md:h-11">
+            <Presentation size={14} /> Apresentar
+          </Button>
+          {!versaoAberta && podeEditar && (
+            <Button variant="secondary" size="sm" onClick={aoEditar} className="max-md:h-11">
+              <Pencil size={14} /> Editar
+            </Button>
+          )}
+          {!versaoAberta && podeExcluir && (
+            <MenuDeMaisAcoes rotulo="Mais ações do fluxo" size="md" classeDoGatilho="max-md:size-11">
+              <ItemDoMenu danger icone={<Trash2 size={14} />} onClick={aoExcluir}>
+                Excluir fluxo
+              </ItemDoMenu>
+            </MenuDeMaisAcoes>
+          )}
+        </div>
       </header>
 
       {versaoAberta && (

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Card } from "@/components/ui/Card";
-import { ChevronDown, ChevronRight, FileText, Folder, ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, Folder, ImagePlus, Plus, Presentation, Trash2, X } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
@@ -13,6 +13,7 @@ import { formatInstantDate } from "@/lib/format";
 import type { ManualPageState } from "@/app/(app)/apoio/manuais/actions";
 import { Button } from "@/components/ui/Button";
 import { CabecalhoDoApoio } from "@/components/apoio/CabecalhoDoApoio";
+import { apresentarManual } from "@/lib/apresentacao";
 
 export type ManualPageData = {
   id: string;
@@ -48,6 +49,14 @@ type Props = {
    */
   fileira: React.ReactNode;
   comSeletor: boolean;
+  /**
+   * A página do `?pagina=` do endereço (03/12/2026, funcionalidade-1016): o
+   * link de uma página abre direto nela. Sem ela (ou de outro setor), a
+   * primeira página, como antes.
+   */
+  paginaInicial?: string | null;
+  /** O `?setor=` da tela, quando ela o usa: vai junto no Modo Apresentação. */
+  setorNoEndereco?: string | null;
 };
 
 // Paleta curta de ícones comuns pra manual/procedimento — não é um picker de
@@ -261,12 +270,14 @@ function CoverControls({
 // pra achar "Salvar"). Aqui a capa tem controles próprios e o texto grava
 // sozinho, com o estado da gravação visível no topo.
 function PageCanvas({
-  page, canAct, canDelete, updatePageAction,
+  page, canAct, canDelete, updatePageAction, apresentarHref,
 }: {
   page: ManualPageData;
   canAct: boolean;
   canDelete: boolean;
   updatePageAction: Props["updatePageAction"];
+  /** O Modo Apresentação a partir desta página (03/12/2026, funcionalidade-1016). */
+  apresentarHref: string;
 }) {
   const [coverUrl, setCoverUrl] = useState(page.coverImageUrl);
   const [status, setStatus] = useState<SaveStatus>("idle");
@@ -369,10 +380,16 @@ function PageCanvas({
           <h2 className="text-title font-semibold text-fg tracking-[-0.02em] leading-tight">{page.title}</h2>
         )}
 
-        <p className="text-fs-2 text-fg-muted mt-2 mb-8">
-          Criado por {page.createdByName} · atualizado em{" "}
-          {formatInstantDate(new Date(page.updatedAt), { day: "2-digit", month: "short", year: "numeric" })}
-        </p>
+        {/* "Apresentar" na linha de quem criou, e não no canto: lá ficam a gravação e a capa. */}
+        <div className="mt-2 mb-8 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <p className="text-fs-2 text-fg-muted">
+            Criado por {page.createdByName} · atualizado em{" "}
+            {formatInstantDate(new Date(page.updatedAt), { day: "2-digit", month: "short", year: "numeric" })}
+          </p>
+          <Button variant="secondary" size="sm" href={apresentarHref} className="max-md:h-11">
+            <Presentation size={14} /> Apresentar
+          </Button>
+        </div>
 
         {canAct ? (
           <RichTextEditor
@@ -402,10 +419,13 @@ function PageCanvas({
 export function ManualWorkspace({
   canAct, canDelete, setorRotulo, documents, renameDocumentAction, deleteDocumentAction, updateDocumentIconAction,
   createPageAction, updatePageAction, deletePageAction, updatePageIconAction, rodapeDaArvore, fileira, comSeletor,
+  paginaInicial = null, setorNoEndereco = null,
 }: Props) {
   const firstDoc = documents[0];
-  const [activePageId, setActivePageId] = useState<string | null>(firstDoc?.pages[0]?.id ?? null);
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(firstDoc ? [firstDoc.id] : []));
+  // A página do endereço, se é deste setor; senão a primeira, e a pasta dela aberta.
+  const docInicial = documents.find((d) => d.pages.some((p) => p.id === paginaInicial)) ?? null;
+  const [activePageId, setActivePageId] = useState<string | null>(docInicial ? paginaInicial : firstDoc?.pages[0]?.id ?? null);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set([docInicial ?? firstDoc].filter((d): d is ManualDocumentData => !!d).map((d) => d.id)));
   const [creatingPageFor, setCreatingPageFor] = useState<string | null>(null);
   const [newPageTitle, setNewPageTitle] = useState("");
   const [renamingDocId, setRenamingDocId] = useState<string | null>(null);
@@ -445,8 +465,14 @@ export function ManualWorkspace({
   const activeDoc = documents.find((d) => d.pages.some((p) => p.id === activePageId));
   const activePage = activeDoc?.pages.find((p) => p.id === activePageId) ?? null;
 
+  // O endereço acompanha a página aberta (`?pagina=`, 03/12/2026): copiar o
+  // link leva direto a ela.
   function selectPage(pageId: string | null) {
     setActivePageId(pageId);
+    const url = new URL(window.location.href);
+    if (pageId) url.searchParams.set("pagina", pageId);
+    else url.searchParams.delete("pagina");
+    window.history.replaceState(window.history.state, "", url);
   }
 
   function toggleExpanded(docId: string) {
@@ -473,7 +499,7 @@ export function ManualWorkspace({
     if (!title) return;
     startTransition(async () => {
       const res = await createPageAction(documentId, title);
-      if ("id" in res) setActivePageId(res.id);
+      if ("id" in res) selectPage(res.id);
     });
   }
 
@@ -760,6 +786,7 @@ export function ManualWorkspace({
                 canAct={canAct}
                 canDelete={canDelete}
                 updatePageAction={updatePageAction}
+                apresentarHref={apresentarManual({ pagina: activePage.id, setor: setorNoEndereco })}
               />
             ) : (
               // O vazio do app, com ícone (08/10/2026): era texto solto no meio da folha.

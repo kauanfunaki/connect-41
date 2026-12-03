@@ -18,6 +18,13 @@ type Props = {
   painelId?: string;
   /** Prefixo do id de cada botão de etapa: o painel devolve o foco a ele no Esc. */
   prefixoDoId?: string;
+  /**
+   * O desenho inteiro dentro da caixa de quem usa, maior ou menor que o
+   * tamanho natural (03/12/2026, funcionalidade-1016: o Modo Apresentação).
+   * A caixa precisa ter altura. Sem ele, o desenho segue a largura, até o
+   * tamanho natural, e rola de lado no celular.
+   */
+  encaixar?: boolean;
 };
 
 const LINHA = MEDIDAS.alturaDaLinhaDeTexto;
@@ -38,7 +45,7 @@ const pct = (v: number, total: number) => `${(v / total) * 100}%`;
  * nome do botão diz o número, o título, quem executa e, na decisão, para
  * onde vão o Sim e o Não.
  */
-export function DesenhoDoFluxo({ etapas, titulo, rotuloDoSetor, selecionada = null, aoEscolher, painelId, prefixoDoId = "etapa-" }: Props) {
+export function DesenhoDoFluxo({ etapas, titulo, rotuloDoSetor, selecionada = null, aoEscolher, painelId, prefixoDoId = "etapa-", encaixar = false }: Props) {
   const d = useMemo(() => desenharFluxo(etapas), [etapas]);
   const ponta = `ponta-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const numeros = useMemo(() => numerosDasEtapas(etapas), [etapas]);
@@ -64,9 +71,18 @@ export function DesenhoDoFluxo({ etapas, titulo, rotuloDoSetor, selecionada = nu
   };
 
   return (
-    // A rolagem de lado é só desta caixa: a página nunca rola de lado.
-    <div className="overflow-x-auto">
-      <div className="relative mx-auto" style={{ width: "100%", maxWidth: d.largura, minWidth: Math.min(d.largura, 520) }}>
+    // A rolagem de lado é só desta caixa: a página nunca rola de lado. Para
+    // encaixar, a caixa vira contêiner de tamanho e o desenho fica com a maior
+    // largura que cabe nas duas medidas, na proporção dele.
+    <div className={encaixar ? "flex size-full items-center justify-center [container-type:size]" : "overflow-x-auto"}>
+      <div
+        className="relative mx-auto"
+        style={
+          encaixar
+            ? { width: `min(100cqw, calc(100cqh * ${d.largura / d.altura}))`, aspectRatio: `${d.largura} / ${d.altura}` }
+            : { width: "100%", maxWidth: d.largura, minWidth: Math.min(d.largura, 520) }
+        }
+      >
         <svg viewBox={`0 0 ${d.largura} ${d.altura}`} role="img" aria-label={`Fluxograma de ${titulo}`} className="block h-auto w-full select-none">
           <defs>
             <marker id={ponta} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">

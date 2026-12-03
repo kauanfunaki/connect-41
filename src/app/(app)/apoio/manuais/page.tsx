@@ -27,10 +27,10 @@ const MODULE = "bpo_manual";
 //
 // Apoio de todo setor desde 05/11/2026: cada setor tem os seus manuais
 // (`ManualDocument.sectorCode`); o setor é o da pessoa — ver `setorDaTelaDoApoio`.
-export default async function ManuaisPage({ searchParams }: { searchParams: Promise<{ setor?: string }> }) {
+export default async function ManuaisPage({ searchParams }: { searchParams: Promise<{ setor?: string; pagina?: string }> }) {
   const ctx = await getAuthContext();
   if (!ctx.tenantId) notFound();
-  const [{ setor: pedido }, ligado] = await Promise.all([searchParams, isModuleEnabled(ctx.tenantId, MODULE)]);
+  const [{ setor: pedido, pagina }, ligado] = await Promise.all([searchParams, isModuleEnabled(ctx.tenantId, MODULE)]);
   if (!ligado) notFound();
   const [apoio, abas] = await Promise.all([setorDaTelaDoApoio(ctx, pedido, "ver"), abasDoApoioDaPessoa(ctx, "manuais")]);
   if (!apoio) notFound();
@@ -61,6 +61,9 @@ export default async function ManuaisPage({ searchParams }: { searchParams: Prom
         <ManualWorkspace
           fileira={<FileiraDoApoio abas={abas} ativa="manuais" apoio={apoio} />}
           comSeletor={temSeletorDeSetor(apoio)}
+          // O link de uma página abre direto nela (03/12/2026, funcionalidade-1016).
+          paginaInicial={pagina ?? null}
+          setorNoEndereco={!apoio.noSetor && apoio.setores.length > 1 ? apoio.setor : null}
           rodapeDaArvore={canAct ? <NovoDocumento action={criarDocumentoManual.bind(null, apoio.setor)} /> : undefined}
           canAct={canAct}
           canDelete={canDelete}
