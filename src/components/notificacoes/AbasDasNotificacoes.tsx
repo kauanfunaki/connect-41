@@ -20,7 +20,8 @@ export const ICONE_DA_ABA: Record<AbaOuTodas, ReactNode> = {
  * pílulas num trilho, um desenho que só as notificações tinham. A contagem
  * fica: a caixa de notificações é fila (as não lidas esperam leitura), e só
  * fila tem contador na aba. A central monta a mesma fileira com as Arquivadas
- * no fim.
+ * no fim. A frase de cada aba volta como dica (melhoria-994): estava no `title`
+ * do desenho antigo.
  */
 export function AbasDasNotificacoes({
   ativa,
@@ -39,7 +40,7 @@ export function AbasDasNotificacoes({
       className={className}
       active={ativa}
       onChange={(k) => onEscolher(k as AbaOuTodas)}
-      tabs={ABAS.map((a) => ({ key: a.chave, label: a.rotulo, icon: ICONE_DA_ABA[a.chave], count: contagens?.[a.chave] || undefined }))}
+      tabs={ABAS.map((a) => ({ key: a.chave, label: a.rotulo, icon: ICONE_DA_ABA[a.chave], count: contagens?.[a.chave] || undefined, dica: a.descricao }))}
     />
   );
 }

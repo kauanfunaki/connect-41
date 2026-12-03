@@ -538,9 +538,12 @@ function RascunhoDoAno({ companyId, ano, meses }: { companyId: string; ano: numb
 const CAMPO_DO_PERIODO: CampoDeFiltro = {
   chave: "visao",
   rotulo: "Período",
-  vazioLabel: "Por mês",
+  padrao: "mes",
   sempreVisivel: true,
-  opcoes: [{ value: "ano", label: "Ano inteiro" }],
+  opcoes: [
+    { value: "mes", label: "Por mês" },
+    { value: "ano", label: "Ano inteiro" },
+  ],
 };
 
 type LinksDasContas = { pagamento: string | null; recebimento: string | null };

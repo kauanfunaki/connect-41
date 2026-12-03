@@ -141,9 +141,9 @@ export default async function ResumoTechPage({ searchParams }: { searchParams: P
             {
               chave: "periodo",
               rotulo: "Período",
-              vazioLabel: NOME_DO_PERIODO_DO_RESUMO[PERIODO_PADRAO_DO_RESUMO],
+              padrao: PERIODO_PADRAO_DO_RESUMO,
               sempreVisivel: true,
-              opcoes: PERIODOS_DO_RESUMO.filter((p) => p.chave !== PERIODO_PADRAO_DO_RESUMO).map((p) => ({ value: p.chave, label: p.rotulo })),
+              opcoes: PERIODOS_DO_RESUMO.map((p) => ({ value: p.chave, label: p.rotulo })),
             },
           ]}
         />

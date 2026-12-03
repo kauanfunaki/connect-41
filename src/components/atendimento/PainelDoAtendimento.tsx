@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Iniciais } from "@/components/conversas/caixa/Caixa";
 import { NavegacaoPorTeclado } from "@/components/conversas/caixa/Interativos";
 import { Button } from "@/components/ui/Button";
-import { classeDaAba, classeDaFileira, ConteudoDaAba, MarcaDaAbaAtiva } from "@/components/ui/desenhoDaAba";
+import { Tabs } from "@/components/ui/Tabs";
 import { Selo } from "@/components/ui/Selo";
 import { Textarea } from "@/components/ui/Textarea";
 import { Aviso } from "@/components/ui/Aviso";
@@ -421,16 +421,8 @@ function Escrever({ d, arquivo, aoMudarArquivo: setArquivo, aoAssumir, ocupado }
   const [modoEscolhido, setModo] = useState<"cliente" | "nota">("cliente");
   // O arquivo (arrastado ou escolhido) só vai ao cliente: com ele, a aba é a da resposta.
   const modo = podeCliente ? (arquivo ? "cliente" : modoEscolhido) : "nota";
-  // ←/→ trocam de aba, como no `Tabs` (o padrão de abas do ARIA); a
-  // desabilitada fica de fora.
-  function andarNasAbas(e: React.KeyboardEvent<HTMLDivElement>) {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    const outra = modo === "cliente" ? "nota" : "cliente";
-    if (outra === "cliente" && !podeCliente) return;
-    e.preventDefault();
-    setModo(outra);
-    e.currentTarget.querySelector<HTMLElement>(`[data-modo="${outra}"]`)?.focus();
-  }
+  // Por que "Responder ao cliente" está desabilitada, na dica da aba.
+  const porQueSemCliente = !d.pode.responder ? "Assuma a conversa para responder ao cliente." : (d.janela.motivo ?? "A conversa não aceita resposta agora.");
   const [texto, setTexto] = useState("");
   const campoDoArquivo = useRef<HTMLInputElement>(null);
   // A prévia da imagem, enquanto o arquivo espera para sair.
@@ -503,31 +495,21 @@ function Escrever({ d, arquivo, aoMudarArquivo: setArquivo, aoAssumir, ocupado }
   return (
     <div className="shrink-0 border-t border-border bg-surface">
       {/* As abas no desenho do app (02/12/2026, MEL-976): eram texto com
-          sublinhado, outro desenho. Montadas com as peças do `desenhoDaAba`, e
-          não com o `Tabs`, porque "Responder ao cliente" fica desabilitada
-          enquanto a pessoa não assume — e o `Tabs` não tem aba desabilitada. */}
-      <div role="tablist" aria-label="Tipo de mensagem" onKeyDown={andarNasAbas} className={`${classeDaFileira} px-3`}>
-        {MODOS.map((m) => {
-          const ativa = modo === m.chave;
-          const desabilitada = m.chave === "cliente" && !podeCliente;
-          return (
-            <button
-              key={m.chave}
-              data-modo={m.chave}
-              type="button"
-              role="tab"
-              aria-selected={ativa}
-              tabIndex={ativa ? 0 : -1}
-              disabled={desabilitada}
-              onClick={() => setModo(m.chave)}
-              className={`${classeDaAba(ativa)} disabled:opacity-[var(--c41-disabled-op)] disabled:cursor-not-allowed disabled:hover:bg-transparent`}
-            >
-              <ConteudoDaAba icone={m.icone} rotulo={m.rotulo} />
-              {ativa && <MarcaDaAbaAtiva />}
-            </button>
-          );
-        })}
-      </div>
+          sublinhado, outro desenho. Desde o melhoria-994 na `Tabs`, que tem a
+          aba desabilitada: "Responder ao cliente" fica apagada enquanto a
+          pessoa não assume, com o motivo na dica. */}
+      <Tabs
+        className="px-3"
+        active={modo}
+        onChange={(k) => setModo(k as "cliente" | "nota")}
+        tabs={MODOS.map((m) => ({
+          key: m.chave,
+          label: m.rotulo,
+          icon: m.icone,
+          disabled: m.chave === "cliente" && !podeCliente,
+          dica: m.chave === "cliente" && !podeCliente ? porQueSemCliente : undefined,
+        }))}
+      />
       <div className="px-4 pb-3 pt-2 flex flex-col gap-2">
         {modo === "cliente" ? (
           <p className="text-micro text-fg-muted">

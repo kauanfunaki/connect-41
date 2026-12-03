@@ -71,9 +71,9 @@ export default async function MetricasDoAtendimentoPage({ searchParams }: { sear
           {
             chave: "dias",
             rotulo: "Período",
-            vazioLabel: `Últimos ${PERIODO_PADRAO} dias`,
+            padrao: String(PERIODO_PADRAO),
             sempreVisivel: true,
-            opcoes: PERIODOS.filter((p) => p !== PERIODO_PADRAO).map((p) => ({ value: String(p), label: `Últimos ${p} dias` })),
+            opcoes: PERIODOS.map((p) => ({ value: String(p), label: `Últimos ${p} dias` })),
           },
         ]}
       />
