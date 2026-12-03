@@ -12,7 +12,9 @@ import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { logAudit } from "@/lib/audit";
 import { getPrisma } from "@/lib/prisma";
 import { nomeDeQuemFez } from "@/lib/honorarios/acesso";
-import { lerEdicaoDoParticipante, lerEdicaoDoProduto, lerVinculoDoNcm } from "@/lib/fiscal/cadastro/regras";
+import { cClassTribNaTabela, lerEdicaoDoParticipante, lerEdicaoDoProduto, lerVinculoDoNcm } from "@/lib/fiscal/cadastro/regras";
+import { calculadoraConfigurada, classificacoesDaData } from "@/lib/tributario/calculadora/calculadoraServidor";
+import { hojeIso } from "@/lib/datas/calendario";
 import {
   ErroDoCadastroFiscal,
   editarParticipante,
@@ -52,6 +54,18 @@ async function tentar<T>(fazer: () => Promise<Resultado<T>>): Promise<Resultado<
   }
 }
 
+/**
+ * O cClassTrib informado contra a tabela oficial do dia, pela calculadora da
+ * Receita (melhoria-1002, 03/12/2026). Sem a calculadora configurada, ou fora
+ * do ar, não se barra: o formato já foi conferido, e o cadastro não pode
+ * depender de outro serviço para salvar.
+ */
+async function cClassTribForaDaTabela(cClassTrib: string | null | undefined): Promise<string | null> {
+  if (!cClassTrib || !calculadoraConfigurada()) return null;
+  const r = await classificacoesDaData(hojeIso());
+  return cClassTribNaTabela(cClassTrib, r.ok ? r.dados : null);
+}
+
 const SEM_PERMISSAO = "Você não tem permissão para mexer no cadastro fiscal.";
 const SEM_EMPRESA = "Empresa não encontrada ou fora do seu escopo.";
 
@@ -76,6 +90,8 @@ export async function salvarProdutoFiscal(form: FormData): Promise<Resultado> {
   const id = String(form.get("id") ?? "").slice(0, 64);
   const lido = lerEdicaoDoProduto(form, false);
   if (!lido.ok) return lido;
+  const foraDaTabela = await cClassTribForaDaTabela(lido.valor.cClassTrib);
+  if (foraDaTabela) return { ok: false, erro: foraDaTabela };
   return tentar(async () => {
     const codigo = await editarProduto(ctx.tenantId, empresa.id, id, lido.valor);
     await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "fiscal.produto.editado", entityType: "Company", entityId: empresa.id, metadata: { nome: empresa.name, codigo } });
@@ -95,6 +111,8 @@ export async function salvarProdutosEmLote(form: FormData): Promise<Resultado<{ 
     .filter(Boolean);
   const lido = lerEdicaoDoProduto(form, true);
   if (!lido.ok) return lido;
+  const foraDaTabela = await cClassTribForaDaTabela(lido.valor.cClassTrib);
+  if (foraDaTabela) return { ok: false, erro: foraDaTabela };
   return tentar(async () => {
     const alterados = await editarProdutosEmLote(ctx.tenantId, empresa.id, ids, lido.valor);
     await logAudit({
@@ -131,6 +149,8 @@ export async function salvarVinculoDoNcm(form: FormData): Promise<Resultado> {
   if (!ctx) return { ok: false, erro: SEM_PERMISSAO };
   const lido = lerVinculoDoNcm(form);
   if (!lido.ok) return lido;
+  const foraDaTabela = await cClassTribForaDaTabela(lido.valor.cClassTrib);
+  if (foraDaTabela) return { ok: false, erro: foraDaTabela };
   await salvarVinculo(ctx.tenantId, lido.valor, await nomeDeQuemFez(ctx));
   await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "fiscal.vinculo_ncm.salvo", entityType: "Tenant", entityId: ctx.tenantId, metadata: { ncm: lido.valor.ncm, cClassTrib: lido.valor.cClassTrib } });
   revalidatePath(ROTA);

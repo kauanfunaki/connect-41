@@ -316,8 +316,42 @@ export function lerEdicaoDoProduto(form: FormData, emLote: boolean): Leitura<Edi
     if (d && d.length !== 3) return { ok: false, erro: "O CST de IBS/CBS tem 3 números." };
     r.cstIbsCbs = d || null;
   }
+  const par = cstDoCClassTrib(r.cClassTrib, r.cstIbsCbs);
+  if (!par.ok) return par;
+  if (par.cst !== undefined) r.cstIbsCbs = par.cst;
   if (emLote && Object.keys(r).length === 0) return { ok: false, erro: "Preencha ao menos um campo para mudar." };
   return { ok: true, valor: r };
+}
+
+/**
+ * O CST de IBS/CBS é o começo do cClassTrib (melhoria-1002, 03/12/2026): os
+ * três primeiros números da classificação são o CST dela (200028 → 200), como
+ * na tabela oficial e na calculadora da Receita. Com o cClassTrib informado e
+ * o CST em branco, o CST sai dele; com os dois, eles têm de bater. Devolve o
+ * CST a gravar (`undefined` = não mexer).
+ */
+export function cstDoCClassTrib(
+  cClassTrib: string | null | undefined,
+  cst: string | null | undefined
+): { ok: true; cst?: string } | { ok: false; erro: string } {
+  if (!cClassTrib) return { ok: true };
+  const doCodigo = cClassTrib.slice(0, 3);
+  if (cst && cst !== doCodigo) {
+    return { ok: false, erro: `O CST ${cst} não é o do cClassTrib ${cClassTrib}: os três primeiros números do cClassTrib são o CST (${doCodigo}).` };
+  }
+  return { ok: true, cst: doCodigo };
+}
+
+/**
+ * O cClassTrib existe na tabela oficial da data? `classificacoes` é a lista
+ * da calculadora da Receita (`classificacoesDaData`); sem ela (calculadora fora
+ * do ar ou não configurada), não se confere — o formato já foi conferido.
+ */
+export function cClassTribNaTabela(cClassTrib: string | null | undefined, classificacoes: readonly { codigo: string }[] | null): string | null {
+  if (!cClassTrib || !classificacoes || classificacoes.length === 0) return null;
+  return classificacoes.some((c) => c.codigo === cClassTrib)
+    ? null
+    : `O cClassTrib ${cClassTrib} não está na tabela oficial de classificações do IBS/CBS em vigor hoje. Confira o código na Calculadora da reforma.`;
 }
 
 export type VinculoDoNcm = { ncm: string; cClassTrib: string; cstIbsCbs: string | null; observacao: string | null };
@@ -330,7 +364,9 @@ export function lerVinculoDoNcm(form: FormData): Leitura<VinculoDoNcm> {
   if (ncm.length !== 8) return { ok: false, erro: "O NCM tem 8 números." };
   if (cClassTrib.length !== 6) return { ok: false, erro: "O cClassTrib tem 6 números." };
   if (cst && cst.length !== 3) return { ok: false, erro: "O CST de IBS/CBS tem 3 números." };
-  return { ok: true, valor: { ncm, cClassTrib, cstIbsCbs: cst || null, observacao } };
+  const par = cstDoCClassTrib(cClassTrib, cst || null);
+  if (!par.ok) return par;
+  return { ok: true, valor: { ncm, cClassTrib, cstIbsCbs: par.cst ?? null, observacao } };
 }
 
 export type EdicaoDoParticipante = { nome: string; uf: string | null; inscricaoEstadual: string | null; regime: Regime | null; contribuinteIcms: string | null };

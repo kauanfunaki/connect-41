@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   agregarDoAcervo,
   cClassTribEfetivo,
+  cClassTribNaTabela,
+  cstDoCClassTrib,
   ehItemDeVerdade,
   formatarNcm,
   lerEdicaoDoParticipante,
@@ -138,12 +140,28 @@ describe("campos editáveis", () => {
     expect(lerEdicaoDoProduto(form({ descricao: " " }), false)).toMatchObject({ ok: false });
   });
   it("em lote: vazio não mexe, — limpa, e não edita descrição nem NCM", () => {
-    expect(lerEdicaoDoProduto(form({ cClassTrib: "200028", cest: "", unidade: "—", descricao: "x", ncm: "84713012" }), true)).toEqual({ ok: true, valor: { cClassTrib: "200028", unidade: null } });
+    // O CST vem junto do cClassTrib (os três primeiros números), desde 03/12/2026.
+    expect(lerEdicaoDoProduto(form({ cClassTrib: "200028", cest: "", unidade: "—", descricao: "x", ncm: "84713012" }), true)).toEqual({ ok: true, valor: { cClassTrib: "200028", cstIbsCbs: "200", unidade: null } });
     expect(lerEdicaoDoProduto(form({ cest: "" }), true)).toMatchObject({ ok: false, erro: expect.stringContaining("ao menos um") });
   });
-  it("vínculo do NCM", () => {
-    expect(lerVinculoDoNcm(form({ ncm: "7318.15.00", cClassTrib: "000001", cstIbsCbs: "" }))).toEqual({ ok: true, valor: { ncm: "73181500", cClassTrib: "000001", cstIbsCbs: null, observacao: null } });
+  it("vínculo do NCM: o CST em branco sai do cClassTrib", () => {
+    expect(lerVinculoDoNcm(form({ ncm: "7318.15.00", cClassTrib: "000001", cstIbsCbs: "" }))).toEqual({ ok: true, valor: { ncm: "73181500", cClassTrib: "000001", cstIbsCbs: "000", observacao: null } });
     expect(lerVinculoDoNcm(form({ ncm: "7318", cClassTrib: "000001" }))).toMatchObject({ ok: false });
+    expect(lerVinculoDoNcm(form({ ncm: "73181500", cClassTrib: "200028", cstIbsCbs: "000" }))).toMatchObject({ ok: false, erro: expect.stringContaining("(200)") });
+  });
+  it("CST e cClassTrib têm de bater", () => {
+    expect(cstDoCClassTrib("200028", null)).toEqual({ ok: true, cst: "200" });
+    expect(cstDoCClassTrib("200028", "200")).toEqual({ ok: true, cst: "200" });
+    expect(cstDoCClassTrib("200028", "000")).toMatchObject({ ok: false });
+    expect(cstDoCClassTrib(null, "000")).toEqual({ ok: true });
+    expect(lerEdicaoDoProduto(form({ descricao: "Parafuso", ncm: "73181500", cClassTrib: "410001", cstIbsCbs: "200" }), false)).toMatchObject({ ok: false, erro: expect.stringContaining("CST 200") });
+  });
+  it("cClassTrib na tabela oficial (quando a calculadora respondeu)", () => {
+    const tabela = [{ codigo: "000001" }, { codigo: "200028" }];
+    expect(cClassTribNaTabela("200028", tabela)).toBeNull();
+    expect(cClassTribNaTabela("999999", tabela)).toContain("não está na tabela oficial");
+    expect(cClassTribNaTabela("999999", null)).toBeNull();
+    expect(cClassTribNaTabela(null, tabela)).toBeNull();
   });
   it("participante", () => {
     expect(lerEdicaoDoParticipante(form({ nome: "Fornecedor", uf: "pr", regime: "SIMPLES", contribuinteIcms: "1", inscricaoEstadual: "9012345678" }))).toEqual({

@@ -17,6 +17,7 @@ import { XMLParser } from "fast-xml-parser";
 import { hojeIso } from "@/lib/datas/calendario";
 import { centavosDaDuplicata, duplicatasParaGravar, type DuplicataDaNota } from "./duplicatas";
 import { ajustaSoIbsCbs, ehFinalidade, type FinalidadeNfe } from "./finalidade";
+import { reformaDaNfe, reformaDaNfse, reformaDoCte, valorParaOAcervo, type ReformaDaNota } from "./reforma";
 
 export type TipoDocumentoFiscal = "NFE" | "NFCE" | "CTE" | "NFSE";
 
@@ -154,6 +155,13 @@ export type DocumentoFiscalExtraido = {
    */
   valorIbs?: string | null;
   valorCbs?: string | null;
+  /**
+   * IBS, CBS e Imposto Seletivo da nota, item a item e nos totais
+   * (melhoria-1002, 03/12/2026) — ver src/lib/fiscal/reforma.ts. `null` quando
+   * a nota não traz nenhum grupo da reforma; ausente em NFS-e municipal (ABRASF).
+   * Na NFS-e nacional e no CT-e, `valorIbs`/`valorCbs` saem dos totais daqui.
+   */
+  ibsCbs?: ReformaDaNota | null;
 };
 
 export type MotivoRecusa =
@@ -620,6 +628,9 @@ function lerNfse(comp: unknown, raiz: unknown): ResultadoLeitura {
 
   if (!emitente.documento) return recusa("campo_obrigatorio_ausente", "prestador sem CNPJ/CPF");
 
+  // IBS/CBS: só a NFS-e do padrão nacional tem (o ABRASF não tem o grupo).
+  const ibsCbs = reformaDaNfse(inf, dps);
+
   return {
     ok: true,
     documento: {
@@ -644,6 +655,9 @@ function lerNfse(comp: unknown, raiz: unknown): ResultadoLeitura {
       cancelada:
         filho(raiz, "NfseCancelamento") !== undefined ||
         filho(comp, "NfseCancelamento") !== undefined,
+      ...(ibsCbs
+        ? { ibsCbs, valorIbs: valorParaOAcervo(ibsCbs.totais.ibs), valorCbs: valorParaOAcervo(ibsCbs.totais.cbs) }
+        : {}),
     },
   };
 }
@@ -740,6 +754,7 @@ function lerNfe(nfe: unknown): ResultadoLeitura {
       duplicatas: duplicatasDaNfe(inf, ide),
       cfops: cfopsUnicos(filhos(inf, "det").map((d) => texto(caminho(d, "prod", "CFOP")))),
       ...finalidadeDaNfe(inf, ide, chave),
+      ibsCbs: reformaDaNfe(inf),
     },
   };
 }
@@ -804,6 +819,7 @@ function lerCte(cte: unknown): ResultadoLeitura {
   // errada. O tomador vem em `toma3/toma` como código; quando o XML traz o
   // bloco `toma4`, os dados estão lá direto.
   const tomador = filho(inf, "toma4") ?? filho(filho(inf, "toma3"), "toma4");
+  const ibsCbs = reformaDoCte(inf);
 
   return {
     ok: true,
@@ -826,6 +842,9 @@ function lerCte(cte: unknown): ResultadoLeitura {
       competenciaDeclarada: null,
       cancelada: false,
       cfops: cfopsUnicos([texto(filho(ide, "CFOP"))]),
+      ...(ibsCbs
+        ? { ibsCbs, valorIbs: valorParaOAcervo(ibsCbs.totais.ibs), valorCbs: valorParaOAcervo(ibsCbs.totais.cbs) }
+        : {}),
     },
   };
 }

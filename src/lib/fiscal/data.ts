@@ -360,7 +360,8 @@ export async function acharPorDedupKey(alcance: AlcanceFiscal, dedupKey: string)
   const prisma = getPrisma();
   return prisma.fiscalDocument.findFirst({
     where: { AND: [whereDoAlcance(alcance)], dedupKey },
-    select: { id: true, number: true, company: { select: { name: true, displayName: true } } },
+    // ibsCbs e os totais: a entrada completa a nota antiga quando o mesmo XML sobe de novo (03/12/2026).
+    select: { id: true, number: true, ibsCbs: true, valorIbs: true, valorCbs: true, company: { select: { name: true, displayName: true } } },
   });
 }
 
