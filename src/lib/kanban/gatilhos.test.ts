@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EVENTOS_DOS_GATILHOS, STATUS_DO_CHAMADO_QUE_DISPARA, eventoDoGatilho, lerNovoGatilho, origemDoVencimento, resumoDoGatilho, seloDosGatilhos, tituloDaTarefaDaSolicitacao, tituloDaTarefaDeVencimento, tituloDaTarefaDoChamado, trechoDoPedido, vencimentoDispara } from "./gatilhos";
+import { EVENTOS_DOS_GATILHOS, STATUS_DO_CHAMADO_QUE_DISPARA, eventoDoGatilho, lerNovoGatilho, origemDoVencimento, resumoDoGatilho, seloDosGatilhos, tituloDaTarefaDaPessoa, tituloDaTarefaDaSolicitacao, tituloDaTarefaDeVencimento, tituloDaTarefaDoChamado, trechoDoPedido, vencimentoDispara } from "./gatilhos";
 
 describe("gatilhos dos quadros", () => {
   it("o catálogo não repete código nem tipo de origem sem querer", () => {
@@ -66,5 +66,11 @@ describe("gatilhos dos quadros", () => {
     expect(trechoDoPedido("a\n\n  b")).toBe("a b");
     expect(trechoDoPedido("x".repeat(500))).toHaveLength(400);
     expect(eventoDoGatilho("solicitacao.no_setor")?.origemTipo).toBe("ServiceRequest");
+  });
+  // O 4º grupo (02/12/2026): o DP.
+  it("a tarefa do DP leva o que é, a pessoa e a empresa, quando houver", () => {
+    expect(tituloDaTarefaDaPessoa("Rescisão", "Ana Souza", "Padaria")).toBe("Rescisão — Ana Souza · Padaria");
+    expect(tituloDaTarefaDaPessoa("Férias", "Ana Souza", null)).toBe("Férias — Ana Souza");
+    expect(tituloDaTarefaDaPessoa("x".repeat(300), "Ana", null)).toHaveLength(200);
   });
 });

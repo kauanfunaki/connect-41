@@ -57,6 +57,29 @@ export const EVENTOS_DOS_GATILHOS = [
     exemplo: "Ex.: um cliente pediu “Segunda via de guia” pelo portal, num assunto do setor",
     origemTipo: "ServiceRequest",
   },
+  // O 4º grupo (02/12/2026): o DP. Rescisão, férias e afastamento não têm setor
+  // próprio: valem no quadro de quem ligar o gatilho.
+  {
+    codigo: "dp.rescisao",
+    modulo: "DP",
+    rotulo: "Rescisão registrada",
+    exemplo: "Ex.: o desligamento de um colaborador foi lançado",
+    origemTipo: "Termination",
+  },
+  {
+    codigo: "dp.ferias",
+    modulo: "DP",
+    rotulo: "Férias registradas",
+    exemplo: "Ex.: as férias de um colaborador foram programadas",
+    origemTipo: "Vacation",
+  },
+  {
+    codigo: "dp.afastamento",
+    modulo: "DP",
+    rotulo: "Afastamento lançado",
+    exemplo: "Ex.: um atestado ou licença de um colaborador foi lançado",
+    origemTipo: "Absence",
+  },
 ] as const satisfies readonly EventoDoGatilho[];
 
 export type CodigoDoEvento = (typeof EVENTOS_DOS_GATILHOS)[number]["codigo"];
@@ -113,6 +136,12 @@ export function tituloDaTarefaDaSolicitacao(numero: number, assunto: string, emp
 export function trechoDoPedido(texto: string, limite = 400): string {
   const t = texto.replace(/\s+/g, " ").trim();
   return t.length > limite ? `${t.slice(0, limite - 1)}…` : t;
+}
+
+/** "Rescisão — Ana Souza · Padaria": o que é, a pessoa e, quando houver, a empresa; até 200 caracteres. */
+export function tituloDaTarefaDaPessoa(oQue: string, pessoa: string, empresa: string | null): string {
+  const t = `${oQue.trim()} — ${pessoa.trim()}${empresa?.trim() ? ` · ${empresa.trim()}` : ""}`;
+  return t.length > 200 ? `${t.slice(0, 199)}…` : t;
 }
 
 /** Quantas origens uma passada trata por gatilho — o resto fica para a próxima. */
