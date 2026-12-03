@@ -57,6 +57,10 @@ export function rotuloDoBloco(eventos: Pick<EventoDaLinha, "internal">[]): strin
   return `${eventos.length} ${eventos.length === 1 ? "alteração" : "alterações"}${internas ? eventos.length === 1 ? " interna" : " internas" : ""}`;
 }
 
+const corrigiu = (quem: string, campos: unknown) => {
+  const quais = Array.isArray(campos) ? campos.filter((c): c is string => typeof c === "string") : [];
+  return { texto: `${quem} corrigiu o chamado concluído${quais.length ? `: ${quais.join(", ")}` : ""}` };
+};
 const lista = (ids: unknown, nome: (id: string) => string) => Array.isArray(ids) ? ids.filter((v): v is string => typeof v === "string").map(nome).join(", ") : null;
 /**
  * Quem fez e o quê, numa frase: "Ana alterou a situação para Em andamento".
@@ -68,7 +72,9 @@ export function descreverEvento(e: Pick<EventoDaLinha, "type" | "actorId" | "dat
   switch (e.type) {
     case "created": return { texto: `${quem} abriu o chamado${d.semAnalise ? " sem a revisão da IA" : ""}` };
     // A solução ou o motivo do encerramento vêm como detalhe (02/12/2026, funcionalidade-980).
-    case "status": return { texto: d.to === "RESOLVIDO" && typeof d.solucao === "string" ? `${quem} resolveu o chamado` : d.to === "CANCELADO" && typeof d.motivo === "string" ? `${quem} cancelou o chamado` : `${quem} alterou a situação para ${ROTULOS[d.to as Status] ?? "outra situação"}`, ...(typeof d.solucao === "string" && d.solucao ? { detalhe: `Solução: ${d.solucao}` } : typeof d.motivo === "string" && d.motivo ? { detalhe: `Motivo: ${d.motivo}` } : {}) };
+    // Reabrir pela equipe (03/12/2026, FUN-1008): o motivo da lista, ou o texto do "Outro".
+    case "status": if (d.reaberto) return { texto: `${quem} reabriu o chamado${d.estavaFechado ? " fechado" : ""}`, ...(typeof d.motivo === "string" && d.motivo ? { detalhe: `Motivo: ${d.motivo}` } : {}) };
+      return { texto: d.to === "RESOLVIDO" && typeof d.solucao === "string" ? `${quem} resolveu o chamado` : d.to === "CANCELADO" && typeof d.motivo === "string" ? `${quem} cancelou o chamado` : `${quem} alterou a situação para ${ROTULOS[d.to as Status] ?? "outra situação"}`, ...(typeof d.solucao === "string" && d.solucao ? { detalhe: `Solução: ${d.solucao}` } : typeof d.motivo === "string" && d.motivo ? { detalhe: `Motivo: ${d.motivo}` } : {}) };
     case "assignees": {
       if (d.assumiu) return { texto: `${quem} assumiu o chamado` };
       const nomes = lista(d.userIds, nome);
@@ -88,8 +94,9 @@ export function descreverEvento(e: Pick<EventoDaLinha, "type" | "actorId" | "dat
     case "reopen_requested": return { texto: `${quem} pediu a reabertura` };
     case "reopen_decided": return { texto: d.aprovado ? `${quem} aceitou a reabertura` : `${quem} recusou a reabertura` };
     case "sla": return { texto: TEXTO_DO_AVISO[d.tipo as AvisoDoPrazo] ?? "O prazo de atendimento venceu" };
-    case "category": return { texto: d.aoResolver ? `${quem} corrigiu a categoria ao resolver` : `${quem} alterou a categoria` };
-    case "details": return { texto: `${quem} atualizou os dados do chamado` };
+    // A correção do concluído (03/12/2026, MEL-1007) diz o que mudou.
+    case "category": return d.corrigido ? corrigiu(quem, d.campos) : { texto: d.aoResolver ? `${quem} corrigiu a categoria ao resolver` : `${quem} alterou a categoria` };
+    case "details": return d.corrigido ? corrigiu(quem, d.campos) : { texto: `${quem} atualizou os dados do chamado` };
     // A régua (02/12/2026, funcionalidade-980).
     case "lembrete": return { texto: `Lembrete ${d.n === 2 ? "2" : "1"} enviado a quem pediu${typeof d.encerraEm === "string" ? `: encerra em ${d.encerraEm} sem resposta` : ""}` };
     case "fechado": return { texto: `O chamado foi fechado: passaram ${typeof d.dias === "number" ? d.dias : 3} dias úteis da resolução sem resposta` };

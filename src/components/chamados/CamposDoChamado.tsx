@@ -69,8 +69,10 @@ export function CamposDaCategoria({ campos, valores, onChange }: { campos: Categ
  * prioridade e tags lado a lado. O setor solicitante vem antes, a não ser que
  * a tela o mostre só para leitura (`ocultarSetor`, o "Editar dados").
  */
-export function CamposDoChamado({ dados, onChange, categorias, setores, ocultarSetor = false, ocultarCategoria = false, ocultarTitulo = false, ocultarTags = false, abertura = false }: {
+export function CamposDoChamado({ dados, onChange, categorias, setores, ocultarSetor = false, ocultarCategoria = false, ocultarTitulo = false, ocultarTags = false, ocultarPrioridade = false, abertura = false }: {
   dados: DadosDoChamado; onChange: (d: DadosDoChamado) => void; categorias: CategoriaDaTela[]; setores: { code: string; label: string }[]; ocultarSetor?: boolean; ocultarCategoria?: boolean; ocultarTitulo?: boolean; ocultarTags?: boolean;
+  /** A correção do concluído (MEL-1007): a prioridade não muda depois de encerrado. */
+  ocultarPrioridade?: boolean;
   /** Tela de abertura: prioridade ao lado do setor e descrição mais alta. */
   abertura?: boolean;
 }) {
@@ -97,7 +99,7 @@ export function CamposDoChamado({ dados, onChange, categorias, setores, ocultarS
     </></CampoForm>
     {categoria?.formSchema.length ? <CamposDaCategoria campos={categoria.formSchema} valores={dados.requestData} onChange={requestData => mudar({ requestData })} /> : null}
     {!abertura && <div className="grid items-start gap-4 sm:grid-cols-2">
-      <SeletorDePrioridade value={dados.priority} onChange={priority => mudar({ priority })} />
+      {!ocultarPrioridade && <SeletorDePrioridade value={dados.priority} onChange={priority => mudar({ priority })} />}
       {!ocultarTags && <CampoForm label="Tags" htmlFor={`${ids}tags`}>
         <CampoDeTags id={`${ids}tags`} valor={dados.tags} onChange={tags => mudar({ tags })} />
       </CampoForm>}
