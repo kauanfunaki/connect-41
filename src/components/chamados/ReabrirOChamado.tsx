@@ -6,7 +6,8 @@ import { FormFooter } from "@/components/ui/FormFooter";
 import { RadioGroup } from "@/components/ui/RadioGroup";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Textarea } from "@/components/ui/Textarea";
-import { LIMITES_DO_ENCERRAMENTO, MOTIVOS_DA_REABERTURA, type MotivoDaReabertura } from "@/lib/chamados/encerramento";
+import { LIMITES_DO_ENCERRAMENTO } from "@/lib/chamados/encerramento";
+import { MOTIVOS_DA_REABERTURA, type MotivoDaReabertura } from "@/lib/chamados/concluido";
 
 type Props = {
   /** O chamado já foi fechado pela régua (`finalizedAt`): reabre do mesmo jeito. */

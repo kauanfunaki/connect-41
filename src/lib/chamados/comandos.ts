@@ -13,12 +13,13 @@ import { categoriaSchema, dadosSchema, dadosRascunhoSchema, validarFormulario, p
 import { EFEITO_DO_RETORNO, diaDoPrazo, erroDoPrazo, esperaDecisao, fimDoDia, pedidoDeTesteSchema, podeResponderTeste, prorrogacaoDoTesteSchema, retornoDoTesteSchema } from "./teste";
 import { saoPauloParts } from "@/lib/agenda";
 import { anexosDoChamado } from "./armazenamento";
-import { CANCELAR_PELA_JANELA, NAO_RESOLVE_A_CLASSIFICAR, RESOLVER_PELA_JANELA, aberturaParaGravar, camposCorrigidos, cancelarSchema, categoriaEncerra, correcaoDoEncerramentoSchema, operaNoConcluido, reaberturaSchema, resolverSchema, textoDaReabertura } from "./encerramento";
+import { CANCELAR_PELA_JANELA, NAO_RESOLVE_A_CLASSIFICAR, RESOLVER_PELA_JANELA, aberturaParaGravar, cancelarSchema, categoriaEncerra, resolverSchema } from "./encerramento";
 import { prepararCatalogo } from "./catalogo-servidor";
 import { A_CLASSIFICAR, categoriasClassificaveis } from "./catalogo";
 import { somarMinutosUteis, minutosUteisEntre } from "./sla";
 import { abrirCicloSeFaltar, aindaNovo, feriadosDoPrazo, marcarPrimeiraResposta } from "./ciclo";
 import { despacharEventos } from "./notificacoes";
+import { camposCorrigidos, correcaoDoEncerramentoSchema, operaNoConcluido, reaberturaSchema, textoDaReabertura } from "./concluido";
 
 type Tx = Prisma.TransactionClient;
 export const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
