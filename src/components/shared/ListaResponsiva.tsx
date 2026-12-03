@@ -28,6 +28,19 @@ export function TabelaNoDesktop({ children, className = "", padrao = false }: { 
   return <div className={`overflow-x-auto hidden md:block ${casco} ${className}`.trim()}>{children}</div>;
 }
 
+/**
+ * A tabela no padrão do Connect que **não** some no celular (02/12/2026,
+ * melhoria-993): no celular ela rola de lado. Para a lista que não tem o par de
+ * cartões — a grade de número que só faz sentido lado a lado (Contábil Core,
+ * DP 2, conciliação). Com cartões no celular, use o `TabelaNoDesktop padrao`.
+ * A `<table>` precisa ser filha direta: é ela que o `.c41-tabela` pinta.
+ */
+export const CASCO_DA_TABELA = "c41-tabela overflow-x-auto bg-surface border border-border rounded-lg";
+
+export function TabelaPadrao({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`${CASCO_DA_TABELA} ${className}`.trim()}>{children}</div>;
+}
+
 export function Cartao({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`bg-surface border border-border rounded-lg shadow-xs px-3 py-2.5 ${className}`}>{children}</div>;
 }

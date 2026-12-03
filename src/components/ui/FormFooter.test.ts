@@ -67,3 +67,24 @@ describe("FormFooter — botões", () => {
     expect(html({ nota: "Mudanças ainda não salvas." })).toContain("Mudanças ainda não salvas.");
   });
 });
+
+// A ação a mais do rodapé (02/12/2026, melhoria-993, pedido do Contábil Core).
+describe("FormFooter — ação secundária", () => {
+  const rotulos = (h: string) => [...h.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, "").trim());
+
+  it("fica entre o Cancelar e o principal", () => {
+    const h = html({ onCancel: () => {}, submitLabel: "Salvar e continuar", secundaria: { rotulo: "Pular este", onClick: () => {} } });
+    expect(rotulos(h)).toEqual(["Cancelar", "Pular este", "Salvar e continuar"]);
+  });
+
+  it("é botão comum, secundário, e trava enquanto envia", () => {
+    const h = html({ pending: true, secundaria: { rotulo: "Manter como complementar", onClick: () => {} } });
+    const botao = /<button[^>]*>(?:(?!<\/button>)[\s\S])*Manter como complementar/.exec(h)?.[0] ?? "";
+    expect(botao).toContain('type="button"');
+    expect(botao).toContain("disabled");
+  });
+
+  it("sem `secundaria`, só Cancelar e o principal", () => {
+    expect(rotulos(html({ onCancel: () => {} }))).toEqual(["Cancelar", "Salvar"]);
+  });
+});

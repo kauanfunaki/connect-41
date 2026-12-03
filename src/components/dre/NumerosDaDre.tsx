@@ -6,7 +6,7 @@
 // telas irmãs, com a comparação com o mês anterior quando ele tem movimento —
 // sem mês anterior, sem comparação: zero de "não houve" não é base.
 
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { FaixaDeTotais, indiceDoDestaque, type ItemDeTotal } from "@/components/ui/FaixaDeTotais";
 import { MetricCard, type TomDaMetrica } from "@/components/ui/MetricCard";
 import { dicaDaLinha } from "@/lib/dre/dicasDaDre";

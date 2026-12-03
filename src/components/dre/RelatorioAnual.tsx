@@ -6,7 +6,7 @@ import { linhaAoLongoDoAno, type DreAnual } from "@/lib/dre/anual";
 import { rotuloEconomico } from "@/lib/dre/economica";
 import { formatarReaisDeCentavos as moeda } from "@/lib/format";
 import { RotuloDaCategoria, RotuloDaLinha, useLinhasAbertas } from "@/components/dre/LinhaQueAbre";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { Accordion } from "@/components/ui/Accordion";
 import { Cartao } from "@/components/shared/ListaResponsiva";
 import { dicaDaLinha } from "@/lib/dre/dicasDaDre";
