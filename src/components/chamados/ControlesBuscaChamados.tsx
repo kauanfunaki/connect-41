@@ -2,14 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, UserCheck } from "lucide-react";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
+import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
 import { Select } from "@/components/ui/Select";
 import type { EscopoDaBusca } from "@/lib/chamados/acesso";
 
 // A busca escolhe onde procurar (26/10/2026): no chamado, em quem abriu, no
 // setor solicitante ou no responsável. "Atribuídos a mim" mora aqui junto, como
-// um filtro a mais. Cada papel recebe só os escopos dele (`escoposDaBusca`);
+// um filtro a mais — desde 03/12/2026 (MEL-1011, alternativa A) dentro do
+// "Filtros", no modelo do FilterButton, e não mais numa pílula montada à mão.
+// Cada papel recebe só os escopos dele (`escoposDaBusca`);
 // com um só, a escolha nem aparece. A caixa tem no mínimo w-72 (02/12/2026,
 // melhoria-977): no w-52 o "Título, descrição ou CHA-45…" era cortado (cabem
 // ~28 caracteres no w-72, docs/DESIGN-SYSTEM-CAMPOS.md).
@@ -50,6 +52,13 @@ export function ControlesBuscaChamados({ atribuidos, escopos }: { atribuidos: bo
   return <div role="search" className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
     {escopos.length > 1 && <Select compact className="w-full sm:w-40" aria-label="Buscar em" value={em} onChange={e => { const valor = e.target.value as EscopoDaBusca; setEm(valor); ir({ q: q.trim() || null, em: valor === "chamado" ? null : valor }); }}>{escopos.map(e => <option key={e} value={e}>{ESCOPOS[e].rotulo}</option>)}</Select>}
     <CampoDeBusca compact className="min-w-72 flex-1" aria-label="Buscar chamados" placeholder={ESCOPOS[em].dica} value={q} onChange={e => setQ(e.target.value)} />
-    {atribuidos && <button type="button" aria-pressed={meus} onClick={() => ir({ meus: meus ? null : "1" })} className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-helper font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${meus ? "border-brand/40 bg-brand/10 text-brand" : "border-border-strong text-fg-secondary hover:bg-surface-hover hover:text-fg"}`}>{meus ? <Check size={14} aria-hidden /> : <UserCheck size={14} aria-hidden />}Atribuídos a mim</button>}
+    {atribuidos && <FilterButton activeCount={meus ? 1 : 0} width={240}>
+      <FilterButtonSection label="Responsável">
+        <Select compact className="w-full" aria-label="Responsável" value={meus ? "meus" : ""} onChange={e => ir({ meus: e.target.value === "meus" ? "1" : null })}>
+          <option value="">Todos</option>
+          <option value="meus">Atribuídos a mim</option>
+        </Select>
+      </FilterButtonSection>
+    </FilterButton>}
   </div>;
 }

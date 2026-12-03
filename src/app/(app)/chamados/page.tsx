@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { ControlesBuscaChamados } from "@/components/chamados/ControlesBuscaChamados";
 import { CartaoDoChamado } from "@/components/chamados/CartaoDoChamado";
-import { RascunhoDaLista } from "@/components/chamados/RascunhoDaLista";
+import { RascunhosDoCabecalho } from "@/components/chamados/RascunhosDoCabecalho";
+import { Aviso } from "@/components/ui/Aviso";
+import { formatInstantDateTime } from "@/lib/format";
 import { contexto } from "@/lib/chamados/contexto";
 import { podeAbrir, podeGerenciar, podeGerenciarNo, podeVerInterno, escoposDaBusca } from "@/lib/chamados/acesso";
 import { lista, categorias, usuarios, resumoRascunho } from "@/lib/chamados/consultas";
@@ -63,11 +65,11 @@ export default async function ChamadosPage({ searchParams }: { searchParams: Pro
     { id: "teste", texto: "Em Teste", total: dados.counts.teste, Icone: FlaskConical },
   ] : [{ id: "abertos", texto: "Abertos", total: dados.counts.abertos, Icone: Ticket }];
   return <PageContainer>
-    <PageHeader title="Chamados" action={<div className="group flex flex-wrap items-center gap-2"><BotaoFixarTela code="helpdesk" fixada={fixadas.includes("helpdesk")} />{internos && podeGerenciar(c.ctx, c.config) && <IconButton href="/chamados/configuracoes" variant="framed" size="lg" title="Configurar chamados"><Settings size={16} /></IconButton>}{podeAbrir(c.ctx, c.config) && <Button href="/chamados/novo"><Plus size={14} aria-hidden />Novo chamado</Button>}</div>} />
-    {!!dados.drafts.length && <Card className="mb-5 p-4"><h2 className="mb-2 font-semibold text-fg">Seu rascunho</h2><div className="flex flex-wrap gap-2">{dados.drafts.map(d => <RascunhoDaLista key={d.id} id={d.id} titulo={resumoRascunho(d.payload)} />)}</div></Card>}
-    <div className="mb-4 flex flex-wrap items-center gap-3">
-      <Card className="min-w-64 flex-1 p-3"><ControlesBuscaChamados key={`${filtros.q ?? ""}:${filtros.em ?? ""}`} atribuidos={internos} escopos={escoposDaBusca(c.ctx, c.config)} /></Card>
-    </div>
+    {/* O topo na alternativa A (03/12/2026, MEL-1011): o cabeçalho com a engrenagem,
+        "Rascunhos (N)" — só com rascunho, no lugar do cartão "Seu rascunho" — e
+        "Novo chamado"; logo abaixo, as abas; embaixo delas, uma barra só, sem
+        cartão em volta, com o escopo, a busca e o "Filtros". */}
+    <PageHeader title="Chamados" action={<div className="group flex flex-wrap items-center gap-2"><BotaoFixarTela code="helpdesk" fixada={fixadas.includes("helpdesk")} />{internos && podeGerenciar(c.ctx, c.config) && <IconButton href="/chamados/configuracoes" variant="framed" size="lg" title="Configurar chamados"><Settings size={16} /></IconButton>}<RascunhosDoCabecalho rascunhos={dados.drafts.map(d => ({ id: d.id, titulo: resumoRascunho(d.payload), salvoEm: formatInstantDateTime(d.updatedAt) }))} />{podeAbrir(c.ctx, c.config) && <Button href="/chamados/novo"><Plus size={14} aria-hidden />Novo chamado</Button>}</div>} />
     {/* As abas do app (`AbasDeLink`, regra de 30/09: aba troca a tela e tem a
         barra embaixo) no lugar da fileira de pílulas montada aqui (auditoria de
         UX, 30/10/2026). O Histórico entra na mesma fileira, por último. */}
@@ -75,8 +77,12 @@ export default async function ChamadosPage({ searchParams }: { searchParams: Pro
       ...abas.map(item => ({ chave: item.id, rotulo: item.texto, href: url({ aba: item.id, pagina: null }), icone: <item.Icone size={14} aria-hidden />, contagem: item.total })),
       { chave: "historico", rotulo: "Histórico", href: url({ aba: "historico", pagina: null }), icone: <History size={14} aria-hidden />, contagem: dados.counts.historico },
     ]} />
-    {!internos && !!dados.counts.aguardando && <Link href={url({ aba: "abertos", pagina: null })} className="mb-4 flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-ui font-semibold text-warning-fg hover:bg-warning/15"><BellRing size={16} aria-hidden className="shrink-0" />{dados.counts.aguardando === 1 ? "1 chamado aguarda a sua resposta." : `${dados.counts.aguardando} chamados aguardam a sua resposta.`}</Link>}
-    {!internos && !!dados.counts.teste && <Link href={url({ aba: "abertos", pagina: null })} className="mb-4 flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-ui font-semibold text-warning-fg hover:bg-warning/15"><FlaskConical size={16} aria-hidden className="shrink-0" />{dados.counts.teste === 1 ? "1 entrega aguarda o seu teste." : `${dados.counts.teste} entregas aguardam o seu teste.`}</Link>}
+    <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">
+      <ControlesBuscaChamados key={`${filtros.q ?? ""}:${filtros.em ?? ""}`} atribuidos={internos} escopos={escoposDaBusca(c.ctx, c.config)} />
+    </div>
+    {/* Os avisos de quem pede no componente do ui (MEL-1011), com o link na frase. */}
+    {!internos && !!dados.counts.aguardando && <Aviso tom="atencao" icone={<BellRing size={16} />} className="mb-4"><Link href={url({ aba: "abertos", pagina: null })} className="font-semibold hover:underline">{dados.counts.aguardando === 1 ? "1 chamado aguarda a sua resposta." : `${dados.counts.aguardando} chamados aguardam a sua resposta.`}</Link></Aviso>}
+    {!internos && !!dados.counts.teste && <Aviso tom="atencao" icone={<FlaskConical size={16} />} className="mb-4"><Link href={url({ aba: "abertos", pagina: null })} className="font-semibold hover:underline">{dados.counts.teste === 1 ? "1 entrega aguarda o seu teste." : `${dados.counts.teste} entregas aguardam o seu teste.`}</Link></Aviso>}
     <p className="mb-3 text-helper text-fg-secondary tabular-nums">{dados.total === 1 ? "1 chamado" : `${dados.total} chamados`}</p>
     {!dados.rows.length ? <Card><EmptyState icon={<Ticket />} title="Nenhum chamado neste recorte" description={podeAbrir(c.ctx, c.config) ? "Troque a aba ou a busca, ou abra um chamado novo." : "Troque a aba ou a busca."} action={podeAbrir(c.ctx, c.config) ? <Button href="/chamados/novo" variant="secondary"><Plus size={14} aria-hidden />Novo chamado</Button> : undefined} /></Card> : <div className="space-y-3">{dados.rows.map(t => {
       const setor = setores.find(s => s.code === t.requesterSectorCode);
