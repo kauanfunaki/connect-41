@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ gerar: vi.fn() }));
 vi.mock("@/lib/ai", () => ({ gerarEstruturado: m.gerar }));
-import { classificar } from "./classificacao";
+import { classificar, PROMPT_CLASSIFICACAO } from "./classificacao";
 import { categoriaSchema, dadosSchema } from "./regras";
-import { categoriasClassificaveis, caminhoDaCategoria, CATALOGO_DE_CHAMADOS } from "./catalogo";
+import { categoriasClassificaveis, caminhoDaCategoria, CATALOGO_DE_CHAMADOS, DICA_DO_QUE_E_NOVO, DICAS_DAS_CATEGORIAS } from "./catalogo";
 const cat = (id: string, name: string, parentId: string | null = null, active = true) => ({ ...categoriaSchema.parse({ name, parentId, active }), id });
 const cats = [cat("d", "Desenvolvimento"), cat("bug", "Bug | Correção", "d"), cat("i", "Infraestrutura"), cat("senha", "Acesso | Senhas", "i"), cat("s", "Suporte"), cat("treino", "Treinamento", "s"), cat("off", "Desativada", "s", false), cat("pending", "A classificar")];
 const c = { tenantId: "t", userId: "u", ticketId: "chamado" }, dados = dadosSchema.parse({ title: "Esqueci minha senha", description: "Preciso recuperar a senha de acesso ao sistema.", categoryId: "pending", requesterSectorCode: "fiscal" });
@@ -59,5 +59,20 @@ describe("classificação automática", () => {
     expect(CATALOGO_DE_CHAMADOS.Infraestrutura).toContain("Certificado Digital | Assinadores");
     expect(caminhoDaCategoria(cats, "treino")).toBe("Suporte › Treinamento");
     expect(categoriasClassificaveis([cat("pai", "Pai", null, false), cat("filho", "Filho", "pai")])).toEqual([]);
+  });
+  it("separa função nova em sistema existente, robô novo e sistema novo (BUG-1013)", () => {
+    // As três categorias citadas na dica existem no catálogo com esse nome exato.
+    for (const nome of ["Nova Funcionalidade", "Nova Automação", "Nova Plataforma | Sistema Interno"]) {
+      expect(CATALOGO_DE_CHAMADOS.Desenvolvimento).toContain(nome);
+      expect(DICA_DO_QUE_E_NOVO).toContain(`"${nome}"`);
+    }
+    expect(DICA_DO_QUE_E_NOVO).toMatch(/sistema que já existe \(o Connect[^)]*\) vai em "Nova Funcionalidade"/);
+    expect(DICA_DO_QUE_E_NOVO).toMatch(/robô, RPA ou script novo.*vai em "Nova Automação"/);
+    expect(DICA_DO_QUE_E_NOVO).toMatch(/"Nova Plataforma \| Sistema Interno" é só um sistema novo, feito do zero/);
+    expect(DICAS_DAS_CATEGORIAS).toContain(DICA_DO_QUE_E_NOVO);
+    expect(PROMPT_CLASSIFICACAO).toContain(DICA_DO_QUE_E_NOVO);
+    expect(PROMPT_CLASSIFICACAO).toContain("funções novas em sistemas existentes");
+    // Os exemplos do histórico do Hub não passam por cima da dica.
+    expect(PROMPT_CLASSIFICACAO).toContain("as dicas acima valem mais que os exemplos");
   });
 });

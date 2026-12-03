@@ -65,6 +65,9 @@ export const CASOS_DA_TRIAGEM: Record<string, string[]> = {
     "Sugestão: incluir um campo de observação interna na ficha da empresa, que o cliente não veja.",
     "Precisamos de uma tela para registrar as visitas aos clientes, com data, quem foi e o assunto.",
     "Seria possível o Connect avisar no sino quando um cliente enviar documento pelo portal?",
+    // Fronteira com Nova Automação e Nova Plataforma (BUG-1013).
+    "Quero um botão no Connect para exportar a lista de empresas em Excel.",
+    "O Connect podia gerar sozinho o lembrete de vencimento das guias para o cliente.",
   ],
   "Nova Plataforma | Sistema Interno": [
     "Precisamos de um sistema interno para controlar os contratos de honorários e os reajustes anuais.",

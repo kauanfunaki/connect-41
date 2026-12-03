@@ -80,7 +80,7 @@ Devolva:
 - resumo: 1 ou 2 frases claras do que foi pedido, em português, sem nome de pessoa, senha, e-mail, telefone ou documento.
 - solucao: 1 ou 2 frases do que a equipe fez ou respondeu; null se não há resposta da equipe que diga isso.
 - categoryId: a categoria folha da lista que melhor descreve o pedido de fato, olhando também as respostas. Null se não der para saber. Nunca invente.
-  Desenvolvimento: criar ou alterar código, automações, relatórios, dashboards, integrações e plataformas; bugs no código e deploy.
+  Desenvolvimento: criar ou alterar código, funções novas em sistemas existentes, automações, relatórios, dashboards, integrações e plataformas; bugs no código e deploy.
   Infraestrutura: contas e senhas, rede, internet, VPN, e-mail, instalação, hardware e armazenamento.
   Suporte: orientação de uso, treinamento, integração de colaboradores e problemas operacionais em sistemas existentes.
 ${DICAS_DAS_CATEGORIAS.split("\n").map((l) => `  ${l}`).join("\n")}

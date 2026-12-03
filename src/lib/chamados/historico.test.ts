@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { casosParecidos, categoriaDoConnect, ehSituacaoDoCaso, lerHistoricoDoHub, limparSegredos, palavrasDoTexto, PROMPT_DO_HISTORICO, situacaoDepoisDaLeitura, textoDoCaso } from "./historico";
 
+import { DICA_DO_QUE_E_NOVO } from "./catalogo";
 // O histórico de chamados do Hub como casos para a triagem (17/11/2026).
 
 describe("lerHistoricoDoHub", () => {
@@ -113,6 +114,11 @@ describe("casosParecidos (melhoria-766)", () => {
 
   it("a leitura do histórico também sabe das categorias novas", () => {
     expect(PROMPT_DO_HISTORICO).toContain("Certificado Digital | Assinadores");
+  });
+
+  it("a leitura do histórico separa função nova, robô novo e sistema novo (BUG-1013)", () => {
+    expect(PROMPT_DO_HISTORICO).toContain(`  ${DICA_DO_QUE_E_NOVO}`);
+    expect(PROMPT_DO_HISTORICO).toContain("funções novas em sistemas existentes");
   });
 });
 
