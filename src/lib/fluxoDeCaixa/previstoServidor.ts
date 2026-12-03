@@ -13,7 +13,7 @@ import { saldoBancarioDoEscopo } from "@/lib/financeiro/conciliacao/saldoDasCont
 import { sugerirLinha } from "./sugestao";
 import { diaPrevisto } from "@/lib/financeiro/fluxo";
 import type { AtrasadaDaPlanilha, ContaDaPlanilha, EntradaDaPlanilha } from "./planilhaDoPrevisto";
-import { vencimentoDaParcela, type ParcelaDoPedido } from "@/lib/integracoes/omie/pedidos";
+import { titulosDoPedido } from "./pedidosNoPrevisto";
 import { montarCenario, type Cenario, type Premissa } from "./cenario";
 import {
   contasDaCelula,
@@ -45,13 +45,15 @@ export type ConfiguracaoDoFluxo = {
   /** Fase 2: os pedidos de venda do Omie entram, nas etapas escolhidas (códigos). */
   pedidos: boolean;
   etapas: string[];
+  /** FUN-1001 (03/12/2026): os pedidos de compra do Omie entram como pagamento. */
+  compras: boolean;
   cenarioNoPortal: boolean;
 };
 
 export async function configuracaoDoFluxo(tenantId: string, companyId: string): Promise<ConfiguracaoDoFluxo> {
   const c = await getPrisma().cashFlowSettings.findFirst({
     where: { tenantId, companyId },
-    select: { receivableDays: true, payableDays: true, balanceSource: true, salesOrdersEnabled: true, salesOrderStages: true, scenarioVisibleToClient: true },
+    select: { receivableDays: true, payableDays: true, balanceSource: true, salesOrdersEnabled: true, salesOrderStages: true, purchaseOrdersEnabled: true, scenarioVisibleToClient: true },
   });
   return {
     diasReceber: c?.receivableDays ?? 0,
@@ -59,6 +61,7 @@ export async function configuracaoDoFluxo(tenantId: string, companyId: string): 
     origemDoSaldo: origemDoSaldoValida(c?.balanceSource),
     pedidos: c?.salesOrdersEnabled ?? false,
     etapas: (c?.salesOrderStages ?? "").split(",").map((e) => e.trim()).filter(Boolean),
+    compras: c?.purchaseOrdersEnabled ?? false,
     cenarioNoPortal: c?.scenarioVisibleToClient ?? false,
   };
 }
@@ -143,28 +146,52 @@ async function titulosDosPedidos(tenantId: string, companyId: string, c: Configu
     prisma.omieOrderStage.findMany({ where: { tenantId, companyId }, select: { code: true, name: true } }),
   ]);
   const nomeDaEtapa = new Map(etapas.map((e) => [e.code, e.name]));
-  const saida: TituloDoPrevisto[] = [];
-  for (const p of pedidos) {
-    const previsao = p.forecastDate ? saoPauloParts(p.forecastDate).dateKey : null;
-    const parcelas = (Array.isArray(p.installments) ? p.installments : []) as unknown as ParcelaDoPedido[];
-    parcelas.forEach((parcela, i) => {
-      const vencimento = vencimentoDaParcela(previsao, parcela);
-      // Pedido com a data no passado ainda não é título: não é atraso, fica de fora (como na planilha do cliente).
-      if (!vencimento || vencimento < hojeKey || !parcela.centavos) return;
-      saida.push({
-        id: `pedido:${p.id}:${i + 1}`,
-        kind: "RECEBER",
-        centavos: parcela.centavos,
-        vencimentoKey: vencimento,
-        previsaoKey: null,
-        categoryId: null,
+  return pedidos.flatMap((p) =>
+    titulosDoPedido(
+      {
+        id: p.id,
+        number: p.number,
         contraparte: p.customerName,
-        descricao: `Pedido ${p.number}${parcelas.length > 1 ? ` · parcela ${i + 1}/${parcelas.length}` : ""}`,
-        pedido: { etapa: nomeDaEtapa.get(p.stageCode) ?? `Etapa ${p.stageCode}` },
-      });
-    });
-  }
-  return saida;
+        previsaoKey: p.forecastDate ? saoPauloParts(p.forecastDate).dateKey : null,
+        parcelas: p.installments,
+        item: nomeDaEtapa.get(p.stageCode) ?? `Etapa ${p.stageCode}`,
+      },
+      "RECEBER",
+      hojeKey
+    )
+  );
+}
+
+/** O nome do item dos pedidos de compra, dentro da linha deles. */
+export const ITEM_DOS_PEDIDOS_DE_COMPRA = "Pedidos de compra";
+
+/**
+ * As parcelas dos pedidos de compra em aberto (03/12/2026, FUN-1001), como
+ * contas a pagar, com o mesmo tratamento das de venda. Sem escolha de etapa:
+ * a documentação do Omie não diz o que cada etapa de compra quer dizer, e o
+ * filtro do que está em aberto já vai na leitura.
+ */
+async function titulosDosPedidosDeCompra(tenantId: string, companyId: string, c: ConfiguracaoDoFluxo, hojeKey: string): Promise<TituloDoPrevisto[]> {
+  if (!c.compras) return [];
+  const pedidos = await getPrisma().purchaseOrder.findMany({
+    where: { tenantId, companyId },
+    select: { id: true, number: true, supplierName: true, forecastDate: true, installments: true },
+    take: TETO_DE_CONTAS,
+  });
+  return pedidos.flatMap((p) =>
+    titulosDoPedido(
+      {
+        id: p.id,
+        number: p.number,
+        contraparte: p.supplierName,
+        previsaoKey: p.forecastDate ? saoPauloParts(p.forecastDate).dateKey : null,
+        parcelas: p.installments,
+        item: ITEM_DOS_PEDIDOS_DE_COMPRA,
+      },
+      "PAGAR",
+      hojeKey
+    )
+  );
 }
 
 /** "Sem categoria" de cada lado: o nome tem de dizer o lado, porque vira linha no Excel. */
@@ -175,7 +202,7 @@ export async function baseDoPrevisto(tenantId: string, companyId: string, agora:
   const hojeKey = saoPauloParts(agora).dateKey;
   const configuracao = await configuracaoDoFluxo(tenantId, companyId);
 
-  const [linhas, ligacoes, saldoInicial, pedidos] = await Promise.all([
+  const [linhas, ligacoes, saldoInicial, pedidos, compras] = await Promise.all([
     prisma.financeEntry.findMany({
       where: { tenantId, companyId, paidAt: null, status: { not: "CANCELADO" } },
       select: {
@@ -200,6 +227,7 @@ export async function baseDoPrevisto(tenantId: string, companyId: string, agora:
     }),
     saldoInicialDaEmpresa(tenantId, companyId, configuracao.origemDoSaldo),
     titulosDosPedidos(tenantId, companyId, configuracao, hojeKey),
+    titulosDosPedidosDeCompra(tenantId, companyId, configuracao, hojeKey),
   ]);
 
   const titulos: TituloDoPrevisto[] = linhas.map((l) => ({
@@ -213,14 +241,14 @@ export async function baseDoPrevisto(tenantId: string, companyId: string, agora:
     contraparte: l.counterparty.name,
     descricao: [l.documentNumber, l.description].filter(Boolean).join(" · ") || null,
   }));
-  titulos.push(...pedidos);
+  titulos.push(...pedidos, ...compras);
   const nomeDaCategoria = new Map(linhas.filter((l) => l.categoryId).map((l) => [l.categoryId!, l.category?.name ?? ""]));
   const doCliente = new Map(ligacoes.map((l) => [l.categoryId, l.clientCategory]));
 
   // A categoria do cliente, quando há; senão a do Omie, na linha sugerida pelo
   // nome; sem categoria, "outras" do lado da conta.
   const classificar = (t: TituloDoPrevisto): Classificacao => {
-    if (t.pedido) return { linha: "pedidos", item: t.pedido.etapa };
+    if (t.pedido) return { linha: t.kind === "PAGAR" ? "pedidos_compra" : "pedidos", item: t.pedido.etapa };
     if (!t.categoryId) return { linha: t.kind === "RECEBER" ? "outras_entradas" : "outras_saidas", item: SEM_CATEGORIA[t.kind] };
     const c = doCliente.get(t.categoryId);
     if (c) return { linha: c.line, item: c.name };
@@ -293,7 +321,7 @@ export function entradaDaPlanilha(b: BaseDoPrevisto, empresa: string, agora: Dat
   const atrasadas: AtrasadaDaPlanilha[] = [];
   for (const t of b.titulos) {
     if (t.centavos === 0) continue;
-    const tipo = t.pedido ? "Pedido" : t.kind === "RECEBER" ? "A receber" : "A pagar";
+    const tipo = t.pedido ? (t.kind === "PAGAR" ? "Pedido de compra" : "Pedido") : t.kind === "RECEBER" ? "A receber" : "A pagar";
     const { linha } = b.classificar(t);
     let { item } = b.classificar(t);
     const ja = linhaDaCategoria.get(item);
@@ -363,29 +391,39 @@ export async function dadosDoCenario(tenantId: string, companyId: string, agora?
   return { cenario: montarCenario(previsto, premissas), saldoInicial: b.saldoInicial, premissas };
 }
 
-/** O que o cartão "Pedidos de venda e cenário" do Modelo do fluxo mostra. */
+/** O que o cartão "Pedidos do Omie e cenário" do Modelo do fluxo mostra. */
 export type PedidosECenarioDaEmpresa = {
   configuracao: ConfiguracaoDoFluxo;
   etapas: { code: string; name: string; inactive: boolean; pedidos: number }[];
   ultimaLeitura: string | null;
+  /** Os pedidos de compra em aberto lidos na última sincronização (FUN-1001). */
+  compras: { pedidos: number; ultimaLeitura: string | null };
   premissas: Premissa[];
+};
+
+const quando = (d: Date | null | undefined): string | null => {
+  if (!d) return null;
+  const p = saoPauloParts(d);
+  return `${dm(p.dateKey)} ${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`;
 };
 
 export async function pedidosECenarioDaEmpresa(tenantId: string, companyId: string): Promise<PedidosECenarioDaEmpresa> {
   const prisma = getPrisma();
-  const [configuracao, etapas, contagem, ultimo, premissas] = await Promise.all([
+  const [configuracao, etapas, contagem, ultimo, premissas, compras, ultimaCompra] = await Promise.all([
     configuracaoDoFluxo(tenantId, companyId),
     prisma.omieOrderStage.findMany({ where: { tenantId, companyId }, select: { code: true, name: true, inactive: true }, orderBy: { code: "asc" } }),
     prisma.salesOrder.groupBy({ by: ["stageCode"], where: { tenantId, companyId }, _count: { _all: true } }),
     prisma.salesOrder.findFirst({ where: { tenantId, companyId }, select: { fetchedAt: true }, orderBy: { fetchedAt: "desc" } }),
     premissasDaEmpresa(tenantId, companyId),
+    prisma.purchaseOrder.count({ where: { tenantId, companyId } }),
+    prisma.purchaseOrder.findFirst({ where: { tenantId, companyId }, select: { fetchedAt: true }, orderBy: { fetchedAt: "desc" } }),
   ]);
   const porEtapa = new Map(contagem.map((c) => [c.stageCode, c._count._all]));
-  const p = ultimo ? saoPauloParts(ultimo.fetchedAt) : null;
   return {
     configuracao,
     etapas: etapas.map((e) => ({ ...e, pedidos: porEtapa.get(e.code) ?? 0 })),
-    ultimaLeitura: p ? `${dm(p.dateKey)} ${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}` : null,
+    ultimaLeitura: quando(ultimo?.fetchedAt),
+    compras: { pedidos: compras, ultimaLeitura: quando(ultimaCompra?.fetchedAt) },
     premissas,
   };
 }

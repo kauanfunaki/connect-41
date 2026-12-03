@@ -356,7 +356,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         titulo: "Ver o cenário",
         passos: [
           "Clique na aba “Cenário”. Ela mostra o saldo no fim de cada mês, previsto e com as premissas da empresa (custos que ainda não são conta lançada).",
-          "As premissas se cadastram em “Modelo do fluxo”: abra o bloco “Pedidos de venda e cenário”, clique em “Adicionar premissa” e preencha um nome, “Fixo por mês” (em R$) ou “% das vendas”, e o valor. Clique em “Salvar”.",
+          "As premissas se cadastram em “Modelo do fluxo”: abra o bloco “Pedidos do Omie e cenário”, clique em “Adicionar premissa” e preencha um nome, “Fixo por mês” (em R$) ou “% das vendas”, e o valor. Clique em “Salvar”.",
           "No mesmo bloco, marque “O cliente vê a aba Cenário no portal” para o cliente ver também.",
         ],
       },
@@ -373,7 +373,8 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
-      "Para os pedidos de venda do Omie entrarem no Previsto, abra o bloco “Pedidos de venda e cenário” em Modelo do fluxo, marque “Ler os pedidos de venda do Omie desta empresa” e, depois da próxima sincronização, as etapas que contam (por exemplo, “Em produção”). Eles aparecem na linha “Pedidos a faturar”.",
+      "Para os pedidos de venda do Omie entrarem no Previsto, abra o bloco “Pedidos do Omie e cenário” em Modelo do fluxo, marque “Ler os pedidos de venda do Omie desta empresa” e, depois da próxima sincronização, as etapas que contam (por exemplo, “Em produção”). Eles aparecem na linha “Pedidos a faturar”.",
+      "Para os pedidos de compra do Omie ainda não recebidos entrarem como saída, marque, no mesmo bloco, “Ler os pedidos de compra do Omie desta empresa”. Depois da próxima sincronização eles aparecem na linha “Pedidos de compra em aberto”, pelo vencimento das parcelas. O Connect só lê o Omie: não cria nem altera pedido lá.",
       "No Previsto, cada conta entra na previsão (senão no vencimento) mais os dias da data de caixa, passada para o próximo dia útil. O que já venceu e não foi pago fica fora da grade, num aviso logo abaixo dela.",
       "As categorias do cliente valem só para a empresa: o plano de contas e as outras empresas não mudam. Categoria do Omie sem categoria do cliente fica na linha sugerida pelo nome.",
       "A planilha do de-para tem a categoria no Omie (nome ou código), a categoria do cliente e, se quiser, a linha do fluxo. A planilha que liga só a categoria do cliente à linha, sem a coluna do Omie, também serve.",
@@ -1360,6 +1361,30 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Cliente com faturamento bloqueado no Omie fica fora da lista de tomadores. A lista traz os primeiros 1.000 clientes; se não achar, use “Não está na lista? Buscar no Omie”, embaixo do campo.",
       "Quem é do setor emite NFS-e; cancelar fica com o administrador do setor. A Diretoria e outros setores só acompanham o que foi pedido.",
       "A conta do Omie de cada empresa (App Key e App Secret) é cadastrada em Integrações, por quem administra o escritório.",
+    ],
+  },
+
+  // ─── Estoque do Omie (03/12/2026, FUN-1001) ───────────────────────────────
+  {
+    chave: "bpo_estoque_omie",
+    titulo: "Estoque do Omie",
+    caminhos: ["/estoque-do-omie"],
+    resumo:
+      "Consulta a posição de estoque da empresa no Omie: saldo, reservado, físico, estoque mínimo e custo médio de cada produto. É só leitura: o Connect não grava o estoque nem altera nada no Omie.",
+    secoes: [
+      {
+        titulo: "Consultar o estoque",
+        passos: [
+          "Em “Trabalhando em”, no topo, escolha a empresa. A empresa precisa ter a conta do Omie ligada em Integrações.",
+          "A lista mostra a posição de hoje, lida no Omie quando a tela abre. Produto abaixo do estoque mínimo aparece com o selo “Abaixo do mínimo”.",
+          "Use a busca da barra para achar um produto pelo código ou por parte da descrição.",
+          "Para trazer a posição mais recente, clique em “Ler de novo”. O Omie só repete a mesma consulta depois de um minuto.",
+        ],
+      },
+    ],
+    dicas: [
+      "A leitura fica guardada por 10 minutos: abrir a tela de novo nesse tempo não chama o Omie.",
+      "Compras, recebimento de nota e ajuste de estoque continuam no Omie.",
     ],
   },
 

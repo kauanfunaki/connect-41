@@ -229,6 +229,11 @@ export type PedidosECenario = {
   pedidos: boolean;
   /** Códigos das etapas do Omie cujos pedidos entram no previsto. */
   etapas: string[];
+  /**
+   * Os pedidos de compra do Omie (03/12/2026, FUN-1001). Opcional: quem não
+   * manda deixa como está gravado.
+   */
+  compras?: boolean;
   cenarioNoPortal: boolean;
   premissas: { nome: string; tipo: string; valor: number }[];
 };
@@ -251,6 +256,7 @@ export async function salvarPedidosECenario(companyId: string, dados: PedidosECe
   const ajustes = {
     salesOrdersEnabled: Boolean(dados.pedidos),
     salesOrderStages: etapas.length ? etapas.join(",") : null,
+    ...(dados.compras === undefined ? {} : { purchaseOrdersEnabled: Boolean(dados.compras) }),
     scenarioVisibleToClient: Boolean(dados.cenarioNoPortal),
   };
   await c.prisma.$transaction(async (tx) => {
@@ -270,6 +276,7 @@ export async function salvarPedidosECenario(companyId: string, dados: PedidosECe
   await auditar(c, companyId, "fluxo.pedidos_e_cenario", {
     pedidos: ajustes.salesOrdersEnabled ? "sim" : "não",
     etapas: ajustes.salesOrderStages,
+    ...(ajustes.purchaseOrdersEnabled === undefined ? {} : { compras: ajustes.purchaseOrdersEnabled ? "sim" : "não" }),
     cenarioNoPortal: ajustes.scenarioVisibleToClient ? "sim" : "não",
     premissas: premissas.map((p) => `${p.nome} (${p.tipo === "fixo" ? `R$ ${p.valor}/mês` : `${p.valor}%`})`).join("; ").slice(0, 500),
   });

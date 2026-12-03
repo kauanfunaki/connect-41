@@ -68,7 +68,7 @@ export function CenarioDoFluxo({ dados, noPortal = false }: { dados: DadosDoCena
           description={
             noPortal
               ? "A equipe da 41 ainda não cadastrou as premissas do seu cenário."
-              : "Cadastre as premissas (custo fixo por mês ou % das vendas) em Modelo do fluxo › Pedidos de venda e cenário."
+              : "Cadastre as premissas (custo fixo por mês ou % das vendas) em Modelo do fluxo › Pedidos do Omie e cenário."
           }
         />
       </Card>

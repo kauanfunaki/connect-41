@@ -15,6 +15,7 @@ type DataDeCaixa = {
   balanceSource?: string | null;
   salesOrdersEnabled?: boolean;
   salesOrderStages?: string | null;
+  purchaseOrdersEnabled?: boolean;
   scenarioVisibleToClient?: boolean;
 };
 
@@ -319,6 +320,15 @@ describe("pedidos e cenário", () => {
     await salvarPedidosECenario("e1", { pedidos: false, etapas: [], cenarioNoPortal: false, premissas: [] });
     expect(estado.premissas).toEqual([]);
     expect(estado.auditoria.at(-1)?.action).toBe("fluxo.pedidos_e_cenario");
+  });
+
+  it("liga e desliga os pedidos de compra; sem o campo, deixa como está (FUN-1001)", async () => {
+    await salvarPedidosECenario("e1", { pedidos: false, etapas: [], compras: true, cenarioNoPortal: false, premissas: [] });
+    expect(estado.datas[0]).toMatchObject({ companyId: "e1", purchaseOrdersEnabled: true });
+    await salvarPedidosECenario("e1", { pedidos: true, etapas: ["20"], cenarioNoPortal: false, premissas: [] });
+    expect(estado.datas[0]).toMatchObject({ salesOrdersEnabled: true, purchaseOrdersEnabled: true });
+    await salvarPedidosECenario("e1", { pedidos: true, etapas: ["20"], compras: false, cenarioNoPortal: false, premissas: [] });
+    expect(estado.datas[0]).toMatchObject({ purchaseOrdersEnabled: false });
   });
 
   it("recusa premissa sem nome ou acima de 100% e não grava nada", async () => {

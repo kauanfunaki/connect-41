@@ -73,6 +73,8 @@ import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import { chamarOmie } from "./cliente";
 import { saldoAtualDoExtrato } from "./extrato";
 import { lerEtapas, lerPedido, type PedidoDoOmie } from "./pedidos";
+import { FILTRO_DOS_PEDIDOS_DE_COMPRA, lerPaginaDePedidosDeCompra, lerPedidoDeCompra, type PedidoDeCompraDoOmie } from "./pedidosDeCompra";
+import { ehPaginaVazia } from "./emissao";
 import { instanciaDaEmpresa, PREFIXO_DO_FINANCEIRO, instanciaDoFinanceiro } from "./contas";
 import {
   centrosDosDepartamentos,
@@ -554,6 +556,61 @@ export async function sincronizarFinanceiroDaEmpresa(
       } catch (err) {
         console.error("[omie/pedidos]", companyId, err instanceof Error ? err.message : err);
         somar("pedidos_com_erro");
+      }
+    }
+
+    // ─── pedidos de compra (03/12/2026, FUN-1001) ───────────────────────────
+    // O espelho dos de venda, do lado da saída: só para a empresa que ligou os
+    // pedidos de compra no Modelo do fluxo. Só leitura no Omie. Os em aberto
+    // (pendentes e faturados pelo fornecedor, ainda não recebidos — filtro em
+    // `pedidosDeCompra.ts`) regravam a lista da empresa. "Não existem
+    // registros" é lista vazia, e esvazia a lista daqui. Uma falha aqui não
+    // derruba a leitura dos títulos.
+    const comCompras = await prisma.cashFlowSettings.findFirst({ where: { tenantId, companyId, purchaseOrdersEnabled: true }, select: { id: true } });
+    if (opcoes.gravar && comCompras) {
+      try {
+        const compras: PedidoDeCompraDoOmie[] = [];
+        for (let pagina = 1; pagina <= MAXIMO_DE_PAGINAS_DE_PEDIDOS; pagina++) {
+          let corpo: unknown;
+          try {
+            corpo = await chamarOmie(cred, "produtos/pedidocompra", "PesquisarPedCompra", { nPagina: pagina, nRegsPorPagina: 100, ...FILTRO_DOS_PEDIDOS_DE_COMPRA });
+          } catch (err) {
+            if (ehPaginaVazia(err)) break;
+            throw err;
+          }
+          const lida = lerPaginaDePedidosDeCompra(corpo);
+          for (const item of lida.itens) {
+            const p = lerPedidoDeCompra(item);
+            if (p) compras.push(p);
+          }
+          if (pagina >= lida.totalDePaginas) break;
+        }
+        const abertas = compras.filter((p) => p.aberto);
+        const agora = new Date();
+        await prisma.$transaction(async (tx) => {
+          await tx.purchaseOrder.deleteMany({ where: { tenantId, companyId } });
+          if (abertas.length) {
+            await tx.purchaseOrder.createMany({
+              data: abertas.map((p) => ({
+                tenantId,
+                companyId,
+                omieOrderId: p.omieOrderId,
+                number: p.number,
+                stageCode: p.stageCode,
+                supplierName: (p.supplierCode ? doOmieContrapartes.get(p.supplierCode)?.nome : null)?.slice(0, 180) ?? `Fornecedor ${p.supplierCode ?? "sem código"} do Omie`,
+                forecastDate: p.forecastKey ? new Date(`${p.forecastKey}T12:00:00Z`) : null,
+                totalAmount: (p.totalCentavos / 100).toFixed(2),
+                installments: p.installments,
+                fetchedAt: agora,
+              })),
+              skipDuplicates: true,
+            });
+          }
+        });
+        somar("pedidos_de_compra_abertos", abertas.length);
+      } catch (err) {
+        console.error("[omie/pedidos-de-compra]", companyId, err instanceof Error ? err.message : err);
+        somar("pedidos_de_compra_com_erro");
       }
     }
 

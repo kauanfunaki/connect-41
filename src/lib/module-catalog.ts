@@ -1001,6 +1001,18 @@ export const MODULE_CATALOG: ModuleDef[] = [
     group: "Documentos",
   },
   {
+    // Fase 4 do plano do BPO (03/12/2026, FUN-1001): para o cliente que opera
+    // no Omie, o Connect só LÊ a posição de estoque — o BPO não vira ERP agora.
+    // Desligado por padrão: liga o escritório que tem cliente com estoque no Omie.
+    code: "bpo_estoque_omie",
+    label: "Estoque do Omie",
+    sectorCode: "bpo",
+    description: "Consulta da posição de estoque no Omie da empresa: saldo, reservado, físico, mínimo e custo médio, lida na hora e sem gravar nada",
+    defaultEnabled: false,
+    icon: "Package",
+    group: "Relatórios",
+  },
+  {
     code: "dre_economica", telaMae: "bpo_dre",
     label: "DRE econômica",
     sectorCode: "bpo",
@@ -1158,6 +1170,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   bpo_comunicacao:         "/comunicacao",
   bpo_cobranca:            "/cobranca",
   bpo_emitir_nfse:         "/emitir-nfse",
+  bpo_estoque_omie:        "/estoque-do-omie",
   bpo_painel_carteira:     "/carteira-bpo",
   dre_economica:           "/dre/economica",
   dre_analises:            "/dre/analises",

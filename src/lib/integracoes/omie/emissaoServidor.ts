@@ -77,7 +77,8 @@ type ContaDaEmpresa = {
   empresa: { id: string; nome: string; razaoSocial: string; cnpj: string | null; documento: string | null };
 };
 
-async function contaDaEmpresa(tenantId: string, companyId: string): Promise<{ ok: true; conta: ContaDaEmpresa } | { ok: false; erro: string }> {
+/** A conta do Omie da empresa, pronta para chamar — usada também pela consulta de estoque (FUN-1001). */
+export async function contaDaEmpresa(tenantId: string, companyId: string): Promise<{ ok: true; conta: ContaDaEmpresa } | { ok: false; erro: string }> {
   const prisma = getPrisma();
   const [conexao, empresa] = await Promise.all([
     prisma.tenantIntegration.findUnique({
