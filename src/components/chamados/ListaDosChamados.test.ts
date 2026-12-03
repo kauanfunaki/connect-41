@@ -1,0 +1,66 @@
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => {}, refresh: () => {}, push: () => {} }), useSearchParams: () => new URLSearchParams(globalThis.__busca ?? "") }));
+vi.mock("@/app/(app)/chamados/actions", () => ({ descartar: async () => ({ ok: true }), mudar: async () => ({ ok: true }) }));
+declare global { var __busca: string | undefined; }
+
+import { CartaoDoChamado } from "./CartaoDoChamado";
+import { ControlesBuscaChamados } from "./ControlesBuscaChamados";
+import { RascunhosDoCabecalho } from "./RascunhosDoCabecalho";
+
+beforeAll(() => vi.stubGlobal("React", React));
+afterAll(() => vi.unstubAllGlobals());
+
+const agora = new Date("2026-12-03T15:00:00.000Z");
+const atividade = (id: string, texto: string, hora: string) => ({ id, texto, quando: new Date(`2026-12-03T${hora}:00.000Z`) });
+const cartao = (atividades: ReturnType<typeof atividade>[]) => renderToStaticMarkup(React.createElement(CartaoDoChamado, {
+  id: "t1", numero: 45, titulo: "Impressora do fiscal", status: "EM_ANDAMENTO", prioridade: "MEDIA", version: 0, criadoEm: agora,
+  categoria: "Infraestrutura › Hardware", corCategoria: "#336699", setor: { rotulo: "Fiscal", cor: "#996633" }, responsaveis: [],
+  atividades, ultimaAtividade: atividades[0]?.quando ?? agora, suaVez: false, agora,
+}));
+
+describe("CartaoDoChamado — situação e último acontecimento (MEL-1010)", () => {
+  it("o painel mostra só o último acontecimento; os outros ficam na faixa fechada", () => {
+    const h = cartao([atividade("e3", "Suporte comentou", "14:00"), atividade("e2", "Suporte assumiu o chamado", "13:00"), atividade("e1", "Requerente abriu o chamado", "12:00")]);
+    expect(h).toContain("Suporte comentou");
+    expect(h).toContain("Ver atividade (2)");
+    expect(h).toContain('aria-expanded="false"');
+    // A faixa existe, escondida até abrir.
+    expect(h).toMatch(/<div id="[^"]+" hidden=""[^>]*md:col-span-2/);
+    expect(h.indexOf("Suporte assumiu o chamado")).toBeGreaterThan(h.indexOf("Ver atividade (2)"));
+  });
+  it("com um acontecimento só, não há o que abrir", () => {
+    const h = cartao([atividade("e1", "Requerente abriu o chamado", "12:00")]);
+    expect(h).toContain("Requerente abriu o chamado");
+    expect(h).not.toContain("Ver atividade");
+  });
+  it("sem acontecimento, diz isso", () => {
+    expect(cartao([])).toContain("Nenhuma atividade registrada.");
+  });
+});
+
+describe("Topo da lista (MEL-1011)", () => {
+  it("“Atribuídos a mim” mora no Filtros, e não numa pílula", () => {
+    globalThis.__busca = "";
+    const h = renderToStaticMarkup(React.createElement(ControlesBuscaChamados, { atribuidos: true, escopos: ["chamado", "responsavel"] }));
+    expect(h).toContain("Filtros");
+    expect(h).not.toContain("aria-pressed");
+    expect(h).toContain('aria-label="Buscar chamados"');
+  });
+  it("com “Atribuídos a mim” ligado, o Filtros mostra a contagem", () => {
+    globalThis.__busca = "meus=1";
+    expect(renderToStaticMarkup(React.createElement(ControlesBuscaChamados, { atribuidos: true, escopos: ["chamado"] }))).toContain("Filtros, 1 ligado");
+  });
+  it("quem só pede não tem Filtros vazio", () => {
+    globalThis.__busca = "";
+    expect(renderToStaticMarkup(React.createElement(ControlesBuscaChamados, { atribuidos: false, escopos: ["chamado"] }))).not.toContain("Filtros");
+  });
+  it("“Rascunhos (N)” só aparece com rascunho", () => {
+    expect(renderToStaticMarkup(React.createElement(RascunhosDoCabecalho, { rascunhos: [] }))).toBe("");
+    const h = renderToStaticMarkup(React.createElement(RascunhosDoCabecalho, { rascunhos: [{ id: "r1", titulo: "Acesso ao sistema", salvoEm: "03/12/2026 10:00" }, { id: "r2", titulo: "Novo chamado", salvoEm: "02/12/2026 09:00" }] }));
+    expect(h).toContain("Rascunhos (2)");
+    expect(h).toContain('aria-expanded="false"');
+  });
+});
