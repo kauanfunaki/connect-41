@@ -497,7 +497,7 @@ export const FORMULAS: readonly Formula[] = [
     tema: "MENSAL",
     nome: "DSR sobre variáveis",
     conta: "(Horas extras + adicional noturno) ÷ dias úteis do mês × domingos e feriados do mês.",
-    detalhe: "Dias úteis e de descanso vêm do calendário do mês, com os feriados nacionais. Comissões e outras rubricas livres não geram DSR automático.",
+    detalhe: "Dias úteis e de descanso vêm do calendário do mês, com os feriados nacionais e os feriados estaduais e municipais cadastrados para a localidade da empresa. Comissões e outras rubricas livres não geram DSR automático.",
     baseLegal: "Lei 605/1949; Súmula 172 do TST",
     papeis: ["DSR"],
     funcao: "calcularMes · diasDoMes (mensal.ts, calendario.ts)",
