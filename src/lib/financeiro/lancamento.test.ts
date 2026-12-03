@@ -81,6 +81,15 @@ describe("podeLancar", () => {
     expect(podeLancar(doc({ valor: "  " }))).toMatchObject({ motivo: "sem_valor" });
   });
 
+  // FUN-1019 (03/12/2026): a conta da nota de entrada nasce no Omie; lançar aqui deixava duas.
+  it("recusa a nota a pagar de empresa lida do Omie; a receber segue", () => {
+    expect(podeLancar(doc({ direcao: "PAGAR", empresaLidaDoOmie: true }))).toMatchObject({ pode: false, motivo: "pagar_vem_do_omie" });
+    expect(podeLancar(doc({ direcao: "RECEBER", empresaLidaDoOmie: true }))).toEqual({ pode: true, kind: "RECEBER" });
+    expect(podeLancar(doc({ direcao: "PAGAR", empresaLidaDoOmie: false }))).toEqual({ pode: true, kind: "PAGAR" });
+    // Já lançada antes da trava: continua dizendo "já lançado", e o estorno segue possível.
+    expect(podeLancar(doc({ direcao: "PAGAR", empresaLidaDoOmie: true, jaTemLancamento: true }))).toMatchObject({ motivo: "ja_lancado" });
+  });
+
   // Quem ignorou pode mudar de ideia, e lançar É a mudança de destino.
   it("documento ignorado ainda pode ser lançado", () => {
     expect(podeLancar(doc({ destino: "IGNORADO" }))).toMatchObject({ pode: true });

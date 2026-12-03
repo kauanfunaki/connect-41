@@ -31,6 +31,7 @@ const m = vi.hoisted(() => {
     statusInicial: vi.fn(() => "NAO_REQUER"),
     cancelarContasDosImpostos: vi.fn(),
     aplicarRetencoes: vi.fn(),
+    empresaLidaDoOmie: vi.fn(async () => false),
   };
 });
 
@@ -55,6 +56,7 @@ vi.mock("@/lib/financeiro/aprovacao/servidor", () => ({
   avisarAprovadores: m.avisarAprovadores,
 }));
 vi.mock("@/lib/financeiro/centroDeCustoServidor", () => ({ centroNaCriacao: async () => ({ ok: true, centroId: null }) }));
+vi.mock("@/lib/integracoes/omie/viradaServidor", () => ({ empresaLidaDoOmie: m.empresaLidaDoOmie }));
 
 import { lancarDocumento, estornarLancamento } from "./lancar";
 import { travasDaEdicao } from "@/lib/financeiro/edicao";
@@ -102,6 +104,33 @@ beforeEach(() => {
   m.db.financeCategory.findFirst.mockResolvedValue({ id: "compras" });
   m.tx.financeEntry.create.mockResolvedValue({ id: "e1", amount: dec("333.34") });
   m.statusInicial.mockReturnValue("NAO_REQUER");
+  m.empresaLidaDoOmie.mockResolvedValue(false);
+});
+
+// FUN-1019 (03/12/2026): na empresa com o financeiro lido do Omie, a conta da
+// nota de entrada nasce lá e a leitura a traz; lançar aqui deixava duas.
+describe("lancarDocumento — nota de entrada em empresa lida do Omie", () => {
+  it("recusa a nota de compra e não grava nada", async () => {
+    m.obterDocumento.mockResolvedValue(nota());
+    m.empresaLidaDoOmie.mockResolvedValue(true);
+    const r = await lancarDocumento("doc1", { categoriaId: "compras", vencimento: "2026-10-01" });
+    expect(r).toEqual({ error: expect.stringContaining("financeiro lido do Omie") });
+    expect(m.empresaLidaDoOmie).toHaveBeenCalledWith("t1", "c1");
+    expect(m.tx.financeEntry.create).not.toHaveBeenCalled();
+    expect(m.tx.fiscalDocument.update).not.toHaveBeenCalled();
+  });
+
+  it("a nota de venda (a receber) nem pergunta, e segue como antes", async () => {
+    // A mesma nota com as pontas trocadas: a empresa emite, a outra parte compra.
+    const compra = nota();
+    m.obterDocumento.mockResolvedValue(
+      nota({ issuerName: compra.recipientName, issuerDocument: compra.recipientDocument, recipientName: compra.issuerName, recipientDocument: compra.issuerDocument })
+    );
+    m.empresaLidaDoOmie.mockResolvedValue(true);
+    const r = await lancarDocumento("doc1", { vencimento: "2026-10-01" });
+    expect(r).toMatchObject({ ok: true });
+    expect(m.empresaLidaDoOmie).not.toHaveBeenCalled();
+  });
 });
 
 describe("lancarDocumento — duplicatas da nota", () => {

@@ -24,6 +24,7 @@ import { categoriaDaEmpresa } from "@/lib/financeiro/planoDeContas";
 import { planoDaNota } from "@/lib/financeiro/parcelasDaNota";
 import { instanteDaData } from "@/lib/financeiro/periodo";
 import { decimalDeCentavos } from "@/lib/financeiro/manual";
+import { empresaLidaDoOmie } from "@/lib/integracoes/omie/viradaServidor";
 import { randomUUID } from "crypto";
 
 // `SECTOR` é a chave do dado (onde o módulo nasce) e o padrão do gate; o
@@ -128,6 +129,8 @@ export async function lancarDocumento(
     jaTemLancamento: doc.financeEntries.length > 0,
     valor: doc.amount === null ? null : String(doc.amount),
     direcao,
+    // Nota de entrada em empresa lida do Omie: a conta nasce lá (FUN-1019, 03/12/2026).
+    empresaLidaDoOmie: direcao === "PAGAR" && (await empresaLidaDoOmie(ctx.tenantId, doc.companyId)),
   });
   if (!veredito.pode) return { error: veredito.explicacao };
   if (categoriaObrigatoria(veredito.kind) && !categoriaId) {
