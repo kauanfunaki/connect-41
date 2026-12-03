@@ -1,0 +1,107 @@
+# Design system do Connect — por onde começar
+
+Índice do padrão visual do Connect e o procedimento para mantê-lo. Escrito em
+03/12/2026, depois da Fase 8 dos Ajustes Gerais (varredura de padrão).
+
+**A regra de ouro: o código manda.** O padrão é o que está nos componentes de
+`src/components/ui` e `src/components/shared` e nos tokens de
+`src/app/globals.css`. Os documentos abaixo explicam as decisões. O design
+system no Claude espelha o código, não o contrário. Tela nova usa o componente
+e não redesenha a peça.
+
+## 1. Onde está o padrão
+
+### Tokens (`src/app/globals.css`)
+
+| O quê | Tokens | Observação |
+|---|---|---|
+| Texto | `text-micro` … `text-display` (`text-ui`, `text-body`, `text-label`, `text-input`, `text-section`, `text-title`, `text-metric`…) | Use o papel, nunca `text-[13px]` nem `text-sm` solto. Escala da Etapa 1 do plano de correção. |
+| Cor | `--color-fg`, `-fg-secondary`, `-fg-muted`, `-surface`, `-border`, `-success`, `-warning`, `-danger` (com `-bg`, `-fg`, `-solid`) | Cor funcional sempre por token, e nunca como a única informação. |
+| Cor do setor | `--c41-setor` | Posta pelo `AppShell`; fora de setor e no portal é o azul 41. |
+| Raio | `--radius-sm` (6px), `-md` (10px), `-lg` (16px) | |
+| Sombra | `--c41-shadow-xs`, `-sm`, `-md`, `-lg` | Cartão e tabela usam `xs`; painel usa `lg`. |
+
+Identidade: Perímetro polido (decisão de 30/09) — azul 41, IBM Plex e Space
+Grotesk, logo e cores de setor. Sem identidade nova.
+
+### Componentes
+
+- **`src/components/ui/`** — as peças: `Button`, `IconButton`, `Card`,
+  `PageHeader`, `CampoForm`, `Input`, `Select`, `Textarea`, `CampoData`,
+  `CampoDeBusca`, `FormFooter`, `FormSection`, `Modal`, `SlideOver`,
+  `PainelFlutuante`, `Tabs`, `AbasDeLink`, `FilterButton`, `SegmentedControl`,
+  `EmptyState`, `Badge`, `Selo`, `Toast`, `ConfirmDialog`, `BlocoRecolhivel`,
+  `FaixaDeTotais`, `MetricCard`, `BotaoDaDica`, `MenuDeMaisAcoes`, `Stepper`,
+  `EtapasNumeradas` e as demais da pasta.
+- **`src/components/shared/`** — o que monta tela: `PageContainer`,
+  `CascoDaTabela`, `ListaResponsiva` (com `TabelaPadrao`), `FiltrosDaTela`,
+  `FiltroDeColunas`, `Pagination`, `BulkActionBar`, `AcoesDeLinha`,
+  `JanelaDeCadastro`, `ListPageSkeleton`, `Breadcrumb`, `BotaoDeExportar`.
+- **`src/components/shell/`** — o casco do app (`AppShell`, `NavLink`,
+  `GlobalSearch`, `NotificationBell`). Mexer aqui muda todas as telas.
+
+### Regras escritas
+
+| Documento | Cobre |
+|---|---|
+| [PLANO-CORRECAO-DESIGN.md](./PLANO-CORRECAO-DESIGN.md) | A base: escala tipográfica, raio, acessibilidade, `PageHeader`, `Button`, `Card`, estados de tela, regras de abas, filtros e tabelas (30/09), polimento do Perímetro, menos texto e contagem na barra (02/12). |
+| [DESIGN-SYSTEM-CAMPOS.md](./DESIGN-SYSTEM-CAMPOS.md) | Tamanho do texto no campo e no rótulo; caixa de busca. |
+| [DESIGN-SYSTEM-FORMULARIOS.md](./DESIGN-SYSTEM-FORMULARIOS.md) | Rodapé de formulário (`FormFooter`), "Todos os setores", telas de configuração, peças comuns de 02/12. |
+| [DESIGN-SYSTEM-ABAS-E-FILTROS.md](./DESIGN-SYSTEM-ABAS-E-FILTROS.md) | Aba desabilitada com dica; filtro com valor padrão. |
+| [CRITERIO-CRIACAO-INLINE-VS-NOVO.md](./CRITERIO-CRIACAO-INLINE-VS-NOVO.md) | Criar e editar em janela ou painel ao lado, não em página `/novo`. |
+| [TELA-EM-VARIOS-SETORES.md](./TELA-EM-VARIOS-SETORES.md) | Uma tela usada por mais de um setor. |
+| [AUDITORIA-UX-UI-2026-10-30.md](./AUDITORIA-UX-UI-2026-10-30.md) | Última auditoria do app inteiro, com o que ficou pendente. |
+
+Decisões que valem em todo lugar e ainda não têm documento próprio:
+
+- Bloco recolhível começa **fechado**, com o resumo na linha.
+- Painel ou popover novo parte do painel do `FilterButton`: rótulo em caixa
+  alta e um seletor por filtro.
+- Densidade de computador: barras de 32/36px; alvo de 44px só onde há toque
+  (portal, APK, carreiras).
+- Campo que a tela pede aparece sempre, mesmo sem dado: desabilitado e com o
+  caminho para habilitar.
+
+## 2. As 5 diretrizes de UX/UI
+
+Toda tela, componente ou fluxo novo cumpre:
+
+1. **Consistência visual** — papéis de texto, espaçamento na escala, estados
+   Default/Hover/Focus/Active/Disabled, cor por token e nunca só por cor,
+   contraste AA.
+2. **Ergonomia** — poucas ações primárias por tela, alvo de clique adequado,
+   retorno imediato (carregando, aviso, botão travado no envio).
+3. **Acessibilidade** — teclado com foco visível, HTML semântico, `aria` nas
+   peças feitas à mão.
+4. **Responsividade** — flex/grid, texto longo com corte e dica, estado vazio.
+5. **Entrega** — o PR termina com a lista das decisões de UX/UI.
+
+Onde uma diretriz genérica briga com uma decisão já tomada aqui (densidade,
+tabela centralizada, caixa alta no painel de filtros), a decisão do projeto
+vence.
+
+## 3. Como o padrão muda
+
+1. **Decidir.** Mudança de padrão (não um ajuste de uma tela só) começa por
+   uma página de alternativas: a tela de hoje e as opções desenhadas no visual
+   real, com a recomendada marcada. A escolha fica registrada.
+2. **Codar o padrão.** No mesmo PR: o componente em `ui/` ou `shared/` (ou o
+   token em `globals.css`) **e** a regra escrita num `DESIGN-SYSTEM-*.md` (ou
+   numa seção nova do plano de correção), com data e o item do Controle
+   interno. Componente sem regra escrita e regra sem componente não entram.
+3. **Atualizar este índice** quando nascer documento, token ou peça nova.
+4. **Sincronizar o design system no Claude.** Depois do merge, quem mergeou
+   roda `/design-sync` no Claude Code para o projeto **"connect-41 design
+   system"**, que atualiza só os componentes que mudaram. É o que os
+   protótipos e desenhos feitos no Claude usam como base.
+5. **Varrer as telas antigas** quando a regra nova pedir, em PRs por área,
+   como na Fase 8.
+
+## 4. Antes de abrir um PR com tela
+
+- A tela usa os componentes daqui, sem botão, campo, rodapé, aba ou tabela
+  montados à mão.
+- Texto pelos papéis (`text-*`), cor pelos tokens, raio e sombra pela escala.
+- Estado vazio, carregando e erro existem.
+- Funciona no celular (tabela rola de lado, nada vaza da tela).
+- A descrição do PR lista as decisões de UX/UI.
