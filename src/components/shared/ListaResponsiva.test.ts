@@ -9,14 +9,14 @@ afterAll(() => delete (globalThis as { React?: typeof React }).React);
 // A tabela padrão que não some no celular (02/12/2026, melhoria-993).
 describe("TabelaPadrao", () => {
   it("tem o casco do Connect e rola de lado, sem esconder no celular", () => {
-    const h = renderToStaticMarkup(React.createElement(TabelaPadrao, { children: React.createElement("table") }));
+    const h = renderToStaticMarkup(React.createElement(TabelaPadrao, null, React.createElement("table")));
     expect(h).toContain("c41-tabela");
     expect(h).toContain("overflow-x-auto");
     expect(h).not.toContain("hidden");
   });
 
   it("o TabelaNoDesktop continua escondido no celular", () => {
-    const h = renderToStaticMarkup(React.createElement(TabelaNoDesktop, { padrao: true, children: React.createElement("table") }));
+    const h = renderToStaticMarkup(React.createElement(TabelaNoDesktop, { padrao: true } as React.ComponentProps<typeof TabelaNoDesktop>, React.createElement("table")));
     expect(h).toContain("hidden md:block");
   });
 });
