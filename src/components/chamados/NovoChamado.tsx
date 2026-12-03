@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FileImage, FileSpreadsheet, FileText, FileVideo, ScanSearch, Sparkles, Upload, X } from "lucide-react";
+import { FileImage, FileSpreadsheet, FileText, FileVideo, ScanSearch, Sparkles, Upload, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -10,6 +10,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Stepper } from "@/components/ui/Stepper";
 import { SeletorDeSetores } from "@/components/ui/SeletorDeSetores";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { CamposDaCategoria, CamposDoChamado, type CategoriaDaTela } from "./CamposDoChamado";
 import { CampoDeCategoria } from "./CampoDeCategoria";
 import { IconeDoArquivo } from "./LinhaDoTempo";
@@ -243,13 +244,20 @@ export function NovoChamado({ inicial, categorias, setores, atendem, setorPadrao
         {textoDeBusy && <p role="status" className="text-ui text-fg-secondary">{textoDeBusy} {textoDeBusy === "Enviando arquivo…" && <Button variant="link" onClick={() => abort.current?.abort()}>Parar envio</Button>}</p>}
         {erro && <p role="alert" className="text-ui text-danger">{erro} <Button variant="link" onClick={() => window.location.reload()}>Recarregar rascunho salvo</Button></p>}
       </div>
-      <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
-        {etapa === 2 && <Button variant="secondary" size="lg" disabled={!!busy} onClick={() => setEtapa(1)}><ArrowLeft size={16} aria-hidden />Voltar</Button>}
-        {busy === "revisando" && <Button variant="secondary" size="lg" onClick={abrirSemEsperar}>Abrir sem esperar</Button>}
-        {etapa === 1
-          ? <Button type="submit" size="lg" className="w-full sm:w-auto sm:min-w-56" disabled={!!busy} loading={busy === "revisando" || busy === "abrindo"} loadingLabel={busy === "abrindo" ? "Abrindo o chamado…" : "A IA está lendo o pedido…"}>Continuar</Button>
-          : <Button type="submit" size="lg" className="w-full sm:w-auto sm:min-w-56" disabled={!!busy} loading={busy === "abrindo"} loadingLabel="Abrindo o chamado…">Abrir chamado</Button>}
-      </div>
+      {/* Os botões no rodapé padrão (03/12/2026, melhoria-977): Voltar, o "Abrir
+          sem esperar" como ação a mais — que fica livre enquanto a IA lê — e o envio. */}
+      {/* No celular a barra ocupa a linha toda, com os botões à direita, como antes. */}
+      <div className="w-full sm:w-auto"><FormFooter
+        semDivisoria
+        size="lg"
+        pending={busy === "revisando" || busy === "abrindo"}
+        pendingLabel={busy === "abrindo" ? "Abrindo o chamado…" : "A IA está lendo o pedido…"}
+        submitLabel={etapa === 1 ? "Continuar" : "Abrir chamado"}
+        submitDisabled={!!busy}
+        cancelLabel="Voltar"
+        onCancel={etapa === 2 ? () => setEtapa(1) : undefined}
+        secundaria={busy === "revisando" ? { rotulo: "Abrir sem esperar", onClick: abrirSemEsperar, noEnvio: true } : undefined}
+      /></div>
     </div>
   </form>;
 }
