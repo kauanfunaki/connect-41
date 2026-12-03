@@ -104,6 +104,15 @@ export const EVENTOS_DOS_GATILHOS = [
     exemplo: "Ex.: a geração da EFD ICMS/IPI de uma empresa parou com um aviso do agente",
     origemTipo: "RobotTask",
   },
+  // O 7º grupo (02/12/2026): o Contábil — e todo setor que pede ao cliente pelas
+  // pendências. A resposta do cliente volta como tarefa no quadro do setor.
+  {
+    codigo: "pendencia.respondida",
+    modulo: "Pendências",
+    rotulo: "Cliente respondeu a pendência",
+    exemplo: "Ex.: o cliente mandou o extrato que o setor pediu pelo portal",
+    origemTipo: "ClientRequest",
+  },
 ] as const satisfies readonly EventoDoGatilho[];
 
 export type CodigoDoEvento = (typeof EVENTOS_DOS_GATILHOS)[number]["codigo"];
