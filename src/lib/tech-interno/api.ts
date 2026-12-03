@@ -5,6 +5,8 @@ import { anexarArquivo } from "./anexos";
 import type { ItemParaResumo } from "./resumo";
 import { lerPessoaDoResumo } from "./resumoPorPessoa";
 import { lerCriterioDeAceite, marcasQueValem } from "./criterioDeAceite";
+import { avisosDaConferencia, lerUltimaConferencia } from "./conferenciaDaEntrega";
+import { repositorioDoConnect } from "./conferenciaDaEntregaServidor";
 import {
   ErroTechInterno, salvarItem, mudarSituacaoItem, comentarItem, listarItens, detalheItem, opcoesTech, resumoTech, idDoItem,
   type AtorTech, type FalhaTech,
@@ -71,6 +73,7 @@ function detalheParaApi(item: Item, base: string) {
   const paraApi = (m: Item["acceptanceChecks"][number]) => ({ position: m.position, text: m.text, checkedBy: m.checkedByName, checkedAt: m.createdAt.toISOString() });
   const marcas = marcasQueValem(lido?.pontos ?? [], daSecao("aprovado"));
   const doPreparo = marcasQueValem(lido?.preparo ?? [], daSecao("antes"));
+  const ultima = lerUltimaConferencia(item.lastDeliveryCheck);
   return {
     ...itemParaApi(item, base),
     acceptanceChecks: [...marcas.values()].map(paraApi),
@@ -78,6 +81,11 @@ function detalheParaApi(item: Item, base: string) {
     // sozinho ("pr", "migration:<pasta>", "no-ar"), da última conferência.
     preTestChecks: [...doPreparo.values()].map(paraApi),
     deliveryChecks: daSecao("auto").map(m => ({ check: m.text, checkedBy: m.checkedByName, checkedAt: m.createdAt.toISOString() })),
+    // O que faltava na última conferência e os avisos dela (03/12/2026, bug-1014):
+    // a migration do PR ainda não aplicada, a citada que não está no PR, a falha do GitHub.
+    deliveryPending: ultima ? Object.entries(ultima.faltas).map(([check, detail]) => ({ check, detail })) : [],
+    deliveryWarnings: avisosDaConferencia(item, repositorioDoConnect(), ultima),
+    lastDeliveryCheckAt: ultima?.em ?? null,
     comments: item.comments.map(c => ({ id: c.id, author: c.authorName, body: c.body, createdAt: c.createdAt.toISOString() })),
     history: item.changes.map(h => ({ version: h.version, author: h.authorName, createdAt: h.createdAt.toISOString(), changes: h.changes })),
     attachments: item.attachments.map(a => ({

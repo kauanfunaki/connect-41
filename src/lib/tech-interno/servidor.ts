@@ -14,7 +14,7 @@ import {
 } from "./regras";
 import { intervaloDoResumo, montarResumo, type PeriodoDoResumo } from "./resumo";
 import { lerCriterioDeAceite, mesmoTexto } from "./criterioDeAceite";
-import { resumoDaConferencia, type ResultadoDaConferencia } from "./conferenciaDaEntrega";
+import { lerUltimaConferencia, resumoDaConferencia, type ResultadoDaConferencia } from "./conferenciaDaEntrega";
 import { comGithub, commitQueEstaRodando, conferirItem, repositorioDoConnect, situacaoDasMigrations } from "./conferenciaDaEntregaServidor";
 
 /** O tipo do erro, para a API responder com o código e o status certos; as telas usam só a mensagem. */
@@ -283,7 +283,9 @@ export type ConferenciaFeita = { ok: true; id: string; resultados: ResultadoDaCo
  * GitHub, as migrations no banco e se o merge está no ar
  * (conferenciaDaEntrega.ts), e grava o que deu certo como marcas da seção
  * "auto", com quem pediu. O que não deu certo sai da seção — a marca diz o que
- * valia na última conferência. Não muda a version do item.
+ * valia na última conferência —, menos o que o GitHub não deixou conferir
+ * agora. Desde 03/12/2026 (bug-1014), a conferência inteira também fica no
+ * item (`lastDeliveryCheck`). Não muda a version do item.
  */
 export async function conferirEntrega(ctx: AtorTech, id: string): Promise<ConferenciaFeita> {
   try {
@@ -291,21 +293,37 @@ export async function conferirEntrega(ctx: AtorTech, id: string): Promise<Confer
     const db = getPrisma();
     const item = await db.techInternalItem.findFirst({
       where: { id, tenantId: ctx.tenantId },
-      select: { title: true, prUrl: true, commitSha: true, acceptanceCriteria: true, description: true, acceptanceChecks: { where: { section: "auto" }, select: { text: true } } },
+      select: {
+        title: true, prUrl: true, commitSha: true, acceptanceCriteria: true, description: true, updatedAt: true, lastDeliveryCheck: true,
+        acceptanceChecks: { where: { section: "auto" }, select: { text: true, checkedById: true, checkedByName: true, createdAt: true } },
+      },
     });
     if (!item) return { error: "Item não encontrado.", code: "not_found" };
-    const resultados = await comGithub(ctx.tenantId, pedir => conferirItem(item, item.acceptanceChecks.map(m => m.text), {
-      repositorio: repositorioDoConnect(), deploy: commitQueEstaRodando(), pedir, migrations: situacaoDasMigrations,
-    }));
+    const { resultados, ultima, avisos } = await comGithub(ctx.tenantId, (pedir, comConta) => conferirItem(item, item.acceptanceChecks.map(m => m.text), {
+      repositorio: repositorioDoConnect(), deploy: commitQueEstaRodando(), pedir, comConta, migrations: situacaoDasMigrations,
+    }, lerUltimaConferencia(item.lastDeliveryCheck)));
     await db.$transaction(async tx => {
       const pessoa = await autor(tx, ctx);
       await tx.techInternalAcceptanceCheck.deleteMany({ where: { tenantId: ctx.tenantId, itemId: id, section: "auto" } });
-      const ok = resultados.filter(r => r.ok);
-      if (ok.length) await tx.techInternalAcceptanceCheck.createMany({ data: ok.map((r, i) => ({
-        tenantId: ctx.tenantId, itemId: id, section: "auto", position: i + 1, text: r.chave, checkedById: pessoa.authorId, checkedByName: pessoa.authorName,
+      // O que deu certo agora fica com quem pediu; o que o GitHub não deixou
+      // conferir agora fica com a marca de antes, se tinha (bug-1014).
+      const marcas = resultados.flatMap(r => {
+        if (r.ok) return [{ text: r.chave as string, checkedById: pessoa.authorId, checkedByName: pessoa.authorName }];
+        const antes = r.naoLido ? item.acceptanceChecks.find(m => m.text === r.chave) : undefined;
+        return antes ? [antes] : [];
+      });
+      if (marcas.length) await tx.techInternalAcceptanceCheck.createMany({ data: marcas.map((m, i) => ({
+        tenantId: ctx.tenantId, itemId: id, section: "auto", position: i + 1, ...m,
       })) });
+      // A última conferência fica no item: as migrations do PR (aplicadas ou
+      // não), o que faltava e a falha do GitHub (03/12/2026, bug-1014). Não é
+      // uma alteração do item: a version e a data de alteração ficam como estão.
+      await tx.techInternalItem.update({
+        where: { tenantId_id: { tenantId: ctx.tenantId, id } },
+        data: { lastDeliveryCheck: ultima, updatedAt: item.updatedAt },
+      });
     });
-    const resumo = resumoDaConferencia(resultados);
+    const resumo = [resumoDaConferencia(resultados), ...avisos].join(" ");
     await registrar(ctx, "tech_interno.item.delivery_check", id, { title: item.title, resultado: resumo.length > 300 ? `${resumo.slice(0, 299)}…` : resumo });
     return { ok: true, id, resultados, resumo };
   } catch (e) { return erroDaOperacao(e); }

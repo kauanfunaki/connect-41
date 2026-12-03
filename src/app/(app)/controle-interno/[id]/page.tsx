@@ -8,7 +8,7 @@ import {
 } from "@/lib/tech-interno/regras";
 import { CORES_DO_TIPO } from "@/lib/tech-interno/cores";
 import { lerCriterioDeAceite, marcasQueValem } from "@/lib/tech-interno/criterioDeAceite";
-import { conferenciasDoItem, rotuloDaConferencia } from "@/lib/tech-interno/conferenciaDaEntrega";
+import { avisosDaConferencia, conferenciasDoItem, lerUltimaConferencia, rotuloDaConferencia } from "@/lib/tech-interno/conferenciaDaEntrega";
 import { repositorioDoConnect } from "@/lib/tech-interno/conferenciaDaEntregaServidor";
 import { detalheItem, opcoesTech } from "@/lib/tech-interno/servidor";
 import { FormularioItem, FormularioComentario } from "@/components/tech-interno/FormularioItem";
@@ -101,18 +101,23 @@ export default async function DetalheTechPage({ params, searchParams }: { params
   const naTela = (m: Item["acceptanceChecks"][number]): MarcaDoPonto => ({ por: m.checkedByName, quando: formatInstantDateTime(m.createdAt) });
   const marcas: Record<number, MarcaDoPonto> = Object.fromEntries([...marcasQueValem(lido?.pontos ?? [], daSecao("aprovado"))].map(([posicao, m]) => [posicao, naTela(m)]));
   const marcasDoPreparo: Record<number, MarcaDoPonto> = Object.fromEntries([...marcasQueValem(lido?.preparo ?? [], daSecao("antes"))].map(([posicao, m]) => [posicao, naTela(m)]));
-  // O que o "Conferir" do PR confere sozinho, com a marca da última conferência.
+  // O que o "Conferir" do PR confere sozinho, com a marca e, desde 03/12/2026
+  // (bug-1014), o que faltava e as migrations do PR da última conferência —
+  // sem perguntar de novo ao GitHub a cada abertura.
   const auto = daSecao("auto");
-  const automaticas: ConferenciaAutomatica[] = conferenciasDoItem(item, repositorioDoConnect(), auto.map(m => m.text)).map(chave => {
-    const marca = auto.find(m => m.text === chave);
-    return { chave, rotulo: rotuloDaConferencia(chave), marca: marca ? naTela(marca) : null };
+  const ultima = lerUltimaConferencia(item.lastDeliveryCheck);
+  const quandoConferiu = ultima ? formatInstantDateTime(new Date(ultima.em)) : null;
+  const automaticas: ConferenciaAutomatica[] = conferenciasDoItem(item, repositorioDoConnect(), auto.map(m => m.text), ultima).map(chave => {
+    const marca = auto.find(m => m.text === chave), falta = ultima?.faltas[chave];
+    return { chave, rotulo: rotuloDaConferencia(chave), marca: marca ? naTela(marca) : null, falta: falta ? `Na conferência de ${quandoConferiu}: ${falta}.` : null };
   });
+  const avisosDoConferir = avisosDaConferencia(item, repositorioDoConnect(), ultima);
   return <PageContainer>
     <PageHeader title={<span className="break-words [overflow-wrap:anywhere]">{item.title}</span>} subtitle={`${idCurtoDoItem(item)} · Criado em ${formatInstantDateTime(item.createdAt)}`}
       action={<div className="flex flex-wrap gap-2">{voltarParaLista}{podeEditar && <Button variant="secondary" href={editarHref}><PencilLine size={14} aria-hidden />Editar</Button>}</div>} />
     <Colunas
       principal={<Card className="min-w-0 p-5">
-        <CriterioDeAceite itemId={item.id} texto={item.acceptanceCriteria} marcas={marcas} marcasDoPreparo={marcasDoPreparo} automaticas={automaticas} podeEditar={podeEditar} editarHref={editarHref} concluido={item.status === "DONE"} />
+        <CriterioDeAceite itemId={item.id} texto={item.acceptanceCriteria} marcas={marcas} marcasDoPreparo={marcasDoPreparo} automaticas={automaticas} avisosDoConferir={avisosDoConferir} podeEditar={podeEditar} editarHref={editarHref} concluido={item.status === "DONE"} />
       </Card>}
       abaixo={<Card className="min-w-0 p-5 flex flex-col gap-6">
         <section aria-labelledby="tech-descricao" className="flex flex-col gap-2">

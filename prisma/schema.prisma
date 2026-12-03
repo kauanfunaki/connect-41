@@ -98,6 +98,12 @@ model TechInternalItem {
   /// filtro de período dela (a aba Entregas saiu). Os já concluídos vieram do
   /// histórico, na migration. Os números de entrega seguem lendo o histórico.
   completedAt   DateTime?
+  /// A última conferência do "Conferir" do PR (03/12/2026, bug-1014): as
+  /// migrations achadas nos arquivos do PR — aplicadas ou não —, o que
+  /// faltava em cada linha e a falha do GitHub. O formato é o de
+  /// `UltimaConferencia` (src/lib/tech-interno/conferenciaDaEntrega.ts).
+  /// Gravar não muda a version nem a data de alteração do item.
+  lastDeliveryCheck Json?
   version       Int                    @default(0)
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt
