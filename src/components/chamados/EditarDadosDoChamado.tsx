@@ -5,6 +5,9 @@ import { Lock } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { CampoForm } from "@/components/ui/CampoForm";
+import { Textarea } from "@/components/ui/Textarea";
+import { LIMITES_DO_ENCERRAMENTO } from "@/lib/chamados/encerramento";
 import { CamposDoChamado, type CategoriaDaTela } from "./CamposDoChamado";
 import { aoFecharEdicao, dadosMudaram } from "@/lib/chamados/edicaoDosDados";
 import type { DadosDoChamado } from "@/lib/chamados/regras";
@@ -15,7 +18,13 @@ type Props = {
   setores: { code: string; label: string }[];
   salvando: boolean;
   erro: string;
-  onSalvar: (dados: DadosDoChamado) => void;
+  /**
+   * O chamado concluído (03/12/2026, MEL-1007): a equipe corrige os dados e o
+   * texto do encerramento — a solução do resolvido ou o motivo do cancelado —,
+   * sem mudar a situação nem a prioridade.
+   */
+  concluido?: { situacao: string; rotulo: string; texto: string };
+  onSalvar: (dados: DadosDoChamado, encerramento?: string) => void;
   onFechar: () => void;
 };
 
@@ -30,19 +39,20 @@ type Props = {
  * Monta só quando abre, então cada abertura parte dos dados atuais do chamado.
  * Fechar com mudança não salva pergunta antes (`aoFecharEdicao`).
  */
-export function EditarDadosDoChamado({ inicial, categorias, setores, salvando, erro, onSalvar, onFechar }: Props) {
+export function EditarDadosDoChamado({ inicial, categorias, setores, concluido, salvando, erro, onSalvar, onFechar }: Props) {
   const [dados, setDados] = useState(inicial), [descartar, setDescartar] = useState(false);
-  const mudou = dadosMudaram(inicial, dados);
+  const [encerramento, setEncerramento] = useState(concluido?.texto ?? "");
+  const mudou = dadosMudaram(inicial, dados) || (!!concluido && encerramento.trim() !== concluido.texto.trim());
   const setor = setores.find(s => s.code === dados.requesterSectorCode)?.label ?? dados.requesterSectorCode;
   function pedirParaFechar() {
     const decisao = aoFecharEdicao(mudou, salvando);
     if (decisao === "fechar") onFechar(); else if (decisao === "confirmar") setDescartar(true);
   }
   return <>
-    <Modal open onClose={pedirParaFechar} title="Editar dados do chamado" maxWidth="max-w-2xl">
-      <form onSubmit={e => { e.preventDefault(); if (mudou) onSalvar(dados); }} className="space-y-5">
+    <Modal open onClose={pedirParaFechar} title={concluido ? "Corrigir dados do chamado" : "Editar dados do chamado"} maxWidth="max-w-2xl">
+      <form onSubmit={e => { e.preventDefault(); if (mudou) onSalvar(dados, concluido ? encerramento.trim() || undefined : undefined); }} className="space-y-5">
         <div className="space-y-1">
-          <p className="text-ui text-fg-secondary">As mudanças valem para quem acompanha o chamado e ficam no histórico.</p>
+          <p className="text-ui text-fg-secondary">{concluido ? `O chamado continua ${concluido.situacao}. A correção fica no histórico.` : "As mudanças valem para quem acompanha o chamado e ficam no histórico."}</p>
           <p className="flex min-w-0 items-center gap-2 text-ui text-fg-secondary">
             <Lock size={12} aria-hidden className="shrink-0" />
             <span className="shrink-0">Setor solicitante</span>
@@ -51,7 +61,10 @@ export function EditarDadosDoChamado({ inicial, categorias, setores, salvando, e
           </p>
         </div>
         <fieldset disabled={salvando} className="min-w-0">
-          <CamposDoChamado dados={dados} onChange={setDados} categorias={categorias} setores={setores} ocultarSetor />
+          <CamposDoChamado dados={dados} onChange={setDados} categorias={categorias} setores={setores} ocultarSetor ocultarPrioridade={!!concluido} />
+          {concluido && <div className="mt-5"><CampoForm label={concluido.rotulo} htmlFor="corrigir-encerramento">
+            <Textarea id="corrigir-encerramento" required={!!concluido.texto} minLength={LIMITES_DO_ENCERRAMENTO.motivoMinimo} maxLength={LIMITES_DO_ENCERRAMENTO.solucaoMaxima} rows={3} value={encerramento} onChange={e => setEncerramento(e.target.value)} />
+          </CampoForm></div>}
         </fieldset>
         {/* O rodapé padrão (02/12/2026, melhoria-977): o erro e o "Nada alterado ainda." ao lado dos botões. */}
         <FormFooter pending={salvando} submitLabel="Salvar dados" onCancel={pedirParaFechar} submitDisabled={!mudou}

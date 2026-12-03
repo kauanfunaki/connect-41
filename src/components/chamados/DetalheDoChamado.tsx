@@ -26,6 +26,7 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { nomeDaCategoria, type CategoriaDaTela } from "./CamposDoChamado";
 import { ResolverOChamado } from "./ResolverOChamado";
+import { ReabrirOChamado } from "./ReabrirOChamado";
 import { CaixaDeMensagem } from "./CaixaDeMensagem";
 import { EditarDadosDoChamado } from "./EditarDadosDoChamado";
 import { TrocarCategoria } from "./TrocarCategoria";
@@ -54,7 +55,7 @@ type PrazosDoTeste = { atalhos: { dias: number; ate: string }[]; hoje: string; m
 type Props = { chamado: Chamado; eu: string; agora: string; usuarios: Usuario[]; categorias: CategoriaDaTela[]; setores: Setor[]; setoresQueAtendem: Setor[]; prazosDoTeste: PrazosDoTeste | null; permissoes: { operar: boolean; responderTeste: boolean; gerenciar: boolean; responder: boolean; interno: boolean; aprovar: boolean; escrever: boolean; verOrquestrador: boolean; redirecionar: boolean; reclassificar: boolean } };
 type Resultado = { ok: true; valor: unknown } | { ok: false; error: string };
 /** As janelas que saem do menu "…" e dos avisos do alto (18/11/2026): os formulários deixaram de morar no cartão. */
-type Janela = "editar" | "categoria" | "setor" | "prazo" | "aprovar" | "recusar" | "reabrir" | "recusar_reabertura" | "pedir_reabertura" | "teste_pedir" | "teste_prorrogar" | "teste_retorno" | "resolver" | "cancelar";
+type Janela = "editar" | "reabrir_equipe" | "categoria" | "setor" | "prazo" | "aprovar" | "recusar" | "reabrir" | "recusar_reabertura" | "pedir_reabertura" | "teste_pedir" | "teste_prorrogar" | "teste_retorno" | "resolver" | "cancelar";
 const data = (v: Date | string) => formatInstantDateTime(new Date(v));
 const ID_DA_CAIXA = "caixa-de-resposta";
 // O cabeçalho de um recolhível do cartão: a linha inteira, com o resumo à direita e a seta na ponta.
@@ -148,7 +149,11 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
   const destinos = setoresQueAtendem.filter(s => s.code !== t.handlingSectorCode);
   const podeRedirecionar = p.redirecionar && !encerrado && destinos.length > 0;
   const podeAjustarPrazo = p.gerenciar && p.escrever && !encerrado && !!ciclo && !ciclo.resolvedAt;
-  const podeEditar = papel === "equipe" && !encerrado && !triando;
+  // No concluído a equipe ainda corrige os dados e os responsáveis (03/12/2026, MEL-1007)
+  // e reabre o resolvido, fechado ou não (FUN-1008); quem pediu segue só acompanhando.
+  const podeEditar = papel === "equipe" && !triando;
+  const podeReabrir = papel === "equipe" && t.status === "RESOLVIDO";
+  const mexeNosResponsaveis = papel === "equipe";
   // O administrador fora do setor que atende troca só a categoria (funcionalidade-827).
   const podeTrocarCategoria = !podeEditar && p.reclassificar && p.escrever && !encerrado && !triando;
   const mostraChecklist = !!checklist.length && p.interno;
@@ -228,7 +233,8 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
       {acaoPrincipal}
       <MenuDeMaisAcoes sempreMenu size="md" width={232} rotulo="Mais ações do chamado">
         {({ close }) => <>
-          {podeEditar && <ItemDoMenu icone={<PencilLine />} onClick={() => { close(); abrirJanela("editar"); }}>Editar dados</ItemDoMenu>}
+          {podeReabrir && <ItemDoMenu icone={<RotateCcw />} onClick={() => { close(); abrirJanela("reabrir_equipe"); }}>Reabrir</ItemDoMenu>}
+          {podeEditar && <ItemDoMenu icone={<PencilLine />} onClick={() => { close(); abrirJanela("editar"); }}>{encerrado ? "Corrigir dados" : "Editar dados"}</ItemDoMenu>}
           {podeTrocarCategoria && <ItemDoMenu icone={<Tags />} onClick={() => { close(); abrirJanela("categoria"); }}>Trocar categoria</ItemDoMenu>}
           {podeRedirecionar && <ItemDoMenu icone={<Shuffle />} onClick={() => { close(); abrirJanela("setor"); }}>Enviar para outro setor</ItemDoMenu>}
           {podePedirOTeste && <ItemDoMenu icone={<FlaskConical />} onClick={() => { close(); abrirJanela("teste_pedir"); }}>Entregar para teste</ItemDoMenu>}
@@ -257,7 +263,9 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
       <CampoDaJanela campo="cancelar-motivo" label="Motivo do cancelamento">{id => <Textarea id={id} name="motivo" required minLength={5} maxLength={1000} rows={3} placeholder="Ex.: aberto em duplicidade com o chamado nº 120" />}</CampoDaJanela>
     </JanelaDeAcao>
     {janela === "editar" && <EditarDadosDoChamado inicial={dadosAtuais} categorias={categorias} setores={setores} salvando={salvando === "janela"} erro={erroDaJanela} onFechar={fecharJanela}
-      onSalvar={dados => enviarDaJanela("dados", dados)} />}
+      concluido={encerrado ? { situacao: fechadoDeVez ? "fechado" : t.status === "CANCELADO" ? "cancelado" : "resolvido", rotulo: t.status === "CANCELADO" ? "Motivo do cancelamento" : "Solução", texto: t.closingNote ?? "" } : undefined}
+      onSalvar={(dados, encerramento) => enviarDaJanela("dados", encerramento === undefined ? dados : { ...dados, solucao: encerramento })} />}
+    {janela === "reabrir_equipe" && <ReabrirOChamado fechado={fechadoDeVez} salvando={salvando === "janela"} erro={erroDaJanela} onFechar={fecharJanela} onReabrir={v => enviarDaJanela("reabrir", v)} />}
     {janela === "categoria" && <TrocarCategoria inicial={dadosAtuais} categorias={categorias} setores={setores} salvando={salvando === "janela"} erro={erroDaJanela} onFechar={fecharJanela}
       onSalvar={categoryId => enviarDaJanela("categoria", categoryId)} />}
     {/* Enviar para outro setor (12/11/2026), em dois tipos desde 16/11/2026 (funcionalidade-709): continuar ou corrigir. */}
@@ -369,10 +377,10 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
                 <h3 className="text-helper font-semibold text-fg-secondary">Quem pediu</h3>
                 <p className="flex min-w-0 items-center gap-2 text-ui text-fg"><Avatar nome={nome(t.createdById)} className="size-6 text-micro" /><span className="min-w-0 truncate font-medium" data-dica={nome(t.createdById)}>{nome(t.createdById)}</span><span className="shrink-0 text-helper text-fg-muted">{nomeDoSetor(t.requesterSectorCode)}</span></p>
               </div>
-              <SeletorDePessoas titulo="Responsáveis" selecionados={responsaveis} nome={nome} vazio="Ninguém ainda" disabled={busy || encerrado}
+              <SeletorDePessoas titulo="Responsáveis" selecionados={responsaveis} nome={nome} vazio="Ninguém ainda" disabled={busy || (encerrado && !mexeNosResponsaveis)}
                 opcoes={p.gerenciar ? atendentes : atendentes.filter(u => u.id === eu)}
-                onAdicionar={papel === "equipe" && !encerrado ? id => p.gerenciar ? acao("pessoas", "responsaveis", [...responsaveis, id]) : acao("pessoas", "assumir", null) : undefined}
-                onRetirar={p.gerenciar && p.escrever && !encerrado ? id => acao("pessoas", "responsaveis", responsaveis.filter(r => r !== id)) : undefined} />
+                onAdicionar={mexeNosResponsaveis ? id => p.gerenciar ? acao("pessoas", "responsaveis", [...responsaveis, id]) : acao("pessoas", "assumir", null) : undefined}
+                onRetirar={p.gerenciar && p.escrever && mexeNosResponsaveis ? id => acao("pessoas", "responsaveis", responsaveis.filter(r => r !== id)) : undefined} />
               {t.assignees.some(a => !usuarios.find(u => u.id === a.userId)?.atendente) && <p className="text-helper text-warning-fg">Há responsável fora do setor atual ou inativo. O gestor deve redistribuir o chamado.</p>}
               <SeletorDePessoas titulo="Participantes" selecionados={participantes} opcoes={usuarios} nome={nome} vazio="Nenhum adicional" disabled={busy || encerrado}
                 onAdicionar={p.gerenciar && p.escrever && !encerrado ? id => acao("pessoas", "participantes", [...participantes, id]) : undefined}
