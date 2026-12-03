@@ -2,6 +2,7 @@ import { anexosDoChamado } from "@/lib/chamados/armazenamento";
 import { anexoVisivel } from "@/lib/chamados/anexoVisivel";
 import { serveInline, tipoDaPrevia } from "@/lib/anexos/previa";
 import { leituraDoAnexo } from "@/lib/anexos/previaServidor";
+import { disposicaoDoArquivo } from "@/lib/financeiro/pendencias/armazenamento";
 
 export const runtime = "nodejs";
 
@@ -26,7 +27,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return new Response(new Uint8Array(bytes), {
       headers: {
         "Content-Type": a.mimeType,
-        "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(a.fileName)}`,
+        "Content-Disposition": disposicaoDoArquivo(a.fileName, "inline"),
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, max-age=0, must-revalidate",
       },
