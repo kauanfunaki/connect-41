@@ -23,6 +23,12 @@ type Props = {
   active: string;
   onChange: (key: string) => void;
   className?: string;
+  /**
+   * O nome da fileira para o leitor de tela (03/12/2026, melhoria-995): "Tipo de
+   * mensagem", "Seções do cadastro". Use quando a tela não tem um título logo
+   * acima que já diga o que as abas escolhem. Igual ao da `AbasDeLink`.
+   */
+  "aria-label"?: string;
 };
 
 // Navegação por abas — indicador de barra inferior (mesma linguagem visual da
@@ -33,7 +39,7 @@ type Props = {
 // ativa entra no Tab; ←/→ (e Home/End) andam entre as abas e já trocam o
 // painel. Antes cada aba era uma parada do Tab, e o `role="tab"` prometia ao
 // leitor de tela as setas que não funcionavam.
-export function Tabs({ tabs, active, onChange, className = "" }: Props) {
+export function Tabs({ tabs, active, onChange, className = "", "aria-label": rotuloDaFileira }: Props) {
   // As setas e Home/End pulam a aba desabilitada (melhoria-994).
   function noTeclado(e: React.KeyboardEvent<HTMLDivElement>) {
     const atual = tabs.findIndex((t) => t.key === active);
@@ -57,7 +63,7 @@ export function Tabs({ tabs, active, onChange, className = "" }: Props) {
   }
 
   return (
-    <div role="tablist" onKeyDown={noTeclado} className={`${classeDaFileira} ${className}`.trim()}>
+    <div role="tablist" aria-label={rotuloDaFileira} onKeyDown={noTeclado} className={`${classeDaFileira} ${className}`.trim()}>
       {tabs.map((t) => {
         const isActive = t.key === active;
         return (
