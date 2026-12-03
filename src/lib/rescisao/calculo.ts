@@ -31,6 +31,7 @@ import {
   avosFeriasProporcionais,
   diasTrabalhadosNoMes,
 } from "./avos";
+import { reais } from "../dp2/formato";
 import type { RescisaoConfig } from "./config";
 
 export type SituacaoVerba = "CALCULADO" | "NAO_DEVIDA" | "NAO_CALCULAVEL" | "DESABILITADA_CONFIG";
@@ -117,7 +118,7 @@ function remuneracaoBase(
     return { valor: null, partes: [], premissas: [], confianca: "BAIXA" };
   }
 
-  const partes = [`salário R$ ${input.salarioBase.toFixed(2)}`];
+  const partes = [`salário R$ ${reais(input.salarioBase)}`];
   const premissas: string[] = [];
   let confianca: Confianca = "ALTA";
   let total = input.salarioBase;
@@ -138,7 +139,7 @@ function remuneracaoBase(
     } else {
       const valor = base * pctInsalubridade;
       total += valor;
-      partes.push(`insalubridade ${(pctInsalubridade * 100).toFixed(0)}% = R$ ${valor.toFixed(2)}`);
+      partes.push(`insalubridade ${(pctInsalubridade * 100).toFixed(0)}% = R$ ${reais(valor)}`);
     }
   }
 
@@ -146,12 +147,12 @@ function remuneracaoBase(
     const base = config.periculosidadeIntegral ? total : input.salarioBase;
     const valor = base * PERICULOSIDADE_PCT;
     total += valor;
-    partes.push(`periculosidade 30% = R$ ${valor.toFixed(2)}`);
+    partes.push(`periculosidade 30% = R$ ${reais(valor)}`);
   }
 
   if (input.mediaVariaveis != null && input.mediaVariaveis > 0) {
     total += input.mediaVariaveis;
-    partes.push(`média de variáveis R$ ${input.mediaVariaveis.toFixed(2)}`);
+    partes.push(`média de variáveis R$ ${reais(input.mediaVariaveis)}`);
     premissas.push(`médias apuradas em ${config.mediaMeses} meses`);
   } else {
     premissas.push("sem lançamentos de folha no período — médias de variáveis não somadas");
@@ -203,7 +204,7 @@ export function calcularRescisao(input: RescisaoInput, config: RescisaoConfig): 
       calculado(
         "saldo_salario",
         valor,
-        `R$ ${remuneracao.toFixed(2)} ÷ ${DIVISOR_MES} × ${dias} dias = R$ ${r2(valor).toFixed(2)}`,
+        `R$ ${reais(remuneracao)} ÷ ${DIVISOR_MES} × ${dias} dias = R$ ${reais(r2(valor))}`,
         FUNDAMENTO.DIVISOR_MES,
         [...base.premissas, `base: ${formulaBase}`],
         base.confianca
@@ -242,7 +243,7 @@ export function calcularRescisao(input: RescisaoInput, config: RescisaoConfig): 
       calculado(
         "ferias_vencidas",
         valorFeriasVencidas,
-        `${input.feriasVencidas.length} período(s) × ${totalDias} dias: R$ ${remuneracao.toFixed(2)} ÷ ${DIVISOR_MES} × ${totalDias} = R$ ${r2(valorFeriasVencidas).toFixed(2)}`,
+        `${input.feriasVencidas.length} período(s) × ${totalDias} dias: R$ ${reais(remuneracao)} ÷ ${DIVISOR_MES} × ${totalDias} = R$ ${reais(r2(valorFeriasVencidas))}`,
         matriz.ferias_vencidas.fundamento ?? FUNDAMENTO.FERIAS_VENCIDAS,
         [...premissaFaltas, ...base.premissas],
         base.confianca
@@ -266,7 +267,7 @@ export function calcularRescisao(input: RescisaoInput, config: RescisaoConfig): 
       calculado(
         "ferias_proporcionais",
         valorFeriasProp,
-        `R$ ${remuneracao.toFixed(2)} ÷ 12 × ${avos}/12 avos = R$ ${r2(valorFeriasProp).toFixed(2)}`,
+        `R$ ${reais(remuneracao)} ÷ 12 × ${avos}/12 avos = R$ ${reais(r2(valorFeriasProp))}`,
         FUNDAMENTO.FERIAS_PROPORCIONAIS,
         [
           ...base.premissas,
@@ -296,7 +297,7 @@ export function calcularRescisao(input: RescisaoInput, config: RescisaoConfig): 
         calculado(
           "terco_constitucional",
           valor,
-          `(R$ ${r2(valorFeriasVencidas).toFixed(2)} + R$ ${r2(valorFeriasProp).toFixed(2)}) ÷ 3 = R$ ${r2(valor).toFixed(2)}`,
+          `(R$ ${reais(r2(valorFeriasVencidas))} + R$ ${reais(r2(valorFeriasProp))}) ÷ 3 = R$ ${reais(r2(valor))}`,
           FUNDAMENTO.TERCO,
           [],
           base.confianca
@@ -322,7 +323,7 @@ export function calcularRescisao(input: RescisaoInput, config: RescisaoConfig): 
       calculado(
         "decimo_terceiro",
         valor,
-        `R$ ${remuneracao.toFixed(2)} ÷ 12 × ${avos}/12 avos${adiantado > 0 ? ` − adiantado R$ ${adiantado.toFixed(2)}` : ""} = R$ ${r2(valor).toFixed(2)}`,
+        `R$ ${reais(remuneracao)} ÷ 12 × ${avos}/12 avos${adiantado > 0 ? ` − adiantado R$ ${reais(adiantado)}` : ""} = R$ ${reais(r2(valor))}`,
         FUNDAMENTO.DECIMO_TERCEIRO,
         premissas,
         base.confianca
@@ -363,7 +364,7 @@ export function calcularRescisao(input: RescisaoInput, config: RescisaoConfig): 
       calculado(
         "aviso_previo",
         valor * sinal,
-        `${rotulo}: R$ ${remuneracao.toFixed(2)} ÷ ${DIVISOR_MES} × ${dias} dias${fator !== 1 ? " × 50%" : ""} = R$ ${r2(valor * sinal).toFixed(2)}`,
+        `${rotulo}: R$ ${reais(remuneracao)} ÷ ${DIVISOR_MES} × ${dias} dias${fator !== 1 ? " × 50%" : ""} = R$ ${reais(r2(valor * sinal))}`,
         tratamento === "DESCONTO" ? FUNDAMENTO.AVISO_DESCONTO : FUNDAMENTO.AVISO_PROPORCIONAL,
         tratamento === "DESCONTO" ? ["desconto fixo de 30 dias — proporcionalidade beneficia só o empregado"] : [],
         base.confianca
@@ -381,7 +382,7 @@ export function calcularRescisao(input: RescisaoInput, config: RescisaoConfig): 
       calculado(
         "fgts_deposito",
         valor,
-        `R$ ${remuneracao.toFixed(2)} × ${(aliquota * 100).toFixed(0)}% = R$ ${r2(valor).toFixed(2)} (referente ao mês)`,
+        `R$ ${reais(remuneracao)} × ${(aliquota * 100).toFixed(0)}% = R$ ${reais(r2(valor))} (referente ao mês)`,
         FUNDAMENTO.FGTS_DEPOSITO,
         ["valor do mês corrente — não é o total do contrato"],
         "MEDIA"
@@ -404,7 +405,7 @@ export function calcularRescisao(input: RescisaoInput, config: RescisaoConfig): 
       calculado(
         "fgts_multa",
         valor,
-        `R$ ${input.saldoFgtsInformado.toFixed(2)} × ${(pctMulta * 100).toFixed(0)}% = R$ ${r2(valor).toFixed(2)}`,
+        `R$ ${reais(input.saldoFgtsInformado)} × ${(pctMulta * 100).toFixed(0)}% = R$ ${reais(r2(valor))}`,
         matriz.fgts_multa.fundamento ?? FUNDAMENTO.FGTS_MULTA,
         ["sobre o saldo informado, sem correção monetária adicional (JAM)"],
         "MEDIA"
