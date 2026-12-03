@@ -161,6 +161,12 @@ describe("PR e commit da entrega (06/11/2026)", () => {
     expect(entregaSchema.safeParse({ prUrl: "github.com/o/r/pull/1" }).success).toBe(false);
     expect(entregaSchema.safeParse({ commitSha: "xyz" }).success).toBe(false);
   });
+  it("o PR do GitHub vai normalizado para https://github.com (03/12/2026, funcionalidade-1015)", () => {
+    expect(entregaSchema.parse({ prUrl: "http://www.github.com/o/r/pull/12/files" }).prUrl).toBe("https://github.com/o/r/pull/12");
+    expect(entregaSchema.parse({ prUrl: "https://github.com/o/r/pull/12" }).prUrl).toBe("https://github.com/o/r/pull/12");
+    // Outro endereço fica como veio.
+    expect(entregaSchema.parse({ prUrl: "https://gitlab.com/o/r/-/merge_requests/3" }).prUrl).toBe("https://gitlab.com/o/r/-/merge_requests/3");
+  });
   it("conta no histórico em frase", () => {
     expect(fraseDaAlteracao({ field: "PR", before: null, after: "https://x/pull/1" })).toBe("informou o PR: https://x/pull/1");
     expect(fraseDaAlteracao({ field: "Commit", before: "abc1234", after: null })).toBe("removeu o Commit (abc1234)");

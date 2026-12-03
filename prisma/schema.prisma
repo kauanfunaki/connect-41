@@ -454,6 +454,10 @@ model OpsWatcher {
   client String? @db.VarChar(120)
   folderInput String? @db.VarChar(1000)
   folderOutput String? @db.VarChar(1000)
+  /// O repositório do GitHub do robô, "dono/nome" (03/12/2026,
+  /// funcionalidade-1015): o "Conferir" do Controle interno confere ali o PR e
+  /// o commit dos itens deste sistema. Texto livre, fora da integração.
+  repository String? @db.VarChar(210)
   isActive Boolean @default(true)
   version Int @default(0)
   tokenHash String? @unique @db.Char(64)
@@ -549,6 +553,10 @@ model OpsSite {
   ownerId     String?
   name        String   @db.VarChar(120)
   url         String   @db.VarChar(500)
+  /// O repositório do GitHub do site, "dono/nome" (03/12/2026,
+  /// funcionalidade-1015): o "Conferir" do Controle interno confere ali o PR e
+  /// o commit dos itens deste sistema. Texto livre, fora da integração.
+  repository  String?  @db.VarChar(210)
   description String?  @db.VarChar(2000)
   isActive    Boolean  @default(true)
   version     Int      @default(0)

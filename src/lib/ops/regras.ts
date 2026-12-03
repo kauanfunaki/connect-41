@@ -5,11 +5,30 @@ export const STATUS_OPS = ["SUCCESS", "ERROR", "WARNING"] as const;
 export const ROTULOS_OPS = { SUCCESS: "Sucesso", ERROR: "Erro", WARNING: "Aviso" };
 export const slugSchema = z.string().min(1).max(60).regex(/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/);
 const textoOpcional = (max: number) => z.string().trim().max(max).nullish().transform(v => v || null);
+
+/**
+ * O repositório do GitHub de um sistema (03/12/2026, funcionalidade-1015), em
+ * "dono/nome". Aceita o endereço colado do navegador (http, www, `.git` ou a
+ * barra no fim); qualquer outra coisa é null.
+ */
+export function lerRepositorio(valor: string | null | undefined): string | null {
+  const v = (valor ?? "").trim().replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, "").replace(/\/+$/, "").replace(/\.git$/i, "");
+  return /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/.test(v) ? v : null;
+}
+/** O campo do repositório: vazio limpa; o resto precisa ser um repositório. */
+export const repositorioSchema = z.string().trim().max(300).nullish().transform((v, ctx) => {
+  if (!v) return null;
+  const repositorio = lerRepositorio(v);
+  if (!repositorio) ctx.addIssue({ code: "custom", message: "Informe o repositório do GitHub como dono/nome (ex.: kauanfunaki/connect-41)." });
+  return repositorio;
+});
+
 export const watcherSchema = z.object({
   slug: slugSchema, name: z.string().trim().min(1).max(120),
   ownerId: textoOpcional(191),
   description: textoOpcional(1000), client: textoOpcional(120),
   folderInput: textoOpcional(1000), folderOutput: textoOpcional(1000),
+  repository: repositorioSchema,
   isActive: z.boolean().default(true),
 });
 export const editarWatcherSchema = watcherSchema.omit({ slug: true }).extend({ version: z.number().int().min(0) });

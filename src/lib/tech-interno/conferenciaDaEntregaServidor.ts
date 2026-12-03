@@ -80,6 +80,7 @@ const prSchema = z.object({
 });
 const arquivosSchema = z.array(z.object({ filename: z.string() })).max(100);
 const comparacaoSchema = z.object({ status: z.string() });
+const repositorioSchema = z.object({ default_branch: z.string().regex(/^[A-Za-z0-9._/-]{1,250}$/) });
 
 /**
  * `arquivos` é null quando não foram pedidos ou quando a leitura deles falhou
@@ -178,6 +179,8 @@ export async function conferirItem(
       resultados.push(dados
         ? { chave, ok: dados.estado === "mergeado", detalhe: dados.estado === "mergeado" ? `mergeado${dados.mergeadoEm ? ` em ${formatInstantDateTime(dados.mergeadoEm)}` : ""}` : dados.estado === "fechado" ? "fechado sem merge" : "aberto, ainda não mergeado" }
         : { chave, ok: false, detalhe: erroDoGithub ?? "PR não lido", naoLido: true });
+    } else if (chave === "commit") {
+      resultados.push(await conferirCommit(item, fontes));
     } else if (chave === "no-ar") {
       resultados.push(await conferirNoAr(item, dados, erroDoGithub, fontes));
     } else {
@@ -206,6 +209,36 @@ async function conferirNoAr(item: ItemParaConferir, dados: DadosDoPr | null, err
       ? { chave, ok: true, detalhe: `no ar (deploy ${fontes.deploy.slice(0, 7)})` }
       : { chave, ok: false, detalhe: `ainda não está no deploy de produção (${fontes.deploy.slice(0, 7)})` };
   } catch (e) {
+    // Item só com commit, e o commit não existe no repositório do Connect: é
+    // de outro sistema, que ainda não tem o repositório no Orquestrador (bug de
+    // 03/12/2026, funcionalidade-1015 — antes, o 404 virava "sem permissão").
+    if (!item.prUrl && e instanceof GithubError && (e.status === 404 || e.status === 422)) {
+      return { chave, ok: false, detalhe: `o commit não está em ${fontes.repositorio}; se é de outro sistema, informe o repositório dele no Orquestrador` };
+    }
     return { chave, ok: false, detalhe: explicarFalhaDoGithub(e, !!fontes.comConta, "a comparação com o deploy"), naoLido: true };
+  }
+}
+
+/**
+ * O commit do item de outro sistema (03/12/2026, funcionalidade-1015): está na
+ * branch principal do repositório do sistema? Pergunta ao GitHub qual é a
+ * branch principal e compara com o commit. Sem "no ar": o deploy de outro
+ * sistema o Connect não conhece.
+ */
+async function conferirCommit(item: ItemParaConferir, fontes: FontesDaConferencia): Promise<ResultadoDaConferencia> {
+  const chave = "commit" as const, repositorio = item.repositorioDoSistema ?? "";
+  const [dono, nome] = repositorio.split("/"), sha = (item.commitSha ?? "").toLowerCase();
+  if (!dono || !nome || !/^[0-9a-f]{7,40}$/.test(sha)) return { chave, ok: false, detalhe: "sem o repositório do sistema ou o commit" };
+  let principal: string;
+  try { principal = repositorioSchema.parse(await fontes.pedir(repoPath(dono, nome))).default_branch; }
+  catch (e) { return { chave, ok: false, detalhe: explicarFalhaDoGithub(e, !!fontes.comConta, `o repositório ${repositorio}`), naoLido: true }; }
+  try {
+    const { status } = comparacaoSchema.parse(await fontes.pedir(`${repoPath(dono, nome)}/compare/${principal}...${sha}`));
+    return estaNoDeploy(status)
+      ? { chave, ok: true, detalhe: `na ${principal} de ${repositorio}` }
+      : { chave, ok: false, detalhe: `o commit não está na ${principal} de ${repositorio}` };
+  } catch (e) {
+    if (e instanceof GithubError && (e.status === 404 || e.status === 422)) return { chave, ok: false, detalhe: `o commit ${sha.slice(0, 7)} não existe em ${repositorio}` };
+    return { chave, ok: false, detalhe: explicarFalhaDoGithub(e, !!fontes.comConta, `o repositório ${repositorio}`), naoLido: true };
   }
 }

@@ -5,6 +5,7 @@ import { AppWindow, ExternalLink, FolderGit2, Globe, Pencil, Plus, Search, UserR
 import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
+import { CampoComSugestoes } from "@/components/ui/CampoComSugestoes";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -15,6 +16,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { TextoRecolhivel } from "@/components/ui/TextoRecolhivel";
 import { useToast } from "@/components/ui/Toast";
 import type { CatalogoOps as Catalogo, ItemDoCatalogo } from "@/lib/ops/catalogo";
+import { lerRepositorio } from "@/lib/ops/regras";
 
 // Sites e Apps do Ops Center (28/10/2026). O cadastro é o que a triagem dos
 // chamados lê para apontar "isso já existe" e quem responde por ele, então a
@@ -33,7 +35,7 @@ export function CatalogoOps({ tipo, podeGerir }: { tipo: Tipo; podeGerir: boolea
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null), [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
   const [edicao, setEdicao] = useState<ItemDoCatalogo | "novo" | null>(null), [form, setForm] = useState(emBranco);
-  const [ocupado, setOcupado] = useState(false), [erroAcao, setErroAcao] = useState("");
+  const [ocupado, setOcupado] = useState(false), [erroAcao, setErroAcao] = useState(""), [erroRepo, setErroRepo] = useState("");
 
   const carregar = useCallback(async () => {
     try {
@@ -45,13 +47,17 @@ export function CatalogoOps({ tipo, podeGerir }: { tipo: Tipo; podeGerir: boolea
   useEffect(() => { const t = window.setTimeout(() => void carregar(), 0); return () => window.clearTimeout(t); }, [carregar]);
 
   function editar(item: ItemDoCatalogo | "novo") {
-    setErroAcao(""); setEdicao(item);
+    setErroAcao(""); setErroRepo(""); setEdicao(item);
     setForm(item === "novo" ? emBranco : { name: item.name, url: item.url ?? "", repository: item.repository ?? "", ownerId: item.ownerId ?? "", description: item.description ?? "", isActive: item.isActive });
   }
   async function salvar() {
-    setOcupado(true); setErroAcao("");
+    // O repositório do site é texto livre (03/12/2026, funcionalidade-1015): o
+    // endereço colado vira "dono/nome"; o que não for repositório para aqui.
+    const repositorio = tipo === "sites" && form.repository.trim() ? lerRepositorio(form.repository) : form.repository;
+    if (repositorio === null) { setErroRepo("Informe o repositório como dono/nome (ex.: kauanfunaki/connect-41)."); return; }
+    setOcupado(true); setErroAcao(""); setErroRepo("");
     try {
-      const novo = edicao === "novo", corpo = { name: form.name, url: form.url, ownerId: form.ownerId, description: form.description, isActive: form.isActive, ...(tipo === "apps" ? { repository: form.repository } : {}), ...(!novo && edicao ? { version: edicao.version } : {}) };
+      const novo = edicao === "novo", corpo = { name: form.name, url: form.url, ownerId: form.ownerId, description: form.description, isActive: form.isActive, repository: repositorio, ...(!novo && edicao ? { version: edicao.version } : {}) };
       const r = await fetch(novo ? t.endpoint : `${t.endpoint}/${edicao!.id}`, { method: novo ? "POST" : "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(15000) });
       const json = await r.json(); if (!r.ok) throw new Error(json.error || "Não foi possível salvar.");
       setEdicao(null); toast.success(tipo === "sites" ? "Site salvo." : "App salvo."); await carregar();
@@ -103,6 +109,9 @@ export function CatalogoOps({ tipo, podeGerir }: { tipo: Tipo; podeGerir: boolea
           <Select id="catalogo-repo" value={form.repository} onChange={e => mudar("repository", e.target.value)}><option value="">Sem repositório</option>{form.repository && !catalogo?.repositorios.includes(form.repository) && <option value={form.repository}>{form.repository}</option>}{catalogo?.repositorios.map(r => <option key={r} value={r}>{r}</option>)}</Select>
         </CampoForm>}
         <CampoForm label={tipo === "sites" ? "Endereço" : "Endereço do app"} htmlFor="catalogo-url" required={tipo === "sites"} helper={tipo === "apps" ? "Opcional: onde o app está no ar." : undefined}><Input id="catalogo-url" type="url" required={tipo === "sites"} maxLength={500} placeholder="https://" value={form.url} onChange={e => mudar("url", e.target.value)} /></CampoForm>
+        {tipo === "sites" && <CampoForm label="Repositório no GitHub" htmlFor="catalogo-repo" error={erroRepo || undefined}>
+          <CampoComSugestoes id="catalogo-repo" maxLength={300} placeholder="dono/nome" sugestoes={catalogo?.repositorios ?? []} value={form.repository} onChange={e => { mudar("repository", e.target.value); setErroRepo(""); }} />
+        </CampoForm>}
         <CampoForm label="Responsável" htmlFor="catalogo-dono"><Select id="catalogo-dono" value={form.ownerId} onChange={e => mudar("ownerId", e.target.value)}><option value="">Sem responsável</option>{form.ownerId && !catalogo?.owners.some(u => u.id === form.ownerId) && <option value={form.ownerId}>Responsável indisponível, selecione outro</option>}{catalogo?.owners.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</Select></CampoForm>
         <CampoForm label="O que faz" htmlFor="catalogo-descricao" helper="Escreva como alguém de outro setor pediria: a triagem dos chamados compara os pedidos com este texto."><Textarea id="catalogo-descricao" rows={4} maxLength={2000} value={form.description} onChange={e => mudar("description", e.target.value)} /></CampoForm>
         <Checkbox label="Ativo" checked={form.isActive} onChange={e => mudar("isActive", e.target.checked)} />
