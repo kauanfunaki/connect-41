@@ -202,7 +202,7 @@ export function parametrosDoPedido(p: PedidoDoRelatorio, extra: Record<string, s
 }
 
 export type ColunaDoRelatorio = { chave: string; titulo: string; formato: Formato };
-export type RelatorioMontado = { colunas: ColunaDoRelatorio[]; linhas: Valor[][]; pessoas: number };
+export type RelatorioMontado = { colunas: ColunaDoRelatorio[]; linhas: Valor[][]; pessoas: number; salariosDeTiposDiferentes: boolean };
 
 /** Quem passa nos filtros do pedido. */
 export function filtrarPessoas(pessoas: readonly PessoaDoRelatorio[], p: PedidoDoRelatorio): PessoaDoRelatorio[] {
@@ -253,12 +253,16 @@ export function montarRelatorio(pessoas: readonly PessoaDoRelatorio[], p: Pedido
   const linhas = filtradas.map((x) => ({ nome: x.nome, valores: defs.map((d) => d.valor(x)) }));
   const iOrdem = p.ordem ? p.colunas.indexOf(p.ordem) : -1;
   linhas.sort((a, b) => (iOrdem >= 0 ? comparar(a.valores[iOrdem], b.valores[iOrdem]) : 0) || a.nome.localeCompare(b.nome, "pt-BR"));
-  return { colunas: defs.map(({ chave, titulo, formato }) => ({ chave, titulo, formato })), linhas: linhas.map((l) => l.valores), pessoas: filtradas.length };
+  const tiposDeSalario = new Set(filtradas.flatMap(({ vinculo }) => vinculo?.salario != null ? [vinculo.tipoSalario] : []));
+  return { colunas: defs.map(({ chave, titulo, formato }) => ({ chave, titulo, formato })), linhas: linhas.map((l) => l.valores), pessoas: filtradas.length, salariosDeTiposDiferentes: tiposDeSalario.size > 1 };
 }
 
 /** Os totais das colunas em dinheiro (a linha de total da tabela e da planilha). */
 export function totaisDoRelatorio(r: RelatorioMontado): Valor[] {
-  return r.colunas.map((c, i) => (c.formato === "moeda" ? r2(r.linhas.reduce((s, l) => s + (typeof l[i] === "number" ? (l[i] as number) : 0), 0)) : null));
+  return r.colunas.map((c, i) => {
+    if (c.formato !== "moeda" || (c.chave === "salario" && r.salariosDeTiposDiferentes)) return null;
+    return r2(r.linhas.reduce((s, l) => s + (typeof l[i] === "number" ? (l[i] as number) : 0), 0));
+  });
 }
 
 const NOME_DA_SITUACAO: Record<Situacao, string> = { ATIVOS: "ativos", DESLIGADOS: "desligados", TODOS: "ativos e desligados" };
@@ -293,8 +297,8 @@ export async function planilhaDoRelatorio(titulo: string, filtros: readonly stri
   for (const l of r.linhas) {
     ws.addRow(l.map((v, i) => (r.colunas[i].formato === "data" && typeof v === "string" ? new Date(`${v}T00:00:00Z`) : v)));
   }
-  if (r.colunas.some((c) => c.formato === "moeda") && r.linhas.length > 0) {
-    const tot = totaisDoRelatorio(r);
+  const tot = totaisDoRelatorio(r);
+  if (tot.some((valor) => valor !== null) && r.linhas.length > 0) {
     tot[0] = tot[0] ?? "Total";
     ws.addRow(tot).font = { bold: true };
   }
