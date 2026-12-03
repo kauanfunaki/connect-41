@@ -14,6 +14,7 @@ import { IconPicker } from "@/components/bpoManual/ManualWorkspace";
 import type { FluxoAberto, OpcaoDeSetor, OpcaoDeTela, PastaDaArvore, Pessoa, VersaoAberta } from "@/lib/fluxos/tipos";
 import type { EntradaDaVersao, Resultado, ResultadoDaVersao } from "@/app/(app)/apoio/fluxos/actions";
 import { LeituraDoFluxo } from "./LeituraDoFluxo";
+import { apresentarFluxo } from "@/lib/apresentacao";
 import { EditorDoFluxo } from "./EditorDoFluxo";
 import { NovaPastaDeFluxos, NovoFluxo } from "./NovosNoRepositorio";
 import type { EntradaDaGeracao } from "@/app/(app)/apoio/fluxos/ceci-actions";
@@ -376,6 +377,7 @@ export function RepositorioDeFluxos({
                   podeEditar={podeEditar}
                   podeExcluir={podeExcluirAberto}
                   enderecoDaVersao={(v) => endereco(aberto.id, v)}
+                  apresentarHref={apresentarFluxo({ fluxo: aberto.id, versao: versaoAberta?.versao, setor: comSetorNoEndereco ? setor : null })}
                   aoEditar={() => setEditando(aberto.id)}
                   aoExcluir={() => excluirFluxo(aberto)}
                   excluirAnexoAction={acoes.excluirAnexo}
