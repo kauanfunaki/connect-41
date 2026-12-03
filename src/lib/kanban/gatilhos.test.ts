@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EVENTOS_DOS_GATILHOS, STATUS_DO_CHAMADO_QUE_DISPARA, eventoDoGatilho, lerNovoGatilho, origemDoVencimento, resumoDoGatilho, seloDosGatilhos, tituloDaTarefaDeVencimento, tituloDaTarefaDoChamado, vencimentoDispara } from "./gatilhos";
+import { EVENTOS_DOS_GATILHOS, STATUS_DO_CHAMADO_QUE_DISPARA, eventoDoGatilho, lerNovoGatilho, origemDoVencimento, resumoDoGatilho, seloDosGatilhos, tituloDaTarefaDaSolicitacao, tituloDaTarefaDeVencimento, tituloDaTarefaDoChamado, trechoDoPedido, vencimentoDispara } from "./gatilhos";
 
 describe("gatilhos dos quadros", () => {
   it("o catálogo não repete código nem tipo de origem sem querer", () => {
@@ -59,5 +59,12 @@ describe("gatilhos dos quadros", () => {
   it("o nome da tarefa do vencimento diz o documento, a empresa e a data", () => {
     expect(tituloDaTarefaDeVencimento("Alvará de Funcionamento", "Padaria Exemplo", "2026-12-31")).toBe("Renovar Alvará de Funcionamento — Padaria Exemplo (vence 31/12/2026)");
     expect(tituloDaTarefaDeVencimento("x".repeat(300), "y", "2026-12-31")).toHaveLength(200);
+  });
+  // O 3º grupo (02/12/2026): a solicitação do portal.
+  it("a tarefa da solicitação leva número, assunto e empresa; o trecho do pedido é curto e corrido", () => {
+    expect(tituloDaTarefaDaSolicitacao(12, " Segunda via ", "Padaria")).toBe("Solicitação nº 12 — Segunda via · Padaria");
+    expect(trechoDoPedido("a\n\n  b")).toBe("a b");
+    expect(trechoDoPedido("x".repeat(500))).toHaveLength(400);
+    expect(eventoDoGatilho("solicitacao.no_setor")?.origemTipo).toBe("ServiceRequest");
   });
 });

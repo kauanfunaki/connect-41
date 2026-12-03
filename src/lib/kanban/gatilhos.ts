@@ -47,6 +47,16 @@ export const EVENTOS_DOS_GATILHOS = [
     exemplo: "Ex.: a CND Federal de uma empresa vence daqui a 15 dias",
     origemTipo: "Certidao",
   },
+  // O 3º grupo (02/12/2026): a solicitação que o cliente abre pelo portal. O
+  // assunto leva a solicitação ao setor que atende; o gatilho do quadro do setor
+  // abre a tarefa.
+  {
+    codigo: "solicitacao.no_setor",
+    modulo: "Solicitações",
+    rotulo: "Solicitação do portal chegou ao setor",
+    exemplo: "Ex.: um cliente pediu “Segunda via de guia” pelo portal, num assunto do setor",
+    origemTipo: "ServiceRequest",
+  },
 ] as const satisfies readonly EventoDoGatilho[];
 
 export type CodigoDoEvento = (typeof EVENTOS_DOS_GATILHOS)[number]["codigo"];
@@ -91,6 +101,18 @@ export function tituloDaTarefaDeVencimento(documento: string, empresa: string, v
   const [ano, mes, dia] = venceEm.split("-");
   const t = `Renovar ${documento.trim()} — ${empresa.trim()} (vence ${dia}/${mes}/${ano})`;
   return t.length > 200 ? `${t.slice(0, 199)}…` : t;
+}
+
+/** "Solicitação nº 12 — Segunda via de guia · Padaria", até 200 caracteres. */
+export function tituloDaTarefaDaSolicitacao(numero: number, assunto: string, empresa: string): string {
+  const t = `Solicitação nº ${numero} — ${assunto.trim()} · ${empresa.trim()}`;
+  return t.length > 200 ? `${t.slice(0, 199)}…` : t;
+}
+
+/** O começo do texto que vai na descrição da tarefa (o pedido inteiro fica na tela de origem). */
+export function trechoDoPedido(texto: string, limite = 400): string {
+  const t = texto.replace(/\s+/g, " ").trim();
+  return t.length > limite ? `${t.slice(0, limite - 1)}…` : t;
 }
 
 /** Quantas origens uma passada trata por gatilho — o resto fica para a próxima. */
