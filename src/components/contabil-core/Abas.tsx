@@ -23,7 +23,8 @@ import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { ArrowLeftRight, BookOpen, ChartColumn, CircleCheck, ListTodo, Scale, Shuffle, TriangleAlert, Truck, Undo2, Wallet } from "lucide-react";
 import { Filtros } from "./Filtros";
-import { CABECALHO, LINHA, SemLinhas, TabelaPadrao, TH } from "./Tabela";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { CABECALHO, LINHA, SemLinhas, TH } from "./Tabela";
 import { FormularioDaAgencia, FormularioDaContraparte, FormularioDaRegra } from "./Formularios";
 import { PlanoDeContas } from "./PlanoDeContas";
 import { FilaDoNeo, ProcessarNeo } from "./Neo";
@@ -42,7 +43,7 @@ import { RELATORIOS, rotuloDoPeriodo, TITULO_DO_RELATORIO, type QualRelatorio } 
 import type { Balancete, Dre, LivroCaixa } from "@/lib/contabil-core/relatorios/relatorios";
 import { BalanceteDaEmpresa, DreDaEmpresa, LivroCaixaDaEmpresa } from "./Relatorios";
 import { ImprimirRelatorio } from "./ImprimirRelatorio";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 
 // As abas do Contábil Core (Fase 2, 09/11/2026). Componentes de servidor: leem pelo serviço (que
 // confere tenant e empresa) e passam para o navegador só o que a tela mostra.

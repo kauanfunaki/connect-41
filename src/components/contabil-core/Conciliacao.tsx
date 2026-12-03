@@ -12,8 +12,8 @@ import { Selo } from "@/components/ui/Selo";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
-import { TabelaPadrao } from "./Tabela";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import type { GrupoConciliacaoJson, LinhaRazaoJson, RelatorioConciliacaoJson } from "@/lib/contabil-core/conciliacao/relatorio";
 import {
   agruparPorTipo,

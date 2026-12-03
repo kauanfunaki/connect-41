@@ -19,7 +19,8 @@ import { ImportarCadastro } from "./ImportarCadastro";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { FormFooter } from "@/components/ui/FormFooter";
-import { CABECALHO, LINHA, SemLinhas, TabelaPadrao, TH } from "./Tabela";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { CABECALHO, LINHA, SemLinhas, TH } from "./Tabela";
 
 // O plano de contas da aba Configurações (01/12/2026), com o que o `PlanoContasTab` do original tem:
 // busca, filtro por tipo, marcar várias e excluir em lote (ou o plano inteiro), e as faixas de código

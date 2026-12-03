@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Ban, CheckCircle2, Eye, FileUp, Link2, Loader2, Plus, SkipForward, Trash2, Unlink, Upload } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
+import { FormFooter } from "@/components/ui/FormFooter";
 import { CampoData } from "@/components/ui/CampoData";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -14,8 +15,9 @@ import { useToast } from "@/components/ui/Toast";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
-import { CABECALHO, SemLinhas, TabelaPadrao } from "./Tabela";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { CABECALHO, SemLinhas } from "./Tabela";
 import { formatCalendarDate } from "@/lib/format";
 import { moeda } from "@/lib/contabil-core/tela";
 import type { TransacaoParaAssociar } from "@/lib/contabil-core/notas/telaDasNotas";
@@ -763,28 +765,29 @@ function NovoComprovante({ empresaId, fila, onSalvo, onFechar }: { empresaId: st
           {extracao.estado === "falhou" && <Aviso tom="atencao">{extracao.motivo || "Não foi possível ler o arquivo. Preencha os campos manualmente."}</Aviso>}
         </div>
 
-        {erro && <Aviso>{erro}</Aviso>}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={pedirParaFechar} disabled={enviando}>
-            {emLote ? "Cancelar tudo" : "Cancelar"}
-          </Button>
-          {emLote && (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={enviando}
-              onClick={() => {
-                toast.show(`${atual?.name ?? "Arquivo"} pulado.`, "info");
-                avancar();
-              }}
-            >
-              <SkipForward size={14} aria-hidden /> Pular este
-            </Button>
-          )}
-          <Button type="submit" loading={enviando} loadingLabel="Salvando…" disabled={extracao.estado === "recusado" || extracao.estado === "lendo"}>
-            {emLote ? "Salvar e continuar" : "Cadastrar comprovante"}
-          </Button>
-        </div>
+        <FormFooter
+          pending={enviando}
+          submitLabel={emLote ? "Salvar e continuar" : "Cadastrar comprovante"}
+          submitDisabled={extracao.estado === "recusado" || extracao.estado === "lendo"}
+          cancelLabel={emLote ? "Cancelar tudo" : "Cancelar"}
+          onCancel={pedirParaFechar}
+          secundaria={
+            emLote
+              ? {
+                  rotulo: (
+                    <>
+                      <SkipForward size={14} aria-hidden /> Pular este
+                    </>
+                  ),
+                  onClick: () => {
+                    toast.show(`${atual?.name ?? "Arquivo"} pulado.`, "info");
+                    avancar();
+                  },
+                }
+              : undefined
+          }
+          erro={erro}
+        />
       </form>
 
       <ConfirmDialog

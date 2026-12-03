@@ -4,7 +4,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Aviso } from "@/components/ui/Aviso";
 import { moeda } from "@/lib/contabil-core/tela";
 import type { Divergencias } from "@/lib/contabil-core/painel/painel";
-import { CABECALHO, LINHA, TabelaPadrao, TH } from "./Tabela";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { CABECALHO, LINHA, TH } from "./Tabela";
 
 // "Conflitos e qualidade" (Bloco D, Fase D1, 26/11/2026): a `ConflitosQualidadeTab` da página Classificação do
 // original, aqui como a segunda vista da aba NEO. Quando uma regra classifica, o NEO mede em paralelo a conta

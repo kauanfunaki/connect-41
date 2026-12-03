@@ -10,7 +10,7 @@ import { CampoMes } from "@/components/ui/CampoMes";
 import { Aviso } from "@/components/ui/Aviso";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import type { FiltroDaTransacao } from "@/lib/contabil-core/filtroDaTransacao";
 
 // As exportações do Contábil Core: o arquivo de lançamentos do Domínio (Fase 2, 09/11/2026) e, na Fase D1

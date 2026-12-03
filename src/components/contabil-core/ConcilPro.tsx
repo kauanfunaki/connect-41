@@ -13,8 +13,9 @@ import { useToast } from "@/components/ui/Toast";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
-import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
-import { SemLinhas, TabelaPadrao } from "./Tabela";
+import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { SemLinhas } from "./Tabela";
 import { formatCalendarDate, formatInstantDateTime } from "@/lib/format";
 import { moeda } from "@/lib/contabil-core/tela";
 

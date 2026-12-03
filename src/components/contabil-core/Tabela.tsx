@@ -1,18 +1,9 @@
 import type { ReactNode } from "react";
 
-// A tabela do Contábil Core no casco do Connect (02/12/2026, MEL-978): `.c41-tabela` (globals.css) dá o
-// cabeçalho em caixa alta de 11px, o corpo em 13px, o respiro das pontas e tudo centralizado. Escrito à mão,
-// e não com o `TabelaNoDesktop padrao`, porque aquele some abaixo de `md` (o par dele são os cartões do
-// celular), e as listas daqui não têm cartão: no celular a tabela rola de lado, como antes.
-//
-// As células seguem com as classes de antes; o casco vence o tamanho, o respiro e o alinhamento (fica fora de
-// @layer). A tabela precisa ser filha direta do casco.
-
-export const CASCO_DA_TABELA = "c41-tabela overflow-x-auto bg-surface border border-border rounded-lg";
-
-export function TabelaPadrao({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`${CASCO_DA_TABELA} ${className}`.trim()}>{children}</div>;
-}
+// As peças da tabela do Contábil Core (02/12/2026, MEL-978). O casco (`TabelaPadrao`) mora em
+// `shared/ListaResponsiva` desde o #796: a tabela rola de lado no celular, em vez de sumir como o
+// `TabelaNoDesktop`, porque as listas daqui não têm o par de cartões. As células seguem com as classes
+// de antes; o casco vence o tamanho, o respiro e o alinhamento.
 
 /** A lista vazia dentro do `CascoDaTabela`: a barra (busca, Filtros) continua à vista para tirar o filtro. */
 export function SemLinhas({ children }: { children: ReactNode }) {
