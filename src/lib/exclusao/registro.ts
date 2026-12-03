@@ -96,6 +96,8 @@ const EMPRESA: Ligacao[] = [
   { modelo: "OmieAccountBalance", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["saldo de conta do Omie", "saldos de conta do Omie"], historico: true },
   // Fase 2 do fluxo de caixa (26/11/2026): pedidos de venda, etapas do Omie e premissas do cenário.
   { modelo: "SalesOrder", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["pedido de venda do Omie", "pedidos de venda do Omie"], historico: true },
+  // Pedidos de compra do Omie no fluxo de caixa (03/12/2026, FUN-1001).
+  { modelo: "PurchaseOrder", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["pedido de compra do Omie", "pedidos de compra do Omie"], historico: true },
   { modelo: "OmieOrderStage", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["etapa de faturamento do Omie", "etapas de faturamento do Omie"], historico: true },
   { modelo: "CashFlowAssumption", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["premissa do cenário", "premissas do cenário"], historico: true },
   { modelo: "DrePublicacao", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["mês da DRE publicado no portal", "meses da DRE publicados no portal"], historico: true },

@@ -15,7 +15,8 @@ export type GrupoDoFluxo = "operacional" | "investimento" | "financiamento" | "f
 
 /**
  * `automatica`: a linha é preenchida pelo Connect, não por categoria (os
- * pedidos de venda, fase 2): não aparece para escolher no de-para.
+ * pedidos de venda, fase 2, e os de compra, FUN-1001): não aparece para
+ * escolher no de-para.
  */
 export type LinhaDoFluxo = { code: string; label: string; grupo: GrupoDoFluxo; automatica?: true };
 
@@ -33,6 +34,8 @@ export const LINHAS_DO_FLUXO: LinhaDoFluxo[] = [
   { code: "outras_entradas", label: "Outras entradas operacionais", grupo: "operacional" },
   { code: "impostos", label: "Impostos e contribuições", grupo: "operacional" },
   { code: "materia_prima", label: "Fornecedores e matéria-prima", grupo: "operacional" },
+  // Os pedidos de compra do Omie ainda não recebidos (03/12/2026, FUN-1001).
+  { code: "pedidos_compra", label: "Pedidos de compra em aberto", grupo: "operacional", automatica: true },
   { code: "pessoal", label: "Despesas com pessoal", grupo: "operacional" },
   { code: "terceiros", label: "Serviços de terceiros", grupo: "operacional" },
   { code: "administrativas", label: "Despesas administrativas", grupo: "operacional" },

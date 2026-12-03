@@ -305,6 +305,7 @@ export const PLANO_DA_EMPRESA: readonly Passo<AlvoEmpresa>[] = [
   { modelo: "CashFlowSettings", acao: "apagar", executar: (tx, a) => n(tx.cashFlowSettings.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "OmieAccountBalance", acao: "apagar", executar: (tx, a) => n(tx.omieAccountBalance.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "SalesOrder", acao: "apagar", executar: (tx, a) => n(tx.salesOrder.deleteMany({ where: daEmpresa(a) })) },
+  { modelo: "PurchaseOrder", acao: "apagar", executar: (tx, a) => n(tx.purchaseOrder.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "OmieOrderStage", acao: "apagar", executar: (tx, a) => n(tx.omieOrderStage.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "CashFlowAssumption", acao: "apagar", executar: (tx, a) => n(tx.cashFlowAssumption.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "FinanceCategory", acao: "apagar", executar: (tx, a) => n(tx.financeCategory.deleteMany({ where: daEmpresa(a) })) },

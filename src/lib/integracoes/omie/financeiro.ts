@@ -477,6 +477,11 @@ export function mensagemDoFinanceiro(c: Record<string, number>, gravou: boolean)
     // Os pedidos de venda ainda não faturados, para o fluxo previsto (26/11/2026).
     n("pedidos_abertos") ? `${n("pedidos_abertos")} pedido(s) de venda em aberto lido(s) no Omie` : null,
     n("pedidos_com_erro") ? "os pedidos de venda não puderam ser lidos no Omie desta vez (o fluxo previsto fica com os da leitura anterior)" : null,
+    // Os pedidos de compra ainda não recebidos, do lado da saída (03/12/2026, FUN-1001).
+    n("pedidos_de_compra_abertos") ? `${n("pedidos_de_compra_abertos")} pedido(s) de compra em aberto lido(s) no Omie` : null,
+    n("pedidos_de_compra_com_erro")
+      ? "os pedidos de compra não puderam ser lidos no Omie desta vez (o fluxo previsto fica com os da leitura anterior)"
+      : null,
     ...(Object.keys(MOTIVO_DA_LINHA) as MotivoDaLinhaFora[])
       .filter((m) => n(`conta_fora_${m}`) > 0)
       .map((m) => `${n(`conta_fora_${m}`)} ${MOTIVO_DA_LINHA[m]}`),

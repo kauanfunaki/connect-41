@@ -97,6 +97,8 @@ export const MODULOS_DO_FOCO: ReadonlySet<string> = new Set([
   "bpo_cadastros",
   "bpo_cobranca",
   "bpo_emitir_nfse",
+  // 03/12/2026 (FUN-1001): o Estoque do Omie também é uma empresa por vez.
+  "bpo_estoque_omie",
   "bpo_fluxo_caixa",
   "bpo_tabela_dinamica",
   "bpo_dre",

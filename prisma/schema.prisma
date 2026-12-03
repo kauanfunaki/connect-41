@@ -1825,6 +1825,7 @@ model Tenant {
   cashFlowSettings          CashFlowSettings[]
   omieAccountBalances       OmieAccountBalance[]
   salesOrders               SalesOrder[]
+  purchaseOrders            PurchaseOrder[]
   omieOrderStages           OmieOrderStage[]
   cashFlowAssumptions       CashFlowAssumption[]
   hiddenFinanceCategories   FinanceCategoryHidden[]
@@ -2750,6 +2751,7 @@ model Company {
   cashFlowSettings         CashFlowSettings?
   omieAccountBalances      OmieAccountBalance[]
   salesOrders              SalesOrder[]
+  purchaseOrders           PurchaseOrder[]
   omieOrderStages          OmieOrderStage[]
   cashFlowAssumptions      CashFlowAssumption[]
   financeCategories        FinanceCategory[]
@@ -11522,6 +11524,10 @@ model CashFlowSettings {
   /// vírgula, "20,50") entram no previsto como recebimento.
   salesOrdersEnabled Boolean @default(false)
   salesOrderStages   String? @db.VarChar(200)
+  /// Fase 4 do BPO (03/12/2026, FUN-1001): a sincronização lê os pedidos de
+  /// compra em aberto do Omie desta empresa, e as parcelas entram no previsto
+  /// como pagamento. Só leitura: o Connect não escreve no Omie.
+  purchaseOrdersEnabled Boolean @default(false)
   /// O cliente vê a aba Cenário (as premissas) no portal.
   scenarioVisibleToClient Boolean @default(false)
 
@@ -11586,6 +11592,38 @@ model OmieOrderStage {
   @@unique([companyId, code])
   @@index([tenantId, companyId])
   @@map("omie_order_stages")
+}
+
+/// Um pedido de compra do Omie ainda não recebido (03/12/2026, FUN-1001), lido
+/// pela sincronização quando a empresa liga os pedidos de compra no Modelo do
+/// fluxo. Espelho do `SalesOrder`: as parcelas (`installments`) vão como o Omie
+/// diz — vencimento, dias depois da previsão de entrega e valor —, e o previsto
+/// as põe como pagamento. A sincronização regrava a lista da empresa a cada passada.
+model PurchaseOrder {
+  id           String    @id @default(uuid())
+  tenantId     String
+  companyId    String
+  /// `nCodPed` do Omie.
+  omieOrderId  String    @db.VarChar(30)
+  number       String    @db.VarChar(20)
+  stageCode    String    @db.VarChar(4)
+  supplierName String    @db.VarChar(180)
+  /// A previsão de entrega (`dDtPrevisao`).
+  forecastDate DateTime?
+  totalAmount  Decimal   @db.Decimal(15, 2)
+  /// [{ "vencimento": "AAAA-MM-DD" | null, "dias": number | null, "centavos": number }]
+  installments Json
+  fetchedAt    DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, omieOrderId])
+  @@index([tenantId, companyId])
+  @@map("purchase_orders")
 }
 
 /// Uma premissa do cenário do fluxo de caixa (26/11/2026, funcionalidade-838):

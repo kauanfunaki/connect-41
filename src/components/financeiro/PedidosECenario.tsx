@@ -11,6 +11,12 @@
 // Recolhido desde 26/11/2026 (melhoria-879), com o resumo na linha: é
 // configuração de uma vez, e aberto empurrava as categorias para baixo. As
 // explicações longas foram para os "?".
+//
+// Desde 03/12/2026 (FUN-1001) o bloco liga também os pedidos de compra do Omie,
+// logo abaixo dos de venda e com a mesma caixa: entram no previsto como saída.
+// Sem escolha de etapa (a documentação do Omie não diz o que cada etapa de
+// compra quer dizer); o que está em aberto já é filtrado na leitura. O bloco
+// passou a se chamar "Pedidos do Omie e cenário".
 
 import { useState, useTransition } from "react";
 import { Check, Plus, Trash2 } from "lucide-react";
@@ -29,6 +35,8 @@ const ROTULO = "text-micro uppercase tracking-wide text-fg-muted font-semibold";
 
 const DICA_DOS_PEDIDOS =
   "Os pedidos ainda não faturados das etapas marcadas entram no Previsto como “Pedidos a faturar”, pelo vencimento das parcelas. As etapas aparecem depois da primeira leitura.";
+const DICA_DAS_COMPRAS =
+  "Os pedidos de compra ainda não recebidos (pendentes ou já faturados pelo fornecedor) entram no Previsto como saída, em “Pedidos de compra em aberto”, pelo vencimento das parcelas. O Connect só lê o Omie.";
 const DICA_DAS_PREMISSAS =
   "Custo que ainda não é conta lançada, somado ao previsto mês a mês na aba Cenário. Em “% das vendas”, a base é o que entra de clientes e de pedidos no mês.";
 
@@ -43,6 +51,7 @@ function plural(n: number, um: string, varios: string) {
 export function PedidosECenario({ companyId, dados }: { companyId: string; dados: PedidosECenarioDaEmpresa }) {
   const [pedidos, setPedidos] = useState(dados.configuracao.pedidos);
   const [etapas, setEtapas] = useState<string[]>(dados.configuracao.etapas);
+  const [compras, setCompras] = useState(dados.configuracao.compras);
   const [noPortal, setNoPortal] = useState(dados.configuracao.cenarioNoPortal);
   const [premissas, setPremissas] = useState<Linha[]>(() =>
     dados.premissas.map((p) => ({ chave: proximaChave++, nome: p.nome, tipo: p.tipo, valor: String(p.valor).replace(".", ",") }))
@@ -61,6 +70,7 @@ export function PedidosECenario({ companyId, dados }: { companyId: string; dados
       const r = await salvarPedidosECenario(companyId, {
         pedidos,
         etapas,
+        compras,
         cenarioNoPortal: noPortal,
         // "1.234,56" ou "5,5" (o jeito brasileiro); sem vírgula, o ponto é decimal ("5.5").
         premissas: premissas.map((p) => ({
@@ -77,16 +87,17 @@ export function PedidosECenario({ companyId, dados }: { companyId: string; dados
   // a edição). No celular, só as contagens: o resumo não quebra linha.
   const resumo = (
     <>
-      <span className="hidden md:inline">Pedidos: {pedidos ? "ligados" : "desligados"} · </span>
+      <span className="hidden md:inline">Pedidos de venda: {pedidos ? "ligados" : "desligados"} · </span>
       {pedidos && <>{plural(etapas.length, "etapa", "etapas")} · </>}
+      <span className="hidden md:inline">de compra: {compras ? "ligados" : "desligados"} · </span>
       {plural(premissas.length, "premissa", "premissas")}
       <span className="hidden md:inline"> · cliente vê o cenário: {noPortal ? "sim" : "não"}</span>
     </>
   );
 
   return (
-    <section aria-label="Pedidos de venda e cenário">
-      <BlocoRecolhivel titulo="Pedidos de venda e cenário" resumo={resumo} className="bg-surface shadow-xs" classeDoConteudo="px-4 pb-4">
+    <section aria-label="Pedidos do Omie e cenário">
+      <BlocoRecolhivel titulo="Pedidos do Omie e cenário" resumo={resumo} className="bg-surface shadow-xs" classeDoConteudo="px-4 pb-4">
         <div className="grid gap-4 border-t border-border pt-4 lg:grid-cols-2 lg:gap-6">
           <div className="flex flex-col gap-2 min-w-0">
             <span className={ROTULO}>Pedidos de venda</span>
@@ -127,6 +138,26 @@ export function PedidosECenario({ companyId, dados }: { companyId: string; dados
                   ))}
                 </fieldset>
               ))}
+
+            <span className={`${ROTULO} mt-2`}>Pedidos de compra</span>
+            <span className="flex items-center gap-0.5">
+              <Checkbox
+                label="Ler os pedidos de compra do Omie desta empresa"
+                checked={compras}
+                onChange={(e) => {
+                  setEstado(null);
+                  setCompras(e.target.checked);
+                }}
+              />
+              <BotaoDaDica rotulo="a leitura dos pedidos de compra" dica={DICA_DAS_COMPRAS} />
+            </span>
+            {compras && (
+              <p className="text-helper text-fg-muted pl-6 tabular-nums">
+                {dados.compras.ultimaLeitura
+                  ? `${plural(dados.compras.pedidos, "pedido em aberto", "pedidos em aberto")} · lidos em ${dados.compras.ultimaLeitura}`
+                  : "Nenhum pedido em aberto lido ainda. A leitura vem com a sincronização do Omie."}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-2 min-w-0 border-t border-border pt-4 lg:border-t-0 lg:pt-0 lg:border-l lg:pl-6">

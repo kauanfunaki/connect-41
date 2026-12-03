@@ -21,7 +21,7 @@ import { ROTULO_DO_TIPO, type Premissa } from "./cenario";
 export type ContaDaPlanilha = {
   dataDeCaixa: string;
   vencimento: string;
-  tipo: "A receber" | "A pagar" | "Pedido";
+  tipo: "A receber" | "A pagar" | "Pedido" | "Pedido de compra";
   contraparte: string;
   documento: string;
   categoriaDoOmie: string;
