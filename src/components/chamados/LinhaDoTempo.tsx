@@ -21,9 +21,11 @@ export function IconeDoArquivo({ nome, size = 14 }: { nome: string; size?: numbe
   if (["mp4", "webm"].includes(ext)) return <FilePlay size={size} aria-hidden className="shrink-0 text-fg-muted" />;
   return <IconeDosArquivos nome={nome} size={size} />;
 }
-// O clique abre a pré-visualização; o ícone ao lado baixa (02/12/2026, funcionalidade-987).
-export function LinkDoAnexo({ anexo }: { anexo: Pick<AnexoDaLinha, "id" | "fileName" | "sizeBytes" | "internal" | "mimeType"> }) {
-  return <AnexoComPrevia anexo={anexo} icone={<IconeDoArquivo nome={anexo.fileName} />} tamanho={tamanhoDoArquivo(anexo.sizeBytes)} />;
+// O anexo em cartão, com a miniatura da imagem, quem enviou e quando (03/12/2026,
+// MEL-1012); o clique abre a pré-visualização, e o ícone de baixar baixa (funcionalidade-987).
+export function LinkDoAnexo({ anexo, nome }: { anexo: Pick<AnexoDaLinha, "id" | "fileName" | "sizeBytes" | "internal" | "mimeType" | "uploadedById" | "createdAt">; nome: (id: string) => string }) {
+  return <AnexoComPrevia anexo={anexo} icone={<IconeDoArquivo nome={anexo.fileName} size={28} />} tamanho={tamanhoDoArquivo(anexo.sizeBytes)}
+    enviadoPor={nome(anexo.uploadedById)} enviadoEm={{ texto: data(anexo.createdAt), iso: new Date(anexo.createdAt).toISOString() }} />;
 }
 
 const ICONE_DO_EVENTO: Record<string, LucideIcon> = { created: Ticket, status: ArrowRightLeft, assignees: UserPlus, participants: Users, priority: Flag, checklist: ListChecks, deadline: CalendarClock, queue: ListOrdered, reopen_requested: RotateCcw, reopen_decided: RotateCcw, sla: AlarmClock, category: Tag, details: Pencil, teste: FlaskConical };
@@ -62,13 +64,13 @@ function ItemDaConversa({ item, nome }: { item: ItemDaLinha; nome: (id: string) 
         <div className={`min-w-0 flex-1 rounded-lg border p-3 ${m.internal ? "border-warning/30 bg-warning/5" : "border-border bg-surface"}`}>
           <p className="mb-1 flex flex-wrap items-center gap-x-2 text-helper text-fg-muted"><span className="font-semibold text-fg">{nome(m.authorId)}</span><time dateTime={new Date(m.createdAt).toISOString()}>{data(m.createdAt)}</time>{m.internal && <Interno />}</p>
           {m.body && <p className="whitespace-pre-wrap break-words text-body leading-relaxed text-fg">{m.body}</p>}
-          {!!item.anexos.length && <div className={`flex flex-wrap gap-2 ${m.body ? "mt-2" : ""}`}>{item.anexos.map(a => <LinkDoAnexo key={a.id} anexo={a} />)}</div>}
+          {!!item.anexos.length && <div className={`flex flex-wrap gap-2 ${m.body ? "mt-2" : ""}`}>{item.anexos.map(a => <LinkDoAnexo key={a.id} anexo={a} nome={nome} />)}</div>}
         </div></li>;
     }
     if (item.tipo === "anexo") {
       const a = item.anexo;
       return <li key={item.id} className="flex items-start gap-2.5 pl-1 text-helper text-fg-secondary"><span aria-hidden className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-hover text-fg-muted"><Paperclip size={13} /></span>
-        <div className="min-w-0 flex-1 space-y-1"><p className="flex flex-wrap items-center gap-x-2"><span>{nome(a.uploadedById)} enviou um arquivo</span><time className="text-fg-muted" dateTime={new Date(a.createdAt).toISOString()}>{data(a.createdAt)}</time></p><LinkDoAnexo anexo={a} /></div></li>;
+        <div className="min-w-0 flex-1"><span className="sr-only">{nome(a.uploadedById)} enviou um arquivo</span><LinkDoAnexo anexo={a} nome={nome} /></div></li>;
     }
     const e = item.evento, { texto, detalhe } = descreverEvento(e, nome);
     const Icone = e.type === "approval" ? ((e.data as { aprovado?: boolean })?.aprovado ? ShieldCheck : ShieldX) : ICONE_DO_EVENTO[e.type] ?? CircleDot;

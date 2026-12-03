@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, CheckCircle2, ExternalLink, FlaskConical, Hourglass, Info, Link2, ListChecks, MessageSquareReply, Paperclip, PencilLine, RefreshCw, RotateCcw, ScanSearch, Shuffle, Tags, UserPlus } from "lucide-react";
+import { CalendarClock, CheckCircle2, ExternalLink, FlaskConical, Hourglass, Info, Link2, ListChecks, MessageSquareReply, PencilLine, RefreshCw, RotateCcw, ScanSearch, Shuffle, Tags, UserPlus } from "lucide-react";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Accordion } from "@/components/ui/Accordion";
 import { Aviso } from "@/components/ui/Aviso";
@@ -356,7 +356,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
         <Card className="p-5 space-y-4"><h2 className="text-card-title font-semibold text-fg">Solicitação</h2>
           <p className="whitespace-pre-wrap break-words text-body leading-relaxed text-fg">{t.description}</p>
           {!!Object.keys(t.requestData as Record<string, string>).length && <dl className="grid gap-x-5 gap-y-3 text-ui sm:grid-cols-2">{Object.entries(t.requestData as Record<string, string>).map(([key, valor]) => <div key={key} className="min-w-0"><dt className="text-helper text-fg-muted">{categoria?.formSchema.find(f => f.key === key)?.label ?? key}</dt><dd className="whitespace-pre-wrap break-words font-medium text-fg">{valor}</dd></div>)}</dl>}
-          {!!daAbertura.length && <div className="flex flex-wrap items-center gap-2"><Paperclip size={14} aria-label="Arquivos da abertura" className="text-fg-muted" />{daAbertura.map(a => <LinkDoAnexo key={a.id} anexo={a} />)}</div>}
+          {!!daAbertura.length && <div role="group" aria-label="Arquivos da abertura" className="flex flex-wrap gap-2">{daAbertura.map(a => <LinkDoAnexo key={a.id} anexo={a} nome={nome} />)}</div>}
         </Card>
         <Card as="section" aria-labelledby="titulo-conversa" className="p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="titulo-conversa" className="text-card-title font-semibold text-fg">Conversa</h2>
