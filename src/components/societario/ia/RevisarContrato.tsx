@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { CampoData } from "@/components/ui/CampoData";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { RejeitarProposta } from "./RejeitarProposta";
 import type { AcaoDaIa } from "@/app/(app)/processos/ia/actions";
 import type { PlanoDoContrato, SocioLido } from "@/lib/societario/contratoSocial";
@@ -120,10 +121,11 @@ export function RevisarContrato({
       }
     });
 
-  const TH = "py-2 pr-2 text-left font-semibold text-micro uppercase tracking-wide text-fg-muted whitespace-nowrap";
-  // Tudo centralizado na altura da linha: as caixas de marcar tinham `pt-3`
-  // chutado para acompanhar o Input, e ficavam 4px acima do centro dele.
-  const TD = "py-2 pr-2 align-middle";
+  // No casco da tabela (04/12/2026, MEL-1067): o cabeçalho em caixa alta, o
+  // fundo e o centralizado vêm do `TabelaPadrao`; aqui só o espaço entre as
+  // colunas.
+  const TH = "px-2";
+  const TD = "px-2";
 
   return (
     <div className="flex flex-col gap-4">
@@ -137,11 +139,11 @@ export function RevisarContrato({
         </Aviso>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-        <table className="w-full min-w-[980px] text-ui">
-          <thead className="border-b border-border">
+      <TabelaPadrao>
+        <table className="w-full min-w-[980px]">
+          <thead>
             <tr>
-              <th className={`${TH} pl-3`}>Salvar</th>
+              <th className={TH}>Salvar</th>
               <th className={TH}>Nome</th>
               <th className={TH}>CPF / CNPJ</th>
               <th className={TH}>Participação</th>
@@ -155,7 +157,7 @@ export function RevisarContrato({
           <tbody className="divide-y divide-border">
             {linhas.map((l, i) => (
               <tr key={i} className={l.incluir ? "" : "opacity-50"}>
-                <td className={`${TD} pl-3`}>
+                <td className={TD}>
                   <Checkbox id={`inc-${i}`} aria-label={`Salvar ${l.nome}`} checked={l.incluir} disabled={!podeAplicar} onChange={(e) => mudar(i, "incluir", e.target.checked)} />
                 </td>
                 <td className={TD}>
@@ -186,7 +188,7 @@ export function RevisarContrato({
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
 
       <section aria-labelledby="previa" className="rounded-lg border border-border bg-surface p-4 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

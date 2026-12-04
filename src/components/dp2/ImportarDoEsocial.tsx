@@ -9,7 +9,8 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Selo } from "@/components/ui/Selo";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CampoForm } from "@/components/ui/CampoForm";
-import { TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
+import { TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import type { LinhaDaPrevia, SituacaoNaPrevia } from "@/lib/dp2/esocial/importacaoServidor";
 import { BuscaNoEsocial } from "@/components/dp2/BuscaNoEsocial";
 import { importarDoEsocialAction, previaDoEsocialAction, type EstadoDaImportacao } from "@/app/(app)/dp2/actions";
@@ -125,7 +126,7 @@ export function ImportarDoEsocial({ companyId, cnpj, empresa }: { companyId: str
                 </ul>
               </Aviso>
             )}
-            <div className={`${TABELA} max-h-[50vh] overflow-y-auto`}>
+            <TabelaPadrao className="max-h-[50vh] overflow-y-auto">
               <table className="w-full min-w-[760px]">
                 <thead className="sticky top-0 bg-surface-elevated">
                   <tr>
@@ -173,7 +174,7 @@ export function ImportarDoEsocial({ companyId, cnpj, empresa }: { companyId: str
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
             <div className="flex flex-col gap-2">
               <Checkbox id="incluirDesligados" label="Trazer também os desligados (entram inativos)" checked={incluirDesligados} onChange={(e) => setIncluirDesligados(e.target.checked)} />
               <Checkbox

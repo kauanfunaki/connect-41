@@ -19,7 +19,8 @@ import {
 import { Card } from "@/components/ui/Card";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { NotaDeFonte as NotaDeFonteDoApp } from "@/components/shared/NotaDeFonte";
-import { Badge } from "@/components/ui/Badge";
+import { Prioridade } from "@/components/ui/Prioridade";
+import { NIVEL_DA_DRE } from "@/lib/prioridade";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
@@ -606,8 +607,6 @@ export async function AbaIndicadores({ tenantId, companyId, mes }: Base) {
 
 // ─── CFO ────────────────────────────────────────────────────────────────────
 
-const COR_DA_PRIORIDADE = { Alta: "danger", Média: "warning", Baixa: "success" } as const;
-
 /** Um ícone por pergunta, para a lista se ler de relance. */
 const ICONE_DA_PERGUNTA: Record<ChaveDaPergunta, React.ReactNode> = {
   margem_caiu: <Percent />,
@@ -699,7 +698,12 @@ export async function AbaCfo({ tenantId, companyId, mes, pergunta }: Base & { pe
             <Card className="p-5 flex flex-col gap-4">
               <div className="flex items-start justify-between gap-3">
                 <h3 className="text-card-title font-semibold text-fg">{resposta.titulo}</h3>
-                <Badge variant={COR_DA_PRIORIDADE[resposta.prioridade]}>Prioridade {resposta.prioridade.toLowerCase()}</Badge>
+                {/* A prioridade na bandeira da escala do Connect (MEL-1067,
+                    04/12/2026): era um Badge com Alta em vermelho e Baixa em
+                    verde, a cor de "ok". */}
+                <span className="shrink-0 inline-flex items-center gap-1.5 text-ui text-fg-muted">
+                  Prioridade <Prioridade nivel={NIVEL_DA_DRE[resposta.prioridade]} />
+                </span>
               </div>
               <Secao titulo="Diagnóstico" texto={resposta.diagnostico} />
               {resposta.evidencias.length > 0 && (

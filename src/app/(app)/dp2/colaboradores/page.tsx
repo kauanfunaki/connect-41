@@ -26,7 +26,8 @@ import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDa
 import { ModalDoDp2 } from "@/components/dp2/ModalDoDp2";
 import { ImportarDoEsocial } from "@/components/dp2/ImportarDoEsocial";
 import { getPrisma } from "@/lib/prisma";
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { formatCalendarDate, formatCpf } from "@/lib/format";
 import { colaboradoresDaEmpresa, listarRubricas } from "@/lib/dp2/servidor";
 import { RubricasFixasDoContrato } from "@/components/dp2/RubricasFixasDoContrato";
@@ -746,7 +747,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         {pessoas.length === 0 ? (
           <p className="text-fs-3 text-fg-muted">Nenhum colaborador nesta empresa.</p>
         ) : (
-          <div className={TABELA}>
+          <TabelaPadrao>
             <table className="w-full min-w-[720px]">
               <thead>
                 <tr>
@@ -797,7 +798,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         )}
       </Secao>
 
@@ -811,7 +812,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
               : `O relatório semestral é obrigatório a partir de ${LIMITE_DA_LEI} empregados. A conferência vale como prévia.`
           }
         >
-          <div className={TABELA}>
+          <TabelaPadrao>
             <table className="w-full min-w-[720px]">
               <thead>
                 <tr>
@@ -844,7 +845,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                 </tr>
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
           <p className="mt-3 text-fs-2 text-fg-muted">
             Por raça/cor:{" "}
             {transparencia.porRaca.map((r) => `${r.racaCor} ${r.pessoas} (média ${brl(r.media)})`).join(" · ")}
@@ -1001,7 +1002,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           apoio="O registro na ficha e o documento para assinatura. Os dias da suspensão saem do salário quando a folha do mês é calculada."
         >
           {ocorrencias.length > 0 && (
-            <div className={`${TABELA} mb-4`}>
+            <TabelaPadrao className="mb-4">
               <table className="w-full min-w-[720px]">
                 <thead>
                   <tr>
@@ -1048,7 +1049,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
           {tela.podeAgir && (
             <FormularioDoDp2 acao={registrarOcorrenciaAction} rotulo="Registrar" rotuloEnviando="Registrando…" variante="secondary">
@@ -1107,7 +1108,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
               <p className="text-fs-3 text-fg-muted mb-3">
                 Regra da convenção: {regraDaLicenca.dias} dia(s) a cada {regraDaLicenca.anos} ano(s) de casa.
               </p>
-              <div className={`${TABELA} mb-4`}>
+              <TabelaPadrao className="mb-4">
                 <table className="w-full min-w-[720px]">
                   <thead>
                     <tr>
@@ -1134,9 +1135,9 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TabelaPadrao>
               {usosDaLicenca.length > 0 && (
-                <div className={`${TABELA} mb-4`}>
+                <TabelaPadrao className="mb-4">
                   <table className="w-full min-w-[640px]">
                     <thead>
                       <tr>
@@ -1176,7 +1177,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TabelaPadrao>
               )}
               {tela.podeAgir && (
                 <FormularioDoDp2 acao={registrarLicencaPremioAction} rotulo="Registrar" rotuloEnviando="Registrando…" variante="secondary">
@@ -1228,7 +1229,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           apoio="O aposentado que continua trabalhando segue com INSS e FGTS normais, e o cálculo do mês avisa. Na incapacidade permanente o contrato fica suspenso (S-2230 motivo 06). A aposentadoria especial depende do grau de exposição a agente nocivo no contrato, o mesmo do S-2240: ele gera o adicional do GILRAT e o grauExp do S-1200."
         >
           {aposentados.length > 0 && (
-            <div className={`${TABELA} mb-4`}>
+            <TabelaPadrao className="mb-4">
               <table className="w-full min-w-[640px]">
                 <thead>
                   <tr>
@@ -1268,7 +1269,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
           {tela.podeAgir && (
             <FormularioDoDp2 acao={registrarAposentadoriaAction} rotulo="Registrar" rotuloEnviando="Registrando…" variante="secondary">
@@ -1352,7 +1353,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
             </FormularioDoDp2>
           )}
           {convocacoes.length > 0 && (
-            <div className={`${TABELA} mt-4`}>
+            <TabelaPadrao className="mt-4">
               <table className="w-full min-w-[880px]">
                 <thead>
                   <tr>
@@ -1363,7 +1364,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                     <th className={TH_NUM}>Férias + 1/3</th>
                     <th className={TH_NUM}>13º</th>
                     <th className={TH}>Situação</th>
-                    {tela.podeAgir && <th className={TH} />}
+                    {tela.podeAgir && <CabecalhoDeAcoes className={TH} />}
                   </tr>
                 </thead>
                 <tbody>
@@ -1425,7 +1426,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                   })}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
         </Secao>
       )}
@@ -1435,7 +1436,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           titulo="Estagiários: recesso e termo de compromisso"
           apoio="Recesso de 30 dias a cada ano de estágio, proporcional (2,5 dias por mês completo), remunerado: a bolsa do mês continua a mesma (Lei 11.788/2008, art. 13). O termo de compromisso sai com os dados do bloco Estágio do contrato."
         >
-          <div className={TABELA}>
+          <TabelaPadrao>
             <table className="w-full min-w-[720px]">
               <thead>
                 <tr>
@@ -1444,7 +1445,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                   <th className={TH_NUM}>Recesso adquirido</th>
                   <th className={TH_NUM}>Gozado</th>
                   <th className={TH_NUM}>Saldo</th>
-                  <th className={TH} />
+                  <CabecalhoDeAcoes className={TH} />
                 </tr>
               </thead>
               <tbody>
@@ -1467,7 +1468,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                 })}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
           {tela.podeAgir && (
             <>
               <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">Registrar recesso</h3>
@@ -1500,7 +1501,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
             </>
           )}
           {recessos.length > 0 && (
-            <div className={`${TABELA} mt-4`}>
+            <TabelaPadrao className="mt-4">
               <table className="w-full min-w-[560px]">
                 <thead>
                   <tr>
@@ -1508,7 +1509,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                     <th className={TH}>Desde</th>
                     <th className={TH_NUM}>Dias</th>
                     <th className={TH}>Observação</th>
-                    {tela.podeAgir && <th className={TH} />}
+                    {tela.podeAgir && <CabecalhoDeAcoes className={TH} />}
                   </tr>
                 </thead>
                 <tbody>
@@ -1536,7 +1537,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
         </Secao>
       )}
@@ -1555,7 +1556,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         >
           <FormularioDoDp2 acao={renovarDependentesAction} rotulo="Renovar os marcados" rotuloEnviando="Renovando…" variante="secondary">
             <input type="hidden" name="companyId" value={tela.empresa.id} />
-            <div className={TABELA}>
+            <TabelaPadrao>
               <table className="w-full min-w-[820px]">
                 <thead>
                   <tr>
@@ -1604,7 +1605,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
             {tela.podeAgir && (
               <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 items-end">
                 <CampoForm label="Renovar" htmlFor="ren-campo">
@@ -1728,7 +1729,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           </Aviso>
         )}
         {simulacao?.colunas && (
-          <div className={`${TABELA} mt-4`}>
+          <TabelaPadrao className="mt-4">
             <table className="w-full min-w-[560px]">
               <thead>
                 <tr>
@@ -1756,7 +1757,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
               </tbody>
             </table>
             {simulacao.alertas!.length > 0 && <p className="mt-2 text-fs-2 text-fg-muted">{simulacao.alertas!.join(" ")}</p>}
-          </div>
+          </TabelaPadrao>
         )}
       </Secao>
 
@@ -1765,7 +1766,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           titulo="Sócios no pró-labore"
           apoio="Os sócios cadastrados no Societário. Incluir no pró-labore cria o contrato de contribuinte individual (categoria 723): INSS de 11% (até o teto), IRRF, 20% de INSS da empresa e o S-2300."
         >
-          <div className={TABELA}>
+          <TabelaPadrao>
             <table className="w-full min-w-[720px]">
               <thead>
                 <tr>
@@ -1802,7 +1803,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                 })}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         </Secao>
       )}
 
@@ -1822,7 +1823,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           }
         >
           {saldoInicial.length > 0 && (
-            <div className={`${TABELA} mb-4`}>
+            <TabelaPadrao className="mb-4">
               <table className="w-full min-w-[640px]">
                 <thead>
                   <tr>
@@ -1875,7 +1876,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
           {tela.podeAgir && (
             <FormularioDoDp2 acao={importarSaldoInicialAction} rotulo="Importar saldo inicial" rotuloEnviando="Lendo…" variante="secondary">
@@ -1923,7 +1924,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
             </FormularioDoDp2>
           )}
           {historicoSalarial.length > 0 && (
-            <div className={`${TABELA} mt-4`}>
+            <TabelaPadrao className="mt-4">
               <table className="w-full min-w-[640px]">
                 <thead>
                   <tr>
@@ -1946,7 +1947,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
         </Secao>
       )}
@@ -1957,7 +1958,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           apoio="Os contratos por hora-aula: alteração do valor da aula (individual ou em grupo) e a resilição, a redução das aulas por semana com as verbas da parte reduzida."
         >
           {professores.length > 0 && (
-            <div className={TABELA}>
+            <TabelaPadrao>
               <table className="w-full min-w-[640px]">
                 <thead>
                   <tr>
@@ -1984,7 +1985,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                   })}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
 
           {tela.podeAgir && professores.length > 0 && (
@@ -2069,7 +2070,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           {resilicoes.length > 0 && (
             <>
               <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">Relação de resilições</h3>
-              <div className={TABELA}>
+              <TabelaPadrao>
                 <table className="w-full min-w-[880px]">
                   <thead>
                     <tr>
@@ -2082,7 +2083,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                       <th className={TH_NUM}>Na folha do mês</th>
                       <th className={TH_NUM}>No 13º</th>
                       <th className={TH}>Motivo</th>
-                      {tela.podeAgir && <th className={TH} />}
+                      {tela.podeAgir && <CabecalhoDeAcoes className={TH} />}
                     </tr>
                   </thead>
                   <tbody>
@@ -2123,7 +2124,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TabelaPadrao>
             </>
           )}
         </Secao>
@@ -2214,7 +2215,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           apoio="Os planos de saúde e odontológicos da empresa e quem está em cada um, com os dependentes. A parte do empregado desconta na folha do mês, sem efeito no INSS, FGTS e IRRF; a coparticipação é lançada na competência (rubrica 069). O S-1210 informa o que o titular e cada dependente pagaram, com o CNPJ e o registro ANS da operadora."
         >
           {planosDaEmpresa.length > 0 && (
-            <div className={`${TABELA} mb-4`}>
+            <TabelaPadrao className="mb-4">
               <table className="w-full min-w-[720px]">
                 <thead>
                   <tr>
@@ -2265,7 +2266,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
           {tela.podeAgir && (
             <FormularioDoDp2 acao={criarPlanoDeSaudeAction} rotulo="Cadastrar plano" rotuloEnviando="Cadastrando…" variante="secondary" className="mb-6">
@@ -2309,7 +2310,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
             </FormularioDoDp2>
           )}
           {adesoesDaEmpresa.length > 0 && (
-            <div className={`${TABELA} mb-4`}>
+            <TabelaPadrao className="mb-4">
               <table className="w-full min-w-[820px]">
                 <thead>
                   <tr>
@@ -2374,7 +2375,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                   })}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
           {tela.podeAgir && planosDaEmpresa.length > 0 && (
             <FormularioDoDp2 acao={aderirAoPlanoAction} rotulo="Incluir no plano" rotuloEnviando="Incluindo…" variante="secondary">
@@ -2428,7 +2429,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
       {pessoas.some((p) => p.dp2Vinculo) && (episDaEmpresa.length > 0 || entregasDeEpi.length > 0) && (
         <Secao titulo="Entrega de EPI" apoio="A entrega de cada equipamento de proteção, com o CA. A ficha de controle sai por colaborador, para assinatura (NR-6). Os EPIs são cadastrados em DP 2 › Configuração da empresa.">
           {entregasDeEpi.length > 0 && (
-            <div className={`${TABELA} mb-4`}>
+            <TabelaPadrao className="mb-4">
               <table className="w-full min-w-[720px]">
                 <thead>
                   <tr>
@@ -2473,7 +2474,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
           {tela.podeAgir && episDaEmpresa.length > 0 && (
             <FormularioDoDp2 acao={registrarEntregaDeEpiAction} rotulo="Registrar entrega" rotuloEnviando="Registrando…" variante="secondary">
@@ -2526,7 +2527,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           apoio="Em qual tomador cada colaborador trabalha. A folha da competência sai separada por tomador, para conferir a retenção de 11% do INSS na nota de cada um."
         >
           {alocacoes.length > 0 && (
-            <div className={`${TABELA} mb-4`}>
+            <TabelaPadrao className="mb-4">
               <table className="w-full min-w-[720px]">
                 <thead>
                   <tr>
@@ -2566,7 +2567,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
           {tela.podeAgir && (
             <FormularioDoDp2 acao={registrarAlocacaoAction} rotulo="Registrar alocação" rotuloEnviando="Registrando…" variante="secondary">

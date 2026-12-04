@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { MetricCard } from "@/components/ui/MetricCard";
@@ -125,26 +126,28 @@ export default async function MetricasDoAtendimentoPage({ searchParams }: { sear
             {r.desfechos.length > 0 && (
               <section className="mt-5">
                 <h3 className="text-ui font-semibold text-fg mb-2">Desfechos</h3>
-                <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-                  <table className="w-full min-w-[360px] text-ui">
+                <TabelaPadrao>
+                  <table className="w-full min-w-[360px]">
                     <thead>
-                      <tr className="border-b border-border text-left text-micro text-fg-muted">
-                        <th className="px-4 py-2.5 font-medium">Desfecho</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Atendimentos</th>
-                        <th className="px-4 py-2.5 font-medium text-right">Do total encerrado</th>
+                      <tr>
+                        <th className="px-4">Desfecho</th>
+                        <th className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>Atendimentos</th>
+                        <th className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>Do total encerrado</th>
                       </tr>
                     </thead>
                     <tbody>
                       {r.desfechos.map((d) => (
-                        <tr key={d.texto} className="border-b border-border last:border-b-0">
-                          <td className="px-4 py-2.5 text-fg">{d.texto}</td>
-                          <td className="px-4 py-2.5 text-right tabular-nums">{d.n}</td>
-                          <td className="px-4 py-2.5 text-right tabular-nums text-fg-secondary">{Math.round((d.n / Math.max(1, r.encerrados)) * 100)}%</td>
+                        <tr key={d.texto} className="border-b border-border">
+                          <td className="px-4 text-fg">
+                            <TextoDaCelula>{d.texto}</TextoDaCelula>
+                          </td>
+                          <td className="px-4">{d.n}</td>
+                          <td className="px-4 text-fg-secondary">{Math.round((d.n / Math.max(1, r.encerrados)) * 100)}%</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TabelaPadrao>
               </section>
             )}
 
@@ -153,18 +156,18 @@ export default async function MetricasDoAtendimentoPage({ searchParams }: { sear
               <p className="text-micro text-fg-muted mb-2">
                 Os {Math.min(HISTORICO, ciclos.length)} atendimentos mais recentes do período.
               </p>
-              <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-                <table className="w-full min-w-[900px] text-ui">
+              <TabelaPadrao>
+                <table className="w-full min-w-[900px]">
                   <thead>
-                    <tr className="border-b border-border text-left text-micro text-fg-muted">
-                      <th className="px-4 py-2.5 font-medium">Chegou</th>
-                      <th className="px-4 py-2.5 font-medium">Cliente</th>
-                      <th className="px-4 py-2.5 font-medium">Setor</th>
-                      <th className="px-4 py-2.5 font-medium">Quem atendeu</th>
-                      <th className="px-4 py-2.5 font-medium">Situação</th>
-                      <th className="px-4 py-2.5 font-medium text-right">1ª resposta</th>
-                      <th className="px-4 py-2.5 font-medium text-right">Duração</th>
-                      <th className="px-4 py-2.5 font-medium text-right">Nota</th>
+                    <tr>
+                      <th className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>Chegou</th>
+                      <th className="px-4">Cliente</th>
+                      <th className="px-4">Setor</th>
+                      <th className="px-4">Quem atendeu</th>
+                      <th className="px-4">Situação</th>
+                      <th className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>1ª resposta</th>
+                      <th className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>Duração</th>
+                      <th className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>Nota</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -174,25 +177,29 @@ export default async function MetricasDoAtendimentoPage({ searchParams }: { sear
                       const primeira = x.primeiraResposta ? (x.primeiraResposta.getTime() - x.abertoEm.getTime()) / 60_000 : null;
                       const duracao = x.encerradoEm ? (x.encerradoEm.getTime() - x.abertoEm.getTime()) / 60_000 : null;
                       return (
-                        <tr key={x.id} className="border-b border-border last:border-b-0 hover:bg-surface-sunken">
-                          <td className="px-4 py-2.5 tabular-nums text-fg-secondary whitespace-nowrap">{formatInstantDateTime(x.abertoEm, { dateStyle: "short", timeStyle: "short" })}</td>
-                          <td className="px-4 py-2.5">
-                            <Link href={`/atendimento/${x.id}`} className="font-medium text-fg hover:text-brand hover:underline">
-                              {n.titulo}
-                            </Link>
+                        <tr key={x.id} className="border-b border-border">
+                          <td className={`px-4 text-fg-secondary ${COLUNA_PELO_CONTEUDO}`}>{formatInstantDateTime(x.abertoEm, { dateStyle: "short", timeStyle: "short" })}</td>
+                          <td className="px-4">
+                            <TextoDaCelula>
+                              <Link href={`/atendimento/${x.id}`} className="font-medium text-fg hover:text-brand hover:underline">
+                                {n.titulo}
+                              </Link>
+                            </TextoDaCelula>
                           </td>
-                          <td className="px-4 py-2.5 text-fg-secondary">{x.sectorCode ? sectorLabel(maps.labels, x.sectorCode) : "Triagem"}</td>
-                          <td className="px-4 py-2.5 text-fg-secondary">{quem ? (pessoa.get(quem) ?? "—") : "—"}</td>
-                          <td className="px-4 py-2.5 text-fg-secondary">{x.situacao === "ENCERRADO" ? (x.desfechoTexto ?? "Encerrado") : ROTULO_DA_SITUACAO[x.situacao]}</td>
-                          <td className="px-4 py-2.5 text-right tabular-nums">{duracaoLegivel(primeira)}</td>
-                          <td className="px-4 py-2.5 text-right tabular-nums">{duracaoLegivel(duracao)}</td>
-                          <td className="px-4 py-2.5 text-right tabular-nums">{x.nota ?? (x.notaPedidaEm ? "sem resposta" : "—")}</td>
+                          <td className="px-4 text-fg-secondary">{x.sectorCode ? sectorLabel(maps.labels, x.sectorCode) : "Triagem"}</td>
+                          <td className="px-4 text-fg-secondary">{quem ? (pessoa.get(quem) ?? "—") : "—"}</td>
+                          <td className="px-4 text-fg-secondary">
+                            <TextoDaCelula>{x.situacao === "ENCERRADO" ? (x.desfechoTexto ?? "Encerrado") : ROTULO_DA_SITUACAO[x.situacao]}</TextoDaCelula>
+                          </td>
+                          <td className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>{duracaoLegivel(primeira)}</td>
+                          <td className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>{duracaoLegivel(duracao)}</td>
+                          <td className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>{x.nota ?? (x.notaPedidaEm ? "sem resposta" : "—")}</td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TabelaPadrao>
             </section>
           </>
         )}
@@ -215,33 +222,35 @@ function Tabela({ titulo, primeira, linhas, nome }: { titulo: string; primeira: 
       {linhas.length === 0 ? (
         <p className="text-ui text-fg-muted">Nada no período.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-          <table className="w-full min-w-[520px] text-ui">
+        <TabelaPadrao>
+          <table className="w-full min-w-[520px]">
             <thead>
-              <tr className="border-b border-border text-left text-micro text-fg-muted">
-                <th className="px-4 py-2.5 font-medium">{primeira}</th>
-                <th className="px-4 py-2.5 font-medium text-right">Atendimentos</th>
-                <th className="px-4 py-2.5 font-medium text-right">1ª resposta</th>
-                <th className="px-4 py-2.5 font-medium text-right">Até encerrar</th>
-                <th className="px-4 py-2.5 font-medium text-right">Nota</th>
+              <tr>
+                <th className="px-4">{primeira}</th>
+                <th className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>Atendimentos</th>
+                <th className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>1ª resposta</th>
+                <th className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>Até encerrar</th>
+                <th className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>Nota</th>
               </tr>
             </thead>
             <tbody>
               {linhas.map((l) => (
-                <tr key={l.chave ?? "-"} className="border-b border-border last:border-b-0">
-                  <td className="px-4 py-2.5 text-fg">{nome(l.chave)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">
+                <tr key={l.chave ?? "-"} className="border-b border-border">
+                  <td className="px-4 text-fg">
+                    <TextoDaCelula>{nome(l.chave)}</TextoDaCelula>
+                  </td>
+                  <td className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>
                     {l.total}
                     <span className="text-fg-muted"> ({l.encerrados} enc.)</span>
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{duracaoLegivel(l.primeiraResposta)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{duracaoLegivel(l.ateEncerrar)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{l.notaMedia === null ? "—" : `${nota(l.notaMedia)} (${l.notas})`}</td>
+                  <td className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>{duracaoLegivel(l.primeiraResposta)}</td>
+                  <td className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>{duracaoLegivel(l.ateEncerrar)}</td>
+                  <td className={`px-4 ${COLUNA_PELO_CONTEUDO}`}>{l.notaMedia === null ? "—" : `${nota(l.notaMedia)} (${l.notas})`}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
     </section>
   );

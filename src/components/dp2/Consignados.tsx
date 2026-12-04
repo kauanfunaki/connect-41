@@ -2,7 +2,8 @@
 // funcionalidade-750): os contratos do Crédito do Trabalhador, o cadastro e o
 // relatório do mês por instituição. Componente do servidor num arquivo próprio.
 
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR, TABELA, SubtituloComDica } from "@/components/dp2/Secao";
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR, SubtituloComDica } from "@/components/dp2/Secao";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
@@ -35,7 +36,7 @@ export async function Consignados({ tenantId, companyId, podeAgir, pessoas, hoje
       {contratos.length === 0 ? (
         <p className="text-fs-3 text-fg-muted">Nenhum contrato cadastrado nesta empresa.</p>
       ) : (
-        <div className={TABELA}>
+        <TabelaPadrao>
           <table className="w-full min-w-[820px]">
             <thead>
               <tr>
@@ -109,7 +110,7 @@ export async function Consignados({ tenantId, companyId, podeAgir, pessoas, hoje
               })}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[2fr_1fr]">

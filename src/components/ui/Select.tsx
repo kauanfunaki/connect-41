@@ -46,6 +46,12 @@ type Props = Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "multiple" | "s
   contarNosGrupos?: boolean;
   /** Algo a mais na linha da opção, antes do visto: a sugestão da IA no Novo chamado. */
   marcaDaOpcao?: (valor: string) => React.ReactNode;
+  /**
+   * Um ícone antes do nome da opção, na lista e no campo (04/12/2026, MEL-1067):
+   * a bandeira da prioridade, para o seletor do formulário mostrar a mesma
+   * marca da tabela e da ficha (`BandeiraDaPrioridade`).
+   */
+  iconeDaOpcao?: (valor: string) => React.ReactNode;
 };
 
 /** Quanto tempo as letras digitadas seguidas contam como uma busca só ("são p"). */
@@ -113,6 +119,7 @@ export function Select({
   grupoNoCampo = false,
   contarNosGrupos = false,
   marcaDaOpcao,
+  iconeDaOpcao,
   className = "",
   disabled = false,
   children,
@@ -400,6 +407,9 @@ export function Select({
       >
         <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)]">
           <span className={`col-start-1 row-start-1 truncate ${vazia ? "text-fg-muted" : ""}`}>
+            {iconeDaOpcao && mostrada && !vazia && (
+              <span className="mr-1.5 inline-flex align-middle">{iconeDaOpcao(mostrada.valor)}</span>
+            )}
             {grupoMostrado && <span className="text-fg-muted">{grupoMostrado} › </span>}
             {mostrada?.rotulo || " "}
           </span>
@@ -491,6 +501,7 @@ export function Select({
                     escolhida ? "text-brand font-medium" : o.valor === "" ? "text-fg-muted" : "text-fg"
                   }`}
                 >
+                  {iconeDaOpcao && o.valor !== "" && iconeDaOpcao(o.valor)}
                   <span className="min-w-0 flex-1 break-words">{o.rotulo || " "}</span>
                   {marcaDaOpcao?.(o.valor)}
                   {escolhida && <Check size={14} aria-hidden className="flex-shrink-0 text-brand" />}

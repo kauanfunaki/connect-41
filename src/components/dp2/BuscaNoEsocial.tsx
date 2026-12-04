@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
 import { CampoForm } from "@/components/ui/CampoForm";
-import { TD, TH, TR, TABELA } from "@/components/dp2/Secao";
+import { TD, TH, TR } from "@/components/dp2/Secao";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { formatCpf } from "@/lib/format";
 import { baixarEventos, certificadoDaEmpresa, consultarTrabalhador, statusDoAssinador, type CertificadoNoWindows } from "@/lib/dp2/esocial/assinador";
 import { LIMITE_DE_ACESSOS_POR_DIA, janelaDaConsulta, pacotesParaBaixar, type ItemDaBusca, type SituacaoDaBusca } from "@/lib/dp2/esocial/buscaPorCpf";
@@ -235,7 +236,7 @@ export function BuscaNoEsocial({ companyId, cnpj, onArquivos, ocupado }: { compa
               Acessos ao eSocial hoje: {busca.usadosHoje} de {LIMITE_DE_ACESSOS_POR_DIA}
             </span>
           </div>
-          <div className={`${TABELA} max-h-56 overflow-y-auto`}>
+          <TabelaPadrao className="max-h-56 overflow-y-auto">
             <table className="w-full min-w-[560px]">
               <thead className="sticky top-0 bg-surface-elevated">
                 <tr>
@@ -272,7 +273,7 @@ export function BuscaNoEsocial({ companyId, cnpj, onArquivos, ocupado }: { compa
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
           <div className="flex flex-wrap items-center gap-3">
             <Button onClick={buscar} loading={Boolean(andamento)} loadingLabel="Buscando…" disabled={!temO_que_fazer || !thumbprint || !cnpj || busca.bloqueadaHoje || livres === 0 || ocupado}>
               Buscar no eSocial
