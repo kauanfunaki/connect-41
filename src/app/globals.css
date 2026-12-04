@@ -1470,3 +1470,21 @@ tr.c41-linha:hover > :first-child {
    couberem, cada uma com pelo menos 9.5rem. Token porque a grade não tem
    degrau na escala do Tailwind (04/12/2026). */
 :root { --c41-grade-de-campos: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+
+/* O símbolo do setor (04/12/2026, MEL-1061, ponto 16 · A): o ícone na cor do
+   setor sobre um quadrado com 15% dela, como os cartões das áreas de
+   Configurações. A cor chega pelo próprio elemento (`--c41-cor-do-setor`, ver
+   SimboloDoSetor). No escuro o traço clareia na direção do texto, para não
+   sumir no fundo (o amarelo do Societário e o azul da Tech). */
+.c41-simbolo-do-setor {
+  color: var(--c41-cor-do-setor);
+  background: color-mix(in srgb, var(--c41-cor-do-setor) 15%, var(--c41-surface));
+}
+:root[data-theme="dark"] .c41-simbolo-do-setor {
+  color: color-mix(in srgb, var(--c41-cor-do-setor) 62%, var(--c41-fg));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) .c41-simbolo-do-setor {
+    color: color-mix(in srgb, var(--c41-cor-do-setor) 62%, var(--c41-fg));
+  }
+}

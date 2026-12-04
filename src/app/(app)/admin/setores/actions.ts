@@ -8,6 +8,7 @@ import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
 import { ehHostReservado } from "@/lib/auth/activeSector";
 import { setoresDoFoco } from "@/lib/empresas/foco";
+import { ehIconeDoSetor } from "@/lib/setores/iconeDoSetor";
 
 export type SetorState = { error: string } | null;
 
@@ -31,6 +32,9 @@ export async function criarSetor(
 
   const label = (form.get("label") as string)?.trim();
   const color = (form.get("color") as string)?.trim() || "#586577";
+  // O ícone do símbolo (04/12/2026, MEL-1061): só uma chave da lista; o resto vira nulo (o padrão).
+  const icone = form.get("icon");
+  const icon = ehIconeDoSetor(icone) ? icone : null;
 
   if (!label) return { error: "Nome do setor é obrigatório" };
 
@@ -53,6 +57,7 @@ export async function criarSetor(
         code,
         label,
         color,
+        icon,
         order: (maxOrder._max.order ?? -1) + 1,
       },
     });
@@ -82,6 +87,9 @@ export async function atualizarSetor(
   const id = form.get("id") as string;
   const label = (form.get("label") as string)?.trim();
   const color = (form.get("color") as string)?.trim() || "#586577";
+  // O ícone do símbolo (04/12/2026, MEL-1061): só uma chave da lista; o resto vira nulo (o padrão).
+  const icone = form.get("icon");
+  const icon = ehIconeDoSetor(icone) ? icone : null;
   const active = form.get("active") === "on";
   const orderRaw = (form.get("order") as string)?.trim();
 
@@ -98,6 +106,7 @@ export async function atualizarSetor(
       data: {
         label,
         color,
+        icon,
         active,
         order: orderRaw ? parseInt(orderRaw) : existing.order,
         // A chave só vale onde as telas seguem o foco; nos outros setores o

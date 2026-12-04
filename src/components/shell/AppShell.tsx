@@ -71,7 +71,7 @@ import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { IconButton } from "@/components/ui/IconButton";
 import { TrocaDeContexto } from "@/components/shell/TrocaDeContexto";
-import { SECTOR_ICONS } from "@/components/shell/iconesDosSetores";
+import { IconeDoSetor, SimboloDoSetor } from "@/components/shared/SimboloDoSetor";
 import { chaveDoCaminho, type ParDeCaminho } from "@/lib/ajuda/caminho";
 import { BotaoDeAjuda } from "@/components/shell/BotaoDeAjuda";
 import { AcademiaNoTopo } from "@/components/academia/AcademiaNoTopo";
@@ -87,7 +87,7 @@ import { contarAtendimentoDoMenuAction } from "@/app/(app)/atendimento/contagem-
 import { PularParaOConteudo } from "@/components/shared/PularParaOConteudo";
 
 type Tenant = { id: string; name: string; logoUrl: string | null };
-type Sector = { code: string; label: string; color: string };
+type Sector = { code: string; label: string; color: string; icon?: string | null };
 type SectorModule = { code: string; label: string; href: string };
 
 // O que o painel ao lado da sidebar mostra para os itens que têm telas dentro
@@ -693,11 +693,9 @@ export function AppShell({
                       data-dica={`Todas as telas de ${activeSector.label}`}
                       className="group c41-rotulo flex items-center gap-2 mt-3 mb-0.5 -mx-1 px-3.5 py-1.5 rounded-md hover:bg-surface-hover aria-[current=page]:bg-surface-hover transition-colors"
                     >
-                      {SECTOR_ICONS[activeSector.code] && (
-                        <span aria-hidden className="flex-shrink-0 text-fg-muted group-hover:text-fg [&>svg]:size-3.5">
-                          {SECTOR_ICONS[activeSector.code]}
-                        </span>
-                      )}
+                      <span aria-hidden className="flex-shrink-0 text-fg-muted group-hover:text-fg [&>svg]:size-3.5">
+                        <IconeDoSetor setor={activeSector} />
+                      </span>
                       <span className="truncate text-fg-secondary group-hover:text-fg">
                         {activeSector.label}
                       </span>
@@ -850,7 +848,7 @@ export function AppShell({
                       <SectorNavItem
                         key={s.code}
                         label={s.label}
-                        icon={SECTOR_ICONS[s.code]}
+                        icon={<IconeDoSetor setor={s} />}
                         onEntrar={() => trocarSetor(s.code, appDomain, sectorHostSuffix)}
                       />
                     ))}
@@ -943,9 +941,8 @@ export function AppShell({
                 <>
                   <span aria-hidden className="text-fg-muted">·</span>
                   <span className="inline-flex items-center gap-1.5 text-fg-secondary whitespace-nowrap">
-                    {SECTOR_ICONS[activeSector.code] && (
-                      <span aria-hidden className="text-fg-muted [&>svg]:size-3.5">{SECTOR_ICONS[activeSector.code]}</span>
-                    )}
+                    {/* O símbolo do setor, na cor dele (04/12/2026, MEL-1061). */}
+                    <SimboloDoSetor setor={activeSector} cor={activeSector.color} tamanho="xs" />
                     {activeSector.label}
                   </span>
                 </>
