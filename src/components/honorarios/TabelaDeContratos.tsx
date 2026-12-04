@@ -12,7 +12,8 @@ import type { ArquivoContratoResumo, EmpresaContrato } from "@/lib/honorarios/se
 import { AvisoDistrato, linhasDoDistrato } from "./AvisoDistrato";
 import { caminhoDaPasta, useCopiarCaminho } from "./CopiarCaminho";
 import { IconeDoArquivo } from "./ArquivoDaPasta";
-import { AcoesDaLinha, CLASSE_DA_TABELA, NomeQueAbre, PeDoPainel, SecaoDoPainel, SeloDaSituacao, SubtituloDoPainel, type AcaoPrincipal } from "./PecasDaLista";
+import { AcoesDaLinha, NomeQueAbre, PeDoPainel, SecaoDoPainel, SeloDaSituacao, SubtituloDoPainel, type AcaoPrincipal } from "./PecasDaLista";
+import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 
 // Aba Contratos no padrão da alternativa A (26/11/2026, melhoria-813): selo
 // curto na Situação (o motivo vai na dica e no painel), o nome do contrato
@@ -70,14 +71,14 @@ export function TabelaDeContratos({ empresas, raizUnc, filtrado }: { empresas: E
 
   return (
     <>
-      <div className={CLASSE_DA_TABELA}>
+      <TabelaPadrao>
         <table className="w-full min-w-[820px]">
           <thead>
             <tr>
               <th>Empresa</th>
               <th>Situação</th>
               <th>Contrato escolhido</th>
-              <th>Ações</th>
+              <CabecalhoDeAcoes />
             </tr>
           </thead>
           <tbody>
@@ -139,7 +140,7 @@ export function TabelaDeContratos({ empresas, raizUnc, filtrado }: { empresas: E
             })}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
 
       <SlideOver open={!!aberta} onClose={() => setPainel(null)} title={aberta?.empresa.razaoSocial} width="max-w-lg">
         {aberta && <PainelDoContrato e={aberta} acao={acaoDaPasta(aberta, raizUnc, copiar)} />}

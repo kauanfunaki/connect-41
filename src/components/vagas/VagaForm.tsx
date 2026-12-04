@@ -2,7 +2,9 @@
 
 import { useActionState, useState } from "react";
 import type { VagaState } from "@/app/(app)/vagas/actions";
-import { VagaPrioridade, type VagaContrato, type VagaModalidade } from "@/generated/prisma/enums";
+import type { VagaPrioridade, VagaContrato, VagaModalidade } from "@/generated/prisma/enums";
+import { OPCOES_DE_PRIORIDADE_DA_VAGA } from "@/lib/recrutamento/fichaDaVaga";
+import { SelectDePrioridade } from "@/components/ui/SelectDePrioridade";
 import { CONTRATO_LABEL, MODALIDADE_LABEL } from "@/lib/carreiras/portal";
 import { UFS } from "@/lib/ufs";
 import { CampoForm } from "@/components/ui/CampoForm";
@@ -18,12 +20,6 @@ import { FormFooter } from "@/components/ui/FormFooter";
 import { Aviso } from "@/components/ui/Aviso";
 import { SearchableSelect } from "@/components/shared/SearchableSelect";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
-
-const PRIORITY_OPTIONS: { value: VagaPrioridade; label: string }[] = [
-  { value: "BAIXA", label: "Baixa" },
-  { value: "MEDIA", label: "Média" },
-  { value: "ALTA",  label: "Alta" },
-];
 
 export type VagaDefaultValues = {
   id?: string;
@@ -143,11 +139,12 @@ export function VagaForm({ action, cancelHref, companies, cargos, users, sectorO
               </Select>
             </CampoForm>
             <CampoForm label="Prioridade" htmlFor="priority">
-              <Select id="priority" name="priority" defaultValue={defaultValues?.priority ?? "MEDIA"}>
-                {PRIORITY_OPTIONS.map((p) => (
-                  <option key={p.value} value={p.value}>{p.label}</option>
-                ))}
-              </Select>
+              <SelectDePrioridade
+                id="priority"
+                name="priority"
+                defaultValue={defaultValues?.priority ?? "MEDIA"}
+                opcoes={OPCOES_DE_PRIORIDADE_DA_VAGA}
+              />
             </CampoForm>
           </FieldGrid>
 

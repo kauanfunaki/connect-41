@@ -10,7 +10,8 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Pencil, Plus } from "lucide-react";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { ModalDoDp2 } from "@/components/dp2/ModalDoDp2";
-import { Secao, TD, TH, TR, TABELA } from "@/components/dp2/Secao";
+import { Secao, TD, TH, TR } from "@/components/dp2/Secao";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { canManageSector } from "@/lib/auth/context";
 import { listarRubricas } from "@/lib/dp2/servidor";
@@ -57,7 +58,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
       />
         {/* O que é "do motor" e o que é livre foi para o artigo do DP 2 (17/11/2026, melhoria-707). */}
         <Secao titulo="Rubricas" contagem={rubricas.length}>
-          <div className={TABELA}>
+          <TabelaPadrao>
             <table className="w-full min-w-[720px]">
               <thead>
                 <tr>
@@ -110,7 +111,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         </Secao>
 
         {podeGerir && (aberta || nova) && (

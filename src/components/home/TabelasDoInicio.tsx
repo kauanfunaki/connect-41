@@ -5,6 +5,8 @@ import { Contador } from "@/components/ui/Contador";
 import { Selo, COR_DO_TOM, type TomDoSelo } from "@/components/ui/Selo";
 import { Cartao, CartoesNoCelular, InfoDoCartao, PeDoCartao, TabelaNoDesktop, TopoDoCartao } from "@/components/shared/ListaResponsiva";
 import { SEM_ASSUNTO } from "@/lib/handoffs";
+import { Prioridade } from "@/components/ui/Prioridade";
+import type { NivelDePrioridade } from "@/lib/prioridade";
 
 // As peças do Início desenhadas em 02/12/2026 (MEL-946, Ajustes Gerais 2A):
 // "Meu dia" e "Transferências" em tabelinha (escolha B do tema A), o "Ver
@@ -113,8 +115,8 @@ export type LinhaDaTransferenciaNaTela = {
   id: string;
   href: string;
   assunto: string | null;
-  /** Só Alta e Urgente. */
-  prioridade: SeloDaLinha | null;
+  /** Só Alta e Urgente, na bandeira (`ui/Prioridade`, MEL-1067). */
+  prioridade: NivelDePrioridade | null;
   de: string;
   para: string[];
   /** A situação da parte do seu setor: Nova, Resolvendo ou Devolvida. */
@@ -126,7 +128,7 @@ function Assunto({ l }: { l: LinhaDaTransferenciaNaTela }) {
   return (
     <span className="inline-flex flex-wrap items-center justify-center gap-1.5">
       <span className={l.assunto ? "font-medium text-fg" : "text-fg-muted"}>{l.assunto ?? SEM_ASSUNTO}</span>
-      {l.prioridade && <Selo tom={l.prioridade.tom}>{l.prioridade.rotulo}</Selo>}
+      {l.prioridade && <Prioridade nivel={l.prioridade} />}
     </span>
   );
 }

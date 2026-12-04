@@ -134,6 +134,9 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "academia.texto.update": e("editou o texto de digitação da Academia"),
   "academia.questao.create": c("cadastrou a questão de lógica da Academia"),
   "academia.questao.update": e("editou a questão de lógica da Academia"),
+  // Excluir do banco (04/12/2026, MEL-1073): era só desligar.
+  "academia.texto.delete": x("excluiu o texto de digitação da Academia"),
+  "academia.questao.delete": x("excluiu a questão de lógica da Academia"),
   "academia.premio.update": e("definiu o prêmio do mês da Academia", { comNome: false }),
   // O Repositório de fluxos (10/11/2026): pastas, fluxos, versões e arquivos.
   "fluxo.pasta.create": c("criou a pasta do Repositório de fluxos"),

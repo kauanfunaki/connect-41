@@ -10,7 +10,7 @@ import { useConfirm } from "@/components/ui/useConfirm";
 import { comecarRodadaAction } from "@/app/(app)/academia/actions";
 import { NIVEIS, ROTULO_DO_NIVEL, ROTULO_DO_TESTE, TEMPO_DA_LOGICA_S, QUESTOES_POR_RODADA, type Nivel, type Teste } from "@/lib/academia/regras";
 import type { ResultadoDoEnvio, RodadaServida } from "@/lib/academia/tipos";
-import { DESCRICAO_DO_TESTE } from "./descricoes";
+import { DESCRICAO_DO_TESTE, LARGURA_DA_RODADA } from "./descricoes";
 import { IconeDoTeste } from "./IconeDoTeste";
 import { RodadaDeDigitacao } from "./RodadaDeDigitacao";
 import { RodadaDeLogica } from "./RodadaDeLogica";
@@ -144,7 +144,10 @@ export function RodadaDoTeste({
   return (
     // Mais larga e com modo e nível lado a lado (MEL-943, 02/12/2026): na
     // coluna única, tudo ficava à esquerda com um vazio grande à direita.
-    <Card as="section" aria-labelledby={tituloId} className="mx-auto flex w-full max-w-4xl flex-col gap-5 p-5">
+    // Uma largura só para a escolha, a rodada e o resultado, nos quatro testes
+    // (04/12/2026, MEL-1073): eram 896, 1152 e 672 px, e a área alargava ao
+    // clicar em Começar e encolhia ao terminar.
+    <Card as="section" aria-labelledby={tituloId} className={`${LARGURA_DA_RODADA} flex flex-col gap-5 p-5`}>
       <div className="flex items-start gap-3">
         <span aria-hidden className="flex size-10 flex-shrink-0 items-center justify-center rounded-md bg-brand-subtle text-brand">
           <IconeDoTeste teste={teste} size={20} />

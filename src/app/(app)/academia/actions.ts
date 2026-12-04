@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { getAuthContext } from "@/lib/auth/context";
 import {
-  comecarDesafio, comecarRodada, enviarAtalhos, enviarDigitacao, enviarLogica, gravarPreferencia, resumoDaAcademia, salvarPremio, salvarQuestao,
-  salvarTexto,
+  comecarDesafio, comecarRodada, enviarAtalhos, enviarDigitacao, enviarLogica, excluirQuestao, excluirTexto, gravarPreferencia, resumoDaAcademia, salvarPremio,
+  salvarQuestao, salvarTexto,
 } from "@/lib/academia/servidor";
 import { gravarMeta, tirarMeta } from "@/lib/academia/metaServidor";
 import { mandarParabens } from "@/lib/academia/hallServidor";
@@ -111,6 +111,18 @@ export async function salvarTextoAction(dados: unknown): Promise<{ ok: true } | 
 
 export async function salvarQuestaoAction(dados: unknown): Promise<{ ok: true } | { erro: string }> {
   const r = await salvarQuestao(await quem(), dados);
+  if ("ok" in r) revalidatePath("/academia", "layout");
+  return r;
+}
+
+export async function excluirTextoAction(id: string): Promise<{ ok: true } | { erro: string }> {
+  const r = await excluirTexto(await quem(), id);
+  if ("ok" in r) revalidatePath("/academia", "layout");
+  return r;
+}
+
+export async function excluirQuestaoAction(id: string): Promise<{ ok: true } | { erro: string }> {
+  const r = await excluirQuestao(await quem(), id);
   if ("ok" in r) revalidatePath("/academia", "layout");
   return r;
 }

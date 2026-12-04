@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  agruparPorDia, chaveDaConquista, chaveDaMeta, chaveDoRecorde, ehRecorde, ehTipoDoFeed, fraseDoAcontecimento, numeroDoRecorde, oQueNoAviso, rotuloDoDia,
-  textoDoRecorde,
+  agruparPorDia, chaveDaConquista, chaveDaMeta, chaveDoRecorde, descricaoDoAcontecimento, ehRecorde, ehTipoDoFeed, fraseDoAcontecimento, numeroDoRecorde,
+  oQueNoAviso, peloAcontecimento, quemDeuEmTexto, rotuloDoDia, textoDoRecorde,
 } from "./feed";
 
 describe("o Feed por dia", () => {
@@ -76,5 +76,26 @@ describe("chaves e frases", () => {
   it("só os três tipos do Feed (a marca das conquistas semeadas não é um)", () => {
     expect(ehTipoDoFeed("recorde")).toBe(true);
     expect(ehTipoDoFeed("marca")).toBe(false);
+  });
+});
+
+// O Feed em cartões e a coluna "Para você" (04/12/2026, Ajustes Gerais 2, MEL-1073).
+describe("o cartão do Feed e o Para você", () => {
+  it("a descrição do cartão é o que a conquista pede; meta e recorde não repetem o título", () => {
+    expect(descricaoDoAcontecimento({ tipo: "conquista", codigo: "primeiro-teste" })).toBe("Fez o primeiro teste valendo.");
+    expect(descricaoDoAcontecimento({ tipo: "conquista", codigo: "nao-existe" })).toBeNull();
+    expect(descricaoDoAcontecimento({ tipo: "meta", codigo: "digitacao" })).toBeNull();
+  });
+
+  it("pelo que a pessoa recebeu os parabéns", () => {
+    expect(peloAcontecimento({ tipo: "conquista", codigo: "primeiro-teste", valor: "" })).toBe("pela conquista Primeiro passo");
+    expect(peloAcontecimento({ tipo: "meta", codigo: "digitacao", valor: "60 PPM em Digitação" })).toBe("pela meta 60 PPM em Digitação");
+    expect(peloAcontecimento({ tipo: "recorde", codigo: "digitacao", valor: "64 PPM em Digitação" })).toMatch(/^pelo recorde de /);
+  });
+
+  it("quem deu, com o verbo no número certo", () => {
+    expect(quemDeuEmTexto(["Paulo Lima"])).toEqual({ quem: "Paulo Lima", verbo: "te deu" });
+    expect(quemDeuEmTexto(["Paulo Lima", "Ana Ribeiro"])).toEqual({ quem: "Paulo Lima e Ana Ribeiro", verbo: "te deram" });
+    expect(quemDeuEmTexto(["Paulo Lima", "Ana Ribeiro", "Rafael Moura", "Bia"])).toEqual({ quem: "Paulo Lima, Ana Ribeiro e mais 2", verbo: "te deram" });
   });
 });
