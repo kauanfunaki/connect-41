@@ -342,14 +342,19 @@ export function UsuariosTable({
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="flex items-center gap-2.5">
+                      {/* A foto encostada à esquerda da célula e o nome no centro
+                          (BUG-1082): três colunas, com um vazio do tamanho da foto à
+                          direita, para todas as fotos ficarem numa linha vertical e
+                          os nomes alinhados entre si, sem passar por cima da foto. */}
+                      <span className="grid grid-cols-[auto_1fr_auto] items-center gap-2.5">
                         <AvatarImage src={u.photoUrl ?? null} name={u.name} size={28} fontSize={11} />
-                        <span className="min-w-0">
+                        <span className="min-w-0 break-words text-center">
                           <Link href={`/admin/usuarios?editar=${u.id}`} scroll={false} className="font-medium text-fg hover:text-brand transition-colors">
                             {u.name}
                           </Link>
                           {isSelf && <span className="text-fs-2 text-fg-muted ml-1.5">(você)</span>}
                         </span>
+                        <span aria-hidden className="size-7" />
                       </span>
                     </td>
                     <td className="px-4 py-3 text-fg-secondary">{u.email}</td>

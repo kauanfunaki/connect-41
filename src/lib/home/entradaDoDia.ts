@@ -36,6 +36,23 @@ export function primeiroAcessoDoDia(valorDoCookie: string | null | undefined, ma
   return valorDoCookie !== marca;
 }
 
+/** Quanto a abertura fica na tela, contado de quando ela aparece (BUG-1080). */
+export const ABERTURA_NA_TELA_MS = 2800;
+
+/**
+ * Quanto falta para a abertura sair, em ms. Conta de quando ela apareceu
+ * (`desde`, no relógio de `performance.now()`); sem esse instante — o esqueleto
+ * não chegou a hidratar —, ela aparece agora e fica o tempo inteiro. Já vista
+ * hoje (outra aba) ou no robô, sai já. Antes de 04/12/2026 (BUG-1080) a conta
+ * sem `desde` partia do zero da navegação, e a abertura sumia assim que o
+ * Início chegava.
+ */
+export function tempoQueRestaDaAbertura(desde: number | null, agora: number, jaVista: boolean): number {
+  if (jaVista) return 0;
+  const inicio = desde ?? agora;
+  return Math.max(0, ABERTURA_NA_TELA_MS - (agora - inicio));
+}
+
 /** O valor de um cookie numa linha `document.cookie`, ou `null`. */
 export function valorDoCookie(cookies: string, nome: string): string | null {
   for (const parte of cookies.split(";")) {

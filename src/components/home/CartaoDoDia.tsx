@@ -86,8 +86,12 @@ export function CartaoDoDia({ hoje, marca, folhinha, ocasiao, agenda, curiosidad
           </Selo>
         </div>
         <div className="text-body text-fg">{agenda}</div>
-        <p className="flex items-start gap-2 rounded-md bg-warning/10 px-2.5 py-2 text-body text-fg-secondary">
-          <Lightbulb size={15} aria-hidden className="mt-0.5 flex-none text-warning-fg" />
+        {/* A curiosidade um degrau abaixo da agenda (BUG-1081): `text-ui`, e a
+            lâmpada numa caixa da altura de uma linha (`h-lh`), alinhada à primeira. */}
+        <p className="flex items-start gap-2 rounded-md bg-warning/10 px-2.5 py-2 text-ui text-fg-secondary">
+          <span aria-hidden className="flex h-lh flex-none items-center text-warning-fg">
+            <Lightbulb size={14} />
+          </span>
           <span>
             <strong className="font-semibold text-fg">Você sabia?</strong> {curiosidade}
           </span>
