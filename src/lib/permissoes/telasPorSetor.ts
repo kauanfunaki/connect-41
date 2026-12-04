@@ -12,7 +12,7 @@
 //
 // Puro, sem banco: a página lê os módulos e as telas escondidas e entrega aqui.
 
-import { MODULOS_DO_MENU_GERAL, MODULOS_NOS_CADASTROS } from "@/lib/module-catalog";
+import { MODULOS_DO_MENU_GERAL } from "@/lib/module-catalog";
 import { telaDoGeralDoModulo, telasOcultasDoGeralDoSetor, type TelaDoGeral } from "@/lib/menuGeral";
 
 export type ComoATelaChega = "dono" | "compartilhada" | "geral" | "nenhum";
@@ -25,11 +25,12 @@ export const ROTULO_DE_COMO_CHEGA: Record<ComoATelaChega, string> = {
 };
 
 /**
- * As telas do Geral que só aparecem para o setor do módulo — Fornecedores e
- * sacados (em Cadastros) e os Cálculos do DP: o administrador as vê no Geral,
- * mas o menu as mostra só a quem vê o setor dono (ver `setores/page.tsx`).
+ * As telas do Geral que só aparecem para o setor do módulo — os Cálculos do
+ * DP: o administrador as vê no Geral, mas o menu as mostra só a quem vê o
+ * setor dono (ver `setores/page.tsx`). Fornecedores e sacados também estava
+ * aqui até 04/12/2026, quando voltou ao menu do BPO como Cadastros financeiros.
  */
-const GERAL_SO_DO_SETOR: ReadonlySet<string> = new Set([...MODULOS_NOS_CADASTROS, "dp2_calculos"]);
+const GERAL_SO_DO_SETOR: ReadonlySet<string> = new Set(["dp2_calculos"]);
 
 export type ModuloParaMatriz = {
   code: string;

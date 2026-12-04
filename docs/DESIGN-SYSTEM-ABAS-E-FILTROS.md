@@ -1,6 +1,6 @@
 # Design system — abas e filtros
 
-Regras de 02/12/2026 (melhoria-994). Complementam `docs/PLANO-CORRECAO-DESIGN.md`.
+Regras de 02/12/2026 (melhoria-994) e de 04/12/2026 (MEL-1069). Complementam `docs/PLANO-CORRECAO-DESIGN.md`.
 
 ## Aba desabilitada e dica por aba
 
@@ -8,6 +8,14 @@ Regras de 02/12/2026 (melhoria-994). Complementam `docs/PLANO-CORRECAO-DESIGN.md
 - A `dica` usa a dica do app (`data-dica`: mouse, foco e toque). Serve também para dizer o que a aba mostra, quando o rótulo não basta (as abas das Notificações).
 - O nome da fileira para o leitor de tela: `aria-label` na `Tabs` (03/12/2026, melhoria-995) e na `AbasDeLink`. Use quando não há um título logo acima dizendo o que as abas escolhem ("Tipo de mensagem" na caixa de escrever do Atendimento).
 - Não monte uma fileira de abas com as peças do `desenhoDaAba` só para ter uma aba desabilitada: use o componente.
+
+## Recorte de fila é aba, não segmento na barra
+
+Regra de 04/12/2026 (Ajustes Gerais 2, ponto 12, MEL-1069).
+
+- O recorte que troca o que a fila mostra, com a contagem de cada um ("Para o meu setor", "Comigo", "Enviadas"), é aba de fila: `AbasDeLink` com `contagem`, logo abaixo do título, como nos Chamados. A barra da tabela (`CascoDaTabela`) fica com a busca, o Filtros e a contagem.
+- Não ponha esses recortes num `SegmentedControl` dentro da barra da tabela (`recortes` do `CascoDaTabela`): ao lado da busca e do Filtros, eles se leem como mais um filtro. As Transferências fizeram isso de 02/12 a 04/12/2026 (melhoria-958) e voltaram às abas.
+- O histórico ("Finalizadas", "Histórico") é a última aba. Pode ficar sem contador quando o número só cresce e não diz o que espera alguém.
 
 ## Filtro com valor padrão
 

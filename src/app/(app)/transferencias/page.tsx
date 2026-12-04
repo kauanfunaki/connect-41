@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { ArrowRightLeft, Clock, History, Inbox, Plus } from "lucide-react";
+import { ArrowRightLeft, Clock, History, Inbox, Plus, Send, User, UserPlus } from "lucide-react";
 import type { Prisma } from "@/generated/prisma/client";
 import type { HandoffPriority, HandoffSectorStatus } from "@/generated/prisma/enums";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Selo } from "@/components/ui/Selo";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
@@ -41,12 +40,14 @@ import {
   SITUACOES_COM_O_SETOR,
 } from "@/lib/handoffs";
 import {
-  ABAS_DA_TRANSFERENCIA,
+  abaDaVisao,
+  abasVisiveis,
   digitosDaBusca,
   lerVisao,
   quemVeAsTransferencias,
+  recortePadrao,
   recortesVisiveis,
-  rotuloDoRecorte,
+  rotuloDaAba,
   setoresDaCaixa,
   whereDaBusca,
   whereDaVisao,
@@ -63,7 +64,10 @@ const POR_PAGINA = 50;
 const TETO_DA_BUSCA = 500;
 
 const ICONE_DA_ABA: Record<AbaDaTransferencia, React.ReactNode> = {
-  aberto: <Inbox size={14} aria-hidden />,
+  setor: <Inbox size={14} aria-hidden />,
+  distribuir: <UserPlus size={14} aria-hidden />,
+  comigo: <User size={14} aria-hidden />,
+  enviadas: <Send size={14} aria-hidden />,
   finalizadas: <History size={14} aria-hidden />,
 };
 
@@ -97,16 +101,18 @@ const VAZIO: Record<RecorteDaTransferencia | "finalizadas" | "todosOsSetores", {
   },
 };
 
-// A dica de cada recorte no seletor: o que entra nele, já que o rótulo é curto.
-const DICA_DO_RECORTE: Record<RecorteDaTransferencia, string> = {
+// A dica de cada aba: o que entra nela, já que o rótulo é curto.
+const DICA_DA_ABA: Record<AbaDaTransferencia, string> = {
   setor: "O que chegou para o setor e ainda está com ele: nova ou resolvendo",
   distribuir: "As partes dos setores que você coordena ainda sem responsável",
   comigo: "As partes em que você é responsável e que o setor ainda não finalizou",
   enviadas: "O que você ou o seu setor pediu, até todos finalizarem; a devolvida espera a sua resposta",
+  finalizadas: "As transferências em que todos os setores finalizaram a parte deles",
 };
 
 type Parametros = {
   aba?: string;
+  /** O endereço de quando o recorte era o seletor da barra (02/12 a 04/12/2026); abre a aba. */
   recorte?: string;
   q?: string;
   prioridade?: string;
@@ -119,12 +125,15 @@ type Parametros = {
  * A caixa de entrada das transferências (10/11/2026, escolha "B · Caixa de
  * entrada em tabela" do Kauan), com a tabela padrão.
  *
- * Desde 02/12/2026 (melhoria-958, P7 tema B, alternativa B) são só duas abas,
- * "Em aberto" e "Finalizadas", sem contador. "Para o meu setor", "A
- * distribuir", "Comigo" e "Enviadas" eram abas e viraram o seletor da barra da
- * tabela, com a contagem de cada recorte: se leem como filtro da lista, não
- * como troca de tela. Cada perfil abre no mesmo recorte de antes, e os
- * endereços antigos (`?aba=comigo`) abrem o recorte. As regras moram em
+ * Desde 04/12/2026 (Ajustes Gerais 2, ponto 12, alternativa A) os recortes
+ * são abas logo abaixo do título, como as situações dos Chamados: "Para o meu
+ * setor", "A distribuir", "Comigo" e "Enviadas", com a contagem no ícone, e
+ * "Finalizadas" por último. A barra da tabela fica com a busca, o Filtros, a
+ * Legenda e a contagem. Isso desfaz a melhoria-958 (02/12/2026), que tinha
+ * levado os recortes para um seletor na barra, abaixo de duas abas ("Em
+ * aberto" e "Finalizadas"): o Kauan achou confuso o recorte ao lado da busca e
+ * dos filtros. Cada perfil abre na mesma aba de antes, e os endereços do
+ * seletor (`?recorte=comigo`) abrem a aba. As regras moram em
  * src/lib/handoffAbas.ts.
  */
 export default async function HandoffsPage({ searchParams }: { searchParams: Promise<Parametros> }) {
@@ -134,6 +143,7 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
   const quem = quemVeAsTransferencias(ctx);
   const recortes = recortesVisiveis(quem);
   const visao = lerVisao(params, quem);
+  const abaAtiva = abaDaVisao(visao);
   const prisma = getPrisma();
   const agora = new Date();
 
@@ -199,20 +209,16 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
       },
     });
 
-  // Em "Em aberto", conta cada recorte do seletor (o escolhido entre eles); em
-  // "Finalizadas", que não tem seletor, só a própria aba. As abas não levam
-  // contador (melhoria-958), então nada se conta para elas.
-  const [contagens, primeira] = await Promise.all([
-    visao.aba === "aberto"
-      ? Promise.all(recortes.map((r) => prisma.handoff.count({ where: whereDa({ aba: "aberto", recorte: r }) })))
-      : Promise.all([prisma.handoff.count({ where: whereDa(visao) })]),
+  // Conta a aba de cada recorte, com a busca e os filtros, como nos Chamados.
+  // Finalizadas não leva contador (o histórico só cresce): conta-se só quando
+  // é ela a aberta, para a paginação.
+  const [contagens, totalFinalizadas, primeira] = await Promise.all([
+    Promise.all(recortes.map((r) => prisma.handoff.count({ where: whereDa({ aba: "aberto", recorte: r }) }))),
+    visao.aba === "finalizadas" ? prisma.handoff.count({ where: whereDa(visao) }) : Promise.resolve(0),
     buscarPagina(pedida),
   ]);
-  const contagem =
-    visao.aba === "aberto"
-      ? (Object.fromEntries(recortes.map((r, i) => [r, contagens[i]])) as Partial<Record<RecorteDaTransferencia, number>>)
-      : {};
-  const total = (visao.aba === "aberto" ? contagem[visao.recorte] : contagens[0]) ?? 0;
+  const contagem = Object.fromEntries(recortes.map((r, i) => [r, contagens[i]])) as Partial<Record<RecorteDaTransferencia, number>>;
+  const total = (visao.aba === "aberto" ? contagem[visao.recorte] : totalFinalizadas) ?? 0;
   const ultima = Math.max(1, Math.ceil(total / POR_PAGINA));
   // Página além do fim (link antigo, a última esvaziou): mostra a última que existe.
   const pagina = Math.min(pedida, ultima);
@@ -233,14 +239,14 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
   companies.forEach((c) => (entityNames[c.id] = nomeExibicao(c)));
   people.forEach((p) => (entityNames[p.id] = p.name));
 
-  // O endereço guarda a aba só quando é Finalizadas, e o recorte só quando veio
-  // pedido (pela URL nova ou pela antiga, `?aba=comigo`, que sai daqui já no
-  // formato novo); sem ele, a tela abre no recorte padrão de quem olha.
-  const recorteDaUrl = visao.aba === "aberto" && (params.recorte || params.aba) ? visao.recorte : null;
+  // O endereço guarda a aba só quando não é a padrão de quem olha; o
+  // `?recorte=` do seletor antigo sai daqui já como `?aba=`.
+  const padrao = recortePadrao(quem);
+  const abaNaUrl = (aba: AbaDaTransferencia) => (aba === padrao ? null : aba);
   function href(mudancas: Partial<Record<keyof Parametros, string | null>>) {
     const atual: Record<string, string | null | undefined> = {
-      aba: visao.aba === "finalizadas" ? "finalizadas" : null,
-      recorte: recorteDaUrl,
+      aba: abaNaUrl(abaAtiva),
+      recorte: null,
       q: termo || null,
       prioridade,
       setor,
@@ -299,42 +305,24 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
         }
       />
 
-      {/* Só as duas abas, sem contador (melhoria-958): a contagem fica nos
-          recortes, na barra da tabela. Trocar de aba volta ao recorte padrão. */}
+      {/* Os recortes como abas, com a contagem no ícone, e Finalizadas por
+          último (04/12/2026, ponto 12, alternativa A) — como nos Chamados: a
+          aba troca o que a lista mostra, e o Filtros recorta dentro dela. */}
       <AbasDeLink
-        aria-label="Situação das transferências"
-        ativa={visao.aba}
-        abas={ABAS_DA_TRANSFERENCIA.map((a) => ({
-          chave: a.chave,
-          rotulo: a.rotulo,
-          href: href({ aba: a.chave === "finalizadas" ? "finalizadas" : null, recorte: null, pagina: null }),
-          icone: ICONE_DA_ABA[a.chave],
+        aria-label="Transferências por situação"
+        ativa={abaAtiva}
+        abas={abasVisiveis(quem).map((a) => ({
+          chave: a,
+          rotulo: rotuloDaAba(a, quem),
+          href: href({ aba: abaNaUrl(a), pagina: null }),
+          icone: ICONE_DA_ABA[a],
+          contagem: a === "finalizadas" ? undefined : (contagem[a] ?? 0),
+          dica: DICA_DA_ABA[a],
         }))}
       />
 
       <CascoDaTabela
         buscaAEsquerda
-        // O seletor dos recortes só em "Em aberto": na Finalizadas nenhum deles
-        // tem o que mostrar — todos pedem uma parte ainda com o setor ou um
-        // setor em aberto —, e o "Filtros" (setor que recebe, responsável) já
-        // recorta o histórico (melhoria-958).
-        recortes={
-          visao.aba === "aberto" ? (
-            <SegmentedControl
-              label="Recorte das transferências em aberto"
-              tone="brand"
-              tocavel
-              active={visao.recorte}
-              items={recortes.map((r) => ({
-                key: r,
-                label: rotuloDoRecorte(r, quem),
-                href: href({ aba: null, recorte: r, pagina: null }),
-                contagem: contagem[r] ?? 0,
-                title: DICA_DO_RECORTE[r],
-              }))}
-            />
-          ) : undefined
-        }
         contagem={contarItens(total, "transferência", "transferências")}
         busca={<DebouncedSearchInput paramName="q" placeholder="Buscar por assunto, empresa ou CNPJ" aria-label="Buscar transferência por assunto, empresa ou CNPJ" className="w-full" />}
         filtros={

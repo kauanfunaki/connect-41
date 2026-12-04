@@ -88,6 +88,14 @@ export type NavegadorNaTela = {
     compartilhada: boolean;
     /** Nome da pasta acima que já compartilha esta com o cliente, quando houver. */
     compartilhadaPor: string | null;
+    /** O id dessa pasta de cima, para o "Quem vê" levar até ela (04/12/2026, MEL-1065). */
+    compartilhadaPorId: string | null;
+    /**
+     * Quantos arquivos desta pasta (fora a lixeira) alguém do cliente já abriu
+     * ou baixou pelo portal — pelo registro de acessos (`DriveFileAccess`).
+     * `null` quando o cliente não vê a pasta: aí a conta não se faz.
+     */
+    abertosPeloCliente: number | null;
   } | null;
   /** Da raiz até a pasta aberta, inclusive. */
   caminho: { id: string; nome: string }[];
@@ -177,6 +185,30 @@ export function trilhaDaPasta(
       truncate: true,
     })),
   ];
+}
+
+/**
+ * Quem vê a pasta, como o botão da barra diz (04/12/2026, MEL-1065,
+ * alternativa A — "o botão diz o estado"): só a equipe, no portal do cliente
+ * (a própria pasta, ou "Enviados pelo cliente", que fica sempre lá) ou no
+ * portal por uma pasta de cima.
+ */
+export type EstadoDeQuemVe = "equipe" | "portal" | "herdada";
+
+export function estadoDeQuemVe(p: { compartilhada: boolean; compartilhadaPor: string | null; enviados: boolean }): EstadoDeQuemVe {
+  if (p.compartilhada || p.enviados) return "portal";
+  return p.compartilhadaPor ? "herdada" : "equipe";
+}
+
+/**
+ * A linha "O cliente abriu N dos M arquivos." do "Quem vê". `null` quando não
+ * há o que dizer: o cliente não vê a pasta (`abertos` nulo) ou ela não tem arquivo.
+ */
+export function fraseDosAbertos(abertos: number | null, total: number): string | null {
+  if (abertos === null || total <= 0) return null;
+  if (total === 1) return abertos > 0 ? "O cliente abriu o arquivo desta pasta." : "O cliente ainda não abriu o arquivo desta pasta.";
+  if (abertos === 0) return `O cliente ainda não abriu nenhum dos ${total} arquivos.`;
+  return `O cliente abriu ${Math.min(abertos, total)} dos ${total} arquivos.`;
 }
 
 /** "3 itens", "1 item", "vazia". */

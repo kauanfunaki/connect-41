@@ -122,7 +122,7 @@ export function EmpresasTable({
       >
         {canCreate && (
           <td className="px-4 py-3">
-            <Checkbox checked={selected.has(c.id)} onChange={() => toggleOne(c.id)} />
+            <Checkbox checked={selected.has(c.id)} onChange={() => toggleOne(c.id)} aria-label={`Selecionar ${c.name}`} />
           </td>
         )}
         {/* Centralizado como as outras colunas (02/10/2026). Era à esquerda, com
@@ -473,7 +473,7 @@ export function EmpresasTable({
               <tr className="border-b border-border bg-table-header-bg">
                 {canCreate && (
                   <th className="px-4 py-3">
-                    <Checkbox checked={allSelected} onChange={toggleAll} />
+                    <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Selecionar todas" />
                   </th>
                 )}
                 {/* Oito colunas não cabiam sem rolagem horizontal, e rolar para

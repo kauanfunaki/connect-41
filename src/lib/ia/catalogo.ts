@@ -623,6 +623,21 @@ export function agenteDoCatalogo(code: string): AgenteDef | null {
 }
 
 /**
+ * O que a Ceci de cada setor responde, numa linha, para o cartão da aba
+ * Agentes em `/admin/ia` (04/12/2026, MEL-1064). A `description` acima é a
+ * frase inteira, que continua no painel do "Configurar"; esta cabe embaixo do
+ * nome do setor. Agente do chat sem texto aqui cai na `description`.
+ */
+export const O_QUE_RESPONDE_NO_CHAT: Readonly<Record<string, string>> = {
+  assistente_do_societario: "Fila de processos, etapas e abertura de processo",
+  assistente_do_recrutamento: "Vagas, candidatos e etapas da seleção",
+  assistente_do_fiscal: "Notas emitidas e recebidas, pendências e XML incompleto",
+  assistente_do_bpo: "Contas, DRE, conciliação e o que espera o cliente",
+  assistente_do_dp: "Colaboradores, férias, afastamentos e rescisões",
+  ajuda_do_connect: "Como usar cada tela do Connect e os manuais",
+};
+
+/**
  * O modelo de cada faixa, por provedor.
  *
  * **É o único lugar onde nome de modelo aparece.** Modelo é a coisa que mais

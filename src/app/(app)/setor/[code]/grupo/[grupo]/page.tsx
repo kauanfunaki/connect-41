@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getAuthContext, canViewSector } from "@/lib/auth/context";
 import { getTenantModuleStates } from "@/lib/modules";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
-import { MODULOS_NOS_CADASTROS, grupoDoSlug } from "@/lib/module-catalog";
+import { grupoDoSlug } from "@/lib/module-catalog";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { CabecalhoDasTelasDoSetor } from "@/components/setor/CabecalhoDasTelasDoSetor";
 import { ModulosDoSetor } from "@/components/setor/ModulosDoSetor";
@@ -39,9 +39,9 @@ export default async function GrupoDoSetorPage({
     codigosDeTelasFixadas(ctx.userId, ctx.tenantId),
     telasDoGeralDaPessoa(ctx),
   ]);
-  // Sem Fornecedores e sacados, que mora em Cadastros (29/10/2026): o grupo
-  // "Cadastros" do BPO deixa de ser endereço aqui.
-  const modules = allModules.filter((m) => m.sectorCodes.includes(code) && m.enabled && !MODULOS_NOS_CADASTROS.has(m.code));
+  // Cadastros financeiros voltou ao menu do BPO em 04/12/2026 (MEL-1065): o
+  // grupo "Cadastros" do BPO volta a ser endereço (de 29/10 a 04/12 não era).
+  const modules = allModules.filter((m) => m.sectorCodes.includes(code) && m.enabled);
   // Grupo sem módulo ligado neste cliente não é tela vazia: é endereço que não
   // existe aqui — o módulo pode estar desligado ou pertencer a outro setor.
   // Conferido antes de tirar as telas do Geral escondidas: esconder do menu

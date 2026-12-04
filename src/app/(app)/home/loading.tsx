@@ -1,7 +1,21 @@
+import { CarregandoOInicio } from "@/components/home/AberturaDoDia";
+import { entradaDoDia } from "@/lib/home/entradaDoDiaServidor";
+
+// No primeiro acesso do dia, a abertura com a ilustração do dia no lugar do
+// esqueleto (04/12/2026, FUN-1066, ver `components/home/AberturaDoDia.tsx`).
+// Sem a entrada (erro, sem pessoa), o esqueleto de sempre.
+export default async function LoadingHome() {
+  const entrada = await entradaDoDia().catch((err: unknown) => {
+    console.error("[home/loading] entrada do dia", err);
+    return null;
+  });
+  return <CarregandoOInicio abertura={entrada?.abertura ?? null} esqueleto={<EsqueletoDoInicio />} />;
+}
+
 // Skeleton exibido enquanto o dashboard (várias queries agregadas) carrega —
 // mesmo padrão de src/app/(app)/pessoas/[id]/loading.tsx. Na ordem da Home
 // desde 10/11/2026: os quatro cartões do topo, painéis, colunas.
-export default function LoadingHome() {
+function EsqueletoDoInicio() {
   return (
     <div className="p-6 max-w-[1440px] mx-auto animate-pulse">
       <div className="flex items-start justify-between gap-4 mb-6">
