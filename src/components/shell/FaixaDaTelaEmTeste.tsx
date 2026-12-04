@@ -38,7 +38,7 @@ export function FaixaDaTelaEmTeste() {
   if (!tela) return null;
 
   return (
-    <div className="mx-auto max-w-[1440px] px-6 pt-4">
+    <div className="mx-auto max-w-360 px-6 pt-4">
       <Aviso
         tom="teste"
         icone={<FlaskConical className="text-teste" />}
