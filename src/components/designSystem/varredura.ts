@@ -1,0 +1,176 @@
+import { readdirSync, readFileSync } from "fs";
+import path from "path";
+
+// A varredura do teste-guarda do design system (04/12/2026, Controle interno
+// MEL-1033). Lê o `src` como texto, sem compilar, e acha o que as regras de
+// `docs/DESIGN-SYSTEM.md` proíbem. Quem decide o que falha é o
+// `guardaDoDesignSystem.test.ts`; aqui só se acha e se conta.
+
+export const SRC = path.resolve(__dirname, "../..");
+
+export type Regra =
+  | "texto-fixo"
+  | "medida-fixa"
+  | "cor-fixa"
+  | "texto-fora-do-papel"
+  | "cor-fora-do-token"
+  | "botao-a-mao"
+  | "tabela-fora-do-casco";
+
+export type Achado = { regra: Regra; arquivo: string; linha: number; trecho: string };
+
+/** O que cada regra cobra e onde está escrita. Vai na mensagem do teste. */
+export const REGRAS: Record<Regra, string> = {
+  "texto-fixo":
+    "Tamanho de texto cravado (`text-[13px]`). Use o papel: `text-ui`, `text-label`, `text-body`… (docs/PLANO-CORRECAO-DESIGN.md, Etapa 1).",
+  "medida-fixa":
+    "Valor fixo do Tailwind (`p-[7px]`, `w-[312px]`, `rounded-[5px]`, `shadow-[…]`). Use a escala (`p-2`, `w-72`, `rounded-md`, `shadow-xs`) ou o token por `var(--…)`.",
+  "cor-fixa":
+    "Cor cravada (hex, rgb, hsl) fora do `globals.css`. Use o token `--color-*` (`text-fg-muted`, `bg-surface`, `text-danger`…).",
+  "texto-fora-do-papel":
+    "Tamanho do Tailwind (`text-sm`, `text-xs`, `text-lg`…) fora da escala do Connect. Use o papel `text-*` do `globals.css`.",
+  "cor-fora-do-token":
+    "Cor da paleta do Tailwind (`text-gray-500`, `bg-blue-600`, `text-white`, `bg-black/40`). Use o token: `text-on-brand`, `text-fg`, `bg-surface`… — o fundo do diálogo já vem no `Modal`.",
+  "botao-a-mao":
+    "`<button>` montado à mão: use `Button` ou `IconButton` (src/components/ui). Os campos (`<input>`, `<select>`, `<textarea>`) o ESLint já barra, com as exceções escritas no eslint.config.mjs.",
+  "tabela-fora-do-casco":
+    "`<table>` fora do casco da lista. Use `CascoDaTabela` com `TabelaPadrao`/`TabelaNoDesktop padrao`, ou a classe `.c41-tabela` (docs/PLANO-CORRECAO-DESIGN.md, regras de 30/09).",
+};
+
+/**
+ * Exceções permanentes, com motivo: o que a regra não cobra, de propósito.
+ * Diferente da lista congelada (o legado de 04/12, que só diminui), esta é a
+ * fronteira da regra. Entrar aqui pede o motivo e a revisão do Kauan no PR.
+ */
+export const PERMITIDOS: { regra: Regra | "todas"; arquivos: RegExp; motivo: string }[] = [
+  { regra: "todas", arquivos: /^app\/globals\.css$/, motivo: "É onde moram os tokens." },
+  { regra: "todas", arquivos: /^generated\//, motivo: "Código gerado pelo Prisma." },
+  { regra: "todas", arquivos: /^components\/designSystem\//, motivo: "O próprio teste-guarda, que cita os exemplos." },
+  {
+    regra: "botao-a-mao",
+    arquivos: /^components\/(ui|shared)\//,
+    motivo: "São os componentes: o `Button` é feito de `<button>`.",
+  },
+  {
+    regra: "tabela-fora-do-casco",
+    arquivos: /^components\/(ui|shared)\//,
+    motivo: "São os componentes do casco.",
+  },
+  {
+    regra: "cor-fixa",
+    arquivos: /^lib\//,
+    motivo:
+      "Cor como dado (setor, etiqueta, paleta escolhida, série de gráfico — 'são dado, não estilo', PLANO-CORRECAO-DESIGN) e documentos gerados (PDF, e-mail, imagem de compartilhamento), que não leem o tema.",
+  },
+  {
+    regra: "cor-fixa",
+    arquivos: /^app\/(manifest\.ts|\(portal\)\/portal\/manifest\.webmanifest\/route\.ts)$/,
+    motivo: "O manifesto do PWA pede `theme_color` em hex.",
+  },
+];
+
+export function permitido(regra: Regra, arquivo: string): boolean {
+  return PERMITIDOS.some((p) => (p.regra === "todas" || p.regra === regra) && p.arquivos.test(arquivo));
+}
+
+/** Troca comentário por espaço, mantendo as quebras de linha (o número da linha não muda). */
+function semComentarios(texto: string): string {
+  const branco = (m: string) => m.replace(/[^\n]/g, " ");
+  return texto
+    .replace(/\/\*[\s\S]*?\*\//g, branco)
+    .replace(/(^|[^:"'`\\])\/\/[^\n]*/g, (m, antes: string) => antes + branco(m.slice(antes.length)));
+}
+
+const VARIANTE = "(?:[a-z0-9-]+:|\\[[^\\]\\s]+\\]:)*";
+const CORES_DO_TAILWIND =
+  "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+const PROPRIEDADES_DE_COR =
+  "text|bg|border|border-[trblxy]|ring|ring-offset|outline|fill|stroke|from|via|to|divide|placeholder|accent|caret|decoration|shadow";
+
+const RE_ARBITRARIO = new RegExp(`(?<![\\w-])${VARIANTE}(-?[a-z][a-z0-9-]*)-\\[([^\\]\\s"'\`]+)\\](?!:)`, "g");
+const RE_COR_FIXA = /(?<=["'`\s(:,=])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])|\b(?:rgba?|hsla?)\(/g;
+const RE_TAMANHO_DO_TAILWIND = new RegExp(`(?<![\\w-])${VARIANTE}text-(?:xs|sm|base|lg|xl|[2-9]xl)(?![\\w-])`, "g");
+const RE_PALETA = new RegExp(
+  `(?<![\\w-])${VARIANTE}(?:${PROPRIEDADES_DE_COR})-(?:(?:${CORES_DO_TAILWIND})-\\d{2,3}|black|white)(?![\\w-])`,
+  "g",
+);
+const RE_BOTAO = /<button(?![\w-])([^>]*)/g;
+const RE_TABELA = /<table(?![\w-])/g;
+const CASCO = /CascoDaTabela|TabelaPadrao|TabelaNoDesktop|c41-tabela/;
+
+/** Valor arbitrário que não é token (`var(--…)`) nem só fração de grade (`1fr_auto`). */
+function valorFixo(valor: string): boolean {
+  if (/^(?:length:|color:|number:)?var\(--[\w-]+\)$/.test(valor)) return false;
+  return /\d/.test(valor.replace(/\d+fr(?![a-z])/g, ""));
+}
+
+export function varrerTexto(arquivo: string, bruto: string): Achado[] {
+  const texto = semComentarios(bruto);
+  const achados: Achado[] = [];
+  const inicioDasLinhas = [0];
+  for (let i = 0; i < texto.length; i++) if (texto[i] === "\n") inicioDasLinhas.push(i + 1);
+  const linhaDe = (pos: number) => {
+    let lo = 0;
+    let hi = inicioDasLinhas.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (inicioDasLinhas[mid] <= pos) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo + 1;
+  };
+  const achar = (regra: Regra, pos: number, trecho: string) => {
+    if (!permitido(regra, arquivo)) achados.push({ regra, arquivo, linha: linhaDe(pos), trecho: trecho.slice(0, 60) });
+  };
+
+  for (const m of texto.matchAll(RE_ARBITRARIO)) {
+    const [trecho, propriedade, valor] = m;
+    if (/^(?:color:)?(?:#|rgba?\(|hsla?\()/.test(valor)) achar("cor-fixa", m.index, trecho);
+    else if (!valorFixo(valor)) continue;
+    else if (propriedade === "text") achar("texto-fixo", m.index, trecho);
+    else achar("medida-fixa", m.index, trecho);
+  }
+  for (const m of texto.matchAll(RE_COR_FIXA)) achar("cor-fixa", m.index, m[0]);
+  for (const m of texto.matchAll(RE_TAMANHO_DO_TAILWIND)) achar("texto-fora-do-papel", m.index, m[0]);
+  for (const m of texto.matchAll(RE_PALETA)) achar("cor-fora-do-token", m.index, m[0]);
+
+  if (arquivo.endsWith(".tsx")) {
+    for (const m of texto.matchAll(RE_BOTAO)) achar("botao-a-mao", m.index, `<button${m[1]}`);
+    if (!CASCO.test(texto)) for (const m of texto.matchAll(RE_TABELA)) achar("tabela-fora-do-casco", m.index, "<table>");
+  }
+  return achados;
+}
+
+/** Os arquivos que a varredura lê: .ts, .tsx e .css do `src`, sem os testes. */
+export function arquivosDoSrc(pasta = SRC, acc: string[] = []): string[] {
+  for (const e of readdirSync(pasta, { withFileTypes: true })) {
+    const p = path.join(pasta, e.name);
+    if (e.isDirectory()) {
+      if (e.name !== "generated" && e.name !== "node_modules") arquivosDoSrc(p, acc);
+    } else if (/\.(ts|tsx|css)$/.test(e.name) && !/\.(test|spec)\.tsx?$/.test(e.name) && !e.name.endsWith(".d.ts")) {
+      acc.push(p);
+    }
+  }
+  return acc;
+}
+
+export function varrerSrc(): Achado[] {
+  const achados: Achado[] = [];
+  for (const caminho of arquivosDoSrc()) {
+    const arquivo = path.relative(SRC, caminho).replace(/\\/g, "/");
+    achados.push(...varrerTexto(arquivo, readFileSync(caminho, "utf8")));
+  }
+  return achados;
+}
+
+/** { regra: { arquivo: quantas } } */
+export type Contagem = Partial<Record<Regra, Record<string, number>>>;
+
+export function contar(achados: Achado[]): Contagem {
+  const c: Contagem = {};
+  for (const a of achados) {
+    const daRegra = (c[a.regra] ??= {});
+    daRegra[a.arquivo] = (daRegra[a.arquivo] ?? 0) + 1;
+  }
+  return c;
+}
