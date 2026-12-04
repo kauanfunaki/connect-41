@@ -22,7 +22,8 @@ import {
   SITUACAO_VARIANTE as SITUACAO_DA_LICENCA_VARIANTE,
 } from "@/lib/societario/licencas";
 import { textoDoPrazo } from "@/lib/societario/prazos";
-import { PRIORIDADE_LABEL, PRIORIDADE_VARIANTE } from "@/lib/societario/prioridade";
+import { nivelDoProcesso } from "@/lib/societario/prioridade";
+import { Prioridade } from "@/components/ui/Prioridade";
 import { PrazoCelula, SITUACAO_LABEL, SITUACAO_VARIANTE } from "@/components/societario/ProcessosFila";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { saoPauloParts } from "@/lib/agenda";
@@ -60,9 +61,7 @@ function LinhaDeProcesso({ p }: { p: ProcessoDoCliente }) {
       <div className="min-w-0 flex items-center gap-2 flex-wrap">
         <span className="text-ui font-semibold">{p.tipoNome}</span>
         {p.titulo && <span className="text-fs-2 text-fg-secondary truncate">{p.titulo}</span>}
-        {p.prioridade !== "NORMAL" && (
-          <Selo tom={tomDaVariante(PRIORIDADE_VARIANTE[p.prioridade])}>{PRIORIDADE_LABEL[p.prioridade]}</Selo>
-        )}
+        {p.prioridade !== "NORMAL" && <Prioridade nivel={nivelDoProcesso(p.prioridade)} />}
         {p.voltas > 0 && (
           <span className="inline-flex items-center gap-1 text-micro text-danger">
             <AlertCircle size={12} />

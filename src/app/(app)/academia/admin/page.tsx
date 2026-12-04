@@ -8,7 +8,7 @@ import { TextosDaAcademia } from "@/components/academia/admin/TextosDaAcademia";
 import { QuestoesDaAcademia } from "@/components/academia/admin/QuestoesDaAcademia";
 import { PremioDoMes } from "@/components/academia/admin/PremioDoMes";
 import { abrirAcademia, ativosDoBanco, listarQuestoes, listarTextos, premiosDosMeses } from "@/lib/academia/servidor";
-import { mesAnterior, mesDoInstante, nomeDoMes } from "@/lib/academia/regras";
+import { mesAnterior, mesDoInstante, nomeDoMes, podeExcluirDoBanco } from "@/lib/academia/regras";
 import { ativosEmTexto, faltaCadastrar, faltaEmDetalhe, faltaEmTexto, totalDeAtivos, type AtivosPorNivel, type Banco } from "@/lib/academia/saude";
 
 type Aba = "textos" | "questoes" | "premio";
@@ -89,8 +89,8 @@ export default async function AdminDaAcademiaPage({ searchParams }: { searchPara
       <CabecalhoDaAcademia ativa="admin" podeAdministrar />
       <FaixaDeTotais itens={itensDaSaude(ativos, premios, atual, seguinte)} />
       <AbasDeLink aria-label="O que administrar" ativa={aba} abas={ABAS} />
-      {textos && <TextosDaAcademia textos={textos} />}
-      {questoes && <QuestoesDaAcademia questoes={questoes} />}
+      {textos && <TextosDaAcademia textos={textos} podeExcluir={podeExcluirDoBanco(ctx)} />}
+      {questoes && <QuestoesDaAcademia questoes={questoes} podeExcluir={podeExcluirDoBanco(ctx)} />}
       {aba === "premio" && <PremioDoMes premios={premios} meses={meses} />}
     </PageContainer>
   );

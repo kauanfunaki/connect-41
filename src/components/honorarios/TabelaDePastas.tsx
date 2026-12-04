@@ -12,7 +12,6 @@ import { mudarVinculoDaPasta } from "@/app/(app)/honorarios/actions";
 import { useAcao } from "./useAcao";
 import {
   AcoesDaLinha,
-  CLASSE_DA_TABELA,
   NomeQueAbre,
   PeDoPainel,
   SecaoDoPainel,
@@ -20,6 +19,7 @@ import {
   type AcaoPrincipal,
   type ItemDasAcoes,
 } from "./PecasDaLista";
+import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 
 // Subaba "Pastas na rede" no padrão da alternativa A (26/11/2026,
 // melhoria-813): o vínculo num selo, a empresa (ou a melhor sugestão) numa
@@ -133,7 +133,7 @@ export function TabelaDePastas({ pastas, empresas, podeAgir }: { pastas: PastaAu
 
   return (
     <>
-      <div className={CLASSE_DA_TABELA}>
+      <TabelaPadrao>
         <table className="w-full min-w-[860px]">
           <thead>
             <tr>
@@ -141,7 +141,7 @@ export function TabelaDePastas({ pastas, empresas, podeAgir }: { pastas: PastaAu
               <th>Arquivos</th>
               <th>Vínculo</th>
               <th>Empresa</th>
-              <th>Ações</th>
+              <CabecalhoDeAcoes />
             </tr>
           </thead>
           <tbody>
@@ -203,7 +203,7 @@ export function TabelaDePastas({ pastas, empresas, podeAgir }: { pastas: PastaAu
             })}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
 
       <SlideOver open={!!aberta} onClose={() => setPainel(null)} title={aberta?.nomePasta} width="max-w-lg">
         {aberta && (

@@ -15,14 +15,19 @@ import type { VagaContrato, VagaModalidade, VagaPrioridade, VagaStatus } from "@
 import { CONTRATO_LABEL, MODALIDADE_LABEL, hojeEmBrasilia } from "@/lib/carreiras/portal";
 import { dataCompleta, linksDeCompartilhamento, localLegivel } from "@/lib/carreiras/apresentacao";
 import { formatInstantDate } from "@/lib/format";
+import { NIVEL_DAS_VAGAS, ROTULO_DO_NIVEL, type NivelDePrioridade } from "@/lib/prioridade";
 
 const DIA = 86_400_000;
 
+// A escala e o rótulo são os do Connect inteiro (`lib/prioridade.ts`, MEL-1067).
 export const ROTULO_DA_PRIORIDADE: Record<VagaPrioridade, string> = {
-  BAIXA: "Baixa",
-  MEDIA: "Média",
-  ALTA: "Alta",
+  BAIXA: ROTULO_DO_NIVEL[NIVEL_DAS_VAGAS.BAIXA],
+  MEDIA: ROTULO_DO_NIVEL[NIVEL_DAS_VAGAS.MEDIA],
+  ALTA: ROTULO_DO_NIVEL[NIVEL_DAS_VAGAS.ALTA],
 };
+
+/** As opções do seletor do formulário da vaga (`SelectDePrioridade`). */
+export const OPCOES_DE_PRIORIDADE_DA_VAGA = (["BAIXA", "MEDIA", "ALTA"] as const).map((p) => ({ valor: p, nivel: NIVEL_DAS_VAGAS[p] }));
 
 export type ChaveDoFatoDaFicha = "cargo" | "vagas" | "prioridade" | "abertura" | "contrato" | "salario";
 
@@ -34,6 +39,8 @@ export type FatoDaFicha = {
   detalhe?: string;
   /** Pede atenção: a prioridade alta. */
   destaque?: boolean;
+  /** O fato é a prioridade: a tela desenha a bandeira do nível (`ui/Prioridade`). */
+  prioridade?: NivelDePrioridade;
 };
 
 /** "hoje", "ontem", "há 12 dias" — em dias de calendário de Brasília. Não para de contar: vaga velha é informação. */
@@ -90,6 +97,7 @@ export function fatosDaFicha(v: VagaDaFicha, agora: Date): FatoDaFicha[] {
     rotulo: "Prioridade",
     valor: ROTULO_DA_PRIORIDADE[v.prioridade],
     destaque: v.prioridade === "ALTA",
+    prioridade: NIVEL_DAS_VAGAS[v.prioridade],
   });
 
   fatos.push({

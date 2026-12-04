@@ -1,10 +1,15 @@
 "use client";
 
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { dataHora, moeda } from "@/lib/honorarios/rotulos";
 import type { EnvioNoHistorico } from "@/lib/honorarios/servidor/acessoriasService";
 
-/** Os últimos envios ao Acessórias — fechado de início, com a contagem na linha. */
+/**
+ * Os últimos envios ao Acessórias — fechado de início, com a contagem na linha.
+ * No casco da tabela desde 04/12/2026 (MEL-1067): centralizada, cabeçalho do
+ * app, empresa e resultado numa linha com a dica.
+ */
 export function HistoricoDeEnvios({ envios }: { envios: EnvioNoHistorico[] }) {
   const comProblema = envios.filter((e) => e.status !== "ok" || e.outrosCampos?.length).length;
   return (
@@ -17,31 +22,35 @@ export function HistoricoDeEnvios({ envios }: { envios: EnvioNoHistorico[] }) {
       {envios.length === 0 ? (
         <p className="text-label text-fg-muted">Nenhum envio ainda.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-label">
+        <TabelaPadrao>
+          <table className="w-full min-w-[760px]">
             <thead>
-              <tr className="text-micro uppercase tracking-wide text-fg-muted border-b border-border text-left">
-                <th className="py-2 pr-3 font-medium">Quando</th>
-                <th className="py-2 pr-3 font-medium">Empresa</th>
-                <th className="py-2 pr-3 font-medium text-right">De</th>
-                <th className="py-2 pr-3 font-medium text-right">Para</th>
-                <th className="py-2 pr-3 font-medium">Quem</th>
-                <th className="py-2 font-medium">Resultado</th>
+              <tr>
+                <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Quando</th>
+                <th className="px-3">Empresa</th>
+                <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>De</th>
+                <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Para</th>
+                <th className="px-3">Quem</th>
+                <th className="px-3">Resultado</th>
               </tr>
             </thead>
             <tbody>
               {envios.map((e) => (
-                <tr key={e.id} className="border-b border-border-soft align-top">
-                  <td className="py-2 pr-3 whitespace-nowrap tabular-nums">{dataHora(e.enviadoEm)}</td>
-                  <td className="py-2 pr-3">{e.razaoSocial}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{moeda(e.valorAnterior)}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{moeda(e.valorEnviado)}</td>
-                  <td className="py-2 pr-3 text-fg-secondary">{e.conta}</td>
-                  <td className="py-2">
+                <tr key={e.id} className="border-b border-border-soft">
+                  <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{dataHora(e.enviadoEm)}</td>
+                  <td className="px-3">
+                    <TextoDaCelula>{e.razaoSocial}</TextoDaCelula>
+                  </td>
+                  <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{moeda(e.valorAnterior)}</td>
+                  <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{moeda(e.valorEnviado)}</td>
+                  <td className="px-3 text-fg-secondary">{e.conta}</td>
+                  <td className="px-3">
                     {e.status === "ok" && !e.outrosCampos?.length ? (
                       <span className="text-success-fg">Atualizado</span>
                     ) : (
-                      <span className="text-danger">{e.outrosCampos?.length ? `Outros campos mudaram: ${e.outrosCampos.join(", ")}` : (e.erro ?? "Falhou")}</span>
+                      <TextoDaCelula className="text-danger">
+                        {e.outrosCampos?.length ? `Outros campos mudaram: ${e.outrosCampos.join(", ")}` : (e.erro ?? "Falhou")}
+                      </TextoDaCelula>
                     )}
                     {e.conferidoPor && <span className="block text-micro text-fg-muted">conferido por {e.conferidoPor}</span>}
                   </td>
@@ -49,7 +58,7 @@ export function HistoricoDeEnvios({ envios }: { envios: EnvioNoHistorico[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
     </BlocoRecolhivel>
   );

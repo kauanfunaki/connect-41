@@ -1,5 +1,5 @@
-import { Flag } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { Prioridade } from "@/components/ui/Prioridade";
 import type { FatoDaFicha } from "@/lib/recrutamento/fichaDaVaga";
 
 // Colunas no computador largo: todos os fatos numa linha. A classe precisa ser
@@ -16,8 +16,8 @@ const COLUNAS_NO_LARGO: Record<number, string> = {
  * A faixa de fatos da vaga — escolha "Vaga · 1 B" do Kauan (14/10/2026), no
  * lugar do cartão "Detalhes" com rótulo cinza e valor em texto comum, em que
  * nada dizia o que era mais importante. Rótulo pequeno em caixa alta, valor
- * grande, e a linha de apoio embaixo; a prioridade alta em âmbar, com a
- * bandeira.
+ * grande, e a linha de apoio embaixo. A prioridade com a bandeira do nível
+ * (`ui/Prioridade`, MEL-1067, 04/12/2026): a alta em âmbar e cheia.
  *
  * Três por linha no tablet e dois no celular. As divisórias são uma sombra de
  * 1px à direita e embaixo de cada fato, cortada na borda do cartão: com uma
@@ -30,13 +30,8 @@ export function FatosDaVaga({ fatos, observacoes }: { fatos: FatoDaFicha[]; obse
         {fatos.map((f) => (
           <div key={f.chave} className="min-w-0 px-4 py-3.5 sm:px-5 shadow-[1px_0_0_var(--color-border),0_1px_0_var(--color-border)]">
             <dt className="c41-rotulo">{f.rotulo}</dt>
-            <dd
-              className={`mt-1 flex items-center gap-1.5 font-display text-fs-7 font-semibold leading-snug break-words tnum ${
-                f.destaque ? "text-warning-fg" : "text-fg"
-              }`}
-            >
-              {f.destaque && <Flag size={15} aria-hidden className="flex-shrink-0" />}
-              <span className="min-w-0">{f.valor}</span>
+            <dd className="mt-1 flex items-center gap-1.5 font-display text-fs-7 font-semibold leading-snug break-words tnum text-fg">
+              {f.prioridade ? <Prioridade nivel={f.prioridade} tamanho="grande" /> : <span className="min-w-0">{f.valor}</span>}
             </dd>
             {f.detalhe && <dd className="mt-0.5 text-fs-2 text-fg-muted">{f.detalhe}</dd>}
           </div>

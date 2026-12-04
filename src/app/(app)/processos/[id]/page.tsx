@@ -44,7 +44,8 @@ import {
 } from "../actions";
 import { EditarDadosDoProcesso } from "@/components/societario/EditarDadosDoProcesso";
 import { getSectorUsers } from "@/lib/sectorUsers";
-import { PRIORIDADE_LABEL, PRIORIDADE_VARIANTE } from "@/lib/societario/prioridade";
+import { nivelDoProcesso } from "@/lib/societario/prioridade";
+import { Prioridade } from "@/components/ui/Prioridade";
 import { prazoCombinado } from "@/lib/societario/dados-do-processo";
 import { campoDaData } from "@/lib/societario/datas";
 import { Card } from "@/components/ui/Card";
@@ -402,8 +403,8 @@ export default async function ProcessoDetalhePage({
           {/* A cor do tipo, a mesma da faixa no kanban (27/11/2026,
               funcionalidade-845), com o nome do tipo escrito. */}
           {corDoTipo && <EtiquetaDaCor cor={corDoTipo}>{processo.type.name}</EtiquetaDaCor>}
-          {/* Situação e prioridade em Selo: é a situação da ficha (regra de
-              02/10 no Selo; auditoria de 07/10/2026). */}
+          {/* Situação em Selo: é a situação da ficha (regra de 02/10 no
+              Selo; auditoria de 07/10/2026). */}
           {encerradoSemConclusao ? (
             <Selo tom="neutro">{processo.status === "CANCELADO" ? "Cancelado" : "Indeferido"}</Selo>
           ) : (
@@ -435,11 +436,9 @@ export default async function ProcessoDetalhePage({
             </span>
           )}
 
-          {processo.priority !== "NORMAL" && (
-            <Selo tom={tomDaVariante(PRIORIDADE_VARIANTE[processo.priority])}>
-              Prioridade {PRIORIDADE_LABEL[processo.priority].toLowerCase()}
-            </Selo>
-          )}
+          {/* A prioridade na bandeira, fora do Selo (MEL-1067, 04/12/2026);
+              a Média (o NORMAL gravado) não aparece no cabeçalho. */}
+          {processo.priority !== "NORMAL" && <Prioridade nivel={nivelDoProcesso(processo.priority)} />}
 
           {combinado && processo.dueAt && (
             <span

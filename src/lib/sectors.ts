@@ -12,6 +12,8 @@ export type SectorRow = {
   order: number;
   /** A chave do foco (ver `focoLigadoNoSetor`). */
   companyFocus?: boolean | null;
+  /** O ícone do símbolo (04/12/2026, MEL-1061); nulo = o padrão do código. */
+  icon?: string | null;
 };
 
 async function ensureDefaultSectors(tenantId: string): Promise<void> {
@@ -47,18 +49,22 @@ export type SectorMaps = {
   colors: Record<string, string>;
   /** Os ativos, com a cor do setor (25/11/2026, melhoria-812: a bolinha do `SeletorDeSetores`). */
   options: { value: string; label: string; color: string }[];
+  /** O ícone escolhido de cada setor (04/12/2026, MEL-1061); nulo = o padrão do código. */
+  icones: Record<string, string | null>;
 };
 
 export async function getSectorMaps(tenantId: string): Promise<SectorMaps> {
   const all = await getAllSectors(tenantId);
   const labels: Record<string, string> = {};
   const colors: Record<string, string> = {};
+  const icones: Record<string, string | null> = {};
   for (const s of all) {
     labels[s.code] = s.label;
     colors[s.code] = s.color;
+    icones[s.code] = s.icon ?? null;
   }
   const options = all.filter((s) => s.active).map((s) => ({ value: s.code, label: s.label, color: s.color }));
-  return { labels, colors, options };
+  return { labels, colors, options, icones };
 }
 
 // Label de exibição de um setor a partir do map de labels — se o código não
