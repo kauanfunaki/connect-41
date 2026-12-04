@@ -722,7 +722,8 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
       {cabecalho}
       <FiltroDaEmpresa foco={tela.foco} />
       <Secao
-        titulo={`${pessoas.length} colaborador(es) de ${tela.empresa.nome}`}
+        titulo="Colaboradores"
+        contagem={pessoas.length}
         detalhe={
           pessoas.length === 0
             ? undefined
