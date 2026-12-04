@@ -58,7 +58,7 @@ npx playwright test -c playwright.publicas.config.ts
 node resumo.mjs
 ```
 
-### Notas de 04/12/2026
+### Notas de 04/12/2026 (na máquina; no runner, acessibilidade, boas práticas e desempenho deram 100 nas 8)
 
 | Tela | Acessibilidade | Boas práticas | Desempenho | SEO |
 |---|---|---|---|---|
@@ -78,6 +78,8 @@ O que o Lighthouse apontou, e fica registrado aqui em vez de corrigido neste PR:
 - **`/robots.txt` não existe**: o proxy o manda para o login, e o Lighthouse lê
   HTML no lugar do arquivo (é o que tira os 8 pontos de SEO de todas as telas).
 - **`/portal/privacidade`**: os links do texto se distinguem só pela cor
-  (`link-in-text-block`) — 95 em acessibilidade.
+  (`link-in-text-block`) — 95 em acessibilidade na máquina (Windows). No runner
+  do CI a mesma tela deu 100: a regra mede o contraste entre o link e o texto em
+  volta, e a fonte desenhada muda de um sistema para o outro. Vale conferir à mão.
 - **`/carreiras`**: `noindex` de propósito (`src/app/carreiras/page.tsx`); o
   SEO 54 é isso, não defeito.
