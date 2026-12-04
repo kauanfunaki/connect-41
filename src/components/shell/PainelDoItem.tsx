@@ -78,6 +78,8 @@ export function PainelDoItem({
   const naFaixa = useNaFaixa();
   const id = useId();
   const [aberto, setAberto] = useState(false);
+  /** O mouse está sobre o item — o clique no grupo, então, não fecha (BUG-1034). */
+  const [mouseEmCima, setMouseEmCima] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const itemRef = useRef<HTMLDivElement>(null);
   const painelRef = useRef<HTMLDivElement>(null);
@@ -107,8 +109,14 @@ export function PainelDoItem({
     clearTimeout(timer.current);
     setAberto(false);
   }
+  // Com o mouse em cima do item, o clique no grupo não fecha a janela que o
+  // próprio mouse abriu (04/12/2026, BUG-1034): ela fecha quando o mouse sai,
+  // com Esc ou com um clique fora. Antes o clique alternava, e quem clicava no
+  // grupo com a janela já aberta pelo hover via a janela sumir. No toque e no
+  // teclado (sem o mouse em cima), o clique continua abrindo e fechando.
   function alternar() {
-    setAberto((atual) => !atual);
+    if (mouseEmCima && podeAbrir()) setAberto(true);
+    else setAberto((atual) => !atual);
   }
 
   // Uma abertura agendada antes de navegar não deve reabrir o painel na
@@ -177,9 +185,17 @@ export function PainelDoItem({
   return (
     <div
       ref={itemRef}
-      onClick={abrirPorClique ? () => clearTimeout(timer.current) : fechar}
-      onMouseEnter={() => podeAbrir() && agendar(true)}
-      onMouseLeave={() => agendar(false)}
+      // O clique não fecha (BUG-1034): quem navega fecha pela troca de tela,
+      // e a tela de uma janela fecha pelo próprio link.
+      onClick={() => clearTimeout(timer.current)}
+      onMouseEnter={() => {
+        setMouseEmCima(true);
+        if (podeAbrir()) agendar(true);
+      }}
+      onMouseLeave={() => {
+        setMouseEmCima(false);
+        agendar(false);
+      }}
       onFocus={() => !abrirPorClique && podeAbrir() && agendar(true)}
       onBlur={(e) => {
         const para = e.relatedTarget as Node | null;
