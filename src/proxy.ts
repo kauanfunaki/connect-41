@@ -30,7 +30,7 @@ import {
   telaParaConferir,
   testeNaManutencao,
 } from "@/lib/manutencao/regras";
-import { ESPERA_MS, ROTA_DAS_TELAS_EM_MANUTENCAO, enderecoInternoDaRota, telasEmManutencaoNoProxy } from "@/lib/manutencao/noProxy";
+import { ESPERA_MS, ROTA_DAS_TELAS_EM_MANUTENCAO, enderecoInternoDaRota, telasEmManutencaoNoProxy, telasQueBloqueiam } from "@/lib/manutencao/noProxy";
 import {
   PAGINA_NAO_ENCONTRADA,
   configDeCarreiras,
@@ -229,6 +229,8 @@ function applyIdentityHeaders(headers: Headers, payload: AccessTokenPayload, req
 // testar", no aviso (o cookie de `COOKIE_DE_TESTE`). A lista vem da rota
 // `/api/manutencao/telas`, guardada por alguns segundos (src/lib/manutencao/noProxy.ts):
 // o proxy continua sem ir ao banco. Qualquer falha deixa a tela abrir.
+// Só as de bloqueio entram (04/12/2026, FUN-1038): a tela em teste abre para
+// todos, com a faixa que o layout põe (`telasQueBloqueiam`).
 async function buscarTelasEmManutencao(req: NextRequest, accessToken: string): Promise<ReadonlyMap<string, string>> {
   const cookies = [`access_token=${accessToken}`];
   const escritorio = req.cookies.get("active_tenant_id")?.value;
@@ -239,13 +241,7 @@ async function buscarTelasEmManutencao(req: NextRequest, accessToken: string): P
   });
   if (!res.ok) throw new Error(`a rota respondeu ${res.status}`);
   const { telas } = (await res.json()) as { telas?: unknown };
-  const porCodigo = new Map<string, string>();
-  if (Array.isArray(telas)) {
-    for (const t of telas as { codigo?: unknown; id?: unknown }[]) {
-      if (typeof t?.codigo === "string" && typeof t.id === "string") porCodigo.set(t.codigo, t.id);
-    }
-  }
-  return porCodigo;
+  return telasQueBloqueiam(telas);
 }
 
 /** Segue para a tela pedida — ou para o aviso, se ela estiver em manutenção para quem pede. */

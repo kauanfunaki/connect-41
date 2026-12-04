@@ -253,7 +253,7 @@ export function PainelDoItem({
                         </span>
                       )}
                       <span className="min-w-0 flex-1 truncate" title={t.label}>{t.label}</span>
-                      {emManutencao(t.href) && <SeloDeManutencaoNoMenu />}
+                      {emManutencao(t.href) && <SeloDeManutencaoNoMenu modo={emManutencao(t.href) ?? undefined} />}
                       {/* O número da tela, como no item solto do menu: vermelho, com o texto para o leitor de tela. */}
                       {!!t.contador && t.contador > 0 && (
                         <span className="flex-shrink-0">
