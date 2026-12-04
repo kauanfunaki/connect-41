@@ -18,7 +18,8 @@ import { FiltroDoMotor } from "./FiltroDoMotor";
 export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabelecimento, children }: {
   tela: TelaDoMotor;
   caminho: string;
-  abas?: { chave: string; rotulo: string }[];
+  /** `contagem` vira o número no canto do ícone da aba (os Recusados de Enviar documentos). */
+  abas?: { chave: string; rotulo: string; contagem?: number }[];
   aba?: string;
   titulo: string;
   acao?: ReactNode;
@@ -39,7 +40,7 @@ export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabe
       return { chave: t.label, rotulo: t.label, href: hrefDoMotor(base, contexto, extra), icone: iconeDaAbaFiscal(t.label) };
     })} />}
     {trocaDeObrigacao && <AbasDeLink className="mb-5" aria-label="Obrigação da apuração" ativa={caminho} abas={obrigacoes.map(([, href, rotulo]) => ({ chave: href, rotulo, href: hrefDoMotor(href, contexto), icone: iconeDaAbaFiscal(rotulo) }))} />}
-    {abas && abas.length > 1 && <AbasDeLink className="mb-5" aria-label={`Seções de ${titulo}`} ativa={aba ?? ""} abas={abas.map((a) => ({ chave: a.chave, rotulo: a.rotulo, href: hrefDoMotor(caminho, contexto, { aba: a.chave }), icone: iconeDaAbaFiscal(a.chave, a.rotulo) }))} />}
+    {abas && abas.length > 1 && <AbasDeLink className="mb-5" aria-label={`Seções de ${titulo}`} ativa={aba ?? ""} abas={abas.map((a) => ({ chave: a.chave, rotulo: a.rotulo, href: hrefDoMotor(caminho, contexto, { aba: a.chave }), icone: iconeDaAbaFiscal(a.chave, a.rotulo), ...(a.contagem ? { contagem: a.contagem } : {}) }))} />}
     <PageHeader title={titulo} action={acao} />
     {contexto && <FiltroDoMotor raizes={motor.raizes} raiz={contexto.raiz} estabelecimentos={mapa.visiveis.map((e) => ({ id: e.id, rotulo: `${e.companyNome} · ${e.uf}${e.matriz ? " · matriz" : ""}${e.ativo ? "" : " · inativo"}` }))} estabelecimentoId={contexto.estabelecimentoId} competencia={contexto.competencia} semEstabelecimento={semEstabelecimento} />}
     <div className="mb-5 flex flex-col gap-3">

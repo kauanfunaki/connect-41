@@ -18,6 +18,7 @@ import {
   Receipt,
   Scale,
   Settings2,
+  ShieldAlert,
   SlidersHorizontal,
   Upload,
 } from "lucide-react";
@@ -30,7 +31,9 @@ import type { ReactNode } from "react";
 const PELA_CHAVE: Record<string, ReactNode> = {
   acervo: <FolderOpen />,
   envio: <Upload />,
+  enviar: <Upload />,
   importacoes: <FileUp />,
+  recusados: <ShieldAlert />,
   cobertura: <Radar />,
   produtos: <Package />,
   apoio: <FileText />,

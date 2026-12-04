@@ -264,6 +264,38 @@ describe.skipIf(!url)("helpdesk com MySQL descartável e notificações simulada
     t = await detalhe(gestao, id); await alterar(gestao, id, t.version, "decidir_reabertura", { aprovado: true, motivo: "Reabrir para conferir." });
     t = await detalhe(equipe, id); await alterar(equipe, id, t.version, "status", "EM_ANDAMENTO"); expect((await detalhe(equipe, id)).cycles).toHaveLength(2);
   });
+  // A regra do escritório (04/12/2026, Ajustes Gerais 2, FUN-1071).
+  it("com aprovação da coordenação: o escritório aprova antes, a categoria depois, e só o aprovado entra na fila", async () => {
+    await db!.helpdeskAcesso.create({ data: { tenantId, quemAbre: "COM_APROVACAO", quemVe: "QUEM_ABRIU" } });
+    try {
+      await salvarCategoria(gestao, { name: "Compra com a regra fictícia", requiresApproval: true });
+      const compra = await db!.helpdeskCategory.findFirstOrThrow({ where: { tenantId, name: "Compra com a regra fictícia" } });
+      classificarComo(compra.id); const id = await enviar(); await triarChamado(tenantId, id);
+      let t = await detalhe(equipe, id);
+      expect(t.status).toBe("AGUARDANDO_APROVACAO"); expect(t.approvals.map(a => a.origem)).toEqual(["ESCRITORIO"]);
+      expect((await lista(equipe, { aba: "fila" })).rows.map(r => r.id)).not.toContain(id);
+      expect((await lista(equipe, { aba: "aguardando" })).rows.map(r => r.id)).toContain(id);
+      const coordenacao = contextoUsuario(gestor, "SECTOR_ADMIN", ["fiscal"]);
+      await alterar(coordenacao, id, t.version, "aprovar", { aprovado: true, motivo: "A coordenação fictícia concorda." });
+      t = await detalhe(equipe, id);
+      expect(t.status).toBe("AGUARDANDO_APROVACAO"); expect(t.approvals.map(a => [a.origem, a.status])).toEqual([["CATEGORIA", "PENDING"], ["ESCRITORIO", "APPROVED"]]);
+      await alterar(coordenacao, id, t.version, "aprovar", { aprovado: true, motivo: "Compra fictícia autorizada." });
+      t = await detalhe(equipe, id); expect(t.status).toBe("ABERTO");
+      expect((await lista(equipe, { aba: "fila" })).rows.map(r => r.id)).toContain(id);
+      // A categoria sem aprovação própria vai para a fila logo depois da coordenação.
+      classificarComo(categoriaId); const simples = await enviar(); await triarChamado(tenantId, simples);
+      t = await detalhe(equipe, simples); expect(t.approvals.map(a => a.origem)).toEqual(["ESCRITORIO"]);
+      await alterar(coordenacao, simples, t.version, "aprovar", { aprovado: true, motivo: "Pode seguir." });
+      expect((await detalhe(equipe, simples)).status).toBe("ABERTO");
+      // O coordenador que abre pelo próprio setor não passa pela aprovação do escritório.
+      mocks.auth.mockReturnValue(coordenacao.ctx);
+      const d = await criarRascunho(coordenacao); const v = await salvarRascunho(coordenacao, d.id, d.version, { ...payload(), title: "" });
+      const doCoordenador = (await enviarRascunho(coordenacao, d.id, v.version)).ticketId; await triarChamado(tenantId, doCoordenador);
+      t = await detalhe(equipe, doCoordenador); expect(t.status).toBe("ABERTO"); expect(t.approvals).toHaveLength(0);
+    } finally {
+      await db!.helpdeskAcesso.delete({ where: { tenantId } });
+    }
+  });
   it("a retomada triagem o chamado preso: recente com a IA, antigo direto para a equipe; a vez reservada é respeitada", async () => {
     const recente = await enviar(), antigo = await enviar({ description: "Pedido fictício antigo que ficou na triagem." }), ocupado = await enviar({ description: "Pedido fictício com a triagem rodando agora." });
     const agora = Date.now();
