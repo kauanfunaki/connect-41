@@ -55,7 +55,8 @@ function tiposLiteraisNoCodigo(): Set<string> {
   return tipos;
 }
 
-// A varredura lê a pasta src inteira: uns 4 s sozinha, colada no prazo padrão de 5 s.
+// Percorre o src inteiro: com a suíte toda rodando em paralelo, passa dos 5 s
+// padrão desde o vitest 4 (MEL-1032).
 describe("catálogo das notificações", { timeout: 30_000 }, () => {
   it("todo tipo gravado pelo código tem aba — nenhum cai no 'Aviso' genérico", () => {
     const usados = new Set([...tiposLiteraisNoCodigo(), ...TIPOS_INDIRETOS]);

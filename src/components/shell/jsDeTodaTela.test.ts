@@ -82,11 +82,9 @@ function arquivosDe(pasta: string, acc: string[] = []): string[] {
   return acc;
 }
 
-// Estes testes leem a pasta src inteira: sozinhos levam uns 4 s, colados no prazo
-// padrão de 5 s; com a suíte toda rodando em paralelo, passavam dele.
-const VARRE_O_SRC = { timeout: 30_000 };
-
-describe("o JS que toda tela carrega", VARRE_O_SRC, () => {
+// Percorre o src inteiro: com a suíte toda rodando em paralelo, passa dos 5 s
+// padrão desde o vitest 4 (MEL-1032).
+describe("o JS que toda tela carrega", { timeout: 30_000 }, () => {
   it("o menu não traz o zod (os esquemas ficam no servidor)", () => {
     expect(caminhoNoCliente(LAYOUTS, /^zod(\/|$)/)?.join(" → ") ?? null).toBeNull();
   });
@@ -96,7 +94,7 @@ describe("o JS que toda tela carrega", VARRE_O_SRC, () => {
   });
 });
 
-describe("o editor de texto (Tiptap) vem sob demanda", VARRE_O_SRC, () => {
+describe("o editor de texto (Tiptap) vem sob demanda", { timeout: 30_000 }, () => {
   const EDITOR = path.join(SRC, "components/ui/RichTextEditorTiptap.tsx");
   let todos: string[] | null = null;
   const arquivosDoSrc = () => (todos ??= arquivosDe(SRC));
