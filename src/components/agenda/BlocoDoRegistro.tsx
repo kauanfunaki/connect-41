@@ -3,6 +3,7 @@
 import { horarioDoRegistro, quemDoRegistro, type RegistroDaAgenda } from "@/lib/agendaRegistros";
 import { IconeDoRegistro, estiloDoRegistro, useAbrirRegistro } from "./RegistroDaAgenda";
 import type { SetoresDaAgenda } from "./PrazoItem";
+import { Button } from "@/components/ui/Button";
 
 type Props = {
   registro: RegistroDaAgenda;
@@ -27,25 +28,29 @@ export function BlocoDoRegistro({ registro, setores, top, height, compact = fals
   const privado = registro.visibilidade === "privado";
   return (
     <div style={{ position: "absolute", top, height, minHeight: 16, left: 2, right: 2 }} className="z-10">
-      <button
-        type="button"
+      {/* O `Button` sem caixa: o bloco desenha a forma. O conteúdo vai num
+          span só, no topo (`self-start`), como no bloco da reunião. */}
+      <Button
+        variant="linkMuted"
         onClick={(e) => {
           e.stopPropagation();
           abrir?.(registro);
         }}
         aria-label={`Agenda: ${registro.titulo}, ${horarioDoRegistro(registro)}, ${quem}`}
         data-dica={`${registro.titulo}\n${horarioDoRegistro(registro)} · ${quem}`}
-        className="block h-full w-full overflow-hidden rounded-md border-l-[2.5px] py-1 pl-1.5 pr-1 text-left hover:brightness-95 dark:hover:brightness-125 transition-[filter]"
+        className="h-full w-full overflow-hidden rounded-md border-l-2 py-1 pl-1.5 pr-1 text-left hover:brightness-95 dark:hover:brightness-125"
         style={estiloDoRegistro(registro, setor?.cor)}
       >
-        <p className={`flex min-w-0 items-center gap-1 text-fs-1 font-medium leading-tight ${privado ? "text-fg-secondary" : "text-fg"}`}>
-          <span className="flex-shrink-0 text-fg-muted">
-            <IconeDoRegistro registro={registro} />
+        <span className="flex w-full min-w-0 flex-col self-start">
+          <span className={`flex min-w-0 items-center gap-1 text-fs-1 font-medium leading-tight ${privado ? "text-fg-secondary" : "text-fg"}`}>
+            <span className="flex-shrink-0 text-fg-muted">
+              <IconeDoRegistro registro={registro} />
+            </span>
+            <span className="truncate">{registro.titulo}</span>
           </span>
-          <span className="truncate">{registro.titulo}</span>
-        </p>
-        {!compact && <p className="truncate text-micro leading-tight text-fg-muted">{quem}</p>}
-      </button>
+          {!compact && <span className="block truncate text-micro leading-tight text-fg-muted">{quem}</span>}
+        </span>
+      </Button>
     </div>
   );
 }

@@ -65,9 +65,9 @@ export function LinhaDoPrazo({ prazo, variante = "lista", mostrarDia = false }: 
   // O registro da Agenda (FUN-1039) abre a janela dele, na própria Agenda.
   const titulo =
     registro && abrirRegistro ? (
-      <button type="button" onClick={() => abrirRegistro(registro)} className="min-w-0 text-left font-semibold text-fg hover:text-brand hover:underline">
-        {prazo.titulo}
-      </button>
+      <Button variant="linkMuted" onClick={() => abrirRegistro(registro)} className="min-w-0 text-left font-semibold">
+        <span className="text-fg hover:text-brand hover:underline">{prazo.titulo}</span>
+      </Button>
     ) : (
       <Link href={prazo.href} className="min-w-0 font-semibold text-fg hover:text-brand hover:underline">
         {prazo.titulo}

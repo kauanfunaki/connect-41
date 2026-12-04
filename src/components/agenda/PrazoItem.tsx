@@ -5,6 +5,11 @@ import { BadgeCheck, Briefcase, CalendarDays, CreditCard, FileSignature, FileWar
 import type { PrazoDaAgenda, TipoDePrazo } from "@/lib/prazosDaAgendaRegras";
 import { horaDoInstante, quemDoRegistro, type RegistroDaAgenda } from "@/lib/agendaRegistros";
 import { IconeDoRegistro, estiloDoRegistro, useAbrirRegistro } from "./RegistroDaAgenda";
+import { Button } from "@/components/ui/Button";
+
+/** O chip da faixa de dia inteiro: o mesmo para o prazo e para o registro da Agenda. */
+const CHIP =
+  "flex w-full min-w-0 items-center gap-1 h-5 pl-1 pr-1.5 rounded-[4px] border-l-2 text-micro leading-none text-fg hover:brightness-95 dark:hover:brightness-125 transition-[filter]";
 
 /** Nome e cor de cada setor, do cadastro do tenant. */
 export type SetoresDaAgenda = Record<string, { rotulo: string; cor: string }>;
@@ -47,7 +52,7 @@ export function PrazoItem({ prazo, setores }: { prazo: PrazoDaAgenda; setores: S
     <Link
       href={prazo.href}
       data-dica={dica}
-      className="flex w-full min-w-0 items-center gap-1 h-5 pl-1 pr-1.5 rounded-[4px] border-l-2 text-micro leading-none text-fg hover:brightness-95 dark:hover:brightness-125 transition-[filter]"
+      className={CHIP}
       style={{ borderLeftColor: cor, background: `color-mix(in srgb, ${cor} 14%, transparent)` }}
     >
       <span className="flex-shrink-0 [&>svg]:size-[11px]" style={{ color: cor }} aria-hidden>
@@ -71,8 +76,6 @@ function RegistroItem({ prazo, registro, setores }: { prazo: PrazoDaAgenda; regi
   const hora = registro.diaInteiro ? null : horaDoInstante(registro.inicio);
   const quem = quemDoRegistro(registro, setor?.rotulo);
   const dica = [`Agenda · ${registro.titulo}`, [hora, registro.empresa?.nome, quem].filter(Boolean).join(" · ")].join("\n");
-  const classe =
-    "flex w-full min-w-0 items-center gap-1 h-5 pl-1 pr-1.5 rounded-[4px] border-l-2 text-micro leading-none text-fg text-left hover:brightness-95 dark:hover:brightness-125 transition-[filter]";
   const conteudo = (
     <>
       <span className="flex-shrink-0 text-fg-secondary" aria-hidden>
@@ -80,19 +83,20 @@ function RegistroItem({ prazo, registro, setores }: { prazo: PrazoDaAgenda; regi
       </span>
       {!abrir && <span className="flex-shrink-0 font-semibold text-fg-secondary">Agenda ·</span>}
       {hora && <span className="flex-shrink-0 tnum text-fg-muted">{hora}</span>}
-      <span className="truncate font-medium">{registro.titulo}</span>
+      <span className="truncate font-medium text-fg">{registro.titulo}</span>
       {registro.visibilidade === "privado" && <span className="sr-only"> (privado, só você vê)</span>}
     </>
   );
   if (abrir) {
+    // O `Button` sem caixa: o chip desenha a forma; a cor do título vai no span.
     return (
-      <button type="button" data-dica={dica} onClick={() => abrir(registro)} className={classe} style={estiloDoRegistro(registro, setor?.cor)}>
+      <Button variant="linkMuted" data-dica={dica} onClick={() => abrir(registro)} className={`${CHIP} text-left`} style={estiloDoRegistro(registro, setor?.cor)}>
         {conteudo}
-      </button>
+      </Button>
     );
   }
   return (
-    <Link href={prazo.href} data-dica={dica} className={classe} style={estiloDoRegistro(registro, setor?.cor)}>
+    <Link href={prazo.href} data-dica={dica} className={`${CHIP} text-left`} style={estiloDoRegistro(registro, setor?.cor)}>
       {conteudo}
     </Link>
   );
