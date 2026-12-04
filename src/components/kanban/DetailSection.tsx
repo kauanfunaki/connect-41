@@ -38,6 +38,12 @@ type Props = {
   temConteudo: boolean;
   /** Vazia e fechada, o "+ Adicionar" na linha — só para quem pode adicionar. */
   podeAdicionar?: boolean;
+  /**
+   * "cabecalho": a faixa azul-clara logo abaixo do título, com cor própria — a
+   * seção Campos (04/12/2026, MEL-1049, alternativa A). As outras seções
+   * seguem com a moldura de sempre.
+   */
+  variante?: "padrao" | "cabecalho";
   children: React.ReactNode;
 };
 
@@ -51,7 +57,7 @@ type Props = {
 // todas começavam fechadas (15/10/2026), com os atalhos "+ Checklist"… embaixo
 // da descrição para abrir as vazias — eles saíram: o "+ Adicionar" mora na
 // linha da própria seção.
-export function DetailSection({ itemId, secao, title, summary, temConteudo, podeAdicionar = false, children }: Props) {
+export function DetailSection({ itemId, secao, title, summary, temConteudo, podeAdicionar = false, variante = "padrao", children }: Props) {
   const id = `secao-${secao}`;
   // A lembrança só existe no navegador: o servidor desenha pelo conteúdo, e a
   // hidratação acerta o que a pessoa deixou diferente da última vez.
@@ -91,11 +97,12 @@ export function DetailSection({ itemId, secao, title, summary, temConteudo, pode
     <div ref={caixaRef} id={id} className="scroll-mt-4">
       <BlocoRecolhivel
         titulo={title}
-        resumo={adicionarNaLinha ? undefined : summary}
+        // A faixa aberta já mostra os campos: o resumo fica só para a fechada.
+        resumo={adicionarNaLinha || (variante === "cabecalho" && aberto) ? undefined : summary}
         aberto={aberto}
         onAbertoChange={mudar}
-        classeDoConteudo="px-4 pb-4"
-        className="bg-surface"
+        classeDoConteudo={variante === "cabecalho" ? "px-4 pb-4 pt-1" : "px-4 pb-4"}
+        className={variante === "cabecalho" ? "bg-brand-subtle border-brand/25!" : "bg-surface"}
         espacoDaAcao="pr-32"
         acao={
           adicionarNaLinha ? (

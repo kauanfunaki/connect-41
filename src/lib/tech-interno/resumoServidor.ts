@@ -12,7 +12,7 @@ import { entregasDoIntervalo } from "./entregas";
 import { fluxoAberto } from "./produtividade";
 import { fluxoAgora, numerosDeEntrega, pessoasDoResumo } from "./resumoPorPessoa";
 import { opcoesTech, resumoTech } from "./servidor";
-import type { PeriodoDoResumo } from "./resumo";
+import { NOME_DO_PERIODO_DO_RESUMO, deslocarPeriodo, intervaloDoResumo, type PeriodoDoResumo } from "./resumo";
 
 export async function carregarResumo(ctx: AuthContext, periodo: PeriodoDoResumo, dataIso: string, pessoaPedida: string | null, agora = new Date()) {
   // A pessoa tem de ser do escritório; um id que não acha ninguém vale "todas".
@@ -46,3 +46,20 @@ export async function carregarResumo(ctx: AuthContext, periodo: PeriodoDoResumo,
   };
 }
 export type ResumoCarregado = Awaited<ReturnType<typeof carregarResumo>>;
+
+/**
+ * Os números de entrega do período anterior, do time ou da pessoa (04/12/2026,
+ * MEL-1052): a comparação da página da diretoria no PDF. Só as entregas, sem
+ * o resto da carga do Resumo.
+ */
+export async function numerosDoPeriodoAnterior(ctx: AuthContext, periodo: PeriodoDoResumo, dataIso: string, pessoaId: string | null) {
+  const intervalo = intervaloDoResumo(periodo, deslocarPeriodo(periodo, dataIso, -1));
+  const [entregas, opcoes] = await Promise.all([
+    entregasDoIntervalo(ctx.tenantId, intervalo.inicio, new Date(intervalo.fim.getTime() - 1)),
+    opcoesTech(ctx),
+  ]);
+  return {
+    nome: `${NOME_DO_PERIODO_DO_RESUMO[periodo]} de ${intervalo.rotulo}`,
+    numeros: numerosDeEntrega(entregas.entregues, entregas.ciclos, pessoaId, new Set(opcoes.users.map((u) => u.id))),
+  };
+}

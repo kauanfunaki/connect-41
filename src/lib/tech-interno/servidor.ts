@@ -40,6 +40,12 @@ const doOps = { select: { name: true, isActive: true, repository: true } } as co
 export function repositorioDoSistema(item: { opsSite?: { repository: string | null } | null; opsApp?: { repository: string | null } | null; opsWatcher?: { repository: string | null } | null }): string | null {
   return item.opsSite?.repository ?? item.opsApp?.repository ?? item.opsWatcher?.repository ?? null;
 }
+type NomeDoOps = { name: string } | null | undefined;
+/** O sistema do item para o "Conferir" (04/12/2026, bug-1042): o modo e o nome, sem o "(inativo)". */
+export function sistemaParaConferir(item: { systemMode: string; tool?: NomeDoOps; opsSite?: NomeDoOps; opsApp?: NomeDoOps; opsWatcher?: NomeDoOps }): { modo: "NONE" | "EXISTING" | "NEW"; nome: string | null } {
+  const modo = item.systemMode === "EXISTING" || item.systemMode === "NEW" ? item.systemMode : "NONE";
+  return { modo, nome: modo === "EXISTING" ? (item.opsSite ?? item.opsApp ?? item.opsWatcher ?? item.tool)?.name ?? null : null };
+}
 const incluir = { tool: { select: { name: true, active: true } }, opsWatcher: doOps, opsSite: doOps, opsApp: doOps, assignee: { select: { name: true, active: true } }, originItem: { select: { title: true, type: true, number: true } } } as const;
 type ItemCompleto = Prisma.TechInternalItemGetPayload<{ include: typeof incluir }>;
 
@@ -101,6 +107,16 @@ export function whereDosItens(tenantId: string, userId: string, filtros: Filtros
   // O período de conclusão (02/12/2026, melhoria-956): só concluídos têm a
   // data, então o padrão "Em aberto" da situação não vale com ele.
   const conclusao = filtros.completed ? intervaloDeConclusao(filtros.completed) : null;
+  // Os planejados de um período (04/12/2026, MEL-1051): pendentes que entraram
+  // ou vencem nele, a mesma regra da lista "Planejados" do Resumo (`montarResumo`).
+  const planejado = filtros.planned ? intervaloDeConclusao(filtros.planned) : null;
+  const e: Prisma.TechInternalItemWhereInput[] = [
+    ...(filtros.overdue ? [{ status: { in: [...EM_ABERTO] } }] : []),
+    ...(planejado ? [{ status: "PENDING" as const }, { OR: [
+      { createdAt: { gte: planejado.inicio, lt: planejado.fim } },
+      { dueDate: { gte: new Date(`${planejado.primeiroDia}T00:00:00Z`), lte: new Date(`${planejado.ultimoDia}T00:00:00Z`) } },
+    ] }] : []),
+  ];
   return {
     tenantId,
     ...(conclusao ? { completedAt: { gte: conclusao.inicio, lt: conclusao.fim } } : {}),
@@ -112,7 +128,8 @@ export function whereDosItens(tenantId: string, userId: string, filtros: Filtros
     // Um endereço salvo antes de 29/10/2026 traz só o id do cadastro anterior.
     ...(filtros.system ? filtros.system === "NONE" || filtros.system === "NEW" ? { systemMode: filtros.system } : { systemMode: "EXISTING", ...vinculoDoSistema(filtros.system) ?? { ...SEM_VINCULO, toolId: filtros.system } } : {}),
     ...(filtros.assignee ? { assigneeId: filtros.assignee === "me" ? userId : filtros.assignee === "none" ? null : filtros.assignee } : {}),
-    ...(filtros.overdue ? { dueDate: { lt: new Date(hojeEmSaoPaulo()) }, AND: { status: { in: [...EM_ABERTO] } } } : {}),
+    ...(filtros.overdue ? { dueDate: { lt: new Date(hojeEmSaoPaulo()) } } : {}),
+    ...(e.length ? { AND: e } : {}),
     // O critério de aceite saiu da descrição (10/11/2026): a busca olha os dois.
     ...(filtros.q ? { OR: [{ title: { contains: filtros.q } }, { description: { contains: filtros.q } }, { acceptanceCriteria: { contains: filtros.q } }, ...curto ? [{ number: curto.numero }] : []] } : {}),
   };
@@ -299,13 +316,14 @@ export async function conferirEntrega(ctx: AtorTech, id: string): Promise<Confer
       where: { id, tenantId: ctx.tenantId },
       select: {
         title: true, prUrl: true, commitSha: true, acceptanceCriteria: true, description: true, updatedAt: true, lastDeliveryCheck: true,
-        opsSite: { select: { repository: true } }, opsApp: { select: { repository: true } }, opsWatcher: { select: { repository: true } },
+        systemMode: true, tool: { select: { name: true } },
+        opsSite: { select: { name: true, repository: true } }, opsApp: { select: { name: true, repository: true } }, opsWatcher: { select: { name: true, repository: true } },
         acceptanceChecks: { where: { section: "auto" }, select: { text: true, checkedById: true, checkedByName: true, createdAt: true } },
       },
     });
     if (!item) return { error: "Item não encontrado.", code: "not_found" };
     // O repositório do sistema do item (03/12/2026, funcionalidade-1015): onde se confere o commit de outro sistema.
-    const doItem = { ...item, repositorioDoSistema: repositorioDoSistema(item) };
+    const doItem = { ...item, repositorioDoSistema: repositorioDoSistema(item), sistemaDoItem: sistemaParaConferir(item) };
     const { resultados, ultima, avisos } = await comGithub(ctx.tenantId, (pedir, comConta) => conferirItem(doItem, item.acceptanceChecks.map(m => m.text), {
       repositorio: repositorioDoConnect(), deploy: commitQueEstaRodando(), pedir, comConta, migrations: situacaoDasMigrations,
     }, lerUltimaConferencia(item.lastDeliveryCheck)));
@@ -534,6 +552,7 @@ export async function resumoTech(ctx: AuthContext, periodo: PeriodoDoResumo, dat
   const resumo = montarResumo(
     itens.map(i => ({
       id: i.id, number: i.number, title: i.title, type: i.type, status: i.status, priority: i.priority, systemName: nomeDoSistema(i),
+      systemKey: i.systemMode === "EXISTING" ? chaveDoSistema(i) : i.systemMode,
       assigneeName: i.assignee?.name ?? null, dueDate: i.dueDate?.toISOString().slice(0, 10) ?? null, prUrl: i.prUrl, createdAt: i.createdAt,
     })),
     mudancas.map(m => ({ itemId: m.itemId, createdAt: m.createdAt, changes: (Array.isArray(m.changes) ? m.changes : []) as unknown as Alteracao[] })),

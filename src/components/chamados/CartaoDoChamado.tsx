@@ -54,7 +54,7 @@ type Props = {
   /** `numero`: o link vai pelo endereço curto, /chamados/chamado-45 (10/11/2026). */
   id: string; numero?: number; titulo: string; status: string; prioridade: string; version: number; criadoEm: Date;
   categoria: string; corCategoria: string; setor: { rotulo: string; cor: string };
-  responsaveis: { id: string; nome: string }[];
+  responsaveis: { id: string; nome: string; foto?: string | null }[];
   /** O setor que atende, quando mais de um setor administra os chamados (12/11/2026). */
   atende?: string;
   /**
@@ -122,7 +122,7 @@ export function CartaoDoChamado(p: Props) {
         </div>}
         <div className="flex flex-col gap-0.5">
           <dt className="text-micro text-fg-muted">Equipe</dt>
-          <dd>{p.responsaveis.length ? <span role="img" aria-label={`Responsáveis: ${nomes}`} data-dica={nomes} className="relative z-10 flex -space-x-1.5">{p.responsaveis.map(r => <AvatarImage key={r.id} src={null} name={r.nome} size={22} />)}</span> : <span className="italic text-fg-muted">Sem responsável</span>}</dd>
+          <dd>{p.responsaveis.length ? <span role="img" aria-label={`Responsáveis: ${nomes}`} data-dica={nomes} className="relative z-10 flex -space-x-1.5">{p.responsaveis.map(r => <AvatarImage key={r.id} src={r.foto ?? null} name={r.nome} size={22} />)}</span> : <span className="italic text-fg-muted">Sem responsável</span>}</dd>
         </div>
         <div className="flex flex-col gap-0.5">
           <dt className="text-micro text-fg-muted">Aberto em</dt>

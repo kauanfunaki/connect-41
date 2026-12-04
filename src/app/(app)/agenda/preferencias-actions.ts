@@ -16,7 +16,6 @@ import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
 import { isPrismaMissingTableError } from "@/lib/prismaErrors";
 import type { ActionState } from "@/lib/actionState";
-import { lerVisaoDaAgenda } from "@/lib/agenda";
 import { lerExpediente } from "@/lib/agendaExpediente";
 import { defDaFonte, gravarFontesOcultas, lerFontesOcultas, limparFontes } from "@/lib/fontesDaAgenda";
 import { blocosDoSetor, podeConfigurarOSetor } from "@/lib/meuDia/configuracao";
@@ -75,27 +74,8 @@ export async function restaurarFontesDaAgenda(): Promise<ActionState> {
   return null;
 }
 
-/**
- * A visão que a pessoa acabou de escolher, para a Agenda abrir nela da próxima
- * vez. Sem revalidar: quem chama já está indo para a visão escolhida. Sem a
- * tabela, não lembra — e não incomoda ninguém com isso.
- */
-export async function lembrarVisaoDaAgenda(visao: string): Promise<ActionState> {
-  const ctx = await getAuthContext();
-  if (!ctx.userId || !ctx.tenantId) return null;
-  const valida = lerVisaoDaAgenda(visao);
-  if (!valida) return null;
-  try {
-    await getPrisma().userAgendaView.upsert({
-      where: { userId_tenantId: { userId: ctx.userId, tenantId: ctx.tenantId } },
-      create: { tenantId: ctx.tenantId, userId: ctx.userId, visao: valida },
-      update: { visao: valida },
-    });
-  } catch (err) {
-    if (!isPrismaMissingTableError(err)) console.error("[lembrarVisaoDaAgenda]", err);
-  }
-  return null;
-}
+// A visão lembrada não é mais uma ação daqui (04/12/2026, BUG-1035): a própria
+// página da Agenda grava ao abrir — ver `visaoParaLembrar` em src/lib/agenda.ts.
 
 // ─── Do setor ───────────────────────────────────────────────────────────────
 

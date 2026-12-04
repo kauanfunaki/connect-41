@@ -1,25 +1,24 @@
 import Link from "next/link";
-import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowUpRight, CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
-import { MODULO_TECH_INTERNO, PESO_DO_TAMANHO, ROTA_TECH_INTERNO, TIPOS, enderecoDoItem, hojeEmSaoPaulo, periodoDeConclusaoEntre } from "@/lib/tech-interno/regras";
-import { NOME_DO_PERIODO_DO_RESUMO, PERIODOS_DO_RESUMO, PERIODO_PADRAO_DO_RESUMO, deslocarPeriodo, type ItemParaResumo, type PeriodoDoResumo } from "@/lib/tech-interno/resumo";
+import { MODULO_TECH_INTERNO, PESO_DO_TAMANHO, ROTA_TECH_INTERNO, SITUACOES, enderecoDoItem, hojeEmSaoPaulo, periodoDeConclusaoEntre } from "@/lib/tech-interno/regras";
+import { CORES_DA_SITUACAO } from "@/lib/tech-interno/cores";
+import { NOME_DO_PERIODO_DO_RESUMO, PERIODOS_DO_RESUMO, PERIODO_PADRAO_DO_RESUMO, deslocarPeriodo, resumoPorSistema, type ItemParaResumo, type PeriodoDoResumo } from "@/lib/tech-interno/resumo";
 import { agrupamentoDoRitmo, ritmoDoPeriodo, type AgrupamentoDoRitmo, type GrupoDoRitmo } from "@/lib/tech-interno/ritmo";
 import { cartoesDeEntrega, cartoesDoFluxo, lerTelaDoResumo } from "@/lib/tech-interno/resumoPorPessoa";
 import { carregarResumo } from "@/lib/tech-interno/resumoServidor";
 import { formatInstantDate } from "@/lib/format";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { ColunasPareadas } from "@/components/shared/Graficos";
+import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { ColunasPareadas, LinhasDeSituacao, type Segmento } from "@/components/shared/Graficos";
 import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
-import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
-import { Selo } from "@/components/ui/Selo";
-import { SeletorDePessoaDoResumo } from "@/components/tech-interno/SeletorDePessoaDoResumo";
 import { TabelaPorPessoa } from "@/components/produtividade/TabelaPorPessoa";
 import { GithubDaPessoa } from "@/components/produtividade/GithubDaPessoa";
 
@@ -37,32 +36,44 @@ export const dynamic = "force-dynamic";
 // Com uma pessoa escolhida, o GitHub dela. "Copiar resumo" virou "Exportar":
 // a lista dos concluídos em CSV e Excel e o resumo em PDF.
 
-const dataBr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const diaMes = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const diaMesDe = (d: Date) => formatInstantDate(d).slice(0, 5);
+const quem = (i: ItemParaResumo) => i.assigneeName ?? "Sem responsável";
 
-function Linha({ item, detalhe }: { item: ItemParaResumo; detalhe: React.ReactNode }) {
-  const contexto = [TIPOS[item.type], item.systemName, item.assigneeName ?? "Sem responsável"].filter(Boolean).join(" · ");
+/** Quantos itens cada coluna do período mostra; o resto, pelo link da lista. */
+const NA_COLUNA = 3;
+
+// As quatro listas do fim do Resumo viraram quatro colunas (04/12/2026,
+// MEL-1051, alternativa C dos Ajustes Gerais 2): a contagem, os três itens mais
+// recentes e o link para a lista com o mesmo recorte. Abertas, as listas
+// recolhidas de antes (melhoria-822) viravam dezenas de linhas iguais. A cor da
+// situação no topo, como as colunas do Kanban.
+function ColunaDoPeriodo({ id, titulo, situacao, quantos, itens, ver, vazio }: {
+  id: string; titulo: string; situacao: keyof typeof SITUACOES; quantos: number;
+  itens: { item: ItemParaResumo; detalhe: string }[]; ver: { href: string; texto: string }; vazio: string;
+}) {
   return (
-    <li className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-      <div className="min-w-0">
-        <Link href={enderecoDoItem(item)} className="text-fg font-medium underline-offset-2 hover:text-brand hover:underline break-words">
-          {item.title}
+    <section id={id} aria-labelledby={`${id}-titulo`} className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-t-4 border-border bg-surface p-4 shadow-xs" style={{ borderTopColor: CORES_DA_SITUACAO[situacao].fundo }}>
+      <header className="flex items-center gap-2">
+        <h3 id={`${id}-titulo`} className="text-ui font-semibold text-fg">{titulo}</h3>
+        <span className="ml-auto font-display text-metric font-semibold leading-none text-fg tabular-nums">{quantos}</span>
+      </header>
+      {itens.length === 0 ? <p className="border-t border-border pt-2.5 text-helper text-fg-muted">{vazio}</p> : (
+        <ul className="flex flex-col">
+          {itens.map(({ item, detalhe }) => (
+            <li key={item.id} className="flex min-w-0 flex-col gap-0.5 border-t border-border py-2">
+              <Link href={enderecoDoItem(item)} className="truncate text-ui font-medium text-fg underline-offset-2 hover:text-brand hover:underline" title={item.title}>{item.title}</Link>
+              <span className="truncate text-micro text-fg-muted">{detalhe}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {quantos > 0 && (
+        <Link href={ver.href} className="mt-auto inline-flex items-center gap-1 self-start text-fs-2 font-semibold text-brand underline-offset-2 hover:underline">
+          {ver.texto}<ArrowUpRight size={13} aria-hidden />
         </Link>
-        <p className="text-helper text-fg-secondary">{contexto}</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 text-helper text-fg-secondary sm:justify-end sm:text-right">{detalhe}</div>
-    </li>
-  );
-}
-
-// As quatro listas recolhidas (melhoria-822, 25/11/2026): começam fechadas, com
-// a contagem na linha; o gráfico do ritmo é o que se lê primeiro.
-function Secao({ id, titulo, vazio, children, quantos }: { id: string; titulo: string; vazio: string; quantos: number; children: React.ReactNode }) {
-  return (
-    <div id={id} className="scroll-mt-20">
-      <BlocoRecolhivel titulo={titulo} resumo={quantos} className="bg-surface shadow-xs">
-        {quantos === 0 ? <p className="pb-1 text-ui text-fg-muted">{vazio}</p> : <ul className="divide-y divide-border">{children}</ul>}
-      </BlocoRecolhivel>
-    </div>
+      )}
+    </section>
   );
 }
 
@@ -109,35 +120,70 @@ export default async function ResumoTechPage({ searchParams }: { searchParams: P
   const ritmo = ritmoDoPeriodo(periodo, r, r, hoje);
   // O Exportar: a lista dos concluídos no período (o filtro "Concluído em" da
   // lista, com a mesma pessoa) e o PDF deste resumo.
-  const daLista = new URLSearchParams({ concluido: periodoDeConclusaoEntre(r.primeiroDia, r.ultimoDia), responsavel: pessoaId ?? "todos" });
+  const doPeriodo = periodoDeConclusaoEntre(r.primeiroDia, r.ultimoDia);
+  const daLista = new URLSearchParams({ concluido: doPeriodo, responsavel: pessoaId ?? "todos" });
   const naLista = (situacao?: string) => {
     const q = new URLSearchParams({ responsavel: pessoaId ?? "todos" });
     if (situacao) q.set("situacao", situacao);
     return `${ROTA_TECH_INTERNO}?${q}`;
   };
+  // Cada lista do período na lista do Controle interno (MEL-1051), com a mesma
+  // pessoa e, no gráfico, o sistema: os concluídos pelo "Concluído em", os
+  // planejados pelo filtro novo "planejado", os em andamento no Kanban (são
+  // duas situações, Em andamento e Em validação) e os cancelados pela situação.
+  const recorte = (lista: "concluidos" | "emAndamento" | "planejados" | "cancelados", sistema?: string | null) => {
+    const q = new URLSearchParams({ responsavel: pessoaId ?? "todos" });
+    if (lista === "concluidos") q.set("concluido", doPeriodo);
+    if (lista === "planejados") q.set("planejado", doPeriodo);
+    if (lista === "emAndamento") q.set("visao", "kanban");
+    if (lista === "cancelados") q.set("situacao", "CANCELED");
+    if (sistema) q.set("sistema", sistema);
+    return `${ROTA_TECH_INTERNO}?${q}`;
+  };
   const nomeDoPeriodo = `${NOME_DO_PERIODO_DO_RESUMO[periodo]} de ${r.rotulo}`;
+  const porSistema = resumoPorSistema(r);
+  const segmentos = (s: (typeof porSistema)[number]): Segmento[] => [
+    { chave: "concluidos", rotulo: "Concluídos", valor: s.concluidos, tom: "ok", href: recorte("concluidos", s.chave) },
+    { chave: "emAndamento", rotulo: "Em andamento", valor: s.emAndamento, tom: "atencao", href: recorte("emAndamento", s.chave) },
+    { chave: "planejados", rotulo: "Planejados", valor: s.planejados, tom: "proximo", href: recorte("planejados", s.chave) },
+    { chave: "cancelados", rotulo: "Cancelados", valor: s.cancelados, tom: "neutro", href: recorte("cancelados", s.chave) },
+  ];
 
   return (
     <PageContainer>
+      {/* O topo (04/12/2026, MEL-1051, alternativa C dos Ajustes Gerais 2): a
+          trilha leva de volta ao Controle interno — saiu o botão "Controle
+          interno" —, o título é curto e o período ganha uma barra própria, no
+          desenho da barra da lista, com o período em destaque à esquerda e o
+          Filtros (Período e Pessoa) à direita. */}
+      <Breadcrumb className="mb-2" items={[{ label: "Controle interno", href: ROTA_TECH_INTERNO }, { label: "Resumo" }]} />
       <PageHeader
-        title="Resumo do Controle interno"
+        title="Resumo"
         action={
-          <div className="flex flex-wrap gap-2">
-            <BotaoDeExportar
-              href={`${ROTA_TECH_INTERNO}/exportar?${daLista}`}
-              descricoes={{ xlsx: "Os concluídos do período, numa Tabela do Excel.", csv: "Os concluídos do período, separados por ponto e vírgula." }}
-              pdf={{ href: `${RESUMO}/pdf?${consulta(periodo, dataIso, pessoaId)}`, titulo: "PDF do resumo", descricao: "Os números e as listas do período, para enviar." }}
-            />
-            <Button href={ROTA_TECH_INTERNO} variant="secondary" size="sm">Controle interno</Button>
-          </div>
+          <BotaoDeExportar
+            href={`${ROTA_TECH_INTERNO}/exportar?${daLista}`}
+            descricoes={{ xlsx: "Os concluídos do período, numa Tabela do Excel.", csv: "Os concluídos do período, separados por ponto e vírgula." }}
+            pdf={{ href: `${RESUMO}/pdf?${consulta(periodo, dataIso, pessoaId)}`, titulo: "PDF do resumo", descricao: "Os números e as listas do período, para enviar." }}
+          />
         }
       />
 
-      <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
-        {/* Dia, Semana, Mês e Ano eram uma fileira de botões (02/12/2026,
-            MEL-976, decisão 56): período é filtro. Segue em ?periodo=; a data
-            e a pessoa ficam. */}
+      <div className="mb-5 flex min-h-[52px] flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border bg-surface px-4 py-2.5 shadow-xs">
+        <nav aria-label="Outro período" className="flex min-w-0 items-center gap-1">
+          <Button href={href(periodo, deslocarPeriodo(periodo, dataIso, -1))} variant="ghost" size="sm" aria-label={`${NOME_DO_PERIODO_DO_RESUMO[periodo]} anterior`}>
+            <ChevronLeft size={14} aria-hidden />
+          </Button>
+          <span className="min-w-0 px-1 text-center font-display text-section font-semibold text-fg" aria-live="polite">{nomeDoPeriodo}</span>
+          <Button href={href(periodo, deslocarPeriodo(periodo, dataIso, 1))} variant="ghost" size="sm" aria-label={`${NOME_DO_PERIODO_DO_RESUMO[periodo]} seguinte`}>
+            <ChevronRight size={14} aria-hidden />
+          </Button>
+          {!contemHoje && <Button href={href(periodo, hoje)} variant="ghost" size="sm">Hoje</Button>}
+        </nav>
+        {/* Período é filtro (02/12/2026, MEL-976, decisão 56), em ?periodo=;
+            desde 04/12/2026 a Pessoa também mora no Filtros, em ?pessoa=. */}
         <FiltrosDaTela
+          naBarra
+          className="ml-auto"
           campos={[
             {
               chave: "periodo",
@@ -146,19 +192,9 @@ export default async function ResumoTechPage({ searchParams }: { searchParams: P
               sempreVisivel: true,
               opcoes: PERIODOS_DO_RESUMO.map((p) => ({ value: p.chave, label: p.rotulo })),
             },
+            { chave: "pessoa", rotulo: "Pessoa", vazioLabel: "Todas", sempreVisivel: true, opcoes: d.pessoas.map((p) => ({ value: p.id, label: p.name })) },
           ]}
         />
-        <nav aria-label="Outro período" className="flex items-center gap-1">
-          <Button href={href(periodo, deslocarPeriodo(periodo, dataIso, -1))} variant="ghost" size="sm" aria-label={`${NOME_DO_PERIODO_DO_RESUMO[periodo]} anterior`}>
-            <ChevronLeft size={14} aria-hidden />
-          </Button>
-          <span className="min-w-36 text-center text-ui font-medium text-fg" aria-live="polite">{r.rotulo}</span>
-          <Button href={href(periodo, deslocarPeriodo(periodo, dataIso, 1))} variant="ghost" size="sm" aria-label={`${NOME_DO_PERIODO_DO_RESUMO[periodo]} seguinte`}>
-            <ChevronRight size={14} aria-hidden />
-          </Button>
-          {!contemHoje && <Button href={href(periodo, hoje)} variant="ghost" size="sm">Hoje</Button>}
-        </nav>
-        <SeletorDePessoaDoResumo pessoas={d.pessoas} pessoaId={pessoaId} base={href(periodo, dataIso, null)} />
       </div>
 
       {/* Os números de entrega do período (do Painel da Produtividade). */}
@@ -240,36 +276,38 @@ export default async function ResumoTechPage({ searchParams }: { searchParams: P
           />
         </Card>
       ) : (
-        <div className="flex flex-col gap-3">
-          <Secao id="concluidos" titulo="Concluídos no período" quantos={r.concluidos.length} vazio="Nenhum item concluído neste período.">
-            {r.concluidos.map((i) => (
-              <Linha key={i.id} item={i} detalhe={<>
-                <span>Concluído em {formatInstantDate(i.em)}</span>
-                {i.prUrl && <a href={i.prUrl} target="_blank" rel="noreferrer" className="underline-offset-2 hover:text-brand hover:underline">PR</a>}
-              </>} />
-            ))}
-          </Secao>
-          <Secao id="em-andamento" titulo="Em andamento agora" quantos={r.emAndamento.length} vazio="Nenhum item em andamento.">
-            {r.emAndamento.map((i) => (
-              <Linha key={i.id} item={i} detalhe={<>
-                <Selo tom={i.status === "VALIDATION" ? "atencao" : "marca"}>{i.status === "VALIDATION" ? "Em validação" : "Em andamento"}</Selo>
-                {!i.mexidoNoPeriodo && <span>sem alteração no período</span>}
-                {i.dueDate && <span>prazo {dataBr(i.dueDate)}</span>}
-              </>} />
-            ))}
-          </Secao>
-          <Secao id="planejados" titulo="Planejados" quantos={r.planejados.length} vazio="Nenhum item pendente entrou ou vence neste período.">
-            {r.planejados.map((i) => (
-              <Linha key={i.id} item={i} detalhe={<>
-                {i.entrouNoPeriodo && <span>entrou em {formatInstantDate(i.createdAt)}</span>}
-                {i.dueDate && <span>prazo {dataBr(i.dueDate)}</span>}
-              </>} />
-            ))}
-          </Secao>
-          <Secao id="cancelados" titulo="Cancelados no período" quantos={r.cancelados.length} vazio="Nenhum item cancelado neste período.">
-            {r.cancelados.map((i) => <Linha key={i.id} item={i} detalhe={<span>Cancelado em {formatInstantDate(i.em)}</span>} />)}
-          </Secao>
-        </div>
+        <>
+          {/* O período por sistema (MEL-1051, a alternativa B somada à C): uma
+              barra por sistema, nas cores do gráfico; cada parte abre a lista
+              com aquele sistema e aquele recorte. */}
+          <section aria-labelledby="por-sistema" className="mb-5">
+            <Titulo id="por-sistema" apoio="Clique numa parte da barra para ver os itens na lista.">O período por sistema</Titulo>
+            <Card className="p-5">
+              <LinhasDeSituacao
+                titulo={`O período por sistema — ${nomeDoPeriodo}`}
+                linhas={porSistema.map((s) => ({ chave: s.chave ?? s.nome, rotulo: s.nome, segmentos: segmentos(s) }))}
+              />
+            </Card>
+          </section>
+
+          <section aria-labelledby="itens-do-periodo">
+            <Titulo id="itens-do-periodo" apoio={`Os ${NA_COLUNA} mais recentes de cada um.`}>Itens do período</Titulo>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <ColunaDoPeriodo id="concluidos" titulo="Concluídos" situacao="DONE" quantos={r.concluidos.length} vazio="Nenhum item concluído neste período."
+                itens={r.concluidos.slice(0, NA_COLUNA).map((i) => ({ item: i, detalhe: `${i.systemName ?? "Sem sistema"} · ${quem(i)} · ${diaMesDe(i.em)}` }))}
+                ver={{ href: recorte("concluidos"), texto: r.concluidos.length === 1 ? "Ver na lista" : `Ver os ${r.concluidos.length} na lista` }} />
+              <ColunaDoPeriodo id="em-andamento" titulo="Em andamento" situacao="IN_PROGRESS" quantos={r.emAndamento.length} vazio="Nenhum item em andamento."
+                itens={r.emAndamento.slice(0, NA_COLUNA).map((i) => ({ item: i, detalhe: `${SITUACOES[i.status]} · ${quem(i)}${i.dueDate ? ` · prazo ${diaMes(i.dueDate)}` : ""}` }))}
+                ver={{ href: recorte("emAndamento"), texto: "Ver no Kanban" }} />
+              <ColunaDoPeriodo id="planejados" titulo="Planejados" situacao="PENDING" quantos={r.planejados.length} vazio="Nenhum item pendente entrou ou vence neste período."
+                itens={r.planejados.slice(0, NA_COLUNA).map((i) => ({ item: i, detalhe: `${i.dueDate ? `prazo ${diaMes(i.dueDate)}` : `entrou em ${diaMesDe(i.createdAt)}`} · ${quem(i)}` }))}
+                ver={{ href: recorte("planejados"), texto: r.planejados.length === 1 ? "Ver na lista" : `Ver os ${r.planejados.length} na lista` }} />
+              <ColunaDoPeriodo id="cancelados" titulo="Cancelados" situacao="CANCELED" quantos={r.cancelados.length} vazio="Nenhum item cancelado neste período."
+                itens={r.cancelados.slice(0, NA_COLUNA).map((i) => ({ item: i, detalhe: `${i.systemName ?? "Sem sistema"} · ${quem(i)} · ${diaMesDe(i.em)}` }))}
+                ver={{ href: recorte("cancelados"), texto: "Ver os cancelados na lista" }} />
+            </div>
+          </section>
+        </>
       )}
     </PageContainer>
   );

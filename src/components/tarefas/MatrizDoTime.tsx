@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { UserX, Users } from "lucide-react";
+import { AvatarImage } from "@/components/shared/AvatarImage";
 import { SITUACOES_DO_TIME, type LinhaDoTime, type SituacaoDoTime } from "@/lib/meuDia";
 
 /**
@@ -34,12 +35,15 @@ export function MatrizDoTime({
   pessoas,
   semResponsavel,
   nomeDe,
+  fotoDe,
   selecionada,
 }: {
   time: LinhaDoTime;
   pessoas: LinhaDoTime[];
   semResponsavel: LinhaDoTime | null;
   nomeDe: (chave: string) => string;
+  /** A foto da pessoa da linha (04/12/2026, BUG-1047); sem foto, as iniciais. */
+  fotoDe?: (chave: string) => string | null;
   selecionada: { pessoa: string; situacao: SituacaoDoTime } | null;
 }) {
   const linhas = [...pessoas, ...(semResponsavel ? [semResponsavel] : [])];
@@ -56,6 +60,7 @@ export function MatrizDoTime({
         <th scope="row" className="font-medium text-fg">
           <span className={`inline-flex items-center gap-1.5 ${l.chave === "sem" ? "text-warning-fg" : ""}`}>
             {l.chave === "sem" && <UserX size={14} aria-hidden />}
+            {!total && l.chave !== "sem" && <AvatarImage src={fotoDe?.(l.chave) ?? null} name={nome} size={22} fontSize={9} />}
             {nome}
           </span>
         </th>

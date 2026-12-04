@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { VALIDADE_MS, enderecoInternoDaRota, esquecerTelasEmManutencaoDoProxy, telasEmManutencaoNoProxy } from "./noProxy";
+import { VALIDADE_MS, enderecoInternoDaRota, esquecerTelasEmManutencaoDoProxy, telasEmManutencaoNoProxy, telasQueBloqueiam } from "./noProxy";
 
 // O que se testa: a lista que o proxy guarda por escritório. Ninguém espera
 // a busca, a não ser na primeira vez; falha nunca bloqueia tela; e a mesma
@@ -90,5 +90,24 @@ describe("enderecoInternoDaRota", () => {
   it("local e nos testes: fica como está", () => {
     expect(String(enderecoInternoDaRota(rota, "http://localhost:3216/pagar"))).toBe("http://localhost:3216/api/manutencao/telas");
     expect(String(enderecoInternoDaRota(rota, "http://localhost/pagar"))).toBe("http://localhost/api/manutencao/telas");
+  });
+});
+
+describe("telasQueBloqueiam (04/12/2026, FUN-1038)", () => {
+  it("só as de bloqueio: a tela em teste abre para todos", () => {
+    const telas = [
+      { codigo: "bpo_contas_pagar", id: "id-1", modo: "bloqueio" },
+      { codigo: "fiscal_documentos", id: "id-2", modo: "teste" },
+    ];
+    expect(telasQueBloqueiam(telas)).toEqual(new Map([["bpo_contas_pagar", "id-1"]]));
+  });
+
+  it("sem o modo (a rota de antes) ou com um modo que não conhece, bloqueia como antes", () => {
+    expect(telasQueBloqueiam([{ codigo: "a", id: "1" }, { codigo: "b", id: "2", modo: "outro" }])).toEqual(new Map([["a", "1"], ["b", "2"]]));
+  });
+
+  it("resposta malformada não bloqueia nada", () => {
+    expect(telasQueBloqueiam(undefined).size).toBe(0);
+    expect(telasQueBloqueiam([null, { codigo: 1, id: "x" }, { codigo: "a" }]).size).toBe(0);
   });
 });

@@ -13,6 +13,14 @@ export async function nomesDasPessoas(tenantId: string, ids: string[]): Promise<
   return new Map(us.map((u) => [u.id, u.name]));
 }
 
+/** Nome e foto de cada pessoa (04/12/2026, BUG-1047): a tela que mostra avatar não volta às iniciais com foto cadastrada. */
+export async function nomesEFotosDasPessoas(tenantId: string, ids: string[]): Promise<Map<string, { name: string; photoUrl: string | null }>> {
+  const unicos = [...new Set(ids)];
+  if (unicos.length === 0) return new Map();
+  const us = await getPrisma().user.findMany({ where: { tenantId, id: { in: unicos } }, select: { id: true, name: true, photoUrl: true } });
+  return new Map(us.map((u) => [u.id, { name: u.name, photoUrl: u.photoUrl }]));
+}
+
 /**
  * Para cada setor em que quem vê pode trocar responsável, as pessoas do setor.
  * Setor que ele não coordena fica de fora — a linha mostra só o nome.

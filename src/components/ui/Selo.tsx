@@ -33,6 +33,14 @@ export const COR_DO_TOM: Record<TomDoSelo, string> = {
 };
 
 /**
+ * `teste` (04/12/2026, FUN-1038): só a tela em teste ("Em teste"), no roxo de
+ * `--c41-teste`. Fica fora de `TomDoSelo` de propósito: não é uma sexta cor de
+ * situação para os mapas das telas, e os mapas `Record<TomDoSelo, …>` não
+ * precisam saber dele.
+ */
+const COR_DE_TESTE = "bg-teste/10 text-teste border-teste/25";
+
+/**
  * O tom do Selo para uma variante do Badge (07/10/2026). As telas têm mapas
  * situação → variante do Badge (`SITUACAO_VARIANTE` e afins); com isto passam a
  * `<Selo tom={tomDaVariante(MAPA[s])}>` sem reescrever cada mapa.
@@ -49,7 +57,7 @@ export function tomDaVariante(variante: "success" | "warning" | "danger" | "info
 
 type Props = {
   children: React.ReactNode;
-  tom?: TomDoSelo;
+  tom?: TomDoSelo | "teste";
   /** Classes de cor prontas, de um mapa da tela. Vale quando não há `tom`. */
   cor?: string;
   className?: string;
@@ -64,7 +72,7 @@ type Props = {
 };
 
 export function Selo({ children, tom, cor, className = "", icone, dica }: Props) {
-  const cores = tom ? COR_DO_TOM[tom] : (cor ?? COR_DO_TOM.neutro);
+  const cores = tom === "teste" ? COR_DE_TESTE : tom ? COR_DO_TOM[tom] : (cor ?? COR_DO_TOM.neutro);
   return (
     <span
       data-dica={dica}

@@ -87,6 +87,29 @@ describe("tela em manutenção no proxy", () => {
     }
   });
 
+  it("tela em teste (04/12/2026, FUN-1038) abre para qualquer um, sem mexer nos cookies", async () => {
+    lista.mockResolvedValue(Response.json({ telas: [{ codigo: "fiscal_documentos", id: MANUTENCAO, modo: "teste" }] }));
+    for (const quem of [FISCAL, ...CONSERTAM]) {
+      const res = await abrir("/documentos-fiscais", quem, { cookie: `${COOKIE_DE_TESTE}=${MANUTENCAO}` });
+      expect(reescrita(res), quem.role).toBeNull();
+      expect(cookieNaResposta(res, COOKIE_DE_TESTE), quem.role).toBeNull();
+    }
+    expect(lista).toHaveBeenCalledTimes(1);
+  });
+
+  it("com uma tela em teste e outra bloqueada, só a bloqueada mostra o aviso", async () => {
+    lista.mockResolvedValue(
+      Response.json({
+        telas: [
+          { codigo: "fiscal_documentos", id: MANUTENCAO, modo: "bloqueio" },
+          { codigo: "bpo_contas_pagar", id: "99999999-9999-4999-8999-999999999999", modo: "teste" },
+        ],
+      }),
+    );
+    expect(reescrita(await abrir("/pagar", FISCAL))).toBeNull();
+    expect(reescrita(await abrir("/documentos-fiscais", FISCAL))).toBe("/manutencao?tela=fiscal_documentos");
+  });
+
   it("quem conserta e abriu para testar entra na tela pelo passe, e o passe é gasto", async () => {
     const cookie = `${COOKIE_DE_TESTE}=${MANUTENCAO}; ${COOKIE_DE_ENTRADA}=${MANUTENCAO}`;
     for (const quem of CONSERTAM) {

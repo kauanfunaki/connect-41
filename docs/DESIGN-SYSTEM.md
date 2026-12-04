@@ -18,6 +18,7 @@ e não redesenha a peça.
 | Texto | `text-micro` … `text-display` (`text-ui`, `text-body`, `text-label`, `text-input`, `text-section`, `text-title`, `text-metric`…) | Use o papel, nunca `text-[13px]` nem `text-sm` solto. Escala da Etapa 1 do plano de correção. |
 | Cor | `--color-fg`, `-fg-secondary`, `-fg-muted`, `-surface`, `-border`, `-success`, `-warning`, `-danger` (com `-bg`, `-fg`, `-solid`) | Cor funcional sempre por token, e nunca como a única informação. |
 | Cor do setor | `--c41-setor` | Posta pelo `AppShell`; fora de setor e no portal é o azul 41. |
+| Tela em teste | `--color-teste` (`text-teste`, `bg-teste/10`), `--color-teste-bg` | Só para "em teste" (04/12/2026, FUN-1038): a faixa no alto da tela (`Aviso tom="teste"`), o selo (`Selo tom="teste"`) e o frasco do menu. Não é cor de setor nem de situação. |
 | Raio | `--radius-sm` (6px), `-md` (10px), `-lg` (16px) | |
 | Sombra | `--c41-shadow-xs`, `-sm`, `-md`, `-lg` | Cartão e tabela usam `xs`; painel usa `lg`. |
 
@@ -45,14 +46,16 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 
 | Documento | Cobre |
 |---|---|
+| [VERIFICACAO-VISUAL-TELAS.md](./VERIFICACAO-VISUAL-TELAS.md) | O que o CI confere nas telas com login: captura em 375/768/1366/1920 px, vazamento na horizontal e axe, com seed e login de teste (04/12, MEL-1044). |
 | [PLANO-CORRECAO-DESIGN.md](./PLANO-CORRECAO-DESIGN.md) | A base: escala tipográfica, raio, acessibilidade, `PageHeader`, `Button`, `Card`, estados de tela, regras de abas, filtros e tabelas (30/09), polimento do Perímetro, menos texto e contagem na barra (02/12), números curtos em selo com ícone (04/12). |
-| [DESIGN-SYSTEM-CAMPOS.md](./DESIGN-SYSTEM-CAMPOS.md) | Tamanho do texto no campo e no rótulo; caixa de busca. |
+| [DESIGN-SYSTEM-CAMPOS.md](./DESIGN-SYSTEM-CAMPOS.md) | Tamanho do texto no campo e no rótulo; caixa de busca; largura igual num grupo de escolha ou de campos (04/12/2026). |
 | [DESIGN-SYSTEM-FORMULARIOS.md](./DESIGN-SYSTEM-FORMULARIOS.md) | Rodapé de formulário (`FormFooter`), "Todos os setores", telas de configuração, peças comuns de 02/12. |
 | [DESIGN-SYSTEM-ABAS-E-FILTROS.md](./DESIGN-SYSTEM-ABAS-E-FILTROS.md) | Aba desabilitada com dica; filtro com valor padrão. |
 | [DESIGN-SYSTEM-APRESENTACAO.md](./DESIGN-SYSTEM-APRESENTACAO.md) | Modo Apresentação: tela cheia escura, passo a passo, para fluxos e manuais (03/12, FUN-1016). |
 | [CRITERIO-CRIACAO-INLINE-VS-NOVO.md](./CRITERIO-CRIACAO-INLINE-VS-NOVO.md) | Criar e editar em janela ou painel ao lado, não em página `/novo`. |
 | [TELA-EM-VARIOS-SETORES.md](./TELA-EM-VARIOS-SETORES.md) | Uma tela usada por mais de um setor. |
 | [AUDITORIA-UX-UI-2026-10-30.md](./AUDITORIA-UX-UI-2026-10-30.md) | Última auditoria do app inteiro, com o que ficou pendente. |
+| [VERIFICACAO-VISUAL.md](./VERIFICACAO-VISUAL.md) | O que o CI confere nas telas: Lighthouse e axe nas públicas (04/12, MEL-1041). |
 
 Decisões que valem em todo lugar e ainda não têm documento próprio:
 
@@ -107,3 +110,49 @@ vence.
 - Estado vazio, carregando e erro existem.
 - Funciona no celular (tabela rola de lado, nada vaza da tela).
 - A descrição do PR lista as decisões de UX/UI.
+
+## 5. O que o CI confere sozinho
+
+Desde 04/12/2026 (MEL-1033) o `npm test` roda o teste-guarda do design system
+(`src/components/designSystem/guardaDoDesignSystem.test.ts`). Ele lê o `src`
+como texto e falha, com o arquivo e a linha, quando aparece:
+
+| Regra | O que pega | No lugar |
+|---|---|---|
+| `texto-fixo` | `text-[13px]` | o papel `text-*` |
+| `medida-fixa` | `p-[7px]`, `w-[312px]`, `rounded-[5px]`, `shadow-[…]`, `z-[60]` | a escala do Tailwind ou o token por `var(--…)` |
+| `cor-fixa` | hex, `rgb()`, `hsl()`, `bg-[#fff]` fora do `globals.css` | o token `--color-*` |
+| `texto-fora-do-papel` | `text-sm`, `text-xs`, `text-lg`… | o papel `text-*` |
+| `cor-fora-do-token` | `text-gray-500`, `bg-blue-600`, `text-white`, `bg-black/40` | o token (`text-on-brand`, `text-fg`…) |
+| `botao-a-mao` | `<button>` fora de `ui/` e `shared/` | `Button`, `IconButton` |
+| `tabela-fora-do-casco` | `<table>` num arquivo sem `CascoDaTabela`, `TabelaPadrao`, `TabelaNoDesktop` ou `.c41-tabela` | o casco da lista |
+
+Não pega: `var(--…)` entre colchetes, fração de grade (`grid-cols-[1fr_auto]`),
+variante (`has-[:checked]:`, `max-[480px]:`) e comentário. Os campos crus
+(`<input>`, `<select>`, `<textarea>`, data e cor nativas) já eram barrados pelo
+ESLint (`eslint.config.mjs`, com as exceções escritas lá), que aponta a linha no
+editor; o teste não repete essa regra.
+
+**Duas listas de exceção:**
+
+- **`PERMITIDOS`** (`varredura.ts`) — a fronteira da regra, cada uma com motivo:
+  os próprios componentes de `ui/` e `shared/`; a cor como dado em `src/lib`
+  (setor, etiqueta, paleta, série de gráfico) e os documentos gerados (PDF,
+  e-mail), que não leem o tema; o manifesto do PWA. Entrar aqui pede motivo e
+  revisão no PR.
+- **`congelados.json`** — o legado de 04/12, por arquivo e por regra. **Só
+  diminui**: arquivo novo não entra, e o arquivo que melhorou baixa o número no
+  mesmo PR (o teste pede). O comando baixa sozinho, sem nunca subir:
+
+  ```
+  BAIXAR_CONGELADOS=1 npx vitest run src/components/designSystem
+  ```
+
+  No PowerShell: `$env:BAIXAR_CONGELADOS=1; npx vitest run src/components/designSystem`.
+  Mover ou renomear um arquivo congelado pede mover a entrada dele no JSON.
+
+Levantamento de 04/12 (o que ficou congelado): `texto-fixo` 101 em 17
+arquivos · `medida-fixa` 1.439 em 496 · `cor-fixa` 409 em 48 ·
+`texto-fora-do-papel` 6 em 6 · `cor-fora-do-token` 124 em 36 (todos branco ou preto:
+`text-white` 64, `bg-white` 27, `bg-black` 21…; cor da paleta do Tailwind, como `text-gray-500`: zero) ·
+`botao-a-mao` 231 em 125 · `tabela-fora-do-casco` 111 em 64.

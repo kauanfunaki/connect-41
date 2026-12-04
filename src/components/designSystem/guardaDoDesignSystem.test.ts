@@ -1,0 +1,131 @@
+import { readFileSync, writeFileSync } from "fs";
+import path from "path";
+import { describe, expect, it } from "vitest";
+import { REGRAS, contar, varrerSrc, varrerTexto, type Achado, type Contagem, type Regra } from "./varredura";
+
+// O teste-guarda do design system (04/12/2026, Controle interno MEL-1033), no
+// molde do `shell/jsDeTodaTela.test.ts`: varre o `src` e falha quando aparece
+// o que `docs/DESIGN-SYSTEM.md` proíbe — valor fixo do Tailwind, cor cravada,
+// texto e cor fora dos papéis e tokens, peça montada à mão onde há componente.
+//
+// O que já existia em 04/12 está em `congelados.json`, por arquivo, e só
+// diminui: arquivo novo não entra nela, e quem melhora um arquivo baixa o
+// número dele no mesmo PR (o teste pede, e o comando abaixo faz sozinho):
+//
+//   BAIXAR_CONGELADOS=1 npx vitest run src/components/designSystem
+//
+// As exceções permanentes, com motivo, ficam em `PERMITIDOS` (varredura.ts).
+// Regras escritas: docs/DESIGN-SYSTEM.md, seção 5.
+
+const ARQUIVO_CONGELADOS = path.join(__dirname, "congelados.json");
+const REGRAS_EM_ORDEM = Object.keys(REGRAS) as Regra[];
+
+function lerCongelados(): Contagem {
+  const json = JSON.parse(readFileSync(ARQUIVO_CONGELADOS, "utf8")) as Record<string, unknown>;
+  const c: Contagem = {};
+  for (const regra of REGRAS_EM_ORDEM) c[regra] = (json[regra] as Record<string, number> | undefined) ?? {};
+  return c;
+}
+
+function gravarCongelados(c: Contagem, leia: string) {
+  const json: Record<string, unknown> = { _leia: leia };
+  for (const regra of REGRAS_EM_ORDEM) {
+    const daRegra = c[regra] ?? {};
+    json[regra] = Object.fromEntries(Object.keys(daRegra).sort().map((k) => [k, daRegra[k]]));
+  }
+  writeFileSync(ARQUIVO_CONGELADOS, JSON.stringify(json, null, 2) + "\n");
+}
+
+describe("a varredura do design system", () => {
+  const regras = (arquivo: string, texto: string) => varrerTexto(arquivo, texto).map((a) => `${a.regra} ${a.trecho}`);
+
+  it("acha o valor fixo e deixa passar o token e a fração de grade", () => {
+    expect(
+      regras(
+        "components/x/A.tsx",
+        `<p className="text-[13px] p-[7px] w-[312px] text-[length:var(--fs-ui)] grid-cols-[1fr_auto] has-[:checked]:bg-surface max-[480px]:hidden" />`,
+      ),
+    ).toEqual(["texto-fixo text-[13px]", "medida-fixa p-[7px]", "medida-fixa w-[312px]"]);
+  });
+
+  it("acha a cor cravada, a paleta do Tailwind e o tamanho fora da escala", () => {
+    expect(
+      regras(
+        "components/x/A.tsx",
+        `<p style={{ color: "#5369cf", background: "rgba(0,0,0,.4)" }} className="bg-[#fff] text-sm hover:text-gray-500 bg-black/40 text-fg-muted" />`,
+      ),
+    ).toEqual([
+      "cor-fixa bg-[#fff]",
+      "cor-fixa #5369cf",
+      "cor-fixa rgba(",
+      "texto-fora-do-papel text-sm",
+      "cor-fora-do-token hover:text-gray-500",
+      "cor-fora-do-token bg-black",
+    ]);
+  });
+
+  it("acha o botão à mão e a tabela fora do casco (os campos ficam com o ESLint)", () => {
+    const texto = `<form><input type="checkbox" /><button type="submit">Ok</button><table /></form>`;
+    expect(varrerTexto("components/x/A.tsx", texto).map((a) => a.regra)).toEqual(["botao-a-mao", "tabela-fora-do-casco"]);
+    expect(varrerTexto("components/x/B.tsx", `<CascoDaTabela><table /></CascoDaTabela>`)).toEqual([]);
+    expect(varrerTexto("components/ui/Button.tsx", `<button className="h-8" />`)).toEqual([]);
+  });
+
+  it("ignora o comentário e mantém o número da linha", () => {
+    const achados = varrerTexto("components/x/A.tsx", `// text-[13px]\n/* #fff\n */\nconst a = "text-[12px]"; // https://x.y/#fff`);
+    expect(achados.map((a) => [a.linha, a.trecho])).toEqual([[4, "text-[12px]"]]);
+  });
+});
+
+describe("guarda do design system: nada novo fora da lista congelada", () => {
+  const achados = varrerSrc();
+  const atual = contar(achados);
+  const congelados = lerCongelados();
+
+  if (process.env.BAIXAR_CONGELADOS === "1") {
+    // Só baixa: o número de cada arquivo vira o menor entre o congelado e o de hoje.
+    const baixados: Contagem = {};
+    for (const regra of REGRAS_EM_ORDEM) {
+      const daRegra: Record<string, number> = {};
+      for (const [arquivo, n] of Object.entries(congelados[regra] ?? {})) {
+        const hoje = Math.min(n, atual[regra]?.[arquivo] ?? 0);
+        if (hoje > 0) daRegra[arquivo] = hoje;
+      }
+      baixados[regra] = daRegra;
+    }
+    const leia = (JSON.parse(readFileSync(ARQUIVO_CONGELADOS, "utf8")) as { _leia: string })._leia;
+    gravarCongelados(baixados, leia);
+    Object.assign(congelados, baixados);
+  }
+
+  for (const regra of REGRAS_EM_ORDEM) {
+    it(regra, () => {
+      const permitidos = congelados[regra] ?? {};
+      const porArquivo = new Map<string, Achado[]>();
+      for (const a of achados) if (a.regra === regra) porArquivo.set(a.arquivo, [...(porArquivo.get(a.arquivo) ?? []), a]);
+
+      const novos: string[] = [];
+      for (const [arquivo, lista] of porArquivo) {
+        const teto = permitidos[arquivo] ?? 0;
+        if (lista.length <= teto) continue;
+        novos.push(
+          `${arquivo}: ${lista.length} (a lista congelada permite ${teto})\n` +
+            lista.map((a) => `    ${a.arquivo}:${a.linha}  ${a.trecho}`).join("\n"),
+        );
+      }
+      expect(
+        novos,
+        `\n${REGRAS[regra]}\n\nSe você só moveu ou renomeou o arquivo, mova a entrada dele em src/components/designSystem/congelados.json no mesmo PR. Exceção de verdade vai em PERMITIDOS (varredura.ts), com motivo.\n`,
+      ).toEqual([]);
+
+      const melhoraram = Object.entries(permitidos)
+        .filter(([arquivo, n]) => (porArquivo.get(arquivo)?.length ?? 0) < n)
+        .map(([arquivo, n]) => `${arquivo}: congelado ${n}, hoje ${porArquivo.get(arquivo)?.length ?? 0}`);
+      expect(
+        melhoraram,
+        "\nEstes arquivos melhoraram: baixe o número deles na lista congelada no mesmo PR, para não voltar a subir.\n" +
+          "  BAIXAR_CONGELADOS=1 npx vitest run src/components/designSystem\n",
+      ).toEqual([]);
+    });
+  }
+});

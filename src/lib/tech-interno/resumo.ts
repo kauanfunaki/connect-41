@@ -79,6 +79,11 @@ export type ItemParaResumo = {
   status: keyof typeof SITUACOES;
   priority: number;
   systemName: string | null;
+  /**
+   * O valor do filtro "sistema" da lista (04/12/2026, MEL-1051): a chave do
+   * Orquestrador, "NONE" ou "NEW". É o que o gráfico por sistema leva à lista.
+   */
+  systemKey?: string | null;
   assigneeName: string | null;
   /** O prazo, "AAAA-MM-DD". */
   dueDate: string | null;
@@ -131,6 +136,41 @@ export function montarResumo(itens: ItemParaResumo[], mudancas: MudancaParaEntre
   r.emAndamento.sort((a, b) => Number(b.mexidoNoPeriodo) - Number(a.mexidoNoPeriodo) || b.priority - a.priority || porTitulo(a, b));
   r.planejados.sort((a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || b.priority - a.priority || porTitulo(a, b));
   return r;
+}
+
+/** O período de um sistema no Resumo (04/12/2026, MEL-1051): quantos itens em cada lista. */
+export type SistemaDoResumo = {
+  /** O valor do filtro "sistema" da lista (a chave do Orquestrador, "NONE" ou "NEW"); null sem filtro possível. */
+  chave: string | null;
+  nome: string;
+  concluidos: number;
+  emAndamento: number;
+  planejados: number;
+  cancelados: number;
+  total: number;
+};
+
+/**
+ * O gráfico "O período por sistema" (alternativa B do Resumo, somada à C pelo
+ * Kauan): os itens das quatro listas, agrupados pelo sistema, do que tem mais
+ * itens para o que tem menos (empate pelo nome).
+ */
+export function resumoPorSistema(r: ResumoDoPeriodo): SistemaDoResumo[] {
+  const grupos = new Map<string, SistemaDoResumo>();
+  const somar = (item: ItemParaResumo, lista: "concluidos" | "emAndamento" | "planejados" | "cancelados") => {
+    const nome = item.systemName ?? "Sem sistema";
+    const chave = item.systemKey ?? null;
+    const id = chave ?? `nome:${nome}`;
+    const g = grupos.get(id) ?? { chave, nome, concluidos: 0, emAndamento: 0, planejados: 0, cancelados: 0, total: 0 };
+    g[lista]++;
+    g.total++;
+    grupos.set(id, g);
+  };
+  for (const i of r.concluidos) somar(i, "concluidos");
+  for (const i of r.emAndamento) somar(i, "emAndamento");
+  for (const i of r.planejados) somar(i, "planejados");
+  for (const i of r.cancelados) somar(i, "cancelados");
+  return [...grupos.values()].sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
 /** O resumo em texto, para colar num canal: uma linha por item, agrupado. */

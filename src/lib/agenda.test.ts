@@ -8,6 +8,7 @@ import {
   lerVisaoDaAgenda,
   parseAgendaView,
   shiftAgendaDate,
+  visaoParaLembrar,
 } from "./agenda";
 
 // A visão Prazos da Agenda (10/11/2026): a lista do que vence, de um dia a 30 dias depois.
@@ -18,6 +19,20 @@ describe("visões da Agenda", () => {
     expect(lerVisaoDaAgenda("mes")).toBe("mes");
     expect(lerVisaoDaAgenda("ano")).toBeNull();
     expect(lerVisaoDaAgenda(null)).toBeNull();
+  });
+
+  it("grava a visão só quando vem dos links da própria Agenda e muda a que vale (BUG-1035)", () => {
+    // O seletor de visão, as setas e o "Hoje" levam visão e data.
+    expect(visaoParaLembrar({ view: "mes", date: "2026-12-04" }, "semana")).toBe("mes");
+    expect(visaoParaLembrar({ view: "prazos", date: "2026-12-04" }, "semana")).toBe("prazos");
+    // A que já vale não regrava (as setas andando no mesmo Mês).
+    expect(visaoParaLembrar({ view: "mes", date: "2026-12-04" }, "mes")).toBeNull();
+    // Link de outra tela: o cartão do Início vem sem data; Exigências, Controle interno e Societário vêm com o setor.
+    expect(visaoParaLembrar({ view: "semana" }, "mes")).toBeNull();
+    expect(visaoParaLembrar({ view: "mes", date: "2026-12-04", setor: "tech" }, "semana")).toBeNull();
+    // Sem visão ou com visão que não existe, nada.
+    expect(visaoParaLembrar({ date: "2026-12-04" }, "semana")).toBeNull();
+    expect(visaoParaLembrar({ view: "ano", date: "2026-12-04" }, "semana")).toBeNull();
   });
 
   it("sem visão na URL, vale o padrão dado (o da pessoa e do setor); sem padrão, Semana", () => {

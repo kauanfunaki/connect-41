@@ -198,7 +198,7 @@ export default async function HomePage() {
       orderBy: { createdAt: "desc" },
       take: 12,
       include: {
-        user: { select: { id: true, name: true } },
+        user: { select: { id: true, name: true, photoUrl: true } },
         pipelineItem: {
           select: { id: true, number: true, pipelineId: true, entityId: true, entityType: true, pipeline: { select: { sectorCode: true } } },
         },
@@ -259,6 +259,7 @@ export default async function HomePage() {
   type ActivityGroup = {
     id: string;
     userName: string;
+    userPhotoUrl: string | null;
     entityId: string | null;
     pipelineId: string;
     pipelineSectorCode: string;
@@ -283,6 +284,7 @@ export default async function HomePage() {
       activityGroups.push({
         id: a.id,
         userName: a.user.name,
+        userPhotoUrl: a.user.photoUrl,
         entityId: a.pipelineItem.entityId,
         pipelineId: a.pipelineItem.pipelineId,
         pipelineSectorCode: a.pipelineItem.pipeline.sectorCode,
@@ -569,7 +571,7 @@ export default async function HomePage() {
           <div className="space-y-3">
             {activityGroups.map((g) => (
               <Link key={g.id} href={enderecoDaTarefa(g.pipelineId, { id: g.pipelineItemId, number: g.pipelineItemNumber })} className="flex items-start gap-2.5 group">
-                <AvatarImage src={null} name={g.userName} size={24} bordered={false} fontSize={11} className="mt-0.5" />
+                <AvatarImage src={g.userPhotoUrl} name={g.userName} size={24} bordered={false} fontSize={11} className="mt-0.5" />
                 <div className="min-w-0">
                   <p className="text-body text-fg-secondary leading-snug">
                     <span className="font-medium text-fg group-hover:text-brand transition-colors">{g.userName}</span>{" "}
