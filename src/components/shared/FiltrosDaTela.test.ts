@@ -107,3 +107,44 @@ describe("FiltrosDaTela — o botão vem antes das etiquetas", () => {
     });
   }
 });
+
+// 04/12/2026, MEL-1050 (alternativa C da barra dos Itens): a barra tem tamanho
+// máximo — as primeiras etiquetas à vista, o resto num "+N" — e pode recolher
+// as etiquetas quando o botão ao lado já as mostra.
+describe("FiltrosDaTela — etiquetas com teto e recolhidas", () => {
+  const URL_TRES = "situacao=VALIDACAO&sistema=s5&responsavel=me";
+  async function desenharCom(props: Record<string, unknown>, url: string) {
+    busca = new URLSearchParams(url);
+    const { FiltrosDaTela } = await import("./FiltrosDaTela");
+    return renderToStaticMarkup(React.createElement(FiltrosDaTela, { campos: CAMPOS, naBarra: true, ...props }));
+  }
+
+  it("sem teto, todas à vista e sem o +N", async () => {
+    const html = await desenharCom({}, URL_TRES);
+    expect(html).toContain('aria-label="Tirar o filtro de responsável"');
+    expect(html).not.toMatch(/>\+\d</);
+  });
+
+  it("com teto de duas, a terceira vai para o +1, que diz qual é", async () => {
+    const html = await desenharCom({ maximoDeEtiquetas: 2 }, URL_TRES);
+    expect(html).toContain('aria-label="Tirar o filtro de situação"');
+    expect(html).toContain('aria-label="Tirar o filtro de sistema"');
+    expect(html).not.toContain('aria-label="Tirar o filtro de responsável"');
+    expect(html).toContain('aria-label="Mais 1 filtro: Responsável"');
+    expect(html).toContain(">+1<");
+  });
+
+  it("recolhidas, nenhuma etiqueta nem +N; o botão ao lado recebe o recorte", async () => {
+    const recortes: { etiquetas: { chave: string; filtrado: boolean }[]; query: string }[] = [];
+    const html = await desenharCom({
+      maximoDeEtiquetas: 2,
+      recolherEtiquetas: (q: string) => q.includes("sistema=s5"),
+      aoLado: (r: (typeof recortes)[number]) => { recortes.push(r); return React.createElement("span", { "data-ao-lado": r.etiquetas.length }); },
+    }, URL_TRES);
+    expect(html).not.toContain("Tirar o filtro de");
+    expect(html).not.toMatch(/>\+\d</);
+    expect(html).toContain('data-ao-lado="3"');
+    expect(recortes[0]!.query).toBe(URL_TRES);
+    expect(recortes[0]!.etiquetas.map((e) => e.chave)).toEqual(["situacao", "sistema", "responsavel"]);
+  });
+});
