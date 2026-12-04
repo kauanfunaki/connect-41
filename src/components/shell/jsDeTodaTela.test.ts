@@ -82,7 +82,9 @@ function arquivosDe(pasta: string, acc: string[] = []): string[] {
   return acc;
 }
 
-describe("o JS que toda tela carrega", () => {
+// Percorre o src inteiro: com a suíte toda rodando em paralelo, passa dos 5 s
+// padrão desde o vitest 4 (MEL-1032).
+describe("o JS que toda tela carrega", { timeout: 30_000 }, () => {
   it("o menu não traz o zod (os esquemas ficam no servidor)", () => {
     expect(caminhoNoCliente(LAYOUTS, /^zod(\/|$)/)?.join(" → ") ?? null).toBeNull();
   });
@@ -92,7 +94,7 @@ describe("o JS que toda tela carrega", () => {
   });
 });
 
-describe("o editor de texto (Tiptap) vem sob demanda", () => {
+describe("o editor de texto (Tiptap) vem sob demanda", { timeout: 30_000 }, () => {
   const EDITOR = path.join(SRC, "components/ui/RichTextEditorTiptap.tsx");
   let todos: string[] | null = null;
   const arquivosDoSrc = () => (todos ??= arquivosDe(SRC));

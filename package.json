@@ -40,7 +40,7 @@
     "bcryptjs": "^3.0.3",
     "docxtemplater": "^3.71.1",
     "exceljs": "^4.4.0",
-    "fast-xml-parser": "^5.11.1",
+    "fast-xml-parser": "^5.12.1",
     "fflate": "^0.8.3",
     "jose": "^6.2.3",
     "jsonwebtoken": "^9.0.3",
@@ -76,9 +76,10 @@
     "prisma": "^7.10.1",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^2.1.9"
+    "vitest": "^4.1.12"
   },
   "overrides": {
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "effect": "^3.22.1"
   }
 }

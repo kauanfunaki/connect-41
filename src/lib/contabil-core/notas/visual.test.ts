@@ -154,9 +154,10 @@ describe("leitura visual inteira, com a IA simulada (cenários do gabarito)", ()
     const conteudo = new TextEncoder().encode(bytes);
     const ia: DependenciasDaIa = { isAiConfigured: async () => true, gerarTexto: async () => "" };
     for (const liberada of [true, false]) {
-      await expect(lerNotaPdf(conteudo, { tenantId: "t", documentosFinanceirosLiberados: liberada }, { ia })).rejects.toThrow(
-        new NotaInvalida("Não foi possível extrair os dados da nota fiscal deste PDF."),
-      );
+      const ler = () => lerNotaPdf(conteudo, { tenantId: "t", documentosFinanceirosLiberados: liberada }, { ia });
+      // A classe e a frase; o tipoPython não entra (o vitest 4 compara os campos do erro).
+      await expect(ler()).rejects.toBeInstanceOf(NotaInvalida);
+      await expect(ler()).rejects.toThrow("Não foi possível extrair os dados da nota fiscal deste PDF.");
     }
   });
 });
