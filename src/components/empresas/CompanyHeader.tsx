@@ -10,6 +10,7 @@ import { ImageCropModal } from "@/components/shared/ImageCropModal";
 import { formatDocumento, formatPhone } from "@/lib/format";
 import { rotuloDoDocumento } from "@/lib/companyTaxId";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { enderecoDe, idCurto } from "@/lib/enderecoCurto";
 
 const STATUS_LABEL: Record<CompanyStatus, string> = {
@@ -133,117 +134,121 @@ export function CompanyHeader({
     }
   }
 
+
+  // O logo com a troca e a remoção por cima, à esquerda do título do `PageHeader`.
+  const logo = (
+    <div className="relative group">
+      <AvatarImage src={logoUrl} name={name} size={56} shape="xl" fontSize={20} />
+
+      {canEdit && (
+        <>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploadingLogo}
+            data-dica={logoUrl ? "Trocar foto" : "Adicionar foto"} aria-label={logoUrl ? "Trocar foto" : "Adicionar foto"}
+            className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity disabled:opacity-100 disabled:cursor-wait"
+          >
+            <Camera size={16} />
+          </button>
+          {logoUrl && canRemoveLogo && (
+            <button
+              type="button"
+              onClick={handleLogoRemove}
+              disabled={uploadingLogo}
+              data-dica="Remover foto" aria-label="Remover foto"
+              className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-surface border border-border-strong text-fg-muted hover:text-danger flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+            >
+              <X size={11} />
+            </button>
+          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={handleLogoChange}
+          />
+        </>
+      )}
+    </div>
+  );
+
+  // No `PageHeader` desde 04/12/2026 (MEL-1068): era um cartão montado à mão,
+  // com o título em outro tamanho que o das outras telas. A situação, o id
+  // curto, o documento e os contatos foram para a linha de meta.
   return (
-    <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] p-6 mb-5">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div className="flex items-start gap-4 min-w-0">
-          <div className="relative flex-shrink-0 group">
-            <AvatarImage src={logoUrl} name={name} size={56} shape="xl" fontSize={20} />
-
-            {canEdit && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploadingLogo}
-                  data-dica={logoUrl ? "Trocar foto" : "Adicionar foto"} aria-label={logoUrl ? "Trocar foto" : "Adicionar foto"}
-                  className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/45 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity disabled:opacity-100 disabled:cursor-wait"
-                >
-                  <Camera size={16} />
-                </button>
-                {logoUrl && canRemoveLogo && (
-                  <button
-                    type="button"
-                    onClick={handleLogoRemove}
-                    disabled={uploadingLogo}
-                    data-dica="Remover foto" aria-label="Remover foto"
-                    className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-surface border border-border-strong text-fg-muted hover:text-danger flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                  >
-                    <X size={11} />
-                  </button>
-                )}
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="hidden"
-                  onChange={handleLogoChange}
-                />
-              </>
+    <>
+      <PageHeader
+        imagem={logo}
+        title={name}
+        subtitle={tradeName ?? undefined}
+        meta={
+          <>
+            <StatusDot color={STATUS_COLOR[status]} label={STATUS_LABEL[status]} />
+            {/* O id curto, discreto, como no Controle interno (10/11/2026, pedido do Kauan). */}
+            {numero !== undefined && <span className="text-helper text-fg-muted tnum">{idCurto("empresa", numero)}</span>}
+            {documento && (
+              <Button
+                variant="linkMuted"
+                className="text-helper tnum"
+                onClick={copyDocumento}
+                data-dica={`Copiar ${rotuloDoc}`} aria-label={`Copiar ${rotuloDoc}`}
+              >
+                {copied ? <Check size={14} className="text-success-fg" /> : <Copy size={14} />}
+                {formatDocumento(kind, cnpj, cpf)}
+              </Button>
             )}
-          </div>
-
-          <div className="min-w-0 pt-0.5">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-section font-display font-semibold text-fg tracking-[-0.01em] truncate">
-                {name}
-              </h1>
-              <StatusDot color={STATUS_COLOR[status]} label={STATUS_LABEL[status]} />
-            </div>
-
-            {tradeName && <p className="text-body text-fg-secondary mt-0.5">{tradeName}</p>}
-
-            <div className="flex items-center gap-4 flex-wrap mt-2.5">
-              {/* O id curto, discreto, como no Controle interno (10/11/2026, pedido do Kauan). */}
-              {numero !== undefined && <span className="text-helper text-fg-muted tnum">{idCurto("empresa", numero)}</span>}
-              {documento && (
-                <Button
-                  variant="linkMuted"
-                  className="text-helper tnum"
-                  onClick={copyDocumento}
-                  data-dica={`Copiar ${rotuloDoc}`} aria-label={`Copiar ${rotuloDoc}`}
-                >
-                  {copied ? <Check size={14} className="text-success-fg" /> : <Copy size={14} />}
-                  {formatDocumento(kind, cnpj, cpf)}
+            {location && (
+              <span className="inline-flex items-center gap-1.5 text-helper text-fg-muted">
+                <MapPin size={14} />
+                {location}
+              </span>
+            )}
+            {email && (
+              <a
+                href={`mailto:${email}`}
+                className="inline-flex items-center gap-1.5 text-helper text-fg-muted hover:text-fg transition-colors"
+              >
+                <Mail size={14} />
+                {email}
+              </a>
+            )}
+            {phone && (
+              <a
+                href={`tel:${phone}`}
+                className="inline-flex items-center gap-1.5 text-helper text-fg-muted hover:text-fg transition-colors"
+              >
+                <Phone size={14} />
+                {formatPhone(phone)}
+              </a>
+            )}
+            {logoError && <span role="alert" className="basis-full text-helper text-danger">{logoError}</span>}
+          </>
+        }
+        action={
+          // Eram links estilizados à mão (30/09): botão não é link. Com o
+          // `flex-wrap`, a fileira quebra no celular em vez de empurrar o
+          // "Excluir" para fora da tela (achado do #866 em 375 px, 04/12/2026).
+          canRequestHandoff || canEdit || podeExcluir ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {canRequestHandoff && (
+                <Button href={`/transferencias/novo?entityType=COMPANY&entityId=${id}`} variant="secondary" size="sm">
+                  <ArrowRightLeft size={14} />
+                  Solicitar transferência
                 </Button>
               )}
-              {location && (
-                <span className="inline-flex items-center gap-1.5 text-helper text-fg-muted">
-                  <MapPin size={14} />
-                  {location}
-                </span>
+              {canEdit && (
+                <Button href={`${enderecoDe("empresa", { id, number: numero })}/editar`} variant="secondary" size="sm">
+                  <Pencil size={14} />
+                  Editar
+                </Button>
               )}
-              {email && (
-                <a
-                  href={`mailto:${email}`}
-                  className="inline-flex items-center gap-1.5 text-helper text-fg-muted hover:text-fg transition-colors"
-                >
-                  <Mail size={14} />
-                  {email}
-                </a>
-              )}
-              {phone && (
-                <a
-                  href={`tel:${phone}`}
-                  className="inline-flex items-center gap-1.5 text-helper text-fg-muted hover:text-fg transition-colors"
-                >
-                  <Phone size={14} />
-                  {formatPhone(phone)}
-                </a>
-              )}
+              {podeExcluir && <BotaoExcluirCadastro tipo="empresa" id={id} nome={name} />}
             </div>
-            {logoError && <p className="text-helper text-danger mt-1.5">{logoError}</p>}
-          </div>
-        </div>
-
-        {/* Eram links estilizados à mão (30/09): botão não é link. Altura `sm`
-            para casar com o "⋯" do lado, que é h-8. */}
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {canRequestHandoff && (
-            <Button href={`/transferencias/novo?entityType=COMPANY&entityId=${id}`} variant="secondary" size="sm">
-              <ArrowRightLeft size={14} />
-              Solicitar transferência
-            </Button>
-          )}
-          {canEdit && (
-            <Button href={`${enderecoDe("empresa", { id, number: numero })}/editar`} variant="secondary" size="sm">
-              <Pencil size={14} />
-              Editar
-            </Button>
-          )}
-          {podeExcluir && <BotaoExcluirCadastro tipo="empresa" id={id} nome={name} />}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
       <ImageCropModal
         file={pendingLogoFile}
@@ -254,6 +259,6 @@ export function CompanyHeader({
         }}
         onConfirm={handleLogoCropConfirm}
       />
-    </div>
+    </>
   );
 }

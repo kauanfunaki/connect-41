@@ -213,7 +213,7 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
               <tr className="border-b border-border bg-table-header-bg">
                 {canCreate && (
                   <th className="w-10 px-4 py-3">
-                    <Checkbox checked={allSelected} onChange={toggleAll} />
+                    <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Selecionar todas" />
                   </th>
                 )}
                 <th className="px-4 py-3">Nome</th>
@@ -237,7 +237,7 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
                 >
                   {canCreate && (
                     <td className="px-4 py-3">
-                      <Checkbox checked={selected.has(p.id)} onChange={() => toggleOne(p.id)} />
+                      <Checkbox checked={selected.has(p.id)} onChange={() => toggleOne(p.id)} aria-label={`Selecionar ${p.name}`} />
                     </td>
                   )}
                   <td className="px-4 py-3">
