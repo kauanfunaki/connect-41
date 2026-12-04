@@ -2,8 +2,9 @@
 
 import { useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { SlideOver } from "@/components/ui/SlideOver";
+import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
@@ -19,8 +20,8 @@ import type { CategoriaDaTela } from "./CamposDoChamado";
 import { categoria as salvarCategoria } from "@/app/(app)/chamados/actions";
 import { A_CLASSIFICAR, caminhoDaCategoria } from "@/lib/chamados/catalogo";
 import {
-  agruparCategorias, chaveNova, daListaPadrao, filhaDaListaPadrao, gruposEscolhiveis, modoDaAprovacao, opcoesDoTexto,
-  problemaDaCategoria, resumoDaAprovacao, resumoDasPerguntas, somaDoGrupo, ROTULOS_DA_APROVACAO, TIPOS_DE_CAMPO,
+  agruparCategorias, chaveDoGrupo, chaveNova, daListaPadrao, filhaDaListaPadrao, filtrarGrupos, gruposEscolhiveis, modoDaAprovacao, opcoesDoTexto,
+  problemaDaCategoria, resumoDaAprovacao, resumoDasPerguntas, resumoDoGrupo, somaDoGrupo, ROTULOS_DA_APROVACAO, TIPOS_DE_CAMPO,
   type CampoDaCategoria, type ModoDaAprovacao,
 } from "@/lib/chamados/configuracaoDaTela";
 
@@ -33,31 +34,63 @@ const MAXIMO_DE_PERGUNTAS = 30, MAXIMO_DE_ANEXOS = 5;
  * com o que a IA pergunta, a aprovação, os chamados dos últimos 90 dias e a
  * situação. "Nova categoria" e o clique na linha abrem o mesmo painel. Até
  * aqui nenhuma tela criava categoria: a lista nascia só do código.
+ *
+ * Grupos recolhíveis desde 04/12/2026 (Ajustes Gerais 2, ponto 13, MEL-1070):
+ * a linha do grupo abre e fecha pela seta, com quantas categorias tem e a soma
+ * dos chamados; os grupos começam fechados (regra de 08/10), com "Abrir todos"
+ * e a busca no alto. A busca abre os grupos em que achou alguma coisa.
  */
 export function CategoriasDosChamados({ categorias, contagem, pessoas }: { categorias: CategoriaDaTela[]; contagem: Record<string, number>; pessoas: Pessoa[] }) {
   const [painel, setPainel] = useState<{ id: string | null } | null>(null);
+  const [abertos, setAbertos] = useState<ReadonlySet<string>>(() => new Set());
+  const [busca, setBusca] = useState("");
   const grupos = useMemo(() => agruparCategorias(categorias), [categorias]);
+  const achados = useMemo(() => filtrarGrupos(grupos, busca), [grupos, busca]);
+  const buscando = busca.trim() !== "";
   const nomes = useMemo(() => new Map(pessoas.map(p => [p.id, p.name])), [pessoas]);
   const emEdicao = painel?.id ? categorias.find(c => c.id === painel.id) ?? null : null;
   const total = grupos.reduce((s, g) => s + g.categorias.length, 0);
+  const comGrupo = grupos.filter(g => g.grupo).length;
+  const todosAbertos = grupos.length > 0 && grupos.every(g => abertos.has(chaveDoGrupo(g)));
   const fechar = () => setPainel(null);
+  const alternar = (chave: string) => setAbertos(a => {
+    const n = new Set(a);
+    if (n.has(chave)) n.delete(chave); else n.add(chave);
+    return n;
+  });
   return <div className="space-y-3">
-    <div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
-      <p className="text-ui text-fg-muted tabular-nums">{total} {total === 1 ? "categoria" : "categorias"}</p>
-      <Button size="sm" onClick={() => setPainel({ id: null })}><Plus size={14} aria-hidden /> Nova categoria</Button>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <CampoDeBusca aria-label="Buscar categoria" placeholder="Buscar categoria" value={busca} onChange={e => setBusca(e.target.value)} className="max-w-xs" />
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="mr-1 text-ui text-fg-muted tabular-nums">
+          {total} {total === 1 ? "categoria" : "categorias"}{comGrupo ? ` em ${comGrupo} ${comGrupo === 1 ? "grupo" : "grupos"}` : ""}
+        </p>
+        {!buscando && <Button variant="ghost" size="sm" onClick={() => setAbertos(todosAbertos ? new Set() : new Set(grupos.map(chaveDoGrupo)))}>{todosAbertos ? "Fechar todos" : "Abrir todos"}</Button>}
+        <Button size="sm" onClick={() => setPainel({ id: null })}><Plus size={14} aria-hidden /> Nova categoria</Button>
+      </div>
     </div>
     <div className="c41-tabela overflow-x-auto rounded-lg border border-border bg-surface">
       <table className="w-full min-w-[760px]">
         <thead><tr>
           <th className="c41-a-esquerda">Categoria</th><th>O que a IA pergunta</th><th>Aprovação</th><th>Chamados nos últimos 90 dias</th><th>Situação</th>
         </tr></thead>
-        {grupos.map(g => <tbody key={g.grupo?.id ?? "sem-grupo"}>
+        {achados.length === 0 && <tbody><tr><td colSpan={5} className="py-6 text-ui text-fg-muted">Nenhuma categoria com “{busca.trim()}”.</td></tr></tbody>}
+        {achados.map(g => {
+          const chave = chaveDoGrupo(g), aberto = buscando || abertos.has(chave), idDasLinhas = `categorias-do-grupo-${chave}`;
+          return <tbody key={chave} id={idDasLinhas}>
           <tr className="border-b border-border bg-surface-2">
-            <th scope="rowgroup" colSpan={3} className="c41-a-esquerda py-2 font-semibold text-fg">{g.grupo?.name ?? "Sem grupo"}</th>
+            <th scope="rowgroup" colSpan={3} className="c41-a-esquerda py-1.5 font-semibold text-fg">
+              {/* A seta abre e fecha o grupo; buscando, todos ficam abertos. */}
+              <Button variant="ghost" size="sm" aria-expanded={aberto} aria-controls={idDasLinhas} disabled={buscando} onClick={() => alternar(chave)} className="-ml-2 gap-2 px-2 text-fg disabled:opacity-100">
+                <ChevronRight size={15} aria-hidden className={`text-fg-muted transition-transform motion-reduce:transition-none ${aberto ? "rotate-90" : ""}`} />
+                <span className="font-semibold">{g.grupo?.name ?? "Sem grupo"}</span>
+                <span className="font-normal text-fg-muted">{resumoDoGrupo(g)}</span>
+              </Button>
+            </th>
             <td className="tabular-nums font-medium text-fg">{somaDoGrupo(g, contagem)}</td>
             <td>{g.grupo && <Situacao ativa={g.grupo.active} />}</td>
           </tr>
-          {g.categorias.map(c => {
+          {aberto && g.categorias.map(c => {
             // "A classificar" é a categoria de contingência da triagem: fica à vista, sem edição.
             const editavel = c.name !== A_CLASSIFICAR;
             const caminho = caminhoDaCategoria(categorias, c.id).split(" › ");
@@ -65,7 +98,8 @@ export function CategoriasDosChamados({ categorias, contagem, pessoas }: { categ
             const perguntas = resumoDasPerguntas(c.formSchema);
             return <tr key={c.id} onClick={editavel ? () => setPainel({ id: c.id }) : undefined} className={`border-b border-border-soft ${editavel ? "cursor-pointer hover:bg-surface-hover" : ""} ${c.active ? "" : "text-fg-muted"}`.trim()}>
               <td className="c41-a-esquerda">
-                <span className={g.grupo ? "block pl-4" : "block"}>
+                {/* Alinhada ao nome do grupo, depois da seta. */}
+                <span className="block pl-6">
                   {editavel
                     ? <button type="button" onClick={e => { e.stopPropagation(); setPainel({ id: c.id }); }} className={`text-left font-medium hover:text-brand focus-visible:outline-2 focus-visible:outline-brand ${c.active ? "text-fg" : "text-fg-muted"}`}>{nome}</button>
                     : <span className="font-medium">{nome}</span>}
@@ -77,7 +111,8 @@ export function CategoriasDosChamados({ categorias, contagem, pessoas }: { categ
               <td><Situacao ativa={c.active} /></td>
             </tr>;
           })}
-        </tbody>)}
+          </tbody>;
+        })}
       </table>
     </div>
     <SlideOver open={painel !== null} onClose={fechar} title={emEdicao ? emEdicao.name : "Nova categoria"} width="max-w-lg" fundo="leve">

@@ -45,7 +45,9 @@ export function SecaoDeConfiguracao({
         </div>
         {acao}
       </div>
-      <div className="flex min-w-0 flex-col gap-3">{children}</div>
+      {/* `flex-1`: com dois cartões lado a lado na mesma altura (`h-full`), o
+          miolo ocupa o resto e o rodapé pode descer para o pé (04/12/2026). */}
+      <div className="flex min-w-0 flex-1 flex-col gap-3">{children}</div>
     </Card>
   );
 }

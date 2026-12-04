@@ -1,5 +1,5 @@
 // As regras puras da tela Configurar chamados (02/12/2026, melhoria-964): as
-// abas Categorias · Prazos · Setores. Sem Prisma: o componente cliente importa
+// abas Categorias · Prazos · Acesso (era Setores até 04/12/2026). Sem Prisma: o componente cliente importa
 // daqui. Quem guarda continua sendo o servidor (configuracao.ts).
 import { A_CLASSIFICAR, CATALOGO_DE_CHAMADOS } from "./catalogo";
 
@@ -81,6 +81,36 @@ export const filhaDaListaPadrao = (nome: string) => NOMES_DAS_FILHAS.has(nome);
 /** O total por categoria somado no grupo: o do grupo mais o das filhas. */
 export function somaDoGrupo(grupo: GrupoDaTabela<CategoriaDaLista>, contagem: Record<string, number>): number {
   return (grupo.grupo ? contagem[grupo.grupo.id] ?? 0 : 0) + grupo.categorias.reduce((s, c) => s + (contagem[c.id] ?? 0), 0);
+}
+
+// ── Grupos recolhíveis (04/12/2026, Ajustes Gerais 2, ponto 13, MEL-1070) ──
+/** A chave do grupo na tela: o id do grupo, ou "sem-grupo" para as avulsas. */
+export const chaveDoGrupo = (g: GrupoDaTabela<CategoriaDaLista>) => g.grupo?.id ?? "sem-grupo";
+
+/** Sem acento e em minúsculas, para a busca achar "credito" em "Crédito". */
+const semAcento = (texto: string) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+
+/**
+ * A busca das categorias: o grupo cujo nome casa vem inteiro; nos outros, só
+ * as categorias que casam, e o grupo sem nenhuma sai. Sem termo, a lista volta
+ * como veio. A tela abre os grupos que a busca devolve.
+ */
+export function filtrarGrupos<T extends CategoriaDaLista>(grupos: GrupoDaTabela<T>[], termo: string): GrupoDaTabela<T>[] {
+  const alvo = semAcento(termo);
+  if (!alvo) return grupos;
+  const casa = (c: CategoriaDaLista) => semAcento(c.name).includes(alvo);
+  return grupos.flatMap(g => {
+    if (g.grupo && casa(g.grupo)) return [g];
+    const categorias = g.categorias.filter(casa);
+    return categorias.length ? [{ ...g, categorias }] : [];
+  });
+}
+
+/** O resumo na linha do grupo: "10 categorias" e, quando há, "· 1 desligada". */
+export function resumoDoGrupo(g: GrupoDaTabela<CategoriaDaLista>): string {
+  const n = g.categorias.length, desligadas = g.categorias.filter(c => !c.active).length;
+  const base = `${n} ${n === 1 ? "categoria" : "categorias"}`;
+  return desligadas ? `${base} · ${desligadas} ${desligadas === 1 ? "desligada" : "desligadas"}` : base;
 }
 
 // ── O que a IA pergunta (`formSchema`) ──────────────────────────────────────

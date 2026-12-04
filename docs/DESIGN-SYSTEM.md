@@ -68,6 +68,10 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 Decisões que valem em todo lugar e ainda não têm documento próprio:
 
 - Bloco recolhível começa **fechado**, com o resumo na linha.
+- Tabela agrupada (as categorias dos Chamados, 04/12/2026, MEL-1070): a linha do
+  grupo é um botão com a seta que abre e fecha o grupo, começa fechada e traz o
+  resumo na própria linha ("10 categorias · 1 desligada" e a soma das colunas de
+  número). No alto, a busca, que abre os grupos em que achou, e "Abrir todos".
 - Painel ou popover novo parte do painel do `FilterButton`: rótulo em caixa
   alta e um seletor por filtro.
 - Densidade de computador: barras de 32/36px; alvo de 44px só onde há toque

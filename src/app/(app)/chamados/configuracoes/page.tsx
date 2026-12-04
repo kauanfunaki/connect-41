@@ -15,17 +15,21 @@ import { strings } from "@/lib/chamados/consultas";
 import { getActiveSectors } from "@/lib/sectors";
 import { getPrisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/Button";
-import { Clock, FolderTree, History, Users } from "lucide-react";
+import { Clock, FolderTree, History, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 
 const ENDERECO = "/chamados/configuracoes";
+// A aba Setores virou Acesso (04/12/2026, MEL-1070): quem atende e, com a
+// regra do escritório, quem abre e quem vê. O endereço antigo (?aba=setores,
+// do link de Permissões › Módulos) abre Acesso.
 const ABAS = [
   { chave: "categorias", rotulo: "Categorias", href: ENDERECO, icone: <FolderTree /> },
   { chave: "prazos", rotulo: "Prazos", href: `${ENDERECO}?aba=prazos`, icone: <Clock /> },
-  { chave: "setores", rotulo: "Setores", href: `${ENDERECO}?aba=setores`, icone: <Users /> },
+  { chave: "acesso", rotulo: "Acesso", href: `${ENDERECO}?aba=acesso`, icone: <ShieldCheck /> },
 ];
+const ABA_ANTIGA: Record<string, string> = { setores: "acesso" };
 /** A janela da coluna "Chamados nos últimos 90 dias". */
 const DIAS_DA_CONTAGEM = 90;
 // O JSON gravado lido com a mesma regra da gravação; o que não passa vira lista vazia, para a tela abrir.
@@ -36,10 +40,15 @@ const lista = <T,>(schema: z.ZodType<T>, valor: unknown): T[] => { const r = z.a
  * (melhoria-964, alternativa A do Kauan): Categorias (a tela inteira, com
  * criar e editar categoria, que nenhuma tela fazia desde 26/10), Prazos (uma
  * tabela, em horas úteis, com um Salvar) e Setores.
+ *
+ * Ajustes Gerais 2, ponto 13 (04/12/2026, MEL-1070, alternativa A): Setores
+ * vira Acesso; as categorias recolhem pelo grupo; em Prazos, o SLA e os
+ * lembretes ficam em dois cartões lado a lado, na mesma altura.
  */
 export default async function ConfiguracaoPage({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
   const c = await contexto().catch(() => null); if (!c || !podeGerenciar(c.ctx, c.config)) notFound();
-  const { aba: pedida } = await searchParams;
+  const { aba: bruta } = await searchParams;
+  const pedida = bruta ? ABA_ANTIGA[bruta] ?? bruta : bruta;
   const aba = ABAS.some(a => a.chave === pedida) ? pedida! : "categorias";
   const tenantId = c.ctx.tenantId, db = getPrisma();
 
@@ -48,10 +57,13 @@ export default async function ConfiguracaoPage({ searchParams }: { searchParams:
     const politicas = await db.helpdeskSlaPolicy.findMany({ where: { tenantId }, select: { priority: true, firstResponseMinutes: true, resolutionMinutes: true } });
     // A régua (02/12/2026, funcionalidade-980): lembretes e fechamento, abaixo dos prazos.
     const regua = await reguaDoEscritorio(tenantId);
-    conteudo = <div className="space-y-8"><PrazosDosChamados politicas={politicas} /><ReguaDosChamados regua={regua} /></div>;
-  } else if (aba === "setores") {
+    // Lado a lado e na mesma altura (MEL-1070); no celular, um embaixo do outro.
+    conteudo = <div className="grid items-stretch gap-4 lg:grid-cols-2"><PrazosDosChamados politicas={politicas} /><ReguaDosChamados regua={regua} /></div>;
+  } else if (aba === "acesso") {
     const ativos = await getActiveSectors(tenantId);
-    conteudo = <SetoresQueAdministram todos={ativos.map(s => ({ code: s.code, label: s.label, cor: s.color }))} administram={c.config.sectorCodes} padrao={c.config.sectorCode} editavel={podeEscolherSetores(c.ctx, c.config)} />;
+    conteudo = <div className="grid items-stretch gap-4 lg:grid-cols-2">
+      <SetoresQueAdministram todos={ativos.map(s => ({ code: s.code, label: s.label, cor: s.color }))} administram={c.config.sectorCodes} padrao={c.config.sectorCode} editavel={podeEscolherSetores(c.ctx, c.config)} />
+    </div>;
   } else {
     conteudo = await abaDasCategorias(tenantId);
   }
