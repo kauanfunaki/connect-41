@@ -121,6 +121,18 @@ Nada vaza na horizontal nas 22 telas, em nenhuma das quatro larguras. O axe, em
 - **`label`** (Empresas e Pessoas): o checkbox de seleção da linha
   e o do cabeçalho não têm rótulo.
 - **`aria-required-children`** (Contas a pagar): um papel ARIA sem os filhos que ele exige.
-- No quadro do Kanban, o React acusa diferença de hidratação (erro #418).
+
+Olhando as capturas (o que o teste de vazamento não pega, porque o corte fica
+dentro de um cartão ou do casco, e não na página):
+
+- **Ficha da empresa em 375 px**: a fileira de botões do cabeçalho não quebra
+  linha, e o "Excluir" passa da borda do cartão e fica cortado.
+- **Um quadro do Kanban em 768 px**: o texto do prazo ("No prazo", "Atrasada")
+  fica por baixo do botão da linha, na coluna Prazo.
+
+Na máquina, com o relógio do navegador parado e o do servidor solto, o quadro do
+Kanban acusou diferença de hidratação do React (erro #418). No runner, com os
+dois relógios parados na mesma data, não aparece: era a data diferente entre o
+servidor e o navegador, não defeito da tela.
 
 Ficam registrados aqui e no PR; a correção é trabalho à parte.
