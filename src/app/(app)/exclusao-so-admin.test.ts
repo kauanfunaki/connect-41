@@ -141,7 +141,7 @@ const agenda = await import("./agenda/actions");
 const entrevistas = await import("./vagas/[id]/candidaturas/[candidaturaId]/meeting-actions");
 const pareceres = await import("./vagas/[id]/candidaturas/[candidaturaId]/actions");
 const horasDoProcesso = await import("./processos/horas-actions");
-const conversas = await import("./conversas/actions");
+const conversas = await import("./atendimento/metricas/avaliacao-actions");
 
 const acoes: [string, () => Promise<unknown>][] = [
   ["Kanban › card", () => kanban.excluirItem("pl1", "i1")],
@@ -246,8 +246,9 @@ describe("exceções do dia a dia seguem com quem age no setor", () => {
 });
 
 // O vínculo de contato do Chatwoot saiu com ele (02/12/2026, MIG-967); o que
-// fica em Conversas é tirar um atendimento da avaliação, só do super admin.
-describe("Conversas: tirar atendimento da avaliação", () => {
+// fica na Avaliação da equipe (Atendimento › Métricas desde 04/12/2026) é
+// tirar um atendimento da avaliação, só do super admin.
+describe("Avaliação da equipe: tirar atendimento da avaliação", () => {
   it("só o super admin tira; nem o administrador mexe nas notas", async () => {
     for (const role of ["READONLY", "SECTOR_ADMIN", "SECTOR_USER", "ADMIN"] as const) {
       ctx.role = role;
