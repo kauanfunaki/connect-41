@@ -14,7 +14,7 @@ import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, 
 import { formatCalendarDate, formatInstantDate } from "@/lib/format";
 import { FiltrosSalvos } from "@/components/tech-interno/FiltrosSalvos";
 import { listarFiltrosSalvos } from "@/lib/tech-interno/filtrosSalvosServidor";
-import { VisoesDoControle, AcoesDoControle, SeletorDaVisaoTech, enderecoDaVisao } from "@/components/tech-interno/NavegacaoTech";
+import { VisoesDoControle, AcoesDoControle, SeletorDaVisaoTech, enderecoDaVisao, opcoesDeResponsavel } from "@/components/tech-interno/NavegacaoTech";
 import { VisoesTech } from "@/components/tech-interno/VisoesTech";
 import { SituacaoTech } from "@/components/tech-interno/SituacaoTech";
 import { listarItens, opcoesTech } from "@/lib/tech-interno/servidor";
@@ -76,7 +76,7 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
   const exportar = new URLSearchParams(); for (const [k, v] of Object.entries(params)) if (typeof v === "string" && !["page", "pagina", "visao", "mes", "voltar"].includes(k)) exportar.set(k, v);
   // O Kanban ocupa a altura da tela, sem rolagem de lado (lote C de 03/11/2026).
   return <PageContainer className={view === "kanban" ? "h-full flex flex-col" : ""}>
-    <LembrarDaLista endereco={voltar} />
+    <LembrarDaLista endereco={voltar} dosItens />
     <PageHeader title="Controle interno"
       action={<AcoesDoControle podeEditar={podeEditar} novoHref={`${ROTA_TECH_INTERNO}/novo`} />} />
     <div className="flex-shrink-0"><VisoesDoControle ativa={view} href={v => hrefVisao(v)} /></div>
@@ -85,7 +85,8 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
       { chave: "tipo", rotulo: "Tipo", opcoes: Object.entries(TIPOS).map(([value, label]) => ({ value, label })) },
       { chave: "prioridade", rotulo: "Prioridade", opcoes: PRIORIDADES.map((label, i) => ({ value: String(i), label })) },
       { chave: "sistema", rotulo: "Sistema", opcoes: [{ value: "NONE", label: "Sem sistema" }, { value: "NEW", label: "Novo sistema" }, ...opcoes.sistemas.map(s => ({ value: s.chave, label: `${s.nome}${s.ativo ? "" : " (inativo)"}` }))] },
-      { chave: "responsavel", rotulo: "Responsável", vazioLabel: "Comigo", opcoes: [{ value: "todos", label: "Todos" }, { value: "none", label: "Sem responsável" }, ...opcoes.users.map(u => ({ value: u.id, label: u.name }))] },
+      // "Comigo" é o padrão (sem o parâmetro, ou "me" de um filtro salvo): a etiqueta fica sempre à vista (04/12/2026).
+      { chave: "responsavel", rotulo: "Responsável", padrao: "me", sempreVisivel: true, opcoes: opcoesDeResponsavel(opcoes.users) },
       { chave: "atrasados", rotulo: "Prazo", vazioLabel: "Todos", opcoes: [{ value: "1", label: "Atrasados" }] },
       // O período do Resumo ("AAAA-MM-DD_AAAA-MM-DD") entra como opção, para a etiqueta dizer as datas.
       { chave: "concluido", rotulo: "Concluído em", vazioLabel: "Qualquer data", opcoes: [...PERIODOS_DE_CONCLUSAO.map(p => ({ value: p.chave, label: p.rotulo })), ...(conclusao && !PERIODOS_DE_CONCLUSAO.some(p => p.chave === filtros.completed) ? [{ value: filtros.completed!, label: conclusao.rotulo }] : [])] },

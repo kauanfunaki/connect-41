@@ -40,6 +40,12 @@ const doOps = { select: { name: true, isActive: true, repository: true } } as co
 export function repositorioDoSistema(item: { opsSite?: { repository: string | null } | null; opsApp?: { repository: string | null } | null; opsWatcher?: { repository: string | null } | null }): string | null {
   return item.opsSite?.repository ?? item.opsApp?.repository ?? item.opsWatcher?.repository ?? null;
 }
+type NomeDoOps = { name: string } | null | undefined;
+/** O sistema do item para o "Conferir" (04/12/2026, bug-1042): o modo e o nome, sem o "(inativo)". */
+export function sistemaParaConferir(item: { systemMode: string; tool?: NomeDoOps; opsSite?: NomeDoOps; opsApp?: NomeDoOps; opsWatcher?: NomeDoOps }): { modo: "NONE" | "EXISTING" | "NEW"; nome: string | null } {
+  const modo = item.systemMode === "EXISTING" || item.systemMode === "NEW" ? item.systemMode : "NONE";
+  return { modo, nome: modo === "EXISTING" ? (item.opsSite ?? item.opsApp ?? item.opsWatcher ?? item.tool)?.name ?? null : null };
+}
 const incluir = { tool: { select: { name: true, active: true } }, opsWatcher: doOps, opsSite: doOps, opsApp: doOps, assignee: { select: { name: true, active: true } }, originItem: { select: { title: true, type: true, number: true } } } as const;
 type ItemCompleto = Prisma.TechInternalItemGetPayload<{ include: typeof incluir }>;
 
@@ -299,13 +305,14 @@ export async function conferirEntrega(ctx: AtorTech, id: string): Promise<Confer
       where: { id, tenantId: ctx.tenantId },
       select: {
         title: true, prUrl: true, commitSha: true, acceptanceCriteria: true, description: true, updatedAt: true, lastDeliveryCheck: true,
-        opsSite: { select: { repository: true } }, opsApp: { select: { repository: true } }, opsWatcher: { select: { repository: true } },
+        systemMode: true, tool: { select: { name: true } },
+        opsSite: { select: { name: true, repository: true } }, opsApp: { select: { name: true, repository: true } }, opsWatcher: { select: { name: true, repository: true } },
         acceptanceChecks: { where: { section: "auto" }, select: { text: true, checkedById: true, checkedByName: true, createdAt: true } },
       },
     });
     if (!item) return { error: "Item não encontrado.", code: "not_found" };
     // O repositório do sistema do item (03/12/2026, funcionalidade-1015): onde se confere o commit de outro sistema.
-    const doItem = { ...item, repositorioDoSistema: repositorioDoSistema(item) };
+    const doItem = { ...item, repositorioDoSistema: repositorioDoSistema(item), sistemaDoItem: sistemaParaConferir(item) };
     const { resultados, ultima, avisos } = await comGithub(ctx.tenantId, (pedir, comConta) => conferirItem(doItem, item.acceptanceChecks.map(m => m.text), {
       repositorio: repositorioDoConnect(), deploy: commitQueEstaRodando(), pedir, comConta, migrations: situacaoDasMigrations,
     }, lerUltimaConferencia(item.lastDeliveryCheck)));
