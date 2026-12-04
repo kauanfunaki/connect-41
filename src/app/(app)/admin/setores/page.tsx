@@ -218,8 +218,11 @@ export default async function SetoresPage({
         </Card>
       )}
 
+      {/* A lista de setores fica no lugar (04/12/2026, BUG-1043): era `sticky`
+          e, ao abrir "Ordem no menu" ou as outras seções, a página passava a
+          rolar e a lista descia junto — o Kauan via a lista "expandir". */}
       <div className="grid grid-cols-1 lg:grid-cols-[17rem_minmax(0,1fr)] gap-6 items-start">
-        <Card as="section" aria-label="Setores" className="overflow-hidden lg:sticky lg:top-4">
+        <Card as="section" aria-label="Setores" className="overflow-hidden">
           <nav className="divide-y divide-border">
             {sectors.map((s) => {
               const dele = modulosDo(s.code);
