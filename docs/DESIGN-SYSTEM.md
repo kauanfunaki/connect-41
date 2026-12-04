@@ -37,9 +37,10 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `PainelFlutuante`, `Tabs`, `AbasDeLink`, `FilterButton`, `SegmentedControl`,
   `EmptyState`, `Badge`, `Selo`, `Toast`, `ConfirmDialog`, `BlocoRecolhivel`,
   `FaixaDeTotais`, `MetricCard`, `BotaoDaDica`, `MenuDeMaisAcoes`, `Stepper`,
-  `EtapasNumeradas` e as demais da pasta.
+  `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade` e as demais da pasta.
 - **`src/components/shared/`** — o que monta tela: `PageContainer`,
-  `CascoDaTabela`, `ListaResponsiva` (com `TabelaPadrao`), `FiltrosDaTela`,
+  `CascoDaTabela`, `ListaResponsiva` (com `TabelaPadrao`, `TextoDaCelula` e
+  `CabecalhoDeAcoes`), `FiltrosDaTela`,
   `FiltroDeColunas`, `Pagination`, `BulkActionBar`, `AcoesDeLinha`,
   `JanelaDeCadastro`, `ListPageSkeleton`, `Breadcrumb`, `BotaoDeExportar`,
   `ModoApresentacao`, `Folhinha`.
@@ -57,14 +58,16 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [DESIGN-SYSTEM-CAMPOS.md](./DESIGN-SYSTEM-CAMPOS.md) | Tamanho do texto no campo e no rótulo; caixa de busca; largura igual num grupo de escolha ou de campos (04/12/2026). |
 | [DESIGN-SYSTEM-FORMULARIOS.md](./DESIGN-SYSTEM-FORMULARIOS.md) | Rodapé de formulário (`FormFooter`), "Todos os setores", telas de configuração, peças comuns de 02/12. |
 | [DESIGN-SYSTEM-ABAS-E-FILTROS.md](./DESIGN-SYSTEM-ABAS-E-FILTROS.md) | Aba desabilitada com dica; recorte de fila é aba, não segmento na barra; filtro com valor padrão; etiquetas com teto ("+N") e pílula do filtro salvo; o botão "Configurar" (04/12). |
+| [DESIGN-SYSTEM-APRESENTACAO.md](./DESIGN-SYSTEM-APRESENTACAO.md) | Modo Expandir (era Modo Apresentação): tela cheia escura, passo a passo, para fluxos e manuais (03/12, FUN-1016); topo de duas linhas, "Recolher" e topo e rodapé contando igual (04/12, MEL-1072). |
 | [DESIGN-SYSTEM-VAZIO.md](./DESIGN-SYSTEM-VAZIO.md) | Lista vazia: o `EmptyState` dentro da moldura da lista (`Card` ou casco), como nos Chamados (04/12, MEL-1073). |
-| [DESIGN-SYSTEM-APRESENTACAO.md](./DESIGN-SYSTEM-APRESENTACAO.md) | Modo Apresentação: tela cheia escura, passo a passo, para fluxos e manuais (03/12, FUN-1016). |
 | [DESIGN-SYSTEM-QUADRO.md](./DESIGN-SYSTEM-QUADRO.md) | Quadro de tarefas (04/12, MEL-1048): a **exceção** do cabeçalho numa linha só (vale só nesta tela), o "Configurar", o pé fixo da coluna e o teto de etiquetas no cartão. |
 | [DESIGN-SYSTEM-ENTRADA-DO-DIA.md](./DESIGN-SYSTEM-ENTRADA-DO-DIA.md) | A folhinha (papel branco nos dois temas), o cartão do dia do Início e a abertura com a ilustração do dia no primeiro acesso (04/12, FUN-1066). |
 | [CRITERIO-CRIACAO-INLINE-VS-NOVO.md](./CRITERIO-CRIACAO-INLINE-VS-NOVO.md) | Criar e editar em janela ou painel ao lado, não em página `/novo`. |
 | [TELA-EM-VARIOS-SETORES.md](./TELA-EM-VARIOS-SETORES.md) | Uma tela usada por mais de um setor. |
 | [AUDITORIA-UX-UI-2026-10-30.md](./AUDITORIA-UX-UI-2026-10-30.md) | Última auditoria do app inteiro, com o que ficou pendente. |
 | [VERIFICACAO-VISUAL.md](./VERIFICACAO-VISUAL.md) | O que o CI confere nas telas: Lighthouse e axe nas públicas (04/12, MEL-1041). |
+| [DESIGN-SYSTEM-PRIORIDADE.md](./DESIGN-SYSTEM-PRIORIDADE.md) | Prioridade (04/12, MEL-1067): uma escala (Baixa, Média, Alta, Urgente; "Sem prioridade"), a bandeira e o texto do `ui/Prioridade` — não o Selo —, a conversão do valor gravado de cada módulo e o `SelectDePrioridade`. |
+| [DESIGN-SYSTEM-TABELAS.md](./DESIGN-SYSTEM-TABELAS.md) | Tabelas (04/12, MEL-1067): tudo no centro, texto longo numa linha com a dica (`TextoDaCelula`), coluna de ações sem rótulo à vista (`CabecalhoDeAcoes`), largura pelo conteúdo nas colunas curtas, e as exceções de planilha. |
 
 Decisões que valem em todo lugar e ainda não têm documento próprio:
 
@@ -141,6 +144,7 @@ como texto e falha, com o arquivo e a linha, quando aparece:
 | `tabela-fora-do-casco` | `<table>` num arquivo sem `CascoDaTabela`, `TabelaPadrao`, `TabelaNoDesktop` ou `.c41-tabela` | o casco da lista |
 | `h1-a-mao` | `<h1>` fora de `ui/` e `shared/` (as páginas públicas fora do casco ficam de fora) — desde 04/12/2026, MEL-1068 | o `PageHeader` ([cabeçalho](./DESIGN-SYSTEM-CABECALHO.md)) |
 | `filtro-a-mao` | `<FilterButton>` fora de `ui/` e `shared/` (o `FilterButtonSection` sozinho não conta) — desde 04/12/2026, MEL-1068 | o `FiltrosDaTela` ([filtros da lista](./DESIGN-SYSTEM-FILTROS-DA-LISTA.md)) |
+| `prioridade-fora-do-componente` | a definição de um mapa de cor ou tom da prioridade (`const PRIORITY_COLOR`, `TOM_DA_PRIORIDADE`…) e o `<Selo>` escrito "Prioridade …" (04/12, MEL-1067) | `ui/Prioridade` e `lib/prioridade.ts` |
 
 Não pega: `var(--…)` entre colchetes, fração de grade (`grid-cols-[1fr_auto]`),
 variante (`has-[:checked]:`, `max-[480px]:`) e comentário. Os campos crus
@@ -174,3 +178,5 @@ arquivos · `medida-fixa` 1.439 em 496 · `cor-fixa` 409 em 48 ·
 04/12/2026 (MEL-1068) entraram com `h1-a-mao` 3 em 3 e `filtro-a-mao` 7 em 7;
 Transferências, Chamados e Academia, de outra frente em andamento, ficaram em
 `PERMITIDOS` como temporários, até o PR final da Sessão F.
+`prioridade-fora-do-componente` 8 em 8 entrou com o MEL-1067, e o MEL-1067
+baixou `tabela-fora-do-casco` para 47 em 34.

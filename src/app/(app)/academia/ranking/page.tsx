@@ -3,6 +3,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { CabecalhoDaAcademia } from "@/components/academia/CabecalhoDaAcademia";
@@ -118,25 +119,37 @@ export default async function RankingDaAcademiaPage({
   const vistaDoMes = ranking && (
     <>
       {meuPodio && (
-        <Aviso tom="sucesso" icone={<Award size={16} />} className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <span>
-            Você ficou em {meuPodio.posicao}º lugar em {ROTULO_DO_TESTE[teste]} em {mesPorExtensoLongo(mes)}. Parabéns!
-          </span>
-          <Button href={`/api/academia/certificado?${new URLSearchParams({ teste, mes }).toString()}`} nativo download size="sm" variant="secondary" className="min-h-11 sm:min-h-0">
-            <Download size={14} aria-hidden /> Baixar o certificado
-          </Button>
+        // A faixa do certificado alinhada (04/12/2026, MEL-1073): as classes de
+        // flex iam para a caixa de fora do Aviso, separando o ícone do texto e
+        // prendendo o botão na linha de base do texto. Agora o texto e o botão
+        // ficam num bloco próprio, dentro do conteúdo do Aviso.
+        <Aviso tom="sucesso" icone={<Award size={16} />} className="mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div className="min-w-0">
+              <p className="font-semibold text-fg">
+                Você ficou em {meuPodio.posicao}º lugar em {ROTULO_DO_TESTE[teste]} em {mesPorExtensoLongo(mes)}
+              </p>
+              <p className="text-fg-secondary">O certificado de destaque está pronto.</p>
+            </div>
+            <Button href={`/api/academia/certificado?${new URLSearchParams({ teste, mes }).toString()}`} nativo download size="sm" variant="secondary" className="min-h-11 sm:min-h-0">
+              <Download size={14} aria-hidden /> Baixar o certificado
+            </Button>
+          </div>
         </Aviso>
       )}
 
       {ranking.foraDoRanking ? (
         foraDoRankingAviso(ranking.meusNumeros ? `Seu melhor neste recorte: ${resultadoEmTexto(teste, ranking.meusNumeros)}.` : null)
       ) : ranking.topo.length === 0 ? (
-        <EmptyState
-          icon={<Trophy />}
-          title="Ninguém no ranking ainda"
-          description={`Ninguém fez ${ROTULO_DO_TESTE[teste].toLowerCase()} valendo neste recorte. Os resultados de treino livre não entram.`}
-          action={fazerValendo(hrefDoValendo)}
-        />
+        // O vazio na moldura da lista (MEL-1073, docs/DESIGN-SYSTEM-VAZIO.md).
+        <Card>
+          <EmptyState
+            icon={<Trophy />}
+            title="Ninguém no ranking ainda"
+            description={`Ninguém fez ${ROTULO_DO_TESTE[teste].toLowerCase()} valendo neste recorte. Os resultados de treino livre não entram.`}
+            action={fazerValendo(hrefDoValendo)}
+          />
+        </Card>
       ) : (
         <>
           <PodioDoRanking
@@ -172,12 +185,14 @@ export default async function RankingDaAcademiaPage({
     daMedia.foraDoRanking ? (
       foraDoRankingAviso(daMedia.meusNumeros ? `Sua média em ${mesPorExtensoLongo(mes)}: ${mediaEmTexto(daMedia.meusNumeros.media)} (${testesEmTexto(daMedia.meusNumeros)}).` : null)
     ) : daMedia.topo.length === 0 ? (
-      <EmptyState
-        icon={<Trophy />}
-        title="Ninguém no ranking ainda"
-        description={`Ninguém fez teste valendo em ${mesPorExtensoLongo(mes)}. Os resultados de treino livre não entram.`}
-        action={fazerValendo(hrefDoValendo)}
-      />
+      <Card>
+        <EmptyState
+          icon={<Trophy />}
+          title="Ninguém no ranking ainda"
+          description={`Ninguém fez teste valendo em ${mesPorExtensoLongo(mes)}. Os resultados de treino livre não entram.`}
+          action={fazerValendo(hrefDoValendo)}
+        />
+      </Card>
     ) : (
       <>
         <PodioDoRanking
@@ -216,41 +231,38 @@ export default async function RankingDaAcademiaPage({
     <PageContainer>
       <CabecalhoDaAcademia ativa="ranking" podeAdministrar={podeAdministrar} />
 
+      {/* O recorte à vista (04/12/2026, Ajustes Gerais 2, ponto 15, alternativa A,
+          MEL-1073): em cima, o que ver e "Aparecer no ranking"; embaixo, a
+          faixa com o Teste, o Mês, o Nível e o Setor, cada um com o título
+          centralizado. Antes mês, nível e setor moravam no painel do Filtros. */}
       <div className="mb-4 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="scroll-x max-w-full overflow-x-auto">
-            <SegmentedControl
-              label="Teste do ranking"
-              active={media ? RANKING_DA_MEDIA : teste}
-              tocavel
-              items={[
-                ...TESTES.map((t) => ({ key: t as string, label: ROTULO_CURTO_DO_TESTE[t], href: busca(t) })),
-                { key: RANKING_DA_MEDIA, label: "Média geral", title: ROTULO_DA_MEDIA, href: busca(RANKING_DA_MEDIA, "mes") },
-              ]}
-            />
-          </div>
-          {!media && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {!media ? (
             <SegmentedControl
               label="O que ver"
               active={visao}
               tocavel
               items={VISOES.map((v) => ({ key: v.key, label: v.label, href: busca(teste, v.key) }))}
             />
+          ) : (
+            <span />
           )}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <FiltrosDoRanking
-            teste={media ? RANKING_DA_MEDIA : teste}
-            mes={mes}
-            mesAtual={atual}
-            nivel={nivel}
-            setor={setor}
-            meses={meses}
-            setores={setores}
-            visao={visao}
-          />
           <PreferenciaDoRanking aparece={!foraDoRanking} />
         </div>
+        <FiltrosDoRanking
+          teste={media ? RANKING_DA_MEDIA : teste}
+          testes={[
+            ...TESTES.map((t) => ({ key: t as string, label: ROTULO_CURTO_DO_TESTE[t], href: busca(t) })),
+            { key: RANKING_DA_MEDIA, label: "Média geral", title: ROTULO_DA_MEDIA, href: busca(RANKING_DA_MEDIA, "mes") },
+          ]}
+          mes={mes}
+          mesAtual={atual}
+          nivel={nivel}
+          setor={setor}
+          meses={meses}
+          setores={setores}
+          visao={visao}
+        />
       </div>
 
       {/* A chave é o recorte: o filtro troca a página sem remontar, e o

@@ -2,7 +2,8 @@
 // funcionalidade-862). Componente do servidor num arquivo próprio: a tela só o
 // põe no lugar.
 
-import { Secao, TD, TH, TR, TABELA } from "@/components/dp2/Secao";
+import { Secao, TD, TH, TR } from "@/components/dp2/Secao";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
@@ -34,7 +35,7 @@ export async function BasesDeCalculo({ tenantId, podeGerir }: { tenantId: string
       {bases.length === 0 ? (
         <p className="text-fs-3 text-fg-muted">Nenhuma base cadastrada.</p>
       ) : (
-        <div className={TABELA}>
+        <TabelaPadrao>
           <table className="w-full min-w-[720px]">
             <thead>
               <tr>
@@ -67,7 +68,7 @@ export async function BasesDeCalculo({ tenantId, podeGerir }: { tenantId: string
               })}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
 
       {podeGerir && (

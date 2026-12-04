@@ -2,25 +2,24 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Pencil, Plus } from "lucide-react";
+import { FileText, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { IconButton } from "@/components/ui/IconButton";
+import { Card } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { Switch } from "@/components/ui/Switch";
-import { Selo } from "@/components/ui/Selo";
 import { Aviso } from "@/components/ui/Aviso";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
-import { CartoesNoCelular, Cartao, TabelaNoDesktop } from "@/components/shared/ListaResponsiva";
 import { useToast } from "@/components/ui/Toast";
-import { salvarTextoAction } from "@/app/(app)/academia/actions";
+import { excluirTextoAction, salvarTextoAction } from "@/app/(app)/academia/actions";
 import { NIVEIS, ROTULO_DO_NIVEL, type Nivel } from "@/lib/academia/regras";
 import type { TextoNaTela } from "@/lib/academia/tipos";
 import { MINIMO_DE_TEXTOS_POR_NIVEL, mediaEmTexto, sorteadoEmTexto } from "@/lib/academia/saude";
 import { AtivoNaLinha, AtivosPorNivel, FiltrosDoBanco, SEM_FILTRO, filtrar } from "./FiltrosDoBanco";
+import { BancoPorNivel } from "./BancoPorNivel";
 
 type Rascunho = { id?: string; nivel: Nivel; conteudo: string; ativo: boolean };
 const NOVO: Rascunho = { nivel: "medio", conteudo: "", ativo: true };
@@ -36,8 +35,13 @@ const doCadastro = (t: TextoNaTela): Rascunho => ({ id: t.id, nivel: t.nivel, co
  *
  * Melhoria-823 (25/11/2026): linha de uma altura só, o liga/desliga na linha,
  * filtro de nível e situação, e "Salvar e cadastrar outro" no formulário.
+ *
+ * Desde 04/12/2026 (Ajustes Gerais 2, ponto 15, alternativa A, MEL-1073): um
+ * bloco por nível, que recolhe (`BancoPorNivel`), e "Excluir…" no menu ⋯,
+ * só para o Administrador e o Super Admin. Os resultados de quem já digitou
+ * ficam: cada rodada guardou a própria cópia do texto.
  */
-export function TextosDaAcademia({ textos }: { textos: TextoNaTela[] }) {
+export function TextosDaAcademia({ textos, podeExcluir }: { textos: TextoNaTela[]; podeExcluir: boolean }) {
   const [rascunho, setRascunho] = useState<Rascunho | null>(null);
   const [filtro, setFiltro] = useState(SEM_FILTRO);
   const [erro, setErro] = useState("");
@@ -83,7 +87,10 @@ export function TextosDaAcademia({ textos }: { textos: TextoNaTela[] }) {
   return (
     <>
       {textos.length === 0 ? (
-        <EmptyState icon={<FileText />} title="Nenhum texto ainda" description="Cadastre textos de cada nível para o teste de digitação. Os do 41 Hub entram pela importação." action={novo} />
+        // O vazio na moldura da lista (MEL-1073, docs/DESIGN-SYSTEM-VAZIO.md).
+        <Card>
+          <EmptyState icon={<FileText />} title="Nenhum texto ainda" description="Cadastre textos de cada nível para o teste de digitação. Os do 41 Hub entram pela importação." action={novo} />
+        </Card>
       ) : (
         <CascoDaTabela
           contagem={contarItens(visiveis.length, "texto", "textos")}
@@ -91,60 +98,35 @@ export function TextosDaAcademia({ textos }: { textos: TextoNaTela[] }) {
           filtros={<FiltrosDoBanco filtro={filtro} onChange={setFiltro} />}
           acoes={novo}
         >
-          <TabelaNoDesktop padrao>
-            <table className="w-full min-w-[760px]">
-              <thead>
-                <tr className="border-b border-border">
-                  <th scope="col" className="py-2 pr-3 w-24">Nível</th>
-                  <th scope="col" className="py-2 pr-3">Texto</th>
-                  <th scope="col" className="py-2 pr-3 w-24 text-center" title="Quantas vezes o texto saiu nas rodadas (valendo, treino e desafio do dia)">Sorteado</th>
-                  <th scope="col" className="py-2 pr-3 w-24 text-center" title="PPM médio de quem terminou a rodada com este texto">Média</th>
-                  <th scope="col" className="py-2 pr-3 w-16">Ativo</th>
-                  <th scope="col" className="py-2 pr-3 w-12"><span className="sr-only">Editar</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {visiveis.map((t) => (
-                  <tr key={t.id} className={`border-b border-border-soft ${t.ativo ? "" : "text-fg-muted"}`}>
-                    <td className="py-1.5 pr-3 text-ui">{ROTULO_DO_NIVEL[t.nivel]}</td>
-                    <td className="max-w-0 py-1.5 pr-3 text-ui text-fg-secondary" title={detalhe(t)}>
-                      <span className="block truncate">{t.conteudo}</span>
-                    </td>
-                    <td className="py-1.5 pr-3 text-center text-ui tabular-nums">{sorteadoEmTexto(t.sorteado)}</td>
-                    <td className="py-1.5 pr-3 text-center text-ui tabular-nums">{mediaEmTexto(t.mediaPpm)}</td>
-                    <td className="py-1.5 pr-3">{ativo(t)}</td>
-                    <td className="py-1.5 pr-3 text-right">
-                      <IconButton title="Editar texto" onClick={() => setRascunho(doCadastro(t))}>
-                        <Pencil size={14} />
-                      </IconButton>
-                    </td>
-                  </tr>
-                ))}
-                {visiveis.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="py-6 text-center text-ui text-fg-muted">Nenhum texto neste filtro.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </TabelaNoDesktop>
-          <CartoesNoCelular>
-            {visiveis.map((t) => (
-              <Cartao key={t.id}>
-                <div className="flex items-center justify-between gap-2">
-                  <Selo tom={t.ativo ? "sucesso" : "neutro"}>{ROTULO_DO_NIVEL[t.nivel]}</Selo>
-                  {ativo(t)}
-                </div>
-                <p className="mt-1 line-clamp-2 text-ui text-fg-secondary">{t.conteudo}</p>
-                <p className="mt-1 text-helper text-fg-muted tabular-nums">
-                  Sorteado {sorteadoEmTexto(t.sorteado)} · Média {mediaEmTexto(t.mediaPpm)}
-                </p>
-                <Button size="sm" variant="secondary" className="mt-2 min-h-11" onClick={() => setRascunho(doCadastro(t))}>
-                  <Pencil size={14} aria-hidden /> Editar
-                </Button>
-              </Cartao>
-            ))}
-          </CartoesNoCelular>
+          <BancoPorNivel
+            itens={visiveis}
+            nome={{ um: "texto", varios: "textos", feminino: false }}
+            minimo={MINIMO_DE_TEXTOS_POR_NIVEL}
+            cabecalho={
+              <>
+                <th scope="col" className="c41-a-esquerda">Texto</th>
+                <th scope="col" className="w-24" title="Quantas vezes o texto saiu nas rodadas (valendo, treino e desafio do dia)">Sorteado</th>
+                <th scope="col" className="w-24" title="PPM médio de quem terminou a rodada com este texto">Média</th>
+                <th scope="col" className="w-16">Ativo</th>
+              </>
+            }
+            linha={(t) => (
+              <>
+                <td className="c41-a-esquerda max-w-0 text-fg-secondary" title={detalhe(t)}>
+                  <span className="block truncate">{t.conteudo}</span>
+                </td>
+                <td className="tabular-nums">{sorteadoEmTexto(t.sorteado)}</td>
+                <td className="tabular-nums">{mediaEmTexto(t.mediaPpm)}</td>
+                <td>{ativo(t)}</td>
+              </>
+            )}
+            onNovo={(nivel) => setRascunho({ ...NOVO, nivel })}
+            onEditar={(t) => setRascunho(doCadastro(t))}
+            onLigar={(t, ligado) => salvarTextoAction({ ...doCadastro(t), ativo: ligado })}
+            podeExcluir={podeExcluir}
+            excluir={excluirTextoAction}
+            descrever={(t) => (t.conteudo.length > 60 ? `${t.conteudo.slice(0, 60)}…` : t.conteudo)}
+          />
         </CascoDaTabela>
       )}
 

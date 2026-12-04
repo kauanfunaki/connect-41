@@ -8,7 +8,7 @@ import { setorDaTelaDoApoio } from "@/lib/apoio/servidor";
 import { SCRIPT_DO_ESCURO } from "@/lib/apresentacao";
 import { ApresentacaoDoManual } from "@/components/bpoManual/ApresentacaoDoManual";
 
-export const metadata: Metadata = { title: "Apresentação · Connect" };
+export const metadata: Metadata = { title: "Expandido · Connect" };
 
 // O manual no Modo Apresentação (03/12/2026, funcionalidade-1016): as páginas
 // da pasta da página pedida, a partir dela, fora do grupo (app). O acesso é o

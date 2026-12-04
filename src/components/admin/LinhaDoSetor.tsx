@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LayoutGrid, Users } from "lucide-react";
 import { Selo } from "@/components/ui/Selo";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { SimboloDoSetor } from "@/components/shared/SimboloDoSetor";
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 // O neutro do Selo com o número no cinza do texto secundário: é um dado, não uma situação encerrada.
@@ -10,7 +11,11 @@ const COR_DO_NUMERO = "bg-surface-2 text-fg-secondary border-border";
 type Props = {
   href: string;
   nome: string;
-  /** A cor do setor (a bolinha). */
+  /** O código do setor: dá o ícone padrão quando não há um escolhido. */
+  codigo?: string;
+  /** O ícone escolhido no Editar setor (04/12/2026, MEL-1061). */
+  icone?: string | null;
+  /** A cor do setor, a do símbolo. */
   cor: string;
   ativo: boolean;
   /** É o setor aberto à direita. */
@@ -26,7 +31,7 @@ type Props = {
  * no leitor de tela. Antes era a frase "X módulos ligados · X pessoas" em
  * letra miúda e apagada, que cortava nos nomes longos.
  */
-export function LinhaDoSetor({ href, nome, cor, ativo, atual, modulosLigados, pessoas }: Props) {
+export function LinhaDoSetor({ href, nome, codigo = "", icone, cor, ativo, atual, modulosLigados, pessoas }: Props) {
   const fraseDosModulos = plural(modulosLigados, "módulo ligado", "módulos ligados");
   const fraseDasPessoas = plural(pessoas, "pessoa", "pessoas");
   return (
@@ -37,7 +42,8 @@ export function LinhaDoSetor({ href, nome, cor, ativo, atual, modulosLigados, pe
       className={`relative flex items-start gap-2.5 px-4 py-3 transition-colors ${atual ? "bg-brand-subtle" : "hover:bg-surface-hover"}`}
     >
       {atual && <span className="absolute inset-y-2 left-0 w-0.75 rounded-r-full bg-brand" aria-hidden />}
-      <span className="mt-1.5 size-2.5 flex-shrink-0 rounded-full" style={{ background: cor }} aria-hidden />
+      {/* O símbolo do setor no lugar da bolinha (04/12/2026, MEL-1061). */}
+      <SimboloDoSetor setor={{ code: codigo, icon: icone }} cor={cor} tamanho="sm" className="mt-0.5" />
       <span className="min-w-0 flex-1">
         <span className={`block truncate text-fs-3 font-medium ${ativo ? "text-fg" : "text-fg-muted"}`}>{nome}</span>
         <span className="mt-1.5 flex flex-wrap gap-1.5">

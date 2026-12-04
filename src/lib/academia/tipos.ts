@@ -292,6 +292,8 @@ export type QuestaoNaTela = {
   correta: number;
   ativo: boolean;
   doHub: boolean;
+  /** Quando foi cadastrada (a ordem do banco, 04/12/2026). */
+  criadoEm: string;
   /** Quantas rodadas de lógica a serviram (7B). */
   sorteado: number;
 };

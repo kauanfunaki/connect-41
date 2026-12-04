@@ -8,7 +8,9 @@ import type { AiSummaryState } from "@/app/(app)/empresas/[id]/ai-actions";
 import { Aviso } from "@/components/ui/Aviso";
 import { SectorChip } from "@/components/ui/SectorChip";
 import { Selo } from "@/components/ui/Selo";
-import { HANDOFF_PRIORITY_LABEL, HANDOFF_PRIORITY_TOM, HANDOFF_STATUS_LABEL, HANDOFF_STATUS_TOM } from "@/lib/handoffs";
+import { Prioridade } from "@/components/ui/Prioridade";
+import { HANDOFF_STATUS_LABEL, HANDOFF_STATUS_TOM } from "@/lib/handoffs";
+import { NIVEL_DAS_TRANSFERENCIAS } from "@/lib/prioridade";
 // Só os tipos: a regra do resumo fica no servidor.
 import type { ItemDoResumo, SeloDoResumo } from "@/lib/resumoDaEmpresa";
 
@@ -31,7 +33,8 @@ function SeloDoItem({ selo }: { selo: SeloDoResumo }) {
     );
   }
   if (selo.tipo === "prioridade") {
-    return <Selo tom={HANDOFF_PRIORITY_TOM[selo.prioridade]}>Prioridade {HANDOFF_PRIORITY_LABEL[selo.prioridade].toLowerCase()}</Selo>;
+    // A bandeira da escala do Connect, fora do Selo (MEL-1067, 04/12/2026).
+    return <Prioridade nivel={NIVEL_DAS_TRANSFERENCIAS[selo.prioridade]} />;
   }
   return <Selo tom={selo.publicado ? "sucesso" : "atencao"}>{selo.publicado ? "Publicado" : "Rascunho"}</Selo>;
 }
