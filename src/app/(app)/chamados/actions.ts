@@ -8,7 +8,7 @@ import { triarChamado } from "@/lib/chamados/triagem-servidor";
 import { motivoDaFalha } from "@/lib/chamados/falhaDaIa";
 import { salvarCategoria, salvarPoliticas, salvarRegua } from "@/lib/chamados/configuracao";
 import { removerAnexoRascunho } from "@/lib/chamados/anexos";
-import { salvarSetores } from "@/lib/chamados/configuracao";
+import { salvarRegraDoEscritorio, salvarSetores } from "@/lib/chamados/configuracao";
 import { endereco } from "@/lib/enderecoCurto";
 
 async function executar<T>(fn: () => Promise<T>) {
@@ -28,6 +28,8 @@ export async function regua(input: unknown) { return executar(async () => salvar
 export async function categoria(input: unknown) { return executar(async () => salvarCategoria(await contexto(), input)); }
 /** Os setores que administram os chamados (12/11/2026): só o administrador do escritório. */
 export async function setoresQueAdministram(input: unknown) { return executar(async () => salvarSetores(await contexto(), input)); }
+/** Quem abre e quem vê os chamados (04/12/2026, FUN-1071): só o administrador do escritório. */
+export async function acessoDosChamados(input: unknown) { return executar(async () => salvarRegraDoEscritorio(await contexto(), input)); }
 export async function retirarAnexo(draftId: string, id: string, version: number) { return executar(async () => removerAnexoRascunho(await contexto(), draftId, id, version)); }
 /**
  * Abre o chamado na hora, em "Aguardando triagem" (10/11/2026), e agenda a

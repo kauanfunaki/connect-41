@@ -11,6 +11,7 @@ import { json, travarEscritorio } from "./comandos";
 import { A_CLASSIFICAR } from "./catalogo";
 import { daListaPadrao, filhaDaListaPadrao, MAXIMO_DE_MINUTOS } from "./configuracaoDaTela";
 import { reguaSchema } from "./regua";
+import { QUEM_ABRE, QUEM_VE } from "./regraDoEscritorio";
 
 /**
  * Cria ou edita uma categoria. Desde 02/12/2026 (melhoria-964) é a tela
@@ -119,4 +120,19 @@ export async function salvarRegua(c: Contexto, input: unknown) {
   const tenantId = c.ctx.tenantId;
   await getPrisma().helpdeskRegua.upsert({ where: { tenantId }, create: { tenantId, ...lido.data }, update: lido.data });
   await logAudit({ tenantId, userId: c.ctx.userId, action: "helpdesk.regua", entityType: "HelpdeskRegua", entityId: tenantId, metadata: { ...lido.data } });
+}
+
+const regraSchema = z.object({ quemAbre: z.enum(QUEM_ABRE), quemVe: z.enum(QUEM_VE) });
+/**
+ * A regra do escritório (04/12/2026, Ajustes Gerais 2, FUN-1071): quem abre e
+ * quem vê os chamados. Como os setores que administram, é do administrador do
+ * escritório, na aba Acesso.
+ */
+export async function salvarRegraDoEscritorio(c: Contexto, input: unknown) {
+  if (!podeEscolherSetores(c.ctx, c.config)) throw new Error("Só o administrador do escritório define quem abre e quem vê os chamados.");
+  const lido = regraSchema.safeParse(input);
+  if (!lido.success) throw new Error("Escolha quem abre e quem vê.");
+  const tenantId = c.ctx.tenantId;
+  await getPrisma().helpdeskAcesso.upsert({ where: { tenantId }, create: { tenantId, ...lido.data }, update: lido.data });
+  await logAudit({ tenantId, userId: c.ctx.userId, action: "helpdesk.regra", entityType: "HelpdeskAcesso", entityId: tenantId, metadata: { ...lido.data, antes: c.config.regra ?? null } });
 }

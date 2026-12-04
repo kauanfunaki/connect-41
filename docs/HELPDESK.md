@@ -29,6 +29,20 @@ Para desativar, desligue o módulo em Módulos. Telas, ações e downloads ficam
 
 Remover um setor solicitante impede novas aberturas, preservando o acompanhamento dos chamados anteriores. A inclusão como responsável não substitui o vínculo com o setor atendente.
 
+### A regra do escritório: quem abre e quem vê (04/12/2026, FUN-1071)
+
+Uma regra para o escritório inteiro, na aba **Acesso** de Configurar chamados, em cartões de escolha. Só o administrador do escritório muda (`salvarRegraDoEscritorio`, tabela `helpdesk_acessos`); sem linha, vale o de sempre. As regras puras ficam em `src/lib/chamados/regraDoEscritorio.ts`.
+
+- **Quem pode abrir chamado:**
+  - **Todos do escritório** (padrão): o chamado vai direto para a triagem e a fila.
+  - **Só a coordenação:** abre quem coordena algum setor, o administrador e a equipe que atende os chamados. Os outros veem "Neste escritório, quem abre chamado é a coordenação" e pedem ao coordenador.
+  - **Todos, com aprovação da coordenação:** o chamado de quem não coordena o setor de onde sai espera a coordenação desse setor (ou o administrador) aprovar. Só então entra na fila. Se a categoria também pede aprovação, a dela vem depois da do escritório (`HelpdeskApproval.origem`: `ESCRITORIO` e depois `CATEGORIA`). O coordenador que abre pelo próprio setor não passa pela aprovação do escritório. Sem ninguém para aprovar, o chamado segue como sem a regra.
+- **Quem vê os chamados de um setor:**
+  - **Quem abriu e a coordenação** (padrão): cada pessoa vê os que abriu; o coordenador, todos do setor.
+  - **Todo o setor:** quem é do setor vê os chamados que o setor abriu, sem responder neles.
+- A equipe que atende, o administrador e a Diretoria continuam vendo tudo.
+- **A fila só recebe o aprovado:** desde 04/12/2026 o chamado em **Aguardando aprovação** saiu da aba **Em Fila** e aparece em **Aguardando** (era "Aguardando Usuário"), junto do que espera quem pediu.
+
 ## Abertura e revisão por IA
 
 ### Como é desde 16/11/2026
@@ -142,7 +156,7 @@ Desde 02/12/2026 (melhoria-964) a tela `/chamados/configuracoes` é de quem gere
 
 - **Categorias** — tabela agrupada pelo grupo (a categoria-pai; as raízes com filhas são os grupos, e as raízes sem filhas vão em **Sem grupo**) com as colunas Categoria, **O que a IA pergunta** (os rótulos de `formSchema`, até três), Aprovação, **Chamados nos últimos 90 dias** (pela data de abertura) e Situação. Abrir a aba prepara a lista padrão (`prepararCatalogo`), como o primeiro rascunho. **Nova categoria** e o clique na linha abrem o painel lateral: nome, grupo, ativa, perguntas da IA (rótulo, tipo, obrigatória e, no tipo Lista, as opções separadas por ";"), anexos (`requiredAttachments`) e aprovação (nenhuma, coordenação de quem pede ou pessoas específicas). O painel grava por `salvarCategoria` (`src/lib/chamados/configuracao.ts`) e devolve como vieram o modelo da descrição, o modo de aplicá-lo, o checklist, as regras e a ajuda de cada campo e os formatos de cada anexo. A chave de uma pergunta ou anexo que já existe não muda (as respostas dos chamados antigos estão nela); a nova sai do rótulo (`chaveNova`).
 - **Prazos** — uma tabela, uma linha por prioridade, com **Primeira resposta** e **Resolução** em horas úteis (aceita fração, como 1,5) e um **Salvar prazos** que grava as quatro numa transação (`salvarPoliticas`). O banco segue em minutos úteis; sem política gravada, vale o padrão (`SLA_PADRAO`).
-- **Setores** — os setores que administram os chamados e o padrão (veja acima).
+- **Acesso** (era **Setores** até 04/12/2026, MEL-1070) — **Quem atende** (os setores que administram os chamados e o padrão, veja acima) e **Quem abre e quem vê** (a regra do escritório, FUN-1071). O endereço antigo `?aba=setores` abre Acesso.
 
 A categoria criada entra na hora no **Novo chamado** e na triagem: as duas leem as categorias ativas do banco (`categoriasClassificaveis`), e não a lista do código. Regras da gravação: o nome não repete no escritório; uma categoria da lista padrão (`catalogo.ts`) não troca de nome e a filha dela não fica sem grupo, porque `prepararCatalogo` recria pelo nome; o grupo é uma raiz (não "A classificar") e um grupo não entra em outro. **A classificar** aparece na tabela sem edição. Os grupos não se editam pela tela.
 

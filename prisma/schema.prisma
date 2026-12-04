@@ -770,6 +770,21 @@ model HelpdeskRegua {
   @@map("helpdesk_reguas")
 }
 
+/// A regra do escritório para os chamados (04/12/2026, Ajustes Gerais 2,
+/// FUN-1071): quem pode abrir e quem vê os chamados de um setor. Sem linha,
+/// vale o de sempre: todos abrem, sem aprovação, e cada um vê os que abriu
+/// (a coordenação, os do setor). Regra em src/lib/chamados/regraDoEscritorio.ts.
+model HelpdeskAcesso {
+  tenantId  String   @id
+  /// TODOS | COORDENACAO | COM_APROVACAO
+  quemAbre  String   @default("TODOS") @db.VarChar(20)
+  /// QUEM_ABRIU | SETOR
+  quemVe    String   @default("QUEM_ABRIU") @db.VarChar(20)
+  updatedAt DateTime @updatedAt
+
+  @@map("helpdesk_acessos")
+}
+
 model HelpdeskSlaPolicy {
   tenantId String
   priority HelpdeskPriority
@@ -1095,6 +1110,10 @@ model HelpdeskApproval {
   ticketId String
   cycleNumber Int
   status String @default("PENDING") @db.VarChar(20)
+  /// De onde vem a aprovação (04/12/2026, FUN-1071): CATEGORIA (a da categoria)
+  /// ou ESCRITORIO (a regra "todos, com aprovação da coordenação"). A do
+  /// escritório vem antes; aprovada, a da categoria, se houver, vem depois.
+  origem String @default("CATEGORIA") @db.VarChar(20)
   decidedById String?
   note String? @db.Text
   createdAt DateTime @default(now())
