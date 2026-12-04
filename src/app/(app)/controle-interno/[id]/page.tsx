@@ -8,9 +8,9 @@ import {
 } from "@/lib/tech-interno/regras";
 import { CORES_DO_TIPO } from "@/lib/tech-interno/cores";
 import { lerCriterioDeAceite, marcasQueValem } from "@/lib/tech-interno/criterioDeAceite";
-import { avisosDaConferencia, conferenciasDoItem, lerPr, lerUltimaConferencia, rotuloDaConferencia } from "@/lib/tech-interno/conferenciaDaEntrega";
+import { avisosDaConferencia, conferenciasDoItem, lerPr, lerUltimaConferencia, pedidoDaConferencia, rotuloDaConferencia } from "@/lib/tech-interno/conferenciaDaEntrega";
 import { repositorioDoConnect } from "@/lib/tech-interno/conferenciaDaEntregaServidor";
-import { detalheItem, opcoesTech, repositorioDoSistema } from "@/lib/tech-interno/servidor";
+import { detalheItem, opcoesTech, repositorioDoSistema, sistemaParaConferir } from "@/lib/tech-interno/servidor";
 import { FormularioItem, FormularioComentario } from "@/components/tech-interno/FormularioItem";
 import { CriterioDeAceite, type ConferenciaAutomatica, type MarcaDoPonto } from "@/components/tech-interno/CriterioDeAceite";
 import { ConferirEntrega } from "@/components/tech-interno/ConferirEntrega";
@@ -107,9 +107,11 @@ export default async function DetalheTechPage({ params, searchParams }: { params
   const auto = daSecao("auto");
   const ultima = lerUltimaConferencia(item.lastDeliveryCheck);
   const quandoConferiu = ultima ? formatInstantDateTime(new Date(ultima.em)) : null;
-  const doSistema = repositorioDoSistema(item);
-  const automaticas: ConferenciaAutomatica[] = conferenciasDoItem({ ...item, repositorioDoSistema: doSistema }, repositorioDoConnect(), auto.map(m => m.text), ultima).map(chave => {
+  const doSistema = repositorioDoSistema(item), sistemaDoItem = sistemaParaConferir(item);
+  const automaticas: ConferenciaAutomatica[] = conferenciasDoItem({ ...item, repositorioDoSistema: doSistema, sistemaDoItem }, repositorioDoConnect(), auto.map(m => m.text), ultima).map(chave => {
     const marca = auto.find(m => m.text === chave), falta = ultima?.faltas[chave];
+    // Sem repositório ou sem sistema (bug-1042), a linha diz o que falta desde já, sem esperar o Conferir.
+    if (chave === "repositorio" || chave === "sistema") return { chave, rotulo: rotuloDaConferencia(chave), marca: null, falta: pedidoDaConferencia(chave, sistemaDoItem.nome) };
     return { chave, rotulo: rotuloDaConferencia(chave, doSistema), marca: marca ? naTela(marca) : null, falta: falta ? `Na conferência de ${quandoConferiu}: ${falta}.` : null };
   });
   const avisosDoConferir = avisosDaConferencia(item, repositorioDoConnect(), ultima);
