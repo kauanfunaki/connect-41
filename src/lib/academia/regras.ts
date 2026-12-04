@@ -8,7 +8,7 @@
 
 import type { AuthContext } from "@/lib/auth/context";
 import { setorDeOrigem } from "@/lib/auth/setorDeOrigem";
-import { canManageSector } from "@/lib/auth/papeis";
+import { canManageSector, isFullWrite } from "@/lib/auth/papeis";
 import { MESES, hojeIso } from "@/lib/datas/calendario";
 
 /** O código do módulo no catálogo (`module-catalog.ts`). */
@@ -83,6 +83,26 @@ type Quem = Pick<AuthContext, "role" | "sectors" | "subscriptionReadOnly">;
  */
 export function podeAdministrarAcademia(ctx: Quem): boolean {
   return canManageSector(ctx, SETOR_DA_ACADEMIA);
+}
+
+/**
+ * Quem exclui texto e questão (04/12/2026, MEL-1073): só o Administrador e o
+ * Super Admin — a regra de 13/10/2026 ("coordenador e gestor não excluem
+ * nada"). A coordenação da Tech administra, mas só desliga.
+ */
+export function podeExcluirDoBanco(ctx: Pick<AuthContext, "role">): boolean {
+  return isFullWrite(ctx.role);
+}
+
+/**
+ * A ordem do banco na administração (04/12/2026, MEL-1073): pela dificuldade
+ * (Fácil, Médio, Difícil, na ordem de `NIVEIS`, e não na alfabética, que poria
+ * o Difícil primeiro); dentro do nível, os ativos primeiro e o mais novo no alto.
+ */
+export function ordemDoBanco<T extends { nivel: Nivel; ativo: boolean; criadoEm: string }>(itens: readonly T[]): T[] {
+  return [...itens].sort(
+    (a, b) => NIVEIS.indexOf(a.nivel) - NIVEIS.indexOf(b.nivel) || Number(b.ativo) - Number(a.ativo) || b.criadoEm.localeCompare(a.criadoEm),
+  );
 }
 
 /**

@@ -1,4 +1,5 @@
 import { Users } from "lucide-react";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
 import { ROTULO_DO_TESTE, mesPorExtensoLongo } from "@/lib/academia/regras";
@@ -27,7 +28,9 @@ export function PlacarPorSetor({ placar }: { placar: PlacarNaTela }) {
         </h2>
       </div>
       {linhas.length === 0 ? (
-        <EmptyState icon={<Users />} title="Nenhum setor no placar ainda" description={`Um setor entra quando ${MINIMO_DE_PESSOAS_NO_PLACAR} pessoas dele fazem o teste valendo no mês.`} />
+        <Card>
+          <EmptyState icon={<Users />} title="Nenhum setor no placar ainda" description={`Um setor entra quando ${MINIMO_DE_PESSOAS_NO_PLACAR} pessoas dele fazem o teste valendo no mês.`} />
+        </Card>
       ) : (
         <ol className="flex flex-col gap-0.5 rounded-lg border border-border bg-surface p-2" aria-label={`Placar por setor em ${ROTULO_DO_TESTE[teste]}`}>
           {linhas.map((l) => (
