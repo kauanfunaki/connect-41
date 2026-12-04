@@ -10,6 +10,8 @@ import { podeConfigurar } from "@/lib/atendimento/acesso";
 import { desfechosDoEscritorio, lerConfiguracao, setoresQueAtendem } from "@/lib/atendimento/dados";
 import { conexoesDoEscritorio } from "@/lib/atendimento/transporte";
 import { integracaoDoCatalogo } from "@/lib/integracoes/catalogo";
+import { saudeDosNumerosDoEscritorio } from "@/lib/whatsapp/custos-dados";
+import { situacaoDoNumero } from "@/components/admin/whatsapp/pecas";
 import { getPrisma } from "@/lib/prisma";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { diasDoHorario, lerQuemVeTudo } from "@/lib/atendimento/regras";
@@ -26,10 +28,13 @@ export default async function ConfiguracoesDoAtendimentoPage({ searchParams }: {
   const c = await contextoDaTela();
   if (!c || !podeConfigurar(c.ctx, c.cfg)) notFound();
   const tenantId = c.ctx.tenantId;
-  const [config, maps, conexoes, desfechos, mensagens, modelos, pessoas] = await Promise.all([
+  const [config, maps, conexoes, saudes, desfechos, mensagens, modelos, pessoas] = await Promise.all([
     lerConfiguracao(tenantId),
     getSectorMaps(tenantId),
     conexoesDoEscritorio(tenantId),
+    // A situação do número, como na tela de WhatsApp (bug-1025): consulta o
+    // provedor na hora, então só na aba Geral, que é a que mostra o número.
+    aba === "geral" ? saudeDosNumerosDoEscritorio(tenantId, new Date()) : Promise.resolve(new Map()),
     desfechosDoEscritorio(tenantId, true),
     getPrisma().atendimentoMensagemPadrao.findMany({ where: { tenantId }, orderBy: [{ titulo: "asc" }] }),
     getPrisma().atendimentoModelo.findMany({ where: { tenantId }, orderBy: [{ rotulo: "asc" }] }),
@@ -62,12 +67,21 @@ export default async function ConfiguracoesDoAtendimentoPage({ searchParams }: {
         key={aba}
         aba={aba}
         triagem={sectorLabel(maps.labels, c.cfg.triagem)}
-        conexoes={conexoes.map((x) => ({
-          id: x.id,
-          rotulo: x.label ?? integracaoDoCatalogo(x.integrationCode)?.label ?? x.integrationCode,
-          ligada: x.enabled,
-          erro: x.lastError,
-        }))}
+        conexoes={conexoes.map((x) => {
+          const s = saudes.get(x.id);
+          const situacao = s ? situacaoDoNumero({ conectada: true, ligada: x.enabled, faltando: s.faltando, saude: s.saude }) : null;
+          return {
+            id: x.id,
+            rotulo: x.label ?? integracaoDoCatalogo(x.integrationCode)?.label ?? x.integrationCode,
+            ligada: x.enabled,
+            erro: x.lastError,
+            situacao: situacao && {
+              ...situacao,
+              // O porquê, só quando há o que fazer; "Conectado" não precisa de frase.
+              motivo: x.enabled && s && s.saude.nivel !== "ok" ? (s.saude.motivos[0] ?? null) : null,
+            },
+          };
+        })}
         config={{
           integrationId: config.integrationId,
           diasDaSemana: diasDoHorario(config.diasDaSemana),
