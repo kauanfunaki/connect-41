@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import Script from "next/script";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -49,6 +49,9 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const cookieStore = await cookies();
+  // O nonce da CSP desta requisição, que o proxy gera (04/12/2026, src/lib/seguranca/csp.ts):
+  // sem ele, o script do tema é barrado — a política não aceita script inline.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   // "system" renderiza claro e o SCRIPT_DO_TEMA troca antes da pintura — o
   // servidor não sabe o tema do aparelho. O mesmo vale para o portal sem
   // cookie, que segue o aparelho desde 08/10/2026 (ver lib/theme.ts). Por isso
@@ -64,7 +67,7 @@ export default async function RootLayout({
       className={`${plexSans.variable} ${plexMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-canvas text-fg font-sans">
-        <Script id="theme-init" strategy="beforeInteractive">
+        <Script id="theme-init" strategy="beforeInteractive" nonce={nonce}>
           {SCRIPT_DO_TEMA}
         </Script>
         {children}

@@ -188,3 +188,33 @@ describe("o link público de pedido (09/11/2026)", () => {
     expect(new URL(res.headers.get("location")!).pathname).toBe("/api/auth/renovar");
   });
 });
+
+describe("CSP com nonce nas telas (04/12/2026)", () => {
+  it("a tela recebe a política com nonce, sem 'unsafe-inline' nos scripts, e o nonce segue para o render", async () => {
+    const res = await abrir("/home", COMUM);
+    const csp = res.headers.get("content-security-policy") ?? "";
+    const nonce = res.headers.get("x-middleware-request-x-nonce");
+    expect(nonce).toBeTruthy();
+    expect(csp).toContain(`'nonce-${nonce}'`);
+    expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
+    // O Next lê o nonce do cabeçalho do pedido: a mesma política vai adiante.
+    expect(res.headers.get("x-middleware-request-content-security-policy")).toBe(csp);
+  });
+
+  it("cada requisição tem o seu nonce", async () => {
+    const a = (await abrir("/home", COMUM)).headers.get("x-middleware-request-x-nonce");
+    const b = (await abrir("/home", COMUM)).headers.get("x-middleware-request-x-nonce");
+    expect(a).not.toBe(b);
+  });
+
+  it("o redirecionamento para o login também leva a política", async () => {
+    const res = await proxy(new NextRequest("http://localhost/home"));
+    expect(res.headers.get("content-security-policy")).toContain("'strict-dynamic'");
+  });
+
+  it("rota de API não recebe a política das telas (a dela é fixa, no next.config)", async () => {
+    const res = await abrir("/api/qualquer", COMUM);
+    expect(res.headers.get("content-security-policy")).toBeNull();
+    expect(res.headers.get("x-middleware-request-x-nonce")).toBeNull();
+  });
+});

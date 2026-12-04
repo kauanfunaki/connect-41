@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { isModuleEnabled } from "@/lib/modules";
@@ -39,7 +40,8 @@ export default async function ApresentarManualPage({ searchParams }: { searchPar
 
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: SCRIPT_DO_ESCURO }} />
+      {/* Com o nonce da CSP desta requisição (04/12/2026): script inline sem ele é barrado. */}
+      <script nonce={(await headers()).get("x-nonce") ?? undefined} dangerouslySetInnerHTML={{ __html: SCRIPT_DO_ESCURO }} />
       <ApresentacaoDoManual documento={documento.title} setorRotulo={apoio.rotulo} paginas={documento.pages} paginaInicial={pedido.pagina} setorNoEndereco={setorNoEndereco} />
     </>
   );
