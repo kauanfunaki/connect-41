@@ -17,9 +17,9 @@ import { getPrisma } from "@/lib/prisma";
 import { contarNaoLidasVisiveis, tiposOcultos } from "@/lib/notificacoes/consultas";
 import { getSectorsWithEnabledModules, getTenantModuleStates } from "@/lib/modules";
 import { sequenciaDaPessoa } from "@/lib/academia/servidor";
-import { getModuleRoute, MODULOS_DE_TODA_A_EQUIPE, MODULOS_DO_APOIO, MODULOS_FORA_DO_MENU, chamadosNoMenuDoSetor } from "@/lib/module-catalog";
-import { semTelasDoGeralOcultas } from "@/lib/menuGeral";
-import { telasDoGeralDaPessoa } from "@/lib/menuGeralDb";
+import { getModuleRoute, MODULOS_DE_TODA_A_EQUIPE, MODULOS_DO_APOIO, MODULOS_FORA_DO_MENU } from "@/lib/module-catalog";
+import { TELAS_DO_GERAL, desceAoSetorPorPadrao, lerPreferenciasDoMenuGeral, semTelasDoGeralOcultas, telasNoSetor } from "@/lib/menuGeral";
+import { lerOcultasDoGeral, telasDoGeralDaPessoa } from "@/lib/menuGeralDb";
 import { trocasDoSetor } from "@/lib/setores/regrasDoSetor";
 import { lerTrocasDoSetor } from "@/lib/setores/regrasDoSetorDb";
 import { baseDomain, hostSuffix, setoresDoSeletor } from "@/lib/auth/activeSector";
@@ -265,12 +265,33 @@ export default async function AppLayout({
     telasDoGeral,
   );
   const arquivosLigados = moduleStates.some((m) => m.code === "arquivos" && m.enabled);
-  // No setor que atende os chamados (a Tech), eles saem do Geral e entram no
-  // menu do setor (26/10/2026, ver `chamadosNoMenuDoSetor`).
-  const chamadosNoSetor = chamadosLigados && chamadosNoMenuDoSetor(activeSector?.code ?? null, helpdeskConfig.sectorCodes);
+  // As telas do Geral que descem para o bloco do setor escolhido (04/12/2026,
+  // MEL-1062): o que o setor pôs "no setor" em Setores e módulos, e as que
+  // descem por padrão — os Chamados no setor que os atende (a Tech, 26/10/2026)
+  // e o Atendimento no da triagem (a Controladoria). O administrador pode
+  // trazê-las de volta ao Geral. Só as que a pessoa vê no Geral: escondida
+  // continua escondida.
+  const preferenciasDoGeral = activeSector ? (await lerOcultasDoGeral(tenantId)).preferenciasPorSetor[activeSector.code] : undefined;
+  const telasNoSetorAtivo = activeSector
+    ? telasNoSetor(preferenciasDoGeral ?? lerPreferenciasDoMenuGeral(null), (t) =>
+        desceAoSetorPorPadrao(t, activeSector.code, {
+          chamados: helpdeskConfig.sectorCodes,
+          atendimento: moduleStates.find((m) => m.code === "atendimento")?.sectorCodes ?? [],
+        }),
+      ).filter((t) =>
+        telasDoGeral.includes(t),
+      )
+    : [];
+  const chamadosNoSetor = chamadosLigados && telasNoSetorAtivo.includes("chamados");
+  const geralNoSetor = new Set(
+    telasNoSetorAtivo.flatMap((t) => {
+      const modulo = TELAS_DO_GERAL.find((d) => d.chave === t)?.modulo;
+      return modulo && (modulo !== "helpdesk" || chamadosNoSetor) ? [modulo] : [];
+    }),
+  );
   // As telas do setor, pela mesma regra da tela "Organizar menu" (`telasDoMenuDoSetor`),
   // e a ordem que o super admin escolheu para ele (05/11/2026).
-  const activeSectorModules = activeSector ? telasDoMenuDoSetor(moduleStates, activeSector.code, { chamadosNoSetor, solicitacoesLigadas, semMenu }) : [];
+  const activeSectorModules = activeSector ? telasDoMenuDoSetor(moduleStates, activeSector.code, { chamadosNoSetor, solicitacoesLigadas, semMenu, geralNoSetor }) : [];
   // As regras do setor (04/12/2026, MEL-1063): a tela do Geral que abre uma do
   // setor no lugar — o Quadro de tarefas que é o Controle interno na Tech, o
   // Atendimento que é o WhatsApp no Recrutamento. Só com o módulo do setor no
@@ -338,6 +359,7 @@ export default async function AppLayout({
         academiaSequencia={academiaSequencia}
         ordemDoMenu={ordemDoMenu}
         telasDoGeral={telasDoGeral}
+        telasNoSetor={telasNoSetorAtivo}
         trocasDoGeral={trocasDoGeral}
         profileName={me?.name ?? "Usuário"}
         profileRoleLabel={ROLE_LABELS[role as keyof typeof ROLE_LABELS] ?? role}

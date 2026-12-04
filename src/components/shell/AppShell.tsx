@@ -192,6 +192,12 @@ type Props = {
    * (`MODULO_NO_LUGAR_DOS_QUADROS`).
    */
   trocasDoGeral?: readonly { tela: "espacos" | "atendimento"; code: string; label: string; href: string }[];
+  /**
+   * As telas do Geral que desceram para o bloco do setor escolhido (04/12/2026,
+   * MEL-1062): saem do Geral e aparecem no bloco do setor. As de módulo chegam
+   * em `activeSectorModules`; a Agenda, que não é módulo, entra no fim do bloco.
+   */
+  telasNoSetor?: readonly TelaDoGeral[];
   profileName: string;
   profileRoleLabel: string;
   profilePhotoUrl: string | null;
@@ -241,6 +247,7 @@ export function AppShell({
   ordemDoMenu,
   telasDoGeral = TODAS_AS_TELAS_DO_GERAL,
   trocasDoGeral: trocasRecebidas,
+  telasNoSetor = [],
   profileName,
   profileRoleLabel,
   profilePhotoUrl,
@@ -345,7 +352,8 @@ export function AppShell({
 
   // O Geral por setor (14/10/2026): o que o setor escondeu não entra. Início e
   // Meu dia ficam fora desta conta — aparecem sempre.
-  const noGeral = (tela: TelaDoGeral) => telasDoGeral.includes(tela);
+  // A que desceu para o bloco do setor sai daqui (04/12/2026, MEL-1062).
+  const noGeral = (tela: TelaDoGeral) => telasDoGeral.includes(tela) && !(activeSector && telasNoSetor.includes(tela));
   /** Uma tela de um grupo do Geral (Apoio, Cadastros, Atendimento). `contador`: o que espera a pessoa nela. */
   type ItemDoGrupo = { chave: string; label: string; href: string; icon: React.ReactNode; area: string; ativo?: boolean; contador?: number };
   // Cadastros é um grupo do Geral como o Apoio (10/11/2026, pedido do Kauan):
@@ -804,7 +812,7 @@ export function AppShell({
                       ...subs.map((s) => ({ chave: `sub:${s.label}`, label: s.label, href: s.href, icon: s.icon, ativa: s.ativa })),
                     ], (f) => f.chave, ordemDoMenu?.dentro?.[e.tela.code] ?? []).filter((f) => !(ordemDoMenu?.ocultasDentro?.[e.tela.code] ?? []).includes(f.chave));
                     const href = e.tela.code === "contabil_sped" ? linkDoContabil : e.tela.href;
-                    const mae: Mae = { label: e.tela.label, href, icon: <ModuleIcon code={e.tela.code} />, area: areaDe(e.tela.code), ativo: ativaSemFilha(e.tela.code, subs), exact: e.tela.href === "/sped-fiscal/motor", semLink: e.tela.code === "tech_ops_center", contador: e.tela.code === "helpdesk" ? novosChamados : undefined };
+                    const mae: Mae = { label: e.tela.label, href, icon: <ModuleIcon code={e.tela.code} />, area: areaDe(e.tela.code), ativo: ativaSemFilha(e.tela.code, subs), exact: e.tela.href === "/sped-fiscal/motor", semLink: e.tela.code === "tech_ops_center", contador: e.tela.code === "helpdesk" ? novosChamados : e.tela.code === "atendimento" ? novosAtendimentos : e.tela.code === "portal_solicitacoes" ? novasSolicitacoes : undefined };
                     return { mae, filhas };
                   };
                   const entrada = (e: EntradaDoMenu<SectorModule>) => {
@@ -859,7 +867,12 @@ export function AppShell({
                         verTudo={{ href: hrefDoGrupo, rotulo: "Ver as telas do grupo" }}
                       />
                     );
-                  })}</>;
+                  })}
+                  {/* A Agenda no bloco do setor (04/12/2026, MEL-1062): não é módulo,
+                      então não passa pelo organizador; fica no fim do bloco. */}
+                  {telasNoSetor.includes("agenda") && telasDoGeral.includes("agenda") && (
+                    <NavItem href="/agenda" icon={<CalendarDays size={16} />} label="Agenda" area="marca" />
+                  )}</>;
                 })()}
               </>
             ) : (

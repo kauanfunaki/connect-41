@@ -4,6 +4,12 @@ import {
   TELAS_OCULTAS_POR_PADRAO,
   TODAS_AS_TELAS_DO_GERAL,
   alternarTelaOculta,
+  definirLugarDaTela,
+  desceAoSetorPorPadrao,
+  gravarPreferenciasDoMenuGeral,
+  lerPreferenciasDoMenuGeral,
+  lugarDaTela,
+  telasNoSetor,
   gravarTelasOcultas,
   lerTelasOcultas,
   podeConfigurarMenuGeral,
@@ -200,5 +206,70 @@ describe("tutorial da equipe × telas escondidas", () => {
     const itens = itensDoGestor({ telasDoGeral: sem("transferencias") });
     expect(falaDeTransferencias(itens)).toBe(false);
     expect(itens.length).toBeGreaterThan(0);
+  });
+});
+
+// ─── Onde a tela aparece: Geral, o setor ou Fora (04/12/2026, MEL-1062) ──────
+
+describe("lugarDaTela", () => {
+  const vazio = lerPreferenciasDoMenuGeral(null);
+
+  it("sem escolha: tudo no Geral, a Agenda fora e os Chamados no setor que os atende", () => {
+    expect(lugarDaTela("atendimento", vazio)).toBe("geral");
+    expect(lugarDaTela("agenda", vazio)).toBe("fora");
+    expect(lugarDaTela("chamados", vazio, true)).toBe("setor");
+    expect(lugarDaTela("chamados", vazio, false)).toBe("geral");
+  });
+
+  it("o Atendimento e a Agenda descem para a Controladoria", () => {
+    let p = definirLugarDaTela(vazio, "atendimento", "setor");
+    p = definirLugarDaTela(p, "agenda", "setor");
+    expect(lugarDaTela("atendimento", p)).toBe("setor");
+    expect(lugarDaTela("agenda", p)).toBe("setor");
+    expect(telasNoSetor(p)).toEqual(["atendimento", "agenda"]);
+    // Gravado e lido de volta, dá o mesmo.
+    const lido = lerPreferenciasDoMenuGeral(gravarPreferenciasDoMenuGeral(p.ocultas, p.visiveis, p));
+    expect(telasNoSetor(lido)).toEqual(["atendimento", "agenda"]);
+  });
+
+  it("na Tech, os Chamados podem voltar ao Geral ou sair do menu", () => {
+    const geral = definirLugarDaTela(vazio, "chamados", "geral", true);
+    expect(geral.noGeral).toEqual(["chamados"]);
+    expect(lugarDaTela("chamados", geral, true)).toBe("geral");
+    const fora = definirLugarDaTela(geral, "chamados", "fora", true);
+    expect(lugarDaTela("chamados", fora, true)).toBe("fora");
+    expect(fora.noGeral).toEqual([]);
+    // De volta ao setor, o padrão: nada a gravar.
+    const setor = definirLugarDaTela(fora, "chamados", "setor", true);
+    expect(setor).toMatchObject({ ocultas: [], noSetor: [], noGeral: [] });
+  });
+
+  it("Cadastros, Transferências e Quadro de tarefas não descem", () => {
+    for (const tela of ["cadastros", "transferencias", "espacos"] as const) {
+      const p = definirLugarDaTela(vazio, tela, "setor");
+      expect(lugarDaTela(tela, p)).toBe("geral");
+      expect(p.noSetor).toEqual([]);
+    }
+  });
+
+  it("guardado antigo (só as escondidas, em lista) continua valendo", () => {
+    const p = lerPreferenciasDoMenuGeral(JSON.stringify(["solicitacoes"]));
+    expect(lugarDaTela("solicitacoes", p)).toBe("fora");
+    expect(p.noSetor).toEqual([]);
+  });
+
+  it("sem lugar escolhido, a gravação é a mesma de antes", () => {
+    expect(gravarPreferenciasDoMenuGeral(["solicitacoes"], [])).toBe('["solicitacoes"]');
+    expect(gravarPreferenciasDoMenuGeral([], ["agenda"], { noSetor: [], noGeral: [] })).toBe('{"ocultas":[],"visiveis":["agenda"]}');
+  });
+});
+
+describe("desceAoSetorPorPadrao", () => {
+  const donos = { chamados: ["tech"], atendimento: ["controladoria"] };
+  it("os Chamados na Tech e o Atendimento na Controladoria; o resto não", () => {
+    expect(desceAoSetorPorPadrao("chamados", "tech", donos)).toBe(true);
+    expect(desceAoSetorPorPadrao("atendimento", "controladoria", donos)).toBe(true);
+    expect(desceAoSetorPorPadrao("atendimento", "tech", donos)).toBe(false);
+    expect(desceAoSetorPorPadrao("agenda", "controladoria", donos)).toBe(false);
   });
 });
