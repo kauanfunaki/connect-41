@@ -1,7 +1,7 @@
 # Connect 41 — imagem de produção (Next.js standalone) para EasyPanel
 # syntax=docker/dockerfile:1
 
-FROM node:22-slim AS base
+FROM node:26-slim AS base
 # openssl é exigido pelo Prisma (engine) em runtime e build.
 # O upgrade traz as correções de segurança do Debian que a imagem node:22-slim
 # ainda não incorporou (pam, zlib, zstd no Trivy de 04/12/2026, MEL-1032).
