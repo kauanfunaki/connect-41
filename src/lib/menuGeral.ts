@@ -159,17 +159,35 @@ export function lerTelasOcultas(bruto: string | null | undefined): TelaDoGeral[]
   return lerPreferenciasDoMenuGeral(bruto).ocultas;
 }
 
+/**
+ * O que o setor escolheu para o Geral. `noSetor` e `noGeral` (04/12/2026,
+ * MEL-1062) dizem onde a tela aparece — ver `lugarDaTela`.
+ */
+export type PreferenciasDoMenuGeral = {
+  ocultas: TelaDoGeral[];
+  visiveis: TelaDoGeral[];
+  /** Telas que descem do Geral para o bloco do setor quando ele está escolhido. */
+  noSetor: TelaDoGeral[];
+  /** Telas que ficam no Geral mesmo descendo por padrão (os Chamados no setor que os atende). */
+  noGeral: TelaDoGeral[];
+};
+
+const SEM_PREFERENCIAS: PreferenciasDoMenuGeral = { ocultas: [], visiveis: [], noSetor: [], noGeral: [] };
+
 /** Mantém a leitura dos arrays antigos e aceita escolhas explícitas do padrão oculto. */
-export function lerPreferenciasDoMenuGeral(bruto: string | null | undefined): { ocultas: TelaDoGeral[]; visiveis: TelaDoGeral[] } {
-  if (!bruto) return { ocultas: [], visiveis: [] };
+export function lerPreferenciasDoMenuGeral(bruto: string | null | undefined): PreferenciasDoMenuGeral {
+  if (!bruto) return { ...SEM_PREFERENCIAS };
   let lido: unknown;
-  try { lido = JSON.parse(bruto); } catch { return { ocultas: [], visiveis: [] }; }
-  if (Array.isArray(lido)) return { ocultas: limpar(lido), visiveis: [] };
-  if (!lido || typeof lido !== "object") return { ocultas: [], visiveis: [] };
-  const estado = lido as { ocultas?: unknown; visiveis?: unknown };
+  try { lido = JSON.parse(bruto); } catch { return { ...SEM_PREFERENCIAS }; }
+  if (Array.isArray(lido)) return { ...SEM_PREFERENCIAS, ocultas: limpar(lido) };
+  if (!lido || typeof lido !== "object") return { ...SEM_PREFERENCIAS };
+  const estado = lido as { ocultas?: unknown; visiveis?: unknown; noSetor?: unknown; noGeral?: unknown };
+  const lista = (x: unknown) => (Array.isArray(x) ? limpar(x) : []);
   return {
-    ocultas: Array.isArray(estado.ocultas) ? limpar(estado.ocultas) : [],
-    visiveis: Array.isArray(estado.visiveis) ? limpar(estado.visiveis) : [],
+    ocultas: lista(estado.ocultas),
+    visiveis: lista(estado.visiveis),
+    noSetor: lista(estado.noSetor).filter((t) => TELAS_QUE_DESCEM_AO_SETOR.includes(t)),
+    noGeral: lista(estado.noGeral).filter((t) => TELAS_QUE_DESCEM_AO_SETOR.includes(t)),
   };
 }
 
@@ -178,9 +196,18 @@ export function gravarTelasOcultas(chaves: readonly unknown[]): string {
   return JSON.stringify(limpar(chaves));
 }
 
-export function gravarPreferenciasDoMenuGeral(ocultas: readonly unknown[], visiveis: readonly unknown[]): string {
+export function gravarPreferenciasDoMenuGeral(
+  ocultas: readonly unknown[],
+  visiveis: readonly unknown[],
+  lugares: { noSetor?: readonly unknown[]; noGeral?: readonly unknown[] } = {},
+): string {
   const esconder = limpar(ocultas);
   const mostrar = limpar(visiveis).filter((t) => TELAS_OCULTAS_POR_PADRAO.includes(t));
+  const descer = limpar(lugares.noSetor ?? []).filter((t) => TELAS_QUE_DESCEM_AO_SETOR.includes(t));
+  const ficar = limpar(lugares.noGeral ?? []).filter((t) => TELAS_QUE_DESCEM_AO_SETOR.includes(t));
+  if (descer.length || ficar.length) {
+    return JSON.stringify({ ocultas: esconder, visiveis: mostrar, ...(descer.length ? { noSetor: descer } : {}), ...(ficar.length ? { noGeral: ficar } : {}) });
+  }
   return mostrar.length ? JSON.stringify({ ocultas: esconder, visiveis: mostrar }) : JSON.stringify(esconder);
 }
 
@@ -267,4 +294,87 @@ export function semTelasDoGeralOcultas<T extends { code: string }>(telas: readon
     const tela = telaDoGeralDoModulo(t.code);
     return tela === null || aparece.has(tela);
   });
+}
+
+// ─── Onde a tela do Geral aparece (04/12/2026, MEL-1062) ──────────────────────
+//
+// Escolha A do ponto 22 do "Ajustes Gerais (2)": em Setores e módulos, cada tela
+// do Geral tem um seletor de três posições — Geral, o próprio setor ou Fora.
+// "No setor" tira a tela do Geral e a põe no bloco do setor quando ele está
+// escolhido no alto da tela, como os Chamados já faziam na Tech (a regra de
+// `chamadosNoMenuDoSetor`, que vira o padrão daqui). Em "Todos os setores" não
+// há bloco de setor: a tela volta ao Geral. Pedido do Kauan: o Atendimento desce
+// para a Controladoria, e a Agenda pode aparecer lá.
+//
+// Como o resto deste arquivo, é lugar no menu, não permissão.
+
+export type LugarDaTela = "geral" | "setor" | "fora";
+
+/**
+ * As telas que podem descer ao setor: as que são uma tela só, com endereço
+ * próprio. Cadastros é um grupo, Transferências não é módulo de setor, e o
+ * Quadro de tarefas já é do setor ("Só no setor").
+ */
+export const TELAS_QUE_DESCEM_AO_SETOR: readonly TelaDoGeral[] = ["chamados", "solicitacoes", "atendimento", "arquivos", "agenda"];
+
+/**
+ * Onde a tela aparece para o setor. `padraoNoSetor`: a tela desce por padrão
+ * neste setor — hoje só os Chamados, no setor que os atende.
+ */
+export function lugarDaTela(tela: TelaDoGeral, preferencias: PreferenciasDoMenuGeral, padraoNoSetor = false): LugarDaTela {
+  const ocultas = new Set<TelaDoGeral>(TELAS_OCULTAS_POR_PADRAO);
+  for (const t of preferencias.ocultas) ocultas.add(t);
+  for (const t of preferencias.visiveis) ocultas.delete(t);
+  if (ocultas.has(tela)) return "fora";
+  if (!TELAS_QUE_DESCEM_AO_SETOR.includes(tela)) return "geral";
+  if (preferencias.noSetor.includes(tela)) return "setor";
+  if (padraoNoSetor && !preferencias.noGeral.includes(tela)) return "setor";
+  return "geral";
+}
+
+/** As preferências depois de pôr a tela num lugar. Só grava o que difere do padrão. */
+export function definirLugarDaTela(
+  preferencias: PreferenciasDoMenuGeral,
+  tela: TelaDoGeral,
+  lugar: LugarDaTela,
+  padraoNoSetor = false,
+): PreferenciasDoMenuGeral {
+  const visibilidade = alternarPreferenciaDoMenuGeral(preferencias, tela, lugar !== "fora");
+  const noSetor = new Set(preferencias.noSetor);
+  const noGeral = new Set(preferencias.noGeral);
+  noSetor.delete(tela);
+  noGeral.delete(tela);
+  if (TELAS_QUE_DESCEM_AO_SETOR.includes(tela)) {
+    if (lugar === "setor" && !padraoNoSetor) noSetor.add(tela);
+    if (lugar === "geral" && padraoNoSetor) noGeral.add(tela);
+  }
+  return {
+    ...visibilidade,
+    noSetor: TODAS_AS_TELAS_DO_GERAL.filter((t) => noSetor.has(t)),
+    noGeral: TODAS_AS_TELAS_DO_GERAL.filter((t) => noGeral.has(t)),
+  };
+}
+
+/**
+ * As telas do Geral que descem para o bloco do setor escolhido, na ordem do
+ * menu. `padraoNoSetor` diz, por tela, se ela desce por padrão neste setor.
+ */
+export function telasNoSetor(preferencias: PreferenciasDoMenuGeral, padraoNoSetor: (tela: TelaDoGeral) => boolean = () => false): TelaDoGeral[] {
+  return TELAS_QUE_DESCEM_AO_SETOR.filter((t) => lugarDaTela(t, preferencias, padraoNoSetor(t)) === "setor");
+}
+
+/**
+ * As telas que descem sozinhas, sem escolha gravada: os Chamados nos setores
+ * que os atendem (a Tech, 26/10/2026) e o Atendimento no setor da triagem (a
+ * Controladoria, 04/12/2026 — pedido do Kauan, MEL-1062). O administrador pode
+ * trazer qualquer uma de volta ao Geral em Setores e módulos.
+ */
+export function desceAoSetorPorPadrao(
+  tela: TelaDoGeral,
+  setor: string,
+  setoresDono: { chamados: readonly string[]; atendimento: readonly string[] },
+): boolean {
+  if (tela === "chamados") return setoresDono.chamados.includes(setor);
+  if (tela === "atendimento") return setoresDono.atendimento.includes(setor);
+  return false;
 }
