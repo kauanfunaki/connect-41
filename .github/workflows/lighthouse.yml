@@ -25,7 +25,9 @@ concurrency:
 
 jobs:
   telas-publicas:
-    runs-on: ubuntu-latest
+    # Fixo, não ubuntu-latest: o Playwright 1.56 não roda no 26.04, e a mesma
+    # versão do sistema mantém fonte e sombra iguais de uma execução para outra.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       # Os mesmos valores descartáveis do ci.yml. Não há banco: a DATABASE_URL
