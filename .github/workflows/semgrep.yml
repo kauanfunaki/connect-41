@@ -1,0 +1,58 @@
+name: Semgrep
+
+# Análise de segurança do código com as regras públicas do Semgrep
+# (MEL-1029, 04/12/2026). Roda sem conta no Semgrep e sem enviar o código:
+# baixa as regras, analisa no runner e manda o resultado (SARIF) para
+# Security › Code scanning. Achado não barra o PR nesta etapa.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Segunda-feira, 06:41 UTC: pega regra nova mesmo sem PR.
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: semgrep-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analisar:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    env:
+      SEMGREP_VERSION: "1.188.0"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Instalar o Semgrep
+        run: pipx install "semgrep==${SEMGREP_VERSION}"
+      - name: Analisar
+        # Sem --error: o achado vai para o SARIF e o passo termina verde.
+        # Erro do próprio Semgrep (regra que não baixa, arquivo que não lê) derruba o passo.
+        run: >
+          semgrep scan
+          --config p/typescript
+          --config p/javascript
+          --config p/react
+          --config p/nextjs
+          --config p/nodejsscan
+          --config p/secrets
+          --metrics off
+          --sarif --output semgrep.sarif
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        if: always() && hashFiles('semgrep.sarif') != ''
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
