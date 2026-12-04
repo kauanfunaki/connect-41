@@ -94,7 +94,7 @@ export function ProdutosDeEntrada({ produtos, documentos, pode, competencia, cha
           <Checkbox key="s" aria-label={`Marcar ${p.descricao}`} disabled={!pode} checked={marcados.includes(p.chave)} onChange={e => setMarcados(s => e.target.checked ? [...s, p.chave] : s.filter(k => k !== p.chave))} />,
           <span key="p" className="block"><Button variant="link" onClick={() => mudar({ aberto: p.chave })} aria-haspopup="dialog">{p.descricao}</Button><span className="block text-helper text-fg-muted">{fornecedores.get(p.fornecedor) || formatCnpj(p.fornecedor)} · {p.codigo}</span></span>,
           p.ncm || "—", p.cfop ?? "A decidir", String(p.ocorrencias),
-          p.decidido ? destinacao(p.tipoItem) : <span key="d" className="text-fg-muted">{destinacao(p.tipoItem)} (do CFOP)</span>,
+          p.decidido ? destinacao(p.tipoItem) : <span key="d" className="text-fg-muted">{destinacao(p.tipoItem)} (sugerida)</span>,
           reais(p.valor), reais(p.icms),
           <Selo key="situacao" tom={p.decidido ? "sucesso" : "atencao"}>{p.decidido ? "Decidido" : "A decidir"}</Selo>,
         ])} />

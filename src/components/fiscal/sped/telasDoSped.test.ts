@@ -16,12 +16,12 @@ const apuracao = (pendencias: string[]): ApuracaoLocal => ({ obrigacao: "icms_ip
 // Classificação (desenho C) e Apuração (desenho B) do SPED local, 04/12/2026, MIG-1056.
 describe("Produtos de entrada", () => {
   const html = (pode = true) => renderToStaticMarkup(React.createElement(ToastProvider, null, React.createElement(ProdutosDeEntrada, { produtos: [produto("a"), produto("b", { decidido: true, tipoItem: "08" })], documentos: [], pode, competencia: "2026-11", chaveDaSessao: `teste-${pode}`, executar: async () => ({}), onAbrirDocumento: () => {} })));
-  it("abre no recorte A decidir, com a destinação do CFOP marcada e o produto como botão do painel", () => {
+  it("abre no recorte A decidir, com a destinação ainda sugerida e o produto como botão do painel", () => {
     const h = html();
     expect(h).toContain("A decidir");
     expect(h).toContain("Produto a");
     expect(h).not.toContain("Produto b");
-    expect(h).toContain("Uso e consumo (do CFOP)");
+    expect(h).toContain("Uso e consumo (sugerida)");
     expect(h).toContain('aria-haspopup="dialog"');
   });
   it("sem permissão, as caixas de marcar ficam desabilitadas", () => {
