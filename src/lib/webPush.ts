@@ -2,7 +2,8 @@
 // (src/lib/notifications.ts) depois de gravar a Notification no banco. Nunca
 // derruba o fluxo principal: falha de push é best-effort, só limpa a
 // assinatura do banco quando o navegador confirma que ela expirou.
-import webpush from "web-push";
+// A 4.0 virou ESM só com exports nomeados (sem default).
+import * as webpush from "web-push";
 import { getPrisma } from "@/lib/prisma";
 import { getVapidPublicKey } from "@/lib/vapid";
 
