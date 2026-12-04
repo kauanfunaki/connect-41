@@ -7,6 +7,16 @@
  * (o `<html>` tem `suppressHydrationWarning` justamente para o tema). Na
  * navegação pelo app, quem pinta é o efeito da moldura.
  */
+/**
+ * Um passo do modo Expandir (04/12/2026, MEL-1072): a contagem do conteúdo
+ * ("Visão geral", "Etapa 2 de 6", "Página 3 de 5") e o nome, quando tem
+ * ("Conferir extrato", o título da página). O topo e o rodapé leem os mesmos.
+ */
+export type PassoDaApresentacao = { rotulo: string; nome?: string };
+
+/** "Etapa 2 de 6 · Conferir extrato": o passo inteiro, para o rodapé e o leitor de tela. */
+export const passoPorExtenso = (p: PassoDaApresentacao) => (p.nome ? `${p.rotulo} · ${p.nome}` : p.rotulo);
+
 export const SCRIPT_DO_ESCURO = `try{document.documentElement.setAttribute("data-theme","dark")}catch(e){}`;
 
 function comConsulta(caminho: string, campos: Record<string, string | number | null | undefined>): string {

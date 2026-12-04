@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { GitCommitHorizontal, MousePointerClick, Pencil, Presentation, Trash2, Workflow } from "lucide-react";
+import { Expand, GitCommitHorizontal, MousePointerClick, Pencil, Trash2, Workflow } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
@@ -30,7 +30,7 @@ type Props = {
   podeExcluir: boolean;
   /** Endereço do fluxo nesta tela, com `?versao=` quando é uma versão antiga. */
   enderecoDaVersao: (versao: number | null) => string;
-  /** O Modo Apresentação deste fluxo, na versão aberta (03/12/2026, funcionalidade-1016). */
+  /** O modo Expandir deste fluxo, na versão aberta (03/12/2026, funcionalidade-1016; "Apresentar" até 04/12/2026, MEL-1072). */
   apresentarHref: string;
   aoEditar: () => void;
   aoExcluir: () => void;
@@ -104,7 +104,7 @@ export function LeituraDoFluxo({ fluxo, versaoAberta, setorRotulo, rotuloDoSetor
         <div className="flex items-center gap-2">
           {/* Para todos, também numa versão antiga (03/12/2026, funcionalidade-1016). */}
           <Button variant="secondary" size="sm" href={apresentarHref} className="max-md:h-11">
-            <Presentation size={14} /> Apresentar
+            <Expand size={14} aria-hidden /> Expandir
           </Button>
           {!versaoAberta && podeEditar && (
             <Button variant="secondary" size="sm" onClick={aoEditar} className="max-md:h-11">

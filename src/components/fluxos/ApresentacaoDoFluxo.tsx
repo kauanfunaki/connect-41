@@ -19,7 +19,7 @@ type Props = {
 };
 
 /**
- * O fluxo no Modo Apresentação (03/12/2026, funcionalidade-1016, alternativa
+ * O fluxo no modo Expandir (03/12/2026, funcionalidade-1016, alternativa
  * A): o passo 1 é o desenho inteiro, grande; do 2 em diante, cada etapa (e
  * decisão) na ordem da lista — a mesma do Anterior/Próxima do
  * `PainelDaEtapa` —, acesa no desenho à esquerda e com os campos dela ao lado,
@@ -27,7 +27,7 @@ type Props = {
  * do desenho.
  */
 export function ApresentacaoDoFluxo({ titulo, subtitulo, etapas, rotulosDosSetores, voltarHref }: Props) {
-  const { numeros, etapas: doPasso, rotulos } = useMemo(() => passosDoFluxo(etapas), [etapas]);
+  const { numeros, etapas: doPasso, passos } = useMemo(() => passosDoFluxo(etapas), [etapas]);
   const rotuloDoSetor = useMemo(() => (codigo: string) => rotulosDosSetores[codigo] ?? codigo, [rotulosDosSetores]);
   const [passo, setPasso] = useState(0);
   const etapa = passo > 0 ? doPasso[passo - 1] : null;
@@ -35,7 +35,7 @@ export function ApresentacaoDoFluxo({ titulo, subtitulo, etapas, rotulosDosSetor
   const irPara = (id: string) => setPasso(doPasso.findIndex((e) => e.id === id) + 1);
 
   return (
-    <ModoApresentacao titulo={titulo} subtitulo={subtitulo} rotulos={rotulos} passo={passo} aoMudarDePasso={setPasso} voltarHref={voltarHref} nomeDoPasso="etapa">
+    <ModoApresentacao titulo={titulo} tipo="Fluxo" subtitulo={subtitulo} icone={<Workflow />} passos={passos} passo={passo} aoMudarDePasso={setPasso} voltarHref={voltarHref}>
       {etapas.length === 0 ? (
         <div className="flex size-full items-center justify-center">
           <EmptyState icon={<Workflow />} title="Este fluxo ainda não tem etapas" />
