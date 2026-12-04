@@ -41,6 +41,56 @@ export function TabelaPadrao({ children, className = "" }: { children: ReactNode
   return <div className={`${CASCO_DA_TABELA} ${className}`.trim()}>{children}</div>;
 }
 
+/**
+ * Coluna curta — data, valor, selo, ações (04/12/2026, MEL-1067, escolha A
+ * de "Alinhamento de tabelas"): a largura é a do conteúdo e nada quebra de
+ * linha; quem cresce é a coluna do nome. No `<th>` e nos `<td>` da coluna.
+ * Não use em tabela `table-fixed`: lá a largura vem do `<col>`, e `w-px`
+ * deixaria a coluna com 1px.
+ */
+export const COLUNA_PELO_CONTEUDO = "w-px whitespace-nowrap";
+
+/**
+ * O cabeçalho da coluna de ações (MEL-1067): sem rótulo à vista, "Ações" só
+ * para o leitor de tela — nem "AÇÕES" escrito, nem `<th>` vazio sem nome.
+ * Largura pelo conteúdo (`COLUNA_PELO_CONTEUDO`). O fio do cabeçalho
+ * (globals.css) já sabe não desenhar a divisória antes dela.
+ */
+export function CabecalhoDeAcoes({ className = "" }: { className?: string }) {
+  return (
+    <th className={`${COLUNA_PELO_CONTEUDO} ${className}`.trim()}>
+      <span className="sr-only">Ações</span>
+    </th>
+  );
+}
+
+/**
+ * Texto longo numa célula (MEL-1067): uma linha só, com reticências, e o
+ * texto inteiro na dica ao passar o mouse — a `DicaFlutuante` do layout pega
+ * `table .truncate` e só abre quando o texto foi mesmo cortado. Na tabela
+ * centralizada, o bloco fica no centro da célula (`.c41-tabela … > .block`).
+ * Era o título que, centralizado, quebrava em três linhas com a borda
+ * irregular. `largura` troca o teto (padrão `max-w-64`).
+ */
+export function TextoDaCelula({
+  children,
+  className = "",
+  largura = "max-w-64",
+  title,
+}: {
+  children: ReactNode;
+  className?: string;
+  largura?: string;
+  /** O texto da dica, quando o de dentro não é só texto (um link com ícone). */
+  title?: string;
+}) {
+  return (
+    <span className={`block truncate ${largura} ${className}`.trim()} title={title}>
+      {children}
+    </span>
+  );
+}
+
 export function Cartao({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`bg-surface border border-border rounded-lg shadow-xs px-3 py-2.5 ${className}`}>{children}</div>;
 }

@@ -18,6 +18,8 @@ import { CampoHora } from "@/components/ui/CampoHora";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { SeletorDeSetores } from "@/components/ui/SeletorDeSetores";
 import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
+import { IconButton } from "@/components/ui/IconButton";
 import { ASSINATURA_AUTOMATICA, ASSINATURA_MAXIMA, type QuemVeTudo } from "@/lib/atendimento/regras";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -334,40 +336,51 @@ function MensagensPadrao({ mensagens, setores }: { mensagens: Mensagem[]; setore
       {mensagens.length === 0 ? (
         <p className="text-ui text-fg-muted">Nenhuma mensagem padrão ainda.</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-          <table className="w-full min-w-[34rem] text-ui">
+        <TabelaPadrao>
+          <table className="w-full min-w-[34rem]">
             <thead>
-              <tr className="text-left">
-                <th className="px-3 py-2">Título</th>
-                <th className="px-3 py-2">Para</th>
-                <th className="px-3 py-2">Texto</th>
-                <th className="w-24 px-3 py-2">
-                  <span className="sr-only">Ações</span>
-                </th>
+              <tr>
+                <th className="px-3">Título</th>
+                <th className="px-3">Para</th>
+                <th className="px-3">Texto</th>
+                <CabecalhoDeAcoes className="px-3" />
               </tr>
             </thead>
             <tbody>
               {mensagens.map((m) => (
-                <tr key={m.id} className="border-t border-border">
-                  <td className="whitespace-nowrap px-3 py-2 font-medium">
-                    {m.titulo}
-                    {!m.ativo && <span className="text-fg-muted"> (desligada)</span>}
+                <tr key={m.id} className="border-b border-border">
+                  <td className="px-3 font-medium">
+                    <TextoDaCelula largura="max-w-56">
+                      {m.titulo}
+                      {!m.ativo && <span className="text-fg-muted"> (desligada)</span>}
+                    </TextoDaCelula>
                   </td>
-                  <td className="px-3 py-2 text-fg-secondary">{nomeDoSetor(m.sectorCode)}</td>
-                  <td className="max-w-[28rem] truncate px-3 py-2 text-fg-secondary">{m.texto}</td>
-                  <td className="whitespace-nowrap px-1 py-1">
-                    <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-surface-hover" aria-label={`Editar ${m.titulo}`} onClick={() => setForm(m)}>
-                      <Pencil size={15} />
-                    </button>
-                    <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-danger hover:bg-danger/8" aria-label={`Remover ${m.titulo}`} onClick={() => rodar(() => removerMensagemPadraoAction(m.id), "Mensagem removida.")}>
-                      <Trash2 size={15} />
-                    </button>
+                  <td className="px-3 text-fg-secondary">{nomeDoSetor(m.sectorCode)}</td>
+                  <td className="px-3 text-fg-secondary">
+                    <TextoDaCelula largura="max-w-md">{m.texto}</TextoDaCelula>
+                  </td>
+                  <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>
+                    <div className="inline-flex items-center gap-1">
+                      <IconButton variant="ghost" size="sm" aria-label={`Editar ${m.titulo}`} title="Editar" onClick={() => setForm(m)}>
+                        <Pencil size={15} aria-hidden />
+                      </IconButton>
+                      <IconButton
+                        variant="ghost"
+                        size="sm"
+                        className="text-danger"
+                        aria-label={`Remover ${m.titulo}`}
+                        title="Remover"
+                        onClick={() => rodar(() => removerMensagemPadraoAction(m.id), "Mensagem removida.")}
+                      >
+                        <Trash2 size={15} aria-hidden />
+                      </IconButton>
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
 
       <SlideOver open={form !== null} onClose={() => setForm(null)} title={form?.id ? "Editar mensagem padrão" : "Nova mensagem padrão"} width="max-w-lg">

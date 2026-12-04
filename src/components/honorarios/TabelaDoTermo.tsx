@@ -7,7 +7,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { formatCnpj, formatInstantDate } from "@/lib/format";
 import type { EmpresaParaTermo } from "@/lib/honorarios/termo/servidor";
-import { AcoesDaLinha, CLASSE_DA_TABELA, NomeQueAbre, PeDoPainel, SecaoDoPainel, SeloDaSituacao, SubtituloDoPainel, type AcaoPrincipal } from "./PecasDaLista";
+import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { AcoesDaLinha, NomeQueAbre, PeDoPainel, SecaoDoPainel, SeloDaSituacao, SubtituloDoPainel, type AcaoPrincipal } from "./PecasDaLista";
 
 // Aba Termo aditivo no padrão das outras (26/11/2026, melhoria-813): era a
 // única tabela fora da `.c41-tabela` (cabeçalho sem caixa alta), sem detalhe e
@@ -45,7 +46,7 @@ export function TabelaDoTermo({ empresas, temModelo, semEmpresas }: { empresas: 
 
   return (
     <>
-      <div className={CLASSE_DA_TABELA}>
+      <TabelaPadrao>
         <table className="w-full min-w-[760px]">
           <thead>
             <tr>
@@ -53,7 +54,7 @@ export function TabelaDoTermo({ empresas, temModelo, semEmpresas }: { empresas: 
               <th>Sócio que assina</th>
               <th>Situação</th>
               <th>Último termo</th>
-              <th>Ações</th>
+              <CabecalhoDeAcoes />
             </tr>
           </thead>
           <tbody>
@@ -93,7 +94,7 @@ export function TabelaDoTermo({ empresas, temModelo, semEmpresas }: { empresas: 
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
 
       <SlideOver open={!!aberta} onClose={() => setPainel(null)} title={aberta?.nome} width="max-w-lg">
         {aberta && (

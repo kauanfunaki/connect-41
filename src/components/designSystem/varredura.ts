@@ -15,7 +15,8 @@ export type Regra =
   | "texto-fora-do-papel"
   | "cor-fora-do-token"
   | "botao-a-mao"
-  | "tabela-fora-do-casco";
+  | "tabela-fora-do-casco"
+  | "prioridade-fora-do-componente";
 
 export type Achado = { regra: Regra; arquivo: string; linha: number; trecho: string };
 
@@ -35,6 +36,8 @@ export const REGRAS: Record<Regra, string> = {
     "`<button>` montado à mão: use `Button` ou `IconButton` (src/components/ui). Os campos (`<input>`, `<select>`, `<textarea>`) o ESLint já barra, com as exceções escritas no eslint.config.mjs.",
   "tabela-fora-do-casco":
     "`<table>` fora do casco da lista. Use `CascoDaTabela` com `TabelaPadrao`/`TabelaNoDesktop padrao`, ou a classe `.c41-tabela` (docs/PLANO-CORRECAO-DESIGN.md, regras de 30/09).",
+  "prioridade-fora-do-componente":
+    "Prioridade desenhada à mão: um mapa de cor/tom por prioridade (`PRIORITY_COLOR`, `TOM_DA_PRIORIDADE`…) ou um `<Selo>` com \"Prioridade …\". Use `ui/Prioridade` (bandeira e texto) e a escala de `lib/prioridade.ts`; no formulário, `SelectDePrioridade` (docs/DESIGN-SYSTEM-PRIORIDADE.md).",
 };
 
 /**
@@ -97,6 +100,15 @@ const RE_PALETA = new RegExp(
 const RE_BOTAO = /<button(?![\w-])([^>]*)/g;
 const RE_TABELA = /<table(?![\w-])/g;
 const CASCO = /CascoDaTabela|TabelaPadrao|TabelaNoDesktop|c41-tabela/;
+// A prioridade fora do `ui/Prioridade` (04/12/2026, MEL-1067). Pega o que dá
+// para pegar pelo texto: a definição de um mapa de cor ou de tom com o nome da
+// prioridade (`const HANDOFF_PRIORITY_TOM =`, `PRIORITY_COLOR`,
+// `TOM_DA_PRIORIDADE`, `PRIORIDADE_COR`…) e o Selo escrito "Prioridade …".
+// Conta a definição, não cada uso: quem importa o mapa sai junto quando ele
+// sai. Não pega a cor posta por um `if` solto — essa fica para a revisão.
+const RE_MAPA_DA_PRIORIDADE =
+  /\b(?:const|let|var)\s+(?:(?:[A-Z]+_)*PRIORI(?:TY|DADE)_(?:TOM|TONE|COR|COLOR|CORES|COLORS|VARIANTE|VARIANT)|(?:TOM|TONE|COR|COLOR|VARIANTE)_DA_PRIORIDADE)\b/g;
+const RE_SELO_DA_PRIORIDADE = /<Selo\b[^>]*>\s*Prioridade\b/g;
 
 /** Valor arbitrário que não é token (`var(--…)`) nem só fração de grade (`1fr_auto`). */
 function valorFixo(valor: string): boolean {
@@ -133,6 +145,10 @@ export function varrerTexto(arquivo: string, bruto: string): Achado[] {
   for (const m of texto.matchAll(RE_COR_FIXA)) achar("cor-fixa", m.index, m[0]);
   for (const m of texto.matchAll(RE_TAMANHO_DO_TAILWIND)) achar("texto-fora-do-papel", m.index, m[0]);
   for (const m of texto.matchAll(RE_PALETA)) achar("cor-fora-do-token", m.index, m[0]);
+  if (/\.tsx?$/.test(arquivo)) {
+    for (const m of texto.matchAll(RE_MAPA_DA_PRIORIDADE)) achar("prioridade-fora-do-componente", m.index, m[0]);
+    for (const m of texto.matchAll(RE_SELO_DA_PRIORIDADE)) achar("prioridade-fora-do-componente", m.index, m[0]);
+  }
 
   if (arquivo.endsWith(".tsx")) {
     for (const m of texto.matchAll(RE_BOTAO)) achar("botao-a-mao", m.index, `<button${m[1]}`);

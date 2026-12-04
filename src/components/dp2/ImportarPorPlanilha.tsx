@@ -9,7 +9,8 @@
 import { startTransition, useActionState, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
-import { TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
+import { TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import type { EstadoDaImportacao } from "@/app/(app)/dp2/acoes/importacaoPorPlanilha";
 
 type Acao = (anterior: EstadoDaImportacao, dados: FormData) => Promise<EstadoDaImportacao>;
@@ -70,7 +71,7 @@ export function ImportarPorPlanilha({
       </div>
 
       {lancamentos && lancamentos.length > 0 && (
-        <div className={TABELA}>
+        <TabelaPadrao>
           <table className="w-full min-w-[680px]">
             <thead>
               <tr>
@@ -95,11 +96,11 @@ export function ImportarPorPlanilha({
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
 
       {cadastros && cadastros.length > 0 && (
-        <div className={TABELA}>
+        <TabelaPadrao>
           <table className="w-full min-w-[620px]">
             <thead>
               <tr>
@@ -124,7 +125,7 @@ export function ImportarPorPlanilha({
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
     </form>
   );

@@ -33,9 +33,10 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `PainelFlutuante`, `Tabs`, `AbasDeLink`, `FilterButton`, `SegmentedControl`,
   `EmptyState`, `Badge`, `Selo`, `Toast`, `ConfirmDialog`, `BlocoRecolhivel`,
   `FaixaDeTotais`, `MetricCard`, `BotaoDaDica`, `MenuDeMaisAcoes`, `Stepper`,
-  `EtapasNumeradas` e as demais da pasta.
+  `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade` e as demais da pasta.
 - **`src/components/shared/`** — o que monta tela: `PageContainer`,
-  `CascoDaTabela`, `ListaResponsiva` (com `TabelaPadrao`), `FiltrosDaTela`,
+  `CascoDaTabela`, `ListaResponsiva` (com `TabelaPadrao`, `TextoDaCelula` e
+  `CabecalhoDeAcoes`), `FiltrosDaTela`,
   `FiltroDeColunas`, `Pagination`, `BulkActionBar`, `AcoesDeLinha`,
   `JanelaDeCadastro`, `ListPageSkeleton`, `Breadcrumb`, `BotaoDeExportar`,
   `ModoApresentacao`.
@@ -57,6 +58,8 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [TELA-EM-VARIOS-SETORES.md](./TELA-EM-VARIOS-SETORES.md) | Uma tela usada por mais de um setor. |
 | [AUDITORIA-UX-UI-2026-10-30.md](./AUDITORIA-UX-UI-2026-10-30.md) | Última auditoria do app inteiro, com o que ficou pendente. |
 | [VERIFICACAO-VISUAL.md](./VERIFICACAO-VISUAL.md) | O que o CI confere nas telas: Lighthouse e axe nas públicas (04/12, MEL-1041). |
+| [DESIGN-SYSTEM-PRIORIDADE.md](./DESIGN-SYSTEM-PRIORIDADE.md) | Prioridade (04/12, MEL-1067): uma escala (Baixa, Média, Alta, Urgente; "Sem prioridade"), a bandeira e o texto do `ui/Prioridade` — não o Selo —, a conversão do valor gravado de cada módulo e o `SelectDePrioridade`. |
+| [DESIGN-SYSTEM-TABELAS.md](./DESIGN-SYSTEM-TABELAS.md) | Tabelas (04/12, MEL-1067): tudo no centro, texto longo numa linha com a dica (`TextoDaCelula`), coluna de ações sem rótulo à vista (`CabecalhoDeAcoes`), largura pelo conteúdo nas colunas curtas, e as exceções de planilha. |
 
 Decisões que valem em todo lugar e ainda não têm documento próprio:
 
@@ -127,6 +130,7 @@ como texto e falha, com o arquivo e a linha, quando aparece:
 | `cor-fora-do-token` | `text-gray-500`, `bg-blue-600`, `text-white`, `bg-black/40` | o token (`text-on-brand`, `text-fg`…) |
 | `botao-a-mao` | `<button>` fora de `ui/` e `shared/` | `Button`, `IconButton` |
 | `tabela-fora-do-casco` | `<table>` num arquivo sem `CascoDaTabela`, `TabelaPadrao`, `TabelaNoDesktop` ou `.c41-tabela` | o casco da lista |
+| `prioridade-fora-do-componente` | a definição de um mapa de cor ou tom da prioridade (`const PRIORITY_COLOR`, `TOM_DA_PRIORIDADE`…) e o `<Selo>` escrito "Prioridade …" (04/12, MEL-1067) | `ui/Prioridade` e `lib/prioridade.ts` |
 
 Não pega: `var(--…)` entre colchetes, fração de grade (`grid-cols-[1fr_auto]`),
 variante (`has-[:checked]:`, `max-[480px]:`) e comentário. Os campos crus
@@ -156,4 +160,5 @@ Levantamento de 04/12 (o que ficou congelado): `texto-fixo` 101 em 17
 arquivos · `medida-fixa` 1.439 em 496 · `cor-fixa` 409 em 48 ·
 `texto-fora-do-papel` 6 em 6 · `cor-fora-do-token` 124 em 36 (todos branco ou preto:
 `text-white` 64, `bg-white` 27, `bg-black` 21…; cor da paleta do Tailwind, como `text-gray-500`: zero) ·
-`botao-a-mao` 231 em 125 · `tabela-fora-do-casco` 111 em 64.
+`botao-a-mao` 231 em 125 · `tabela-fora-do-casco` 111 em 64 (47 em 34 depois
+do MEL-1067) · `prioridade-fora-do-componente` 8 em 8 (entrou com o MEL-1067).

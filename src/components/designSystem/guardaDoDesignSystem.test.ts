@@ -71,6 +71,15 @@ describe("a varredura do design system", () => {
     expect(varrerTexto("components/ui/Button.tsx", `<button className="h-8" />`)).toEqual([]);
   });
 
+  it("acha a prioridade desenhada fora do ui/Prioridade (MEL-1067)", () => {
+    const texto = `const PRIORITY_COLOR = {};\nexport const TOM_DA_PRIORIDADE = {};\nconst x = TOM_DA_PRIORIDADE[p];\n<Selo tom="perigo">Prioridade urgente</Selo>\n<Prioridade nivel="alta" />\nconst HANDOFF_PRIORITY_LABEL = {};`;
+    expect(regras("components/x/A.tsx", texto)).toEqual([
+      "prioridade-fora-do-componente const PRIORITY_COLOR",
+      "prioridade-fora-do-componente const TOM_DA_PRIORIDADE",
+      "prioridade-fora-do-componente <Selo tom=\"perigo\">Prioridade",
+    ]);
+  });
+
   it("ignora o comentário e mantém o número da linha", () => {
     const achados = varrerTexto("components/x/A.tsx", `// text-[13px]\n/* #fff\n */\nconst a = "text-[12px]"; // https://x.y/#fff`);
     expect(achados.map((a) => [a.linha, a.trecho])).toEqual([[4, "text-[12px]"]]);

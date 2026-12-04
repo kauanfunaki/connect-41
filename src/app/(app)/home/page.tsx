@@ -29,13 +29,12 @@ import { scopedPipelineWhere, scopedHandoffWhere } from "@/lib/auth/scope";
 import { quemVeAsTransferencias, recortesVisiveis, setoresDaCaixa, whereDoRecorte } from "@/lib/handoffAbas";
 import {
   assuntoDaTransferencia,
-  HANDOFF_PRIORITY_LABEL,
-  HANDOFF_PRIORITY_TOM,
   HANDOFF_STATUS_LABEL,
   HANDOFF_STATUS_TOM,
   SITUACOES_COM_O_SETOR,
 } from "@/lib/handoffs";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
+import { NIVEL_DAS_TRANSFERENCIAS } from "@/lib/prioridade";
 import { getSectorsWithEnabledModules } from "@/lib/modules";
 import { enderecoDaTarefa, enderecoDe } from "@/lib/enderecoCurto";
 import { formatCalendarDate, formatInstantDate, formatInstantTime } from "@/lib/format";
@@ -381,7 +380,7 @@ export default async function HomePage() {
       id: h.id,
       href: enderecoDe("transferencia", h),
       assunto: assuntoDaTransferencia(h),
-      prioridade: h.priority === "HIGH" || h.priority === "URGENT" ? { rotulo: HANDOFF_PRIORITY_LABEL[h.priority], tom: HANDOFF_PRIORITY_TOM[h.priority] } : null,
+      prioridade: h.priority === "HIGH" || h.priority === "URGENT" ? NIVEL_DAS_TRANSFERENCIAS[h.priority] : null,
       de: sectorLabel(sectorLabels, h.fromSector),
       para: h.sectors.map((s) => sectorLabel(sectorLabels, s.sectorCode)),
       situacao: { rotulo: HANDOFF_STATUS_LABEL[status], tom: HANDOFF_STATUS_TOM[status] },
