@@ -364,10 +364,13 @@ export default async function SetoresPage({
             {/* Organizar menu (05/11/2026): só o Super Admin ordena. Desde
                 02/12/2026 (melhoria-944) é o único lugar: o botão saiu do menu
                 lateral. Ordem, telas do Geral e Agenda começam recolhidas — a
-                chave por setor as fecha de novo a cada setor aberto. */}
+                chave por setor as fecha de novo a cada setor aberto.
+                As chaves dos três blocos irmãos levam o nome do bloco (04/12/2026,
+                bug-1023): com a mesma chave nos três, o React não desmontava os do
+                setor anterior, e trocar de setor deixava dois "Ordem no menu". */}
             {ordemDoMenu && (
               <OrganizarMenu
-                key={escolhido.code}
+                key={`menu-${escolhido.code}`}
                 setor={escolhido.label}
                 codigoDoSetor={escolhido.code}
                 telas={telasDoMenu}
@@ -383,7 +386,7 @@ export default async function SetoresPage({
             {/* Chave por setor: o interruptor de cada tela guarda o estado
                 dele, e trocar de setor tem de começar do zero. */}
             <TelasDoMenuGeral
-              key={escolhido.code}
+              key={`geral-${escolhido.code}`}
               setor={escolhido.label}
               telas={telasDoGeral}
               personalizado={(ocultasDoGeral.porSetor[escolhido.code]?.length ?? 0) + (ocultasDoGeral.visiveisPorSetor[escolhido.code]?.length ?? 0) > 0}
@@ -399,7 +402,7 @@ export default async function SetoresPage({
                 Recolhida (02/12/2026, melhoria-944); abre sozinha quando o
                 endereço vem com #horario-da-agenda. */}
             <SecaoRecolhivel
-              key={escolhido.code}
+              key={`agenda-${escolhido.code}`}
               titulo="Agenda e Meu dia"
               resumo={agendaDosSetoresNaTela([escolhido], agendas.porSetor)[0]?.usaReunioes ? "Com reuniões" : "Sem reuniões"}
               ancora="horario-da-agenda"
