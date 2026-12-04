@@ -548,7 +548,7 @@ describe("o Apoio no Geral", () => {
 // a última aba, e só o mouse parado mostrava as outras telas. Agora é a janela
 // ao lado, como o Apoio — no clique, no toque e na faixa de ícones também.
 describe("Cadastros no Geral", () => {
-  const FORNECEDORES = { code: "bpo_cadastros", label: "Fornecedores e sacados", href: "/fornecedores-e-sacados", setor: "BPO" };
+  const CADASTROS_FINANCEIROS = { code: "bpo_cadastros", label: "Cadastros financeiros", href: "/fornecedores-e-sacados", setor: "BPO" };
 
   it("Empresas e Pessoas na janela de Cadastros, acesa em qualquer tela delas", () => {
     for (const caminho of ["/empresas", "/empresas/e1/cargos", "/pessoas", "/pessoas/p1"]) {
@@ -580,12 +580,14 @@ describe("Cadastros no Geral", () => {
     expect(botaoComJanela(lateral(casco(false, { telasFixadas: [] })), "Cadastros").tag).not.toContain("aria-current");
   });
 
-  it("quem vê o BPO tem Fornecedores e sacados na janela; os outros não", () => {
+  // De 21/10/2026 a 04/12/2026 quem via o BPO tinha Fornecedores e sacados
+  // nesta janela. Desde 04/12/2026 (MEL-1065) a tela é Cadastros financeiros,
+  // no menu do BPO: a janela do Geral fica só com Empresas e Pessoas.
+  it("Cadastros financeiros não entra na janela do Geral, nem para quem vê o BPO", () => {
     rota.atual = "/fornecedores-e-sacados";
-    const doBpo = botaoComJanela(lateral(casco(false, { telasFixadas: [], telasNavegaveis: [FORNECEDORES] })), "Cadastros");
-    expect(doBpo.telas).toBe(3);
-    expect(doBpo.tag).toContain('aria-current="true"');
-    expect(botaoComJanela(lateral(casco(false, { telasFixadas: [] })), "Cadastros").telas).toBe(2);
+    const doBpo = botaoComJanela(lateral(casco(false, { telasFixadas: [], telasNavegaveis: [CADASTROS_FINANCEIROS] })), "Cadastros");
+    expect(doBpo.telas).toBe(2);
+    expect(doBpo.tag).not.toContain("aria-current");
   });
 
   it("na faixa de ícones também é o botão da janela, só com o nome", () => {

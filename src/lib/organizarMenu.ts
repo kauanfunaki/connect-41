@@ -35,8 +35,8 @@ export const CHAVES_DO_GERAL = ["cadastros", "quadros", "transferencias", "chama
  * Os itens do Geral que são grupo, com telas dentro que o organizador ordena e
  * esconde (a chave em `dentro` e `ocultasDentro`): o Apoio (05/11/2026; sem o
  * Quadro de tarefas desde 25/11/2026), os
- * Cadastros (10/11/2026, pedido do Kauan — Empresas, Pessoas e, no BPO,
- * Fornecedores e sacados) e o Atendimento (26/11/2026, melhoria-871
+ * Cadastros (10/11/2026, pedido do Kauan — Empresas e Pessoas; Fornecedores e
+ * sacados, no BPO, até 04/12/2026) e o Atendimento (26/11/2026, melhoria-871
  * — Solicitações, Atendimento e Arquivos).
  */
 export const GRUPOS_DO_GERAL = ["apoio", "cadastros", "clientes"] as const;
@@ -142,8 +142,12 @@ export function itensDoGeralNoOlho(o: {
   quadros: string;
   /** Os Chamados ficam no Geral (e não no menu do setor). */
   chamadosNoGeral: boolean;
-  /** Fornecedores e sacados nos Cadastros: só para quem vê o BPO. */
-  fornecedores: boolean;
+  /**
+   * Sem efeito desde 04/12/2026 (MEL-1065): Fornecedores e sacados saiu dos
+   * Cadastros do Geral e voltou ao menu do BPO como Cadastros financeiros. Fica
+   * opcional para Admin › Setores, que ainda passa o valor.
+   */
+  fornecedores?: boolean;
 }): ItemDoOlho[] {
   const grupo = (chave: string, label: string, filhos: (ItemDoOlho | false)[]): ItemDoOlho[] => {
     const presentes = filhos.filter((f): f is ItemDoOlho => !!f);
@@ -153,7 +157,6 @@ export function itensDoGeralNoOlho(o: {
     ...grupo("cadastros", "Cadastros", [
       { chave: "empresas", label: "Empresas" },
       { chave: "pessoas", label: "Pessoas" },
-      o.fornecedores && { chave: "fornecedores", label: "Fornecedores e sacados" },
     ]),
     { chave: "quadros", label: o.quadros },
     { chave: "transferencias", label: "Transferências" },

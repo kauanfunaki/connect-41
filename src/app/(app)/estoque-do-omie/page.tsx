@@ -38,7 +38,8 @@ function SeloDoMinimo({ i }: { i: ItemDoEstoque }) {
 }
 
 /**
- * Estoque do Omie (03/12/2026, FUN-1001): a posição de estoque de uma empresa
+ * Estoque (03/12/2026, FUN-1001; era "Estoque do Omie" até 04/12/2026, quando
+ * virou item solto do BPO, MEL-1065): a posição de estoque de uma empresa
  * que opera no Omie, só para consulta. O BPO não vira ERP (decisão do Kauan,
  * 03/12/2026): o Connect lê a posição na hora, pela fila do Omie, e não grava
  * nada — nem aqui, nem lá. A busca e a paginação andam sobre a posição lida
@@ -59,7 +60,7 @@ export default async function EstoqueDoOmiePage({ searchParams }: { searchParams
   if (!companyId || !empresa) {
     return (
       <PageContainer>
-        <PageHeader title="Estoque do Omie" />
+        <PageHeader title="Estoque" />
         <FiltroDaEmpresa foco={foco} />
         <EscolhaAEmpresa escolha={escolha} porQue="A posição de estoque é lida no Omie de uma empresa por vez." />
       </PageContainer>
@@ -72,7 +73,7 @@ export default async function EstoqueDoOmiePage({ searchParams }: { searchParams
   if (!leitura.ok) {
     return comEmpresa(
       <PageContainer>
-        <PageHeader title="Estoque do Omie" />
+        <PageHeader title="Estoque" />
         <FiltroDaEmpresa foco={foco} />
         {leitura.semConta ? (
           <EmptyState
@@ -105,7 +106,7 @@ export default async function EstoqueDoOmiePage({ searchParams }: { searchParams
 
   return comEmpresa(
     <PageContainer>
-      <PageHeader title="Estoque do Omie" action={<LerEstoqueDeNovo companyId={companyId} />} />
+      <PageHeader title="Estoque" action={<LerEstoqueDeNovo companyId={companyId} />} />
       <FiltroDaEmpresa foco={foco} />
 
       {posicao.cortada && (

@@ -28,7 +28,6 @@ import {
   X,
   Building2,
   Users,
-  Truck,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { NotificationBell } from "@/components/shell/NotificationBell";
@@ -47,7 +46,6 @@ import { slugDoGrupo, ICONE_DO_GRUPO, MODULO_NO_LUGAR_DOS_QUADROS, TELAS_DO_BPO_
 import { caminhoDoMenuAtivo, quadrosAtivo } from "@/lib/caminhoDoMenu";
 import { GRUPO_DO_CLIENTE, NOME_DO_GRUPO_DO_CLIENTE, montarMenuDoSetor, ordemTemPosicao, pelaOrdem, telasDoBloco, telasVisiveis, type BlocoDoMenu, type EntradaDoMenu, type OrdemDoMenu } from "@/lib/menuDoSetor";
 import { ItemComJanela } from "@/components/shell/ItemComJanela";
-import { CAMINHO_DOS_FORNECEDORES } from "@/lib/cadastrosNav";
 import type { TelaNavegavel } from "@/lib/buscaDeTelas";
 import { trocarSetor } from "@/components/shell/contexto";
 import {
@@ -312,7 +310,9 @@ export function AppShell({
   // Chamados e Certificados digitais no fim do menu (05/11/2026) — na ordem
   // padrão. Desde 09/11/2026 a ordem escolhida no organizador vence: eles
   // mudam de lugar como qualquer tela.
-  const NO_FIM = ["helpdesk", "tech_certificados"];
+  // Cadastros financeiros no fim do BPO (04/12/2026, MEL-1065): com as cores
+  // juntas, a Emitir NFS-e (área fiscal) viria depois dela.
+  const NO_FIM = ["helpdesk", "tech_certificados", "bpo_cadastros"];
   const posNoFim = (b: BlocoDoMenu<SectorModule>) => b.tipo === "solta" ? NO_FIM.indexOf(b.entrada.tela.code) : -1;
   /** Os blocos na ordem em que o menu mostra: a escolhida, ou as cores juntas com os do fim no fim. */
   const naOrdemDoMenu = (blocos: BlocoDoMenu<SectorModule>[], escolhida: boolean) => {
@@ -331,14 +331,12 @@ export function AppShell({
   // cada tela é um item da janela ao lado, aberta no clique e no toque, e não
   // mais uma aba no alto da página — antes só o mouse parado mostrava que
   // havia mais telas. Sem área de uso (28/10/2026): Cadastros é de todas as
-  // áreas. Fornecedores e sacados só para quem vê o BPO (21/10/2026); as telas
-  // navegáveis já vêm filtradas pelo setor e pelo módulo ligado.
+  // áreas. Fornecedores e sacados ficou aqui, só para quem vê o BPO, de
+  // 21/10/2026 a 04/12/2026; voltou ao menu do BPO como Cadastros financeiros
+  // (MEL-1065).
   const cadastrosBruto = (): ItemDoGrupo[] => [
     { chave: "empresas", label: "Empresas", href: "/empresas", icon: <Building2 />, area: "marca" },
     { chave: "pessoas", label: "Pessoas", href: "/pessoas", icon: <Users />, area: "marca" },
-    ...(telasNavegaveis.some((t) => t.code === "bpo_cadastros")
-      ? [{ chave: "fornecedores", label: "Fornecedores e sacados", href: CAMINHO_DOS_FORNECEDORES, icon: <Truck />, area: "marca" }]
-      : []),
   ];
   // O grupo Apoio do Geral (05/11/2026, pedido do Kauan): Repositório de
   // senhas, Repositório de manuais e os outros repositórios, para todo setor —
