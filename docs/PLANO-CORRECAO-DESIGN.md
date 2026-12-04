@@ -917,6 +917,15 @@ a tabela rola de lado). `TH`, `TD`, `TD_NUM` e `TR` só dão o espaço entre as
 colunas; cabeçalho em caixa alta de 11px, centralizado e densidade vêm do
 `globals.css`. Tamanho de fonte na `<table>` não se escreve.
 
+### Números curtos em selo com ícone (04/12/2026, MEL-1036)
+
+Um número solto ao lado de um nome (módulos ligados e pessoas de cada setor,
+em Configurações › Setores e módulos) vai num `Selo` com `icone`: o ícone diz
+do que é o número, o número fica à vista e a frase inteira ("14 módulos
+ligados") vai na `dica` e num `sr-only` para o leitor de tela. Era uma frase
+miúda e apagada que cortava nos nomes longos. O ícone do selo é decorativo
+(`aria-hidden`, 12px) e herda a cor do selo; não se monta pílula à mão.
+
 ---
 
 ## Sequenciamento
