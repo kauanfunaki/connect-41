@@ -9,7 +9,6 @@ import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Selo } from "@/components/ui/Selo";
 import { Button } from "@/components/ui/Button";
-import { AgenteCard } from "@/components/admin/AgenteCard";
 import { ChamadasDeIA } from "@/components/admin/ChamadasDeIA";
 import { listarAgentes, ultimasChamadas } from "@/lib/ia/data";
 import { PRECOS_ESCRITOS_EM } from "@/lib/ia/custo";
@@ -17,9 +16,10 @@ import { moeda } from "@/lib/ia/tela";
 import { formatInstantDate, formatarNumero } from "@/lib/format";
 import { PublicoDoChat } from "@/components/admin/PublicoDoChat";
 import { audienciaDoChat } from "@/lib/ia/chat/agentes";
-import { painelDoOrquestrador } from "@/lib/ia/chat/painel";
-import { PainelDoOrquestrador } from "@/components/admin/PainelDoOrquestrador";
-import { AvaliacoesDoChat } from "@/components/admin/AvaliacoesDoChat";
+import { DIAS_DO_PAINEL, painelDoOrquestrador } from "@/lib/ia/chat/painel";
+import { CartaoDoAgenteDoChat, ListaDeOutrasUtilizacoes, type GrupoDeOutras } from "@/components/ia/AgentesDeIA";
+import { RespostasDoChat } from "@/components/ia/RespostasDoChat";
+import { fracaoUtil, nomeCurtoDaIa, numerosDaIa, oQueRespondeNoChat, porcento } from "@/lib/ia/chat/painelDaTela";
 import { AGENTES_DO_CHAT } from "@/lib/ia/chat/regras";
 import { getSectorMaps } from "@/lib/sectors";
 import type { LinhaDeAgente } from "@/lib/ia/data";
@@ -58,11 +58,17 @@ export default async function AgentesDeIAPage({ searchParams }: { searchParams: 
   // sabia qual liga o chat.
   const doChat = linhas.filter((l) => AGENTES_DO_CHAT.has(l.def.code));
   const outras = linhas.filter((l) => !AGENTES_DO_CHAT.has(l.def.code));
-  const porSetor = new Map<string, LinhaDeAgente[]>();
+  const corDo = (l: LinhaDeAgente) => (l.def.sectorCode ? coresDosSetores[l.def.sectorCode] : undefined);
+  const porSetor = new Map<string, GrupoDeOutras>();
   for (const l of outras) {
     const setor = l.def.sectorCode ? (nomesDosSetores[l.def.sectorCode] ?? l.def.sectorCode) : "Geral";
-    porSetor.set(setor, [...(porSetor.get(setor) ?? []), l]);
+    const grupo = porSetor.get(setor) ?? { setor, linhas: [] };
+    grupo.linhas.push({ linha: l, cor: corDo(l) });
+    porSetor.set(setor, grupo);
   }
+  // As perguntas em 30 dias e o "acharam útil" de cada Ceci saem do mesmo
+  // painel da aba Respostas do chat: nenhuma consulta a mais.
+  const perguntasDoChat = doChat.reduce((n, l) => n + numerosDaIa(painel, l.def.code).perguntas, 0);
   const gastoDe = (ls: LinhaDeAgente[]) => ls.reduce((n, l) => n + l.gasto.centavos, 0);
 
   const totalCentavos = linhas.reduce((n, l) => n + l.gasto.centavos, 0);
@@ -76,7 +82,6 @@ export default async function AgentesDeIAPage({ searchParams }: { searchParams: 
     { chave: "publico", rotulo: "Quem usa o chat", href: "/admin/ia?aba=publico", icone: <Users /> },
   ];
   const ativa = aba && abas.some((a) => a.chave === aba) ? aba : "agentes";
-  const corDo = (l: LinhaDeAgente) => (l.def.sectorCode ? coresDosSetores[l.def.sectorCode] : undefined);
 
   return (
     <PageContainer>
@@ -154,12 +159,26 @@ export default async function AgentesDeIAPage({ searchParams }: { searchParams: 
               <h2 id="agentes-do-chat" className="text-section font-semibold text-fg">
                 Chat da Ceci
               </h2>
-              <p className="text-fs-3 tabular-nums text-fg-secondary">{moeda(gastoDe(doChat))} no mês</p>
+              <p className="text-ui tabular-nums text-fg-secondary">
+                {moeda(gastoDe(doChat))} no mês
+                {painel && ` · ${perguntasDoChat} ${perguntasDoChat === 1 ? "pergunta" : "perguntas"} em ${DIAS_DO_PAINEL} dias`}
+              </p>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {doChat.map((linha) => (
-                <AgenteCard key={linha.def.code} linha={linha} podeEditar cor={corDo(linha)} />
-              ))}
+              {doChat.map((linha) => {
+                const n = numerosDaIa(painel, linha.def.code);
+                return (
+                  <CartaoDoAgenteDoChat
+                    key={linha.def.code}
+                    linha={linha}
+                    nome={nomeCurtoDaIa(linha.def.code)}
+                    oQueResponde={oQueRespondeNoChat(linha.def.code)}
+                    cor={corDo(linha)}
+                    perguntas={painel ? n.perguntas : null}
+                    util={porcento(fracaoUtil(n))}
+                  />
+                );
+              })}
             </div>
           </section>
 
@@ -168,27 +187,15 @@ export default async function AgentesDeIAPage({ searchParams }: { searchParams: 
               <h2 id="outras-funcoes" className="text-section font-semibold text-fg">
                 Outras utilizações de IA
               </h2>
-              <p className="text-fs-3 tabular-nums text-fg-secondary">{moeda(gastoDe(outras))} no mês</p>
+              <p className="text-ui tabular-nums text-fg-secondary">{moeda(gastoDe(outras))} no mês</p>
             </div>
-            {[...porSetor.entries()].map(([setor, ls]) => (
-              <div key={setor} className="flex flex-col gap-2">
-                <p className="c41-rotulo pt-1">{setor}</p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {ls.map((linha) => (
-                    <AgenteCard key={linha.def.code} linha={linha} podeEditar cor={corDo(linha)} />
-                  ))}
-                </div>
-              </div>
-            ))}
+            <ListaDeOutrasUtilizacoes grupos={[...porSetor.values()]} />
           </section>
         </div>
       )}
 
       {ativa === "respostas" && painel && (
-        <div className="flex flex-col gap-3">
-          <PainelDoOrquestrador dados={painel} />
-          <AvaliacoesDoChat dados={painel} />
-        </div>
+        <RespostasDoChat dados={painel} cores={Object.fromEntries(doChat.map((l) => [l.def.code, corDo(l)]))} />
       )}
 
       {ativa === "chamadas" && (
