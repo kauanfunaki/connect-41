@@ -1319,7 +1319,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Na aba “Itens”, troque entre “Lista” e “Kanban” em “Configurar”, no alto da tela. Os fechados ficam na aba “Histórico”.",
           "Use a busca e os filtros para achar um item por título, situação, tipo, prioridade, sistema, responsável ou prazo. A barra mostra até dois filtros; o resto fica no “+1”, “+2”. Com um filtro salvo aplicado, os filtros ficam dentro do nome dele: clique para ver e tirar cada um.",
           "Para concluir, mude a situação e informe, se houver, o PR e o commit da mudança.",
-          "Clique em “Resumo” para ver o que a equipe concluiu, tem em andamento e planejou no período, e copiar o texto.",
+          "Clique em “Resumo” para ver o que a equipe concluiu, tem em andamento e planejou no período: os números, o gráfico por sistema e, no fim, os três itens mais recentes de cada lista, com o link para ver todos na lista. Troque o período e a pessoa no “Filtros” e baixe o PDF em “Exportar”.",
         ],
       },
     ],

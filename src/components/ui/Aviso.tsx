@@ -1,4 +1,4 @@
-export type TomDoAviso = "perigo" | "atencao" | "sucesso" | "info" | "marca" | "neutro";
+export type TomDoAviso = "perigo" | "atencao" | "sucesso" | "info" | "marca" | "neutro" | "teste";
 
 // Os tons seguem a receita que o app já escrevia à mão (07/10/2026): fundo a
 // 8%, borda a 20% e o texto na cor do tom — `bg-danger/8 border-danger/20` em
@@ -12,6 +12,10 @@ const COR: Record<TomDoAviso, string> = {
   info: "text-info bg-info/8 border-info/20",
   marca: "text-brand bg-brand/8 border-brand/20",
   neutro: "text-fg-secondary bg-surface-2 border-border",
+  // A faixa de tela em teste (04/12/2026, FUN-1038): o texto fica no `fg`, e o
+  // roxo vai no ícone (`text-teste` nele), no fundo e na borda — a faixa tem
+  // frase longa e botão, e o roxo no texto inteiro pesaria.
+  teste: "text-fg bg-teste/8 border-teste/30",
 };
 
 type Props = {
@@ -41,7 +45,8 @@ export function Aviso({ tom = "perigo", icone, className = "", children }: Props
       className={`${icone ? "flex items-start gap-2 " : ""}text-ui rounded-md border px-3 py-2 ${COR[tom]} ${className}`.trim()}
     >
       {icone && <span className="flex-shrink-0 mt-0.5 [&>svg]:w-4 [&>svg]:h-4">{icone}</span>}
-      {icone ? <div className="min-w-0">{children}</div> : children}
+      {/* `flex-1`: o conteúdo ocupa a linha, e um botão no fim dele vai para a direita (a faixa de tela em teste). */}
+      {icone ? <div className="min-w-0 flex-1">{children}</div> : children}
     </div>
   );
 }

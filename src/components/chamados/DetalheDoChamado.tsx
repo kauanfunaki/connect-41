@@ -47,7 +47,7 @@ import { TENTATIVAS_NO_HUB } from "@/lib/chamados/hub";
 import { ROTULOS_DO_RETORNO, diaCurto, diaDoPrazo, esperaDecisao, estadoDoTeste, podeConduzirTeste, podePedirTeste, ultimoRetorno, type Retorno } from "@/lib/chamados/teste";
 
 type Chamado = Awaited<ReturnType<typeof detalhe>>;
-type Usuario = { id: string; name: string; atendente: boolean };
+type Usuario = { id: string; name: string; photoUrl?: string | null; atendente: boolean };
 type Setor = { code: string; label: string };
 /** O prazo do teste (funcionalidade-853): os atalhos com a data, hoje e o último dia aceito. Nulo para quem não atende. */
 type PrazosDoTeste = { atalhos: { dias: number; ate: string }[]; hoje: string; maximo: string };
@@ -126,6 +126,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
   const busy = salvando !== null;
   const dadosAtuais: DadosDoChamado = { title: t.title, description: t.description, categoryId: t.categoryId, requesterSectorCode: t.requesterSectorCode, priority: t.priority, requestData: t.requestData as Record<string, string>, tags: t.tags as string[], handlingSectorCode: t.handlingSectorCode };
   const nome = (id: string) => usuarios.find(u => u.id === id)?.name ?? "Usuário indisponível";
+  const foto = (id: string) => usuarios.find(u => u.id === id)?.photoUrl ?? null;
   const nomeDoSetor = (code: string) => setores.find(s => s.code === code)?.label ?? code;
   const ciclo = t.cycles[0], encerrado = fechado(t.status), triando = emTriagem(t.status);
   const prazo = painelDoPrazo(ciclo, t.status, agora);
@@ -362,7 +363,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="titulo-conversa" className="text-card-title font-semibold text-fg">Conversa</h2>
             {temEventos && temMensagens && <SegmentedControl label="O que mostrar na conversa" active={soMensagens ? "mensagens" : "tudo"} onChange={k => setSoMensagens(k === "mensagens")} items={[{ key: "tudo", label: "Tudo" }, { key: "mensagens", label: "Só mensagens" }]} />}
           </div>
-          {linha.length ? <LinhaDoTempo itens={linha} nome={nome} soMensagens={soMensagens} /> : <p className="text-ui text-fg-muted">Ainda não há mensagens.</p>}
+          {linha.length ? <LinhaDoTempo itens={linha} nome={nome} foto={foto} soMensagens={soMensagens} /> : <p className="text-ui text-fg-muted">Ainda não há mensagens.</p>}
           {/* Quem pediu, quando a equipe espera a resposta dele: o destaque acima da caixa (18/11/2026). */}
           {p.responder && souQuemPediu && aguardandoSolicitante(t.status) && <Aviso tom="atencao" icone={<MessageSquareReply />}><p className="font-semibold">A equipe espera a sua resposta.</p><p className="text-fg-secondary">Responda abaixo para o atendimento continuar.</p></Aviso>}
           {p.responder ? <div id={ID_DA_CAIXA}><CaixaDeMensagem chamado={{ id: t.id, draftId: t.draftId, version: t.version }} podeInterno={p.operar} /></div> : avisoSemCaixa}
@@ -377,14 +378,14 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
             <SecaoDoCartao titulo="Pessoas" salvando={salvando === "pessoas"}>
               <div className="space-y-2">
                 <h3 className="text-helper font-semibold text-fg-secondary">Requerente</h3>
-                <p className="flex min-w-0 items-center gap-2 text-ui text-fg"><Avatar nome={nome(t.createdById)} className="size-6 text-micro" /><span className="min-w-0 truncate font-medium" data-dica={nome(t.createdById)}>{nome(t.createdById)}</span><span className="shrink-0 text-helper text-fg-muted">{nomeDoSetor(t.requesterSectorCode)}</span></p>
+                <p className="flex min-w-0 items-center gap-2 text-ui text-fg"><Avatar nome={nome(t.createdById)} foto={foto(t.createdById)} tamanho={24} className="size-6 text-micro" /><span className="min-w-0 truncate font-medium" data-dica={nome(t.createdById)}>{nome(t.createdById)}</span><span className="shrink-0 text-helper text-fg-muted">{nomeDoSetor(t.requesterSectorCode)}</span></p>
               </div>
-              <SeletorDePessoas titulo="Responsáveis" selecionados={responsaveis} nome={nome} vazio="Ninguém ainda" disabled={busy || (encerrado && !mexeNosResponsaveis)}
+              <SeletorDePessoas titulo="Responsáveis" selecionados={responsaveis} nome={nome} foto={foto} vazio="Ninguém ainda" disabled={busy || (encerrado && !mexeNosResponsaveis)}
                 opcoes={p.gerenciar ? atendentes : atendentes.filter(u => u.id === eu)}
                 onAdicionar={mexeNosResponsaveis ? id => p.gerenciar ? acao("pessoas", "responsaveis", [...responsaveis, id]) : acao("pessoas", "assumir", null) : undefined}
                 onRetirar={p.gerenciar && p.escrever && mexeNosResponsaveis ? id => acao("pessoas", "responsaveis", responsaveis.filter(r => r !== id)) : undefined} />
               {t.assignees.some(a => !usuarios.find(u => u.id === a.userId)?.atendente) && <p className="text-helper text-warning-fg">Há responsável fora do setor atual ou inativo. O gestor deve redistribuir o chamado.</p>}
-              <SeletorDePessoas titulo="Participantes" selecionados={participantes} opcoes={usuarios} nome={nome} vazio="Nenhum adicional" disabled={busy || encerrado}
+              <SeletorDePessoas titulo="Participantes" selecionados={participantes} opcoes={usuarios} nome={nome} foto={foto} vazio="Nenhum adicional" disabled={busy || encerrado}
                 onAdicionar={p.gerenciar && p.escrever && !encerrado ? id => acao("pessoas", "participantes", [...participantes, id]) : undefined}
                 onRetirar={p.gerenciar && p.escrever && !encerrado ? id => acao("pessoas", "participantes", participantes.filter(r => r !== id)) : undefined} />
             </SecaoDoCartao>

@@ -1,6 +1,7 @@
 # Design system — campos e buscas
 
-Regras do Connect para o tamanho do texto nos campos de formulário e para as caixas de busca.
+Regras do Connect para o tamanho do texto nos campos de formulário, para as caixas de busca e para a
+largura dos campos e escolhas de um mesmo grupo (seção 3, 04/12/2026).
 Escritas em 02/12/2026 (melhoria-973, Fase 8 dos Ajustes Gerais; decisões 28 e 54 do Kauan).
 Complementam as regras de 30/09 em `docs/PLANO-CORRECAO-DESIGN.md`.
 
@@ -39,3 +40,32 @@ Complementam as regras de 30/09 em `docs/PLANO-CORRECAO-DESIGN.md`.
   Passou? Encurte para os campos que a pessoa mais busca, sem o "Buscar por…" (a lupa já diz), ou
   alargue a caixa. Exemplo, quando ajuda, vai no `title` (dica), não no placeholder.
 - Placeholder sem largura (`flex-1`) também segue a tabela pela menor largura que a barra chega a ter.
+
+## 3. Largura igual num grupo de escolha ou de campos (04/12/2026, FUN-1038)
+
+Pedido do Kauan ao aprovar a janela "Manutenção de {tela}" e a do retorno de tela em teste: num
+formulário, campos e botões de um **mesmo grupo** ocupam a largura por igual, sem espaço em branco
+sobrando à direita.
+
+- **Escolha entre opções do formulário** (o valor que vai gravar): as opções dividem a largura da
+  janela em partes iguais.
+  - Em cartões (com descrição): `RadioGroup` `variante="cartao"` com `colunas="sm:grid-cols-2"`
+    (ou 3) — "Bloquear" / "Em teste".
+  - Em segmentos (rótulo curto): `SegmentedControl` com `larguraCheia` (e `tone="brand"`, que é
+    grava-valor) — "Algo deu errado" / "Tenho uma sugestão".
+- **Campo sozinho na linha** (data, data e hora, texto): ocupa a largura da janela. `CampoData`,
+  `CampoDataHora`, `Input` e `Select` já fazem isso sem `w-*`; não ponha largura fixa neles dentro de
+  janela.
+- **Dois ou três campos na mesma linha**: dividem a linha por igual (`grid sm:grid-cols-2`), em
+  vez de um campo estreito e um buraco ao lado.
+
+Quando **não** vale — continua a largura pelo conteúdo (`PLANO-CORRECAO-DESIGN.md`, regra 5 das
+peças de formulário):
+
+- Campo de tamanho conhecido no meio de outros: UF, CEP, número, %, dia, hora numa coluna estreita
+  fixa, ao lado de um campo que estica.
+- Barras de ferramentas e filtros (`compact`): o `SegmentedControl` sem `larguraCheia` troca a visão
+  (Listas/Kanban, Dia/Semana/Mês) e fica do tamanho dos rótulos, junto dos botões de 32px.
+
+A seção 1 ("Campo no tamanho do rótulo") é sobre o **tamanho do texto** do campo, e não muda com
+esta: o texto segue `text-input`, a largura segue esta seção.

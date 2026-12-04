@@ -124,6 +124,30 @@ export function lerVisaoDaAgenda(raw: string | null | undefined): AgendaView | n
   return AGENDA_VIEWS.includes(raw as AgendaView) ? (raw as AgendaView) : null;
 }
 
+/**
+ * A visão que a Agenda grava como a da pessoa ao abrir (04/12/2026, BUG-1035),
+ * ou `null` quando não há o que gravar.
+ *
+ * Só os links de dentro da própria Agenda levam `?view=` **e** `?date=` (o
+ * seletor de visão, as setas, o "Hoje", o calendário): esses são escolha da
+ * pessoa. O link de outra tela vem sem data (o cartão do Início) ou com o
+ * setor (Exigências, Controle interno, Societário) e não muda a escolha dela.
+ * A visão que já vale também não regrava.
+ *
+ * Até esta data a gravação era uma Server Action disparada no clique, sem
+ * esperar, no meio da navegação do link: a falha dela sumia sem aviso (aba
+ * aberta antes de um deploy, sessão vencida num POST) e a Agenda voltava à
+ * visão padrão.
+ */
+export function visaoParaLembrar(
+  url: { view?: string; date?: string; setor?: string },
+  atual: AgendaView,
+): AgendaView | null {
+  const visao = lerVisaoDaAgenda(url.view);
+  if (!visao || !url.date || url.setor) return null;
+  return visao === atual ? null : visao;
+}
+
 /** A visão da URL, ou `padrao` quando ela não diz (desde 10/11/2026 o padrão sai do setor e da pessoa). */
 export function parseAgendaView(raw: string | undefined, padrao: AgendaView = "semana"): AgendaView {
   return lerVisaoDaAgenda(raw) ?? padrao;

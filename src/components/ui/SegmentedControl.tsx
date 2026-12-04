@@ -57,6 +57,13 @@ type Comum<K extends string> = {
    * barra de ferramentas, fica o padrão.
    */
   tocavel?: boolean;
+  /**
+   * Ocupa a largura do formulário, com as opções em partes iguais (04/12/2026,
+   * FUN-1038): a escolha de um campo de formulário ("Algo deu errado" /
+   * "Tenho uma sugestão"), e não a troca de visão de uma barra. Ver
+   * docs/DESIGN-SYSTEM-CAMPOS.md, seção 3.
+   */
+  larguraCheia?: boolean;
 };
 
 type PorEstado<K extends string> = Comum<K> & {
@@ -148,14 +155,16 @@ export function SegmentedControl<K extends string>({
   onNavigate,
   className = "",
   tocavel = false,
+  larguraCheia = false,
 }: (PorEstado<K> & { onNavigate?: undefined }) | PorUrl<K>) {
+  const caixa = larguraCheia ? CAIXA.replace("inline-flex", "flex w-full") : CAIXA;
   return (
-    <div role="group" aria-label={label} className={`${CAIXA} ${className}`.trim()}>
+    <div role="group" aria-label={label} className={`${caixa} ${className}`.trim()}>
       {items.map((item) => {
         const ativo = item.key === active;
         // O tom do item ganha do tom do grupo: o grupo diz a linguagem
         // padrão, o item diz a cor daquele estado específico.
-        const classe = `${SEGMENTO} ${tocavel ? "h-11 sm:h-8" : "h-8"} ${ativo ? ATIVO[item.tone ?? tone] : INATIVO}`;
+        const classe = `${SEGMENTO}${larguraCheia ? " flex-1 min-w-0 justify-center" : ""} ${tocavel ? "h-11 sm:h-8" : "h-8"} ${ativo ? ATIVO[item.tone ?? tone] : INATIVO}`;
         const conteudo = (
           <>
             {item.icon}

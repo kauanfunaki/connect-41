@@ -34,6 +34,16 @@ export function VisoesDoControle({ ativa, href }: { ativa: VisaoTech; href: (vis
   );
 }
 
+/**
+ * As opções do filtro Responsável, nos Itens e no Histórico (04/12/2026):
+ * "Comigo" é a opção "me", o padrão do campo (`padrao: "me"`) — sem o
+ * parâmetro a tela já abre nos itens da pessoa, e o "me" de um filtro salvo
+ * mostra "Comigo" na etiqueta, e não o valor cru.
+ */
+export function opcoesDeResponsavel(pessoas: { id: string; name: string }[]) {
+  return [{ value: "me", label: "Comigo" }, { value: "todos", label: "Todos" }, { value: "none", label: "Sem responsável" }, ...pessoas.map(u => ({ value: u.id, label: u.name }))];
+}
+
 // "Resumo" (06/11/2026): o que foi concluído, está em andamento e está
 // planejado no período. Para todos que veem o Controle interno; "Novo item",
 // só para quem edita. `antes` é o atalho de uma visão (a Produtividade, nas

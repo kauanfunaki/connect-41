@@ -92,6 +92,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
         users={users.map((u) => ({
           id: u.id,
           name: u.name,
+          photoUrl: u.photoUrl,
           email: u.email,
           roleLabel: ROLE_LABELS[u.role],
           role: u.role,

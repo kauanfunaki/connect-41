@@ -1,0 +1,15 @@
+{
+  "_leia": "Os escritórios e as contas do banco de verificação (scripts/e2e/seed.ts). Tudo fictício, com e-mail @exemplo.invalido; a senha de todas é a E2E_SENHA do ambiente, nunca escrita aqui. Reaproveitado pela bateria de isolamento entre escritórios (TES-1028).",
+  "escritorios": [
+    { "slug": "e2e-alfa", "nome": "Escritório Alfa (teste)" },
+    { "slug": "e2e-beta", "nome": "Escritório Beta (teste)" }
+  ],
+  "perfis": [
+    { "perfil": "alfa-admin", "escritorio": "e2e-alfa", "tipo": "equipe", "nome": "Ana Admin Alfa", "email": "admin@alfa.exemplo.invalido", "papel": "ADMIN", "setores": ["tech", "dp", "recrutamento", "societario", "financeiro", "fiscal", "contabil", "bpo", "comercial", "corretora", "gestao"] },
+    { "perfil": "alfa-dp", "escritorio": "e2e-alfa", "tipo": "equipe", "nome": "Davi do DP Alfa", "email": "dp@alfa.exemplo.invalido", "papel": "SECTOR_USER", "setores": ["dp"] },
+    { "perfil": "beta-admin", "escritorio": "e2e-beta", "tipo": "equipe", "nome": "Bia Admin Beta", "email": "admin@beta.exemplo.invalido", "papel": "ADMIN", "setores": ["tech", "dp", "recrutamento", "societario", "financeiro", "fiscal", "contabil", "bpo", "comercial", "corretora", "gestao"] },
+    { "perfil": "beta-dp", "escritorio": "e2e-beta", "tipo": "equipe", "nome": "Duda do DP Beta", "email": "dp@beta.exemplo.invalido", "papel": "SECTOR_USER", "setores": ["dp"] },
+    { "perfil": "alfa-portal", "escritorio": "e2e-alfa", "tipo": "portal", "nome": "Carla Cliente Alfa", "email": "cliente@alfa.exemplo.invalido" },
+    { "perfil": "beta-portal", "escritorio": "e2e-beta", "tipo": "portal", "nome": "Caio Cliente Beta", "email": "cliente@beta.exemplo.invalido" }
+  ]
+}

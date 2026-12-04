@@ -166,6 +166,7 @@ export function NavItem({ href, icon, label, exact = false, ativo, comTelas = fa
   const naFaixa = useNaFaixa();
   const active = typeof ativo === "function" ? ativo(pathname) : ativo ?? (exact ? pathname === href : isActivePath(pathname, href));
   // Tela em manutenção (13/11/2026): a chave inglesa no fim da linha; na faixa, no nome e num ponto.
+  // Em teste (04/12/2026, FUN-1038): o frasco, e o ponto no roxo de teste.
   const emManutencao = useConferirManutencao()(href);
 
   if (menu) {
@@ -225,10 +226,10 @@ export function NavItem({ href, icon, label, exact = false, ativo, comTelas = fa
 
   if (naFaixa) {
     return (
-      <Link href={href} aria-current={active ? "page" : undefined} data-grupo={area} {...nomeNaFaixa(`${label}${contador > 0 ? ` (${contador} novas)` : ""}${emManutencao ? " (em manutenção)" : ""}`)} className={classeDoItemNaFaixa(active, area)}>
+      <Link href={href} aria-current={active ? "page" : undefined} data-grupo={area} {...nomeNaFaixa(`${label}${contador > 0 ? ` (${contador} novas)` : ""}${emManutencao === "teste" ? " (em teste)" : emManutencao ? " (em manutenção)" : ""}`)} className={classeDoItemNaFaixa(active, area)}>
         <IconeNaFaixa icon={icon} active={active} comTelas={comTelas} />
         {contador > 0 && <span aria-hidden className="absolute top-[5px] right-[5px] size-2 rounded-full bg-danger-solid ring-2 ring-surface" />}
-        {emManutencao && <span aria-hidden className="absolute bottom-[5px] right-[5px] size-2 rounded-full bg-warning ring-2 ring-surface" />}
+        {emManutencao && <span aria-hidden className={`absolute bottom-[5px] right-[5px] size-2 rounded-full ${emManutencao === "teste" ? "bg-teste" : "bg-warning"} ring-2 ring-surface`} />}
       </Link>
     );
   }
@@ -251,7 +252,7 @@ export function NavItem({ href, icon, label, exact = false, ativo, comTelas = fa
         <span className={`flex-shrink-0 [&>svg]:w-4 [&>svg]:h-4 ${grupo && !active ? "text-grupo" : ""}`.trim()}>{icon}</span>
       )}
       {label}
-      {emManutencao && <SeloDeManutencaoNoMenu naCorDoTexto={active && area === undefined} />}
+      {emManutencao && <SeloDeManutencaoNoMenu modo={emManutencao} naCorDoTexto={active && area === undefined} />}
       {contador > 0 && (
         // Texto `sr-only` em vez de `aria-label` no span, que não é lido com
         // segurança (30/10/2026): "Solicitações, 3 novas".

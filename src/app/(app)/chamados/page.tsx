@@ -92,7 +92,7 @@ export default async function ChamadosPage({ searchParams }: { searchParams: Pro
       return <CartaoDoChamado key={t.id} id={t.id} numero={t.number} titulo={t.title} status={t.status} prioridade={t.priority} version={t.version} criadoEm={t.createdAt}
         categoria={caminhoDaCategoria(cats, t.categoryId) || t.category.name} corCategoria={corDaCategoria(t.categoryId)}
         setor={{ rotulo: setor?.label ?? t.requesterSectorCode, cor: setor?.color ?? "var(--c41-fg-muted)" }}
-        responsaveis={t.assignees.map(a => ({ id: a.userId, nome: nome(a.userId) }))}
+        responsaveis={t.assignees.map(a => ({ id: a.userId, nome: nome(a.userId), foto: users.find(u => u.id === a.userId)?.photoUrl ?? null }))}
         atende={variosSetores ? setores.find(s => s.code === t.handlingSectorCode)?.label ?? t.handlingSectorCode : undefined}
         prazo={t.cycles[0] ? { vence: t.cycles[0].resolutionDueAt, pausado: !!t.cycles[0].pausedAt, atrasado: slaAtrasado(t.status, t.cycles[0], agora) } : undefined}
         fila={t.status === "NA_FILA" && posicao ? { posicao, total: dados.totalFila.get(t.handlingSectorCode) ?? posicao, reordenar: reordenar && podeGerenciarNo(c.ctx, c.config, t.handlingSectorCode) } : undefined}

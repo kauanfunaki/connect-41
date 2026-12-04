@@ -1,0 +1,6 @@
+node_modules/
+resultados/
+.lighthouseci/
+.auth/
+test-results/
+playwright-report/
