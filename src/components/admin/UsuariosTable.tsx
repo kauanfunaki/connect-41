@@ -20,11 +20,14 @@ import { Select } from "@/components/ui/Select";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { MenuDeMaisAcoes } from "@/components/admin/AcoesDoItem";
 import { ExcluirCadastro } from "@/components/exclusao/ExcluirCadastro";
+import { AvatarImage } from "@/components/shared/AvatarImage";
 
 type SectorTag = { code: string; label: string; color: string };
 type Row = {
   id: string;
   name: string;
+  /** A foto ao lado do nome (04/12/2026, BUG-1047); sem foto, as iniciais. */
+  photoUrl?: string | null;
   email: string;
   roleLabel: string;
   /** O papel decide se a linha mostra "Todos os setores" (melhoria-974). */
@@ -187,6 +190,7 @@ export function UsuariosTable({
               className="mt-1"
             />
           )}
+          <AvatarImage src={u.photoUrl ?? null} name={u.name} size={32} fontSize={12} />
           <div className="min-w-0 flex-1">
             <Link
               href={`/admin/usuarios?editar=${u.id}`}
@@ -338,10 +342,15 @@ export function UsuariosTable({
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <Link href={`/admin/usuarios?editar=${u.id}`} scroll={false} className="font-medium text-fg hover:text-brand transition-colors">
-                        {u.name}
-                      </Link>
-                      {isSelf && <span className="text-fs-2 text-fg-muted ml-1.5">(você)</span>}
+                      <span className="flex items-center gap-2.5">
+                        <AvatarImage src={u.photoUrl ?? null} name={u.name} size={28} fontSize={11} />
+                        <span className="min-w-0">
+                          <Link href={`/admin/usuarios?editar=${u.id}`} scroll={false} className="font-medium text-fg hover:text-brand transition-colors">
+                            {u.name}
+                          </Link>
+                          {isSelf && <span className="text-fs-2 text-fg-muted ml-1.5">(você)</span>}
+                        </span>
+                      </span>
                     </td>
                     <td className="px-4 py-3 text-fg-secondary">{u.email}</td>
                     <td className="px-4 py-3 text-fg-secondary">{u.roleLabel}</td>

@@ -175,7 +175,7 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
     prisma.activity.findMany({
       where: { pipelineItemId: itemId, tenantId },
       orderBy: { createdAt: "desc" },
-      include: { user: { select: { id: true, name: true } } },
+      include: { user: { select: { id: true, name: true, photoUrl: true } } },
     }),
     prisma.tag.findMany({
       where: { tenantId, sectorCode: pipeline.sectorCode },
@@ -332,6 +332,7 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
       createdAtLabel: formatInstantDateTime(a.createdAt),
       userId: a.user.id,
       userName: a.user.name,
+      userPhotoUrl: a.user.photoUrl,
       content: a.content,
       importante: IMPORTANT_ACTIVITY_TYPES.has(a.type),
       isComment: a.type === "NOTE",
@@ -346,6 +347,7 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
           id: r.id,
           userId: r.user.id,
           userName: r.user.name,
+          userPhotoUrl: r.user.photoUrl,
           createdAtLabel: formatInstantDateTime(r.createdAt),
           content: r.content,
           edited: r.editedAt != null,
