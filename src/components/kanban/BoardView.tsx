@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
@@ -9,7 +9,7 @@ import { Select } from "@/components/ui/Select";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
 import { Button } from "@/components/ui/Button";
-import { contarItens } from "@/components/shared/CascoDaTabela";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { formatarNumero } from "@/lib/format";
 import { temMaisConcluidas, type ResumoDaConcluida } from "@/lib/kanban/concluidasDoQuadro";
 import { VerMaisConcluidas, enderecoComMaisConcluidas } from "@/components/kanban/VerMaisConcluidas";
@@ -53,6 +53,18 @@ type Props = {
   reabrirAction: (pipelineId: string, itemId: string) => Promise<{ error: string } | void>;
   /** Só a visão de lista oferece excluir; o quadro Kanban continua sem. */
   deleteAction?: (itemId: string) => Promise<void>;
+  /**
+   * O cabeçalho numa linha só (04/12/2026, MEL-1048, exceção escrita em
+   * `docs/DESIGN-SYSTEM-QUADRO.md`, só desta tela): o título, a busca, os
+   * Filtros e as ações da tela (Configurar e Nova tarefa) — a busca é estado
+   * daqui, então o cabeçalho também.
+   */
+  titulo: ReactNode;
+  acoes?: ReactNode;
+  /** O "Modelo" do pé de cada coluna do Kanban. */
+  novaTarefa?: ComponentProps<typeof KanbanBoard>["novaTarefa"];
+  /** A coluna "Adicionar estágio" depois da última, no Kanban. */
+  novoEstagio?: ComponentProps<typeof KanbanBoard>["novoEstagio"];
 };
 
 // "0" é a tarefa sem prioridade — o jeito como ela nasce (05/11/2026); era "Normal".
@@ -83,7 +95,7 @@ function nomesAbaixo(item: { subtasks?: SubtaskRow[] }): string[] {
   return (item.subtasks ?? []).flatMap((s) => [s.entityName, ...nomesAbaixo(s)]);
 }
 
-export function BoardView({ pipelineId, basePath, visao, stages, items, concluidas, limiteDeConcluidas, canAct, moveAction, repositionAction, renameStageAction, createTaskAction, createSubtaskAction, priorityAction, concluirAction, reabrirAction, deleteAction }: Props) {
+export function BoardView({ pipelineId, basePath, visao, stages, items, concluidas, limiteDeConcluidas, canAct, moveAction, repositionAction, renameStageAction, createTaskAction, createSubtaskAction, priorityAction, concluirAction, reabrirAction, deleteAction, titulo, acoes, novaTarefa, novoEstagio }: Props) {
   const [search, setSearch] = useState("");
   const [assigneeFilter, setAssigneeFilter] = useState("");
   const [creatorFilter, setCreatorFilter] = useState("");
@@ -149,16 +161,13 @@ export function BoardView({ pipelineId, basePath, visao, stages, items, concluid
 
   return (
     <div className="h-full flex flex-col min-h-0">
-      <div className="flex items-center gap-2 mb-3 flex-wrap flex-shrink-0">
-        {/* A contagem à esquerda, como na barra do casco das outras listas
-            (padrão aceito em 08/10/2026) — era "3 de 3" solto na ponta direita.
-            Busca e Filtros vão para a direita. */}
-        <p className="text-ui min-w-0">
-          <span className="font-semibold text-fg">{contarItens(filtered.length, "atividade", "atividades")}</span>
-          {filtered.length !== items.length && <span className="text-fg-muted tabular-nums"> de {formatarNumero(items.length, 0)}</span>}
-        </p>
-
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+      {/* Título, busca, Filtros e ações numa linha só (04/12/2026, MEL-1048):
+          sem a contagem de atividades (a coluna tem a dela) e sem o rótulo do
+          espaço embaixo do título. Exceção só desta tela. */}
+      <PageHeader
+        title={titulo}
+        action={
+        <div className="flex flex-wrap items-center gap-2">
           {/* A caixa de busca do Connect, com o "limpar" próprio (15/10/2026).
               Placeholder sem o "Buscar" (02/12/2026, melhoria-977): com 25
               caracteres, era cortado nos 22 que cabem no w-56. */}
@@ -246,8 +255,17 @@ export function BoardView({ pipelineId, basePath, visao, stages, items, concluid
               <X size={14} /> Limpar filtros
             </Button>
           )}
+          {/* A separação entre a busca e o grupo Configurar / Nova tarefa,
+              pedida sobre a alternativa A. */}
+          {acoes && (
+            <>
+              <span aria-hidden className="mx-1 hidden h-6 border-l border-border sm:block" />
+              <div className="flex items-center gap-2">{acoes}</div>
+            </>
+          )}
         </div>
-      </div>
+        }
+      />
 
       {activeFilterCount > 0 && concluidasForaDaTela > 0 && (
         <p className="text-fs-1 text-fg-muted mb-2 flex-shrink-0">
@@ -274,6 +292,8 @@ export function BoardView({ pipelineId, basePath, visao, stages, items, concluid
             moveAction={moveAction}
             criarTarefa={canAct ? createTaskAction : undefined}
             rodapeDaColuna={rodapeDaColuna}
+            novaTarefa={novaTarefa}
+            novoEstagio={novoEstagio}
           />
         ) : (
           <TaskListView
