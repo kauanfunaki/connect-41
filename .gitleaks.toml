@@ -1,0 +1,16 @@
+# Configuração do Gitleaks (MEL-1030, 04/12/2026): as regras padrão, menos os
+# falsos positivos conferidos na primeira varredura do histórico da main.
+# Exceção nova entra aqui com o motivo, nunca para esconder um segredo de verdade:
+# segredo que vazou se troca (rotação), não se cala.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Gabaritos do Contábil Core: dedup_key é a chave de deduplicação do lançamento, não segredo"
+paths = ['''^src/lib/contabil-core/notas/gabarito/''']
+
+[[allowlists]]
+description = "Valores fictícios do QA local e dos testes (marcados 'fictional'), e Idempotency-Key, que não é segredo"
+regexTarget = "line"
+regexes = ['''(?i)fictional''', '''Idempotency-Key''']
