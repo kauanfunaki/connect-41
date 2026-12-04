@@ -56,6 +56,10 @@ import {
   PainelDeTarefas,
   PainelDoDP,
 } from "@/components/home/Paineis";
+import { CartaoDoDia } from "@/components/home/CartaoDoDia";
+import { FraseDaAgenda, FraseDaAgendaCarregando } from "@/components/home/FraseDaAgenda";
+import { FimDaAbertura } from "@/components/home/AberturaDoDia";
+import { entradaDoDia } from "@/lib/home/entradaDoDiaServidor";
 import { salvarWidgetsHome, restaurarWidgetsHome } from "./actions";
 
 const ACTIVITY_LABEL: Record<string, string> = {
@@ -189,6 +193,7 @@ export default async function HomePage() {
     incomingHandoffsRaw,
     incomingHandoffsTotal,
     selectedWidgets,
+    entrada,
   ] = await Promise.all([
     ctx.userId ? prisma.user.findUnique({ where: { id: ctx.userId }, select: { name: true } }) : Promise.resolve(null),
     contarTarefasDaHome(ctx, todayStart, todayEnd),
@@ -224,6 +229,8 @@ export default async function HomePage() {
       : Promise.resolve([]),
     incomingHandoffWhere ? prisma.handoff.count({ where: incomingHandoffWhere }) : Promise.resolve(0),
     blocosP,
+    // A entrada do dia (04/12/2026, FUN-1066): o cartão do dia e o fim da abertura.
+    entradaDoDia(),
   ]);
 
   // Os números do escopo (cartões do topo, painel de tarefas, "Seus setores").
@@ -645,42 +652,65 @@ export default async function HomePage() {
       .map((key) => [key, widgetNodes[key] || null])
   ) as Partial<Record<HomeWidgetKey, React.ReactNode>>;
 
+  // O cartão do dia (04/12/2026, FUN-1066), abaixo do "Olá"; o "x" o esconde
+  // até amanhã. A linha da agenda chega em Suspense, sem atrasar o Início.
+  const cartaoDoDia = entrada && !entrada.cartaoOculto && (
+    <CartaoDoDia
+      hoje={entrada.hoje}
+      marca={entrada.abertura.marca}
+      folhinha={entrada.folhinha}
+      ocasiao={entrada.abertura.ocasiao}
+      curiosidade={entrada.curiosidade}
+      agenda={
+        <Suspense fallback={<FraseDaAgendaCarregando ctx={ctx} fechamento={entrada.fechamento} />}>
+          <FraseDaAgenda ctx={ctx} hoje={entrada.hoje} fechamento={entrada.fechamento} />
+        </Suspense>
+      }
+    />
+  );
+
   return (
-    <PageContainer>
-      <InicioEditavel
-        key={JSON.stringify(layout)}
-        titulo={firstName ? `Olá, ${firstName}` : "Início"}
-        // As pendências em fichas clicáveis (02/12/2026, escolha A do tema B);
-        // sem nenhuma, uma frase curta.
-        subtitulo={pendingForMe > 0 ? null : "Nada pendente com você agora."}
-        fichas={
-          pendingForMe > 0 && (
-            <>
-              <span className="sr-only">
-                {pendingForMe} {pendingForMe === 1 ? "pendência precisa" : "pendências precisam"} de você:
-              </span>
-              {fichas.map((f) => (
-                <FichaDePendencia key={f.tipo} {...f} />
-              ))}
-            </>
-          )
-        }
-        data={today}
-        criar={
-          <QuickCreateMenu
-            canCreateCompany={canCreateCompany}
-            canCreatePerson={canCreatePerson}
-            canCreateTransfer={canCreateTransfer}
-          />
-        }
-        cartoes={cartoesDoTopo}
-        layout={layout}
-        nos={nos}
-        disponiveis={HOME_WIDGETS.filter((w) => disponiveis.includes(w.key)).map((w) => ({ key: w.key, rotulo: w.label, faixa: w.slot }))}
-        salvar={salvarWidgetsHome}
-        restaurar={restaurarWidgetsHome}
-      />
-    </PageContainer>
+    <>
+      <PageContainer>
+        <InicioEditavel
+          key={JSON.stringify(layout)}
+          titulo={firstName ? `Olá, ${firstName}` : "Início"}
+          // As pendências em fichas clicáveis (02/12/2026, escolha A do tema B);
+          // sem nenhuma, uma frase curta.
+          subtitulo={pendingForMe > 0 ? null : "Nada pendente com você agora."}
+          fichas={
+            pendingForMe > 0 && (
+              <>
+                <span className="sr-only">
+                  {pendingForMe} {pendingForMe === 1 ? "pendência precisa" : "pendências precisam"} de você:
+                </span>
+                {fichas.map((f) => (
+                  <FichaDePendencia key={f.tipo} {...f} />
+                ))}
+              </>
+            )
+          }
+          data={today}
+          criar={
+            <QuickCreateMenu
+              canCreateCompany={canCreateCompany}
+              canCreatePerson={canCreatePerson}
+              canCreateTransfer={canCreateTransfer}
+            />
+          }
+          cartaoDoDia={cartaoDoDia}
+          cartoes={cartoesDoTopo}
+          layout={layout}
+          nos={nos}
+          disponiveis={HOME_WIDGETS.filter((w) => disponiveis.includes(w.key)).map((w) => ({ key: w.key, rotulo: w.label, faixa: w.slot }))}
+          salvar={salvarWidgetsHome}
+          restaurar={restaurarWidgetsHome}
+        />
+      </PageContainer>
+      {/* Fora do PageContainer: a animação de entrada dos blocos dele (transform)
+          prenderia a camada fixa da abertura dentro do bloco. */}
+      {entrada && <FimDaAbertura abertura={entrada.abertura} />}
+    </>
   );
 }
 
