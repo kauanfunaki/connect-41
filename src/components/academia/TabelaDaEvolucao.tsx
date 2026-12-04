@@ -1,5 +1,6 @@
 import { TrendingUp } from "lucide-react";
 import { AvatarImage } from "@/components/shared/AvatarImage";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
 import { ROTULO_DO_TESTE, mesPorExtensoLongo } from "@/lib/academia/regras";
@@ -61,7 +62,9 @@ export function TabelaDaEvolucao({ evolucao, parabens }: { evolucao: EvolucaoNaT
         </h2>
       </div>
       {topo.length === 0 ? (
-        <EmptyState icon={<TrendingUp />} title="Ninguém na evolução ainda" description="Assim que alguém fizer as tentativas do mês e melhorar a própria média, aparece aqui." />
+        <Card>
+          <EmptyState icon={<TrendingUp />} title="Ninguém na evolução ainda" description="Assim que alguém fizer as tentativas do mês e melhorar a própria média, aparece aqui." />
+        </Card>
       ) : (
         <ol className="flex flex-col gap-0.5 rounded-lg border border-border bg-surface p-2" aria-label={`Evolução em ${ROTULO_DO_TESTE[teste]}`}>
           {topo.map(linha)}

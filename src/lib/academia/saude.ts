@@ -77,3 +77,14 @@ export const sorteadoEmTexto = (n: number) => (n > 0 ? `${n}×` : "—");
 
 /** "67 PPM", ou "—" sem rodada terminada. */
 export const mediaEmTexto = (ppm: number | null) => (ppm === null ? "—" : `${Math.round(ppm)} PPM`);
+
+/** Como o banco se chama na tela: "questão"/"questões", no feminino. */
+export type NomeDoBanco = { um: string; varios: string; feminino: boolean };
+
+/** "24 ativas de 26" e, abaixo do mínimo, "faltam 6 para o mínimo de 20". */
+export function resumoDoNivel(total: number, ativos: number, minimo: number, nome: NomeDoBanco): { texto: string; abaixo: boolean } {
+  const ativo = nome.feminino ? (ativos === 1 ? "ativa" : "ativas") : ativos === 1 ? "ativo" : "ativos";
+  if (total === 0) return { texto: nome.feminino ? "Nenhuma ainda" : "Nenhum ainda", abaixo: minimo > 0 };
+  const base = ativos === total ? `${ativos} ${ativo}` : `${ativos} ${ativo} de ${total}`;
+  return ativos < minimo ? { texto: `${base} · faltam ${minimo - ativos} para o mínimo de ${minimo}`, abaixo: true } : { texto: base, abaixo: false };
+}
