@@ -49,23 +49,8 @@ export async function ArquivosMotor({ tela, params, permiteRegerar, permiteEntre
   const hrefDe = (extra: Record<string, string | number | undefined>) => tela.contabil ? hrefComParams("/sped-contabil", { empresa: tela.contabil.empresaId, mes: contexto.competencia, aba: "contribuicoes", secao: "arquivos", vigencia: vigentes ? "vigente" : undefined }, extra) : hrefDoMotor("/sped-fiscal/motor/entregas", contexto, { obrigacao: obrigacaoValida, vigencia: vigentes ? "vigente" : undefined, ...extra });
   const hrefDownload = (id: number) => "/api/fiscal/sped/arquivos/" + id + "/download?" + new URLSearchParams({ raiz: contexto.raiz, ...(tela.contabil ? { empresaContabil: tela.contabil.empresaId } : {}) });
 
-  const idAberto = Number(param(params, "arquivo"));
-  const detalhe = Number.isSafeInteger(idAberto) && idAberto > 0 ? await doMotor(async () => {
-    const a = await motor.cliente.obterArquivo(contexto.raiz, idAberto);
-    if (!porCnpj.has(a.cnpj) || (tela.contabil && a.obrigacao !== "contribuicoes")) return null;
-    const [validacao, posteriores] = await Promise.all([
-      a.validacao.estado === "nao_validado" ? null : motor.cliente.obterValidacao(contexto.raiz, a.id).catch(() => null),
-      a.decisao_ate === null ? null : motor.cliente.decisoesDoArquivo(contexto.raiz, a.id, { visao: "posteriores", limite: 50 }).catch(() => null),
-    ]);
-    return { a, erros: validacao ? errosDaValidacao(validacao) : [], achadosTotal: validacao?.achados_total ?? null, posteriores };
-  }) : null;
-
   return <div className="space-y-5">
-    {detalhe?.erro && <Aviso tom="atencao">{detalhe.erro}</Aviso>}
-    {detalhe && !detalhe.erro && !detalhe.dados && <Aviso tom="atencao">Arquivo não encontrado entre as empresas que você acessa.</Aviso>}
-    {detalhe?.dados && <FocoAoAbrir key={detalhe.dados.a.id} rotulo={`Detalhes do arquivo #${detalhe.dados.a.id}`}><DetalheDoArquivo {...detalhe.dados} hrefFechar={hrefDe({ cursor: cursor ?? undefined })} estabelecimento={porCnpj.get(detalhe.dados.a.cnpj)?.companyNome ?? cnpjFormatado(detalhe.dados.a.cnpj)}
-      hrefExecucao={detalhe.dados.a.execucao_id && tela.contabil ? hrefComParams("/sped-contabil", { empresa: tela.contabil.empresaId, mes: contexto.competencia, aba: "contribuicoes", secao: "gerar" }, { execucao: detalhe.dados.a.execucao_id }) : detalhe.dados.a.execucao_id && tela.modulos.includes("fiscal_operacao") ? hrefDoMotor("/sped-fiscal/motor/operacao", contexto, { aba: "historico", execucao: detalhe.dados.a.execucao_id }) : null}
-      acoes={<AcoesDoArquivo raiz={contexto.raiz} id={detalhe.dados.a.id} hrefDownload={hrefDownload(detalhe.dados.a.id)} obrigacao={detalhe.dados.a.obrigacao} validando={detalhe.dados.a.validacao.estado === "validando"} entregue={detalhe.dados.a.entrega.estado === "registrada"} permiteRegerar={permiteRegerar} permiteEntregas={permiteEntregas} />} /></FocoAoAbrir>}
+    <ArquivoAberto tela={tela} params={params} hrefFechar={hrefDe({ cursor: cursor ?? undefined })} hrefDownload={hrefDownload} permiteRegerar={permiteRegerar} permiteEntregas={permiteEntregas} />
     {lista.erro && <Aviso tom="atencao">{lista.erro}</Aviso>}
     <CascoDaTabela contagem={`${arquivos.length} arquivo(s) nesta página`} filtros={<FiltrosDaTela naBarra campos={tela.contabil ? FILTROS.filter((f) => f.chave !== "obrigacao") : FILTROS} />} acoes={tela.modulos.includes("fiscal_operacao") && <Button href={hrefDoMotor("/sped-fiscal/motor/operacao", contexto, { aba: "executar" })}>Gerar novo SPED</Button>}>
       <Tabela vazio="Nenhum SPED gerado neste filtro." descricaoVazio={`Competência ${contexto.competencia}. Troque o filtro, a competência ou o estabelecimento.`} colunas={["Arquivo / obrigação", "Estabelecimento", "Competência", "Versão", "Situação", "Gerado em", "Ações"]} linhas={arquivos.map((a) => ({ id: String(a.id), celulas: [
@@ -83,6 +68,40 @@ export async function ArquivosMotor({ tela, params, permiteRegerar, permiteEntre
       {lista.dados?.proximo_cursor && <Button variant="secondary" size="sm" href={hrefDe({ cursor: lista.dados.proximo_cursor })}>Próxima página</Button>}
     </div>
   </div>;
+}
+
+/**
+ * O detalhe do arquivo pedido em `?arquivo=` (SPED gerados do Fiscal e a
+ * seção do Contábil): totais, validação, entrega, decisões depois da geração
+ * e as ações. Arquivo de estabelecimento que a pessoa não vê não abre.
+ */
+export async function ArquivoAberto({ tela, params, hrefFechar, hrefDownload, permiteRegerar, permiteEntregas }: {
+  tela: TelaDoMotor;
+  params: Record<string, string | string[] | undefined>;
+  hrefFechar: string;
+  hrefDownload: (id: number) => string;
+  permiteRegerar: boolean;
+  permiteEntregas: boolean;
+}) {
+  const { contexto, motor, mapa } = tela;
+  const idAberto = Number(param(params, "arquivo"));
+  if (!contexto || !Number.isSafeInteger(idAberto) || idAberto < 1) return null;
+  const porCnpj = new Map(mapa.visiveis.map((e) => [e.cnpj, e]));
+  const detalhe = await doMotor(async () => {
+    const a = await motor.cliente.obterArquivo(contexto.raiz, idAberto);
+    if (!porCnpj.has(a.cnpj) || (tela.contabil && a.obrigacao !== "contribuicoes")) return null;
+    const [validacao, posteriores] = await Promise.all([
+      a.validacao.estado === "nao_validado" ? null : motor.cliente.obterValidacao(contexto.raiz, a.id).catch(() => null),
+      a.decisao_ate === null ? null : motor.cliente.decisoesDoArquivo(contexto.raiz, a.id, { visao: "posteriores", limite: 50 }).catch(() => null),
+    ]);
+    return { a, erros: validacao ? errosDaValidacao(validacao) : [], achadosTotal: validacao?.achados_total ?? null, posteriores };
+  });
+  if (detalhe.erro) return <Aviso tom="atencao">{detalhe.erro}</Aviso>;
+  if (!detalhe.dados) return <Aviso tom="atencao">Arquivo não encontrado entre as empresas que você acessa.</Aviso>;
+  const { a } = detalhe.dados;
+  return <FocoAoAbrir key={a.id} rotulo={`Detalhes do arquivo #${a.id}`}><DetalheDoArquivo {...detalhe.dados} hrefFechar={hrefFechar} estabelecimento={porCnpj.get(a.cnpj)?.companyNome ?? cnpjFormatado(a.cnpj)}
+    hrefExecucao={a.execucao_id && tela.contabil ? hrefComParams("/sped-contabil", { empresa: tela.contabil.empresaId, mes: contexto.competencia, aba: "contribuicoes", secao: "gerar" }, { execucao: a.execucao_id }) : a.execucao_id && tela.modulos.includes("fiscal_operacao") ? hrefDoMotor("/sped-fiscal/motor/operacao", contexto, { aba: "historico", execucao: a.execucao_id }) : null}
+    acoes={<AcoesDoArquivo raiz={contexto.raiz} id={a.id} hrefDownload={hrefDownload(a.id)} obrigacao={a.obrigacao} validando={a.validacao.estado === "validando"} entregue={a.entrega.estado === "registrada"} permiteRegerar={permiteRegerar} permiteEntregas={permiteEntregas} />} /></FocoAoAbrir>;
 }
 
 function DetalheDoArquivo({ a, erros, achadosTotal, posteriores, estabelecimento, hrefExecucao, hrefFechar, acoes }: {

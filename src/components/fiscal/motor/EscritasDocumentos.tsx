@@ -9,7 +9,10 @@ import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Selo } from "@/components/ui/Selo";
-import { CampoFiscal, TabelaFiscal } from "@/components/fiscal/previa/Compartilhados";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { CircleCheck, Copy, Info, TriangleAlert } from "lucide-react";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { CampoFiscal, MetricasFiscais, TabelaFiscal } from "@/components/fiscal/previa/Compartilhados";
 import { Select } from "@/components/ui/Select";
 import { apurarCoberturaNoMotor, reprocessarQuarentenaNoMotor, resolverRejeitadoNoMotor } from "@/app/(app)/sped-fiscal/escritas-actions";
 import type { PermissaoDeEscrita } from "@/lib/fiscal/motor/escrita";
@@ -136,15 +139,44 @@ export function ResolverRejeitado({ raiz, id, resolvido, permissao }: { raiz: st
 }
 
 const TOM_DA_SITUACAO = { novo: "sucesso", duplicado: "neutro", erro: "perigo", ignorado: "atencao" } as const;
+const ROTULO_DA_SITUACAO = { novo: "Novo", duplicado: "Duplicado", erro: "Erro", ignorado: "Ignorado" } as const;
 
-/** "Enviar documentos" (§13.3): XML, PDF, imagem, CSV de NFS-e e .zip, até 25 MB por envio. Mostra o relatório da ingestão. */
-export function EnviarDocumentos({ raiz, permissao }: { raiz: string; permissao: PermissaoDeEscrita }) {
+/**
+ * "Enviar documentos" (§13.3, desenho B do MIG-1056): a área de soltar, a
+ * marca das NFS-e canceladas e, depois do envio, os números e a tabela do que
+ * o motor leu. XML, PDF, imagem, CSV de NFS-e e .zip; acima de 25 MB vai em
+ * partes. Quem envia é o usuário logado (vai no `X-Connect-Ator`).
+ */
+export function EnviarDocumentos({ raiz, permissao, hrefRecusados }: {
+  raiz: string;
+  permissao: PermissaoDeEscrita;
+  /** A aba Recusados com o recorte da tela; a tela acrescenta `&importacao=`. */
+  hrefRecusados: string;
+}) {
   const [relatorio, setRelatorio] = useState<EnvioDeDocumentos | null>(null);
-  return <div className="space-y-4">
-    <EnvioDeArquivo<EnvioDeDocumentos> destino="documentos" raiz={raiz} permissao={permissao} rotuloDoBotao="Enviar ao motor" aoConcluir={setRelatorio} />
-    {relatorio && <TabelaFiscal vazio="Nenhum arquivo lido." descricaoVazio="" colunas={["Arquivo", "Tipo", "Situação", "Detalhe"]} linhas={relatorio.relatorio.map((l, i) => ({ id: `${i}`, celulas: [
-      <span key="a" className="block max-w-64 break-all text-helper">{l.arquivo}</span>, l.tipo || "—",
-      <Selo key="s" tom={TOM_DA_SITUACAO[l.situacao]}>{l.situacao}</Selo>, <span key="d" className="block max-w-64 break-words text-helper">{l.detalhe || "—"}</span>,
-    ] }))} />}
+  // A marca existe no SPED Generator, mas a rota do motor para o Connect
+  // (`POST /documentos`) ainda não recebe campo nenhum: fica à vista e
+  // desabilitada, com o porquê, até o motor aceitar.
+  const marcaDasCanceladas = <Checkbox id="nfse-canceladas" disabled label="As NFS-e deste envio estão canceladas ou substituídas" helper="O motor ainda não recebe esta marca pelo Connect." />;
+  const r = relatorio?.resumo;
+  return <div className="space-y-5">
+    <EnvioDeArquivo<EnvioDeDocumentos> destino="documentos" raiz={raiz} permissao={permissao} rotuloDoBotao="Enviar documentos" aoConcluir={setRelatorio} antesDoBotao={marcaDasCanceladas} />
+    {relatorio && r && <section aria-label="Resultado do envio" className="space-y-4">
+      <MetricasFiscais itens={[
+        { rotulo: "Novos", valor: r.novos, icone: <CircleCheck />, tom: r.novos > 0 ? "text-success-fg" : undefined },
+        { rotulo: "Duplicados descartados", valor: r.duplicados, icone: <Copy /> },
+        { rotulo: "Ignorados", valor: r.ignorados, icone: <Info /> },
+        { rotulo: "Erros", valor: r.erros, icone: <TriangleAlert />, tom: r.erros > 0 ? "text-danger" : undefined },
+      ]} />
+      <CascoDaTabela contagem={contarItens(relatorio.relatorio.length, "arquivo lido", "arquivos lidos")} acoes={<Button size="sm" variant="secondary" href={`${hrefRecusados}&importacao=${relatorio.importacao_id}`}>Ver os recusados deste envio</Button>}>
+        <TabelaFiscal vazio="Nenhum arquivo lido." descricaoVazio="" colunas={["Situação", "Tipo", "Arquivo", "Chave", "Detalhe"]} linhas={relatorio.relatorio.map((l, i) => ({ id: `${i}`, celulas: [
+          <Selo key="s" tom={TOM_DA_SITUACAO[l.situacao]}>{ROTULO_DA_SITUACAO[l.situacao]}</Selo>,
+          l.tipo || "—",
+          <span key="a" className="block max-w-64 break-all text-helper">{l.arquivo}</span>,
+          l.chave ? <span key="c" className="block max-w-40 break-all text-helper">{l.chave}</span> : "—",
+          <span key="d" className="block max-w-64 break-words text-helper">{l.detalhe || "—"}</span>,
+        ] }))} />
+      </CascoDaTabela>
+    </section>}
   </div>;
 }
