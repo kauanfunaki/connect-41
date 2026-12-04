@@ -1,4 +1,4 @@
-import { getModuleRoute } from "@/lib/module-catalog";
+import { getModuleRoute, type IconeDeModulo } from "@/lib/module-catalog";
 import { CAMINHO_DO_SPED, ETAPAS_DO_SPED } from "@/lib/fiscal/sped/etapas";
 
 // Agrupar no menu não altera a ativação independente de cada módulo.
@@ -42,6 +42,89 @@ export function menuSped(modulos: readonly { code: string; href: string }[], { m
       ...(ativos.has("fiscal_entregas") ? [{ label: "SPED gerados", href: "/sped-fiscal/motor/entregas", modulo: "fiscal_entregas", area: "SPED gerados" as const }] : []),
     ];
   return { telas, href, laterais };
+}
+
+/**
+ * O menu do Fiscal no jeito do SPED Generator (04/12/2026, MIG-1056, menu A
+ * da página de opções): Progresso solto e os grupos Dados, SPED, Contribuições,
+ * Entrega e Operação, com os nomes e a ordem da barra do SPED Generator. O
+ * grupo que lá se chama "Fiscal" aqui é "SPED", porque o setor já é o Fiscal.
+ * Entram só as telas que o Connect já tem (abordagem A: sem link para o SPED
+ * Generator); as outras chegam nas próximas fases. Contábil e Financeiro, que
+ * ficam na barra do SPED Generator, são do Contábil e do BPO.
+ */
+export type TelaDoFiscal = { label: string; href: string; icone: IconeDeModulo; prefixo?: boolean };
+export type GrupoDoFiscal = { label: string; icone: IconeDeModulo; telas: TelaDoFiscal[] };
+export type MenuDoFiscal = { progresso: TelaDoFiscal | null; grupos: GrupoDoFiscal[]; absorvidos: string[] };
+
+type Molde = TelaDoFiscal & { modulos: readonly string[] };
+const APURACAO = ["fiscal_icms_ipi", "fiscal_contribuicoes"] as const;
+const PROGRESSO: Molde = { label: "Progresso", href: "/sped-fiscal/motor", icone: "ChartColumn", modulos: ["fiscal_painel"] };
+const GRUPOS: { label: string; icone: IconeDeModulo; telas: Molde[] }[] = [
+  { label: "Dados", icone: "FolderOpen", telas: [
+    { label: "Importações", href: "/sped-fiscal/motor/documentos?aba=importacoes", icone: "Inbox", modulos: ["fiscal_acervo"] },
+    { label: "Cobertura", href: "/sped-fiscal/motor/documentos?aba=cobertura", icone: "ChartLine", modulos: ["fiscal_acervo"] },
+    { label: "Documentos", href: "/documentos-fiscais", icone: "ReceiptText", modulos: ["fiscal_documentos"], prefixo: true },
+    { label: "Contratos e recibos", href: "/sped-fiscal/classificacao?vista=apoio", icone: "FileSignature", modulos: ["fiscal_classificacao"] },
+    { label: "Enviar documentos", href: "/documentos-fiscais/entrada", icone: "Package", modulos: ["fiscal_documentos"] },
+  ] },
+  { label: "SPED", icone: "FileSpreadsheet", telas: [
+    { label: "Classificação", href: "/sped-fiscal/classificacao", icone: "ClipboardList", modulos: ["fiscal_classificacao"] },
+    { label: "Apuração", href: "/sped-fiscal/apuracao", icone: "Calculator", modulos: APURACAO },
+    { label: "Livros fiscais", href: "/sped-fiscal/apuracao?vista=livro", icone: "BookOpen", modulos: APURACAO },
+    { label: "DCIP e DIME", href: "/sped-fiscal/motor/icms-ipi?aba=dcip-dime", icone: "Landmark", modulos: ["fiscal_icms_ipi"] },
+  ] },
+  { label: "Contribuições", icone: "Receipt", telas: [
+    { label: "Parâmetros e ajustes", href: "/sped-fiscal/motor/contribuicoes", icone: "SquarePen", modulos: ["fiscal_contribuicoes"] },
+    { label: "Fechamento", href: "/sped-fiscal/fechamento", icone: "CheckCheck", modulos: ["fiscal_fechamento"] },
+    { label: "Demonstrativo", href: "/sped-fiscal/motor/contribuicoes?aba=demonstrativo", icone: "ChartPie", modulos: ["fiscal_contribuicoes"] },
+    { label: "SPED Contribuições", href: "/sped-fiscal/gerar?obrigacao=contribuicoes", icone: "FileSpreadsheet", modulos: ["fiscal_operacao"] },
+  ] },
+  { label: "Entrega", icone: "BadgeCheck", telas: [
+    { label: "SPED gerados", href: "/sped-fiscal/motor/entregas", icone: "FileSpreadsheet", modulos: ["fiscal_entregas"] },
+    { label: "O que foi entregue", href: "/sped-fiscal/motor/entregas?aba=entregas", icone: "BadgeCheck", modulos: ["fiscal_entregas"] },
+  ] },
+  { label: "Operação", icone: "Workflow", telas: [
+    { label: "Executar", href: "/sped-fiscal/gerar", icone: "Workflow", modulos: ["fiscal_operacao"] },
+    { label: "Execuções", href: "/sped-fiscal/motor/operacao?aba=historico", icone: "Clock", modulos: ["fiscal_operacao"] },
+    // A empresa é a do Connect (Empresas A): o SPED Generator tinha um cadastro próprio.
+    { label: "Empresas", href: "/empresas", icone: "Building2", modulos: [], prefixo: true },
+  ] },
+];
+
+const semModulos = (t: Molde): TelaDoFiscal => ({ label: t.label, href: t.href, icone: t.icone, ...(t.prefixo ? { prefixo: true } : {}) });
+
+export function menuDoFiscal(modulos: readonly { code: string }[]): MenuDoFiscal {
+  const ativos = new Set(modulos.map((m) => m.code));
+  // Só o setor com algum módulo do SPED ganha este menu; os outros seguem como estão.
+  if (![...MODULOS_SPED].some((code) => ativos.has(code))) return { progresso: null, grupos: [], absorvidos: [] };
+  const liga = (t: Molde) => t.modulos.length === 0 || t.modulos.some((code) => ativos.has(code));
+  const grupos = GRUPOS.map((g) => ({ label: g.label, icone: g.icone, telas: g.telas.filter(liga).map(semModulos) })).filter((g) => g.telas.length > 0);
+  return {
+    progresso: liga(PROGRESSO) ? semModulos(PROGRESSO) : null,
+    grupos,
+    // Documentos fiscais passa para dentro de Dados: sai do menu comum do setor.
+    absorvidos: ativos.has("fiscal_documentos") ? ["fiscal_documentos"] : [],
+  };
+}
+
+/**
+ * A tela acesa: o mesmo caminho e os mesmos parâmetros do endereço dela. Entre
+ * duas do mesmo caminho vence a mais específica (Livros fiscais sobre Apuração);
+ * as marcadas com `prefixo` acendem também nas telas de dentro (o documento, a empresa).
+ */
+export function telaAtivaDoFiscal(telas: readonly Pick<TelaDoFiscal, "href" | "prefixo">[], pathname: string, params: { get(nome: string): string | null }): string | undefined {
+  let melhor: { href: string; pontos: number } | undefined;
+  for (const { href, prefixo } of telas) {
+    const [caminho, busca = ""] = href.split("?");
+    const exato = pathname === caminho;
+    if (!exato && !(prefixo && pathname.startsWith(`${caminho}/`))) continue;
+    const pedidos = [...new URLSearchParams(busca)];
+    if (!pedidos.every(([k, v]) => params.get(k) === v)) continue;
+    const pontos = (exato ? 100 : 0) + pedidos.length;
+    if (!melhor || pontos > melhor.pontos) melhor = { href, pontos };
+  }
+  return melhor?.href;
 }
 
 // "SPED" marca "Classificação e apuração"; documentos e conferência não têm
