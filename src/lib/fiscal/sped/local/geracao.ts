@@ -155,6 +155,8 @@ export type GeracaoNaTela = {
   arquivo: { nome: string; bytes: number; sha256: string } | null;
   pedidaEm: string;
   concluidaEm: string | null;
+  /** Quem pediu, como registro da lista (Executar › Fila, 04/12/2026); `null` sem usuário. */
+  pedidoPor?: string | null;
 };
 
 export type { AgenteNaTela } from "./agente";
@@ -171,7 +173,7 @@ export async function geracoesDaTela(tenantId: string, empresa: { id: string; cn
   const db = getPrisma();
   const linhas = await db.spedFiscalGeneration.findMany({ where: { tenantId, competence: competencia, OR: daEmpresa(empresa) }, orderBy: { createdAt: "desc" }, take: 20 });
   const [tarefas, revisoes, ultima] = await Promise.all([
-    db.robotTask.findMany({ where: { tenantId, id: { in: linhas.map((g) => g.robotTaskId) } }, select: { id: true, status: true, attempts: true, machineSlug: true, claimedAt: true, reason: true, payload: true, createdAt: true } }),
+    db.robotTask.findMany({ where: { tenantId, id: { in: linhas.map((g) => g.robotTaskId) } }, select: { id: true, status: true, attempts: true, machineSlug: true, claimedAt: true, reason: true, payload: true, createdAt: true, requestedById: true } }),
     db.spedFiscalRevision.findMany({ where: { tenantId, id: { in: linhas.map((g) => g.revisionId) } }, select: { id: true, revision: true } }),
     db.robotTask.findFirst({ where: { tenantId, kind: "gerar_sped", machineSlug: { not: null } }, orderBy: { claimedAt: "desc" }, select: { machineSlug: true } }),
   ]);
@@ -181,6 +183,9 @@ export async function geracoesDaTela(tenantId: string, empresa: { id: string; cn
     where: { tenantId, OR: [...(slugs.length ? [{ slug: { in: slugs } }] : []), { isActive: true, slug: { startsWith: PREFIXO_DO_AGENTE_SPED } }] },
     select: { slug: true, name: true, isActive: true, lastHeartbeatAt: true },
   });
+  const quemPediu = [...new Set(tarefas.map((t) => t.requestedById).filter((id): id is string => !!id))];
+  const pessoas = quemPediu.length ? await db.user.findMany({ where: { id: { in: quemPediu } }, select: { id: true, name: true } }) : [];
+  const nomeDe = new Map(pessoas.map((p) => [p.id, p.name]));
   const porTarefa = new Map(tarefas.map((t) => [t.id, t]));
   const porRevisao = new Map(revisoes.map((r) => [r.id, r.revision]));
   const nomeDaMaquina = (slug: string | null) => (slug ? maquinas.find((m) => m.slug === slug)?.name ?? slug : null);
@@ -204,6 +209,7 @@ export async function geracoesDaTela(tenantId: string, empresa: { id: string; cn
       arquivo: g.filePath && g.fileName && g.fileSha256 && g.fileBytes !== null ? { nome: g.fileName, bytes: g.fileBytes, sha256: g.fileSha256 } : null,
       pedidaEm: g.createdAt.toISOString(),
       concluidaEm: g.finishedAt?.toISOString() ?? null,
+      pedidoPor: t.requestedById ? nomeDe.get(t.requestedById) ?? null : null,
     }];
   });
   return { geracoes, agente: agenteDoSinal(ultima?.machineSlug ?? null, maquinas, new Date()) };

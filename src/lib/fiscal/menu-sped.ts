@@ -62,6 +62,7 @@ export type MenuDoFiscal = { progresso: TelaDoFiscal | null; grupos: GrupoDoFisc
 
 type Molde = TelaDoFiscal & { modulos: readonly string[] };
 const APURACAO = ["fiscal_icms_ipi", "fiscal_contribuicoes"] as const;
+// O Progresso do mês (desenho B, fase 2) mora no endereço do antigo Painel fiscal.
 const PROGRESSO: Molde = { label: "Progresso", href: "/sped-fiscal/motor", icone: "ChartColumn", modulos: ["fiscal_painel"] };
 const GRUPOS: { label: string; icone: IconeDeModulo; telas: Molde[] }[] = [
   { label: "Dados", icone: "FolderOpen", telas: [
@@ -86,8 +87,10 @@ const GRUPOS: { label: string; icone: IconeDeModulo; telas: Molde[] }[] = [
     { label: "O que foi entregue", href: "/sped-fiscal/motor/entregas?aba=entregas", icone: "BadgeCheck", modulos: ["fiscal_entregas"] },
   ] },
   { label: "Operação", icone: "Workflow", telas: [
-    { label: "Executar", href: "/sped-fiscal/gerar", icone: "Workflow", modulos: ["fiscal_operacao"] },
-    { label: "Execuções", href: "/sped-fiscal/motor/operacao?aba=historico", icone: "Clock", modulos: ["fiscal_operacao"] },
+    // Uma tela com abas Fila, Execuções e Erros (desenho B, fase 2 do MIG-1056); a Fila é a padrão.
+    { label: "Executar", href: "/sped-fiscal/executar", icone: "Workflow", modulos: ["fiscal_operacao"] },
+    { label: "Execuções", href: "/sped-fiscal/executar?aba=execucoes", icone: "Clock", modulos: ["fiscal_operacao"] },
+    { label: "Erros", href: "/sped-fiscal/executar?aba=erros", icone: "MessageSquareWarning", modulos: ["fiscal_operacao"] },
     // A empresa é a do Connect (Empresas A): o SPED Generator tinha um cadastro próprio.
     { label: "Empresas", href: "/empresas", icone: "Building2", modulos: [], prefixo: true },
   ] },

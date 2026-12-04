@@ -18,7 +18,10 @@ import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { getAllSectors } from "@/lib/sectors";
 import { getTenantModuleStates, lerSetoresLigados } from "@/lib/modules";
-import { MODULOS_DO_MENU_GERAL, MODULOS_NAS_SOLICITACOES, MODULOS_FORA_DO_MENU, MODULOS_SEM_CONFIGURACAO, MODULO_NO_LUGAR_DOS_QUADROS } from "@/lib/module-catalog";
+import { MODULOS_DO_MENU_GERAL, MODULOS_NAS_SOLICITACOES, MODULOS_FORA_DO_MENU, MODULOS_SEM_CONFIGURACAO } from "@/lib/module-catalog";
+import { RegrasDoSetor } from "@/components/admin/RegrasDoSetor";
+import { lerTrocas, trocasDoSetor } from "@/lib/setores/regrasDoSetor";
+import { alternarEmpresaPorVez, definirTrocaDoSetor, voltarTrocasAoPadrao } from "./regras-actions";
 import { MODULOS_SPED } from "@/lib/fiscal/menu-sped";
 import { telasDoMenuDoSetor } from "@/lib/telasDoMenuDoSetor";
 import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
@@ -142,9 +145,17 @@ export default async function SetoresPage({
           : null,
   }));
 
+  // As regras do setor (04/12/2026, MEL-1063): as trocas de tela do Geral, com
+  // as do Connect enquanto ninguém muda. Valem só com o módulo ligado no setor.
+  const ligadoNoSetor = (code: string) => !!escolhido && modulos.some((m) => m.code === code && m.enabled && m.sectorCodes.includes(escolhido.code));
+  const trocasGravadas = lerTrocas(escolhido?.screenSwaps);
+  const trocas = escolhido ? trocasDoSetor(escolhido.code, trocasGravadas, ligadoNoSetor) : [];
+  const rotuloDoModulo = (code: string) => modulos.find((m) => m.code === code)?.label ?? code;
+
   // Organizar menu (05/11/2026): as telas do menu do setor, pela mesma regra do
   // layout (`telasDoMenuDoSetor`), sem as do SPED, que ficam num item só, no
-  // alto, e sem o Controle interno, que é o Quadros do Geral (09/11/2026).
+  // alto, e sem as que abrem no lugar de uma do Geral (o Controle interno no
+  // Quadro de tarefas da Tech, 09/11/2026; regra do setor desde 04/12/2026).
   const helpdesk = modulos.find((m) => m.code === "helpdesk");
   // As do Geral que descem para este setor entram no organizador, como no menu (MEL-1062).
   const descidas = telasNoSetor(preferenciasDoSetor, desceSozinha).filter((t) => !ocultas.has(t));
@@ -155,7 +166,7 @@ export default async function SetoresPage({
         solicitacoesLigadas: modulos.some((m) => m.code === "portal_solicitacoes" && m.enabled),
         semMenu: MODULOS_FORA_DO_MENU,
         geralNoSetor: new Set(descidas.flatMap((t) => TELAS_DO_GERAL.find((d) => d.chave === t)?.modulo ?? [])),
-      }).filter((t) => !MODULOS_SPED.has(t.code) && t.code !== MODULO_NO_LUGAR_DOS_QUADROS)
+      }).filter((t) => !MODULOS_SPED.has(t.code) && !trocas.some((x) => x.modulo === t.code))
     : [];
   const ordemDoMenu = escolhido && ctx.role === "SUPER_ADMIN" ? await lerOrdemDoMenuDoSetor(ctx.tenantId, escolhido.code) : null;
   // O Geral do setor para o olho do "Ordem no menu" (02/12/2026, melhoria-944):
@@ -166,7 +177,10 @@ export default async function SetoresPage({
   const geralDoMenu = escolhido
     ? itensDoGeralNoOlho({
         ligado: (code) => ligados.has(code),
-        quadros: modulos.find((m) => m.code === MODULO_NO_LUGAR_DOS_QUADROS && doSetorLigado(m.code))?.label ?? "Quadro de tarefas",
+        quadros: (() => {
+          const troca = trocas.find((t) => t.tela === "espacos");
+          return troca && doSetorLigado(troca.modulo) ? rotuloDoModulo(troca.modulo) : "Quadro de tarefas";
+        })(),
         chamadosNoGeral: !!helpdesk?.enabled && !chamadosDescem,
         fornecedores: doSetorLigado("bpo_cadastros"),
       })
@@ -394,6 +408,24 @@ export default async function SetoresPage({
                 As chaves dos três blocos irmãos levam o nome do bloco (04/12/2026,
                 bug-1023): com a mesma chave nos três, o React não desmontava os do
                 setor anterior, e trocar de setor deixava dois "Ordem no menu". */}
+            {/* As regras do setor (04/12/2026, MEL-1063): fechado ao abrir, como os
+                outros blocos; chave por setor, para começar do zero a cada setor. */}
+            <RegrasDoSetor
+              key={`regras-${escolhido.code}`}
+              setor={escolhido.label}
+              trocas={trocas.map((t) => ({ ...t, rotuloDoModulo: rotuloDoModulo(t.modulo) }))}
+              modulos={modulos
+                .filter((m) => m.enabled && m.sectorCodes.includes(escolhido.code) && !MODULOS_DO_MENU_GERAL.has(m.code) && !MODULOS_SPED.has(m.code))
+                .map((m) => ({ code: m.code, label: m.label }))}
+              personalizado={Object.keys(trocasGravadas).length > 0}
+              focoDisponivel={setoresDoFoco().has(escolhido.code)}
+              focoLigado={escolhido.companyFocus !== false}
+              podeEditar={podeConfigurarMenuGeral(ctx)}
+              definirTroca={definirTrocaDoSetor.bind(null, escolhido.id)}
+              voltarAoPadrao={voltarTrocasAoPadrao.bind(null, escolhido.id)}
+              alternarFoco={alternarEmpresaPorVez.bind(null, escolhido.id)}
+            />
+
             {ordemDoMenu && (
               <OrganizarMenu
                 key={`menu-${escolhido.code}`}
@@ -506,9 +538,7 @@ export default async function SetoresPage({
               icon: emEdicao.icon,
               active: emEdicao.active,
               order: emEdicao.order,
-              companyFocus: emEdicao.companyFocus,
             }}
-            focoDisponivel={setoresDoFoco().has(emEdicao.code)}
           />
         </PainelDeCadastro>
       )}

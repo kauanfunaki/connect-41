@@ -14,6 +14,8 @@ export type SectorRow = {
   companyFocus?: boolean | null;
   /** O ícone do símbolo (04/12/2026, MEL-1061); nulo = o padrão do código. */
   icon?: string | null;
+  /** As trocas de tela do Geral (04/12/2026, MEL-1063, ver `regrasDoSetor.ts`). */
+  screenSwaps?: string | null;
 };
 
 async function ensureDefaultSectors(tenantId: string): Promise<void> {
