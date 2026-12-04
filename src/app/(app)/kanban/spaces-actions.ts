@@ -364,7 +364,7 @@ export async function excluirLista(pipelineId: string, confirmacao?: string): Pr
   // E para os assuntos das solicitações que viram cartão nela (09/11/2026): o
   // banco desligaria o assunto calado, e o setor deixaria de receber os cartões.
   if (pipeline._count.assuntosDeSolicitacao > 0) {
-    return { error: "Solicitações de clientes viram cartão nesta tarefa. Mude a lista dos assuntos em Configurações › Portal do cliente › Assuntos das solicitações antes de excluí-la." };
+    return { error: "Solicitações de clientes viram cartão nesta tarefa. Mude a lista dos assuntos em Configurações › Atendimento ao cliente › Assuntos das solicitações antes de excluí-la." };
   }
 
   // Exclusão em massa: o nome digitado tem de conferir. A tarefa vazia segue
