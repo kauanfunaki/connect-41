@@ -45,6 +45,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 
 | Documento | Cobre |
 |---|---|
+| [VERIFICACAO-VISUAL-TELAS.md](./VERIFICACAO-VISUAL-TELAS.md) | O que o CI confere nas telas com login: captura em 375/768/1366/1920 px, vazamento na horizontal e axe, com seed e login de teste (04/12, MEL-1044). |
 | [PLANO-CORRECAO-DESIGN.md](./PLANO-CORRECAO-DESIGN.md) | A base: escala tipográfica, raio, acessibilidade, `PageHeader`, `Button`, `Card`, estados de tela, regras de abas, filtros e tabelas (30/09), polimento do Perímetro, menos texto e contagem na barra (02/12). |
 | [DESIGN-SYSTEM-CAMPOS.md](./DESIGN-SYSTEM-CAMPOS.md) | Tamanho do texto no campo e no rótulo; caixa de busca. |
 | [DESIGN-SYSTEM-FORMULARIOS.md](./DESIGN-SYSTEM-FORMULARIOS.md) | Rodapé de formulário (`FormFooter`), "Todos os setores", telas de configuração, peças comuns de 02/12. |
