@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { createContext, useContext, useId, useState, useTransition } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, Circle, Eye, Flag, Lock, Play, Plus, Square, Tag as TagIcon, Timer, Users, Calendar, Repeat } from "lucide-react";
 import { formatCalendarDate } from "@/lib/format";
@@ -73,6 +73,19 @@ function MudarNoProcesso({ href }: { href: string | null }) {
  * dentro do painel das datas é que usam o `CampoForm`.
  */
 function FieldRow({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+  // Na faixa do cabeçalho (04/12/2026, MEL-1049): o nome em cima e o valor
+  // embaixo, centralizados na coluna — o ajuste pedido sobre a alternativa A.
+  if (useContext(EmFaixa)) {
+    return (
+      <div className="flex min-w-0 max-w-full flex-col items-center gap-1.5 text-center">
+        <div className="flex items-center gap-1.5 text-fs-3 text-fg-muted">
+          {icon}
+          {label}
+        </div>
+        <div className="flex min-h-7 max-w-full min-w-0 items-center justify-center">{children}</div>
+      </div>
+    );
+  }
   return (
     // min-h-9: a linha tem a mesma altura com texto, selo ou botão do lado
     // direito — antes cada propriedade subia ou descia conforme o conteúdo.
@@ -86,7 +99,15 @@ function FieldRow({ icon, label, children }: { icon: React.ReactNode; label: str
   );
 }
 
+/** Os campos em colunas, na faixa do cabeçalho da tarefa (04/12/2026, MEL-1049). */
+const EmFaixa = createContext(false);
+
 type Props = {
+  /**
+   * "faixa": os campos lado a lado, nome em cima e valor embaixo, centralizados
+   * — a seção Campos como cabeçalho da tarefa (alternativa A, 04/12/2026).
+   */
+  desenho?: "linhas" | "faixa";
   canAct: boolean;
   itemId: string;
   stages: StageOption[];
@@ -132,6 +153,7 @@ type Props = {
 };
 
 export function TaskFieldsPanel({
+  desenho = "linhas",
   canAct, itemId, stages, currentStageId, moveAction,
   dueDate, startDate, recurring, recurrenceFrequency, priority, datesAction,
   estimateMinutes, estimateAction,
@@ -176,7 +198,12 @@ export function TaskFieldsPanel({
   return (
     // Dentro da seção "Campos" do detalhe (02/12/2026, melhoria-988): a
     // moldura e o título vêm da seção; era uma faixa com borda embaixo.
-    <div>
+    <EmFaixa.Provider value={desenho === "faixa"}>
+    <div
+      className={
+        desenho === "faixa" ? "grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] justify-items-center gap-x-6 gap-y-4" : undefined
+      }
+    >
       {/* Os campos na ordem do ClickUp (05/11/2026): Situação, Datas, Rastrear
           tempo, Responsáveis, Prioridade e Etiquetas sempre à vista, "Vazio"
           até alguém preencher; os outros entram por "Adicionar campo".
@@ -372,10 +399,11 @@ export function TaskFieldsPanel({
           os campos do dia a dia ficam sempre à vista, os outros entram quando
           alguém precisa. */}
       {canAct && extrasParaPedir.length > 0 && (
+        <div className={desenho === "faixa" ? "col-span-full flex justify-center" : undefined}>
         <Dropdown
           width={220}
           trigger={({ open, toggle }) => (
-            <Button variant="ghost" size="xs" type="button" onClick={toggle} aria-expanded={open} className="mt-1 -ml-2.5">
+            <Button variant="ghost" size="xs" type="button" onClick={toggle} aria-expanded={open} className={desenho === "faixa" ? "" : "mt-1 -ml-2.5"}>
               <Plus size={11} /> Adicionar campo
             </Button>
           )}
@@ -394,8 +422,10 @@ export function TaskFieldsPanel({
             ))
           }
         </Dropdown>
+        </div>
       )}
     </div>
+    </EmFaixa.Provider>
   );
 }
 
