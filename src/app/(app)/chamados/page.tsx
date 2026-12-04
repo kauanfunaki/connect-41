@@ -59,7 +59,8 @@ export default async function ChamadosPage({ searchParams }: { searchParams: Pro
   const pagina = (p: number) => url({ pagina: String(p) });
   const abas = internos ? [
     { id: "fila", texto: "Em Fila", total: dados.counts.fila, Icone: Inbox },
-    { id: "aguardando", texto: "Aguardando Usuário", total: dados.counts.aguardando, Icone: Hourglass },
+    // Com a aprovação (04/12/2026, FUN-1071): o que espera aprovação saiu da Em Fila.
+    { id: "aguardando", texto: "Aguardando", total: dados.counts.aguardando, Icone: Hourglass, dica: "Esperando quem pediu ou a aprovação da coordenação" },
     { id: "pausa", texto: "Em Pausa", total: dados.counts.pausa, Icone: CirclePause },
     // A entrega em teste com quem pediu (26/11/2026, funcionalidade-853): o filtro da situação.
     { id: "teste", texto: "Em Teste", total: dados.counts.teste, Icone: FlaskConical },
@@ -74,7 +75,7 @@ export default async function ChamadosPage({ searchParams }: { searchParams: Pro
         barra embaixo) no lugar da fileira de pílulas montada aqui (auditoria de
         UX, 30/10/2026). O Histórico entra na mesma fileira, por último. */}
     <AbasDeLink aria-label="Filtrar chamados por situação" ativa={aba} abas={[
-      ...abas.map(item => ({ chave: item.id, rotulo: item.texto, href: url({ aba: item.id, pagina: null }), icone: <item.Icone size={14} aria-hidden />, contagem: item.total })),
+      ...abas.map(item => ({ chave: item.id, rotulo: item.texto, href: url({ aba: item.id, pagina: null }), icone: <item.Icone size={14} aria-hidden />, contagem: item.total, dica: "dica" in item ? item.dica : undefined })),
       { chave: "historico", rotulo: "Histórico", href: url({ aba: "historico", pagina: null }), icone: <History size={14} aria-hidden />, contagem: dados.counts.historico },
     ]} />
     <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">

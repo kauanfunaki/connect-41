@@ -311,7 +311,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
     {/* Os avisos do alto (18/11/2026): a próxima ação, à vista sem rolar. */}
     {aprovacaoPendente && <Aviso tom="atencao" icone={<Hourglass />}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0"><p className="font-semibold">Aguardando aprovação</p><p className="text-fg-secondary">{p.aprovar ? "A categoria do chamado pede aprovação antes do atendimento." : "Quem aprova decide se o chamado segue para o atendimento."}</p></div>
+        <div className="min-w-0"><p className="font-semibold">Aguardando aprovação</p><p className="text-fg-secondary">{p.aprovar ? "O chamado só entra na fila de quem atende depois de aprovado." : "Quem aprova decide se o chamado segue para a fila de quem atende."}</p></div>
         {p.aprovar && <div className="flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={() => abrirJanela("recusar")}>Recusar</Button><Button size="sm" onClick={() => abrirJanela("aprovar")}>Aprovar</Button></div>}
       </div>
     </Aviso>}

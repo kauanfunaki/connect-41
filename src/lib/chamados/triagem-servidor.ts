@@ -12,7 +12,7 @@ import { prepararCatalogo } from "./catalogo-servidor";
 import { A_CLASSIFICAR, caminhoDaCategoria, categoriasClassificaveis } from "./catalogo";
 import { classificar, limparTags, type Classificacao } from "./classificacao";
 import { procurarNoOrquestrador, type BuscaNoOrquestrador } from "./triagem";
-import { aprovadoresDaCategoria, chamadoParaAuditoria, evento } from "./comandos";
+import { aprovadoresDaCategoria, aprovadoresDoEscritorio, chamadoParaAuditoria, evento } from "./comandos";
 import { despacharEventos } from "./notificacoes";
 import { levarAoHub } from "./hub-servidor";
 import { exemplosParaATriagem } from "./historico-servidor";
@@ -149,6 +149,8 @@ async function buscarNoOrquestrador(c: { tenantId: string; userId: string; ticke
 
 /** Grava o resultado numa transação só. Devolve nulo se outra execução já concluiu. */
 async function concluir(tenantId: string, t: Chamado, d: Decisao): Promise<Triagem | null> {
+  // A regra do escritório (04/12/2026, FUN-1071), lida fora da transação.
+  const { regra } = await configDoHelpdesk(tenantId);
   return getPrisma().$transaction(async tx => {
     let categoria = d.categoria, semCategoria = d.semCategoria;
     // A categoria pode ter sido desativada ou virado grupo enquanto a IA respondia.
@@ -159,7 +161,11 @@ async function concluir(tenantId: string, t: Chamado, d: Decisao): Promise<Triag
       if (!aprovadores.length) { categoria = null; semCategoria = "aprovador"; }
     }
     const pendente = await tx.helpdeskCategory.findFirstOrThrow({ where: { tenantId, name: A_CLASSIFICAR }, select: { id: true } });
-    const comAprovacao = !!categoria?.requiresApproval;
+    // A aprovação da coordenação (a regra do escritório) vem antes da da
+    // categoria; aprovada, a da categoria abre em seguida (`alterar`, "aprovar").
+    const doEscritorio = await aprovadoresDoEscritorio(tx, tenantId, regra, t);
+    if (doEscritorio.length) aprovadores = doEscritorio;
+    const comAprovacao = doEscritorio.length > 0 || !!categoria?.requiresApproval;
     // O título provisório (o começo da descrição) dá lugar ao da IA.
     const titulo = d.classificacao.title.length >= 3 && ehTituloProvisorio(t.title, t.description) ? d.classificacao.title : t.title;
     // O setor escolhido pela triagem só troca o do chamado se ninguém o mudou no meio-tempo.
@@ -177,7 +183,7 @@ async function concluir(tenantId: string, t: Chamado, d: Decisao): Promise<Triag
     // Saindo da triagem para o setor, o prazo começa (02/12/2026, funcionalidade-980).
     if (!comAprovacao) await abrirCicloSeFaltar(tx, tenantId, { id: t.id, priority: t.priority as Prioridade }, new Date());
     if (categoria?.checklistTemplate.length) await tx.helpdeskChecklistItem.createMany({ data: categoria.checklistTemplate.map(i => ({ tenantId, ticketId: t.id, key: i.key, label: i.label })) });
-    if (comAprovacao) await tx.helpdeskApproval.create({ data: { tenantId, ticketId: t.id, cycleNumber: 1 } });
+    if (comAprovacao) await tx.helpdeskApproval.create({ data: { tenantId, ticketId: t.id, cycleNumber: 1, origem: doEscritorio.length ? "ESCRITORIO" : "CATEGORIA" } });
     await evento(tx, tenantId, t.id, null, "triagem", triagem, false, `triagem:${t.id}`);
     // O setor novo é avisado como num encaminhamento: o "Chamado aberto" foi para o padrão.
     if (novoSetor) {

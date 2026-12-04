@@ -63,11 +63,12 @@ const APURACAO = ["fiscal_icms_ipi", "fiscal_contribuicoes"] as const;
 const PROGRESSO: Molde = { label: "Progresso", href: "/sped-fiscal/motor", icone: "ChartColumn", modulos: ["fiscal_painel"] };
 const GRUPOS: { label: string; icone: IconeDeModulo; telas: Molde[] }[] = [
   { label: "Dados", icone: "FolderOpen", telas: [
-    { label: "Importações", href: "/sped-fiscal/motor/documentos?aba=importacoes", icone: "Inbox", modulos: ["fiscal_acervo"] },
+    // Enviar documentos e Importações são uma tela só, com a aba Recusados (fase 2, desenho B).
+    { label: "Importações", href: "/sped-fiscal/enviar?aba=importacoes", icone: "Inbox", modulos: ["fiscal_acervo"] },
     { label: "Cobertura", href: "/sped-fiscal/motor/documentos?aba=cobertura", icone: "ChartLine", modulos: ["fiscal_acervo"] },
     { label: "Documentos", href: "/documentos-fiscais", icone: "ReceiptText", modulos: ["fiscal_documentos"], prefixo: true },
     { label: "Contratos e recibos", href: "/sped-fiscal/classificacao?vista=apoio", icone: "FileSignature", modulos: ["fiscal_classificacao"] },
-    { label: "Enviar documentos", href: "/documentos-fiscais/entrada", icone: "Package", modulos: ["fiscal_documentos"] },
+    { label: "Enviar documentos", href: "/sped-fiscal/enviar", icone: "Package", modulos: ["fiscal_acervo"] },
   ] },
   { label: "SPED", icone: "FileSpreadsheet", telas: [
     { label: "Classificação", href: "/sped-fiscal/classificacao", icone: "ClipboardList", modulos: ["fiscal_classificacao"] },

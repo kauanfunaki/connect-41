@@ -1,7 +1,7 @@
 import { getPrisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { eDiretoria, isFullWrite } from "@/lib/auth/papeis";
-import { podeAbrir, podeVerInterno, podeVerInternoNo, podeVer, escoposDaBusca, leTodosOsChamados, type EscopoDaBusca } from "./acesso";
+import { podeAbrir, podeVerInterno, podeVerInternoNo, podeVer, escoposDaBusca, leTodosOsChamados, type EscopoDaBusca, veOsDoSetor } from "./acesso";
 import type { Contexto } from "./contexto";
 import { ordemDaLista, ORDEM_DE_ATENDIMENTO } from "./ordem";
 import { categoriaSchema, dadosRascunhoSchema, tituloDaDescricao, numeroDaBusca, PRIORIDADES, STATUS, fechado } from "./regras";
@@ -68,7 +68,8 @@ export function whereVisivel({ ctx, config }: Contexto): Prisma.HelpdeskTicketWh
     // O setor que encaminhou o chamado para outro continuar segue vendo (funcionalidade-709).
     { followingSectors: { some: { sectorCode: { in: ctx.sectors } } } },
     { createdById: ctx.userId },
-    ...(ctx.role === "SECTOR_ADMIN" ? [{ requesterSectorCode: { in: ctx.sectors } }] : []),
+    // A coordenação vê os do setor; com "Todo o setor" (FUN-1071), quem é dele também.
+    ...(veOsDoSetor(ctx, config) ? [{ requesterSectorCode: { in: ctx.sectors } }] : []),
   ] };
 }
 export async function categorias(c: Contexto, todas = false) {
@@ -104,8 +105,10 @@ export async function lista(c: Contexto, filtros: Record<string, string | undefi
   const estadosPorAba: Record<string, Prisma.HelpdeskTicketWhereInput> = {
     abertos: { status: { notIn: ["RESOLVIDO", "CANCELADO"] } },
     // O chamado em triagem já aparece na fila (10/11/2026): a equipe vê o que chegou, mesmo antes da categoria.
-    fila: { status: { in: ["AGUARDANDO_TRIAGEM", "ABERTO", "NA_FILA", "EM_ANDAMENTO", "AGUARDANDO_APROVACAO"] } },
-    aguardando: { status: { in: ["AGUARDANDO_USUARIO", "AGUARDANDO_REQUERENTE"] } },
+    // O que espera aprovação saiu da fila (04/12/2026, FUN-1071): só entra nela
+    // depois de aprovado. Fica em "Aguardando", com o que espera quem pediu.
+    fila: { status: { in: ["AGUARDANDO_TRIAGEM", "ABERTO", "NA_FILA", "EM_ANDAMENTO"] } },
+    aguardando: { status: { in: ["AGUARDANDO_USUARIO", "AGUARDANDO_REQUERENTE", "AGUARDANDO_APROVACAO"] } },
     pausa: { status: "STANDBY" },
     // A entrega com quem pediu, para testar (26/11/2026, funcionalidade-853).
     teste: { status: "EM_TESTE" },

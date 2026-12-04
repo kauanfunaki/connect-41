@@ -1,5 +1,6 @@
 import type { AuthContext } from "@/lib/auth/context";
 import { canActOnSector, canManageSector, eDiretoria, isFullWrite } from "@/lib/auth/papeis";
+import { abrePelaRegra, REGRA_PADRAO, type RegraDoEscritorio } from "./regraDoEscritorio";
 
 // Todos os setores abrem chamado (05/11/2026): a lista de setores solicitantes saiu.
 //
@@ -8,7 +9,11 @@ import { canActOnSector, canManageSector, eDiretoria, isFullWrite } from "@/lib/
 // o padrão de quem abre sem escolher), e cada chamado guarda o setor que o
 // atende (`handlingSectorCode`). Atender, gerir e ver o que é interno passam a
 // valer por chamado, no setor dele.
-export type ConfigDeAcesso = { enabled: boolean; sectorCode: string; sectorCodes: string[] };
+/**
+ * `regra` (04/12/2026, FUN-1071): a regra do escritório — quem abre e quem vê.
+ * Sem ela (os testes, o módulo desligado), vale o padrão de sempre.
+ */
+export type ConfigDeAcesso = { enabled: boolean; sectorCode: string; sectorCodes: string[]; regra?: RegraDoEscritorio };
 /** `followingSectors` (16/11/2026, funcionalidade-709): os setores que encaminharam o chamado para outro continuar e o acompanham. */
 export type Alvo = { tenantId: string; createdById: string; requesterSectorCode: string; handlingSectorCode: string; participants: { userId: string }[]; approverIds: string[]; followingSectors?: { sectorCode: string }[]; finalizedAt?: Date | string | null };
 
@@ -58,8 +63,15 @@ export function escoposDaBusca(ctx: AuthContext, config: ConfigDeAcesso): Escopo
   return ctx.role === "SECTOR_ADMIN" ? ["chamado", "solicitante"] : ["chamado"];
 }
 export function podeAbrir(ctx: AuthContext, config: ConfigDeAcesso) {
-  return !!ctx.userId && !!ctx.tenantId && config.enabled && !ctx.subscriptionReadOnly && ctx.role !== "READONLY";
+  return !!ctx.userId && !!ctx.tenantId && config.enabled && !ctx.subscriptionReadOnly && ctx.role !== "READONLY"
+    // "Só a coordenação" (04/12/2026, FUN-1071): os outros pedem ao coordenador.
+    && abrePelaRegra(config.regra ?? REGRA_PADRAO, ctx, podeOperar(ctx, config));
 }
+/**
+ * "Todo o setor" vê os chamados que o setor abriu (04/12/2026, FUN-1071), sem
+ * responder neles. Sempre valeu para a coordenação do setor.
+ */
+export const veOsDoSetor = (ctx: Pick<AuthContext, "role">, config: ConfigDeAcesso) => ctx.role === "SECTOR_ADMIN" || config.regra?.quemVe === "SETOR";
 /**
  * De onde a pessoa pode abrir: o campo Setor da tela Novo chamado e o da Ceci
  * (`conferirOrigem` confere de novo ao gravar). Com setor de origem (o
@@ -76,7 +88,7 @@ export function setorQueAtende(config: ConfigDeAcesso, escolhido: string | null 
   return s && config.sectorCodes.includes(s) ? s : config.sectorCode;
 }
 export function podeVer(ctx: AuthContext, config: ConfigDeAcesso, chamado: Alvo) {
-  return ctx.tenantId === chamado.tenantId && config.enabled && (podeVerInternoNo(ctx, config, chamado.handlingSectorCode, (chamado.followingSectors ?? []).map(f => f.sectorCode)) || chamado.createdById === ctx.userId || (ctx.role === "SECTOR_ADMIN" && ctx.sectors.includes(chamado.requesterSectorCode)));
+  return ctx.tenantId === chamado.tenantId && config.enabled && (podeVerInternoNo(ctx, config, chamado.handlingSectorCode, (chamado.followingSectors ?? []).map(f => f.sectorCode)) || chamado.createdById === ctx.userId || (veOsDoSetor(ctx, config) && ctx.sectors.includes(chamado.requesterSectorCode)));
 }
 export function podeResponder(ctx: AuthContext, config: ConfigDeAcesso, chamado: Alvo, status: string, interna: boolean) {
   if (!podeVer(ctx, config, chamado) || ctx.subscriptionReadOnly || ctx.role === "READONLY") return false;

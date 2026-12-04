@@ -37,7 +37,8 @@ describe("menu do Fiscal no jeito do SPED Generator", () => {
     ["/sped-fiscal/gerar", "obrigacao=contribuicoes", "/sped-fiscal/gerar?obrigacao=contribuicoes"],
     // O Gerar SPED antigo saiu do Executar (fase 2): só o SPED Contribuições ainda aponta para ele.
     ["/sped-fiscal/gerar", "obrigacao=icms_ipi", undefined],
-    ["/documentos-fiscais/entrada", "", "/documentos-fiscais/entrada"],
+    // A Entrada de XML não é mais o "Enviar documentos" (fase 2): é tela de dentro de Documentos.
+    ["/documentos-fiscais/entrada", "", "/documentos-fiscais"],
     ["/documentos-fiscais/abc123", "", "/documentos-fiscais"],
     ["/sped-fiscal/motor/documentos", "", undefined],
     ["/sped-fiscal/motor/documentos", "aba=cobertura", "/sped-fiscal/motor/documentos?aba=cobertura"],
@@ -66,6 +67,45 @@ describe("menu do Fiscal no jeito do SPED Generator", () => {
     ["/sped-fiscal/executar", "aba=erros", "/sped-fiscal/executar?aba=erros"],
     ["/sped-fiscal/motor", "empresa=x", "/sped-fiscal/motor"],
   ])("no Executar e no Progresso, em %s?%s acende %s", (pathname, busca, esperado) => {
+    const menu = menuDoFiscal(todos);
+    const telas = [menu.progresso!, ...menu.grupos.flatMap((g) => g.telas)];
+    expect(telaAtivaDoFiscal(telas, pathname, new URLSearchParams(busca))).toBe(esperado);
+  });
+});
+
+// Fase 2 (MIG-1056): Enviar documentos e Importações numa tela só, e Entrega com as abas SPED gerados e O que foi entregue.
+describe("Dados e Entrega na fase 2 do SPED do Fiscal", () => {
+  const todos = [...modulos, { code: "fiscal_documentos", href: "/documentos-fiscais" }];
+  const telasDe = (grupo: string, lista = todos) => menuDoFiscal(lista).grupos.find((g) => g.label === grupo)?.telas.map((t) => [t.label, t.href]);
+  it("Importações e Enviar documentos abrem a tela nova, cada um na sua aba; Documentos e Cobertura não mudam", () => {
+    expect(telasDe("Dados")).toEqual([
+      ["Importações", "/sped-fiscal/enviar?aba=importacoes"],
+      ["Cobertura", "/sped-fiscal/motor/documentos?aba=cobertura"],
+      ["Documentos", "/documentos-fiscais"],
+      ["Contratos e recibos", "/sped-fiscal/classificacao?vista=apoio"],
+      ["Enviar documentos", "/sped-fiscal/enviar"],
+    ]);
+  });
+  it("Enviar documentos é do acervo do SPED, não do Documentos fiscais", () => {
+    expect(telasDe("Dados", [{ code: "fiscal_documentos", href: "/documentos-fiscais" }, { code: "fiscal_classificacao", href: "" }])).toEqual([
+      ["Documentos", "/documentos-fiscais"], ["Contratos e recibos", "/sped-fiscal/classificacao?vista=apoio"],
+    ]);
+    expect(telasDe("Dados", [{ code: "fiscal_acervo", href: "" }])?.map(([l]) => l)).toEqual(["Importações", "Cobertura", "Enviar documentos"]);
+  });
+  it("Entrega: SPED gerados e O que foi entregue, com o endereço de antes", () => {
+    expect(telasDe("Entrega")).toEqual([
+      ["SPED gerados", "/sped-fiscal/motor/entregas"],
+      ["O que foi entregue", "/sped-fiscal/motor/entregas?aba=entregas"],
+    ]);
+  });
+  it.each([
+    ["/sped-fiscal/enviar", "", "/sped-fiscal/enviar"],
+    ["/sped-fiscal/enviar", "aba=enviar", "/sped-fiscal/enviar"],
+    ["/sped-fiscal/enviar", "aba=importacoes&todas=1", "/sped-fiscal/enviar?aba=importacoes"],
+    ["/sped-fiscal/enviar", "aba=recusados&importacao=7", "/sped-fiscal/enviar"],
+    ["/sped-fiscal/motor/entregas", "arquivo=12", "/sped-fiscal/motor/entregas"],
+    ["/sped-fiscal/motor/entregas", "aba=entregas", "/sped-fiscal/motor/entregas?aba=entregas"],
+  ])("em %s?%s acende %s", (pathname, busca, esperado) => {
     const menu = menuDoFiscal(todos);
     const telas = [menu.progresso!, ...menu.grupos.flatMap((g) => g.telas)];
     expect(telaAtivaDoFiscal(telas, pathname, new URLSearchParams(busca))).toBe(esperado);

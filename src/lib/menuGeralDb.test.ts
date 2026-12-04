@@ -34,6 +34,10 @@ describe("lerOcultasDoGeral", () => {
     expect(await lerOcultasDoGeral("t1")).toEqual({
       porSetor: { recrutamento: ["transferencias", "solicitacoes"], dp: [] },
       visiveisPorSetor: { recrutamento: [], dp: [] },
+      preferenciasPorSetor: {
+        recrutamento: { ocultas: ["transferencias", "solicitacoes"], visiveis: [], noSetor: [], noGeral: [] },
+        dp: { ocultas: [], visiveis: [], noSetor: [], noGeral: [] },
+      },
       disponivel: true,
     });
     expect(db.sectorMenuView.findMany).toHaveBeenCalledWith({
@@ -44,13 +48,13 @@ describe("lerOcultasDoGeral", () => {
 
   it("tabela que ainda não existe, ou qualquer erro: nada escondido e indisponível, sem lançar", async () => {
     db.sectorMenuView.findMany.mockRejectedValueOnce(semTabela());
-    expect(await lerOcultasDoGeral("t1")).toEqual({ porSetor: {}, visiveisPorSetor: {}, disponivel: false });
+    expect(await lerOcultasDoGeral("t1")).toEqual({ porSetor: {}, visiveisPorSetor: {}, preferenciasPorSetor: {}, disponivel: false });
     db.sectorMenuView.findMany.mockRejectedValueOnce(new Error("conexão caiu"));
-    expect(await lerOcultasDoGeral("t1")).toEqual({ porSetor: {}, visiveisPorSetor: {}, disponivel: false });
+    expect(await lerOcultasDoGeral("t1")).toEqual({ porSetor: {}, visiveisPorSetor: {}, preferenciasPorSetor: {}, disponivel: false });
   });
 
   it("sem escritório: não consulta", async () => {
-    expect(await lerOcultasDoGeral("")).toEqual({ porSetor: {}, visiveisPorSetor: {}, disponivel: false });
+    expect(await lerOcultasDoGeral("")).toEqual({ porSetor: {}, visiveisPorSetor: {}, preferenciasPorSetor: {}, disponivel: false });
     expect(db.sectorMenuView.findMany).not.toHaveBeenCalled();
   });
 });
