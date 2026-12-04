@@ -87,7 +87,9 @@ jobs:
         run: echo "E2E_SENHA=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
       - run: npm ci
       - name: Build standalone
-        run: npm run build
+        # Sem DATABASE_URL: o prisma generate do build carrega o prisma.config, cuja
+        # guarda só aceita o banco "connect41". O build não usa o banco.
+        run: env -u DATABASE_URL npm run build
       - name: Ferramentas da verificação
         working-directory: e2e
         run: |
