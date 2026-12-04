@@ -13,7 +13,8 @@ import { Select } from "@/components/ui/Select";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
-import { Secao, TD, TH, TR, TABELA } from "@/components/dp2/Secao";
+import { Secao, TD, TH, TR } from "@/components/dp2/Secao";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { getPrisma } from "@/lib/prisma";
 import { formatInstantDateTime } from "@/lib/format";
 import { abrirTelaDeEmpresaDoDp2, mesAtual, nomeDaCompetencia } from "@/lib/dp2/tela";
@@ -215,7 +216,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
           </p>
         ) : (
           <>
-            <div className={`${TABELA} mb-5`}>
+            <TabelaPadrao className="mb-5">
               <table className="w-full min-w-[560px]">
                 <thead>
                   <tr>
@@ -250,7 +251,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
                   })}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
             {tela.podeAgir && (
               <div className="grid gap-5 lg:grid-cols-2">
                 <div>
@@ -448,7 +449,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
         {visiveis.length === 0 ? (
           <p className="text-fs-3 text-fg-muted">Nenhum evento gerado ainda. Comece pelas tabelas.</p>
         ) : (
-          <div className={TABELA}>
+          <TabelaPadrao>
             <table className="w-full min-w-[720px]">
               <thead>
                 <tr>
@@ -520,7 +521,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
                 })}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         )}
       </Secao>
     </PageContainer>

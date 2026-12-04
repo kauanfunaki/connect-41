@@ -12,7 +12,6 @@ import { mudarMarcaSemPasta, mudarVinculoDaPasta } from "@/app/(app)/honorarios/
 import { useAcao } from "./useAcao";
 import {
   AcoesDaLinha,
-  CLASSE_DA_TABELA,
   NomeQueAbre,
   PeDoPainel,
   SecaoDoPainel,
@@ -21,6 +20,7 @@ import {
   type AcaoPrincipal,
   type ItemDasAcoes,
 } from "./PecasDaLista";
+import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 
 // Subaba "Empresas sem pasta" no padrão da alternativa A (26/11/2026,
 // melhoria-813): a melhor pasta parecida numa coluna e uma ação por linha —
@@ -84,13 +84,13 @@ export function TabelaDeEmpresasSemPasta({ empresas, marcadas, podeAgir }: { emp
 
   return (
     <>
-      <div className={CLASSE_DA_TABELA}>
+      <TabelaPadrao>
         <table className="w-full min-w-[760px]">
           <thead>
             <tr>
               <th>Empresa</th>
               <th>{marcadas ? "Motivo" : "Pasta parecida"}</th>
-              <th>Ações</th>
+              <CabecalhoDeAcoes />
             </tr>
           </thead>
           <tbody>
@@ -146,7 +146,7 @@ export function TabelaDeEmpresasSemPasta({ empresas, marcadas, podeAgir }: { emp
             })}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
 
       <SlideOver open={!!aberta} onClose={() => setPainel(null)} title={aberta?.razaoSocial} width="max-w-lg">
         {aberta && <PainelDaEmpresaSemPasta key={aberta.id} e={aberta} podeAgir={podeAgir} rodando={rodando} rodar={rodar} />}

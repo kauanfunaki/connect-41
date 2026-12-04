@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Selo } from "@/components/ui/Selo";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { FileDropzoneField } from "@/components/ui/FileDropzoneField";
 import { previsualizarImportacao, confirmarImportacao } from "@/app/(app)/lancamentos/actions";
 import type { PreviaDaImportacao } from "@/lib/financeiro/importacaoCsv";
@@ -92,44 +93,48 @@ export function ImportarLancamentosCsv({ companyId }: { companyId: string }) {
             {linhas.filter((l) => l.situacao === "duplicada").length} duplicadas ·{" "}
             {linhas.filter((l) => l.situacao === "erro").length} com erro
           </p>
-          <div className="overflow-x-auto max-h-[420px] border border-border rounded-md">
-            <table className="w-full min-w-[760px] text-ui">
-              <thead className="sticky top-0 bg-surface">
-                <tr className="text-left text-micro uppercase tracking-wide text-fg-muted border-b border-border">
-                  <th className="py-2 px-3 font-medium">Linha</th>
-                  <th className="py-2 pr-3 font-medium">Situação</th>
-                  <th className="py-2 pr-3 font-medium">Contraparte</th>
-                  <th className="py-2 pr-3 font-medium">Competência</th>
-                  <th className="py-2 pr-3 font-medium">Vencimento</th>
-                  <th className="py-2 pr-3 font-medium text-right">Valor</th>
+          {/* No casco da tabela (04/12/2026, MEL-1067): centralizada, com o
+              cabeçalho do app; o motivo do erro numa linha, com a dica. */}
+          <TabelaPadrao className="max-h-[420px]">
+            <table className="w-full min-w-[760px]">
+              <thead className="sticky top-0">
+                <tr>
+                  <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Linha</th>
+                  <th className="px-3">Situação</th>
+                  <th className="px-3">Contraparte</th>
+                  <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Competência</th>
+                  <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Vencimento</th>
+                  <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Valor</th>
                 </tr>
               </thead>
               <tbody>
                 {linhas.map((l) => (
-                  <tr key={l.numero} className="border-b border-border-soft align-top">
-                    <td className="py-2 px-3 tabular-nums text-fg-muted">{l.numero}</td>
-                    <td className="py-2 pr-3">
+                  <tr key={l.numero} className="border-b border-border-soft">
+                    <td className={`px-3 text-fg-muted ${COLUNA_PELO_CONTEUDO}`}>{l.numero}</td>
+                    <td className="px-3">
                       {/* Situação da linha da prévia: o `Selo` miúdo (escolha 2A, 08/10/2026). */}
                       {l.situacao === "valida" ? (
                         <Selo tom="sucesso">{l.dados.kind === "PAGAR" ? "A pagar" : "A receber"}</Selo>
                       ) : (
-                        <div className="flex flex-col items-start gap-1">
+                        <div className="flex flex-col gap-1">
                           <Selo tom={l.situacao === "erro" ? "perigo" : "atencao"}>
                             {l.situacao === "erro" ? "Erro" : "Duplicada"}
                           </Selo>
-                          <span className="text-micro text-fg-muted max-w-[260px]">{l.erro}</span>
+                          <TextoDaCelula className="text-micro text-fg-muted">{l.erro}</TextoDaCelula>
                         </div>
                       )}
                     </td>
-                    <td className="py-2 pr-3">{l.situacao === "erro" ? "—" : l.dados.contraparteNome}</td>
-                    <td className="py-2 pr-3 tabular-nums">{l.situacao === "erro" ? "—" : formatarCompetencia(l.dados.competencia)}</td>
-                    <td className="py-2 pr-3 tabular-nums">{l.situacao === "erro" ? "—" : dataCurta(l.dados.vencimentoKey)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{l.situacao === "erro" ? "—" : moeda(l.dados.centavos)}</td>
+                    <td className="px-3">
+                      <TextoDaCelula>{l.situacao === "erro" ? "—" : l.dados.contraparteNome}</TextoDaCelula>
+                    </td>
+                    <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{l.situacao === "erro" ? "—" : formatarCompetencia(l.dados.competencia)}</td>
+                    <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{l.situacao === "erro" ? "—" : dataCurta(l.dados.vencimentoKey)}</td>
+                    <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{l.situacao === "erro" ? "—" : moeda(l.dados.centavos)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
           {/* O rodapé padrão, à direita como o "Lançar" (08/10/2026): o
               envio ficava à esquerda, embaixo da prévia. */}
           <form

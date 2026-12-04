@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { AjudaDoCampo, CampoForm } from "@/components/ui/CampoForm";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Card } from "@/components/ui/Card";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { useToast } from "@/components/ui/Toast";
 import { salvarDeParaDaDominio } from "@/app/(app)/lancamentos/dominio/actions";
 
@@ -69,27 +70,27 @@ export function DeParaDaDominio({
           {g.itens.length === 0 ? (
             <p className="text-fs-2 text-fg-muted">Nenhum neste mês.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[520px] text-ui">
+            <TabelaPadrao>
+              <table className="w-full min-w-[520px]">
                 <thead>
-                  <tr className="text-micro uppercase tracking-wide text-fg-muted border-b border-border">
-                    <th className="py-2 pr-3 font-medium text-left">Cadastro</th>
-                    <th className="py-2 font-medium text-left w-[180px]">Conta na Domínio</th>
+                  <tr>
+                    <th className="px-3">Cadastro</th>
+                    <th className="px-3 w-48">Conta na Domínio</th>
                   </tr>
                 </thead>
                 <tbody>
                   {g.itens.map((i) => {
                     const campo = `${g.prefixo}${i.id}`;
                     return (
-                      <tr key={i.id} className="border-b border-border-soft align-middle">
-                        <td className="py-2 pr-3">
+                      <tr key={i.id} className="border-b border-border-soft">
+                        <td className="px-3">
                           <label htmlFor={campo} className="text-fg">
                             {i.nome}
                           </label>
                           {i.detalhe && <span className="block text-micro text-fg-muted">{i.detalhe}</span>}
                           {i.faltaNoMes && <span className="block text-micro text-warning-fg">Sem conta: as baixas do mês com ela ficam fora do arquivo.</span>}
                         </td>
-                        <td className="py-2">
+                        <td className="px-3">
                           <input type="hidden" name={`rotulo:${campo}`} value={i.nome} />
                           <Input id={campo} name={campo} defaultValue={i.conta} inputMode="numeric" maxLength={10} placeholder="ex.: 341" compact disabled={!podeEditar} />
                         </td>
@@ -98,7 +99,7 @@ export function DeParaDaDominio({
                   })}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
         </Card>
       ))}

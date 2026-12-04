@@ -10,7 +10,8 @@ import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
 import { CampoData } from "@/components/ui/CampoData";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { Selo } from "@/components/ui/Selo";
 import { getPrisma } from "@/lib/prisma";
 import { calcularRescisaoDaPessoa } from "@/lib/dp2/rescisaoServidor";
@@ -158,7 +159,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
       {gravadas.length === 0 ? (
         <p className="text-fs-3 text-fg-muted">Nenhuma rescisão gravada nesta empresa.</p>
       ) : (
-        <div className={TABELA}>
+        <TabelaPadrao>
           <table className="w-full min-w-[820px]">
             <thead>
               <tr>
@@ -238,7 +239,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
               })}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       )}
       {/* Acerto da data em que a rescisão foi paga (melhoria-866). */}
       {tela.podeAgir && gravadas.length > 0 && (

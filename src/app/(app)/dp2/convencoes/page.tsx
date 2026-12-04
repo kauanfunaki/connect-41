@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CampoData } from "@/components/ui/CampoData";
 import { ModalDoDp2 } from "@/components/dp2/ModalDoDp2";
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { canManageSector } from "@/lib/auth/context";
 import { getPrisma } from "@/lib/prisma";
@@ -62,7 +63,7 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
           <EmptyState icon={<ShieldCheck />} title="Nenhuma convenção cadastrada" description="Sem convenção, a empresa é calculada pela CLT." />
         ) : (
           <Secao titulo="Convenções" contagem={convencoes.length}>
-            <div className={TABELA}>
+            <TabelaPadrao>
               <table className="w-full min-w-[640px]">
                 <thead>
                   <tr>
@@ -108,7 +109,7 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           </Secao>
         )}
 
@@ -118,7 +119,7 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
           apoio="O sindicato da categoria econômica de cada empresa, com a tabela da contribuição patronal da confederação (CLT art. 580, III): faixas de capital social com alíquota e parcela a adicionar. A empresa que opta por recolher escolhe o sindicato na Configuração da empresa e emite a GRCSU de janeiro."
         >
           {sindicatos.length > 0 && (
-            <div className={`${TABELA} mb-4`}>
+            <TabelaPadrao className="mb-4">
               <table className="w-full min-w-[640px]">
                 <thead>
                   <tr>
@@ -173,7 +174,7 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           )}
           {podeGerir && (
             <Button href="/dp2/convencoes?novoSindicato=1" scroll={false} variant="secondary">

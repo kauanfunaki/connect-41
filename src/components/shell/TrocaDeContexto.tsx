@@ -5,10 +5,10 @@ import { Check, LayoutGrid } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { TODOS_OS_SETORES, trocarSetor, trocarTenant } from "@/components/shell/contexto";
-import { SECTOR_ICONS } from "@/components/shell/iconesDosSetores";
+import { SimboloDoSetor } from "@/components/shared/SimboloDoSetor";
 
 type Tenant = { id: string; name: string; logoUrl: string | null };
-type Sector = { code: string; label: string; color: string };
+type Sector = { code: string; label: string; color: string; icon?: string | null };
 
 /**
  * Trocar de setor ou de escritório numa janela no centro, com o fundo
@@ -92,14 +92,10 @@ export function TrocaDeContexto({
                     ativo={s.code === activeSector}
                     ocupado={trocando === s.code}
                     onClick={() => irParaSetor(s.code)}
-                    // O ícone do setor, o mesmo do menu e do cabeçalho
-                    // (30/10/2026), no lugar da bolinha de cor. Setor sem
-                    // ícone próprio fica com a bolinha.
-                    marca={
-                      <span className="inline-flex size-8 items-center justify-center rounded-md bg-surface-hover text-fg-secondary">
-                        {SECTOR_ICONS[s.code] ?? <span className="size-2.5 rounded-full" style={{ backgroundColor: s.color }} />}
-                      </span>
-                    }
+                    // O símbolo do setor (04/12/2026, MEL-1061): o ícone na
+                    // cor do setor num quadrado tingido, o mesmo de Setores e
+                    // módulos e do botão do topo. Setor novo tem o genérico.
+                    marca={<SimboloDoSetor setor={s} cor={s.color} tamanho="md" />}
                     titulo={s.label}
                   />
                 </li>

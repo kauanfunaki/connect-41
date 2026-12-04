@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Check, ChevronDown, FolderKanban } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { Dropdown } from "@/components/ui/Dropdown";
-import { SECTOR_ICONS } from "@/components/shell/iconesDosSetores";
+import { IconeDoSetor } from "@/components/shared/SimboloDoSetor";
 
 type Opcao = { code: string; label: string; href: string };
 
@@ -19,7 +19,7 @@ type Opcao = { code: string; label: string; href: string };
  * (`?setor=`), como eram as abas: a aba aberta continua a mesma.
  */
 export function SeletorDoSetorDoApoio({ setor, rotulo, opcoes }: { setor: string; rotulo: string; opcoes: Opcao[] }) {
-  const icone = (code: string) => SECTOR_ICONS[code] ?? <FolderKanban />;
+  const icone = (code: string) => <IconeDoSetor setor={{ code }} />;
   return (
     <Dropdown
       align="right"

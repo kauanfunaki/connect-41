@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { AlertCircle } from "lucide-react";
-import { Selo, tomDaVariante } from "@/components/ui/Selo";
+import { Prioridade } from "@/components/ui/Prioridade";
 import { ColunaDoQuadro } from "@/components/kanban/ColunaDoQuadro";
 import { formatInstantDate } from "@/lib/format";
 import type { LinhaDaFilaLeve } from "@/lib/societario/fila";
 import { enderecoDe } from "@/lib/enderecoCurto";
 import type { SituacaoDoProcesso } from "@/lib/societario/processo";
-import { PRIORIDADE_LABEL, PRIORIDADE_VARIANTE } from "@/lib/societario/prioridade";
+import { nivelDoProcesso } from "@/lib/societario/prioridade";
 import { prazoCombinado } from "@/lib/societario/dados-do-processo";
 import { DIAS_DE_CONCLUIDOS_RECENTES } from "@/lib/societario/prazos";
 import { COR_DO_PRAZO_COMBINADO, PrazoCelula, SITUACAO_LABEL } from "./ProcessosFila";
@@ -60,10 +60,9 @@ export function KanbanDeProcessos({ colunas, agora }: Props) {
                   {cor && <FaixaDaCapa cor={cor} texto={l.tipoNome} className="-mx-3 -mt-3 mb-1" />}
                   <div className="flex items-start justify-between gap-2">
                     <span className="text-kanban-title font-semibold leading-snug line-clamp-2">{l.empresaNome}</span>
-                    {/* Selo, e não Badge: é a situação do cartão (regra de 02/10 no Selo). */}
-                    {l.prioridade !== "NORMAL" && (
-                      <Selo tom={tomDaVariante(PRIORIDADE_VARIANTE[l.prioridade])}>{PRIORIDADE_LABEL[l.prioridade]}</Selo>
-                    )}
+                    {/* A prioridade na bandeira (MEL-1067, 04/12/2026); a Média
+                        (o NORMAL gravado) não aparece no cartão. */}
+                    {l.prioridade !== "NORMAL" && <Prioridade nivel={nivelDoProcesso(l.prioridade)} />}
                   </div>
                   {cor ? (
                     l.titulo && (
