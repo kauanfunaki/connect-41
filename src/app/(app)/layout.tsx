@@ -20,6 +20,8 @@ import { sequenciaDaPessoa } from "@/lib/academia/servidor";
 import { getModuleRoute, MODULOS_DE_TODA_A_EQUIPE, MODULOS_DO_APOIO, MODULOS_FORA_DO_MENU, chamadosNoMenuDoSetor } from "@/lib/module-catalog";
 import { semTelasDoGeralOcultas } from "@/lib/menuGeral";
 import { telasDoGeralDaPessoa } from "@/lib/menuGeralDb";
+import { trocasDoSetor } from "@/lib/setores/regrasDoSetor";
+import { lerTrocasDoSetor } from "@/lib/setores/regrasDoSetorDb";
 import { baseDomain, hostSuffix, setoresDoSeletor } from "@/lib/auth/activeSector";
 import { getAccessibleTenantIds } from "@/lib/auth/tenantAccess";
 import { escritoriosDaTroca } from "@/lib/auth/trocaDeEscritorio";
@@ -268,6 +270,16 @@ export default async function AppLayout({
   // As telas do setor, pela mesma regra da tela "Organizar menu" (`telasDoMenuDoSetor`),
   // e a ordem que o super admin escolheu para ele (05/11/2026).
   const activeSectorModules = activeSector ? telasDoMenuDoSetor(moduleStates, activeSector.code, { chamadosNoSetor, solicitacoesLigadas, semMenu }) : [];
+  // As regras do setor (04/12/2026, MEL-1063): a tela do Geral que abre uma do
+  // setor no lugar — o Quadro de tarefas que é o Controle interno na Tech, o
+  // Atendimento que é o WhatsApp no Recrutamento. Só com o módulo do setor no
+  // menu dele (ligado): senão a tela de sempre volta.
+  const trocasDoGeral = activeSector
+    ? trocasDoSetor(activeSector.code, await lerTrocasDoSetor(tenantId, activeSector.code), (codigo) => activeSectorModules.some((m) => m.code === codigo)).map((t) => {
+        const modulo = activeSectorModules.find((m) => m.code === t.modulo)!;
+        return { tela: t.tela, code: modulo.code, label: modulo.label, href: modulo.href };
+      })
+    : [];
   const ordemDoMenu = activeSector ? (await lerOrdemDoMenuDoSetor(tenantId, activeSector.code)).ordem : undefined;
   // Fixadas: a ordem é a que a pessoa escolheu, e o filtro é o que ela pode
   // abrir agora — fixada de módulo desligado depois continua guardada, só não
@@ -325,6 +337,7 @@ export default async function AppLayout({
         academiaSequencia={academiaSequencia}
         ordemDoMenu={ordemDoMenu}
         telasDoGeral={telasDoGeral}
+        trocasDoGeral={trocasDoGeral}
         profileName={me?.name ?? "Usuário"}
         profileRoleLabel={ROLE_LABELS[role as keyof typeof ROLE_LABELS] ?? role}
         profilePhotoUrl={me?.photoUrl ?? null}

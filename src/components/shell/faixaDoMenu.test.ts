@@ -541,6 +541,31 @@ describe("o Apoio no Geral", () => {
     });
   });
 
+  // As regras do setor (04/12/2026, MEL-1063): no Recrutamento, o Atendimento
+  // do Geral abre o WhatsApp do número dele, e o WhatsApp sai do bloco do setor.
+  describe("no Recrutamento, o WhatsApp fica no lugar do Atendimento", () => {
+    const REC = { code: "recrutamento", label: "Recrutamento", color: "#1E8E5A" };
+    const rec = [
+      { code: "recrutamento_vagas", label: "Vagas", href: "/vagas" },
+      { code: "recrutamento_whatsapp", label: "WhatsApp", href: "/whatsapp" },
+    ];
+    const noRec = (extra: Partial<Props> = {}) =>
+      lateral(casco(false, { telasFixadas: [], activeSector: REC, atendimentoLigado: true, activeSectorModules: rec, ...extra }));
+
+    it("um atendimento só: o WhatsApp no Geral, com o nome dele, e fora do bloco do setor", () => {
+      const aside = noRec();
+      expect(aside).toContain('href="/whatsapp"');
+      expect(aside.split('href="/whatsapp"')).toHaveLength(2);
+      expect(aside).not.toContain('href="/atendimento"');
+    });
+
+    it("tirada a troca, volta o Atendimento e o WhatsApp volta ao bloco do setor", () => {
+      const aside = noRec({ trocasDoGeral: [] });
+      expect(aside).toContain('href="/atendimento"');
+      expect(aside).toContain('href="/whatsapp"');
+    });
+  });
+
   it("o número dos Chamados aparece no item do Geral", () => {
     const aside = lateral(casco(false, { telasFixadas: [], chamadosLigados: true, chamadosNovos: 3 }));
     const chamados = linksDoMenu(aside).find((l) => l.texto.startsWith("Chamados"));

@@ -41,7 +41,8 @@ import {
 } from "@/components/shell/NavLink";
 import { ModuleIcon, Icone } from "@/components/shared/ModuleIcon";
 import { RegistroDeTelasRecentes } from "@/components/shell/TelasRecentes";
-import { slugDoGrupo, ICONE_DO_GRUPO, MODULO_NO_LUGAR_DOS_QUADROS, TELAS_DO_BPO_NAS_SOLICITACOES } from "@/lib/module-catalog";
+import { slugDoGrupo, ICONE_DO_GRUPO, TELAS_DO_BPO_NAS_SOLICITACOES } from "@/lib/module-catalog";
+import { trocasDoSetor } from "@/lib/setores/regrasDoSetor";
 import { caminhoDoMenuAtivo, quadrosAtivo } from "@/lib/caminhoDoMenu";
 import { GRUPO_DO_CLIENTE, NOME_DO_GRUPO_DO_CLIENTE, montarMenuDoSetor, ordemTemPosicao, pelaOrdem, telasDoBloco, telasVisiveis, type BlocoDoMenu, type EntradaDoMenu, type OrdemDoMenu } from "@/lib/menuDoSetor";
 import { ItemComJanela } from "@/components/shell/ItemComJanela";
@@ -184,6 +185,13 @@ type Props = {
    * Solicitações e Arquivos ainda dependem do módulo ligado, acima.
    */
   telasDoGeral?: readonly TelaDoGeral[];
+  /**
+   * As trocas do setor escolhido (04/12/2026, MEL-1063, ver `regrasDoSetor.ts`):
+   * a tela do Geral abre a do setor no lugar, com o nome e o ícone dela, e a do
+   * setor sai do bloco dele. Era fixo no código para a Tech
+   * (`MODULO_NO_LUGAR_DOS_QUADROS`).
+   */
+  trocasDoGeral?: readonly { tela: "espacos" | "atendimento"; code: string; label: string; href: string }[];
   profileName: string;
   profileRoleLabel: string;
   profilePhotoUrl: string | null;
@@ -232,6 +240,7 @@ export function AppShell({
   academiaSequencia = 0,
   ordemDoMenu,
   telasDoGeral = TODAS_AS_TELAS_DO_GERAL,
+  trocasDoGeral: trocasRecebidas,
   profileName,
   profileRoleLabel,
   profilePhotoUrl,
@@ -305,7 +314,16 @@ export function AppShell({
   // O menu do Fiscal no jeito do SPED Generator (04/12/2026, MIG-1056) leva o
   // Documentos fiscais para dentro do grupo Dados: ele sai do menu comum.
   const menuFiscal = menuDoFiscal(activeSectorModules);
-  const telasDoSetor = activeSector ? activeSectorModules.filter((m) => !MODULOS_SPED.has(m.code) && !menuFiscal.absorvidos.includes(m.code) && m.code !== MODULO_NO_LUGAR_DOS_QUADROS) : [];
+  // Sem as trocas do layout, as do Connect (a Tech e o Recrutamento), como antes da regra.
+  const trocasDoGeral =
+    trocasRecebidas ??
+    (activeSector
+      ? trocasDoSetor(activeSector.code, {}, (code) => activeSectorModules.some((m) => m.code === code)).map((t) => {
+          const m = activeSectorModules.find((x) => x.code === t.modulo)!;
+          return { tela: t.tela, code: m.code, label: m.label, href: m.href };
+        })
+      : []);
+  const telasDoSetor = activeSector ? activeSectorModules.filter((m) => !MODULOS_SPED.has(m.code) && !menuFiscal.absorvidos.includes(m.code) && !trocasDoGeral.some((t) => t.code === m.code)) : [];
   const setorDoMenu = activeSector?.code ?? null;
   // Com a ordem escolhida pelo super admin, ela vence o "cores juntas" (28/10/2026).
   const ordemEscolhida = ordemTemPosicao(ordemDoMenu);
@@ -369,6 +387,7 @@ export function AppShell({
   // menu do BPO; era "Atendimento ao cliente" e virou só "Atendimento" no mesmo
   // dia, a pedido do Kauan — o mesmo nome da tela de dentro. Os números ficam em cada tela, dentro da janela,
   // e a soma no grupo: as conversas novas do Atendimento não somem.
+  const trocaDoAtendimento = activeSector ? trocasDoGeral.find((t) => t.tela === "atendimento") : undefined;
   const clientesBruto = (): ItemDoGrupo[] => {
     const solicitacoes = areaDoModulo("portal_solicitacoes") ?? "marca";
     const atendimento = areaDoModulo("atendimento") ?? "marca";
@@ -377,9 +396,14 @@ export function AppShell({
       ...(solicitacoesLigadas && noGeral("solicitacoes")
         ? [{ chave: "solicitacoes", label: "Solicitações", href: "/solicitacoes", icon: <Inbox size={16} />, area: solicitacoes, ativo: ["/solicitacoes", ...TELAS_DO_BPO_NAS_SOLICITACOES.map((t) => t.href)].some((h) => caminhoDoMenuAtivo(pathname, h)), contador: novasSolicitacoes }]
         : []),
-      ...(atendimentoLigado && noGeral("atendimento")
-        ? [{ chave: "atendimento", label: "Atendimento", href: "/atendimento", icon: <ModuleIcon code="atendimento" />, area: atendimento, contador: novosAtendimentos }]
-        : []),
+      // No Recrutamento, o WhatsApp do número dele no lugar (regra do setor,
+      // 04/12/2026, MEL-1063): um atendimento só, como o Controle interno no
+      // lugar do Quadro de tarefas — e não depende do Atendimento ligado.
+      ...(trocaDoAtendimento
+        ? [{ chave: "atendimento", label: trocaDoAtendimento.label, href: trocaDoAtendimento.href, icon: <ModuleIcon code={trocaDoAtendimento.code} />, area: areaDoModulo(trocaDoAtendimento.code) ?? atendimento }]
+        : atendimentoLigado && noGeral("atendimento")
+          ? [{ chave: "atendimento", label: "Atendimento", href: "/atendimento", icon: <ModuleIcon code="atendimento" />, area: atendimento, contador: novosAtendimentos }]
+          : []),
       ...(arquivosLigados && noGeral("arquivos") ? [{ chave: "arquivos", label: "Arquivos", href: "/arquivos", icon: <FolderOpen size={16} />, area: arquivos }] : []),
     ];
   };
@@ -490,7 +514,9 @@ export function AppShell({
   // tarefas ligado no Geral do setor: escondido lá, o Controle interno ficaria
   // sem entrada no menu. Quem quiser tirá-lo usa o olho do organizador. A chave
   // "quadros" é a do item no Geral (`ordemDoMenu.geral`), e não muda com o nome.
-  const controleInterno = activeSectorModules.find((m) => m.code === MODULO_NO_LUGAR_DOS_QUADROS);
+  // Desde 04/12/2026 (MEL-1063) é uma regra do setor, configurável, e não mais
+  // fixa na Tech: a troca do "Quadro de tarefas" (`trocasDoGeral`).
+  const controleInterno = trocasDoGeral.find((t) => t.tela === "espacos");
   const quadrosDoSetor: ItemDoGrupo | null = !activeSector
     ? null
     : controleInterno
