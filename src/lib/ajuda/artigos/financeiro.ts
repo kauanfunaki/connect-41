@@ -19,7 +19,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         passos: [
           "Abra a ficha da empresa, em “Empresas”.",
           "Clique em “Trabalhar nesta empresa”, no topo da ficha.",
-          "Pronto: ao abrir “Contas a pagar”, “Contas a receber”, “Lançamentos”, “Conciliação”, “Fluxo de caixa”, “Tabela dinâmica”, “Fornecedores e sacados”, “Cobrança”, “Emitir NFS-e” ou a DRE, a faixa “Trabalhando em”, logo abaixo do topo, mostra o nome da empresa.",
+          "Pronto: ao abrir “Contas a pagar”, “Contas a receber”, “Lançamentos”, “Conciliação”, “Fluxo de caixa”, “Tabela dinâmica”, “Cadastros financeiros”, “Cobrança”, “Emitir NFS-e” ou a DRE, a faixa “Trabalhando em”, logo abaixo do topo, mostra o nome da empresa.",
           "No campo “Empresa” de cada tela aparecem só a empresa, a matriz e as filiais dela. Onde a tela oferecia “Todas as empresas”, aparece “Todas da base (matriz e filiais)”.",
         ],
       },
@@ -457,18 +457,18 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     ],
   },
 
-  // ─── Fornecedores e sacados ───────────────────────────────────────────────
+  // ─── Cadastros financeiros (era Fornecedores e sacados até 04/12/2026) ────
   {
     chave: "bpo_cadastros",
-    titulo: "Fornecedores e sacados",
+    titulo: "Cadastros financeiros",
     caminhos: ["/fornecedores-e-sacados"],
     resumo:
-      "Cadastro das contrapartes de cada empresa cliente: fornecedores (de quem ela compra) e sacados (os clientes que pagam a ela), além dos centros de custo e do plano de contas da empresa.",
+      "Os cadastros financeiros de cada empresa cliente, em cinco abas: fornecedores (de quem ela compra) e sacados (os clientes que pagam a ela), centros de custo, projetos, plano de contas e juros e multa.",
     secoes: [
       {
         titulo: "Cadastrar um fornecedor ou sacado",
         passos: [
-          "Na barra lateral, clique em “Cadastros” e escolha “Fornecedores e sacados”. A tela só aparece para quem é do BPO.",
+          "Na barra lateral, no menu do BPO, clique em “Cadastros financeiros”. A tela abre na aba “Fornecedores e sacados”.",
           "Em “Empresa”, no topo da tela, escolha a empresa. A tela troca sozinha e, da próxima vez, já abre na última empresa que você abriu — ou, trabalhando numa empresa por vez, nela.",
           "Clique em “Novo cadastro”.",
           "Preencha “Nome” e, se tiver, “CPF ou CNPJ” e “E-mail”.",
@@ -1379,7 +1379,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
   // ─── Estoque do Omie (03/12/2026, FUN-1001) ───────────────────────────────
   {
     chave: "bpo_estoque_omie",
-    titulo: "Estoque do Omie",
+    titulo: "Estoque",
     caminhos: ["/estoque-do-omie"],
     resumo:
       "Consulta a posição de estoque da empresa no Omie: saldo, reservado, físico, estoque mínimo e custo médio de cada produto. É só leitura: o Connect não grava o estoque nem altera nada no Omie.",
@@ -1387,6 +1387,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Consultar o estoque",
         passos: [
+          "Na barra lateral, no menu do BPO, clique em “Estoque”.",
           "Em “Trabalhando em”, no topo, escolha a empresa. A empresa precisa ter a conta do Omie ligada em Integrações.",
           "A lista mostra a posição de hoje, lida no Omie quando a tela abre. Produto abaixo do estoque mínimo aparece com o selo “Abaixo do mínimo”.",
           "Use a busca da barra para achar um produto pelo código ou por parte da descrição.",

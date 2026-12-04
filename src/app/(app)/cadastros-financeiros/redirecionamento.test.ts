@@ -10,7 +10,7 @@ import CadastrosFinanceirosRedirect from "./[[...resto]]/page";
 const abrir = (busca: Record<string, string | string[] | undefined>) => CadastrosFinanceirosRedirect({ searchParams: Promise.resolve(busca) });
 
 describe("links antigos de /cadastros-financeiros", () => {
-  it("sem busca, levam a Fornecedores e sacados", async () => {
+  it("sem busca, levam a Cadastros financeiros (endereço /fornecedores-e-sacados)", async () => {
     await expect(abrir({})).rejects.toThrow("redirect:/fornecedores-e-sacados");
   });
 

@@ -152,10 +152,12 @@ export default async function CadastrosFinanceirosPage({
   // Era aba de Cadastros (21/10/2026), com a barra de Empresas e Pessoas em
   // cima; desde 10/11/2026 (pedido do Kauan) é um item do grupo Cadastros no
   // menu lateral, com o título dela. As abas de baixo (a lista, Centros de
-  // custo, Projetos…) continuam: são desta tela.
+  // custo, Projetos…) continuam: são desta tela. Desde 04/12/2026 (MEL-1065)
+  // o título é "Cadastros financeiros", o nome do item no fim do menu do BPO:
+  // "Fornecedores e sacados" cobria só a primeira das cinco abas.
   const comAcao = (action?: React.ReactNode) => (
     <PageHeader
-      title="Fornecedores e sacados"
+      title="Cadastros financeiros"
       action={action}
     />
   );
