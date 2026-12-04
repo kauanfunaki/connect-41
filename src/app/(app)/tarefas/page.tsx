@@ -42,7 +42,7 @@ import { agendaDosSetores, agendaResolvida } from "@/lib/agendaDoSetorServidor";
 import { AGENDA_DO_SETOR_PADRAO } from "@/lib/agendaDoSetor";
 import { chaveDoItem, comTitulos, itensDaGestao, type ItemClassificado } from "@/lib/gestao/itens";
 import { recorteDaGestao, type ItemDeTrabalho } from "@/lib/gestao/regras";
-import { nomesDasPessoas } from "@/lib/gestao/telas";
+import { nomesEFotosDasPessoas } from "@/lib/gestao/telas";
 import {
   andando,
   CHAVE_DA_ORIGEM,
@@ -352,8 +352,12 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
   // mesmos itens, sem consulta nova. A célula vem da URL (dá para voltar e
   // compartilhar); sem ela, abre a mais urgente — a primeira situação com
   // item (Atrasados, depois Parados…), na pessoa que tem mais nela.
-  const nomeDe = visaoTime ? await nomesDasPessoas(ctx.tenantId, itens.flatMap((x) => x.item.responsaveis)) : new Map<string, string>();
+  const pessoasDoTime = visaoTime
+    ? await nomesEFotosDasPessoas(ctx.tenantId, itens.flatMap((x) => x.item.responsaveis))
+    : new Map<string, { name: string; photoUrl: string | null }>();
+  const nomeDe = new Map([...pessoasDoTime].map(([id, p]) => [id, p.name]));
   const nomeDaLinha = (chave: string) => (chave === "time" ? "Time" : chave === "sem" ? "Sem responsável" : (nomeDe.get(chave) ?? "—"));
+  const fotoDaLinha = (chave: string) => pessoasDoTime.get(chave)?.photoUrl ?? null;
   const matriz = visaoTime ? matrizDoTime(itens, agora, nomeDaLinha) : null;
   const linhasDaMatriz = matriz ? [matriz.time, ...matriz.pessoas, ...(matriz.semResponsavel ? [matriz.semResponsavel] : [])] : [];
   const celula =
@@ -434,6 +438,7 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
           pessoas={matriz.pessoas}
           semResponsavel={matriz.semResponsavel}
           nomeDe={nomeDaLinha}
+          fotoDe={fotoDaLinha}
           selecionada={celula}
         />
       )}
