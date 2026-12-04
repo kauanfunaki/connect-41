@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import { ChevronLeft, ChevronRight, Clock, Plus, Settings2 } from "lucide-react";
+import { CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Clock, Plus, Settings2, Video } from "lucide-react";
 import { CreateMeetingDialog } from "./CreateMeetingDialog";
 import { MiniCalendar } from "./MiniCalendar";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -12,6 +12,9 @@ import { BotoesDeFonte } from "./BotoesDeFonte";
 import { ExpedienteForm } from "./ExpedienteForm";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Modal } from "@/components/ui/Modal";
+import { Popover, ItemDoMenu } from "@/components/ui/Popover";
+import { DetalheDoRegistro, JanelaDoRegistro, ProvedorDoRegistro, type AcoesDosRegistros } from "./RegistroDaAgenda";
+import type { RegistroDaAgenda } from "@/lib/agendaRegistros";
 import { shiftAgendaDate, agendaTitle, AGENDA_VIEWS, type AgendaView } from "@/lib/agenda";
 import { descreverExpediente, expedienteCurto, slotNoDia, slotParaNovaReuniao, type Expediente, type Slot } from "@/lib/agendaExpediente";
 import { alternarFonte, type OrigemDasFontes } from "@/lib/agendaDoSetor";
@@ -105,6 +108,11 @@ type Props = {
    * própria Agenda, num botão do cabeçalho que abre a janela.
    */
   configuracaoDoSetor?: { titulo: string; formulario: React.ReactNode } | null;
+  /**
+   * Os registros da Agenda (04/12/2026, FUN-1039): o "+ Novo" do cabeçalho
+   * cria registro (e reunião, para quem marca reunião). Sem isto, só reunião.
+   */
+  registros?: AcoesDosRegistros;
 };
 
 export function agendaHref(view: AgendaView, dateKey: string): string {
@@ -144,8 +152,12 @@ export function AgendaCalendar({
   horarioDaGrade,
   setorInicial = null,
   configuracaoDoSetor = null,
+  registros,
 }: Props) {
   const [dialogSlot, setDialogSlot] = useState<Slot | null>(null);
+  // O registro da Agenda (FUN-1039): a janela do novo, e a do que foi clicado.
+  const [slotDoRegistro, setSlotDoRegistro] = useState<Slot | null>(null);
+  const [registroAberto, setRegistroAberto] = useState<RegistroDaAgenda | null>(null);
   const [configAberta, setConfigAberta] = useState(false);
   const [setorFiltro, setSetorFiltro] = useState<string | null>(setorInicial && setores[setorInicial] ? setorInicial : null);
   const toast = useToast();
@@ -192,24 +204,73 @@ export function AgendaCalendar({
     setDialogSlot(slotParaNovaReuniao(expediente, days.map((d) => d.dateKey), new Date()));
   }
 
+  // O "+ Novo" (04/12/2026, FUN-1039, desenho A): com reunião e registro, um
+  // menu com os dois; só com registro (quem não marca reunião), abre direto a
+  // janela do registro, no mesmo horário que a reunião sugeriria.
+  const mostraNovoRegistro = !!registros?.podeRegistrar;
+  function abrirNovoRegistro() {
+    setSlotDoRegistro(slotParaNovaReuniao(expediente, days.map((d) => d.dateKey), new Date()));
+  }
+  const botaoNovo = mostraNovoRegistro && mostraNovaReuniao ? (
+    <Popover
+      aria-label="Novo"
+      align="right"
+      width={320}
+      trigger={({ open, toggle }) => (
+        <Button variant="primary" onClick={toggle} aria-expanded={open}>
+          <Plus size={14} /> Novo <ChevronDown size={13} aria-hidden className={`transition-transform ${open ? "rotate-180" : ""}`} />
+        </Button>
+      )}
+    >
+      {({ close }) => (
+        <div className="p-1">
+          <ItemDoMenu
+            icone={<CalendarPlus />}
+            descricao="Um compromisso seu ou do setor, sem link de chamada."
+            onClick={() => {
+              close();
+              abrirNovoRegistro();
+            }}
+          >
+            Registro
+          </ItemDoMenu>
+          <ItemDoMenu
+            icone={<Video />}
+            descricao="Com link do Google Meet ou do Teams, para chamar pessoas."
+            onClick={() => {
+              close();
+              openDialogForNow();
+            }}
+          >
+            Reunião
+          </ItemDoMenu>
+        </div>
+      )}
+    </Popover>
+  ) : mostraNovoRegistro ? (
+    <Button variant="primary" onClick={abrirNovoRegistro}>
+      <Plus size={14} /> Novo
+    </Button>
+  ) : mostraNovaReuniao ? (
+    <Button variant="primary" onClick={openDialogForNow}>
+      <Plus size={14} /> Nova reunião
+    </Button>
+  ) : null;
+
   return (
-    <>
+    <ProvedorDoRegistro value={registros ? setRegistroAberto : null}>
       <div className="flex-shrink-0">
         <PageHeader
           title={titulo}
           action={
-            (configuracaoDoSetor || mostraNovaReuniao) && (
+            (configuracaoDoSetor || botaoNovo) && (
               <div className="flex items-center gap-2">
                 {configuracaoDoSetor && (
                   <Button variant="secondary" onClick={() => setConfigAberta(true)}>
                     <Settings2 size={14} /> {configuracaoDoSetor.titulo}
                   </Button>
                 )}
-                {mostraNovaReuniao && (
-                  <Button variant="primary" onClick={openDialogForNow}>
-                    <Plus size={14} /> Nova reunião
-                  </Button>
-                )}
+                {botaoNovo}
               </div>
             )
           }
@@ -341,7 +402,9 @@ export function AgendaCalendar({
                 days={days}
                 meetings={meetings}
                 actions={actions}
-                onSlotClick={podeAgendar ? setDialogSlot : undefined}
+                // Quem não marca reunião registra pelo horário (FUN-1039).
+                onSlotClick={podeAgendar ? setDialogSlot : mostraNovoRegistro ? setSlotDoRegistro : undefined}
+                rotuloDoHorario={podeAgendar ? "Criar reunião" : "Novo registro"}
                 prazos={prazosVistos}
                 setores={setores}
                 expediente={expediente}
@@ -361,8 +424,22 @@ export function AgendaCalendar({
               onClose={() => setDialogSlot(null)}
             />
           )}
+          {registros && slotDoRegistro && (
+            <JanelaDoRegistro acoes={registros} companies={companies} slot={slotDoRegistro} onClose={() => setSlotDoRegistro(null)} />
+          )}
+          {registros && registroAberto && (
+            registroAberto.meu && registros.podeRegistrar ? (
+              <JanelaDoRegistro acoes={registros} companies={companies} registro={registroAberto} onClose={() => setRegistroAberto(null)} />
+            ) : (
+              <DetalheDoRegistro
+                registro={registroAberto}
+                rotuloDoSetor={registroAberto.sectorCode ? setores[registroAberto.sectorCode]?.rotulo : undefined}
+                onClose={() => setRegistroAberto(null)}
+              />
+            )
+          )}
         </div>
       </div>
-    </>
+    </ProvedorDoRegistro>
   );
 }

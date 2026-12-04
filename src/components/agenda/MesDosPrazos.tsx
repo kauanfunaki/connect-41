@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Plus } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { MeetingItem } from "./MeetingItem";
 import { LinhaDoPrazo } from "./LinhaDoPrazo";
@@ -163,6 +163,8 @@ export function MesDosPrazos({ days, monthKey, prazos, meetings, actions, hoje, 
                       {naCelulaPrazos.map((p) => (
                         <span key={p.chave} className="flex items-center gap-1 min-w-0 text-micro leading-tight text-fg">
                           <span aria-hidden className="size-1.5 flex-shrink-0 rounded-full" style={{ background: defDaFonte(p.fonte).cor }} />
+                          {/* O registro privado da Agenda (FUN-1039) leva o cadeado. */}
+                          {p.registro?.visibilidade === "privado" && <Lock size={9} aria-hidden className="flex-shrink-0 text-fg-muted" />}
                           <span className={`truncate ${p.atrasada ? "text-danger" : ""}`}>{p.titulo}</span>
                         </span>
                       ))}

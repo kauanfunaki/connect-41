@@ -191,6 +191,8 @@ const EMPRESA: Ligacao[] = [
   { modelo: "Company", campo: "parent", fk: "parentCompanyId", tratamento: "desligar", rotulo: ["filial (vira matriz solta)", "filiais (viram matrizes soltas)"] },
   { modelo: "Person", campo: "currentCompany", fk: "currentCompanyId", tratamento: "desligar", rotulo: ["funcionário (fica sem empresa)", "funcionários (ficam sem empresa)"] },
   { modelo: "Meeting", campo: "company", fk: "companyId", tratamento: "desligar", rotulo: ["reunião", "reuniões"] },
+  // O registro da Agenda (04/12/2026, FUN-1039) fica, sem a empresa.
+  { modelo: "AgendaRegistro", campo: "company", fk: "companyId", tratamento: "desligar", rotulo: ["registro da agenda", "registros da agenda"] },
   { modelo: "DigitalCertificate", campo: "company", fk: "companyId", tratamento: "desligar", rotulo: ["certificado digital", "certificados digitais"] },
   { modelo: "ChatwootContactLink", campo: "company", fk: "companyId", tratamento: "desligar" },
   // Planejamento tributário (05/11/2026): a avaliação guarda nome e CNPJ nos
@@ -335,6 +337,9 @@ const USUARIO: Ligacao[] = [
   // começo e fim de parte passam para quem exclui, como os comentários dos Quadros.
   { modelo: "HandoffEvent", campo: "user", fk: "userId", tratamento: "reatribuir", rotulo: ["comentário ou movimentação em transferência", "comentários e movimentações em transferências"], historico: true },
   { modelo: "Meeting", campo: "createdBy", fk: "createdByUserId", tratamento: "reatribuir", rotulo: ["reunião criada", "reuniões criadas"], historico: true },
+  // O registro da Agenda (04/12/2026, FUN-1039) é o compromisso de quem criou
+  // — o privado ninguém mais vê: sai junto, e não passa para quem exclui.
+  { modelo: "AgendaRegistro", campo: "createdBy", fk: "createdByUserId", tratamento: "apagar", rotulo: ["registro na agenda", "registros na agenda"] },
   { modelo: "Evaluation", campo: "evaluator", fk: "evaluatorUserId", tratamento: "reatribuir", rotulo: ["avaliação de desempenho feita", "avaliações de desempenho feitas"], historico: true },
   { modelo: "InterviewScorecard", campo: "evaluator", fk: "evaluatorUserId", tratamento: "reatribuir", rotulo: ["avaliação de entrevista", "avaliações de entrevista"], historico: true },
   { modelo: "AdmissaoLink", campo: "createdBy", fk: "createdById", tratamento: "reatribuir", rotulo: ["link de admissão digital", "links de admissão digital"], historico: true },

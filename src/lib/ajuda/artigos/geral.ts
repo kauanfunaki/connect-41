@@ -408,9 +408,19 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Como registrar um compromisso ou uma anotação",
+        passos: [
+          "Clique em “+ Novo” e em “Registro”. Se você não marca reunião, o “+ Novo” já abre o registro.",
+          "Preencha o “Título”, o “Início” e o “Fim” — ou marque “Dia inteiro” e escolha o dia. A “Empresa” e a “Anotação” são opcionais.",
+          "Em “Quem vê”, escolha “Público para o setor” (e o setor) para todo o setor ver na agenda, ou “Privado” para só você ver.",
+          "Clique em “Registrar”. O registro aparece na Agenda, com a marca “Agenda”, e no Meu dia, em “Prazos da semana”. O privado leva um cadeado.",
+          "Para mudar ou apagar, clique no registro. Só quem registrou muda ou apaga.",
+        ],
+      },
+      {
         titulo: "Como agendar uma reunião",
         passos: [
-          "Clique em “Nova reunião”, ou clique em um horário vazio do calendário.",
+          "Clique em “+ Novo” e em “Reunião”, ou clique em um horário vazio do calendário.",
           "Preencha “Título”, “Início” e “Fim” e escolha o “Provedor”: Google Meet ou Microsoft Teams.",
           "Se quiser, informe a “Empresa”, os “Cliente(s)” e os “Responsáveis” que participam.",
           "Clique em “Agendar”.",
