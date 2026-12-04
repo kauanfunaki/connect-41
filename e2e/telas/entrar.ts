@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from "node:fs";
+import { closeSync, fstatSync, openSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 
@@ -63,10 +63,15 @@ const COOKIE_DA_SESSAO = { equipe: "access_token", portal: "portal_access_token"
  */
 function sessaoRecente(p: Perfil): boolean {
   try {
-    const arquivo = arquivoDaSessao(p.perfil);
-    if (Date.now() - statSync(arquivo).mtimeMs > 10 * 60_000) return false;
-    const estado = JSON.parse(readFileSync(arquivo, "utf8")) as { cookies: { name: string }[] };
-    return estado.cookies.some((c) => c.name === COOKIE_DA_SESSAO[p.tipo]);
+    // Data e conteúdo pelo mesmo descritor: o arquivo não troca entre olhar e ler.
+    const fd = openSync(arquivoDaSessao(p.perfil), "r");
+    try {
+      if (Date.now() - fstatSync(fd).mtimeMs > 10 * 60_000) return false;
+      const estado = JSON.parse(readFileSync(fd, "utf8")) as { cookies: { name: string }[] };
+      return estado.cookies.some((c) => c.name === COOKIE_DA_SESSAO[p.tipo]);
+    } finally {
+      closeSync(fd);
+    }
   } catch {
     return false;
   }

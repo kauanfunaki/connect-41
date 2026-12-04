@@ -9,6 +9,9 @@ import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** Texto numa célula de tabela Markdown: a barra invertida primeiro, depois o "|". */
+const celula = (t) => String(t).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
+
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const PASTA = path.join(AQUI, "resultados", "telas");
 const LARGURAS = ["375", "768", "1366", "1920"];
@@ -43,7 +46,7 @@ if (!existsSync(PASTA)) {
   for (const t of porTela.values()) for (const v of t.violacoes) regras.set(v.regra, { ...v, telas: (regras.get(v.regra)?.telas ?? 0) + 1 });
   if (regras.size) {
     linhas.push("", "| Regra do axe | Impacto | Telas | O que é |", "|---|---|---|---|");
-    for (const v of [...regras.values()].sort((a, b) => b.telas - a.telas)) linhas.push(`| [${v.regra}](${v.link}) | ${v.impacto} | ${v.telas} | ${v.ajuda.replace(/\|/g, "\\|")} |`);
+    for (const v of [...regras.values()].sort((a, b) => b.telas - a.telas)) linhas.push(`| [${v.regra}](${v.link}) | ${v.impacto} | ${v.telas} | ${celula(v.ajuda)} |`);
   }
   const comErro = [...porTela.values()].filter((t) => t.erros.size);
   if (comErro.length) linhas.push("", "**Erro de JavaScript na tela:**", "", ...comErro.map((t) => `- ${t.nome}: ${[...t.erros][0].slice(0, 200)}`));
