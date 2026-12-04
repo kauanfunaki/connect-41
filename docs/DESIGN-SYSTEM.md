@@ -19,6 +19,9 @@ e não redesenha a peça.
 | Cor | `--color-fg`, `-fg-secondary`, `-fg-muted`, `-surface`, `-border`, `-success`, `-warning`, `-danger` (com `-bg`, `-fg`, `-solid`) | Cor funcional sempre por token, e nunca como a única informação. |
 | Cor do setor | `--c41-setor` | Posta pelo `AppShell`; fora de setor e no portal é o azul 41. |
 | Tela em teste | `--color-teste` (`text-teste`, `bg-teste/10`), `--color-teste-bg` | Só para "em teste" (04/12/2026, FUN-1038): a faixa no alto da tela (`Aviso tom="teste"`), o selo (`Selo tom="teste"`) e o frasco do menu. Não é cor de setor nem de situação. |
+| Folhinha | `--c41-folhinha-papel` (`bg-folhinha-papel`), `--c41-folhinha-tinta` (`text-folhinha-tinta`) | Papel branco e número escuro **nos dois temas** (04/12/2026, FUN-1066). Só a folhinha e o símbolo na abertura do dia. |
+| Ilustrações do dia | `--c41-ilustracao-amarelo`, `-laranja`, `-vermelho`, `-verde`, `-rosa`, `-gelo` | Só as cenas SVG da abertura do dia, iguais nos dois temas; decorativas, nunca cor de situação. |
+| Camada da abertura | `--c41-z-abertura` (60) | A abertura do dia, acima da lateral e do topo (z-50). |
 | Raio | `--radius-sm` (6px), `-md` (10px), `-lg` (16px) | |
 | Sombra | `--c41-shadow-xs`, `-sm`, `-md`, `-lg` | Cartão e tabela usam `xs`; painel usa `lg`. |
 
@@ -38,7 +41,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `CascoDaTabela`, `ListaResponsiva` (com `TabelaPadrao`), `FiltrosDaTela`,
   `FiltroDeColunas`, `Pagination`, `BulkActionBar`, `AcoesDeLinha`,
   `JanelaDeCadastro`, `ListPageSkeleton`, `Breadcrumb`, `BotaoDeExportar`,
-  `ModoApresentacao`.
+  `ModoApresentacao`, `Folhinha`.
 - **`src/components/shell/`** — o casco do app (`AppShell`, `NavLink`,
   `GlobalSearch`, `NotificationBell`). Mexer aqui muda todas as telas.
 
@@ -53,6 +56,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [DESIGN-SYSTEM-ABAS-E-FILTROS.md](./DESIGN-SYSTEM-ABAS-E-FILTROS.md) | Aba desabilitada com dica; recorte de fila é aba, não segmento na barra; filtro com valor padrão; etiquetas com teto ("+N") e pílula do filtro salvo; o botão "Configurar" (04/12). |
 | [DESIGN-SYSTEM-APRESENTACAO.md](./DESIGN-SYSTEM-APRESENTACAO.md) | Modo Apresentação: tela cheia escura, passo a passo, para fluxos e manuais (03/12, FUN-1016). |
 | [DESIGN-SYSTEM-QUADRO.md](./DESIGN-SYSTEM-QUADRO.md) | Quadro de tarefas (04/12, MEL-1048): a **exceção** do cabeçalho numa linha só (vale só nesta tela), o "Configurar", o pé fixo da coluna e o teto de etiquetas no cartão. |
+| [DESIGN-SYSTEM-ENTRADA-DO-DIA.md](./DESIGN-SYSTEM-ENTRADA-DO-DIA.md) | A folhinha (papel branco nos dois temas), o cartão do dia do Início e a abertura com a ilustração do dia no primeiro acesso (04/12, FUN-1066). |
 | [CRITERIO-CRIACAO-INLINE-VS-NOVO.md](./CRITERIO-CRIACAO-INLINE-VS-NOVO.md) | Criar e editar em janela ou painel ao lado, não em página `/novo`. |
 | [TELA-EM-VARIOS-SETORES.md](./TELA-EM-VARIOS-SETORES.md) | Uma tela usada por mais de um setor. |
 | [AUDITORIA-UX-UI-2026-10-30.md](./AUDITORIA-UX-UI-2026-10-30.md) | Última auditoria do app inteiro, com o que ficou pendente. |
