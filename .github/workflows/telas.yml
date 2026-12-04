@@ -39,7 +39,8 @@ jobs:
     # Fixo, não ubuntu-latest: o Playwright 1.56 não roda no 26.04, e as imagens de
     # referência só valem na mesma versão do sistema (fonte e sombra mudam).
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ inputs.pente_fino && 120 || 45 }}
+    # 45 min nas telas de sempre; o pente fino (78 telas, página inteira) leva mais.
+    timeout-minutes: 120
     services:
       mysql:
         image: mysql:8.0
