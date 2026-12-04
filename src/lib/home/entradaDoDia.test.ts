@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import { feriadosNacionais } from "@/lib/datas/feriadosNacionais";
+import {
+  COOKIE_DA_ABERTURA,
+  diasUteisAteOFechamento,
+  estacaoDoDia,
+  fraseDoFechamento,
+  horaDeBrasilia,
+  marcaDoDia,
+  ocasiaoDoDia,
+  partesDaAgenda,
+  partesDaFolhinha,
+  primeiroAcessoDoDia,
+  saudacaoDaHora,
+  valorDoCookie,
+} from "./entradaDoDia";
+
+const NACIONAIS = new Map([2026, 2027].flatMap((a) => feriadosNacionais(a).map((f) => [f.data, f.nome] as const)));
+const DATAS = new Set(NACIONAIS.keys());
+
+describe("primeiro acesso do dia", () => {
+  const marca = marcaDoDia("u1", "2026-12-01");
+
+  it("sem cookie, é o primeiro", () => {
+    expect(primeiroAcessoDoDia(null, marca)).toBe(true);
+    expect(primeiroAcessoDoDia(undefined, marca)).toBe(true);
+  });
+
+  it("com a marca de hoje da pessoa, não é", () => {
+    expect(primeiroAcessoDoDia("u1.2026-12-01", marca)).toBe(false);
+  });
+
+  it("a marca de ontem ou de outra pessoa no mesmo navegador não conta", () => {
+    expect(primeiroAcessoDoDia(marcaDoDia("u1", "2026-11-30"), marca)).toBe(true);
+    expect(primeiroAcessoDoDia(marcaDoDia("u2", "2026-12-01"), marca)).toBe(true);
+  });
+
+  it("lê a marca do document.cookie", () => {
+    const cookies = `tema=escuro; ${COOKIE_DA_ABERTURA}=${encodeURIComponent(marca)}; outro=1`;
+    expect(valorDoCookie(cookies, COOKIE_DA_ABERTURA)).toBe(marca);
+    expect(primeiroAcessoDoDia(valorDoCookie(cookies, COOKIE_DA_ABERTURA), marca)).toBe(false);
+    expect(valorDoCookie("tema=escuro", COOKIE_DA_ABERTURA)).toBeNull();
+  });
+});
+
+describe("dias úteis até o fechamento", () => {
+  it("conta depois de hoje, sem fim de semana e sem feriado (o Natal de 2026 é sexta)", () => {
+    expect(diasUteisAteOFechamento("2026-12-04", DATAS)).toEqual({ dias: 18, de: "ano", hojeEhUtil: true });
+    expect(diasUteisAteOFechamento("2026-12-07", DATAS).dias).toBe(17);
+    expect(diasUteisAteOFechamento("2026-12-01", DATAS).dias).toBe(21);
+  });
+
+  it("pula o feriado do escritório no meio do mês", () => {
+    // 20/11/2026 (sexta) é a Consciência Negra: de 20 a 30, sobram 23–27 e 30.
+    expect(diasUteisAteOFechamento("2026-11-19", DATAS)).toEqual({ dias: 6, de: "mês", hojeEhUtil: true });
+    expect(diasUteisAteOFechamento("2026-11-19", new Set()).dias).toBe(7);
+  });
+
+  it("no último dia útil, zero", () => {
+    expect(diasUteisAteOFechamento("2026-11-30", DATAS)).toEqual({ dias: 0, de: "mês", hojeEhUtil: true });
+    expect(diasUteisAteOFechamento("2026-10-31", DATAS)).toEqual({ dias: 0, de: "mês", hojeEhUtil: false });
+  });
+
+  it("a frase", () => {
+    expect(fraseDoFechamento({ dias: 18, de: "ano", hojeEhUtil: true })).toBe("Faltam 18 dias úteis para fechar o ano.");
+    expect(fraseDoFechamento({ dias: 1, de: "mês", hojeEhUtil: true })).toBe("Falta 1 dia útil para fechar o mês.");
+    expect(fraseDoFechamento({ dias: 0, de: "mês", hojeEhUtil: true })).toBe("Hoje é o último dia útil para fechar o mês.");
+    expect(fraseDoFechamento({ dias: 0, de: "mês", hojeEhUtil: false })).toBe("Não há mais dias úteis neste mês.");
+  });
+});
+
+describe("ocasião do dia", () => {
+  it("as estações do hemisfério sul", () => {
+    expect(estacaoDoDia("2026-03-19")).toBe("verao");
+    expect(estacaoDoDia("2026-03-20")).toBe("outono");
+    expect(estacaoDoDia("2026-06-21")).toBe("inverno");
+    expect(estacaoDoDia("2026-09-22")).toBe("inverno");
+    expect(estacaoDoDia("2026-09-23")).toBe("primavera");
+    expect(estacaoDoDia("2026-12-21")).toBe("verao");
+  });
+
+  it("dezembro é o fechamento do ano, até a véspera do Natal", () => {
+    expect(ocasiaoDoDia("2026-12-01", NACIONAIS)).toMatchObject({ id: "fechamento", rotulo: "Fechamento do ano" });
+    expect(ocasiaoDoDia("2026-12-24", NACIONAIS).id).toBe("natal");
+    expect(ocasiaoDoDia("2026-12-31", NACIONAIS).id).toBe("ano-novo");
+    expect(ocasiaoDoDia("2027-01-02", NACIONAIS).id).toBe("ano-novo");
+    expect(ocasiaoDoDia("2027-01-04", NACIONAIS).id).toBe("verao");
+  });
+
+  it("Carnaval do sábado à Quarta-feira de Cinzas (Páscoa de 2027: 28/03)", () => {
+    expect(ocasiaoDoDia("2027-02-05", NACIONAIS).id).toBe("verao");
+    expect(ocasiaoDoDia("2027-02-06", NACIONAIS).id).toBe("carnaval");
+    expect(ocasiaoDoDia("2027-02-08", NACIONAIS).id).toBe("carnaval");
+    expect(ocasiaoDoDia("2027-02-10", NACIONAIS).id).toBe("carnaval");
+    expect(ocasiaoDoDia("2027-02-11", NACIONAIS).id).toBe("verao");
+  });
+
+  it("véspera de feriado, com o nome dele", () => {
+    expect(ocasiaoDoDia("2026-04-20", NACIONAIS)).toEqual({ id: "vespera", rotulo: "Feriado amanhã", frase: "Amanhã é feriado: Tiradentes." });
+    // Feriado cadastrado pelo escritório também vale.
+    const comMunicipal = new Map([...NACIONAIS, ["2026-08-15", "[demo] Padroeira"]]);
+    expect(ocasiaoDoDia("2026-08-14", comMunicipal).frase).toBe("Amanhã é feriado: [demo] Padroeira.");
+  });
+
+  it("festa junina na segunda quinzena de junho", () => {
+    expect(ocasiaoDoDia("2026-06-24", NACIONAIS).id).toBe("festa-junina");
+    expect(ocasiaoDoDia("2026-06-10", NACIONAIS).id).toBe("outono");
+  });
+});
+
+describe("frase da agenda", () => {
+  it("soma por tipo, do maior para o menor, três na frase e o resto em 'mais'", () => {
+    const r = partesDaAgenda([
+      { tipo: "guia", quantos: 10 },
+      { tipo: "guia", quantos: 4 },
+      { tipo: "exigencia", quantos: 2 },
+      { tipo: "ferias", quantos: 3 },
+      { tipo: "tarefa", quantos: 1 },
+      { tipo: "vaga", quantos: 1 },
+    ]);
+    expect(r.partes.map((p) => p.texto)).toEqual(["14 vencimentos de guia", "3 férias começando", "2 prazos de exigência"]);
+    expect(r.outros).toBe(2);
+  });
+
+  it("no singular e sem nada", () => {
+    expect(partesDaAgenda([{ tipo: "exigencia", quantos: 1 }]).partes[0]?.texto).toBe("1 prazo de exigência");
+    expect(partesDaAgenda([])).toEqual({ partes: [], outros: 0 });
+  });
+});
+
+describe("saudação e folhinha", () => {
+  it("a hora é a de Brasília", () => {
+    expect(horaDeBrasilia(new Date("2026-12-01T15:00:00Z"))).toBe(12);
+    expect(horaDeBrasilia(new Date("2026-12-02T02:30:00Z"))).toBe(23);
+  });
+
+  it("bom dia, boa tarde, boa noite", () => {
+    expect(saudacaoDaHora(4)).toBe("Boa noite");
+    expect(saudacaoDaHora(5)).toBe("Bom dia");
+    expect(saudacaoDaHora(11)).toBe("Bom dia");
+    expect(saudacaoDaHora(12)).toBe("Boa tarde");
+    expect(saudacaoDaHora(17)).toBe("Boa tarde");
+    expect(saudacaoDaHora(18)).toBe("Boa noite");
+  });
+
+  it("o mês abreviado e o dia", () => {
+    expect(partesDaFolhinha("2026-12-04")).toEqual({ mes: "dez", dia: 4, porExtenso: "4 de dezembro" });
+    expect(partesDaFolhinha("2026-03-01").mes).toBe("mar");
+  });
+});

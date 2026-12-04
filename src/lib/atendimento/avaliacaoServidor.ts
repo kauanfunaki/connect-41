@@ -7,13 +7,9 @@
 // Atendimento encerrado antes disto não é avaliado de trás para frente.
 
 import { getPrisma } from "@/lib/prisma";
-import { isModuleEnabled } from "@/lib/modules";
 import { evaluateConversationWriting } from "@/lib/ai";
 import { barreiraDoCiclo, notaDeSla, transcricao, trechosDoCiclo, type MensagemAvaliavel } from "./avaliacao";
 import { configDoAtendimento } from "./contexto";
-
-/** O módulo da tela da Avaliação (Conversas, no setor Controladoria). */
-export const MODULO_DA_AVALIACAO = "controladoria_conversas";
 
 /**
  * Avalia um atendimento encerrado, uma nota por trecho. Refaz se o atendimento
@@ -68,13 +64,15 @@ export async function avaliarCiclo(tenantId: string, cicloId: string, triagem: s
 }
 
 /**
- * O gancho do encerramento: avalia só com a tela da Avaliação ligada (sem ela,
- * ninguém veria a nota e a IA gastaria à toa). Nunca lança — a avaliação que
- * falha não desfaz o encerramento; fica no log.
+ * O gancho do encerramento: avalia com o Atendimento ligado. Até 04/12/2026
+ * pedia também o módulo da tela Conversas (`controladoria_conversas`); a nota
+ * foi para Atendimento › Métricas (MEL-1060), que abre com o Atendimento, e a
+ * trava foi junto — senão a avaliação parava em silêncio quando a tela saiu do
+ * menu. Nunca lança — a avaliação que falha não desfaz o encerramento; fica no
+ * log.
  */
 export async function avaliarAoEncerrar(tenantId: string, cicloId: string): Promise<void> {
   try {
-    if (!(await isModuleEnabled(tenantId, MODULO_DA_AVALIACAO))) return;
     const cfg = await configDoAtendimento(tenantId);
     if (!cfg.enabled) return;
     await avaliarCiclo(tenantId, cicloId, cfg.triagem);

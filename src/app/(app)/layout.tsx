@@ -234,9 +234,9 @@ export default async function AppLayout({
           })
       : Promise.resolve(0),
   ]);
-  const semMenu: ReadonlySet<string> = atendimentoLigado
-    ? MODULOS_FORA_DO_MENU
-    : new Set([...MODULOS_FORA_DO_MENU, "controladoria_conversas"]);
+  // As Conversas da Controladoria estão em MODULOS_FORA_DO_MENU desde
+  // 04/12/2026 (MEL-1060): antes saíam do menu só com o Atendimento desligado.
+  const semMenu: ReadonlySet<string> = MODULOS_FORA_DO_MENU;
   // O Apoio do Geral (05/11/2026): Senhas e Manuais para todo setor, cada um
   // com os seus — quem pode agir em algum setor vê (a tela decide qual). A
   // Diretoria (02/12/2026, FUN-962) lê os manuais e os fluxos, e não as senhas.

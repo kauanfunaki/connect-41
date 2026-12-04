@@ -9,14 +9,14 @@ import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { CascoDaTabela, ForaDaLista, contarItens } from "@/components/shared/CascoDaTabela";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { ColaboradoresTable, type LinhaDaTabelaDeColaboradores } from "@/components/colaboradores/ColaboradoresTable";
-import { PessoasFilterButton } from "@/components/pessoas/PessoasFilterButton";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { canManageSector } from "@/lib/auth/context";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { formatCalendarDate } from "@/lib/format";
 import { nomeExibicao } from "@/lib/companyName";
 import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
-import { resolvePersonActiveFilter, estaOcultandoInativos, situacaoSelecionada, SITUACAO_TODOS } from "@/lib/personActiveFilter";
+import { resolvePersonActiveFilter, estaOcultandoInativos, situacaoSelecionada, campoDaSituacaoDaPessoa, SITUACAO_TODOS } from "@/lib/personActiveFilter";
 import { LIMITE_DA_BUSCA, modoDaTela, termoDaBusca } from "@/lib/colaboradores/busca";
 import { buscarEmTodasAsEmpresas, colaboradoresDaEmpresa, lerResumoDaEmpresa, type LinhaDeColaborador } from "@/lib/colaboradores/consultas";
 import { numerosDoResumo } from "@/lib/colaboradores/resumoDaEmpresa";
@@ -104,15 +104,11 @@ export default async function ColaboradoresClientesPage({
       <DebouncedSearchInput key={companyId ?? "sem-empresa"} placeholder="Buscar em todas as empresas…" className="w-72 max-w-full" />
     </FiltroDaEmpresa>
   );
-  const filtros = (
-    <PessoasFilterButton
-      search={busca ?? undefined}
-      situacao={situacaoSelecionada(filtro)}
-      mostrarEmpresa={false}
-      manter={{ empresa: companyId ?? undefined }}
-      rotuloDaSituacao="Cadastro"
-    />
-  );
+  // No `FiltrosDaTela` desde 04/12/2026 (MEL-1068), com a etiqueta do filtro
+  // ligado: ele guarda o resto da URL (a empresa, a busca), que o painel
+  // próprio de antes repassava à mão. "Cadastro", e não "Situação": aqui a
+  // situação é a do vínculo (ativo, em férias, desligado…).
+  const filtros = <FiltrosDaTela naBarra campos={[campoDaSituacaoDaPessoa("Cadastro")]} />;
   /** O aviso dos inativos fora da lista, na barra, ao lado da contagem (25/11/2026, melhoria-814). */
   function avisoDosInativos(ocultos: number, todosHref: string) {
     if (!estaOcultandoInativos(filtro)) return undefined;

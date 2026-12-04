@@ -82,6 +82,7 @@ export type GrupoDeModulo =
   | "Desenvolvimento"
   | "Resultado"
   | "Relatórios"
+  | "Estoque"
   | "Automação"
   | "Inteligência artificial"
   | "Cadastros"
@@ -114,6 +115,10 @@ export const ORDEM_DOS_GRUPOS: readonly GrupoDeModulo[] = [
   "Desenvolvimento",
   "Resultado",
   "Relatórios",
+  // O Estoque do Omie (04/12/2026, MEL-1065): saiu de Relatórios e é tela solta
+  // do BPO, com um grupo só dela. Logo depois de Relatórios para, com as cores
+  // juntas, ficar ao lado de Emitir NFS-e (a área fiscal vem depois da financeira).
+  "Estoque",
   "Automação",
   "Inteligência artificial",
   "Cadastros",
@@ -139,6 +144,7 @@ export const ICONE_DO_GRUPO: Record<GrupoDeModulo, IconeDeModulo> = {
   Desenvolvimento: "GraduationCap",
   Resultado: "ChartColumn",
   Relatórios: "ChartPie",
+  Estoque: "Package",
   Automação: "Workflow",
   "Inteligência artificial": "Bot",
   Cadastros: "Building2",
@@ -318,7 +324,9 @@ export const MODULE_CATALOG: ModuleDef[] = [
     // Era item do menu geral até 30/09; o Kauan decidiu que é do setor novo
     // Controladoria, que cuida do atendimento do escritório. Desde 02/12/2026
     // (MIG-967) é só a avaliação dos atendentes, sobre o Atendimento próprio:
-    // o histórico do Chatwoot saiu com ele.
+    // o histórico do Chatwoot saiu com ele. Desde 04/12/2026 (MEL-1060) está
+    // fora do menu (MODULOS_FORA_DO_MENU): a avaliação é o bloco "Avaliação da
+    // equipe" de Atendimento › Métricas, e /conversas leva para lá.
     code: "controladoria_conversas",
     label: "Conversas",
     sectorCode: "controladoria",
@@ -921,13 +929,20 @@ export const MODULE_CATALOG: ModuleDef[] = [
     icon: "Landmark",
     group: "Banco e caixa",
   },
+  // Cadastros financeiros (04/12/2026, MEL-1065, alternativa A): de volta ao
+  // menu do BPO, como tela solta no fim. De 21/10/2026 a 04/12/2026 foi
+  // "Fornecedores e sacados", na janela Cadastros do Geral — saiu do BPO porque
+  // repetia ali o grupo "Cadastros" do Geral. Agora é uma tela, não um grupo, e o
+  // nome cobre as cinco abas (Fornecedores e sacados, Centros de custo,
+  // Projetos, Plano de contas, Juros e multa). O grupo "Cadastros" do BPO só tem
+  // ela: vira item solto; o AppShell a põe no fim do menu (`NO_FIM`).
   {
     code: "bpo_cadastros",
-    label: "Fornecedores e sacados",
+    label: "Cadastros financeiros",
     sectorCode: "bpo",
-    description: "Cadastro das contrapartes das empresas clientes, com a categoria que a próxima conta herda",
+    description: "Fornecedores e sacados, centros de custo, projetos, plano de contas e juros e multa de cada empresa cliente",
     defaultEnabled: true,
-    icon: "Building2",
+    icon: "Network",
     group: "Cadastros",
   },
   // ─── Relacionamento com o cliente no BPO (16/09) ──────────────────────────
@@ -1004,13 +1019,15 @@ export const MODULE_CATALOG: ModuleDef[] = [
     // Fase 4 do plano do BPO (03/12/2026, FUN-1001): para o cliente que opera
     // no Omie, o Connect só LÊ a posição de estoque — o BPO não vira ERP agora.
     // Desligado por padrão: liga o escritório que tem cliente com estoque no Omie.
+    // Tela solta desde 04/12/2026 (MEL-1065): o Omie trata o estoque como área
+    // própria, e não como relatório. O grupo "Estoque" é só dela.
     code: "bpo_estoque_omie",
-    label: "Estoque do Omie",
+    label: "Estoque",
     sectorCode: "bpo",
     description: "Consulta da posição de estoque no Omie da empresa: saldo, reservado, físico, mínimo e custo médio, lida na hora e sem gravar nada",
     defaultEnabled: false,
     icon: "Package",
-    group: "Relatórios",
+    group: "Estoque",
   },
   {
     code: "dre_economica", telaMae: "bpo_dre",
@@ -1178,15 +1195,6 @@ export const MODULE_ROUTES: Record<string, string> = {
 };
 
 /**
- * Módulos que moram em **Cadastros**, no menu Geral, e não na lista de telas
- * do setor dono (21/10/2026; eram aba, e desde 10/11/2026 são uma tela do grupo
- * Cadastros no menu lateral). Diferente de Solicitações e Arquivos, a tela só
- * aparece, e só abre, para quem vê o setor do módulo: Fornecedores e sacados é
- * do BPO, e repetia no menu dele o "Cadastros" do Geral.
- */
-export const MODULOS_NOS_CADASTROS: ReadonlySet<string> = new Set(["bpo_cadastros"]);
-
-/**
  * Módulos de toda a equipe, de qualquer setor, inclusive o Somente leitura
  * (10/11/2026): a Academia. Não entram no menu de setor nenhum — a entrada é
  * o chapéu de formatura no topo — e aparecem no Ctrl+K para todos.
@@ -1196,9 +1204,11 @@ export const MODULOS_DE_TODA_A_EQUIPE: ReadonlySet<string> = new Set(["academia"
 /**
  * Módulos cuja tela fica no menu **Geral**, e não na lista de telas do setor
  * dono: o setor só serve para ligar e desligar o módulo. Solicitações, Arquivos
- * e Chamados são para todos; os de `MODULOS_NOS_CADASTROS`, só para o setor.
+ * e Chamados são para todos. Os Cadastros do Geral são só Empresas e Pessoas:
+ * Fornecedores e sacados morou lá de 21/10/2026 a 04/12/2026 e voltou ao BPO
+ * como "Cadastros financeiros" (MEL-1065).
  */
-export const MODULOS_DO_MENU_GERAL: ReadonlySet<string> = new Set(["portal_solicitacoes", "arquivos", "helpdesk", "atendimento", ...MODULOS_NOS_CADASTROS, "bpo_senhas", "bpo_manual", "bpo_fluxos", ...MODULOS_DE_TODA_A_EQUIPE]);
+export const MODULOS_DO_MENU_GERAL: ReadonlySet<string> = new Set(["portal_solicitacoes", "arquivos", "helpdesk", "atendimento", "bpo_senhas", "bpo_manual", "bpo_fluxos", ...MODULOS_DE_TODA_A_EQUIPE]);
 
 /**
  * O Apoio do Geral (05/11/2026, pedido do Kauan): Repositório de senhas e
@@ -1226,7 +1236,7 @@ export function chamadosNoMenuDoSetor(setorAtivo: string | null, setoresDosChama
 
 /**
  * As telas do grupo "Cliente" do BPO que moram nas abas das Solicitações
- * (21/10/2026), como Fornecedores e sacados nos Cadastros: saem do menu do BPO
+ * (21/10/2026): saem do menu do BPO
  * e aparecem como aba de /solicitacoes só para quem vê o módulo. Com o módulo
  * das Solicitações desligado, voltam ao menu do setor — senão sumiriam.
  *
@@ -1252,8 +1262,20 @@ export const FORA_DO_MENU_COM_SOLICITACOES: ReadonlySet<string> = new Set([...MO
  * Fora do menu, do Ctrl+K e das fixadas em todo ambiente (30/10/2026). A Minha
  * área do Societário virou o bloco "No Societário, com você" do Meu dia, e o
  * item só levava para lá: o módulo segue como a chave desse bloco.
+ *
+ * As Conversas da Controladoria saíram em 04/12/2026 (MEL-1060): a avaliação
+ * dos atendentes foi para Atendimento › Métricas, e a nota é calculada com o
+ * Atendimento ligado, sem depender deste módulo.
  */
-export const MODULOS_FORA_DO_MENU: ReadonlySet<string> = new Set(["societario_minha_area"]);
+export const MODULOS_FORA_DO_MENU: ReadonlySet<string> = new Set(["societario_minha_area", "controladoria_conversas"]);
+
+/**
+ * Fora também da lista de módulos de Setores e módulos: o módulo segue no
+ * catálogo (as linhas do banco e a chave do artigo de ajuda), mas não há mais
+ * tela para ligar ou desligar. As Conversas desde 04/12/2026 (MEL-1060): a
+ * avaliação abre com o Atendimento, em Atendimento › Métricas.
+ */
+export const MODULOS_SEM_CONFIGURACAO: ReadonlySet<string> = new Set(["controladoria_conversas"]);
 
 // MODULOS_SEM_MENU saiu (10/11/2026): tirava Documentos fiscais do menu só no banco
 // fiscal local, e a tela é aberta pelo menu do Fiscal como em produção.

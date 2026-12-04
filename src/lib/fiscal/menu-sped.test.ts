@@ -1,8 +1,53 @@
 import { describe, expect, it } from "vitest";
 import { getModuleRoute } from "@/lib/module-catalog";
-import { areaSpedAtiva, menuSped, MODULOS_SPED } from "./menu-sped";
+import { areaSpedAtiva, menuDoFiscal, menuSped, MODULOS_SPED, telaAtivaDoFiscal } from "./menu-sped";
 
 const modulos = [...MODULOS_SPED].map((code) => ({ code, href: getModuleRoute(code)! }));
+
+// O menu do Fiscal no jeito do SPED Generator (04/12/2026, MIG-1056, menu A).
+describe("menu do Fiscal no jeito do SPED Generator", () => {
+  const todos = [...modulos, { code: "fiscal_documentos", href: "/documentos-fiscais" }];
+  it("Progresso solto e os grupos na ordem da barra do SPED Generator, com “SPED” no lugar de “Fiscal”", () => {
+    const menu = menuDoFiscal(todos);
+    expect(menu.progresso).toMatchObject({ label: "Progresso", href: "/sped-fiscal/motor" });
+    expect(menu.grupos.map((g) => [g.label, g.telas.map((t) => t.label)])).toEqual([
+      ["Dados", ["Importações", "Cobertura", "Documentos", "Contratos e recibos", "Enviar documentos"]],
+      ["SPED", ["Classificação", "Apuração", "Livros fiscais", "DCIP e DIME"]],
+      ["Contribuições", ["Parâmetros e ajustes", "Fechamento", "Demonstrativo", "SPED Contribuições"]],
+      ["Entrega", ["SPED gerados", "O que foi entregue"]],
+      ["Operação", ["Executar", "Execuções", "Empresas"]],
+    ]);
+    expect(menu.absorvidos).toEqual(["fiscal_documentos"]);
+  });
+  it("tira as telas dos módulos desligados e os grupos que ficam vazios", () => {
+    const menu = menuDoFiscal([{ code: "fiscal_classificacao" }]);
+    expect(menu.progresso).toBeNull();
+    expect(menu.grupos.map((g) => [g.label, g.telas.map((t) => t.label)])).toEqual([
+      ["Dados", ["Contratos e recibos"]], ["SPED", ["Classificação"]], ["Operação", ["Empresas"]],
+    ]);
+    expect(menu.absorvidos).toEqual([]);
+  });
+  it("não aparece em setor sem o SPED, nem leva o Documentos fiscais dele", () => {
+    expect(menuDoFiscal([{ code: "fiscal_documentos" }, { code: "bpo_contas_pagar" }])).toEqual({ progresso: null, grupos: [], absorvidos: [] });
+  });
+  it.each([
+    ["/sped-fiscal/apuracao", "", "/sped-fiscal/apuracao"],
+    ["/sped-fiscal/apuracao", "vista=livro&empresa=x", "/sped-fiscal/apuracao?vista=livro"],
+    ["/sped-fiscal/classificacao", "vista=apoio", "/sped-fiscal/classificacao?vista=apoio"],
+    ["/sped-fiscal/gerar", "obrigacao=contribuicoes", "/sped-fiscal/gerar?obrigacao=contribuicoes"],
+    ["/sped-fiscal/gerar", "obrigacao=icms_ipi", "/sped-fiscal/gerar"],
+    ["/documentos-fiscais/entrada", "", "/documentos-fiscais/entrada"],
+    ["/documentos-fiscais/abc123", "", "/documentos-fiscais"],
+    ["/sped-fiscal/motor/documentos", "", undefined],
+    ["/sped-fiscal/motor/documentos", "aba=cobertura", "/sped-fiscal/motor/documentos?aba=cobertura"],
+    ["/sped-fiscal/motor/operacao", "aba=historico", "/sped-fiscal/motor/operacao?aba=historico"],
+    ["/sped-fiscal/motor/classificacao", "", undefined],
+  ])("em %s?%s acende %s", (pathname, busca, esperado) => {
+    const menu = menuDoFiscal(todos);
+    const telas = [menu.progresso!, ...menu.grupos.flatMap((g) => g.telas)];
+    expect(telaAtivaDoFiscal(telas, pathname, new URLSearchParams(busca))).toBe(esperado);
+  });
+});
 
 describe("menu compacto do SPED", () => {
   it("reúne somente os cinco acessos fiscais solicitados", () => {

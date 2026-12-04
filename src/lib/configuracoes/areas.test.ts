@@ -29,15 +29,15 @@ describe("menu das configurações por papel", () => {
   it("Super Admin vê as seis áreas e Clientes e planos, sem Minha assinatura", () => {
     const menu = telasDoMenu(SUPER);
     expect(Object.keys(menu)).toEqual([
-      "Escritório e assinatura",
+      "Escritório",
       "Pessoas e acessos",
       "Setores e módulos",
-      "Portal do cliente",
-      "Rotinas e cálculos",
+      "Atendimento ao cliente",
+      "Obrigações e cálculos",
       "Integrações e IA",
       "Clientes e planos",
     ]);
-    expect(menu["Escritório e assinatura"]).toEqual(["Dados do escritório"]);
+    expect(menu["Escritório"]).toEqual(["Dados do escritório", "Feriados"]);
     expect(menu["Clientes e planos"]).toEqual(["Workspaces", "Assinaturas", "Planos", "Auditoria"]);
     expect(menuDasConfiguracoes(SUPER)?.inicio).toBe(true);
   });
@@ -45,16 +45,22 @@ describe("menu das configurações por papel", () => {
   it("Administrador vê as seis áreas, sem Clientes e planos; Minha assinatura só em autoatendimento", () => {
     expect(Object.keys(telasDoMenu(ADMIN))).not.toContain("Clientes e planos");
     expect(Object.keys(telasDoMenu(ADMIN))).toHaveLength(6);
-    expect(telasDoMenu(ADMIN)["Escritório e assinatura"]).not.toContain("Minha assinatura");
-    expect(telasDoMenu(ADMIN_AUTO)["Escritório e assinatura"]).toContain("Minha assinatura");
-    expect(telasDoMenu(ADMIN)["Rotinas e cálculos"]).toEqual([
+    expect(telasDoMenu(ADMIN)["Escritório"]).not.toContain("Minha assinatura");
+    expect(telasDoMenu(ADMIN_AUTO)["Escritório"]).toEqual(["Dados do escritório", "Minha assinatura", "Feriados"]);
+    // "Rotinas e cálculos" virou "Obrigações e cálculos" em 04/12/2026 (MEL-1058,
+    // escolha B do ponto 18): cada tela foi para a área do assunto dela, e
+    // continuam seis áreas.
+    expect(telasDoMenu(ADMIN)["Obrigações e cálculos"]).toEqual([
       "Obrigações recorrentes",
       "Obrigações por regime",
-      "Feriados",
       "Plano de contas",
       "Cálculo de rescisão",
-      "Chamados internos",
+    ]);
+    expect(telasDoMenu(ADMIN)["Atendimento ao cliente"]).toEqual([
       "Atendimento",
+      "Acessos ao portal",
+      "Telas liberadas",
+      "Assuntos das solicitações",
     ]);
     // Competências saiu daqui em 20/10/2026: é uma aba de Avaliações de
     // desempenho, de quem gere o módulo (escolha 8A).
@@ -76,12 +82,21 @@ describe("menu das configurações por papel", () => {
     expect(total).toBe(19 + 1 + 1 - 3 + 1 + 1 + 1 + 1 - 2 - 2 + 1);
     expect(telasDoMenu(ADMIN)["Integrações e IA"]).toEqual(["Integrações", "WhatsApp", "Inteligência artificial"]);
     // O Horário da Agenda mora em Setores e módulos desde 02/12/2026 (MEL-944).
-    expect(telasDoMenu(ADMIN)["Setores e módulos"]).toEqual(["Setores e módulos", "Horário da Agenda"]);
+    // Os Chamados internos, desde 04/12/2026 (MEL-1058).
+    expect(telasDoMenu(ADMIN)["Setores e módulos"]).toEqual(["Setores e módulos", "Horário da Agenda", "Chamados internos"]);
+  });
+
+  it("nenhuma tela mudou de endereço com a troca de área de 04/12/2026", () => {
+    expect(localDaRota("/admin/feriados")).toMatchObject({ area: { chave: "escritorio" }, tela: { chave: "feriados" } });
+    expect(localDaRota("/admin/modulos/helpdesk")).toMatchObject({ area: { chave: "setores" }, tela: { chave: "helpdesk" } });
+    expect(localDaRota("/admin/modulos/atendimento")).toMatchObject({ area: { chave: "portal" }, tela: { chave: "atendimento" } });
+    const telas = AREAS.flatMap((a) => a.telas.map((t) => t.chave));
+    expect(new Set(telas).size).toBe(telas.length);
   });
 
   it("gestor de setor vê só o que abre hoje: obrigações por regime e integrações — sem Plano de contas (dava 404)", () => {
     expect(telasDoMenu(GESTOR)).toEqual({
-      "Rotinas e cálculos": ["Obrigações por regime"],
+      "Obrigações e cálculos": ["Obrigações por regime"],
       "Integrações e IA": ["Integrações"],
     });
     expect(menuDasConfiguracoes(GESTOR)?.inicio).toBe(true);
@@ -185,7 +200,7 @@ describe("toda tela de configuração cai numa área", () => {
     expect(telasDoMenu(GESTOR)["Integrações e IA"]).not.toContain("WhatsApp");
   });
 
-  it("Minha assinatura fica em Escritório e assinatura", () => {
+  it("Minha assinatura fica em Escritório", () => {
     expect(localDaRota("/assinatura")?.area.chave).toBe("escritorio");
   });
 });
@@ -212,7 +227,7 @@ describe("trilha das configurações", () => {
   });
 
   it("Telas liberadas do Portal", () => {
-    expect(trilhaDasConfiguracoes("/admin/portal", "telas", ADMIN).map((i) => i.rotulo)).toEqual(["Configurações", "Portal do cliente"]);
+    expect(trilhaDasConfiguracoes("/admin/portal", "telas", ADMIN).map((i) => i.rotulo)).toEqual(["Configurações", "Atendimento ao cliente"]);
   });
 
   it("o início não tem trilha; a conta tem", () => {

@@ -1,6 +1,29 @@
 # SPED Fiscal no Connect
 
-As quatro áreas são independentes: Classificação, Apuração, Fechamento e Gerar SPED. As quatro áreas ficam no dropdown do SPED na lateral, aberto por hover, clique ou teclado. A empresa e o período ficam no topo do conteúdo, sem repetir as quatro áreas em abas na página. Trocar de empresa mantém a área aberta; os filtros específicos são reiniciados. O seletor segue a última empresa e o foco do BPO. O ano serve à análise; ao abrir Gerar SPED a partir de um ano, janeiro daquele ano aparece explicitamente para seleção do mês desejado.
+As quatro áreas são independentes: Classificação, Apuração, Fechamento e Gerar SPED.
+
+## Menu do Fiscal (desde 04/12/2026, MIG-1056)
+
+O menu do setor Fiscal segue a barra do SPED Generator, para quem vem de lá não estranhar: **Progresso** solto e os grupos **Dados**, **SPED**, **Contribuições**, **Entrega** e **Operação**, com os nomes e a ordem do SPED Generator. O grupo que no SPED Generator se chama "Fiscal" aqui é **SPED**, porque o setor já é o Fiscal. Contábil e Financeiro, que estão na barra do SPED Generator, são do Contábil e do BPO.
+
+Entram só as telas que o Connect já tem (abordagem A da página de opções: telas novas em fases, sem link para o SPED Generator). A regra está em `menuDoFiscal` (`src/lib/fiscal/menu-sped.ts`), e cada tela só aparece com o módulo dela ligado:
+
+| Grupo | Tela (nome do SPED Generator) | Abre no Connect |
+|---|---|---|
+| — | Progresso | Painel fiscal (`/sped-fiscal/motor`) |
+| Dados | Importações, Cobertura | Documentos e importações, abas Importações e Cobertura |
+| Dados | Documentos, Enviar documentos | Documentos fiscais e Entrada de XML (o Documentos fiscais sai do menu comum) |
+| Dados | Contratos e recibos | Classificação › Documentos sem nota |
+| SPED | Classificação, Apuração, Livros fiscais | as etapas do SPED (Livros fiscais é a visão Livro fiscal da Apuração) |
+| SPED | DCIP e DIME | ICMS e IPI do motor, aba DCIP e DIME |
+| Contribuições | Parâmetros e ajustes, Demonstrativo | PIS e COFINS do motor |
+| Contribuições | Fechamento, SPED Contribuições | a etapa Fechamento e o Gerar SPED com a obrigação PIS e COFINS |
+| Entrega | SPED gerados, O que foi entregue | SPED gerados do motor, abas SPED gerados e Entregas |
+| Operação | Executar, Execuções, Empresas | Gerar SPED, o Histórico do motor e as empresas do Connect |
+
+Ainda sem tela no Connect, para as próximas fases: NFS-e, Validação, SPED da Domínio, Erros, De-Para CFOP, Regras e Questões fiscais. Os desenhos escolhidos para cada tela estão na página de opções de 04/12 (registrada no MIG-1056).
+
+As etapas abrem com a empresa e a competência escolhidas. A empresa e o período ficam no topo do conteúdo, sem repetir as quatro áreas em abas na página. Trocar de empresa mantém a área aberta; os filtros específicos são reiniciados. O seletor segue a última empresa e o foco do BPO. O ano serve à análise; ao abrir Gerar SPED a partir de um ano, janeiro daquele ano aparece explicitamente para seleção do mês desejado.
 
 Classificação, Apuração e Fechamento usam o banco e o servidor do Connect. Não precisam de integração SPED nem de TXT previamente gerado. A prévia fictícia anterior e as telas antigas continuam nos seus endereços, isoladas no grupo de rotas `(legado)`.
 

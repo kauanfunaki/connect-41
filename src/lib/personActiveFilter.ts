@@ -53,3 +53,22 @@ export function situacaoSelecionada(filtro: PersonActiveFilter): string {
       return "";
   }
 }
+
+/**
+ * O campo de `?situacao=` no `FiltrosDaTela` (04/12/2026, MEL-1068), para
+ * Pessoas e Colaboradores de clientes — era o painel próprio
+ * `PessoasFilterButton`. Sem o parâmetro, só ativos: o padrão não é filtro
+ * ligado e não ganha etiqueta. `rotulo` é "Cadastro" em Colaboradores de
+ * clientes, onde "Situação" é a do vínculo (ativo, em férias, desligado…).
+ */
+export function campoDaSituacaoDaPessoa(rotulo = "Situação") {
+  return {
+    chave: "situacao",
+    rotulo,
+    vazioLabel: "Ativos",
+    opcoes: [
+      { value: SITUACAO_INATIVOS, label: "Inativos" },
+      { value: SITUACAO_TODOS, label: "Todos" },
+    ],
+  };
+}

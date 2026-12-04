@@ -6,7 +6,7 @@ import { PersonType } from "@/generated/prisma/enums";
 import { getAuthContext, canWrite } from "@/lib/auth/context";
 import { scopedPersonWhere } from "@/lib/auth/scope";
 import { PessoasTable } from "@/components/pessoas/PessoasTable";
-import { PessoasFilterButton } from "@/components/pessoas/PessoasFilterButton";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -17,7 +17,7 @@ import {
   resolvePersonActiveFilter,
   personActiveWhere,
   estaOcultandoInativos,
-  situacaoSelecionada,
+  campoDaSituacaoDaPessoa,
   SITUACAO_TODOS,
 } from "@/lib/personActiveFilter";
 import { definirAtivoPessoasEmMassa } from "./actions";
@@ -108,8 +108,9 @@ export default async function PessoasPage({
         fora={<ForaDaLista n={ocultos} um="inativa oculta" varios="inativas ocultas" href={buildUrl({ situacao: SITUACAO_TODOS, page: "1" })} acao="Mostrar todas" />}
         busca={<DebouncedSearchInput placeholder="Buscar por nome…" className="w-72 max-w-full" />}
         filtros={
-          // Sem filtro de empresa: interno da 41 não tem empresa cliente.
-          <PessoasFilterButton search={search} situacao={situacaoSelecionada(situacaoFiltro)} mostrarEmpresa={false} />
+          // Sem filtro de empresa: interno da 41 não tem empresa cliente. No
+          // `FiltrosDaTela` desde 04/12/2026 (MEL-1068), com a etiqueta do filtro ligado.
+          <FiltrosDaTela naBarra campos={[campoDaSituacaoDaPessoa()]} />
         }
       >
       {people.length === 0 ? (

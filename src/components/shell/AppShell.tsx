@@ -15,7 +15,6 @@ import {
   Headset,
   Inbox,
   Settings,
-  ReceiptText,
   FolderKanban,
   Globe,
   AppWindow,
@@ -28,7 +27,6 @@ import {
   X,
   Building2,
   Users,
-  Truck,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { NotificationBell } from "@/components/shell/NotificationBell";
@@ -47,7 +45,6 @@ import { slugDoGrupo, ICONE_DO_GRUPO, MODULO_NO_LUGAR_DOS_QUADROS, TELAS_DO_BPO_
 import { caminhoDoMenuAtivo, quadrosAtivo } from "@/lib/caminhoDoMenu";
 import { GRUPO_DO_CLIENTE, NOME_DO_GRUPO_DO_CLIENTE, montarMenuDoSetor, ordemTemPosicao, pelaOrdem, telasDoBloco, telasVisiveis, type BlocoDoMenu, type EntradaDoMenu, type OrdemDoMenu } from "@/lib/menuDoSetor";
 import { ItemComJanela } from "@/components/shell/ItemComJanela";
-import { CAMINHO_DOS_FORNECEDORES } from "@/lib/cadastrosNav";
 import type { TelaNavegavel } from "@/lib/buscaDeTelas";
 import { trocarSetor } from "@/components/shell/contexto";
 import {
@@ -77,7 +74,8 @@ import { BotaoDeAjuda } from "@/components/shell/BotaoDeAjuda";
 import { AcademiaNoTopo } from "@/components/academia/AcademiaNoTopo";
 import { TODAS_AS_TELAS_DO_GERAL, type TelaDoGeral } from "@/lib/menuGeral";
 import { grupoContabil } from "@/lib/contabil/navegacao";
-import { areaSpedAtiva, menuSped, MODULOS_SPED } from "@/lib/fiscal/menu-sped";
+import { menuDoFiscal, MODULOS_SPED, telaAtivaDoFiscal } from "@/lib/fiscal/menu-sped";
+import { CAMINHO_DO_SPED } from "@/lib/fiscal/sped/etapas";
 import { agruparPorCor, areaDoGrupoDeTelas, areaDoModulo, grupoDaTelaDaEquipe } from "@/lib/aparencia/gruposDaEquipe";
 import { GRUPOS } from "@/lib/aparencia/cores";
 import { useNumeroConferido } from "./useNumeroConferido";
@@ -311,7 +309,10 @@ export function AppShell({
   // As telas escondidas pelo olho do "Organizar menu" (09/11/2026) saem daqui;
   // no modo de edição elas aparecem apagadas, no lugar delas. O Controle
   // interno também sai (09/11/2026): ele é o item Quadro de tarefas do Geral (`quadrosDoSetor`).
-  const telasDoSetor = activeSector ? activeSectorModules.filter((m) => !MODULOS_SPED.has(m.code) && m.code !== MODULO_NO_LUGAR_DOS_QUADROS) : [];
+  // O menu do Fiscal no jeito do SPED Generator (04/12/2026, MIG-1056) leva o
+  // Documentos fiscais para dentro do grupo Dados: ele sai do menu comum.
+  const menuFiscal = menuDoFiscal(activeSectorModules);
+  const telasDoSetor = activeSector ? activeSectorModules.filter((m) => !MODULOS_SPED.has(m.code) && !menuFiscal.absorvidos.includes(m.code) && m.code !== MODULO_NO_LUGAR_DOS_QUADROS) : [];
   const setorDoMenu = activeSector?.code ?? null;
   // Com a ordem escolhida pelo super admin, ela vence o "cores juntas" (28/10/2026).
   const ordemEscolhida = ordemTemPosicao(ordemDoMenu);
@@ -319,7 +320,9 @@ export function AppShell({
   // Chamados e Certificados digitais no fim do menu (05/11/2026) — na ordem
   // padrão. Desde 09/11/2026 a ordem escolhida no organizador vence: eles
   // mudam de lugar como qualquer tela.
-  const NO_FIM = ["helpdesk", "tech_certificados"];
+  // Cadastros financeiros no fim do BPO (04/12/2026, MEL-1065): com as cores
+  // juntas, a Emitir NFS-e (área fiscal) viria depois dela.
+  const NO_FIM = ["helpdesk", "tech_certificados", "bpo_cadastros"];
   const posNoFim = (b: BlocoDoMenu<SectorModule>) => b.tipo === "solta" ? NO_FIM.indexOf(b.entrada.tela.code) : -1;
   /** Os blocos na ordem em que o menu mostra: a escolhida, ou as cores juntas com os do fim no fim. */
   const naOrdemDoMenu = (blocos: BlocoDoMenu<SectorModule>[], escolhida: boolean) => {
@@ -339,14 +342,12 @@ export function AppShell({
   // cada tela é um item da janela ao lado, aberta no clique e no toque, e não
   // mais uma aba no alto da página — antes só o mouse parado mostrava que
   // havia mais telas. Sem área de uso (28/10/2026): Cadastros é de todas as
-  // áreas. Fornecedores e sacados só para quem vê o BPO (21/10/2026); as telas
-  // navegáveis já vêm filtradas pelo setor e pelo módulo ligado.
+  // áreas. Fornecedores e sacados ficou aqui, só para quem vê o BPO, de
+  // 21/10/2026 a 04/12/2026; voltou ao menu do BPO como Cadastros financeiros
+  // (MEL-1065).
   const cadastrosBruto = (): ItemDoGrupo[] => [
     { chave: "empresas", label: "Empresas", href: "/empresas", icon: <Building2 />, area: "marca" },
     { chave: "pessoas", label: "Pessoas", href: "/pessoas", icon: <Users />, area: "marca" },
-    ...(telasNavegaveis.some((t) => t.code === "bpo_cadastros")
-      ? [{ chave: "fornecedores", label: "Fornecedores e sacados", href: CAMINHO_DOS_FORNECEDORES, icon: <Truck />, area: "marca" }]
-      : []),
   ];
   // O grupo Apoio do Geral (05/11/2026, pedido do Kauan): Repositório de
   // senhas, Repositório de manuais e os outros repositórios, para todo setor —
@@ -720,7 +721,6 @@ export function AppShell({
                     número de telas e o "›", e a janela abre ao lado, com o mouse
                     ou com o clique (`ItemComJanela`). Igual na faixa de ícones. */}
                 {(() => {
-                  const sped = menuSped(activeSectorModules);
                   const areaDe = (code: string) => areaDoModulo(code) ?? "marca";
                   const hrefContabil = (aba: string, secao: string) => {
                     const q = new URLSearchParams({ aba, secao });
@@ -796,18 +796,33 @@ export function AppShell({
                     return itemComFilhas(e.tela.code, mae, filhas);
                   };
 
-                  // O SPED do Fiscal junta dez módulos num item só, com as etapas embaixo.
-                  // A mãe é só o título (09/11/2026): o endereço dela (/sped-fiscal) só
-                  // redireciona para a primeira etapa, e listá-la repetia a Classificação.
-                  const lateraisDoSped = sped.laterais.map((item) => {
-                    const q = new URLSearchParams();
+                  // O SPED do Fiscal no jeito do SPED Generator (04/12/2026, MIG-1056,
+                  // menu A): Progresso solto e os grupos Dados, SPED, Contribuições,
+                  // Entrega e Operação (`menuDoFiscal`). As telas do SPED levam a
+                  // empresa e a competência escolhidas, como o item SPED levava.
+                  const comRecorte = (href: string) => {
+                    if (!href.startsWith(CAMINHO_DO_SPED)) return href;
+                    const [caminho, busca = ""] = href.split("?");
+                    const q = new URLSearchParams(busca);
                     for (const campo of ["empresa", "competencia"]) { const valor = params.get(campo); if (valor) q.set(campo, valor); }
-                    return { chave: item.href, label: item.label, href: q.size ? `${item.href}?${q}` : item.href, icon: <ModuleIcon code={item.modulo} />, ativa: areaSpedAtiva(pathname) === item.area };
-                  });
-                  const itemSped = sped.laterais.length > 0 && itemComFilhas(
-                    "sped",
-                    { label: "SPED", href: sped.href ?? sped.laterais[0].href, icon: <ReceiptText size={16} />, area: "fiscal", ativo: !!areaSpedAtiva(pathname) && !lateraisDoSped.some((l) => l.ativa), semLink: true },
-                    lateraisDoSped,
+                    return q.size ? `${caminho}?${q}` : caminho;
+                  };
+                  const acesa = telaAtivaDoFiscal([...(menuFiscal.progresso ? [menuFiscal.progresso] : []), ...menuFiscal.grupos.flatMap((g) => g.telas)], pathname, params);
+                  const itemSped = (
+                    <>
+                      {menuFiscal.progresso && (
+                        <NavItem key="sped:progresso" href={menuFiscal.progresso.href} exact ativo={acesa === menuFiscal.progresso.href} icon={<Icone nome={menuFiscal.progresso.icone} />} label={menuFiscal.progresso.label} area="fiscal" />
+                      )}
+                      {menuFiscal.grupos.map((g) => (
+                        <ItemComJanela
+                          key={`sped:${g.label}`}
+                          label={g.label}
+                          icon={<Icone nome={g.icone} />}
+                          area="fiscal"
+                          telas={g.telas.map((t) => ({ label: t.label, href: comRecorte(t.href), icon: <Icone nome={t.icone} />, ativa: acesa === t.href }))}
+                        />
+                      ))}
+                    </>
                   );
 
                   return <>{itemSped}{blocosDoMenu.map((b) => {
