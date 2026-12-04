@@ -6,8 +6,15 @@ import { Secao } from "./Secao";
 beforeAll(() => vi.stubGlobal("React", React));
 afterAll(() => vi.unstubAllGlobals());
 
-const html = (props: Partial<React.ComponentProps<typeof Secao>> = {}) =>
-  renderToStaticMarkup(React.createElement(Secao, { titulo: "Colaboradores", ...props }, React.createElement("p", null, "lista")));
+const html = (props: Partial<Omit<React.ComponentProps<typeof Secao>, "children">> = {}) =>
+  renderToStaticMarkup(
+    React.createElement(
+      Secao,
+      // O filho vai como argumento (react/no-children-prop); o tipo pede children nas props.
+      { titulo: "Colaboradores", ...props } as React.ComponentProps<typeof Secao>,
+      React.createElement("p", null, "lista")
+    )
+  );
 
 describe("Secao do DP 2 — a contagem ao lado do título (melhoria-975)", () => {
   it("com contagem, o título fica só com o nome e o número vai no contador ao lado", () => {
