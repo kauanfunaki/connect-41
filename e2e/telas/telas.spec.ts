@@ -48,13 +48,17 @@ for (const tela of TELAS) {
       const largura = page.viewportSize()?.width ?? 0;
       const vazamento = await page.evaluate(() => {
         const doc = document.documentElement;
-        const sobra = doc.scrollWidth - doc.clientWidth;
+        // No casco quem rola é o <main> (overflow-y-auto, que também rola de
+        // lado): conta a sobra dele junto com a da página (04/12/2026, MEL-1068).
+        const main = document.querySelector("main");
+        const sobra = Math.max(doc.scrollWidth - doc.clientWidth, main ? main.scrollWidth - main.clientWidth : 0);
         if (sobra <= 1) return null;
         // Quem passa da borda direita, para a mensagem dizer onde olhar.
         const culpados = [...document.querySelectorAll("body *")]
           .filter((el) => {
             const r = el.getBoundingClientRect();
-            return r.right > doc.clientWidth + 1 && r.width > 0 && getComputedStyle(el).position !== "fixed";
+            const borda = Math.min(doc.clientWidth, main ? main.getBoundingClientRect().right : doc.clientWidth);
+            return r.right > borda + 1 && r.width > 0 && getComputedStyle(el).position !== "fixed";
           })
           .slice(0, 5)
           .map((el) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}.${String(el.className).split(" ").slice(0, 3).join(".")}`);
