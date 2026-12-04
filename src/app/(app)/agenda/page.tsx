@@ -9,6 +9,8 @@ import { getMeetingIntegrationHealth } from "@/lib/integrations/health";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { AgendaCalendar } from "@/components/agenda/AgendaCalendar";
 import { criarReuniaoAvulsa, editarReuniaoAvulsa, excluirReuniaoAvulsa } from "./actions";
+import { criarRegistroDaAgenda, editarRegistroDaAgenda, excluirRegistroDaAgenda } from "./registros-actions";
+import { podeRegistrar, setorPadraoDoRegistro, setoresParaRegistrar } from "@/lib/agendaRegistros";
 import { restaurarAgendaDoSetor, restaurarFontesDaAgenda, salvarAgendaDoSetor, salvarFontesDaAgenda } from "./preferencias-actions";
 import {
   saoPauloParts,
@@ -79,6 +81,8 @@ export default async function AgendaPage({
   const { view: viewRaw, date: dateRaw, setor: setorRaw } = await searchParams;
   const ctx = await getAuthContext();
   const podeAgendar = canManageMeetings(ctx);
+  // O registro da Agenda (04/12/2026, FUN-1039): quem age no Connect registra.
+  const registra = podeRegistrar(ctx);
 
   // A Agenda da pessoa (10/11/2026, pedido do Kauan): sem "?view=", abre na
   // última visão que ela escolheu; sem escolha, em Prazos para o setor que não
@@ -107,7 +111,7 @@ export default async function AgendaPage({
   const busca = intervaloDaBusca(expediente, de, ate);
 
   const prisma = getPrisma();
-  const [meetingsRaw, oauthAccounts, allUsers, companies, prazos, { labels, colors }] = await Promise.all([
+  const [meetingsRaw, oauthAccounts, allUsers, companies, prazos, { labels, colors, options: setoresAtivos }] = await Promise.all([
     // A lista de Prazos não mostra reunião: nem busca.
     view === "prazos"
       ? Promise.resolve([])
@@ -134,7 +138,8 @@ export default async function AgendaPage({
           select: { id: true, name: true },
         })
       : Promise.resolve([]),
-    podeAgendar
+    // A empresa também vai no registro da Agenda (FUN-1039).
+    podeAgendar || registra
       ? prisma.company.findMany({
           where: { tenantId: ctx.tenantId, status: "ACTIVE" },
           orderBy: { name: "asc" },
@@ -144,6 +149,7 @@ export default async function AgendaPage({
     prazosDoPeriodo(ctx, buscaDe, ate, { fontes: agenda.ligadas, hoje: todayKey }),
     getSectorMaps(ctx.tenantId),
   ]);
+  const setoresDoRegistro = registra ? setoresParaRegistrar(ctx, setoresAtivos.map((o) => o.value)) : [];
   // Para onde "Restaurar padrão" volta: o padrão dos setores, sem a escolha da pessoa.
   const padraoDasFontes = fontesOcultasDaPessoa(null, scopedSectors(ctx) ?? ctx.sectors, porSetor);
   const setores = Object.fromEntries(Object.keys(labels).map((code) => [code, { rotulo: labels[code], cor: colors[code] ?? "#586577" }]));
@@ -253,6 +259,14 @@ export default async function AgendaPage({
         horarioDaGrade={{ valor: expedienteDaPessoa ?? doEscritorio, doEscritorio: { expediente: doEscritorio, seguindo: expedienteDaPessoa === null }, salvar: salvarMeuExpediente }}
         setorInicial={setorRaw && setores[setorRaw] ? setorRaw : null}
         configuracaoDoSetor={await configuracaoDoSetor(ctx, porSetor, disponivel)}
+        registros={{
+          podeRegistrar: registra,
+          setores: setoresDoRegistro.map((code) => ({ code, rotulo: labels[code] ?? code })),
+          setorPadrao: setorPadraoDoRegistro(setoresDoRegistro, ctx.activeSector),
+          criar: criarRegistroDaAgenda,
+          editar: editarRegistroDaAgenda,
+          excluir: excluirRegistroDaAgenda,
+        }}
       />
     </PageContainer>
   );

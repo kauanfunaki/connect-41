@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Clock } from "lucide-react";
 import { MeetingItem } from "./MeetingItem";
 import { PrazoItem, type SetoresDaAgenda } from "./PrazoItem";
+import { BlocoDoRegistro } from "./BlocoDoRegistro";
+import type { RegistroDaAgenda } from "@/lib/agendaRegistros";
 import type { PrazoDaAgenda } from "@/lib/prazosDaAgendaRegras";
 import { addDaysToKey, weekdayLabel, dayNumber } from "@/lib/agenda";
 import {
@@ -55,6 +57,8 @@ type Props = {
   setores: SetoresDaAgenda;
   /** As horas que cada coluna cobre — o do escritório ou o da pessoa. */
   expediente: Expediente;
+  /** O que o clique num horário vazio cria, para o leitor de tela: "Criar reunião" ou "Novo registro". */
+  rotuloDoHorario?: string;
 };
 
 /** Quantos prazos a faixa de dia inteiro mostra por dia, na semana, antes do "+N". */
@@ -63,12 +67,34 @@ const PRAZOS_POR_DIA_NA_SEMANA = 3;
 // Grade com eixo de horas — serve às visões de dia (1 coluna) e semana (7).
 // A única diferença entre elas é quantos dias entram em `days`, então não
 // existe um DayGrid separado: seria o mesmo componente com um número fixo.
-export function TimeGrid({ days, meetings, actions, onSlotClick, prazos, setores, expediente }: Props) {
-  const prazosByDay = useMemo(() => {
-    const map = new Map<string, PrazoDaAgenda[]>();
-    for (const p of prazos) map.set(p.dia, [...(map.get(p.dia) ?? []), p]);
-    return map;
-  }, [prazos]);
+export function TimeGrid({ days, meetings, actions, onSlotClick, prazos, setores, expediente, rotuloDoHorario = "Criar reunião" }: Props) {
+  const total = duracaoEmHoras(expediente) * 60;
+
+  // O registro da Agenda com hora (04/12/2026, FUN-1039) vai para o horário,
+  // como a reunião; o de dia inteiro — e o que cai fora do horário da grade —
+  // fica na faixa de dia inteiro, com os prazos.
+  const { prazosByDay, registrosByDay } = useMemo(() => {
+    const prazosDoDia = new Map<string, PrazoDaAgenda[]>();
+    const registrosDoDia = new Map<string, (RegistroDaAgenda & { top: string; height: string; compact: boolean })[]>();
+    for (const p of prazos) {
+      const r = p.registro;
+      if (r && !r.diaInteiro) {
+        const inicio = new Date(r.inicio);
+        const fim = r.fim ? new Date(r.fim) : new Date(inicio.getTime() + 30 * 60_000);
+        const pos = posicaoDaReuniao(expediente, inicio, fim);
+        if (pos) {
+          const duracao = pos.fimMin - pos.inicioMin;
+          registrosDoDia.set(pos.dia, [
+            ...(registrosDoDia.get(pos.dia) ?? []),
+            { ...r, top: `${(pos.inicioMin / total) * 100}%`, height: `${(duracao / total) * 100}%`, compact: duracao / total < COMPACTA_ABAIXO_DA_FRACAO },
+          ]);
+          continue;
+        }
+      }
+      prazosDoDia.set(p.dia, [...(prazosDoDia.get(p.dia) ?? []), p]);
+    }
+    return { prazosByDay: prazosDoDia, registrosByDay: registrosDoDia };
+  }, [prazos, expediente, total]);
   const temPrazo = days.some((d) => prazosByDay.has(d.dateKey));
   const umDia = days.length === 1;
 
@@ -78,7 +104,6 @@ export function TimeGrid({ days, meetings, actions, onSlotClick, prazos, setores
   // Cada reunião vai para a coluna em que começa — que, passando da
   // meia-noite, pode ser a do dia anterior ao do calendário.
   const meetingsByDay = useMemo(() => {
-    const total = duracaoEmHoras(expediente) * 60;
     const map = new Map<string, (MeetingRow & { top: string; height: string; compact: boolean })[]>();
     for (const m of meetings) {
       const pos = posicaoDaReuniao(expediente, new Date(m.startAt), new Date(m.endAt));
@@ -94,7 +119,7 @@ export function TimeGrid({ days, meetings, actions, onSlotClick, prazos, setores
       map.set(pos.dia, list);
     }
     return map;
-  }, [meetings, expediente]);
+  }, [meetings, expediente, total]);
 
   // Antes, reunião fora das 7h–21h virava um risco no topo ou sumia (altura
   // zero) sem aviso. Com o horário configurável isso fica mais provável, então
@@ -222,12 +247,16 @@ export function TimeGrid({ days, meetings, actions, onSlotClick, prazos, setores
                     tabIndex={-1}
                     onClick={() => onSlotClick(slotDaLinha(expediente, d.dateKey, i))}
                     className={`w-full border-b ${borda} hover:bg-surface-hover transition-colors block last:border-b-0`}
-                    aria-label={`Criar reunião ${weekdayLabel(diaDoHorario)} ${dayNumber(diaDoHorario)} às ${rotuloDaHora(h)}`}
+                    aria-label={`${rotuloDoHorario} ${weekdayLabel(diaDoHorario)} ${dayNumber(diaDoHorario)} às ${rotuloDaHora(h)}`}
                   />
                 );
               })}
 
               <NowIndicator dia={d.dateKey} expediente={expediente} />
+
+              {(registrosByDay.get(d.dateKey) ?? []).map((r) => (
+                <BlocoDoRegistro key={r.id} registro={r} setores={setores} top={r.top} height={r.height} compact={r.compact} />
+              ))}
 
               {(meetingsByDay.get(d.dateKey) ?? []).map((m) => (
                 <MeetingItem

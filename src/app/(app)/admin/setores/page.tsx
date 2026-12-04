@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FlaskConical, LayoutGrid, Pencil, Plus, Users } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -24,6 +23,7 @@ import { telasDoMenuDoSetor } from "@/lib/telasDoMenuDoSetor";
 import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
 import { itensDoGeralNoOlho } from "@/lib/organizarMenu";
 import { OrganizarMenu } from "@/components/admin/OrganizarMenu";
+import { LinhaDoSetor } from "@/components/admin/LinhaDoSetor";
 import { salvarOrdemDoMenu, restaurarOrdemDoMenu } from "./ordem-do-menu-actions";
 import { lerOcultasDoGeral } from "@/lib/menuGeralDb";
 import { TELAS_DO_GERAL, podeConfigurarMenuGeral, telasOcultasDoGeralDoSetor } from "@/lib/menuGeral";
@@ -47,8 +47,6 @@ import { lerTelasEmManutencao, type TelaEmManutencao } from "@/lib/manutencao/le
 import { diaDoTesteAte, modoQueVale, quandoNoAviso } from "@/lib/manutencao/regras";
 import { toSaoPauloDateTimeLocal } from "@/lib/agenda";
 import { colocarEmManutencao, tirarDaManutencao } from "./manutencao-actions";
-
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 /**
  * Setores e módulos numa tela só (escolha 4A dos Ajustes de 15/10, 20/10/2026).
@@ -246,33 +244,18 @@ export default async function SetoresPage({
       <div className="grid grid-cols-1 lg:grid-cols-[17rem_minmax(0,1fr)] gap-6 items-start">
         <Card as="section" aria-label="Setores" className="overflow-hidden">
           <nav className="divide-y divide-border">
-            {sectors.map((s) => {
-              const dele = modulosDo(s.code);
-              const atual = s.id === escolhido?.id;
-              return (
-                <Link
-                  key={s.id}
-                  href={`/admin/setores?setor=${encodeURIComponent(s.code)}`}
-                  scroll={false}
-                  aria-current={atual ? "page" : undefined}
-                  className={`relative flex items-start gap-2.5 px-4 py-3 transition-colors ${
-                    atual ? "bg-brand-subtle" : "hover:bg-surface-hover"
-                  }`}
-                >
-                  {atual && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-brand" aria-hidden />}
-                  <span className="mt-1.5 size-2.5 flex-shrink-0 rounded-full" style={{ background: s.color }} aria-hidden />
-                  <span className="min-w-0 flex-1">
-                    <span className={`block truncate text-fs-3 font-medium ${s.active ? "text-fg" : "text-fg-muted"}`}>{s.label}</span>
-                    <span className="block truncate text-fs-1 text-fg-muted">
-                      {plural(dele.filter((m) => m.enabled).length, "módulo ligado", "módulos ligados")} ·{" "}
-                      {plural(quantasPessoas.get(s.code) ?? 0, "pessoa", "pessoas")}
-                    </span>
-                  </span>
-                  {/* Inativo pela bolinha, a do ativo/inativo de cadastro (escolha 2A, 08/10/2026). */}
-                  {!s.active && <StatusDot color="var(--c41-fg-muted)" label="Inativo" className="mt-0.5 flex-shrink-0" />}
-                </Link>
-              );
-            })}
+            {sectors.map((s) => (
+              <LinhaDoSetor
+                key={s.id}
+                href={`/admin/setores?setor=${encodeURIComponent(s.code)}`}
+                nome={s.label}
+                cor={s.color}
+                ativo={s.active}
+                atual={s.id === escolhido?.id}
+                modulosLigados={modulosDo(s.code).filter((m) => m.enabled).length}
+                pessoas={quantasPessoas.get(s.code) ?? 0}
+              />
+            ))}
           </nav>
         </Card>
 
