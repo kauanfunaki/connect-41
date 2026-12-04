@@ -85,7 +85,7 @@ export function useLacoPesado<T>(executar: (item: T, chave: string) => Promise<R
  * sessão em partes (§14.4, `useEnvioEmPartes`): progresso por arquivo,
  * cancelar e retomar de onde parou.
  */
-export function EnvioDeArquivo<T>({ destino, raiz, permissao, campos = {}, aoConcluir, aoFalhar, rotuloDoBotao }: {
+export function EnvioDeArquivo<T>({ destino, raiz, permissao, campos = {}, aoConcluir, aoFalhar, rotuloDoBotao, antesDoBotao }: {
   destino: DestinoDeEnvio;
   raiz: string;
   permissao: PermissaoDeEscrita;
@@ -94,6 +94,8 @@ export function EnvioDeArquivo<T>({ destino, raiz, permissao, campos = {}, aoCon
   /** A recusa inteira (código e detalhe), para a tela oferecer o passo seguinte (ex.: substituir). */
   aoFalhar?: (r: Extract<ResultadoDoMotor<T>, { ok: false }>) => void;
   rotuloDoBotao: string;
+  /** Um campo entre a área de soltar e o botão (a marca de NFS-e canceladas em Enviar documentos). */
+  antesDoBotao?: React.ReactNode;
 }) {
   const empresaContabil = useEmpresaContabil();
   const router = useRouter();
@@ -188,6 +190,7 @@ export function EnvioDeArquivo<T>({ destino, raiz, permissao, campos = {}, aoCon
       <FileDropzone accept=".pdf" maxSizeMb={tetoMb} multiple arquivos={filaExtra} desabilitado={!permissao.pode || enviando}
         onAdicionar={adicionar(setFilaExtra, true)} onRemover={(id) => setFilaExtra((f) => f.filter((a) => a.id !== id))} />
     </div>}
+    {antesDoBotao}
     {problema && <Aviso tom="atencao">{problema}</Aviso>}
     {emPartes?.modo === "partes" && fila.length > 0 && !enviando && <p className="text-helper text-fg-secondary">Acima de 25 MB vai em partes: se a conexão cair, “Retomar” continua de onde parou.</p>}
     <div className="flex flex-wrap items-center gap-3">
