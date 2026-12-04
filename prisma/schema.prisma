@@ -1733,6 +1733,7 @@ model Tenant {
   auditLogs                 AuditLog[]
   oauthAccounts             OAuthAccount[]
   meetings                  Meeting[]
+  agendaRegistros           AgendaRegistro[]
   agendaConfig              TenantAgendaConfig?
   aparencia                 TenantAparencia?
   enviosConfig              TenantEnviosConfig?
@@ -2348,6 +2349,7 @@ model User {
   budgetsCreated              Budget[]                   @relation("BudgetCreatedBy")
   budgetsApproved             Budget[]                   @relation("BudgetApprovedBy")
   meetingsCreated             Meeting[]                  @relation("MeetingCreatedBy")
+  agendaRegistrosCriados      AgendaRegistro[]           @relation("AgendaRegistroCreatedBy")
   meetingAttendances          MeetingAttendee[]
   agendaConfigs               UserAgendaConfig[]
   agendaViews                 UserAgendaView[]
@@ -2715,6 +2717,7 @@ model Company {
   benefitCatalogs          BenefitCatalog[]
   workShifts               WorkShift[]
   meetings                 Meeting[]
+  agendaRegistros          AgendaRegistro[]
   clientDocuments          ClientDocument[]
   recurringObligations     RecurringObligation[]
   obrigacoesGeradas        ObrigacaoGerada[]
@@ -9526,6 +9529,41 @@ model Meeting {
   @@index([tenantId, companyId])
   @@index([tenantId, candidaturaId])
   @@map("meetings")
+}
+
+// O registro da Agenda (04/12/2026, FUN-1039): compromisso ou anotação
+// marcado à mão, sem convite nem link de chamada — a visita, o plantão, a
+// consulta. Não é Meeting de propósito: a reunião exige provedor, link e
+// evento do Google/Microsoft, e é lida no Início, nos alertas, na IA da
+// empresa e nas vagas. Público para um setor (as pessoas do setor veem, pela
+// régua de setor dos prazos) ou privado (só quem criou vê). Só quem criou
+// muda ou apaga. Regras em src/lib/agendaRegistros.ts.
+model AgendaRegistro {
+  id              String    @id @default(uuid())
+  tenantId        String
+  titulo          String    @db.VarChar(180)
+  anotacao        String?   @db.Text
+  inicio          DateTime
+  /// Nulo no dia inteiro.
+  fim             DateTime?
+  diaInteiro      Boolean   @default(false)
+  /// "setor" (público para o setor) ou "privado" (só quem criou vê).
+  visibilidade    String    @db.VarChar(10)
+  /// Obrigatório quando "setor"; nulo no privado.
+  sectorCode      String?   @db.VarChar(40)
+  companyId       String?
+  createdByUserId String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  company   Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  createdBy User     @relation("AgendaRegistroCreatedBy", fields: [createdByUserId], references: [id])
+
+  @@index([tenantId, sectorCode, inicio])
+  @@index([tenantId, createdByUserId, inicio])
+  @@index([companyId])
+  @@map("agenda_registros")
 }
 
 // Responsáveis/participantes da reunião — só usuários com acesso à

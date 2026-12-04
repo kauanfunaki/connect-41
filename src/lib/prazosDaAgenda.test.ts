@@ -15,6 +15,7 @@ const m = vi.hoisted(() => ({
   guias: [] as unknown[],
   ferias: [] as unknown[],
   exames: [] as unknown[],
+  registros: [] as unknown[],
   chamadas: {} as Record<string, unknown[]>,
 }));
 
@@ -36,6 +37,7 @@ vi.mock("@/lib/prisma", () => ({
     techInternalItem: { findMany: registra("tech", () => []) },
     vacation: { findMany: registra("ferias", () => m.ferias) },
     exameAdmissional: { findMany: registra("exames", () => m.exames) },
+    agendaRegistro: { findMany: registra("registros", () => m.registros) },
   }),
 }));
 vi.mock("@/lib/home/acessoDosPaineis", () => ({ acessoDosPaineis: async () => m.paineis }));
@@ -73,17 +75,18 @@ beforeEach(() => {
   m.guias = [];
   m.ferias = [];
   m.exames = [];
+  m.registros = [];
   m.chamadas = {};
 });
 
 describe("quem vê cada fonte", () => {
-  it("sem módulo nenhum: só as atividades dos Quadros", async () => {
-    expect((await acessoAsFontes(ctx())).fontes).toEqual(["tarefas"]);
+  it("sem módulo nenhum: os registros da Agenda e as atividades dos Quadros", async () => {
+    expect((await acessoAsFontes(ctx())).fontes).toEqual(["agenda", "tarefas"]);
   });
 
   it("obrigações só no escritório que gera obrigação (um modelo ativo basta)", async () => {
     m.modelo = { id: "m1" };
-    expect((await acessoAsFontes(ctx())).fontes).toEqual(["obrigacoes", "tarefas"]);
+    expect((await acessoAsFontes(ctx())).fontes).toEqual(["agenda", "obrigacoes", "tarefas"]);
     expect(m.chamadas.modelo?.[0]).toMatchObject({ where: { tenantId: "t1", active: true } });
   });
 
@@ -115,6 +118,37 @@ describe("o que se busca", () => {
     expect(m.chamadas.obrigacoes).toBeUndefined();
     expect(m.chamadas.guias).toBeUndefined();
     expect(m.chamadas.tarefas).toHaveLength(1);
+    expect(m.chamadas.registros).toBeUndefined();
+  });
+
+  it("registros da Agenda (FUN-1039): os privados de quem olha e os públicos dos setores dela, pelo dia de São Paulo", async () => {
+    m.registros = [
+      {
+        id: "r1",
+        titulo: "Visita ao cliente",
+        anotacao: null,
+        inicio: new Date("2026-11-12T13:00:00Z"),
+        fim: new Date("2026-11-12T14:30:00Z"),
+        diaInteiro: false,
+        visibilidade: "setor",
+        sectorCode: "fiscal",
+        createdByUserId: "u2",
+        createdBy: { name: "Pessoa Dois" },
+        company: null,
+      },
+    ];
+    const prazos = await prazosDoPeriodo(ctx(), "2026-11-10", "2026-11-16", { fontes: ["agenda"], hoje: "2026-11-10" });
+    expect(m.chamadas.registros?.[0]).toMatchObject({
+      where: {
+        AND: [
+          { tenantId: "t1", OR: [{ visibilidade: "privado", createdByUserId: "u1" }, { visibilidade: "setor", sectorCode: { in: ["fiscal"] } }] },
+          { inicio: { gte: new Date("2026-11-10T03:00:00Z"), lt: new Date("2026-11-17T03:00:00Z") } },
+        ],
+      },
+    });
+    expect(prazos).toEqual([
+      expect.objectContaining({ tipo: "registro", fonte: "agenda", dia: "2026-11-12", setor: "fiscal", detalhe: "10:00–11:30 · Pessoa Dois", registro: expect.objectContaining({ id: "r1", meu: false }) }),
+    ]);
   });
 
   it("fonte ligada que a pessoa não alcança também não", async () => {

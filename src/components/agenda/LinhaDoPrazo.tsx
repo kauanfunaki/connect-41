@@ -2,7 +2,8 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Lock } from "lucide-react";
+import { useAbrirRegistro } from "./RegistroDaAgenda";
 import { Button } from "@/components/ui/Button";
 import { Selo } from "@/components/ui/Selo";
 import { defDaFonte, type FonteDaAgenda } from "@/lib/fontesDaAgenda";
@@ -21,9 +22,16 @@ export function PilulaDaFonte({ fonte }: { fonte: FonteDaAgenda }) {
 
 /** "atrasada" no vermelho e "risco de multa" no âmbar, os dois tons de situação do Selo. */
 export function SelosDoPrazo({ prazo }: { prazo: PrazoDaAgenda }) {
-  if (!prazo.atrasada && !prazo.riscoDeMulta) return null;
+  const privado = prazo.registro?.visibilidade === "privado";
+  if (!prazo.atrasada && !prazo.riscoDeMulta && !privado) return null;
   return (
     <span className="inline-flex flex-wrap items-center gap-1">
+      {/* O registro privado da Agenda (FUN-1039): cadeado e "só você vê". */}
+      {privado && (
+        <Selo tom="neutro" className="gap-1">
+          <Lock size={10} aria-hidden /> só você vê
+        </Selo>
+      )}
       {prazo.riscoDeMulta && <Selo tom="atencao">risco de multa</Selo>}
       {prazo.atrasada && <Selo tom="perigo">atrasada</Selo>}
     </span>
@@ -52,11 +60,19 @@ export function LinhaDoPrazo({ prazo, variante = "lista", mostrarDia = false }: 
   const [aberto, setAberto] = useState(false);
   const idDaLista = useId();
   const itens = prazo.itens ?? [];
-  const titulo = (
-    <Link href={prazo.href} className="min-w-0 font-semibold text-fg hover:text-brand hover:underline">
-      {prazo.titulo}
-    </Link>
-  );
+  const abrirRegistro = useAbrirRegistro();
+  const registro = prazo.registro;
+  // O registro da Agenda (FUN-1039) abre a janela dele, na própria Agenda.
+  const titulo =
+    registro && abrirRegistro ? (
+      <button type="button" onClick={() => abrirRegistro(registro)} className="min-w-0 text-left font-semibold text-fg hover:text-brand hover:underline">
+        {prazo.titulo}
+      </button>
+    ) : (
+      <Link href={prazo.href} className="min-w-0 font-semibold text-fg hover:text-brand hover:underline">
+        {prazo.titulo}
+      </Link>
+    );
   const verAs = itens.length > 0 && (
     <Button
       variant="ghost"

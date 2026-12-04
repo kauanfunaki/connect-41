@@ -236,6 +236,13 @@ const BUSCADORES: Readonly<Record<string, Buscador>> = {
       href: `/empresas/${r.companyId}/socios`,
       empresaId: r.companyId,
     })),
+  AgendaRegistro: async (tenantId, ids) =>
+    (await getPrisma().agendaRegistro.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, titulo: true, companyId: true } })).map((r) => ({
+      id: r.id,
+      nome: r.titulo,
+      href: null,
+      empresaId: r.companyId,
+    })),
   Meeting: async (tenantId, ids) =>
     (await getPrisma().meeting.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, title: true, companyId: true } })).map((r) => ({
       id: r.id,
