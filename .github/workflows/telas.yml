@@ -26,6 +26,10 @@ on:
         description: "Regerar todas as imagens de referência (vão para o artefato)"
         type: boolean
         default: false
+      pente_fino:
+        description: "Pente fino de responsividade: mais telas, página inteira, sem comparar (MEL-1068)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
