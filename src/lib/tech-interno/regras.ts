@@ -152,6 +152,10 @@ export function lerFiltros(params: Record<string, string | string[] | undefined>
     // O período de conclusão (02/12/2026, melhoria-956): um período pronto ou
     // "AAAA-MM-DD_AAAA-MM-DD" (o do Resumo). Inválido vale sem filtro.
     completed: lerPeriodoDeConclusao(texto("concluido")),
+    // Os planejados de um período (04/12/2026, MEL-1051): pendentes que
+    // entraram ou vencem nele — o "Ver na lista" da coluna Planejados do
+    // Resumo. Mesmo formato do período de conclusão.
+    planned: lerPeriodoDeConclusao(texto("planejado")),
   };
 }
 export type Filtros = ReturnType<typeof lerFiltros>;
