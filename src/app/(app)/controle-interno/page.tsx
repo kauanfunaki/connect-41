@@ -67,6 +67,9 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
   // filtro e o PR é coluna. "Concluído em" aparece quando a lista pode ter
   // concluídos — com o período, ou com a situação Concluído ou Todos.
   const conclusao = filtros.completed ? intervaloDeConclusao(filtros.completed) : null;
+  // Os planejados de um período (04/12/2026, MEL-1051): só chegam pelo "Ver na
+  // lista" do Resumo, e o campo só aparece com eles, para a etiqueta dizer as datas.
+  const planejado = filtros.planned ? intervaloDeConclusao(filtros.planned) : null;
   const comConclusao = !!conclusao || filtros.status === "DONE" || filtros.status === "ALL";
   const colunas = ["Título", "Tipo", "Prioridade", "Sistema", "Situação", "Responsável", "Data de abertura", "Prazo", ...(comConclusao ? ["Concluído em"] : []), "PR"];
   const doPr = (item: typeof lista.items[number]) => item.prUrl
@@ -90,6 +93,7 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
       { chave: "atrasados", rotulo: "Prazo", vazioLabel: "Todos", opcoes: [{ value: "1", label: "Atrasados" }] },
       // O período do Resumo ("AAAA-MM-DD_AAAA-MM-DD") entra como opção, para a etiqueta dizer as datas.
       { chave: "concluido", rotulo: "Concluído em", vazioLabel: "Qualquer data", opcoes: [...PERIODOS_DE_CONCLUSAO.map(p => ({ value: p.chave, label: p.rotulo })), ...(conclusao && !PERIODOS_DE_CONCLUSAO.some(p => p.chave === filtros.completed) ? [{ value: filtros.completed!, label: conclusao.rotulo }] : [])] },
+      ...(planejado ? [{ chave: "planejado", rotulo: "Planejados", vazioLabel: "Qualquer data", opcoes: [{ value: filtros.planned!, label: planejado.rotulo }] }] : []),
     ]} />} acoes={<>
       {/* Lista ou Kanban: a visão dos mesmos itens, e não aba (MEL-976). */}
       <SeletorDaVisaoTech ativa={view} href={v => hrefVisao(v)} />

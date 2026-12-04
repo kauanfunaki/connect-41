@@ -107,6 +107,16 @@ export function whereDosItens(tenantId: string, userId: string, filtros: Filtros
   // O período de conclusão (02/12/2026, melhoria-956): só concluídos têm a
   // data, então o padrão "Em aberto" da situação não vale com ele.
   const conclusao = filtros.completed ? intervaloDeConclusao(filtros.completed) : null;
+  // Os planejados de um período (04/12/2026, MEL-1051): pendentes que entraram
+  // ou vencem nele, a mesma regra da lista "Planejados" do Resumo (`montarResumo`).
+  const planejado = filtros.planned ? intervaloDeConclusao(filtros.planned) : null;
+  const e: Prisma.TechInternalItemWhereInput[] = [
+    ...(filtros.overdue ? [{ status: { in: [...EM_ABERTO] } }] : []),
+    ...(planejado ? [{ status: "PENDING" as const }, { OR: [
+      { createdAt: { gte: planejado.inicio, lt: planejado.fim } },
+      { dueDate: { gte: new Date(`${planejado.primeiroDia}T00:00:00Z`), lte: new Date(`${planejado.ultimoDia}T00:00:00Z`) } },
+    ] }] : []),
+  ];
   return {
     tenantId,
     ...(conclusao ? { completedAt: { gte: conclusao.inicio, lt: conclusao.fim } } : {}),
@@ -118,7 +128,8 @@ export function whereDosItens(tenantId: string, userId: string, filtros: Filtros
     // Um endereço salvo antes de 29/10/2026 traz só o id do cadastro anterior.
     ...(filtros.system ? filtros.system === "NONE" || filtros.system === "NEW" ? { systemMode: filtros.system } : { systemMode: "EXISTING", ...vinculoDoSistema(filtros.system) ?? { ...SEM_VINCULO, toolId: filtros.system } } : {}),
     ...(filtros.assignee ? { assigneeId: filtros.assignee === "me" ? userId : filtros.assignee === "none" ? null : filtros.assignee } : {}),
-    ...(filtros.overdue ? { dueDate: { lt: new Date(hojeEmSaoPaulo()) }, AND: { status: { in: [...EM_ABERTO] } } } : {}),
+    ...(filtros.overdue ? { dueDate: { lt: new Date(hojeEmSaoPaulo()) } } : {}),
+    ...(e.length ? { AND: e } : {}),
     // O critério de aceite saiu da descrição (10/11/2026): a busca olha os dois.
     ...(filtros.q ? { OR: [{ title: { contains: filtros.q } }, { description: { contains: filtros.q } }, { acceptanceCriteria: { contains: filtros.q } }, ...curto ? [{ number: curto.numero }] : []] } : {}),
   };
@@ -541,6 +552,7 @@ export async function resumoTech(ctx: AuthContext, periodo: PeriodoDoResumo, dat
   const resumo = montarResumo(
     itens.map(i => ({
       id: i.id, number: i.number, title: i.title, type: i.type, status: i.status, priority: i.priority, systemName: nomeDoSistema(i),
+      systemKey: i.systemMode === "EXISTING" ? chaveDoSistema(i) : i.systemMode,
       assigneeName: i.assignee?.name ?? null, dueDate: i.dueDate?.toISOString().slice(0, 10) ?? null, prUrl: i.prUrl, createdAt: i.createdAt,
     })),
     mudancas.map(m => ({ itemId: m.itemId, createdAt: m.createdAt, changes: (Array.isArray(m.changes) ? m.changes : []) as unknown as Alteracao[] })),
