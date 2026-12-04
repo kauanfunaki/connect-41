@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { getAuthContext } from "@/lib/auth/context";
 import { getEnabledModuleCodes } from "@/lib/modules";
 import { getSectorMaps } from "@/lib/sectors";
@@ -34,7 +35,8 @@ export default async function ApresentarFluxoPage({ searchParams }: { searchPara
 
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: SCRIPT_DO_ESCURO }} />
+      {/* Com o nonce da CSP desta requisição (04/12/2026): script inline sem ele é barrado. */}
+      <script nonce={(await headers()).get("x-nonce") ?? undefined} dangerouslySetInnerHTML={{ __html: SCRIPT_DO_ESCURO }} />
       <ApresentacaoDoFluxo
         titulo={versaoAberta?.titulo ?? aberto.titulo}
         subtitulo={`${apoio.rotulo} · ${versao > 0 ? `versão ${versao}` : "sem versão salva"}`}

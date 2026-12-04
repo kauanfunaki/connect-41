@@ -17,6 +17,7 @@ import { RENOVACAO_COOKIE, accessCookieOptions } from "@/lib/auth/cookies";
 import { identidadeNoEscritorio } from "@/lib/auth/trocaDeEscritorio";
 import { HEADER_SETOR_DE_ORIGEM } from "@/lib/auth/setorDeOrigem";
 import { ehHostDoSite } from "@/lib/site/host";
+import { cspDasTelas, gerarNonce } from "@/lib/seguranca/csp";
 import {
   COOKIE_DE_ENTRADA,
   COOKIE_DE_TESTE,
@@ -334,7 +335,32 @@ function proxyDoPortalDeCarreiras(req: NextRequest, config: ConfigDeCarreiras): 
   }
 }
 
+/**
+ * A entrada do proxy: a Content-Security-Policy das telas, com um nonce por
+ * requisição (04/12/2026, src/lib/seguranca/csp.ts), em volta de tudo o que o
+ * proxy já fazia (`proxyDoConnect`).
+ *
+ * O nonce e a política vão no pedido — o Next lê o `'nonce-…'` do cabeçalho
+ * `Content-Security-Policy` do pedido e o põe nos scripts dele; o layout lê o
+ * `x-nonce` para o `theme-init` — e na resposta, que é o que o navegador aplica.
+ * O `proxyDoConnect` parte de `new Headers(req.headers)`, então os dois chegam
+ * a toda tela. As rotas de API ficam fora: a política delas é fixa, no next.config.ts.
+ */
 export async function proxy(req: NextRequest) {
+  if (req.nextUrl.pathname.startsWith("/api/")) return proxyDoConnect(req);
+
+  const nonce = gerarNonce();
+  const csp = cspDasTelas(nonce, process.env.NODE_ENV === "development");
+  const headers = new Headers(req.headers);
+  headers.set("x-nonce", nonce);
+  headers.set("Content-Security-Policy", csp);
+
+  const res = await proxyDoConnect(new NextRequest(req, { headers }));
+  res.headers.set("Content-Security-Policy", csp);
+  return res;
+}
+
+async function proxyDoConnect(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // O 41 Carreiras vem ANTES de tudo — inclusive do redirect de endereço

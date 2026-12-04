@@ -1,46 +1,28 @@
 import type { NextConfig } from "next";
 
-// Content-Security-Policy pragmática: bloqueia origens externas de script/estilo
-// (contém XSS a self), clickjacking (frame-ancestors none) e injeção de <base>.
-// 'unsafe-inline'/'unsafe-eval' seguem permitidos porque o Next injeta scripts e
-// estilos inline na hidratação — apertar isso com nonce é um follow-up separado.
-const csp = [
-  "default-src 'self'",
-  // i.ytimg.com: miniaturas dos vídeos de passo a passo da ajuda (05/10/2026),
-  // que aparecem antes do play (components/ajuda/VideoDoYouTube.tsx).
-  // github.com e avatars.githubusercontent.com: a foto dos desenvolvedores no
-  // GitHub (26/10/2026) — `github.com/<login>.png` redireciona para a outra, e a
-  // CSP confere as duas (lib/github/avatar.ts).
-  "img-src 'self' data: blob: https://i.ytimg.com https://github.com https://avatars.githubusercontent.com",
-  // O player desses vídeos, só no modo de privacidade do YouTube (sem cookie
-  // até o play). 'self' repete o que o default-src já dava aos frames.
-  "frame-src 'self' https://www.youtube-nocookie.com",
-  "style-src 'self' 'unsafe-inline'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-  // Service worker de push (public/sw.js) — sem isto cairia no fallback de
-  // script-src, que funciona mas fica implícito; explícito documenta a intenção.
-  "worker-src 'self'",
-  "font-src 'self' data:",
-  // brasilapi.com.br: autocompletar dados da empresa a partir do CNPJ; viacep.com.br:
-  // autocompletar endereço a partir do CEP (ambos em EmpresaForm.tsx) — sem essas
-  // origens liberadas, o fetch falha silenciosamente bloqueado pela CSP (a falha de
-  // rede já é tratada como best-effort no form).
-  "connect-src 'self' https://brasilapi.com.br https://viacep.com.br",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "object-src 'none'",
-  "form-action 'self'",
-].join("; ");
+import { CSP_DA_API } from "./src/lib/seguranca/csp";
 
+// A Content-Security-Policy das telas sai do proxy, com um nonce por requisição
+// (04/12/2026, src/lib/seguranca/csp.ts): sem `'unsafe-inline'` nos scripts. Aqui
+// ficam os cabeçalhos fixos e a política das rotas de API, que o proxy não toca.
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // HTTPS sempre, por um ano, também nos subdomínios dos setores (04/12/2026):
+  // sem isto, quem digita o endereço numa rede comprometida pode ser interceptado
+  // antes do redirecionamento para HTTPS. `preload` fica de fora: é difícil de
+  // desfazer e pede todo subdomínio de useconnect.com.br em HTTPS para sempre.
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  // A janela do Connect não divide contexto com janela de outro site (04/12/2026).
+  // O login do Google do portal é por redirecionamento, sem popup.
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
 const nextConfig: NextConfig = {
+  // Sem anunciar a versão do servidor ("X-Powered-By: Next.js") a quem procura falha (04/12/2026).
+  poweredByHeader: false,
   ...(process.env.CONNECT_QA_DIST_DIR === ".local/sped-fiscal/next" ? { distDir: ".local/sped-fiscal/next" } : {}),
   ...(process.env.CONNECT_QA_DIST_DIR === ".local/sped-fiscal/next" ? { typescript: { tsconfigPath: ".local/sped-fiscal/tsconfig.json" } } : {}),
   // Gera .next/standalone (server.js minimal) para imagem Docker enxuta no EasyPanel
@@ -137,6 +119,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // As rotas de API devolvem JSON e arquivos, sem script: a política mais fechada.
+      { source: "/api/:path*", headers: [{ key: "Content-Security-Policy", value: CSP_DA_API }] },
       // A pré-visualização do anexo do chamado (02/12/2026, funcionalidade-987):
       // o PDF abre num quadro dentro do próprio Connect, então este caminho — e
       // só ele — aceita ser emoldurado pela mesma origem. Vem depois da regra
