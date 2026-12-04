@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     const base = await carregarBase(tela);
     if (p.cfop) { base.icms.linhas = base.icms.linhas.filter(l => l.cfop === p.cfop); base.contribuicoes.linhas = base.contribuicoes.linhas.filter(l => l.cfop === p.cfop); }
     const relatorios = relatorioLocal(base, aba, obrigacao);
-    if (p.formato === "csv") { const nome = ({ apoio: "Documentos de apoio", pagamentos: "Documentos de apoio", decisoes: "Decisões", faturamento: "Faturamento", conferencias: "Duplicidades", ajustes: "Ajustes" } as Record<string, string>)[p.vista] ?? "Livro fiscal"; const r = relatorios.find(r => r.nome === nome) ?? relatorios[0]; return new NextResponse(csvSeguro(r.colunas, r.linhas), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="sped-${aba}-${tela.competencia}.csv"`, "Cache-Control": "no-store" } }); }
+    if (p.formato === "csv") { const nome = ({ apoio: "Documentos de apoio", pagamentos: "Documentos de apoio", decisoes: "Decisões", faturamento: "Faturamento", conferencias: aba === "apuracao" ? "Conferências" : "Duplicidades", ajustes: "Ajustes", regra: "A regra em vigor" } as Record<string, string>)[p.vista] ?? "Livro fiscal"; const r = relatorios.find(r => r.nome === nome) ?? relatorios[0]; return new NextResponse(csvSeguro(r.colunas, r.linhas), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="sped-${aba}-${tela.competencia}.csv"`, "Cache-Control": "no-store" } }); }
     const livro = new ExcelJS.Workbook();
     for (const r of relatorios) {
       const folha = livro.addWorksheet(r.nome); folha.addRow(r.colunas); folha.getRow(1).font = { bold: true };

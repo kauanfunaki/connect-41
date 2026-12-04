@@ -2,18 +2,14 @@
 import { iconeDaAbaFiscal } from "@/components/fiscal/iconeDaAbaFiscal";
 import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArchiveRestore, Download, FileText, Plus, Settings2, Upload } from "lucide-react";
+import { ArchiveRestore, ArrowDownToLine, ArrowUpFromLine, BookOpen, Download, ListChecks, Plus, Ruler, Settings2, Upload } from "lucide-react";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
-import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
-import { Checkbox } from "@/components/ui/Checkbox";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { FileDropzone, type ArquivoNaFila } from "@/components/ui/FileDropzone";
-import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { SlideOver } from "@/components/ui/SlideOver";
@@ -23,9 +19,11 @@ import { formatarRaiz } from "./AbrangenciaLocalSped";
 import { dadosDoApoio, FormularioLocalSped, novoApoio, type EdicaoSped } from "./FormularioLocalSped";
 import { CartaoDaGeracao, FaltasDoArquivo, ROTULO_DA_OBRIGACAO, SinalDoAgente, hrefDoGerado, rotuloDoTipo, useGeracoes, type GeracaoDaEstacao } from "./AcompanhamentoDaGeracao";
 import type { BaseLocal } from "@/lib/fiscal/sped/local/servidor";
-import { quadroPorCfop } from "@/lib/fiscal/sped/local/calculo";
+import { ProdutosDeEntrada, RegraEmVigor } from "./ClassificacaoDoSped";
+import { ApuracaoDoPeriodo, ConferenciasDaApuracao, FaixaDaApuracao, QuadroDoSentido } from "./ApuracaoEmAbas";
+import { Tabela } from "./TabelaDoSped";
 import { AjustesIbsCbsDoSped } from "./AjustesIbsCbsDoSped";
-import { ajustaSoIbsCbs, reaisExatos, somar, type ContextoLocal, type Obrigacao, type ProdutoFiscal, type DocumentoEscriturado, type ItemFiscal } from "@/lib/fiscal/sped/local/dominio";
+import { ajustaSoIbsCbs, reaisExatos, somar, type ContextoLocal, type Obrigacao, type DocumentoEscriturado, type ItemFiscal } from "@/lib/fiscal/sped/local/dominio";
 import { hrefDoSped, type EtapaDoSped } from "@/lib/fiscal/sped/etapas";
 import type { ContadoresDoAcervo } from "@/lib/fiscal/sped/local/acervo";
 import type { RespostaDoAcervo, ResumoDoAcervo } from "@/lib/fiscal/sped/local/acervoServidor";
@@ -43,17 +41,24 @@ const acervosDaSessao = new Map<string, ResultadoDoAcervo>();
 type Props = { aba: EtapaDoSped; empresa: { id: string; nome: string; cnpj: string }; contexto: ContextoLocal; base: BaseLocal; pode: boolean; direitos: { importar: boolean; configurar: boolean; entregas: boolean; icms: boolean; contribuicoes: boolean }; grupo: { id: string; nome: string; cnpj: string }[]; vistaInicial?: string; geracao: GeracaoDaEstacao };
 const reais = reaisExatos;
 const VISTAS: Record<EtapaDoSped, [string, string][]> = {
-  classificacao: [["produtos", "Produtos"], ["apoio", "Documentos sem nota"], ["decisoes", "Decisões registradas"]],
-  apuracao: [["apuracao", "Apuração"], ["livro", "Livro fiscal"], ["ajustes", "Ajustes e parâmetros"]],
+  // Classificação no desenho C e Apuração no desenho B (04/12/2026, MIG-1056, fase 2). As chaves de
+  // antes ficam (produtos, apoio, decisoes, apuracao, livro, ajustes): o menu aponta para apoio e livro.
+  classificacao: [["produtos", "Produtos de entrada"], ["regra", "A regra em vigor"], ["apoio", "Documentos sem nota"], ["decisoes", "Decisões já registradas"]],
+  apuracao: [["apuracao", "Apuração (E110)"], ["conferencias", "Conferências"], ["saidas", "Saídas"], ["ajustes", "Ajustes (E111)"], ["entradas", "Entradas"], ["livro", "Livros fiscais"]],
   fechamento: [["resumo", "Resumo"], ["documentos", "Documentos"], ["faturamento", "Faturamento"], ["pagamentos", "Pagamentos e contratos"], ["conferencias", "Conferências"]], gerar: [],
+};
+/** O ícone das abas novas da Classificação e da Apuração; as outras vêm de `iconeDaAbaFiscal`. */
+const ICONES_DAS_VISTAS: Partial<Record<EtapaDoSped, Record<string, ReactNode>>> = {
+  classificacao: { regra: <Ruler /> },
+  apuracao: { conferencias: <ListChecks />, saidas: <ArrowUpFromLine />, entradas: <ArrowDownToLine />, livro: <BookOpen /> },
 };
 const semAssinatura = () => () => {};
 export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grupo, vistaInicial, geracao }: Props) {
   const hidratado = useSyncExternalStore(semAssinatura, () => true, () => false);
   const router = useRouter(), caminho = usePathname(), params = useSearchParams();
   const vista = VISTAS[aba].some(([k]) => k === vistaInicial) ? vistaInicial! : VISTAS[aba][0]?.[0];
-  const [busca, setBusca] = useState(""), [filtro, setFiltro] = useState("todos"), [cfop, setCfop] = useState("");
-  const [selecionados, setSelecionados] = useState<string[]>([]), [edicao, setEdicao] = useState<EdicaoSped | null>(null), [detalhe, setDetalhe] = useState<string | null>(null), [resultadoId, setResultadoId] = useState<string | null>(null);
+  const [busca, setBusca] = useState("");
+  const [edicao, setEdicao] = useState<EdicaoSped | null>(null), [detalhe, setDetalhe] = useState<string | null>(null), [resultadoId, setResultadoId] = useState<string | null>(null);
   const [mensagem, setMensagem] = useState<string | null>(null), [erro, setErro] = useState<string | null>(null), [ocupado, setOcupado] = useState(false), [importando, setImportando] = useState(false);
   const parar = useRef(false), [fila, setFila] = useState<ArquivoNaFila[]>([]);
   const chaveDoAcervo = `${empresa.id}:${contexto.competencia}:${contexto.consolidado ? "raiz" : "empresa"}`;
@@ -175,10 +180,6 @@ export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grup
     <Button size="sm" variant={variant} disabled={importando} loading={trazendo} loadingLabel="Trazendo do acervo…" onClick={() => void trazerDoAcervo()} title={contexto.consolidado ? "Pede ao motor os XMLs do acervo da matriz e das filiais do grupo, nesta competência" : "Pede ao motor os XMLs do acervo desta empresa, nesta competência"}><ArchiveRestore size={14} /> Trazer do acervo</Button>
     {trazendo && <Button size="sm" variant="ghost" onClick={() => { parar.current = true; }}>Pausar após o documento atual</Button>}
   </div>;
-  function classificar(produtos: ProdutoFiscal[]) {
-    const p = produtos[0];
-    setEdicao({ tipo: "classificar", chaves: produtos.map(p => p.chave), produto: produtos.length === 1 ? p : undefined, dados: produtos.length === 1 ? { ...(p.classificacao ?? { tipoItem: p.tipoItem, definicao: p.cfop?.slice(1) ?? "", creditoPisCofins: "", observacao: "" }), credito: p.creditoDecidido } : { tipoItem: "__manter__", creditoPisCofins: "__manter__", definicao: "", observacao: "" } });
-  }
   function editarTributacao(doc: DocumentoEscriturado, item: ItemFiscal) {
     const decisao = base.decisoes.find(d => d.tipo === "tributacao" && d.chave === `${doc.cnpjEmpresa}|${doc.competencia}|${doc.id}|${item.ordem}`)?.dados;
     const dados: Record<string, unknown> = { documentoId: doc.id, ordem: item.ordem, obrigacao };
@@ -188,7 +189,6 @@ export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grup
     }
     setDetalhe(null); setEdicao({ tipo: "tributacao", dados });
   }
-  const produtos = base.produtos.filter(p => `${p.descricao} ${p.codigo} ${p.fornecedor} ${p.ncm}`.toLowerCase().includes(busca.toLowerCase()) && (!cfop || p.cfop?.includes(cfop)) && (filtro === "todos" || filtro === "pendentes" && !p.decidido || filtro === "decididos" && p.decidido || filtro === "simples" && p.simples));
   const documentos = base.documentos.filter(d => `${d.numero} ${d.emitente} ${d.nomeEmitente} ${d.identidade}`.toLowerCase().includes(busca.toLowerCase()));
   const apoio = base.apoios.filter(a => `${a.nome} ${a.documento} ${a.identidade}`.toLowerCase().includes(busca.toLowerCase()));
   const daObrigacao = vivas.geracoes.filter(g => g.obrigacao === obrigacao);
@@ -213,32 +213,27 @@ export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grup
     {(aba === "fechamento" || aba === "apuracao") && contexto.consolidado && <p className="text-ui text-fg-secondary">Somando a matriz e as filiais da raiz {formatarRaiz(contexto.raiz)}: {grupo.map(e => e.nome).join(", ")}</p>}
     {aba === "gerar" && obrigacao === "contribuicoes" && contexto.consolidado && <p className="text-ui text-fg-secondary">Consolidado da raiz {contexto.raiz}: {grupo.map(e => `${e.nome} (${e.cnpj})`).join(", ")}</p>}
     {(aba === "apuracao" || aba === "gerar") && <Select aria-label="Obrigação" compact className="w-56" value={obrigacao} onChange={e => { const valor = e.target.value as Obrigacao; setObrigacao(valor); router.replace(href({ obrigacao: valor })); }}>{direitos.icms && <option value="icms_ipi">EFD ICMS/IPI</option>}{direitos.contribuicoes && <option value="contribuicoes">PIS e COFINS</option>}</Select>}
-    {VISTAS[aba].length > 0 && <AbasDeLink aria-label="Visões da área" ativa={vista} abas={VISTAS[aba].map(([chave, rotulo]) => ({ chave, rotulo, icone: iconeDaAbaFiscal(chave, rotulo), href: href({ vista: chave }) }))} />}
+    {aba === "apuracao" && <FaixaDaApuracao apuracao={apuracao} hrefConferencias={href({ vista: "conferencias" })} />}
+    {VISTAS[aba].length > 0 && <AbasDeLink aria-label="Visões da área" ativa={vista} abas={VISTAS[aba].map(([chave, rotulo]) => ({ chave, rotulo: obrigacao === "contribuicoes" ? rotulo.replace(/ \(E11[01]\)$/, "") : rotulo, icone: ICONES_DAS_VISTAS[aba]?.[chave] ?? iconeDaAbaFiscal(chave, rotulo), contagem: aba === "classificacao" && chave === "produtos" ? base.produtos.filter(p => !p.decidido).length : aba === "apuracao" && chave === "conferencias" && apuracao.pendencias.length ? apuracao.pendencias.length : undefined, href: href({ vista: chave }) }))} />}
     {mensagem && <div role="status"><Aviso tom="neutro">{mensagem}</Aviso></div>}{erro && <Aviso tom="perigo">{erro}</Aviso>}
-    {aba === "classificacao" && vista === "produtos" && <>
-      <FaixaDeTotais destaque={false} itens={[{ rotulo: "Produtos", valor: String(base.produtos.length) }, { rotulo: "A decidir", valor: String(base.produtos.filter(p => !p.decidido).length) }, { rotulo: "Decididos", valor: String(base.produtos.filter(p => p.decidido).length) }]} />
-      {/* Busca e Filtros na mesma linha e na mesma altura (32px), como nas outras listas do app. */}
-      <div className="flex flex-wrap items-center gap-2"><CampoDeBusca compact aria-label="Buscar produtos" placeholder="Produto, fornecedor ou NCM…" className="w-80 max-w-full flex-1 sm:flex-none" value={busca} onChange={e => setBusca(e.target.value)} /><FilterButton align="left" activeCount={(filtro !== "todos" ? 1 : 0) + (cfop ? 1 : 0)}><div className="space-y-3"><FilterButtonSection label="Situação"><Select compact aria-label="Situação dos produtos" value={filtro} onChange={e => setFiltro(e.target.value)}><option value="todos">Todos</option><option value="pendentes">A decidir</option><option value="decididos">Decididos</option><option value="simples">Simples Nacional</option></Select></FilterButtonSection><FilterButtonSection label="CFOP"><Input compact aria-label="Filtrar CFOP" placeholder="Ex.: 1102" inputMode="numeric" value={cfop} onChange={e => setCfop(e.target.value)} /></FilterButtonSection>{(filtro !== "todos" || cfop) && <Button variant="ghost" size="xs" onClick={() => { setFiltro("todos"); setCfop(""); }}>Limpar filtros</Button>}</div></FilterButton></div>
-      {pode && selecionados.length > 0 && <div className="flex items-center gap-3"><span className="text-ui">{selecionados.length} selecionado(s)</span><Button size="sm" onClick={() => classificar(base.produtos.filter(p => selecionados.includes(p.chave)))}>Classificar em lote</Button></div>}
-      <Tabela chave={busca + filtro + cfop} colunas={["", "Produto", "Fornecedor", "CFOP", "Valor", "ICMS", "Situação", ""]} linhas={produtos.map(p => [<Checkbox key="s" aria-label={`Selecionar ${p.descricao}`} disabled={!pode} checked={selecionados.includes(p.chave)} onChange={e => setSelecionados(s => e.target.checked ? [...s, p.chave] : s.filter(k => k !== p.chave))} />, <span key="p">{p.descricao}<span className="block text-helper text-fg-muted">{p.codigo} · NCM {p.ncm || "não informado"}</span></span>, formatCnpj(p.fornecedor), p.cfop ?? "A decidir", reais(p.valor), reais(p.icms), p.decidido ? "Decidido" : "A decidir", <div key="a" className="flex gap-1"><Button size="xs" variant="ghost" onClick={() => setDetalhe(p.documentos[0])}>Notas</Button>{pode && <Button size="xs" variant="secondary" onClick={() => classificar([p])}>Classificar</Button>}</div>])} />
-    </>}
+    {aba === "classificacao" && vista === "produtos" && <ProdutosDeEntrada produtos={base.produtos} documentos={base.documentos} pode={pode} competencia={contexto.competencia} chaveDaSessao={chaveDoAcervo} executar={(a, d) => executar(a, d)} onAbrirDocumento={setDetalhe} />}
+    {aba === "classificacao" && vista === "regra" && <RegraEmVigor produtos={base.produtos} />}
     {aba === "classificacao" && vista === "decisoes" && <Tabela colunas={["Decisão", "Identificação", "Autor", "Data", "Valores"]} linhas={base.decisoes.filter(d => d.tipo !== "ajuste_removido").map(d => [rotulosDecisao[d.tipo] ?? "Decisão fiscal", d.chave, d.autor, d.em.slice(0, 16).replace("T", " "), <span key="v" className="text-helper">{resumoDecisao(d.dados)}</span>])} />}
     {(aba === "classificacao" && vista === "apoio" || aba === "fechamento" && vista === "pagamentos") && <>
       <div className="flex flex-wrap justify-between gap-3"><Input compact aria-label="Buscar documentos sem nota" placeholder="Pessoa, CPF/CNPJ ou documento…" value={busca} onChange={e => setBusca(e.target.value)} />{pode && <Button size="sm" onClick={() => setEdicao({ tipo: "apoio", dados: { ...novoApoio(contexto.competencia), identidade: "", documento: "", nome: "" } })}><Plus size={14} /> Novo documento</Button>}</div>
       <Tabela colunas={["Documento", "Pessoa", "Competência", "Bruto", "Líquido", "Crédito", "Conferência", ""]} linhas={apoio.map(a => [a.identidade, a.nome, a.competencia, reais(a.bruto), reais(a.liquido), a.credito === "S" ? "Sim" : a.credito === "N" ? "Não" : "A decidir", a.decisao, <div key="a" className="flex gap-1">{a.anexoId && <Button size="xs" variant="ghost" href={`/api/fiscal/sped/local/anexos/${a.anexoId}?empresa=${a.companyId}`} nativo target="_blank">PDF</Button>}{pode && a.companyId === empresa.id && <Button size="xs" variant="secondary" onClick={() => setEdicao({ tipo: "apoio", dados: dadosDoApoio(a) })}>Conferir / editar</Button>}</div>])} />
     </>}
     {aba === "apuracao" && <>
-      {vista === "ajustes" ? <>
+      {vista === "apuracao" && <ApuracaoDoPeriodo apuracao={apuracao} />}
+      {vista === "conferencias" && <ConferenciasDaApuracao pendencias={apuracao.pendencias} />}
+      {(vista === "saidas" || vista === "entradas") && <QuadroDoSentido apuracao={apuracao} sentido={vista === "saidas" ? "saida" : "entrada"} hrefDoLivro={cfop => href({ vista: "livro", cfop })} />}
+      {vista === "ajustes" && <>
         <div className="flex flex-wrap gap-2">{pode && contexto.competencia.length === 7 && <><Button size="sm" variant="secondary" onClick={() => setEdicao({ tipo: "parametros", dados: { ...base.parametros, obrigacao } })}>Parâmetros e saldos</Button><Button size="sm" onClick={() => setEdicao({ tipo: "ajuste", dados: { obrigacao, tributo: obrigacao === "icms_ipi" ? "icms" : "pis", natureza: "credito" } })}><Plus size={14} /> Novo ajuste</Button></>}</div>
         <Tabela colunas={["Competência", "Tributo", "Código", "Descrição", "Natureza", "Valor", ""]} linhas={apuracao.ajustes.map(a => [a.competencia, a.tributo.toUpperCase(), a.codigo, a.descricao, a.natureza.replaceAll("_", " "), reais(a.valor), pode && a.companyId === empresa.id && !a.id.startsWith("apoio:") ? <div key="a" className="flex gap-1"><Button size="xs" variant="ghost" onClick={() => setEdicao({ tipo: "ajuste", dados: { ...a, ...a.camposEstaduais } })}>Editar</Button><Button size="xs" variant="danger" disabled={ocupado} onClick={() => void acao("remover_ajuste", { id: a.id })}>Remover</Button></div> : "—"])} />
         <Tabela colunas={["Referência", "Valor"]} linhas={Object.entries(base.parametros).map(([k, v]) => [k, typeof v === "boolean" ? v ? "Sim" : "Não" : k.startsWith("aliquota") ? v === null ? "Não informado" : `${v}%` : reais(v)])} />
-      </> : <>
-        <FaixaDeTotais destaque={false} itens={apuracao.tributos.map(t => ({ rotulo: `${t.tributo.toUpperCase()} a recolher`, valor: reais(t.recolher), detalhe: `Créditos ${reais(t.creditos)} · Débitos ${reais(t.debitos)}` }))} />
-        {apuracao.pendencias.length > 0 && <BlocoRecolhivel titulo={`${apuracao.pendencias.length} conferência(s) a resolver`}><ul className="space-y-2 p-3 text-ui text-fg-secondary">{apuracao.pendencias.map(p => <li key={p}>{p}</li>)}</ul></BlocoRecolhivel>}
-        {vista === "apuracao" && <Tabela colunas={["Tributo", "Débitos", "Créditos", "Saldo anterior", "A recolher", "A transportar"]} linhas={apuracao.tributos.map(t => [t.tributo.toUpperCase(), reais(t.debitos), reais(t.creditos), reais(t.saldoAnterior), reais(t.recolher), reais(t.transportar)])} />}
-        {vista === "apuracao" && <Tabela colunas={["CFOP", "Sentido", "CST", "Alíquota", "Registros", "Valor", "Base", "Imposto", ""]} linhas={quadroPorCfop(apuracao.linhas).map(g => [g.cfop ?? "A decidir", g.sentido, g.cst, g.aliquota, String(g.registros), reais(g.valor), reais(g.base), reais(g.imposto), <Button key="livro" variant="ghost" size="xs" href={href({ vista: "livro", cfop: g.cfop ?? "" })}>Documentos</Button>])} />}
-        {vista === "livro" && <Tabela colunas={["Nota", "Competência", "Sentido", "CFOP", "CST", "Valor", "Base", obrigacao === "icms_ipi" ? "ICMS" : "PIS", obrigacao === "icms_ipi" ? "IPI" : "COFINS", "Isentas", "Outras", ""]} linhas={apuracao.linhas.filter(l => !params.get("cfop") || l.cfop === params.get("cfop")).map(l => [l.numero, l.competencia, l.sentido, l.cfop ?? "A decidir", l.cst, reais(l.valor), reais(l.base), reais(l.imposto), reais(l.tributos[obrigacao === "icms_ipi" ? "ipi" : "cofins"] ?? null), reais(l.isentas), reais(l.outras), <Button key="d" size="xs" variant="ghost" onClick={() => setDetalhe(l.documentoId)}>Detalhes</Button>])} />}
       </>}
+      {vista === "livro" && params.get("cfop") && <p className="text-ui text-fg-secondary">Só o CFOP {params.get("cfop")} · <Button variant="link" href={href({ cfop: "" })}>Ver todos</Button></p>}
+      {vista === "livro" && <Tabela colunas={["Nota", "Competência", "Sentido", "CFOP", "CST", "Valor", "Base", obrigacao === "icms_ipi" ? "ICMS" : "PIS", obrigacao === "icms_ipi" ? "IPI" : "COFINS", "Isentas", "Outras", ""]} linhas={apuracao.linhas.filter(l => !params.get("cfop") || l.cfop === params.get("cfop")).map(l => [l.numero, l.competencia, l.sentido, l.cfop ?? "A decidir", l.cst, reais(l.valor), reais(l.base), reais(l.imposto), reais(l.tributos[obrigacao === "icms_ipi" ? "ipi" : "cofins"] ?? null), reais(l.isentas), reais(l.outras), <Button key="d" size="xs" variant="ghost" onClick={() => setDetalhe(l.documentoId)}>Detalhes</Button>])} />}
     </>}
     {aba === "fechamento" && <>
       {vista === "resumo" && <><FaixaDeTotais destaque={false} itens={[{ rotulo: "Documentos fiscais", valor: String(base.documentos.length + base.acervo.length) }, { rotulo: "Pagamentos a conferir", valor: String(base.fechamento.pendentes.length) }, { rotulo: "Duplicidades", valor: String(base.fechamento.duplicatas.length) }]} /><Tabela colunas={["Conferência", "Resultado", ""]} linhas={[["Documentos incompletos", String(base.documentos.filter(d => !d.completo).length + base.acervo.filter(d => d.situation !== "CANCELADA").length), <Button key="d" href={href({ vista: "documentos" })} variant="ghost" size="xs">Consultar</Button>], ["Pagamentos pendentes", String(base.fechamento.pendentes.length), <Button key="p" href={href({ vista: "pagamentos" })} variant="ghost" size="xs">Conferir</Button>], ["Contratos de aluguel a informar", String(base.fechamento.contratos.length), <Button key="c" href={href({ vista: "pagamentos" })} variant="ghost" size="xs">Consultar</Button>], ["Grupos de possíveis duplicatas", String(base.fechamento.duplicatas.length), <Button key="g" href={href({ vista: "conferencias" })} variant="ghost" size="xs">Consultar</Button>]]} /></>}
@@ -293,12 +288,6 @@ function PainelDoAcervo({ resultado: r, trazendo }: { resultado: ResultadoDoAcer
     ]} />
     {extras.length > 0 && <ul className="list-disc space-y-1 pl-5 text-helper text-fg-secondary">{extras.map(t => <li key={t}>{t[0].toUpperCase() + t.slice(1)}.</li>)}</ul>}
   </section>;
-}
-function Tabela({ colunas, linhas, chave = "" }: { colunas: string[]; linhas: ReactNode[][]; chave?: string }) {
-  const [pagina, setPagina] = useState(0);
-  const atual = Math.min(pagina, Math.max(0, Math.ceil(linhas.length / 50) - 1));
-  if (!linhas.length) return <div className="rounded-lg border border-border bg-surface"><EmptyState icon={<FileText />} title="Nenhum registro neste recorte" description="Confira a empresa, o período e os filtros, ou importe os documentos para começar." /></div>;
-  return <div key={chave} className="space-y-2"><div className="c41-tabela overflow-x-auto rounded-lg border border-border bg-surface"><table className="w-full"><thead><tr>{colunas.map((c, i) => <th key={i} className="px-3">{c}</th>)}</tr></thead><tbody>{linhas.slice(atual * 50, atual * 50 + 50).map((l, i) => <tr key={i} className="border-b border-border-soft">{l.map((c, j) => <td key={j} className="px-3 align-top">{c}</td>)}</tr>)}</tbody></table></div><div className="flex flex-wrap justify-between items-center gap-2 text-helper text-fg-secondary"><span>{linhas.length} registro(s) · página {atual + 1} de {Math.ceil(linhas.length / 50)}</span><div className="flex gap-1"><Button variant="ghost" size="xs" disabled={atual === 0} onClick={() => setPagina(atual - 1)}>Anterior</Button><Button variant="ghost" size="xs" disabled={(atual + 1) * 50 >= linhas.length} onClick={() => setPagina(atual + 1)}>Próxima</Button></div></div></div>;
 }
 
 

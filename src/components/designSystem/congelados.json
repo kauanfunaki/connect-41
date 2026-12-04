@@ -779,7 +779,6 @@
     "components/contabil-core/ConcilPro.tsx": 1,
     "components/contabil-core/Filtros.tsx": 1,
     "components/contabil-core/Notas.tsx": 1,
-    "components/fiscal/sped/EstacaoSped.tsx": 1,
     "components/kanban/BoardView.tsx": 1,
     "components/portal/ListaDeContasDoPortal.tsx": 1,
     "components/relatorios/ConfiguracaoDaTabela.tsx": 1

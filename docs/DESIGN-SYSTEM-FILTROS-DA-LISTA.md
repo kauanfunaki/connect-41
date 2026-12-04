@@ -45,14 +45,16 @@ acusa `<FilterButton>` fora de `ui/` e `shared/`. O que existia está congelado
 
 | Arquivo | Por que ainda não foi |
 |---|---|
-| `contabil-core/Filtros.tsx`, `contabil-core/Notas.tsx`, `relatorios/ConfiguracaoDaTabela.tsx`, `fiscal/sped/EstacaoSped.tsx` | Painel com campo digitado (período em datas, faixa de valor, CNPJ, chave, CFOP) ou caixa de marcar: o `FiltrosDaTela` só tem escolha numa lista. |
-| `contabil-core/ConcilPro.tsx`, `fiscal/sped/EstacaoSped.tsx` | Filtro em estado da tela, fora da URL: levar para o `FiltrosDaTela` mudaria o comportamento (o filtro passaria a ficar no endereço). |
+| `contabil-core/Filtros.tsx`, `contabil-core/Notas.tsx`, `relatorios/ConfiguracaoDaTabela.tsx` | Painel com campo digitado (período em datas, faixa de valor, CNPJ, chave, CFOP) ou caixa de marcar: o `FiltrosDaTela` só tem escolha numa lista. |
+| `contabil-core/ConcilPro.tsx` | Filtro em estado da tela, fora da URL: levar para o `FiltrosDaTela` mudaria o comportamento (o filtro passaria a ficar no endereço). |
 | `portal/ListaDeContasDoPortal.tsx` | Portal: alvo de toque de 44 px; a etiqueta do `FiltrosDaTela` tem 28 px. |
 | `kanban/BoardView.tsx` | Quadro de tarefas, refeito no #875; filtro em estado da tela. |
 
 Em `PERMITIDOS`, como **temporário** até o PR final da Sessão F: Chamados
 (`ControlesBuscaChamados`) e Academia (`FiltrosDoRanking`, `FiltrosDoBanco`),
 que são de outra frente em andamento.
+
+Saiu da lista em 04/12/2026 (MIG-1056, fase 2 do SPED): `fiscal/sped/EstacaoSped.tsx`. Os produtos de entrada da Classificação (`ClassificacaoDoSped.tsx`) recortam a situação no segmento do casco (A decidir, Decididos, Todos, Simples Nacional), e o CFOP entra na busca, como no SPED Generator.
 
 Para tirar um arquivo da lista: o `FiltrosDaTela` precisa de um campo digitado
 (data, valor, texto) e de um modo em estado local, sem URL. Componente e regra
