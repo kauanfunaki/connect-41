@@ -30,6 +30,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
           "“Ordem no menu”, “Telas do menu Geral” e “Agenda e Meu dia” abrem fechadas: clique no título para abrir.",
           "Em “Agenda e Meu dia”, diga se o setor usa reuniões e quais fontes de prazo a Agenda mostra para quem é dele. O coordenador do setor também muda isso, em Sua conta.",
           "Em “Telas do menu Geral”, diga onde cada tela aparece para o setor: no Geral, no bloco do próprio setor ou fora do menu. Em “Ordem no menu”, a ordem das telas do setor.",
+          "Em “Editar setor”, escolha a cor e o ícone do símbolo do setor — o mesmo que aparece na lista de setores, no topo do Connect e na janela de troca de setor. Setor novo começa com um ícone genérico.",
           "As pessoas do setor se escolhem em “Usuários”, na edição de cada uma.",
         ],
       },

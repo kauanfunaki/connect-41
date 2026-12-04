@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { AuthContext } from "@/lib/auth/context";
 import {
   diaValendoDaSessao, mesAnterior, mesDoInstante, mesFechado, mesesParaEscolher, mesPorExtensoLongo, nivelDaDificuldadeDoHub, nivelDoHub,
-  podeAdministrarAcademia, podeComecarValendo, podeFazerTeste, setorDoResultado, tentativaDeHoje,
+  ordemDoBanco, podeAdministrarAcademia, podeComecarValendo, podeExcluirDoBanco, podeFazerTeste, setorDoResultado, tentativaDeHoje,
 } from "./regras";
+import { resumoDoNivel } from "./saude";
 
 // As regras da Academia sem banco (10/11/2026).
 
@@ -88,5 +89,35 @@ describe("quem pode", () => {
     expect(setorDoResultado(ctx({ role: "SUPER_ADMIN", sectors: [], activeSector: "fiscal", originSector: "tech" }))).toBe("tech");
     expect(setorDoResultado(ctx({ role: "ADMIN", sectors: ["fiscal"], activeSector: "fiscal", originSector: "dp" }))).toBe("dp");
     expect(setorDoResultado(ctx({ role: "SECTOR_USER", sectors: ["fiscal"], activeSector: "fiscal", originSector: "dp" }))).toBe("fiscal");
+  });
+});
+
+// A administração por nível e o Excluir (04/12/2026, Ajustes Gerais 2, MEL-1073).
+describe("o banco da administração", () => {
+  it("na ordem da dificuldade, as ativas primeiro e a mais nova no alto", () => {
+    const item = (id: string, nivel: "facil" | "medio" | "dificil", ativo: boolean, criadoEm: string) => ({ id, nivel, ativo, criadoEm });
+    const ordem = ordemDoBanco([
+      item("d1", "dificil", true, "2026-12-01"),
+      item("f-off", "facil", false, "2026-12-03"),
+      item("m1", "medio", true, "2026-11-01"),
+      item("f-velha", "facil", true, "2026-10-01"),
+      item("f-nova", "facil", true, "2026-12-02"),
+    ]).map((i) => i.id);
+    expect(ordem).toEqual(["f-nova", "f-velha", "f-off", "m1", "d1"]);
+  });
+
+  it("só o Administrador e o Super Admin excluem; a coordenação desliga", () => {
+    expect(podeExcluirDoBanco({ role: "ADMIN" })).toBe(true);
+    expect(podeExcluirDoBanco({ role: "SUPER_ADMIN" })).toBe(true);
+    expect(podeExcluirDoBanco({ role: "SECTOR_ADMIN" })).toBe(false);
+    expect(podeExcluirDoBanco({ role: "SECTOR_USER" })).toBe(false);
+    expect(podeExcluirDoBanco({ role: "READONLY" })).toBe(false);
+  });
+
+  it("o resumo do nível na linha do bloco", () => {
+    const questao = { um: "questão", varios: "questões", feminino: true };
+    expect(resumoDoNivel(26, 24, 20, questao)).toEqual({ texto: "24 ativas de 26", abaixo: false });
+    expect(resumoDoNivel(14, 14, 20, questao)).toEqual({ texto: "14 ativas · faltam 6 para o mínimo de 20", abaixo: true });
+    expect(resumoDoNivel(0, 0, 20, { um: "texto", varios: "textos", feminino: false })).toEqual({ texto: "Nenhum ainda", abaixo: true });
   });
 });

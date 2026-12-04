@@ -11,7 +11,8 @@ import { formatInstantDate } from "@/lib/format";
 import type { LinhaDaFila } from "@/lib/societario/fila";
 import { enderecoDe } from "@/lib/enderecoCurto";
 import type { SituacaoDoProcesso } from "@/lib/societario/processo";
-import { PRIORIDADE_LABEL, PRIORIDADE_VARIANTE } from "@/lib/societario/prioridade";
+import { PRIORIDADE_LABEL, nivelDoProcesso } from "@/lib/societario/prioridade";
+import { Prioridade } from "@/components/ui/Prioridade";
 import { prazoCombinado } from "@/lib/societario/dados-do-processo";
 import { EtiquetaDaCor } from "@/components/kanban/CapaDoCartao";
 import { corDaCapa } from "@/lib/kanban/capa";
@@ -146,17 +147,20 @@ export function ProcessosFila({ linhas, filtrado, agora, quadros }: Props) {
 
   const combinadoDe = (l: LinhaDaFila) => (l.prazoCombinado ? prazoCombinado(l.prazoCombinado, agora) : null);
 
-  // Os selos que acompanham o nome — prioridade fora do normal e as voltas.
-  // Normal não ganha selo: selo em toda linha deixa de chamar atenção onde importa.
+  // O que acompanha o nome no cartão — a prioridade fora da Média e as voltas.
+  // A Média (o NORMAL gravado) não aparece no cartão: marca em todo cartão
+  // deixa de chamar atenção onde importa. Na coluna da tabela, aparece sempre.
+  const voltasDe = (l: LinhaDaFila) =>
+    l.voltas > 0 && (
+      <span className="inline-flex items-center gap-1 text-micro text-danger whitespace-nowrap">
+        <AlertCircle size={12} />
+        {l.voltas} {l.voltas === 1 ? "volta" : "voltas"}
+      </span>
+    );
   const selos = (l: LinhaDaFila) => (
     <>
-      {l.prioridade !== "NORMAL" && <Selo tom={tomDaVariante(PRIORIDADE_VARIANTE[l.prioridade])}>{PRIORIDADE_LABEL[l.prioridade]}</Selo>}
-      {l.voltas > 0 && (
-        <span className="inline-flex items-center gap-1 text-micro text-danger whitespace-nowrap">
-          <AlertCircle size={12} />
-          {l.voltas} {l.voltas === 1 ? "volta" : "voltas"}
-        </span>
-      )}
+      {l.prioridade !== "NORMAL" && <Prioridade nivel={nivelDoProcesso(l.prioridade)} />}
+      {voltasDe(l)}
     </>
   );
 
@@ -191,8 +195,8 @@ export function ProcessosFila({ linhas, filtrado, agora, quadros }: Props) {
               )}
               <InfoDoCartao>{l.etapasAgora.length > 0 ? l.etapasAgora.join(" · ") : "Nada liberado no roteiro"}</InfoDoCartao>
               <div className="mt-1.5">{prazos(l)}</div>
-              {/* Situação e prioridade em Selo: é a situação de uma linha ou
-                  cartão (regra de 02/10 no Selo; auditoria de 07/10/2026). */}
+              {/* Situação em Selo (regra de 02/10 no Selo); a prioridade na
+                  bandeira, fora do Selo (MEL-1067, 04/12/2026). */}
               <PeDoCartao>
                 <Selo tom={tomDaVariante(SITUACAO_VARIANTE[l.situacao])}>{SITUACAO_LABEL[l.situacao]}</Selo>
                 {selos(l)}
@@ -278,11 +282,10 @@ export function ProcessosFila({ linhas, filtrado, agora, quadros }: Props) {
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    {l.prioridade === "NORMAL" && l.voltas === 0 ? (
-                      <span className="text-fg-muted">Normal</span>
-                    ) : (
-                      <div className="flex flex-wrap items-center gap-1.5">{selos(l)}</div>
-                    )}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Prioridade nivel={nivelDoProcesso(l.prioridade)} />
+                      {voltasDe(l)}
+                    </div>
                   </td>
                   <td className="px-4 py-3">{prazos(l)}</td>
                   <td className="px-4 py-3">

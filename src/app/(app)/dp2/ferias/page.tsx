@@ -10,7 +10,8 @@ import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
 import { CampoData } from "@/components/ui/CampoData";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { getPrisma } from "@/lib/prisma";
@@ -188,7 +189,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
               {periodos.length === 0 ? (
                 <p className="text-fs-3 text-fg-muted">Sem data de admissão no cadastro: preencha para ver os períodos.</p>
               ) : (
-                <div className={TABELA}>
+                <TabelaPadrao>
                   <table className="w-full min-w-[640px]">
                     <thead>
                       <tr>
@@ -219,7 +220,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TabelaPadrao>
               )}
             </Secao>
           )}
@@ -228,7 +229,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
             {gravadas.length === 0 ? (
               <p className="text-fs-3 text-fg-muted">Nenhuma férias gravada nesta empresa.</p>
             ) : (
-              <div className={TABELA}>
+              <TabelaPadrao>
                 <table className="w-full min-w-[760px]">
                   <thead>
                     <tr>
@@ -275,7 +276,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TabelaPadrao>
             )}
             {/* Acerto da data de pagamento do recibo (melhoria-866). */}
             {tela.podeAgir && gravadas.length > 0 && (

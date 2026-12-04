@@ -20,7 +20,7 @@ import { logAudit } from "@/lib/audit";
 import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import {
   MODULO_ACADEMIA, NIVEIS, QUESTOES_POR_RODADA, ROTULO_DO_NIVEL, ROTULO_DO_TESTE, TESTES, TESTE_DO_DESAFIO, VALIDADE_DA_SESSAO_MS,
-  VALIDADE_DO_DESAFIO_MS, diaDoInstante, diaValendoDaSessao, ehNivel, mesDoInstante, motivoSemTeste, podeAdministrarAcademia,
+  VALIDADE_DO_DESAFIO_MS, diaDoInstante, diaValendoDaSessao, ehNivel, mesDoInstante, motivoSemTeste, ordemDoBanco, podeAdministrarAcademia, podeExcluirDoBanco,
   podeFazerTeste, setorDoResultado, tentativaDeHoje, type Nivel, type Teste,
 } from "./regras";
 import { avaliarDigitacao } from "./digitacao";
@@ -835,14 +835,15 @@ export async function listarTextos(tenantId: string): Promise<TextoNaTela[]> {
     }),
     usoDosTextos(tenantId),
   ]);
-  return textos.flatMap((t) =>
+  // Pela dificuldade, os ativos primeiro e o mais novo no alto (04/12/2026, MEL-1073).
+  return ordemDoBanco(textos.flatMap((t) =>
     ehNivel(t.nivel)
       ? [{
           id: t.id, nivel: t.nivel, conteudo: t.conteudo, ativo: t.ativo, doHub: Boolean(t.origemHubId), criadoEm: t.createdAt.toISOString(),
           sorteado: uso.get(t.id)?.sorteado ?? 0, mediaPpm: uso.get(t.id)?.mediaPpm ?? null,
         }]
       : [],
-  );
+  ));
 }
 
 export const TAMANHO_DO_TEXTO = { minimo: 40, maximo: 1500 } as const;
@@ -877,18 +878,18 @@ export async function listarQuestoes(tenantId: string): Promise<QuestaoNaTela[]>
   const [questoes, uso] = await Promise.all([
     getPrisma().academiaQuestao.findMany({
       where: { tenantId }, orderBy: [{ ativo: "desc" }, { createdAt: "desc" }], take: 500,
-      select: { id: true, nivel: true, enunciado: true, imagemUrl: true, alternativas: true, correta: true, ativo: true, origemHubId: true },
+      select: { id: true, nivel: true, enunciado: true, imagemUrl: true, alternativas: true, correta: true, ativo: true, origemHubId: true, createdAt: true },
     }),
     usoDasQuestoes(tenantId),
   ]);
-  return questoes.flatMap((q) =>
+  return ordemDoBanco(questoes.flatMap((q) =>
     ehNivel(q.nivel)
       ? [{
           id: q.id, nivel: q.nivel, enunciado: q.enunciado, imagemUrl: q.imagemUrl, alternativas: lerAlternativas(q.alternativas), correta: q.correta, ativo: q.ativo,
-          doHub: Boolean(q.origemHubId), sorteado: uso.get(q.id)?.sorteado ?? 0,
+          doHub: Boolean(q.origemHubId), criadoEm: q.createdAt.toISOString(), sorteado: uso.get(q.id)?.sorteado ?? 0,
         }]
       : [],
-  );
+  ));
 }
 
 export async function salvarQuestao(ctx: Quem, raw: unknown): Promise<{ ok: true } | { erro: string }> {
@@ -909,6 +910,33 @@ export async function salvarQuestao(ctx: Quem, raw: unknown): Promise<{ ok: true
   }
   const criada = await db.academiaQuestao.create({ data: { tenantId: ctx.tenantId, createdById: ctx.userId, ...dados }, select: { id: true } });
   await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "academia.questao.create", entityType: "AcademiaQuestao", entityId: criada.id, metadata: { nivel: q.nivel } });
+  return { ok: true };
+}
+
+// ─── Excluir do banco (04/12/2026, Ajustes Gerais 2, ponto 15, MEL-1073) ────
+//
+// Era só desligar. Excluir é seguro para os resultados: cada rodada guardou a
+// própria cópia do texto ou das questões (`AcademiaSessao.payload`), e o
+// resultado não aponta para o cadastro. Some o "Sorteado" e a "Média" do item.
+// O que veio do 41 Hub volta se a importação rodar de novo. Só o Administrador
+// e o Super Admin excluem (regra de 13/10/2026); a coordenação da Tech desliga.
+const SEM_PERMISSAO_DE_EXCLUIR = { erro: "Só o Administrador ou o Super Admin exclui. Para tirar do sorteio, desligue." };
+
+export async function excluirTexto(ctx: Quem, id: unknown): Promise<{ ok: true } | { erro: string }> {
+  if (!(await podeAdministrar(ctx)) || !podeExcluirDoBanco(ctx)) return SEM_PERMISSAO_DE_EXCLUIR;
+  if (typeof id !== "string" || !id || id.length > 64) return { erro: "Texto não encontrado." };
+  const { count } = await getPrisma().academiaTexto.deleteMany({ where: { id, tenantId: ctx.tenantId } });
+  if (count === 0) return { erro: "Texto não encontrado." };
+  await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "academia.texto.delete", entityType: "AcademiaTexto", entityId: id });
+  return { ok: true };
+}
+
+export async function excluirQuestao(ctx: Quem, id: unknown): Promise<{ ok: true } | { erro: string }> {
+  if (!(await podeAdministrar(ctx)) || !podeExcluirDoBanco(ctx)) return SEM_PERMISSAO_DE_EXCLUIR;
+  if (typeof id !== "string" || !id || id.length > 64) return { erro: "Questão não encontrada." };
+  const { count } = await getPrisma().academiaQuestao.deleteMany({ where: { id, tenantId: ctx.tenantId } });
+  if (count === 0) return { erro: "Questão não encontrada." };
+  await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "academia.questao.delete", entityType: "AcademiaQuestao", entityId: id });
   return { ok: true };
 }
 

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Card } from "@/components/ui/Card";
-import { ChevronDown, ChevronRight, FileText, Folder, ImagePlus, Plus, Presentation, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Expand, FileText, Folder, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
@@ -380,14 +380,14 @@ function PageCanvas({
           <h2 className="text-title font-semibold text-fg tracking-[-0.02em] leading-tight">{page.title}</h2>
         )}
 
-        {/* "Apresentar" na linha de quem criou, e não no canto: lá ficam a gravação e a capa. */}
+        {/* "Expandir" (era "Apresentar" até 04/12/2026, MEL-1072) na linha de quem criou, e não no canto: lá ficam a gravação e a capa. */}
         <div className="mt-2 mb-8 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <p className="text-fs-2 text-fg-muted">
             Criado por {page.createdByName} · atualizado em{" "}
             {formatInstantDate(new Date(page.updatedAt), { day: "2-digit", month: "short", year: "numeric" })}
           </p>
           <Button variant="secondary" size="sm" href={apresentarHref} className="max-md:h-11">
-            <Presentation size={14} /> Apresentar
+            <Expand size={14} aria-hidden /> Expandir
           </Button>
         </div>
 

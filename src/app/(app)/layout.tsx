@@ -69,7 +69,7 @@ export default async function AppLayout({
   // o app inteiro (deploy antes da migration, por exemplo): o sino fica sem número.
   const dono = { tenantId, userId: ctx.userId };
   const [
-    { labels: sectorLabels, colors: sectorColors, options: sectorOptions },
+    { labels: sectorLabels, colors: sectorColors, options: sectorOptions, icones: sectorIcons },
     moduleStates,
     sectorsWithModules,
     helpdeskConfig,
@@ -153,7 +153,7 @@ export default async function AppLayout({
     setoresDoEscritorio: sectorOptions.map((o) => o.value),
   })
     .filter((s) => sectorsWithModules.has(s))
-    .map((s) => ({ code: s, label: sectorLabels[s] ?? s, color: sectorColors[s] ?? "#586577" }));
+    .map((s) => ({ code: s, label: sectorLabels[s] ?? s, color: sectorColors[s] ?? "#586577", icon: sectorIcons[s] ?? null }));
 
   // Setor ativo (subworkspace). Resolvido em getAuthContext a partir do host e
   // do cookie; aqui só se completa com label e cor do cadastro do tenant.
@@ -167,6 +167,7 @@ export default async function AppLayout({
           code: ctx.activeSector,
           label: sectorLabels[ctx.activeSector]!,
           color: sectorColors[ctx.activeSector] ?? "#586577",
+          icon: sectorIcons[ctx.activeSector] ?? null,
         }
       : null;
 

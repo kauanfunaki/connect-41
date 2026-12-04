@@ -14,8 +14,8 @@ import { ItemDoMenu } from "@/components/ui/Popover";
 // linha, e o detalhe num painel lateral em seções. Antes cada aba tinha a sua
 // tabela, com até três botões por linha e o detalhe numa linha aberta embaixo.
 
-/** A tabela das abas, no casco do app (`.c41-tabela`: centralizada, cabeçalho azul). */
-export const CLASSE_DA_TABELA = "c41-tabela overflow-x-auto bg-surface border border-border rounded-lg";
+// A tabela das abas vai no `TabelaPadrao` (shared/ListaResponsiva), o casco do
+// app; a coluna de ações, no `CabecalhoDeAcoes` (04/12/2026, MEL-1067).
 
 /** A largura da ação da linha: a mesma em todas as linhas, para a coluna não dançar. */
 const LARGURA_DA_ACAO = "w-32 justify-center";

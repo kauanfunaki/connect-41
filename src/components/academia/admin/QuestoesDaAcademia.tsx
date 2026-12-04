@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ImageIcon, Pencil, Plus, Puzzle, Trash2 } from "lucide-react";
+import { ImageIcon, Plus, Puzzle, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Modal } from "@/components/ui/Modal";
@@ -12,19 +12,19 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Input } from "@/components/ui/Input";
 import { Switch } from "@/components/ui/Switch";
 import { RadioGroup } from "@/components/ui/RadioGroup";
-import { Selo } from "@/components/ui/Selo";
+import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
-import { CartoesNoCelular, Cartao, TabelaNoDesktop } from "@/components/shared/ListaResponsiva";
 import { useToast } from "@/components/ui/Toast";
-import { salvarQuestaoAction } from "@/app/(app)/academia/actions";
+import { excluirQuestaoAction, salvarQuestaoAction } from "@/app/(app)/academia/actions";
 import { NIVEIS, ROTULO_DO_NIVEL, type Nivel } from "@/lib/academia/regras";
 import { MAXIMO_DE_ALTERNATIVAS, MINIMO_DE_ALTERNATIVAS, TAMANHO_DA_ALTERNATIVA, TAMANHO_DO_ENUNCIADO, letraDaAlternativa } from "@/lib/academia/logica";
 import type { QuestaoNaTela } from "@/lib/academia/tipos";
 import { MINIMO_DE_QUESTOES_POR_NIVEL, sorteadoEmTexto } from "@/lib/academia/saude";
 import { CampoDeImagem } from "./CampoDeImagem";
 import { AtivoNaLinha, AtivosPorNivel, FiltrosDoBanco, SEM_FILTRO, filtrar } from "./FiltrosDoBanco";
+import { BancoPorNivel } from "./BancoPorNivel";
 
 type AlternativaNoRascunho = { texto: string; imagemUrl: string | null };
 type Rascunho = { id?: string; nivel: Nivel; enunciado: string; imagemUrl: string | null; alternativas: AlternativaNoRascunho[]; correta: number; ativo: boolean };
@@ -42,9 +42,14 @@ const doCadastro = (q: QuestaoNaTela): Rascunho => ({
 /**
  * As questões de lógica (10/11/2026, pedido do Kauan): enunciado, imagem no
  * enunciado e, se quiser, em cada alternativa (texto, imagem ou os dois),
- * a certa, o nível e se está ativa. Não se exclui questão — desliga.
+ * a certa, o nível e se está ativa.
+ *
+ * Desde 04/12/2026 (Ajustes Gerais 2, ponto 15, alternativa A, MEL-1073): um
+ * bloco por nível, que recolhe (`BancoPorNivel`), e "Excluir…" no menu ⋯,
+ * só para o Administrador e o Super Admin. Era só desligar; os resultados de
+ * quem já respondeu ficam, porque cada rodada guardou a própria cópia.
  */
-export function QuestoesDaAcademia({ questoes }: { questoes: QuestaoNaTela[] }) {
+export function QuestoesDaAcademia({ questoes, podeExcluir }: { questoes: QuestaoNaTela[]; podeExcluir: boolean }) {
   const [rascunho, setRascunho] = useState<Rascunho | null>(null);
   const [filtro, setFiltro] = useState(SEM_FILTRO);
   const [erro, setErro] = useState("");
@@ -102,7 +107,10 @@ export function QuestoesDaAcademia({ questoes }: { questoes: QuestaoNaTela[] }) 
   return (
     <>
       {questoes.length === 0 ? (
-        <EmptyState icon={<Puzzle />} title="Nenhuma questão ainda" description="Cadastre questões de cada nível para o teste de lógica. As do 41 Hub entram pela importação." action={nova} />
+        // O vazio na moldura da lista (MEL-1073, docs/DESIGN-SYSTEM-VAZIO.md).
+        <Card>
+          <EmptyState icon={<Puzzle />} title="Nenhuma questão ainda" description="Cadastre questões de cada nível para o teste de lógica. As do 41 Hub entram pela importação." action={nova} />
+        </Card>
       ) : (
         <CascoDaTabela
           contagem={contarItens(visiveis.length, "questão", "questões")}
@@ -110,61 +118,38 @@ export function QuestoesDaAcademia({ questoes }: { questoes: QuestaoNaTela[] }) 
           filtros={<FiltrosDoBanco filtro={filtro} onChange={setFiltro} feminino />}
           acoes={nova}
         >
-          <TabelaNoDesktop padrao>
-            <table className="w-full min-w-[760px]">
-              <thead>
-                <tr className="border-b border-border">
-                  <th scope="col" className="py-2 pr-3 w-24">Nível</th>
-                  <th scope="col" className="py-2 pr-3">Enunciado</th>
-                  <th scope="col" className="py-2 pr-3 w-20">Certa</th>
-                  <th scope="col" className="py-2 pr-3 w-24 text-center" title="Quantas rodadas de lógica serviram esta questão">Sorteado</th>
-                  <th scope="col" className="py-2 pr-3 w-16">Ativa</th>
-                  <th scope="col" className="py-2 pr-3 w-12"><span className="sr-only">Editar</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {visiveis.map((q) => (
-                  <tr key={q.id} className={`border-b border-border-soft ${q.ativo ? "" : "text-fg-muted"}`}>
-                    <td className="py-1.5 pr-3 text-ui">{ROTULO_DO_NIVEL[q.nivel]}</td>
-                    <td className="max-w-0 py-1.5 pr-3 text-ui text-fg-secondary" title={detalhe(q)}>
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        {temImagem(q) && <ImageIcon size={13} aria-label="com imagem" className="flex-shrink-0 text-fg-muted" />}
-                        <span className="truncate">{q.enunciado}</span>
-                      </span>
-                    </td>
-                    <td className="py-1.5 pr-3 text-ui tabular-nums">{letraDaAlternativa(q.correta)} de {q.alternativas.length}</td>
-                    <td className="py-1.5 pr-3 text-center text-ui tabular-nums">{sorteadoEmTexto(q.sorteado)}</td>
-                    <td className="py-1.5 pr-3">{ativa(q)}</td>
-                    <td className="py-1.5 pr-3 text-right">
-                      <IconButton title="Editar questão" onClick={() => setRascunho(doCadastro(q))}>
-                        <Pencil size={14} />
-                      </IconButton>
-                    </td>
-                  </tr>
-                ))}
-                {visiveis.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="py-6 text-center text-ui text-fg-muted">Nenhuma questão neste filtro.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </TabelaNoDesktop>
-          <CartoesNoCelular>
-            {visiveis.map((q) => (
-              <Cartao key={q.id}>
-                <div className="flex items-center justify-between gap-2">
-                  <Selo tom={q.ativo ? "sucesso" : "neutro"}>{ROTULO_DO_NIVEL[q.nivel]}</Selo>
-                  {ativa(q)}
-                </div>
-                <p className="mt-1 line-clamp-2 text-ui text-fg-secondary">{q.enunciado}</p>
-                <p className="mt-1 text-helper text-fg-muted tabular-nums">Sorteada {sorteadoEmTexto(q.sorteado)}</p>
-                <Button size="sm" variant="secondary" className="mt-2 min-h-11" onClick={() => setRascunho(doCadastro(q))}>
-                  <Pencil size={14} aria-hidden /> Editar
-                </Button>
-              </Cartao>
-            ))}
-          </CartoesNoCelular>
+          <BancoPorNivel
+            itens={visiveis}
+            nome={{ um: "questão", varios: "questões", feminino: true }}
+            minimo={MINIMO_DE_QUESTOES_POR_NIVEL}
+            cabecalho={
+              <>
+                <th scope="col" className="c41-a-esquerda">Enunciado</th>
+                <th scope="col" className="w-20">Certa</th>
+                <th scope="col" className="w-24" title="Quantas rodadas de lógica serviram esta questão">Sorteado</th>
+                <th scope="col" className="w-16">Ativa</th>
+              </>
+            }
+            linha={(q) => (
+              <>
+                <td className="c41-a-esquerda max-w-0 text-fg-secondary" title={detalhe(q)}>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    {temImagem(q) && <ImageIcon size={13} aria-label="com imagem" className="flex-shrink-0 text-fg-muted" />}
+                    <span className="truncate">{q.enunciado}</span>
+                  </span>
+                </td>
+                <td className="tabular-nums">{letraDaAlternativa(q.correta)} de {q.alternativas.length}</td>
+                <td className="tabular-nums">{sorteadoEmTexto(q.sorteado)}</td>
+                <td>{ativa(q)}</td>
+              </>
+            )}
+            onNovo={(nivel) => setRascunho({ ...NOVA, nivel })}
+            onEditar={(q) => setRascunho(doCadastro(q))}
+            onLigar={(q, ligado) => salvarQuestaoAction({ ...doCadastro(q), ativo: ligado })}
+            podeExcluir={podeExcluir}
+            excluir={excluirQuestaoAction}
+            descrever={(q) => (q.enunciado.length > 80 ? `${q.enunciado.slice(0, 80)}…` : q.enunciado)}
+          />
         </CascoDaTabela>
       )}
 

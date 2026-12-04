@@ -49,7 +49,6 @@ import { DialogoDoValor, DialogoAcessoriasCerto } from "./DialogosDoHonorario";
 import { DialogoDeEnvio, DialogoDeLote } from "./DialogosDoAcessorias";
 import {
   AcoesDaLinha,
-  CLASSE_DA_TABELA,
   NomeQueAbre,
   PeDoPainel,
   SecaoDoPainel,
@@ -57,6 +56,7 @@ import {
   SubtituloDoPainel,
   type AcaoPrincipal,
 } from "./PecasDaLista";
+import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 
 // Aba Honorários no padrão da alternativa A (26/11/2026, melhoria-813): tabela
 // `.c41-tabela`, Situação num selo só (o resto na dica e no painel), uma ação
@@ -269,7 +269,7 @@ export function TabelaDeHonorarios({
             )}
           </div>
         ) : (
-          <div className={CLASSE_DA_TABELA}>
+          <TabelaPadrao>
             <table className="w-full min-w-[920px]">
               <thead>
                 <tr>
@@ -282,7 +282,7 @@ export function TabelaDeHonorarios({
                   <th>Honorário</th>
                   <th>Situação</th>
                   <th>No Acessórias</th>
-                  <th>Ações</th>
+                  <CabecalhoDeAcoes />
                 </tr>
               </thead>
               <tbody>
@@ -380,7 +380,7 @@ export function TabelaDeHonorarios({
                 })}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         )}
       </CascoDaTabela>
 

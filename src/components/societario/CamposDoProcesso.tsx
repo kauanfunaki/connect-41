@@ -4,7 +4,8 @@ import { Input } from "@/components/ui/Input";
 import { CampoData } from "@/components/ui/CampoData";
 import { Select } from "@/components/ui/Select";
 import { MAX_TITULO } from "@/lib/societario/dados-do-processo";
-import { PRIORIDADES, PRIORIDADE_LABEL, type Prioridade } from "@/lib/societario/prioridade";
+import { SelectDePrioridade } from "@/components/ui/SelectDePrioridade";
+import { OPCOES_DE_PRIORIDADE_DO_PROCESSO, type Prioridade } from "@/lib/societario/prioridade";
 
 export type ValoresDoProcesso = {
   titulo: string;
@@ -54,13 +55,12 @@ export function CamposDoProcesso({ responsaveis, valores, prefixo }: Props) {
           </Select>
         </CampoForm>
         <CampoForm label="Prioridade" htmlFor={`${prefixo}-prioridade`}>
-          <Select id={`${prefixo}-prioridade`} name="priority" defaultValue={valores.prioridade}>
-            {PRIORIDADES.map((p) => (
-              <option key={p} value={p}>
-                {PRIORIDADE_LABEL[p]}
-              </option>
-            ))}
-          </Select>
+          <SelectDePrioridade
+            id={`${prefixo}-prioridade`}
+            name="priority"
+            defaultValue={valores.prioridade}
+            opcoes={OPCOES_DE_PRIORIDADE_DO_PROCESSO}
+          />
         </CampoForm>
       </FieldGrid>
 

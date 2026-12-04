@@ -17,11 +17,16 @@ describe("passos do fluxo", () => {
   it("visão geral primeiro; depois etapas e decisões, na ordem da lista, sem Início e Fim", () => {
     const p = passosDoFluxo(etapas);
     expect(p.etapas.map((e) => e.id)).toEqual(["e1", "d1", "e2"]);
-    expect(p.rotulos).toEqual(["Visão geral", "Etapa 1 de 3", "Decisão 2 de 3", "Etapa 3 de 3"]);
+    expect(p.passos).toEqual([
+      { rotulo: "Visão geral" },
+      { rotulo: "Etapa 1 de 3", nome: "Conferir documentos" },
+      { rotulo: "Decisão 2 de 3", nome: "Está completo?" },
+      { rotulo: "Etapa 3 de 3", nome: "Lançar" },
+    ]);
   });
 
   it("fluxo só com começo e fim: só a visão geral", () => {
-    expect(passosDoFluxo([etapas[0], etapas[4]]).rotulos).toEqual(["Visão geral"]);
+    expect(passosDoFluxo([etapas[0], etapas[4]]).passos).toEqual([{ rotulo: "Visão geral" }]);
   });
 });
 

@@ -11,6 +11,7 @@ import { ROTULO_DO_NIVEL, ROTULO_DO_TESTE, TEMPO_DA_DIGITACAO_S } from "@/lib/ac
 import type { TelemetriaDaDigitacao } from "@/lib/academia/digitacao";
 import type { ResultadoDoEnvio, RodadaServida } from "@/lib/academia/tipos";
 import { RodapeDaRodada, type AcoesDaRodada } from "./RodapeDaRodada";
+import { LARGURA_DA_RODADA } from "./descricoes";
 
 type Rodada = Extract<RodadaServida, { teste: "digitacao" | "numeros" }>;
 
@@ -170,7 +171,7 @@ export function RodadaDeDigitacao({ rodada, onFim, acoes }: { rodada: Rodada; on
 
   const progresso = Math.round((digitado.length / texto.length) * 100);
   return (
-    <section aria-label={`${ROTULO_DO_TESTE[rodada.teste]}, nível ${ROTULO_DO_NIVEL[rodada.nivel]}`} className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <section aria-label={`${ROTULO_DO_TESTE[rodada.teste]}, nível ${ROTULO_DO_NIVEL[rodada.nivel]}`} className={`${LARGURA_DA_RODADA} flex flex-col gap-4`}>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span
