@@ -56,12 +56,12 @@ export function NovoEstagioNoQuadro({ estagios, salvar }: Props) {
 
   if (!aberto) {
     return (
-      <div className="w-[220px] flex-shrink-0 self-start">
+      <div className="w-55 flex-shrink-0 self-start">
         <Button
           type="button"
           variant="ghost"
           onClick={() => setAberto(true)}
-          className="w-full justify-start h-11 rounded-lg border-[1.5px] border-dashed border-brand/35 bg-brand-subtle text-brand hover:bg-brand-subtle hover:border-brand"
+          className="w-full justify-start h-11 rounded-lg border-2 border-dashed border-brand/35 bg-brand-subtle text-brand hover:bg-brand-subtle hover:border-brand"
         >
           <Plus size={14} aria-hidden /> Adicionar estágio
         </Button>
@@ -70,7 +70,7 @@ export function NovoEstagioNoQuadro({ estagios, salvar }: Props) {
   }
 
   return (
-    <div className="w-[220px] flex-shrink-0 self-start rounded-lg border border-border bg-canvas p-2.5 space-y-2">
+    <div className="w-55 flex-shrink-0 self-start rounded-lg border border-border bg-canvas p-2.5 space-y-2">
       <Input
         id={id}
         compact
