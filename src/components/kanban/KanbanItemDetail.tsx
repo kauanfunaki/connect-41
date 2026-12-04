@@ -11,6 +11,7 @@ import { ChecklistSection } from "@/components/kanban/ChecklistSection";
 import { LinkedItemsSection } from "@/components/kanban/LinkedItemsSection";
 import { DetailSection } from "@/components/kanban/DetailSection";
 import { TaskFieldsPanel } from "@/components/kanban/TaskFieldsPanel";
+import { prioridadeNoCampo } from "@/lib/kanban/camposDaTarefa";
 import { CompletionBanner } from "@/components/kanban/CompletionBanner";
 import { BarraDaTarefa } from "@/components/kanban/BarraDaTarefa";
 import { Button } from "@/components/ui/Button";
@@ -355,6 +356,18 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
     }));
 
   const title = item.title ?? entity?.name ?? "(removido)";
+  // A faixa de Campos fechada diz o principal na linha (04/12/2026, MEL-1049).
+  // O cartão de processo segue o prazo combinado do processo, como a faixa aberta.
+  const prazoDosCampos = processo ? processo.dueAt : item.dueDate;
+  const nomesDosResponsaveis = sectorUsers.filter((u) => item.assignees.some((a) => a.userId === u.id)).map((u) => u.name);
+  const resumoDosCampos = [
+    currentStage?.name,
+    prazoDosCampos ? `até ${formatCalendarDate(prazoDosCampos)}` : null,
+    nomesDosResponsaveis.length > 2 ? `${nomesDosResponsaveis.slice(0, 2).join(", ")} +${nomesDosResponsaveis.length - 2}` : nomesDosResponsaveis.join(", ") || null,
+    item.priority > 0 ? `prioridade ${prioridadeNoCampo(item.priority).toLowerCase()}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   // Sem breadcrumb = dentro do modal (KanbanItemModal já reserva uma altura
   // fixa pro painel) — nesse caso o cabeçalho fica fixo e só o corpo (grid de
   // duas colunas) ocupa o espaço restante, permitindo que cada coluna role de
@@ -485,6 +498,56 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
           )}
         </div>
 
+        {/* A seção Campos como cabeçalho da tarefa (04/12/2026, MEL-1049,
+            alternativa A): uma faixa azul-clara logo abaixo do título, com os
+            campos lado a lado e centralizados. Continua recolhível e, fechada,
+            diz situação, prazo, responsáveis e prioridade na linha. A `key`
+            zera a escolha ao trocar de tarefa no mesmo modal. */}
+        <div key={itemId} className={isModal ? "mb-4 flex-shrink-0" : "mb-4"}>
+          <DetailSection
+            itemId={itemId}
+            secao="campos"
+            title="Campos"
+            temConteudo
+            variante="cabecalho"
+            summary={resumoDosCampos}
+          >
+            <TaskFieldsPanel
+              desenho="faixa"
+              canAct={canAct}
+              itemId={itemId}
+              stages={pipeline.stages.map((s) => ({ id: s.id, name: s.name, type: s.type }))}
+              currentStageId={item.stageId}
+              moveAction={moverItem}
+              dueDate={item.dueDate ? item.dueDate.toISOString() : null}
+              startDate={item.startDate ? item.startDate.toISOString() : null}
+              recurring={item.recurring}
+              recurrenceFrequency={item.recurrenceFrequency}
+              priority={item.priority}
+              datesAction={datesAction}
+              estimateMinutes={item.estimateMinutes}
+              estimateAction={estimateAction}
+              activeTimer={item.activeTimerUserId && item.activeTimerStartedAt ? {
+                userId: item.activeTimerUserId,
+                userName: activeTimerUser?.name ?? "Alguém",
+                startedAt: item.activeTimerStartedAt.toISOString(),
+              } : null}
+              currentUserId={ctx.userId}
+              startTimerAction={startTimerAction}
+              stopTimerAction={stopTimerAction}
+              allTags={sectorTags}
+              selectedTagIds={item.tags.map((t) => t.tagId)}
+              tagToggleAction={tagToggleAction}
+              allUsers={sectorUsers}
+              selectedUserIds={item.assignees.map((a) => a.userId)}
+              assigneeToggleAction={assigneeToggleAction}
+              selectedWatcherIds={item.watchers.map((w) => w.userId)}
+              watcherToggleAction={watcherToggleAction}
+              doProcesso={processo ? { href: hrefDoProcesso, prazo: processo.dueAt ? processo.dueAt.toISOString() : null } : null}
+            />
+          </DetailSection>
+        </div>
+
         <CompletionBanner
           isCompleted={isCompleted}
           completedByLabel={
@@ -509,46 +572,6 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
                 com o "+ Adicionar" na linha; o navegador lembra, por tarefa. A
                 `key` zera a escolha ao trocar de tarefa no mesmo modal. */}
             <div key={itemId} className="flex flex-col gap-2">
-              <DetailSection
-                itemId={itemId}
-                secao="campos"
-                title="Campos"
-                temConteudo
-                summary={[currentStage?.name, item.dueDate ? `prazo ${formatCalendarDate(item.dueDate)}` : null].filter(Boolean).join(" · ")}
-              >
-                <TaskFieldsPanel
-                  canAct={canAct}
-                  itemId={itemId}
-                  stages={pipeline.stages.map((s) => ({ id: s.id, name: s.name, type: s.type }))}
-                  currentStageId={item.stageId}
-                  moveAction={moverItem}
-                  dueDate={item.dueDate ? item.dueDate.toISOString() : null}
-                  startDate={item.startDate ? item.startDate.toISOString() : null}
-                  recurring={item.recurring}
-                  recurrenceFrequency={item.recurrenceFrequency}
-                  priority={item.priority}
-                  datesAction={datesAction}
-                  estimateMinutes={item.estimateMinutes}
-                  estimateAction={estimateAction}
-                  activeTimer={item.activeTimerUserId && item.activeTimerStartedAt ? {
-                    userId: item.activeTimerUserId,
-                    userName: activeTimerUser?.name ?? "Alguém",
-                    startedAt: item.activeTimerStartedAt.toISOString(),
-                  } : null}
-                  currentUserId={ctx.userId}
-                  startTimerAction={startTimerAction}
-                  stopTimerAction={stopTimerAction}
-                  allTags={sectorTags}
-                  selectedTagIds={item.tags.map((t) => t.tagId)}
-                  tagToggleAction={tagToggleAction}
-                  allUsers={sectorUsers}
-                  selectedUserIds={item.assignees.map((a) => a.userId)}
-                  assigneeToggleAction={assigneeToggleAction}
-                  selectedWatcherIds={item.watchers.map((w) => w.userId)}
-                  watcherToggleAction={watcherToggleAction}
-                  doProcesso={processo ? { href: hrefDoProcesso, prazo: processo.dueAt ? processo.dueAt.toISOString() : null } : null}
-                />
-              </DetailSection>
 
               {(item.description || canAct) && (
                 <DetailSection itemId={itemId} secao="descricao" title="Descrição" temConteudo={!!item.description} podeAdicionar={canAct}>
