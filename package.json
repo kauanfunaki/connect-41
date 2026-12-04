@@ -29,7 +29,7 @@
     "test:github:ui": "node scripts/test-github-ui.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.112.3",
+    "@anthropic-ai/sdk": "^1.16.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@prisma/adapter-mariadb": "^7.10.1",
     "@prisma/client": "^7.10.1",
