@@ -1,11 +1,13 @@
 import type { BaseLocal } from "./servidor";
 import { somar, type Obrigacao } from "./dominio";
 import { FINALIDADE_LABEL } from "@/lib/fiscal/finalidade";
+import { regraEmVigor } from "./telasDoSped";
 export function relatorioLocal(base: BaseLocal, aba: string, obrigacao: Obrigacao): { nome: string; colunas: string[]; linhas: (string | null)[][] }[] {
   const a = obrigacao === "icms_ipi" ? base.icms : base.contribuicoes;
   const apoio = { nome: "Documentos de apoio", colunas: ["Identificação", "Empresa", "Pessoa", "CPF ou CNPJ", "Competência", "Categoria", "Bruto", "Líquido", "Crédito", "Decisão"], linhas: base.apoios.map(p => [p.identidade, p.companyId, p.nome, p.documento, p.competencia, p.categoria, p.bruto, p.liquido, p.credito, p.decisao]) };
   if (aba === "classificacao") return [
     { nome: "Produtos", colunas: ["Fornecedor", "Código", "Descrição", "NCM", "CFOP", "Destinação", "Valor", "ICMS", "Decidido"], linhas: base.produtos.map(p => [p.fornecedor, p.codigo, p.descricao, p.ncm, p.cfop, p.tipoItem, p.valor, p.icms, p.decidido ? "Sim" : "Não"]) },
+    { nome: "A regra em vigor", colunas: ["CFOP", "Destinação", "Itens", "Ocorrências", "Valor", "ICMS"], linhas: regraEmVigor(base.produtos).map(r => [r.cfop, r.tipoItem, String(r.itens), String(r.ocorrencias), r.valor, r.icms]) },
     { nome: "Decisões", colunas: ["Tipo", "Chave", "Autor", "Data", "Dados"], linhas: base.decisoes.map(d => [d.tipo, d.chave, d.autor, d.em, JSON.stringify(d.dados)]) },
     apoio,
   ];
