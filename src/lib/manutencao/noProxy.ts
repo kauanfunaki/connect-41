@@ -15,6 +15,8 @@
 // Colocar ou tirar uma tela da manutenção leva até `VALIDADE_MS` para valer no
 // proxy — a configuração avisa.
 
+import { lerModo } from "@/lib/manutencao/regras";
+
 export const ROTA_DAS_TELAS_EM_MANUTENCAO = "/api/manutencao/telas";
 
 /**
@@ -41,6 +43,23 @@ export const ESPERA_MS = 1_500;
 const NOVA_TENTATIVA_MS = 5_000;
 
 const NENHUMA: ReadonlyMap<string, string> = new Map();
+
+/**
+ * As telas que o proxy bloqueia (código → id da manutenção), da resposta da
+ * rota. A tela em teste (04/12/2026, FUN-1038) abre para todos e fica de fora;
+ * sem o modo (a rota de antes desta mudança), é bloqueio, como era. Item
+ * malformado é ignorado.
+ */
+export function telasQueBloqueiam(telas: unknown): Map<string, string> {
+  const porCodigo = new Map<string, string>();
+  if (!Array.isArray(telas)) return porCodigo;
+  for (const t of telas as { codigo?: unknown; id?: unknown; modo?: unknown }[]) {
+    if (typeof t?.codigo !== "string" || typeof t.id !== "string") continue;
+    if (lerModo(t.modo) === "teste") continue;
+    porCodigo.set(t.codigo, t.id);
+  }
+  return porCodigo;
+}
 
 type Guardada = {
   /** Código da tela → id da manutenção (o "Abrir para testar" guarda o id). */

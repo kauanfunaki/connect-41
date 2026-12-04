@@ -42,7 +42,9 @@ import { setoresDaFila } from "@/lib/solicitacoes/acesso";
 import { podeAssistir } from "@/lib/robo/assistenciaServidor";
 import { ChamadaDoRobo } from "@/components/robo/ChamadaDoRobo";
 import { ProvedorDaManutencao } from "@/components/shell/TelasEmManutencao";
+import { FaixaDaTelaEmTeste } from "@/components/shell/FaixaDaTelaEmTeste";
 import { lerTelasEmManutencao } from "@/lib/manutencao/leitura";
+import { modoQueVale } from "@/lib/manutencao/regras";
 
 export default async function AppLayout({
   children,
@@ -271,10 +273,14 @@ export default async function AppLayout({
   // abrir agora — fixada de módulo desligado depois continua guardada, só não
   // aparece (ver `telasFixadasVisiveis`).
   const telasFixadas = telasFixadasVisiveis(codigosFixados, telasNavegaveis);
-  // Só as telas ligadas: desligada, a tela já não aparece nem abre.
+  // Só as telas ligadas: desligada, a tela já não aparece nem abre. Em teste
+  // (04/12/2026, FUN-1038), só enquanto vale: passado o "Em teste até", a
+  // faixa e o frasco saem sozinhos.
+  const agora = new Date();
   const telasEmManutencao = manutencao.telas.flatMap((t) => {
     const modulo = moduleStates.find((m) => m.code === t.moduleCode && m.enabled);
-    return modulo ? [{ code: modulo.code, setor: modulo.sectorCode }] : [];
+    const modo = modoQueVale(t, agora);
+    return modulo && modo ? [{ code: modulo.code, setor: modulo.sectorCode, modo, nome: modulo.label, motivo: modo === "teste" ? t.motivo : null }] : [];
   });
 
   return (
@@ -333,6 +339,8 @@ export default async function AppLayout({
         {chamadaDoRobo && <ChamadaDoRobo />}
         <AvisoDeVersaoNova />
         <DicaFlutuante />
+        {/* A faixa da tela em teste (04/12/2026, FUN-1038), no alto do conteúdo. */}
+        <FaixaDaTelaEmTeste />
         {children}
         {modal}
         <ChatDeIA agentes={agentesDoChatDeIA} nome={me?.name ?? ""} />

@@ -20,8 +20,11 @@
 /**
  * "commit" (03/12/2026, funcionalidade-1015): o item de outro sistema só com
  * commit — o commit está na branch principal do repositório do sistema.
+ * "repositorio" e "sistema" (04/12/2026, bug-1042): o item só com commit cujo
+ * sistema não tem repositório no Orquestrador, ou que não tem sistema. Não há
+ * onde conferir: a linha pede o que falta, e nada é conferido no Connect.
  */
-export type ChaveDaConferencia = "pr" | "commit" | "no-ar" | `migration:${string}`;
+export type ChaveDaConferencia = "pr" | "commit" | "repositorio" | "sistema" | "no-ar" | `migration:${string}`;
 /**
  * `naoLido`: o GitHub não respondeu, e a linha não foi conferida agora — a marca
  * de uma conferência anterior continua valendo (03/12/2026, bug-1014).
@@ -88,16 +91,51 @@ export type ItemParaConferir = {
    * (03/12/2026, funcionalidade-1015); null sem sistema ou sem repositório.
    */
   repositorioDoSistema?: string | null;
+  /**
+   * O sistema do item (04/12/2026, bug-1042): o modo e o nome no Orquestrador
+   * (null no "Novo sistema"). Sem isto, o item é tratado como sem sistema.
+   */
+  sistemaDoItem?: { modo: "NONE" | "EXISTING" | "NEW"; nome: string | null } | null;
 };
 
+/** O nome do sistema do Connect no Orquestrador, para o sistema que ainda não tem o repositório informado. */
+export const NOME_DO_SISTEMA_CONNECT = "Connect";
+
 /**
- * O item só com commit é de outro sistema quando o sistema dele tem um
- * repositório, e não é o do Connect. Sem repositório no sistema, vale o
- * Connect, como antes.
+ * Onde se confere o item só com commit (04/12/2026, bug-1042):
+ * - "connect": o sistema tem o repositório do Connect, ou é o próprio Connect
+ *   (pelo nome) sem repositório informado — migration e "no ar", como sempre;
+ * - "outro": o sistema tem outro repositório — o commit, na branch principal dele;
+ * - "sem-repositorio": o sistema (ou o "Novo sistema") não tem repositório;
+ * - "sem-sistema": o item não tem sistema.
+ * Antes, sem repositório no sistema ou sem sistema, valia o Connect, e o item de
+ * outro sistema era conferido contra o repositório errado.
+ * null quando o item tem PR (vale o repositório do PR) ou não tem commit.
  */
-export function commitDeOutroSistema(item: ItemParaConferir, repositorio: string): boolean {
+export type OndeConferirOCommit = "connect" | "outro" | "sem-repositorio" | "sem-sistema";
+export function ondeConferirOCommit(item: ItemParaConferir, repositorio: string): OndeConferirOCommit | null {
+  if (lerPr(item.prUrl) || !item.commitSha) return null;
   const doSistema = item.repositorioDoSistema?.trim();
-  return !lerPr(item.prUrl) && !!item.commitSha && !!doSistema && doSistema.toLowerCase() !== repositorio.toLowerCase();
+  if (doSistema) return doSistema.toLowerCase() === repositorio.toLowerCase() ? "connect" : "outro";
+  const sistema = item.sistemaDoItem;
+  if (!sistema || sistema.modo === "NONE") return "sem-sistema";
+  return sistema.modo === "EXISTING" && sistema.nome?.trim().toLowerCase() === NOME_DO_SISTEMA_CONNECT.toLowerCase() ? "connect" : "sem-repositorio";
+}
+
+/** O item só com commit é de outro sistema quando o sistema dele tem um repositório, e não é o do Connect. */
+export function commitDeOutroSistema(item: ItemParaConferir, repositorio: string): boolean {
+  return ondeConferirOCommit(item, repositorio) === "outro";
+}
+
+/**
+ * O que a linha "repositorio" ou "sistema" pede (bug-1042): é o detalhe dela
+ * na conferência e o texto da tela, mesmo antes de alguém conferir.
+ */
+export function pedidoDaConferencia(chave: "repositorio" | "sistema", nomeDoSistema?: string | null): string {
+  if (chave === "sistema") return "Escolha o sistema do item: sem ele, o Connect não sabe em que repositório conferir o commit.";
+  return nomeDoSistema
+    ? `Informe o repositório do ${nomeDoSistema} no Orquestrador: sem ele, o Connect não confere o commit.`
+    : "Cadastre o sistema no Orquestrador, com o repositório, e escolha-o no item: sem ele, o Connect não confere o commit.";
 }
 
 /** O PR numa chave curta, sem diferença de caixa: "dono/repo#123". */
@@ -162,11 +200,13 @@ export function conferenciasDoItem(
   item: ItemParaConferir, repositorio: string, jaMarcadas: readonly string[] = [], ultima: Pick<UltimaConferencia, "pr" | "migrations"> | null = null,
 ): ChaveDaConferencia[] {
   const pr = lerPr(item.prUrl);
-  const deOutro = commitDeOutroSistema(item, repositorio);
-  const doConnect = pr ? ehDoConnect(pr, repositorio) : !!item.commitSha && !deOutro;
+  const onde = ondeConferirOCommit(item, repositorio);
+  const doConnect = pr ? ehDoConnect(pr, repositorio) : onde === "connect";
   const chaves: ChaveDaConferencia[] = [];
   if (pr) chaves.push("pr");
-  if (deOutro) chaves.push("commit");
+  if (onde === "outro") chaves.push("commit");
+  if (onde === "sem-repositorio") chaves.push("repositorio");
+  if (onde === "sem-sistema") chaves.push("sistema");
   if (doConnect) {
     const anteriores = jaMarcadas.filter(c => c.startsWith("migration:")).map(c => c.slice("migration:".length));
     const nomes = migrationsLidasDoPr(item, ultima) ?? [...migrationsCitadas(item.acceptanceCriteria, item.description), ...anteriores];
@@ -195,6 +235,8 @@ export function avisosDaConferencia(item: ItemParaConferir, repositorio: string,
 /** O texto da linha na tela. */
 export function rotuloDaConferencia(chave: ChaveDaConferencia, repositorioDoSistema?: string | null): string {
   if (chave === "commit") return repositorioDoSistema ? `Commit na branch principal de ${repositorioDoSistema}` : "Commit na branch principal do repositório do sistema";
+  if (chave === "repositorio") return "Repositório do sistema no Orquestrador";
+  if (chave === "sistema") return "Sistema do item";
   if (chave === "pr") return "PR mergeado";
   if (chave === "no-ar") return "No ar: o merge está no deploy de produção";
   return `Migration ${chave.slice("migration:".length)} aplicada no banco`;

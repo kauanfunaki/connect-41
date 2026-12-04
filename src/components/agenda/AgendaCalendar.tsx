@@ -83,7 +83,6 @@ type Props = {
   fontes: FontesDaTela;
   salvarFontes: (ocultas: string[]) => Promise<ActionState>;
   restaurarFontes: () => Promise<ActionState>;
-  lembrarVisao: (visao: string) => Promise<ActionState>;
   /** Horário da grade de dia/semana — o da pessoa ou o do escritório. */
   expediente: Expediente;
   /**
@@ -149,7 +148,6 @@ export function AgendaCalendar({
   fontes,
   salvarFontes,
   restaurarFontes,
-  lembrarVisao,
   expediente,
   horarioDaGrade,
   setorInicial = null,
@@ -364,11 +362,8 @@ export function AgendaCalendar({
               <SegmentedControl
                 label="Visão da agenda"
                 active={view}
-                onNavigate={(v) => {
-                  // A última visão escolhida é a da próxima vez (10/11/2026).
-                  // Sem esperar: a navegação do link segue sozinha.
-                  void lembrarVisao(v);
-                }}
+                // A última visão escolhida é a da próxima vez (10/11/2026): desde
+                // 04/12/2026 (BUG-1035) quem grava é a página, ao abrir pelo link.
                 items={AGENDA_VIEWS.map((v) => ({
                   key: v,
                   label: VIEW_LABEL[v],

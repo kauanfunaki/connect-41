@@ -1,0 +1,139 @@
+name: Telas com login (Playwright)
+
+# As telas principais com login, em 375, 768, 1366 e 1920 px (04/12/2026,
+# Controle interno MEL-1044). Workflow à parte do "CI Connect": sobe um MySQL
+# descartável, cria o schema, roda o seed de dois escritórios fictícios
+# (scripts/e2e/seed.ts), liga o standalone e roda o Playwright.
+#
+# - Diferença de imagem em relação à referência (e2e/telas/__telas__/linux/)
+#   falha o teste; vazamento na horizontal e axe só registram nesta etapa.
+# - Tela ou largura sem referência ganha a imagem nova, que vai no artefato
+#   "verificacao-telas" (pasta __telas__/linux) para entrar no git.
+# - O relógio do servidor e do navegador fica parado em 01/12/2026, para as
+#   datas relativas ("hoje", "há 3 dias") não mudarem a imagem todo dia.
+# Regras: docs/VERIFICACAO-VISUAL.md.
+
+on:
+  pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      atualizar_referencias:
+        description: "Regerar todas as imagens de referência (vão para o artefato)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: connect-telas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  telas:
+    # Fixo, não ubuntu-latest: o Playwright 1.56 não roda no 26.04, e as imagens de
+    # referência só valem na mesma versão do sistema (fonte e sombra mudam).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci
+          MYSQL_DATABASE: connect41_verificacao
+          MYSQL_USER: ci
+          MYSQL_PASSWORD: ci
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      # Valores descartáveis, como no ci.yml. O banco é o MySQL do serviço acima.
+      DATABASE_URL: mysql://ci:ci@127.0.0.1:3307/connect41_verificacao?allowPublicKeyRetrieval=true
+      JWT_ACCESS_SECRET: connect-ci-access-secret-not-for-production
+      JWT_REFRESH_SECRET: connect-ci-refresh-secret-not-for-production
+      SECRETS_ENCRYPTION_KEY: connect-ci-encryption-key-not-for-production
+      CRON_SERVICE_TOKEN: connect-ci-cron-token-not-for-production
+      APP_PUBLIC_URL: http://localhost:3100
+      SPED_API_URL: ""
+      SPED_API_TOKEN: ""
+      NEXT_TELEMETRY_DISABLED: "1"
+      NODE_OPTIONS: --max-old-space-size=8192
+      BASE_URL: http://localhost:3100
+      TZ: America/Sao_Paulo
+      # O "hoje" do seed, do servidor e do navegador.
+      DATA_FIXA: "2026-12-01 12:00:00"
+      E2E_DATA_FIXA: "2026-12-01T12:00:00-03:00"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e/package-lock.json
+          package-manager-cache: false
+      - name: Senha de teste das contas do seed
+        # Gerada a cada execução: nenhuma senha escrita no repositório.
+        run: echo "E2E_SENHA=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - run: npm ci
+      - name: Build standalone
+        # Sem DATABASE_URL: o prisma generate do build carrega o prisma.config, cuja
+        # guarda só aceita o banco "connect41". O build não usa o banco.
+        run: env -u DATABASE_URL npm run build
+      - name: Ferramentas da verificação
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends faketime
+          faketime -f "@${DATA_FIXA}" node -e "console.log('relógio parado em', new Date().toString())"
+      - name: Schema do banco
+        # Pelo schema, como o scripts/local/recriar-banco.mjs; nunca db push.
+        # Sem DATABASE_URL: a guarda do prisma.config só aceita o banco "connect41".
+        run: |
+          env -u DATABASE_URL npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > "$RUNNER_TEMP/schema.sql"
+          mysql -h 127.0.0.1 -P 3307 -uci -pci connect41_verificacao < "$RUNNER_TEMP/schema.sql"
+      - name: Seed (dois escritórios fictícios)
+        run: faketime -f "@${DATA_FIXA}" e2e/node_modules/.bin/tsx scripts/e2e/seed.ts
+      - name: Subir o Connect
+        run: |
+          cd .next/standalone
+          PORT=3100 HOSTNAME=127.0.0.1 NODE_ENV=production nohup faketime -f "@${DATA_FIXA}" node server.js > "$RUNNER_TEMP/servidor.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null http://localhost:3100/login; then echo "no ar"; exit 0; fi
+            sleep 1
+          done
+          echo "O Connect não subiu:"; tail -50 "$RUNNER_TEMP/servidor.log"; exit 1
+      - name: Playwright
+        working-directory: e2e
+        run: |
+          if [ "${{ inputs.atualizar_referencias }}" = "true" ]; then
+            npx playwright test -c playwright.telas.config.ts --update-snapshots=all
+          else
+            npx playwright test -c playwright.telas.config.ts
+          fi
+      - name: Resumo
+        if: ${{ !cancelled() }}
+        working-directory: e2e
+        run: node resumoDasTelas.mjs
+      - name: Log do servidor
+        if: ${{ failure() }}
+        run: tail -100 "$RUNNER_TEMP/servidor.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: verificacao-telas
+          path: |
+            e2e/resultados/
+            e2e/telas/__telas__/linux/
+          retention-days: 14

@@ -60,7 +60,9 @@ describe("recusas que o porte trata diferente do original", () => {
   it("codificação desconhecida: o original deixa escapar LookupError; aqui é NotaInvalida com a mesma frase", () => {
     const r = registros("xml.parse_nota_xml").find((x) => x.error?.tipo === "LookupError");
     expect(r).toBeDefined();
-    expect(() => lerNotaXml(arquivo(r!.args[0]))).toThrow(new NotaInvalida(r!.error!.mensagem));
+    // A classe e a frase; o tipoPython não entra (o vitest 4 compara os campos do erro).
+    expect(() => lerNotaXml(arquivo(r!.args[0]))).toThrow(NotaInvalida);
+    expect(() => lerNotaXml(arquivo(r!.args[0]))).toThrow(r!.error!.mensagem);
   });
 
   it("DTD em UTF-16 (que escapa da busca nos bytes) é recusado com a frase do DTD", () => {

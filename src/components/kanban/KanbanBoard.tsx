@@ -17,7 +17,7 @@ import { SeloAutomatico } from "./SeloAutomatico";
 
 type Stage = { id: string; name: string; color: string | null; isTerminal?: boolean };
 type Tag = { id: string; name: string; color: string };
-type Assignee = { id: string; name: string };
+type Assignee = { id: string; name: string; photoUrl?: string | null };
 type Item = {
   id: string;
   /** O número: o card abre pelo endereço curto, tarefa-77 (10/11/2026). */
@@ -231,7 +231,7 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
                               iniciais em 11px — eram montadas à mão em 9px. */}
                           {item.assignees.slice(0, 3).map((a) => (
                             <span key={a.id} title={a.name} className="rounded-full ring-2 ring-surface">
-                              <AvatarImage src={null} name={a.name} size={20} fontSize={11} />
+                              <AvatarImage src={a.photoUrl ?? null} name={a.name} size={20} fontSize={11} />
                             </span>
                           ))}
                           {item.assignees.length > 3 && (

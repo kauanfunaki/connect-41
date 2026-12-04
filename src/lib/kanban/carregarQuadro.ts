@@ -24,7 +24,7 @@ import type { ResumoDaConcluida } from "@/lib/kanban/concluidasDoQuadro";
 const INCLUDE_DO_ITEM = {
   stage: { select: { name: true, isTerminal: true } },
   tags: { include: { tag: { select: { id: true, name: true, color: true } } } },
-  assignees: { include: { user: { select: { id: true, name: true } } } },
+  assignees: { include: { user: { select: { id: true, name: true, photoUrl: true } } } },
   // O processo do cartão automático (27/11/2026, funcionalidade-844): o número
   // do selo, o prazo combinado (lido, não copiado) e a cor do tipo para a capa.
   processo: { select: { number: true, dueAt: true, type: { select: { color: true } } } },

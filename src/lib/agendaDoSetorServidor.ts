@@ -63,6 +63,24 @@ export async function agendaDaPessoa(tenantId: string, userId: string): Promise<
   }
 }
 
+/**
+ * Grava a visão em que a Agenda abre da próxima vez (04/12/2026, BUG-1035).
+ * Quem chama é a própria página, depois de responder (`after`) — a regra de
+ * quando gravar é `visaoParaLembrar`. Sem a tabela, não lembra, sem incomodar.
+ */
+export async function gravarVisaoDaPessoa(tenantId: string, userId: string, visao: AgendaView): Promise<void> {
+  if (!tenantId || !userId) return;
+  try {
+    await getPrisma().userAgendaView.upsert({
+      where: { userId_tenantId: { userId, tenantId } },
+      create: { tenantId, userId, visao },
+      update: { visao },
+    });
+  } catch (err) {
+    if (!isPrismaMissingTableError(err)) console.error("[gravarVisaoDaPessoa]", err);
+  }
+}
+
 export type AgendaResolvida = {
   /** Algum setor da pessoa usa reuniões (sem setor: sim). */
   usaReunioes: boolean;

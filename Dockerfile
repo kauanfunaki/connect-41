@@ -1,9 +1,12 @@
 # Connect 41 — imagem de produção (Next.js standalone) para EasyPanel
 # syntax=docker/dockerfile:1
 
-FROM node:22-slim AS base
-# openssl é exigido pelo Prisma (engine) em runtime e build
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+FROM node:26-slim AS base
+# openssl é exigido pelo Prisma (engine) em runtime e build.
+# O upgrade traz as correções de segurança do Debian que a imagem node:22-slim
+# ainda não incorporou (pam, zlib, zstd no Trivy de 04/12/2026, MEL-1032).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+  && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
@@ -38,6 +41,11 @@ ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0
 RUN groupadd --system --gid 1001 nodejs \
   && useradd --system --uid 1001 --gid nodejs nextjs
+# O servidor standalone roda só com o node: o npm, o npx e o corepack que vêm na
+# imagem não são usados em produção e traziam 45 dos alertas do Trivy (MEL-1032).
+# As migrations rodam de fora do container (npx prisma migrate deploy no terminal).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+  /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 # saída standalone: server.js + node_modules mínimos
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public

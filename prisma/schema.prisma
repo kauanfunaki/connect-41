@@ -2156,6 +2156,11 @@ model TenantModuleMaintenance {
   previsao   DateTime?
   /// O nome de quem colocou em manutenção, guardado como texto.
   porNome    String    @db.VarChar(120)
+  /// O que a manutenção faz com a tela (04/12/2026, FUN-1038): "bloqueio" (o
+  /// aviso no lugar dela, como até aqui) ou "teste" (abre para todos, com a
+  /// faixa de tela em teste e o retorno para a Tech). Em teste, `previsao` é o
+  /// "Em teste até": passada, o teste deixa de valer.
+  modo       String    @default("bloqueio") @db.VarChar(10)
   createdAt  DateTime  @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id])

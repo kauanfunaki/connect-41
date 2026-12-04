@@ -19,6 +19,8 @@ export type FeedReply = {
   id: string;
   userId: string;
   userName: string;
+  /** A foto de quem respondeu (04/12/2026, BUG-1047). */
+  userPhotoUrl?: string | null;
   createdAtLabel: string;
   content: string | null;
   edited: boolean;
@@ -35,6 +37,8 @@ export type FeedItem = {
   createdAtLabel: string;
   userId: string;
   userName: string;
+  /** A foto de quem comentou ou mexeu (04/12/2026, BUG-1047). */
+  userPhotoUrl?: string | null;
   content: string | null;
   importante: boolean;
   isComment: boolean;
@@ -429,7 +433,7 @@ function Comment({
     <div className="flex gap-2.5 pb-3">
       {/* O `AvatarImage` compartilhado (07/10/2026), com as iniciais em 11px
           — eram montadas à mão em 8 a 9px, num círculo de 16 a 18px. */}
-      <AvatarImage src={null} name={item.userName} size={24} fontSize={11} />
+      <AvatarImage src={item.userPhotoUrl ?? null} name={item.userName} size={24} fontSize={11} />
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p className="flex flex-wrap items-center gap-1.5 text-helper text-fg font-medium">
@@ -475,7 +479,7 @@ function Comment({
           <div className="mt-2 pl-3 border-l-2 border-border space-y-2">
             {item.replies.map((r) => (
               <div key={r.id} className="flex gap-2">
-                <AvatarImage src={null} name={r.userName} size={20} fontSize={11} />
+                <AvatarImage src={r.userPhotoUrl ?? null} name={r.userName} size={20} fontSize={11} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-fs-1 text-fg font-medium">{r.userName}</p>
