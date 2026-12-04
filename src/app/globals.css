@@ -103,6 +103,13 @@
   --c41-brand:           var(--c41-brand-600);
   --c41-brand-hover:     var(--c41-brand-700);
   --c41-brand-subtle:    rgba(31,94,234,.10);
+  /* Azul como LETRA sobre a tinta da marca (04/12/2026, MEL-1068): as
+     iniciais do avatar. O --c41-brand (brand-600) dava 4,06:1 sobre o
+     brand-subtle em cima do surface-hover (o botão do menu do usuário, no
+     topo de toda tela: o axe do #866 acusou em 21 telas). O brand-700 dá
+     5,2:1 ali e 6,1:1 sobre o branco. No escuro, o brand-200: 6,1:1 sobre o
+     surface-hover com a tinta de 15%. Utilitário: `text-brand-fg`. */
+  --c41-brand-fg:        var(--c41-brand-700);
   --c41-on-brand:        #FFFFFF;
   /* Preenchimento com texto branco em cima (07/10/2026): botão primário,
      contador, dia escolhido do calendário. É o próprio azul 41 (brand-600),
@@ -194,6 +201,7 @@
   --c41-brand:           #8AAEFF;
   --c41-brand-hover:     var(--c41-brand-300);
   --c41-brand-subtle:    rgba(138,174,255,.15);
+  --c41-brand-fg:        var(--c41-brand-200);
   --c41-on-brand:        #FFFFFF;
   --c41-success:         var(--c41-success-dark);
   --c41-success-bg:      rgba(63,204,143,.14);
@@ -254,6 +262,7 @@
     --c41-brand:           #8AAEFF;
     --c41-brand-hover:     var(--c41-brand-300);
     --c41-brand-subtle:    rgba(138,174,255,.15);
+    --c41-brand-fg:        var(--c41-brand-200);
     --c41-on-brand:        #FFFFFF;
     --c41-success:         var(--c41-success-dark);
     --c41-success-bg:      rgba(63,204,143,.14);
@@ -320,6 +329,8 @@
   --color-brand:        var(--c41-brand);
   --color-brand-hover:  var(--c41-brand-hover);
   --color-brand-subtle: var(--c41-brand-subtle);
+  /* Letra azul sobre a tinta da marca: `text-brand-fg` (ver --c41-brand-fg). */
+  --color-brand-fg:     var(--c41-brand-fg);
   /* Fundo com texto branco: `bg-brand-solid text-on-brand`. Texto e ícone
      azuis seguem em `text-brand` (ver --c41-brand-solid). */
   --color-brand-solid:       var(--c41-brand-solid);

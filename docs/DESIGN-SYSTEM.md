@@ -17,6 +17,7 @@ e não redesenha a peça.
 |---|---|---|
 | Texto | `text-micro` … `text-display` (`text-ui`, `text-body`, `text-label`, `text-input`, `text-section`, `text-title`, `text-metric`…) | Use o papel, nunca `text-[13px]` nem `text-sm` solto. Escala da Etapa 1 do plano de correção. |
 | Cor | `--color-fg`, `-fg-secondary`, `-fg-muted`, `-surface`, `-border`, `-success`, `-warning`, `-danger` (com `-bg`, `-fg`, `-solid`) | Cor funcional sempre por token, e nunca como a única informação. |
+| Letra azul sobre a tinta da marca | `--color-brand-fg` (`text-brand-fg`) | As iniciais do avatar sobre o `brand-subtle` (04/12/2026, MEL-1068): brand-700 no claro, brand-200 no escuro, AA também sobre o `surface-hover`. |
 | Cor do setor | `--c41-setor` | Posta pelo `AppShell`; fora de setor e no portal é o azul 41. |
 | Tela em teste | `--color-teste` (`text-teste`, `bg-teste/10`), `--color-teste-bg` | Só para "em teste" (04/12/2026, FUN-1038): a faixa no alto da tela (`Aviso tom="teste"`), o selo (`Selo tom="teste"`) e o frasco do menu. Não é cor de setor nem de situação. |
 | Folhinha | `--c41-folhinha-papel` (`bg-folhinha-papel`), `--c41-folhinha-tinta` (`text-folhinha-tinta`) | Papel branco e número escuro **nos dois temas** (04/12/2026, FUN-1066). Só a folhinha e o símbolo na abertura do dia. |
@@ -51,6 +52,8 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 |---|---|
 | [VERIFICACAO-VISUAL-TELAS.md](./VERIFICACAO-VISUAL-TELAS.md) | O que o CI confere nas telas com login: captura em 375/768/1366/1920 px, vazamento na horizontal e axe, com seed e login de teste (04/12, MEL-1044). |
 | [PLANO-CORRECAO-DESIGN.md](./PLANO-CORRECAO-DESIGN.md) | A base: escala tipográfica, raio, acessibilidade, `PageHeader`, `Button`, `Card`, estados de tela, regras de abas, filtros e tabelas (30/09), polimento do Perímetro, menos texto e contagem na barra (02/12), números curtos em selo com ícone (04/12). |
+| [DESIGN-SYSTEM-CABECALHO.md](./DESIGN-SYSTEM-CABECALHO.md) | Toda tela e ficha abre com o `PageHeader`: linha de meta, `voltar`, `imagem` (foto ou logo da ficha), voltar × trilha; nada de `<h1>` à mão (04/12/2026, MEL-1068). |
+| [DESIGN-SYSTEM-FILTROS-DA-LISTA.md](./DESIGN-SYSTEM-FILTROS-DA-LISTA.md) | Recorte de lista é o `FiltrosDaTela`, com as etiquetas do filtro ligado; o que não é recorte (contexto, navegação, campo) e o que ainda usa o `FilterButton`, com o motivo (04/12/2026, MEL-1068). |
 | [DESIGN-SYSTEM-CAMPOS.md](./DESIGN-SYSTEM-CAMPOS.md) | Tamanho do texto no campo e no rótulo; caixa de busca; largura igual num grupo de escolha ou de campos (04/12/2026). |
 | [DESIGN-SYSTEM-FORMULARIOS.md](./DESIGN-SYSTEM-FORMULARIOS.md) | Rodapé de formulário (`FormFooter`), "Todos os setores", telas de configuração, peças comuns de 02/12. |
 | [DESIGN-SYSTEM-ABAS-E-FILTROS.md](./DESIGN-SYSTEM-ABAS-E-FILTROS.md) | Aba desabilitada com dica; recorte de fila é aba, não segmento na barra; filtro com valor padrão; etiquetas com teto ("+N") e pílula do filtro salvo; o botão "Configurar" (04/12). |
@@ -131,6 +134,8 @@ como texto e falha, com o arquivo e a linha, quando aparece:
 | `cor-fora-do-token` | `text-gray-500`, `bg-blue-600`, `text-white`, `bg-black/40` | o token (`text-on-brand`, `text-fg`…) |
 | `botao-a-mao` | `<button>` fora de `ui/` e `shared/` | `Button`, `IconButton` |
 | `tabela-fora-do-casco` | `<table>` num arquivo sem `CascoDaTabela`, `TabelaPadrao`, `TabelaNoDesktop` ou `.c41-tabela` | o casco da lista |
+| `h1-a-mao` | `<h1>` fora de `ui/` e `shared/` (as páginas públicas fora do casco ficam de fora) — desde 04/12/2026, MEL-1068 | o `PageHeader` ([cabeçalho](./DESIGN-SYSTEM-CABECALHO.md)) |
+| `filtro-a-mao` | `<FilterButton>` fora de `ui/` e `shared/` (o `FilterButtonSection` sozinho não conta) — desde 04/12/2026, MEL-1068 | o `FiltrosDaTela` ([filtros da lista](./DESIGN-SYSTEM-FILTROS-DA-LISTA.md)) |
 
 Não pega: `var(--…)` entre colchetes, fração de grade (`grid-cols-[1fr_auto]`),
 variante (`has-[:checked]:`, `max-[480px]:`) e comentário. Os campos crus
@@ -160,4 +165,7 @@ Levantamento de 04/12 (o que ficou congelado): `texto-fixo` 101 em 17
 arquivos · `medida-fixa` 1.439 em 496 · `cor-fixa` 409 em 48 ·
 `texto-fora-do-papel` 6 em 6 · `cor-fora-do-token` 124 em 36 (todos branco ou preto:
 `text-white` 64, `bg-white` 27, `bg-black` 21…; cor da paleta do Tailwind, como `text-gray-500`: zero) ·
-`botao-a-mao` 231 em 125 · `tabela-fora-do-casco` 111 em 64.
+`botao-a-mao` 231 em 125 · `tabela-fora-do-casco` 111 em 64. As duas regras de
+04/12/2026 (MEL-1068) entraram com `h1-a-mao` 3 em 3 e `filtro-a-mao` 7 em 7;
+Transferências, Chamados e Academia, de outra frente em andamento, ficaram em
+`PERMITIDOS` como temporários, até o PR final da Sessão F.
