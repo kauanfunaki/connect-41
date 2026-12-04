@@ -8,11 +8,15 @@ import type { ActionState } from "@/lib/actionState";
 import {
   TELAS_DO_GERAL,
   alternarPreferenciaDoMenuGeral,
+  definirLugarDaTela,
   ehTelaDoGeral,
   gravarPreferenciasDoMenuGeral,
   lerPreferenciasDoMenuGeral,
   podeConfigurarMenuGeral,
+  type LugarDaTela,
 } from "@/lib/menuGeral";
+import { chamadosNoMenuDoSetor } from "@/lib/module-catalog";
+import { configDoHelpdesk } from "@/lib/chamados/contexto";
 
 // O menu Geral por setor (14/10/2026): esconder e mostrar as telas do grupo
 // "Geral" para quem é do setor. Regras em `src/lib/menuGeral.ts`.
@@ -43,8 +47,10 @@ export async function alternarTelaDoGeral(sectorId: string, tela: string, visive
   let ocultas: string;
   try {
     const atual = await prisma.sectorMenuView.findUnique({ where: chave, select: { hiddenScreens: true } });
-    const estado = alternarPreferenciaDoMenuGeral(lerPreferenciasDoMenuGeral(atual?.hiddenScreens), tela, visivel);
-    ocultas = gravarPreferenciasDoMenuGeral(estado.ocultas, estado.visiveis);
+    const lido = lerPreferenciasDoMenuGeral(atual?.hiddenScreens);
+    const estado = alternarPreferenciaDoMenuGeral(lido, tela, visivel);
+    // Sem perder o lugar das outras telas (04/12/2026, MEL-1062).
+    ocultas = gravarPreferenciasDoMenuGeral(estado.ocultas, estado.visiveis, lido);
     await prisma.sectorMenuView.upsert({
       where: chave,
       create: { tenantId: ctx.tenantId, sectorCode: setor.code, hiddenScreens: ocultas },
@@ -65,6 +71,55 @@ export async function alternarTelaDoGeral(sectorId: string, tela: string, visive
   });
 
   // O layout inteiro: a lateral de todo mundo do setor muda.
+  revalidatePath("/", "layout");
+  return null;
+}
+
+const LUGARES: readonly LugarDaTela[] = ["geral", "setor", "fora"];
+const NOME_DO_LUGAR: Record<LugarDaTela, string> = { geral: "Geral", setor: "No setor", fora: "Fora do menu" };
+
+/**
+ * Onde a tela do Geral aparece para o setor (04/12/2026, MEL-1062): no Geral,
+ * no bloco do setor ou fora do menu. Os Chamados descem por padrão no setor que
+ * os atende (`chamadosNoMenuDoSetor`); escolher o padrão não grava nada a mais.
+ */
+export async function definirLugarDaTelaDoGeral(sectorId: string, tela: string, lugar: string): Promise<ActionState> {
+  const ctx = await getAuthContext();
+  if (!ctx.userId || !ctx.tenantId) return { error: "Não autenticado" };
+  if (!podeConfigurarMenuGeral(ctx)) return { error: SEM_PERMISSAO };
+  if (!ehTelaDoGeral(tela)) return { error: "Tela desconhecida." };
+  if (!(LUGARES as readonly string[]).includes(lugar)) return { error: "Lugar desconhecido." };
+  const onde = lugar as LugarDaTela;
+
+  const setor = await setorDoEscritorio(ctx.tenantId, sectorId);
+  if (!setor) return { error: "Setor não encontrado neste escritório." };
+
+  const prisma = getPrisma();
+  const chave = { tenantId_sectorCode: { tenantId: ctx.tenantId, sectorCode: setor.code } };
+  try {
+    const padraoNoSetor = tela === "chamados" && chamadosNoMenuDoSetor(setor.code, (await configDoHelpdesk(ctx.tenantId)).sectorCodes);
+    const atual = await prisma.sectorMenuView.findUnique({ where: chave, select: { hiddenScreens: true } });
+    const estado = definirLugarDaTela(lerPreferenciasDoMenuGeral(atual?.hiddenScreens), tela, onde, padraoNoSetor);
+    const gravado = gravarPreferenciasDoMenuGeral(estado.ocultas, estado.visiveis, estado);
+    await prisma.sectorMenuView.upsert({
+      where: chave,
+      create: { tenantId: ctx.tenantId, sectorCode: setor.code, hiddenScreens: gravado },
+      update: { hiddenScreens: gravado },
+    });
+  } catch (err) {
+    console.error("[definirLugarDaTelaDoGeral]", err);
+    return { error: ERRO_AO_SALVAR };
+  }
+
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: onde === "fora" ? "sector.menu.hide" : "sector.menu.show",
+    entityType: "Sector",
+    entityId: setor.id,
+    metadata: { setor: setor.label, tela: TELAS_DO_GERAL.find((t) => t.chave === tela)?.rotulo ?? tela, lugar: NOME_DO_LUGAR[onde] },
+  });
+
   revalidatePath("/", "layout");
   return null;
 }

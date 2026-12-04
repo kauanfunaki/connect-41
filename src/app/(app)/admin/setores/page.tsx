@@ -26,11 +26,11 @@ import { OrganizarMenu } from "@/components/admin/OrganizarMenu";
 import { LinhaDoSetor } from "@/components/admin/LinhaDoSetor";
 import { salvarOrdemDoMenu, restaurarOrdemDoMenu } from "./ordem-do-menu-actions";
 import { lerOcultasDoGeral } from "@/lib/menuGeralDb";
-import { TELAS_DO_GERAL, podeConfigurarMenuGeral, telasOcultasDoGeralDoSetor } from "@/lib/menuGeral";
+import { TELAS_DO_GERAL, TELAS_QUE_DESCEM_AO_SETOR, lerPreferenciasDoMenuGeral, lugarDaTela, podeConfigurarMenuGeral, telasNoSetor, telasOcultasDoGeralDoSetor } from "@/lib/menuGeral";
 import { atualizarSetor, criarSetor } from "./actions";
 import { setoresDoFoco } from "@/lib/empresas/foco";
 import { alternarModulo, ligarModuloAoSetor, transferirModulo } from "./modulos-actions";
-import { alternarTelaDoGeral, restaurarMenuGeral } from "./menu-geral-actions";
+import { definirLugarDaTelaDoGeral, restaurarMenuGeral } from "./menu-geral-actions";
 import { AgendaDoSetorForm } from "@/components/agenda/AgendaDoSetorForm";
 import { agendaDosSetores, fontesDoEscritorio } from "@/lib/agendaDoSetorServidor";
 import { agendaDosSetoresNaTela } from "@/lib/agendaDoSetor";
@@ -116,11 +116,18 @@ export default async function SetoresPage({
   const ligados = new Set(modulos.filter((m) => m.enabled).map((m) => m.code));
   // Com os padrões (a Agenda nasce escondida, melhoria-843): a mesma conta do menu.
   const ocultas = new Set(escolhido ? telasOcultasDoGeralDoSetor(escolhido.code, ocultasDoGeral.porSetor, ocultasDoGeral.visiveisPorSetor) : []);
+  // Onde cada tela aparece (04/12/2026, MEL-1062): Geral, o setor ou Fora. Os
+  // Chamados descem por padrão no setor que os atende — a regra de antes, agora à vista.
+  const preferenciasDoSetor = (escolhido && ocultasDoGeral.preferenciasPorSetor[escolhido.code]) || lerPreferenciasDoMenuGeral(null);
+  const setoresDosChamados = modulos.find((m) => m.code === "helpdesk")?.sectorCodes ?? [];
+  const desceSozinha = (tela: string) => tela === "chamados" && !!escolhido && chamadosNoMenuDoSetor(escolhido.code, setoresDosChamados);
   const telasDoGeral: TelaDaConfiguracao[] = TELAS_DO_GERAL.map((t) => ({
     chave: t.chave,
     rotulo: t.rotulo,
     descricao: t.descricao,
     visivel: !ocultas.has(t.chave),
+    lugar: lugarDaTela(t.chave, preferenciasDoSetor, desceSozinha(t.chave)),
+    podeDescer: TELAS_QUE_DESCEM_AO_SETOR.includes(t.chave),
     // Um selo curto, e o porquê na dica (02/12/2026, melhoria-944): era uma frase a mais na linha.
     selo:
       t.modulo && !ligados.has(t.modulo)
@@ -134,11 +141,15 @@ export default async function SetoresPage({
   // layout (`telasDoMenuDoSetor`), sem as do SPED, que ficam num item só, no
   // alto, e sem o Controle interno, que é o Quadros do Geral (09/11/2026).
   const helpdesk = modulos.find((m) => m.code === "helpdesk");
+  // As do Geral que descem para este setor entram no organizador, como no menu (MEL-1062).
+  const descidas = telasNoSetor(preferenciasDoSetor, desceSozinha).filter((t) => !ocultas.has(t));
+  const chamadosDescem = !!helpdesk?.enabled && descidas.includes("chamados");
   const telasDoMenu = escolhido
     ? telasDoMenuDoSetor(modulos, escolhido.code, {
-        chamadosNoSetor: !!helpdesk?.enabled && chamadosNoMenuDoSetor(escolhido.code, helpdesk.sectorCodes),
+        chamadosNoSetor: chamadosDescem,
         solicitacoesLigadas: modulos.some((m) => m.code === "portal_solicitacoes" && m.enabled),
         semMenu: MODULOS_FORA_DO_MENU,
+        geralNoSetor: new Set(descidas.flatMap((t) => TELAS_DO_GERAL.find((d) => d.chave === t)?.modulo ?? [])),
       }).filter((t) => !MODULOS_SPED.has(t.code) && t.code !== MODULO_NO_LUGAR_DOS_QUADROS)
     : [];
   const ordemDoMenu = escolhido && ctx.role === "SUPER_ADMIN" ? await lerOrdemDoMenuDoSetor(ctx.tenantId, escolhido.code) : null;
@@ -151,7 +162,7 @@ export default async function SetoresPage({
     ? itensDoGeralNoOlho({
         ligado: (code) => ligados.has(code),
         quadros: modulos.find((m) => m.code === MODULO_NO_LUGAR_DOS_QUADROS && doSetorLigado(m.code))?.label ?? "Quadro de tarefas",
-        chamadosNoGeral: !!helpdesk?.enabled && !chamadosNoMenuDoSetor(escolhido.code, helpdesk.sectorCodes),
+        chamadosNoGeral: !!helpdesk?.enabled && !chamadosDescem,
         fornecedores: doSetorLigado("bpo_cadastros"),
       })
     : [];
@@ -397,10 +408,12 @@ export default async function SetoresPage({
               key={`geral-${escolhido.code}`}
               setor={escolhido.label}
               telas={telasDoGeral}
-              personalizado={(ocultasDoGeral.porSetor[escolhido.code]?.length ?? 0) + (ocultasDoGeral.visiveisPorSetor[escolhido.code]?.length ?? 0) > 0}
+              personalizado={
+                preferenciasDoSetor.ocultas.length + preferenciasDoSetor.visiveis.length + preferenciasDoSetor.noSetor.length + preferenciasDoSetor.noGeral.length > 0
+              }
               disponivel={ocultasDoGeral.disponivel}
               podeEditar={podeConfigurarMenuGeral(ctx)}
-              alternar={alternarTelaDoGeral.bind(null, escolhido.id)}
+              definirLugar={definirLugarDaTelaDoGeral.bind(null, escolhido.id)}
               restaurar={restaurarMenuGeral.bind(null, escolhido.id)}
             />
 
