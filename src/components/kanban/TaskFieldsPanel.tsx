@@ -201,7 +201,7 @@ export function TaskFieldsPanel({
     <EmFaixa.Provider value={desenho === "faixa"}>
     <div
       className={
-        desenho === "faixa" ? "grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] justify-items-center gap-x-6 gap-y-4" : undefined
+        desenho === "faixa" ? "grid grid-cols-[var(--c41-grade-de-campos)] justify-items-center gap-x-6 gap-y-4" : undefined
       }
     >
       {/* Os campos na ordem do ClickUp (05/11/2026): Situação, Datas, Rastrear
