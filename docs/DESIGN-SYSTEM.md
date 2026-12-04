@@ -53,6 +53,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [CRITERIO-CRIACAO-INLINE-VS-NOVO.md](./CRITERIO-CRIACAO-INLINE-VS-NOVO.md) | Criar e editar em janela ou painel ao lado, não em página `/novo`. |
 | [TELA-EM-VARIOS-SETORES.md](./TELA-EM-VARIOS-SETORES.md) | Uma tela usada por mais de um setor. |
 | [AUDITORIA-UX-UI-2026-10-30.md](./AUDITORIA-UX-UI-2026-10-30.md) | Última auditoria do app inteiro, com o que ficou pendente. |
+| [VERIFICACAO-VISUAL.md](./VERIFICACAO-VISUAL.md) | O que o CI confere nas telas: Lighthouse e axe nas públicas (04/12, MEL-1041). |
 
 Decisões que valem em todo lugar e ainda não têm documento próprio:
 

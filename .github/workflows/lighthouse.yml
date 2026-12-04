@@ -1,0 +1,94 @@
+name: Telas públicas (Lighthouse e axe)
+
+# Acessibilidade e boas práticas das telas que abrem sem login e sem banco
+# (04/12/2026, Controle interno MEL-1041). Workflow à parte do "CI Connect"
+# para não alongar o job "verificar". Nesta primeira etapa nada barra o PR:
+# o Lighthouse só avisa abaixo de 90 e o axe só registra. O resultado fica no
+# resumo do job e no artefato "verificacao-telas-publicas".
+# Regras: docs/VERIFICACAO-VISUAL.md.
+
+on:
+  pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: connect-telas-publicas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  telas-publicas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Os mesmos valores descartáveis do ci.yml. Não há banco: a DATABASE_URL
+      # aponta para uma porta sem nada, e as telas da lista não a usam.
+      DATABASE_URL: mysql://ci:ci@127.0.0.1:3307/connect41
+      JWT_ACCESS_SECRET: connect-ci-access-secret-not-for-production
+      JWT_REFRESH_SECRET: connect-ci-refresh-secret-not-for-production
+      SECRETS_ENCRYPTION_KEY: connect-ci-encryption-key-not-for-production
+      CRON_SERVICE_TOKEN: connect-ci-cron-token-not-for-production
+      APP_PUBLIC_URL: http://localhost:3100
+      SPED_API_URL: ""
+      SPED_API_TOKEN: ""
+      NEXT_TELEMETRY_DISABLED: "1"
+      NODE_OPTIONS: --max-old-space-size=8192
+      BASE_URL: http://localhost:3100
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e/package-lock.json
+          package-manager-cache: false
+      - run: npm ci
+      - name: Build standalone
+        run: npm run build
+      - name: Ferramentas da verificação
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Subir o Connect
+        run: |
+          cd .next/standalone
+          PORT=3100 HOSTNAME=127.0.0.1 NODE_ENV=production nohup node server.js > "$RUNNER_TEMP/servidor.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null http://localhost:3100/login; then echo "no ar"; exit 0; fi
+            sleep 1
+          done
+          echo "O Connect não subiu:"; tail -50 "$RUNNER_TEMP/servidor.log"; exit 1
+      - name: Lighthouse
+        working-directory: e2e
+        run: |
+          export CHROME_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")"
+          npx lhci autorun --config=./lighthouserc.cjs
+      - name: axe
+        if: ${{ !cancelled() }}
+        working-directory: e2e
+        run: npx playwright test -c playwright.publicas.config.ts
+      - name: Resumo
+        if: ${{ !cancelled() }}
+        working-directory: e2e
+        run: node resumo.mjs
+      - name: Log do servidor
+        if: ${{ failure() }}
+        run: tail -100 "$RUNNER_TEMP/servidor.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: verificacao-telas-publicas
+          path: e2e/resultados/
+          retention-days: 14

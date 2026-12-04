@@ -1,0 +1,17 @@
+{
+  "name": "connect-41-verificacao-visual",
+  "private": true,
+  "description": "Ferramentas da verificação de acessibilidade, boas práticas e telas (Lighthouse CI, axe e Playwright). Fora do package.json da raiz para não pesar o npm ci do job verificar.",
+  "scripts": {
+    "lighthouse": "lhci autorun --config=./lighthouserc.cjs",
+    "publicas": "playwright test -c playwright.publicas.config.ts",
+    "telas": "playwright test -c playwright.telas.config.ts",
+    "resumo": "node resumo.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@lhci/cli": "0.16.1",
+    "@playwright/test": "1.56.1",
+    "tsx": "4.23.15"
+  }
+}

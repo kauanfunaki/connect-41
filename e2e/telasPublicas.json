@@ -1,0 +1,10 @@
+[
+  { "caminho": "/login", "nome": "Entrada da equipe" },
+  { "caminho": "/login/esqueci-senha", "nome": "Esqueci a senha" },
+  { "caminho": "/login/redefinir-senha", "nome": "Redefinir senha (link inválido)" },
+  { "caminho": "/portal/login", "nome": "Entrada do portal do cliente" },
+  { "caminho": "/portal/privacidade", "nome": "Privacidade do portal" },
+  { "caminho": "/portal/quero-ser-cliente", "nome": "Quero ser cliente" },
+  { "caminho": "/carreiras", "nome": "Portal de vagas" },
+  { "caminho": "/sobre", "nome": "Sobre o Connect" }
+]
