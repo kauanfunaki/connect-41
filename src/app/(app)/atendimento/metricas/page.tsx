@@ -14,6 +14,7 @@ import { ROTULO_DA_SITUACAO, type Situacao } from "@/lib/atendimento/regras";
 import { getPrisma } from "@/lib/prisma";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { formatInstantDateTime } from "@/lib/format";
+import { AvaliacaoDaEquipe } from "@/components/atendimento/AvaliacaoDaEquipe";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,10 @@ const nota = (n: number | null) => (n === null ? "—" : UMA_CASA.format(n));
  * As métricas e o histórico do Atendimento (12/11/2026): para a triagem (a
  * Controladoria) e para quem foi escolhido para ver todos os atendimentos.
  * Os números são dos atendimentos ABERTOS no período; os tempos são medianas.
+ *
+ * No pé, a Avaliação da equipe (04/12/2026, MEL-1060): a nota de cada atendente
+ * dada ao encerrar, que era a tela Conversas da Controladoria. Ela não segue o
+ * período: são as últimas 1.000 notas, como era lá.
  */
 export default async function MetricasDoAtendimentoPage({ searchParams }: { searchParams: Promise<{ dias?: string }> }) {
   const c = await contextoDaTela();
@@ -191,6 +196,13 @@ export default async function MetricasDoAtendimentoPage({ searchParams }: { sear
             </section>
           </>
         )}
+      </section>
+
+      <section id="avaliacao-da-equipe" aria-labelledby="titulo-avaliacao-da-equipe" className="mt-8 scroll-mt-6">
+        <h2 id="titulo-avaliacao-da-equipe" className="text-card-title font-semibold text-fg mb-3">
+          Avaliação da equipe
+        </h2>
+        <AvaliacaoDaEquipe tenantId={tenantId} role={c.ctx.role} />
       </section>
     </PageContainer>
   );

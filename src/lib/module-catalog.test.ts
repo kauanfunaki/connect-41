@@ -12,6 +12,7 @@ import {
   MODULOS_DO_MENU_GERAL,
   MODULOS_DE_TODA_A_EQUIPE,
   MODULOS_FORA_DO_MENU,
+  MODULOS_SEM_CONFIGURACAO,
   MODULOS_NAS_SOLICITACOES,
   FORA_DO_MENU_COM_SOLICITACOES,
   TELAS_DO_BPO_NAS_SOLICITACOES,
@@ -263,5 +264,17 @@ describe("o menu do Tech e do Societário", () => {
     expect(grupoDoSlug("regularizacao")).toBe("Regularização");
     const regra = ((await nextConfig.redirects?.()) ?? []).find((r) => r.source === "/setor/:code/grupo/licencas");
     expect(regra?.destination).toBe(`/setor/:code/grupo/${slugDoGrupo("Regularização")}`);
+  });
+});
+
+describe("Conversas fora do menu e de Setores e módulos (04/12/2026, MEL-1060)", () => {
+  it("o módulo segue no catálogo, mas sai do menu e da lista de módulos", () => {
+    expect(getModuleDef("controladoria_conversas")).toBeDefined();
+    expect(MODULOS_FORA_DO_MENU.has("controladoria_conversas")).toBe(true);
+    expect(MODULOS_SEM_CONFIGURACAO.has("controladoria_conversas")).toBe(true);
+  });
+
+  it("módulo sem configuração também está fora do menu", () => {
+    for (const code of MODULOS_SEM_CONFIGURACAO) expect(MODULOS_FORA_DO_MENU.has(code), code).toBe(true);
   });
 });
