@@ -1,5 +1,6 @@
 import { Crown } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CabecalhoDaAcademia } from "@/components/academia/CabecalhoDaAcademia";
 import { HallDosCampeoes } from "@/components/academia/HallDosCampeoes";
@@ -23,7 +24,10 @@ export default async function HallDaAcademiaPage() {
         <p className="mb-4 text-helper text-fg-muted">Você escolheu não aparecer no ranking: aqui aparecem só os seus lugares no Hall.</p>
       )}
       {hall.meses.length === 0 ? (
-        <EmptyState icon={<Crown />} title="O Hall ainda está vazio" description="Os campeões aparecem quando o mês fechar." />
+        // O vazio na moldura da lista (04/12/2026, MEL-1073, docs/DESIGN-SYSTEM-VAZIO.md).
+        <Card>
+          <EmptyState icon={<Crown />} title="O Hall ainda está vazio" description="Os campeões aparecem quando o mês fechar." />
+        </Card>
       ) : (
         <HallDosCampeoes meses={hall.meses} parabens={parabens} />
       )}
