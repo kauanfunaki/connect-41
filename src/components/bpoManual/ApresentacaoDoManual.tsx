@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BookOpen } from "lucide-react";
 import { ModoApresentacao } from "@/components/shared/ModoApresentacao";
 import { READING_CLASS } from "@/components/bpoManual/ManualWorkspace";
 import { apresentarManual, paginaNoApoio } from "@/lib/apresentacao";
@@ -17,7 +18,7 @@ type Props = {
 };
 
 /**
- * O manual no Modo Apresentação (03/12/2026, funcionalidade-1016, alternativa
+ * O manual no modo Expandir (03/12/2026, funcionalidade-1016, alternativa
  * A): cada página da pasta é um passo, em modo leitura — também para quem
  * pode editar —, com a letra maior. O endereço acompanha a página
  * (`?pagina=`), e o "sair" volta à página em que a apresentação parou.
@@ -34,12 +35,13 @@ export function ApresentacaoDoManual({ documento, setorRotulo, paginas, paginaIn
   return (
     <ModoApresentacao
       titulo={documento}
+      tipo="Manual"
       subtitulo={setorRotulo}
-      rotulos={paginas.map((_, i) => `Página ${i + 1} de ${paginas.length}`)}
+      icone={<BookOpen />}
+      passos={paginas.map((p, i) => ({ rotulo: `Página ${i + 1} de ${paginas.length}`, nome: p.title }))}
       passo={passo}
       aoMudarDePasso={setPasso}
       voltarHref={paginaNoApoio({ pagina: pagina.id, setor: setorNoEndereco })}
-      nomeDoPasso="página"
     >
       {/* A chave por página devolve a rolagem ao topo a cada passo. */}
       <div key={pagina.id} className="h-full overflow-y-auto scroll-y">

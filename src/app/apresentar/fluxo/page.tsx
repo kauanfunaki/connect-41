@@ -10,7 +10,7 @@ import { lerRepositorio } from "@/lib/fluxos/servidor";
 import { SCRIPT_DO_ESCURO, fluxoNoApoio } from "@/lib/apresentacao";
 import { ApresentacaoDoFluxo } from "@/components/fluxos/ApresentacaoDoFluxo";
 
-export const metadata: Metadata = { title: "Apresentação · Connect" };
+export const metadata: Metadata = { title: "Expandido · Connect" };
 
 // O fluxo no Modo Apresentação (03/12/2026, funcionalidade-1016): fora do
 // grupo (app), sem o menu e o topo do Connect. O acesso é o da aba Fluxos do
