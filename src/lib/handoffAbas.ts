@@ -6,10 +6,13 @@ import { isFullAccess, isFullWrite } from "@/lib/auth/papeis";
 import { SITUACOES_COM_O_SETOR, whereDaSituacao } from "@/lib/handoffs";
 
 // A caixa de entrada de /transferencias (10/11/2026, escolha "B · Caixa de
-// entrada em tabela" do Kauan). Desde 02/12/2026 (melhoria-958, P7 tema B,
-// alternativa B) são só duas abas, "Em aberto" e "Finalizadas", e os recortes
-// que eram abas — "Para o meu setor", "A distribuir", "Comigo" e "Enviadas" —
-// viraram um seletor na barra da tabela, com a contagem de cada um.
+// entrada em tabela" do Kauan). Os recortes — "Para o meu setor", "A
+// distribuir", "Comigo" e "Enviadas" — e "Finalizadas" são abas, com a
+// contagem no ícone, como as situações dos Chamados (04/12/2026, Ajustes
+// Gerais 2, ponto 12, alternativa A). Entre 02/12 e 04/12 (melhoria-958) foram
+// um seletor na barra da tabela, abaixo de duas abas ("Em aberto" e
+// "Finalizadas"); o Kauan achou confuso o recorte ao lado da busca e dos
+// filtros, e eles voltaram a ser abas.
 //
 // Cada recorte é um filtro do banco, sempre somado ao `scopedHandoffWhere` de
 // quem olha — o recorte corta o que a pessoa já podia ver, nunca alarga. As
@@ -17,15 +20,10 @@ import { SITUACOES_COM_O_SETOR, whereDaSituacao } from "@/lib/handoffs";
 // cada filtro e a Home contar exatamente o que o recorte "Para o meu setor"
 // conta.
 
-/** As abas da tela (melhoria-958): o que ainda tem setor trabalhando e o que acabou. */
-export type AbaDaTransferencia = "aberto" | "finalizadas";
+/** As abas da tela (04/12/2026): os recortes do que está em aberto e, por último, Finalizadas. */
+export type AbaDaTransferencia = RecorteDaTransferencia | "finalizadas";
 
-export const ABAS_DA_TRANSFERENCIA: { chave: AbaDaTransferencia; rotulo: string }[] = [
-  { chave: "aberto", rotulo: "Em aberto" },
-  { chave: "finalizadas", rotulo: "Finalizadas" },
-];
-
-/** Os recortes da aba "Em aberto" — eram abas até 02/12/2026 (melhoria-958). */
+/** Os recortes do que ainda tem setor trabalhando — cada um é uma aba. */
 export type RecorteDaTransferencia = "setor" | "distribuir" | "comigo" | "enviadas";
 
 export const RECORTES_DA_TRANSFERENCIA: { chave: RecorteDaTransferencia; rotulo: string }[] = [
@@ -35,7 +33,7 @@ export const RECORTES_DA_TRANSFERENCIA: { chave: RecorteDaTransferencia; rotulo:
   { chave: "enviadas", rotulo: "Enviadas" },
 ];
 
-/** O que a tela mostra: a aba e, em "Em aberto", o recorte. */
+/** O que a tela mostra: Finalizadas, ou o que está em aberto num recorte (a aba). */
 export type VisaoDaTransferencia = { aba: "aberto"; recorte: RecorteDaTransferencia } | { aba: "finalizadas"; recorte: null };
 
 /** O que os recortes precisam saber de quem olha — tirado do AuthContext. */
@@ -104,7 +102,7 @@ export function rotuloDoRecorte(recorte: RecorteDaTransferencia, q: QuemVeAsTran
 }
 
 /**
- * Os recortes que a pessoa vê, na ordem do seletor. Sem setor nenhum na caixa
+ * Os recortes que a pessoa vê, na ordem das abas. Sem setor nenhum na caixa
  * (quem não é de setor e não tem visão geral), "Para o meu setor" sairia
  * sempre vazio, então não aparece; "A distribuir" é só de quem coordena.
  */
@@ -125,14 +123,31 @@ export function recortePadrao(q: QuemVeAsTransferencias): RecorteDaTransferencia
   return recortesVisiveis(q)[0] === "setor" ? "setor" : "enviadas";
 }
 
+/** As abas que a pessoa vê, na ordem da fileira: os recortes dela e Finalizadas por último. */
+export function abasVisiveis(q: QuemVeAsTransferencias): AbaDaTransferencia[] {
+  return [...recortesVisiveis(q), "finalizadas"];
+}
+
+/** A aba de uma visão: o recorte, ou Finalizadas. */
+export function abaDaVisao(visao: VisaoDaTransferencia): AbaDaTransferencia {
+  return visao.aba === "finalizadas" ? "finalizadas" : visao.recorte;
+}
+
+/** O rótulo da aba para quem olha ("Para o meu setor" vira "Todos os setores" na visão geral). */
+export function rotuloDaAba(aba: AbaDaTransferencia, q: QuemVeAsTransferencias): string {
+  return aba === "finalizadas" ? "Finalizadas" : rotuloDoRecorte(aba, q);
+}
+
 /**
- * O que a tela mostra, a partir da URL (02/12/2026, melhoria-958):
+ * O que a tela mostra, a partir da URL:
  * - `?aba=finalizadas` → a aba Finalizadas;
- * - `?recorte=comigo` → Em aberto, no recorte (quando a pessoa o vê);
- * - `?aba=setor|distribuir|comigo|enviadas` → o endereço de quando os recortes
- *   eram abas (links salvos, cartões do Início, avisos): abre o recorte;
+ * - `?aba=setor|distribuir|comigo|enviadas` → a aba do recorte (quando a
+ *   pessoa o vê) — o endereço das abas desde 04/12/2026, e o de antes da
+ *   melhoria-958 (links salvos, avisos);
+ * - `?recorte=comigo` → o endereço de quando o recorte era o seletor da barra
+ *   (02/12 a 04/12/2026; o Início ainda usa `?recorte=setor`): abre a aba;
  * - o resto (nada, `?aba=aberto`, valor desconhecido ou recorte escondido) →
- *   Em aberto, no recorte padrão de quem olha.
+ *   a aba padrão de quem olha.
  */
 export function lerVisao(
   params: { aba?: string | null; recorte?: string | null },

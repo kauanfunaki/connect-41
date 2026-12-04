@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { HandoffPriority, HandoffSectorStatus } from "@/generated/prisma/enums";
 import {
+  abaDaVisao,
+  abasVisiveis,
   digitosDaBusca,
   lerVisao,
   quemVeAsTransferencias,
   recortePadrao,
   recortesVisiveis,
+  rotuloDaAba,
   rotuloDoRecorte,
   setoresADistribuir,
   setoresDaCaixa,
@@ -264,6 +267,27 @@ describe("recortePadrao", () => {
     expect(recortePadrao({ ...DO_FISCAL, coordena: ["fiscal"] })).toBe("setor");
     expect(recortePadrao({ ...ADMIN_EM_TODOS, coordena: null })).toBe("setor");
     expect(recortePadrao(SEM_SETOR)).toBe("enviadas");
+  });
+});
+
+// Os recortes voltaram a ser abas (04/12/2026, Ajustes Gerais 2, ponto 12).
+describe("as abas da tela", () => {
+  it("são os recortes de quem olha e Finalizadas por último", () => {
+    expect(abasVisiveis(DO_FISCAL)).toEqual(["setor", "comigo", "enviadas", "finalizadas"]);
+    expect(abasVisiveis({ ...DO_FISCAL, coordena: ["fiscal"] })).toEqual(["setor", "distribuir", "comigo", "enviadas", "finalizadas"]);
+    expect(abasVisiveis(SEM_SETOR)).toEqual(["comigo", "enviadas", "finalizadas"]);
+  });
+
+  it("a aba de uma visão é o recorte, ou Finalizadas", () => {
+    expect(abaDaVisao({ aba: "aberto", recorte: "comigo" })).toBe("comigo");
+    expect(abaDaVisao({ aba: "finalizadas", recorte: null })).toBe("finalizadas");
+    expect(abaDaVisao(lerVisao({ recorte: "enviadas" }, DO_FISCAL))).toBe("enviadas");
+  });
+
+  it("o rótulo é o do recorte, com Todos os setores na visão geral", () => {
+    expect(rotuloDaAba("finalizadas", DO_FISCAL)).toBe("Finalizadas");
+    expect(rotuloDaAba("setor", DO_FISCAL)).toBe("Para o meu setor");
+    expect(rotuloDaAba("setor", ADMIN_EM_TODOS)).toBe("Todos os setores");
   });
 });
 
