@@ -53,6 +53,7 @@ export function InicioEditavel({
   fichas,
   data,
   criar,
+  cartaoDoDia,
   cartoes,
   layout,
   nos,
@@ -68,6 +69,8 @@ export function InicioEditavel({
   data: string;
   /** O "Criar" do cabeçalho. */
   criar: React.ReactNode;
+  /** O cartão do dia (04/12/2026, FUN-1066), logo abaixo do "Olá" — fora da arrumação. */
+  cartaoDoDia?: React.ReactNode;
   /** Os cartões coringa do topo, já montados no servidor. */
   cartoes: React.ReactNode;
   /** Os visíveis de cada faixa, na ordem salva. */
@@ -240,6 +243,8 @@ export function InicioEditavel({
           </div>
         }
       />
+
+      {cartaoDoDia}
 
       {editando && (
         <div

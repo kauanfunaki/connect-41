@@ -165,6 +165,8 @@ describe("o olho do Ordem no menu", () => {
     const itens = itensDoGeralNoOlho({ ligado: () => false, quadros: "Controle interno", chamadosNoGeral: true, fornecedores: true });
     expect(itens.map((i) => i.chave)).toEqual(["cadastros", "quadros", "transferencias", "chamados", "agenda"]);
     expect(itens.find((i) => i.chave === "quadros")?.label).toBe("Controle interno");
-    expect(itens.find((i) => i.chave === "cadastros")?.filhos?.map((f) => f.chave)).toEqual(["empresas", "pessoas", "fornecedores"]);
+    // Fornecedores e sacados saiu dos Cadastros do Geral em 04/12/2026 (MEL-1065):
+    // é Cadastros financeiros, no menu do BPO; o `fornecedores` não muda mais nada.
+    expect(itens.find((i) => i.chave === "cadastros")?.filhos?.map((f) => f.chave)).toEqual(["empresas", "pessoas"]);
   });
 });

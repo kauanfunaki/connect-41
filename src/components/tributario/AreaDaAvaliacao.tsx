@@ -15,10 +15,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, ChartColumn, Database, FileText, History, Layers3, Save, SlidersHorizontal, Trash2, Zap } from "lucide-react";
+import { ArrowRight, ChartColumn, Database, FileText, History, Layers3, Save, SlidersHorizontal, Trash2, Zap } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { Tabs } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
@@ -32,7 +33,6 @@ import { ROTA_DO_PLANEJAMENTO } from "@/lib/tributario/regras";
 import { baixarArquivo } from "./baixarArquivo";
 import { DadosGuiados } from "./dados/DadosGuiados";
 import { DadosRapidos } from "./dados/DadosRapidos";
-import { ROTULO } from "./estilos";
 import { HistoricoDaAvaliacao, type VersaoNaTela } from "./HistoricoDaAvaliacao";
 import { PremissasDaAvaliacao } from "./premissas/PremissasDaAvaliacao";
 import { RelatorioDaAvaliacao, type MarcaDoEscritorio } from "./relatorio/RelatorioDaAvaliacao";
@@ -219,50 +219,50 @@ export function AreaDaAvaliacao({ id, revisaoInicial, estudoInicial, empresa, ve
   return (
     <div className="space-y-4">
       {dialog}
+      {/* No `PageHeader` desde 04/12/2026 (MEL-1068): o "voltar" (que confirma
+          antes de descartar), o modo como sobretítulo e a revisão na linha de
+          meta. Era o título montado à mão, em outro tamanho que o das telas. */}
       <header className="space-y-3">
-        <Button variant="linkMuted" size="sm" onClick={voltarParaALista}>
-          <ArrowLeft size={16} /> Avaliações
-        </Button>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className={ROTULO}>{rapida ? "Avaliação rápida" : "Avaliação analítica"}</p>
-            <h1 className="text-display font-semibold text-fg break-words">{estudo.name}</h1>
-            <p className="text-helper text-fg-secondary">
-              Revisão {revisao} · {alterado ? "Alterações não salvas" : "Salvo"}
+        <PageHeader
+          voltar={{ rotulo: "Avaliações", onClick: voltarParaALista }}
+          sobretitulo={rapida ? "Avaliação rápida" : "Avaliação analítica"}
+          title={estudo.name}
+          meta={
+            <>
+              <span>
+                Revisão {revisao} · {alterado ? "Alterações não salvas" : "Salvo"}
+              </span>
               {empresa && (
-                <>
-                  {" · "}
-                  <Link href={`/empresas/${empresa.id}`} className="text-brand hover:underline">
-                    {empresa.nome}
-                  </Link>
-                </>
+                <Link href={`/empresas/${empresa.id}`} className="text-brand hover:underline">
+                  {empresa.nome}
+                </Link>
               )}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {podeAgir && (
-              <Button onClick={salvar} loading={salvando} disabled={!alterado && !salvando}>
-                <Save size={17} /> Salvar
-              </Button>
-            )}
-            {podeAgir && (
-              <MenuDeMaisAcoes rotulo="Mais ações da avaliação" align="right" width={220} sempreMenu>
-                {({ close }) => (
-                  <ItemDoMenu
-                    icone={<Trash2 size={15} />}
-                    danger
-                    onClick={() => {
-                      close();
-                      moverParaLixeira();
-                    }}
-                  >
-                    Mover para a lixeira
-                  </ItemDoMenu>
-                )}
-              </MenuDeMaisAcoes>
-            )}
-          </div>
-        </div>
+            </>
+          }
+          action={
+            podeAgir ? (
+              <div className="flex items-center gap-2">
+                <Button onClick={salvar} loading={salvando} disabled={!alterado && !salvando}>
+                  <Save size={17} /> Salvar
+                </Button>
+                <MenuDeMaisAcoes rotulo="Mais ações da avaliação" align="right" width={220} sempreMenu>
+                  {({ close }) => (
+                    <ItemDoMenu
+                      icone={<Trash2 size={15} />}
+                      danger
+                      onClick={() => {
+                        close();
+                        moverParaLixeira();
+                      }}
+                    >
+                      Mover para a lixeira
+                    </ItemDoMenu>
+                  )}
+                </MenuDeMaisAcoes>
+              </div>
+            ) : undefined
+          }
+        />
         {!podeAgir && (
           <Aviso tom="info">Você pode consultar e simular nesta avaliação, mas não salvar: seu perfil só tem leitura neste setor.</Aviso>
         )}

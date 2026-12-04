@@ -176,6 +176,24 @@ describe("arquivos da pasta aberta, por página", () => {
     expect(dados?.arquivos).toHaveLength(50);
   });
 
+  // O "Quem vê" (04/12/2026, MEL-1065): "O cliente abriu N dos M arquivos."
+  it("equipe: na pasta que o cliente vê, conta os arquivos que ele abriu", async () => {
+    banco.count.mockImplementation(async ({ where }: { where: { accesses?: unknown } }) => (where.accesses ? 7 : banco.total));
+    const noPortal = await navegadorDaEquipe(ctx("ADMIN"), "emp", "guias");
+    expect(banco.count).toHaveBeenCalledWith({ where: { tenantId: "t", folderId: "guias", deletedAt: null, accesses: { some: {} } } });
+    expect(noPortal?.pasta).toMatchObject({ compartilhada: true, compartilhadaPor: null, abertosPeloCliente: 7 });
+
+    // Pela pasta de cima: conta também, e o "Quem vê" leva até ela.
+    const herdada = await navegadorDaEquipe(ctx("ADMIN"), "emp", "2026");
+    expect(herdada?.pasta).toMatchObject({ compartilhada: false, compartilhadaPor: "guias", compartilhadaPorId: "guias", abertosPeloCliente: 7 });
+
+    // Só a equipe: nem conta.
+    banco.count.mockClear();
+    const soDaEquipe = await navegadorDaEquipe(ctx("ADMIN"), "emp", "fiscal");
+    expect(soDaEquipe?.pasta?.abertosPeloCliente).toBeNull();
+    expect(banco.count).not.toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ accesses: expect.anything() }) }));
+  });
+
   it("equipe: no primeiro nível não há arquivo para contar nem buscar", async () => {
     const dados = await navegadorDaEquipe(ctx("ADMIN"), null, null, 4);
     expect(banco.count).not.toHaveBeenCalled();

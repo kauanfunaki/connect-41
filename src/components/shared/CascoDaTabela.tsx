@@ -35,9 +35,11 @@ export function CascoDaTabela({
 }: {
   /**
    * O filtro rápido da lista (02/12/2026, melhoria-958): um `SegmentedControl`
-   * com a contagem de cada recorte, na frente da busca — as Transferências
-   * trocaram quatro abas por ele. No celular, se não couber, rola de lado em
-   * vez de quebrar os segmentos.
+   * com a contagem de cada recorte, na frente da busca. Recorte que troca o
+   * que a lista mostra, com a contagem, é aba, não isto: as Transferências o
+   * usaram de 02/12 a 04/12/2026 e voltaram às abas (Ajustes Gerais 2, ponto
+   * 12). No celular, se não couber, rola de lado em vez de quebrar os
+   * segmentos.
    */
   recortes?: ReactNode;
   /**

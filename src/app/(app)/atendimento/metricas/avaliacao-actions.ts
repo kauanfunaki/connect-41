@@ -7,7 +7,8 @@ import { logAudit } from "@/lib/audit";
 import { lerChaveDoCard } from "@/lib/atendimento/avaliacao";
 import { summarizeAgentEvaluations } from "@/lib/ai";
 
-// A Avaliação dos atendentes lê o Atendimento próprio desde 02/12/2026
+// A Avaliação da equipe, em Atendimento › Métricas (era a tela Conversas até
+// 04/12/2026, MEL-1060). Lê o Atendimento próprio desde 02/12/2026
 // (MIG-967). A lista de conversas do Chatwoot, o vínculo de contato e o
 // carregamento de mensagens que moravam aqui saíram com ele.
 
@@ -63,7 +64,7 @@ export async function gerarResumoAgente(groupKey: string, agentLabel: string): P
     return { error: err instanceof Error ? err.message : "Erro ao gerar resumo." };
   }
 
-  revalidatePath("/conversas");
+  revalidatePath("/atendimento/metricas");
   return { ok: true };
 }
 
@@ -97,6 +98,6 @@ export async function excluirConversaDaAvaliacao(cicloId: string): Promise<{ err
     entityId: cicloId,
   });
 
-  revalidatePath("/conversas");
+  revalidatePath("/atendimento/metricas");
   return { ok: true };
 }

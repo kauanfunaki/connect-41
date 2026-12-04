@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { CampoForm } from "@/components/ui/CampoForm";
-import { Switch } from "@/components/ui/Switch";
-import { Checkbox } from "@/components/ui/Checkbox";
 import { CampoData } from "@/components/ui/CampoData";
 import type { DestinoNaTela, SetorNaTela } from "@/lib/drive/tela";
+import type { ResultadoDaAcao } from "@/app/(app)/arquivos/actions";
+import { FormularioDeQuemVe, type PastaDoQuemVe } from "./QuemVeAPasta";
 
 type Fechar = { open: boolean; onClose: () => void };
 
@@ -256,63 +256,25 @@ export function DialogoDeGuardar({
  * "Fiscal" mostra ao cliente "Fiscal" e tudo que está dentro. Avisar é
  * opcional e sai por e-mail (com o nome da pasta) e no celular (só a empresa).
  */
+/**
+ * Quem vê uma subpasta, pelo "Compartilhar" do "⋯" da linha (04/12/2026,
+ * MEL-1065): a mesma escolha do balão do botão da barra (`BotaoDeQuemVe`),
+ * numa janela — o menu não tem onde pendurar o balão.
+ */
 export function DialogoDeCompartilhar({
   open,
   onClose,
-  pastaNome,
-  compartilhada,
-  compartilhadaPor,
-  fixa,
-  erro,
-  pendente,
-  onSalvar,
+  pasta,
+  hrefDaPastaDeCima,
+  salvar,
 }: Fechar & {
-  pastaNome: string;
-  compartilhada: boolean;
-  compartilhadaPor: string | null;
-  /** "Enviados pelo cliente": sempre compartilhada, só dá para avisar. */
-  fixa: boolean;
-  erro: string | null;
-  pendente: boolean;
-  onSalvar: (compartilhar: boolean, avisar: boolean) => void;
+  pasta: PastaDoQuemVe;
+  hrefDaPastaDeCima: string | null;
+  salvar: (compartilhar: boolean, avisar: boolean) => Promise<ResultadoDaAcao>;
 }) {
-  const [ligado, setLigado] = useState(compartilhada);
-  const [avisar, setAvisar] = useState(false);
-  const clienteVe = ligado || compartilhadaPor !== null;
   return (
-    <Modal open={open} onClose={onClose} title="Compartilhar com o cliente" maxWidth="max-w-lg">
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSalvar(ligado, avisar);
-        }}
-      >
-        <Switch
-          id="drive-compartilhar"
-          checked={ligado}
-          onCheckedChange={setLigado}
-          disabled={fixa}
-          rotulo={`Mostrar “${pastaNome}” no portal do cliente`}
-        />
-        <p className="text-fs-3 text-fg-secondary">
-          {fixa
-            ? "Esta pasta fica sempre no portal: é onde cai o que o cliente envia."
-            : compartilhadaPor
-              ? `O cliente já vê esta pasta porque “${compartilhadaPor}”, acima dela, está compartilhada.`
-              : "O cliente vê a pasta e tudo que está dentro dela, e pode baixar os arquivos. Ele não muda nem apaga nada."}
-        </p>
-        {clienteVe && (
-          <Checkbox
-            id="drive-avisar"
-            checked={avisar}
-            onChange={(e) => setAvisar(e.target.checked)}
-            label="Avisar o cliente agora"
-          />
-        )}
-        {erro && <p className="text-fs-3 text-danger" role="alert">{erro}</p>}
-        <Rodape onClose={onClose} pendente={pendente} rotulo={avisar ? "Salvar e avisar" : "Salvar"} />
-      </form>
+    <Modal open={open} onClose={onClose} title={`Quem vê “${pasta.nome}”`} maxWidth="max-w-lg">
+      <FormularioDeQuemVe pasta={pasta} hrefDaPastaDeCima={hrefDaPastaDeCima} podeMexer salvar={salvar} onFechar={onClose} onCancelar={onClose} />
     </Modal>
   );
 }
