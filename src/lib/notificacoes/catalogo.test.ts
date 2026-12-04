@@ -55,7 +55,8 @@ function tiposLiteraisNoCodigo(): Set<string> {
   return tipos;
 }
 
-describe("catálogo das notificações", () => {
+// A varredura lê a pasta src inteira: uns 4 s sozinha, colada no prazo padrão de 5 s.
+describe("catálogo das notificações", { timeout: 30_000 }, () => {
   it("todo tipo gravado pelo código tem aba — nenhum cai no 'Aviso' genérico", () => {
     const usados = new Set([...tiposLiteraisNoCodigo(), ...TIPOS_INDIRETOS]);
     const semCatalogo = [...usados].filter((t) => !(t in CATALOGO));

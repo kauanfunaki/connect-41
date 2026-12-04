@@ -155,7 +155,7 @@ describe("leitura visual inteira, com a IA simulada (cenários do gabarito)", ()
     const ia: DependenciasDaIa = { isAiConfigured: async () => true, gerarTexto: async () => "" };
     for (const liberada of [true, false]) {
       await expect(lerNotaPdf(conteudo, { tenantId: "t", documentosFinanceirosLiberados: liberada }, { ia })).rejects.toThrow(
-        new NotaInvalida("Não foi possível extrair os dados da nota fiscal deste PDF."),
+        new NotaInvalida("Não foi possível extrair os dados da nota fiscal deste PDF.", "VisualParseError"),
       );
     }
   });
