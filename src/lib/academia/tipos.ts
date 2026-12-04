@@ -237,6 +237,22 @@ export type ItemDoFeed = {
   parabens: number;
   /** Quem olha já deu parabéns neste item. */
   dei: boolean;
+  /** A linha de baixo do título do cartão (04/12/2026, MEL-1073): o que a conquista pede, ou o que foi batido. */
+  descricao: string | null;
+  /** Os últimos que deram parabéns (até 3), para as fotos no pé do cartão. */
+  quemDeu: { id: string; nome: string; fotoUrl: string | null; eu: boolean }[];
+};
+
+/** Um parabéns que quem olha recebeu, na coluna "Para você" do Feed (04/12/2026, MEL-1073). */
+export type ParabensParaVoce = {
+  id: string;
+  /** "Paulo Lima e Ana Ribeiro", "Paulo Lima, Ana Ribeiro e mais 2". */
+  quem: string;
+  verbo: "te deu" | "te deram";
+  /** "pela meta 50 PPM em Números", "pelo ranking de Digitação de outubro". */
+  peloQue: string;
+  /** "Hoje, 10:15", "Ontem, 18:02", "29 de novembro". */
+  quando: string;
 };
 
 export type FeedNaTela = {
@@ -247,6 +263,12 @@ export type FeedNaTela = {
   foraDoRanking: boolean;
   /** A migration do Feed ainda não rodou: a tela mostra o vazio, sem cair. */
   indisponivel: boolean;
+  /** Os parabéns que quem olha recebeu nos últimos 30 dias, do mais novo para o mais antigo (até 5). */
+  paraVoce: ParabensParaVoce[];
+  /** Os parabéns recebidos no mês (do Feed e do ranking). */
+  parabensNoMes: number;
+  /** Os dias seguidos no desafio do dia de quem olha. */
+  sequencia: number;
 };
 
 export type TextoNaTela = {

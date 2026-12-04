@@ -9,6 +9,7 @@ import { ROTULO_DO_NIVEL, ROTULO_DO_TESTE, TEMPO_DOS_ATALHOS_S } from "@/lib/aca
 import { combinacaoDoEvento } from "@/lib/academia/atalhos";
 import type { ResultadoDoEnvio, RodadaServida } from "@/lib/academia/tipos";
 import { RodapeDaRodada, type AcoesDaRodada } from "./RodapeDaRodada";
+import { LARGURA_DA_RODADA } from "./descricoes";
 
 type Rodada = Extract<RodadaServida, { teste: "atalhos" }>;
 
@@ -105,7 +106,7 @@ export function RodadaDeAtalhos({ rodada, onFim, acoes }: { rodada: Rodada; onFi
 
   const pedido = rodada.pedidos[indice];
   return (
-    <section aria-label={`${ROTULO_DO_TESTE.atalhos}, nível ${ROTULO_DO_NIVEL[rodada.nivel]}`} className="mx-auto flex max-w-2xl flex-col gap-4">
+    <section aria-label={`${ROTULO_DO_TESTE.atalhos}, nível ${ROTULO_DO_NIVEL[rodada.nivel]}`} className={`${LARGURA_DA_RODADA} flex flex-col gap-4`}>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span

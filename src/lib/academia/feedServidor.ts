@@ -27,15 +27,16 @@ import { isPrismaMissingTableError, isPrismaUniqueError } from "@/lib/prismaErro
 import { conquistaPorCodigo } from "./conquistas";
 import { atualizarConquistas, fatosDaPessoa } from "./conquistasServidor";
 import {
-  DIAS_DO_FEED, ITENS_DO_FEED, TIPOS_DO_FEED, agruparPorDia, chaveDaMeta, chaveDoRecorde, ehRecorde, ehTipoDoFeed, fraseDoAcontecimento, numeroDoRecorde,
-  oQueNoAviso, textoDoRecorde, type TipoDoFeed,
+  DIAS_DO_FEED, ITENS_DO_FEED, TIPOS_DO_FEED, agruparPorDia, chaveDaMeta, chaveDoRecorde, descricaoDoAcontecimento, ehRecorde, ehTipoDoFeed, fraseDoAcontecimento,
+  numeroDoRecorde, oQueNoAviso, peloAcontecimento, quemDeuEmTexto, rotuloDoDia, textoDoRecorde, type TipoDoFeed,
 } from "./feed";
 import { podeMandarParabens } from "./hallServidor";
 import { metaEmTexto } from "./metas";
 import { metaDeAgoraNoHistorico } from "./metaServidor";
-import { diaDoInstante, ehDeDigitar, ehNivel, ehTeste, mesDoInstante, type Nivel, type Teste } from "./regras";
-import { apareceNoRanking, foraDoRanking } from "./servidor";
-import type { FeedNaTela, ItemDoFeed, ResultadoDoEnvio } from "./tipos";
+import { CATEGORIA_DA_EVOLUCAO } from "./hall";
+import { ROTULO_CURTO_DO_TESTE, diaDoInstante, ehDeDigitar, ehNivel, ehTeste, mesDoInstante, nomeDoMes, type Nivel, type Teste } from "./regras";
+import { apareceNoRanking, foraDoRanking, sequenciaDaPessoa } from "./servidor";
+import type { FeedNaTela, ItemDoFeed, ParabensParaVoce, ResultadoDoEnvio } from "./tipos";
 
 type Quem = Pick<AuthContext, "userId" | "tenantId" | "homeTenantId" | "role" | "sectors" | "subscriptionReadOnly" | "activeSector">;
 
@@ -128,7 +129,10 @@ const HORA = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", h
 
 /** O Feed de quem olha, do mais novo para o mais antigo, agrupado por dia; `tipo` filtra. */
 export async function feedParaTela(ctx: Quem, tipo: TipoDoFeed | null, agora: Date = new Date()): Promise<FeedNaTela> {
-  const [aparece, fora, pode] = await Promise.all([apareceNoRanking(ctx), foraDoRanking(ctx.tenantId), podeMandarParabens(ctx)]);
+  const [aparece, fora, pode, paraVoce, sequencia] = await Promise.all([
+    apareceNoRanking(ctx), foraDoRanking(ctx.tenantId), podeMandarParabens(ctx), parabensParaVoce(ctx, agora), sequenciaDaPessoa(ctx, agora),
+  ]);
+  const extras = { paraVoce: paraVoce.itens, parabensNoMes: paraVoce.noMes, sequencia: sequencia.atual };
   const db = getPrisma();
   try {
     const linhas = await db.academiaAcontecimento.findMany({
@@ -146,14 +150,27 @@ export async function feedParaTela(ctx: Quem, tipo: TipoDoFeed | null, agora: Da
       take: ITENS_DO_FEED,
     });
     const ids = linhas.map((l) => l.id);
-    const [contagens, meus] = ids.length
+    const [contagens, meus, dados] = ids.length
       ? await Promise.all([
           db.academiaParabensDoFeed.groupBy({ by: ["acontecimentoId"], where: { acontecimentoId: { in: ids } }, _count: { _all: true } }),
           db.academiaParabensDoFeed.findMany({ where: { deUserId: ctx.userId, acontecimentoId: { in: ids } }, select: { acontecimentoId: true } }),
+          // As fotos no pé do cartão (MEL-1073): os últimos que deram, até 3 por item.
+          db.academiaParabensDoFeed.findMany({
+            where: { acontecimentoId: { in: ids } },
+            orderBy: { createdAt: "desc" },
+            take: ids.length * 3 + 50,
+            select: { acontecimentoId: true, deUserId: true, de: { select: { name: true, photoUrl: true } } },
+          }),
         ])
-      : [[], []];
+      : [[], [], []];
     const porItem = new Map(contagens.map((c) => [c.acontecimentoId, c._count._all]));
     const dei = new Set(meus.map((m) => m.acontecimentoId));
+    const quemDeu = new Map<string, ItemDoFeed["quemDeu"]>();
+    for (const p of dados) {
+      const lista = quemDeu.get(p.acontecimentoId) ?? [];
+      if (lista.length < 3) lista.push({ id: p.deUserId, nome: p.de.name ?? "—", fotoUrl: p.de.photoUrl ?? null, eu: p.deUserId === ctx.userId });
+      quemDeu.set(p.acontecimentoId, lista);
+    }
     const itens: ItemDoFeed[] = linhas.flatMap((l) => {
       if (!ehTipoDoFeed(l.tipo)) return [];
       const frase = fraseDoAcontecimento({ tipo: l.tipo, codigo: l.codigo, valor: l.valor });
@@ -161,11 +178,12 @@ export async function feedParaTela(ctx: Quem, tipo: TipoDoFeed | null, agora: Da
         id: l.id, userId: l.userId, nome: l.user.name ?? "—", fotoUrl: l.user.photoUrl ?? null, eu: l.userId === ctx.userId,
         tipo: l.tipo, ...frase, raridade: l.tipo === "conquista" ? (conquistaPorCodigo(l.codigo)?.raridade ?? null) : null,
         dia: l.dia, hora: HORA.format(l.createdAt), parabens: porItem.get(l.id) ?? 0, dei: dei.has(l.id),
+        descricao: descricaoDoAcontecimento({ tipo: l.tipo, codigo: l.codigo }), quemDeu: quemDeu.get(l.id) ?? [],
       }];
     });
-    return { dias: agruparPorDia(itens, diaDoInstante(agora)), podeMandar: pode && aparece, foraDoRanking: !aparece, indisponivel: false };
+    return { dias: agruparPorDia(itens, diaDoInstante(agora)), podeMandar: pode && aparece, foraDoRanking: !aparece, indisponivel: false, ...extras };
   } catch (e) {
-    if (isPrismaMissingTableError(e)) return { dias: [], podeMandar: false, foraDoRanking: !aparece, indisponivel: true };
+    if (isPrismaMissingTableError(e)) return { dias: [], podeMandar: false, foraDoRanking: !aparece, indisponivel: true, ...extras };
     throw e;
   }
 }
@@ -219,4 +237,58 @@ export async function mandarParabensNoFeed(ctx: Quem, raw: unknown): Promise<{ o
     if (isPrismaMissingTableError(e)) return { erro: "O Feed ainda não está disponível." };
     throw e;
   }
+}
+
+/**
+ * A coluna "Para você" do Feed (04/12/2026, Ajustes Gerais 2, ponto 15,
+ * MEL-1073): os parabéns que quem olha recebeu nos últimos 30 dias — pelo que
+ * fez no Feed (conquista, meta, recorde) e pelo lugar no ranking ou na
+ * evolução —, um por item, com quem deu, do mais novo para o mais antigo.
+ * Também a contagem do mês. Sem as tabelas (deploy antes da migration), vazia.
+ */
+async function parabensParaVoce(ctx: Pick<Quem, "tenantId" | "userId">, agora: Date): Promise<{ itens: ParabensParaVoce[]; noMes: number }> {
+  const db = getPrisma();
+  const desde = new Date(agora.getTime() - DIAS_DO_FEED * 86_400_000);
+  const mes = mesDoInstante(agora);
+  const hoje = diaDoInstante(agora);
+  const vazio = <T,>(p: Promise<T[]>) => p.catch((e: unknown) => { if (isPrismaMissingTableError(e)) return [] as T[]; throw e; });
+  const [doFeed, doRanking] = await Promise.all([
+    vazio(db.academiaParabensDoFeed.findMany({
+      where: { tenantId: ctx.tenantId, paraUserId: ctx.userId, createdAt: { gte: desde } },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      select: { acontecimentoId: true, mes: true, createdAt: true, de: { select: { name: true } }, acontecimento: { select: { tipo: true, codigo: true, valor: true } } },
+    })),
+    vazio(db.academiaParabens.findMany({
+      where: { tenantId: ctx.tenantId, paraUserId: ctx.userId, createdAt: { gte: desde } },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      select: { mes: true, tipo: true, createdAt: true, de: { select: { name: true } } },
+    })),
+  ]);
+  type Grupo = { id: string; nomes: string[]; peloQue: string; em: Date };
+  const grupos = new Map<string, Grupo>();
+  const juntar = (id: string, nome: string, peloQue: string, em: Date) => {
+    const g = grupos.get(id) ?? { id, nomes: [], peloQue, em };
+    if (!g.nomes.includes(nome)) g.nomes.push(nome);
+    if (em > g.em) g.em = em;
+    grupos.set(id, g);
+  };
+  for (const p of doFeed) {
+    if (!ehTipoDoFeed(p.acontecimento.tipo)) continue;
+    juntar(`feed:${p.acontecimentoId}`, p.de.name ?? "Alguém", peloAcontecimento({ tipo: p.acontecimento.tipo, codigo: p.acontecimento.codigo, valor: p.acontecimento.valor }), p.createdAt);
+  }
+  for (const p of doRanking) {
+    const doQue = p.tipo === CATEGORIA_DA_EVOLUCAO ? "pela evolução" : `pelo ranking de ${ehTeste(p.tipo) ? ROTULO_CURTO_DO_TESTE[p.tipo] : p.tipo}`;
+    juntar(`ranking:${p.mes}:${p.tipo}`, p.de.name ?? "Alguém", `${doQue} de ${nomeDoMes(p.mes)}`, p.createdAt);
+  }
+  const itens = [...grupos.values()]
+    .sort((a, b) => b.em.getTime() - a.em.getTime())
+    .slice(0, 5)
+    .map((g): ParabensParaVoce => {
+      const dia = diaDoInstante(g.em);
+      return { id: g.id, ...quemDeuEmTexto(g.nomes), peloQue: g.peloQue, quando: dia === hoje || rotuloDoDia(dia, hoje) === "Ontem" ? `${rotuloDoDia(dia, hoje)}, ${HORA.format(g.em)}` : rotuloDoDia(dia, hoje) };
+    });
+  const noMes = doFeed.filter((p) => p.mes === mes).length + doRanking.filter((p) => p.mes === mes).length;
+  return { itens, noMes };
 }

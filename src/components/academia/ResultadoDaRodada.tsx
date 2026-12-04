@@ -9,6 +9,7 @@ import { ROTULO_DO_NIVEL, ROTULO_DO_TESTE, ehDeDigitar, type Teste } from "@/lib
 import { formatarPrecisao } from "@/lib/academia/ranking";
 import type { ResultadoDoEnvio } from "@/lib/academia/tipos";
 import type { CorrecaoDoPedido } from "@/lib/academia/atalhos";
+import { LARGURA_DA_RODADA } from "./descricoes";
 
 const segundos = (ms: number) => `${Math.round(ms / 1000)} s`;
 
@@ -47,7 +48,7 @@ export function ResultadoDaRodada({ teste, resultado, onDeNovo }: { teste: Teste
 
   if (!resultado.ok) {
     return (
-      <Card as="section" aria-labelledby="resultado-titulo" className="mx-auto flex max-w-2xl flex-col gap-4 p-5">
+      <Card as="section" aria-labelledby="resultado-titulo" className={`${LARGURA_DA_RODADA} flex flex-col gap-4 p-5`}>
         <h2 id="resultado-titulo" ref={titulo} tabIndex={-1} className="text-section font-semibold text-fg focus:outline-none">
           Sem resultado desta vez
         </h2>
@@ -77,7 +78,7 @@ export function ResultadoDaRodada({ teste, resultado, onDeNovo }: { teste: Teste
       ];
 
   return (
-    <Card as="section" aria-labelledby="resultado-titulo" className="mx-auto flex max-w-2xl flex-col gap-5 p-5">
+    <Card as="section" aria-labelledby="resultado-titulo" className={`${LARGURA_DA_RODADA} flex flex-col gap-5 p-5`}>
       <div>
         <h2 id="resultado-titulo" ref={titulo} tabIndex={-1} className="text-section font-semibold text-fg focus:outline-none">
           {ROTULO_DO_TESTE[teste]} · {ROTULO_DO_NIVEL[resultado.nivel]}
