@@ -2108,6 +2108,10 @@ model Sector {
   /// setor: uma chave de `ICONES_DO_SETOR` (src/lib/setores/iconeDoSetor.ts).
   /// Nulo = o padrão do código do setor, ou o genérico em setor novo.
   icon      String?  @db.VarChar(40)
+  /// As trocas de tela do menu Geral deste setor (04/12/2026, MEL-1063): JSON
+  /// {tela: módulo | null}, escolhido em Setores e módulos › Regras do setor.
+  /// Nulo = as do Connect (`TROCAS_PADRAO`, src/lib/setores/regrasDoSetor.ts).
+  screenSwaps String? @db.Text
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

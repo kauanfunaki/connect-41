@@ -22,18 +22,15 @@ export type SetorDefaultValues = {
   icon?: string | null;
   active?: boolean;
   order?: number;
-  companyFocus?: boolean | null;
 };
 
 type Props = {
   action: (prev: SetorState, form: FormData) => Promise<SetorState>;
   cancelHref: string;
   defaultValues?: SetorDefaultValues;
-  /** As telas deste setor seguem a empresa em foco (`setoresDoFoco`). */
-  focoDisponivel?: boolean;
 };
 
-export function SetorForm({ action, cancelHref, defaultValues, focoDisponivel = false }: Props) {
+export function SetorForm({ action, cancelHref, defaultValues }: Props) {
   const [state, formAction, isPending] = useActionState(action, null);
   const isEdit = Boolean(defaultValues?.id);
   // Cor e ícone controlados: a prévia do símbolo muda junto.
@@ -106,19 +103,8 @@ export function SetorForm({ action, cancelHref, defaultValues, focoDisponivel = 
         </FieldGrid>
       )}
 
-      {/* A chave do foco (29/10/2026): sempre à vista, desabilitada com o
-          motivo onde as telas do setor ainda não seguem a empresa. */}
-      {isEdit && (
-        <Checkbox
-          id="companyFocus"
-          name="companyFocus"
-          defaultChecked={focoDisponivel && defaultValues?.companyFocus !== false}
-          disabled={!focoDisponivel}
-          label="Trabalhar numa empresa por vez"
-          // Embaixo, só o motivo da trava; o que a opção faz está no artigo de ajuda (17/11/2026, melhoria-707).
-          helper={focoDisponivel ? undefined : "As telas deste setor não mostram uma empresa por vez: a faixa da empresa não aparece nelas."}
-        />
-      )}
+      {/* A chave do foco (29/10/2026) saiu daqui em 04/12/2026 (MEL-1063): fica
+          à vista nas Regras do setor, em Setores e módulos. */}
 
       <FormFooter
         pending={isPending}
