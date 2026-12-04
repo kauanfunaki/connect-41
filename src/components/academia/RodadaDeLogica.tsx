@@ -9,6 +9,7 @@ import { ROTULO_DO_NIVEL, TEMPO_DA_LOGICA_S } from "@/lib/academia/regras";
 import { letraDaAlternativa } from "@/lib/academia/logica";
 import type { ResultadoDoEnvio, RodadaServida } from "@/lib/academia/tipos";
 import { RodapeDaRodada, type AcoesDaRodada } from "./RodapeDaRodada";
+import { LARGURA_DA_RODADA } from "./descricoes";
 
 type Rodada = Extract<RodadaServida, { teste: "logica" }>;
 
@@ -84,7 +85,7 @@ export function RodadaDeLogica({ rodada, onFim, acoes }: { rodada: Rodada; onFim
 
   return (
     // Até 1152px (MEL-943, 02/12/2026): no max-w-3xl sobrava espaço vazio dos dois lados.
-    <section aria-label={`Lógica, nível ${ROTULO_DO_NIVEL[rodada.nivel]}`} className="mx-auto flex w-full max-w-6xl flex-col gap-4">
+    <section aria-label={`Lógica, nível ${ROTULO_DO_NIVEL[rodada.nivel]}`} className={`${LARGURA_DA_RODADA} flex flex-col gap-4`}>
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span

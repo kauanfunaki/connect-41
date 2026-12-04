@@ -64,6 +64,28 @@ export function fraseDoAcontecimento(a: { tipo: TipoDoFeed; codigo: string; valo
   return { acao: "bateu o recorde pessoal:", destaque: a.valor };
 }
 
+/**
+ * A linha de baixo do título no cartão do Feed (04/12/2026, MEL-1073): na
+ * conquista, o que ela pede ("Chegou a 90 PPM na digitação."); na meta e no
+ * recorde, nada a mais — o título já diz o número.
+ */
+export function descricaoDoAcontecimento(a: { tipo: TipoDoFeed; codigo: string }): string | null {
+  return a.tipo === "conquista" ? conquistaPorCodigo(a.codigo)?.descricao ?? null : null;
+}
+
+/** "pela conquista Velocista", "pela meta 60 PPM em Digitação", "pelo recorde de 64 PPM em Digitação". */
+export function peloAcontecimento(a: { tipo: TipoDoFeed; codigo: string; valor: string }): string {
+  return oQueNoAviso(a).replace(/^a /, "pela ").replace(/^o /, "pelo ");
+}
+
+/** "Paulo Lima", "Paulo Lima e Ana Ribeiro", "Paulo Lima, Ana Ribeiro e mais 2" — e o verbo. */
+export function quemDeuEmTexto(nomes: readonly string[]): { quem: string; verbo: "te deu" | "te deram" } {
+  const [a, b] = nomes;
+  const resto = nomes.length - 2;
+  const quem = nomes.length <= 1 ? a ?? "" : resto > 0 ? `${a}, ${b} e mais ${resto}` : `${a} e ${b}`;
+  return { quem, verbo: nomes.length === 1 ? "te deu" : "te deram" };
+}
+
 /** O que vai no aviso do sino: "a conquista Velocista", "a meta 60 PPM em Digitação". */
 export function oQueNoAviso(a: { tipo: TipoDoFeed; codigo: string; valor: string }): string {
   const { destaque } = fraseDoAcontecimento(a);

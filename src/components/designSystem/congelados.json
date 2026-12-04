@@ -615,7 +615,6 @@
   },
   "botao-a-mao": {
     "components/academia/BotaoDeParabens.tsx": 1,
-    "components/academia/BotaoDeParabensDoFeed.tsx": 1,
     "components/academia/RodadaDeLogica.tsx": 1,
     "components/admin/assinaturas/PainelDasAssinaturas.tsx": 1,
     "components/agenda/AgendaCalendar.tsx": 1,
