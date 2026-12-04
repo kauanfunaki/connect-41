@@ -8,6 +8,9 @@ import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** Texto numa célula de tabela Markdown: a barra invertida primeiro, depois o "|". */
+const celula = (t) => String(t).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
+
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RESULTADOS = path.join(AQUI, "resultados");
 const MINIMO = 0.9;
@@ -55,7 +58,7 @@ if (existsSync(pastaAxe)) {
   if (porRegra.size) {
     linhas.push("", "| Regra do axe | Impacto | Em quantas telas | O que é |", "|---|---|---|---|");
     for (const v of [...porRegra.values()].sort((a, b) => b.telas.size - a.telas.size)) {
-      linhas.push(`| [${v.regra}](${v.link}) | ${v.impacto} | ${v.telas.size} | ${v.ajuda.replace(/\|/g, "\\|")} |`);
+      linhas.push(`| [${v.regra}](${v.link}) | ${v.impacto} | ${v.telas.size} | ${celula(v.ajuda)} |`);
     }
   }
   linhas.push("");
