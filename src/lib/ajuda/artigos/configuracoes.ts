@@ -30,6 +30,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
           "“Ordem no menu”, “Telas do menu Geral” e “Agenda e Meu dia” abrem fechadas: clique no título para abrir.",
           "Em “Agenda e Meu dia”, diga se o setor usa reuniões e quais fontes de prazo a Agenda mostra para quem é dele. O coordenador do setor também muda isso, em Sua conta.",
           "Em “Telas do menu Geral” e “Ordem no menu”, escolha o que aparece no menu de quem trabalha no setor e em que ordem.",
+          "Em “Editar setor”, escolha a cor e o ícone do símbolo do setor — o mesmo que aparece na lista de setores, no topo do Connect e na janela de troca de setor. Setor novo começa com um ícone genérico.",
           "Em “Regras do setor”, veja e mude as telas do Geral que abrem uma do setor no lugar (na Tech, o Quadro de tarefas abre o Controle interno; no Recrutamento, o Atendimento abre o WhatsApp). “Nova troca” cria outra; o selo “Padrão do Connect” marca as que vêm do Connect. Ali também fica “Trabalhar numa empresa por vez”.",
           "As pessoas do setor se escolhem em “Usuários”, na edição de cada uma.",
         ],

@@ -207,7 +207,7 @@ describe("o cartão", () => {
       { rotulo: "Tipo", texto: "Alteração contratual — roteiro versão 3, 2 etapas" },
       { rotulo: "Título", texto: "Mudança para a sede nova" },
       { rotulo: "Responsável", texto: "Ana Exemplo" },
-      { rotulo: "Prioridade", texto: "Normal" },
+      { rotulo: "Prioridade", texto: "Média" },
       { rotulo: "Prazo combinado", texto: "20/11/2026" },
       { rotulo: "Checklist", texto: "1 de 3 já com o escritório: Contrato social." },
       { rotulo: "Pedido ao cliente", texto: "Olá! Precisamos do comprovante de endereço.", longo: true },

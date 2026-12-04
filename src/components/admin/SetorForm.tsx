@@ -1,8 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { SetorState } from "@/app/(app)/admin/setores/actions";
-import { SeletorDeCor } from "@/components/ui/SeletorDeCor";
+import { PALETA_DO_CONNECT, SeletorDeCor } from "@/components/ui/SeletorDeCor";
+import { SimboloDoSetor } from "@/components/shared/SimboloDoSetor";
+import { SeletorDeIconeDoSetor } from "@/components/admin/SeletorDeIconeDoSetor";
+import { iconeDoSetor } from "@/lib/setores/iconeDoSetor";
 import { AlinhadoAoCampo, CampoForm } from "@/components/ui/CampoForm";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FieldGrid } from "@/components/ui/FieldGrid";
@@ -15,6 +18,8 @@ export type SetorDefaultValues = {
   code?: string;
   label?: string;
   color?: string;
+  /** O ícone do símbolo (04/12/2026, MEL-1061); nulo = o padrão do código. */
+  icon?: string | null;
   active?: boolean;
   order?: number;
 };
@@ -28,6 +33,9 @@ type Props = {
 export function SetorForm({ action, cancelHref, defaultValues }: Props) {
   const [state, formAction, isPending] = useActionState(action, null);
   const isEdit = Boolean(defaultValues?.id);
+  // Cor e ícone controlados: a prévia do símbolo muda junto.
+  const [cor, setCor] = useState(defaultValues?.color ?? PALETA_DO_CONNECT[0]);
+  const [icone, setIcone] = useState(() => iconeDoSetor({ code: defaultValues?.code ?? "", icon: defaultValues?.icon }));
 
   return (
     <form action={formAction} className="space-y-6">
@@ -52,10 +60,25 @@ export function SetorForm({ action, cancelHref, defaultValues }: Props) {
         />
       </CampoForm>
 
-      <fieldset>
-        <legend className="text-label font-medium text-fg mb-1.5">Cor</legend>
-        <SeletorDeCor name="color" valorInicial={defaultValues?.color} corLivre={false} aria-label="Cor do setor" />
-      </fieldset>
+      {/* O símbolo do setor (04/12/2026, MEL-1061, ponto 16 · A): a cor e o
+          ícone escolhidos juntos, com a prévia ao lado. Setor novo começa
+          com o ícone genérico. */}
+      <div className="flex items-start gap-4">
+        <div>
+          <p className="text-label font-medium text-fg mb-1.5">Símbolo</p>
+          <SimboloDoSetor icone={icone} cor={cor} tamanho="xl" />
+        </div>
+        <div className="min-w-0 flex-1 space-y-4">
+          <fieldset>
+            <legend className="text-label font-medium text-fg mb-1.5">Cor</legend>
+            <SeletorDeCor name="color" valor={cor} onChange={setCor} corLivre={false} aria-label="Cor do setor" />
+          </fieldset>
+          <fieldset>
+            <legend className="text-label font-medium text-fg mb-1.5">Ícone</legend>
+            <SeletorDeIconeDoSetor name="icon" valor={icone} onChange={setIcone} />
+          </fieldset>
+        </div>
+      </div>
 
       {/* Ordem é um número de um ou dois dígitos: coluna estreita. A caixa de
           "ativo" dispensa o rótulo "Status" em cima — o dela já diz tudo. */}

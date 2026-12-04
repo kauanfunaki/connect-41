@@ -1,5 +1,6 @@
 import { Aviso } from "@/components/ui/Aviso";
-import { TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "./Secao";
+import { TD, TD_NUM, TH, TH_NUM, TR } from "./Secao";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { brl } from "@/lib/dp2/tela";
 
 export type LinhaDeRecibo = { nome: string; referencia?: string; valor: number; tipo: "PROVENTO" | "DESCONTO" | "INFORMATIVA"; memoria: string; motivo?: string | null };
@@ -17,7 +18,7 @@ export function Recibo({ linhas, proventos, descontos, liquido, alertas = [] }: 
           </ul>
         </Aviso>
       )}
-      <div className={TABELA}>
+      <TabelaPadrao>
         <table className="w-full min-w-[720px]">
           <thead>
             <tr>
@@ -50,7 +51,7 @@ export function Recibo({ linhas, proventos, descontos, liquido, alertas = [] }: 
             </tr>
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
     </>
   );
 }

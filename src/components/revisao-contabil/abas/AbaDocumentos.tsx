@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FileText } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { Selo } from "@/components/ui/Selo";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { EnvioDeDocumentos } from "@/components/revisao-contabil/EnvioDeDocumentos";
@@ -38,29 +39,31 @@ export function AbaDocumentos({ fechamentoId, documentos, quarentena, podeAgir }
       {documentos.length === 0 ? (
         <EmptyState icon={<FileText size={28} aria-hidden />} title="Nenhum documento enviado" description="Envie os documentos do fechamento para conferir a leitura e executar a análise." />
       ) : (
-        <Card as="section" className="overflow-x-auto p-4">
+        <TabelaPadrao>
           <table className="w-full min-w-[820px]">
             <thead>
-              <tr className="border-b border-border text-left text-micro uppercase tracking-wide text-fg-muted">
-                <th className="py-2 pr-3 font-medium">Documento</th>
-                <th className="py-2 pr-3 font-medium">Reconhecido como</th>
-                <th className="py-2 pr-3 font-medium">Leitura</th>
-                <th className="py-2 pr-3 font-medium text-right">Tamanho</th>
-                <th className="py-2 pr-3 font-medium">Enviado em</th>
-                <th className="py-2 pr-3 font-medium">Na análise</th>
-                <th className="py-2 font-medium sr-only">Ações</th>
+              <tr>
+                <th className="px-3">Documento</th>
+                <th className="px-3">Reconhecido como</th>
+                <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Leitura</th>
+                <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Tamanho</th>
+                <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Enviado em</th>
+                <th className="px-3">Na análise</th>
+                <CabecalhoDeAcoes className="px-3" />
               </tr>
             </thead>
             <tbody>
               {documentos.map((d) => (
-                <tr key={d.id} className={`border-b border-border last:border-0 align-top${d.ativo ? "" : " text-fg-muted"}`}>
-                  <td className="py-2.5 pr-3 max-w-[280px]">
-                    <a href={`/api/revisao-contabil/documentos/${d.id}`} target="_blank" rel="noopener" className="break-words text-brand hover:underline">
-                      {d.nome}
-                    </a>
+                <tr key={d.id} className={`border-b border-border${d.ativo ? "" : " text-fg-muted"}`}>
+                  <td className="px-3">
+                    <TextoDaCelula title={d.nome}>
+                      <a href={`/api/revisao-contabil/documentos/${d.id}`} target="_blank" rel="noopener" className="text-brand hover:underline">
+                        {d.nome}
+                      </a>
+                    </TextoDaCelula>
                   </td>
-                  <td className="py-2.5 pr-3">{d.tipo}</td>
-                  <td className="py-2.5 pr-3">
+                  <td className="px-3">{d.tipo}</td>
+                  <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>
                     {quarentena.has(d.nome) ? (
                       <Selo tom="perigo">Em quarentena (R01)</Selo>
                     ) : d.interpretado ? (
@@ -69,13 +72,13 @@ export function AbaDocumentos({ fechamentoId, documentos, quarentena, podeAgir }
                       <Selo tom="neutro">Só arquivado</Selo>
                     )}
                   </td>
-                  <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">{formatarBytes(d.tamanho)}</td>
-                  <td className="py-2.5 pr-3 whitespace-nowrap">{formatInstantDateTime(d.createdAt)}</td>
-                  <td className="py-2.5 pr-3">
+                  <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{formatarBytes(d.tamanho)}</td>
+                  <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{formatInstantDateTime(d.createdAt)}</td>
+                  <td className="px-3">
                     <DocumentoNaAnalise fechamentoId={fechamentoId} documentoId={d.id} ativo={d.ativo} nome={d.nome} podeAgir={podeAgir} />
                   </td>
-                  <td className="py-2.5">
-                    <div className="flex justify-end gap-1">
+                  <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>
+                    <div className="flex gap-1">
                       <Link href={`/revisao-contabil/${fechamentoId}/documentos/${d.id}`} className="rounded-md px-2 py-1 text-button-sm text-brand hover:bg-surface-hover">
                         Conferir leitura
                       </Link>
@@ -86,7 +89,7 @@ export function AbaDocumentos({ fechamentoId, documentos, quarentena, podeAgir }
               ))}
             </tbody>
           </table>
-        </Card>
+        </TabelaPadrao>
       )}
     </div>
   );

@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { StatusDot } from "@/components/shared/StatusDot";
+import { SimboloDoSetor } from "@/components/shared/SimboloDoSetor";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { ToggleModuleButton } from "@/components/admin/ToggleModuleButton";
 import { MoverModuloPara } from "@/components/admin/MoverModuloPara";
@@ -264,6 +265,8 @@ export default async function SetoresPage({
                 key={s.id}
                 href={`/admin/setores?setor=${encodeURIComponent(s.code)}`}
                 nome={s.label}
+                codigo={s.code}
+                icone={s.icon}
                 cor={s.color}
                 ativo={s.active}
                 atual={s.id === escolhido?.id}
@@ -277,7 +280,7 @@ export default async function SetoresPage({
         {escolhido && (
           <div className="min-w-0 space-y-4">
             <Card className="flex flex-wrap items-center gap-x-4 gap-y-3 p-5">
-              <span className="size-3.5 flex-shrink-0 rounded-full" style={{ background: escolhido.color }} aria-hidden />
+              <SimboloDoSetor setor={escolhido} cor={escolhido.color} tamanho="lg" />
               <div className="min-w-0 flex-1">
                 <h2 className="font-display text-section font-semibold text-fg leading-tight">{escolhido.label}</h2>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-fs-2 text-fg-muted">
@@ -516,6 +519,7 @@ export default async function SetoresPage({
               code: emEdicao.code,
               label: emEdicao.label,
               color: emEdicao.color,
+              icon: emEdicao.icon,
               active: emEdicao.active,
               order: emEdicao.order,
             }}

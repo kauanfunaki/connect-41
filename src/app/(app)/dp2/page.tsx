@@ -7,7 +7,8 @@ import { Selo } from "@/components/ui/Selo";
 import { Button } from "@/components/ui/Button";
 import { MesDoPainel } from "@/components/dp2/MesDoPainel";
 import { EmpresaDoPainel } from "@/components/dp2/EmpresaDoPainel";
-import { Secao, TD, TD_NUM, TH, TH_NUM, TR, TABELA } from "@/components/dp2/Secao";
+import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
@@ -120,7 +121,7 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
         />
       ) : (
         <Secao titulo="Competências" contagem={ordenadas.length}>
-          <div className={TABELA}>
+          <TabelaPadrao>
             <table className="w-full min-w-[720px]">
               <thead>
                 <tr>
@@ -156,13 +157,13 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
                 })}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         </Secao>
       )}
 
       {alertasDoCalculo.length > 0 && (
         <Secao titulo={`Avisos do cálculo (${alertasDoCalculo.length})`} apoio={`O que o cálculo de ${nomeDaCompetencia(ano, m)} apontou em cada pessoa.`}>
-          <div className={TABELA}>
+          <TabelaPadrao>
             <table className="w-full min-w-[640px]">
               <thead>
                 <tr>
@@ -185,7 +186,7 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         </Secao>
       )}
 
@@ -195,7 +196,7 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
         detalhe={avisos.length === 0 ? "Nada vencendo" : undefined}
       >
         {avisos.length > 0 && (
-          <div className={TABELA}>
+          <TabelaPadrao>
             <table className="w-full min-w-[760px]">
               <thead>
                 <tr>
@@ -223,7 +224,7 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         )}
       </Secao>
       <Secao
@@ -257,7 +258,7 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
                 </FormularioDoDp2>
               )}
             </div>
-            <div className={TABELA}>
+            <TabelaPadrao>
               <table className="w-full min-w-[640px]">
                 <thead>
                   <tr>
@@ -305,7 +306,7 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
           </div>
         ))}
         {podeAgir && filtro && (

@@ -15,7 +15,6 @@ import { caminhoDaPasta, useCopiarCaminho } from "./CopiarCaminho";
 import { IconeDoArquivo } from "./ArquivoDaPasta";
 import {
   AcoesDaLinha,
-  CLASSE_DA_TABELA,
   NomeQueAbre,
   PeDoPainel,
   SecaoDoPainel,
@@ -24,6 +23,7 @@ import {
   type AcaoPrincipal,
   type ItemDasAcoes,
 } from "./PecasDaLista";
+import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 
 // Aba Aditivos no padrão da alternativa A (26/11/2026, melhoria-813): selo
 // curto na Situação, colunas centralizadas e uma ação por linha — "Gerar
@@ -110,7 +110,7 @@ export function TabelaDeAditivos({ empresas, ano, raizUnc, filtrado }: { empresa
 
   return (
     <>
-      <div className={CLASSE_DA_TABELA}>
+      <TabelaPadrao>
         <table className="w-full min-w-[820px]">
           <thead>
             <tr>
@@ -118,7 +118,7 @@ export function TabelaDeAditivos({ empresas, ano, raizUnc, filtrado }: { empresa
               <th>Situação</th>
               <th>13º</th>
               <th>Aditivos de {ano}</th>
-              <th>Ações</th>
+              <CabecalhoDeAcoes />
             </tr>
           </thead>
           <tbody>
@@ -179,7 +179,7 @@ export function TabelaDeAditivos({ empresas, ano, raizUnc, filtrado }: { empresa
             })}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
 
       <SlideOver open={!!aberta} onClose={() => setPainel(null)} title={aberta?.empresa.razaoSocial} width="max-w-lg">
         {aberta && <PainelDoAditivo e={aberta} ano={ano} {...acoes(aberta)} />}

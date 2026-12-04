@@ -121,7 +121,7 @@ export function detalhesDaAbertura(argumentos: Record<string, unknown> | undefin
     { rotulo: "Tipo", texto: `${r.tipo} — roteiro versão ${r.versao}, ${plural(r.etapas, "etapa", "etapas")}` },
     ...(titulo ? [{ rotulo: "Título", texto: titulo }] : []),
     { rotulo: "Responsável", texto: r.responsavel ?? "Sem responsável" },
-    { rotulo: "Prioridade", texto: ehPrioridade(prioridade) ? PRIORIDADE_LABEL[prioridade] : "Normal" },
+    { rotulo: "Prioridade", texto: ehPrioridade(prioridade) ? PRIORIDADE_LABEL[prioridade] : PRIORIDADE_LABEL.NORMAL },
     { rotulo: "Prazo combinado", texto: prazo ? dataLegivel(prazo) : "Sem prazo combinado" },
     { rotulo: "Checklist", texto: checklist },
     pedido ? { rotulo: "Pedido ao cliente", texto: pedido, longo: true } : { rotulo: "Pedido ao cliente", texto: semPedido },
