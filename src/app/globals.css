@@ -34,6 +34,10 @@
   --c41-warning-dark:#E3AE4E; --c41-warning-light:#B9791A;
   --c41-danger-dark:#EB6478;  --c41-danger-light:#C93A50;
   --c41-info-dark:#5B9FE3;    --c41-info-light:#245BB0;
+  /* Tela em teste (04/12/2026, FUN-1038): o roxo da faixa, do selo e do frasco
+     do menu. Letra #7C5CBF no branco 5,1:1 e na própria tinta de 10% 4,6:1;
+     no escuro, #B39BEA. Só para "em teste" — não é cor de setor nem de grupo. */
+  --c41-teste-dark:#B39BEA;   --c41-teste-light:#7C5CBF;
 
   /* cores por setor — acento pequeno (dot/chip/border-left), nunca fundo inteiro */
   --c41-sector-tech:#2E6FB8; --c41-sector-dprh:#7C5CBF; --c41-sector-recrutamento:#1E8E5A;
@@ -137,6 +141,8 @@
   --c41-danger-bg:       rgba(201,58,80,.10);
   --c41-info:            var(--c41-info-light);
   --c41-info-bg:         rgba(36,91,176,.13);
+  --c41-teste:           var(--c41-teste-light);
+  --c41-teste-bg:        rgba(124,92,191,.10);
   /* Gráficos (painéis da Home, 30/09): "próximo" é o passo da marca para o
      que vem adiante; "neutro" é o sem-situação. Validados contra a superfície
      com o validador do método de dataviz. */
@@ -200,6 +206,8 @@
   --c41-danger-bg:       rgba(235,100,120,.14);
   --c41-info:            var(--c41-info-dark);
   --c41-info-bg:         rgba(91,159,227,.14);
+  --c41-teste:           var(--c41-teste-dark);
+  --c41-teste-bg:        rgba(179,155,234,.14);
   --c41-grafico-proximo: var(--c41-brand-400);
   --c41-grafico-neutro:  #5F6B85;
   /* No escuro um degrau acima: o 700 some no fundo (2,5:1). */
@@ -257,6 +265,8 @@
     --c41-danger-bg:       rgba(235,100,120,.14);
     --c41-info:            var(--c41-info-dark);
     --c41-info-bg:         rgba(91,159,227,.14);
+    --c41-teste:           var(--c41-teste-dark);
+    --c41-teste-bg:        rgba(179,155,234,.14);
     --c41-grafico-proximo: var(--c41-brand-400);
     --c41-grafico-neutro:  #5F6B85;
     --c41-grafico-coluna-topo:          var(--c41-brand-400);
@@ -328,6 +338,8 @@
   --color-success-fg:var(--c41-success-fg); --color-warning-fg:var(--c41-warning-fg);
   --color-danger:var(--c41-danger);   --color-danger-bg:var(--c41-danger-bg);
   --color-info:var(--c41-info);       --color-info-bg:var(--c41-info-bg);
+  /* Tela em teste (04/12/2026): `text-teste`, `bg-teste/10`, `border-teste/30`. */
+  --color-teste:var(--c41-teste);     --color-teste-bg:var(--c41-teste-bg);
 
   --color-sector-tech:var(--c41-sector-tech); --color-sector-dprh:var(--c41-sector-dprh);
   --color-sector-recrutamento:var(--c41-sector-recrutamento); --color-sector-societario:var(--c41-sector-societario);
@@ -1453,3 +1465,8 @@ tr.c41-linha:hover > :first-child {
   border: 2px solid #fff;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.25);
 }
+
+/* Grade da faixa de campos (detalhe da tarefa, MEL-1049): quantas colunas
+   couberem, cada uma com pelo menos 9.5rem. Token porque a grade não tem
+   degrau na escala do Tailwind (04/12/2026). */
+:root { --c41-grade-de-campos: repeat(auto-fit, minmax(9.5rem, 1fr)); }

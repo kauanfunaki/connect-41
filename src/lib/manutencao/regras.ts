@@ -20,6 +20,41 @@ export const PAGINA_DE_MANUTENCAO = "/manutencao";
 /** Até onde vai o motivo que a equipe do setor lê no aviso (a coluna é de 280). */
 export const MOTIVO_MAXIMO = 280;
 
+// ── Bloquear ou Em teste (04/12/2026, FUN-1038) ──────────────────────────────
+//
+// A manutenção ganhou um meio-termo. "Bloqueio" é a de sempre: o aviso no
+// lugar da tela. "Teste" não bloqueia: a tela abre para todos, com a faixa de
+// tela em teste e o "Contar o que achou", que vira item no Controle interno.
+// Em teste, a previsão é o "Em teste até" (o fim daquele dia): passado, o
+// teste deixa de valer sozinho — a faixa sai e a tela fica como qualquer outra.
+
+export const MODOS_DA_MANUTENCAO = ["bloqueio", "teste"] as const;
+export type ModoDaManutencao = (typeof MODOS_DA_MANUTENCAO)[number];
+
+/**
+ * O modo gravado, lido com segurança: qualquer valor que não seja "teste"
+ * (inclusive a falta da coluna, antes da migration) é bloqueio — o
+ * comportamento de antes desta mudança.
+ */
+export function lerModo(valor: unknown): ModoDaManutencao {
+  return valor === "teste" ? "teste" : "bloqueio";
+}
+
+/**
+ * O que a manutenção faz agora: o bloqueio vale até alguém liberar (a previsão
+ * é só a previsão); o teste vale até o "Em teste até" — `null` quando já passou.
+ */
+export function modoQueVale(t: { modo: ModoDaManutencao; previsao: Date | null }, agora: Date): ModoDaManutencao | null {
+  if (t.modo === "bloqueio") return "bloqueio";
+  return t.previsao && t.previsao.getTime() <= agora.getTime() ? null : "teste";
+}
+
+/** "15/12" (com o ano, se for outro): o "até" do selo e da faixa, no fuso de São Paulo. */
+export function diaDoTesteAte(previsao: Date, agora: Date): string {
+  const dia = diaNoFuso(previsao);
+  return dia.slice(-4) === diaNoFuso(agora).slice(-4) ? dia.slice(0, 5) : dia;
+}
+
 /**
  * Os endereços de cada tela, do mais comprido para o mais curto: uma tela que
  * mora debaixo de outra (`/processos/painel` debaixo de `/processos`) é ela,

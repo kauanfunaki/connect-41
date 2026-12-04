@@ -79,11 +79,36 @@ async function regrasDe(propriedade: "display" | "width", classes: string[]): Pr
     },
   });
   const css = tw.build(classes);
-  const utilitarios = css.slice(css.indexOf("@layer utilities"));
+  return lerRegras(css.slice(css.indexOf("@layer utilities")), propriedade);
+}
+
+type Bloco = { tipo: "media"; condicao: string } | { tipo: "classe"; classe: string } | { tipo: "outro" };
+
+/**
+ * Lê a camada de utilitários bloco a bloco. O Tailwind já escreveu a mídia dos
+ * dois jeitos: até a 4.3.2, dentro da classe (`.lg\:hidden { @media (…) { … } }`);
+ * da 4.3.5 em diante, um `@media` só por breakpoint, com as classes dentro. A
+ * regra é a mesma nos dois — vale a mídia que envolve a declaração, onde estiver.
+ */
+function lerRegras(utilitarios: string, propriedade: string): Regra[] {
   const regras: Regra[] = [];
-  const declaracao = /\.((?:\\.|[\w-])+)\s*\{\s*(?:@media\s*\(([^)]*)\)\s*\{\s*)?([\w-]+):\s*([^;]+);/g;
-  for (const m of utilitarios.matchAll(declaracao)) {
-    if (m[3] === propriedade) regras.push({ classe: m[1]!.replace(/\\/g, ""), condicao: m[2] ?? null, valor: m[4]!.trim() });
+  const pilha: Bloco[] = [];
+  const token = /@media\s*\(([^)]*)\)\s*\{|\.((?:\\.|[\w-])+)\s*\{|([\w-]+):\s*([^;{}]+);|\{|\}/g;
+  for (const m of utilitarios.matchAll(token)) {
+    if (m[1] !== undefined) pilha.push({ tipo: "media", condicao: m[1] });
+    else if (m[2] !== undefined) pilha.push({ tipo: "classe", classe: m[2].replace(/\\/g, "") });
+    else if (m[0] === "{") pilha.push({ tipo: "outro" });
+    else if (m[0] === "}") {
+      pilha.pop();
+      if (pilha.length === 0) break; // fechou o @layer utilities
+    } else if (m[3] === propriedade) {
+      // Só declaração direta da classe (ou de uma mídia dentro dela); `&:hover { … }` e afins ficam de fora.
+      const i = pilha.findLastIndex((b) => b.tipo === "classe");
+      if (i < 0 || pilha.slice(i + 1).some((b) => b.tipo === "outro")) continue;
+      const midias = pilha.flatMap((b) => (b.tipo === "media" ? [b.condicao] : []));
+      if (midias.length > 1) throw new Error(`Mídia dentro de mídia: ${midias.join(" e ")}`);
+      regras.push({ classe: (pilha[i] as { classe: string }).classe, condicao: midias[0] ?? null, valor: m[4]!.trim() });
+    }
   }
   return regras;
 }

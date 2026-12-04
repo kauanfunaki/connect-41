@@ -1,4 +1,6 @@
 import { AlertTriangle, RefreshCw } from "lucide-react";
+import { after } from "next/server";
+import { headers } from "next/headers";
 import { Button } from "@/components/ui/Button";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, podeExcluir } from "@/lib/auth/context";
@@ -7,19 +9,21 @@ import { getMeetingIntegrationHealth } from "@/lib/integrations/health";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { AgendaCalendar } from "@/components/agenda/AgendaCalendar";
 import { criarReuniaoAvulsa, editarReuniaoAvulsa, excluirReuniaoAvulsa } from "./actions";
-import { lembrarVisaoDaAgenda, restaurarAgendaDoSetor, restaurarFontesDaAgenda, salvarAgendaDoSetor, salvarFontesDaAgenda } from "./preferencias-actions";
+import { restaurarAgendaDoSetor, restaurarFontesDaAgenda, salvarAgendaDoSetor, salvarFontesDaAgenda } from "./preferencias-actions";
 import {
   saoPauloParts,
   addDaysToKey,
   agendaDayKeys,
   parseAgendaView,
   parseAgendaDate,
+  visaoParaLembrar,
 } from "@/lib/agenda";
+import { ehPrefetch } from "@/lib/manutencao/regras";
 import { EXPEDIENTE_PADRAO, intervaloDaBusca } from "@/lib/agendaExpediente";
 import { salvarMeuExpediente } from "@/app/(app)/configuracoes/actions";
 import { carregarExpedientes } from "@/lib/agendaExpedienteDb";
 import { prazosDoPeriodo } from "@/lib/prazosDaAgenda";
-import { agendaResolvida, agendaDosSetores, fontesDoEscritorio } from "@/lib/agendaDoSetorServidor";
+import { agendaResolvida, agendaDosSetores, fontesDoEscritorio, gravarVisaoDaPessoa } from "@/lib/agendaDoSetorServidor";
 import { agendaDosSetoresNaTela, fontesOcultasDaPessoa } from "@/lib/agendaDoSetor";
 import { setoresQueConfigura } from "@/lib/meuDia/configuracao";
 import { AgendaDoSetorForm } from "@/components/agenda/AgendaDoSetorForm";
@@ -82,6 +86,11 @@ export default async function AgendaPage({
   // se busca. Regras em src/lib/agendaDoSetor.ts.
   const [agenda, { porSetor, disponivel }] = await Promise.all([agendaResolvida(ctx), agendaDosSetores(ctx.tenantId)]);
   const view = parseAgendaView(viewRaw, agenda.visaoInicial);
+  // A visão escolhida dentro da Agenda vira a da próxima vez (04/12/2026,
+  // BUG-1035): gravada aqui, depois da resposta, e não mais por uma ação
+  // disparada no clique, que podia falhar sem aviso. Prefetch não é abrir.
+  const lembrar = visaoParaLembrar({ view: viewRaw, date: dateRaw, setor: setorRaw }, agenda.visaoInicial);
+  if (lembrar && !ehPrefetch(await headers())) after(() => gravarVisaoDaPessoa(ctx.tenantId, ctx.userId, lembrar));
   const dateKey = parseAgendaDate(dateRaw);
   const days = agendaDayKeys(view, dateKey);
   const todayKey = saoPauloParts(new Date()).dateKey;
@@ -240,7 +249,6 @@ export default async function AgendaPage({
         }}
         salvarFontes={salvarFontesDaAgenda}
         restaurarFontes={restaurarFontesDaAgenda}
-        lembrarVisao={lembrarVisaoDaAgenda}
         expediente={expediente}
         horarioDaGrade={{ valor: expedienteDaPessoa ?? doEscritorio, doEscritorio: { expediente: doEscritorio, seguindo: expedienteDaPessoa === null }, salvar: salvarMeuExpediente }}
         setorInicial={setorRaw && setores[setorRaw] ? setorRaw : null}

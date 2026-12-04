@@ -7,7 +7,7 @@ vi.mock("@/lib/github/sync", () => ({ validToken: vi.fn(), withGithubLease: vi.f
 
 import {
   avisosDaConferencia, chaveDoPr, commitDoDeploy, conferenciasDoItem, ehDoConnect, lerPr, lerUltimaConferencia, migrationsCitadas, migrationsDosArquivos, normalizarEnderecoDoPr,
-  resumoDaConferencia, rotuloDaConferencia,
+  ondeConferirOCommit, pedidoDaConferencia, resumoDaConferencia, rotuloDaConferencia,
   type UltimaConferencia,
 } from "./conferenciaDaEntrega";
 import { conferirItem, type FontesDaConferencia, type SituacaoDaMigration } from "./conferenciaDaEntregaServidor";
@@ -18,7 +18,8 @@ const PR = "https://github.com/kauanfunaki/connect-41/pull/502";
 const MERGE = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
 const DEPLOY = "ffffffffffffffffffffffffffffffffffffffff";
 const MIGRATION = "20261111030000_marcas_do_antes_de_testar";
-const item = (sobre: Partial<Parameters<typeof conferirItem>[0]> = {}) => ({ prUrl: PR, commitSha: null, acceptanceCriteria: null, description: null, ...sobre });
+// O item é do Connect, salvo onde o teste diz outro sistema (bug-1042).
+const item = (sobre: Partial<Parameters<typeof conferirItem>[0]> = {}) => ({ prUrl: PR, commitSha: null, acceptanceCriteria: null, description: null, sistemaDoItem: { modo: "EXISTING" as const, nome: "Connect" }, ...sobre });
 
 /** Um GitHub de mentira: responde pelo caminho pedido. */
 function github(respostas: Record<string, unknown>) {
@@ -220,9 +221,9 @@ describe("outros sistemas (funcionalidade-1015)", () => {
     expect(normalizarEnderecoDoPr("https://exemplo.com/x")).toBe("https://exemplo.com/x");
   });
 
-  it("as linhas: só com commit de outro sistema, o commit; sem repositório no sistema, o Connect como antes", () => {
+  it("as linhas: só com commit de outro sistema, o commit; o Connect sem repositório informado, o Connect", () => {
     expect(conferenciasDoItem(soCommit({ acceptanceCriteria: MIGRATION }), REPO)).toEqual(["commit"]);
-    expect(conferenciasDoItem(soCommit({ repositorioDoSistema: null }), REPO)).toEqual(["no-ar"]);
+    expect(conferenciasDoItem(soCommit({ repositorioDoSistema: null, sistemaDoItem: { modo: "EXISTING", nome: "Connect" } }), REPO)).toEqual(["no-ar"]);
     // O sistema com o repositório do Connect é o Connect.
     expect(conferenciasDoItem(soCommit({ repositorioDoSistema: "KauanFunaki/Connect-41" }), REPO)).toEqual(["no-ar"]);
     // Com PR, vale o repositório do PR, qualquer que seja o do sistema.
@@ -259,9 +260,51 @@ describe("outros sistemas (funcionalidade-1015)", () => {
     expect(resultados.map(r => [r.chave, r.ok])).toEqual([["pr", true]]);
   });
 
-  it("commit sem PR que não existe no Connect, num sistema sem repositório: a linha diz para informar o repositório", async () => {
+  it("commit sem PR que não existe no Connect, num item do Connect: a linha diz para informar o repositório", async () => {
     const pedir = github({ [`${BASE}/compare/`]: new GithubError("Recurso indisponível ou sem permissão no GitHub.", 404, undefined, "access") });
-    const { resultados } = await conferirItem(soCommit({ repositorioDoSistema: null }), [], fontes(pedir));
+    const { resultados } = await conferirItem(soCommit({ repositorioDoSistema: null, sistemaDoItem: { modo: "EXISTING", nome: "Connect" } }), [], fontes(pedir));
     expect(resultados).toEqual([{ chave: "no-ar", ok: false, detalhe: `o commit não está em ${REPO}; se é de outro sistema, informe o repositório dele no Orquestrador` }]);
+  });
+});
+
+// 04/12/2026, bug-1042: o repositório do Connect vale só para o item do Connect.
+describe("o repositório do Connect só para o Connect (bug-1042)", () => {
+  const SHA = "0a1b2c3d4e5f60718293a4b5c6d7e8f901234567";
+  const soCommit = (sobre: Partial<Parameters<typeof conferirItem>[0]> = {}) => item({ prUrl: null, commitSha: SHA, acceptanceCriteria: MIGRATION, ...sobre });
+  const nenhumPedido = github({});
+
+  it("onde se confere o item só com commit", () => {
+    expect(ondeConferirOCommit(soCommit({ sistemaDoItem: { modo: "EXISTING", nome: "Concil Pro" } }), REPO)).toBe("sem-repositorio");
+    expect(ondeConferirOCommit(soCommit({ sistemaDoItem: { modo: "NEW", nome: null } }), REPO)).toBe("sem-repositorio");
+    expect(ondeConferirOCommit(soCommit({ sistemaDoItem: { modo: "NONE", nome: null } }), REPO)).toBe("sem-sistema");
+    expect(ondeConferirOCommit(soCommit({ sistemaDoItem: null }), REPO)).toBe("sem-sistema");
+    expect(ondeConferirOCommit(soCommit({ sistemaDoItem: { modo: "EXISTING", nome: " connect " } }), REPO)).toBe("connect");
+    expect(ondeConferirOCommit(soCommit({ repositorioDoSistema: REPO, sistemaDoItem: { modo: "EXISTING", nome: "Connect 41" } }), REPO)).toBe("connect");
+    // Com PR, ou sem commit, não é caso de conferir o commit.
+    expect(ondeConferirOCommit(soCommit({ prUrl: PR }), REPO)).toBeNull();
+    expect(ondeConferirOCommit(soCommit({ commitSha: null, sistemaDoItem: { modo: "NONE", nome: null } }), REPO)).toBeNull();
+  });
+
+  it("sistema sem repositório: uma linha pedindo o repositório, sem migration nem no ar, e nada é pedido ao GitHub", async () => {
+    const doItem = soCommit({ sistemaDoItem: { modo: "EXISTING", nome: "Concil Pro" } });
+    expect(conferenciasDoItem(doItem, REPO, [`migration:${MIGRATION}`])).toEqual(["repositorio"]);
+    const { resultados } = await conferirItem(doItem, [], fontes(nenhumPedido));
+    expect(resultados).toEqual([{ chave: "repositorio", ok: false, detalhe: "Informe o repositório do Concil Pro no Orquestrador: sem ele, o Connect não confere o commit." }]);
+    expect(nenhumPedido).not.toHaveBeenCalled();
+    expect(rotuloDaConferencia("repositorio")).toBe("Repositório do sistema no Orquestrador");
+  });
+
+  it("sem sistema: a linha pede o sistema do item", async () => {
+    const doItem = soCommit({ sistemaDoItem: { modo: "NONE", nome: null } });
+    expect(conferenciasDoItem(doItem, REPO)).toEqual(["sistema"]);
+    const { resultados } = await conferirItem(doItem, [], fontes(nenhumPedido));
+    expect(resultados).toEqual([{ chave: "sistema", ok: false, detalhe: pedidoDaConferencia("sistema") }]);
+    expect(nenhumPedido).not.toHaveBeenCalled();
+  });
+
+  it("o Connect só com commit continua com migration e no ar; o item com PR, pelo repositório do PR", () => {
+    expect(conferenciasDoItem(soCommit({ sistemaDoItem: { modo: "EXISTING", nome: "Connect" } }), REPO)).toEqual([`migration:${MIGRATION}`, "no-ar"]);
+    expect(conferenciasDoItem(soCommit({ prUrl: PR, sistemaDoItem: { modo: "EXISTING", nome: "Concil Pro" } }), REPO)).toEqual(["pr", `migration:${MIGRATION}`, "no-ar"]);
+    expect(conferenciasDoItem(soCommit({ prUrl: "https://github.com/victorgomesdesa/loggers-nfse/pull/3", sistemaDoItem: { modo: "NONE", nome: null } }), REPO)).toEqual(["pr"]);
   });
 });

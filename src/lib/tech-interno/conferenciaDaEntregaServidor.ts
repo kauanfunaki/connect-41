@@ -13,7 +13,7 @@ import { validToken, withGithubLease } from "@/lib/github/sync";
 import { formatInstantDateTime } from "@/lib/format";
 import {
   REPOSITORIO_DO_CONNECT_PADRAO, avisosDaConferencia, chaveDoPr, commitDoDeploy, conferenciasDoItem, ehDoConnect, estaNoDeploy, lerPr,
-  migrationsDosArquivos, migrationsLidasDoPr,
+  migrationsDosArquivos, migrationsLidasDoPr, pedidoDaConferencia,
   type ItemParaConferir, type PrDoGithub, type ResultadoDaConferencia, type UltimaConferencia,
 } from "./conferenciaDaEntrega";
 
@@ -181,6 +181,9 @@ export async function conferirItem(
         : { chave, ok: false, detalhe: erroDoGithub ?? "PR não lido", naoLido: true });
     } else if (chave === "commit") {
       resultados.push(await conferirCommit(item, fontes));
+    } else if (chave === "repositorio" || chave === "sistema") {
+      // Sem repositório ou sem sistema não há onde conferir (bug-1042): a linha pede o que falta.
+      resultados.push({ chave, ok: false, detalhe: pedidoDaConferencia(chave, item.sistemaDoItem?.nome) });
     } else if (chave === "no-ar") {
       resultados.push(await conferirNoAr(item, dados, erroDoGithub, fontes));
     } else {

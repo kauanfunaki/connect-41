@@ -1,0 +1,3 @@
+# Só as referências do runner Linux vão para o git (ver playwright.telas.config.ts).
+win32/
+darwin/

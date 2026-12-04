@@ -20,8 +20,9 @@ import { useConcluirComSubatividades } from "@/components/kanban/useConcluirComS
 import { aceitaSubatividade } from "@/lib/kanban/subatividades";
 import { segmentoDaTarefa } from "@/lib/enderecoCurto";
 import { SeloAutomatico } from "./SeloAutomatico";
+import { AvatarImage } from "@/components/shared/AvatarImage";
 
-export type AssigneeRow = { id: string; name: string; priority: number };
+export type AssigneeRow = { id: string; name: string; photoUrl?: string | null; priority: number };
 /** A subatividade, em qualquer nível — com as filhas dela em `subtasks` (06/11/2026). */
 // `number`: o card abre pelo endereço curto, tarefa-77 (10/11/2026).
 export type SubtaskRow = {
@@ -178,14 +179,19 @@ function AssigneeAvatar({ a, itemId, canAct, priorityAction }: { a: AssigneeRow;
         // 24px (07/10/2026): as iniciais saíram de 9px para os 11px da escala,
         // e não cabiam duas letras dentro da borda de prioridade num círculo de 20px.
         // Clicável, ganha o realce de botão no hover/foco e sobe sobre os vizinhos.
-        className={`relative w-6 h-6 rounded-full bg-surface-hover border-2 flex items-center justify-center text-micro font-medium text-fg-secondary transition-[box-shadow,transform] ${
+        className={`relative w-6 h-6 overflow-hidden rounded-full bg-surface-hover border-2 flex items-center justify-center text-micro font-medium text-fg-secondary transition-[box-shadow,transform] ${
           canAct
             ? "cursor-pointer hover:z-10 hover:scale-110 hover:shadow-[0_0_0_2px_var(--c41-surface),0_0_0_4px_var(--c41-brand)] focus-visible:z-10 focus-visible:shadow-[0_0_0_2px_var(--c41-surface),0_0_0_4px_var(--c41-brand)] focus-visible:outline-none"
             : "cursor-default"
         }`}
         style={{ borderColor: PRIORITY_COLOR[a.priority] ?? PRIORITY_COLOR[0] }}
       >
-        {a.name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase()}
+        {/* A foto, quando há (04/12/2026, BUG-1047), dentro da borda da prioridade. */}
+        {a.photoUrl ? (
+          <AvatarImage src={a.photoUrl} name={a.name} size={20} bordered={false} fontSize={10} />
+        ) : (
+          a.name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase()
+        )}
       </button>
       {open && (
         <div

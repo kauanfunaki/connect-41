@@ -110,7 +110,7 @@ export default async function KanbanBoardPage({
     dueDate: s.dueDate ? s.dueDate.toISOString() : null,
     recurring: s.recurring,
     tags: s.tags.map((t) => ({ id: t.tag.id, name: t.tag.name, color: t.tag.color })),
-    assignees: s.assignees.map((a) => ({ id: a.user.id, name: a.user.name, priority: a.priority })),
+    assignees: s.assignees.map((a) => ({ id: a.user.id, name: a.user.name, photoUrl: a.user.photoUrl, priority: a.priority })),
     subtasks: s.filhas.map(subatividade),
   });
   const items = montarArvore(carregados).map((i) => {
@@ -126,7 +126,7 @@ export default async function KanbanBoardPage({
       // (27/11/2026): copiado, viraria um segundo alerta do mesmo trabalho.
       dueDate: i.processo ? (i.processo.dueAt?.toISOString() ?? null) : i.dueDate ? i.dueDate.toISOString() : null,
       tags: i.tags.map((t) => ({ id: t.tag.id, name: t.tag.name, color: t.tag.color })),
-      assignees: i.assignees.map((a) => ({ id: a.user.id, name: a.user.name, priority: a.priority })),
+      assignees: i.assignees.map((a) => ({ id: a.user.id, name: a.user.name, photoUrl: a.user.photoUrl, priority: a.priority })),
       recurring: i.recurring,
       processo: i.processo ? { numero: i.processo.number, corDoTipo: i.processo.type.color } : null,
       daysInStage: daysSince(ultimaMudancaDeEtapa[i.id] ?? i.createdAt),

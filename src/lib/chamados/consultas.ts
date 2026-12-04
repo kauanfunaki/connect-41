@@ -179,7 +179,7 @@ export async function detalhe(c: Contexto, id: string) {
   return { ...t, checklist: interno ? t.checklist : [] };
 }
 export async function usuarios(c: Contexto) {
-  return getPrisma().user.findMany({ where: { tenantId: c.ctx.tenantId, active: true }, select: { id: true, name: true, role: true, sectors: { select: { sectorCode: true } } }, orderBy: { name: "asc" } });
+  return getPrisma().user.findMany({ where: { tenantId: c.ctx.tenantId, active: true }, select: { id: true, name: true, photoUrl: true, role: true, sectors: { select: { sectorCode: true } } }, orderBy: { name: "asc" } });
 }
 export function resumoRascunho(payload: unknown) {
   const dados = dadosRascunhoSchema.safeParse(payload);

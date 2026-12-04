@@ -13,9 +13,9 @@ import { CascoDaTabela } from "@/components/shared/CascoDaTabela";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
-import { VisoesDoControle, AcoesDoControle, enderecoDaVisao } from "@/components/tech-interno/NavegacaoTech";
+import { AcoesDoControle, opcoesDeResponsavel } from "@/components/tech-interno/NavegacaoTech";
 import { SituacaoTech } from "@/components/tech-interno/SituacaoTech";
-import { LembrarDaLista } from "@/components/tech-interno/VoltaDaLista";
+import { AbasDoHistorico, LembrarDaLista } from "@/components/tech-interno/VoltaDaLista";
 
 export const dynamic = "force-dynamic";
 
@@ -51,18 +51,17 @@ export default async function HistoricoTechPage({ searchParams }: { searchParams
     if ((m.changes as unknown as Alteracao[]).some(c => c.field === "Situação" && c.after === SITUACOES[item.status])) fechadoEm.set(m.itemId, m.createdAt);
   }
   const data = (d: Date | undefined) => d ? formatInstantDate(d) : "—";
-  const hrefVisao = (v: string) => enderecoDaVisao(v) ?? `${ROTA_TECH_INTERNO}?visao=${v}`;
   // O item aberto daqui volta para o Histórico, no mesmo recorte (10/11/2026).
   const aquiComPagina = page > 1 ? hrefPagina(page) : `${ROTA_TECH_INTERNO}/historico${aqui.toString() ? `?${aqui}` : ""}`;
   return <PageContainer>
     <LembrarDaLista endereco={aquiComPagina} />
     <PageHeader title="Controle interno"
       action={<AcoesDoControle podeEditar={podeEditar} novoHref={`${ROTA_TECH_INTERNO}/novo`} />} />
-    <VisoesDoControle ativa="historico" href={hrefVisao} />
+    <AbasDoHistorico />
     <CascoDaTabela buscaAEsquerda
       busca={<DebouncedSearchInput key={q} paramName="q" placeholder="Buscar pelo título do item" />}
       filtros={<FiltrosDaTela naBarra campos={[
-        { chave: "responsavel", rotulo: "Responsável", vazioLabel: "Comigo", opcoes: [{ value: "todos", label: "Todos" }, { value: "none", label: "Sem responsável" }, ...opcoes.users.map(u => ({ value: u.id, label: u.name }))] },
+        { chave: "responsavel", rotulo: "Responsável", padrao: "me", sempreVisivel: true, opcoes: opcoesDeResponsavel(opcoes.users) },
         { chave: "autor", rotulo: "Quem mexeu", vazioLabel: "Todos", opcoes: autores.map(a => ({ value: a.authorId, label: a.authorName })) },
       ]} />}>
       {!itens.length ? <EmptyState icon={<History />} title={q || autor || responsavel ? "Nenhum item neste recorte" : "Nada registrado ainda"}
