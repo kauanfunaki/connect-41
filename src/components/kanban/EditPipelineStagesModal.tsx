@@ -16,6 +16,11 @@ import { FormFooter } from "@/components/ui/FormFooter";
 
 const DEFAULT_COLORS = ["#586577", "#2E6FB8", "#C8860D", "#1E8E5A", "#C5374B"];
 
+/** A cor do estágio novo, pela posição — a mesma no modal e no "Adicionar estágio" do quadro. */
+export function corDoEstagioNovo(posicao: number): string {
+  return DEFAULT_COLORS[posicao % DEFAULT_COLORS.length];
+}
+
 type Row = { id?: string; name: string; color: string; type: StageDotType };
 
 type Props = {
@@ -24,14 +29,23 @@ type Props = {
   /** Tirar coluna que já existe é só do administrador (13/10/2026). A linha
    *  nova, ainda não salva, qualquer um que edita a lista tira. */
   podeExcluirColuna: boolean;
+  /**
+   * Aberta por fora, sem o botão (04/12/2026, MEL-1048): o item "Editar
+   * estágios" do Configurar do quadro monta a janela já aberta.
+   */
+  aberto?: boolean;
+  aoFechar?: () => void;
 };
 
 // Botão "Editar estágios" — CRUD completo de estágios (nome, cor, se conclui
 // as atividades, ordem, exclusão) num modal só, reconciliado de uma vez pela
 // action atualizarEstagios ao salvar. O botão dizia "Editar lista" e a janela,
 // "Editar tarefa" (16/11/2026, bug-708): os dois dizem o que a janela edita.
-export function EditPipelineStagesModal({ initialStages, action, podeExcluirColuna }: Props) {
-  const [open, setOpen] = useState(false);
+export function EditPipelineStagesModal({ initialStages, action, podeExcluirColuna, aberto, aoFechar }: Props) {
+  const controlado = aberto !== undefined;
+  const [openLocal, setOpenLocal] = useState(false);
+  const open = controlado ? aberto : openLocal;
+  const fechar = () => (controlado ? aoFechar?.() : setOpenLocal(false));
   const [rows, setRows] = useState<Row[]>(initialStages);
   const [error, setError] = useState<string | null>(null);
   const [colorAdjusted, setColorAdjusted] = useState(false);
@@ -41,7 +55,7 @@ export function EditPipelineStagesModal({ initialStages, action, podeExcluirColu
     setRows(initialStages);
     setError(null);
     setColorAdjusted(false);
-    setOpen(true);
+    setOpenLocal(true);
   }
 
   function update(i: number, patch: Partial<Row>) {
@@ -60,7 +74,7 @@ export function EditPipelineStagesModal({ initialStages, action, podeExcluirColu
   }
 
   function addRow() {
-    setRows((prev) => [...prev, { name: "", color: DEFAULT_COLORS[prev.length % DEFAULT_COLORS.length], type: "NOT_STARTED" }]);
+    setRows((prev) => [...prev, { name: "", color: corDoEstagioNovo(prev.length), type: "NOT_STARTED" }]);
   }
 
   function removeRow(i: number) {
@@ -86,17 +100,19 @@ export function EditPipelineStagesModal({ initialStages, action, podeExcluirColu
     startTransition(async () => {
       const res = await action(stages);
       if (res?.error) setError(res.error);
-      else setOpen(false);
+      else fechar();
     });
   }
 
   return (
     <>
-      <Button type="button" variant="secondary" onClick={openModal}>
-        <Pencil size={14} /> Editar estágios
-      </Button>
+      {!controlado && (
+        <Button type="button" variant="secondary" onClick={openModal}>
+          <Pencil size={14} /> Editar estágios
+        </Button>
+      )}
 
-      <Modal open={open} onClose={() => setOpen(false)} title="Editar estágios" maxWidth="max-w-lg">
+      <Modal open={open} onClose={fechar} title="Editar estágios" maxWidth="max-w-lg">
         <div className="space-y-3">
           {/* Cabeçalho das colunas. "Conclui atividades" aparece só aqui
               (16/11/2026, escolha do Kauan): antes se repetia ao lado do
@@ -171,7 +187,7 @@ export function EditPipelineStagesModal({ initialStages, action, podeExcluirColu
           {/* Rodapé de modal no padrão: o `FormFooter` (02/12/2026,
               melhoria-977), com o erro ao lado dos botões e o "Salvando…" do
               componente. Era montado à mão. */}
-          <FormFooter pending={isPending} onSubmit={save} onCancel={() => setOpen(false)} erro={error ?? undefined} />
+          <FormFooter pending={isPending} onSubmit={save} onCancel={fechar} erro={error ?? undefined} />
         </div>
       </Modal>
     </>

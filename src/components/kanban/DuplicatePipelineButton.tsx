@@ -1,13 +1,12 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Copy } from "lucide-react";
-import { Dropdown } from "@/components/ui/Dropdown";
+import { Modal } from "@/components/ui/Modal";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
 import type { PipelineState } from "@/app/(app)/kanban/actions";
-import { Button } from "@/components/ui/Button";
+import { FormFooter } from "@/components/ui/FormFooter";
 
 type Tipo = "COMPANY" | "PERSON";
 
@@ -22,32 +21,24 @@ type Props = {
   buscar: (tipo: Tipo, termo: string, incluir: string[]) => Promise<{ opcoes: Opcao[]; incluidas: Opcao[] }>;
   entityLabel: string; // "Empresa" ou "Pessoa"
   defaultName: string;
+  aberto: boolean;
+  aoFechar: () => void;
 };
 
 // Duplica o Pipeline inteiro (estágios + tarefas + subtarefas + checklist)
 // pra outra empresa/pessoa — usado pra transformar um kanban template (ex.
 // "Implantação - Cliente Novo") num processo real por cliente, sem recriar
 // tudo manualmente a cada novo cliente.
-export function DuplicatePipelineButton({ action, entityType, buscar, entityLabel, defaultName }: Props) {
+//
+// Era o botão "Duplicar" com o formulário pendurado nele; desde 04/12/2026
+// (MEL-1048) é um item do Configurar do quadro e abre nesta janela.
+export function DuplicarQuadroModal({ action, entityType, buscar, entityLabel, defaultName, aberto, aoFechar }: Props) {
   const [state, formAction, isPending] = useActionState(action, null);
   // O botão espera a escolha: o campo de busca não é um <select required>.
   const [entityId, setEntityId] = useState("");
 
   return (
-    <Dropdown
-      align="right"
-      width={280}
-      trigger={({ open, toggle }) => (
-        <Button
-          variant="secondary"
-          type="button"
-          onClick={toggle}
-          aria-expanded={open}
-        >
-          <Copy size={14} /> Duplicar
-        </Button>
-      )}
-    >
+    <Modal open={aberto} onClose={aoFechar} title="Duplicar" maxWidth="max-w-md">
       <form action={formAction} className="space-y-3">
         <p className="text-helper text-fg-muted">
           Cria uma tarefa nova com os mesmos estágios, atividades, subatividades e checklist — prazos e responsáveis ficam em branco.
@@ -68,16 +59,15 @@ export function DuplicatePipelineButton({ action, entityType, buscar, entityLabe
             lembrarRecentes={entityType === "COMPANY" ? "empresas" : undefined}
           />
         </CampoForm>
-        {state?.error && <p className="text-helper font-medium text-danger">{state.error}</p>}
-        <Button
-          variant="primary"
-          type="submit"
-          disabled={isPending || !entityId}
-          className="w-full"
-        >
-          {isPending ? "Duplicando…" : "Duplicar"}
-        </Button>
+        <FormFooter
+          pending={isPending}
+          submitLabel="Duplicar"
+          pendingLabel="Duplicando…"
+          submitDisabled={!entityId}
+          onCancel={aoFechar}
+          erro={state?.error}
+        />
       </form>
-    </Dropdown>
+    </Modal>
   );
 }

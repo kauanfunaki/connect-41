@@ -50,6 +50,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [DESIGN-SYSTEM-FORMULARIOS.md](./DESIGN-SYSTEM-FORMULARIOS.md) | Rodapé de formulário (`FormFooter`), "Todos os setores", telas de configuração, peças comuns de 02/12. |
 | [DESIGN-SYSTEM-ABAS-E-FILTROS.md](./DESIGN-SYSTEM-ABAS-E-FILTROS.md) | Aba desabilitada com dica; filtro com valor padrão. |
 | [DESIGN-SYSTEM-APRESENTACAO.md](./DESIGN-SYSTEM-APRESENTACAO.md) | Modo Apresentação: tela cheia escura, passo a passo, para fluxos e manuais (03/12, FUN-1016). |
+| [DESIGN-SYSTEM-QUADRO.md](./DESIGN-SYSTEM-QUADRO.md) | Quadro de tarefas (04/12, MEL-1048): a **exceção** do cabeçalho numa linha só (vale só nesta tela), o "Configurar", o pé fixo da coluna e o teto de etiquetas no cartão. |
 | [CRITERIO-CRIACAO-INLINE-VS-NOVO.md](./CRITERIO-CRIACAO-INLINE-VS-NOVO.md) | Criar e editar em janela ou painel ao lado, não em página `/novo`. |
 | [TELA-EM-VARIOS-SETORES.md](./TELA-EM-VARIOS-SETORES.md) | Uma tela usada por mais de um setor. |
 | [AUDITORIA-UX-UI-2026-10-30.md](./AUDITORIA-UX-UI-2026-10-30.md) | Última auditoria do app inteiro, com o que ficou pendente. |
