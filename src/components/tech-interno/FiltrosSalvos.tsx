@@ -42,28 +42,29 @@ export function FiltrosSalvos({ salvos, recorte }: { salvos: FiltroSalvo[]; reco
         width={320}
         semRolagem
         trigger={({ open, toggle }) => (
-          <span className={`inline-flex h-8 max-w-[320px] flex-shrink-0 items-center rounded-md border border-brand/40 text-fg transition-colors ${open ? "bg-brand-subtle ring-1 ring-brand/30" : "bg-brand-subtle"}`}>
-            <button
-              type="button"
+          <span className={`inline-flex h-8 max-w-80 flex-shrink-0 items-center rounded-md border border-brand/40 text-fg transition-colors ${open ? "bg-brand-subtle ring-1 ring-brand/30" : "bg-brand-subtle"}`}>
+            {/* Os dois lados da pílula são o `Button` sem caixa: a pílula desenha a forma. */}
+            <Button
+              variant="linkMuted"
               onClick={toggle}
               aria-label={`Filtro salvo ${aplicado.nome}, ${ligados} ${ligados === 1 ? "filtro" : "filtros"}: ver os filtros`}
               title={`Filtro salvo aplicado: ${aplicado.nome}`}
-              className="inline-flex h-full min-w-0 items-center gap-1.5 rounded-l-md pl-3 pr-1.5 text-button-sm font-semibold hover:bg-brand/10"
+              className="h-full min-w-0 rounded-l-md pl-3 pr-1.5 text-button-sm font-semibold hover:bg-brand/10"
             >
               <Bookmark size={14} className="flex-shrink-0 text-brand" fill="currentColor" />
-              <span className="truncate">{aplicado.nome}</span>
+              <span className="truncate text-fg">{aplicado.nome}</span>
               <span className="flex-shrink-0 font-medium text-fg-muted">· {ligados} {ligados === 1 ? "filtro" : "filtros"}</span>
               <ChevronDown size={14} className="flex-shrink-0 text-fg-muted" />
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="linkMuted"
               onClick={recorte.tirarTodos}
               aria-label={`Tirar o filtro salvo ${aplicado.nome}`}
               title="Tirar todos os filtros"
-              className="inline-flex h-full w-7 flex-shrink-0 items-center justify-center rounded-r-md text-fg-muted hover:bg-brand/10 hover:text-fg"
+              className="h-full w-7 flex-shrink-0 justify-center rounded-r-md hover:bg-brand/10"
             >
               <X size={13} />
-            </button>
+            </Button>
           </span>
         )}
       >
