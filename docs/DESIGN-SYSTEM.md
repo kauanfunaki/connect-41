@@ -107,3 +107,49 @@ vence.
 - Estado vazio, carregando e erro existem.
 - Funciona no celular (tabela rola de lado, nada vaza da tela).
 - A descrição do PR lista as decisões de UX/UI.
+
+## 5. O que o CI confere sozinho
+
+Desde 04/12/2026 (MEL-1033) o `npm test` roda o teste-guarda do design system
+(`src/components/designSystem/guardaDoDesignSystem.test.ts`). Ele lê o `src`
+como texto e falha, com o arquivo e a linha, quando aparece:
+
+| Regra | O que pega | No lugar |
+|---|---|---|
+| `texto-fixo` | `text-[13px]` | o papel `text-*` |
+| `medida-fixa` | `p-[7px]`, `w-[312px]`, `rounded-[5px]`, `shadow-[…]`, `z-[60]` | a escala do Tailwind ou o token por `var(--…)` |
+| `cor-fixa` | hex, `rgb()`, `hsl()`, `bg-[#fff]` fora do `globals.css` | o token `--color-*` |
+| `texto-fora-do-papel` | `text-sm`, `text-xs`, `text-lg`… | o papel `text-*` |
+| `cor-fora-do-token` | `text-gray-500`, `bg-blue-600`, `text-white`, `bg-black/40` | o token (`text-on-brand`, `text-fg`…) |
+| `botao-a-mao` | `<button>` fora de `ui/` e `shared/` | `Button`, `IconButton` |
+| `tabela-fora-do-casco` | `<table>` num arquivo sem `CascoDaTabela`, `TabelaPadrao`, `TabelaNoDesktop` ou `.c41-tabela` | o casco da lista |
+
+Não pega: `var(--…)` entre colchetes, fração de grade (`grid-cols-[1fr_auto]`),
+variante (`has-[:checked]:`, `max-[480px]:`) e comentário. Os campos crus
+(`<input>`, `<select>`, `<textarea>`, data e cor nativas) já eram barrados pelo
+ESLint (`eslint.config.mjs`, com as exceções escritas lá), que aponta a linha no
+editor; o teste não repete essa regra.
+
+**Duas listas de exceção:**
+
+- **`PERMITIDOS`** (`varredura.ts`) — a fronteira da regra, cada uma com motivo:
+  os próprios componentes de `ui/` e `shared/`; a cor como dado em `src/lib`
+  (setor, etiqueta, paleta, série de gráfico) e os documentos gerados (PDF,
+  e-mail), que não leem o tema; o manifesto do PWA. Entrar aqui pede motivo e
+  revisão no PR.
+- **`congelados.json`** — o legado de 04/12, por arquivo e por regra. **Só
+  diminui**: arquivo novo não entra, e o arquivo que melhorou baixa o número no
+  mesmo PR (o teste pede). O comando baixa sozinho, sem nunca subir:
+
+  ```
+  BAIXAR_CONGELADOS=1 npx vitest run src/components/designSystem
+  ```
+
+  No PowerShell: `$env:BAIXAR_CONGELADOS=1; npx vitest run src/components/designSystem`.
+  Mover ou renomear um arquivo congelado pede mover a entrada dele no JSON.
+
+Levantamento de 04/12 (o que ficou congelado): `texto-fixo` 101 em 17
+arquivos · `medida-fixa` 1.439 em 496 · `cor-fixa` 409 em 48 ·
+`texto-fora-do-papel` 6 em 6 · `cor-fora-do-token` 124 em 36 (todos branco ou preto:
+`text-white` 64, `bg-white` 27, `bg-black` 21…; cor da paleta do Tailwind, como `text-gray-500`: zero) ·
+`botao-a-mao` 231 em 125 · `tabela-fora-do-casco` 111 em 64.
