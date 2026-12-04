@@ -26,6 +26,19 @@ updates:
         dependency-type: development
         update-types: [minor, patch]
 
+  # As ferramentas da verificação de telas (e2e/: Lighthouse CI, axe e
+  # Playwright), num package.json à parte para não pesar o npm ci do Connect.
+  - package-ecosystem: npm
+    directory: /e2e
+    schedule:
+      interval: monthly
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: "deps(e2e)"
+    groups:
+      verificacao-de-telas:
+        patterns: ["*"]
+
   # As actions dos workflows (fixadas por SHA: o Dependabot troca o SHA e o comentário).
   - package-ecosystem: github-actions
     directory: /
