@@ -106,7 +106,8 @@ describe("endereço que o servidor da calculadora aceita (bug-799)", () => {
   });
 
   it("nome sem sublinhado e https ficam como estão, sem resolver", async () => {
-    const espiao = vi.fn(resolver);
+    // Mock próprio: no vitest 4, vi.fn(resolver) herda as chamadas do teste anterior.
+    const espiao = vi.fn(async () => ({ address: "10.0.1.23", family: 4 }));
     expect(await enderecoAceitoPeloServico("http://calculadora-rtc:8080", espiao)).toBe("http://calculadora-rtc:8080");
     expect(await enderecoAceitoPeloServico("https://calc_rtc.exemplo.com", espiao)).toBe("https://calc_rtc.exemplo.com");
     expect(espiao).not.toHaveBeenCalled();

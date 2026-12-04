@@ -26,4 +26,16 @@ describe("crypto (encryptSecret/decryptSecret)", () => {
   it("rejeita payload malformado", () => {
     expect(() => decryptSecret("payload-sem-o-formato-esperado")).toThrow();
   });
+
+  it("rejeita tag de autenticação truncada (MEL-1032)", () => {
+    const [iv, tag, dados] = encryptSecret("segredo-do-tenant").split(":");
+    // 4 bytes da tag de 16: sem o tamanho fixo, o GCM aceitaria conferir só isso.
+    expect(() => decryptSecret(`${iv}:${tag.slice(0, 8)}:${dados}`)).toThrow();
+  });
+
+  it("rejeita payload com a tag adulterada", () => {
+    const [iv, tag, dados] = encryptSecret("segredo-do-tenant").split(":");
+    const outraTag = (tag[0] === "0" ? "1" : "0") + tag.slice(1);
+    expect(() => decryptSecret(`${iv}:${outraTag}:${dados}`)).toThrow();
+  });
 });
