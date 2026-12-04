@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { Selo } from "@/components/ui/Selo";
+import { seloDoNumero, type NumeroDoAtendimento } from "@/components/atendimento/seloDoNumero";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CampoHora } from "@/components/ui/CampoHora";
 import { SlideOver } from "@/components/ui/SlideOver";
@@ -40,7 +41,8 @@ import {
 
 export type AbaDoAtendimento = "geral" | "horario" | "equipe" | "desfechos" | "mensagens" | "modelos";
 
-type Conexao = { id: string; rotulo: string; ligada: boolean; erro: string | null };
+/** O número; `situacao` é a da tela de WhatsApp, quando a aba consultou o provedor (bug-1025). */
+type Conexao = NumeroDoAtendimento & { id: string; rotulo: string };
 type Config = {
   integrationId: string | null;
   diasDaSemana: number[];
@@ -195,6 +197,8 @@ export function ConfiguracoesDoAtendimento(p: {
   // WhatsApp), a entrada e a assinatura das mensagens automáticas.
   const emUso = p.conexoes.find((x) => x.id === c.integrationId) ?? (c.integrationId ? null : p.conexoes.find((x) => x.ligada));
   const comErro = p.conexoes.find((x) => x.erro);
+  const selo = emUso ? seloDoNumero(emUso) : null;
+  const frase = selo?.frase ?? (comErro ? `Último erro: ${comErro.erro}` : null);
   return (
     <Card className="flex max-w-3xl flex-col gap-6 p-6">
       <Grupo titulo="Número">
@@ -202,12 +206,14 @@ export function ConfiguracoesDoAtendimento(p: {
           <span className="min-w-0 flex-1 truncate text-fg">
             {emUso ? emUso.rotulo : p.conexoes.length === 0 ? "Nenhum número conectado." : "Nenhuma conexão ligada."}
           </span>
-          {emUso && <Selo tom={emUso.ligada ? "sucesso" : "neutro"}>{emUso.ligada ? "Ligado" : "Desligado"}</Selo>}
+          {/* A situação vem da tela de WhatsApp (04/12/2026, bug-1025): o selo
+              mostrava só a chave de ligar e dizia "Ligado" com o número caído. */}
+          {selo && <Selo tom={selo.tom}>{selo.rotulo}</Selo>}
           <Button href="/admin/whatsapp?aba=escritorio" variant="secondary" size="sm">
             <ExternalLink size={13} aria-hidden /> {p.conexoes.length === 0 ? "Conectar" : "Ver em WhatsApp"}
           </Button>
         </div>
-        {comErro && <p className="text-fs-2 text-danger">Último erro: {comErro.erro}</p>}
+        {frase && <p className="text-fs-2 text-danger">{frase}</p>}
       </Grupo>
       <Grupo titulo="Entrada">
         {/* Rótulo do CampoForm (02/12/2026, melhoria-977): a frase em volta do

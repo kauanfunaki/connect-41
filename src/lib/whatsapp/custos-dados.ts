@@ -214,6 +214,31 @@ async function saudeDoEscritorio(
 }
 
 /**
+ * A saúde dos números do Atendimento, por conexão: o mesmo veredito da tela de
+ * WhatsApp, para a configuração do Atendimento (04/12/2026, bug-1025). Lá o
+ * selo mostrava só a chave de ligar ("Ligado") e escondia o número caído.
+ */
+export async function saudeDosNumerosDoEscritorio(
+  tenantId: string,
+  agora: Date
+): Promise<Map<string, { saude: SaudeDaConexao; faltando: string[] }>> {
+  const conexoes = await getPrisma().tenantIntegration.findMany({
+    where: { tenantId, integrationCode: { in: CODIGOS_DO_WHATSAPP.map((c) => c.codigo) } },
+    select: { id: true, integrationCode: true, enabled: true, configEnc: true },
+  });
+  const pares = await Promise.all(
+    conexoes
+      .filter((c) => ehDoAtendimento(c.integrationCode))
+      .map(async (c) => {
+        const def = integracaoDoCatalogo(c.integrationCode);
+        const faltando = def ? camposFaltando(def, lerConfig(c.configEnc)) : [];
+        return [c.id, { saude: await saudeDoEscritorio(tenantId, c, agora), faltando }] as const;
+      })
+  );
+  return new Map(pares);
+}
+
+/**
  * Tudo da tela de WhatsApp: cada número (os quatro códigos, por uso), o mês de
  * cada um e a tabela de preço. O estado do provedor é consultado na hora, como
  * na caixa do Recrutamento.

@@ -451,7 +451,9 @@ function DialogoDeSalvar({
       <Checkbox
         id={`${id}-filtros`}
         label="Guardar também os filtros"
-        helper="Tipo, situação e período pela. Sem marcar, o modelo usa os filtros que estiverem na tela."
+        // O filtro "Período pela" (competência ou vencimento) do painel Filtros
+        // entra junto; a frase estava cortada em "período pela." (bug-1024).
+        helper="Tipo, situação e se o período vai pela competência ou pelo vencimento. Sem marcar, o modelo usa os filtros que estiverem na tela."
         checked={comFiltros}
         onChange={(e) => setComFiltros(e.target.checked)}
       />
