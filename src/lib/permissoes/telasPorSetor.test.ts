@@ -34,7 +34,8 @@ describe("telas por setor", () => {
     expect(linha!.celulas).toEqual({ bpo: "dono", fiscal: "geral", dp: "nenhum" });
   });
 
-  it("Fornecedores e sacados, no Geral, só chega ao setor dono", () => {
+  // Cadastros financeiros (era Fornecedores e sacados) é tela do BPO desde 04/12/2026 (MEL-1065).
+  it("Cadastros financeiros só chega ao setor dono", () => {
     const [linha] = telasPorSetor([modulo({ code: "bpo_cadastros", sectorCode: "bpo", sectorCodes: ["bpo"] })], SETORES);
     expect(linha!.celulas).toEqual({ bpo: "dono", fiscal: "nenhum", dp: "nenhum" });
   });

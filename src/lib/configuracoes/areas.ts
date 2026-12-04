@@ -63,9 +63,12 @@ export type AreaDeConfiguracao = {
 
 export const AREAS: readonly AreaDeConfiguracao[] = [
   {
+    // "Escritório e assinatura" até 04/12/2026 (MEL-1058, escolha B do ponto 18):
+    // ganhou os Feriados, que vieram de "Rotinas e cálculos". As chaves das
+    // áreas não mudaram, para os links /admin#area-… continuarem valendo.
     chave: "escritorio",
-    rotulo: "Escritório e assinatura",
-    resumo: "Os dados do escritório e o plano.",
+    rotulo: "Escritório",
+    resumo: "Os dados, o plano e os feriados do escritório.",
     icone: "predio",
     telas: [
       {
@@ -85,6 +88,16 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         href: "/assinatura",
         rota: "/assinatura",
         acesso: "autoatendimento",
+      },
+      {
+        // Veio de "Rotinas e cálculos" em 04/12/2026 (MEL-1058): os feriados são
+        // do escritório e valem para a Agenda e os prazos, não só para as obrigações.
+        chave: "feriados",
+        rotulo: "Feriados",
+        descricao: "Os nacionais entram sozinhos; aqui, os estaduais, municipais, pontes e recessos.",
+        href: "/admin/feriados",
+        rota: "/admin/feriados",
+        acesso: "admin",
       },
     ],
   },
@@ -118,7 +131,7 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
   {
     chave: "setores",
     rotulo: "Setores e módulos",
-    resumo: "Como o trabalho é dividido.",
+    resumo: "Como o trabalho é dividido e pedido entre os setores.",
     icone: "camadas",
     telas: [
       {
@@ -138,17 +151,38 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         href: "/admin/setores#horario-da-agenda",
         acesso: "admin",
       },
+      {
+        // Veio de "Rotinas e cálculos" em 04/12/2026 (MEL-1058): os chamados são
+        // o que um setor pede a outro, e os setores que atendem se escolhem lá.
+        chave: "helpdesk",
+        rotulo: "Chamados internos",
+        descricao: "Categorias com as perguntas da IA e a aprovação, prazos por prioridade e setores que atendem.",
+        href: "/chamados/configuracoes",
+        rota: "/admin/modulos/helpdesk",
+        acesso: "admin",
+      },
       // Campos customizados e Tags saíram daqui em 02/12/2026 (MEL-945): os
       // campos saíram das telas (os dados ficam no banco); as tags abrem pelo
       // botão "Tags" do Quadro de tarefas de cada setor (/setor/[code]/tags).
     ],
   },
   {
+    // "Portal do cliente" até 04/12/2026 (MEL-1058): com o Atendimento (o
+    // WhatsApp do escritório), o cliente fica num cartão só — o atendimento
+    // próprio, portal + WhatsApp, decidido em 09/11.
     chave: "portal",
-    rotulo: "Portal do cliente",
-    resumo: "O que o cliente vê e pede.",
+    rotulo: "Atendimento ao cliente",
+    resumo: "O portal e o WhatsApp do escritório.",
     icone: "globo",
     telas: [
+      {
+        chave: "atendimento",
+        rotulo: "Atendimento",
+        descricao: "O WhatsApp do escritório: número, horário, desfechos e mensagens padrão.",
+        href: "/atendimento/configuracoes",
+        rota: "/admin/modulos/atendimento",
+        acesso: "admin",
+      },
       {
         chave: "portal-acessos",
         rotulo: "Acessos ao portal",
@@ -181,9 +215,12 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
     ],
   },
   {
+    // "Rotinas e cálculos" até 04/12/2026 (MEL-1058): Feriados foi para o
+    // Escritório, Chamados internos para Setores e módulos e Atendimento para
+    // Atendimento ao cliente. Ficaram as obrigações e as regras de cálculo.
     chave: "rotinas",
-    rotulo: "Rotinas e cálculos",
-    resumo: "Listas e regras que os módulos usam.",
+    rotulo: "Obrigações e cálculos",
+    resumo: "O que se gera todo mês e as regras de cálculo.",
     icone: "repetir",
     telas: [
       {
@@ -205,14 +242,6 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         acesso: "gestorDeCampos",
       },
       {
-        chave: "feriados",
-        rotulo: "Feriados",
-        descricao: "Os nacionais entram sozinhos; aqui, os estaduais, municipais, pontes e recessos.",
-        href: "/admin/feriados",
-        rota: "/admin/feriados",
-        acesso: "admin",
-      },
-      {
         chave: "plano-de-contas",
         rotulo: "Plano de contas",
         descricao: "As categorias que classificam os lançamentos dos documentos fiscais.",
@@ -226,22 +255,6 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         descricao: "O padrão do escritório para conferir o TRCT. Cada empresa pode ter o seu.",
         href: "/admin/rescisao",
         rota: "/admin/rescisao",
-        acesso: "admin",
-      },
-      {
-        chave: "helpdesk",
-        rotulo: "Chamados internos",
-        descricao: "Categorias com as perguntas da IA e a aprovação, prazos por prioridade e setores que atendem.",
-        href: "/chamados/configuracoes",
-        rota: "/admin/modulos/helpdesk",
-        acesso: "admin",
-      },
-      {
-        chave: "atendimento",
-        rotulo: "Atendimento",
-        descricao: "O WhatsApp do escritório: número, horário, desfechos e mensagens padrão.",
-        href: "/atendimento/configuracoes",
-        rota: "/admin/modulos/atendimento",
         acesso: "admin",
       },
     ],

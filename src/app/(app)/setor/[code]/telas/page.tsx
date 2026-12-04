@@ -11,7 +11,7 @@ import { getTenantModuleStates } from "@/lib/modules";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { semTelasDoGeralOcultas } from "@/lib/menuGeral";
 import { telasDoGeralDaPessoa } from "@/lib/menuGeralDb";
-import { MODULOS_NOS_CADASTROS, MODULOS_FORA_DO_MENU } from "@/lib/module-catalog";
+import { MODULOS_FORA_DO_MENU } from "@/lib/module-catalog";
 
 /**
  * Todas as telas de um setor, em cartões por grupo — onde se fixa uma tela na
@@ -35,10 +35,10 @@ export default async function TelasDoSetorPage({ params }: { params: Promise<{ c
   ]);
   // Solicitações e Arquivos são do Geral: escondidas no menu desta pessoa
   // (Configurações › Setores, 14/10/2026), também não se oferecem para fixar.
-  // Fornecedores e sacados mora em Cadastros (29/10/2026, Kauan): repetir aqui
-  // era a mesma tela em dois menus — como já não está no menu do setor.
+  // Cadastros financeiros (era Fornecedores e sacados) voltou ao menu do BPO
+  // em 04/12/2026 (MEL-1065), e por isso volta a aparecer aqui.
   const modulos = semTelasDoGeralOcultas(
-    allModules.filter((m) => m.sectorCodes.includes(code) && m.enabled && !MODULOS_NOS_CADASTROS.has(m.code) && !MODULOS_FORA_DO_MENU.has(m.code)),
+    allModules.filter((m) => m.sectorCodes.includes(code) && m.enabled && !MODULOS_FORA_DO_MENU.has(m.code)),
     telasDoGeral,
   );
 

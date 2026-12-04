@@ -26,6 +26,7 @@ import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { Pagination } from "@/components/shared/Pagination";
 import { Button } from "@/components/ui/Button";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
@@ -53,6 +54,7 @@ import { IconeDoArquivo } from "./IconeDoArquivo";
 import { EnvioDeArquivos } from "./EnvioDeArquivos";
 import { BaixarPastaEmZip } from "./BaixarPastaEmZip";
 import { DialogoDeCompartilhar, DialogoDeMover, DialogoDeNome, DialogoDeSetor, DialogoDeVencimento } from "./DialogosDoDrive";
+import { BotaoDeQuemVe, type PastaDoQuemVe } from "./QuemVeAPasta";
 
 type Props = {
   dados: NavegadorNaTela;
@@ -72,7 +74,7 @@ type Dialogo =
   | { tipo: "renomearPasta"; pasta: PastaNaTela }
   | { tipo: "setorPasta"; pasta: { id: string; setorCode: string | null } }
   | { tipo: "moverPasta"; pasta: { id: string; parentId: string | null } }
-  | { tipo: "compartilhar"; pasta: { id: string; nome: string; compartilhada: boolean; compartilhadaPor: string | null; fixa: boolean } }
+  | { tipo: "compartilhar"; pasta: PastaDoQuemVe; hrefDaPastaDeCima: string | null }
   | { tipo: "renomearArquivo"; arquivo: ArquivoNaTela }
   | { tipo: "vencimento"; arquivo: ArquivoNaTela }
   | { tipo: "moverArquivo"; arquivo: ArquivoNaTela & { pastaId: string } };
@@ -149,13 +151,18 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, trilhaNoCabecal
   // teria um item só: ele vira o título do bloco, com o peso dos títulos das
   // outras abas da ficha (16/11/2026, melhoria-713).
   const tituloDaRaiz = !trilhaNoCabecalho && !pasta;
+  // Quem vê a pasta da empresa (04/12/2026, MEL-1065): o botão diz o estado, e
+  // aparece também para quem só lê — era o selo da esquerda, que saiu.
+  const mostrarQuemVe = !busca && pasta !== null && naEmpresa;
+  const pastaDeCimaNoPortal = pasta?.compartilhadaPorId ? enderecoDaPasta(base, pasta.compartilhadaPorId) : null;
   // Com uma busca na tela as ações saem, como antes; e quem só lê, na raiz, não tem nenhuma.
-  const temAcoes = !busca && (podeMexer || (pasta !== null && !vazio));
+  const temAcoes = !busca && (podeMexer || (pasta !== null && !vazio) || mostrarQuemVe);
 
   return (
     <div className="flex flex-col gap-4">
       {/* Uma linha só (16/11/2026, melhoria-713): à esquerda o título ou a trilha,
-          o uso e o que a pasta aberta é; à direita a busca e as ações. Eram duas
+          o uso e o que a pasta aberta é; à direita a busca e as ações. Quem vê
+          a pasta saiu da esquerda em 04/12/2026 (MEL-1065): é o botão "Quem vê". Eram duas
           linhas, e na raiz a de baixo ficava só com o "Nova pasta". O bloco da
           esquerda cresce e empurra o resto; quando as ações não cabem, descem
           juntas e ficam encostadas à direita (`justify-end`). */}
@@ -172,28 +179,13 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, trilhaNoCabecal
           <span className="text-micro text-fg-muted tabular-nums whitespace-nowrap">
             {dados.uso.arquivos === 1 ? "1 arquivo" : `${dados.uso.arquivos} arquivos`} · {formatarBytes(dados.uso.bytes)}
           </span>
-          {/* A pasta aberta: do que ela é e quem vê. */}
+          {/* A pasta aberta: do que ela é. Quem do cliente vê está no botão "Quem vê";
+              o selo do setor fica, porque fala da equipe, não do cliente. */}
           {!busca && pasta?.enviados && <p className="text-fs-3 text-fg-secondary">O que o cliente envia pelo portal cai aqui.</p>}
-          {!busca && pasta && !pasta.enviados && (
-            // `empty:hidden`: pasta do escritório sem setor não tem selo, e a caixa vazia deixaria um vão.
-            <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
-              {pasta.setor && (
-                <Selo tom="atencao">
-                  <Lock size={11} aria-hidden /> Só {pasta.setor}
-                </Selo>
-              )}
-              {pasta.compartilhada ? (
-                <Selo tom="marca">
-                  <Users size={11} aria-hidden /> Compartilhada com o cliente
-                </Selo>
-              ) : pasta.compartilhadaPor ? (
-                <Selo tom="marca">
-                  <Users size={11} aria-hidden /> O cliente vê, por “{pasta.compartilhadaPor}”
-                </Selo>
-              ) : naEmpresa ? (
-                <span className="text-micro text-fg-muted">Só a equipe vê esta pasta.</span>
-              ) : null}
-            </div>
+          {!busca && pasta && !pasta.enviados && pasta.setor && (
+            <Selo tom="atencao">
+              <Lock size={11} aria-hidden /> Só {pasta.setor}
+            </Selo>
           )}
         </div>
         {/* No celular a busca divide a linha com o botão que couber ao lado e
@@ -229,31 +221,22 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, trilhaNoCabecal
             {pasta && !vazio && <BaixarPastaEmZip url={`/api/arquivos/pasta/${pasta.id}/zip`} />}
 
             {podeMexer && (
+              <Button type="button" variant="secondary" size="sm" onClick={() => abrir({ tipo: "novaPasta" })}>
+                <FolderPlus size={14} /> Nova pasta
+              </Button>
+            )}
+            {/* No lugar do "Compartilhar" (04/12/2026, MEL-1065): o botão diz quem vê. */}
+            {mostrarQuemVe && pasta && (
+              <BotaoDeQuemVe
+                pasta={{ id: pasta.id, nome: pasta.nome, compartilhada: pasta.compartilhada, compartilhadaPor: pasta.compartilhadaPor, enviados: pasta.enviados }}
+                hrefDaPastaDeCima={pastaDeCimaNoPortal}
+                abertos={{ abertos: pasta.abertosPeloCliente, total: dados.paginacao.total }}
+                podeMexer={podeMexer}
+                salvar={(compartilhar, avisar) => compartilharPasta(pasta.id, compartilhar, avisar)}
+              />
+            )}
+            {podeMexer && (
               <>
-                <Button type="button" variant="secondary" size="sm" onClick={() => abrir({ tipo: "novaPasta" })}>
-                  <FolderPlus size={14} /> Nova pasta
-                </Button>
-                {pasta && naEmpresa && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() =>
-                      abrir({
-                        tipo: "compartilhar",
-                        pasta: {
-                          id: pasta.id,
-                          nome: pasta.nome,
-                          compartilhada: pasta.compartilhada,
-                          compartilhadaPor: pasta.compartilhadaPor,
-                          fixa: pasta.enviados,
-                        },
-                      })
-                    }
-                  >
-                    <Share2 size={14} /> Compartilhar
-                  </Button>
-                )}
                 {pasta && (
                   <Button type="button" size="sm" onClick={() => setEnviando(true)}>
                     <Upload size={14} /> Enviar arquivos
@@ -312,17 +295,21 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, trilhaNoCabecal
 
           {vazio ? (
             // Sem repetir os botões da barra logo acima: o texto diz onde estão (P19, 15/10/2026).
-            <EmptyState
-              icon={<FolderOpen />}
-              title={pasta ? "Pasta vazia" : "Nenhuma pasta ainda"}
-              description={
-                !podeMexer
-                  ? "Nada por aqui ainda."
-                  : pasta
-                    ? "Use “Enviar arquivos” ou “Nova pasta”, logo acima, para encher esta pasta."
-                    : "Use “Nova pasta”, logo acima, para criar a primeira e organizar os arquivos."
-              }
-            />
+            // Num Card, como nos Chamados (04/12/2026, MEL-1065): a pasta vazia ocupa
+            // o lugar da lista, com o mesmo contorno, e não fica solta sobre o fundo.
+            <Card>
+              <EmptyState
+                icon={<FolderOpen />}
+                title={pasta ? "Pasta vazia" : "Nenhuma pasta ainda"}
+                description={
+                  !podeMexer
+                    ? "Nada por aqui ainda."
+                    : pasta
+                      ? "Use “Enviar arquivos” ou “Nova pasta”, logo acima, para encher esta pasta."
+                      : "Use “Nova pasta”, logo acima, para criar a primeira e organizar os arquivos."
+                }
+              />
+            </Card>
           ) : (
             <ul className="bg-surface border border-border rounded-lg divide-y divide-border" aria-label="Pastas e arquivos">
               {dados.subpastas.map((p) => (
@@ -336,7 +323,10 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, trilhaNoCabecal
                   onRenomear={() => abrir({ tipo: "renomearPasta", pasta: p })}
                   onMover={() => abrir({ tipo: "moverPasta", pasta: { id: p.id, parentId: pasta?.id ?? null } })}
                   onSetor={() => abrir({ tipo: "setorPasta", pasta: { id: p.id, setorCode: p.setorCode } })}
-                  onCompartilhar={() =>
+                  onCompartilhar={() => {
+                    // A pasta aberta leva a subpasta ao portal quando ela mesma está lá,
+                    // ou quando a de cima dela está.
+                    const deCimaId = pasta?.compartilhada ? pasta.id : pasta?.compartilhadaPorId ?? null;
                     abrir({
                       tipo: "compartilhar",
                       pasta: {
@@ -344,10 +334,11 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, trilhaNoCabecal
                         nome: p.nome,
                         compartilhada: p.compartilhada,
                         compartilhadaPor: pasta?.compartilhada ? pasta.nome : pasta?.compartilhadaPor ?? null,
-                        fixa: p.enviados,
+                        enviados: p.enviados,
                       },
-                    })
-                  }
+                      hrefDaPastaDeCima: deCimaId ? enderecoDaPasta(base, deCimaId) : null,
+                    });
+                  }}
                   onExcluir={() => confirmarExclusao("pasta", p.id, p.nome)}
                 />
               ))}
@@ -487,15 +478,9 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, trilhaNoCabecal
         <DialogoDeCompartilhar
           open
           onClose={() => setDialogo(null)}
-          pastaNome={dialogo.pasta.nome}
-          compartilhada={dialogo.pasta.compartilhada}
-          compartilhadaPor={dialogo.pasta.compartilhadaPor}
-          fixa={dialogo.pasta.fixa}
-          erro={erro}
-          pendente={pendente}
-          onSalvar={(compartilhar, avisar) =>
-            executar(() => compartilharPasta(dialogo.pasta.id, compartilhar, avisar), compartilhar ? "Pasta no portal do cliente." : "A pasta saiu do portal.")
-          }
+          pasta={dialogo.pasta}
+          hrefDaPastaDeCima={dialogo.hrefDaPastaDeCima}
+          salvar={(compartilhar, avisar) => compartilharPasta(dialogo.pasta.id, compartilhar, avisar)}
         />
       )}
       {confirmacao}

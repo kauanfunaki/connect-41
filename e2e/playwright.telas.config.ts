@@ -38,7 +38,8 @@ export default defineConfig({
     { name: "login", testMatch: /autenticar\.setup\.ts/ },
     ...LARGURAS.map((l) => ({
       name: l.name,
-      testMatch: /telas\.spec\.ts/,
+      // O pente fino (penteFino.spec.ts) só roda com TELAS_PENTE_FINO=1.
+      testMatch: /(telas|penteFino)\.spec\.ts/,
       dependencies: ["login"],
       // Sem o browserName/defaultBrowserType do aparelho: tudo no Chromium.
       use: {
