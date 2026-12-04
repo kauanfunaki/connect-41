@@ -39,7 +39,7 @@ jobs:
     # Fixo, não ubuntu-latest: o Playwright 1.56 não roda no 26.04, e as imagens de
     # referência só valem na mesma versão do sistema (fonte e sombra mudam).
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: ${{ inputs.pente_fino && 120 || 45 }}
     services:
       mysql:
         image: mysql:8.0
@@ -117,7 +117,9 @@ jobs:
       - name: Playwright
         working-directory: e2e
         run: |
-          if [ "${{ inputs.atualizar_referencias }}" = "true" ]; then
+          if [ "${{ inputs.pente_fino }}" = "true" ]; then
+            TELAS_PENTE_FINO=1 npx playwright test -c playwright.telas.config.ts penteFino
+          elif [ "${{ inputs.atualizar_referencias }}" = "true" ]; then
             npx playwright test -c playwright.telas.config.ts --update-snapshots=all
           else
             npx playwright test -c playwright.telas.config.ts
@@ -125,7 +127,8 @@ jobs:
       - name: Resumo
         if: ${{ !cancelled() }}
         working-directory: e2e
-        run: node resumoDasTelas.mjs
+        run: |
+          if [ "${{ inputs.pente_fino }}" = "true" ]; then node resumoDoPenteFino.mjs; else node resumoDasTelas.mjs; fi
       - name: Log do servidor
         if: ${{ failure() }}
         run: tail -100 "$RUNNER_TEMP/servidor.log"
