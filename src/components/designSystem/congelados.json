@@ -24,7 +24,7 @@
     "app/(app)/admin/obrigacoes/page.tsx": 3,
     "app/(app)/admin/obrigacoes/regime/page.tsx": 4,
     "app/(app)/admin/plano-de-contas/page.tsx": 3,
-    "app/(app)/admin/setores/page.tsx": 2,
+    "app/(app)/admin/setores/page.tsx": 1,
     "app/(app)/admin/whatsapp/[id]/page.tsx": 1,
     "app/(app)/admin/whatsapp/page.tsx": 4,
     "app/(app)/admin/workspaces/[id]/page.tsx": 1,

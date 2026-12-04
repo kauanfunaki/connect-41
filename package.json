@@ -29,7 +29,7 @@
     "test:github:ui": "node scripts/test-github-ui.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.112.3",
+    "@anthropic-ai/sdk": "^1.16.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@prisma/adapter-mariadb": "^7.10.1",
     "@prisma/client": "^7.10.1",
@@ -69,7 +69,7 @@
     "@types/sanitize-html": "^2.16.2",
     "@types/web-push": "^3.6.4",
     "dotenv": "^17.4.2",
-    "eslint": "^9",
+    "eslint": "^10",
     "eslint-config-next": "16.4.6",
     "pg": "^8.23.1",
     "playwright": "1.65.2",

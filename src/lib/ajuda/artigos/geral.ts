@@ -1077,7 +1077,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como criar um token",
         passos: [
-          "Abra o “Controle interno” e clique em “Conectar IA”, no alto da tela. Abre um painel ao lado.",
+          "Abra o “Controle interno”, clique em “Configurar”, no alto da tela, e em “Conectar IA”. Abre um painel ao lado.",
           "Dê um “Nome do token” que diga onde ele vai ser usado, como “Claude Code no notebook”.",
           "Em “O que o token pode fazer”, escolha “Consultar e registrar” ou “Só consultar”.",
           "Escolha a “Validade” e clique em “Criar token”.",
@@ -1097,7 +1097,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como revogar um token",
         passos: [
-          "No Controle interno, clique em “Conectar IA” e encontre o token em “Seus tokens”, embaixo no painel.",
+          "No Controle interno, clique em “Configurar” e em “Conectar IA”, e encontre o token em “Seus tokens”, embaixo no painel.",
           "Clique em “Revogar” e confirme. A IA ou o script que usava o token para de funcionar na hora.",
         ],
       },
@@ -1326,8 +1326,8 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como acompanhar",
         passos: [
-          "Na aba “Itens”, troque a “Visão” entre “Lista” e “Kanban”, na barra da lista. Os fechados ficam na aba “Histórico”.",
-          "Use a busca e os filtros para achar um item por título, situação, tipo, prioridade, sistema, responsável ou prazo.",
+          "Na aba “Itens”, troque entre “Lista” e “Kanban” em “Configurar”, no alto da tela. Os fechados ficam na aba “Histórico”.",
+          "Use a busca e os filtros para achar um item por título, situação, tipo, prioridade, sistema, responsável ou prazo. A barra mostra até dois filtros; o resto fica no “+1”, “+2”. Com um filtro salvo aplicado, os filtros ficam dentro do nome dele: clique para ver e tirar cada um.",
           "Para concluir, mude a situação e informe, se houver, o PR e o commit da mudança.",
           "Clique em “Resumo” para ver o que a equipe concluiu, tem em andamento e planejou no período: os números, o gráfico por sistema e, no fim, os três itens mais recentes de cada lista, com o link para ver todos na lista. Troque o período e a pessoa no “Filtros” e baixe o PDF em “Exportar”.",
         ],
@@ -1337,7 +1337,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       "No Resumo, concluídos e cancelados contam pela data da mudança de situação; “em andamento” é a situação de agora.",
       "O “Tamanho” (P, M ou G) trava quando o item começa, e quem define é a coordenação da Tech. Nas Entregas, só a entrega que passou por “Em validação” e tem tamanho conta pontos.",
       "“Veio de” liga o item à entrega que o gerou: é o retrabalho daquela entrega.",
-      "Para a sua IA (Claude Code, Codex, Cursor) ou um script registrar e atualizar itens em seu nome, clique em “Conectar IA”, no alto da tela. O artigo “Tokens de acesso e IA” explica o passo a passo.",
+      "Para a sua IA (Claude Code, Codex, Cursor) ou um script registrar e atualizar itens em seu nome, clique em “Configurar”, no alto da tela, e em “Conectar IA”. O artigo “Tokens de acesso e IA” explica o passo a passo.",
       "Cada item tem um código curto: a sigla do tipo em três letras e o número, como FUN-816. As siglas são BUG (bug), MEL (melhoria), FUN (nova funcionalidade), TES (teste) e MIG (migração). Digite o código na busca para achar o item; o link do item também usa ele, e um link antigo, como o de “funcionalidade-816”, continua abrindo.",
     ],
   },

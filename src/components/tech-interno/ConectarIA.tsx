@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
-import { Bot, Copy, Plus, TriangleAlert } from "lucide-react";
+import { Copy, Plus, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -60,8 +60,15 @@ function selo(t: TokenListado, agora: number): { tom: TomDoSelo; texto: string }
   return faltam <= 7 ? { tom: "atencao", texto: "Vence em breve" } : { tom: "sucesso", texto: "Ativo" };
 }
 
-/** O botão do topo do Controle interno e o painel. Só aparece nas telas que já pedem ver o Controle interno — a mesma régua de criar token. */
-export function ConectarIA() {
+/**
+ * O painel dos tokens. Só aparece nas telas que já pedem ver o Controle
+ * interno — a mesma régua de criar token. Desde 04/12/2026 (MEL-1050) quem o
+ * abre é o "Conectar IA" de dentro do Configurar (`ConfigurarControle`), e
+ * não mais um botão próprio no topo: `children` recebe o `abrir`. O painel
+ * fica montado aqui, fora do menu, para o token recém-criado não se perder
+ * quando o menu fecha.
+ */
+export function ConectarIA({ children }: { children: (abrir: () => void) => ReactNode }) {
   const [aberto, setAberto] = useState(false);
   const [dados, setDados] = useState<DadosDosTokens | null>(null);
   const [erroAoCarregar, setErroAoCarregar] = useState("");
@@ -164,10 +171,7 @@ export function ConectarIA() {
 
   return (
     <>
-      <Button type="button" variant="secondary" onClick={abrir} aria-haspopup="dialog">
-        <Bot size={14} aria-hidden />
-        Conectar IA
-      </Button>
+      {children(abrir)}
       <SlideOver open={aberto} onClose={() => setAberto(false)} title="Conectar sua IA" width="max-w-2xl">
         {/* O Stepper de borda a borda do painel, com a linha de baixo separando as etapas do conteúdo. */}
         <div className="-mx-5 -mt-4 mb-5">

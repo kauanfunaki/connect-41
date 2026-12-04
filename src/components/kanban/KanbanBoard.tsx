@@ -1,12 +1,14 @@
 "use client";
 
-import { useOptimistic, useState, useTransition, type ReactNode } from "react";
+import { useOptimistic, useState, useTransition, type ComponentProps, type ReactNode } from "react";
 import { useToast } from "@/components/ui/Toast";
 import Link from "next/link";
 import { Selo } from "@/components/ui/Selo";
 import { formatCalendarDate } from "@/lib/format";
-import { stripRichText } from "@/lib/richText";
+import { etiquetasDoCartao, letrasParaEtiquetas } from "@/lib/kanban/etiquetasDoCartao";
 import { ColunaDoQuadro } from "./ColunaDoQuadro";
+import { BotaoModeloDaColuna, type BotaoNovaTarefa } from "./NovaTarefaModal";
+import { NovoEstagioNoQuadro } from "./NovoEstagioNoQuadro";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { EtiquetaColorida } from "@/components/ui/EtiquetaColorida";
 import { NovaTarefaEmLinha, useNovaTarefaDoTopo } from "./NovaTarefaEmLinha";
@@ -53,21 +55,24 @@ type Props = {
   criarTarefa?: (stageId: string, title: string) => Promise<void>;
   /** O pé da coluna depois dos cartões — o "Ver mais concluídas" (10/11/2026). */
   rodapeDaColuna?: (stageId: string) => ReactNode;
+  /** O que a Nova tarefa precisa: com ele, o "Modelo" no pé fixo de cada coluna (04/12/2026). */
+  novaTarefa?: ComponentProps<typeof BotaoNovaTarefa> | null;
+  /** Com ele, a coluna "Adicionar estágio" depois da última (04/12/2026). */
+  novoEstagio?: ComponentProps<typeof NovoEstagioNoQuadro> | null;
 };
 
-/** O pé da coluna: a criação em linha; a primeira coluna atende ao "+ Nova tarefa" do topo. */
+/** A criação em linha do pé da coluna; a primeira coluna atende ao "+ Nova tarefa" do topo. */
 function NovaNaColuna({ stage, base, criar, primeira }: { stage: Stage; base: string; criar: NonNullable<Props["criarTarefa"]>; primeira: boolean }) {
   const sinal = useNovaTarefaDoTopo(primeira);
   return (
-    <div className="px-1 pt-0.5">
-      <NovaTarefaEmLinha
-        stageId={stage.id}
-        nomeDaColuna={stage.name}
-        criar={criar}
-        hrefDoFormulario={`${base}/novo-item?estagio=${encodeURIComponent(stage.id)}`}
-        sinalParaAbrir={sinal}
-      />
-    </div>
+    <NovaTarefaEmLinha
+      stageId={stage.id}
+      nomeDaColuna={stage.name}
+      criar={criar}
+      hrefDoFormulario={`${base}/novo-item?estagio=${encodeURIComponent(stage.id)}`}
+      sinalParaAbrir={sinal}
+      className="flex-1"
+    />
   );
 }
 
@@ -80,7 +85,7 @@ function isOverdue(dueDate: string | null, isTerminal?: boolean): boolean {
   return new Date(dueDate).getTime() < Date.now();
 }
 
-export function KanbanBoard({ pipelineId, stages, items: initialItems, moveAction, basePath, criarTarefa, rodapeDaColuna }: Props) {
+export function KanbanBoard({ pipelineId, stages, items: initialItems, moveAction, basePath, criarTarefa, rodapeDaColuna, novaTarefa, novoEstagio }: Props) {
   const base = basePath ?? `/kanban/${pipelineId}`;
   // Os cartões vêm da prop e o arraste fica por cima, otimista (auditoria de UX,
   // 30/10/2026). Antes era `useState(initialItems)`, lido só na montagem: a
@@ -137,12 +142,27 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
               const itemId = e.dataTransfer.getData("text/plain");
               if (itemId) handleDrop(stage.id, itemId);
             }}
-            className="flex-1 min-w-[268px] max-w-[340px]"
+            // 240px (04/12/2026, MEL-1048): o cartão compacto cabe numa coluna
+            // mais estreita, e o quadro mostra uma coluna a mais sem rolar.
+            className="flex-1 min-w-[240px] max-w-[320px]"
+            rodape={
+              criarTarefa ? (
+                <>
+                  <NovaNaColuna stage={stage} base={base} criar={criarTarefa} primeira={indice === 0} />
+                  {novaTarefa && <BotaoModeloDaColuna {...novaTarefa} stageId={stage.id} nomeDaColuna={stage.name} />}
+                </>
+              ) : undefined
+            }
           >
             {stageItems.map((item, i) => {
               const overdue = isOverdue(item.dueDate, stage.isTerminal);
               // A capa do cartão vence; sem ela, a cor do tipo do processo (funcionalidade-844).
               const capa = capaDoCartao({ coverColor: item.coverColor, corDoTipo: item.processo?.corDoTipo });
+              const temSubatividades = item.subtaskTotal !== undefined && item.subtaskTotal > 0;
+              const etiquetas = etiquetasDoCartao(
+                item.tags ?? [],
+                letrasParaEtiquetas({ prazo: !!item.dueDate, prioridade: item.priority > 0, subatividades: temSubatividades }),
+              );
               return (
                 <Link
                   key={item.id}
@@ -161,7 +181,7 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
                     borderLeftColor: capa ? undefined : color,
                     animationDelay: `${Math.min(i, 8) * 25}ms`,
                   }}
-                  className={`kanban-card-enter group block overflow-hidden bg-surface border ${capa ? "" : "border-l-[3px]"} rounded-lg pl-3 pr-3 py-3 cursor-grab active:cursor-grabbing transition-[border-color,box-shadow,opacity,background-color] duration-150 hover:bg-surface-hover hover:shadow-[var(--c41-shadow-sm)] ${
+                  className={`kanban-card-enter group block overflow-hidden bg-surface border ${capa ? "" : "border-l-[3px]"} rounded-lg px-3 py-2.5 cursor-grab active:cursor-grabbing transition-[border-color,box-shadow,opacity,background-color] duration-150 hover:bg-surface-hover hover:shadow-[var(--c41-shadow-sm)] ${
                     selectedId === item.id
                       ? "border-brand shadow-[0_0_0_3px_var(--c41-brand-subtle)]"
                       : "border-border hover:border-border-strong"
@@ -169,94 +189,84 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
                 >
                   {/* A capa, como no Trello (27/11/2026, funcionalidade-845):
                       encosta nas bordas do cartão, que corta os cantos de cima. */}
-                  {capa && <FaixaDaCapa cor={capa.cor} className="-mx-3 -mt-3 mb-2.5" />}
-                  <div className="flex items-start justify-between gap-2">
-                    {/* Até duas linhas: cortado em uma, sem dica, o título longo
-                        ficava ilegível no quadro (auditoria de UX, 30/10/2026). */}
-                    <p className="text-kanban-title font-semibold text-fg leading-snug line-clamp-2 break-words group-hover:text-fg transition-colors">
-                      {item.entityName}
-                    </p>
-                    {item.daysInStage !== undefined && (
-                      <span className="text-kanban-meta text-fg-muted tnum flex-shrink-0 leading-snug">
-                        {item.daysInStage}d
-                      </span>
-                    )}
-                  </div>
+                  {capa && <FaixaDaCapa cor={capa.cor} className="-mx-3 -mt-2.5 mb-2" />}
+                  {/* Cartão em duas partes (04/12/2026, MEL-1048, alternativa A
+                      do quadro compacto): o título em até duas linhas e uma
+                      linha com o resto. Saiu a última atividade embaixo, que
+                      continua no detalhe da tarefa. */}
+                  <p className="text-kanban-title font-semibold text-fg leading-snug line-clamp-2 break-words">
+                    {item.entityName}
+                  </p>
 
                   {/* O cartão que o processo abriu: a coluna segue a situação dele,
                       e arrastar é recusado com o caminho (27/11/2026). */}
                   {item.processo && <SeloAutomatico processo={item.processo.numero} className="mt-1.5" />}
 
-                  {item.subtaskTotal !== undefined && item.subtaskTotal > 0 && (
-                    <p className="text-kanban-meta text-fg-muted mt-1.5">
-                      {item.subtaskDone}/{item.subtaskTotal} subatividades
-                    </p>
-                  )}
-
-                  {item.tags && item.tags.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1 mt-2">
-                      {item.tags.map((t) => (
-                        <EtiquetaColorida key={t.id} cor={t.color}>
+                  <div className="flex items-center justify-between gap-2 mt-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+                      {item.dueDate && (
+                        <span className={`text-kanban-meta tnum whitespace-nowrap ${overdue ? "text-danger font-semibold" : "text-fg-muted"}`}>
+                          {overdue && "⚠ "}
+                          {formatCalendarDate(new Date(item.dueDate), { day: "2-digit", month: "short" })}
+                        </span>
+                      )}
+                      {/* Prioridade no Selo, como na fila de processos (2A, 08/10/2026). */}
+                      {item.priority > 0 && <Selo tom="atencao">{item.priority >= 2 ? "Urgente" : "Alta"}</Selo>}
+                      {temSubatividades && (
+                        <span
+                          className="text-kanban-meta text-fg-muted tnum whitespace-nowrap"
+                          aria-label={`${item.subtaskDone} de ${item.subtaskTotal} subatividades concluídas`}
+                          data-dica={`${item.subtaskDone} de ${item.subtaskTotal} subatividades concluídas`}
+                        >
+                          {item.subtaskDone}/{item.subtaskTotal}
+                        </span>
+                      )}
+                      {etiquetas.visiveis.map((t) => (
+                        <EtiquetaColorida key={t.id} cor={t.color} className="flex-shrink-0">
                           {t.name}
                         </EtiquetaColorida>
                       ))}
+                      {etiquetas.escondidas.length > 0 && (
+                        <span
+                          className="flex-shrink-0 inline-flex"
+                          aria-label={`Mais etiquetas: ${etiquetas.escondidas.map((t) => t.name).join(", ")}`}
+                          data-dica={etiquetas.escondidas.map((t) => t.name).join(", ")}
+                        >
+                          <EtiquetaColorida cor="var(--c41-fg-muted)" className="tnum">+{etiquetas.escondidas.length}</EtiquetaColorida>
+                        </span>
+                      )}
                     </div>
-                  )}
 
-                  {(item.dueDate || item.priority > 0 || (item.assignees && item.assignees.length > 0)) && (
-                    <div className="flex items-center justify-between gap-1.5 mt-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        {item.dueDate && (
-                          <span
-                            className={`text-kanban-meta tnum ${overdue ? "text-danger font-semibold" : "text-fg-muted"}`}
-                          >
-                            {overdue && "⚠ "}
-                            {formatCalendarDate(new Date(item.dueDate), {
-                              day: "2-digit",
-                              month: "short",
-                            })}
-                          </span>
-                        )}
-                        {/* Prioridade no Selo, como na fila de processos: a
-                            bolinha fica para ativo/inativo de cadastro (2A,
-                            08/10/2026). */}
-                        {item.priority > 0 && (
-                          <Selo tom="atencao">{item.priority >= 2 ? "Urgente" : "Alta"}</Selo>
-                        )}
-                      </div>
-
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      {item.daysInStage !== undefined && (
+                        <span className="text-kanban-meta text-fg-muted tnum" data-dica={`${item.daysInStage} dias nesta coluna`}>
+                          {item.daysInStage}d
+                        </span>
+                      )}
                       {item.assignees && item.assignees.length > 0 && (
-                        <div className="flex items-center -space-x-1.5 flex-shrink-0">
-                          {/* O `AvatarImage` compartilhado (07/10/2026), com as
-                              iniciais em 11px — eram montadas à mão em 9px. */}
-                          {item.assignees.slice(0, 3).map((a) => (
+                        <span className="flex items-center -space-x-1.5">
+                          {item.assignees.slice(0, 2).map((a) => (
                             <span key={a.id} title={a.name} className="rounded-full ring-2 ring-surface">
                               <AvatarImage src={a.photoUrl ?? null} name={a.name} size={20} fontSize={11} />
                             </span>
                           ))}
-                          {item.assignees.length > 3 && (
-                            <span className="w-5 h-5 rounded-full bg-surface-hover border border-border text-micro font-medium text-fg-muted flex items-center justify-center">
-                              +{item.assignees.length - 3}
+                          {item.assignees.length > 2 && (
+                            <span className="w-5 h-5 rounded-full bg-surface-hover border border-border text-micro font-medium text-fg-muted flex items-center justify-center ring-2 ring-surface">
+                              +{item.assignees.length - 2}
                             </span>
                           )}
-                        </div>
+                        </span>
                       )}
                     </div>
-                  )}
-
-                  {item.lastActivity && (
-                    <p className="text-fs-1 text-fg-muted mt-2 pt-2 border-t border-border truncate">
-                      {stripRichText(item.lastActivity)}
-                    </p>
-                  )}
+                  </div>
                 </Link>
               );
             })}
             {rodape && <div className="px-1 pt-0.5">{rodape}</div>}
-            {criarTarefa && <NovaNaColuna stage={stage} base={base} criar={criarTarefa} primeira={indice === 0} />}
           </ColunaDoQuadro>
         );
       })}
+      {novoEstagio && <NovoEstagioNoQuadro {...novoEstagio} />}
     </div>
   );
 }

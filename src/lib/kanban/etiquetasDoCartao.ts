@@ -1,0 +1,51 @@
+// As etiquetas que cabem no cartão compacto do quadro (04/12/2026, MEL-1048).
+//
+// O cartão tem uma linha só para prazo, prioridade, subatividades, etiquetas,
+// idade e fotos. No desenho da alternativa A, etiquetas a mais ficavam cortadas
+// no meio da palavra ou quebravam o cartão em três linhas. O teto: no máximo
+// duas etiquetas inteiras, dentro do espaço que sobra na linha; as outras viram
+// "+N", com os nomes na dica. Etiqueta nunca é cortada: se a primeira não cabe
+// inteira, só o "+N" aparece.
+
+/** Quantas etiquetas inteiras o cartão mostra, no máximo. */
+export const MAXIMO_DE_ETIQUETAS_NO_CARTAO = 2;
+
+/**
+ * O espaço da linha, em letras de etiqueta, numa coluna de 240px com idade e
+ * duas fotos à direita. Cada peça que divide a linha desconta o dela.
+ */
+const LETRAS_DA_LINHA = 22;
+const LETRAS_DO_PRAZO = 7; // "05 dez."
+const LETRAS_DA_PRIORIDADE = 7; // "Urgente"
+const LETRAS_DAS_SUBATIVIDADES = 4; // "1/3"
+/** A borda e o respiro de cada etiqueta, em letras. */
+const LETRAS_DA_MOLDURA = 3;
+/** O "+N" das que ficaram de fora. */
+const LETRAS_DO_MAIS = 4;
+
+export type OutrasPecasDaLinha = { prazo: boolean; prioridade: boolean; subatividades: boolean };
+
+/** Quantas letras de etiqueta sobram na linha do cartão. */
+export function letrasParaEtiquetas(outras: OutrasPecasDaLinha): number {
+  const usadas =
+    (outras.prazo ? LETRAS_DO_PRAZO : 0) + (outras.prioridade ? LETRAS_DA_PRIORIDADE : 0) + (outras.subatividades ? LETRAS_DAS_SUBATIVIDADES : 0);
+  return Math.max(0, LETRAS_DA_LINHA - usadas);
+}
+
+/** As etiquetas inteiras que cabem em `letras` e as que ficam no "+N", na ordem em que vieram. */
+export function etiquetasDoCartao<T extends { name: string }>(etiquetas: readonly T[], letras: number): { visiveis: T[]; escondidas: T[] } {
+  const visiveis: T[] = [];
+  let usadas = 0;
+  for (const e of etiquetas) {
+    if (visiveis.length >= MAXIMO_DE_ETIQUETAS_NO_CARTAO) break;
+    const custo = e.name.trim().length + LETRAS_DA_MOLDURA;
+    if (usadas + custo > letras) break;
+    visiveis.push(e);
+    usadas += custo;
+  }
+  // O "+N" também ocupa a linha: sem lugar para ele, a última inteira sai.
+  if (visiveis.length < etiquetas.length && visiveis.length > 0 && usadas + LETRAS_DO_MAIS > letras) {
+    visiveis.pop();
+  }
+  return { visiveis, escondidas: etiquetas.slice(visiveis.length) };
+}

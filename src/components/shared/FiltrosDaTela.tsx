@@ -4,6 +4,7 @@ import { useMemo, useOptimistic, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Check, Search, X } from "lucide-react";
 import { FilterButton } from "@/components/ui/FilterButton";
+import { Popover } from "@/components/ui/Popover";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { useNavegarSemRecarregar } from "@/components/shared/NavegacaoSemRecarregar";
@@ -51,6 +52,53 @@ export function opcoesDoPainel(c: Pick<CampoDeFiltro, "padrao" | "vazioLabel">, 
   return [{ value: "", label: c.vazioLabel ?? "Todos" }, ...opcoes];
 }
 
+/** Uma etiqueta da barra: o campo, o rótulo do valor e se é filtro ligado (com "×") ou o padrão à vista. */
+export type EtiquetaDoFiltro = { chave: string; rotulo: string; valor: string; filtrado: boolean };
+
+/**
+ * O que está filtrado agora, para o botão ao lado do Filtros (`aoLado` como
+ * função, 04/12/2026, MEL-1050): as etiquetas, a query visível (já com a escolha
+ * que ainda está navegando) e como tirar um filtro ou todos.
+ */
+export type RecorteDaBarra = {
+  etiquetas: EtiquetaDoFiltro[];
+  query: string;
+  tirar: (chave: string) => void;
+  tirarTodos: () => void;
+};
+
+/**
+ * Os filtros numa lista de linhas, cada uma com o rótulo em caixa alta, o valor
+ * e o "×" (o padrão à vista fica sem ele). É o conteúdo do "+N" da barra e da
+ * pílula do filtro salvo do Controle interno (04/12/2026, MEL-1050).
+ */
+export function LinhasDosFiltros({ etiquetas, tirar }: { etiquetas: EtiquetaDoFiltro[]; tirar: (chave: string) => void }) {
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {etiquetas.map((e) => (
+        <li key={e.chave} className="flex items-center gap-2 rounded-md py-1.5 pl-2.5 pr-1">
+          <div className="min-w-0 flex-1">
+            <p className="c41-rotulo">{e.rotulo}</p>
+            <p className="truncate text-ui font-medium text-fg" title={e.valor}>{e.valor}</p>
+          </div>
+          {e.filtrado ? (
+            <button
+              type="button"
+              onClick={() => tirar(e.chave)}
+              aria-label={`Tirar o filtro de ${e.rotulo.toLowerCase()}`}
+              className="inline-flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-surface-hover hover:text-fg"
+            >
+              <X size={13} />
+            </button>
+          ) : (
+            <span className="flex-shrink-0 pr-1.5 text-micro text-fg-muted">Padrão</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Acima disto a lista ganha busca — a mesma regra de "muitas competências". */
 const COM_BUSCA = 7;
 
@@ -75,6 +123,8 @@ export function FiltrosDaTela({
   className = "",
   naBarra = false,
   aoLado,
+  maximoDeEtiquetas,
+  recolherEtiquetas,
 }: {
   campos: CampoDeFiltro[];
   className?: string;
@@ -83,8 +133,15 @@ export function FiltrosDaTela({
    *  também aqui, com as etiquetas à direita dele. */
   naBarra?: boolean;
   /** Outro botão colado ao Filtros, antes das etiquetas (18/11/2026: os
-   *  "Filtros salvos" do Controle interno) — fica parado, como o Filtros. */
-  aoLado?: ReactNode;
+   *  "Filtros salvos" do Controle interno) — fica parado, como o Filtros.
+   *  Como função (04/12/2026), recebe o recorte de agora (`RecorteDaBarra`). */
+  aoLado?: ReactNode | ((recorte: RecorteDaBarra) => ReactNode);
+  /** Quantas etiquetas ficam à vista; o resto vai num "+N", que abre a lista
+   *  delas com o "×" (04/12/2026, MEL-1050). Sem isto, todas à vista. */
+  maximoDeEtiquetas?: number;
+  /** Esconde as etiquetas quando a query visível diz que o `aoLado` já as
+   *  mostra (a pílula do filtro salvo aplicado, no Controle interno). */
+  recolherEtiquetas?: (query: string) => boolean;
 }) {
   const pathname = usePathname();
   const paramsDaUrl = useSearchParams();
@@ -125,6 +182,17 @@ export function FiltrosDaTela({
     return q ? campo.opcoes.filter((o) => o.label.toLowerCase().includes(q)) : campo.opcoes;
   }, [campo, busca]);
 
+  function hrefSemFiltros() {
+    const q = new URLSearchParams(params.toString());
+    for (const c of campos) q.delete(c.chave);
+    q.delete("pagina");
+    q.delete("page");
+    q.delete("cursor");
+    for (const k of [...q.keys()]) if (k.startsWith("c_")) q.delete(k);
+    const s = q.toString();
+    return s ? `${pathname}?${s}` : pathname;
+  }
+
   function rotuloDoValor(c: CampoDeFiltro) {
     const v = valor(c);
     if (!v) return c.padrao !== undefined ? (c.opcoes.find((o) => o.value === c.padrao)?.label ?? c.vazioLabel ?? "Todos") : (c.vazioLabel ?? "Todos");
@@ -135,32 +203,64 @@ export function FiltrosDaTela({
 
   // O que está filtrado fica à vista, com o "x" que tira só aquele. O campo
   // `sempreVisivel` aparece também no padrão, neutro e sem o "x".
-  const etiquetas = campos
+  const dados: EtiquetaDoFiltro[] = campos
     .filter((c) => valor(c) || c.sempreVisivel)
-    .map((c) => {
-      const filtrado = Boolean(valor(c));
-      return (
-        <span
-          key={c.chave}
-          className={`inline-flex items-center gap-1 h-7 pl-2.5 rounded-full border text-fs-2 text-fg ${
-            filtrado ? "pr-1 border-brand/30 bg-brand-subtle" : "pr-2.5 border-border bg-surface-2"
+    .map((c) => ({ chave: c.chave, rotulo: c.rotulo, valor: rotuloDoValor(c), filtrado: Boolean(valor(c)) }));
+  const tirar = (chave: string) => aplicar(hrefCom(chave, ""));
+  const recorte: RecorteDaBarra = { etiquetas: dados, query: queryVisivel, tirar, tirarTodos: () => aplicar(hrefSemFiltros()) };
+  const recolhidas = recolherEtiquetas?.(queryVisivel) ?? false;
+  // Com teto (04/12/2026, MEL-1050), a barra tem tamanho máximo: as primeiras
+  // ficam à vista e o resto vai para o "+N".
+  const aVista = recolhidas ? [] : maximoDeEtiquetas === undefined ? dados : dados.slice(0, maximoDeEtiquetas);
+  const resto = recolhidas ? [] : dados.slice(aVista.length);
+  const etiquetas = aVista.map((e) => (
+    <span
+      key={e.chave}
+      className={`inline-flex items-center gap-1 h-7 pl-2.5 rounded-full border text-fs-2 text-fg ${
+        e.filtrado ? "pr-1 border-brand/30 bg-brand-subtle" : "pr-2.5 border-border bg-surface-2"
+      }`}
+    >
+      <span className="text-fg-muted">{e.rotulo}:</span>
+      <span className="font-medium max-w-[220px] truncate">{e.valor}</span>
+      {e.filtrado && (
+        <button
+          type="button"
+          onClick={() => tirar(e.chave)}
+          aria-label={`Tirar o filtro de ${e.rotulo.toLowerCase()}`}
+          className="inline-flex items-center justify-center w-5 h-5 rounded-full text-fg-muted hover:text-fg hover:bg-surface-hover"
+        >
+          <X size={12} />
+        </button>
+      )}
+    </span>
+  ));
+  const mais = resto.length > 0 && (
+    <Popover
+      align="left"
+      width={300}
+      aria-label="Os outros filtros"
+      trigger={({ open, toggle }) => (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          aria-label={`Mais ${resto.length} ${resto.length === 1 ? "filtro" : "filtros"}: ${resto.map((e) => e.rotulo).join(", ")}`}
+          className={`inline-flex items-center h-7 px-2.5 rounded-full border border-dashed text-fs-2 font-semibold transition-colors ${
+            open ? "border-brand/40 bg-brand-subtle text-fg" : "border-border-strong text-fg-secondary hover:bg-surface-hover hover:text-fg"
           }`}
         >
-          <span className="text-fg-muted">{c.rotulo}:</span>
-          <span className="font-medium max-w-[220px] truncate">{rotuloDoValor(c)}</span>
-          {filtrado && (
-            <button
-              type="button"
-              onClick={() => aplicar(hrefCom(c.chave, ""))}
-              aria-label={`Tirar o filtro de ${c.rotulo.toLowerCase()}`}
-              className="inline-flex items-center justify-center w-5 h-5 rounded-full text-fg-muted hover:text-fg hover:bg-surface-hover"
-            >
-              <X size={12} />
-            </button>
-          )}
-        </span>
-      );
-    });
+          +{resto.length}
+        </button>
+      )}
+    >
+      {({ close }) => (
+        <div className="-m-1 flex flex-col gap-1.5">
+          <p className="c41-rotulo px-1">Também no recorte</p>
+          <LinhasDosFiltros etiquetas={resto} tirar={(chave) => { close(); tirar(chave); }} />
+        </div>
+      )}
+    </Popover>
+  );
 
   const botao = (
     <FilterButton activeCount={ativos.length} align={naBarra ? "right" : "left"} width={umSo ? 300 : 460} semRolagem>
@@ -270,14 +370,7 @@ export function FiltrosDaTela({
                 variant="ghost"
                 onClick={() => {
                   close();
-                  const q = new URLSearchParams(params.toString());
-                  for (const c of campos) q.delete(c.chave);
-                  q.delete("pagina");
-                  q.delete("page");
-                  q.delete("cursor");
-                  for (const k of [...q.keys()]) if (k.startsWith("c_")) q.delete(k);
-                  const s = q.toString();
-                  aplicar(s ? `${pathname}?${s}` : pathname);
+                  aplicar(hrefSemFiltros());
                 }}
               >
                 Limpar filtros
@@ -296,8 +389,9 @@ export function FiltrosDaTela({
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className}`.trim()}>
       {botao}
-      {aoLado}
+      {typeof aoLado === "function" ? aoLado(recorte) : aoLado}
       {etiquetas}
+      {mais}
     </div>
   );
 }

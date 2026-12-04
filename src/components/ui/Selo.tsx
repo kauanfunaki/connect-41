@@ -61,14 +61,28 @@ type Props = {
   /** Classes de cor prontas, de um mapa da tela. Vale quando não há `tom`. */
   cor?: string;
   className?: string;
+  /**
+   * Um ícone pequeno antes do texto (04/12/2026, MEL-1036): os números de cada
+   * setor em Configurações › Setores e módulos — módulos ligados e pessoas.
+   * Decorativo: o texto (ou um `sr-only` de quem usa) diz o que é.
+   */
+  icone?: React.ReactNode;
+  /** A dica do Connect (`data-dica`) — a frase inteira quando o selo é curto. */
+  dica?: string;
 };
 
-export function Selo({ children, tom, cor, className = "" }: Props) {
+export function Selo({ children, tom, cor, className = "", icone, dica }: Props) {
   const cores = tom === "teste" ? COR_DE_TESTE : tom ? COR_DO_TOM[tom] : (cor ?? COR_DO_TOM.neutro);
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-full text-micro font-medium leading-4 border whitespace-nowrap ${cores} ${className}`.trim()}
+      data-dica={dica}
+      className={`inline-flex items-center${icone ? " gap-1" : ""} px-2 py-0.5 rounded-full text-micro font-medium leading-4 border whitespace-nowrap ${cores} ${className}`.trim()}
     >
+      {icone && (
+        <span aria-hidden className="inline-flex shrink-0 opacity-80 [&>svg]:size-3">
+          {icone}
+        </span>
+      )}
       {children}
     </span>
   );
