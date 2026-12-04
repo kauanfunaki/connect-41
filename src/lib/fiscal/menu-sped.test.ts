@@ -15,7 +15,7 @@ describe("menu do Fiscal no jeito do SPED Generator", () => {
       ["SPED", ["Classificação", "Apuração", "Livros fiscais", "DCIP e DIME"]],
       ["Contribuições", ["Parâmetros e ajustes", "Fechamento", "Demonstrativo", "SPED Contribuições"]],
       ["Entrega", ["SPED gerados", "O que foi entregue"]],
-      ["Operação", ["Executar", "Execuções", "Empresas"]],
+      ["Operação", ["Executar", "Execuções", "Erros", "Empresas"]],
     ]);
     expect(menu.absorvidos).toEqual(["fiscal_documentos"]);
   });
@@ -35,15 +35,38 @@ describe("menu do Fiscal no jeito do SPED Generator", () => {
     ["/sped-fiscal/apuracao", "vista=livro&empresa=x", "/sped-fiscal/apuracao?vista=livro"],
     ["/sped-fiscal/classificacao", "vista=apoio", "/sped-fiscal/classificacao?vista=apoio"],
     ["/sped-fiscal/gerar", "obrigacao=contribuicoes", "/sped-fiscal/gerar?obrigacao=contribuicoes"],
-    ["/sped-fiscal/gerar", "obrigacao=icms_ipi", "/sped-fiscal/gerar"],
+    // O Gerar SPED antigo saiu do Executar (fase 2): só o SPED Contribuições ainda aponta para ele.
+    ["/sped-fiscal/gerar", "obrigacao=icms_ipi", undefined],
     // A Entrada de XML não é mais o "Enviar documentos" (fase 2): é tela de dentro de Documentos.
     ["/documentos-fiscais/entrada", "", "/documentos-fiscais"],
     ["/documentos-fiscais/abc123", "", "/documentos-fiscais"],
     ["/sped-fiscal/motor/documentos", "", undefined],
     ["/sped-fiscal/motor/documentos", "aba=cobertura", "/sped-fiscal/motor/documentos?aba=cobertura"],
-    ["/sped-fiscal/motor/operacao", "aba=historico", "/sped-fiscal/motor/operacao?aba=historico"],
+    ["/sped-fiscal/motor/operacao", "aba=historico", undefined],
     ["/sped-fiscal/motor/classificacao", "", undefined],
   ])("em %s?%s acende %s", (pathname, busca, esperado) => {
+    const menu = menuDoFiscal(todos);
+    const telas = [menu.progresso!, ...menu.grupos.flatMap((g) => g.telas)];
+    expect(telaAtivaDoFiscal(telas, pathname, new URLSearchParams(busca))).toBe(esperado);
+  });
+  // Fase 2 (04/12/2026): Executar, Execuções e Erros são as abas Fila, Execuções e Erros de uma tela só.
+  it("Operação leva ao Executar novo, com Execuções e Erros como abas dele, na ordem do SPED Generator", () => {
+    const operacao = menuDoFiscal(todos).grupos.find((g) => g.label === "Operação")!;
+    expect(operacao.telas.map((t) => [t.label, t.href])).toEqual([
+      ["Executar", "/sped-fiscal/executar"],
+      ["Execuções", "/sped-fiscal/executar?aba=execucoes"],
+      ["Erros", "/sped-fiscal/executar?aba=erros"],
+      ["Empresas", "/empresas"],
+    ]);
+    expect(menuDoFiscal([{ code: "fiscal_painel" }]).grupos.find((g) => g.label === "Operação")?.telas.map((t) => t.label)).toEqual(["Empresas"]);
+  });
+  it.each([
+    ["/sped-fiscal/executar", "", "/sped-fiscal/executar"],
+    ["/sped-fiscal/executar", "aba=fila&empresa=x", "/sped-fiscal/executar"],
+    ["/sped-fiscal/executar", "aba=execucoes&competencia=2026-11", "/sped-fiscal/executar?aba=execucoes"],
+    ["/sped-fiscal/executar", "aba=erros", "/sped-fiscal/executar?aba=erros"],
+    ["/sped-fiscal/motor", "empresa=x", "/sped-fiscal/motor"],
+  ])("no Executar e no Progresso, em %s?%s acende %s", (pathname, busca, esperado) => {
     const menu = menuDoFiscal(todos);
     const telas = [menu.progresso!, ...menu.grupos.flatMap((g) => g.telas)];
     expect(telaAtivaDoFiscal(telas, pathname, new URLSearchParams(busca))).toBe(esperado);

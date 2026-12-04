@@ -10,7 +10,7 @@ Entram só as telas que o Connect já tem (abordagem A da página de opções: t
 
 | Grupo | Tela (nome do SPED Generator) | Abre no Connect |
 |---|---|---|
-| — | Progresso | Painel fiscal (`/sped-fiscal/motor`) |
+| — | Progresso | o Progresso do mês (`/sped-fiscal/motor`): a cobertura dos documentos do mês e os erros de extração, pelo motor, e as etapas Documentos, Classificação, Apuração, SPED e Entrega da empresa, cada uma levando à sua tela |
 | Dados | Importações, Enviar documentos | Enviar documentos (`/sped-fiscal/enviar`, fase 2), abas Importações e Enviar documentos; a quarentena do motor é a aba Recusados. O antigo `?aba=importacoes` de Documentos e importações leva para cá |
 | Dados | Cobertura | Documentos e importações, aba Cobertura |
 | Dados | Documentos | Documentos fiscais (sai do menu comum do setor) |
@@ -20,9 +20,10 @@ Entram só as telas que o Connect já tem (abordagem A da página de opções: t
 | Contribuições | Parâmetros e ajustes, Demonstrativo | PIS e COFINS do motor |
 | Contribuições | Fechamento, SPED Contribuições | a etapa Fechamento e o Gerar SPED com a obrigação PIS e COFINS |
 | Entrega | SPED gerados, O que foi entregue | SPED gerados do motor (`/sped-fiscal/motor/entregas`, fase 2), abas SPED gerados e O que foi entregue (`?aba=entregas`); Validação e SPED da Domínio entram na fase 4 |
-| Operação | Executar, Execuções, Empresas | Gerar SPED, o Histórico do motor e as empresas do Connect |
+| Operação | Executar, Execuções, Erros | o Executar (`/sped-fiscal/executar`): "Gerar SPED" no alto, pela fila do Connect, e as abas Fila, Execuções (o histórico do motor) e Erros (os erros de extração do mês, com o Retentar erros) |
+| Operação | Empresas | as empresas do Connect |
 
-Ainda sem tela no Connect, para as próximas fases: NFS-e, Validação, SPED da Domínio, Erros, De-Para CFOP, Regras e Questões fiscais. Os desenhos escolhidos para cada tela estão na página de opções de 04/12 (registrada no MIG-1056).
+Ainda sem tela no Connect, para as próximas fases: NFS-e, Validação, SPED da Domínio, De-Para CFOP, Regras e Questões fiscais. Os desenhos escolhidos para cada tela estão na página de opções de 04/12 (registrada no MIG-1056).
 
 As etapas abrem com a empresa e a competência escolhidas. A empresa e o período ficam no topo do conteúdo, sem repetir as quatro áreas em abas na página. Trocar de empresa mantém a área aberta; os filtros específicos são reiniciados. O seletor segue a última empresa e o foco do BPO. O ano serve à análise; ao abrir Gerar SPED a partir de um ano, janeiro daquele ano aparece explicitamente para seleção do mês desejado.
 
