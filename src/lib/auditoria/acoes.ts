@@ -51,6 +51,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "helpdesk.sla": e("configurou a política de SLA dos chamados"),
   // Lembretes e fechamento dos chamados (02/12/2026, funcionalidade-980).
   "helpdesk.regua": e("configurou os lembretes e o fechamento dos chamados"),
+  // A regra do escritório (04/12/2026, FUN-1071).
+  "helpdesk.regra": e("definiu quem abre e quem vê os chamados"),
   "helpdesk.sectors": e("escolheu os setores que administram os chamados"),
   "helpdesk.historico.import": c("trouxe o histórico de chamados do Hub"),
   "helpdesk.historico.review": e("revisou a categoria de um caso do histórico de chamados"),
@@ -998,6 +1000,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   HelpdeskHistoricCase: "caso do histórico de chamados",
   HelpdeskSlaPolicy: "política de SLA dos chamados",
   HelpdeskRegua: "lembretes e fechamento dos chamados",
+  HelpdeskAcesso: "regra de quem abre e quem vê os chamados",
   TechInternalItem: "item do controle interno",
   PersonalApiToken: "token de acesso",
   AcademiaTexto: "texto da Academia",
