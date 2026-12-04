@@ -29,8 +29,11 @@ outra tela segue: o resto do app continua com o `PageHeader` de sempre
 ## "Configurar" no lugar de botões de ajuste soltos
 
 - "Editar estágios" e "Duplicar" ficam num botão só, **Configurar**
-  (`ConfigurarQuadro`): `Button` secundário com `SlidersHorizontal` e a seta, o
-  menu no `Popover` com `ItemDoMenu` (ícone, título e uma linha de apoio).
+  (`ConfigurarQuadro`), no desenho comum do Configurar (o do Meu dia e o do
+  Controle interno): `Button` secundário com `SlidersHorizontal`, `Popover` de
+  300px que vira folha no celular, a seção "Quadro" com o rótulo em caixa alta
+  e `ItemDoMenu` de duas linhas (ícone, título e uma linha de apoio). Aqui o
+  botão é `sm`, a altura da busca na mesma linha.
 - Cada item abre a sua janela (`Modal`), montada fora do menu.
 - A primária da tela continua sozinha à direita: "Nova tarefa".
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ComponentProps } from "react";
-import { ChevronDown, Copy, Pencil, SlidersHorizontal } from "lucide-react";
+import { Copy, Pencil, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ItemDoMenu, Popover } from "@/components/ui/Popover";
 import { EditPipelineStagesModal } from "@/components/kanban/EditPipelineStagesModal";
@@ -17,9 +17,11 @@ type Props = {
  * O "Configurar" do quadro (04/12/2026, MEL-1048): "Editar estágios" e
  * "Duplicar" num botão só, pedido do Kauan sobre a alternativa A do quadro
  * compacto — o cabeçalho numa linha não comportava três botões além da busca.
- * O menu é o `Popover` com `ItemDoMenu`, a mesma peça do "⋯" e do Configurar do
- * Meu dia; cada item abre a sua janela, montada fora do menu para não sumir
- * quando ele fecha.
+ * O desenho é o comum do Configurar (o do Meu dia e o do Controle interno):
+ * `Popover` de 300px que vira folha no celular, seção com o rótulo em caixa
+ * alta e `ItemDoMenu` de duas linhas. Aqui o botão é `sm`, a altura da busca e
+ * do Filtros na mesma linha. Cada item abre a sua janela, montada fora do menu
+ * para não sumir quando ele fecha.
  */
 export function ConfigurarQuadro({ estagios, duplicar }: Props) {
   const [janela, setJanela] = useState<"estagios" | "duplicar" | null>(null);
@@ -28,16 +30,19 @@ export function ConfigurarQuadro({ estagios, duplicar }: Props) {
     <>
       <Popover
         align="right"
-        width={260}
+        width={300}
+        folhaNoCelular
         aria-label="Configurar o quadro"
         trigger={({ open, toggle }) => (
-          <Button type="button" variant="secondary" size="sm" onClick={toggle} aria-expanded={open} aria-haspopup="menu">
-            <SlidersHorizontal size={14} aria-hidden /> Configurar <ChevronDown size={12} aria-hidden />
+          <Button type="button" variant="secondary" size="sm" onClick={toggle} aria-expanded={open} aria-haspopup="dialog" className="aria-expanded:bg-surface-hover">
+            <SlidersHorizontal size={14} aria-hidden /> Configurar
           </Button>
         )}
       >
         {({ close }) => (
-          <div className="flex flex-col gap-0.5">
+          <div className="-m-1 flex flex-col gap-3">
+            <section className="flex flex-col gap-1.5">
+            <p className="c41-rotulo px-1">Quadro</p>
             <ItemDoMenu
               icone={<Pencil />}
               descricao="Nome, cor, ordem e qual conclui"
@@ -60,6 +65,7 @@ export function ConfigurarQuadro({ estagios, duplicar }: Props) {
                 Duplicar
               </ItemDoMenu>
             )}
+            </section>
           </div>
         )}
       </Popover>
