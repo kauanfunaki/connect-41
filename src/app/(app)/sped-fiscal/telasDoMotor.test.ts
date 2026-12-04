@@ -19,7 +19,7 @@ const { default: Documentos } = await import("./motor/documentos/page");
 const { default: IcmsIpi } = await import("./motor/icms-ipi/page");
 const { default: Contribuicoes } = await import("./motor/contribuicoes/page");
 const { ConfrontoMotor, PreviaFinanceiraMotor } = await import("@/components/fiscal/motor/ConferenciaMotor");
-const { AcervoMotor, CoberturaMotor, ImportacoesMotor } = await import("@/components/fiscal/motor/DocumentosMotor");
+const { AcervoMotor, CoberturaMotor } = await import("@/components/fiscal/motor/DocumentosMotor");
 const { ApuracaoIcmsMotor, DcipDimeMotor, DemonstrativoIcmsMotor } = await import("@/components/fiscal/motor/IcmsIpiMotor");
 const { DemonstrativoContribMotor, FechamentoMotor } = await import("@/components/fiscal/motor/ContribuicoesMotor");
 
@@ -70,7 +70,7 @@ describe("Conferência fiscal no modo motor", () => {
 });
 
 describe("abas das outras telas no modo motor", () => {
-  it.each([[undefined, AcervoMotor], ["importacoes", ImportacoesMotor], ["cobertura", CoberturaMotor]])("Documentos › %s", async (aba, componente) => {
+  it.each([[undefined, AcervoMotor], ["cobertura", CoberturaMotor]])("Documentos › %s", async (aba, componente) => {
     const el = (await Documentos({ searchParams: Promise.resolve(aba ? { aba } : {}) })) as ReactElement<Props>;
     expect(mocks.abrir).toHaveBeenCalledWith("fiscal_acervo");
     expect(conteudo(el)).toContain(componente);

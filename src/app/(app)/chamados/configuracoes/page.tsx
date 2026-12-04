@@ -5,6 +5,8 @@ import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { PrazosDosChamados, SetoresQueAdministram } from "@/components/chamados/ConfiguracaoDosChamados";
 import { ReguaDosChamados } from "@/components/chamados/ReguaDosChamados";
+import { RegraDoEscritorioDosChamados } from "@/components/chamados/RegraDoEscritorio";
+import { REGRA_PADRAO } from "@/lib/chamados/regraDoEscritorio";
 import { reguaDoEscritorio } from "@/lib/chamados/reguaServidor";
 import { CategoriasDosChamados } from "@/components/chamados/CategoriasDosChamados";
 import { contexto } from "@/lib/chamados/contexto";
@@ -60,9 +62,19 @@ export default async function ConfiguracaoPage({ searchParams }: { searchParams:
     // Lado a lado e na mesma altura (MEL-1070); no celular, um embaixo do outro.
     conteudo = <div className="grid items-stretch gap-4 lg:grid-cols-2"><PrazosDosChamados politicas={politicas} /><ReguaDosChamados regua={regua} /></div>;
   } else if (aba === "acesso") {
-    const ativos = await getActiveSectors(tenantId);
-    conteudo = <div className="grid items-stretch gap-4 lg:grid-cols-2">
-      <SetoresQueAdministram todos={ativos.map(s => ({ code: s.code, label: s.label, cor: s.color }))} administram={c.config.sectorCodes} padrao={c.config.sectorCode} editavel={podeEscolherSetores(c.ctx, c.config)} />
+    // Quem atende e, ao lado, quem abre e quem vê (04/12/2026, FUN-1071): a
+    // regra do escritório pede mais largura, pelos cartões de escolha.
+    const [ativos, comAprovacao] = await Promise.all([
+      getActiveSectors(tenantId),
+      db.helpdeskCategory.count({ where: { tenantId, active: true, requiresApproval: true } }),
+    ]);
+    conteudo = <div className="grid items-stretch gap-4 xl:grid-cols-5">
+      <div className="xl:col-span-2">
+        <SetoresQueAdministram todos={ativos.map(s => ({ code: s.code, label: s.label, cor: s.color }))} administram={c.config.sectorCodes} padrao={c.config.sectorCode} editavel={podeEscolherSetores(c.ctx, c.config)} />
+      </div>
+      <div className="xl:col-span-3">
+        <RegraDoEscritorioDosChamados regra={c.config.regra ?? REGRA_PADRAO} editavel={podeEscolherSetores(c.ctx, c.config)} categoriasComAprovacao={comAprovacao} />
+      </div>
     </div>;
   } else {
     conteudo = await abaDasCategorias(tenantId);

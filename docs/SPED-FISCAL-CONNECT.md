@@ -11,14 +11,15 @@ Entram só as telas que o Connect já tem (abordagem A da página de opções: t
 | Grupo | Tela (nome do SPED Generator) | Abre no Connect |
 |---|---|---|
 | — | Progresso | Painel fiscal (`/sped-fiscal/motor`) |
-| Dados | Importações, Cobertura | Documentos e importações, abas Importações e Cobertura |
-| Dados | Documentos, Enviar documentos | Documentos fiscais e Entrada de XML (o Documentos fiscais sai do menu comum) |
+| Dados | Importações, Enviar documentos | Enviar documentos (`/sped-fiscal/enviar`, fase 2), abas Importações e Enviar documentos; a quarentena do motor é a aba Recusados. O antigo `?aba=importacoes` de Documentos e importações leva para cá |
+| Dados | Cobertura | Documentos e importações, aba Cobertura |
+| Dados | Documentos | Documentos fiscais (sai do menu comum do setor) |
 | Dados | Contratos e recibos | Classificação › Documentos sem nota |
 | SPED | Classificação, Apuração, Livros fiscais | as etapas do SPED (Livros fiscais é a visão Livro fiscal da Apuração) |
 | SPED | DCIP e DIME | ICMS e IPI do motor, aba DCIP e DIME |
 | Contribuições | Parâmetros e ajustes, Demonstrativo | PIS e COFINS do motor |
 | Contribuições | Fechamento, SPED Contribuições | a etapa Fechamento e o Gerar SPED com a obrigação PIS e COFINS |
-| Entrega | SPED gerados, O que foi entregue | SPED gerados do motor, abas SPED gerados e Entregas |
+| Entrega | SPED gerados, O que foi entregue | SPED gerados do motor (`/sped-fiscal/motor/entregas`, fase 2), abas SPED gerados e O que foi entregue (`?aba=entregas`); Validação e SPED da Domínio entram na fase 4 |
 | Operação | Executar, Execuções, Empresas | Gerar SPED, o Histórico do motor e as empresas do Connect |
 
 Ainda sem tela no Connect, para as próximas fases: NFS-e, Validação, SPED da Domínio, Erros, De-Para CFOP, Regras e Questões fiscais. Os desenhos escolhidos para cada tela estão na página de opções de 04/12 (registrada no MIG-1056).

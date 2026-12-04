@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pedeAprovacaoDoEscritorio, type RegraDoEscritorio } from "./regraDoEscritorio";
 import { Prisma } from "@/generated/prisma/client";
 import { setorDeOrigemAtivo } from "@/lib/auth/setorDeOrigemServidor";
 import { getPrisma } from "@/lib/prisma";
@@ -92,6 +93,20 @@ export async function salvarRascunho(c: Contexto, id: string, version: number, i
   return { version: version + 1 };
 }
 /** Quem aprova a categoria para o setor solicitante, sem o próprio solicitante. Também usado pela triagem. */
+/**
+ * A aprovação do escritório (04/12/2026, FUN-1071): com a regra "Todos, com
+ * aprovação da coordenação", o chamado de quem não coordena o setor de onde
+ * sai espera a coordenação dele (ou o administrador) aprovar antes de ir para
+ * a fila. Devolve quem aprova, ou vazio quando a regra não pede (ou não há
+ * ninguém para aprovar: aí o chamado segue, como sem a regra).
+ */
+export async function aprovadoresDoEscritorio(tx: Tx, tenantId: string, regra: RegraDoEscritorio | undefined, t: { createdById: string; requesterSectorCode: string }): Promise<string[]> {
+  if (!regra || regra.quemAbre !== "COM_APROVACAO") return [];
+  const quem = await tx.user.findFirst({ where: { tenantId, id: t.createdById }, select: { role: true, sectors: { select: { sectorCode: true } } } });
+  if (!quem || !pedeAprovacaoDoEscritorio(regra, { role: quem.role, sectors: quem.sectors.map(s => s.sectorCode) }, t.requesterSectorCode)) return [];
+  const users = await tx.user.findMany({ where: { tenantId, active: true, id: { not: t.createdById }, OR: [{ role: { in: ["ADMIN", "SUPER_ADMIN"] } }, { role: "SECTOR_ADMIN", sectors: { some: { sectorCode: t.requesterSectorCode } } }] }, select: { id: true } });
+  return users.map(u => u.id);
+}
 export async function aprovadoresDaCategoria(tx: Tx, tenantId: string, cat: Categoria, requesterSectorCode: string, solicitante: string) {
   const users = await tx.user.findMany({ where: { tenantId, active: true, role: { not: "READONLY" }, ...(cat.approvalMode === "SPECIFIC_USERS" ? { id: { in: cat.approvalUserIds } } : { OR: [{ role: { in: ["ADMIN", "SUPER_ADMIN"] } }, { role: "SECTOR_ADMIN", sectors: { some: { sectorCode: requesterSectorCode } } }] }) }, select: { id: true } });
   return users.filter(u => u.id !== solicitante).map(u => u.id);
@@ -164,12 +179,15 @@ export async function finalizarRascunho(c: Contexto, id: string, version: number
     const anexos = await tx.helpdeskAttachment.findMany({ where: { tenantId, draftId: id, ticketId: null } });
     validarFormulario(dados, cat, anexos);
     // Na triagem, aprovação e checklist esperam a categoria de verdade (`triarChamado`).
-    const comAprovacao = !triagem && cat.requiresApproval;
     let aprovadores: string[] = [];
-    if (comAprovacao) {
+    if (!triagem && cat.requiresApproval) {
       aprovadores = await aprovadoresDaCategoria(tx, tenantId, cat, dados.requesterSectorCode, c.ctx.userId);
       if (!aprovadores.length) throw new Error("Não há aprovador ativo para esta categoria/setor. Peça ao administrador para configurar um aprovador diferente do solicitante.");
     }
+    // A aprovação do escritório vem antes da da categoria (04/12/2026, FUN-1071).
+    const doEscritorio = triagem ? [] : await aprovadoresDoEscritorio(tx, tenantId, c.config.regra, { createdById: c.ctx.userId, requesterSectorCode: dados.requesterSectorCode });
+    if (doEscritorio.length) aprovadores = doEscritorio;
+    const comAprovacao = !triagem && (doEscritorio.length > 0 || cat.requiresApproval);
     // O número do chamado no escritório, o do endereço curto /chamados/chamado-45
     // (10/11/2026, pedido do Kauan), reservado no contador da tela, que fica
     // travado até o fim desta transação.
@@ -177,7 +195,7 @@ export async function finalizarRascunho(c: Contexto, id: string, version: number
     const ticket = await tx.helpdeskTicket.create({ data: { tenantId, number, draftId: id, title: dados.title, description: dados.description, categoryId: dados.categoryId, openingCategoryId: !triagem && categoriaEncerra(cat.name) ? dados.categoryId : null, requesterSectorCode: dados.requesterSectorCode, handlingSectorCode: setorQueAtende(c.config, dados.handlingSectorCode), createdById: c.ctx.userId, priority: dados.priority, requestData: json(dados.requestData), tags: dados.tags, approverIds: aprovadores, approvalRequired: comAprovacao, approvalStatus: comAprovacao ? "PENDING" : "NOT_REQUIRED", status: triagem ? "AGUARDANDO_TRIAGEM" : comAprovacao ? "AGUARDANDO_APROVACAO" : "ABERTO" } });
     await tx.helpdeskAttachment.updateMany({ where: { tenantId, draftId: id, ticketId: null }, data: { ticketId: ticket.id } });
     if (!triagem && cat.checklistTemplate.length) await tx.helpdeskChecklistItem.createMany({ data: cat.checklistTemplate.map(i => ({ tenantId, ticketId: ticket.id, key: i.key, label: i.label })) });
-    if (comAprovacao) await tx.helpdeskApproval.create({ data: { tenantId, ticketId: ticket.id, cycleNumber: 1 } });
+    if (comAprovacao) await tx.helpdeskApproval.create({ data: { tenantId, ticketId: ticket.id, cycleNumber: 1, origem: doEscritorio.length ? "ESCRITORIO" : "CATEGORIA" } });
     // Sem triagem nem aprovação, o chamado já está com o setor: o prazo começa (funcionalidade-980).
     if (ticket.status === "ABERTO") await abrirCicloSeFaltar(tx, tenantId, ticket, new Date());
     await evento(tx, tenantId, ticket.id, c.ctx.userId, "created", triagem ? { triagem: true, ...(revisao ? { revisao: true } : {}), ...(respondidas ? { respostas: respondidas } : {}) } : { revisadoPelaPessoa: true, classificacao: (d.payload as Record<string, unknown>)._classificacao });
@@ -336,6 +354,14 @@ async function aprovacaoDaNovaCategoria(tx: Tx, c: Contexto, t: Awaited<ReturnTy
   }
 }
 
+/** Depois da aprovação do escritório: os aprovadores da categoria, quando ela pede; senão nulo (o chamado vai para a fila). */
+async function proximaAprovacaoDaCategoria(tx: Tx, tenantId: string, t: { categoryId: string; requesterSectorCode: string; createdById: string }): Promise<string[] | null> {
+  const cat = categoriaSchema.parse(await tx.helpdeskCategory.findFirstOrThrow({ where: { tenantId, id: t.categoryId } }));
+  if (!cat.requiresApproval) return null;
+  const aprovadores = await aprovadoresDaCategoria(tx, tenantId, cat, t.requesterSectorCode, t.createdById);
+  return aprovadores.length ? aprovadores : null;
+}
+
 export async function alterar(c: Contexto, id: string, version: number, operacao: string, valor: unknown) {
   const extra: Record<string, string> = {};
   await getPrisma().$transaction(async tx => {
@@ -365,9 +391,18 @@ export async function alterar(c: Contexto, id: string, version: number, operacao
       const a = await tx.helpdeskApproval.findFirstOrThrow({ where: { tenantId, ticketId: id, status: "PENDING" }, orderBy: { cycleNumber: "desc" } });
       const status = d.aprovado ? "APPROVED" : "REJECTED";
       await tx.helpdeskApproval.update({ where: { id: a.id }, data: { status, note: d.motivo, decidedAt: new Date(), decidedById: c.ctx.userId } });
-      await tx.helpdeskTicket.update({ where: { id }, data: { approvalStatus: status } });
-      await mudarStatus(tx, c, { ...t, approvalStatus: status }, d.aprovado ? "ABERTO" : "CANCELADO");
-      await evento(tx, tenantId, id, c.ctx.userId, "approval", { aprovado: d.aprovado });
+      // Aprovado pela coordenação (a regra do escritório, FUN-1071), o chamado
+      // ainda passa pela aprovação da categoria, quando ela pede.
+      const daCategoria = d.aprovado && a.origem === "ESCRITORIO" ? await proximaAprovacaoDaCategoria(tx, tenantId, t) : null;
+      if (daCategoria) {
+        await tx.helpdeskApproval.create({ data: { tenantId, ticketId: id, cycleNumber: a.cycleNumber + 1, origem: "CATEGORIA" } });
+        await tx.helpdeskTicket.update({ where: { id }, data: { approvalStatus: "PENDING", approverIds: daCategoria } });
+        await evento(tx, tenantId, id, c.ctx.userId, "approval", { aprovado: true, seguePara: "categoria" });
+      } else {
+        await tx.helpdeskTicket.update({ where: { id }, data: { approvalStatus: status } });
+        await mudarStatus(tx, c, { ...t, approvalStatus: status }, d.aprovado ? "ABERTO" : "CANCELADO");
+        await evento(tx, tenantId, id, c.ctx.userId, "approval", { aprovado: d.aprovado });
+      }
     } else if (operacao === "pedir_reabertura") {
       const reason = z.string().trim().min(5).max(2000).parse(valor);
       if (t.status !== "RESOLVIDO") throw new Error("Só um chamado resolvido pode receber pedido de reabertura.");
