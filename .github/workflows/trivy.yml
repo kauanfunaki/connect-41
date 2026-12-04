@@ -1,0 +1,102 @@
+name: Trivy
+
+# Vulnerabilidades conhecidas e configuração insegura (MEL-1030, 04/12/2026).
+# - "Dependências e configuração": package-lock, csproj e Dockerfile, em todo
+#   PR. Rápido.
+# - "Imagem de produção": monta a imagem do Dockerfile, como o EasyPanel faz, e
+#   varre o sistema (Debian do node:22-slim) e o que vai dentro dela. Leva o
+#   tempo de um next build, por isso só no push para a main, toda segunda e à mão.
+# O resultado vai para Security › Code scanning. Achado não barra o PR nesta etapa.
+#
+# O Trivy é baixado do release oficial e conferido pelo sha256, sem action de
+# terceiro no meio: uma tag de action pode ser movida, o hash do binário não.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "11 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trivy-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TRIVY_VERSION: "0.77.0"
+  TRIVY_SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+
+jobs:
+  dependencias:
+    name: Trivy (dependências e configuração)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Instalar o Trivy
+        run: |
+          arquivo="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$arquivo" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/$arquivo"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/$arquivo" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$arquivo" -C "$RUNNER_TEMP" trivy
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Analisar
+        # Segredo fica com o Gitleaks; aqui, vulnerabilidade e configuração.
+        run: >
+          trivy fs .
+          --scanners vuln,misconfig
+          --severity MEDIUM,HIGH,CRITICAL
+          --ignore-unfixed
+          --skip-dirs node_modules
+          --format sarif --output trivy-fs.sarif
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        if: always() && hashFiles('trivy-fs.sarif') != ''
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-dependencias
+
+  imagem:
+    name: Trivy (imagem de produção)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Instalar o Trivy
+        run: |
+          arquivo="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$arquivo" "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/$arquivo"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/$arquivo" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$arquivo" -C "$RUNNER_TEMP" trivy
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Montar a imagem
+        # Sem segredo nem env de produção: o Dockerfile builda sem eles, como no EasyPanel.
+        run: docker build --build-arg GIT_SHA="${GITHUB_SHA}" -t connect:trivy .
+      - name: Analisar
+        run: >
+          trivy image connect:trivy
+          --scanners vuln
+          --severity MEDIUM,HIGH,CRITICAL
+          --ignore-unfixed
+          --format sarif --output trivy-imagem.sarif
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        if: always() && hashFiles('trivy-imagem.sarif') != ''
+        with:
+          sarif_file: trivy-imagem.sarif
+          category: trivy-imagem

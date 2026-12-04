@@ -1,0 +1,63 @@
+# Dependabot (MEL-1030, 04/12/2026): PRs de atualização das dependências.
+# Os alertas e os PRs de correção de vulnerabilidade (security updates) vêm
+# das configurações do repositório e não dependem deste arquivo. Este arquivo
+# cuida das atualizações de rotina, agrupadas para não encher a lista de PRs.
+
+version: 2
+updates:
+  # O Connect (package.json / package-lock.json).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    groups:
+      # Menor e correção num PR só por tipo; versão maior vem num PR por pacote,
+      # porque costuma pedir ajuste de código (Next, Prisma, React).
+      producao:
+        dependency-type: production
+        update-types: [minor, patch]
+      desenvolvimento:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  # As actions dos workflows (fixadas por SHA: o Dependabot troca o SHA e o comentário).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # A imagem base do Dockerfile (node:22-slim).
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: "docker"
+
+  # O assinador do eSocial (ferramentas/assinador).
+  - package-ecosystem: nuget
+    # Sem .sln na pasta: um diretório por projeto.
+    directories:
+      - /ferramentas/assinador/Assinador
+      - /ferramentas/assinador/Assinador.Tests
+    schedule:
+      interval: monthly
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: "deps(assinador)"
+    groups:
+      assinador:
+        patterns: ["*"]
