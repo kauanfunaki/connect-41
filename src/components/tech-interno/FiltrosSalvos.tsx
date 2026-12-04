@@ -2,8 +2,9 @@
 
 import { useId, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
-import { Bookmark, Check, Trash2 } from "lucide-react";
+import { Bookmark, Check, ChevronDown, Trash2, X } from "lucide-react";
 import { Dropdown } from "@/components/ui/Dropdown";
+import { LinhasDosFiltros, type RecorteDaBarra } from "@/components/shared/FiltrosDaTela";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
@@ -24,9 +25,52 @@ import {
  * pela `key` da página, então os controles mostram o filtro aplicado. Com um
  * salvo aplicado (a URL bate exatamente), o botão leva o nome dele.
  */
-export function FiltrosSalvos({ salvos }: { salvos: FiltroSalvo[] }) {
-  const queryDaUrl = useSearchParams().toString();
+export function FiltrosSalvos({ salvos, recorte }: { salvos: FiltroSalvo[]; recorte?: RecorteDaBarra }) {
+  const daUrl = useSearchParams().toString();
+  // Com o recorte da barra, vale a query visível (já com a escolha que ainda
+  // está navegando), a mesma que decide se as etiquetas se recolhem.
+  const queryDaUrl = recorte?.query ?? daUrl;
   const aplicado = filtroAplicado(salvos, queryDaUrl);
+  // A pílula do filtro salvo (04/12/2026, MEL-1050, alternativa C): com um
+  // salvo aplicado, as etiquetas saem da barra e cabem nela — o nome que a
+  // pessoa deu diz mais que três etiquetas. Aberta, lista os filtros dele.
+  if (aplicado && recorte) {
+    const ligados = recorte.etiquetas.filter(e => e.filtrado).length;
+    return (
+      <Dropdown
+        align="right"
+        width={320}
+        semRolagem
+        trigger={({ open, toggle }) => (
+          <span className={`inline-flex h-8 max-w-[320px] flex-shrink-0 items-center rounded-md border border-brand/40 text-fg transition-colors ${open ? "bg-brand-subtle ring-1 ring-brand/30" : "bg-brand-subtle"}`}>
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={`Filtro salvo ${aplicado.nome}, ${ligados} ${ligados === 1 ? "filtro" : "filtros"}: ver os filtros`}
+              title={`Filtro salvo aplicado: ${aplicado.nome}`}
+              className="inline-flex h-full min-w-0 items-center gap-1.5 rounded-l-md pl-3 pr-1.5 text-button-sm font-semibold hover:bg-brand/10"
+            >
+              <Bookmark size={14} className="flex-shrink-0 text-brand" fill="currentColor" />
+              <span className="truncate">{aplicado.nome}</span>
+              <span className="flex-shrink-0 font-medium text-fg-muted">· {ligados} {ligados === 1 ? "filtro" : "filtros"}</span>
+              <ChevronDown size={14} className="flex-shrink-0 text-fg-muted" />
+            </button>
+            <button
+              type="button"
+              onClick={recorte.tirarTodos}
+              aria-label={`Tirar o filtro salvo ${aplicado.nome}`}
+              title="Tirar todos os filtros"
+              className="inline-flex h-full w-7 flex-shrink-0 items-center justify-center rounded-r-md text-fg-muted hover:bg-brand/10 hover:text-fg"
+            >
+              <X size={13} />
+            </button>
+          </span>
+        )}
+      >
+        {({ close }) => <PainelDoAplicado salvos={salvos} aplicado={aplicado} recorte={recorte} queryDaUrl={queryDaUrl} fechar={close} />}
+      </Dropdown>
+    );
+  }
   return (
     <Dropdown
       align="right"
@@ -51,6 +95,26 @@ export function FiltrosSalvos({ salvos }: { salvos: FiltroSalvo[] }) {
     >
       {({ close }) => <Painel salvos={salvos} aplicado={aplicado} queryDaUrl={queryDaUrl} fechar={close} />}
     </Dropdown>
+  );
+}
+
+/**
+ * O painel da pílula do salvo aplicado: os filtros dele, cada um com o "×", e
+ * no pé a lista dos salvos (para trocar) e o "Tirar todos". Montado a cada
+ * abertura, então volta sempre para os filtros.
+ */
+function PainelDoAplicado({ salvos, aplicado, recorte, queryDaUrl, fechar }: { salvos: FiltroSalvo[]; aplicado: FiltroSalvo; recorte: RecorteDaBarra; queryDaUrl: string; fechar: () => void }) {
+  const [verSalvos, setVerSalvos] = useState(false);
+  if (verSalvos) return <Painel salvos={salvos} aplicado={aplicado} queryDaUrl={queryDaUrl} fechar={fechar} />;
+  return (
+    <div className="-m-1 flex flex-col gap-2">
+      <p className="c41-rotulo px-1">Filtros deste salvo</p>
+      <LinhasDosFiltros etiquetas={recorte.etiquetas} tirar={chave => { fechar(); recorte.tirar(chave); }} />
+      <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+        <Button size="xs" variant="ghost" onClick={() => setVerSalvos(true)}>Filtros salvos</Button>
+        <Button size="xs" variant="ghost" onClick={() => { fechar(); recorte.tirarTodos(); }}>Tirar todos</Button>
+      </div>
+    </div>
   );
 }
 

@@ -8,13 +8,12 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CascoDaTabela } from "@/components/shared/CascoDaTabela";
 import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
-import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 import { formatCalendarDate, formatInstantDate } from "@/lib/format";
-import { FiltrosSalvos } from "@/components/tech-interno/FiltrosSalvos";
+import { FiltrosDosItens } from "@/components/tech-interno/FiltrosDosItens";
 import { listarFiltrosSalvos } from "@/lib/tech-interno/filtrosSalvosServidor";
-import { VisoesDoControle, AcoesDoControle, SeletorDaVisaoTech, enderecoDaVisao } from "@/components/tech-interno/NavegacaoTech";
+import { VisoesDoControle, AcoesDoControle, enderecoDaVisao } from "@/components/tech-interno/NavegacaoTech";
 import { VisoesTech } from "@/components/tech-interno/VisoesTech";
 import { SituacaoTech } from "@/components/tech-interno/SituacaoTech";
 import { listarItens, opcoesTech } from "@/lib/tech-interno/servidor";
@@ -78,9 +77,9 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
   return <PageContainer className={view === "kanban" ? "h-full flex flex-col" : ""}>
     <LembrarDaLista endereco={voltar} />
     <PageHeader title="Controle interno"
-      action={<AcoesDoControle podeEditar={podeEditar} novoHref={`${ROTA_TECH_INTERNO}/novo`} />} />
+      action={<AcoesDoControle podeEditar={podeEditar} novoHref={`${ROTA_TECH_INTERNO}/novo`} visao={{ ativa: view, lista: hrefVisao("lista"), kanban: hrefVisao("kanban") }} />} />
     <div className="flex-shrink-0"><VisoesDoControle ativa={view} href={v => hrefVisao(v)} /></div>
-    <CascoDaTabela className={view === "kanban" ? "flex min-h-0 flex-1 flex-col" : ""} buscaAEsquerda contagem={`${lista.total} ${lista.total === 1 ? "item" : "itens"}`} busca={<DebouncedSearchInput key={filtros.q} paramName="q" placeholder="Buscar título ou descrição" />} filtros={<FiltrosDaTela naBarra aoLado={<FiltrosSalvos salvos={filtrosSalvos} />} campos={[
+    <CascoDaTabela className={view === "kanban" ? "flex min-h-0 flex-1 flex-col" : ""} buscaAEsquerda contagem={`${lista.total} ${lista.total === 1 ? "item" : "itens"}`} busca={<DebouncedSearchInput key={filtros.q} paramName="q" placeholder="Buscar título ou descrição" />} filtros={<FiltrosDosItens salvos={filtrosSalvos} campos={[
       { chave: "situacao", rotulo: "Situação", vazioLabel: view === "kanban" || conclusao ? "Todas" : "Em aberto", opcoes: [...Object.entries(SITUACOES).map(([value, label]) => ({ value, label })), ...(view !== "kanban" || filtros.status === "ALL" ? [{ value: "ALL", label: "Todos" }] : [])] },
       { chave: "tipo", rotulo: "Tipo", opcoes: Object.entries(TIPOS).map(([value, label]) => ({ value, label })) },
       { chave: "prioridade", rotulo: "Prioridade", opcoes: PRIORIDADES.map((label, i) => ({ value: String(i), label })) },
@@ -89,11 +88,7 @@ export default async function ControleInternoPage({ searchParams }: { searchPara
       { chave: "atrasados", rotulo: "Prazo", vazioLabel: "Todos", opcoes: [{ value: "1", label: "Atrasados" }] },
       // O período do Resumo ("AAAA-MM-DD_AAAA-MM-DD") entra como opção, para a etiqueta dizer as datas.
       { chave: "concluido", rotulo: "Concluído em", vazioLabel: "Qualquer data", opcoes: [...PERIODOS_DE_CONCLUSAO.map(p => ({ value: p.chave, label: p.rotulo })), ...(conclusao && !PERIODOS_DE_CONCLUSAO.some(p => p.chave === filtros.completed) ? [{ value: filtros.completed!, label: conclusao.rotulo }] : [])] },
-    ]} />} acoes={<>
-      {/* Lista ou Kanban: a visão dos mesmos itens, e não aba (MEL-976). */}
-      <SeletorDaVisaoTech ativa={view} href={v => hrefVisao(v)} />
-      {view === "lista" && <BotaoDeExportar href={`${ROTA_TECH_INTERNO}/exportar${exportar.size ? `?${exportar}` : ""}`} descricoes={{ xlsx: "A lista filtrada, todas as páginas, numa Tabela do Excel.", csv: "A lista filtrada, separada por ponto e vírgula." }} />}
-    </>}>
+    ]} />} acoes={view === "lista" ? <BotaoDeExportar href={`${ROTA_TECH_INTERNO}/exportar${exportar.size ? `?${exportar}` : ""}`} descricoes={{ xlsx: "A lista filtrada, todas as páginas, numa Tabela do Excel.", csv: "A lista filtrada, separada por ponto e vírgula." }} /> : undefined}>
       {view === "kanban" ? <div className="min-h-0 flex-1 rounded-lg border border-border bg-surface"><VisoesTech today={hoje} canEdit={podeEditar} totais={lista.porSituacao ?? {}} verTodos={verTodos} items={lista.items.map(item => ({ id: item.id, endereco: enderecoDoItem(item), title: item.title, type: item.type, status: item.status, priority: item.priority, version: item.version, dueDate: item.dueDate?.toISOString().slice(0, 10) ?? null, assignee: item.assignee?.name ?? null, system: nomeSistema(item), prUrl: item.prUrl, commitSha: item.commitSha }))} /></div> : !lista.items.length ? <EmptyState icon={<ClipboardList />} title="Nenhum item neste recorte" description="Cadastre uma pendência ou ajuste os filtros para encontrar outros itens." /> : <>
         <CartoesNoCelular>{lista.items.map(item => <Cartao key={item.id} className="relative cursor-pointer hover:bg-surface-hover">
           <TopoDoCartao nome={<Link className={`text-fg hover:text-brand ${LINK_DO_ITEM}`} href={enderecoDoItem(item)}>{item.title}</Link>} />

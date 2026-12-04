@@ -178,7 +178,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       "Os avisos e o som das notificações ficam na Central de notificações; o horário da grade, na própria Agenda.",
       "A cor de destaque muda a cor dos botões, da aba aberta e do item do menu, e o tom da lateral, só para você. As cores das áreas de uso não mudam.",
       // Os tokens saíram de Sua conta (02/12/2026, melhoria-957).
-      "Os tokens de acesso para conectar a sua IA ficam no Controle interno, no botão “Conectar IA”, no topo da tela. O artigo “Tokens de acesso e IA” explica o passo a passo.",
+      "Os tokens de acesso para conectar a sua IA ficam no Controle interno, em “Configurar” › “Conectar IA”, no topo da tela. O artigo “Tokens de acesso e IA” explica o passo a passo.",
     ],
   },
 

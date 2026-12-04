@@ -14,3 +14,22 @@ Regras de 02/12/2026 (melhoria-994). Complementam `docs/PLANO-CORRECAO-DESIGN.md
 - `FiltrosDaTela`, campo com `padrao: "<valor>"`: a opção com esse valor é o "sem filtro". A lista fica na ordem natural das opções ("Dia, Semana, Mês, Ano"), e não com o vazio primeiro; escolher o padrão tira o parâmetro da URL.
 - O padrão escrito à mão na URL (`?dias=30`, quando 30 é o padrão) não conta como filtro ligado: sem etiqueta com "×" e sem número no botão "Filtros".
 - Sem `padrao`, vale o de sempre: o `vazioLabel` ("Todos", "Em aberto") vem primeiro.
+
+## Etiquetas com teto e a pílula do filtro salvo
+
+Regra de 04/12/2026 (MEL-1050, alternativa C dos Ajustes Gerais 2), nascida na lista do Controle interno.
+
+- `FiltrosDaTela` com `maximoDeEtiquetas`: as primeiras etiquetas ficam à vista e o resto vai num "+N" (borda tracejada), que abre a lista delas, cada uma com o "×". A barra passa a ter tamanho máximo, com qualquer número de filtros. Sem a prop, todas à vista, como antes.
+- A lista do "+N" e da pílula é a `LinhasDosFiltros`: rótulo em caixa alta, o valor e o "×"; o padrão à vista (`sempreVisivel`) aparece como "Padrão", sem "×".
+- `aoLado` pode ser função: recebe o recorte de agora (`RecorteDaBarra`: etiquetas, query visível, `tirar`, `tirarTodos`). Com `recolherEtiquetas(query)`, as etiquetas saem da barra quando o botão ao lado já as mostra.
+- Filtro salvo aplicado (`FiltrosSalvos` com o recorte): vira uma pílula com o nome dele, "· N filtros" e o "×" que tira todos; aberta, lista os filtros do salvo, cada um com o "×", e leva à lista dos salvos. O nome que a pessoa deu diz mais que três etiquetas.
+- Funções não passam do servidor para o cliente: a tela monta um componente cliente que liga as props (`FiltrosDosItens` no Controle interno).
+
+## O botão "Configurar"
+
+Regra de 04/12/2026 (MEL-1050), no desenho do Configurar do Meu dia (`ConfigurarTarefasButton`). Vale para o Controle interno (`ConfigurarControle`) e para o Configurar do Kanban das tarefas.
+
+- O que configura a tela e não filtra a lista (a visão Lista/Kanban, a ligação com a IA, editar estágios) fica num botão "Configurar" no topo, e não na barra da lista. A barra fica com a busca, os filtros, o Exportar e a contagem.
+- Gatilho: `Button` secundário, ícone `SlidersHorizontal` e o texto "Configurar", com `aria-expanded`. Painel: `Popover` (`align="right"`, 300 px, `folhaNoCelular`).
+- No painel, uma seção por assunto, com o rótulo em caixa alta (`c41-rotulo`), como o painel do Filtros; da segunda em diante, uma linha em cima.
+- Escolha de visão: `SegmentedControl` com `href`, que fecha o painel ao navegar. Ação que abre outra coisa (janela, painel): `ItemDoMenu` com ícone e `descricao`; o painel fecha antes de abrir.
