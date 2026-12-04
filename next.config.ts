@@ -24,7 +24,13 @@ const nextConfig: NextConfig = {
   // Sem anunciar a versão do servidor ("X-Powered-By: Next.js") a quem procura falha (04/12/2026).
   poweredByHeader: false,
   ...(process.env.CONNECT_QA_DIST_DIR === ".local/sped-fiscal/next" ? { distDir: ".local/sped-fiscal/next" } : {}),
-  ...(process.env.CONNECT_QA_DIST_DIR === ".local/sped-fiscal/next" ? { typescript: { tsconfigPath: ".local/sped-fiscal/tsconfig.json" } } : {}),
+  typescript: {
+    ...(process.env.CONNECT_QA_DIST_DIR === ".local/sped-fiscal/next" ? { tsconfigPath: ".local/sped-fiscal/tsconfig.json" } : {}),
+    // Só no CI (04/12/2026): o job "Tipos" roda o tsc em paralelo, e o build não
+    // repete a checagem (~105 s). O build do EasyPanel não tem esta variável e
+    // continua checando os tipos.
+    ...(process.env.CONNECT_CI_TIPOS_A_PARTE === "1" ? { ignoreBuildErrors: true } : {}),
+  },
   // Gera .next/standalone (server.js minimal) para imagem Docker enxuta no EasyPanel
   output: "standalone",
   // Fixa a raiz no diretório do projeto (há outros lockfiles em Documents/);
