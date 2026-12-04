@@ -36,7 +36,9 @@ concurrency:
 
 jobs:
   telas:
-    runs-on: ubuntu-latest
+    # Fixo, não ubuntu-latest: o Playwright 1.56 não roda no 26.04, e as imagens de
+    # referência só valem na mesma versão do sistema (fonte e sombra mudam).
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     services:
       mysql:
