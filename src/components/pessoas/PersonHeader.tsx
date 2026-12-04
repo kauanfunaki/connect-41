@@ -97,7 +97,7 @@ export function PersonHeader({
               variant="linkMuted"
               className="text-helper tnum"
               onClick={copyCpf}
-              title="Copiar CPF" aria-label="Copiar CPF"
+              title="Copiar CPF" aria-label={`Copiar CPF ${maskCpf(cpf)}`}
             >
               {copied ? <Check size={14} className="text-success-fg" /> : <Copy size={14} />}
               {maskCpf(cpf)}

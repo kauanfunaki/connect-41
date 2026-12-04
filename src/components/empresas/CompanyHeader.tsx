@@ -193,7 +193,7 @@ export function CompanyHeader({
                 variant="linkMuted"
                 className="text-helper tnum"
                 onClick={copyDocumento}
-                data-dica={`Copiar ${rotuloDoc}`} aria-label={`Copiar ${rotuloDoc}`}
+                data-dica={`Copiar ${rotuloDoc}`} aria-label={`Copiar ${rotuloDoc} ${formatDocumento(kind, cnpj, cpf)}`}
               >
                 {copied ? <Check size={14} className="text-success-fg" /> : <Copy size={14} />}
                 {formatDocumento(kind, cnpj, cpf)}
