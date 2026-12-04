@@ -1465,3 +1465,8 @@ tr.c41-linha:hover > :first-child {
   border: 2px solid #fff;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.25);
 }
+
+/* Grade da faixa de campos (detalhe da tarefa, MEL-1049): quantas colunas
+   couberem, cada uma com pelo menos 9.5rem. Token porque a grade não tem
+   degrau na escala do Tailwind (04/12/2026). */
+:root { --c41-grade-de-campos: repeat(auto-fit, minmax(9.5rem, 1fr)); }
