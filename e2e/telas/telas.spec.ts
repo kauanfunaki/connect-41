@@ -35,6 +35,14 @@ for (const tela of TELAS) {
       expect(resposta?.status() ?? 0, `${caminho} abriu com erro`).toBeLessThan(400);
       expect(new URL(page.url()).pathname, `${caminho} caiu no login`).not.toMatch(/^\/(portal\/)?login/);
       await page.waitForLoadState("networkidle").catch(() => {});
+      // O tutorial de boas-vindas abre na primeira visita da conta (colaborador e
+      // cliente do portal) e cobriria a tela: pula, como a pessoa faria.
+      const pularTutorial = page.getByRole("button", { name: "Pular tutorial" });
+      const espera = tela.perfil === "alfa-admin" ? 0 : 3_000; // o tutorial abre depois da hidratação
+      if (await pularTutorial.waitFor({ state: "visible", timeout: espera || 1 }).then(() => true, () => false)) {
+        await pularTutorial.click();
+        await expect(pularTutorial).toBeHidden();
+      }
       await page.evaluate(() => document.fonts.ready);
 
       const largura = page.viewportSize()?.width ?? 0;
