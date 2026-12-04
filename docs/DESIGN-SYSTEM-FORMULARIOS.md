@@ -56,6 +56,11 @@ a cumpre — tela nova usa o componente, não reescreve o desenho.
 - A explicação é curta e vai no "?", não em parágrafo (a regra do "Menos
   texto", #646). Aviso de bloqueio, de erro ou de consequência (sessões
   encerradas ao trocar a senha) continua visível.
+- Dois blocos do mesmo assunto, curtos, podem ir **lado a lado e na mesma
+  altura** (Prazos e Lembretes, Quem atende e Quem abre, nos Chamados, 04/12/2026,
+  MEL-1070): `lg:grid-cols-2 items-stretch`, cada `SecaoDeConfiguracao` com
+  `className="h-full"`, o formulário `flex flex-1 flex-col` e o `FormFooter`
+  num `div` com `mt-auto`, para os dois rodapés ficarem na mesma linha.
 - Onde vale: Sua conta, Empresa (tenant), Workspace e Cálculo de rescisão (a
   do escritório e a da empresa). As Configurações do Atendimento estão em abas
   (6F, MEL-965) — um cartão por aba, com grupos — e o DP 2 tem o seu `Secao`;

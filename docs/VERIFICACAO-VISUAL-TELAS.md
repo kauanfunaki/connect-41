@@ -136,3 +136,31 @@ dois relógios parados na mesma data, não aparece: era a data diferente entre o
 servidor e o navegador, não defeito da tela.
 
 Ficam registrados aqui e no PR; a correção é trabalho à parte.
+
+## Pente fino de responsividade (MEL-1068)
+
+Rodada à parte, à mão, para ler as telas e não para barrar PR (04/12/2026,
+Ajustes Gerais 2, Sessão F). Actions › Telas com login › Run workflow, com
+**"Pente fino de responsividade"** ligado (`gh workflow run telas.yml --ref
+<branch> -f pente_fino=true`). Usa o mesmo banco, seed, login e relógio parado.
+
+- **Quais telas**: as de `lista.ts` mais as de `e2e/telas/listaDoPenteFino.ts`
+  — uma de cada módulo, as fichas (empresa, pessoa, processo, vaga), as janelas
+  de criar das principais (abertas pelo botão, `abrir`), o perfil só do DP nas
+  telas em que ele entra e o portal do cliente. Tela nova entra lá.
+- **O que fotografa**: a página inteira (o `<main>` do casco sem a rolagem), em
+  375, 768, 1366 e 1920 px, em `resultados/pente-fino/<largura>/<tela>.png` no
+  artefato `verificacao-telas`. Com janela aberta, a primeira dobra.
+- **O que confere sozinho** (`penteFino.spec.ts`, no JSON ao lado da foto e no
+  resumo do job): a página **ou o `<main>`** rolando de lado (o teste das telas
+  de sempre olha só a página, e no casco quem rola é o `<main>`); botão, campo ou
+  texto saindo da borda da caixa em que está (cartão, casco, janela); botão
+  coberto por outra coisa no ponto de clicar; texto por cima de botão; texto
+  cortado com reticências sem dica; e, no portal, alvo de toque menor que 44 px.
+  São pistas: o resultado se confere na foto.
+- **O que não compara**: não há imagem de referência; nada falha por defeito
+  (só tela que não abre).
+
+O relatório de cada rodada (defeitos por tela, largura e gravidade, com a
+captura) fica fora do repositório, na página publicada para o Kauan; os defeitos
+viram itens no Controle interno, por área.

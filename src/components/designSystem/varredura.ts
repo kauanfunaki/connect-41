@@ -16,6 +16,8 @@ export type Regra =
   | "cor-fora-do-token"
   | "botao-a-mao"
   | "tabela-fora-do-casco"
+  | "h1-a-mao"
+  | "filtro-a-mao"
   | "prioridade-fora-do-componente";
 
 export type Achado = { regra: Regra; arquivo: string; linha: number; trecho: string };
@@ -36,6 +38,10 @@ export const REGRAS: Record<Regra, string> = {
     "`<button>` montado à mão: use `Button` ou `IconButton` (src/components/ui). Os campos (`<input>`, `<select>`, `<textarea>`) o ESLint já barra, com as exceções escritas no eslint.config.mjs.",
   "tabela-fora-do-casco":
     "`<table>` fora do casco da lista. Use `CascoDaTabela` com `TabelaPadrao`/`TabelaNoDesktop padrao`, ou a classe `.c41-tabela` (docs/PLANO-CORRECAO-DESIGN.md, regras de 30/09).",
+  "h1-a-mao":
+    "`<h1>` montado à mão: o título da tela e da ficha é o `PageHeader` (src/components/ui), com `meta`, `voltar` e `imagem` (docs/DESIGN-SYSTEM-CABECALHO.md, 04/12/2026).",
+  "filtro-a-mao":
+    "`<FilterButton>` com painel próprio: o recorte da lista é o `FiltrosDaTela` (src/components/shared), com as etiquetas do filtro ligado (docs/DESIGN-SYSTEM-FILTROS-DA-LISTA.md, 04/12/2026).",
   "prioridade-fora-do-componente":
     "Prioridade desenhada à mão: um mapa de cor/tom por prioridade (`PRIORITY_COLOR`, `TOM_DA_PRIORIDADE`…) ou um `<Selo>` com \"Prioridade …\". Use `ui/Prioridade` (bandeira e texto) e a escala de `lib/prioridade.ts`; no formulário, `SelectDePrioridade` (docs/DESIGN-SYSTEM-PRIORIDADE.md).",
 };
@@ -70,6 +76,34 @@ export const PERMITIDOS: { regra: Regra | "todas"; arquivos: RegExp; motivo: str
     arquivos: /^app\/(manifest\.ts|\(portal\)\/portal\/manifest\.webmanifest\/route\.ts)$/,
     motivo: "O manifesto do PWA pede `theme_color` em hex.",
   },
+  {
+    regra: "h1-a-mao",
+    arquivos: /^components\/(ui|shared)\//,
+    motivo: "São os componentes: o `PageHeader` é feito de `<h1>`.",
+  },
+  {
+    regra: "h1-a-mao",
+    arquivos: /^(app\/(sobre|pedido)\/|components\/(site|carreiras|publico|entrada)\/)/,
+    motivo:
+      "Páginas públicas, fora do casco do app (site, carreiras, pedido do cliente, entrada, telas de aviso públicas, Sobre): têm o cabeçalho da página pública, não o `PageHeader`.",
+  },
+  {
+    regra: "filtro-a-mao",
+    arquivos: /^components\/(ui|shared)\//,
+    motivo: "São os componentes: o `FiltrosDaTela` é feito do `FilterButton`.",
+  },
+  {
+    regra: "h1-a-mao",
+    arquivos: /^components\/transferencias\//,
+    motivo:
+      "TEMPORÁRIO (04/12/2026, MEL-1068): Transferências é da frente da Sessão D, em andamento. O `HandoffForm` entra na lista congelada no PR final da Sessão F, para a regra nova não deixar a main vermelha quando o PR dela entrar.",
+  },
+  {
+    regra: "filtro-a-mao",
+    arquivos: /^components\/(chamados|academia)\//,
+    motivo:
+      "TEMPORÁRIO (04/12/2026, MEL-1068): Chamados e Academia são da frente da Sessão D, em andamento (ControlesBuscaChamados, FiltrosDoRanking, FiltrosDoBanco). Entram na lista congelada, ou no `FiltrosDaTela`, no PR final da Sessão F.",
+  },
 ];
 
 export function permitido(regra: Regra, arquivo: string): boolean {
@@ -100,6 +134,9 @@ const RE_PALETA = new RegExp(
 const RE_BOTAO = /<button(?![\w-])([^>]*)/g;
 const RE_TABELA = /<table(?![\w-])/g;
 const CASCO = /CascoDaTabela|TabelaPadrao|TabelaNoDesktop|c41-tabela/;
+const RE_H1 = /<h1(?![\w-])/g;
+/** O botão do painel, não o `FilterButtonSection` (o rótulo em caixa alta, que outros painéis usam). */
+const RE_FILTER_BUTTON = /<FilterButton(?![\w-])/g;
 // A prioridade fora do `ui/Prioridade` (04/12/2026, MEL-1067). Pega o que dá
 // para pegar pelo texto: a definição de um mapa de cor ou de tom com o nome da
 // prioridade (`const HANDOFF_PRIORITY_TOM =`, `PRIORITY_COLOR`,
@@ -153,6 +190,8 @@ export function varrerTexto(arquivo: string, bruto: string): Achado[] {
   if (arquivo.endsWith(".tsx")) {
     for (const m of texto.matchAll(RE_BOTAO)) achar("botao-a-mao", m.index, `<button${m[1]}`);
     if (!CASCO.test(texto)) for (const m of texto.matchAll(RE_TABELA)) achar("tabela-fora-do-casco", m.index, "<table>");
+    for (const m of texto.matchAll(RE_H1)) achar("h1-a-mao", m.index, "<h1>");
+    for (const m of texto.matchAll(RE_FILTER_BUTTON)) achar("filtro-a-mao", m.index, "<FilterButton>");
   }
   return achados;
 }

@@ -80,6 +80,15 @@ describe("a varredura do design system", () => {
     ]);
   });
 
+  it("acha o h1 à mão e o FilterButton fora do FiltrosDaTela (MEL-1068)", () => {
+    const texto = `<header><h1 className="text-title">Ficha</h1></header><FilterButton activeCount={1}><FilterButtonSection label="Tema" /></FilterButton>`;
+    expect(varrerTexto("components/x/A.tsx", texto).map((a) => a.regra)).toEqual(["h1-a-mao", "filtro-a-mao"]);
+    expect(varrerTexto("components/ui/PageHeader.tsx", `<h1>{title}</h1>`)).toEqual([]);
+    expect(varrerTexto("components/shared/FiltrosDaTela.tsx", `<FilterButton activeCount={n} />`)).toEqual([]);
+    expect(varrerTexto("components/site/PrimeiraDobra.tsx", `<h1 id="site-titulo" />`)).toEqual([]);
+    expect(varrerTexto("components/x/B.tsx", `{/* o <h1> da tela é o do PageHeader */}<h2 />`)).toEqual([]);
+  });
+
   it("ignora o comentário e mantém o número da linha", () => {
     const achados = varrerTexto("components/x/A.tsx", `// text-[13px]\n/* #fff\n */\nconst a = "text-[12px]"; // https://x.y/#fff`);
     expect(achados.map((a) => [a.linha, a.trecho])).toEqual([[4, "text-[12px]"]]);

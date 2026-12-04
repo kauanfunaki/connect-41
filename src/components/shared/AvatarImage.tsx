@@ -44,9 +44,12 @@ export function AvatarImage({ src, name, size, shape = "circle", bordered = true
     );
   }
 
+  // As iniciais no tom de letra da marca (`text-brand-fg`, 04/12/2026,
+  // MEL-1068): no `text-brand` ficavam em 4,06:1 no botão do menu do usuário,
+  // que tem o fundo do surface-hover — abaixo do AA, no topo de toda tela.
   return (
     <span
-      className={`${shapeClass} bg-brand-subtle text-brand font-display font-semibold flex items-center justify-center flex-shrink-0 ${className}`.trim()}
+      className={`${shapeClass} bg-brand-subtle text-brand-fg font-display font-semibold flex items-center justify-center flex-shrink-0 ${className}`.trim()}
       style={{ width: size, height: size, fontSize: fontSize ?? size * 0.36 }}
     >
       {initialsFromName(name)}

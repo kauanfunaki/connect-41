@@ -179,7 +179,7 @@ describe("excluirLista — o que continua travando", () => {
   it.each([
     ["recurringObligations", "Esta tarefa é destino de obrigações recorrentes. Aponte-as para outra tarefa antes de excluí-la."],
     ["modelosDeObrigacao", "Esta tarefa é destino de obrigações por regime. Aponte-as para outra tarefa antes de excluí-la."],
-    ["assuntosDeSolicitacao", "Solicitações de clientes viram cartão nesta tarefa. Mude a lista dos assuntos em Configurações › Portal do cliente › Assuntos das solicitações antes de excluí-la."],
+    ["assuntosDeSolicitacao", "Solicitações de clientes viram cartão nesta tarefa. Mude a lista dos assuntos em Configurações › Atendimento ao cliente › Assuntos das solicitações antes de excluí-la."],
   ] as const)("%s: recusa mesmo com o nome digitado, e nada sai", async (trava, mensagem) => {
     montarExemplo();
     travas[trava] = 1;

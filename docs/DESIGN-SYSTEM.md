@@ -17,8 +17,12 @@ e não redesenha a peça.
 |---|---|---|
 | Texto | `text-micro` … `text-display` (`text-ui`, `text-body`, `text-label`, `text-input`, `text-section`, `text-title`, `text-metric`…) | Use o papel, nunca `text-[13px]` nem `text-sm` solto. Escala da Etapa 1 do plano de correção. |
 | Cor | `--color-fg`, `-fg-secondary`, `-fg-muted`, `-surface`, `-border`, `-success`, `-warning`, `-danger` (com `-bg`, `-fg`, `-solid`) | Cor funcional sempre por token, e nunca como a única informação. |
+| Letra azul sobre a tinta da marca | `--color-brand-fg` (`text-brand-fg`) | As iniciais do avatar sobre o `brand-subtle` (04/12/2026, MEL-1068): brand-700 no claro, brand-200 no escuro, AA também sobre o `surface-hover`. |
 | Cor do setor | `--c41-setor` | Posta pelo `AppShell`; fora de setor e no portal é o azul 41. |
 | Tela em teste | `--color-teste` (`text-teste`, `bg-teste/10`), `--color-teste-bg` | Só para "em teste" (04/12/2026, FUN-1038): a faixa no alto da tela (`Aviso tom="teste"`), o selo (`Selo tom="teste"`) e o frasco do menu. Não é cor de setor nem de situação. |
+| Folhinha | `--c41-folhinha-papel` (`bg-folhinha-papel`), `--c41-folhinha-tinta` (`text-folhinha-tinta`) | Papel branco e número escuro **nos dois temas** (04/12/2026, FUN-1066). Só a folhinha e o símbolo na abertura do dia. |
+| Ilustrações do dia | `--c41-ilustracao-amarelo`, `-laranja`, `-vermelho`, `-verde`, `-rosa`, `-gelo` | Só as cenas SVG da abertura do dia, iguais nos dois temas; decorativas, nunca cor de situação. |
+| Camada da abertura | `--c41-z-abertura` (60) | A abertura do dia, acima da lateral e do topo (z-50). |
 | Raio | `--radius-sm` (6px), `-md` (10px), `-lg` (16px) | |
 | Sombra | `--c41-shadow-xs`, `-sm`, `-md`, `-lg` | Cartão e tabela usam `xs`; painel usa `lg`. |
 
@@ -39,7 +43,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `CabecalhoDeAcoes`), `FiltrosDaTela`,
   `FiltroDeColunas`, `Pagination`, `BulkActionBar`, `AcoesDeLinha`,
   `JanelaDeCadastro`, `ListPageSkeleton`, `Breadcrumb`, `BotaoDeExportar`,
-  `ModoApresentacao`.
+  `ModoApresentacao`, `Folhinha`.
 - **`src/components/shell/`** — o casco do app (`AppShell`, `NavLink`,
   `GlobalSearch`, `NotificationBell`). Mexer aqui muda todas as telas.
 
@@ -49,11 +53,14 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 |---|---|
 | [VERIFICACAO-VISUAL-TELAS.md](./VERIFICACAO-VISUAL-TELAS.md) | O que o CI confere nas telas com login: captura em 375/768/1366/1920 px, vazamento na horizontal e axe, com seed e login de teste (04/12, MEL-1044). |
 | [PLANO-CORRECAO-DESIGN.md](./PLANO-CORRECAO-DESIGN.md) | A base: escala tipográfica, raio, acessibilidade, `PageHeader`, `Button`, `Card`, estados de tela, regras de abas, filtros e tabelas (30/09), polimento do Perímetro, menos texto e contagem na barra (02/12), números curtos em selo com ícone (04/12). |
+| [DESIGN-SYSTEM-CABECALHO.md](./DESIGN-SYSTEM-CABECALHO.md) | Toda tela e ficha abre com o `PageHeader`: linha de meta, `voltar`, `imagem` (foto ou logo da ficha), voltar × trilha; nada de `<h1>` à mão (04/12/2026, MEL-1068). |
+| [DESIGN-SYSTEM-FILTROS-DA-LISTA.md](./DESIGN-SYSTEM-FILTROS-DA-LISTA.md) | Recorte de lista é o `FiltrosDaTela`, com as etiquetas do filtro ligado; o que não é recorte (contexto, navegação, campo) e o que ainda usa o `FilterButton`, com o motivo (04/12/2026, MEL-1068). |
 | [DESIGN-SYSTEM-CAMPOS.md](./DESIGN-SYSTEM-CAMPOS.md) | Tamanho do texto no campo e no rótulo; caixa de busca; largura igual num grupo de escolha ou de campos (04/12/2026). |
 | [DESIGN-SYSTEM-FORMULARIOS.md](./DESIGN-SYSTEM-FORMULARIOS.md) | Rodapé de formulário (`FormFooter`), "Todos os setores", telas de configuração, peças comuns de 02/12. |
-| [DESIGN-SYSTEM-ABAS-E-FILTROS.md](./DESIGN-SYSTEM-ABAS-E-FILTROS.md) | Aba desabilitada com dica; filtro com valor padrão; etiquetas com teto ("+N") e pílula do filtro salvo; o botão "Configurar" (04/12). |
+| [DESIGN-SYSTEM-ABAS-E-FILTROS.md](./DESIGN-SYSTEM-ABAS-E-FILTROS.md) | Aba desabilitada com dica; recorte de fila é aba, não segmento na barra; filtro com valor padrão; etiquetas com teto ("+N") e pílula do filtro salvo; o botão "Configurar" (04/12). |
 | [DESIGN-SYSTEM-APRESENTACAO.md](./DESIGN-SYSTEM-APRESENTACAO.md) | Modo Apresentação: tela cheia escura, passo a passo, para fluxos e manuais (03/12, FUN-1016). |
 | [DESIGN-SYSTEM-QUADRO.md](./DESIGN-SYSTEM-QUADRO.md) | Quadro de tarefas (04/12, MEL-1048): a **exceção** do cabeçalho numa linha só (vale só nesta tela), o "Configurar", o pé fixo da coluna e o teto de etiquetas no cartão. |
+| [DESIGN-SYSTEM-ENTRADA-DO-DIA.md](./DESIGN-SYSTEM-ENTRADA-DO-DIA.md) | A folhinha (papel branco nos dois temas), o cartão do dia do Início e a abertura com a ilustração do dia no primeiro acesso (04/12, FUN-1066). |
 | [CRITERIO-CRIACAO-INLINE-VS-NOVO.md](./CRITERIO-CRIACAO-INLINE-VS-NOVO.md) | Criar e editar em janela ou painel ao lado, não em página `/novo`. |
 | [TELA-EM-VARIOS-SETORES.md](./TELA-EM-VARIOS-SETORES.md) | Uma tela usada por mais de um setor. |
 | [AUDITORIA-UX-UI-2026-10-30.md](./AUDITORIA-UX-UI-2026-10-30.md) | Última auditoria do app inteiro, com o que ficou pendente. |
@@ -64,6 +71,10 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 Decisões que valem em todo lugar e ainda não têm documento próprio:
 
 - Bloco recolhível começa **fechado**, com o resumo na linha.
+- Tabela agrupada (as categorias dos Chamados, 04/12/2026, MEL-1070): a linha do
+  grupo é um botão com a seta que abre e fecha o grupo, começa fechada e traz o
+  resumo na própria linha ("10 categorias · 1 desligada" e a soma das colunas de
+  número). No alto, a busca, que abre os grupos em que achou, e "Abrir todos".
 - Painel ou popover novo parte do painel do `FilterButton`: rótulo em caixa
   alta e um seletor por filtro.
 - Densidade de computador: barras de 32/36px; alvo de 44px só onde há toque
@@ -130,6 +141,8 @@ como texto e falha, com o arquivo e a linha, quando aparece:
 | `cor-fora-do-token` | `text-gray-500`, `bg-blue-600`, `text-white`, `bg-black/40` | o token (`text-on-brand`, `text-fg`…) |
 | `botao-a-mao` | `<button>` fora de `ui/` e `shared/` | `Button`, `IconButton` |
 | `tabela-fora-do-casco` | `<table>` num arquivo sem `CascoDaTabela`, `TabelaPadrao`, `TabelaNoDesktop` ou `.c41-tabela` | o casco da lista |
+| `h1-a-mao` | `<h1>` fora de `ui/` e `shared/` (as páginas públicas fora do casco ficam de fora) — desde 04/12/2026, MEL-1068 | o `PageHeader` ([cabeçalho](./DESIGN-SYSTEM-CABECALHO.md)) |
+| `filtro-a-mao` | `<FilterButton>` fora de `ui/` e `shared/` (o `FilterButtonSection` sozinho não conta) — desde 04/12/2026, MEL-1068 | o `FiltrosDaTela` ([filtros da lista](./DESIGN-SYSTEM-FILTROS-DA-LISTA.md)) |
 | `prioridade-fora-do-componente` | a definição de um mapa de cor ou tom da prioridade (`const PRIORITY_COLOR`, `TOM_DA_PRIORIDADE`…) e o `<Selo>` escrito "Prioridade …" (04/12, MEL-1067) | `ui/Prioridade` e `lib/prioridade.ts` |
 
 Não pega: `var(--…)` entre colchetes, fração de grade (`grid-cols-[1fr_auto]`),
@@ -160,5 +173,9 @@ Levantamento de 04/12 (o que ficou congelado): `texto-fixo` 101 em 17
 arquivos · `medida-fixa` 1.439 em 496 · `cor-fixa` 409 em 48 ·
 `texto-fora-do-papel` 6 em 6 · `cor-fora-do-token` 124 em 36 (todos branco ou preto:
 `text-white` 64, `bg-white` 27, `bg-black` 21…; cor da paleta do Tailwind, como `text-gray-500`: zero) ·
-`botao-a-mao` 231 em 125 · `tabela-fora-do-casco` 111 em 64 (47 em 34 depois
-do MEL-1067) · `prioridade-fora-do-componente` 8 em 8 (entrou com o MEL-1067).
+`botao-a-mao` 231 em 125 · `tabela-fora-do-casco` 111 em 64. As duas regras de
+04/12/2026 (MEL-1068) entraram com `h1-a-mao` 3 em 3 e `filtro-a-mao` 7 em 7;
+Transferências, Chamados e Academia, de outra frente em andamento, ficaram em
+`PERMITIDOS` como temporários, até o PR final da Sessão F.
+`prioridade-fora-do-componente` 8 em 8 entrou com o MEL-1067, e o MEL-1067
+baixou `tabela-fora-do-casco` para 47 em 34.

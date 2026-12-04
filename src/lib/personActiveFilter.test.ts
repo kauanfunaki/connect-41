@@ -4,6 +4,7 @@ import {
   personActiveWhere,
   estaOcultandoInativos,
   situacaoSelecionada,
+  campoDaSituacaoDaPessoa,
   SITUACAO_TODOS,
   SITUACAO_INATIVOS,
 } from "./personActiveFilter";
@@ -51,5 +52,23 @@ describe("sinalização na UI", () => {
     expect(situacaoSelecionada({ kind: "ativos" })).toBe("");
     expect(situacaoSelecionada({ kind: "inativos" })).toBe(SITUACAO_INATIVOS);
     expect(situacaoSelecionada({ kind: "todos" })).toBe(SITUACAO_TODOS);
+  });
+});
+
+describe("campoDaSituacaoDaPessoa (FiltrosDaTela, MEL-1068)", () => {
+  it("usa o mesmo ?situacao= de antes, com o padrão (só ativos) como o vazio", () => {
+    const campo = campoDaSituacaoDaPessoa();
+    expect(campo.chave).toBe("situacao");
+    expect(campo.rotulo).toBe("Situação");
+    expect(campo.vazioLabel).toBe("Ativos");
+    expect(resolvePersonActiveFilter("")).toEqual({ kind: "ativos" });
+    expect(campo.opcoes.map((o) => [o.label, resolvePersonActiveFilter(o.value).kind])).toEqual([
+      ["Inativos", "inativos"],
+      ["Todos", "todos"],
+    ]);
+  });
+
+  it("aceita outro rótulo (Cadastro, em Colaboradores de clientes)", () => {
+    expect(campoDaSituacaoDaPessoa("Cadastro").rotulo).toBe("Cadastro");
   });
 });

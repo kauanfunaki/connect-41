@@ -322,7 +322,19 @@ export async function navegadorDaEquipe(
     .filter((s) => s.active && podeRestringirAoSetor(ctx, s.code))
     .map((s) => ({ code: s.code, label: s.label }));
 
-  const compartilhadaPor = atual && !atual.sharedWithPortal ? caminho.find((p) => p.sharedWithPortal)?.name ?? null : null;
+  const deCima = atual && !atual.sharedWithPortal ? caminho.find((p) => p.sharedWithPortal) ?? null : null;
+  const compartilhadaPor = deCima?.name ?? null;
+
+  // "O cliente abriu N dos M arquivos." no "Quem vê" (04/12/2026, MEL-1065):
+  // pelo registro de acessos do portal (`DriveFileAccess`), que já alimenta o
+  // "Cliente abriu 2×" de cada arquivo. Só quando o cliente vê a pasta.
+  const clienteVe = !!companyId && !!atual && (atual.sharedWithPortal || deCima !== null);
+  const abertosPeloCliente =
+    clienteVe && naPasta && daPagina.paginacao.total > 0
+      ? await prisma.driveFile.count({ where: { ...naPasta, accesses: { some: {} } } })
+      : clienteVe
+        ? 0
+        : null;
 
   return {
     empresa,
@@ -335,6 +347,8 @@ export async function navegadorDaEquipe(
       enviados: atual.systemKey === CHAVE_ENVIADOS,
       compartilhada: atual.sharedWithPortal,
       compartilhadaPor,
+      compartilhadaPorId: deCima?.id ?? null,
+      abertosPeloCliente,
     },
     caminho: caminho.map((p) => ({ id: p.id, nome: p.name })),
     subpastas,

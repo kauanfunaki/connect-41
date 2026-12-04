@@ -706,18 +706,21 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     ],
   },
 
-  // ─── Conversas ─────────────────────────────────────────────────────────────
+  // ─── Avaliação da equipe (era "Conversas") ──────────────────────────────────
+  // A tela Conversas saiu do menu da Controladoria em 04/12/2026 (MEL-1060): a
+  // avaliação é o bloco "Avaliação da equipe" de Atendimento › Métricas, e
+  // /conversas leva para lá. A chave segue a do módulo.
   {
     chave: "controladoria_conversas",
-    titulo: "Conversas",
-    caminhos: ["/conversas"],
+    titulo: "Avaliação da equipe",
+    caminhos: ["/conversas", "/atendimento/metricas"],
     resumo:
-      "A avaliação de cada atendente nas conversas do WhatsApp do escritório: nota de escrita, dada pela IA, e de tempo de resposta.",
+      "A nota de cada atendente nas conversas do WhatsApp do escritório, em Atendimento › Métricas: escrita, dada pela IA, e tempo de resposta.",
     secoes: [
       {
         titulo: "Como ver a avaliação dos atendentes",
         passos: [
-          "Entre no setor e abra “Conversas” na barra lateral.",
+          "No Atendimento, clique em “Métricas” e desça até “Avaliação da equipe”.",
           "Confira os números de “Tratativa” (de quando a conversa chega ao setor até o encerramento — o trabalho do setor) e de “Triagem” (da chegada até o encaminhamento — o trabalho da triagem): atendimentos avaliados, nota média, escrita média e SLA médio.",
           "Clique no cartão de um atendente e escolha um atendimento da lista para ler a “Justificativa da IA”.",
           "Clique em “Abrir no Atendimento” para ler a conversa inteira.",
@@ -726,10 +729,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
-      "A nota vai de 0 a 100 (escrita até 50 e SLA até 50) e sai sozinha quando o atendimento é encerrado no Atendimento. Atendimento encerrado antes de a avaliação passar para o Atendimento não tem nota.",
+      "A nota vai de 0 a 100 (escrita até 50 e SLA até 50) e sai sozinha quando o atendimento é encerrado, sempre que o Atendimento está ligado. Atendimento encerrado antes de a avaliação passar para o Atendimento não tem nota.",
       "A nota é de quem escreveu por último ao cliente em cada trecho. Mensagens automáticas e notas internas não contam.",
+      "As Métricas abrem para a triagem e para quem foi escolhido para ver todos os atendimentos. A avaliação não segue o período escolhido: são as notas mais recentes.",
       "Gerar o resumo do atendente é para quem administra o escritório; tirar um atendimento da avaliação (um atendimento de teste, por exemplo), só para o Super Admin.",
-      "Conversas só aparece no menu do escritório com o Atendimento ligado.",
     ],
   },
 
