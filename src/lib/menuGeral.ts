@@ -362,3 +362,19 @@ export function definirLugarDaTela(
 export function telasNoSetor(preferencias: PreferenciasDoMenuGeral, padraoNoSetor: (tela: TelaDoGeral) => boolean = () => false): TelaDoGeral[] {
   return TELAS_QUE_DESCEM_AO_SETOR.filter((t) => lugarDaTela(t, preferencias, padraoNoSetor(t)) === "setor");
 }
+
+/**
+ * As telas que descem sozinhas, sem escolha gravada: os Chamados nos setores
+ * que os atendem (a Tech, 26/10/2026) e o Atendimento no setor da triagem (a
+ * Controladoria, 04/12/2026 — pedido do Kauan, MEL-1062). O administrador pode
+ * trazer qualquer uma de volta ao Geral em Setores e módulos.
+ */
+export function desceAoSetorPorPadrao(
+  tela: TelaDoGeral,
+  setor: string,
+  setoresDono: { chamados: readonly string[]; atendimento: readonly string[] },
+): boolean {
+  if (tela === "chamados") return setoresDono.chamados.includes(setor);
+  if (tela === "atendimento") return setoresDono.atendimento.includes(setor);
+  return false;
+}

@@ -17,7 +17,7 @@ import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { getAllSectors } from "@/lib/sectors";
 import { getTenantModuleStates, lerSetoresLigados } from "@/lib/modules";
-import { MODULOS_DO_MENU_GERAL, MODULOS_NAS_SOLICITACOES, MODULOS_FORA_DO_MENU, MODULO_NO_LUGAR_DOS_QUADROS, chamadosNoMenuDoSetor } from "@/lib/module-catalog";
+import { MODULOS_DO_MENU_GERAL, MODULOS_NAS_SOLICITACOES, MODULOS_FORA_DO_MENU, MODULO_NO_LUGAR_DOS_QUADROS } from "@/lib/module-catalog";
 import { MODULOS_SPED } from "@/lib/fiscal/menu-sped";
 import { telasDoMenuDoSetor } from "@/lib/telasDoMenuDoSetor";
 import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
@@ -26,7 +26,7 @@ import { OrganizarMenu } from "@/components/admin/OrganizarMenu";
 import { LinhaDoSetor } from "@/components/admin/LinhaDoSetor";
 import { salvarOrdemDoMenu, restaurarOrdemDoMenu } from "./ordem-do-menu-actions";
 import { lerOcultasDoGeral } from "@/lib/menuGeralDb";
-import { TELAS_DO_GERAL, TELAS_QUE_DESCEM_AO_SETOR, lerPreferenciasDoMenuGeral, lugarDaTela, podeConfigurarMenuGeral, telasNoSetor, telasOcultasDoGeralDoSetor } from "@/lib/menuGeral";
+import { TELAS_DO_GERAL, TELAS_QUE_DESCEM_AO_SETOR, desceAoSetorPorPadrao, lerPreferenciasDoMenuGeral, lugarDaTela, podeConfigurarMenuGeral, telasNoSetor, telasOcultasDoGeralDoSetor, type TelaDoGeral } from "@/lib/menuGeral";
 import { atualizarSetor, criarSetor } from "./actions";
 import { setoresDoFoco } from "@/lib/empresas/foco";
 import { alternarModulo, ligarModuloAoSetor, transferirModulo } from "./modulos-actions";
@@ -119,8 +119,11 @@ export default async function SetoresPage({
   // Onde cada tela aparece (04/12/2026, MEL-1062): Geral, o setor ou Fora. Os
   // Chamados descem por padrão no setor que os atende — a regra de antes, agora à vista.
   const preferenciasDoSetor = (escolhido && ocultasDoGeral.preferenciasPorSetor[escolhido.code]) || lerPreferenciasDoMenuGeral(null);
-  const setoresDosChamados = modulos.find((m) => m.code === "helpdesk")?.sectorCodes ?? [];
-  const desceSozinha = (tela: string) => tela === "chamados" && !!escolhido && chamadosNoMenuDoSetor(escolhido.code, setoresDosChamados);
+  const setoresDono = {
+    chamados: modulos.find((m) => m.code === "helpdesk")?.sectorCodes ?? [],
+    atendimento: modulos.find((m) => m.code === "atendimento")?.sectorCodes ?? [],
+  };
+  const desceSozinha = (tela: TelaDoGeral) => !!escolhido && desceAoSetorPorPadrao(tela, escolhido.code, setoresDono);
   const telasDoGeral: TelaDaConfiguracao[] = TELAS_DO_GERAL.map((t) => ({
     chave: t.chave,
     rotulo: t.rotulo,

@@ -25,6 +25,7 @@ vi.mock("@/lib/auth/context", async () => ({ ...(await import("@/lib/auth/papeis
 vi.mock("@/lib/audit", () => ({ logAudit: m.logAudit }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
 vi.mock("@/lib/chamados/contexto", () => ({ configDoHelpdesk: async () => ({ sectorCodes: ["tech"] }) }));
+vi.mock("@/lib/modules", () => ({ setoresDoModulo: async () => ["controladoria"] }));
 
 const { alternarTelaDoGeral, definirLugarDaTelaDoGeral, restaurarMenuGeral } = await import("./menu-geral-actions");
 
@@ -144,19 +145,28 @@ describe("definirLugarDaTelaDoGeral", () => {
   const CONTROLADORIA = { id: "setor-ctl", code: "controladoria", label: "Controladoria" };
   const TECH = { id: "setor-tech", code: "tech", label: "Tech" };
 
-  it("o Atendimento desce para a Controladoria: grava o lugar e registra na auditoria", async () => {
+  it("Arquivos desce para a Controladoria: grava o lugar e registra na auditoria", async () => {
+    m.db.sector.findFirst.mockResolvedValue(CONTROLADORIA);
+    expect(await definirLugarDaTelaDoGeral("setor-ctl", "arquivos", "setor")).toBeNull();
+    expect(m.db.sectorMenuView.upsert.mock.calls[0]![0].update).toEqual({ hiddenScreens: '{"ocultas":[],"visiveis":[],"noSetor":["arquivos"]}' });
+    expect(m.logAudit.mock.calls[0]![0]).toMatchObject({ action: "sector.menu.show", metadata: { setor: "Controladoria", tela: "Arquivos", lugar: "No setor" } });
+    expect(m.revalidatePath).toHaveBeenCalledWith("/", "layout");
+  });
+
+  it("o Atendimento já desce para a Controladoria por padrão: nada a gravar; voltar ao Geral grava a exceção", async () => {
     m.db.sector.findFirst.mockResolvedValue(CONTROLADORIA);
     expect(await definirLugarDaTelaDoGeral("setor-ctl", "atendimento", "setor")).toBeNull();
-    expect(m.db.sectorMenuView.upsert.mock.calls[0]![0].update).toEqual({ hiddenScreens: '{"ocultas":[],"visiveis":[],"noSetor":["atendimento"]}' });
-    expect(m.logAudit.mock.calls[0]![0]).toMatchObject({ action: "sector.menu.show", metadata: { setor: "Controladoria", tela: "Atendimento", lugar: "No setor" } });
+    expect(m.db.sectorMenuView.upsert.mock.calls[0]![0].update).toEqual({ hiddenScreens: "[]" });
+    expect(await definirLugarDaTelaDoGeral("setor-ctl", "atendimento", "geral")).toBeNull();
+    expect(m.db.sectorMenuView.upsert.mock.calls[1]![0].update).toEqual({ hiddenScreens: '{"ocultas":[],"visiveis":[],"noGeral":["atendimento"]}' });
     expect(m.revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 
   it("a Agenda, escondida por padrão, aparece no bloco do setor sem perder o que já estava gravado", async () => {
     m.db.sector.findFirst.mockResolvedValue(CONTROLADORIA);
-    m.db.sectorMenuView.findUnique.mockResolvedValue({ hiddenScreens: '{"ocultas":[],"visiveis":[],"noSetor":["atendimento"]}' });
+    m.db.sectorMenuView.findUnique.mockResolvedValue({ hiddenScreens: '{"ocultas":[],"visiveis":[],"noSetor":["arquivos"]}' });
     expect(await definirLugarDaTelaDoGeral("setor-ctl", "agenda", "setor")).toBeNull();
-    expect(JSON.parse(m.db.sectorMenuView.upsert.mock.calls[0]![0].update.hiddenScreens)).toEqual({ ocultas: [], visiveis: ["agenda"], noSetor: ["atendimento", "agenda"] });
+    expect(JSON.parse(m.db.sectorMenuView.upsert.mock.calls[0]![0].update.hiddenScreens)).toEqual({ ocultas: [], visiveis: ["agenda"], noSetor: ["arquivos", "agenda"] });
   });
 
   it("na Tech, os Chamados no setor são o padrão; trazê-los ao Geral grava a exceção", async () => {

@@ -5,6 +5,7 @@ import {
   TODAS_AS_TELAS_DO_GERAL,
   alternarTelaOculta,
   definirLugarDaTela,
+  desceAoSetorPorPadrao,
   gravarPreferenciasDoMenuGeral,
   lerPreferenciasDoMenuGeral,
   lugarDaTela,
@@ -260,5 +261,15 @@ describe("lugarDaTela", () => {
   it("sem lugar escolhido, a gravação é a mesma de antes", () => {
     expect(gravarPreferenciasDoMenuGeral(["solicitacoes"], [])).toBe('["solicitacoes"]');
     expect(gravarPreferenciasDoMenuGeral([], ["agenda"], { noSetor: [], noGeral: [] })).toBe('{"ocultas":[],"visiveis":["agenda"]}');
+  });
+});
+
+describe("desceAoSetorPorPadrao", () => {
+  const donos = { chamados: ["tech"], atendimento: ["controladoria"] };
+  it("os Chamados na Tech e o Atendimento na Controladoria; o resto não", () => {
+    expect(desceAoSetorPorPadrao("chamados", "tech", donos)).toBe(true);
+    expect(desceAoSetorPorPadrao("atendimento", "controladoria", donos)).toBe(true);
+    expect(desceAoSetorPorPadrao("atendimento", "tech", donos)).toBe(false);
+    expect(desceAoSetorPorPadrao("agenda", "controladoria", donos)).toBe(false);
   });
 });

@@ -9,14 +9,15 @@ import {
   TELAS_DO_GERAL,
   alternarPreferenciaDoMenuGeral,
   definirLugarDaTela,
+  desceAoSetorPorPadrao,
   ehTelaDoGeral,
   gravarPreferenciasDoMenuGeral,
   lerPreferenciasDoMenuGeral,
   podeConfigurarMenuGeral,
   type LugarDaTela,
 } from "@/lib/menuGeral";
-import { chamadosNoMenuDoSetor } from "@/lib/module-catalog";
 import { configDoHelpdesk } from "@/lib/chamados/contexto";
+import { setoresDoModulo } from "@/lib/modules";
 
 // O menu Geral por setor (14/10/2026): esconder e mostrar as telas do grupo
 // "Geral" para quem é do setor. Regras em `src/lib/menuGeral.ts`.
@@ -97,7 +98,12 @@ export async function definirLugarDaTelaDoGeral(sectorId: string, tela: string, 
   const prisma = getPrisma();
   const chave = { tenantId_sectorCode: { tenantId: ctx.tenantId, sectorCode: setor.code } };
   try {
-    const padraoNoSetor = tela === "chamados" && chamadosNoMenuDoSetor(setor.code, (await configDoHelpdesk(ctx.tenantId)).sectorCodes);
+    const padraoNoSetor =
+      (tela === "chamados" || tela === "atendimento") &&
+      desceAoSetorPorPadrao(tela, setor.code, {
+        chamados: tela === "chamados" ? (await configDoHelpdesk(ctx.tenantId)).sectorCodes : [],
+        atendimento: tela === "atendimento" ? ((await setoresDoModulo(ctx.tenantId, "atendimento")) ?? []) : [],
+      });
     const atual = await prisma.sectorMenuView.findUnique({ where: chave, select: { hiddenScreens: true } });
     const estado = definirLugarDaTela(lerPreferenciasDoMenuGeral(atual?.hiddenScreens), tela, onde, padraoNoSetor);
     const gravado = gravarPreferenciasDoMenuGeral(estado.ocultas, estado.visiveis, estado);

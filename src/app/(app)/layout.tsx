@@ -17,8 +17,8 @@ import { getPrisma } from "@/lib/prisma";
 import { contarNaoLidasVisiveis, tiposOcultos } from "@/lib/notificacoes/consultas";
 import { getSectorsWithEnabledModules, getTenantModuleStates } from "@/lib/modules";
 import { sequenciaDaPessoa } from "@/lib/academia/servidor";
-import { getModuleRoute, MODULOS_DE_TODA_A_EQUIPE, MODULOS_DO_APOIO, MODULOS_FORA_DO_MENU, chamadosNoMenuDoSetor } from "@/lib/module-catalog";
-import { TELAS_DO_GERAL, lerPreferenciasDoMenuGeral, semTelasDoGeralOcultas, telasNoSetor } from "@/lib/menuGeral";
+import { getModuleRoute, MODULOS_DE_TODA_A_EQUIPE, MODULOS_DO_APOIO, MODULOS_FORA_DO_MENU } from "@/lib/module-catalog";
+import { TELAS_DO_GERAL, desceAoSetorPorPadrao, lerPreferenciasDoMenuGeral, semTelasDoGeralOcultas, telasNoSetor } from "@/lib/menuGeral";
 import { lerOcultasDoGeral, telasDoGeralDaPessoa } from "@/lib/menuGeralDb";
 import { baseDomain, hostSuffix, setoresDoSeletor } from "@/lib/auth/activeSector";
 import { getAccessibleTenantIds } from "@/lib/auth/tenantAccess";
@@ -263,14 +263,19 @@ export default async function AppLayout({
   );
   const arquivosLigados = moduleStates.some((m) => m.code === "arquivos" && m.enabled);
   // As telas do Geral que descem para o bloco do setor escolhido (04/12/2026,
-  // MEL-1062): o que o setor pôs "no setor" em Setores e módulos — o
-  // Atendimento na Controladoria, por exemplo. Os Chamados descem por padrão no
-  // setor que os atende (a Tech, 26/10/2026, ver `chamadosNoMenuDoSetor`); o
-  // administrador pode trazê-los de volta ao Geral. Só as que a pessoa vê no
-  // Geral: escondida continua escondida.
+  // MEL-1062): o que o setor pôs "no setor" em Setores e módulos, e as que
+  // descem por padrão — os Chamados no setor que os atende (a Tech, 26/10/2026)
+  // e o Atendimento no da triagem (a Controladoria). O administrador pode
+  // trazê-las de volta ao Geral. Só as que a pessoa vê no Geral: escondida
+  // continua escondida.
   const preferenciasDoGeral = activeSector ? (await lerOcultasDoGeral(tenantId)).preferenciasPorSetor[activeSector.code] : undefined;
   const telasNoSetorAtivo = activeSector
-    ? telasNoSetor(preferenciasDoGeral ?? lerPreferenciasDoMenuGeral(null), (t) => t === "chamados" && chamadosNoMenuDoSetor(activeSector.code, helpdeskConfig.sectorCodes)).filter((t) =>
+    ? telasNoSetor(preferenciasDoGeral ?? lerPreferenciasDoMenuGeral(null), (t) =>
+        desceAoSetorPorPadrao(t, activeSector.code, {
+          chamados: helpdeskConfig.sectorCodes,
+          atendimento: moduleStates.find((m) => m.code === "atendimento")?.sectorCodes ?? [],
+        }),
+      ).filter((t) =>
         telasDoGeral.includes(t),
       )
     : [];
