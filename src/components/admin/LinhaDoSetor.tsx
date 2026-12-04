@@ -36,7 +36,7 @@ export function LinhaDoSetor({ href, nome, cor, ativo, atual, modulosLigados, pe
       aria-current={atual ? "page" : undefined}
       className={`relative flex items-start gap-2.5 px-4 py-3 transition-colors ${atual ? "bg-brand-subtle" : "hover:bg-surface-hover"}`}
     >
-      {atual && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-brand" aria-hidden />}
+      {atual && <span className="absolute inset-y-2 left-0 w-0.75 rounded-r-full bg-brand" aria-hidden />}
       <span className="mt-1.5 size-2.5 flex-shrink-0 rounded-full" style={{ background: cor }} aria-hidden />
       <span className="min-w-0 flex-1">
         <span className={`block truncate text-fs-3 font-medium ${ativo ? "text-fg" : "text-fg-muted"}`}>{nome}</span>
