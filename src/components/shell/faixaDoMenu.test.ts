@@ -121,8 +121,9 @@ function linksDoMenu(html: string): { tag: string; texto: string }[] {
 }
 
 describe("menu recolhido: a faixa de ícones", () => {
-  // 05/11/2026 (opção C): o SPED é um item só, com as etapas na janela ao lado.
-  it("reúne as áreas fiscais em um único item SPED, com as etapas na janela; na faixa também", () => {
+  // 04/12/2026 (MIG-1056, menu A): as áreas fiscais nos grupos da barra do SPED
+  // Generator, cada um com a janela ao lado; acende o grupo da tela aberta.
+  it("reúne as áreas fiscais nos grupos do SPED Generator, com as telas na janela; na faixa também", () => {
     rota.atual = "/sped-fiscal/motor/entregas";
     const modulos = [
       { code: "fiscal_classificacao", label: "Classificação", href: "/sped-fiscal/motor/classificacao" },
@@ -130,16 +131,19 @@ describe("menu recolhido: a faixa de ícones", () => {
       { code: "fiscal_operacao", label: "Executar", href: "/sped-fiscal/motor/operacao" },
     ];
     const aberto = lateral(casco(false, { telasFixadas: [], activeSector: FISCAL, activeSectorModules: modulos }));
-    const sped = botaoComJanela(aberto, "SPED");
-    expect(sped.tag).toContain('aria-current="true"');
-    expect(sped.telas).toBeGreaterThan(1);
-    // A janela começa fechada: as etapas não estão no HTML.
-    expect(aberto).not.toContain('href="/sped-fiscal/motor/operacao"');
+    // Contribuições entra pelo SPED Contribuições, que é o Gerar SPED (fiscal_operacao).
+    expect(gruposDoSetor(aberto).map((g) => g.nome)).toEqual(["Dados", "SPED", "Contribuições", "Entrega", "Operação"]);
+    const entrega = botaoComJanela(aberto, "Entrega");
+    expect(entrega.tag).toContain('aria-current="true"');
+    expect(entrega.telas).toBe(2);
+    expect(botaoComJanela(aberto, "SPED").tag).not.toContain('aria-current="true"');
+    // A janela começa fechada: as telas não estão no HTML.
     expect(aberto).not.toContain('href="/sped-fiscal/motor/entregas"');
+    expect(aberto).not.toContain('href="/sped-fiscal/gerar"');
 
     const faixa = lateral(casco(true, { telasFixadas: [], activeSector: FISCAL, activeSectorModules: modulos }));
-    expect(botaoComJanela(faixa, "SPED").tag).toContain('aria-current="true"');
-    expect(faixa).not.toContain('href="/sped-fiscal/motor/operacao"');
+    expect(botaoComJanela(faixa, "Entrega").tag).toContain('aria-current="true"');
+    expect(faixa).not.toContain('href="/sped-fiscal/gerar"');
   });
   it("a lateral fica na tela e no Tab — sem `inert`, sem esconder do leitor de tela", () => {
     const aside = lateral(casco(true));
@@ -548,7 +552,7 @@ describe("o Apoio no Geral", () => {
 // a última aba, e só o mouse parado mostrava as outras telas. Agora é a janela
 // ao lado, como o Apoio — no clique, no toque e na faixa de ícones também.
 describe("Cadastros no Geral", () => {
-  const FORNECEDORES = { code: "bpo_cadastros", label: "Fornecedores e sacados", href: "/fornecedores-e-sacados", setor: "BPO" };
+  const CADASTROS_FINANCEIROS = { code: "bpo_cadastros", label: "Cadastros financeiros", href: "/fornecedores-e-sacados", setor: "BPO" };
 
   it("Empresas e Pessoas na janela de Cadastros, acesa em qualquer tela delas", () => {
     for (const caminho of ["/empresas", "/empresas/e1/cargos", "/pessoas", "/pessoas/p1"]) {
@@ -580,12 +584,14 @@ describe("Cadastros no Geral", () => {
     expect(botaoComJanela(lateral(casco(false, { telasFixadas: [] })), "Cadastros").tag).not.toContain("aria-current");
   });
 
-  it("quem vê o BPO tem Fornecedores e sacados na janela; os outros não", () => {
+  // De 21/10/2026 a 04/12/2026 quem via o BPO tinha Fornecedores e sacados
+  // nesta janela. Desde 04/12/2026 (MEL-1065) a tela é Cadastros financeiros,
+  // no menu do BPO: a janela do Geral fica só com Empresas e Pessoas.
+  it("Cadastros financeiros não entra na janela do Geral, nem para quem vê o BPO", () => {
     rota.atual = "/fornecedores-e-sacados";
-    const doBpo = botaoComJanela(lateral(casco(false, { telasFixadas: [], telasNavegaveis: [FORNECEDORES] })), "Cadastros");
-    expect(doBpo.telas).toBe(3);
-    expect(doBpo.tag).toContain('aria-current="true"');
-    expect(botaoComJanela(lateral(casco(false, { telasFixadas: [] })), "Cadastros").telas).toBe(2);
+    const doBpo = botaoComJanela(lateral(casco(false, { telasFixadas: [], telasNavegaveis: [CADASTROS_FINANCEIROS] })), "Cadastros");
+    expect(doBpo.telas).toBe(2);
+    expect(doBpo.tag).not.toContain("aria-current");
   });
 
   it("na faixa de ícones também é o botão da janela, só com o nome", () => {

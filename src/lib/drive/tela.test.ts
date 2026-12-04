@@ -1,5 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { enderecoDaPasta, paginaPedida, paginaValida, totalDePaginas } from "./tela";
+import { enderecoDaPasta, estadoDeQuemVe, fraseDosAbertos, paginaPedida, paginaValida, totalDePaginas } from "./tela";
+
+// O botão "Quem vê" da pasta (04/12/2026, MEL-1065): o estado e a linha dos abertos.
+describe("quem vê a pasta", () => {
+  it("o estado que o botão diz", () => {
+    expect(estadoDeQuemVe({ compartilhada: false, compartilhadaPor: null, enviados: false })).toBe("equipe");
+    expect(estadoDeQuemVe({ compartilhada: true, compartilhadaPor: null, enviados: false })).toBe("portal");
+    // "Enviados pelo cliente" fica sempre no portal.
+    expect(estadoDeQuemVe({ compartilhada: false, compartilhadaPor: null, enviados: true })).toBe("portal");
+    expect(estadoDeQuemVe({ compartilhada: false, compartilhadaPor: "Fiscal", enviados: false })).toBe("herdada");
+    // A própria pasta no portal vence a de cima.
+    expect(estadoDeQuemVe({ compartilhada: true, compartilhadaPor: "Fiscal", enviados: false })).toBe("portal");
+  });
+
+  it("a linha dos abertos só quando o cliente vê e há arquivo", () => {
+    expect(fraseDosAbertos(null, 8)).toBeNull();
+    expect(fraseDosAbertos(0, 0)).toBeNull();
+    expect(fraseDosAbertos(2, 8)).toBe("O cliente abriu 2 dos 8 arquivos.");
+    expect(fraseDosAbertos(0, 8)).toBe("O cliente ainda não abriu nenhum dos 8 arquivos.");
+    expect(fraseDosAbertos(1, 1)).toBe("O cliente abriu o arquivo desta pasta.");
+    expect(fraseDosAbertos(0, 1)).toBe("O cliente ainda não abriu o arquivo desta pasta.");
+  });
+});
 
 describe("paginaPedida", () => {
   it("lê o ?pagina= da URL; lixo, zero e negativo são a primeira", () => {

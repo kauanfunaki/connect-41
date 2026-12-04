@@ -103,6 +103,13 @@
   --c41-brand:           var(--c41-brand-600);
   --c41-brand-hover:     var(--c41-brand-700);
   --c41-brand-subtle:    rgba(31,94,234,.10);
+  /* Azul como LETRA sobre a tinta da marca (04/12/2026, MEL-1068): as
+     iniciais do avatar. O --c41-brand (brand-600) dava 4,06:1 sobre o
+     brand-subtle em cima do surface-hover (o botão do menu do usuário, no
+     topo de toda tela: o axe do #866 acusou em 21 telas). O brand-700 dá
+     5,2:1 ali e 6,1:1 sobre o branco. No escuro, o brand-200: 6,1:1 sobre o
+     surface-hover com a tinta de 15%. Utilitário: `text-brand-fg`. */
+  --c41-brand-fg:        var(--c41-brand-700);
   --c41-on-brand:        #FFFFFF;
   /* Preenchimento com texto branco em cima (07/10/2026): botão primário,
      contador, dia escolhido do calendário. É o próprio azul 41 (brand-600),
@@ -194,6 +201,7 @@
   --c41-brand:           #8AAEFF;
   --c41-brand-hover:     var(--c41-brand-300);
   --c41-brand-subtle:    rgba(138,174,255,.15);
+  --c41-brand-fg:        var(--c41-brand-200);
   --c41-on-brand:        #FFFFFF;
   --c41-success:         var(--c41-success-dark);
   --c41-success-bg:      rgba(63,204,143,.14);
@@ -254,6 +262,7 @@
     --c41-brand:           #8AAEFF;
     --c41-brand-hover:     var(--c41-brand-300);
     --c41-brand-subtle:    rgba(138,174,255,.15);
+    --c41-brand-fg:        var(--c41-brand-200);
     --c41-on-brand:        #FFFFFF;
     --c41-success:         var(--c41-success-dark);
     --c41-success-bg:      rgba(63,204,143,.14);
@@ -320,6 +329,8 @@
   --color-brand:        var(--c41-brand);
   --color-brand-hover:  var(--c41-brand-hover);
   --color-brand-subtle: var(--c41-brand-subtle);
+  /* Letra azul sobre a tinta da marca: `text-brand-fg` (ver --c41-brand-fg). */
+  --color-brand-fg:     var(--c41-brand-fg);
   /* Fundo com texto branco: `bg-brand-solid text-on-brand`. Texto e ícone
      azuis seguem em `text-brand` (ver --c41-brand-solid). */
   --color-brand-solid:       var(--c41-brand-solid);
@@ -340,6 +351,9 @@
   --color-info:var(--c41-info);       --color-info-bg:var(--c41-info-bg);
   /* Tela em teste (04/12/2026): `text-teste`, `bg-teste/10`, `border-teste/30`. */
   --color-teste:var(--c41-teste);     --color-teste-bg:var(--c41-teste-bg);
+  /* A folhinha do cartão do dia (04/12/2026, FUN-1066): `bg-folhinha-papel`,
+     `text-folhinha-tinta`. Iguais nos dois temas — ver a seção "A entrada do dia". */
+  --color-folhinha-papel:var(--c41-folhinha-papel); --color-folhinha-tinta:var(--c41-folhinha-tinta);
 
   --color-sector-tech:var(--c41-sector-tech); --color-sector-dprh:var(--c41-sector-dprh);
   --color-sector-recrutamento:var(--c41-sector-recrutamento); --color-sector-societario:var(--c41-sector-societario);
@@ -1470,6 +1484,54 @@ tr.c41-linha:hover > :first-child {
    couberem, cada uma com pelo menos 9.5rem. Token porque a grade não tem
    degrau na escala do Tailwind (04/12/2026). */
 :root { --c41-grade-de-campos: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+
+/* ----- A entrada do dia (04/12/2026, FUN-1066) -----
+   O cartão do dia no Início e a abertura com a ilustração do dia no primeiro
+   acesso. Regra em docs/DESIGN-SYSTEM-ENTRADA-DO-DIA.md.
+
+   A folhinha é papel branco com número escuro nos DOIS temas, como uma folha
+   de calendário de verdade (pedido do Kauan): por isso estes dois não mudam no
+   escuro. Tinta no papel: 17:1.
+
+   As tintas das ilustrações são decorativas (nenhum texto em cima) e iguais
+   nos dois temas: a abertura é sempre azul. Ficam só nas cenas de
+   `components/home/IlustracaoDoDia.tsx`, nunca como cor de situação.
+
+   A camada da abertura fica acima da lateral e do topo (z-50). */
+:root {
+  --c41-folhinha-papel: #FFFFFF;
+  --c41-folhinha-tinta: #0F1A33;
+  --c41-ilustracao-amarelo: #FFD166;
+  --c41-ilustracao-laranja: #F2A541;
+  --c41-ilustracao-vermelho: #EF476F;
+  --c41-ilustracao-verde: #06D6A0;
+  --c41-ilustracao-rosa: #FF8FB1;
+  --c41-ilustracao-gelo: #DCEBFF;
+  --c41-z-abertura: 60;
+}
+
+/* O azul da marca de cima para baixo (brand-600 → brand-900: branco sobre o
+   brand-600 dá 5,46:1 e só melhora descendo), com a grade fininha do login. */
+.c41-abertura {
+  background: linear-gradient(165deg, var(--c41-brand-600), var(--c41-brand-900));
+  transition: opacity .3s ease;
+}
+.c41-abertura::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .08;
+  pointer-events: none;
+  background-image: linear-gradient(var(--c41-on-brand) 1px, transparent 1px), linear-gradient(90deg, var(--c41-on-brand) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.c41-abertura[data-saindo] { opacity: 0; }
+@keyframes c41-abertura-barra { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.c41-abertura-barra { animation: c41-abertura-barra 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .c41-abertura { transition: none; }
+  .c41-abertura-barra { animation: none; width: 60%; }
+}
 
 /* O símbolo do setor (04/12/2026, MEL-1061, ponto 16 · A): o ícone na cor do
    setor sobre um quadrado com 15% dela, como os cartões das áreas de

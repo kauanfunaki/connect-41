@@ -1,0 +1,58 @@
+# Cabeçalho de tela e de ficha — o `PageHeader`
+
+04/12/2026, Controle interno **MEL-1068** (Ajustes Gerais 2, Sessão F, Fase 5).
+Decisão da página de alternativas "Cabeçalho de tela: quase tudo já é
+PageHeader; faltam as fichas".
+
+## A regra
+
+**Toda tela e toda ficha do app abre com o `PageHeader`**
+(`src/components/ui/PageHeader.tsx`). Ele já estava em 205 das 320 páginas; as
+fichas de empresa e de pessoa, a tela de manutenção e a avaliação do
+Planejamento tributário montavam o título à mão, cada uma num tamanho.
+
+O que ele traz, de cima para baixo:
+
+| Peça | Prop | Quando |
+|---|---|---|
+| Voltar | `voltar={{ rotulo, href }}` ou `voltar={{ rotulo, onClick }}` | A tela não tem trilha fixa, ou sair pede confirmação (avaliação com alteração não salva usa o `onClick`). |
+| Traço do setor e sobretítulo | `sobretitulo` | Sempre o traço; o sobretítulo em caixa alta quando a tela tem um modo ou uma data acima do nome ("Avaliação rápida"). |
+| Foto ou logo | `imagem` | Ficha de empresa (o logo, com a troca por cima) e de pessoa (a foto). À esquerda do título. |
+| Título | `title` | O nome da tela ou do registro. Nome comprido quebra (`break-words`), não vaza. |
+| Subtítulo | `subtitle` | Uma frase, se precisar (razão social na ficha da empresa). Menos texto explicativo na tela. |
+| Linha de meta | `meta` | Selos, prazo, setor, id curto, documento, contatos — a situação primeiro (`Selo`, `StatusDot` ou `Badge`, pela regra de 08/10). |
+| Ações | `action` | À direita; descem quando não cabem. Grupo de botões em `flex flex-wrap gap-2`, para quebrar dentro da tela no celular. |
+
+## Voltar × trilha
+
+- Onde a hierarquia é fixa (Empresas › ficha, Pessoas › ficha, sub-páginas da
+  ficha), o caminho de volta é a **trilha** (`Breadcrumb`, ou
+  `PessoaBreadcrumb`), acima do `PageHeader` — decisão de 08/10/2026. Não use a
+  trilha e o `voltar` juntos.
+- O `voltar` é para a tela que não tem trilha, ou cuja saída precisa de
+  confirmação.
+
+## O que não pode
+
+- **`<h1>` à mão** fora de `src/components/ui` e `src/components/shared`. O
+  teste-guarda (`h1-a-mao`, `src/components/designSystem/varredura.ts`) acusa.
+  Ficam fora da regra, com motivo escrito em `PERMITIDOS`, as páginas públicas
+  fora do casco (site, carreiras, pedido do cliente, entrada, telas de aviso
+  públicas, Sobre). O que sobrou em 04/12 está congelado (`congelados.json`) e
+  só diminui.
+- Cartão em volta do cabeçalho (o "card" da ficha de empresa e de pessoa até
+  04/12): o cabeçalho é o da tela, não um bloco de conteúdo.
+- Um segundo `<h1>` na tela: o título de um documento dentro da tela (página de
+  manual, fluxo, relatório) é `<h2>`.
+- Fileira de ações sem `flex-wrap`: no celular, o último botão saía da tela (o
+  "Excluir" da ficha da empresa em 375 px, achado do #866).
+
+## O que ficou para depois (04/12/2026)
+
+- `KanbanItemDetail` (detalhe da tarefa) e `HandoffForm` (nova transferência):
+  ficam para o PR final da Sessão F (Quadro de tarefas e Transferências são de
+  outras frentes). O `HandoffForm` está em `PERMITIDOS` como **temporário** até
+  lá.
+- `RelatorioDaAvaliacao` e a Política de privacidade do portal: congelados.
+- `LeituraDoFluxo` e `ManualWorkspace` já usam o `<h2>` para o título do
+  documento, embaixo do `PageHeader` da tela: estão certos.

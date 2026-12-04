@@ -18,7 +18,7 @@ import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { getAllSectors } from "@/lib/sectors";
 import { getTenantModuleStates, lerSetoresLigados } from "@/lib/modules";
-import { MODULOS_DO_MENU_GERAL, MODULOS_NAS_SOLICITACOES, MODULOS_FORA_DO_MENU, MODULO_NO_LUGAR_DOS_QUADROS, chamadosNoMenuDoSetor } from "@/lib/module-catalog";
+import { MODULOS_DO_MENU_GERAL, MODULOS_NAS_SOLICITACOES, MODULOS_FORA_DO_MENU, MODULOS_SEM_CONFIGURACAO, MODULO_NO_LUGAR_DOS_QUADROS, chamadosNoMenuDoSetor } from "@/lib/module-catalog";
 import { MODULOS_SPED } from "@/lib/fiscal/menu-sped";
 import { telasDoMenuDoSetor } from "@/lib/telasDoMenuDoSetor";
 import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
@@ -96,10 +96,11 @@ export default async function SetoresPage({
   const aqui = escolhido ? `/admin/setores?setor=${encodeURIComponent(escolhido.code)}` : "/admin/setores";
 
   // Os do setor e, depois, os que ele usa por "Também em…" (21/10/2026) — estes
-  // continuam sendo configurados no setor dono.
+  // continuam sendo configurados no setor dono. Sem os que não têm mais tela
+  // (as Conversas da Controladoria, 04/12/2026, MEL-1060).
   const modulosDo = (code: string) => [
-    ...modulos.filter((m) => m.sectorCode === code),
-    ...modulos.filter((m) => m.sectorCode !== code && m.sectorCodes.includes(code)),
+    ...modulos.filter((m) => m.sectorCode === code && !MODULOS_SEM_CONFIGURACAO.has(m.code)),
+    ...modulos.filter((m) => m.sectorCode !== code && m.sectorCodes.includes(code) && !MODULOS_SEM_CONFIGURACAO.has(m.code)),
   ];
   const ativos = sectors.filter((s) => s.active);
   const rotuloDo = (code: string) => sectors.find((s) => s.code === code)?.label ?? code;

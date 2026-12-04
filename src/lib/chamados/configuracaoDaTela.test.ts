@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  agruparCategorias, chaveNova, daListaPadrao, filhaDaListaPadrao, gruposEscolhiveis, horasNoCampo, horasParaMinutos, lerHoras,
-  minutosParaHoras, opcoesDoTexto, problemaDaCategoria, resumoDaAprovacao, resumoDasPerguntas, somaDoGrupo,
+  agruparCategorias, chaveDoGrupo, chaveNova, filtrarGrupos, daListaPadrao, filhaDaListaPadrao, gruposEscolhiveis, horasNoCampo, horasParaMinutos, lerHoras,
+  minutosParaHoras, opcoesDoTexto, problemaDaCategoria, resumoDaAprovacao, resumoDasPerguntas, resumoDoGrupo, somaDoGrupo,
 } from "./configuracaoDaTela";
 import { categoriasClassificaveis } from "./catalogo";
 import { SLA_PADRAO } from "./sla";
@@ -67,6 +67,30 @@ describe("tabela das categorias", () => {
     expect(daListaPadrao("Compras")).toBe(false);
     expect(filhaDaListaPadrao("Bug | Correção")).toBe(true);
     expect(filhaDaListaPadrao("Suporte")).toBe(false);
+  });
+});
+
+// Grupos recolhíveis (04/12/2026, Ajustes Gerais 2, ponto 13).
+describe("grupos recolhíveis e busca", () => {
+  const grupos = agruparCategorias([
+    cat("sup", "Suporte"), cat("dev", "Desenvolvimento"), cat("bug", "Bug | Correção", "dev"), cat("dash", "Novo Dashboard | BI", "dev", false),
+    cat("treino", "Treinamento", "sup"), cat("ac", "A classificar"),
+  ]);
+  it("a chave do grupo é o id, e as sem grupo dividem uma só", () => {
+    expect(grupos.map(chaveDoGrupo)).toEqual(["dev", "sup", "sem-grupo"]);
+  });
+  it("o resumo diz quantas categorias e quantas desligadas", () => {
+    expect(resumoDoGrupo(grupos[0])).toBe("2 categorias · 1 desligada");
+    expect(resumoDoGrupo(grupos[1])).toBe("1 categoria");
+  });
+  it("a busca acha sem acento e sem maiúscula, e o grupo sem nada sai", () => {
+    const achados = filtrarGrupos(grupos, "correcao");
+    expect(achados.map(chaveDoGrupo)).toEqual(["dev"]);
+    expect(achados[0].categorias.map(c => c.id)).toEqual(["bug"]);
+  });
+  it("o grupo cujo nome casa vem inteiro; sem termo, a lista volta como veio", () => {
+    expect(filtrarGrupos(grupos, "suporte")[0].categorias.map(c => c.id)).toEqual(["treino"]);
+    expect(filtrarGrupos(grupos, "  ")).toBe(grupos);
   });
 });
 

@@ -78,6 +78,45 @@ export async function salvarAgente(_prev: AgenteState, form: FormData): Promise<
   return { success: true };
 }
 
+/**
+ * Liga ou desliga o agente pelo interruptor do cartão (04/12/2026, MEL-1064),
+ * sem abrir o painel. Mesma permissão e mesma auditoria do `salvarAgente`;
+ * grava só o `enabled` — o modelo e os tetos que o cliente já gravou ficam, e
+ * quem nunca mexeu continua herdando os do catálogo (a linha nasce com nulos).
+ */
+export async function definirAgenteLigado(agentCode: string, ligado: boolean): Promise<AgenteState> {
+  const ctx = await getAuthContext();
+  if (!ctx.tenantId) return { error: "Não autenticado" };
+  if (!isFullWrite(ctx.role)) return { error: "Sem permissão para configurar agentes de IA." };
+  if (typeof agentCode !== "string" || !agenteDoCatalogo(agentCode)) return { error: "Agente desconhecido." };
+  // Vem do navegador: só sim ou não.
+  if (typeof ligado !== "boolean") return { error: "Valor inválido." };
+
+  try {
+    const prisma = getPrisma();
+    await prisma.tenantAgent.upsert({
+      where: { tenantId_agentCode: { tenantId: ctx.tenantId, agentCode } },
+      create: { tenantId: ctx.tenantId, agentCode, enabled: ligado },
+      update: { enabled: ligado },
+    });
+  } catch (err) {
+    console.error("[definirAgenteLigado]", err);
+    return { error: ligado ? "Erro ao ligar o agente." : "Erro ao desligar o agente." };
+  }
+
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "tenant.agent.update",
+    entityType: "TenantAgent",
+    entityId: agentCode,
+    metadata: { enabled: ligado },
+  });
+
+  revalidatePath("/admin/ia");
+  return { success: true };
+}
+
 /** Volta o agente ao padrão do catálogo, apagando o override. */
 export async function restaurarPadraoDoAgente(agentCode: string): Promise<AgenteState> {
   const ctx = await getAuthContext();
