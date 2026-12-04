@@ -21,8 +21,9 @@ Nos exemplos, troque `https://app.useconnect.com.br` pelo endereço do seu Conne
 
 ## 1. Gerar o token
 
-Desde 02/12/2026 (melhoria-957) os tokens ficam no **Controle interno**, no botão
-**Conectar IA** do topo da tela (antes, em Configurações › Sua conta). O painel tem três
+Desde 02/12/2026 (melhoria-957) os tokens ficam no **Controle interno**: desde
+04/12/2026 (MEL-1050), em **Configurar › Conectar IA**, no topo da tela (antes, num botão
+próprio; e, antes de 02/12, em Configurações › Sua conta). O painel tem três
 etapas:
 
 1. **Nome e acesso**: dê um nome (onde vai ser usado), escolha **Consultar e
@@ -270,6 +271,6 @@ No MCP, o mesmo `{ error: { code, message } }` volta como resultado da ferrament
 - Tradução API ↔ servidor: `src/lib/tech-interno/api.ts`.
 - Rotas: `src/app/api/v1/controle-interno/`, `src/app/api/mcp/route.ts`,
   ferramentas em `src/lib/mcp/servidor.ts` (SDK oficial `@modelcontextprotocol/sdk`).
-- Tela: o painel `src/components/tech-interno/ConectarIA.tsx` (botão em
-  `NavegacaoTech.tsx`), com as ações em `src/app/(app)/controle-interno/tokens-actions.ts`
+- Tela: o painel `src/components/tech-interno/ConectarIA.tsx` (aberto pelo
+  `ConfigurarControle.tsx`, no topo, por `NavegacaoTech.tsx`), com as ações em `src/app/(app)/controle-interno/tokens-actions.ts`
   e o texto de cada ferramenta em `src/lib/tokens-pessoais/ferramentas.ts`.

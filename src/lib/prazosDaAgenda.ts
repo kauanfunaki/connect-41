@@ -36,6 +36,7 @@ import { feriadosDoEscritorio } from "@/lib/feriados";
 import { hojeIso } from "@/lib/datas/calendario";
 import { FONTES_DA_AGENDA, type FonteDaAgenda } from "@/lib/fontesDaAgenda";
 import { enderecoDaTarefa, enderecoDe } from "@/lib/enderecoCurto";
+import { registrosDoPeriodo } from "@/lib/agendaRegistrosServidor";
 import {
   agruparPrazos,
   estaAtrasado,
@@ -69,6 +70,8 @@ export const acessoAsFontes = cache(async (ctx: AuthContext) => {
   ]);
   const pendencias = paineis.get("painel-pendencias");
   const alcanca: Record<FonteDaAgenda, boolean> = {
+    // Os registros da própria Agenda (04/12/2026, FUN-1039): todo mundo tem os seus.
+    agenda: true,
     obrigacoes: temObrigacao,
     guias: guias !== null,
     tarefas: true,
@@ -152,6 +155,9 @@ export async function prazosDoPeriodo(ctx: AuthContext, de: string, ate: string,
   const vagas = liga("vagas") ? acesso.paineis.get("painel-recrutamento") : undefined;
   const certificados = liga("certificados") ? acesso.paineis.get("painel-certificados") : undefined;
   const guias = liga("guias") ? acesso.guias : null;
+
+  // Os registros da Agenda, em paralelo com o resto (FUN-1039).
+  const registros = liga("agenda") ? registrosDoPeriodo(ctx, de, ate) : Promise.resolve([]);
 
   const kinds: ("PAGAR" | "RECEBER")[] = [];
   if (contas?.modulos.has("bpo_contas_pagar")) kinds.push("PAGAR");
@@ -519,6 +525,7 @@ export async function prazosDoPeriodo(ctx: AuthContext, de: string, ate: string,
     if (p) brutos.push(p);
   }
   if (liga("controle-interno") && acesso.tech) brutos.push(...(await prazosDoTech(tenantId, acesso.tech.setor, de, ate, hoje)));
+  brutos.push(...(await registros));
   return agruparPrazos(brutos);
 }
 

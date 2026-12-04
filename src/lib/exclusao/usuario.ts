@@ -101,6 +101,8 @@ export const PLANO_DO_USUARIO: readonly Passo<AlvoUsuario>[] = [
   reatribuir("HandoffEvent", "userId", (tx, a) =>
     n(tx.handoffEvent.updateMany({ where: { tenantId: a.tenantId, userId: a.id }, data: { userId: a.para } }))
   ),
+  // Os registros da Agenda (FUN-1039) saem com quem criou — ver registro.ts.
+  { modelo: "AgendaRegistro", acao: "apagar", executar: (tx, a) => n(tx.agendaRegistro.deleteMany({ where: { tenantId: a.tenantId, createdByUserId: a.id } })) },
   reatribuir("Meeting", "createdByUserId", (tx, a) =>
     n(tx.meeting.updateMany({ where: { tenantId: a.tenantId, createdByUserId: a.id }, data: { createdByUserId: a.para } }))
   ),

@@ -28,9 +28,12 @@ export type TipoDePrazo =
   // As duas fontes novas de 10/11/2026: a data legal das obrigações e o
   // vencimento das guias emitidas pelo Connect.
   | "obrigacao"
-  | "guia";
+  | "guia"
+  // O registro marcado à mão na própria Agenda (04/12/2026, FUN-1039).
+  | "registro";
 
 export type FonteDaAgenda =
+  | "agenda"
   | "obrigacoes"
   | "guias"
   | "tarefas"
@@ -65,6 +68,17 @@ export type DefDaFonte = {
  * tarefa no azul da marca, férias no roxo do DP, certificado no azul do Tech.
  */
 export const FONTES_DA_AGENDA: readonly DefDaFonte[] = [
+  // Os registros da própria Agenda (04/12/2026, FUN-1039): o compromisso ou a
+  // anotação que a pessoa marca, público para o setor ou privado. Primeira da
+  // fila — é o que a pessoa mesma pôs ali. Sem módulo: todo escritório tem.
+  {
+    chave: "agenda",
+    rotulo: "Agenda",
+    descricao: "Os registros marcados na Agenda: os seus e os públicos do setor.",
+    cor: "var(--c41-grupo-pessoas)",
+    tipos: ["registro"],
+    modulos: [],
+  },
   {
     chave: "obrigacoes",
     rotulo: "Obrigações",

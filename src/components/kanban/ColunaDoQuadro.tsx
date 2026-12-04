@@ -14,6 +14,11 @@ type Props = Omit<HTMLAttributes<HTMLDivElement>, "title"> & {
   destacada?: boolean;
   /** Nível do título: h3 no quadro (abaixo do nome da lista), h2 onde a coluna é a primeira divisão da tela. */
   tituloComo?: "h2" | "h3";
+  /**
+   * O pé fixo da coluna, fora da rolagem (04/12/2026, MEL-1048): o "Adicionar
+   * atividade" fica à vista mesmo com a lista rolando.
+   */
+  rodape?: ReactNode;
   children?: ReactNode;
 };
 
@@ -37,6 +42,7 @@ export function ColunaDoQuadro({
   vazio,
   destacada = false,
   tituloComo: Titulo = "h3",
+  rodape,
   children,
   className = "",
   ...rest
@@ -71,6 +77,9 @@ export function ColunaDoQuadro({
         )}
         {children}
       </div>
+      {rodape && (
+        <div className="flex flex-shrink-0 flex-wrap items-center gap-1 border-t border-border bg-surface/40 px-3 py-1.5 rounded-b-lg">{rodape}</div>
+      )}
     </div>
   );
 }

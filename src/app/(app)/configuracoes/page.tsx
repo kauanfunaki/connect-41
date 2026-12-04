@@ -108,7 +108,7 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
       </BlocosDeConfiguracao>
 
       {/* Os tokens de acesso saíram (MEL-957, 02/12/2026, escolha P4 · D2):
-          ficam no botão "Conectar IA" do Controle interno. */}
+          ficam no "Configurar" › "Conectar IA" do Controle interno (MEL-1050, 04/12/2026). */}
 
       {/* A seção "Workspace" saiu (MEL-944, 02/12/2026): só levava às
           configurações do escritório, que o botão do topo já abre. */}

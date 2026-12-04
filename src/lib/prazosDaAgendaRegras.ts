@@ -10,6 +10,7 @@ import { riscoDeMulta } from "@/lib/obrigacoes/riscoDeMulta";
 import type { Feriados } from "@/lib/obrigacoes/calendario";
 import { fonteDoTipo, tipoAtrasa, type FonteDaAgenda, type TipoDePrazo } from "@/lib/fontesDaAgenda";
 import { enderecoDaTarefa } from "@/lib/enderecoCurto";
+import type { RegistroDaAgenda } from "@/lib/agendaRegistros";
 
 export type { TipoDePrazo, FonteDaAgenda };
 
@@ -34,6 +35,11 @@ export type PrazoDaAgenda = {
   riscoDeMulta?: boolean;
   /** Na entrada que junta vários: cada um deles, para o "Ver as N" da lista. */
   itens?: PrazoDaAgenda[];
+  /**
+   * O registro da Agenda (04/12/2026, FUN-1039), quando o tipo é "registro":
+   * a tela abre a janela dele em vez de seguir o link. Nunca junta com outro.
+   */
+  registro?: RegistroDaAgenda;
 };
 
 /** O prazo como sai de cada busca, antes de juntar. */
@@ -62,6 +68,7 @@ export const ROTULO_DO_PRAZO: Record<TipoDePrazo, { um: string; varios: string }
   certificado: { um: "certificado vencendo", varios: "certificados vencendo" },
   obrigacao: { um: "obrigação", varios: "obrigações" },
   guia: { um: "guia", varios: "guias" },
+  registro: { um: "registro da agenda", varios: "registros da agenda" },
 };
 
 /** Para onde leva a entrada que junta vários prazos do mesmo tipo. */
@@ -81,6 +88,7 @@ export const TELA_DO_TIPO: Record<TipoDePrazo, string> = {
   certificado: "/certificados?aba=renovar",
   obrigacao: "/kanban",
   guia: "/autorizacoes/guias",
+  registro: "/agenda",
 };
 
 const MOEDA_CURTA = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 1 });
@@ -105,6 +113,7 @@ function finalizar(p: PrazoBruto): PrazoDaAgenda {
     quantos: 1,
     ...(p.atrasada ? { atrasada: true } : {}),
     ...(p.riscoDeMulta ? { riscoDeMulta: true } : {}),
+    ...(p.registro ? { registro: p.registro } : {}),
   };
 }
 
@@ -121,7 +130,8 @@ function finalizar(p: PrazoBruto): PrazoDaAgenda {
 export function agruparPrazos(prazos: PrazoBruto[], limite = 2): PrazoDaAgenda[] {
   const grupos = new Map<string, PrazoBruto[]>();
   for (const p of prazos) {
-    const k = `${p.dia}|${p.tipo}|${p.setor}|${p.grupo ?? ""}`;
+    // O registro da Agenda não junta: cada um abre a própria janela.
+    const k = p.registro ? p.chave : `${p.dia}|${p.tipo}|${p.setor}|${p.grupo ?? ""}`;
     const lista = grupos.get(k) ?? [];
     lista.push(p);
     grupos.set(k, lista);
@@ -155,7 +165,11 @@ export function agruparPrazos(prazos: PrazoBruto[], limite = 2): PrazoDaAgenda[]
       ...(sempreJunta ? {} : { itens: lista.map(finalizar).sort((a, b) => a.titulo.localeCompare(b.titulo, "pt-BR")) }),
     });
   }
-  return saida.sort((a, b) => a.dia.localeCompare(b.dia) || a.tipo.localeCompare(b.tipo) || a.titulo.localeCompare(b.titulo, "pt-BR"));
+  // No mesmo dia, os registros da Agenda pela hora (o dia inteiro antes).
+  const hora = (p: PrazoDaAgenda) => (p.registro && !p.registro.diaInteiro ? p.registro.inicio : "");
+  return saida.sort(
+    (a, b) => a.dia.localeCompare(b.dia) || a.tipo.localeCompare(b.tipo) || hora(a).localeCompare(hora(b)) || a.titulo.localeCompare(b.titulo, "pt-BR"),
+  );
 }
 
 /** O dia passou e o tipo é dos que atrasam. `hoje` e `dia` em "AAAA-MM-DD". */

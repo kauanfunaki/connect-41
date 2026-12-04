@@ -10,6 +10,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Dropdown, DropdownItem } from "@/components/ui/Dropdown";
+import { ItemDoMenu, Popover } from "@/components/ui/Popover";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { CampoData } from "@/components/ui/CampoData";
@@ -68,11 +69,11 @@ function dataCurta(iso: string): string {
  * "Criar tarefa ▾". O "+ Adicionar atividade" em linha, nas colunas, continua
  * para o cadastro rápido. Antes, o botão do topo abria só esse campo em linha.
  */
-export function BotaoNovaTarefa({ contexto, acoes }: Props) {
+export function BotaoNovaTarefa({ contexto, acoes, size }: Props & { size?: "sm" | "md" }) {
   const [aberto, setAberto] = useState(false);
   return (
     <>
-      <Button type="button" variant="primary" onClick={() => setAberto(true)}>
+      <Button type="button" variant="primary" size={size} onClick={() => setAberto(true)}>
         <Plus size={14} aria-hidden /> Nova tarefa
       </Button>
       {aberto && <NovaTarefaModal contexto={contexto} acoes={acoes} onFechar={() => setAberto(false)} />}
@@ -80,26 +81,103 @@ export function BotaoNovaTarefa({ contexto, acoes }: Props) {
   );
 }
 
-function NovaTarefaModal({ contexto, acoes, onFechar }: Props & { onFechar: () => void }) {
+/**
+ * O "Modelo" do pé da coluna do quadro (04/12/2026, MEL-1048, ao lado do
+ * "Adicionar atividade", como na alternativa C do quadro compacto): a lista dos
+ * modelos do setor; escolher um abre a Nova tarefa já com ele e nesta coluna.
+ * Sem modelo salvo, o menu diz onde se cria o primeiro e abre a Nova tarefa em
+ * branco na coluna.
+ */
+export function BotaoModeloDaColuna({ contexto, acoes, stageId, nomeDaColuna }: Props & { stageId: string; nomeDaColuna: string }) {
+  const [aberto, setAberto] = useState<{ modelo: DadosDoModelo | null } | null>(null);
+  return (
+    <>
+      <Popover
+        align="right"
+        width={240}
+        aria-label={`Modelos para ${nomeDaColuna}`}
+        trigger={({ open, toggle }) => (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={toggle}
+            aria-expanded={open}
+            aria-haspopup="menu"
+            aria-label={`Criar com um modelo em ${nomeDaColuna}`}
+            data-dica="Criar com um modelo do setor"
+          >
+            <LayoutTemplate size={12} aria-hidden /> Modelo
+          </Button>
+        )}
+      >
+        {({ close }) => (
+          <div className="flex flex-col gap-0.5">
+            <p className="c41-rotulo px-2 pt-1 pb-1">Modelos do setor</p>
+            {contexto.modelos.length === 0 ? (
+              <p className="px-2 py-1.5 text-fs-2 text-fg-muted">Nenhum ainda. Preencha a Nova tarefa e use “Salvar como modelo”.</p>
+            ) : (
+              contexto.modelos.map((m) => (
+                <ItemDoMenu
+                  key={m.id}
+                  onClick={() => {
+                    close();
+                    setAberto({ modelo: m.dados });
+                  }}
+                >
+                  {m.nome}
+                </ItemDoMenu>
+              ))
+            )}
+            <div className="my-1 border-t border-border" />
+            <ItemDoMenu
+              icone={<Plus />}
+              onClick={() => {
+                close();
+                setAberto({ modelo: null });
+              }}
+            >
+              Nova tarefa em branco
+            </ItemDoMenu>
+          </div>
+        )}
+      </Popover>
+      {aberto && (
+        <NovaTarefaModal contexto={contexto} acoes={acoes} colunaInicial={stageId} modeloInicial={aberto.modelo} onFechar={() => setAberto(null)} />
+      )}
+    </>
+  );
+}
+
+function NovaTarefaModal({
+  contexto,
+  acoes,
+  onFechar,
+  colunaInicial,
+  modeloInicial = null,
+}: Props & { onFechar: () => void; colunaInicial?: string; modeloInicial?: DadosDoModelo | null }) {
   const router = useRouter();
   const toast = useToast();
   const uid = useId();
-  const primeira = contexto.colunas[0]?.id ?? "";
+  const primeira = colunaInicial && contexto.colunas.some((c) => c.id === colunaInicial) ? colunaInicial : (contexto.colunas[0]?.id ?? "");
+  // O modelo escolhido no pé da coluna já entra preenchido (04/12/2026), como o
+  // `aplicarModelo` faz pelo menu do rodapé.
+  const m = modeloInicial;
 
-  const [aba, setAba] = useState<AbaDaNovaTarefa>("TAREFA");
-  const [titulo, setTitulo] = useState("");
-  const [descricao, setDescricao] = useState("");
+  const [aba, setAba] = useState<AbaDaNovaTarefa>(m?.aba ?? "TAREFA");
+  const [titulo, setTitulo] = useState(m?.titulo ?? "");
+  const [descricao, setDescricao] = useState(m?.descricao ?? "");
   // Trocar o conteúdo do editor (rascunho da Ceci, modelo) é montar de novo.
   const [versaoDoEditor, setVersaoDoEditor] = useState(0);
   const [stageId, setStageId] = useState(primeira);
-  const [responsaveis, setResponsaveis] = useState<string[]>([]);
-  const [etiquetas, setEtiquetas] = useState<string[]>([]);
+  const [responsaveis, setResponsaveis] = useState<string[]>(() => (m ? m.responsaveis.filter((id) => contexto.usuarios.some((u) => u.id === id)) : []));
+  const [etiquetas, setEtiquetas] = useState<string[]>(() => (m ? m.etiquetas.filter((id) => contexto.etiquetas.some((t) => t.id === id)) : []));
   const [vencimento, setVencimento] = useState("");
-  const [prioridade, setPrioridade] = useState(0);
+  const [prioridade, setPrioridade] = useState(m?.prioridade ?? 0);
   const [entidadeId, setEntidadeId] = useState("");
-  const [capa, setCapa] = useState<CorDaCapa | null>(null);
-  const [estimativa, setEstimativa] = useState("");
-  const [frequencia, setFrequencia] = useState<Frequencia>("MONTHLY");
+  const [capa, setCapa] = useState<CorDaCapa | null>(m?.capa ?? null);
+  const [estimativa, setEstimativa] = useState(m?.estimativaMin != null ? String(m.estimativaMin) : "");
+  const [frequencia, setFrequencia] = useState<Frequencia>(m?.frequencia ?? "MONTHLY");
   const [inicio, setInicio] = useState("");
   const [fim, setFim] = useState("");
   const [provedor, setProvedor] = useState<ProvedorDaReuniao | "">(contexto.reuniao.provedores[0] ?? "");

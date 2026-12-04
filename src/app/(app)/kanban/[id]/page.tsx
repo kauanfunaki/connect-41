@@ -1,5 +1,4 @@
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { notFound } from "next/navigation";
 import { getPrisma } from "@/lib/prisma";
 import { carregarQuadro, type ItemDoQuadro } from "@/lib/kanban/carregarQuadro";
@@ -12,8 +11,7 @@ import { SeloAutomatico } from "@/components/kanban/SeloAutomatico";
 import { BotaoNovaTarefa } from "@/components/kanban/NovaTarefaModal";
 import { carregarNovaTarefa } from "@/lib/kanban/novaTarefaServidor";
 import { criarTarefaPeloModal, escreverDescricaoComCeci, excluirModeloDeTarefa, salvarModeloDeTarefa } from "@/app/(app)/kanban/nova-tarefa-actions";
-import { DuplicatePipelineButton } from "@/components/kanban/DuplicatePipelineButton";
-import { EditPipelineStagesModal } from "@/components/kanban/EditPipelineStagesModal";
+import { ConfigurarQuadro } from "@/components/kanban/ConfigurarQuadro";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { buscarEntidades } from "@/app/(app)/busca-actions";
 import { moverItem, reposicionarItem, duplicarPipeline, renomearEstagio, atualizarEstagios, criarTarefaRapida, criarSubtarefa, atualizarPrioridadeResponsavel, concluirTarefa, reabrirTarefa, excluirItem } from "../actions";
@@ -142,6 +140,22 @@ export default async function KanbanBoardPage({
     };
   });
 
+  // Os estágios como o "Editar estágios" e o "Adicionar estágio" os gravam.
+  const estagiosParaEditar = pipeline.stages.map((s) => ({
+    id: s.id,
+    name: s.name,
+    color: s.color ?? "#586577",
+    type: s.isTerminal ? ("DONE" as const) : s.type === "DONE" ? ("NOT_STARTED" as const) : s.type,
+  }));
+  const salvarEstagios = atualizarEstagios.bind(null, id);
+  const acoesDaNovaTarefa = {
+    criar: criarTarefaPeloModal,
+    escreverComCeci: escreverDescricaoComCeci,
+    salvarModelo: salvarModeloDeTarefa,
+    excluirModelo: excluirModeloDeTarefa,
+    buscarEntidades,
+  };
+
   return (
     <PageContainer className="h-full flex flex-col">
       {/* A trilha pelo `Breadcrumb` compartilhado (07/10/2026) — era escrita à
@@ -157,55 +171,6 @@ export default async function KanbanBoardPage({
             : []),
           { label: pipeline.name },
         ]}
-      />
-
-      <PageHeader
-        title={pipeline.name}
-        subtitle={
-          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>
-              {sectorLabels[pipeline.sectorCode] ?? pipeline.sectorCode} ·{" "}
-              {pipeline.entityType === "COMPANY" ? "Empresas" : "Pessoas"}
-            </span>
-            {/* A lista criada pelo sistema (27/11/2026, funcionalidade-844): os
-                processos viram cartão aqui sozinhos. */}
-            {pipeline.systemKey && <SeloAutomatico />}
-          </span>
-        }
-        action={
-          canAddItem && (
-          <div className="flex items-center gap-2">
-            <EditPipelineStagesModal
-              initialStages={pipeline.stages.map((s) => ({ id: s.id, name: s.name, color: s.color ?? "#586577", type: s.isTerminal ? "DONE" : s.type === "DONE" ? "NOT_STARTED" : s.type }))}
-              action={atualizarEstagios.bind(null, id)}
-              podeExcluirColuna={canDelete}
-            />
-            {temEntidades && (
-              <DuplicatePipelineButton
-                action={duplicarPipeline.bind(null, id)}
-                entityType={pipeline.entityType === "COMPANY" ? "COMPANY" : "PERSON"}
-                buscar={buscarEntidades}
-                entityLabel={pipeline.entityType === "COMPANY" ? "Empresa" : "Pessoa"}
-                defaultName={`${pipeline.name} — cópia`}
-              />
-            )}
-            {/* Em modal no modelo do ClickUp (02/12/2026, funcionalidade-954); o
-                campo em linha das colunas segue para o cadastro rápido. */}
-            {novaTarefa && (
-              <BotaoNovaTarefa
-                contexto={novaTarefa}
-                acoes={{
-                  criar: criarTarefaPeloModal,
-                  escreverComCeci: escreverDescricaoComCeci,
-                  salvarModelo: salvarModeloDeTarefa,
-                  excluirModelo: excluirModeloDeTarefa,
-                  buscarEntidades,
-                }}
-              />
-            )}
-          </div>
-          )
-        }
       />
 
       <AbrirCartaoDoEndereco basePath={`/kanban/${id}`} segmento={abrir} />
@@ -229,6 +194,40 @@ export default async function KanbanBoardPage({
           concluirAction={concluirTarefa}
           reabrirAction={reabrirTarefa}
           deleteAction={canDelete ? excluirItem.bind(null, id) : undefined}
+          // O cabeçalho numa linha só, com a busca (04/12/2026, MEL-1048): sem o
+          // rótulo do espaço; o selo da lista automática vai ao lado do nome.
+          titulo={
+            <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+              {pipeline.name}
+              {pipeline.systemKey && <SeloAutomatico />}
+            </span>
+          }
+          acoes={
+            canAddItem ? (
+              <>
+                {/* "Editar estágios" e "Duplicar" num botão só (04/12/2026). */}
+                <ConfigurarQuadro
+                  estagios={{ initialStages: estagiosParaEditar, action: salvarEstagios, podeExcluirColuna: canDelete }}
+                  duplicar={
+                    temEntidades
+                      ? {
+                          action: duplicarPipeline.bind(null, id),
+                          entityType: pipeline.entityType === "COMPANY" ? "COMPANY" : "PERSON",
+                          buscar: buscarEntidades,
+                          entityLabel: pipeline.entityType === "COMPANY" ? "Empresa" : "Pessoa",
+                          defaultName: `${pipeline.name} — cópia`,
+                        }
+                      : null
+                  }
+                />
+                {/* Em modal no modelo do ClickUp (02/12/2026, funcionalidade-954); o
+                    campo em linha das colunas segue para o cadastro rápido. */}
+                {novaTarefa && <BotaoNovaTarefa size="sm" contexto={novaTarefa} acoes={acoesDaNovaTarefa} />}
+              </>
+            ) : undefined
+          }
+          novaTarefa={novaTarefa ? { contexto: novaTarefa, acoes: acoesDaNovaTarefa } : null}
+          novoEstagio={canAddItem ? { estagios: estagiosParaEditar, salvar: salvarEstagios } : null}
         />
       </div>
     </PageContainer>

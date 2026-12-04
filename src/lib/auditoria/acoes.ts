@@ -814,6 +814,10 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "meeting.create": c("agendou a reunião"),
   "meeting.update": e("editou a reunião"),
   "meeting.delete": x("cancelou a reunião"),
+  // O registro público da Agenda (04/12/2026, FUN-1039); o privado não entra.
+  "agenda.registro.create": c("registrou na agenda do setor"),
+  "agenda.registro.update": e("editou o registro da agenda do setor"),
+  "agenda.registro.delete": x("apagou o registro da agenda do setor"),
 
   // ── IA ─────────────────────────────────────────────────────────────────────
   "ai.companySummary": o("gerou com IA o resumo da empresa"),
@@ -1101,6 +1105,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   RobotTask: "tarefa do robô",
   SpedFiscalGeneration: "geração do arquivo SPED",
   Meeting: "reunião",
+  AgendaRegistro: "registro da agenda",
   ModeloDeObrigacao: "obrigação por regime",
   OAuthAccount: "conta das reuniões",
   OmieEmissao: "emissão de NFS-e",
@@ -1266,6 +1271,7 @@ const AREA_POR_PREFIXO: ReadonlyArray<readonly [string, ChaveDaAreaDaAuditoria]>
   ["chatwoot.sender.", "configuracoes"],
   ["handoff.", "conversas"],
   ["meeting.", "conversas"],
+  ["agenda.", "conversas"],
   ["ai.", "ia"],
   ["ia.", "ia"],
   ["tenant.agent.", "ia"],
