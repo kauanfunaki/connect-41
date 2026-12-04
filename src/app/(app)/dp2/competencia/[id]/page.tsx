@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Pencil, Plus } from "lucide-react";
 import { PassosDaCompetencia, type PassoDaCompetencia } from "@/components/dp2/PassosDaCompetencia";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { contarItens } from "@/components/shared/CascoDaTabela";
 import { Selo } from "@/components/ui/Selo";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
@@ -373,7 +374,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
   const s1210ARetificar = enviadosComOutraData(s1210DaCompetencia, pagamentoDaFolha);
   const avisoSemContrato = semContrato.length > 0 && (
     <Aviso tom="info">
-      {semContrato.length} colaborador(es) da empresa sem contrato no DP 2 ficam fora do cálculo:{" "}
+      {semContrato.length === 1 ? "1 colaborador da empresa sem contrato no DP 2 fica fora do cálculo:" : `${semContrato.length} colaboradores da empresa sem contrato no DP 2 ficam fora do cálculo:`}{" "}
       {semContrato.slice(0, 6).map((p, i) => (
         <span key={p.id}>
           {i > 0 && ", "}
@@ -483,7 +484,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
               </div>
               <div>
                 <dt className="text-fs-2 text-fg-muted">Com contrato no DP 2</dt>
-                <dd className="font-medium">{comContrato.length} colaborador(es)</dd>
+                <dd className="font-medium">{contarItens(comContrato.length, "colaborador", "colaboradores")}</dd>
               </div>
               <div>
                 <dt className="text-fs-2 text-fg-muted">Situação</dt>

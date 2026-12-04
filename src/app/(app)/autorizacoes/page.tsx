@@ -340,12 +340,12 @@ export default async function AutorizacoesPage({ searchParams }: { searchParams:
             </TabelaFiltravel>
           </>
         )}
-        <NotaDeFonte>
-          Uma linha por raiz de CNPJ: a autorização dada pela matriz vale para as filiais. O escritório valida no Portal de Serviços da Receita, aba
-          “Recebidas”, em até 30 dias do cadastro do cliente — depois disso ela cai. O setor é avisado faltando 10 e 3 dias e no último dia, e 60,
-          30 e 7 dias antes do fim da validade.
-          {semDocumento > 0 && ` ${plural(semDocumento, "empresa ativa sem CNPJ ou CPF válido ficou", "empresas ativas sem CNPJ ou CPF válido ficaram")} de fora.`}
-        </NotaDeFonte>
+        {/* O "como funciona" (raiz de CNPJ, 30 dias para validar, avisos) já está
+            no artigo "Autorizações de acesso", no "?" do topo; aqui fica só o
+            aviso de quem ficou de fora (04/12/2026, melhoria-979). */}
+        {semDocumento > 0 && (
+          <NotaDeFonte>{`${plural(semDocumento, "empresa ativa sem CNPJ ou CPF válido ficou", "empresas ativas sem CNPJ ou CPF válido ficaram")} de fora.`}</NotaDeFonte>
+        )}
       </CascoDaTabela>
     </PageContainer>
   );

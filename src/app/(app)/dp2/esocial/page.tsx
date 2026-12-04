@@ -430,7 +430,8 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
       )}
 
       <Secao
-        titulo={`${visiveis.length} evento(s)`}
+        titulo="Eventos"
+        contagem={visiveis.length}
         acao={
           <div className="flex flex-wrap gap-1">
             <Button href="/dp2/esocial" variant={filtro ? "ghost" : "secondary"} size="xs">

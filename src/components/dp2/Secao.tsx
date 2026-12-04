@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/Card";
 import { AjudaDoCampo } from "@/components/ui/CampoForm";
+import { Contador } from "@/components/ui/Contador";
 
 /**
  * Um bloco da tela do DP 2: título, o "?" com a explicação e o conteúdo.
@@ -14,6 +15,7 @@ import { AjudaDoCampo } from "@/components/ui/CampoForm";
  */
 export function Secao({
   titulo,
+  contagem,
   apoio,
   detalhe,
   acao,
@@ -21,6 +23,12 @@ export function Secao({
   className = "",
 }: {
   titulo: string;
+  /**
+   * Quantos itens a lista do bloco tem: o `Contador` ao lado do título, como em
+   * todo bloco dentro de cartão (04/12/2026, melhoria-975). O número não vai
+   * mais no texto do título ("3 colaborador(es) de …").
+   */
+  contagem?: number;
   /** Como funciona — no "?" ao lado do título, nunca em parágrafo. */
   apoio?: string;
   /** Dado ou estado curto, na linha do título, em cinza. */
@@ -34,6 +42,7 @@ export function Secao({
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <h2 className="text-fs-5 font-semibold text-fg">{titulo}</h2>
+          {contagem !== undefined && <Contador valor={contagem} teto={999} />}
           {apoio && <AjudaDoCampo texto={apoio} rotulo={titulo} />}
           {detalhe && <span className="text-fs-2 text-fg-muted">{detalhe}</span>}
         </div>

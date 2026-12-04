@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChartColumn, Download } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { contarItens } from "@/components/shared/CascoDaTabela";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
 import { MetricCard } from "@/components/ui/MetricCard";
@@ -286,7 +287,7 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
         </FormularioDeFiltro>
 
         <p className="text-fs-2 text-fg-muted mt-5 mb-2">
-          {filtros.join(" · ")} · {relatorio.pessoas} colaborador(es)
+          {filtros.join(" · ")} · {contarItens(relatorio.pessoas, "colaborador", "colaboradores")}
           {relatorio.linhas.length > LINHAS_NA_TELA ? ` · a tela mostra os ${LINHAS_NA_TELA} primeiros; a planilha traz todos` : ""}
         </p>
         {relatorio.linhas.length === 0 ? (

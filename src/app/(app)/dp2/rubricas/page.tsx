@@ -56,7 +56,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
         }
       />
         {/* O que é "do motor" e o que é livre foi para o artigo do DP 2 (17/11/2026, melhoria-707). */}
-        <Secao titulo={`${rubricas.length} rubricas`}>
+        <Secao titulo="Rubricas" contagem={rubricas.length}>
           <div className={TABELA}>
             <table className="w-full min-w-[720px]">
               <thead>

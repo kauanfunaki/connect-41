@@ -1314,9 +1314,21 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
           "Clique em “Ignorar documento”. Para voltar atrás, clique em “Pendente”.",
         ],
       },
+      {
+        // O "como funciona" que ficava num parágrafo embaixo da tela das guias
+        // (04/12/2026, melhoria-979).
+        titulo: "Registrar uma guia estadual ou municipal",
+        passos: [
+          "Gere a guia do ICMS ou do ISS no portal do estado ou da prefeitura. Cada UF e cada prefeitura tem o seu portal; não há uma API única, como a do Serpro para as federais.",
+          "Abra “Guias de ICMS e ISS”, com a empresa escolhida na faixa do topo, e clique em “Registrar guia”.",
+          "Envie o PDF. O Connect lê a linha digitável (a de arrecadação, de 48 dígitos, ou a de boleto, de 47), confere os dígitos e não deixa a mesma guia entrar duas vezes.",
+          "A guia vai para Arquivos › Guias da empresa e para “Guias do mês”, de onde segue para o cliente e onde o pagamento é marcado.",
+        ],
+      },
     ],
     dicas: [
       "Lançar, estornar e mudar o destino são só da coordenação do setor fiscal.",
+      "A GNRE tem web service, mas só para quem é credenciado no Portal GNRE: a emissão direta pelo Connect fica para quando o credenciamento existir.",
       "O acervo espelha o que já foi emitido: nada é emitido nesta tela. O CT-e não entra no acervo — são milhões por mês e vêm sem valor apurado, então não geram lançamento: use “Consultar CT-e” para a consulta ao vivo.",
       "Em “Consultar CT-e”, o período é pela data de rota, não pela competência — as duas não coincidem. O valor não vem na listagem, só dentro do XML de cada documento.",
       "Na entrada de XML, cada arquivo tem o seu resultado: nada é aceito ou recusado em bloco. NFS-e de município com layout próprio pode ser recusada, e o resultado diz qual campo faltou.",

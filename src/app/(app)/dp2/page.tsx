@@ -119,7 +119,7 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
           action={<Button href="/dp2/competencia">Ir para Competência do mês</Button>}
         />
       ) : (
-        <Secao titulo={`${ordenadas.length} competência(s)`}>
+        <Secao titulo="Competências" contagem={ordenadas.length}>
           <div className={TABELA}>
             <table className="w-full min-w-[720px]">
               <thead>

@@ -3,7 +3,6 @@ import { Receipt } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
-import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
@@ -88,7 +87,7 @@ export default async function GuiasEstaduaisEMunicipaisPage({ searchParams }: { 
           <EmptyState
             icon={<Receipt />}
             title="Nenhuma guia estadual ou municipal registrada"
-            description="Gere a guia do ICMS ou do ISS no portal do estado ou da prefeitura e registre aqui pelo PDF: ela vai para Arquivos › Guias e para Guias do mês, pronta para enviar ao cliente."
+            description="Registre pelo PDF a guia gerada no portal do estado ou da prefeitura."
           />
         ) : (
           <>
@@ -118,12 +117,8 @@ export default async function GuiasEstaduaisEMunicipaisPage({ searchParams }: { 
           </>
         )}
       </Card>
-      <NotaDeFonte>
-        O ICMS e o ISS não saem por uma API única, como as federais pelo Serpro: cada UF e cada prefeitura tem o seu portal. A guia gerada lá entra
-        aqui pelo PDF; o Connect lê a linha digitável (a de arrecadação, de 48 dígitos, e a de boleto, de 47), confere os dígitos e não deixa a mesma
-        guia entrar duas vezes. O pagamento se marca em Guias do mês. A GNRE tem web service, mas só para quem é credenciado no Portal GNRE: a emissão
-        direta pelo Connect fica para quando o credenciamento existir.
-      </NotaDeFonte>
+      {/* O "como funciona" (portal por UF, linha digitável, GNRE) foi para o
+          artigo de Documentos fiscais, no "?" do topo (04/12/2026, melhoria-979). */}
     </PageContainer>
   );
 }

@@ -61,7 +61,7 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
         {convencoes.length === 0 ? (
           <EmptyState icon={<ShieldCheck />} title="Nenhuma convenção cadastrada" description="Sem convenção, a empresa é calculada pela CLT." />
         ) : (
-          <Secao titulo={`${convencoes.length} convenção(ões)`}>
+          <Secao titulo="Convenções" contagem={convencoes.length}>
             <div className={TABELA}>
               <table className="w-full min-w-[640px]">
                 <thead>
