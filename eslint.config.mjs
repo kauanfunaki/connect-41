@@ -7,7 +7,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     // Os utilitários .cjs são CommonJS por definição; mantêm require no Node.
-    files: ["scripts/**/*.cjs"],
+    files: ["scripts/**/*.cjs", "e2e/**/*.cjs"],
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
   // Override default ignores of eslint-config-next.
@@ -15,6 +15,9 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     ".local/**",
+    // Relatórios do Lighthouse e do Playwright gerados na máquina (e2e/).
+    "e2e/resultados/**",
+    "e2e/.lighthouseci/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
