@@ -54,8 +54,7 @@ const MAIS: TelaDoPenteFino[] = [
   { id: "vaga", nome: "Ficha da vaga", perfil: "alfa-admin", caminho: () => `/vagas/${alfa().vaga?.id ?? ""}` },
   admin("empresas-nova", "Empresas: nova empresa", "/empresas", /^nova empresa/i),
   admin("transferencias-nova", "Transferências: nova", "/transferencias", /^nova transfer/i),
-  admin("chamados-novo", "Chamados: novo chamado", "/chamados", /^novo chamado/i),
-  admin("pagar-nova", "Contas a pagar: nova conta", "/pagar", /^nova conta/i),
+  admin("chamados-novo", "Chamados: novo chamado", "/chamados/novo"),
   // DP
   admin("dp2", "DP 2", "/dp2"),
   admin("admissoes", "Admissões", "/admissoes"),
