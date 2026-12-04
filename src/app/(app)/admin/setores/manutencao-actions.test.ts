@@ -49,8 +49,8 @@ describe("colocarEmManutencao", () => {
     expect(await colocarEmManutencao(TELA, { motivo: "  Saldo somando duas vezes  ", previsao: "" })).toBeUndefined();
     expect(m.db.tenantModuleMaintenance.upsert).toHaveBeenCalledWith({
       where: { tenantId_moduleCode: { tenantId: "escritorio-a", moduleCode: TELA } },
-      create: { tenantId: "escritorio-a", moduleCode: TELA, motivo: "Saldo somando duas vezes", previsao: null, porNome: "Kauan" },
-      update: { motivo: "Saldo somando duas vezes", previsao: null },
+      create: { tenantId: "escritorio-a", moduleCode: TELA, motivo: "Saldo somando duas vezes", previsao: null, porNome: "Kauan", modo: "bloqueio" },
+      update: { motivo: "Saldo somando duas vezes", previsao: null, modo: "bloqueio" },
     });
     expect(m.logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "module.maintenance.start", entityType: "TenantModule", entityId: TELA }));
     expect(m.revalidatePath).toHaveBeenCalledWith("/", "layout");
@@ -101,6 +101,54 @@ describe("colocarEmManutencao", () => {
     m.db.tenantModuleMaintenance.findMany.mockRejectedValue(new Error("Table 'tenant_module_maintenance' doesn't exist"));
     expect(await colocarEmManutencao(TELA, { motivo: "", previsao: "" })).toEqual({ error: expect.stringContaining("migration") });
     expect(m.logAudit).not.toHaveBeenCalled();
+  });
+});
+
+describe("modo Em teste (04/12/2026, FUN-1038)", () => {
+  it("grava o modo teste com o \"Em teste até\" no fim do dia em São Paulo", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-04T13:00:00Z") });
+    try {
+      expect(await colocarEmManutencao(TELA, { motivo: "Conciliação nova", previsao: "2026-12-15", modo: "teste" })).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+    const { create, update } = m.db.tenantModuleMaintenance.upsert.mock.calls[0][0];
+    expect(create.modo).toBe("teste");
+    expect(update.modo).toBe("teste");
+    expect(create.previsao.toISOString()).toBe("2026-12-16T02:59:00.000Z");
+    expect(m.logAudit).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ modo: "teste" }) }));
+  });
+
+  it("em teste, o dia de hoje vale; o de ontem é recusado", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-04T13:00:00Z") });
+    try {
+      expect(await colocarEmManutencao(TELA, { motivo: "", previsao: "2026-12-04", modo: "teste" })).toBeUndefined();
+      expect(await colocarEmManutencao(TELA, { motivo: "", previsao: "2026-12-03", modo: "teste" })).toEqual({ error: expect.stringContaining("já passou") });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(m.db.tenantModuleMaintenance.upsert).toHaveBeenCalledTimes(1);
+  });
+
+  it("modo desconhecido é bloqueio", async () => {
+    await colocarEmManutencao(TELA, { motivo: "", previsao: "", modo: "outro" as never });
+    expect(m.db.tenantModuleMaintenance.upsert.mock.calls[0][0].create.modo).toBe("bloqueio");
+  });
+
+  it("sem a coluna do modo (deploy antes da migration): a leitura trata tudo como bloqueio e o bloqueio grava sem o modo", async () => {
+    const semColuna = Object.assign(new Error("The column modo does not exist"), { code: "P2022" });
+    m.db.tenantModuleMaintenance.findMany.mockImplementation(async (args: { select: Record<string, boolean> }) => {
+      if (args.select.modo) throw semColuna;
+      return [{ id: "m1", moduleCode: TELA, motivo: null, previsao: null, porNome: "Kauan", createdAt: new Date() }];
+    });
+    m.db.tenantModuleMaintenance.upsert.mockImplementation(async (args: { create: Record<string, unknown> }) => {
+      if ("modo" in args.create) throw semColuna;
+    });
+    expect(await colocarEmManutencao(TELA, { motivo: "", previsao: "" })).toBeUndefined();
+    expect(m.db.tenantModuleMaintenance.upsert).toHaveBeenCalledTimes(2);
+    expect(m.logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "module.maintenance.update" }));
+    // Em teste, sem a coluna, não há como gravar: a janela diz que falta a migration.
+    expect(await colocarEmManutencao(TELA, { motivo: "", previsao: "", modo: "teste" })).toEqual({ error: expect.stringContaining("migration") });
   });
 });
 

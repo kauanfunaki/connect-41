@@ -6,7 +6,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { getAuthContext } from "@/lib/auth/context";
 import { getModuleDef, getModuleRoute } from "@/lib/module-catalog";
 import { lerTelasEmManutencao } from "@/lib/manutencao/leitura";
-import { passaPelaManutencao, quandoNoAviso } from "@/lib/manutencao/regras";
+import { modoQueVale, passaPelaManutencao, quandoNoAviso } from "@/lib/manutencao/regras";
 import { isFullWrite } from "@/lib/auth/papeis";
 import { AbrirTelaParaTestar } from "@/components/shell/TelasEmManutencao";
 
@@ -30,9 +30,11 @@ export default async function TelaEmManutencao({ searchParams }: { searchParams:
 
   const ctx = await getAuthContext();
   const { telas } = await lerTelasEmManutencao(ctx.tenantId);
-  const aviso = telas.find((t) => t.moduleCode === tela);
-  const endereco = getModuleRoute(tela) ?? `/setor/${def.sectorCode}/${tela}`;
   const agora = new Date();
+  // Só o bloqueio mostra o aviso: a tela em teste (04/12/2026, FUN-1038) abre
+  // para todos — se o proxy ainda trouxe para cá, é a lista de segundos atrás.
+  const aviso = telas.find((t) => t.moduleCode === tela && modoQueVale(t, agora) === "bloqueio");
+  const endereco = getModuleRoute(tela) ?? `/setor/${def.sectorCode}/${tela}`;
   // A tela fica bloqueada para todos; quem conserta abre só para si, daqui.
   const conserta = passaPelaManutencao(ctx);
   const podeLiberar = isFullWrite(ctx.role);
@@ -110,7 +112,7 @@ export default async function TelaEmManutencao({ searchParams }: { searchParams:
             <>
               <h1 className="font-display text-fs-6 font-semibold text-fg tracking-[-0.01em] max-w-[36rem]">{def.label} já saiu da manutenção</h1>
               <p className="text-label text-fg-secondary max-w-[30rem] mt-1.5 leading-relaxed">
-                A tela foi liberada agora há pouco. Se o aviso aparecer de novo ao abrir, espere alguns segundos e tente outra vez.
+                A tela foi liberada (ou passou para teste) agora há pouco. Se o aviso aparecer de novo ao abrir, espere alguns segundos e tente outra vez.
               </p>
               <div className="mt-6">
                 <Button href={endereco}>Abrir {def.label}</Button>

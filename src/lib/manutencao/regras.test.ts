@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MODULE_CATALOG, MODULE_ROUTES } from "@/lib/module-catalog";
-import { comManutencaoEmTeste, manutencoesEmTeste, passaPelaManutencao, quandoNoAviso, telaDoCaminho, telaParaConferir } from "./regras";
+import { comManutencaoEmTeste, diaDoTesteAte, lerModo, manutencoesEmTeste, modoQueVale, passaPelaManutencao, quandoNoAviso, telaDoCaminho, telaParaConferir } from "./regras";
 
 // O que se testa: de que tela é cada endereço (o proxy e o selo do menu leem
 // isso), quem passa pela manutenção e quando o proxy confere.
@@ -129,5 +129,34 @@ describe("o cookie do Abrir para testar", () => {
     const ids = Array.from({ length: 25 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
     const valor = ids.reduce<string | undefined>((v, id) => comManutencaoEmTeste(v, id), undefined);
     expect(manutencoesEmTeste(valor)).toEqual(ids.slice(-20));
+  });
+});
+
+describe("modo da manutenção (04/12/2026, FUN-1038)", () => {
+  const agora = new Date("2026-12-04T15:00:00Z"); // 12:00 em São Paulo
+
+  it("o que não é teste é bloqueio — inclusive sem a coluna (antes da migration)", () => {
+    expect(lerModo("teste")).toBe("teste");
+    expect(lerModo("bloqueio")).toBe("bloqueio");
+    expect(lerModo(undefined)).toBe("bloqueio");
+    expect(lerModo("Teste")).toBe("bloqueio");
+  });
+
+  it("bloqueio vale até liberar, mesmo com a previsão passada", () => {
+    expect(modoQueVale({ modo: "bloqueio", previsao: new Date("2026-12-01T12:00:00Z") }, agora)).toBe("bloqueio");
+    expect(modoQueVale({ modo: "bloqueio", previsao: null }, agora)).toBe("bloqueio");
+  });
+
+  it("teste vale até o \"Em teste até\"; sem data, até alguém liberar", () => {
+    expect(modoQueVale({ modo: "teste", previsao: null }, agora)).toBe("teste");
+    expect(modoQueVale({ modo: "teste", previsao: new Date("2026-12-05T02:59:00Z") }, agora)).toBe("teste");
+    expect(modoQueVale({ modo: "teste", previsao: new Date("2026-12-04T15:00:00Z") }, agora)).toBeNull();
+    expect(modoQueVale({ modo: "teste", previsao: new Date("2026-12-03T02:59:00Z") }, agora)).toBeNull();
+  });
+
+  it("o \"até\" no dia de São Paulo, com o ano só quando é outro", () => {
+    // 23:59 de 15/12 em São Paulo é 02:59 de 16/12 em UTC.
+    expect(diaDoTesteAte(new Date("2026-12-16T02:59:00Z"), agora)).toBe("15/12");
+    expect(diaDoTesteAte(new Date("2027-01-11T02:59:00Z"), agora)).toBe("10/01/2027");
   });
 });

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LayoutGrid, Pencil, Plus, Users } from "lucide-react";
+import { FlaskConical, LayoutGrid, Pencil, Plus, Users } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -44,7 +44,7 @@ import { Badge } from "@/components/ui/Badge";
 import { SecaoRecolhivel } from "@/components/admin/SecaoRecolhivel";
 import { ManutencaoDaTela } from "@/components/admin/ManutencaoDaTela";
 import { lerTelasEmManutencao, type TelaEmManutencao } from "@/lib/manutencao/leitura";
-import { quandoNoAviso } from "@/lib/manutencao/regras";
+import { diaDoTesteAte, modoQueVale, quandoNoAviso } from "@/lib/manutencao/regras";
 import { toSaoPauloDateTimeLocal } from "@/lib/agenda";
 import { colocarEmManutencao, tirarDaManutencao } from "./manutencao-actions";
 
@@ -163,17 +163,36 @@ export default async function SetoresPage({
 
   // Telas em manutenção (13/11/2026): no alto, todas as do escritório, para a
   // Tech achar sem procurar setor por setor; na linha do módulo, o selo e os
-  // botões. Só as ligadas — desligada, a tela já não abre para ninguém.
+  // botões. Só as ligadas — desligada, a tela já não abre para ninguém. As em
+  // teste (04/12/2026, FUN-1038) entram enquanto o teste vale: passado o "Em
+  // teste até", a tela volta ao normal sozinha.
   const agora = new Date();
-  const emManutencao = new Map(manutencao.telas.map((t) => [t.moduleCode, t]));
-  const manutencaoAgora = manutencao.telas.flatMap((t) => {
+  const valendo = manutencao.telas.filter((t) => modoQueVale(t, agora) !== null);
+  const emManutencao = new Map(valendo.map((t) => [t.moduleCode, t]));
+  const manutencaoAgora = valendo.flatMap((t) => {
     const modulo = modulos.find((m) => m.code === t.moduleCode && m.enabled);
     return modulo ? [{ modulo, aviso: t }] : [];
   });
   const gravada = (t: TelaEmManutencao | undefined) =>
-    t ? { motivo: t.motivo, previsao: t.previsao ? toSaoPauloDateTimeLocal(t.previsao) : "" } : null;
+    t ? { modo: t.modo, motivo: t.motivo, previsao: t.previsao ? toSaoPauloDateTimeLocal(t.previsao) : "" } : null;
   const resumoDaManutencao = (t: TelaEmManutencao) =>
-    `Desde ${quandoNoAviso(t.desde, agora)}, por ${t.porNome}${t.previsao ? ` · volta ${quandoNoAviso(t.previsao, agora)}` : ""}`;
+    t.modo === "teste"
+      ? `Em teste desde ${quandoNoAviso(t.desde, agora)}, por ${t.porNome}${t.previsao ? ` · até ${diaDoTesteAte(t.previsao, agora)}` : ""}`
+      : `Desde ${quandoNoAviso(t.desde, agora)}, por ${t.porNome}${t.previsao ? ` · volta ${quandoNoAviso(t.previsao, agora)}` : ""}`;
+  // O selo da tela: "Em manutenção" (atenção) ou "Em teste" (o roxo de teste,
+  // com o frasco do menu) e, com data, o "até 15/12" ao lado.
+  const seloDaManutencao = (t: TelaEmManutencao) =>
+    t.modo === "teste" ? (
+      <>
+        <Selo tom="teste" className="gap-1">
+          <FlaskConical aria-hidden className="size-3" />
+          Em teste
+        </Selo>
+        {t.previsao && <span className="text-fs-1 font-normal text-fg-muted">até {diaDoTesteAte(t.previsao, agora)}</span>}
+      </>
+    ) : (
+      <Selo tom="atencao">Em manutenção</Selo>
+    );
 
   return (
     <PageContainer>
@@ -197,8 +216,11 @@ export default async function SetoresPage({
             {manutencaoAgora.map(({ modulo, aviso }) => (
               <div key={modulo.code} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
                 <div className="min-w-0 flex-1 basis-64">
-                  <p className="text-fs-3 font-medium text-fg">
-                    {modulo.label} <span className="font-normal text-fg-muted">· {rotuloDo(modulo.sectorCode)}</span>
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-fs-3 font-medium text-fg">
+                    <span>
+                      {modulo.label} <span className="font-normal text-fg-muted">· {rotuloDo(modulo.sectorCode)}</span>
+                    </span>
+                    {aviso.modo === "teste" && seloDaManutencao(aviso)}
                   </p>
                   <p className="text-fs-1 text-fg-muted">{resumoDaManutencao(aviso)}</p>
                   {aviso.motivo && <p className="mt-0.5 text-fs-1 text-fg-secondary break-words">{aviso.motivo}</p>}
@@ -301,8 +323,8 @@ export default async function SetoresPage({
                         <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-fs-3 font-medium ${m.enabled ? "text-fg" : "text-fg-muted"}`}>
                           <span data-dica={m.description}>{m.label}</span>
                           {m.enabled && emManutencao.has(m.code) && (
-                            <span data-dica={resumoDaManutencao(emManutencao.get(m.code)!)}>
-                              <Selo tom="atencao">Em manutenção</Selo>
+                            <span data-dica={resumoDaManutencao(emManutencao.get(m.code)!)} className="inline-flex items-center gap-1.5">
+                              {seloDaManutencao(emManutencao.get(m.code)!)}
                             </span>
                           )}
                           {m.sectorCode !== escolhido?.code ? (
