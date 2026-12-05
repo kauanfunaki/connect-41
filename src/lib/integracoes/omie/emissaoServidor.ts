@@ -57,6 +57,16 @@ import {
   type StatusDaOS,
   type SugestoesDasOS,
 } from "./emissao";
+import {
+  contasCorrentesDaPagina,
+  formasDePagamentoDaPagina,
+  opcoesDaOS,
+  osTemItens,
+  ultimaOSDoTomador,
+  type ContaCorrente,
+  type FormaDePagamento,
+  type OpcoesDaUltimaOS,
+} from "./opcoesDaNfse";
 
 const MINUTO = 60_000;
 
@@ -137,6 +147,10 @@ export type ListasDoOmie = {
   /** A categoria da OS mais recente não cancelada — para o serviço sem categoria no cadastro. */
   categoriaSugerida: SugestoesDasOS["categoria"];
   empresasDaConta: EmpresaDaConta[];
+  /** Condições de pagamento (`ListarFormasPagVendas`); `null` quando a leitura falhou (MEL-999). */
+  formasDePagamento: FormaDePagamento[] | null;
+  /** Contas correntes ativas (`ListarContasCorrentes`); `null` quando a leitura falhou (MEL-999). */
+  contasCorrentes: ContaCorrente[] | null;
   /** A lista parou no teto de páginas — a busca não acha quem ficou de fora. */
   clientesCortados: boolean;
   servicosCortados: boolean;
@@ -155,6 +169,7 @@ const cacheDasListas = new Map<string, ListasDoOmie>();
 /** Só para teste: esquece as listas guardadas. */
 export function esquecerListas(): void {
   cacheDasListas.clear();
+  cacheDasOpcoes.clear();
 }
 
 /** Página de lista; a vazia (cadastro sem nada) volta `null` em vez de erro. */
@@ -218,6 +233,45 @@ async function lerListas(cred: CredencialOmie): Promise<ListasDoOmie> {
     // Sem sugestão.
   }
 
+  // As listas dos grupos de pagamento (MEL-999). Também são sugestão: se a
+  // leitura falhar, o campo aparece desabilitado com o motivo, e a nota sai
+  // com o padrão do Omie.
+  let formasDePagamento: FormaDePagamento[] | null = null;
+  try {
+    const formas: FormaDePagamento[] = [];
+    pagina = 1;
+    total = 1;
+    do {
+      // 50 é o máximo por página deste método, pela documentação.
+      const corpo = await paginaOuVazia(cred, "produtos/formaspagvendas", "ListarFormasPagVendas", { pagina, registros_por_pagina: 50 });
+      if (corpo === null) break;
+      const r = formasDePagamentoDaPagina(corpo);
+      formas.push(...r.formas);
+      total = r.totalDePaginas;
+      pagina++;
+    } while (pagina <= total && pagina <= MAX_PAGINAS);
+    formasDePagamento = formas;
+  } catch {
+    // Sem a lista: o campo diz que não deu para ler.
+  }
+  let contasCorrentes: ContaCorrente[] | null = null;
+  try {
+    const contas: ContaCorrente[] = [];
+    pagina = 1;
+    total = 1;
+    do {
+      const corpo = await paginaOuVazia(cred, "geral/contacorrente", "ListarContasCorrentes", { pagina, registros_por_pagina: 100 });
+      if (corpo === null) break;
+      const r = contasCorrentesDaPagina(corpo);
+      contas.push(...r.contas);
+      total = r.totalDePaginas;
+      pagina++;
+    } while (pagina <= total && pagina <= MAX_PAGINAS);
+    contasCorrentes = contas.sort((a, b) => a.descricao.localeCompare(b.descricao, "pt-BR"));
+  } catch {
+    // Idem.
+  }
+
   const porNome = (a: { nome?: string; descricao?: string }, b: { nome?: string; descricao?: string }) =>
     (a.nome ?? a.descricao ?? "").localeCompare(b.nome ?? b.descricao ?? "", "pt-BR");
   return {
@@ -226,6 +280,8 @@ async function lerListas(cred: CredencialOmie): Promise<ListasDoOmie> {
     servicos: servicos.map((s) => ({ ...s, naUltimaOS: sugestoes.porServico[s.codigo] ?? null })).sort(porNome),
     categoriaSugerida: sugestoes.categoria,
     empresasDaConta,
+    formasDePagamento,
+    contasCorrentes,
     clientesCortados,
     servicosCortados,
     lidasEm: new Date(),
@@ -258,6 +314,8 @@ export type ListasParaATela = {
   clientesBloqueados: number;
   servicos: ServicoDoOmie[];
   categoriaSugerida: SugestoesDasOS["categoria"];
+  formasDePagamento: FormaDePagamento[] | null;
+  contasCorrentes: ContaCorrente[] | null;
   clientesCortados: boolean;
   servicosCortados: boolean;
   lidasEm: Date;
@@ -272,7 +330,7 @@ export async function listasParaEmitir(
 ): Promise<{ ok: true; listas: ListasParaATela } | { ok: false; erro: string }> {
   const p = await preparar(tenantId, companyId, atualizar);
   if (!p.ok) return p;
-  const { clientes, clientesBloqueados, servicos, categoriaSugerida, clientesCortados, servicosCortados, lidasEm } = p.listas;
+  const { clientes, clientesBloqueados, servicos, categoriaSugerida, formasDePagamento, contasCorrentes, clientesCortados, servicosCortados, lidasEm } = p.listas;
   return {
     ok: true,
     listas: {
@@ -280,12 +338,58 @@ export async function listasParaEmitir(
       clientesBloqueados: clientesBloqueados.length,
       servicos,
       categoriaSugerida,
+      formasDePagamento,
+      contasCorrentes,
       clientesCortados,
       servicosCortados,
       lidasEm,
       conferencia: p.conferencia,
     },
   };
+}
+
+// ─── As opções da última OS do tomador (MEL-999) ────────────────────────────
+
+export type ResultadoDasOpcoes = { ok: true; ultimaOS: OpcoesDaUltimaOS | null } | { ok: false; erro: string };
+
+/** 10 min, como as listas: trocar de tomador e voltar não relê o Omie. */
+const cacheDasOpcoes = new Map<string, { em: number; ultimaOS: OpcoesDaUltimaOS | null }>();
+
+/**
+ * O que a última OS não cancelada do tomador sugere para a nota: retenções,
+ * pagamento, contrato, cidades e e-mail. Só leitura no Omie. Sem OS do
+ * tomador, volta `null` — e os grupos ficam no padrão do Omie.
+ */
+export async function opcoesDoTomador(tenantId: string, companyId: string, tomadorCodigo: string): Promise<ResultadoDasOpcoes> {
+  if (!/^\d{1,20}$/.test(tomadorCodigo)) return { ok: false, erro: "Escolha o tomador na lista do Omie." };
+  const c = await contaDaEmpresa(tenantId, companyId);
+  if (!c.ok) return c;
+  const chave = `${idDaConta(c.conta.cred)}:${tomadorCodigo}`;
+  const guardada = cacheDasOpcoes.get(chave);
+  if (guardada && Date.now() - guardada.em < VALIDADE_DAS_LISTAS_MS) return { ok: true, ultimaOS: guardada.ultimaOS };
+  try {
+    const corpo = await paginaOuVazia(c.conta.cred, "servicos/os", "ListarOS", {
+      pagina: 1,
+      registros_por_pagina: 20,
+      apenas_importado_api: "N",
+      ordem_decrescente: "S",
+      filtrar_por_cliente: Number(tomadorCodigo),
+    });
+    let os = corpo === null ? null : ultimaOSDoTomador(corpo, tomadorCodigo);
+    // A listagem sem o item da OS não traz as retenções: pergunta pela OS inteira.
+    if (os && !osTemItens(os)) {
+      const nCodOS = Number((os.Cabecalho as Record<string, unknown> | undefined)?.nCodOS);
+      if (Number.isFinite(nCodOS) && nCodOS > 0) {
+        const inteira = await chamarOmieNaFila(c.conta.cred, "servicos/os", "ConsultarOS", { nCodOS });
+        if (inteira && typeof inteira === "object") os = inteira as Record<string, unknown>;
+      }
+    }
+    const ultimaOS = os ? opcoesDaOS(os) : null;
+    cacheDasOpcoes.set(chave, { em: Date.now(), ultimaOS });
+    return { ok: true, ultimaOS };
+  } catch (err) {
+    return { ok: false, erro: `Não deu para ler a última OS do tomador no Omie: ${mensagemDe(err)}` };
+  }
 }
 
 // ─── Buscar tomador fora da lista ───────────────────────────────────────────
@@ -475,7 +579,12 @@ export async function emitirNfse(p: {
         conta.cred,
         "servicos/os",
         "IncluirOS",
-        parametrosDoIncluirOS({ emissaoId: id, pedido: p.pedido, hoje: dataDoOmie(agora) }),
+        parametrosDoIncluirOS({
+          emissaoId: id,
+          pedido: p.pedido,
+          hoje: dataDoOmie(agora),
+          parcelasDaCondicao: listas.formasDePagamento?.find((f) => f.codigo === p.pedido.opcoes?.condicaoPagamento)?.parcelas ?? null,
+        }),
         { escrita: true }
       )
     );
