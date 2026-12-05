@@ -6,6 +6,7 @@ import { atenderMensagem, tratarNaoTexto, type Conexao } from "@/lib/whatsapp/at
 import { atenderEntrada, atenderMidia } from "@/lib/atendimento/entrada";
 import { ehDaMeta, lerCobrancas } from "@/lib/whatsapp/custos";
 import { gravarCobrancas } from "@/lib/whatsapp/custos-dados";
+import { soDoNumero } from "@/lib/whatsapp/payload";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +81,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ int
     console.error("[whatsapp:webhook] corpo não é JSON", integrationId);
     return NextResponse.json({ ok: true });
   }
+
+  // Na Meta, só o que é do número desta conexão (BUG-1104): o app e o segredo
+  // podem ser os mesmos de outro escritório.
+  if (ehDaMeta(conexao.integrationCode)) payload = soDoNumero(payload, config.phoneNumberId);
 
   const evento = provedor.lerEvento(payload);
 
