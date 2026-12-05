@@ -24,10 +24,12 @@ import {
 import type { DocumentoDaConferencia, PreviaFinanceira, RejeitadoDoMotor } from "@/lib/sped/telasDoMotor";
 import { chaveSchema, doErro, idSchema, prepararEscrita, raizSchema, recusa, recusado, revalidarTelas, visiveis, type ResultadoDoMotor } from "@/lib/fiscal/motor/acoes";
 import { MODULO } from "@/lib/fiscal/motor/telas/comum";
+import { CAMINHO_DA_PREVIA, LOTE_MAXIMO_DA_DECISAO } from "@/lib/financeiro/previaDeFechamento";
 
 const DOCUMENTOS = "/sped-fiscal/motor/documentos";
 const CONTRIBUICOES = "/sped-fiscal/motor/contribuicoes";
-const CONFERENCIA = "/sped-fiscal/motor/conferencia";
+// A Conferência virou a Prévia de fechamento do BPO (05/12/2026, MIG-1084).
+const CONFERENCIA = CAMINHO_DA_PREVIA;
 const OPERACAO = "/sped-fiscal/motor/operacao";
 
 const competencia = z.string().regex(COMPETENCIA, "Competência inválida (AAAA-MM).");
@@ -359,6 +361,59 @@ export async function decidirDocumentoDaConferenciaNoMotor(entrada: unknown): Pr
   } catch (err) {
     return doErro(err);
   }
+}
+
+// A base da chave do lote fica curta: cada documento leva `<base>:<id>`, e a chave inteira vai até 100.
+const loteDeDocumentosSchema = z.object({
+  raiz: raizSchema,
+  decisao: z.enum(DECISOES_DO_DOCUMENTO),
+  itens: z.array(z.object({ id: idSchema, observacao: z.string().trim().max(300).default("") }))
+    .min(1, "Marque ao menos um documento.").max(LOTE_MAXIMO_DA_DECISAO, `Até ${LOTE_MAXIMO_DA_DECISAO} documentos por vez.`),
+  chave: chaveSchema.refine((c) => c.length <= 80, "Chave inválida."),
+});
+
+export type LoteDeDocumentosDecidido = { gravados: number[]; falhas: { id: number; mensagem: string }[] };
+
+/**
+ * A mesma decisão para vários documentos do relatório do Omie (Prévia de
+ * fechamento, 05/12/2026, MIG-1084, desenho B da Conferência do Omie). O motor
+ * não tem rota de lote: é a decisão de um documento, um por vez, com a porta
+ * conferida uma vez só e a chave `<base>:<id>` por documento — repetir o lote
+ * depois de uma falha de rede não grava nada em dobro. A observação de cada
+ * documento segue a que ele já tinha. Para no primeiro erro de rede ou do
+ * motor fora do ar (os seguintes falhariam igual); recusa de um documento
+ * (4xx) não para o resto.
+ */
+export async function decidirDocumentosDaConferenciaEmLoteNoMotor(entrada: unknown): Promise<ResultadoDoMotor<LoteDeDocumentosDecidido>> {
+  const e = loteDeDocumentosSchema.safeParse(entrada);
+  if (!e.success) return recusa(primeiraMensagem(e.error, "Decisão inválida."));
+  const { raiz, decisao, chave } = e.data;
+  // O mesmo documento duas vezes vale uma, com a primeira observação.
+  const itens = e.data.itens.filter((i, n, todos) => todos.findIndex((x) => x.id === i.id) === n);
+  const p = await prepararEscrita(raiz, MODULO.conferencia, "agir");
+  if (recusado(p)) return p;
+  const gravados: number[] = [];
+  const falhas: { id: number; mensagem: string }[] = [];
+  let interrompido: Extract<ResultadoDoMotor, { ok: false }> | null = null;
+  for (const { id, observacao } of itens) {
+    try {
+      const item = await p.motor.cliente.decidirDocumentoDaConferencia(raiz, id, { decisao, observacao }, { ator: p.ator, chave: `${chave}:${id}` });
+      gravados.push(id);
+      await logAudit({ tenantId: p.ctx.tenantId, userId: p.ctx.userId, action: "fiscal.sped.conferencia.decidida",
+        entityType: "SpedConferenciaDocumento", entityId: String(id), metadata: { nome: `${item.numero || `#${id}`} · ${item.fornecedor}`, raiz, decisao, observacao, chaveDaNota: null, emLote: true } });
+    } catch (err) {
+      const r = doErro(err);
+      falhas.push({ id, mensagem: r.mensagem });
+      if (!r.renovarChave) { interrompido = r; break; }
+    }
+  }
+  if (gravados.length) revalidarTelas(CONFERENCIA);
+  const dados = { gravados, falhas };
+  const feito = decisao ? "decidido(s)" : "com a decisão desfeita";
+  if (!falhas.length) return { ok: true, mensagem: `${gravados.length} documento(s) ${feito}.`, dados };
+  const faltaram = itens.length - gravados.length - falhas.length;
+  const resumo = `${gravados.length} de ${itens.length} documento(s) ${feito}. ${falhas.map((f) => `#${f.id}: ${f.mensagem}`).join(" ")}${faltaram > 0 ? ` ${faltaram} não foram tentados; aplique de novo para continuar.` : ""}`;
+  return { ok: false, mensagem: resumo, detalhe: dados, renovarChave: interrompido ? false : true };
 }
 
 

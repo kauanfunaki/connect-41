@@ -1376,6 +1376,40 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     ],
   },
 
+  // ─── Prévia de fechamento (05/12/2026, MIG-1084) ───────────────────────────
+  {
+    chave: "bpo_previa_fechamento",
+    titulo: "Prévia de fechamento",
+    caminhos: ["/previa-de-fechamento"],
+    resumo:
+      "Quanto o mês deve de PIS e COFINS — o débito do faturamento menos o crédito das entradas — e quanto de contrato ou RPA é preciso emitir para zerar o saldo. Os números vêm do motor do SPED, pela raiz do CNPJ da empresa (a matriz e as filiais juntas). Era a “Conferência fiscal”, no Fiscal.",
+    secoes: [
+      {
+        titulo: "Ler a prévia do mês",
+        passos: [
+          "Na barra lateral, no menu do BPO, clique em “Prévia de fechamento”, o primeiro item.",
+          "Em “Trabalhando em”, no topo, escolha a empresa, e o mês no filtro. Sem mês escolhido, vale o mais recente que o motor tem.",
+          "A faixa do alto mostra débito, crédito, valor a pagar e o contrato a emitir para zerar, em todas as abas. O contrato é o valor a pagar dividido pela alíquota reduzida: não é o valor do crédito.",
+          "Com “Prévia parcial”, ainda falta levantar alguma base: o saldo é um piso e pode mudar para os dois lados. Use “Apurar CT-e” e “Apurar combustível” no próprio aviso.",
+        ],
+      },
+      {
+        titulo: "Conferir o relatório do Omie",
+        passos: [
+          "Abra a aba “Conferência do Omie” e envie o relatório de notas faltantes (CSV) em “Enviar o relatório do Omie”.",
+          "A lista abre só com o que está sem decisão. Para ver tudo, troque a decisão no filtro para “Todas”.",
+          "Em cada linha, escolha a decisão: aceito, corrigido ou falta mesmo. “Corrigido” abre a janela para apontar a nota certa pela chave, se não for a do casamento automático.",
+          "Para decidir várias de uma vez, marque as linhas, escolha a decisão na barra de baixo e clique em “Aplicar”.",
+        ],
+      },
+    ],
+    dicas: [
+      "A decisão fica no nome de quem está logado, e a coluna “Por” mostra quem decidiu e quando.",
+      "Os pagamentos da planilha do BPO sem nota estão na aba “Pagamentos sem nota”, com o envio da planilha.",
+      "Sem o token de escrita na integração do SPED, a tela só consulta: os botões aparecem desabilitados com o motivo.",
+    ],
+  },
+
   // ─── Estoque do Omie (03/12/2026, FUN-1001) ───────────────────────────────
   {
     chave: "bpo_estoque_omie",
@@ -1478,7 +1512,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Ao importar PDFs de apoio, escolha o tipo antes: o motor grava cada arquivo com ele, e arquivo já gravado com outro tipo é recusado. Ler por OCR é mais lento e só funciona onde o motor tem OCR.",
       "Os comprovantes em PDF das faturas do BPO ligam à fatura pelo número da nota no nome do arquivo; o conteúdo não é lido. Marcar “Substituir as faturas…” apaga as faturas da mesma planilha e grava as novas.",
       "“Apurar CT-e” lê cada SPED gerado inteiro, alguns segundos por arquivo; “Apurar combustível” lê os XML das NF-e de entrada, segundos por filial.",
-      "Na “Conferência fiscal”, a correção de regime de um prestador vale só para este cliente e vence o cadastro global, que continua no painel do motor. “Desfazer correção” volta ao cadastro ou ao palpite pelo nome.",
+      "Na “Prévia de fechamento”, do BPO, a correção de regime de um prestador vale só para este cliente e vence o cadastro global, que continua no painel do motor. “Desfazer correção” volta ao cadastro ou ao palpite pelo nome.",
       "Ao “Simular uma linha”, o valor digitado entra na prévia como simulado. Apagar a simulação volta a linha a “não levantado”, que não é zero.",
       "Em “Empresas no motor”, os estabelecimentos se ligam às empresas do escritório pelo CNPJ. Editar o cadastro vai para os registros 0000, 0005 e 0100 dos próximos SPEDs e deixa os já gerados defasados; CNPJ, UF e situação só mudam no painel do motor.",
       "Para tentar de novo os CT-e com erro de extração, peça a execução “erros” em “Executar”. A lista de NFS-e está no acervo; em “Documentos e importações” aparece só o que chegou sem XML.",

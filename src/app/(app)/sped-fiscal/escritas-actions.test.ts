@@ -62,10 +62,11 @@ describe("portão comum: perfil, raiz e token de escrita", () => {
     ["decidir pagamento", () => acoes.decidirPagamentoNoMotor({ raiz: R, caminho: "a.pdf", pagina: 1, ordem: 1, decisao: "aceito", motivo: "" }), "fiscal_contribuicoes"],
     ["corrigir pagamento", () => acoes.corrigirPagamentoNoMotor({ raiz: R, caminho: "a.pdf", pagina: 1, ordem: 1, valor: "1.00" }), "fiscal_contribuicoes"],
     ["contrato", () => acoes.informarContratoNoMotor({ raiz: R, fornecedor: "X" }), "fiscal_contribuicoes"],
-    ["CT-e", () => acoes.apurarCteNoMotor({ raiz: R, id: 103, tela: "conferencia" }), "fiscal_conferencia"],
-    ["simulação", () => acoes.gravarSimulacaoNoMotor({ raiz: R, competencia: "2032-03", linha: "rpas", valor: "1.00" }), "fiscal_conferencia"],
-    ["combustível", () => acoes.apurarCombustivelNoMotor({ raiz: R, estabelecimentoId: 1, competencia: "2032-03" }), "fiscal_conferencia"],
-    ["documento do Omie", () => acoes.decidirDocumentoDaConferenciaNoMotor({ raiz: R, id: 130, decisao: "aceito" }), "fiscal_conferencia"],
+    ["CT-e", () => acoes.apurarCteNoMotor({ raiz: R, id: 103, tela: "conferencia" }), "bpo_previa_fechamento"],
+    ["simulação", () => acoes.gravarSimulacaoNoMotor({ raiz: R, competencia: "2032-03", linha: "rpas", valor: "1.00" }), "bpo_previa_fechamento"],
+    ["combustível", () => acoes.apurarCombustivelNoMotor({ raiz: R, estabelecimentoId: 1, competencia: "2032-03" }), "bpo_previa_fechamento"],
+    ["documento do Omie", () => acoes.decidirDocumentoDaConferenciaNoMotor({ raiz: R, id: 130, decisao: "aceito" }), "bpo_previa_fechamento"],
+    ["documentos do Omie em lote", () => acoes.decidirDocumentosDaConferenciaEmLoteNoMotor({ raiz: R, decisao: "aceito", itens: [{ id: 130 }], chave: CHAVE }), "bpo_previa_fechamento"],
   ];
   it.each(chamadas)("%s: sem agir no módulo da tela, nem chama o motor", async (_n, chamar, modulo) => {
     m.pode.mockResolvedValue(false);
@@ -183,7 +184,7 @@ describe("PIS e COFINS › Fechamento", () => {
     expect(r).toMatchObject({ ok: true, dados: { qtd_cte: 3, valor_total: "10416.67" } });
     expect(enviado(1).url).toBe("https://motor/api/connect/v1/arquivos/103/apurar-cte?cnpj_raiz=17122471");
     expect(m.pode).toHaveBeenCalledWith(m.ctx, "fiscal_contribuicoes", "agir");
-    expect(m.revalidar.mock.calls.map((c) => c[0])).toEqual(["/sped-fiscal/motor/contribuicoes", "/sped-fiscal/motor/conferencia"]);
+    expect(m.revalidar.mock.calls.map((c) => c[0])).toEqual(["/sped-fiscal/motor/contribuicoes", "/previa-de-fechamento"]);
     expect(m.audit).toHaveBeenCalledWith(expect.objectContaining({ action: "fiscal.sped.cte.apurado", entityId: "103" }));
   });
   it("apurar CT-e de arquivo de outro estabelecimento ou de Contribuições: recusa sem apurar", async () => {
@@ -211,7 +212,7 @@ describe("Conferência", () => {
     expect(JSON.parse(enviado().init.body as string)).toEqual({ competencia: "2032-03", linha: "rpas", valor: "1234.56", observacao: "RPA de março" });
     expect(enviado().init.method).toBe("PUT");
     expect(m.audit).toHaveBeenCalledWith(expect.objectContaining({ action: "fiscal.sped.simulacao.gravada" }));
-    expect(m.revalidar.mock.calls.map((c) => c[0])).toEqual(["/sped-fiscal/motor/conferencia"]);
+    expect(m.revalidar.mock.calls.map((c) => c[0])).toEqual(["/previa-de-fechamento"]);
   });
   it("simulação com valor null apaga a linha (não é zero)", async () => {
     responder("simulacao");
@@ -242,6 +243,43 @@ describe("Conferência", () => {
   });
 });
 
+// A decisão em lote da Conferência do Omie (05/12/2026, MIG-1084): o motor não
+// tem rota de lote — um documento por vez, chave `<base>:<id>` em cada um.
+describe("Conferência do Omie › decisão em lote", () => {
+  const decidido = (id: number, decisao: string) => {
+    const corpo = { ...(fixture("conferencia_documento_decidir").resposta.corpo as Record<string, unknown>), id, decisao, numero: String(id) };
+    return { status: 200, corpo };
+  };
+  it("decide cada documento com a sua chave, mantém a observação, audita cada um e relê a prévia uma vez", async () => {
+    responder(decidido(130, "pendente"), decidido(131, "pendente"));
+    const r = await acoes.decidirDocumentosDaConferenciaEmLoteNoMotor({ raiz: R, decisao: "pendente", itens: [{ id: 130, observacao: "ligar para o fornecedor" }, { id: 131 }, { id: 130 }], chave: CHAVE });
+    expect(r).toMatchObject({ ok: true, dados: { gravados: [130, 131], falhas: [] } });
+    expect(m.fetch).toHaveBeenCalledTimes(2);
+    expect(enviado(0).url).toBe("https://motor/api/connect/v1/conferencia/documentos/130/decidir?cnpj_raiz=17122471");
+    expect(JSON.parse(enviado(0).init.body as string)).toEqual({ decisao: "pendente", observacao: "ligar para o fornecedor" });
+    expect(new Headers(enviado(0).init.headers).get("Idempotency-Key")).toBe(`${CHAVE}:130`);
+    expect(new Headers(enviado(1).init.headers).get("Idempotency-Key")).toBe(`${CHAVE}:131`);
+    expect(m.audit).toHaveBeenCalledTimes(2);
+    expect(m.audit).toHaveBeenCalledWith(expect.objectContaining({ action: "fiscal.sped.conferencia.decidida", entityId: "131", userId: "u1" }));
+    expect(m.revalidar.mock.calls.map((c) => c[0])).toEqual(["/previa-de-fechamento"]);
+  });
+  it("recusa de um documento não para os outros; a mensagem diz qual falhou", async () => {
+    responder({ status: 404, corpo: { erro: "Documento não encontrado.", codigo: "nao_encontrado" } }, decidido(131, "aceito"));
+    const r = await acoes.decidirDocumentosDaConferenciaEmLoteNoMotor({ raiz: R, decisao: "aceito", itens: [{ id: 130 }, { id: 131 }], chave: CHAVE });
+    expect(r.ok).toBe(false);
+    expect(r).toMatchObject({ detalhe: { gravados: [131], falhas: [{ id: 130 }] }, renovarChave: true });
+    expect(r.mensagem).toMatch(/^1 de 2 documento\(s\) decidido\(s\)\. #130:/);
+    expect(m.revalidar).toHaveBeenCalledTimes(1);
+  });
+  it("lote vazio, acima do teto ou com chave longa demais é recusado sem chamar o motor", async () => {
+    expect((await acoes.decidirDocumentosDaConferenciaEmLoteNoMotor({ raiz: R, decisao: "aceito", itens: [], chave: CHAVE })).ok).toBe(false);
+    expect((await acoes.decidirDocumentosDaConferenciaEmLoteNoMotor({ raiz: R, decisao: "aceito", itens: Array.from({ length: 51 }, (_, i) => ({ id: i + 1 })), chave: CHAVE })).ok).toBe(false);
+    expect((await acoes.decidirDocumentosDaConferenciaEmLoteNoMotor({ raiz: R, decisao: "aceito", itens: [{ id: 1 }], chave: "c41:" + "a".repeat(90) })).ok).toBe(false);
+    expect((await acoes.decidirDocumentosDaConferenciaEmLoteNoMotor({ raiz: R, decisao: "recusado", itens: [{ id: 1 }], chave: CHAVE })).ok).toBe(false);
+    expect(m.fetch).not.toHaveBeenCalled();
+  });
+});
+
 describe("Conferência › prestadores: regime MEI/normal (§14.1)", () => {
   const CNPJ = "11222333000181";
   it("corrige neste cliente: PUT com a competência da tela, sem campo de autor; audita e relê a Conferência", async () => {
@@ -252,9 +290,9 @@ describe("Conferência › prestadores: regime MEI/normal (§14.1)", () => {
     const { url, init } = enviado();
     expect([init.method, url]).toEqual(["PUT", "https://motor/api/connect/v1/conferencia/prestadores/regime?cnpj_raiz=17122471"]);
     expect(JSON.parse(init.body as string)).toEqual({ cnpj: CNPJ, regime: "mei", competencia: "2032-03" });
-    expect(m.pode).toHaveBeenCalledWith(m.ctx, "fiscal_conferencia", "agir");
+    expect(m.pode).toHaveBeenCalledWith(m.ctx, "bpo_previa_fechamento", "agir");
     expect(m.audit).toHaveBeenCalledWith(expect.objectContaining({ action: "fiscal.sped.regime.definido", entityType: "SpedPrestador", entityId: CNPJ }));
-    expect(m.revalidar.mock.calls.map((c) => c[0])).toEqual(["/sped-fiscal/motor/conferencia"]);
+    expect(m.revalidar.mock.calls.map((c) => c[0])).toEqual(["/previa-de-fechamento"]);
   });
   it("`null` apaga a correção: volta ao cadastro ou ao nome, e a frase diz qual", async () => {
     responder("regime_apagar");
