@@ -40,6 +40,7 @@ import { LancarPorRubrica } from "@/components/dp2/LancarPorRubrica";
 import { PAPEIS_LANCAVEIS, ehPapel, unidadeDoLancamento } from "@/lib/dp2/rubricas";
 import { compararValores, type CampoComparado } from "@/lib/dp2/comparativo";
 import { diasDoMes } from "@/lib/dp2/calendario";
+import { pedidoDoValeTransporte, type ItemParaOPedido } from "@/lib/dp2/valeTransporte";
 import { INSTRUMENTOS } from "@/lib/dp2/diferencasRetroativas";
 import { CampoMes } from "@/components/ui/CampoMes";
 import { brl, nomeDaCompetencia, NOME_DA_SITUACAO, NOME_DO_TIPO_DE_COMPETENCIA, TOM_DA_SITUACAO } from "@/lib/dp2/tela";
@@ -277,7 +278,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
           }))
         )
       : null;
-  // Pedido do vale-transporte (funcionalidade-753): custo diário × dias úteis do mês, e o desconto que a folha fez.
+  // Pedido do vale-transporte (funcionalidade-753): custo diário × os dias úteis do desconto na folha
+  // (bug-1053: férias e afastamento tiram dias do pedido como tiram do desconto), e o desconto que a folha fez.
   // Com os feriados estaduais e municipais da empresa (funcionalidade-863).
   const feriadosDoMes = mensal ? await feriadosLocaisDoMes(ctx.tenantId, comp.companyId, comp.ano, comp.mes) : [];
   const diasUteisDoMes = diasDoMes(comp.ano, comp.mes, feriadosDoMes.map((f) => f.data), {
@@ -289,10 +291,9 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
         .filter((p) => p.dp2Vinculo?.valeTransporte)
         .map((p) => {
           const custoDiario = p.dp2Vinculo?.vtCustoDiario != null ? Number(p.dp2Vinculo.vtCustoDiario) : null;
-          const compra = custoDiario !== null ? Math.round(custoDiario * diasUteisDoMes * 100) / 100 : null;
           const calc = calculos.find((c) => c.personId === p.id);
-          const desconto = calc ? ((calc.itens as unknown as { papel: string | null; valor: number }[]) ?? []).filter((i) => i.papel === "VALE_TRANSPORTE").reduce((x, i) => x + i.valor, 0) : null;
-          return { personId: p.id, nome: p.name, custoDiario, compra, desconto };
+          const itens = calc ? ((calc.itens as unknown as ItemParaOPedido[] | null) ?? []) : null;
+          return { personId: p.id, nome: p.name, custoDiario, ...pedidoDoValeTransporte({ custoDiario, diasUteisDoMes, itens }) };
         })
         .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
     : [];
@@ -1628,13 +1629,14 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
         )}
 
         {etapa === "conferir" && pedidoDeVt.length > 0 && (
-          <Secao titulo="Vale-transporte do mês" apoio={`O pedido: custo diário × ${diasUteisDoMes} dias úteis. O desconto é o que a folha fez (6% do salário, limitado ao custo); a diferença é o custo da empresa.`}>
+          <Secao titulo="Vale-transporte do mês" apoio={`O pedido: custo diário × os dias úteis do desconto na folha (${diasUteisDoMes} no mês cheio; férias e afastamento tiram dias). O desconto é o que a folha fez (6% do salário, limitado ao custo); a diferença é o custo da empresa.`}>
             <div className={TABELA}>
               <table className="w-full min-w-[640px]">
                 <thead>
                   <tr>
                     <th className={TH}>Colaborador</th>
                     <th className={TH_NUM}>Custo diário</th>
+                    <th className={TH_NUM}>Dias úteis</th>
                     <th className={TH_NUM}>Pedido do mês</th>
                     <th className={TH_NUM}>Desconto na folha</th>
                     <th className={TH_NUM}>Custo da empresa</th>
@@ -1645,17 +1647,19 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                     <tr key={l.personId} className={TR}>
                       <td className={TD}>{l.nome}</td>
                       <td className={TD_NUM}>{l.custoDiario !== null ? brl(l.custoDiario) : <span className="text-fg-muted">sem custo no contrato</span>}</td>
+                      <td className={TD_NUM}>{l.dias}</td>
                       <td className={TD_NUM}>{l.compra !== null ? brl(l.compra) : "—"}</td>
                       <td className={TD_NUM}>{l.desconto !== null ? brl(l.desconto) : "—"}</td>
-                      <td className={TD_NUM}>{l.compra !== null && l.desconto !== null ? brl(Math.max(0, Math.round((l.compra - l.desconto) * 100) / 100)) : "—"}</td>
+                      <td className={TD_NUM}>{l.custoDaEmpresa !== null ? brl(l.custoDaEmpresa) : "—"}</td>
                     </tr>
                   ))}
                   <tr className={`${TR} font-semibold`}>
                     <td className={TD}>Total</td>
                     <td className={TD_NUM} />
+                    <td className={TD_NUM} />
                     <td className={TD_NUM}>{brl(pedidoDeVt.reduce((x, l) => x + (l.compra ?? 0), 0))}</td>
                     <td className={TD_NUM}>{brl(pedidoDeVt.reduce((x, l) => x + (l.desconto ?? 0), 0))}</td>
-                    <td className={TD_NUM}>{brl(pedidoDeVt.reduce((x, l) => x + (l.compra !== null && l.desconto !== null ? Math.max(0, l.compra - l.desconto) : 0), 0))}</td>
+                    <td className={TD_NUM}>{brl(pedidoDeVt.reduce((x, l) => x + (l.custoDaEmpresa ?? 0), 0))}</td>
                   </tr>
                 </tbody>
               </table>

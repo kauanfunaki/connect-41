@@ -126,6 +126,11 @@ export type ItemDoHolerite = {
   mediaRescisao: boolean;
   /** O contrato do consignado (funcionalidade-750): o grupo descFolha do S-1200 (tpDesc 1). */
   descFolha?: { instFinanc: string; nrDoc: string };
+  /**
+   * Vale-transporte (bug-1053): os dias úteis do desconto, os mesmos que o
+   * pedido do mês usa no quadro de Conferir (src/lib/dp2/valeTransporte.ts).
+   */
+  diasUteis?: number;
 };
 
 export type Encargos = {
@@ -607,7 +612,7 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
   // ── Vale-transporte ──
   if (v.valeTransporte && salario > 0) {
     const vt = descontoDoValeTransporte(salario, v.vtCustoDiario ?? null, e.diasUteis, diasDeSalario);
-    if (vt.valor > 0) itens.push(itemDaRubrica(R("VALE_TRANSPORTE"), vt.valor, vt.limitado ? `${vt.diasUteis} dias` : pct(VALE_TRANSPORTE_PCT), vt.memoria));
+    if (vt.valor > 0) itens.push({ ...itemDaRubrica(R("VALE_TRANSPORTE"), vt.valor, vt.limitado ? `${vt.diasUteis} dias` : pct(VALE_TRANSPORTE_PCT), vt.memoria), diasUteis: vt.diasUteis });
   }
 
   // ── Contribuição sindical (funcionalidade-774) ──
