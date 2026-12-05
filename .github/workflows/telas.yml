@@ -137,6 +137,11 @@ jobs:
       - name: Log do servidor
         if: ${{ failure() }}
         run: tail -100 "$RUNNER_TEMP/servidor.log"
+      - name: Log do servidor no artefato (pente fino)
+        # No pente fino o job não falha por tela que cai no "Não deu para abrir":
+        # o log inteiro vai para o artefato, para achar a exceção de cada tela.
+        if: ${{ !cancelled() && inputs.pente_fino }}
+        run: mkdir -p e2e/resultados && cp "$RUNNER_TEMP/servidor.log" e2e/resultados/servidor.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
