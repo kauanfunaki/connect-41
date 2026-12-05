@@ -111,6 +111,9 @@ export type FeriasNoMes = {
   liquidoPago: number;
   /** "dd/mm a dd/mm", o gozo inteiro. */
   periodo: string;
+  /** O trecho do gozo dentro do mês ("AAAA-MM-DD"), para os dias úteis do vale-transporte (MEL-1106). */
+  de?: string;
+  ate?: string;
 };
 
 const ddmm = (d: Date) => `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -155,5 +158,7 @@ export function feriasNoMes(f: FeriasGravadasParaOMes, ano: number, mes: number)
     irrfRetido,
     liquidoPago: r2(ferias + terco + abono + tercoAbono - inssRetido - irrfRetido),
     periodo: `${ddmm(inicio)} a ${ddmm(fim)}`,
+    de: de.toISOString().slice(0, 10),
+    ate: ate.toISOString().slice(0, 10),
   };
 }

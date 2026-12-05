@@ -30,6 +30,7 @@ import { FERIADOS_DO_BRASIL } from "./feriadosDoBrasil";
 import { aulasNoMes, decimoDasResilicoes, verbasGravadas } from "./professor";
 import { calcularMesDaCategoria } from "./semVinculo";
 import { entraNoDecimoAnual } from "./categorias";
+import { diasUteisDoValeTransporte, periodoDaSuspensao } from "./valeTransporte";
 import { mediaDeVariaveis, type MesDaMedia, type TipoDeMedia } from "./medias";
 import { ehPapel, rubricasQueFaltam, type LancamentoDaRubrica, type PapelDaRubrica, type RubricaDoMotor, type TipoDaRubrica } from "./rubricas";
 import { competenciaDe, lerDadosDaTabela, tabelasDaCompetencia, TIPOS_DE_TABELA, type TipoDeTabela, type VersaoDaTabela } from "./tabelas";
@@ -709,6 +710,24 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
       nomesRescindidos.push(p.name);
       continue;
     }
+    // Os dias úteis do vale-transporte contados no calendário (MEL-1106): os do contrato no mês,
+    // fora de férias, afastamento (qualquer motivo) e suspensão.
+    const diasUteisDoVt =
+      comp.tipo === "MENSAL"
+        ? diasUteisDoValeTransporte({
+            ano: comp.ano,
+            mes: comp.mes,
+            feriadosLocais: feriadosLocais.map((f) => f.data),
+            calendario: { sabadoDescanso: cfg.parametros.sabadoDescanso, descansoDaJornada: cfg.parametros.descansoDaJornada },
+            admissao: p.admissionDate ? p.admissionDate.toISOString().slice(0, 10) : null,
+            desligamento: p.dismissalDate ? p.dismissalDate.toISOString().slice(0, 10) : null,
+            semTrabalho: [
+              ...(feriasDe.get(p.id) ?? []).flatMap((f) => (f.de && f.ate ? [{ de: f.de, ate: f.ate }] : [])),
+              ...(afastamentosDe.get(p.id) ?? []).map((a) => ({ de: a.inicio, ate: a.fim })),
+              ...suspensoes.filter((s) => s.personId === p.id).map((s) => periodoDaSuspensao(s.data.toISOString().slice(0, 10), s.dias)),
+            ],
+          })
+        : undefined;
     // O salário vigente no mês, pelo histórico salarial (funcionalidade-760).
     const vinculo = {
       ...vinculoDoMotor(p.dp2Vinculo),
@@ -747,6 +766,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
         feriadosLocais: feriadosLocais.length ? rotuloDosFeriados(feriadosLocais) : undefined,
         ferias: feriasDe.get(p.id),
         diasDeSuspensao: suspensaoDe(p.id),
+        diasUteisDoVt,
         afastamentos: afastamentosDe.get(p.id),
         consignados: consignadosDe.get(p.id),
         outrasBasesInss: outrasDe(p.id),
