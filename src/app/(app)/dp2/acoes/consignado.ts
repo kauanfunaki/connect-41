@@ -144,7 +144,7 @@ export async function importarConsignadosAction(_: EstadoDaImportacaoDoConsignad
       iguais && contagem(iguais, "já igual", "já iguais"),
       semPar && contagem(semPar, "sem colaborador", "sem colaborador"),
       problemas && contagem(problemas, "com problema", "com problema"),
-      previa.ausentes.length && contagem(previa.ausentes.length, "cadastrado que não veio", "cadastrados que não vieram"),
+      previa.ausentes.length && contagem(previa.ausentes.length, "não veio no arquivo", "não vieram no arquivo"),
     ]
       .filter(Boolean)
       .join(", ");
@@ -152,15 +152,17 @@ export async function importarConsignadosAction(_: EstadoDaImportacaoDoConsignad
     return { ok: true, texto: `Prévia${comp}: ${resumo || "nada a importar"}.`, previa };
   }
 
-  const encerrar = new Set(fd.getAll("encerrar").map(String));
-  const aEncerrar = previa.ausentes.filter((x) => encerrar.has(x.existenteId));
+  // Regra a confirmar (encerrarQuemNaoVeio): encerra o que não veio, menos o marcado para manter.
+  const manter = new Set(fd.getAll("manter").map(String));
+  const aEncerrar = previa.regras.encerrarQuemNaoVeio ? previa.ausentes.filter((x) => !manter.has(x.existenteId)) : [];
   const aGravar = previa.linhas.filter((l) => l.acao === "CRIAR" || l.acao === "ATUALIZAR");
   if (aGravar.length === 0 && aEncerrar.length === 0) return erro("Nada a gravar: nenhum contrato novo, nenhuma mudança e nenhum a encerrar.");
   await prisma.$transaction(async (tx) => {
     for (const l of aGravar) {
       const dados = { instituicao: l.instituicao, nomeDaInstituicao: l.nomeDaInstituicao, valorParcela: l.valorParcela!, parcelas: l.parcelas!, primeira: l.primeira!, encerrado: false };
       if (l.acao === "CRIAR") await tx.dp2Consignado.create({ data: { tenantId: a.tenantId, companyId, personId: l.personId!, contrato: l.contrato, ...dados, criadoPorId: a.userId } });
-      else await tx.dp2Consignado.update({ where: { id: l.existenteId! }, data: dados });
+      // Regra a confirmar (parcelaDiferenteAtualiza): sem ela, só volta a descontar o que estava encerrado.
+      else await tx.dp2Consignado.update({ where: { id: l.existenteId! }, data: previa.regras.parcelaDiferenteAtualiza ? dados : { encerrado: false } });
     }
     if (aEncerrar.length) {
       await tx.dp2Consignado.updateMany({ where: { tenantId: a.tenantId, companyId, id: { in: aEncerrar.map((x) => x.existenteId) } }, data: { encerrado: true } });

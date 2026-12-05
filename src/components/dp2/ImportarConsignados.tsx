@@ -44,6 +44,8 @@ export function ImportarConsignados({ companyId, mesAtual }: { companyId: string
   const previa = estado?.gravado ? undefined : estado?.previa;
   const aGravar = previa ? previa.linhas.filter((l) => l.acao === "CRIAR" || l.acao === "ATUALIZAR").length : 0;
   const temAusentes = !!previa && previa.ausentes.length > 0;
+  // Regra a confirmar (encerrarQuemNaoVeio, em creditoDoTrabalhador.ts): sem ela, os ausentes só aparecem.
+  const encerraAusentes = temAusentes && previa.regras.encerrarQuemNaoVeio;
 
   return (
     <form onSubmit={aoEnviar} className="flex flex-col gap-3">
@@ -63,7 +65,7 @@ export function ImportarConsignados({ companyId, mesAtual }: { companyId: string
         <Button type="submit" value="previa" variant="secondary" size="sm" disabled={enviando}>
           {enviando ? "Lendo…" : "Ver a prévia"}
         </Button>
-        {previa && (aGravar > 0 || temAusentes) && (
+        {previa && (aGravar > 0 || encerraAusentes) && (
           <Button type="submit" value="gravar" size="sm" disabled={enviando}>
             Gravar
           </Button>
@@ -123,19 +125,21 @@ export function ImportarConsignados({ companyId, mesAtual }: { companyId: string
       {temAusentes && (
         <div className="flex flex-col gap-2">
           <SubtituloComDica
-            titulo="Cadastrados que não vieram no arquivo"
-            dica={`O arquivo traz só os contratos com parcela a descontar em ${previa.competencia ? mesBr(previa.competencia) : "na competência"}. Quem não veio foi quitado, encerrado ou portado no portal. Marcados, deixam de descontar ao gravar.`}
+            titulo="Não vieram no arquivo desta competência"
+            dica={
+              encerraAusentes
+                ? `O arquivo traz só os contratos com parcela a descontar em ${previa.competencia ? mesBr(previa.competencia) : "na competência"}: quem não veio foi quitado, encerrado ou portado no portal. Ao gravar, eles deixam de descontar, menos os marcados para manter.`
+                : `O arquivo traz só os contratos com parcela a descontar em ${previa.competencia ? mesBr(previa.competencia) : "na competência"}. Estes não vieram; confira no portal e encerre à mão o que foi quitado.`
+            }
           />
           <ul className="flex flex-col gap-2">
             {previa.ausentes.map((x) => (
-              <li key={x.existenteId}>
-                <Checkbox
-                  id={`encerrar-${x.existenteId}`}
-                  name="encerrar"
-                  value={x.existenteId}
-                  defaultChecked
-                  label={`Encerrar: ${x.pessoa} — ${x.instituicao} · ${x.nomeDaInstituicao}, contrato ${x.contrato} (${brl(x.valorParcela)} por mês)`}
-                />
+              <li key={x.existenteId} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-fs-2">
+                <span>
+                  {x.pessoa} — {x.instituicao} · {x.nomeDaInstituicao}, contrato {x.contrato} ({brl(x.valorParcela)} por mês):{" "}
+                  <span className="text-fg-muted">não veio no arquivo desta competência</span>
+                </span>
+                {encerraAusentes && <Checkbox id={`manter-${x.existenteId}`} name="manter" value={x.existenteId} label="Manter descontando" />}
               </li>
             ))}
           </ul>

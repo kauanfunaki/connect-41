@@ -2,7 +2,7 @@
 // Dados fictícios, no leiaute oficial do MTE (v1.0 e v1.4).
 
 import { describe, expect, it } from "vitest";
-import { lerCompetencia, lerJsonDoCreditoDoTrabalhador, lerTabelaDoCreditoDoTrabalhador, lerValor, preverConsignados, type ContratoExistente, type LeituraDoArquivo } from "./creditoDoTrabalhador";
+import { lerCompetencia, lerJsonDoCreditoDoTrabalhador, lerTabelaDoCreditoDoTrabalhador, lerValor, preverConsignados, REGRAS_A_CONFIRMAR, type ContratoExistente, type LeituraDoArquivo } from "./creditoDoTrabalhador";
 import { tabelaDoTexto } from "./importacaoPorPlanilha";
 
 const CABECALHO_V10 =
@@ -147,6 +147,27 @@ describe("prévia da importação", () => {
     const csv = [CABECALHO_V10, linhaV10({ contrato: "N1", cpf: "00987654321", nome: "PESSOA DOIS", inicio: "01/2027", fim: "12/2027", parcelas: 12, parcela: "10" })].join("\n");
     const p = preverConsignados(ok(lerTabelaDoCreditoDoTrabalhador(tabelaDoTexto(csv))), pessoas, [], null);
     expect(p.linhas[0]).toMatchObject({ acao: "CRIAR", detalhe: expect.stringContaining("não haveria parcela em 12/2026") });
+  });
+
+  describe("as duas regras que aguardam o aval do Kauan (REGRAS_A_CONFIRMAR)", () => {
+    const leitura = ok(lerTabelaDoCreditoDoTrabalhador(tabelaDoTexto(arquivo)));
+
+    it("hoje: quem não veio fica para encerrar e a parcela diferente atualiza", () => {
+      expect(REGRAS_A_CONFIRMAR).toEqual({ encerrarQuemNaoVeio: true, parcelaDiferenteAtualiza: true });
+      expect(previa.regras).toEqual(REGRAS_A_CONFIRMAR);
+    });
+
+    it("parcelaDiferenteAtualiza desligada: o Connect mantém o contrato e só avisa a diferença", () => {
+      const p = preverConsignados(leitura, pessoas, existentes, null, { encerrarQuemNaoVeio: true, parcelaDiferenteAtualiza: false });
+      expect(p.linhas[2]).toMatchObject({ acao: "IGUAL", existenteId: "c3", detalhe: expect.stringContaining("o Connect mantém o que tem") });
+      expect(p.linhas[2].detalhe).toContain("parcela 95,00 → 80,00");
+    });
+
+    it("encerrarQuemNaoVeio desligada: a prévia ainda lista quem não veio, e a regra vai junto para a tela e a gravação", () => {
+      const p = preverConsignados(leitura, pessoas, existentes, null, { encerrarQuemNaoVeio: false, parcelaDiferenteAtualiza: true });
+      expect(p.ausentes.map((x) => x.contrato)).toEqual(["OUTRO1"]);
+      expect(p.regras.encerrarQuemNaoVeio).toBe(false);
+    });
   });
 
   it("sem a competência no arquivo, vale a informada na tela", () => {

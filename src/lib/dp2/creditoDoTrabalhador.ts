@@ -178,6 +178,26 @@ export function lerTabelaDoCreditoDoTrabalhador(tabela: Tabela): LeituraDoArquiv
   );
 }
 
+// ─── Regras que aguardam o aval do Kauan ────────────────────────────────────
+
+/**
+ * AS DUAS REGRAS ABAIXO AGUARDAM O AVAL DO KAUAN (FUN-911, 04/12/2026). O
+ * arquivo não traz a situação do contrato, então as duas são inferência; para
+ * trocar, basta mudar o valor aqui (a prévia, a tela e a gravação leem daqui).
+ *
+ * - encerrarQuemNaoVeio: o contrato ativo da empresa, com parcela na
+ *   competência, que não veio no arquivo dela (quitado, encerrado ou portado no
+ *   portal). true = aparece como "não veio no arquivo desta competência" e é
+ *   encerrado ao gravar, salvo se o operador marcar "manter"; false = só avisa,
+ *   e o encerramento continua à mão.
+ * - parcelaDiferenteAtualiza: o contrato já cadastrado que veio com parcela,
+ *   número de parcelas, início ou instituição diferentes (renegociação no
+ *   portal). true = o arquivo vale e atualiza o contrato; false = o Connect
+ *   mantém o que tem e só avisa a diferença.
+ */
+export const REGRAS_A_CONFIRMAR: RegrasDaImportacao = { encerrarQuemNaoVeio: true, parcelaDiferenteAtualiza: true };
+export type RegrasDaImportacao = { encerrarQuemNaoVeio: boolean; parcelaDiferenteAtualiza: boolean };
+
 // ─── Prévia ─────────────────────────────────────────────────────────────────
 
 export type PessoaDoConsignado = { id: string; nome: string; cpf: string | null };
@@ -212,6 +232,8 @@ export type PreviaDoConsignado = {
   linhas: LinhaDaPreviaDoConsignado[];
   /** Contratos ativos da empresa, com parcela na competência, que não vieram no arquivo. */
   ausentes: ContratoAusente[];
+  /** As regras com que a prévia foi feita (REGRAS_A_CONFIRMAR): a tela e a gravação seguem as mesmas. */
+  regras: RegrasDaImportacao;
 };
 
 const mesBr = (m: string) => m.split("-").reverse().join("/");
@@ -228,7 +250,13 @@ const mesmoContrato = (a: string, b: string) => a.toUpperCase() === b.toUpperCas
  * colaborador), sem duplicar. A competência é a do arquivo; sem ela na linha,
  * a informada na tela.
  */
-export function preverConsignados(leitura: Extract<LeituraDoArquivo, { ok: true }>, pessoas: readonly PessoaDoConsignado[], existentes: readonly ContratoExistente[], competenciaInformada: string | null): PreviaDoConsignado {
+export function preverConsignados(
+  leitura: Extract<LeituraDoArquivo, { ok: true }>,
+  pessoas: readonly PessoaDoConsignado[],
+  existentes: readonly ContratoExistente[],
+  competenciaInformada: string | null,
+  regras: RegrasDaImportacao = REGRAS_A_CONFIRMAR
+): PreviaDoConsignado {
   const competencias = [...new Set(leitura.contratos.map((c) => c.competencia).filter((c): c is string => !!c))];
   const competencia = competencias.length === 1 ? competencias[0] : competenciaInformada;
   const porCpf = new Map(pessoas.filter((p) => p.cpf).map((p) => [p.cpf!.replace(/\D/g, "").padStart(11, "0"), p]));
@@ -280,10 +308,14 @@ export function preverConsignados(leitura: Extract<LeituraDoArquivo, { ok: true 
     casados.add(existente.id);
     const mudancas: string[] = [];
     if (existente.encerrado) mudancas.push("volta a descontar (estava encerrado)");
-    if (existente.valorParcela !== c.valorParcela) mudancas.push(`parcela ${existente.valorParcela.toFixed(2).replace(".", ",")} → ${c.valorParcela.toFixed(2).replace(".", ",")}`);
-    if (existente.parcelas !== c.parcelas) mudancas.push(`parcelas ${existente.parcelas} → ${c.parcelas}`);
-    if (existente.primeira !== c.primeira) mudancas.push(`1ª parcela ${mesBr(existente.primeira)} → ${mesBr(c.primeira)}`);
-    if (existente.instituicao !== c.instituicao) mudancas.push(`instituição ${existente.instituicao} → ${c.instituicao}`);
+    const diferencas: string[] = [];
+    if (existente.valorParcela !== c.valorParcela) diferencas.push(`parcela ${existente.valorParcela.toFixed(2).replace(".", ",")} → ${c.valorParcela.toFixed(2).replace(".", ",")}`);
+    if (existente.parcelas !== c.parcelas) diferencas.push(`parcelas ${existente.parcelas} → ${c.parcelas}`);
+    if (existente.primeira !== c.primeira) diferencas.push(`1ª parcela ${mesBr(existente.primeira)} → ${mesBr(c.primeira)}`);
+    if (existente.instituicao !== c.instituicao) diferencas.push(`instituição ${existente.instituicao} → ${c.instituicao}`);
+    // Regra a confirmar (parcelaDiferenteAtualiza): o arquivo vale, ou só avisa.
+    if (regras.parcelaDiferenteAtualiza) mudancas.push(...diferencas);
+    else if (diferencas.length) avisos.push(`o arquivo difere do Connect (${diferencas.join("; ")}); o Connect mantém o que tem`);
     const detalhe = [...mudancas, ...avisos.map((a) => `atenção: ${a}`)].join("; ");
     linhas.push({ ...base, acao: mudancas.length ? "ATUALIZAR" : "IGUAL", personId: pessoa.id, pessoa: pessoa.nome, existenteId: existente.id, detalhe: detalhe ? detalhe.charAt(0).toUpperCase() + detalhe.slice(1) + "." : null });
   }
@@ -295,5 +327,5 @@ export function preverConsignados(leitura: Extract<LeituraDoArquivo, { ok: true 
         .filter((e) => !casados.has(e.id) && !e.encerrado && parcelaNoMes(e, Number(competencia.slice(0, 4)), Number(competencia.slice(5, 7))))
         .map((e) => ({ existenteId: e.id, personId: e.personId, pessoa: nomeDe.get(e.personId) ?? "—", instituicao: e.instituicao, nomeDaInstituicao: e.nomeDaInstituicao, contrato: e.contrato, valorParcela: e.valorParcela }))
     : [];
-  return { competencia, linhas, ausentes };
+  return { competencia, linhas, ausentes, regras };
 }
