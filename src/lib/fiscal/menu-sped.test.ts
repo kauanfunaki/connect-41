@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getModuleRoute } from "@/lib/module-catalog";
 import { areaSpedAtiva, menuDoFiscal, menuSped, MODULOS_SPED, telaAtivaDoFiscal } from "./menu-sped";
+import { ABAS_DE_CONTRIBUICOES } from "./sped/contribuicoes";
 
 const modulos = [...MODULOS_SPED].map((code) => ({ code, href: getModuleRoute(code)! }));
 
@@ -188,5 +189,36 @@ describe("menu compacto do SPED", () => {
   it("não absorve autorizações nem módulos de outros setores", () => {
     expect(menuSped([{ code: "fiscal_autorizacoes", href: "/autorizacoes" }]).href).toBeUndefined();
     expect(MODULOS_SPED.has("bpo_contas_pagar")).toBe(false);
+  });
+});
+
+// Fase 3 (MIG-1056): Contribuições em abas, desenho B. Cada item do grupo abre a aba dele.
+describe("Contribuições em abas na fase 3 do SPED do Fiscal", () => {
+  const todos = [...modulos, { code: "fiscal_documentos", href: "/documentos-fiscais" }];
+  const telasDe = (lista: readonly { code: string }[]) => menuDoFiscal(lista).grupos.find((g) => g.label === "Contribuições")?.telas.map((t) => [t.label, t.href]);
+  it("os quatro itens na ordem do SPED Generator, cada um no endereço da sua aba", () => {
+    expect(telasDe(todos)).toEqual([
+      ["Parâmetros e ajustes", "/sped-fiscal/motor/contribuicoes"],
+      ["Fechamento", "/sped-fiscal/fechamento"],
+      ["Demonstrativo", "/sped-fiscal/motor/contribuicoes?aba=demonstrativo"],
+      ["SPED Contribuições", "/sped-fiscal/gerar?obrigacao=contribuicoes"],
+    ]);
+    expect(telasDe(todos)?.map(([, href]) => href)).toEqual(ABAS_DE_CONTRIBUICOES.map((a) => a.href));
+  });
+  it("cada item segue o módulo da sua aba", () => {
+    expect(telasDe([{ code: "fiscal_contribuicoes" }])?.map(([l]) => l)).toEqual(["Parâmetros e ajustes", "Demonstrativo"]);
+    expect(telasDe([{ code: "fiscal_fechamento" }])?.map(([l]) => l)).toEqual(["Fechamento"]);
+    expect(telasDe([{ code: "fiscal_operacao" }])?.map(([l]) => l)).toEqual(["SPED Contribuições"]);
+  });
+  it.each([
+    ["/sped-fiscal/motor/contribuicoes", "raiz=11222333&competencia=2026-11", "/sped-fiscal/motor/contribuicoes"],
+    ["/sped-fiscal/motor/contribuicoes", "aba=decisoes", "/sped-fiscal/motor/contribuicoes"],
+    ["/sped-fiscal/motor/contribuicoes", "aba=demonstrativo&raiz=11222333", "/sped-fiscal/motor/contribuicoes?aba=demonstrativo"],
+    ["/sped-fiscal/fechamento", "empresa=x&vista=pagamentos", "/sped-fiscal/fechamento"],
+    ["/sped-fiscal/gerar", "obrigacao=contribuicoes&competencia=2026-10", "/sped-fiscal/gerar?obrigacao=contribuicoes"],
+  ])("em %s?%s acende %s", (pathname, busca, esperado) => {
+    const menu = menuDoFiscal(todos);
+    const telas = [menu.progresso!, ...menu.grupos.flatMap((g) => g.telas)];
+    expect(telaAtivaDoFiscal(telas, pathname, new URLSearchParams(busca))).toBe(esperado);
   });
 });

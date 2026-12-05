@@ -141,9 +141,10 @@ export function perfilDaEmpresa(cadastro: CadastroFiscal, guardado: z.infer<type
   };
 }
 
+export const categoriaDoApoioSchema = z.enum(["rpa", "recibo", "recibo_motorista", "contrato_motorista", "contrato_locacao", "contrato_locacao_imovel", "fatura"]);
 export const apoioSchema = z.object({
   identidade: z.string().min(1).max(160), competencia: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
-  categoria: z.enum(["rpa", "recibo", "recibo_motorista", "contrato_motorista", "contrato_locacao", "contrato_locacao_imovel", "fatura"]),
+  categoria: categoriaDoApoioSchema,
   documento: z.string().regex(/^(\d{11}|\d{14})$/), nome: z.string().min(1).max(180),
   dataPagamento: z.iso.date().nullable(), bruto: dinheiroSchema, liquido: dinheiroSchema,
   credito: z.enum(["", "S", "N"]).default(""), natureza: z.string().max(8).default(""),
@@ -151,6 +152,9 @@ export const apoioSchema = z.object({
   contratoInformado: z.boolean().default(false), anexoId: z.string().uuid().nullable().default(null),
 }).refine(a => unidades(a.liquido) <= unidades(a.bruto), "O líquido não pode superar o bruto.");
 export type ApoioFiscal = z.infer<typeof apoioSchema>;
+export type CategoriaDoApoio = ApoioFiscal["categoria"];
+/** O nome de cada categoria de documento sem nota, na ordem do formulário e da faixa de Contratos e recibos. */
+export const CATEGORIAS_DO_APOIO: Record<CategoriaDoApoio, string> = { rpa: "RPA", recibo: "Recibo", recibo_motorista: "Recibo de motorista", contrato_motorista: "Contrato de motorista", contrato_locacao: "Contrato de locação", contrato_locacao_imovel: "Aluguel de imóvel", fatura: "Fatura" };
 export const classificacaoSchema = z.object({ tipoItem: z.string().regex(/^\d{2}$/), definicao: z.string().regex(/^\d{3}$/).nullable(), creditoPisCofins: z.enum(["", "S", "N"]), observacao: z.string().max(500) });
 export type Classificacao = z.infer<typeof classificacaoSchema>;
 export const ajusteSchema = z.object({
