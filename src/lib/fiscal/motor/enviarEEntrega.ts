@@ -85,6 +85,53 @@ export function nuncaPreValidados(arquivos: readonly Pick<ArquivoDoMotor, "obrig
   return { nunca: validaveis.filter((a) => a.validacao.estado === "nao_validado").length, total: validaveis.length };
 }
 
+// ─── Entrega › Validação (fase 4) ────────────────────────────────────────────
+
+export const ABAS_DA_ENTREGA = ["arquivos", "validacao", "entregas"] as const;
+export type AbaDaEntrega = (typeof ABAS_DA_ENTREGA)[number];
+
+/** A aba pedida na URL; sem ela (ou desconhecida), SPED gerados. `?aba=entregas` é o endereço do menu. */
+export function abaDaEntrega(aba: string | undefined): AbaDaEntrega {
+  return (ABAS_DA_ENTREGA as readonly string[]).includes(aba ?? "") ? (aba as AbaDaEntrega) : "arquivos";
+}
+
+/**
+ * O arquivo aberto na aba Validação: o pedido em `?arquivo=` quando está na
+ * lista; senão o primeiro vigente; senão o primeiro da lista. Só os que passam
+ * pela pré-validação (o EFD ICMS/IPI).
+ */
+export function arquivoDaValidacao<A extends Pick<ArquivoDoMotor, "id" | "obrigacao" | "considerado">>(arquivos: readonly A[], pedido: number | null): A | null {
+  const validaveis = arquivos.filter(validavel);
+  return validaveis.find((a) => a.id === pedido) ?? validaveis.find((a) => a.considerado) ?? validaveis[0] ?? null;
+}
+
+type RodadaDeValidacao = { estado: string; erros?: number | null };
+
+/**
+ * O veredito da rodada, com as palavras do SPED Generator: zero erros é
+ * "pronto pro PVA nas checagens conhecidas" (não garante que o PVA aceite).
+ * `null` quando o arquivo nunca foi pré-validado.
+ */
+export function vereditoDaValidacao(v: RodadaDeValidacao | null): Marca | null {
+  if (!v || v.estado === "nao_validado") return null;
+  if (v.estado === "validando") return { tom: "marca", texto: "Validação em andamento" };
+  const erros = v.erros ?? 0;
+  if (v.estado === "erro" && erros === 0) return { tom: "perigo", texto: "A validação falhou" };
+  return erros > 0 ? { tom: "perigo", texto: "Não mande pro PVA ainda" } : { tom: "sucesso", texto: "Pronto pro PVA nas checagens conhecidas" };
+}
+
+/** As linhas de registro que a rodada leu (`total_registros`); sem ela, as linhas do arquivo. */
+export function linhasDeRegistro(v: Record<string, unknown> | null, a: Pick<ArquivoDoMotor, "qtd_linhas">): number | null {
+  const lidas = v?.total_registros;
+  if (typeof lidas === "number" && Number.isFinite(lidas)) return lidas;
+  return a.qtd_linhas ?? null;
+}
+
+/** "Validar" na primeira vez; "Revalidar" depois. */
+export function rotuloDoValidar(a: Pick<ArquivoDoMotor, "validacao">): "Validar" | "Revalidar" {
+  return a.validacao.estado === "nao_validado" ? "Validar" : "Revalidar";
+}
+
 // ─── Entrega › O que foi entregue ────────────────────────────────────────────
 
 export const OBRIGACOES_DA_ENTREGA = { icms_ipi: "EFD ICMS/IPI", contribuicoes: "EFD Contribuições" } as const;

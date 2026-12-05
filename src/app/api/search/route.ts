@@ -170,10 +170,10 @@ export async function GET(req: NextRequest) {
   }
   const [tarefaCompanies, tarefaPeople] = await Promise.all([
     tarefaEntityIds.COMPANY.size > 0
-      ? prisma.company.findMany({ where: { id: { in: [...tarefaEntityIds.COMPANY] } }, select: { id: true, name: true } })
+      ? prisma.company.findMany({ where: { id: { in: [...tarefaEntityIds.COMPANY] }, tenantId: ctx.tenantId }, select: { id: true, name: true } })
       : Promise.resolve([]),
     tarefaEntityIds.PERSON.size > 0
-      ? prisma.person.findMany({ where: { id: { in: [...tarefaEntityIds.PERSON] } }, select: { id: true, name: true } })
+      ? prisma.person.findMany({ where: { id: { in: [...tarefaEntityIds.PERSON] }, tenantId: ctx.tenantId }, select: { id: true, name: true } })
       : Promise.resolve([]),
   ]);
   const tarefaEntityNames: Record<string, string> = {};

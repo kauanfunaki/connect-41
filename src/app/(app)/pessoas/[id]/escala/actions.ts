@@ -1,5 +1,7 @@
 "use server";
 
+import { foraDoEscritorio, mensagemDeForaDoEscritorio } from "@/lib/auth/doEscritorio";
+
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { ScheduleStatus } from "@/generated/prisma/enums";
@@ -40,6 +42,8 @@ export async function criarEscala(
   if (!dateRaw) return { error: "Informe a data." };
   const date = new Date(dateRaw);
   const dayOff = form.get("dayOff") === "true";
+  const fora = await foraDoEscritorio(ctx.tenantId, { turno: pick(form, "shiftId") });
+  if (fora) return { error: mensagemDeForaDoEscritorio(fora) };
   const isHoliday = form.get("isHoliday") === "true";
 
   // Só um dia de trabalho de verdade pode conflitar com férias — folga e

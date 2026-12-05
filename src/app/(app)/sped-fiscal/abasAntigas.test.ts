@@ -40,8 +40,12 @@ describe("compatibilidade com links fiscais antigos", () => {
     await expect(Configuracoes({ searchParams: Promise.resolve({ aba: "empresas" }) })).rejects.toThrow("redirect:/sped-fiscal/motor/configuracoes?aba=parametros");
     expect(mocks.abrir).toHaveBeenCalledWith("fiscal_configuracoes");
   });
-  it("redireciona a antiga aba CFOP para a consulta unificada após conferir acesso", async () => {
-    await expect(Configuracoes({ searchParams: Promise.resolve({ aba: "cfop" }) })).rejects.toThrow("redirect:/sped-fiscal/motor/configuracoes?aba=regras");
+  // De-Para CFOP e Regras têm tela própria desde a fase 4 (MIG-1056), também no modo motor.
+  it.each([["cfop", "/sped-fiscal/regras?aba=regras"], ["regras", "/sped-fiscal/regras?aba=regras"], ["depara", "/sped-fiscal/regras"]])("leva a antiga aba %s para Regras e De-Para após conferir acesso", async (aba, destino) => {
+    for (const modo of ["local", "motor"]) {
+      mocks.modo.mockResolvedValue(modo);
+      await expect(Configuracoes({ searchParams: Promise.resolve({ aba }) })).rejects.toThrow(`redirect:${destino}`);
+    }
     expect(mocks.abrir).toHaveBeenCalledWith("fiscal_configuracoes");
     expect(mocks.abrir.mock.invocationCallOrder[0]).toBeLessThan(mocks.redirect.mock.invocationCallOrder[0]);
   });

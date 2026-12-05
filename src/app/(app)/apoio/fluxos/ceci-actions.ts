@@ -29,6 +29,7 @@ import {
   LIMITE_DO_MANUAL,
   SISTEMA_DA_GERACAO,
   etapasDaGeracao,
+  pedidoDaGeracao,
   schemaDaGeracao,
   type FonteDaGeracao,
 } from "@/lib/fluxos/geracao";
@@ -89,15 +90,7 @@ export async function gerarRascunhoDeFluxo(entrada: EntradaDaGeracao): Promise<{
   const { labels } = await getSectorMaps(tenantId);
   const setores = Object.keys(labels);
   const telas = telasParaEscolher(ligados).map((t) => ({ href: t.href, rotulo: t.rotulo }));
-  const pedido = [
-    `Setor do fluxo: ${labels[pasta.sectorCode] ?? pasta.sectorCode} (código "${pasta.sectorCode}").`,
-    `Nome do fluxo: ${nome}.`,
-    `Setores do escritório (código — nome): ${setores.map((c) => `${c} — ${labels[c]}`).join("; ")}.`,
-    `Telas do Connect (endereço — nome): ${telas.map((t) => `${t.href} — ${t.rotulo}`).join("; ")}.`,
-    "",
-    `O processo, a partir de ${fonteRotulo}:`,
-    fonte,
-  ].join("\n");
+  const pedido = pedidoDaGeracao({ setor: pasta.sectorCode, nome, labels, telas, fonteRotulo, fonte });
 
   let valor: unknown;
   let runId: string | null;

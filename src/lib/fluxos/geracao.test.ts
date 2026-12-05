@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { etapasDaGeracao, schemaDaGeracao } from "./geracao";
+import { etapasDaGeracao, schemaDaGeracao, SISTEMA_DA_GERACAO } from "./geracao";
 import { lerFluxo } from "./etapas";
 
 const opcoes = { setores: new Set(["dp", "fiscal"]), telas: new Set(["/admissoes"]), setorDoFluxo: "dp" };
@@ -57,6 +57,15 @@ describe("gerar fluxo com a Ceci", () => {
     expect(r.etapas[2]).toMatchObject({ sim: "e2", nao: "e5" });
     expect(r.etapas[3].proxima).toBeUndefined(); // destino para si mesma sai
     expect(r.avisos.join(" ")).toMatch(/Início/);
+  });
+
+  // 04/12/2026, bateria da Ceci: etapa sem executor e o gatilho no Início.
+  it("etapa sem quem executa fica com a pessoa do setor do fluxo, com aviso; o prompt pede o gatilho", () => {
+    const r = etapasDaGeracao({ etapas: [{ ...vazio, ref: "a", tipo: "etapa", titulo: "Conferir" }, { ...vazio, ref: "b", tipo: "decisao", titulo: "Bateu?", sim: "a", nao: "a" }], avisos: [] }, opcoes);
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.etapas.filter((e) => e.tipo === "etapa" || e.tipo === "decisao").map((e) => e.executor)).toEqual([{ tipo: "pessoa", setor: "dp" }, { tipo: "pessoa", setor: "dp" }]);
+    expect(r.avisos.join(" ")).toMatch(/2 etapas vieram sem quem executa/);
+    expect(SISTEMA_DA_GERACAO).toContain("\"inicio\" diz o que dispara o processo, o gatilho");
     expect(r.avisos.join(" ")).toMatch(/Fim/);
     expect(r.avisos.join(" ")).toMatch(/Não/);
     expect(lerFluxo(r.etapas, { telaValida: (t) => opcoes.telas.has(t), setores: opcoes.setores }).ok).toBe(true);

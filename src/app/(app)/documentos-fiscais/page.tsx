@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { Upload, FileText, Truck, Hourglass, CheckCircle2, EyeOff, FileX2, Package, Receipt, Landmark } from "lucide-react";
+import { Upload, FileText, Truck, Hourglass, CheckCircle2, EyeOff, FileX2, Package, Receipt, Landmark, ListChecks } from "lucide-react";
+import { AbasDeLink } from "@/components/ui/AbasDeLink";
+import { ConferirChaves } from "@/components/fiscal/ConferirChaves";
+import { BaixarTodosEmZip } from "@/components/fiscal/BaixarXmlsEmZip";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Card } from "@/components/ui/Card";
@@ -101,13 +104,38 @@ export default async function DocumentosFiscaisPage({
     />
   );
   const filtroDaEmpresa = <FiltroDaEmpresa foco={foco} />;
+  // As abas (04/12/2026, MIG-1056, fase 4, desenho A): o acervo e a conferência
+  // de uma lista de chaves, as duas na empresa da tela.
+  const aba = params.aba === "chaves" ? "chaves" : "documentos";
+  const abas = (
+    <AbasDeLink
+      ativa={aba}
+      abas={[
+        { chave: "documentos", rotulo: "Documentos", href: `/documentos-fiscais${empresa ? `?empresa=${empresa.id}` : ""}`, icone: <FileText /> },
+        { chave: "chaves", rotulo: "Conferir uma lista de chaves", href: `/documentos-fiscais?aba=chaves${empresa ? `&empresa=${empresa.id}` : ""}`, icone: <ListChecks /> },
+      ]}
+    />
+  );
 
   if (!alcance || !empresa) {
     return (
       <PageContainer>
         {cabecalho}
+        {abas}
         {filtroDaEmpresa}
         <EscolhaAEmpresa escolha={escolha} porQue="O acervo tem centenas de milhares de documentos; a tela mostra os de uma empresa por vez." />
+      </PageContainer>
+    );
+  }
+
+  if (aba === "chaves") {
+    return (
+      <PageContainer>
+        {cabecalho}
+        {abas}
+        {filtroDaEmpresa}
+        {/* A key troca o estado da conferência quando a empresa muda. */}
+        <ConferirChaves key={empresa.id} empresaId={empresa.id} />
       </PageContainer>
     );
   }
@@ -168,6 +196,7 @@ export default async function DocumentosFiscaisPage({
       {/* Os dois atalhos eram links pintados à mão para parecer botão; agora são
           o `Button` (conferência de 30/09: botão não é link). */}
       {cabecalho}
+      {abas}
       {filtroDaEmpresa}
 
       {semNenhum ? (
@@ -195,6 +224,7 @@ export default async function DocumentosFiscaisPage({
             }
             busca={<BuscaDoAcervo />}
             filtros={<FiltrosDoAcervo competencias={competencias} />}
+            acoes={documentos.length > 0 && <BaixarTodosEmZip href={hrefDoZip(empresa.id, params)} />}
           >
             {documentos.length === 0 ? (
               <EmptyState
@@ -214,6 +244,13 @@ export default async function DocumentosFiscaisPage({
       )}
     </PageContainer>
   );
+}
+
+/** O "Baixar todos em ZIP" leva os filtros da tela, e a empresa explícita. */
+function hrefDoZip(empresaId: string, params: Record<string, string | undefined>): string {
+  const q = new URLSearchParams({ empresa: empresaId });
+  for (const k of ["competencia", "tipo", "destino", "finalidade", "q"]) if (params[k]) q.set(k, params[k]!);
+  return `/api/documentos-fiscais/xml?${q}`;
 }
 
 // As partes que esperam contagem, cada uma no seu `<Suspense>` (10/11/2026).

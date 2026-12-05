@@ -13,7 +13,7 @@ export type OpcaoDeEstabelecimento = { id: number; rotulo: string };
  * pessoa vê (os que têm empresa no escritório). Trocar o recorte volta a lista
  * para o começo (sai o cursor e o item aberto).
  */
-export function FiltroDoMotor({ raizes, raiz, estabelecimentos, estabelecimentoId, competencia, semEstabelecimento = false }: {
+export function FiltroDoMotor({ raizes, raiz, estabelecimentos, estabelecimentoId, competencia, semEstabelecimento = false, rotuloDeTodos = "Todos os estabelecimentos" }: {
   raizes: string[];
   raiz: string;
   estabelecimentos: OpcaoDeEstabelecimento[];
@@ -21,6 +21,8 @@ export function FiltroDoMotor({ raizes, raiz, estabelecimentos, estabelecimentoI
   competencia: string;
   /** Telas por raiz (Contribuições): sem o seletor de estabelecimento. */
   semEstabelecimento?: boolean;
+  /** O texto da opção vazia do estabelecimento. */
+  rotuloDeTodos?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -43,7 +45,7 @@ export function FiltroDoMotor({ raizes, raiz, estabelecimentos, estabelecimentoI
       {raizes.map((r) => <option key={r} value={r}>Raiz {formatarRaiz(r)}</option>)}
     </Select>}
     {!semEstabelecimento && <Select id="motor-estab" compact aria-label="Estabelecimento" className="w-72 max-w-full" value={estabelecimentoId === null ? "" : String(estabelecimentoId)} onChange={(e) => trocar({ estab: e.target.value || null })}>
-      <option value="">Todos os estabelecimentos</option>
+      <option value="">{rotuloDeTodos}</option>
       {estabelecimentos.map((e) => <option key={e.id} value={e.id}>{e.rotulo}</option>)}
     </Select>}
     <CampoMes id="motor-competencia" compact className="w-40" aria-label="Competência" value={competencia} onChange={(v) => { if (v && v !== competencia) trocar({ competencia: v }); }} />

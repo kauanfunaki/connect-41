@@ -1,14 +1,15 @@
 "use client";
 
 // As ações de linha de Entrega (04/12/2026, MIG-1056, desenho B): "Validar" na
-// lista de SPED gerados e "Marcar o nosso / o da Domínio" em O que foi entregue.
+// lista de SPED gerados e na aba Validação (com o acompanhamento da rodada) e
+// "Marcar o nosso / o da Domínio" em O que foi entregue.
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
-import { validarArquivoNoMotor } from "@/app/(app)/sped-fiscal/motor-actions";
+import { lerValidacaoNoMotor, validarArquivoNoMotor } from "@/app/(app)/sped-fiscal/motor-actions";
 import { gravarDecisaoNoMotor } from "@/app/(app)/sped-fiscal/decisoes-actions";
 import type { PermissaoDeEscrita } from "@/lib/fiscal/motor/escrita";
 import { useChaveDeIdempotencia } from "./useChaveDeIdempotencia";
@@ -18,7 +19,7 @@ import { useChaveDeIdempotencia } from "./useChaveDeIdempotencia";
  * Pré-validação passa a "Validando"); o acompanhamento a cada 5 s fica no
  * detalhe do arquivo ("Ver").
  */
-export function ValidarDaLista({ raiz, id, validando, permissao }: { raiz: string; id: number; validando: boolean; permissao: PermissaoDeEscrita }) {
+export function ValidarDaLista({ raiz, id, validando, permissao, rotulo = "Validar" }: { raiz: string; id: number; validando: boolean; permissao: PermissaoDeEscrita; /** "Revalidar" na aba Validação, quando já houve rodada. */ rotulo?: string }) {
   const router = useRouter();
   const toast = useToast();
   const [chave, , depoisDe] = useChaveDeIdempotencia();
@@ -34,7 +35,35 @@ export function ValidarDaLista({ raiz, id, validando, permissao }: { raiz: strin
     }
     toast.error(r.mensagem);
   });
-  return <Button size="xs" variant="secondary" disabled={!permissao.pode || validando} title={permissao.motivo ?? (validando ? "Validação em andamento." : undefined)} loading={pendente} loadingLabel="Pedindo…" onClick={validar}>Validar</Button>;
+  return <Button size="xs" variant="secondary" disabled={!permissao.pode || validando} title={permissao.motivo ?? (validando ? "Validação em andamento." : undefined)} loading={pendente} loadingLabel="Pedindo…" onClick={validar} aria-label={`${rotulo} o SPED #${id}`}>{rotulo}</Button>;
+}
+
+const CONSULTA_MS = 5000;
+const LIMITE_MS = 5 * 60 * 1000;
+
+/**
+ * Enquanto algum arquivo da aba Validação está "validando", consulta o motor a
+ * cada 5 s (por até 5 min, como o detalhe do arquivo) e recarrega a tela quando
+ * a rodada termina. Não desenha nada: o aviso de "em andamento" é da tela.
+ */
+export function AtualizarEnquantoValida({ raiz, ids }: { raiz: string; ids: number[] }) {
+  const router = useRouter();
+  const chave = ids.join(",");
+  useEffect(() => {
+    if (!chave) return;
+    const lista = chave.split(",").map(Number);
+    const inicio = Date.now();
+    const relogio = setInterval(async () => {
+      if (Date.now() - inicio > LIMITE_MS) { clearInterval(relogio); return; }
+      const lidas = await Promise.all(lista.map((id) => lerValidacaoNoMotor({ raiz, id }).catch(() => null)));
+      if (lidas.some((r) => r?.ok && r.dados && r.dados.estado !== "validando")) {
+        clearInterval(relogio);
+        router.refresh();
+      }
+    }, CONSULTA_MS);
+    return () => clearInterval(relogio);
+  }, [chave, raiz, router]);
+  return null;
 }
 
 /**

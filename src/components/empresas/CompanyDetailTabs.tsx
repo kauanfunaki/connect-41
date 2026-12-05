@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { LayoutGrid, Users, Briefcase, FileText, FolderOpen, History, KeyRound, MessageCircle, Network } from "lucide-react";
+import { LayoutGrid, Users, Briefcase, FileSpreadsheet, FileText, FolderOpen, History, KeyRound, MessageCircle, Network } from "lucide-react";
 import { Tabs } from "@/components/ui/Tabs";
 
 type Props = {
@@ -21,6 +21,11 @@ type Props = {
    * não administra o portal — e aí a aba some.
    */
   portal?: React.ReactNode;
+  /**
+   * Os campos que o arquivo do SPED pede (04/12/2026, MIG-1056, Empresas A).
+   * Ausente para quem não vê o SPED do Fiscal e em empresa sem CNPJ — e aí a aba some.
+   */
+  sped?: React.ReactNode;
 };
 
 export function CompanyDetailTabs({
@@ -33,12 +38,14 @@ export function CompanyDetailTabs({
   conversations,
   files,
   portal,
+  sped,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const validTabs = [
     "overview", "filiais", "people", "operations",
+    ...(sped ? ["sped"] : []),
     ...(documents ? ["documents"] : []), ...(files ? ["files"] : []),
     ...(portal ? ["portal"] : []),
     "conversations", "history",
@@ -56,6 +63,7 @@ export function CompanyDetailTabs({
     { key: "filiais", label: "Filiais", icon: <Network /> },
     { key: "people", label: "Pessoas", icon: <Users /> },
     { key: "operations", label: "RH & operação", icon: <Briefcase /> },
+    ...(sped ? [{ key: "sped", label: "SPED", icon: <FileSpreadsheet /> }] : []),
     ...(documents ? [{ key: "documents", label: "Documentos", icon: <FileText /> }] : []),
     ...(files ? [{ key: "files", label: "Arquivos", icon: <FolderOpen /> }] : []),
     ...(portal ? [{ key: "portal", label: "Acesso ao portal", icon: <KeyRound /> }] : []),
@@ -81,6 +89,7 @@ export function CompanyDetailTabs({
         {active === "filiais" && filiais}
         {active === "people" && people}
         {active === "operations" && operations}
+        {active === "sped" && sped}
         {active === "documents" && documents}
         {active === "files" && files}
         {active === "portal" && portal}

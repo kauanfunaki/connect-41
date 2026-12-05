@@ -1,5 +1,7 @@
 "use server";
 
+import { foraDoEscritorio, mensagemDeForaDoEscritorio } from "@/lib/auth/doEscritorio";
+
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
@@ -88,6 +90,8 @@ export async function criarCredencial(
   const data = credencialData(form);
   const password = (form.get("password") as string)?.trim();
   if (!data.title) return { error: "Título é obrigatório" };
+  const fora = await foraDoEscritorio(ctx.tenantId, { empresa: data.companyId });
+  if (fora) return { error: mensagemDeForaDoEscritorio(fora) };
   if (!password) return { error: "Senha é obrigatória" };
 
   let restritos: string[] = [];
@@ -152,6 +156,8 @@ export async function atualizarCredencial(
 
   const data = credencialData(form);
   if (!data.title) return { error: "Título é obrigatório" };
+  const fora = await foraDoEscritorio(ctx.tenantId, { empresa: data.companyId });
+  if (fora) return { error: mensagemDeForaDoEscritorio(fora) };
   const password = (form.get("password") as string)?.trim();
 
   // Quem vê (10/11/2026). Sem a escolha no formulário, fica como está — nem

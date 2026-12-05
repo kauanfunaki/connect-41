@@ -23,6 +23,9 @@ import { ProdutosDeEntrada, RegraEmVigor } from "./ClassificacaoDoSped";
 import { ApuracaoDoPeriodo, ConferenciasDaApuracao, FaixaDaApuracao, QuadroDoSentido } from "./ApuracaoEmAbas";
 import { Tabela } from "./TabelaDoSped";
 import { AjustesIbsCbsDoSped } from "./AjustesIbsCbsDoSped";
+import { ContratosERecibos, ehCategoriaDoApoio } from "./ContratosERecibos";
+import { CompetenciasDoAno } from "./CompetenciasDoAno";
+import type { MesDoAno } from "@/lib/fiscal/sped/contribuicoes";
 import { ajustaSoIbsCbs, reaisExatos, somar, type ContextoLocal, type Obrigacao, type DocumentoEscriturado, type ItemFiscal } from "@/lib/fiscal/sped/local/dominio";
 import { hrefDoSped, type EtapaDoSped } from "@/lib/fiscal/sped/etapas";
 import type { ContadoresDoAcervo } from "@/lib/fiscal/sped/local/acervo";
@@ -38,7 +41,11 @@ const numero = (n: number) => formatarNumero(n, 0);
  */
 const acervosDaSessao = new Map<string, ResultadoDoAcervo>();
 
-type Props = { aba: EtapaDoSped; empresa: { id: string; nome: string; cnpj: string }; contexto: ContextoLocal; base: BaseLocal; pode: boolean; direitos: { importar: boolean; configurar: boolean; entregas: boolean; icms: boolean; contribuicoes: boolean }; grupo: { id: string; nome: string; cnpj: string }[]; vistaInicial?: string; geracao: GeracaoDaEstacao };
+type Props = { aba: EtapaDoSped; empresa: { id: string; nome: string; cnpj: string }; contexto: ContextoLocal; base: BaseLocal; pode: boolean; direitos: { importar: boolean; configurar: boolean; entregas: boolean; icms: boolean; contribuicoes: boolean }; grupo: { id: string; nome: string; cnpj: string }[]; vistaInicial?: string; geracao: GeracaoDaEstacao;
+  /** A tela é uma aba da área Contribuições (o Fechamento e o Gerar com PIS e COFINS): a obrigação fica fixa. */
+  contribuicoes?: boolean;
+  /** As 12 competências do ano na aba SPED Contribuições. */
+  doAno?: MesDoAno[] };
 const reais = reaisExatos;
 const VISTAS: Record<EtapaDoSped, [string, string][]> = {
   // Classificação no desenho C e Apuração no desenho B (04/12/2026, MIG-1056, fase 2). As chaves de
@@ -53,7 +60,7 @@ const ICONES_DAS_VISTAS: Partial<Record<EtapaDoSped, Record<string, ReactNode>>>
   apuracao: { conferencias: <ListChecks />, saidas: <ArrowUpFromLine />, entradas: <ArrowDownToLine />, livro: <BookOpen /> },
 };
 const semAssinatura = () => () => {};
-export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grupo, vistaInicial, geracao }: Props) {
+export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grupo, vistaInicial, geracao, contribuicoes = false, doAno }: Props) {
   const hidratado = useSyncExternalStore(semAssinatura, () => true, () => false);
   const router = useRouter(), caminho = usePathname(), params = useSearchParams();
   const vista = VISTAS[aba].some(([k]) => k === vistaInicial) ? vistaInicial! : VISTAS[aba][0]?.[0];
@@ -66,7 +73,7 @@ export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grup
   const setAcervo = (r: ResultadoDoAcervo) => { acervosDaSessao.set(chaveDoAcervo, r); setAcervoNaTela(r); };
   const aImportar = fila.filter(a => a.estado !== "concluido").length;
   const naFila = (id: string, mudanca: Partial<ArquivoNaFila>) => setFila(f => f.map(a => a.id === id ? { ...a, ...mudanca } : a));
-  const [obrigacao, setObrigacao] = useState<Obrigacao>(params.get("obrigacao") === "contribuicoes" || !direitos.icms ? "contribuicoes" : "icms_ipi");
+  const [obrigacao, setObrigacao] = useState<Obrigacao>(aba === "gerar" && contribuicoes || params.get("obrigacao") === "contribuicoes" || !direitos.icms ? "contribuicoes" : "icms_ipi");
   const [tipoSped, setTipoSped] = useState<"0" | "1">("0"), [chaveGeracao, setChaveGeracao] = useState(() => crypto.randomUUID());
   const apuracao = obrigacao === "icms_ipi" ? base.icms : base.contribuicoes;
   const perfil = base.perfis.find(p => p.companyId === empresa.id);
@@ -75,7 +82,7 @@ export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grup
   const faltasDoArquivo = obrigacao === "icms_ipi" ? geracao.faltas : [];
   // O andamento das gerações pela fila do Connect (06/11/2026): relido enquanto há uma aberta.
   const vivas = useGeracoes(geracao, { empresa: empresa.id, competencia: contexto.competencia }, aba === "gerar");
-  const href = (mudancas: Record<string, string>) => { const q = new URLSearchParams(params); q.set("empresa", empresa.id); q.set("competencia", contexto.competencia); for (const [k, v] of Object.entries(mudancas)) q.set(k, v); return `${caminho}?${q}`; };
+  const href = (mudancas: Record<string, string>) => { const q = new URLSearchParams(params); q.set("empresa", empresa.id); q.set("competencia", contexto.competencia); for (const [k, v] of Object.entries(mudancas)) { if (v) q.set(k, v); else q.delete(k); } return `${caminho}?${q}`; };
   const exportar = (formato: string) => `/api/fiscal/sped/local/exportar?empresa=${empresa.id}&competencia=${contexto.competencia}&aba=${aba}&obrigacao=${obrigacao}&escopo=${contexto.consolidado ? "raiz" : "empresa"}&vista=${vista ?? ""}&cfop=${params.get("cfop") ?? ""}&formato=${formato}`;
   async function executar(acao: string, dados: Record<string, unknown>, atualizar = true) {
     setErro(null);
@@ -194,6 +201,7 @@ export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grup
   const daObrigacao = vivas.geracoes.filter(g => g.obrigacao === obrigacao);
   const ultima = daObrigacao[0], aberta = daObrigacao.find(g => g.aberta);
   const documento = base.documentos.find(d => d.id === detalhe);
+  const categoriaPedida = params.get("categoria");
   return <div data-testid="sped-estacao" data-hidratado={hidratado} className="space-y-5 min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-helper text-fg-secondary">{empresa.nome} · {formatCnpj(empresa.cnpj)} · revisão {base.revisao}</p>
@@ -212,14 +220,17 @@ export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grup
     {/* A escolha da abrangência fica junto da empresa e do período, no topo (AbrangenciaLocalSped). */}
     {(aba === "fechamento" || aba === "apuracao") && contexto.consolidado && <p className="text-ui text-fg-secondary">Somando a matriz e as filiais da raiz {formatarRaiz(contexto.raiz)}: {grupo.map(e => e.nome).join(", ")}</p>}
     {aba === "gerar" && obrigacao === "contribuicoes" && contexto.consolidado && <p className="text-ui text-fg-secondary">Consolidado da raiz {contexto.raiz}: {grupo.map(e => `${e.nome} (${e.cnpj})`).join(", ")}</p>}
-    {(aba === "apuracao" || aba === "gerar") && <Select aria-label="Obrigação" compact className="w-56" value={obrigacao} onChange={e => { const valor = e.target.value as Obrigacao; setObrigacao(valor); router.replace(href({ obrigacao: valor })); }}>{direitos.icms && <option value="icms_ipi">EFD ICMS/IPI</option>}{direitos.contribuicoes && <option value="contribuicoes">PIS e COFINS</option>}</Select>}
+    {(aba === "apuracao" || aba === "gerar" && !contribuicoes) && <Select aria-label="Obrigação" compact className="w-56" value={obrigacao} onChange={e => { const valor = e.target.value as Obrigacao; setObrigacao(valor); router.replace(href({ obrigacao: valor })); }}>{direitos.icms && <option value="icms_ipi">EFD ICMS/IPI</option>}{direitos.contribuicoes && <option value="contribuicoes">PIS e COFINS</option>}</Select>}
     {aba === "apuracao" && <FaixaDaApuracao apuracao={apuracao} hrefConferencias={href({ vista: "conferencias" })} />}
-    {VISTAS[aba].length > 0 && <AbasDeLink aria-label="Visões da área" ativa={vista} abas={VISTAS[aba].map(([chave, rotulo]) => ({ chave, rotulo: obrigacao === "contribuicoes" ? rotulo.replace(/ \(E11[01]\)$/, "") : rotulo, icone: ICONES_DAS_VISTAS[aba]?.[chave] ?? iconeDaAbaFiscal(chave, rotulo), contagem: aba === "classificacao" && chave === "produtos" ? base.produtos.filter(p => !p.decidido).length : aba === "apuracao" && chave === "conferencias" && apuracao.pendencias.length ? apuracao.pendencias.length : undefined, href: href({ vista: chave }) }))} />}
+    {VISTAS[aba].length > 0 && <AbasDeLink aria-label="Visões da área" ativa={vista} abas={VISTAS[aba].map(([chave, rotulo]) => ({ chave, rotulo: obrigacao === "contribuicoes" ? rotulo.replace(/ \(E11[01]\)$/, "") : rotulo, icone: ICONES_DAS_VISTAS[aba]?.[chave] ?? iconeDaAbaFiscal(chave, rotulo), contagem: aba === "classificacao" && chave === "produtos" ? base.produtos.filter(p => !p.decidido).length : aba === "apuracao" && chave === "conferencias" && apuracao.pendencias.length ? apuracao.pendencias.length : undefined, href: href({ vista: chave, categoria: "" }) }))} />}
     {mensagem && <div role="status"><Aviso tom="neutro">{mensagem}</Aviso></div>}{erro && <Aviso tom="perigo">{erro}</Aviso>}
     {aba === "classificacao" && vista === "produtos" && <ProdutosDeEntrada produtos={base.produtos} documentos={base.documentos} pode={pode} competencia={contexto.competencia} chaveDaSessao={chaveDoAcervo} executar={(a, d) => executar(a, d)} onAbrirDocumento={setDetalhe} />}
     {aba === "classificacao" && vista === "regra" && <RegraEmVigor produtos={base.produtos} />}
     {aba === "classificacao" && vista === "decisoes" && <Tabela colunas={["Decisão", "Identificação", "Autor", "Data", "Valores"]} linhas={base.decisoes.filter(d => d.tipo !== "ajuste_removido").map(d => [rotulosDecisao[d.tipo] ?? "Decisão fiscal", d.chave, d.autor, d.em.slice(0, 16).replace("T", " "), <span key="v" className="text-helper">{resumoDecisao(d.dados)}</span>])} />}
-    {(aba === "classificacao" && vista === "apoio" || aba === "fechamento" && vista === "pagamentos") && <>
+    {/* A chave pela categoria: trocar o cartão da faixa limpa o que estava marcado. */}
+    {aba === "classificacao" && vista === "apoio" && <ContratosERecibos key={categoriaPedida ?? ""} apoios={base.apoios} empresaId={empresa.id} pode={pode} categoria={ehCategoriaDoApoio(categoriaPedida) ? categoriaPedida : null} hrefDaCategoria={c => href({ vista: "apoio", categoria: c ?? "" })} chaveDaSessao={chaveDoAcervo} executar={(a, d) => executar(a, d)}
+      onNovo={() => setEdicao({ tipo: "apoio", dados: { ...novoApoio(contexto.competencia), identidade: "", documento: "", nome: "" } })} onEditar={a => setEdicao({ tipo: "apoio", dados: dadosDoApoio(a) })} />}
+    {aba === "fechamento" && vista === "pagamentos" && <>
       <div className="flex flex-wrap justify-between gap-3"><Input compact aria-label="Buscar documentos sem nota" placeholder="Pessoa, CPF/CNPJ ou documento…" value={busca} onChange={e => setBusca(e.target.value)} />{pode && <Button size="sm" onClick={() => setEdicao({ tipo: "apoio", dados: { ...novoApoio(contexto.competencia), identidade: "", documento: "", nome: "" } })}><Plus size={14} /> Novo documento</Button>}</div>
       <Tabela colunas={["Documento", "Pessoa", "Competência", "Bruto", "Líquido", "Crédito", "Conferência", ""]} linhas={apoio.map(a => [a.identidade, a.nome, a.competencia, reais(a.bruto), reais(a.liquido), a.credito === "S" ? "Sim" : a.credito === "N" ? "Não" : "A decidir", a.decisao, <div key="a" className="flex gap-1">{a.anexoId && <Button size="xs" variant="ghost" href={`/api/fiscal/sped/local/anexos/${a.anexoId}?empresa=${a.companyId}`} nativo target="_blank">PDF</Button>}{pode && a.companyId === empresa.id && <Button size="xs" variant="secondary" onClick={() => setEdicao({ tipo: "apoio", dados: dadosDoApoio(a) })}>Conferir / editar</Button>}</div>])} />
     </>}
@@ -255,6 +266,7 @@ export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grup
         <SinalDoAgente agente={vivas.agente} />
       </div>
       {ultima && <CartaoDaGeracao geracao={ultima} agente={vivas.agente} revisaoAtual={base.revisao} pode={pode} erro={vivas.erro} cancelar={id => executar("cancelar_geracao", { id })} />}
+      {contribuicoes && doAno && <CompetenciasDoAno ano={contexto.competencia.slice(0, 4)} meses={doAno} atual={contexto.competencia} hrefDaCompetencia={c => href({ competencia: c })} />}
       <BlocoRecolhivel titulo="Gerações anteriores"><div className="p-3"><Tabela colunas={["Revisão", "Arquivo", "Pedida em", "Situação", ""]} linhas={daObrigacao.slice(1).map(g => [String(g.revisao), `${ROTULO_DA_OBRIGACAO[g.obrigacao]} ${rotuloDoTipo(g.tipoSped)}`, formatInstantDateTime(new Date(g.pedidaEm)), g.rotuloDoEstado, g.arquivo ? <Button key="b" variant="ghost" size="xs" href={hrefDoGerado(g.id)} download aria-label={`Baixar ${g.arquivo.nome}`}><Download size={12} /> Baixar</Button> : "—"])} /></div></BlocoRecolhivel>
     </>}
     {aba !== "gerar" && direitos.importar && <BlocoRecolhivel titulo="Importar documentos e consultar resultados"><div className="space-y-4 p-4"><div className="space-y-2 border-b border-border-soft pb-4"><div className="flex flex-wrap items-center gap-1">{botaoDoAcervo("secondary")}<BotaoDaDica rotulo="o Trazer do acervo" dica={`Os documentos que o índice do motor trouxe entram pelo XML guardado no motor, sem baixar arquivo${contexto.consolidado ? ", na matriz e nas filiais do grupo" : ""}. Os que já estão na escrituração ficam de fora; os que estão na fila sem ser lidos ou com erro na leitura são lidos de novo.`} /></div></div><p className="text-ui text-fg-secondary">CSV e Excel no modelo do Connect. PDFs ficam como anexos para conferência.</p><FileDropzone accept=".xml,.zip,.txt,.csv,.xlsx,.pdf" maxSizeMb={25} multiple arquivos={fila} desabilitado={importando} onAdicionar={files => setFila(f => [...f, ...files.map(file => ({ id: crypto.randomUUID(), file, progresso: 0, estado: "pendente" as const }))])} onRemover={id => setFila(f => f.filter(a => a.id !== id))} /><div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => void importar()} disabled={importando || aImportar === 0}><Upload size={14} /> {importando ? "Importando…" : aImportar > 1 ? `Importar ${aImportar} arquivos` : "Importar arquivo"}</Button>{importando && <Button size="sm" variant="secondary" onClick={() => { parar.current = true; }}>Pausar após o lote atual</Button>}<Button variant="ghost" size="sm" href="/api/fiscal/sped/local/modelo?formato=xlsx" download title="Planilha vazia no modelo do Connect, para preencher e importar"><Download size={14} /> Baixar modelo em Excel</Button><Button variant="ghost" size="sm" href="/api/fiscal/sped/local/modelo?formato=csv" download title="Arquivo CSV vazio no modelo do Connect, para preencher e importar"><Download size={14} /> Baixar modelo em CSV</Button></div><Tabela colunas={["Arquivo", "Estado", "Progresso", "Resultado", ""]} linhas={base.importacoes.map(i => [i.name, i.state, `${i.cursor}/${i.total || "?"}`, <Button key="r" size="xs" variant="ghost" onClick={() => setResultadoId(i.id)}>Ver resultados</Button>, ["pendente", "erro", "processando", "cancelado"].includes(i.state) ? <div key="a" className="flex gap-1"><Button size="xs" variant="secondary" disabled={importando} onClick={() => { setImportando(true); parar.current = false; void (async () => { if (i.state === "cancelado") await executar("retomar_importacao", { id: i.id }, false); await processar([i.id]); })().catch(e => setErro(String(e.message))).finally(() => setImportando(false)); }}>Retomar</Button><Button size="xs" variant="ghost" onClick={() => void acao("cancelar_importacao", { id: i.id })}>Cancelar</Button></div> : i.state === "anexo" ? <Button key="p" size="xs" variant="ghost" href={`/api/fiscal/sped/local/anexos/${i.id}?empresa=${empresa.id}`} nativo target="_blank">Abrir PDF</Button> : "—"])} /></div></BlocoRecolhivel>}

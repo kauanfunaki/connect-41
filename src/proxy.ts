@@ -17,6 +17,7 @@ import { RENOVACAO_COOKIE, accessCookieOptions } from "@/lib/auth/cookies";
 import { identidadeNoEscritorio } from "@/lib/auth/trocaDeEscritorio";
 import { HEADER_SETOR_DE_ORIGEM } from "@/lib/auth/setorDeOrigem";
 import { ehHostDoSite } from "@/lib/site/host";
+import { ehChamadaDeAcao, respostaDaAcaoSemSessao } from "@/lib/auth/sessaoNaAcao";
 import { cspDasTelas, gerarNonce } from "@/lib/seguranca/csp";
 import {
   COOKIE_DE_ENTRADA,
@@ -448,6 +449,8 @@ async function proxyDoConnect(req: NextRequest) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
     }
+    // Ação do servidor sem sessão: 401 com o motivo, não o HTML do login (bug-1055).
+    if (ehChamadaDeAcao(req.method, req.headers)) return respostaDaAcaoSemSessao();
     return paraARenovacao(req) ?? loginRedirect(req);
   }
 
@@ -459,6 +462,9 @@ async function proxyDoConnect(req: NextRequest) {
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Token inválido ou expirado" }, { status: 401 });
   }
+  // Ação do servidor com o access vencido: 401 com o motivo (bug-1055). Sem
+  // apagar o cookie: o formulário renova e repete a ação.
+  if (ehChamadaDeAcao(req.method, req.headers)) return respostaDaAcaoSemSessao();
 
   // Sem apagar o access token vencido no caminho da renovação: a resposta de um
   // pedido simultâneo (um prefetch) chegaria depois e apagaria o novo.
