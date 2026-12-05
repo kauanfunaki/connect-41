@@ -122,6 +122,13 @@ export async function completarEscritorio(p: PrismaClient, tenantId: string, rai
 
   await cadastrosAuxiliares(p, tenantId, empresa.id, admin.id, texto);
 
+  // Logo da empresa e foto do administrador, como o upload grava (public/uploads/<pasta>/<id>.png),
+  // com o texto do escritório dentro: a rota que servir a imagem do outro escritório entrega o marcador (BUG-1101).
+  for (const [pasta, id] of [["companies", empresa.id], ["avatars", admin.id]] as const) {
+    mkdirSync(path.join(raizDoDisco, "public", "uploads", pasta), { recursive: true });
+    writeFileSync(path.join(raizDoDisco, "public", "uploads", pasta, `${id}.png`), Buffer.from(`imagem de teste ${texto}`));
+  }
+
   return {
     documento: documento.id, pasta: pasta.id, arquivo: arquivo.id, chamado: chamado.id, itemDoControle: item.id,
     contaAPagar: contaAPagar.id, pendencia: pendencia.id, documentoDoPortal: documentoDoPortal.id, senha: senha.id,

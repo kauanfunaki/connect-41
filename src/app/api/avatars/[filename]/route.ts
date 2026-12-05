@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readFile } from "fs/promises";
 import path from "path";
+import { getAuthContext } from "@/lib/auth/context";
+import { donoDoArquivo, imagemDoEscritorio } from "@/lib/imagensDoEscritorio";
 
 const CONTENT_TYPES: Record<string, string> = {
   jpg: "image/jpeg",
@@ -15,6 +17,12 @@ export async function GET(
   const { filename } = await params;
   if (!/^[a-zA-Z0-9-]+\.(jpg|png|webp)$/.test(filename)) {
     return NextResponse.json({ error: "Arquivo inválido" }, { status: 400 });
+  }
+
+  // O dono do arquivo é do escritório da sessão (BUG-1101, src/lib/imagensDoEscritorio.ts).
+  const dono = donoDoArquivo(filename);
+  if (!dono || !(await imagemDoEscritorio("avatar", dono, await getAuthContext()))) {
+    return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
   }
 
   const ext = filename.split(".").pop() as string;
