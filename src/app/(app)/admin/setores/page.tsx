@@ -22,7 +22,7 @@ import { MODULOS_DO_MENU_GERAL, MODULOS_NAS_SOLICITACOES, MODULOS_FORA_DO_MENU, 
 import { RegrasDoSetor } from "@/components/admin/RegrasDoSetor";
 import { lerTrocas, trocasDoSetor } from "@/lib/setores/regrasDoSetor";
 import { alternarEmpresaPorVez, definirTrocaDoSetor, voltarTrocasAoPadrao } from "./regras-actions";
-import { MODULOS_SPED } from "@/lib/fiscal/menu-sped";
+import { MODULOS_SPED, menuDoFiscal } from "@/lib/fiscal/menu-sped";
 import { telasDoMenuDoSetor } from "@/lib/telasDoMenuDoSetor";
 import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
 import { itensDoGeralNoOlho } from "@/lib/organizarMenu";
@@ -160,13 +160,16 @@ export default async function SetoresPage({
   // As do Geral que descem para este setor entram no organizador, como no menu (MEL-1062).
   const descidas = telasNoSetor(preferenciasDoSetor, desceSozinha).filter((t) => !ocultas.has(t));
   const chamadosDescem = !!helpdesk?.enabled && descidas.includes("chamados");
+  // O Documentos fiscais vai para dentro do grupo Dados do menu do Fiscal
+  // (MIG-1056): sai daqui também, pela mesma regra do AppShell.
+  const absorvidosDoFiscal = escolhido ? menuDoFiscal(modulos.filter((m) => m.enabled && m.sectorCodes.includes(escolhido.code))).absorvidos : [];
   const telasDoMenu = escolhido
     ? telasDoMenuDoSetor(modulos, escolhido.code, {
         chamadosNoSetor: chamadosDescem,
         solicitacoesLigadas: modulos.some((m) => m.code === "portal_solicitacoes" && m.enabled),
         semMenu: MODULOS_FORA_DO_MENU,
         geralNoSetor: new Set(descidas.flatMap((t) => TELAS_DO_GERAL.find((d) => d.chave === t)?.modulo ?? [])),
-      }).filter((t) => !MODULOS_SPED.has(t.code) && !trocas.some((x) => x.modulo === t.code))
+      }).filter((t) => !MODULOS_SPED.has(t.code) && !absorvidosDoFiscal.includes(t.code) && !trocas.some((x) => x.modulo === t.code))
     : [];
   const ordemDoMenu = escolhido && ctx.role === "SUPER_ADMIN" ? await lerOrdemDoMenuDoSetor(ctx.tenantId, escolhido.code) : null;
   // O Geral do setor para o olho do "Ordem no menu" (02/12/2026, melhoria-944):
