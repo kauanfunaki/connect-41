@@ -1,5 +1,7 @@
 "use server";
 
+import { foraDoEscritorio, mensagemDeForaDoEscritorio } from "@/lib/auth/doEscritorio";
+
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
@@ -64,6 +66,8 @@ export async function criarVaga(_prev: VagaState, form: FormData): Promise<VagaS
   if (!canManageSector(ctx, data.sectorCode)) {
     return { error: "Sem permissão para criar vagas neste setor." };
   }
+  const fora = await foraDoEscritorio(ctx.tenantId, { empresa: data.companyId, cargo: data.cargoId, usuario: data.responsibleUserId });
+  if (fora) return { error: mensagemDeForaDoEscritorio(fora) };
 
   const prisma = getPrisma();
   let id: string;
@@ -96,6 +100,8 @@ export async function atualizarVaga(_prev: VagaState, form: FormData): Promise<V
   const prisma = getPrisma();
   const existing = await prisma.vaga.findFirst({ where: { id, ...scopedVagaWhere(ctx) } });
   if (!existing) return { error: "Vaga não encontrada ou fora do seu escopo." };
+  const fora = await foraDoEscritorio(ctx.tenantId, { empresa: data.companyId, cargo: data.cargoId, usuario: data.responsibleUserId });
+  if (fora) return { error: mensagemDeForaDoEscritorio(fora) };
 
   try {
     await prisma.vaga.update({

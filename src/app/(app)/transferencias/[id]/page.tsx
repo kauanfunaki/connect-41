@@ -121,7 +121,7 @@ export default async function HandoffDetailPage({
       select: { id: true, name: true, photoUrl: true, active: true },
     }),
     prisma.handoffView.findMany({
-      where: { handoffId: handoff.id },
+      where: { handoffId: handoff.id, tenantId: ctx.tenantId },
       include: { user: { select: { name: true, photoUrl: true } } },
       orderBy: { viewedAt: "desc" },
     }),

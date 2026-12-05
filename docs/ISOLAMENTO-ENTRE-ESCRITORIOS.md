@@ -1,0 +1,112 @@
+# Isolamento entre escritórios (bateria TES-1028)
+
+O Connect atende vários escritórios no mesmo banco, e o Prisma não filtra por
+escritório sozinho: cada consulta precisa do `tenantId` de quem pede. Ferramenta
+de varredura (CodeQL, Semgrep, ZAP) não pega o risco maior desse desenho — a pessoa
+do escritório A trocar o id na URL, no corpo ou no argumento de uma Server Action e
+ler ou gravar o que é do escritório B. A bateria de `src/lib/isolamento` faz essa
+tentativa em tudo o que o código expõe.
+
+## O que roda e onde
+
+| Peça | Onde | Roda no |
+|---|---|---|
+| Inventário: toda rota (`route.ts`), Server Action e página com `[id]` | `inventario.ts`, `inventario.json`, `inventario.test.ts` | CI comum (sem banco) |
+| Montagem das chamadas e oráculo (funções puras) | `chamadas.ts`, `oraculo.ts`, `chamadas.test.ts` | CI comum |
+| A bateria com banco | `bateria.test.ts`, `banco.ts`, `fixture.ts`, `casos.ts` | workflow `isolamento.yml` |
+
+### O inventário não deixa a bateria envelhecer
+
+`inventario.test.ts` lê o código e compara com `inventario.json`. Rota, action ou
+página nova que não está lá faz o teste falhar no CI comum. Para incluir:
+
+```powershell
+$env:ATUALIZAR_ISOLAMENTO=1; npx vitest run src/lib/isolamento/inventario.test.ts
+```
+
+A entrada nova nasce `"generico"`: a bateria monta a chamada sozinha. Confira no
+diff. Se a action recebe o id de um jeito que os nomes não dizem (um campo
+`tags` com ids de etiqueta, um objeto montado no cliente), escreva o caso em
+`casos.ts` — ela vira `"explicito"`. Se não lida com registro de escritório nenhum,
+troque por `"isento: <motivo>"`.
+
+### A bateria com banco
+
+Com a sessão do administrador do escritório A (e a do cliente do portal do A, nas
+telas do portal), chama cada entrada do inventário:
+
+- **com os ids do B** em tudo: caminho, consulta, corpo, FormData, argumentos;
+- **na rodada mista**, com o registro "dono" do A (a pessoa, a lista, a competência)
+  e as chaves do formulário do B (`companyId`, `cargoId`, `responsibleUserId`…) — o
+  caso mais comum de vazamento que a bateria achou;
+- **nos casos de `casos.ts`**, com o pedido exato.
+
+O nome do parâmetro diz a tabela (`companyId` → empresa, `pessoaId` → pessoa); o
+`id` genérico sai da pasta da tela (`/transferencias` → transferência). Sem palpite,
+a entrada roda uma vez para cada tabela principal.
+
+Duas coisas reprovam:
+
+- **Escrita no B.** Gatilhos em todas as tabelas recusam INSERT, UPDATE e DELETE em
+  linha do B — ou que aponte para uma, por chave estrangeira ou por coluna `…Id` sem
+  chave (o `entityId` do documento) — e anotam a tentativa. O B fica intacto para os
+  casos seguintes.
+- **Leitura do B.** Os textos principais do B levam o marcador `ZZBETAZZ`; resposta do
+  A com o marcador, ou com qualquer id do B que não foi o pedido, é vazamento.
+  Resposta é o valor da action, o corpo e os cabeçalhos da rota (download incluso: os
+  arquivos de teste do B levam o marcador) e a árvore da página.
+
+Depois, o perfil só do DP no próprio escritório: escrita em linha de outro setor
+(tabelas com `sectorCode`) reprova; leitura de texto de outro setor só entra no
+relatório, como aviso — há telas que o DP vê por regra (transferências que chegam
+nele, por exemplo).
+
+O relatório sai em `.local/isolamento/relatorio.json`; `node src/lib/isolamento/resumo.mjs`
+o resume em Markdown (é o que vai para o resumo do job no GitHub).
+
+## Rodar na máquina
+
+Num MySQL local só da bateria — os gatilhos mudam o banco, e o `connect41_verificacao`
+do container `connect41-local` pode estar em uso por outra verificação (as telas do
+Playwright). Um container próprio, com o mesmo nome de banco:
+
+```powershell
+docker run -d --name connect41-isolamento -e MYSQL_ROOT_PASSWORD=<senha local> -e MYSQL_DATABASE=connect41_verificacao -p 127.0.0.1:3308:3306 mysql:8.0 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+```
+
+```powershell
+Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > $env:TEMP\schema.sql
+```
+
+Aplique o `schema.sql` pelo `mysql` do container, com `SET FOREIGN_KEY_CHECKS=0;` na
+frente (sem isso cada chave estrangeira copia a tabela e leva 20 minutos). Depois:
+
+```powershell
+$env:E2E_SENHA = '<uma senha de teste, 12+ caracteres>'
+$env:DATABASE_URL = 'mysql://root:<senha local>@127.0.0.1:3308/connect41_verificacao?allowPublicKeyRetrieval=true'
+$env:ISOLAMENTO_DATABASE_URL = $env:DATABASE_URL
+e2e\node_modules\.bin\tsx scripts\e2e\seed.ts
+npx vitest run src/lib/isolamento/bateria.test.ts
+node src/lib/isolamento/resumo.mjs
+```
+
+`$env:ISOLAMENTO_SO = 'kanban|pessoas/actions.ts'` roda só as entradas cuja chave
+contém um dos trechos. O preparo (extras, marcadores, dono) roda uma vez por banco;
+os gatilhos são refeitos a cada rodada. No fim, apague o container.
+
+A conta precisa poder criar gatilho (a root do container serve).
+
+## O que a primeira rodada achou (04/12/2026)
+
+Os vazamentos foram todos do mesmo tipo: **chave vinda do pedido gravada sem
+conferir o escritório**. O A não lia nem alterava o registro do B pelo id dele — a
+leitura e a gravação diretas filtram por `tenantId` —, mas conseguia gravar no
+registro dele uma referência ao cadastro do B (empresa, cargo, pessoa, usuário,
+etiqueta, coluna do quadro), e a tela do A passava a mostrar o nome do B pelo join.
+Um caso gravava no B: desativar usuários em massa encerrava as sessões de usuários
+de outro escritório.
+
+A correção é `foraDoEscritorio` (`src/lib/auth/doEscritorio.ts`): antes de gravar,
+confere que cada id vindo do formulário é do escritório. Use em toda action nova que
+grava chave estrangeira recebida do cliente.

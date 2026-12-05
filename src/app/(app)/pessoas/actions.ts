@@ -1,5 +1,6 @@
 "use server";
 
+import { foraDoEscritorio, mensagemDeForaDoEscritorio } from "@/lib/auth/doEscritorio";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
@@ -93,6 +94,8 @@ export async function criarPessoa(
   if (validationError) return { error: validationError };
 
   const data = await pessoaData(form, ctx);
+  const fora = await foraDoEscritorio(ctx.tenantId, { empresa: data.currentCompanyId, cargo: data.cargoId, departamento: data.departmentId });
+  if (fora) return { error: mensagemDeForaDoEscritorio(fora) };
 
   let id: string;
   let number: number;
@@ -144,6 +147,8 @@ export async function atualizarPessoa(
 
   const id = form.get("id") as string;
   const data = await pessoaData(form, ctx);
+  const fora = await foraDoEscritorio(ctx.tenantId, { empresa: data.currentCompanyId, cargo: data.cargoId, departamento: data.departmentId });
+  if (fora) return { error: mensagemDeForaDoEscritorio(fora) };
 
   const prisma = getPrisma();
 
