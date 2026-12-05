@@ -1,10 +1,11 @@
-import { Building2, CalendarRange, FlaskConical, Tags, TrendingUp } from "lucide-react";
+import { Building2, CalendarRange, FlaskConical, SlidersHorizontal, TrendingUp } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getAuthContext, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getModuleDef } from "@/lib/module-catalog";
 import { saoPauloParts } from "@/lib/agenda";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Button } from "@/components/ui/Button";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { FiltroDePeriodo, AbasDeLink } from "@/components/financeiro/FiltroDePeriodo";
 import { TabelaDoRealizado, CartoesDaProjecao, TabelaDoConsolidado, QuadroDoSaldoBancario } from "@/components/financeiro/FluxoDeCaixa";
@@ -63,8 +64,8 @@ export default async function FluxoDeCaixaPage({
   const hojeKey = saoPauloParts(agora).dateKey;
   const mes = competenciaValida(params.mes) ?? competenciaDoInstante(agora);
 
-  // "Realizado e projeção" é de uma empresa por vez (13/10/2026): a da URL, a
-  // última aberta pela pessoa, ou nenhuma — e a tela pede. Era "todas" por
+  // A aba "Realizado" (era "Realizado e projeção" até a MIG-1084) é de uma
+  // empresa por vez (13/10/2026): a da URL, a última aberta pela pessoa, ou nenhuma — e a tela pede. Era "todas" por
   // padrão, e o realizado de seis meses trazia, sem teto, cada pagamento de
   // todos os clientes; somar o caixa de empresas diferentes também não diz o
   // caixa de ninguém. A visão de todas é a aba "Por empresa", que soma no banco.
@@ -83,6 +84,14 @@ export default async function FluxoDeCaixaPage({
     <PageContainer>
       <PageHeader
         title="Fluxo de caixa"
+        // O modelo do fluxo é configuração da empresa, não uma vista do fluxo:
+        // sai das abas e fica num botão no alto (04/12/2026, MIG-1084,
+        // alternativa A). O endereço segue `?aba=categorias`, para os links salvos.
+        action={
+          <Button href={qs("categorias")} variant="secondary" aria-current={aba === "categorias" ? "page" : undefined}>
+            <SlidersHorizontal size={14} aria-hidden /> Modelo do fluxo
+          </Button>
+        }
       />
       {/* A empresa navega sozinha (e vira a última aberta); o mês, com "Aplicar". */}
       {aba === "fluxo" ? (
@@ -95,13 +104,15 @@ export default async function FluxoDeCaixaPage({
       ) : (
         <FiltroDePeriodo acao="/fluxo-de-caixa" mes={mes} extras={{ aba, empresa: empresaId ?? undefined }} />
       )}
+      {/* Quatro abas curtas (MIG-1084): "Realizado" traz o realizado e a
+          projeção, como antes. No Modelo do fluxo nenhuma fica marcada, e as
+          quatro seguem à vista para voltar. */}
       <AbasDeLink
         abas={[
-          { chave: "fluxo", rotulo: "Realizado e projeção", href: qs("fluxo"), icone: <TrendingUp /> },
+          { chave: "fluxo", rotulo: "Realizado", href: qs("fluxo"), icone: <TrendingUp /> },
           { chave: "previsto", rotulo: "Previsto", href: enderecoDaVisao(ver), icone: <CalendarRange /> },
           { chave: "cenario", rotulo: "Cenário", href: qs("cenario"), icone: <FlaskConical /> },
           { chave: "empresas", rotulo: "Por empresa", href: qs("empresas"), icone: <Building2 /> },
-          { chave: "categorias", rotulo: "Modelo do fluxo", href: qs("categorias"), icone: <Tags /> },
         ]}
         ativa={aba}
       />
@@ -113,6 +124,8 @@ export default async function FluxoDeCaixaPage({
           // Em cima, as configurações curtas; embaixo, as categorias na largura
           // toda — nada fica depois da lista longa (26/11/2026, melhoria-879).
           <div className="flex flex-col gap-4">
+            {/* Sem aba marcada, o título diz onde se está (MIG-1084). */}
+            <h2 className="text-section font-semibold text-fg">Modelo do fluxo</h2>
             <div className="flex flex-col gap-2">
               <DataDeCaixa companyId={empresaId} atual={await configuracaoDoFluxo(ctx.tenantId, empresaId)} />
               <PedidosECenario companyId={empresaId} dados={await pedidosECenarioDaEmpresa(ctx.tenantId, empresaId)} />
