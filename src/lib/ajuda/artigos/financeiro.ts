@@ -328,7 +328,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         passos: [
           "Em “Empresa”, no topo, escolha a empresa — o realizado e a projeção são de uma empresa por vez. A soma de todas, mês a mês, fica na aba “Por empresa” — trabalhando numa empresa por vez, só a matriz e as filiais dela.",
           "Escolha o mês e clique em “Aplicar”.",
-          "Na aba “Realizado e projeção”, o quadro “Saldo das contas” mostra o saldo bancário que vem da conciliação.",
+          "Na aba “Realizado”, o quadro “Saldo das contas” mostra o saldo bancário que vem da conciliação.",
           "A tabela do realizado traz entradas, saídas e saldo dos seis meses até o mês escolhido, pela data em que as contas foram pagas ou recebidas.",
           "Os cartões da projeção somam o que vence de hoje até 7, 15, 30, 60, 90 e 180 dias: o que há a receber menos o que há a pagar. Conta com “Previsão” entra na data prevista, não no vencimento.",
         ],
@@ -356,15 +356,15 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         titulo: "Ver o cenário",
         passos: [
           "Clique na aba “Cenário”. Ela mostra o saldo no fim de cada mês, previsto e com as premissas da empresa (custos que ainda não são conta lançada).",
-          "As premissas se cadastram em “Modelo do fluxo”: abra o bloco “Pedidos do Omie e cenário”, clique em “Adicionar premissa” e preencha um nome, “Fixo por mês” (em R$) ou “% das vendas”, e o valor. Clique em “Salvar”.",
+          "As premissas se cadastram em “Modelo do fluxo”, o botão no alto da tela: abra o bloco “Pedidos do Omie e cenário”, clique em “Adicionar premissa” e preencha um nome, “Fixo por mês” (em R$) ou “% das vendas”, e o valor. Clique em “Salvar”.",
           "No mesmo bloco, marque “O cliente vê a aba Cenário no portal” para o cliente ver também.",
         ],
       },
       {
         titulo: "Cadastrar as categorias do cliente",
         passos: [
-          "Clique na aba “Modelo do fluxo”, com a empresa escolhida na faixa “Trabalhando em”.",
-          "Na faixa “Data de caixa e saldo”, no alto da aba, diga quantos dias depois da previsão o dinheiro a receber entra e o a pagar sai, e escolha o “Saldo inicial”: “Automático” (a conciliação do Connect e, sem ela, o Omie), “Conciliação” ou “Omie”, para a empresa que concilia lá. Clique em “Salvar”.",
+          "Clique em “Modelo do fluxo”, no alto da tela, com a empresa escolhida na faixa “Trabalhando em”.",
+          "Na faixa “Data de caixa e saldo”, no alto, diga quantos dias depois da previsão o dinheiro a receber entra e o a pagar sai, e escolha o “Saldo inicial”: “Automático” (a conciliação do Connect e, sem ela, o Omie), “Conciliação” ou “Omie”, para a empresa que concilia lá. Clique em “Salvar”.",
           "No pé da lista “Categorias do cliente”, escreva o nome que o cliente usa (por exemplo, “Folha”), escolha a linha do fluxo e clique em “Criar”. A lista fica agrupada pela linha do fluxo; para trocar a linha, escolha outra no seletor da categoria.",
           "Na lista “Categorias do Omie”, ao lado, escolha para cada uma a categoria do cliente. Escolher já grava. Na barra de cima, a busca procura nas duas listas, “Só as sem categoria do cliente” mostra o que falta e a contagem diz quantas já estão ligadas.",
           "Para trazer o de-para da planilha do cliente, clique em “Importar planilha”, na barra, e escolha o arquivo (.xlsx ou .csv). Confira a prévia e clique em “Importar”.",
