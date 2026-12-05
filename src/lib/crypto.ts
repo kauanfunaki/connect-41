@@ -29,11 +29,11 @@ function derivar(segredo: string, sal: string): Buffer {
 }
 
 function getKey(): Buffer {
-  const secret = process.env.SECRETS_ENCRYPTION_KEY;
-  if (!secret) {
+  const chaveConfigurada = process.env.SECRETS_ENCRYPTION_KEY;
+  if (!chaveConfigurada) {
     throw new Error("SECRETS_ENCRYPTION_KEY não configurada — necessária para criptografar/decriptar segredos de tenant.");
   }
-  return derivar(secret, SAL_DOS_TENANTS);
+  return derivar(chaveConfigurada, SAL_DOS_TENANTS);
 }
 
 function cifrar(plainText: string, key: Buffer): string {
