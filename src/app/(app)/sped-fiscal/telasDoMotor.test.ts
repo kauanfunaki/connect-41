@@ -19,8 +19,9 @@ const { default: Documentos } = await import("./motor/documentos/page");
 const { default: IcmsIpi } = await import("./motor/icms-ipi/page");
 const { default: Contribuicoes } = await import("./motor/contribuicoes/page");
 const { ConfrontoMotor, PreviaFinanceiraMotor } = await import("@/components/fiscal/motor/ConferenciaMotor");
-const { AcervoMotor, CoberturaMotor } = await import("@/components/fiscal/motor/DocumentosMotor");
-const { ApuracaoIcmsMotor, DcipDimeMotor, DemonstrativoIcmsMotor } = await import("@/components/fiscal/motor/IcmsIpiMotor");
+const { AcervoMotor } = await import("@/components/fiscal/motor/DocumentosMotor");
+const { ApuracaoIcmsMotor, DemonstrativoIcmsMotor } = await import("@/components/fiscal/motor/IcmsIpiMotor");
+const { redirect } = await import("next/navigation");
 const { DemonstrativoContribMotor, FechamentoMotor } = await import("@/components/fiscal/motor/ContribuicoesMotor");
 
 type Props = { tela: { contexto: { competencia: string } | null }; aba?: string; abas?: { chave: string }[]; children: unknown };
@@ -70,12 +71,19 @@ describe("Conferência fiscal no modo motor", () => {
 });
 
 describe("abas das outras telas no modo motor", () => {
-  it.each([[undefined, AcervoMotor], ["cobertura", CoberturaMotor]])("Documentos › %s", async (aba, componente) => {
-    const el = (await Documentos({ searchParams: Promise.resolve(aba ? { aba } : {}) })) as ReactElement<Props>;
+  it("Documentos › acervo", async () => {
+    const el = (await Documentos({ searchParams: Promise.resolve({}) })) as ReactElement<Props>;
     expect(mocks.abrir).toHaveBeenCalledWith("fiscal_acervo");
-    expect(conteudo(el)).toContain(componente);
+    expect(conteudo(el)).toContain(AcervoMotor);
   });
-  it.each([["apuracao", ApuracaoIcmsMotor], ["demonstrativo", DemonstrativoIcmsMotor], ["dcip-dime", DcipDimeMotor]])("ICMS e IPI › %s", async (aba, componente) => {
+  // Fase 3 (MIG-1056): Cobertura e DCIP e DIME viraram telas próprias; os endereços antigos levam para lá.
+  it("as antigas abas Cobertura e DCIP e DIME levam às telas novas, com o recorte", async () => {
+    await Documentos({ searchParams: Promise.resolve({ aba: "cobertura", raiz: "17122471", estab: "3", competencia: "2026-10" }) });
+    expect(redirect).toHaveBeenCalledWith("/sped-fiscal/cobertura?raiz=17122471&estab=3&competencia=2026-10");
+    await IcmsIpi({ searchParams: Promise.resolve({ aba: "dcip-dime", estab: "5" }) });
+    expect(redirect).toHaveBeenCalledWith("/sped-fiscal/dcip-dime?estab=5");
+  });
+  it.each([["apuracao", ApuracaoIcmsMotor], ["demonstrativo", DemonstrativoIcmsMotor]])("ICMS e IPI › %s", async (aba, componente) => {
     const el = (await IcmsIpi({ searchParams: Promise.resolve({ aba }) })) as ReactElement<Props>;
     expect(mocks.abrir).toHaveBeenCalledWith("fiscal_icms_ipi");
     expect(conteudo(el)).toContain(componente);
