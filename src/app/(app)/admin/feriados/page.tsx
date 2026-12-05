@@ -65,8 +65,11 @@ export default async function FeriadosPage({ searchParams }: { searchParams: Pro
         </p>
         <div className="divide-y divide-border">
           {feriados.map((f) => (
-            <div key={f.data} className="flex items-center justify-between gap-3 px-4 py-2.5">
-              <p className="min-w-0 text-fs-3 text-fg">{f.nome}</p>
+            // No celular, o nome numa linha e o selo, a data e o "⋯" na de baixo
+            // (pente fino de 05/12/2026, BUG-1078): lado a lado, o nome ficava
+            // uma palavra por linha e o selo passava por cima dele.
+            <div key={f.data} className="flex flex-col gap-1.5 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+              <p className="min-w-0 break-words text-fs-3 text-fg">{f.nome}</p>
               <div className="flex items-center gap-3 flex-shrink-0">
                 <Badge variant={f.automatico ? "neutral" : "info"}>{f.automatico ? "Nacional · automático" : "Do escritório"}</Badge>
                 <span className="text-fs-2 text-fg-muted tnum">{dataBR(f.data)}</span>

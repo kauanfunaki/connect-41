@@ -193,6 +193,11 @@ export function ListaDeOutrasUtilizacoes({ grupos }: { grupos: GrupoDeOutras[] }
  * Uma linha: bolinha do setor, nome e situação; o gasto em texto, a barra do
  * teto, o interruptor e o "Configurar". No celular o nome ocupa a primeira
  * linha e o resto desce para a segunda.
+ *
+ * Pente fino de 05/12/2026 (BUG-1078): no celular o nome quebra em vez de
+ * cortar (a dica do `title` não abre no toque, e dois agentes ficavam com o
+ * mesmo "Leitura de comprovante d…"); do `sm` para cima, o gasto cedeu
+ * espaço ao nome.
  */
 function LinhaDeOutraUtilizacao({ linha, cor }: { linha: LinhaDeAgente; cor?: string }) {
   const { ligado, gravando, trocar } = useLigadoDoAgente(linha);
@@ -202,12 +207,12 @@ function LinhaDeOutraUtilizacao({ linha, cor }: { linha: LinhaDeAgente; cor?: st
     <li className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-t border-border-soft px-4 py-2.5 text-ui">
       <span className="flex min-w-0 basis-full items-center gap-2 font-medium text-fg sm:basis-0 sm:flex-1">
         {cor && <span aria-hidden className="size-2 flex-shrink-0 rounded-full" style={{ background: cor }} />}
-        <span className="min-w-0 truncate" title={linha.def.label}>
+        <span className="min-w-0 break-words sm:truncate" title={linha.def.label}>
           {linha.def.label}
         </span>
         <span className="flex-shrink-0">{seloDaSituacao(linha.saude, ligado, true)}</span>
       </span>
-      <span className="min-w-0 flex-1 text-fs-2 tabular-nums text-fg-secondary sm:w-56 sm:flex-none sm:text-right">
+      <span className="min-w-0 flex-1 text-fs-2 tabular-nums text-fg-secondary sm:w-44 sm:flex-none sm:text-right">
         {resumoDoGasto(linha.gasto)}
       </span>
       <span className="w-20 sm:w-28" title={`Teto: ${teto(linha)}`}>

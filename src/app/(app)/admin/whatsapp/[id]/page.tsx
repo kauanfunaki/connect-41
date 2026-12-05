@@ -3,6 +3,7 @@ import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { BackButton } from "@/components/shared/BackButton";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -102,24 +103,28 @@ export default async function NumeroDoWhatsappPage({ params }: { params: Promise
             <Card className="p-5">
               <h2 className="mb-3 text-section font-semibold text-fg">Preço por mensagem</h2>
               {vigente ? (
-                <table className="w-full text-fs-3">
-                  <thead>
-                    <tr className="border-b border-border text-fs-2 text-fg-muted">
-                      <th className="py-2 pr-2 text-left font-medium">Categoria</th>
-                      <th className="py-2 px-2 text-center font-medium">Na janela</th>
-                      <th className="py-2 pl-2 text-center font-medium">Fora</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {CATEGORIAS.map((c) => (
-                      <tr key={c.chave} className="border-b border-border-soft last:border-0">
-                        <td className="py-2 pr-2 text-fg">{c.rotulo}</td>
-                        <td className="py-2 px-2 text-center tabular-nums">{vigente[c.chave] ? formatarPreco(vigente[c.chave]!.dentroDaJanela) : "—"}</td>
-                        <td className="py-2 pl-2 text-center tabular-nums">{vigente[c.chave] ? formatarPreco(vigente[c.chave]!.foraDaJanela) : "—"}</td>
+                // No casco das tabelas (pente fino de 05/12/2026): era a última
+                // `<table>` montada à mão de Configurações.
+                <TabelaPadrao>
+                  <table className="w-full text-fs-3">
+                    <thead>
+                      <tr>
+                        <th>Categoria</th>
+                        <th className={COLUNA_PELO_CONTEUDO}>Na janela</th>
+                        <th className={COLUNA_PELO_CONTEUDO}>Fora</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {CATEGORIAS.map((c) => (
+                        <tr key={c.chave}>
+                          <td className="text-fg">{c.rotulo}</td>
+                          <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{vigente[c.chave] ? formatarPreco(vigente[c.chave]!.dentroDaJanela) : "—"}</td>
+                          <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums`}>{vigente[c.chave] ? formatarPreco(vigente[c.chave]!.foraDaJanela) : "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TabelaPadrao>
               ) : (
                 <p className="text-fs-3 text-fg-muted">Aparece depois da atualização do banco do Connect.</p>
               )}
