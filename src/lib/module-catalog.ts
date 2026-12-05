@@ -175,11 +175,15 @@ export const ICONE_DO_GRUPO: Record<GrupoDeModulo, IconeDeModulo> = {
  * - BPO (05/12/2026, MIG-1084, menu A): a Prévia de fechamento solta no alto,
  *   antes dos grupos, como o "Financeiro" do SPED Generator; o resto na ordem
  *   de sempre.
+ * - Gestão (05/12/2026, MEL-1126): o Painel de Gestão no alto, solto (as abas
+ *   ficam dentro da tela), e logo depois os Indicadores de RH, também soltos.
+ *   "Relatórios" deixou de ser um grupo de duas telas.
  */
 export const ORDEM_DO_MENU_DO_SETOR: Readonly<Record<string, readonly GrupoDeModulo[]>> = {
   tech: ["Operação", "Relatórios", "Inteligência artificial", "Atendimento", "Documentos"],
   societario: ["Operação", "Regularização", "Prazos", "Relatórios", "Automação"],
   bpo: ["Fechamento"],
+  gestao: ["Relatórios", "Pessoas"],
 };
 
 /**
@@ -655,7 +659,9 @@ export const MODULE_CATALOG: ModuleDef[] = [
     description: "Dashboard consolidado — headcount, turnover, absenteísmo, custo de folha e mais",
     defaultEnabled: true,
     icon: "ChartColumn",
-    group: "Relatórios",
+    // Direto no menu lateral da Gestão (05/12/2026, MEL-1126): saiu de
+    // "Relatórios" para um grupo só dele, e grupo de uma tela vira tela solta.
+    group: "Pessoas",
   },
   {
     // Veio do painel 41-gestao (29/09). Fica no setor Gestão para poder ser
