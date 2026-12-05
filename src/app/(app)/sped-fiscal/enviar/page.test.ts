@@ -19,6 +19,7 @@ vi.mock("@/components/fiscal/motor/EnviarMotor", () => ({ ImportacoesDoEnvio: ()
 vi.mock("@/components/fiscal/motor/EscritasDocumentos", () => ({ EnviarDocumentos: () => null }));
 vi.mock("@/components/fiscal/motor/DocumentosMotor", () => ({ AcervoMotor: () => null, CoberturaMotor: () => null }));
 vi.mock("@/components/fiscal/motor/EntregaMotor", () => ({ CAMINHO_DA_ENTREGA: "/sped-fiscal/motor/entregas", OQueFoiEntregueMotor: () => null, SpedGeradosMotor: () => null }));
+vi.mock("@/components/fiscal/motor/ValidacaoMotor", () => ({ ValidacaoMotor: () => null }));
 vi.mock("@/components/fiscal/previa/FiscalPagina", () => ({ FiscalPagina: () => null }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
@@ -28,9 +29,10 @@ const { default: Entregas } = await import("../motor/entregas/page");
 const { ImportacoesDoEnvio, RecusadosDoEnvio } = await import("@/components/fiscal/motor/EnviarMotor");
 const { EnviarDocumentos } = await import("@/components/fiscal/motor/EscritasDocumentos");
 const { OQueFoiEntregueMotor, SpedGeradosMotor } = await import("@/components/fiscal/motor/EntregaMotor");
+const { ValidacaoMotor } = await import("@/components/fiscal/motor/ValidacaoMotor");
 
 type Props = { aba?: string; abas?: { chave: string; rotulo: string; contagem?: number }[]; caminho?: string; semEstabelecimento?: boolean; children?: unknown };
-const TELA = { contexto: { raiz: "11222333", estabelecimentoId: null, competencia: "2026-11" }, motor: { escrita: false, raizes: ["11222333"], cliente: { resumoDaQuarentena: mocks.resumo } }, mapa: { visiveis: [] }, modulos: [] };
+const TELA = { contexto: { raiz: "11222333", estabelecimentoId: null, competencia: "2026-11" }, motor: { escrita: false, raizes: ["11222333"], cliente: { resumoDaQuarentena: mocks.resumo, listarArquivos: async () => ({ itens: [], proximo_cursor: null }) } }, mapa: { visiveis: [] }, modulos: [] };
 const RESUMO = { pendente_desconhecido: 14, por_classe: [], por_motivo: [] };
 
 /** O casco que a página devolveu (dentro do `PageContainer`, quando há). */
@@ -97,11 +99,11 @@ describe("Enviar documentos", () => {
 });
 
 describe("Entrega", () => {
-  it.each([[undefined, "arquivos", SpedGeradosMotor], ["entregas", "entregas", OQueFoiEntregueMotor]])("aba %s", async (pedida, aba, componente) => {
+  it.each([[undefined, "arquivos", SpedGeradosMotor], ["validacao", "validacao", ValidacaoMotor], ["entregas", "entregas", OQueFoiEntregueMotor]])("aba %s", async (pedida, aba, componente) => {
     const el = (await Entregas({ searchParams: Promise.resolve(pedida ? { aba: pedida } : {}) })) as ReactElement<Props>;
     expect(mocks.abrir).toHaveBeenCalledWith("fiscal_entregas");
     expect(el.props.aba).toBe(aba);
-    expect(el.props.abas?.map((a) => a.rotulo)).toEqual(["SPED gerados", "O que foi entregue"]);
+    expect(el.props.abas?.map((a) => a.rotulo)).toEqual(["SPED gerados", "Validação", "O que foi entregue"]);
     expect(conteudo(el)).toContain(componente);
   });
 });
