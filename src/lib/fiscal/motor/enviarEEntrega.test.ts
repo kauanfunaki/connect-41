@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ArquivoDoMotor, DecisaoDoMotor } from "@/lib/sped/motor";
 import {
-  abaDoEnvio, conteudoDoArquivo, debitoDaEntrega, entregueDaLinha, extracaoDoArquivo, linhasDoQueFoiEntregue, novosDaImportacao,
-  nuncaPreValidados, origemDaImportacao, outraOrigem, preValidacaoDoArquivo, vigenciaDoArquivo,
+  abaDaEntrega, abaDoEnvio, arquivoDaValidacao, conteudoDoArquivo, debitoDaEntrega, entregueDaLinha, extracaoDoArquivo, linhasDeRegistro, linhasDoQueFoiEntregue, novosDaImportacao,
+  nuncaPreValidados, origemDaImportacao, outraOrigem, preValidacaoDoArquivo, rotuloDoValidar, vereditoDaValidacao, vigenciaDoArquivo,
 } from "./enviarEEntrega";
 
 // Enviar documentos e Entrega do Fiscal (04/12/2026, MIG-1056, fase 2). Dados de exemplo.
@@ -55,6 +55,45 @@ describe("Entrega › SPED gerados", () => {
       { obrigacao: "icms_ipi", validacao: validacao("ok", 0) },
       { obrigacao: "contribuicoes", validacao: validacao("nao_validado") },
     ])).toEqual({ nunca: 1, total: 2 });
+  });
+});
+
+describe("Entrega › Validação", () => {
+  it("abre em SPED gerados sem aba ou com aba desconhecida; ?aba=entregas continua valendo", () => {
+    expect(abaDaEntrega(undefined)).toBe("arquivos");
+    expect(abaDaEntrega("dominio")).toBe("arquivos");
+    expect(abaDaEntrega("validacao")).toBe("validacao");
+    expect(abaDaEntrega("entregas")).toBe("entregas");
+  });
+  it("o arquivo aberto: o pedido, senão o primeiro vigente, senão o primeiro; só ICMS/IPI", () => {
+    const lista = [
+      { id: 10, obrigacao: "contribuicoes" as const, considerado: true },
+      { id: 11, obrigacao: "icms_ipi" as const, considerado: false },
+      { id: 12, obrigacao: "icms_ipi" as const, considerado: true },
+    ];
+    expect(arquivoDaValidacao(lista, 11)?.id).toBe(11);
+    expect(arquivoDaValidacao(lista, 10)?.id).toBe(12);
+    expect(arquivoDaValidacao(lista, null)?.id).toBe(12);
+    expect(arquivoDaValidacao([lista[1]], null)?.id).toBe(11);
+    expect(arquivoDaValidacao([lista[0]], null)).toBeNull();
+  });
+  it("o veredito com as palavras do SPED Generator", () => {
+    expect(vereditoDaValidacao(null)).toBeNull();
+    expect(vereditoDaValidacao({ estado: "nao_validado" })).toBeNull();
+    expect(vereditoDaValidacao({ estado: "validando" })?.tom).toBe("marca");
+    expect(vereditoDaValidacao({ estado: "ok", erros: 0 })).toEqual({ tom: "sucesso", texto: "Pronto pro PVA nas checagens conhecidas" });
+    expect(vereditoDaValidacao({ estado: "ok", erros: 3 })).toEqual({ tom: "perigo", texto: "Não mande pro PVA ainda" });
+    expect(vereditoDaValidacao({ estado: "erro", erros: 2 })?.texto).toBe("Não mande pro PVA ainda");
+    expect(vereditoDaValidacao({ estado: "erro", erros: null })?.texto).toBe("A validação falhou");
+  });
+  it("linhas de registro: as da rodada; sem elas, as do arquivo", () => {
+    expect(linhasDeRegistro({ total_registros: 48112 }, { qtd_linhas: 9 })).toBe(48112);
+    expect(linhasDeRegistro({ total_registros: "x" }, { qtd_linhas: 9 })).toBe(9);
+    expect(linhasDeRegistro(null, { qtd_linhas: null })).toBeNull();
+  });
+  it("Validar na primeira vez, Revalidar depois", () => {
+    expect(rotuloDoValidar({ validacao: validacao("nao_validado") })).toBe("Validar");
+    expect(rotuloDoValidar({ validacao: validacao("ok", 0) })).toBe("Revalidar");
   });
 });
 
