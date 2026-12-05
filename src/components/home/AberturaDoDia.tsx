@@ -2,13 +2,21 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { IlustracaoDoDia } from "@/components/home/IlustracaoDoDia";
-import { COOKIE_DA_ABERTURA, IDADE_DA_MARCA, valorDoCookie, type DadosDaAbertura } from "@/lib/home/entradaDoDia";
+import {
+  COOKIE_DA_ABERTURA,
+  IDADE_DA_MARCA,
+  tempoQueRestaDaAbertura,
+  valorDoCookie,
+  type DadosDaAbertura,
+} from "@/lib/home/entradaDoDia";
 
 // A abertura do dia (04/12/2026, FUN-1066, escolha B): no primeiro acesso do
 // dia, por pessoa e navegador, no lugar do esqueleto do Início, uma tela na cor
 // da marca com o logo, a ilustração do dia, a saudação e uma barrinha. Usa o
-// tempo de carga que já existe — não acrescenta espera, só um mínimo curto para
-// não piscar quando o Início chega rápido.
+// tempo de carga que já existe e fica na tela uns 2,8 s contados de quando
+// aparece, para dar tempo de ver (BUG-1080: com 700 ms contados desde o início
+// da navegação, ela sumia assim que o Início chegava). Clique ou Esc fecham na
+// hora.
 //
 // Duas peças, porque o esqueleto some quando a página chega:
 // - `CarregandoOInicio`, no `loading.tsx`: a abertura (primeiro acesso) ou o
@@ -23,8 +31,6 @@ import { COOKIE_DA_ABERTURA, IDADE_DA_MARCA, valorDoCookie, type DadosDaAbertura
 // Com `navigator.webdriver` (o Playwright das telas, e2e/telas) a abertura não
 // aparece no navegador: a captura do Início pronto não pode pegá-la.
 
-/** O mínimo na tela, para não piscar quando o Início carrega rápido. */
-const MINIMO_NA_TELA = 700;
 /** O esmaecer da saída (o mesmo do CSS `.c41-abertura`). */
 const SAIDA = 300;
 
@@ -53,13 +59,23 @@ function movimentoReduzido(): boolean {
 const semAssinatura = () => () => {};
 
 /** A tela da abertura, igual no esqueleto e na página. */
-export function TelaDeAbertura({ abertura, saindo = false }: { abertura: DadosDaAbertura; saindo?: boolean }) {
+export function TelaDeAbertura({
+  abertura,
+  saindo = false,
+  onFechar,
+}: {
+  abertura: DadosDaAbertura;
+  saindo?: boolean;
+  /** Com o Início pronto (na página): o clique fecha, e o rodapé diz como. */
+  onFechar?: () => void;
+}) {
   const { saudacao, primeiroNome, ocasiao } = abertura;
   return (
     <div
       role="status"
       aria-live="polite"
       data-saindo={saindo ? "" : undefined}
+      onClick={onFechar}
       className="c41-abertura fixed inset-0 z-[var(--c41-z-abertura)] flex flex-col items-center justify-center gap-4 overflow-hidden px-6 text-center text-on-brand"
     >
       <span className="relative grid size-12 place-items-center rounded-md bg-folhinha-papel shadow-md">
@@ -77,7 +93,9 @@ export function TelaDeAbertura({ abertura, saindo = false }: { abertura: DadosDa
       <div aria-hidden className="relative mt-2 h-1 w-56 overflow-hidden rounded-full bg-on-brand/25">
         <span className="c41-abertura-barra block h-full w-2/5 rounded-full bg-on-brand" />
       </div>
-      <p className="relative text-helper text-on-brand/70">Abrindo o Início…</p>
+      <p className="relative text-helper text-on-brand/70">
+        {onFechar ? "Clique ou aperte Esc para entrar" : "Abrindo o Início…"}
+      </p>
     </div>
   );
 }
@@ -107,15 +125,31 @@ export function FimDaAbertura({ abertura }: { abertura: DadosDaAbertura }) {
     // Já vista (outra aba, ou a marca chegou depois do servidor) ou no robô: sai já.
     const jaVista = semAbertura() || marcaGravada() === abertura.marca;
     if (!jaVista) gravarMarca(abertura.marca);
-    // Sem o esqueleto hidratado, a conta é desde o início da navegação.
-    const resta = jaVista ? 0 : Math.max(0, MINIMO_NA_TELA - (performance.now() - (aberturaDesde ?? 0)));
+    // Conta de quando a abertura apareceu: no esqueleto, se ele chegou a
+    // hidratar; senão, agora, que é quando a página a mostra.
+    const resta = tempoQueRestaDaAbertura(aberturaDesde, performance.now(), jaVista);
     const reduzido = movimentoReduzido();
     const t = window.setTimeout(() => {
       aberturaDesde = null;
-      setFase(reduzido || jaVista ? "fora" : "saindo");
+      // Só sai se ainda estiver na tela: um clique ou o Esc pode ter fechado antes.
+      setFase((f) => (f === "na-tela" ? (reduzido || jaVista ? "fora" : "saindo") : f));
     }, resta);
     return () => window.clearTimeout(t);
   }, [abertura.primeiroAcesso, abertura.marca]);
+
+  // Clique (na própria tela) ou Esc: sai na hora, sem esperar o tempo.
+  const fechar = () => {
+    aberturaDesde = null;
+    setFase((f) => (f === "na-tela" ? (movimentoReduzido() ? "fora" : "saindo") : f));
+  };
+  useEffect(() => {
+    if (fase !== "na-tela") return;
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === "Escape") fechar();
+    };
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, [fase]);
 
   useEffect(() => {
     if (fase !== "saindo") return;
@@ -124,5 +158,5 @@ export function FimDaAbertura({ abertura }: { abertura: DadosDaAbertura }) {
   }, [fase]);
 
   if (fase === "fora") return null;
-  return <TelaDeAbertura abertura={abertura} saindo={fase === "saindo"} />;
+  return <TelaDeAbertura abertura={abertura} saindo={fase === "saindo"} onFechar={fechar} />;
 }

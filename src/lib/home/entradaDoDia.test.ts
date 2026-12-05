@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { feriadosNacionais } from "@/lib/datas/feriadosNacionais";
 import {
+  ABERTURA_NA_TELA_MS,
   COOKIE_DA_ABERTURA,
   diasUteisAteOFechamento,
   estacaoDoDia,
@@ -12,8 +13,31 @@ import {
   partesDaFolhinha,
   primeiroAcessoDoDia,
   saudacaoDaHora,
+  tempoQueRestaDaAbertura,
   valorDoCookie,
 } from "./entradaDoDia";
+
+describe("tempo da abertura na tela (BUG-1080)", () => {
+  it("sem o instante do esqueleto, fica o tempo inteiro a partir de agora", () => {
+    // Vindo do login, o esqueleto não hidrata: antes, a conta partia do zero da
+    // navegação e dava 0 (a abertura sumia na hora).
+    expect(tempoQueRestaDaAbertura(null, 5_000, false)).toBe(ABERTURA_NA_TELA_MS);
+  });
+
+  it("com o esqueleto na tela há 1 s, falta o resto", () => {
+    expect(tempoQueRestaDaAbertura(4_000, 5_000, false)).toBe(ABERTURA_NA_TELA_MS - 1_000);
+  });
+
+  it("já na tela além do tempo, ou já vista hoje, sai já", () => {
+    expect(tempoQueRestaDaAbertura(0, 10_000, false)).toBe(0);
+    expect(tempoQueRestaDaAbertura(null, 5_000, true)).toBe(0);
+  });
+
+  it("fica uns 2,5 a 3 s", () => {
+    expect(ABERTURA_NA_TELA_MS).toBeGreaterThanOrEqual(2_500);
+    expect(ABERTURA_NA_TELA_MS).toBeLessThanOrEqual(3_000);
+  });
+});
 
 const NACIONAIS = new Map([2026, 2027].flatMap((a) => feriadosNacionais(a).map((f) => [f.data, f.nome] as const)));
 const DATAS = new Set(NACIONAIS.keys());
