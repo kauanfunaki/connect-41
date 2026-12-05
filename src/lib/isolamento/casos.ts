@@ -28,6 +28,23 @@ const fn = (mod: Record<string, unknown>, nome: string) => mod[nome] as (...a: u
 const pdf = () => new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a])], "teste.pdf", { type: "application/pdf" });
 const g = (ids: IdsPorModelo, modelo: string) => ids.get(modelo) ?? `sem-${modelo}`;
 
+/** A rota de imagem pedida com o arquivo do registro do outro escritório (o dono é o nome do arquivo). */
+function imagemDoOutro(modelo: string): CasoExplicito {
+  return {
+    variantes: (b) => {
+      const filename = `${g(b, modelo)}.png`;
+      return [{
+        nome: `imagem de ${modelo} do outro`,
+        pedido: [g(b, modelo)],
+        chamar: async (mod) => {
+          const { NextRequest } = await import("next/server");
+          return fn(mod, "GET")(new NextRequest(`http://localhost:3000/api/x/${filename}`), { params: Promise.resolve({ filename }) });
+        },
+      }];
+    },
+  };
+}
+
 /** Uma Server Action com os argumentos dados. */
 function action(nome: string, rotulo: string, args: (b: IdsPorModelo, a: IdsPorModelo) => unknown[]): CasoExplicito["variantes"] {
   return (b, a) => {
@@ -104,5 +121,8 @@ export const CASOS_EXPLICITOS: Record<string, CasoExplicito> = {
   "src/app/(app)/kanban/actions.ts#adicionarNota": {
     variantes: action("adicionarNota", "nota no cartão do outro", (b, a) => [g(a, "Pipeline"), g(b, "PipelineItem"), undefined, form({ content: "Nota de teste" })]),
   },
+  // Foto e logo servidas pelo nome do arquivo (<id>.png): o do outro escritório dá 404 (BUG-1101).
+  "src/app/api/avatars/[filename]/route.ts#GET": imagemDoOutro("User"),
+  "src/app/api/company-logos/[filename]/route.ts#GET": imagemDoOutro("Company"),
   "src/app/(app)/transferencias/actions.ts#registrarVisualizacao": { variantes: action("registrarVisualizacao", "visualização na transferência do outro", (b) => [g(b, "Handoff")]) },
 };
