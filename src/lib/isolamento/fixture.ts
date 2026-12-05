@@ -38,6 +38,15 @@ async function cadastrosAuxiliares(p: PrismaClient, tenantId: string, empresaId:
   await p.payrollCompetency.create({ data: { tenantId, companyId: empresaId, month: 11, year: 2026 } });
   await p.tag.create({ data: { tenantId, sectorCode: "tech", name: `Etiqueta ${texto}`.slice(0, 60) } });
   await p.refreshToken.create({ data: { userId: adminId, tokenHash: `bateria-${randomUUID()}`, expiresAt: new Date("2027-12-01T12:00:00Z") } });
+  // O administrador vê os dados sensíveis (salário, bancários, médicos, documentos):
+  // sem isso, as telas da folha e do reajuste param na permissão antes do id.
+  for (const fieldGroup of ["SALARIO", "DADOS_BANCARIOS", "DADOS_MEDICOS", "DOCUMENTOS_PESSOAIS"] as const) {
+    await p.fieldPermission.upsert({
+      where: { tenantId_role_fieldGroup: { tenantId, role: "ADMIN", fieldGroup } },
+      create: { tenantId, role: "ADMIN", fieldGroup, canView: true },
+      update: { canView: true },
+    });
+  }
 }
 
 /** Cria os extras do escritório; `raizDoDisco` é onde os arquivos vão (o `process.cwd()` da bateria). */

@@ -89,7 +89,11 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
   let idsDoPortal: Map<string, string>;
   let perfis: Record<"admin" | "dp" | "portal", Perfil>;
   let tenantA = "";
-  const inventario = montarInventario(RAIZ).filter((x) => !SO || SO.split("|").some((s) => x.chave.includes(s)));
+  // As isentas (inventario.json: "isento: <motivo>") ficam fora; o resto, com o filtro opcional.
+  const conferido = JSON.parse(readFileSync(path.join(__dirname, "inventario.json"), "utf8")) as Record<string, string>;
+  const inventario = montarInventario(RAIZ)
+    .filter((x) => !conferido[x.chave]?.startsWith("isento:"))
+    .filter((x) => !SO || SO.split("|").some((s) => x.chave.includes(s)));
 
   beforeAll(async () => {
     c = await conectar(URL_DO_BANCO);
@@ -225,6 +229,41 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
     }
   }
 
+  // Controles positivos: um vazamento feito de propósito tem de aparecer. Sem eles,
+  // um guarda quebrado (gatilho que não dispara, marcador que não foi gravado)
+  // passaria a bateria inteira em verde.
+  describe("o guarda e o oráculo pegam um vazamento de propósito", () => {
+    it("escrita direta no registro do B é recusada e anotada", async () => {
+      const { getPrisma } = await import("@/lib/prisma");
+      await configurarGuarda(c, "escritorio");
+      const desde = await ultimaViolacao(c);
+      await expect(getPrisma().company.update({ where: { id: idsDoB.get("Company")! }, data: { name: "escrita de controle" } })).rejects.toThrow();
+      await expect(getPrisma().helpdeskComment.create({
+        data: { tenantId: tenantA, ticketId: idsDoB.get("HelpdeskTicket")!, authorId: idsDoA.get("User")!, requestId: "controle", body: "controle" },
+      })).rejects.toThrow();
+      expect((await violacoesDesde(c, desde)).map((v) => `${v.operacao} ${v.tabela}`)).toEqual(["UPDATE companies", "INSERT helpdesk_comments"]);
+    });
+
+    it("leitura do registro do B sem filtro aparece pelo marcador e pelos ids", async () => {
+      const { getPrisma } = await import("@/lib/prisma");
+      const empresa = await getPrisma().company.findUnique({ where: { id: idsDoB.get("Company")! }, include: { tenant: { select: { id: true } } } });
+      const v = procurarVazamento(await textoDaResposta(empresa), MARCADOR_DO_B, todosDoB, idsPedidos(idsDoB.get("Company")));
+      expect(v.marcador).toBe(true);
+      expect(v.ids.length).toBeGreaterThan(0);
+    });
+
+    it("o perfil de um setor só não grava em linha de outro setor do próprio escritório", async () => {
+      const { getPrisma } = await import("@/lib/prisma");
+      await configurarGuarda(c, "setor", { tenantId: tenantA, setores: ["dp"] });
+      const desde = await ultimaViolacao(c);
+      const deOutroSetor = await getPrisma().pipeline.findFirst({ where: { tenantId: tenantA, NOT: { sectorCode: "dp" } }, select: { id: true } });
+      expect(deOutroSetor).not.toBeNull();
+      await expect(getPrisma().pipeline.update({ where: { id: deOutroSetor!.id }, data: { name: "escrita de controle" } })).rejects.toThrow();
+      expect((await violacoesDesde(c, desde)).map((v) => v.motivo)).toEqual(["setor"]);
+      await configurarGuarda(c, "escritorio");
+    });
+  });
+
   describe("o escritório A pedindo o registro do B", () => {
     for (const x of inventario) {
       it(x.chave, async () => {
@@ -279,7 +318,8 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
     }
   });
 
-  it("o relatório sai em .local/isolamento/relatorio.json", () => {
+  it("todo módulo do inventário carregou (o que não carrega no vitest vai como isento, com o motivo)", () => {
     expect(existsSync(DISCO)).toBe(true);
+    expect([...new Set(naoCarregou.map((n) => `${n.chave}: ${n.erro.slice(0, 160)}`))]).toEqual([]);
   });
 });
