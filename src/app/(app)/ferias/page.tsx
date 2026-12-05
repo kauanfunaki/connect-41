@@ -11,7 +11,7 @@ import { formatCalendarDate, formatarNumero } from "@/lib/format";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
-import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { SITUACAO_DAS_FERIAS, COR_DAS_FERIAS, SeloDoDP } from "@/components/pessoas/rotulosDoDP";
@@ -52,9 +52,11 @@ export default async function FeriasPage() {
           aberto; o painel do DP e os Indicadores olham só a janela de
           de 60 dias (DIAS_DAS_FERIAS_A_VENCER), e o sino avisa com 30.
           Num bloco que começa fechado desde 17/11/2026 (melhoria-707): o
-          parágrafo aberto tomava o alto da tela. */}
-      <BlocoRecolhivel titulo="Vencida e a vencer" resumo="O que cada prazo quer dizer" className="mb-4 max-w-[78ch] bg-surface">
-        <p className="text-helper text-fg-secondary">
+          parágrafo aberto tomava o alto da tela. Na largura dos cartões e da
+          tabela desde 05/12/2026 (pente fino, BUG-1077); o teto de leitura
+          ficou no parágrafo. */}
+      <BlocoRecolhivel titulo="Vencida e a vencer" resumo="O que cada prazo quer dizer" className="mb-4 bg-surface">
+        <p className="max-w-prose text-helper text-fg-secondary">
           <b className="font-semibold text-fg">Vencida</b>: passou o fim do período concessivo, e as férias saem em dobro.{" "}
           <b className="font-semibold text-fg">A vencer</b>: ainda no prazo — aqui entram todas. No painel do DP, na Home, e nos
           Indicadores de RH, “a vencer” conta só as que vencem nos próximos {DIAS_DAS_FERIAS_A_VENCER} dias; o sino avisa quando faltam{" "}
@@ -115,23 +117,26 @@ export default async function FeriasPage() {
             }))}
           >
             <TabelaNoDesktop padrao>
-              <table className="w-full min-w-[800px]">
+              {/* Sem a largura mínima de 800px (pente fino de 05/12/2026,
+                  BUG-1077): em 768px ela cortava o Abrir na borda. As colunas
+                  curtas vão pelo conteúdo (MEL-1067) e o nome fica com o resto. */}
+              <table className="w-full">
                 <thead>
-                  <tr className="border-b border-border text-micro font-semibold uppercase tracking-wide text-fg-muted">
+                  <tr>
                     <th className="px-4 py-3">
                       <FiltroDaColuna rotulo="Colaborador" chave="colaborador" />
                     </th>
-                    <th className="px-4 py-3">
+                    <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                       <FiltroDaColuna rotulo="Prazo" chave="prazo" />
                     </th>
-                    <th className="px-4 py-3">
+                    <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                       <FiltroDaColuna rotulo="Situação" chave="situacao" />
                     </th>
-                    <th className="px-4 py-3">Dias</th>
-                    <th className="px-4 py-3">
+                    <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>Dias</th>
+                    <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                       <FiltroDaColuna rotulo="Concessivo até" chave="concessivo" tipo="data" align="right" />
                     </th>
-                    <th className="px-4 py-3">
+                    <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                       <span className="sr-only">Abrir</span>
                     </th>
                   </tr>
@@ -144,21 +149,21 @@ export default async function FeriasPage() {
                           {v.person.name}
                         </Link>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                         {vencida ? (
                           <SeloDoDP cor="bg-danger/10 text-danger border-danger/25">Vencida</SeloDoDP>
                         ) : (
                           <span className="text-fg-muted">A vencer</span>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                         <SeloDoDP cor={COR_DAS_FERIAS[v.status]}>{SITUACAO_DAS_FERIAS[v.status]}</SeloDoDP>
                       </td>
-                      <td className="px-4 py-3 text-fg-secondary">{v.days} dias</td>
-                      <td className={`px-4 py-3 whitespace-nowrap ${vencida ? "text-danger font-medium" : "text-fg-muted"}`}>
+                      <td className={`px-4 py-3 text-fg-secondary ${COLUNA_PELO_CONTEUDO}`}>{v.days} dias</td>
+                      <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO} ${vencida ? "text-danger font-medium" : "text-fg-muted"}`}>
                         {v.concessivePeriodEnd ? formatCalendarDate(v.concessivePeriodEnd) : "—"}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                         {/* Abre a aba de férias da ficha — é lá que se programa o gozo. */}
                         <Button href={`/pessoas/${v.person.id}/ferias`} variant="secondary" size="xs">
                           Abrir <ArrowRight size={11} />

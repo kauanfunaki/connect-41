@@ -108,7 +108,6 @@ contábil e a revisão do contrato social pela IA.
 
 | Área | Arquivo | Observação |
 |---|---|---|
-| Sessão E | `app/(app)/admin/whatsapp/[id]/page.tsx` | Arquivo de outra sessão em 04/12. |
 | Sessão D | `academia/ColunaDoEu.tsx` | Arquivo de outra sessão em 04/12. |
 | #875 | `kanban/TaskListView.tsx` | Lista de tarefas, com cabeçalho dividido próprio. |
 

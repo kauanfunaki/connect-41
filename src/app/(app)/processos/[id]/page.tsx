@@ -385,18 +385,36 @@ export default async function ProcessoDetalhePage({
         title={`${processo.type.name} — ${empresaNome}`}
         subtitle={[idCurto("processo", numeroDoProcesso), processo.title].filter(Boolean).join(" · ")}
         action={
-          agePorModulo ? (
-            <EditarDadosDoProcesso
-              processoId={processo.id}
-              responsaveis={responsaveis}
-              valores={{
-                titulo: processo.title ?? "",
-                responsavelId: processo.ownerUserId ?? "",
-                prioridade: processo.priority,
-                prazoCombinado: campoDaData(processo.dueAt),
-              }}
-            />
-          ) : undefined
+          // Os atalhos e o "Editar dados" numa fileira só, à direita (pente fino
+          // de 05/12/2026, BUG-1078): os atalhos iam no fim da linha dos dados
+          // e desciam para outra linha, longe do "Editar dados". Com o
+          // `flex-wrap`, a fileira quebra no celular.
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {/* Revisão de 05/10: botão não é link — os dois atalhos eram texto azul. */}
+            <Button href={`/processos/empresas/${processo.company.id}`} variant="secondary" size="sm">
+              Visão societária
+            </Button>
+            <Button href={enderecoDe("empresa", processo.company)} variant="secondary" size="sm">
+              Abrir empresa
+            </Button>
+            {verNoQuadro && (
+              <Button href={verNoQuadro} variant="secondary" size="sm">
+                <SquareKanban size={14} aria-hidden /> Ver no quadro
+              </Button>
+            )}
+            {agePorModulo && (
+              <EditarDadosDoProcesso
+                processoId={processo.id}
+                responsaveis={responsaveis}
+                valores={{
+                  titulo: processo.title ?? "",
+                  responsavelId: processo.ownerUserId ?? "",
+                  prioridade: processo.priority,
+                  prazoCombinado: campoDaData(processo.dueAt),
+                }}
+              />
+            )}
+          </div>
         }
         meta={
           <>
@@ -458,18 +476,6 @@ export default async function ProcessoDetalhePage({
           {/* Com rótulo (07/10/2026): o nome solto entre a data e os botões não
               dizia que era o responsável. */}
           <span>{processo.owner ? `Responsável: ${processo.owner.name}` : "Sem responsável"}</span>
-          {/* Revisão de 05/10: botão não é link — os dois atalhos eram texto azul. */}
-          <Button href={`/processos/empresas/${processo.company.id}`} variant="secondary" size="xs">
-            Visão societária
-          </Button>
-          <Button href={enderecoDe("empresa", processo.company)} variant="secondary" size="xs">
-            Abrir empresa
-          </Button>
-          {verNoQuadro && (
-            <Button href={verNoQuadro} variant="secondary" size="xs">
-              <SquareKanban size={11} aria-hidden /> Ver no quadro
-            </Button>
-          )}
           </>
         }
       />
