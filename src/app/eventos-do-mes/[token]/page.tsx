@@ -9,6 +9,7 @@ import { TelaDeAvisoPublica } from "@/components/publico/TelaDeAvisoPublica";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { enviarEventosDoMesAction } from "./actions";
 import { pedidoValido, rubricasDoLink } from "./dados";
 
@@ -79,25 +80,28 @@ export default async function EventosDoMesPage({ params, searchParams }: { param
         <div className="bg-surface border border-border rounded-lg p-5 mt-6">
           <FormularioDoDp2 acao={enviarEventosDoMesAction} rotulo="Enviar ao escritório" rotuloEnviando="Enviando…">
             <input type="hidden" name="token" value={token} />
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-fs-3">
+            {/* No casco das tabelas (05/12/2026, MEL-1067), como as do app:
+                centralizada, com o cabeçalho padrão; a unidade de cada
+                rubrica embaixo do nome, sem a caixa alta. */}
+            <TabelaPadrao>
+              <table className="w-full min-w-[720px]">
                 <thead>
                   <tr>
-                    <th className="py-2 pr-3 text-left font-medium text-fs-2 text-fg-muted">Colaborador</th>
+                    <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Colaborador</th>
                     {rubricas.map((r) => (
-                      <th key={r.id} className="py-2 pr-3 text-left font-medium text-fs-2 text-fg-muted">
+                      <th key={r.id} className="px-3">
                         {r.nome}
-                        <span className="block font-normal">{UNIDADE[r.lancamento] ?? ""}</span>
+                        <span className="block font-normal normal-case">{UNIDADE[r.lancamento] ?? ""}</span>
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {pessoas.map((pessoa) => (
-                    <tr key={pessoa.id} className="border-t border-border">
-                      <td className="py-2 pr-3 font-medium whitespace-nowrap">{pessoa.name}</td>
+                    <tr key={pessoa.id} className="border-b border-border">
+                      <td className={`px-3 font-medium ${COLUNA_PELO_CONTEUDO}`}>{pessoa.name}</td>
                       {rubricas.map((r) => (
-                        <td key={r.id} className="py-2 pr-3">
+                        <td key={r.id} className="px-3">
                           <Input
                             name={`q:${pessoa.id}:${r.id}`}
                             inputMode="decimal"
@@ -112,7 +116,7 @@ export default async function EventosDoMesPage({ params, searchParams }: { param
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
             <label className="block mt-4 text-fs-2 text-fg-muted" htmlFor="observacao">
               Algo mais que o escritório precisa saber (férias, afastamento, desligamento)?
             </label>

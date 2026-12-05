@@ -64,8 +64,37 @@ esticava o `<main>` e a tela inteira rolava de lado no tablet. Ver
   `PontosPorSemana`, `GraficoDaTransicao`).
 - **Conteúdo, não lista:** a tabela dentro da resposta da Ceci, a descrição da
   vaga no 41 Carreiras e a prévia de uma planilha anexada.
+- **Grade de digitação:** a tabela de itens da Calculadora da reforma
+  (`tributario/calculadora/CalculadoraDaReforma.tsx`). Cada linha é um
+  formulário (NCM, base, quantidade…), com `table-fixed` e `<colgroup>`, e no
+  celular vira bloco (`max-lg:block`); o respiro de 12px do casco e a
+  centralização desmontariam a digitação. O cabeçalho já copia o do casco
+  (`bg-table-header-bg`, `text-table-header-fg`). Decidido em 05/12/2026 sem o
+  Kauan (BUG-1079/MEL-1067): fica no congelado; a alternativa é levar a grade
+  ao casco com `c41-a-esquerda` nas colunas de campo.
 
-### O que mudou neste PR
+### O que mudou no lote final da Sessão F (05/12/2026, BUG-1079)
+
+Saíram do congelado mais 16 arquivos (26 tabelas, contando a do leitor de tela
+do gráfico da transição, que segue `sr-only`): o Tributário inteiro menos a
+grade da Calculadora (as constantes de `tributario/estilos.ts` passaram a só
+levar o espaço entre colunas, a largura pelo conteúdo nos valores e o fio da
+linha — `LINHA`, no `<tr>` —, e `ROLAGEM_DA_TABELA` deu lugar ao
+`TabelaPadrao`), a conta de cada tributo no detalhe da Calculadora, as três
+tabelas do documento da Revisão contábil (com o cabeçalho que faltava nas
+Rubricas), a análise da Revisão contábil, a prévia da importação de cadastro
+do Contábil Core, o "antes e depois" da trava do Acessórias e a lista do envio
+em lote nos Honorários, a página pública dos eventos do mês e as duas listas de
+marcar do Financeiro.
+
+**Lista dentro de janela** (`JanelaDaBaixaEmLote`, `RegraDeConciliacao`):
+continua tabela, no casco, com o cabeçalho parado no alto (`thead` com
+`sticky top-0`) e a altura limitada no `TabelaPadrao`. Conta (ou linha do
+extrato) e valor se leem lado a lado, e a coluna da marca leva o nome só para
+o leitor de tela. Decidido sem o Kauan; a alternativa é virar lista em linhas
+(`c41-casco-lista`), sem cabeçalho.
+
+### O que mudou no PR do alinhamento (04/12/2026)
 
 Saíram do congelado 30 arquivos (64 tabelas; de 111 em 64 arquivos para 47 em
 34): o DP 2 inteiro (as telas já usavam a classe do casco por uma constante, e
@@ -79,11 +108,6 @@ contábil e a revisão do contrato social pela IA.
 
 | Área | Arquivo | Observação |
 |---|---|---|
-| Fiscal · Tributário | `tributario/premissas/AtividadesDaAvaliacao.tsx` (3), `ControlesDaFolha.tsx` (2), `ControlesDoSimples.tsx` (2), `RevisaoAnual.tsx` (3), `TributosExternos.tsx` (1), `tributario/relatorio/RelatorioDaAvaliacao.tsx` (2), `tributario/resultado/GraficoDaTransicao.tsx` (a visível), `tributario/calculadora/CalculadoraDaReforma.tsx`, `ResultadoDaReforma.tsx` | Usam `tributario/estilos.ts` (`TABELA`, `CABECALHO`, `CELULA`) dentro de painel: trocar as constantes pelo casco num PR só da área. |
-| Contábil | `app/(app)/revisao-contabil/[id]/documentos/[docId]/page.tsx` (3), `revisao-contabil/abas/AbaAnalise.tsx`, `contabil-core/ImportarCadastro.tsx` | Tabelas dentro de `Card`. |
-| Financeiro | `financeiro/JanelaDaBaixaEmLote.tsx`, `financeiro/conciliacao/RegraDeConciliacao.tsx` | Lista de marcar dentro de janela, sem cabeçalho: decidir se vira lista (não tabela). |
-| Honorários | `honorarios/FaixaDosHonorarios.tsx` (detalhe), `honorarios/DialogosDoAcessorias.tsx` (lista na janela) | |
-| Público | `app/eventos-do-mes/[token]/page.tsx` | Página do cliente, fora do app. |
 | Sessão E | `app/(app)/admin/whatsapp/[id]/page.tsx` | Arquivo de outra sessão em 04/12. |
 | Sessão D | `academia/ColunaDoEu.tsx` | Arquivo de outra sessão em 04/12. |
 | #875 | `kanban/TaskListView.tsx` | Lista de tarefas, com cabeçalho dividido próprio. |

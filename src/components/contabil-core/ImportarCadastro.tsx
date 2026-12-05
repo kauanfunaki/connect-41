@@ -10,6 +10,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Badge, type VarianteDoBadge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 
 // Importação de cadastros por planilha (Fase 3b, 10/11/2026). Regras e contrapartes passam por
 // prévia: o servidor lê o arquivo, mostra o que entraria e devolve um comprovante; "Importar" manda
@@ -150,38 +151,43 @@ export function ImportarCadastro({ tipo, empresaId, agencias }: { tipo: keyof ty
                   </ul>
                 </Aviso>
               )}
-              <div className="max-h-[50vh] overflow-auto">
-                <table className="w-full min-w-[760px] text-ui">
-                  <thead>
-                    <tr className="border-b border-border text-left text-fg-muted">
-                      <th className="py-2 pr-3 font-medium">Linha</th>
-                      <th className="py-2 pr-3 font-medium">Situação</th>
+              {/* No casco da tabela (05/12/2026, MEL-1067), como a prévia da
+                  importação de lançamentos: centralizada, com o cabeçalho do
+                  app parado no alto, e o texto longo numa linha com a dica. */}
+              <TabelaPadrao className="max-h-[50vh]">
+                <table className="w-full min-w-[760px]">
+                  <thead className="sticky top-0">
+                    <tr>
+                      <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Linha</th>
+                      <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Situação</th>
                       {previa.colunas.map((c) => (
-                        <th key={c} className="py-2 pr-3 font-medium">
+                        <th key={c} className="px-3">
                           {c}
                         </th>
                       ))}
-                      <th className="py-2 font-medium">Motivo</th>
+                      <th className="px-3">Motivo</th>
                     </tr>
                   </thead>
                   <tbody>
                     {previa.itens.map((i) => (
-                      <tr key={i.linha} className="border-b border-border/60 align-top">
-                        <td className="py-2 pr-3 tabular-nums">{i.linha}</td>
-                        <td className="py-2 pr-3">
+                      <tr key={i.linha} className="border-b border-border">
+                        <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{i.linha}</td>
+                        <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>
                           <Badge variant={STATUS[i.status]?.variante ?? "neutral"}>{STATUS[i.status]?.rotulo ?? i.status}</Badge>
                         </td>
                         {i.valores.map((v, k) => (
-                          <td key={k} className="py-2 pr-3">
-                            {v}
+                          <td key={k} className="px-3">
+                            <TextoDaCelula largura="max-w-48">{v}</TextoDaCelula>
                           </td>
                         ))}
-                        <td className="py-2 text-fg-muted">{i.motivo}</td>
+                        <td className="px-3 text-fg-muted">
+                          <TextoDaCelula>{i.motivo}</TextoDaCelula>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TabelaPadrao>
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="secondary" onClick={() => setPrevia(null)} disabled={enviando}>
                   Escolher outro arquivo

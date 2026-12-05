@@ -14,6 +14,7 @@ import { Coins, Landmark, ReceiptText, Scale } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { FaixaDeTotais, type ItemDeTotal } from "@/components/ui/FaixaDeTotais";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { formatarReais } from "@/lib/format";
 import {
   ROTULO_DO_ESTADO,
@@ -211,39 +212,43 @@ export function DetalheDoItem({
       )}
 
       {item && fezConta && tributos.length > 0 && (
-        <table className="w-full text-ui">
-          <caption className="sr-only">Conta de cada tributo do item {numero}</caption>
-          <thead>
-            <tr className="text-left">
-              <th scope="col" className="c41-rotulo w-32 pb-1 pr-3 font-semibold max-sm:w-24">
-                Tributo
-              </th>
-              <th scope="col" className="c41-rotulo pb-1 pr-3 font-semibold">
-                Conta
-              </th>
-              <th scope="col" className="c41-rotulo w-28 pb-1 text-right font-semibold">
-                Valor
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {tributos.map(({ rotulo, base, parcela }) => {
-              const c = contaDoTributo(base, parcela);
-              return (
-                <tr key={rotulo} className="border-t border-border align-baseline">
-                  <th scope="row" className="py-1.5 pr-3 text-left font-medium text-fg">
-                    {rotulo}
-                  </th>
-                  <td className="py-1.5 pr-3 tabular-nums text-fg-secondary">
-                    {c.conta}
-                    {c.efetiva && <span className="text-fg-muted"> = alíquota efetiva {c.efetiva}</span>}
-                  </td>
-                  <td className="py-1.5 text-right font-semibold tabular-nums text-fg">{c.valor}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        // A conta no casco das tabelas (05/12/2026, MEL-1067): centralizada,
+        // com o cabeçalho do casco, como as outras tabelas do app.
+        <TabelaPadrao>
+          <table className="w-full">
+            <caption className="sr-only">Conta de cada tributo do item {numero}</caption>
+            <thead>
+              <tr>
+                <th scope="col" className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>
+                  Tributo
+                </th>
+                <th scope="col" className="px-3">
+                  Conta
+                </th>
+                <th scope="col" className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>
+                  Valor
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {tributos.map(({ rotulo, base, parcela }) => {
+                const c = contaDoTributo(base, parcela);
+                return (
+                  <tr key={rotulo} className="border-b border-border">
+                    <th scope="row" className={`px-3 py-3 font-medium text-fg ${COLUNA_PELO_CONTEUDO}`}>
+                      {rotulo}
+                    </th>
+                    <td className="px-3 text-fg-secondary">
+                      {c.conta}
+                      {c.efetiva && <span className="text-fg-muted"> = alíquota efetiva {c.efetiva}</span>}
+                    </td>
+                    <td className={`px-3 font-semibold text-fg ${COLUNA_PELO_CONTEUDO}`}>{c.valor}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </TabelaPadrao>
       )}
 
       {memorias.length > 0 && (

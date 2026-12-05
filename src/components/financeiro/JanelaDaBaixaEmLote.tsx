@@ -12,6 +12,7 @@ import { FormFooter } from "@/components/ui/FormFooter";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { formatarReaisDeCentavos } from "@/lib/format";
 import { dadosDaBaixaEmLote, registrarPagamentosEmLote, type DadosDoLote, type ResultadoDoLote } from "@/lib/financeiro/acoes";
 import { algumaTemRegra, encargosDoLote } from "@/lib/financeiro/baixa/lote";
@@ -161,22 +162,33 @@ function Formulario({
       ))}
       {comEncargos && <input type="hidden" name="encargos" value="1" />}
 
-      <div className="max-h-[260px] overflow-y-auto border border-border rounded-md">
-        <table className="w-full text-ui">
+      {/* A lista da janela no casco das tabelas (05/12/2026, MEL-1067; decisão
+          tomada sem o Kauan, recomendada): continua tabela — conta e valor lado
+          a lado —, com o cabeçalho do app parado no alto ao rolar. */}
+      <TabelaPadrao className="max-h-[260px]">
+        <table className="w-full">
+          <thead className="sticky top-0">
+            <tr>
+              <th className="px-3">Conta</th>
+              <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Valor</th>
+            </tr>
+          </thead>
           <tbody>
             {dados.entram.map((c) => {
               const e = encargos?.porConta.get(c.id);
               const acrescimo = e ? e.jurosCentavos + e.multaCentavos - e.descontoCentavos : 0;
               return (
-                <tr key={c.id} className="border-b border-border-soft last:border-b-0">
-                  <td className="py-2 px-3">
-                    <span className="font-medium text-fg">{c.contraparteNome}</span>
+                <tr key={c.id} className="border-b border-border">
+                  <td className="px-3">
+                    <TextoDaCelula largura="max-w-80" className="font-medium text-fg">
+                      {c.contraparteNome}
+                    </TextoDaCelula>
                     <span className="block text-micro text-fg-muted">
                       venc. {dataBr(c.vencimentoKey)}
                       {variasEmpresas && ` · ${c.empresaNome}`}
                     </span>
                   </td>
-                  <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">
+                  <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>
                     {reais(c.saldoCentavos + acrescimo)}
                     {e && (
                       <span className="block text-micro text-fg-muted">
@@ -189,7 +201,7 @@ function Formulario({
             })}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
       {dados.ficam.length > 0 && <ListaDeFora ficam={dados.ficam} titulo={`Ficam de fora (${dados.ficam.length})`} />}
 
       <FieldGrid>
