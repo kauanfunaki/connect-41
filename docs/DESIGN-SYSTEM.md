@@ -181,4 +181,7 @@ arquivos · `medida-fixa` 1.439 em 496 · `cor-fixa` 409 em 48 ·
 Transferências, Chamados e Academia, de outra frente em andamento, ficaram em
 `PERMITIDOS` como temporários, até o PR final da Sessão F.
 `prioridade-fora-do-componente` 8 em 8 entrou com o MEL-1067, e o MEL-1067
-baixou `tabela-fora-do-casco` para 47 em 34.
+baixou `tabela-fora-do-casco` para 47 em 34. O PR final da Sessão F (05/12/2026)
+baixou `prioridade-fora-do-componente` para 2 (os Chamados) e `h1-a-mao` para 2;
+Transferências e Academia saíram do `PERMITIDOS` (o `FiltrosDoBanco` da
+Academia entrou congelado em `filtro-a-mao`), e só os Chamados continuam lá.

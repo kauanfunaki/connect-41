@@ -3,6 +3,8 @@
 import { createContext, useContext, useId, useState, useTransition } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, Circle, Eye, Flag, Lock, Play, Plus, Square, Tag as TagIcon, Timer, Users, Calendar, Repeat } from "lucide-react";
+import { Prioridade } from "@/components/ui/Prioridade";
+import { nivelDaTarefa } from "@/lib/prioridade";
 import { formatCalendarDate } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { TempoDecorrido } from "@/components/kanban/TempoDecorrido";
@@ -22,7 +24,6 @@ import type { StageDotType } from "@/components/kanban/StageDot";
 import {
   CAMPOS_EXTRAS,
   OPCOES_DE_PRIORIDADE,
-  ROTULO_DA_PRIORIDADE,
   ROTULO_DO_CAMPO_EXTRA,
   TOM_DA_ETAPA,
   VAZIO,
@@ -37,11 +38,6 @@ type StageOption = { id: string; name: string; type?: StageDotType };
 type TagOption = { id: string; name: string; color: string };
 type UserOption = { id: string; name: string };
 
-const PRIORITY_COLOR: Record<number, string> = {
-  0: "var(--c41-fg-muted)",
-  1: "var(--c41-warning)",
-  2: "var(--c41-danger)",
-};
 const FREQUENCY_LABEL: Record<string, string> = { DAILY: "Diária", WEEKLY: "Semanal", BIWEEKLY: "Quinzenal", MONTHLY: "Mensal" };
 
 
@@ -429,13 +425,13 @@ export function TaskFieldsPanel({
   );
 }
 
+// A prioridade pelo `ui/Prioridade` (05/12/2026, MEL-1067): era a bandeira
+// pintada à mão por um mapa de cor próprio. Sem prioridade, "Vazio", como os
+// outros campos.
 function MostraPrioridade({ prioridade }: { prioridade: number }) {
-  if (prioridade <= 0) return <span className="text-fs-3 text-fg-muted">{VAZIO}</span>;
-  return (
-    <span className="text-fs-3 text-fg flex items-center gap-1.5">
-      <Flag size={12} style={{ color: PRIORITY_COLOR[prioridade] }} aria-hidden /> {prioridadeNoCampo(prioridade)}
-    </span>
-  );
+  const nivel = nivelDaTarefa(prioridade);
+  if (!nivel) return <span className="text-fs-3 text-fg-muted">{VAZIO}</span>;
+  return <Prioridade nivel={nivel} />;
 }
 
 function DatesPopover({
@@ -540,7 +536,7 @@ function PriorityPopover({
       {OPCOES_DE_PRIORIDADE.map((p) => (
         <DropdownItem key={p} onClick={() => select(p)}>
           <span className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5"><Flag size={12} style={{ color: PRIORITY_COLOR[p] }} aria-hidden /> {ROTULO_DA_PRIORIDADE[p]}</span>
+            <Prioridade nivel={nivelDaTarefa(p)} />
             {current === p && <Check size={14} className="text-brand flex-shrink-0" />}
           </span>
         </DropdownItem>

@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { Selo } from "@/components/ui/Selo";
+import { Prioridade } from "@/components/ui/Prioridade";
+import { NIVEL_DAS_TRANSFERENCIAS } from "@/lib/prioridade";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { Pagination } from "@/components/shared/Pagination";
@@ -33,7 +35,6 @@ import {
   HANDOFF_PARADA_DIAS,
   HANDOFF_PRIORITY_LABEL,
   HANDOFF_PRIORITY_OPTIONS,
-  HANDOFF_PRIORITY_TOM,
   HANDOFF_STATUS_LABEL,
   HANDOFF_STATUS_TOM,
   SEM_ASSUNTO,
@@ -364,8 +365,9 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
                   <InfoDoCartao className="mt-0.5">{l.entidade ?? "(removido)"}</InfoDoCartao>
                   <RotaDosSetores de={l.fromSector} para={l.sectors} rotulos={sectorLabels} cores={sectorColors} className="mt-2" />
                   <PeDoCartao>
-                    <Selo tom={HANDOFF_PRIORITY_TOM[l.priority]}>{HANDOFF_PRIORITY_LABEL[l.priority]}</Selo>
-                    {l.prazo && <PrazoDaLinha prazo={l.prazo} selo={l.seloDoPrazo} />}
+                    {/* A prioridade pelo `ui/Prioridade` (05/12/2026, MEL-1067); no cartão a Média, o padrão, fica de fora. */}
+                    {l.priority !== "MEDIUM" && <Prioridade nivel={NIVEL_DAS_TRANSFERENCIAS[l.priority]} />}
+                    {l.prazo &&<PrazoDaLinha prazo={l.prazo} selo={l.seloDoPrazo} />}
                     <AbertaHa linha={l} />
                     <span className="text-ui text-fg-muted">·</span>
                     <Responsaveis pessoas={l.responsaveis} vazio={semResponsavel} />
@@ -406,7 +408,8 @@ export default async function HandoffsPage({ searchParams }: { searchParams: Pro
                         <Responsaveis pessoas={l.responsaveis} vazio={semResponsavel} />
                       </td>
                       <td className="px-3">
-                        <Selo tom={HANDOFF_PRIORITY_TOM[l.priority]}>{HANDOFF_PRIORITY_LABEL[l.priority]}</Selo>
+                        {/* Bandeira e nome (05/12/2026, MEL-1067): na tabela, a Média inclusive. */}
+                        <Prioridade nivel={NIVEL_DAS_TRANSFERENCIAS[l.priority]} />
                       </td>
                       <td className="px-3 whitespace-nowrap">
                         {l.prazo ? <PrazoDaLinha prazo={l.prazo} selo={l.seloDoPrazo} /> : <span className="text-ui text-fg-muted">Sem prazo</span>}

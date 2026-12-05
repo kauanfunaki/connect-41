@@ -205,7 +205,15 @@ export function TimeGrid({ days, meetings, actions, onSlotClick, prazos, setores
           </div>
         )}
 
-        <div className="grid flex-1 min-h-0" style={{ gridTemplateColumns: gridTemplate }}>
+        {/* Abaixo de 1024px a grade tem altura mínima por hora (05/12/2026,
+            BUG-1076): no celular e no tablet o cabeçalho e as fontes comem a
+            altura, e as horas ficavam esmagadas numa faixa de 14px, com os
+            rótulos empilhados. Lá a grade cresce e a página rola; no desktop o
+            dia inteiro continua cabendo na altura da janela. */}
+        <div
+          className="grid flex-1 min-h-0 max-lg:min-h-(--altura-da-grade)"
+          style={{ gridTemplateColumns: gridTemplate, "--altura-da-grade": `${horas.length * 2.5}rem` } as React.CSSProperties}
+        >
           {/* Cada rótulo se centra na linha que abre a sua hora. O da primeira
               hora saiu daqui pro cabeçalho — ver comentário acima.
 

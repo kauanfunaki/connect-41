@@ -6,7 +6,7 @@ import {
   assuntoDaTransferencia,
   canReadSectorInstruction,
   HANDOFF_PARADA_DIAS,
-  HANDOFF_PRIORITY_TOM,
+  HANDOFF_PRIORITY_LABEL,
   HANDOFF_STATUS_LABEL,
   HANDOFF_STATUS_TOM,
   SEM_ASSUNTO,
@@ -149,9 +149,11 @@ describe("canReadSectorInstruction", () => {
 });
 
 // As regras novas da caixa de entrada (10/11/2026).
-describe("prioridade e situação no tom do Selo", () => {
-  it("Baixa cinza, Média azul, Alta âmbar, Urgente vermelho — Baixa não é mais verde", () => {
-    expect(HANDOFF_PRIORITY_TOM).toEqual({ LOW: "neutro", MEDIUM: "marca", HIGH: "atencao", URGENT: "perigo" });
+describe("prioridade e situação", () => {
+  // O tom de cada prioridade saiu (05/12/2026, MEL-1067): a prioridade é
+  // desenhada pelo `ui/Prioridade`; aqui fica só o nome, da escala única.
+  it("o nome da prioridade vem da escala única: Baixa, Média, Alta, Urgente", () => {
+    expect(HANDOFF_PRIORITY_LABEL).toEqual({ LOW: "Baixa", MEDIUM: "Média", HIGH: "Alta", URGENT: "Urgente" });
   });
 
   it("o sinal do setor: nova âmbar, resolvendo azul, finalizada verde, devolvida vermelha", () => {
