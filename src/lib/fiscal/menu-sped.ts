@@ -100,6 +100,8 @@ const GRUPOS: { label: string; icone: IconeDeModulo; telas: Molde[] }[] = [
     { label: "Erros", href: "/sped-fiscal/executar?aba=erros", icone: "MessageSquareWarning", modulos: ["fiscal_operacao"] },
     // A empresa é a do Connect (Empresas A): o SPED Generator tinha um cadastro próprio.
     { label: "Empresas", href: "/empresas", icone: "Building2", modulos: [], prefixo: true },
+    // Tela própria desde 05/12/2026 (as perguntas ao fiscal, abertas e respondidas), no módulo do Executar.
+    { label: "Questões fiscais", href: "/sped-fiscal/questoes", icone: "MessagesSquare", modulos: ["fiscal_operacao"] },
   ] },
 ];
 
