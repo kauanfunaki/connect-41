@@ -3,18 +3,18 @@ import { z } from "zod";
 import { getAuthContext, podeExcluir } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { getPrisma } from "@/lib/prisma";
-import { ajusteSchema, apoioSchema, dinheiroSchema, obrigacoesDoPerfilSchema, parametrosSchema, tributacaoSchema } from "@/lib/fiscal/sped/local/dominio";
+import { ajusteSchema, apoioSchema, categoriaDoApoioSchema, dinheiroSchema, obrigacoesDoPerfilSchema, parametrosSchema, tributacaoSchema } from "@/lib/fiscal/sped/local/dominio";
 import { autorizar, carregarBase, ErroFiscal, escreverNaRaiz, json, prepararTelaLocal, registrarDecisao, salvarClassificacao } from "@/lib/fiscal/sped/local/servidor";
 import { processarImportacao } from "@/lib/fiscal/sped/local/fila";
 import { cancelarGeracao, pedirGeracao } from "@/lib/fiscal/sped/local/geracao";
 import { ErroDoMotor } from "@/lib/sped/motor";
 
-const entradaSchema = z.object({ empresa: z.string().min(1), competencia: z.string(), revisao: z.number().int().nonnegative(), aba: z.enum(["classificacao", "apuracao", "fechamento", "gerar"]).optional(), acao: z.enum(["perfil", "parametros", "classificar", "apoio", "ajuste", "tributacao", "remover_ajuste", "processar", "cancelar_importacao", "retomar_importacao", "gerar", "cancelar_geracao"]), dados: z.record(z.string(), z.unknown()) });
+const entradaSchema = z.object({ empresa: z.string().min(1), competencia: z.string(), revisao: z.number().int().nonnegative(), aba: z.enum(["classificacao", "apuracao", "fechamento", "gerar"]).optional(), acao: z.enum(["perfil", "parametros", "classificar", "apoio", "categoria_apoio", "ajuste", "tributacao", "remover_ajuste", "processar", "cancelar_importacao", "retomar_importacao", "gerar", "cancelar_geracao"]), dados: z.record(z.string(), z.unknown()) });
 export async function POST(req: Request) {
   try {
     const r = entradaSchema.parse(await req.json());
     const ctx = await getAuthContext();
-    const aba = ["ajuste", "remover_ajuste", "parametros", "tributacao"].includes(r.acao) ? "apuracao" : r.acao === "gerar" || r.acao === "cancelar_geracao" ? "gerar" : r.acao === "apoio" ? r.aba === "classificacao" ? "classificacao" : "fechamento" : r.acao === "perfil" || r.acao === "processar" || r.acao === "cancelar_importacao" || r.acao === "retomar_importacao" ? r.aba ?? "classificacao" : "classificacao";
+    const aba = ["ajuste", "remover_ajuste", "parametros", "tributacao"].includes(r.acao) ? "apuracao" : r.acao === "gerar" || r.acao === "cancelar_geracao" ? "gerar" : r.acao === "apoio" || r.acao === "categoria_apoio" ? r.aba === "classificacao" ? "classificacao" : "fechamento" : r.acao === "perfil" || r.acao === "processar" || r.acao === "cancelar_importacao" || r.acao === "retomar_importacao" ? r.aba ?? "classificacao" : "classificacao";
     const empresa = await autorizar(ctx, r.empresa, aba, true);
     // Cancelar não depende da tela: a geração é procurada pela empresa autorizada.
     if (r.acao === "cancelar_geracao") return NextResponse.json({ ok: true, ...await cancelarGeracao(ctx, empresa, z.string().uuid().parse(r.dados.id)) });
@@ -73,6 +73,18 @@ export async function POST(req: Request) {
         const user = await tx.user.findUnique({ where: { id: ctx.userId }, select: { name: true } });
         await tx.spedFiscalSupport.upsert({ where: { tenantId_companyId_identity: { tenantId: ctx.tenantId, companyId: empresa.id, identity: dados.identidade } }, create: { tenantId: ctx.tenantId, companyId: empresa.id, identity: dados.identidade, competence: dados.competencia, data: json(dados), updatedBy: user?.name ?? ctx.userId }, update: { competence: dados.competencia, data: json(dados), updatedBy: user?.name ?? ctx.userId } });
         await registrarDecisao(tx, ctx, c.raiz, "apoio", `${empresa.id}|${dados.identidade}`, dados);
+      } else if (r.acao === "categoria_apoio") {
+        // Mudar a categoria em lote (Contratos e recibos, 04/12/2026, MIG-1056): a mesma escrita do
+        // "Conferir / editar", documento a documento, só com a categoria trocada. Só os da empresa em foco.
+        const { ids, categoria } = z.object({ ids: z.array(z.string().min(1)).min(1).max(500), categoria: categoriaDoApoioSchema }).parse(r.dados);
+        const apoios = await tx.spedFiscalSupport.findMany({ where: { tenantId: ctx.tenantId, companyId: empresa.id, id: { in: ids } } });
+        if (apoios.length !== new Set(ids).size) throw new ErroFiscal("Documento não encontrado nesta empresa.", 404);
+        const user = await tx.user.findUnique({ where: { id: ctx.userId }, select: { name: true } });
+        for (const apoio of apoios) {
+          const dados = apoioSchema.parse({ ...(apoio.data as object), categoria });
+          await tx.spedFiscalSupport.update({ where: { id: apoio.id, tenantId: ctx.tenantId }, data: { data: json(dados), updatedBy: user?.name ?? ctx.userId } });
+          await registrarDecisao(tx, ctx, c.raiz, "apoio", `${empresa.id}|${dados.identidade}`, dados);
+        }
       } else if (r.acao === "ajuste") {
         const dados = ajusteSchema.parse({ ...r.dados, companyId: empresa.id, competencia: c.competencia });
         const modulo = dados.obrigacao === "contribuicoes" ? "fiscal_contribuicoes" : "fiscal_icms_ipi";

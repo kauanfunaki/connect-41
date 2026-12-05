@@ -77,32 +77,25 @@ describe("Importações e quarentena", () => {
 });
 
 describe("Cobertura", () => {
-  it("lê o registro do estabelecimento, os erros do mês e esconde a cobertura de quem a pessoa não vê", async () => {
+  it("lê o registro do estabelecimento e esconde a cobertura de quem a pessoa não vê; não lê erros nem NFS-e", async () => {
     const { tela, chamadas } = telaDeTeste({
       "/cobertura": { registro: F.COBERTURA, anterior: null, avaliacao: F.AVALIACAO },
       "/cobertura/lista": { itens: [{ ...F.COBERTURA, avaliacao: F.AVALIACAO }, { ...F.COBERTURA, empresa_id: 99, avaliacao: null }], proximo_cursor: null },
-      "/erros-extracao": F.ERROS_EXTRACAO,
-      "/nfse/resumo": F.NFSE_RESUMO,
     });
     const d = await carregarCobertura(tela);
     expect(d?.cobertura?.dados?.avaliacao?.semaforo).toBe("amarelo");
     expect(d?.lista.dados?.map((c) => c.empresa_id)).toEqual([3]);
-    const erros = chamadas.find((u) => u.pathname.endsWith("/erros-extracao"))!;
-    expect([erros.searchParams.get("data_ini"), erros.searchParams.get("data_fim")]).toEqual(["2026-09-01", "2026-09-30"]);
     expect(chamadas.find((u) => u.pathname.endsWith("/cobertura"))!.searchParams.get("empresa_id")).toBe("3");
+    expect(chamadas.some((u) => u.pathname.endsWith("/erros-extracao") || u.pathname.endsWith("/nfse/resumo"))).toBe(false);
   });
 
-  it("sem estabelecimento, não pede /cobertura; erro de uma leitura não derruba as outras", async () => {
+  it("sem estabelecimento, não pede /cobertura; o erro da lista não derruba a tela", async () => {
     const { tela, chamadas } = telaDeTeste({
-      "/cobertura/lista": { itens: [], proximo_cursor: null },
-      "/erros-extracao": () => new Response(JSON.stringify({ erro: "x", codigo: "banco_indisponivel" }), { status: 503 }),
-      "/nfse/resumo": F.NFSE_RESUMO,
+      "/cobertura/lista": () => new Response(JSON.stringify({ erro: "x", codigo: "banco_indisponivel" }), { status: 503 }),
     }, { estabelecimento: null });
     const d = await carregarCobertura(tela);
     expect(d?.cobertura).toBeNull();
     expect(chamadas.some((u) => u.pathname.endsWith("/cobertura"))).toBe(false);
-    expect(d?.erros.erro).toMatch(/banco do motor/);
-    expect(d?.erros.erro !== null && d?.erros.codigo).toBe("banco_indisponivel");
-    expect(d?.nfse.dados?.itens).toHaveLength(1);
+    expect(d?.lista.erro).toMatch(/banco do motor/);
   });
 });

@@ -7,7 +7,7 @@ import { FormFooter } from "@/components/ui/FormFooter";
 import { Aviso } from "@/components/ui/Aviso";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { TIPO_ITEM } from "@/lib/fiscal/sped/arquivoIcms";
-import { apoioSchema, parametrosSchema, type ApoioEscriturado, type ProdutoFiscal } from "@/lib/fiscal/sped/local/dominio";
+import { CATEGORIAS_DO_APOIO, apoioSchema, parametrosSchema, type ApoioEscriturado, type ProdutoFiscal } from "@/lib/fiscal/sped/local/dominio";
 
 export type EdicaoSped = { tipo: "perfil" | "parametros" | "classificar" | "apoio" | "ajuste" | "tributacao"; dados: Record<string, unknown>; chaves?: string[]; produto?: ProdutoFiscal };
 export type ExecutarSped = (acao: string, dados: Record<string, unknown>) => Promise<void>;
@@ -74,7 +74,7 @@ export function FormularioLocalSped({ edicao, competencia, onClose, executar, an
       {edicao.tipo === "parametros" && <><Aviso tom="info">Informe os saldos conferidos da competência anterior. Deixe vazio quando ainda não houver referência. As alíquotas de documentos de apoio precisam de confirmação fiscal para a empresa e competência.</Aviso>{[["saldoIcms", "Saldo anterior de ICMS"], ["saldoIpi", "Saldo anterior de IPI"], ["saldoPis", "Saldo anterior de PIS"], ["saldoCofins", "Saldo anterior de COFINS"], ["receitaBruta", "Receita bruta (0111)"], ["receitaNaoCumulativa", "Receita não cumulativa"], ["receitaCumulativa", "Receita cumulativa"], ["aliquotaApoioPis", "PIS de documentos de apoio (%)"], ["aliquotaApoioCofins", "COFINS de documentos de apoio (%)"], ["aliquotaMotoristaPis", "PIS de motorista autônomo (%)"], ["aliquotaMotoristaCofins", "COFINS de motorista autônomo (%)"]].filter(([k]) => d.obrigacao === "icms_ipi" ? ["saldoIcms", "saldoIpi"].includes(k) : !["saldoIcms", "saldoIpi"].includes(k)).map(([k, r]) => campo(k, r))}<Checkbox name="semMovimento" label="Confirmei que este período não tem movimento fiscal" defaultChecked={d.semMovimento === true} /></>}
       {edicao.tipo === "apoio" && <>
         {campo("identidade", "Identificação do documento", "text", true)}{campo("competencia", "Competência (AAAA-MM)", "text", true)}
-        {select("categoria", "Tipo", [["rpa", "RPA"], ["recibo", "Recibo"], ["recibo_motorista", "Recibo de motorista"], ["contrato_motorista", "Contrato de motorista"], ["contrato_locacao", "Contrato de locação"], ["contrato_locacao_imovel", "Aluguel de imóvel"], ["fatura", "Fatura"]])}
+        {select("categoria", "Categoria", Object.entries(CATEGORIAS_DO_APOIO))}
         {campo("documento", "CPF/CNPJ da pessoa (somente números)", "text", true)}{campo("nome", "Nome", "text", true)}
         {campo("dataPagamento", "Data do pagamento", "date")}{campo("bruto", "Valor bruto", "text", true)}{campo("liquido", "Valor líquido", "text", true)}
         {select("credito", "Crédito de PIS/COFINS", [["", "A decidir"], ["S", "Com direito a crédito"], ["N", "Sem direito a crédito"]])}{campo("natureza", "Natureza da base de crédito")}
