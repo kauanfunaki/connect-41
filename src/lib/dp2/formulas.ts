@@ -677,10 +677,10 @@ export const FORMULAS: readonly Formula[] = [
     tema: "MENSAL",
     nome: "Desconto do vale-transporte",
     conta: `${pct(VALE_TRANSPORTE_PCT)} do salário do mês (sem adicionais e sem variáveis), limitado ao custo do benefício: custo diário do contrato × dias úteis trabalhados.`,
-    detalhe: "Os dias úteis trabalhados são os dias úteis do mês na proporção dos dias de salário (admissão, férias e afastamento). Sem o custo diário no contrato, o desconto fica nos 6%.",
-    baseLegal: "Lei 7.418/1985, art. 4º; Decreto 10.854/2021",
+    detalhe: "Os dias úteis trabalhados são contados no calendário do mês (MEL-1106): os dias úteis do contrato (da admissão ao desligamento), fora das férias, do afastamento e da suspensão, com os feriados da empresa e o sábado como descanso pela configuração. O pedido do mês, em Conferir, usa os mesmos dias. Sem o custo diário no contrato, o desconto fica nos 6%.",
+    baseLegal: "Lei 7.418/1985, arts. 1º e 4º; Decreto 10.854/2021",
     papeis: ["VALE_TRANSPORTE"],
-    funcao: "descontoDoValeTransporte · calcularMes (mensal.ts)",
+    funcao: "descontoDoValeTransporte · calcularMes (mensal.ts) · diasUteisDoValeTransporte (valeTransporte.ts)",
     exemplo: (x) => linha(x.clt, "VALE_TRANSPORTE"),
   },
   {
