@@ -203,6 +203,12 @@ export type EntradaMensal = {
   /** Dias de suspensão disciplinar no mês (funcionalidade-763): saem do salário. */
   diasDeSuspensao?: number;
   /**
+   * Os dias úteis do vale-transporte contados no calendário (MEL-1106): os do
+   * contrato no mês, fora de férias, afastamento e suspensão. Sem eles, a
+   * proporção dos dias de salário (descontoDoValeTransporte).
+   */
+  diasUteisDoVt?: number;
+  /**
    * Afastamentos (S-2230) que caem no mês (funcionalidade-749): os dias pagos
    * pelo INSS saem do salário; os avisos vão para os alertas.
    */
@@ -227,13 +233,18 @@ export const VALE_TRANSPORTE_PCT = 6;
 /**
  * O desconto do vale-transporte (funcionalidade-753): 6% do salário do mês,
  * limitado ao custo do benefício — o custo diário × os dias úteis em que a
- * pessoa trabalhou (os dias úteis do mês na proporção dos dias de salário).
- * Sem o custo diário no contrato, fica nos 6%.
+ * pessoa trabalhou. Sem o custo diário no contrato, fica nos 6%.
+ *
+ * Os dias (MEL-1106, 04/12/2026, decisão do Kauan): `diasDoCalendario`, os
+ * dias úteis do mês contados no calendário fora de férias, afastamento e
+ * suspensão (diasUteisDoValeTransporte, src/lib/dp2/valeTransporte.ts), que o
+ * cálculo da competência manda. Sem eles (o simulador e os exemplos do catálogo,
+ * sempre no mês cheio), os dias úteis do mês na proporção dos dias de salário.
  */
-export function descontoDoValeTransporte(salario: number, custoDiario: number | null, diasUteis: number, diasDeSalario: number) {
+export function descontoDoValeTransporte(salario: number, custoDiario: number | null, diasUteis: number, diasDeSalario: number, diasDoCalendario?: number) {
   const seis = r2((salario * VALE_TRANSPORTE_PCT) / 100);
-  if (!custoDiario || custoDiario <= 0) return { valor: seis, limitado: false, diasUteis, custo: null as number | null, memoria: `${pct(VALE_TRANSPORTE_PCT)} × ${reais(r2(salario))} (sem o custo diário no contrato, não limitado ao custo)` };
-  const dias = Math.round((diasUteis * Math.min(30, diasDeSalario)) / 30);
+  if (!custoDiario || custoDiario <= 0) return { valor: seis, limitado: false, diasUteis: diasDoCalendario ?? diasUteis, custo: null as number | null, memoria: `${pct(VALE_TRANSPORTE_PCT)} × ${reais(r2(salario))} (sem o custo diário no contrato, não limitado ao custo)` };
+  const dias = diasDoCalendario ?? Math.round((diasUteis * Math.min(30, diasDeSalario)) / 30);
   const custo = r2(custoDiario * dias);
   if (custo < seis) return { valor: custo, limitado: true, diasUteis: dias, custo, memoria: `Custo do benefício ${reais(custoDiario)} × ${dias} dias úteis = ${reais(custo)}, menor que ${pct(VALE_TRANSPORTE_PCT)} × ${reais(r2(salario))} = ${reais(seis)}` };
   return { valor: seis, limitado: false, diasUteis: dias, custo, memoria: `${pct(VALE_TRANSPORTE_PCT)} × ${reais(r2(salario))} (custo do benefício: ${reais(custoDiario)} × ${dias} dias úteis = ${reais(custo)})` };
@@ -611,7 +622,7 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
 
   // ── Vale-transporte ──
   if (v.valeTransporte && salario > 0) {
-    const vt = descontoDoValeTransporte(salario, v.vtCustoDiario ?? null, e.diasUteis, diasDeSalario);
+    const vt = descontoDoValeTransporte(salario, v.vtCustoDiario ?? null, e.diasUteis, diasDeSalario, e.diasUteisDoVt);
     if (vt.valor > 0) itens.push({ ...itemDaRubrica(R("VALE_TRANSPORTE"), vt.valor, vt.limitado ? `${vt.diasUteis} dias` : pct(VALE_TRANSPORTE_PCT), vt.memoria), diasUteis: vt.diasUteis });
   }
 

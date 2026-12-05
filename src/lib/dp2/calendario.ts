@@ -51,19 +51,17 @@ export function diasDoMes(
   ano: number,
   mes: number,
   extras: readonly string[] = [],
-  opcoes: { sabadoDescanso?: boolean; descansoDaJornada?: readonly number[] } = {}
+  opcoes: OpcoesDoCalendario = {}
 ): DiasDoMes {
   const feriados = new Set([...feriadosNacionais(ano), ...extras]);
   const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
-  const daJornada = new Set(opcoes.descansoDaJornada ?? []);
   let diasUteis = 0;
   let diasDeDescanso = 0;
   const doMes: string[] = [];
   for (let dia = 1; dia <= ultimo; dia++) {
     const d = new Date(Date.UTC(ano, mes - 1, dia));
     const chave = iso(d);
-    const semana = d.getUTCDay();
-    if (semana === 0 || feriados.has(chave) || (opcoes.sabadoDescanso && semana === 6) || daJornada.has(semana)) {
+    if (!ehDiaUtil(d, feriados, opcoes)) {
       diasDeDescanso++;
       if (feriados.has(chave) && d.getUTCDay() !== 0) doMes.push(chave);
     } else {
@@ -71,4 +69,23 @@ export function diasDoMes(
     }
   }
   return { diasUteis, diasDeDescanso, feriados: doMes };
+}
+
+export type OpcoesDoCalendario = { sabadoDescanso?: boolean; descansoDaJornada?: readonly number[] };
+
+function ehDiaUtil(d: Date, feriados: ReadonlySet<string>, opcoes: OpcoesDoCalendario): boolean {
+  const semana = d.getUTCDay();
+  return !(semana === 0 || feriados.has(iso(d)) || (opcoes.sabadoDescanso && semana === 6) || (opcoes.descansoDaJornada ?? []).includes(semana));
+}
+
+/** Os dias úteis do mês ("AAAA-MM-DD"), pela mesma regra de diasDoMes (MEL-1106, vale-transporte pelo calendário). */
+export function listaDeDiasUteis(ano: number, mes: number, extras: readonly string[] = [], opcoes: OpcoesDoCalendario = {}): string[] {
+  const feriados = new Set([...feriadosNacionais(ano), ...extras]);
+  const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  const lista: string[] = [];
+  for (let dia = 1; dia <= ultimo; dia++) {
+    const d = new Date(Date.UTC(ano, mes - 1, dia));
+    if (ehDiaUtil(d, feriados, opcoes)) lista.push(iso(d));
+  }
+  return lista;
 }
