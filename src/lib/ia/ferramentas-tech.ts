@@ -30,7 +30,7 @@
 import { getPrisma } from "@/lib/prisma";
 import type { FerramentaRegistrada } from "@/lib/ia/ferramentas";
 import { catalogoParaTriagem, robosComSituacao, type ItemExistente, type RoboComSituacao } from "@/lib/ops/catalogo";
-import { caminhoDaCategoria, categoriasClassificaveis, DICAS_DAS_CATEGORIAS, quandoUsar } from "@/lib/chamados/catalogo";
+import { caminhoDaCategoria, categoriaPeloOnde, categoriasClassificaveis, DICAS_DAS_CATEGORIAS, ONDE_DO_PEDIDO, quandoUsar } from "@/lib/chamados/catalogo";
 import { categoriaSchema, PRIORIDADES, problemasDosCampos, ROTULOS_PRIORIDADE } from "@/lib/chamados/regras";
 import { palavrasDaBusca } from "@/lib/ia/ferramentas-ajuda";
 import { linkDaTela } from "@/lib/ia/legivel";
@@ -214,6 +214,7 @@ export const FERRAMENTAS_DO_TECH: Record<string, FerramentaRegistrada> = {
       parametros: {
         type: "object",
         properties: {
+          onde: { type: "string", enum: [...ONDE_DO_PEDIDO], description: "Decida antes da categoria: \"dentro\" se a pessoa pede algo novo no Connect ou no portal do cliente (tela, botão, campo, aviso, e-mail, lembrete, cálculo), mesmo que diga \"automatizar\" ou \"robô\"; \"fora\" se é robô ou script que lê ou baixa arquivo, confere documento, trabalha em site de órgão ou banco, na pasta da rede ou no Domínio, ou um sistema novo; \"nao_e_novo\" se é erro, dúvida, acesso ou ajuste" },
           categoriaId: { type: "string", description: "O categoriaId de categorias_de_chamado" },
           titulo: { type: "string", description: "Até 80 caracteres, resumindo o pedido" },
           descricao: { type: "string", description: "O pedido completo, com o que a pessoa contou na conversa" },
@@ -230,7 +231,7 @@ export const FERRAMENTAS_DO_TECH: Record<string, FerramentaRegistrada> = {
             },
           },
         },
-        required: ["categoriaId", "titulo", "descricao", "setor", "prioridade", "campos"],
+        required: ["onde", "categoriaId", "titulo", "descricao", "setor", "prioridade", "campos"],
         additionalProperties: false,
       },
       natureza: "escrita",
@@ -241,7 +242,12 @@ export const FERRAMENTAS_DO_TECH: Record<string, FerramentaRegistrada> = {
     preparar: async (args, ctx) => {
       const id = typeof args.categoriaId === "string" ? args.categoriaId : "";
       const linhas = await getPrisma().helpdeskCategory.findMany({ where: { tenantId: ctx.tenantId } });
-      if (!categoriasClassificaveis(linhas).some((c) => c.id === id)) return { erro: "a categoria não é uma categoria ativa da árvore (grupo não vale). Chame categorias_de_chamado e escolha de novo." };
+      const folhas = categoriasClassificaveis(linhas);
+      if (!folhas.some((c) => c.id === id)) return { erro: "a categoria não é uma categoria ativa da árvore (grupo não vale). Chame categorias_de_chamado e escolha de novo." };
+      // Onde o pedido acontece (05/12/2026, bateria da Ceci): dito "dentro" do
+      // Connect, Nova Automação volta para a Ceci com a categoria certa.
+      const certa = categoriaPeloOnde(args.onde, folhas.find((c) => c.id === id), folhas);
+      if (certa && certa.id !== id) return { erro: `a pessoa pede algo novo dentro do Connect ou do portal (onde = "dentro"): isso é Nova Funcionalidade, categoriaId ${certa.id}, e não Nova Automação, mesmo que ela diga "automatizar". Chame propor_abrir_chamado de novo com esse categoriaId, ou com onde = "fora" se for mesmo um robô que trabalha fora dos nossos sistemas.` };
       const lida = categoriaSchema.safeParse(linhas.find((c) => c.id === id));
       if (!lida.success) return { erro: "a categoria está com o cadastro incompleto. Mande a pessoa abrir pela tela Novo chamado." };
       if (lida.data.requiredAttachments.some((a) => a.required)) return { erro: "a categoria pede anexo, e a conversa não leva arquivo. Não proponha: mande a pessoa abrir pela tela Novo chamado, com o link de categorias_de_chamado." };
@@ -251,7 +257,9 @@ export const FERRAMENTAS_DO_TECH: Record<string, FerramentaRegistrada> = {
       // era recusado no clique em "Abrir chamado"; o título longo ia inteiro.
       const setores = listaDoEscopo(ctx.escopo.setoresDoChamado);
       if (setores.length && !setores.includes(typeof args.setor === "string" ? args.setor : "")) return { erro: `o setor não está entre os de onde a pessoa pode abrir (${setores.join(", ")}). Use o setorSugerido de categorias_de_chamado, ou o que a pessoa disser dessa lista, e chame propor_abrir_chamado de novo.` };
-      return { argumentos: { ...args, titulo: tituloDoCartao(args.titulo) } };
+      // `onde` só serve à conferência acima: o cartão segue com os campos de sempre.
+      const doCartao = Object.fromEntries(Object.entries(args).filter(([chave]) => chave !== "onde"));
+      return { argumentos: { ...doCartao, titulo: tituloDoCartao(args.titulo) } };
     },
   },
 };

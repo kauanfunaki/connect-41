@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { lerRevisao, PROMPT_DA_REVISAO } from "./revisao";
+import { describe, expect, it, vi } from "vitest";
+const m = vi.hoisted(() => ({ gerar: vi.fn() }));
+vi.mock("@/lib/ai", () => ({ gerarEstruturado: m.gerar }));
+import { lerRevisao, pedirRevisao, PROMPT_DA_REVISAO } from "./revisao";
 import { PROMPT_CLASSIFICACAO } from "./classificacao";
 import { DICA_DO_QUE_E_NOVO } from "./catalogo";
 import { aberturaSchema, descricaoComRespostas, revisaoDoRascunho, TITULO_DAS_RESPOSTAS } from "./regras";
@@ -35,6 +37,18 @@ describe("revisão antes de abrir (funcionalidade-702)", () => {
   });
   it("a revisão também separa função nova, robô novo e sistema novo (BUG-1013)", () => {
     expect(PROMPT_DA_REVISAO).toContain(DICA_DO_QUE_E_NOVO);
+  });
+  // 05/12/2026, bateria da Ceci: o onde antes da categoria e a tag que repete a categoria.
+  it("dito dentro do Connect, Nova Automação vira Nova Funcionalidade; a tag que repete a categoria sai", async () => {
+    const linhas = [
+      { id: "d", name: "Desenvolvimento", parentId: null, active: true },
+      { id: "auto", name: "Nova Automação", parentId: "d", active: true },
+      { id: "func", name: "Nova Funcionalidade", parentId: "d", active: true },
+    ];
+    m.gerar.mockResolvedValue({ valor: { onde: "dentro", categoryId: "auto", reason: "Aviso no Connect", title: "Aviso de férias", tags: ["férias", "nova funcionalidade"], questions: [], sectorCode: null, sectorReason: "", sectorQuestion: "" } });
+    const r = await pedirRevisao({ tenantId: "t", userId: "u", draftId: "r" }, { description: "O Connect avisar as férias vencendo.", requesterSectorCode: "dp", priority: "MEDIA", requestData: {} }, linhas, [], []);
+    expect(r).toMatchObject({ categoryId: "func", tags: ["férias"] });
+    expect(Object.keys(m.gerar.mock.calls[0][0].schema.properties)[0]).toBe("onde");
   });
 });
 

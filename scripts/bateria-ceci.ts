@@ -16,7 +16,9 @@
 // toda chamada de IA deixa (AgentRun, que conta no teto do agente) e, no chat,
 // as conversas — no nome de quem roda (--usuario), renomeadas para
 // "[bateria] …" no fim. As perguntas do chat contam no limite do dia dessa
-// pessoa (30): rode em lotes.
+// pessoa (30): rode em lotes. A triagem, a revisão e o fluxo contam no teto
+// mensal do agente no escritório: a bateria não passa da metade dele. A bateria para quando o limite do dia chega,
+// como a tela pararia; --limite-diario <n> muda o teto (decisão de quem roda).
 //
 // No PowerShell (o banco precisa terminar em _verificacao; outro, só com
 // --banco igual ao nome da URL — decisão de quem roda):
@@ -42,8 +44,10 @@ import { exemplosParaATriagem } from "../src/lib/chamados/historico-servidor";
 import { configDoHelpdesk } from "../src/lib/chamados/contexto";
 import { categoriaSchema, dadosSchema, tituloDaDescricao } from "../src/lib/chamados/regras";
 import { prepararPerguntaDoChat } from "../src/lib/ia/chat/responder";
-import { textoDoPasso } from "../src/lib/ia/chat/regras";
+import { LIMITE_DE_PERGUNTAS_POR_DIA, textoDoPasso } from "../src/lib/ia/chat/regras";
 import { gerarEstruturado } from "../src/lib/ai";
+import { agenteDoCatalogo, configEfetiva } from "../src/lib/ia/catalogo";
+import { gastoDoMes } from "../src/lib/ia/data";
 import { getSectorMaps } from "../src/lib/sectors";
 import { getEnabledModuleCodes } from "../src/lib/modules";
 import { telasParaEscolher } from "../src/lib/fluxos/telas";
@@ -67,6 +71,7 @@ function bancoDaUrl(url: string | undefined): string {
 }
 
 const SAIDA = argumento("saida") ?? ".local/bateria-ceci";
+const LIMITE_DIARIO = Number(argumento("limite-diario") ?? LIMITE_DE_PERGUNTAS_POR_DIA);
 const lerJson = <T>(arquivo: string, padrao: T): T => (existsSync(arquivo) ? (JSON.parse(readFileSync(arquivo, "utf8")) as T) : padrao);
 const gravarJson = (arquivo: string, valor: unknown) => { mkdirSync(path.dirname(arquivo), { recursive: true }); writeFileSync(arquivo, `${JSON.stringify(valor, null, 2)}\n`); };
 const arquivoDe = (rodada: string, processo: string) => path.join(SAIDA, rodada, `${processo}.json`);
@@ -99,7 +104,7 @@ async function conversar(c: Contexto, perfil: PerfilSimulado, agente: string, me
   const ctx = perfilParaCtx(c, perfil);
   const r: RespostaDoChat & { conversa: string | null } = { caso: "", ferramentas: [], texto: "", voltas: 0, erro: null, proposta: null, destino: null, conversa: null };
   for (const mensagem of mensagens) {
-    const prep = await prepararPerguntaDoChat(ctx, { agentCode: agente, pergunta: mensagem, conversaId: r.conversa ?? undefined, jaCumprimentada: true }, { limiteDiario: 100_000 });
+    const prep = await prepararPerguntaDoChat(ctx, { agentCode: agente, pergunta: mensagem, conversaId: r.conversa ?? undefined, jaCumprimentada: true }, { limiteDiario: LIMITE_DIARIO });
     if ("erro" in prep) { r.erro = prep.erro; break; }
     r.voltas++;
     const passos: string[] = [];
@@ -137,6 +142,27 @@ async function renomearConversas(c: Contexto) {
   const conversas = await db.agentConversation.findMany({ where: { tenantId: c.tenantId, userId: c.usuario, createdAt: { gte: c.inicio }, NOT: { title: { startsWith: "[bateria]" } } }, select: { id: true, title: true } });
   for (const cv of conversas) await db.agentConversation.update({ where: { id: cv.id }, data: { title: `[bateria] ${cv.title}`.slice(0, 120) } });
   return conversas.length;
+}
+
+// ─── O teto do mês ───────────────────────────────────────────────────────────
+// 05/12/2026: a primeira rodada na produção esgotou o teto mensal da triagem
+// do escritório (R$ 10), e os chamados de verdade ficaram sem classificação
+// até o mês virar. Antes de cada processo, a bateria confere o que sobra: ela
+// não passa da metade do teto, que fica para a equipe. --gastar-teto passa
+// por cima (decisão de quem roda).
+const CENTAVOS_POR_CHAMADA: Record<string, number> = { triagem_chamados: 1.2, gerador_de_fluxo: 6 };
+
+async function conferirTeto(tenantId: string, agentCode: string, chamadas: number) {
+  const def = agenteDoCatalogo(agentCode);
+  if (!def || !chamadas || bandeira("gastar-teto")) return;
+  const linha = await getPrisma().tenantAgent.findUnique({ where: { tenantId_agentCode: { tenantId, agentCode } }, select: { enabled: true, model: true, monthlyCapCents: true, monthlyCapCalls: true } });
+  const teto = configEfetiva(def, linha);
+  const gasto = await gastoDoMes(tenantId, agentCode, new Date());
+  const previsto = Math.ceil(chamadas * (CENTAVOS_POR_CHAMADA[agentCode] ?? 3));
+  const reais = (centavos: number) => `R$ ${(centavos / 100).toFixed(2).replace(".", ",")}`;
+  if (gasto.centavos + previsto > teto.tetoMensalCentavos / 2 || gasto.chamadas + chamadas > teto.tetoMensalChamadas / 2) {
+    throw new Error(`O agente ${agentCode} já gastou ${reais(gasto.centavos)} (${gasto.chamadas} chamadas) do teto do mês, ${reais(teto.tetoMensalCentavos)} (${teto.tetoMensalChamadas} chamadas). Este lote prevê ${reais(previsto)} em ${chamadas} chamadas e passaria da metade do teto, que fica para a equipe. Rode um lote menor (--lote, --casos), suba o teto em Integrações › Inteligência artificial ou, por decisão de quem roda, use --gastar-teto.`);
+  }
 }
 
 // ─── Rodar ───────────────────────────────────────────────────────────────────
@@ -181,6 +207,8 @@ async function rodar(processos: Processo[], rodada: string) {
     if (processo === "triagem" || processo === "revisao") {
       const { sectorCodes } = await configDoHelpdesk(tenantId);
       const setores = processo === "revisao" && sectorCodes.length > 1 ? await db.sector.findMany({ where: { tenantId, code: { in: sectorCodes }, active: true }, select: { code: true, label: true } }) : [];
+      const feitas = lerJson<Record<string, unknown>>(arquivoDe(rodada, processo), {});
+      await conferirTeto(tenantId, "triagem_chamados", filtrar(CASOS_DA_TRIAGEM).filter(k => refazer || !feitas[k.id]).length);
       for (const caso of filtrar(CASOS_DA_TRIAGEM)) {
         const faltam = [caso.esperada, ...(caso.aceitas ?? [])].filter((n): n is string => !!n && !porNome.has(n));
         if (faltam.length) { console.log(`  ${caso.id} pulado: categoria fora deste banco (${faltam.join(", ")})`); continue; }
@@ -231,6 +259,8 @@ async function rodar(processos: Processo[], rodada: string) {
       const { labels } = await getSectorMaps(tenantId);
       const setores = Object.keys(labels);
       const telas = telasParaEscolher(await getEnabledModuleCodes(tenantId)).map(t => ({ href: t.href, rotulo: t.rotulo }));
+      const feitos = lerJson<Record<string, unknown>>(arquivoDe(rodada, processo), {});
+      await conferirTeto(tenantId, AGENTE_DOS_FLUXOS, filtrar(CASOS_DO_FLUXO).filter(k => refazer || !feitos[k.id]).length);
       for (const caso of filtrar(CASOS_DO_FLUXO)) {
         if (!labels[caso.setor]) { console.log(`  ${caso.id} pulado: setor ${caso.setor} fora deste banco`); continue; }
         const r = await guardar<RespostaDoFluxo>(processo, async () => {
