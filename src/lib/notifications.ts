@@ -57,8 +57,26 @@ async function quemEscondeuOTipo(tenantId: string, type: string, userIds: string
   }
 }
 
+/**
+ * O destinatário é do escritório da notificação (05/12/2026, BUG-1103): da casa
+ * ou com acesso concedido (o super admin que visita outro escritório). Sem isso,
+ * um userId vindo do pedido gravava no sino e mandava push para a pessoa de
+ * outro escritório, com o texto deste. Quem chama já devia conferir; aqui é a
+ * última barreira, e o aviso para fora do escritório some em silêncio.
+ */
+export async function destinatarioDoEscritorio(tenantId: string, userId: string): Promise<boolean> {
+  if (!tenantId || !userId) return false;
+  const prisma = getPrisma();
+  if (await prisma.user.findFirst({ where: { id: userId, tenantId }, select: { id: true } })) return true;
+  return !!(await prisma.userTenantAccess.findUnique({ where: { userId_tenantId: { userId, tenantId } }, select: { userId: true } }));
+}
+
 export async function notifyUser(userId: string, input: NotifyInput): Promise<void> {
   const prisma = getPrisma();
+  if (!(await destinatarioDoEscritorio(input.tenantId, userId))) {
+    console.warn("[notifications] destinatário fora do escritório, aviso descartado", { tipo: input.type });
+    return;
+  }
   try {
   await prisma.notification.create({
     data: {
