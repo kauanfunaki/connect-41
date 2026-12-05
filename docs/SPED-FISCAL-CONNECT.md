@@ -13,17 +13,17 @@ Entram só as telas que o Connect já tem (abordagem A da página de opções: t
 | — | Progresso | o Progresso do mês (`/sped-fiscal/motor`): a cobertura dos documentos do mês e os erros de extração, pelo motor, e as etapas Documentos, Classificação, Apuração, SPED e Entrega da empresa, cada uma levando à sua tela |
 | Dados | Importações, Enviar documentos | Enviar documentos (`/sped-fiscal/enviar`, fase 2), abas Importações e Enviar documentos; a quarentena do motor é a aba Recusados. O antigo `?aba=importacoes` de Documentos e importações leva para cá |
 | Dados | Cobertura | Documentos e importações, aba Cobertura |
-| Dados | Documentos | Documentos fiscais (sai do menu comum do setor) |
+| Dados | Documentos | Documentos fiscais (sai do menu comum do setor), abas Documentos (com o "Baixar todos em ZIP" da lista filtrada, até 2.000 documentos) e Conferir uma lista de chaves (`?aba=chaves`, fase 4): No sistema, Só no catálogo, Não encontrada e Chave inválida, as não encontradas por emitente e mês, e o CSV e os XML para baixar |
 | Dados | Contratos e recibos | Classificação › Documentos sem nota |
 | SPED | Classificação, Apuração, Livros fiscais | as etapas do SPED (Livros fiscais é a visão Livro fiscal da Apuração) |
 | SPED | DCIP e DIME | ICMS e IPI do motor, aba DCIP e DIME |
 | Contribuições | Parâmetros e ajustes, Demonstrativo | PIS e COFINS do motor |
 | Contribuições | Fechamento, SPED Contribuições | a etapa Fechamento e o Gerar SPED com a obrigação PIS e COFINS |
-| Entrega | SPED gerados, O que foi entregue | SPED gerados do motor (`/sped-fiscal/motor/entregas`, fase 2), abas SPED gerados e O que foi entregue (`?aba=entregas`); Validação e SPED da Domínio entram na fase 4 |
+| Entrega | SPED gerados, O que foi entregue | SPED gerados do motor (`/sped-fiscal/motor/entregas`, fase 2), abas SPED gerados, Validação (`?aba=validacao`, fase 4: o veredito, os números, o relatório no formato do PVA e o Validar/Revalidar; o número na aba são os nunca pré-validados) e O que foi entregue (`?aba=entregas`). SPED da Domínio fica de fora: a API do motor para o Connect não lê o arquivo da Domínio nem a comparação |
 | Operação | Executar, Execuções, Erros | o Executar (`/sped-fiscal/executar`): "Gerar SPED" no alto, pela fila do Connect, e as abas Fila, Execuções (o histórico do motor) e Erros (os erros de extração do mês, com o Retentar erros) |
 | Operação | Empresas | as empresas do Connect |
 
-Ainda sem tela no Connect, para as próximas fases: NFS-e, Validação, SPED da Domínio, De-Para CFOP, Regras e Questões fiscais. Os desenhos escolhidos para cada tela estão na página de opções de 04/12 (registrada no MIG-1056).
+Ainda sem tela no Connect, para as próximas fases: NFS-e, SPED da Domínio (sem fonte na API do motor), De-Para CFOP, Regras e Questões fiscais. Os desenhos escolhidos para cada tela estão na página de opções de 04/12 (registrada no MIG-1056).
 
 As etapas abrem com a empresa e a competência escolhidas. A empresa e o período ficam no topo do conteúdo, sem repetir as quatro áreas em abas na página. Trocar de empresa mantém a área aberta; os filtros específicos são reiniciados. O seletor segue a última empresa e o foco do BPO. O ano serve à análise; ao abrir Gerar SPED a partir de um ano, janeiro daquele ano aparece explicitamente para seleção do mês desejado.
 

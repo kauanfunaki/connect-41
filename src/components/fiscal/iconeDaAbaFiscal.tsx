@@ -19,6 +19,7 @@ import {
   Scale,
   Settings2,
   ShieldAlert,
+  ShieldCheck,
   SlidersHorizontal,
   Upload,
 } from "lucide-react";
@@ -49,6 +50,7 @@ const PELA_CHAVE: Record<string, ReactNode> = {
   confronto: <ArrowLeftRight />,
   arquivos: <FileCheck2 />,
   entregas: <FileUp />,
+  validacao: <ShieldCheck />,
   executar: <Play />,
   historico: <History />,
 };
