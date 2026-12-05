@@ -3,10 +3,12 @@ import { notFound, redirect } from "next/navigation";
 import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { ExternalLink, History, MessageSquare, Paperclip, PencilLine, Plus } from "lucide-react";
 import {
-  MODULO_TECH_INTERNO, ROTA_TECH_INTERNO, TIPOS, PRIORIDADES, TAMANHOS, EM_ABERTO,
+  MODULO_TECH_INTERNO, ROTA_TECH_INTERNO, TIPOS, TAMANHOS, EM_ABERTO,
   chaveDoSistema, nomeDoSistema, hojeEmSaoPaulo, enderecoDoItem, ehOEnderecoDeAgora, idCurtoDoItem, type Alteracao,
 } from "@/lib/tech-interno/regras";
 import { CORES_DO_TIPO } from "@/lib/tech-interno/cores";
+import { nivelDoControleInterno } from "@/lib/prioridade";
+import { Prioridade } from "@/components/ui/Prioridade";
 import { lerCriterioDeAceite, marcasQueValem } from "@/lib/tech-interno/criterioDeAceite";
 import { avisosDaConferencia, conferenciasDoItem, lerPr, lerUltimaConferencia, pedidoDaConferencia, rotuloDaConferencia } from "@/lib/tech-interno/conferenciaDaEntrega";
 import { repositorioDoConnect } from "@/lib/tech-interno/conferenciaDaEntregaServidor";
@@ -184,7 +186,8 @@ function DadosDoItem({ item, podeEditar }: { item: Item; podeEditar: boolean }) 
   const linhas: [string, React.ReactNode][] = [
     ["Situação", <SituacaoTech key={item.version} id={item.id} titulo={item.title} status={item.status} version={item.version} podeEditar={podeEditar} forma="selo" prUrl={item.prUrl} commitSha={item.commitSha} />],
     ["Tipo", <span key="t" className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: CORES_DO_TIPO[item.type] }} />{TIPOS[item.type]}</span>],
-    ["Prioridade", <span key="p" className={item.priority >= 2 ? "font-semibold" : undefined}>{PRIORIDADES[item.priority] ?? "—"}</span>],
+    // A bandeira e o nome do `ui/Prioridade` (05/12/2026, MEL-1067), no lugar do texto em negrito.
+    ["Prioridade", <Prioridade key="p" nivel={nivelDoControleInterno(item.priority)} />],
     ["Sistema", nomeDoSistema(item, true)],
     ["Responsável", item.assignee ? `${item.assignee.name}${item.assignee.active ? "" : " (inativo)"}` : vazio("Sem responsável")],
     ["Prazo", prazo ? <span key="z" className={atrasado ? "font-medium text-danger" : undefined}>{formatCalendarDate(item.dueDate!)}{atrasado ? " · Atrasado" : ""}</span> : vazio("Sem prazo")],

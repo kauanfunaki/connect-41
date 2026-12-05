@@ -15,7 +15,9 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { MentionTextarea, type MentionUser } from "@/components/transferencias/MentionTextarea";
 import { editarTransferencia } from "@/app/(app)/transferencias/actions";
-import { ASSUNTO_MAXIMO, HANDOFF_PRIORITY_OPTIONS, HANDOFF_PRIORITY_TOM } from "@/lib/handoffs";
+import { ASSUNTO_MAXIMO, HANDOFF_PRIORITY_OPTIONS } from "@/lib/handoffs";
+import { NIVEL_DAS_TRANSFERENCIAS } from "@/lib/prioridade";
+import { BandeiraDaPrioridade } from "@/components/ui/Prioridade";
 
 /** `prazo` é "AAAA-MM-DD", ou "" sem prazo. */
 type Dados = { subject: string; description: string; priority: HandoffPriority; prazo: string };
@@ -30,8 +32,6 @@ type Props = {
    */
   prazo: { rotulo: string } | null;
 };
-
-const TOM_DO_SEGMENTO = { neutro: "neutral", marca: "brand", atencao: "warning", perigo: "danger" } as const;
 
 /**
  * "Editar" no cabeçalho da transferência aberta (10/11/2026, pedido do
@@ -126,7 +126,10 @@ function JanelaDeEdicao({ handoffId, inicial, pessoas, prazo, onFechar }: Props 
                 active={dados.priority}
                 onChange={(priority) => setDados({ ...dados, priority })}
                 className="self-start"
-                items={HANDOFF_PRIORITY_OPTIONS.map((o) => ({ key: o.value, label: o.label, tone: TOM_DO_SEGMENTO[HANDOFF_PRIORITY_TOM[o.value]] }))}
+                // A bandeira do nível em cada segmento (05/12/2026, MEL-1067), no
+                // lugar da cor de cada prioridade; o escolhido acende no azul de valor gravado.
+                tone="brand"
+                items={HANDOFF_PRIORITY_OPTIONS.map((o) => ({ key: o.value, label: o.label, icon: <BandeiraDaPrioridade nivel={NIVEL_DAS_TRANSFERENCIAS[o.value]} /> }))}
               />
             </div>
             {prazo && (

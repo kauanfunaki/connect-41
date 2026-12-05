@@ -303,7 +303,10 @@ export function AgendaCalendar({
           </p>
         )}
       </div>
-      <div className="flex-1 min-h-0">
+      {/* Abaixo de 1024px o cartão cresce com a grade e quem rola é a página
+          (05/12/2026, BUG-1076): preso à altura que sobrava, ele ficava com uns
+          200px no celular. */}
+      <div className="flex-1 min-h-0 max-lg:flex-none">
         <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] overflow-hidden h-full flex flex-col min-h-0">
           <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border flex-wrap flex-shrink-0">
             <div className="flex items-center gap-3 flex-wrap">
