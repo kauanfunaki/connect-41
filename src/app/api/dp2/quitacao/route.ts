@@ -3,6 +3,7 @@ import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { recusaDoFoco } from "@/lib/empresas/focoServidor";
 import { getPrisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
 import { nomeExibicao } from "@/lib/companyName";
 import { formatCpf, formatDocumento } from "@/lib/format";
 import { montarTermo, pdfDoTermo } from "@/lib/dp2/quitacaoAnual";
@@ -51,6 +52,12 @@ export async function GET(req: Request) {
     sindicato: null,
   });
   const nome = `Termo de quitacao anual ${ano} ${pessoa.name}.pdf`;
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "folha.download.termo_quitacao",
+    metadata: { personId, companyId: pessoa.currentCompanyId, ano: String(ano), arquivo: nome },
+  });
   return new NextResponse(new Uint8Array(pdf), {
     headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(nome)}`, "Cache-Control": "no-store" },
   });

@@ -4,6 +4,8 @@
 
 import { NextResponse, type NextRequest } from "next/server";
 import { contextoFinanceiroDoPortal } from "@/app/(portal)/financeiro";
+import { logAudit } from "@/lib/audit";
+import { getPrisma } from "@/lib/prisma";
 import { telaBloqueadaNoPortal } from "@/lib/portal/telasBloqueadas";
 import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { contentDispositionDeAnexo } from "@/lib/drive/zip";
@@ -28,10 +30,19 @@ export async function GET(req: NextRequest) {
   // As premissas do BPO só vão quando o cliente vê o cenário; sem isso, a aba Premissas sai só com as linhas livres.
   const premissas = base.configuracao.cenarioNoPortal ? await premissasDaEmpresa(escopo.tenantId, empresa.id) : [];
   const arquivo = await gerarPlanilhaDoPrevisto({ ...entradaDaPlanilha(base, empresa.nome), premissas });
+  const nomeDoArquivo = nomeDoArquivoDoPrevisto(empresa.nome, base.hojeKey);
+  // O token do portal não traz o nome: a Auditoria grava o da conta.
+  const conta = await getPrisma().portalUser.findFirst({ where: { id: sessao.sub, tenantId: escopo.tenantId }, select: { name: true } });
+  await logAudit({
+    tenantId: escopo.tenantId,
+    clienteDoPortal: { nome: conta?.name ?? "" },
+    action: "portal.exportacao.fluxo_previsto",
+    metadata: { companyId: empresa.id, portalUserId: sessao.sub, formato: "xlsx", arquivo: nomeDoArquivo },
+  });
   return new NextResponse(new Uint8Array(arquivo), {
     headers: {
       "Content-Type": TIPO_DO_XLSX,
-      "Content-Disposition": contentDispositionDeAnexo(nomeDoArquivoDoPrevisto(empresa.nome, base.hojeKey)),
+      "Content-Disposition": contentDispositionDeAnexo(nomeDoArquivo),
       "Cache-Control": "no-store",
     },
   });

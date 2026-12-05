@@ -5,6 +5,7 @@ import { formatCpf, formatDocumento } from "@/lib/format";
 import { competenciaParaBaixar } from "@/lib/dp2/saidas";
 import { configDaEmpresa } from "@/lib/dp2/servidor";
 import { pdfDosRecibosDeAdiantamento } from "@/lib/dp2/reciboAdiantamento";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     recibos: [...porPessoa.values()].filter((r) => r.valor > 0).sort((a, b) => a.colaborador.localeCompare(b.colaborador, "pt-BR")),
   });
   const nome = `Recibos do adiantamento ${competencia.replace("/", "-")}.pdf`;
+  await logAudit({
+    tenantId,
+    userId: acesso.ctx.userId,
+    action: "folha.download.recibos_adiantamento",
+    metadata: { competenciaId: id, companyId: comp.companyId, competencia: `${comp.ano}-${String(comp.mes).padStart(2, "0")}`, arquivo: nome },
+  });
   return new NextResponse(new Uint8Array(pdf), {
     headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(nome)}`, "Cache-Control": "no-store" },
   });

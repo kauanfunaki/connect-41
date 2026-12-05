@@ -1,6 +1,7 @@
 import { opcoesDaUrl } from "@/lib/dre/estrutura";
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
+import { logAudit } from "@/lib/audit";
 import { getPrisma } from "@/lib/prisma";
 import { podeExportarADre } from "@/lib/dre/acesso";
 import { leituraNoFoco } from "@/lib/empresas/focoServidor";
@@ -77,11 +78,18 @@ export async function GET(req: NextRequest) {
 
   const nomeDaEmpresa = empresa.tradeName || empresa.name;
   const arquivo = await gerarXlsxDoModeloDoBpo(montarDreNoModeloDoBpo(entrada), { empresa: nomeDaEmpresa });
+  const nomeDoArquivo = nomeDoArquivoDaDre(nomeDaEmpresa, periodo);
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "dre.exportacao.planilha_bpo",
+    metadata: { companyId: empresa.id, visao: sp.get("visao") === "ano" ? "ano" : "mes", periodo, formato: "xlsx", arquivo: nomeDoArquivo },
+  });
 
   return new NextResponse(new Uint8Array(arquivo), {
     headers: {
       "Content-Type": XLSX,
-      "Content-Disposition": contentDispositionDeAnexo(nomeDoArquivoDaDre(nomeDaEmpresa, periodo)),
+      "Content-Disposition": contentDispositionDeAnexo(nomeDoArquivo),
       "Cache-Control": "no-store",
     },
   });

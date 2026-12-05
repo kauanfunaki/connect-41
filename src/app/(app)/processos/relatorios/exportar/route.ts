@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthContext, canViewSector } from "@/lib/auth/context";
+import { logAudit } from "@/lib/audit";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getModuleDef } from "@/lib/module-catalog";
 import { saoPauloParts } from "@/lib/agenda";
@@ -49,6 +50,12 @@ export async function GET(req: NextRequest) {
   };
   const tabela = tabelas[relatorio.chave]();
   const nome = `societario-${relatorio.chave}-${periodo.chave}-${saoPauloParts(new Date()).dateKey}`;
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "societario.exportacao.relatorio",
+    metadata: { relatorio: relatorio.chave, periodo: periodo.chave, formato, arquivo: `${nome}.${formato}` },
+  });
 
   if (formato === "csv") {
     return new NextResponse(csvDaTabela(tabela), {

@@ -3,6 +3,7 @@ import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { scopedCompanyWhere } from "@/lib/auth/scope";
 import { getPrisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
 import { abrirGerado } from "@/lib/fiscal/sped/local/gerados";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +35,14 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   if (!arquivo || (geracao.fileBytes !== null && arquivo.tamanho !== geracao.fileBytes)) {
     return NextResponse.json({ error: "O arquivo gerado não está mais no servidor. Peça a geração de novo." }, { status: 410 });
   }
+  await logAudit({
+    tenantId: auth.tenantId,
+    userId: auth.userId,
+    action: "fiscal.download.sped_gerado",
+    entityType: "SpedFiscalGeneration",
+    entityId: id,
+    metadata: { companyId: geracao.companyId, arquivo: geracao.fileName },
+  });
   return new Response(arquivo.corpo, {
     headers: {
       "Content-Type": "text/plain; charset=ISO-8859-1",
