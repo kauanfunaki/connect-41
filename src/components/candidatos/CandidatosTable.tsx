@@ -14,8 +14,11 @@ import { useConfirm } from "@/components/ui/useConfirm";
 import type { OpcaoDoFunil } from "@/lib/filtrosDaListaDeEmpresas";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { EtiquetaColorida } from "@/components/ui/EtiquetaColorida";
+import { COLUNA_PELO_CONTEUDO, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 
-const TH = "px-4 py-3 text-micro font-semibold uppercase tracking-wide text-fg-muted";
+// O cabeçalho (caixa alta, 11px, cor) é o do casco (`.c41-tabela`).
+const TH = "px-4 py-3";
+const TH_CURTA = `${TH} ${COLUNA_PELO_CONTEUDO}`;
 
 type Row = {
   id: string;
@@ -95,7 +98,7 @@ export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMas
 
   /**
    * O mesmo candidato, em cartão, para telas estreitas — a tabela tem 8
-   * colunas em `min-w-[860px]`, e no celular e-mail e candidaturas nasceriam
+   * colunas e largura mínima, e no celular e-mail e candidaturas nasceriam
    * fora da tela. O nome abre a ficha, como na tabela (o botão "Editar", que
    * levava ao formulário inteiro, saiu em 14/10/2026: corrigir é na ficha).
    *
@@ -168,9 +171,13 @@ export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMas
           {/* Casco padrão (`.c41-tabela`, polimento de 30/09): centralizada,
               cabeçalho com fundo e o fio azul no hover — o mesmo de /pessoas.
               A coluna Tags ganhou o funil: a lista é paginada, então ele
-              filtra no servidor (`FiltroDaColunaNaUrl`). */}
+              filtra no servidor (`FiltroDaColunaNaUrl`).
+              Pente fino de 05/12/2026 (BUG-1078), no padrão de Tabelas
+              (MEL-1067): as colunas curtas pelo conteúdo, o e-mail numa linha
+              com a dica e "Cadastrado em" só a partir de 1280px — em 768px o
+              Nome virava três linhas enquanto o e-mail sobrava. */}
           <div className="c41-tabela scroll-x overflow-x-auto hidden md:block">
-          <table className="w-full min-w-[860px]">
+          <table className="w-full min-w-180">
             <thead>
               <tr className="border-b border-border bg-table-header-bg">
                 {canCreate && (
@@ -179,14 +186,14 @@ export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMas
                   </th>
                 )}
                 <th className={TH}>Nome</th>
-                <th className={TH}>Status</th>
+                <th className={TH_CURTA}>Status</th>
                 <th className={TH}>
                   {opcoesDeTag ? <FiltroDaColunaNaUrl rotulo="Tags" chave="tag" opcoes={opcoesDeTag} /> : "Tags"}
                 </th>
-                <th className={TH}>CPF</th>
+                <th className={TH_CURTA}>CPF</th>
                 <th className={TH}>E-mail</th>
-                <th className={TH}>Candidaturas</th>
-                <th className={TH}>Cadastrado em</th>
+                <th className={TH_CURTA}>Candidaturas</th>
+                <th className={`${TH_CURTA} hidden xl:table-cell`}>Cadastrado em</th>
               </tr>
             </thead>
             <tbody>
@@ -205,14 +212,16 @@ export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMas
                       {c.name}
                     </Link>
                   </td>
-                  <td className="px-4 py-3">{pilulaStatus(c)}</td>
+                  <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>{pilulaStatus(c)}</td>
                   <td className="px-4 py-3">
                     {tagsDoCandidato(c) ?? <span className="text-fg-muted">—</span>}
                   </td>
-                  <td className="px-4 py-3 text-fg-muted tnum whitespace-nowrap">{maskCpf(c.cpf)}</td>
-                  <td className="px-4 py-3 text-fg-muted">{c.email ?? "—"}</td>
-                  <td className="px-4 py-3 text-fg-muted">{c.candidaturasCount}</td>
-                  <td className="px-4 py-3 text-fg-muted tnum whitespace-nowrap">{c.createdAtLabel}</td>
+                  <td className={`px-4 py-3 text-fg-muted tnum ${COLUNA_PELO_CONTEUDO}`}>{maskCpf(c.cpf)}</td>
+                  <td className="px-4 py-3 text-fg-muted">
+                    <TextoDaCelula largura="max-w-56">{c.email ?? "—"}</TextoDaCelula>
+                  </td>
+                  <td className={`px-4 py-3 text-fg-muted tnum ${COLUNA_PELO_CONTEUDO}`}>{c.candidaturasCount}</td>
+                  <td className={`px-4 py-3 text-fg-muted tnum hidden xl:table-cell ${COLUNA_PELO_CONTEUDO}`}>{c.createdAtLabel}</td>
                 </tr>
               ))}
             </tbody>

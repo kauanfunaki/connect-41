@@ -40,7 +40,7 @@ export default async function PlanoDeContasPage({ searchParams }: { searchParams
 
   const prisma = getPrisma();
   // Só o padrão do escritório. As categorias de cada empresa (criadas no plano
-  // dela ou trazidas do Omie) ficam em Fornecedores e sacados › Plano de contas.
+  // dela ou trazidas do Omie) ficam em Cadastros financeiros › Plano de contas.
   const categorias = await prisma.financeCategory.findMany({
     where: { tenantId: ctx.tenantId, companyId: null },
     orderBy: [{ kind: "asc" }, { planGroup: "asc" }, { name: "asc" }],

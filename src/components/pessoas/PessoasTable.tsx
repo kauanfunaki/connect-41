@@ -15,6 +15,7 @@ import { AvatarImage } from "@/components/shared/AvatarImage";
 import { maskCpf } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { enderecoDe } from "@/lib/enderecoCurto";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 
 type Row = {
   id: string;
@@ -106,7 +107,7 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
 
   /**
    * A mesma pessoa, em cartão, para telas estreitas — mesma decisão de
-   * /empresas: a tabela é `min-w-[860px]` dentro de um `overflow-x-auto`, e no
+   * /empresas: a tabela tem largura mínima dentro de um `overflow-x-auto`, e no
    * celular e-mail, empresa e as ações nascem fora da tela.
    *
    * Ordem diferente da tabela de propósito: o e-mail sobe para logo abaixo do
@@ -208,7 +209,12 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
               do navegador filtraria só a página aberta. O de tabela paginada é o
               `FiltroDaColunaNaUrl`, que depende da página filtrar no servidor. */}
           <div className="c41-tabela scroll-x overflow-x-auto hidden md:block">
-          <table className="w-full min-w-[860px]">
+          {/* Pente fino de 05/12/2026 (BUG-1077), no padrão de Tabelas (MEL-1067):
+              colunas curtas pelo conteúdo, e-mail e empresa numa linha com a
+              dica, "Criada em" só a partir de 1280px e as ações fixas à
+              direita (como em Empresas) — em 768px a tabela rola por dentro e
+              o Editar e o "⋯" ficam à vista. */}
+          <table className="w-full min-w-180">
             <thead>
               <tr className="border-b border-border bg-table-header-bg">
                 {canCreate && (
@@ -217,14 +223,14 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
                   </th>
                 )}
                 <th className="px-4 py-3">Nome</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">CPF</th>
+                <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>Status</th>
+                <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>CPF</th>
                 <th className="px-4 py-3">E-mail</th>
                 <th className="px-4 py-3">
                   {showLinkedUser ? "Conta de acesso" : "Empresa"}
                 </th>
-                <th className="px-4 py-3">Criada em</th>
-                <th className="px-4 py-3" />
+                <th className={`px-4 py-3 hidden xl:table-cell ${COLUNA_PELO_CONTEUDO}`}>Criada em</th>
+                <CabecalhoDeAcoes className="px-4 py-3 sticky right-0 z-10 bg-table-header-bg" />
               </tr>
             </thead>
             <tbody>
@@ -246,27 +252,39 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
                       {p.name}
                     </Link>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                     <StatusDot
                       color={p.active ? "var(--c41-success)" : "var(--c41-fg-muted)"}
                       label={p.active ? "Ativo" : "Inativo"}
                     />
                   </td>
-                  <td className="px-4 py-3 text-fg-secondary tnum">{maskCpf(p.cpf)}</td>
-                  <td className="px-4 py-3 text-fg-secondary">{p.email ?? "—"}</td>
+                  <td className={`px-4 py-3 text-fg-secondary tnum ${COLUNA_PELO_CONTEUDO}`}>{maskCpf(p.cpf)}</td>
+                  <td className="px-4 py-3 text-fg-secondary">
+                    <TextoDaCelula largura="max-w-56">{p.email ?? "—"}</TextoDaCelula>
+                  </td>
                   <td className="px-4 py-3 text-fg-secondary">
                     {showLinkedUser ? (
-                      p.linkedUserName ?? <span className="text-fg-muted">Não vinculado</span>
+                      p.linkedUserName ? (
+                        <TextoDaCelula largura="max-w-48">{p.linkedUserName}</TextoDaCelula>
+                      ) : (
+                        <span className="text-fg-muted whitespace-nowrap">Não vinculado</span>
+                      )
                     ) : p.companyId ? (
-                      <Link href={enderecoDe("empresa", { id: p.companyId, number: p.companyNumber })} className="hover:text-brand transition-colors">
-                        {p.companyName}
-                      </Link>
+                      <TextoDaCelula largura="max-w-48" title={p.companyName ?? undefined}>
+                        <Link href={enderecoDe("empresa", { id: p.companyId, number: p.companyNumber })} className="hover:text-brand transition-colors">
+                          {p.companyName}
+                        </Link>
+                      </TextoDaCelula>
                     ) : (
                       "—"
                     )}
                   </td>
-                  <td className="px-4 py-3 text-fg-secondary tnum">{p.createdAtLabel}</td>
-                  <td className="px-4 py-3">
+                  <td className={`px-4 py-3 text-fg-secondary tnum hidden xl:table-cell ${COLUNA_PELO_CONTEUDO}`}>{p.createdAtLabel}</td>
+                  <td
+                    className={`px-4 py-3 sticky right-0 z-10 ${COLUNA_PELO_CONTEUDO} ${
+                      selected.has(p.id) ? "bg-selected-bg" : "bg-surface"
+                    }`}
+                  >
                     {canCreate && (
                       <AcoesDeLinha
                         foraDeOperacao={!p.active}

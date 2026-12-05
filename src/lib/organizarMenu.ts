@@ -142,12 +142,6 @@ export function itensDoGeralNoOlho(o: {
   quadros: string;
   /** Os Chamados ficam no Geral (e não no menu do setor). */
   chamadosNoGeral: boolean;
-  /**
-   * Sem efeito desde 04/12/2026 (MEL-1065): Fornecedores e sacados saiu dos
-   * Cadastros do Geral e voltou ao menu do BPO como Cadastros financeiros. Fica
-   * opcional para Admin › Setores, que ainda passa o valor.
-   */
-  fornecedores?: boolean;
 }): ItemDoOlho[] {
   const grupo = (chave: string, label: string, filhos: (ItemDoOlho | false)[]): ItemDoOlho[] => {
     const presentes = filhos.filter((f): f is ItemDoOlho => !!f);

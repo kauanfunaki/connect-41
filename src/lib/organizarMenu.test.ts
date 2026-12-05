@@ -154,7 +154,7 @@ describe("o olho do Ordem no menu", () => {
 
   it("o Geral traz só o que pode aparecer, e os grupos com as telas de dentro", () => {
     const ligados = new Set(["portal_solicitacoes", "arquivos", "bpo_manual"]);
-    const itens = itensDoGeralNoOlho({ ligado: (c) => ligados.has(c), quadros: "Quadro de tarefas", chamadosNoGeral: false, fornecedores: false });
+    const itens = itensDoGeralNoOlho({ ligado: (c) => ligados.has(c), quadros: "Quadro de tarefas", chamadosNoGeral: false });
     expect(itens.map((i) => i.chave)).toEqual(["cadastros", "quadros", "transferencias", "clientes", "agenda", "apoio"]);
     expect(itens.find((i) => i.chave === "clientes")?.filhos?.map((f) => f.chave)).toEqual(["solicitacoes", "arquivos"]);
     expect(itens.find((i) => i.chave === "apoio")?.filhos?.map((f) => f.chave)).toEqual(["manuais"]);
@@ -162,11 +162,11 @@ describe("o olho do Ordem no menu", () => {
   });
 
   it("sem nenhuma tela de dentro ligada, o grupo não aparece", () => {
-    const itens = itensDoGeralNoOlho({ ligado: () => false, quadros: "Controle interno", chamadosNoGeral: true, fornecedores: true });
+    const itens = itensDoGeralNoOlho({ ligado: () => false, quadros: "Controle interno", chamadosNoGeral: true });
     expect(itens.map((i) => i.chave)).toEqual(["cadastros", "quadros", "transferencias", "chamados", "agenda"]);
     expect(itens.find((i) => i.chave === "quadros")?.label).toBe("Controle interno");
     // Fornecedores e sacados saiu dos Cadastros do Geral em 04/12/2026 (MEL-1065):
-    // é Cadastros financeiros, no menu do BPO; o `fornecedores` não muda mais nada.
+    // é Cadastros financeiros, no menu do BPO.
     expect(itens.find((i) => i.chave === "cadastros")?.filhos?.map((f) => f.chave)).toEqual(["empresas", "pessoas"]);
   });
 });

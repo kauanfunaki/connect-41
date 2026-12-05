@@ -42,7 +42,10 @@ function Painel({ tema, estilo, logo }: { tema: Tema; estilo: Record<string, str
         className={`${tema === "claro" ? "c41-previa-clara" : "c41-previa-escura"} flex overflow-hidden rounded-lg border border-border bg-canvas text-fg`}
         style={estilo as React.CSSProperties}
       >
-        <div className="w-[138px] flex-shrink-0 border-r border-border bg-sidebar-bg px-2 py-2.5">
+        {/* Menu mais estreito no celular (pente fino de 05/12/2026, BUG-1078):
+            com 138px, o conteúdo da prévia ficava espremido e o cabeçalho da
+            tabelinha grudava ("FORNECEDORVALOR"). */}
+        <div className="w-24 sm:w-34 flex-shrink-0 border-r border-border bg-sidebar-bg px-2 py-2.5">
           <div className="mb-2 flex h-7 items-center px-1.5">
             {logo ? (
               <span className="flex min-w-0 items-center gap-1.5">
@@ -74,8 +77,8 @@ function Painel({ tema, estilo, logo }: { tema: Tema; estilo: Record<string, str
             <p className="font-display text-fs-6 font-bold tabular-nums">R$ 12.480,00</p>
           </div>
           <div className="mt-2.5 overflow-hidden rounded-md border border-border bg-surface">
-            <p className="flex justify-between bg-table-header-bg px-2 py-1 text-fs-1 font-semibold uppercase tracking-wider text-table-header-fg">
-              <span>Fornecedor</span>
+            <p className="flex justify-between gap-2 bg-table-header-bg px-2 py-1 text-fs-1 font-semibold uppercase tracking-wider text-table-header-fg">
+              <span className="truncate">Fornecedor</span>
               <span>Valor</span>
             </p>
             <p className="flex justify-between gap-2 px-2 py-1.5 text-fs-1">

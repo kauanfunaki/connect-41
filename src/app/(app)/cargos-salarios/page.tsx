@@ -9,7 +9,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Aviso } from "@/components/ui/Aviso";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
-import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { Selo } from "@/components/ui/Selo";
 // O nível (júnior, pleno, sênior) é categoria do cargo: `Badge`. O "degrau
 // invertido" é um alerta sobre o cargo: `Selo` (escolha 2A do Kauan, 08/10/2026).
@@ -186,19 +186,23 @@ export default async function CargosSalariosPage() {
                 >
                   {/* Largura fixa por coluna, igual em todas as famílias: na
                       largura automática, Nível, Cargo e Empresa mudavam de
-                      posição de um bloco para o outro (DRG-32, 07/10/2026). */}
+                      posição de um bloco para o outro (DRG-32, 07/10/2026).
+                      Pente fino de 05/12/2026 (BUG-1077): a Empresa ganhou
+                      largura e fica numa linha (com a dica), a Área e a Faixa
+                      cederam, e a largura mínima é a soma das colunas — em
+                      768px a tabela rola por dentro em vez de cortar Pessoas. */}
                   <TabelaNoDesktop padrao>
-                    <table className="w-full table-fixed min-w-[760px]">
+                    <table className={`w-full table-fixed ${canViewSalary ? "min-w-224" : "min-w-180"}`}>
                       <colgroup>
-                        <col className="w-[132px]" />
+                        <col className="w-32" />
                         <col />
-                        <col className="w-[200px]" />
-                        <col className="w-[150px]" />
-                        <col className="w-[96px]" />
-                        {canViewSalary && <col className="w-[232px]" />}
+                        <col className="w-60" />
+                        <col className="w-32" />
+                        <col className="w-24" />
+                        {canViewSalary && <col className="w-52" />}
                       </colgroup>
                       <thead>
-                        <tr className="border-b border-border text-micro font-semibold uppercase tracking-wide text-fg-muted">
+                        <tr>
                           <th scope="col" className="px-4 py-3">
                             <FiltroDaColuna rotulo="Nível" chave="nivel" />
                           </th>
@@ -236,8 +240,12 @@ export default async function CargosSalariosPage() {
                                 </span>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-fg-muted">{c.companyName}</td>
-                            <td className="px-4 py-3 text-fg-muted">{c.area ?? "—"}</td>
+                            <td className="px-4 py-3 text-fg-muted">
+                              <TextoDaCelula largura="max-w-full">{c.companyName}</TextoDaCelula>
+                            </td>
+                            <td className="px-4 py-3 text-fg-muted">
+                              <TextoDaCelula largura="max-w-full">{c.area ?? "—"}</TextoDaCelula>
+                            </td>
                             <td className="px-4 py-3 text-fg-muted tnum">{c.peopleCount}</td>
                             {canViewSalary && (
                               <td className="px-4 py-3 text-fg-muted tnum whitespace-nowrap">

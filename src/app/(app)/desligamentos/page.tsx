@@ -10,7 +10,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { AbasDoCiclo } from "@/components/dp/AbasDoCiclo";
 import { formatInstantDate } from "@/lib/format";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import {
@@ -77,20 +77,23 @@ export default async function DesligamentosPage() {
             }))}
           >
             <TabelaNoDesktop padrao>
-              <table className="w-full min-w-[760px]">
+              {/* Sem a largura mínima de 760px (pente fino de 05/12/2026,
+                  BUG-1077): em 768px o Abrir saía cortado pela borda. As
+                  colunas curtas vão pelo conteúdo (MEL-1067). */}
+              <table className="w-full">
                 <thead>
-                  <tr className="border-b border-border text-micro font-semibold uppercase tracking-wide text-fg-muted">
+                  <tr>
                     <th className="px-4 py-3">Colaborador</th>
                     <th className="px-4 py-3">
                       <FiltroDaColuna rotulo="Tipo" chave="tipo" />
                     </th>
-                    <th className="px-4 py-3">
+                    <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                       <FiltroDaColuna rotulo="Situação" chave="situacao" />
                     </th>
-                    <th className="px-4 py-3">
+                    <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                       <FiltroDaColuna rotulo="Solicitado em" chave="solicitado" tipo="data" align="right" />
                     </th>
-                    <th className="px-4 py-3">
+                    <th className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                       <span className="sr-only">Abrir</span>
                     </th>
                   </tr>
@@ -104,12 +107,12 @@ export default async function DesligamentosPage() {
                         </Link>
                       </td>
                       <td className="px-4 py-3 text-fg-secondary">{TIPO_DO_DESLIGAMENTO[t.type]}</td>
-                      <td className="px-4 py-3">
+                      <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                         <SeloDoDP cor={COR_DO_DESLIGAMENTO[t.status]}>{SITUACAO_DO_DESLIGAMENTO[t.status]}</SeloDoDP>
                         {comRescisao.has(t.id) && <span className="ml-2 text-fs-2 text-brand">Rescisão gravada no DP 2</span>}
                       </td>
-                      <td className="px-4 py-3 text-fg-muted whitespace-nowrap">{formatInstantDate(t.requestedAt)}</td>
-                      <td className="px-4 py-3">
+                      <td className={`px-4 py-3 text-fg-muted ${COLUNA_PELO_CONTEUDO}`}>{formatInstantDate(t.requestedAt)}</td>
+                      <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                         {/* Abre a aba de desligamento — conferência do TRCT e situação. */}
                         <Button href={`/pessoas/${t.person.id}/desligamento`} variant="secondary" size="xs">
                           Abrir <ArrowRight size={11} />

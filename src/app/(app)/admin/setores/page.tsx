@@ -182,7 +182,6 @@ export default async function SetoresPage({
           return troca && doSetorLigado(troca.modulo) ? rotuloDoModulo(troca.modulo) : "Quadro de tarefas";
         })(),
         chamadosNoGeral: !!helpdesk?.enabled && !chamadosDescem,
-        fornecedores: doSetorLigado("bpo_cadastros"),
       })
     : [];
 
@@ -355,7 +354,10 @@ export default async function SetoresPage({
                           )}
                         </p>
                       </div>
-                      <div className="flex shrink-0 items-center gap-2">
+                      {/* Quebra no celular (pente fino de 05/12/2026, BUG-1078): com
+                          Compartilhar e Mover, a fileira passava da borda do cartão
+                          e o rótulo do interruptor saía cortado ("Ina"). */}
+                      <div className="flex max-w-full flex-wrap items-center gap-2">
                         {/* As telas do menu Geral (Solicitações, Arquivos, Chamados) já são de todos. */}
                         {!m.fixedSector && !MODULOS_DO_MENU_GERAL.has(m.code) && !MODULOS_NAS_SOLICITACOES.has(m.code) && (
                           <TambemEmSetores

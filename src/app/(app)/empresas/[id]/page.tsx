@@ -177,7 +177,9 @@ export default async function EmpresaPage({
       <Breadcrumb
         items={[
           { label: "Empresas", href: "/empresas" },
-          { label: company.name, truncate: true },
+          // Sem o corte de 200px (pente fino de 05/12/2026, BUG-1077): é o
+          // último item, com a linha inteira livre, e cortava sem dica.
+          { label: company.name },
         ]}
       />
 

@@ -78,7 +78,6 @@ contábil e a revisão do contrato social pela IA.
 | Financeiro | `financeiro/JanelaDaBaixaEmLote.tsx`, `financeiro/conciliacao/RegraDeConciliacao.tsx` | Lista de marcar dentro de janela, sem cabeçalho: decidir se vira lista (não tabela). |
 | Honorários | `honorarios/FaixaDosHonorarios.tsx` (detalhe), `honorarios/DialogosDoAcessorias.tsx` (lista na janela) | |
 | Público | `app/eventos-do-mes/[token]/page.tsx` | Página do cliente, fora do app. |
-| Sessão E | `app/(app)/admin/whatsapp/[id]/page.tsx` | Arquivo de outra sessão em 04/12. |
 | Sessão D | `academia/ColunaDoEu.tsx` | Arquivo de outra sessão em 04/12. |
 | #875 | `kanban/TaskListView.tsx` | Lista de tarefas, com cabeçalho dividido próprio. |
 

@@ -19,7 +19,7 @@ export function EditarDadosDoProcesso({ processoId, responsaveis, valores }: Pro
   const [aberto, setAberto] = useState(false);
   return (
     <>
-      <Button variant="secondary" onClick={() => setAberto(true)}>
+      <Button variant="secondary" size="sm" onClick={() => setAberto(true)}>
         <Pencil size={14} /> Editar dados
       </Button>
       <Modal open={aberto} onClose={() => setAberto(false)} title="Dados do processo" maxWidth="max-w-lg">
