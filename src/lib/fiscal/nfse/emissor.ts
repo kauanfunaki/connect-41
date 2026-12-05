@@ -25,10 +25,20 @@ import type {
   ListasParaATela,
   ResultadoDaBusca,
   ResultadoDaEmissao,
+  ResultadoDasOpcoes,
   ResumoDoAcompanhamento,
 } from "@/lib/integracoes/omie/emissaoServidor";
 
-export type { EmissaoNaTela, EstadoDaEmissao, ListasParaATela, PedidoDeNfse, ResultadoDaBusca, ResultadoDaEmissao, ResumoDoAcompanhamento };
+export type {
+  EmissaoNaTela,
+  EstadoDaEmissao,
+  ListasParaATela,
+  PedidoDeNfse,
+  ResultadoDaBusca,
+  ResultadoDaEmissao,
+  ResultadoDasOpcoes,
+  ResumoDoAcompanhamento,
+};
 
 export type ProvedorDeNfse = "omie";
 
@@ -56,6 +66,8 @@ export interface EmissorDeNfse {
   listas(tenantId: string, companyId: string, atualizar: boolean): Promise<ResultadoDasListas>;
   /** O tomador que ficou fora da lista. Só leitura. */
   buscarTomadores(tenantId: string, companyId: string, termo: string): Promise<ResultadoDaBusca>;
+  /** O que a última nota do tomador sugere: retenções, pagamento, dados da nota, e-mail (MEL-999). Só leitura. */
+  opcoesDoTomador(tenantId: string, companyId: string, tomadorCodigo: string): Promise<ResultadoDasOpcoes>;
   emitir(p: { tenantId: string; companyId: string; userId: string; pedido: PedidoDeNfse }): Promise<ResultadoDaEmissao>;
   cancelar(p: { tenantId: string; emissaoId: string; userId: string }): Promise<ResultadoDoCancelamento>;
   listarEmissoes(tenantId: string, companyId: string): Promise<EmissaoNaTela[]>;

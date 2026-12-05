@@ -9,6 +9,7 @@
 import { formatCnpj, formatCpf, formatarCompetenciaNumerica, formatarNumero } from "@/lib/format";
 import { centavosDeTexto } from "@/lib/financeiro/manual";
 import type { ClienteDoOmie, ServicoDoOmie } from "@/lib/integracoes/omie/emissao";
+import type { CamposDasOpcoes } from "@/lib/integracoes/omie/opcoesDaNfse";
 
 /** Os campos do formulário como a pessoa digitou. */
 export type CamposDaNfse = {
@@ -123,8 +124,10 @@ export function fraseDoQueFalta(falta: string[]): string | null {
  * e a pessoa confirma de novo, olhando a prévia nova. Espaço nas pontas não
  * conta — é o que o servidor também descarta.
  */
-export function assinaturaDoPedido(campos: CamposDaNfse, competencia: string): string {
+export function assinaturaDoPedido(campos: CamposDaNfse, competencia: string, opcoes?: CamposDasOpcoes): string {
   return JSON.stringify([
+    // As retenções, o pagamento, os dados e o e-mail também mudam a nota (MEL-999).
+    opcoes ?? null,
     campos.tomador.trim(),
     campos.servico.trim(),
     centavosDeTexto(campos.valor),

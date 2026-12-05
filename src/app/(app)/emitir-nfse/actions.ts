@@ -20,7 +20,8 @@ import { competenciaDoInstante } from "@/lib/financeiro/periodo";
 import { acessoAEmissao, MODULO_EMITIR_NFSE } from "@/lib/integracoes/omie/acessoEmissao";
 import { validarPedido } from "@/lib/integracoes/omie/emissao";
 import { emissorDaEmissao, emissorDaEmpresa, SEM_EMISSOR } from "@/lib/fiscal/nfse/emissores";
-import type { EstadoDaEmissao, ProvedorDeNfse, ResultadoDaBusca, ResultadoDasListas } from "@/lib/fiscal/nfse/emissor";
+import type { CamposDasOpcoes } from "@/lib/integracoes/omie/opcoesDaNfse";
+import type { EstadoDaEmissao, ProvedorDeNfse, ResultadoDaBusca, ResultadoDasListas, ResultadoDasOpcoes } from "@/lib/fiscal/nfse/emissor";
 import { recusaDoFoco } from "@/lib/empresas/focoServidor";
 
 const SEM_PERMISSAO: Record<"emitir" | "cancelar", string> = {
@@ -70,6 +71,16 @@ export async function buscarTomadoresAction(companyId: string, termo: string): P
   return emissor.buscarTomadores(e.tenantId, companyId, termo);
 }
 
+/** O que a última nota do tomador sugere para os grupos de retenções, pagamento, dados e e-mail (MEL-999). Só leitura. */
+export async function opcoesDoTomadorAction(companyId: string, tomadorCodigo: string): Promise<ResultadoDasOpcoes> {
+  const e = await quemEmite();
+  if (!e.ok) return e;
+  if (!companyId) return { ok: false, erro: "Escolha a empresa." };
+  const emissor = await emissorDaEmpresa(e.tenantId, companyId);
+  if (!emissor) return { ok: false, erro: SEM_EMISSOR };
+  return emissor.opcoesDoTomador(e.tenantId, companyId, tomadorCodigo);
+}
+
 export type DadosDoPedido = {
   companyId: string;
   tomadorCodigo: string;
@@ -83,6 +94,8 @@ export type DadosDoPedido = {
   /** Opcionais: só para o serviço sem código municipal nem LC 116 no cadastro. */
   codigoServicoMunicipal: string;
   codigoLC116: string;
+  /** Retenções, pagamento, dados da nota e e-mail (MEL-999). Ausente: o padrão do Omie. */
+  opcoes?: CamposDasOpcoes;
   /** A caixa "isto emite uma nota de verdade" marcada — conferida aqui também. */
   confirmado: boolean;
 };
@@ -108,6 +121,7 @@ export async function emitirNfseAction(
       categoria: dados.categoria ?? "",
       codigoServicoMunicipal: dados.codigoServicoMunicipal ?? "",
       codigoLC116: dados.codigoLC116 ?? "",
+      opcoes: dados.opcoes ?? null,
     },
     competenciaDoInstante(new Date())
   );
@@ -135,6 +149,8 @@ export async function emitirNfseAction(
       categoria: v.pedido.categoria,
       codigoServicoMunicipal: v.pedido.codigoServicoMunicipal,
       codigoLC116: v.pedido.codigoLC116,
+      // Retenções, pagamento, dados da nota e e-mail que foram (MEL-999).
+      opcoes: v.pedido.opcoes ?? null,
       estado: r.estado,
     },
   });
