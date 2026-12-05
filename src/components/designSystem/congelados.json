@@ -199,7 +199,7 @@
     "components/certificados/ImportarRelatorio.tsx": 1,
     "components/chamados/CaixaDeMensagem.tsx": 1,
     "components/chamados/CampoDeTags.tsx": 1,
-    "components/chamados/CartaoDoChamado.tsx": 3,
+    "components/chamados/CartaoDoChamado.tsx": 2,
     "components/chamados/CategoriasDosChamados.tsx": 2,
     "components/chamados/DetalheDoChamado.tsx": 1,
     "components/chamados/ResultadoDaTriagem.tsx": 2,
@@ -528,7 +528,6 @@
     "components/carreiras/41/LogoDaEmpresa.tsx": 1,
     "components/carreiras/41/Triangulos.tsx": 9,
     "components/carreiras/41/carreiras41.css": 128,
-    "components/chamados/SeletorDePrioridade.tsx": 4,
     "components/configuracoes/CapaDePerfil.tsx": 6,
     "components/configuracoes/SeletorDePaleta.tsx": 8,
     "components/documents/DocumentsSection.tsx": 2,
@@ -757,8 +756,5 @@
     "components/portal/ListaDeContasDoPortal.tsx": 1,
     "components/relatorios/ConfiguracaoDaTabela.tsx": 1
   },
-  "prioridade-fora-do-componente": {
-    "components/chamados/DetalheDoChamado.tsx": 1,
-    "lib/chamados/tons.ts": 1
-  }
+  "prioridade-fora-do-componente": {}
 }
