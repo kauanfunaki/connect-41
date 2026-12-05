@@ -1,7 +1,11 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Check } from "lucide-react";
 
-export type Pilula = { valor: string; rotulo: string };
+/**
+ * `icone` (05/12/2026, MEL-1067): a marca antes do nome — a bandeira do nível
+ * na Prioridade, a mesma da tabela e da ficha (`BandeiraDaPrioridade`).
+ */
+export type Pilula = { valor: string; rotulo: string; icone?: ReactNode };
 
 /**
  * Escolha de um clique entre poucas opções (05/11/2026, opção A do formulário
@@ -30,6 +34,7 @@ export function PilulasDeEscolha({ legenda, name, opcoes, valorInicial, required
         <input type="radio" name={name} value={o.valor} defaultChecked={valorInicial === o.valor} required={required}
           className="peer absolute inset-0 m-0 size-full cursor-[inherit] appearance-none opacity-0" />
         <Check size={14} aria-hidden className="hidden shrink-0 peer-checked:block" />
+        {o.icone}
         {o.rotulo}
       </label>)}
     </div>

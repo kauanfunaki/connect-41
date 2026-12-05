@@ -93,16 +93,10 @@ export const PERMITIDOS: { regra: Regra | "todas"; arquivos: RegExp; motivo: str
     motivo: "São os componentes: o `FiltrosDaTela` é feito do `FilterButton`.",
   },
   {
-    regra: "h1-a-mao",
-    arquivos: /^components\/transferencias\//,
-    motivo:
-      "TEMPORÁRIO (04/12/2026, MEL-1068): Transferências é da frente da Sessão D, em andamento. O `HandoffForm` entra na lista congelada no PR final da Sessão F, para a regra nova não deixar a main vermelha quando o PR dela entrar.",
-  },
-  {
     regra: "filtro-a-mao",
-    arquivos: /^components\/(chamados|academia)\//,
+    arquivos: /^components\/chamados\//,
     motivo:
-      "TEMPORÁRIO (04/12/2026, MEL-1068): Chamados e Academia são da frente da Sessão D, em andamento (ControlesBuscaChamados, FiltrosDoRanking, FiltrosDoBanco). Entram na lista congelada, ou no `FiltrosDaTela`, no PR final da Sessão F.",
+      "TEMPORÁRIO (04/12/2026, MEL-1068): Chamados (ControlesBuscaChamados) está com outra frente em andamento (BUG-726); entra na lista congelada, ou no `FiltrosDaTela`, quando ela fechar. A Academia saiu daqui em 05/12/2026: o FiltrosDoRanking virou a faixa de filtros à vista (MEL-1073) e o FiltrosDoBanco, de estado local, foi para a lista congelada.",
   },
 ];
 

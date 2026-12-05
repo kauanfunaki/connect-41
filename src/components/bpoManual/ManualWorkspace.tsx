@@ -765,7 +765,7 @@ export function ManualWorkspace({
                 melhoria-951, escolha P2-B: C) — a pasta estava aqui desde o lote C
                 de 03/11/2026. A página entra na pasta da página aberta. */}
             {(rodapeDaArvore || (canAct && documents.length > 0)) && (
-              <div className="flex flex-shrink-0 gap-2 border-t border-border pt-2 mt-2">
+              <div className={`flex flex-shrink-0 gap-2 border-t border-border pt-2 mt-2 ${documents.length === 0 ? "max-md:mt-0 max-md:border-t-0 max-md:pt-0" : ""}`}>
                 {rodapeDaArvore}
                 {canAct && documents.length > 0 && (
                   <Button variant="ghost" size="sm" className="flex-1 justify-center max-md:h-11" onClick={novaPagina}>
@@ -797,11 +797,11 @@ export function ManualWorkspace({
                   description={
                     documents.length === 0
                       ? canAct
-                        ? "Use “Pasta”, no pé da coluna, para começar."
+                        ? "Use o botão “Pasta” para começar."
                         : undefined
                       : canAct
-                          ? "Selecione uma página, ou crie uma em “Página”, no pé da coluna."
-                          : "Selecione uma página na coluna ao lado."
+                          ? "Selecione uma página, ou crie uma pelo botão “Página”."
+                          : "Selecione uma página na lista de pastas."
                   }
                 />
               </div>

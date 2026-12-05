@@ -5,6 +5,7 @@
 import { formatCalendarDate } from "@/lib/format";
 import type { StageType } from "@/generated/prisma/enums";
 import type { TomDoSelo } from "@/components/ui/Selo";
+import { nivelDaTarefa, rotuloDaPrioridade } from "@/lib/prioridade";
 
 export const VAZIO = "Vazio";
 
@@ -23,9 +24,13 @@ export const TOM_DA_ETAPA: Record<StageType, TomDoSelo> = {
 
 /**
  * Prioridade 0 é "sem prioridade" — a tarefa nasce assim. Era "Normal", e a
- * tarefa recém-criada já aparecia com uma prioridade escolhida.
+ * tarefa recém-criada já aparecia com uma prioridade escolhida. Desde
+ * 05/12/2026 (MEL-1067) o nome vem da escala única: `nivelDaTarefa` +
+ * `rotuloDaPrioridade` (lib/prioridade.ts).
  */
-export const ROTULO_DA_PRIORIDADE: Record<number, string> = { 0: "Sem prioridade", 1: "Alta", 2: "Urgente" };
+export const ROTULO_DA_PRIORIDADE: Record<number, string> = Object.fromEntries(
+  [0, 1, 2].map((p) => [p, rotuloDaPrioridade(nivelDaTarefa(p))]),
+);
 
 /** As opções do menu, da mais forte para a ausência — como no ClickUp. */
 export const OPCOES_DE_PRIORIDADE = [2, 1, 0] as const;

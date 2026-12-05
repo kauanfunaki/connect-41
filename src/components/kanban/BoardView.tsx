@@ -8,6 +8,7 @@ import { TaskListView, type SubtaskRow, type TaskRow, type StageOption } from "@
 import { Select } from "@/components/ui/Select";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
+import { nivelDaTarefa, rotuloDaPrioridade } from "@/lib/prioridade";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatarNumero } from "@/lib/format";
@@ -68,7 +69,11 @@ type Props = {
 };
 
 // "0" é a tarefa sem prioridade — o jeito como ela nasce (05/11/2026); era "Normal".
-const PRIORITY_LABEL: Record<string, string> = { "": "Toda prioridade", "0": "Sem prioridade", "1": "Alta", "2": "Urgente" };
+// Os nomes vêm da escala única desde 05/12/2026 (MEL-1067).
+const PRIORITY_LABEL: Record<string, string> = {
+  "": "Toda prioridade",
+  ...Object.fromEntries([0, 1, 2].map((p) => [String(p), rotuloDaPrioridade(nivelDaTarefa(p))])),
+};
 const DUE_FILTERS = [
   { value: "", label: "Todo prazo" },
   { value: "overdue", label: "Atrasadas" },
