@@ -41,12 +41,13 @@ Use somente códigos da lista.`;
 const SCHEMA = (categorias: string[], setores: string[]) => ({
   type: "object", additionalProperties: false,
   properties: {
-    onde: { type: "string", enum: [...ONDE_DO_PEDIDO] },
-    categoryId: { anyOf: [{ type: "string", enum: categorias }, { type: "null" }] }, reason: { type: "string" }, title: { type: "string" }, tags: { type: "array", items: { type: "string" } },
+    // O motivo vem antes da categoria: a saída estrita gera na ordem do esquema.
+    onde: { type: "string", enum: [...ONDE_DO_PEDIDO] }, reason: { type: "string" },
+    categoryId: { anyOf: [{ type: "string", enum: categorias }, { type: "null" }] }, title: { type: "string" }, tags: { type: "array", items: { type: "string" } },
     questions: { type: "array", items: { type: "object", additionalProperties: false, properties: { text: { type: "string" }, options: { type: "array", items: { type: "string" } } }, required: ["text", "options"] } },
     // Com um setor só, o esquema estrito ainda pede os campos, e só aceita nulo.
     sectorCode: setores.length > 1 ? { anyOf: [{ type: "string", enum: setores }, { type: "null" }] } : { type: "null" }, sectorReason: { type: "string" }, sectorQuestion: { type: "string" },
-  }, required: ["onde", "categoryId", "reason", "title", "tags", "questions", "sectorCode", "sectorReason", "sectorQuestion"],
+  }, required: ["onde", "reason", "categoryId", "title", "tags", "questions", "sectorCode", "sectorReason", "sectorQuestion"],
 });
 
 const texto = (v: unknown, limite: number) => typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, limite) : "";
