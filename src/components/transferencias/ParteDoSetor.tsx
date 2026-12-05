@@ -35,7 +35,7 @@ type Props = {
   acoes: AcaoNaParte[];
   responsaveis: PessoaDaParte[];
   /** Quem pode entrar na lista; null quando a pessoa não muda os responsáveis. */
-  opcoesDeResponsavel: { id: string; name: string }[] | null;
+  opcoesDeResponsavel: { id: string; name: string; photoUrl?: string | null }[] | null;
   /** O setor de quem olha: a borda azul, como a coluna destacada da faixa. */
   doMeuSetor: boolean;
   /** Uma frase sobre a situação, quando não há botão a mostrar (a parte devolvida). */
@@ -164,7 +164,7 @@ export function ParteDoSetor(p: Props) {
   const opcoes = p.opcoesDeResponsavel
     ? [
         ...p.opcoesDeResponsavel,
-        ...p.responsaveis.filter((r) => !p.opcoesDeResponsavel!.some((o) => o.id === r.id)).map((r) => ({ id: r.id, name: r.nome })),
+        ...p.responsaveis.filter((r) => !p.opcoesDeResponsavel!.some((o) => o.id === r.id)).map((r) => ({ id: r.id, name: r.nome, photoUrl: r.foto })),
       ]
     : null;
 
