@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Sun, Moon } from "lucide-react";
+import { IconButton } from "@/components/ui/IconButton";
 import { applyTheme, assinarTema, readPreferencia, readTheme, type Theme } from "@/lib/theme";
 
 const ROTULO: Record<Theme, string> = { light: "claro", dark: "escuro" };
@@ -28,14 +29,30 @@ export function ThemeToggle() {
   }
 
   const estado = `Tema ${ROTULO[theme]}${doSistema ? " (segue o aparelho)" : ""}`;
+  const outro: Theme = theme === "dark" ? "light" : "dark";
 
   return (
-    <div
-      role="radiogroup"
-      aria-label="Tema"
-      data-dica={estado}
-      className="relative inline-flex items-center h-[38px] p-[4px] rounded-full bg-surface-hover border border-border"
-    >
+    <>
+      {/* No celular, um botão só, com o ícone do tema que vale (04/12/2026,
+          BUG-1075): o interruptor de dois ícones, com a ajuda, o sino, a
+          engrenagem e o perfil, comia o espaço da lupa da busca do topo, que
+          sumia em todas as telas a 375 px. Tocar troca para o outro tema. */}
+      <IconButton
+        variant="framed"
+        size="lg"
+        onClick={() => applyTheme(outro)}
+        aria-label={`${estado}. Mudar para o tema ${ROTULO[outro]}`}
+        data-dica={`${estado}. Tocar muda para o ${ROTULO[outro]}`}
+        className="sm:hidden"
+      >
+        {theme === "light" ? <Sun size={16} /> : <Moon size={16} />}
+      </IconButton>
+      <div
+        role="radiogroup"
+        aria-label="Tema"
+        data-dica={estado}
+        className="relative hidden sm:inline-flex items-center h-[38px] p-[4px] rounded-full bg-surface-hover border border-border"
+      >
       {/* O indicador que desliza: é ele que diz, de longe, qual tema vale. */}
       <span
         aria-hidden
@@ -61,6 +78,7 @@ export function ThemeToggle() {
           </button>
         );
       })}
-    </div>
+      </div>
+    </>
   );
 }

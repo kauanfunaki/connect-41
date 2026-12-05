@@ -16,8 +16,10 @@ type Props = {
 // carregamento, e não "ainda não há nada aqui".
 export function EmptyState({ title, description, action, icon, tom = "padrao" }: Props) {
   const erro = tom === "erro";
+  // `c41-vazio`: o casco da lista (`CascoDaTabela`) acha o vazio por ela e, no
+  // celular, desenha o cartão em volta da barra e dele (04/12/2026, BUG-1075).
   return (
-    <div className="py-14 px-6 flex flex-col items-center text-center">
+    <div className="c41-vazio py-14 px-6 flex flex-col items-center text-center">
       {icon && (
         <span className="relative mb-5 inline-flex size-20 items-center justify-center">
           <span aria-hidden className={`absolute inset-0 rounded-full border border-dashed ${erro ? "border-danger/40" : "border-border-strong"}`} />

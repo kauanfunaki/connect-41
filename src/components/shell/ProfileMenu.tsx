@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, ChevronDown, LogOut, UserRound } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, LogOut, Settings, UserRound } from "lucide-react";
 import { Dropdown, DropdownItem, DropdownSeparator } from "@/components/ui/Dropdown";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 
@@ -20,6 +20,13 @@ type Props = {
   activeSector: string | null;
   /** Abre a janela de troca de setor e escritório (`TrocaDeContexto`). */
   onTrocar: () => void;
+  /**
+   * A pessoa abre a administração do escritório (a engrenagem do topo leva a
+   * `/admin`). No celular a engrenagem sai do topo e o caminho vem para cá
+   * (04/12/2026, BUG-1075); para quem não administra, a engrenagem levava à
+   * mesma "Sua conta" que já está no menu.
+   */
+  configuracoesDoEscritorio?: boolean;
 };
 
 // O menu do usuário (redesenho de 02/10/2026, pedido de 01/10):
@@ -42,7 +49,7 @@ type Props = {
 //   e ela continua aqui;
 // • "Configurações do perfil" vira "Sua conta" (o nome da tela que abre), com
 //   ícone, como o Sair — a engrenagem do topo é que leva às do escritório.
-export function ProfileMenu({ name, roleLabel, photoUrl, tenants, currentTenantId, sectors, activeSector, onTrocar }: Props) {
+export function ProfileMenu({ name, roleLabel, photoUrl, tenants, currentTenantId, sectors, activeSector, onTrocar, configuracoesDoEscritorio = false }: Props) {
   const router = useRouter();
   const podeTrocarSetor = sectors.length > 1;
   const podeTrocarTenant = tenants.length > 1;
@@ -124,6 +131,21 @@ export function ProfileMenu({ name, roleLabel, photoUrl, tenants, currentTenantI
               Sua conta
             </span>
           </DropdownItem>
+          {configuracoesDoEscritorio && (
+            <div className="sm:hidden">
+              <DropdownItem
+                onClick={() => {
+                  close();
+                  router.push("/admin");
+                }}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Settings size={15} className="flex-shrink-0 text-fg-muted" />
+                  Configurações
+                </span>
+              </DropdownItem>
+            </div>
+          )}
           <DropdownSeparator />
           <DropdownItem danger onClick={handleLogout}>
             <span className="flex items-center gap-2.5">

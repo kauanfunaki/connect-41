@@ -25,7 +25,10 @@ export function CartoesNoCelular({ children, className = "" }: { children: React
  */
 export function TabelaNoDesktop({ children, className = "", padrao = false }: { children: ReactNode; className?: string; padrao?: boolean }) {
   const casco = padrao ? "c41-tabela bg-surface border border-border rounded-lg" : "";
-  return <div className={`overflow-x-auto hidden md:block ${casco} ${className}`.trim()}>{children}</div>;
+  // `relative` (04/12/2026, BUG-1075): o `sr-only` do cabeçalho ("Abrir",
+  // "Ações") é absoluto e, sem um bloco de contenção aqui, esticava o <main>
+  // em vez de rolar com a tabela — a tela inteira rolava de lado em 768 px.
+  return <div className={`relative overflow-x-auto hidden md:block ${casco} ${className}`.trim()}>{children}</div>;
 }
 
 /**
