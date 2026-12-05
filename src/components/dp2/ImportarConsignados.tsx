@@ -77,7 +77,7 @@ export function ImportarConsignados({ companyId, mesAtual }: { companyId: string
 
       {previa && previa.linhas.length > 0 && (
         <TabelaPadrao>
-          <table className="w-full min-w-[820px]">
+          <table className="w-full min-w-3xl">
             <thead>
               <tr>
                 <th className={TH}>Linha</th>
