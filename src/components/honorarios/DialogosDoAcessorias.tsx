@@ -5,6 +5,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { useToast } from "@/components/ui/Toast";
 import { ALERTAS_INFORMATIVOS } from "@/lib/honorarios/regras/honorariosRegras";
 import { moeda, ROTULO_ALERTA } from "@/lib/honorarios/rotulos";
@@ -107,32 +108,36 @@ export function DialogoDeLote({ empresas, aoFechar, aoEnviar }: { empresas: Empr
             />
           </div>
         )}
-        <div className="max-h-72 overflow-y-auto rounded border border-border">
-          <table className="w-full text-label">
-            <thead className="sticky top-0 bg-surface">
-              <tr className="text-micro uppercase tracking-wide text-fg-muted text-left">
-                <th className="px-3 py-2 font-medium">Empresa</th>
-                <th className="px-3 py-2 font-medium text-right">Acessórias</th>
-                <th className="px-3 py-2 font-medium text-right">Vai ficar</th>
+        {/* No casco das tabelas (05/12/2026, MEL-1067): centralizada, com o
+            cabeçalho do app parado no alto; a razão social numa linha, com a dica. */}
+        <TabelaPadrao className="max-h-72">
+          <table className="w-full">
+            <thead className="sticky top-0">
+              <tr>
+                <th className="px-3">Empresa</th>
+                <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Acessórias</th>
+                <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Vai ficar</th>
               </tr>
             </thead>
             <tbody>
               {empresas.map((e) => {
                 const fora = !incluirComAlerta && graves(e).length > 0;
                 return (
-                  <tr key={e.empresa.id} className={`border-t border-border-soft ${fora ? "text-fg-muted line-through" : ""}`}>
-                    <td className="px-3 py-1.5">
-                      {e.empresa.razaoSocial}
-                      {fora && <span className="no-underline"> · alerta (fica de fora)</span>}
+                  <tr key={e.empresa.id} className={`border-b border-border ${fora ? "text-fg-muted line-through" : ""}`}>
+                    <td className="px-3">
+                      <TextoDaCelula largura="max-w-72">
+                        {e.empresa.razaoSocial}
+                        {fora && <span className="no-underline"> · alerta (fica de fora)</span>}
+                      </TextoDaCelula>
                     </td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{moeda(e.acessorias.valor)}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{moeda(e.valor)}</td>
+                    <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{moeda(e.acessorias.valor)}</td>
+                    <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{moeda(e.valor)}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
         <p className="text-label text-fg-muted">
           Cerca de 2 segundos por empresa. O envio para sozinho se alguma atualização mexer em outro campo.
         </p>

@@ -21,12 +21,13 @@ import {
   CELULA,
   CELULA_NUMERO,
   PAINEL,
-  ROLAGEM_DA_TABELA,
+  LINHA,
   ROTULO,
   TABELA,
   TEXTO_DE_APOIO,
   TITULO_DO_PAINEL,
 } from "@/components/tributario/estilos";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { brl, calculate, manualExtras, payrollAnnex, percent, scope, type Data } from "@/lib/tributario/motor/fiscal";
 import { payrollLabels, payrollRegimes, payrollSources, type PayrollConfig } from "@/lib/tributario/motor/payroll";
 
@@ -350,7 +351,7 @@ export function MemoriaDaFolha({ d, year }: { d: Data; year: number }) {
         Valores anuais. FGTS é custo trabalhista e aparece separado das contribuições. A remuneração não é somada aos
         cartões de tributos e encargos.
       </p>
-      <div className={ROLAGEM_DA_TABELA}>
+      <TabelaPadrao>
         <table className={TABELA}>
           <thead>
             <tr>
@@ -364,7 +365,7 @@ export function MemoriaDaFolha({ d, year }: { d: Data; year: number }) {
           </thead>
           <tbody>
             {rows.map(([label, get]) => (
-              <tr key={label}>
+              <tr className={LINHA} key={label}>
                 <td className={CELULA}>{label}</td>
                 {payrollRegimes.map((k, i) => (
                   <td key={k} className={CELULA_NUMERO}>
@@ -373,7 +374,7 @@ export function MemoriaDaFolha({ d, year }: { d: Data; year: number }) {
                 ))}
               </tr>
             ))}
-            <tr>
+            <tr className={LINHA}>
               <td className={CELULA}>CPP aplicada à base</td>
               {payrollRegimes.map((k, i) => (
                 <td key={k} className={CELULA_NUMERO}>
@@ -383,7 +384,7 @@ export function MemoriaDaFolha({ d, year }: { d: Data; year: number }) {
             </tr>
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
       <p className={TEXTO_DE_APOIO}>
         RAT ajustado: {percent((p.rat ?? 0) * p.fap)} · Terceiros no Presumido/Real: {percent(p.thirdPartyRate ?? 0)}. Base
         de empregados: {money(r.payroll.real.employeeBase)}. Base CPP no Real: {money(r.payroll.real.cppBase)}
@@ -404,7 +405,7 @@ export function MemoriaDaFolha({ d, year }: { d: Data; year: number }) {
         </p>
       )}
       <h3 className="pt-2 text-label font-semibold text-fg">Resultado da DRE após ajuste da folha</h3>
-      <div className={ROLAGEM_DA_TABELA}>
+      <TabelaPadrao>
         <table className={TABELA}>
           <thead>
             <tr>
@@ -418,7 +419,7 @@ export function MemoriaDaFolha({ d, year }: { d: Data; year: number }) {
           </thead>
           <tbody>
             {conciliacao.map(([label, get]) => (
-              <tr key={label}>
+              <tr className={LINHA} key={label}>
                 <td className={CELULA}>{label}</td>
                 {payrollRegimes.map((k, i) => (
                   <td key={k} className={CELULA_NUMERO}>
@@ -429,7 +430,7 @@ export function MemoriaDaFolha({ d, year }: { d: Data; year: number }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
       <p className={TEXTO_DE_APOIO}>
         Este quadro altera apenas os encargos da folha no resultado informado. Mantém remuneração, outras despesas e
         tributos já embutidos na margem; não é uma DRE integral recalculada por regime. O IRPJ/CSLL do Presumido continua
