@@ -127,7 +127,7 @@ function TextoDaNotificacao({ n, semTempo = false }: { n: ConteudoDaNotificacao;
   return (
     <>
       <span className="flex items-baseline gap-2">
-        <span className={`text-fs-3 text-fg truncate ${n.lida ? "font-medium" : "font-semibold"}`}>{n.titulo}</span>
+        <span title={n.titulo} className={`text-fs-3 text-fg truncate ${n.lida ? "font-medium" : "font-semibold"}`}>{n.titulo}</span>
         {/* Texto para o leitor de tela: `aria-label` num span sem papel não é
             lido com segurança, e o "não lida" ficava só no ponto azul (30/10/2026). */}
         {!n.lida && (

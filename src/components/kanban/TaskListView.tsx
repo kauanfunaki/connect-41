@@ -412,21 +412,28 @@ function Row({
             primeira trilha do grid, vazia, tem a largura da última (o menu),
             e o prazo fica no eixo do cabeçalho. */}
         <td className="py-2 pl-2 pr-4 w-[300px]">
-          <div className="grid grid-cols-[1.75rem_minmax(0,1fr)_1.75rem] items-center gap-1">
-            <span aria-hidden />
-            {/* A data e a situação do prazo quebram em duas linhas quando a
-                coluna aperta (05/12/2026, BUG-1076): numa linha só, em 768px, o
-                "· No prazo" passava por baixo do "⋯". */}
-            <span className="flex justify-center min-w-0">
+          {/* Abaixo de 1024px (05/12/2026, BUG-1076) a coluna aperta: sai a
+              trilha vazia da esquerda, a data perde o ano e a
+              situação desce para a linha de baixo. Em 768px, numa linha só e com
+              as três trilhas, o prazo passava por baixo do "⋯". */}
+          <div className="flex items-center gap-1 lg:grid lg:grid-cols-[1.75rem_minmax(0,1fr)_1.75rem]">
+            <span aria-hidden className="hidden lg:block" />
+            <span className="flex flex-1 justify-center min-w-0">
               {dueDate && (
-                <span className={`inline-flex min-w-0 flex-wrap items-center justify-center gap-x-1 text-center text-ui font-medium tnum ${prazoDaTarefa(dueDate, isTerminal).classe}`}>
+                <span
+                  className={`inline-flex min-w-0 flex-wrap items-center justify-center gap-x-1 text-center text-ui font-medium tnum ${prazoDaTarefa(dueDate, isTerminal).classe}`}
+                >
                   {item.recurring && <Repeat size={10} />}
-                  <span className="whitespace-nowrap">{formatCalendarDate(new Date(dueDate))}</span>
-                  <span className="whitespace-nowrap">· {prazoDaTarefa(dueDate, isTerminal).rotulo}</span>
+                  <span className="whitespace-nowrap lg:hidden">{formatCalendarDate(new Date(dueDate), { day: "2-digit", month: "2-digit" })}</span>
+                  <span className="hidden whitespace-nowrap lg:inline">{formatCalendarDate(new Date(dueDate))}</span>
+                  <span className="lg:whitespace-nowrap">
+                    <span className="hidden lg:inline">· </span>
+                    {prazoDaTarefa(dueDate, isTerminal).rotulo}
+                  </span>
                 </span>
               )}
             </span>
-            <span className="flex justify-end">
+            <span className="flex flex-shrink-0 justify-end">
               {canAct && deleteAction && !("processo" in item && item.processo) && (
                 <RowActionsMenu name={item.entityName} subatividades={contarAbaixo(item)} onDelete={() => deleteAction(item.id)} />
               )}
