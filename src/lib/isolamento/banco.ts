@@ -92,7 +92,7 @@ const temColuna = (e: Estrutura, tabela: string, coluna: string) => !!e.colunas.
  * por chave estrangeira), e devolve quantas linhas por tabela.
  */
 export async function anotarDono(c: Connection, e: Estrutura, tenantId: string): Promise<Map<string, number>> {
-  await c.query("CREATE TABLE IF NOT EXISTS zz_iso_dono (tabela VARCHAR(64) NOT NULL, id VARCHAR(191) NOT NULL, PRIMARY KEY (tabela, id), KEY zz_iso_dono_id (id)) ENGINE=InnoDB");
+  await c.query("CREATE TABLE IF NOT EXISTS zz_iso_dono (tabela VARCHAR(64) NOT NULL, id VARCHAR(191) NOT NULL, PRIMARY KEY (tabela, id), KEY zz_iso_dono_id (id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   await c.query("DELETE FROM zz_iso_dono");
   await c.query("INSERT IGNORE INTO zz_iso_dono (tabela, id) VALUES ('tenants', ?)", [tenantId]);
   for (const t of e.tabelas) {
@@ -166,9 +166,9 @@ export async function marcarTextos(c: Connection, e: Estrutura, tenantId: string
  */
 export async function criarGatilhos(c: Connection, e: Estrutura): Promise<number> {
   await c.query(
-    "CREATE TABLE IF NOT EXISTS zz_iso_violacao (n INT AUTO_INCREMENT PRIMARY KEY, tabela VARCHAR(64), operacao VARCHAR(8), linha VARCHAR(191), motivo VARCHAR(16), quando TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP(3)) ENGINE=MyISAM",
+    "CREATE TABLE IF NOT EXISTS zz_iso_violacao (n INT AUTO_INCREMENT PRIMARY KEY, tabela VARCHAR(64), operacao VARCHAR(8), linha VARCHAR(191), motivo VARCHAR(16), quando TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP(3)) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
   );
-  await c.query("CREATE TABLE IF NOT EXISTS zz_iso_config (k TINYINT PRIMARY KEY, modo VARCHAR(16) NOT NULL, tenantSetor VARCHAR(191) NULL, setores VARCHAR(500) NULL) ENGINE=InnoDB");
+  await c.query("CREATE TABLE IF NOT EXISTS zz_iso_config (k TINYINT PRIMARY KEY, modo VARCHAR(16) NOT NULL, tenantSetor VARCHAR(191) NULL, setores VARCHAR(500) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   await c.query("INSERT IGNORE INTO zz_iso_config (k, modo) VALUES (1, 'desligado')");
   await removerGatilhos(c);
   let n = 0;
@@ -185,7 +185,7 @@ export async function criarGatilhos(c: Connection, e: Estrutura): Promise<number
     const doB = (lado: "OLD" | "NEW") => {
       const partes: string[] = [];
       if (temTenant) partes.push(`${lado}.${q("tenantId")} IN (SELECT id FROM zz_iso_dono WHERE tabela = 'tenants')`);
-      if (temId && lado === "OLD") partes.push(`EXISTS (SELECT 1 FROM zz_iso_dono WHERE tabela = '${t}' AND id = CAST(OLD.${q("id")} AS CHAR))`);
+      if (temId && lado === "OLD") partes.push(`EXISTS (SELECT 1 FROM zz_iso_dono WHERE tabela = '${t}' AND id = CAST(OLD.${q("id")} AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci)`);
       for (const f of fks) partes.push(`EXISTS (SELECT 1 FROM zz_iso_dono WHERE tabela = '${f.pai}' AND id = ${lado}.${q(f.coluna)})`);
       for (const col of soltas) partes.push(`EXISTS (SELECT 1 FROM zz_iso_dono WHERE id = ${lado}.${q(col.coluna)})`);
       return partes.length ? `(${partes.join(" OR ")})` : "FALSE";
