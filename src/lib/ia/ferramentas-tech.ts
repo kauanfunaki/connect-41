@@ -30,7 +30,7 @@
 import { getPrisma } from "@/lib/prisma";
 import type { FerramentaRegistrada } from "@/lib/ia/ferramentas";
 import { catalogoParaTriagem, robosComSituacao, type ItemExistente, type RoboComSituacao } from "@/lib/ops/catalogo";
-import { caminhoDaCategoria, categoriasClassificaveis } from "@/lib/chamados/catalogo";
+import { caminhoDaCategoria, categoriasClassificaveis, DICAS_DAS_CATEGORIAS, quandoUsar } from "@/lib/chamados/catalogo";
 import { categoriaSchema, PRIORIDADES, problemasDosCampos, ROTULOS_PRIORIDADE } from "@/lib/chamados/regras";
 import { palavrasDaBusca } from "@/lib/ia/ferramentas-ajuda";
 import { linkDaTela } from "@/lib/ia/legivel";
@@ -38,6 +38,22 @@ import { ABRIR_CHAMADO, camposDaProposta } from "@/lib/ia/chat/regras";
 
 export const SISTEMAS_DO_OPS = "sistemas_do_ops_center";
 export const CATEGORIAS_DE_CHAMADO = "categorias_de_chamado";
+
+/**
+ * Como a Ceci escolhe a prioridade do chamado (04/12/2026, bateria da Ceci).
+ * Sem regra, a mesma melhoria saía BAIXA numa conversa e ALTA na outra. É a
+ * régua da tela: quem abre escolhe, e a Ceci escolhe como quem abre faria.
+ */
+/** O título do cartão em até 80 letras, cortado na palavra, sem espaço repetido. */
+export function tituloDoCartao(titulo: unknown): string {
+  const t = typeof titulo === "string" ? titulo.replace(/\s+/g, " ").trim() : "";
+  if (t.length <= 80) return t;
+  const corte = t.slice(0, 80), espaco = corte.lastIndexOf(" ");
+  return (espaco > 40 ? corte.slice(0, espaco) : corte).replace(/[\s,;:.\-–—]+$/, "");
+}
+
+export const PRIORIDADE_NO_CHAT =
+  "BAIXA: sugestão, melhoria ou algo novo, sem prazo. MEDIA: o padrão — um problema com jeito de contornar, ou um pedido com prazo de dias. ALTA: impede o trabalho de alguém hoje, ou tem prazo hoje ou amanhã. URGENTE: o setor inteiro parado, ou um prazo legal ou de cliente vencendo agora. Na dúvida, MEDIA; só suba se a pessoa disser o impacto ou o prazo.";
 
 const MAX_ITENS = 40;
 
@@ -145,7 +161,7 @@ export const FERRAMENTAS_DO_TECH: Record<string, FerramentaRegistrada> = {
     def: {
       nome: CATEGORIAS_DE_CHAMADO,
       descricao:
-        "A árvore de categorias de chamado ao Tech (grupo › categoria), os campos que cada categoria pede e os setores de onde a pessoa pode abrir. Chame antes de propor_abrir_chamado: a categoria e o setor saem daqui, nunca de suposição.",
+        "A árvore de categorias de chamado ao Tech (grupo › categoria), com o que cada uma cobre (quando) e as dicas para não confundir as parecidas, os campos que cada categoria pede e os setores de onde a pessoa pode abrir. Chame antes de propor_abrir_chamado: a categoria e o setor saem daqui, nunca de suposição. Escolha a categoria pelo quando e pelas dicas, e não pelo nome ou por uma palavra solta do pedido.",
       parametros: { type: "object", properties: {}, additionalProperties: false },
       natureza: "leitura",
     },
@@ -166,6 +182,9 @@ export const FERRAMENTAS_DO_TECH: Record<string, FerramentaRegistrada> = {
           {
             categoriaId: row.id,
             caminho: caminhoDaCategoria(linhas, row.id),
+            // O que a categoria cobre (04/12/2026, bateria da Ceci): só com o nome,
+            // "automatizar" no pedido virava Nova Automação mesmo dentro do Connect.
+            ...(quandoUsar(row.name) ? { quando: quandoUsar(row.name) } : {}),
             ...(c.formSchema.length
               ? { campos: c.formSchema.map((f) => ({ chave: f.key, nome: f.label, tipo: f.type, obrigatorio: f.required, ...(f.options.length ? { opcoes: f.options } : {}), ...(f.helpText ? { ajuda: f.helpText } : {}) })) }
               : {}),
@@ -177,6 +196,8 @@ export const FERRAMENTAS_DO_TECH: Record<string, FerramentaRegistrada> = {
       const ativo = ctx.escopo.setorAtivo ?? "";
       return {
         categorias,
+        // As mesmas dicas da triagem (BUG-1013), que não chegavam ao chat.
+        dicas: DICAS_DAS_CATEGORIAS.split("\n"),
         setores: setores.map((s) => ({ codigo: s.code, nome: s.label })),
         setorSugerido: setores.some((s) => s.code === ativo) ? ativo : (setores[0]?.code ?? null),
         prioridades: PRIORIDADES.map((p) => ({ codigo: p, nome: ROTULOS_PRIORIDADE[p] })),
@@ -189,7 +210,7 @@ export const FERRAMENTAS_DO_TECH: Record<string, FerramentaRegistrada> = {
     def: {
       nome: ABRIR_CHAMADO,
       descricao:
-        "Prepara a abertura de um chamado ao Tech, para a pessoa confirmar no cartão — NADA é aberto sem o sim dela. Use quando a pessoa pedir uma melhoria, a correção de um erro, suporte, acesso ou um sistema novo e já tiver contado o que precisa. A categoria, o setor e os campos vêm de categorias_de_chamado; o título é curto e a descrição diz, nas palavras da pessoa, o que acontece, onde, desde quando e o que ela espera. Não invente fato que ela não disse.",
+        "Prepara a abertura de um chamado ao Tech, para a pessoa confirmar no cartão — NADA é aberto sem o sim dela. Use quando a pessoa pedir uma melhoria, a correção de um erro, suporte, acesso ou um sistema novo e já tiver contado o que precisa. A categoria, o setor e os campos vêm de categorias_de_chamado; o título é curto e a descrição diz, nas palavras da pessoa, o que acontece, onde, desde quando e o que ela espera. Não invente fato que ela não disse. O setor é o setorSugerido de categorias_de_chamado, a não ser que a pessoa diga que pede por outro setor da lista.",
       parametros: {
         type: "object",
         properties: {
@@ -197,7 +218,7 @@ export const FERRAMENTAS_DO_TECH: Record<string, FerramentaRegistrada> = {
           titulo: { type: "string", description: "Até 80 caracteres, resumindo o pedido" },
           descricao: { type: "string", description: "O pedido completo, com o que a pessoa contou na conversa" },
           setor: { type: "string", description: "O código do setor solicitante, de categorias_de_chamado" },
-          prioridade: { type: "string", enum: [...PRIORIDADES] },
+          prioridade: { type: "string", enum: [...PRIORIDADES], description: PRIORIDADE_NO_CHAT },
           campos: {
             type: "array",
             description: "Os campos que a categoria pede, com a resposta da pessoa; [] se não pede",
@@ -226,7 +247,11 @@ export const FERRAMENTAS_DO_TECH: Record<string, FerramentaRegistrada> = {
       if (lida.data.requiredAttachments.some((a) => a.required)) return { erro: "a categoria pede anexo, e a conversa não leva arquivo. Não proponha: mande a pessoa abrir pela tela Novo chamado, com o link de categorias_de_chamado." };
       const problemas = problemasDosCampos(camposDaProposta(args), lida.data.formSchema);
       if (problemas.length) return { erro: `faltam informações que a categoria pede: ${problemas.join(" ")} Pergunte à pessoa, uma por vez (com as opções, se o campo tiver), e chame propor_abrir_chamado de novo com os campos preenchidos.` };
-      return { argumentos: args };
+      // O setor e o título (04/12/2026, bateria da Ceci): o setor fora da lista só
+      // era recusado no clique em "Abrir chamado"; o título longo ia inteiro.
+      const setores = listaDoEscopo(ctx.escopo.setoresDoChamado);
+      if (setores.length && !setores.includes(typeof args.setor === "string" ? args.setor : "")) return { erro: `o setor não está entre os de onde a pessoa pode abrir (${setores.join(", ")}). Use o setorSugerido de categorias_de_chamado, ou o que a pessoa disser dessa lista, e chame propor_abrir_chamado de novo.` };
+      return { argumentos: { ...args, titulo: tituloDoCartao(args.titulo) } };
     },
   },
 };
