@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { montarInventario, type InventarioConferido } from "./inventario";
@@ -20,9 +20,19 @@ import { CASOS_EXPLICITOS } from "./casos";
 const RAIZ = path.resolve(__dirname, "..", "..", "..");
 const ARQUIVO = path.join(__dirname, "inventario.json");
 
+/** O inventario.json, lido direto (sem conferir antes se existe): ausente vale vazio. */
+function lerConferido(): InventarioConferido {
+  try {
+    return JSON.parse(readFileSync(ARQUIVO, "utf8")) as InventarioConferido;
+  } catch (erro) {
+    if ((erro as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw erro;
+  }
+}
+
 describe("inventário da bateria de isolamento", () => {
   const atual = montarInventario(RAIZ);
-  let conferido: InventarioConferido = existsSync(ARQUIVO) ? JSON.parse(readFileSync(ARQUIVO, "utf8")) : {};
+  let conferido = lerConferido();
 
   if (process.env.ATUALIZAR_ISOLAMENTO === "1") {
     const novo: InventarioConferido = {};
