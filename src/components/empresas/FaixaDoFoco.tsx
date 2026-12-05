@@ -716,7 +716,9 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
               doLayout?.abrirEscolha();
             }}
             disabled={pendente}
-            aria-label="Abrir outra empresa"
+            // Só o "+" precisa de nome; com o texto "Escolher empresa" à vista, o
+            // nome é o texto (05/12/2026, MEL-1083, axe label-content-name-mismatch).
+            aria-label={abas.length === 0 ? undefined : "Abrir outra empresa"}
             data-dica="Abrir outra empresa"
             className={`flex h-8 flex-shrink-0 items-center gap-1.5 rounded-md text-ui font-semibold text-brand hover:bg-surface/70 ${abas.length === 0 ? "px-2.5 border border-brand/30 bg-surface" : "w-8 justify-center"}`}
           >
