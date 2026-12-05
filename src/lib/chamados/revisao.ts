@@ -4,8 +4,8 @@ import { getPrisma } from "@/lib/prisma";
 import { exigirAbertura, exigirEscrita, type Contexto } from "./contexto";
 import { rascunho } from "./consultas";
 import { prepararCatalogo } from "./catalogo-servidor";
-import { categoriasClassificaveis } from "./catalogo";
-import { PROMPT_CLASSIFICACAO, categoriasNaEntrada, exemplosNaEntrada, limparTags } from "./classificacao";
+import { categoriaPeloOnde, categoriasClassificaveis, ONDE_DO_PEDIDO } from "./catalogo";
+import { PROMPT_CLASSIFICACAO, categoriasNaEntrada, exemplosNaEntrada, limparTags, semANomeDaCategoria } from "./classificacao";
 import { exemplosParaATriagem } from "./historico-servidor";
 import type { ExemploDaTriagem } from "./historico";
 import { motivoDaFalha } from "./falhaDaIa";
@@ -41,11 +41,12 @@ Use somente códigos da lista.`;
 const SCHEMA = (categorias: string[], setores: string[]) => ({
   type: "object", additionalProperties: false,
   properties: {
+    onde: { type: "string", enum: [...ONDE_DO_PEDIDO] },
     categoryId: { anyOf: [{ type: "string", enum: categorias }, { type: "null" }] }, reason: { type: "string" }, title: { type: "string" }, tags: { type: "array", items: { type: "string" } },
     questions: { type: "array", items: { type: "object", additionalProperties: false, properties: { text: { type: "string" }, options: { type: "array", items: { type: "string" } } }, required: ["text", "options"] } },
     // Com um setor só, o esquema estrito ainda pede os campos, e só aceita nulo.
     sectorCode: setores.length > 1 ? { anyOf: [{ type: "string", enum: setores }, { type: "null" }] } : { type: "null" }, sectorReason: { type: "string" }, sectorQuestion: { type: "string" },
-  }, required: ["categoryId", "reason", "title", "tags", "questions", "sectorCode", "sectorReason", "sectorQuestion"],
+  }, required: ["onde", "categoryId", "reason", "title", "tags", "questions", "sectorCode", "sectorReason", "sectorQuestion"],
 });
 
 const texto = (v: unknown, limite: number) => typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, limite) : "";
@@ -129,5 +130,10 @@ export async function pedirRevisao(c: { tenantId: string; userId: string; draftI
     maxTokens: 1500, estrito: true, timeoutMs: 30000, esforco: "low", store: false,
     contexto: { trigger: "USUARIO", userId: c.userId, entityType: "HelpdeskDraft", entityId: c.draftId },
   });
-  return lerRevisao(valor, opcoes.map(cat => cat.id), setores.map(st => st.code));
+  const lida = lerRevisao(valor, opcoes.map(cat => cat.id), setores.map(st => st.code));
+  // Onde o pedido acontece (05/12/2026): "dentro" do Connect não é Nova Automação.
+  if (!lida?.categoryId) return lida;
+  const escolhida = categoriaPeloOnde((valor as { onde?: unknown } | null)?.onde, opcoes.find(cat => cat.id === lida.categoryId), opcoes);
+  // A tag que só repete a categoria sai também na revisão, como na classificação.
+  return { ...lida, categoryId: escolhida?.id ?? lida.categoryId, tags: semANomeDaCategoria(lida.tags, escolhida?.name) };
 }

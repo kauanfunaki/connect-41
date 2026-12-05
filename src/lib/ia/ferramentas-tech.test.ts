@@ -147,6 +147,14 @@ describe("categorias de chamado", () => {
       expect(longo.startsWith(r.argumentos.titulo)).toBe(true);
       expect(r.argumentos.titulo).not.toMatch(/\s$/);
     });
+    // 05/12/2026, bateria da Ceci: "automação no Connect" saía em Nova Automação no cartão.
+    it("dito dentro do Connect, Nova Automação volta com o categoriaId de Nova Funcionalidade; onde não vai ao cartão", async () => {
+      prisma.helpdeskCategory.findMany.mockResolvedValue([...linhas, { id: "c-auto", name: "Nova Automação", parentId: "g-dev", active: true }, { id: "c-func", name: "Nova Funcionalidade", parentId: "g-dev", active: true }]);
+      expect(FERRAMENTAS_DO_TECH.propor_abrir_chamado!.def.parametros.required).toContain("onde");
+      expect(await preparar({ ...proposta("c-auto"), onde: "dentro" }, ctx({ chamado: "1" }))).toEqual({ erro: expect.stringContaining("categoriaId c-func") });
+      expect(await preparar({ ...proposta("c-auto"), onde: "fora" }, ctx({ chamado: "1" }))).toEqual({ argumentos: proposta("c-auto") });
+      expect(await preparar({ ...proposta("c-func"), onde: "dentro" }, ctx({ chamado: "1" }))).toEqual({ argumentos: proposta("c-func") });
+    });
     it("grupo, inativa ou inventada são recusadas", async () => {
       for (const id of ["g-dev", "c-velha", "nao-existe"]) expect(await preparar(proposta(id), ctx({ chamado: "1" }))).toEqual({ erro: expect.stringContaining("categorias_de_chamado") });
     });
