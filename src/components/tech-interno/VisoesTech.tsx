@@ -4,8 +4,10 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { ClipboardList } from "lucide-react";
 import { mudarSituacaoTech } from "@/app/(app)/controle-interno/actions";
-import { SITUACOES, TIPOS, PRIORIDADES, EM_ABERTO, ROTA_TECH_INTERNO, LINK_DO_ITEM } from "@/lib/tech-interno/regras";
+import { SITUACOES, TIPOS, EM_ABERTO, ROTA_TECH_INTERNO, LINK_DO_ITEM } from "@/lib/tech-interno/regras";
+import { nivelDoControleInterno } from "@/lib/prioridade";
 import { Button } from "@/components/ui/Button";
+import { Prioridade } from "@/components/ui/Prioridade";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/Toast";
 import { CORES_DA_SITUACAO, CORES_DO_TIPO } from "@/lib/tech-interno/cores";
@@ -45,10 +47,15 @@ export function VisoesTech({ items, today, canEdit, totais, verTodos }: {
   }
   function card(item: ItemVisualTech) {
     const late = item.dueDate && item.dueDate < today && (EM_ABERTO as readonly string[]).includes(item.status), cor = CORES_DO_TIPO[item.type];
+    const nivel = nivelDoControleInterno(item.priority);
     // A cor do tipo na borda e no fundo distingue os cartões de relance (26/10/2026).
     return <article key={item.id} draggable={canEdit && !pending} onDragStart={e => e.dataTransfer.setData("text/plain", item.id)} className="relative rounded-md border border-l-4 p-3 space-y-2 min-w-0 cursor-pointer transition-[filter] hover:brightness-[.98]"
       style={{ borderColor: `color-mix(in srgb, ${cor} 28%, var(--c41-border))`, borderLeftColor: cor, backgroundColor: `color-mix(in srgb, ${cor} 7%, var(--c41-surface))` }}>
-      <p className="text-helper font-semibold" style={{ color: cor }}>{TIPOS[item.type]} <span className="font-normal text-fg-secondary">· {PRIORIDADES[item.priority]}</span></p>
+      {/* A prioridade pelo `ui/Prioridade` (05/12/2026, MEL-1067), à direita do tipo; a Média, o padrão, fica de fora do cartão. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <p className="text-helper font-semibold" style={{ color: cor }}>{TIPOS[item.type]}</p>
+        {nivel !== "media" && <Prioridade nivel={nivel} />}
+      </div>
       <Link href={item.endereco} draggable={false} className={`block font-medium text-fg hover:text-brand break-words ${LINK_DO_ITEM}`}>{item.title}</Link>
       <p className="text-helper text-fg-muted break-words">{item.system} · {item.assignee ?? "Sem responsável"}</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
