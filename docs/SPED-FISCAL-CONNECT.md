@@ -17,8 +17,7 @@ Entram só as telas que o Connect já tem (abordagem A da página de opções: t
 | Dados | Contratos e recibos | Classificação › Documentos sem nota |
 | SPED | Classificação, Apuração, Livros fiscais | as etapas do SPED (Livros fiscais é a visão Livro fiscal da Apuração) |
 | SPED | DCIP e DIME | ICMS e IPI do motor, aba DCIP e DIME |
-| Contribuições | Parâmetros e ajustes, Demonstrativo | PIS e COFINS do motor |
-| Contribuições | Fechamento, SPED Contribuições | a etapa Fechamento e o Gerar SPED com a obrigação PIS e COFINS |
+| Contribuições | Parâmetros e ajustes, Fechamento, Demonstrativo, SPED Contribuições | a área Contribuições (fase 3, desenho B): o mesmo cabeçalho e a mesma faixa de abas em quatro rotas — Parâmetros e ajustes (`/sped-fiscal/motor/contribuicoes`, decisões por registro, ajustes do bloco M e parâmetros do motor), Fechamento (a etapa local `/sped-fiscal/fechamento`), Demonstrativo (`?aba=demonstrativo` do motor) e SPED Contribuições (`/sped-fiscal/gerar?obrigacao=contribuicoes`, com as 12 competências do ano). As abas levam a raiz ou a empresa e a competência (`src/lib/fiscal/sped/contribuicoes.ts`) |
 | Entrega | SPED gerados, O que foi entregue | SPED gerados do motor (`/sped-fiscal/motor/entregas`, fase 2), abas SPED gerados e O que foi entregue (`?aba=entregas`); Validação e SPED da Domínio entram na fase 4 |
 | Operação | Executar, Execuções, Erros | o Executar (`/sped-fiscal/executar`): "Gerar SPED" no alto, pela fila do Connect, e as abas Fila, Execuções (o histórico do motor) e Erros (os erros de extração do mês, com o Retentar erros) |
 | Operação | Empresas | as empresas do Connect |

@@ -1,5 +1,8 @@
 import { getModuleRoute, type IconeDeModulo } from "@/lib/module-catalog";
 import { CAMINHO_DO_SPED, ETAPAS_DO_SPED } from "@/lib/fiscal/sped/etapas";
+import { ABAS_DE_CONTRIBUICOES, type AbaDeContribuicoes } from "@/lib/fiscal/sped/contribuicoes";
+
+const ICONES_DE_CONTRIBUICOES: Record<AbaDeContribuicoes, IconeDeModulo> = { parametros: "SquarePen", fechamento: "CheckCheck", demonstrativo: "ChartPie", sped: "FileSpreadsheet" };
 
 // Agrupar no menu não altera a ativação independente de cada módulo.
 export const MODULOS_SPED: ReadonlySet<string> = new Set([
@@ -76,12 +79,9 @@ const GRUPOS: { label: string; icone: IconeDeModulo; telas: Molde[] }[] = [
     { label: "Livros fiscais", href: "/sped-fiscal/apuracao?vista=livro", icone: "BookOpen", modulos: APURACAO },
     { label: "DCIP e DIME", href: "/sped-fiscal/motor/icms-ipi?aba=dcip-dime", icone: "Landmark", modulos: ["fiscal_icms_ipi"] },
   ] },
-  { label: "Contribuições", icone: "Receipt", telas: [
-    { label: "Parâmetros e ajustes", href: "/sped-fiscal/motor/contribuicoes", icone: "SquarePen", modulos: ["fiscal_contribuicoes"] },
-    { label: "Fechamento", href: "/sped-fiscal/fechamento", icone: "CheckCheck", modulos: ["fiscal_fechamento"] },
-    { label: "Demonstrativo", href: "/sped-fiscal/motor/contribuicoes?aba=demonstrativo", icone: "ChartPie", modulos: ["fiscal_contribuicoes"] },
-    { label: "SPED Contribuições", href: "/sped-fiscal/gerar?obrigacao=contribuicoes", icone: "FileSpreadsheet", modulos: ["fiscal_operacao"] },
-  ] },
+  // As abas da área Contribuições (desenho B, fase 3 do MIG-1056), na ordem do SPED Generator:
+  // cada item abre a aba dele, com o mesmo cabeçalho e a mesma faixa de abas (`ABAS_DE_CONTRIBUICOES`).
+  { label: "Contribuições", icone: "Receipt", telas: ABAS_DE_CONTRIBUICOES.map((a) => ({ label: a.rotulo, href: a.href, icone: ICONES_DE_CONTRIBUICOES[a.chave], modulos: [a.modulo] })) },
   { label: "Entrega", icone: "BadgeCheck", telas: [
     { label: "SPED gerados", href: "/sped-fiscal/motor/entregas", icone: "FileSpreadsheet", modulos: ["fiscal_entregas"] },
     { label: "O que foi entregue", href: "/sped-fiscal/motor/entregas?aba=entregas", icone: "BadgeCheck", modulos: ["fiscal_entregas"] },
