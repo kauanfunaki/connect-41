@@ -12,9 +12,11 @@
 // decide continua sendo o `cfopEfetivo`. A inversão do de-para (CFOP ->
 // definição) é o que mostra os CFOPs ambíguos.
 //
-// Procedência: os dois arquivos não declaram a de cada regra, e o Connect não
-// tem onde guardar a anotação (no SPED Generator é a tabela `fontes_regras`).
-// Toda regra sai "sem procedência" até haver essa fonte.
+// Procedência: os dois arquivos não declaram a de cada regra. Desde 05/12/2026
+// a anotação mora no banco (`SpedFiscalRuleSource`, como a `fontes_regras` do
+// SPED Generator), pela chave estável de cada regra (o `id`: `cfop:5102`,
+// `padrao:5102`, `ncm:<prefixo>:<definição>`), e o "Anotar" da aba Regras
+// grava. A anotação só diz o porquê: o que a regra faz continua vindo daqui.
 
 import depara from "./local/depara.json";
 import desempate from "./local/desempate.json";
@@ -77,7 +79,24 @@ export type RegraFiscal = {
   procedencia: string | null;
   /** As outras definições em que o CFOP também cai (só no tipo "CFOP"). */
   ambigua: string[];
+  /** A anotação gravada pelo "Anotar": a observação, quem e quando. */
+  anotacao?: AnotacaoDeProcedencia | null;
 };
+
+export type AnotacaoDeProcedencia = { fonte: string; observacao: string | null; por: string; em: string };
+
+/** A procedência anotada no lugar do "sem procedência", pela chave da regra. */
+export function comProcedencias(regras: readonly RegraFiscal[], anotacoes: ReadonlyMap<string, AnotacaoDeProcedencia>): RegraFiscal[] {
+  return regras.map((r) => {
+    const a = anotacoes.get(r.id);
+    return a ? { ...r, procedencia: a.fonte, anotacao: a } : r;
+  });
+}
+
+/** A chave pedida existe entre as regras de hoje (o "Anotar" não grava chave inventada). */
+export function ehChaveDeRegra(chave: string, regras: readonly Pick<RegraFiscal, "id">[] = regrasFiscais()): boolean {
+  return regras.some((r) => r.id === chave);
+}
 
 const ORDEM_DO_TIPO: Record<TipoDeRegra, number> = { CFOP: 0, "CFOP ambíguo": 1, NCM: 2 };
 

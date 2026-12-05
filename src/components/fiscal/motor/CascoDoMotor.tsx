@@ -15,7 +15,7 @@ import { FiltroDoMotor } from "./FiltroDoMotor";
  * prévia — menu contextual, abas internas, cabeçalho, recorte, avisos e
  * conteúdo —, com o recorte na URL e os avisos do motor no lugar dos da prévia.
  */
-export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabelecimento, rotuloDeTodos, faixaDeAbas, children }: {
+export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabelecimento, rotuloDeTodos, faixaDeAbas, semEscritaNoMotor = false, children }: {
   tela: TelaDoMotor;
   caminho: string;
   /** `contagem` vira o número no canto do ícone da aba (os Recusados de Enviar documentos). */
@@ -32,6 +32,11 @@ export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabe
    * fileiras de cima (telas do SPED, obrigação e seções).
    */
   faixaDeAbas?: ReactNode;
+  /**
+   * Tela que só grava no Connect (as Questões fiscais, 05/12/2026): sem o
+   * aviso da escrita do motor, que lá não vale.
+   */
+  semEscritaNoMotor?: boolean;
   children: ReactNode;
 }) {
   const { contexto, motor, mapa } = tela;
@@ -54,7 +59,7 @@ export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabe
     {faixaDeAbas}
     <div className="mb-5 flex flex-col gap-3">
       {tela.erro && <div role="alert"><Aviso tom="atencao">{tela.erro}</Aviso></div>}
-      {!motor.escrita && <Aviso tom="info">Escrita do SPED não habilitada: o Connect só consulta o motor. As ações ficam desabilitadas até o token de escrita ser configurado na integração. O Gerar SPED não depende dele.</Aviso>}
+      {!motor.escrita && !semEscritaNoMotor && <Aviso tom="info">Escrita do SPED não habilitada: o Connect só consulta o motor. As ações ficam desabilitadas até o token de escrita ser configurado na integração. O Gerar SPED não depende dele.</Aviso>}
     </div>
     {!contexto
       ? <EmptyState title="Nenhuma raiz de CNPJ liberada" description="Peça ao responsável pela integração para liberar a raiz do cliente." />
