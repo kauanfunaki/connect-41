@@ -19,10 +19,14 @@ const create = vi.fn();
 const notificationFindMany = vi.fn();
 const ocultos = vi.fn();
 const sendWebPushToUser = vi.fn();
+// O destinatário do escritório (BUG-1103): por padrão, toda pessoa pedida é da casa.
+const userFindFirst = vi.fn(async ({ where }: { where: { id: string } }) => ({ id: where.id }));
+const acessoConcedido = vi.fn(async () => null as { userId: string } | null);
 
 vi.mock("@/lib/prisma", () => ({
   getPrisma: () => ({
-    user: { findMany },
+    user: { findMany, findFirst: userFindFirst },
+    userTenantAccess: { findUnique: acessoConcedido },
     notification: { create, createMany, findMany: notificationFindMany },
     notificationHiddenType: { findMany: ocultos },
   }),
@@ -142,5 +146,37 @@ describe("mensagem que cabe na coluna", () => {
     await notifyUser("u-1", { tenantId: "t-1", type: "GESTAO_PARADO", message: longa });
     expect(create.mock.calls[0][0].data.message.length).toBe(LIMITE_DA_MENSAGEM);
     expect(sendWebPushToUser.mock.calls[0][2].body).toBe(longa);
+  });
+});
+
+// BUG-1103 (05/12/2026): o aviso só vai para quem é do escritório da notificação.
+describe("notifyUser — destinatário de outro escritório", () => {
+  beforeEach(() => {
+    create.mockReset().mockResolvedValue({});
+    ocultos.mockReset().mockResolvedValue([]);
+    sendWebPushToUser.mockReset();
+    userFindFirst.mockClear();
+    acessoConcedido.mockReset().mockResolvedValue(null);
+  });
+
+  it("procura a pessoa no escritório da notificação", async () => {
+    await notifyUser("u-1", { tenantId: "t-1", type: "x", message: "m" });
+    expect(userFindFirst.mock.calls[0][0].where).toEqual({ id: "u-1", tenantId: "t-1" });
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("pessoa de outro escritório: não grava nem manda push", async () => {
+    userFindFirst.mockResolvedValueOnce(null as never);
+    await notifyUser("u-de-outro", { tenantId: "t-1", type: "x", message: "m" });
+    expect(create).not.toHaveBeenCalled();
+    expect(sendWebPushToUser).not.toHaveBeenCalled();
+  });
+
+  it("quem visita com acesso concedido (super admin) recebe", async () => {
+    userFindFirst.mockResolvedValueOnce(null as never);
+    acessoConcedido.mockResolvedValueOnce({ userId: "u-visita" });
+    await notifyUser("u-visita", { tenantId: "t-1", type: "x", message: "m" });
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(sendWebPushToUser).toHaveBeenCalledTimes(1);
   });
 });
