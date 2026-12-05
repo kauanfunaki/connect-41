@@ -21,6 +21,8 @@ import { aceitaSubatividade } from "@/lib/kanban/subatividades";
 import { segmentoDaTarefa } from "@/lib/enderecoCurto";
 import { SeloAutomatico } from "./SeloAutomatico";
 import { AvatarImage } from "@/components/shared/AvatarImage";
+import { BandeiraDaPrioridade, Prioridade } from "@/components/ui/Prioridade";
+import { nivelDaTarefa, rotuloDaPrioridade } from "@/lib/prioridade";
 
 export type AssigneeRow = { id: string; name: string; photoUrl?: string | null; priority: number };
 /** A subatividade, em qualquer nível — com as filhas dela em `subtasks` (06/11/2026). */
@@ -139,11 +141,12 @@ const CONTENT_OFFSET = 104;
 // coluna menos o pl-4 da célula, e o nome dela continua em 104px.
 const CALCO = CONTENT_OFFSET - 16;
 
-const PRIORITY_LABEL: Record<number, string> = { 0: "Normal", 1: "Alta", 2: "Urgente" };
-const PRIORITY_COLOR: Record<number, string> = {
-  0: "var(--c41-fg-muted)",
-  1: "var(--c41-warning)",
-  2: "var(--c41-danger)",
+// A prioridade do responsável na escala única (05/12/2026, MEL-1067): o 0 era
+// "Normal" aqui e "Sem prioridade" no resto do quadro; o anel colorido em volta
+// do avatar e a bolinha do menu viraram a bandeira do `ui/Prioridade`.
+const rotuloDoResponsavel = (p: number) => {
+  const nivel = nivelDaTarefa(p);
+  return nivel ? `prioridade ${rotuloDaPrioridade(nivel).toLowerCase()}` : rotuloDaPrioridade(null).toLowerCase();
 };
 
 
@@ -151,6 +154,7 @@ function AssigneeAvatar({ a, itemId, canAct, priorityAction }: { a: AssigneeRow;
   const [open, setOpen] = useState(false);
   const [, startTransition] = useTransition();
   const menuRef = useRef<HTMLSpanElement>(null);
+  const nivel = nivelDaTarefa(a.priority);
   useEffect(() => {
     if (!open) return;
     const fora = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setOpen(false); };
@@ -166,8 +170,8 @@ function AssigneeAvatar({ a, itemId, canAct, priorityAction }: { a: AssigneeRow;
         type="button"
         // A dica diz o que o clique faz: sem ela, ninguém sabia que o avatar
         // abre a prioridade do responsável (Ajustes de 27/10/2026).
-        data-dica={`${a.name} · prioridade ${(PRIORITY_LABEL[a.priority] ?? "Normal").toLowerCase()}${canAct ? " · clique para mudar" : ""}`}
-        aria-label={`${a.name} · prioridade ${(PRIORITY_LABEL[a.priority] ?? "Normal").toLowerCase()}`}
+        data-dica={`${a.name} · ${rotuloDoResponsavel(a.priority)}${canAct ? " · clique para mudar" : ""}`}
+        aria-label={`${a.name} · ${rotuloDoResponsavel(a.priority)}`}
         aria-haspopup={canAct ? "menu" : undefined}
         aria-expanded={canAct ? open : undefined}
         onClick={(e) => {
@@ -179,20 +183,24 @@ function AssigneeAvatar({ a, itemId, canAct, priorityAction }: { a: AssigneeRow;
         // 24px (07/10/2026): as iniciais saíram de 9px para os 11px da escala,
         // e não cabiam duas letras dentro da borda de prioridade num círculo de 20px.
         // Clicável, ganha o realce de botão no hover/foco e sobe sobre os vizinhos.
-        className={`relative w-6 h-6 overflow-hidden rounded-full bg-surface-hover border-2 flex items-center justify-center text-micro font-medium text-fg-secondary transition-[box-shadow,transform] ${
+        className={`relative w-6 h-6 overflow-hidden rounded-full bg-surface-hover border-2 border-surface flex items-center justify-center text-micro font-medium text-fg-secondary transition-[box-shadow,transform] ${
           canAct
             ? "cursor-pointer hover:z-10 hover:scale-110 hover:shadow-[0_0_0_2px_var(--c41-surface),0_0_0_4px_var(--c41-brand)] focus-visible:z-10 focus-visible:shadow-[0_0_0_2px_var(--c41-surface),0_0_0_4px_var(--c41-brand)] focus-visible:outline-none"
             : "cursor-default"
         }`}
-        style={{ borderColor: PRIORITY_COLOR[a.priority] ?? PRIORITY_COLOR[0] }}
       >
-        {/* A foto, quando há (04/12/2026, BUG-1047), dentro da borda da prioridade. */}
+        {/* A foto, quando há (04/12/2026, BUG-1047). */}
         {a.photoUrl ? (
           <AvatarImage src={a.photoUrl} name={a.name} size={20} bordered={false} fontSize={10} />
         ) : (
           a.name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase()
         )}
       </button>
+      {nivel && (
+        <span aria-hidden className="pointer-events-none absolute -top-1.5 -right-1 z-10 inline-flex rounded-full bg-surface p-px">
+          <BandeiraDaPrioridade nivel={nivel} size={10} />
+        </span>
+      )}
       {open && (
         <div
           onClick={(e) => e.stopPropagation()}
@@ -212,8 +220,7 @@ function AssigneeAvatar({ a, itemId, canAct, priorityAction }: { a: AssigneeRow;
               }}
               className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-fs-2 text-fg-secondary hover:bg-surface-hover hover:text-fg transition-colors"
             >
-              <span className="w-[7px] h-[7px] rounded-full flex-shrink-0" style={{ background: PRIORITY_COLOR[p] }} />
-              {PRIORITY_LABEL[p]}
+              <Prioridade nivel={nivelDaTarefa(p)} />
             </button>
           ))}
         </div>
@@ -405,17 +412,28 @@ function Row({
             primeira trilha do grid, vazia, tem a largura da última (o menu),
             e o prazo fica no eixo do cabeçalho. */}
         <td className="py-2 pl-2 pr-4 w-[300px]">
-          <div className="grid grid-cols-[1.75rem_minmax(0,1fr)_1.75rem] items-center gap-1">
-            <span aria-hidden />
-            <span className="flex justify-center min-w-0">
+          {/* Abaixo de 1024px (05/12/2026, BUG-1076) a coluna aperta: sai a
+              trilha vazia da esquerda, a data perde o ano e a
+              situação desce para a linha de baixo. Em 768px, numa linha só e com
+              as três trilhas, o prazo passava por baixo do "⋯". */}
+          <div className="flex items-center gap-1 lg:grid lg:grid-cols-[1.75rem_minmax(0,1fr)_1.75rem]">
+            <span aria-hidden className="hidden lg:block" />
+            <span className="flex flex-1 justify-center min-w-0">
               {dueDate && (
-                <span className={`inline-flex items-center gap-1 text-ui font-medium tnum whitespace-nowrap ${prazoDaTarefa(dueDate, isTerminal).classe}`}>
+                <span
+                  className={`inline-flex min-w-0 flex-wrap items-center justify-center gap-x-1 text-center text-ui font-medium tnum ${prazoDaTarefa(dueDate, isTerminal).classe}`}
+                >
                   {item.recurring && <Repeat size={10} />}
-                  {formatCalendarDate(new Date(dueDate))} · {prazoDaTarefa(dueDate, isTerminal).rotulo}
+                  <span className="whitespace-nowrap lg:hidden">{formatCalendarDate(new Date(dueDate), { day: "2-digit", month: "2-digit" })}</span>
+                  <span className="hidden whitespace-nowrap lg:inline">{formatCalendarDate(new Date(dueDate))}</span>
+                  <span className="lg:whitespace-nowrap">
+                    <span className="hidden lg:inline">· </span>
+                    {prazoDaTarefa(dueDate, isTerminal).rotulo}
+                  </span>
                 </span>
               )}
             </span>
-            <span className="flex justify-end">
+            <span className="flex flex-shrink-0 justify-end">
               {canAct && deleteAction && !("processo" in item && item.processo) && (
                 <RowActionsMenu name={item.entityName} subatividades={contarAbaixo(item)} onDelete={() => deleteAction(item.id)} />
               )}
