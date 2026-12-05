@@ -127,7 +127,7 @@ function TextoDaNotificacao({ n, semTempo = false }: { n: ConteudoDaNotificacao;
   return (
     <>
       <span className="flex items-baseline gap-2">
-        <span className={`text-fs-3 text-fg truncate ${n.lida ? "font-medium" : "font-semibold"}`}>{n.titulo}</span>
+        <span title={n.titulo} className={`text-fs-3 text-fg truncate ${n.lida ? "font-medium" : "font-semibold"}`}>{n.titulo}</span>
         {/* Texto para o leitor de tela: `aria-label` num span sem papel não é
             lido com segurança, e o "não lida" ficava só no ponto azul (30/10/2026). */}
         {!n.lida && (
@@ -184,8 +184,12 @@ type Props = {
 
 export function CartaoDeNotificacao({ n, onAbrir, onAlternarLida, onArquivar, onRemover, semTempo = false, selecao }: Props) {
   return (
+    // No celular as ações descem para uma linha própria, embaixo do texto
+    // (05/12/2026, BUG-1076): com a hora, a caixa de seleção, o rosto e os três
+    // botões na mesma linha, sobravam uns 35px para o texto, que empilhava uma
+    // palavra por linha.
     <div
-      className={`group relative flex items-start gap-3 rounded-lg px-3 py-3 transition-colors ${
+      className={`group relative flex flex-wrap sm:flex-nowrap items-start gap-x-3 gap-y-1 rounded-lg px-3 py-3 transition-colors ${
         n.lida ? "hover:bg-surface-hover" : "bg-brand-subtle/40 hover:bg-brand-subtle/60"
       }`}
     >
@@ -207,7 +211,7 @@ export function CartaoDeNotificacao({ n, onAbrir, onAlternarLida, onArquivar, on
         <TextoDaNotificacao n={n} semTempo={semTempo} />
       </button>
       {/* Ações no hover (e no foco, para o teclado). Sempre visíveis no toque. */}
-      <span className="flex-shrink-0 flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity">
+      <span className="flex-shrink-0 flex items-center gap-0.5 max-sm:w-full max-sm:justify-end opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity">
         {/* O `IconButton` do app (15/10/2026): eram três botões de ícone
             desenhados à mão. */}
         <IconButton

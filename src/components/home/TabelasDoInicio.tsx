@@ -52,6 +52,9 @@ function SeloDoPrazo({ prazo }: { prazo: SeloDaLinha | null }) {
   return prazo ? <Selo tom={prazo.tom}>{prazo.rotulo}</Selo> : <span className="text-helper text-fg-muted whitespace-nowrap">Sem prazo</span>;
 }
 
+// As células com o respiro lateral das outras tabelas padrão (`px-4`, 05/12/2026,
+// BUG-1076): sem ele, o setor encostava no selo da etapa e o "Chegou" no
+// traço do cabeçalho, no computador de 1366px.
 export function TabelaDoMeuDia({ linhas }: { linhas: LinhaDoMeuDiaNaTela[] }) {
   return (
     <>
@@ -59,27 +62,27 @@ export function TabelaDoMeuDia({ linhas }: { linhas: LinhaDoMeuDiaNaTela[] }) {
         <table className="w-full">
           <thead>
             <tr>
-              <th>Tarefa</th>
-              <th>Setor</th>
-              <th>Etapa</th>
-              <th>Prazo</th>
+              <th className="px-4">Tarefa</th>
+              <th className="px-4">Setor</th>
+              <th className="px-4">Etapa</th>
+              <th className="px-4">Prazo</th>
             </tr>
           </thead>
           <tbody>
             {linhas.map((l) => (
               <tr key={l.chave} className="border-b border-border-soft">
-                <td>
+                <td className="px-4">
                   <Link href={l.href} className="font-medium text-fg hover:text-brand transition-colors break-words">
                     {l.titulo}
                   </Link>
                 </td>
-                <td>
+                <td className="px-4">
                   <SetorComCor setor={l.setor} />
                 </td>
-                <td>
+                <td className="px-4">
                   <SeloDaEtapa etapa={l.etapa} />
                 </td>
-                <td>
+                <td className="px-4">
                   <SeloDoPrazo prazo={l.prazo} />
                 </td>
               </tr>
@@ -146,11 +149,11 @@ export function TabelaDasTransferencias({ linhas }: { linhas: LinhaDaTransferenc
         <table className="w-full">
           <thead>
             <tr>
-              <th>Assunto</th>
-              <th>De → para</th>
-              <th>Situação</th>
-              <th>Chegou</th>
-              <th>
+              <th className="px-4">Assunto</th>
+              <th className="px-4">De → para</th>
+              <th className="px-4">Situação</th>
+              <th className="px-4">Chegou</th>
+              <th className="px-4">
                 <span className="sr-only">Ações</span>
               </th>
             </tr>
@@ -158,17 +161,17 @@ export function TabelaDasTransferencias({ linhas }: { linhas: LinhaDaTransferenc
           <tbody>
             {linhas.map((l) => (
               <tr key={l.id} className="border-b border-border-soft">
-                <td>
+                <td className="px-4">
                   <Assunto l={l} />
                 </td>
-                <td className="whitespace-nowrap text-fg-secondary" title={[l.de, ...l.para].join(" → ")}>
+                <td className="px-4 whitespace-nowrap text-fg-secondary" title={[l.de, ...l.para].join(" → ")}>
                   {rota(l)}
                 </td>
-                <td>
+                <td className="px-4">
                   <Selo tom={l.situacao.tom}>{l.situacao.rotulo}</Selo>
                 </td>
-                <td className="whitespace-nowrap text-fg-muted">{l.chegou}</td>
-                <td>
+                <td className="px-4 whitespace-nowrap text-fg-muted">{l.chegou}</td>
+                <td className="px-4">
                   <Button href={l.href} variant="secondary" size="xs">
                     Abrir
                   </Button>

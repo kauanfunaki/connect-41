@@ -409,7 +409,9 @@ export async function PainelDoDP({ ctx, setor }: Base) {
               <span className="text-fg-muted [&>svg]:size-4 flex-shrink-0">{a.icone}</span>
               <span className="min-w-0">
                 <span className="block font-display text-body font-semibold text-fg leading-tight tnum">{numero(a.valor)}</span>
-                <span className="block text-micro text-fg-muted truncate">
+                {/* O `title` dá a dica do Connect quando o rótulo corta (05/12/2026,
+                    BUG-1076): no celular, "Admissões em …" cortava sem dica. */}
+                <span className="block text-micro text-fg-muted truncate" title={`${a.rotulo} ${a.detalhe}`}>
                   {a.rotulo} {a.detalhe}
                 </span>
               </span>

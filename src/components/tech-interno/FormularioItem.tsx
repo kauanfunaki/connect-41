@@ -14,6 +14,8 @@ import { useToast } from "@/components/ui/Toast";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { FileDropzone, type ArquivoNaFila } from "@/components/ui/FileDropzone";
 import { PilulasDeEscolha } from "@/components/tech-interno/PilulasDeEscolha";
+import { BandeiraDaPrioridade } from "@/components/ui/Prioridade";
+import { nivelDoControleInterno, rotuloDaPrioridade } from "@/lib/prioridade";
 import { uploadComProgresso } from "@/lib/uploadComProgresso";
 import { ACCEPT_DO_DRIVE } from "@/lib/drive/tipoDoArquivo";
 import { salvarItemTech, comentarItemTech } from "@/app/(app)/controle-interno/actions";
@@ -31,7 +33,12 @@ export type ItemDoFormulario = {
 };
 
 const OPCOES_DE_TIPO = Object.entries(TIPOS).map(([valor, rotulo]) => ({ valor, rotulo }));
-const OPCOES_DE_PRIORIDADE = PRIORIDADES.map((rotulo, i) => ({ valor: String(i), rotulo }));
+// A pílula da prioridade leva a bandeira do nível (05/12/2026, MEL-1067): a
+// mesma marca da lista e da ficha, sem trocar a pílula de um clique pelo Select.
+const OPCOES_DE_PRIORIDADE = PRIORIDADES.map((_, i) => {
+  const nivel = nivelDoControleInterno(i);
+  return { valor: String(i), rotulo: rotuloDaPrioridade(nivel), icone: <BandeiraDaPrioridade nivel={nivel} /> };
+});
 /** O formato do critério de aceite, como dica no campo vazio (10/11/2026). */
 const MODELO_DO_CRITERIO = "Mudança: …\nAntes de testar: …\nOnde testar: …\nPassos:\n1. …\n2. …\nAprovado quando:\n- …\n- …";
 

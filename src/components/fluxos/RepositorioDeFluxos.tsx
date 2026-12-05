@@ -335,7 +335,7 @@ export function RepositorioDeFluxos({
               linha dentro de cada pasta. O fluxo novo vem com a pasta do fluxo
               aberto já escolhida na janela. */}
           {podeEditar && (
-            <div className="mt-2 flex flex-shrink-0 gap-2 border-t border-border pt-2">
+            <div className={`mt-2 flex flex-shrink-0 gap-2 border-t border-border pt-2 ${pastas.length === 0 ? "max-md:mt-0 max-md:border-t-0 max-md:pt-0" : ""}`}>
               <NovaPastaDeFluxos action={acoes.criarPasta} />
               {pastas.length > 0 && <NovoFluxo pastas={listaDePastas} pastaInicial={aberto?.pastaId} action={acoes.criarFluxo} ceci={ceci} aoCriar={aoCriarFluxo} />}
             </div>
@@ -391,11 +391,11 @@ export function RepositorioDeFluxos({
                   description={
                     pastas.length === 0
                       ? podeEditar
-                        ? "Comece por uma pasta para o processo (ex.: “Admissão”), no pé da coluna."
+                        ? "Comece por uma pasta para o processo (ex.: “Admissão”), pelo botão “Pasta”."
                         : `Peça à coordenação de ${setorRotulo} para criar o primeiro fluxo.`
                       : podeEditar
-                        ? "Escolha um fluxo na coluna ao lado, ou crie um em “Fluxo”, no pé da coluna."
-                        : "Escolha um fluxo na coluna ao lado."
+                        ? "Escolha um fluxo na lista de pastas, ou crie um pelo botão “Fluxo”."
+                        : "Escolha um fluxo na lista de pastas."
                   }
                 />
               </div>

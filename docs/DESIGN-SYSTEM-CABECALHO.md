@@ -49,10 +49,11 @@ O que ele traz, de cima para baixo:
 
 ## O que ficou para depois (04/12/2026)
 
-- `KanbanItemDetail` (detalhe da tarefa) e `HandoffForm` (nova transferência):
-  ficam para o PR final da Sessão F (Quadro de tarefas e Transferências são de
-  outras frentes). O `HandoffForm` está em `PERMITIDOS` como **temporário** até
-  lá.
+- `KanbanItemDetail` (detalhe da tarefa) e `HandoffForm` (nova transferência)
+  passaram ao `PageHeader` no PR final da Sessão F (05/12/2026): o título da
+  tarefa com a ficha, a solicitação e o processo na `meta`; o "Nova
+  transferência" em cima do cartão, sem `voltar` (a trilha já é o caminho). O
+  temporário de Transferências saiu do `PERMITIDOS`.
 - `RelatorioDaAvaliacao` e a Política de privacidade do portal: congelados.
 - `LeituraDoFluxo` e `ManualWorkspace` já usam o `<h2>` para o título do
   documento, embaixo do `PageHeader` da tela: estão certos.
