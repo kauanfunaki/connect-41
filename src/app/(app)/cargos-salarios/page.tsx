@@ -241,10 +241,10 @@ export default async function CargosSalariosPage() {
                               )}
                             </td>
                             <td className="px-4 py-3 text-fg-muted">
-                              <TextoDaCelula largura="max-w-full">{c.companyName}</TextoDaCelula>
+                              <TextoDaCelula largura="max-w-full" title={c.companyName}>{c.companyName}</TextoDaCelula>
                             </td>
                             <td className="px-4 py-3 text-fg-muted">
-                              <TextoDaCelula largura="max-w-full">{c.area ?? "—"}</TextoDaCelula>
+                              <TextoDaCelula largura="max-w-full" title={c.area ?? undefined}>{c.area ?? "—"}</TextoDaCelula>
                             </td>
                             <td className="px-4 py-3 text-fg-muted tnum">{c.peopleCount}</td>
                             {canViewSalary && (

@@ -357,7 +357,7 @@ export function UsuariosTable({
                         fino de 05/12/2026, BUG-1078): em 768px o e-mail tomava a
                         linha e o nome ficava em duas ou três. */}
                     <td className="px-4 py-3 text-fg-secondary">
-                      <TextoDaCelula largura="max-w-56">{u.email}</TextoDaCelula>
+                      <TextoDaCelula largura="max-w-56" title={u.email}>{u.email}</TextoDaCelula>
                     </td>
                     <td className={`px-4 py-3 text-fg-secondary ${COLUNA_PELO_CONTEUDO}`}>{u.roleLabel}</td>
                     <td className="px-4 py-3">{chipsDeSetor(u)}</td>

@@ -260,12 +260,12 @@ export function PessoasTable({ people, canCreate, showLinkedUser = false, defini
                   </td>
                   <td className={`px-4 py-3 text-fg-secondary tnum ${COLUNA_PELO_CONTEUDO}`}>{maskCpf(p.cpf)}</td>
                   <td className="px-4 py-3 text-fg-secondary">
-                    <TextoDaCelula largura="max-w-56">{p.email ?? "—"}</TextoDaCelula>
+                    <TextoDaCelula largura="max-w-56" title={p.email ?? undefined}>{p.email ?? "—"}</TextoDaCelula>
                   </td>
                   <td className="px-4 py-3 text-fg-secondary">
                     {showLinkedUser ? (
                       p.linkedUserName ? (
-                        <TextoDaCelula largura="max-w-48">{p.linkedUserName}</TextoDaCelula>
+                        <TextoDaCelula largura="max-w-48" title={p.linkedUserName}>{p.linkedUserName}</TextoDaCelula>
                       ) : (
                         <span className="text-fg-muted whitespace-nowrap">Não vinculado</span>
                       )

@@ -218,7 +218,7 @@ export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMas
                   </td>
                   <td className={`px-4 py-3 text-fg-muted tnum ${COLUNA_PELO_CONTEUDO}`}>{maskCpf(c.cpf)}</td>
                   <td className="px-4 py-3 text-fg-muted">
-                    <TextoDaCelula largura="max-w-56">{c.email ?? "—"}</TextoDaCelula>
+                    <TextoDaCelula largura="max-w-56" title={c.email ?? undefined}>{c.email ?? "—"}</TextoDaCelula>
                   </td>
                   <td className={`px-4 py-3 text-fg-muted tnum ${COLUNA_PELO_CONTEUDO}`}>{c.candidaturasCount}</td>
                   <td className={`px-4 py-3 text-fg-muted tnum hidden xl:table-cell ${COLUNA_PELO_CONTEUDO}`}>{c.createdAtLabel}</td>
