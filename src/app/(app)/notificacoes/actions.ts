@@ -1,5 +1,7 @@
 "use server";
 
+import { decidirAssinatura, MENSAGEM_DA_ASSINATURA_RECUSADA } from "@/lib/notificacoes/donoDaAssinatura";
+
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
@@ -173,22 +175,17 @@ export async function salvarPushSubscription(sub: PushSubscriptionInput): Promis
   if (!sub.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) return { error: "Assinatura inválida." };
 
   const prisma = getPrisma();
-  await prisma.pushSubscription.upsert({
-    where: { endpoint: sub.endpoint },
-    create: {
-      tenantId: ctx.tenantId,
-      userId: ctx.userId,
-      endpoint: sub.endpoint,
-      p256dh: sub.keys.p256dh,
-      auth: sub.keys.auth,
-    },
-    update: {
-      tenantId: ctx.tenantId,
-      userId: ctx.userId,
-      p256dh: sub.keys.p256dh,
-      auth: sub.keys.auth,
-    },
-  });
+  // O endpoint é único no banco inteiro: só o mesmo navegador leva a assinatura
+  // de outra conta (BUG-1102, ver src/lib/notificacoes/donoDaAssinatura.ts).
+  const existente = await prisma.pushSubscription.findUnique({ where: { endpoint: sub.endpoint }, select: { tenantId: true, userId: true, auth: true } });
+  const decisao = decidirAssinatura(
+    existente && { dono: `${existente.tenantId}:${existente.userId}`, auth: existente.auth },
+    { dono: `${ctx.tenantId}:${ctx.userId}`, auth: sub.keys.auth },
+  );
+  if (decisao === "recusar") return { error: MENSAGEM_DA_ASSINATURA_RECUSADA };
+  const dados = { tenantId: ctx.tenantId, userId: ctx.userId, p256dh: sub.keys.p256dh, auth: sub.keys.auth };
+  if (decisao === "criar") await prisma.pushSubscription.create({ data: { ...dados, endpoint: sub.endpoint } });
+  else await prisma.pushSubscription.update({ where: { endpoint: sub.endpoint }, data: dados });
   return null;
 }
 
