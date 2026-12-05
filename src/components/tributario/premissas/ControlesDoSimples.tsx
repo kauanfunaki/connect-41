@@ -25,11 +25,12 @@ import {
   CELULA_NUMERO,
   NOTA,
   PAINEL,
-  ROLAGEM_DA_TABELA,
+  LINHA,
   TABELA,
   TEXTO_DE_APOIO,
   TITULO_DO_PAINEL,
 } from "@/components/tributario/estilos";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { brl, calculate, creditInputs, ENGINE, percent, scope, simplesReference, type Data } from "@/lib/tributario/motor/fiscal";
 
 /**
@@ -248,7 +249,7 @@ export function ControlesDoSimples({
 /** As tabelas de duas colunas de valores da memória (CBS/IBS, Presumido/Real). */
 function TabelaDaMemoria({ cabecalho, linhas }: { cabecalho: [string, string, string]; linhas: [string, number, number][] }) {
   return (
-    <div className={ROLAGEM_DA_TABELA}>
+    <TabelaPadrao>
       <table className={TABELA}>
         <thead>
           <tr>
@@ -259,7 +260,7 @@ function TabelaDaMemoria({ cabecalho, linhas }: { cabecalho: [string, string, st
         </thead>
         <tbody>
           {linhas.map(([l, a, b]) => (
-            <tr key={l}>
+            <tr className={LINHA} key={l}>
               <td className={CELULA}>{l}</td>
               <td className={CELULA_NUMERO}>{brl(a)}</td>
               <td className={CELULA_NUMERO}>{brl(b)}</td>
@@ -267,7 +268,7 @@ function TabelaDaMemoria({ cabecalho, linhas }: { cabecalho: [string, string, st
           ))}
         </tbody>
       </table>
-    </div>
+    </TabelaPadrao>
   );
 }
 
@@ -356,7 +357,7 @@ export function Sensibilidade({ d, year }: { d: Data; year: number }) {
           onChange={(e) => setVariation(Number(e.target.value))}
         />
       </CampoForm>
-      <div className={ROLAGEM_DA_TABELA}>
+      <TabelaPadrao>
         <table className={TABELA}>
           <thead>
             <tr>
@@ -369,7 +370,7 @@ export function Sensibilidade({ d, year }: { d: Data; year: number }) {
           </thead>
           <tbody>
             {rows.map(({ v, result: r }) => (
-              <tr key={v}>
+              <tr className={LINHA} key={v}>
                 <td className={CELULA}>{v === 0 ? "Base" : (v > 0 ? "+" : "") + v + "%"}</td>
                 <td className={CELULA_NUMERO}>{brl(r.vat)}</td>
                 <td className={CELULA_NUMERO}>{excluded[1] ? "Fora do escopo" : brl(r.hybrid)}</td>
@@ -379,7 +380,7 @@ export function Sensibilidade({ d, year }: { d: Data; year: number }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
       <p className={TEXTO_DE_APOIO}>
         Mantém vendas, margem, DAS e demais hipóteses. Varia apenas as bases de crédito; substituições anuais de crédito
         permanecem fixas. Não simula custos adicionais, efeito contábil ou ressarcimento. O cenário salvo permanece

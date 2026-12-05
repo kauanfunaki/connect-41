@@ -20,11 +20,12 @@ import {
   CABECALHO_NUMERO,
   CELULA,
   CELULA_NUMERO,
-  ROLAGEM_DA_TABELA,
+  LINHA,
   TABELA,
   TEXTO_DE_APOIO,
   TITULO_DO_PAINEL,
 } from "@/components/tributario/estilos";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import type { ActivityAnnual } from "@/lib/tributario/motor/activities";
 import {
   annualCopyDifferences,
@@ -79,7 +80,7 @@ export function PanoramaAnualExterno({
       <p className={TEXTO_DE_APOIO}>
         Somente os recolhimentos adicionais desta atividade. Os demais tributos e a folha aparecem no comparativo da empresa.
       </p>
-      <div className={ROLAGEM_DA_TABELA}>
+      <TabelaPadrao>
         <table className={TABELA}>
           <thead>
             <tr>
@@ -96,7 +97,7 @@ export function PanoramaAnualExterno({
             {values.map((value, i) => {
               const r = annualReview(value);
               return (
-                <tr key={years[i]} className={selected === years[i] ? "bg-surface-2" : undefined}>
+                <tr key={years[i]} className={selected === years[i] ? `${LINHA} bg-surface-2` : LINHA}>
                   <td className={CELULA}>
                     <Button
                       variant="link"
@@ -131,7 +132,7 @@ export function PanoramaAnualExterno({
             })}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
       <p className={TEXTO_DE_APOIO}>Clique no ano para editar. A revisão da atividade e a cobertura do regime continuam necessárias.</p>
     </section>
   );
@@ -163,7 +164,7 @@ export function PreviaDaCopiaAnual({
               </>
             }
           >
-            <div className={ROLAGEM_DA_TABELA}>
+            <TabelaPadrao>
               <table className={TABELA}>
                 <thead>
                   <tr>
@@ -174,7 +175,7 @@ export function PreviaDaCopiaAnual({
                 </thead>
                 <tbody>
                   {(Object.keys(externalRegimes) as ExternalRegime[]).map((k) => (
-                    <tr key={k}>
+                    <tr className={LINHA} key={k}>
                       <td className={CELULA}>{externalRegimes[k]}</td>
                       <td className={CELULA_NUMERO}>{money(old.amounts[k])}</td>
                       <td className={CELULA_NUMERO}>{money(next.amounts[k])}</td>
@@ -182,9 +183,9 @@ export function PreviaDaCopiaAnual({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TabelaPadrao>
             {changes.length > 0 && (
-              <div className={ROLAGEM_DA_TABELA}>
+              <TabelaPadrao>
                 <table className={TABELA}>
                   <thead>
                     <tr>
@@ -195,7 +196,7 @@ export function PreviaDaCopiaAnual({
                   </thead>
                   <tbody>
                     {changes.map((change) => (
-                      <tr key={change.label}>
+                      <tr className={LINHA} key={change.label}>
                         <td className={CELULA}>{change.label}</td>
                         <td className={CELULA}>{change.before}</td>
                         <td className={CELULA}>{change.after}</td>
@@ -203,7 +204,7 @@ export function PreviaDaCopiaAnual({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TabelaPadrao>
             )}
           </Recolhivel>
         );

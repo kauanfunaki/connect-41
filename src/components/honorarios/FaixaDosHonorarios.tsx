@@ -1,12 +1,13 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, CloudDownload, LockKeyhole, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Popover } from "@/components/ui/Popover";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { useToast } from "@/components/ui/Toast";
 import { pedirVarredura, conferirNoAcessorias, liberarEnviosAoAcessorias } from "@/app/(app)/honorarios/actions";
 import { dataHora, tempoRelativo } from "@/lib/honorarios/rotulos";
@@ -418,28 +419,32 @@ function JanelaDaTrava({ bloqueio, podeGerir, aoFechar }: { bloqueio: NonNullabl
           {verDetalhe ? "Esconder antes e depois" : "Ver antes e depois"}
         </Button>
         {verDetalhe && (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-label text-fg">
+          // No casco das tabelas (05/12/2026, MEL-1067): centralizada, com o
+          // cabeçalho do app; o valor comprido numa linha, inteiro na dica.
+          <TabelaPadrao>
+            <table className="w-full min-w-[520px] text-fg">
               <thead>
-                <tr className="text-left">
-                  <th className="c41-rotulo py-1 pr-3">Campo</th>
-                  <th className="c41-rotulo py-1 pr-3">Antes</th>
-                  <th className="c41-rotulo py-1">Depois</th>
+                <tr>
+                  <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Campo</th>
+                  <th className="px-3">Antes</th>
+                  <th className="px-3">Depois</th>
                 </tr>
               </thead>
               <tbody>
                 {bloqueio.outrosCampos.map((c) => (
-                  <Fragment key={c}>
-                    <tr className="border-t border-border-soft align-top">
-                      <td className="py-1 pr-3 font-medium">{c}</td>
-                      <td className="py-1 pr-3 break-words">{curtoDe(vazio(bloqueio.fichaAntes?.[c]))}</td>
-                      <td className="py-1 break-words">{curtoDe(vazio(bloqueio.fichaDepois?.[c]))}</td>
-                    </tr>
-                  </Fragment>
+                  <tr key={c} className="border-b border-border">
+                    <td className={`px-3 font-medium ${COLUNA_PELO_CONTEUDO}`}>{c}</td>
+                    <td className="px-3">
+                      <TextoDaCelula largura="max-w-56">{curtoDe(vazio(bloqueio.fichaAntes?.[c]))}</TextoDaCelula>
+                    </td>
+                    <td className="px-3">
+                      <TextoDaCelula largura="max-w-56">{curtoDe(vazio(bloqueio.fichaDepois?.[c]))}</TextoDaCelula>
+                    </td>
+                  </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </TabelaPadrao>
         )}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={aoFechar}>

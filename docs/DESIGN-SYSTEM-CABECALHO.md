@@ -21,7 +21,7 @@ O que ele traz, de cima para baixo:
 | Título | `title` | O nome da tela ou do registro. Nome comprido quebra (`break-words`), não vaza. |
 | Subtítulo | `subtitle` | Uma frase, se precisar (razão social na ficha da empresa). Menos texto explicativo na tela. |
 | Linha de meta | `meta` | Selos, prazo, setor, id curto, documento, contatos — a situação primeiro (`Selo`, `StatusDot` ou `Badge`, pela regra de 08/10). |
-| Ações | `action` | À direita; descem quando não cabem. Grupo de botões em `flex flex-wrap gap-2`, para quebrar dentro da tela no celular. |
+| Ações | `action` | À direita; descem quando não cabem. Grupo de botões em `flex flex-wrap gap-2`, para quebrar dentro da tela no celular — desde 04/12/2026 (BUG-1075) o componente força o `flex-wrap` no grupo, para a ação principal nunca sair da tela. |
 
 ## Voltar × trilha
 

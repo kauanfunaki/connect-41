@@ -2,6 +2,8 @@
 // tabelas e os painéis portados do Connect Tributário saírem iguais entre si e
 // iguais ao resto do Connect (tokens de app/globals.css).
 
+import { COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
+
 /** Painel/cartão de seção. */
 export const PAINEL = "space-y-3 rounded-lg border border-border bg-surface p-4";
 /** Título de seção dentro da tela. */
@@ -15,12 +17,17 @@ export const TEXTO_DE_APOIO = "text-helper text-fg-secondary";
 /** Nota informativa (o `study-info` do original). */
 export const NOTA = "rounded-md border border-border bg-surface-2 px-3 py-2 text-ui text-fg-secondary";
 
-/** Envoltório com rolagem horizontal para tabelas largas no celular. */
-export const ROLAGEM_DA_TABELA = "overflow-x-auto";
-export const TABELA = "w-full border-collapse text-ui";
-export const CABECALHO = "border-b border-border px-3 py-2 text-left text-micro font-semibold uppercase tracking-wide text-fg-muted";
-export const CABECALHO_NUMERO = `${CABECALHO} text-right`;
-export const CELULA = "border-b border-border px-3 py-2 align-top text-fg";
-export const CELULA_NUMERO = `${CELULA} text-right tabular-nums whitespace-nowrap`;
-/** Linha de total/destaque. */
-export const LINHA_DE_TOTAL = "font-semibold bg-surface-2";
+// As tabelas (05/12/2026, MEL-1067): no casco do Connect, o `TabelaPadrao`
+// (`shared/ListaResponsiva`), que rola de lado no celular e desenha o
+// cabeçalho — caixa alta, 11px, fundo e fio — e o tamanho do texto. Por isso
+// as constantes abaixo só levam o espaço entre colunas, a largura pelo
+// conteúdo nas colunas de valor e o fio de cada linha (no `<tr>`, para o casco
+// tirar o da última). Tudo centralizado, como o resto do app (30/09).
+// Era `ROLAGEM_DA_TABELA` + cabeçalho à esquerda e valor à direita, à mão.
+export const TABELA = "w-full";
+export const CABECALHO = "px-3";
+export const CABECALHO_NUMERO = `${CABECALHO} ${COLUNA_PELO_CONTEUDO}`;
+/** O fio entre as linhas do corpo, no `<tr>`. */
+export const LINHA = "border-b border-border";
+export const CELULA = "px-3 text-fg";
+export const CELULA_NUMERO = `${CELULA} ${COLUNA_PELO_CONTEUDO}`;

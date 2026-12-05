@@ -24,11 +24,12 @@ import {
   CELULA,
   CELULA_NUMERO,
   PAINEL,
-  ROLAGEM_DA_TABELA,
+  LINHA,
   TABELA,
   TEXTO_DE_APOIO,
   TITULO_DO_PAINEL,
 } from "@/components/tributario/estilos";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import type { ActivityAnnual } from "@/lib/tributario/motor/activities";
 import {
   createExternalTax,
@@ -435,7 +436,7 @@ export function MemoriaDeTributosExternos({ name, items }: { name: string; items
   return (
     <section className="space-y-3">
       <h3 className={TITULO_DO_PAINEL}>{name} — recolhimentos detalhados</h3>
-      <div className={ROLAGEM_DA_TABELA}>
+      <TabelaPadrao>
         <table className={TABELA}>
           <thead>
             <tr>
@@ -450,7 +451,7 @@ export function MemoriaDeTributosExternos({ name, items }: { name: string; items
             {items.map((item) => {
               const r = externalTaxResult(item);
               return (
-                <tr key={item.id}>
+                <tr className={LINHA} key={item.id}>
                   <td className={CELULA}>
                     <strong className="font-semibold">{item.name}</strong>
                     <div className={TEXTO_DE_APOIO}>
@@ -479,7 +480,7 @@ export function MemoriaDeTributosExternos({ name, items }: { name: string; items
             })}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
       {items.map((item) => (
         <p className="text-ui text-fg-secondary" key={item.id}>
           <strong className="font-semibold text-fg">

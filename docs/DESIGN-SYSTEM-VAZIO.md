@@ -11,7 +11,10 @@ estados de tela de `docs/PLANO-CORRECAO-DESIGN.md`.
 - O modelo é o dos Chamados (`src/app/(app)/chamados/page.tsx`):
   `<Card><EmptyState … /></Card>`. Com o `CascoDaTabela`, o vazio vai como filho
   do casco (a barra continua à vista, e é nela que se tira o filtro que
-  esvaziou a lista).
+  esvaziou a lista). No celular, o casco com o vazio desenha o cartão em volta
+  da barra e dele, como no computador (04/12/2026, BUG-1075: o vazio ficava
+  solto embaixo do cartão da barra). O `EmptyState` tem de ser filho direto do
+  casco para isso valer.
 - O texto diz o que entra na lista e, quando há, o caminho para começar no
   `action` do `EmptyState` (um botão secundário: "Fazer um teste", "Nova
   questão").

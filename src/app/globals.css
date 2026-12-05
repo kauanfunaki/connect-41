@@ -696,6 +696,24 @@ input[type="search"]::-webkit-search-decoration {
   display: none;
 }
 
+/* A fileira de abas que rola de lado (`FileiraDeAbas`, 04/12/2026, BUG-1075):
+   sem a trilha à vista, o sinal de que há mais aba é a borda esmaecendo do lado
+   em que ainda há o que rolar. O componente marca `data-mais-antes` e
+   `data-mais-depois`; sem eles (tudo cabe), nada esmaece. */
+.c41-fileira-rolavel {
+  --c41-esmaecer-antes: 0px;
+  --c41-esmaecer-depois: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, black var(--c41-esmaecer-antes), black calc(100% - var(--c41-esmaecer-depois)), transparent);
+  mask-image: linear-gradient(to right, transparent, black var(--c41-esmaecer-antes), black calc(100% - var(--c41-esmaecer-depois)), transparent);
+}
+.c41-fileira-rolavel[data-mais-antes] { --c41-esmaecer-antes: calc(var(--spacing) * 10); }
+.c41-fileira-rolavel[data-mais-depois] { --c41-esmaecer-depois: calc(var(--spacing) * 10); }
+
+/* A ligação entre etapas (`Stepper`, `EtapasNumeradas`) que ficaria solta no
+   fim de uma linha quando as etapas quebram (04/12/2026, BUG-1075): o
+   componente marca `data-solta` e ela some sem deixar a linha mudar de lugar. */
+[data-ligacao][data-solta] { visibility: hidden; }
+
 /* ----- Kanban: entrada suave dos cards (um único momento de reveal, sem exagero) ----- */
 @keyframes kanban-card-in {
   from { opacity: 0; transform: translateY(3px); }
@@ -1156,6 +1174,13 @@ input[type="search"]::-webkit-search-decoration {
    ganha o fio azul na borda esquerda — o olho acompanha a linha até a ação. */
 .c41-tabela {
   box-shadow: var(--c41-shadow-xs);
+  /* Bloco de contenção do que é `absolute` dentro da tabela (04/12/2026,
+     BUG-1075). O "Ações"/"Abrir" do cabeçalho é `sr-only` — absoluto —, e sem
+     isto ele se media pelo <main> (`relative`, ver AppShell): ficava fora da
+     rolagem da tabela, no ponto da coluna, e esticava o <main>. Em 768 px a
+     tela inteira rolava de lado (67 px nas Admissões, 245 px em Processos) e o
+     botão Abrir saía da tela, em vez de a tabela rolar dentro do casco. */
+  position: relative;
 }
 .c41-tabela > table > tbody > tr {
   transition: background-color .12s ease;
@@ -1184,7 +1209,23 @@ tr.c41-linha:hover > :first-child {
    `overflow: hidden` no casco — o painel do Filtros é absoluto e seria
    cortado; quem arredonda o pé é a própria tabela, que já rola de lado.
    No celular o casco não desenha nada: a barra é um cartão próprio (as
-   classes dela no componente) e a lista segue em cartões soltos. */
+   classes dela no componente) e a lista segue em cartões soltos.
+   Lista vazia (04/12/2026, BUG-1075): no celular o casco desenha o cartão
+   também, com a barra e o `EmptyState` dentro, como no computador — o vazio
+   ficava solto embaixo do cartão da barra (Transferências, Pendências,
+   Senhas, Contas a pagar do portal). */
+.c41-casco:has(> .c41-vazio) {
+  background: var(--c41-surface);
+  border: 1px solid var(--c41-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--c41-shadow-xs);
+}
+.c41-casco:has(> .c41-vazio) > .c41-casco-barra {
+  margin-bottom: 0;
+  border-width: 0 0 1px;
+  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+  box-shadow: none;
+}
 @media (width >= 48rem) {
   .c41-casco {
     background: var(--c41-surface);
