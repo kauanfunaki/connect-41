@@ -134,3 +134,25 @@ export async function completarEscritorio(p: PrismaClient, tenantId: string, rai
     contaAPagar: contaAPagar.id, pendencia: pendencia.id, documentoDoPortal: documentoDoPortal.id, senha: senha.id,
   };
 }
+
+/**
+ * Liga no escritório todo módulo do catálogo (TES-1117, 05/12/2026). O seed liga
+ * só os padrões e alguns a mais: com o módulo desligado, `podeNoModulo` recusa
+ * antes de qualquer consulta, e a entrada passava na bateria sem ter sido
+ * testada (o DP 2 e o Contábil Core inteiros ficavam assim). Sem assinatura, o
+ * plano não limita; quem decide é o TenantModule. Pode rodar sempre.
+ */
+export async function ligarTodosOsModulos(p: PrismaClient, tenantId: string): Promise<number> {
+  const { MODULE_CATALOG } = await import("@/lib/module-catalog");
+  for (const { code } of MODULE_CATALOG) {
+    await p.tenantModule.upsert({
+      where: { tenantId_moduleCode: { tenantId, moduleCode: code } },
+      update: { enabled: true },
+      create: { tenantId, moduleCode: code, enabled: true },
+    });
+  }
+  // O seed não cria assinatura; se uma vier a existir, o plano limitaria os módulos.
+  const assinaturas = await p.subscription.count({ where: { tenantId } });
+  if (assinaturas) throw new Error("O escritório de teste tem assinatura: o plano limita os módulos da bateria.");
+  return MODULE_CATALOG.length;
+}
