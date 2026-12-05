@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getModuleRoute } from "@/lib/module-catalog";
 import { areaSpedAtiva, menuDoFiscal, menuSped, MODULOS_SPED, telaAtivaDoFiscal } from "./menu-sped";
 import { ABAS_DE_CONTRIBUICOES } from "./sped/contribuicoes";
+import { hrefDaAbaDasRegras } from "./sped/regras";
 
 const modulos = [...MODULOS_SPED].map((code) => ({ code, href: getModuleRoute(code)! }));
 
@@ -13,7 +14,7 @@ describe("menu do Fiscal no jeito do SPED Generator", () => {
     expect(menu.progresso).toMatchObject({ label: "Progresso", href: "/sped-fiscal/motor" });
     expect(menu.grupos.map((g) => [g.label, g.telas.map((t) => t.label)])).toEqual([
       ["Dados", ["Importações", "Cobertura", "Documentos", "NFS-e", "Contratos e recibos", "Enviar documentos"]],
-      ["SPED", ["Classificação", "Apuração", "Livros fiscais", "DCIP e DIME"]],
+      ["SPED", ["Classificação", "Apuração", "Livros fiscais", "De-Para CFOP", "Regras", "DCIP e DIME"]],
       ["Contribuições", ["Parâmetros e ajustes", "Fechamento", "Demonstrativo", "SPED Contribuições"]],
       ["Entrega", ["SPED gerados", "O que foi entregue"]],
       ["Operação", ["Executar", "Execuções", "Erros", "Empresas"]],
@@ -131,6 +132,8 @@ describe("NFS-e, Cobertura e DCIP e DIME na fase 3 do SPED do Fiscal", () => {
       ["Classificação", "/sped-fiscal/classificacao"],
       ["Apuração", "/sped-fiscal/apuracao"],
       ["Livros fiscais", "/sped-fiscal/apuracao?vista=livro"],
+      ["De-Para CFOP", "/sped-fiscal/regras"],
+      ["Regras", "/sped-fiscal/regras?aba=regras"],
       ["DCIP e DIME", "/sped-fiscal/dcip-dime"],
     ]);
     expect(menuSped(modulos, { motor: true }).telas.find((t) => t.label === "DCIP e DIME")?.href).toBe("/sped-fiscal/dcip-dime");
@@ -141,6 +144,26 @@ describe("NFS-e, Cobertura e DCIP e DIME na fase 3 do SPED do Fiscal", () => {
     ["/sped-fiscal/cobertura", "estab=3&competencia=2026-11", "/sped-fiscal/cobertura"],
     ["/sped-fiscal/dcip-dime", "estab=5", "/sped-fiscal/dcip-dime"],
     ["/sped-fiscal/motor/icms-ipi", "aba=dcip-dime", undefined],
+  ])("em %s?%s acende %s", (pathname, busca, esperado) => {
+    const menu = menuDoFiscal(todos);
+    const telas = [menu.progresso!, ...menu.grupos.flatMap((g) => g.telas)];
+    expect(telaAtivaDoFiscal(telas, pathname, new URLSearchParams(busca))).toBe(esperado);
+  });
+});
+
+// Fase 4 (MIG-1056): De-Para CFOP e Regras são as abas de uma tela só (desenho B).
+describe("De-Para CFOP e Regras na fase 4 do SPED do Fiscal", () => {
+  const todos = [...modulos, { code: "fiscal_documentos", href: "/documentos-fiscais" }];
+  const telasDe = (lista: readonly { code: string }[]) => menuDoFiscal(lista).grupos.find((g) => g.label === "SPED")?.telas.map((t) => [t.label, t.href]);
+  it("entram depois de Livros fiscais, cada uma no endereço da sua aba, com o módulo das configurações", () => {
+    expect(telasDe([{ code: "fiscal_configuracoes" }])).toEqual([["De-Para CFOP", hrefDaAbaDasRegras("depara")], ["Regras", hrefDaAbaDasRegras("regras")]]);
+    expect(telasDe([{ code: "fiscal_classificacao" }])?.map(([l]) => l)).toEqual(["Classificação"]);
+  });
+  it.each([
+    ["/sped-fiscal/regras", "", "/sped-fiscal/regras"],
+    ["/sped-fiscal/regras", "aba=depara", "/sped-fiscal/regras"],
+    ["/sped-fiscal/regras", "aba=regras", "/sped-fiscal/regras?aba=regras"],
+    ["/sped-fiscal/motor/configuracoes", "aba=regras", undefined],
   ])("em %s?%s acende %s", (pathname, busca, esperado) => {
     const menu = menuDoFiscal(todos);
     const telas = [menu.progresso!, ...menu.grupos.flatMap((g) => g.telas)];

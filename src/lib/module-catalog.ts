@@ -21,6 +21,7 @@
 
 export type IconeDeModulo =
   | "AlarmClock"
+  | "ArrowLeftRight"
   | "BadgeCheck"
   | "BookOpen"
   | "Bot"
@@ -51,6 +52,7 @@ export type IconeDeModulo =
   | "Network"
   | "Receipt"
   | "ReceiptText"
+  | "Ruler"
   | "ShieldCheck"
   | "SquarePen"
   | "Star"

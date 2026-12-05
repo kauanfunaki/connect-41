@@ -79,6 +79,10 @@ const GRUPOS: { label: string; icone: IconeDeModulo; telas: Molde[] }[] = [
     { label: "Classificação", href: "/sped-fiscal/classificacao", icone: "ClipboardList", modulos: ["fiscal_classificacao"] },
     { label: "Apuração", href: "/sped-fiscal/apuracao", icone: "Calculator", modulos: APURACAO },
     { label: "Livros fiscais", href: "/sped-fiscal/apuracao?vista=livro", icone: "BookOpen", modulos: APURACAO },
+    // Uma tela com as abas De-Para CFOP e Regras (fase 4, desenho B): cada item abre a aba dele
+    // (`hrefDaAbaDasRegras`; o endereço vai escrito para o menu não carregar o de-para).
+    { label: "De-Para CFOP", href: "/sped-fiscal/regras", icone: "ArrowLeftRight", modulos: ["fiscal_configuracoes"] },
+    { label: "Regras", href: "/sped-fiscal/regras?aba=regras", icone: "Ruler", modulos: ["fiscal_configuracoes"] },
     // Tela própria desde a fase 3 (desenho C); o endereço antigo leva para cá.
     { label: "DCIP e DIME", href: "/sped-fiscal/dcip-dime", icone: "Landmark", modulos: ["fiscal_icms_ipi"] },
   ] },
