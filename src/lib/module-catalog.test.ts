@@ -225,9 +225,13 @@ describe("grupos dos módulos", () => {
     expect(sem).toEqual([]);
   });
 
-  it("o BPO abre pelas contas, e o resultado vem depois do operacional", () => {
-    const grupos = agruparModulos(getModulesForSector("bpo")).map((g) => g.grupo);
-    expect(grupos[0]).toBe("Contas");
+  // Desde 05/12/2026 (MIG-1084, menu A) a Prévia de fechamento vem antes, solta, no grupo só dela.
+  it("o BPO abre pela Prévia de fechamento e pelas contas, e o resultado vem depois do operacional", () => {
+    const blocos = agruparModulos(getModulesForSector("bpo"));
+    const grupos = blocos.map((g) => g.grupo);
+    expect(grupos.slice(0, 2)).toEqual(["Fechamento", "Contas"]);
+    expect(blocos[0].itens.map((m) => m.code)).toEqual(["bpo_previa_fechamento"]);
+    expect(ORDEM_DO_MENU_DO_SETOR.bpo).toEqual(["Fechamento"]);
     expect(grupos.indexOf("Resultado")).toBeGreaterThan(grupos.indexOf("Banco e caixa"));
     // Quinze telas em cinco ou seis grupos: é o que tira a lista única da sidebar.
     expect(grupos.length).toBeGreaterThanOrEqual(5);

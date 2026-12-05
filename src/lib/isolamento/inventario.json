@@ -918,6 +918,7 @@
   "src/app/(app)/sped-fiscal/escritas-actions.ts#apurarCteNoMotor": "generico",
   "src/app/(app)/sped-fiscal/escritas-actions.ts#corrigirPagamentoNoMotor": "generico",
   "src/app/(app)/sped-fiscal/escritas-actions.ts#decidirDocumentoDaConferenciaNoMotor": "generico",
+  "src/app/(app)/sped-fiscal/escritas-actions.ts#decidirDocumentosDaConferenciaEmLoteNoMotor": "generico",
   "src/app/(app)/sped-fiscal/escritas-actions.ts#decidirPagamentoNoMotor": "generico",
   "src/app/(app)/sped-fiscal/escritas-actions.ts#definirRegimeDoPrestadorNoMotor": "generico",
   "src/app/(app)/sped-fiscal/escritas-actions.ts#gravarSimulacaoNoMotor": "generico",

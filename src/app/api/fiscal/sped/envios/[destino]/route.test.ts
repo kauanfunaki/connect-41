@@ -126,9 +126,9 @@ describe("relatório do Omie e planilha do BPO", () => {
     const r = await POST(...await pedido("omie", [["gesto", GESTO], ["arquivo", new File(["Numero;Competencia\n1;2032-03\n"], "TESTE-ESCRITAS-omie.csv")]]));
     expect(r.status).toBe(200);
     expect(String(m.fetch.mock.calls[0][0])).toBe("https://motor/api/connect/v1/conferencia/documentos?cnpj_raiz=17122471");
-    expect(m.pode).toHaveBeenCalledWith(expect.anything(), "fiscal_conferencia", "agir");
+    expect(m.pode).toHaveBeenCalledWith(expect.anything(), "bpo_previa_fechamento", "agir");
     expect(m.audit).toHaveBeenCalledWith(expect.objectContaining({ action: "fiscal.sped.omie.conferido" }));
-    expect(m.revalidar).toHaveBeenCalledWith("/sped-fiscal/motor/conferencia");
+    expect(m.revalidar).toHaveBeenCalledWith("/previa-de-fechamento");
   });
 
   it("422 arquivo_invalido do motor chega com a frase dele", async () => {
@@ -179,7 +179,7 @@ describe("pagamentos de apoio e faturas do BPO (§14.3)", () => {
     expect(m.pode).toHaveBeenCalledWith(expect.anything(), "fiscal_contribuicoes", "agir");
     expect(m.audit).toHaveBeenCalledWith(expect.objectContaining({ action: "fiscal.sped.pagamentos_apoio.importados", entityType: "SpedImportacaoApoio" }));
     expect(m.revalidar).toHaveBeenCalledWith("/sped-fiscal/motor/contribuicoes");
-    expect(m.revalidar).toHaveBeenCalledWith("/sped-fiscal/motor/conferencia");
+    expect(m.revalidar).toHaveBeenCalledWith("/previa-de-fechamento");
   });
 
   it("pagamentos: sem tipo, tipo fora da lista, pasta com `..` ou arquivo que não é PDF: recusa sem chamar", async () => {

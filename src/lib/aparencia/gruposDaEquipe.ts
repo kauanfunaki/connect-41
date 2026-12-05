@@ -30,6 +30,9 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
   bpo_painel_carteira: "financeiro",
   bpo_estoque_omie: "financeiro",
   bpo_dre: "financeiro",
+  // A Prévia de fechamento (05/12/2026, MIG-1084): o fechamento do mês do BPO.
+  // Na cor do financeiro, ela abre o menu do BPO sem puxar a Emitir NFS-e para o alto.
+  bpo_previa_fechamento: "financeiro",
   dre_economica: "financeiro",
   dre_analises: "financeiro",
   dre_orcamento: "financeiro",

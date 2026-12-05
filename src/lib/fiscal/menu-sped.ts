@@ -28,7 +28,8 @@ export function menuSped(modulos: readonly { code: string; href: string }[], { m
     ]),
     { modulo: "fiscal_icms_ipi", label: "DCIP e DIME", href: "/sped-fiscal/dcip-dime" },
   ].filter((t) => ativos.has(t.modulo));
-  const auxiliar = ["fiscal_acervo", "fiscal_conferencia"].find((code) => ativos.has(code));
+  // A Conferência fiscal saiu do Fiscal (05/12/2026, MIG-1084): é a Prévia de fechamento do BPO.
+  const auxiliar = ["fiscal_acervo"].find((code) => ativos.has(code));
   // O SPED em quatro etapas (29/10/2026): Classificação, Apuração, Fechamento e
   // Gerar SPED numa tela só, com a empresa escolhida como no BPO. É a entrada
   // do item SPED; as telas antigas continuam abrindo pelo endereço.
