@@ -38,6 +38,24 @@ export const SISTEMA_DA_GERACAO = [
 ].join(" ");
 
 /**
+ * O texto que vai ao modelo: o setor e o nome do fluxo, as listas fechadas de
+ * setores e telas e o processo. A action da tela e a bateria da Ceci
+ * (scripts/bateria-ceci.ts) montam o pedido por aqui.
+ */
+export function pedidoDaGeracao(p: { setor: string; nome: string; labels: Record<string, string>; telas: readonly { href: string; rotulo: string }[]; fonteRotulo: string; fonte: string }): string {
+  const setores = Object.keys(p.labels);
+  return [
+    `Setor do fluxo: ${p.labels[p.setor] ?? p.setor} (código "${p.setor}").`,
+    `Nome do fluxo: ${p.nome}.`,
+    `Setores do escritório (código — nome): ${setores.map((c) => `${c} — ${p.labels[c]}`).join("; ")}.`,
+    `Telas do Connect (endereço — nome): ${p.telas.map((t) => `${t.href} — ${t.rotulo}`).join("; ")}.`,
+    "",
+    `O processo, a partir de ${p.fonteRotulo}:`,
+    p.fonte,
+  ].join("\n");
+}
+
+/**
  * O formato da resposta. Estrito: todo campo é obrigatório (vazio quando não
  * se aplica), e setores e telas só da lista do escritório.
  */
