@@ -1,6 +1,8 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { unstable_rethrow } from "next/navigation";
+import { chamarComSessao } from "@/lib/auth/sessaoNaAcao";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
@@ -56,7 +58,18 @@ export function FormularioDoDp2({
   className?: string;
   children?: React.ReactNode;
 }) {
-  const [estado, enviar, enviando] = useActionState(acao, null);
+  // A ação que falha no caminho (sessão vencida, servidor reiniciando) vira o
+  // texto ao lado do botão em vez de derrubar a página (bug-1055); com a
+  // sessão vencida, renova e repete uma vez.
+  const [estado, enviar, enviando] = useActionState<EstadoDoDp2, FormData>(
+    (anterior, dados) =>
+      chamarComSessao(() => acao(anterior, dados), {
+        renovar: () => fetch("/api/auth/refresh", { method: "POST" }).then((r) => r.ok),
+        falha: (texto) => ({ ok: false, texto }),
+        repassar: unstable_rethrow,
+      }),
+    null
+  );
   const formulario = useRef<HTMLFormElement>(null), [perguntando, setPerguntando] = useState(false);
   // Com campos a manter (bug-795), o envio é por onSubmit: com `action`, o
   // React limpa o formulário inteiro ao fim da ação, e a volta dos campos
