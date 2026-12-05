@@ -114,21 +114,26 @@ Nada vaza na horizontal nas 22 telas, em nenhuma das quatro larguras. O axe, em
 1366 px:
 
 - **`color-contrast`** (21 telas): as iniciais do avatar no topo
-  (`bg-brand-subtle text-brand`) ficam abaixo de 4,5:1.
+  (`bg-brand-subtle text-brand`) ficam abaixo de 4,5:1. **Corrigido no #895**
+  (token `--color-brand-fg` no `AvatarImage`).
 - **`label-content-name-mismatch`** (21 telas): o botão do menu do usuário tem
   nome acessível diferente do nome que aparece nele; no quadro do Kanban, os
   avatares dos responsáveis também.
 - **`label`** (Empresas e Pessoas): o checkbox de seleção da linha
-  e o do cabeçalho não têm rótulo.
+  e o do cabeçalho não têm rótulo. **Corrigido no #895** (`aria-label`
+  "Selecionar …").
 - **`aria-required-children`** (Contas a pagar): um papel ARIA sem os filhos que ele exige.
 
 Olhando as capturas (o que o teste de vazamento não pega, porque o corte fica
 dentro de um cartão ou do casco, e não na página):
 
 - **Ficha da empresa em 375 px**: a fileira de botões do cabeçalho não quebra
-  linha, e o "Excluir" passa da borda do cartão e fica cortado.
+  linha, e o "Excluir" passa da borda do cartão e fica cortado. **Corrigido no
+  #895** (as ações do `PageHeader` com `max-w-full`, num grupo `flex-wrap`).
 - **Um quadro do Kanban em 768 px**: o texto do prazo ("No prazo", "Atrasada")
-  fica por baixo do botão da linha, na coluna Prazo.
+  fica por baixo do botão da linha, na coluna Prazo. **Corrigido no PR final da
+  Sessão F** (05/12/2026, BUG-1076): a data e a situação quebram em duas linhas
+  quando a coluna aperta.
 
 Na máquina, com o relógio do navegador parado e o do servidor solto, o quadro do
 Kanban acusou diferença de hidratação do React (erro #418). No runner, com os

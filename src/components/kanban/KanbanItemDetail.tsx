@@ -15,6 +15,7 @@ import { prioridadeNoCampo } from "@/lib/kanban/camposDaTarefa";
 import { CompletionBanner } from "@/components/kanban/CompletionBanner";
 import { BarraDaTarefa } from "@/components/kanban/BarraDaTarefa";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { ArrowRight, Briefcase, ChevronRight, Inbox } from "lucide-react";
 import { SeloDaSolicitacao } from "@/components/solicitacoes/SelosDaSolicitacao";
 import { podeVerSolicitacao } from "@/lib/solicitacoes/acesso";
@@ -420,7 +421,7 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
       </div>
 
       <div className={isModal ? "flex flex-1 flex-col min-h-0 overflow-y-auto lg:overflow-hidden px-6 pt-4 pb-6" : undefined}>
-        <div className="mb-3">
+        <div>
           {/* Os pais, de cima até o imediato (06/11/2026): com vários níveis, o
               "← Subtarefa de X" sozinho não dizia onde a subatividade mora. */}
           {pais.length > 0 && (
@@ -442,62 +443,63 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
               </ol>
             </nav>
           )}
-          {/* O `id` dá nome ao modal da tarefa (`KanbanItemModal`): o leitor de
+          {/* O título pelo `PageHeader` (05/12/2026, MEL-1068), com a linha da
+              ficha, da solicitação e do processo no `meta`: era um <h1> à mão.
+              O `id` dá nome ao modal da tarefa (`KanbanItemModal`): o leitor de
               tela anunciava "Detalhe do item" para toda tarefa. */}
-          <h1 id="titulo-da-tarefa" className="text-display leading-tight font-bold text-fg tracking-[-0.015em] mb-1">
-            {title}
-          </h1>
-          {/* "Ver ficha completa" era link azul (30/09): botão não é link. O nome
-              da empresa/pessoa segue ao lado quando a tarefa tem título próprio. */}
-          {/* O número e a capa foram para a barra do topo (02/12/2026,
-              melhoria-952); quem só vê lê o nome da capa aqui. */}
-          <div className="flex flex-wrap items-center gap-2 mt-1">
-            {!canAct && capa && <EtiquetaDaCor cor={capa}>Capa: {capa.nome}</EtiquetaDaCor>}
-            {entity && item.title && <span className="text-fs-3 text-fg-muted">{entity.name}</span>}
-            {entity && (
-              <Button
-                href={enderecoDe(item.entityType === "COMPANY" ? "empresa" : "pessoa", entity)}
-                variant="secondary"
-                size="xs"
-              >
-                Ver ficha completa <ArrowRight size={11} />
-              </Button>
-            )}
-            {/* O cartão nasceu de uma solicitação do cliente (09/11/2026): o
-                caminho até ela, com a situação, ao lado da ficha da empresa. */}
-            {solicitacao &&
-              (abreASolicitacao ? (
-                <Button href={endereco("solicitacao", solicitacao.number)} variant="secondary" size="xs">
-                  <Inbox size={11} aria-hidden /> Solicitação nº {solicitacao.number}
-                </Button>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-fs-2 text-fg-muted">
-                  <Inbox size={11} aria-hidden /> Solicitação nº {solicitacao.number}
-                </span>
-              ))}
-            {solicitacao && <SeloDaSolicitacao status={solicitacao.status} lado="EQUIPE" />}
-            {/* O cartão que o processo abriu (27/11/2026, funcionalidade-844):
-                o selo de origem e o caminho até o processo. */}
-            {processo && <SeloAutomatico processo={processo.number} />}
-            {processo && hrefDoProcesso && (
-              <Button href={hrefDoProcesso} variant="secondary" size="xs">
-                <Briefcase size={11} aria-hidden /> Abrir processo
-              </Button>
-            )}
-          </div>
-          {processo && (
-            <p className="mt-1.5 text-fs-2 text-fg-muted">
-              A coluna, o responsável, a prioridade e o prazo vêm do Processo nº {processo.number}: para mudar, registre no processo.
-              Comentário, etiqueta, anexo, checklist e capa ficam livres aqui.
-            </p>
-          )}
-          {solicitacao && (
-            <p className="mt-1.5 text-fs-2 text-fg-muted">
-              {emAberto(solicitacao.status)
-                ? "A coluna deste cartão segue a situação da solicitação. Pôr na coluna concluída conclui a solicitação e avisa o cliente."
-                : "A solicitação está encerrada, e o cartão fica na coluna concluída. Para reabrir o cartão, reabra a solicitação."}
-            </p>
-          )}
+          <PageHeader
+            title={<span id="titulo-da-tarefa">{title}</span>}
+            meta={
+              <>
+                {!canAct && capa && <EtiquetaDaCor cor={capa}>Capa: {capa.nome}</EtiquetaDaCor>}
+                {entity && item.title && <span className="text-fs-3 text-fg-muted">{entity.name}</span>}
+                {entity && (
+                  <Button
+                    href={enderecoDe(item.entityType === "COMPANY" ? "empresa" : "pessoa", entity)}
+                    variant="secondary"
+                    size="xs"
+                  >
+                    Ver ficha completa <ArrowRight size={11} />
+                  </Button>
+                )}
+                {/* O cartão nasceu de uma solicitação do cliente (09/11/2026): o
+                    caminho até ela, com a situação, ao lado da ficha da empresa. */}
+                {solicitacao &&
+                  (abreASolicitacao ? (
+                    <Button href={endereco("solicitacao", solicitacao.number)} variant="secondary" size="xs">
+                      <Inbox size={11} aria-hidden /> Solicitação nº {solicitacao.number}
+                    </Button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-fs-2 text-fg-muted">
+                      <Inbox size={11} aria-hidden /> Solicitação nº {solicitacao.number}
+                    </span>
+                  ))}
+                {solicitacao && <SeloDaSolicitacao status={solicitacao.status} lado="EQUIPE" />}
+                {/* O cartão que o processo abriu (27/11/2026, funcionalidade-844):
+                    o selo de origem e o caminho até o processo. */}
+                {processo && <SeloAutomatico processo={processo.number} />}
+                {processo && hrefDoProcesso && (
+                  <Button href={hrefDoProcesso} variant="secondary" size="xs">
+                    <Briefcase size={11} aria-hidden /> Abrir processo
+                  </Button>
+                )}
+                {/* As explicações do processo e da solicitação numa linha própria. */}
+                {processo && (
+                  <p className="basis-full text-fs-2 text-fg-muted">
+                    A coluna, o responsável, a prioridade e o prazo vêm do Processo nº {processo.number}: para mudar, registre no processo.
+                    Comentário, etiqueta, anexo, checklist e capa ficam livres aqui.
+                  </p>
+                )}
+                {solicitacao && (
+                  <p className="basis-full text-fs-2 text-fg-muted">
+                    {emAberto(solicitacao.status)
+                      ? "A coluna deste cartão segue a situação da solicitação. Pôr na coluna concluída conclui a solicitação e avisa o cliente."
+                      : "A solicitação está encerrada, e o cartão fica na coluna concluída. Para reabrir o cartão, reabra a solicitação."}
+                  </p>
+                )}
+              </>
+            }
+          />
         </div>
 
         {/* A seção Campos como cabeçalho da tarefa (04/12/2026, MEL-1049,
