@@ -32,7 +32,7 @@ import { separarFixasDoMes } from "@/lib/dp2/rubricasFixas";
 import { conferirGuias, NOME_DA_SITUACAO_DA_GUIA } from "@/lib/dp2/guiasDaFolha";
 import { conferirTotalizadores, type Diferenca } from "@/lib/dp2/esocial/totalizadores";
 import { documentoFormatado } from "@/lib/dp2/outrasBasesInss";
-import { CATEGORIAS, ehDomestico, regimeDaCategoria } from "@/lib/dp2/categorias";
+import { CATEGORIAS, ehDomestico, motivoForaDoDecimoAnual, regimeDaCategoria } from "@/lib/dp2/categorias";
 import { daeDoDomestico } from "@/lib/dp2/domestico";
 import { camposAjustaveis, nomeDoCampo, type AjusteAplicado } from "@/lib/dp2/ajustesDoCalculo";
 import { totaisPorRubrica } from "@/lib/dp2/lancamentoPorRubrica";
@@ -387,6 +387,12 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
     </Aviso>
   );
   const comContrato = pessoas.filter((p) => p.dp2Vinculo);
+  // 13º (bug-1057): a lista segue a mesma regra do cálculo; quem fica fora aparece à parte, com o motivo.
+  const noDecimo = comContrato.filter((p) => !motivoForaDoDecimoAnual(p.dp2Vinculo!.categoria));
+  const foraDoDecimo = comContrato.flatMap((p) => {
+    const motivo = motivoForaDoDecimoAnual(p.dp2Vinculo!.categoria);
+    return motivo ? [{ id: p.id, name: p.name, motivo }] : [];
+  });
 
   return (
     <PageContainer>
@@ -500,11 +506,26 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
           <>
             {avisoSemContrato}
             <Secao titulo="Quem entra no 13º">
-              {comContrato.length === 0 ? (
+              {foraDoDecimo.length > 0 && (
+                <Aviso tom="info" className="mb-4">
+                  {foraDoDecimo.length === 1 ? "1 contrato fica fora do 13º desta folha:" : `${foraDoDecimo.length} contratos ficam fora do 13º desta folha:`}{" "}
+                  {foraDoDecimo.map((p, i) => (
+                    <span key={p.id}>
+                      {i > 0 && "; "}
+                      <Link className="text-brand hover:underline" href={`/dp2/colaboradores?pessoa=${p.id}`}>
+                        {p.name}
+                      </Link>{" "}
+                      ({p.motivo})
+                    </span>
+                  ))}
+                  .
+                </Aviso>
+              )}
+              {noDecimo.length === 0 ? (
                 <p className="text-fs-3 text-fg-muted">
-                  Ninguém com contrato no DP 2.{" "}
+                  {comContrato.length === 0 ? "Ninguém com contrato no DP 2." : "Nenhum contrato desta empresa tem 13º nesta folha."}{" "}
                   <Link href="/dp2/colaboradores" className="text-brand hover:underline">
-                    Criar contratos
+                    {comContrato.length === 0 ? "Criar contratos" : "Ver contratos"}
                   </Link>
                 </p>
               ) : (
@@ -520,7 +541,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                       </tr>
                     </thead>
                     <tbody>
-                      {comContrato.map((p) => (
+                      {noDecimo.map((p) => (
                         <tr key={p.id} className={TR}>
                           <td className={`${TD} align-middle`}>{p.name}</td>
                           <td className={`${TD_NUM} align-middle pr-10`}>
