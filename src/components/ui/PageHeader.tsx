@@ -93,7 +93,11 @@ export function PageHeader({ title, subtitle, action, meta, sobretitulo, voltar,
           textos
         )}
       </div>
-      {action && <div className="flex-shrink-0 max-w-full">{action}</div>}
+      {/* `[&>div]:flex-wrap` (04/12/2026, BUG-1075): o grupo de botões que a
+          tela passa quebra linha mesmo que ela esqueça o `flex-wrap` — com 3+
+          botões em 375 px, a ação principal saía da tela (Processos, Licenças,
+          Valora). */}
+      {action && <div className="flex-shrink-0 max-w-full [&>div]:flex-wrap">{action}</div>}
     </div>
   );
 }

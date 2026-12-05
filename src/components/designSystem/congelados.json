@@ -493,7 +493,7 @@
     "components/ui/SeletorDeCor.tsx": 2,
     "components/ui/SeletorDeCorLivre.tsx": 2,
     "components/ui/SeletorDeSetores.tsx": 2,
-    "components/ui/Stepper.tsx": 6,
+    "components/ui/Stepper.tsx": 4,
     "components/ui/Switch.tsx": 3,
     "components/ui/Textarea.tsx": 3,
     "components/ui/Toast.tsx": 1,

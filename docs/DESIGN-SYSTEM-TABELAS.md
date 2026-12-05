@@ -44,6 +44,12 @@ Tudo no centro, texto longo numa linha**.
 `CascoDaTabela` quando a lista tem barra. A guarda `tabela-fora-do-casco`
 congela o que ainda não está.
 
+**A tabela rola dentro do casco (04/12/2026, BUG-1075).** O contêiner que rola
+(`.c41-tabela`, `TabelaNoDesktop`) é `relative`: é o bloco de contenção do
+`sr-only` do `CabecalhoDeAcoes` e do "Abrir", que é `absolute`. Sem isso ele
+esticava o `<main>` e a tela inteira rolava de lado no tablet. Ver
+[responsivo](./DESIGN-SYSTEM-RESPONSIVO.md).
+
 ### Exceções (ficam fora do casco, de propósito)
 
 - **Planilha:** a DRE e seus relatórios (`TabelaDaDre`, `RelatorioAnual`,

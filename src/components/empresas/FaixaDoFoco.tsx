@@ -629,7 +629,14 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
       >
         <Crosshair size={14} aria-hidden className="flex-shrink-0 text-brand mr-1" />
         <div role="tablist" aria-label="Empresas" className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
-          {abas.length === 0 && !buscando && <span className="whitespace-nowrap px-1 text-ui font-semibold text-fg">Nenhuma empresa escolhida</span>}
+          {/* Encolhe com reticências, e no celular sem o "escolhida" (04/12/2026,
+              BUG-1075): em 375 px o texto cortava em "Nenhuma empresa escolhi",
+              sem reticências, rente ao "Escolher empresa". */}
+          {abas.length === 0 && !buscando && (
+            <span className="min-w-0 truncate px-1 text-ui font-semibold text-fg">
+              Nenhuma empresa<span className="max-sm:hidden"> escolhida</span>
+            </span>
+          )}
           {abas.map((aba) => {
             const carregando = aba.id === abrindo;
             const ativa = carregando || (!abrindo && aba.id === foco?.companyId);

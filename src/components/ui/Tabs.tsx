@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Contador } from "@/components/ui/Contador";
 import { classeDaAba, classeDaFileira, ConteudoDaAba, MarcaDaAbaAtiva } from "@/components/ui/desenhoDaAba";
+import { FileiraDeAbas } from "@/components/ui/FileiraDeAbas";
 
 export type TabItem = {
   key: string;
@@ -41,7 +42,7 @@ type Props = {
 // leitor de tela as setas que não funcionavam.
 export function Tabs({ tabs, active, onChange, className = "", "aria-label": rotuloDaFileira }: Props) {
   // As setas e Home/End pulam a aba desabilitada (melhoria-994).
-  function noTeclado(e: React.KeyboardEvent<HTMLDivElement>) {
+  function noTeclado(e: React.KeyboardEvent<HTMLElement>) {
     const atual = tabs.findIndex((t) => t.key === active);
     const n = tabs.length;
     const andar = (de: number, passo: number) => {
@@ -63,7 +64,7 @@ export function Tabs({ tabs, active, onChange, className = "", "aria-label": rot
   }
 
   return (
-    <div role="tablist" aria-label={rotuloDaFileira} onKeyDown={noTeclado} className={`${classeDaFileira} ${className}`.trim()}>
+    <FileiraDeAbas como="div" ativa={active} role="tablist" aria-label={rotuloDaFileira} onKeyDown={noTeclado} className={`${classeDaFileira} ${className}`.trim()}>
       {tabs.map((t) => {
         const isActive = t.key === active;
         return (
@@ -90,6 +91,6 @@ export function Tabs({ tabs, active, onChange, className = "", "aria-label": rot
           </button>
         );
       })}
-    </div>
+    </FileiraDeAbas>
   );
 }
