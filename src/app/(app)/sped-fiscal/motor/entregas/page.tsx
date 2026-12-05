@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
+import type { AuthContext } from "@/lib/auth/context";
 import { FiscalPagina } from "@/components/fiscal/previa/FiscalPagina";
 import { modoDoFiscal } from "@/lib/fiscal/motor/servidor";
 import { doMotor, prepararTelaDoMotor, type TelaDoMotor } from "@/lib/fiscal/motor/tela";
@@ -10,6 +11,11 @@ import { CascoDoMotor } from "@/components/fiscal/motor/CascoDoMotor";
 import { CAMINHO_DA_ENTREGA, OQueFoiEntregueMotor, SpedGeradosMotor } from "@/components/fiscal/motor/EntregaMotor";
 import { ValidacaoMotor } from "@/components/fiscal/motor/ValidacaoMotor";
 import { CarregandoLeitura } from "@/components/fiscal/motor/LeituraDoMotor";
+import { Aviso } from "@/components/ui/Aviso";
+import { Button } from "@/components/ui/Button";
+import { hrefDoMotor } from "@/lib/fiscal/motor/url";
+import { CAMINHO_DAS_QUESTOES, MODULO_DAS_QUESTOES } from "@/lib/fiscal/sped/questoes";
+import { contarQuestoesQueBloqueiam } from "@/lib/fiscal/sped/questoesServidor";
 
 const CARREGANDO = { arquivos: "os SPED gerados", validacao: "a validação", entregas: "o que foi entregue" } as const;
 
@@ -30,12 +36,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     const tela = await prepararTelaDoMotor(params);
     if (tela) {
       const aba = abaDaEntrega(typeof params.aba === "string" ? params.aba : undefined);
-      const [regerar, entregas, escrita, nunca] = await Promise.all([podeNoModulo(ctx, "fiscal_operacao", "agir"), podeNoModulo(ctx, "fiscal_entregas", "agir"), escritaNaTela(ctx, tela.motor, "fiscal_entregas"), naoPreValidados(tela)]);
+      const [regerar, entregas, escrita, nunca, bloqueiam] = await Promise.all([podeNoModulo(ctx, "fiscal_operacao", "agir"), podeNoModulo(ctx, "fiscal_entregas", "agir"), escritaNaTela(ctx, tela.motor, "fiscal_entregas"), naoPreValidados(tela), questoesQueBloqueiam(ctx, tela)]);
       return <CascoDoMotor tela={tela} caminho={CAMINHO_DA_ENTREGA} abas={[
         { chave: "arquivos", rotulo: "SPED gerados" },
         { chave: "validacao", rotulo: "Validação", ...(nunca ? { contagem: nunca } : {}) },
         { chave: "entregas", rotulo: "O que foi entregue" },
       ]} aba={aba} titulo="SPED gerados">
+        {bloqueiam && aba !== "entregas" && <Aviso tom="atencao" className="mb-5"><span className="flex flex-wrap items-center justify-between gap-3">
+          <span>{bloqueiam.n === 1 ? "1 questão aberta bloqueia" : `${bloqueiam.n} questões abertas bloqueiam`} a entrega desta competência.</span>
+          {bloqueiam.href && <Button size="sm" variant="secondary" href={bloqueiam.href}>Ver as questões</Button>}
+        </span></Aviso>}
         <Suspense key={JSON.stringify(params)} fallback={<CarregandoLeitura oQue={CARREGANDO[aba]} />}>
           {aba === "entregas" ? <OQueFoiEntregueMotor tela={tela} params={params} escrita={escrita} />
             : aba === "validacao" ? <ValidacaoMotor tela={tela} params={params} validar={escrita} />
@@ -46,6 +56,28 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   }
   if (params.aba === "dominio") redirect("/sped-fiscal/motor/entregas?aba=entregas");
   return <Suspense fallback={<p className="text-ui text-fg-secondary">Carregando prévia fiscal…</p>}><FiscalPagina pagina="entregas" /></Suspense>;
+}
+
+/**
+ * As questões fiscais abertas que bloqueiam a entrega no recorte do alto (05/12/2026,
+ * MIG-1056): o aviso das abas SPED gerados e Validação. O link só vai para quem
+ * abre a tela das questões. Sem nenhuma (ou sem a tabela), nulo.
+ */
+async function questoesQueBloqueiam(ctx: AuthContext, tela: TelaDoMotor): Promise<{ n: number; href: string | null } | null> {
+  const { contexto } = tela;
+  if (!contexto) return null;
+  try {
+    const [n, ve] = await Promise.all([
+      contarQuestoesQueBloqueiam(ctx.tenantId, { raiz: contexto.raiz, companyId: tela.estabelecimento?.companyId ?? null, competencia: contexto.competencia }),
+      podeNoModulo(ctx, MODULO_DAS_QUESTOES, "ver"),
+    ]);
+    if (!n) return null;
+    return { n, href: ve ? hrefDoMotor(CAMINHO_DAS_QUESTOES, contexto, { situacao: "bloqueiam" }) : null };
+  } catch (err) {
+    // O aviso é de apoio: se a contagem falhar, a Entrega abre sem ele.
+    console.error("[fiscal/questoes] contagem da Entrega", err);
+    return null;
+  }
 }
 
 /**

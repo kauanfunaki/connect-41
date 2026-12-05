@@ -17,7 +17,7 @@ describe("menu do Fiscal no jeito do SPED Generator", () => {
       ["SPED", ["Classificação", "Apuração", "Livros fiscais", "De-Para CFOP", "Regras", "DCIP e DIME"]],
       ["Contribuições", ["Parâmetros e ajustes", "Fechamento", "Demonstrativo", "SPED Contribuições"]],
       ["Entrega", ["SPED gerados", "O que foi entregue"]],
-      ["Operação", ["Executar", "Execuções", "Erros", "Empresas"]],
+      ["Operação", ["Executar", "Execuções", "Erros", "Empresas", "Questões fiscais"]],
     ]);
     expect(menu.absorvidos).toEqual(["fiscal_documentos"]);
   });
@@ -60,8 +60,15 @@ describe("menu do Fiscal no jeito do SPED Generator", () => {
       ["Execuções", "/sped-fiscal/executar?aba=execucoes"],
       ["Erros", "/sped-fiscal/executar?aba=erros"],
       ["Empresas", "/empresas"],
+      ["Questões fiscais", "/sped-fiscal/questoes"],
     ]);
     expect(menuDoFiscal([{ code: "fiscal_painel" }]).grupos.find((g) => g.label === "Operação")?.telas.map((t) => t.label)).toEqual(["Empresas"]);
+  });
+  // Questões fiscais ganhou tela própria (05/12/2026), depois de Empresas, como na barra do SPED Generator.
+  it("Questões fiscais acende na tela dela, com o recorte e o filtro da faixa", () => {
+    const menu = menuDoFiscal(todos);
+    const telas = [menu.progresso!, ...menu.grupos.flatMap((g) => g.telas)];
+    expect(telaAtivaDoFiscal(telas, "/sped-fiscal/questoes", new URLSearchParams("raiz=12345678&situacao=bloqueiam"))).toBe("/sped-fiscal/questoes");
   });
   it.each([
     ["/sped-fiscal/executar", "", "/sped-fiscal/executar"],

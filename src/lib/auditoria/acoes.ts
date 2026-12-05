@@ -192,6 +192,12 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "fiscal.sped.decisao.gravada": e("gravou no motor SPED a decisão"),
   "fiscal.sped.decisao.apagada": x("apagou no motor SPED a decisão"),
   "fiscal.sped.decisao.criada": c("lançou no motor SPED a decisão"),
+  // As Questões fiscais e a procedência das regras, gravadas no Connect (05/12/2026, MIG-1056).
+  "fiscal.sped.questao.criada": c("registrou a questão fiscal"),
+  "fiscal.sped.questao.respondida": e("respondeu a questão fiscal"),
+  "fiscal.sped.questao.reaberta": e("reabriu a questão fiscal"),
+  "fiscal.sped.procedencia.anotada": e("anotou a procedência da regra fiscal"),
+  "fiscal.sped.procedencia.removida": x("tirou a procedência da regra fiscal"),
   // As escritas das telas fiscais (23/10/2026, API-CONNECT §13).
   "fiscal.sped.cobertura.apurada": c("pediu ao motor SPED a apuração da cobertura, na execução"),
   "fiscal.sped.quarentena.resolvida": e("resolveu no motor SPED o rejeitado da quarentena"),
@@ -1066,6 +1072,8 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   FiscalDocument: "documento fiscal",
   SpedArquivo: "arquivo SPED",
   SpedDecisao: "decisão fiscal do SPED",
+  SpedFiscalQuestion: "questão fiscal",
+  SpedFiscalRuleSource: "procedência de regra fiscal",
   SpedEstabelecimento: "estabelecimento do SPED",
   SpedExecucao: "execução do SPED",
   ContabilRegra: "regra do de-para contábil",

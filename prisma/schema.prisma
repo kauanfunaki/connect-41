@@ -4206,6 +4206,50 @@ model SpedFiscalImport {
   @@map("sped_fiscal_imports")
 }
 
+/// As questões fiscais (05/12/2026, MIG-1056): as perguntas ao fiscal, cada
+/// uma com a situação (aberta ou respondida), a resposta, quem perguntou e quem
+/// respondeu. Era a aba Questões fiscais do SPED Generator, por raiz de CNPJ;
+/// aqui ganham o estabelecimento (`companyId`, nulo = a raiz toda) e a
+/// competência (nula = qualquer uma). Quem pergunta e responde é o usuário logado.
+model SpedFiscalQuestion {
+  id String @id @default(uuid()) @db.VarChar(36)
+  tenantId String @db.VarChar(191)
+  raiz String @db.VarChar(8)
+  companyId String? @db.VarChar(191)
+  competence String? @db.VarChar(7)
+  question String @db.VarChar(500)
+  context String? @db.Text
+  /// Nulo: não se sabe (diferente de zero).
+  amount Decimal? @db.Decimal(15, 2)
+  blocksDelivery Boolean @default(false)
+  /// aberta | respondida. Reabrir guarda a resposta anterior.
+  status String @default("aberta") @db.VarChar(12)
+  answer String? @db.Text
+  askedById String @db.VarChar(191)
+  answeredById String? @db.VarChar(191)
+  answeredAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([tenantId, raiz, status])
+  @@map("sped_fiscal_questions")
+}
+
+/// A procedência anotada de uma regra fiscal (05/12/2026, MIG-1056): o
+/// porquê da regra (artigo, parecer, decisão do fiscal). O que a regra faz
+/// continua vindo do de-para e do desempate; aqui só a anotação. A chave é o
+/// `id` estável da regra em `src/lib/fiscal/sped/regras.ts` (`cfop:5102`,
+/// `padrao:5102`, `ncm:2710:12`). No SPED Generator era a `fontes_regras`.
+model SpedFiscalRuleSource {
+  tenantId String @db.VarChar(191)
+  ruleKey String @db.VarChar(160)
+  source String @db.Text
+  note String? @db.VarChar(500)
+  updatedById String @db.VarChar(191)
+  updatedAt DateTime @updatedAt
+  @@id([tenantId, ruleKey])
+  @@map("sped_fiscal_rule_sources")
+}
+
 model FiscalDocument {
   id        String @id @default(uuid())
   tenantId  String

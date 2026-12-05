@@ -203,7 +203,8 @@ const EMPRESA_SOLTAS: ColunaSolta[] = [
   // A exclusão de um cadastro não autoriza apagar a escrituração nem as
   // revisões fiscais. A retenção desse histórico exige uma operação própria.
   // SpedFiscalGeneration (06/11/2026): o arquivo que o agente do motor gerou, guardado com a revisão.
-  ...["SpedFiscalProfile", "SpedFiscalBook", "SpedFiscalSupport", "SpedFiscalPeriod", "SpedFiscalCalculation", "SpedFiscalRevision", "SpedFiscalImport", "SpedFiscalGeneration"].map((modelo): ColunaSolta => ({ modelo, coluna: "companyId", tratamento: "manter", motivo: "histórico fiscal e revisões preservados; retenção não é exclusão do cadastro" })),
+  // SpedFiscalQuestion (05/12/2026): a questão fiscal e a resposta do fiscal ficam com a raiz.
+  ...["SpedFiscalProfile", "SpedFiscalBook", "SpedFiscalSupport", "SpedFiscalPeriod", "SpedFiscalCalculation", "SpedFiscalRevision", "SpedFiscalImport", "SpedFiscalGeneration", "SpedFiscalQuestion"].map((modelo): ColunaSolta => ({ modelo, coluna: "companyId", tratamento: "manter", motivo: "histórico fiscal e revisões preservados; retenção não é exclusão do cadastro" })),
   { modelo: "Document", coluna: "entityId", tratamento: "apagar" },
   { modelo: "CustomValue", coluna: "entityId", tratamento: "apagar" },
   { modelo: "Handoff", coluna: "entityId", tratamento: "apagar" },
@@ -557,6 +558,10 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   // XML recusado pelo leitor (06/11/2026): só a contagem dos recusados.
   { modelo: "FiscalXmlRefusal", coluna: "lastSeenById", tratamento: "manter", motivo: "quem enviou o XML recusado por último; a tela não mostra o id" },
   { modelo: "UserTaskView", coluna: "updatedById", tratamento: "manter", motivo: "quem gravou o Meu dia da pessoa por último; a tela não expõe o id" },
+  // As Questões fiscais e a procedência das regras (05/12/2026, MIG-1056).
+  { modelo: "SpedFiscalQuestion", coluna: "askedById", tratamento: "manter", motivo: "quem perguntou ao fiscal é histórico da questão; a tela mostra 'Usuário removido' quando a pessoa sai, e a auditoria guarda o nome" },
+  { modelo: "SpedFiscalQuestion", coluna: "answeredById", tratamento: "manter", motivo: "quem registrou a resposta é histórico da questão; a tela mostra 'Usuário removido' quando a pessoa sai" },
+  { modelo: "SpedFiscalRuleSource", coluna: "updatedById", tratamento: "manter", motivo: "quem anotou a procedência por último; a tela mostra 'Usuário removido' quando a pessoa sai, e a auditoria guarda o nome" },
   // O Financeiro da 41 (05/11/2026): o nome fica gravado junto do id.
   { modelo: "InventoryItem", coluna: "holderUserId", tratamento: "manter", motivo: "com quem está o item; o nome fica gravado em holderName e a tela mostra o nome" },
   { modelo: "InventoryItem", coluna: "createdById", tratamento: "manter", motivo: "autor do cadastro do item do estoque; a tela não expõe o id" },

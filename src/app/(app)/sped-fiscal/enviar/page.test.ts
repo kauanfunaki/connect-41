@@ -21,6 +21,7 @@ vi.mock("@/components/fiscal/motor/DocumentosMotor", () => ({ AcervoMotor: () =>
 vi.mock("@/components/fiscal/motor/EntregaMotor", () => ({ CAMINHO_DA_ENTREGA: "/sped-fiscal/motor/entregas", OQueFoiEntregueMotor: () => null, SpedGeradosMotor: () => null }));
 vi.mock("@/components/fiscal/motor/ValidacaoMotor", () => ({ ValidacaoMotor: () => null }));
 vi.mock("@/components/fiscal/previa/FiscalPagina", () => ({ FiscalPagina: () => null }));
+vi.mock("@/lib/fiscal/sped/questoesServidor", () => ({ contarQuestoesQueBloqueiam: async () => 0 }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
 const { default: Enviar } = await import("./page");

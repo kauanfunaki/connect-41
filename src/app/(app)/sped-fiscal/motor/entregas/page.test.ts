@@ -11,6 +11,8 @@ vi.mock("@/lib/fiscal/motor/permissoes", () => ({ escritaNaTela: async () => ({ 
 vi.mock("@/components/fiscal/motor/CascoDoMotor", () => ({ CascoDoMotor: () => null, SemFonteNoMotor: () => null }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/components/fiscal/previa/FiscalPagina", () => ({ FiscalPagina: () => null }));
+const questoes = vi.hoisted(() => ({ bloqueiam: vi.fn(async () => 0) }));
+vi.mock("@/lib/fiscal/sped/questoesServidor", () => ({ contarQuestoesQueBloqueiam: questoes.bloqueiam }));
 import Entregas from "./page";
 
 describe("compatibilidade da antiga aba Domínio", () => {
@@ -46,5 +48,15 @@ describe("abas de Entrega com o motor (fase 4)", () => {
     const casco = await Entregas({ searchParams: Promise.resolve({ aba: "validacao" }) }) as ReactElement<PropsDoCasco>;
     expect(casco.props.abas[1]).toEqual({ chave: "validacao", rotulo: "Validação" });
     expect(casco.props.aba).toBe("validacao");
+  });
+  // As questões fiscais abertas que bloqueiam a entrega (05/12/2026, MIG-1056).
+  it("avisa as questões que bloqueiam a entrega da competência, com o link para elas", async () => {
+    mocks.tela.mockResolvedValue(tela(async () => ({ itens: [], proximo_cursor: null })));
+    questoes.bloqueiam.mockResolvedValueOnce(2);
+    const casco = await Entregas({ searchParams: Promise.resolve({}) }) as ReactElement<{ children: ReactElement[] }>;
+    expect(questoes.bloqueiam).toHaveBeenCalledWith("t1", { raiz: "11222333", companyId: null, competencia: "2026-11" });
+    const texto = JSON.stringify(casco.props.children[0].props);
+    expect(texto).toContain("2 questões abertas bloqueiam");
+    expect(texto).toContain("/sped-fiscal/questoes?raiz=11222333&competencia=2026-11&situacao=bloqueiam");
   });
 });
