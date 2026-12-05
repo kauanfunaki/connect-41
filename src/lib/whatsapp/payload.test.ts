@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createHmac } from "crypto";
-import { lerMensagens, apenasStatus } from "./payload";
+import { lerMensagens, apenasStatus, soDoNumero } from "./payload";
 import { verificarAssinaturaDaMeta, responderDesafio } from "./assinatura";
 
 function envelope(messages: unknown[], contacts: unknown[] = [], extra: Record<string, unknown> = {}) {
@@ -191,5 +191,32 @@ describe("responderDesafio", () => {
     expect(() =>
       responderDesafio({ mode: "subscribe", token: "a", challenge: "1", verifyToken: "abcdef" })
     ).not.toThrow();
+  });
+});
+
+// BUG-1104 (05/12/2026): dois escritórios no mesmo app da Meta dividem o
+// segredo e o callback; a mensagem para o número do outro não pode entrar.
+describe("soDoNumero", () => {
+  const mudanca = (numero: string | null, id: string) => ({
+    value: {
+      ...(numero ? { metadata: { phone_number_id: numero } } : {}),
+      messages: [{ id, from: "5541999990000", type: "text", text: { body: "oi" }, timestamp: "1764900000" }],
+    },
+  });
+  const envelope = { object: "whatsapp_business_account", entry: [{ id: "waba", changes: [mudanca("111", "wamid.meu"), mudanca("222", "wamid.do-outro")] }] };
+
+  it("fica só a mudança do número da conexão", () => {
+    const ids = lerMensagens(soDoNumero(envelope, "111")).mensagens.map((m) => m.waMessageId);
+    expect(ids).toEqual(["wamid.meu"]);
+  });
+
+  it("número de outro escritório: nada entra", () => {
+    expect(lerMensagens(soDoNumero(envelope, "333")).mensagens).toEqual([]);
+  });
+
+  it("sem número configurado, ou sem metadata no evento, não corta", () => {
+    expect(lerMensagens(soDoNumero(envelope, "")).mensagens).toHaveLength(2);
+    const semMetadata = { entry: [{ changes: [mudanca(null, "wamid.sem")] }] };
+    expect(lerMensagens(soDoNumero(semMetadata, "111")).mensagens.map((m) => m.waMessageId)).toEqual(["wamid.sem"]);
   });
 });

@@ -145,3 +145,27 @@ export function apenasStatus(payload: unknown): boolean {
   }
   return false;
 }
+
+/**
+ * Só as mudanças do número desta conexão (05/12/2026, BUG-1104). O escritório
+ * vem do `integrationId` da URL e a assinatura confere o App Secret, mas dois
+ * escritórios no mesmo app da Meta dividem o segredo e o callback: sem esta
+ * conferência, a mensagem para o número do outro escritório entraria aqui.
+ * Mudança com `phone_number_id` diferente do da conexão sai do envelope antes
+ * de ler mensagens, mídias e cobranças. Sem número configurado (ou sem
+ * `metadata` no evento), nada é cortado: não há com o que comparar.
+ */
+export function soDoNumero(payload: unknown, phoneNumberId: string | null | undefined): unknown {
+  const raiz = obj(payload);
+  if (!raiz || !phoneNumberId) return payload;
+  const entry = arr(raiz.entry).map((entrada) => {
+    const e = obj(entrada);
+    if (!e) return entrada;
+    const changes = arr(e.changes).filter((mudanca) => {
+      const numero = str(obj(obj(obj(mudanca)?.value)?.metadata)?.phone_number_id);
+      return numero === null || numero === phoneNumberId;
+    });
+    return { ...e, changes };
+  });
+  return { ...raiz, entry };
+}
