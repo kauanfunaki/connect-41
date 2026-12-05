@@ -13,6 +13,7 @@
 
 import { z } from "zod";
 import { decimal, previaFinanceiraSchema, prestadoresSchema, rejeitadoSchema, documentoDaConferenciaSchema } from "./telasDoMotor";
+import { CAMINHO_DA_PREVIA, MODULO_DA_PREVIA } from "@/lib/financeiro/previaDeFechamento";
 
 const texto = z.string().nullish().transform((v) => v ?? "");
 const textoOuNulo = z.string().nullish().transform((v) => v ?? null);
@@ -51,8 +52,9 @@ export type RegraDoEnvio = {
 
 export const ENVIOS: Readonly<Record<DestinoDeEnvio, RegraDoEnvio>> = {
   documentos: { caminho: "/documentos", parte: "arquivos", varios: true, teto: 25 * MiB, extensoes: [], modulo: "fiscal_acervo", tela: "/sped-fiscal/motor/documentos", rotulo: "documentos" },
-  omie: { caminho: "/conferencia/documentos", parte: "arquivo", varios: false, teto: 20 * MiB, extensoes: [], modulo: "fiscal_conferencia", tela: "/sped-fiscal/motor/conferencia", rotulo: "relatório do Omie" },
-  confronto: { caminho: "/conferencia/confronto", parte: "arquivo", varios: false, teto: 20 * MiB, extensoes: ["xlsx"], modulo: "fiscal_conferencia", tela: "/sped-fiscal/motor/conferencia", rotulo: "planilha do BPO" },
+  // A Conferência virou a Prévia de fechamento do BPO (05/12/2026, MIG-1084).
+  omie: { caminho: "/conferencia/documentos", parte: "arquivo", varios: false, teto: 20 * MiB, extensoes: [], modulo: MODULO_DA_PREVIA, tela: CAMINHO_DA_PREVIA, rotulo: "relatório do Omie" },
+  confronto: { caminho: "/conferencia/confronto", parte: "arquivo", varios: false, teto: 20 * MiB, extensoes: ["xlsx"], modulo: MODULO_DA_PREVIA, tela: CAMINHO_DA_PREVIA, rotulo: "planilha do BPO" },
   // §14.3 — as duas importações de apoio, na tela onde os pagamentos de apoio
   // são conferidos (PIS e COFINS › Fechamento, §14.6).
   pagamentos_apoio: { caminho: "/pagamentos-apoio/importar", parte: "arquivos", varios: true, teto: 25 * MiB, extensoes: ["pdf"], modulo: "fiscal_contribuicoes", tela: "/sped-fiscal/motor/contribuicoes", rotulo: "pagamentos de apoio" },

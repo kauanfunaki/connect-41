@@ -6,6 +6,8 @@ As quatro áreas são independentes: Classificação, Apuração, Fechamento e G
 
 O menu do setor Fiscal segue a barra do SPED Generator, para quem vem de lá não estranhar: **Progresso** solto e os grupos **Dados**, **SPED**, **Contribuições**, **Entrega** e **Operação**, com os nomes e a ordem do SPED Generator. O grupo que no SPED Generator se chama "Fiscal" aqui é **SPED**, porque o setor já é o Fiscal. Contábil e Financeiro, que estão na barra do SPED Generator, são do Contábil e do BPO.
 
+O "Financeiro" do SPED Generator é a **Prévia de fechamento** do BPO desde 05/12/2026 (MIG-1084): item solto no alto do menu do BPO, em `/previa-de-fechamento`, com o módulo `bpo_previa_fechamento`. Era a "Conferência fiscal" do Fiscal (`/sped-fiscal/motor/conferencia`, que agora leva para lá); o `fiscal_conferencia` ficou no catálogo só pelas linhas do banco, fora do menu e de Setores e módulos.
+
 Entram só as telas que o Connect já tem (abordagem A da página de opções: telas novas em fases, sem link para o SPED Generator). A regra está em `menuDoFiscal` (`src/lib/fiscal/menu-sped.ts`), e cada tela só aparece com o módulo dela ligado:
 
 | Grupo | Tela (nome do SPED Generator) | Abre no Connect |

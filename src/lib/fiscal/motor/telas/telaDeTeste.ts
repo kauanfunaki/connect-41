@@ -30,7 +30,7 @@ export function telaDeTeste(rotas: Record<string, Resposta>, opcoes: { modulos?:
     contexto: { raiz: "17122471", estabelecimentoId: estabelecimento?.id ?? null, competencia: opcoes.competencia ?? "2026-09" },
     mapa: { visiveis: [ESTAB_SP, ESTAB_SC], semCadastro: [], semMotor: [] },
     estabelecimento,
-    modulos: opcoes.modulos ?? ["fiscal_acervo", "fiscal_icms_ipi", "fiscal_contribuicoes", "fiscal_conferencia"],
+    modulos: opcoes.modulos ?? ["fiscal_acervo", "fiscal_icms_ipi", "fiscal_contribuicoes", "bpo_previa_fechamento"],
   };
   return { tela, chamadas, fetch };
 }

@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 
-// As páginas no modo motor: o gate do módulo ("ver") vem antes de tudo, cada
-// aba escolhe o seu conteúdo, e a Conferência abre na competência do motor.
+// As páginas no modo motor: o gate do módulo ("ver") vem antes de tudo e cada
+// aba escolhe o seu conteúdo. A Conferência virou a Prévia de fechamento do BPO
+// (05/12/2026, MIG-1084): o teste dela mora com a página nova.
 const mocks = vi.hoisted(() => ({ abrir: vi.fn(), modo: vi.fn(), tela: vi.fn(), competencias: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/modulo", () => ({ abrirTelaDoModulo: mocks.abrir, podeNoModulo: async () => true }));
@@ -14,11 +15,9 @@ vi.mock("@/components/fiscal/motor/CascoDoMotor", () => ({ CascoDoMotor: () => n
 vi.mock("@/components/fiscal/motor/DecisoesMotor", () => ({ DecisoesMotor: () => null }));
 vi.mock("@/components/fiscal/previa/FiscalPagina", () => ({ FiscalPagina: () => null }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
-const { default: Conferencia } = await import("./motor/conferencia/page");
 const { default: Documentos } = await import("./motor/documentos/page");
 const { default: IcmsIpi } = await import("./motor/icms-ipi/page");
 const { default: Contribuicoes } = await import("./motor/contribuicoes/page");
-const { ConfrontoMotor, PreviaFinanceiraMotor } = await import("@/components/fiscal/motor/ConferenciaMotor");
 const { AcervoMotor } = await import("@/components/fiscal/motor/DocumentosMotor");
 const { ApuracaoIcmsMotor, DemonstrativoIcmsMotor } = await import("@/components/fiscal/motor/IcmsIpiMotor");
 const { redirect } = await import("next/navigation");
@@ -47,27 +46,6 @@ beforeEach(() => {
   mocks.modo.mockResolvedValue("motor");
   mocks.tela.mockResolvedValue(TELA);
   mocks.competencias.mockResolvedValue({ dados: ["2026-09", "2026-08"], erro: null });
-});
-
-describe("Conferência fiscal no modo motor", () => {
-  it("abre pelo módulo fiscal_conferencia e, sem competência na URL, na primeira do motor", async () => {
-    const el = (await Conferencia({ searchParams: Promise.resolve({}) })) as ReactElement<Props>;
-    expect(mocks.abrir).toHaveBeenCalledWith("fiscal_conferencia");
-    expect(el.props.tela.contexto?.competencia).toBe("2026-09");
-    expect(el.props.aba).toBe("previa");
-    expect(conteudo(el)).toContain(PreviaFinanceiraMotor);
-  });
-  it("com competência na URL, mantém a pedida; aba confronto", async () => {
-    const el = (await Conferencia({ searchParams: Promise.resolve({ competencia: "2026-10", aba: "confronto" }) })) as ReactElement<Props>;
-    expect(el.props.tela.contexto?.competencia).toBe("2026-10");
-    expect(conteudo(el)).toContain(ConfrontoMotor);
-  });
-  it("quem não abre o módulo não chega a ler o motor", async () => {
-    mocks.abrir.mockRejectedValue(new Error("NEXT_NOT_FOUND"));
-    await expect(Conferencia({ searchParams: Promise.resolve({}) })).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(mocks.tela).not.toHaveBeenCalled();
-    expect(mocks.competencias).not.toHaveBeenCalled();
-  });
 });
 
 describe("abas das outras telas no modo motor", () => {

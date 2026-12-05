@@ -31,9 +31,15 @@ describe("compatibilidade com links fiscais antigos", () => {
     await expect(Contribuicoes({ searchParams: Promise.resolve({ aba: "sped" }) })).rejects.toThrow("redirect:/sped-fiscal/motor/entregas?obrigacao=contribuicoes");
     expect(mocks.abrir).toHaveBeenCalledWith("fiscal_contribuicoes");
   });
-  it.each(["depara", "lancamentos"])("redireciona %s somente após conferir acesso", async aba => {
-    await expect(Conferencia({ searchParams: Promise.resolve({ aba }) })).rejects.toThrow("redirect:/sped-fiscal/motor/conferencia?aba=previa");
-    expect(mocks.abrir).toHaveBeenCalledWith("fiscal_conferencia");
+  // A Conferência fiscal virou a Prévia de fechamento do BPO (05/12/2026, MIG-1084).
+  it.each([
+    [{}, "/previa-de-fechamento"],
+    [{ aba: "depara" }, "/previa-de-fechamento"],
+    [{ aba: "confronto", competencia: "2026-10", raiz: "12345678" }, "/previa-de-fechamento?mes=2026-10&aba=omie"],
+    [{ aba: "previa", competencia: "2026-13" }, "/previa-de-fechamento"],
+  ])("a antiga Conferência fiscal %o leva à Prévia de fechamento, depois do gate dela", async (params, destino) => {
+    await expect(Conferencia({ searchParams: Promise.resolve(params) })).rejects.toThrow(`redirect:${destino}`);
+    expect(mocks.abrir).toHaveBeenCalledWith("bpo_previa_fechamento");
     expect(mocks.abrir.mock.invocationCallOrder[0]).toBeLessThan(mocks.redirect.mock.invocationCallOrder[0]);
   });
   it("redireciona cadastro antigo para parâmetros sem quebrar o endereço", async () => {

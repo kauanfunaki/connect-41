@@ -68,6 +68,7 @@ export type IconeDeModulo =
 
 export type GrupoDeModulo =
   | "Operação"
+  | "Fechamento"
   | "Seleção"
   | "Pessoas"
   | "Jornada"
@@ -99,6 +100,9 @@ export type GrupoDeModulo =
  */
 export const ORDEM_DOS_GRUPOS: readonly GrupoDeModulo[] = [
   "Operação",
+  // A Prévia de fechamento do BPO (05/12/2026, MIG-1084): um grupo só dela,
+  // que o BPO põe no alto do menu (`ORDEM_DO_MENU_DO_SETOR`).
+  "Fechamento",
   "Seleção",
   "Pessoas",
   "Jornada",
@@ -130,6 +134,7 @@ export const ORDEM_DOS_GRUPOS: readonly GrupoDeModulo[] = [
 /** O ícone de cada grupo — a sidebar mostra o grupo, e o grupo leva à tela filtrada. */
 export const ICONE_DO_GRUPO: Record<GrupoDeModulo, IconeDeModulo> = {
   Operação: "Workflow",
+  Fechamento: "Calculator",
   Seleção: "Briefcase",
   Pessoas: "IdCard",
   Jornada: "Clock",
@@ -167,10 +172,14 @@ export const ICONE_DO_GRUPO: Record<GrupoDeModulo, IconeDeModulo> = {
  *   Desenvolvimento ficou sem tela no menu do setor.
  * - Societário: Operação, Regularização, Exigências e prazos, Relatórios e Hub
  *   de robôs.
+ * - BPO (05/12/2026, MIG-1084, menu A): a Prévia de fechamento solta no alto,
+ *   antes dos grupos, como o "Financeiro" do SPED Generator; o resto na ordem
+ *   de sempre.
  */
 export const ORDEM_DO_MENU_DO_SETOR: Readonly<Record<string, readonly GrupoDeModulo[]>> = {
   tech: ["Operação", "Relatórios", "Inteligência artificial", "Atendimento", "Documentos"],
   societario: ["Operação", "Regularização", "Prazos", "Relatórios", "Automação"],
+  bpo: ["Fechamento"],
 };
 
 /**
@@ -870,6 +879,20 @@ export const MODULE_CATALOG: ModuleDef[] = [
     group: "Relatórios",
   },
   {
+    // A Prévia de fechamento (05/12/2026, MIG-1084, fase 5 do SPED no Connect):
+    // a "Conferência fiscal" que morava no Fiscal, fora do menu, levada ao BPO
+    // com o nome e o lugar do "Financeiro" do SPED Generator. Lê e escreve no
+    // motor do SPED; sem a integração, a tela diz como configurar. O
+    // `fiscal_conferencia` ficou no catálogo só pelas linhas do banco.
+    code: "bpo_previa_fechamento",
+    label: "Prévia de fechamento",
+    sectorCode: "bpo",
+    description: "PIS e COFINS do mês (faturamento menos crédito), o contrato a emitir para zerar, a conferência do relatório do Omie e os pagamentos sem nota, lidos do motor do SPED",
+    defaultEnabled: true,
+    icon: "Calculator",
+    group: "Fechamento",
+  },
+  {
     code: "bpo_contas_pagar",
     label: "Contas a pagar",
     sectorCode: "bpo",
@@ -1177,6 +1200,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   societario_minha_area:   "/societario/minha-area",
   societario_prazos:       "/exigencias",
   societario_relatorios:   "/processos/relatorios",
+  bpo_previa_fechamento:   "/previa-de-fechamento",
   bpo_contas_pagar:        "/pagar",
   bpo_contas_receber:      "/receber",
   bpo_lancamentos:         "/lancamentos",
@@ -1268,16 +1292,23 @@ export const FORA_DO_MENU_COM_SOLICITACOES: ReadonlySet<string> = new Set([...MO
  * As Conversas da Controladoria saíram em 04/12/2026 (MEL-1060): a avaliação
  * dos atendentes foi para Atendimento › Métricas, e a nota é calculada com o
  * Atendimento ligado, sem depender deste módulo.
+ *
+ * A Conferência fiscal saiu em 05/12/2026 (MIG-1084): virou a Prévia de
+ * fechamento do BPO (`bpo_previa_fechamento`), e o endereço antigo leva para
+ * lá. O módulo segue no catálogo pelas linhas do banco e pela prévia de teste
+ * local do Fiscal.
  */
-export const MODULOS_FORA_DO_MENU: ReadonlySet<string> = new Set(["societario_minha_area", "controladoria_conversas"]);
+export const MODULOS_FORA_DO_MENU: ReadonlySet<string> = new Set(["societario_minha_area", "controladoria_conversas", "fiscal_conferencia"]);
 
 /**
  * Fora também da lista de módulos de Setores e módulos: o módulo segue no
  * catálogo (as linhas do banco e a chave do artigo de ajuda), mas não há mais
  * tela para ligar ou desligar. As Conversas desde 04/12/2026 (MEL-1060): a
- * avaliação abre com o Atendimento, em Atendimento › Métricas.
+ * avaliação abre com o Atendimento, em Atendimento › Métricas. A Conferência
+ * fiscal desde 05/12/2026 (MIG-1084): liga e desliga a Prévia de fechamento,
+ * no BPO.
  */
-export const MODULOS_SEM_CONFIGURACAO: ReadonlySet<string> = new Set(["controladoria_conversas"]);
+export const MODULOS_SEM_CONFIGURACAO: ReadonlySet<string> = new Set(["controladoria_conversas", "fiscal_conferencia"]);
 
 // MODULOS_SEM_MENU saiu (10/11/2026): tirava Documentos fiscais do menu só no banco
 // fiscal local, e a tela é aberta pelo menu do Fiscal como em produção.

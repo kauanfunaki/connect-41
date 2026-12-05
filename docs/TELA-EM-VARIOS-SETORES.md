@@ -87,7 +87,9 @@ acesso por causa da migração.
 - **Fornecedores e sacados** (`bpo_cadastros`): continua só do BPO, no grupo
   "Cadastros" do menu do BPO. Nada a ligar.
 - **Prévia do SPED e notas** (`fiscal_conferencia`, `fiscal_acervo`): dono
-  Fiscal, ligadas ao Contábil e ao BPO por "Também em…".
+  Fiscal, ligadas ao Contábil e ao BPO por "Também em…". Desde 05/12/2026
+  (MIG-1084) a prévia é do BPO (`bpo_previa_fechamento`, Prévia de fechamento),
+  e o `fiscal_conferencia` não abre mais tela.
 - **Recrutamento sem algumas telas gerais**: já resolvido pelo "Menu Geral por
   setor" (14/10); esta mudança não mexe nisso.
 

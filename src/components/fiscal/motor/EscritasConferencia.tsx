@@ -1,16 +1,17 @@
 "use client";
 
-// As escritas da Conferência fiscal (API-CONNECT §13.8 a §13.11 e §14.1).
+// As escritas da Conferência fiscal (API-CONNECT §13.8 a §13.11 e §14.1),
+// desde 05/12/2026 na Prévia de fechamento do BPO (MIG-1084).
 
 import { useCallback, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
-import { FormFooter } from "@/components/ui/FormFooter";
 import { Select } from "@/components/ui/Select";
 import { CampoFiscal, TabelaFiscal } from "@/components/fiscal/previa/Compartilhados";
-import { apurarCombustivelNoMotor, decidirDocumentoDaConferenciaNoMotor, definirRegimeDoPrestadorNoMotor, gravarSimulacaoNoMotor } from "@/app/(app)/sped-fiscal/escritas-actions";
+import { Upload } from "lucide-react";
+import { apurarCombustivelNoMotor, definirRegimeDoPrestadorNoMotor, gravarSimulacaoNoMotor } from "@/app/(app)/sped-fiscal/escritas-actions";
 import { Badge } from "@/components/ui/Badge";
 import type { PermissaoDeEscrita } from "@/lib/fiscal/motor/escrita";
 import { reaisDoMotor } from "@/lib/fiscal/motor/formato";
@@ -134,40 +135,24 @@ function ResumoPorSituacao({ resumo }: { resumo: Record<string, { documentos: nu
   return <TabelaFiscal vazio="Sem linhas." descricaoVazio="" colunas={["Situação", "Documentos", "Valor"]} linhas={Object.entries(resumo).map(([s, v]) => ({ id: s, celulas: [s, String(v.documentos), reaisDoMotor(v.valor)] }))} />;
 }
 
-const DECISOES = [["aceito", "Aceito"], ["corrigido", "Corrigido (aponto a nota)"], ["pendente", "Pendente"], ["", "Sem decisão (desfazer)"]] as const;
-
-/** Decidir um documento da conferência do Omie (§13.10). Em "corrigido", a pessoa aponta a nota pela chave de 44 dígitos. */
-export function DecidirDocumento({ raiz, id, decisao, observacao, chaveDaNota, permissao }: { raiz: string; id: number; decisao: string; observacao: string; chaveDaNota: string; permissao: PermissaoDeEscrita }) {
+/**
+ * Os envios da Prévia de fechamento numa janela (05/12/2026, MIG-1084): o
+ * botão fica na barra da lista, como o "Enviar o relatório do Omie" do desenho
+ * B, e não mais num bloco recolhido acima dela.
+ */
+export function EnvioNaJanela({ rotulo, titulo, raiz, competencia, permissao, destino }: { rotulo: string; titulo: string; raiz: string; competencia: string; permissao: PermissaoDeEscrita; destino: "omie" | "confronto" }) {
   const router = useRouter();
-  const [aberto, setAberto] = useState(false);
-  const [dados, setDados] = useState({ decisao: (DECISOES.some(([v]) => v === decisao) ? decisao : "aceito") as (typeof DECISOES)[number][0], observacao, chaveDaNota: "" });
-  const [erro, setErro] = useState<string | null>(null);
-  const [chave, , depoisDe] = useChaveDeIdempotencia();
-  const [pendente, startTransition] = useTransition();
+  const [aberta, setAberta] = useState(false);
   if (!permissao.visivel) return null;
-  const enviar = () => startTransition(async () => {
-    const r = await decidirDocumentoDaConferenciaNoMotor({ raiz, id, decisao: dados.decisao, observacao: dados.observacao, chaveDaNota: dados.decisao === "corrigido" ? dados.chaveDaNota.replace(/\D/g, "") : "", chave });
-    depoisDe(r);
-    if (!r.ok) { setErro(r.mensagem); return; }
-    setAberto(false);
-    router.refresh();
-  });
+  const fechar = () => { setAberta(false); router.refresh(); };
   return <>
-    <Button size="xs" variant="secondary" disabled={!permissao.pode} title={permissao.motivo ?? undefined} onClick={() => { setErro(null); setAberto(true); }}>Decidir</Button>
-    {/* O rodapé padrão (02/12/2026, melhoria-977): o "Gravar decisão" vinha à esquerda do Cancelar. */}
-    {aberto && <Modal open title={`Decidir o documento #${id}`} onClose={() => setAberto(false)}>
-      <form onSubmit={(e) => { e.preventDefault(); enviar(); }}>
-      <div className="mb-4 grid gap-4">
-        <CampoFiscal nome="Decisão"><Select value={dados.decisao} onChange={(e) => setDados((d) => ({ ...d, decisao: e.target.value as typeof d.decisao }))}>{DECISOES.map(([v, r]) => <option key={v} value={v}>{r}</option>)}</Select></CampoFiscal>
-        {dados.decisao === "corrigido" && <CampoFiscal nome="Chave da nota (44 dígitos, opcional)"><Input inputMode="numeric" value={dados.chaveDaNota} placeholder={chaveDaNota || "A do casamento automático"} onChange={(e) => setDados((d) => ({ ...d, chaveDaNota: e.target.value }))} /></CampoFiscal>}
-        <CampoFiscal nome="Observação"><Input maxLength={300} value={dados.observacao} onChange={(e) => setDados((d) => ({ ...d, observacao: e.target.value }))} /></CampoFiscal>
-      </div>
-      <FormFooter pending={pendente} pendingLabel="Gravando…" submitLabel="Gravar decisão" onCancel={() => setAberto(false)} erro={erro} />
-      </form>
+    <Button size="sm" variant="secondary" disabled={!permissao.pode} title={permissao.motivo ?? undefined} onClick={() => setAberta(true)}><Upload size={14} aria-hidden /> {rotulo}</Button>
+    {aberta && <Modal open title={titulo} onClose={fechar} maxWidth="max-w-2xl">
+      {destino === "omie" ? <EnviarRelatorioOmie raiz={raiz} competencia={competencia} permissao={permissao} /> : <EnviarPlanilhaDoBpo raiz={raiz} competencia={competencia} permissao={permissao} />}
+      <div className="mt-4 flex justify-end"><Button size="sm" variant="secondary" onClick={fechar}>Fechar</Button></div>
     </Modal>}
   </>;
 }
-
 
 /** O selo da camada que decidiu o regime (§14.1). Servidor ou cliente: não tem estado. */
 export function OrigemDoRegimeSelo({ regime, origem, porCadastro }: { regime: string; origem: OrigemDoRegime | null; porCadastro: boolean }) {

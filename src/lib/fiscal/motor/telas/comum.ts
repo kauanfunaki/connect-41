@@ -17,7 +17,8 @@ export const MODULO = {
   documentos: "fiscal_acervo",
   icmsIpi: "fiscal_icms_ipi",
   contribuicoes: "fiscal_contribuicoes",
-  conferencia: "fiscal_conferencia",
+  // A Conferência virou a Prévia de fechamento do BPO (05/12/2026, MIG-1084).
+  conferencia: "bpo_previa_fechamento",
 } as const;
 
 export function falha(erro: string, codigo: string | null = null, status = 0): FalhaDaLeitura {
