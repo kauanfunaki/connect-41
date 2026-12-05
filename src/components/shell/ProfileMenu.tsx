@@ -69,12 +69,20 @@ export function ProfileMenu({ name, roleLabel, photoUrl, tenants, currentTenantI
           type="button"
           onClick={toggle}
           aria-expanded={open}
-          aria-label="Menu do usuário"
           className={`flex items-center gap-2.5 h-[38px] pl-1 pr-1 sm:pr-2.5 sm:max-w-[260px] rounded-md bg-surface-hover border transition-colors ${
             open ? "border-border-strong" : "border-border hover:border-border-strong"
           }`}
         >
-          <AvatarImage src={photoUrl} name={name} size={28} bordered={false} />
+          {/* O nome do botão vem do texto à vista (05/12/2026, MEL-1083): com o
+              aria-label "Menu do usuário" o leitor de tela não dizia o nome que
+              está escrito no botão (axe, label-content-name-mismatch, em toda
+              tela). As iniciais do avatar ficam fora do nome; no celular, onde
+              o nome some, ele vai só para o leitor de tela. */}
+          <span aria-hidden="true" className="flex-shrink-0">
+            <AvatarImage src={photoUrl} name={name} size={28} bordered={false} />
+          </span>
+          <span className="sr-only">Menu do usuário: </span>
+          <span className="sr-only sm:hidden">{name}</span>
           <span className="hidden sm:block min-w-0 flex-1 text-left text-label font-semibold text-fg truncate">{name}</span>
           <ChevronDown size={14} className="hidden sm:block flex-shrink-0 text-fg-muted" />
         </button>

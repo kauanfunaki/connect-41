@@ -628,7 +628,14 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
         className="h-11 flex items-center gap-1.5 border-b border-brand/20 bg-brand/8 px-4 lg:px-6"
       >
         <Crosshair size={14} aria-hidden className="flex-shrink-0 text-brand mr-1" />
-        <div role="tablist" aria-label="Empresas" className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+        {/* Fileira de abas só quando há aba (05/12/2026, MEL-1083): vazia, com o
+            "Nenhuma empresa escolhida", o tablist sem nenhum tab era o erro
+            crítico do axe (aria-required-children) nas telas do BPO. */}
+        <div
+          role={abas.length > 0 ? "tablist" : undefined}
+          aria-label={abas.length > 0 ? "Empresas" : undefined}
+          className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+        >
           {/* Encolhe com reticências, e no celular sem o "escolhida" (04/12/2026,
               BUG-1075): em 375 px o texto cortava em "Nenhuma empresa escolhi",
               sem reticências, rente ao "Escolher empresa". */}

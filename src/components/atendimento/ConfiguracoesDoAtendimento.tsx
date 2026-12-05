@@ -457,7 +457,7 @@ function ModelosDaMeta({ modelos }: { modelos: Modelo[] }) {
               <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-surface-hover" aria-label={"Editar " + m.rotulo} onClick={() => setForm(m)}>
                 <Pencil size={15} />
               </button>
-              <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-danger hover:bg-danger/8" aria-label={"Remover " + m.rotulo} onClick={() => rodar(() => removerModeloAction(m.id), "Modelo removido.")}>
+              <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-danger-fg hover:bg-danger/8" aria-label={"Remover " + m.rotulo} onClick={() => rodar(() => removerModeloAction(m.id), "Modelo removido.")}>
                 <Trash2 size={15} />
               </button>
             </li>

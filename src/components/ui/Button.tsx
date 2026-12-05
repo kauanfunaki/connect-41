@@ -75,7 +75,7 @@ const VARIANT_CLASS: Record<Variant, string> = {
   primary: "bg-[var(--c41-botao,var(--c41-brand-solid))] text-on-brand hover:bg-[var(--c41-botao-hover,var(--c41-brand-solid-hover))] shadow-[var(--c41-shadow-xs),inset_0_1px_0_rgba(255,255,255,.14)]",
   secondary: "border border-border-strong text-fg hover:bg-surface-hover",
   ghost: "bg-transparent text-fg-secondary hover:bg-surface-hover hover:text-fg",
-  danger: "border border-danger/30 text-danger hover:bg-danger/8",
+  danger: "border border-danger/30 text-danger-fg hover:bg-danger/8",
   // O vermelho cheio da confirmação destrutiva (07/10/2026), que o
   // ConfirmDialog escrevia à mão em `bg-danger text-white` — 3,17:1 no escuro.
   // Tom fixo nos dois temas (4,99:1). Se a confirmação vai continuar cheia ou

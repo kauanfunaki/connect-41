@@ -51,7 +51,7 @@ export function FeriasRow({ ferias, updateAction, removeAction, canManage }: Pro
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           {ferias.isVencida && (
-            <SeloDoDP cor="bg-danger/10 text-danger border-danger/25">Vencida</SeloDoDP>
+            <SeloDoDP cor="bg-danger/10 text-danger-fg border-danger/25">Vencida</SeloDoDP>
           )}
           <SeloDoDP cor={COR_DAS_FERIAS[ferias.status]}>{SITUACAO_DAS_FERIAS[ferias.status]}</SeloDoDP>
           {/* Remover saiu de ao lado do "Atualizar" para o "⋯" (30/09). */}

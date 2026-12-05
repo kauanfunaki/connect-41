@@ -76,7 +76,7 @@ export function Stepper({ steps, onStepClick, compacto = false }: Props) {
               : step.status === "current"
                 ? "bg-brand-solid border-brand-solid text-on-brand"
                 : step.status === "error"
-                  ? "bg-danger-bg border-danger text-danger"
+                  ? "bg-danger-bg border-danger text-danger-fg"
                   : step.disabled === false ? "bg-surface-hover border-border-strong text-fg-secondary" : "bg-surface-hover border-border-strong text-fg-muted opacity-50"
           }`}
         >
