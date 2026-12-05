@@ -55,7 +55,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         : !dados ? null
           : aba === "importacoes" ? <ImportacoesDoEnvio tela={tela} params={params} d={dados} />
             : <div className="space-y-3">
-              {dados.resumo.erro !== null && <ErroDaLeitura falha={dados.resumo} />}
+              {/* O resumo e a lista falham juntos quando o motor cai: a frase aparece uma vez só, a da lista. */}
+              {dados.resumo.erro !== null && dados.resumo.erro !== dados.quarentena.erro && <ErroDaLeitura falha={dados.resumo} />}
               <RecusadosDoEnvio tela={tela} params={params} d={dados} escrita={escrita} />
             </div>)}
     </CascoDoMotor>
