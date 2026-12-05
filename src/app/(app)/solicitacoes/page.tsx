@@ -189,13 +189,13 @@ export default async function SolicitacoesPage({
                 <table className="w-full min-w-[960px]">
                   <thead>
                     <tr className="text-fs-1 uppercase tracking-wide text-fg-muted border-b border-border">
-                      <th className="py-2 pr-3 font-medium">
+                      <th className="px-3 py-2 font-medium">
                         <FiltroDaColuna rotulo="Solicitação" campos={[{ chave: "assunto", rotulo: "Assunto" }]} />
                       </th>
-                      <th className="py-2 pr-3 font-medium">
+                      <th className="px-3 py-2 font-medium">
                         <FiltroDaColuna rotulo="Empresa" chave="empresa" />
                       </th>
-                      <th className="py-2 pr-3 font-medium">
+                      <th className="px-3 py-2 font-medium">
                         <FiltroDaColuna
                           rotulo="Com quem"
                           campos={[
@@ -204,10 +204,10 @@ export default async function SolicitacoesPage({
                           ]}
                         />
                       </th>
-                      <th className="py-2 pr-3 font-medium">
+                      <th className="px-3 py-2 font-medium">
                         <FiltroDaColuna rotulo="Resposta até" chave="prazo" tipo="data" />
                       </th>
-                      <th className="py-2 pr-3 font-medium">
+                      <th className="px-3 py-2 font-medium">
                         <FiltroDaColuna
                           rotulo="Situação"
                           campos={[
@@ -216,7 +216,7 @@ export default async function SolicitacoesPage({
                           ]}
                         />
                       </th>
-                      <th className="py-2 font-medium">
+                      <th className="px-3 py-2 font-medium">
                         <FiltroDaColuna rotulo="Atualizada" chave="atualizada" tipo="data" align="right" />
                       </th>
                     </tr>
@@ -224,7 +224,7 @@ export default async function SolicitacoesPage({
                   <tbody>
                     {linhas.map((l) => (
                       <LinhaFiltravel key={l.id} id={l.id} className="border-b border-border-soft hover:bg-surface-hover transition-colors">
-                        <td className="py-2.5 pr-3">
+                        <td className="px-3 py-2.5">
                           <Link href={endereco("solicitacao", l.numero)} className="font-medium text-brand hover:underline">
                             Nº {l.numero} · {l.assunto}
                           </Link>
@@ -238,19 +238,19 @@ export default async function SolicitacoesPage({
                             )}
                           </span>
                         </td>
-                        <td className="py-2.5 pr-3 text-fg-secondary">{l.empresaNome}</td>
-                        <td className="py-2.5 pr-3">
+                        <td className="px-3 py-2.5 text-fg-secondary">{l.empresaNome}</td>
+                        <td className="px-3 py-2.5">
                           <span className="block text-fg-secondary">{labels[l.setor] ?? l.setor}</span>
                           <span className="block text-fs-1 text-fg-muted">{l.responsavel ?? "Sem responsável"}</span>
                         </td>
-                        <td className="py-2.5 pr-3 tabular-nums whitespace-nowrap">{formatInstantDate(l.prazo)}</td>
-                        <td className="py-2.5 pr-3">
+                        <td className="px-3 py-2.5 tabular-nums whitespace-nowrap">{formatInstantDate(l.prazo)}</td>
+                        <td className="px-3 py-2.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <SeloDaSolicitacao status={l.status} lado="EQUIPE" />
                             <SeloDoPrazoDeResposta situacao={l.situacao} />
                           </div>
                         </td>
-                        <td className="py-2.5 tabular-nums whitespace-nowrap text-fg-muted">{formatInstantDate(l.atualizadaEm)}</td>
+                        <td className="px-3 py-2.5 tabular-nums whitespace-nowrap text-fg-muted">{formatInstantDate(l.atualizadaEm)}</td>
                       </LinhaFiltravel>
                     ))}
                   </tbody>
