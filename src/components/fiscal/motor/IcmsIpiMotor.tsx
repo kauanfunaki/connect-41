@@ -3,12 +3,11 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
-import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { BlocoFiscal, TabelaFiscal } from "@/components/fiscal/previa/Compartilhados";
 import type { TelaDoMotor } from "@/lib/fiscal/motor/tela";
 import { hrefComParams, hrefDoMotor } from "@/lib/fiscal/motor/url";
 import { contagemDoMotor, data, dataHora, percentualDoMotor, reaisDoMotor } from "@/lib/fiscal/motor/formato";
-import { arquivoDaCompetencia, carregarApuracao, carregarDcipDime, carregarDemonstrativo, carregarSaldos } from "@/lib/fiscal/motor/telas/icmsIpi";
+import { arquivoDaCompetencia, carregarApuracao, carregarDemonstrativo, carregarSaldos } from "@/lib/fiscal/motor/telas/icmsIpi";
 import type { Params } from "@/lib/fiscal/motor/telas/comum";
 import type { ArquivoDoMotor } from "@/lib/sped/motor";
 import type { GrupoCfop, LinhaCfop, QuadroDoDemonstrativo, VerbaDoDemonstrativo } from "@/lib/sped/telasDoMotor";
@@ -156,44 +155,4 @@ export function DemonstrativoIcmsMotor({ tela, params }: { tela: TelaDoMotor; pa
   return <ComArquivo tela={tela} params={params} aba="demonstrativo">
     {(arquivo) => <Suspense key={chave} fallback={<CarregandoLeituraPesada oQue="o demonstrativo do arquivo" />}><DemonstrativoDoArquivo tela={tela} arquivo={arquivo} params={params} /></Suspense>}
   </ComArquivo>;
-}
-
-/** Aba DCIP e DIME (§11.2.5 e 11.2.6). Gravar continua nos ajustes (`/decisoes/ajuste_apuracao`). */
-export async function DcipDimeMotor({ tela, params }: { tela: TelaDoMotor; params: Params }) {
-  const { contexto, estabelecimento } = tela;
-  if (!contexto) return null;
-  if (!estabelecimento) return <EscolhaUmEstabelecimento porQue="DCIP e DIME são por estabelecimento de Santa Catarina: escolha um no filtro acima." />;
-  const d = await carregarDcipDime(tela);
-  if (!d) return null;
-  const deNovo = hrefComParams(CAMINHO, params);
-  const hrefAjustes = hrefComParams(CAMINHO, params, { aba: "ajustes" });
-  const codigosSc = new Map((d.tabelas.dados?.codigos_sc ?? []).map((c) => [c.codigo, c.descricao]));
-  return <div className="space-y-5">
-    {d.dcip.erro !== null ? <ErroDaLeitura falha={d.dcip} hrefDeNovo={deNovo} /> : (() => {
-      const x = d.dcip.dados;
-      const q46 = new Set(x.resumo.quadro_46_ids);
-      const q12 = new Set(x.resumo.quadro_12_ids);
-      const sem = new Set(x.resumo.sem_item_ids);
-      return <BlocoFiscal titulo={`DCIP e DIME · ${x.competencia}`} descricao={`${estabelecimento.companyNome} · total ${reaisDoMotor(x.resumo.total)} · créditos da DCIP ${reaisDoMotor(x.resumo.creditos_dcip)}`} acao={<Button size="sm" variant="secondary" href={hrefAjustes}>Editar nos Ajustes</Button>}>
-        <div className="space-y-3">
-          {sem.size > 0 && <Aviso tom="atencao">{sem.size} ajuste(s) sem item da DIME: {[...sem].map((i) => `#${i}`).join(", ")}.</Aviso>}
-          <TabelaFiscal vazio="Nenhum ajuste na competência." descricaoVazio="Os ajustes são gravados na aba Ajustes." colunas={["Ajuste", "Código", "Natureza", "Subtipo DCIP", "Valor", "Na DIME"]} linhas={x.ajustes.map((a) => ({ id: String(a.id), celulas: [
-            <span key="i">#{a.id}<span className="block max-w-56 break-words text-helper text-fg-muted">{a.descricao}</span></span>,
-            <span key="c" title={codigosSc.get(a.codigo)}>{a.codigo || "—"}</span>, a.natureza || "—", a.subtipo_dcip ?? "—", din(a.valor),
-            <span key="q" className="flex flex-wrap justify-center gap-1">{q46.has(a.id) && <Selo tom="marca">Quadro 46</Selo>}{q12.has(a.id) && <Selo tom="marca">Quadro 12</Selo>}{sem.has(a.id) && <Selo tom="atencao">Sem item</Selo>}{!q46.has(a.id) && !q12.has(a.id) && !sem.has(a.id) && "—"}</span>,
-          ] }))} />
-        </div>
-      </BlocoFiscal>;
-    })()}
-    {d.tabelas.erro !== null ? <ErroDaLeitura falha={d.tabelas} hrefDeNovo={deNovo} /> : <BlocoRecolhivel titulo="Tabelas de códigos do ICMS" abertoInicial={false}>
-      <div className="grid gap-5 lg:grid-cols-2">
-        <section aria-label="Naturezas"><h3 className="mb-2 text-label font-semibold text-fg">Naturezas</h3><TabelaFiscal colunas={["Natureza", "Rótulo", "Efeito"]} linhas={Object.entries(d.tabelas.dados.naturezas).map(([k, v]) => ({ id: k, celulas: [k, v.rotulo, v.efeito] }))} /></section>
-        <section aria-label="Códigos de SC"><h3 className="mb-2 text-label font-semibold text-fg">Códigos de SC</h3><TabelaFiscal vazio="Sem códigos." descricaoVazio="" colunas={["Código", "Descrição"]} linhas={d.tabelas.dados.codigos_sc.map((c, i) => ({ id: `${c.codigo}-${i}`, celulas: [c.codigo, c.descricao] }))} /></section>
-        <section aria-label="Itens do quadro 04"><h3 className="mb-2 text-label font-semibold text-fg">Itens do quadro 04</h3><TabelaFiscal vazio="Sem itens." descricaoVazio="" colunas={["Item", "Descrição"]} linhas={d.tabelas.dados.itens_quadro_04.map((c, i) => ({ id: `${c.item}-${i}`, celulas: [c.item, c.descricao] }))} /></section>
-        <section aria-label="Itens do quadro 05"><h3 className="mb-2 text-label font-semibold text-fg">Itens do quadro 05</h3><TabelaFiscal vazio="Sem itens." descricaoVazio="" colunas={["Item", "Descrição"]} linhas={d.tabelas.dados.itens_quadro_05.map((c, i) => ({ id: `${c.item}-${i}`, celulas: [c.item, c.descricao] }))} /></section>
-        <section aria-label="Origens do quadro 46"><h3 className="mb-2 text-label font-semibold text-fg">Origens do quadro 46</h3><TabelaFiscal vazio="Sem origens." descricaoVazio="" colunas={["Código", "Descrição"]} linhas={d.tabelas.dados.origens_quadro_46.map((c, i) => ({ id: `${c.codigo}-${i}`, celulas: [c.codigo, c.descricao] }))} /></section>
-        <section aria-label="Códigos conhecidos"><h3 className="mb-2 text-label font-semibold text-fg">Códigos de ajuste conhecidos</h3><TabelaFiscal vazio="Sem códigos." descricaoVazio="" colunas={["Código", "Descrição"]} linhas={d.tabelas.dados.codigos_conhecidos.map((c, i) => ({ id: `${c.codigo}-${i}`, celulas: [c.codigo, c.descricao] }))} /></section>
-      </div>
-    </BlocoRecolhivel>}
-  </div>;
 }

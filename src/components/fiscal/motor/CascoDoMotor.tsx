@@ -15,7 +15,7 @@ import { FiltroDoMotor } from "./FiltroDoMotor";
  * prévia — menu contextual, abas internas, cabeçalho, recorte, avisos e
  * conteúdo —, com o recorte na URL e os avisos do motor no lugar dos da prévia.
  */
-export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabelecimento, children }: {
+export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabelecimento, rotuloDeTodos, children }: {
   tela: TelaDoMotor;
   caminho: string;
   /** `contagem` vira o número no canto do ícone da aba (os Recusados de Enviar documentos). */
@@ -24,6 +24,8 @@ export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabe
   titulo: string;
   acao?: ReactNode;
   semEstabelecimento?: boolean;
+  /** O texto da opção sem estabelecimento no filtro (DCIP e DIME: "Escolha a filial de SC"). */
+  rotuloDeTodos?: string;
   children: ReactNode;
 }) {
   const { contexto, motor, mapa } = tela;
@@ -42,7 +44,7 @@ export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabe
     {trocaDeObrigacao && <AbasDeLink className="mb-5" aria-label="Obrigação da apuração" ativa={caminho} abas={obrigacoes.map(([, href, rotulo]) => ({ chave: href, rotulo, href: hrefDoMotor(href, contexto), icone: iconeDaAbaFiscal(rotulo) }))} />}
     {abas && abas.length > 1 && <AbasDeLink className="mb-5" aria-label={`Seções de ${titulo}`} ativa={aba ?? ""} abas={abas.map((a) => ({ chave: a.chave, rotulo: a.rotulo, href: hrefDoMotor(caminho, contexto, { aba: a.chave }), icone: iconeDaAbaFiscal(a.chave, a.rotulo), ...(a.contagem ? { contagem: a.contagem } : {}) }))} />}
     <PageHeader title={titulo} action={acao} />
-    {contexto && <FiltroDoMotor raizes={motor.raizes} raiz={contexto.raiz} estabelecimentos={mapa.visiveis.map((e) => ({ id: e.id, rotulo: `${e.companyNome} · ${e.uf}${e.matriz ? " · matriz" : ""}${e.ativo ? "" : " · inativo"}` }))} estabelecimentoId={contexto.estabelecimentoId} competencia={contexto.competencia} semEstabelecimento={semEstabelecimento} />}
+    {contexto && <FiltroDoMotor raizes={motor.raizes} raiz={contexto.raiz} estabelecimentos={mapa.visiveis.map((e) => ({ id: e.id, rotulo: `${e.companyNome} · ${e.uf}${e.matriz ? " · matriz" : ""}${e.ativo ? "" : " · inativo"}` }))} estabelecimentoId={contexto.estabelecimentoId} competencia={contexto.competencia} semEstabelecimento={semEstabelecimento} rotuloDeTodos={rotuloDeTodos} />}
     <div className="mb-5 flex flex-col gap-3">
       {tela.erro && <div role="alert"><Aviso tom="atencao">{tela.erro}</Aviso></div>}
       {!motor.escrita && <Aviso tom="info">Escrita do SPED não habilitada: o Connect só consulta o motor. As ações ficam desabilitadas até o token de escrita ser configurado na integração. O Gerar SPED não depende dele.</Aviso>}

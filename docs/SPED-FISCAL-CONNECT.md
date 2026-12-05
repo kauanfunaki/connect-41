@@ -12,18 +12,19 @@ Entram só as telas que o Connect já tem (abordagem A da página de opções: t
 |---|---|---|
 | — | Progresso | o Progresso do mês (`/sped-fiscal/motor`): a cobertura dos documentos do mês e os erros de extração, pelo motor, e as etapas Documentos, Classificação, Apuração, SPED e Entrega da empresa, cada uma levando à sua tela |
 | Dados | Importações, Enviar documentos | Enviar documentos (`/sped-fiscal/enviar`, fase 2), abas Importações e Enviar documentos; a quarentena do motor é a aba Recusados. O antigo `?aba=importacoes` de Documentos e importações leva para cá |
-| Dados | Cobertura | Documentos e importações, aba Cobertura |
+| Dados | Cobertura | Cobertura (`/sped-fiscal/cobertura`, fase 3): estabelecimento e competência no alto com "Apurar" (fila do motor, pede o token de escrita), o veredito (Pode gerar, Gere sabendo disto, Não gere assim), CT-e e NF-e com a variação contra o mês anterior, os motivos, o CT-e por dia e a tabela por série; embaixo, as competências já apuradas. O antigo `?aba=cobertura` de Documentos e importações leva para cá |
 | Dados | Documentos | Documentos fiscais (sai do menu comum do setor) |
+| Dados | NFS-e | NFS-e (`/sped-fiscal/nfse`, fase 3), da raiz: a faixa (catalogadas, competências, sem XML e canceladas, pelo motor) e as abas Por competência (o resumo do motor), Retenções (CSRF, IRRF, INSS e ISS por competência e sentido, De/Até de até 12 meses e "Baixar planilha") e Notas (as NFS-e da competência). Retenções e Notas vêm do acervo do Connect: a retenção da NFS-e que chegou pelo índice do SPED, sem o XML, aparece como "não lida", nunca como zero |
 | Dados | Contratos e recibos | Classificação › Documentos sem nota |
 | SPED | Classificação, Apuração, Livros fiscais | as etapas do SPED (Livros fiscais é a visão Livro fiscal da Apuração) |
-| SPED | DCIP e DIME | ICMS e IPI do motor, aba DCIP e DIME |
+| SPED | DCIP e DIME | DCIP e DIME (`/sped-fiscal/dcip-dime`, fase 3), só filiais de SC: o que vai para a DIME (Quadro 46, item 075 do Quadro 09 e Quadro 12) com o aviso dos lançamentos sem item da DIME, a lista dos lançamentos com "Remover" e o "Novo lançamento" numa janela. São os ajustes da apuração no motor (`ajuste_apuracao`): gravar pede o token de escrita. O antigo `?aba=dcip-dime` do ICMS e IPI do motor leva para cá |
 | Contribuições | Parâmetros e ajustes, Demonstrativo | PIS e COFINS do motor |
 | Contribuições | Fechamento, SPED Contribuições | a etapa Fechamento e o Gerar SPED com a obrigação PIS e COFINS |
 | Entrega | SPED gerados, O que foi entregue | SPED gerados do motor (`/sped-fiscal/motor/entregas`, fase 2), abas SPED gerados e O que foi entregue (`?aba=entregas`); Validação e SPED da Domínio entram na fase 4 |
 | Operação | Executar, Execuções, Erros | o Executar (`/sped-fiscal/executar`): "Gerar SPED" no alto, pela fila do Connect, e as abas Fila, Execuções (o histórico do motor) e Erros (os erros de extração do mês, com o Retentar erros) |
 | Operação | Empresas | as empresas do Connect |
 
-Ainda sem tela no Connect, para as próximas fases: NFS-e, Validação, SPED da Domínio, De-Para CFOP, Regras e Questões fiscais. Os desenhos escolhidos para cada tela estão na página de opções de 04/12 (registrada no MIG-1056).
+Ainda sem tela no Connect, para as próximas fases: Validação, SPED da Domínio, De-Para CFOP, Regras e Questões fiscais. Os desenhos escolhidos para cada tela estão na página de opções de 04/12 (registrada no MIG-1056).
 
 As etapas abrem com a empresa e a competência escolhidas. A empresa e o período ficam no topo do conteúdo, sem repetir as quatro áreas em abas na página. Trocar de empresa mantém a área aberta; os filtros específicos são reiniciados. O seletor segue a última empresa e o foco do BPO. O ano serve à análise; ao abrir Gerar SPED a partir de um ano, janeiro daquele ano aparece explicitamente para seleção do mês desejado.
 
