@@ -673,7 +673,7 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
                   onClick={() => clicarAba(aba)}
                   disabled={pendente}
                   data-dica={ativa ? (aba.comUnidades ? "Trocar a unidade ou procurar outra empresa" : "Procurar outra empresa para esta aba") : `Trabalhar em ${aba.nome}`}
-                  className="flex h-full min-w-0 max-w-64 items-center gap-1.5 rounded-md px-1 text-left focus-visible:outline-2 focus-visible:outline-brand"
+                  className="flex h-full min-w-0 max-w-40 sm:max-w-64 items-center gap-1.5 rounded-md px-1 text-left focus-visible:outline-2 focus-visible:outline-brand"
                 >
                   {carregando ? (
                     <Loader2 size={16} aria-label="Abrindo" className="flex-shrink-0 animate-spin text-brand" />
