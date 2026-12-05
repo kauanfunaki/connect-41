@@ -383,7 +383,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
           </div>
         )}
       </Secao>
-      <Secao titulo="Cargos e funções" className="mt-5" apoio="O cargo (o mesmo catálogo do RH) e a função, cada um com o CBO 2002. O contrato escolhe os dois; o S-2200 leva o nome e o CBO do cargo e da função.">
+      <Secao titulo="Cargos e funções" className="mt-5" apoio="O cargo (o mesmo catálogo do RH) e a função, cada um com o CBO 2002. O contrato escolhe os dois; o S-2200 leva o nome e o CBO do cargo e da função. Para tirar o CBO de um cargo, apague o código e salve.">
         {(cargos.length > 0 || funcoes.length > 0) && (
           <TabelaPadrao className="mb-4">
             <table className="w-full min-w-[560px]">

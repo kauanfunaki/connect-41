@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import { apurarCompetencia } from "./apuracao";
-import { cboDoCargo, lerCargoOuFuncao, lerCbo } from "./cargosEFuncoes";
+import { cboDoCargo, lerCargoOuFuncao, lerCbo, lerCboDoCargo } from "./cargosEFuncoes";
 import { pdfDosRecibosDeAdiantamento, textoDoRecibo } from "./reciboAdiantamento";
 import { calcularExemplos } from "./formulas";
 import { tabelasDaCompetencia } from "./tabelas";
@@ -16,6 +16,18 @@ describe("parâmetros da folha", () => {
     expect(lerCargoOuFuncao({ nome: "Padeiro", cbo: "8483-05", descricao: "" })).toEqual({ ok: true, dados: { nome: "Padeiro", cbo: "848305", descricao: null } });
     expect(lerCargoOuFuncao({ nome: "Padeiro", cbo: "1", descricao: "" })).toMatchObject({ ok: false });
     expect([cboDoCargo("411010", "848305"), cboDoCargo(null, "848305"), cboDoCargo(null, null)]).toEqual(["411010", "848305", null]);
+  });
+
+  it("o CBO de um cargo já cadastrado pode ser apagado; preenchido, continua com 6 dígitos (bug-1074)", () => {
+    expect(lerCboDoCargo("")).toEqual({ ok: true, cbo: null });
+    expect(lerCboDoCargo("   ")).toEqual({ ok: true, cbo: null });
+    expect(lerCboDoCargo("4110-10")).toEqual({ ok: true, cbo: "411010" });
+    expect(lerCboDoCargo("41101")).toEqual({ ok: false, erro: "O CBO 2002 tem 6 dígitos (ex.: 4110-10)." });
+    // O cargo novo continua exigindo o CBO.
+    expect(lerCargoOuFuncao({ nome: "Padeiro", cbo: "", descricao: "" })).toMatchObject({ ok: false });
+    // Sem CBO no cargo e no contrato, o contrato fica sem CBO herdado.
+    const limpo = lerCboDoCargo("");
+    expect(limpo.ok && cboDoCargo(null, limpo.cbo)).toBeNull();
   });
 
   it("a apuração da desonerada soma a CPRB sobre a receita bruta informada", () => {
