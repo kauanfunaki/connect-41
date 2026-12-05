@@ -548,7 +548,10 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
             })}
         </div>
 
-        <div className="flex flex-col gap-4 min-w-0">
+        {/* A coluna da direita acompanha a rolagem no computador (05/12/2026,
+            BUG-1076): a da esquerda desce muito mais, e as reuniões e os prazos
+            ficavam lá no alto, com a direita em branco o resto da página. */}
+        <div className="flex flex-col gap-4 min-w-0 lg:sticky lg:top-6">
           {mostraReunioes && (
             <SecaoDoDia
               chave="reunioes"

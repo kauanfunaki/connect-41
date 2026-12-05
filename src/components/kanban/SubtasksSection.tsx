@@ -46,11 +46,10 @@ type Props = {
   reabrirAction: (pipelineId: string, itemId: string) => Promise<{ error: string } | void>;
 };
 
-const PRIORITY_COLOR: Record<number, string> = {
-  0: "var(--c41-fg-muted)",
-  1: "var(--c41-warning)",
-  2: "var(--c41-danger)",
-};
+// A cor da bolinha da subatividade sem cor de etapa (05/12/2026, MEL-1067): era
+// o mapa de cor da prioridade, do qual só se usava este cinza — a prioridade
+// mora no `ui/Prioridade`.
+const COR_SEM_ETAPA = "var(--c41-fg-muted)";
 
 // O cartão e o cabeçalho ficam por conta do DetailSection que envolve esta
 // seção no detalhamento — aqui sobrou só o conteúdo.
@@ -121,7 +120,7 @@ export function SubtasksSection({ canAct, canDelete, basePath, pipelineId, subta
               className="group/dot flex-shrink-0 transition-transform hover:scale-125 disabled:cursor-default disabled:hover:scale-100"
             >
               <StageDot
-                color={s.stageColor ?? PRIORITY_COLOR[0]}
+                color={s.stageColor ?? COR_SEM_ETAPA}
                 type={s.stageType ?? (s.isTerminal ? "DONE" : "NOT_STARTED")}
                 showCheckOnHover
               />
