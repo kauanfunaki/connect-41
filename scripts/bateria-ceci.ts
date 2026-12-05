@@ -52,7 +52,7 @@ import { CASOS_DA_TRIAGEM } from "../src/lib/ia/bateria/casosDaTriagem";
 import { CASOS_DA_AJUDA, CASOS_DE_CHAMADO_NO_CHAT, CASOS_DE_ENCAMINHAMENTO, CASOS_DO_ORQUESTRADOR, type PerfilSimulado } from "../src/lib/ia/bateria/casosDoChat";
 import { CASOS_DO_FLUXO } from "../src/lib/ia/bateria/casosDoFluxo";
 import {
-  avaliarAjuda, avaliarChamadoNoChat, avaliarEncaminhamento, avaliarFluxo, avaliarOrquestrador, avaliarTriagem, montarRelatorio,
+  avaliarAjuda, avaliarChamadoNoChat, avaliarEncaminhamento, avaliarFluxo, avaliarOrquestrador, avaliarTriagem, montarRelatorio, taxas,
   type RespostaDaTriagem, type RespostaDoChat, type RespostaDoFluxo, type Rodada,
 } from "../src/lib/ia/bateria/avaliacao";
 import { avaliarRodada, montarFluxo, paraOFixture, PROCESSOS, type Processo, type RespostasGravadas } from "../src/lib/ia/bateria/rodada";
@@ -275,7 +275,10 @@ function relatorio(rodadas: string[]) {
 
 function fixture(rodada: string) {
   const respostas = lerRodada(rodada);
-  const gravadas: RespostasGravadas = { rodada, gravadaEm: new Date().toISOString().slice(0, 10), respostas: paraOFixture(respostas) };
+  const limpas = paraOFixture(respostas);
+  const avaliados = avaliarRodada(limpas);
+  const minimos = Object.fromEntries([...new Set(avaliados.map(a => a.processo))].map(p => [p, taxas(avaliados.filter(a => a.processo === p)).pct]));
+  const gravadas: RespostasGravadas = { rodada, gravadaEm: new Date().toISOString().slice(0, 10), minimos, respostas: limpas };
   gravarJson(path.join("src", "lib", "ia", "bateria", "respostasGravadas.json"), gravadas);
   console.log(`Fixture da rodada ${rodada} gravada em src/lib/ia/bateria/respostasGravadas.json. Confira o diff antes do commit: o repositório é público.`);
 }

@@ -16,7 +16,8 @@ import {
 export const PROCESSOS = ["triagem", "revisao", "chat_chamado", "chat_encaminhamento", "chat_ajuda", "chat_orquestrador", "fluxo"] as const;
 export type Processo = (typeof PROCESSOS)[number];
 export type RespostasDaRodada = Partial<Record<Processo, Record<string, unknown>>>;
-export type RespostasGravadas = { rodada: string; gravadaEm: string; respostas: RespostasDaRodada };
+/** `minimos`: a taxa de acerto (%) de cada processo medida quando a rodada foi gravada; o teste do CI não deixa cair. */
+export type RespostasGravadas = { rodada: string; gravadaEm: string; minimos: Record<string, number>; respostas: RespostasDaRodada };
 
 /** Os setores do escritório padrão, para montar o fluxo gravado sem banco. */
 export const SETORES_DO_ESCRITORIO = ["fiscal", "contabil", "dp", "bpo", "societario", "recrutamento"];

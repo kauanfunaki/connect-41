@@ -4,8 +4,8 @@ import { getPrisma } from "@/lib/prisma";
 import { exigirAbertura, exigirEscrita, type Contexto } from "./contexto";
 import { rascunho } from "./consultas";
 import { prepararCatalogo } from "./catalogo-servidor";
-import { categoriasClassificaveis, caminhoDaCategoria } from "./catalogo";
-import { PROMPT_CLASSIFICACAO, exemplosNaEntrada, limparTags } from "./classificacao";
+import { categoriasClassificaveis } from "./catalogo";
+import { PROMPT_CLASSIFICACAO, categoriasNaEntrada, exemplosNaEntrada, limparTags } from "./classificacao";
 import { exemplosParaATriagem } from "./historico-servidor";
 import type { ExemploDaTriagem } from "./historico";
 import { motivoDaFalha } from "./falhaDaIa";
@@ -119,7 +119,7 @@ export async function pedirRevisao(c: { tenantId: string; userId: string; draftI
   if (!opcoes.length) throw new Error("Sem categorias ativas para classificar.");
   const entrada = JSON.stringify({
     chamado: { description: dados.description, requesterSectorCode: dados.requesterSectorCode, priority: dados.priority, requestData: dados.requestData },
-    categorias: opcoes.map(cat => ({ categoryId: cat.id, caminho: caminhoDaCategoria(linhas, cat.id) })),
+    categorias: categoriasNaEntrada(opcoes, linhas),
     ...exemplosNaEntrada(exemplos, opcoes, linhas),
     ...(setores.length > 1 ? { setores: setores.map(st => ({ code: st.code, nome: st.label })) } : {}),
   });
