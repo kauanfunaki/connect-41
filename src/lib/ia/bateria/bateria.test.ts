@@ -72,6 +72,12 @@ describe("a avaliação da triagem", () => {
     expect(md).toContain("## Os casos que falharam (depois)\n\nNenhum.");
     expect(montarRelatorio([{ nome: "antes", avaliados: antes }])).toContain("| Nova Funcionalidade | **certo** (1) · Nova Automação (1) |");
   });
+
+  // 05/12/2026: a barra do nome ("Bug | Correção") quebrava a tabela do relatório.
+  it("escapa a barra do nome da categoria nas tabelas", () => {
+    const a = [avaliarTriagem(caso({ esperada: "Bug | Correção" }), resposta({ categoria: "Suporte › Sistema Travando | Erro" }))];
+    expect(montarRelatorio([{ nome: "r", avaliados: a }])).toContain("| Bug \\| Correção | Sistema Travando \\| Erro (1) |");
+  });
 });
 
 describe("a avaliação do chamado pelo chat e do fluxo", () => {

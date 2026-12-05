@@ -24,6 +24,21 @@ export const DICAS_DAS_CATEGORIAS = [
   "Acessórias é o sistema de tarefas e envio a clientes: incluir, trocar ou tirar e-mail de empresa e criar tarefas nele vão em \"Acessórias | E-mails e Tarefas\"; problema na caixa de e-mail de alguém continua em \"E-mail | Comunicação\".",
 ].join("\n");
 /**
+ * Onde o pedido acontece, dito pela IA ANTES da categoria (05/12/2026, bateria
+ * da Ceci). Com o "quando usar" e a dica, a IA ainda punha em Nova Automação
+ * o pedido de aviso ou e-mail automático dentro do Connect: ela escolhia a
+ * categoria primeiro e a palavra "automatizar" pesava. Com o campo antes, ela
+ * diz onde; e, se disser "dentro" e mesmo assim escolher Nova Automação, a
+ * categoria vira Nova Funcionalidade (categoriaPeloOnde).
+ */
+export const ONDE_DO_PEDIDO = ["dentro", "fora", "nao_e_novo"] as const;
+export const ONDE_NO_PROMPT = "Em onde, decida ANTES da categoria: \"dentro\" quando o pedido diz que é no Connect ou no portal do cliente, ou pede tela, botão, campo, filtro, aviso ou lembrete de um sistema nosso, mesmo que diga \"automatizar\", \"automático\" ou \"robô\"; \"fora\" quando é robô, RPA ou script que lê ou baixa arquivo (PDF, extrato, XML), confere documento, emite ou consulta em site de órgão ou banco, salva na pasta da rede ou lança no Domínio, mesmo sem dizer o sistema, e também um sistema novo; \"nao_e_novo\" quando não é pedido de algo novo (erro, dúvida, acesso, ajuste, infraestrutura).";
+/** Pedido de algo novo dentro do Connect que a IA pôs em Nova Automação vai para Nova Funcionalidade, se ela existe. */
+export function categoriaPeloOnde<T extends { name: string }>(onde: unknown, escolhida: T | undefined, opcoes: readonly T[]): T | undefined {
+  if (onde !== "dentro" || escolhida?.name !== "Nova Automação") return escolhida;
+  return opcoes.find(o => o.name === "Nova Funcionalidade") ?? escolhida;
+}
+/**
  * Quando usar cada categoria do catálogo padrão (04/12/2026, bateria da Ceci).
  * Até aqui a IA só via o nome ("Nova Automação", "Nova Funcionalidade") e
  * decidia pela palavra do pedido: "automático", "automatizar" e "robô" puxavam

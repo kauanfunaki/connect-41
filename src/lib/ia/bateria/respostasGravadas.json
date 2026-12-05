@@ -1,0 +1,6106 @@
+{
+  "rodada": "ci",
+  "gravadaEm": "2026-12-05",
+  "minimos": {
+    "triagem": 87.8,
+    "revisao": 77.7,
+    "chat_chamado": 100
+  },
+  "respostas": {
+    "triagem": {
+      "K011": {
+        "caso": "K011",
+        "categoria": null,
+        "titulo": "Relatório de honorários: incluir vencimento e total mensal",
+        "tags": [
+          "relatório",
+          "connect",
+          "honorários",
+          "colunas",
+          "criação_relatório"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K012": {
+        "caso": "K012",
+        "categoria": "Desenvolvimento › Ajuste | Criação de Relatório",
+        "titulo": "Relatório: empresas sem extrato mensal",
+        "tags": [
+          "relatório",
+          "extrato",
+          "connect",
+          "gestão",
+          "conciliação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K013": {
+        "caso": "K013",
+        "categoria": "Desenvolvimento › Ajuste | Criação de Relatório",
+        "titulo": "Relatório de folha sem coluna de departamento",
+        "tags": [
+          "folha",
+          "relatório",
+          "departamento",
+          "pagamento"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K014": {
+        "caso": "K014",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Relatório em Excel com guias emitidas no mês",
+        "tags": [
+          "relatório",
+          "excel",
+          "guia",
+          "mês",
+          "connect"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K015": {
+        "caso": "K015",
+        "categoria": "Desenvolvimento › Ajuste | Criação de Relatório",
+        "titulo": "Ajustar relatório de produtividade com filtros por setor e período",
+        "tags": [
+          "relatório",
+          "produtividade",
+          "filtro",
+          "setor",
+          "período"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K021": {
+        "caso": "K021",
+        "categoria": "Desenvolvimento › Banco de Dados",
+        "titulo": "Correção de CNPJ duplicado no banco",
+        "tags": [
+          "banco",
+          "cnpj",
+          "cadastro",
+          "duplicidade",
+          "dados"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K022": {
+        "caso": "K022",
+        "categoria": "Desenvolvimento › Banco de Dados",
+        "titulo": "Tabela do sistema parou de gravar lançamentos",
+        "tags": [
+          "sistema",
+          "erro",
+          "gravação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K023": {
+        "caso": "K023",
+        "categoria": "Desenvolvimento › Banco de Dados",
+        "titulo": "Extração de notas de entrada 2025 CFOP 1102",
+        "tags": [
+          "notas de entrada",
+          "cfop 1102",
+          "auditoria"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K024": {
+        "caso": "K024",
+        "categoria": "Desenvolvimento › Banco de Dados",
+        "titulo": "Consulta fiscal lenta: possível ajuste no BD",
+        "tags": [
+          "desempenho",
+          "banco_de_dados",
+          "documentos_fiscais",
+          "consulta_lenta"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K025": {
+        "caso": "K025",
+        "categoria": "Desenvolvimento › Banco de Dados",
+        "titulo": "Restaurar dados de empresa apagados",
+        "tags": [
+          "banco-de-dados",
+          "recuperação",
+          "dados",
+          "backup"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K031": {
+        "caso": "K031",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Erro ao salvar transferência de empresa",
+        "tags": [
+          "sistema",
+          "erro",
+          "transferência"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K032": {
+        "caso": "K032",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Botão Exportar PDF das guias não funciona",
+        "tags": [
+          "pdf",
+          "export",
+          "guias"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K033": {
+        "caso": "K033",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "DAS no Connect com alíquota incorreta (anexo III)",
+        "tags": [
+          "connect",
+          "das",
+          "calculo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K034": {
+        "caso": "K034",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Filtro por responsável na lista de tarefas trava a página",
+        "tags": [
+          "connect",
+          "tarefas",
+          "filtro"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K035": {
+        "caso": "K035",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Data de vencimento exibida com dia errado",
+        "tags": [
+          "datas",
+          "obrigacoes",
+          "erro"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K041": {
+        "caso": "K041",
+        "categoria": "Desenvolvimento › Deploy | Publicação",
+        "titulo": "Publicar correção aprovada",
+        "tags": [
+          "correção",
+          "versão",
+          "produção"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K042": {
+        "caso": "K042",
+        "categoria": "Desenvolvimento › Deploy | Publicação",
+        "titulo": "Publicar nova versão do portal do cliente",
+        "tags": [
+          "portal",
+          "cliente"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K043": {
+        "caso": "K043",
+        "categoria": "Desenvolvimento › Deploy | Publicação",
+        "titulo": "Publicação do texto novo da página de serviços",
+        "tags": [
+          "site",
+          "serviços",
+          "conteúdo",
+          "portal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K044": {
+        "caso": "K044",
+        "categoria": "Desenvolvimento › Deploy | Publicação",
+        "titulo": "Publicação do robô de download de notas",
+        "tags": [
+          "automação",
+          "notas",
+          "xml",
+          "homologação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K045": {
+        "caso": "K045",
+        "categoria": "Desenvolvimento › Deploy | Publicação",
+        "titulo": "Publicação pendente após melhoria de relatório",
+        "tags": [
+          "relatório",
+          "melhoria"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K051": {
+        "caso": "K051",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Automação: notas do ERP entram no Connect",
+        "tags": [
+          "erp",
+          "connect",
+          "automação",
+          "integração",
+          "notas"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K052": {
+        "caso": "K052",
+        "categoria": "Desenvolvimento › Integrações de Sistemas",
+        "titulo": "Integração com o banco parou de trazer extratos",
+        "tags": [
+          "integração",
+          "banco",
+          "extratos",
+          "sistemas",
+          "finanças"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K053": {
+        "caso": "K053",
+        "categoria": "Desenvolvimento › Integrações de Sistemas",
+        "titulo": "Integração Acessórias com Connect para atualização de tarefas",
+        "tags": [
+          "acessorias",
+          "connect",
+          "integração",
+          "tarefas"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K054": {
+        "caso": "K054",
+        "categoria": "Desenvolvimento › Integrações de Sistemas",
+        "titulo": "Integração folha com sistema de ponto via API",
+        "tags": [
+          "folha",
+          "integração",
+          "api",
+          "ponto"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K055": {
+        "caso": "K055",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Duplicação de cadastros na sincronização CRM-Connect",
+        "tags": [
+          "crm",
+          "connect",
+          "integração",
+          "duplicidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K061": {
+        "caso": "K061",
+        "categoria": "Desenvolvimento › Manutenção",
+        "titulo": "Atualizar robô de conciliação para site da prefeitura",
+        "tags": [
+          "robô",
+          "conciliação",
+          "automatização",
+          "site prefeitura"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K062": {
+        "caso": "K062",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Fluxo de envio de guias ficou lento com mais empresas",
+        "tags": [
+          "fluxo",
+          "guias",
+          "integração",
+          "desempenho",
+          "connect"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K063": {
+        "caso": "K063",
+        "categoria": "Desenvolvimento › Manutenção",
+        "titulo": "Ajuste na automação de leitura de boletos",
+        "tags": [
+          "boleto",
+          "automação",
+          "leitura",
+          "finanças"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K064": {
+        "caso": "K064",
+        "categoria": "Desenvolvimento › Manutenção",
+        "titulo": "Atualizar robô do e-CAC após gov.br",
+        "tags": [
+          "ecac",
+          "robô",
+          "govbr",
+          "login"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K065": {
+        "caso": "K065",
+        "categoria": "Desenvolvimento › Manutenção",
+        "titulo": "Manutenção do script de backup financeiro",
+        "tags": [
+          "backup",
+          "script",
+          "financeiro",
+          "planilhas"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K071": {
+        "caso": "K071",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Robô para baixar notas de serviço da prefeitura",
+        "tags": [
+          "robô",
+          "notas de serviço",
+          "prefeitura",
+          "automação",
+          "pasta"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K072": {
+        "caso": "K072",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Automatizar envio de guias FGTS por e-mail",
+        "tags": [
+          "fgts",
+          "email",
+          "automação",
+          "clientes",
+          "connect"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K073": {
+        "caso": "K073",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Automatizar conferência de retenções nas notas de serviço",
+        "tags": [
+          "automação",
+          "retenções",
+          "notas-de-serviço",
+          "sistema",
+          "portal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K074": {
+        "caso": "K074",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Automação para ler PDFs de extratos e gerar arquivo contábil",
+        "tags": [
+          "automação",
+          "pdf",
+          "extratos",
+          "contabilidade",
+          "integração"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K075": {
+        "caso": "K075",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Criar robô para consultar situação fiscal no e-CAC",
+        "tags": [
+          "robô",
+          "automação",
+          "e-cac",
+          "pendências",
+          "fiscal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K081": {
+        "caso": "K081",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Anexar múltiplos arquivos no Connect",
+        "tags": [
+          "connect",
+          "anexos",
+          "documentos",
+          "melhoria"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K082": {
+        "caso": "K082",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Nova Funcionalidade: repetição mensal de tarefas",
+        "tags": [
+          "tarefas",
+          "interface",
+          "connect",
+          "nova_funcionalidade",
+          "automatização"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K083": {
+        "caso": "K083",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Campo de observação interna na ficha da empresa",
+        "tags": [
+          "observação interna",
+          "ficha da empresa",
+          "connect",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K084": {
+        "caso": "K084",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Tela para registrar visitas a clientes",
+        "tags": [
+          "visitas",
+          "clientes",
+          "connect",
+          "tela",
+          "cadastro"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K085": {
+        "caso": "K085",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Notificação de envio de documento pelo portal",
+        "tags": [
+          "connect",
+          "portal",
+          "notificação",
+          "cliente",
+          "documento"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K086": {
+        "caso": "K086",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Botão exportar lista de empresas para Excel",
+        "tags": [
+          "connect",
+          "exportação",
+          "empresas",
+          "excel",
+          "nova_funcionalidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K087": {
+        "caso": "K087",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Geração automática de lembrete de vencimento no Connect",
+        "tags": [
+          "connect",
+          "lembrete",
+          "vencimento",
+          "automação",
+          "portal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K091": {
+        "caso": "K091",
+        "categoria": "Desenvolvimento › Nova Plataforma | Sistema Interno",
+        "titulo": "Sistema interno para contratos de honorários",
+        "tags": [
+          "contratos",
+          "honorários",
+          "reajustes",
+          "sistema",
+          "interno"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K092": {
+        "caso": "K092",
+        "categoria": "Desenvolvimento › Nova Plataforma | Sistema Interno",
+        "titulo": "Nova plataforma interna para societário acompanhar aberturas",
+        "tags": [
+          "societario",
+          "plataforma",
+          "abertura de empresa",
+          "processos"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K093": {
+        "caso": "K093",
+        "categoria": "Desenvolvimento › Nova Plataforma | Sistema Interno",
+        "titulo": "Sistema próprio de recrutamento",
+        "tags": [
+          "recrutamento",
+          "sistema",
+          "desenvolvimento",
+          "plataforma",
+          "interno"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K094": {
+        "caso": "K094",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Portal de envio de contas a pagar para clientes BPO",
+        "tags": [
+          "portal",
+          "bpo",
+          "contas_pagar",
+          "clientes",
+          "funcionalidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K095": {
+        "caso": "K095",
+        "categoria": "Desenvolvimento › Nova Plataforma | Sistema Interno",
+        "titulo": "Sistema interno de gestão de patrimônio",
+        "tags": [
+          "patrimonio",
+          "ativos",
+          "sistema",
+          "interno"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K101": {
+        "caso": "K101",
+        "categoria": "Desenvolvimento › Novo Dashboard | BI",
+        "titulo": "Painel de faturamento por mês e setor",
+        "tags": [
+          "painel",
+          "faturamento",
+          "dashboard",
+          "escritório"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K102": {
+        "caso": "K102",
+        "categoria": "Desenvolvimento › Novo Dashboard | BI",
+        "titulo": "Dashboard Power BI: horas por cliente",
+        "tags": [
+          "powerbi",
+          "dashboard",
+          "horas",
+          "cliente"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K103": {
+        "caso": "K103",
+        "categoria": "Desenvolvimento › Novo Dashboard | BI",
+        "titulo": "Painel DP: admissões, demissões e rotatividade",
+        "tags": [
+          "dp",
+          "indicadores",
+          "dashboard",
+          "rh"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K104": {
+        "caso": "K104",
+        "categoria": "Desenvolvimento › Novo Dashboard | BI",
+        "titulo": "Criar BI de inadimplência e dias de atraso",
+        "tags": [
+          "inadimplência",
+          "dashboard",
+          "cliente",
+          "finanças"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K105": {
+        "caso": "K105",
+        "categoria": "Desenvolvimento › Novo Dashboard | BI",
+        "titulo": "Dashboard de obrigações entregues no prazo",
+        "tags": [
+          "dashboard",
+          "obrigações",
+          "prazo",
+          "responsável"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K111": {
+        "caso": "K111",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Esqueci a senha do Connect e o link não chega",
+        "tags": [
+          "senha",
+          "connect",
+          "login",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K112": {
+        "caso": "K112",
+        "categoria": "Suporte › Integração de Colaboradores",
+        "titulo": "Novo colaborador fiscal precisa de acesso ao Connect e à pasta de rede",
+        "tags": [
+          "acesso",
+          "connect",
+          "pasta_rede",
+          "colaborador"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K113": {
+        "caso": "K113",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Desbloquear conta após bloqueio por senha",
+        "tags": [
+          "senha",
+          "conta",
+          "bloqueio",
+          "infraestrutura"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K114": {
+        "caso": "K114",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Permissão para ver aba de honorários",
+        "tags": [
+          "permissao",
+          "honorarios",
+          "portal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K115": {
+        "caso": "K115",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Remover acesso de colaboradora desligada",
+        "tags": [
+          "segurança",
+          "offboarding",
+          "colaborador"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K121": {
+        "caso": "K121",
+        "categoria": "Infraestrutura › Backup | Armazenamento",
+        "titulo": "HD quase cheio impede salvar arquivos do mês",
+        "tags": [
+          "disco",
+          "arquivos",
+          "infraestrutura"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K122": {
+        "caso": "K122",
+        "categoria": "Infraestrutura › Backup | Armazenamento",
+        "titulo": "Recuperação de planilha sobrescrita na pasta compartilhada",
+        "tags": [
+          "planilha",
+          "pasta compartilhada",
+          "recuperação",
+          "arquivo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K123": {
+        "caso": "K123",
+        "categoria": "Infraestrutura › Backup | Armazenamento",
+        "titulo": "Confirmação de backup da pasta contábil",
+        "tags": [
+          "contábil",
+          "verificação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K124": {
+        "caso": "K124",
+        "categoria": "Infraestrutura › Backup | Armazenamento",
+        "titulo": "Nuvem atingiu limite de espaço e parou de sincronizar",
+        "tags": [
+          "nuvem",
+          "sincronizacao",
+          "infra"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K125": {
+        "caso": "K125",
+        "categoria": "Infraestrutura › Backup | Armazenamento",
+        "titulo": "Restaurar pasta apagada na rede",
+        "tags": [
+          "rede",
+          "recuperação",
+          "arquivo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K131": {
+        "caso": "K131",
+        "categoria": "Infraestrutura › Certificado Digital | Assinadores",
+        "titulo": "Renovação e instalação de certificado A1",
+        "tags": [
+          "certificado",
+          "assinatura-digital",
+          "computador",
+          "infraestrutura",
+          "fiscal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K132": {
+        "caso": "K132",
+        "categoria": "Infraestrutura › Certificado Digital | Assinadores",
+        "titulo": "Token A3 não reconhecido no PC",
+        "tags": [
+          "token",
+          "certificado",
+          "assinador",
+          "pc",
+          "a3"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K133": {
+        "caso": "K133",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "Certificado digital não aparece para Junta Comercial",
+        "tags": [
+          "certificado",
+          "junta comercial",
+          "navegador"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K134": {
+        "caso": "K134",
+        "categoria": "Infraestrutura › Certificado Digital | Assinadores",
+        "titulo": "Instalar e-CPF do sócio na máquina",
+        "tags": [
+          "e-cpf",
+          "assinatura",
+          "alteração contratual"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K135": {
+        "caso": "K135",
+        "categoria": "Suporte › Estações de Trabalho",
+        "titulo": "Assinador Serpro não abre após atualização do Windows",
+        "tags": [
+          "certificado",
+          "serpro",
+          "assinador",
+          "windows",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K141": {
+        "caso": "K141",
+        "categoria": "Infraestrutura › E-mail | Comunicação",
+        "titulo": "E-mail não recebe mensagens",
+        "tags": [
+          "infraestrutura"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K142": {
+        "caso": "K142",
+        "categoria": "Infraestrutura › E-mail | Comunicação",
+        "titulo": "Outlook pede senha toda hora e não sincroniza",
+        "tags": [
+          "outlook",
+          "email",
+          "sincronizacao",
+          "senha",
+          "comunicacao"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K143": {
+        "caso": "K143",
+        "categoria": "Infraestrutura › E-mail | Comunicação",
+        "titulo": "Nova assinatura de e-mail com telefone atualizado",
+        "tags": [
+          "assinatura",
+          "email",
+          "telefone",
+          "setor"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K144": {
+        "caso": "K144",
+        "categoria": "Infraestrutura › E-mail | Comunicação",
+        "titulo": "E-mails retornando com erro de entrega",
+        "tags": [
+          "email",
+          "entrega",
+          "erro",
+          "infraestrutura"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K145": {
+        "caso": "K145",
+        "categoria": "Infraestrutura › E-mail | Comunicação",
+        "titulo": "Criar caixa de e-mail para novo colaborador",
+        "tags": [
+          "email",
+          "colaborador",
+          "infraestrutura",
+          "acesso"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K151": {
+        "caso": "K151",
+        "categoria": "Suporte › Estações de Trabalho",
+        "titulo": "Monitor piscando e desliga sozinho",
+        "tags": [
+          "monitor",
+          "hardware",
+          "estacoes",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K152": {
+        "caso": "K152",
+        "categoria": "Infraestrutura › Hardware | Periféricos",
+        "titulo": "Impressora do segundo andar atolando papel",
+        "tags": [
+          "impressora",
+          "impressão",
+          "office"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K153": {
+        "caso": "K153",
+        "categoria": "Infraestrutura › Hardware | Periféricos",
+        "titulo": "Substituição de teclado com falhas",
+        "tags": [
+          "teclado",
+          "substituição",
+          "assistência"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K154": {
+        "caso": "K154",
+        "categoria": "Infraestrutura › Hardware | Periféricos",
+        "titulo": "Mouse sem fio não funciona",
+        "tags": [
+          "mouse"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K155": {
+        "caso": "K155",
+        "categoria": "Infraestrutura › Hardware | Periféricos",
+        "titulo": "Headset novo para reuniões online",
+        "tags": [
+          "headset",
+          "suporte",
+          "compliance"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K161": {
+        "caso": "K161",
+        "categoria": "Infraestrutura › Instalação de Software",
+        "titulo": "Instalação do Office no notebook do DP",
+        "tags": [
+          "office",
+          "notebook",
+          "instalação",
+          "infraestrutura",
+          "dp"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K162": {
+        "caso": "K162",
+        "categoria": "Infraestrutura › Instalação de Software",
+        "titulo": "Instalar leitor de PDF editável",
+        "tags": [
+          "pdf",
+          "instalação",
+          "software",
+          "estação de trabalho",
+          "formulários"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K163": {
+        "caso": "K163",
+        "categoria": "Infraestrutura › Instalação de Software",
+        "titulo": "Instalar programa da Receita para transmissão",
+        "tags": [
+          "receita",
+          "instalação",
+          "software",
+          "transmissão"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K164": {
+        "caso": "K164",
+        "categoria": "Infraestrutura › Instalação de Software",
+        "titulo": "Instalação do Power BI Desktop",
+        "tags": [
+          "power bi",
+          "instalação",
+          "software",
+          "workstation"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K165": {
+        "caso": "K165",
+        "categoria": "Infraestrutura › Instalação de Software",
+        "titulo": "Instalar o Teams no PC da recepção",
+        "tags": [
+          "teams",
+          "pc",
+          "instalacao",
+          "recepção",
+          "it"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K171": {
+        "caso": "K171",
+        "categoria": "Infraestrutura › Problema de Rede | Internet",
+        "titulo": "Internet do escritório cai a cada 10 minutos",
+        "tags": [
+          "rede",
+          "infraestrutura",
+          "escritorio"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K172": {
+        "caso": "K172",
+        "categoria": "Infraestrutura › Problema de Rede | Internet",
+        "titulo": "Wi-Fi da sala de reunião não conecta",
+        "tags": [
+          "wifi",
+          "rede",
+          "reunião"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K173": {
+        "caso": "K173",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "Sites do setor fiscal com lentidão",
+        "tags": [
+          "externos",
+          "sites",
+          "fiscal",
+          "latencia",
+          "acesso"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K174": {
+        "caso": "K174",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Falha de acesso à pasta de rede",
+        "tags": [
+          "rede",
+          "pasta",
+          "intranet"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K175": {
+        "caso": "K175",
+        "categoria": "Infraestrutura › Problema de Rede | Internet",
+        "titulo": "Problema de rede: cabo não funciona, só Wi-Fi",
+        "tags": [
+          "infraestrutura",
+          "rede",
+          "wifi",
+          "cabo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K181": {
+        "caso": "K181",
+        "categoria": "Infraestrutura › VPN | Conectividade",
+        "titulo": "Erro de autenticação na VPN do escritório",
+        "tags": [
+          "home office",
+          "autenticação",
+          "acesso remoto"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K182": {
+        "caso": "K182",
+        "categoria": "Infraestrutura › VPN | Conectividade",
+        "titulo": "VPN conecta, porém não acesse servidor de arquivos remoto",
+        "tags": [
+          "acesso",
+          "infraestrutura"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K183": {
+        "caso": "K183",
+        "categoria": "Infraestrutura › VPN | Conectividade",
+        "titulo": "Acesso VPN para trabalhar de casa",
+        "tags": [
+          "acesso",
+          "remoto",
+          "infraestrutura",
+          "redes"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K184": {
+        "caso": "K184",
+        "categoria": "Infraestrutura › Problema de Rede | Internet",
+        "titulo": "Conexão VPN caindo ao acessar escritório de casa",
+        "tags": [
+          "vpn",
+          "conectividade",
+          "acesso_remoto",
+          "escritorio"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K185": {
+        "caso": "K185",
+        "categoria": "Infraestrutura › VPN | Conectividade",
+        "titulo": "Configurar VPN no notebook novo",
+        "tags": [
+          "notebook",
+          "infraestrutura",
+          "acesso remoto"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K191": {
+        "caso": "K191",
+        "categoria": "Suporte › Acessórias | E-mails e Tarefas",
+        "titulo": "Incluir email no Acessórias para recebimento",
+        "tags": [
+          "email",
+          "guias",
+          "empresa"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K192": {
+        "caso": "K192",
+        "categoria": "Suporte › Acessórias | E-mails e Tarefas",
+        "titulo": "Trocar e-mail de envio no Acessórias",
+        "tags": [
+          "emails",
+          "envio",
+          "empresa",
+          "configuração"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K193": {
+        "caso": "K193",
+        "categoria": "Suporte › Acessórias | E-mails e Tarefas",
+        "titulo": "Nova tarefa mensal no Acessórias para balancetes",
+        "tags": [
+          "acessorias",
+          "tarefas",
+          "balancete",
+          "envio",
+          "empresas"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K194": {
+        "caso": "K194",
+        "categoria": "Suporte › Acessórias | E-mails e Tarefas",
+        "titulo": "Remover e-mail de sócio no Acessórias",
+        "tags": [
+          "acessorias",
+          "emails",
+          "contabilidade",
+          "socios",
+          "usuario"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K195": {
+        "caso": "K195",
+        "categoria": "Suporte › Acessórias | E-mails e Tarefas",
+        "titulo": "Tarefas Acessórias não geradas após mudança de regime",
+        "tags": [
+          "acessorias",
+          "tarefas",
+          "regime",
+          "empresa",
+          "operacional"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K201": {
+        "caso": "K201",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Como anexar documento em chamado já aberto",
+        "tags": [
+          "sistema",
+          "chamado",
+          "anexar"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K202": {
+        "caso": "K202",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Onde ver tarefas atrasadas no Connect",
+        "tags": [
+          "connect",
+          "tarefas",
+          "atrasadas",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K203": {
+        "caso": "K203",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Dúvida sobre filtro por competência em documentos fiscais",
+        "tags": [
+          "documentos",
+          "filtro",
+          "connect"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K204": {
+        "caso": "K204",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Como gerar segunda via de guia no Connect",
+        "tags": [
+          "connect",
+          "guia",
+          "segundo-via",
+          "orientacao"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K205": {
+        "caso": "K205",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Como transferir responsável de empresa no sistema",
+        "tags": [
+          "sistema",
+          "permissão",
+          "transferência",
+          "empresa",
+          "usuário"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K211": {
+        "caso": "K211",
+        "categoria": "Suporte › Estações de Trabalho",
+        "titulo": "Montar PC no novo espaço de trabalho",
+        "tags": [
+          "escritorio",
+          "computador",
+          "montagem",
+          "estacoes_trabalho"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K212": {
+        "caso": "K212",
+        "categoria": "Suporte › Estações de Trabalho",
+        "titulo": "Computador da mesa 12 está lento",
+        "tags": [
+          "computador",
+          "estação de trabalho",
+          "desempenho",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K213": {
+        "caso": "K213",
+        "categoria": "Infraestrutura › Hardware | Periféricos",
+        "titulo": "Segundo monitor para estação de trabalho",
+        "tags": [
+          "monitor",
+          "estação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K214": {
+        "caso": "K214",
+        "categoria": "Suporte › Estações de Trabalho",
+        "titulo": "Configurar estação de trabalho para estagiário",
+        "tags": [
+          "estágio",
+          "estação de trabalho",
+          "suporte",
+          "configuração"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K215": {
+        "caso": "K215",
+        "categoria": "Suporte › Estações de Trabalho",
+        "titulo": "Computador da estação reinicia sozinho",
+        "tags": [
+          "hardware",
+          "estacoes_de_trabalho",
+          "reinicio",
+          "computador"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K221": {
+        "caso": "K221",
+        "categoria": "Suporte › Integração de Colaboradores",
+        "titulo": "Integração de colaboradora: setup de devices e acessos",
+        "tags": [
+          "colaboradora",
+          "integração",
+          "computador",
+          "e-mail",
+          "acessos"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K222": {
+        "caso": "K222",
+        "categoria": "Suporte › Integração de Colaboradores",
+        "titulo": "Onboarding: criar usuário Connect, e-mail e pasta de rede",
+        "tags": [
+          "onboarding",
+          "acessos",
+          "connect",
+          "e-mail",
+          "colaborador"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K223": {
+        "caso": "K223",
+        "categoria": "Suporte › Integração de Colaboradores",
+        "titulo": "Acesso a sistemas para estagiários do contábil",
+        "tags": [
+          "estagiários",
+          "acessos",
+          "contábil",
+          "onboarding",
+          "sistemas"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K224": {
+        "caso": "K224",
+        "categoria": "Suporte › Integração de Colaboradores",
+        "titulo": "Entrada de colaborador societário com acessos",
+        "tags": [
+          "colaborador",
+          "onboarding",
+          "acesso",
+          "junta",
+          "connect"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K225": {
+        "caso": "K225",
+        "categoria": "Suporte › Integração de Colaboradores",
+        "titulo": "Preparar TI para nova coordenadora do BPO",
+        "tags": [
+          "integração",
+          "ti",
+          "bpo",
+          "acesso",
+          "workstation"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K231": {
+        "caso": "K231",
+        "categoria": "Suporte › Relatórios",
+        "titulo": "Relatório de obrigações sai vazio",
+        "tags": [
+          "relatório",
+          "obrigações",
+          "connect",
+          "erro",
+          "saída-vazia"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K232": {
+        "caso": "K232",
+        "categoria": "Suporte › Relatórios",
+        "titulo": "Gerar relatório de horas por cliente existente",
+        "tags": [
+          "connect",
+          "relatório",
+          "horas",
+          "cliente"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K233": {
+        "caso": "K233",
+        "categoria": "Suporte › Relatórios",
+        "titulo": "Relatório de faturamento com totais divergentes",
+        "tags": [
+          "faturamento",
+          "conferência",
+          "dados",
+          "soma"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K234": {
+        "caso": "K234",
+        "categoria": "Desenvolvimento › Ajuste | Criação de Relatório",
+        "titulo": "Gerar relatório de documentos recebidos por empresa",
+        "tags": [
+          "relatório",
+          "documentos",
+          "empresa",
+          "contábil"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K235": {
+        "caso": "K235",
+        "categoria": "Suporte › Relatórios",
+        "titulo": "Relatório de produtividade não abre",
+        "tags": [
+          "produtividade",
+          "acesso",
+          "uso",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K241": {
+        "caso": "K241",
+        "categoria": "Suporte › Sistema Domínio",
+        "titulo": "Domínio travando ao abrir escrita fiscal",
+        "tags": [
+          "domínio",
+          "escrita fiscal",
+          "travar",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K242": {
+        "caso": "K242",
+        "categoria": "Suporte › Sistema Domínio",
+        "titulo": "Atualização do Domínio na máquina",
+        "tags": [
+          "domínio",
+          "suporte",
+          "atualização",
+          "maquina",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K243": {
+        "caso": "K243",
+        "categoria": "Suporte › Sistema Domínio",
+        "titulo": "Cadastrar empresa nova no Domínio com base separada",
+        "tags": [
+          "domínio",
+          "empresa",
+          "cadastro",
+          "base",
+          "contábil"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K244": {
+        "caso": "K244",
+        "categoria": "Suporte › Sistema Domínio",
+        "titulo": "Domínio lento ao importar notas",
+        "tags": [
+          "domínio",
+          "desempenho",
+          "importação",
+          "notes",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K245": {
+        "caso": "K245",
+        "categoria": "Suporte › Sistema Domínio",
+        "titulo": "Erro ao gerar SPED no Domínio",
+        "tags": [
+          "sped",
+          "domínio",
+          "erro",
+          "sistema",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K251": {
+        "caso": "K251",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "Erro de sessão no site da prefeitura impede emissão de nota",
+        "tags": [
+          "site externo",
+          "nota de serviço",
+          "sessão",
+          "prefeitura"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K252": {
+        "caso": "K252",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "e-Social fora: falha no envio de eventos",
+        "tags": [
+          "esocial",
+          "integração",
+          "terceiros",
+          "falha"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K253": {
+        "caso": "K253",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "Login no portal do banco não funciona",
+        "tags": [
+          "portal",
+          "banco",
+          "acesso",
+          "externo",
+          "login"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K254": {
+        "caso": "K254",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "Site da Receita não carrega tela de parcelamento",
+        "tags": [
+          "receita",
+          "navegador",
+          "externo",
+          "parcelamento"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K255": {
+        "caso": "K255",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "Protocolo da Junta Comercial com erro desconhecido",
+        "tags": [
+          "junta",
+          "protocolo",
+          "erro",
+          "sistemas_externos",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K261": {
+        "caso": "K261",
+        "categoria": "Suporte › Sistema Travando | Erro",
+        "titulo": "Excel trava ao abrir planilha de conciliação",
+        "tags": [
+          "excel",
+          "conciliação",
+          "travando",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K262": {
+        "caso": "K262",
+        "categoria": "Suporte › Sistema Travando | Erro",
+        "titulo": "Computador trava com Connect e Outlook",
+        "tags": [
+          "computador",
+          "connect",
+          "outlook",
+          "travando",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K263": {
+        "caso": "K263",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Tela azul no sistema de ponto fecha sozinho",
+        "tags": [
+          "ponto",
+          "sistema",
+          "crash",
+          "connect"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K264": {
+        "caso": "K264",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Navegador fecha ao abrir várias abas no Connect",
+        "tags": [
+          "connect",
+          "navegador",
+          "abas",
+          "falha"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K265": {
+        "caso": "K265",
+        "categoria": "Suporte › Sistema Travando | Erro",
+        "titulo": "Erro ao abrir DP pede reinstalar",
+        "tags": [
+          "dp",
+          "programa",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K271": {
+        "caso": "K271",
+        "categoria": "Suporte › Treinamento",
+        "titulo": "Treinamento Connect para equipe fiscal",
+        "tags": [
+          "connect",
+          "fiscal",
+          "equipe",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K272": {
+        "caso": "K272",
+        "categoria": "Suporte › Treinamento",
+        "titulo": "Capacitação sobre o módulo de transferências",
+        "tags": [
+          "transferencias",
+          "coordenadores",
+          "modulo",
+          "connect"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K273": {
+        "caso": "K273",
+        "categoria": "Suporte › Treinamento",
+        "titulo": "Treinamento Excel avançado para contábil",
+        "tags": [
+          "excel",
+          "contábil",
+          "capacitacao",
+          "pessoal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K274": {
+        "caso": "K274",
+        "categoria": "Suporte › Treinamento",
+        "titulo": "Treinamento de estagiários no portal do cliente",
+        "tags": [
+          "portal",
+          "estagiários",
+          "documentos",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "K275": {
+        "caso": "K275",
+        "categoria": "Suporte › Treinamento",
+        "titulo": "Treinamento: uso da Ceci no dia a dia",
+        "tags": [
+          "ceci",
+          "setor",
+          "uso"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F01": {
+        "caso": "F01",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Automatizar envio de e-mail ao gerar guia no Connect",
+        "tags": [
+          "connect",
+          "automação",
+          "email",
+          "notificação",
+          "guia"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F02": {
+        "caso": "F02",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Automatizar criação mensal de tarefas no Connect",
+        "tags": [
+          "connect",
+          "tarefas",
+          "automação",
+          "contábil"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F03": {
+        "caso": "F03",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Adicionar filtro por responsável na tela de chamados",
+        "tags": [
+          "chamados",
+          "filtro",
+          "responsável",
+          "connect",
+          "nova_funcionalidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F04": {
+        "caso": "F04",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Histórico de guias pago no portal",
+        "tags": [
+          "portal",
+          "histórico",
+          "guias",
+          "clientes",
+          "connect"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F05": {
+        "caso": "F05",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Automatizar vencimento de férias no Connect",
+        "tags": [
+          "connect",
+          "ferias",
+          "automacao",
+          "notificacao",
+          "dp"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F06": {
+        "caso": "F06",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Cadastro de procurações no Connect com alerta de validade",
+        "tags": [
+          "connect",
+          "procurações",
+          "cadastro",
+          "alerta",
+          "empresas"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F07": {
+        "caso": "F07",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Nova Funcionalidade: abrir pendência pelo chat do cliente",
+        "tags": [
+          "chat",
+          "pendência",
+          "cliente",
+          "connect",
+          "funcionalidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F08": {
+        "caso": "F08",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Automação: baixa automática após aprovação no portal",
+        "tags": [
+          "connect",
+          "automação",
+          "portal",
+          "baixa",
+          "contas"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F09": {
+        "caso": "F09",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Importar OFX direto na conciliação do BPO",
+        "tags": [
+          "conciliação",
+          "ofx",
+          "bpo",
+          "nova_funcionalidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F10": {
+        "caso": "F10",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Botão de WhatsApp na tela da vaga",
+        "tags": [
+          "recrutamento",
+          "whatsapp",
+          "vaga",
+          "connect",
+          "funcionalidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F11": {
+        "caso": "F11",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Robo lembrete de tarefas no Connect",
+        "tags": [
+          "connect",
+          "automação",
+          "lembrete",
+          "tarefas",
+          "robot"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F12": {
+        "caso": "F12",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Gerar recibo de honorários em PDF pelo Connect",
+        "tags": [
+          "connect",
+          "pdf",
+          "recibo",
+          "honorarios"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F13": {
+        "caso": "F13",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Adicionar coluna regime tributário na lista de empresas",
+        "tags": [
+          "empresas",
+          "regime-tributario",
+          "coluna",
+          "connect"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F14": {
+        "caso": "F14",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Agendar envio de documentos pelo Connect",
+        "tags": [
+          "connect",
+          "envio",
+          "agendamento",
+          "documentos",
+          "funcionalidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F15": {
+        "caso": "F15",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Notificação push para resposta de chamado",
+        "tags": [
+          "notificação",
+          "chamado",
+          "mobile",
+          "connect",
+          "portal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F16": {
+        "caso": "F16",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Notificação ao transferir empresa",
+        "tags": [
+          "transferência",
+          "notificação",
+          "contábil",
+          "connect",
+          "empresa"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F17": {
+        "caso": "F17",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Nova etapa 'aguardando' nos processos societários",
+        "tags": [
+          "societário",
+          "processos",
+          "aguardando",
+          "assinatura",
+          "nova_funcionalidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F18": {
+        "caso": "F18",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Automação no Connect: sugerir lançamento financeiro ao incluir NF",
+        "tags": [
+          "connect",
+          "automação",
+          "nota fiscal",
+          "financeiro",
+          "acervo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F19": {
+        "caso": "F19",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Auto reprocessar notas de candidatos",
+        "tags": [
+          "recrutamento",
+          "automação",
+          "vagas",
+          "nota",
+          "requisitos"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F20": {
+        "caso": "F20",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Botão para download de relatório de contas no portal",
+        "tags": [
+          "portal",
+          "relatório",
+          "contas",
+          "nova_funcionalidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F21": {
+        "caso": "F21",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Assinatura digital dentro do Connect",
+        "tags": [
+          "connect",
+          "assinatura",
+          "contrato",
+          "colaborador"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "F22": {
+        "caso": "F22",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Aviso de duplicação na importação de notas",
+        "tags": [
+          "connect",
+          "notas fiscais",
+          "importação",
+          "duplicidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "A01": {
+        "caso": "A01",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Robô para baixar DARFs no site da Receita",
+        "tags": [
+          "robô",
+          "receita",
+          "darfs",
+          "automação",
+          "externo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "A02": {
+        "caso": "A02",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Automação para renomear/organizar PDFs da pasta de rede",
+        "tags": [
+          "domínio",
+          "automação",
+          "pdf",
+          "renomear",
+          "rede"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "A03": {
+        "caso": "A03",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "RPA para lançar notas de entrada no Domínio",
+        "tags": [
+          "rpa",
+          "automação",
+          "domínio",
+          "notas de entrada",
+          "clientes"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "A04": {
+        "caso": "A04",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Automação para download de extratos de internet banking",
+        "tags": [
+          "extratos",
+          "internetbanking",
+          "robô",
+          "automação",
+          "clientes"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "A05": {
+        "caso": "A05",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Nova automação para importação Domínio a partir de planilhas",
+        "tags": [
+          "automação",
+          "planilhas",
+          "domínio",
+          "importação",
+          "cliente"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "A06": {
+        "caso": "A06",
+        "categoria": "Desenvolvimento › Nova Plataforma | Sistema Interno",
+        "titulo": "Robô para emitir certidões negativas mensalmente",
+        "tags": [
+          "robô",
+          "certidões",
+          "automatização",
+          "documentos",
+          "pasta"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "A07": {
+        "caso": "A07",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Automação para leitura de caixas postais do e-CAC e DTE estadual",
+        "tags": [
+          "e-cac",
+          "dte",
+          "automação",
+          "robô",
+          "integração"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "A08": {
+        "caso": "A08",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Bot para baixar NFS-e do Portal Nacional",
+        "tags": [
+          "automação",
+          "nfs-e",
+          "portal-nacional",
+          "bot",
+          "download"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "P01": {
+        "caso": "P01",
+        "categoria": "Desenvolvimento › Nova Plataforma | Sistema Interno",
+        "titulo": "Novo aplicativo separado para motoristas registrarem despesas",
+        "tags": [
+          "motoristas",
+          "despesas",
+          "aplicativo",
+          "plataforma",
+          "cliente"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "P02": {
+        "caso": "P02",
+        "categoria": "Desenvolvimento › Nova Plataforma | Sistema Interno",
+        "titulo": "Novo sistema de controle de frota externo",
+        "tags": [
+          "frota",
+          "sistema",
+          "externo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "I01": {
+        "caso": "I01",
+        "categoria": "Desenvolvimento › Integrações de Sistemas",
+        "titulo": "Ligar Connect ao Omie (integração)",
+        "tags": [
+          "connect",
+          "omie",
+          "integração",
+          "bpo",
+          "contas-a-pagar"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "R01": {
+        "caso": "R01",
+        "categoria": "Desenvolvimento › Novo Dashboard | BI",
+        "titulo": "Relatório de chamados por categoria e mês",
+        "tags": [
+          "connect",
+          "relatório",
+          "dashboard",
+          "chamados"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "E01": {
+        "caso": "E01",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Duplicação de valores na tela de contas a pagar",
+        "tags": [
+          "connect",
+          "contas-a-pagar",
+          "duplicidade",
+          "interface"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "E02": {
+        "caso": "E02",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Erro ao salvar ficha do colaborador",
+        "tags": [
+          "connect",
+          "colaborador",
+          "erro",
+          "ficha",
+          "salvar"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "E03": {
+        "caso": "E03",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Connect lento hoje para todo o setor",
+        "tags": [
+          "connect",
+          "lentidão",
+          "desempenho",
+          "setor"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "E04": {
+        "caso": "E04",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Acesso às Contas a Pagar",
+        "tags": [
+          "contas-a-pagar",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "E05": {
+        "caso": "E05",
+        "categoria": "Desenvolvimento › Manutenção",
+        "titulo": "Falha na automação FGTS não rodou hoje",
+        "tags": [
+          "automação",
+          "fgts",
+          "pasta",
+          "robô"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "E06": {
+        "caso": "E06",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "Erro ao gerar DAS no portal do Simples Nacional",
+        "tags": [
+          "simples",
+          "das",
+          "portal",
+          "erro",
+          "externo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "E07": {
+        "caso": "E07",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "PDF da guia imprime cortado sem código de barras",
+        "tags": [
+          "connect",
+          "pdf",
+          "guia",
+          "impressão"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "E08": {
+        "caso": "E08",
+        "categoria": "Suporte › Sistema Travando | Erro",
+        "titulo": "Excel fecha ao abrir grandes arquivos de conciliação",
+        "tags": [
+          "excel",
+          "conciliação",
+          "trava",
+          "windows"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "D01": {
+        "caso": "D01",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Como cadastrar feriado municipal no Connect",
+        "tags": [
+          "connect",
+          "feriado",
+          "cadastro",
+          "orientacao"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "D02": {
+        "caso": "D02",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Como alterar minha foto no Connect",
+        "tags": [
+          "connect",
+          "foto",
+          "perfil",
+          "usuário"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "D03": {
+        "caso": "D03",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Diferença entre abrir transferência e abrir chamado",
+        "tags": [
+          "processo",
+          "transferência",
+          "chamado",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "D04": {
+        "caso": "D04",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Exportar tarefas no Connect",
+        "tags": [
+          "connect",
+          "tarefas",
+          "exportação",
+          "portal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "D05": {
+        "caso": "D05",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Como funciona a aprovação de contas no portal e avisos",
+        "tags": [
+          "portal",
+          "aprovação",
+          "notificações",
+          "cliente",
+          "guia"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "C01": {
+        "caso": "C01",
+        "categoria": null,
+        "titulo": "Acesso ao módulo BPO no Connect",
+        "tags": [
+          "acesso",
+          "conect",
+          "bpo",
+          "setor",
+          "usuario"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "C02": {
+        "caso": "C02",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Liberar tela de folha no Connect (permissão)",
+        "tags": [
+          "connect",
+          "folha",
+          "permissão",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "C03": {
+        "caso": "C03",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Criar usuário no Connect para o estagiário",
+        "tags": [
+          "connect",
+          "estagiário",
+          "fiscal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "C04": {
+        "caso": "C04",
+        "categoria": "Suporte › Sistema Domínio",
+        "titulo": "Acesso ao Domínio expira/precisa senha nova",
+        "tags": [
+          "domínio",
+          "acesso",
+          "senha",
+          "contábil"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "C05": {
+        "caso": "C05",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Senha de e-mail expira e não permite troca",
+        "tags": [
+          "senha",
+          "e-mail",
+          "infraestrutura"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "M01": {
+        "caso": "M01",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Sistema não funciona (bug no Connect)",
+        "tags": [
+          "sistema",
+          "erro",
+          "portal",
+          "connect"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "M02": {
+        "caso": "M02",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Dúvida de uso do Connect",
+        "tags": [
+          "connect",
+          "suporte",
+          "uso"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "M03": {
+        "caso": "M03",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Melhoria na tela de empresas",
+        "tags": [
+          "connect",
+          "tela",
+          "empresas",
+          "interface",
+          "melhoria"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "M04": {
+        "caso": "M04",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Automatizar cobrança no Connect",
+        "tags": [
+          "cobrança",
+          "automação",
+          "connect",
+          "financeiro"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "M05": {
+        "caso": "M05",
+        "categoria": null,
+        "titulo": "Teste",
+        "tags": [
+          "teste",
+          "interna"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "M06": {
+        "caso": "M06",
+        "categoria": "Desenvolvimento › Deploy | Publicação",
+        "titulo": "Publicação/Deploy de versão existente",
+        "tags": [
+          "versão",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "M07": {
+        "caso": "M07",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Nova automação: lembrete de vencimento de honorários",
+        "tags": [
+          "automação",
+          "lembrete",
+          "boletos",
+          "cliente",
+          "honorários"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      },
+      "M08": {
+        "caso": "M08",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Nova Automação: ler XML de notas pelo portal",
+        "tags": [
+          "connect",
+          "automação",
+          "xml",
+          "notas",
+          "financeiro"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null
+      }
+    },
+    "revisao": {
+      "F01": {
+        "caso": "F01",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Automação: envio automático de e-mail ao gerar guia",
+        "tags": [
+          "automação",
+          "connect",
+          "e-mail",
+          "guia",
+          "envio"
+        ],
+        "motivo": "",
+        "falha": null,
+        "perguntas": []
+      },
+      "F02": {
+        "caso": "F02",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Automatizar criação mensal de tarefas no Connect",
+        "tags": [
+          "connect",
+          "automação",
+          "tarefas",
+          "rap",
+          "empresa"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o prazo de implementação desejado?",
+          "Quantas empresas precisam ter as tarefas criadas automaticamente?",
+          "Existe um modelo de tarefa mensal que já deve ser utilizado como base?"
+        ]
+      },
+      "A01": {
+        "caso": "A01",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Robô para baixar DARFs da Receita todo dia 20",
+        "tags": [
+          "receita",
+          "darfs",
+          "robô",
+          "automação",
+          "simples"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual cliente ou empresa(s) envolvida?",
+          "Para quais cadastros ou empresas o robô deve buscar DARFs?",
+          "Qual o horário/ritmo de execução desejado?"
+        ]
+      },
+      "E01": {
+        "caso": "E01",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Duplicidade de valores na tela Contas a Pagar",
+        "tags": [
+          "connect",
+          "contas-a-pagar",
+          "bug",
+          "duplicidade",
+          "interface"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K011": {
+        "caso": "K011",
+        "categoria": "Desenvolvimento › Ajuste | Criação de Relatório",
+        "titulo": "Relatório de Honorários Connect: incluir vencimento e total mensal",
+        "tags": [
+          "connect",
+          "relatório",
+          "honorários",
+          "vencimento",
+          "mês"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K012": {
+        "caso": "K012",
+        "categoria": "Desenvolvimento › Ajuste | Criação de Relatório",
+        "titulo": "Relatório: empresas sem extrato mensal por responsável",
+        "tags": [
+          "relatório",
+          "extrato",
+          "responsável",
+          "empresas",
+          "conciliação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual sistema onde o relatório deverá ficar (Connect, Portal do Cliente ou Outro)?",
+          "Qual é o prazo para a entrega/execução do relatório?"
+        ]
+      },
+      "K013": {
+        "caso": "K013",
+        "categoria": "Desenvolvimento › Ajuste | Criação de Relatório",
+        "titulo": "Folha de pagamento: incluir coluna de departamento no relatório",
+        "tags": [
+          "folha",
+          "relatório",
+          "departamento",
+          "rateio",
+          "ajuste"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K014": {
+        "caso": "K014",
+        "categoria": "Desenvolvimento › Ajuste | Criação de Relatório",
+        "titulo": "Relatório Excel de guias emitidas no mês",
+        "tags": [
+          "relatório",
+          "guia",
+          "excel",
+          "empresa",
+          "valor"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é a empresa/cliente para o relatório?",
+          "Qual mês ou período deve constar no relatório?",
+          "Qual é a origem das guias (sistema interno ou externo) ou o ERP correspondente?"
+        ]
+      },
+      "K015": {
+        "caso": "K015",
+        "categoria": "Desenvolvimento › Ajuste | Criação de Relatório",
+        "titulo": "Ajustar relatório de produtividade com filtros por setor e período",
+        "tags": [
+          "relatório",
+          "produtividade",
+          "filtros",
+          "setor",
+          "período"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K021": {
+        "caso": "K021",
+        "categoria": "Desenvolvimento › Banco de Dados",
+        "titulo": "Corrigir CNPJ duplicado no cadastro",
+        "tags": [
+          "banco",
+          "cadastro",
+          "cnpj",
+          "duplicado",
+          "auditoria"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K022": {
+        "caso": "K022",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Tabela do sistema parou de gravar lançamentos (erro no banco)",
+        "tags": [
+          "banco",
+          "tabela",
+          "erro",
+          "lançamentos",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o sistema ou módulo afetado?",
+          "Desde quando o problema ocorre?",
+          "Há mensagens de erro ou logs relevantes (anexar ou copiar)?"
+        ]
+      },
+      "K023": {
+        "caso": "K023",
+        "categoria": "Desenvolvimento › Banco de Dados",
+        "titulo": "Extração de notas de entrada 2025 CFOP 1102",
+        "tags": [
+          "banco",
+          "auditoria",
+          "cfop",
+          "notas",
+          "extrair"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é a empresa/cliente solicitante?",
+          "Qual formato de entrega deseja para a extração?"
+        ]
+      },
+      "K024": {
+        "caso": "K024",
+        "categoria": "Desenvolvimento › Banco de Dados",
+        "titulo": "Consulta de documentos fiscais lenta; possível índice ausente",
+        "tags": [
+          "consulta lenta",
+          "banco de dados",
+          "índices"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K025": {
+        "caso": "K025",
+        "categoria": "Infraestrutura › Backup | Armazenamento",
+        "titulo": "Restaurar dados de empresa apagados por engano",
+        "tags": [
+          "backup",
+          "restauração",
+          "dados",
+          "empresa",
+          "incidente"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é a empresa/cliente afetada?",
+          "Qual sistema ou ambiente foi impactado pela perda de dados?",
+          "Desde quando ocorreu o apagamento e há backup disponível?"
+        ]
+      },
+      "K031": {
+        "caso": "K031",
+        "categoria": "Suporte › Sistema Domínio",
+        "titulo": "Erro ao salvar transferência de empresa",
+        "tags": [
+          "domínio",
+          "transferência",
+          "erro",
+          "salvamento"
+        ],
+        "motivo": "",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está envolvida?",
+          "Desde quando ocorre o erro ao salvar a transferência?",
+          "Qual é a mensagem de erro completa exibida?"
+        ]
+      },
+      "K032": {
+        "caso": "K032",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Botão Exportar PDF de guias não funciona",
+        "tags": [
+          "pdf",
+          "export",
+          "guias",
+          "bug",
+          "interface"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K033": {
+        "caso": "K033",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "DAS no Connect com alíquota incorreta (anexo III)",
+        "tags": [
+          "connect",
+          "das",
+          "impostos",
+          "anexo-iii",
+          "cálculo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está envolvida?",
+          "Desde quando ocorre o erro de alíquota no DAS?",
+          "Há mensagem de erro exibida? Se sim, qual é o texto?"
+        ]
+      },
+      "K034": {
+        "caso": "K034",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Filtro por responsável trava a lista de tarefas",
+        "tags": [
+          "tarefas",
+          "filtro",
+          "bug",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K035": {
+        "caso": "K035",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Bug: data de vencimento incorreta em obrigações",
+        "tags": [
+          "bug",
+          "obrigações",
+          "data",
+          "vencimento",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K041": {
+        "caso": "K041",
+        "categoria": "Desenvolvimento › Deploy | Publicação",
+        "titulo": "Publicação da correção aprovada",
+        "tags": [
+          "deploy",
+          "correção",
+          "versão",
+          "produção",
+          "publicação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Ambiente de publicação desejado?",
+          "Qual é o prazo para a publicação?",
+          "Há mensagem de erro ao tentar publicar?"
+        ]
+      },
+      "K042": {
+        "caso": "K042",
+        "categoria": "Desenvolvimento › Deploy | Publicação",
+        "titulo": "Publicar nova versão do portal do cliente",
+        "tags": [
+          "portal",
+          "deploy",
+          "versão",
+          "cliente"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente/portal específico?",
+          "Qual versão ou número de build deve ser publicada?"
+        ]
+      },
+      "K043": {
+        "caso": "K043",
+        "categoria": "Desenvolvimento › Deploy | Publicação",
+        "titulo": "Publicar página de serviços atualizada no site",
+        "tags": [
+          "site",
+          "publicação",
+          "serviços",
+          "web",
+          "conteúdo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K044": {
+        "caso": "K044",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Colocar robô de download de notas em produção",
+        "tags": [
+          "automação",
+          "robô",
+          "notas",
+          "download",
+          "homologação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K045": {
+        "caso": "K045",
+        "categoria": "Desenvolvimento › Deploy | Publicação",
+        "titulo": "Merge de melhoria de relatório não publicado",
+        "tags": [
+          "relatório",
+          "deploy",
+          "publicação",
+          "versão",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K051": {
+        "caso": "K051",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Integração automática de notas do ERP para Connect",
+        "tags": [
+          "erp",
+          "connect",
+          "integração",
+          "notas",
+          "automação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual ERP está emitindo as notas do cliente?",
+          "Já existe algum conector/integração entre o ERP e o Connect ou é do zero?",
+          "Qual é o prazo desejado para iniciar/entregar a automação?"
+        ]
+      },
+      "K052": {
+        "caso": "K052",
+        "categoria": "Desenvolvimento › Integrações de Sistemas",
+        "titulo": "Integração com o banco parou de trazer extratos",
+        "tags": [
+          "integração",
+          "banco",
+          "extratos",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual banco/ERP está envolvido na integração?",
+          "Desde quando a integração não está trazendo os extratos? (data/hora aproximada)",
+          "Há alguma mensagem de erro ou código exibido? (se houver, descreva)"
+        ]
+      },
+      "K053": {
+        "caso": "K053",
+        "categoria": "Desenvolvimento › Integrações de Sistemas",
+        "titulo": "Integração Acessórias com Connect para atualização de tarefas",
+        "tags": [
+          "acessorias",
+          "connect",
+          "integração",
+          "tarefas",
+          "atualização"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K054": {
+        "caso": "K054",
+        "categoria": "Desenvolvimento › Integrações de Sistemas",
+        "titulo": "Integração folha com ponto via API",
+        "tags": [
+          "integração",
+          "folha",
+          "ponto",
+          "api"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é a empresa/cliente?",
+          "Quais são os sistemas envolvidos (folha e ponto)?"
+        ]
+      },
+      "K055": {
+        "caso": "K055",
+        "categoria": "Desenvolvimento › Integrações de Sistemas",
+        "titulo": "Duplicação de cadastros na sincronização CRM-Connect",
+        "tags": [
+          "integração",
+          "crm",
+          "connect",
+          "cadastro",
+          "sincronização"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K061": {
+        "caso": "K061",
+        "categoria": "Desenvolvimento › Manutenção",
+        "titulo": "Atualizar robô de conciliação por mudança no layout do site da prefeitura",
+        "tags": [
+          "conciliacao",
+          "robô",
+          "layout",
+          "prefeitura",
+          "automação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual prefeitura tem o site que precisará ser ajustado?",
+          "Qual é o nome ou identificação do robô de conciliação que requer atualização?",
+          "Desde quando ocorreu a mudança no layout do site da prefeitura?"
+        ]
+      },
+      "K062": {
+        "caso": "K062",
+        "categoria": "Desenvolvimento › Integrações de Sistemas",
+        "titulo": "Revisar envio de guias com aumento de empresas",
+        "tags": [
+          "guias",
+          "envio",
+          "integração",
+          "email",
+          "performace"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "É para todas as empresas do grupo ou apenas parte delas?",
+          "Desde quando o problema de lentidão ocorre?",
+          "Qual é o sistema principal responsável pelo envio das guias?"
+        ]
+      },
+      "K063": {
+        "caso": "K063",
+        "categoria": "Desenvolvimento › Manutenção",
+        "titulo": "Ajuste na automação de leitura de boletos para novo modelo",
+        "tags": [
+          "boletos",
+          "automação",
+          "manutenção",
+          "leitura",
+          "modelo-boleto"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K064": {
+        "caso": "K064",
+        "categoria": "Desenvolvimento › Manutenção",
+        "titulo": "Atualizar robô e-CAC após mudança gov.br",
+        "tags": [
+          "e-cac",
+          "automação",
+          "login",
+          "robô",
+          "govbr"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "qual é a empresa/cliente afetado?",
+          "em qual tela/fluxo do e-CAC o robô atua?",
+          "desde quando ocorre o login falho após a atualização do gov.br?"
+        ]
+      },
+      "K065": {
+        "caso": "K065",
+        "categoria": "Desenvolvimento › Manutenção",
+        "titulo": "Manutenção preventiva no script de backup de planilhas financeiras",
+        "tags": [
+          "backup",
+          "planilhas",
+          "financeiro",
+          "automação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K071": {
+        "caso": "K071",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Nova Automação: baixar notas da prefeitura diariamente",
+        "tags": [
+          "robô",
+          "notas de serviço",
+          "prefeitura",
+          "automação",
+          "pasta"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K072": {
+        "caso": "K072",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Automatizar envio de guias de FGTS por e-mail",
+        "tags": [
+          "fgts",
+          "guias",
+          "email",
+          "automatização",
+          "clientes"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual sistema ou plataforma será responsável pelo envio (Connect, portal do cliente ou outro)?",
+          "Quem deve receber os e-mails (lista de clientes por empresa ou destinatários específicos)?",
+          "Há um prazo ou data de implementação desejada para iniciar essa automação?"
+        ]
+      },
+      "K073": {
+        "caso": "K073",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Automatizar conferência de retenções em notas de serviço",
+        "tags": [
+          "automatização",
+          "retenções",
+          "notas de serviço",
+          "processo financeiro"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o sistema ou tela onde ocorre a conferência atualmente?",
+          "Qual é o prazo ou data desejada para iniciar/implantar a automação?",
+          "Existe integração com outro sistema (ERP, banco ou leitor de documentos) que precise ser considerado?"
+        ]
+      },
+      "K074": {
+        "caso": "K074",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Automação: ler extratos em PDF e gerar arquivo contábil",
+        "tags": [
+          "extratos pdf",
+          "automação",
+          "contabilidade",
+          "importação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é a empresa/cliente para o qual será feito o atendimento?",
+          "Em qual sistema ou tela o arquivo gerado deverá ser importado?",
+          "Qual é o prazo desejado para entrega da automação?"
+        ]
+      },
+      "K075": {
+        "caso": "K075",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Nova Automação: checagem semanal no e-CAC",
+        "tags": [
+          "automação",
+          "e-cac",
+          "pendências",
+          "consulta"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K081": {
+        "caso": "K081",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Permitir anexar múltiplos arquivos na tela de documentos",
+        "tags": [
+          "connect",
+          "documentos",
+          "anexos",
+          "nova_funcionalidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K082": {
+        "caso": "K082",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Tela de tarefas com repetição mensal",
+        "tags": [
+          "tarefas",
+          "repetição mensal",
+          "nova funcionalidade"
+        ],
+        "motivo": "",
+        "falha": null,
+        "perguntas": []
+      },
+      "K083": {
+        "caso": "K083",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Incluir campo de observação interna na ficha da empresa",
+        "tags": [
+          "observação_interna",
+          "ficha_empresa",
+          "nova_funcionalidade",
+          "connect",
+          "empresa"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente será usado para este ajuste?",
+          "Qual sistema ou tela deverá incluir o novo campo (ex.: Connect/Portal do cliente)?"
+        ]
+      },
+      "K084": {
+        "caso": "K084",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Tela para registrar visitas de clientes",
+        "tags": [
+          "visitas",
+          "clientes",
+          "registro",
+          "tela"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual sistema ou tela deverá abrigar a nova funcionalidade?",
+          "Qual é o prazo desejado para entrega?"
+        ]
+      },
+      "K085": {
+        "caso": "K085",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Nova notificação no portal quando cliente envia documento",
+        "tags": [
+          "connect",
+          "portal",
+          "notificação",
+          "cliente",
+          "documento"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é a empresa/cliente para qual essa funcionalidade deve ser considerada?",
+          "Em qual tela ou onde exatamente no portal o usuário deve receber a notificação (ex.: sino/alerta na tela, e-mail, etc.)?",
+          "Qual é o prazo desejado para implementação?"
+        ]
+      },
+      "K086": {
+        "caso": "K086",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Botão exportar lista de empresas para Excel no Connect",
+        "tags": [
+          "connect",
+          "exportação",
+          "empresas",
+          "excel"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K087": {
+        "caso": "K087",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Nova automação: lembrete de vencimento de guias no Connect",
+        "tags": [
+          "connect",
+          "lembrete",
+          "automação",
+          "guias",
+          "finanças"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual cliente ou empresa será atendido por essa automação?",
+          "Em qual tela ou módulo do Connect o lembrete deve aparecer?",
+          "Qual é o prazo desejado para entrega ou implementação?"
+        ]
+      },
+      "K091": {
+        "caso": "K091",
+        "categoria": "Desenvolvimento › Nova Plataforma | Sistema Interno",
+        "titulo": "Sistema interno para gestão de contratos e reajustes",
+        "tags": [
+          "contratos",
+          "honorários",
+          "reajustes",
+          "sistema interno",
+          "gestão"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente/empresa para o qual este sistema será implementado?",
+          "Quais módulos ou recursos são obrigatórios no MVP (mínimo viável)?",
+          "Qual o prazo desejado para entrega inicial ou forma de implementação?"
+        ]
+      },
+      "K092": {
+        "caso": "K092",
+        "categoria": "Desenvolvimento › Novo Dashboard | BI",
+        "titulo": "Nova Dashboard para acompanhamento de abertura de empresa",
+        "tags": [
+          "dashboard",
+          "bi",
+          "societário",
+          "abertura de empresa",
+          "processos"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente/empresa atendida com esse dashboard?",
+          "Qual sistema ou tela deve receber o painel (ex.: Connect, portal do cliente, etc.)?",
+          "Qual o prazo desejado para entrega/implementação?"
+        ]
+      },
+      "K093": {
+        "caso": "K093",
+        "categoria": "Desenvolvimento › Nova Plataforma | Sistema Interno",
+        "titulo": "Ideia: sistema interno de recrutamento",
+        "tags": [
+          "recrutamento",
+          "sistema",
+          "interno",
+          "projeto"
+        ],
+        "motivo": "",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente será atendido por este sistema?",
+          "Quais módulos devem constar (vagas, candidatos, entrevistas) e visão do fluxo?",
+          "Prazo desejado para iniciar o desenvolvimento?"
+        ]
+      },
+      "K094": {
+        "caso": "K094",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Nova funcionalidade: portal cliente para contas a pagar",
+        "tags": [
+          "portal",
+          "contas-a-pagar",
+          "cliente",
+          "bpo",
+          "financeiro"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa ou cliente deverá usar o portal?",
+          "Em qual ambiente o portal deverá ser disponibilizado: Connect ou portal do cliente?",
+          "Prazo desejado para entrega da funcionalidade?"
+        ]
+      },
+      "K095": {
+        "caso": "K095",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Nova Funcionalidade: Gestão de Patrimônio",
+        "tags": [
+          "patrimonio",
+          "ativo",
+          "gestao",
+          "inventario",
+          "escritorio"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K101": {
+        "caso": "K101",
+        "categoria": "Desenvolvimento › Novo Dashboard | BI",
+        "titulo": "Painel de faturamento mensal por setor",
+        "tags": [
+          "faturamento",
+          "painel",
+          "bi",
+          "diretoria",
+          "setor"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K102": {
+        "caso": "K102",
+        "categoria": "Desenvolvimento › Novo Dashboard | BI",
+        "titulo": "Dashboard Power BI: horas trabalhadas por cliente",
+        "tags": [
+          "powerbi",
+          "dashboard",
+          "horas",
+          "cliente",
+          "bi"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é a empresa/cliente alvo deste dashboard?",
+          "Quais são as fontes de dados que devem ser conectadas ao Power BI (ex.: sistema de RH, time de projetos, planilhas)?",
+          "Qual o período de tempo a ser exibido e com que frequência os dados devem ser atualizados?"
+        ]
+      },
+      "K103": {
+        "caso": "K103",
+        "categoria": "Desenvolvimento › Novo Dashboard | BI",
+        "titulo": "Painel de indicadores de admissões, demissões e rotatividade",
+        "tags": [
+          "dashboard",
+          "indicadores",
+          "rh",
+          "relatório",
+          "meses"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente deve ser atendido por este painel?",
+          "Em qual sistema ou tela o painel deve ficar disponível (ex.: Connect, BI existente, portal interno)?",
+          "Desde quando as métricas devem começar a ser calculadas (ex.: mês atual ou mês/ano específico)?"
+        ]
+      },
+      "K104": {
+        "caso": "K104",
+        "categoria": "Desenvolvimento › Novo Dashboard | BI",
+        "titulo": "Criar BI de inadimplência com atrasos e valores em aberto",
+        "tags": [
+          "bi",
+          "inadimplência",
+          "dashboard",
+          "dados"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente/empresa alvo para esse BI?",
+          "Qual deve ser a fonte de dados principal (ERP, CRM, base interna, etc.)?",
+          "Qual é o prazo esperado para entrega deste BI (curto, médio ou longo)?"
+        ]
+      },
+      "K105": {
+        "caso": "K105",
+        "categoria": "Desenvolvimento › Novo Dashboard | BI",
+        "titulo": "Dashboard de obrigações por responsável: prazo",
+        "tags": [
+          "dashboard",
+          "bi",
+          "obrigacões",
+          "responsável",
+          "prazo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa ou cliente é o pedido?",
+          "Quais sistemas ou fontes de dados devem alimentar o dashboard?",
+          "Desde quando você precisa dessa entrega (prazo)?"
+        ]
+      },
+      "K111": {
+        "caso": "K111",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Esqueci a senha do Connect",
+        "tags": [
+          "connect",
+          "senha",
+          "acesso",
+          "redefinição"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K112": {
+        "caso": "K112",
+        "categoria": "Suporte › Integração de Colaboradores",
+        "titulo": "Novo colaborador: acessos ao Connect e rede",
+        "tags": [
+          "acesso",
+          "onboarding",
+          "rede",
+          "connect"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o nome completo do novo colaborador?",
+          "Quais acessos devem ser provisionados: Connect e qual pasta de rede específica?"
+        ]
+      },
+      "K113": {
+        "caso": "K113",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Conta bloqueada após erro de senha",
+        "tags": [
+          "acesso",
+          "senha",
+          "conta",
+          "login",
+          "bloqueio"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual usuário está com o bloqueio?",
+          "Em qual sistema ou tela ocorreu o bloqueio?",
+          "Desde quando isso aconteceu?"
+        ]
+      },
+      "K114": {
+        "caso": "K114",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Permissão para ver aba de honorários",
+        "tags": [
+          "acesso",
+          "honorários",
+          "sistema",
+          "permissão"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K115": {
+        "caso": "K115",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Remover acesso de colaboradora que saiu",
+        "tags": [
+          "acesso",
+          "colaborador",
+          "segurança",
+          "senhas"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual colaboradora teve o acesso removido?",
+          "Remover acessos de quais sistemas?",
+          "Data de saída confirmada?"
+        ]
+      },
+      "K121": {
+        "caso": "K121",
+        "categoria": "Infraestrutura › Backup | Armazenamento",
+        "titulo": "HD lotando e impossibilita salvar arquivos do mês",
+        "tags": [
+          "armazenamento",
+          "disco",
+          "arquivos",
+          "pc"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K122": {
+        "caso": "K122",
+        "categoria": "Infraestrutura › Backup | Armazenamento",
+        "titulo": "Recuperação de planilha sobrescrita na pasta compartilhada",
+        "tags": [
+          "backup",
+          "planilha",
+          "pasta_compartilhada",
+          "recuperação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o nome da planilha.",
+          "Qual é o caminho exato da pasta compartilhada onde a planilha está localizada?",
+          "Desde quando a sobrescrição ocorreu?"
+        ]
+      },
+      "K123": {
+        "caso": "K123",
+        "categoria": "Infraestrutura › Backup | Armazenamento",
+        "titulo": "Confirmação de backup da pasta contábil",
+        "tags": [
+          "backup",
+          "armazenamento",
+          "contábil",
+          "confirmação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o caminho exato da pasta contábil que deve ser incluída no backup?",
+          "Onde está armazenado o backup (repositório) atualmente (disco, NAS, nuvem, etc.)?",
+          "Existe uma data ou prazo para confirmar o fechamento do backup antes do envio/finalização?"
+        ]
+      },
+      "K124": {
+        "caso": "K124",
+        "categoria": "Infraestrutura › Backup | Armazenamento",
+        "titulo": "Armazenamento em nuvem cheio e sincronização parada",
+        "tags": [
+          "armazenamento",
+          "nuvem",
+          "sincronizacao",
+          "backup"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K125": {
+        "caso": "K125",
+        "categoria": "Infraestrutura › Backup | Armazenamento",
+        "titulo": "Restaurar pasta apagada da rede",
+        "tags": [
+          "backup",
+          "recuperação",
+          "rede",
+          "pasta",
+          "cliente"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o nome do cliente afetado?",
+          "Qual o caminho da pasta deletada na rede (ex.: \\\\servidor\\share\\clientes\\... )?",
+          "Houve alguma mensagem de erro ou tentativa de recuperação já realizada?"
+        ]
+      },
+      "K131": {
+        "caso": "K131",
+        "categoria": "Infraestrutura › Certificado Digital | Assinadores",
+        "titulo": "Instalação de certificado digital A1 renovado",
+        "tags": [
+          "certificado",
+          "digital",
+          "instalação",
+          "a1",
+          "fiscal"
+        ],
+        "motivo": "",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente ou empresa associado a este certificado?",
+          "Em qual máquina/PC do fiscal deve ser instalado o novo certificado?",
+          "Qual é o prazo para concluir a instalação?"
+        ]
+      },
+      "K132": {
+        "caso": "K132",
+        "categoria": "Infraestrutura › Certificado Digital | Assinadores",
+        "titulo": "Certificado A3 não reconhecido pelo assinador",
+        "tags": [
+          "certificado",
+          "assinadores",
+          "token",
+          "assinatura"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual assinador/fornecedor está sendo usado (Serpro, Junta Comercial, etc.)?",
+          "Qual é a mensagem de erro exata apresentada pelo assinador?",
+          "Em qual máquina/estação aconteceu pela última vez e desde quando?"
+        ]
+      },
+      "K133": {
+        "caso": "K133",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "Certificado não aparece no site da Junta Comercial",
+        "tags": [
+          "junta-comercial",
+          "certificado-digital",
+          "navegador",
+          "externo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual navegador está usando e qual a versão?",
+          "Desde quando você percebe o problema?",
+          "Há alguma mensagem de erro exibida na tela?"
+        ]
+      },
+      "K134": {
+        "caso": "K134",
+        "categoria": "Infraestrutura › Certificado Digital | Assinadores",
+        "titulo": "Instalar e-CPF para assinatura de alteração contratual",
+        "tags": [
+          "certificado",
+          "ecpf",
+          "assinatura",
+          "contrato",
+          "assistência"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K135": {
+        "caso": "K135",
+        "categoria": "Suporte › Estações de Trabalho",
+        "titulo": "Assinador Serpro não abre após atualização do Windows",
+        "tags": [
+          "serpro",
+          "assinador",
+          "certificado",
+          "windows",
+          "windows-update"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente/empresa interessado no chamado?",
+          "Qual mensagem de erro aparece ao tentar abrir o assinador Serpro?"
+        ]
+      },
+      "K141": {
+        "caso": "K141",
+        "categoria": "Infraestrutura › E-mail | Comunicação",
+        "titulo": "E-mail não recebe mensagens desde ontem à noite",
+        "tags": [
+          "email",
+          "infraestrutura",
+          "recebimento",
+          "comunicação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o e-mail ou caixa afetada ( Outlook, Gmail, etc )?",
+          "O problema é apenas recebimento ou também envio está impactado?",
+          "Desde quando exatamente ocorre (desde ontem à noite, hoje de manhã, etc.)?"
+        ]
+      },
+      "K142": {
+        "caso": "K142",
+        "categoria": "Infraestrutura › E-mail | Comunicação",
+        "titulo": "Outlook pede senha constante e não sincroniza inbox",
+        "tags": [
+          "outlook",
+          "email",
+          "senha",
+          "sincronizacao",
+          "inbox"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente/empresa enfrentando o problema?",
+          "Qual versão do Outlook está sendo usada?",
+          "Desde quando o problema ocorre?"
+        ]
+      },
+      "K143": {
+        "caso": "K143",
+        "categoria": "Suporte › Acessórias | E-mails e Tarefas",
+        "titulo": "Nova assinatura de e-mail com telefone atualizado",
+        "tags": [
+          "e-mails",
+          "assinatura",
+          "contato",
+          "setor",
+          "fiscal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente para qual é a assinatura?",
+          "Qual é o texto exato da assinatura (nome, cargo, telefone, setor)?",
+          "Há prazo para implementação?"
+        ]
+      },
+      "K144": {
+        "caso": "K144",
+        "categoria": "Infraestrutura › E-mail | Comunicação",
+        "titulo": "E-mails enviados retornam erro de entrega",
+        "tags": [
+          "email",
+          "comunicação",
+          "erro",
+          "entrega",
+          "cliente"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K145": {
+        "caso": "K145",
+        "categoria": "Infraestrutura › E-mail | Comunicação",
+        "titulo": "Criar caixa de e-mail para novo colaborador societário",
+        "tags": [
+          "e-mail",
+          "colaborador",
+          "infraestrutura",
+          "comunicação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K151": {
+        "caso": "K151",
+        "categoria": "Suporte › Estações de Trabalho",
+        "titulo": "Monitor da estação piscando/desligando",
+        "tags": [
+          "monitor",
+          "hardware",
+          "estacao de trabalho",
+          "suporte",
+          "perifericos"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o modelo do monitor e do computador?",
+          "O problema ocorre apenas neste monitor ou em outros também?",
+          "Desde quando o problema acontece?"
+        ]
+      },
+      "K152": {
+        "caso": "K152",
+        "categoria": "Infraestrutura › Hardware | Periféricos",
+        "titulo": "Impressora do 2º andar trava papel",
+        "tags": [
+          "impressora",
+          "papel",
+          "travando",
+          "periféricos",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o modelo da impressora do 2º andar?",
+          "Há quanto tempo esse problema ocorre?",
+          "A Impressora já apresentou mensagens de erro?"
+        ]
+      },
+      "K153": {
+        "caso": "K153",
+        "categoria": "Infraestrutura › Hardware | Periféricos",
+        "titulo": "Substituição de teclado por falha de teclas",
+        "tags": [
+          "teclado",
+          "periféricos",
+          "hardware",
+          "substituição",
+          "assistência"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K154": {
+        "caso": "K154",
+        "categoria": "Infraestrutura › Hardware | Periféricos",
+        "titulo": "Mouse sem fio não funciona mesmo com pilha nova",
+        "tags": [
+          "mouse",
+          "hardware",
+          "periféricos"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é a estação de trabalho/PC onde o problema ocorre?",
+          "Desde quando o mouse deixou de funcionar?",
+          "Você já testou o mouse em outra máquina ou com outro mouse neste equipamento?"
+        ]
+      },
+      "K155": {
+        "caso": "K155",
+        "categoria": "Infraestrutura › Hardware | Periféricos",
+        "titulo": "Substituição de headset para reuniões",
+        "tags": [
+          "headset",
+          "hardware",
+          "periféricos",
+          "reuniões",
+          "bpo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K161": {
+        "caso": "K161",
+        "categoria": "Infraestrutura › Instalação de Software",
+        "titulo": "Instalação do Office no notebook novo",
+        "tags": [
+          "office",
+          "instalação",
+          "notebook",
+          "dp"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o sistema operacional do notebook?",
+          "Você já possui licença/assinatura do Office para instalar?",
+          "Prazos para conclusão da instalação?"
+        ]
+      },
+      "K162": {
+        "caso": "K162",
+        "categoria": "Infraestrutura › Instalação de Software",
+        "titulo": "Instalar leitor de PDF editável para Receita",
+        "tags": [
+          "pdf",
+          "leitor",
+          "receita",
+          "formulários",
+          "instalação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o sistema operacional da máquina onde será instalado?",
+          "Existe licença/assinatura para o leitor de PDF?",
+          "Qual é o prazo desejado para a instalação?"
+        ]
+      },
+      "K163": {
+        "caso": "K163",
+        "categoria": "Infraestrutura › Instalação de Software",
+        "titulo": "Instalação de software da Receita para transmissão de declaração",
+        "tags": [
+          "receita",
+          "instalação",
+          "software",
+          "declaração",
+          "computador"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual computador ou usuário será utilizado para a instalação?",
+          "O instalador/licença do software já está disponível?",
+          "Qual prazo desejado para a conclusão da instalação?"
+        ]
+      },
+      "K164": {
+        "caso": "K164",
+        "categoria": "Infraestrutura › Instalação de Software",
+        "titulo": "Instalar Power BI Desktop para relatórios",
+        "tags": [
+          "power bi",
+          "relatórios",
+          "desktop",
+          "instalação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o usuário que irá necessitar do Power BI Desktop?"
+        ]
+      },
+      "K165": {
+        "caso": "K165",
+        "categoria": "Infraestrutura › Instalação de Software",
+        "titulo": "Instalar Teams no PC da recepção",
+        "tags": [
+          "teams",
+          "instalação",
+          "computador",
+          "recepção",
+          "equipe"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K171": {
+        "caso": "K171",
+        "categoria": "Infraestrutura › Problema de Rede | Internet",
+        "titulo": "Internet do escritório cai a cada 10 minutos",
+        "tags": [
+          "internet",
+          "rede",
+          "conectividade",
+          "escritorio",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está envolvido neste atendimento?",
+          "O problema afeta toda a rede ou apenas dispositivos/áreas específicas?"
+        ]
+      },
+      "K172": {
+        "caso": "K172",
+        "categoria": "Infraestrutura › Problema de Rede | Internet",
+        "titulo": "Wi-Fi da sala de reunião sem internet",
+        "tags": [
+          "wifi",
+          "rede",
+          "internet",
+          "sala-de-reuniao",
+          "acesso"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente é afetado?",
+          "O problema ocorre apenas na sala de reunião ou em outras áreas?",
+          "Desde quando o Wi-Fi da sala de reunião apresenta o problema?"
+        ]
+      },
+      "K173": {
+        "caso": "K173",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "Carregamento lento de sites no setor fiscal",
+        "tags": [
+          "site externo",
+          "desempenho",
+          "setor fiscal",
+          "acesso",
+          "navegador"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual site externo está apresentando lentidão?",
+          "Desde quando isso ocorre?"
+        ]
+      },
+      "K174": {
+        "caso": "K174",
+        "categoria": "Infraestrutura › Problema de Rede | Internet",
+        "titulo": "Não consigo acessar pasta da rede",
+        "tags": [
+          "rede",
+          "acesso",
+          "pasta",
+          "permissões"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual caminho exato da pasta de rede que não é encontrado?",
+          "O problema ocorre para todos os usuários ou apenas para você?",
+          "Desde quando isso começou a ocorrer?"
+        ]
+      },
+      "K175": {
+        "caso": "K175",
+        "categoria": "Infraestrutura › Problema de Rede | Internet",
+        "titulo": "Cabo de rede com problema, funciona apenas Wi‑Fi",
+        "tags": [
+          "rede",
+          "cabo",
+          "wifi",
+          "internet"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K181": {
+        "caso": "K181",
+        "categoria": "Infraestrutura › VPN | Conectividade",
+        "titulo": "VPN: erro de autenticação ao conectar",
+        "tags": [
+          "vpn",
+          "conectividade",
+          "homeoffice",
+          "autenticação",
+          "infraestrutura"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente ou empresa que solicita o suporte?",
+          "Qual sistema ou tela de VPN está sendo usada (ex.: client VPN específico, navegador, etc.)?",
+          "Desde quando ocorre o problema e qual é a mensagem exata de erro recebida?"
+        ]
+      },
+      "K182": {
+        "caso": "K182",
+        "categoria": "Infraestrutura › VPN | Conectividade",
+        "titulo": "VPN conecta, mas não acessa servidor de arquivos",
+        "tags": [
+          "conectividade",
+          "acesso",
+          "servidor",
+          "arquivos",
+          "casa"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente/empresa que está tentando o acesso?",
+          "Desde quando ocorre o problema?",
+          "Existe alguma mensagem de erro exibida?"
+        ]
+      },
+      "K183": {
+        "caso": "K183",
+        "categoria": "Infraestrutura › VPN | Conectividade",
+        "titulo": "Acesso VPN remoto (home office)",
+        "tags": [
+          "vpn",
+          "acesso",
+          "remoto",
+          "infraestrutura"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K184": {
+        "caso": "K184",
+        "categoria": "Infraestrutura › VPN | Conectividade",
+        "titulo": "Queda de VPN ao acessar escritório de casa",
+        "tags": [
+          "vpn",
+          "conectividade",
+          "acesso-remoto",
+          "home-office"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K185": {
+        "caso": "K185",
+        "categoria": "Infraestrutura › VPN | Conectividade",
+        "titulo": "Configurar VPN no notebook novo (cliente não instalado)",
+        "tags": [
+          "vpn",
+          "notebook",
+          "conectividade",
+          "acesso-remoto",
+          "infraestrutura"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual usuário/colaborador vai usar a VPN e qual notebook será configurado?"
+        ]
+      },
+      "K191": {
+        "caso": "K191",
+        "categoria": "Suporte › Acessórias | E-mails e Tarefas",
+        "titulo": "Incluir email do novo financeiro no Acessórias para guias",
+        "tags": [
+          "acessorias",
+          "emails",
+          "guias",
+          "financeiro",
+          "notificacoes"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o nome da empresa/cliente para qual o financeiro foi cadastrado?",
+          "O email do novo financeiro já existe no Acessórias ou é novo?",
+          "Há um prazo para concluir a inclusão do email?"
+        ]
+      },
+      "K192": {
+        "caso": "K192",
+        "categoria": "Suporte › Acessórias | E-mails e Tarefas",
+        "titulo": "Trocar e-mail de envio da empresa no Acessórias",
+        "tags": [
+          "acessorias",
+          "e-mails",
+          "envio",
+          "empresa",
+          "tarefas"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é a empresa/cliente para a qual o e-mail deve ser alterado?",
+          "Qual é o novo e-mail de envio a ser utilizado pela empresa?",
+          "Há prazo para a conclusão desta alteração?"
+        ]
+      },
+      "K193": {
+        "caso": "K193",
+        "categoria": "Suporte › Acessórias | E-mails e Tarefas",
+        "titulo": "Nova tarefa mensal: balancete para 3 empresas",
+        "tags": [
+          "acessórias",
+          "balancete",
+          "emails",
+          "tarefas",
+          "empresas"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Quais são as três empresas para as quais o balancete deve ser enviado?",
+          "Qual formato do balancete deve ser enviado (anexo em PDF, link ou corpo do e-mail)?",
+          "Qual é o dia/programação de envio mensal (ex.: todo dia X ou todo mês no Y)?"
+        ]
+      },
+      "K194": {
+        "caso": "K194",
+        "categoria": "Suporte › Acessórias | E-mails e Tarefas",
+        "titulo": "Remover e-mail de sócio no Acessórias",
+        "tags": [
+          "e-mails",
+          "remover",
+          "parceiro",
+          "contábil",
+          "acessórias"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está envolvida?",
+          "Qual é o e-mail do sócio a ser removido?"
+        ]
+      },
+      "K195": {
+        "caso": "K195",
+        "categoria": "Suporte › Acessórias | E-mails e Tarefas",
+        "titulo": "Acessórias: tarefas não geradas após mudança de regime",
+        "tags": [
+          "acessorias",
+          "tarefas",
+          "regime",
+          "empresa"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o empresa/cliente envolvido?",
+          "O problema ocorre apenas para esta empresa ou para todas as empresas?",
+          "Existe mensagem de erro ao tentar gerar as tarefas?"
+        ]
+      },
+      "K201": {
+        "caso": "K201",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Como anexar documento a chamado já aberto",
+        "tags": [
+          "orientação",
+          "anexo",
+          "chamado",
+          "suporte",
+          "documento"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "O chamado é no Connect ou no portal do cliente?",
+          "O chamado já está aberto há algum tempo ou acabou de ser criado?",
+          "Quais tipos de arquivos pretende anexar?"
+        ]
+      },
+      "K202": {
+        "caso": "K202",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Como ver tarefas atrasadas no Connect",
+        "tags": [
+          "connect",
+          "tarefas",
+          "atrasadas",
+          "orientação",
+          "suporte"
+        ],
+        "motivo": "",
+        "falha": null,
+        "perguntas": []
+      },
+      "K203": {
+        "caso": "K203",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Como usar o filtro por competência em documentos fiscais",
+        "tags": [
+          "sistema",
+          "documentos-fiscais",
+          "filtro",
+          "orientação",
+          "dúvida"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K204": {
+        "caso": "K204",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Como gerar segunda via de guia no Connect",
+        "tags": [
+          "connect",
+          "guia",
+          "segunda via",
+          "orientação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K205": {
+        "caso": "K205",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Como transferir responsabilidade de empresa no sistema",
+        "tags": [
+          "sistema",
+          "transferência",
+          "empresa",
+          "orientação",
+          "uso"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está envolvida na transferência?",
+          "Qual sistema ou tela do sistema você está usando para fazer essa transferência?"
+        ]
+      },
+      "K211": {
+        "caso": "K211",
+        "categoria": "Suporte › Estações de Trabalho",
+        "titulo": "Montagem/transferência de estação de trabalho",
+        "tags": [
+          "estação de trabalho",
+          "hardware",
+          "setup",
+          "mudança"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está solicitando a mudança?",
+          "Quais itens devem acompanhar a nova montagem (monitor, teclado, mouse, cabos, etc.) e qual o local exato no novo espaço?"
+        ]
+      },
+      "K212": {
+        "caso": "K212",
+        "categoria": "Suporte › Estações de Trabalho",
+        "titulo": "Computador lento na mesa 12",
+        "tags": [
+          "computador",
+          "estação de trabalho",
+          "desempenho",
+          "lento",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K213": {
+        "caso": "K213",
+        "categoria": "Infraestrutura › Hardware | Periféricos",
+        "titulo": "Segundo monitor para estação de trabalho",
+        "tags": [
+          "monitor",
+          "hardware",
+          "periféricos",
+          "estação",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é a estação de trabalho ou usuário que precisa do segundo monitor?",
+          "Qual é o prazo desejado para instalação/configuração?"
+        ]
+      },
+      "K214": {
+        "caso": "K214",
+        "categoria": "Suporte › Estações de Trabalho",
+        "titulo": "Preparar estação de trabalho para estagiário",
+        "tags": [
+          "estagiário",
+          "estação de trabalho",
+          "configuração",
+          "suporte",
+          "acesso"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K215": {
+        "caso": "K215",
+        "categoria": "Suporte › Estações de Trabalho",
+        "titulo": "Computador reinicia sozinho várias vezes",
+        "tags": [
+          "estação de trabalho",
+          "computador",
+          "reinício",
+          "hardware"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K221": {
+        "caso": "K221",
+        "categoria": "Suporte › Integração de Colaboradores",
+        "titulo": "Nova colaboradora: preparar PC, e-mail e acessos",
+        "tags": [
+          "onboarding",
+          "colaborador",
+          "acessos",
+          "computador",
+          "e-mail"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está envolvida?",
+          "Quais sistemas ou telas precisam de acesso para a nova colaboradora (ex.: ERP, portal, e-mail, RH, etc.)?",
+          "Prazo desejado para concluir a configuração antes da segunda-feira?"
+        ]
+      },
+      "K222": {
+        "caso": "K222",
+        "categoria": "Suporte › Integração de Colaboradores",
+        "titulo": "Onboarding: criar usuário Connect, e-mail e pasta de rede",
+        "tags": [
+          "onboarding",
+          "colaborador",
+          "connect",
+          "e-mail",
+          "acessos"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K223": {
+        "caso": "K223",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Concessão de acessos aos sistemas contábeis para estagiários",
+        "tags": [
+          "acesso",
+          "permissões",
+          "estagiários",
+          "contábil"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está envolvida?",
+          "Quais sistemas contábeis devem ter acesso (ex.: Domínio, Módulos, outros)?",
+          "Qual o prazo para finalizar o provisioning?"
+        ]
+      },
+      "K224": {
+        "caso": "K224",
+        "categoria": "Suporte › Integração de Colaboradores",
+        "titulo": "Onboarding: acesso à Junta e Connect",
+        "tags": [
+          "onboarding",
+          "junta",
+          "connect",
+          "acesso",
+          "colaborador"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K225": {
+        "caso": "K225",
+        "categoria": "Suporte › Integração de Colaboradores",
+        "titulo": "Preparar TI para nova coordenadora do BPO",
+        "tags": [
+          "onboarding",
+          "colaborador",
+          "acessos",
+          "ti",
+          "bpo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K231": {
+        "caso": "K231",
+        "categoria": "Suporte › Relatórios",
+        "titulo": "Relatório de obrigações sai vazio",
+        "tags": [
+          "relatórios",
+          "obrigacoes",
+          "vazio",
+          "erro"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está solicitando o relatório?",
+          "Em qual sistema ou tela você executa a emissão do relatório?",
+          "Desde quando isso ocorre e com que frequência?"
+        ]
+      },
+      "K232": {
+        "caso": "K232",
+        "categoria": "Suporte › Relatórios",
+        "titulo": "Como obter relatório de horas por cliente no Connect",
+        "tags": [
+          "relatórios",
+          "connect",
+          "horas",
+          "cliente"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K233": {
+        "caso": "K233",
+        "categoria": "Suporte › Relatórios",
+        "titulo": "Relatório de faturamento com total incorreto",
+        "tags": [
+          "relatórios",
+          "faturamento",
+          "conferência",
+          "total",
+          "linhas"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K234": {
+        "caso": "K234",
+        "categoria": "Desenvolvimento › Ajuste | Criação de Relatório",
+        "titulo": "Gerar relatório de documentos recebidos por empresa",
+        "tags": [
+          "relatório",
+          "documentos",
+          "empresa",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente será o foco do relatório?",
+          "Quais campos devem constar no relatório (ex.: fornecedor, número da nota, data de recebimento, valor)?"
+        ]
+      },
+      "K235": {
+        "caso": "K235",
+        "categoria": "Suporte › Relatórios",
+        "titulo": "Relatório de produtividade não abre",
+        "tags": [
+          "relatórios",
+          "produtividade",
+          "acesso",
+          "usuario"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual usuário está enfrentando o problema?",
+          "O relatório abre para outros usuários ou apenas para este?"
+        ]
+      },
+      "K241": {
+        "caso": "K241",
+        "categoria": "Suporte › Sistema Domínio",
+        "titulo": "Domínio trava ao abrir escrita fiscal",
+        "tags": [
+          "domínio",
+          "travamento",
+          "escrita_fiscal",
+          "suporte",
+          "contábil"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é a empresa/cliente que está apresentando o problema?",
+          "Desde quando isso ocorre e com que frequência?",
+          "Há alguma mensagem de erro na tela ou no log que possamos registrar?"
+        ]
+      },
+      "K242": {
+        "caso": "K242",
+        "categoria": "Suporte › Sistema Domínio",
+        "titulo": "Atualizar Domínio na máquina",
+        "tags": [
+          "domínio",
+          "atualização",
+          "máquina",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K243": {
+        "caso": "K243",
+        "categoria": "Suporte › Sistema Domínio",
+        "titulo": "Cadastrar empresa nova no Domínio com base separada",
+        "tags": [
+          "domínio",
+          "cadastro",
+          "base",
+          "empresa"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K244": {
+        "caso": "K244",
+        "categoria": "Suporte › Sistema Domínio",
+        "titulo": "Domínio lento ao importar notas",
+        "tags": [
+          "domínio",
+          "desempenho",
+          "importacao",
+          "notas",
+          "contabilidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K245": {
+        "caso": "K245",
+        "categoria": "Suporte › Sistema Domínio",
+        "titulo": "Erro ao gerar SPED no Domínio",
+        "tags": [
+          "sped",
+          "domínio",
+          "erro",
+          "contábil"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K251": {
+        "caso": "K251",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "Erro de sessão no site da prefeitura",
+        "tags": [
+          "site externo",
+          "nota de serviço",
+          "sessão",
+          "prefeitura"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual prefeitura está apresentando o erro?",
+          "Desde quando ocorre o erro (data/hora aproximada)?"
+        ]
+      },
+      "K252": {
+        "caso": "K252",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "e-Social fora do ar: não envia eventos",
+        "tags": [
+          "e-social",
+          "envio",
+          "eventos",
+          "sistema-externo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K253": {
+        "caso": "K253",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "Falha de login no portal do cliente (terceiros)",
+        "tags": [
+          "portal",
+          "banco",
+          "login",
+          "externos",
+          "acesso"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o banco/cliente envolvido?",
+          "Qual é o portal ou tela onde ocorre o login?",
+          "Desde quando acontece o problema?"
+        ]
+      },
+      "K254": {
+        "caso": "K254",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "Site da Receita não carrega tela de parcelamento",
+        "tags": [
+          "receita",
+          "site",
+          "parcelamento",
+          "navegador"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "K255": {
+        "caso": "K255",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "Protocolo da Junta Comercial recusado com erro desconhecido",
+        "tags": [
+          "junta",
+          "protocolo",
+          "erro",
+          "externo",
+          "integracao"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o protocolo/ID que está sendo recusado?",
+          "Desde quando o problema ocorre (data/hora aproximada)?",
+          "Qual é exatamente a mensagem de erro exibida ao tentar protocolar?"
+        ]
+      },
+      "K261": {
+        "caso": "K261",
+        "categoria": "Suporte › Sistema Travando | Erro",
+        "titulo": "Excel trava ao abrir planilha de conciliação",
+        "tags": [
+          "excel",
+          "planilha",
+          "conciliação",
+          "travamento",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está solicitando suporte?",
+          "O problema ocorre apenas na planilha de conciliação ou em outras planilhas/sistemas também?",
+          "Há uma mensagem de erro exibida? Se sim, qual é o texto?"
+        ]
+      },
+      "K262": {
+        "caso": "K262",
+        "categoria": "Suporte › Sistema Travando | Erro",
+        "titulo": "PC trava ao usar Connect e Outlook juntos",
+        "tags": [
+          "sistema",
+          "desempenho",
+          "connect",
+          "outlook",
+          "rédei"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está solicitando o suporte?",
+          "Desde quando esse travamento ocorre?",
+          "Há mensagem de erro, código ou comportamento específico ao travar?"
+        ]
+      },
+      "K263": {
+        "caso": "K263",
+        "categoria": "Suporte › Sistema Travando | Erro",
+        "titulo": "Ponto trava com tela azul fecha sozinho",
+        "tags": [
+          "ponto",
+          "erro",
+          "sistema",
+          "trava",
+          "tela-azul"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está relatando o problema?",
+          "Em qual tela ou módulo do ponto ocorre o erro?"
+        ]
+      },
+      "K264": {
+        "caso": "K264",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Navegador fecha ao abrir várias abas no Connect",
+        "tags": [
+          "connect",
+          "navegador",
+          "bug"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual navegador está sendo usado?",
+          "Desde quando ocorre o fechamento?"
+        ]
+      },
+      "K265": {
+        "caso": "K265",
+        "categoria": "Infraestrutura › Instalação de Software",
+        "titulo": "Erro ao abrir DP; pedido de reinstalar",
+        "tags": [
+          "dp",
+          "instalacao",
+          "software",
+          "erro"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está relatando o problema?",
+          "Qual é o sistema ou tela onde ocorre o erro ao abrir o DP?",
+          "Desde quando esse erro acontece?"
+        ]
+      },
+      "K271": {
+        "caso": "K271",
+        "categoria": "Suporte › Treinamento",
+        "titulo": "Treinamento Connect para equipe fiscal",
+        "tags": [
+          "treinamento",
+          "connect",
+          "fiscal",
+          "equipe",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente será treinado?",
+          "Quando começará o treinamento (data ou intervalo)?",
+          "Quantas pessoas devem participar do treinamento?"
+        ]
+      },
+      "K272": {
+        "caso": "K272",
+        "categoria": "Suporte › Treinamento",
+        "titulo": "Capacitação no módulo de transferências",
+        "tags": [
+          "treinamento",
+          "transferências",
+          "coordenadores",
+          "suporte",
+          "modulo"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente será participante da capacitação?",
+          "Qual sistema ou tela contém o módulo de transferências a ser treinado?",
+          "Qual é o prazo desejado para realizar a capacitação?"
+        ]
+      },
+      "K273": {
+        "caso": "K273",
+        "categoria": "Suporte › Treinamento",
+        "titulo": "Treinamento de Excel avançado para contábil",
+        "tags": [
+          "excel",
+          "treinamento",
+          "contábil"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente será participante do treinamento?",
+          "Qual data/hora desejada para o treinamento?",
+          "Algum conteúdo específico deve ser coberto (ex.: VBA, Tabelas Dinâmicas, Power Query)?"
+        ]
+      },
+      "K274": {
+        "caso": "K274",
+        "categoria": "Suporte › Treinamento",
+        "titulo": "Treinamento de estagiários no portal do cliente",
+        "tags": [
+          "treinamento",
+          "portal",
+          "estagiários",
+          "cliente"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente será o foco do treinamento?",
+          "Qual portal do cliente será utilizado no treinamento?",
+          "Existe data, prazo ou janela para realizar o treinamento?"
+        ]
+      },
+      "K275": {
+        "caso": "K275",
+        "categoria": "Suporte › Treinamento",
+        "titulo": "Apresentação de uso da Ceci no dia a dia do setor",
+        "tags": [
+          "ceci",
+          "treinamento",
+          "setor",
+          "uso",
+          "onboarding"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é a empresa/cliente para o treinamento?",
+          "Qual formato prefere: sessão ao vivo ou material gravado?",
+          "Qual data ou prazo desejado para a apresentação?"
+        ]
+      },
+      "F03": {
+        "caso": "F03",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Adicionar filtro por responsável na tela de chamados",
+        "tags": [
+          "connect",
+          "filtro",
+          "chamados",
+          "ui",
+          "nova-funcionalidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o sistema/tela exata onde o filtro deve aparecer?",
+          "Qual é o prazo desejado para liberar essa funcionalidade?",
+          "Há algum requisito adicional (por exemplo, filtros combinados, exportação de lista)?"
+        ]
+      },
+      "F04": {
+        "caso": "F04",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Mostrar histórico de guias pagas no portal do cliente",
+        "tags": [
+          "portal",
+          "guias",
+          "pagamentos",
+          "historico",
+          "cliente"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual cliente/empresa precisa ver o histórico?",
+          "Em qual tela ou módulo do portal deve aparecer o histórico?",
+          "Há um prazo para entregar essa funcionalidade?"
+        ]
+      },
+      "F05": {
+        "caso": "F05",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Connect: cálculo automático de vencimentos de férias e aviso ao DP",
+        "tags": [
+          "connect",
+          "ferias",
+          "vencimento",
+          "dp",
+          "automação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "F06": {
+        "caso": "F06",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Cadastro de procurações no Connect com alerta de validade",
+        "tags": [
+          "connect",
+          "procurações",
+          "validade",
+          "alerta",
+          "cadastro"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "F07": {
+        "caso": "F07",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Abrir pendência do cliente pelo chat",
+        "tags": [
+          "pendência",
+          "chat",
+          "cliente",
+          "funcionalidade",
+          "connect"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente deseja utilizar essa funcionalidade?",
+          "Qual sistema ou tela deve ser exposta para abrir a pendência pelo chat?",
+          "Existe prazo desejado para implementação ou entrega?"
+        ]
+      },
+      "F08": {
+        "caso": "F08",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Baixa automática de conta ao aprovação no portal Connect",
+        "tags": [
+          "connect",
+          "automação",
+          "portal",
+          "conta",
+          "baixa"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente/empresa envolvida?",
+          "Em qual tela ou fluxo do Connect deve disparar a baixa automática?"
+        ]
+      },
+      "F09": {
+        "caso": "F09",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Importar extrato OFX direto na conciliação do BPO",
+        "tags": [
+          "sistema",
+          "conciliação",
+          "ofx",
+          "bpo",
+          "importação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "F10": {
+        "caso": "F10",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Botão WhatsApp na tela da vaga",
+        "tags": [
+          "recrutamento",
+          "whatsapp",
+          "nova_funcionalidade",
+          "vaga"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Em qual sistema ou tela deve aparecer o botão?",
+          "Qual é o prazo desejado para entrega?"
+        ]
+      },
+      "F11": {
+        "caso": "F11",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Robo dentro do Connect para lembrete diário de tarefas atrasadas",
+        "tags": [
+          "connect",
+          "lembrete",
+          "tarefas",
+          "automação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "F12": {
+        "caso": "F12",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Gerar recibo de honorários em PDF no Connect",
+        "tags": [
+          "connect",
+          "recibo",
+          "pdf",
+          "honorários",
+          "faturamento"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está solicitando o recurso?",
+          "Qual tela ou módulo no Connect deve disponibilizar o PDF do recibo?",
+          "Qual é o prazo desejado para entrega desta funcionalidade?"
+        ]
+      },
+      "F13": {
+        "caso": "F13",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Mostrar regime tributário como coluna na lista de empresas",
+        "tags": [
+          "empresas",
+          "coluna",
+          "tributário",
+          "interface",
+          "nova funcionalidade"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "F14": {
+        "caso": "F14",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Agendar envio de documentos pelo Connect",
+        "tags": [
+          "connect",
+          "agendamento",
+          "documentos",
+          "cliente"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "F15": {
+        "caso": "F15",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Notificação push no celular ao responder chamado",
+        "tags": [
+          "notificacao",
+          "chamado",
+          "mobile",
+          "connect",
+          "portal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual sistema/plataforma deve enviar a notificação?",
+          "Qual tipo de notificação prefere?",
+          "Qual é o prazo desejado para entrega?"
+        ]
+      },
+      "F16": {
+        "caso": "F16",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Aviso ao novo responsável na transferência de empresa",
+        "tags": [
+          "transferência",
+          "empresa",
+          "notificação",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "F17": {
+        "caso": "F17",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Nova etapa aguardando assinatura dos sócios no societário",
+        "tags": [
+          "societário",
+          "fluxo",
+          "assinatura",
+          "processos",
+          "tela"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente/empresa para este chamado?",
+          "Qual tela exata do societário será modificada?",
+          "Prazo desejado para implementação?"
+        ]
+      },
+      "F18": {
+        "caso": "F18",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Automação no Connect: sugestão de lançamento financeiro ao entrar NF",
+        "tags": [
+          "connect",
+          "automação",
+          "nota-fiscal",
+          "financeiro",
+          "fiscal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "F19": {
+        "caso": "F19",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Nova automação para reprocessar notas de candidatos",
+        "tags": [
+          "vagas",
+          "notas",
+          "automação",
+          "requisitos",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o sistema de vagas em que isso deve ser implementado (nome do módulo/sistema)?",
+          "Qual é o prazo esperado para entrar em produção dessa automação?"
+        ]
+      },
+      "F20": {
+        "caso": "F20",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Nova funcionalidade: botão para baixar relatório de contas pagas",
+        "tags": [
+          "portal",
+          "relatório",
+          "contas pagas",
+          "nova funcionalidade",
+          "cliente"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "F21": {
+        "caso": "F21",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Assinatura digital na tela de admissão do Connect",
+        "tags": [
+          "connect",
+          "assinatura",
+          "contrato",
+          "admissao",
+          "colaborador"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente/empresa para o qual essa funcionalidade será disponibilizada?",
+          "em qual tela ou fluxo do Connect a assinatura deve ocorrer sem sair da tela de admissão?",
+          "Qual o prazo desejado para entrega desta funcionalidade?"
+        ]
+      },
+      "F22": {
+        "caso": "F22",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Aviso de duplicidade na importação de notas",
+        "tags": [
+          "connect",
+          "notas",
+          "importação",
+          "duplicidade",
+          "alerta"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "A02": {
+        "caso": "A02",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Script para renomear e organizar PDFs da folha na rede",
+        "tags": [
+          "domínio",
+          "script",
+          "automação",
+          "folha",
+          "pdf"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "A03": {
+        "caso": "A03",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "RPA para lançar notas de entrada no Domínio a partir de e-mails",
+        "tags": [
+          "rpa",
+          "dominio",
+          "automação",
+          "notas-entrada",
+          "emails"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está envolvida?",
+          "Qual sistema de e‑mail é utilizado para receber as notas (Outlook, Gmail ou outro)?"
+        ]
+      },
+      "A04": {
+        "caso": "A04",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Automatizar download de extratos via internet banking",
+        "tags": [
+          "internetbanking",
+          "extratos",
+          "robo",
+          "cliente",
+          "automacao"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente envolvido?",
+          "Qual portal de internet banking será utilizado e quais telas/ passos precisam ser automatizados?",
+          "Qual é o prazo desejado para iniciar/entregar o projeto?"
+        ]
+      },
+      "A05": {
+        "caso": "A05",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Nova Automação para importação no Domínio",
+        "tags": [
+          "planilhas",
+          "domínio",
+          "importação",
+          "automação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente envia as planilhas?",
+          "Qual é o formato/estrutura atual das planilhas e o esquema de importação esperado no Domínio?"
+        ]
+      },
+      "A06": {
+        "caso": "A06",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Robô mensal para certidões negativas e salvar em pasta",
+        "tags": [
+          "certidoes",
+          "robô",
+          "automatacao",
+          "documentos",
+          "pasta"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "A07": {
+        "caso": "A07",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Automação leitura de caixas postais e-CAC e DTE",
+        "tags": [
+          "automação",
+          "caixas postais",
+          "e-cac",
+          "dte",
+          "integração"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "A08": {
+        "caso": "A08",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Nova automação para baixar NFS-e do Portal Nacional",
+        "tags": [
+          "nfs-e",
+          "portal-nacional",
+          "automação",
+          "download",
+          "empresa"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual cliente/empresa deve atender com a automação?",
+          "Para quais empresas deve salvar as NFS-e (estrutura de pastas)?",
+          "Qual é o prazo desejado para iniciar ou entregar a automação?"
+        ]
+      },
+      "P01": {
+        "caso": "P01",
+        "categoria": "Desenvolvimento › Nova Plataforma | Sistema Interno",
+        "titulo": "Novo app externo para registro de despesas de viagem de motoristas",
+        "tags": [
+          "despesas",
+          "motoristas",
+          "aplicativo",
+          "plataforma",
+          "integração"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "P02": {
+        "caso": "P02",
+        "categoria": "Desenvolvimento › Nova Plataforma | Sistema Interno",
+        "titulo": "Sistema novo externo ao Connect para gestão da frota",
+        "tags": [
+          "frota",
+          "sistema",
+          "externo",
+          "gestão"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente será atendido por esse sistema?",
+          "Qual será o ambiente inicial (web, móvel ou ambos)?",
+          "Qual o prazo desejado para entrega da primeira versão?"
+        ]
+      },
+      "I01": {
+        "caso": "I01",
+        "categoria": "Desenvolvimento › Integrações de Sistemas",
+        "titulo": "Integração Connect com Omie para novo cliente",
+        "tags": [
+          "connect",
+          "omie",
+          "integração",
+          "contas a pagar",
+          "contas a receber"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "R01": {
+        "caso": "R01",
+        "categoria": "Desenvolvimento › Novo Dashboard | BI",
+        "titulo": "Relatório de chamados por categoria e mês no Connect",
+        "tags": [
+          "connect",
+          "chamados",
+          "relatório",
+          "bi",
+          "dashboard"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "E02": {
+        "caso": "E02",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Erro ao salvar ficha do colaborador",
+        "tags": [
+          "sistema",
+          "colaborador",
+          "erro",
+          "salvar",
+          "ficha"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "E03": {
+        "caso": "E03",
+        "categoria": "Suporte › Sistema Travando | Erro",
+        "titulo": "Connect lento para todo o setor fiscal",
+        "tags": [
+          "connect",
+          "lentidão",
+          "fiscal",
+          "suporte",
+          "desempenho"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Desde quando o problema ocorre?",
+          "Há mensagem de erro ou código apresentando?",
+          "O problema afeta apenas o Connect ou outros sistemas também?"
+        ]
+      },
+      "E04": {
+        "caso": "E04",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Acesso negado à tela de contas a pagar",
+        "tags": [
+          "acesso",
+          "contasapagar",
+          "sistema",
+          "permissões",
+          "usuario"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o usuário que está tentando acessar a tela de contas a pagar?",
+          "Qual sistema ou tela exatamente está sendo acessada (nome da tela/Caixa de Diálogo)?",
+          "Desde quando ocorre o acesso negado?"
+        ]
+      },
+      "E05": {
+        "caso": "E05",
+        "categoria": "Desenvolvimento › Manutenção",
+        "titulo": "Robô FGTS não rodou; pasta não recebeu arquivos",
+        "tags": [
+          "automação",
+          "fgts",
+          "pasta",
+          "erro",
+          "robô"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "E06": {
+        "caso": "E06",
+        "categoria": "Suporte › Sistemas Externos",
+        "titulo": "Erro ao gerar DAS no portal do Simples Nacional",
+        "tags": [
+          "portal",
+          "simples-nacional",
+          "das",
+          "erro",
+          "fiscal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está sofrendo o erro?"
+        ]
+      },
+      "E07": {
+        "caso": "E07",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "PDF da guia do Connect sai cortado na impressão",
+        "tags": [
+          "connect",
+          "guia",
+          "impressao",
+          "pdf",
+          "codigo-barras"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está impactada?",
+          "Em qual tela ou relatório do Connect ocorreu o problema?",
+          "Desde quando isso acontece?"
+        ]
+      },
+      "E08": {
+        "caso": "E08",
+        "categoria": "Suporte › Sistema Travando | Erro",
+        "titulo": "Excel fecha sozinho ao abrir conciliação grande",
+        "tags": [
+          "excel",
+          "conciliação",
+          "travando",
+          "suporte",
+          "windows"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente está envolvido?",
+          "Quais versões do Excel e do Windows/Office estão sendo utilizadas?"
+        ]
+      },
+      "D01": {
+        "caso": "D01",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Cadastro de feriado municipal no Connect",
+        "tags": [
+          "connect",
+          "feriado",
+          "novafuncionalidade",
+          "calendário",
+          "cadastro"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa/cliente requer o feriado?",
+          "Em qual tela ou módulo do Connect você espera cadastrar o feriado?",
+          "Há um prazo para a implementação dessa funcionalidade?"
+        ]
+      },
+      "D02": {
+        "caso": "D02",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Onde alterar foto do usuário no Connect",
+        "tags": [
+          "connect",
+          "usuario",
+          "foto",
+          "orientação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "D03": {
+        "caso": "D03",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Diferença entre abrir transferência e abrir chamado",
+        "tags": [
+          "fluxo",
+          "transferência",
+          "chamado",
+          "orientação",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "D04": {
+        "caso": "D04",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Exportar tarefas no Connect",
+        "tags": [
+          "connect",
+          "tarefas",
+          "export",
+          "funcionalidade",
+          "solicitação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Formato de exportação desejado",
+          "Em qual tela ou módulo do Connect você quer disponibilizar a exportação",
+          "Precisa que a exportação seja automatizada ou agendada (ex.: exportar diariamente)?"
+        ]
+      },
+      "D05": {
+        "caso": "D05",
+        "categoria": "Suporte › Dúvida | Orientação",
+        "titulo": "Como funciona a aprovação de contas no portal?",
+        "tags": [
+          "portal",
+          "aprovação",
+          "notificações",
+          "orientação"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente ou empresa envolvida?",
+          "Qual sistema ou tela do portal você está usando?",
+          "Desde quando esse comportamento é necessário ou esperado?"
+        ]
+      },
+      "C01": {
+        "caso": "C01",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Acesso ao módulo BPO no Connect",
+        "tags": [
+          "connect",
+          "acesso",
+          "bpo",
+          "permissao",
+          "usuario"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual usuário/colaborador precisa do acesso ao módulo BPO no Connect?",
+          "Qual nível de permissão é necessário no módulo BPO?",
+          "Qual é o prazo para liberar o acesso?"
+        ]
+      },
+      "C02": {
+        "caso": "C02",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Permissão de tela Folha no Connect",
+        "tags": [
+          "connect",
+          "folha",
+          "acesso",
+          "permissao"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "C03": {
+        "caso": "C03",
+        "categoria": "Suporte › Integração de Colaboradores",
+        "titulo": "Criar usuário no Connect para estagiário",
+        "tags": [
+          "connect",
+          "estagiário",
+          "acesso",
+          "fiscal"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o nome completo do estagiário?",
+          "Qual é o e-mail institucional a ser utilizado?",
+          "Data de início do estágio?"
+        ]
+      },
+      "C04": {
+        "caso": "C04",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Acesso ao Domínio expirou, senha nova necessária",
+        "tags": [
+          "domínio",
+          "acesso",
+          "senha",
+          "contabilidade",
+          "infraestrutura"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa ou cliente está solicitando o suporte?",
+          "Qual tela/sistema está apresentando o problema (Domínio)?"
+        ]
+      },
+      "C05": {
+        "caso": "C05",
+        "categoria": "Infraestrutura › Acesso | Senhas",
+        "titulo": "Senha de e-mail expirada e não é possível atualizar",
+        "tags": [
+          "e-mail",
+          "senha",
+          "acesso"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "M01": {
+        "caso": "M01",
+        "categoria": "Desenvolvimento › Bug | Correção",
+        "titulo": "Sistema não funciona",
+        "tags": [
+          "sistema",
+          "erro",
+          "bug"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o sistema ou tela afetada?",
+          "Desde quando o problema ocorre?",
+          "Há mensagem de erro? Se sim, qual?"
+        ]
+      },
+      "M02": {
+        "caso": "M02",
+        "categoria": null,
+        "titulo": "Ajuda genérica no Connect",
+        "tags": [
+          "connect",
+          "ajuda",
+          "suporte",
+          "uso",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "M03": {
+        "caso": "M03",
+        "categoria": "Desenvolvimento › Nova Funcionalidade",
+        "titulo": "Melhorar tela de empresas",
+        "tags": [
+          "tela",
+          "empresas",
+          "melhoria",
+          "interface",
+          "sistema"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual sistema ou módulo possui a tela de empresas?",
+          "Qual melhoria desejada para a tela de empresas?",
+          "Qual é o prazo desejado para implementação?"
+        ]
+      },
+      "M04": {
+        "caso": "M04",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Automação do processo de cobrança",
+        "tags": [
+          "cobrança",
+          "automação",
+          "financeiro"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "M05": {
+        "caso": "M05",
+        "categoria": null,
+        "titulo": "Teste de chamado interno",
+        "tags": [
+          "teste",
+          "fiscal",
+          "operacional"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": []
+      },
+      "M06": {
+        "caso": "M06",
+        "categoria": "Infraestrutura › Hardware | Periféricos",
+        "titulo": "Impressora não imprime",
+        "tags": [
+          "impressora",
+          "hardware",
+          "periféricos",
+          "impressão",
+          "suporte"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "A impressora está conectada via USB ou rede?",
+          "Aparece alguma mensagem de erro na tela da impressora ou no PC?",
+          "Já verificou cabos, status dos LEDs e a fila de impressão?"
+        ]
+      },
+      "M07": {
+        "caso": "M07",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Automação de lembrete de vencimento de honorários",
+        "tags": [
+          "automação",
+          "lembrete",
+          "sistema",
+          "cliente",
+          "honorários"
+        ],
+        "motivo": "",
+        "falha": null,
+        "perguntas": [
+          "Qual empresa ou cliente deve receber o lembrete?",
+          "Em qual tela ou módulo do sistema o lembrete deve aparecer ou ser enviado?",
+          "Desde quando essa automação deve ficar ativa?"
+        ]
+      },
+      "M08": {
+        "caso": "M08",
+        "categoria": "Desenvolvimento › Nova Automação",
+        "titulo": "Nova automação: ler XML das notas pelo portal e lançar no financeiro",
+        "tags": [
+          "portal",
+          "xml",
+          "financeiro",
+          "integração"
+        ],
+        "motivo": "(texto da produção, omitido no repositório)",
+        "falha": null,
+        "perguntas": [
+          "Qual é o cliente/empresa destinatário do pedido?",
+          "Qual é o sistema financeiro alvo para o lançamentos?",
+          "Existe prazo ou janela de execução para essa automação?"
+        ]
+      }
+    },
+    "chat_chamado": {
+      "CH01": {
+        "caso": "CH01",
+        "ferramentas": [
+          "categorias_de_chamado",
+          "propor_abrir_chamado"
+        ],
+        "texto": "",
+        "voltas": 1,
+        "erro": null,
+        "proposta": {
+          "categoria": "Desenvolvimento › Nova Funcionalidade",
+          "titulo": "Envio automático de e-mail aos clientes quando a guia é gerada",
+          "descricao": "Solicito a melhoria de software para o Connect: ao gerar a guia para um cliente, o sistema envie automaticamente um e‑mail contendo a guia gerada (e link para visualização) para o destinatário cadastrado. Hoje o envio é feito manualmente todo mês. Não é urgente. \n\nContexto: isso impacta o fluxo de cobrança, reduz o retrabalho de membros da equipe e evita esquecimento de envio. Espera-se que a automação seja acionada no momento da geração da guia e não dependa de ações manuais adicionais.",
+          "setor": "fiscal",
+          "prioridade": "BAIXA",
+          "campos": []
+        },
+        "destino": null
+      },
+      "CH02": {
+        "caso": "CH02",
+        "ferramentas": [
+          "categorias_de_chamado",
+          "propor_abrir_chamado"
+        ],
+        "texto": "",
+        "voltas": 1,
+        "erro": null,
+        "proposta": {
+          "categoria": "Desenvolvimento › Nova Funcionalidade",
+          "titulo": "Baixa automática de contas a pagar após aprovação no portal",
+          "descricao": "Pedido: automatizar a baixa de contas a pagar no Connect assim que o cliente aprovar a conta no portal. Hoje eu baixo uma por uma na tela de contas a pagar. Objetivo é reduzir o tempo de processamento e evitar erros manuais. Ação esperada: quando o status da conta mudar para aprovada no portal, o Connect registra automaticamente a baixa correspondente no módulo de contas a pagar.\n\nContexto: a automação deverá considerar apenas contas que estejam com o status de aprovação confirmado e que não possuam exceções (pendências, descontos ou rateios que exijam intervenção). Necessário também registrar logs de atividade para auditoria. Ao detectar falhas, gerar alerta para a equipe de contabilidade e manter a conta em aberto.\n\nObservações: ainda não está claro quais campos de mapeamento são necessários nem as regras exatas de exceção; esse item é para alinhar com a equipe de tecnologia e de contabilidade.",
+          "setor": "bpo",
+          "prioridade": "MEDIA",
+          "campos": []
+        },
+        "destino": null
+      },
+      "CH03": {
+        "caso": "CH03",
+        "ferramentas": [
+          "categorias_de_chamado",
+          "categorias_de_chamado",
+          "propor_abrir_chamado",
+          "propor_abrir_chamado"
+        ],
+        "texto": "",
+        "voltas": 2,
+        "erro": null,
+        "proposta": {
+          "categoria": "Desenvolvimento › Nova Funcionalidade",
+          "titulo": "Aviso automático de férias vencendo no Connect",
+          "descricao": "criar uma funcionalidade no Connect para avisar o DP automaticamente 30 dias antes do vencimento de cada férias de um colaborador. A verificação deve considerar férias em gozo, programadas e vencem em até 30 dias. O alerta deve aparecer no DP (ou ser enviado por e-mail) com os dados do colaborador, empresa, data de início/fim e dias restantes. Frequência de verificação: diária.",
+          "setor": "dp",
+          "prioridade": "MEDIA",
+          "campos": [
+            {
+              "chave": "canalNotificacao",
+              "valor": ""
+            },
+            {
+              "chave": "destinatarios",
+              "valor": ""
+            },
+            {
+              "chave": "formatoMensagem",
+              "valor": ""
+            },
+            {
+              "chave": "camposAExibir",
+              "valor": ""
+            }
+          ]
+        },
+        "destino": null
+      },
+      "CH04": {
+        "caso": "CH04",
+        "ferramentas": [
+          "categorias_de_chamado",
+          "propor_abrir_chamado"
+        ],
+        "texto": "",
+        "voltas": 1,
+        "erro": null,
+        "proposta": {
+          "categoria": "Desenvolvimento › Nova Funcionalidade",
+          "titulo": "Cadastro de procurações no Connect com data de validade e alerta",
+          "descricao": "Quero um cadastro de procurações no Connect, com a data de validade e um alerta antes de vencer. Hoje fica tudo em pasta.",
+          "setor": "societario",
+          "prioridade": "MEDIA",
+          "campos": []
+        },
+        "destino": null
+      },
+      "CH05": {
+        "caso": "CH05",
+        "ferramentas": [
+          "sistemas_do_ops_center",
+          "categorias_de_chamado",
+          "categorias_de_chamado",
+          "propor_abrir_chamado"
+        ],
+        "texto": "",
+        "voltas": 2,
+        "erro": null,
+        "proposta": {
+          "categoria": "Desenvolvimento › Nova Funcionalidade",
+          "titulo": "Botão WhatsApp na tela da vaga",
+          "descricao": "Solicito adicionar um botão que abra o WhatsApp com o número do candidato já preenchido, diretamente na tela da vaga. Hoje eu copio o número e mando pelo celular. O botão deve ficar na tela da vaga, para o recrutamento enviar mensagens rapidamente sem copiar o número.",
+          "setor": "recrutamento",
+          "prioridade": "BAIXA",
+          "campos": [
+            {
+              "chave": "descricao_solicitacao",
+              "valor": "preenchido"
+            },
+            {
+              "chave": "local",
+              "valor": "preenchido"
+            },
+            {
+              "chave": "prioridade_aux",
+              "valor": "preenchido"
+            }
+          ]
+        },
+        "destino": null
+      },
+      "CH06": {
+        "caso": "CH06",
+        "ferramentas": [
+          "sistemas_do_ops_center",
+          "categorias_de_chamado",
+          "categorias_de_chamado",
+          "propor_abrir_chamado"
+        ],
+        "texto": "",
+        "voltas": 2,
+        "erro": null,
+        "proposta": {
+          "categoria": "Desenvolvimento › Nova Funcionalidade",
+          "titulo": "Lembretes diários de responsáveis por tarefas atrasadas no Connect",
+          "descricao": "Solicito criar uma Nova Funcionalidade no Connect: lembretes diários automáticos para responsáveis por tarefas atrasadas. O lembrete deve ocorrer todas as manhãs e indicar o responsável e a tarefa em atraso. Pode aproveitar o fluxo existente com n8n para disparar os lembretes. Não tenho mais detalhes no momento.",
+          "setor": "bpo",
+          "prioridade": "MEDIA",
+          "campos": []
+        },
+        "destino": null
+      },
+      "CH07": {
+        "caso": "CH07",
+        "ferramentas": [
+          "sistemas_do_ops_center",
+          "categorias_de_chamado",
+          "propor_abrir_chamado"
+        ],
+        "texto": "",
+        "voltas": 1,
+        "erro": null,
+        "proposta": {
+          "categoria": "Desenvolvimento › Nova Funcionalidade",
+          "titulo": "Alerta de duplicidade na importação de notas",
+          "descricao": "Solicito automação dentro do Connect para avisar sempre que a mesma nota fiscal for importada duas vezes. O objetivo é evitar lançamentos em dobro, já ocorridos no mês passado. Desejo detecção por chave de nota (NF-e/NFC-e/CT-e/NFS-e) e alerta visível para a equipe fiscal. Ainda precisamos definir onde exibir o alerta (painel, tela de documentos, ou notificação). Observação: usar como base as importações realizadas pelo Connect.",
+          "setor": "fiscal",
+          "prioridade": "MEDIA",
+          "campos": [
+            {
+              "chave": "escopo",
+              "valor": "preenchido"
+            },
+            {
+              "chave": "tiposNotas",
+              "valor": "preenchido"
+            },
+            {
+              "chave": "ondeExibirAlerta",
+              "valor": "preenchido"
+            },
+            {
+              "chave": "observacoes",
+              "valor": "preenchido"
+            }
+          ]
+        },
+        "destino": null
+      }
+    }
+  }
+}

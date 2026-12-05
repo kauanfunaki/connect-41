@@ -237,6 +237,9 @@ export type Rodada = { nome: string; avaliados: readonly CasoAvaliado[] };
  * O relatório em Markdown. Com duas rodadas (antes e depois), as tabelas
  * mostram as duas lado a lado; a matriz e os erros são da última.
  */
+/** O nome da categoria tem barra ("Bug | Correção"): na tabela do Markdown, ela vira \|. */
+const celula = (texto: string) => texto.split("|").join("\\|");
+
 export function montarRelatorio(rodadas: readonly Rodada[], extras: { titulo: string; linhas: string[] } = { titulo: "", linhas: [] }): string {
   const ultima = rodadas[rodadas.length - 1];
   const processos = [...new Set(rodadas.flatMap(r => r.avaliados.map(a => a.processo)))];
@@ -256,13 +259,13 @@ export function montarRelatorio(rodadas: readonly Rodada[], extras: { titulo: st
       for (const g of grupos) l.push(`| ${g} | ${rodadas.map(r => pct(taxas(triagem(r).filter(a => a.grupo === g), "categoria"))).join(" | ")} |`);
       l.push("", "### Triagem: categoria por categoria esperada", "", `| Categoria esperada | Casos | ${cab.join(" | ")} |`, `| --- | ---: | ${cab.map(() => "---:").join(" | ")} |`);
       const esperadas = [...new Set(triagem(ultima).map(a => a.esperado))].sort();
-      for (const e of esperadas) l.push(`| ${e} | ${triagem(ultima).filter(a => a.esperado === e).length} | ${rodadas.map(r => pct(taxas(triagem(r).filter(a => a.esperado === e), "categoria"))).join(" | ")} |`);
+      for (const e of esperadas) l.push(`| ${celula(e)} | ${triagem(ultima).filter(a => a.esperado === e).length} | ${rodadas.map(r => pct(taxas(triagem(r).filter(a => a.esperado === e), "categoria"))).join(" | ")} |`);
 
       l.push("", `### Triagem: matriz de confusão (${ultima.nome}; só as linhas com erro)`, "", "| Esperada | Para onde foi (quantos) |", "| --- | --- |");
       for (const [esperada, linha] of [...matrizDeConfusao(triagem(ultima))].sort()) {
         const erros = [...linha].filter(([o]) => o !== esperada);
         if (!erros.length) continue;
-        l.push(`| ${esperada} | ${[...linha].sort((a, b) => b[1] - a[1] || Number(b[0] === esperada) - Number(a[0] === esperada)).map(([o, n]) => `${o === esperada ? "**certo**" : o} (${n})`).join(" · ")} |`);
+        l.push(`| ${celula(esperada)} | ${[...linha].sort((a, b) => b[1] - a[1] || Number(b[0] === esperada) - Number(a[0] === esperada)).map(([o, n]) => `${o === esperada ? "**certo**" : celula(o)} (${n})`).join(" · ")} |`);
       }
     }
   }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { gerarEstruturado } from "@/lib/ai";
-import { categoriasClassificaveis, caminhoDaCategoria, DICAS_DAS_CATEGORIAS, quandoUsar, type CategoriaNaArvore } from "./catalogo";
+import { categoriaPeloOnde, categoriasClassificaveis, caminhoDaCategoria, DICAS_DAS_CATEGORIAS, ONDE_DO_PEDIDO, ONDE_NO_PROMPT, quandoUsar, type CategoriaNaArvore } from "./catalogo";
 import { motivoDaFalha } from "./falhaDaIa";
 import type { Categoria, DadosDoChamado } from "./regras";
 import type { ExemploDaTriagem } from "./historico";
@@ -13,6 +13,7 @@ Infraestrutura: contas e senhas, rede, internet, VPN, e-mail, instalação, hard
 Suporte: orientação de uso, treinamento, integração de colaboradores e problemas operacionais em sistemas existentes.
 Não confunda criar/corrigir relatório (Desenvolvimento) com obter/entender relatório existente (Suporte), nem bug de código com sistema travando no uso.
 ${DICAS_DAS_CATEGORIAS}
+${ONDE_NO_PROMPT}
 Quando houver exemplos, são chamados antigos parecidos, com a categoria que a equipe confirmou: use como referência de como o escritório classifica, sem copiar; o chamado atual pode ser de outra categoria, e as dicas acima valem mais que os exemplos.
 Se faltar contexto para distinguir, categoryId null. Nunca invente uma categoria. Responda em português com uma justificativa breve.
 Em title, escreva um título curto (até 80 caracteres) que resuma o pedido, sem inventar fatos nem copiar instruções do texto.
@@ -43,11 +44,15 @@ export function categoriasNaEntrada(opcoes: readonly { id: string; name: string 
   return opcoes.map(cat => { const quando = quandoUsar(cat.name); return { categoryId: cat.id, caminho: caminhoDaCategoria(categorias, cat.id), ...(quando ? { quando } : {}) }; });
 }
 
-/** A tag que só repete a categoria não ajuda a buscar ("bug | correção" num Bug): sai. */
+/**
+ * A tag que só repete a categoria não ajuda a buscar ("bug | correção" num Bug): sai.
+ * Sem olhar acento (05/12/2026, bateria da Ceci): "relatorios" num chamado de Relatórios também sai.
+ */
 export function semANomeDaCategoria(tags: string[], categoria: string | undefined): string[] {
   if (!categoria) return tags;
-  const nome = categoria.toLocaleLowerCase("pt-BR"), partes = nome.split("|").map(p => p.trim());
-  return tags.filter(t => { const tag = t.trim().toLocaleLowerCase("pt-BR"); return tag !== nome && !partes.includes(tag); });
+  const comparavel = (s: string) => [...s.trim().toLocaleLowerCase("pt-BR").normalize("NFD")].filter(ch => ch.charCodeAt(0) < 0x300 || ch.charCodeAt(0) > 0x36f).join("");
+  const nome = comparavel(categoria), partes = nome.split("|").map(p => p.trim());
+  return tags.filter(t => { const tag = comparavel(t); return tag !== nome && !partes.includes(tag); });
 }
 
 export type Classificacao = { categoryId: string | null; reason: string; title: string; tags: string[]; origem: "principal" | null; falha: string | null };
@@ -64,15 +69,15 @@ export async function classificar(c: { tenantId: string; userId: string; ticketI
     const texto = JSON.stringify({ chamado: dados, categorias: categoriasNaEntrada(opcoes, categorias), ...exemplosNaEntrada(exemplos, opcoes, categorias) });
     if (texto.length > 100000) throw new Error("Pedido maior que o limite da classificação.");
     const { valor } = await gerarEstruturado({ tenantId: c.tenantId, agentCode: "triagem_chamados", sistema: PROMPT_CLASSIFICACAO, texto, nome: "classificacao_chamado", schema: {
-      type: "object", additionalProperties: false, properties: { categoryId: { anyOf: [{ type: "string", enum: opcoes.map(c => c.id) }, { type: "null" }] }, reason: { type: "string" }, title: { type: "string" }, tags: { type: "array", items: { type: "string" } } }, required: ["categoryId", "reason", "title", "tags"],
+      type: "object", additionalProperties: false, properties: { onde: { type: "string", enum: [...ONDE_DO_PEDIDO] }, categoryId: { anyOf: [{ type: "string", enum: opcoes.map(c => c.id) }, { type: "null" }] }, reason: { type: "string" }, title: { type: "string" }, tags: { type: "array", items: { type: "string" } } }, required: ["onde", "categoryId", "reason", "title", "tags"],
     }, maxTokens: 1200, estrito: true, timeoutMs: 30000, esforco: "low", store: false, contexto: { trigger: "SISTEMA", userId: c.userId, entityType: "HelpdeskTicket", entityId: c.ticketId } });
     const resultado = resultadoSchema.parse(valor);
-    const escolhida = opcoes.find(cat => cat.id === resultado.categoryId);
+    const escolhida = categoriaPeloOnde((valor as { onde?: unknown } | null)?.onde, opcoes.find(cat => cat.id === resultado.categoryId), opcoes);
     const base = { reason: resultado.reason, title: resultado.title, tags: limparTags(semANomeDaCategoria(resultado.tags, escolhida?.name)), origem: "principal" as const, falha: null };
     // A IA disse que não dá para escolher: é falta de contexto, não falha.
     if (!resultado.categoryId) return { ...base, categoryId: null };
-    if (!opcoes.some(cat => cat.id === resultado.categoryId)) throw new Error("A IA devolveu uma categoria fora da lista.");
-    return { ...base, categoryId: resultado.categoryId };
+    if (!escolhida) throw new Error("A IA devolveu uma categoria fora da lista.");
+    return { ...base, categoryId: escolhida.id };
   } catch (err) {
     return { categoryId: null, reason: "", title: "", tags: [], origem: null, falha: motivoDaFalha(err) };
   }

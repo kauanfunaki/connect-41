@@ -99,7 +99,24 @@ describe("classificação automática", () => {
   });
   it("tira a tag que só repete a categoria escolhida", async () => {
     expect(semANomeDaCategoria(["acesso", "senhas", "acesso | senhas", "connect"], "Acesso | Senhas")).toEqual(["connect"]);
+    // Sem olhar acento (05/12/2026).
+    expect(semANomeDaCategoria(["relatorios", "faturamento"], "Relatórios")).toEqual(["faturamento"]);
     m.gerar.mockResolvedValue({ valor: { categoryId: "senha", reason: "Senha", title: "Recuperar a senha", tags: ["senhas", "connect"] } });
     expect((await classificar(c, dados, cats)).tags).toEqual(["connect"]);
+  });
+  // 05/12/2026, bateria da Ceci: com o quando, "automatizar no Connect" ainda saía Nova Automação.
+  it("pede onde o pedido acontece antes da categoria; dito dentro do Connect, Nova Automação vira Nova Funcionalidade", async () => {
+    const comNovas = [...cats, cat("auto", "Nova Automação", "d"), cat("func", "Nova Funcionalidade", "d")];
+    m.gerar.mockResolvedValue({ valor: { onde: "dentro", categoryId: "auto", reason: "Automação no Connect", title: "Aviso de férias", tags: [] } });
+    expect(await classificar(c, dados, comNovas)).toMatchObject({ categoryId: "func", falha: null });
+    const p = m.gerar.mock.calls[0][0];
+    expect(Object.keys(p.schema.properties)[0]).toBe("onde");
+    expect(p.schema.required).toContain("onde");
+    expect(p.sistema).toContain("Em onde, decida ANTES da categoria");
+    m.gerar.mockResolvedValue({ valor: { onde: "fora", categoryId: "auto", reason: "Robô no site da prefeitura", title: "Robô", tags: [] } });
+    expect((await classificar(c, dados, comNovas)).categoryId).toBe("auto");
+    // Sem Nova Funcionalidade no escritório, fica o que a IA escolheu.
+    m.gerar.mockResolvedValue({ valor: { onde: "dentro", categoryId: "auto", reason: "x", title: "x", tags: [] } });
+    expect((await classificar(c, dados, [...cats, cat("auto", "Nova Automação", "d")])).categoryId).toBe("auto");
   });
 });
