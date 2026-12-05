@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { CampoData } from "@/components/ui/CampoData";
 import { Aviso } from "@/components/ui/Aviso";
-import { Selo } from "@/components/ui/Selo";
 import { SectorChip } from "@/components/ui/SectorChip";
 import { SeletorDeSetores } from "@/components/ui/SeletorDeSetores";
 import { Stepper, type StepDef } from "@/components/ui/Stepper";
@@ -22,7 +21,10 @@ import { useConfirm } from "@/components/ui/useConfirm";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
 import { MentionTextarea, type MentionUser } from "@/components/transferencias/MentionTextarea";
 import { SectorAssigneePicker } from "@/components/transferencias/SectorAssigneePicker";
-import { ASSUNTO_MAXIMO, HANDOFF_PRIORITY_LABEL, HANDOFF_PRIORITY_OPTIONS, HANDOFF_PRIORITY_TOM } from "@/lib/handoffs";
+import { ASSUNTO_MAXIMO, HANDOFF_PRIORITY_OPTIONS } from "@/lib/handoffs";
+import { NIVEL_DAS_TRANSFERENCIAS } from "@/lib/prioridade";
+import { BandeiraDaPrioridade, Prioridade } from "@/components/ui/Prioridade";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { doSetor } from "@/lib/handoffTransicoes";
 import {
   TAREFA_MAXIMA,
@@ -338,10 +340,11 @@ export function HandoffForm({
       }}
       className="mx-auto w-full max-w-[900px]"
     >
+      {/* O título pelo `PageHeader` (05/12/2026, MEL-1067/MEL-1068), em cima do
+          cartão, como nas outras telas: era um título à mão, centrado dentro
+          dele. A trilha da página já é o caminho de volta, então sem `voltar`. */}
+      <PageHeader title="Nova transferência" />
       <Card className="flex flex-col">
-        <div className="flex flex-col items-center gap-1 px-6 pt-6 text-center">
-          <h1 className="text-title font-bold text-fg tracking-[-0.01em]">Nova transferência</h1>
-        </div>
         <Stepper steps={passos} compacto onStepClick={(i) => i < passo && setPasso(i)} />
 
         <div className="flex flex-col gap-6 px-5 py-6 sm:px-8">
@@ -726,7 +729,8 @@ export function HandoffForm({
                   </dd>
                   <dt className="text-fg-muted">Prioridade</dt>
                   <dd>
-                    <Selo tom={HANDOFF_PRIORITY_TOM[prioridade]}>{HANDOFF_PRIORITY_LABEL[prioridade]}</Selo>
+                    {/* A prioridade pelo `ui/Prioridade` (05/12/2026, MEL-1067): não é Selo, que é da situação. */}
+                    <Prioridade nivel={NIVEL_DAS_TRANSFERENCIAS[prioridade]} />
                   </dd>
                   <dt className="text-fg-muted">Pedida pelo setor</dt>
                   <dd className="text-fg">{rotuloDoSetor(fromSector)}</dd>
@@ -811,12 +815,14 @@ export function HandoffForm({
                   limparErro("prioridade");
                   setPrioridade(p);
                 }}
-                // Cada prioridade acesa na cor do selo dela (Baixa cinza, Média azul,
-                // Alta âmbar, Urgente vermelho), a mesma da lista.
+                // Cada prioridade com a bandeira do nível (05/12/2026, MEL-1067), a
+                // mesma da lista e da ficha; o segmento escolhido acende no azul de
+                // valor gravado, não mais na cor de cada nível.
+                tone="brand"
                 items={HANDOFF_PRIORITY_OPTIONS.map((p) => ({
                   key: p.value,
                   label: p.label,
-                  tone: ({ neutro: "neutral", marca: "brand", atencao: "warning", perigo: "danger" } as const)[HANDOFF_PRIORITY_TOM[p.value]],
+                  icon: <BandeiraDaPrioridade nivel={NIVEL_DAS_TRANSFERENCIAS[p.value]} />,
                 }))}
               />
               {erroDe("prioridade") && <p className="w-full text-helper font-medium text-danger">{erroDe("prioridade")}</p>}

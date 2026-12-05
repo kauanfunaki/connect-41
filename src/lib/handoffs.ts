@@ -1,5 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { HandoffPriority, HandoffSectorStatus } from "@/generated/prisma/enums";
+import { NIVEL_DAS_TRANSFERENCIAS, ROTULO_DO_NIVEL } from "@/lib/prioridade";
 
 // Vocabulário do dia a dia (item 6 do levantamento): a transferência nasce
 // "Nova", vira "Resolvendo" quando algum setor começa a trabalhar e
@@ -23,22 +24,16 @@ export const HANDOFF_STATUS_BADGE: Record<HandoffSectorStatus, "warning" | "info
   RETURNED: "danger",
 };
 
+// O nome de cada prioridade vem da escala única (05/12/2026, MEL-1067):
+// `ROTULO_DO_NIVEL` pelo `NIVEL_DAS_TRANSFERENCIAS`. O valor gravado (LOW,
+// MEDIUM…) não muda. Saiu o `HANDOFF_PRIORITY_TOM`, o tom do Selo de cada
+// prioridade: a tela desenha a prioridade com o `ui/Prioridade` (bandeira e
+// nome), e não com o Selo, que é da situação.
 export const HANDOFF_PRIORITY_LABEL: Record<HandoffPriority, string> = {
-  LOW: "Baixa",
-  MEDIUM: "Média",
-  HIGH: "Alta",
-  URGENT: "Urgente",
-};
-
-// O tom do Selo de cada prioridade (10/11/2026, pedido do Kauan): Baixa em
-// cinza, Média em azul, Alta em âmbar, Urgente em vermelho. Era um mapa de
-// variantes do Badge com Baixa em verde — a cor de "ok", que fazia a
-// transferência de prioridade baixa parecer resolvida.
-export const HANDOFF_PRIORITY_TOM: Record<HandoffPriority, "neutro" | "marca" | "atencao" | "perigo"> = {
-  LOW: "neutro",
-  MEDIUM: "marca",
-  HIGH: "atencao",
-  URGENT: "perigo",
+  LOW: ROTULO_DO_NIVEL[NIVEL_DAS_TRANSFERENCIAS.LOW],
+  MEDIUM: ROTULO_DO_NIVEL[NIVEL_DAS_TRANSFERENCIAS.MEDIUM],
+  HIGH: ROTULO_DO_NIVEL[NIVEL_DAS_TRANSFERENCIAS.HIGH],
+  URGENT: ROTULO_DO_NIVEL[NIVEL_DAS_TRANSFERENCIAS.URGENT],
 };
 
 // O tom do sinal de cada setor na lista (10/11/2026): nova em âmbar (espera
