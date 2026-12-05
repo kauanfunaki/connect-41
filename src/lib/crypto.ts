@@ -9,6 +9,8 @@ const IV_LENGTH = 12; // recomendado para GCM
 // Tag inteira (16 bytes) na ida e na volta: sem fixar o tamanho, o decipher aceita
 // uma tag truncada, o que facilita forjar um payload (MEL-1032, 04/12/2026).
 const AUTH_TAG_LENGTH = 16;
+// Sal do scrypt da SECRETS_ENCRYPTION_KEY (não é segredo: só separa este cofre do dos tokens OAuth).
+const SAL_DOS_TENANTS = "connect41-tenant-secrets";
 
 // A chave derivada fica guardada por segredo e sal: o scrypt é lento de
 // propósito, e os tokens do Google e da Microsoft (MEL-1107) são lidos a cada
@@ -31,7 +33,7 @@ function getKey(): Buffer {
   if (!secret) {
     throw new Error("SECRETS_ENCRYPTION_KEY não configurada — necessária para criptografar/decriptar segredos de tenant.");
   }
-  return derivar(secret, "connect41-tenant-secrets");
+  return derivar(secret, SAL_DOS_TENANTS);
 }
 
 function cifrar(plainText: string, key: Buffer): string {

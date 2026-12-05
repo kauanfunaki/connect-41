@@ -3,7 +3,7 @@ import { ChaveDosTokensAusente, cifrarToken, lerToken, tokenCifrado, VARIAVEL_DA
 
 // Tokens do Google e da Microsoft cifrados no banco (MEL-1107, 05/12/2026).
 
-const TOKEN = "ya29.token-de-teste-do-vitest";
+const TOKEN = "token-de-acesso-de-teste-do-vitest";
 
 beforeEach(() => {
   process.env[VARIAVEL_DA_CHAVE] = "chave-de-teste-do-vitest";
