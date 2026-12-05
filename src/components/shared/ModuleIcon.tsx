@@ -1,5 +1,6 @@
 import {
   AlarmClock,
+  ArrowLeftRight,
   BadgeCheck,
   BookOpen,
   Bot,
@@ -31,6 +32,7 @@ import {
   FileSignature,
   Receipt,
   ReceiptText,
+  Ruler,
   ShieldCheck,
   SquarePen,
   Star,
@@ -52,6 +54,7 @@ import { getModuleDef, type IconeDeModulo } from "@/lib/module-catalog";
 // aqui não compila, em vez de aparecer como quadradinho genérico na sidebar.
 const DESENHO: Record<IconeDeModulo, LucideIcon> = {
   AlarmClock,
+  ArrowLeftRight,
   BadgeCheck,
   BookOpen,
   Bot,
@@ -82,6 +85,7 @@ const DESENHO: Record<IconeDeModulo, LucideIcon> = {
   FileSignature,
   Receipt,
   ReceiptText,
+  Ruler,
   ShieldCheck,
   SquarePen,
   Star,
