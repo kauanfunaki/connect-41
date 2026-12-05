@@ -58,7 +58,11 @@ export default async function KanbanListPage({ searchParams }: { searchParams: P
           />
         </Card>
       ) : (
-        <div className="space-y-6">
+        // Os setores lado a lado do tablet para cima (05/12/2026, BUG-1076): com
+        // um quadro por setor, um cartão estreito por linha deixava dois terços
+        // da tela vazios. Cada setor vira uma coluna, com os quadros um embaixo
+        // do outro.
+        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
           {Object.entries(grouped).map(([sectorCode, list]) => (
             <div key={sectorCode}>
               <div className="flex items-center gap-2 mb-3">
@@ -77,7 +81,7 @@ export default async function KanbanListPage({ searchParams }: { searchParams: P
               FaixaDeTotais) e título em --fs-card-title. Eram três hovers e
               três tamanhos de título entre Kanban, Espaços, Pastas,
               Comunicados e Transferências. */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3">
                 {list.map((p, i) => (
                   <Card
                     key={p.id}

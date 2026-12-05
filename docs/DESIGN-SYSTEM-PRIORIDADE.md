@@ -88,7 +88,8 @@ ou tom com o nome da prioridade (`const HANDOFF_PRIORITY_TOM`,
 `PRIORITY_COLOR`, `TOM_DA_PRIORIDADE`, `PRIORIDADE_COR`…) e o `<Selo>` escrito
 "Prioridade …". Conta a definição, não cada uso: quem importa o mapa sai junto
 com ele. Não pega a cor posta por um `if` solto — essa fica para a revisão do
-PR. Os 8 arquivos de hoje estão congelados em `congelados.json`.
+PR. Eram 8 arquivos congelados em `congelados.json` em 04/12; desde o PR final
+da Sessão F (05/12/2026), só os 2 dos Chamados.
 
 ## Já aplicado (MEL-1067)
 
@@ -102,25 +103,34 @@ PR. Os 8 arquivos de hoje estão congelados em `congelados.json`.
   Baixa verde).
 - Início: a tabela das transferências que chegaram (`TabelasDoInicio`).
 - Empresa: o resumo da IA (`AiCompanySummary`).
+- PR final da Sessão F (05/12/2026, BUG-1076 e MEL-1067):
+  - Controle interno: a tabela e a ficha (`controle-interno/page.tsx`,
+    `[id]/page.tsx`) com `Prioridade`; o cartão do kanban (`VisoesTech`) e o do
+    celular sem a Média; a pílula do formulário (`PilulasDeEscolha`, por
+    `FormularioItem`) com a bandeira antes do nome.
+  - Transferências: sai o `HANDOFF_PRIORITY_TOM` (`lib/handoffs.ts`; o rótulo
+    vem de `ROTULO_DO_NIVEL`); lista (tabela sempre, cartão sem a Média), ficha
+    (com a Média: é a única linha que mostra a prioridade) e o resumo da Nova
+    transferência com `Prioridade`; o segmentado da Nova e do Editar com a
+    bandeira em cada segmento, aceso no azul.
+  - Quadro de tarefas: `KanbanBoard` (Urgente em vermelho, não mais âmbar),
+    `TaskFieldsPanel` e `NovaTarefaModal` (sai o mapa de cor), `SubtasksSection`
+    (o mapa era só o cinza da bolinha sem etapa), `TaskListView` ("Normal" →
+    "Sem prioridade"; o anel colorido do avatar vira a bandeira no canto dele, e
+    a bolinha do menu, a bandeira), e os rótulos de `BoardView`,
+    `lib/kanban/camposDaTarefa.ts` e `kanban/actions.ts` por `nivelDaTarefa` +
+    `rotuloDaPrioridade`.
 
-## Falta aplicar (PR final)
+## Falta aplicar
 
-Arquivos de outras sessões ou de PRs abertos em 04/12 — não mexidos aqui:
+Só os Chamados. Ficaram de fora do PR final da Sessão F (05/12/2026, BUG-1076
+e MEL-1067) porque outra frente está mexendo nas telas e na lib deles ao mesmo
+tempo (BUG-726, tabelas do Chatwoot): trocar a prioridade lá abriria conflito.
 
-| Dono | Arquivo | O que muda |
-|---|---|---|
-| #873 | `app/(app)/controle-interno/page.tsx`, `controle-interno/[id]/page.tsx` | Texto puro com Alta/Urgente em negrito → `<Prioridade nivel={nivelDoControleInterno(p)} />` |
-| #873 | `components/tech-interno/VisoesTech.tsx` | "Bug · Urgente" em cinza no cartão → `Prioridade soIcone` (ou pequena) |
-| #873 | `components/tech-interno/FormularioItem.tsx`, `PilulasDeEscolha.tsx` | Seletor de prioridade com a bandeira (`SelectDePrioridade` ou a bandeira na pílula) |
-| Sessão D | `components/chamados/CartaoDoChamado.tsx` | Quadradinho na cor do tom → `Prioridade` |
-| Sessão D | `components/chamados/SeletorDePrioridade.tsx` | Bolinhas de cor fixa (Baixa verde, Média amarela) → a bandeira do nível |
-| Sessão D | `components/chamados/DetalheDoChamado.tsx` | Selo "Prioridade urgente" no cabeçalho e nos dados → `Prioridade` |
-| Sessão D | `components/chamados/ConfiguracaoDosChamados.tsx` | Nome da prioridade na tabela de prazos → `Prioridade` |
-| Sessão D | `lib/chamados/tons.ts` | Sai o `TOM_DA_PRIORIDADE` (congelado na guarda) |
-| Sessão D | `lib/handoffs.ts` | Sai o `HANDOFF_PRIORITY_TOM` (congelado); o rótulo pode vir de `ROTULO_DO_NIVEL` |
-| Sessão D | `app/(app)/transferencias/page.tsx`, `transferencias/[id]/page.tsx` | Selo na lista, no cartão e na ficha → `Prioridade` |
-| Sessão D | `components/transferencias/HandoffForm.tsx`, `EditarTransferencia.tsx` | Selo do resumo → `Prioridade`; segmentado com a bandeira no lugar do tom |
-| #875 | `components/kanban/KanbanBoard.tsx` | Selo âmbar em Alta **e** Urgente → `Prioridade` (Urgente em vermelho) |
-| #875 | `components/kanban/TaskFieldsPanel.tsx`, `SubtasksSection.tsx`, `NovaTarefaModal.tsx` | `PRIORITY_COLOR`/`PRIORIDADE_COR` + `Flag` à mão → `BandeiraDaPrioridade`/`Prioridade` |
-| #875 | `components/kanban/TaskListView.tsx` | "Normal" → "Sem prioridade"; anel colorido no avatar e bolinha → a bandeira |
-| #875 | `components/kanban/BoardView.tsx`, `lib/kanban/camposDaTarefa.ts`, `app/(app)/kanban/actions.ts` | Rótulos pelo `nivelDaTarefa` + `rotuloDaPrioridade` |
+| Arquivo | O que muda |
+|---|---|
+| `components/chamados/CartaoDoChamado.tsx` | Quadradinho na cor do tom → `Prioridade` |
+| `components/chamados/SeletorDePrioridade.tsx` | Bolinhas de cor fixa (Baixa verde, Média amarela) → a bandeira do nível |
+| `components/chamados/DetalheDoChamado.tsx` | Selo "Prioridade urgente" no cabeçalho e nos dados → `Prioridade` (congelado na guarda) |
+| `components/chamados/ConfiguracaoDosChamados.tsx` | Nome da prioridade na tabela de prazos → `Prioridade` |
+| `lib/chamados/tons.ts` | Sai o `TOM_DA_PRIORIDADE` (congelado na guarda) |

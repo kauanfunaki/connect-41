@@ -28,6 +28,7 @@ import { conferirMovimentoDoCartao, moverCartaoDaSolicitacao } from "@/lib/solic
 import { concluirSolicitacao } from "@/app/(app)/solicitacoes/actions";
 import { conferirMovimentoDoCartaoDoProcesso } from "@/lib/kanban/cartaoDoProcessoServidor";
 import { recusaDoMovimento } from "@/lib/kanban/cartaoDoProcesso";
+import { nivelDaTarefa, rotuloDaPrioridade } from "@/lib/prioridade";
 
 export type PipelineState = { error: string } | null;
 
@@ -719,7 +720,8 @@ export async function alternarObservadorItem(pipelineId: string, itemId: string,
 }
 
 // Para o histórico do cartão: 0 é "sem prioridade" desde 05/11/2026 (era "Normal").
-const PRIORITY_LABEL: Record<number, string> = { 0: "Sem prioridade", 1: "Alta", 2: "Urgente" };
+// O nome vem da escala única desde 05/12/2026 (MEL-1067).
+const rotuloDaPrioridadeDaTarefa = (p: number) => rotuloDaPrioridade(nivelDaTarefa(p));
 
 function formatDueDateLabel(d: Date | null): string {
   if (!d) return "sem prazo";
@@ -794,7 +796,7 @@ export async function atualizarPrazoPrioridade(
         await prisma.activity.create({
           data: {
             tenantId, pipelineItemId: itemId, userId, type: ActivityType.PRIORITY_CHANGE,
-            content: `Prioridade alterada de "${PRIORITY_LABEL[before.priority] ?? before.priority}" para "${PRIORITY_LABEL[newPriority] ?? newPriority}"`,
+            content: `Prioridade alterada de "${rotuloDaPrioridadeDaTarefa(before.priority)}" para "${rotuloDaPrioridadeDaTarefa(newPriority)}"`,
           },
         });
       }

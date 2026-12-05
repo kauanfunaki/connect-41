@@ -335,7 +335,7 @@
     "components/kanban/EditPipelineStagesModal.tsx": 3,
     "components/kanban/FormularioDaAberturaDosProcessos.tsx": 1,
     "components/kanban/KanbanBoard.tsx": 5,
-    "components/kanban/KanbanItemDetail.tsx": 3,
+    "components/kanban/KanbanItemDetail.tsx": 2,
     "components/kanban/KanbanItemModal.tsx": 3,
     "components/kanban/ListsTable.tsx": 3,
     "components/kanban/NovaTarefaEmLinha.tsx": 1,
@@ -343,7 +343,7 @@
     "components/kanban/NovoItemContent.tsx": 1,
     "components/kanban/SeletorDeCapa.tsx": 2,
     "components/kanban/TagToggleList.tsx": 1,
-    "components/kanban/TaskListView.tsx": 9,
+    "components/kanban/TaskListView.tsx": 7,
     "components/kanban/TimeTrackingSection.tsx": 1,
     "components/login/CarrosselDaEquipe.tsx": 45,
     "components/notificacoes/CartaoDeNotificacao.tsx": 3,
@@ -456,7 +456,7 @@
     "components/teste/ResultadoDisc.tsx": 7,
     "components/teste/ResultadoQuestionario.tsx": 1,
     "components/teste/TesteCard.tsx": 1,
-    "components/transferencias/HandoffForm.tsx": 5,
+    "components/transferencias/HandoffForm.tsx": 4,
     "components/transferencias/LegendaDosSinais.tsx": 1,
     "components/transferencias/SectorAssigneePicker.tsx": 1,
     "components/treinamentos/AddParticipanteForm.tsx": 1,
@@ -772,10 +772,10 @@
   },
   "h1-a-mao": {
     "app/(portal)/portal/privacidade/page.tsx": 1,
-    "components/kanban/KanbanItemDetail.tsx": 1,
     "components/tributario/relatorio/RelatorioDaAvaliacao.tsx": 1
   },
   "filtro-a-mao": {
+    "components/academia/admin/FiltrosDoBanco.tsx": 1,
     "components/contabil-core/ConcilPro.tsx": 1,
     "components/contabil-core/Filtros.tsx": 1,
     "components/contabil-core/Notas.tsx": 1,
@@ -784,13 +784,7 @@
     "components/relatorios/ConfiguracaoDaTabela.tsx": 1
   },
   "prioridade-fora-do-componente": {
-    "app/(app)/transferencias/[id]/page.tsx": 1,
     "components/chamados/DetalheDoChamado.tsx": 1,
-    "components/kanban/NovaTarefaModal.tsx": 1,
-    "components/kanban/SubtasksSection.tsx": 1,
-    "components/kanban/TaskFieldsPanel.tsx": 1,
-    "components/kanban/TaskListView.tsx": 1,
-    "lib/chamados/tons.ts": 1,
-    "lib/handoffs.ts": 1
+    "lib/chamados/tons.ts": 1
   }
 }
