@@ -20,11 +20,12 @@ const EXE = shell();
 
 /** Chama as duas funções para cada par (nome, senha) e devolve o que cada uma deu. */
 function rodar(pares: [string, string][]): { mascarado: string; novo: string | null }[] {
-  const entrada = Buffer.from(JSON.stringify(pares), "utf8").toString("base64");
+  // Os pares vão dentro de um objeto: com um par só, o ConvertFrom-Json do pwsh 7 desembrulha o array externo.
+  const entrada = Buffer.from(JSON.stringify({ pares }), "utf8").toString("base64");
   const comando = [
     "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false",
     `. '${SCRIPT.replace(/'/g, "''")}'`,
-    `$pares = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${entrada}')) | ConvertFrom-Json`,
+    `$pares = ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${entrada}')) | ConvertFrom-Json).pares`,
     "$saida = foreach ($p in $pares) { [pscustomobject]@{ mascarado = (MascararNome $p[0] $p[1]); novo = (NomeSemASenha $p[0] $p[1]) } }",
     "ConvertTo-Json -InputObject @($saida) -Compress",
   ].join("; ");
