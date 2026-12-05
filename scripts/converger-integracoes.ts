@@ -45,7 +45,6 @@ type Plano = {
   label: string | null;
   config: Record<string, string>;
   /** Linhas que vão apontar para esta integração. */
-  chatwootIds: string[];
   spedIds: string[];
   /** Campos obrigatórios que não deu para preencher. */
   faltando: string[];
@@ -60,7 +59,8 @@ async function main() {
   // O bloco que copiava o token e o segredo das colunas da conexão para a
   // integração saiu em 16/09, junto com as colunas (passo 5). Toda conexão de
   // produção já tinha integração ligada e completa, e o formulário do Chatwoot
-  // passou a gravar direto na integração — não sobra nada para copiar.
+  // passou a gravar direto na integração — não sobra nada para copiar. As
+  // tabelas do Chatwoot saíram do banco em 04/12/2026 (MIG-991).
 
   // ─── SPED: uma integração por tenant ──────────────────────────────────────
   //
@@ -101,7 +101,6 @@ async function main() {
       instanceKey: "default",
       label: null,
       config: { baseUrl, serviceToken },
-      chatwootIds: [],
       spedIds: ids,
       faltando,
     });
@@ -115,7 +114,7 @@ async function main() {
   }
 
   for (const p of planos) {
-    const alvo = p.chatwootIds.length + p.spedIds.length;
+    const alvo = p.spedIds.length;
     console.log(
       `  ${p.code.padEnd(10)} tenant ${p.tenantId.slice(0, 8)} · instância "${p.instanceKey}" · ${alvo} linha(s)` +
         (p.faltando.length > 0 ? `  ⚠ falta: ${p.faltando.join(", ")}` : "")
@@ -177,19 +176,13 @@ async function main() {
           criadas++;
         }
 
-        if (p.chatwootIds.length > 0) {
-          await tx.chatwootConnection.updateMany({
-            where: { id: { in: p.chatwootIds } },
-            data: { integrationId },
-          });
-        }
         if (p.spedIds.length > 0) {
           await tx.spedSyncState.updateMany({
             where: { id: { in: p.spedIds } },
             data: { integrationId },
           });
         }
-        religadas += p.chatwootIds.length + p.spedIds.length;
+        religadas += p.spedIds.length;
       },
       { timeout: 60_000, maxWait: 30_000 }
     );

@@ -795,7 +795,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
 
   // ── Conversas, transferências e agenda ─────────────────────────────────────
   // As ações `chatwoot.*` não são mais gravadas (o Chatwoot saiu do código em
-  // 02/12/2026, MIG-967); ficam para a trilha antiga continuar com frase.
+  // 02/12/2026, MIG-967, e as tabelas, do banco em 04/12/2026, MIG-991); ficam
+  // para a trilha antiga continuar com frase, como os tipos Chatwoot* abaixo.
   "chatwoot.contact.linked": e("vinculou um contato do Chatwoot a um cadastro"),
   "chatwoot.contact.unlinked": e("desfez o vínculo de um contato do Chatwoot"),
   "chatwoot.conversation.excluded": e("mudou se uma conversa entra na avaliação dos atendimentos"),

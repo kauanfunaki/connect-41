@@ -1770,12 +1770,9 @@ model Tenant {
   recurringObligations      RecurringObligation[]
   modelosDeObrigacao        ModeloDeObrigacao[]
   obrigacoesGeradas         ObrigacaoGerada[]
-  chatwootConnections       ChatwootConnection[]
   bpoCredentials            BpoCredential[]
   bpoCredentialViews        BpoCredentialView[]
   bpoCredentialRestrictions BpoCredentialRestriction[]
-  chatwootAgentLinks        ChatwootAgentLink[]
-  chatwootSenderRoles       ChatwootSenderRole[]
   fiscalDocuments           FiscalDocument[]
   spedSyncStates            SpedSyncState[]
   portalUsers               PortalUser[]
@@ -2397,7 +2394,6 @@ model User {
   bpoCredentialViews          BpoCredentialView[]
   bpoCredentialRestrictions   BpoCredentialRestriction[]
   homeCards                   UserHomeCards[]
-  chatwootAgentLinks          ChatwootAgentLink[]
   preference                  UserPreference?
   pinnedModules               UserPinnedModule[]
   valoraPropostas             ValoraProposta[]
@@ -2754,7 +2750,6 @@ model Company {
   recurringObligations     RecurringObligation[]
   obrigacoesGeradas        ObrigacaoGerada[]
   avaliacoesTributarias    AvaliacaoTributaria[]
-  chatwootContactLinks     ChatwootContactLink[]
   bpoCredentials           BpoCredential[]
   fiscalDocuments          FiscalDocument[]
   omieEmissoes             OmieEmissao[]
@@ -2971,7 +2966,6 @@ model Person {
   scheduleEntries      ScheduleEntry[]
   trainingParticipants TrainingParticipant[]
   evaluations          Evaluation[]
-  chatwootContactLinks ChatwootContactLink[]
   admissaoLinks        AdmissaoLink[]
   assessmentLinks      AssessmentLink[]
   dependentes          Dependente[]
@@ -3979,244 +3973,6 @@ model TenantAiConfig {
   @@map("tenant_ai_configs")
 }
 
-// ─── Chatwoot (histórico de conversas vinculado a Empresas/Pessoas) ──────────
-// Ver docs/CHATWOOT_INTEGRATION_FEASIBILITY.md para o desenho completo.
-// Diferente do TenantAiConfig, NÃO há fallback global via env — cada tenant
-// tem sua própria conta Chatwoot, sem conta "padrão" compartilhada faria
-// sentido aqui (token de terceiro de negócio, não uma feature best-effort).
-enum ChatwootLinkMethod {
-  MANUAL
-  EMAIL
-  PHONE
-  ASSISTED
-  UNLINKED
-}
-
-// Conexão do tenant com uma conta Chatwoot. apiTokenEnc/webhookSecretEnc nunca
-// ficam em texto puro — mesmo padrão AES-256-GCM de TenantAiConfig/TenantSmtpConfig
-// (ver src/lib/crypto.ts). webhookSecretEnc é o "webhook_secret" que o PRÓPRIO
-// Chatwoot gera ao criar a inscrição de webhook (visível na UI/API dele) — o
-// usuário cola esse valor na tela de configuração do Connect, que o usa para
-// verificar a assinatura HMAC-SHA256 (X-Chatwoot-Signature) de cada evento recebido.
-model ChatwootConnection {
-  id         String    @id @default(uuid())
-  tenantId   String
-  baseUrl    String    @db.VarChar(255)
-  accountId  String    @db.VarChar(40)
-  active     Boolean   @default(true)
-  lastSyncAt DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-
-  /// A conexão em `TenantIntegration`, **única fonte** do token e do segredo do
-  /// webhook desde 16/09 (passo 5 da convergência: as colunas `apiTokenEnc` e
-  /// `webhookSecretEnc` saíram). Nula, desligada ou incompleta = Chatwoot não
-  /// configurado — a mesma regra do SPED. `baseUrl` e `accountId` ficam aqui
-  /// porque são identidade da conexão (o unique abaixo), não segredo.
-  integrationId String?
-
-  tenant        Tenant                 @relation(fields: [tenantId], references: [id])
-  integration   TenantIntegration?     @relation(fields: [integrationId], references: [id])
-  contactLinks  ChatwootContactLink[]
-  conversations ChatwootConversation[]
-  webhookEvents ChatwootWebhookEvent[]
-  syncRuns      ChatwootSyncRun[]
-
-  // Um tenant pode ter mais de uma conta Chatwoot (ex: setores diferentes).
-  @@unique([tenantId, accountId])
-  @@index([tenantId])
-  @@map("chatwoot_connections")
-}
-
-// Vínculo entre um contato do Chatwoot e uma Pessoa/Empresa do Connect. Campos
-// prefixados chatwoot* são EXCLUSIVOS do Chatwoot — nunca reaproveitar
-// Company.externalId (que já documenta outro propósito, sync com Acessorias)
-// nem qualquer campo nativo de Empresa/Pessoa para guardar dado do Chatwoot.
-model ChatwootContactLink {
-  id                String             @id @default(uuid())
-  tenantId          String
-  connectionId      String
-  chatwootContactId Int
-  personId          String?
-  companyId         String?
-  chatwootName      String?            @db.VarChar(180) // nome exibido no Chatwoot — cache local pra listagem sem depender de vínculo
-  chatwootEmail     String?            @db.VarChar(180)
-  chatwootPhoneE164 String?            @db.VarChar(20)
-  linkMethod        ChatwootLinkMethod @default(UNLINKED)
-  linkConfidence    Int? // 0-100, null quando MANUAL/UNLINKED
-  lastSyncAt        DateTime?
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
-
-  connection    ChatwootConnection     @relation(fields: [connectionId], references: [id])
-  person        Person?                @relation(fields: [personId], references: [id])
-  company       Company?               @relation(fields: [companyId], references: [id])
-  conversations ChatwootConversation[]
-
-  @@unique([tenantId, connectionId, chatwootContactId])
-  @@index([tenantId, personId])
-  @@index([tenantId, companyId])
-  @@map("chatwoot_contact_links")
-}
-
-// Metadados de conversa — sincronizados via reconciliação periódica e webhook.
-// assigneeLabel/teamLabel são texto livre (nome exibido no Chatwoot), não FK
-// pra User: atendente/equipe do Chatwoot não necessariamente correspondem a um
-// usuário do Connect, e acoplar os dois sistemas de identidade não é necessário
-// para a v1 (somente leitura).
-model ChatwootConversation {
-  id                     String    @id @default(uuid())
-  tenantId               String
-  connectionId           String
-  chatwootConversationId Int
-  contactLinkId          String?
-  inboxId                Int
-  assigneeId             Int? // meta.assignee.id do Chatwoot — chave real pro vínculo com User (assigneeLabel é só nome de exibição)
-  assigneeLabel          String?   @db.VarChar(120)
-  teamLabel              String?   @db.VarChar(120)
-  status                 String    @db.VarChar(30)
-  priority               String?   @db.VarChar(20)
-  labels                 Json?
-  channel                String    @db.VarChar(60)
-  lastActivityAt         DateTime?
-  // Fora da Avaliação de Atendimentos por decisão de um SUPER_ADMIN.
-  //
-  // Existe para atendimento de teste, que entra na média e distorce a nota de
-  // quem por acaso apareceu nele. Não apaga a conversa nem as mensagens: só a
-  // tira da avaliação, e a avaliação existente é removida junto.
-  //
-  // Quem excluiu e quando ficam no log de auditoria (`chatwoot.conversation.excluded`),
-  // que é onde o resto do app já registra esse tipo de decisão.
-  excludedFromEvaluation Boolean   @default(false)
-  // Marcado quando o status transiciona PARA "resolved" (upsertConversation em
-  // sync.ts); limpo se a conversa reabrir. Gatilho da Avaliação de Atendimentos
-  // (ver ConversationEvaluation) — sem isso não daria pra saber quando o
-  // atendimento realmente terminou (lastActivityAt reflete qualquer atividade).
-  resolvedAt             DateTime?
-  unreadCount            Int       @default(0)
-  lastMessagePreview     String?   @db.VarChar(280)
-  messageCount           Int? // total de mensagens do atendimento — calculado 1x via paginação da API (ver countAllMessages) e mantido por incremento no webhook message_created; null = ainda não calculado
-  syncedAt               DateTime  @default(now())
-
-  connection  ChatwootConnection       @relation(fields: [connectionId], references: [id])
-  contactLink ChatwootContactLink?     @relation(fields: [contactLinkId], references: [id])
-  messages    ChatwootMessage[]
-  evaluations ConversationEvaluation[]
-
-  @@unique([tenantId, connectionId, chatwootConversationId])
-  @@index([tenantId, contactLinkId])
-  @@index([tenantId, status, lastActivityAt])
-  @@index([tenantId, resolvedAt])
-  @@map("chatwoot_conversations")
-}
-
-// Corpo de mensagem — carregado sob demanda na primeira abertura de uma
-// conversa (não replicado em massa na sincronização inicial, ver
-// docs/CHATWOOT_INTEGRATION_FEASIBILITY.md seção 12) e mantido via webhook
-// depois disso. attachments guarda só metadado + URL do Chatwoot, nunca o
-// binário (decisão explícita: não replicar anexo sem necessidade comprovada).
-model ChatwootMessage {
-  id                String    @id @default(uuid())
-  tenantId          String
-  conversationId    String
-  chatwootMessageId Int
-  senderLabel       String?   @db.VarChar(120)
-  senderType        String    @db.VarChar(30)
-  messageType       String    @db.VarChar(20)
-  contentType       String    @db.VarChar(30)
-  content           String?   @db.Text
-  isPrivate         Boolean   @default(false)
-  attachments       Json?
-  chatwootCreatedAt DateTime
-  chatwootUpdatedAt DateTime?
-  syncedAt          DateTime  @default(now())
-
-  conversation ChatwootConversation @relation(fields: [conversationId], references: [id])
-
-  @@unique([tenantId, conversationId, chatwootMessageId])
-  @@index([tenantId, conversationId, chatwootCreatedAt])
-  @@map("chatwoot_messages")
-}
-
-// Vínculo manual entre um agente do Chatwoot (chatwootAgentId, vem de
-// meta.assignee.id) e um User do Connect 41 — mesmo padrão do
-// Person.linkedUserId: associa a uma conta já existente, não gerencia
-// login/permissões aqui (isso continua exclusivo de /admin/usuarios). Sem
-// vínculo, o painel de Avaliação de Atendimentos agrupa pelo nome cru
-// (chatwootAgentName).
-// Papel de um NOME que aparece como autor em conversas.
-//
-// Fica separado de `ChatwootAgentLink` porque os dois conjuntos não são o
-// mesmo: aquela tabela só ganha linha para quem já foi **responsável** por uma
-// conversa (o sync a preenche a partir de `assigneeId`). Quem escreve sem nunca
-// ser responsável não entra — foi o caso do dono do token da integração, com
-// 494 mensagens e nenhuma linha de agente, e por isso invisível na tela que
-// deveria marcá-lo.
-//
-// A chave é o nome porque é assim que o resto do pipeline trabalha: a autoria
-// vem do remetente da mensagem, e `normalizarNomeAtendente` é o que casa tudo.
-// Guardar o papel num id de agente que o autor pode não ter era o descasamento.
-model ChatwootSenderRole {
-  id           String  @id @default(uuid())
-  tenantId     String
-  /**
-   * Nome como aparece no remetente da mensagem, já normalizado (ver normalizarNomeAtendente).
-   */
-  senderName   String  @db.VarChar(120)
-  /**
-   * Faz triagem: a barreira entre triagem e tratativa é a 1ª resposta de quem NÃO está marcado.
-   */
-  isReception  Boolean @default(false)
-  /**
-   * Conta da automação/gateway, não de uma pessoa.
-   * Sem carimbo de autor no texto, a mensagem dela não é atendimento de
-   * ninguém (saudação, fora de horário, agradecimento final); com carimbo, é de
-   * quem está carimbado. Ver `autorEfetivo` em src/lib/chatwoot/segments.ts.
-   */
-  isAutomation Boolean @default(false)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  tenant Tenant @relation(fields: [tenantId], references: [id])
-
-  @@unique([tenantId, senderName])
-  @@map("chatwoot_sender_roles")
-}
-
-model ChatwootAgentLink {
-  id                String   @id @default(uuid())
-  tenantId          String
-  chatwootAgentId   Int
-  chatwootAgentName String   @db.VarChar(120) // cache do nome, pro caso de renomeação no Chatwoot
-  linkedUserId      String?
-  // Quem faz triagem. Nesta operação todo atendimento entra pela recepção e só
-  // depois vai para o setor, então a barreira entre "triagem" e "tratativa" é a
-  // primeira resposta ao cliente de alguém que NÃO está marcado aqui.
-  //
-  // É marcação explícita, e não dedução de "quem respondeu primeiro": recepção
-  // é fato organizacional. Deduzir reclassificaria em silêncio o analista que
-  // por acaso respondeu antes — e a nota de tratativa dele viraria de triagem.
-  // Marcação também sobrevive a férias, substituição e a uma segunda pessoa na
-  // recepção, que a dedução não resolve.
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-
-  tenant     Tenant @relation(fields: [tenantId], references: [id])
-  linkedUser User?  @relation(fields: [linkedUserId], references: [id])
-
-  @@unique([tenantId, chatwootAgentId])
-  @@index([tenantId, linkedUserId])
-  @@map("chatwoot_agent_links")
-}
-
-// Nota de 0-100 de um atendimento (1:1 com ChatwootConversation), gerada pela
-// IA quando a conversa é resolvida (ver src/lib/chatwoot/evaluation.ts).
-// Escrita+SLA apenas — CSAT foi cogitado e descartado (ver
-// Backlog-Avaliacao-Atendimentos-2026-07-24.md no vault: o Chatwoot não expõe
-// endpoint de pesquisa de satisfação, e uma pesquisa via mensagem livre
-// esbarrava no Away Message nativo do Chatwoot disparando pro cliente ao
-// responder fora do horário comercial).
 // ─── Documentos Fiscais (Fase 2) ─────────────────────────────────────────────
 
 enum FiscalDocumentType {
@@ -6889,35 +6645,6 @@ model SpedSyncRoot {
   @@map("sped_sync_roots")
 }
 
-model ConversationEvaluation {
-  id             String            @id @default(uuid())
-  tenantId       String
-  conversationId String
-  // Uma conversa rende até duas avaliações, uma por metade. Conversa que a
-  // recepção resolve sozinha rende só a TRIAGEM: nenhum setor tratou, e
-  // inventar uma TRATATIVA vazia mentiria no denominador de todo mundo.
-  segment        EvaluationSegment @default(TRATATIVA)
-  // Quem atendeu ESTE trecho, congelado no momento da avaliação.
-  //
-  // Antes a tela redescobria isso a cada render, relendo todas as mensagens de
-  // 500 conversas. Com dois segmentos isso deixa de ser só caro e passa a ser
-  // errado: o dono da metade não está em lugar nenhum da conversa — o campo
-  // `assignee` do Chatwoot é a recepção em 485 dos 500 atendimentos.
-  handlerLabel   String?           @db.VarChar(120)
-  score          Int // 0-100 = writingScore + slaScore
-  writingScore   Int // 0-50 — português/educação, avaliado pela IA
-  slaScore       Int // 0-50 — tempo até 1ª resposta + até resolução
-  reasoning      String            @db.Text // justificativa curta da IA, pra auditoria/transparência no drill-down
-  evaluatedAt    DateTime          @default(now())
-
-  conversation ChatwootConversation @relation(fields: [conversationId], references: [id])
-
-  @@unique([conversationId, segment])
-  @@index([tenantId, evaluatedAt])
-  @@index([tenantId, segment])
-  @@map("conversation_evaluations")
-}
-
 // Resumo consolidado de um atendente (várias avaliações -> 1 parágrafo com
 // padrões recorrentes), gerado sob demanda pela IA — nunca automático, custo
 // de IA só quando o usuário pede (ver src/lib/ai.ts summarizeAgentEvaluations).
@@ -6937,52 +6664,6 @@ model AgentEvaluationSummary {
 
   @@unique([tenantId, groupKey])
   @@map("agent_evaluation_summaries")
-}
-
-// Dedup de webhook — mesmo padrão de AlertDispatch (chave única evita
-// processar o mesmo evento duas vezes, inclusive se o Chatwoot reenviar por
-// timeout do nosso lado).
-model ChatwootWebhookEvent {
-  id              String    @id @default(uuid())
-  tenantId        String
-  connectionId    String
-  eventType       String    @db.VarChar(60)
-  externalEventId String    @db.VarChar(180)
-  status          String    @db.VarChar(20) // RECEIVED | PROCESSED | FAILED
-  attempts        Int       @default(0)
-  receivedAt      DateTime  @default(now())
-  processedAt     DateTime?
-  error           String?   @db.Text
-
-  connection ChatwootConnection @relation(fields: [connectionId], references: [id])
-
-  @@unique([tenantId, connectionId, externalEventId])
-  @@index([tenantId, status])
-  @@map("chatwoot_webhook_events")
-}
-
-// Registro de cada rodada de sincronização (inicial ou reconciliação) — mesmo
-// espírito de observabilidade simples do resto do projeto (sem
-// Prometheus/Grafana): consultável direto na tela de Integrações.
-model ChatwootSyncRun {
-  id             String    @id @default(uuid())
-  tenantId       String
-  connectionId   String
-  type           String    @db.VarChar(20) // INITIAL | RECONCILIATION
-  status         String    @db.VarChar(20) // RUNNING | COMPLETED | FAILED
-  nextPage       Int       @default(1) // checkpoint de paginação — retomado entre chamadas HTTP (sem worker/fila, ver docs)
-  startedAt      DateTime  @default(now())
-  finishedAt     DateTime?
-  recordsRead    Int       @default(0)
-  recordsCreated Int       @default(0)
-  recordsUpdated Int       @default(0)
-  recordsSkipped Int       @default(0)
-  error          String?   @db.Text
-
-  connection ChatwootConnection @relation(fields: [connectionId], references: [id])
-
-  @@index([tenantId, connectionId, startedAt])
-  @@map("chatwoot_sync_runs")
 }
 
 // Permissão de leitura por grupo de campo/documento sensível, por papel. Ausência
@@ -10816,7 +10497,6 @@ model TenantIntegration {
 
   tenant              Tenant               @relation(fields: [tenantId], references: [id])
   runs                IntegrationRun[]
-  chatwootConnections ChatwootConnection[]
   spedSyncStates      SpedSyncState[]
   githubConnection    GithubConnection?
 
