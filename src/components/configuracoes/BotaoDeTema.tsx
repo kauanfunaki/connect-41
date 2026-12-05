@@ -45,7 +45,8 @@ export function BotaoDeTema({ cor, corDoEscritorio }: { cor: string | null; corD
           variant="secondary"
           onClick={toggle}
           aria-expanded={open}
-          aria-label={`Tema: ${nomeDoModo}, cor ${resumo.nome}. Mudar`}
+          // Sem aria-label (05/12/2026, MEL-1083): o nome é o texto à vista,
+          // "Tema Claro · Do escritório" (axe, label-content-name-mismatch).
           className="aria-expanded:border-brand/40 aria-expanded:bg-brand-subtle"
         >
           <Palette size={15} aria-hidden className="text-fg-muted" />
