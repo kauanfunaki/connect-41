@@ -720,7 +720,6 @@
     "components/transferencias/LegendaDosSinais.tsx": 1,
     "components/transferencias/MentionTextarea.tsx": 1,
     "components/transferencias/SectorAssigneePicker.tsx": 4,
-    "components/tributario/NovaAvaliacao.tsx": 1,
     "components/tributario/resultado/GraficoDaTransicao.tsx": 1,
     "components/tutorial/JanelaDoTutorial.tsx": 1,
     "components/vagas/AdicionarCandidato.tsx": 1
