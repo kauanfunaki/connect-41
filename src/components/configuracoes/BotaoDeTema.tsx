@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { ChevronDown, Monitor, Moon, Palette, Sun } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { FilterButtonSection } from "@/components/ui/FilterButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -40,13 +41,12 @@ export function BotaoDeTema({ cor, corDoEscritorio }: { cor: string | null; corD
       width={360}
       alturaMaxima="max-h-[80vh]"
       trigger={({ open, toggle }) => (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           onClick={toggle}
+          aria-expanded={open}
           aria-label={`Tema: ${nomeDoModo}, cor ${resumo.nome}. Mudar`}
-          className={`inline-flex h-9 items-center gap-2 rounded-md border px-3 text-button-sm font-semibold transition-colors ${
-            open ? "border-brand/40 bg-brand-subtle text-fg" : "border-border-strong bg-surface text-fg hover:bg-surface-hover"
-          }`}
+          className="aria-expanded:border-brand/40 aria-expanded:bg-brand-subtle"
         >
           <Palette size={15} aria-hidden className="text-fg-muted" />
           Tema
@@ -55,7 +55,7 @@ export function BotaoDeTema({ cor, corDoEscritorio }: { cor: string | null; corD
             {nomeDoModo} · {resumo.nome}
           </span>
           <ChevronDown size={14} aria-hidden className="text-fg-muted" />
-        </button>
+        </Button>
       )}
     >
       <div className="flex flex-col gap-4">
