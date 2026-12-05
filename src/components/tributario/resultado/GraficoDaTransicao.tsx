@@ -11,12 +11,13 @@ import {
   CELULA,
   CELULA_NUMERO,
   PAINEL,
-  ROLAGEM_DA_TABELA,
+  LINHA,
   ROTULO,
   TABELA,
   TEXTO_DE_APOIO,
   TITULO_DO_PAINEL,
 } from "@/components/tributario/estilos";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { brl } from "@/lib/tributario/motor/fiscal";
 
 // Portado do `TransitionChart` do Connect Tributário (05/11/2026). O original
@@ -281,7 +282,7 @@ export function GraficoDaTransicao({
       </div>
 
       <BlocoRecolhivel titulo="Ver valores da projeção" classeDoConteudo="pb-2">
-        <div className={ROLAGEM_DA_TABELA}>
+        <TabelaPadrao>
           <table className={TABELA}>
             <thead>
               <tr>
@@ -297,7 +298,7 @@ export function GraficoDaTransicao({
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.year}>
+                <tr className={LINHA} key={row.year}>
                   <td className={`${CELULA} tnum`}>{row.year}</td>
                   {row.values.map((v, i) => {
                     const valor = disponivel(v, i);
@@ -311,7 +312,7 @@ export function GraficoDaTransicao({
               ))}
             </tbody>
           </table>
-        </div>
+        </TabelaPadrao>
       </BlocoRecolhivel>
     </section>
   );

@@ -109,7 +109,11 @@ export default async function CarteiraBpoPage({ searchParams }: { searchParams: 
     <PageContainer>
       <PageHeader title="Painel da carteira" />
 
+      {/* Rótulos inteiros (05/12/2026, BUG-1079): em 1366 px os seis cartões
+          numa linha cortavam "Vencido a rece…" e "Aprovações ag…" sem dica.
+          Agora o rótulo quebra em duas linhas, e os valores seguem alinhados. */}
       <FaixaDeTotais
+        rotulosInteiros
         itens={[
           { rotulo: "Empresas", valor: String(totais.empresas), icone: <Briefcase /> },
           {
@@ -155,7 +159,9 @@ export default async function CarteiraBpoPage({ searchParams }: { searchParams: 
 
       <CascoDaTabela
         contagem={contarItens(visiveis.length, "empresa", "empresas")}
-        busca={<DebouncedSearchInput paramName="busca" placeholder="Buscar empresa ou CNPJ" />}
+        // Largura pelo texto (DESIGN-SYSTEM-CAMPOS): sem ela a busca ocupava a
+        // linha inteira e o Filtros descia para baixo dela (BUG-1079).
+        busca={<DebouncedSearchInput paramName="busca" placeholder="Buscar empresa ou CNPJ" className="w-72 max-w-full" />}
         filtros={
           <FiltrosDaTela
             naBarra

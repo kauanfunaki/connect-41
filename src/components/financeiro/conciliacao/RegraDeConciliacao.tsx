@@ -21,6 +21,7 @@ import { useConfirm } from "@/components/ui/useConfirm";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { CampoDeProjeto } from "@/components/financeiro/CampoDeProjeto";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import {
   salvarRegra,
   verPreviaDaRegra,
@@ -305,38 +306,54 @@ export function PreviaDaRegra({ id, nome, onClose }: { id: string; nome: string;
           Nada foi gravado ainda: cada linha marcada vira um lançamento pago e conciliado.
         </p>
         {lidaDoOmie && <Aviso tom="atencao">Esta empresa ainda é lida do Omie: lance aqui só o que o BPO não vai lançar no Omie.</Aviso>}
-        <div className="max-h-[380px] overflow-y-auto border border-border rounded-md">
-          {itens === null && !erro ? (
-            <p className="p-3 text-fs-2 text-fg-muted">Carregando…</p>
-          ) : itens && itens.length === 0 ? (
-            <p className="p-3 text-fs-2 text-fg-muted">Nenhuma linha pendente pega esta regra agora. As próximas, ela pega quando o extrato chegar.</p>
-          ) : (
-            <table className="w-full text-ui">
+        {itens === null && !erro ? (
+          <p className="text-ui text-fg-muted">Carregando…</p>
+        ) : itens && itens.length === 0 ? (
+          <p className="text-ui text-fg-muted">Nenhuma linha pendente pega esta regra agora. As próximas, ela pega quando o extrato chegar.</p>
+        ) : (
+          // A lista de marcar no casco das tabelas (05/12/2026, MEL-1067;
+          // decisão tomada sem o Kauan, recomendada): continua tabela — marca,
+          // linha do extrato e valor lado a lado —, com o cabeçalho do app
+          // parado no alto ao rolar.
+          <TabelaPadrao className="max-h-[380px]">
+            <table className="w-full">
+              <thead className="sticky top-0">
+                <tr>
+                  <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>
+                    <span className="sr-only">Marcar</span>
+                  </th>
+                  <th className="px-3">Linha do extrato</th>
+                  <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Valor</th>
+                </tr>
+              </thead>
               <tbody>
                 {(itens ?? []).map((i) => {
                   const campo = `previa-${i.transactionId}`;
+                  const descricao = [i.nome, i.memo].filter(Boolean).join(" · ") || "Sem descrição no extrato";
                   return (
-                    <tr key={i.transactionId} className="border-b border-border-soft align-top">
-                      <td className="py-2 px-3 w-8">
+                    <tr key={i.transactionId} className="border-b border-border">
+                      <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>
                         <Checkbox id={campo} checked={marcadas.has(i.transactionId)} onChange={() => alternar(i.transactionId)} />
                       </td>
-                      <td className="py-2 pr-3">
+                      <td className="px-3">
                         <label htmlFor={campo} className="cursor-pointer">
-                          <span className="text-fg">{[i.nome, i.memo].filter(Boolean).join(" · ") || "Sem descrição no extrato"}</span>
+                          <TextoDaCelula largura="max-w-96" className="mx-auto text-fg">
+                            {descricao}
+                          </TextoDaCelula>
                           <span className="block text-micro text-fg-muted">
                             {dataCurta(i.dataKey)} · {i.contaNome}
                           </span>
                           {pedeOlhar(i) && <span className="block text-micro text-warning-fg">{porQueOlhar(i)}</span>}
                         </label>
                       </td>
-                      <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap">{moeda(i.centavos)}</td>
+                      <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{moeda(i.centavos)}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-          )}
-        </div>
+          </TabelaPadrao>
+        )}
         {limitado && <p className="text-micro text-fg-muted">Mostrando as 500 mais antigas. Aplique e abra a prévia de novo para as seguintes.</p>}
         {recusas.length > 0 && (
           <Aviso tom="atencao">

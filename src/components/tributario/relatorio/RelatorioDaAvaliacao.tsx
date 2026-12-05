@@ -25,7 +25,8 @@ import { Textarea } from "@/components/ui/Textarea";
 import { assess } from "@/lib/tributario/avaliacao/assessment";
 import { fieldLabels, type Study } from "@/lib/tributario/avaliacao/model";
 import { ENGINE, brl, percent } from "@/lib/tributario/motor/fiscal";
-import { CABECALHO, CABECALHO_NUMERO, CELULA, CELULA_NUMERO, PAINEL, ROLAGEM_DA_TABELA, ROTULO, TABELA, TEXTO_DE_APOIO, TITULO_DA_SECAO } from "../estilos";
+import { CABECALHO, CABECALHO_NUMERO, CELULA, CELULA_NUMERO, PAINEL, LINHA, ROTULO, TABELA, TEXTO_DE_APOIO, TITULO_DA_SECAO } from "../estilos";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { MemoriaDetalhada } from "../premissas/ControlesDoSimples";
 import { MemoriaDaFolha } from "../premissas/ControlesDaFolha";
 import { MemoriaDasAtividades } from "../premissas/AtividadesDaAvaliacao";
@@ -154,7 +155,7 @@ function PapelDoRelatorio({ estudo, ano, revisao, alteracoesNaoSalvas, marca, in
         <p>{estudo.periodMode === "monthly-projection" ? "Média mensal projetada em 12 meses." : "Totais do período informado."}</p>
       </div>
 
-      <div className={ROLAGEM_DA_TABELA}>
+      <TabelaPadrao>
         <table className={TABELA}>
           <thead>
             <tr>
@@ -166,7 +167,7 @@ function PapelDoRelatorio({ estudo, ano, revisao, alteracoesNaoSalvas, marca, in
           </thead>
           <tbody>
             {resultado.cards.map((c) => (
-              <tr key={c.key}>
+              <tr className={LINHA} key={c.key}>
                 <td className={CELULA}>{c.name}</td>
                 <td className={CELULA_NUMERO}>{c.value === null ? "—" : brl(c.value)}</td>
                 <td className={CELULA_NUMERO}>{c.rate === null ? "—" : percent(c.rate)}</td>
@@ -178,10 +179,10 @@ function PapelDoRelatorio({ estudo, ano, revisao, alteracoesNaoSalvas, marca, in
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
 
       <h2 className={TITULO_DA_SECAO}>Dados e origem</h2>
-      <div className={ROLAGEM_DA_TABELA}>
+      <TabelaPadrao>
         <table className={TABELA}>
           <thead>
             <tr>
@@ -194,7 +195,7 @@ function PapelDoRelatorio({ estudo, ano, revisao, alteracoesNaoSalvas, marca, in
             {Object.entries(resultado.fields)
               .filter(([, v]) => v.value !== null)
               .map(([chave, v]) => (
-                <tr key={chave}>
+                <tr className={LINHA} key={chave}>
                   <td className={CELULA}>{fieldLabels[chave]}</td>
                   <td className={CELULA_NUMERO}>
                     {chave.startsWith("prazo_") ? `${v.value} dias` : chave === "clientes_empresas" ? percent(v.value!) : brl(v.value!)}
@@ -207,7 +208,7 @@ function PapelDoRelatorio({ estudo, ano, revisao, alteracoesNaoSalvas, marca, in
               ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
 
       <h2 className={TITULO_DA_SECAO}>Premissas e conclusão</h2>
       <p>

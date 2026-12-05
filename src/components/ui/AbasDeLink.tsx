@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Contador } from "@/components/ui/Contador";
 import { classeDaAba, classeDaFileira, ConteudoDaAba, MarcaDaAbaAtiva } from "@/components/ui/desenhoDaAba";
+import { FileiraDeAbas } from "@/components/ui/FileiraDeAbas";
 
 export type AbaDeLink = {
   chave: string;
@@ -52,8 +53,10 @@ export function AbasDeLink({
 }) {
   // Com controle ao lado, a linha de baixo passa para quem envolve os dois.
   const classeDaNav = aoLado ? `${classeDaFileira.replace("border-b border-border", "")} min-w-0 flex-1` : `${classeDaFileira} ${className}`.trim();
+  // A fileira rola de lado no celular, com a borda esmaecida e a aba ativa à
+  // vista (`FileiraDeAbas`, 04/12/2026, BUG-1075).
   const nav = (
-    <nav className={classeDaNav} aria-label={rotuloDaNav}>
+    <FileiraDeAbas como="nav" ativa={ativa} aria-label={rotuloDaNav} className={classeDaNav}>
       {abas.map((a) => {
         const ativo = a.chave === ativa;
         // Sem anel próprio: o `:focus-visible` global desenha o dele, e o
@@ -76,7 +79,7 @@ export function AbasDeLink({
           )
         );
       })}
-    </nav>
+    </FileiraDeAbas>
   );
   if (!aoLado) return nav;
   return (

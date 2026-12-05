@@ -27,13 +27,14 @@ import {
   CELULA_NUMERO,
   NOTA,
   PAINEL,
-  ROLAGEM_DA_TABELA,
+  LINHA,
   ROTULO,
   TABELA,
   TEXTO_DE_APOIO,
   TITULO_DA_SECAO,
   TITULO_DO_PAINEL,
 } from "@/components/tributario/estilos";
+import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { EditorDeTributosExternos, MemoriaDeTributosExternos } from "@/components/tributario/premissas/TributosExternos";
 import { JanelaDeCopiaAnual, PanoramaAnualExterno } from "@/components/tributario/premissas/RevisaoAnual";
 import {
@@ -695,7 +696,7 @@ export function MemoriaDasAtividades({ d, year }: { d: Data; year: number }) {
         FS12: {brl(d.payroll)}. Bases do Presumido somadas antes do adicional de IRPJ. Créditos consolidados por tributo,
         respeitando atividades marcadas como segregadas.
       </p>
-      <div className={ROLAGEM_DA_TABELA}>
+      <TabelaPadrao>
         <table className={TABELA}>
           <thead>
             <tr>
@@ -709,7 +710,7 @@ export function MemoriaDasAtividades({ d, year }: { d: Data; year: number }) {
           </thead>
           <tbody>
             {rows.map((a) => (
-              <tr key={a.id}>
+              <tr className={LINHA} key={a.id}>
                 <td className={CELULA}>
                   <strong className="font-semibold">{a.name}</strong>
                   <div className={TEXTO_DE_APOIO}>
@@ -726,8 +727,8 @@ export function MemoriaDasAtividades({ d, year }: { d: Data; year: number }) {
             ))}
           </tbody>
         </table>
-      </div>
-      <div className={ROLAGEM_DA_TABELA}>
+      </TabelaPadrao>
+      <TabelaPadrao>
         <table className={TABELA}>
           <thead>
             <tr>
@@ -740,7 +741,7 @@ export function MemoriaDasAtividades({ d, year }: { d: Data; year: number }) {
           </thead>
           <tbody>
             {rows.map((a) => (
-              <tr key={a.id}>
+              <tr className={LINHA} key={a.id}>
                 <td className={CELULA}>
                   {a.name}
                   <div className={TEXTO_DE_APOIO}>{a.creditPool === "isolated" ? "Crédito segregado" : "Crédito consolidado"}</div>
@@ -753,9 +754,9 @@ export function MemoriaDasAtividades({ d, year }: { d: Data; year: number }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
       <h3 className={TITULO_DO_PAINEL}>Recolhimentos adicionais informados</h3>
-      <div className={ROLAGEM_DA_TABELA}>
+      <TabelaPadrao>
         <table className={TABELA}>
           <thead>
             <tr>
@@ -769,7 +770,7 @@ export function MemoriaDasAtividades({ d, year }: { d: Data; year: number }) {
           </thead>
           <tbody>
             {rows.map((a) => (
-              <tr key={a.id}>
+              <tr className={LINHA} key={a.id}>
                 <td className={CELULA}>{a.name}</td>
                 {(["simple", "hybrid", "presumed", "real"] as const).map((k) => (
                   <td className={CELULA_NUMERO} key={k}>
@@ -780,7 +781,7 @@ export function MemoriaDasAtividades({ d, year }: { d: Data; year: number }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TabelaPadrao>
       {rows
         .filter((a) => a.externalItems.length > 0)
         .map((a) => (
