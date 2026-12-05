@@ -29,7 +29,7 @@ import { ehRegraMovel, feriadosDaEmpresa, feriadosNoMes, rotuloDosFeriados } fro
 import { FERIADOS_DO_BRASIL } from "./feriadosDoBrasil";
 import { aulasNoMes, decimoDasResilicoes, verbasGravadas } from "./professor";
 import { calcularMesDaCategoria } from "./semVinculo";
-import { semVinculo as categoriaSemVinculo } from "./categorias";
+import { entraNoDecimoAnual } from "./categorias";
 import { mediaDeVariaveis, type MesDaMedia, type TipoDeMedia } from "./medias";
 import { ehPapel, rubricasQueFaltam, type LancamentoDaRubrica, type PapelDaRubrica, type RubricaDoMotor, type TipoDaRubrica } from "./rubricas";
 import { competenciaDe, lerDadosDaTabela, tabelasDaCompetencia, TIPOS_DE_TABELA, type TipoDeTabela, type VersaoDaTabela } from "./tabelas";
@@ -716,10 +716,10 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
       // As aulas do mês, antes de uma resilição posterior (funcionalidade-773).
       ...(p.dp2Vinculo.tipoSalario === "HORA_AULA" && comp.tipo === "MENSAL" ? { aulasSemanais: aulasNoMes(resilicoesDe(p.id), comp.ano, comp.mes, p.dp2Vinculo.aulasSemanais ?? 0) } : {}),
     };
-    // 13º é só de empregado: sócio, autônomo e estagiário ficam fora.
-    if (comp.tipo !== "MENSAL" && categoriaSemVinculo(vinculo.categoria)) continue;
-    // O intermitente recebe o 13º proporcional a cada convocação (funcionalidade-759): fica fora do 13º anual.
-    if (comp.tipo !== "MENSAL" && vinculo.categoria === "111") continue;
+    // 13º é só de empregado: sócio, autônomo e estagiário ficam fora; o
+    // intermitente recebe o 13º a cada convocação (funcionalidade-759). A tela
+    // «Quem entra no 13º» lê a mesma regra (bug-1057).
+    if (comp.tipo !== "MENSAL" && !entraNoDecimoAnual(vinculo.categoria)) continue;
     const daPessoa = eventos.filter((e) => e.personId === p.id);
     let c: CalculoDaPessoa;
     if (comp.tipo === "MENSAL") {
