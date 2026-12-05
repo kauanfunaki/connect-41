@@ -12,6 +12,7 @@ import { moeda } from "@/lib/financeiro/formato";
 import { formatCnpj, formatCpf, formatarCompetencia, formatInstantDateTime } from "@/lib/format";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Aviso } from "@/components/ui/Aviso";
 import { Badge } from "@/components/ui/Badge";
@@ -117,12 +118,14 @@ export default async function EmitirNfsePage({ searchParams }: { searchParams: P
     return (
       <PageContainer>
         {cabecalho()}
-        <EmptyState
-          title="Nenhuma empresa com conta do Omie ligada"
-          description="A conta do Omie de cada empresa (App Key e App Secret) é cadastrada em Integrações, por quem administra o escritório."
-          icon={<ReceiptText />}
-          action={isFullWrite(ctx.role) ? <Button href="/admin/integracoes?integracao=omie" variant="secondary">Abrir Integrações</Button> : undefined}
-        />
+        <Card>
+          <EmptyState
+            title="Nenhuma empresa com conta do Omie ligada"
+            description="A conta do Omie de cada empresa (App Key e App Secret) é cadastrada em Integrações, por quem administra o escritório."
+            icon={<ReceiptText />}
+            action={isFullWrite(ctx.role) ? <Button href="/admin/integracoes?integracao=omie" variant="secondary">Abrir Integrações</Button> : undefined}
+          />
+        </Card>
       </PageContainer>
     );
   }
