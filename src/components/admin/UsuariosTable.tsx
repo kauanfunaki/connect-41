@@ -349,7 +349,10 @@ export function UsuariosTable({
                           os nomes alinhados entre si, sem passar por cima da foto. */}
                       <span className="grid grid-cols-[auto_1fr_auto] items-center gap-2.5">
                         <AvatarImage src={u.photoUrl ?? null} name={u.name} size={28} fontSize={11} />
-                        <span className="min-w-0 break-words text-center">
+                        {/* Sem min-w-0: a coluna do nome não encolhe abaixo da palavra
+                            mais longa (em 768 px, com o e-mail numa linha, ela ia a uma
+                            letra por linha); o nome quebra entre as palavras. */}
+                        <span className="break-words text-center">
                           <Link href={`/admin/usuarios?editar=${u.id}`} scroll={false} className="font-medium text-fg hover:text-brand transition-colors">
                             {u.name}
                           </Link>
