@@ -3,7 +3,6 @@
 import { useOptimistic, useState, useTransition, type ComponentProps, type ReactNode } from "react";
 import { useToast } from "@/components/ui/Toast";
 import Link from "next/link";
-import { Selo } from "@/components/ui/Selo";
 import { formatCalendarDate } from "@/lib/format";
 import { etiquetasDoCartao, letrasParaEtiquetas } from "@/lib/kanban/etiquetasDoCartao";
 import { ColunaDoQuadro } from "./ColunaDoQuadro";
@@ -16,6 +15,8 @@ import { segmentoDaTarefa } from "@/lib/enderecoCurto";
 import { capaDoCartao } from "@/lib/kanban/capa";
 import { FaixaDaCapa } from "./CapaDoCartao";
 import { SeloAutomatico } from "./SeloAutomatico";
+import { Prioridade } from "@/components/ui/Prioridade";
+import { nivelDaTarefa } from "@/lib/prioridade";
 
 type Stage = { id: string; name: string; color: string | null; isTerminal?: boolean };
 type Tag = { id: string; name: string; color: string };
@@ -210,8 +211,10 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
                           {formatCalendarDate(new Date(item.dueDate), { day: "2-digit", month: "short" })}
                         </span>
                       )}
-                      {/* Prioridade no Selo, como na fila de processos (2A, 08/10/2026). */}
-                      {item.priority > 0 && <Selo tom="atencao">{item.priority >= 2 ? "Urgente" : "Alta"}</Selo>}
+                      {/* A prioridade pelo `ui/Prioridade` (05/12/2026, MEL-1067): era um
+                          Selo âmbar na Alta e na Urgente; agora a bandeira, Urgente em
+                          vermelho. Sem prioridade, nada. */}
+                      {item.priority > 0 && <Prioridade nivel={nivelDaTarefa(item.priority)} />}
                       {temSubatividades && (
                         <span
                           className="text-kanban-meta text-fg-muted tnum whitespace-nowrap"

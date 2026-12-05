@@ -26,6 +26,8 @@ import { TagToggleList } from "@/components/kanban/TagToggleList";
 import { SeletorDeCapa } from "@/components/kanban/SeletorDeCapa";
 import { uploadComProgresso } from "@/lib/uploadComProgresso";
 import { OPCOES_DE_PRIORIDADE, ROTULO_DA_PRIORIDADE } from "@/lib/kanban/camposDaTarefa";
+import { BandeiraDaPrioridade, Prioridade } from "@/components/ui/Prioridade";
+import { nivelDaTarefa } from "@/lib/prioridade";
 import {
   ABAS_DA_NOVA_TAREFA, FREQUENCIAS, ROTULO_DA_ABA, ROTULO_DA_FREQUENCIA,
   type AbaDaNovaTarefa, type DadosDoModelo, type Frequencia, type ProvedorDaReuniao,
@@ -45,7 +47,6 @@ type Acoes = {
 type Props = { contexto: ContextoDaNovaTarefa; acoes: Acoes };
 
 const ICONE_DA_ABA: Record<AbaDaNovaTarefa, typeof CheckCircle2> = { TAREFA: CheckCircle2, REUNIAO: Video, RECORRENTE: Repeat };
-const PRIORIDADE_COR: Record<number, string> = { 0: "var(--c41-fg-muted)", 1: "var(--c41-warning)", 2: "var(--c41-danger)" };
 const ROTULO_DO_PROVEDOR: Record<ProvedorDaReuniao, string> = { GOOGLE: "Google Meet", MICROSOFT: "Microsoft Teams" };
 
 /** Chip da fileira (Status, Responsável…), no desenho da P3: 28px, borda forte. */
@@ -174,6 +175,7 @@ function NovaTarefaModal({
   const [etiquetas, setEtiquetas] = useState<string[]>(() => (m ? m.etiquetas.filter((id) => contexto.etiquetas.some((t) => t.id === id)) : []));
   const [vencimento, setVencimento] = useState("");
   const [prioridade, setPrioridade] = useState(m?.prioridade ?? 0);
+  const nivelDaPrioridade = nivelDaTarefa(prioridade);
   const [entidadeId, setEntidadeId] = useState("");
   const [capa, setCapa] = useState<CorDaCapa | null>(m?.capa ?? null);
   const [estimativa, setEstimativa] = useState(m?.estimativaMin != null ? String(m.estimativaMin) : "");
@@ -468,7 +470,9 @@ function NovaTarefaModal({
             width={180}
             trigger={({ open, toggle }) => (
               <button type="button" onClick={toggle} aria-expanded={open} className={classeDoChip(prioridade > 0)}>
-                <Flag size={13} aria-hidden style={prioridade > 0 ? { color: PRIORIDADE_COR[prioridade] } : undefined} />
+                {/* A bandeira do nível pelo `ui/Prioridade` (05/12/2026, MEL-1067); sem
+                    prioridade, a bandeira neutra dos outros chips. */}
+                {nivelDaPrioridade ? <BandeiraDaPrioridade nivel={nivelDaPrioridade} /> : <Flag size={13} aria-hidden />}
                 {prioridade > 0 ? ROTULO_DA_PRIORIDADE[prioridade] : "Prioridade"}
               </button>
             )}
@@ -476,9 +480,7 @@ function NovaTarefaModal({
             {({ close }) =>
               OPCOES_DE_PRIORIDADE.map((p) => (
                 <DropdownItem key={p} onClick={() => { setPrioridade(p); close(); }}>
-                  <span className="flex items-center gap-1.5">
-                    <Flag size={12} aria-hidden style={{ color: PRIORIDADE_COR[p] }} /> {ROTULO_DA_PRIORIDADE[p]}
-                  </span>
+                  <Prioridade nivel={nivelDaTarefa(p)} />
                 </DropdownItem>
               ))
             }

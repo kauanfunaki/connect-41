@@ -12,6 +12,8 @@ import { AvatarImage } from "@/components/shared/AvatarImage";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Selo, tomDaVariante } from "@/components/ui/Selo";
+import { Prioridade } from "@/components/ui/Prioridade";
+import { NIVEL_DAS_TRANSFERENCIAS } from "@/lib/prioridade";
 import { AndamentoDosSetores, type ColunaDoAndamento } from "@/components/transferencias/AndamentoDosSetores";
 import { AtividadeDaTransferencia, type ItemNaTela } from "@/components/transferencias/AtividadeDaTransferencia";
 import { ComentarNaTransferencia } from "@/components/transferencias/ComentarNaTransferencia";
@@ -27,8 +29,6 @@ import { enderecoDe, idCurto } from "@/lib/enderecoCurto";
 import {
   aggregateHandoffStatus,
   canReadSectorInstruction,
-  HANDOFF_PRIORITY_LABEL,
-  HANDOFF_PRIORITY_TOM,
   HANDOFF_STATUS_BADGE,
   HANDOFF_STATUS_LABEL,
   HANDOFF_STATUS_TOM,
@@ -305,7 +305,12 @@ export default async function HandoffDetailPage({
         meta={
           <>
             <Selo tom={tomDaVariante(HANDOFF_STATUS_BADGE[aggregate])}>{HANDOFF_STATUS_LABEL[aggregate]}</Selo>
-            <Selo tom={HANDOFF_PRIORITY_TOM[handoff.priority]}>Prioridade {HANDOFF_PRIORITY_LABEL[handoff.priority].toLowerCase()}</Selo>
+            {/* A prioridade na bandeira, fora do Selo (05/12/2026, MEL-1067). A
+                Média fica: a ficha não tem outra linha que mostre a prioridade. */}
+            <span className="inline-flex">
+              <span className="sr-only">Prioridade </span>
+              <Prioridade nivel={NIVEL_DAS_TRANSFERENCIAS[handoff.priority]} />
+            </span>
             {/* O prazo no topo quando pede atenção; a data fica nos Detalhes. */}
             {seloDoPrazoAtual && handoff.prazo && (
               <span title={`${rotuloDoPrazo}: ${prazoBR(handoff.prazo)}`} className="inline-flex">

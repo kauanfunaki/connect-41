@@ -2,6 +2,8 @@
 
 Regras de 02/12/2026 (melhoria-994) e de 04/12/2026 (MEL-1069). Complementam `docs/PLANO-CORRECAO-DESIGN.md`.
 
+O recorte da lista pelo `FiltrosDaTela` (as etiquetas do filtro ligado, o que não é recorte e o que ainda usa o `FilterButton`) está em [DESIGN-SYSTEM-FILTROS-DA-LISTA.md](./DESIGN-SYSTEM-FILTROS-DA-LISTA.md).
+
 ## Aba desabilitada e dica por aba
 
 - `Tabs` (`disabled`, `dica`) e `AbasDeLink` (`desabilitada`, `dica`): a aba que existe mas não abre agora fica apagada, sem link, e as setas do teclado a pulam. Diga o motivo na `dica`.
