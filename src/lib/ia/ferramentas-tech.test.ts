@@ -112,8 +112,8 @@ describe("categorias de chamado", () => {
     };
     expect(prisma.sector.findMany.mock.calls[0][0].where).toMatchObject({ tenantId: "t1", code: { in: ["bpo", "dp"] } });
     expect(r.categorias).toEqual([
-      { categoriaId: "c-bug", caminho: "Desenvolvimento › Bug | Correção", campos: [{ chave: "tela", nome: "Tela", tipo: "text", obrigatorio: true }] },
-      { categoriaId: "c-anexo", caminho: "Desenvolvimento › Novo Dashboard | BI", anexoObrigatorio: ["Modelo do painel"] },
+      { categoriaId: "c-bug", caminho: "Desenvolvimento › Bug | Correção", quando: expect.stringContaining("dá erro"), campos: [{ chave: "tela", nome: "Tela", tipo: "text", obrigatorio: true }] },
+      { categoriaId: "c-anexo", caminho: "Desenvolvimento › Novo Dashboard | BI", quando: expect.stringContaining("painel"), anexoObrigatorio: ["Modelo do painel"] },
     ]);
     expect(r.setorSugerido).toBe("dp");
     expect(r.link).toBe("[Abrir pela tela Novo chamado](/chamados/novo)");
@@ -136,6 +136,16 @@ describe("categorias de chamado", () => {
     });
     it("categoria que pede anexo não vira cartão: a pessoa abre pela tela", async () => {
       expect(await preparar(proposta("c-anexo"), ctx({ chamado: "1" }))).toEqual({ erro: expect.stringContaining("pede anexo") });
+    });
+    // 04/12/2026, bateria da Ceci: o setor fora da lista e o título longo.
+    it("setor fora dos que a pessoa pode abrir volta ao modelo; título longo é cortado na palavra", async () => {
+      const args = proposta("c-bug", [{ chave: "tela", nome: "Tela", valor: "Folha" }]);
+      expect(await preparar({ ...args, setor: "fiscal" }, ctx({ chamado: "1", setoresDoChamado: "dp,bpo" }))).toEqual({ erro: expect.stringContaining("setorSugerido") });
+      const longo = "Gerar o recibo de honorários em PDF direto pelo Connect sem precisar montar no Word toda vez que fechar o mês";
+      const r = (await preparar({ ...args, titulo: longo }, ctx({ chamado: "1", setoresDoChamado: "dp" }))) as { argumentos: { titulo: string } };
+      expect(r.argumentos.titulo.length).toBeLessThanOrEqual(80);
+      expect(longo.startsWith(r.argumentos.titulo)).toBe(true);
+      expect(r.argumentos.titulo).not.toMatch(/\s$/);
     });
     it("grupo, inativa ou inventada são recusadas", async () => {
       for (const id of ["g-dev", "c-velha", "nao-existe"]) expect(await preparar(proposta(id), ctx({ chamado: "1" }))).toEqual({ erro: expect.stringContaining("categorias_de_chamado") });

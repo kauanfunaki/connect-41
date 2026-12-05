@@ -30,12 +30,32 @@ export const SISTEMA_DA_GERACAO = [
   "Você é a Ceci, assistente de um escritório de contabilidade, e escreve o rascunho de um fluxo de processo do setor.",
   "Devolva a lista de etapas na ordem em que o processo acontece, em português do Brasil, com títulos curtos no infinitivo (ex.: \"Conferir os documentos\").",
   "Tipos: um \"inicio\" no topo, \"etapa\" para o que alguém faz, \"decisao\" para uma pergunta de sim ou não, e pelo menos um \"fim\".",
+  // O gatilho (04/12/2026, bateria da Ceci): o Início vinha sempre "Início", e quem lia não sabia o que dispara o processo.
+  "O título do \"inicio\" diz o que dispara o processo, o gatilho, como o texto conta (ex.: \"Cliente envia os documentos\", \"Todo dia 1º do mês\"); só \"Início\" se o texto não disser.",
   "Cada item tem um \"ref\" curto e único (ex.: \"r1\"). Destinos apontam para o ref de outro item: \"proxima\" (para onde a etapa vai; vazio = o item seguinte), \"sim\" e \"nao\" (só na decisão; o \"nao\" é obrigatório).",
   "Só crie decisão que o texto sustente; não invente ramos, prazos, valores nem nomes de clientes.",
-  "Quem executa: \"pessoa\" (com o setor da lista), \"robo\", \"integracao\" ou \"cliente\". Na dúvida, \"pessoa\" do setor do fluxo.",
+  "Toda etapa e toda decisão têm quem executa: \"pessoa\" (com o setor da lista), \"robo\", \"integracao\" ou \"cliente\". Na dúvida, \"pessoa\" do setor do fluxo.",
   "A tela do Connect só da lista fechada; sem certeza, deixe vazio.",
   "Em \"avisos\", diga o que ficou incerto e a pessoa deve conferir.",
 ].join(" ");
+
+/**
+ * O texto que vai ao modelo: o setor e o nome do fluxo, as listas fechadas de
+ * setores e telas e o processo. A action da tela e a bateria da Ceci
+ * (scripts/bateria-ceci.ts) montam o pedido por aqui.
+ */
+export function pedidoDaGeracao(p: { setor: string; nome: string; labels: Record<string, string>; telas: readonly { href: string; rotulo: string }[]; fonteRotulo: string; fonte: string }): string {
+  const setores = Object.keys(p.labels);
+  return [
+    `Setor do fluxo: ${p.labels[p.setor] ?? p.setor} (código "${p.setor}").`,
+    `Nome do fluxo: ${p.nome}.`,
+    `Setores do escritório (código — nome): ${setores.map((c) => `${c} — ${p.labels[c]}`).join("; ")}.`,
+    `Telas do Connect (endereço — nome): ${p.telas.map((t) => `${t.href} — ${t.rotulo}`).join("; ")}.`,
+    "",
+    `O processo, a partir de ${p.fonteRotulo}:`,
+    p.fonte,
+  ].join("\n");
+}
 
 /**
  * O formato da resposta. Estrito: todo campo é obrigatório (vazio quando não
@@ -135,13 +155,15 @@ export function etapasDaGeracao(valor: unknown, opcoes: { setores: ReadonlySet<s
     return id && id !== proprio ? id : undefined;
   };
 
-  let decisoesConsertadas = 0;
+  let decisoesConsertadas = 0, semExecutor = 0;
   const etapas: Etapa[] = itens.map((it, i) => {
     const id = `e${i + 1}`;
     const e: Etapa = { id, tipo: it.tipo, titulo: it.titulo || TITULO_PADRAO[it.tipo] };
     if (it.tipo === "etapa" || it.tipo === "decisao") {
       if (it.executor === "pessoa") e.executor = { tipo: "pessoa", setor: opcoes.setores.has(it.setor) ? it.setor : opcoes.setorDoFluxo };
       else if (it.executor) e.executor = { tipo: it.executor };
+      // A regra do prompt ("na dúvida, pessoa do setor do fluxo") vale também quando o modelo deixa vazio.
+      else { e.executor = { tipo: "pessoa", setor: opcoes.setorDoFluxo }; semExecutor++; }
       if (it.tela && opcoes.telas.has(it.tela)) e.tela = it.tela;
     }
     if (it.tipo === "inicio" || it.tipo === "etapa") {
@@ -160,6 +182,7 @@ export function etapasDaGeracao(valor: unknown, opcoes: { setores: ReadonlySet<s
     }
     return e;
   });
+  if (semExecutor > 0) avisos.push(`${semExecutor === 1 ? "Uma etapa veio" : `${semExecutor} etapas vieram`} sem quem executa: ficou a pessoa do setor do fluxo. Confira.`);
   if (decisoesConsertadas > 0) avisos.push(`${decisoesConsertadas === 1 ? "Uma decisão veio" : `${decisoesConsertadas} decisões vieram`} sem o caminho do "Não": ligado ao Fim. Confira.`);
   return { ok: true, etapas, avisos };
 }

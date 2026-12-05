@@ -27,7 +27,7 @@ import { lerOcorrencia } from "@/lib/dp2/ocorrencias";
 import { dataDePagamento } from "@/lib/dp2/parametrosDaEmpresa";
 import { dataBr, enviadosComOutraData, lerAcerto, pendenciasDepoisDoAcerto, prazoDaRescisao, S1210_A_ENVIAR, trocarDtPgto } from "@/lib/dp2/dataDePagamento";
 import { aplicarPerfil, dadosDoPerfil, lerArredondamento, lerCprb, lerPagamento as lerPagamentoDaFolha, podeCentralizar } from "@/lib/dp2/parametrosDaEmpresa";
-import { lerCargoOuFuncao } from "@/lib/dp2/cargosEFuncoes";
+import { lerCargoOuFuncao, lerCboDoCargo } from "@/lib/dp2/cargosEFuncoes";
 import { FAIXAS_ETARIAS, faixasGravadas, lerPeriodoDaAdesao, lerPlano, valorDoBeneficiario } from "@/lib/dp2/planoDeSaude";
 import { cnpjValido } from "@/lib/dp2/esocial/documentos";
 import { hojeIso } from "@/lib/datas/calendario";
@@ -2997,13 +2997,29 @@ export async function salvarCargoDoDp2Action(_: EstadoDoDp2, fd: FormData): Prom
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
-  const lido = lerCargoOuFuncao({ nome: texto(fd, "nome"), cbo: texto(fd, "cbo"), descricao: texto(fd, "descricao") });
-  if (!lido.ok) return erro(lido.erro);
   const prisma = getPrisma();
   const cargoId = texto(fd, "cargoId");
-  const existente = cargoId
-    ? await prisma.cargo.findFirst({ where: { id: cargoId, tenantId: a.tenantId, companyId }, select: { id: true } })
-    : await prisma.cargo.findFirst({ where: { companyId, name: lido.dados.nome }, select: { id: true } });
+  // Cargo da lista (bug-1074): só o CBO muda, e vazio tira o CBO do cargo.
+  if (cargoId) {
+    const doCargo = lerCboDoCargo(texto(fd, "cbo"));
+    if (!doCargo.ok) return erro(doCargo.erro);
+    const cargo = await prisma.cargo.findFirst({ where: { id: cargoId, tenantId: a.tenantId, companyId }, select: { id: true, name: true, cbo: true } });
+    if (!cargo) return erro("Cargo não encontrado nesta empresa.");
+    if (cargo.cbo === doCargo.cbo) return { ok: true, texto: doCargo.cbo ? `O cargo "${cargo.name}" já está com o CBO ${doCargo.cbo}.` : `O cargo "${cargo.name}" já está sem CBO.` };
+    await prisma.cargo.update({ where: { id: cargo.id }, data: { cbo: doCargo.cbo } });
+    await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.cargo_salvo", entityType: "Company", entityId: companyId, metadata: { cargo: cargo.id, nome: cargo.name, cbo: doCargo.cbo, cboAnterior: cargo.cbo } });
+    revalidatePath("/dp2/configuracao");
+    revalidatePath("/dp2/colaboradores");
+    return {
+      ok: true,
+      texto: doCargo.cbo
+        ? `Cargo "${cargo.name}" com o CBO ${doCargo.cbo} salvo.`
+        : `Cargo "${cargo.name}" sem CBO. Os contratos com esse cargo e sem CBO próprio ficam sem CBO até você informar um no cargo ou no contrato.`,
+    };
+  }
+  const lido = lerCargoOuFuncao({ nome: texto(fd, "nome"), cbo: texto(fd, "cbo"), descricao: texto(fd, "descricao") });
+  if (!lido.ok) return erro(lido.erro);
+  const existente = await prisma.cargo.findFirst({ where: { companyId, name: lido.dados.nome }, select: { id: true } });
   const dados = { name: lido.dados.nome, cbo: lido.dados.cbo, ...(lido.dados.descricao ? { description: lido.dados.descricao } : {}) };
   const cargo = existente
     ? await prisma.cargo.update({ where: { id: existente.id }, data: dados, select: { id: true } })

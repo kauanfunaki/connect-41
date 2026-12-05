@@ -173,7 +173,7 @@ export default async function LicencasPage({
       />
       <CascoDaTabela
         contagem={contarItens(daTela.total, "licença", "licenças")}
-        busca={<DebouncedSearchInput paramName="busca" placeholder="Buscar empresa, cidade ou CNPJ" />}
+        busca={<DebouncedSearchInput paramName="busca" placeholder="Buscar empresa, cidade ou CNPJ" className="w-80 max-w-full" />}
         filtros={
           <FiltrosDaTela
             naBarra

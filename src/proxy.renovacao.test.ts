@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import jwt from "jsonwebtoken";
 import { NextRequest } from "next/server";
 import { proxy } from "./proxy";
+import { MENSAGEM_DA_SESSAO_VENCIDA } from "./lib/auth/sessaoNaAcao";
 
 // Quem chega a uma página sem access token que valha (13/11/2026, bug-693).
 //
@@ -93,6 +94,19 @@ describe("página sem access token que valha", () => {
     for (const metodo of ["POST", "HEAD"]) {
       const res = await abrir("/home", { metodo, cookie: `access_token=${vencido()}` });
       expect(destino(res), metodo).toBe("/login?next=%2Fhome");
+    }
+  });
+
+  it("ação do servidor (Server Action) sem sessão: 401 com o motivo em text/plain, não o HTML do login (bug-1055)", async () => {
+    for (const cookie of [undefined, `access_token=${vencido()}`]) {
+      const res = await abrir("/dp2/configuracao?empresa=e1", { metodo: "POST", cookie, cabecalhos: { "next-action": "7f00aa" } });
+      expect(res.status, cookie ?? "sem cookie").toBe(401);
+      expect(destino(res)).toBeNull();
+      // O Next só repassa o texto do erro com o content-type exatamente text/plain.
+      expect(res.headers.get("content-type")).toBe("text/plain");
+      expect(await res.text()).toBe(MENSAGEM_DA_SESSAO_VENCIDA);
+      // O access vencido fica: o formulário renova e repete a ação.
+      expect(apagaOAccess(res)).toBe(false);
     }
   });
 

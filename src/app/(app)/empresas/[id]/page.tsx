@@ -53,6 +53,9 @@ import { definirTelaDaEmpresa } from "@/app/(app)/admin/portal/telas-actions";
 import { telasDoPortalNaFicha } from "@/lib/portal/telasDaEmpresaServidor";
 import { FALTA_ATUALIZAR_O_BANCO_DAS_EXCECOES } from "@/lib/portal/telasLiberadas";
 import { TelasDoPortalDaEmpresa } from "@/components/portal/TelasDoPortalDaEmpresa";
+import { abaSpedDaFicha } from "@/lib/empresas/abaSpedServidor";
+import { AbaSpedDaEmpresa } from "@/components/empresas/AbaSpedDaEmpresa";
+import { salvarAbaSpedDaEmpresa } from "./sped-actions";
 
 const STATUS_LABEL: Record<CompanyStatus, string> = {
   PROSPECT: "Prospecto",
@@ -146,6 +149,9 @@ export default async function EmpresaPage({
   // As telas do portal só para esta empresa (02/12/2026, FUN-968), na mesma aba e para o mesmo público.
   const telasDoPortal = portal ? await telasDoPortalNaFicha(ctx.tenantId, company.id) : null;
 
+  // A aba SPED (04/12/2026, MIG-1056, Empresas A): para quem vê o SPED do Fiscal, em empresa com CNPJ.
+  const sped = await abaSpedDaFicha(ctx, company);
+
   // Os atendimentos do WhatsApp do escritório (02/12/2026, MIG-967; eram as
   // conversas do Chatwoot). Falhar aqui não derruba a ficha.
   const conversations = await atendimentosDoCadastro(ctx, { companyId: id }).catch((err) => {
@@ -177,7 +183,9 @@ export default async function EmpresaPage({
       <Breadcrumb
         items={[
           { label: "Empresas", href: "/empresas" },
-          { label: company.name, truncate: true },
+          // Sem o corte de 200px (pente fino de 05/12/2026, BUG-1077): é o
+          // último item, com a linha inteira livre, e cortava sem dica.
+          { label: company.name },
         ]}
       />
 
@@ -289,6 +297,18 @@ export default async function EmpresaPage({
             statusLabel={STATUS_LABEL}
             statusColor={STATUS_COLOR}
           />
+        }
+        sped={
+          sped ? (
+            <AbaSpedDaEmpresa
+              action={salvarAbaSpedDaEmpresa}
+              companyId={company.id}
+              valores={sped.valores}
+              podeCadastro={sped.podeCadastro && !ctx.subscriptionReadOnly}
+              podePerfil={sped.podePerfil && !ctx.subscriptionReadOnly}
+              contabilistaPadrao={sped.contabilistaPadrao}
+            />
+          ) : undefined
         }
         people={<CompanyPeopleSection companyId={company.id} people={company.people} />}
         operations={<CompanyOperationsSection companyId={company.id} numero={company.number} />}

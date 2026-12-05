@@ -14,7 +14,13 @@
   entrada com o CNPJ e acrescenta nas Notas o nome do arquivo — só nas entradas em que a
   correspondência é segura (ver coluna "Conferir"). Antes de gravar, faz uma cópia do cofre.
 
-  As senhas ficam só na memória deste processo: nada com senha é gravado em disco.
+  Com -Renomear, tira a senha do nome dos arquivos que a trazem (EMPRESA (senha) 08.06.2027.pfx
+  vira EMPRESA 08.06.2027.pfx), depois de pedir SIM. A coluna "Senha no nome" do relatório diz
+  quais seriam renomeados; renomeados.csv lista o que mudou, também sem a senha (MEL-370).
+
+  As senhas ficam só na memória deste processo: nada com senha é gravado em disco — nem no
+  relatório, nem na barra de progresso, nem nas Notas do cofre, nem na linha de comando do
+  keepassxc-cli. Precisa do nome-sem-senha.ps1 na mesma pasta.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\conferir-certificados.ps1 `
@@ -30,11 +36,13 @@ param(
   [int] $DiasDeAviso = 30,
   [int] $TentativasLentas = 5,
   [Security.SecureString] $SenhaMestra,
-  [switch] $Gravar
+  [switch] $Gravar,
+  [switch] $Renomear
 )
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Security
+. (Join-Path $PSScriptRoot 'nome-sem-senha.ps1')
 
 # ---------------------------------------------------------------- pré-requisitos
 
@@ -332,10 +340,12 @@ Write-Host "Conferindo $($arquivos.Count) certificados..."
 
 $hoje = (Get-Date).Date
 $linhas = New-Object Collections.ArrayList
+$renomear = New-Object Collections.ArrayList
 $n = 0
 foreach ($arq in $arquivos) {
   $n++
-  Write-Progress -Activity 'Conferindo certificados' -Status $arq.Name -PercentComplete ($n / [Math]::Max($arquivos.Count, 1) * 100)
+  # Sem o nome: ele pode trazer a senha, e a barra de progresso aparece na tela de quem roda.
+  Write-Progress -Activity 'Conferindo certificados' -Status "$n de $($arquivos.Count)" -PercentComplete ($n / [Math]::Max($arquivos.Count, 1) * 100)
   $bytes = [IO.File]::ReadAllBytes($arq.FullName)
   $palavrasArquivo = Normalizar ([IO.Path]::GetFileNameWithoutExtension($arq.Name))
 
@@ -363,14 +373,21 @@ foreach ($arq in $arquivos) {
   $relativo = $arq.FullName.Substring($raizDaPasta.Length).TrimStart('\')
   # Na pasta da 41 o nome do arquivo traz a senha entre parênteses — EMPRESA (senha) 08.06.2027.pfx.
   # O relatório sai daqui e vai para outras mãos (e para a importação no Connect): mostra o nome
-  # sem o trecho entre parênteses. O caminho inteiro só vai para as Notas do cofre, que é cifrado.
-  $noRelatorio = $relativo -replace '\([^)]*\)', '(…)'
+  # sem o trecho entre parênteses e sem a senha onde ela estiver (nome-sem-senha.ps1).
+  $noRelatorio = MascararNome $relativo $senhaQueAbriu
+  # O nome sem a senha, para renomear (-Renomear) e para as Notas do cofre (MEL-370).
+  $nomeNovo = NomeSemASenha $arq.Name $senhaQueAbriu
+  $pastaDoArquivo = Split-Path $relativo -Parent
+  $relativoSemSenha = if (-not $nomeNovo) { $relativo } elseif ($pastaDoArquivo) { Join-Path $pastaDoArquivo $nomeNovo } else { $nomeNovo }
+  # Sem -Renomear o arquivo segue com o nome antigo: as Notas levam o nome mascarado.
+  $paraNotas = if ($nomeNovo -and -not $Renomear) { $noRelatorio } else { $relativoSemSenha }
+  if ($nomeNovo) { [void]$renomear.Add([pscustomobject]@{ Caminho = $arq.FullName; Novo = $nomeNovo; Mostrar = $noRelatorio }) }
   if (-not $cert) {
     $motivo = if ($leitor) { 'SENHA NÃO ENCONTRADA' } else { 'FORMATO NÃO RECONHECIDO' }
     $obs = if ($leitor) { '' } else { "testadas só as $TentativasLentas senhas de nome mais parecido; abrir à mão" }
     [void]$linhas.Add([pscustomobject]@{
       Arquivo = $noRelatorio; Titular = ''; Tipo = ''; Documento = ''; Vencimento = ''; 'Dias para vencer' = ''
-      'Situação' = $motivo; 'Entrada do cofre' = ''; Conferir = $obs; 'Vencimento no cofre' = ''
+      'Situação' = $motivo; 'Entrada do cofre' = ''; Conferir = $obs; 'Vencimento no cofre' = ''; 'Senha no nome' = ''
     })
     continue
   }
@@ -404,14 +421,16 @@ foreach ($arq in $arquivos) {
 
   $situacao = if ($dias -lt 0) { 'VENCIDO' } elseif ($dias -le $DiasDeAviso) { 'VENCE LOGO' } else { 'OK' }
 
-  [void]$entrada.Arquivos.Add([pscustomobject]@{ Relativo = $relativo; Documento = $doc.Numero; Vence = $vence; Seguro = $seguro })
+  [void]$entrada.Arquivos.Add([pscustomobject]@{ Relativo = $paraNotas; Documento = $doc.Numero; Vence = $vence; Seguro = $seguro })
   [void]$linhas.Add([pscustomobject]@{
     Arquivo = $noRelatorio; Titular = $titular; Tipo = $doc.Tipo; Documento = $doc.Numero
     Vencimento = $vence.ToString('dd/MM/yyyy'); 'Dias para vencer' = $dias; 'Situação' = $situacao
     'Entrada do cofre' = $entrada.Titulo; Conferir = ($avisos -join '; ')
     'Vencimento no cofre' = if ($vencimentoCofre) { $vencimentoCofre.ToString('dd/MM/yyyy') } else { '' }
+    'Senha no nome' = if ($nomeNovo) { 'sim' } else { '' }
   })
   $cert.Reset()
+  $senhaQueAbriu = $null
 }
 Write-Progress -Activity 'Conferindo certificados' -Completed
 
@@ -435,10 +454,36 @@ Write-Host ''
 Write-Host "Certificados: $($contagem -join ' · ')"
 Write-Host "Para conferir à mão: $(@($linhas | Where-Object { $_.Conferir }).Count)"
 Write-Host "Entradas do cofre sem certificado: $($sobras.Count)"
+Write-Host "Arquivos com a senha no nome: $($renomear.Count)$(if (-not $Renomear -and $renomear.Count) { ' (rode com -Renomear para tirar)' })"
 Write-Host "Relatório: $arqRelatorio"
 Write-Host "           $arqSobras"
 
-# ---------------------------------------------------------------- 4. gravar o CNPJ no cofre (opcional)
+# ---------------------------------------------------------------- 4. tirar a senha do nome do arquivo (opcional)
+
+# Antes do -Gravar: as Notas do cofre recebem o nome já sem a senha.
+if ($Renomear -and $renomear.Count) {
+  Write-Host ''
+  Write-Host "Vou renomear $($renomear.Count) arquivos, tirando a senha do nome. A senha continua só no cofre."
+  if ((Read-Host 'Digite SIM para continuar') -ne 'SIM') { Write-Host 'Cancelado; nenhum arquivo foi renomeado.' }
+  else {
+    $feitos = New-Object Collections.ArrayList
+    foreach ($r in $renomear) {
+      $destino = Join-Path (Split-Path $r.Caminho -Parent) $r.Novo
+      if (Test-Path -LiteralPath $destino) {
+        Write-Host "  pulado (já existe um arquivo com o nome novo): $($r.Novo)"
+        [void]$feitos.Add([pscustomobject]@{ Antes = $r.Mostrar; Depois = $r.Novo; Resultado = 'pulado: o nome novo já existe' })
+        continue
+      }
+      Rename-Item -LiteralPath $r.Caminho -NewName $r.Novo
+      [void]$feitos.Add([pscustomobject]@{ Antes = $r.Mostrar; Depois = $r.Novo; Resultado = 'renomeado' })
+    }
+    $arqRenomeados = Join-Path $Saida 'renomeados.csv'
+    $feitos | Export-Csv -LiteralPath $arqRenomeados -Delimiter ';' -Encoding UTF8 -NoTypeInformation
+    Write-Host "Renomeados: $(@($feitos | Where-Object { $_.Resultado -eq 'renomeado' }).Count). Lista: $arqRenomeados"
+  }
+}
+
+# ---------------------------------------------------------------- 5. gravar o CNPJ no cofre (opcional)
 
 if ($Gravar) {
   $contagemCaminho = $entradas | Group-Object Caminho -AsHashTable

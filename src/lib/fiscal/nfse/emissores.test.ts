@@ -27,6 +27,7 @@ function simulado(nome: string, p: { empresas?: string[]; emissoes?: Record<stri
     empresaDaEmissao: async (_t, id) => p.emissoes?.[id] ?? null,
     listas: vi.fn(),
     buscarTomadores: vi.fn(),
+    opcoesDoTomador: vi.fn(),
     emitir: vi.fn(),
     cancelar: vi.fn(),
     listarEmissoes: vi.fn(),

@@ -497,7 +497,10 @@ export function GlobalSearch({
             : "hidden sm:block relative w-full max-w-md"
         }
       >
-        <div className="relative w-full">
+        {/* `@container`: o "Ctrl K" só aparece quando o campo tem largura para
+            ele e para o texto de ajuda inteiro (04/12/2026, BUG-1075). Em 768 px
+            o texto cortava em "Buscar empresas, pesso" antes do atalho. */}
+        <div className="@container relative w-full">
           <div className="flex items-center gap-2.5 h-[38px] px-3.5 rounded-md border border-border bg-input-bg focus-within:border-brand focus-within:shadow-[0_0_0_3px_var(--c41-focus-ring)] transition-colors">
             <Search size={16} className="text-fg-muted flex-shrink-0" />
             {/* Esta variante é a de tela de toque (abaixo de 1024px): 16px, o
@@ -510,12 +513,12 @@ export function GlobalSearch({
               onChange={aoDigitar}
               onFocus={() => setOpen(true)}
               onKeyDown={aoTeclar}
-              placeholder="Buscar empresas, pessoas, tarefas…"
+              placeholder="Buscar empresas, pessoas…"
               aria-label="Buscar empresas, pessoas, telas…"
               {...propsDoCombobox}
               className="w-full h-full bg-transparent text-input text-fg placeholder:text-fg-muted outline-none border-none focus-visible:shadow-none!"
             />
-            {!mobileExpanded && !open && !query && <Atalho className="hidden sm:inline-flex" />}
+            {!mobileExpanded && !open && !query && <Atalho className="hidden @xs:inline-flex" />}
             {mobileExpanded && (
               <IconButton size="md" className="sm:hidden -mr-2" onClick={closeMobile} aria-label="Fechar busca">
                 <X size={16} />

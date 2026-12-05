@@ -1,5 +1,7 @@
 "use server";
 
+import { foraDoEscritorio, mensagemDeForaDoEscritorio } from "@/lib/auth/doEscritorio";
+
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { TrainingParticipantStatus } from "@/generated/prisma/enums";
@@ -25,6 +27,8 @@ export async function adicionarParticipante(
 
   const personId = form.get("personId") as string;
   if (!personId) return { error: "Selecione um colaborador." };
+  const fora = await foraDoEscritorio(ctx.tenantId, { pessoa: personId });
+  if (fora) return { error: mensagemDeForaDoEscritorio(fora) };
 
   try {
     await prisma.trainingParticipant.create({

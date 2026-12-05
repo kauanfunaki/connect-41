@@ -8,7 +8,7 @@
 
 import "server-only";
 import { doMotor, type Leitura } from "../leitura";
-import type { ArquivoDoMotor } from "@/lib/sped/motor";
+import type { ArquivoDoMotor, DecisaoDoMotor } from "@/lib/sped/motor";
 import { GRUPOS_CFOP, type ApuracaoIcms, type DcipDime, type DemonstrativoIcms, type DocumentosDoCfop, type GrupoCfop, type SaldoIcms, type TabelasIcms } from "@/lib/sped/telasDoMotor";
 import { param } from "../url";
 import { falha, inteiroDaUrl, MODULO, opcaoDaUrl, podeLer, SEM_ESTABELECIMENTO, SEM_PERMISSAO, type Params, type TelaDeLeitura } from "./comum";
@@ -94,7 +94,12 @@ export async function tabelasDeIcms(tela: TelaDeLeitura, agora = Date.now()): Pr
   return lida;
 }
 
-export type DcipDimeDaTela = { dcip: Leitura<DcipDime>; tabelas: Leitura<TabelasIcms> };
+/**
+ * `lancamentos`: os mesmos ajustes como decisões (`GET /decisoes/ajuste_apuracao`,
+ * §5), com os campos da DIME e da DCIP e quem lançou — o que o resumo de §11.2.5
+ * não traz. `null` quando não houve leitura (sem estabelecimento, fora de SC).
+ */
+export type DcipDimeDaTela = { dcip: Leitura<DcipDime>; tabelas: Leitura<TabelasIcms>; lancamentos: Leitura<DecisaoDoMotor[]> | null };
 
 /**
  * DCIP e DIME (leve). Só Santa Catarina: com a UF do cadastro do motor já à
@@ -105,10 +110,14 @@ export async function carregarDcipDime(tela: TelaDeLeitura): Promise<DcipDimeDaT
   const { contexto, estabelecimento, motor } = tela;
   if (!contexto || !podeLer(tela, MODULO.icmsIpi)) return null;
   const tabelas = tabelasDeIcms(tela);
-  if (!estabelecimento) return { dcip: falha(SEM_ESTABELECIMENTO, "sem_estabelecimento"), tabelas: await tabelas };
+  if (!estabelecimento) return { dcip: falha(SEM_ESTABELECIMENTO, "sem_estabelecimento"), tabelas: await tabelas, lancamentos: null };
   if (estabelecimento.uf && estabelecimento.uf.toUpperCase() !== "SC") {
-    return { dcip: falha("DCIP e DIME só existem para estabelecimento de Santa Catarina.", "uf_nao_suportada", 422), tabelas: await tabelas };
+    return { dcip: falha("DCIP e DIME só existem para estabelecimento de Santa Catarina.", "uf_nao_suportada", 422), tabelas: await tabelas, lancamentos: null };
   }
-  const [dcip, t] = await Promise.all([doMotor(() => motor.cliente.dcipDime(contexto.raiz, estabelecimento.id, contexto.competencia)), tabelas]);
-  return { dcip, tabelas: t };
+  const [dcip, t, lancamentos] = await Promise.all([
+    doMotor(() => motor.cliente.dcipDime(contexto.raiz, estabelecimento.id, contexto.competencia)),
+    tabelas,
+    doMotor(async () => (await motor.cliente.listarDecisoes(contexto.raiz, "ajuste_apuracao", { competencia: contexto.competencia, cnpj: estabelecimento.cnpj, limite: 100 })).itens),
+  ]);
+  return { dcip, tabelas: t, lancamentos };
 }

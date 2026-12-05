@@ -1,5 +1,7 @@
 "use server";
 
+import { foraDoEscritorio, mensagemDeForaDoEscritorio } from "@/lib/auth/doEscritorio";
+
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { BenefitStatus } from "@/generated/prisma/enums";
@@ -37,6 +39,8 @@ export async function vincularBeneficio(
   const benefitId = form.get("benefitId") as string;
   const startDateRaw = pick(form, "startDate");
   if (!benefitId) return { error: "Selecione um benefício." };
+  const fora = await foraDoEscritorio(ctx.tenantId, { beneficio: benefitId });
+  if (fora) return { error: mensagemDeForaDoEscritorio(fora) };
   if (!startDateRaw) return { error: "Informe a data de início." };
 
   const prisma = getPrisma();

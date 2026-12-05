@@ -152,12 +152,12 @@ export function EmpresasTable({
             >
               <AvatarImage src={c.logoUrl} name={nomeExibicao(c)} size={28} shape="lg" fontSize={11} />
               <span className="flex flex-col min-w-0 text-center">
-                <span className="truncate">{nomeExibicao(c)}</span>
+                <span className="truncate" title={nomeExibicao(c)}>{nomeExibicao(c)}</span>
                 {/* Razão social só quando acrescenta: com apelido em branco ela
                     JÁ é o nome de cima, e repetir é ruído. O ID do Acessórias
                     tem coluna própria desde 05/10. */}
                 {razaoSocialSecundaria(c) && (
-                  <span className="truncate text-micro font-normal text-fg-muted">{razaoSocialSecundaria(c)}</span>
+                  <span className="truncate text-micro font-normal text-fg-muted" title={razaoSocialSecundaria(c) ?? undefined}>{razaoSocialSecundaria(c)}</span>
                 )}
               </span>
             </Link>
@@ -440,7 +440,7 @@ export function EmpresasTable({
               Corpo em 13px, como toda tabela (escolha 3A do Kauan, 08/10/2026);
               era 15px. Esta rola num contêiner próprio e não é filha direta da
               `.c41-tabela`, então o tamanho vai aqui na <table>. */}
-          <table className="w-full table-fixed min-w-[1100px] text-ui">
+          <table className="w-full table-fixed min-w-256 text-ui">
             <colgroup>
               {canCreate && <col className="w-11" />}
               {/* Nome não declara largura: fica com o espaço que sobrar. Em
@@ -452,14 +452,17 @@ export function EmpresasTable({
               {/* 76px: o ID do Acessórias tem até 5 dígitos `tnum`, mais o
                   `px-4`. Saiu da segunda linha do nome em 05/10; Localização
                   cedeu 12px para o nome não perder tudo. */}
-              <col className="w-[76px]" />
+              <col className="w-19" />
               {/* 168px: CNPJ formatado são 18 caracteres `tnum`, que a 13px
                   dão ~135px, mais o `px-4` de cada lado. */}
-              <col className="w-[168px]" />
-              <col className="w-[112px]" />
-              <col className="w-[150px]" />
-              <col className="w-[148px]" />
-              <col className="w-[220px]" />
+              <col className="w-42" />
+              <col className="w-28" />
+              <col className="w-38" />
+              <col className="w-38" />
+              {/* Ações do tamanho do Editar e do "⋯" (pente fino de 05/12/2026,
+                  BUG-1077): com 220px, a coluna fixa à direita cobria Status e
+                  Regime em 768px, e o nome cortava com espaço sobrando nela. */}
+              <col className="w-36" />
             </colgroup>
             {/* `c41-cabecalho-dividido`: o cabeçalho padrão que a `.c41-tabela`
                 dá às tabelas filhas diretas dela — esta rola num contêiner
@@ -495,7 +498,11 @@ export function EmpresasTable({
                     "Localização"
                   )}
                 </th>
-                <th className="px-4 py-3 sticky right-0 z-10 bg-table-header-bg text-micro font-semibold uppercase text-table-header-fg">Ações</th>
+                {/* "Ações" só para o leitor de tela (padrão de Tabelas, MEL-1067;
+                    pente fino de 05/12/2026): era a única lista com o rótulo escrito. */}
+                <th className="px-4 py-3 sticky right-0 z-10 bg-table-header-bg">
+                  <span className="sr-only">Ações</span>
+                </th>
               </tr>
             </thead>
             <tbody>

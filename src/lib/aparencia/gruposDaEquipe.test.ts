@@ -17,6 +17,11 @@ describe("grupoDaTelaDaEquipe", () => {
 
   it("Fiscal, Societário e o atendimento ao cliente têm o grupo deles", () => {
     expect(grupoDaTelaDaEquipe("/sped-fiscal/motor/operacao")).toBe("fiscal");
+    // As etapas do SPED fora do catálogo (BUG-1079): a cor do Fiscal também.
+    expect(grupoDaTelaDaEquipe("/sped-fiscal")).toBe("fiscal");
+    expect(grupoDaTelaDaEquipe("/sped-fiscal/classificacao")).toBe("fiscal");
+    expect(grupoDaTelaDaEquipe("/sped-fiscal/apuracao")).toBe("fiscal");
+    expect(grupoDaTelaDaEquipe("/sped-fiscal/gerar")).toBe("fiscal");
     expect(grupoDaTelaDaEquipe("/documentos-fiscais/entrada")).toBe("fiscal");
     expect(grupoDaTelaDaEquipe("/processos/abc")).toBe("processos");
     expect(grupoDaTelaDaEquipe("/exigencias")).toBe("processos");

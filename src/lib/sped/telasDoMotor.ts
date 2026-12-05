@@ -149,6 +149,8 @@ const itemNfse = z.looseObject({
   valor: decimal,
   sem_xml: contagem,
   prestadores: contagemOpcional,
+  /** Fora de `quantidade` e `valor` (o painel conta à parte); sem o campo, "não levantado". */
+  canceladas: contagemOpcional,
 });
 export type ResumoNfseItem = z.infer<typeof itemNfse>;
 /**

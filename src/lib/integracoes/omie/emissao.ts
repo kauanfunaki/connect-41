@@ -47,6 +47,7 @@ import { chaveDeDeduplicacao } from "@/lib/fiscal/documentos";
 import { formatCnpj, formatCpf } from "@/lib/format";
 import { ErroDoOmie, type EmpresaDaConta } from "./cliente";
 import { instanteDoOmie } from "./notas";
+import { blocosDasOpcoes, validarOpcoes, type CamposDasOpcoes, type OpcoesDaNfse } from "./opcoesDaNfse";
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
@@ -320,6 +321,11 @@ export type PedidoDeNfse = {
   codigoServicoMunicipal: string | null;
   /** `cCodServLC116` do item, idem. */
   codigoLC116: string | null;
+  /**
+   * Retenções, pagamento, dados da nota e e-mail (MEL-999). Ausente: nada
+   * disso vai, e vale o cadastro do serviço e a configuração da conta.
+   */
+  opcoes?: OpcoesDaNfse;
 };
 
 /** Decimal(12,2): até 9.999.999.999,99. */
@@ -354,6 +360,7 @@ export function validarPedido(
     categoria: string;
     codigoServicoMunicipal: string;
     codigoLC116: string;
+    opcoes?: CamposDasOpcoes | null;
   },
   competenciaAtual: string
 ): { ok: true; pedido: PedidoDeNfse } | { ok: false; erro: string } {
@@ -375,19 +382,20 @@ export function validarPedido(
   if (lc116 && !CODIGO_DO_OMIE.test(lc116)) return { ok: false, erro: "Código da LC 116 inválido: até 20 caracteres, sem espaço (ex.: 1.07)." };
   const descricao = bruto.descricao.trim();
   if (descricao.length > MAXIMO_DA_DESCRICAO) return { ok: false, erro: `A descrição passa de ${MAXIMO_DA_DESCRICAO} caracteres.` };
-  return {
-    ok: true,
-    pedido: {
-      tomadorCodigo: tomador,
-      servicoCodigo: servico,
-      valorCentavos: valor,
-      competencia: bruto.competencia.trim(),
-      descricao: descricao || null,
-      categoria,
-      codigoServicoMunicipal: municipal || null,
-      codigoLC116: lc116 || null,
-    },
+  const opcoes = validarOpcoes(bruto.opcoes);
+  if (!opcoes.ok) return opcoes;
+  const pedido: PedidoDeNfse = {
+    tomadorCodigo: tomador,
+    servicoCodigo: servico,
+    valorCentavos: valor,
+    competencia: bruto.competencia.trim(),
+    descricao: descricao || null,
+    categoria,
+    codigoServicoMunicipal: municipal || null,
+    codigoLC116: lc116 || null,
   };
+  if (opcoes.opcoes) pedido.opcoes = opcoes.opcoes;
+  return { ok: true, pedido };
 }
 
 /** "dd/mm/aaaa" de hoje em Brasília — o formato de data do Omie. */
@@ -414,8 +422,17 @@ export function dataDoOmie(agora: Date): string {
  *   com ele mostra.
  * - `cDescServ` só quando a pessoa escreveu: em branco vale a descrição do cadastro.
  * - Sem bloco de e-mail: vale o que a conta do Omie já faz ao faturar.
+ * - As opções do MEL-999 (retenções, pagamento, dados da nota, e-mail) entram
+ *   só quando o pedido as tem — ver `blocosDasOpcoes` (./opcoesDaNfse.ts). Com
+ *   condição de pagamento, o `nQtdeParc` é o dela (`parcelasDaCondicao`).
  */
-export function parametrosDoIncluirOS(p: { emissaoId: string; pedido: PedidoDeNfse; hoje: string }): Record<string, unknown> {
+export function parametrosDoIncluirOS(p: {
+  emissaoId: string;
+  pedido: PedidoDeNfse;
+  hoje: string;
+  parcelasDaCondicao?: number | null;
+}): Record<string, unknown> {
+  const extras = p.pedido.opcoes ? blocosDasOpcoes(p.pedido.opcoes, p.parcelasDaCondicao ?? null) : null;
   const item: Record<string, unknown> = {
     nCodServico: Number(p.pedido.servicoCodigo),
     nQtde: 1,
@@ -424,17 +441,21 @@ export function parametrosDoIncluirOS(p: { emissaoId: string; pedido: PedidoDeNf
   if (p.pedido.descricao) item.cDescServ = p.pedido.descricao;
   if (p.pedido.codigoServicoMunicipal) item.cCodServMun = p.pedido.codigoServicoMunicipal;
   if (p.pedido.codigoLC116) item.cCodServLC116 = p.pedido.codigoLC116;
-  return {
-    Cabecalho: {
-      cCodIntOS: p.emissaoId,
-      nCodCli: Number(p.pedido.tomadorCodigo),
-      dDtPrevisao: p.hoje,
-      cEtapa: "10",
-      nQtdeParc: 1,
-    },
-    InformacoesAdicionais: { cCodCateg: p.pedido.categoria },
-    ServicosPrestados: [item],
+  const cabecalho: Record<string, unknown> = {
+    cCodIntOS: p.emissaoId,
+    nCodCli: Number(p.pedido.tomadorCodigo),
+    dDtPrevisao: p.hoje,
+    cEtapa: "10",
+    nQtdeParc: 1,
   };
+  if (extras?.cabecalho.cCodParc) delete cabecalho.nQtdeParc;
+  const param: Record<string, unknown> = {
+    Cabecalho: { ...cabecalho, ...extras?.cabecalho },
+    InformacoesAdicionais: { cCodCateg: p.pedido.categoria, ...extras?.informacoes },
+    ServicosPrestados: [{ ...item, ...extras?.item }],
+  };
+  if (extras?.email) param.Email = extras.email;
+  return param;
 }
 
 // ─── O que volta ────────────────────────────────────────────────────────────

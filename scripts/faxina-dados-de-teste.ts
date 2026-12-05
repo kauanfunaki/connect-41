@@ -115,7 +115,7 @@ async function vinculosDaEmpresa(prisma: PrismaClient, companyId: string): Promi
 }
 
 async function vinculosDaPessoa(prisma: PrismaClient, personId: string): Promise<Vinculos> {
-  const [candidaturas, exames, ferias, afastamentos, rescisoes, folha, treinamentos, avaliacoes, dependentes, admissoes, chatwoot, usuario] =
+  const [candidaturas, exames, ferias, afastamentos, rescisoes, folha, treinamentos, avaliacoes, dependentes, admissoes, usuario] =
     await Promise.all([
       prisma.candidatura.count({ where: { personId } }),
       prisma.exameAdmissional.count({ where: { personId } }),
@@ -127,7 +127,6 @@ async function vinculosDaPessoa(prisma: PrismaClient, personId: string): Promise
       prisma.evaluation.count({ where: { personId } }),
       prisma.dependente.count({ where: { personId } }),
       prisma.admissaoLink.count({ where: { personId } }),
-      prisma.chatwootContactLink.count({ where: { personId } }),
       prisma.person.count({ where: { id: personId, linkedUserId: { not: null } } }),
     ]);
   return [
@@ -141,7 +140,6 @@ async function vinculosDaPessoa(prisma: PrismaClient, personId: string): Promise
     { tabela: "avaliações", total: avaliacoes },
     { tabela: "dependentes", total: dependentes },
     { tabela: "admissões", total: admissoes },
-    { tabela: "contatos do Chatwoot", total: chatwoot },
     { tabela: "conta de usuário vinculada", total: usuario },
   ].filter((v) => v.total > 0);
 }

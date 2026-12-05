@@ -33,8 +33,18 @@ import {
   type CamposDaNfse,
   type PreviaDaNfse,
 } from "@/lib/integracoes/omie/previaDaNfse";
+import {
+  opcoesVazias,
+  resumoDoEmail,
+  resumoDoPagamento,
+  retencoesEstimadas,
+  type CamposDasOpcoes,
+  type ContaCorrente,
+  type FormaDePagamento,
+} from "@/lib/integracoes/omie/opcoesDaNfse";
 import type { ListasParaATela } from "@/lib/fiscal/nfse/emissor";
-import { buscarTomadoresAction, carregarListasAction, emitirNfseAction } from "@/app/(app)/emitir-nfse/actions";
+import { buscarTomadoresAction, carregarListasAction, emitirNfseAction, opcoesDoTomadorAction } from "@/app/(app)/emitir-nfse/actions";
+import { OpcoesDaNfse, type OrigemDasOpcoes } from "./OpcoesDaNfse";
 
 const MOTIVO_DA_COMPETENCIA =
   "O Omie não recebe competência pela API: a nota sai com a data do faturamento, no mês corrente. Para outra competência, emita pela tela do Omie.";
@@ -61,6 +71,10 @@ const MOTIVO_DA_COMPETENCIA =
  * Serviço sem código municipal nem LC 116 no cadastro traz os da OS mais
  * recente com ele já preenchidos, num recolhível fechado com o resumo na
  * linha — antes era um aviso, dois campos e um "Usar o da OS" em cada.
+ *
+ * Abaixo de Valor e Categoria, os campos que o BPO usa no Omie (MEL-999):
+ * Retenções, Pagamento, Dados da nota e E-mail, um recolhível fechado por
+ * grupo, preenchidos pela última OS do tomador ao escolhê-lo.
  */
 export function NovaNfse({
   companyId,
@@ -90,6 +104,10 @@ export function NovaNfse({
   const [categoria, setCategoria] = useState("");
   const [codigoMunicipal, setCodigoMunicipal] = useState("");
   const [codigoLC116, setCodigoLC116] = useState("");
+  const [opcoes, setOpcoes] = useState<CamposDasOpcoes>(opcoesVazias);
+  const [origemDasOpcoes, setOrigemDasOpcoes] = useState<OrigemDasOpcoes>({ estado: "sem-tomador" });
+  // Trocou de tomador antes de a leitura voltar: a resposta antiga não vale.
+  const tomadorDasOpcoes = useRef("");
   const [erro, setErro] = useState<string | null>(null);
   /** A recusa do Omie: o formulário fica aberto e preenchido, com a mensagem. */
   const [recusa, setRecusa] = useState<string | null>(null);
@@ -126,13 +144,36 @@ export function NovaNfse({
         const novos = r.clientes.filter((c) => !atual.clientes.some((x) => x.codigo === c.codigo));
         return { ...atual, clientes: [...atual.clientes, ...novos].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")) };
       });
-      if (r.clientes.length === 1) setTomador(r.clientes[0].codigo);
+      if (r.clientes.length === 1) escolherTomador(r.clientes[0].codigo);
       setVersaoDoTomador((v) => v + 1);
       setAvisoDaBusca(
         r.clientes.length === 1
           ? `Achado e escolhido: ${r.clientes[0].nome}.${bloqueados}`
           : `${r.clientes.length} achados entraram na lista do campo Tomador.${bloqueados}`
       );
+    });
+  }
+
+  /** O tomador, e as opções que a última OS dele sugere (MEL-999). */
+  function escolherTomador(v: string) {
+    setTomador(v);
+    if (v === tomadorDasOpcoes.current) return;
+    tomadorDasOpcoes.current = v;
+    // O nº do pedido e os dados adicionais são desta nota, e não do tomador: ficam.
+    const daNota = (atual: CamposDasOpcoes) => ({ dadosAdicionais: atual.dadosAdicionais, numeroPedido: atual.numeroPedido });
+    setOpcoes((atual) => ({ ...opcoesVazias(), ...daNota(atual) }));
+    if (!v) {
+      setOrigemDasOpcoes({ estado: "sem-tomador" });
+      return;
+    }
+    setOrigemDasOpcoes({ estado: "lendo" });
+    void opcoesDoTomadorAction(companyId, v).then((r) => {
+      if (tomadorDasOpcoes.current !== v) return;
+      if (!r.ok) return setOrigemDasOpcoes({ estado: "erro", erro: r.erro });
+      if (!r.ultimaOS) return setOrigemDasOpcoes({ estado: "sem-os" });
+      const daOS = r.ultimaOS.campos;
+      setOpcoes((atual) => ({ ...daOS, ...daNota(atual) }));
+      setOrigemDasOpcoes({ estado: "da-os", numeroOS: r.ultimaOS.numeroOS });
     });
   }
 
@@ -170,6 +211,9 @@ export function NovaNfse({
     setCategoria("");
     setCodigoMunicipal("");
     setCodigoLC116("");
+    setOpcoes(opcoesVazias());
+    setOrigemDasOpcoes({ estado: "sem-tomador" });
+    tomadorDasOpcoes.current = "";
     setErro(null);
     setRecusa(null);
     setConfirmadoPara(null);
@@ -182,7 +226,7 @@ export function NovaNfse({
   const daUltimaOS = doServico?.naUltimaOS ?? null;
 
   const campos: CamposDaNfse = { tomador, servico, valor, descricao, categoria, codigoMunicipal, codigoLC116 };
-  const assinatura = assinaturaDoPedido(campos, competenciaAtual);
+  const assinatura = assinaturaDoPedido(campos, competenciaAtual, opcoes);
   const falta = pendenciasDoPedido({ cliente, servico: doServico, valor, categoria });
   const confirmado = confirmadoPara === assinatura;
   const previa = montarPrevia({ prestador: { nome: empresaNome, cnpj: empresaCnpj ?? null }, cliente, servico: doServico, campos, competencia: competenciaAtual });
@@ -219,6 +263,7 @@ export function NovaNfse({
           categoria,
           codigoServicoMunicipal: codigoMunicipal,
           codigoLC116,
+          opcoes,
           confirmado,
         });
         if (!r.ok) {
@@ -347,7 +392,7 @@ export function NovaNfse({
                     options={opcoesDeTomador}
                     defaultValue={tomador}
                     placeholder={opcoesDeTomador.length ? "Buscar por nome ou CNPJ…" : "Nenhum cliente ativo no Omie"}
-                    onChange={setTomador}
+                    onChange={escolherTomador}
                   />
                 </CampoForm>
                 {listas.clientesCortados && (
@@ -491,6 +536,15 @@ export function NovaNfse({
                   </CampoForm>
                 </FieldGrid>
 
+                <OpcoesDaNfse
+                  id={`${id}-opcoes`}
+                  campos={opcoes}
+                  onChange={setOpcoes}
+                  formas={listas.formasDePagamento}
+                  contas={listas.contasCorrentes}
+                  origem={origemDasOpcoes}
+                />
+
                 <p className="flex flex-wrap items-center gap-1 text-helper text-fg-muted">
                   <RefreshCw size={12} aria-hidden />
                   Listas do Omie lidas às {formatInstantDateTime(new Date(listas.lidasEm), { hour: "2-digit", minute: "2-digit" })} ·
@@ -502,7 +556,13 @@ export function NovaNfse({
 
               {/* ── A nota e a confirmação ── */}
               <div className="flex min-w-0 flex-col gap-3 min-[1100px]:sticky min-[1100px]:top-0">
-                <PreviaDaNota previa={previa} empresasNaConta={conferencia.empresasNaConta} />
+                <PreviaDaNota
+                  previa={previa}
+                  empresasNaConta={conferencia.empresasNaConta}
+                  opcoes={opcoes}
+                  formas={listas.formasDePagamento}
+                  contas={listas.contasCorrentes}
+                />
 
                 {recusa && <Aviso>{recusa}</Aviso>}
 
@@ -589,8 +649,23 @@ function Falta({ children }: { children: React.ReactNode }) {
 }
 
 /** A nota como vai sair — o que o Omie recebe, montado do formulário a cada campo. */
-function PreviaDaNota({ previa, empresasNaConta }: { previa: PreviaDaNfse; empresasNaConta: number }) {
+function PreviaDaNota({
+  previa,
+  empresasNaConta,
+  opcoes,
+  formas,
+  contas,
+}: {
+  previa: PreviaDaNfse;
+  empresasNaConta: number;
+  opcoes: CamposDasOpcoes;
+  formas: FormaDePagamento[] | null;
+  contas: ContaCorrente[] | null;
+}) {
   const idDoTitulo = useId();
+  const retidas = retencoesEstimadas(opcoes, previa.valorCentavos);
+  const pagamento = opcoes.condicaoPagamento || opcoes.contaCorrente ? resumoDoPagamento(opcoes, formas, contas) : null;
+  const email = opcoes.emailInformado ? resumoDoEmail(opcoes) : null;
   return (
     <section aria-labelledby={idDoTitulo} className="flex flex-col rounded-lg border border-border bg-surface">
       <div className="flex items-center gap-2 rounded-t-lg border-b border-border bg-surface-2 px-3.5 py-2.5">
@@ -632,7 +707,18 @@ function PreviaDaNota({ previa, empresasNaConta }: { previa: PreviaDaNfse; empre
         >
           {previa.codigos ? <span className="tabular-nums">{previa.codigos}</span> : <Falta>—</Falta>}
         </BlocoDaPrevia>
-        <BlocoDaPrevia rotulo="Valor do serviço" apoio="Tributação e alíquotas do cadastro do serviço no Omie">
+        {retidas && (
+          <BlocoDaPrevia rotulo="Retenções" apoio={`Líquido estimado ${formatarReaisDeCentavos(retidas.liquidoCentavos)} · o Omie calcula ao faturar`}>
+            <span className="tabular-nums">{retidas.itens.map((i) => `${i.imposto} ${formatarReaisDeCentavos(i.centavos)}`).join(" · ")}</span>
+          </BlocoDaPrevia>
+        )}
+        {(pagamento || email) && (
+          <BlocoDaPrevia rotulo="Pagamento e e-mail">{[pagamento, email && `e-mail: ${email}`].filter(Boolean).join(" · ")}</BlocoDaPrevia>
+        )}
+        <BlocoDaPrevia
+          rotulo="Valor do serviço"
+          apoio={opcoes.retencoesInformadas ? "Alíquotas desta nota; o resto do cadastro do serviço no Omie" : "Tributação e alíquotas do cadastro do serviço no Omie"}
+        >
           {previa.valorCentavos !== null ? (
             <span className="font-display text-title font-semibold tabular-nums leading-tight">{formatarReaisDeCentavos(previa.valorCentavos)}</span>
           ) : (

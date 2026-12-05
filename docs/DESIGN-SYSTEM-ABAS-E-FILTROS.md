@@ -9,6 +9,10 @@ Regras de 02/12/2026 (melhoria-994) e de 04/12/2026 (MEL-1069). Complementam `do
 - O nome da fileira para o leitor de tela: `aria-label` na `Tabs` (03/12/2026, melhoria-995) e na `AbasDeLink`. Use quando não há um título logo acima dizendo o que as abas escolhem ("Tipo de mensagem" na caixa de escrever do Atendimento).
 - Não monte uma fileira de abas com as peças do `desenhoDaAba` só para ter uma aba desabilitada: use o componente.
 
+## Aba no celular
+
+Regra de 04/12/2026 (BUG-1075). A aba não encolhe; a fileira que não cabe rola de lado, com a borda esmaecida do lado em que há mais aba e a aba ativa à vista (`FileiraDeAbas`, nas duas). Detalhes em [responsivo](./DESIGN-SYSTEM-RESPONSIVO.md).
+
 ## Recorte de fila é aba, não segmento na barra
 
 Regra de 04/12/2026 (Ajustes Gerais 2, ponto 12, MEL-1069).

@@ -21,6 +21,7 @@ import { useConfirm } from "@/components/ui/useConfirm";
 import { MenuDeMaisAcoes } from "@/components/admin/AcoesDoItem";
 import { ExcluirCadastro } from "@/components/exclusao/ExcluirCadastro";
 import { AvatarImage } from "@/components/shared/AvatarImage";
+import { COLUNA_PELO_CONTEUDO, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 
 type SectorTag = { code: string; label: string; color: string };
 type Row = {
@@ -357,10 +358,15 @@ export function UsuariosTable({
                         <span aria-hidden className="size-7" />
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-fg-secondary">{u.email}</td>
-                    <td className="px-4 py-3 text-fg-secondary">{u.roleLabel}</td>
+                    {/* O e-mail numa linha, com a dica, e o papel sem quebra (pente
+                        fino de 05/12/2026, BUG-1078): em 768px o e-mail tomava a
+                        linha e o nome ficava em duas ou três. */}
+                    <td className="px-4 py-3 text-fg-secondary">
+                      <TextoDaCelula largura="max-w-56" title={u.email}>{u.email}</TextoDaCelula>
+                    </td>
+                    <td className={`px-4 py-3 text-fg-secondary ${COLUNA_PELO_CONTEUDO}`}>{u.roleLabel}</td>
                     <td className="px-4 py-3">{chipsDeSetor(u)}</td>
-                    <td className="px-4 py-3">
+                    <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                       <StatusDot
                         color={u.active ? "var(--c41-success)" : "var(--c41-fg-muted)"}
                         label={u.active ? "Ativo" : "Inativo"}

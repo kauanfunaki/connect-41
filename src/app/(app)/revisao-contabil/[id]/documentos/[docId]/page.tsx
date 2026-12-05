@@ -4,6 +4,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
+import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { Aviso } from "@/components/ui/Aviso";
 import { Selo } from "@/components/ui/Selo";
 import { Button } from "@/components/ui/Button";
@@ -125,54 +126,71 @@ export default async function LeituraDoDocumentoPage({
         )}
 
         {fatos.payments && (
-          <Card as="section" className="overflow-x-auto p-4">
+          // As três tabelas do documento no casco (05/12/2026, MEL-1067): o
+          // título da seção em cima e a tabela padrão embaixo, no lugar da
+          // tabela à mão dentro de um cartão.
+          <section>
             <h2 className="mb-2 text-label font-semibold text-fg">Guias lidas ({fatos.payments.guides.length})</h2>
-            <table className="w-full min-w-[640px]">
-              <thead>
-                <tr className="border-b border-border text-left text-micro uppercase tracking-wide text-fg-muted">
-                  <th className="py-2 pr-3 font-medium">Guia</th>
-                  <th className="py-2 pr-3 font-medium">Apuração</th>
-                  <th className="py-2 pr-3 font-medium">Vencimento</th>
-                  <th className="py-2 pr-3 font-medium">Pagamento</th>
-                  <th className="py-2 font-medium text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {fatos.payments.guides.map((g, i) => (
-                  <tr key={i} className="border-b border-border last:border-0">
-                    <td className="py-2 pr-3">{[g.type, g.number].filter(Boolean).join(" ") || "—"}</td>
-                    <td className="py-2 pr-3">{g.period ?? "—"}</td>
-                    <td className="py-2 pr-3">{g.due ?? "—"}</td>
-                    <td className="py-2 pr-3">{g.paid ?? "—"}</td>
-                    <td className="py-2 text-right tabular-nums">{reais(g.total)}</td>
+            <TabelaPadrao>
+              <table className="w-full min-w-[640px]">
+                <thead>
+                  <tr>
+                    <th className="px-3">Guia</th>
+                    <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Apuração</th>
+                    <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Vencimento</th>
+                    <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Pagamento</th>
+                    <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Total</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
+                </thead>
+                <tbody>
+                  {fatos.payments.guides.map((g, i) => (
+                    <tr key={i} className="border-b border-border">
+                      <td className="px-3">{[g.type, g.number].filter(Boolean).join(" ") || "—"}</td>
+                      <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{g.period ?? "—"}</td>
+                      <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{g.due ?? "—"}</td>
+                      <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{g.paid ?? "—"}</td>
+                      <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{reais(g.total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TabelaPadrao>
+          </section>
         )}
 
         {rubricas.length > 0 && (
-          <Card as="section" className="overflow-x-auto p-4">
+          <section>
             <h2 className="mb-2 text-label font-semibold text-fg">Rubricas e totais</h2>
-            <table className="w-full min-w-[520px]">
-              <tbody>
-                {rubricas.map(([chave, r]) => (
-                  <tr key={chave} className="border-b border-border last:border-0">
-                    <td className="py-2 pr-3">{chave.replace(/^BP:/, "Balanço: ")}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{reais(r.value)}</td>
-                    <td className="py-2 text-helper text-fg-muted">
-                      pág. {r.page}, linha {r.line}
-                    </td>
+            <TabelaPadrao>
+              <table className="w-full min-w-[520px]">
+                {/* O cabeçalho que faltava: sem ele, a tabela no casco ficava sem nome nas colunas. */}
+                <thead>
+                  <tr>
+                    <th className="px-3">Rubrica</th>
+                    <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Valor</th>
+                    <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Onde está</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
+                </thead>
+                <tbody>
+                  {rubricas.map(([chave, r]) => (
+                    <tr key={chave} className="border-b border-border">
+                      <td className="px-3">
+                        <TextoDaCelula largura="max-w-96">{chave.replace(/^BP:/, "Balanço: ")}</TextoDaCelula>
+                      </td>
+                      <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{reais(r.value)}</td>
+                      <td className={`px-3 text-helper text-fg-muted ${COLUNA_PELO_CONTEUDO}`}>
+                        pág. {r.page}, linha {r.line}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TabelaPadrao>
+          </section>
         )}
 
         {contas.length > 0 && (
-          <Card as="section" className="overflow-x-auto p-4">
+          <section>
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-label font-semibold text-fg">Contas do balancete ({contas.length})</h2>
               {paginas > 1 && (
@@ -190,60 +208,64 @@ export default async function LeituraDoDocumentoPage({
                 </nav>
               )}
             </div>
-            <table className="w-full min-w-[900px]">
-              <thead>
-                <tr className="border-b border-border text-left text-micro uppercase tracking-wide text-fg-muted">
-                  <th className="py-2 pr-3 font-medium">Conta</th>
-                  <th className="py-2 pr-3 font-medium text-right">Saldo inicial</th>
-                  <th className="py-2 pr-3 font-medium text-right">Débitos</th>
-                  <th className="py-2 pr-3 font-medium text-right">Créditos</th>
-                  <th className="py-2 pr-3 font-medium text-right">Saldo final</th>
-                  <th className="py-2 pr-3 font-medium">Origem</th>
-                  <th className="py-2 font-medium sr-only">Corrigir</th>
-                </tr>
-              </thead>
-              <tbody>
-                {daPagina.map((c, j) => {
-                  const linha = (atual - 1) * LINHAS + j;
-                  const corrigido = dados.correcoes[`${doc.id}:${linha}`] ?? {};
-                  const valor = (k: (typeof CAMPOS_DA_CORRECAO)[number]) =>
-                    corrigido[k] !== undefined ? (
-                      <span title={`Lido: ${reais(c[k])}`}>
-                        {reais(corrigido[k])} <Selo tom="marca">corrigido</Selo>
-                      </span>
-                    ) : (
-                      reais(c[k])
+            <TabelaPadrao>
+              <table className="w-full min-w-[900px]">
+                <thead>
+                  <tr>
+                    <th className="px-3">Conta</th>
+                    <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Saldo inicial</th>
+                    <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Débitos</th>
+                    <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Créditos</th>
+                    <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Saldo final</th>
+                    <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Origem</th>
+                    <CabecalhoDeAcoes className="px-3" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {daPagina.map((c, j) => {
+                    const linha = (atual - 1) * LINHAS + j;
+                    const corrigido = dados.correcoes[`${doc.id}:${linha}`] ?? {};
+                    const valor = (k: (typeof CAMPOS_DA_CORRECAO)[number]) =>
+                      corrigido[k] !== undefined ? (
+                        <span title={`Lido: ${reais(c[k])}`}>
+                          {reais(corrigido[k])} <Selo tom="marca">corrigido</Selo>
+                        </span>
+                      ) : (
+                        reais(c[k])
+                      );
+                    return (
+                      <tr key={linha} className="border-b border-border">
+                        <td className="px-3">
+                          <TextoDaCelula largura="max-w-72" title={`${c.code} ${c.name}`}>
+                            <span className="text-fg-muted">{c.code}</span> {c.name}
+                          </TextoDaCelula>
+                        </td>
+                        <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{valor("opening")}</td>
+                        <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{valor("debit")}</td>
+                        <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{valor("credit")}</td>
+                        <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{valor("closing")}</td>
+                        <td className={`px-3 text-helper text-fg-muted ${COLUNA_PELO_CONTEUDO}`}>
+                          {c.sheet ? `${c.sheet}, ` : ""}pág. {c.page}, linha {c.line}
+                        </td>
+                        <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>
+                          {podeAgir && (
+                            <CorrigirLinha
+                              fechamentoId={id}
+                              documentoId={doc.id}
+                              linha={linha}
+                              conta={`${c.code} ${c.name}`}
+                              lido={{ opening: c.opening, debit: c.debit, credit: c.credit, closing: c.closing }}
+                              corrigido={corrigido}
+                            />
+                          )}
+                        </td>
+                      </tr>
                     );
-                  return (
-                    <tr key={linha} className="border-b border-border last:border-0 align-top">
-                      <td className="py-2 pr-3 max-w-[280px] break-words">
-                        <span className="tabular-nums text-fg-muted">{c.code}</span> {c.name}
-                      </td>
-                      <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap">{valor("opening")}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap">{valor("debit")}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap">{valor("credit")}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap">{valor("closing")}</td>
-                      <td className="py-2 pr-3 text-helper text-fg-muted whitespace-nowrap">
-                        {c.sheet ? `${c.sheet}, ` : ""}pág. {c.page}, linha {c.line}
-                      </td>
-                      <td className="py-2 text-right">
-                        {podeAgir && (
-                          <CorrigirLinha
-                            fechamentoId={id}
-                            documentoId={doc.id}
-                            linha={linha}
-                            conta={`${c.code} ${c.name}`}
-                            lido={{ opening: c.opening, debit: c.debit, credit: c.credit, closing: c.closing }}
-                            corrigido={corrigido}
-                          />
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </Card>
+                  })}
+                </tbody>
+              </table>
+            </TabelaPadrao>
+          </section>
         )}
       </div>
     </PageContainer>

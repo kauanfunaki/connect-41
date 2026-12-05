@@ -9,9 +9,9 @@ import "server-only";
 import { doMotor, type Leitura } from "../leitura";
 import { listarDocumentos } from "@/lib/fiscal/data";
 import { documentoDoAcervo, importacaoNaCompetencia, type LinhaDoAcervoNoMotor } from "@/lib/fiscal/previa/doMotor";
-import type { ImportacaoDoMotor, ItemDaListaDeCobertura, ResumoDaQuarentena, RespostaDaCobertura, ErrosDeExtracao, ResumoNfse } from "@/lib/sped/telasDoMotor";
+import type { ImportacaoDoMotor, ItemDaListaDeCobertura, ResumoDaQuarentena, RespostaDaCobertura } from "@/lib/sped/telasDoMotor";
 import { param } from "../url";
-import { cursorDaUrl, falha, inteiroDaUrl, MODULO, opcaoDaUrl, podeLer, primeiroEUltimoDia, SEM_ESTABELECIMENTO, SEM_PERMISSAO, type Params, type TelaDeLeitura } from "./comum";
+import { cursorDaUrl, falha, inteiroDaUrl, MODULO, opcaoDaUrl, podeLer, SEM_ESTABELECIMENTO, SEM_PERMISSAO, type Params, type TelaDeLeitura } from "./comum";
 
 export const TIPOS_DO_ACERVO = ["NFE", "NFCE", "CTE", "NFSE"] as const;
 export const SENTIDOS = ["entrada", "saida"] as const;
@@ -105,27 +105,23 @@ export async function carregarImportacoes(tela: TelaDeLeitura, params: Params): 
 export type CoberturaDaTela = {
   cobertura: Leitura<RespostaDaCobertura> | null;
   lista: Leitura<ItemDaListaDeCobertura[]>;
-  erros: Leitura<ErrosDeExtracao>;
-  nfse: Leitura<ResumoNfse>;
 };
 
 /**
- * A aba Cobertura: o registro da competência (só com estabelecimento), a
- * lista das apurações, os erros de extração pendentes do mês e o resumo de
- * NFS-e. Só lê `cobertura_competencias`: nunca dispara a apuração (141 s).
- * Item de estabelecimento que a pessoa não vê não aparece.
+ * A tela Cobertura (fase 3, desenho A): o registro da competência (só com
+ * estabelecimento) e a lista das competências já apuradas. Só lê
+ * `cobertura_competencias`: nunca dispara a apuração (141 s). Item de
+ * estabelecimento que a pessoa não vê não aparece. Os erros de extração
+ * ficaram na aba Erros do Executar, e o resumo de NFS-e, na tela NFS-e.
  */
 export async function carregarCobertura(tela: TelaDeLeitura): Promise<CoberturaDaTela | null> {
   const { contexto, motor, estabelecimento } = tela;
   if (!contexto || !podeLer(tela, MODULO.documentos)) return null;
   const raiz = contexto.raiz;
   const vistos = new Set(tela.mapa.visiveis.map((e) => e.id));
-  const [dataIni, dataFim] = primeiroEUltimoDia(contexto.competencia);
-  const [cobertura, lista, erros, nfse] = await Promise.all([
+  const [cobertura, lista] = await Promise.all([
     estabelecimento ? doMotor(() => motor.cliente.obterCobertura(raiz, estabelecimento.id, contexto.competencia)) : Promise.resolve(null),
     doMotor(async () => (await motor.cliente.listarCoberturas(raiz, { empresa_id: estabelecimento?.id, limite: 60 })).filter((c) => vistos.has(c.empresa_id))),
-    doMotor(() => motor.cliente.errosDeExtracao(raiz, { data_ini: dataIni, data_fim: dataFim })),
-    doMotor(() => motor.cliente.resumoNfse(raiz)),
   ]);
-  return { cobertura, lista, erros, nfse };
+  return { cobertura, lista };
 }

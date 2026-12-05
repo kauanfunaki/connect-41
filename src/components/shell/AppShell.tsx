@@ -1027,7 +1027,11 @@ export function AppShell({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-shrink-0">
+          {/* No celular (04/12/2026, BUG-1075): os ícones mais juntos, o tema
+              num botão só e a engrenagem dentro do menu do perfil. Com tudo à
+              vista, a fileira passava dos 375 px e a lupa da busca, à
+              esquerda dela, encolhia a zero em todas as telas. */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
             {/* A Academia (10/11/2026, pedido do Kauan): o chapéu de formatura
                 antes do tema, com o painel do mês. A pílula da sequência de
                 dias (Fase 2) entra pelo `selo` do `AcademiaNoTopo`. */}
@@ -1051,10 +1055,12 @@ export function AppShell({
               aria-label="Configurações"
               data-dica="Configurações"
               aria-current={emConfiguracoes ? "page" : undefined}
+              className="max-sm:hidden"
             >
               <Settings size={16} />
             </IconButton>
             <ProfileMenu
+              configuracoesDoEscritorio={canOpenAdmin}
               name={profileName}
               roleLabel={profileRoleLabel}
               photoUrl={profilePhotoUrl}

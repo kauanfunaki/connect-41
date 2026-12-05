@@ -194,7 +194,6 @@ const EMPRESA: Ligacao[] = [
   // O registro da Agenda (04/12/2026, FUN-1039) fica, sem a empresa.
   { modelo: "AgendaRegistro", campo: "company", fk: "companyId", tratamento: "desligar", rotulo: ["registro da agenda", "registros da agenda"] },
   { modelo: "DigitalCertificate", campo: "company", fk: "companyId", tratamento: "desligar", rotulo: ["certificado digital", "certificados digitais"] },
-  { modelo: "ChatwootContactLink", campo: "company", fk: "companyId", tratamento: "desligar" },
   // Planejamento tributário (05/11/2026): a avaliação guarda nome e CNPJ nos
   // próprios dados e segue aberta como prospecto (onDelete: SetNull).
   { modelo: "AvaliacaoTributaria", campo: "company", fk: "companyId", tratamento: "desligar", rotulo: ["avaliação tributária (fica, como prospecto)", "avaliações tributárias (ficam, como prospecto)"] },
@@ -299,7 +298,6 @@ const PESSOA: Ligacao[] = [
   { modelo: "Dp2Comparativo", campo: "person", fk: "personId", tratamento: "cascata" },
   { modelo: "Dp2EventoEsocial", campo: "person", fk: "personId", tratamento: "cascata", rotulo: ["evento do eSocial do DP 2", "eventos do eSocial do DP 2"], historico: true },
 
-  { modelo: "ChatwootContactLink", campo: "person", fk: "personId", tratamento: "desligar" },
 ];
 
 const PESSOA_SOLTAS: ColunaSolta[] = [
@@ -401,7 +399,6 @@ const USUARIO: Ligacao[] = [
   { modelo: "BankTransactionMatch", campo: "createdBy", fk: "createdById", tratamento: "desligar" },
   { modelo: "FinanceEntryPayment", campo: "createdBy", fk: "createdById", tratamento: "desligar" },
   { modelo: "Budget", campo: "approvedBy", fk: "approvedById", tratamento: "desligar" },
-  { modelo: "ChatwootAgentLink", campo: "linkedUser", fk: "linkedUserId", tratamento: "desligar" },
   { modelo: "ClientAnnouncement", campo: "createdBy", fk: "createdById", tratamento: "desligar" },
   { modelo: "ClientRequest", campo: "createdBy", fk: "createdById", tratamento: "desligar" },
   { modelo: "ClientRequest", campo: "resolvedBy", fk: "resolvedById", tratamento: "desligar" },

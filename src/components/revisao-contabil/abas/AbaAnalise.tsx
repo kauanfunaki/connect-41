@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/Card";
 import { Selo } from "@/components/ui/Selo";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
+import { COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { ExecutarAnalise, Tolerancia } from "@/components/revisao-contabil/AcoesDaRevisao";
 import { tomDoEstado } from "@/components/revisao-contabil/tons";
 import { positionNote } from "@/lib/revisao-contabil/motor/relatorio";
@@ -79,38 +80,46 @@ export function AbaAnalise({
             />
           </section>
 
-          <Card as="section" className="overflow-x-auto p-4">
+          {/* No casco das tabelas (05/12/2026, MEL-1067): título da seção em
+              cima, tabela padrão embaixo, e o texto longo numa linha com a dica. */}
+          <section>
             <h2 className="mb-2 text-label font-semibold text-fg">Testes e diferenças</h2>
-            <table className="w-full min-w-[900px]">
-              <thead>
-                <tr className="border-b border-border text-left text-micro uppercase tracking-wide text-fg-muted">
-                  <th className="py-2 pr-3 font-medium">Teste</th>
-                  <th className="py-2 pr-3 font-medium">Estado</th>
-                  <th className="py-2 pr-3 font-medium text-right">Diferença</th>
-                  <th className="py-2 pr-3 font-medium">Fórmula</th>
-                  <th className="py-2 font-medium">Fonte e motivo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {r.tests.map((t, i) => (
-                  <tr key={`${t.id}-${i}`} className="border-b border-border last:border-0 align-top">
-                    <td className="py-2.5 pr-3 max-w-[280px]">
-                      <span className="font-medium text-fg">{t.id}</span> <span className="break-words">{t.title}</span>
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <Selo tom={tomDoEstado(t.status)}>{t.status}</Selo>
-                    </td>
-                    <td className="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">{diferenca(t)}</td>
-                    <td className="py-2.5 pr-3 max-w-[260px] break-words text-helper">{t.formula || "Não aplicável"}</td>
-                    <td className="py-2.5 max-w-[320px] break-words text-helper">
-                      {t.source}
-                      {t.reason && <span className="block text-fg-muted">{t.reason}</span>}
-                    </td>
+            <TabelaPadrao>
+              <table className="w-full min-w-[900px]">
+                <thead>
+                  <tr>
+                    <th className="px-3">Teste</th>
+                    <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Estado</th>
+                    <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Diferença</th>
+                    <th className="px-3">Fórmula</th>
+                    <th className="px-3">Fonte e motivo</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
+                </thead>
+                <tbody>
+                  {r.tests.map((t, i) => (
+                    <tr key={`${t.id}-${i}`} className="border-b border-border">
+                      <td className="px-3">
+                        <TextoDaCelula title={`${t.id} ${t.title}`}>
+                          <span className="font-medium text-fg">{t.id}</span> {t.title}
+                        </TextoDaCelula>
+                      </td>
+                      <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>
+                        <Selo tom={tomDoEstado(t.status)}>{t.status}</Selo>
+                      </td>
+                      <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>{diferenca(t)}</td>
+                      <td className="px-3 text-helper">
+                        <TextoDaCelula>{t.formula || "Não aplicável"}</TextoDaCelula>
+                      </td>
+                      <td className="px-3 text-helper">
+                        <TextoDaCelula>{t.source}</TextoDaCelula>
+                        {t.reason && <TextoDaCelula className="text-fg-muted">{t.reason}</TextoDaCelula>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TabelaPadrao>
+          </section>
         </>
       )}
 

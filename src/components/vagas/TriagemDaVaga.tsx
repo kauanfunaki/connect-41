@@ -378,7 +378,9 @@ function ListaDeRequisitos({
                 onAdicionar();
               }
             }}
-            placeholder={`${desenho.adicionar} — tecle Enter`}
+            // Sem o "— tecle Enter" (pente fino de 05/12/2026, BUG-1078): no
+            // celular cortava no meio; o Enter continua adicionando, e o "+" está ao lado.
+            placeholder={desenho.adicionar}
             aria-label={desenho.adicionar}
             className="min-w-0 flex-1"
           />

@@ -14,6 +14,10 @@ import { EstacaoSped } from "./EstacaoSped";
 import type { GeracaoDaEstacao } from "./AcompanhamentoDaGeracao";
 import { PeriodoLocalSped } from "./PeriodoLocalSped";
 import { AbrangenciaLocalSped } from "./AbrangenciaLocalSped";
+import { AbasDeContribuicoes } from "./AbasDeContribuicoes";
+import { abasVisiveisDeContribuicoes } from "@/lib/fiscal/sped/contribuicoesServidor";
+import { geracoesDoAno } from "@/lib/fiscal/sped/local/geracoesDoAno";
+import type { MesDoAno } from "@/lib/fiscal/sped/contribuicoes";
 
 export async function AreaLocalSped({ aba, params }: { aba: EtapaDoSped; params: Record<string, string | string[] | undefined> }) {
   let tela;
@@ -22,6 +26,9 @@ export async function AreaLocalSped({ aba, params }: { aba: EtapaDoSped; params:
   // A geração vai para a fila do Connect e o agente do motor vem buscar (06/11/2026): sem
   // chamar o motor aqui. O agente é uma automação do Ops Center, que precisa estar ligado.
   let geracao: GeracaoDaEstacao = { opsLigado: false, motivo: null, geracoes: [], agente: null, faltas: [] };
+  // O Fechamento e o Gerar com PIS e COFINS são abas da área Contribuições (04/12/2026, MIG-1056, fase 3).
+  const contribuicoes = aba === "fechamento" || aba === "gerar" && (params.obrigacao === "contribuicoes" || params.obrigacao !== "icms_ipi" && !tela.modulos.includes("fiscal_icms_ipi"));
+  let doAno: MesDoAno[] | undefined;
   if (aba === "gerar" && tela.contexto && tela.empresa) {
     // No Gerar, o ICMS/IPI é do estabelecimento e o Contribuições é da raiz (consolidado).
     const icms = !tela.contexto.consolidado;
@@ -32,15 +39,18 @@ export async function AreaLocalSped({ aba, params }: { aba: EtapaDoSped; params:
       icms && base ? faltasDoCadastroParaGerar(tela, base, tela.empresa.id, tela.empresa.cnpj) : [],
     ]);
     geracao = { opsLigado, motivo: opsLigado ? null : SEM_OPS, ...dados, faltas };
+    // A aba SPED Contribuições lista as 12 competências do ano, com e sem arquivo.
+    if (contribuicoes) doAno = await geracoesDoAno(tela.ctx.tenantId, tela.empresa.cnpj.slice(0, 8), tela.competencia.slice(0, 4));
   }
   const direitos = { importar: await podeNoModulo(tela.ctx, "fiscal_acervo", "agir"), configurar: await podeNoModulo(tela.ctx, "fiscal_configuracoes", "gerir"), entregas: await podeNoModulo(tela.ctx, "fiscal_entregas", "agir"), icms: await podeNoModulo(tela.ctx, "fiscal_icms_ipi", "ver"), contribuicoes: await podeNoModulo(tela.ctx, "fiscal_contribuicoes", "ver") };
   const conteudo = <PageContainer>
-    <PageHeader title="SPED" />
+    <PageHeader title={contribuicoes ? "Contribuições" : "SPED"} />
     <FiltroDaEmpresa foco={tela.foco}>
       <PeriodoLocalSped competencia={tela.competencia} mensal={aba === "gerar"} />
       {tela.empresa && tela.comAbrangencia && <AbrangenciaLocalSped raiz={tela.empresa.cnpj.slice(0, 8)} consolidado={Boolean(tela.contexto?.consolidado)} />}
     </FiltroDaEmpresa>
-    {!tela.empresa || !base || !tela.contexto ? <EscolhaAEmpresa escolha={tela.escolha} /> : <EstacaoSped key={`${tela.empresa.id}:${tela.competencia}:${aba}:${tela.contexto.consolidado}:${base.revisao}`} aba={aba} empresa={{ id: tela.empresa.id, nome: tela.empresa.nome, cnpj: tela.empresa.cnpj }} contexto={{ ...tela.contexto, revisao: base.revisao }} base={base} pode={tela.pode} direitos={direitos} grupo={tela.grupo.map(e => ({ id: e.id, nome: e.nome, cnpj: e.cnpj }))} vistaInicial={typeof params.vista === "string" ? params.vista : undefined} geracao={geracao} />}
+    {contribuicoes && <AbasDeContribuicoes ativa={aba === "gerar" ? "sped" : "fechamento"} recorte={{ empresa: tela.empresa?.id, raiz: tela.empresa?.cnpj.slice(0, 8), competencia: tela.competencia }} visiveis={await abasVisiveisDeContribuicoes(tela.ctx)} />}
+    {!tela.empresa || !base || !tela.contexto ? <EscolhaAEmpresa escolha={tela.escolha} /> : <EstacaoSped key={`${tela.empresa.id}:${tela.competencia}:${aba}:${tela.contexto.consolidado}:${base.revisao}`} aba={aba} empresa={{ id: tela.empresa.id, nome: tela.empresa.nome, cnpj: tela.empresa.cnpj }} contexto={{ ...tela.contexto, revisao: base.revisao }} base={base} pode={tela.pode} direitos={direitos} grupo={tela.grupo.map(e => ({ id: e.id, nome: e.nome, cnpj: e.cnpj }))} vistaInicial={typeof params.vista === "string" ? params.vista : undefined} geracao={geracao} contribuicoes={contribuicoes} doAno={doAno} />}
   </PageContainer>;
   return tela.empresa ? <EmpresaDaTela empresa={{ nome: tela.empresa.nome, cnpj: tela.empresa.cnpj }}>{conteudo}</EmpresaDaTela> : conteudo;
 }

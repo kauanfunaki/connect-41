@@ -121,6 +121,28 @@ function omiePadrao() {
         ],
       },
     }),
+    // MEL-999: as listas do grupo Pagamento, na forma da documentação (04/12/2026).
+    ListarFormasPagVendas: () => ({
+      corpo: {
+        pagina: 1,
+        total_de_paginas: 1,
+        cadastros: [
+          { cCodigo: "000", cDescricao: "A Vista", nQtdeParc: 1 },
+          { cCodigo: "S02", cDescricao: "Para 30/60 dias", nQtdeParc: 2 },
+          { cCodigo: "999", cDescricao: "Parcelas customizadas", nQtdeParc: 0 },
+        ],
+      },
+    }),
+    ListarContasCorrentes: () => ({
+      corpo: {
+        pagina: 1,
+        total_de_paginas: 1,
+        ListarContasCorrentes: [
+          { nCodCC: 427619317, descricao: "Banco principal", tipo_conta_corrente: "CC", inativo: "N" },
+          { nCodCC: 427619318, descricao: "Conta antiga", tipo_conta_corrente: "CC", inativo: "S" },
+        ],
+      },
+    }),
     IncluirOS: (p) => ({ corpo: { cCodIntOS: (p.Cabecalho as { cCodIntOS: string }).cCodIntOS, nCodOS: 3156789012, cNumOS: "000123", cCodStatus: "0", cDescStatus: "OS cadastrada." } }),
     FaturarOS: () => ({ corpo: { nCodOS: 3156789012, cCodStatus: "0", cDescStatus: "OS faturada." } }),
     StatusOS: () => ({
@@ -148,7 +170,9 @@ const fetchFalso = vi.fn(async (_url: string, init: RequestInit) => {
   return new Response(JSON.stringify(r.corpo ?? {}), { status: r.status ?? 200 });
 });
 
-const { emitirNfse, acompanharEmissoes, cancelarEmissao, esquecerListas, listasParaEmitir, outrasEmpresasDaMesmaConta } = await import("./emissaoServidor");
+const { emitirNfse, acompanharEmissoes, cancelarEmissao, esquecerListas, listasParaEmitir, opcoesDoTomador, outrasEmpresasDaMesmaConta } = await import(
+  "./emissaoServidor"
+);
 const { esquecerFilasEPausas } = await import("./fila");
 
 const PEDIDO = {
@@ -223,11 +247,126 @@ describe("as listas do formulário", () => {
   });
 });
 
+describe("os grupos de pagamento e a última OS do tomador (MEL-999)", () => {
+  it("as listas trazem as condições de pagamento (sem a customizada) e as contas ativas", async () => {
+    const r = await listasParaEmitir("t1", "erdias");
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.listas.formasDePagamento).toEqual([
+      { codigo: "000", descricao: "A Vista", parcelas: 1 },
+      { codigo: "S02", descricao: "Para 30/60 dias", parcelas: 2 },
+    ]);
+    expect(r.listas.contasCorrentes).toEqual([{ codigo: "427619317", descricao: "Banco principal" }]);
+  });
+
+  it("lista de pagamento que falha vira nula, e o formulário abre do mesmo jeito", async () => {
+    respostas.ListarFormasPagVendas = () => ({ status: 500, corpo: { faultstring: "ERROR: sem permissão" } });
+    const r = await listasParaEmitir("t1", "erdias");
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.listas.formasDePagamento).toBeNull();
+    expect(r.listas.contasCorrentes).toHaveLength(1);
+  });
+
+  it("lê a última OS não cancelada do tomador, pelo filtro de cliente", async () => {
+    respostas.ListarOS = () => ({
+      corpo: {
+        osCadastro: [
+          { Cabecalho: { nCodOS: 3100000009, cNumOS: "000130", nCodCli: 2485994 }, InfoCadastro: { cCancelada: "S" }, ServicosPrestados: [{ cRetemISS: "N" }] },
+          { Cabecalho: { nCodOS: 3100000008, cNumOS: "000129", nCodCli: 9999999 }, InfoCadastro: { cCancelada: "N" }, ServicosPrestados: [{ cRetemISS: "S" }] },
+          {
+            Cabecalho: { nCodOS: 3100000007, cNumOS: "000128", nCodCli: 2485994, cCodParc: "S02" },
+            InfoCadastro: { cCancelada: "N" },
+            InformacoesAdicionais: { nCodCC: 427619317, cCidPrestServ: "FLORIANOPOLIS (SC)" },
+            Email: { cEnviarPara: "fin@exemplo.com.br", cEnvLink: "S", cEnvBoleto: "S", cEnvPix: "N" },
+            ServicosPrestados: [{ cRetemISS: "S", impostos: { nAliqISS: 5, cRetemIRRF: "S", nAliqIRRF: 1.5 } }],
+          },
+        ],
+      },
+    });
+    const r = await opcoesDoTomador("t1", "erdias", "2485994");
+    expect(chamadas.find((c) => c.call === "ListarOS")!.param).toMatchObject({ filtrar_por_cliente: 2485994, ordem_decrescente: "S" });
+    if (!r.ok || !r.ultimaOS) throw new Error("sem OS");
+    expect(r.ultimaOS.numeroOS).toBe("000128");
+    expect(r.ultimaOS.campos).toMatchObject({
+      retencoesInformadas: true,
+      condicaoPagamento: "S02",
+      contaCorrente: "427619317",
+      cidadePrestacao: "FLORIANOPOLIS (SC)",
+      emailInformado: true,
+      emailPara: "fin@exemplo.com.br",
+      emailCobranca: "boleto",
+    });
+    expect(r.ultimaOS.campos.retencoes.ISS).toEqual({ retem: true, aliquota: "5,00" });
+    expect(r.ultimaOS.campos.retencoes.IRRF).toEqual({ retem: true, aliquota: "1,50" });
+  });
+
+  it("listagem sem o item da OS pergunta pela OS inteira", async () => {
+    respostas.ListarOS = () => ({ corpo: { osCadastro: [{ Cabecalho: { nCodOS: 3100000007, cNumOS: "000128", nCodCli: 2485994 }, InfoCadastro: { cCancelada: "N" } }] } });
+    respostas.ConsultarOS = () => ({
+      corpo: { Cabecalho: { nCodOS: 3100000007, cNumOS: "000128", nCodCli: 2485994 }, ServicosPrestados: [{ cRetemISS: "S", impostos: { nAliqISS: 2 } }] },
+    });
+    const r = await opcoesDoTomador("t1", "erdias", "2485994");
+    expect(chamadas.find((c) => c.call === "ConsultarOS")!.param).toEqual({ nCodOS: 3100000007 });
+    if (!r.ok || !r.ultimaOS) throw new Error("sem OS");
+    expect(r.ultimaOS.campos.retencoes.ISS).toEqual({ retem: true, aliquota: "2,00" });
+  });
+
+  it("tomador sem OS no Omie: nada a sugerir, sem erro", async () => {
+    respostas.ListarOS = () => ({ status: 500, corpo: { faultstring: "ERROR: Não existem registros para a página [1]!" } });
+    expect(await opcoesDoTomador("t1", "erdias", "2485994")).toEqual({ ok: true, ultimaOS: null });
+  });
+});
+
 describe("emitir", () => {
+  it("com as opções do MEL-999: condição e parcelas da lista, conta, dados da nota, e-mail e retenções no item", async () => {
+    const { validarPedido } = await import("./emissao");
+    const { opcoesVazias } = await import("./opcoesDaNfse");
+    const opcoes = opcoesVazias();
+    opcoes.retencoesInformadas = true;
+    opcoes.retencoes.ISS = { retem: true, aliquota: "5" };
+    opcoes.retencoes.IRRF = { retem: true, aliquota: "1,5" };
+    opcoes.condicaoPagamento = "S02";
+    opcoes.contaCorrente = "427619317";
+    opcoes.numeroPedido = "4512";
+    opcoes.cidadeIncidencia = "FLORIANOPOLIS (SC)";
+    opcoes.emailInformado = true;
+    opcoes.emailPara = "fin@exemplo.com.br";
+    opcoes.emailCobranca = "pix";
+    const v = validarPedido(
+      { ...PEDIDO, valorCentavos: 1000, descricao: "", codigoServicoMunicipal: "", codigoLC116: "", opcoes },
+      "2026-10"
+    );
+    if (!v.ok) throw new Error(v.erro);
+    await emitirNfse({ tenantId: "t1", companyId: "erdias", userId: "u1", pedido: v.pedido, agora: AGORA });
+    const incluir = chamadas.find((c) => c.call === "IncluirOS")!;
+    expect(incluir.param).toEqual({
+      Cabecalho: { cCodIntOS: banco.emissoes[0].id, nCodCli: 2485994, dDtPrevisao: "13/10/2026", cEtapa: "10", cCodParc: "S02", nQtdeParc: 2 },
+      InformacoesAdicionais: { cCodCateg: "1.01.02", nCodCC: 427619317, cNumPedido: "4512", DetalhesNfse: { cCidIncidencia: "FLORIANOPOLIS (SC)" } },
+      Email: { cEnviarPara: "fin@exemplo.com.br", cEnvLink: "N", cEnvBoleto: "N", cEnvPix: "S" },
+      ServicosPrestados: [
+        {
+          nCodServico: 2342423,
+          nQtde: 1,
+          nValUnit: 10,
+          cRetemISS: "S",
+          impostos: { nAliqISS: 5, cRetemIRRF: "S", nAliqIRRF: 1.5, cRetemPIS: "N", cRetemCOFINS: "N", cRetemCSLL: "N", cRetemINSS: "N" },
+        },
+      ],
+    });
+  });
+
   it("cria a OS com o id da emissão, fatura em seguida e fica processando", async () => {
     const r = await emitirNfse({ tenantId: "t1", companyId: "erdias", userId: "u1", pedido: PEDIDO, agora: AGORA });
     expect(r).toMatchObject({ ok: true, estado: "PROCESSANDO", mensagem: "OS faturada." });
-    expect(chamadas.map((c) => c.call)).toEqual(["ListarEmpresas", "ListarClientes", "ListarCadastroServico", "ListarOS", "IncluirOS", "FaturarOS"]);
+    expect(chamadas.map((c) => c.call)).toEqual([
+      "ListarEmpresas",
+      "ListarClientes",
+      "ListarCadastroServico",
+      "ListarOS",
+      "ListarFormasPagVendas",
+      "ListarContasCorrentes",
+      "IncluirOS",
+      "FaturarOS",
+    ]);
     const incluir = chamadas.find((c) => c.call === "IncluirOS")!;
     expect(incluir.param).toEqual({
       Cabecalho: { cCodIntOS: banco.emissoes[0].id, nCodCli: 2485994, dDtPrevisao: "13/10/2026", cEtapa: "10", nQtdeParc: 1 },

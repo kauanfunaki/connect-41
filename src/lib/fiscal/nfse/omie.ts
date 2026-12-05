@@ -11,6 +11,7 @@ import {
   emitirNfse,
   listarEmissoes,
   listasParaEmitir,
+  opcoesDoTomador,
 } from "@/lib/integracoes/omie/emissaoServidor";
 import type { EmissorDeNfse } from "./emissor";
 
@@ -34,6 +35,7 @@ export const emissorOmie: EmissorDeNfse = {
 
   listas: (tenantId, companyId, atualizar) => listasParaEmitir(tenantId, companyId, atualizar),
   buscarTomadores: (tenantId, companyId, termo) => buscarTomadores(tenantId, companyId, termo),
+  opcoesDoTomador: (tenantId, companyId, tomadorCodigo) => opcoesDoTomador(tenantId, companyId, tomadorCodigo),
   emitir: (p) => emitirNfse(p),
   cancelar: (p) => cancelarEmissao(p),
   listarEmissoes: (tenantId, companyId) => listarEmissoes(tenantId, companyId),

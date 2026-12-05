@@ -4,8 +4,8 @@ import { getPrisma } from "@/lib/prisma";
 import { exigirAbertura, exigirEscrita, type Contexto } from "./contexto";
 import { rascunho } from "./consultas";
 import { prepararCatalogo } from "./catalogo-servidor";
-import { categoriasClassificaveis, caminhoDaCategoria } from "./catalogo";
-import { PROMPT_CLASSIFICACAO, exemplosNaEntrada, limparTags } from "./classificacao";
+import { categoriasClassificaveis } from "./catalogo";
+import { PROMPT_CLASSIFICACAO, categoriasNaEntrada, exemplosNaEntrada, limparTags } from "./classificacao";
 import { exemplosParaATriagem } from "./historico-servidor";
 import type { ExemploDaTriagem } from "./historico";
 import { motivoDaFalha } from "./falhaDaIa";
@@ -96,28 +96,38 @@ export async function revisarRascunho(c: Contexto, draftId: string): Promise<Rev
   try {
     await prepararCatalogo(tenantId);
     const linhas = await getPrisma().helpdeskCategory.findMany({ where: { tenantId }, select: { id: true, name: true, parentId: true, active: true } });
-    const opcoes = categoriasClassificaveis(linhas);
-    if (!opcoes.length) throw new Error("Sem categorias ativas para classificar.");
     const [setores, exemplos]: [SetorDaLista[], ExemploDaTriagem[]] = await Promise.all([
       c.config.sectorCodes.length > 1 ? getPrisma().sector.findMany({ where: { tenantId, code: { in: c.config.sectorCodes }, active: true }, select: { code: true, label: true } }) : Promise.resolve([]),
       // Os casos parecidos do histórico vão como exemplo (17/11/2026, melhoria-766).
       exemplosParaATriagem(tenantId, dados.description),
     ]);
-    const entrada = JSON.stringify({
-      chamado: { description: dados.description, requesterSectorCode: dados.requesterSectorCode, priority: dados.priority, requestData: dados.requestData },
-      categorias: opcoes.map(cat => ({ categoryId: cat.id, caminho: caminhoDaCategoria(linhas, cat.id) })),
-      ...exemplosNaEntrada(exemplos, opcoes, linhas),
-      ...(setores.length > 1 ? { setores: setores.map(st => ({ code: st.code, nome: st.label })) } : {}),
-    });
-    if (entrada.length > 100000) throw new Error("Pedido maior que o limite da revisão.");
-    const { valor } = await gerarEstruturado({
-      tenantId, agentCode: "triagem_chamados", sistema: setores.length > 1 ? `${PROMPT_DA_REVISAO}\n${PROMPT_DO_SETOR_NA_REVISAO}` : PROMPT_DA_REVISAO, texto: entrada, nome: "revisao_chamado", schema: SCHEMA(opcoes.map(cat => cat.id), setores.map(st => st.code)),
-      maxTokens: 1500, estrito: true, timeoutMs: 30000, esforco: "low", store: false,
-      contexto: { trigger: "USUARIO", userId: c.ctx.userId, entityType: "HelpdeskDraft", entityId: draftId },
-    });
-    return lerRevisao(valor, opcoes.map(cat => cat.id), setores.map(st => st.code));
+    return await pedirRevisao({ tenantId, userId: c.ctx.userId, draftId }, dados, linhas, setores, exemplos);
   } catch (err) {
     console.warn(`[chamados] a revisão do rascunho ${draftId} não saiu (escritório ${tenantId}): ${motivoDaFalha(err)}`);
     return null;
   }
+}
+
+/**
+ * A pergunta da revisão à IA, sem ler nem gravar rascunho (04/12/2026): a
+ * tela passa por aqui, e a bateria da Ceci (scripts/bateria-ceci.ts) também,
+ * para medir a mesma chamada. Lança se a IA falhar.
+ */
+export async function pedirRevisao(c: { tenantId: string; userId: string; draftId: string }, dados: { description: string; requesterSectorCode: string; priority: string; requestData: Record<string, string> },
+  linhas: { id: string; name: string; parentId: string | null; active: boolean }[], setores: SetorDaLista[], exemplos: ExemploDaTriagem[]): Promise<RevisaoDaIa | null> {
+  const opcoes = categoriasClassificaveis(linhas);
+  if (!opcoes.length) throw new Error("Sem categorias ativas para classificar.");
+  const entrada = JSON.stringify({
+    chamado: { description: dados.description, requesterSectorCode: dados.requesterSectorCode, priority: dados.priority, requestData: dados.requestData },
+    categorias: categoriasNaEntrada(opcoes, linhas),
+    ...exemplosNaEntrada(exemplos, opcoes, linhas),
+    ...(setores.length > 1 ? { setores: setores.map(st => ({ code: st.code, nome: st.label })) } : {}),
+  });
+  if (entrada.length > 100000) throw new Error("Pedido maior que o limite da revisão.");
+  const { valor } = await gerarEstruturado({
+    tenantId: c.tenantId, agentCode: "triagem_chamados", sistema: setores.length > 1 ? `${PROMPT_DA_REVISAO}\n${PROMPT_DO_SETOR_NA_REVISAO}` : PROMPT_DA_REVISAO, texto: entrada, nome: "revisao_chamado", schema: SCHEMA(opcoes.map(cat => cat.id), setores.map(st => st.code)),
+    maxTokens: 1500, estrito: true, timeoutMs: 30000, esforco: "low", store: false,
+    contexto: { trigger: "USUARIO", userId: c.userId, entityType: "HelpdeskDraft", entityId: c.draftId },
+  });
+  return lerRevisao(valor, opcoes.map(cat => cat.id), setores.map(st => st.code));
 }

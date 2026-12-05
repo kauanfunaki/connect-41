@@ -129,6 +129,11 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
 const ENDERECOS_EXTRAS: readonly [string, GrupoDeCor][] = [
   ["/fornecedores-e-sacados", "financeiro"],
   ["/documentos-fiscais", "fiscal"],
+  // As etapas do SPED do Fiscal (MIG-1056): Classificação, Apuração, Gerar,
+  // Executar e Enviar não são endereço de módulo no catálogo (só o motor e o
+  // Fechamento são), e saíam na cor principal — título em preto, traço azul e
+  // sem a linha da área no topo (BUG-1079, 05/12/2026).
+  ["/sped-fiscal", "fiscal"],
   // As telas do DP que saem de Colaboradores.
   ["/ferias", "pessoas"],
   ["/colaboradores", "pessoas"],

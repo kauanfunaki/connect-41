@@ -1,5 +1,8 @@
 import { getModuleRoute, type IconeDeModulo } from "@/lib/module-catalog";
 import { CAMINHO_DO_SPED, ETAPAS_DO_SPED } from "@/lib/fiscal/sped/etapas";
+import { ABAS_DE_CONTRIBUICOES, type AbaDeContribuicoes } from "@/lib/fiscal/sped/contribuicoes";
+
+const ICONES_DE_CONTRIBUICOES: Record<AbaDeContribuicoes, IconeDeModulo> = { parametros: "SquarePen", fechamento: "CheckCheck", demonstrativo: "ChartPie", sped: "FileSpreadsheet" };
 
 // Agrupar no menu não altera a ativação independente de cada módulo.
 export const MODULOS_SPED: ReadonlySet<string> = new Set([
@@ -23,7 +26,7 @@ export function menuSped(modulos: readonly { code: string; href: string }[], { m
       { modulo: "fiscal_configuracoes", label: "De-Para CFOP", href: "/sped-fiscal/motor/configuracoes?aba=depara" },
       { modulo: "fiscal_configuracoes", label: "Regras", href: "/sped-fiscal/motor/configuracoes?aba=regras" },
     ]),
-    { modulo: "fiscal_icms_ipi", label: "DCIP e DIME", href: "/sped-fiscal/motor/icms-ipi?aba=dcip-dime" },
+    { modulo: "fiscal_icms_ipi", label: "DCIP e DIME", href: "/sped-fiscal/dcip-dime" },
   ].filter((t) => ativos.has(t.modulo));
   const auxiliar = ["fiscal_acervo", "fiscal_conferencia"].find((code) => ativos.has(code));
   // O SPED em quatro etapas (29/10/2026): Classificação, Apuração, Fechamento e
@@ -65,8 +68,10 @@ const GRUPOS: { label: string; icone: IconeDeModulo; telas: Molde[] }[] = [
   { label: "Dados", icone: "FolderOpen", telas: [
     // Enviar documentos e Importações são uma tela só, com a aba Recusados (fase 2, desenho B).
     { label: "Importações", href: "/sped-fiscal/enviar?aba=importacoes", icone: "Inbox", modulos: ["fiscal_acervo"] },
-    { label: "Cobertura", href: "/sped-fiscal/motor/documentos?aba=cobertura", icone: "ChartLine", modulos: ["fiscal_acervo"] },
+    // Cobertura e NFS-e ganharam tela própria (fase 3): a Cobertura saiu da aba de Documentos e importações.
+    { label: "Cobertura", href: "/sped-fiscal/cobertura", icone: "ChartLine", modulos: ["fiscal_acervo"] },
     { label: "Documentos", href: "/documentos-fiscais", icone: "ReceiptText", modulos: ["fiscal_documentos"], prefixo: true },
+    { label: "NFS-e", href: "/sped-fiscal/nfse", icone: "Receipt", modulos: ["fiscal_acervo"] },
     { label: "Contratos e recibos", href: "/sped-fiscal/classificacao?vista=apoio", icone: "FileSignature", modulos: ["fiscal_classificacao"] },
     { label: "Enviar documentos", href: "/sped-fiscal/enviar", icone: "Package", modulos: ["fiscal_acervo"] },
   ] },
@@ -74,14 +79,16 @@ const GRUPOS: { label: string; icone: IconeDeModulo; telas: Molde[] }[] = [
     { label: "Classificação", href: "/sped-fiscal/classificacao", icone: "ClipboardList", modulos: ["fiscal_classificacao"] },
     { label: "Apuração", href: "/sped-fiscal/apuracao", icone: "Calculator", modulos: APURACAO },
     { label: "Livros fiscais", href: "/sped-fiscal/apuracao?vista=livro", icone: "BookOpen", modulos: APURACAO },
-    { label: "DCIP e DIME", href: "/sped-fiscal/motor/icms-ipi?aba=dcip-dime", icone: "Landmark", modulos: ["fiscal_icms_ipi"] },
+    // Uma tela com as abas De-Para CFOP e Regras (fase 4, desenho B): cada item abre a aba dele
+    // (`hrefDaAbaDasRegras`; o endereço vai escrito para o menu não carregar o de-para).
+    { label: "De-Para CFOP", href: "/sped-fiscal/regras", icone: "ArrowLeftRight", modulos: ["fiscal_configuracoes"] },
+    { label: "Regras", href: "/sped-fiscal/regras?aba=regras", icone: "Ruler", modulos: ["fiscal_configuracoes"] },
+    // Tela própria desde a fase 3 (desenho C); o endereço antigo leva para cá.
+    { label: "DCIP e DIME", href: "/sped-fiscal/dcip-dime", icone: "Landmark", modulos: ["fiscal_icms_ipi"] },
   ] },
-  { label: "Contribuições", icone: "Receipt", telas: [
-    { label: "Parâmetros e ajustes", href: "/sped-fiscal/motor/contribuicoes", icone: "SquarePen", modulos: ["fiscal_contribuicoes"] },
-    { label: "Fechamento", href: "/sped-fiscal/fechamento", icone: "CheckCheck", modulos: ["fiscal_fechamento"] },
-    { label: "Demonstrativo", href: "/sped-fiscal/motor/contribuicoes?aba=demonstrativo", icone: "ChartPie", modulos: ["fiscal_contribuicoes"] },
-    { label: "SPED Contribuições", href: "/sped-fiscal/gerar?obrigacao=contribuicoes", icone: "FileSpreadsheet", modulos: ["fiscal_operacao"] },
-  ] },
+  // As abas da área Contribuições (desenho B, fase 3 do MIG-1056), na ordem do SPED Generator:
+  // cada item abre a aba dele, com o mesmo cabeçalho e a mesma faixa de abas (`ABAS_DE_CONTRIBUICOES`).
+  { label: "Contribuições", icone: "Receipt", telas: ABAS_DE_CONTRIBUICOES.map((a) => ({ label: a.rotulo, href: a.href, icone: ICONES_DE_CONTRIBUICOES[a.chave], modulos: [a.modulo] })) },
   { label: "Entrega", icone: "BadgeCheck", telas: [
     { label: "SPED gerados", href: "/sped-fiscal/motor/entregas", icone: "FileSpreadsheet", modulos: ["fiscal_entregas"] },
     { label: "O que foi entregue", href: "/sped-fiscal/motor/entregas?aba=entregas", icone: "BadgeCheck", modulos: ["fiscal_entregas"] },

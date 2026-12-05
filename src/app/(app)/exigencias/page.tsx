@@ -217,12 +217,16 @@ export default async function ExigenciasPage({
               },
             }))}
           >
+          {/* Pente fino de 05/12/2026 (BUG-1078): o espaço entre colunas dos
+              dois lados (o rótulo encostava no fio do cabeçalho) e uma largura
+              mínima para Exigência e Processo, que em 768px viravam cinco
+              linhas. O cabeçalho (caixa alta, 11px) é o do casco. */}
           <TabelaNoDesktop padrao>
-            <table className="w-full min-w-[860px]">
+            <table className="w-full min-w-215">
               <thead>
-                <tr className="text-micro uppercase tracking-wide text-fg-muted border-b border-border">
-                  <th className="py-2 pr-3 font-medium">Exigência</th>
-                  <th className="py-2 pr-3 font-medium">
+                <tr>
+                  <th className="px-3">Exigência</th>
+                  <th className="px-3">
                     <FiltroDaColuna
                       rotulo="Processo"
                       campos={[
@@ -231,11 +235,11 @@ export default async function ExigenciasPage({
                       ]}
                     />
                   </th>
-                  <th className="py-2 pr-3 font-medium"><FiltroDaColuna rotulo="Órgão" chave="orgao" /></th>
-                  <th className="py-2 pr-3 font-medium"><FiltroDaColuna rotulo="Prazo do órgão" chave="prazo" tipo="data" /></th>
-                  <th className="py-2 pr-3 font-medium"><FiltroDaColuna rotulo="Situação" chave="situacao" /></th>
-                  <th className="py-2 pr-3 font-medium"><FiltroDaColuna rotulo="Responsável" chave="responsavel" align="right" /></th>
-                  <th className="py-2 font-medium">
+                  <th className="px-3"><FiltroDaColuna rotulo="Órgão" chave="orgao" /></th>
+                  <th className="px-3"><FiltroDaColuna rotulo="Prazo do órgão" chave="prazo" tipo="data" /></th>
+                  <th className="px-3"><FiltroDaColuna rotulo="Situação" chave="situacao" /></th>
+                  <th className="px-3"><FiltroDaColuna rotulo="Responsável" chave="responsavel" align="right" /></th>
+                  <th className="px-3">
                     <span className="sr-only">Ações</span>
                   </th>
                 </tr>
@@ -243,11 +247,11 @@ export default async function ExigenciasPage({
               <tbody>
                 {linhas.map((e) => (
                   <LinhaFiltravel key={e.id} id={e.id} className="border-b border-border-soft align-top">
-                    <td className="py-2.5 pr-3 max-w-[320px]">
+                    <td className="px-3 min-w-48 max-w-80">
                       <span className={e.resolvedAt ? "text-fg-muted" : "text-fg"}>{e.descricao}</span>
                       <span className="block text-micro text-fg-muted">Aberta em {formatInstantDate(e.raisedAt)}</span>
                     </td>
-                    <td className="py-2.5 pr-3">
+                    <td className="px-3 min-w-40">
                       {linkDoProcesso(e)}
                       <Link
                         href={`/processos/empresas/${e.empresaId}`}
@@ -256,11 +260,11 @@ export default async function ExigenciasPage({
                         {e.empresaNome}
                       </Link>
                     </td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap">
+                    <td className="px-3 whitespace-nowrap">
                       {e.orgaoNome}
                       {apresentacao(e)}
                     </td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap">
+                    <td className="px-3 whitespace-nowrap">
                       {e.dueAt ? (
                         <>
                           <span className="tabular-nums">{formatInstantDate(e.dueAt)}</span>
@@ -270,16 +274,16 @@ export default async function ExigenciasPage({
                         <span className="text-fg-muted">sem prazo</span>
                       )}
                     </td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap">
+                    <td className="px-3 whitespace-nowrap">
                       {seloDaSituacao(e)}
                       {e.resolvedAt && (
                         <span className="block mt-1 text-micro text-fg-muted">{formatInstantDate(e.resolvedAt)}</span>
                       )}
                     </td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap text-fg-secondary">
+                    <td className="px-3 whitespace-nowrap text-fg-secondary">
                       {e.responsavelNome ?? <span className="text-fg-muted">Sem responsável</span>}
                     </td>
-                    <td className="py-2.5">{acao(e)}</td>
+                    <td className="px-3">{acao(e)}</td>
                   </LinhaFiltravel>
                 ))}
               </tbody>
@@ -380,16 +384,16 @@ function ProtocolosParados({
             ))}
           </CartoesNoCelular>
           <TabelaNoDesktop padrao>
-            <table className="w-full min-w-[860px]">
+            <table className="w-full min-w-215">
               <thead>
-                <tr className="text-micro uppercase tracking-wide text-fg-muted border-b border-border">
-                  <th className="py-2 pr-3 font-medium">Processo</th>
-                  <th className="py-2 pr-3 font-medium">Órgão</th>
-                  <th className="py-2 pr-3 font-medium">Protocolado em</th>
-                  <th className="py-2 pr-3 font-medium">Parado há</th>
-                  <th className="py-2 pr-3 font-medium">Última cobrança</th>
-                  <th className="py-2 pr-3 font-medium">Responsável</th>
-                  <th className="py-2 font-medium">
+                <tr>
+                  <th className="px-3">Processo</th>
+                  <th className="px-3">Órgão</th>
+                  <th className="px-3">Protocolado em</th>
+                  <th className="px-3">Parado há</th>
+                  <th className="px-3">Última cobrança</th>
+                  <th className="px-3">Responsável</th>
+                  <th className="px-3">
                     <span className="sr-only">Ações</span>
                   </th>
                 </tr>
@@ -397,20 +401,20 @@ function ProtocolosParados({
               <tbody>
                 {parados.map((p) => (
                   <tr key={p.id} className="border-b border-border-soft align-top">
-                    <td className="py-2.5 pr-3">
+                    <td className="px-3">
                       {linkDoProcesso(p)}
                       <span className="block text-fs-2 text-fg-muted">{p.empresa}</span>
                     </td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap">{orgao(p)}</td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap tabular-nums">{formatInstantDate(p.protocoladoEm)}</td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap">
+                    <td className="px-3 whitespace-nowrap">{orgao(p)}</td>
+                    <td className="px-3 whitespace-nowrap tabular-nums">{formatInstantDate(p.protocoladoEm)}</td>
+                    <td className="px-3 whitespace-nowrap">
                       <Selo tom={tomDoParado(p.diasParado)}>{p.diasParado} dias</Selo>
                     </td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap">{ultima(p)}</td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap text-fg-secondary">
+                    <td className="px-3 whitespace-nowrap">{ultima(p)}</td>
+                    <td className="px-3 whitespace-nowrap text-fg-secondary">
                       {p.responsavel ?? <span className="text-fg-muted">Sem responsável</span>}
                     </td>
-                    <td className="py-2.5 text-right">{podeAgir && <RegistrarCobranca protocoloId={p.id} />}</td>
+                    <td className="px-3">{podeAgir && <RegistrarCobranca protocoloId={p.id} />}</td>
                   </tr>
                 ))}
               </tbody>

@@ -122,6 +122,15 @@ describe.skipIf(!habilitado)("SPED Fiscal com MySQL descartável real", () => {
     expect((await acao("apoio", apoio, "fechamento")).status).toBe(422);
     expect((await acao("apoio", { ...apoio, motivo: "Comprovante fictício duplicado" }, "fechamento")).status).toBe(200);
   });
+  it("muda a categoria em lote só dos documentos da empresa em foco (Contratos e recibos)", async () => {
+    const apoio = { identidade: "QA-rpa-lote", competencia: "2026-09", categoria: "rpa", documento: "01234567890", nome: "Pessoa fictícia", dataPagamento: "2026-09-15", bruto: "100.00", liquido: "90.00", credito: "", natureza: "", decisao: "pendente", motivo: "", contratoInformado: false, anexoId: null };
+    expect((await acao("apoio", apoio)).status).toBe(200);
+    const linha = await getPrisma().spedFiscalSupport.findFirstOrThrow({ where: { tenantId: dados.tenantId, companyId: dados.companyId, identity: "QA-rpa-lote" } });
+    expect((await acao("categoria_apoio", { ids: [linha.id], categoria: "recibo" })).status).toBe(200);
+    expect((await getPrisma().spedFiscalSupport.findUniqueOrThrow({ where: { id: linha.id } })).data).toMatchObject({ categoria: "recibo", nome: "Pessoa fictícia" });
+    expect((await acao("categoria_apoio", { ids: [linha.id, randomUUID()], categoria: "fatura" })).status).toBe(404);
+    expect((await acao("categoria_apoio", { ids: [linha.id], categoria: "outra" })).status).toBe(422);
+  });
   it("mantém 50 registros concluídos ao cancelar e retomar uma importação", async () => {
     const identidade = randomUUID();
     const csv = csvSeguro([...COLUNAS_APOIO], Array.from({ length: 55 }, (_, i) => [`${identidade}-${i}`, "2026-09", "recibo", "01234567890", "Pessoa fictícia", "2026-09-15", "10.00", "10.00"]));

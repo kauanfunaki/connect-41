@@ -1,5 +1,7 @@
 "use server";
 
+import { foraDoEscritorio, mensagemDeForaDoEscritorio } from "@/lib/auth/doEscritorio";
+
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
@@ -238,6 +240,14 @@ export async function criarItem(
   if (!(await poderesNaLista(ctx, pipeline)).editar) {
     return { error: "Sem permissão para adicionar atividades neste setor." };
   }
+  // Etiqueta, responsável e empresa/pessoa vêm do formulário: só do escritório (TES-1028).
+  const fora = await foraDoEscritorio(tenantId, {
+    etiqueta: tagIds,
+    usuario: assigneeIds,
+    ...(entityType === "COMPANY" ? { empresa: entityId } : entityType === "PERSON" ? { pessoa: entityId } : {}),
+  });
+  if (fora) return { error: mensagemDeForaDoEscritorio(fora) };
+  if (entityId && entityType !== "COMPANY" && entityType !== "PERSON") return { error: "Tipo de vínculo inválido." };
 
   try {
     const selectedStageId = (form.get("stageId") as string | null)?.trim();
@@ -442,6 +452,8 @@ export async function moverItem(
       prisma.pipelineStage.findUnique({ where: { id: item.stageId } }),
       prisma.pipelineStage.findUnique({ where: { id: newStageId } }),
     ]);
+    // A coluna de destino é da mesma lista do cartão: o id vem do pedido (TES-1028).
+    if (!toStage || toStage.pipelineId !== item.pipelineId) return { error: "Coluna não encontrada nesta lista." };
 
     // Cartão de solicitação: a solicitação decide se ele pode ir (09/11/2026).
     const daSolicitacao =
@@ -568,9 +580,11 @@ export async function adicionarNota(
   }
 
   const item = await prisma.pipelineItem.findFirst({
-    where: { id: itemId, tenantId },
+    where: { id: itemId, tenantId, pipelineId },
     select: { entityType: true, entityId: true, title: true, processId: true },
   });
+  // Sem o cartão nesta lista não há onde comentar (TES-1028: a nota ia para o cartão de outro escritório).
+  if (!item) return { error: "Tarefa não encontrada." };
   // "Avisar a diretoria" (02/12/2026, funcionalidade-989): só no comentário de
   // cima do cartão de processo — resposta não entra no resumo dos sócios.
   const avisarDiretoria = form.get("avisarDiretoria") === "1" && !validParentId && !!item?.processId;

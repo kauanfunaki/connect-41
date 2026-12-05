@@ -36,6 +36,29 @@ export function regimeDaCategoria(categoria: string | null | undefined): RegimeD
 export const semVinculo = (categoria: string | null | undefined) => regimeDaCategoria(categoria) !== "CLT";
 
 /**
+ * Por que o contrato fica fora da folha de 13º (1ª e 2ª parcela), ou null se
+ * entra. Bug-1057, 04/12/2026: a tela «Quem entra no 13º» e o cálculo leem
+ * esta mesma regra, para a lista não prometer quem o cálculo deixa de fora.
+ *
+ * - Intermitente (111): recebe o 13º proporcional junto de cada convocação
+ *   (CLT, art. 452-A, § 6º, III), então não tem 13º anual.
+ * - Estagiário (901): estágio não é emprego (Lei 11.788/2008, art. 3º) e a lei
+ *   não prevê 13º; o que ela garante é o recesso (art. 13).
+ * - Sócio com pró-labore (723) e autônomo por RPA (701): sem vínculo de
+ *   emprego, sem 13º (Lei 4.090/1962 vale só para empregado).
+ */
+export function motivoForaDoDecimoAnual(categoria: string | null | undefined): string | null {
+  if (categoria === "111") return "intermitente: o 13º é pago a cada convocação";
+  const regime = regimeDaCategoria(categoria);
+  if (regime === "ESTAGIARIO") return "estagiário: estágio não tem 13º";
+  if (regime === "CONTRIBUINTE_INDIVIDUAL") return categoria === "701" ? "autônomo: sem vínculo de emprego" : "sócio com pró-labore: sem vínculo de emprego";
+  return null;
+}
+
+/** Entra na folha de 13º (1ª e 2ª parcela): empregado, exceto o intermitente. */
+export const entraNoDecimoAnual = (categoria: string | null | undefined) => motivoForaDoDecimoAnual(categoria) === null;
+
+/**
  * O salário do contrato é obrigatório, exceto no autônomo por RPA (701): ele
  * pode ficar com 0 e ter o serviço de cada mês lançado na rubrica 082 (o
  * S-2300 sai como salário variável). Bug-740, 17/11/2026.

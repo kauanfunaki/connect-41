@@ -95,6 +95,19 @@ describe("saldos, DCIP/DIME e tabelas", () => {
     const r2 = await carregarDcipDime(sc.tela);
     expect(r2?.dcip.dados?.resumo.quadro_46_ids).toEqual([55]);
     expect(sc.chamadas.find((u) => u.pathname.endsWith("/dcip-dime"))!.searchParams.get("empresa_id")).toBe("5");
+    expect(r?.lancamentos).toBeNull();
+  });
+
+  // Fase 3 (MIG-1056): a lista da tela DCIP e DIME junta os ajustes com as decisões (DIME, DCIP e quem lançou).
+  it("DCIP/DIME: lê os lançamentos como decisões da filial na competência; a falha deles não derruba o resumo", async () => {
+    const sc = telaDeTeste({ "/tabelas/icms": F.TABELAS_ICMS, "/dcip-dime": F.DCIP_DIME, "/decisoes/ajuste_apuracao": { itens: [{ chave: { id: 55 }, valor: { dcip_numero: "8812" }, decidido_por: "Pessoa A", atualizado_em: null }], proximo_cursor: null } }, { estabelecimento: ESTAB_SC });
+    const r = await carregarDcipDime(sc.tela);
+    expect(r?.lancamentos?.dados?.[0].decidido_por).toBe("Pessoa A");
+    const d = sc.chamadas.find((u) => u.pathname.endsWith("/decisoes/ajuste_apuracao"))!;
+    expect([d.searchParams.get("cnpj"), d.searchParams.get("competencia")]).toEqual([ESTAB_SC.cnpj, "2026-09"]);
+    const semDecisoes = await carregarDcipDime(telaDeTeste({ "/tabelas/icms": F.TABELAS_ICMS, "/dcip-dime": F.DCIP_DIME }, { estabelecimento: ESTAB_SC }).tela);
+    expect(semDecisoes?.dcip.dados).not.toBeNull();
+    expect(semDecisoes?.lancamentos?.erro).toBeTruthy();
   });
 
   it("as tabelas ficam em cache por 1 hora", async () => {

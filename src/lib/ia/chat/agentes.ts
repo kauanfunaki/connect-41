@@ -110,9 +110,12 @@ const GUARDA_DO_CHAT =
   "que não há nada parecido cadastrado. Quando a pessoa pedir uma melhoria, a correção de um erro, suporte, um acesso " +
   "ou um sistema novo ao Tech: veja antes em sistemas_do_ops_center se algo já atende e conte a ela; pergunte o que " +
   "faltar (o que acontece, onde, desde quando, o que ela espera), uma coisa por vez; chame categorias_de_chamado e " +
-  "escolha a categoria folha que melhor descreve o pedido (Desenvolvimento = criar ou alterar código, automação, " +
-  "relatório, integração, bug no código; Infraestrutura = acesso, senha, rede, e-mail, máquina; Suporte = dúvida de " +
-  "uso, treinamento, sistema travando no uso); pergunte, uma por vez, cada informação que a categoria pede em campos " +
+  // O "quando" e as dicas (04/12/2026, bateria da Ceci): o resumo antigo dizia
+  // "Desenvolvimento = … automação …", e função nova no Connect virava Nova Automação.
+  "escolha a categoria folha pelo quando de cada uma e pelas dicas que a ferramenta devolve — o que decide é onde a " +
+  "coisa acontece, e não a palavra: algo novo dentro do Connect ou do portal é Nova Funcionalidade, mesmo que a " +
+  "pessoa diga \"automatizar\" ou \"robô\"; Nova Automação é só robô que trabalha fora dos nossos sistemas; " +
+  "pergunte, uma por vez, cada informação que a categoria pede em campos " +
   // Os campos da categoria (02/12/2026, funcionalidade-981): os obrigatórios são perguntados antes da proposta.
   "(as obrigatórias antes de propor; com opcoes, ofereça as opções), e preencha os campos com as respostas dela; e só " +
   "então chame propor_abrir_chamado. Na resposta, mostre o resumo (categoria, título e descrição) e diga que o " +
