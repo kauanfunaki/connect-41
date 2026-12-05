@@ -1,5 +1,7 @@
 "use server";
 
+import { foraDoEscritorio, mensagemDeForaDoEscritorio } from "@/lib/auth/doEscritorio";
+
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
@@ -31,6 +33,8 @@ export async function registrarReajuste(
   const cargoId = (form.get("cargoId") as string)?.trim() || null;
 
   if (!newSalaryRaw) return { error: "Informe o novo salário." };
+  const fora = await foraDoEscritorio(ctx.tenantId, { cargo: cargoId });
+  if (fora) return { error: mensagemDeForaDoEscritorio(fora) };
   if (!effectiveDateRaw) return { error: "Informe a data do reajuste." };
 
   const newSalary = Number(newSalaryRaw);

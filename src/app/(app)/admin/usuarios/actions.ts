@@ -230,10 +230,13 @@ export async function alternarAtivoEmMassa(ids: string[], novoStatus: boolean): 
 
   await prisma.user.updateMany({ where, data: { active: novoStatus } });
 
-  // Desativar em massa também encerra as sessões dos alvos.
+  // Desativar em massa também encerra as sessões dos alvos — só dos usuários deste
+  // escritório que o filtro acima alcançou: os ids vêm do pedido, e o
+  // RefreshToken não tem tenantId (TES-1028, 04/12/2026).
   if (!novoStatus) {
+    const alcancados = await prisma.user.findMany({ where, select: { id: true } });
     await prisma.refreshToken.updateMany({
-      where: { userId: { in: targetIds }, revokedAt: null },
+      where: { userId: { in: alcancados.map((u) => u.id) }, revokedAt: null },
       data: { revokedAt: new Date() },
     });
   }

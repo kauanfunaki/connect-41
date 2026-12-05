@@ -1,5 +1,7 @@
 "use server";
 
+import { foraDoEscritorio, mensagemDeForaDoEscritorio } from "@/lib/auth/doEscritorio";
+
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { PayrollStatus } from "@/generated/prisma/enums";
@@ -54,6 +56,8 @@ export async function lancarEvento(
   const grossSalaryRaw = pick(form, "grossSalary");
   if (!personId) return { error: "Selecione um colaborador." };
   if (!grossSalaryRaw) return { error: "Informe o salário bruto." };
+  const fora = await foraDoEscritorio(ctx.tenantId, { pessoa: personId });
+  if (fora) return { error: mensagemDeForaDoEscritorio(fora) };
 
   const prisma = getPrisma();
   try {

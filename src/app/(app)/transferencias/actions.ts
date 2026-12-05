@@ -765,6 +765,9 @@ export async function registrarVisualizacao(id: string): Promise<void> {
   if (!ctx.tenantId || !ctx.userId) return;
 
   const prisma = getPrisma();
+  // Só a transferência que a pessoa enxerga: o id vem do pedido (TES-1028).
+  const visivel = await prisma.handoff.findFirst({ where: { id, ...scopedHandoffWhere(ctx) }, select: { id: true } });
+  if (!visivel) return;
   await prisma.handoffView.upsert({
     where: { handoffId_userId: { handoffId: id, userId: ctx.userId } },
     create: { tenantId: ctx.tenantId, handoffId: id, userId: ctx.userId },

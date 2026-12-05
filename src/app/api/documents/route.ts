@@ -1,3 +1,4 @@
+import { foraDoEscritorio, type Cadastro } from "@/lib/auth/doEscritorio";
 import { NextRequest, NextResponse } from "next/server";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
@@ -59,6 +60,12 @@ export async function POST(req: NextRequest) {
   }
   if (!Object.values(DocumentCategory).includes(category as DocumentCategory)) {
     return NextResponse.json({ error: "Categoria de documento inválida." }, { status: 400 });
+  }
+
+  // O registro dono do anexo é do escritório: entityId vem do formulário (TES-1028).
+  const CADASTRO_DA_ENTIDADE: Record<DocumentEntityType, Cadastro> = { COMPANY: "empresa", PERSON: "pessoa", VAGA: "vaga", PIPELINE_ITEM: "cartao" };
+  if (await foraDoEscritorio(ctx.tenantId, { [CADASTRO_DA_ENTIDADE[entityType as DocumentEntityType]]: entityId })) {
+    return NextResponse.json({ error: "Registro não encontrado." }, { status: 404 });
   }
 
   const ext = ALLOWED_TYPES[file.type];
