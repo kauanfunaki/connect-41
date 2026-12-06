@@ -5,6 +5,7 @@ import type { AuthContext } from "@/lib/auth/context";
 import { acessoOps, conferirResponsavel, exigirAtualizacao, ErroOps, repositoriosDoEscritorio, responsaveisOps } from "./servidor";
 import { exigirOrigem, lerJsonOps } from "./http";
 import { MODULO_OPS, atividade, diaEmSaoPaulo, periodoDoDia, repositorioSchema } from "./regras";
+import { ultimoEventoPorRobo } from "./ultimoEvento";
 
 // Sites e Apps do Ops Center (28/10/2026): o catálogo do que o Tech já entregou,
 // ao lado dos robôs. A triagem dos chamados consulta os três antes de abrir um
