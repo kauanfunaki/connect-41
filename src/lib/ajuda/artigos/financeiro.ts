@@ -397,13 +397,21 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     titulo: "Conciliação bancária",
     caminhos: ["/conciliacao"],
     resumo:
-      "Confere o extrato do banco com os lançamentos da empresa: o que já foi pago, o que falta lançar e se o saldo fecha. Conciliar é ligar cada movimento do extrato ao lançamento que ele paga ou recebe.",
+      "Confere o extrato do banco com os lançamentos da empresa: o que já foi pago, o que falta lançar e se o saldo fecha. Conciliar é ligar cada movimento do extrato ao lançamento que ele paga ou recebe. A tela tem as abas Conciliar, Extrato, Contas correntes e Regras, como a movimentação de contas correntes do Omie.",
     secoes: [
+      {
+        titulo: "Ver o extrato e os saldos da conta",
+        passos: [
+          "Clique na aba “Extrato” e escolha a conta em “Conta”.",
+          "No alto, os saldos: o calculado, o do banco e a divergência entre os dois.",
+          "Embaixo, as linhas do extrato, da mais nova para a mais velha, com a situação de cada uma: “A conciliar”, “Conciliada” (ou “Conciliada no Omie”) ou “Ignorada”. Para conciliar, volte à aba “Conciliar”.",
+        ],
+      },
       {
         titulo: "Cadastrar a conta bancária",
         passos: [
           "Em “Empresa”, no topo da tela, escolha a empresa. A tela troca sozinha e, da próxima vez, já abre na última empresa que você abriu — ou, trabalhando numa empresa por vez, nela.",
-          "Clique em “Nova conta”.",
+          "Clique na aba “Contas correntes” e em “Nova conta”.",
           "Preencha “Nome da conta”, “Tipo”, “Banco (COMPE)” (o código do banco, como 001 ou 341), “Agência” e “Conta com dígito”.",
           "O “Tipo” diz o que a conta faz. “Com extrato” (conta corrente, poupança, conta de pagamento, conta garantida, aplicação) importa OFX e concilia. “Dinheiro sem extrato” (caixinha, carteira virtual) entra no saldo e no fluxo de caixa pelas baixas feitas por ela. “Fora do caixa” (empréstimo, mútuo, crediário, administradora de cartões) não é dinheiro da empresa: fica fora do saldo bancário e do fluxo, e o dinheiro anda quando se transfere entre ela e o banco, na linha do extrato. Sem extrato, banco e número são opcionais.",
           "Se quiser conferir o saldo, informe o “Saldo inicial” e a data em “Data do saldo inicial”.",
@@ -414,7 +422,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         titulo: "Importar o extrato",
         passos: [
           "No internet banking, baixe o extrato da conta em OFX, o arquivo de extrato que o banco gera para outros sistemas (às vezes aparece como Money ou Quicken). Se o banco não tiver OFX, baixe o extrato em planilha (.xls, .xlsx ou .csv).",
-          "No Connect, clique no nome da conta bancária para selecioná-la.",
+          "No Connect, na aba “Conciliar”, escolha a conta em “Conta” (com uma conta só, ela já vem escolhida).",
           "Em “Importar extrato”, clique em “Escolher arquivo” ou arraste o arquivo.",
           "Na planilha, o Connect acha as colunas pelo nome (data, histórico, valor ou crédito e débito, saldo). Quando o valor vem sem sinal, a coluna “D/C” (ou um “Tipo” só com D e C) diz se é entrada ou saída. Como a planilha não informa a conta, confira se escolheu a conta certa.",
           "Clique em “Importar”. A tela mostra quantas transações novas entraram e o saldo informado pelo banco.",
@@ -432,7 +440,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Lançar o que se repete com uma regra",
         passos: [
-          "Na conciliação, clique em “Regras de conciliação” e em “Nova regra”. Ou, depois de criar o lançamento de uma linha, clique em “Criar regra” — a regra já vem com os dados dela.",
+          "Na conciliação, clique na aba “Regras” e em “Nova regra”. Ou, depois de criar o lançamento de uma linha, clique em “Criar regra” — a regra já vem com os dados dela.",
           "Em “Quando a linha do extrato…”, diga se é saída ou entrada, o texto que o histórico ou o favorecido contém, o valor e a conta.",
           "Em “…lançar como”, escolha o fornecedor ou o cliente, a categoria e, se quiser, o centro de custo, o projeto e a descrição.",
           "Em “O que a regra faz”, escolha “Sugerir” (a regra aparece na linha e alguém confirma) ou “Lançar sozinha” (lança e concilia ao importar o extrato) e clique em “Criar regra”.",

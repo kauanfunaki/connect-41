@@ -252,7 +252,7 @@ export const BARRAS_DO_NIVEL: Record<NivelDoCasamento, 1 | 2 | 3 | 4> = { encont
 
 export const ROTULO_DO_NIVEL: Record<NivelDoCasamento, string> = {
   encontrado: "Encontrado",
-  provavel: "Provável",
+  provavel: "Aproximado pela data",
   so_valor: "Só o valor bate",
   nenhum: "Não encontrado",
 };
