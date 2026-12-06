@@ -30,6 +30,11 @@ on:
         description: "Pente fino de responsividade: mais telas, página inteira, sem comparar (MEL-1068)"
         type: boolean
         default: false
+      rodada:
+        description: "Rodada do pente fino: 1 (escritório Alfa) ou 2 (Beta com o catálogo ligado e empresa no foco, MEL-1083)"
+        type: choice
+        options: ["1", "2"]
+        default: "1"
 
 permissions:
   contents: read
@@ -109,6 +114,9 @@ jobs:
           env -u DATABASE_URL npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > "$RUNNER_TEMP/schema.sql"
           mysql -h 127.0.0.1 -P 3307 -uci -pci connect41_verificacao < "$RUNNER_TEMP/schema.sql"
       - name: Seed (dois escritórios fictícios)
+        env:
+          # Na 2ª rodada do pente fino, o catálogo inteiro ligado no Beta.
+          E2E_PENTE_FINO: ${{ inputs.pente_fino && inputs.rodada == '2' && '1' || '' }}
         run: faketime -f "@${DATA_FIXA}" e2e/node_modules/.bin/tsx scripts/e2e/seed.ts
       - name: Subir o Connect
         run: |
@@ -123,7 +131,7 @@ jobs:
         working-directory: e2e
         run: |
           if [ "${{ inputs.pente_fino }}" = "true" ]; then
-            TELAS_PENTE_FINO=1 npx playwright test -c playwright.telas.config.ts penteFino
+            TELAS_PENTE_FINO=1 TELAS_PENTE_FINO_RODADA="${{ inputs.rodada }}" npx playwright test -c playwright.telas.config.ts penteFino
           elif [ "${{ inputs.atualizar_referencias }}" = "true" ]; then
             npx playwright test -c playwright.telas.config.ts --update-snapshots=all
           else
@@ -137,6 +145,11 @@ jobs:
       - name: Log do servidor
         if: ${{ failure() }}
         run: tail -100 "$RUNNER_TEMP/servidor.log"
+      - name: Log do servidor no artefato (pente fino)
+        # No pente fino o job não falha por tela que cai no "Não deu para abrir":
+        # o log inteiro vai para o artefato, para achar a exceção de cada tela.
+        if: ${{ !cancelled() && inputs.pente_fino }}
+        run: mkdir -p e2e/resultados && cp "$RUNNER_TEMP/servidor.log" e2e/resultados/servidor.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

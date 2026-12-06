@@ -10,7 +10,7 @@ import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao } from "@/compo
 export type BadgeTone = "danger" | "warning" | "success" | "neutral" | "brand";
 
 const TONE_CLASS: Record<BadgeTone, string> = {
-  danger: "bg-danger/10 text-danger border-danger/25",
+  danger: "bg-danger/10 text-danger-fg border-danger/25",
   warning: "bg-warning/10 text-warning-fg border-warning/25",
   success: "bg-success/10 text-success-fg border-success/25",
   brand: "bg-brand/10 text-brand border-brand/25",

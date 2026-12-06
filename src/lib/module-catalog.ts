@@ -170,16 +170,20 @@ export const ICONE_DO_GRUPO: Record<GrupoDeModulo, IconeDeModulo> = {
  *   (`MODULO_NO_LUGAR_DOS_QUADROS`). As Entregas da Tech saíram daqui em
  *   16/11/2026 (melhoria-706): são uma visão do Controle interno, e o grupo
  *   Desenvolvimento ficou sem tela no menu do setor.
- * - Societário: Operação, Regularização, Exigências e prazos, Relatórios e Hub
- *   de robôs.
+ * - Societário: Operação, Regularização, Exigências e prazos, Relatórios e
+ *   Tarefas automáticas (era Hub de robôs).
  * - BPO (05/12/2026, MIG-1084, menu A): a Prévia de fechamento solta no alto,
  *   antes dos grupos, como o "Financeiro" do SPED Generator; o resto na ordem
  *   de sempre.
+ * - Gestão (05/12/2026, MEL-1126): o Painel de Gestão no alto, solto (as abas
+ *   ficam dentro da tela), e logo depois os Indicadores de RH, também soltos.
+ *   "Relatórios" deixou de ser um grupo de duas telas.
  */
 export const ORDEM_DO_MENU_DO_SETOR: Readonly<Record<string, readonly GrupoDeModulo[]>> = {
   tech: ["Operação", "Relatórios", "Inteligência artificial", "Atendimento", "Documentos"],
   societario: ["Operação", "Regularização", "Prazos", "Relatórios", "Automação"],
   bpo: ["Fechamento"],
+  gestao: ["Relatórios", "Pessoas"],
 };
 
 /**
@@ -655,7 +659,9 @@ export const MODULE_CATALOG: ModuleDef[] = [
     description: "Dashboard consolidado — headcount, turnover, absenteísmo, custo de folha e mais",
     defaultEnabled: true,
     icon: "ChartColumn",
-    group: "Relatórios",
+    // Direto no menu lateral da Gestão (05/12/2026, MEL-1126): saiu de
+    // "Relatórios" para um grupo só dele, e grupo de uma tela vira tela solta.
+    group: "Pessoas",
   },
   {
     // Veio do painel 41-gestao (29/09). Fica no setor Gestão para poder ser
@@ -783,7 +789,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
   },
   // O menu do Societário (09/11/2026, pedido do Kauan): Operação (Processos,
   // Painel e Órgãos), Regularização (Licenças e Certidões), e avulsas
-  // Exigências e prazos, Relatórios e Hub de robôs — nessa ordem (ver
+  // Exigências e prazos, Relatórios e Tarefas automáticas (era Hub de robôs) — nessa ordem (ver
   // `ORDEM_DO_MENU_DO_SETOR`). Cada avulsa tem um grupo só dela: grupo de uma
   // tela só vira tela solta no menu (`menuDoSetor.ts`).
   {
@@ -805,12 +811,14 @@ export const MODULE_CATALOG: ModuleDef[] = [
     group: "Regularização",
   },
   // A tela do robô (30/10/2026) só se abria pelo link "Robô" de Licenças. No
-  // menu desde 03/11/2026; "Hub de robôs" desde 09/11/2026 (era "Robô").
+  // menu desde 03/11/2026; "Hub de robôs" desde 09/11/2026 (era "Robô");
+  // "Tarefas automáticas" desde 05/12/2026 (MEL-1127): o Societário não é um
+  // setor de tecnologia, e "hub" e "robô" soavam estranhos para ele.
   // Desligado por padrão: o robô é a máquina do TI de um escritório, não uma
   // tela de todo cliente do Connect.
   {
     code: "societario_robo",
-    label: "Hub de robôs",
+    label: "Tarefas automáticas",
     sectorCode: "societario",
     description: "A fila do robô do Societário na máquina do TI: o alvará de Curitiba impresso e o que parou para alguém olhar",
     defaultEnabled: false,

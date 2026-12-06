@@ -1083,10 +1083,10 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
     ],
   },
 
-  // ─── Societário: Hub de robôs ─────────────────────────────────────────────
+  // ─── Societário: Tarefas automáticas (era "Hub de robôs") ─────────────────
   {
     chave: "societario_robo",
-    titulo: "Hub de robôs",
+    titulo: "Tarefas automáticas",
     caminhos: ["/robo"],
     resumo:
       "O que a máquina do TI faz nos sites dos órgãos: a fila, o que já foi e o que parou para alguém olhar. Hoje o robô do Societário imprime o alvará de Curitiba, lê a situação da inscrição estadual no PR e acompanha os protocolos do SIMA.",
@@ -1095,7 +1095,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
         titulo: "Pedir a impressão do alvará",
         passos: [
           "Em “Licenças”, clique no botão “⋯” de uma licença de alvará e escolha “Imprimir pelo robô”.",
-          "A tarefa entra na fila do Hub de robôs como “Na fila”. A máquina do TI busca a tarefa na próxima volta.",
+          "A tarefa entra na fila de Tarefas automáticas como “Na fila”. A máquina do TI busca a tarefa na próxima volta.",
           "Quando termina, clique em “Abrir o PDF” na linha. O PDF fica em Arquivos › Societário.",
         ],
       },

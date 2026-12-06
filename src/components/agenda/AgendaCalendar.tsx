@@ -345,7 +345,9 @@ export function AgendaCalendar({
                       onClick={toggle}
                       aria-expanded={open}
                       title={`Horário da grade: ${descreverExpediente(expediente)}. Clique para mudar.`}
-                      aria-label={`Horário da grade: ${descreverExpediente(expediente)}. Mudar`}
+                      // O nome traz o texto à vista (05/12/2026, MEL-1083, axe
+                      // label-content-name-mismatch); a frase inteira fica na dica.
+                      aria-label={`Horário da grade ${expedienteCurto(expediente)}, mudar`}
                       className={`inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-fs-2 tabular-nums transition-colors ${open ? "border-brand/40 bg-brand-subtle text-fg" : "border-border text-fg-secondary hover:border-border-strong hover:text-fg"}`}
                     >
                       <Clock size={12} aria-hidden />

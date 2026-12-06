@@ -48,7 +48,7 @@ describe("revisão antes de abrir (funcionalidade-702)", () => {
     m.gerar.mockResolvedValue({ valor: { onde: "dentro", categoryId: "auto", reason: "Aviso no Connect", title: "Aviso de férias", tags: ["férias", "nova funcionalidade"], questions: [], sectorCode: null, sectorReason: "", sectorQuestion: "" } });
     const r = await pedirRevisao({ tenantId: "t", userId: "u", draftId: "r" }, { description: "O Connect avisar as férias vencendo.", requesterSectorCode: "dp", priority: "MEDIA", requestData: {} }, linhas, [], []);
     expect(r).toMatchObject({ categoryId: "func", tags: ["férias"] });
-    expect(Object.keys(m.gerar.mock.calls[0][0].schema.properties)[0]).toBe("onde");
+    expect(Object.keys(m.gerar.mock.calls[0][0].schema.properties).slice(0, 3)).toEqual(["onde", "reason", "categoryId"]);
   });
 });
 

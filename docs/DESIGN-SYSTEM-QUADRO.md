@@ -47,7 +47,15 @@ outra tela segue: o resto do app continua com o `PageHeader` de sempre
 - Cartão em duas partes: o título (até duas linhas) e **uma** linha com prazo,
   prioridade, subatividades, etiquetas, idade e fotos. Sem a linha da última
   atividade embaixo (ela continua no detalhe da tarefa).
+- O prazo do cartão vai em "19/10" (dia e mês em número), e não "19 de out."
+  (05/12/2026, MEL-1121): é mais curto e sobra lugar para as etiquetas.
+- O "Modelo" do pé da coluna é só o ícone (`IconButton` `sm`), com o nome no
+  `aria-label` e na dica (05/12/2026, MEL-1121): o "Adicionar atividade" é a
+  ação principal do pé.
 - Etiquetas no cartão: no máximo **duas, inteiras**, no espaço que sobra na
   linha (`etiquetasDoCartao`); as outras viram "+N", com os nomes na dica.
   Etiqueta nunca é cortada no meio nem quebra o cartão: se a primeira não cabe
-  inteira, só o "+N" aparece.
+  inteira, só o "+N" aparece; se nem o "+N" cabe (prazo vencido, prioridade e
+  subatividades na mesma linha), ele também sai — os nomes seguem no detalhe da
+  tarefa (05/12/2026, BUG-1122). A conta desconta a bandeira da prioridade, o
+  "⚠" do prazo vencido e o respiro entre as peças.

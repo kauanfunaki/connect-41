@@ -392,7 +392,7 @@ function CommentActions({
         <Button variant="ghost" size="xs" type="button" onClick={onEdit} className={ACAO_DO_COMENTARIO}>Editar</Button>
       )}
       {canDelete && (
-        <Button variant="ghost" size="xs" type="button" onClick={onDelete} className={`${ACAO_DO_COMENTARIO} hover:text-danger! hover:bg-danger/8!`}>Excluir</Button>
+        <Button variant="ghost" size="xs" type="button" onClick={onDelete} className={`${ACAO_DO_COMENTARIO} hover:text-danger-fg! hover:bg-danger/8!`}>Excluir</Button>
       )}
     </div>
   );

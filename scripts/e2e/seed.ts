@@ -20,6 +20,7 @@ import path from "node:path";
 import { getPrisma } from "../../src/lib/prisma";
 import { hashPassword } from "../../src/lib/auth/password";
 import { carregarDadosDeExemplo } from "../dados-de-exemplo/gerador";
+import { MODULE_CATALOG } from "../../src/lib/module-catalog";
 
 const BANCO = "connect41_verificacao";
 const RAIZ = path.resolve(__dirname, "..", "..");
@@ -119,6 +120,26 @@ async function main() {
       vaga: (await p.vaga.findFirst({ where: { tenantId: tenant.id }, orderBy: { createdAt: "asc" }, select: { id: true } })) ?? null,
     };
     console.log(`✓ ${e.nome}: ${empresas.length} empresas, ${Object.keys(usuarios).length} contas`);
+  }
+
+  // 4. Só na 2ª rodada do pente fino (05/12/2026, MEL-1083): o catálogo inteiro
+  //    ligado no escritório Beta. Na 1ª rodada, as telas de módulo desligado
+  //    por padrão (DRE, NFS-e, Honorários, Contábil Core, DP 2, Chamados…)
+  //    caíam no "Não deu para abrir". O Alfa, das 22 imagens de referência e da
+  //    bateria de isolamento, não muda.
+  if (process.env.E2E_PENTE_FINO === "1") {
+    const beta = criados.find((c) => c.slug === "e2e-beta");
+    if (beta) {
+      for (const m of MODULE_CATALOG) {
+        await p.tenantModule.upsert({
+          where: { tenantId_moduleCode: { tenantId: beta.tenantId, moduleCode: m.code } },
+          create: { tenantId: beta.tenantId, moduleCode: m.code, enabled: true },
+          update: { enabled: true },
+        });
+      }
+      saida.penteFino = { escritorio: "e2e-beta", modulosLigados: MODULE_CATALOG.length };
+      console.log(`✓ pente fino: ${MODULE_CATALOG.length} módulos ligados no Beta`);
+    }
   }
 
   const pasta = path.join(RAIZ, "e2e", ".auth");

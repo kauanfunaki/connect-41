@@ -239,9 +239,9 @@ export function Notas({ empresaId, podeAgir }: Props) {
               {importacao.importadas} importada(s), {importacao.duplicadas} duplicada(s) ignorada(s)
               {importacao.erros.length ? `, ${importacao.erros.length} erro(s)` : ""}.
             </p>
-            <button type="button" className="text-micro underline" onClick={() => setImportacao(null)}>
+            <Button variant="link" className="text-micro underline" onClick={() => setImportacao(null)}>
               Fechar
-            </button>
+            </Button>
           </div>
           {importacao.erros.length > 0 && (
             <ul className="mt-2 flex max-h-48 flex-col gap-1 overflow-y-auto text-micro">
@@ -339,9 +339,9 @@ export function Notas({ empresaId, podeAgir }: Props) {
           <div className="c41-sem-linhas">
             <Aviso>
               {lista.erro}{" "}
-              <button type="button" className="underline" onClick={carregar}>
+              <Button variant="link" className="underline" onClick={carregar}>
                 Tentar de novo
-              </button>
+              </Button>
             </Aviso>
           </div>
         ) : !dados ? (

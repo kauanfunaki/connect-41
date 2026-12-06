@@ -59,6 +59,7 @@ JWT_REFRESH_SECRET=troque_por_outro_segredo_local_longo_e_aleatorio
 JWT_ACCESS_TTL=15m
 JWT_REFRESH_TTL=7d
 SECRETS_ENCRYPTION_KEY=troque_por_uma_chave_local_longa_e_aleatoria
+OAUTH_TOKENS_ENCRYPTION_KEY=troque_por_outra_chave_local_longa_e_aleatoria
 CRON_SERVICE_TOKEN=troque_por_um_token_local_longo_e_aleatorio
 SEED_ADMIN_PASSWORD=troque_por_uma_senha_local_de_12_ou_mais_caracteres
 LOCAL_PORTAL_PASSWORD=troque_por_outra_senha_local
@@ -261,7 +262,7 @@ As conexões ficam em **Configurações → Integrações e IA** (`/admin/integr
 | Ops Center e pasta de rede | Bots externos enviam heartbeat/eventos com chave do escritório; o robô de rede é um processo separado e só atende empresas autorizadas no piloto |
 | 41-Tech-Hub | `HUB_API_URL` e token de serviço para solicitações de acesso/recuperação pelo login |
 
-Credenciais sensíveis das integrações são cifradas no servidor. Preserve `SECRETS_ENCRYPTION_KEY` junto ao backup seguro: trocar a chave pode impedir a leitura das configurações existentes. Segredos não devem ir para frontend, logs ou Git.
+Credenciais sensíveis das integrações são cifradas no servidor. Preserve `SECRETS_ENCRYPTION_KEY` junto ao backup seguro: trocar a chave pode impedir a leitura das configurações existentes. Os tokens do Google e da Microsoft das reuniões (`OAuthAccount`) usam chave própria, `OAUTH_TOKENS_ENCRYPTION_KEY`: sem ela, conectar conta falha com aviso; trocá-la obriga cada pessoa a reconectar. Segredos não devem ir para frontend, logs ou Git.
 
 **Fiscal: demonstração e motor real.** A integração SPED configurada tem precedência. Sem ela, o banco local preparado oferece a prévia fictícia; sem nenhuma das fontes, a tela informa indisponibilidade. A prévia não gera nem transmite obrigações reais. No modo real, as ações dependem dos endpoints do motor e do token de escrita; funcionalidades ainda não fornecidas pela API aparecem como indisponíveis. Consulte o [guia fiscal](docs/FISCAL-PREVIA-VISUAL.md#modo-real-motor-sped).
 

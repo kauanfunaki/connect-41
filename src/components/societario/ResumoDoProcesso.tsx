@@ -49,7 +49,7 @@ export function ResumoDoProcesso({
         <p className="c41-rotulo">{encerrado ? "Levou" : "Prazo do tipo"}</p>
         <p className="flex items-baseline gap-1.5 text-fg">
           <span
-            className={`text-2xl font-semibold tabular-nums leading-none ${prazo.situacao === "estourado" ? "text-danger" : ""}`}
+            className={`text-title font-semibold tabular-nums leading-none ${prazo.situacao === "estourado" ? "text-danger" : ""}`}
           >
             {prazo.dias}
           </span>
