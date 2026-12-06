@@ -12,15 +12,18 @@ afterAll(() => delete (globalThis as { React?: typeof React }).React);
 // O seletor da lista em abas no topo do cartão (06/12/2026, MEL-1143).
 describe("CartaoComAbas", () => {
   const h = renderToStaticMarkup(
-    React.createElement(CartaoComAbas, {
-      "aria-label": "Tipo de acontecimento",
-      ativa: "todos",
-      abas: [
-        { chave: "todos", rotulo: "Todos", href: "/feed", icone: null, contagem: 24 },
-        { chave: "recorde", rotulo: "Recordes", href: "/feed?tipo=recorde", icone: null, contagem: 4 },
-      ],
-      children: React.createElement("p", null, "a lista"),
-    }),
+    React.createElement(
+      CartaoComAbas,
+      {
+        "aria-label": "Tipo de acontecimento",
+        ativa: "todos",
+        abas: [
+          { chave: "todos", rotulo: "Todos", href: "/feed", icone: null, contagem: 24 },
+          { chave: "recorde", rotulo: "Recordes", href: "/feed?tipo=recorde", icone: null, contagem: 4 },
+        ],
+      },
+      React.createElement("p", null, "a lista"),
+    ),
   );
 
   it("as abas e o conteúdo ficam no mesmo cartão, com o nome para o leitor de tela", () => {

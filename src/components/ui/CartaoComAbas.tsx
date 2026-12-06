@@ -28,7 +28,7 @@ export function CartaoComAbas({
   /** O que as abas escolhem, para o leitor de tela ("O que ver no ranking"). */
   "aria-label": string;
   className?: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   return (
     <Card as="section" aria-label={rotulo} className={`min-w-0 px-4 pb-4 ${className}`.trim()}>
