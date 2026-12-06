@@ -99,6 +99,11 @@ const EMPRESA: Ligacao[] = [
   // Pedidos de compra do Omie no fluxo de caixa (03/12/2026, FUN-1001).
   { modelo: "PurchaseOrder", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["pedido de compra do Omie", "pedidos de compra do Omie"], historico: true },
   { modelo: "OmieOrderStage", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["etapa de faturamento do Omie", "etapas de faturamento do Omie"], historico: true },
+  // Espelho do estoque do Omie (06/12/2026, MEL-1145): cópia da última leitura, não histórico — sai com a empresa.
+  { modelo: "OmieStockPosition", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["posição de estoque lida do Omie", "posições de estoque lidas do Omie"] },
+  { modelo: "OmieStockLocation", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["local de estoque lido do Omie", "locais de estoque lidos do Omie"] },
+  { modelo: "OmieStockProduct", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["produto lido do Omie", "produtos lidos do Omie"] },
+  { modelo: "OmieStockRead", campo: "company", fk: "companyId", tratamento: "apagar" },
   { modelo: "CashFlowAssumption", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["premissa do cenário", "premissas do cenário"], historico: true },
   { modelo: "DrePublicacao", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["mês da DRE publicado no portal", "meses da DRE publicados no portal"], historico: true },
   { modelo: "DrePublicacaoEmpresa", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["marca da foto inicial da DRE", "marcas da foto inicial da DRE"], historico: true },
@@ -154,6 +159,8 @@ const EMPRESA: Ligacao[] = [
   { modelo: "HonorarioContato", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["contato do contrato", "contatos do contrato"] },
   { modelo: "HonorarioTermoGerado", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["registro de termo aditivo gerado", "registros de termo aditivo gerado"] },
   { modelo: "HonorarioAcessoriasEnvio", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["envio de honorário ao Acessórias", "envios de honorário ao Acessórias"], historico: true },
+  // O contrato do honorário (06/12/2026, MEL-1149) sai com a empresa, e as vigências com ele.
+  { modelo: "HonorarioContrato", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["contrato do honorário", "contratos do honorário"], historico: true },
   // Portal por empresa (14/10/2026): sai a ligação da empresa com o acesso, e
   // a conta continua (com as outras empresas dela, ou sem nenhuma). O
   // comunicado já enviado fica, sem esta empresa entre os destinatários.

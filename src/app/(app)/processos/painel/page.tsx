@@ -1,16 +1,31 @@
 import Link from "next/link";
-import { AlertTriangle, Bot, CalendarClock, FileWarning, PauseCircle, ShieldCheck, Timer, ListChecks } from "lucide-react";
+import { AlertTriangle, CalendarClock, FileWarning, PauseCircle, ShieldCheck, Timer, ListChecks } from "lucide-react";
 import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
+import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
+import { FaixaDeTotais, type ItemDeTotal } from "@/components/ui/FaixaDeTotais";
 import { Card } from "@/components/ui/Card";
 import { Selo } from "@/components/ui/Selo";
 import { Button } from "@/components/ui/Button";
+import { Aviso } from "@/components/ui/Aviso";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { RegistrarCobranca } from "@/components/societario/RegistrarCobranca";
 import { painelDoSocietario } from "@/lib/societario/painelDoSetorServidor";
-import type { TipoDoItem } from "@/lib/societario/painelDoSetor";
+import {
+  RESPONSAVEL_EU,
+  RESPONSAVEL_NENHUM,
+  RESPONSAVEL_TODOS,
+  ROTULO_DO_TIPO,
+  agruparPorTipo,
+  contarPorTipo,
+  filtrarItens,
+  lerFiltrosDoPainel,
+  lerRecorte,
+  opcoesDosFiltros,
+  type ItemDaFila,
+  type TipoDoItem,
+} from "@/lib/societario/painelDoSetor";
 import { formatarNumero, formatInstantDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -23,16 +38,129 @@ const ICONE: Record<TipoDoItem, React.ReactNode> = {
   certidao: <ShieldCheck size={16} aria-hidden />,
 };
 
+const ICONE_DO_NUMERO: Record<TipoDoItem, React.ReactNode> = {
+  parado: <PauseCircle />,
+  exigencia: <AlertTriangle />,
+  estourado: <Timer />,
+  licenca: <CalendarClock />,
+  certidao: <ShieldCheck />,
+};
+
+/** O tom do número quando há item: vermelho para o que já atrasou, âmbar para o que vence. */
+const TOM_DO_NUMERO: Record<TipoDoItem, string> = {
+  parado: "text-danger",
+  exigencia: "text-warning-fg",
+  estourado: "text-danger",
+  licenca: "text-warning-fg",
+  certidao: "text-danger",
+};
+
+/** Itens por grupo na lista sem recorte; "Ver todos" recorta no tipo. */
+const POR_GRUPO = 5;
+/** Itens no recorte; o número do alto conta todos. */
+const NO_RECORTE = 100;
+
 /**
- * O painel do Societário (04/11/2026, lote D dos ajustes de 03/11 — escolha A
- * da página de opções): seis números, cada um levando à lista dele, e a fila
- * "O que fazer hoje", da mais urgente para a menos, com a ação na linha. Era
- * preciso abrir cinco telas para saber o que fazer no dia.
+ * O painel do Societário.
+ *
+ * 04/11/2026 (lote D dos ajustes de 03/11, escolha A): seis números, cada um
+ * levando à lista dele, e a fila "O que fazer hoje".
+ *
+ * 06/12/2026 (MEL-1148, escolha A do ponto 18): mais dinâmico. Os filtros de
+ * responsável, tipo, órgão e empresa (o painel do `FiltrosDaTela`) valem para
+ * os números e para a lista; o número clicado vira o recorte da lista ali
+ * mesmo, em vez de levar a outra tela; sem recorte, a lista vem agrupada por
+ * tipo. O painel abre em "Eu e sem responsável". O robô saiu dos números: o
+ * painel só avisa quando a máquina fica sem sinal.
  */
-export default async function PainelDoSocietarioPage() {
+export default async function PainelDoSocietarioPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { ctx } = await abrirTelaDoModulo("societario_painel");
+  const params = await searchParams;
   const agora = new Date();
-  const [{ numeros: n, fila }, podeAgir] = await Promise.all([painelDoSocietario(ctx, agora), podeNoModulo(ctx, "societario_prazos", "agir")]);
+  const [painel, podeAgir] = await Promise.all([painelDoSocietario(ctx, agora), podeNoModulo(ctx, "societario_prazos", "agir")]);
+
+  const filtros = lerFiltrosDoPainel(params);
+  const recorte = lerRecorte(params.recorte);
+  const opcoes = opcoesDosFiltros(painel.itens);
+  const filtrados = filtrarItens(painel.itens, filtros, ctx.userId ?? null);
+  const n = contarPorTipo(filtrados);
+  const tipos = (Object.keys(ROTULO_DO_TIPO) as TipoDoItem[]).filter((t) => t !== "certidao" || painel.positivasVisiveis);
+
+  // O endereço com o recorte trocado, mantendo os filtros.
+  const hrefDoRecorte = (tipo: TipoDoItem | null) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (k !== "recorte" && typeof v === "string" && v) q.set(k, v);
+    if (tipo) q.set("recorte", tipo);
+    const s = q.toString();
+    return s ? `/processos/painel?${s}` : "/processos/painel";
+  };
+
+  const campos: CampoDeFiltro[] = [
+    {
+      chave: "responsavel",
+      rotulo: "Responsável",
+      padrao: RESPONSAVEL_EU,
+      opcoes: [
+        { value: RESPONSAVEL_EU, label: "Eu e sem responsável" },
+        { value: RESPONSAVEL_TODOS, label: "Todos" },
+        { value: RESPONSAVEL_NENHUM, label: "Sem responsável" },
+        ...opcoes.responsaveis.filter((r) => r.id !== ctx.userId).map((r) => ({ value: r.id, label: r.nome })),
+      ],
+    },
+    { chave: "tipo", rotulo: "Tipo de processo", vazioLabel: "Todos", opcoes: opcoes.tipos.map((t) => ({ value: t.id, label: t.nome })) },
+    { chave: "orgao", rotulo: "Órgão", vazioLabel: "Todos", opcoes: opcoes.orgaos.map((o) => ({ value: o.id, label: o.nome })) },
+    { chave: "empresa", rotulo: "Empresa", vazioLabel: "Todas", opcoes: opcoes.empresas.map((e) => ({ value: e.id, label: e.nome })) },
+  ];
+
+  const numeros: ItemDeTotal[] = tipos.map((t) => ({
+    rotulo: ROTULO_DO_TIPO[t],
+    valor: formatarNumero(n[t], 0),
+    tom: n[t] > 0 ? TOM_DO_NUMERO[t] : undefined,
+    icone: ICONE_DO_NUMERO[t],
+    // O número recorta a lista; clicar de novo no escolhido volta a mostrar tudo.
+    href: hrefDoRecorte(recorte === t ? null : t),
+    ativo: recorte === t,
+  }));
+
+  const linha = (i: ItemDaFila) => (
+    <li key={i.chave} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+      <span className={`shrink-0 ${i.tom === "perigo" ? "text-danger" : "text-warning-fg"}`}>{ICONE[i.tipo]}</span>
+      <span className="min-w-0 flex-1">
+        <Link href={i.href} className="block truncate font-semibold text-fg transition-colors hover:text-brand">
+          {i.titulo}
+        </Link>
+        <span className="block text-fs-2 text-fg-muted break-words">
+          {i.detalhe}
+          {i.responsavel ? ` · com ${i.responsavel.nome}` : ""}
+        </span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
+        <Selo tom={i.tom}>{i.selo}</Selo>
+        {i.protocoloId && podeAgir ? (
+          <RegistrarCobranca protocoloId={i.protocoloId} />
+        ) : (
+          <Button href={i.href} variant="secondary" size="sm">
+            Abrir
+          </Button>
+        )}
+      </span>
+    </li>
+  );
+
+  const vazio = (
+    <EmptyState
+      icon={<ListChecks />}
+      title="Nada pedindo atenção"
+      description={
+        filtros.responsavel === RESPONSAVEL_EU && !filtros.tipo && !filtros.orgao && !filtros.empresa
+          ? "Nada com você nem sem responsável. Para ver o setor inteiro, escolha “Todos” em Responsável."
+          : "Nenhum item com estes filtros."
+      }
+    />
+  );
+
+  const doRecorte = recorte ? filtrados.filter((i) => i.tipo === recorte) : [];
+  const grupos = recorte ? [] : agruparPorTipo(filtrados.filter((i) => tipos.includes(i.tipo)));
 
   return (
     <PageContainer>
@@ -42,67 +170,61 @@ export default async function PainelDoSocietarioPage() {
         subtitle={formatInstantDate(agora, { weekday: "long", day: "2-digit", month: "2-digit" })}
       />
 
-      <FaixaDeTotais
-        className="mb-6"
-        itens={[
-          { rotulo: "Protocolos parados", valor: formatarNumero(n.parados, 0), tom: n.parados > 0 ? "text-danger" : undefined, icone: <PauseCircle />, href: "/exigencias?aba=parados" },
-          { rotulo: "Exigências em 7 dias", valor: formatarNumero(n.exigencias7, 0), tom: n.exigencias7 > 0 ? "text-warning-fg" : undefined, icone: <AlertTriangle />, href: "/exigencias" },
-          { rotulo: "Processos estourados", valor: formatarNumero(n.estourados, 0), tom: n.estourados > 0 ? "text-danger" : undefined, icone: <Timer />, href: "/processos" },
-          { rotulo: "Licenças a renovar", valor: formatarNumero(n.licencas, 0), tom: n.licencas > 0 ? "text-warning-fg" : undefined, icone: <CalendarClock />, href: "/licencas" },
-          ...(n.positivas !== null
-            ? [{ rotulo: "Certidões positivas", valor: formatarNumero(n.positivas, 0), tom: n.positivas > 0 ? "text-danger" : undefined, icone: <ShieldCheck />, href: "/certidoes?recorte=positivas" }]
-            : []),
-          ...(n.robo !== null
-            ? [
-                {
-                  // Uma palavra curta no valor (04/11/2026): "respondendo" não cabia no cartão e virava "responden…".
-                  rotulo: "Robô",
-                  valor: n.robo === "ok" ? "OK" : "Parado",
-                  detalhe: n.robo === "ok" ? "respondendo" : "sem sinal da máquina",
-                  tom: n.robo === "ok" ? "text-success-fg" : "text-danger",
-                  icone: <Bot />,
-                  href: "/robo",
-                },
-              ]
-            : []),
-        ]}
-      />
+      {painel.robo === "sem_sinal" && (
+        <Aviso tom="atencao" className="mb-4">
+          A máquina das tarefas automáticas está sem sinal.{" "}
+          <Link href="/robo" className="font-semibold underline">
+            Ver as tarefas automáticas
+          </Link>
+        </Aviso>
+      )}
 
-      <Card as="section" aria-labelledby="fila-do-dia" className="p-4 flex flex-col gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="fila-do-dia" className="text-section font-semibold text-fg">
-            O que fazer hoje
-          </h2>
-          <span className="text-fs-2 text-fg-muted">da mais urgente para a menos</span>
+      <FiltrosDaTela className="mb-4" campos={campos} />
+
+      <FaixaDeTotais className="mb-6" itens={numeros} />
+
+      {recorte ? (
+        <Card as="section" aria-labelledby="lista-do-painel" className="p-4 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="lista-do-painel" className="text-section font-semibold text-fg">
+              {ROTULO_DO_TIPO[recorte]} · {formatarNumero(doRecorte.length, 0)}
+            </h2>
+            <Button href={hrefDoRecorte(null)} variant="ghost" size="sm">
+              Ver todos os tipos
+            </Button>
+          </div>
+          {doRecorte.length === 0 ? (
+            vazio
+          ) : (
+            <>
+              <ul className="flex flex-col divide-y divide-border-soft">{doRecorte.slice(0, NO_RECORTE).map(linha)}</ul>
+              {doRecorte.length > NO_RECORTE && <p className="text-fs-2 text-fg-muted">Os {NO_RECORTE} mais urgentes de {formatarNumero(doRecorte.length, 0)}.</p>}
+            </>
+          )}
+        </Card>
+      ) : grupos.length === 0 ? (
+        <Card as="section" aria-label="O que fazer hoje" className="p-4">
+          {vazio}
+        </Card>
+      ) : (
+        <div className="flex flex-col gap-4">
+          {grupos.map((g) => (
+            <Card key={g.tipo} as="section" aria-labelledby={`grupo-${g.tipo}`} className="p-4 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id={`grupo-${g.tipo}`} className="text-section font-semibold text-fg">
+                  {ROTULO_DO_TIPO[g.tipo]} · {formatarNumero(g.itens.length, 0)}
+                </h2>
+                {g.itens.length > POR_GRUPO && (
+                  <Button href={hrefDoRecorte(g.tipo)} variant="ghost" size="sm">
+                    Ver todos
+                  </Button>
+                )}
+              </div>
+              <ul className="flex flex-col divide-y divide-border-soft">{g.itens.slice(0, POR_GRUPO).map(linha)}</ul>
+            </Card>
+          ))}
         </div>
-        {fila.length === 0 ? (
-          <EmptyState icon={<ListChecks />} title="Nada pedindo atenção hoje" description="Nenhum protocolo parado, exigência na semana, processo estourado, licença a renovar ou certidão positiva." />
-        ) : (
-          <ul className="flex flex-col divide-y divide-border-soft">
-            {fila.map((i) => (
-              <li key={i.chave} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-                <span className={`shrink-0 ${i.tom === "perigo" ? "text-danger" : "text-warning-fg"}`}>{ICONE[i.tipo]}</span>
-                <span className="min-w-0 flex-1">
-                  <Link href={i.href} className="block truncate font-semibold text-fg transition-colors hover:text-brand">
-                    {i.titulo}
-                  </Link>
-                  <span className="block text-fs-2 text-fg-muted break-words">{i.detalhe}</span>
-                </span>
-                <span className="flex shrink-0 items-center gap-2">
-                  <Selo tom={i.tom}>{i.selo}</Selo>
-                  {i.protocoloId && podeAgir ? (
-                    <RegistrarCobranca protocoloId={i.protocoloId} />
-                  ) : (
-                    <Button href={i.href} variant="secondary" size="sm">
-                      Abrir
-                    </Button>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      )}
     </PageContainer>
   );
 }

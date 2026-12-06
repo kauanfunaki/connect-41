@@ -29,14 +29,22 @@ export async function contarChamadosDoMenu(c: Contexto): Promise<number> {
     : Promise.resolve(0);
   const meus = db.helpdeskTicket.findMany({
     where: { tenantId, assignees: { some: { userId } } },
-    select: {
-      events: { where: { OR: [{ actorId: null }, { actorId: { not: userId } }] }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
-      views: { where: { userId }, select: { viewedAt: true } },
-    },
+    select: { id: true, views: { where: { userId }, select: { viewedAt: true } } },
     orderBy: { updatedAt: "desc" }, take: 500,
   });
   const [a, lista] = await Promise.all([semResponsavel, meus]);
-  const alterados = lista.filter(t => { const ultima = t.events[0]?.createdAt; return !!ultima && (!t.views[0] || ultima > t.views[0].viewedAt); }).length;
+  if (!lista.length) return a;
+  // A última alteração de outra pessoa em cada chamado. Era um `events: { take: 1 }`
+  // aninhado, que no Prisma 7 lê todos os eventos dos 500 chamados e corta em
+  // memória — e isto roda a cada navegação, para cada pessoa. O groupBy anda no
+  // índice [tenantId, ticketId, createdAt].
+  const ultimas = await db.helpdeskEvent.groupBy({
+    by: ["ticketId"],
+    where: { tenantId, ticketId: { in: lista.map(t => t.id) }, OR: [{ actorId: null }, { actorId: { not: userId } }] },
+    _max: { createdAt: true },
+  });
+  const ultimaPorChamado = new Map(ultimas.map(u => [u.ticketId, u._max.createdAt]));
+  const alterados = lista.filter(t => { const ultima = ultimaPorChamado.get(t.id); return !!ultima && (!t.views[0] || ultima > t.views[0].viewedAt); }).length;
   return a + alterados;
 }
 /** Grava que a pessoa abriu o chamado agora: apaga o número dele no menu. */

@@ -12,6 +12,7 @@ import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { AVISO_DAS_FERIAS_DIAS } from "@/lib/home/paineis";
 import { FERIAS_EM_ABERTO } from "@/lib/ferias/regras";
 import { formatarReais } from "@/lib/format";
+import { nomeExibicao } from "@/lib/companyName";
 import {
   absenteismo,
   diasUteisDosUltimos,
@@ -29,6 +30,7 @@ import {
   type MesDasFerias,
   type MesDoQuadro,
 } from "@/lib/indicadoresRHMensal";
+import { filtrosDoRecorte, type RecorteDeEmpresas } from "@/lib/indicadoresRHRecorte";
 
 /** Quantos meses a tela guarda: o turnover é de 12, e os gráficos mostram 6 ou 12. */
 export const MESES_DO_HISTORICO = 12;
@@ -72,14 +74,18 @@ export async function carregarIndicadoresRH(
   {
     veSalario,
     agora = new Date(),
+    recorte = null,
   }: {
     /** Pode ser a promessa da permissão: só as duas somas de custo esperam por ela. */
     veSalario: boolean | Promise<boolean>;
     agora?: Date;
+    /** As empresas que entram na conta (06/12/2026, MEL-1142); `null` = todas. */
+    recorte?: RecorteDeEmpresas;
   }
 ): Promise<IndicadoresRH> {
   const prisma = getPrisma();
   const tenantId = ctx.tenantId;
+  const f = filtrosDoRecorte(recorte);
   const meses = mesesDaJanela(agora, MESES_DO_HISTORICO);
   const desde = inicioDoMes(meses[0]);
   const mesesDoFunil = meses.slice(-MESES_DO_FUNIL);
@@ -92,30 +98,32 @@ export async function carregarIndicadoresRH(
       where: {
         tenantId,
         type: "COLABORADOR",
+        ...f.pessoa,
         OR: [{ active: true, employmentStatus: { not: "DESLIGADO" } }, { dismissalDate: { gte: desde } }, { admissionDate: { gte: desde } }],
       },
       select: { admissionDate: true, dismissalDate: true, active: true, employmentStatus: true },
     }),
     // REPROVADO = solicitação de ausência negada — não é dia perdido.
     prisma.absence.aggregate({
-      where: { tenantId, startDate: { gte: recentes }, status: { not: "REPROVADO" } },
+      where: { tenantId, startDate: { gte: recentes }, status: { not: "REPROVADO" }, ...f.daPessoa },
       _sum: { lostDays: true },
     }),
     // Somadas no banco por dia: uma linha por data, e não uma por lançamento.
     prisma.overtimeEntry.groupBy({
       by: ["date"],
-      where: { tenantId, date: { gte: desde } },
+      where: { tenantId, date: { gte: desde }, ...f.daPessoa },
       _sum: { overtimeHours: true },
     }),
-    prisma.vaga.count({ where: { tenantId, status: "ABERTA" } }),
+    prisma.vaga.count({ where: { tenantId, status: "ABERTA", ...f.vaga } }),
     prisma.candidatura.findMany({
-      where: { tenantId, status: "CONTRATADO", hiredAt: { not: null } },
+      where: { tenantId, status: "CONTRATADO", hiredAt: { not: null }, ...f.candidatura },
       select: { createdAt: true, hiredAt: true },
     }),
     // As em aberto hoje e as que fecharam dentro da janela (para os meses de antes).
     prisma.vacation.findMany({
       where: {
         tenantId,
+        ...f.daPessoa,
         OR: [
           { status: { in: [...FERIAS_EM_ABERTO] } },
           { status: "CONCLUIDA", returnDate: { gte: desde } },
@@ -125,19 +133,19 @@ export async function carregarIndicadoresRH(
       select: { concessivePeriodEnd: true, status: true, returnDate: true, updatedAt: true },
     }),
     prisma.candidatura.findMany({
-      where: { tenantId, createdAt: { gte: inicioDoMes(mesesDoFunil[0]) } },
+      where: { tenantId, createdAt: { gte: inicioDoMes(mesesDoFunil[0]) }, ...f.candidatura },
       select: { stage: true, status: true },
     }),
     Promise.resolve(veSalario).then((pode) =>
       pode
         ? prisma.payrollEntry.aggregate({
-            where: { tenantId, competency: { month: Number(meses[meses.length - 1].slice(5, 7)), year: Number(meses[meses.length - 1].slice(0, 4)) } },
+            where: { tenantId, competency: { month: Number(meses[meses.length - 1].slice(5, 7)), year: Number(meses[meses.length - 1].slice(0, 4)), ...(recorte ? { companyId: { in: recorte.in } } : {}) } },
             _sum: { grossSalary: true },
           })
         : null
     ),
     Promise.resolve(veSalario).then((pode) =>
-      pode ? prisma.benefitAssignment.aggregate({ where: { tenantId, status: "ATIVO" }, _sum: { companyValue: true } }) : null
+      pode ? prisma.benefitAssignment.aggregate({ where: { tenantId, status: "ATIVO", ...f.daPessoa }, _sum: { companyValue: true } }) : null
     ),
   ]);
 
@@ -172,6 +180,23 @@ export async function carregarIndicadoresRH(
   };
 }
 
+/**
+ * As empresas do filtro dos indicadores (06/12/2026, MEL-1142): as que têm
+ * colaborador ou vaga — não as ~400 do escritório, que deixariam o seletor
+ * cheio de empresa sem número nenhum. Por nome de exibição.
+ */
+export async function empresasDosIndicadores(tenantId: string): Promise<{ id: string; nome: string }[]> {
+  const prisma = getPrisma();
+  const [comPessoas, comVagas] = await Promise.all([
+    prisma.person.groupBy({ by: ["currentCompanyId"], where: { tenantId, type: "COLABORADOR", currentCompanyId: { not: null } } }),
+    prisma.vaga.groupBy({ by: ["companyId"], where: { tenantId } }),
+  ]);
+  const ids = [...new Set([...comPessoas.map((p) => p.currentCompanyId), ...comVagas.map((v) => v.companyId)])].filter((id): id is string => !!id);
+  if (ids.length === 0) return [];
+  const empresas = await prisma.company.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, name: true, displayName: true } });
+  return empresas.map((e) => ({ id: e.id, nome: nomeExibicao(e) })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
 // ─── Exportação ────────────────────────────────────────────────────────────
 
 export type IndicadorCard = { label: string; value: string; hint?: string };
@@ -193,23 +218,24 @@ function pct(n: number | null): string {
  * dela (05/11) mas continuam na exportação — quem baixa a planilha não perde
  * nenhuma linha de antes.
  */
-export async function getIndicadoresRH(ctx: AuthContext): Promise<IndicadorCard[]> {
+export async function getIndicadoresRH(ctx: AuthContext, recorte: RecorteDeEmpresas = null): Promise<IndicadorCard[]> {
   const prisma = getPrisma();
   const tenantId = ctx.tenantId;
+  const f = filtrosDoRecorte(recorte);
   const agora = new Date();
   const recentes = diasAtras(agora, DIAS_RECENTES);
   const ultimos90 = diasAtras(agora, 90);
 
   const [d, admissoes, demissoes, vagas, candidaturasTotal, contratadas, reprovadas, treinamentos, desempenho] = await Promise.all([
-    carregarIndicadoresRH(ctx, { veSalario: canViewSensitiveField(ctx, "SALARIO"), agora }),
-    prisma.person.count({ where: { tenantId, type: "COLABORADOR", admissionDate: { gte: recentes } } }),
-    prisma.termination.count({ where: { tenantId, status: "FINALIZADO", finalizedAt: { gte: recentes } } }),
-    prisma.vaga.count({ where: { tenantId } }),
-    prisma.candidatura.count({ where: { tenantId } }),
-    prisma.candidatura.count({ where: { tenantId, status: "CONTRATADO" } }),
-    prisma.candidatura.count({ where: { tenantId, status: "REPROVADO" } }),
-    prisma.trainingParticipant.count({ where: { tenantId, status: { in: ["REALIZADO", "CONCLUIDO"] }, createdAt: { gte: ultimos90 } } }),
-    prisma.evaluation.aggregate({ where: { tenantId }, _avg: { averageScore: true } }),
+    carregarIndicadoresRH(ctx, { veSalario: canViewSensitiveField(ctx, "SALARIO"), agora, recorte }),
+    prisma.person.count({ where: { tenantId, type: "COLABORADOR", admissionDate: { gte: recentes }, ...f.pessoa } }),
+    prisma.termination.count({ where: { tenantId, status: "FINALIZADO", finalizedAt: { gte: recentes }, ...f.daPessoa } }),
+    prisma.vaga.count({ where: { tenantId, ...f.vaga } }),
+    prisma.candidatura.count({ where: { tenantId, ...f.candidatura } }),
+    prisma.candidatura.count({ where: { tenantId, status: "CONTRATADO", ...f.candidatura } }),
+    prisma.candidatura.count({ where: { tenantId, status: "REPROVADO", ...f.candidatura } }),
+    prisma.trainingParticipant.count({ where: { tenantId, status: { in: ["REALIZADO", "CONCLUIDO"] }, createdAt: { gte: ultimos90 }, ...f.daPessoa } }),
+    prisma.evaluation.aggregate({ where: { tenantId, ...f.daPessoa }, _avg: { averageScore: true } }),
   ]);
 
   const resolvidas = contratadas + reprovadas;

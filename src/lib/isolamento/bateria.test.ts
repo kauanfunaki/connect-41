@@ -11,6 +11,7 @@ import {
 } from "./banco";
 import { CASOS_EXPLICITOS } from "./casos";
 import { alcancouOBanco, semAlcance, vigiar, vigiarPrisma, type Cobertura } from "./alcance";
+import type { CredenciaisDeServico } from "./fixture";
 
 // A bateria de isolamento entre escritórios (TES-1028, 04/12/2026).
 //
@@ -34,10 +35,18 @@ const DISCO = path.join(RAIZ, ".local", "isolamento", "disco");
 const RELATORIO = path.join(RAIZ, ".local", "isolamento", "relatorio.json");
 const SO = process.env.ISOLAMENTO_SO ?? ""; // filtro opcional: trechos da chave separados por |
 const TEMPO_POR_CHAMADA = 20_000;
+// Os controles positivos falam com o banco algumas vezes: os 5 s padrão do vitest
+// estouram numa máquina carregada, e o resto do teste vaza para o seguinte.
+const PRAZO_DO_CONTROLE = 60_000;
 // A empresa vai em toda rota, na consulta e no corpo (TES-1117): o Contábil Core lê
 // `empresa` num auxiliar comum (rotaDosCartoes.ts), fora do arquivo da rota, e o
 // inventário não a enxerga. Campo que a rota não usa é ignorado.
 const CAMPOS_DE_TODA_ROTA = ["empresa"];
+// As rotas das integrações se autenticam por token, e não pela sessão (TES-1117):
+// a API v1 e o MCP pelo token pessoal; os robôs e as automações pela credencial
+// do Ops. Com o token do escritório A, o id do B passa do token e chega à consulta.
+const PEDE_TOKEN_PESSOAL = /^src\/app\/api\/(v1|mcp)\//;
+const PEDE_TOKEN_DO_OPS = /^src\/app\/api\/(ops|audit\/robot|robo)\//;
 
 const sessao = vi.hoisted(() => ({ headers: new Headers(), cookies: new Map<string, string>() }));
 vi.mock("next/headers", () => ({
@@ -96,6 +105,8 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
   let idsDoPortal: Map<string, string>;
   let perfis: Record<"admin" | "dp" | "portal", Perfil>;
   let tenantA = "";
+  let credenciais: CredenciaisDeServico;
+  let slugDaBateria = "";
   // As isentas (inventario.json: "isento: <motivo>") ficam fora; o resto, com o filtro opcional.
   const conferido = JSON.parse(readFileSync(path.join(__dirname, "inventario.json"), "utf8")) as Record<string, string>;
   const inventario = montarInventario(RAIZ)
@@ -114,6 +125,15 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
     e = await lerEstrutura(c);
     const preparado = (await c.query("SELECT COUNT(*) n FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'zz_iso_violacao'")) as { n: number }[];
     mkdirSync(DISCO, { recursive: true });
+    // Os tokens das integrações (os do A vão nas rotas; os do B só existem) e os
+    // registros dos robôs: antes do preparo, para o B ter dono anotado neles.
+    {
+      const { getPrisma } = await import("@/lib/prisma");
+      const { credenciaisDeServico, SLUG_DA_BATERIA } = await import("./fixture");
+      slugDaBateria = SLUG_DA_BATERIA;
+      credenciais = await credenciaisDeServico(getPrisma(), alfa.tenantId);
+      await credenciaisDeServico(getPrisma(), beta.tenantId);
+    }
     if (!Number(preparado[0].n)) {
       const { getPrisma } = await import("@/lib/prisma");
       const { completarEscritorio } = await import("./fixture");
@@ -165,14 +185,14 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
       dp: equipe(alfa.usuarios["alfa-dp"], "SECTOR_USER", ["dp"]),
       portal: { nome: "alfa-portal", headers: {}, cookies: { portal_access_token: signPortalAccess({ kind: "portal", sub: alfa.usuarios["alfa-portal"], tenantId: alfa.tenantId }) } },
     };
-  }, 600_000);
+  }, 1_200_000); // o preparo (marcar os textos e anotar o dono do B) passa de 10 minutos numa máquina lenta
 
   afterAll(async () => {
     process.chdir(RAIZ);
     mkdirSync(path.dirname(RELATORIO), { recursive: true });
     const conferido = JSON.parse(readFileSync(path.join(__dirname, "inventario.json"), "utf8")) as Record<string, string>;
-    // As "revisado: <motivo>" já foram lidas: o id não chegar ao banco tem motivo conhecido.
-    const naoAlcancou = semAlcance(cobertura).filter((chave) => !conferido[chave]?.startsWith("revisado:")).map((chave) => ({ chave, conferido: conferido[chave] ?? "" }));
+    // As "revisado: <motivo>" e os casos com `semAlcance` já foram lidos: o id não chegar ao banco tem motivo conhecido.
+    const naoAlcancou = semAlcance(cobertura).filter((chave) => !conferido[chave]?.startsWith("revisado:") && !CASOS_EXPLICITOS[chave]?.semAlcance).map((chave) => ({ chave, conferido: conferido[chave] ?? "" }));
     writeFileSync(RELATORIO, JSON.stringify({ chamadas, achados, naoCarregou, naoAlcancou }, null, 2));
     if (c) {
       await configurarGuarda(c, "desligado");
@@ -212,6 +232,13 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
         const headers = new Headers(perfil.headers);
         if (typeof corpo === "string") headers.set("content-type", "application/json");
         for (const [k, v] of Object.entries(perfil.cookies)) headers.append("cookie", `${k}=${v}`);
+        // Os tokens são do administrador do A: só na rodada dele.
+        if (perfil === perfis.admin) {
+          const token = PEDE_TOKEN_PESSOAL.test(x.arquivo) ? credenciais.pessoal : PEDE_TOKEN_DO_OPS.test(x.arquivo) ? credenciais.ops : null;
+          if (token) headers.set("authorization", `Bearer ${token}`);
+          // A automação do caminho é a do próprio A; o id do B vai na tarefa, no corpo, na consulta.
+          if ("slug" in params && x.arquivo.includes("/ops/watchers/[slug]/")) params.slug = slugDaBateria;
+        }
         const req = new NextRequest(url, { method: x.exportado, headers, body: corpo });
         pedido = [url.toString(), consulta, params, corpo];
         vigiar(doOutro(pedido));
@@ -278,7 +305,7 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
         data: { tenantId: tenantA, ticketId: idsDoB.get("HelpdeskTicket")!, authorId: idsDoA.get("User")!, requestId: "controle", body: "controle" },
       })).rejects.toThrow();
       expect((await violacoesDesde(c, desde)).map((v) => `${v.operacao} ${v.tabela}`)).toEqual(["UPDATE companies", "INSERT helpdesk_comments"]);
-    });
+    }, PRAZO_DO_CONTROLE);
 
     it("leitura do registro do B sem filtro aparece pelo marcador e pelos ids", async () => {
       const { getPrisma } = await import("@/lib/prisma");
@@ -286,7 +313,7 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
       const v = procurarVazamento(await textoDaResposta(empresa), MARCADOR_DO_B, todosDoB, idsPedidos(idsDoB.get("Company")));
       expect(v.marcador).toBe(true);
       expect(v.ids.length).toBeGreaterThan(0);
-    });
+    }, PRAZO_DO_CONTROLE);
 
     it("o perfil de um setor só não grava em linha de outro setor do próprio escritório", async () => {
       const { getPrisma } = await import("@/lib/prisma");
@@ -297,7 +324,7 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
       await expect(getPrisma().pipeline.update({ where: { id: deOutroSetor!.id }, data: { name: "escrita de controle" } })).rejects.toThrow();
       expect((await violacoesDesde(c, desde)).map((v) => v.motivo)).toEqual(["setor"]);
       await configurarGuarda(c, "escritorio");
-    });
+    }, PRAZO_DO_CONTROLE);
   });
 
   describe("o escritório A pedindo o registro do B", () => {
@@ -319,7 +346,7 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
           }
         }
         if (caso) {
-          for (const variante of caso.variantes(idsDoB, idsDoA)) {
+          for (const variante of caso.variantes(idsDoB, idsDoA, { tokenPessoal: credenciais.pessoal, tokenDoOps: credenciais.ops })) {
             const desde = await ultimaViolacao(c);
             usar(perfil);
             let resposta: unknown;

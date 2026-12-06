@@ -1,8 +1,8 @@
 import { getModuleRoute, type IconeDeModulo } from "@/lib/module-catalog";
 import { CAMINHO_DO_SPED, ETAPAS_DO_SPED } from "@/lib/fiscal/sped/etapas";
-import { ABAS_DE_CONTRIBUICOES, type AbaDeContribuicoes } from "@/lib/fiscal/sped/contribuicoes";
+import { ABAS_DE_CONTRIBUICOES, TELAS_DE_CONTRIBUICOES, type TelaDeContribuicoes } from "@/lib/fiscal/sped/contribuicoes";
 
-const ICONES_DE_CONTRIBUICOES: Record<AbaDeContribuicoes, IconeDeModulo> = { parametros: "SquarePen", fechamento: "CheckCheck", demonstrativo: "ChartPie", sped: "FileSpreadsheet" };
+const ICONES_DE_CONTRIBUICOES: Record<TelaDeContribuicoes["chave"], IconeDeModulo> = { ajustes: "SquarePen", fechamento: "CheckCheck" };
 
 // Agrupar no menu não altera a ativação independente de cada módulo.
 export const MODULOS_SPED: ReadonlySet<string> = new Set([
@@ -57,11 +57,13 @@ export function menuSped(modulos: readonly { code: string; href: string }[], { m
  * Generator); as outras chegam nas próximas fases. Contábil e Financeiro, que
  * ficam na barra do SPED Generator, são do Contábil e do BPO.
  */
-export type TelaDoFiscal = { label: string; href: string; icone: IconeDeModulo; prefixo?: boolean };
+/** `tambem`: outros endereços que acendem a entrada (as abas de uma tela que moram em outra rota). */
+export type TelaDoFiscal = { label: string; href: string; icone: IconeDeModulo; prefixo?: boolean; tambem?: readonly string[] };
 export type GrupoDoFiscal = { label: string; icone: IconeDeModulo; telas: TelaDoFiscal[] };
 export type MenuDoFiscal = { progresso: TelaDoFiscal | null; grupos: GrupoDoFiscal[]; absorvidos: string[] };
 
-type Molde = TelaDoFiscal & { modulos: readonly string[] };
+// `porModulo`: a entrada abre a primeira aba que a pessoa tem (a tela de Contribuições junta abas de módulos diferentes).
+type Molde = TelaDoFiscal & { modulos: readonly string[]; porModulo?: readonly { modulo: string; href: string }[] };
 const APURACAO = ["fiscal_icms_ipi", "fiscal_contribuicoes"] as const;
 // O Progresso do mês (desenho B, fase 2) mora no endereço do antigo Painel fiscal.
 const PROGRESSO: Molde = { label: "Progresso", href: "/sped-fiscal/motor", icone: "ChartColumn", modulos: ["fiscal_painel"] };
@@ -87,9 +89,12 @@ const GRUPOS: { label: string; icone: IconeDeModulo; telas: Molde[] }[] = [
     // Tela própria desde a fase 3 (desenho C); o endereço antigo leva para cá.
     { label: "DCIP e DIME", href: "/sped-fiscal/dcip-dime", icone: "Landmark", modulos: ["fiscal_icms_ipi"] },
   ] },
-  // As abas da área Contribuições (desenho B, fase 3 do MIG-1056), na ordem do SPED Generator:
-  // cada item abre a aba dele, com o mesmo cabeçalho e a mesma faixa de abas (`ABAS_DE_CONTRIBUICOES`).
-  { label: "Contribuições", icone: "Receipt", telas: ABAS_DE_CONTRIBUICOES.map((a) => ({ label: a.rotulo, href: a.href, icone: ICONES_DE_CONTRIBUICOES[a.chave], modulos: [a.modulo] })) },
+  // Contribuições em duas telas (06/12/2026, MEL-1132, seção 4 A): "Ajustes e arquivo" e
+  // "Fechamento e demonstrativo", cada uma com duas abas (`TELAS_DE_CONTRIBUICOES`).
+  { label: "Contribuições", icone: "Receipt", telas: TELAS_DE_CONTRIBUICOES.map((tela) => {
+    const abas = tela.abas.map((chave) => ABAS_DE_CONTRIBUICOES.find((a) => a.chave === chave)!);
+    return { label: tela.rotulo, href: abas[0].href, icone: ICONES_DE_CONTRIBUICOES[tela.chave], modulos: abas.map((a) => a.modulo), porModulo: abas.map((a) => ({ modulo: a.modulo, href: a.href })) };
+  }) },
   { label: "Entrega", icone: "BadgeCheck", telas: [
     { label: "SPED gerados", href: "/sped-fiscal/motor/entregas", icone: "FileSpreadsheet", modulos: ["fiscal_entregas"] },
     { label: "O que foi entregue", href: "/sped-fiscal/motor/entregas?aba=entregas", icone: "BadgeCheck", modulos: ["fiscal_entregas"] },
@@ -106,16 +111,21 @@ const GRUPOS: { label: string; icone: IconeDeModulo; telas: Molde[] }[] = [
   ] },
 ];
 
-const semModulos = (t: Molde): TelaDoFiscal => ({ label: t.label, href: t.href, icone: t.icone, ...(t.prefixo ? { prefixo: true } : {}) });
+function semModulos(t: Molde, ativos: ReadonlySet<string>): TelaDoFiscal {
+  const abertas = t.porModulo?.filter((p) => ativos.has(p.modulo)).map((p) => p.href) ?? [];
+  const href = abertas[0] ?? t.href;
+  const tambem = abertas.slice(1);
+  return { label: t.label, href, icone: t.icone, ...(t.prefixo ? { prefixo: true } : {}), ...(tambem.length ? { tambem } : {}) };
+}
 
 export function menuDoFiscal(modulos: readonly { code: string }[]): MenuDoFiscal {
   const ativos = new Set(modulos.map((m) => m.code));
   // Só o setor com algum módulo do SPED ganha este menu; os outros seguem como estão.
   if (![...MODULOS_SPED].some((code) => ativos.has(code))) return { progresso: null, grupos: [], absorvidos: [] };
   const liga = (t: Molde) => t.modulos.length === 0 || t.modulos.some((code) => ativos.has(code));
-  const grupos = GRUPOS.map((g) => ({ label: g.label, icone: g.icone, telas: g.telas.filter(liga).map(semModulos) })).filter((g) => g.telas.length > 0);
+  const grupos = GRUPOS.map((g) => ({ label: g.label, icone: g.icone, telas: g.telas.filter(liga).map((t) => semModulos(t, ativos)) })).filter((g) => g.telas.length > 0);
   return {
-    progresso: liga(PROGRESSO) ? semModulos(PROGRESSO) : null,
+    progresso: liga(PROGRESSO) ? semModulos(PROGRESSO, ativos) : null,
     grupos,
     // Documentos fiscais passa para dentro de Dados: sai do menu comum do setor.
     absorvidos: ativos.has("fiscal_documentos") ? ["fiscal_documentos"] : [],
@@ -126,17 +136,20 @@ export function menuDoFiscal(modulos: readonly { code: string }[]): MenuDoFiscal
  * A tela acesa: o mesmo caminho e os mesmos parâmetros do endereço dela. Entre
  * duas do mesmo caminho vence a mais específica (Livros fiscais sobre Apuração);
  * as marcadas com `prefixo` acendem também nas telas de dentro (o documento, a empresa).
+ * Os endereços de `tambem` contam como da entrada: devolve o `href` dela.
  */
-export function telaAtivaDoFiscal(telas: readonly Pick<TelaDoFiscal, "href" | "prefixo">[], pathname: string, params: { get(nome: string): string | null }): string | undefined {
+export function telaAtivaDoFiscal(telas: readonly Pick<TelaDoFiscal, "href" | "prefixo" | "tambem">[], pathname: string, params: { get(nome: string): string | null }): string | undefined {
   let melhor: { href: string; pontos: number } | undefined;
-  for (const { href, prefixo } of telas) {
-    const [caminho, busca = ""] = href.split("?");
-    const exato = pathname === caminho;
-    if (!exato && !(prefixo && pathname.startsWith(`${caminho}/`))) continue;
-    const pedidos = [...new URLSearchParams(busca)];
-    if (!pedidos.every(([k, v]) => params.get(k) === v)) continue;
-    const pontos = (exato ? 100 : 0) + pedidos.length;
-    if (!melhor || pontos > melhor.pontos) melhor = { href, pontos };
+  for (const { href: daEntrada, prefixo, tambem = [] } of telas) {
+    for (const href of [daEntrada, ...tambem]) {
+      const [caminho, busca = ""] = href.split("?");
+      const exato = pathname === caminho;
+      if (!exato && !(prefixo && pathname.startsWith(`${caminho}/`))) continue;
+      const pedidos = [...new URLSearchParams(busca)];
+      if (!pedidos.every(([k, v]) => params.get(k) === v)) continue;
+      const pontos = (exato ? 100 : 0) + pedidos.length;
+      if (!melhor || pontos > melhor.pontos) melhor = { href: daEntrada, pontos };
+    }
   }
   return melhor?.href;
 }

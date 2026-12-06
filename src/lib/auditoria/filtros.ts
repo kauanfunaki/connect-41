@@ -1,29 +1,33 @@
-// Os filtros da auditoria na URL — o que a tela lê e os links dos botões.
+// Os filtros da auditoria na URL — o que a tela lê e os links que ela monta.
+// Desde 06/12/2026 (MEL-1112, a tela em formato de log): o tipo de evento no
+// lugar do "Criou / Editou / Excluiu", o resultado e a página. O "mostrar mais"
+// por dia saiu com a linha do tempo.
+//
 // Puro, sem banco.
 
-import { AREAS_DA_AUDITORIA, type ChaveDaAreaDaAuditoria, type TipoDaAcao } from "./acoes";
+import { AREAS_DA_AUDITORIA, type ChaveDaAreaDaAuditoria } from "./acoes";
 import { resolverPeriodo, type ChaveDoPeriodo, type Periodo } from "./dias";
 import { PESSOA_DO_SISTEMA } from "./rotinas";
+import { ehTipoDeEvento, type TipoDeEvento } from "./tiposDeEvento";
+
+export type ResultadoDoEvento = "certo" | "recusado";
 
 export type FiltrosDaAuditoria = {
-  tipo: Exclude<TipoDaAcao, "outro"> | null;
+  /** O tipo de evento (`?tipo=`). O "excluiu" dos links antigos vira "exclusoes". */
+  tipo: TipoDeEvento | null;
+  /** `?resultado=`: só as que deram certo ou só as recusadas. */
+  resultado: ResultadoDoEvento | null;
   /** userId, "nome:<nome>" para quem foi excluído, ou "sistema" para as linhas antigas de rotina sem nome. */
   pessoa: string | null;
   area: ChaveDaAreaDaAuditoria | null;
   periodo: Periodo;
   busca: string;
-  /** O dia aberto com "Mostrar mais" e quantas ações dele aparecem. */
-  dia: string | null;
-  ver: number;
-  /** Quantos dias com ação aparecem (cresce com "Ver dias anteriores"). */
-  dias: number;
+  pagina: number;
 };
 
-export const POR_DIA = 10;
-export const MAIS_POR_VEZ = 50;
-export const DIAS_POR_VEZ = 7;
-const TETO_DE_DIAS = 60;
-const TETO_POR_DIA = 1000;
+export const POR_PAGINA = 50;
+/** O teto da paginação: daqui em diante, um período menor. */
+export const TETO_DE_PAGINAS = 40;
 
 type Bruto = Record<string, string | string[] | undefined>;
 
@@ -32,24 +36,19 @@ function um(v: string | string[] | undefined): string | null {
   return s && s.trim() ? s.trim() : null;
 }
 
-function inteiro(v: string | null, padrao: number, min: number, max: number): number {
-  const n = v ? parseInt(v, 10) : NaN;
-  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : padrao;
-}
-
 export function lerFiltros(sp: Bruto, hoje: string): FiltrosDaAuditoria {
   const tipo = um(sp.tipo);
   const area = um(sp.area);
-  const dia = um(sp.dia);
+  const resultado = um(sp.resultado);
+  const pagina = parseInt(um(sp.pagina) ?? "", 10);
   return {
-    tipo: tipo === "criou" || tipo === "editou" || tipo === "excluiu" ? tipo : null,
+    tipo: tipo === "excluiu" ? "exclusoes" : ehTipoDeEvento(tipo) ? tipo : null,
+    resultado: resultado === "certo" || resultado === "recusado" ? resultado : null,
     pessoa: um(sp.pessoa),
     area: area && area in AREAS_DA_AUDITORIA ? (area as ChaveDaAreaDaAuditoria) : null,
     periodo: resolverPeriodo(um(sp.periodo), um(sp.de), um(sp.ate), hoje),
     busca: (um(sp.q) ?? "").slice(0, 100),
-    dia: dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : null,
-    ver: inteiro(um(sp.ver), POR_DIA + MAIS_POR_VEZ, POR_DIA, TETO_POR_DIA),
-    dias: inteiro(um(sp.dias), DIAS_POR_VEZ, 1, TETO_DE_DIAS),
+    pagina: Number.isFinite(pagina) ? Math.min(TETO_DE_PAGINAS, Math.max(1, pagina)) : 1,
   };
 }
 
@@ -65,10 +64,11 @@ export function ondeDaPessoa(pessoa: string | null): { userId?: string | null; a
   return { userId: pessoa };
 }
 
-/** Os parâmetros do filtro (sem o "mostrar mais"), para montar links. */
+/** Os parâmetros do filtro (sem a página), para montar links e a exportação. */
 export function parametrosDosFiltros(f: FiltrosDaAuditoria): URLSearchParams {
   const q = new URLSearchParams();
   if (f.tipo) q.set("tipo", f.tipo);
+  if (f.resultado) q.set("resultado", f.resultado);
   if (f.pessoa) q.set("pessoa", f.pessoa);
   if (f.area) q.set("area", f.area);
   if (f.periodo.chave !== "7d") q.set("periodo", f.periodo.chave);
@@ -80,37 +80,17 @@ export function parametrosDosFiltros(f: FiltrosDaAuditoria): URLSearchParams {
   return q;
 }
 
-const BASE = "/admin/auditoria";
+export const BASE_DA_AUDITORIA = "/admin/auditoria";
 
-/**
- * O endereço da tela com uma troca. Mudar qualquer filtro volta a lista ao
- * começo (sem dia aberto, sete dias); `dia`/`ver`/`dias` só pelo "mostrar mais".
- */
-export function hrefDaAuditoria(
-  f: FiltrosDaAuditoria,
-  troca: Partial<Record<"tipo" | "pessoa" | "area" | "q", string | null>> & { dia?: string; ver?: number; dias?: number } = {}
-): string {
+/** O endereço da tela numa página, com os filtros de agora. */
+export function hrefDaPagina(f: FiltrosDaAuditoria, pagina: number): string {
   const q = parametrosDosFiltros(f);
-  for (const [k, v] of Object.entries(troca)) {
-    if (k === "dia" || k === "ver" || k === "dias") continue;
-    if (v === null || v === undefined || v === "") q.delete(k);
-    else q.set(k, String(v));
-  }
-  const mantemAbertura = troca.dia !== undefined || troca.dias !== undefined;
-  if (mantemAbertura) {
-    const dias = troca.dias ?? f.dias;
-    if (dias !== DIAS_POR_VEZ) q.set("dias", String(dias));
-    const dia = troca.dia ?? f.dia;
-    if (dia) {
-      q.set("dia", dia);
-      q.set("ver", String(troca.ver ?? f.ver));
-    }
-  }
+  if (pagina > 1) q.set("pagina", String(pagina));
   const s = q.toString();
-  return s ? `${BASE}?${s}` : BASE;
+  return s ? `${BASE_DA_AUDITORIA}?${s}` : BASE_DA_AUDITORIA;
 }
 
-/** O endereço com outro período (um atalho; "datas" a tela completa com `de`/`ate`). */
+/** O endereço com outro período (um atalho; "datas" a tela completa com `de`/`ate`). Volta à página 1. */
 export function hrefDoPeriodo(f: FiltrosDaAuditoria, chave: Exclude<ChaveDoPeriodo, "datas">): string {
   const q = parametrosDosFiltros(f);
   q.delete("periodo");
@@ -118,10 +98,21 @@ export function hrefDoPeriodo(f: FiltrosDaAuditoria, chave: Exclude<ChaveDoPerio
   q.delete("ate");
   if (chave !== "7d") q.set("periodo", chave);
   const s = q.toString();
-  return s ? `${BASE}?${s}` : BASE;
+  return s ? `${BASE_DA_AUDITORIA}?${s}` : BASE_DA_AUDITORIA;
+}
+
+/** A exportação do recorte de agora (sem a página: sai tudo, até o teto). */
+export function hrefDaExportacao(f: FiltrosDaAuditoria): string {
+  const s = parametrosDosFiltros(f).toString();
+  return `${BASE_DA_AUDITORIA}/exportar${s ? `?${s}` : ""}`;
+}
+
+/** O log de uma pessoa: os acessos dela nos últimos 30 dias — o "Ver acessos" da ficha do usuário. */
+export function hrefDosAcessosDaPessoa(userId: string): string {
+  return `${BASE_DA_AUDITORIA}?${new URLSearchParams({ pessoa: userId, tipo: "acesso", periodo: "30d" }).toString()}`;
 }
 
 /** Há filtro além do período padrão — mostra o "Limpar filtros". */
 export function temFiltro(f: FiltrosDaAuditoria): boolean {
-  return Boolean(f.tipo || f.pessoa || f.area || f.busca || f.periodo.chave !== "7d");
+  return Boolean(f.tipo || f.resultado || f.pessoa || f.area || f.busca || f.periodo.chave !== "7d");
 }

@@ -502,22 +502,23 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
           />
         </div>
 
-        {/* A seção Campos como cabeçalho da tarefa (04/12/2026, MEL-1049,
-            alternativa A): uma faixa azul-clara logo abaixo do título, com os
-            campos lado a lado e centralizados. Continua recolhível e, fechada,
-            diz situação, prazo, responsáveis e prioridade na linha. A `key`
-            zera a escolha ao trocar de tarefa no mesmo modal. */}
+        {/* Os Campos de volta na vertical, sem moldura (06/12/2026, MEL-1135,
+            alternativa A): "Campos ⌄" em texto e a lista embaixo, nome à
+            esquerda e valor à direita. As outras seções seguem nas caixas
+            brancas, e o Campos se distingue por não ter uma. Era a faixa
+            azul-clara horizontal do MEL-1049 (04/12). Continua recolhível e,
+            fechada, diz situação, prazo, responsáveis e prioridade na linha. A
+            `key` zera a escolha ao trocar de tarefa no mesmo modal. */}
         <div key={itemId} className={isModal ? "mb-4 flex-shrink-0" : "mb-4"}>
           <DetailSection
             itemId={itemId}
             secao="campos"
             title="Campos"
             temConteudo
-            variante="cabecalho"
+            variante="solta"
             summary={resumoDosCampos}
           >
             <TaskFieldsPanel
-              desenho="faixa"
               canAct={canAct}
               itemId={itemId}
               stages={pipeline.stages.map((s) => ({ id: s.id, name: s.name, type: s.type }))}

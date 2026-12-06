@@ -36,10 +36,13 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `PageHeader`, `CampoForm`, `Input`, `Select`, `Textarea`, `CampoData`,
   `CampoDeBusca`, `FormFooter`, `FormSection`, `Modal`, `SlideOver`,
   `PainelFlutuante`, `Tabs`, `AbasDeLink` (as duas na `FileiraDeAbas`),
+  `CartaoComAbas` (as `AbasDeLink` no topo do cartão da lista),
   `FilterButton`, `SegmentedControl`,
   `EmptyState`, `Badge`, `Selo`, `Toast`, `ConfirmDialog`, `BlocoRecolhivel`,
   `FaixaDeTotais`, `MetricCard`, `BotaoDaDica`, `MenuDeMaisAcoes`, `Stepper`,
-  `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade` e as demais da pasta.
+  `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade`, `BarraDeProgresso`
+  (quanto de um todo já foi feito; trilha na cor da borda, 06/12/2026,
+  MEL-1134) e as demais da pasta.
 - **`src/components/shared/`** — o que monta tela: `PageContainer`,
   `CascoDaTabela`, `ListaResponsiva` (com `TabelaPadrao`, `TextoDaCelula` e
   `CabecalhoDeAcoes`), `FiltrosDaTela`,
@@ -47,6 +50,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `JanelaDeCadastro`, `ListPageSkeleton`, `Breadcrumb`, `BotaoDeExportar`,
   `ModoApresentacao`, `Folhinha`, e as peças de conversa (`PecasDaConversa`,
   `AreaDaConversa`, `CompositorDaConversa`, `TelaDeConversa`).
+  `ModoApresentacao`, `Folhinha`, `PrazoDaLinha`.
 - **`src/components/shell/`** — o casco do app (`AppShell`, `NavLink`,
   `GlobalSearch`, `NotificationBell`). Mexer aqui muda todas as telas.
 
@@ -56,14 +60,14 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 |---|---|
 | [VERIFICACAO-VISUAL-TELAS.md](./VERIFICACAO-VISUAL-TELAS.md) | O que o CI confere nas telas com login: captura em 375/768/1366/1920 px, vazamento na horizontal e axe, com seed e login de teste (04/12, MEL-1044). |
 | [PLANO-CORRECAO-DESIGN.md](./PLANO-CORRECAO-DESIGN.md) | A base: escala tipográfica, raio, acessibilidade, `PageHeader`, `Button`, `Card`, estados de tela, regras de abas, filtros e tabelas (30/09), polimento do Perímetro, menos texto e contagem na barra (02/12), números curtos em selo com ícone (04/12). |
-| [DESIGN-SYSTEM-CABECALHO.md](./DESIGN-SYSTEM-CABECALHO.md) | Toda tela e ficha abre com o `PageHeader`: linha de meta, `voltar`, `imagem` (foto ou logo da ficha), voltar × trilha; nada de `<h1>` à mão (04/12/2026, MEL-1068). |
+| [DESIGN-SYSTEM-CABECALHO.md](./DESIGN-SYSTEM-CABECALHO.md) | Toda tela e ficha abre com o `PageHeader`: linha de meta, `voltar`, `imagem` (foto ou logo da ficha), voltar × trilha; nada de `<h1>` à mão (04/12/2026, MEL-1068); o que apaga o registro vai no "⋯", não à vista (06/12, D1, MEL-1083). |
 | [DESIGN-SYSTEM-FILTROS-DA-LISTA.md](./DESIGN-SYSTEM-FILTROS-DA-LISTA.md) | Recorte de lista é o `FiltrosDaTela`, com as etiquetas do filtro ligado; o que não é recorte (contexto, navegação, campo) e o que ainda usa o `FilterButton`, com o motivo (04/12/2026, MEL-1068). |
 | [DESIGN-SYSTEM-CAMPOS.md](./DESIGN-SYSTEM-CAMPOS.md) | Tamanho do texto no campo e no rótulo; caixa de busca; largura igual num grupo de escolha ou de campos (04/12/2026). |
 | [DESIGN-SYSTEM-FORMULARIOS.md](./DESIGN-SYSTEM-FORMULARIOS.md) | Rodapé de formulário (`FormFooter`), "Todos os setores", telas de configuração, peças comuns de 02/12. |
-| [DESIGN-SYSTEM-ABAS-E-FILTROS.md](./DESIGN-SYSTEM-ABAS-E-FILTROS.md) | Aba desabilitada com dica; recorte de fila é aba, não segmento na barra; filtro com valor padrão; etiquetas com teto ("+N") e pílula do filtro salvo; o botão "Configurar" (04/12). |
+| [DESIGN-SYSTEM-ABAS-E-FILTROS.md](./DESIGN-SYSTEM-ABAS-E-FILTROS.md) | Aba desabilitada com dica; recorte de fila é aba, não segmento na barra; seletor da lista é aba no topo do cartão (`CartaoComAbas`, 06/12, MEL-1143); filtro com valor padrão; etiquetas com teto ("+N") e pílula do filtro salvo; o botão "Configurar" (04/12). |
 | [DESIGN-SYSTEM-APRESENTACAO.md](./DESIGN-SYSTEM-APRESENTACAO.md) | Modo Expandir (era Modo Apresentação): tela cheia escura, passo a passo, para fluxos e manuais (03/12, FUN-1016); topo de duas linhas, "Recolher" e topo e rodapé contando igual (04/12, MEL-1072). |
 | [DESIGN-SYSTEM-VAZIO.md](./DESIGN-SYSTEM-VAZIO.md) | Lista vazia: o `EmptyState` dentro da moldura da lista (`Card` ou casco), como nos Chamados (04/12, MEL-1073). |
-| [DESIGN-SYSTEM-QUADRO.md](./DESIGN-SYSTEM-QUADRO.md) | Quadro de tarefas (04/12, MEL-1048): a **exceção** do cabeçalho numa linha só (vale só nesta tela), o "Configurar", o pé fixo da coluna e o teto de etiquetas no cartão. |
+| [DESIGN-SYSTEM-QUADRO.md](./DESIGN-SYSTEM-QUADRO.md) | Quadro de tarefas (04/12, MEL-1048): a **exceção** do cabeçalho numa linha só (vale só nesta tela), o "Configurar", o pé fixo da coluna e o teto de etiquetas no cartão. Desde 06/12: o cartão só com o que pede atenção (barra das subatividades e "Parada há N dias", MEL-1134), os Campos do detalhe na vertical e sem moldura (MEL-1135), as Configurações do Quadro em abas (MEL-1136) e a Abertura automática com seletor de quadro, faixa de colunas, "A Ceci sugere" recolhido e o gatilho por data (MEL-1137). |
 | [DESIGN-SYSTEM-ENTRADA-DO-DIA.md](./DESIGN-SYSTEM-ENTRADA-DO-DIA.md) | A folhinha (papel branco nos dois temas), o cartão do dia do Início e a abertura com a ilustração do dia no primeiro acesso (04/12, FUN-1066). |
 | [CRITERIO-CRIACAO-INLINE-VS-NOVO.md](./CRITERIO-CRIACAO-INLINE-VS-NOVO.md) | Criar e editar em janela ou painel ao lado, não em página `/novo`. |
 | [TELA-EM-VARIOS-SETORES.md](./TELA-EM-VARIOS-SETORES.md) | Uma tela usada por mais de um setor. |
@@ -73,12 +77,18 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [DESIGN-SYSTEM-RESPONSIVO.md](./DESIGN-SYSTEM-RESPONSIVO.md) | O casco e as peças comuns no celular e no tablet (04/12, BUG-1075): topo com a lupa à vista, ações do `PageHeader` que quebram, abas que rolam com a borda esmaecida e a ativa à vista (`FileiraDeAbas`), tabela que rola dentro do casco, vazio no cartão, faixa da empresa e etapas sem traço solto (fileira compacta no celular). |
 | [DESIGN-SYSTEM-ACESSIBILIDADE.md](./DESIGN-SYSTEM-ACESSIBILIDADE.md) | Letra vermelha sobre a tinta (`text-danger-fg`), o nome do botão contém o texto à vista (`sr-only` em vez de `aria-label` divergente), `aria-label` só em elemento com papel e `tablist` só com aba (05/12, MEL-1083, do axe das telas). |
 | [DESIGN-SYSTEM-CONVERSA.md](./DESIGN-SYSTEM-CONVERSA.md) | As conversas (06/12, MEL-1138 e MEL-1140): um desenho só para o Atendimento, o WhatsApp do Recrutamento e as Solicitações — bolha, nota interna, separador do dia e compositor em `shared/`; a conversa rola por dentro, com a altura da janela, e a coluna ao lado não estica (`items-start`), regra que vale para toda tela de duas colunas com conteúdo que cresce. |
-| [DESIGN-SYSTEM-TABELAS.md](./DESIGN-SYSTEM-TABELAS.md) | Tabelas (04/12, MEL-1067): tudo no centro, texto longo numa linha com a dica (`TextoDaCelula`), coluna de ações sem rótulo à vista (`CabecalhoDeAcoes`), largura pelo conteúdo nas colunas curtas, as exceções de planilha e a linha inteira que abre a ficha (05/12). |
+| [DESIGN-SYSTEM-TABELAS.md](./DESIGN-SYSTEM-TABELAS.md) | Tabelas (04/12, MEL-1067): tudo no centro, texto longo numa linha com a dica (`TextoDaCelula`), coluna de ações sem rótulo à vista (`CabecalhoDeAcoes`), largura pelo conteúdo nas colunas curtas, as exceções de planilha e a linha inteira que abre a ficha (05/12); coluna de prazo com selo só no que pede ação, `PrazoDaLinha` (06/12, D4, MEL-1083). |
 | [DESIGN-SYSTEM-RECOLHIVEL.md](./DESIGN-SYSTEM-RECOLHIVEL.md) | O fundo do `BlocoRecolhivel`: cartão na página, tom de apoio dentro de cartão; nunca sem fundo (05/12, Ajustes Connect). |
 
 Decisões que valem em todo lugar e ainda não têm documento próprio:
 
 - Bloco recolhível começa **fechado**, com o resumo na linha.
+- Cartão de número (`MetricCard`, 06/12/2026, decisão D2, MEL-1083): o rótulo
+  quebra em até duas linhas em qualquer largura, nunca corta com "…" numa
+  linha só. Para os valores de uma fileira ficarem na mesma altura, quem
+  monta a fileira reserva as duas linhas (`rotuloInteiro`): a `FaixaDeTotais`
+  faz isso sozinha quando algum rótulo passa de 20 letras, e os cartões do
+  Início sempre.
 - Tabela agrupada (as categorias dos Chamados, 04/12/2026, MEL-1070): a linha do
   grupo é um botão com a seta que abre e fecha o grupo, começa fechada e traz o
   resumo na própria linha ("10 categorias · 1 desligada" e a soma das colunas de

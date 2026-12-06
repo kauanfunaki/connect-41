@@ -15,6 +15,7 @@ import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, 
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { SITUACAO_DAS_FERIAS, COR_DAS_FERIAS, SeloDoDP } from "@/components/pessoas/rotulosDoDP";
+import { PrazoDaLinha, situacaoDoPrazo, textoDoPrazoParaFiltro } from "@/components/shared/PrazoDaLinha";
 import { DIAS_DAS_FERIAS_A_VENCER, DIAS_DO_AVISO_DAS_FERIAS, FERIAS_EM_ABERTO } from "@/lib/ferias/regras";
 
 const ACTIVE_STATUSES = FERIAS_EM_ABERTO;
@@ -36,10 +37,13 @@ export default async function FeriasPage() {
   // Eram duas seções empilhadas, "Vencidas (n)" e "A vencer / Programadas (n)"
   // (até 30/09). As contagens viraram cartões e as duas listas, uma tabela só
   // — vencidas primeiro, como antes — com a situação numa coluna com funil.
+  // O prazo de cada linha (D4, 06/12/2026, MEL-1083): selo no vencido e no que
+  // vence nos próximos 60 dias, com os dias; o resto em texto.
   const linhas = [
     ...vencidas.map((v) => ({ v, vencida: true })),
     ...aVencer.map((v) => ({ v, vencida: false })),
-  ];
+  ].map((l) => ({ ...l, prazo: situacaoDoPrazo(l.v.concessivePeriodEnd, now, DIAS_DAS_FERIAS_A_VENCER) }));
+  const ROTULOS_DO_PRAZO = { vencido: "Vencida", longe: "A vencer" };
 
   return (
     <PageContainer>
@@ -87,7 +91,7 @@ export default async function FeriasPage() {
       ) : (
         <CascoDaTabela contagem={contarItens(vacations.length, "período em aberto", "períodos em aberto")}>
           <CartoesNoCelular>
-            {linhas.map(({ v, vencida }) => (
+            {linhas.map(({ v, vencida, prazo }) => (
               <Link key={v.id} href={`/pessoas/${v.person.id}/ferias`} className="block">
                 <Cartao className="hover:border-brand/40 transition-colors">
                   <TopoDoCartao nome={v.person.name} valor={`${v.days} dias`} />
@@ -97,7 +101,7 @@ export default async function FeriasPage() {
                     </InfoDoCartao>
                   )}
                   <PeDoCartao>
-                    {vencida && <SeloDoDP cor="bg-danger/10 text-danger-fg border-danger/25">Vencida</SeloDoDP>}
+                    {prazo && prazo.tipo !== "longe" && <PrazoDaLinha situacao={prazo} rotulos={ROTULOS_DO_PRAZO} />}
                     <SeloDoDP cor={COR_DAS_FERIAS[v.status]}>{SITUACAO_DAS_FERIAS[v.status]}</SeloDoDP>
                   </PeDoCartao>
                 </Cartao>
@@ -106,11 +110,11 @@ export default async function FeriasPage() {
           </CartoesNoCelular>
 
           <TabelaFiltravel
-            linhas={linhas.map(({ v, vencida }) => ({
+            linhas={linhas.map(({ v, prazo }) => ({
               id: v.id,
               valores: {
                 colaborador: v.person.name,
-                prazo: vencida ? "Vencida" : "A vencer",
+                prazo: textoDoPrazoParaFiltro(prazo, ROTULOS_DO_PRAZO, DIAS_DAS_FERIAS_A_VENCER),
                 situacao: SITUACAO_DAS_FERIAS[v.status],
                 concessivo: v.concessivePeriodEnd ? v.concessivePeriodEnd.toISOString().slice(0, 10) : "",
               },
@@ -142,7 +146,7 @@ export default async function FeriasPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {linhas.map(({ v, vencida }) => (
+                  {linhas.map(({ v, vencida, prazo }) => (
                     <LinhaFiltravel key={v.id} id={v.id} className="border-b border-border">
                       <td className="px-4 py-3">
                         <Link href={`/pessoas/${v.person.id}`} className="font-semibold text-fg hover:text-brand transition-colors">
@@ -150,11 +154,7 @@ export default async function FeriasPage() {
                         </Link>
                       </td>
                       <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
-                        {vencida ? (
-                          <SeloDoDP cor="bg-danger/10 text-danger-fg border-danger/25">Vencida</SeloDoDP>
-                        ) : (
-                          <span className="text-fg-muted">A vencer</span>
-                        )}
+                        <PrazoDaLinha situacao={prazo} rotulos={ROTULOS_DO_PRAZO} />
                       </td>
                       <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                         <SeloDoDP cor={COR_DAS_FERIAS[v.status]}>{SITUACAO_DAS_FERIAS[v.status]}</SeloDoDP>
