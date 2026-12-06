@@ -35,18 +35,20 @@ const DIA = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "Am
 export type EstabelecimentoDaQuestao = { companyId: string; rotulo: string };
 
 /** "Nova questão" no alto da tela: a janela com pergunta, contexto, valor, empresa, competência e "bloqueia a entrega". */
-export function NovaQuestao({ raiz, competencia, estabelecimentos, companyIdDoFiltro, pode }: {
+export function NovaQuestao({ raiz, competencia, estabelecimentos, companyIdDoFiltro, pode, discreto = false }: {
   raiz: string;
   competencia: string;
   estabelecimentos: EstabelecimentoDaQuestao[];
   companyIdDoFiltro: string | null;
   pode: boolean;
+  /** No cartão "Questões do mês" do Progresso (06/12/2026, MEL-1132): secundário e pequeno, porque a ação da tela é outra. */
+  discreto?: boolean;
 }) {
   const [aberto, setAberto] = useState(false);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   if (!pode) return null;
   return <div className="flex flex-col items-end gap-1">
-    <Button onClick={() => { setResultado(null); setAberto(true); }}><Plus size={14} /> Nova questão</Button>
+    <Button {...(discreto ? { variant: "secondary" as const, size: "sm" as const } : {})} onClick={() => { setResultado(null); setAberto(true); }}><Plus size={14} /> Nova questão</Button>
     <AvisoDoResultado resultado={resultado} />
     <Modal open={aberto} title="Nova questão" onClose={() => setAberto(false)} maxWidth="max-w-2xl">
       {aberto && <FormularioDaQuestao raiz={raiz} competencia={competencia} estabelecimentos={estabelecimentos} companyIdDoFiltro={companyIdDoFiltro}

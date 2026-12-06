@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { CircleCheck, CircleHelp, OctagonAlert } from "lucide-react";
 import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -7,6 +8,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { modoDoFiscal } from "@/lib/fiscal/motor/servidor";
 import { prepararTelaDoMotor } from "@/lib/fiscal/motor/tela";
+import { hrefDoProgressoPelaUrl } from "@/lib/fiscal/sped/mesDoFiscal";
 import { hrefDoMotor, param } from "@/lib/fiscal/motor/url";
 import { CAMINHO_DAS_QUESTOES, MODULO_DAS_QUESTOES, filtrarQuestoes, recorteDasQuestoes, resumoDasQuestoes, type RecorteDasQuestoes } from "@/lib/fiscal/sped/questoes";
 import { lerQuestoes } from "@/lib/fiscal/sped/questoesServidor";
@@ -25,10 +27,19 @@ const NUMERO = new Intl.NumberFormat("pt-BR");
  * janela, e cada linha abre o painel para responder ou reabrir. As questões
  * moram no Connect (a API do motor não as tem); a tela usa o motor só para o
  * recorte, como as outras do SPED.
+ *
+ * Desde 06/12/2026 (MEL-1132, seção 7 A) as questões da empresa no mês ficam
+ * no Progresso, e este endereço leva para lá, com a empresa e a competência.
+ * Esta lista continua com `todas=1`: é o "Ver todas as questões" do Progresso
+ * (todos os estabelecimentos da raiz) e o aviso da Entrega.
  */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { ctx } = await abrirTelaDoModulo(MODULO_DAS_QUESTOES);
   const params = await searchParams;
+  if (param(params, "todas") !== "1") {
+    await abrirTelaDoModulo("fiscal_painel");
+    redirect(await hrefDoProgressoPelaUrl(params));
+  }
+  const { ctx } = await abrirTelaDoModulo(MODULO_DAS_QUESTOES);
   const tela = await modoDoFiscal(ctx) === "motor" ? await prepararTelaDoMotor(params) : null;
   if (!tela) return <PageContainer>
     <PageHeader title={TITULO} />
@@ -48,7 +59,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const questoes = leitura?.questoes ?? [];
   const resumo = resumoDasQuestoes(questoes);
   // Clicar no número aceso volta para todas.
-  const href = (r: RecorteDasQuestoes) => hrefDoMotor(CAMINHO_DAS_QUESTOES, contexto, { situacao: recorte === r ? null : r });
+  const href = (r: RecorteDasQuestoes) => hrefDoMotor(CAMINHO_DAS_QUESTOES, contexto, { todas: 1, situacao: recorte === r ? null : r });
 
   return <PageContainer>
     <CascoDoMotor tela={tela} caminho={CAMINHO_DAS_QUESTOES} titulo={TITULO} acao={nova} semEscritaNoMotor>

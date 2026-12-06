@@ -5,7 +5,7 @@
 
 import PizZip from "pizzip";
 import Docxtemplater from "docxtemplater";
-import { CAMPOS_DO_MODELO } from "./contratante";
+import { CAMPOS_DO_HONORARIO, CAMPOS_DO_MODELO } from "./contratante";
 
 /** Teto do modelo: um termo de duas páginas com o logo tem poucas centenas de KB. */
 export const TAMANHO_MAXIMO_DO_MODELO = 5 * 1024 * 1024;
@@ -61,7 +61,8 @@ export function conferirModelo(bytes: Uint8Array): ConferenciaDoModelo {
   }
   const avisos: string[] = [];
   for (const c of CAMPOS_DO_MODELO) if (!campos.includes(c)) avisos.push(`O modelo não tem {${c}}.`);
-  const desconhecidos = campos.filter((c) => !(CAMPOS_DO_MODELO as readonly string[]).includes(c));
+  const conhecidos: readonly string[] = [...CAMPOS_DO_MODELO, ...CAMPOS_DO_HONORARIO];
+  const desconhecidos = campos.filter((c) => !conhecidos.includes(c));
   if (desconhecidos.length > 0) avisos.push(`Estes campos não são do Connect e saem em branco: ${desconhecidos.map((c) => `{${c}}`).join(", ")}.`);
   return { ok: true, avisos };
 }

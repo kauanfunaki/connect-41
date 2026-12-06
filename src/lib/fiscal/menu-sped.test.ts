@@ -15,7 +15,7 @@ describe("menu do Fiscal no jeito do SPED Generator", () => {
     expect(menu.grupos.map((g) => [g.label, g.telas.map((t) => t.label)])).toEqual([
       ["Dados", ["Importações", "Cobertura", "Documentos", "NFS-e", "Contratos e recibos", "Enviar documentos"]],
       ["SPED", ["Classificação", "Apuração", "Livros fiscais", "De-Para CFOP", "Regras", "DCIP e DIME"]],
-      ["Contribuições", ["Parâmetros e ajustes", "Fechamento", "Demonstrativo", "SPED Contribuições"]],
+      ["Contribuições", ["Ajustes e arquivo", "Fechamento e demonstrativo"]],
       ["Entrega", ["SPED gerados", "O que foi entregue"]],
       ["Operação", ["Executar", "Execuções", "Erros", "Empresas", "Questões fiscais"]],
     ]);
@@ -36,8 +36,9 @@ describe("menu do Fiscal no jeito do SPED Generator", () => {
     ["/sped-fiscal/apuracao", "", "/sped-fiscal/apuracao"],
     ["/sped-fiscal/apuracao", "vista=livro&empresa=x", "/sped-fiscal/apuracao?vista=livro"],
     ["/sped-fiscal/classificacao", "vista=apoio", "/sped-fiscal/classificacao?vista=apoio"],
-    ["/sped-fiscal/gerar", "obrigacao=contribuicoes", "/sped-fiscal/gerar?obrigacao=contribuicoes"],
-    // O Gerar SPED antigo saiu do Executar (fase 2): só o SPED Contribuições ainda aponta para ele.
+    // A aba Gerar arquivo acende "Ajustes e arquivo", que abre na primeira aba (MEL-1132).
+    ["/sped-fiscal/gerar", "obrigacao=contribuicoes", "/sped-fiscal/motor/contribuicoes"],
+    // O Gerar SPED antigo saiu do Executar (fase 2): só a aba Gerar arquivo ainda aponta para ele.
     ["/sped-fiscal/gerar", "obrigacao=icms_ipi", undefined],
     // A Entrada de XML não é mais o "Enviar documentos" (fase 2): é tela de dentro de Documentos.
     ["/documentos-fiscais/entrada", "", "/documentos-fiscais"],
@@ -222,30 +223,32 @@ describe("menu compacto do SPED", () => {
   });
 });
 
-// Fase 3 (MIG-1056): Contribuições em abas, desenho B. Cada item do grupo abre a aba dele.
-describe("Contribuições em abas na fase 3 do SPED do Fiscal", () => {
+// Fase 3 (MIG-1056): Contribuições em abas. Desde 06/12/2026 (MEL-1132, seção 4 A), duas telas:
+// cada item abre a primeira aba que a pessoa tem.
+describe("Contribuições em duas telas no menu do Fiscal", () => {
   const todos = [...modulos, { code: "fiscal_documentos", href: "/documentos-fiscais" }];
   const telasDe = (lista: readonly { code: string }[]) => menuDoFiscal(lista).grupos.find((g) => g.label === "Contribuições")?.telas.map((t) => [t.label, t.href]);
-  it("os quatro itens na ordem do SPED Generator, cada um no endereço da sua aba", () => {
+  it("dois itens, cada um no endereço da primeira aba da tela", () => {
     expect(telasDe(todos)).toEqual([
-      ["Parâmetros e ajustes", "/sped-fiscal/motor/contribuicoes"],
-      ["Fechamento", "/sped-fiscal/fechamento"],
-      ["Demonstrativo", "/sped-fiscal/motor/contribuicoes?aba=demonstrativo"],
-      ["SPED Contribuições", "/sped-fiscal/gerar?obrigacao=contribuicoes"],
+      ["Ajustes e arquivo", "/sped-fiscal/motor/contribuicoes"],
+      ["Fechamento e demonstrativo", "/sped-fiscal/fechamento"],
     ]);
-    expect(telasDe(todos)?.map(([, href]) => href)).toEqual(ABAS_DE_CONTRIBUICOES.map((a) => a.href));
+    expect(ABAS_DE_CONTRIBUICOES.map((a) => a.href)).toContain("/sped-fiscal/gerar?obrigacao=contribuicoes");
   });
-  it("cada item segue o módulo da sua aba", () => {
-    expect(telasDe([{ code: "fiscal_contribuicoes" }])?.map(([l]) => l)).toEqual(["Parâmetros e ajustes", "Demonstrativo"]);
-    expect(telasDe([{ code: "fiscal_fechamento" }])?.map(([l]) => l)).toEqual(["Fechamento"]);
-    expect(telasDe([{ code: "fiscal_operacao" }])?.map(([l]) => l)).toEqual(["SPED Contribuições"]);
+  it("sem o módulo da primeira aba, o item abre a outra", () => {
+    expect(telasDe([{ code: "fiscal_contribuicoes" }])).toEqual([
+      ["Ajustes e arquivo", "/sped-fiscal/motor/contribuicoes"],
+      ["Fechamento e demonstrativo", "/sped-fiscal/motor/contribuicoes?aba=demonstrativo"],
+    ]);
+    expect(telasDe([{ code: "fiscal_fechamento" }])).toEqual([["Fechamento e demonstrativo", "/sped-fiscal/fechamento"]]);
+    expect(telasDe([{ code: "fiscal_operacao" }])).toEqual([["Ajustes e arquivo", "/sped-fiscal/gerar?obrigacao=contribuicoes"]]);
   });
   it.each([
     ["/sped-fiscal/motor/contribuicoes", "raiz=11222333&competencia=2026-11", "/sped-fiscal/motor/contribuicoes"],
     ["/sped-fiscal/motor/contribuicoes", "aba=decisoes", "/sped-fiscal/motor/contribuicoes"],
-    ["/sped-fiscal/motor/contribuicoes", "aba=demonstrativo&raiz=11222333", "/sped-fiscal/motor/contribuicoes?aba=demonstrativo"],
+    ["/sped-fiscal/motor/contribuicoes", "aba=demonstrativo&raiz=11222333", "/sped-fiscal/fechamento"],
     ["/sped-fiscal/fechamento", "empresa=x&vista=pagamentos", "/sped-fiscal/fechamento"],
-    ["/sped-fiscal/gerar", "obrigacao=contribuicoes&competencia=2026-10", "/sped-fiscal/gerar?obrigacao=contribuicoes"],
+    ["/sped-fiscal/gerar", "obrigacao=contribuicoes&competencia=2026-10", "/sped-fiscal/motor/contribuicoes"],
   ])("em %s?%s acende %s", (pathname, busca, esperado) => {
     const menu = menuDoFiscal(todos);
     const telas = [menu.progresso!, ...menu.grupos.flatMap((g) => g.telas)];

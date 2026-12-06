@@ -10,6 +10,7 @@ import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { DiretoriaDoResumo } from "@/components/gestao/DiretoriaDoResumo";
 import { contextoDaGestao } from "@/lib/gestao/acesso";
 import { isFullWrite } from "@/lib/auth/context";
+import { podeNoModulo } from "@/lib/auth/modulo";
 import { getPrisma } from "@/lib/prisma";
 import { formatInstantDate, formatInstantDateTime } from "@/lib/format";
 import { agruparPorProcesso, montarResumoDaDiretoria } from "@/lib/societario/paraDiretoria";
@@ -39,13 +40,15 @@ export default async function ParaDiretoriaPage() {
   const { ctx } = g;
   const admin = isFullWrite(ctx.role);
 
-  const [avisos, diretoria, pessoas, comSmtp] = await Promise.all([
+  const [avisos, diretoria, pessoas, comSmtp, veAcompanhamento] = await Promise.all([
     avisosParaDiretoria(ctx.tenantId, { dias: DIAS_NA_VISAO }),
     diretoriaDoResumo(ctx.tenantId),
     admin
       ? getPrisma().user.findMany({ where: { tenantId: ctx.tenantId, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true } })
       : Promise.resolve([]),
     temSmtpConfigurado(ctx.tenantId),
+    // O acompanhamento dos processos (06/12/2026, MEL-1147): o atalho só para quem abre a tela.
+    podeNoModulo(ctx, "societario_acompanhamento", "ver"),
   ]);
   const grupos = agruparPorProcesso(avisos).reverse();
   const pendentes = avisos.filter((a) => !a.resumidoEm);
@@ -63,6 +66,11 @@ export default async function ParaDiretoriaPage() {
             {diretoria.length === 0 ? "Ninguém recebe o resumo ainda." : `Recebem: ${diretoria.map((p) => p.name).join(", ")}`}
           </span>
           {admin && <DiretoriaDoResumo escolhidos={diretoria} pessoas={pessoas} salvar={salvarDiretoriaDoResumo} />}
+          {veAcompanhamento && (
+            <Button href="/processos/acompanhamento" variant="secondary" size="sm">
+              Acompanhamento dos processos
+            </Button>
+          )}
         </div>
       </div>
 

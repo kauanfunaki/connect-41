@@ -15,6 +15,8 @@ import { arquivoEmDistrato, paraDistratoDTO, type DistratoDTO } from '../regras/
 import { carregarDistratos } from './auditDistratoService';
 import { carregarExClientes } from './auditExClientesService';
 import { resumirForaDaAuditoria, type ExClienteResumo } from '../regras/auditExClientes';
+import { valoresVigentesPorEmpresa } from '../contrato/servidor';
+import type { MotivoDaVigencia } from '../contrato/regras';
 import {
   compararComAcessorias, escolherHonorario, minutaPeloNome, situacaoDoHonorario, SITUACOES_HONORARIO,
   type AlertaHonorario, type ComparacaoAcessorias, type DocumentoDaEmpresa, type EstadoTexto,
@@ -45,9 +47,11 @@ export interface EmpresaHonorario {
   empresa:   { id: string; razaoSocial: string; cnpj: string; responsavel: string | null };
   situacao:  SituacaoHonorario;
   alertas:   AlertaHonorario[];
-  /** Valor que vai para o Acessórias (o informado à mão vence o lido). */
+  /** Valor que vai para o Acessórias: o do contrato vence o informado à mão, que vence o lido. */
   valor:     number | null;
-  fonte:     'manual' | 'documento' | null;
+  fonte:     repo.FonteDoValor | null;
+  /** O valor vigente do contrato do honorário (06/12/2026, MEL-1149); null = sem contrato com valor. */
+  contrato:  { valor: number; desde: string; motivo: MotivoDaVigencia } | null;
   documento: DocumentoResumo | null;
   /** Foto ou PDF escaneado mais novo que o documento do valor: conferir o valor nele. */
   fotoMaisRecente: DocumentoResumo | null;
@@ -113,7 +117,7 @@ export async function montarRelatorioHonorarios(): Promise<RelatorioHonorarios> 
   };
   if (!ultimo) return vazio;
 
-  const [pastas, vinculos, arquivos, ativas, marcas, leituras, manuais, acessorias, envios] = await Promise.all([
+  const [pastas, vinculos, arquivos, ativas, marcas, leituras, manuais, acessorias, envios, vigentes] = await Promise.all([
     base.listarPastasDoJob(ultimo.id),
     base.listarVinculos(),
     aditivosRepo.listarArquivosDoJob(ultimo.id),
@@ -123,6 +127,7 @@ export async function montarRelatorioHonorarios(): Promise<RelatorioHonorarios> 
     repo.listarManuais(),
     repo.listarAcessorias(),
     repo.ultimosEnviosPorEmpresa(),
+    valoresVigentesPorEmpresa(),
   ]);
 
   const leituraPorChave = new Map(leituras.map((l) => [l.chave, l]));
@@ -204,8 +209,12 @@ export async function montarRelatorioHonorarios(): Promise<RelatorioHonorarios> 
     const escolha = escolherHonorario(docs, e.cnpj);
     const m = manualPorEmpresa.get(e.id);
     const d = distratos.get(e.id) ?? null;
-    const calculada = situacaoDoHonorario(docs, escolha, m ? { valor: Number(m.valor), informadoEm: m.informado_em } : null);
-    const situacao: SituacaoHonorario = d?.efetivo ? 'DISTRATO' : calculada.situacao;
+    // O contrato do honorário (MEL-1149) é uma decisão como o valor informado: os alertas da
+    // leitura não contam, só o documento com outro valor que chegou depois de registrado.
+    const vig = vigentes.get(e.id) ?? null;
+    const decidido = vig ? { valor: vig.valor, informadoEm: vig.registradoEm } : m ? { valor: Number(m.valor), informadoEm: m.informado_em } : null;
+    const calculada = situacaoDoHonorario(docs, escolha, decidido);
+    const situacao: SituacaoHonorario = d?.efetivo ? 'DISTRATO' : vig ? 'CONTRATO' : calculada.situacao;
     const alertas = d?.efetivo ? [] : calculada.alertas;
     const manual = m
       ? {
@@ -213,7 +222,7 @@ export async function montarRelatorioHonorarios(): Promise<RelatorioHonorarios> 
         informadoEm: m.informado_em, origem: m.origem,
       }
       : null;
-    const valor = manual?.valor ?? escolha.documento?.valor ?? null;
+    const valor = vig?.valor ?? manual?.valor ?? escolha.documento?.valor ?? null;
 
     const ac = acessoriasPorCnpj.get(soDigitos(e.cnpj)) ?? null;
     const env = envioPorEmpresa.get(e.id);
@@ -223,7 +232,8 @@ export async function montarRelatorioHonorarios(): Promise<RelatorioHonorarios> 
       situacao,
       alertas,
       valor,
-      fonte:     manual ? 'manual' : escolha.documento ? 'documento' : null,
+      fonte:     vig ? 'contrato' : manual ? 'manual' : escolha.documento ? 'documento' : null,
+      contrato:  vig ? { valor: vig.valor, desde: vig.desde, motivo: vig.motivo } : null,
       documento: escolha.documento ? resumirDocumento(escolha.documento) : null,
       fotoMaisRecente: !d?.efetivo && escolha.fotoMaisNova ? resumirDocumento(escolha.fotoMaisNova) : null,
       manual,

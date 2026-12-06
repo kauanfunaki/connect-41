@@ -1,10 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { ABAS_DE_CONTRIBUICOES, encerradasSemArquivo, hrefDeContribuicoes, mesesDasGeracoes, mesesDoAno, type GeracaoDoAno } from "./contribuicoes";
+import { ABAS_DE_CONTRIBUICOES, encerradasSemArquivo, hrefDeContribuicoes, mesesDasGeracoes, mesesDoAno, TELAS_DE_CONTRIBUICOES, telaDaAbaDeContribuicoes, type GeracaoDoAno } from "./contribuicoes";
 
 // Contribuições em abas (04/12/2026, MIG-1056, fase 3, desenho B).
 describe("as abas de Contribuições", () => {
   it("na ordem do SPED Generator", () => {
-    expect(ABAS_DE_CONTRIBUICOES.map((a) => a.rotulo)).toEqual(["Parâmetros e ajustes", "Fechamento", "Demonstrativo", "SPED Contribuições"]);
+    expect(ABAS_DE_CONTRIBUICOES.map((a) => a.rotulo)).toEqual(["Parâmetros e ajustes", "Fechamento", "Demonstrativo", "Gerar arquivo"]);
+  });
+  // Duas telas desde 06/12/2026 (MEL-1132, seção 4 A).
+  it("duas telas, com duas abas cada, e toda aba numa tela só", () => {
+    expect(TELAS_DE_CONTRIBUICOES.map((t) => [t.rotulo, t.abas])).toEqual([
+      ["Ajustes e arquivo", ["parametros", "sped"]],
+      ["Fechamento e demonstrativo", ["fechamento", "demonstrativo"]],
+    ]);
+    expect(TELAS_DE_CONTRIBUICOES.flatMap((t) => t.abas).sort()).toEqual(ABAS_DE_CONTRIBUICOES.map((a) => a.chave).sort());
+    expect(telaDaAbaDeContribuicoes("sped").rotulo).toBe("Ajustes e arquivo");
+    expect(telaDaAbaDeContribuicoes("demonstrativo").rotulo).toBe("Fechamento e demonstrativo");
   });
   it("sem recorte, o endereço de cada aba é o do menu", () => {
     expect(ABAS_DE_CONTRIBUICOES.map((a) => hrefDeContribuicoes(a.chave))).toEqual(ABAS_DE_CONTRIBUICOES.map((a) => a.href));

@@ -17,8 +17,8 @@ for (const arquivo of [".env", ".env.local", ".env.development", ".env.developme
   }
 }
 Object.assign(env, {
-  DATABASE_URL: "mysql://root:sped-fiscal-fictional-only@127.0.0.1:33381/connect41?allowPublicKeyRetrieval=true&connection_limit=10",
-  SPED_FISCAL_TEST_DATABASE_URL: "mysql://root:sped-fiscal-fictional-only@127.0.0.1:33381/connect41?allowPublicKeyRetrieval=true&connection_limit=10",
+  DATABASE_URL: "mysql://root:sped-fiscal-fictional-only@127.0.0.1:33381/connect41?allowPublicKeyRetrieval=true&connectionLimit=10",
+  SPED_FISCAL_TEST_DATABASE_URL: "mysql://root:sped-fiscal-fictional-only@127.0.0.1:33381/connect41?allowPublicKeyRetrieval=true&connectionLimit=10",
   JWT_ACCESS_SECRET: "fictional-sped-fiscal-access-secret-at-least-32",
   JWT_REFRESH_SECRET: "fictional-sped-fiscal-refresh-secret-at-least-32",
   JWT_ACCESS_TTL: "15m", JWT_REFRESH_TTL: "7d",
