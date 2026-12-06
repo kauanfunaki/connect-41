@@ -27,7 +27,7 @@ const STATUS_STYLE: Record<ExameAdmissionalStatus, string> = {
   REALIZADO:              "bg-brand/10 text-brand border-brand/25",
   ASO_PENDENTE:           "bg-warning/10 text-warning-fg border-warning/25",
   ASO_APTO:               "bg-success/10 text-success-fg border-success/25",
-  ASO_INAPTO:             "bg-danger/10 text-danger border-danger/25",
+  ASO_INAPTO:             "bg-danger/10 text-danger-fg border-danger/25",
   ASO_APTO_COM_RESTRICAO: "bg-warning/10 text-warning-fg border-warning/25",
 };
 

@@ -6,7 +6,7 @@ export type TomDoAviso = "perigo" | "atencao" | "sucesso" | "info" | "marca" | "
 // `-bg` com borda /30 (outros 30 lugares) convergem para esta. No verde e no
 // âmbar o texto usa o tom de letra (`-fg`, escolha 1A do Kauan, 08/10/2026).
 const COR: Record<TomDoAviso, string> = {
-  perigo: "text-danger bg-danger/8 border-danger/20",
+  perigo: "text-danger-fg bg-danger/8 border-danger/20",
   atencao: "text-warning-fg bg-warning/8 border-warning/20",
   sucesso: "text-success-fg bg-success/8 border-success/20",
   info: "text-info bg-info/8 border-info/20",

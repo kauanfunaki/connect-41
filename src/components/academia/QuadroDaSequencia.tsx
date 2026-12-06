@@ -8,7 +8,7 @@ import type { DesafioDeHoje } from "@/lib/academia/tipos";
 
 const CELULA: Record<EstadoDoDia, string> = {
   feito: "border-success/30 bg-success-bg text-success-fg",
-  perdido: "border-danger/25 bg-danger-bg text-danger",
+  perdido: "border-danger/25 bg-danger-bg text-danger-fg",
   feriado: "border-dashed border-border bg-surface-2 text-fg-muted",
   hoje: "border-2 border-grupo bg-grupo/5 text-grupo-fg",
   vazio: "border-border-soft text-fg-muted",

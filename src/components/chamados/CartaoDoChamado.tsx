@@ -41,7 +41,7 @@ const ICONE_DA_SITUACAO: Record<Status, LucideIcon> = {
 const PAINEL_DO_TOM: Record<TomDoSelo, string> = {
   marca: "bg-brand/[0.06] border-brand/20 text-brand",
   atencao: "bg-warning/10 border-warning/25 text-warning-fg",
-  perigo: "bg-danger/10 border-danger/25 text-danger",
+  perigo: "bg-danger/10 border-danger/25 text-danger-fg",
   sucesso: "bg-success/10 border-success/25 text-success-fg",
   neutro: "bg-surface-2 border-border text-fg-muted",
 };

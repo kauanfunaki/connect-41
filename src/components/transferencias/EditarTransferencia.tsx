@@ -153,7 +153,7 @@ function JanelaDeEdicao({ handoffId, inicial, pessoas, prazo, onFechar }: Props 
             </div>
           </fieldset>
           {erro && (
-            <p role="alert" className="rounded-md bg-danger/8 p-3 text-ui text-danger">
+            <p role="alert" className="rounded-md bg-danger/8 p-3 text-ui text-danger-fg">
               {erro}
             </p>
           )}

@@ -17,7 +17,7 @@ export const VAGA_STATUS_STYLE: Record<VagaStatus, string> = {
   ABERTA: "bg-success/10 text-success-fg border-success/25",
   EM_ANDAMENTO: "bg-brand/10 text-brand border-brand/25",
   ENCERRADA: "bg-surface-2 text-fg-secondary border-border",
-  CANCELADA: "bg-danger/10 text-danger border-danger/25",
+  CANCELADA: "bg-danger/10 text-danger-fg border-danger/25",
 };
 
 export const VAGA_STATUS_ORDER: VagaStatus[] = ["ABERTA", "EM_ANDAMENTO", "ENCERRADA", "CANCELADA"];

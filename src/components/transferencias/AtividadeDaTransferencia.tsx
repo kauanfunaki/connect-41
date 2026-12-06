@@ -37,7 +37,7 @@ const ICONE: Record<HandoffEventType, LucideIcon> = {
 // A cor do círculo do evento: a mesma do sinal da situação que ele produz.
 const COR_DO_ICONE: Partial<Record<HandoffEventType, string>> = {
   DONE: "bg-success/10 text-success-fg",
-  RETURNED: "bg-danger/10 text-danger",
+  RETURNED: "bg-danger/10 text-danger-fg",
   STARTED: "bg-brand/10 text-brand",
   REOPENED: "bg-brand/10 text-brand",
 };
