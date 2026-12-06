@@ -114,3 +114,26 @@ contábil e a revisão do contrato social pela IA.
 Nas tabelas que **já** estão no casco, o texto longo e a coluna de ações seguem
 o desenho antigo até cada tela ser tocada: a regra vale para tela nova e para a
 que for mexida.
+
+## Coluna de prazo (06/12/2026, decisão D4, MEL-1083)
+
+Numa coluna de prazo (vencimento, período concessivo, validade), **o selo vai
+só no que pede ação**:
+
+| Situação | Como sai |
+|---|---|
+| Vencido | `Selo tom="perigo"` com o nome da tela ("Vencida", "Vencido"). |
+| Perto de vencer | `Selo tom="atencao"` com os dias: "Vence em 41 dias", "Vence hoje". A janela é a do módulo (60 dias nas férias, 30 nos dependentes do DP 2). |
+| No prazo | Texto apagado ("A vencer", "Em dia"), sem selo. |
+| Sem data | Texto apagado ("Sem data"). |
+
+A peça é `PrazoDaLinha` (`src/components/shared/PrazoDaLinha.tsx`), com
+`situacaoDoPrazo(fim, agora, diasDeAtencao)` para a regra e
+`textoDoPrazoParaFiltro` para o funil da coluna (o "perto" vira "Vence em até
+N dias", sem um valor por linha). Usada em Férias e nos dependentes do DP 2.
+
+Por quê: em Férias só o vencido tinha selo, e o "A vencer" em texto nas outras
+linhas parecia um selo faltando; nos dependentes, todas as linhas tinham selo,
+inclusive o verde "Em dia", e o que pedia ação não se destacava. Selo em todas
+as linhas (alternativa B) dava mais ruído; texto com ícone (C) fugia do `Selo`
+das outras listas.

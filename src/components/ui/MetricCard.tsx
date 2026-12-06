@@ -65,8 +65,8 @@ type Props = {
    * clientes). O rótulo reserva sempre a altura de duas linhas (`2lh`, do
    * próprio leading), quebre ou não: assim o valor começa na mesma altura em
    * todos os cartões da faixa — no computador e no celular, no cartão azul
-   * também. Sem ele, do `sm` em diante o rótulo fica numa linha e corta com a
-   * dica.
+   * também. Sem ele, o rótulo quebra em até duas linhas sem reservar a
+   * segunda (decisão D2 do Kauan, 06/12/2026, MEL-1083).
    */
   rotuloInteiro?: boolean;
   /**
@@ -123,9 +123,15 @@ const NUMERO = new Intl.NumberFormat("pt-BR");
  * `ativo` e o ajuste do celular abaixo.
  *
  * No celular (02/10/2026), dois cartões por linha deixam ~130px de texto: o
- * rótulo quebra em duas linhas em vez de cortar, o ícone sai e o valor diminui
- * um pouco — era "Aguardan…" e "R$ 33.82…" no portal. Do `sm` em diante, rótulo
- * numa linha com a dica do texto cortado.
+ * ícone sai e o valor diminui um pouco — era "Aguardan…" e "R$ 33.82…" no
+ * portal.
+ *
+ * O rótulo quebra em até duas linhas em qualquer largura (decisão D2 do Kauan,
+ * 06/12/2026, MEL-1083). Do `sm` em diante ele ficava numa linha e cortava com
+ * "…": "Tarefas atrasadas e de h…" no Início em 1366 px. O número é o que
+ * importa, mas o rótulo diz o que ele conta. Para os valores de uma fileira
+ * ficarem na mesma altura, quem monta a fileira passa `rotuloInteiro` (a
+ * `FaixaDeTotais` faz isso sozinha quando algum rótulo é comprido).
  */
 export function MetricCard({
   label,
@@ -165,7 +171,7 @@ export function MetricCard({
         )}
         <p
           className={`min-w-0 text-helper leading-snug ${corDoRotulo} ${canto ? "pr-8" : ""} ${
-            rotuloInteiro ? "min-h-[2lh] whitespace-normal break-words" : "truncate max-sm:whitespace-normal max-sm:line-clamp-2 c41-cortavel"
+            rotuloInteiro ? "min-h-[2lh] whitespace-normal break-words" : "line-clamp-2 break-words"
           }`}
         >
           {label}
