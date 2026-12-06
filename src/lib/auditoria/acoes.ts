@@ -112,6 +112,10 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "honorario.termo.dados": e("atualizou os dados do contrato da empresa"),
   "honorario.termo.gerar": c("gerou o termo aditivo da empresa"),
   "honorario.termo.modelo": e("trocou o modelo do termo aditivo", { comNome: false }),
+  "honorario.contrato.salvar": e("gravou o contrato do honorário da empresa"),
+  "honorario.contrato.valor": e("registrou um valor do honorário da empresa"),
+  "honorario.contrato.valor_tirar": e("tirou um valor do histórico do honorário da empresa"),
+  "honorario.contrato.reajuste": o("gravou o reajuste do ano dos honorários", { comNome: false }),
   "tech_interno.item.create": c("criou o item do controle interno do Tech"),
   "tech_interno.item.update": e("editou o item do controle interno do Tech"),
   "tech_interno.item.status": e("mudou a situação do item do controle interno do Tech"),
@@ -999,6 +1003,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   InternalContract: "contrato do escritório",
   HonorarioVinculoPasta: "pasta de contrato",
   HonorarioSyncJob: "varredura das pastas de contrato",
+  HonorarioContrato: "reajuste dos honorários",
   HelpdeskTicket: "chamado",
   AtendimentoCiclo: "atendimento",
   AtendimentoPedido: "pedido de encaminhamento",
@@ -1230,6 +1235,7 @@ export const AREAS_DA_AUDITORIA: Readonly<Record<ChaveDaAreaDaAuditoria, { rotul
  */
 const AREA_POR_PREFIXO: ReadonlyArray<readonly [string, ChaveDaAreaDaAuditoria]> = [
   ["auth.", "acesso"],
+  ["auditoria.", "acesso"],
   ["helpdesk.", "chamados"],
   ["atendimento.", "conversas"],
   ["tech_interno.", "tech"],

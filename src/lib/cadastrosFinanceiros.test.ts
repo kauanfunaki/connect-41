@@ -28,7 +28,7 @@ describe("Cadastros financeiros e Estoque no menu do BPO", () => {
     const bloco = (code: string) => blocos.find((b) => (b.tipo === "solta" ? b.entrada.tela.code === code : b.entradas.some((e) => e.tela.code === code)));
     expect(bloco("bpo_cadastros")?.tipo).toBe("solta");
     expect(bloco("bpo_estoque_omie")?.tipo).toBe("solta");
-    expect(getModuleDef("bpo_estoque_omie")?.label).toBe("Estoque");
+    expect(getModuleDef("bpo_estoque_omie")?.label).toBe("Estoque do cliente");
     // Nenhuma tela do BPO fica em Relatórios por causa do Estoque.
     expect(blocos.some((b) => b.tipo === "grupo" && b.entradas.some((e) => e.tela.code === "bpo_estoque_omie"))).toBe(false);
   });

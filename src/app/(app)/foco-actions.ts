@@ -69,17 +69,21 @@ export async function pararDeTrabalharNaEmpresa(): Promise<{ ok: true }> {
  * a lista tem quase quatrocentas.
  */
 export async function empresasParaOFoco(): Promise<
-  { ok: true; empresas: (EmpresaParaEscolher & { nome: string })[] } | { ok: false; erro: string }
+  { ok: true; empresas: (EmpresaParaEscolher & { nome: string; codigo: string | null; uf: string | null })[] } | { ok: false; erro: string }
 > {
   const ctx = await getAuthContext();
   if (!ctx.userId || !ctx.tenantId) return { ok: false, erro: "Não autenticado." };
   if (!(await podeUsarOFoco(ctx))) return { ok: false, erro: SEM_ACESSO };
   const empresas = await getPrisma().company.findMany({
     where: { tenantId: ctx.tenantId, status: { in: [...SITUACOES_DO_FOCO] } },
-    select: CAMPOS_DA_EMPRESA_NO_SELETOR,
+    // O código da Domínio e a UF entram no rótulo da faixa (06/12/2026, MEL-1132).
+    select: { ...CAMPOS_DA_EMPRESA_NO_SELETOR, dominioBranchCode: true, stateCode: true },
   });
   return {
     ok: true,
-    empresas: empresas.map((e) => ({ id: e.id, nome: nomeExibicao(e), logoUrl: e.logoUrl, cnpj: e.cnpj, matrizId: e.parentCompanyId })),
+    empresas: empresas.map((e) => ({
+      id: e.id, nome: nomeExibicao(e), logoUrl: e.logoUrl, cnpj: e.cnpj, matrizId: e.parentCompanyId,
+      codigo: e.dominioBranchCode ?? null, uf: e.stateCode ?? null,
+    })),
   };
 }

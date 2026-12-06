@@ -6,7 +6,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { FaixaDeTotais, type ItemDeTotal } from "@/components/ui/FaixaDeTotais";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
-import { carregarIndicadoresRH, MESES_DO_HISTORICO, type IndicadoresRH } from "@/lib/indicadoresRH";
+import { carregarIndicadoresRH, empresasDosIndicadores, MESES_DO_HISTORICO, type IndicadoresRH } from "@/lib/indicadoresRH";
+import { recorteDaEmpresaPedida } from "@/lib/indicadoresRHRecorte";
 import { mesPorExtenso, periodoDosMeses, rotuloDoMes } from "@/lib/indicadoresRHMensal";
 import { AVISO_DAS_FERIAS_DIAS } from "@/lib/home/paineis";
 import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
@@ -143,18 +144,25 @@ function mesesEscolhidos(valor: string | string[] | undefined): 6 | 12 {
   return valor === "12" ? 12 : 6;
 }
 
-export default async function IndicadoresRhPage({ searchParams }: { searchParams: Promise<{ meses?: string | string[] }> }) {
+export default async function IndicadoresRhPage({ searchParams }: { searchParams: Promise<{ meses?: string | string[]; empresa?: string | string[] }> }) {
   const { ctx } = await abrirTelaDoModulo("gestao_indicadores_rh");
   // Uma espera só: a permissão de salário é consultada uma vez (eram duas,
   // aqui e dentro do cálculo) e entra no carregamento como promessa — os custos
   // esperam por ela, o resto não —, e os atalhos correm ao lado dos dados.
+  // A empresa do filtro (06/12/2026, MEL-1142) só vale se estiver na lista: a
+  // lista vem antes, e o recorte entra no carregamento como promessa.
   const salario = canViewSensitiveField(ctx, "SALARIO");
-  const [veSalario, d, hrefs, params] = await Promise.all([
+  const listaDeEmpresas = empresasDosIndicadores(ctx.tenantId);
+  const escolha = Promise.all([listaDeEmpresas, searchParams]).then(([lista, p]) => recorteDaEmpresaPedida(p.empresa, lista.map((e) => e.id)));
+  const [veSalario, d, hrefs, params, empresas, { empresaId }] = await Promise.all([
     salario,
-    carregarIndicadoresRH(ctx, { veSalario: salario }),
+    escolha.then(({ recorte }) => carregarIndicadoresRH(ctx, { veSalario: salario, recorte })),
     hrefsAlcancados(ctx),
     searchParams,
+    listaDeEmpresas,
+    escolha,
   ]);
+  const empresaEscolhida = empresaId ? (empresas.find((e) => e.id === empresaId)?.nome ?? null) : null;
   const janela = mesesEscolhidos(params.meses);
   const corte = MESES_DO_HISTORICO - janela;
 
@@ -170,19 +178,25 @@ export default async function IndicadoresRhPage({ searchParams }: { searchParams
     <PageContainer>
       <PageHeader
         title="Indicadores de RH"
-        action={<ExportIndicadoresButtons />}
+        subtitle={empresaEscolhida ?? "Todas as empresas"}
+        action={<ExportIndicadoresButtons empresaId={empresaId} />}
       />
 
-      <section aria-label="Números principais">
-        <FaixaDeTotais itens={quatroNumeros(d, hrefs)} className="" rotulosInteiros />
-      </section>
-
-      {/* O período vale para os três gráficos mês a mês; o funil é sempre do
-          trimestre. Era uma fileira de dois botões (02/12/2026, MEL-976,
-          decisão 56): período é filtro. Segue em ?meses=12; sem ele, 6 meses. */}
-      <div className="mt-8 mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      {/* A empresa vale para a tela inteira (06/12/2026, MEL-1142), e por isso
+          a barra de filtros fica acima dos números. O período vale para os três
+          gráficos mês a mês; o funil é sempre do trimestre. Era uma fileira de
+          dois botões (02/12/2026, MEL-976, decisão 56): período é filtro.
+          Segue em ?meses=12; sem ele, 6 meses. */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <FiltrosDaTela
           campos={[
+            {
+              chave: "empresa",
+              rotulo: "Empresa",
+              vazioLabel: "Todas as empresas",
+              sempreVisivel: true,
+              opcoes: empresas.map((e) => ({ value: e.id, label: e.nome })),
+            },
             {
               chave: "meses",
               rotulo: "Período dos gráficos",
@@ -199,6 +213,10 @@ export default async function IndicadoresRhPage({ searchParams }: { searchParams
           Gráficos de <span className="font-medium text-fg">{periodoDosMeses(quadro.map((m) => m.mes))}</span>
         </p>
       </div>
+
+      <section aria-label="Números principais" className="mb-8">
+        <FaixaDeTotais itens={quatroNumeros(d, hrefs)} className="" rotulosInteiros />
+      </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         <Painel setor="Quadro" cor="var(--c41-setor)" titulo="Headcount, admissões e desligamentos" href={hrefs.quadro}>

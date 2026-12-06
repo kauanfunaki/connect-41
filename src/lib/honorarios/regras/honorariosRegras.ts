@@ -6,6 +6,7 @@ import type { FormaLeitura, TipoDocumento } from './honorarioLeitor';
 import type { SinalAssinatura } from './auditAditivosClassificador';
 
 export type SituacaoHonorario =
+  | 'CONTRATO'            // valor do contrato do honorário cadastrado no Connect (vence o informado e o lido; MEL-1149)
   | 'MANUAL'              // valor informado por uma pessoa (vence a leitura)
   | 'LIDO'                // valor lido de documento, sem nada a conferir
   | 'CONFERIR'            // valor lido, mas com alerta
@@ -16,7 +17,7 @@ export type SituacaoHonorario =
   | 'DISTRATO';           // distrato da prestação de serviços: não envia ao Acessórias
 
 export const SITUACOES_HONORARIO: SituacaoHonorario[] = [
-  'CONFERIR', 'DIGITALIZADO', 'SEM_VALOR', 'AGUARDANDO_LEITURA', 'SEM_DOCUMENTO', 'LIDO', 'MANUAL', 'DISTRATO',
+  'CONFERIR', 'DIGITALIZADO', 'SEM_VALOR', 'AGUARDANDO_LEITURA', 'SEM_DOCUMENTO', 'LIDO', 'MANUAL', 'CONTRATO', 'DISTRATO',
 ];
 
 export type AlertaHonorario =

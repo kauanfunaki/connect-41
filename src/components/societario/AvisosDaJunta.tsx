@@ -4,14 +4,15 @@ import { useState, useTransition } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Selo, type TomDoSelo } from "@/components/ui/Selo";
+import { Selo } from "@/components/ui/Selo";
+import { SUGESTAO_DO_AVISO, type SugestaoDoAviso } from "@/lib/societario/sugestaoDoAviso";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Card } from "@/components/ui/Card";
 import { CampoData } from "@/components/ui/CampoData";
 import { Textarea } from "@/components/ui/Textarea";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { formatInstantDate } from "@/lib/format";
+import { formatInstantDate, formatInstantDateTime } from "@/lib/format";
 import type { AvisoState } from "@/app/(app)/processos/avisos-actions";
 import { Aviso } from "@/components/ui/Aviso";
 
@@ -25,7 +26,7 @@ export type AvisoNaTela = {
   /** Protocolo ligado e ainda aberto: dá para aplicar. */
   aplicavel: boolean;
   processo: { id: string; nome: string } | null;
-  sugestao: "EXIGENCIA" | "DEFERIDO" | "CANCELADO" | "REVISAR";
+  sugestao: SugestaoDoAviso;
   detalhe: string | null;
 };
 
@@ -34,12 +35,8 @@ type Acoes = {
   descartar: (avisoId: string) => Promise<AvisoState>;
 };
 
-const SUGESTAO: Record<AvisoNaTela["sugestao"], { rotulo: string; tom: TomDoSelo }> = {
-  DEFERIDO: { rotulo: "Parece deferido", tom: "sucesso" },
-  EXIGENCIA: { rotulo: "Parece exigência", tom: "atencao" },
-  CANCELADO: { rotulo: "Parece cancelado", tom: "neutro" },
-  REVISAR: { rotulo: "Conferir", tom: "marca" },
-};
+// O rótulo e o tom moram em `lib/societario/sugestaoDoAviso.ts` desde 06/12/2026: a lista da tela Avisos da Junta, no servidor, usa os mesmos.
+const SUGESTAO = SUGESTAO_DO_AVISO;
 
 /**
  * Avisos da Junta que chegaram por e-mail, esperando uma pessoa.
@@ -71,16 +68,42 @@ export function AvisosDaJunta({
   );
 }
 
+/** Quem tratou o aviso e quando — nas abas Aplicados e Descartados. */
+export type TratamentoDoAviso = { situacao: "APLICADO" | "DESCARTADO"; por: string | null; em: Date | null };
+
+/**
+ * O aviso aberto no leitor da tela Avisos da Junta (06/12/2026, MEL-1148,
+ * escolha A): o e-mail do órgão à vista, sem o "Ler o e-mail", e o desfecho
+ * embaixo. Tratado o aviso, a tela vai para `depoisDeTratar` (o próximo
+ * pendente), e não fica no que acabou de sair da fila.
+ */
+export function LeitorDoAviso({
+  aviso,
+  acoes,
+  tratado,
+  depoisDeTratar,
+}: {
+  aviso: AvisoNaTela;
+  acoes?: Acoes;
+  tratado: TratamentoDoAviso | null;
+  depoisDeTratar: string;
+}) {
+  return <CartaoDoAviso key={aviso.id} aviso={aviso} acoes={tratado ? undefined : acoes} mostrarProcesso embutido={false} leitor={{ tratado, depoisDeTratar }} />;
+}
+
 function CartaoDoAviso({
   aviso,
   acoes,
   mostrarProcesso,
   embutido,
+  leitor,
 }: {
   aviso: AvisoNaTela;
   acoes?: Acoes;
   mostrarProcesso: boolean;
   embutido: boolean;
+  /** No leitor da tela Avisos da Junta: o e-mail à vista e, depois de tratar, o próximo pendente. */
+  leitor?: { tratado: TratamentoDoAviso | null; depoisDeTratar: string };
 }) {
   const router = useRouter();
   const [desfecho, setDesfecho] = useState<"DEFERIDO" | "EXIGENCIA">(aviso.sugestao === "DEFERIDO" ? "DEFERIDO" : "EXIGENCIA");
@@ -98,7 +121,10 @@ function CartaoDoAviso({
     startTransition(async () => {
       const r = await fn();
       if ("error" in r) setErro(r.error);
-      else router.refresh();
+      else if (leitor) {
+        router.replace(leitor.depoisDeTratar);
+        router.refresh();
+      } else router.refresh();
     });
   }
 
@@ -121,6 +147,21 @@ function CartaoDoAviso({
 
       {aviso.assunto && <p className="text-ui font-medium text-fg">{aviso.assunto}</p>}
 
+      {leitor?.tratado && (
+        <Aviso tom={leitor.tratado.situacao === "APLICADO" ? "sucesso" : "neutro"}>
+          {leitor.tratado.situacao === "APLICADO" ? "Aplicado no protocolo" : "Descartado"}
+          {leitor.tratado.por ? ` por ${leitor.tratado.por}` : ""}
+          {leitor.tratado.em ? ` em ${formatInstantDateTime(leitor.tratado.em)}` : ""}.
+        </Aviso>
+      )}
+
+      {leitor ? (
+        // No leitor o e-mail fica à vista: ler e decidir na mesma tela é o motivo do desenho.
+        <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-2 p-3 text-fs-2 text-fg-secondary font-sans">
+          {aviso.remetente ? `De: ${aviso.remetente}\n\n` : ""}
+          {aviso.corpo}
+        </pre>
+      ) : (
       <div>
         {/* Revisão de 05/10: botão não é link — o abre-e-fecha era texto azul. */}
         <Button variant="ghost" size="xs" onClick={() => setAbrirTexto((v) => !v)} aria-expanded={abrirTexto}>
@@ -134,6 +175,7 @@ function CartaoDoAviso({
           </pre>
         )}
       </div>
+      )}
 
       {!acoes ? null : aviso.aplicavel ? (
         <div className="flex flex-col gap-3">
@@ -176,8 +218,12 @@ function CartaoDoAviso({
           )}
         </div>
       ) : (
-        !mostrarProcesso && (
-          <p className="text-fs-2 text-fg-muted">O protocolo deste aviso já foi resolvido. Descarte se não houver nada novo.</p>
+        (!mostrarProcesso || (leitor && !leitor.tratado)) && (
+          <p className="text-fs-2 text-fg-muted">
+            {aviso.processo
+              ? "O protocolo deste aviso já foi resolvido. Descarte se não houver nada novo."
+              : "Este aviso não bateu com nenhum protocolo aberto: trate no processo e descarte o aviso."}
+          </p>
         )
       )}
 

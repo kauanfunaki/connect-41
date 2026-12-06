@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abaDoExecutar, etapasDoMes, hrefDoExecutar, mesPorExtenso, situacaoDaCobertura, totalDoMes, type CoberturaDoMes } from "./progresso";
+import { abaDoExecutar, etapasDoMes, hrefDoExecutar, hrefDoProgresso, mesPorExtenso, situacaoDaCobertura, totalDoMes, type CoberturaDoMes } from "./progresso";
 
 // O Progresso do mês e os endereços do Executar (04/12/2026, MIG-1056, fase 2).
 
@@ -85,5 +85,25 @@ describe("o Executar", () => {
     expect(hrefDoExecutar({ empresa: "e1", competencia: "2026-11" })).toBe("/sped-fiscal/executar?empresa=e1&competencia=2026-11");
     expect(hrefDoExecutar({ empresa: "e1", competencia: "2026-11" }, "execucoes", { execucao: 12, cursor: undefined })).toBe("/sped-fiscal/executar?empresa=e1&competencia=2026-11&aba=execucoes&execucao=12");
     expect(hrefDoExecutar({})).toBe("/sped-fiscal/executar");
+  });
+});
+
+// O Progresso é também a Cobertura e as Questões fiscais do mês (06/12/2026, MEL-1132, seções 5 e 7 A).
+describe("o Progresso com as questões do mês", () => {
+  const arquivo = (estado: "nao_registrada" | "registrada") => ({ id: 282, entrega: { estado, tipo: "original", data_entrega: "2026-12-10" }, validacao: { estado: "ok" as const, erros: 0 } });
+  it("a questão aberta que trava a entrega vira a situação da etapa Entrega", () => {
+    expect(etapasDoMes({ entrega: { arquivo: arquivo("nao_registrada"), href: null, questoesQueTravam: 1 } })[0]).toMatchObject({ situacao: { tom: "perigo", texto: "1 questão trava" }, detalhe: "SPED #282 vigente" });
+    expect(etapasDoMes({ entrega: { arquivo: null, href: null, questoesQueTravam: 2 } })[0].situacao).toEqual({ tom: "perigo", texto: "2 questões travam" });
+  });
+  it("depois de entregue, a questão fica no detalhe, sem desdizer a entrega", () => {
+    expect(etapasDoMes({ entrega: { arquivo: arquivo("registrada"), href: null, questoesQueTravam: 1 } })[0]).toMatchObject({ situacao: { tom: "sucesso", texto: "Entregue" }, detalhe: "Original em 10/12/2026 · 1 questão trava" });
+  });
+  it("sem questão que trava, a Entrega fica como era", () => {
+    expect(etapasDoMes({ entrega: { arquivo: null, href: null, questoesQueTravam: 0 } })[0].situacao).toEqual({ tom: "neutro", texto: "Não entregue" });
+  });
+  it("o endereço do Progresso leva a empresa e a competência", () => {
+    expect(hrefDoProgresso({ empresa: "c1", competencia: "2026-11" })).toBe("/sped-fiscal/motor?empresa=c1&competencia=2026-11");
+    expect(hrefDoProgresso({ empresa: null, competencia: "2026-11" })).toBe("/sped-fiscal/motor?competencia=2026-11");
+    expect(hrefDoProgresso({})).toBe("/sped-fiscal/motor");
   });
 });
