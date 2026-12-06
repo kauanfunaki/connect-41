@@ -14,6 +14,7 @@ import { CampoMes } from "@/components/ui/CampoMes";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import type { LinhaDaRubricaFixa } from "@/lib/dp2/rubricasFixas";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type RubricaParaFixar = { id: string; rotulo: string; unidade: "horas" | "dias" | "%" | null };
 
@@ -34,9 +35,7 @@ export function RubricasFixasDoContrato({ rubricas, iniciais, mesPadrao }: { rub
     <div className="flex flex-col gap-4">
       <input type="hidden" name="rubricasFixas" value={json} />
       {linhas.length === 0 ? (
-        <p className="text-fs-2 text-fg-muted">
-          Nenhuma rubrica fixa. O que se repete todo mês (gratificação, quebra de caixa, desconto de plano de saúde…) entra aqui, e o cálculo da folha lança sozinho.
-        </p>
+        <VazioDeSecao>Nenhuma rubrica fixa. O que se repete todo mês (gratificação, quebra de caixa, desconto de plano de saúde…) entra aqui, e o cálculo da folha lança sozinho.</VazioDeSecao>
       ) : (
         linhas.map((l, i) => {
           const r = porId.get(l.rubricaId);

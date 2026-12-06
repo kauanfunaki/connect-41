@@ -20,6 +20,7 @@ import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/sh
 import { formatCalendarDate } from "@/lib/format";
 import { horasDoDP } from "@/components/pessoas/rotulosDoDP";
 import { TabelaNoDesktop, TopoDoCartao, InfoDoCartao } from "@/components/shared/ListaResponsiva";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export default async function TreinamentoPage({
   params,
@@ -85,7 +86,7 @@ export default async function TreinamentoPage({
         </h2>
 
         {training.classes.length === 0 ? (
-          <p className="text-ui text-fg-muted mb-3">Nenhuma turma criada ainda.</p>
+          <VazioDeSecao>Nenhuma turma criada ainda.</VazioDeSecao>
         ) : (
           <>
             {/* No celular, uma linha por turma em vez da tabela de 640px com

@@ -81,6 +81,7 @@ import {
   removerEventoAction,
   retirarAjusteAction,
 } from "../../actions";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const n = (v: unknown) => Number(v ?? 0);
 /** Depois de lançar, o colaborador fica para a próxima rubrica (bug-795). */
@@ -613,7 +614,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
               </FormularioDoDp2>
             )}
             {eventos.length === 0 && fixasDoMes.length === 0 ? (
-              <p className="text-fs-3 text-fg-muted">Nenhum lançamento.</p>
+              <VazioDeSecao>Nenhum lançamento.</VazioDeSecao>
             ) : (
               <div className={TABELA}>
                 <table className="w-full min-w-[640px]">

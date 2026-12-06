@@ -26,6 +26,7 @@ import { podeNoModulo } from "@/lib/auth/modulo";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { acertarPagamentoDaRescisaoAction, excluirRescisaoAction, gerarDesligamentoAction, gravarRescisaoAction } from "../actions";
 import { dataBr, prazoDaRescisao } from "@/lib/dp2/dataDePagamento";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const NOME_DO_AVISO: Record<string, string> = { INDENIZADO: "indenizado", TRABALHADO: "trabalhado", DISPENSADO: "dispensado" };
 const SITUACAO_DO_S2299: Record<string, string> = { PENDENCIA: "com pendência", PRONTO: "pronto para enviar" };
@@ -157,7 +158,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
   const listaDeGravadas = (
     <Secao titulo="Rescisões gravadas">
       {gravadas.length === 0 ? (
-        <p className="text-fs-3 text-fg-muted">Nenhuma rescisão gravada nesta empresa.</p>
+        <VazioDeSecao>Nenhuma rescisão gravada nesta empresa.</VazioDeSecao>
       ) : (
         <TabelaPadrao>
           <table className="w-full min-w-[820px]">

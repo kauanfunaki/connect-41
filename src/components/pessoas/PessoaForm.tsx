@@ -22,6 +22,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { SearchableSelect } from "@/components/shared/SearchableSelect";
 import { opcoesDeEmpresa } from "@/lib/empresas/opcoesDoSeletor";
 import { nomeExibicao } from "@/lib/companyName";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const STATUS_OPTIONS: { value: PersonEmploymentStatus; label: string }[] = [
   { value: "ADMISSAO_EM_ANDAMENTO", label: "Admissão em andamento" },
@@ -675,7 +676,7 @@ export function PessoaForm({
                 </FieldGrid>
 
                 {pendingDocs.length === 0 ? (
-                  <p className="text-helper text-fg-muted">Nenhum documento adicionado ainda.</p>
+                  <VazioDeSecao>Nenhum documento adicionado ainda.</VazioDeSecao>
                 ) : (
                   <ul className="border border-border rounded-md divide-y divide-border">
                     {pendingDocs.map((d, i) => (

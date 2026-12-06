@@ -62,6 +62,7 @@ import { resumirSaldoInicial } from "@/lib/dp2/saldoInicial";
 import { hojeIso } from "@/lib/datas/calendario";
 import { expostoANocivo, GRAUS_DE_EXPOSICAO, NOME_DO_USO, saldoDaLicencaPremio, TIPOS_DE_APOSENTADORIA, type TipoDeUsoDaLicenca } from "@/lib/dp2/licencaPremio";
 import { regraDaLicencaPremio } from "@/lib/dp2/licencaPremioServidor";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const NOME_DA_INSALUBRIDADE: Record<string, string> = { NENHUM: "", MINIMO: "Insalubridade 10%", MEDIO: "Insalubridade 20%", MAXIMO: "Insalubridade 40%" };
 
@@ -745,7 +746,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         }
       >
         {pessoas.length === 0 ? (
-          <p className="text-fs-3 text-fg-muted">Nenhum colaborador nesta empresa.</p>
+          <VazioDeSecao>Nenhum colaborador nesta empresa.</VazioDeSecao>
         ) : (
           <TabelaPadrao>
             <table className="w-full min-w-[720px]">
