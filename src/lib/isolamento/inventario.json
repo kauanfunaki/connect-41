@@ -1331,6 +1331,8 @@
   "src/app/api/v1/controle-interno/resumo/route.ts#GET": "generico",
   "src/app/api/v1/controle-interno/route.ts#GET": "generico",
   "src/app/api/v1/controle-interno/route.ts#POST": "generico",
+  "src/app/api/v1/eu/route.ts#GET": "generico",
+  "src/app/api/v1/openapi.json/route.ts#GET": "generico",
   "src/app/api/whatsapp/midia/[messageId]/route.ts#GET": "generico",
   "src/app/api/workspace-logos/[filename]/route.ts#GET": "generico",
   "src/app/carreiras/[slug]/[vagaId]/page.tsx#default": "isento: página pública do 41 Carreiras, aberta por slug e sem sessão (conferida à mão em 04/12: a vaga e o escritório saem do slug); não carrega no vitest (fonte do next/font)",

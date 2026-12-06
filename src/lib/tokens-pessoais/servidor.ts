@@ -129,9 +129,11 @@ const CRIAR_OUTRO = `Crie outro em ${ONDE_CRIAR}.`;
  * não está somente leitura e módulo ligado. O papel e os setores são os de
  * hoje da pessoa — mudou o acesso dela, mudou o do token.
  *
- * `escopo`, quando informado, precisa estar no token.
+ * `escopo`, quando informado, precisa estar no token. `exigirModulo: false`
+ * (a `/api/v1/eu`, 06/12/2026, FUN-1160) aceita qualquer token válido de
+ * escritório ativo, sem pedir módulo: serve para conferir a credencial.
  */
-export async function autenticarTokenPessoal(request: Request, escopo?: Escopo): Promise<AtorDoToken> {
+export async function autenticarTokenPessoal(request: Request, escopo?: Escopo, opcoes: { exigirModulo?: boolean } = {}): Promise<AtorDoToken> {
   const token = tokenDoCabecalho(request.headers.get("authorization"));
   if (!token) {
     throw new ErroApi("unauthenticated", `Envie o token pessoal no cabeçalho "Authorization: Bearer c41_…". Ele é criado em ${ONDE_CRIAR}.`);
@@ -156,7 +158,9 @@ export async function autenticarTokenPessoal(request: Request, escopo?: Escopo):
   // O módulo que vale é o do escopo da rota (10/11/2026): o ranking da Academia
   // pede a Academia ligada, e não o Controle interno. Sem escopo (o MCP), o
   // Controle interno, como antes.
-  if (escopo === "academia:ler") {
+  if (opcoes.exigirModulo === false) {
+    // Só a identidade: nenhum dado de módulo sai por este caminho.
+  } else if (escopo === "academia:ler") {
     if (!await isModuleEnabled(registro.tenantId, MODULO_ACADEMIA)) throw new ErroApi("module_disabled", "A Academia está desligada neste escritório.");
   } else if (!await isModuleEnabled(registro.tenantId, MODULO_TECH_INTERNO)) {
     throw new ErroApi("module_disabled", "O Controle interno está desligado neste escritório.");
