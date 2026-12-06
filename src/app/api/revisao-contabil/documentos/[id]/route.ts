@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
+import { logAudit } from "@/lib/audit";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { arquivoDoDocumento } from "@/lib/revisao-contabil/servidor";
 
@@ -24,6 +25,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!doc) return naoAchou();
   const ext = doc.nome.toLowerCase().split(".").pop() ?? "";
   const tipo = TIPOS[ext] ?? "application/octet-stream";
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "contabil.download.documento_revisao",
+    metadata: { documentoId: id, arquivo: doc.nome },
+  });
   return new Response(new Uint8Array(doc.conteudo), {
     headers: {
       "Content-Type": tipo,

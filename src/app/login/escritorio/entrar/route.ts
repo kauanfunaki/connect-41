@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
     if (!conta) return semEscolha(loginErrorRedirect("credenciais-invalidas", escolha.next));
 
     const theme = req.cookies.get("theme")?.value === "dark" ? "dark" : "light";
-    return semEscolha(await abrirSessaoDaEquipe(conta, { remember: escolha.lembrar, next: escolha.next, theme }));
+    return semEscolha(await abrirSessaoDaEquipe(conta, { remember: escolha.lembrar, next: escolha.next, theme, via: "escolha do escritório" }));
   } catch (err) {
     console.error("[POST /login/escritorio/entrar]", err);
     return htmlRedirect("/login?error=erro-interno");

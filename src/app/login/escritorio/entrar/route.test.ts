@@ -1,4 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+// A Auditoria (FUN-1111) tem teste próprio. Sem o mock, o logAudit tentaria o
+// banco de verdade: no CI não há banco e o teste estoura o prazo.
+vi.mock("@/lib/audit", () => ({ logAudit: vi.fn(async () => undefined) }));
 import jwt from "jsonwebtoken";
 import { NextRequest } from "next/server";
 

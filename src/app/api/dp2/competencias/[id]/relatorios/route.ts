@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { competenciaParaBaixar, dadosDosRelatorios } from "@/lib/dp2/saidas";
 import { planilhaDosRelatorios } from "@/lib/dp2/relatoriosDaFolha";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const d = await dadosDosRelatorios(acesso.ctx.tenantId, id);
   if (!d || d.calculos.length === 0) return NextResponse.json({ error: "Não há cálculo: calcule a folha." }, { status: 404 });
   const planilha = await planilhaDosRelatorios(d.titulo, d.calculos);
+  const { comp } = acesso;
+  await logAudit({
+    tenantId: acesso.ctx.tenantId,
+    userId: acesso.ctx.userId,
+    action: "folha.download.relatorios_folha",
+    metadata: { competenciaId: id, companyId: comp.companyId, competencia: `${comp.ano}-${String(comp.mes).padStart(2, "0")}`, formato: "xlsx", arquivo: d.nomeDoArquivo },
+  });
   return new NextResponse(new Uint8Array(planilha), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

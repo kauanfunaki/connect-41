@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
+import { logAudit } from "@/lib/audit";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { TIPO_DO_XLSX } from "@/lib/planilha/tabelaDoExcel";
 import { ehUuid, primeiroErro, relatorioSchema } from "@/lib/contabil-core/entradas";
@@ -11,7 +12,8 @@ export const runtime = "nodejs";
 // Os relatórios do Contábil Core (Bloco D, Fase D2, 26/11/2026): o `GET /relatorios/dre`, `/balancete` e
 // `/livro-caixa` do original, com o período em datas (`de` e `ate`, inclusivas e opcionais). Só lê: pede "ver"
 // (o `relatorios.read`). Com `formato=xlsx`, devolve a planilha do relatório (novo no Connect: o original só
-// imprimia); a planilha leva os mesmos números da tela e, como a impressão, não vai para a auditoria.
+// imprimia); a planilha leva os mesmos números da tela. A planilha vai para a Auditoria (05/12/2026, FUN-1111);
+// a leitura em JSON, que é a tela, não.
 export async function GET(req: NextRequest, { params }: { params: Promise<{ relatorio: string }> }) {
   const ctx = await getAuthContext();
   if (!ctx.userId || !ctx.tenantId) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
@@ -30,6 +32,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ rela
   if (v.data.formato === "xlsx") {
     const r = await planilhaDoRelatorioDaEmpresa(qual, ctx.tenantId, empresaId.toLowerCase(), periodo);
     if (!r.ok) return NextResponse.json({ error: r.erro }, { status: 404 });
+    await logAudit({
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      action: "contabil.exportacao.relatorio_core",
+      metadata: { relatorio: qual, companyId: empresaId.toLowerCase(), ...(periodo.de ? { de: periodo.de } : {}), ...(periodo.ate ? { ate: periodo.ate } : {}), formato: "xlsx", arquivo: r.valor.nome },
+    });
     return new NextResponse(new Uint8Array(r.valor.conteudo), {
       headers: { "Content-Type": TIPO_DO_XLSX, "Content-Disposition": `attachment; filename="${r.valor.nome}"`, "Cache-Control": "no-store" },
     });

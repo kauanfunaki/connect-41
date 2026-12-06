@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPrisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
 import { acessoAoEsocial } from "@/lib/dp2/esocial/acesso";
 import { loteParaConferencia } from "@/lib/dp2/esocial/eventos";
 import { EVENTOS_POR_LOTE, GRUPO_DO_EVENTO, type TipoDeEvento } from "@/lib/dp2/esocial/leiaute";
@@ -30,10 +31,17 @@ export async function GET(req: NextRequest) {
   if (doGrupo.length === 0) return NextResponse.json({ error: "Nenhum evento pronto neste grupo." }, { status: 404 });
   // O transmissor é o escritório (procurador); sem CNPJ do escritório, a própria empresa.
   const xml = loteParaConferencia(empresaDb.cnpj, tenant?.cnpj ?? empresaDb.cnpj, grupo, doGrupo);
+  const arquivo = `lote_grupo${grupo}_conferencia.xml`;
+  await logAudit({
+    tenantId: acesso.ctx.tenantId,
+    userId: acesso.ctx.userId,
+    action: "folha.download.lote_esocial",
+    metadata: { companyId: empresa, grupo, eventos: doGrupo.length, arquivo },
+  });
   return new NextResponse(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Content-Disposition": `attachment; filename="lote_grupo${grupo}_conferencia.xml"`,
+      "Content-Disposition": `attachment; filename="${arquivo}"`,
       "Cache-Control": "no-store",
     },
   });

@@ -6,6 +6,7 @@ import { abrirMotor } from "@/lib/fiscal/motor/servidor";
 import { contextoContabilPermitido } from "@/lib/fiscal/motor/acoes";
 import { scopedCompanyWhere } from "@/lib/auth/scope";
 import { getPrisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,13 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
       if (valor) headers.set(nome, valor);
     }
     if (!headers.has("Content-Disposition")) headers.set("Content-Disposition", `attachment; filename="sped-${id}.txt"`);
+    const arquivo = /filename="?([^";]+)"?/.exec(headers.get("Content-Disposition") ?? "")?.[1];
+    await logAudit({
+      tenantId: auth.tenantId,
+      userId: auth.userId,
+      action: "fiscal.download.arquivo_sped",
+      metadata: { arquivoId: id, raiz, ...(empresaContabil ? { companyId: empresaContabil } : {}), ...(arquivo ? { arquivo } : {}) },
+    });
     return new Response(resposta.body, { status: 200, headers });
   } catch (err) {
     if (err instanceof ErroDoMotor) {
