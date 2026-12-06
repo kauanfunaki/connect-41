@@ -37,7 +37,7 @@ import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
 import { aparenciaDoEscritorio } from "@/lib/aparencia/leitura";
 import { EstiloDaAparencia, EstiloDaPaleta } from "@/components/aparencia/EstiloDaAparencia";
 import { lerEmpresaEmFoco, podeUsarOFoco } from "@/lib/empresas/focoServidor";
-import { alcanceDoFoco } from "@/lib/empresas/foco";
+import { alcanceDoFoco, rotuloDaEmpresaNaFaixa } from "@/lib/empresas/foco";
 import { FaixaDoFoco, ProvedorDoFoco } from "@/components/empresas/FaixaDoFoco";
 import { contarNovasDaEquipe } from "@/lib/solicitacoes/consultas";
 import { setoresDaFila } from "@/lib/solicitacoes/acesso";
@@ -342,7 +342,7 @@ export default async function AppLayout({
       <AppShell
         faixaDoFoco={
           podeFocar ? (
-            <FaixaDoFoco escritorio={tenantId} foco={foco ? { companyId: foco.companyId, nome: foco.nome, logoUrl: foco.logoUrl, matrizId: foco.matrizId, alcance: alcanceDoFoco(foco) } : null} />
+            <FaixaDoFoco escritorio={tenantId} foco={foco ? { companyId: foco.companyId, nome: foco.nome, logoUrl: foco.logoUrl, matrizId: foco.matrizId, alcance: alcanceDoFoco(foco), rotulo: rotuloDaEmpresaNaFaixa({ nome: foco.nome, codigo: foco.codigo, uf: foco.uf, matriz: foco.companyId === foco.matrizId }) } : null} />
           ) : undefined
         }
         tenantId={tenantId}

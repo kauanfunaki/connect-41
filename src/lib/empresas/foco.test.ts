@@ -9,6 +9,7 @@ import {
   lerCookieDoFoco,
   matrizDoFoco,
   motivoForaDoFoco,
+  rotuloDaEmpresaNaFaixa,
   telaDoFoco,
   valorDoCookieDoFoco,
   type EmpresaEmFoco,
@@ -116,6 +117,35 @@ describe("as telas do foco", () => {
     expect(telaDoFoco("/empresas/bld")).toBeNull();
     expect(telaDoFoco("/pagarx")).toBeNull();
     expect(telaDoFoco("/")).toBeNull();
+  });
+
+  // 06/12/2026 (MEL-1132): o Fiscal inteiro segue a faixa, menos as Configurações do motor.
+  it("as telas do motor seguem a faixa, cada uma pelo endereço dela", () => {
+    expect(telaDoFoco("/sped-fiscal/motor")).toBe("/sped-fiscal/motor");
+    expect(telaDoFoco("/sped-fiscal/motor/icms-ipi")).toBe("/sped-fiscal/motor/icms-ipi");
+    expect(telaDoFoco("/sped-fiscal/motor/contribuicoes")).toBe("/sped-fiscal/motor/contribuicoes");
+    for (const t of ["enviar", "executar", "nfse", "cobertura", "regras", "dcip-dime", "questoes"]) expect(telaDoFoco(`/sped-fiscal/${t}`)).toBe(`/sped-fiscal/${t}`);
+  });
+
+  it("as Configurações do motor ficam fora da faixa", () => {
+    expect(telaDoFoco("/sped-fiscal/motor/configuracoes")).toBeNull();
+    expect(telaDoFoco("/sped-fiscal/motor/configuracoes/x")).toBeNull();
+  });
+});
+
+describe("o rótulo da empresa na faixa (06/12/2026)", () => {
+  it("código · nome · UF · Matriz/Filial", () => {
+    expect(rotuloDaEmpresaNaFaixa({ nome: "Transportes Horizonte", codigo: "14", uf: "sp", matriz: true })).toBe("14 · Transportes Horizonte · SP · Matriz");
+    expect(rotuloDaEmpresaNaFaixa({ nome: "Transportes Horizonte", codigo: "15", uf: "SC", matriz: false })).toBe("15 · Transportes Horizonte · SC · Filial");
+  });
+
+  it("sem código, sem o número; sem UF, sem a UF", () => {
+    expect(rotuloDaEmpresaNaFaixa({ nome: "Empresa Exemplo", codigo: null, uf: "SC", matriz: true })).toBe("Empresa Exemplo · SC · Matriz");
+    expect(rotuloDaEmpresaNaFaixa({ nome: "Empresa Exemplo", codigo: " ", uf: null, matriz: false })).toBe("Empresa Exemplo · Filial");
+  });
+
+  it("sem o tipo, onde a tela já mostra Matriz/Filial num selo", () => {
+    expect(rotuloDaEmpresaNaFaixa({ nome: "Comércio Aurora", codigo: "31", uf: "PR", matriz: true }, { comTipo: false })).toBe("31 · Comércio Aurora · PR");
   });
 });
 
