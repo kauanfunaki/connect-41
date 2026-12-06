@@ -117,8 +117,18 @@ export function idPara(nome: string, alvo: Alvo, modelos: ReadonlySet<string>, i
   return (m && ids.get(m)) || ids.get(alvo.modelo)!;
 }
 
+/**
+ * Palavras que, sozinhas, nomeiam um registro (`corpo.empresa`, `fd.get("pessoa")`):
+ * recebem o id (TES-1117). Lista curta de propósito — "categoria", "conta" ou
+ * "setor" costumam ser opção fixa ou código, e um id lá barraria a validação.
+ */
+const REFERENCIA = /^(empresa|pessoa|colaborador|funcionario|usuario|responsavel|processo|vaga|chamado|tarefa|cartao|transferencia|candidatura|quadro)$/;
+
 function valorPara(nome: string, alvo: Alvo, modelos: ReadonlySet<string>, ids: IdsPorModelo): string | string[] {
-  if (!ehNomeDeId(nome)) return valorDeCampo(nome);
+  if (!ehNomeDeId(nome)) {
+    const m = REFERENCIA.test(semAcento(nome)) ? modeloPeloNome(`${nome}Id`, modelos) : null;
+    return (m && ids.get(m)) || valorDeCampo(nome);
+  }
   const id = idPara(nome, alvo, modelos, ids);
   return /Ids$|^ids$|_ids$/.test(nome) ? [id] : id;
 }
@@ -167,9 +177,15 @@ export function argumentosDaAction(e: EntradaDoInventario, alvo: Alvo, modelos: 
       const base = objetoDaEntrada(e, alvo, modelos, ids, chaves, proprio);
       return Object.fromEntries(chaves.map((k) => [k, base[k]]));
     }
-    if (/^string\[\]$|^readonly string\[\]$|Array<string>/.test(tipo)) return [posicionais.get(modeloPeloNome(p.nome, modelos) ?? alvo.modelo) ?? ids.get(alvo.modelo)];
-    if (/^(string|string \| null|string \| undefined|)$/.test(tipo)) {
-      if (!ehNomeDeId(p.nome) && tipo !== "") return valorDeCampo(p.nome);
+    // Parâmetro com nome de id tipado como `unknown`/`any` (a action valida com zod,
+    // ex.: `salvarContaAction(empresaId: unknown, contaId: unknown, form: unknown)`):
+    // recebe o id, e a lista quando o nome é de lista. Antes ia um objeto, a
+    // validação recusava e a entrada passava sem ter sido testada (TES-1117).
+    const idSemTipo = /^(unknown|any)$/.test(tipo) && ehNomeDeId(p.nome);
+    const lista = /^string\[\]$|^readonly string\[\]$|Array<string>/.test(tipo) || (idSemTipo && /Ids$|^ids$/.test(p.nome));
+    if (lista) return [posicionais.get(modeloPeloNome(p.nome, modelos) ?? alvo.modelo) ?? ids.get(alvo.modelo)];
+    if (/^(string|string \| null|string \| undefined|)$/.test(tipo) || idSemTipo) {
+      if (!ehNomeDeId(p.nome) && tipo !== "") return valorPara(p.nome, alvo, modelos, posicionais) as string;
       const nome = ehNomeDeId(p.nome) ? p.nome : "id";
       const m = modeloPeloNome(nome, modelos);
       return (m && posicionais.get(m)) || posicionais.get(alvo.modelo) || valorPara(nome, alvo, modelos, ids);

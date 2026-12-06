@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { contextoDaGestao, recorteComFiltro } from "@/lib/gestao/acesso";
+import { logAudit } from "@/lib/audit";
 import { custosDoTenant, horasDoPeriodo, periodoDaUrl } from "@/lib/gestao/horas";
 import { nomesDasPessoas } from "@/lib/gestao/telas";
 
@@ -11,7 +12,7 @@ export async function GET(req: NextRequest) {
   const g = await contextoDaGestao();
   if (!g) return NextResponse.json({ error: "Sem acesso" }, { status: 404 });
   const sp = req.nextUrl.searchParams;
-  const { recorte } = recorteComFiltro(g.recorte, g.setores, sp.get("setor") ?? undefined);
+  const { recorte, setor } = recorteComFiltro(g.recorte, g.setores, sp.get("setor") ?? undefined);
   const periodo = periodoDaUrl(sp.get("periodo") ?? undefined);
   const pessoa = sp.get("pessoa");
   const podeVerCusto = g.recorte === "todos";
@@ -38,10 +39,17 @@ export async function GET(req: NextRequest) {
     ].join(";");
   });
   const csv = "﻿" + [cabecalho.join(";"), ...corpo].join("\r\n");
+  const arquivo = `horas-${periodo.chave}-${new Date().toISOString().slice(0, 10)}.csv`;
+  await logAudit({
+    tenantId: g.ctx.tenantId,
+    userId: g.ctx.userId,
+    action: "gestao.exportacao.horas",
+    metadata: { periodo: periodo.chave, ...(setor ? { setor } : {}), ...(pessoa ? { pessoa } : {}), linhas: linhas.length, comCusto: podeVerCusto, formato: "csv", arquivo },
+  });
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="horas-${periodo.chave}-${new Date().toISOString().slice(0, 10)}.csv"`,
+      "Content-Disposition": `attachment; filename="${arquivo}"`,
     },
   });
 }

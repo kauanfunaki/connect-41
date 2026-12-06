@@ -3,6 +3,7 @@ import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { recusaDoFoco } from "@/lib/empresas/focoServidor";
 import { getPrisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
 import { nomeExibicao } from "@/lib/companyName";
 import { formatCpf, formatDocumento } from "@/lib/format";
 import type { ItemDoHolerite } from "@/lib/dp2/mensal";
@@ -92,6 +93,12 @@ export async function GET(req: Request) {
     cargo: pessoa.cargo?.name ?? null,
   };
   const nome = `Ficha financeira ${ano} ${pessoa.name}.${formato}`;
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "folha.download.ficha_financeira",
+    metadata: { personId, companyId: pessoa.currentCompanyId, ano: String(ano), formato, arquivo: nome },
+  });
   const corpo = formato === "xlsx" ? new Uint8Array(await planilhaDaFicha(ficha, cab)) : new Uint8Array(await pdfDaFicha(ficha, cab));
   return new NextResponse(corpo, {
     headers: {

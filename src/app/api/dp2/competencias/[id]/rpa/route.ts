@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getPrisma } from "@/lib/prisma";
 import { competenciaParaBaixar, dadosDosHolerites } from "@/lib/dp2/saidas";
 import { pdfDoRpa } from "@/lib/dp2/reciboRpa";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     inssEmpresa: Number((calculo.encargos as { inssEmpresa?: number } | null)?.inssEmpresa ?? 0),
   });
   const nome = `RPA ${h.colaborador} ${h.competencia.replace("/", "-")}.pdf`;
+  await logAudit({
+    tenantId,
+    userId: acesso.ctx.userId,
+    action: "folha.download.rpa",
+    metadata: { competenciaId: id, companyId: acesso.comp.companyId, personId, competencia: `${acesso.comp.ano}-${String(acesso.comp.mes).padStart(2, "0")}`, arquivo: nome },
+  });
   return new NextResponse(new Uint8Array(pdf), {
     headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(nome)}`, "Cache-Control": "no-store" },
   });

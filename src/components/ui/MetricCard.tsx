@@ -93,7 +93,7 @@ type Props = {
 
 // Verde e âmbar no tom de letra (`-fg`, escolha 1A do Kauan, 08/10/2026).
 const COR_DO_TOM: Record<TomDaMetrica, { selo: string; valor: string }> = {
-  critico: { selo: "bg-danger/10 text-danger", valor: "text-danger" },
+  critico: { selo: "bg-danger/10 text-danger-fg", valor: "text-danger-fg" },
   atencao: { selo: "bg-warning/10 text-warning-fg", valor: "text-warning-fg" },
   ok: { selo: "bg-success/10 text-success-fg", valor: "text-success-fg" },
   neutro: { selo: "bg-surface-2 text-fg-muted", valor: "text-fg-muted" },

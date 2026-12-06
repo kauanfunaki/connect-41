@@ -115,6 +115,26 @@ Nas tabelas que **já** estão no casco, o texto longo e a coluna de ações seg
 o desenho antigo até cada tela ser tocada: a regra vale para tela nova e para a
 que for mexida.
 
+## A linha que abre a ficha (05/12/2026, Ajustes Connect, ponto 21)
+
+Na lista de Documentos fiscais só o número abria a nota, e nem quem usa a tela
+todo dia achava esse caminho. Agora, quando a linha leva a uma ficha, a linha
+inteira abre a ficha:
+
+- O link continua num texto da linha, o número ou o nome. É ele que o Tab e o
+  leitor de tela encontram, com um `aria-label` que diz o que abre ("Abrir NF-e
+  123/1").
+- O link ganha `after:absolute after:inset-0 after:content-['']`, e a `<tr>`
+  (ou o `Cartao` do celular) ganha `relative`. Com isso, o clique em qualquer
+  ponto da linha cai no link, e o acender da linha no hover (`.c41-tabela`)
+  mostra que ela é clicável.
+- Isso só vale quando a linha não tem outro controle, como botão, caixa de
+  marcar ou menu. Se tiver, o controle fica embaixo do `::after`. Nesse caso,
+  use a coluna "Abrir" (`CabecalhoDeAcoes`) ou ponha o controle com
+  `relative z-10`, como no `CartaoDoChamado`.
+
+Exemplo: `src/components/fiscal/AcervoTable.tsx`.
+
 ## Coluna de prazo (06/12/2026, decisão D4, MEL-1083)
 
 Numa coluna de prazo (vencimento, período concessivo, validade), **o selo vai

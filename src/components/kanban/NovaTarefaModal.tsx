@@ -98,18 +98,19 @@ export function BotaoModeloDaColuna({ contexto, acoes, stageId, nomeDaColuna }: 
         width={240}
         aria-label={`Modelos para ${nomeDaColuna}`}
         trigger={({ open, toggle }) => (
-          <Button
+          // Só o ícone (05/12/2026, MEL-1121): o nome vai no aria-label e na dica.
+          <IconButton
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             onClick={toggle}
             aria-expanded={open}
             aria-haspopup="menu"
             aria-label={`Criar com um modelo em ${nomeDaColuna}`}
-            data-dica="Criar com um modelo do setor"
+            title="Criar com um modelo do setor"
           >
-            <LayoutTemplate size={12} aria-hidden /> Modelo
-          </Button>
+            <LayoutTemplate size={14} aria-hidden />
+          </IconButton>
         )}
       >
         {({ close }) => (

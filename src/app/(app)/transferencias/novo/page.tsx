@@ -74,17 +74,28 @@ export default async function NovoHandoffPage({
   // usuário ativo do tenant pode ser referenciado, não só quem já atua no
   // setor de origem/destino (a pessoa pode ser de outro setor e ainda assim
   // precisar ser avisada).
-  const mentionUsers = await prisma.user.findMany({
+  const pessoasAtivas = await prisma.user.findMany({
     where: { tenantId: ctx.tenantId, active: true },
     orderBy: { name: "asc" },
-    select: { id: true, name: true },
+    select: { id: true, name: true, photoUrl: true },
   });
+  const mentionUsers = pessoasAtivas.map((u) => ({ id: u.id, name: u.name }));
+  const fotoDe = new Map(pessoasAtivas.map((u) => [u.id, u.photoUrl]));
 
   // Elegíveis a responsável por setor de destino — não dá pra saber de
   // antemão quais setores o usuário vai marcar no form, então busca pra
   // todos os setores possíveis (mesma lista que os setores de destino usam).
   const assigneeOptionsBySector = Object.fromEntries(
-    await Promise.all(allSectorOptions.map(async (s) => [s.value, await getSectorUsers(ctx.tenantId, s.value)] as const))
+    await Promise.all(
+      allSectorOptions.map(
+        async (s) =>
+          [
+            s.value,
+            // A foto no seletor de responsáveis (05/12/2026, MEL-1124).
+            (await getSectorUsers(ctx.tenantId, s.value)).map((u) => ({ ...u, photoUrl: fotoDe.get(u.id) ?? null })),
+          ] as const
+      )
+    )
   );
 
   // Transferência sugerida pelo chat de IA: a sugestão sai do banco, e só da

@@ -155,6 +155,27 @@ export function motivoParaPessoa(motivo: string | null): string | null {
   return "O robô não conseguiu terminar no site da prefeitura. Ele tenta de novo na próxima volta; o detalhe está no registro da máquina.";
 }
 
+/**
+ * Onde se resolve a tarefa que parou para alguém (05/12/2026, MEL-1127): a
+ * linha "Precisa de alguém" não dizia aonde ir. O alvará se resolve na licença
+ * (Licenças, já buscando a empresa); a inscrição estadual, na ficha da empresa;
+ * os protocolos do SIMA, nos Órgãos. Motivo que fala do certificado leva aos
+ * Certificados digitais, em qualquer tipo.
+ */
+export function ondeResolver(t: { tipo: string; companyId: string | null; empresa: string | null; motivo: string | null }): { rotulo: string; href: string } | null {
+  if (t.motivo && /certificado/i.test(t.motivo)) return { rotulo: "Ver os certificados", href: "/certificados" };
+  switch (t.tipo) {
+    case "imprimir_alvara":
+      return { rotulo: "Ver a licença", href: t.empresa ? `/licencas?${new URLSearchParams({ busca: t.empresa })}` : "/licencas" };
+    case "vigiar_ie":
+      return t.companyId ? { rotulo: "Ver a ficha da empresa", href: `/empresas/${t.companyId}` } : null;
+    case "observar_sima":
+      return { rotulo: "Ver os protocolos", href: "/processos/orgaos" };
+    default:
+      return null;
+  }
+}
+
 /** O que a máquina manda ao pedir trabalho: os tipos que ela sabe executar. */
 export const pedidoDeTrabalhoSchema = z.object({
   capacidades: z.array(z.string().max(40)).max(20),

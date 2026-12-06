@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { CadeadoDoCampo } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { formatarReaisDeCentavos } from "@/lib/format";
 import { centavosDeTexto } from "@/lib/financeiro/manual";
 import { centavosDosPercentuais, MAXIMO_DE_LINHAS_DO_RATEIO, type LinhaDoRateio } from "@/lib/financeiro/rateio";
@@ -137,19 +138,16 @@ export function CamposDoRateio({
         </span>
         {!travado && (
           <div className="flex items-center gap-3">
-            <div className="inline-flex rounded-md border border-border p-0.5" role="group" aria-label="Ratear por">
-              {(["valor", "percentual"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => trocarModo(m)}
-                  aria-pressed={modo === m}
-                  className={`h-6 rounded px-2 text-micro font-medium transition-colors ${modo === m ? "bg-brand-subtle text-brand" : "text-fg-muted hover:text-fg"}`}
-                >
-                  {m === "valor" ? "Valor" : "%"}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl<Modo>
+              label="Ratear por"
+              tone="brand"
+              active={modo}
+              onChange={trocarModo}
+              items={[
+                { key: "valor", label: "Valor" },
+                { key: "percentual", label: "%" },
+              ]}
+            />
             <Button type="button" variant="linkMuted" className="text-helper" onClick={onDesfazer}>
               Desfazer rateio
             </Button>

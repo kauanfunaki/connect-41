@@ -111,18 +111,28 @@ function nomeNaLista(e: object): string | null {
  * 05/11/2026 a escolha é só da faixa (`soFoco` em `resolverEmpresaDaTela`) para
  * quem pode usá-la; quem é de um setor com a faixa desligada (Configurações ›
  * Setores) segue a regra de antes — a URL, a última aberta, a única.
+ *
+ * `empresas` pode vir como promessa (06/12/2026, BUG-1146): a lista da tela e
+ * as consultas do foco e da última aberta não dependem uma da outra, e correm
+ * juntas em vez de uma depois da outra.
  */
 export async function escolherEmpresaDaTela<E extends { id: string }>(
   ctx: AuthContext,
   pedida: string | null | undefined,
-  empresas: E[],
+  listaDaTela: E[] | Promise<E[]>,
   opcoes: { permitirTodas?: boolean; comFoco?: boolean } = {}
 ): Promise<EmpresaDaTela<E>> {
-  const soFoco = opcoes.comFoco ? await podeUsarOFoco(ctx) : false;
-  const foco = soFoco ? await lerEmpresaEmFoco(ctx) : null;
-  // Só a faixa escolhe: a última aberta não decide nada. Fora disso, com a
-  // empresa na URL, a última também não: a consulta a mais fica de fora.
-  const ultima = soFoco || pedida?.trim() ? null : await lerUltimaEmpresa(ctx);
+  const [empresas, { soFoco, foco, ultima }] = await Promise.all([
+    listaDaTela,
+    (async () => {
+      const soFoco = opcoes.comFoco ? await podeUsarOFoco(ctx) : false;
+      const foco = soFoco ? await lerEmpresaEmFoco(ctx) : null;
+      // Só a faixa escolhe: a última aberta não decide nada. Fora disso, com a
+      // empresa na URL, a última também não: a consulta a mais fica de fora.
+      const ultima = soFoco || pedida?.trim() ? null : await lerUltimaEmpresa(ctx);
+      return { soFoco, foco, ultima };
+    })(),
+  ]);
   const entrada = { pedida, disponiveis: empresas.map((e) => e.id), permitirTodas: opcoes.permitirTodas, foco, soFoco };
   let escolha = resolverEmpresaDaTela({ ...entrada, ultima });
   if (escolha.tipo === "escolher" && escolha.pedida) {

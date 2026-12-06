@@ -493,7 +493,7 @@ function EtapaEditavel({
             aria-label={`Tirar “${nome}” do roteiro`}
             disabled={!podeTirar}
             onClick={aoTirar}
-            className="hover:text-danger! hover:bg-danger/8!"
+            className="hover:text-danger-fg! hover:bg-danger/8!"
           >
             <Trash2 size={15} />
           </IconButton>
@@ -692,7 +692,7 @@ function ItemEditavel({
         <IconButton id={`descer-item-${item.chave}`} title="Descer item" aria-label={`Descer “${nome}”`} disabled={posicao === total - 1} onClick={() => aoMover(1)}>
           <ArrowDown size={14} />
         </IconButton>
-        <IconButton title="Tirar item" aria-label={`Tirar “${nome}” do checklist`} onClick={aoTirar} className="hover:text-danger! hover:bg-danger/8!">
+        <IconButton title="Tirar item" aria-label={`Tirar “${nome}” do checklist`} onClick={aoTirar} className="hover:text-danger-fg! hover:bg-danger/8!">
           <Trash2 size={14} />
         </IconButton>
       </span>

@@ -58,6 +58,9 @@ corrigidos nelas — a tela não remenda.
 
 - "Nenhuma empresa escolhida" encolhe com reticências e, no celular, vira
   "Nenhuma empresa"; o "Escolher empresa" fica inteiro ao lado.
+- A aba da empresa tem no máximo 160 px no celular (256 px do `sm` para cima),
+  para o "×" que a tira caber ao lado (05/12/2026, MEL-1083, 2ª rodada do pente
+  fino: em 375 px o nome comprido empurrava o "×" para baixo do "+").
 
 ## Etapas (`Stepper`, `EtapasNumeradas`)
 

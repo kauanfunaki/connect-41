@@ -42,6 +42,16 @@ describe("galeriaDoHall", () => {
     expect(g.anteriores.map((m) => m.mes)).toEqual(["2026-10", "2026-09"]);
   });
 
+  it("o mês escolhido no filtro vai para o destaque, e os outros seguem na ordem (MEL-1123)", () => {
+    const g = galeriaDoHall([{ mes: "2026-09" }, { mes: "2026-11" }, { mes: "2026-10" }], "2026-10");
+    expect(g.destaque).toEqual({ mes: "2026-10" });
+    expect(g.anteriores.map((m) => m.mes)).toEqual(["2026-11", "2026-09"]);
+  });
+
+  it("mês escolhido fora do Hall: vale o mais recente", () => {
+    expect(galeriaDoHall([{ mes: "2026-11" }, { mes: "2026-10" }], "2025-01").destaque).toEqual({ mes: "2026-11" });
+  });
+
   it("Hall vazio: sem destaque", () => {
     expect(galeriaDoHall([])).toEqual({ destaque: null, anteriores: [] });
   });

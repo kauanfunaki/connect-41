@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
+import { logAudit } from "@/lib/audit";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { noEscritorioDe } from "@/lib/honorarios/acesso";
 import {
@@ -47,6 +48,12 @@ export async function GET(req: NextRequest) {
     return { nome: "auditoria_contratos.xlsx", conteudo: await gerarXlsxContratos(rel, filtrarEmpresasContratos(rel.empresas, filtros)) };
   });
 
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "honorario.exportacao.planilha",
+    metadata: { relatorio: p.get("relatorio") === "aditivos" ? "aditivos" : "contratos", formato: "xlsx", arquivo: nome },
+  });
   return new NextResponse(new Uint8Array(conteudo), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
