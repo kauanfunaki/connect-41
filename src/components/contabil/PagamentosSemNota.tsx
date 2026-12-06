@@ -70,7 +70,7 @@ export function PagamentosSemNota({ painel: p, empresaId, mes, secao, podeAgir, 
         ["Documentos pendentes", String(p.documentosPendentes), moeda(p.centavosPendentes)],
         ["Cadastros faltando", String(p.pendencias.length), ""],
         ["Para conferir", String(p.conferir.filter((c) => !c.decisao).length), "em Documentos lidos"],
-      ].map(([rotulo, v, sub]) => <div key={rotulo}><dt className="text-helper text-fg-secondary">{rotulo}</dt><dd className="mt-1 text-xl tabular-nums font-semibold">{v}</dd>{sub && <dd className="text-helper text-fg-muted tabular-nums">{sub}</dd>}</div>)}</dl>
+      ].map(([rotulo, v, sub]) => <div key={rotulo}><dt className="text-helper text-fg-secondary">{rotulo}</dt><dd className="mt-1 text-title tabular-nums font-semibold">{v}</dd>{sub && <dd className="text-helper text-fg-muted tabular-nums">{sub}</dd>}</div>)}</dl>
       <div className="flex flex-wrap gap-2 items-center">
         {p.lancamentos.length && p.codigoFilial ? <>
           <Button size="sm" href={baixar("xlsx")} download>Planilha da Domínio</Button>
