@@ -154,6 +154,8 @@ const EMPRESA: Ligacao[] = [
   { modelo: "HonorarioContato", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["contato do contrato", "contatos do contrato"] },
   { modelo: "HonorarioTermoGerado", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["registro de termo aditivo gerado", "registros de termo aditivo gerado"] },
   { modelo: "HonorarioAcessoriasEnvio", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["envio de honorário ao Acessórias", "envios de honorário ao Acessórias"], historico: true },
+  // O contrato do honorário (06/12/2026, MEL-1149) sai com a empresa, e as vigências com ele.
+  { modelo: "HonorarioContrato", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["contrato do honorário", "contratos do honorário"], historico: true },
   // Portal por empresa (14/10/2026): sai a ligação da empresa com o acesso, e
   // a conta continua (com as outras empresas dela, ou sem nenhuma). O
   // comunicado já enviado fica, sem esta empresa entre os destinatários.
