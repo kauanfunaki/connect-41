@@ -62,7 +62,7 @@ export async function DecisoesMotor({ tela, caminho, aba, tipos, params, permiss
             {cursor && <Button size="sm" variant="secondary" href={href({})}>Voltar ao início</Button>}
             {lista.dados?.proximo_cursor && <Button size="sm" variant="secondary" href={href({ [`c_${tipo}`]: lista.dados.proximo_cursor })}>Próxima página</Button>}
           </div>
-          {registro.dados && registro.dados.itens.length > 0 && <BlocoRecolhivel titulo="Últimas alterações registradas" abertoInicial={false}>
+          {registro.dados && registro.dados.itens.length > 0 && <BlocoRecolhivel className="bg-surface-2" titulo="Últimas alterações registradas" abertoInicial={false}>
             <div>
               <TabelaFiscal colunas={["Quando", "Quem", "Origem", "Ação", "Chave"]} linhas={registro.dados.itens.map((r) => ({ id: String(r.id), celulas: [
                 dataHora(r.em), r.ator_nome ?? r.ator, r.origem, ACAO[r.acao] ?? r.acao, <span key="c" className="block max-w-64 break-all text-helper">{r.chave}</span>,

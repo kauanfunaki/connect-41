@@ -850,6 +850,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "user.delete": x("excluiu o usuário"),
   "user.self_update": e("editou o próprio perfil", { comNome: false }),
   "user.password_change": e("trocou a própria senha", { comNome: false }),
+  // A senha definida por quem administra os usuários (05/12/2026, FUN-1111).
+  "user.password_set": e("definiu uma senha nova para o usuário"),
   "user.agenda_update": e("mudou o próprio horário da Agenda", { comNome: false }),
   "user.paleta_update": e("mudou a própria paleta de cores", { comNome: false }),
   "sector.create": c("criou o setor"),
@@ -1193,6 +1195,7 @@ export type ChaveDaAreaDaAuditoria =
   | "configuracoes"
   | "planos"
   | "financeiro"
+  | "acesso"
   | "outros";
 
 /** Rótulo e cor do ponto de cada área (a cor dos setores padrão, onde há setor). */
@@ -1215,6 +1218,8 @@ export const AREAS_DA_AUDITORIA: Readonly<Record<ChaveDaAreaDaAuditoria, { rotul
   configuracoes: { rotulo: "Configurações", cor: "#586577" },
   planos: { rotulo: "Clientes e planos", cor: "#475569" },
   financeiro: { rotulo: "Financeiro", cor: "#3E8F1F" },
+  // Entrada, saída, senha e troca de escritório (05/12/2026, FUN-1111).
+  acesso: { rotulo: "Acesso", cor: "#0F766E" },
   outros: { rotulo: "Outros", cor: "#94A3B8" },
 };
 
@@ -1224,6 +1229,7 @@ export const AREAS_DA_AUDITORIA: Readonly<Record<ChaveDaAreaDaAuditoria, { rotul
  * configurações ("drive.template_" é o Modelo de pastas).
  */
 const AREA_POR_PREFIXO: ReadonlyArray<readonly [string, ChaveDaAreaDaAuditoria]> = [
+  ["auth.", "acesso"],
   ["helpdesk.", "chamados"],
   ["atendimento.", "conversas"],
   ["tech_interno.", "tech"],

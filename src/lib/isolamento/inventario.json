@@ -112,6 +112,7 @@
   "src/app/(app)/admin/workspaces/[id]/page.tsx#default": "generico",
   "src/app/(app)/admin/workspaces/actions.ts#concederAcesso": "generico",
   "src/app/(app)/admin/workspaces/actions.ts#criarWorkspace": "generico",
+  "src/app/(app)/admin/workspaces/actions.ts#registrarTrocaDeEscritorio": "generico",
   "src/app/(app)/admin/workspaces/actions.ts#revogarAcesso": "generico",
   "src/app/(app)/agenda/actions.ts#criarReuniaoAvulsa": "generico",
   "src/app/(app)/agenda/actions.ts#editarReuniaoAvulsa": "generico",

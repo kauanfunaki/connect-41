@@ -5,6 +5,7 @@ import { Bookmark, BookmarkPlus, Check, ChevronDown, Pencil, Trash2 } from "luci
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { IconButton } from "@/components/ui/IconButton";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
@@ -336,26 +337,19 @@ function LinhaDoModelo({
         {escolhido && <Check size={13} className="flex-shrink-0" aria-label="Aplicado" />}
       </button>
       {m.podeRenomear && (
-        <button
-          type="button"
-          onClick={() => aoEditar(true)}
-          aria-label={`Renomear o modelo ${m.nome}`}
-          title="Renomear"
-          className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
-        >
+        <IconButton onClick={() => aoEditar(true)} aria-label={`Renomear o modelo ${m.nome}`} title="Renomear">
           <Pencil size={14} />
-        </button>
+        </IconButton>
       )}
       {m.podeExcluir && (
-        <button
-          type="button"
+        <IconButton
           onClick={() => aoConfirmar(true)}
           aria-label={`Excluir o modelo ${m.nome}`}
           title="Excluir"
-          className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-danger-bg hover:text-danger"
+          className="hover:bg-danger-bg! hover:text-danger!"
         >
           <Trash2 size={14} />
-        </button>
+        </IconButton>
       )}
     </li>
   );

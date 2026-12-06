@@ -95,8 +95,13 @@ export function AcervoTable({ documentos }: { documentos: LinhaDoAcervo[] }) {
     return f ? <Badge variant={FINALIDADE_VARIANTE[f]}>{FINALIDADE_LABEL[f]}</Badge> : null;
   };
 
+  // A linha inteira abre a nota (05/12/2026, Ajustes Connect, ponto 21): o
+  // clique valia só no número, e nem quem usa todo dia achava. O link continua
+  // no número (é ele que o leitor de tela e o Tab encontram) e estica um
+  // `::after` por cima da linha ou do cartão, que são `relative`. Na linha não
+  // há outro controle, então nada fica por baixo.
   const numero = (d: LinhaDoAcervo) => (
-    <Link href={`/documentos-fiscais/${d.id}`} className="font-semibold text-fg hover:text-brand transition-colors">
+    <Link href={`/documentos-fiscais/${d.id}`} aria-label={`Abrir ${TIPO_LABEL[d.type]} ${d.number}${d.series ? `/${d.series}` : ""}`} className="font-semibold text-fg hover:text-brand transition-colors after:absolute after:inset-0 after:content-['']">
       {d.number}
       {d.series ? <span className="text-fg-muted font-normal">/{d.series}</span> : null}
     </Link>
@@ -106,7 +111,7 @@ export function AcervoTable({ documentos }: { documentos: LinhaDoAcervo[] }) {
     <>
       <CartoesNoCelular>
         {linhas.map(({ d, contraparte, direcao, estorno }) => (
-          <Cartao key={d.id}>
+          <Cartao key={d.id} className="relative transition-colors hover:bg-surface-hover">
             <TopoDoCartao
               nome={
                 <>
@@ -158,7 +163,7 @@ export function AcervoTable({ documentos }: { documentos: LinhaDoAcervo[] }) {
           </thead>
           <tbody>
             {linhas.map(({ d, contraparte, direcao, estorno }) => (
-              <tr key={d.id} className="border-b border-border">
+              <tr key={d.id} className="relative border-b border-border">
                 <td className="px-4 py-3 text-fg-secondary">
                   <span className="block">{TIPO_LABEL[d.type]}</span>
                   {finalidade(d) && <span className="mt-1 block">{finalidade(d)}</span>}
