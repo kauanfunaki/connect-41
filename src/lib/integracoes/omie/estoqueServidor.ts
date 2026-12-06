@@ -1,197 +1,522 @@
-// A posição de estoque do Omie de uma empresa, lida na hora (03/12/2026,
-// FUN-1001). Só leitura: nada é gravado no banco nem no Omie. A tradução da
-// resposta está em ./estoque.ts.
+// O espelho do estoque do Omie (06/12/2026, MEL-1145, alternativa A do ponto
+// 14 dos Ajustes Connect). A tradução das respostas está em ./estoque.ts.
 //
-// O `ListarPosEstoque` não busca por código nem por descrição, e a mesma
-// consulta repetida em 60 s não traz dado no Omie (./fila.ts). Por isso a
-// posição inteira é lida de uma vez, pela fila, e guardada em memória por 10
-// minutos por conta e empresa: a tela pagina e busca sobre a cópia, e "Ler de
-// novo" só chama o Omie outra vez depois de um minuto. Em memória, como as
-// listas da emissão: o Connect roda num contêiner só.
+// Até aqui (FUN-1001 e BUG-1146) a tela lia o Omie inteiro na hora, guardava a
+// leitura em memória por 10 minutos e, a cada deploy, a primeira abertura de
+// cada empresa esperava o Omie de novo. Agora a última leitura fica no banco —
+// os locais, a posição por produto e local e o cadastro resumido — e a tela lê
+// de lá, sempre na hora. A leitura do Omie roda por fora da tela:
 //
-// Uma leitura por vez (06/12/2026, BUG-1146): duas aberturas da mesma empresa
-// — ou "Ler de novo" no meio da leitura — pediam a mesma página ao Omie em
-// menos de 60 s; o Omie respondia "consumo redundante", a fila pausava o
-// método por um minuto e as duas telas davam erro. Agora a leitura em
-// andamento fica guardada por conta e empresa, e quem chega no meio espera a
-// mesma. E a leitura inteira tem prazo: passou dele, a tela diz, em vez de
-// ficar carregando por até 20 páginas × 30 s.
+// - de madrugada, pela rota de cron do Omie que o n8n já chama a cada 30
+//   minutos (`/api/cron/omie-notas`): entre 2h e 6h, as empresas que ainda não
+//   foram lidas no dia, algumas por chamada;
+// - pelo "Ler de novo", em segundo plano: o botão pede, a tela mostra
+//   "lendo…" com a posição anterior à vista, e se atualiza quando termina;
+// - na primeira abertura da empresa, que também a põe na fila da madrugada.
+//
+// Só leitura no Omie (K1/K5): `ListarLocaisEstoque`, `ListarPosEstoque` por
+// local e `ListarProdutos`, pela fila (`chamarOmieNaFila`). Nada volta para lá.
+//
+// Uma leitura por vez por empresa, como no BUG-1146: quem pede no meio recebe
+// a que já está andando. A mesma consulta repetida em menos de 60 s não traz
+// dado no Omie, por isso o "Ler de novo" espera um minuto depois da última.
 
+import { getPrisma } from "@/lib/prisma";
 import { saoPauloParts } from "@/lib/agenda";
+import { inicioDoDiaEmSaoPaulo } from "@/lib/ia/chat/regras";
 import { ErroDoOmie } from "./cliente";
 import { ehPaginaVazia } from "./emissao";
 import { contaDaEmpresa } from "./emissaoServidor";
-import { dataParaOOmie, lerPaginaDoEstoque, type ItemDoEstoque } from "./estoque";
-import { chamarOmieNaFila, idDaConta } from "./fila";
+import {
+  dataParaOOmie,
+  lerPaginaDeLocais,
+  lerPaginaDeProdutos,
+  lerPaginaDoEstoque,
+  type ItemDoEstoque,
+  type LinhaDoEspelho,
+  type LocalDoEstoque,
+  type ProdutoDoCadastro,
+} from "./estoque";
+import { chamarOmieNaFila, pausaPedidaPeloOmie } from "./fila";
+
+type Credencial = Parameters<typeof chamarOmieNaFila>[0];
 
 /**
  * Registros por página do `ListarPosEstoque`. Suposto: a documentação do
  * método não diz o máximo, e 500 é o teto das listagens de cadastro do Omie —
  * não foi conferido numa resposta real (06/12/2026, BUG-1146).
  */
-const REGISTROS_POR_PAGINA = 500;
-/** Até 10.000 produtos: passar disso a tela avisa que a lista foi cortada. */
-const MAXIMO_DE_PAGINAS = 20;
-const VALIDADE_MS = 10 * 60_000;
-/** A mesma consulta em menos de 60 s não traz dado (ajuda do Omie). */
-const INTERVALO_MINIMO_MS = 60_000;
-/** O prazo da leitura inteira, com todas as páginas e a espera na fila. */
-export const PRAZO_DA_LEITURA_MS = 90_000;
+const POSICAO_POR_PAGINA = 500;
+/** Páginas de posição numa leitura, somando todos os locais: até 30.000 linhas. */
+const MAXIMO_DE_PAGINAS_DA_POSICAO = 60;
+/** O Omie aceita até 200 locais por empresa. */
+const LOCAIS_POR_PAGINA = 50;
+const MAXIMO_DE_PAGINAS_DE_LOCAIS = 4;
+/** O `ListarProdutos` devolve no máximo 100 por página (documentação). */
+const PRODUTOS_POR_PAGINA = 100;
+const MAXIMO_DE_PAGINAS_DE_PRODUTOS = 100;
+/** O cadastro resumido muda pouco: relido no máximo uma vez a cada 20 horas. */
+const VALIDADE_DO_CADASTRO_MS = 20 * 60 * 60_000;
+/** O prazo da leitura inteira, em segundo plano. */
+export const PRAZO_DA_LEITURA_MS = 10 * 60_000;
 /** O prazo de cada chamada, o mesmo padrão do `chamarOmie`. */
 const PRAZO_DA_CHAMADA_MS = 30_000;
+/** A mesma consulta em menos de 60 s não traz dado (ajuda do Omie). */
+const INTERVALO_MINIMO_MS = 60_000;
+/** "lendo" mais velho que isso é leitura que morreu com o processo (deploy, reinício). */
+const LEITURA_PRESA_MS = PRAZO_DA_LEITURA_MS + 5 * 60_000;
+/** Empresas lidas por chamada do cron, de madrugada. */
+const EMPRESAS_POR_RODADA = 4;
 
-export type PosicaoDoEstoque = {
-  itens: ItemDoEstoque[];
-  /** A data da posição, "AAAA-MM-DD". */
-  dataDaPosicao: string;
-  lidaEm: Date;
-  /** O Omie tinha mais produtos do que o teto de leitura. */
+export type Gatilho = "tela" | "botao" | "madrugada";
+
+/** O que a tela precisa saber da leitura da empresa. */
+export type SituacaoDaLeitura = {
+  /** Há uma leitura andando agora. */
+  lendo: boolean;
+  comecouEm: Date | null;
+  /** A hora da última leitura que deu certo — a da posição na tela. */
+  lidaEm: Date | null;
+  /** A data da posição da última leitura que deu certo, "AAAA-MM-DD". */
+  dataDaPosicao: string | null;
+  /** A última leitura falhou (a posição na tela, se houver, é a anterior). */
+  erro: string | null;
   cortada: boolean;
-  /** O Omie respondeu "Não existem registros": a empresa não tem produto com estoque. */
-  semRegistros: boolean;
+  gatilho: Gatilho;
 };
 
+export type EspelhoDaEmpresa = {
+  /** `null`: a empresa nunca foi lida. */
+  leitura: SituacaoDaLeitura | null;
+  locais: LocalDoEstoque[];
+  linhas: LinhaDoEspelho[];
+};
+
+export type ResultadoDaLeitura = { ok: true; produtos: number; locais: number } | { ok: false; erro: string };
+
 /**
- * `semConta`: a empresa não tem conta do Omie utilizável (sem cadastro, desligada ou sem chave).
- * `lidaAgora`: a posição veio do Omie nesta chamada — ou da leitura em andamento que ela esperou —, e não da guardada.
+ * `semConta`: a empresa não tem conta do Omie utilizável. `jaLendo`: havia uma
+ * leitura andando, e `leitura` é ela.
  */
-export type LeituraDoEstoque = { ok: true; posicao: PosicaoDoEstoque; lidaAgora: boolean } | { ok: false; erro: string; semConta?: boolean };
+export type PedidoDeLeitura =
+  | { ok: true; jaLendo: boolean; leitura: Promise<ResultadoDaLeitura> }
+  | { ok: false; erro: string; semConta?: boolean };
 
-const guardadas = new Map<string, PosicaoDoEstoque>();
-
-type LeituraEmAndamento = { promessa: Promise<PosicaoDoEstoque>; limite: number };
-const emAndamento = new Map<string, LeituraEmAndamento>();
+const emAndamento = new Map<string, Promise<ResultadoDaLeitura>>();
 
 /** Só para teste. */
-export function esquecerEstoquesGuardados(): void {
-  guardadas.clear();
+export function esquecerLeiturasEmAndamento(): void {
   emAndamento.clear();
 }
 
 class PrazoDaLeitura extends Error {
   constructor() {
-    super(
-      `O Omie não terminou de mandar a posição de estoque em ${PRAZO_DA_LEITURA_MS / 1000} segundos. Tente de novo em alguns minutos; se continuar, a empresa pode ter produtos demais para uma consulta só.`
-    );
+    super(`O Omie não terminou de mandar o estoque em ${PRAZO_DA_LEITURA_MS / 60_000} minutos. A posição anterior continua na tela; tente de novo mais tarde.`);
   }
 }
 
-async function lerDoOmie(cred: Parameters<typeof chamarOmieNaFila>[0], agora: Date, limite: number): Promise<PosicaoDoEstoque> {
-  const hoje = saoPauloParts(agora).dateKey;
-  const itens: ItemDoEstoque[] = [];
-  let dataDaPosicao = hoje;
-  let cortada = false;
-  for (let pagina = 1; pagina <= MAXIMO_DE_PAGINAS; pagina++) {
-    // Passou do prazo, não pede a próxima página: quem esperava já recebeu o aviso.
-    const restante = limite - Date.now();
-    if (restante <= 0) throw new PrazoDaLeitura();
+/** O lido do Omie, antes de gravar. `produtos` nulo: o cadastro não foi relido. */
+type LidoDoOmie = {
+  locais: LocalDoEstoque[];
+  linhas: (ItemDoEstoque & { local: string })[];
+  dataDaPosicao: string;
+  cortada: boolean;
+  produtos: ProdutoDoCadastro[] | null;
+};
+
+function restanteDoPrazo(limite: number): number {
+  const restante = limite - Date.now();
+  if (restante <= 0) throw new PrazoDaLeitura();
+  return Math.min(PRAZO_DA_CHAMADA_MS, restante);
+}
+
+async function lerLocais(cred: Credencial, limite: number): Promise<LocalDoEstoque[]> {
+  const locais: LocalDoEstoque[] = [];
+  for (let pagina = 1; pagina <= MAXIMO_DE_PAGINAS_DE_LOCAIS; pagina++) {
+    let corpo: unknown;
+    try {
+      corpo = await chamarOmieNaFila(cred, "estoque/local", "ListarLocaisEstoque", { nPagina: pagina, nRegPorPagina: LOCAIS_POR_PAGINA }, { timeoutMs: restanteDoPrazo(limite) });
+    } catch (err) {
+      if (ehPaginaVazia(err)) break;
+      throw err;
+    }
+    const lida = lerPaginaDeLocais(corpo);
+    locais.push(...lida.locais);
+    if (pagina >= lida.totalDePaginas) break;
+  }
+  return locais;
+}
+
+async function lerCadastro(cred: Credencial, limite: number): Promise<ProdutoDoCadastro[]> {
+  const produtos: ProdutoDoCadastro[] = [];
+  for (let pagina = 1; pagina <= MAXIMO_DE_PAGINAS_DE_PRODUTOS; pagina++) {
     let corpo: unknown;
     try {
       corpo = await chamarOmieNaFila(
         cred,
-        "estoque/consulta",
-        "ListarPosEstoque",
-        {
-          nPagina: pagina,
-          nRegPorPagina: REGISTROS_POR_PAGINA,
-          dDataPosicao: dataParaOOmie(hoje),
-          cExibeTodos: "N",
-        },
-        { timeoutMs: Math.min(PRAZO_DA_CHAMADA_MS, restante) }
+        "geral/produtos",
+        "ListarProdutos",
+        { pagina, registros_por_pagina: PRODUTOS_POR_PAGINA, apenas_importado_api: "N", filtrar_apenas_omiepdv: "N", exibir_caracteristicas: "N" },
+        { timeoutMs: restanteDoPrazo(limite) }
       );
     } catch (err) {
-      // "Não existem registros para a página [1]!": lista vazia, não erro.
-      if (ehPaginaVazia(err)) {
-        return { itens, dataDaPosicao, lidaEm: agora, cortada: false, semRegistros: itens.length === 0 };
-      }
-      if (Date.now() >= limite) throw new PrazoDaLeitura();
+      if (ehPaginaVazia(err)) break;
       throw err;
     }
-    const lida = lerPaginaDoEstoque(corpo);
-    itens.push(...lida.itens);
-    if (lida.dataDaPosicao) dataDaPosicao = lida.dataDaPosicao;
+    const lida = lerPaginaDeProdutos(corpo);
+    produtos.push(...lida.produtos);
     if (pagina >= lida.totalDePaginas) break;
-    if (pagina === MAXIMO_DE_PAGINAS) cortada = true;
   }
-  itens.sort((a, b) => a.descricao.localeCompare(b.descricao, "pt-BR") || a.codigo.localeCompare(b.codigo, "pt-BR"));
-  return { itens, dataDaPosicao, lidaEm: agora, cortada, semRegistros: itens.length === 0 };
+  return produtos;
 }
 
-/**
- * Começa a leitura e a deixa à vista de quem chegar depois. A entrada sai do
- * mapa só quando a leitura termina de verdade — mesmo depois do prazo —, para
- * uma leitura nova não pedir ao Omie a página que a anterior ainda está
- * pedindo. A posição que chegar depois do prazo fica guardada assim mesmo.
- */
-function comecarLeitura(chave: string, cred: Parameters<typeof chamarOmieNaFila>[0], agora: Date): LeituraEmAndamento {
+async function lerDoOmie(cred: Credencial, agora: Date, limite: number, comCadastro: boolean): Promise<LidoDoOmie> {
+  const hoje = saoPauloParts(agora).dateKey;
+
+  // Os locais primeiro. Conta sem a lista de locais (erro que não é pausa
+  // nem prazo) ainda tem posição: lida sem local, como era até 06/12.
+  let locais: LocalDoEstoque[] = [];
+  try {
+    locais = await lerLocais(cred, limite);
+  } catch (err) {
+    if (err instanceof PrazoDaLeitura || pausaPedidaPeloOmie(err)) throw err;
+    locais = [];
+  }
+  const ativos = locais.filter((l) => !l.inativo);
+  const alvos: (string | null)[] = ativos.length > 0 ? ativos.map((l) => l.id) : [null];
+
+  const porChave = new Map<string, ItemDoEstoque & { local: string }>();
+  let dataDaPosicao = hoje;
+  let cortada = false;
+  let paginasLidas = 0;
+  for (const alvo of alvos) {
+    for (let pagina = 1; ; pagina++) {
+      if (paginasLidas >= MAXIMO_DE_PAGINAS_DA_POSICAO) {
+        cortada = true;
+        break;
+      }
+      let corpo: unknown;
+      try {
+        corpo = await chamarOmieNaFila(
+          cred,
+          "estoque/consulta",
+          "ListarPosEstoque",
+          {
+            nPagina: pagina,
+            nRegPorPagina: POSICAO_POR_PAGINA,
+            dDataPosicao: dataParaOOmie(hoje),
+            cExibeTodos: "N",
+            ...(alvo ? { codigo_local_estoque: Number(alvo) } : {}),
+          },
+          { timeoutMs: restanteDoPrazo(limite) }
+        );
+      } catch (err) {
+        // "Não existem registros para a página [1]!": local sem produto, não erro.
+        if (ehPaginaVazia(err)) break;
+        if (Date.now() >= limite) throw new PrazoDaLeitura();
+        throw err;
+      }
+      paginasLidas++;
+      const lida = lerPaginaDoEstoque(corpo);
+      for (const item of lida.itens) {
+        const local = item.local ?? alvo ?? "0";
+        porChave.set(`${local}|${item.id}`, { ...item, local });
+      }
+      if (lida.dataDaPosicao) dataDaPosicao = lida.dataDaPosicao;
+      if (pagina >= lida.totalDePaginas) break;
+    }
+    if (cortada) break;
+  }
+
+  // O cadastro é complemento (família e unidade): se falhar, a posição vale
+  // assim mesmo e o cadastro anterior fica.
+  let produtos: ProdutoDoCadastro[] | null = null;
+  if (comCadastro) {
+    try {
+      produtos = await lerCadastro(cred, limite);
+    } catch (err) {
+      if (err instanceof PrazoDaLeitura) throw err;
+      produtos = null;
+    }
+  }
+
+  return { locais, linhas: [...porChave.values()], dataDaPosicao, cortada, produtos };
+}
+
+const LOTE = 1000;
+const dataDoBanco = (key: string) => new Date(`${key}T00:00:00.000Z`);
+
+async function gravar(tenantId: string, companyId: string, lido: LidoDoOmie, agora: Date, terminouEm: Date): Promise<void> {
+  const prisma = getPrisma();
+  const positionDate = dataDoBanco(lido.dataDaPosicao);
+  const produtosDistintos = new Set(lido.linhas.map((l) => l.id)).size;
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.omieStockPosition.deleteMany({ where: { tenantId, companyId } });
+      for (let i = 0; i < lido.linhas.length; i += LOTE) {
+        await tx.omieStockPosition.createMany({
+          data: lido.linhas.slice(i, i + LOTE).map((l) => ({
+            tenantId,
+            companyId,
+            omieLocationId: l.local,
+            omieProductId: l.id.slice(0, 30),
+            code: l.codigo,
+            description: l.descricao,
+            balance: l.saldo,
+            reserved: l.reservado,
+            physical: l.fisico,
+            minimum: l.estoqueMinimo,
+            pending: l.pendente,
+            averageCost: l.cmc,
+            positionDate,
+            fetchedAt: agora,
+          })),
+          skipDuplicates: true,
+        });
+      }
+      await tx.omieStockLocation.deleteMany({ where: { tenantId, companyId } });
+      if (lido.locais.length > 0) {
+        await tx.omieStockLocation.createMany({
+          data: lido.locais.map((l) => ({
+            tenantId,
+            companyId,
+            omieLocationId: l.id,
+            code: l.codigo,
+            description: l.descricao,
+            kind: l.tipo,
+            isDefault: l.padrao,
+            inactive: l.inativo,
+            fetchedAt: agora,
+          })),
+          skipDuplicates: true,
+        });
+      }
+      if (lido.produtos) {
+        await tx.omieStockProduct.deleteMany({ where: { tenantId, companyId } });
+        for (let i = 0; i < lido.produtos.length; i += LOTE) {
+          await tx.omieStockProduct.createMany({
+            data: lido.produtos.slice(i, i + LOTE).map((p) => ({
+              tenantId,
+              companyId,
+              omieProductId: p.id,
+              code: p.codigo,
+              description: p.descricao,
+              unit: p.unidade,
+              family: p.familia,
+              ncm: p.ncm,
+              inactive: p.inativo,
+              fetchedAt: agora,
+            })),
+            skipDuplicates: true,
+          });
+        }
+      }
+      await tx.omieStockRead.update({
+        where: { companyId },
+        data: {
+          status: "ok",
+          finishedAt: terminouEm,
+          lastSuccessAt: agora,
+          positionDate,
+          productCount: produtosDistintos,
+          locationCount: lido.locais.filter((l) => !l.inativo).length,
+          truncated: lido.cortada,
+          error: null,
+          ...(lido.produtos ? { productsFetchedAt: agora } : {}),
+        },
+      });
+    },
+    { timeout: 120_000 }
+  );
+}
+
+function mensagemDoErro(err: unknown): string {
+  if (err instanceof PrazoDaLeitura) return err.message;
+  const m = err instanceof ErroDoOmie || err instanceof Error ? err.message : "erro desconhecido";
+  return `Não deu para ler o estoque no Omie: ${m}`;
+}
+
+async function executar(p: { tenantId: string; companyId: string; cred: Credencial; agora: Date; comCadastro: boolean }): Promise<ResultadoDaLeitura> {
   const limite = Date.now() + PRAZO_DA_LEITURA_MS;
-  const promessa = lerDoOmie(cred, agora, limite).then((posicao) => {
-    guardadas.set(chave, posicao);
-    return posicao;
-  });
-  const entrada = { promessa, limite };
-  emAndamento.set(chave, entrada);
-  void promessa
-    .catch(() => undefined)
-    .finally(() => {
-      if (emAndamento.get(chave) === entrada) emAndamento.delete(chave);
-    });
-  return entrada;
-}
-
-/** A leitura, até o prazo dela — contado do começo da leitura, não de quem chegou no meio. */
-function esperarNoPrazo(entrada: LeituraEmAndamento): Promise<PosicaoDoEstoque> {
-  const restante = entrada.limite - Date.now();
-  // Chegou depois do prazo, com a leitura ainda presa no Omie: o aviso na hora.
-  if (restante <= 0) return Promise.reject(new PrazoDaLeitura());
-  return new Promise((resolve, reject) => {
-    const relogio = setTimeout(() => reject(new PrazoDaLeitura()), restante);
-    entrada.promessa.then(resolve, reject).finally(() => clearTimeout(relogio));
-  });
-}
-
-/**
- * A última posição guardada da empresa, mesmo vencida, sem ir ao banco nem ao
- * Omie — para a tela mostrar enquanto lê (BUG-1146). `vencida`: passou dos 10
- * minutos, e a tela avisa que é de antes. A chave é por conta e empresa; aqui
- * vale a mais recente da empresa.
- */
-export function posicaoGuardadaDaEmpresa(companyId: string, agora = new Date()): { posicao: PosicaoDoEstoque; vencida: boolean } | null {
-  let achada: PosicaoDoEstoque | null = null;
-  for (const [chave, posicao] of guardadas) {
-    if (!chave.endsWith(`:${companyId}`)) continue;
-    if (!achada || posicao.lidaEm.getTime() > achada.lidaEm.getTime()) achada = posicao;
+  try {
+    const lido = await lerDoOmie(p.cred, p.agora, limite, p.comCadastro);
+    await gravar(p.tenantId, p.companyId, lido, p.agora, new Date());
+    return { ok: true, produtos: new Set(lido.linhas.map((l) => l.id)).size, locais: lido.locais.length };
+  } catch (err) {
+    const erro = mensagemDoErro(err);
+    await getPrisma()
+      .omieStockRead.update({ where: { companyId: p.companyId }, data: { status: "erro", finishedAt: new Date(), error: erro.slice(0, 500) } })
+      .catch(() => undefined);
+    return { ok: false, erro };
   }
-  if (!achada) return null;
-  return { posicao: achada, vencida: agora.getTime() - achada.lidaEm.getTime() >= VALIDADE_MS };
 }
 
-/**
- * A posição de estoque da empresa: a guardada, se ainda vale; senão lida do
- * Omie. `ler de novo` passa por cima da guardada depois de um minuto. Com uma
- * leitura da mesma conta e empresa em andamento, espera a mesma — inclusive
- * o "Ler de novo".
- */
-export async function posicaoDoEstoque(
+async function preparar(
   tenantId: string,
   companyId: string,
-  opcoes: { deNovo?: boolean; agora?: Date } = {}
-): Promise<LeituraDoEstoque> {
-  const c = await contaDaEmpresa(tenantId, companyId);
-  if (!c.ok) return { ok: false, erro: c.erro, semConta: true };
+  gatilho: Gatilho,
+  agora: Date
+): Promise<{ ok: true; cred: Credencial; comCadastro: boolean } | { ok: false; erro: string; semConta?: boolean }> {
+  const prisma = getPrisma();
+  const [c, anterior] = await Promise.all([
+    contaDaEmpresa(tenantId, companyId),
+    prisma.omieStockRead.findUnique({ where: { companyId }, select: { tenantId: true, status: true, finishedAt: true, productsFetchedAt: true } }),
+  ]);
+  if (anterior && anterior.tenantId !== tenantId) return { ok: false, erro: "Empresa não encontrada." };
+  if (!c.ok) {
+    // A conta sumiu ou desligou: a fila da madrugada não insiste hoje.
+    if (anterior) await prisma.omieStockRead.update({ where: { companyId }, data: { status: "erro", finishedAt: agora, error: c.erro.slice(0, 500) } });
+    return { ok: false, erro: c.erro, semConta: true };
+  }
+  if (gatilho === "botao" && anterior?.finishedAt && agora.getTime() - anterior.finishedAt.getTime() < INTERVALO_MINIMO_MS) {
+    const libera = new Date(anterior.finishedAt.getTime() + INTERVALO_MINIMO_MS);
+    const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(libera);
+    return { ok: false, erro: `O Omie só responde a mesma consulta depois de um minuto. Tente de novo às ${hora}.` };
+  }
+  const comCadastro = !anterior?.productsFetchedAt || agora.getTime() - anterior.productsFetchedAt.getTime() >= VALIDADE_DO_CADASTRO_MS;
+  await prisma.omieStockRead.upsert({
+    where: { companyId },
+    create: { tenantId, companyId, status: "lendo", trigger: gatilho, startedAt: agora },
+    update: { status: "lendo", trigger: gatilho, startedAt: agora, error: null },
+  });
+  return { ok: true, cred: c.conta.cred, comCadastro };
+}
+
+/**
+ * Pede a leitura do estoque da empresa e devolve sem esperar o Omie: a
+ * situação já está "lendo" no banco quando esta função volta, e `leitura` é a
+ * promessa do fim (que nunca rejeita). Com uma leitura da empresa andando,
+ * devolve a mesma.
+ */
+export function pedirLeituraDoEstoque(tenantId: string, companyId: string, gatilho: Gatilho, opcoes: { agora?: Date } = {}): Promise<PedidoDeLeitura> {
+  const andando = emAndamento.get(companyId);
+  if (andando) return Promise.resolve({ ok: true, jaLendo: true, leitura: andando });
+
+  // A vaga é tomada antes de qualquer espera: quem chega no meio da preparação já a encontra.
+  let soltar: (r: ResultadoDaLeitura) => void = () => undefined;
+  const leitura = new Promise<ResultadoDaLeitura>((resolve) => (soltar = resolve));
+  emAndamento.set(companyId, leitura);
+  void leitura.finally(() => {
+    if (emAndamento.get(companyId) === leitura) emAndamento.delete(companyId);
+  });
+
   const agora = opcoes.agora ?? new Date();
-  const chave = `${idDaConta(c.conta.cred)}:${companyId}`;
-  const guardada = guardadas.get(chave);
-  const idade = guardada ? agora.getTime() - guardada.lidaEm.getTime() : Number.POSITIVE_INFINITY;
-  if (guardada && idade < VALIDADE_MS && !(opcoes.deNovo && idade >= INTERVALO_MINIMO_MS)) {
-    return { ok: true, posicao: guardada, lidaAgora: false };
+  return preparar(tenantId, companyId, gatilho, agora).then(
+    (prep): PedidoDeLeitura => {
+      if (!prep.ok) {
+        soltar({ ok: false, erro: prep.erro });
+        return prep;
+      }
+      void executar({ tenantId, companyId, cred: prep.cred, agora, comCadastro: prep.comCadastro }).then(soltar);
+      return { ok: true, jaLendo: false, leitura };
+    },
+    (err): PedidoDeLeitura => {
+      const erro = mensagemDoErro(err);
+      soltar({ ok: false, erro });
+      return { ok: false, erro };
+    }
+  );
+}
+
+/** Pede e espera o fim — para o cron e os testes. */
+export async function lerEstoqueDoOmie(tenantId: string, companyId: string, gatilho: Gatilho, opcoes: { agora?: Date } = {}): Promise<ResultadoDaLeitura> {
+  const pedido = await pedirLeituraDoEstoque(tenantId, companyId, gatilho, opcoes);
+  return pedido.ok ? pedido.leitura : { ok: false, erro: pedido.erro };
+}
+
+export type ResumoDaMadrugada = { foraDoHorario: true } | { foraDoHorario: false; lidas: { companyId: string; ok: boolean }[] };
+
+/**
+ * A rodada da madrugada (chamada pelo cron a cada 30 minutos): entre 2h e 6h
+ * de Brasília, lê as empresas cuja última tentativa foi antes de hoje — as que
+ * alguém já abriu na tela, que é quando a linha da leitura nasce. Poucas por
+ * rodada, uma depois da outra, para não ocupar a fila do Omie da noite toda.
+ */
+export async function lerEstoquesDaMadrugada(agora = new Date()): Promise<ResumoDaMadrugada> {
+  const { hour } = saoPauloParts(agora);
+  if (hour < 2 || hour >= 6) return { foraDoHorario: true };
+  const inicioDoDia = inicioDoDiaEmSaoPaulo(agora);
+  const presa = new Date(agora.getTime() - LEITURA_PRESA_MS);
+  const fila = await getPrisma().omieStockRead.findMany({
+    where: {
+      AND: [
+        { OR: [{ finishedAt: null }, { finishedAt: { lt: inicioDoDia } }] },
+        { OR: [{ status: { not: "lendo" } }, { startedAt: { lt: presa } }] },
+      ],
+    },
+    orderBy: { finishedAt: "asc" },
+    take: EMPRESAS_POR_RODADA,
+    select: { tenantId: true, companyId: true },
+  });
+  const lidas: { companyId: string; ok: boolean }[] = [];
+  for (const e of fila) {
+    const r = await lerEstoqueDoOmie(e.tenantId, e.companyId, "madrugada", { agora });
+    lidas.push({ companyId: e.companyId, ok: r.ok });
   }
-  const entrada = emAndamento.get(chave) ?? comecarLeitura(chave, c.conta.cred, agora);
-  try {
-    return { ok: true, posicao: await esperarNoPrazo(entrada), lidaAgora: true };
-  } catch (err) {
-    if (err instanceof PrazoDaLeitura) return { ok: false, erro: err.message };
-    const mensagem = err instanceof ErroDoOmie || err instanceof Error ? err.message : "erro desconhecido";
-    return { ok: false, erro: `Não deu para ler o estoque no Omie: ${mensagem}` };
-  }
+  return { foraDoHorario: false, lidas };
+}
+
+const numeroOuNulo = (d: { toString(): string } | null) => (d === null ? null : Number(d.toString()));
+const chaveDaData = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+
+/**
+ * O espelho da empresa para a tela: a situação da leitura, os locais e a
+ * posição por produto e local, com a família e a unidade do cadastro. Só o
+ * banco — o Omie não é chamado aqui.
+ */
+export async function espelhoDaEmpresa(tenantId: string, companyId: string, agora = new Date()): Promise<EspelhoDaEmpresa> {
+  const prisma = getPrisma();
+  const [leitura, locais, posicoes, produtos] = await Promise.all([
+    prisma.omieStockRead.findFirst({ where: { tenantId, companyId } }),
+    prisma.omieStockLocation.findMany({ where: { tenantId, companyId }, orderBy: [{ isDefault: "desc" }, { description: "asc" }] }),
+    prisma.omieStockPosition.findMany({
+      where: { tenantId, companyId },
+      select: {
+        omieLocationId: true,
+        omieProductId: true,
+        code: true,
+        description: true,
+        balance: true,
+        reserved: true,
+        physical: true,
+        minimum: true,
+        pending: true,
+        averageCost: true,
+      },
+    }),
+    prisma.omieStockProduct.findMany({ where: { tenantId, companyId }, select: { omieProductId: true, unit: true, family: true } }),
+  ]);
+  const cadastro = new Map(produtos.map((p) => [p.omieProductId, p]));
+  const linhas: LinhaDoEspelho[] = posicoes.map((p) => {
+    const c = cadastro.get(p.omieProductId);
+    return {
+      id: p.omieProductId,
+      codigo: p.code,
+      descricao: p.description,
+      saldo: numeroOuNulo(p.balance),
+      reservado: numeroOuNulo(p.reserved),
+      fisico: numeroOuNulo(p.physical),
+      estoqueMinimo: numeroOuNulo(p.minimum),
+      pendente: numeroOuNulo(p.pending),
+      cmc: numeroOuNulo(p.averageCost),
+      local: p.omieLocationId,
+      unidade: c?.unit ?? null,
+      familia: c?.family ?? null,
+    };
+  });
+  return {
+    leitura: leitura
+      ? {
+          lendo: leitura.status === "lendo" && !!leitura.startedAt && agora.getTime() - leitura.startedAt.getTime() < LEITURA_PRESA_MS,
+          comecouEm: leitura.startedAt,
+          lidaEm: leitura.lastSuccessAt,
+          dataDaPosicao: chaveDaData(leitura.positionDate),
+          erro: leitura.status === "erro" ? leitura.error : null,
+          cortada: leitura.truncated,
+          gatilho: (["tela", "botao", "madrugada"].includes(leitura.trigger) ? leitura.trigger : "tela") as Gatilho,
+        }
+      : null,
+    locais: locais.map((l) => ({ id: l.omieLocationId, codigo: l.code, descricao: l.description, tipo: l.kind, padrao: l.isDefault, inativo: l.inactive })),
+    linhas,
+  };
 }

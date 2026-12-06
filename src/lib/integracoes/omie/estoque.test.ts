@@ -1,20 +1,87 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { abaixoDoMinimo, dataParaOOmie, filtrarEstoque, lerItemDoEstoque, lerPaginaDoEstoque, paginar, type ItemDoEstoque } from "./estoque";
-import { esquecerEstoquesGuardados, posicaoDoEstoque, posicaoGuardadaDaEmpresa, PRAZO_DA_LEITURA_MS } from "./estoqueServidor";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  abaixoDoMinimo,
+  dataParaOOmie,
+  filtrarEstoque,
+  juntarPorProduto,
+  lerItemDoEstoque,
+  lerLocalDoEstoque,
+  lerPaginaDeLocais,
+  lerPaginaDeProdutos,
+  lerPaginaDoEstoque,
+  lerProdutoDoCadastro,
+  paginar,
+  type ItemDoEstoque,
+  type LinhaDoEspelho,
+} from "./estoque";
+import { esquecerLeiturasEmAndamento, espelhoDaEmpresa, lerEstoqueDoOmie, lerEstoquesDaMadrugada, pedirLeituraDoEstoque } from "./estoqueServidor";
+import { ErroDoOmie } from "./cliente";
 import { chamarOmieNaFila } from "./fila";
 
-// A leitura do estoque (`estoqueServidor.ts`) com a conta e o Omie de mentira:
-// nenhuma chamada sai daqui, e o banco não é tocado.
+// O espelho do estoque (`estoqueServidor.ts`) com a conta, o Omie e o banco de
+// mentira: nenhuma chamada sai daqui, e nenhum banco é tocado.
 vi.mock("./emissaoServidor", () => ({
-  contaDaEmpresa: vi.fn(async (_tenantId: string, companyId: string) => ({
-    ok: true,
-    conta: { cred: { appKey: "chave-de-teste", appSecret: "segredo-de-teste" }, empresa: { id: companyId, nome: "Empresa de teste", razaoSocial: "Empresa de teste", cnpj: null, documento: null } },
-  })),
+  contaDaEmpresa: vi.fn(async (_tenantId: string, companyId: string) =>
+    companyId === "sem-conta"
+      ? { ok: false, erro: "Esta empresa não tem conta do Omie cadastrada." }
+      : {
+          ok: true,
+          conta: { cred: { appKey: "chave-de-teste", appSecret: "segredo-de-teste" }, empresa: { id: companyId, nome: "Empresa de teste", razaoSocial: "Empresa de teste", cnpj: null, documento: null } },
+        }
+  ),
 }));
-vi.mock("./fila", () => ({ chamarOmieNaFila: vi.fn(), idDaConta: () => "conta-de-teste" }));
+vi.mock("./fila", () => ({ chamarOmieNaFila: vi.fn(), idDaConta: () => "conta-de-teste", pausaPedidaPeloOmie: () => null }));
 const omie = vi.mocked(chamarOmieNaFila);
 
-// Respostas fictícias, no formato da documentação pública do ListarPosEstoque.
+// O banco de mentira: só o que o espelho usa, com a linha da leitura por empresa.
+type Linha = Record<string, unknown>;
+const banco = vi.hoisted(() => ({
+  leituras: new Map<string, Linha>(),
+  posicoes: [] as Linha[],
+  locais: [] as Linha[],
+  produtos: [] as Linha[],
+}));
+vi.mock("@/lib/prisma", () => {
+  const tabela = (lista: () => Linha[], trocar: (l: Linha[]) => void) => ({
+    deleteMany: vi.fn(async ({ where }: { where: Linha }) => {
+      const antes = lista().length;
+      trocar(lista().filter((l) => l.companyId !== where.companyId));
+      return { count: antes - lista().length };
+    }),
+    createMany: vi.fn(async ({ data }: { data: Linha[] }) => {
+      trocar([...lista(), ...data]);
+      return { count: data.length };
+    }),
+    findMany: vi.fn(async ({ where }: { where: Linha }) => lista().filter((l) => l.companyId === where.companyId)),
+  });
+  const leitura = {
+    findUnique: vi.fn(async ({ where }: { where: { companyId: string } }) => banco.leituras.get(where.companyId) ?? null),
+    findFirst: vi.fn(async ({ where }: { where: { companyId: string } }) => banco.leituras.get(where.companyId) ?? null),
+    upsert: vi.fn(async ({ where, create, update }: { where: { companyId: string }; create: Linha; update: Linha }) => {
+      const atual = banco.leituras.get(where.companyId);
+      const nova = atual ? { ...atual, ...update } : { truncated: false, productCount: 0, locationCount: 0, lastSuccessAt: null, positionDate: null, finishedAt: null, productsFetchedAt: null, error: null, ...create };
+      banco.leituras.set(where.companyId, nova);
+      return nova;
+    }),
+    update: vi.fn(async ({ where, data }: { where: { companyId: string }; data: Linha }) => {
+      const atual = banco.leituras.get(where.companyId);
+      if (!atual) throw new Error("linha da leitura não existe");
+      banco.leituras.set(where.companyId, { ...atual, ...data });
+      return banco.leituras.get(where.companyId);
+    }),
+    findMany: vi.fn(async () => [...banco.leituras.values()].filter((l) => l.status !== "lendo")),
+  };
+  const prisma = {
+    omieStockRead: leitura,
+    omieStockPosition: tabela(() => banco.posicoes, (l) => (banco.posicoes = l)),
+    omieStockLocation: tabela(() => banco.locais, (l) => (banco.locais = l)),
+    omieStockProduct: tabela(() => banco.produtos, (l) => (banco.produtos = l)),
+    $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
+  };
+  return { getPrisma: () => prisma };
+});
+
+// Respostas fictícias, no formato da documentação pública do Omie.
 const produto = (extra: object = {}) => ({
   nCodProd: 7100000001,
   cCodInt: "",
@@ -30,9 +97,26 @@ const produto = (extra: object = {}) => ({
   fisico: 15,
   ...extra,
 });
+const local = (extra: object = {}) => ({ codigo_local_estoque: 4001, codigo: "DEP", descricao: "Depósito central", tipo: "Próprio", padrao: "S", inativo: "N", ...extra });
+const cadastro = (extra: object = {}) => ({ codigo_produto: 7100000001, codigo: "PRD-001", descricao: "Caneca de cerâmica azul", unidade: "UN", ncm: "6912.00.00", descricao_familia: "Louças", inativo: "N", ...extra });
+const linha = (extra: Partial<LinhaDoEspelho> = {}): LinhaDoEspelho => ({
+  id: "1",
+  codigo: "PRD-001",
+  descricao: "Caneca",
+  saldo: 10,
+  reservado: 1,
+  fisico: 11,
+  cmc: 10,
+  estoqueMinimo: 5,
+  pendente: 0,
+  local: "A",
+  unidade: "UN",
+  familia: "Louças",
+  ...extra,
+});
 
 describe("posição de estoque do Omie", () => {
-  it("lê o item com os números da documentação", () => {
+  it("lê o item com os números da documentação, e o local", () => {
     expect(lerItemDoEstoque(produto())).toEqual({
       id: "7100000001",
       codigo: "PRD-001",
@@ -43,7 +127,9 @@ describe("posição de estoque do Omie", () => {
       cmc: 14.35,
       estoqueMinimo: 20,
       pendente: 2,
+      local: "1",
     });
+    expect(lerItemDoEstoque(produto({ codigo_local_estoque: 0 }))!.local).toBeNull();
   });
 
   it("número que falta vira nulo; sem código nem descrição, o item sai", () => {
@@ -93,100 +179,158 @@ describe("posição de estoque do Omie", () => {
   });
 });
 
-// Uma leitura por vez e o prazo (06/12/2026, BUG-1146).
-describe("leitura do estoque no Omie", () => {
-  // Com o relógio de mentira, o vi.waitFor andaria o relógio; aqui só as promessas andam.
-  const esvaziarMicrotarefas = async () => {
-    for (let i = 0; i < 20; i++) await Promise.resolve();
-  };
-  const umaPagina = { nPagina: 1, nTotPaginas: 1, nRegistros: 1, nTotRegistros: 1, dDataPosicao: "06/12/2026", produtos: [produto()] };
+describe("locais e cadastro do Omie", () => {
+  it("lê o local: id, código, padrão e inativo em S/N", () => {
+    expect(lerLocalDoEstoque(local())).toEqual({ id: "4001", codigo: "DEP", descricao: "Depósito central", tipo: "Próprio", padrao: true, inativo: false });
+    expect(lerLocalDoEstoque(local({ descricao: "", padrao: "N", inativo: "S" }))).toMatchObject({ descricao: "DEP", padrao: false, inativo: true });
+    expect(lerLocalDoEstoque(local({ codigo_local_estoque: "" }))).toBeNull();
+    expect(lerPaginaDeLocais({ nTotPaginas: 2, locaisEncontrados: [local(), local({ codigo_local_estoque: null })] })).toMatchObject({ totalDePaginas: 2, locais: [{ id: "4001" }] });
+  });
+
+  it("lê o produto do cadastro: família, unidade e NCM", () => {
+    expect(lerProdutoDoCadastro(cadastro())).toEqual({ id: "7100000001", codigo: "PRD-001", descricao: "Caneca de cerâmica azul", unidade: "UN", familia: "Louças", ncm: "6912.00.00", inativo: false });
+    expect(lerProdutoDoCadastro(cadastro({ codigo_produto: undefined }))).toBeNull();
+    expect(lerPaginaDeProdutos({ total_de_paginas: 3, produto_servico_cadastro: [cadastro()] })).toMatchObject({ totalDePaginas: 3, produtos: [{ familia: "Louças" }] });
+  });
+
+  it("junta o produto dos vários locais: soma as quantidades e faz a média do CMC pelos saldos", () => {
+    const [p, outro] = juntarPorProduto([
+      linha({ local: "A", saldo: 10, cmc: 10, estoqueMinimo: 5 }),
+      linha({ local: "B", saldo: 30, cmc: 20, estoqueMinimo: null, reservado: null }),
+      linha({ id: "2", codigo: "PRD-000", descricao: "Arruela", local: "A", saldo: 0, cmc: 3 }),
+    ]);
+    expect(p.descricao).toBe("Arruela");
+    expect(p.cmc).toBe(3);
+    expect(outro).toMatchObject({ saldo: 40, estoqueMinimo: 5, reservado: 1, cmc: 17.5, porLocal: [{ local: "A", saldo: 10 }, { local: "B", saldo: 30 }] });
+  });
+});
+
+describe("espelho do estoque", () => {
+  const AGORA = new Date("2026-12-06T13:00:00.000Z");
+  const umaPaginaDeLocais = { nTotPaginas: 1, locaisEncontrados: [local(), local({ codigo_local_estoque: 4002, codigo: "LOJA", descricao: "Loja", padrao: "N" }), local({ codigo_local_estoque: 4003, inativo: "S" })] };
+  const posicaoDoLocal = (id: number) => ({ nTotPaginas: 1, dDataPosicao: "06/12/2026", produtos: [produto({ codigo_local_estoque: id, nSaldo: id === 4001 ? 40 : 12 })] });
+  const umaPaginaDoCadastro = { total_de_paginas: 1, produto_servico_cadastro: [cadastro()] };
+
+  /** O Omie de mentira responde pelo método e, na posição, pelo local pedido. */
+  function omieResponde() {
+    omie.mockImplementation(async (_cred, _modulo, call, param) => {
+      if (call === "ListarLocaisEstoque") return umaPaginaDeLocais;
+      if (call === "ListarPosEstoque") return posicaoDoLocal(Number(param.codigo_local_estoque));
+      if (call === "ListarProdutos") return umaPaginaDoCadastro;
+      throw new Error(`método inesperado ${call}`);
+    });
+  }
 
   beforeEach(() => {
-    esquecerEstoquesGuardados();
+    esquecerLeiturasEmAndamento();
     omie.mockReset();
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("duas aberturas ao mesmo tempo e o 'Ler de novo' no meio fazem uma leitura só no Omie", async () => {
-    let responder: (corpo: unknown) => void = () => undefined;
-    omie.mockImplementation(() => new Promise((resolve) => (responder = resolve)));
-
-    const primeira = posicaoDoEstoque("tenant-1", "empresa-1");
-    const segunda = posicaoDoEstoque("tenant-1", "empresa-1");
-    const deNovo = posicaoDoEstoque("tenant-1", "empresa-1", { deNovo: true });
-    await vi.waitFor(() => expect(omie).toHaveBeenCalledTimes(1));
-    responder(umaPagina);
-
-    const [a, b, c] = await Promise.all([primeira, segunda, deNovo]);
-    expect(omie).toHaveBeenCalledTimes(1);
-    for (const r of [a, b, c]) expect(r).toMatchObject({ ok: true, lidaAgora: true });
-    if (!a.ok || !b.ok) throw new Error("leitura falhou");
-    expect(b.posicao).toBe(a.posicao);
-    expect(a.posicao.itens.map((i) => i.codigo)).toEqual(["PRD-001"]);
-
-    // Terminada, a próxima abertura usa a guardada, sem chamar o Omie.
-    expect(await posicaoDoEstoque("tenant-1", "empresa-1")).toMatchObject({ ok: true, lidaAgora: false });
-    expect(omie).toHaveBeenCalledTimes(1);
+    banco.leituras.clear();
+    banco.posicoes = [];
+    banco.locais = [];
+    banco.produtos = [];
   });
 
-  it("empresas diferentes não esperam uma pela outra", async () => {
-    omie.mockResolvedValue(umaPagina);
-    await Promise.all([posicaoDoEstoque("tenant-1", "empresa-1"), posicaoDoEstoque("tenant-1", "empresa-2")]);
-    expect(omie).toHaveBeenCalledTimes(2);
+  it("lê os locais ativos, a posição de cada um e o cadastro, e grava o espelho", async () => {
+    omieResponde();
+    expect(await lerEstoqueDoOmie("tenant-1", "empresa-1", "tela", { agora: AGORA })).toEqual({ ok: true, produtos: 1, locais: 3 });
+
+    const chamadas = omie.mock.calls.map((c) => [c[2], c[3].codigo_local_estoque ?? null]);
+    expect(chamadas).toEqual([
+      ["ListarLocaisEstoque", null],
+      ["ListarPosEstoque", 4001],
+      ["ListarPosEstoque", 4002],
+      ["ListarProdutos", null],
+    ]);
+    expect(banco.posicoes.map((p) => [p.omieLocationId, p.balance])).toEqual([
+      ["4001", 40],
+      ["4002", 12],
+    ]);
+    expect(banco.locais).toHaveLength(3);
+    expect(banco.leituras.get("empresa-1")).toMatchObject({ status: "ok", lastSuccessAt: AGORA, productCount: 1, locationCount: 2, error: null, productsFetchedAt: AGORA });
+
+    const espelho = await espelhoDaEmpresa("tenant-1", "empresa-1", AGORA);
+    expect(espelho.leitura).toMatchObject({ lendo: false, lidaEm: AGORA, dataDaPosicao: "2026-12-06", erro: null });
+    expect(espelho.linhas[0]).toMatchObject({ local: "4001", saldo: 40, familia: "Louças", unidade: "UN" });
+    expect(espelho.locais[0]).toMatchObject({ id: "4001", padrao: true });
   });
 
-  it("a leitura que falha não fica presa: a próxima tenta de novo", async () => {
-    omie.mockRejectedValueOnce(new Error("rede fora")).mockResolvedValueOnce(umaPagina);
-    expect(await posicaoDoEstoque("tenant-1", "empresa-1")).toMatchObject({ ok: false, erro: "Não deu para ler o estoque no Omie: rede fora" });
-    expect(await posicaoDoEstoque("tenant-1", "empresa-1")).toMatchObject({ ok: true, lidaAgora: true });
-    expect(omie).toHaveBeenCalledTimes(2);
+  it("o pedido volta antes do Omie, com a leitura já como 'lendo'; quem pede no meio recebe a mesma", async () => {
+    let soltarLocais: (corpo: unknown) => void = () => undefined;
+    omie.mockImplementationOnce(() => new Promise((resolve) => (soltarLocais = resolve)));
+
+    const pedido = await pedirLeituraDoEstoque("tenant-1", "empresa-1", "botao", { agora: AGORA });
+    expect(pedido).toMatchObject({ ok: true, jaLendo: false });
+    expect(banco.leituras.get("empresa-1")).toMatchObject({ status: "lendo", trigger: "botao" });
+    expect((await espelhoDaEmpresa("tenant-1", "empresa-1", AGORA)).leitura).toMatchObject({ lendo: true });
+
+    const segundo = await pedirLeituraDoEstoque("tenant-1", "empresa-1", "botao", { agora: AGORA });
+    expect(segundo).toMatchObject({ ok: true, jaLendo: true });
+
+    omieResponde();
+    soltarLocais(umaPaginaDeLocais);
+    if (!pedido.ok || !segundo.ok) throw new Error("pedido recusado");
+    const [a, b] = await Promise.all([pedido.leitura, segundo.leitura]);
+    expect(a).toEqual(b);
+    expect(a.ok).toBe(true);
+    expect(omie.mock.calls.filter((c) => c[2] === "ListarLocaisEstoque")).toHaveLength(1);
   });
 
-  it("passou do prazo, a tela recebe o aviso; quem chega depois não pede de novo a página que ainda está no Omie", async () => {
-    vi.useFakeTimers();
-    omie.mockImplementation(() => new Promise(() => undefined));
-
-    const leitura = posicaoDoEstoque("tenant-1", "empresa-1");
-    await esvaziarMicrotarefas();
-    expect(omie).toHaveBeenCalledTimes(1);
-    expect(omie.mock.calls[0][4]).toEqual({ timeoutMs: 30_000 });
-    await vi.advanceTimersByTimeAsync(PRAZO_DA_LEITURA_MS);
-
-    const r = await leitura;
-    expect(r.ok).toBe(false);
-    if (r.ok) throw new Error("não devia ler");
-    expect(r.erro).toContain(`${PRAZO_DA_LEITURA_MS / 1000} segundos`);
-
-    expect(await posicaoDoEstoque("tenant-1", "empresa-1")).toMatchObject({ ok: false });
-    expect(omie).toHaveBeenCalledTimes(1);
+  it("o 'Ler de novo' espera um minuto depois da última leitura", async () => {
+    omieResponde();
+    await lerEstoqueDoOmie("tenant-1", "empresa-1", "botao", { agora: AGORA });
+    const terminou = banco.leituras.get("empresa-1")!.finishedAt as Date;
+    const r = await pedirLeituraDoEstoque("tenant-1", "empresa-1", "botao", { agora: new Date(terminou.getTime() + 30_000) });
+    expect(r).toMatchObject({ ok: false });
+    if (r.ok) throw new Error("devia recusar");
+    expect(r.erro).toContain("depois de um minuto");
+    expect(await pedirLeituraDoEstoque("tenant-1", "empresa-1", "botao", { agora: new Date(terminou.getTime() + 61_000) })).toMatchObject({ ok: true });
   });
 
-  it("a página seguinte só pede o que resta do prazo", async () => {
-    vi.useFakeTimers();
-    omie.mockImplementationOnce(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 70_000));
-      return { ...umaPagina, nTotPaginas: 2 };
+  it("a leitura que falha guarda o erro e deixa a posição anterior", async () => {
+    omieResponde();
+    await lerEstoqueDoOmie("tenant-1", "empresa-1", "tela", { agora: AGORA });
+    omie.mockReset();
+    omie.mockResolvedValueOnce(umaPaginaDeLocais).mockRejectedValueOnce(new Error("rede fora"));
+
+    const depois = new Date(AGORA.getTime() + 2 * 60 * 60_000);
+    expect(await lerEstoqueDoOmie("tenant-1", "empresa-1", "tela", { agora: depois })).toEqual({ ok: false, erro: "Não deu para ler o estoque no Omie: rede fora" });
+    expect(banco.posicoes).toHaveLength(2);
+    expect(banco.leituras.get("empresa-1")).toMatchObject({ status: "erro", lastSuccessAt: AGORA, error: "Não deu para ler o estoque no Omie: rede fora" });
+    expect((await espelhoDaEmpresa("tenant-1", "empresa-1", depois)).leitura).toMatchObject({ lendo: false, lidaEm: AGORA, erro: "Não deu para ler o estoque no Omie: rede fora" });
+  });
+
+  it("sem lista de locais, lê a posição sem local; local sem produto não é erro; o cadastro só é relido depois de 20 horas", async () => {
+    omie.mockImplementation(async (_cred, _modulo, call) => {
+      if (call === "ListarLocaisEstoque") throw new ErroDoOmie("Não existem registros para a página [1]!", "SOAP-ENV:Client-5113", 500);
+      if (call === "ListarPosEstoque") return { nTotPaginas: 1, dDataPosicao: "06/12/2026", produtos: [produto({ codigo_local_estoque: undefined })] };
+      return umaPaginaDoCadastro;
     });
-    omie.mockImplementationOnce(() => new Promise(() => undefined));
+    await lerEstoqueDoOmie("tenant-1", "empresa-1", "tela", { agora: AGORA });
+    expect(omie.mock.calls.find((c) => c[2] === "ListarPosEstoque")![3]).not.toHaveProperty("codigo_local_estoque");
+    expect(banco.posicoes.map((p) => p.omieLocationId)).toEqual(["0"]);
 
-    const leitura = posicaoDoEstoque("tenant-1", "empresa-1");
-    await vi.advanceTimersByTimeAsync(70_000);
-    await esvaziarMicrotarefas();
-    expect(omie).toHaveBeenCalledTimes(2);
-    expect(omie.mock.calls[1][4]).toEqual({ timeoutMs: PRAZO_DA_LEITURA_MS - 70_000 });
-    await vi.advanceTimersByTimeAsync(PRAZO_DA_LEITURA_MS - 70_000);
-    expect(await leitura).toMatchObject({ ok: false });
+    omie.mockClear();
+    await lerEstoqueDoOmie("tenant-1", "empresa-1", "tela", { agora: new Date(AGORA.getTime() + 2 * 60 * 60_000) });
+    expect(omie.mock.calls.some((c) => c[2] === "ListarProdutos")).toBe(false);
+    expect(banco.produtos).toHaveLength(1);
   });
 
-  it("a guardada da empresa, para mostrar enquanto lê, sabe quando venceu", async () => {
-    omie.mockResolvedValue(umaPagina);
-    const agora = new Date("2026-12-06T13:00:00.000Z");
-    expect(posicaoGuardadaDaEmpresa("empresa-1", agora)).toBeNull();
-    await posicaoDoEstoque("tenant-1", "empresa-1", { agora });
-    expect(posicaoGuardadaDaEmpresa("empresa-1", new Date(agora.getTime() + 60_000))).toMatchObject({ vencida: false });
-    expect(posicaoGuardadaDaEmpresa("empresa-1", new Date(agora.getTime() + 10 * 60_000))).toMatchObject({ vencida: true });
-    expect(posicaoGuardadaDaEmpresa("outra-empresa", agora)).toBeNull();
+  it("empresa sem conta não começa a leitura", async () => {
+    expect(await pedirLeituraDoEstoque("tenant-1", "sem-conta", "tela", { agora: AGORA })).toMatchObject({ ok: false, semConta: true });
+    expect(omie).not.toHaveBeenCalled();
+    expect(banco.leituras.has("sem-conta")).toBe(false);
+  });
+
+  it("a madrugada só lê entre 2h e 6h de Brasília", async () => {
+    omieResponde();
+    await lerEstoqueDoOmie("tenant-1", "empresa-1", "tela", { agora: new Date("2026-12-05T20:00:00.000Z") });
+    banco.leituras.get("empresa-1")!.finishedAt = new Date("2026-12-05T20:00:00.000Z");
+    omie.mockClear();
+
+    expect(await lerEstoquesDaMadrugada(new Date("2026-12-06T04:30:00.000Z"))).toEqual({ foraDoHorario: true }); // 1h30
+    expect(await lerEstoquesDaMadrugada(new Date("2026-12-06T09:00:00.000Z"))).toEqual({ foraDoHorario: true }); // 6h
+    expect(omie).not.toHaveBeenCalled();
+    expect(await lerEstoquesDaMadrugada(new Date("2026-12-06T06:00:00.000Z"))).toEqual({ foraDoHorario: false, lidas: [{ companyId: "empresa-1", ok: true }] }); // 3h
+    expect(banco.leituras.get("empresa-1")).toMatchObject({ trigger: "madrugada", status: "ok" });
   });
 });
