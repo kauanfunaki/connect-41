@@ -29,7 +29,7 @@
 // arquivo local, que não deve ir para o git. Montar a tela Honorários atualiza as leituras
 // antigas dos documentos, como abrir a tela faz.
 
-import { writeFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Prisma } from "../../src/generated/prisma/client";
@@ -41,7 +41,8 @@ import { hojeEmBrasilia, planejarCarga, type MotivoForaDaCarga } from "../../src
 const gravar = process.argv.includes("--gravar");
 const incluirDiferentes = process.argv.includes("--incluir-diferentes");
 const relatorioArg = process.argv.find((a) => a.startsWith("--relatorio="))?.slice("--relatorio=".length);
-const caminhoDoRelatorio = relatorioArg || join(tmpdir(), `carga-contratos-honorario-${Date.now()}.json`);
+// Sem --relatorio, numa pasta temporária própria (mkdtemp: nome imprevisível, só do usuário).
+const caminhoDoRelatorio = relatorioArg || join(mkdtempSync(join(tmpdir(), "carga-contratos-honorario-")), "relatorio.json");
 
 const tenantDoAmbiente = process.env.CARGA_TENANT_ID;
 if (!tenantDoAmbiente) throw new Error("Defina CARGA_TENANT_ID (o escritório do Connect).");
