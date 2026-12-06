@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
+import { logAudit } from "@/lib/audit";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { gerarPlanilhaDeTabelas, TIPO_DO_XLSX } from "@/lib/planilha/tabelaDoExcel";
 import { prepararTelaDoMotor } from "@/lib/fiscal/motor/tela";
@@ -44,7 +45,14 @@ export async function GET(req: NextRequest) {
       ...(r.dados.truncada ? [["Atenção", "O período passou do teto de notas lidas de uma vez: a soma está incompleta."] as [string, string]] : []),
     ],
   });
+  const arquivo = `retencoes-nfse-${tela.contexto.raiz}-${periodo.de}-a-${periodo.ate}.xlsx`;
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "fiscal.exportacao.retencoes_nfse",
+    metadata: { raiz: tela.contexto.raiz, de: periodo.de, ate: periodo.ate, formato: "xlsx", arquivo },
+  });
   return new NextResponse(new Uint8Array(planilha), {
-    headers: { "Content-Type": TIPO_DO_XLSX, "Content-Disposition": `attachment; filename="retencoes-nfse-${tela.contexto.raiz}-${periodo.de}-a-${periodo.ate}.xlsx"`, "Cache-Control": "no-store" },
+    headers: { "Content-Type": TIPO_DO_XLSX, "Content-Disposition": `attachment; filename="${arquivo}"`, "Cache-Control": "no-store" },
   });
 }

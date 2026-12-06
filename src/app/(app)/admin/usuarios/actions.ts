@@ -131,7 +131,7 @@ export async function atualizarUsuario(
 
   const prisma = getPrisma();
 
-  const existing = await prisma.user.findFirst({ where: { id, tenantId: ctx.tenantId } });
+  const existing = await prisma.user.findFirst({ where: { id, tenantId: ctx.tenantId }, include: { sectors: { select: { sectorCode: true } } } });
   if (!existing) return { error: "Usuário não encontrado." };
   if (existing.role === "SUPER_ADMIN" && ctx.role !== "SUPER_ADMIN") {
     return { error: "Apenas Super Admin pode editar outro Super Admin." };
@@ -165,7 +165,31 @@ export async function atualizarUsuario(
     return { error: "Erro ao atualizar usuário." };
   }
 
-  await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "user.update", entityType: "User", entityId: id, metadata: { name, email, role, active } });
+  // O antes e o depois (05/12/2026, FUN-1111): até aqui a linha guardava só o
+  // valor novo, sem o papel de antes e sem os setores — justo o que uma
+  // mudança de permissão precisa mostrar. Só os campos que mudaram.
+  const antes = {
+    name: existing.name,
+    email: existing.email,
+    role: existing.role,
+    active: existing.active,
+    setores: existing.sectors.map((s) => s.sectorCode).sort(),
+    setorDeOrigem: existing.originSectorCode ?? null,
+  };
+  const depois = { name, email, role, active, setores: [...sectors].sort(), setorDeOrigem: origem.codigo ?? null };
+  const mudou = (Object.keys(antes) as (keyof typeof antes)[]).filter((k) => JSON.stringify(antes[k]) !== JSON.stringify(depois[k]));
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "user.update",
+    entityType: "User",
+    entityId: id,
+    metadata: { name, antes: Object.fromEntries(mudou.map((k) => [k, antes[k]])), depois: Object.fromEntries(mudou.map((k) => [k, depois[k]])) },
+  });
+  // A senha definida por quem administra ganha linha própria: a de cima não diz.
+  if (password.length > 0) {
+    await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "user.password_set", entityType: "User", entityId: id, metadata: { name } });
+  }
 
   // Trocar senha ou desativar a conta encerra as sessões abertas do usuário.
   if (password.length > 0 || !active) {

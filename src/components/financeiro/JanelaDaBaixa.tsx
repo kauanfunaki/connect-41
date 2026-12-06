@@ -332,9 +332,9 @@ function FormularioDaBaixa({
           {aMao.size > 0 && (
             <>
               {" "}
-              <button type="button" className="text-brand hover:underline" onClick={() => setAMao(new Set())}>
+              <Button variant="link" onClick={() => setAMao(new Set())}>
                 Recalcular
-              </button>
+              </Button>
             </>
           )}
         </p>

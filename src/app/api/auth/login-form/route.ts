@@ -13,6 +13,7 @@ import {
   safeNext,
 } from "@/lib/auth/entradaDaEquipe";
 import { abrirSessaoDaEquipe, htmlRedirect, loginErrorRedirect } from "@/lib/auth/sessaoDaEquipe";
+import { depoisDaResposta, ehPrimeiraRecusa, registrarFalhaDeEntrada } from "@/lib/auth/registroDeAcesso";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,17 @@ export async function POST(req: NextRequest) {
     // Rate limit por IP e por e-mail (o que estourar primeiro bloqueia). Evita
     // brute force / credential stuffing contra e-mails corporativos conhecidos.
     const ip = clientIp(req);
-    if (!hit(`login-ip:${ip}`, 20).allowed || !hit(`login-email:${email}`, 5).allowed) {
+    const porIp = hit(`login-ip:${ip}`, 20);
+    const porEmail = porIp.allowed ? hit(`login-email:${email}`, 5) : null;
+    if (!porEmail?.allowed) {
+      // A primeira recusa do e-mail na janela vira linha de bloqueio nas
+      // contas dele (05/12/2026, FUN-1111); as seguintes não enchem a trilha.
+      if (porEmail && ehPrimeiraRecusa(porEmail, 5)) {
+        depoisDaResposta(async () => {
+          const doEmail = await getPrisma().user.findMany({ where: { email, active: true }, select: { id: true, tenantId: true }, take: MAX_CONTAS_POR_EMAIL });
+          await registrarFalhaDeEntrada({ action: "auth.login_bloqueado", contas: doEmail, metadata: { motivo: "tentativas demais", via: "formulário" } });
+        });
+      }
       return loginErrorRedirect("muitas-tentativas", next);
     }
 
@@ -57,6 +68,9 @@ export async function POST(req: NextRequest) {
 
     const decisao = decidirEntrada(await contasQueConferem(password, contas));
     if (decisao.tipo === "recusar") {
+      // Senha errada para um e-mail que tem conta: a linha vai para cada conta,
+      // com o IP (FUN-1111). E-mail sem conta não tem escritório onde gravar.
+      depoisDaResposta(() => registrarFalhaDeEntrada({ action: "auth.login_falhou", contas, metadata: { motivo: "senha incorreta", via: "formulário" } }));
       return loginErrorRedirect("credenciais-invalidas", next);
     }
 
@@ -66,7 +80,7 @@ export async function POST(req: NextRequest) {
     const theme = req.cookies.get("theme")?.value === "dark" ? "dark" : "light";
 
     if (decisao.tipo === "entrar") {
-      return abrirSessaoDaEquipe(decisao.conta, { remember, next, theme });
+      return abrirSessaoDaEquipe(decisao.conta, { remember, next, theme, via: "formulário" });
     }
 
     // Mais de um escritório: a escolha leva só as contas cuja senha conferiu,

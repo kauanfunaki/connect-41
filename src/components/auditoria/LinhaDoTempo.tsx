@@ -19,6 +19,8 @@ export type EventoNaTela = {
   abrir: string | null;
   ator: { nome: string; foto: string | null };
   registro: LinhaDoRegistro[];
+  /** Tentativa recusada (senha errada, bloqueio), 05/12/2026. */
+  recusada: boolean;
 };
 
 export type DiaNaTela = {
@@ -88,6 +90,7 @@ function Evento({ ev }: { ev: EventoNaTela }) {
             {ev.area.rotulo}
           </span>
           {ev.tipo === "excluiu" && <Badge variant="danger">Exclusão</Badge>}
+          {ev.recusada && <Badge variant="danger">Recusada</Badge>}
           {ev.mudancas.length > 0 && (
             <>
               <span aria-hidden>·</span>

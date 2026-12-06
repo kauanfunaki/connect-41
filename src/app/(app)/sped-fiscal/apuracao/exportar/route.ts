@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
+import { logAudit } from "@/lib/audit";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { gerarPlanilhaDeTabelas, TIPO_DO_XLSX } from "@/lib/planilha/tabelaDoExcel";
 import { prepararTelaDoSped } from "@/lib/fiscal/sped/tela";
@@ -34,7 +35,14 @@ export async function GET(req: NextRequest) {
   if (d.erro !== null) return erro(d.erro, 502);
 
   const nome = `sped-icms-${estab.cnpj}-${tela.competencia}`;
-  if (req.nextUrl.searchParams.get("formato") === "csv") {
+  const formato = req.nextUrl.searchParams.get("formato") === "csv" ? "csv" : "xlsx";
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "fiscal.exportacao.apuracao_icms",
+    metadata: { companyId: estab.companyId, competencia: tela.competencia, formato, arquivo: formato === "csv" ? `${nome}-livro.csv` : `${nome}.xlsx` },
+  });
+  if (formato === "csv") {
     return new NextResponse(csvDoLivro(d.dados.livro), {
       headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${nome}-livro.csv"`, "Cache-Control": "no-store" },
     });
