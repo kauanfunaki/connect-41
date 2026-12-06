@@ -45,7 +45,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `CabecalhoDeAcoes`), `FiltrosDaTela`,
   `FiltroDeColunas`, `Pagination`, `BulkActionBar`, `AcoesDeLinha`,
   `JanelaDeCadastro`, `ListPageSkeleton`, `Breadcrumb`, `BotaoDeExportar`,
-  `ModoApresentacao`, `Folhinha`.
+  `ModoApresentacao`, `Folhinha`, `PrazoDaLinha`.
 - **`src/components/shell/`** — o casco do app (`AppShell`, `NavLink`,
   `GlobalSearch`, `NotificationBell`). Mexer aqui muda todas as telas.
 
@@ -55,7 +55,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 |---|---|
 | [VERIFICACAO-VISUAL-TELAS.md](./VERIFICACAO-VISUAL-TELAS.md) | O que o CI confere nas telas com login: captura em 375/768/1366/1920 px, vazamento na horizontal e axe, com seed e login de teste (04/12, MEL-1044). |
 | [PLANO-CORRECAO-DESIGN.md](./PLANO-CORRECAO-DESIGN.md) | A base: escala tipográfica, raio, acessibilidade, `PageHeader`, `Button`, `Card`, estados de tela, regras de abas, filtros e tabelas (30/09), polimento do Perímetro, menos texto e contagem na barra (02/12), números curtos em selo com ícone (04/12). |
-| [DESIGN-SYSTEM-CABECALHO.md](./DESIGN-SYSTEM-CABECALHO.md) | Toda tela e ficha abre com o `PageHeader`: linha de meta, `voltar`, `imagem` (foto ou logo da ficha), voltar × trilha; nada de `<h1>` à mão (04/12/2026, MEL-1068). |
+| [DESIGN-SYSTEM-CABECALHO.md](./DESIGN-SYSTEM-CABECALHO.md) | Toda tela e ficha abre com o `PageHeader`: linha de meta, `voltar`, `imagem` (foto ou logo da ficha), voltar × trilha; nada de `<h1>` à mão (04/12/2026, MEL-1068); o que apaga o registro vai no "⋯", não à vista (06/12, D1, MEL-1083). |
 | [DESIGN-SYSTEM-FILTROS-DA-LISTA.md](./DESIGN-SYSTEM-FILTROS-DA-LISTA.md) | Recorte de lista é o `FiltrosDaTela`, com as etiquetas do filtro ligado; o que não é recorte (contexto, navegação, campo) e o que ainda usa o `FilterButton`, com o motivo (04/12/2026, MEL-1068). |
 | [DESIGN-SYSTEM-CAMPOS.md](./DESIGN-SYSTEM-CAMPOS.md) | Tamanho do texto no campo e no rótulo; caixa de busca; largura igual num grupo de escolha ou de campos (04/12/2026). |
 | [DESIGN-SYSTEM-FORMULARIOS.md](./DESIGN-SYSTEM-FORMULARIOS.md) | Rodapé de formulário (`FormFooter`), "Todos os setores", telas de configuração, peças comuns de 02/12. |
@@ -71,12 +71,18 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [DESIGN-SYSTEM-PRIORIDADE.md](./DESIGN-SYSTEM-PRIORIDADE.md) | Prioridade (04/12, MEL-1067): uma escala (Baixa, Média, Alta, Urgente; "Sem prioridade"), a bandeira e o texto do `ui/Prioridade` — não o Selo —, a conversão do valor gravado de cada módulo e o `SelectDePrioridade`. |
 | [DESIGN-SYSTEM-RESPONSIVO.md](./DESIGN-SYSTEM-RESPONSIVO.md) | O casco e as peças comuns no celular e no tablet (04/12, BUG-1075): topo com a lupa à vista, ações do `PageHeader` que quebram, abas que rolam com a borda esmaecida e a ativa à vista (`FileiraDeAbas`), tabela que rola dentro do casco, vazio no cartão, faixa da empresa e etapas sem traço solto (fileira compacta no celular). |
 | [DESIGN-SYSTEM-ACESSIBILIDADE.md](./DESIGN-SYSTEM-ACESSIBILIDADE.md) | Letra vermelha sobre a tinta (`text-danger-fg`), o nome do botão contém o texto à vista (`sr-only` em vez de `aria-label` divergente), `aria-label` só em elemento com papel e `tablist` só com aba (05/12, MEL-1083, do axe das telas). |
-| [DESIGN-SYSTEM-TABELAS.md](./DESIGN-SYSTEM-TABELAS.md) | Tabelas (04/12, MEL-1067): tudo no centro, texto longo numa linha com a dica (`TextoDaCelula`), coluna de ações sem rótulo à vista (`CabecalhoDeAcoes`), largura pelo conteúdo nas colunas curtas, as exceções de planilha e a linha inteira que abre a ficha (05/12). |
+| [DESIGN-SYSTEM-TABELAS.md](./DESIGN-SYSTEM-TABELAS.md) | Tabelas (04/12, MEL-1067): tudo no centro, texto longo numa linha com a dica (`TextoDaCelula`), coluna de ações sem rótulo à vista (`CabecalhoDeAcoes`), largura pelo conteúdo nas colunas curtas, as exceções de planilha e a linha inteira que abre a ficha (05/12); coluna de prazo com selo só no que pede ação, `PrazoDaLinha` (06/12, D4, MEL-1083). |
 | [DESIGN-SYSTEM-RECOLHIVEL.md](./DESIGN-SYSTEM-RECOLHIVEL.md) | O fundo do `BlocoRecolhivel`: cartão na página, tom de apoio dentro de cartão; nunca sem fundo (05/12, Ajustes Connect). |
 
 Decisões que valem em todo lugar e ainda não têm documento próprio:
 
 - Bloco recolhível começa **fechado**, com o resumo na linha.
+- Cartão de número (`MetricCard`, 06/12/2026, decisão D2, MEL-1083): o rótulo
+  quebra em até duas linhas em qualquer largura, nunca corta com "…" numa
+  linha só. Para os valores de uma fileira ficarem na mesma altura, quem
+  monta a fileira reserva as duas linhas (`rotuloInteiro`): a `FaixaDeTotais`
+  faz isso sozinha quando algum rótulo passa de 20 letras, e os cartões do
+  Início sempre.
 - Tabela agrupada (as categorias dos Chamados, 04/12/2026, MEL-1070): a linha do
   grupo é um botão com a seta que abre e fecha o grupo, começa fechada e traz o
   resumo na própria linha ("10 categorias · 1 desligada" e a soma das colunas de

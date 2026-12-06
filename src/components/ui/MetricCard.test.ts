@@ -24,3 +24,17 @@ describe("MetricCard — o detalhe não corta numa linha só", () => {
     expect(classes).not.toContain("truncate");
   });
 });
+
+// Decisão D2 do Kauan (06/12/2026, MEL-1083): o rótulo não corta numa linha só.
+describe("MetricCard — o rótulo quebra em até duas linhas", () => {
+  it("sem o corte com reticências em nenhuma largura", async () => {
+    const { MetricCard } = await import("./MetricCard");
+    const label = "Tarefas atrasadas e de hoje";
+    const html = renderToStaticMarkup(React.createElement(MetricCard, { label, value: 3 }));
+    const p = [...html.matchAll(/<p class="([^"]*)">([^<]*)<\/p>/g)].find((m) => m[2] === label);
+    expect(p).toBeDefined();
+    const classes = p![1]!.split(" ");
+    expect(classes).toContain("line-clamp-2");
+    expect(classes).not.toContain("truncate");
+  });
+});
