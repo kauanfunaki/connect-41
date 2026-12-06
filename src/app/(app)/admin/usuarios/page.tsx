@@ -17,6 +17,8 @@ import { canAddUser } from "@/lib/subscriptions";
 import { isModuleEnabled } from "@/lib/modules";
 import { alternarAtivoUsuario, alternarAtivoEmMassa, atribuirSetorEmMassa, atualizarUsuario, criarUsuario } from "./actions";
 import { Aviso } from "@/components/ui/Aviso";
+import { History } from "lucide-react";
+import { hrefDosAcessosDaPessoa } from "@/lib/auditoria/filtros";
 
 export default async function UsuariosPage({ searchParams }: { searchParams: Promise<{ novo?: string; editar?: string }> }) {
   const ctx = await getAuthContext();
@@ -129,6 +131,12 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
       )}
       {emEdicao && (
         <PainelDeCadastro titulo="Editar usuário" voltarPara="/admin/usuarios" largo>
+          {/* Os acessos da pessoa na Auditoria (06/12/2026, MEL-1112): só quem vê a Auditoria. */}
+          {ctx.role === "SUPER_ADMIN" && (
+            <Button href={hrefDosAcessosDaPessoa(emEdicao.id)} variant="link" size="sm" className="self-start mb-3">
+              <History size={14} /> Ver acessos na Auditoria
+            </Button>
+          )}
           <UsuarioForm
             key={emEdicao.id}
             action={atualizarUsuario}

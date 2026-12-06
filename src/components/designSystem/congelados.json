@@ -182,7 +182,6 @@
     "components/atendimento/ConfiguracoesDoAtendimento.tsx": 3,
     "components/atendimento/PainelDoAtendimento.tsx": 1,
     "components/auditoria/BarraDaAuditoria.tsx": 1,
-    "components/auditoria/LinhaDoTempo.tsx": 4,
     "components/autorizacoes/BotoesDaReceita.tsx": 1,
     "components/autorizacoes/ReceitaFederalNaFicha.tsx": 1,
     "components/avaliacoes/CompetenciaRow.tsx": 3,

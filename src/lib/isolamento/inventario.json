@@ -22,6 +22,7 @@
   "src/app/(app)/admin/assuntos/actions.ts#alternarAssunto": "generico",
   "src/app/(app)/admin/assuntos/actions.ts#atualizarAssunto": "generico",
   "src/app/(app)/admin/assuntos/actions.ts#criarAssunto": "generico",
+  "src/app/(app)/admin/auditoria/exportar/route.ts#GET": "generico",
   "src/app/(app)/admin/feriados/actions.ts#criarFeriado": "generico",
   "src/app/(app)/admin/feriados/actions.ts#excluirFeriado": "generico",
   "src/app/(app)/admin/ia/actions.ts#definirAgenteLigado": "generico",
