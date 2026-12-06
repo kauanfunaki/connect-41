@@ -54,8 +54,13 @@ acusa `<FilterButton>` fora de `ui/` e `shared/`. O que existia está congelado
 Em `PERMITIDOS`, como **temporário**: Chamados (`ControlesBuscaChamados`), com
 outra frente em andamento (BUG-726). A Academia saiu do temporário em
 05/12/2026: o `FiltrosDoRanking` virou a faixa de filtros à vista do ranking
-(MEL-1073, escolha do Kauan), sem `FilterButton`, e o `FiltrosDoBanco` foi para
-a lista acima.
+(MEL-1073), sem `FilterButton`, e o `FiltrosDoBanco` foi para a lista acima. No
+mesmo dia (MEL-1123, pedido do Kauan no relatório "Ajustes Connect") a faixa
+saiu: o ranking recorta pelo `FiltrosDaTela` (Teste, Mês, Nível e Setor no
+painel, começando recolhidos), com o teste e o mês sempre à vista nas
+etiquetas (`sempreVisivel`); Nível e Setor saem do painel onde não valem (Média
+geral, Evolução, Por setor). O Hall dos campeões ganhou o filtro de mês no
+mesmo componente.
 
 Saiu da lista em 04/12/2026 (MIG-1056, fase 2 do SPED): `fiscal/sped/EstacaoSped.tsx`. Os produtos de entrada da Classificação (`ClassificacaoDoSped.tsx`) recortam a situação no segmento do casco (A decidir, Decididos, Todos, Simples Nacional), e o CFOP entra na busca, como no SPED Generator.
 
