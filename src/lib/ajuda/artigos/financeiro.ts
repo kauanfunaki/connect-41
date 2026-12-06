@@ -352,6 +352,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
           "Clique na aba “Previsto”, com a empresa escolhida na faixa “Trabalhando em”.",
           "Em cima ficam o saldo das contas hoje, o menor saldo previsto e o dia dele, e quantos períodos passam pelo negativo.",
           "Escolha “Dias”, “Semanas” ou “Meses”. A grade mostra os grupos fechados: clique no nome para abrir as linhas do fluxo e, nelas, as categorias do cliente.",
+          "Em “Itens por”, troque “Categoria” por “Cliente ou fornecedor” para ver, dentro de cada linha do fluxo, quanto entra e sai de cada cliente e fornecedor, como os fluxos por cliente ou fornecedor do Omie. Os totais não mudam.",
           "Clique num valor para ver as contas que o formam.",
           "Clique em “Baixar em Excel” para o arquivo com o painel, as 13 semanas, os 12 meses, o dia a dia e a base de lançamentos. As visões são fórmulas: mudar um lançamento na base muda o resto. O cliente baixa o mesmo arquivo no portal.",
         ],

@@ -14,7 +14,7 @@ import { Sparkline } from "@/components/shared/Graficos";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { formatarReaisDeCentavos as moeda } from "@/lib/format";
 import { GRUPOS_DO_FLUXO, rotuloDaLinha } from "@/lib/fluxoDeCaixa/estrutura";
-import { celulaParaTexto, HORIZONTE, type Granularidade } from "@/lib/fluxoDeCaixa/projecao";
+import { celulaParaTexto, HORIZONTE, type DetalheDoPrevisto, type Granularidade } from "@/lib/fluxoDeCaixa/projecao";
 import type { DadosDoPrevisto } from "@/lib/fluxoDeCaixa/previstoServidor";
 import { GradeDoPrevisto } from "./GradeDoPrevisto";
 import { PainelDaCelula } from "./PainelDaCelula";
@@ -48,7 +48,14 @@ export function PrevistoDoFluxo({
   enderecoDaVisao,
   exportarHref,
   noPortal = false,
+  detalhe,
 }: {
+  /**
+   * O que aparece dentro de cada linha (06/12/2026, MEL-1150, como os fluxos
+   * "por categoria" e "por cliente ou fornecedor" do Omie). Só no Connect da
+   * equipe; sem isto (o portal), a categoria, como sempre.
+   */
+  detalhe?: { ativo: DetalheDoPrevisto; endereco: (d: DetalheDoPrevisto) => string };
   dados: DadosDoPrevisto;
   /** O endereço do Excel da empresa. */
   exportarHref: string;
@@ -139,6 +146,16 @@ export function PrevistoDoFluxo({
           }))}
           tocavel={noPortal}
         />
+        {detalhe && (
+          <SegmentedControl
+            label="Itens por"
+            active={detalhe.ativo}
+            items={[
+              { key: "categoria", label: "Categoria", href: detalhe.endereco("categoria") },
+              { key: "contraparte", label: "Cliente ou fornecedor", href: detalhe.endereco("contraparte") },
+            ]}
+          />
+        )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <p className={`${apoio} text-fg-muted`}>
             A receber entra {dias(dataDeCaixa.diasReceber)} da previsão, a pagar sai {dias(dataDeCaixa.diasPagar)}, sempre em dia útil.
