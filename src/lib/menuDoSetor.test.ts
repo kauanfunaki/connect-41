@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODULE_CATALOG, MODULE_ROUTES, MODULOS_DE_TODA_A_EQUIPE, MODULOS_FORA_DO_MENU, MODULO_NO_LUGAR_DOS_QUADROS } from "@/lib/module-catalog";
+import { MODULE_CATALOG, MODULE_ROUTES, MODULOS_DE_TODA_A_EQUIPE, MODULOS_DO_MENU_GERAL, MODULOS_FORA_DO_MENU, MODULO_NO_LUGAR_DOS_QUADROS, getModuleDef } from "@/lib/module-catalog";
 import { comAtendimentoAoClienteEmGrupo, lerOrdemDoMenu, montarMenuDoSetor, telasDoBloco, telasVisiveis, type BlocoDoMenu } from "./menuDoSetor";
 
 // A regra do menu de 05/11/2026 (opção A): grupos por tema em todo setor, grupo
@@ -54,13 +54,26 @@ describe("montarMenuDoSetor", () => {
     expect(MODULE_CATALOG.find((m) => m.code === MODULO_NO_LUGAR_DOS_QUADROS)?.sectorCode).toBe("tech");
   });
 
-  it("BPO: as DREs sob a DRE; o grupo Resultado com uma tela vira a DRE solta, com as filhas", () => {
-    const menu = montarMenuDoSetor(telas("bpo_dre", "bpo_contas_pagar", "bpo_contas_receber", "bpo_lancamentos", "bpo_fluxo_caixa", "bpo_conciliacao", "bpo_cobranca", "dre_economica", "dre_analises", "dre_orcamento"));
+  // 06/12/2026 (MEL-1150, menu A do paralelo com o Omie): o Finanças do Omie
+  // num grupo só, na ordem do menu dele, com as DREs sob a DRE, no fim.
+  it("BPO: Finanças num grupo, na ordem do Omie, com as DREs sob a DRE", () => {
+    const menu = montarMenuDoSetor(telas("bpo_dre", "bpo_contas_pagar", "bpo_contas_receber", "bpo_lancamentos", "bpo_fluxo_caixa", "bpo_conciliacao", "bpo_cobranca", "dre_economica", "dre_analises", "dre_orcamento"), undefined, "bpo");
     expect(desenho(menu)).toEqual([
-      "Contas: Contas a pagar, Contas a receber, Lançamentos, Cobrança",
-      "Banco e caixa: Fluxo de caixa, Conciliação bancária",
-      "DRE (DRE econômica, Análises gerenciais, Orçamento)",
+      "Finanças: Contas a pagar, Contas a receber, Lançamentos, Cobrança, Conciliação bancária, Fluxo de caixa, DRE (DRE econômica, Análises gerenciais, Orçamento)",
     ]);
+  });
+
+  it("BPO: o menu inteiro nos grupos dos módulos do Omie", () => {
+    const menu = desenho(montarMenuDoSetor(doSetor("bpo").filter((t) => !MODULOS_DO_MENU_GERAL.has(t.code)), undefined, "bpo"));
+    const grupos = menu.map((linha) => linha.split(":")[0]);
+    expect(grupos[0]).toBe("Prévia de fechamento");
+    expect(grupos[1]).toBe("Finanças");
+    expect(grupos.slice(2)).toEqual(["Emitir NFS-e", getModuleDef("bpo_estoque_omie")!.label, "Relatórios", "Cliente", "Cadastros financeiros"]);
+  });
+
+  it("BPO: a ordem escolhida no organizador vence a ordem das telas do setor", () => {
+    const menu = montarMenuDoSetor(telas("bpo_contas_pagar", "bpo_conciliacao", "bpo_fluxo_caixa"), { grupos: [], telas: ["bpo_fluxo_caixa"] }, "bpo");
+    expect(desenho(menu)).toEqual(["Finanças: Fluxo de caixa, Contas a pagar, Conciliação bancária"]);
   });
 
   it("filha sem a mãe no menu (desligada ou em outro setor) aparece como tela comum", () => {
@@ -105,7 +118,8 @@ describe("a ordem escolhida", () => {
     const menu = montarMenuDoSetor(soc, { grupos: [], telas: ["societario_painel", "societario_licencas"] });
     expect(desenho(menu).slice(0, 2)).toEqual(["Operação: Painel, Processos, Órgãos", "Regularização: Licenças, Certidões"]);
     const bpo = montarMenuDoSetor(telas("bpo_contas_pagar", "bpo_dre", "dre_economica", "dre_analises"), { grupos: [], telas: ["dre_analises", "bpo_contas_pagar"] });
-    expect(desenho(bpo)).toEqual(["Contas a pagar", "DRE (Análises gerenciais, DRE econômica)"]);
+    // Desde 06/12/2026 (MEL-1150) as duas ficam em Finanças: a DRE leva as filhas junto.
+    expect(desenho(bpo)).toEqual(["Finanças: Contas a pagar, DRE (Análises gerenciais, DRE econômica)"]);
   });
 
   it("sem ordem, o menu de antes", () => {

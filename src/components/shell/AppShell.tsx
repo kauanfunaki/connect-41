@@ -41,7 +41,7 @@ import {
 } from "@/components/shell/NavLink";
 import { ModuleIcon, Icone } from "@/components/shared/ModuleIcon";
 import { RegistroDeTelasRecentes } from "@/components/shell/TelasRecentes";
-import { slugDoGrupo, ICONE_DO_GRUPO, TELAS_DO_BPO_NAS_SOLICITACOES } from "@/lib/module-catalog";
+import { slugDoGrupo, ICONE_DO_GRUPO, ORDEM_DO_SETOR_VENCE_AS_CORES, TELAS_DO_BPO_NAS_SOLICITACOES } from "@/lib/module-catalog";
 import { trocasDoSetor } from "@/lib/setores/regrasDoSetor";
 import { caminhoDoMenuAtivo, quadrosAtivo } from "@/lib/caminhoDoMenu";
 import { GRUPO_DO_CLIENTE, NOME_DO_GRUPO_DO_CLIENTE, montarMenuDoSetor, ordemTemPosicao, pelaOrdem, telasDoBloco, telasVisiveis, type BlocoDoMenu, type EntradaDoMenu, type OrdemDoMenu } from "@/lib/menuDoSetor";
@@ -329,7 +329,9 @@ export function AppShell({
   const telasDoSetor = activeSector ? activeSectorModules.filter((m) => !MODULOS_SPED.has(m.code) && !menuFiscal.absorvidos.includes(m.code) && !trocasDoGeral.some((t) => t.code === m.code)) : [];
   const setorDoMenu = activeSector?.code ?? null;
   // Com a ordem escolhida pelo super admin, ela vence o "cores juntas" (28/10/2026).
-  const ordemEscolhida = ordemTemPosicao(ordemDoMenu);
+  // No BPO, a ordem dos módulos do Omie também vence (06/12/2026, MEL-1150):
+  // Relatórios fica depois do Estoque do cliente, como no menu A.
+  const ordemEscolhida = ordemTemPosicao(ordemDoMenu) || (!!setorDoMenu && ORDEM_DO_SETOR_VENCE_AS_CORES.has(setorDoMenu));
   const areaDoBloco = (b: BlocoDoMenu<SectorModule>) => b.tipo === "solta" ? areaDoModulo(b.entrada.tela.code) ?? "marca" : areaDoGrupoDeTelas(telasDoBloco(b).map((t) => t.code)) ?? "marca";
   // Chamados e Certificados digitais no fim do menu (05/11/2026) — na ordem
   // padrão. Desde 09/11/2026 a ordem escolhida no organizador vence: eles

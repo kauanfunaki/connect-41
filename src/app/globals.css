@@ -59,6 +59,8 @@
   --c41-grupo-financeiro-solid:#3A871D; --c41-grupo-financeiro-solid-fim:#327419;
   --c41-grupo-fiscal:#CA6C18;  --c41-grupo-fiscal-fg:#A35714;
   --c41-grupo-fiscal-solid:#B36016; --c41-grupo-fiscal-solid-fim:#9A5313;
+  --c41-grupo-compras:#A23FBF;  --c41-grupo-compras-fg:#9D3DB9;
+  --c41-grupo-compras-solid:#A23FBF; --c41-grupo-compras-solid-fim:#8B36A4;
   --c41-grupo-pessoas:#C93C72;  --c41-grupo-pessoas-fg:#BD386B;
   --c41-grupo-pessoas-solid:#C93C72; --c41-grupo-pessoas-solid-fim:#AD3462;
   --c41-grupo-recrutamento:#7351D2;  --c41-grupo-recrutamento-fg:#7351D2;
@@ -248,6 +250,7 @@
   /* Os grupos do portal no escuro: o mesmo matiz, clareado até ler. */
   --c41-grupo-financeiro:#469328;  --c41-grupo-financeiro-fg:#7AB164;
   --c41-grupo-fiscal:#D7731A;  --c41-grupo-fiscal-fg:#DF924B;
+  --c41-grupo-compras:#B363CA;  --c41-grupo-compras-fg:#C68AD8;
   --c41-grupo-pessoas:#D15987;  --c41-grupo-pessoas-fg:#DE87A9;
   --c41-grupo-recrutamento:#8D71DB;  --c41-grupo-recrutamento-fg:#AA94E2;
   --c41-grupo-processos:#D8584B;  --c41-grupo-processos-fg:#E28B82;
@@ -307,6 +310,7 @@
     --c41-scrollbar-thumb-active:rgba(255,255,255,.34);
     --c41-grupo-financeiro:#469328;  --c41-grupo-financeiro-fg:#7AB164;
     --c41-grupo-fiscal:#D7731A;  --c41-grupo-fiscal-fg:#DF924B;
+    --c41-grupo-compras:#B363CA;  --c41-grupo-compras-fg:#C68AD8;
     --c41-grupo-pessoas:#D15987;  --c41-grupo-pessoas-fg:#DE87A9;
     --c41-grupo-recrutamento:#8D71DB;  --c41-grupo-recrutamento-fg:#AA94E2;
     --c41-grupo-processos:#D8584B;  --c41-grupo-processos-fg:#E28B82;
@@ -1009,6 +1013,12 @@ input[type="search"]::-webkit-search-decoration {
   --c41-grupo-solid: var(--c41-grupo-fiscal-solid);
   --c41-setor: var(--c41-grupo-fiscal);
   --c41-destaque-numero-de: var(--c41-grupo-fiscal-solid); --c41-destaque-numero-ate: var(--c41-grupo-fiscal-solid-fim);
+}
+[data-grupo="compras"] {
+  --c41-grupo: var(--c41-grupo-compras); --c41-grupo-fg: var(--c41-grupo-compras-fg);
+  --c41-grupo-solid: var(--c41-grupo-compras-solid);
+  --c41-setor: var(--c41-grupo-compras);
+  --c41-destaque-numero-de: var(--c41-grupo-compras-solid); --c41-destaque-numero-ate: var(--c41-grupo-compras-solid-fim);
 }
 [data-grupo="processos"] {
   --c41-grupo: var(--c41-grupo-processos); --c41-grupo-fg: var(--c41-grupo-processos-fg);
