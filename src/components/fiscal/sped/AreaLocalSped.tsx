@@ -17,7 +17,7 @@ import { AbrangenciaLocalSped } from "./AbrangenciaLocalSped";
 import { AbasDeContribuicoes } from "./AbasDeContribuicoes";
 import { abasVisiveisDeContribuicoes } from "@/lib/fiscal/sped/contribuicoesServidor";
 import { geracoesDoAno } from "@/lib/fiscal/sped/local/geracoesDoAno";
-import type { MesDoAno } from "@/lib/fiscal/sped/contribuicoes";
+import { telaDaAbaDeContribuicoes, type MesDoAno } from "@/lib/fiscal/sped/contribuicoes";
 
 export async function AreaLocalSped({ aba, params }: { aba: EtapaDoSped; params: Record<string, string | string[] | undefined> }) {
   let tela;
@@ -39,12 +39,12 @@ export async function AreaLocalSped({ aba, params }: { aba: EtapaDoSped; params:
       icms && base ? faltasDoCadastroParaGerar(tela, base, tela.empresa.id, tela.empresa.cnpj) : [],
     ]);
     geracao = { opsLigado, motivo: opsLigado ? null : SEM_OPS, ...dados, faltas };
-    // A aba SPED Contribuições lista as 12 competências do ano, com e sem arquivo.
+    // A aba Gerar arquivo lista as 12 competências do ano, com e sem arquivo.
     if (contribuicoes) doAno = await geracoesDoAno(tela.ctx.tenantId, tela.empresa.cnpj.slice(0, 8), tela.competencia.slice(0, 4));
   }
   const direitos = { importar: await podeNoModulo(tela.ctx, "fiscal_acervo", "agir"), configurar: await podeNoModulo(tela.ctx, "fiscal_configuracoes", "gerir"), entregas: await podeNoModulo(tela.ctx, "fiscal_entregas", "agir"), icms: await podeNoModulo(tela.ctx, "fiscal_icms_ipi", "ver"), contribuicoes: await podeNoModulo(tela.ctx, "fiscal_contribuicoes", "ver") };
   const conteudo = <PageContainer>
-    <PageHeader title={contribuicoes ? "Contribuições" : "SPED"} />
+    <PageHeader title={contribuicoes ? telaDaAbaDeContribuicoes(aba === "gerar" ? "sped" : "fechamento").rotulo : "SPED"} />
     <FiltroDaEmpresa foco={tela.foco}>
       <PeriodoLocalSped competencia={tela.competencia} mensal={aba === "gerar"} />
       {tela.empresa && tela.comAbrangencia && <AbrangenciaLocalSped raiz={tela.empresa.cnpj.slice(0, 8)} consolidado={Boolean(tela.contexto?.consolidado)} />}

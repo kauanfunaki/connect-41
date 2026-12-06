@@ -263,6 +263,12 @@ export type FeedNaTela = {
   foraDoRanking: boolean;
   /** A migration do Feed ainda não rodou: a tela mostra o vazio, sem cair. */
   indisponivel: boolean;
+  /**
+   * Quantos itens de cada tipo nos 30 dias, para as abas do Feed (06/12/2026,
+   * MEL-1143). Não dependem do tipo escolhido: a aba "Conquistas" diz 9 mesmo
+   * com "Recordes" aberta.
+   */
+  contagens: Record<TipoDoFeed, number>;
   /** Os parabéns que quem olha recebeu nos últimos 30 dias, do mais novo para o mais antigo (até 5). */
   paraVoce: ParabensParaVoce[];
   /** Os parabéns recebidos no mês (do Feed e do ranking). */

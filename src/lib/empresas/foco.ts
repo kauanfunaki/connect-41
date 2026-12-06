@@ -43,12 +43,30 @@ export const TELAS_DO_FOCO = [
   "/dre/orcamento",
   // A faixa é o único lugar de escolher a empresa (05/11/2026, pedido do
   // Victor): as outras telas que mostram uma empresa por vez entram também.
-  // As telas do motor (/sped-fiscal/motor) ficam de fora — a prévia tem o
-  // seletor de cenário dela.
   "/sped-fiscal/classificacao",
   "/sped-fiscal/apuracao",
   "/sped-fiscal/fechamento",
   "/sped-fiscal/gerar",
+  // O Fiscal inteiro segue a faixa (06/12/2026, MEL-1132, "O Fiscal mais
+  // Connect", seção 6, alternativa A): as telas do motor deixam de pedir a
+  // raiz do CNPJ e o estabelecimento, que saem da empresa em foco. Cada tela
+  // do motor entra pelo endereço dela — com só `/sped-fiscal/motor`, trocar de
+  // empresa na Apuração levaria ao Progresso. As Configurações do motor ficam
+  // fora (`TELAS_FORA_DA_FAIXA`).
+  "/sped-fiscal/motor",
+  "/sped-fiscal/motor/classificacao",
+  "/sped-fiscal/motor/icms-ipi",
+  "/sped-fiscal/motor/contribuicoes",
+  "/sped-fiscal/motor/documentos",
+  "/sped-fiscal/motor/entregas",
+  "/sped-fiscal/motor/operacao",
+  "/sped-fiscal/enviar",
+  "/sped-fiscal/executar",
+  "/sped-fiscal/nfse",
+  "/sped-fiscal/cobertura",
+  "/sped-fiscal/regras",
+  "/sped-fiscal/dcip-dime",
+  "/sped-fiscal/questoes",
   "/sped-contabil",
   "/documentos-fiscais",
   "/colaboradores-clientes",
@@ -130,10 +148,19 @@ export const MODULOS_DO_FOCO: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Endereços dentro de uma tela do foco que não seguem a faixa (06/12/2026):
+ * as Configurações do motor mostram a raiz do CNPJ inteira, com as empresas
+ * que o motor tem e as que faltam. É lá que se resolve a empresa que não está
+ * no motor, então ela continua escolhendo a raiz, sem a faixa.
+ */
+export const TELAS_FORA_DA_FAIXA = ["/sped-fiscal/motor/configuracoes"] as const;
+
+/**
  * A tela do foco em que o endereço está — a raiz dela, sem o resto do
  * caminho (`/cobranca/abc` → `/cobranca`) —, ou `null` fora delas.
  */
 export function telaDoFoco(caminho: string): string | null {
+  if (TELAS_FORA_DA_FAIXA.some((fora) => caminho === fora || caminho.startsWith(`${fora}/`))) return null;
   let achada: string | null = null;
   for (const tela of TELAS_DO_FOCO) {
     const dentro = caminho === tela || caminho.startsWith(`${tela}/`);
@@ -195,7 +222,32 @@ export type EmpresaEmFoco = {
   matrizId: string;
   /** A matriz e todas as filiais dela, com a escolhida. */
   grupo: string[];
+  /**
+   * O CNPJ, o código da Domínio e a UF da escolhida (06/12/2026): as telas do
+   * motor tiram a raiz do CNPJ, e a faixa mostra o código e a UF no rótulo.
+   * Opcionais: só a leitura do servidor (`focoServidor.ts`) os preenche.
+   */
+  cnpj?: string | null;
+  codigo?: string | null;
+  uf?: string | null;
 };
+
+/**
+ * O nome da empresa na faixa "Trabalhando em" e na lista dela (06/12/2026,
+ * MEL-1132): "14 · Transportes Horizonte · SP · Matriz", como o SPED
+ * Generator chamava as empresas. O código é o da Domínio, da ficha; sem
+ * código, sai o número; sem UF, sai a UF. Matriz é a empresa sem matriz acima
+ * dela. `comTipo: false` deixa o "Matriz/Filial" de fora, onde a tela já o
+ * mostra num selo.
+ */
+export function rotuloDaEmpresaNaFaixa(
+  empresa: { nome: string; codigo?: string | null; uf?: string | null; matriz: boolean },
+  { comTipo = true }: { comTipo?: boolean } = {}
+): string {
+  const codigo = empresa.codigo?.trim();
+  const uf = empresa.uf?.trim().toUpperCase();
+  return [codigo, empresa.nome.trim(), uf, comTipo ? (empresa.matriz ? "Matriz" : "Filial") : null].filter(Boolean).join(" · ");
+}
 
 /** A empresa está no foco. Sem foco, tudo está. */
 export function dentroDoFoco(foco: Pick<EmpresaEmFoco, "grupo"> | null, companyId: string): boolean {

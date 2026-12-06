@@ -12,6 +12,7 @@ import { setorDoModulo } from "@/lib/modules";
 import { lerFormularioDaAbertura } from "@/lib/kanban/aberturaAutomatica";
 import { MODULO_DOS_PROCESSOS } from "@/lib/kanban/cartaoDoProcessoServidor";
 import { eventoDoGatilho, lerNovoGatilho } from "@/lib/kanban/gatilhos";
+import { EVENTO_POR_DATA, lerNovoGatilhoPorData, quandoDaRegra } from "@/lib/kanban/gatilhoPorData";
 import { getSectorUsers } from "@/lib/sectorUsers";
 
 export type EstadoDaAbertura = { ok: true } | { error: string } | null;
@@ -85,8 +86,15 @@ async function coordenacao(sectorCode: string) {
   return { ctx } as const;
 }
 
-/** Um gatilho novo no quadro: o evento, a coluna (da lista) e o responsável (do setor). */
+/**
+ * Um gatilho novo no quadro: o evento, a coluna (da lista) e o responsável (do
+ * setor). Desde 06/12/2026 (MEL-1137), também "Numa data" (`tipo: "DATA"`), com
+ * a regra da data, o título e o modelo de tarefa.
+ */
 export async function criarGatilho(sectorCode: string, pipelineId: string, entrada: unknown): Promise<EstadoDoGatilho> {
+  if (typeof entrada === "object" && entrada !== null && (entrada as { tipo?: unknown }).tipo === "DATA") {
+    return criarGatilhoPorData(sectorCode, pipelineId, entrada);
+  }
   const c = await coordenacao(sectorCode);
   if ("erro" in c) return { error: c.erro! };
   const { tenantId, userId } = c.ctx;
@@ -120,6 +128,62 @@ export async function criarGatilho(sectorCode: string, pipelineId: string, entra
   return { ok: true };
 }
 
+/** O gatilho "Numa data" (06/12/2026, MEL-1137): a regra, o título, o modelo (do setor), a coluna e o responsável. */
+async function criarGatilhoPorData(sectorCode: string, pipelineId: string, entrada: unknown): Promise<EstadoDoGatilho> {
+  const c = await coordenacao(sectorCode);
+  if ("erro" in c) return { error: c.erro! };
+  const { tenantId, userId } = c.ctx;
+  const lido = lerNovoGatilhoPorData(entrada);
+  if (!lido.ok) return { error: lido.erro };
+  const d = lido.dados;
+
+  const prisma = getPrisma();
+  const lista = await prisma.pipeline.findFirst({
+    where: { id: pipelineId, tenantId, sectorCode, active: true },
+    select: { id: true, stages: { select: { id: true } } },
+  });
+  if (!lista) return { error: "Esse quadro não é deste setor ou não existe mais." };
+  if (d.stageId && !lista.stages.some((s) => s.id === d.stageId)) return { error: "Essa coluna não é deste quadro." };
+  if (d.responsavelId && !(await getSectorUsers(tenantId, sectorCode)).some((u) => u.id === d.responsavelId)) {
+    return { error: "Essa pessoa não é do setor." };
+  }
+  if (d.modeloId && !(await prisma.modeloDeTarefa.findFirst({ where: { id: d.modeloId, tenantId, sectorCode }, select: { id: true } }))) {
+    return { error: "Esse modelo de tarefa não é do setor ou foi excluído." };
+  }
+
+  const criado = await prisma.gatilhoDoQuadro.create({
+    data: {
+      tenantId,
+      sectorCode,
+      pipelineId: lista.id,
+      evento: EVENTO_POR_DATA,
+      stageId: d.stageId,
+      responsavelId: d.responsavelId,
+      regraDaData: d.regra,
+      tituloDaTarefa: d.titulo,
+      modeloId: d.modeloId,
+      criadoPorId: userId,
+    },
+    select: { id: true },
+  });
+  await logAudit({
+    tenantId,
+    userId,
+    action: "kanban.gatilho.criar",
+    entityType: "GatilhoDoQuadro",
+    entityId: criado.id,
+    metadata: { setor: sectorCode, quadro: lista.id, evento: `${quandoDaRegra(d.regra)} · ${d.titulo}` },
+  });
+  revalidatePath(`/setor/${sectorCode}/abertura-automatica`);
+  return { ok: true };
+}
+
+/** O nome do gatilho para a auditoria: o evento, ou a regra da data. */
+function nomeDoGatilho(evento: string): string {
+  if (evento === EVENTO_POR_DATA) return "Numa data";
+  return eventoDoGatilho(evento)?.rotulo ?? evento;
+}
+
 async function gatilhoDoSetor(id: string) {
   const ctx = await getAuthContext();
   if (!ctx.tenantId || !ctx.userId) return { erro: "Sua sessão expirou. Entre de novo para salvar." } as const;
@@ -142,7 +206,7 @@ export async function alternarGatilho(id: string, ativo: boolean): Promise<Estad
     action: "kanban.gatilho.alterar",
     entityType: "GatilhoDoQuadro",
     entityId: id,
-    metadata: { setor: c.g.sectorCode, evento: eventoDoGatilho(c.g.evento)?.rotulo ?? c.g.evento, antes: c.g.ativo ? "ligado" : "desligado", depois: ativo ? "ligado" : "desligado" },
+    metadata: { setor: c.g.sectorCode, evento: nomeDoGatilho(c.g.evento), antes: c.g.ativo ? "ligado" : "desligado", depois: ativo ? "ligado" : "desligado" },
   });
   revalidatePath(`/setor/${c.g.sectorCode}/abertura-automatica`);
   return { ok: true };
@@ -159,7 +223,7 @@ export async function excluirGatilho(id: string): Promise<EstadoDoGatilho> {
     action: "kanban.gatilho.excluir",
     entityType: "GatilhoDoQuadro",
     entityId: id,
-    metadata: { setor: c.g.sectorCode, evento: eventoDoGatilho(c.g.evento)?.rotulo ?? c.g.evento },
+    metadata: { setor: c.g.sectorCode, evento: nomeDoGatilho(c.g.evento) },
   });
   revalidatePath(`/setor/${c.g.sectorCode}/abertura-automatica`);
   return { ok: true };

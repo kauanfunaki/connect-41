@@ -42,6 +42,8 @@ export async function salvarVisaoDosQuadros(sectorCode: string, visao: string): 
   });
 
   revalidatePath(`/setor/${sectorCode}`);
+  // A aba Visão das Configurações do Quadro (06/12/2026, MEL-1136).
+  revalidatePath(`/setor/${sectorCode}/configuracoes`);
   // Os quadros do setor abrem na visão nova na próxima visita.
   revalidatePath("/kanban/[id]", "page");
 }

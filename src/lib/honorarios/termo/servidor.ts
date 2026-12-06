@@ -12,7 +12,10 @@ import { guardarArquivo } from "@/lib/drive/servidor";
 import { MODULO_ARQUIVOS } from "@/lib/drive/regras";
 import { pastaDoModeloDaEmpresa } from "@/lib/serpro/situacaoFiscal";
 import { AppError } from "@/lib/honorarios/servidor/erros";
+import { hojeEmBrasilia, ROTULO_INDICE, valorVigente } from "@/lib/honorarios/contrato/regras";
+import { listarVigenciasDoContrato } from "@/lib/honorarios/contrato/servidor";
 import {
+  dadosDoHonorario,
   dadosDoModelo,
   nomeDoArquivo,
   oQueFalta,
@@ -23,6 +26,7 @@ import {
   type EnderecoDoTermo,
   type EntradaDoContratante,
   type Falta,
+  type HonorarioDoTermo,
   type PapelDoContato,
 } from "./contratante";
 import { conferirModelo, preencherModelo } from "./docx";
@@ -257,6 +261,17 @@ export type TermoGerado = { nomeArquivo: string; conteudoBase64: string; guardad
  * (pasta Societário do modelo de pastas) e registra quem gerou. O arquivo
  * volta para a tela baixar na hora.
  */
+/**
+ * O honorário que entra no termo (06/12/2026, MEL-1149): o próximo valor já
+ * gravado (o reajuste registrado antes da data-base) ou, sem ele, o vigente.
+ */
+export async function honorarioDoTermo(tenantId: string, companyId: string, agora: Date = new Date()): Promise<HonorarioDoTermo | null> {
+  const vigencias = await listarVigenciasDoContrato(tenantId, companyId);
+  const { atual, proxima } = valorVigente(vigencias, hojeEmBrasilia(agora));
+  const v = proxima ?? atual;
+  return v ? { valor: v.valor, desde: v.desde, indice: v.indice ? ROTULO_INDICE[v.indice] : null, percentual: v.percentual } : null;
+}
+
 export async function gerarTermo(
   tenantId: string,
   companyId: string,
@@ -274,7 +289,10 @@ export async function gerarTermo(
   if (!contratante.podeGerar) {
     throw new AppError(400, `Falta para gerar: ${contratante.faltas.filter((f) => f.obrigatoria).map((f) => f.campo.toLowerCase()).join(", ")}.`);
   }
-  const buffer = preencherModelo(modelo.conteudo, dadosDoModelo(contratante.dados, modelo.cidade, agora));
+  const buffer = preencherModelo(modelo.conteudo, {
+    ...dadosDoModelo(contratante.dados, modelo.cidade, agora),
+    ...dadosDoHonorario(await honorarioDoTermo(tenantId, companyId, agora)),
+  });
   const nomeArquivo = nomeDoArquivo(contratante.razaoSocial, contratante.cnpj);
 
   let driveFileId: string | null = null;

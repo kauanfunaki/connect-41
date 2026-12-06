@@ -57,6 +57,6 @@ describe("abas de Entrega com o motor (fase 4)", () => {
     expect(questoes.bloqueiam).toHaveBeenCalledWith("t1", { raiz: "11222333", companyId: null, competencia: "2026-11" });
     const texto = JSON.stringify(casco.props.children[0].props);
     expect(texto).toContain("2 questões abertas bloqueiam");
-    expect(texto).toContain("/sped-fiscal/questoes?raiz=11222333&competencia=2026-11&situacao=bloqueiam");
+    expect(texto).toContain("/sped-fiscal/questoes?raiz=11222333&competencia=2026-11&todas=1&situacao=bloqueiam");
   });
 });

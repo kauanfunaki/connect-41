@@ -37,7 +37,7 @@ import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
 import { aparenciaDoEscritorio } from "@/lib/aparencia/leitura";
 import { EstiloDaAparencia, EstiloDaPaleta } from "@/components/aparencia/EstiloDaAparencia";
 import { lerEmpresaEmFoco, podeUsarOFoco } from "@/lib/empresas/focoServidor";
-import { alcanceDoFoco } from "@/lib/empresas/foco";
+import { alcanceDoFoco, rotuloDaEmpresaNaFaixa } from "@/lib/empresas/foco";
 import { FaixaDoFoco, ProvedorDoFoco } from "@/components/empresas/FaixaDoFoco";
 import { contarNovasDaEquipe } from "@/lib/solicitacoes/consultas";
 import { setoresDaFila } from "@/lib/solicitacoes/acesso";
@@ -47,6 +47,7 @@ import { ProvedorDaManutencao } from "@/components/shell/TelasEmManutencao";
 import { FaixaDaTelaEmTeste } from "@/components/shell/FaixaDaTelaEmTeste";
 import { lerTelasEmManutencao } from "@/lib/manutencao/leitura";
 import { modoQueVale } from "@/lib/manutencao/regras";
+import { contarAvisosPendentes } from "@/lib/societario/avisos";
 
 export default async function AppLayout({
   children,
@@ -292,6 +293,14 @@ export default async function AppLayout({
   // As telas do setor, pela mesma regra da tela "Organizar menu" (`telasDoMenuDoSetor`),
   // e a ordem que o super admin escolheu para ele (05/11/2026).
   const activeSectorModules = activeSector ? telasDoMenuDoSetor(moduleStates, activeSector.code, { chamadosNoSetor, solicitacoesLigadas, semMenu, geralNoSetor }) : [];
+  // Os avisos da Junta pendentes (06/12/2026, MEL-1148): o número do item no
+  // menu do Societário. Só com a tela no menu do setor aberto; uma contagem pelo índice.
+  const avisosDaJuntaNovos = activeSectorModules.some((m) => m.code === "societario_avisos")
+    ? await contarAvisosPendentes(tenantId).catch((err) => {
+        console.error("[layout] avisos da Junta do menu", err);
+        return 0;
+      })
+    : 0;
   // As regras do setor (04/12/2026, MEL-1063): a tela do Geral que abre uma do
   // setor no lugar — o Quadro de tarefas que é o Controle interno na Tech, o
   // Atendimento que é o WhatsApp no Recrutamento. Só com o módulo do setor no
@@ -333,7 +342,7 @@ export default async function AppLayout({
       <AppShell
         faixaDoFoco={
           podeFocar ? (
-            <FaixaDoFoco escritorio={tenantId} foco={foco ? { companyId: foco.companyId, nome: foco.nome, logoUrl: foco.logoUrl, matrizId: foco.matrizId, alcance: alcanceDoFoco(foco) } : null} />
+            <FaixaDoFoco escritorio={tenantId} foco={foco ? { companyId: foco.companyId, nome: foco.nome, logoUrl: foco.logoUrl, matrizId: foco.matrizId, alcance: alcanceDoFoco(foco), rotulo: rotuloDaEmpresaNaFaixa({ nome: foco.nome, codigo: foco.codigo, uf: foco.uf, matriz: foco.companyId === foco.matrizId }) } : null} />
           ) : undefined
         }
         tenantId={tenantId}
@@ -354,6 +363,7 @@ export default async function AppLayout({
         chamadosNovos={chamadosLigados ? chamadosNovos : 0}
         atendimentoLigado={atendimentoLigado}
         atendimentoNovos={atendimentoNovos}
+        avisosDaJuntaNovos={avisosDaJuntaNovos}
         apoioLigado={apoioLigado}
         academiaLigada={academiaLigada}
         academiaSequencia={academiaSequencia}

@@ -12,6 +12,8 @@ import { whereVisivel } from "@/lib/chamados/consultas";
 import { getConnection } from "@/lib/github/store";
 import { MODULO_OPS, diaEmSaoPaulo, periodoDoDia, type FiltrosOps, eventoSchema } from "./regras";
 import type { PainelOps } from "./tipos";
+import type { OpsEvent } from "@/generated/prisma/client";
+import { ultimoEventoPorRobo } from "./ultimoEvento";
 
 export class ErroOps extends Error {
   constructor(message: string, public status = 400) { super(message); }
@@ -43,22 +45,22 @@ export async function painelOps(ctx: AuthContext, filtros: FiltrosOps): Promise<
     ...(filtros.status ? { status: filtros.status } : {}),
     ...(filtros.date ? { processedAt: periodoDoDia(filtros.date) } : {}),
   };
-  const [watchers, contagens, total] = await Promise.all([
-    db.opsWatcher.findMany({ where: { tenantId, ...dono }, select: { ...camposWatcher,
-      events: { orderBy: [{ processedAt: "desc" }, { id: "desc" }], take: 1 },
-    }, orderBy: [{ isActive: "desc" }, { name: "asc" }] }),
+  const [watchers, contagens, total, ultimos] = await Promise.all([
+    db.opsWatcher.findMany({ where: { tenantId, ...dono }, select: camposWatcher, orderBy: [{ isActive: "desc" }, { name: "asc" }] }),
     db.opsEvent.groupBy({ by: ["watcherSlug", "status"], where: { tenantId, processedAt: hoje, ...(filtros.mine ? { watcher: dono } : {}) }, _count: { _all: true } }),
     db.opsEvent.count({ where }),
+    ultimoEventoPorRobo(db, tenantId),
   ]);
+  const ultimosDosRobos = watchers.flatMap(w => { const e = ultimos.get(w.slug); return e ? [e] : []; });
   const gestor = await podeNoModulo(ctx, MODULO_OPS, "gerir");
   const page = Math.min(filtros.page, Math.max(1, Math.ceil(total / pageSize)));
   const events = await db.opsEvent.findMany({ where, include: { watcher: { select: { name: true } } },
     orderBy: [{ processedAt: "desc" }, { id: "desc" }], take: pageSize, skip: (page - 1) * pageSize });
   const nomes = new Map(watchers.map(w => [w.slug, w.name]));
-  const autores = [...new Set([...watchers.flatMap(w => w.instabilityReportedBy ? [w.instabilityReportedBy] : []), ...[...events, ...watchers.flatMap(w => w.events)].flatMap(e => e.dismissedBy ? [e.dismissedBy] : [])])];
+  const autores = [...new Set([...watchers.flatMap(w => w.instabilityReportedBy ? [w.instabilityReportedBy] : []), ...[...events, ...ultimosDosRobos].flatMap(e => e.dismissedBy ? [e.dismissedBy] : [])])];
   const usuarios = autores.length ? await db.user.findMany({ where: { tenantId, id: { in: autores } }, select: { id: true, name: true } }) : [];
   const nomesDeUsuarios = new Map(usuarios.map(u => [u.id, u.name]));
-  const serializarEvento = (e: (typeof events)[number] | (typeof watchers)[number]["events"][number]) => ({
+  const serializarEvento = (e: (typeof events)[number] | OpsEvent) => ({
     id: e.id, watcherSlug: e.watcherSlug, watcherName: nomes.get(e.watcherSlug) ?? e.watcherSlug,
     filename: e.filename, filenameRenamed: e.filenameRenamed, status: e.status as "SUCCESS" | "ERROR" | "WARNING",
     errorMessage: e.errorMessage, client: e.client, processedAt: e.processedAt.toISOString(),
@@ -83,7 +85,7 @@ export async function painelOps(ctx: AuthContext, filtros: FiltrosOps): Promise<
       ownerId: w.ownerId, ownerName: w.owner?.name ?? null,
       slug: w.slug, name: w.name, description: w.description, client: w.client, folderInput: w.folderInput, folderOutput: w.folderOutput,
       repository: w.repository, isActive: w.isActive, version: w.version, hasToken: !!w.tokenHash, lastHeartbeatAt: w.lastHeartbeatAt?.toISOString() ?? null,
-      lastEvent: w.events[0] ? serializarEvento(w.events[0]) : null,
+      lastEvent: ultimos.has(w.slug) ? serializarEvento(ultimos.get(w.slug) as OpsEvent) : null,
       totalToday: counts.get(w.slug)?.total ?? 0, successToday: counts.get(w.slug)?.success ?? 0, errorToday: counts.get(w.slug)?.error ?? 0,
       instabilityReportedAt: w.instabilityReportedAt?.toISOString() ?? null, instabilityNote: w.instabilityNote,
       instabilityReportedByName: w.instabilityReportedBy ? nomesDeUsuarios.get(w.instabilityReportedBy) ?? "Equipe Tech" : null,

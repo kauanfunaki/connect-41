@@ -107,30 +107,39 @@ export async function receberAvisoPorEmail(tenantId: string, email: EmailDoN8n):
   return { tipo: "gravado", avisoId: aviso.id, sugestao: leitura.sugestao, protocolos: leitura.protocolos.length };
 }
 
+const DO_AVISO = {
+  id: true,
+  receivedAt: true,
+  sender: true,
+  subject: true,
+  body: true,
+  protocolNumber: true,
+  suggestion: true,
+  suggestionDetail: true,
+  status: true,
+  reviewedAt: true,
+  reviewedBy: { select: { name: true } },
+  protocol: { select: { outcome: true } },
+  process: {
+    select: {
+      id: true,
+      type: { select: { name: true } },
+      company: { select: { name: true, displayName: true } },
+    },
+  },
+} as const;
+
+type ProcessoDoAviso = { id: string; type: { name: string }; company: { name: string; displayName: string | null } } | null;
+
+const processoDoAviso = (p: ProcessoDoAviso) => (p ? { id: p.id, nome: `${p.type.name} — ${nomeExibicao(p.company)}` } : null);
+
 /** Os avisos que esperam uma pessoa — de um processo, ou de todos. */
 export async function avisosPendentes(tenantId: string, processId?: string) {
   const avisos = await getPrisma().avisoDeOrgao.findMany({
     where: { tenantId, status: "PENDENTE", ...(processId ? { processId } : {}) },
     orderBy: { receivedAt: "desc" },
     take: 100,
-    select: {
-      id: true,
-      receivedAt: true,
-      sender: true,
-      subject: true,
-      body: true,
-      protocolNumber: true,
-      suggestion: true,
-      suggestionDetail: true,
-      protocol: { select: { outcome: true } },
-      process: {
-        select: {
-          id: true,
-          type: { select: { name: true } },
-          company: { select: { name: true, displayName: true } },
-        },
-      },
-    },
+    select: DO_AVISO,
   });
   return avisos.map((a) => ({
     id: a.id,
@@ -140,9 +149,7 @@ export async function avisosPendentes(tenantId: string, processId?: string) {
     corpo: a.body,
     protocolo: a.protocolNumber,
     aplicavel: a.protocol?.outcome === "PENDENTE",
-    processo: a.process
-      ? { id: a.process.id, nome: `${a.process.type.name} — ${nomeExibicao(a.process.company)}` }
-      : null,
+    processo: processoDoAviso(a.process),
     sugestao: a.suggestion,
     detalhe: a.suggestionDetail,
   }));
@@ -150,4 +157,69 @@ export async function avisosPendentes(tenantId: string, processId?: string) {
 
 export async function contarAvisosPendentes(tenantId: string): Promise<number> {
   return getPrisma().avisoDeOrgao.count({ where: { tenantId, status: "PENDENTE" } });
+}
+
+// ─── A tela Avisos da Junta (06/12/2026, MEL-1148) ──────────────────────────
+//
+// Lista e leitor lado a lado, com as abas Pendentes, Aplicados e Descartados.
+// A lista não traz o texto do e-mail (só o aviso aberto traz): a aba Aplicados
+// cresce todo mês, e o texto é a parte pesada.
+
+export type SituacaoDoAviso = "PENDENTE" | "APLICADO" | "DESCARTADO";
+
+/** Até isto por aba, dos mais recentes; a contagem da aba conta todos. */
+export const AVISOS_POR_ABA = 100;
+
+export async function contarAvisosPorSituacao(tenantId: string): Promise<Record<SituacaoDoAviso, number>> {
+  const grupos = await getPrisma().avisoDeOrgao.groupBy({ by: ["status"], where: { tenantId }, _count: { _all: true } });
+  const total: Record<SituacaoDoAviso, number> = { PENDENTE: 0, APLICADO: 0, DESCARTADO: 0 };
+  for (const g of grupos) total[g.status] = g._count._all;
+  return total;
+}
+
+export async function listarAvisos(tenantId: string, situacao: SituacaoDoAviso) {
+  const avisos = await getPrisma().avisoDeOrgao.findMany({
+    where: { tenantId, status: situacao },
+    orderBy: { receivedAt: "desc" },
+    take: AVISOS_POR_ABA,
+    select: {
+      id: true,
+      receivedAt: true,
+      subject: true,
+      protocolNumber: true,
+      suggestion: true,
+      reviewedAt: true,
+      process: DO_AVISO.process,
+    },
+  });
+  return avisos.map((a) => ({
+    id: a.id,
+    recebidoEm: a.receivedAt,
+    assunto: a.subject,
+    protocolo: a.protocolNumber,
+    sugestao: a.suggestion,
+    revisadoEm: a.reviewedAt,
+    processo: processoDoAviso(a.process),
+  }));
+}
+
+/** O aviso aberto no leitor, de qualquer aba, com quem tratou e quando. */
+export async function avisoParaLer(tenantId: string, avisoId: string) {
+  const a = await getPrisma().avisoDeOrgao.findFirst({ where: { id: avisoId, tenantId }, select: DO_AVISO });
+  if (!a) return null;
+  return {
+    id: a.id,
+    recebidoEm: a.receivedAt,
+    remetente: a.sender,
+    assunto: a.subject,
+    corpo: a.body,
+    protocolo: a.protocolNumber,
+    aplicavel: a.status === "PENDENTE" && a.protocol?.outcome === "PENDENTE",
+    processo: processoDoAviso(a.process),
+    sugestao: a.suggestion,
+    detalhe: a.suggestionDetail,
+    situacao: a.status,
+    revisadoEm: a.reviewedAt,
+    revisadoPor: a.reviewedBy?.name ?? null,
+  };
 }

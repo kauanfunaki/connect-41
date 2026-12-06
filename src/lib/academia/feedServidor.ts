@@ -134,21 +134,28 @@ export async function feedParaTela(ctx: Quem, tipo: TipoDoFeed | null, agora: Da
   ]);
   const extras = { paraVoce: paraVoce.itens, parabensNoMes: paraVoce.noMes, sequencia: sequencia.atual };
   const db = getPrisma();
+  const semContagem = Object.fromEntries(TIPOS_DO_FEED.map((t) => [t, 0])) as Record<TipoDoFeed, number>;
   try {
-    const linhas = await db.academiaAcontecimento.findMany({
-      where: {
-        tenantId: ctx.tenantId,
-        noFeed: true,
-        createdAt: { gte: new Date(agora.getTime() - DIAS_DO_FEED * 86_400_000) },
-        tipo: tipo ? tipo : { in: [...TIPOS_DO_FEED] },
-        user: { active: true },
-        // Fora do ranking: só os próprios itens. Dentro: todos, menos quem saiu do ranking.
-        userId: aparece ? { notIn: [...fora] } : ctx.userId,
-      },
-      select: { id: true, userId: true, tipo: true, codigo: true, valor: true, dia: true, createdAt: true, user: { select: { name: true, photoUrl: true } } },
-      orderBy: { createdAt: "desc" },
-      take: ITENS_DO_FEED,
-    });
+    const onde = {
+      tenantId: ctx.tenantId,
+      noFeed: true,
+      createdAt: { gte: new Date(agora.getTime() - DIAS_DO_FEED * 86_400_000) },
+      user: { active: true },
+      // Fora do ranking: só os próprios itens. Dentro: todos, menos quem saiu do ranking.
+      userId: aparece ? { notIn: [...fora] } : ctx.userId,
+    };
+    const [linhas, porTipo] = await Promise.all([
+      db.academiaAcontecimento.findMany({
+        where: { ...onde, tipo: tipo ? tipo : { in: [...TIPOS_DO_FEED] } },
+        select: { id: true, userId: true, tipo: true, codigo: true, valor: true, dia: true, createdAt: true, user: { select: { name: true, photoUrl: true } } },
+        orderBy: { createdAt: "desc" },
+        take: ITENS_DO_FEED,
+      }),
+      // A contagem de cada aba (MEL-1143): o mesmo recorte, sem o tipo, pelo mesmo índice.
+      db.academiaAcontecimento.groupBy({ by: ["tipo"], where: { ...onde, tipo: { in: [...TIPOS_DO_FEED] } }, _count: { _all: true } }),
+    ]);
+    const porAba = { ...semContagem };
+    for (const c of porTipo) if (ehTipoDoFeed(c.tipo)) porAba[c.tipo] = c._count._all;
     const ids = linhas.map((l) => l.id);
     const [contagens, meus, dados] = ids.length
       ? await Promise.all([
@@ -181,9 +188,9 @@ export async function feedParaTela(ctx: Quem, tipo: TipoDoFeed | null, agora: Da
         descricao: descricaoDoAcontecimento({ tipo: l.tipo, codigo: l.codigo }), quemDeu: quemDeu.get(l.id) ?? [],
       }];
     });
-    return { dias: agruparPorDia(itens, diaDoInstante(agora)), podeMandar: pode && aparece, foraDoRanking: !aparece, indisponivel: false, ...extras };
+    return { dias: agruparPorDia(itens, diaDoInstante(agora)), podeMandar: pode && aparece, foraDoRanking: !aparece, indisponivel: false, contagens: porAba, ...extras };
   } catch (e) {
-    if (isPrismaMissingTableError(e)) return { dias: [], podeMandar: false, foraDoRanking: !aparece, indisponivel: true, ...extras };
+    if (isPrismaMissingTableError(e)) return { dias: [], podeMandar: false, foraDoRanking: !aparece, indisponivel: true, contagens: semContagem, ...extras };
     throw e;
   }
 }

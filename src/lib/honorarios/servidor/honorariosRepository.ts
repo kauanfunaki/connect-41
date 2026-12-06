@@ -174,13 +174,16 @@ export async function gravarAcessoriasUma(e: AcessoriasEmpresa, agora: Date): Pr
 
 // ── Envios ────────────────────────────────────────────────────────
 
+/** De onde veio o valor enviado: o contrato do honorário (06/12/2026, MEL-1149), o informado à mão ou o lido. */
+export type FonteDoValor = "contrato" | "documento" | "manual";
+
 export interface NovoEnvio {
   companyId: string;
   cnpjDigitos: string;
   razaoSocial: string;
   valorAnterior: number | null;
   valorEnviado: number;
-  fonte: "documento" | "manual";
+  fonte: FonteDoValor;
   documento: string | null;
   conta: string;
   ip: string | null;
@@ -224,7 +227,7 @@ export interface EnvioRow {
   razao_social: string;
   valor_anterior: string | null;
   valor_enviado: string;
-  fonte: "documento" | "manual";
+  fonte: FonteDoValor;
   documento: string | null;
   conta: string;
   status: "ok" | "erro";

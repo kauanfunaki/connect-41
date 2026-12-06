@@ -72,7 +72,7 @@ async function questoesQueBloqueiam(ctx: AuthContext, tela: TelaDoMotor): Promis
       podeNoModulo(ctx, MODULO_DAS_QUESTOES, "ver"),
     ]);
     if (!n) return null;
-    return { n, href: ve ? hrefDoMotor(CAMINHO_DAS_QUESTOES, contexto, { situacao: "bloqueiam" }) : null };
+    return { n, href: ve ? hrefDoMotor(CAMINHO_DAS_QUESTOES, contexto, { todas: 1, situacao: "bloqueiam" }) : null };
   } catch (err) {
     // O aviso é de apoio: se a contagem falhar, a Entrega abre sem ele.
     console.error("[fiscal/questoes] contagem da Entrega", err);

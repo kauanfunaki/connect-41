@@ -24,6 +24,21 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 const numero = (v: number) => new Intl.NumberFormat("pt-BR").format(v);
 const plural = (n: number, um: string, varios: string) => `${numero(n)} ${n === 1 ? um : varios}`;
 
+/**
+ * O Progresso do Fiscal. Desde 06/12/2026 (MEL-1132, seções 5 e 7, alternativa A)
+ * ele é também a Cobertura e as Questões fiscais do mês: os dois endereços
+ * antigos levam para cá, com a empresa e a competência.
+ */
+export const CAMINHO_DO_PROGRESSO = "/sped-fiscal/motor";
+
+export function hrefDoProgresso(recorte: { empresa?: string | null; competencia?: string | null }): string {
+  const q = new URLSearchParams();
+  if (recorte.empresa) q.set("empresa", recorte.empresa);
+  if (recorte.competencia) q.set("competencia", recorte.competencia);
+  const s = q.toString();
+  return s ? `${CAMINHO_DO_PROGRESSO}?${s}` : CAMINHO_DO_PROGRESSO;
+}
+
 /** O Executar do Fiscal (Fila, Execuções e Erros numa tela só, desenho B de 04/12/2026). */
 export const CAMINHO_DO_EXECUTAR = "/sped-fiscal/executar";
 export const ABAS_DO_EXECUTAR = ["fila", "execucoes", "erros"] as const;
@@ -104,7 +119,8 @@ export type EntradaDoProgresso = {
   classificacao?: { aDecidir: number; decididos: number; href: string | null };
   apuracao?: { documentos: number; pendencias: number; recolher: string | null; href: string | null };
   sped?: { geracao: GeracaoDoMes | null; revisaoAtual: number | null; arquivo: ArquivoDoMes | null; href: string | null };
-  entrega?: { arquivo: ArquivoDoMes | null; href: string | null };
+  /** `questoesQueTravam`: as questões fiscais abertas que bloqueiam a entrega da competência. */
+  entrega?: { arquivo: ArquivoDoMes | null; href: string | null; questoesQueTravam?: number };
 };
 
 function etapaDocumentos(e: NonNullable<EntradaDoProgresso["documentos"]>): Omit<EtapaDoMes, "chave" | "rotulo" | "href"> {
@@ -157,7 +173,27 @@ const ENTREGA: Record<ArquivoDoMotor["entrega"]["estado"], SituacaoDaEtapa> = {
   nao_registrada: { tom: "neutro", texto: "Não entregue" },
 };
 
+/** "1 questão trava", "2 questões travam". */
+export function questoesQueTravamEmTexto(n: number): string {
+  return `${numero(n)} ${n === 1 ? "questão trava" : "questões travam"}`;
+}
+
+const ENTREGUE: ReadonlySet<ArquivoDoMotor["entrega"]["estado"]> = new Set(["registrada", "outro_arquivo", "dominio"]);
+
+/**
+ * A questão fiscal aberta que bloqueia a entrega aparece na etapa que ela trava
+ * (06/12/2026, MEL-1132, seção 7 A): antes de entregar, ela vira a situação;
+ * depois de entregue, fica no detalhe, porque a entrega já aconteceu.
+ */
 function etapaEntrega(e: NonNullable<EntradaDoProgresso["entrega"]>): Omit<EtapaDoMes, "chave" | "rotulo" | "href"> {
+  const base = etapaEntregaSemQuestoes(e);
+  const n = e.questoesQueTravam ?? 0;
+  if (!n) return base;
+  if (e.arquivo && ENTREGUE.has(e.arquivo.entrega.estado)) return { situacao: base.situacao, detalhe: `${base.detalhe} · ${questoesQueTravamEmTexto(n)}` };
+  return { situacao: { tom: "perigo", texto: questoesQueTravamEmTexto(n) }, detalhe: base.detalhe };
+}
+
+function etapaEntregaSemQuestoes(e: NonNullable<EntradaDoProgresso["entrega"]>): Omit<EtapaDoMes, "chave" | "rotulo" | "href"> {
   if (!e.arquivo) return { situacao: { tom: "neutro", texto: "Não entregue" }, detalhe: "Nenhum SPED vigente no motor" };
   const quando = e.arquivo.entrega.data_entrega ? `em ${data(e.arquivo.entrega.data_entrega)}` : null;
   return { situacao: ENTREGA[e.arquivo.entrega.estado], detalhe: e.arquivo.entrega.estado === "registrada" && quando ? `${e.arquivo.entrega.tipo === "retificadora" ? "Retificadora" : "Original"} ${quando}` : `SPED #${e.arquivo.id} vigente` };

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Copy, Check, MapPin, Mail, Phone, Camera, X, ArrowRightLeft, Pencil } from "lucide-react";
 import type { CompanyStatus } from "@/generated/prisma/enums";
 import { StatusDot } from "@/components/shared/StatusDot";
-import { BotaoExcluirCadastro } from "@/components/exclusao/ExcluirCadastro";
+import { MaisAcoesDoCadastro } from "@/components/exclusao/ExcluirCadastro";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { ImageCropModal } from "@/components/shared/ImageCropModal";
 import { formatDocumento, formatPhone } from "@/lib/format";
@@ -228,8 +228,9 @@ export function CompanyHeader({
         }
         action={
           // Eram links estilizados à mão (30/09): botão não é link. Com o
-          // `flex-wrap`, a fileira quebra no celular em vez de empurrar o
-          // "Excluir" para fora da tela (achado do #866 em 375 px, 04/12/2026).
+          // `flex-wrap`, a fileira quebra no celular em vez de empurrar a
+          // última ação para fora da tela (achado do #866 em 375 px, 04/12/2026).
+          // O "Excluir" fica no "⋯" desde 06/12/2026 (D1, MEL-1083).
           canRequestHandoff || canEdit || podeExcluir ? (
             <div className="flex flex-wrap items-center gap-2">
               {canRequestHandoff && (
@@ -244,7 +245,7 @@ export function CompanyHeader({
                   Editar
                 </Button>
               )}
-              {podeExcluir && <BotaoExcluirCadastro tipo="empresa" id={id} nome={name} />}
+              {podeExcluir && <MaisAcoesDoCadastro tipo="empresa" id={id} nome={name} />}
             </div>
           ) : undefined
         }

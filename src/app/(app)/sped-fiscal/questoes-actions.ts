@@ -19,6 +19,7 @@ import { abrirMotor } from "@/lib/fiscal/motor/servidor";
 import { soDigitos } from "@/lib/fiscal/motor/estabelecimentos";
 import { CAMINHO_DAS_QUESTOES, MODULO_DAS_QUESTOES, lerValorDaQuestao, novaQuestaoSchema, reabrirSchema, respostaSchema } from "@/lib/fiscal/sped/questoes";
 import { CAMINHO_DAS_REGRAS, ehChaveDeRegra } from "@/lib/fiscal/sped/regras";
+import { CAMINHO_DO_PROGRESSO } from "@/lib/fiscal/sped/progresso";
 
 export type ResultadoDaQuestao = { ok: true; mensagem: string } | { ok: false; mensagem: string; campos?: Record<string, string> };
 
@@ -48,6 +49,7 @@ async function raizNoAlcance(tenantId: string, raiz: string): Promise<boolean> {
 
 function releituras() {
   revalidatePath(CAMINHO_DAS_QUESTOES);
+  revalidatePath(CAMINHO_DO_PROGRESSO);
   revalidatePath(ENTREGA);
 }
 
