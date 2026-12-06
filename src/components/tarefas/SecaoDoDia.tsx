@@ -16,6 +16,8 @@ type Props = {
    * bloco vazio também não: a frase do vazio já é curta.
    */
   recolhivel: boolean;
+  /** O id da seção, para um link rolar até ela (a lista da célula do Meu time). */
+  id?: string;
   children: React.ReactNode;
 };
 
@@ -41,7 +43,7 @@ function aoMudarOArmazenamento(avisar: () => void) {
   return () => window.removeEventListener("storage", avisar);
 }
 
-export function SecaoDoDia({ chave, titulo, icone, resumo, recolhivel, children }: Props) {
+export function SecaoDoDia({ chave, titulo, icone, resumo, recolhivel, id, children }: Props) {
   // A lembrança só existe no navegador: o servidor desenha fechado (null), e a
   // hidratação abre o que a pessoa deixou aberto da última vez.
   const lembrado = useSyncExternalStore(aoMudarOArmazenamento, () => lerLembranca(chave), () => null);
@@ -79,7 +81,7 @@ export function SecaoDoDia({ chave, titulo, icone, resumo, recolhivel, children 
   );
 
   return (
-    <section className="overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--c41-shadow-xs)]">
+    <section id={id} className="scroll-mt-20 overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--c41-shadow-xs)]">
       <h2 className="m-0">
         {recolhivel ? (
           <button
