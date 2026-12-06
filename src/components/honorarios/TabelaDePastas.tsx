@@ -20,6 +20,7 @@ import {
   type ItemDasAcoes,
 } from "./PecasDaLista";
 import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // Subaba "Pastas na rede" no padrão da alternativa A (26/11/2026,
 // melhoria-813): o vínculo num selo, a empresa (ou a melhor sugestão) numa
@@ -288,14 +289,14 @@ function PainelDaPasta({
             </div>
           </div>
         ) : (
-          <p className="text-fg-muted">Sem vínculo.</p>
+          <VazioDeSecao>Sem vínculo.</VazioDeSecao>
         )}
       </SecaoDoPainel>
 
       {!v && (
         <SecaoDoPainel rotulo={`Sugestões (${p.sugestoes.length})`}>
           {p.sugestoes.length === 0 ? (
-            <p className="text-fg-muted">Nenhuma empresa parecida.</p>
+            <VazioDeSecao>Nenhuma empresa parecida.</VazioDeSecao>
           ) : (
             <ul className="space-y-2">
               {p.sugestoes.map((s) => (
