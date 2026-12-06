@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// A Auditoria (FUN-1111) tem teste próprio. Sem o mock, o logAudit tentaria o
+// banco de verdade: no CI não há banco e o teste estoura o prazo.
+vi.mock("@/lib/audit", () => ({ logAudit: vi.fn(async () => undefined) }));
+
 // Esqueci a senha com o mesmo e-mail em mais de um escritório (06/10/2026):
 // um link por conta, cada um amarrado à conta dele e enviado pelo SMTP do
 // escritório dela — e a tela responde igual, exista uma conta, duas ou nenhuma.

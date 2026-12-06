@@ -60,9 +60,14 @@ export function campeoesDoMes(
 type Colocado = { categoria: CategoriaDoHall; posicao: number };
 
 /** O mês em destaque (o mais recente) e os anteriores, do mais novo para o mais antigo. */
-export function galeriaDoHall<M extends { mes: string }>(meses: readonly M[]): { destaque: M | null; anteriores: M[] } {
+export function galeriaDoHall<M extends { mes: string }>(
+  meses: readonly M[],
+  /** O mês escolhido no filtro (05/12/2026, MEL-1123); fora do Hall, vale o mais recente. */
+  escolhido?: string | null,
+): { destaque: M | null; anteriores: M[] } {
   const ordem = [...meses].sort((a, b) => b.mes.localeCompare(a.mes));
-  return { destaque: ordem[0] ?? null, anteriores: ordem.slice(1) };
+  const destaque = ordem.find((m) => m.mes === escolhido) ?? ordem[0] ?? null;
+  return { destaque, anteriores: ordem.filter((m) => m !== destaque) };
 }
 
 export type CartaoDoTrofeu<C extends Colocado> = { categoria: CategoriaDoHall; principal: C; demais: C[] };
