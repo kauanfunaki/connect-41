@@ -805,6 +805,7 @@
   "src/app/(app)/processos/actions.ts#submeterPorRobo": "generico",
   "src/app/(app)/processos/avisos-actions.ts#aplicarAviso": "generico",
   "src/app/(app)/processos/avisos-actions.ts#descartarAviso": "generico",
+  "src/app/(app)/processos/avisos/contagem-actions.ts#contarAvisosDaJuntaDoMenuAction": "generico",
   "src/app/(app)/processos/conversa-actions.ts#adicionarDocumentosAoProcesso": "generico",
   "src/app/(app)/processos/conversa-actions.ts#enviarMensagemNoProcesso": "generico",
   "src/app/(app)/processos/empresas/[companyId]/page.tsx#default": "generico",
