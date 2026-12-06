@@ -1,40 +1,10 @@
-import { notFound } from "next/navigation";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { PageContainer } from "@/components/shared/PageContainer";
-import { Breadcrumb } from "@/components/shared/Breadcrumb";
-import { getPrisma } from "@/lib/prisma";
-import { getAuthContext, canActOnSector } from "@/lib/auth/context";
-import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
-import { EntradaXmlModal } from "@/components/fiscal/EntradaXmlModal";
-import { CAMPOS_DA_EMPRESA_NO_SELETOR } from "@/lib/empresas/opcoesDoSeletor";
-import { importarXmls } from "./actions";
+import { redirect } from "next/navigation";
+import { CAMINHO_DO_ENVIO } from "@/lib/fiscal/motor/enviarEEntrega";
 
-// `SECTOR` é a chave do dado (onde o módulo nasce) e o padrão do gate; o
-// acesso segue o setor que opera o módulo neste tenant — ver `setorDoModulo`.
-const SECTOR = "fiscal";
-const MODULE = "fiscal_documentos";
-
-// Entrada de XML — o caminho manual do acervo, para o que a sincronização com o
-// SPED não trouxe (ou enquanto ela não existe).
-export default async function EntradaDeXmlPage() {
-  const ctx = await getAuthContext();
-  if (!ctx.tenantId || !canActOnSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)) notFound();
-  if (!(await isModuleEnabled(ctx.tenantId, MODULE))) notFound();
-
-  const prisma = getPrisma();
-  const empresas = await prisma.company.findMany({
-    where: { tenantId: ctx.tenantId, status: { in: ["ACTIVE", "PROSPECT"] } },
-    orderBy: { name: "asc" },
-    select: CAMPOS_DA_EMPRESA_NO_SELETOR,
-  });
-
-  return (
-    <PageContainer>
-      {/* Trilha no lugar do "← Voltar" (P04, 15/10/2026): a tela sai de Documentos fiscais. */}
-      <Breadcrumb items={[{ label: "Documentos fiscais", href: "/documentos-fiscais" }, { label: "Entrada de XML" }]} />
-      <PageHeader title="Documentos fiscais" />
-
-      <EntradaXmlModal empresas={empresas} action={importarXmls} />
-    </PageContainer>
-  );
+// A Entrada de XML virou o "Enviar documentos" (06/12/2026, MEL-1132, decisão
+// 3 A): um envio só, que grava o XML no acervo do Connect e manda ao motor do
+// SPED quando ele está ligado. O endereço antigo leva para lá; a gravação no
+// acervo continua sendo a `importarXmls` (./actions.ts).
+export default function EntradaDeXmlPage() {
+  redirect(CAMINHO_DO_ENVIO);
 }

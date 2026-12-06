@@ -117,7 +117,7 @@ export default async function CtePage({
   return (
     <PageContainer>
       {/* Trilha no lugar do "← Voltar" (P04, 15/10/2026): a tela sai de Documentos fiscais. */}
-      <Breadcrumb items={[{ label: "Documentos fiscais", href: "/documentos-fiscais" }, { label: "CT-e" }]} />
+      <Breadcrumb items={[{ label: "Documentos", href: "/documentos-fiscais" }, { label: "CT-e" }]} />
       <PageHeader
         title="CT-e"
       />
