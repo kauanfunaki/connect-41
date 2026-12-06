@@ -97,7 +97,7 @@ export default async function FeriasPage() {
                     </InfoDoCartao>
                   )}
                   <PeDoCartao>
-                    {vencida && <SeloDoDP cor="bg-danger/10 text-danger border-danger/25">Vencida</SeloDoDP>}
+                    {vencida && <SeloDoDP cor="bg-danger/10 text-danger-fg border-danger/25">Vencida</SeloDoDP>}
                     <SeloDoDP cor={COR_DAS_FERIAS[v.status]}>{SITUACAO_DAS_FERIAS[v.status]}</SeloDoDP>
                   </PeDoCartao>
                 </Cartao>
@@ -151,7 +151,7 @@ export default async function FeriasPage() {
                       </td>
                       <td className={`px-4 py-3 ${COLUNA_PELO_CONTEUDO}`}>
                         {vencida ? (
-                          <SeloDoDP cor="bg-danger/10 text-danger border-danger/25">Vencida</SeloDoDP>
+                          <SeloDoDP cor="bg-danger/10 text-danger-fg border-danger/25">Vencida</SeloDoDP>
                         ) : (
                           <span className="text-fg-muted">A vencer</span>
                         )}

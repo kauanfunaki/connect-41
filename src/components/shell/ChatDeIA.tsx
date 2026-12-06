@@ -866,7 +866,7 @@ export function ChatDeIA({
                     />
                     <div className="min-w-0 flex-1 flex flex-col gap-2">
                       {contextoParaMostrar(m.contexto) && <span className="c41-rotulo text-brand">{contextoParaMostrar(m.contexto)}</span>}
-                      <div className={`text-ui leading-relaxed break-words ${m.falhou ? "rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-danger" : "text-fg"}`}>
+                      <div className={`text-ui leading-relaxed break-words ${m.falhou ? "rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-danger-fg" : "text-fg"}`}>
                         <RespostaDaCeci texto={m.texto} citados={m.citados} aoNavegar={() => setAberto(false)} />
                       </div>
                       {m.truncada && (

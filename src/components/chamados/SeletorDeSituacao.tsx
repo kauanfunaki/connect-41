@@ -72,7 +72,7 @@ export function SeletorDeSituacao({ atual, opcoes, aprovacaoPendente, salvando, 
         {resolver && <button type="button" onClick={() => { close(); onEncerrar("RESOLVIDO"); }} className={`${ITEM} text-success-fg hover:bg-success/8 focus-visible:bg-success/8`}>
           <CheckCircle2 size={16} aria-hidden className="mt-0.5 shrink-0" /><span className="flex min-w-0 flex-col"><span className="text-dropdown font-medium">Resolver o chamado</span><span className="text-fs-2 leading-snug text-fg-secondary">Pede confirmação e avisa quem pediu</span></span>
         </button>}
-        {cancelar && <button type="button" onClick={() => { close(); onEncerrar("CANCELADO"); }} className={`${ITEM} text-danger hover:bg-danger/8 focus-visible:bg-danger/8`}>
+        {cancelar && <button type="button" onClick={() => { close(); onEncerrar("CANCELADO"); }} className={`${ITEM} text-danger-fg hover:bg-danger/8 focus-visible:bg-danger/8`}>
           <Ban size={16} aria-hidden className="mt-0.5 shrink-0" /><span className="flex min-w-0 flex-col"><span className="text-dropdown font-medium">Cancelar o chamado</span><span className="text-fs-2 leading-snug text-fg-secondary">Pede confirmação; sai da fila</span></span>
         </button>}
       </div>}

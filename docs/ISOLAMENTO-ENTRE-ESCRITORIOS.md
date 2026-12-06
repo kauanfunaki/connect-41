@@ -64,6 +64,37 @@ nele, por exemplo).
 O relatório sai em `.local/isolamento/relatorio.json`; `node src/lib/isolamento/resumo.mjs`
 o resume em Markdown (é o que vai para o resumo do job no GitHub).
 
+### O id do outro chegou ao banco? (TES-1117, 05/12/2026)
+
+Uma entrada só prova alguma coisa quando o id do B chega a uma consulta. Se ela
+para antes (validação, permissão, módulo desligado, nome de campo que o genérico
+não acertou), passa sem ter sido testada. Por isso a bateria troca o cliente do
+Prisma dos módulos por um que anota, a cada operação, se os argumentos mencionam
+algum id do B que foi pedido (`alcance.ts`). O relatório traz `naoAlcancou`: as
+entradas que receberam id do B e nunca o levaram ao banco. Por enquanto é
+informativo (não reprova); o resumo do job lista as entradas.
+
+O que fazer com uma entrada da lista: ler o código e
+- escrever o caso em `casos.ts` com o pedido que a tela manda, quando o id chega
+  por outro caminho (objeto montado no cliente, nome de campo que não parece id,
+  registro achado por CNPJ, nome de arquivo, slug ou token);
+- trocar por `"revisado: <motivo>"`, quando o genérico já a cobre e o id não chega
+  ao banco por um motivo conhecido e seguro (a empresa é conferida na lista de
+  empresas da sessão, em memória; a rota recusa a sessão sem o token de serviço).
+  Ela continua na bateria e sai da lista;
+- ou trocar por `"isento: <motivo>"`, quando a entrada não lida com registro de
+  escritório nenhum (sai da bateria).
+
+Duas mudanças vieram com isso:
+- **Todo módulo ligado nos dois escritórios** (`ligarTodosOsModulos`, em
+  `fixture.ts`), a cada rodada. O seed liga só os módulos padrão; com o módulo
+  desligado, `podeNoModulo` recusava antes de qualquer consulta, e o DP 2 e o
+  Contábil Core inteiros passavam sem teste. Com eles ligados, a lista caiu de 800
+  para 561 e apareceu o BUG-1119.
+- **Parâmetro com nome de id tipado como `unknown`** (action que valida com zod,
+  como `salvarContaAction(empresaId: unknown, …)`) recebe o id, e não mais um
+  objeto.
+
 ## Rodar na máquina
 
 Num MySQL local só da bateria — os gatilhos mudam o banco, e o `connect41_verificacao`

@@ -108,7 +108,7 @@ export function DropdownItem({
       type="button"
       onClick={onClick}
       className={`w-full text-left px-2 py-2 rounded-md text-dropdown font-medium transition-colors ${
-        danger ? "text-danger hover:bg-danger-bg" : "text-fg-secondary hover:bg-surface-hover hover:text-fg"
+        danger ? "text-danger-fg hover:bg-danger-bg" : "text-fg-secondary hover:bg-surface-hover hover:text-fg"
       }`}
     >
       {children}

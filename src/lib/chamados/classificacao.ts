@@ -69,7 +69,9 @@ export async function classificar(c: { tenantId: string; userId: string; ticketI
     const texto = JSON.stringify({ chamado: dados, categorias: categoriasNaEntrada(opcoes, categorias), ...exemplosNaEntrada(exemplos, opcoes, categorias) });
     if (texto.length > 100000) throw new Error("Pedido maior que o limite da classificação.");
     const { valor } = await gerarEstruturado({ tenantId: c.tenantId, agentCode: "triagem_chamados", sistema: PROMPT_CLASSIFICACAO, texto, nome: "classificacao_chamado", schema: {
-      type: "object", additionalProperties: false, properties: { onde: { type: "string", enum: [...ONDE_DO_PEDIDO] }, categoryId: { anyOf: [{ type: "string", enum: opcoes.map(c => c.id) }, { type: "null" }] }, reason: { type: "string" }, title: { type: "string" }, tags: { type: "array", items: { type: "string" } } }, required: ["onde", "categoryId", "reason", "title", "tags"],
+      // O motivo vem antes da categoria: a saída estrita gera na ordem do esquema, e a IA
+      // escrevia "estação de trabalho" no motivo depois de já ter escolhido outro id.
+      type: "object", additionalProperties: false, properties: { onde: { type: "string", enum: [...ONDE_DO_PEDIDO] }, reason: { type: "string" }, categoryId: { anyOf: [{ type: "string", enum: opcoes.map(c => c.id) }, { type: "null" }] }, title: { type: "string" }, tags: { type: "array", items: { type: "string" } } }, required: ["onde", "reason", "categoryId", "title", "tags"],
     }, maxTokens: 1200, estrito: true, timeoutMs: 30000, esforco: "low", store: false, contexto: { trigger: "SISTEMA", userId: c.userId, entityType: "HelpdeskTicket", entityId: c.ticketId } });
     const resultado = resultadoSchema.parse(valor);
     const escolhida = categoriaPeloOnde((valor as { onde?: unknown } | null)?.onde, opcoes.find(cat => cat.id === resultado.categoryId), opcoes);

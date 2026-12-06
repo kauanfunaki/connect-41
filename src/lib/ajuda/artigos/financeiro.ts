@@ -1431,6 +1431,8 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     ],
     dicas: [
       "A leitura fica guardada por 10 minutos: abrir a tela de novo nesse tempo não chama o Omie.",
+      "Depois dos 10 minutos, a leitura anterior aparece com o aviso de que pode estar desatualizada enquanto a atual é lida. Empresa com muitos produtos leva até um minuto e meio; passou disso, a tela avisa.",
+      "Só aparecem no seletor as empresas com a conta do Omie ligada e completa (App Key e App Secret).",
       "Compras, recebimento de nota e ajuste de estoque continuam no Omie.",
     ],
   },

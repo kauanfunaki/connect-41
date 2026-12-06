@@ -17,6 +17,7 @@ e não redesenha a peça.
 |---|---|---|
 | Texto | `text-micro` … `text-display` (`text-ui`, `text-body`, `text-label`, `text-input`, `text-section`, `text-title`, `text-metric`…) | Use o papel, nunca `text-[13px]` nem `text-sm` solto. Escala da Etapa 1 do plano de correção. |
 | Cor | `--color-fg`, `-fg-secondary`, `-fg-muted`, `-surface`, `-border`, `-success`, `-warning`, `-danger` (com `-bg`, `-fg`, `-solid`) | Cor funcional sempre por token, e nunca como a única informação. |
+| Letra vermelha sobre a tinta vermelha | `--color-danger-fg` (`text-danger-fg`) | Como o `text-success-fg` e o `text-warning-fg`: o texto sobre `bg-danger/NN` ou `bg-danger-bg` (05/12/2026, MEL-1083). Fundo, borda e ponto seguem no `--color-danger`. Ver [acessibilidade](./DESIGN-SYSTEM-ACESSIBILIDADE.md). |
 | Letra azul sobre a tinta da marca | `--color-brand-fg` (`text-brand-fg`) | As iniciais do avatar sobre o `brand-subtle` (04/12/2026, MEL-1068): brand-700 no claro, brand-200 no escuro, AA também sobre o `surface-hover`. |
 | Cor do setor | `--c41-setor` | Posta pelo `AppShell`; fora de setor e no portal é o azul 41. |
 | Tela em teste | `--color-teste` (`text-teste`, `bg-teste/10`), `--color-teste-bg` | Só para "em teste" (04/12/2026, FUN-1038): a faixa no alto da tela (`Aviso tom="teste"`), o selo (`Selo tom="teste"`) e o frasco do menu. Não é cor de setor nem de situação. |
@@ -69,6 +70,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [VERIFICACAO-VISUAL.md](./VERIFICACAO-VISUAL.md) | O que o CI confere nas telas: Lighthouse e axe nas públicas (04/12, MEL-1041). |
 | [DESIGN-SYSTEM-PRIORIDADE.md](./DESIGN-SYSTEM-PRIORIDADE.md) | Prioridade (04/12, MEL-1067): uma escala (Baixa, Média, Alta, Urgente; "Sem prioridade"), a bandeira e o texto do `ui/Prioridade` — não o Selo —, a conversão do valor gravado de cada módulo e o `SelectDePrioridade`. |
 | [DESIGN-SYSTEM-RESPONSIVO.md](./DESIGN-SYSTEM-RESPONSIVO.md) | O casco e as peças comuns no celular e no tablet (04/12, BUG-1075): topo com a lupa à vista, ações do `PageHeader` que quebram, abas que rolam com a borda esmaecida e a ativa à vista (`FileiraDeAbas`), tabela que rola dentro do casco, vazio no cartão, faixa da empresa e etapas sem traço solto (fileira compacta no celular). |
+| [DESIGN-SYSTEM-ACESSIBILIDADE.md](./DESIGN-SYSTEM-ACESSIBILIDADE.md) | Letra vermelha sobre a tinta (`text-danger-fg`), o nome do botão contém o texto à vista (`sr-only` em vez de `aria-label` divergente), `aria-label` só em elemento com papel e `tablist` só com aba (05/12, MEL-1083, do axe das telas). |
 | [DESIGN-SYSTEM-TABELAS.md](./DESIGN-SYSTEM-TABELAS.md) | Tabelas (04/12, MEL-1067): tudo no centro, texto longo numa linha com a dica (`TextoDaCelula`), coluna de ações sem rótulo à vista (`CabecalhoDeAcoes`), largura pelo conteúdo nas colunas curtas, e as exceções de planilha. |
 
 Decisões que valem em todo lugar e ainda não têm documento próprio:
@@ -184,4 +186,7 @@ Transferências, Chamados e Academia, de outra frente em andamento, ficaram em
 baixou `tabela-fora-do-casco` para 47 em 34. O PR final da Sessão F (05/12/2026)
 baixou `prioridade-fora-do-componente` para 2 (os Chamados) e `h1-a-mao` para 2;
 Transferências e Academia saíram do `PERMITIDOS` (o `FiltrosDoBanco` da
-Academia entrou congelado em `filtro-a-mao`), e só os Chamados continuam lá.
+Academia entrou congelado em `filtro-a-mao`), e só os Chamados continuaram lá
+até 05/12/2026: a varredura de design (MEL-1083) levou o filtro deles ao
+`FiltrosDaTela` e a prioridade ao `ui/Prioridade`, e o `PERMITIDOS` não tem mais
+temporário; `prioridade-fora-do-componente` ficou com zero congelado.

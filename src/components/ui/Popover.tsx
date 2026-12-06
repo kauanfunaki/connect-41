@@ -160,7 +160,7 @@ export function ItemDoMenu({
   disabled?: boolean;
   children: React.ReactNode;
 }) {
-  const cor = danger ? "text-danger hover:bg-danger-bg" : "text-fg-secondary hover:bg-surface-hover hover:text-fg";
+  const cor = danger ? "text-danger-fg hover:bg-danger-bg" : "text-fg-secondary hover:bg-surface-hover hover:text-fg";
   const cls = descricao
     ? `w-full flex items-start gap-3 text-left px-2.5 py-2 rounded-md transition-colors disabled:opacity-[var(--c41-disabled-op)] disabled:pointer-events-none ${cor}`
     : `w-full flex items-center gap-2 text-left px-2 py-2 rounded-md text-dropdown font-medium transition-colors disabled:opacity-[var(--c41-disabled-op)] disabled:pointer-events-none ${cor}`;

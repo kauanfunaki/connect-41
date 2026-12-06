@@ -41,6 +41,8 @@ export interface EntradaDoInventario {
 
 const METODOS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 const PARECE_ID = /^(id|ids|[a-z][A-Za-z0-9]*(Id|Ids))$/;
+/** Nomes comuns do objeto que guarda o corpo lido do pedido. */
+const CORPO = /^(corpo|body|dados|entrada|payload|input|json|pedido)$/;
 
 function listarArquivos(pasta: string, saida: string[] = []): string[] {
   for (const item of readdirSync(pasta, { withFileTypes: true })) {
@@ -119,6 +121,15 @@ function sinaisDoCorpo(no: ts.Node | undefined, fonte: ts.SourceFile): { campos:
       const a = n.arguments[0];
       if (a && (ts.isStringLiteral(a) || ts.isNoSubstitutionTemplateLiteral(a)) && /^[\w.\-[\]]{1,60}$/.test(a.text)) campos.add(a.text);
     }
+    // Campo lido do corpo da requisição ou da entrada da action: `corpo.empresa`,
+    // `const { empresa } = corpo` (TES-1117: o Contábil Core lê a empresa assim).
+    if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression) && CORPO.test(n.expression.text) && /^\w{1,60}$/.test(n.name.text)) campos.add(n.name.text);
+    if (ts.isVariableDeclaration(n) && n.initializer && ts.isIdentifier(n.initializer) && CORPO.test(n.initializer.text) && ts.isObjectBindingPattern(n.name)) {
+      for (const el of n.name.elements) {
+        const nome = el.propertyName && ts.isIdentifier(el.propertyName) ? el.propertyName.text : ts.isIdentifier(el.name) ? el.name.text : null;
+        if (nome) campos.add(nome);
+      }
+    }
     if (ts.isIdentifier(n) && PARECE_ID.test(n.text)) ids.add(n.text);
     if ((ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) && PARECE_ID.test(n.text)) ids.add(n.text);
     ts.forEachChild(n, visitar);
@@ -186,6 +197,12 @@ export type Cobertura =
   /** Há caso escrito à mão em `casos.ts` (além do genérico). */
   | "explicito"
   /** Fora da bateria, com o motivo (ex.: rota pública sem id, webhook com assinatura). */
-  | `isento: ${string}`;
+  | `isento: ${string}`
+  /**
+   * Lida à mão e coberta pelo genérico, mas o id do outro escritório não chega ao
+   * banco por um motivo conhecido (ex.: a empresa é conferida na lista da sessão,
+   * em memória). Continua na bateria; sai da lista do alcance (TES-1117).
+   */
+  | `revisado: ${string}`;
 
 export type InventarioConferido = Record<string, Cobertura>;
