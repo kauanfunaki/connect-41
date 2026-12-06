@@ -2,25 +2,22 @@
 
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Lock, Users } from "lucide-react";
+import { Inbox, Users } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FilterButtonSection } from "@/components/ui/FilterButton";
-import { Popover } from "@/components/ui/Popover";
 import { RadioGroup } from "@/components/ui/RadioGroup";
+import { Selo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
 import { estadoDeQuemVe, fraseDosAbertos } from "@/lib/drive/tela";
 import type { ResultadoDaAcao } from "@/app/(app)/arquivos/actions";
 
-// Quem vê a pasta da empresa (04/12/2026, MEL-1065, alternativa A — "o botão
-// diz o estado"). Antes eram duas peças em lados opostos da barra: à esquerda
-// um selo ("Compartilhada com o cliente", "O cliente vê, por “Fiscal”") ou o
-// texto miúdo "Só a equipe vê esta pasta.", e à direita o "Compartilhar",
-// igual nos três casos, que abria uma janela com o interruptor. Agora o botão
-// é o estado — "Só a equipe", "No portal do cliente" (bolinha verde) ou "No
-// portal, por “Fiscal”" —, e o clique abre a escolha num balão, partindo do
-// painel do FilterButton (rótulo em caixa alta e um seletor). A gravação é a
-// mesma de antes (`compartilharPasta`), com o "Avisar o cliente agora".
+// Quem vê a pasta da empresa. De 04/12/2026 (MEL-1065) a 06/12/2026 era um
+// botão na barra da pasta que dizia o estado e abria a troca num balão. Desde
+// 06/12/2026 (MEL-1139, alternativa A dos Ajustes Connect, ponto 9) dentro da
+// pasta fica só o selo (`SeloDeQuemVe`), e a troca é no "⋯ › Compartilhar" da
+// linha da pasta, na tela de cima (`DialogoDeCompartilhar`). A gravação é a
+// mesma (`compartilharPasta`), com o "Avisar o cliente agora".
 
 export type PastaDoQuemVe = {
   id: string;
@@ -155,53 +152,52 @@ export function FormularioDeQuemVe({ pasta, hrefDaPastaDeCima, abertos, podeMexe
   );
 }
 
-type BotaoProps = Omit<FormularioProps, "comTitulo" | "onFechar" | "onCancelar">;
-
 /**
- * O botão da barra da pasta, que diz quem vê, com a seta do balão. Os três
- * desenhos: "Só a equipe" (secundário, cadeado), "No portal do cliente" (tinta
- * da marca e a bolinha verde do sucesso) e "No portal, por “…”" (a mesma
- * tinta, borda tracejada e o ícone de pessoas — vem de outra pasta).
+ * Quem vê a pasta, em selo (06/12/2026, MEL-1139): "Só a equipe" (neutro),
+ * "No portal" (marca, com as pessoas), "Do cliente" ("Enviados pelo cliente",
+ * que fica sempre no portal) ou "No portal" por uma pasta de cima, que a dica
+ * nomeia. É rótulo, não botão: a troca é no "⋯ › Compartilhar" da linha da
+ * pasta, e `ondeTrocar` diz isso na dica, para quem procura dentro da pasta.
+ *
+ * `longo`: no título da pasta aberta, o nome inteiro ("No portal do cliente",
+ * "No portal, por “Fiscal”"); na linha da lista, o curto.
  */
-export function BotaoDeQuemVe(props: BotaoProps) {
-  const { pasta } = props;
+export function SeloDeQuemVe({
+  pasta,
+  abertos,
+  ondeTrocar,
+  longo = false,
+}: {
+  pasta: Pick<PastaDoQuemVe, "compartilhada" | "compartilhadaPor" | "enviados">;
+  /** "O cliente abriu N dos M arquivos.", que era a linha do balão. */
+  abertos?: { abertos: number | null; total: number } | null;
+  ondeTrocar?: string;
+  longo?: boolean;
+}) {
   const estado = estadoDeQuemVe(pasta);
-  const titulo = `Quem vê “${pasta.nome}”`;
+  const frase = (...partes: (string | null | undefined)[]) => partes.filter(Boolean).join(" ");
+  const linhaDosAbertos = abertos ? fraseDosAbertos(abertos.abertos, abertos.total) : null;
+
+  if (pasta.enviados) {
+    return (
+      <Selo tom="marca" icone={<Inbox />} dica={frase("O que o cliente envia pelo portal cai aqui. A pasta fica sempre no portal.", linhaDosAbertos)}>
+        Do cliente
+      </Selo>
+    );
+  }
+  if (estado === "equipe") {
+    return (
+      <Selo tom="neutro" dica={frase("O cliente não vê esta pasta no portal.", ondeTrocar)}>
+        Só a equipe
+      </Selo>
+    );
+  }
+  const porCima = estado === "herdada" ? `O cliente vê esta pasta porque “${pasta.compartilhadaPor}”, acima dela, está no portal.` : null;
   return (
-    <Popover
-      align="right"
-      width={340}
-      aria-label={titulo}
-      trigger={({ open, toggle }) => (
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={toggle}
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          data-dica={estado === "herdada" ? `O cliente vê esta pasta por “${pasta.compartilhadaPor}”` : undefined}
-          className={
-            estado === "equipe"
-              ? ""
-              : `border-brand/40! bg-brand-subtle text-brand! hover:bg-brand-subtle/70! ${estado === "herdada" ? "border-dashed" : ""}`
-          }
-        >
-          {estado === "equipe" ? (
-            <Lock size={14} aria-hidden />
-          ) : estado === "portal" ? (
-            <span aria-hidden className="size-2 shrink-0 rounded-full bg-success" />
-          ) : (
-            <Users size={14} aria-hidden />
-          )}
-          <span className="max-w-56 truncate">
-            {estado === "equipe" ? "Só a equipe" : estado === "portal" ? "No portal do cliente" : `No portal, por “${pasta.compartilhadaPor}”`}
-          </span>
-          <ChevronDown size={14} aria-hidden className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
-        </Button>
-      )}
-    >
-      {({ close }) => <FormularioDeQuemVe {...props} comTitulo onFechar={close} />}
-    </Popover>
+    <Selo tom="marca" icone={<Users />} dica={frase(porCima ?? "O cliente vê esta pasta e o que tem dentro, no portal.", linhaDosAbertos, ondeTrocar)}>
+      <span className="max-w-56 truncate">
+        {!longo ? "No portal" : estado === "herdada" ? `No portal, por “${pasta.compartilhadaPor}”` : "No portal do cliente"}
+      </span>
+    </Selo>
   );
 }

@@ -113,7 +113,9 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "As contas nascem do lançamento de um documento fiscal ou da tela “Lançamentos”. Não há botão para criar conta nesta tela.",
       "“Abrir pendência” e “Enviar para aprovação” só aparecem quando o escritório usa esses módulos.",
       "Para levar a lista para o Excel, clique em “Exportar” › “Excel”, na barra da tabela: vão a empresa, a competência e o recorte escolhidos (os funis das colunas não entram). O arquivo vem numa Tabela do Excel, com data como data e valor como número — no Excel, “Inserir” › “Tabela dinâmica” já pega a tabela. Conta rateada sai numa linha por parte do rateio. “Exportar” › “CSV” continua para outros sistemas.",
+      "Clique no nome do fornecedor ou do cliente para abrir o título ao lado da lista, como no Omie: as abas Pagamentos (Recebimentos, em a receber), Detalhes e Rateio. A lista continua atrás, com os mesmos filtros; para fechar, clique no “×” ou volte no navegador.",
       "Enquanto a empresa é lida do Omie, a conta que veio de lá se paga, cancela e altera no Omie, e a leitura traz para cá. Depois da virada (Configurações › Integrações › Omie por empresa › “Virar para o Connect”), tudo isso passa a ser no Connect.",
+      "A faixa “Trabalhando em”, no topo, diz de quando são as contas do Omie da empresa (“Omie · lido às 09:12”). Elas são lidas sozinhas a cada 6 horas; para trazer agora o que mudou no Omie, clique em “Ler agora”, ao lado. A leitura anda em segundo plano, e a tela se atualiza quando ela termina.",
       "A conta rateada no Omie chega rateada: uma linha por categoria e departamento, com o departamento no centro de custo de mesmo nome ou código. A conta com um departamento só chega no centro dele. Departamento sem centro correspondente fica “Sem centro”. Até a virada, o rateio e o centro que vieram do departamento também se alteram no Omie.",
     ],
   },
@@ -181,7 +183,9 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Conta “Renegociada” ou “Perda” saiu do em aberto pela tela “Cobrança” (acordo ou baixa por perda).",
       "O cliente pagou antes da conta a receber? Escolha a empresa e, em “Adiantamentos de clientes”, clique em “Novo adiantamento”. Depois, ao receber a conta, escolha o adiantamento em “Entrou na conta”.",
       "Para levar a lista para o Excel, clique em “Exportar” › “Excel”, na barra da tabela: vão a empresa, a competência e o recorte escolhidos (os funis das colunas não entram). O arquivo vem numa Tabela do Excel, com data como data e valor como número — no Excel, “Inserir” › “Tabela dinâmica” já pega a tabela. Conta rateada sai numa linha por parte do rateio. “Exportar” › “CSV” continua para outros sistemas.",
+      "Clique no nome do fornecedor ou do cliente para abrir o título ao lado da lista, como no Omie: as abas Pagamentos (Recebimentos, em a receber), Detalhes e Rateio. A lista continua atrás, com os mesmos filtros; para fechar, clique no “×” ou volte no navegador.",
       "Enquanto a empresa é lida do Omie, a conta que veio de lá se paga, cancela e altera no Omie, e a leitura traz para cá. Depois da virada (Configurações › Integrações › Omie por empresa › “Virar para o Connect”), tudo isso passa a ser no Connect.",
+      "A faixa “Trabalhando em”, no topo, diz de quando são as contas do Omie da empresa (“Omie · lido às 09:12”). Elas são lidas sozinhas a cada 6 horas; para trazer agora o que mudou no Omie, clique em “Ler agora”, ao lado. A leitura anda em segundo plano, e a tela se atualiza quando ela termina.",
       "A conta rateada no Omie chega rateada: uma linha por categoria e departamento, com o departamento no centro de custo de mesmo nome ou código. A conta com um departamento só chega no centro dele. Departamento sem centro correspondente fica “Sem centro”. Até a virada, o rateio e o centro que vieram do departamento também se alteram no Omie.",
     ],
   },
@@ -348,6 +352,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
           "Clique na aba “Previsto”, com a empresa escolhida na faixa “Trabalhando em”.",
           "Em cima ficam o saldo das contas hoje, o menor saldo previsto e o dia dele, e quantos períodos passam pelo negativo.",
           "Escolha “Dias”, “Semanas” ou “Meses”. A grade mostra os grupos fechados: clique no nome para abrir as linhas do fluxo e, nelas, as categorias do cliente.",
+          "Em “Itens por”, troque “Categoria” por “Cliente ou fornecedor” para ver, dentro de cada linha do fluxo, quanto entra e sai de cada cliente e fornecedor, como os fluxos por cliente ou fornecedor do Omie. Os totais não mudam.",
           "Clique num valor para ver as contas que o formam.",
           "Clique em “Baixar em Excel” para o arquivo com o painel, as 13 semanas, os 12 meses, o dia a dia e a base de lançamentos. As visões são fórmulas: mudar um lançamento na base muda o resto. O cliente baixa o mesmo arquivo no portal.",
         ],
@@ -392,13 +397,21 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     titulo: "Conciliação bancária",
     caminhos: ["/conciliacao"],
     resumo:
-      "Confere o extrato do banco com os lançamentos da empresa: o que já foi pago, o que falta lançar e se o saldo fecha. Conciliar é ligar cada movimento do extrato ao lançamento que ele paga ou recebe.",
+      "Confere o extrato do banco com os lançamentos da empresa: o que já foi pago, o que falta lançar e se o saldo fecha. Conciliar é ligar cada movimento do extrato ao lançamento que ele paga ou recebe. A tela tem as abas Conciliar, Extrato, Contas correntes e Regras, como a movimentação de contas correntes do Omie.",
     secoes: [
+      {
+        titulo: "Ver o extrato e os saldos da conta",
+        passos: [
+          "Clique na aba “Extrato” e escolha a conta em “Conta”.",
+          "No alto, os saldos: o calculado, o do banco e a divergência entre os dois.",
+          "Embaixo, as linhas do extrato, da mais nova para a mais velha, com a situação de cada uma: “A conciliar”, “Conciliada” (ou “Conciliada no Omie”) ou “Ignorada”. Para conciliar, volte à aba “Conciliar”.",
+        ],
+      },
       {
         titulo: "Cadastrar a conta bancária",
         passos: [
           "Em “Empresa”, no topo da tela, escolha a empresa. A tela troca sozinha e, da próxima vez, já abre na última empresa que você abriu — ou, trabalhando numa empresa por vez, nela.",
-          "Clique em “Nova conta”.",
+          "Clique na aba “Contas correntes” e em “Nova conta”.",
           "Preencha “Nome da conta”, “Tipo”, “Banco (COMPE)” (o código do banco, como 001 ou 341), “Agência” e “Conta com dígito”.",
           "O “Tipo” diz o que a conta faz. “Com extrato” (conta corrente, poupança, conta de pagamento, conta garantida, aplicação) importa OFX e concilia. “Dinheiro sem extrato” (caixinha, carteira virtual) entra no saldo e no fluxo de caixa pelas baixas feitas por ela. “Fora do caixa” (empréstimo, mútuo, crediário, administradora de cartões) não é dinheiro da empresa: fica fora do saldo bancário e do fluxo, e o dinheiro anda quando se transfere entre ela e o banco, na linha do extrato. Sem extrato, banco e número são opcionais.",
           "Se quiser conferir o saldo, informe o “Saldo inicial” e a data em “Data do saldo inicial”.",
@@ -409,7 +422,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         titulo: "Importar o extrato",
         passos: [
           "No internet banking, baixe o extrato da conta em OFX, o arquivo de extrato que o banco gera para outros sistemas (às vezes aparece como Money ou Quicken). Se o banco não tiver OFX, baixe o extrato em planilha (.xls, .xlsx ou .csv).",
-          "No Connect, clique no nome da conta bancária para selecioná-la.",
+          "No Connect, na aba “Conciliar”, escolha a conta em “Conta” (com uma conta só, ela já vem escolhida).",
           "Em “Importar extrato”, clique em “Escolher arquivo” ou arraste o arquivo.",
           "Na planilha, o Connect acha as colunas pelo nome (data, histórico, valor ou crédito e débito, saldo). Quando o valor vem sem sinal, a coluna “D/C” (ou um “Tipo” só com D e C) diz se é entrada ou saída. Como a planilha não informa a conta, confira se escolheu a conta certa.",
           "Clique em “Importar”. A tela mostra quantas transações novas entraram e o saldo informado pelo banco.",
@@ -427,7 +440,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Lançar o que se repete com uma regra",
         passos: [
-          "Na conciliação, clique em “Regras de conciliação” e em “Nova regra”. Ou, depois de criar o lançamento de uma linha, clique em “Criar regra” — a regra já vem com os dados dela.",
+          "Na conciliação, clique na aba “Regras” e em “Nova regra”. Ou, depois de criar o lançamento de uma linha, clique em “Criar regra” — a regra já vem com os dados dela.",
           "Em “Quando a linha do extrato…”, diga se é saída ou entrada, o texto que o histórico ou o favorecido contém, o valor e a conta.",
           "Em “…lançar como”, escolha o fornecedor ou o cliente, a categoria e, se quiser, o centro de custo, o projeto e a descrição.",
           "Em “O que a regra faz”, escolha “Sugerir” (a regra aparece na linha e alguém confirma) ou “Lançar sozinha” (lança e concilia ao importar o extrato) e clique em “Criar regra”.",
@@ -1104,6 +1117,15 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Orçamento anual de cada empresa por grupo da DRE, mês a mês, com versões. A versão aprovada é comparada com o realizado na DRE econômica e nas análises.",
     secoes: [
       {
+        titulo: "Conferir o mês: previsto, a realizar e realizado",
+        passos: [
+          "Escolha a empresa, o ano e o mês no alto da tela e clique em “Aplicar”.",
+          "No quadro do mês, cada grupo da DRE mostra o “Previsto” da versão aberta, o “A realizar” (contas em aberto que vencem no mês) e o “Realizado” (o que foi pago e recebido no mês, como na aba Caixa).",
+          "O “Saldo” é o previsto menos o realizado e o a realizar; em vermelho, o mês passou do orçado.",
+          "Para repetir o previsto de outro mês numa versão em rascunho, escolha o mês ao lado de “Copiar para este mês” e confirme. O previsto do mês aberto é trocado pelo do mês escolhido.",
+        ],
+      },
+      {
         titulo: "Criar uma versão do orçamento",
         passos: [
           "Escolha a empresa em “Empresa” (a tela troca sozinha); depois digite o ano e clique em “Aplicar”.",
@@ -1261,10 +1283,10 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
   // ─── Documentos Fiscais ───────────────────────────────────────────────────
   {
     chave: "fiscal_documentos",
-    titulo: "Documentos fiscais",
-    caminhos: ["/documentos-fiscais"],
+    titulo: "Documentos",
+    caminhos: ["/documentos-fiscais", "/sped-fiscal/enviar"],
     resumo:
-      "Acervo das notas fiscais eletrônicas (NF-e, NFC-e e NFS-e) de cada empresa por competência. Aqui você traz o que falta e decide o que vira conta a pagar ou a receber — nada é emitido nesta tela.",
+      "Os documentos fiscais de cada empresa, numa aba por tipo: “NF-e e CT-e” (o acervo), “NFS-e”, “Contratos e recibos”, “Recusados” e “Conferir chaves”. Aqui você traz o que falta e decide o que vira conta a pagar ou a receber — nada é emitido nesta tela.",
     secoes: [
       {
         titulo: "Encontrar um documento",
@@ -1272,23 +1294,24 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
           "Use os cartões “Pendentes de decisão”, “Lançados” e “Ignorados” para ver cada grupo.",
           "Busque em “Número, contraparte ou chave de acesso” (o código de 44 dígitos da nota) e tecle Enter.",
           "O acervo mostra uma empresa por vez: escolha em “Empresa”, no topo (a tela abre na última empresa que você abriu). Clique em “Filtros” para escolher “Competência”, “Tipo” ou “Destino”.",
-          "Clique no número do documento para abrir a ficha.",
+          "Clique na linha do documento para abrir a ficha.",
         ],
       },
       {
         titulo: "Trazer notas pelo arquivo XML",
         passos: [
-          "Clique em “Entrada de XML”. O XML é o arquivo eletrônico da nota.",
-          "Em “Arquivos XML”, arraste ou escolha um ou mais arquivos.",
+          "Clique em “Enviar documentos”, no alto da tela. O XML é o arquivo eletrônico da nota.",
+          "Arraste ou escolha um ou mais arquivos.",
           "Deixe a “Empresa” em “Deduzir do XML”, a não ser que as duas pontas da nota sejam empresas do escritório.",
-          "Clique em “Importar”.",
-          "Confira o “Resultado” de cada arquivo: “Aceito”, “Duplicata”, “Inválido”, “Empresa não cadastrada” ou “Ambígua”. Clique em “Abrir” para ver o documento aceito.",
+          "Clique em “Enviar documentos” (ou em “Importar”, quando o escritório não usa o motor do SPED).",
+          "O mesmo envio grava o XML no acervo do Connect e, com o motor do SPED ligado, manda o arquivo para ele. Cada lugar mostra o seu resultado; se um falhar, o outro continua valendo.",
+          "No acervo, confira o resultado de cada arquivo: “Aceito”, “Duplicata”, “Inválido”, “Empresa não cadastrada” ou “Ambígua”. Clique em “Abrir” para ver o documento aceito.",
         ],
       },
       {
         titulo: "Montar o cadastro fiscal da empresa",
         passos: [
-          "Em Documentos fiscais, clique em “Cadastro fiscal”. A empresa é a da faixa “Trabalhando em”.",
+          "Em Documentos, abra “Mais ações” (os três pontos, no alto) e clique em “Cadastro fiscal”. A empresa é a da faixa “Trabalhando em”.",
           "Clique em “Atualizar do acervo”: o Connect lê as notas da empresa no acervo do SPED e cria os produtos e os fornecedores e clientes. Repita quando entrarem notas novas; nada é apagado.",
           "Em “Produtos”, use os recortes “Sem NCM” e “Sem cClassTrib” para ver o que falta. O lápis edita um produto; para vários, marque e clique em “Editar marcados”.",
           "Em “Fornecedores e clientes”, informe a UF, a inscrição estadual, o regime e se é contribuinte do ICMS — a nota no acervo não traz esses dados.",
@@ -1320,7 +1343,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         titulo: "Registrar uma guia estadual ou municipal",
         passos: [
           "Gere a guia do ICMS ou do ISS no portal do estado ou da prefeitura. Cada UF e cada prefeitura tem o seu portal; não há uma API única, como a do Serpro para as federais.",
-          "Abra “Guias de ICMS e ISS”, com a empresa escolhida na faixa do topo, e clique em “Registrar guia”.",
+          "Em Documentos, abra “Mais ações” e clique em “Guias de ICMS e ISS”, com a empresa escolhida na faixa do topo. Depois, clique em “Registrar guia”.",
           "Envie o PDF. O Connect lê a linha digitável (a de arrecadação, de 48 dígitos, ou a de boleto, de 47), confere os dígitos e não deixa a mesma guia entrar duas vezes.",
           "A guia vai para Arquivos › Guias da empresa e para “Guias do mês”, de onde segue para o cliente e onde o pagamento é marcado.",
         ],
@@ -1329,10 +1352,10 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     dicas: [
       "Lançar, estornar e mudar o destino são só da coordenação do setor fiscal.",
       "A GNRE tem web service, mas só para quem é credenciado no Portal GNRE: a emissão direta pelo Connect fica para quando o credenciamento existir.",
-      "O acervo espelha o que já foi emitido: nada é emitido nesta tela. O CT-e não entra no acervo — são milhões por mês e vêm sem valor apurado, então não geram lançamento: use “Consultar CT-e” para a consulta ao vivo.",
+      "O acervo espelha o que já foi emitido: nada é emitido nesta tela. O CT-e não entra no acervo — são milhões por mês e vêm sem valor apurado, então não geram lançamento: use “Consultar CT-e”, em “Mais ações”, para a consulta ao vivo.",
       "Em “Consultar CT-e”, o período é pela data de rota, não pela competência — as duas não coincidem. O valor não vem na listagem, só dentro do XML de cada documento.",
-      "Na entrada de XML, cada arquivo tem o seu resultado: nada é aceito ou recusado em bloco. NFS-e de município com layout próprio pode ser recusada, e o resultado diz qual campo faltou.",
-      "O arquivo que o leitor não consegue ler, pela entrada de XML ou pela importação do SPED, fica guardado em “XML recusados”, com o motivo e o município — é o que mostra quais municípios fogem do ABRASF e do padrão nacional.",
+      "No “Enviar documentos”, cada XML tem o seu resultado no acervo: nada é aceito ou recusado em bloco. NFS-e de município com layout próprio pode ser recusada, e o resultado diz qual campo faltou. PDF, imagem, CSV e ZIP vão só ao motor do SPED.",
+      "O arquivo que o leitor não consegue ler, pelo “Enviar documentos” ou pela importação do SPED, fica guardado na aba “Recusados”, com o motivo e o município — é o que mostra quais municípios fogem do ABRASF e do padrão nacional.",
       "O destino é a única decisão do escritório sobre o documento: a origem e a situação vêm de fora.",
       "O XML é a fonte. Corrigir em “Corrigir documento” faz o acervo divergir dele, e a mudança fica registrada na auditoria. Documento que já virou lançamento só se corrige depois do estorno.",
       "Nota cancelada depois de lançada aparece com aviso na ficha, e o estorno no financeiro é manual.",

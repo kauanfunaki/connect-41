@@ -9,6 +9,7 @@ import {
   Download,
   Eye,
   Folder,
+  FolderDown,
   FolderInput,
   FolderLock,
   FolderOpen,
@@ -20,14 +21,14 @@ import {
   Share2,
   Trash2,
   Upload,
-  Users,
 } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { ListaComTitulo } from "@/components/shared/ListaComTitulo";
 import { Pagination } from "@/components/shared/Pagination";
 import { Button } from "@/components/ui/Button";
-import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
-import { Card } from "@/components/ui/Card";
+import { Contador } from "@/components/ui/Contador";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Modal } from "@/components/ui/Modal";
 import { Selo } from "@/components/ui/Selo";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
@@ -52,9 +53,10 @@ import {
 } from "@/app/(app)/arquivos/actions";
 import { IconeDoArquivo } from "./IconeDoArquivo";
 import { EnvioDeArquivos } from "./EnvioDeArquivos";
-import { BaixarPastaEmZip } from "./BaixarPastaEmZip";
+import { useBaixarPastaEmZip } from "./BaixarPastaEmZip";
+import { BuscaDaPasta } from "./BuscaDaPasta";
 import { DialogoDeCompartilhar, DialogoDeMover, DialogoDeNome, DialogoDeSetor, DialogoDeVencimento } from "./DialogosDoDrive";
-import { BotaoDeQuemVe, type PastaDoQuemVe } from "./QuemVeAPasta";
+import { SeloDeQuemVe, type PastaDoQuemVe } from "./QuemVeAPasta";
 
 type Props = {
   dados: NavegadorNaTela;
@@ -62,10 +64,12 @@ type Props = {
   base: string;
   /** O primeiro item da trilha: "Pastas da empresa", "Pastas do escritório". */
   rotuloDaRaiz: string;
-  /** A tela já mostra a trilha acima do título (as telas de Arquivos): aqui fica
-   *  só o uso, a busca e as ações. Na ficha da empresa, que abre sempre na raiz,
-   *  o rótulo da raiz é o título do bloco (16/11/2026, melhoria-713). */
-  trilhaNoCabecalho?: boolean;
+  /** As telas dos Arquivos: a trilha fica acima do título, e a busca e o uso no
+   *  cabeçalho da tela (06/12/2026, MEL-1139) — aqui fica só a pasta aberta,
+   *  com as ações dela, e a lista. Na ficha da empresa, que abre sempre na
+   *  raiz, o rótulo da raiz é o título do bloco, com o uso e a busca ao lado
+   *  (16/11/2026, melhoria-713). */
+  noCabecalhoDaTela?: boolean;
   busca?: { termo: string; resultados: ResultadoDaBusca[] } | null;
 };
 
@@ -81,12 +85,28 @@ type Dialogo =
 
 const QUANDO: Intl.DateTimeFormatOptions = { dateStyle: "short", timeStyle: "short" };
 
+/** Onde se troca quem vê, para a dica do selo dentro da pasta. */
+const ONDE_TROCAR = "Para trocar, use “⋯ › Compartilhar” na linha desta pasta, na tela de cima.";
+
 /** Abrir no navegador (PDF, imagem) ou baixar. */
 function enderecoDoArquivo(a: { id: string; previa: boolean }, baixar = false): string {
   return `/api/arquivos/${a.id}${a.previa && !baixar ? "?ver=1" : ""}`;
 }
 
-export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, trilhaNoCabecalho = false, busca }: Props) {
+/**
+ * As pastas e os arquivos de uma empresa ou do escritório.
+ *
+ * Desde 06/12/2026 (MEL-1139, alternativa A dos Ajustes Connect, ponto 9, com
+ * as observações do Kauan):
+ * - a lista tem a linha de título (`ListaComTitulo`) com a contagem e o
+ *   "+ Nova pasta", que saiu da barra do alto;
+ * - itens, "vazia", quem vê e "Cliente abriu" são `Contador` e `Selo`, não texto
+ *   solto;
+ * - dentro da pasta, quem vê é um selo (a troca é no "⋯ › Compartilhar" da tela
+ *   de cima), o .zip foi para o "⋯" da pasta — para não confundir com o
+ *   "Enviar arquivos" — e o envio abre numa janela no centro.
+ */
+export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, noCabecalhoDaTela = false, busca }: Props) {
   const router = useRouter();
   const toast = useToast();
   const { dialog: confirmacao, requestConfirm } = useConfirm();
@@ -94,10 +114,11 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, trilhaNoCabecal
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, startTransition] = useTransition();
   const [enviando, setEnviando] = useState(false);
-  const [termo, setTermo] = useState(busca?.termo ?? "");
+  const [subindo, setSubindo] = useState(false);
 
   const { pasta, podeMexer } = dados;
   const naEmpresa = dados.empresa !== null;
+  const zip = useBaixarPastaEmZip(pasta ? `/api/arquivos/pasta/${pasta.id}/zip` : "");
 
   function abrir(d: Dialogo) {
     setErro(null);
@@ -146,158 +167,130 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, trilhaNoCabecal
 
   // Pelo total da pasta, não pelos arquivos desta página (10/11/2026).
   const vazio = dados.subpastas.length === 0 && dados.paginacao.total === 0;
+  const aPastaNoPortal = !!(pasta?.compartilhada || pasta?.compartilhadaPor);
+  // A pasta que leva as subpastas ao portal: a aberta, ou a de cima dela.
+  const portalPor = pasta?.compartilhada ? pasta.nome : pasta?.compartilhadaPor ?? null;
 
-  // Na raiz, sem a trilha no topo da tela (a aba Arquivos da ficha), a trilha
-  // teria um item só: ele vira o título do bloco, com o peso dos títulos das
-  // outras abas da ficha (16/11/2026, melhoria-713).
-  const tituloDaRaiz = !trilhaNoCabecalho && !pasta;
-  // Quem vê a pasta da empresa (04/12/2026, MEL-1065): o botão diz o estado, e
-  // aparece também para quem só lê — era o selo da esquerda, que saiu.
-  const mostrarQuemVe = !busca && pasta !== null && naEmpresa;
-  const pastaDeCimaNoPortal = pasta?.compartilhadaPorId ? enderecoDaPasta(base, pasta.compartilhadaPorId) : null;
-  // Com uma busca na tela as ações saem, como antes; e quem só lê, na raiz, não tem nenhuma.
-  const temAcoes = !busca && (podeMexer || (pasta !== null && !vazio) || mostrarQuemVe);
+  // A linha do alto: na ficha, o título do bloco (ou a trilha), o uso e a busca;
+  // nos Arquivos, só com uma pasta aberta — o nome dela, os selos e as ações.
+  const comPastaAberta = !busca && pasta !== null;
+  const mostrarLinhaDoAlto = !noCabecalhoDaTela || comPastaAberta;
+  const temMenuDaPasta = comPastaAberta && (!vazio || (podeMexer && !pasta.daCasa));
+
+  const novaPasta = podeMexer && !busca && (
+    <Button type="button" variant="secondary" size="xs" onClick={() => abrir({ tipo: "novaPasta" })}>
+      <FolderPlus size={13} aria-hidden /> Nova pasta
+    </Button>
+  );
+  const itensNaLista = dados.subpastas.length + dados.paginacao.total;
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Uma linha só (16/11/2026, melhoria-713): à esquerda o título ou a trilha,
-          o uso e o que a pasta aberta é; à direita a busca e as ações. Quem vê
-          a pasta saiu da esquerda em 04/12/2026 (MEL-1065): é o botão "Quem vê". Eram duas
-          linhas, e na raiz a de baixo ficava só com o "Nova pasta". O bloco da
-          esquerda cresce e empurra o resto; quando as ações não cabem, descem
-          juntas e ficam encostadas à direita (`justify-end`). */}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <div className={`flex min-w-0 flex-auto flex-wrap gap-x-3 gap-y-1 ${tituloDaRaiz ? "items-baseline" : "items-center"}`}>
-          {tituloDaRaiz ? (
-            <h2 className="min-w-0 break-words text-section font-semibold text-fg">{rotuloDaRaiz}</h2>
-          ) : !trilhaNoCabecalho ? (
-            // O Breadcrumb traz margem de cabeçalho de página; aqui ele divide a linha com a busca.
-            <div className="min-w-0 [&>nav]:mb-0">
-              <Breadcrumb items={trilha} />
-            </div>
-          ) : null}
-          <span className="text-micro text-fg-muted tabular-nums whitespace-nowrap">
-            {dados.uso.arquivos === 1 ? "1 arquivo" : `${dados.uso.arquivos} arquivos`} · {formatarBytes(dados.uso.bytes)}
-          </span>
-          {/* A pasta aberta: do que ela é. Quem do cliente vê está no botão "Quem vê";
-              o selo do setor fica, porque fala da equipe, não do cliente. */}
-          {!busca && pasta?.enviados && <p className="text-fs-3 text-fg-secondary">O que o cliente envia pelo portal cai aqui.</p>}
-          {!busca && pasta && !pasta.enviados && pasta.setor && (
-            <Selo tom="atencao">
-              <Lock size={11} aria-hidden /> Só {pasta.setor}
-            </Selo>
-          )}
-        </div>
-        {/* No celular a busca divide a linha com o botão que couber ao lado e
-            cresce até a borda; sozinha, ocupa a largura toda, como antes. */}
-        <form
-          role="search"
-          className="min-w-0 grow basis-48 sm:w-64 sm:flex-none"
-          onSubmit={(e) => {
-            e.preventDefault();
-            // Do formulário, e não do estado: no "limpar" o envio vem antes
-            // de `termo` ser atualizado.
-            const t = String(new FormData(e.currentTarget).get("busca") ?? "").trim();
-            router.push(t ? enderecoDaPasta(base, null, { busca: t }) : enderecoDaPasta(base, pasta?.id ?? null));
-          }}
-        >
-          {/* A caixa de busca do Connect (15/10/2026): o "limpar" próprio, que
-              com uma busca na tela volta às pastas. */}
-          <CampoDeBusca
-            id="drive-busca"
-            name="busca"
-            compact
-            placeholder={naEmpresa ? "Buscar arquivo na empresa" : "Buscar arquivo"}
-            value={termo}
-            onChange={(e) => setTermo(e.target.value)}
-            enviarAoLimpar={Boolean(busca)}
-            aria-label="Buscar arquivo pelo nome"
-          />
-        </form>
-        {/* As ações da pasta, depois da busca, na ordem de sempre. */}
-        {temAcoes && (
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {/* Baixar vale para quem vê a pasta, como o "Baixar" de cada arquivo — inclusive o só leitura. */}
-            {pasta && !vazio && <BaixarPastaEmZip url={`/api/arquivos/pasta/${pasta.id}/zip`} />}
-
-            {podeMexer && (
-              <Button type="button" variant="secondary" size="sm" onClick={() => abrir({ tipo: "novaPasta" })}>
-                <FolderPlus size={14} /> Nova pasta
-              </Button>
+      {mostrarLinhaDoAlto && (
+        // Uma linha só: à esquerda o que está aberto, à direita a busca (na
+        // ficha) e as ações da pasta. Quando as ações não cabem, descem juntas
+        // e ficam encostadas à direita (`justify-end`).
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex min-w-0 flex-auto flex-wrap items-center gap-x-3 gap-y-1">
+            {noCabecalhoDaTela ? (
+              pasta && <h2 className="min-w-0 break-words text-section font-semibold text-fg">{pasta.nome}</h2>
+            ) : pasta ? (
+              // O Breadcrumb traz margem de cabeçalho de página; aqui ele divide a linha com a busca.
+              <div className="min-w-0 [&>nav]:mb-0">
+                <Breadcrumb items={trilha} />
+              </div>
+            ) : (
+              <h2 className="min-w-0 break-words text-section font-semibold text-fg">{rotuloDaRaiz}</h2>
             )}
-            {/* No lugar do "Compartilhar" (04/12/2026, MEL-1065): o botão diz quem vê. */}
-            {mostrarQuemVe && pasta && (
-              <BotaoDeQuemVe
-                pasta={{ id: pasta.id, nome: pasta.nome, compartilhada: pasta.compartilhada, compartilhadaPor: pasta.compartilhadaPor, enviados: pasta.enviados }}
-                hrefDaPastaDeCima={pastaDeCimaNoPortal}
+            {!noCabecalhoDaTela && (
+              <span className="text-micro text-fg-muted tabular-nums whitespace-nowrap">
+                {dados.uso.arquivos === 1 ? "1 arquivo" : `${dados.uso.arquivos} arquivos`} · {formatarBytes(dados.uso.bytes)}
+              </span>
+            )}
+            {/* Quem vê é rótulo (06/12/2026, MEL-1139): a troca é na tela de cima. */}
+            {comPastaAberta && naEmpresa && !(pasta.setor && !aPastaNoPortal && !pasta.enviados) && (
+              <SeloDeQuemVe
+                longo
+                pasta={pasta}
                 abertos={{ abertos: pasta.abertosPeloCliente, total: dados.paginacao.total }}
-                podeMexer={podeMexer}
-                salvar={(compartilhar, avisar) => compartilharPasta(pasta.id, compartilhar, avisar)}
+                ondeTrocar={pasta.enviados ? undefined : ONDE_TROCAR}
               />
             )}
-            {podeMexer && (
-              <>
-                {pasta && (
-                  <Button type="button" size="sm" onClick={() => setEnviando(true)}>
-                    <Upload size={14} /> Enviar arquivos
-                  </Button>
-                )}
-                {pasta && !pasta.daCasa && (
-                  <MenuDeMaisAcoes rotulo="Mais ações da pasta" size="md">
-                    <ItemDoMenu icone={<Pencil size={14} />} onClick={() => abrir({ tipo: "renomearPasta", pasta: { id: pasta.id, nome: pasta.nome, setor: pasta.setor, setorCode: pasta.setorCode, daCasa: false, enviados: false, compartilhada: pasta.compartilhada, itens: 0 } })}>
-                      Renomear
-                    </ItemDoMenu>
-                    <ItemDoMenu icone={<MoveRight size={14} />} onClick={() => abrir({ tipo: "moverPasta", pasta: { id: pasta.id, parentId: paiDaAtual } })}>
-                      Mover
-                    </ItemDoMenu>
-                    {dados.setores.length > 0 && (
-                      <ItemDoMenu icone={<FolderLock size={14} />} onClick={() => abrir({ tipo: "setorPasta", pasta: { id: pasta.id, setorCode: pasta.setorCode } })}>
-                        Quem vê
-                      </ItemDoMenu>
-                    )}
-                    <ItemDoMenu
-                      icone={<Trash2 size={14} />}
-                      danger
-                      onClick={() => confirmarExclusao("pasta", pasta.id, pasta.nome, () => router.push(enderecoDaPasta(base, paiDaAtual)))}
-                    >
-                      Mandar para a lixeira
-                    </ItemDoMenu>
-                  </MenuDeMaisAcoes>
-                )}
-              </>
+            {comPastaAberta && !pasta.enviados && pasta.setor && (
+              <Selo tom="atencao" icone={<Lock />}>
+                Só {pasta.setor}
+              </Selo>
             )}
           </div>
-        )}
-      </div>
+          {!noCabecalhoDaTela && (
+            // No celular a busca divide a linha com o botão que couber ao lado e
+            // cresce até a borda; sozinha, ocupa a largura toda, como antes.
+            <BuscaDaPasta
+              base={base}
+              pastaId={pasta?.id ?? null}
+              termo={busca?.termo ?? null}
+              placeholder={naEmpresa ? "Buscar arquivo na empresa" : "Buscar arquivo"}
+              className="min-w-0 grow basis-48 sm:w-64 sm:flex-none"
+            />
+          )}
+          {comPastaAberta && (podeMexer || temMenuDaPasta) && (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {podeMexer && (
+                <Button type="button" size="sm" onClick={() => setEnviando(true)}>
+                  <Upload size={14} aria-hidden /> Enviar arquivos
+                </Button>
+              )}
+              {temMenuDaPasta && (
+                // O download da pasta mora aqui (observação do Kauan, 06/12/2026):
+                // como botão solto, ao lado do "Enviar arquivos", confundia.
+                // `sempreMenu`: mesmo sozinho, o "Baixar" fica no "⋯".
+                <MenuDeMaisAcoes rotulo="Mais ações da pasta" size="md" width={210} sempreMenu>
+                  {!vazio && (
+                    <ItemDoMenu icone={<FolderDown size={14} />} disabled={zip.conferindo} onClick={zip.baixar}>
+                      Baixar pasta (.zip)
+                    </ItemDoMenu>
+                  )}
+                  {podeMexer && !pasta.daCasa && (
+                    <>
+                      <ItemDoMenu icone={<Pencil size={14} />} onClick={() => abrir({ tipo: "renomearPasta", pasta: { id: pasta.id, nome: pasta.nome, setor: pasta.setor, setorCode: pasta.setorCode, daCasa: false, enviados: false, compartilhada: pasta.compartilhada, itens: 0 } })}>
+                        Renomear
+                      </ItemDoMenu>
+                      <ItemDoMenu icone={<MoveRight size={14} />} onClick={() => abrir({ tipo: "moverPasta", pasta: { id: pasta.id, parentId: paiDaAtual } })}>
+                        Mover
+                      </ItemDoMenu>
+                      {dados.setores.length > 0 && (
+                        <ItemDoMenu icone={<FolderLock size={14} />} onClick={() => abrir({ tipo: "setorPasta", pasta: { id: pasta.id, setorCode: pasta.setorCode } })}>
+                          Quem vê
+                        </ItemDoMenu>
+                      )}
+                      <ItemDoMenu
+                        icone={<Trash2 size={14} />}
+                        danger
+                        onClick={() => confirmarExclusao("pasta", pasta.id, pasta.nome, () => router.push(enderecoDaPasta(base, paiDaAtual)))}
+                      >
+                        Mandar para a lixeira
+                      </ItemDoMenu>
+                    </>
+                  )}
+                </MenuDeMaisAcoes>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {busca ? (
         <ResultadosDaBusca busca={busca} base={base} />
       ) : (
         <>
-          {enviando && pasta && podeMexer && (
-            <div className="bg-surface border border-border rounded-lg p-4">
-              <EnvioDeArquivos
-                url="/api/arquivos/enviar"
-                campos={{ pastaId: pasta.id }}
-                dica={
-                  pasta.compartilhada || pasta.compartilhadaPor
-                    ? "Esta pasta está no portal: o cliente vê o que você enviar."
-                    : undefined
-                }
-                onCancelar={() => setEnviando(false)}
-                onTerminou={(ids) => {
-                  if (ids.length > 0) toast.success(ids.length === 1 ? "Arquivo enviado." : `${ids.length} arquivos enviados.`);
-                  router.refresh();
-                }}
-              />
-            </div>
-          )}
-
-          {vazio ? (
-            // Sem repetir os botões da barra logo acima: o texto diz onde estão (P19, 15/10/2026).
-            // Num Card, como nos Chamados (04/12/2026, MEL-1065): a pasta vazia ocupa
-            // o lugar da lista, com o mesmo contorno, e não fica solta sobre o fundo.
-            <Card>
+          <ListaComTitulo
+            titulo={!pasta ? "Pastas" : dados.subpastas.length > 0 ? "Pastas e documentos" : "Documentos"}
+            contagem={itensNaLista}
+            rotuloDaContagem={rotuloDeItens(itensNaLista)}
+            acao={novaPasta}
+          >
+            {vazio ? (
+              // O vazio na moldura da lista, embaixo do título com o "Nova pasta" (P19, 15/10/2026; MEL-1065).
               <EmptyState
                 icon={<FolderOpen />}
                 title={pasta ? "Pasta vazia" : "Nenhuma pasta ainda"}
@@ -305,74 +298,69 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, trilhaNoCabecal
                   !podeMexer
                     ? "Nada por aqui ainda."
                     : pasta
-                      ? "Use “Enviar arquivos” ou “Nova pasta”, logo acima, para encher esta pasta."
-                      : "Use “Nova pasta”, logo acima, para criar a primeira e organizar os arquivos."
+                      ? "Use “Enviar arquivos”, no alto, ou “Nova pasta”, aqui em cima, para encher esta pasta."
+                      : "Use “Nova pasta”, aqui em cima, para criar a primeira e organizar os arquivos."
                 }
               />
-            </Card>
-          ) : (
-            <ul className="bg-surface border border-border rounded-lg divide-y divide-border" aria-label="Pastas e arquivos">
-              {dados.subpastas.map((p) => (
-                <LinhaDaPasta
-                  key={p.id}
-                  pasta={p}
-                  href={enderecoDaPasta(base, p.id)}
-                  podeMexer={podeMexer}
-                  naEmpresa={naEmpresa}
-                  temSetores={dados.setores.length > 0}
-                  onRenomear={() => abrir({ tipo: "renomearPasta", pasta: p })}
-                  onMover={() => abrir({ tipo: "moverPasta", pasta: { id: p.id, parentId: pasta?.id ?? null } })}
-                  onSetor={() => abrir({ tipo: "setorPasta", pasta: { id: p.id, setorCode: p.setorCode } })}
-                  onCompartilhar={() => {
-                    // A pasta aberta leva a subpasta ao portal quando ela mesma está lá,
-                    // ou quando a de cima dela está.
-                    const deCimaId = pasta?.compartilhada ? pasta.id : pasta?.compartilhadaPorId ?? null;
-                    abrir({
-                      tipo: "compartilhar",
-                      pasta: {
-                        id: p.id,
-                        nome: p.nome,
-                        compartilhada: p.compartilhada,
-                        compartilhadaPor: pasta?.compartilhada ? pasta.nome : pasta?.compartilhadaPor ?? null,
-                        enviados: p.enviados,
-                      },
-                      hrefDaPastaDeCima: deCimaId ? enderecoDaPasta(base, deCimaId) : null,
-                    });
-                  }}
-                  onExcluir={() => confirmarExclusao("pasta", p.id, p.nome)}
-                />
-              ))}
-              {naEmpresa && !pasta && (
-                <li>
-                  <Link
-                    href={enderecoDaPasta(base, "do-connect")}
-                    className="flex items-center gap-3 px-3 py-2.5 hover:bg-surface-hover transition-colors"
-                  >
-                    <Blocks size={18} className="text-fg-muted shrink-0" aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-fs-3 font-medium text-fg">Do Connect</span>
-                      <span className="block text-micro text-fg-muted truncate">
-                        Os anexos que já estão nas solicitações, pendências, processos, envios e na ficha. Só leitura.
+            ) : (
+              <ul className="divide-y divide-border" aria-label="Pastas e arquivos">
+                {dados.subpastas.map((p) => (
+                  <LinhaDaPasta
+                    key={p.id}
+                    pasta={p}
+                    href={enderecoDaPasta(base, p.id)}
+                    podeMexer={podeMexer}
+                    naEmpresa={naEmpresa}
+                    portalPor={portalPor}
+                    temSetores={dados.setores.length > 0}
+                    onRenomear={() => abrir({ tipo: "renomearPasta", pasta: p })}
+                    onMover={() => abrir({ tipo: "moverPasta", pasta: { id: p.id, parentId: pasta?.id ?? null } })}
+                    onSetor={() => abrir({ tipo: "setorPasta", pasta: { id: p.id, setorCode: p.setorCode } })}
+                    onCompartilhar={() => {
+                      // A pasta aberta leva a subpasta ao portal quando ela mesma está lá,
+                      // ou quando a de cima dela está.
+                      const deCimaId = pasta?.compartilhada ? pasta.id : pasta?.compartilhadaPorId ?? null;
+                      abrir({
+                        tipo: "compartilhar",
+                        pasta: { id: p.id, nome: p.nome, compartilhada: p.compartilhada, compartilhadaPor: portalPor, enviados: p.enviados },
+                        hrefDaPastaDeCima: deCimaId ? enderecoDaPasta(base, deCimaId) : null,
+                      });
+                    }}
+                    onExcluir={() => confirmarExclusao("pasta", p.id, p.nome)}
+                  />
+                ))}
+                {naEmpresa && !pasta && (
+                  <li>
+                    <Link
+                      href={enderecoDaPasta(base, "do-connect")}
+                      className="flex items-center gap-3 px-3 py-2.5 hover:bg-surface-hover transition-colors"
+                    >
+                      <Blocks size={18} className="text-fg-muted shrink-0" aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-fs-3 font-medium text-fg">Do Connect</span>
+                        <span className="block text-micro text-fg-muted truncate">
+                          Os anexos que já estão nas solicitações, pendências, processos, envios e na ficha. Só leitura.
+                        </span>
                       </span>
-                    </span>
-                  </Link>
-                </li>
-              )}
-              {dados.arquivos.map((a) => (
-                <LinhaDoArquivo
-                  key={a.id}
-                  arquivo={a}
-                  hoje={dados.hoje}
-                  podeMexer={podeMexer}
-                  mostrarCliente={naEmpresa && !!(pasta?.compartilhada || pasta?.compartilhadaPor)}
-                  onRenomear={() => abrir({ tipo: "renomearArquivo", arquivo: a })}
-                  onVencimento={() => abrir({ tipo: "vencimento", arquivo: a })}
-                  onMover={() => pasta && abrir({ tipo: "moverArquivo", arquivo: { ...a, pastaId: pasta.id } })}
-                  onExcluir={() => confirmarExclusao("arquivo", a.id, a.nome)}
-                />
-              ))}
-            </ul>
-          )}
+                    </Link>
+                  </li>
+                )}
+                {dados.arquivos.map((a) => (
+                  <LinhaDoArquivo
+                    key={a.id}
+                    arquivo={a}
+                    hoje={dados.hoje}
+                    podeMexer={podeMexer}
+                    mostrarCliente={naEmpresa && aPastaNoPortal}
+                    onRenomear={() => abrir({ tipo: "renomearArquivo", arquivo: a })}
+                    onVencimento={() => abrir({ tipo: "vencimento", arquivo: a })}
+                    onMover={() => pasta && abrir({ tipo: "moverArquivo", arquivo: { ...a, pastaId: pasta.id } })}
+                    onExcluir={() => confirmarExclusao("arquivo", a.id, a.nome)}
+                  />
+                ))}
+              </ul>
+            )}
+          </ListaComTitulo>
 
           {/* Os arquivos vêm por página (10/11/2026); as pastas, todas, no topo de cada uma.
               Abrir outra pasta é um link sem `pagina`: começa na primeira. */}
@@ -386,6 +374,42 @@ export function NavegadorDeArquivos({ dados, base, rotuloDaRaiz, trilhaNoCabecal
             />
           )}
         </>
+      )}
+
+      {/* Enviar arquivos numa janela no centro (06/12/2026, MEL-1139): era uma
+          seção que abria entre a barra e a lista. Não fecha no meio do envio. */}
+      {pasta && podeMexer && (
+        <Modal
+          open={enviando}
+          onClose={() => {
+            if (!subindo) setEnviando(false);
+          }}
+          title={`Enviar arquivos para “${pasta.nome}”`}
+          maxWidth="max-w-lg"
+        >
+          <div className="flex flex-col gap-3">
+            {aPastaNoPortal && (
+              <span className="self-start">
+                <Selo tom="marca" icone={<Eye />}>
+                  O cliente vê o que for enviado aqui
+                </Selo>
+              </span>
+            )}
+            <EnvioDeArquivos
+              url="/api/arquivos/enviar"
+              campos={{ pastaId: pasta.id }}
+              rotuloDoCancelar="Cancelar"
+              onEnviando={setSubindo}
+              onCancelar={() => setEnviando(false)}
+              onTerminou={(ids, falhas) => {
+                if (ids.length > 0) toast.success(ids.length === 1 ? "Arquivo enviado." : `${ids.length} arquivos enviados.`);
+                // Com falha, a janela fica aberta mostrando qual arquivo deu erro.
+                if (falhas === 0) setEnviando(false);
+                router.refresh();
+              }}
+            />
+          </div>
+        </Modal>
       )}
 
       {/* Diálogos: um por vez, montados só quando abertos para começar limpos */}
@@ -493,6 +517,7 @@ function LinhaDaPasta({
   href,
   podeMexer,
   naEmpresa,
+  portalPor,
   temSetores,
   onRenomear,
   onMover,
@@ -504,6 +529,8 @@ function LinhaDaPasta({
   href: string;
   podeMexer: boolean;
   naEmpresa: boolean;
+  /** A pasta de cima que já leva esta ao portal, quando há. */
+  portalPor: string | null;
   temSetores: boolean;
   onRenomear: () => void;
   onMover: () => void;
@@ -512,6 +539,9 @@ function LinhaDaPasta({
   onExcluir: () => void;
 }) {
   const Icone = pasta.enviados ? FolderInput : pasta.setor ? FolderLock : Folder;
+  const quemVe = { compartilhada: pasta.compartilhada, compartilhadaPor: pasta.compartilhada ? null : portalPor, enviados: pasta.enviados };
+  // Pasta de setor que o cliente não vê: o "Só Fiscal" já diz que é da equipe.
+  const mostrarQuemVe = naEmpresa && !(pasta.setor && !quemVe.compartilhada && !quemVe.compartilhadaPor && !pasta.enviados);
   return (
     <li className="flex items-center gap-3 px-3 py-2.5 hover:bg-surface-hover transition-colors">
       <Icone size={18} className={pasta.enviados ? "text-brand shrink-0" : "text-fg-muted shrink-0"} aria-hidden />
@@ -519,18 +549,26 @@ function LinhaDaPasta({
         <Link href={href} data-dica={pasta.nome} className="text-fs-3 font-medium text-fg hover:text-brand transition-colors truncate">
           {pasta.nome}
         </Link>
+        {mostrarQuemVe && <SeloDeQuemVe pasta={quemVe} />}
         {pasta.setor && (
-          <Selo tom="atencao">
-            <Lock size={10} aria-hidden /> Só {pasta.setor}
-          </Selo>
-        )}
-        {pasta.compartilhada && !pasta.enviados && (
-          <Selo tom="marca">
-            <Users size={10} aria-hidden /> No portal
+          <Selo tom="atencao" icone={<Lock />}>
+            Só {pasta.setor}
           </Selo>
         )}
       </div>
-      <span className="text-micro text-fg-muted tabular-nums shrink-0">{rotuloDeItens(pasta.itens)}</span>
+      {/* Quantos itens, no Contador; a vazia, no selo neutro (06/12/2026, MEL-1139: eram texto solto). */}
+      {pasta.itens === 0 ? (
+        <Selo tom="neutro" className="shrink-0">
+          Vazia
+        </Selo>
+      ) : (
+        <span className="inline-flex shrink-0">
+          <span aria-hidden className="inline-flex">
+            <Contador valor={pasta.itens} teto={Number.MAX_SAFE_INTEGER} />
+          </span>
+          <span className="sr-only">{rotuloDeItens(pasta.itens)}</span>
+        </span>
+      )}
       {podeMexer && (
         <MenuDeMaisAcoes rotulo={`Ações da pasta ${pasta.nome}`}>
           {naEmpresa && (
@@ -611,14 +649,27 @@ function LinhaDoArquivo({
           <CalendarClock size={10} aria-hidden /> {vencimento === "vencido" ? `Venceu ${dataDoVencimento}` : `Vence ${dataDoVencimento}`}
         </Selo>
       )}
+      {/* Se o cliente abriu, em selo (06/12/2026, MEL-1139): âmbar quando ainda
+          não abriu, verde quando abriu, com a última vez na dica. */}
       {mostrarCliente && (
-        <span
-          className="hidden sm:inline text-micro text-fg-muted tabular-nums shrink-0"
-          title="Quantas vezes alguém do cliente abriu ou baixou pelo portal"
-        >
-          {arquivo.acessosDoCliente === 0
-            ? "Cliente não abriu"
-            : `Cliente abriu ${arquivo.acessosDoCliente}× · ${formatInstantDateTime(new Date(arquivo.ultimoAcessoDoCliente!), QUANDO)}`}
+        <span className="hidden sm:inline-flex shrink-0">
+          {arquivo.acessosDoCliente === 0 ? (
+            <Selo tom="atencao" dica="Ninguém do cliente abriu ou baixou este arquivo pelo portal ainda.">
+              Cliente não abriu
+            </Selo>
+          ) : (
+            <Selo
+              tom="sucesso"
+              className="tabular-nums"
+              dica={
+                arquivo.ultimoAcessoDoCliente
+                  ? `Última vez em ${formatInstantDateTime(new Date(arquivo.ultimoAcessoDoCliente), QUANDO)}, pelo portal.`
+                  : undefined
+              }
+            >
+              Cliente abriu {arquivo.acessosDoCliente}×
+            </Selo>
+          )}
         </span>
       )}
       <MenuDeMaisAcoes rotulo={`Ações do arquivo ${arquivo.nome}`}>

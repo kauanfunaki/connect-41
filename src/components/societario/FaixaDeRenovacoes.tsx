@@ -3,6 +3,7 @@ import { BadgeCheck, FileCheck2, KeyRound } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Selo } from "@/components/ui/Selo";
 import { situacaoDaRenovacao, type Renovacao, type TipoDaRenovacao } from "@/lib/societario/renovacoes";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const ICONE: Record<TipoDaRenovacao, React.ReactNode> = {
   licenca: <BadgeCheck size={14} aria-hidden />,
@@ -26,7 +27,7 @@ export function FaixaDeRenovacoes({ itens }: { itens: Renovacao[] }) {
         <span className="text-fs-2 text-fg-muted">o que vence primeiro, à esquerda</span>
       </div>
       {itens.length === 0 ? (
-        <p className="text-fs-2 text-fg-muted">Nenhuma licença, certidão ou certificado cadastrado para esta empresa.</p>
+        <VazioDeSecao>Nenhuma licença, certidão ou certificado cadastrado para esta empresa.</VazioDeSecao>
       ) : (
         <ul className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]">
           {itens.map((r) => {

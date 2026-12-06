@@ -8,6 +8,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { ehVolta, nomeCurtoDaEtapa, saidasDasEtapas, type Etapa } from "@/lib/fluxos/etapas";
 import { telaDoConnect } from "@/lib/fluxos/telas";
 import { SeloDoExecutor } from "./SeloDoExecutor";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Props = {
   etapa: Etapa;
@@ -98,7 +99,7 @@ export function PainelDaEtapa({ etapa, etapas, numeros, rotuloDoSetor, painelId,
           ))}
         </dl>
       ) : (
-        etapa.tipo !== "fim" && <p className="text-fs-2 text-fg-muted">Sem prazo, entrada ou saída escritos para esta etapa.</p>
+        etapa.tipo !== "fim" && <VazioDeSecao>Sem prazo, entrada ou saída escritos para esta etapa.</VazioDeSecao>
       )}
 
       {saidas.length > 0 && (

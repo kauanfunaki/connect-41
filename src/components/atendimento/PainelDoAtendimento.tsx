@@ -23,6 +23,7 @@ import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
 import { useCaixaDoAtendimento } from "./CaixaDoAtendimento";
 import { PainelDeEncaminhar, PainelDoContato, JanelaDeEncerrar, JanelaDeTransferir, JanelaDeTirar, FaixaDoPedido, FaixaDoPedidoDeAssumir } from "./AcoesDoAtendimento";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const hora = (iso: string) => formatInstantTime(new Date(iso), { hour: "2-digit", minute: "2-digit" });
 const dia = (iso: string) => formatInstantDate(new Date(iso), { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -342,7 +343,7 @@ function Mensagens({ d }: { d: DetalheDoAtendimento }) {
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto scroll-y bg-canvas/50 px-4 sm:px-5 py-4 flex flex-col gap-2.5">
-      {d.mensagens.length === 0 && <p className="text-ui text-fg-muted text-center py-8">Nenhuma mensagem ainda.</p>}
+      {d.mensagens.length === 0 && <VazioDeSecao centro>Nenhuma mensagem ainda.</VazioDeSecao>}
       {d.mensagens.map((m, i) => {
         const antes = i > 0 ? d.mensagens[i - 1]! : null;
         const diaDaMsg = dia(m.quando);
@@ -663,7 +664,7 @@ function frase(mv: DetalheDoAtendimento["caminho"][number]): string {
 
 /** O caminho da conversa, na janela aberta pelo "…" ou pelo setor ao lado do nome: do mais recente ao primeiro. */
 function CaminhoDaConversa({ d }: { d: DetalheDoAtendimento }) {
-  if (d.caminho.length === 0) return <p className="text-ui text-fg-muted">Nenhum movimento ainda.</p>;
+  if (d.caminho.length === 0) return <VazioDeSecao>Nenhum movimento ainda.</VazioDeSecao>;
   return (
     <ol className="flex flex-col">
       {d.caminho.map((mv, i) => (

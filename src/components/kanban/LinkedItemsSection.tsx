@@ -8,6 +8,7 @@ import { getRecentLinkedIds, pushRecentLinkedId } from "@/lib/kanbanRecentLinks"
 import { IconButton } from "@/components/ui/IconButton";
 import { Button } from "@/components/ui/Button";
 import { segmentoDaTarefa } from "@/lib/enderecoCurto";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // `number`: o link vai pelo endereço curto, tarefa-77 (10/11/2026).
 export type LinkedItem = { id: string; number?: number; name: string };
@@ -42,7 +43,7 @@ export function LinkedItemsSection({ canAct, basePath, links, candidates, create
   return (
     <div>
       {links.length === 0 && (
-        <p className="text-fs-2 text-fg-muted italic mb-2">Nenhuma atividade vinculada.</p>
+        <VazioDeSecao>Nenhuma atividade vinculada.</VazioDeSecao>
       )}
 
       {links.length > 0 && (

@@ -21,6 +21,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { CABECALHO, LINHA, SemLinhas, TH } from "./Tabela";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // O plano de contas da aba Configurações (01/12/2026), com o que o `PlanoContasTab` do original tem:
 // busca, filtro por tipo, marcar várias e excluir em lote (ou o plano inteiro), e as faixas de código
@@ -302,7 +303,7 @@ function FaixasPorTipo({ empresaId, faixas }: { empresaId: string; faixas: Faixa
                     </Button>
                   </div>
                   {doTipo.length === 0 ? (
-                    <p className="text-helper text-fg-muted">Nenhuma faixa.</p>
+                    <VazioDeSecao>Nenhuma faixa.</VazioDeSecao>
                   ) : (
                     doTipo.map((f) => (
                       <div key={f.chave} className="flex items-center gap-2">

@@ -13,6 +13,7 @@ import { AfastamentoRow } from "@/components/pessoas/AfastamentoRow";
 import { formatCalendarDate } from "@/lib/format";
 import { criarAfastamento, atualizarAfastamento, excluirAfastamento } from "./actions";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export default async function AfastamentosPage({
   params,
@@ -54,7 +55,7 @@ export default async function AfastamentosPage({
 
       <Card className="p-5">
         {absences.length === 0 ? (
-          <p className="text-fs-3 text-fg-muted mb-3">Nenhum afastamento registrado ainda.</p>
+          <VazioDeSecao>Nenhum afastamento registrado ainda.</VazioDeSecao>
         ) : (
           <div>
             {absences.map((a) => (

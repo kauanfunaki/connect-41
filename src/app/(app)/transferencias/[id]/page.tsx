@@ -46,6 +46,7 @@ import {
   trechosComMencao,
   ultimaDevolucao,
 } from "@/lib/handoffAtividade";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const DATA_E_HORA: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" };
 
@@ -443,7 +444,7 @@ export default async function HandoffDetailPage({
                 <TextoComLinks texto={handoff.description} />
               </p>
             ) : (
-              <p className="text-ui text-fg-muted italic">Sem descrição.</p>
+              <VazioDeSecao>Sem descrição.</VazioDeSecao>
             )}
             {/* "Informações adicionais" só nas transferências que a têm: o campo
                 saiu do formulário em 10/11/2026, e a nova não escreve nele. */}
