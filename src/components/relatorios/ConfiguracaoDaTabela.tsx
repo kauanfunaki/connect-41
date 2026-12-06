@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useOptimistic, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronUp, Columns3, Download, Plus, Rows3, Sigma, X } from "lucide-react";
+import { EtiquetaRemovivel } from "@/components/ui/EtiquetaRemovivel";
 import { useNavegarSemRecarregar } from "@/components/shared/NavegacaoSemRecarregar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -64,30 +65,15 @@ const rotuloDoTipo = (tipo: Tipo, baixas: boolean) =>
   })[tipo];
 
 /**
- * O que está filtrado fica à vista, com o "x" que tira só aquele — o desenho
- * das etiquetas do `FiltrosDaTela`. Sem `aoTirar` é o valor padrão: neutra e
- * sem o "x", que não há o que tirar.
+ * O que está filtrado fica à vista, com o "x" que tira só aquele — a peça
+ * comum das etiquetas de filtro (`EtiquetaRemovivel`, D5, 06/12/2026). Sem
+ * `aoTirar` é o valor padrão: neutra e sem o "x", que não há o que tirar.
  */
 function EtiquetaDoFiltro({ rotulo, valor, aoTirar }: { rotulo: string; valor: string; aoTirar?: () => void }) {
   return (
-    <span
-      className={`inline-flex h-7 min-w-0 items-center gap-1 rounded-full border pl-2.5 text-fs-2 text-fg ${
-        aoTirar ? "border-brand/30 bg-brand-subtle pr-1" : "border-border bg-surface-2 pr-2.5"
-      }`}
-    >
-      <span className="text-fg-muted">{rotulo}:</span>
-      <span className="max-w-[220px] truncate font-medium">{valor}</span>
-      {aoTirar && (
-        <button
-          type="button"
-          onClick={aoTirar}
-          aria-label={`Tirar o filtro de ${rotulo.toLowerCase()}`}
-          className="inline-flex h-5 w-5 items-center justify-center rounded-full text-fg-muted hover:bg-surface-hover hover:text-fg"
-        >
-          <X size={12} aria-hidden />
-        </button>
-      )}
-    </span>
+    <EtiquetaRemovivel rotulo={rotulo} titulo={valor} aoTirar={aoTirar}>
+      {valor}
+    </EtiquetaRemovivel>
   );
 }
 
