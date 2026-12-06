@@ -7,9 +7,11 @@ import { CascoDoCartao } from "@/components/chamados/CascoDoCartao";
 import { formatInstantDate, formatInstantDateTime } from "@/lib/format";
 import { tempoRelativo } from "@/lib/notificacoes/tempo";
 import { idadeDaAtividade, prazoRelativo, type Atividade } from "@/lib/chamados/atividade";
-import { ROTULOS, ROTULOS_PRIORIDADE, fechado, type Prioridade, type Status } from "@/lib/chamados/regras";
+import { ROTULOS, fechado, type Prioridade, type Status } from "@/lib/chamados/regras";
 import { enderecoDe, idCurto } from "@/lib/enderecoCurto";
-import { TOM_DA_PRIORIDADE, TOM_DA_SITUACAO } from "@/lib/chamados/tons";
+import { TOM_DA_SITUACAO } from "@/lib/chamados/tons";
+import { Prioridade as SinalDaPrioridade } from "@/components/ui/Prioridade";
+import { NIVEL_DOS_CHAMADOS } from "@/lib/prioridade";
 
 // O cartão da lista de chamados (proposta C, escolhida em 03/11/2026): à
 // esquerda, a situação e a atividade recente num painel só, na cor da
@@ -45,9 +47,6 @@ const PAINEL_DO_TOM: Record<TomDoSelo, string> = {
   sucesso: "bg-success/10 border-success/25 text-success-fg",
   neutro: "bg-surface-2 border-border text-fg-muted",
 };
-const TEXTO_DO_TOM: Record<TomDoSelo, string> = {
-  marca: "text-brand", atencao: "text-warning-fg", perigo: "text-danger", sucesso: "text-success-fg", neutro: "text-fg-secondary",
-};
 const TOM_DA_IDADE = { recente: "sucesso", normal: "neutro", parada: "atencao" } as const;
 
 type Props = {
@@ -75,7 +74,6 @@ type Props = {
 export function CartaoDoChamado(p: Props) {
   const status = p.status as Status, tom = TOM_DA_SITUACAO[status];
   const Icone = p.suaVez ? (p.teste ? FlaskConical : BellRing) : ICONE_DA_SITUACAO[status];
-  const tomDaPrioridade = TOM_DA_PRIORIDADE[p.prioridade as Prioridade];
   const tomDaAtividade = fechado(status) ? "neutro" : TOM_DA_IDADE[idadeDaAtividade(p.ultimaAtividade, p.agora)];
   const painel = p.suaVez ? PAINEL_DO_TOM.atencao : PAINEL_DO_TOM[tom];
   const nomes = p.responsaveis.map(r => r.nome).join(", ");
@@ -110,7 +108,8 @@ export function CartaoDoChamado(p: Props) {
       <dl className="mt-auto flex flex-wrap gap-x-6 gap-y-2 border-t border-border pt-2 text-helper">
         <div className="flex flex-col gap-0.5">
           <dt className="text-micro text-fg-muted">Prioridade</dt>
-          <dd className={`inline-flex items-center gap-1.5 font-semibold ${TEXTO_DO_TOM[tomDaPrioridade]}`}><span aria-hidden className="size-2 rounded-[2px] bg-current" />{ROTULOS_PRIORIDADE[p.prioridade as Prioridade]}</dd>
+          {/* A bandeira e o texto do ui/Prioridade, como no resto do app (05/12/2026, MEL-1083/MEL-1067). */}
+          <dd><SinalDaPrioridade nivel={NIVEL_DOS_CHAMADOS[p.prioridade as Prioridade] ?? null} /></dd>
         </div>
         {p.atende && <div className="flex flex-col gap-0.5">
           <dt className="text-micro text-fg-muted">Setor que atende</dt>

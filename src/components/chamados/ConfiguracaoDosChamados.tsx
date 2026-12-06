@@ -11,6 +11,8 @@ import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { SecaoDeConfiguracao } from "@/components/configuracoes/SecaoDeConfiguracao";
 import { prazos, setoresQueAdministram } from "@/app/(app)/chamados/actions";
 import { PRIORIDADES, ROTULOS_PRIORIDADE, type Prioridade } from "@/lib/chamados/regras";
+import { Prioridade as SinalDaPrioridade } from "@/components/ui/Prioridade";
+import { NIVEL_DOS_CHAMADOS } from "@/lib/prioridade";
 import { SLA_PADRAO } from "@/lib/chamados/sla";
 import { horasNoCampo, horasParaMinutos, lerHoras, MAXIMO_DE_MINUTOS } from "@/lib/chamados/configuracaoDaTela";
 
@@ -66,7 +68,7 @@ export function PrazosDosChamados({ politicas }: { politicas: Politica[] }) {
           <table className="w-full">
             <thead><tr><th className="c41-a-esquerda">Prioridade</th><th>Primeira resposta</th><th>Resolução</th></tr></thead>
             <tbody>{PRIORIDADES.map(p => <tr key={p} className="border-b border-border-soft">
-              <td className="c41-a-esquerda font-medium text-fg">{ROTULOS_PRIORIDADE[p]}</td>
+              <td className="c41-a-esquerda"><SinalDaPrioridade nivel={NIVEL_DOS_CHAMADOS[p]} /></td>
               <td><Input compact inputMode="decimal" className={campo} suffix="h" aria-label={`Primeira resposta — ${ROTULOS_PRIORIDADE[p]}, em horas úteis`} value={horas[p].resposta} onChange={e => mudar(p, "resposta", e.target.value)} /></td>
               <td><Input compact inputMode="decimal" className={campo} suffix="h" aria-label={`Resolução — ${ROTULOS_PRIORIDADE[p]}, em horas úteis`} value={horas[p].resolucao} onChange={e => mudar(p, "resolucao", e.target.value)} /></td>
             </tr>)}</tbody>
