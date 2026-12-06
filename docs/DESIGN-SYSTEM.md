@@ -51,7 +51,9 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `CabecalhoDeAcoes`), `FiltrosDaTela`,
   `FiltroDeColunas`, `Pagination`, `BulkActionBar`, `AcoesDeLinha`,
   `JanelaDeCadastro`, `ListPageSkeleton`, `Breadcrumb`, `BotaoDeExportar`,
-  `ModoApresentacao`, `Folhinha`, `PrazoDaLinha`.
+  `ModoApresentacao`, `Folhinha`, `PrazoDaLinha` e as peças de conversa
+  (`PecasDaConversa`, `AreaDaConversa`, `CompositorDaConversa`,
+  `TelaDeConversa`).
 - **`src/components/shell/`** — o casco do app (`AppShell`, `NavLink`,
   `GlobalSearch`, `NotificationBell`). Mexer aqui muda todas as telas.
 
@@ -77,6 +79,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [DESIGN-SYSTEM-PRIORIDADE.md](./DESIGN-SYSTEM-PRIORIDADE.md) | Prioridade (04/12, MEL-1067): uma escala (Baixa, Média, Alta, Urgente; "Sem prioridade"), a bandeira e o texto do `ui/Prioridade` — não o Selo —, a conversão do valor gravado de cada módulo e o `SelectDePrioridade`. |
 | [DESIGN-SYSTEM-RESPONSIVO.md](./DESIGN-SYSTEM-RESPONSIVO.md) | O casco e as peças comuns no celular e no tablet (04/12, BUG-1075): topo com a lupa à vista, ações do `PageHeader` que quebram, abas que rolam com a borda esmaecida e a ativa à vista (`FileiraDeAbas`), tabela que rola dentro do casco, vazio no cartão, faixa da empresa e etapas sem traço solto (fileira compacta no celular). |
 | [DESIGN-SYSTEM-ACESSIBILIDADE.md](./DESIGN-SYSTEM-ACESSIBILIDADE.md) | Letra vermelha sobre a tinta (`text-danger-fg`), o nome do botão contém o texto à vista (`sr-only` em vez de `aria-label` divergente), `aria-label` só em elemento com papel e `tablist` só com aba (05/12, MEL-1083, do axe das telas). |
+| [DESIGN-SYSTEM-CONVERSA.md](./DESIGN-SYSTEM-CONVERSA.md) | As conversas (06/12, MEL-1138 e MEL-1140): um desenho só para o Atendimento, o WhatsApp do Recrutamento e as Solicitações — bolha, nota interna, separador do dia e compositor em `shared/`; a conversa rola por dentro, com a altura da janela, e a coluna ao lado não estica (`items-start`), regra que vale para toda tela de duas colunas com conteúdo que cresce. |
 | [DESIGN-SYSTEM-LISTA-COM-TITULO.md](./DESIGN-SYSTEM-LISTA-COM-TITULO.md) | Lista em cartão com a linha de título (`ListaComTitulo`, 06/12, MEL-1139): a contagem no `Contador` e a ação de criar ("+ Nova pasta") com a lista, não na barra do alto; contagem e estado em `Contador`/`Selo`, não em texto solto; baixar no "⋯" para não competir com o enviar; estado trocado em outra tela é rótulo; cabeçalho do registro numa linha com a busca. |
 | [DESIGN-SYSTEM-TABELAS.md](./DESIGN-SYSTEM-TABELAS.md) | Tabelas (04/12, MEL-1067): tudo no centro, texto longo numa linha com a dica (`TextoDaCelula`), coluna de ações sem rótulo à vista (`CabecalhoDeAcoes`), largura pelo conteúdo nas colunas curtas, as exceções de planilha e a linha inteira que abre a ficha (05/12); coluna de prazo com selo só no que pede ação, `PrazoDaLinha` (06/12, D4, MEL-1083). |
 | [DESIGN-SYSTEM-RECOLHIVEL.md](./DESIGN-SYSTEM-RECOLHIVEL.md) | O fundo do `BlocoRecolhivel`: cartão na página, tom de apoio dentro de cartão; nunca sem fundo (05/12, Ajustes Connect). |

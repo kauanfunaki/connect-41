@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition, type DragEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useTransition, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ArrowRightLeft, Check, ChevronDown, ChevronUp, CircleCheck, Copy, Download, ExternalLink, Hand, Lock, Paperclip, Route, Send, Upload, UserRound, UserX, X, Zap } from "lucide-react";
+import { ArrowRight, ArrowRightLeft, Check, ChevronDown, CircleCheck, Copy, ExternalLink, Hand, Lock, Paperclip, Route, Send, Upload, UserRound, UserX, X } from "lucide-react";
 import Link from "next/link";
 import { Iniciais } from "@/components/conversas/caixa/Caixa";
 import { NavegacaoPorTeclado } from "@/components/conversas/caixa/Interativos";
 import { Button } from "@/components/ui/Button";
-import { Tabs } from "@/components/ui/Tabs";
 import { Selo } from "@/components/ui/Selo";
-import { Textarea } from "@/components/ui/Textarea";
+import { IconButton } from "@/components/ui/IconButton";
+import { AreaDaConversa } from "@/components/shared/AreaDaConversa";
+import { AnexoNaBolha, BolhaDaConversa, ConversaVazia, MarcaNaConversa, NoLugarDoCompositor, NotaInternaNaConversa, SeparadorDeDia, TextoDaBolha } from "@/components/shared/PecasDaConversa";
+import { BotaoDeMensagensPadrao, CampoDaMensagem, CompositorDaConversa, type ModoDoCompositor } from "@/components/shared/CompositorDaConversa";
+import { abreDiaNovo, diaDaConversa, horaDaConversa } from "@/lib/conversas/dias";
 import { Aviso } from "@/components/ui/Aviso";
 import { Modal } from "@/components/ui/Modal";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
@@ -32,10 +35,10 @@ const quando = (iso: string) => `${dia(iso).slice(0, 5)} ${hora(iso)}`;
 type Abertura = null | "encaminhar" | "contato" | "encerrar" | "transferir" | "tirar" | "caminho";
 
 /** As duas abas da caixa de escrever. */
-const MODOS = [
+const MODOS: ModoDoCompositor[] = [
   { chave: "cliente", rotulo: "Responder ao cliente", icone: <Send /> },
   { chave: "nota", rotulo: "Nota interna", icone: <Lock /> },
-] as const;
+];
 
 /** O arquivo vai ao cliente: precisa ter assumido, a janela de 24 h aberta e o envio de arquivo ligado. */
 const podeMandarArquivo = (d: DetalheDoAtendimento) => d.pode.responder && d.janela.ok && d.enviaArquivo && d.ciclo.situacao !== "ENCERRADO";
@@ -334,83 +337,58 @@ function DadosDoContato({ d, aoAdicionar }: { d: DetalheDoAtendimento; aoAdicion
   );
 }
 
+/**
+ * As mensagens, nas peças de conversa do Connect (06/12/2026, MEL-1140): as
+ * mesmas bolhas, nota interna e separador do dia do WhatsApp do Recrutamento
+ * e das Solicitações. Abrem no fim e acompanham mensagem nova.
+ */
 function Mensagens({ d }: { d: DetalheDoAtendimento }) {
-  const fim = useRef<HTMLDivElement>(null);
-  const total = d.mensagens.length;
-  useEffect(() => {
-    fim.current?.scrollIntoView({ block: "end" });
-  }, [total]);
-
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto scroll-y bg-canvas/50 px-4 sm:px-5 py-4 flex flex-col gap-2.5">
-      {d.mensagens.length === 0 && <VazioDeSecao centro>Nenhuma mensagem ainda.</VazioDeSecao>}
+    <AreaDaConversa fim={d.mensagens.at(-1)?.id ?? null}>
+      {d.mensagens.length === 0 && <ConversaVazia />}
       {d.mensagens.map((m, i) => {
         const antes = i > 0 ? d.mensagens[i - 1]! : null;
-        const diaDaMsg = dia(m.quando);
-        const separaDia = !antes || dia(antes.quando) !== diaDaMsg;
         const separaCiclo = !!antes && !antes.doCicloAtual && m.doCicloAtual;
         return (
-          <div key={m.id} className="flex flex-col gap-2.5">
-            {separaCiclo && <p className="self-center text-micro text-fg-muted">Este atendimento começa aqui</p>}
-            {separaDia && <span className="self-center text-micro text-fg-muted bg-surface border border-border rounded-full px-2.5 py-0.5">{diaDaMsg}</span>}
+          <Fragment key={m.id}>
+            {separaCiclo && <MarcaNaConversa>Este atendimento começa aqui</MarcaNaConversa>}
+            {abreDiaNovo(m.quando, antes?.quando) && <SeparadorDeDia>{diaDaConversa(m.quando)}</SeparadorDeDia>}
             <Balao m={m} />
-          </div>
+          </Fragment>
         );
       })}
-      <div ref={fim} />
-    </div>
+    </AreaDaConversa>
   );
 }
 
 function Balao({ m }: { m: DetalheDoAtendimento["mensagens"][number] }) {
   if (m.interna) {
     return (
-      <div className="self-stretch rounded-lg border border-dashed border-warning/60 bg-warning/10 px-3 py-2">
-        <p className="flex items-center gap-1.5 text-micro font-semibold text-warning-fg">
-          <Lock size={13} aria-hidden /> Nota interna{m.assinatura ? ` · ${m.assinatura}` : ""}
-        </p>
-        <p className="text-ui text-fg whitespace-pre-wrap break-words mt-0.5">{m.texto}</p>
-        <p className="text-micro text-fg-muted mt-0.5">{hora(m.quando)} · só a equipe vê</p>
-      </div>
+      <NotaInternaNaConversa autor={m.assinatura} hora={horaDaConversa(m.quando)}>
+        <TextoDaBolha>{m.texto}</TextoDaBolha>
+      </NotaInternaNaConversa>
     );
   }
   const saida = m.direcao === "SAIDA";
   return (
-    <div
-      className={`max-w-[78%] rounded-lg px-3 py-2 ${saida ? "self-end bg-brand-subtle rounded-br-sm" : "self-start bg-surface border border-border rounded-bl-sm"} ${m.doCicloAtual ? "" : "opacity-75"}`}
+    <BolhaDaConversa
+      lado={saida ? "saida" : "entrada"}
+      antiga={!m.doCicloAtual}
+      autor={saida && m.assinatura ? `${m.assinatura}${m.automatica ? " · automática" : ""}` : null}
+      hora={horaDaConversa(m.quando)}
+      situacao={
+        saida && m.status === "FALHOU" ? (
+          <span className="text-danger"> · não saiu{m.erro ? `: ${m.erro}` : ""}</span>
+        ) : saida && m.status === "PENDENTE" ? (
+          " · enviando"
+        ) : null
+      }
     >
-      {saida && m.assinatura && (
-        <p className="text-micro font-semibold text-fg-secondary">
-          {m.assinatura}
-          {m.automatica ? " · automática" : ""}
-        </p>
+      {m.arquivo && (
+        <AnexoNaBolha href={`/api/atendimento/anexos/${m.id}`} nome={m.arquivo.nome} imagem={m.arquivo.imagem ? `/api/atendimento/anexos/${m.id}?ver=1` : null} />
       )}
-      {m.arquivo &&
-        (m.arquivo.imagem ? (
-          <a href={`/api/atendimento/anexos/${m.id}`} className="block my-1" title={`Baixar ${m.arquivo.nome}`}>
-            {/* Imagem guardada pelo Connect, servida pela rota autenticada: sem otimização do Next. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/api/atendimento/anexos/${m.id}?ver=1`} alt={m.arquivo.nome} className="max-h-60 max-w-full rounded-md border border-border object-contain bg-surface" />
-          </a>
-        ) : (
-          <a
-            href={`/api/atendimento/anexos/${m.id}`}
-            className="my-1 flex items-center gap-2.5 rounded-md border border-border bg-surface px-2.5 py-2 text-ui text-fg hover:border-brand/40"
-          >
-            <Paperclip size={16} className="text-fg-muted shrink-0" aria-hidden />
-            <span className="min-w-0 truncate font-medium">{m.arquivo.nome}</span>
-            <Download size={14} className="ml-auto text-fg-muted shrink-0" aria-hidden />
-          </a>
-        ))}
-      {m.texto && (m.arquivo ? m.texto !== m.arquivo.nome : true) && (
-        <p className={`text-ui text-fg whitespace-pre-wrap break-words ${m.midia && !m.arquivo ? "italic text-fg-secondary" : ""}`}>{m.texto}</p>
-      )}
-      <p className="text-micro text-fg-muted text-right mt-0.5">
-        {hora(m.quando)}
-        {saida && m.status === "FALHOU" && <span className="text-danger"> · não saiu{m.erro ? `: ${m.erro}` : ""}</span>}
-        {saida && m.status === "PENDENTE" && " · enviando"}
-      </p>
-    </div>
+      {m.texto && (m.arquivo ? m.texto !== m.arquivo.nome : true) && <TextoDaBolha discreto={!!m.midia && !m.arquivo}>{m.texto}</TextoDaBolha>}
+    </BolhaDaConversa>
   );
 }
 
@@ -435,15 +413,14 @@ function Escrever({ d, arquivo, aoMudarArquivo: setArquivo, aoAssumir, ocupado }
     [previa]
   );
   const [enviando, iniciar] = useTransition();
-  const [padroesAbertos, setPadroesAbertos] = useState(false);
   const router = useRouter();
   const toast = useToast();
 
   if (d.ciclo.situacao === "ENCERRADO") {
-    return <p className="shrink-0 border-t border-border px-4 py-3 text-ui text-fg-muted">Atendimento encerrado. Se o cliente escrever de novo, a conversa volta.</p>;
+    return <NoLugarDoCompositor>Atendimento encerrado. Se o cliente escrever de novo, a conversa volta.</NoLugarDoCompositor>;
   }
   if (!podeNota) {
-    return <p className="shrink-0 border-t border-border px-4 py-3 text-ui text-fg-muted">Você só acompanha esta conversa.</p>;
+    return <NoLugarDoCompositor>Você só acompanha esta conversa.</NoLugarDoCompositor>;
   }
 
   const assinatura = `${d.ciclo.responsavel?.id === d.eu.id ? d.ciclo.responsavel.nome : "Você"} · ${d.ciclo.setor?.label ?? d.setorDaTriagem.label}`;
@@ -493,84 +470,70 @@ function Escrever({ d, arquivo, aoMudarArquivo: setArquivo, aoAssumir, ocupado }
     });
   }
 
-  return (
-    <div className="shrink-0 border-t border-border bg-surface">
-      {/* As abas no desenho do app (02/12/2026, MEL-976): eram texto com
-          sublinhado, outro desenho. Desde o melhoria-994 na `Tabs`, que tem a
-          aba desabilitada: "Responder ao cliente" fica apagada enquanto a
-          pessoa não assume, com o motivo na dica. O nome da fileira para o
-          leitor de tela voltou com o aria-label da Tabs (03/12/2026, melhoria-995). */}
-      <Tabs
-        aria-label="Tipo de mensagem"
-        className="px-3"
-        active={modo}
-        onChange={(k) => setModo(k as "cliente" | "nota")}
-        tabs={MODOS.map((m) => ({
-          key: m.chave,
-          label: m.rotulo,
-          icon: m.icone,
-          disabled: m.chave === "cliente" && !podeCliente,
-          dica: m.chave === "cliente" && !podeCliente ? porQueSemCliente : undefined,
-        }))}
-      />
-      <div className="px-4 pb-3 pt-2 flex flex-col gap-2">
-        {modo === "cliente" ? (
-          <p className="text-micro text-fg-muted">
-            Sai assinada como <b className="text-fg">{assinatura}</b>
-          </p>
-        ) : (
-          <p className="text-micro text-fg-muted">Só a equipe vê. Não vai para o cliente.</p>
-        )}
-        {!d.pode.responder && (
-          <div className="flex flex-wrap items-center gap-2 text-ui text-fg-secondary">
-            {/* Só o que a dica da aba apagada não diz (03/12/2026, MEL-979): o
-                "assuma para responder" já está nela. */}
-            Quem assume vira o responsável e assina as mensagens.
-            {d.pode.assumir && (
-              <Button size="xs" onClick={aoAssumir} loading={ocupado} loadingLabel="Assumindo…">
-                Assumir e responder
-              </Button>
-            )}
-          </div>
-        )}
-        {d.pode.responder && !d.janela.ok && d.janela.motivo && <Aviso>{d.janela.motivo}</Aviso>}
-        {d.pode.responder && !d.janela.ok && <RetomarConversa d={d} />}
-        {arquivo && modo === "cliente" && (
-          <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-2 p-2 text-ui">
-            {previa ? (
-              // Prévia local do arquivo escolhido (blob:), sem passar pelo otimizador do Next.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={previa} alt={arquivo.name} className="w-14 h-14 shrink-0 rounded-md object-cover border border-border" />
-            ) : (
-              <span className="w-14 h-14 shrink-0 grid place-items-center rounded-md bg-surface border border-border text-micro font-bold text-fg-secondary uppercase" aria-hidden>
-                {arquivo.name.includes(".") ? arquivo.name.split(".").pop()!.slice(0, 4) : <Paperclip size={16} />}
-              </span>
-            )}
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium text-fg">{arquivo.name}</span>
-              <span className="block text-micro text-fg-muted">{tamanho(arquivo.size)} · o texto abaixo vai como legenda</span>
+  const comArquivo = !!arquivo && modo === "cliente";
+  const temAviso = !d.pode.responder || !d.janela.ok || comArquivo;
+  const avisos = temAviso ? (
+    <>
+      {!d.pode.responder && (
+        <div className="flex flex-wrap items-center gap-2 text-ui text-fg-secondary">
+          {/* Só o que a dica da aba apagada não diz (03/12/2026, MEL-979): o
+              "assuma para responder" já está nela. */}
+          Quem assume vira o responsável e assina as mensagens.
+          {d.pode.assumir && (
+            <Button size="xs" onClick={aoAssumir} loading={ocupado} loadingLabel="Assumindo…">
+              Assumir e responder
+            </Button>
+          )}
+        </div>
+      )}
+      {d.pode.responder && !d.janela.ok && d.janela.motivo && <Aviso>{d.janela.motivo}</Aviso>}
+      {d.pode.responder && !d.janela.ok && <RetomarConversa d={d} />}
+      {arquivo && comArquivo && (
+        <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-2 p-2 text-ui">
+          {previa ? (
+            // Prévia local do arquivo escolhido (blob:), sem passar pelo otimizador do Next.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={previa} alt={arquivo.name} className="w-14 h-14 shrink-0 rounded-md object-cover border border-border" />
+          ) : (
+            <span className="w-14 h-14 shrink-0 grid place-items-center rounded-md bg-surface border border-border text-micro font-bold text-fg-secondary uppercase" aria-hidden>
+              {arquivo.name.includes(".") ? arquivo.name.split(".").pop()!.slice(0, 4) : <Paperclip size={16} />}
             </span>
-            <button type="button" onClick={() => setArquivo(null)} className="inline-flex w-8 h-8 shrink-0 items-center justify-center rounded-md hover:bg-surface-hover" aria-label="Tirar o arquivo">
-              <X size={14} />
-            </button>
-          </div>
-        )}
-        <Textarea
-          id={`resposta-${d.ciclo.id}`}
-          aria-label={modo === "cliente" ? "Resposta ao cliente" : "Nota interna"}
-          rows={2}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              enviar();
-            }
-          }}
-          placeholder={modo === "cliente" ? "Escreva para o cliente" : "Escreva para a equipe"}
-          disabled={enviando || (modo === "cliente" && !podeCliente)}
-        />
-        <div className="flex flex-wrap items-center gap-2">
+          )}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium text-fg">{arquivo.name}</span>
+            <span className="block text-micro text-fg-muted">{tamanho(arquivo.size)} · o texto abaixo vai como legenda</span>
+          </span>
+          <IconButton title="Tirar o arquivo" onClick={() => setArquivo(null)}>
+            <X size={14} />
+          </IconButton>
+        </div>
+      )}
+    </>
+  ) : null;
+
+  // As abas no desenho do app (02/12/2026, MEL-976), com a aba desabilitada da
+  // `Tabs` (melhoria-994): "Responder ao cliente" fica apagada enquanto a
+  // pessoa não assume, com o motivo na dica. Desde 06/12/2026 (MEL-1140), na
+  // moldura comum das conversas (`CompositorDaConversa`), a mesma do WhatsApp
+  // do Recrutamento e das Solicitações.
+  return (
+    <CompositorDaConversa
+      modos={MODOS.map((m) => (m.chave === "cliente" && !podeCliente ? { ...m, desabilitado: true, dica: porQueSemCliente } : m))}
+      modo={modo}
+      aoMudarModo={(k) => setModo(k as "cliente" | "nota")}
+      linha={
+        modo === "cliente" ? (
+          <>
+            Sai assinada como <b className="text-fg">{assinatura}</b>
+          </>
+        ) : (
+          "Só a equipe vê. Não vai para o cliente."
+        )
+      }
+      avisos={avisos}
+      folgaDaCeci
+      ferramentas={
+        <>
           {modo === "cliente" && podeCliente && d.enviaArquivo && (
             <>
               <input
@@ -588,41 +551,33 @@ function Escrever({ d, arquivo, aoMudarArquivo: setArquivo, aoAssumir, ocupado }
               </Button>
             </>
           )}
-          {d.mensagensPadrao.length > 0 && (
-            <div className="relative">
-              <Button size="sm" variant="ghost" onClick={() => setPadroesAbertos((x) => !x)} aria-expanded={padroesAbertos}>
-                <Zap size={14} /> Mensagens padrão {padroesAbertos ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-              </Button>
-              {padroesAbertos && (
-                <div className="absolute bottom-full mb-1 left-0 z-20 w-80 max-h-72 overflow-y-auto rounded-lg border border-border bg-surface shadow-[var(--c41-shadow-lg)] p-1">
-                  {d.mensagensPadrao.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => {
-                        setTexto((t) => (t.trim() ? `${t.trim()}\n${preencherCampos(m.texto, campos)}` : preencherCampos(m.texto, campos)));
-                        setPadroesAbertos(false);
-                      }}
-                      className="w-full text-left rounded-md px-3 py-2 hover:bg-surface-hover"
-                    >
-                      <span className="block text-ui font-medium text-fg">
-                        {m.titulo}
-                        {m.setor ? <span className="text-fg-muted font-normal"> · {m.setor}</span> : null}
-                      </span>
-                      <span className="block text-micro text-fg-muted truncate">{m.texto}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-          <span className="flex-1" />
-          <Button size="sm" onClick={enviar} loading={enviando} loadingLabel="Enviando…" disabled={(!texto.trim() && !(arquivo && modo === "cliente")) || (modo === "cliente" && !podeCliente)}>
-            <Send size={14} /> {modo === "cliente" ? "Enviar" : "Anotar"}
-          </Button>
-        </div>
-      </div>
-    </div>
+          <BotaoDeMensagensPadrao
+            itens={d.mensagensPadrao.map((m) => ({ id: m.id, titulo: m.titulo, detalhe: m.setor, texto: m.texto }))}
+            aoEscolher={(m) => setTexto((t) => (t.trim() ? `${t.trim()}\n${preencherCampos(m.texto, campos)}` : preencherCampos(m.texto, campos)))}
+          />
+        </>
+      }
+      acoes={
+        <Button size="sm" onClick={enviar} loading={enviando} loadingLabel="Enviando…" disabled={(!texto.trim() && !comArquivo) || (modo === "cliente" && !podeCliente)}>
+          <Send size={14} /> {modo === "cliente" ? "Enviar" : "Anotar"}
+        </Button>
+      }
+    >
+      <CampoDaMensagem
+        id={`resposta-${d.ciclo.id}`}
+        aria-label={modo === "cliente" ? "Resposta ao cliente" : "Nota interna"}
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            enviar();
+          }
+        }}
+        placeholder={modo === "cliente" ? "Escreva para o cliente" : "Escreva para a equipe"}
+        disabled={enviando || (modo === "cliente" && !podeCliente)}
+      />
+    </CompositorDaConversa>
   );
 }
 

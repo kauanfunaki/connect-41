@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, UploadCloud } from "lucide-react";
+import { AlertCircle, Paperclip, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { extensaoDe, formatarBytes, formatosDoAccept } from "@/lib/fileSize";
 import { ACCEPT_DOS_ANEXOS, MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO_DO_ANEXO } from "@/lib/financeiro/pendencias/anexo";
 import { juntarAnexos } from "@/lib/financeiro/pendencias/juntarAnexos";
@@ -36,7 +37,7 @@ function montaLista(): boolean {
  * usa já apontam. A conferência de verdade (assinatura, tamanho) é no
  * servidor; o `accept` aqui só poupa a viagem.
  */
-export function CampoDeAnexos({ idBase }: { idBase: string }) {
+export function CampoDeAnexos({ idBase, variante = "faixa" }: { idBase: string; variante?: "faixa" | "botao" }) {
   const campo = useRef<HTMLInputElement>(null);
   const [arquivos, setArquivos] = useState<File[]>([]);
   const [recusados, setRecusados] = useState<string[]>([]);
@@ -93,6 +94,76 @@ export function CampoDeAnexos({ idBase }: { idBase: string }) {
   }
 
   const formatos = formatosDoAccept(ACCEPT_DOS_ANEXOS);
+
+  // A variante da caixa de escrever das conversas (06/12/2026, MEL-1138): o
+  // "Anexar" na linha das ferramentas, com os arquivos escolhidos em etiquetas
+  // ao lado, no lugar da faixa tracejada. O campo, a soma das escolhas e o
+  // "Tirar" são os mesmos; o arrastar vale em cima do botão. No limite o campo
+  // só sai do Tab: desabilitado, ele não iria no formulário.
+  if (variante === "botao") {
+    return (
+      <div className="relative flex min-w-0 flex-wrap items-center gap-1.5">
+        <input
+          ref={campo}
+          id={inputId}
+          name="anexos"
+          type="file"
+          multiple
+          accept={ACCEPT_DOS_ANEXOS}
+          aria-describedby={ajudaId}
+          tabIndex={cheio ? -1 : undefined}
+          className="peer sr-only"
+          onChange={(e) => receber(e.target.files)}
+        />
+        <label
+          htmlFor={inputId}
+          data-dica={cheio ? `Limite de ${MAXIMO_DE_ANEXOS} arquivos por envio` : `${formatos} · até ${LIMITE_EM_MB} MB cada · até ${MAXIMO_DE_ANEXOS} arquivos`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setSobre(true);
+          }}
+          onDragLeave={() => setSobre(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setSobre(false);
+            receber(e.dataTransfer.files);
+          }}
+          className={`inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-button-sm font-medium transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-brand/40 ${
+            cheio
+              ? "pointer-events-none text-fg-muted opacity-[var(--c41-disabled-op)]"
+              : sobre
+                ? "bg-brand/10 text-brand"
+                : "cursor-pointer text-fg-secondary hover:bg-surface-hover hover:text-fg"
+          }`}
+        >
+          <Paperclip size={14} aria-hidden /> Anexar
+        </label>
+        <span id={ajudaId} className="sr-only">
+          {formatos} · até {LIMITE_EM_MB} MB cada · até {MAXIMO_DE_ANEXOS} arquivos
+        </span>
+        {arquivos.length > 0 && (
+          <ul aria-label="Arquivos escolhidos" className="flex min-w-0 flex-wrap items-center gap-1.5">
+            {arquivos.map((f, i) => (
+              <li key={`${f.name}-${f.size}-${f.lastModified}`} className="flex h-7 min-w-0 max-w-60 items-center gap-1.5 rounded-md border border-border bg-surface-2 pl-2 pr-0.5 text-micro text-fg">
+                <span className="min-w-0 truncate" data-dica={`${f.name} · ${formatarBytes(f.size)}`}>
+                  {f.name}
+                </span>
+                <IconButton title={`Tirar ${f.name}`} size="sm" onClick={() => tirar(i)}>
+                  <X size={12} />
+                </IconButton>
+              </li>
+            ))}
+          </ul>
+        )}
+        {recusados.length > 0 && (
+          <p role="alert" className="flex basis-full items-start gap-1.5 text-helper text-danger">
+            <AlertCircle size={13} className="mt-0.5 shrink-0" aria-hidden />
+            {recusados.join(" ")}
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
     // `relative`: o <input> escondido (`sr-only`, absoluto) fica preso aqui.

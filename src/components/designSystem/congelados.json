@@ -175,7 +175,6 @@
     "components/arquivos/BuscaEmTodasAsEmpresas.tsx": 6,
     "components/atendimento/CaixaDoAtendimento.tsx": 4,
     "components/atendimento/ConfiguracoesDoAtendimento.tsx": 3,
-    "components/atendimento/PainelDoAtendimento.tsx": 1,
     "components/auditoria/BarraDaAuditoria.tsx": 1,
     "components/autorizacoes/BotoesDaReceita.tsx": 1,
     "components/autorizacoes/ReceitaFederalNaFicha.tsx": 1,
@@ -493,7 +492,7 @@
     "components/vagas/VagaForm.tsx": 2,
     "components/valora/FormParametros.tsx": 1,
     "components/valora/Simulador.tsx": 2,
-    "components/whatsapp/Conversa.tsx": 5,
+    "components/whatsapp/Conversa.tsx": 3,
     "lib/menuLateral.ts": 1
   },
   "cor-fixa": {
@@ -597,7 +596,7 @@
     "components/apoio/SeletorDoSetorDoApoio.tsx": 1,
     "components/atendimento/CaixaDoAtendimento.tsx": 1,
     "components/atendimento/ConfiguracoesDoAtendimento.tsx": 6,
-    "components/atendimento/PainelDoAtendimento.tsx": 5,
+    "components/atendimento/PainelDoAtendimento.tsx": 3,
     "components/auditoria/BarraDaAuditoria.tsx": 1,
     "components/autorizacoes/DctfwebDoMes.tsx": 1,
     "components/avaliacaoAtendimentos/AgentCard.tsx": 2,
