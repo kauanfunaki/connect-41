@@ -179,7 +179,7 @@ export default async function DocumentoFiscalPage({ params }: { params: Promise<
           de Documentos fiscais, aberta na empresa do documento. */}
       <Breadcrumb
         items={[
-          { label: "Documentos fiscais", href: `/documentos-fiscais?empresa=${doc.companyId}` },
+          { label: "Documentos", href: `/documentos-fiscais?empresa=${doc.companyId}` },
           { label: titulo, truncate: true },
         ]}
       />

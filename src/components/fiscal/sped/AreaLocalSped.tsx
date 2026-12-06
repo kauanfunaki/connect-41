@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -19,7 +20,12 @@ import { abasVisiveisDeContribuicoes } from "@/lib/fiscal/sped/contribuicoesServ
 import { geracoesDoAno } from "@/lib/fiscal/sped/local/geracoesDoAno";
 import type { MesDoAno } from "@/lib/fiscal/sped/contribuicoes";
 
-export async function AreaLocalSped({ aba, params }: { aba: EtapaDoSped; params: Record<string, string | string[] | undefined> }) {
+/**
+ * `cabecalho` e `vistaFixa` (06/12/2026, MEL-1132): os Contratos e recibos são
+ * uma aba de Documentos, que põe o título e as abas dela no lugar do
+ * `PageHeader`, e a estação abre só nessa visão, sem a fileira das visões.
+ */
+export async function AreaLocalSped({ aba, params, cabecalho, vistaFixa = false }: { aba: EtapaDoSped; params: Record<string, string | string[] | undefined>; cabecalho?: ReactNode; vistaFixa?: boolean }) {
   let tela;
   try { tela = await prepararTelaLocal(params, aba); } catch (e) { if (e instanceof ErroFiscal && e.status === 404) notFound(); throw e; }
   const base = tela.contexto ? await carregarBase(tela) : null;
@@ -44,13 +50,13 @@ export async function AreaLocalSped({ aba, params }: { aba: EtapaDoSped; params:
   }
   const direitos = { importar: await podeNoModulo(tela.ctx, "fiscal_acervo", "agir"), configurar: await podeNoModulo(tela.ctx, "fiscal_configuracoes", "gerir"), entregas: await podeNoModulo(tela.ctx, "fiscal_entregas", "agir"), icms: await podeNoModulo(tela.ctx, "fiscal_icms_ipi", "ver"), contribuicoes: await podeNoModulo(tela.ctx, "fiscal_contribuicoes", "ver") };
   const conteudo = <PageContainer>
-    <PageHeader title={contribuicoes ? "Contribuições" : "SPED"} />
+    {cabecalho ?? <PageHeader title={contribuicoes ? "Contribuições" : "SPED"} />}
     <FiltroDaEmpresa foco={tela.foco}>
       <PeriodoLocalSped competencia={tela.competencia} mensal={aba === "gerar"} />
       {tela.empresa && tela.comAbrangencia && <AbrangenciaLocalSped raiz={tela.empresa.cnpj.slice(0, 8)} consolidado={Boolean(tela.contexto?.consolidado)} />}
     </FiltroDaEmpresa>
     {contribuicoes && <AbasDeContribuicoes ativa={aba === "gerar" ? "sped" : "fechamento"} recorte={{ empresa: tela.empresa?.id, raiz: tela.empresa?.cnpj.slice(0, 8), competencia: tela.competencia }} visiveis={await abasVisiveisDeContribuicoes(tela.ctx)} />}
-    {!tela.empresa || !base || !tela.contexto ? <EscolhaAEmpresa escolha={tela.escolha} /> : <EstacaoSped key={`${tela.empresa.id}:${tela.competencia}:${aba}:${tela.contexto.consolidado}:${base.revisao}`} aba={aba} empresa={{ id: tela.empresa.id, nome: tela.empresa.nome, cnpj: tela.empresa.cnpj }} contexto={{ ...tela.contexto, revisao: base.revisao }} base={base} pode={tela.pode} direitos={direitos} grupo={tela.grupo.map(e => ({ id: e.id, nome: e.nome, cnpj: e.cnpj }))} vistaInicial={typeof params.vista === "string" ? params.vista : undefined} geracao={geracao} contribuicoes={contribuicoes} doAno={doAno} />}
+    {!tela.empresa || !base || !tela.contexto ? <EscolhaAEmpresa escolha={tela.escolha} /> : <EstacaoSped key={`${tela.empresa.id}:${tela.competencia}:${aba}:${tela.contexto.consolidado}:${base.revisao}`} aba={aba} empresa={{ id: tela.empresa.id, nome: tela.empresa.nome, cnpj: tela.empresa.cnpj }} contexto={{ ...tela.contexto, revisao: base.revisao }} base={base} pode={tela.pode} direitos={direitos} grupo={tela.grupo.map(e => ({ id: e.id, nome: e.nome, cnpj: e.cnpj }))} vistaInicial={typeof params.vista === "string" ? params.vista : undefined} vistaFixa={vistaFixa} geracao={geracao} contribuicoes={contribuicoes} doAno={doAno} />}
   </PageContainer>;
   return tela.empresa ? <EmpresaDaTela empresa={{ nome: tela.empresa.nome, cnpj: tela.empresa.cnpj }}>{conteudo}</EmpresaDaTela> : conteudo;
 }
