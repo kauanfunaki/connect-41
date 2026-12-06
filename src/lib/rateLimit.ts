@@ -26,6 +26,8 @@ export type RateLimitResult = {
   allowed: boolean;
   remaining: number;
   retryAfterMs: number;
+  /** As tentativas na janela, contando esta (05/12/2026): a primeira recusa é `max + 1`. */
+  tentativas: number;
 };
 
 /**
@@ -52,6 +54,7 @@ export function hit(key: string, max = 5, windowMs = 15 * 60_000): RateLimitResu
     allowed,
     remaining: Math.max(0, max - arr.length),
     retryAfterMs: allowed ? 0 : windowMs - (now - oldest),
+    tentativas: arr.length,
   };
 }
 

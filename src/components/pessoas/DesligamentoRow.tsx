@@ -78,7 +78,7 @@ export function DesligamentoRow({ desligamento, conferenciaHref, updateAction, r
           <>
             <span className="text-fs-2 text-fg-muted tnum">{desligamento.conferencia.progressoPct}% tratado</span>
             {desligamento.conferencia.divergentes > 0 && (
-              <SeloDoDP cor="bg-danger/10 text-danger border-danger/25">{desligamento.conferencia.divergentes} divergência(s)</SeloDoDP>
+              <SeloDoDP cor="bg-danger/10 text-danger-fg border-danger/25">{desligamento.conferencia.divergentes} divergência(s)</SeloDoDP>
             )}
             {desligamento.conferencia.pendentes > 0 && (
               <SeloDoDP cor="bg-surface-2 text-fg-muted border-border">{desligamento.conferencia.pendentes} pendente(s)</SeloDoDP>

@@ -162,9 +162,9 @@ export const COR_DO_PARTICIPANTE: Record<TrainingParticipantStatus, string> = {
   CONVOCADO: "bg-brand/10 text-brand border-brand/25",
   REALIZADO: "bg-success/10 text-success-fg border-success/25",
   AUSENTE: "bg-warning/10 text-warning-fg border-warning/25",
-  REPROVADO: "bg-danger/10 text-danger border-danger/25",
+  REPROVADO: "bg-danger/10 text-danger-fg border-danger/25",
   CONCLUIDO: "bg-success/10 text-success-fg border-success/25",
-  VENCIDO: "bg-danger/10 text-danger border-danger/25",
+  VENCIDO: "bg-danger/10 text-danger-fg border-danger/25",
 };
 
 /**

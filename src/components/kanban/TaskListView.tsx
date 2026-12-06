@@ -171,7 +171,6 @@ function AssigneeAvatar({ a, itemId, canAct, priorityAction }: { a: AssigneeRow;
         // A dica diz o que o clique faz: sem ela, ninguém sabia que o avatar
         // abre a prioridade do responsável (Ajustes de 27/10/2026).
         data-dica={`${a.name} · ${rotuloDoResponsavel(a.priority)}${canAct ? " · clique para mudar" : ""}`}
-        aria-label={`${a.name} · ${rotuloDoResponsavel(a.priority)}`}
         aria-haspopup={canAct ? "menu" : undefined}
         aria-expanded={canAct ? open : undefined}
         onClick={(e) => {
@@ -189,12 +188,18 @@ function AssigneeAvatar({ a, itemId, canAct, priorityAction }: { a: AssigneeRow;
             : "cursor-default"
         }`}
       >
+        {/* O nome vai em texto para o leitor de tela, e a foto ou as iniciais
+            ficam fora dele (05/12/2026, MEL-1083): com o aria-label, o nome
+            não continha as iniciais escritas (axe, label-content-name-mismatch). */}
+        <span className="sr-only">{`${a.name} · ${rotuloDoResponsavel(a.priority)}`}</span>
         {/* A foto, quando há (04/12/2026, BUG-1047). */}
-        {a.photoUrl ? (
-          <AvatarImage src={a.photoUrl} name={a.name} size={20} bordered={false} fontSize={10} />
-        ) : (
-          a.name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase()
-        )}
+        <span aria-hidden="true" className="contents">
+          {a.photoUrl ? (
+            <AvatarImage src={a.photoUrl} name={a.name} size={20} bordered={false} fontSize={10} />
+          ) : (
+            a.name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase()
+          )}
+        </span>
       </button>
       {nivel && (
         <span aria-hidden className="pointer-events-none absolute -top-1.5 -right-1 z-10 inline-flex rounded-full bg-surface p-px">

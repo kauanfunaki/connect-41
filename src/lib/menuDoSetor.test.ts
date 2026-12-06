@@ -22,13 +22,13 @@ const desenho = (blocos: BlocoDoMenu[]) =>
 
 describe("montarMenuDoSetor", () => {
   // O pedido do Kauan de 09/11/2026, na ordem dele.
-  it("Societário: Operação e Regularização como grupos; Exigências e prazos, Relatórios e Hub de robôs avulsas", () => {
+  it("Societário: Operação e Regularização como grupos; Exigências e prazos, Relatórios e Tarefas automáticas avulsas", () => {
     const esperado = [
       "Operação: Processos, Painel, Órgãos",
       "Regularização: Licenças, Certidões",
       "Exigências e prazos",
       "Relatórios",
-      "Hub de robôs",
+      "Tarefas automáticas",
     ];
     const menu = montarMenuDoSetor(doSetor("societario"), undefined, "societario");
     expect(desenho(menu)).toEqual(esperado);
@@ -82,7 +82,7 @@ describe("a ordem escolhida", () => {
     const menu = montarMenuDoSetor(soc, { grupos: ["Regularização", "Automação"], telas: ["societario_certidoes", "societario_orgaos"] }, "societario");
     expect(desenho(menu)).toEqual([
       "Regularização: Certidões, Licenças",
-      "Hub de robôs",
+      "Tarefas automáticas",
       "Operação: Órgãos, Processos, Painel",
       "Exigências e prazos",
       "Relatórios",

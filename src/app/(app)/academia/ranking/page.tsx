@@ -1,5 +1,6 @@
 import { Award, Download, Gift, Trophy } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
@@ -8,7 +9,6 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { CabecalhoDaAcademia } from "@/components/academia/CabecalhoDaAcademia";
 import { ColunaDoEu } from "@/components/academia/ColunaDoEu";
-import { FiltrosDoRanking } from "@/components/academia/FiltrosDoRanking";
 import { PodioDoRanking } from "@/components/academia/PodioDoRanking";
 import { PreferenciaDoRanking } from "@/components/academia/PreferenciaDoRanking";
 import { TabelaDoRanking } from "@/components/academia/TabelaDoRanking";
@@ -22,7 +22,7 @@ import { evolucaoParaTela, parabensDeQuemOlha, placarParaTela } from "@/lib/acad
 import { CATEGORIA_DA_EVOLUCAO } from "@/lib/academia/hall";
 import type { RecorteDaColuna } from "@/lib/academia/colocacao";
 import {
-  RANKING_DA_MEDIA, ROTULO_CURTO_DO_TESTE, ROTULO_DA_MEDIA, ROTULO_DO_NIVEL, ROTULO_DO_TESTE, TESTES, ehMes, ehNivel, ehTeste, mesDoInstante,
+  NIVEIS, RANKING_DA_MEDIA, ROTULO_CURTO_DO_TESTE, ROTULO_DA_MEDIA, ROTULO_DO_NIVEL, ROTULO_DO_TESTE, TESTES, ehMes, ehNivel, ehTeste, mesDoInstante,
   mesFechado, mesPorExtensoLongo, mesesParaEscolher,
 } from "@/lib/academia/regras";
 import { formatarPrecisao, mediaEmTexto, numeroEmTexto, resultadoEmTexto, temCertificado } from "@/lib/academia/ranking";
@@ -41,6 +41,11 @@ import { getSectorMaps } from "@/lib/sectors";
  * coluna da esquerda é só de quem olha (posição, quanto falta para o de cima,
  * a colocação em cada teste e a evolução em 30 dias); à direita, o pódio em
  * três cartões e a tabela a partir do 4º, sem a coluna Nível.
+ *
+ * Os filtros recolhidos (05/12/2026, MEL-1123, pedido do Kauan): Teste, Mês,
+ * Nível e Setor voltam para o painel do botão Filtros (`FiltrosDaTela`), com o
+ * teste e o mês sempre à vista nas etiquetas. A faixa de 04/12 (MEL-1073)
+ * ocupava uma linha inteira acima do ranking.
  */
 type Visao = "mes" | "evolucao" | "setores";
 const VISOES: { key: Visao; label: string }[] = [
@@ -227,42 +232,52 @@ export default async function RankingDaAcademiaPage({
     media: busca(RANKING_DA_MEDIA, "mes"),
   } as Record<RecorteDaColuna, string>;
 
+  // Nível e Setor só valem no ranking do mês de um teste: na Média geral, na
+  // Evolução e no Por setor o recorte é o ranking geral, e eles saem do painel.
+  const soMes = media || visao !== "mes";
+  const camposDoRanking: CampoDeFiltro[] = [
+    {
+      chave: "teste",
+      rotulo: "Teste",
+      padrao: "digitacao",
+      sempreVisivel: true,
+      opcoes: [...TESTES.map((t) => ({ value: t as string, label: ROTULO_CURTO_DO_TESTE[t] })), { value: RANKING_DA_MEDIA, label: "Média geral" }],
+    },
+    {
+      chave: "mes",
+      rotulo: "Mês",
+      padrao: atual,
+      sempreVisivel: true,
+      opcoes: meses.map((m) => ({ value: m, label: mesPorExtensoLongo(m).replace(/^./, (l) => l.toUpperCase()) })),
+    },
+    ...(soMes
+      ? []
+      : [
+          { chave: "nivel", rotulo: "Nível", vazioLabel: "Todos os níveis", opcoes: NIVEIS.map((n) => ({ value: n as string, label: ROTULO_DO_NIVEL[n] })) },
+          { chave: "setor", rotulo: "Setor", vazioLabel: "Todos os setores", opcoes: setores },
+        ]),
+  ];
+
   return (
     <PageContainer>
       <CabecalhoDaAcademia ativa="ranking" podeAdministrar={podeAdministrar} />
 
-      {/* O recorte à vista (04/12/2026, Ajustes Gerais 2, ponto 15, alternativa A,
-          MEL-1073): em cima, o que ver e "Aparecer no ranking"; embaixo, a
-          faixa com o Teste, o Mês, o Nível e o Setor, cada um com o título
-          centralizado. Antes mês, nível e setor moravam no painel do Filtros. */}
-      <div className="mb-4 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {!media ? (
+      {/* Uma linha (05/12/2026, MEL-1123): o que ver, o botão Filtros com as
+          etiquetas do recorte (o teste e o mês sempre à vista) e "Aparecer no
+          ranking". Os filtros começam recolhidos no painel do Filtros. */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+          {!media && (
             <SegmentedControl
               label="O que ver"
               active={visao}
               tocavel
               items={VISOES.map((v) => ({ key: v.key, label: v.label, href: busca(teste, v.key) }))}
             />
-          ) : (
-            <span />
           )}
-          <PreferenciaDoRanking aparece={!foraDoRanking} />
+          <FiltrosDaTela campos={camposDoRanking} />
         </div>
-        <FiltrosDoRanking
-          teste={media ? RANKING_DA_MEDIA : teste}
-          testes={[
-            ...TESTES.map((t) => ({ key: t as string, label: ROTULO_CURTO_DO_TESTE[t], href: busca(t) })),
-            { key: RANKING_DA_MEDIA, label: "Média geral", title: ROTULO_DA_MEDIA, href: busca(RANKING_DA_MEDIA, "mes") },
-          ]}
-          mes={mes}
-          mesAtual={atual}
-          nivel={nivel}
-          setor={setor}
-          meses={meses}
-          setores={setores}
-          visao={visao}
-        />
+        <PreferenciaDoRanking aparece={!foraDoRanking} />
       </div>
 
       {/* A chave é o recorte: o filtro troca a página sem remontar, e o

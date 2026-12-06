@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { encryptSecret, decryptSecret } from "./crypto";
+import { encryptSecret, decryptSecret, encryptWithSecret, decryptWithSecret } from "./crypto";
 
 beforeAll(() => {
   process.env.SECRETS_ENCRYPTION_KEY = "test-secret-key-only-for-vitest";
@@ -37,5 +37,19 @@ describe("crypto (encryptSecret/decryptSecret)", () => {
     const [iv, tag, dados] = encryptSecret("segredo-do-tenant").split(":");
     const outraTag = (tag[0] === "0" ? "1" : "0") + tag.slice(1);
     expect(() => decryptSecret(`${iv}:${outraTag}:${dados}`)).toThrow();
+  });
+});
+
+describe("crypto com segredo e sal próprios (MEL-1107)", () => {
+  it("ida e volta; outro sal ou outro segredo não abre", () => {
+    const cifrado = encryptWithSecret("token-de-teste", "segredo-a", "sal-a");
+    expect(decryptWithSecret(cifrado, "segredo-a", "sal-a")).toBe("token-de-teste");
+    expect(() => decryptWithSecret(cifrado, "segredo-a", "sal-b")).toThrow();
+    expect(() => decryptWithSecret(cifrado, "segredo-b", "sal-a")).toThrow();
+  });
+
+  it("o cifrado com o sal dos tokens não abre pela SECRETS_ENCRYPTION_KEY", () => {
+    const segredo = process.env.SECRETS_ENCRYPTION_KEY!;
+    expect(() => decryptSecret(encryptWithSecret("x", segredo, "connect41-oauth-tokens"))).toThrow();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alvosDaEntrada, argumentosDaAction, modeloPeloCaminho, modeloPeloNome, parametrosDoCaminho, valorDeCampo } from "./chamadas";
+import { alvosDaEntrada, argumentosDaAction, modeloPeloCaminho, objetoDaEntrada, modeloPeloNome, parametrosDoCaminho, valorDeCampo } from "./chamadas";
 import { idsPedidos, procurarVazamento, textoDaResposta } from "./oraculo";
 import type { EntradaDoInventario } from "./inventario";
 
@@ -66,6 +66,26 @@ describe("os argumentos da action", () => {
     expect(pessoa).toBe(DO_A.get("Person"));
     expect(form.get("cargoId")).toBe(DO_B.get("Cargo"));
     expect(form.get("id")).toBe(DO_A.get("Person"));
+  });
+
+  it("id tipado como unknown (validado com zod) recebe o id, não um objeto (TES-1117)", () => {
+    const zod = entrada({
+      parametros: [{ nome: "empresaId", tipo: "unknown" }, { nome: "contaIds", tipo: "unknown" }, { nome: "form", tipo: "unknown" }],
+      ids: ["empresaId", "contaIds"],
+    });
+    const [empresa, contas, form] = argumentosDaAction(zod, { modelo: "Company" }, MODELOS, DO_B);
+    expect(empresa).toBe(DO_B.get("Company"));
+    expect(Array.isArray(contas)).toBe(true);
+    expect(typeof form).toBe("object");
+  });
+
+  it("campo do corpo com nome de registro (empresa, pessoa) recebe o id; opção fixa não (TES-1117)", () => {
+    const rota = entrada({ tipo: "rota", campos: ["empresa", "pessoa", "categoria", "nome"] });
+    const o = objetoDaEntrada(rota, { modelo: "Company" }, MODELOS, DO_B);
+    expect(o.empresa).toBe(DO_B.get("Company"));
+    expect(o.pessoa).toBe(DO_B.get("Person"));
+    expect(o.categoria).toBe("Teste de isolamento");
+    expect(o.nome).toBe("Teste de isolamento");
   });
 
   it("parâmetros do caminho pelo nome do segmento", () => {

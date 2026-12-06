@@ -328,7 +328,7 @@ export default async function ConferenciaRescisaoPage({
                     <span className="text-fs-2 text-fg-muted">
                       {v.concessivePeriodEnd ? `Gozo até ${formatCalendarDate(v.concessivePeriodEnd)}` : "Sem limite definido"}
                     </span>
-                    <Selo cor={vencida ? "bg-danger/10 text-danger border-danger/25" : "bg-surface-2 text-fg-secondary border-border"}>
+                    <Selo cor={vencida ? "bg-danger/10 text-danger-fg border-danger/25" : "bg-surface-2 text-fg-secondary border-border"}>
                       {vencida ? "Vencida" : "No prazo"}
                     </Selo>
                   </div>

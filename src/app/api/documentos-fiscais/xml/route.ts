@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getAuthContext } from "@/lib/auth/context";
+import { logAudit } from "@/lib/audit";
 import { grupoDaEmpresa, podeVerOAcervo } from "@/lib/fiscal/chavesServidor";
 import { zipDoAcervo, type PedidoDoZip } from "@/lib/fiscal/zipDoAcervoServidor";
 import { ErroDoZip } from "@/lib/fiscal/zipDoAcervo";
@@ -24,8 +25,8 @@ const erro = (mensagem: string, status: number) => NextResponse.json({ error: me
  *   empresa e as filiais), que não cabem numa URL.
  *
  * A régua é a da tela: o setor do módulo e o módulo ligado; a empresa tem de
- * ser do escritório. Fora disso, 404. Download da equipe, sem registro (como o
- * do SPED gerado).
+ * ser do escritório. Fora disso, 404. O download vai para a Auditoria
+ * (05/12/2026, FUN-1111), com o filtro ou o número de chaves pedidas.
  */
 export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
@@ -56,11 +57,23 @@ async function responder(empresa: string, pedido: PedidoDoZip, rotulo: string) {
   if (!grupo) return erro("Empresa não encontrada.", 404);
   try {
     const zip = await zipDoAcervo(ctx.tenantId, grupo, pedido);
+    const arquivo = `xmls-${rotulo}-${zip.noZip}.zip`;
+    await logAudit({
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      action: "fiscal.download.xmls_acervo",
+      metadata: {
+        companyId: empresa,
+        ...("chaves" in pedido ? { chavesPedidas: pedido.chaves.length } : { ...(pedido.filtro.competencia ? { competencia: pedido.filtro.competencia } : {}), ...(pedido.filtro.tipo ? { tipo: pedido.filtro.tipo } : {}) }),
+        noZip: zip.noZip,
+        arquivo,
+      },
+    });
     return new Response(zip.bytes as Uint8Array<ArrayBuffer>, {
       status: 200,
       headers: {
         "Content-Type": "application/zip",
-        "Content-Disposition": `attachment; filename="xmls-${rotulo}-${zip.noZip}.zip"`,
+        "Content-Disposition": `attachment; filename="${arquivo}"`,
         "Cache-Control": "private, no-store",
         "X-Xmls-No-Zip": String(zip.noZip),
         "X-Fora-Do-Zip": String(zip.fora),

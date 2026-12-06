@@ -4,6 +4,7 @@ import { getPrisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth/password";
 import { consumePasswordResetToken } from "@/lib/auth/passwordReset";
 import { problemaDaSenhaNova } from "@/lib/portal/senha";
+import { registrarNoPortal } from "@/lib/auth/registroDeAcesso";
 
 export type EstadoDaRedefinicao = { error: string } | { success: true } | null;
 
@@ -42,6 +43,7 @@ export async function redefinirSenhaDoPortal(
     where: { id: consumido.id },
     data: { passwordHash: await hashPassword(senha) },
   });
+  await registrarNoPortal({ action: "auth.portal.senha_redefinida", portalUserId: consumido.id, ok: true });
 
   return { success: true };
 }

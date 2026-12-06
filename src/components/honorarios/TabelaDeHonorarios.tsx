@@ -272,7 +272,7 @@ export function TabelaDeHonorarios({
           <TabelaPadrao>
             <table className="w-full min-w-[920px]">
               <thead>
-                <tr>
+                <tr className="whitespace-nowrap">
                   {comCaixa && (
                     <th className="w-11">
                       <Checkbox checked={todas} onChange={marcarTodas} aria-label="Selecionar todas as que dá para atualizar nesta página" />
@@ -303,15 +303,15 @@ export function TabelaDeHonorarios({
                   const origem = origemDoValor(e);
                   return (
                     <tr key={id} className={marcada ? "bg-selected-bg" : undefined}>
+                      {/* A caixa só onde há o que enviar (05/12/2026, MEL-1129): nas
+                          outras linhas ela aparecia desabilitada, esmaecida, e a
+                          coluna inteira parecia apagada. Sem caixa, a que vale fica
+                          com o contraste normal do campo. */}
                       {comCaixa && (
                         <td>
-                          <Checkbox
-                            checked={marcada}
-                            disabled={!podeAtualizar(e)}
-                            onChange={() => alternar(id)}
-                            title={podeAtualizar(e) ? undefined : "Sem valor diferente para enviar ao Acessórias"}
-                            aria-label={`Selecionar ${nome} para o envio em lote`}
-                          />
+                          {podeAtualizar(e) && (
+                            <Checkbox checked={marcada} onChange={() => alternar(id)} aria-label={`Selecionar ${nome} para o envio em lote`} />
+                          )}
                         </td>
                       )}
                       <td>

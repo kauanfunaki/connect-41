@@ -183,9 +183,9 @@ export function BuscaNoEsocial({ companyId, cnpj, onArquivos, ocupado }: { compa
       {semAssinador ? (
         <Aviso tom="atencao">
           {semAssinador}{" "}
-          <button type="button" className="underline" onClick={() => void carregar()}>
+          <Button variant="link" onClick={() => void carregar()}>
             Tentar de novo
-          </button>
+          </Button>
         </Aviso>
       ) : certs === null ? (
         <p className="text-fs-2 text-fg-muted" role="status">
@@ -194,9 +194,9 @@ export function BuscaNoEsocial({ companyId, cnpj, onArquivos, ocupado }: { compa
       ) : certs.length === 0 ? (
         <Aviso tom="atencao">
           Nenhum certificado ligado. Ligue no CertDigital o certificado da empresa (ou o do escritório, com procuração) e{" "}
-          <button type="button" className="underline" onClick={() => void carregar()}>
+          <Button variant="link" onClick={() => void carregar()}>
             procure de novo
-          </button>
+          </Button>
           .
         </Aviso>
       ) : (

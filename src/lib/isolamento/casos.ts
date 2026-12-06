@@ -125,4 +125,9 @@ export const CASOS_EXPLICITOS: Record<string, CasoExplicito> = {
   "src/app/api/avatars/[filename]/route.ts#GET": imagemDoOutro("User"),
   "src/app/api/company-logos/[filename]/route.ts#GET": imagemDoOutro("Company"),
   "src/app/(app)/transferencias/actions.ts#registrarVisualizacao": { variantes: action("registrarVisualizacao", "visualização na transferência do outro", (b) => [g(b, "Handoff")]) },
+  // Portal (TES-1117): o aceite com nome e consentimento válidos, para a validação
+  // não parar antes de procurar o documento; o do outro escritório não é achado.
+  "src/app/(portal)/portal/(area)/envios/actions.ts#aceitarEnvio": {
+    variantes: action("aceitarEnvio", "aceite no documento enviado do outro", (b) => [g(b, "ClientDocument"), form({ signerName: "Cliente de teste", consent: "true" })]),
+  },
 };
