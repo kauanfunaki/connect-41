@@ -9,12 +9,19 @@ vi.mock("@/lib/fiscal/motor/permissoes", () => ({ permissoesDeDecisao: async () 
 vi.mock("@/components/fiscal/motor/CascoDoMotor", () => ({ CascoDoMotor: () => null, SemFonteNoMotor: () => null }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/components/fiscal/previa/FiscalPagina", () => ({ FiscalPagina: () => null }));
+// A Cobertura e as Questões fiscais viraram partes do Progresso (06/12/2026, MEL-1132).
+const progresso = vi.hoisted(() => ({ href: vi.fn(async (p: Record<string, unknown>) => `/sped-fiscal/motor?de=${Object.keys(p).sort().join(",")}`) }));
+vi.mock("@/lib/fiscal/sped/mesDoFiscal", () => ({ hrefDoProgressoPelaUrl: progresso.href }));
+vi.mock("@/lib/fiscal/sped/questoesServidor", () => ({ lerQuestoes: async () => ({ questoes: [], semTabela: false }) }));
+vi.mock("@/components/fiscal/sped/QuestoesFiscais", () => ({ ListaDeQuestoes: () => null, NovaQuestao: () => null }));
 import Conferencia from "./motor/conferencia/page";
 import Configuracoes from "./motor/configuracoes/page";
 import Documentos from "./motor/documentos/page";
 import Operacao from "./motor/operacao/page";
 import Classificacao from "./motor/classificacao/page";
 import Contribuicoes from "./motor/contribuicoes/page";
+import Cobertura from "./cobertura/page";
+import Questoes from "./questoes/page";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -78,5 +85,31 @@ describe("compatibilidade com links fiscais antigos", () => {
     await expect(Operacao({ searchParams: Promise.resolve({ aba: "fila" }) })).resolves.toBeTruthy();
     expect(mocks.redirect).not.toHaveBeenCalled();
     expect(mocks.tela).toHaveBeenCalled();
+  });
+});
+
+describe("Cobertura e Questões fiscais dentro do Progresso (MEL-1132)", () => {
+  it("a Cobertura leva ao Progresso com o recorte, depois do gate do Progresso", async () => {
+    await expect(Cobertura({ searchParams: Promise.resolve({ raiz: "12345678", estab: "3", competencia: "2026-10" }) })).rejects.toThrow("redirect:/sped-fiscal/motor?de=competencia,estab,raiz");
+    expect(progresso.href).toHaveBeenCalledWith({ raiz: "12345678", estab: "3", competencia: "2026-10" });
+    expect(mocks.abrir).toHaveBeenCalledWith("fiscal_painel");
+    expect(mocks.abrir.mock.invocationCallOrder[0]).toBeLessThan(mocks.redirect.mock.invocationCallOrder[0]);
+  });
+  it("as Questões fiscais levam ao Progresso com a empresa e a competência", async () => {
+    await expect(Questoes({ searchParams: Promise.resolve({ empresa: "c1", competencia: "2026-11", situacao: "bloqueiam" }) })).rejects.toThrow("redirect:/sped-fiscal/motor?de=competencia,empresa,situacao");
+    expect(mocks.abrir).toHaveBeenCalledWith("fiscal_painel");
+    expect(mocks.abrir).not.toHaveBeenCalledWith("fiscal_operacao");
+  });
+  it("com todas=1, a lista das questões da raiz continua (o “Ver todas as questões” e o aviso da Entrega)", async () => {
+    mocks.modo.mockResolvedValue("motor");
+    mocks.tela.mockResolvedValue({ contexto: { raiz: "12345678", estabelecimentoId: null, competencia: "2026-11" }, estabelecimento: null, motor: { escrita: false, raizes: ["12345678"] }, mapa: { visiveis: [] }, modulos: [] });
+    await expect(Questoes({ searchParams: Promise.resolve({ todas: "1", raiz: "12345678", competencia: "2026-11" }) })).resolves.toBeTruthy();
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.abrir).toHaveBeenCalledWith("fiscal_operacao");
+  });
+  it("sem acesso ao Progresso, o endereço antigo não redireciona", async () => {
+    mocks.abrir.mockRejectedValueOnce(new Error("sem acesso"));
+    await expect(Cobertura({ searchParams: Promise.resolve({}) })).rejects.toThrow("sem acesso");
+    expect(mocks.redirect).not.toHaveBeenCalled();
   });
 });

@@ -30,7 +30,7 @@ import { useChaveDeIdempotencia } from "./useChaveDeIdempotencia";
  * o log se acompanha. Competência já apurando é `409 cobertura_em_andamento`;
  * pedido igual aberto, a confirmação de pedir de novo.
  */
-export function ApurarCobertura({ raiz, estabelecimentoId, competencia, permissao, hrefFila, rotulo = "Apurar cobertura" }: {
+export function ApurarCobertura({ raiz, estabelecimentoId, competencia, permissao, hrefFila, rotulo = "Apurar cobertura", secundario = false }: {
   raiz: string;
   estabelecimentoId: number;
   competencia: string;
@@ -39,6 +39,8 @@ export function ApurarCobertura({ raiz, estabelecimentoId, competencia, permissa
   hrefFila: string | null;
   /** O texto do botão: "Apurar" no alto da tela Cobertura (fase 3). */
   rotulo?: string;
+  /** No alto do Progresso (06/12/2026, MEL-1132): botão secundário, como no desenho. */
+  secundario?: boolean;
 }) {
   const router = useRouter();
   const [chave, , depoisDe] = useChaveDeIdempotencia();
@@ -63,7 +65,7 @@ export function ApurarCobertura({ raiz, estabelecimentoId, competencia, permissa
   if (!permissao.visivel) return null;
   return <div className="space-y-2">
     <div className="flex flex-wrap items-center gap-2">
-      <Button size="sm" disabled={!permissao.pode} loading={pendente} loadingLabel="Enviando…" onClick={() => apurar(duplicado !== null)}>{duplicado !== null ? "Pedir de novo mesmo assim" : rotulo}</Button>
+      <Button size="sm" variant={secundario ? "secondary" : "primary"} disabled={!permissao.pode} loading={pendente} loadingLabel="Enviando…" onClick={() => apurar(duplicado !== null)}>{duplicado !== null ? "Pedir de novo mesmo assim" : rotulo}</Button>
       {execucaoId && hrefFila && <Button size="sm" variant="secondary" href={`${hrefFila}&execucao=${execucaoId}`}>Acompanhar o pedido #{execucaoId}</Button>}
     </div>
     <MotivoSemEscrita permissao={permissao} />
