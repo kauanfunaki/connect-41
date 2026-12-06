@@ -100,10 +100,16 @@ export function indiceDoDestaque(itens: ItemDeTotal[]): number | null {
  * `rotulosInteiros` faz os rótulos quebrarem linha em vez de cortar com "…",
  * cada um reservando duas linhas para os valores ficarem na mesma altura (ver
  * `rotuloInteiro` no `MetricCard`) — para rótulo comprido que não pode perder
- * o fim, como o mês em "Desligamentos em setembro".
+ * o fim, como o mês em "Desligamentos em setembro". Desde 06/12/2026 (D2,
+ * MEL-1083) a faixa liga isso sozinha quando algum rótulo passa de
+ * `ROTULO_COMPRIDO` letras: o rótulo quebra em até duas linhas em todo cartão
+ * de número, e a reserva mantém os valores da fileira na mesma altura.
  * `compacta` (melhoria-822, 25/11/2026) desenha os cartões menores, quatro numa
  * linha já no `md`, para a faixa ser apoio de um gráfico logo abaixo.
  */
+/** A partir daqui o rótulo pode quebrar num cartão de 4 por linha em 1366 px. */
+export const ROTULO_COMPRIDO = 20;
+
 export function FaixaDeTotais({
   itens,
   className = "mb-5",
@@ -118,6 +124,7 @@ export function FaixaDeTotais({
   compacta?: boolean;
 }) {
   const principal = destaque ? indiceDoDestaque(itens) : null;
+  const reservarDuasLinhas = rotulosInteiros || itens.some((i) => i.rotulo.length > ROTULO_COMPRIDO);
   const colunas = compacta && itens.length === 4 ? "md:grid-cols-4" : (COLUNAS[itens.length] ?? "xl:grid-cols-4");
   return (
     <div className={`grid grid-cols-2 ${colunas} ${compacta ? "gap-2 sm:gap-3" : "gap-3 sm:gap-4"} ${className}`.trim()}>
@@ -134,7 +141,7 @@ export function FaixaDeTotais({
           iconeDoTom={false}
           ativo={i.ativo}
           destaque={n === principal}
-          rotuloInteiro={rotulosInteiros}
+          rotuloInteiro={reservarDuasLinhas}
           compacto={compacta}
           delay={n * 40}
         />

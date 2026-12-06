@@ -51,6 +51,8 @@ export async function conectar(url: string): Promise<Connection> {
     allowPublicKeyRetrieval: true,
     multipleStatements: false,
     bigIntAsNumber: true,
+    // O padrão do driver é 1 s: numa máquina carregada o MySQL do container demora mais para aceitar.
+    connectTimeout: 30_000,
   });
 }
 

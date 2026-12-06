@@ -1,12 +1,12 @@
-import { Award, Download, Gift, Trophy } from "lucide-react";
+import { Award, Download, Gift, TrendingUp, Trophy, Users } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { BotaoDaDica } from "@/components/dre/BotaoDaDica";
-import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { CartaoComAbas } from "@/components/ui/CartaoComAbas";
+import type { AbaDeLink } from "@/components/ui/AbasDeLink";
 import { CabecalhoDaAcademia } from "@/components/academia/CabecalhoDaAcademia";
 import { ColunaDoEu } from "@/components/academia/ColunaDoEu";
 import { PodioDoRanking } from "@/components/academia/PodioDoRanking";
@@ -46,12 +46,18 @@ import { getSectorMaps } from "@/lib/sectors";
  * Nível e Setor voltam para o painel do botão Filtros (`FiltrosDaTela`), com o
  * teste e o mês sempre à vista nas etiquetas. A faixa de 04/12 (MEL-1073)
  * ocupava uma linha inteira acima do ranking.
+ *
+ * O que ver em abas no topo do cartão (06/12/2026, MEL-1143, escolha A do
+ * Kauan): "Ranking do mês / Evolução / Por setor" saiu do seletor de segmentos
+ * solto no alto, que se lia como mais um filtro, e virou as abas do cartão do
+ * pódio (`CartaoComAbas`). Na Média geral só há o ranking do mês: Evolução e
+ * Por setor ficam apagadas, com o motivo na dica.
  */
 type Visao = "mes" | "evolucao" | "setores";
-const VISOES: { key: Visao; label: string }[] = [
-  { key: "mes", label: "Ranking do mês" },
-  { key: "evolucao", label: "Evolução" },
-  { key: "setores", label: "Por setor" },
+const VISOES: { key: Visao; label: string; icone: React.ReactNode }[] = [
+  { key: "mes", label: "Ranking do mês", icone: <Trophy /> },
+  { key: "evolucao", label: "Evolução", icone: <TrendingUp /> },
+  { key: "setores", label: "Por setor", icone: <Users /> },
 ];
 
 export default async function RankingDaAcademiaPage({
@@ -146,15 +152,13 @@ export default async function RankingDaAcademiaPage({
       {ranking.foraDoRanking ? (
         foraDoRankingAviso(ranking.meusNumeros ? `Seu melhor neste recorte: ${resultadoEmTexto(teste, ranking.meusNumeros)}.` : null)
       ) : ranking.topo.length === 0 ? (
-        // O vazio na moldura da lista (MEL-1073, docs/DESIGN-SYSTEM-VAZIO.md).
-        <Card>
-          <EmptyState
-            icon={<Trophy />}
-            title="Ninguém no ranking ainda"
-            description={`Ninguém fez ${ROTULO_DO_TESTE[teste].toLowerCase()} valendo neste recorte. Os resultados de treino livre não entram.`}
-            action={fazerValendo(hrefDoValendo)}
-          />
-        </Card>
+        // O vazio na moldura da lista (MEL-1073): desde 06/12 (MEL-1143), o cartão das abas.
+        <EmptyState
+          icon={<Trophy />}
+          title="Ninguém no ranking ainda"
+          description={`Ninguém fez ${ROTULO_DO_TESTE[teste].toLowerCase()} valendo neste recorte. Os resultados de treino livre não entram.`}
+          action={fazerValendo(hrefDoValendo)}
+        />
       ) : (
         <>
           <PodioDoRanking
@@ -190,14 +194,12 @@ export default async function RankingDaAcademiaPage({
     daMedia.foraDoRanking ? (
       foraDoRankingAviso(daMedia.meusNumeros ? `Sua média em ${mesPorExtensoLongo(mes)}: ${mediaEmTexto(daMedia.meusNumeros.media)} (${testesEmTexto(daMedia.meusNumeros)}).` : null)
     ) : daMedia.topo.length === 0 ? (
-      <Card>
-        <EmptyState
-          icon={<Trophy />}
-          title="Ninguém no ranking ainda"
-          description={`Ninguém fez teste valendo em ${mesPorExtensoLongo(mes)}. Os resultados de treino livre não entram.`}
-          action={fazerValendo(hrefDoValendo)}
-        />
-      </Card>
+      <EmptyState
+        icon={<Trophy />}
+        title="Ninguém no ranking ainda"
+        description={`Ninguém fez teste valendo em ${mesPorExtensoLongo(mes)}. Os resultados de treino livre não entram.`}
+        action={fazerValendo(hrefDoValendo)}
+      />
     ) : (
       <>
         <PodioDoRanking
@@ -258,23 +260,26 @@ export default async function RankingDaAcademiaPage({
         ]),
   ];
 
+  // As abas do cartão do pódio (MEL-1143). A média de todos os testes só tem o
+  // ranking do mês: as outras duas ficam apagadas, com o motivo na dica.
+  const abasDoQueVer: AbaDeLink[] = VISOES.map((v) => ({
+    chave: v.key,
+    rotulo: v.label,
+    icone: v.icone,
+    href: busca(teste, v.key),
+    ...(media && v.key !== "mes" ? { desabilitada: true, dica: `${v.label} é de um teste por vez: escolha o teste no Filtros.` } : {}),
+  }));
+
   return (
     <PageContainer>
       <CabecalhoDaAcademia ativa="ranking" podeAdministrar={podeAdministrar} />
 
-      {/* Uma linha (05/12/2026, MEL-1123): o que ver, o botão Filtros com as
-          etiquetas do recorte (o teste e o mês sempre à vista) e "Aparecer no
-          ranking". Os filtros começam recolhidos no painel do Filtros. */}
+      {/* Uma linha (05/12/2026, MEL-1123): o botão Filtros com as etiquetas do
+          recorte (o teste e o mês sempre à vista) e "Aparecer no ranking". Os
+          filtros começam recolhidos no painel do Filtros. O que ver foi para as
+          abas do cartão do pódio (06/12/2026, MEL-1143). */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-          {!media && (
-            <SegmentedControl
-              label="O que ver"
-              active={visao}
-              tocavel
-              items={VISOES.map((v) => ({ key: v.key, label: v.label, href: busca(teste, v.key) }))}
-            />
-          )}
           <FiltrosDaTela campos={camposDoRanking} />
         </div>
         <PreferenciaDoRanking aparece={!foraDoRanking} />
@@ -313,15 +318,17 @@ export default async function RankingDaAcademiaPage({
             </Aviso>
           )}
 
-          {evolucao ? (
-            <TabelaDaEvolucao evolucao={evolucao} parabens={parabensDo(CATEGORIA_DA_EVOLUCAO)} />
-          ) : placar ? (
-            <PlacarPorSetor placar={placar} />
-          ) : media ? (
-            vistaDaMedia
-          ) : (
-            vistaDoMes
-          )}
+          <CartaoComAbas aria-label="O que ver no ranking" ativa={visao} abas={abasDoQueVer}>
+            {evolucao ? (
+              <TabelaDaEvolucao evolucao={evolucao} parabens={parabensDo(CATEGORIA_DA_EVOLUCAO)} />
+            ) : placar ? (
+              <PlacarPorSetor placar={placar} />
+            ) : media ? (
+              vistaDaMedia
+            ) : (
+              vistaDoMes
+            )}
+          </CartaoComAbas>
         </div>
       </div>
     </PageContainer>

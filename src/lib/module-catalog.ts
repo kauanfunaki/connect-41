@@ -846,6 +846,19 @@ export const MODULE_CATALOG: ModuleDef[] = [
     icon: "Target",
     group: "Operação",
   },
+  // Avisos da Junta (06/12/2026, MEL-1148 — escolha A da página de opções):
+  // a tela /processos/avisos existia desde 28/09, mas só se chegava pelo botão
+  // "N avisos da Junta" no alto de Processos. Ganhou item em Operação, com o
+  // número de pendentes, e as abas Pendentes, Aplicados e Descartados.
+  {
+    code: "societario_avisos",
+    label: "Avisos da Junta",
+    sectorCode: "societario",
+    description: "Os e-mails da Junta Comercial lidos pelo sistema: a sugestão de desfecho e o protocolo, para aplicar ou descartar",
+    defaultEnabled: true,
+    icon: "MessageSquareWarning",
+    group: "Operação",
+  },
   {
     code: "societario_orgaos",
     label: "Órgãos",
@@ -853,6 +866,20 @@ export const MODULE_CATALOG: ModuleDef[] = [
     description: "Onde os processos esperam: protocolos por órgão, parados, resposta média e voltas",
     defaultEnabled: true,
     icon: "Landmark",
+    group: "Operação",
+  },
+  // O acompanhamento dos processos (06/12/2026, MEL-1147 — escolha A do ponto
+  // 17 da página de opções): para sócios e diretoria, só de leitura — números,
+  // filtros e uma linha por processo com a barra do prazo, a etapa de agora e
+  // a situação. Em Operação, e não em Relatórios: lá a tela de hoje deixaria
+  // de ser item solto.
+  {
+    code: "societario_acompanhamento",
+    label: "Acompanhamento dos processos",
+    sectorCode: "societario",
+    description: "Para sócios e diretoria: todos os processos abertos com o prazo em dias úteis, a etapa de agora e a situação, só de leitura",
+    defaultEnabled: true,
+    icon: "ChartLine",
     group: "Operação",
   },
   // Os três abaixo são telas sobre o motor de processos — não têm dado próprio.
@@ -1054,10 +1081,12 @@ export const MODULE_CATALOG: ModuleDef[] = [
     // Desligado por padrão: liga o escritório que tem cliente com estoque no Omie.
     // Tela solta desde 04/12/2026 (MEL-1065): o Omie trata o estoque como área
     // própria, e não como relatório. O grupo "Estoque" é só dela.
+    // "Estoque do cliente" desde 06/12/2026 (MEL-1145): o nome separa este do
+    // Estoque do Financeiro (o patrimônio do escritório).
     code: "bpo_estoque_omie",
-    label: "Estoque",
+    label: "Estoque do cliente",
     sectorCode: "bpo",
-    description: "Consulta da posição de estoque no Omie da empresa: saldo, reservado, físico, mínimo e custo médio, lida na hora e sem gravar nada",
+    description: "O estoque da empresa no Omie, só para consulta: posição por local, movimentos e locais, com a última leitura guardada e relida toda madrugada",
     defaultEnabled: false,
     icon: "Package",
     group: "Estoque",
@@ -1150,7 +1179,9 @@ export const MODULE_ROUTES: Record<string, string> = {
   atendimento:             "/atendimento",
   portal_solicitacoes:     "/solicitacoes",
   societario_painel: "/processos/painel",
+  societario_avisos: "/processos/avisos",
   societario_orgaos: "/processos/orgaos",
+  societario_acompanhamento: "/processos/acompanhamento",
   arquivos:                "/arquivos",
   tech_certificados:       "/certificados",
   comercial_leads:         "/leads",

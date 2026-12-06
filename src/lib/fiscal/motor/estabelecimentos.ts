@@ -84,3 +84,59 @@ export function contextoDaUrl(
   const competencia = params.competencia && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.competencia) ? params.competencia : competenciaPadrao(hoje);
   return { raiz, estabelecimentoId, competencia };
 }
+
+// ─── O recorte pela faixa "Trabalhando em" (06/12/2026, MEL-1132) ───────────
+//
+// Para quem usa a faixa, as telas do motor não pedem mais a raiz e o
+// estabelecimento: a raiz são os 8 primeiros dígitos do CNPJ da empresa em
+// foco, e o estabelecimento é o dela no motor (mesma `Company`). A URL não
+// escolhe; quando ela pede outra empresa, a tela fica na do foco e avisa.
+
+/** Por que a empresa em foco não abre nas telas do motor. */
+export type FaltaNoMotor = "sem_cnpj" | "raiz_nao_liberada" | "sem_estabelecimento";
+
+/** A raiz da empresa em foco no motor, ou o que falta para ela estar lá. */
+export function raizDaEmpresaNoMotor(cnpj: string | null | undefined, raizes: readonly string[]): { raiz: string } | { falta: FaltaNoMotor } {
+  const digitos = soDigitos(cnpj);
+  if (digitos.length !== 14) return { falta: "sem_cnpj" };
+  const raiz = digitos.slice(0, 8);
+  return raizes.includes(raiz) ? { raiz } : { falta: "raiz_nao_liberada" };
+}
+
+/**
+ * O recorte da tela com a empresa em foco: a raiz dela, o estabelecimento
+ * dela e a competência da URL (a malformada vira a padrão). `null` quando a
+ * empresa não tem estabelecimento entre os visíveis da raiz.
+ */
+export function contextoDoFoco(
+  companyId: string,
+  raiz: string,
+  visiveis: readonly EstabelecimentoVisivel[],
+  competencia: string | null | undefined,
+  hoje = new Date(),
+): { contexto: ContextoDoMotor; estabelecimento: EstabelecimentoVisivel } | null {
+  const estabelecimento = visiveis.find((e) => e.companyId === companyId) ?? null;
+  if (!estabelecimento) return null;
+  const doMes = competencia && /^\d{4}-(0[1-9]|1[0-2])$/.test(competencia) ? competencia : competenciaPadrao(hoje);
+  return { contexto: { raiz, estabelecimentoId: estabelecimento.id, competencia: doMes }, estabelecimento };
+}
+
+/**
+ * O que a URL pedia fora da empresa em foco (um link antigo, um favorito):
+ * outra raiz liberada, ou o estabelecimento de uma empresa fora da matriz e
+ * das filiais do foco. Dentro do grupo não é aviso: a faixa manda, como nas
+ * telas locais (`pedidaForaDoFoco`). `null` quando não pediu nada de fora.
+ */
+export function pedidaForaDaFaixa(
+  params: { raiz?: string | null; estab?: string | null },
+  raizDoFoco: string,
+  raizes: readonly string[],
+  visiveis: readonly EstabelecimentoVisivel[],
+  grupo: readonly string[],
+): { tipo: "raiz"; raiz: string } | { tipo: "empresa"; companyId: string; nome: string } | null {
+  if (params.raiz && params.raiz !== raizDoFoco) return raizes.includes(params.raiz) ? { tipo: "raiz", raiz: params.raiz } : null;
+  const pedido = Number(params.estab);
+  if (!params.estab || !Number.isSafeInteger(pedido)) return null;
+  const e = visiveis.find((v) => v.id === pedido);
+  return e && !grupo.includes(e.companyId) ? { tipo: "empresa", companyId: e.companyId, nome: e.companyNome } : null;
+}

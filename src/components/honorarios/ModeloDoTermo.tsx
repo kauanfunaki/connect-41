@@ -50,12 +50,16 @@ export function ModeloDoTermo({ modelo }: Props) {
         <form action={enviar} className="flex flex-col gap-4">
           {/* Os campos do modelo num bloco fechado (17/11/2026, melhoria-707):
               é a referência de quem monta o .docx, não texto para ler a cada envio. */}
-          <BlocoRecolhivel titulo="Campos do modelo" resumo="3 campos entre chaves">
+          <BlocoRecolhivel titulo="Campos do modelo" resumo="3 campos da empresa e 4 do honorário">
             <p className="text-helper text-fg-secondary">
               Onde vão os dados da empresa, escreva os campos entre chaves:{" "}
               <code className="text-fg">{"{CONTRATANTE_TEXTO}"}</code> (o parágrafo do contratante),{" "}
               <code className="text-fg">{"{DATA_DOCUMENTO}"}</code> e <code className="text-fg">{"{NOME_SOCIO_ASSINATURA}"}</code>. O modelo do Aditiva Pronto já
               vem assim.
+            </p>
+            <p className="text-helper text-fg-secondary">
+              Do contrato do honorário, opcionais: <code className="text-fg">{"{VALOR_HONORARIO}"}</code>, <code className="text-fg">{"{VIGENCIA_HONORARIO}"}</code> (desde quando vale),{" "}
+              <code className="text-fg">{"{INDICE_REAJUSTE}"}</code> e <code className="text-fg">{"{PERCENTUAL_REAJUSTE}"}</code>. Saem com o reajuste já gravado ou, sem ele, com o valor vigente; sem contrato, em branco.
             </p>
           </BlocoRecolhivel>
           {modelo && (

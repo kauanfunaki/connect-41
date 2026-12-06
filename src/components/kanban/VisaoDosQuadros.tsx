@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Columns3, LayoutPanelTop, List } from "lucide-react";
-import { Dropdown } from "@/components/ui/Dropdown";
+import { Columns3, List } from "lucide-react";
 import { FilterButtonSection } from "@/components/ui/FilterButton";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useToast } from "@/components/ui/Toast";
@@ -14,10 +13,14 @@ type Props = {
 };
 
 /**
- * "Visão dos quadros" no Quadro de tarefas do setor (02/12/2026, melhoria-953):
- * quem coordena escolhe se os quadros abrem em Lista ou Kanban, para todos do
- * setor — o botão de troca saiu do quadro. O painel segue o modelo do Filtros
- * (rótulo em caixa alta e um seletor), e a escolha grava na hora.
+ * "Visão dos quadros" do setor (02/12/2026, melhoria-953): quem coordena
+ * escolhe se os quadros abrem em Lista ou Kanban, para todos do setor, e a
+ * escolha grava na hora.
+ *
+ * 06/12/2026 (MEL-1136, alternativa A): era um botão com painel no topo do
+ * Quadro de tarefas; agora é a aba "Visão" das Configurações do Quadro, à
+ * vista, sem painel. O desenho segue o do Filtros: rótulo em caixa alta e um
+ * seletor.
  */
 export function VisaoDosQuadros({ visao, salvar }: Props) {
   const [escolhida, setEscolhida] = useState<VisaoDoQuadro>(visao);
@@ -51,27 +54,9 @@ export function VisaoDosQuadros({ visao, salvar }: Props) {
   }
 
   return (
-    <Dropdown
-      align="right"
-      width={280}
-      trigger={({ open, toggle }) => (
-        <button
-          type="button"
-          onClick={toggle}
-          aria-expanded={open}
-          aria-haspopup="dialog"
-          aria-label={`Visão dos quadros: ${ROTULO_DA_VISAO[escolhida]}`}
-          className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-4 text-ui font-semibold transition-colors flex-shrink-0 ${
-            open ? "border-brand/40 bg-brand-subtle text-fg" : "border-border-strong text-fg hover:bg-surface-hover"
-          }`}
-        >
-          <LayoutPanelTop size={14} aria-hidden />
-          Visão dos quadros
-        </button>
-      )}
-    >
-      <div className="space-y-3">
-        <FilterButtonSection label="Abrir os quadros em">
+    <div className="space-y-3">
+      <FilterButtonSection label="Abrir os quadros em">
+        <div className="w-fit">
           <SegmentedControl
             label="Visão dos quadros do setor"
             active={escolhida}
@@ -81,11 +66,11 @@ export function VisaoDosQuadros({ visao, salvar }: Props) {
               { key: "KANBAN", label: ROTULO_DA_VISAO.KANBAN, icon: <Columns3 size={14} aria-hidden /> },
             ]}
           />
-        </FilterButtonSection>
-        <p className="px-1 text-fs-2 text-fg-muted">
-          Vale para todos do setor, em todos os quadros.{gravando ? " Salvando…" : ""}
-        </p>
-      </div>
-    </Dropdown>
+        </div>
+      </FilterButtonSection>
+      <p className="px-1 text-fs-2 text-fg-muted" aria-live="polite">
+        Vale para todos do setor, em todos os quadros.{gravando ? " Salvando…" : ""}
+      </p>
+    </div>
   );
 }

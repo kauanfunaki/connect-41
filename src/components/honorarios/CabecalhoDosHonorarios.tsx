@@ -14,10 +14,10 @@ export type AbaDosHonorarios = "honorarios" | "contratos" | "aditivos" | "termo"
 // barra da lista, e o modelo do termo para a faixa da sua aba.
 
 /** Título, abas e a faixa — o mesmo topo nas cinco telas. */
-export function CabecalhoDosHonorarios({ ativa, children }: { ativa: AbaDosHonorarios; children?: React.ReactNode }) {
+export function CabecalhoDosHonorarios({ ativa, acao, children }: { ativa: AbaDosHonorarios; acao?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <>
-      <PageHeader title="Contratos e honorários" />
+      <PageHeader title="Contratos e honorários" action={acao} />
       <AbasDeLink
         ativa={ativa}
         aria-label="Telas de contratos e honorários"
