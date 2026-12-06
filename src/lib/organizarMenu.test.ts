@@ -148,7 +148,8 @@ describe("ordem gravada com o Quadro de tarefas dentro do Apoio", () => {
 describe("o olho do Ordem no menu", () => {
   it("as abas da Gestão no menu são as de ABAS_DA_GESTAO depois do Painel", () => {
     expect(ABAS_NO_MENU.gestao_painel).toEqual(ABAS_DA_GESTAO.slice(1).map((a) => a.rotulo));
-    expect(abasNoMenu("tech_ops_center").map((a) => a.chave)).toEqual(["sub:Robôs", "sub:Apps", "sub:Sites"]);
+    // O Orquestrador é um item só desde 06/12/2026 (MEL-1144): as abas ficam na tela.
+    expect(abasNoMenu("tech_ops_center")).toEqual([]);
     expect(abasNoMenu("societario_processos")).toEqual([]);
   });
 

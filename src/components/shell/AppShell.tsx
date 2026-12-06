@@ -16,9 +16,6 @@ import {
   Inbox,
   Settings,
   FolderKanban,
-  Globe,
-  AppWindow,
-  Bot,
   CalendarCheck,
   ChevronDown,
   ChevronLeft,
@@ -287,8 +284,6 @@ export function AppShell({
   // invisível.
   const [rolou, setRolou] = useState(false);
   const pathname = usePathname(), params = useSearchParams();
-  // Qual parte do Orquestrador (o Ops Center) está aberta, pela mesma regra da página (OpsCenter).
-  const visaoDoOps = pathname !== "/ops" ? null : params.get("view") ?? (["watcher", "status", "date"].some(k => params.has(k)) || Number(params.get("page")) > 1 ? "history" : "automations");
   // O "?" de cada tela (02/10/2026): com artigo, abre o passo a passo dela e
   // guarda de onde veio para o "Voltar"; sem artigo, a central.
   const naAjuda = pathname.startsWith("/ajuda");
@@ -754,20 +749,14 @@ export function AppShell({
                   const noContabil = pathname === "/sped-contabil";
                   const contribuicoes = noContabil && grupoContabil({ aba: params.get("aba") ?? undefined, grupo: params.get("grupo") ?? undefined, secao: params.get("secao") ?? params.get("ver") ?? undefined }) === "contribuicoes";
                   // As telas de dentro de uma tela que têm entrada no menu (as
-                  // partes do Orquestrador, do SPED Contábil e do Painel de Gestão):
+                  // partes do SPED Contábil e do Painel de Gestão):
                   // entram na janela dela, como a Tela 2. A primeira aba é a
                   // própria tela, que abre a janela. A Produtividade saiu daqui em
                   // 09/11/2026: é uma tela só (desde 02/12/2026, só o GitHub do time).
+                  // O Orquestrador saiu em 06/12/2026 (MEL-1144): é um item só, e
+                  // Robôs, Sites e Apps são abas da tela dele.
                   const subTelas = (code: string): (TelaDoPainel & { ativa: boolean })[] => {
                     switch (code) {
-                      case "tech_ops_center":
-                        // Robôs, Apps e Sites embaixo; o Orquestrador (era o Ops Center)
-                        // é só o título (05/11/2026; nesta ordem desde 09/11/2026).
-                        return [
-                          { label: "Robôs", href: "/ops", icon: <Bot />, ativa: visaoDoOps === "automations" || visaoDoOps === "history" },
-                          { label: "Apps", href: "/ops?view=apps", icon: <AppWindow />, ativa: visaoDoOps === "apps" },
-                          { label: "Sites", href: "/ops?view=sites", icon: <Globe />, ativa: visaoDoOps === "sites" },
-                        ];
                       case "contabil_sped":
                         // De-para e lançamentos é um trabalho em etapas (03/11/2026): é a tela de entrada.
                         return [{ label: "Gerar SPED Contribuições", href: hrefContabil("contribuicoes", "gerar"), icon: <ModuleIcon code={code} />, ativa: contribuicoes }];
@@ -781,26 +770,24 @@ export function AppShell({
                   const ativaSemFilha = (code: string, subs: { ativa: boolean }[]) => {
                     if (subs.some((s) => s.ativa)) return false;
                     if (code === "contabil_sped") return noContabil;
-                    if (code === "tech_ops_center") return false;
                     if (code === "gestao_painel") return pathname === "/gestao";
                     return undefined;
                   };
                   const linkDoContabil = hrefContabil("lancamentos", "entradas");
 
                   type Filha = { chave: string; label: string; href: string; icon: React.ReactNode; ativa?: boolean };
-                  type Mae = { label: string; href: string; icon: React.ReactNode; area: string; ativo?: boolean; exact?: boolean; contador?: number; semLink?: boolean };
+                  type Mae = { label: string; href: string; icon: React.ReactNode; area: string; ativo?: boolean; exact?: boolean; contador?: number };
                   // A janela de uma tela com filhas: a própria tela no alto, depois as filhas.
-                  // Sem a mãe quando ela é só o título (o Orquestrador, 05/11/2026).
                   // O número da mãe (os Chamados) vai com ela na janela; o grupo mostra a soma (26/11/2026, melhoria-871).
                   const telasDaMae = (mae: Mae, filhas: Filha[]): TelaDoPainel[] => [
-                    ...(mae.semLink ? [] : [{ label: mae.label, href: mae.href, icon: mae.icon, ativa: mae.ativo, contador: mae.contador }]),
+                    { label: mae.label, href: mae.href, icon: mae.icon, ativa: mae.ativo, contador: mae.contador },
                     ...filhas.map((f) => ({ label: f.label, href: f.href, icon: f.icon, ativa: f.ativa })),
                   ];
                   const itemComFilhas = (chave: string, mae: Mae, filhas: Filha[]) =>
                     filhas.length === 0 ? (
                       <NavItem key={chave} href={mae.href} exact={mae.exact} ativo={mae.ativo} icon={mae.icon} label={mae.label} contador={mae.contador} area={mae.area} />
                     ) : (
-                      <ItemComJanela key={chave} label={mae.label} icon={mae.icon} area={mae.area} telas={telasDaMae(mae, filhas)} contador={mae.contador} aceso={mae.semLink && !!mae.ativo} />
+                      <ItemComJanela key={chave} label={mae.label} icon={mae.icon} area={mae.area} telas={telasDaMae(mae, filhas)} contador={mae.contador} />
                     );
                   // A mãe e as filhas de uma tela do menu: as telas que vieram dela
                   // (`telaMae`) e as de dentro que têm entrada no menu (`subTelas`).
@@ -812,7 +799,7 @@ export function AppShell({
                       ...subs.map((s) => ({ chave: `sub:${s.label}`, label: s.label, href: s.href, icon: s.icon, ativa: s.ativa })),
                     ], (f) => f.chave, ordemDoMenu?.dentro?.[e.tela.code] ?? []).filter((f) => !(ordemDoMenu?.ocultasDentro?.[e.tela.code] ?? []).includes(f.chave));
                     const href = e.tela.code === "contabil_sped" ? linkDoContabil : e.tela.href;
-                    const mae: Mae = { label: e.tela.label, href, icon: <ModuleIcon code={e.tela.code} />, area: areaDe(e.tela.code), ativo: ativaSemFilha(e.tela.code, subs), exact: e.tela.href === "/sped-fiscal/motor", semLink: e.tela.code === "tech_ops_center", contador: e.tela.code === "helpdesk" ? novosChamados : e.tela.code === "atendimento" ? novosAtendimentos : e.tela.code === "portal_solicitacoes" ? novasSolicitacoes : undefined };
+                    const mae: Mae = { label: e.tela.label, href, icon: <ModuleIcon code={e.tela.code} />, area: areaDe(e.tela.code), ativo: ativaSemFilha(e.tela.code, subs), exact: e.tela.href === "/sped-fiscal/motor", contador: e.tela.code === "helpdesk" ? novosChamados : e.tela.code === "atendimento" ? novosAtendimentos : e.tela.code === "portal_solicitacoes" ? novasSolicitacoes : undefined };
                     return { mae, filhas };
                   };
                   const entrada = (e: EntradaDoMenu<SectorModule>) => {

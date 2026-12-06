@@ -116,10 +116,11 @@ export type ItemDoOlho = { chave: string; label: string; filhos?: ItemDoOlho[] }
 /**
  * As abas de uma tela que têm entrada no menu (as `subTelas` do AppShell),
  * pelo nome: a chave em `ocultasDentro[tela]` é `sub:<nome>`. A Gestão são as
- * abas de `ABAS_DA_GESTAO` depois do Painel (o teste confere).
+ * abas de `ABAS_DA_GESTAO` depois do Painel (o teste confere). O Orquestrador
+ * saiu em 06/12/2026 (MEL-1144): Robôs, Sites e Apps viraram abas da tela, e o
+ * menu tem um item só; o `sub:Robôs`/`sub:Apps`/`sub:Sites` já gravado fica sem efeito.
  */
 export const ABAS_NO_MENU: Readonly<Record<string, readonly string[]>> = {
-  tech_ops_center: ["Robôs", "Apps", "Sites"],
   contabil_sped: ["Gerar SPED Contribuições"],
   gestao_painel: ["Alertas", "Coordenadores", "Produtividade", "Horas de operação", "Para a diretoria"],
 };
