@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { formatCnpj } from "@/lib/format";
-import { telaDoFoco } from "@/lib/empresas/foco";
+import { rotuloDaEmpresaNaFaixa, telaDoFoco } from "@/lib/empresas/foco";
 import type { EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import { empresasParaOFoco, pararDeTrabalharNaEmpresa, trabalharNaEmpresa } from "@/app/(app)/foco-actions";
 
@@ -21,6 +21,8 @@ export type FocoDaFaixa = {
   matrizId: string;
   /** "com 21 filiais", "com a matriz e 20 filiais", ou `null` (empresa sozinha). */
   alcance: string | null;
+  /** "14 · Nome · SP · Matriz" (`rotuloDaEmpresaNaFaixa`), o texto da aba. Sem ele, o nome. */
+  rotulo?: string;
 };
 
 // O foco que o layout leu, para a tela conferir (`ConferirFoco`) e abrir a
@@ -108,8 +110,10 @@ function enderecoParaOutraEmpresa(tela: string, atuais: URLSearchParams): string
 // permissão: clicar numa aba passa pelo `trabalharNaEmpresa`, que confere tudo.
 // Uma base (matriz e filiais) ocupa uma aba só: trocar de filial troca a aba.
 
-type Aba = { id: string; nome: string; logoUrl: string | null; matrizId: string; comUnidades: boolean };
-type EmpresaDaLista = EmpresaParaEscolher & { nome: string };
+// `rotulo` (06/12/2026, MEL-1132): "código · Nome · UF · Matriz/Filial", o
+// texto da aba. Opcional: as abas guardadas antes dele seguem com o nome.
+type Aba = { id: string; nome: string; logoUrl: string | null; matrizId: string; comUnidades: boolean; rotulo?: string };
+type EmpresaDaLista = EmpresaParaEscolher & { nome: string; codigo?: string | null; uf?: string | null };
 
 const MAXIMO_DE_ABAS = 8;
 const chaveDasAbas = (escritorio: string) => `c41:abas-de-empresas:${escritorio}`;
@@ -171,6 +175,9 @@ function comAbaNoLugar(abas: Aba[], lugar: string, nova: Aba): Aba[] {
 }
 
 const matrizDe = (e: EmpresaDaLista) => e.matrizId ?? e.id;
+
+/** "14 · Nome · SP · Matriz", o nome da empresa na faixa e na lista. */
+const rotuloDe = (e: EmpresaDaLista, comTipo = true) => rotuloDaEmpresaNaFaixa({ nome: e.nome, codigo: e.codigo, uf: e.uf, matriz: !e.matrizId }, { comTipo });
 
 /** Para comparar na busca: sem acento e em minúsculas — "clinica" acha "CLÍNICA". */
 const paraBusca = (texto: string) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -255,7 +262,7 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
   // segunda aba com a empresa anterior).
   const abas = useMemo(() => {
     const guardadas = abasDoTexto(textoGuardado);
-    return foco && !abrindo && !pendente ? comAba(guardadas, { id: foco.companyId, nome: foco.nome, logoUrl: foco.logoUrl, matrizId: foco.matrizId, comUnidades: foco.alcance !== null }) : guardadas;
+    return foco && !abrindo && !pendente ? comAba(guardadas, { id: foco.companyId, nome: foco.nome, logoUrl: foco.logoUrl, matrizId: foco.matrizId, comUnidades: foco.alcance !== null, rotulo: foco.rotulo }) : guardadas;
   }, [textoGuardado, foco, abrindo, pendente]);
   const setAbas = (lista: Aba[]) => gravarAbas(escritorio, lista);
 
@@ -323,7 +330,8 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
       const outras = todas.filter((e) => !e.matrizId && !ja.has(e.id)).sort(alfabetica);
       return [...frequentes.map((e) => ({ ...e, frequente: true })), ...outras.map((e) => ({ ...e, frequente: false }))].slice(0, TAMANHO_DA_LISTA);
     }
-    const lista = todas.filter((e) => paraBusca(e.nome).includes(termo) || (digitos.length >= 3 && (e.cnpj ?? "").includes(digitos)));
+    // Também pelo código da Domínio (06/12/2026): "14" acha a empresa de código 14.
+    const lista = todas.filter((e) => paraBusca(e.nome).includes(termo) || (digitos.length >= 3 && (e.cnpj ?? "").includes(digitos)) || (digitos !== "" && digitos === termo && (e.codigo ?? "").startsWith(digitos)));
     // A matriz antes das filiais: quem busca "bld" quer a base, e a matriz abre as unidades.
     return lista
       .sort((a, b) => (a.matrizId ? 1 : 0) - (b.matrizId ? 1 : 0) || porAcesso(a, b) || alfabetica(a, b))
@@ -345,12 +353,12 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
    * de a troca terminar: aí a faixa volta para a empresa de antes.
    */
   function trabalhar(
-    empresa: { id: string; nome: string; logoUrl?: string | null; matrizId: string; comUnidades: boolean },
+    empresa: { id: string; nome: string; logoUrl?: string | null; matrizId: string; comUnidades: boolean; rotulo?: string },
     lugar: string | null = null,
     /** As abas de partida — ao fechar uma, a lista já sem ela. */
     base: Aba[] = abas
   ) {
-    const nova = { id: empresa.id, nome: empresa.nome, logoUrl: empresa.logoUrl ?? null, matrizId: empresa.matrizId, comUnidades: empresa.comUnidades };
+    const nova = { id: empresa.id, nome: empresa.nome, logoUrl: empresa.logoUrl ?? null, matrizId: empresa.matrizId, comUnidades: empresa.comUnidades, rotulo: empresa.rotulo };
     setAbas(lugar ? comAbaNoLugar(base, lugar, nova) : comAba(base, nova));
     setAbrindo(empresa.id);
     canceladas.delete(empresa.id);
@@ -382,7 +390,7 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
   }
 
   function daLista(e: EmpresaDaLista) {
-    return { id: e.id, nome: e.nome, logoUrl: e.logoUrl ?? null, matrizId: matrizDe(e), comUnidades: (unidadesPorMatriz.get(matrizDe(e))?.length ?? 1) > 1 };
+    return { id: e.id, nome: e.nome, logoUrl: e.logoUrl ?? null, matrizId: matrizDe(e), comUnidades: (unidadesPorMatriz.get(matrizDe(e))?.length ?? 1) > 1, rotulo: rotuloDe(e) };
   }
 
   // Na busca: a matriz de uma base com filiais abre a janelinha das unidades;
@@ -466,7 +474,7 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
           ) : empresas === null ? (
             <p className="px-3 py-2 text-helper text-fg-muted">Carregando as empresas…</p>
           ) : achadas.length === 0 ? (
-            <p className="px-3 py-2 text-helper text-fg-muted">Nenhuma empresa com esse nome ou CNPJ.</p>
+            <p className="px-3 py-2 text-helper text-fg-muted">Nenhuma empresa com esse nome, código ou CNPJ.</p>
           ) : (
             <ul role="listbox" aria-label="Empresas encontradas">
               {achadas.map((e, i) => {
@@ -486,7 +494,7 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
                     >
                       <AvatarImage src={e.logoUrl ?? null} name={e.nome} size={26} shape="lg" fontSize={10} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-ui font-medium text-fg">{e.nome}</span>
+                        <span className="block truncate text-ui font-medium text-fg">{rotuloDe(e)}</span>
                         <span className="block truncate text-helper text-fg-muted">
                           {filial ? `filial de ${filial.nome}` : e.cnpj ? formatCnpj(e.cnpj) : ""}
                           {!e.matrizId && unidadesDaBase > 1 ? ` · matriz e ${unidadesDaBase - 1} ${unidadesDaBase === 2 ? "filial" : "filiais"}` : ""}
@@ -560,7 +568,7 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
                     >
                       <span className={`rounded px-1.5 py-0.5 text-micro font-semibold ${u.matrizId ? "bg-surface-2 text-fg-secondary" : "bg-brand/10 text-brand"}`}>{u.matrizId ? "Filial" : "Matriz"}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-ui font-medium text-fg">{u.nome}</span>
+                        <span className="block truncate text-ui font-medium text-fg">{rotuloDe(u, false)}</span>
                         {u.cnpj && <span className="block text-helper text-fg-muted">{formatCnpj(u.cnpj)}</span>}
                       </span>
                       {atual && <span className="text-helper font-semibold text-brand">Atual</span>}
@@ -594,7 +602,7 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
       autoFocus
       icon={naAba ? undefined : <Search />}
       className={naAba ? "h-full! border-0! bg-transparent! px-0! shadow-none! focus:shadow-none! focus-visible:shadow-none!" : ""}
-      aria-label={buscaNasUnidades ? "Buscar filial por nome ou CNPJ" : "Buscar empresa por nome ou CNPJ"}
+      aria-label={buscaNasUnidades ? "Buscar filial por nome ou CNPJ" : "Buscar empresa por nome, código ou CNPJ"}
       value={busca}
       onChange={(e) => {
         setBusca(e.target.value);
@@ -614,7 +622,7 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
           escolherNaBusca(achadas[0]);
         }
       }}
-      placeholder={buscaNasUnidades ? "Buscar filial por nome ou CNPJ…" : "Nome ou CNPJ…"}
+      placeholder={buscaNasUnidades ? "Buscar filial por nome ou CNPJ…" : "Nome, código ou CNPJ…"}
     />
     );
   }
@@ -673,14 +681,14 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
                   onClick={() => clicarAba(aba)}
                   disabled={pendente}
                   data-dica={ativa ? (aba.comUnidades ? "Trocar a unidade ou procurar outra empresa" : "Procurar outra empresa para esta aba") : `Trabalhar em ${aba.nome}`}
-                  className="flex h-full min-w-0 max-w-40 sm:max-w-64 items-center gap-1.5 rounded-md px-1 text-left focus-visible:outline-2 focus-visible:outline-brand"
+                  className="flex h-full min-w-0 max-w-40 sm:max-w-80 items-center gap-1.5 rounded-md px-1 text-left focus-visible:outline-2 focus-visible:outline-brand"
                 >
                   {carregando ? (
                     <Loader2 size={16} aria-label="Abrindo" className="flex-shrink-0 animate-spin text-brand" />
                   ) : (
                     <AvatarImage src={aba.logoUrl} name={aba.nome} size={20} shape="lg" fontSize={9} />
                   )}
-                  <span className={`truncate text-ui ${ativa ? "font-semibold text-fg" : "text-fg-secondary"}`}>{aba.nome}</span>
+                  <span className={`truncate text-ui ${ativa ? "font-semibold text-fg" : "text-fg-secondary"}`}>{aba.rotulo ?? aba.nome}</span>
                   {ativa && !carregando && <ChevronDown size={13} aria-hidden className="flex-shrink-0 text-fg-muted" />}
                 </button>
                 <button
