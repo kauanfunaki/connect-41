@@ -1,9 +1,15 @@
-import { abrirTelaDoModulo } from "@/lib/auth/modulo";
+import { notFound } from "next/navigation";
+import { getAuthContext } from "@/lib/auth/context";
+import { podeNoModulo } from "@/lib/auth/modulo";
+import { getPrisma } from "@/lib/prisma";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Aviso } from "@/components/ui/Aviso";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { CAMPOS_DA_EMPRESA_NO_SELETOR } from "@/lib/empresas/opcoesDoSeletor";
 import { modoDoFiscal } from "@/lib/fiscal/motor/servidor";
-import { doMotor, prepararTelaDoMotor } from "@/lib/fiscal/motor/tela";
+import { doMotor, FALHAS_DA_TELA_INTEIRA, prepararTelaDoMotor } from "@/lib/fiscal/motor/tela";
 import { escritaNaTela } from "@/lib/fiscal/motor/permissoes";
 import { carregarImportacoes } from "@/lib/fiscal/motor/telas/documentos";
 import { hrefDoMotor, param } from "@/lib/fiscal/motor/url";
@@ -12,6 +18,8 @@ import { CascoDoMotor } from "@/components/fiscal/motor/CascoDoMotor";
 import { ErroDaLeitura } from "@/components/fiscal/motor/LeituraDoMotor";
 import { ImportacoesDoEnvio, RecusadosDoEnvio } from "@/components/fiscal/motor/EnviarMotor";
 import { EnviarDocumentos } from "@/components/fiscal/motor/EscritasDocumentos";
+import { EntradaXmlForm } from "@/components/fiscal/EntradaXmlForm";
+import { importarXmls } from "@/app/(app)/documentos-fiscais/entrada/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -23,14 +31,34 @@ const TITULO = "Enviar documentos";
  * com o número dos que pedem decisão na aba). Tudo é da raiz: não há escolha
  * de estabelecimento. Enviar e resolver pedem `agir` no acervo e o token de
  * escrita; sem o token, os botões ficam desabilitados com o motivo.
+ *
+ * O envio único (06/12/2026, MEL-1132, decisão 3 A): a Entrada de XML veio para
+ * cá. O mesmo envio grava os XML no acervo do Connect (para quem age em
+ * Documentos) e manda ao motor (com o motor ligado e a escrita nele). A tela
+ * abre para quem vê o acervo do motor ou grava no acervo do Connect; sem o
+ * motor, fica só a gravação no acervo.
  */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { ctx } = await abrirTelaDoModulo("fiscal_acervo");
+  const ctx = await getAuthContext();
+  if (!ctx.tenantId) notFound();
+  const [veMotor, gravaNoAcervo] = await Promise.all([podeNoModulo(ctx, "fiscal_acervo", "ver"), podeNoModulo(ctx, "fiscal_documentos", "agir")]);
+  if (!veMotor && !gravaNoAcervo) notFound();
   const params = await searchParams;
-  const tela = await modoDoFiscal(ctx) === "motor" ? await prepararTelaDoMotor(params) : null;
+  const [tela, empresas] = await Promise.all([
+    veMotor && await modoDoFiscal(ctx) === "motor" ? prepararTelaDoMotor(params) : Promise.resolve(null),
+    gravaNoAcervo
+      ? getPrisma().company.findMany({ where: { tenantId: ctx.tenantId, status: { in: ["ACTIVE", "PROSPECT"] } }, orderBy: { name: "asc" }, select: CAMPOS_DA_EMPRESA_NO_SELETOR })
+      : Promise.resolve(null),
+  ]);
+  const acervo = empresas ? { empresas } : null;
+
   if (!tela) return <PageContainer>
     <PageHeader title={TITULO} />
-    <EmptyState title="Enviar documentos usa o motor SPED" description="A integração com o motor SPED ainda não está ligada neste escritório." />
+    {acervo ? <div className="space-y-3">
+      <Aviso tom="info">O motor do SPED não está ligado neste escritório: o envio grava só no acervo do Connect.</Aviso>
+      <EntradaXmlForm empresas={acervo.empresas} action={importarXmls} />
+    </div>
+      : <Card><EmptyState title="Enviar documentos usa o motor SPED" description="A integração com o motor SPED ainda não está ligada neste escritório." /></Card>}
   </PageContainer>;
 
   const aba = abaDoEnvio(param(params, "aba"));
@@ -40,6 +68,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     contexto && aba !== "enviar" ? carregarImportacoes(tela, params) : Promise.resolve(null),
     contexto && aba === "enviar" ? doMotor(() => tela.motor.cliente.resumoDaQuarentena(contexto.raiz)) : Promise.resolve(null),
   ]);
+  const motorFora = !contexto || !!tela.erro && !!tela.codigoDoErro && FALHAS_DA_TELA_INTEIRA.has(tela.codigoDoErro);
   const resumo = dados?.resumo ?? resumoSo;
   const aDecidir = resumo?.dados?.pendente_desconhecido ?? 0;
   const abas = [
@@ -51,7 +80,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return <PageContainer>
     <CascoDoMotor tela={tela} caminho={CAMINHO_DO_ENVIO} abas={abas} aba={aba} titulo={TITULO} semEstabelecimento>
       {contexto && (aba === "enviar"
-        ? <EnviarDocumentos raiz={contexto.raiz} permissao={escrita} hrefRecusados={hrefDoMotor(CAMINHO_DO_ENVIO, contexto, { aba: "recusados", classe: "todas", pendentes: "0" })} />
+        ? <EnviarDocumentos raiz={contexto.raiz} permissao={escrita} acervo={acervo} hrefRecusados={hrefDoMotor(CAMINHO_DO_ENVIO, contexto, { aba: "recusados", classe: "todas", pendentes: "0" })} />
         : !dados ? null
           : aba === "importacoes" ? <ImportacoesDoEnvio tela={tela} params={params} d={dados} />
             : <div className="space-y-3">
@@ -60,5 +89,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <RecusadosDoEnvio tela={tela} params={params} d={dados} escrita={escrita} />
             </div>)}
     </CascoDoMotor>
+    {/* O motor fora (ou sem raiz liberada) não tira a gravação no acervo do Connect. */}
+    {aba === "enviar" && acervo && motorFora && <div className="space-y-3">
+      <Aviso tom="info">Sem o motor agora, o envio grava só no acervo do Connect.</Aviso>
+      <EntradaXmlForm empresas={acervo.empresas} action={importarXmls} />
+    </div>}
   </PageContainer>;
 }
