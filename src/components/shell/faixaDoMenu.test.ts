@@ -131,18 +131,19 @@ describe("menu recolhido: a faixa de ícones", () => {
       { code: "fiscal_operacao", label: "Executar", href: "/sped-fiscal/motor/operacao" },
     ];
     const aberto = lateral(casco(false, { telasFixadas: [], activeSector: FISCAL, activeSectorModules: modulos }));
-    // Contribuições entra pelo SPED Contribuições, que é o Gerar SPED (fiscal_operacao).
-    expect(gruposDoSetor(aberto).map((g) => g.nome)).toEqual(["Dados", "SPED", "Contribuições", "Entrega", "Operação"]);
-    const entrega = botaoComJanela(aberto, "Entrega");
-    expect(entrega.tag).toContain('aria-current="true"');
-    expect(entrega.telas).toBe(2);
-    expect(botaoComJanela(aberto, "SPED").tag).not.toContain('aria-current="true"');
+    // Contribuições entra pelo Gerar arquivo, que é o Gerar SPED (fiscal_operacao). Desde o menu A
+    // (06/12/2026, MEL-1132) o grupo Entrega está dentro do SPED: SPED gerados acende o SPED.
+    expect(gruposDoSetor(aberto).map((g) => g.nome)).toEqual(["Dados", "SPED", "Contribuições", "Operação"]);
+    const sped = botaoComJanela(aberto, "SPED");
+    expect(sped.tag).toContain('aria-current="true"');
+    expect(sped.telas).toBe(2);
+    expect(botaoComJanela(aberto, "Operação").tag).not.toContain('aria-current="true"');
     // A janela começa fechada: as telas não estão no HTML.
     expect(aberto).not.toContain('href="/sped-fiscal/motor/entregas"');
     expect(aberto).not.toContain('href="/sped-fiscal/gerar"');
 
     const faixa = lateral(casco(true, { telasFixadas: [], activeSector: FISCAL, activeSectorModules: modulos }));
-    expect(botaoComJanela(faixa, "Entrega").tag).toContain('aria-current="true"');
+    expect(botaoComJanela(faixa, "SPED").tag).toContain('aria-current="true"');
     expect(faixa).not.toContain('href="/sped-fiscal/gerar"');
   });
   it("a lateral fica na tela e no Tab — sem `inert`, sem esconder do leitor de tela", () => {

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ShieldCheck, ShieldAlert, Send, Hourglass } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Button } from "@/components/ui/Button";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Selo } from "@/components/ui/Selo";
 import { Aviso } from "@/components/ui/Aviso";
@@ -15,7 +14,7 @@ import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
-import { AtualizarEmLote, BotaoDaAutorizacao, ConferirNoSerpro, PedidoAoCliente } from "@/components/autorizacoes/DialogosDaAutorizacao";
+import { AcoesDasAutorizacoes, BotaoDaAutorizacao } from "@/components/autorizacoes/DialogosDaAutorizacao";
 import { TOM_DA_SITUACAO } from "@/components/autorizacoes/ReceitaFederalNaFicha";
 import { acessoAsAutorizacoes, carteiraDasAutorizacoes, quemRecebe, sugestaoDeQuemRecebe } from "@/lib/autorizacoes/servidor";
 import {
@@ -126,42 +125,38 @@ export default async function AutorizacoesPage({ searchParams }: { searchParams:
       <PageHeader
         title="Autorizações de acesso"
         action={
-          <div className="flex flex-wrap gap-2 justify-end">
-            <PedidoAoCliente texto={recebe ? textoDoPedido(recebe) : null} quemRecebe={recebe} sugestao={sugestao} podeConfigurar={acesso.podeConfigurar} />
-            {acesso.podeEditar && <AtualizarEmLote hoje={hoje} />}
-            {estimativa && !emAndamento && (
-              <ConferirNoSerpro
-                estimativa={{
-                  clientes: estimativa.clientes,
-                  custo: reais(estimativa.custoCentavos),
-                  mesDepois: reais(estimativa.mesDepoisCentavos),
-                  teto: reais(estimativa.tetoCentavos),
-                  passaDoTeto: estimativa.mesDepoisCentavos > estimativa.tetoCentavos,
-                }}
-              />
-            )}
-            {/* Botão, como os do lado (15/10/2026): era link de texto cinza com
-                altura de botão. */}
-            {serpro?.ambiente === "producao" && (
-              <Button href="/autorizacoes/caixa-postal" variant="secondary" size="sm">
-                Caixa Postal
-              </Button>
-            )}
-            {serpro?.ambiente === "producao" && (
-              <Button href="/autorizacoes/guias" variant="secondary" size="sm">
-                Guias do mês
-              </Button>
-            )}
-            {serpro && (
-              <Button href="/autorizacoes/dctfweb" variant="secondary" size="sm">
-                DCTFWeb do mês
-              </Button>
-            )}
-            {serpro && (
-              <Button href="/autorizacoes/consumo" variant="secondary" size="sm">
-                Consumo do Serpro
-              </Button>
-            )}
+          <div className="flex flex-wrap items-center gap-2 justify-end">
+            {/* Uma ação principal e o "Mais ações" (06/12/2026, MEL-1132, decisão 3 A): eram até sete botões. */}
+            <AcoesDasAutorizacoes
+              pedido={{ texto: recebe ? textoDoPedido(recebe) : null, quemRecebe: recebe, sugestao, podeConfigurar: acesso.podeConfigurar }}
+              podeEditar={acesso.podeEditar}
+              hoje={hoje}
+              estimativa={
+                estimativa && !emAndamento
+                  ? {
+                      clientes: estimativa.clientes,
+                      custo: reais(estimativa.custoCentavos),
+                      mesDepois: reais(estimativa.mesDepoisCentavos),
+                      teto: reais(estimativa.tetoCentavos),
+                      passaDoTeto: estimativa.mesDepoisCentavos > estimativa.tetoCentavos,
+                    }
+                  : null
+              }
+              telas={[
+                ...(serpro?.ambiente === "producao"
+                  ? [
+                      { href: "/autorizacoes/caixa-postal", rotulo: "Caixa Postal", descricao: "As mensagens da Receita de todos os clientes." },
+                      { href: "/autorizacoes/guias", rotulo: "Guias do mês", descricao: "As guias emitidas pelo Connect que vencem no mês." },
+                    ]
+                  : []),
+                ...(serpro
+                  ? [
+                      { href: "/autorizacoes/dctfweb", rotulo: "DCTFWeb do mês", descricao: "O resultado de cada empresa na competência." },
+                      { href: "/autorizacoes/consumo", rotulo: "Consumo do Serpro", descricao: "As chamadas cobradas do mês, a faixa e o teto." },
+                    ]
+                  : []),
+              ]}
+            />
           </div>
         }
       />

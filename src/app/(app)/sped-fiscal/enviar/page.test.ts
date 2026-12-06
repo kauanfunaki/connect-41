@@ -5,11 +5,15 @@ import type { ReactElement } from "react";
 // o gate do módulo vem antes de ler o motor, cada aba escolhe o seu conteúdo,
 // e os endereços antigos continuam chegando.
 const mocks = vi.hoisted(() => ({
-  abrir: vi.fn(), modo: vi.fn(), tela: vi.fn(), importacoes: vi.fn(), resumo: vi.fn(),
+  abrir: vi.fn(), modo: vi.fn(), tela: vi.fn(), importacoes: vi.fn(), resumo: vi.fn(), pode: vi.fn(), empresas: vi.fn(),
   redirect: vi.fn((path: string) => { throw new Error(`redirect:${path}`); }),
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/auth/modulo", () => ({ abrirTelaDoModulo: mocks.abrir, podeNoModulo: async () => true }));
+vi.mock("@/lib/auth/modulo", () => ({ abrirTelaDoModulo: mocks.abrir, podeNoModulo: mocks.pode }));
+vi.mock("@/lib/auth/context", () => ({ getAuthContext: async () => ({ tenantId: "t1", userId: "u1" }) }));
+vi.mock("@/lib/prisma", () => ({ getPrisma: () => ({ company: { findMany: mocks.empresas } }) }));
+vi.mock("@/app/(app)/documentos-fiscais/entrada/actions", () => ({ importarXmls: async () => null }));
+vi.mock("@/components/fiscal/EntradaXmlForm", () => ({ EntradaXmlForm: () => null }));
 vi.mock("@/lib/fiscal/motor/servidor", () => ({ modoDoFiscal: mocks.modo }));
 vi.mock("@/lib/fiscal/motor/tela", () => ({ prepararTelaDoMotor: mocks.tela, doMotor: async (f: () => Promise<unknown>) => ({ dados: await f(), erro: null }) }));
 vi.mock("@/lib/fiscal/motor/permissoes", () => ({ escritaNaTela: async () => ({ pode: false, visivel: true, motivo: "sem token" }), permissoesDeDecisao: async () => ({}) }));
@@ -22,13 +26,14 @@ vi.mock("@/components/fiscal/motor/EntregaMotor", () => ({ CAMINHO_DA_ENTREGA: "
 vi.mock("@/components/fiscal/motor/ValidacaoMotor", () => ({ ValidacaoMotor: () => null }));
 vi.mock("@/components/fiscal/previa/FiscalPagina", () => ({ FiscalPagina: () => null }));
 vi.mock("@/lib/fiscal/sped/questoesServidor", () => ({ contarQuestoesQueBloqueiam: async () => 0 }));
-vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect, notFound: () => { throw new Error("NEXT_NOT_FOUND"); } }));
 
 const { default: Enviar } = await import("./page");
 const { default: Documentos } = await import("../motor/documentos/page");
 const { default: Entregas } = await import("../motor/entregas/page");
 const { ImportacoesDoEnvio, RecusadosDoEnvio } = await import("@/components/fiscal/motor/EnviarMotor");
 const { EnviarDocumentos } = await import("@/components/fiscal/motor/EscritasDocumentos");
+const { EntradaXmlForm } = await import("@/components/fiscal/EntradaXmlForm");
 const { OQueFoiEntregueMotor, SpedGeradosMotor } = await import("@/components/fiscal/motor/EntregaMotor");
 const { ValidacaoMotor } = await import("@/components/fiscal/motor/ValidacaoMotor");
 
@@ -58,6 +63,8 @@ function conteudo(el: ReactElement<Props>): unknown[] {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.abrir.mockResolvedValue({ ctx: { tenantId: "t1", userId: "u1" }, setor: ["fiscal"] });
+  mocks.pode.mockResolvedValue(true);
+  mocks.empresas.mockResolvedValue([{ id: "e1", name: "Empresa de exemplo" }]);
   mocks.modo.mockResolvedValue("motor");
   mocks.tela.mockResolvedValue(TELA);
   mocks.resumo.mockResolvedValue(RESUMO);
@@ -67,7 +74,7 @@ beforeEach(() => {
 describe("Enviar documentos", () => {
   it("abre pelo acervo, na aba de enviar, com o número dos recusados a decidir na aba", async () => {
     const el = casco((await Enviar({ searchParams: Promise.resolve({}) })) as ReactElement);
-    expect(mocks.abrir).toHaveBeenCalledWith("fiscal_acervo");
+    expect(mocks.pode).toHaveBeenCalledWith(expect.anything(), "fiscal_acervo", "ver");
     expect(el.props.caminho).toBe("/sped-fiscal/enviar");
     expect(el.props.semEstabelecimento).toBe(true);
     expect(el.props.aba).toBe("enviar");
@@ -81,14 +88,33 @@ describe("Enviar documentos", () => {
     expect(conteudo(el)).toContain(componente);
     expect(mocks.resumo).not.toHaveBeenCalled();
   });
-  it("sem o motor, diz que a tela depende dele", async () => {
-    mocks.modo.mockResolvedValue("local");
-    const el = (await Enviar({ searchParams: Promise.resolve({}) })) as ReactElement<{ children: ReactElement<{ title?: string }>[] }>;
-    expect(mocks.tela).not.toHaveBeenCalled();
-    expect(el.props.children.some((f) => f.props.title?.includes("usa o motor SPED"))).toBe(true);
+  // O envio único (06/12/2026, MEL-1132): o mesmo envio grava no acervo do Connect e manda ao motor.
+  it("na aba de enviar, o envio leva as empresas do acervo para quem grava nele", async () => {
+    const el = casco((await Enviar({ searchParams: Promise.resolve({}) })) as ReactElement);
+    const envio = (el.props.children as ReactElement<{ acervo?: { empresas: unknown[] } | null }>);
+    expect(envio.type).toBe(EnviarDocumentos);
+    expect(envio.props.acervo?.empresas).toHaveLength(1);
   });
-  it("quem não abre o módulo não chega a ler o motor", async () => {
-    mocks.abrir.mockRejectedValue(new Error("NEXT_NOT_FOUND"));
+  it("quem não grava no acervo do Connect envia só ao motor", async () => {
+    mocks.pode.mockImplementation(async (_ctx: unknown, modulo: string) => modulo === "fiscal_acervo");
+    const el = casco((await Enviar({ searchParams: Promise.resolve({}) })) as ReactElement);
+    expect((el.props.children as ReactElement<{ acervo?: unknown }>).props.acervo).toBeNull();
+    expect(mocks.empresas).not.toHaveBeenCalled();
+  });
+  it("sem o motor, o envio grava só no acervo do Connect", async () => {
+    mocks.modo.mockResolvedValue("local");
+    const el = (await Enviar({ searchParams: Promise.resolve({}) })) as ReactElement<{ children: ReactElement<{ children?: unknown }>[] }>;
+    expect(mocks.tela).not.toHaveBeenCalled();
+    expect(conteudo(el as unknown as ReactElement<Props>)).toContain(EntradaXmlForm);
+  });
+  it("sem o motor e sem gravar no acervo, diz que a tela depende do motor", async () => {
+    mocks.modo.mockResolvedValue("local");
+    mocks.pode.mockImplementation(async (_ctx: unknown, modulo: string) => modulo === "fiscal_acervo");
+    const el = (await Enviar({ searchParams: Promise.resolve({}) })) as ReactElement<Props>;
+    expect(JSON.stringify(el, (_k, v) => (typeof v === "function" ? undefined : v))).toContain("usa o motor SPED");
+  });
+  it("quem não abre nenhum dos dois módulos não chega a ler o motor", async () => {
+    mocks.pode.mockResolvedValue(false);
     await expect(Enviar({ searchParams: Promise.resolve({}) })).rejects.toThrow("NEXT_NOT_FOUND");
     expect(mocks.tela).not.toHaveBeenCalled();
   });

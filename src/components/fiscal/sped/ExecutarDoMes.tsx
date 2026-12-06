@@ -57,7 +57,7 @@ export async function ExecutarDoMes({ params }: { params: Params }) {
   try { tela = await prepararTelaLocal({ ...params, obrigacao: "icms_ipi", escopo: "empresa" }, "gerar"); } catch (e) { if (e instanceof ErroFiscal && e.status === 404) notFound(); throw e; }
   const { ctx, empresa, competencia } = tela;
   const filtro = <FiltroDaEmpresa foco={tela.foco}><PeriodoLocalSped competencia={competencia} mensal /></FiltroDaEmpresa>;
-  if (!empresa || !tela.contexto) return <PageContainer><PageHeader title="Executar" />{filtro}<EscolhaAEmpresa escolha={tela.escolha} /></PageContainer>;
+  if (!empresa || !tela.contexto) return <PageContainer><PageHeader title="Execuções" />{filtro}<EscolhaAEmpresa escolha={tela.escolha} /></PageContainer>;
 
   const aba = abaDoExecutar(params.aba);
   const recorte = { empresa: empresa.id, competencia };
@@ -78,7 +78,7 @@ export async function ExecutarDoMes({ params }: { params: Params }) {
 
   const abas = [
     { chave: "fila", rotulo: "Fila", href: hrefDoExecutar(recorte), icone: <ListOrdered /> },
-    { chave: "execucoes", rotulo: "Execuções", href: hrefDoExecutar(recorte, "execucoes"), icone: <History />, ...(semMotor ? { desabilitada: true, dica: semMotor } : {}) },
+    { chave: "execucoes", rotulo: "Histórico", href: hrefDoExecutar(recorte, "execucoes"), icone: <History />, ...(semMotor ? { desabilitada: true, dica: semMotor } : {}) },
     { chave: "erros", rotulo: "Erros", href: hrefDoExecutar(recorte, "erros"), icone: <AlertTriangle />, ...(semMotor ? { desabilitada: true, dica: semMotor } : erros?.dados ? { contagem: erros.dados.total } : {}) },
   ];
 
@@ -118,7 +118,7 @@ export async function ExecutarDoMes({ params }: { params: Params }) {
   }
 
   const conteudo = <PageContainer>
-    <PageHeader title="Executar" action={<div className="flex flex-wrap items-center gap-3">
+    <PageHeader title="Execuções" action={<div className="flex flex-wrap items-center gap-3">
       <SeloDoAgente agente={geracao.agente} />
       <GerarSpedNoMes empresa={empresa.id} competencia={competencia} revisao={tela.contexto.revisao} obrigacoes={{ icms, contribuicoes }} bloqueio={bloqueio} />
     </div>} />

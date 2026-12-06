@@ -367,7 +367,7 @@ export const CATALOGO_DE_CARTOES: readonly DefinicaoDoCartao[] = [
     icone: "arquivo",
     pode: porModulo({ modulo: "fiscal_documentos", acesso: "agir" }),
     tom: TOM.atencaoSePositivo,
-    href: fixo("/documentos-fiscais/recusados"),
+    href: fixo("/documentos-fiscais?aba=recusados"),
   },
   {
     chave: "tarefas_atrasadas_fiscal",

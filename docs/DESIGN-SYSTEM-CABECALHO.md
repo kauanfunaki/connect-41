@@ -23,6 +23,24 @@ O que ele traz, de cima para baixo:
 | Linha de meta | `meta` | Selos, prazo, setor, id curto, documento, contatos — a situação primeiro (`Selo`, `StatusDot` ou `Badge`, pela regra de 08/10). |
 | Ações | `action` | À direita; descem quando não cabem. Grupo de botões em `flex flex-wrap gap-2`, para quebrar dentro da tela no celular — desde 04/12/2026 (BUG-1075) o componente força o `flex-wrap` no grupo, para a ação principal nunca sair da tela. |
 
+## Ações do alto: uma principal e o "Mais ações"
+
+06/12/2026, Controle interno **MEL-1132** (Fiscal mais Connect, decisão 3,
+alternativa A). Documentos tinha seis botões no alto e Autorizações de acesso,
+até sete.
+
+- No `action` do `PageHeader` fica **uma** ação principal, a do dia a dia
+  (`Button` primário), e o resto vai no `MenuDeMaisAcoes` (`size="md"`,
+  `sempreMenu`), à esquerda dela, com um `ItemDoMenu` por ferramenta (ícone e,
+  quando o nome não basta, a `descricao`).
+- O que só muda de tela (Cadastro fiscal, Guias, EFD-Reinf) é `ItemDoMenu` com
+  `href`. O que abre janela usa a função de filhos do menu (`close`) e a janela
+  mora fora do menu, que some ao fechar (`AcoesDasAutorizacoes`).
+- Um recorte da lista que estava num botão do alto vira aba (o "XML
+  recusados" é a aba Recusados de Documentos).
+- Exemplos: `src/app/(app)/documentos-fiscais/page.tsx` e
+  `src/components/autorizacoes/DialogosDaAutorizacao.tsx`.
+
 ## Ação que apaga, no "⋯"
 
 06/12/2026, decisão **D1** do Kauan na varredura de design (MEL-1083).
