@@ -1108,6 +1108,15 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Orçamento anual de cada empresa por grupo da DRE, mês a mês, com versões. A versão aprovada é comparada com o realizado na DRE econômica e nas análises.",
     secoes: [
       {
+        titulo: "Conferir o mês: previsto, a realizar e realizado",
+        passos: [
+          "Escolha a empresa, o ano e o mês no alto da tela e clique em “Aplicar”.",
+          "No quadro do mês, cada grupo da DRE mostra o “Previsto” da versão aberta, o “A realizar” (contas em aberto que vencem no mês) e o “Realizado” (o que foi pago e recebido no mês, como na aba Caixa).",
+          "O “Saldo” é o previsto menos o realizado e o a realizar; em vermelho, o mês passou do orçado.",
+          "Para repetir o previsto de outro mês numa versão em rascunho, escolha o mês ao lado de “Copiar para este mês” e confirme. O previsto do mês aberto é trocado pelo do mês escolhido.",
+        ],
+      },
+      {
         titulo: "Criar uma versão do orçamento",
         passos: [
           "Escolha a empresa em “Empresa” (a tela troca sozinha); depois digite o ano e clique em “Aplicar”.",
