@@ -44,7 +44,8 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `CabecalhoDeAcoes`), `FiltrosDaTela`,
   `FiltroDeColunas`, `Pagination`, `BulkActionBar`, `AcoesDeLinha`,
   `JanelaDeCadastro`, `ListPageSkeleton`, `Breadcrumb`, `BotaoDeExportar`,
-  `ModoApresentacao`, `Folhinha`.
+  `ModoApresentacao`, `Folhinha`, e as peças de conversa (`PecasDaConversa`,
+  `AreaDaConversa`, `CompositorDaConversa`, `TelaDeConversa`).
 - **`src/components/shell/`** — o casco do app (`AppShell`, `NavLink`,
   `GlobalSearch`, `NotificationBell`). Mexer aqui muda todas as telas.
 
@@ -69,6 +70,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [VERIFICACAO-VISUAL.md](./VERIFICACAO-VISUAL.md) | O que o CI confere nas telas: Lighthouse e axe nas públicas (04/12, MEL-1041). |
 | [DESIGN-SYSTEM-PRIORIDADE.md](./DESIGN-SYSTEM-PRIORIDADE.md) | Prioridade (04/12, MEL-1067): uma escala (Baixa, Média, Alta, Urgente; "Sem prioridade"), a bandeira e o texto do `ui/Prioridade` — não o Selo —, a conversão do valor gravado de cada módulo e o `SelectDePrioridade`. |
 | [DESIGN-SYSTEM-RESPONSIVO.md](./DESIGN-SYSTEM-RESPONSIVO.md) | O casco e as peças comuns no celular e no tablet (04/12, BUG-1075): topo com a lupa à vista, ações do `PageHeader` que quebram, abas que rolam com a borda esmaecida e a ativa à vista (`FileiraDeAbas`), tabela que rola dentro do casco, vazio no cartão, faixa da empresa e etapas sem traço solto (fileira compacta no celular). |
+| [DESIGN-SYSTEM-CONVERSA.md](./DESIGN-SYSTEM-CONVERSA.md) | As conversas (06/12, MEL-1138 e MEL-1140): um desenho só para o Atendimento, o WhatsApp do Recrutamento e as Solicitações — bolha, nota interna, separador do dia e compositor em `shared/`; a conversa rola por dentro, com a altura da janela, e a coluna ao lado não estica (`items-start`), regra que vale para toda tela de duas colunas com conteúdo que cresce. |
 | [DESIGN-SYSTEM-TABELAS.md](./DESIGN-SYSTEM-TABELAS.md) | Tabelas (04/12, MEL-1067): tudo no centro, texto longo numa linha com a dica (`TextoDaCelula`), coluna de ações sem rótulo à vista (`CabecalhoDeAcoes`), largura pelo conteúdo nas colunas curtas, e as exceções de planilha. |
 
 Decisões que valem em todo lugar e ainda não têm documento próprio:
