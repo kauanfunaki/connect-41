@@ -14545,6 +14545,10 @@ model AcademiaPremio {
   texto       String   @db.VarChar(200)
   /// O prêmio da maior evolução do mês (Fase 2, 11/11/2026).
   textoEvolucao String? @db.VarChar(200)
+  /// O prêmio do pódio ligado no mês (06/12/2026, MEL-1143). Desligado, o texto fica guardado e não aparece.
+  podioLigado Boolean @default(true)
+  /// O prêmio da maior evolução ligado no mês (06/12/2026, MEL-1143).
+  evolucaoLigada Boolean @default(true)
   updatedById String?
   updatedAt   DateTime @updatedAt
 
