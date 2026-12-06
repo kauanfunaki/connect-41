@@ -268,9 +268,9 @@ describe("o menu do Tech e do Societário", () => {
     expect(getModuleDef(MODULO_NO_LUGAR_DOS_QUADROS)?.label).toBe("Controle interno");
   });
 
-  it("os nomes novos: Orquestrador e Hub de robôs; nenhuma tela do Tech ou do Societário recuada", () => {
+  it("os nomes novos: Orquestrador e Tarefas automáticas; nenhuma tela do Tech ou do Societário recuada", () => {
     expect(getModuleDef("tech_ops_center")?.label).toBe("Orquestrador");
-    expect(getModuleDef("societario_robo")?.label).toBe("Hub de robôs");
+    expect(getModuleDef("societario_robo")?.label).toBe("Tarefas automáticas");
     expect(MODULE_ROUTES.societario_robo).toBe("/robo");
     expect(MODULE_CATALOG.filter((m) => (m.sectorCode === "tech" || m.sectorCode === "societario") && m.telaMae).map((m) => m.code)).toEqual([]);
   });

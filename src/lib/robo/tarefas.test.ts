@@ -9,9 +9,34 @@ import {
   execucaoPerdida,
   maquinaSemSinal,
   motivoParaPessoa,
+  ondeResolver,
   rotuloNaFrase,
   tiposDaArea,
 } from "./tarefas";
+
+// Onde se resolve a tarefa que precisa de alguém (05/12/2026, MEL-1127).
+describe("ondeResolver", () => {
+  it("o alvará leva a Licenças, já buscando a empresa", () => {
+    expect(ondeResolver({ tipo: "imprimir_alvara", companyId: "c1", empresa: "Empresa Exemplo", motivo: "A prefeitura recusou." })).toEqual({
+      rotulo: "Ver a licença",
+      href: "/licencas?busca=Empresa+Exemplo",
+    });
+  });
+
+  it("a inscrição estadual leva à ficha da empresa, e os protocolos do SIMA aos Órgãos", () => {
+    expect(ondeResolver({ tipo: "vigiar_ie", companyId: "c1", empresa: null, motivo: null })?.href).toBe("/empresas/c1");
+    expect(ondeResolver({ tipo: "vigiar_ie", companyId: null, empresa: null, motivo: null })).toBeNull();
+    expect(ondeResolver({ tipo: "observar_sima", companyId: null, empresa: null, motivo: null })?.href).toBe("/processos/orgaos");
+  });
+
+  it("motivo que fala do certificado leva aos Certificados digitais", () => {
+    expect(ondeResolver({ tipo: "vigiar_ie", companyId: "c1", empresa: null, motivo: "O certificado venceu." })?.href).toBe("/certificados");
+  });
+
+  it("tipo sem tela para resolver: nada", () => {
+    expect(ondeResolver({ tipo: "gerar_sped", companyId: null, empresa: null, motivo: null })).toBeNull();
+  });
+});
 
 // A fila do robô do Societário (30/10/2026): o que volta para a fila e o que
 // chama uma pessoa. A regra que importa é a do tipo que não se repete — hoje

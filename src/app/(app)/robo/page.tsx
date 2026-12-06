@@ -15,7 +15,7 @@ import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
 import { formatInstantDateTime, formatarNumero } from "@/lib/format";
-import { ROTULO_DO_STATUS, TIPOS_DE_TAREFA, ehTipoDeTarefa, maquinaSemSinal, motivoParaPessoa, tiposDaArea, type StatusDaTarefa } from "@/lib/robo/tarefas";
+import { ROTULO_DO_STATUS, TIPOS_DE_TAREFA, ehTipoDeTarefa, maquinaSemSinal, motivoParaPessoa, ondeResolver, tiposDaArea, type StatusDaTarefa } from "@/lib/robo/tarefas";
 import { Aviso } from "@/components/ui/Aviso";
 import { Pagination } from "@/components/shared/Pagination";
 import { paginaDaUrl, totalDePaginas } from "@/lib/financeiro/paginaDeContas";
@@ -47,7 +47,8 @@ const TD = "py-2.5 pr-3 align-top";
 
 /**
  * O robô do Societário (30/10/2026): a máquina do TI, a fila e o que parou
- * para alguém olhar. A máquina é uma automação do Ops Center; o sinal de vida
+ * para alguém olhar. Era "Hub de robôs"; desde 05/12/2026 (MEL-1127) é
+ * "Tarefas automáticas", sem o jargão de tecnologia, para o Societário. A máquina é uma automação do Ops Center; o sinal de vida
  * é o dela lá. Ver `src/lib/robo/`.
  */
 export default async function RoboDoSocietarioPage({ searchParams }: { searchParams: Promise<{ pagina?: string }> }) {
@@ -128,7 +129,7 @@ export default async function RoboDoSocietarioPage({ searchParams }: { searchPar
       {/* Ao vivo (09/11/2026): a tela se busca de novo sozinha, e o botão de resolver o captcha aparece sem F5. */}
       <AtualizacaoDaTelaDoRobo naFila={naFila} pedindoAjuda={pedindoAjuda.size} />
       <PageHeader
-        title="Hub de robôs"
+        title="Tarefas automáticas"
         action={
           <Button href="/licencas" variant="secondary" size="sm">
             Ir para Licenças
@@ -218,6 +219,24 @@ export default async function RoboDoSocietarioPage({ searchParams }: { searchPar
                         <Button href={`/api/arquivos/${t.fileId}?ver=1`} nativo target="_blank" rel="noopener" variant="secondary" size="xs" title="O PDF fica em Arquivos › Societário">
                           Abrir o PDF
                         </Button>
+                      ) : status === "PRECISA_DE_GENTE" ? (
+                        // O caminho para resolver (05/12/2026, MEL-1127): a tela onde se age.
+                        <span className="flex flex-col items-center gap-1.5">
+                          <span>{motivoParaPessoa(t.reason) ?? "—"}</span>
+                          {(() => {
+                            const onde = ondeResolver({
+                              tipo: t.kind,
+                              companyId: t.companyId,
+                              empresa: t.companyId ? (nomeDaEmpresa.get(t.companyId) ?? null) : null,
+                              motivo: t.reason,
+                            });
+                            return onde ? (
+                              <Button href={onde.href} variant="secondary" size="xs">
+                                {onde.rotulo}
+                              </Button>
+                            ) : null;
+                          })()}
+                        </span>
                       ) : (
                         (motivoParaPessoa(t.reason) ?? (status === "EM_EXECUCAO" && t.machineSlug ? `Com a máquina ${t.machineSlug}.` : "—"))
                       )}
