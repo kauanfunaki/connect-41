@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// A Auditoria (FUN-1111) tem teste próprio. Sem o mock, o logAudit tentaria o
+// banco de verdade: no CI não há banco e o teste estoura o prazo.
+vi.mock("@/lib/audit", () => ({ logAudit: vi.fn(async () => undefined) }));
+
 vi.mock("server-only", () => ({}));
 const m = vi.hoisted(() => ({ pode: vi.fn(), grupo: vi.fn(), zip: vi.fn() }));
 vi.mock("@/lib/auth/context", () => ({ getAuthContext: async () => ({ tenantId: "t1", userId: "u1" }) }));
