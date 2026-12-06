@@ -12,6 +12,7 @@ import { formatInstantDateTime } from "@/lib/format";
 import { dataBr, moedaDoRelatorio as moeda, plural, valorZerado } from "@/lib/contabil-core/conciliacao/telaDaConciliacao";
 import { informado, valorDoItem, vinculosAtivos } from "@/lib/contabil-core/conciliacao/telaDaRevisao";
 import type { Revisao, VinculoRevisao } from "@/lib/contabil-core/conciliacao/revisaoTipos";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // As conferências registradas numa revisão (Bloco B, Fase B3, 12/11/2026): porte do `VinculosManuais.tsx`
 // do Contábil Core. Cada uma mostra o extrato e o Razão que a compõem, a observação e, se foi desfeita,
@@ -40,7 +41,7 @@ export function VinculosManuais({ revisao, ocupado, podeDesfazer, onDesfazer }: 
       <h3 id={`${base}-titulo`} className="text-card-title font-semibold">
         Conferências registradas ({plural(ativas, "ativa", "ativas")})
       </h3>
-      {revisao.vinculos.length === 0 && <p className="text-ui text-fg-muted">Nenhuma composição manual registrada nesta análise.</p>}
+      {revisao.vinculos.length === 0 && <VazioDeSecao>Nenhuma composição manual registrada nesta análise.</VazioDeSecao>}
       <ul className="flex flex-col gap-2">
         {revisao.vinculos.map((v) => {
           const ativa = v.estado === "ATIVO";

@@ -13,6 +13,7 @@ import { dataBr, moedaDoRelatorio as moeda, plural, valorZerado } from "@/lib/co
 import { informado } from "@/lib/contabil-core/conciliacao/telaDaRevisao";
 import { NOMES_DAS_FONTES, PARES_DE_COMPARACAO, nomeDaComparacao, vinculosAtivosDoFinanceiro } from "@/lib/contabil-core/conciliacao/telaDoFinanceiro";
 import type { AnaliseFinanceiro, VinculoFinanceiro } from "@/lib/contabil-core/conciliacao/financeiroTipos";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // As conferências registradas numa análise do financeiro (Bloco B, Fase B4, 12/11/2026): porte do
 // `FinanceiroVinculos.tsx` do Contábil Core. A mais recente primeiro; cada uma mostra o par de
@@ -73,7 +74,7 @@ export function VinculosDoFinanceiro({ analise, ocupado, podeDesfazer, onDesfaze
         Conferências registradas ({plural(ativas, "ativa", "ativas")})
       </h2>
       {analise.vinculos.length === 0 && (
-        <p className="text-ui text-fg-muted">Nenhuma conferência registrada. Escolha os movimentos nos dois painéis para registrar a primeira relação.</p>
+        <VazioDeSecao>Nenhuma conferência registrada. Escolha os movimentos nos dois painéis para registrar a primeira relação.</VazioDeSecao>
       )}
       <ul className="flex flex-col gap-2">
         {[...analise.vinculos].reverse().map((v) => {
