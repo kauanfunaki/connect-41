@@ -6,11 +6,12 @@
 // Tudo inventado. Os arquivos levam o texto que se procura na resposta: download
 // do outro escritório que vaze traz o marcador junto.
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { encryptSecret } from "@/lib/crypto";
+import { SLUG_DA_BATERIA } from "./casos";
 
 export interface ExtrasDoEscritorio {
   documento: string;
@@ -155,4 +156,63 @@ export async function ligarTodosOsModulos(p: PrismaClient, tenantId: string): Pr
   const assinaturas = await p.subscription.count({ where: { tenantId } });
   if (assinaturas) throw new Error("O escritório de teste tem assinatura: o plano limita os módulos da bateria.");
   return MODULE_CATALOG.length;
+}
+
+export { SLUG_DA_BATERIA };
+
+export interface CredenciaisDeServico {
+  /** Token pessoal do administrador (`c41_…`), com todos os escopos: a API v1 e o MCP. */
+  pessoal: string;
+  /** Credencial das automações do escritório (`ops_…`): os robôs e o Ops Center. */
+  ops: string;
+}
+
+/**
+ * Os tokens com que as integrações chamam o Connect (TES-1117, 06/12/2026): sem
+ * eles, a API v1, o MCP e as rotas dos robôs recusam no token e o id do outro
+ * escritório nunca chega ao banco. Cada token é derivado do id do escritório
+ * (o mesmo a cada rodada) e só existe no banco da bateria. Pode rodar sempre.
+ */
+export async function credenciaisDeServico(p: PrismaClient, tenantId: string): Promise<CredenciaisDeServico> {
+  const derivar = (prefixo: string) => `${prefixo}_${createHash("sha256").update(`bateria-de-isolamento:${prefixo}:${tenantId}`).digest("hex")}`;
+  const hash = (token: string) => createHash("sha256").update(token).digest("hex");
+  const pessoal = derivar("c41");
+  const ops = derivar("ops");
+  const admin = await p.user.findFirstOrThrow({ where: { tenantId, role: "ADMIN" }, orderBy: { createdAt: "asc" }, select: { id: true } });
+  const { LISTA_DE_ESCOPOS } = await import("@/lib/tokens-pessoais/regras");
+  await p.personalApiToken.upsert({
+    where: { tokenHash: hash(pessoal) },
+    update: { revokedAt: null, expiresAt: new Date("2030-12-01T12:00:00Z"), scopes: LISTA_DE_ESCOPOS.join(",") },
+    create: { tenantId, userId: admin.id, name: "Bateria de isolamento", tokenHash: hash(pessoal), hint: pessoal.slice(-4), scopes: LISTA_DE_ESCOPOS.join(","), expiresAt: new Date("2030-12-01T12:00:00Z") },
+  });
+  await p.opsApiCredential.upsert({ where: { tenantId }, update: { tokenHash: hash(ops) }, create: { tenantId, tokenHash: hash(ops) } });
+  // A automação genérica e a do robô de Contratos e honorários, que só atende com ela ativa.
+  const { SLUG_DO_ROBO } = await import("@/lib/honorarios/robo");
+  for (const slug of [SLUG_DA_BATERIA, SLUG_DO_ROBO]) {
+    await p.opsWatcher.upsert({
+      where: { tenantId_slug: { tenantId, slug } },
+      update: { isActive: true },
+      create: { tenantId, slug, name: `Automação da bateria (${slug})`, ownerId: admin.id },
+    });
+  }
+  // Uma tarefa de robô em execução na automação, com o pedido de ajuda aberto, e uma
+  // varredura do robô de Contratos em andamento: o que as rotas dos robôs procuram
+  // pelo id. Uma vez por escritório.
+  if (!(await p.robotTask.count({ where: { tenantId, machineSlug: SLUG_DA_BATERIA } }))) {
+    const tarefa = await p.robotTask.create({
+      data: { tenantId, kind: "teste_bateria", payload: "{}", status: "EM_EXECUCAO", machineSlug: SLUG_DA_BATERIA, claimedAt: new Date("2026-12-01T12:00:00Z"), attempts: 1 },
+      select: { id: true },
+    });
+    await p.robotAssist.create({ data: { tenantId, taskId: tarefa.id, attempt: 1, reason: "captcha", deadlineAt: new Date("2030-12-01T12:00:00Z") } });
+  }
+  if (!(await p.honorarioSyncJob.count({ where: { tenantId } }))) {
+    await p.honorarioSyncJob.create({ data: { tenantId, status: "executando", origem: "manual", solicitadoEm: new Date("2026-12-01T12:00:00Z"), iniciadoEm: new Date("2026-12-01T12:00:00Z"), ativoTenantId: tenantId } });
+  }
+  // Um site, um app e uma chave adicional do Ops Center: o que as telas dele editam pelo id.
+  if (!(await p.opsSite.count({ where: { tenantId } }))) {
+    await p.opsSite.create({ data: { tenantId, name: "Site da bateria", url: "https://exemplo.com.br" } });
+    await p.opsApp.create({ data: { tenantId, name: "App da bateria" } });
+    await p.opsApiKey.create({ data: { tenantId, name: "Chave da bateria" } });
+  }
+  return { pessoal, ops };
 }
