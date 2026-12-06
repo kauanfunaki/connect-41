@@ -96,6 +96,12 @@ export type ResumoDasRecusas = {
   ultimas: RecusaNaLista[];
 };
 
+/** O número da aba Recusados de Documentos (06/12/2026, MEL-1132): os arquivos dos últimos `DIAS_DO_RESUMO` dias. */
+export async function contarRecusas(tenantId: string, agora = new Date()): Promise<number> {
+  const desde = new Date(agora.getTime() - DIAS_DO_RESUMO * 24 * 60 * 60 * 1000);
+  return getPrisma().fiscalXmlRefusal.count({ where: { tenantId, lastSeenAt: { gte: desde } } });
+}
+
 /** O que a tela mostra: os últimos `DIAS_DO_RESUMO` dias, NFS-e por município e as recusas mais novas. */
 export async function resumoDasRecusas(tenantId: string, agora = new Date()): Promise<ResumoDasRecusas> {
   const db = getPrisma();

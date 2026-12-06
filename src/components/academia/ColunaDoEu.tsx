@@ -10,6 +10,7 @@ import { mediaEmTexto } from "@/lib/academia/ranking";
 import { ROTULO_CURTO_DO_TESTE, TESTES, type Nivel, type Teste } from "@/lib/academia/regras";
 import type { ColocacaoNoMes, GraficoDoMes } from "@/lib/academia/tipos";
 import { IconeDoTeste } from "./IconeDoTeste";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const CARTAO = "rounded-lg border border-border bg-surface p-4 shadow-xs";
 
@@ -73,7 +74,7 @@ export function ColunaDoEu({ recorte, nivel, rotulo, proximo, foraDoRanking, meu
             </div>
           </>
         ) : (
-          <p className="text-ui text-fg-secondary">Sem resultado valendo neste recorte</p>
+          <VazioDeSecao>Sem resultado valendo neste recorte.</VazioDeSecao>
         )}
         {meuNumero && (
           <p className="text-ui text-fg-secondary">
@@ -168,7 +169,7 @@ function EvolucaoDosTrintaDias({ teste, grafico, mesCorrente }: { teste: Teste; 
         )}
       </div>
       {pontos.length === 0 ? (
-        <p className="text-ui text-fg-muted">Sem resultado valendo</p>
+        <VazioDeSecao>Sem resultado valendo.</VazioDeSecao>
       ) : pontos.length === 1 ? (
         <p className="text-ui text-fg-secondary">
           {diaCurto(pontos[0].dia)}: <span className="font-semibold text-fg tabular-nums">{valorDoDiaEmTexto(teste, pontos[0].valor)}</span>

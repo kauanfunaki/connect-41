@@ -6,7 +6,7 @@ import type { ResumoDoMunicipio } from "@/lib/fiscal/recusas";
 import type { RecusaNaLista } from "@/lib/fiscal/recusasServidor";
 
 const INTEIRO = new Intl.NumberFormat("pt-BR");
-const ORIGEM: Record<string, string> = { entrada: "Entrada de XML", sped_local: "Importação do SPED" };
+const ORIGEM: Record<string, string> = { entrada: "Enviar documentos", sped_local: "Importação do SPED" };
 
 /**
  * As NFS-e recusadas, uma linha por município (06/11/2026). É a tabela que

@@ -9,6 +9,7 @@ import { Selo } from "@/components/ui/Selo";
 import { EditorDoRoteiro } from "@/components/societario/EditorDoRoteiro";
 import { carregarRoteiro, type VersaoDoRoteiro } from "@/lib/societario/roteirosServidor";
 import { formatInstantDate, formatInstantDateTime } from "@/lib/format";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export const dynamic = "force-dynamic";
 
@@ -83,7 +84,7 @@ function Versoes({ versoes }: { versoes: VersaoDoRoteiro[] }) {
         Versões
       </h2>
       {versoes.length === 0 ? (
-        <p className="text-fs-2 text-fg-muted">Nenhuma ainda. A primeira nasce quando você publicar.</p>
+        <VazioDeSecao>Nenhuma ainda. A primeira nasce quando você publicar.</VazioDeSecao>
       ) : (
         <ol className="flex flex-col divide-y divide-border-soft">
           {versoes.map((v) => (

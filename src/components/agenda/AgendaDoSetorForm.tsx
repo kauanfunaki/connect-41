@@ -12,6 +12,7 @@ import { alternarFonte, type AgendaDoSetorNaTela } from "@/lib/agendaDoSetor";
 import type { FonteDaAgenda } from "@/lib/fontesDaAgenda";
 import type { ActionState } from "@/lib/actionState";
 import { BotoesDeFonte } from "./BotoesDeFonte";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Props = {
   /** Os setores que quem abre a tela configura (o coordenador, os dele; o admin, todos). */
@@ -106,7 +107,7 @@ export function AgendaDoSetorForm({ setores, fontes, disponivel, salvar, restaur
           Fontes padrão da Agenda
         </p>
         {fontes.length === 0 ? (
-          <p className="text-fs-2 text-fg-muted">Nenhuma fonte de prazo neste escritório além das atividades do Quadro de tarefas.</p>
+          <VazioDeSecao>Nenhuma fonte de prazo neste escritório além das atividades do Quadro de tarefas.</VazioDeSecao>
         ) : (
           <BotoesDeFonte
             rotulo="Fontes padrão da Agenda"

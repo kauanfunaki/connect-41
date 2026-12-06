@@ -36,6 +36,7 @@ import {
   usadosNaRevisao,
 } from "@/lib/contabil-core/conciliacao/telaDaRevisao";
 import type { NaturezaRazao, NovoVinculo, Revisao, TipoFonteRevisao } from "@/lib/contabil-core/conciliacao/revisaoTipos";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // Escolher uma composição manual (Bloco B, Fase B3, 12/11/2026): porte do `RevisaoManualEditor.tsx` do
 // Contábil Core. A pessoa marca linhas do extrato e do Razão (da conta do banco ou de um Razão de apoio),
@@ -284,7 +285,7 @@ export function EditorDaRevisao({ revisao, extratoInicialIds, ocupado, onRegistr
                 </li>
               );
             })}
-            {extratoFiltrado.length === 0 && <li className="py-5 text-center text-ui text-fg-muted">Nenhum lançamento com estes filtros.</li>}
+            {extratoFiltrado.length === 0 && <li><VazioDeSecao centro>Nenhum lançamento com estes filtros.</VazioDeSecao></li>}
           </ul>
           <Paginacao total={extratoFiltrado.length} pagina={pagExtrato.pagina} paginas={pagExtrato.paginas} onPagina={setPaginaExtrato} rotulo="extrato" />
         </div>

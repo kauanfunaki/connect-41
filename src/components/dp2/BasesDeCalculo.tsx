@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { getPrisma } from "@/lib/prisma";
 import { formulaDaBase, termosGravados, TOTAIS } from "@/lib/dp2/basesDeCalculo";
 import { excluirBaseDeCalculoAction, ligarRubricaABaseAction, salvarBaseDeCalculoAction } from "@/app/(app)/dp2/acoes/basesDeCalculo";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const textoDosTermos = (termos: { codigo: string; sinal: number }[]) => termos.map((t) => `${t.sinal < 0 ? "-" : "+"}${t.codigo}`).join(", ");
 
@@ -33,7 +34,7 @@ export async function BasesDeCalculo({ tenantId, podeGerir }: { tenantId: string
         .join(", ")}). Ligue a ela uma rubrica livre ou a pensão: o lançamento passa a ser o percentual, e o motor calcula base × %. Ex.: pensão sobre o líquido = +PROVENTOS, -DESCONTOS.`}
     >
       {bases.length === 0 ? (
-        <p className="text-fs-3 text-fg-muted">Nenhuma base cadastrada.</p>
+        <VazioDeSecao>Nenhuma base cadastrada.</VazioDeSecao>
       ) : (
         <TabelaPadrao>
           <table className="w-full min-w-[720px]">

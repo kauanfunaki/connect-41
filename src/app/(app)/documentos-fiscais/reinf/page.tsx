@@ -25,6 +25,7 @@ import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDa
 import { FechamentoDaSerie } from "@/components/fiscal/reinf/FechamentoDaSerie";
 import { SERIES, mudouDepoisDoFechamento, prazoDaCompetencia, resumoDaSerie, type LinhaDoEvento, type TributoDaReinf } from "@/lib/fiscal/reinf/apuracao";
 import { apuracaoDaCompetencia, fechamentosDaCompetencia, TETO_DE_NOTAS } from "@/lib/fiscal/reinf/servidor";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,7 @@ function Evento({ codigo, titulo, explicacao, quem, linhas }: { codigo: string; 
         <p className="text-fs-2 text-fg-secondary">{explicacao}</p>
       </div>
       {linhas.length === 0 ? (
-        <p className="text-fs-2 text-fg-muted">Nenhuma nota com esta retenção na competência.</p>
+        <VazioDeSecao>Nenhuma nota com esta retenção na competência.</VazioDeSecao>
       ) : (
         <>
           <p className="text-fs-2 text-fg-secondary">
@@ -144,7 +145,7 @@ export default async function ReinfPage({ searchParams }: { searchParams: Promis
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   const { escolha, empresa, foco } = await escolherEmpresaDaTela(ctx, params.empresa, empresas, { comFoco: true });
 
-  const trilha = <Breadcrumb items={[{ label: "Documentos fiscais", href: "/documentos-fiscais" }, { label: "EFD-Reinf" }]} />;
+  const trilha = <Breadcrumb items={[{ label: "Documentos", href: "/documentos-fiscais" }, { label: "EFD-Reinf" }]} />;
   const filtro = (
     <FormularioDeFiltro action={ROTA} className="flex items-center gap-2">
       {params.empresa && <input type="hidden" name="empresa" value={params.empresa} />}

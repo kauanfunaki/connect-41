@@ -30,6 +30,7 @@ import type { Saude } from "@/lib/integracoes/execucao";
 import type { PreviaDeChamada } from "@/lib/integracoes/omie/contas";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Previa = { nfe: PreviaDeChamada; nfse: PreviaDeChamada } | { erro: string };
 
@@ -407,7 +408,7 @@ export function ContasOmie({
       </Modal>
 
       {contas.length === 0 ? (
-        <p className="text-fs-3 text-fg-muted">Nenhuma empresa com conta do Omie cadastrada ainda.</p>
+        <VazioDeSecao>Nenhuma empresa com conta do Omie cadastrada ainda.</VazioDeSecao>
       ) : (
         // Casco padrão dentro do cartão e funil na situação (polimento de
         // 30/09). As ações eram cinco textos cinza e dois botões na mesma

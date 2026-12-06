@@ -85,7 +85,7 @@ export function useLacoPesado<T>(executar: (item: T, chave: string) => Promise<R
  * sessão em partes (§14.4, `useEnvioEmPartes`): progresso por arquivo,
  * cancelar e retomar de onde parou.
  */
-export function EnvioDeArquivo<T>({ destino, raiz, permissao, campos = {}, aoConcluir, aoFalhar, rotuloDoBotao, antesDoBotao }: {
+export function EnvioDeArquivo<T>({ destino, raiz, permissao, campos = {}, aoConcluir, aoFalhar, rotuloDoBotao, antesDoBotao, antesDoEnvio }: {
   destino: DestinoDeEnvio;
   raiz: string;
   permissao: PermissaoDeEscrita;
@@ -96,6 +96,13 @@ export function EnvioDeArquivo<T>({ destino, raiz, permissao, campos = {}, aoCon
   rotuloDoBotao: string;
   /** Um campo entre a área de soltar e o botão (a marca de NFS-e canceladas em Enviar documentos). */
   antesDoBotao?: React.ReactNode;
+  /**
+   * Outra gravação dos mesmos arquivos, feita antes de mandar ao motor (o
+   * envio único de 06/12/2026, MEL-1132: o XML entra no acervo do Connect).
+   * Não pode lançar: o resultado dela é de quem a passou, e o envio ao motor
+   * segue com ou sem ela. Não roda de novo no "Retomar".
+   */
+  antesDoEnvio?: (arquivos: File[]) => Promise<void>;
 }) {
   const empresaContabil = useEmpresaContabil();
   const router = useRouter();
@@ -134,8 +141,10 @@ export function EnvioDeArquivo<T>({ destino, raiz, permissao, campos = {}, aoCon
 
   const enviarEmPartes = async () => {
     setEnviando(true);
+    const retomando = !!resultado?.retomavel;
     setResultado(null);
     const pendentes = fila.filter((a) => a.estado !== "concluido").map((a) => a.file);
+    if (antesDoEnvio && !retomando) await antesDoEnvio(pendentes);
     const fim = await partes.enviar(pendentes);
     setEnviando(false);
     if (fim.ok) terminar({ ok: true, mensagem: fim.mensagem, dados: fim.dados as T });
@@ -149,6 +158,7 @@ export function EnvioDeArquivo<T>({ destino, raiz, permissao, campos = {}, aoCon
     setEnviando(true);
     setResultado(null);
     setFila((f) => f.map((a) => ({ ...a, estado: "enviando", progresso: 50 })));
+    if (antesDoEnvio) await antesDoEnvio(arquivos);
     const form = new FormData();
     form.append("gesto", gesto);
     for (const [k, v] of Object.entries(campos)) if (v) form.append(k, v);
@@ -194,7 +204,7 @@ export function EnvioDeArquivo<T>({ destino, raiz, permissao, campos = {}, aoCon
     {problema && <Aviso tom="atencao">{problema}</Aviso>}
     {emPartes?.modo === "partes" && fila.length > 0 && !enviando && <p className="text-helper text-fg-secondary">Acima de 25 MB vai em partes: se a conexão cair, “Retomar” continua de onde parou.</p>}
     <div className="flex flex-wrap items-center gap-3">
-      <Button size="sm" disabled={!permissao.pode || fila.length === 0 || !!problema} loading={enviando} loadingLabel={emPartes?.modo === "partes" ? "Enviando em partes…" : "Enviando ao motor…"} onClick={enviar}>{resultado?.retomavel ? "Retomar" : rotuloDoBotao}</Button>
+      <Button size="sm" disabled={!permissao.pode || fila.length === 0 || !!problema} loading={enviando} loadingLabel={antesDoEnvio ? "Enviando…" : emPartes?.modo === "partes" ? "Enviando em partes…" : "Enviando ao motor…"} onClick={enviar}>{resultado?.retomavel ? "Retomar" : rotuloDoBotao}</Button>
       {enviando && emPartes?.modo === "partes" && <Button size="sm" variant="secondary" onClick={cancelar}>Cancelar envio</Button>}
       {!enviando && resultado?.retomavel && <Button size="sm" variant="danger" onClick={() => setConfirmarDesistir(true)}>Desistir e apagar as partes</Button>}
       {enviando && emPartes?.modo !== "partes" && <span className="text-helper text-fg-muted">O motor lê o arquivo na hora: pode levar até um minuto.</span>}

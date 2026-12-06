@@ -4,6 +4,7 @@ import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { dataHora, moeda } from "@/lib/honorarios/rotulos";
 import type { EnvioNoHistorico } from "@/lib/honorarios/servidor/acessoriasService";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 /**
  * Os últimos envios ao Acessórias — fechado de início, com a contagem na linha.
@@ -20,7 +21,7 @@ export function HistoricoDeEnvios({ envios }: { envios: EnvioNoHistorico[] }) {
       className="mt-6"
     >
       {envios.length === 0 ? (
-        <p className="text-label text-fg-muted">Nenhum envio ainda.</p>
+        <VazioDeSecao>Nenhum envio ainda.</VazioDeSecao>
       ) : (
         <TabelaPadrao>
           <table className="w-full min-w-[760px]">

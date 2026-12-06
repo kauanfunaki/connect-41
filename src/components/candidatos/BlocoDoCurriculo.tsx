@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { Modal } from "@/components/ui/Modal";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 import { DocumentUploadForm } from "@/components/documents/DocumentUploadForm";
 import { formatInstantDate } from "@/lib/format";
 import { listaNatural } from "@/lib/recrutamento/fichaDoCandidato";
@@ -116,14 +117,17 @@ export function BlocoDoCurriculo({ personId, arquivo, resumo, podeEditar, ler }:
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-dashed border-border-strong p-3">
-          <p className="min-w-0 flex-1 basis-56 text-ui text-fg-muted">Nenhum currículo na ficha.</p>
-          {podeEditar && (
-            <Button type="button" variant="secondary" size="sm" onClick={() => setAnexando(true)}>
-              <Paperclip size={13} /> Anexar currículo
-            </Button>
-          )}
-        </div>
+        <VazioDeSecao
+          acao={
+            podeEditar && (
+              <Button type="button" variant="secondary" size="xs" onClick={() => setAnexando(true)}>
+                <Paperclip size={13} /> Anexar currículo
+              </Button>
+            )
+          }
+        >
+          Nenhum currículo na ficha.
+        </VazioDeSecao>
       )}
 
       {arquivo && !arquivo.pdf && podeEditar && (

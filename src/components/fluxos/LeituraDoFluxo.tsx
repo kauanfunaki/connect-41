@@ -19,6 +19,7 @@ import { DesenhoDoFluxo } from "./DesenhoDoFluxo";
 import { PainelDaEtapa } from "./PainelDaEtapa";
 import { SeloDoExecutor } from "./SeloDoExecutor";
 import { ArquivosDoFluxo } from "./ArquivosDoFluxo";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Props = {
   fluxo: FluxoAberto;
@@ -138,7 +139,7 @@ export function LeituraDoFluxo({ fluxo, versaoAberta, setorRotulo, rotuloDoSetor
           // HTML sanitizado no servidor ao salvar (sanitizeDocumentHtml), como as páginas do manual.
           <div className={`${READING_CLASS} max-w-[72ch]`} dangerouslySetInnerHTML={{ __html: metodologia }} />
         ) : (
-          <p className="text-ui text-fg-muted">Sem metodologia escrita.</p>
+          <VazioDeSecao>Sem metodologia escrita.</VazioDeSecao>
         )}
       </section>
 

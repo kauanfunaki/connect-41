@@ -1,5 +1,6 @@
 import type { PessoaDoGrafico, SemanaDePontos } from "@/lib/tech-interno/produtividade";
 import styles from "./Produtividade.module.css";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // Pontos entregues por semana, por pessoa (05/11/2026, a Produtividade da Tech).
 // Colunas empilhadas: a altura é o time na semana, cada parte é uma pessoa.
@@ -22,7 +23,7 @@ export function seriesDasPessoas(pessoas: PessoaDoGrafico[]) {
 
 export function PontosPorSemana({ titulo, semanas, pessoas }: { titulo: string; semanas: SemanaDePontos[]; pessoas: PessoaDoGrafico[] }) {
   const maior = Math.max(0, ...semanas.map((s) => s.total));
-  if (maior === 0) return <p className="text-helper text-fg-muted py-1.5">Nenhuma entrega validada com tamanho no período.</p>;
+  if (maior === 0) return <VazioDeSecao>Nenhuma entrega validada com tamanho no período.</VazioDeSecao>;
   const { series, serieDe } = seriesDasPessoas(pessoas);
   const partes = (s: SemanaDePontos) => {
     const soma = new Map<string, number>();

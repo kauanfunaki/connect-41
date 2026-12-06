@@ -28,9 +28,9 @@ Repo:   https://github.com/kauanfunaki/connect-41
 Local:  C:\Users\kauan.brasileiro\Documents\1. Apps\connect-41
 Deploy: EasyPanel (conta dev41tech), build via Dockerfile (Next standalone)
 Prod:   https://useconnect.com.br
-Banco:  MySQL/MariaDB único (sem ambiente de homologação separado) em
-        vps.41tech.cloud:3330/connect41 — o .env local do Kauan já aponta
-        para produção. Cuidado ao rodar comandos de banco.
+Banco:  MySQL único (sem ambiente de homologação separado); o endereço
+        fica no EasyPanel e com o Kauan, fora do repo (que é público).
+        Para desenvolver, use o banco local (scripts/local/).
 ```
 
 ```bash
@@ -41,7 +41,7 @@ npm run build    # EXATAMENTE o que o Dockerfile roda — use isso pra reproduzi
 
 Variáveis de ambiente necessárias (`.env`, nunca commitado):
 ```
-DATABASE_URL=mysql://usuario:senha@vps.41tech.cloud:3330/connect41
+DATABASE_URL=mysql://usuario:senha@HOST:PORTA/connect41?allowPublicKeyRetrieval=true
 JWT_ACCESS_SECRET=...
 JWT_REFRESH_SECRET=...
 JWT_ACCESS_TTL=15m

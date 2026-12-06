@@ -16,6 +16,7 @@ import { brl } from "@/lib/dp2/tela";
 import { parcelaNoMes, saldoDevedor } from "@/lib/dp2/consignado";
 import { cadastrarConsignadoAction, encerrarConsignadoAction } from "@/app/(app)/dp2/acoes/consignado";
 import { ImportarConsignados } from "@/components/dp2/ImportarConsignados";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const mesBr = (m: string) => m.split("-").reverse().join("/");
 
@@ -35,7 +36,7 @@ export async function Consignados({ tenantId, companyId, podeAgir, pessoas, hoje
       apoio="Os contratos do Crédito do Trabalhador (eConsignado), cadastrados à mão ou importados do arquivo da competência no Emprega Brasil. A parcela desconta sozinha na folha de cada mês, até 35% da remuneração disponível; vai no S-1200 com o banco e o contrato, e o valor entra na guia do FGTS Digital. Na rescisão, o saldo desconta até 35% do líquido das verbas."
     >
       {contratos.length === 0 ? (
-        <p className="text-fs-3 text-fg-muted">Nenhum contrato cadastrado nesta empresa.</p>
+        <VazioDeSecao>Nenhum contrato cadastrado nesta empresa.</VazioDeSecao>
       ) : (
         <TabelaPadrao>
           <table className="w-full min-w-[820px]">

@@ -1,6 +1,7 @@
 import { Medal } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import type { ConquistaPerto } from "@/lib/academia/inicio";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 /**
  * As conquistas perto de sair, no Início (Ajustes Gerais 7B, MEL-971): as
@@ -14,7 +15,7 @@ export function ConquistasPerto({ perto, className = "" }: { perto: ConquistaPer
         <Medal size={16} aria-hidden className="text-warning-fg" /> Perto de conquistar
       </h2>
       {perto.length === 0 ? (
-        <p className="text-ui text-fg-muted">Nenhuma em andamento</p>
+        <VazioDeSecao>Nenhuma em andamento.</VazioDeSecao>
       ) : (
         <ul className="flex flex-col gap-3">
           {perto.map((c) => (

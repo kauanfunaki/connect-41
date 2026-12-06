@@ -31,7 +31,7 @@ import { PrevistoDoFluxo } from "@/components/financeiro/PrevistoDoFluxo";
 import { dadosDoCenario, dadosDoPrevisto, configuracaoDoFluxo, pedidosECenarioDaEmpresa } from "@/lib/fluxoDeCaixa/previstoServidor";
 import { CenarioDoFluxo } from "@/components/financeiro/CenarioDoFluxo";
 import { PedidosECenario } from "@/components/financeiro/PedidosECenario";
-import { celulaDeTexto, granularidadeValida, type Granularidade } from "@/lib/fluxoDeCaixa/projecao";
+import { celulaDeTexto, detalheValido, granularidadeValida, type DetalheDoPrevisto, type Granularidade } from "@/lib/fluxoDeCaixa/projecao";
 
 export const dynamic = "force-dynamic";
 
@@ -78,7 +78,10 @@ export default async function FluxoDeCaixaPage({
   // A empresa segue nas duas abas, para quem vai a "Por empresa" e volta.
   const qs = (a: string) => `/fluxo-de-caixa?mes=${mes}${empresaId ? `&empresa=${empresaId}` : ""}${a === "fluxo" ? "" : `&aba=${a}`}`;
   // O Previsto não tem mês: a visão (dias, semanas, meses) e a empresa.
-  const enderecoDaVisao = (g: Granularidade) => `/fluxo-de-caixa?aba=previsto&ver=${g}${empresaId ? `&empresa=${empresaId}` : ""}`;
+  // O detalhe das linhas (06/12/2026, MEL-1150): a categoria, ou o cliente ou fornecedor.
+  const detalhe = detalheValido(params.detalhe);
+  const enderecoDaVisao = (g: Granularidade, d: DetalheDoPrevisto = detalhe) =>
+    `/fluxo-de-caixa?aba=previsto&ver=${g}${empresaId ? `&empresa=${empresaId}` : ""}${d === "contraparte" ? "&detalhe=contraparte" : ""}`;
 
   return (
     <PageContainer>
@@ -144,8 +147,9 @@ export default async function FluxoDeCaixaPage({
       ) : aba === "previsto" ? (
         empresaId ? (
           <PrevistoDoFluxo
-            dados={await dadosDoPrevisto({ tenantId: ctx.tenantId, companyId: empresaId, granularidade: ver, celula: celulaDeTexto(params.celula) })}
-            enderecoDaVisao={enderecoDaVisao}
+            dados={await dadosDoPrevisto({ tenantId: ctx.tenantId, companyId: empresaId, granularidade: ver, celula: celulaDeTexto(params.celula), detalhe })}
+            enderecoDaVisao={(g) => enderecoDaVisao(g)}
+            detalhe={{ ativo: detalhe, endereco: (d) => enderecoDaVisao(ver, d) }}
             exportarHref={`/fluxo-de-caixa/exportar?empresa=${empresaId}`}
           />
         ) : (

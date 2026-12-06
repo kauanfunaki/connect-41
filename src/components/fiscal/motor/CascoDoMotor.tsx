@@ -18,7 +18,7 @@ import { FiltroDoMotor } from "./FiltroDoMotor";
  * e os avisos do motor no lugar dos da prévia. As abas ficam abaixo do título
  * desde 05/12/2026 (Ajustes Connect, ponto 20), como no resto do Connect.
  */
-export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabelecimento, rotuloDeTodos, faixaDeAbas, semEscritaNoMotor = false, children }: {
+export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, cabecalho, semEstabelecimento, rotuloDeTodos, faixaDeAbas, semEscritaNoMotor = false, children }: {
   tela: TelaDoMotor;
   caminho: string;
   /** `contagem` vira o número no canto do ícone da aba (os Recusados de Enviar documentos). */
@@ -26,6 +26,12 @@ export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabe
   aba?: string;
   titulo: string;
   acao?: ReactNode;
+  /**
+   * O cabeçalho de uma tela que tem o motor numa aba só (a NFS-e dentro de
+   * Documentos, 06/12/2026, MEL-1132): entra no lugar do `PageHeader` do casco,
+   * com o título e as abas da tela de fora.
+   */
+  cabecalho?: ReactNode;
   semEstabelecimento?: boolean;
   /** O texto da opção sem estabelecimento no filtro (DCIP e DIME: "Escolha a filial de SC"). */
   rotuloDeTodos?: string;
@@ -52,7 +58,7 @@ export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabe
   const telaInteiraFalhou = !!tela.erro && !!tela.codigoDoErro && FALHAS_DA_TELA_INTEIRA.has(tela.codigoDoErro);
   const ativa = telas.find((t) => t.href === `${caminho}?aba=${aba}`) ?? telas.find((t) => t.href === caminho);
   return <>
-    <PageHeader title={titulo} action={acao} />
+    {cabecalho ?? <PageHeader title={titulo} action={acao} />}
     {menuPrincipal && <AbasDeLink className="mb-5" aria-label="Telas do SPED" ativa={caminho === "/sped-fiscal/motor/contribuicoes" ? "Apuração" : ativa?.label ?? ""} abas={telas.map((t) => {
       const [base, query] = t.href.split("?");
       const extra = Object.fromEntries(new URLSearchParams(query ?? ""));

@@ -13,6 +13,7 @@ import { Secao, TD, TH, TR } from "@/components/dp2/Secao";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import type { RubricaEsocial } from "@/lib/dp2/esocial/eventos";
 import { compararComEsocial, conferirRubrica, lerS1010, type Divergencia, type RubricaDoEsocial } from "@/lib/dp2/esocial/leitorDeRubricas";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Props = { rubricas: (RubricaEsocial & { id: string })[] };
 
@@ -77,7 +78,7 @@ export function LeitorDeRubricas({ rubricas }: Props) {
       {/* As linhas de apoio fixas foram para o artigo do DP 2 (17/11/2026, melhoria-707). */}
       <Secao titulo="Conferência das rubricas">
         {internas.length === 0 ? (
-          <p className="text-fs-3 text-fg-muted">Nenhuma divergência: as {rubricas.length} rubricas batem com o eSocial.</p>
+          <VazioDeSecao>Nenhuma divergência: as {rubricas.length} rubricas batem com o eSocial.</VazioDeSecao>
         ) : (
           <TabelaDeDivergencias itens={internas} idDe={idDe} />
         )}

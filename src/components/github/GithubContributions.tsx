@@ -28,6 +28,7 @@ import { GithubTimes } from "./GithubTimes";
 import { CabecalhoDaProdutividade } from "@/components/produtividade/CabecalhoDaProdutividade";
 import { ROTAS_DO_GITHUB } from "@/lib/tech-interno/rotasDaProdutividade";
 import styles from "./GithubContributions.module.css";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type View = "general" | "repositories" | "teams";
 // Dentro da Produtividade (05/11/2026). Desde 02/12/2026 (melhoria-956) a aba
@@ -141,7 +142,7 @@ function RepositoryCard({ repo, from, to, onDay, paleta, modo }: { repo: Reposit
       <ContributionCalendar label={repo.fullName} id={repo.id} from={from} to={to} days={repo.days} onDay={onDay} paleta={paleta} modo={modo} />
       <div className={styles.contributors} aria-label={`Contribuições por ${porQuem} em ${repo.fullName}`}>
         <h3>Por {porQuem}</h3>
-        {!linhas.length ? <p className="text-helper text-fg-muted">Nenhuma contribuição no período.</p>
+        {!linhas.length ? <VazioDeSecao>Nenhuma contribuição no período.</VazioDeSecao>
           : linhas.map(linha => <div key={linha.id} className={styles.contributor}
             title={CONTRIBUTION_TYPES.map(type => `${TYPE_LABELS[type]}: ${linha.counts[type] ?? 0}`).join(" · ")}>
             {linha.selo}

@@ -20,6 +20,7 @@ e não redesenha a peça.
 | Letra vermelha sobre a tinta vermelha | `--color-danger-fg` (`text-danger-fg`) | Como o `text-success-fg` e o `text-warning-fg`: o texto sobre `bg-danger/NN` ou `bg-danger-bg` (05/12/2026, MEL-1083). Fundo, borda e ponto seguem no `--color-danger`. Ver [acessibilidade](./DESIGN-SYSTEM-ACESSIBILIDADE.md). |
 | Letra azul sobre a tinta da marca | `--color-brand-fg` (`text-brand-fg`) | As iniciais do avatar sobre o `brand-subtle` (04/12/2026, MEL-1068): brand-700 no claro, brand-200 no escuro, AA também sobre o `surface-hover`. |
 | Cor do setor | `--c41-setor` | Posta pelo `AppShell`; fora de setor e no portal é o azul 41. |
+| Cor da área de uso | `--c41-grupo-<área>` (com `-fg`, `-solid`, `-solid-fim`), lida pelo `data-grupo="<área>"` | Oito áreas, como os módulos do Omie: Finanças, Notas e impostos, Compras e estoque, Pessoas, Recrutamento, Processos e licenças, Clientes e atendimento e Escritório. A área marca o lugar (item do menu, aba, título e a página `/area/<área>`). A lista e as cores de fábrica moram em `lib/aparencia/cores.ts`, e o `globals.css` repete os valores (o teste confere); a tela entra na área por `GRUPO_DO_MODULO`. Compras e estoque é de 06/12/2026 (MEL-1150), com o violeta provisório. |
 | Tela em teste | `--color-teste` (`text-teste`, `bg-teste/10`), `--color-teste-bg` | Só para "em teste" (04/12/2026, FUN-1038): a faixa no alto da tela (`Aviso tom="teste"`), o selo (`Selo tom="teste"`) e o frasco do menu. Não é cor de setor nem de situação. |
 | Folhinha | `--c41-folhinha-papel` (`bg-folhinha-papel`), `--c41-folhinha-tinta` (`text-folhinha-tinta`) | Papel branco e número escuro **nos dois temas** (04/12/2026, FUN-1066). Só a folhinha e o símbolo na abertura do dia. |
 | Ilustrações do dia | `--c41-ilustracao-amarelo`, `-laranja`, `-vermelho`, `-verde`, `-rosa`, `-gelo` | Só as cenas SVG da abertura do dia, iguais nos dois temas; decorativas, nunca cor de situação. |
@@ -38,14 +39,15 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `PainelFlutuante`, `Tabs`, `AbasDeLink` (as duas na `FileiraDeAbas`),
   `CartaoComAbas` (as `AbasDeLink` no topo do cartão da lista),
   `FilterButton`, `SegmentedControl`,
-  `EmptyState`, `Badge`, `Selo`, `Toast`, `ConfirmDialog`, `BlocoRecolhivel`,
+  `EmptyState`, `VazioDeSecao`, `Badge`, `Selo`, `Toast`, `ConfirmDialog`, `BlocoRecolhivel`,
   `FaixaDeTotais`, `MetricCard`, `BotaoDaDica`, `MenuDeMaisAcoes`, `Stepper`,
   `EtiquetaRemovivel`,
   `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade`, `BarraDeProgresso`
   (quanto de um todo já foi feito; trilha na cor da borda, 06/12/2026,
-  MEL-1134) e as demais da pasta.
+  MEL-1134), `LinhaDeAjuste` (o item de lista que liga e desliga, com o campo
+  embaixo) e as demais da pasta.
 - **`src/components/shared/`** — o que monta tela: `PageContainer`,
-  `CascoDaTabela`, `ListaResponsiva` (com `TabelaPadrao`, `TextoDaCelula` e
+  `CascoDaTabela`, `ListaComTitulo`, `ListaResponsiva` (com `TabelaPadrao`, `TextoDaCelula` e
   `CabecalhoDeAcoes`), `FiltrosDaTela`,
   `FiltroDeColunas`, `Pagination`, `BulkActionBar`, `AcoesDeLinha`,
   `JanelaDeCadastro`, `ListPageSkeleton`, `Breadcrumb`, `BotaoDeExportar`,
@@ -59,13 +61,13 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 |---|---|
 | [VERIFICACAO-VISUAL-TELAS.md](./VERIFICACAO-VISUAL-TELAS.md) | O que o CI confere nas telas com login: captura em 375/768/1366/1920 px, vazamento na horizontal e axe, com seed e login de teste (04/12, MEL-1044). |
 | [PLANO-CORRECAO-DESIGN.md](./PLANO-CORRECAO-DESIGN.md) | A base: escala tipográfica, raio, acessibilidade, `PageHeader`, `Button`, `Card`, estados de tela, regras de abas, filtros e tabelas (30/09), polimento do Perímetro, menos texto e contagem na barra (02/12), números curtos em selo com ícone (04/12). |
-| [DESIGN-SYSTEM-CABECALHO.md](./DESIGN-SYSTEM-CABECALHO.md) | Toda tela e ficha abre com o `PageHeader`: linha de meta, `voltar`, `imagem` (foto ou logo da ficha), voltar × trilha; nada de `<h1>` à mão (04/12/2026, MEL-1068); o que apaga o registro vai no "⋯", não à vista (06/12, D1, MEL-1083). |
+| [DESIGN-SYSTEM-CABECALHO.md](./DESIGN-SYSTEM-CABECALHO.md) | Toda tela e ficha abre com o `PageHeader`: linha de meta, `voltar`, `imagem` (foto ou logo da ficha), voltar × trilha; nada de `<h1>` à mão (04/12/2026, MEL-1068); o que apaga o registro vai no "⋯", não à vista (06/12, D1, MEL-1083); no alto, uma ação principal e o "Mais ações" (06/12/2026, MEL-1132). |
 | [DESIGN-SYSTEM-FILTROS-DA-LISTA.md](./DESIGN-SYSTEM-FILTROS-DA-LISTA.md) | Recorte de lista é o `FiltrosDaTela`, com as etiquetas do filtro ligado; o que não é recorte (contexto, navegação, campo) e o que ainda usa o `FilterButton`, com o motivo (04/12/2026, MEL-1068); a etiqueta com "×" é a `EtiquetaRemovivel` (06/12, D5, MEL-1083). |
 | [DESIGN-SYSTEM-CAMPOS.md](./DESIGN-SYSTEM-CAMPOS.md) | Tamanho do texto no campo e no rótulo; caixa de busca; largura igual num grupo de escolha ou de campos (04/12/2026); opção vazia à vista num grupo de escolha, numa linha só (06/12, D7), e a pílula tracejada de "adicionar" (`Button variant="adicionar"`, 06/12, D6, MEL-1083). |
-| [DESIGN-SYSTEM-FORMULARIOS.md](./DESIGN-SYSTEM-FORMULARIOS.md) | Rodapé de formulário (`FormFooter`), "Todos os setores", telas de configuração, peças comuns de 02/12. |
+| [DESIGN-SYSTEM-FORMULARIOS.md](./DESIGN-SYSTEM-FORMULARIOS.md) | Rodapé de formulário (`FormFooter`), "Todos os setores", telas de configuração, lista de ajustes com interruptor (`LinhaDeAjuste`, 06/12, MEL-1143), peças comuns de 02/12. |
 | [DESIGN-SYSTEM-ABAS-E-FILTROS.md](./DESIGN-SYSTEM-ABAS-E-FILTROS.md) | Aba desabilitada com dica; recorte de fila é aba, não segmento na barra; seletor da lista é aba no topo do cartão (`CartaoComAbas`, 06/12, MEL-1143); filtro com valor padrão; etiquetas com teto ("+N") e pílula do filtro salvo; o botão "Configurar" (04/12). |
 | [DESIGN-SYSTEM-APRESENTACAO.md](./DESIGN-SYSTEM-APRESENTACAO.md) | Modo Expandir (era Modo Apresentação): tela cheia escura, passo a passo, para fluxos e manuais (03/12, FUN-1016); topo de duas linhas, "Recolher" e topo e rodapé contando igual (04/12, MEL-1072). |
-| [DESIGN-SYSTEM-VAZIO.md](./DESIGN-SYSTEM-VAZIO.md) | Lista vazia: o `EmptyState` dentro da moldura da lista (`Card` ou casco), como nos Chamados (04/12, MEL-1073). |
+| [DESIGN-SYSTEM-VAZIO.md](./DESIGN-SYSTEM-VAZIO.md) | Lista vazia: o `EmptyState` dentro da moldura da lista (`Card` ou casco), como nos Chamados (04/12, MEL-1073). Vazio de painel ou de seção dentro da tela: o `VazioDeSecao`, frase em `text-helper` com ícone pequeno opcional e o mesmo respiro (06/12, D3, MEL-1083). |
 | [DESIGN-SYSTEM-QUADRO.md](./DESIGN-SYSTEM-QUADRO.md) | Quadro de tarefas (04/12, MEL-1048): a **exceção** do cabeçalho numa linha só (vale só nesta tela), o "Configurar", o pé fixo da coluna e o teto de etiquetas no cartão. Desde 06/12: o cartão só com o que pede atenção (barra das subatividades e "Parada há N dias", MEL-1134), os Campos do detalhe na vertical e sem moldura (MEL-1135), as Configurações do Quadro em abas (MEL-1136) e a Abertura automática com seletor de quadro, faixa de colunas, "A Ceci sugere" recolhido e o gatilho por data (MEL-1137). |
 | [DESIGN-SYSTEM-ENTRADA-DO-DIA.md](./DESIGN-SYSTEM-ENTRADA-DO-DIA.md) | A folhinha (papel branco nos dois temas), o cartão do dia do Início e a abertura com a ilustração do dia no primeiro acesso (04/12, FUN-1066). |
 | [CRITERIO-CRIACAO-INLINE-VS-NOVO.md](./CRITERIO-CRIACAO-INLINE-VS-NOVO.md) | Criar e editar em janela ou painel ao lado, não em página `/novo`. |
@@ -75,6 +77,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [DESIGN-SYSTEM-PRIORIDADE.md](./DESIGN-SYSTEM-PRIORIDADE.md) | Prioridade (04/12, MEL-1067): uma escala (Baixa, Média, Alta, Urgente; "Sem prioridade"), a bandeira e o texto do `ui/Prioridade` — não o Selo —, a conversão do valor gravado de cada módulo e o `SelectDePrioridade`. |
 | [DESIGN-SYSTEM-RESPONSIVO.md](./DESIGN-SYSTEM-RESPONSIVO.md) | O casco e as peças comuns no celular e no tablet (04/12, BUG-1075): topo com a lupa à vista, ações do `PageHeader` que quebram, abas que rolam com a borda esmaecida e a ativa à vista (`FileiraDeAbas`), tabela que rola dentro do casco, vazio no cartão, faixa da empresa e etapas sem traço solto (fileira compacta no celular). |
 | [DESIGN-SYSTEM-ACESSIBILIDADE.md](./DESIGN-SYSTEM-ACESSIBILIDADE.md) | Letra vermelha sobre a tinta (`text-danger-fg`), o nome do botão contém o texto à vista (`sr-only` em vez de `aria-label` divergente), `aria-label` só em elemento com papel e `tablist` só com aba (05/12, MEL-1083, do axe das telas). |
+| [DESIGN-SYSTEM-LISTA-COM-TITULO.md](./DESIGN-SYSTEM-LISTA-COM-TITULO.md) | Lista em cartão com a linha de título (`ListaComTitulo`, 06/12, MEL-1139): a contagem no `Contador` e a ação de criar ("+ Nova pasta") com a lista, não na barra do alto; contagem e estado em `Contador`/`Selo`, não em texto solto; baixar no "⋯" para não competir com o enviar; estado trocado em outra tela é rótulo; cabeçalho do registro numa linha com a busca. |
 | [DESIGN-SYSTEM-TABELAS.md](./DESIGN-SYSTEM-TABELAS.md) | Tabelas (04/12, MEL-1067): tudo no centro, texto longo numa linha com a dica (`TextoDaCelula`), coluna de ações sem rótulo à vista (`CabecalhoDeAcoes`), largura pelo conteúdo nas colunas curtas, as exceções de planilha e a linha inteira que abre a ficha (05/12); coluna de prazo com selo só no que pede ação, `PrazoDaLinha` (06/12, D4, MEL-1083). |
 | [DESIGN-SYSTEM-RECOLHIVEL.md](./DESIGN-SYSTEM-RECOLHIVEL.md) | O fundo do `BlocoRecolhivel`: cartão na página, tom de apoio dentro de cartão; nunca sem fundo (05/12, Ajustes Connect). |
 

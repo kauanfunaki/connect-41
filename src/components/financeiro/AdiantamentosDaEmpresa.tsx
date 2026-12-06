@@ -217,7 +217,7 @@ function JanelaDoAdiantamento({ companyId, aPagar, onFechar, onFeito }: { compan
               label={aPagar ? "Saiu da conta" : "Entrou na conta"}
               htmlFor={`${id}-conta`}
               required
-              travado={dados.contas.length === 0 ? "Nenhuma conta bancária cadastrada nesta empresa (Banco e caixa)." : undefined}
+              travado={dados.contas.length === 0 ? "Nenhuma conta bancária cadastrada nesta empresa (Finanças › Conciliação bancária)." : undefined}
               dica={dados.contas.length === 0 ? undefined : "A conciliação casa este movimento com a linha do extrato."}
             >
               <Select

@@ -12,6 +12,7 @@ import { EscalaRow } from "@/components/pessoas/EscalaRow";
 import { formatCalendarDate } from "@/lib/format";
 import { criarEscala, atualizarEscala, excluirEscala } from "./actions";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export default async function EscalaPage({
   params,
@@ -62,7 +63,7 @@ export default async function EscalaPage({
 
       <Card className="p-5">
         {escala.length === 0 ? (
-          <p className="text-fs-3 text-fg-muted mb-3">Nenhuma escala montada ainda.</p>
+          <VazioDeSecao>Nenhuma escala montada ainda.</VazioDeSecao>
         ) : (
           <div>
             {escala.map((e) => (

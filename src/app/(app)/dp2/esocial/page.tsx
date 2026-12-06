@@ -40,6 +40,7 @@ import {
 } from "../actions";
 import { podeExcluirPeloS3000 } from "@/lib/dp2/esocial/eventos";
 import { semVinculo } from "@/lib/dp2/categorias";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const NOME_DA_SITUACAO: Record<string, string> = {
   PENDENCIA: "Com pendência",
@@ -166,13 +167,13 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
 
         <Secao titulo="Periódicos">
           {fechadas.length === 0 ? (
-            <p className="text-fs-3 text-fg-muted">
+            <VazioDeSecao>
               Nenhuma folha mensal ou 2ª parcela do 13º fechada.{" "}
               <Link href="/dp2/competencia" className="text-brand hover:underline">
                 Feche a competência
               </Link>{" "}
               para gerar os periódicos.
-            </p>
+            </VazioDeSecao>
           ) : (
             tela.podeAgir && (
               <FormularioDoDp2 acao={gerarPeriodicosEsocialAction} rotulo="Gerar periódicos" rotuloEnviando="Gerando…" variante="secondary">
@@ -447,7 +448,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
         }
       >
         {visiveis.length === 0 ? (
-          <p className="text-fs-3 text-fg-muted">Nenhum evento gerado ainda. Comece pelas tabelas.</p>
+          <VazioDeSecao>Nenhum evento gerado ainda. Comece pelas tabelas.</VazioDeSecao>
         ) : (
           <TabelaPadrao>
             <table className="w-full min-w-[720px]">

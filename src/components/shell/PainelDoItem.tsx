@@ -31,7 +31,7 @@ const FECHA_MS = 180;
 
 /**
  * O painel que abre **ao lado da sidebar** quando o mouse para num item que tem
- * telas dentro — Cadastros, os grupos de um setor (Contas, Banco e caixa…),
+ * telas dentro — Cadastros, os grupos de um setor (Finanças, Relatórios…),
  * e Gestão. Os setores em "Todos os setores" não têm painel: o clique
  * entra no ambiente do setor (decisão de 30/09).
  *

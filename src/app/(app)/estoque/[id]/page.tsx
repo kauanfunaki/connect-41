@@ -13,6 +13,7 @@ import { getPrisma } from "@/lib/prisma";
 import { formatarReaisDeCentavos, formatCalendarDate, formatInstantDateTime } from "@/lib/format";
 import { CATEGORIAS_SUGERIDAS, MODULO_ESTOQUE, MOVIMENTOS, SITUACOES, TIPOS_DE_ITEM, abaixoDoMinimo, type SituacaoDoItem, type TipoDeMovimento } from "@/lib/financeiroInterno/estoque";
 import { excluirItemDoEstoque, movimentarItemDoEstoque, salvarItemDoEstoque } from "../actions";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export const dynamic = "force-dynamic";
 
@@ -116,7 +117,7 @@ export default async function ItemDoEstoquePage({ params }: { params: Promise<{ 
             Histórico
           </h2>
           {item.movements.length === 0 ? (
-            <p className="text-ui text-fg-muted">Nada registrado ainda.</p>
+            <VazioDeSecao>Nada registrado ainda.</VazioDeSecao>
           ) : (
             <ol className="flex flex-col" aria-label="Histórico do item">
               {item.movements.map((m) => (

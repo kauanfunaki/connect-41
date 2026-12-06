@@ -20,6 +20,7 @@ import { BlocoLivre, CarregandoLeituraPesada, ErroDaLeitura, PaginacaoDoMotor, T
 import { escritaNaTela } from "@/lib/fiscal/motor/permissoes";
 import { chaveDoPagamentoDaLinha, COLUNA_ORIGINAL, CAMPOS_CORRIGIVEIS, correcaoGravada } from "@/lib/sped/escritasDoMotor";
 import { AcoesDoPagamento, ApurarCte, ImportarFaturasBpo, ImportarPagamentosApoio, InformarContrato } from "./EscritasFechamento";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const din = (v: string | null) => <span className="tabular-nums">{reaisDoMotor(v)}</span>;
 /** As colunas de pagamento que a tela procura primeiro; o resto do `_COLS_PAGAMENTO_LEITURA` vem depois, como veio. */
@@ -181,7 +182,7 @@ async function DemonstrativoPesado({ tela, filtro, params }: { tela: TelaDoMotor
     <BlocoRecolhivel className="bg-surface shadow-xs" titulo="Créditos, por CFOP e estabelecimentos" abertoInicial={false}>
       <div className="space-y-4">
         <section aria-label="Créditos" className="space-y-4"><h4 className="text-label font-semibold text-fg">Créditos</h4>
-          {x.creditos.length === 0 ? <p className="text-ui text-fg-muted">Sem créditos.</p> : x.creditos.map((c, i) => <div key={`${c.cod_cred}-${i}`}>
+          {x.creditos.length === 0 ? <VazioDeSecao>Sem créditos.</VazioDeSecao> : x.creditos.map((c, i) => <div key={`${c.cod_cred}-${i}`}>
             <p className="mb-2 text-ui text-fg-secondary">Código {c.cod_cred || "—"} · origem {c.ind_cred_ori || "—"}</p>
             <Tabela colunas={["Linha", ...competencias.flatMap((m) => [`PIS ${m}`, `COFINS ${m}`])]} linhas={c.linhas.map((l, j) => ({ id: `${l.chave}-${j}`, celulas: [
               l.total ? <strong key="r">{l.rotulo}</strong> : l.rotulo,

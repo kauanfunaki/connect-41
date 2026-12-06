@@ -9,6 +9,7 @@ import { NovaTaxa, type ApresentacaoParaTaxa } from "./NovaTaxa";
 import { AcoesDaTaxa } from "./AcoesDaTaxa";
 import { Aviso } from "@/components/ui/Aviso";
 import { CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 
 type Props = {
@@ -41,7 +42,7 @@ export function TaxasDoProcesso({ taxas, custo, edicao }: Props) {
       </div>
 
       {taxas.length === 0 && (
-        <p className="text-ui text-fg-muted">Nenhuma taxa lançada.</p>
+        <VazioDeSecao>Nenhuma taxa lançada.</VazioDeSecao>
       )}
 
       {/* O número que dá causa ao prazo: "trinta dias" sozinho não conta a

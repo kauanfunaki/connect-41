@@ -6,6 +6,7 @@ import { getPrisma } from "@/lib/prisma";
 import { lerTelasBloqueadas } from "@/lib/portal/telasBloqueadas";
 import { TELAS_DO_PORTAL } from "@/lib/portal/telas";
 import { formatarNumero } from "@/lib/format";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 /**
  * As telas do portal bloqueadas para os clientes e o atalho para os acessos
@@ -32,7 +33,7 @@ export async function AbaDoPortal({ tenantId }: { tenantId: string }) {
         {leitura.situacao === "erro" && <Aviso tom="perigo">Não foi possível ler as telas bloqueadas agora.</Aviso>}
         <Card className="divide-y divide-border">
           {bloqueadas.length === 0 ? (
-            <p className="px-4 py-3 text-fs-3 text-fg-muted">Nenhuma tela bloqueada.</p>
+            <VazioDeSecao className="px-4">Nenhuma tela bloqueada.</VazioDeSecao>
           ) : (
             bloqueadas.map((t) => (
               <div key={t.href} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">

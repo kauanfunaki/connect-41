@@ -46,6 +46,7 @@ import type {
 import { EditorDoFinanceiro } from "./EditorDoFinanceiro";
 import { VinculosDoFinanceiro } from "./VinculosDoFinanceiro";
 import { TitulosAbertos } from "./TitulosAbertos";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // A conferência do financeiro (Bloco B, Fase B4, 12/11/2026): porte do `FinanceiroTab.tsx` e do
 // `AcoesAnaliseSalva.tsx` do Contábil Core. Compara os relatórios do financeiro da empresa com o
@@ -660,7 +661,7 @@ export function ConciliacaoFinanceiro({ empresaId, agencias, podeAgir }: Props) 
               </Button>
             </div>
           )}
-          {dados && dados.itens.length === 0 && <p className="text-ui text-fg-muted">Nenhuma análise salva para esta empresa.</p>}
+          {dados && dados.itens.length === 0 && <VazioDeSecao>Nenhuma análise salva para esta empresa.</VazioDeSecao>}
           {dados && dados.itens.length > 0 && (
             <ul className="flex flex-col gap-2" aria-busy={lista.carregando}>
               {dados.itens.map((item) => (

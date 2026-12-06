@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { useToast } from "@/components/ui/Toast";
@@ -532,7 +533,7 @@ function PainelDoHonorario({
 
       <SecaoDoPainel rotulo={`Documentos da pasta (${e.documentos.length})`}>
         {e.documentos.length === 0 ? (
-          <p className="text-fg-muted">
+          <VazioDeSecao>
             Nenhum documento.
             {e.situacao === "SEM_DOCUMENTO" && (
               <>
@@ -542,7 +543,7 @@ function PainelDoHonorario({
                 </Link>
               </>
             )}
-          </p>
+          </VazioDeSecao>
         ) : (
           <table className="w-full table-fixed text-label">
             <colgroup>
