@@ -846,6 +846,19 @@ export const MODULE_CATALOG: ModuleDef[] = [
     icon: "Target",
     group: "Operação",
   },
+  // Avisos da Junta (06/12/2026, MEL-1148 — escolha A da página de opções):
+  // a tela /processos/avisos existia desde 28/09, mas só se chegava pelo botão
+  // "N avisos da Junta" no alto de Processos. Ganhou item em Operação, com o
+  // número de pendentes, e as abas Pendentes, Aplicados e Descartados.
+  {
+    code: "societario_avisos",
+    label: "Avisos da Junta",
+    sectorCode: "societario",
+    description: "Os e-mails da Junta Comercial lidos pelo sistema: a sugestão de desfecho e o protocolo, para aplicar ou descartar",
+    defaultEnabled: true,
+    icon: "MessageSquareWarning",
+    group: "Operação",
+  },
   {
     code: "societario_orgaos",
     label: "Órgãos",
@@ -1150,6 +1163,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   atendimento:             "/atendimento",
   portal_solicitacoes:     "/solicitacoes",
   societario_painel: "/processos/painel",
+  societario_avisos: "/processos/avisos",
   societario_orgaos: "/processos/orgaos",
   arquivos:                "/arquivos",
   tech_certificados:       "/certificados",

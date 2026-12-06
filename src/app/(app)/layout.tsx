@@ -47,6 +47,7 @@ import { ProvedorDaManutencao } from "@/components/shell/TelasEmManutencao";
 import { FaixaDaTelaEmTeste } from "@/components/shell/FaixaDaTelaEmTeste";
 import { lerTelasEmManutencao } from "@/lib/manutencao/leitura";
 import { modoQueVale } from "@/lib/manutencao/regras";
+import { contarAvisosPendentes } from "@/lib/societario/avisos";
 
 export default async function AppLayout({
   children,
@@ -292,6 +293,14 @@ export default async function AppLayout({
   // As telas do setor, pela mesma regra da tela "Organizar menu" (`telasDoMenuDoSetor`),
   // e a ordem que o super admin escolheu para ele (05/11/2026).
   const activeSectorModules = activeSector ? telasDoMenuDoSetor(moduleStates, activeSector.code, { chamadosNoSetor, solicitacoesLigadas, semMenu, geralNoSetor }) : [];
+  // Os avisos da Junta pendentes (06/12/2026, MEL-1148): o número do item no
+  // menu do Societário. Só com a tela no menu do setor aberto; uma contagem pelo índice.
+  const avisosDaJuntaNovos = activeSectorModules.some((m) => m.code === "societario_avisos")
+    ? await contarAvisosPendentes(tenantId).catch((err) => {
+        console.error("[layout] avisos da Junta do menu", err);
+        return 0;
+      })
+    : 0;
   // As regras do setor (04/12/2026, MEL-1063): a tela do Geral que abre uma do
   // setor no lugar — o Quadro de tarefas que é o Controle interno na Tech, o
   // Atendimento que é o WhatsApp no Recrutamento. Só com o módulo do setor no
@@ -354,6 +363,7 @@ export default async function AppLayout({
         chamadosNovos={chamadosLigados ? chamadosNovos : 0}
         atendimentoLigado={atendimentoLigado}
         atendimentoNovos={atendimentoNovos}
+        avisosDaJuntaNovos={avisosDaJuntaNovos}
         apoioLigado={apoioLigado}
         academiaLigada={academiaLigada}
         academiaSequencia={academiaSequencia}

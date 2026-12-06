@@ -60,6 +60,7 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
   societario_certidoes: "processos",
   societario_robo: "processos",
   societario_painel: "processos",
+  societario_avisos: "processos",
   societario_orgaos: "processos",
   // Solicitações: a conversa com o cliente, de qualquer setor.
   bpo_pendencias: "atendimento",

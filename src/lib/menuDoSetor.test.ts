@@ -22,9 +22,10 @@ const desenho = (blocos: BlocoDoMenu[]) =>
 
 describe("montarMenuDoSetor", () => {
   // O pedido do Kauan de 09/11/2026, na ordem dele.
+  // Avisos da Junta entrou em Operação em 06/12/2026 (MEL-1148), entre Painel e Órgãos.
   it("Societário: Operação e Regularização como grupos; Exigências e prazos, Relatórios e Tarefas automáticas avulsas", () => {
     const esperado = [
-      "Operação: Processos, Painel, Órgãos",
+      "Operação: Processos, Painel, Avisos da Junta, Órgãos",
       "Regularização: Licenças, Certidões",
       "Exigências e prazos",
       "Relatórios",
@@ -32,7 +33,7 @@ describe("montarMenuDoSetor", () => {
     ];
     const menu = montarMenuDoSetor(doSetor("societario"), undefined, "societario");
     expect(desenho(menu)).toEqual(esperado);
-    expect(menu[0]).toMatchObject({ tipo: "grupo", telas: 3 });
+    expect(menu[0]).toMatchObject({ tipo: "grupo", telas: 4 });
     expect(menu[1]).toMatchObject({ tipo: "grupo", telas: 2 });
     // A ordem global dos grupos já dá a mesma: a do setor só a deixa escrita.
     expect(desenho(montarMenuDoSetor(doSetor("societario")))).toEqual(esperado);
@@ -83,7 +84,8 @@ describe("a ordem escolhida", () => {
     expect(desenho(menu)).toEqual([
       "Regularização: Certidões, Licenças",
       "Tarefas automáticas",
-      "Operação: Órgãos, Processos, Painel",
+      // A tela nova que a ordem gravada não cita vem depois das escolhidas, na ordem de sempre.
+      "Operação: Órgãos, Processos, Painel, Avisos da Junta",
       "Exigências e prazos",
       "Relatórios",
     ]);
@@ -103,7 +105,7 @@ describe("a ordem escolhida", () => {
 
   it("uma tela não sai do grupo dela nem a filha sai de baixo da mãe, mesmo pedindo", () => {
     const menu = montarMenuDoSetor(soc, { grupos: [], telas: ["societario_painel", "societario_licencas"] });
-    expect(desenho(menu).slice(0, 2)).toEqual(["Operação: Painel, Processos, Órgãos", "Regularização: Licenças, Certidões"]);
+    expect(desenho(menu).slice(0, 2)).toEqual(["Operação: Painel, Processos, Avisos da Junta, Órgãos", "Regularização: Licenças, Certidões"]);
     const bpo = montarMenuDoSetor(telas("bpo_contas_pagar", "bpo_dre", "dre_economica", "dre_analises"), { grupos: [], telas: ["dre_analises", "bpo_contas_pagar"] });
     expect(desenho(bpo)).toEqual(["Contas a pagar", "DRE (Análises gerenciais, DRE econômica)"]);
   });
