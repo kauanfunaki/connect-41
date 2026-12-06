@@ -110,7 +110,9 @@ describe("classificação automática", () => {
     m.gerar.mockResolvedValue({ valor: { onde: "dentro", categoryId: "auto", reason: "Automação no Connect", title: "Aviso de férias", tags: [] } });
     expect(await classificar(c, dados, comNovas)).toMatchObject({ categoryId: "func", falha: null });
     const p = m.gerar.mock.calls[0][0];
-    expect(Object.keys(p.schema.properties)[0]).toBe("onde");
+    // 05/12/2026, rodada 3: o motivo vem antes da categoria, e a pergunta sobre o que já existe é nao_e_novo.
+    expect(Object.keys(p.schema.properties).slice(0, 3)).toEqual(["onde", "reason", "categoryId"]);
+    expect(p.sistema).toContain("mesmo que cite o Connect ou o portal");
     expect(p.schema.required).toContain("onde");
     expect(p.sistema).toContain("Em onde, decida ANTES da categoria");
     m.gerar.mockResolvedValue({ valor: { onde: "fora", categoryId: "auto", reason: "Robô no site da prefeitura", title: "Robô", tags: [] } });

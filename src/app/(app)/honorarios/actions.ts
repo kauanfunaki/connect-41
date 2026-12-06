@@ -146,9 +146,13 @@ export async function removerHonorarioInformado(companyId: string): Promise<Resu
   if (!ctx.tenantId) return { ok: false, erro: "Entre de novo no Connect." };
   if (!(await podeNoModulo(ctx, "controladoria_honorarios", "agir"))) return { ok: false, erro: SEM_PERMISSAO };
   if (!z.string().uuid().safeParse(companyId).success) return { ok: false, erro: "Empresa inválida." };
+  // A empresa é conferida no escritório antes de remover e de registrar na
+  // auditoria: com o id de outro escritório, a remoção não achava nada, mas a
+  // auditoria do A registrava a remoção na empresa do B (BUG-1119, 05/12/2026).
+  const nome = await nomeDaEmpresa(ctx.tenantId, companyId);
+  if (nome === null) return { ok: false, erro: "Empresa não encontrada." };
   const r = await rodarAcao(ctx, async () => {
     await removerValorInformado(companyId);
-    const nome = await nomeDaEmpresa(ctx.tenantId, companyId);
     await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "honorario.remover", entityType: "Company", entityId: companyId, metadata: { nome } });
     return "Valor informado removido.";
   });

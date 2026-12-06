@@ -89,7 +89,7 @@ export async function AbaPrevia({ tela, previa, params }: { tela: TelaDoMotor; p
           <p><strong>Prévia parcial.</strong> Falta levantar {p.totais.pendentes.join(", ") || "parte das bases"}. O saldo acima é um piso e pode andar para os dois lados.</p>
           {levantar}
         </div></Aviso>
-      : levantar && <BlocoRecolhivel titulo="Levantar de novo (CT-e e combustível)" abertoInicial={false}>{levantar}</BlocoRecolhivel>}
+      : levantar && <BlocoRecolhivel className="bg-surface shadow-xs" titulo="Levantar de novo (CT-e e combustível)" abertoInicial={false}>{levantar}</BlocoRecolhivel>}
     <BlocoFiscal titulo="Faturamento" descricao={`PIS e COFINS a ${percentualDoMotor(p.aliquotas.cheia)} sobre o que saiu.`}>
       <TabelaDoGrupo linhas={grupos.faturamento} total={p.totais.debito} rotuloDoTotal="Débito" />
     </BlocoFiscal>
@@ -97,10 +97,10 @@ export async function AbaPrevia({ tela, previa, params }: { tela: TelaDoMotor; p
       <TabelaDoGrupo linhas={grupos.entradas} total={p.totais.credito} rotuloDoTotal="Crédito" />
     </BlocoFiscal>
     {grupos.outras.length > 0 && <BlocoFiscal titulo="Outras linhas"><TabelaDoGrupo linhas={grupos.outras} total={null} rotuloDoTotal="" /></BlocoFiscal>}
-    {escrita.visivel && <BlocoRecolhivel titulo="Simular uma linha" abertoInicial={false}>
+    {escrita.visivel && <BlocoRecolhivel className="bg-surface shadow-xs" titulo="Simular uma linha" abertoInicial={false}>
       <div><SimularLinha raiz={contexto.raiz} competencia={p.competencia} linhas={linhasSimulaveis} gravadas={pend.simulacoes} permissao={escrita} /></div>
     </BlocoRecolhivel>}
-    <BlocoRecolhivel titulo="Prestadores de NFS-e tomada (MEI e normal)" abertoInicial={false}>
+    <BlocoRecolhivel className="bg-surface shadow-xs" titulo="Prestadores de NFS-e tomada (MEI e normal)" abertoInicial={false}>
       <div className="space-y-3">
         {!prestadores ? null : prestadores.erro !== null ? <ErroDaLeitura falha={prestadores} hrefDeNovo={aqui} /> : <div className="grid gap-5 xl:grid-cols-2">
         {([["MEI", prestadores.dados.mei, prestadores.dados.prestadores_mei], ["Normal", prestadores.dados.normal, prestadores.dados.prestadores_normal]] as const).map(([lado, total, lista]) => <section key={lado} aria-label={lado}>
@@ -114,7 +114,7 @@ export async function AbaPrevia({ tela, previa, params }: { tela: TelaDoMotor; p
       </div>}</div>
     </BlocoRecolhivel>
     {([["Simulações gravadas", p.simulacoes], ["CT-e quebrado", p.cte], ["Combustível", p.combustivel]] as const).map(([titulo, valor]) =>
-      <BlocoRecolhivel key={titulo} titulo={titulo} abertoInicial={false}><div><BlocoLivre valor={valor} /></div></BlocoRecolhivel>)}
+      <BlocoRecolhivel className="bg-surface shadow-xs" key={titulo} titulo={titulo} abertoInicial={false}><div><BlocoLivre valor={valor} /></div></BlocoRecolhivel>)}
   </div>;
 }
 
@@ -139,7 +139,7 @@ export async function AbaConferenciaDoOmie({ tela, params }: { tela: TelaDoMotor
     decisao: x.decisao ?? "", observacao: x.observacao ?? "", decididoPor: x.decidido_por ?? "", decididoEm: x.decidido_em ? dataHora(x.decidido_em) : "",
   }));
   return <div className="space-y-3">
-    {docs.resumo !== null && <BlocoRecolhivel titulo="Resumo da conferência" abertoInicial={false}><div><BlocoLivre valor={docs.resumo} /></div></BlocoRecolhivel>}
+    {docs.resumo !== null && <BlocoRecolhivel className="bg-surface shadow-xs" titulo="Resumo da conferência" abertoInicial={false}><div><BlocoLivre valor={docs.resumo} /></div></BlocoRecolhivel>}
     <CascoDaTabela contagem={`${docs.itens.length} documento(s) nesta página`} filtros={<FiltrosDaTela naBarra campos={filtros} />} acoes={enviar}>
       <ConferenciaDoOmie key={JSON.stringify(params)} raiz={contexto.raiz} documentos={documentos} permissao={escrita} />
     </CascoDaTabela>
@@ -163,7 +163,7 @@ export async function AbaPagamentosSemNota({ tela, params }: { tela: TelaDoMotor
   if (d.confronto.erro !== null) return <div className="space-y-3"><div className="flex justify-end">{enviar}</div><ErroDaLeitura falha={d.confronto} hrefDeNovo={aqui()} /></div>;
   const c = d.confronto.dados;
   return <div className="space-y-3">
-    {c.resumo !== null && <BlocoRecolhivel titulo="Resumo do confronto" abertoInicial={false}><div><BlocoLivre valor={c.resumo} /></div></BlocoRecolhivel>}
+    {c.resumo !== null && <BlocoRecolhivel className="bg-surface shadow-xs" titulo="Resumo do confronto" abertoInicial={false}><div><BlocoLivre valor={c.resumo} /></div></BlocoRecolhivel>}
     <CascoDaTabela contagem={`${c.itens.length} pagamento(s) nesta página`} filtros={<FiltrosDaTela naBarra campos={filtros} />} acoes={enviar}>
       <TabelaFiscal vazio="Nenhum pagamento nesta situação." descricaoVazio="Troque a situação no filtro." colunas={["Fornecedor", "Documento", "Nota", "Pagamento", "Valor", "Categoria", "Situação", "Evidência", "Planilha"]} linhas={c.itens.map((x) => {
         const selo = seloDoConfronto(x.situacao, rotulos);

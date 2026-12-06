@@ -193,7 +193,7 @@ function Painel({ salvos, aplicado, queryDaUrl, fechar }: { salvos: FiltroSalvo[
                     onClick={() => setConfirmando(s.id)}
                     aria-label={`Excluir o filtro ${s.nome}`}
                     title="Excluir"
-                    className="inline-flex items-center justify-center w-8 h-8 flex-shrink-0 rounded-md text-fg-muted hover:text-danger hover:bg-danger-bg transition-colors"
+                    className="inline-flex items-center justify-center w-8 h-8 flex-shrink-0 rounded-md text-fg-muted hover:text-danger-fg hover:bg-danger-bg transition-colors"
                   >
                     <Trash2 size={14} />
                   </button>

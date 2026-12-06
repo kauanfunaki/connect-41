@@ -66,7 +66,7 @@ const TONS: Record<Tom, string> = {
   info: "bg-info-bg text-info",
   success: "bg-success-bg text-success-fg",
   warning: "bg-warning-bg text-warning-fg",
-  danger: "bg-danger-bg text-danger",
+  danger: "bg-danger-bg text-danger-fg",
   neutral: "bg-surface-2 text-fg-muted",
 };
 
@@ -234,7 +234,7 @@ export function CartaoDeNotificacao({ n, onAbrir, onAlternarLida, onArquivar, on
           onClick={() => onRemover(n)}
           title="Remover"
           aria-label="Remover notificação"
-          className="hover:text-danger! hover:bg-danger-bg!"
+          className="hover:text-danger-fg! hover:bg-danger-bg!"
         >
           <X size={14} />
         </IconButton>

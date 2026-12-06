@@ -178,7 +178,7 @@ export function RodadaDeDigitacao({ rodada, onFim, acoes }: { rodada: Rodada; on
             role="timer"
             aria-label={`Tempo restante: ${restante} segundos`}
             className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-ui font-semibold tabular-nums ${
-              restante <= 10 && estado === "rodando" ? "border-danger/30 bg-danger/8 text-danger" : "border-border bg-surface text-fg"
+              restante <= 10 && estado === "rodando" ? "border-danger/30 bg-danger/8 text-danger-fg" : "border-border bg-surface text-fg"
             }`}
           >
             <Clock size={14} aria-hidden /> {relogio(restante)}
@@ -216,7 +216,7 @@ export function RodadaDeDigitacao({ rodada, onFim, acoes }: { rodada: Rodada; on
               : d === ch
                 ? "text-fg"
                 : // O erro não fica só na cor: fundo e sublinhado ondulado também.
-                  "rounded-sm bg-danger/10 text-danger underline decoration-wavy decoration-danger underline-offset-4";
+                  "rounded-sm bg-danger/10 text-danger-fg underline decoration-wavy decoration-danger underline-offset-4";
           return (
             <span key={i} className={classe} data-cursor={i === digitado.length ? "" : undefined}>
               {ch}
