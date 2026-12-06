@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconeDoArquivo } from "@/components/arquivos/IconeDoArquivo";
 import { LinhaDaEmpresa } from "@/components/arquivos/LinhaDaEmpresa";
+import { SeloSemExClientes } from "@/components/arquivos/SeloSemExClientes";
 import { CampoDaBuscaNosArquivos, ResultadosDaBuscaNosArquivos } from "@/components/arquivos/BuscaEmTodasAsEmpresas";
 import { formatInstantDateTime } from "@/lib/format";
 import { chegouDoCliente } from "@/lib/drive/servidor";
@@ -207,9 +208,14 @@ async function InicioDosArquivos({ ctx, pagina }: { ctx: AuthContext; pagina: nu
       <section className="flex flex-col gap-3 min-w-0" aria-labelledby="t-empresas">
         {/* Sem busca própria desde 16/11/2026 (melhoria-716): a empresa se
             acha na busca do topo, que traz o grupo "Empresas". */}
-        <h2 id="t-empresas" className="text-section font-semibold text-fg">
-          Empresas
-        </h2>
+        {/* O selo dos ex-clientes ao lado do título (06/12/2026, MEL-1139): eles
+            não vêm da pasta de rede para o Connect. */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 id="t-empresas" className="text-section font-semibold text-fg">
+            Empresas
+          </h2>
+          <SeloSemExClientes />
+        </div>
         {lista.comNovidade > 0 && (
           <p className="text-micro text-fg-muted -mt-1">
             {lista.comNovidade === 1 ? "1 empresa com" : `${lista.comNovidade} empresas com`} envio do cliente ainda não aberto — aparecem
