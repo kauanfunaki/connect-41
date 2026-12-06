@@ -25,10 +25,11 @@ import { motivoDoBloqueioDeBaixa, podeEnviarParaAprovacao, seloDeAprovacaoVisive
 import { SeloDaCobranca } from "@/components/cobranca/SeloDaCobranca";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FORM_DAS_CONTAS } from "@/lib/financeiro/contas";
+import { enderecoComTitulo } from "@/lib/financeiro/gavetaDoTitulo";
 import { MarcarTodasAsContas } from "./AcoesEmLoteDasContas";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 
-const SITUACAO_LABEL: Record<SituacaoDaConta, string> = {
+export const SITUACAO_LABEL: Record<SituacaoDaConta, string> = {
   VENCIDA: "Vencida",
   VENCE_HOJE: "Vence hoje",
   A_VENCER: "A vencer",
@@ -40,7 +41,7 @@ const SITUACAO_LABEL: Record<SituacaoDaConta, string> = {
 // "ainda dá para resolver" precisa ser lida sem ninguém comparar datas. As
 // cores vêm do mapa único do BPO (08/10/2026): a cancelada era `info`, o
 // mesmo azul de "A vencer" na mesma coluna.
-const SITUACAO_VARIANTE: Record<SituacaoDaConta, VarianteDoBadge> = {
+export const SITUACAO_VARIANTE: Record<SituacaoDaConta, VarianteDoBadge> = {
   VENCIDA: TOM_DA_SITUACAO.VENCIDA,
   VENCE_HOJE: TOM_DA_SITUACAO.VENCE_HOJE,
   A_VENCER: TOM_DA_SITUACAO.A_VENCER,
@@ -104,6 +105,8 @@ export function ContasTable({
 }: Props) {
   const params = useSearchParams();
   const aPagar = kind === "PAGAR";
+  // O nome abre a gaveta do título (06/12/2026, MEL-1150), com os filtros de agora.
+  const hrefDoTitulo = (id: string) => enderecoComTitulo(aPagar ? "/pagar" : "/receber", params?.toString() ?? "", id);
   const nomeDaContraparte = aPagar ? "Fornecedor" : "Cliente";
 
   if (linhas.length === 0) {
@@ -230,7 +233,7 @@ export function ContasTable({
             <div className="flex items-start gap-2.5">
               {selecionar && caixa(l, "mt-1")}
               <div className="min-w-0 flex-1">
-                <TopoDoCartao nome={l.contraparte} valor={formatarReaisDeCentavos(l.valorCentavos)} />
+                <TopoDoCartao nome={<Link href={hrefDoTitulo(l.id)} scroll={false} aria-label={`Abrir o título de ${l.contraparte}`} className="hover:text-brand hover:underline">{l.contraparte}</Link>} valor={formatarReaisDeCentavos(l.valorCentavos)} />
                 {parcial(l) && (
                   <InfoDoCartao className="tabular-nums">saldo {formatarReaisDeCentavos(l.valorCentavos - (l.baixadoCentavos ?? 0))}</InfoDoCartao>
                 )}
@@ -339,9 +342,9 @@ export function ContasTable({
                   {l.pagoEm && <span className="block text-micro text-fg-muted">pago em {diaDaChave(l.pagoEm)}</span>}
                 </td>
                 <td className="px-4 py-3 min-w-0">
-                  <span className="block font-medium truncate" title={l.contraparte}>
+                  <Link href={hrefDoTitulo(l.id)} scroll={false} className="block font-medium truncate text-fg hover:text-brand hover:underline focus-visible:outline-2 focus-visible:outline-brand" title={l.contraparte} aria-label={`Abrir o título de ${l.contraparte}`}>
                     {l.contraparte}
-                  </span>
+                  </Link>
                   {linhaDoDocumento(l) && (
                     <span className="block text-micro text-fg-muted truncate" title={linhaDoDocumento(l)}>
                       {linhaDoDocumento(l)}
