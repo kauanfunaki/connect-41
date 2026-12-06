@@ -72,7 +72,7 @@ export type PedidoDeReajuste = z.infer<typeof pedidoDeReajusteSchema>;
 
 /** "4,83" ou "4.83" ou "-1,2" → número; null se vazio ou inválido. */
 export function lerPercentual(texto: string | undefined | null): number | null {
-  const t = (texto ?? "").trim().replace("%", "").replace(",", ".");
+  const t = (texto ?? "").trim().replaceAll("%", "").replaceAll(",", ".");
   if (!t || !/^-?\d+(\.\d{1,4})?$/.test(t)) return null;
   const n = Number(t);
   return percentualSchema.safeParse(n).success ? n : null;
