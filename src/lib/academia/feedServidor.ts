@@ -154,8 +154,8 @@ export async function feedParaTela(ctx: Quem, tipo: TipoDoFeed | null, agora: Da
       // A contagem de cada aba (MEL-1143): o mesmo recorte, sem o tipo, pelo mesmo índice.
       db.academiaAcontecimento.groupBy({ by: ["tipo"], where: { ...onde, tipo: { in: [...TIPOS_DO_FEED] } }, _count: { _all: true } }),
     ]);
-    const contagens = { ...semContagem };
-    for (const c of porTipo) if (ehTipoDoFeed(c.tipo)) contagens[c.tipo] = c._count._all;
+    const porAba = { ...semContagem };
+    for (const c of porTipo) if (ehTipoDoFeed(c.tipo)) porAba[c.tipo] = c._count._all;
     const ids = linhas.map((l) => l.id);
     const [contagens, meus, dados] = ids.length
       ? await Promise.all([
@@ -188,7 +188,7 @@ export async function feedParaTela(ctx: Quem, tipo: TipoDoFeed | null, agora: Da
         descricao: descricaoDoAcontecimento({ tipo: l.tipo, codigo: l.codigo }), quemDeu: quemDeu.get(l.id) ?? [],
       }];
     });
-    return { dias: agruparPorDia(itens, diaDoInstante(agora)), podeMandar: pode && aparece, foraDoRanking: !aparece, indisponivel: false, contagens, ...extras };
+    return { dias: agruparPorDia(itens, diaDoInstante(agora)), podeMandar: pode && aparece, foraDoRanking: !aparece, indisponivel: false, contagens: porAba, ...extras };
   } catch (e) {
     if (isPrismaMissingTableError(e)) return { dias: [], podeMandar: false, foraDoRanking: !aparece, indisponivel: true, contagens: semContagem, ...extras };
     throw e;
