@@ -213,7 +213,7 @@ function Formulario({
             key={e.id}
             label={`${aPagar ? "Saiu da conta" : "Entrou na conta"}${variasEmpresas ? ` · ${e.nome}` : ""}`}
             htmlFor={`${id}-conta-${e.id}`}
-            travado={e.contas.length === 0 ? "Nenhuma conta bancária cadastrada nesta empresa (Banco e caixa)." : undefined}
+            travado={e.contas.length === 0 ? "Nenhuma conta bancária cadastrada nesta empresa (Finanças › Conciliação bancária)." : undefined}
             dica={e.contas.length === 0 ? undefined : "É a conta que a conciliação procura."}
             helper={
               e.contas.length > 0 && e.contaPrevistaId && contaSugeridaNaBaixa(e.contas, e.contaPrevistaId) === e.contaPrevistaId

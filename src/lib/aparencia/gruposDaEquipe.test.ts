@@ -15,6 +15,14 @@ describe("grupoDaTelaDaEquipe", () => {
     expect(grupoDaTelaDaEquipe("/pendencias")).toBe("atendimento");
   });
 
+  // 06/12/2026 (MEL-1150): o Estoque do cliente sai da cor de Finanças, como
+  // no Omie, e vai para a área Compras e estoque.
+  it("o Estoque do cliente fica em Compras e estoque, e não na cor de Finanças", () => {
+    expect(grupoDaTelaDaEquipe("/estoque-do-omie")).toBe("compras");
+    expect(grupoDaTelaDaEquipe("/area/compras")).toBe("compras");
+    expect(GRUPO_DO_MODULO.bpo_estoque_omie).not.toBe(GRUPO_DO_MODULO.bpo_contas_pagar);
+  });
+
   it("Fiscal, Societário e o atendimento ao cliente têm o grupo deles", () => {
     expect(grupoDaTelaDaEquipe("/sped-fiscal/motor/operacao")).toBe("fiscal");
     // As etapas do SPED fora do catálogo (BUG-1079): a cor do Fiscal também.

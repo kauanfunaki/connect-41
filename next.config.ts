@@ -98,6 +98,11 @@ const nextConfig: NextConfig = {
       { source: "/produtividade", destination: "/produtividade/github", permanent: false },
       // O grupo "Licenças" do Societário virou "Regularização" (09/11/2026).
       { source: "/setor/:code/grupo/licencas", destination: "/setor/:code/grupo/regularizacao", permanent: false },
+      // O menu do BPO pelos módulos do Omie (06/12/2026, MEL-1150): Contas,
+      // Banco e caixa e Resultado viraram Finanças. Só no BPO: o grupo Contas
+      // continua existindo no Financeiro. "Documentos" não redireciona: é o
+      // grupo do Documentos fiscais, que pode estar também no BPO.
+      { source: "/setor/bpo/grupo/:grupo(contas|banco-e-caixa|resultado)", destination: "/setor/bpo/grupo/financas", permanent: false },
       // O Fiscal (05/11/2026), como o SPED do Contábil: as quatro etapas do
       // SPED na raiz de /sped-fiscal, e as telas do motor embaixo, em /motor.
       // A ordem importa: /fiscal/sped antes da regra geral de /fiscal.
