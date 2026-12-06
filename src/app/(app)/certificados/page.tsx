@@ -90,6 +90,22 @@ function prazo(dias: number): string {
 }
 
 /**
+ * O prazo no selo da situação (05/12/2026, MEL-1125): "Venceu há 80 dias" era
+ * texto solto ao lado do selo "Vencido". Agora o selo diz o prazo, na cor da
+ * situação, e a situação vai junto para o leitor de tela.
+ */
+function SeloDoPrazo({ situacao, dias }: { situacao: SituacaoDoCertificado; dias: number }) {
+  if (situacao === "substituido") return <Selo tom={TOM[situacao]}>{ROTULO_DA_SITUACAO[situacao]}</Selo>;
+  const texto = dias < 0 || dias === 0 ? prazo(dias) : `vence ${prazo(dias)}`;
+  return (
+    <Selo tom={TOM[situacao]} className="tabular-nums">
+      <span className="sr-only">{ROTULO_DA_SITUACAO[situacao]}: </span>
+      {texto.replace(/^./, (l) => l.toUpperCase())}
+    </Selo>
+  );
+}
+
+/**
  * Os certificados A1 dos clientes e do escritório: quando vence cada um, onde
  * é usado e o que para se vencer (opção A de 05/11/2026). Só metadado: o
  * arquivo fica na pasta de rede e a senha no cofre do KeePassXC.
@@ -372,7 +388,7 @@ export default async function CertificadosPage({ searchParams }: { searchParams:
                 <Cartao key={c.id}>
                   <TopoDoCartao nome={nome(c)} valor={formatCalendarDate(c.expiresAt)} />
                   <InfoDoCartao className="tabular-nums">
-                    {c.tipo === "CPF" ? "e-CPF" : "e-CNPJ"} · {documento(c)} · {c.situacao === "substituido" ? "substituído" : prazo(c.dias)}
+                    {c.tipo === "CPF" ? "e-CPF" : "e-CNPJ"} · {documento(c)}
                   </InfoDoCartao>
                   <div className="mt-2 flex flex-col gap-2 text-ui">
                     {usadoPor(c)}
@@ -386,8 +402,7 @@ export default async function CertificadosPage({ searchParams }: { searchParams:
                     {renovacao(c)}
                   </div>
                   <PeDoCartao>
-                    <Selo tom={TOM[c.situacao]}>{ROTULO_DA_SITUACAO[c.situacao]}</Selo>
-                    <span className="text-micro text-fg-muted">cofre: {c.cofreEntrada ?? "—"}</span>
+                    <SeloDoPrazo situacao={c.situacao} dias={c.dias} />
                   </PeDoCartao>
                 </Cartao>
               ))}
@@ -440,17 +455,14 @@ export default async function CertificadosPage({ searchParams }: { searchParams:
                           <span className="block text-micro text-fg-muted tabular-nums">
                             {c.tipo === "CPF" ? "e-CPF" : "e-CNPJ"} · {documento(c)}
                           </span>
-                          <span className="block text-micro text-fg-muted">
-                            cofre: {c.cofreEntrada ?? "—"}
-                            {!c.company && " · sem empresa no Connect"}
-                          </span>
+                          {/* Sem a linha "cofre: …" (05/12/2026, MEL-1125): repetia o nome. A busca segue achando pelo cofre. */}
+                          {!c.company && <span className="block text-micro text-fg-muted">sem empresa no Connect</span>}
                           {c.conferir && <span className="block text-micro text-warning-fg">{c.conferir}</span>}
                         </td>
                         <td className="py-2.5 pr-3 whitespace-nowrap">
                           <span className="tabular-nums">{formatCalendarDate(c.expiresAt)}</span>
                           <span className="mt-1 flex items-center gap-1.5">
-                            <Selo tom={TOM[c.situacao]}>{ROTULO_DA_SITUACAO[c.situacao]}</Selo>
-                            {c.situacao !== "substituido" && <span className="text-micro text-fg-muted tabular-nums">{prazo(c.dias)}</span>}
+                            <SeloDoPrazo situacao={c.situacao} dias={c.dias} />
                           </span>
                         </td>
                         <td className="py-2.5 pr-3 w-[20%]">{usadoPor(c)}</td>

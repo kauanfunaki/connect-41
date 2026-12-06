@@ -51,6 +51,7 @@ const ERROR_LABEL: Record<string, string> = {
   "microsoft-estado-invalido": "Sessão de conexão expirou. Tente novamente.",
   "google-falha-conexao": "Falha ao conectar com o Google. Tente novamente.",
   "microsoft-falha-conexao": "Falha ao conectar com a Microsoft. Tente novamente.",
+  "tokens-sem-chave": "A conexão está indisponível: falta no servidor a chave que protege os acessos do Google e da Microsoft. Avise a 41 Tech.",
 };
 
 type Filtro = "todas" | "ligadas" | "problema";
@@ -107,7 +108,8 @@ export default async function IntegracoesPage({
   const agora = new Date();
 
   const prisma = getPrisma();
-  const accounts = await prisma.oAuthAccount.findMany({ where: { tenantId: ctx.tenantId, userId: ctx.userId } });
+  // Sem os tokens: a tela só precisa saber se há conta e qual e-mail (MEL-1107).
+  const accounts = await prisma.oAuthAccount.findMany({ where: { tenantId: ctx.tenantId, userId: ctx.userId }, select: { provider: true, accountEmail: true } });
   const google = accounts.find((a) => a.provider === "GOOGLE");
   const microsoft = accounts.find((a) => a.provider === "MICROSOFT");
 

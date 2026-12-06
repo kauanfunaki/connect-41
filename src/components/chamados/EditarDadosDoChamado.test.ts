@@ -44,7 +44,8 @@ describe("EditarDadosDoChamado — a janela (melhoria-809, uma coluna)", () => {
   it("descrição com o contador, prioridade em botões e tags como etiquetas", () => {
     const h = html();
     expect(h).toContain("12 / 15.000");
-    expect(h).toMatch(/aria-pressed="true"[^>]*>(?:<span[^>]*><\/span>)?Alta/);
+    // A bandeira do nível (ui/Prioridade) antes do nome, desde 05/12/2026 (MEL-1083).
+    expect(h).toMatch(/aria-pressed="true"[^>]*>(?:<svg[\s\S]*?<\/svg>)?Alta/);
     for (const nivel of ["Baixa", "Média", "Urgente"]) expect(h).toContain(nivel);
     expect(h).toContain('aria-label="Tirar a tag fiscal"');
     expect(h).toContain("Enter adiciona");

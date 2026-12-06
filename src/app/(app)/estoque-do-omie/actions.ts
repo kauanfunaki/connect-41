@@ -15,11 +15,12 @@ export async function lerEstoqueDeNovo(companyId: string): Promise<{ success: tr
   if (!ctx.tenantId) return { error: "Não autenticado." };
   if (!(await podeNoModulo(ctx, MODULO_ESTOQUE_OMIE, "ver"))) return { error: "O módulo Estoque do Omie não está ligado para você." };
   if (!companyId) return { error: "Escolha a empresa." };
-  const agora = new Date();
-  const r = await posicaoDoEstoque(ctx.tenantId, companyId, { deNovo: true, agora });
+  const r = await posicaoDoEstoque(ctx.tenantId, companyId, { deNovo: true });
   if (!r.ok) return { error: r.erro };
-  // A guardada voltou: foi lida há menos de um minuto, e o Omie não repete a consulta.
-  if (r.posicao.lidaEm.getTime() !== agora.getTime()) {
+  // A guardada voltou: foi lida há menos de um minuto, e o Omie não repete a
+  // consulta. A leitura que já estava em andamento conta como lida agora
+  // (BUG-1146): o botão espera a mesma em vez de pedir outra.
+  if (!r.lidaAgora) {
     const libera = new Date(r.posicao.lidaEm.getTime() + 60_000);
     return { error: `O Omie só responde a mesma consulta depois de um minuto. Tente de novo às ${formatInstantTime(libera, { hour: "2-digit", minute: "2-digit" })}.` };
   }

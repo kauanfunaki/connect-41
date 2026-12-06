@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Camera, LoaderCircle } from "lucide-react";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { ImageCropModal } from "@/components/shared/ImageCropModal";
+import { Button } from "@/components/ui/Button";
 
 type Props = {
   src: string | null;
@@ -82,14 +83,14 @@ export function FotoComCamera({ src, nome, quadrada = false, rotulo, enviar, som
         )}
       </div>
       {remover && src && !somenteLeitura && (
-        <button
-          type="button"
+        <Button
+          variant="linkMuted"
           onClick={tirar}
           disabled={enviando}
-          className="ml-1 text-fs-2 font-medium text-fg-muted underline-offset-2 hover:text-danger hover:underline disabled:opacity-[var(--c41-disabled-op)]"
+          className="ml-1 text-fs-2 font-medium underline-offset-2 hover:text-danger! hover:underline"
         >
           Remover
-        </button>
+        </Button>
       )}
       {erro && (
         <p role="alert" className="max-w-[200px] text-fs-2 text-danger">

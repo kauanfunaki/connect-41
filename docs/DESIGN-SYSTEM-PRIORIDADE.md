@@ -121,16 +121,17 @@ da Sessão F (05/12/2026), só os 2 dos Chamados.
     `lib/kanban/camposDaTarefa.ts` e `kanban/actions.ts` por `nivelDaTarefa` +
     `rotuloDaPrioridade`.
 
-## Falta aplicar
+## Os Chamados (05/12/2026, MEL-1083)
 
-Só os Chamados. Ficaram de fora do PR final da Sessão F (05/12/2026, BUG-1076
-e MEL-1067) porque outra frente está mexendo nas telas e na lib deles ao mesmo
-tempo (BUG-726, tabelas do Chatwoot): trocar a prioridade lá abriria conflito.
+Ficaram de fora do PR final da Sessão F porque outra frente mexia nas telas
+deles (BUG-726, #914). Entraram na varredura de design, depois dela:
 
-| Arquivo | O que muda |
+| Arquivo | O que mudou |
 |---|---|
-| `components/chamados/CartaoDoChamado.tsx` | Quadradinho na cor do tom → `Prioridade` |
-| `components/chamados/SeletorDePrioridade.tsx` | Bolinhas de cor fixa (Baixa verde, Média amarela) → a bandeira do nível |
-| `components/chamados/DetalheDoChamado.tsx` | Selo "Prioridade urgente" no cabeçalho e nos dados → `Prioridade` (congelado na guarda) |
-| `components/chamados/ConfiguracaoDosChamados.tsx` | Nome da prioridade na tabela de prazos → `Prioridade` |
-| `lib/chamados/tons.ts` | Sai o `TOM_DA_PRIORIDADE` (congelado na guarda) |
+| `components/chamados/CartaoDoChamado.tsx` | O quadradinho na cor do tom virou o `Prioridade` |
+| `components/chamados/SeletorDePrioridade.tsx` | As bolinhas de cor fixa (Baixa verde, Média amarela) viraram a bandeira do nível, no mesmo `SegmentedControl` |
+| `components/chamados/DetalheDoChamado.tsx` | O selo "Prioridade urgente" do cabeçalho e o dos dados viraram o `Prioridade` |
+| `components/chamados/ConfiguracaoDosChamados.tsx` | O nome da prioridade na tabela de prazos ganhou a bandeira |
+| `lib/chamados/tons.ts` | Saiu o `TOM_DA_PRIORIDADE`; o valor gravado passa por `NIVEL_DOS_CHAMADOS` |
+
+Com isso a guarda `prioridade-fora-do-componente` ficou sem nenhum arquivo congelado.

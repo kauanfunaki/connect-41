@@ -92,7 +92,7 @@ export function RodadaDeLogica({ rodada, onFim, acoes }: { rodada: Rodada; onFim
             role="timer"
             aria-label={`Tempo restante: ${restante} segundos`}
             className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-ui font-semibold tabular-nums ${
-              restante <= 30 ? "border-danger/30 bg-danger/8 text-danger" : "border-border bg-surface text-fg"
+              restante <= 30 ? "border-danger/30 bg-danger/8 text-danger-fg" : "border-border bg-surface text-fg"
             }`}
           >
             <Clock size={14} aria-hidden /> {relogio(restante)}
