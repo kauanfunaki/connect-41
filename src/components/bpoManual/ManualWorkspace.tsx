@@ -12,6 +12,7 @@ import { useConfirm } from "@/components/ui/useConfirm";
 import { formatInstantDate } from "@/lib/format";
 import type { ManualPageState } from "@/app/(app)/apoio/manuais/actions";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { CabecalhoDoApoio } from "@/components/apoio/CabecalhoDoApoio";
 import { apresentarManual } from "@/lib/apresentacao";
 
@@ -77,24 +78,26 @@ export function IconPicker({ value, onChange, onClose }: { value: string | null;
     <>
       <div className="grid grid-cols-6 gap-0.5">
         {ICON_CHOICES.map((icon) => (
-          <button
+          <IconButton
             key={icon}
-            type="button"
             onClick={() => { onChange(icon); onClose(); }}
-            className={`w-8 h-8 flex items-center justify-center rounded-md text-fs-6 leading-none hover:bg-surface-hover ${value === icon ? "bg-brand-subtle" : ""}`}
+            aria-label={`Usar o ícone ${icon}`}
+            aria-pressed={value === icon}
+            className={`text-fs-6 leading-none ${value === icon ? "bg-brand-subtle" : ""}`}
           >
             {icon}
-          </button>
+          </IconButton>
         ))}
       </div>
       {value && (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="xs"
           onClick={() => { onChange(null); onClose(); }}
-          className="mt-1.5 w-full flex items-center gap-1.5 text-fs-2 text-fg-muted hover:text-danger px-1.5 py-1 rounded-md hover:bg-surface-hover transition-colors"
+          className="mt-1.5 w-full justify-start px-1.5 hover:text-danger!"
         >
           <X size={12} /> Remover ícone
-        </button>
+        </Button>
       )}
     </>
   );
@@ -616,15 +619,15 @@ export function ManualWorkspace({
                             width={240}
                             aria-label="Ícone do documento"
                             trigger={({ toggle }) => (
-                              <button
-                                type="button"
+                              <IconButton
+                                size="sm"
                                 onClick={toggle}
-                                className="size-7 flex items-center justify-center rounded-md text-label leading-none hover:bg-surface-hover"
+                                className="text-label leading-none"
                                 title="Escolher ícone"
                                 aria-label="Escolher ícone do documento"
                               >
                                 {doc.icon ?? <Folder size={14} className="text-fg-muted" />}
-                              </button>
+                              </IconButton>
                             )}
                           >
                             {({ close }) => (
@@ -669,14 +672,14 @@ export function ManualWorkspace({
                           abaixo de `md`, onde não há hover — e com alvo de 28px
                           (08/10/2026). Só no hover, teclado e toque não o achavam. */}
                       {canDelete && (
-                        <button
-                          type="button"
+                        <IconButton
+                          size="sm"
                           onClick={() => handleDeleteDocument(doc)}
-                          className="flex-shrink-0 size-7 inline-flex items-center justify-center rounded-md text-fg-muted hover:text-danger hover:bg-surface-hover md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity"
+                          className="hover:text-danger! md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-[color,background-color,opacity]!"
                           aria-label="Excluir documento"
                         >
                           <Trash2 size={12} />
-                        </button>
+                        </IconButton>
                       )}
                     </div>
 
@@ -693,15 +696,15 @@ export function ManualWorkspace({
                                   width={240}
                                   aria-label="Ícone da página"
                                   trigger={({ toggle }) => (
-                                    <button
-                                      type="button"
+                                    <IconButton
+                                      size="sm"
                                       onClick={toggle}
-                                      className="size-7 flex items-center justify-center rounded-md text-fs-2 leading-none text-fg-muted hover:bg-surface-hover"
+                                      className="text-fs-2 leading-none"
                                       title="Escolher ícone"
                                       aria-label={`Escolher ícone da página ${p.title}`}
                                     >
                                       {p.icon ?? <FileText size={12} />}
-                                    </button>
+                                    </IconButton>
                                   )}
                                 >
                                   {({ close }) => <IconPicker value={p.icon} onChange={(icon) => submitPageIcon(p.id, icon)} onClose={close} />}
@@ -723,14 +726,14 @@ export function ManualWorkspace({
                               <span className="truncate">{p.title}</span>
                             </button>
                             {canDelete && (
-                              <button
-                                type="button"
+                              <IconButton
+                                size="sm"
                                 onClick={() => handleDeletePage(p)}
-                                className="flex-shrink-0 size-7 inline-flex items-center justify-center rounded-md text-fg-muted hover:text-danger hover:bg-surface-hover md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity"
+                                className="hover:text-danger! md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-[color,background-color,opacity]!"
                                 aria-label="Excluir página"
                               >
                                 <Trash2 size={12} />
-                              </button>
+                              </IconButton>
                             )}
                           </div>
                         ))}

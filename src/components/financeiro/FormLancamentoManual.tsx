@@ -558,7 +558,7 @@ export function FormLancamentoManual({
       <h2 id="resumo-do-lancamento" className="c41-rotulo">
         Resumo
       </h2>
-      <p className="text-2xl font-semibold tabular-nums text-fg leading-tight">{formatarReaisDeCentavos(valorDigitado ?? 0)}</p>
+      <p className="text-title font-semibold tabular-nums text-fg leading-tight">{formatarReaisDeCentavos(valorDigitado ?? 0)}</p>
       <p className="text-fs-2 text-fg-muted">
         {kind === "PAGAR" ? "Conta a pagar" : "Conta a receber"}
         {nomeDaContraparte ? ` · ${nomeDaContraparte}` : ""}
