@@ -1,10 +1,7 @@
 {
   "_leia": "Legado do levantamento de 04/12/2026 (MEL-1033): o que já existia na main quando o teste-guarda entrou. Só diminui. Arquivo novo não entra aqui; exceção de verdade vai em PERMITIDOS (varredura.ts), com motivo. Para baixar: BAIXAR_CONGELADOS=1 npx vitest run src/components/designSystem",
   "texto-fixo": {
-    "app/(app)/admin/workspaces/[id]/page.tsx": 1,
     "components/academia/ChamaDaSequencia.tsx": 1,
-    "components/admin/NomeDaEmpresa.tsx": 1,
-    "components/configuracoes/NomeDoMeuPerfil.tsx": 1,
     "components/entrada/CarrosselDeEntrada.tsx": 1,
     "components/github/GithubOverview.tsx": 1,
     "components/ia/RespostaDaCeci.tsx": 1,
@@ -636,8 +633,7 @@
     "components/chamados/SeletorDePessoas.tsx": 3,
     "components/chamados/SeletorDeSituacao.tsx": 5,
     "components/cobranca/ReguaEmTrilho.tsx": 1,
-    "components/configuracoes/BotaoDeTema.tsx": 1,
-    "components/configuracoes/FotoComCamera.tsx": 2,
+    "components/configuracoes/FotoComCamera.tsx": 1,
     "components/configuracoes/SeletorDePaleta.tsx": 1,
     "components/contabil-core/Cartoes.tsx": 1,
     "components/contabil-core/Comprovantes.tsx": 1,
