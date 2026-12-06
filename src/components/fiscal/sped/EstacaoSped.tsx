@@ -28,6 +28,7 @@ import { CompetenciasDoAno } from "./CompetenciasDoAno";
 import type { MesDoAno } from "@/lib/fiscal/sped/contribuicoes";
 import { ajustaSoIbsCbs, reaisExatos, somar, type ContextoLocal, type Obrigacao, type DocumentoEscriturado, type ItemFiscal } from "@/lib/fiscal/sped/local/dominio";
 import { hrefDoSped, type EtapaDoSped } from "@/lib/fiscal/sped/etapas";
+import { hrefDaAbaDosDocumentos } from "@/lib/fiscal/abasDosDocumentos";
 import type { ContadoresDoAcervo } from "@/lib/fiscal/sped/local/acervo";
 import type { RespostaDoAcervo, ResumoDoAcervo } from "@/lib/fiscal/sped/local/acervoServidor";
 
@@ -45,7 +46,9 @@ type Props = { aba: EtapaDoSped; empresa: { id: string; nome: string; cnpj: stri
   /** A tela é uma aba da área Contribuições (o Fechamento e o Gerar com PIS e COFINS): a obrigação fica fixa. */
   contribuicoes?: boolean;
   /** As 12 competências do ano na aba SPED Contribuições. */
-  doAno?: MesDoAno[] };
+  doAno?: MesDoAno[];
+  /** Só a visão pedida, sem a fileira das visões: os Contratos e recibos dentro de Documentos (06/12/2026, MEL-1132). */
+  vistaFixa?: boolean };
 const reais = reaisExatos;
 const VISTAS: Record<EtapaDoSped, [string, string][]> = {
   // Classificação no desenho C e Apuração no desenho B (04/12/2026, MIG-1056, fase 2). As chaves de
@@ -60,7 +63,9 @@ const ICONES_DAS_VISTAS: Partial<Record<EtapaDoSped, Record<string, ReactNode>>>
   apuracao: { conferencias: <ListChecks />, saidas: <ArrowUpFromLine />, entradas: <ArrowDownToLine />, livro: <BookOpen /> },
 };
 const semAssinatura = () => () => {};
-export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grupo, vistaInicial, geracao, contribuicoes = false, doAno }: Props) {
+/** A aba Contratos e recibos de Documentos, na empresa e na competência da Classificação. */
+const hrefDosContratos = (empresa: string, competencia: string) => hrefDaAbaDosDocumentos("contratos", { empresa, competencia });
+export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grupo, vistaInicial, geracao, contribuicoes = false, doAno, vistaFixa = false }: Props) {
   const hidratado = useSyncExternalStore(semAssinatura, () => true, () => false);
   const router = useRouter(), caminho = usePathname(), params = useSearchParams();
   const vista = VISTAS[aba].some(([k]) => k === vistaInicial) ? vistaInicial! : VISTAS[aba][0]?.[0];
@@ -222,7 +227,10 @@ export function EstacaoSped({ aba, empresa, contexto, base, pode, direitos, grup
     {aba === "gerar" && obrigacao === "contribuicoes" && contexto.consolidado && <p className="text-ui text-fg-secondary">Consolidado da raiz {contexto.raiz}: {grupo.map(e => `${e.nome} (${e.cnpj})`).join(", ")}</p>}
     {(aba === "apuracao" || aba === "gerar" && !contribuicoes) && <Select aria-label="Obrigação" compact className="w-56" value={obrigacao} onChange={e => { const valor = e.target.value as Obrigacao; setObrigacao(valor); router.replace(href({ obrigacao: valor })); }}>{direitos.icms && <option value="icms_ipi">EFD ICMS/IPI</option>}{direitos.contribuicoes && <option value="contribuicoes">PIS e COFINS</option>}</Select>}
     {aba === "apuracao" && <FaixaDaApuracao apuracao={apuracao} hrefConferencias={href({ vista: "conferencias" })} />}
-    {VISTAS[aba].length > 0 && <AbasDeLink aria-label="Visões da área" ativa={vista} abas={VISTAS[aba].map(([chave, rotulo]) => ({ chave, rotulo: obrigacao === "contribuicoes" ? rotulo.replace(/ \(E11[01]\)$/, "") : rotulo, icone: ICONES_DAS_VISTAS[aba]?.[chave] ?? iconeDaAbaFiscal(chave, rotulo), contagem: aba === "classificacao" && chave === "produtos" ? base.produtos.filter(p => !p.decidido).length : aba === "apuracao" && chave === "conferencias" && apuracao.pendencias.length ? apuracao.pendencias.length : undefined, href: href({ vista: chave, categoria: "" }) }))} />}
+    {/* Os Contratos e recibos são uma aba de Documentos desde 06/12/2026 (MEL-1132): no lugar deles na Classificação fica o link para lá. */}
+    {VISTAS[aba].length > 0 && !vistaFixa && <AbasDeLink aria-label="Visões da área" ativa={vista} abas={VISTAS[aba].map(([chave, rotulo]) => aba === "classificacao" && chave === "apoio"
+      ? { chave, rotulo: "Contratos e recibos", icone: iconeDaAbaFiscal(chave, rotulo), href: hrefDosContratos(empresa.id, contexto.competencia), dica: "Abre a aba Contratos e recibos, em Documentos" }
+      : { chave, rotulo: obrigacao === "contribuicoes" ? rotulo.replace(/ \(E11[01]\)$/, "") : rotulo, icone: ICONES_DAS_VISTAS[aba]?.[chave] ?? iconeDaAbaFiscal(chave, rotulo), contagem: aba === "classificacao" && chave === "produtos" ? base.produtos.filter(p => !p.decidido).length : aba === "apuracao" && chave === "conferencias" && apuracao.pendencias.length ? apuracao.pendencias.length : undefined, href: href({ vista: chave, categoria: "" }) })} />}
     {mensagem && <div role="status"><Aviso tom="neutro">{mensagem}</Aviso></div>}{erro && <Aviso tom="perigo">{erro}</Aviso>}
     {aba === "classificacao" && vista === "produtos" && <ProdutosDeEntrada produtos={base.produtos} documentos={base.documentos} pode={pode} competencia={contexto.competencia} chaveDaSessao={chaveDoAcervo} executar={(a, d) => executar(a, d)} onAbrirDocumento={setDetalhe} />}
     {aba === "classificacao" && vista === "regra" && <RegraEmVigor produtos={base.produtos} />}

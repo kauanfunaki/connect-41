@@ -14,7 +14,13 @@
 import type { ResumoNfse, ResumoNfseItem } from "@/lib/sped/telasDoMotor";
 import { retencoesEmCentavos } from "@/lib/fiscal/reinf/apuracao";
 
-export const CAMINHO_DA_NFSE = "/sped-fiscal/nfse";
+// A NFS-e é uma aba de Documentos desde 06/12/2026 (MEL-1132, decisão 2 A): a
+// tela é /documentos-fiscais?aba=nfse, e a seção dela (Por competência,
+// Retenções, Notas) vai em `secao`, porque o `aba` é a aba de Documentos. A
+// planilha das retenções continua na rota de antes.
+export const CAMINHO_DA_NFSE = "/documentos-fiscais";
+export const PARAMETRO_DA_SECAO_DA_NFSE = "secao";
+export const PLANILHA_DAS_RETENCOES = "/sped-fiscal/nfse/retencoes";
 
 export const ABAS_DA_NFSE = [
   { chave: "competencias", rotulo: "Por competência" },

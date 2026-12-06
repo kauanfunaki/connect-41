@@ -18,6 +18,10 @@ import { apurarCoberturaNoMotor, reprocessarQuarentenaNoMotor, resolverRejeitado
 import type { PermissaoDeEscrita } from "@/lib/fiscal/motor/escrita";
 import type { EnvioDeDocumentos } from "@/lib/sped/escritasDoMotor";
 import { AvisoDoResultado, EnvioDeArquivo, MotivoSemEscrita, type Resultado } from "./EscritasComuns";
+import { Aviso } from "@/components/ui/Aviso";
+import { CampoDaEmpresaDoXml, EntradaXmlForm, ResultadoDaEntrada, type EmpresaDoXml } from "@/components/fiscal/EntradaXmlForm";
+import { importarXmls, type EstadoDaEntrada, type Veredito } from "@/app/(app)/documentos-fiscais/entrada/actions";
+import { foraDoAcervo, separarParaOAcervo } from "@/lib/fiscal/envioUnico";
 import { useChaveDeIdempotencia } from "./useChaveDeIdempotencia";
 
 /**
@@ -143,27 +147,78 @@ export function ResolverRejeitado({ raiz, id, resolvido, permissao }: { raiz: st
 const TOM_DA_SITUACAO = { novo: "sucesso", duplicado: "neutro", erro: "perigo", ignorado: "atencao" } as const;
 const ROTULO_DA_SITUACAO = { novo: "Novo", duplicado: "Duplicado", erro: "Erro", ignorado: "Ignorado" } as const;
 
+/** O que a gravação no acervo do Connect devolveu no envio único. */
+type NoAcervo = { vereditos: Veredito[]; erros: string[]; fora: string | null };
+
+/**
+ * A gravação no acervo do Connect, dentro do envio único: os XML em leituras de
+ * até 50 arquivos e 8 MB pela mesma `importarXmls` da antiga Entrada de XML.
+ * Uma leitura que falha não para as outras nem o envio ao motor: o erro fica
+ * na tela.
+ */
+async function gravarNoAcervo(arquivos: File[], empresaId: string): Promise<NoAcervo> {
+  const { leituras, naoXml, grandes } = separarParaOAcervo(arquivos);
+  const saida: NoAcervo = { vereditos: [], erros: [], fora: foraDoAcervo({ naoXml, grandes }) };
+  for (const leitura of leituras) {
+    const fd = new FormData();
+    for (const a of leitura) fd.append("xmls", a, a.name);
+    if (empresaId) fd.set("companyId", empresaId);
+    let r: EstadoDaEntrada;
+    try {
+      r = await importarXmls(null, fd);
+    } catch {
+      r = { erro: "Falha de conexão com o Connect." };
+    }
+    if (r && "vereditos" in r) saida.vereditos.push(...r.vereditos);
+    else saida.erros.push(`${leitura.length} XML não foram lidos: ${r?.erro ?? "sem resposta do Connect."}`);
+  }
+  return saida;
+}
+
 /**
  * "Enviar documentos" (§13.3, desenho B do MIG-1056): a área de soltar, a
  * marca das NFS-e canceladas e, depois do envio, os números e a tabela do que
  * o motor leu. XML, PDF, imagem, CSV de NFS-e e .zip; acima de 25 MB vai em
  * partes. Quem envia é o usuário logado (vai no `X-Connect-Ator`).
+ *
+ * O envio único (06/12/2026, MEL-1132, decisão 3 A): com `acervo`, o mesmo
+ * envio grava os XML no acervo do Connect antes de mandar ao motor (era a
+ * Entrada de XML), e a tela mostra o resultado de cada lugar. Uma parte que
+ * falha não desfaz a outra. Sem escrita no motor (sem token ou sem perfil),
+ * fica só a gravação no acervo, com o motivo de não ir ao motor.
  */
-export function EnviarDocumentos({ raiz, permissao, hrefRecusados }: {
+export function EnviarDocumentos({ raiz, permissao, hrefRecusados, acervo = null }: {
   raiz: string;
   permissao: PermissaoDeEscrita;
   /** A aba Recusados com o recorte da tela; a tela acrescenta `&importacao=`. */
   hrefRecusados: string;
+  /** As empresas para a escolha do XML, quando a pessoa grava no acervo do Connect. */
+  acervo?: { empresas: EmpresaDoXml[] } | null;
 }) {
   const [relatorio, setRelatorio] = useState<EnvioDeDocumentos | null>(null);
+  const [noAcervo, setNoAcervo] = useState<NoAcervo | null>(null);
+  const [empresaId, setEmpresaId] = useState("");
+  if (acervo && !permissao.pode) return <div className="space-y-3">
+    <Aviso tom="info">O envio grava só no acervo do Connect: não vai ao motor do SPED. {permissao.motivo ?? ""}</Aviso>
+    <EntradaXmlForm empresas={acervo.empresas} action={importarXmls} />
+  </div>;
   // A marca existe no SPED Generator, mas a rota do motor para o Connect
   // (`POST /documentos`) ainda não recebe campo nenhum: fica à vista e
   // desabilitada, com o porquê, até o motor aceitar.
   const marcaDasCanceladas = <Checkbox id="nfse-canceladas" disabled label="As NFS-e deste envio estão canceladas ou substituídas" helper="O motor ainda não recebe esta marca pelo Connect." />;
   const r = relatorio?.resumo;
   return <div className="space-y-5">
-    <EnvioDeArquivo<EnvioDeDocumentos> destino="documentos" raiz={raiz} permissao={permissao} rotuloDoBotao="Enviar documentos" aoConcluir={setRelatorio} antesDoBotao={marcaDasCanceladas} />
+    {acervo && <p className="text-helper text-fg-secondary">Os XML entram no acervo do Connect e vão ao motor do SPED. PDF, imagem, CSV e ZIP vão só ao motor.</p>}
+    <EnvioDeArquivo<EnvioDeDocumentos> destino="documentos" raiz={raiz} permissao={permissao} rotuloDoBotao="Enviar documentos" aoConcluir={setRelatorio}
+      antesDoBotao={acervo ? <>{marcaDasCanceladas}<CampoDaEmpresaDoXml empresas={acervo.empresas} onChange={setEmpresaId} /></> : marcaDasCanceladas}
+      antesDoEnvio={acervo ? async (arquivos) => { setNoAcervo(null); setRelatorio(null); setNoAcervo(await gravarNoAcervo(arquivos, empresaId)); } : undefined} />
+    {noAcervo && <section aria-label="No acervo do Connect" className="space-y-3">
+      {noAcervo.erros.map((e) => <Aviso key={e} tom="perigo">No acervo do Connect: {e} O envio ao motor seguiu.</Aviso>)}
+      {noAcervo.fora && <Aviso tom="neutro">{noAcervo.fora}</Aviso>}
+      {noAcervo.vereditos.length > 0 && <ResultadoDaEntrada vereditos={noAcervo.vereditos} titulo="No acervo do Connect" />}
+    </section>}
     {relatorio && r && <section aria-label="Resultado do envio" className="space-y-4">
+      {acervo && <h2 className="text-section font-semibold text-fg">No motor do SPED</h2>}
       <MetricasFiscais itens={[
         { rotulo: "Novos", valor: r.novos, icone: <CircleCheck />, tom: r.novos > 0 ? "text-success-fg" : undefined },
         { rotulo: "Duplicados descartados", valor: r.duplicados, icone: <Copy /> },
