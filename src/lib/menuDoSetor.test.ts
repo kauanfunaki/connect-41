@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODULE_CATALOG, MODULE_ROUTES, MODULOS_DE_TODA_A_EQUIPE, MODULOS_DO_MENU_GERAL, MODULOS_FORA_DO_MENU, MODULO_NO_LUGAR_DOS_QUADROS, getModuleDef } from "@/lib/module-catalog";
+import { MAES_COM_AS_FILHAS_NAS_ABAS, MODULE_CATALOG, MODULE_ROUTES, MODULOS_DE_TODA_A_EQUIPE, MODULOS_DO_MENU_GERAL, MODULOS_FORA_DO_MENU, MODULO_NO_LUGAR_DOS_QUADROS, getModuleDef } from "@/lib/module-catalog";
 import { comAtendimentoAoClienteEmGrupo, lerOrdemDoMenu, montarMenuDoSetor, telasDoBloco, telasVisiveis, type BlocoDoMenu } from "./menuDoSetor";
 
 // A regra do menu de 05/11/2026 (opção A): grupos por tema em todo setor, grupo
@@ -56,11 +56,12 @@ describe("montarMenuDoSetor", () => {
   });
 
   // 06/12/2026 (MEL-1150, menu A do paralelo com o Omie): o Finanças do Omie
-  // num grupo só, na ordem do menu dele, com as DREs sob a DRE, no fim.
-  it("BPO: Finanças num grupo, na ordem do Omie, com as DREs sob a DRE", () => {
+  // num grupo só, na ordem do menu dele, com a DRE no fim — um item só, "DRE e
+  // orçamento": Competência, Análises e Orçamento são abas da tela, e não filhas no menu.
+  it("BPO: Finanças num grupo, na ordem do Omie, com a DRE num item só", () => {
     const menu = montarMenuDoSetor(telas("bpo_dre", "bpo_contas_pagar", "bpo_contas_receber", "bpo_lancamentos", "bpo_fluxo_caixa", "bpo_conciliacao", "bpo_cobranca", "dre_economica", "dre_analises", "dre_orcamento"), undefined, "bpo");
     expect(desenho(menu)).toEqual([
-      "Finanças: Contas a pagar, Contas a receber, Lançamentos, Cobrança, Conciliação bancária, Fluxo de caixa, DRE (DRE econômica, Análises gerenciais, Orçamento)",
+      "Finanças: Contas a pagar, Contas a receber, Lançamentos, Cobrança, Conciliação bancária, Fluxo de caixa, DRE e orçamento",
     ]);
   });
 
@@ -84,7 +85,9 @@ describe("montarMenuDoSetor", () => {
   it("toda tela entra uma vez só", () => {
     const todas = telas(...MODULE_CATALOG.map((m) => m.code).filter((c) => MODULE_ROUTES[c]));
     const menu = montarMenuDoSetor(todas);
-    expect(menu.flatMap(telasDoBloco).map((t) => t.code).sort()).toEqual(todas.map((t) => t.code).sort());
+    // Menos as filhas que abrem pelas abas da mãe (a DRE, 06/12/2026): com a mãe no menu, elas não entram.
+    const nasAbas = (c: string) => MAES_COM_AS_FILHAS_NAS_ABAS.has(MODULE_CATALOG.find((m) => m.code === c)?.telaMae ?? "");
+    expect(menu.flatMap(telasDoBloco).map((t) => t.code).sort()).toEqual(todas.map((t) => t.code).filter((c) => !nasAbas(c)).sort());
   });
 });
 
@@ -120,8 +123,8 @@ describe("a ordem escolhida", () => {
     const menu = montarMenuDoSetor(soc, { grupos: [], telas: ["societario_painel", "societario_licencas"] });
     expect(desenho(menu).slice(0, 2)).toEqual(["Operação: Painel, Processos, Avisos da Junta, Órgãos, Acompanhamento dos processos", "Regularização: Licenças, Certidões"]);
     const bpo = montarMenuDoSetor(telas("bpo_contas_pagar", "bpo_dre", "dre_economica", "dre_analises"), { grupos: [], telas: ["dre_analises", "bpo_contas_pagar"] });
-    // Desde 06/12/2026 (MEL-1150) as duas ficam em Finanças: a DRE leva as filhas junto.
-    expect(desenho(bpo)).toEqual(["Finanças: Contas a pagar, DRE (Análises gerenciais, DRE econômica)"]);
+    // Desde 06/12/2026 (MEL-1150) as duas ficam em Finanças, e as filhas da DRE ficam nas abas dela.
+    expect(desenho(bpo)).toEqual(["Finanças: Contas a pagar, DRE e orçamento"]);
   });
 
   it("sem ordem, o menu de antes", () => {

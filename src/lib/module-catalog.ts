@@ -226,6 +226,16 @@ export const ORDEM_DAS_TELAS_DO_SETOR: Readonly<Record<string, readonly string[]
 export const ORDEM_DO_SETOR_VENCE_AS_CORES: ReadonlySet<string> = new Set(["bpo"]);
 
 /**
+ * As telas cujas filhas (`telaMae`) ficam só nas abas da própria tela, e não
+ * no menu (06/12/2026, MEL-1150, seção 4 A do paralelo com o Omie): a DRE
+ * aparecia duas vezes, como quatro filhas no menu e como quatro abas na tela
+ * (MEL-704). Agora é um item só, "DRE e orçamento", e Competência, Análises e
+ * Orçamento se abrem pelas abas. Com a mãe fora do menu (desligada, em outro
+ * setor), a filha volta a ser tela comum, como antes.
+ */
+export const MAES_COM_AS_FILHAS_NAS_ABAS: ReadonlySet<string> = new Set(["bpo_dre"]);
+
+/**
  * O módulo que ocupa o lugar dos Quadros no Geral (09/11/2026, pedido do
  * Kauan): na Tech, o item Quadros do Geral é o Controle interno — com o nome,
  * o ícone e o destaque dele —, e por isso ele sai da lista de telas do setor.
@@ -726,7 +736,9 @@ export const MODULE_CATALOG: ModuleDef[] = [
   },
   {
     code: "bpo_dre",
-    label: "DRE",
+    // "DRE e orçamento" desde 06/12/2026 (MEL-1150, seção 4 A): um item só no
+    // menu, com Caixa, Competência, Análises e Orçamento nas abas da tela.
+    label: "DRE e orçamento",
     sectorCode: "bpo",
     description: "Demonstrativo de resultado de caixa, por empresa e mês — monta do que foi pago e recebido",
     defaultEnabled: false,

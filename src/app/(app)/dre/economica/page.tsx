@@ -602,13 +602,13 @@ function ComoEstaDreEMontada({
       <ul className="flex flex-col gap-1.5 text-helper text-fg-secondary list-disc pl-4 max-w-[75ch]">
         <li>
           Regime de <strong className="text-fg">competência</strong>: entra o que pertence ao mês, pago ou não. O que foi
-          pago ou recebido está na aba Caixa, e a diferença entre os dois regimes, na aba Análises e reconciliação.
+          pago ou recebido está na aba Caixa, e a diferença entre os dois regimes, na aba Análises.
         </li>
         <li>Cancelados e parcelas de acordo ficam fora: parcela de acordo é recebimento, não receita.</li>
         <li>O import do Omie não entra aqui: é um export de pagamentos, sem competência.</li>
-        {orcamento === "aprovado" && <li>As colunas do orçado vêm da versão aprovada de {ano}, na aba Orçado × realizado.</li>}
+        {orcamento === "aprovado" && <li>As colunas do orçado vêm da versão aprovada de {ano}, na aba Orçamento.</li>}
         {orcamento === "sem-aprovado" && (
-          <li>{ano} ainda não tem orçamento aprovado. Com uma versão aprovada na aba Orçado × realizado, esta DRE ganha as colunas do orçado.</li>
+          <li>{ano} ainda não tem orçamento aprovado. Com uma versão aprovada na aba Orçamento, esta DRE ganha as colunas do orçado.</li>
         )}
         {orcamento === "doze-meses" && <li>O orçado × realizado aparece nas visões Mês e Acumulado no ano.</li>}
         {orcamento === "centro" && <li>O orçado × realizado só aparece sem filtro de centro: o orçamento é da empresa inteira.</li>}
