@@ -12,7 +12,7 @@ const TOM: Record<StatusDaTarefa, TomDoSelo> = { PENDENTE: "neutro", EM_EXECUCAO
 const competenciaCurta = (c: string) => `${c.slice(5)}/${c.slice(0, 4)}`;
 
 /**
- * A aba SPED Contribuições (04/12/2026, MIG-1056, fase 3, desenho B): as 12
+ * A aba Gerar arquivo, antes SPED Contribuições (04/12/2026, MIG-1056, fase 3, desenho B): as 12
  * competências do ano, cada uma com a última geração e o arquivo, e o aviso
  * das competências encerradas sem arquivo. A competência leva ao Gerar dela.
  */

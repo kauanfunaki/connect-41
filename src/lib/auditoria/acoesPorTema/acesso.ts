@@ -24,4 +24,6 @@ export const ACOES_DE_ACESSO: Readonly<Record<string, DescricaoDaAcao>> = {
   "auth.escritorio.criado": c("criou o escritório", { chaveDoNome: "escritorio" }),
   "auth.escritorio.acesso_concedido": e("deu acesso ao escritório", { chaveDoNome: "escritorio" }),
   "auth.escritorio.acesso_revogado": e("tirou o acesso ao escritório", { chaveDoNome: "escritorio" }),
+  // A exportação do próprio log (06/12/2026, MEL-1112).
+  "auditoria.exportacao.log": o("exportou o log da Auditoria", { comNome: false }),
 };

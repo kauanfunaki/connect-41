@@ -43,7 +43,7 @@ const empresaConferida = cache(async (tenantId: string, companyId: string): Prom
   const prisma = getPrisma();
   const empresa = await prisma.company.findFirst({
     where: { tenantId, id: companyId },
-    select: { id: true, name: true, displayName: true, logoUrl: true, status: true, parentCompanyId: true },
+    select: { id: true, name: true, displayName: true, logoUrl: true, status: true, parentCompanyId: true, cnpj: true, dominioBranchCode: true, stateCode: true },
   });
   if (!empresa || !situacaoAceitaNoFoco(empresa.status)) return null;
 
@@ -54,7 +54,10 @@ const empresaConferida = cache(async (tenantId: string, companyId: string): Prom
   });
   const grupo = new Set(base.map((e) => e.id));
   grupo.add(empresa.id);
-  return { companyId: empresa.id, nome: nomeExibicao(empresa), logoUrl: empresa.logoUrl, matrizId, grupo: [...grupo] };
+  return {
+    companyId: empresa.id, nome: nomeExibicao(empresa), logoUrl: empresa.logoUrl, matrizId, grupo: [...grupo],
+    cnpj: empresa.cnpj ?? null, codigo: empresa.dominioBranchCode ?? null, uf: empresa.stateCode ?? null,
+  };
 });
 
 /**

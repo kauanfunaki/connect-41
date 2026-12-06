@@ -48,6 +48,16 @@ const companiesDoEscritorio = cache(async (tenantId: string): Promise<CompanyFis
   return linhas.map((c) => ({ id: c.id, nome: c.displayName?.trim() || c.name, cnpj: soDigitos(c.cnpj), regime: c.taxRegime }));
 });
 
+/**
+ * Uma empresa do escritório com esta raiz — a de menor CNPJ, em geral a
+ * matriz —, para o aviso do link que pedia outra raiz a quem usa a faixa
+ * (06/12/2026). `null` sem empresa cadastrada nela.
+ */
+export async function empresaDaRaiz(tenantId: string, raiz: string): Promise<CompanyFiscal | null> {
+  const daRaiz = (await companiesDoEscritorio(tenantId)).filter((c) => c.cnpj.length === 14 && c.cnpj.startsWith(raiz));
+  return daRaiz.sort((a, b) => a.cnpj.localeCompare(b.cnpj))[0] ?? null;
+}
+
 /** Os estabelecimentos da raiz, já cruzados com as empresas do escritório. Uma leitura por requisição. */
 export const estabelecimentosDaRaiz = cache(async (tenantId: string, raiz: string): Promise<MapaDaRaiz> => {
   const motor = await abrirMotor(tenantId);

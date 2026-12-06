@@ -41,7 +41,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   // Só as filiais de SC: o filtro não oferece as outras, e com uma só ela já vem escolhida.
   const filiais = filiaisDeSc(lida.mapa.visiveis);
   const estabelecimento = lida.estabelecimento && filiais.some((e) => e.id === lida.estabelecimento!.id) ? lida.estabelecimento : null;
-  if (lida.contexto && !estabelecimento && filiais.length === 1) redirect(hrefComParams(CAMINHO_DA_DCIP, params, { estab: filiais[0].id }));
+  // Pela faixa (06/12/2026) a filial é a empresa em foco: nada de escolher outra pelo endereço.
+  if (!lida.foco && lida.contexto && !estabelecimento && filiais.length === 1) redirect(hrefComParams(CAMINHO_DA_DCIP, params, { estab: filiais[0].id }));
   const tela: TelaDoMotor = {
     ...lida,
     mapa: { ...lida.mapa, visiveis: filiais },
@@ -61,7 +62,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return <PageContainer>
     <CascoDoMotor tela={tela} caminho={CAMINHO_DA_DCIP} titulo={TITULO} acao={novo} rotuloDeTodos={filiais.length ? "Escolha a filial de SC" : "Nenhuma filial de SC"}>
       {!estabelecimento
-        ? <EscolhaUmEstabelecimento porQue={filiais.length ? "DCIP e DIME são de filial de Santa Catarina: escolha uma no filtro acima." : "Nenhuma das empresas que você vê nesta raiz é de Santa Catarina."} />
+        ? lida.foco
+          ? lida.estabelecimento && <EmptyState title="Esta empresa não é de Santa Catarina" description="DCIP e DIME são de filial de Santa Catarina. Para lançar, troque na faixa acima para a filial de SC." />
+          : <EscolhaUmEstabelecimento porQue={filiais.length ? "DCIP e DIME são de filial de Santa Catarina: escolha uma no filtro acima." : "Nenhuma das empresas que você vê nesta raiz é de Santa Catarina."} />
         : <Suspense key={JSON.stringify(params)} fallback={<CarregandoLeitura oQue="a DCIP e a DIME" />}>
           <ConteudoDaDcip tela={tela} params={params} escrita={escrita} podeRemover={podeExcluir(ctx)} />
         </Suspense>}

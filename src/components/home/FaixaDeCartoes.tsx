@@ -315,6 +315,7 @@ function Cartao({
     return (
       <MetricCard
         label={c.rotulo}
+        rotuloInteiro
         value="—"
         icon={<Icone />}
         delay={ordem * 40}
@@ -344,6 +345,10 @@ function Cartao({
     <MetricCard
       href={c.href}
       label={c.rotulo}
+      // Os rótulos do Início são frases ("Tarefas atrasadas e de hoje"): quebram
+      // em duas linhas, reservadas em todos para os números ficarem alinhados
+      // (D2, 06/12/2026, MEL-1083).
+      rotuloInteiro
       value={numero.texto}
       icon={<Icone />}
       tom={numero.tom ?? undefined}

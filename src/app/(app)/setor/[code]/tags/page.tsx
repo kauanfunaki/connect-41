@@ -2,10 +2,10 @@ import { notFound } from "next/navigation";
 import { Tag as TagIcon } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { CabecalhoDasConfiguracoesDoQuadro } from "@/components/kanban/CabecalhoDasConfiguracoesDoQuadro";
+import { contagensDasConfiguracoes } from "@/lib/kanban/configuracoesDoQuadroServidor";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { AcoesDoItem } from "@/components/admin/AcoesDoItem";
 import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
@@ -19,9 +19,10 @@ import { atualizarTag, criarTag, excluirTag } from "./actions";
  * As tags do setor (02/12/2026, melhoria-945): moravam em Configurações ›
  * Setores e módulos › Tags (/admin/tags), longe de onde são usadas — nos
  * cartões do Quadro de tarefas e no banco de talentos do Recrutamento. Agora
- * abrem pelo botão "Tags" do Quadro de tarefas do setor, ao lado de "Abertura
- * automática", com a mesma regra de antes: quem coordena o setor cria e edita;
- * excluir é só do administrador. Criar e editar no painel ao lado (2B, 20/10).
+ * são a aba "Tags" das Configurações do Quadro (06/12/2026, MEL-1136: o
+ * "Configurar" do topo do Quadro de tarefas), com a mesma regra de antes: quem
+ * coordena o setor cria e edita; excluir é só do administrador. Criar e editar
+ * no painel ao lado (2B, 20/10).
  */
 export default async function TagsDoSetorPage({
   params,
@@ -34,12 +35,13 @@ export default async function TagsDoSetorPage({
   const ctx = await getAuthContext();
   if (!canManageSector(ctx, code)) notFound();
 
-  const [{ labels }, tags] = await Promise.all([
+  const [{ labels }, tags, contagens] = await Promise.all([
     getSectorMaps(ctx.tenantId),
     getPrisma().tag.findMany({
       where: { tenantId: ctx.tenantId, sectorCode: code },
       orderBy: { name: "asc" },
     }),
+    contagensDasConfiguracoes(ctx.tenantId, code),
   ]);
 
   const setor = sectorLabel(labels, code);
@@ -48,12 +50,16 @@ export default async function TagsDoSetorPage({
 
   return (
     <PageContainer>
-      <Breadcrumb className="mb-1!" items={[{ label: `Quadro de tarefas · ${setor}`, href: `/setor/${code}` }, { label: "Tags" }]} />
-      {/* Sem subtítulo (02/12/2026, melhoria-977): a contagem foi para a barra
-          da lista, e o setor já está na trilha. */}
-      <PageHeader
-        title="Tags"
-        action={
+      {/* A aba Tags das Configurações do Quadro (06/12/2026, MEL-1136). Sem
+          subtítulo (02/12/2026, melhoria-977): a contagem está na aba e na
+          barra da lista, e o setor já está na trilha. */}
+      <CabecalhoDasConfiguracoesDoQuadro
+        code={code}
+        setor={setor}
+        ativa="tags"
+        coordena
+        contagens={{ ...contagens, tags: tags.length }}
+        acao={
           <Button href={`${aqui}?novo=1`} variant="primary" className="font-medium">
             + Nova tag
           </Button>

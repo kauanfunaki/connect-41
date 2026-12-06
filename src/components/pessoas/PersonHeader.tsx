@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Copy, Check, Building2, Mail, Phone, Pencil, ArrowRightLeft } from "lucide-react";
-import { BotaoExcluirCadastro } from "@/components/exclusao/ExcluirCadastro";
+import { MaisAcoesDoCadastro } from "@/components/exclusao/ExcluirCadastro";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import type { PersonType, PersonEmploymentStatus } from "@/generated/prisma/enums";
 import { maskCpf, formatPhone } from "@/lib/format";
@@ -151,7 +151,7 @@ export function PersonHeader({
                 Editar
               </Button>
             )}
-            {podeExcluir && <BotaoExcluirCadastro tipo="pessoa" id={id} nome={name} />}
+            {podeExcluir && <MaisAcoesDoCadastro tipo="pessoa" id={id} nome={name} />}
           </div>
         ) : undefined
       }
