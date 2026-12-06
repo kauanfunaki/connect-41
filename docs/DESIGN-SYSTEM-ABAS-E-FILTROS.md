@@ -46,4 +46,5 @@ Regra de 04/12/2026 (MEL-1050), no desenho do Configurar do Meu dia (`Configurar
 - O que configura a tela e não filtra a lista (a visão Lista/Kanban, a ligação com a IA, editar estágios) fica num botão "Configurar" no topo, e não na barra da lista. A barra fica com a busca, os filtros, o Exportar e a contagem.
 - Gatilho: `Button` secundário, ícone `SlidersHorizontal` e o texto "Configurar", com `aria-expanded`. Painel: `Popover` (`align="right"`, 300 px, `folhaNoCelular`).
 - No painel, uma seção por assunto, com o rótulo em caixa alta (`c41-rotulo`), como o painel do Filtros; da segunda em diante, uma linha em cima.
+- Exceção (06/12/2026, MEL-1136): quando o que se configura é uma tela inteira, o "Configurar" é um link para uma tela de configurações com abas, e não o `Popover`. É o caso do topo do Quadro de tarefas do setor ([DESIGN-SYSTEM-QUADRO.md](./DESIGN-SYSTEM-QUADRO.md), "Configurações do Quadro").
 - Escolha de visão: `SegmentedControl` com `href`, que fecha o painel ao navegar. Ação que abre outra coisa (janela, painel): `ItemDoMenu` com ícone e `descricao`; o painel fecha antes de abrir.

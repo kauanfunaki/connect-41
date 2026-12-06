@@ -45,8 +45,21 @@ outra tela segue: o resto do app continua com o `PageHeader` de sempre
 - "Adicionar estágio" é a última coluna, clara e tracejada, como no Trello; o
   nome se escreve ali e grava com Enter.
 - Cartão em duas partes: o título (até duas linhas) e **uma** linha com prazo,
-  prioridade, subatividades, etiquetas, idade e fotos. Sem a linha da última
-  atividade embaixo (ela continua no detalhe da tarefa).
+  prioridade, etiquetas e fotos. Sem a linha da última atividade embaixo (ela
+  continua no detalhe da tarefa).
+- Só o que pede atenção (06/12/2026, MEL-1134, alternativa B do cartão,
+  escolhida pelo Kauan): o "1/2" das subatividades e o "57d" sem rótulo saíram
+  da linha, porque ninguém sabia o que eram.
+  - As subatividades viram uma barra fina no pé do cartão (`BarraDeProgresso`,
+    `espessura="fina"`), com "1 de 2 subatividades concluídas" na dica e no
+    leitor de tela. Sem subatividade, sem barra.
+  - Os dias na coluna só aparecem a partir de **14 dias**
+    (`DIAS_PARA_CARTAO_PARADO`, `lib/kanban/cartaoParado.ts`), num `Selo`
+    âmbar com o relógio, "Parada há 57 dias", logo abaixo do título. Abaixo de
+    14 dias, nada. Na coluna de conclusão o cartão está pronto, não parado: o
+    selo nunca aparece lá.
+  - O selo "Automático · Processo nº" e o "Parada há…" dividem a mesma linha,
+    embaixo do título.
 - O prazo do cartão vai em "19/10" (dia e mês em número), e não "19 de out."
   (05/12/2026, MEL-1121): é mais curto e sobra lugar para as etiquetas.
 - O "Modelo" do pé da coluna é só o ícone (`IconButton` `sm`), com o nome no
@@ -55,7 +68,47 @@ outra tela segue: o resto do app continua com o `PageHeader` de sempre
 - Etiquetas no cartão: no máximo **duas, inteiras**, no espaço que sobra na
   linha (`etiquetasDoCartao`); as outras viram "+N", com os nomes na dica.
   Etiqueta nunca é cortada no meio nem quebra o cartão: se a primeira não cabe
-  inteira, só o "+N" aparece; se nem o "+N" cabe (prazo vencido, prioridade e
-  subatividades na mesma linha), ele também sai — os nomes seguem no detalhe da
-  tarefa (05/12/2026, BUG-1122). A conta desconta a bandeira da prioridade, o
-  "⚠" do prazo vencido e o respiro entre as peças.
+  inteira, só o "+N" aparece; se nem o "+N" cabe (prazo vencido e prioridade
+  na mesma linha), ele também sai — os nomes seguem no detalhe da tarefa
+  (05/12/2026, BUG-1122). A conta desconta a bandeira da prioridade, o "⚠" do
+  prazo vencido e o respiro entre as peças. Desde 06/12 (MEL-1134) as
+  subatividades não contam: estão na barra do pé.
+
+## Campos do detalhe da tarefa
+
+Regra de 06/12/2026 (MEL-1135, alternativa A, escolhida pelo Kauan). Substitui
+a faixa azul-clara horizontal do MEL-1049 (04/12).
+
+- Os Campos ficam na **vertical**: uma linha por campo, nome à esquerda e valor
+  à direita (`TaskFieldsPanel`, que tem só esse desenho).
+- A seção Campos **não tem moldura**: "Campos ⌄" em texto, com a seta logo
+  depois do título (`DetailSection variante="solta"`, que usa o `Accordion`
+  puro). Descrição, Subatividades e as outras seções seguem na caixa branca
+  (`BlocoRecolhivel`). O Campos se distingue delas justamente por não ter caixa.
+- Continua recolhível; fechada, diz situação, prazo, responsáveis e prioridade
+  na linha. Como as outras seções com conteúdo, abre aberta (02/12/2026,
+  melhoria-988), e o navegador lembra a escolha por tarefa.
+- `variante="solta"` é só para o Campos: seção nova do detalhe vai na caixa.
+
+## Configurações do Quadro
+
+Regra de 06/12/2026 (MEL-1136, alternativa A, escolhida pelo Kauan).
+
+- O topo do Quadro de tarefas do setor tem três botões: "+ Criar",
+  "Configurar" e "+ Novo espaço". "Visão dos quadros", "Abertura automática" e
+  "Tags" deixaram de ser botões soltos.
+- Aqui o "Configurar" é um **link** (`Button` secundário com
+  `SlidersHorizontal`) para a tela "Configurações do Quadro", e não o `Popover`
+  do Configurar de dentro do quadro: a Abertura automática já era uma página
+  inteira e não cabe num painel de 300px. Só quem coordena o setor vê o botão.
+- A tela tem a trilha "Quadro de tarefas · Setor / Configurações", o título e
+  as abas por link (`CabecalhoDasConfiguracoesDoQuadro`, sobre o
+  `AbasDeLink`): **Visão** (`/setor/[code]/configuracoes`), **Abertura
+  automática** e **Tags**, estas duas no endereço que já tinham. Abertura
+  automática e Tags trazem o número no contador da aba (gatilhos e tags do
+  setor).
+- A Visão (Lista ou Kanban para todos os quadros do setor) fica à vista na aba,
+  no desenho do painel do Filtros: rótulo em caixa alta e o `SegmentedControl`,
+  gravando na hora.
+- Quem só vê o setor ainda abre a Abertura automática; para essa pessoa, Visão
+  e Tags ficam apagadas, com "Só quem coordena o setor muda." na dica.
