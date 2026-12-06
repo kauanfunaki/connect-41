@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "dangerSolid" | "success" | "link" | "linkMuted";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "dangerSolid" | "success" | "adicionar" | "link" | "linkMuted";
 type Size = "xs" | "sm" | "md" | "lg" | "icon";
 
 type CommonProps = {
@@ -90,6 +90,13 @@ const VARIANT_CLASS: Record<Variant, string> = {
   // (é o botão primário daquela ficha, que por acaso é verde) e o "Concluir
   // tarefa" do kanban, que fica neutro em repouso e só esverdeia no hover.
   success: "border border-success/30 text-success-fg hover:bg-success/8",
+  // O lugar vazio que recebe algo (decisão D6 do Kauan, 06/12/2026, MEL-1083):
+  // a pílula de borda tracejada do "+ tag" do candidato e do "Adicionar" pessoa
+  // dos Chamados, que eram feitas à mão. Use com `size="xs"`. Aberta (o
+  // `aria-expanded` do gatilho de um Popover), ganha a tinta da marca. O raio e
+  // o peso vencem os do BASE (`!`): é pílula, não botão de barra.
+  adicionar:
+    "rounded-full! font-medium! border border-dashed border-border-strong text-fg-muted hover:bg-surface-hover hover:text-fg aria-expanded:border-brand/50 aria-expanded:bg-brand-subtle aria-expanded:text-fg",
   // ─── As duas variantes sem caixa ──────────────────────────────────────────
   //
   // Medidas em 09/09 ao converter o kanban: 13 dos botões crus são texto
