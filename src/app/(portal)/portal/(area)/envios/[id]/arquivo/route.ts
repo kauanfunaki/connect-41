@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { clienteAtivoDoPortal } from "@/app/(portal)/usuario";
+import { logAudit } from "@/lib/audit";
 import { telaBloqueadaNoPortal } from "@/lib/portal/telasBloqueadas";
 import { clientIp } from "@/lib/rateLimit";
 import { lerArquivoDoDocumento, recordClientDocumentView, respostaDoArquivoDoDocumento } from "@/lib/clientDocuments";
@@ -30,6 +31,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     ipAddress: clientIp(req),
     userAgent: req.headers.get("user-agent"),
     isFirstView: false,
+  });
+  await logAudit({
+    tenantId: cliente.tenantId,
+    clienteDoPortal: { nome: cliente.usuario.name },
+    action: "portal.download.envio",
+    metadata: { envioId: envio.id, portalUserId: cliente.usuario.id, arquivo: envio.fileName },
   });
   return respostaDoArquivoDoDocumento(conteudo, { fileUrl: envio.fileUrl, fileName: envio.fileName, mimeType: envio.mimeType });
 }

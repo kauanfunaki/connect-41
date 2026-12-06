@@ -22,9 +22,12 @@ export function Folhinha({ mes, dia, porExtenso, data, className = "" }: Props) 
   return (
     <time
       dateTime={data}
-      aria-label={porExtenso}
       className={`block w-14 flex-none overflow-hidden rounded-md border border-border bg-folhinha-papel text-center shadow-xs ${className}`.trim()}
     >
+      {/* A data por extenso em texto para o leitor de tela (05/12/2026,
+          MEL-1083): o aria-label no <time>, que não tem papel, é proibido
+          (axe, aria-prohibited-attr, no Início). */}
+      <span className="sr-only">{porExtenso}</span>
       <span aria-hidden className="block bg-brand-solid py-0.5 text-micro font-semibold uppercase tracking-wide text-on-brand">
         {mes}
       </span>

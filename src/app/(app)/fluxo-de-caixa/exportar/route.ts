@@ -6,6 +6,7 @@ import { getAuthContext, canViewSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getModuleDef } from "@/lib/module-catalog";
 import { getPrisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
 import { leituraNoFoco } from "@/lib/empresas/focoServidor";
 import { contentDispositionDeAnexo } from "@/lib/drive/zip";
 import { baseDoPrevisto, entradaDaPlanilha, premissasDaEmpresa } from "@/lib/fluxoDeCaixa/previstoServidor";
@@ -35,10 +36,17 @@ export async function GET(req: NextRequest) {
   const base = await baseDoPrevisto(ctx.tenantId, empresa.id);
   const premissas = await premissasDaEmpresa(ctx.tenantId, empresa.id);
   const arquivo = await gerarPlanilhaDoPrevisto({ ...entradaDaPlanilha(base, nome), premissas });
+  const nomeDoArquivo = nomeDoArquivoDoPrevisto(nome, base.hojeKey);
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "financeiro.exportacao.fluxo_previsto",
+    metadata: { companyId: empresa.id, formato: "xlsx", arquivo: nomeDoArquivo },
+  });
   return new NextResponse(new Uint8Array(arquivo), {
     headers: {
       "Content-Type": TIPO_DO_XLSX,
-      "Content-Disposition": contentDispositionDeAnexo(nomeDoArquivoDoPrevisto(nome, base.hojeKey)),
+      "Content-Disposition": contentDispositionDeAnexo(nomeDoArquivo),
       "Cache-Control": "no-store",
     },
   });

@@ -222,9 +222,9 @@ export function Comprovantes({ empresaId, podeAgir }: Props) {
           <div className="c41-sem-linhas">
             <Aviso>
               {lista.erro}{" "}
-              <button type="button" className="underline" onClick={carregar}>
+              <Button variant="link" className="underline" onClick={carregar}>
                 Tentar de novo
-              </button>
+              </Button>
             </Aviso>
           </div>
         ) : !dados ? (

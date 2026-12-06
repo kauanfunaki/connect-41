@@ -28,7 +28,7 @@ export function NomeDaEmpresa({ nome, cnpj, slug, salvar }: Props) {
 
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <h2 className="min-w-0 truncate font-display text-[22px] font-bold leading-tight tracking-[-0.01em] text-fg">{nome}</h2>
+      <h2 className="min-w-0 truncate font-display text-title font-bold leading-tight tracking-[-0.01em] text-fg">{nome}</h2>
       <IconButton size="sm" variant="framed" onClick={() => setAberto(true)} aria-label="Editar nome e CNPJ" title="Editar nome e CNPJ">
         <Pencil size={14} />
       </IconButton>

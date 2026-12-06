@@ -203,7 +203,7 @@ export default async function TituloEmCobrancaPage({ params }: { params: Promise
               <h2 id="em-aberto" className="c41-rotulo">
                 {emAberto ? "Em aberto" : "Valor do título"}
               </h2>
-              <p className={`text-2xl font-semibold tabular-nums leading-tight ${emAberto && l.diasDeAtraso > 0 ? "text-danger" : "text-fg"}`}>
+              <p className={`text-title font-semibold tabular-nums leading-tight ${emAberto && l.diasDeAtraso > 0 ? "text-danger" : "text-fg"}`}>
                 {moeda(l.valorCentavos)}
               </p>
               <p className="text-fs-2 text-fg-muted">

@@ -4,6 +4,7 @@ import type { UserRole } from "@/generated/prisma/enums";
 import { getPrisma } from "@/lib/prisma";
 import { signAccess, signRefresh } from "@/lib/auth/jwt";
 import { getAccessibleTenantIds } from "@/lib/auth/tenantAccess";
+import { logAudit } from "@/lib/audit";
 import { renderConnectLoadingScreenHTML } from "@/components/shared/ConnectLoadingScreen";
 import {
   ACCESS_COOKIE,
@@ -88,7 +89,18 @@ function htmlSuccessRedirect(to: string, theme: "light" | "dark"): NextResponse 
  */
 export async function abrirSessaoDaEquipe(
   user: ContaDaEquipe,
-  { remember, next, theme }: { remember: boolean; next: string | null; theme: "light" | "dark" }
+  {
+    remember,
+    next,
+    theme,
+    via,
+  }: {
+    remember: boolean;
+    next: string | null;
+    theme: "light" | "dark";
+    /** Por onde entrou, para a Auditoria (05/12/2026): "formulário" ou "escolha do escritório". */
+    via: string;
+  }
 ): Promise<NextResponse> {
   const prisma = getPrisma();
   const sectors = user.sectors.map((s: { sectorCode: string }) => s.sectorCode);
@@ -118,6 +130,9 @@ export async function abrirSessaoDaEquipe(
   await prisma.refreshToken.create({
     data: { id: jti, userId: user.id, tokenHash, expiresAt: new Date(Date.now() + refreshMaxAge * 1000) },
   });
+
+  // A entrada na Auditoria (FUN-1111), com o IP e o navegador da requisição.
+  await logAudit({ tenantId: user.tenantId, userId: user.id, action: "auth.login", ok: true, metadata: { via, lembrar: remember } });
 
   // Cookie setado na mesma resposta que entrega o HTML de redirect.
   // O browser processa Set-Cookie antes de executar o meta-refresh.

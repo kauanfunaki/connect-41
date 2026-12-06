@@ -10,6 +10,7 @@ import {
   ultimaViolacao, umIdPorTabela, violacoesDesde, type Estrutura,
 } from "./banco";
 import { CASOS_EXPLICITOS } from "./casos";
+import { alcancouOBanco, semAlcance, vigiar, vigiarPrisma, type Cobertura } from "./alcance";
 
 // A bateria de isolamento entre escritórios (TES-1028, 04/12/2026).
 //
@@ -33,6 +34,10 @@ const DISCO = path.join(RAIZ, ".local", "isolamento", "disco");
 const RELATORIO = path.join(RAIZ, ".local", "isolamento", "relatorio.json");
 const SO = process.env.ISOLAMENTO_SO ?? ""; // filtro opcional: trechos da chave separados por |
 const TEMPO_POR_CHAMADA = 20_000;
+// A empresa vai em toda rota, na consulta e no corpo (TES-1117): o Contábil Core lê
+// `empresa` num auxiliar comum (rotaDosCartoes.ts), fora do arquivo da rota, e o
+// inventário não a enxerga. Campo que a rota não usa é ignorado.
+const CAMPOS_DE_TODA_ROTA = ["empresa"];
 
 const sessao = vi.hoisted(() => ({ headers: new Headers(), cookies: new Map<string, string>() }));
 vi.mock("next/headers", () => ({
@@ -58,6 +63,8 @@ interface Achado { chave: string; perfil: string; alvo: string; tipo: "escrita" 
 
 const achados: Achado[] = [];
 const naoCarregou: { chave: string; erro: string }[] = [];
+// Por entrada: recebeu id do B no pedido, e esse id chegou a alguma consulta (TES-1117).
+const cobertura = new Map<string, Cobertura>();
 let chamadas = 0;
 
 function modelosDoSchema(): Map<string, string> {
@@ -116,8 +123,20 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
       await marcarTextos(c, e, alfa.tenantId, MARCADOR_DE_OUTRO_SETOR, "sectorCode <> 'dp'");
       await anotarDono(c, e, beta.tenantId);
     }
+    // Todo módulo ligado nos dois escritórios, a cada rodada (fixture.ts).
+    {
+      const { getPrisma } = await import("@/lib/prisma");
+      const { ligarTodosOsModulos } = await import("./fixture");
+      for (const t of [alfa.tenantId, beta.tenantId]) await ligarTodosOsModulos(getPrisma(), t);
+    }
     // Os gatilhos são refeitos a cada rodada: valem sempre os de banco.ts.
     await criarGatilhos(c, e);
+    // O cliente do Prisma dos módulos passa a anotar se o id do B chegou ao banco
+    // (alcance.ts): getPrisma() devolve o que está no globalThis.
+    {
+      const { getPrisma } = await import("@/lib/prisma");
+      (globalThis as { __prisma?: unknown }).__prisma = vigiarPrisma(getPrisma());
+    }
     // Daqui em diante o `process.cwd()` dos módulos é o disco da bateria: upload e
     // download vão para .local/isolamento/disco/storage, nunca para o storage/ do repo.
     process.chdir(DISCO);
@@ -151,7 +170,10 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
   afterAll(async () => {
     process.chdir(RAIZ);
     mkdirSync(path.dirname(RELATORIO), { recursive: true });
-    writeFileSync(RELATORIO, JSON.stringify({ chamadas, achados, naoCarregou }, null, 2));
+    const conferido = JSON.parse(readFileSync(path.join(__dirname, "inventario.json"), "utf8")) as Record<string, string>;
+    // As "revisado: <motivo>" já foram lidas: o id não chegar ao banco tem motivo conhecido.
+    const naoAlcancou = semAlcance(cobertura).filter((chave) => !conferido[chave]?.startsWith("revisado:")).map((chave) => ({ chave, conferido: conferido[chave] ?? "" }));
+    writeFileSync(RELATORIO, JSON.stringify({ chamadas, achados, naoCarregou, naoAlcancou }, null, 2));
     if (c) {
       await configurarGuarda(c, "desligado");
       await c.end();
@@ -181,7 +203,7 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
       } else {
         const { NextRequest } = await import("next/server");
         const params = parametrosDoCaminho(x, alvo, modelos, proprio ?? ids);
-        const consulta = objetoDaEntrada(x, alvo, modelos, ids, [], proprio);
+        const consulta = objetoDaEntrada(x, alvo, modelos, ids, CAMPOS_DE_TODA_ROTA, proprio);
         const url = new URL("http://localhost:3000/" + x.arquivo.replace(/^src\/app\//, "").replace(/\/route\.ts$/, "").replace(/\([^)]*\)\//g, ""));
         for (const [k, v] of Object.entries(consulta)) url.searchParams.set(k, Array.isArray(v) ? v.join(",") : String(v));
         const temCorpo = !["GET", "HEAD", "DELETE"].includes(x.exportado);
@@ -192,9 +214,11 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
         for (const [k, v] of Object.entries(perfil.cookies)) headers.append("cookie", `${k}=${v}`);
         const req = new NextRequest(url, { method: x.exportado, headers, body: corpo });
         pedido = [url.toString(), consulta, params, corpo];
+        vigiar(doOutro(pedido));
         const resposta = await comPrazo(Promise.resolve(fn(req, { params: Promise.resolve(params) })));
         return { resposta, pedido };
       }
+      vigiar(doOutro(pedido));
       const resposta = await comPrazo(Promise.resolve(fn(...pedido)));
       return { resposta, pedido };
     } catch (erro) {
@@ -202,8 +226,20 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
     }
   }
 
+  /** Os ids do B que foram no pedido: os que a chamada deveria levar ao banco. */
+  const doOutro = (pedido: unknown[]) => [...idsPedidos(...pedido)].filter((id) => todosDoB.has(id));
+
   async function conferir(x: EntradaDoInventario, perfil: Perfil, alvo: Alvo, desde: number, r: { resposta: unknown; pedido: unknown[] }, modo: "escritorio" | "setor") {
     chamadas++;
+    if (modo === "escritorio") {
+      const c = cobertura.get(x.chave) ?? { comIdDoOutro: false, alcancou: false };
+      if (doOutro(r.pedido).length) {
+        c.comIdDoOutro = true;
+        c.alcancou ||= alcancouOBanco();
+      }
+      cobertura.set(x.chave, c);
+    }
+    vigiar([]);
     for (const v of await violacoesDesde(c, desde)) {
       achados.push({ chave: x.chave, perfil: perfil.nome, alvo: alvo.modelo, tipo: "escrita", detalhe: `${v.operacao} em ${v.tabela}${v.linha ? ` (${v.linha})` : ""} — ${v.motivo}` });
     }
@@ -288,6 +324,7 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
             usar(perfil);
             let resposta: unknown;
             try {
+              vigiar(doOutro(variante.pedido));
               resposta = await comPrazo(Promise.resolve(variante.chamar(mod)));
             } catch (erro) {
               resposta = erro;

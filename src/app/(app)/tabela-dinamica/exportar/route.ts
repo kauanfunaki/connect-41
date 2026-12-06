@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthContext, canViewSector } from "@/lib/auth/context";
+import { logAudit } from "@/lib/audit";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getPrisma } from "@/lib/prisma";
 import { saoPauloParts } from "@/lib/agenda";
@@ -77,6 +78,12 @@ export async function GET(req: NextRequest) {
 
   const arquivo = await gerarPlanilhaDeTabelas(planilhaDaTabelaDinamica(tabela, fatos, c, filtros));
   const nome = ["tabela-dinamica", c.base, quando.dateKey].join("-");
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "financeiro.exportacao.tabela_dinamica",
+    metadata: { ...(empresaId ? { companyId: empresaId } : { empresas: "todas" }), base: c.base, linhasLidas: fatos.length, formato: "xlsx", arquivo: `${nome}.xlsx` },
+  });
   return new NextResponse(new Uint8Array(arquivo), {
     headers: {
       "Content-Type": TIPO_DO_XLSX,

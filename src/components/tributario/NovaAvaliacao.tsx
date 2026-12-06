@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { RadioGroup } from "@/components/ui/RadioGroup";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
 import { SearchableSelect } from "@/components/shared/SearchableSelect";
@@ -64,25 +65,13 @@ export function NovaAvaliacao({ empresas, anoAtual }: { empresas: EmpresaParaEsc
       </Button>
       <Modal open={aberta} onClose={() => setAberta(false)} title="Nova avaliação" maxWidth="max-w-xl">
         <div className="space-y-4">
-          <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Modo da avaliação">
-            {MODOS.map((m) => (
-              <button
-                key={m.modo}
-                type="button"
-                role="radio"
-                aria-checked={modo === m.modo}
-                onClick={() => setModo(m.modo)}
-                className={`flex flex-col gap-1 rounded-lg border p-3 text-left transition-colors ${
-                  modo === m.modo ? "border-brand-solid bg-surface-2" : "border-border bg-surface hover:bg-surface-2"
-                }`}
-              >
-                <span className="flex items-center gap-2 text-card-title font-semibold text-fg">
-                  {m.icone} {m.titulo}
-                </span>
-                <span className="text-helper text-fg-secondary">{m.texto}</span>
-              </button>
-            ))}
-          </div>
+          <RadioGroup<ModoDaAvaliacao>
+            aria-label="Modo da avaliação"
+            valor={modo}
+            onChange={setModo}
+            colunas="sm:grid-cols-2"
+            opcoes={MODOS.map((m) => ({ valor: m.modo, rotulo: m.titulo, descricao: m.texto, icone: m.icone }))}
+          />
 
           <SegmentedControl
             label="Para quem é a avaliação"

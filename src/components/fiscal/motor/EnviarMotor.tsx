@@ -83,7 +83,7 @@ export function RecusadosDoEnvio({ tela, params, d, escrita }: { tela: TelaDoMot
       </CascoDaTabela>
       <PaginacaoDoMotor temCursor={!!d.cursorQuarentena} proximo={d.quarentena.dados.proximo_cursor} hrefInicio={aqui({ c_quar: null })} hrefProxima={(c) => aqui({ c_quar: c })} />
     </>}
-    {escrita.visivel && <BlocoRecolhivel titulo="Reprocessar a quarentena" resumo="Relê os recusados com as regras de hoje" abertoInicial={false}>
+    {escrita.visivel && <BlocoRecolhivel className="bg-surface shadow-xs" titulo="Reprocessar a quarentena" resumo="Relê os recusados com as regras de hoje" abertoInicial={false}>
       <ReprocessarQuarentena raiz={contexto.raiz} classes={classes.map((c) => c.classe)} permissao={escrita} hrefFila={hrefFila} />
     </BlocoRecolhivel>}
   </div>;

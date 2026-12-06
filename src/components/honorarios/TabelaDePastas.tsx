@@ -136,7 +136,7 @@ export function TabelaDePastas({ pastas, empresas, podeAgir }: { pastas: PastaAu
       <TabelaPadrao>
         <table className="w-full min-w-[860px]">
           <thead>
-            <tr>
+            <tr className="whitespace-nowrap">
               <th>Pasta na rede</th>
               <th>Arquivos</th>
               <th>Vínculo</th>

@@ -31,6 +31,7 @@ import { empresaNosDetalhes, fatosDoRegistro, mudancasDoRegistro, nomeNosDetalhe
 import { contagemPorTipo, metricasDaAuditoria, opcoesDeArea, pessoasQueAgiram, quantasPessoasAgiram } from "@/lib/auditoria/metricas";
 import { chaveDoAlvo, resolverReferencias } from "@/lib/auditoria/alvos";
 import { NOME_DO_SISTEMA, PESSOA_DO_SISTEMA, ehRotinaDoSistema } from "@/lib/auditoria/rotinas";
+import { ehClienteDoPortal, linhasDaOrigem } from "@/lib/auditoria/origem";
 
 type Onde = Prisma.AuditLogWhereInput;
 
@@ -197,8 +198,9 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
             ator: nomeDoAtor,
             // Sem o vínculo com o usuário (excluído desde 13/10/2026), a linha
             // mostra o nome guardado em `actorName`. Rotina do sistema (robô,
-            // agendador) também vem sem usuário, mas não é gente excluída.
-            atorExcluido: !l.user && !rotina,
+            // agendador) também vem sem usuário, mas não é gente excluída; nem
+            // o cliente do portal (05/12/2026), que não é um usuário.
+            atorExcluido: !l.user && !rotina && !ehClienteDoPortal(l),
             alvo: alvo ? { nome: alvo.nome, href: alvo.href } : null,
             empresa,
           }),
@@ -208,7 +210,10 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
           fatos: fatosDoRegistro(l.metadata, resolvidos.nomes, descricao.chaveDoNome ?? null),
           abrir: alvo?.href && !nomeNaFrase ? alvo.href : null,
           ator: { nome: nomeDoAtor ?? "?", foto: l.user?.photoUrl ?? null },
-          registro: registroCompleto(l.metadata),
+          // O resultado, o IP e o navegador (05/12/2026, FUN-1111) entram no
+          // registro completo até a tela em formato de log (MEL-1112).
+          registro: [...linhasDaOrigem(l), ...registroCompleto(l.metadata)],
+          recusada: l.ok === false,
         };
       }),
       mais:

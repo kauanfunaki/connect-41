@@ -83,14 +83,14 @@ export async function FechamentoDoSped({ tela, params }: { tela: TelaDoSped; par
       </ul>
     </section>
 
-    {d.conferencia.dados && (aConferir ?? 0) > 0 && <BlocoRecolhivel titulo={`Pagamentos a conferir (${contagemDoMotor(aConferir)})`} abertoInicial={false}>
+    {d.conferencia.dados && (aConferir ?? 0) > 0 && <BlocoRecolhivel className="bg-surface shadow-xs" titulo={`Pagamentos a conferir (${contagemDoMotor(aConferir)})`} abertoInicial={false}>
       <div className="space-y-3">
         {d.conferencia.dados.conferir_truncado && <Aviso tom="atencao">A fila passou de 2000 linhas: mostrando as primeiras.</Aviso>}
         <TabelaLivre linhas={d.conferencia.dados.conferir as Record<string, unknown>[]} candidatas={COLUNAS_DE_PAGAMENTO} vazio="Nenhum pagamento a conferir." acoes={acoesDoPagamento} />
       </div>
     </BlocoRecolhivel>}
 
-    {d.duplicatas.dados && d.duplicatas.dados.itens.length > 0 && <BlocoRecolhivel titulo={`Duplicatas (${contagemDoMotor(duplicatas)})`} abertoInicial={false}>
+    {d.duplicatas.dados && d.duplicatas.dados.itens.length > 0 && <BlocoRecolhivel className="bg-surface shadow-xs" titulo={`Duplicatas (${contagemDoMotor(duplicatas)})`} abertoInicial={false}>
       <div className="space-y-3">
         <TabelaFiscal vazio="Nenhuma duplicata." descricaoVazio="" colunas={["Pessoa", "Tipo", "Competência", "Pagamento", "Valor bruto", "Ocorrências", "Excedente"]} linhas={d.duplicatas.dados.itens.map((g, i) => ({ id: `${g.chave_negocio}-${i}`, celulas: [
           <span key="n">{g.nome || "—"}<span className="block text-helper text-fg-muted">{g.documento}</span></span>, g.tipo || "—", g.competencia || "—", data(g.data_pagamento), din(g.valor_bruto), contagemDoMotor(g.ocorrencias), din(g.valor_excedente),
@@ -99,11 +99,11 @@ export async function FechamentoDoSped({ tela, params }: { tela: TelaDoSped; par
       </div>
     </BlocoRecolhivel>}
 
-    {d.alugueis.dados && (alugueis ?? 0) > 0 && <BlocoRecolhivel titulo={`Aluguéis de imóveis (${contagemDoMotor(alugueis)})`} abertoInicial={false}>
+    {d.alugueis.dados && (alugueis ?? 0) > 0 && <BlocoRecolhivel className="bg-surface shadow-xs" titulo={`Aluguéis de imóveis (${contagemDoMotor(alugueis)})`} abertoInicial={false}>
       <div><TabelaLivre linhas={d.alugueis.dados.grupos} vazio="Nenhum aluguel pendente." acoes={escrita.visivel ? (g) => typeof g.fornecedor === "string" && g.fornecedor ? <InformarContrato raiz={raiz} fornecedor={g.fornecedor} permissao={escrita} /> : "—" : undefined} /></div>
     </BlocoRecolhivel>}
 
-    {d.blocos.dados && <BlocoRecolhivel titulo="Documentos do período" abertoInicial={false}>
+    {d.blocos.dados && <BlocoRecolhivel className="bg-surface shadow-xs" titulo="Documentos do período" abertoInicial={false}>
       <div className="space-y-5">
         <TabelaFiscal vazio="Nenhum documento fiscal no período." descricaoVazio="" colunas={["Documento", "Sentido", "Documentos", "Valor", "Sem valor", "Origem"]} linhas={d.blocos.dados.fiscais.map((f, i) => ({ id: `${f.tipo}-${f.sentido}-${i}`, celulas: [
           f.rotulo, f.sentido === "entrada" ? "Entrada" : f.sentido === "saida" ? "Saída" : f.sentido || "—", contagemDoMotor(f.documentos), din(f.valor), contagemDoMotor(f.sem_valor), <span key="o" className="text-helper">{f.origem || "—"}</span>,
@@ -114,7 +114,7 @@ export async function FechamentoDoSped({ tela, params }: { tela: TelaDoSped; par
       </div>
     </BlocoRecolhivel>}
 
-    {d.faturamento.dados && <BlocoRecolhivel titulo="Faturamento" abertoInicial={false}>
+    {d.faturamento.dados && <BlocoRecolhivel className="bg-surface shadow-xs" titulo="Faturamento" abertoInicial={false}>
       <div><TabelaFiscal vazio="Sem linhas de faturamento." descricaoVazio="" colunas={["Grupo", "Documentos", "Valor", "Origem"]} linhas={d.faturamento.dados.linhas.map((l, i) => ({ id: `${l.grupo}-${i}`, celulas: [l.rotulo, contagemDoMotor(l.documentos), din(l.valor), <span key="o" className="text-helper">{l.origem || "—"}</span>] }))} /></div>
     </BlocoRecolhivel>}
 

@@ -441,14 +441,14 @@ function PorDia({ relatorio, dia, onDia }: { relatorio: RelatorioConciliacaoJson
                 return (
                   <tr key={d.data} className={`border-b border-border last:border-0 align-top ${escolhido ? "bg-brand/8" : ""}`}>
                     <td className="py-2 pr-3 pl-3">
-                      <button
-                        type="button"
+                      <Button
+                        variant="link"
                         aria-pressed={escolhido}
                         onClick={() => onDia(escolhido ? null : d.data)}
-                        className="whitespace-nowrap tabular-nums text-brand hover:underline"
+                        className="whitespace-nowrap tabular-nums"
                       >
                         {dataBr(d.data)}
-                      </button>
+                      </Button>
                     </td>
                     <td className="py-2 pr-3 text-right tabular-nums whitespace-nowrap">
                       {moeda(d.movimentoRazao)}

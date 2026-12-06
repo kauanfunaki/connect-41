@@ -556,7 +556,7 @@ function EtapaEditavel({
             aria-label={`Tirar “${nome}” da lista`}
             disabled={e.tipo === "inicio"}
             onClick={aoTirar}
-            className="hover:text-danger! hover:bg-danger/8! max-md:size-11"
+            className="hover:text-danger-fg! hover:bg-danger/8! max-md:size-11"
           >
             <Trash2 size={15} />
           </IconButton>

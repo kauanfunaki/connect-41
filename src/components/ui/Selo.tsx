@@ -28,7 +28,7 @@ export const COR_DO_TOM: Record<TomDoSelo, string> = {
   neutro: "bg-surface-2 text-fg-muted border-border",
   marca: "bg-brand/10 text-brand border-brand/25",
   atencao: "bg-warning/10 text-warning-fg border-warning/25",
-  perigo: "bg-danger/10 text-danger border-danger/25",
+  perigo: "bg-danger/10 text-danger-fg border-danger/25",
   sucesso: "bg-success/10 text-success-fg border-success/25",
 };
 

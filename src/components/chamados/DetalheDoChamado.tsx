@@ -37,11 +37,12 @@ import { SeletorDePrioridade } from "./SeletorDePrioridade";
 import { SeloDaSituacao, SeletorDeSituacao } from "./SeletorDeSituacao";
 import { ResultadoDaTriagem, TriagemEmAndamento } from "./ResultadoDaTriagem";
 import { mudar } from "@/app/(app)/chamados/actions";
-import { ROTULOS_PRIORIDADE, aguardandoSolicitante, emTeste, emTriagem, fechado, parecerSchema, situacoesDoSeletor, triagemSchema, type DadosDoChamado, type PapelNoChamado, type Prioridade, type Status } from "@/lib/chamados/regras";
+import { aguardandoSolicitante, emTeste, emTriagem, fechado, parecerSchema, situacoesDoSeletor, triagemSchema, type DadosDoChamado, type PapelNoChamado, type Prioridade, type Status } from "@/lib/chamados/regras";
 import type { detalhe } from "@/lib/chamados/consultas";
 import { montarLinhaDoTempo } from "@/lib/chamados/linhaDoTempo";
 import { painelDoPrazo } from "@/lib/chamados/painelDoPrazo";
-import { TOM_DA_PRIORIDADE } from "@/lib/chamados/tons";
+import { Prioridade as SinalDaPrioridade } from "@/components/ui/Prioridade";
+import { NIVEL_DOS_CHAMADOS } from "@/lib/prioridade";
 import { endereco, idCurto } from "@/lib/enderecoCurto";
 import { TENTATIVAS_NO_HUB } from "@/lib/chamados/hub";
 import { ROTULOS_DO_RETORNO, diaCurto, diaDoPrazo, esperaDecisao, estadoDoTeste, podeConduzirTeste, podePedirTeste, ultimoRetorno, type Retorno } from "@/lib/chamados/teste";
@@ -227,7 +228,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
     meta={<>
       <span>Requerente: <span className="font-semibold text-fg">{nome(t.createdById)}</span> ({nomeDoSetor(t.requesterSectorCode)})</span>
       <span aria-hidden>·</span><time dateTime={new Date(t.createdAt).toISOString()} className="tabular-nums">{data(t.createdAt)}</time>
-      <Selo tom={TOM_DA_PRIORIDADE[prioridade]}>Prioridade {ROTULOS_PRIORIDADE[prioridade].toLocaleLowerCase("pt-BR")}</Selo>
+      <SinalDaPrioridade nivel={NIVEL_DOS_CHAMADOS[prioridade] ?? null} />
     </>}
     action={<div className="flex flex-wrap items-center gap-2">
       {papel === "equipe" && !encerrado && !triando
@@ -392,7 +393,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
             <SecaoDoCartao titulo="Classificação" salvando={salvando === "prioridade"}>
               <dl className="space-y-1.5 text-ui">
                 <DadoDoChamado rotulo="Categoria">{nomeDaCategoria(categorias, t.categoryId) || t.category.name}</DadoDoChamado>
-                {papel !== "equipe" || encerrado ? <DadoDoChamado rotulo="Prioridade"><Selo tom={TOM_DA_PRIORIDADE[prioridade]}>{ROTULOS_PRIORIDADE[prioridade]}</Selo></DadoDoChamado> : null}
+                {papel !== "equipe" || encerrado ? <DadoDoChamado rotulo="Prioridade"><SinalDaPrioridade nivel={NIVEL_DOS_CHAMADOS[prioridade] ?? null} /></DadoDoChamado> : null}
                 {variosSetores && <DadoDoChamado rotulo="Setor que atende">{nomeDoSetor(t.handlingSectorCode)}</DadoDoChamado>}
                 {/* Quem encaminhou para outro setor continuar segue acompanhando (16/11/2026, funcionalidade-709). */}
                 {variosSetores && t.followingSectors.length > 0 && <DadoDoChamado rotulo="Acompanham">{t.followingSectors.map(f => nomeDoSetor(f.sectorCode)).join(", ")}</DadoDoChamado>}

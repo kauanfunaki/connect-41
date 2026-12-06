@@ -26,3 +26,9 @@ estados de tela de `docs/PLANO-CORRECAO-DESIGN.md`.
 Chamados, Transferências (no casco) e, na Academia, o Feed e o Hall dos
 campeões. O Ranking (média, teste, Evolução e Por setor) e a Administração
 (textos e questões) entram no PR do ranking e da administração (MEL-1073).
+
+Em 05/12/2026 (MEL-1083, 2ª rodada do pente fino, com os módulos ligados no
+escritório de teste) entraram no cartão os vazios que estavam soltos: Contábil
+Core, Painel do DP 2, Emitir NFS-e, Revisão do fechamento e as quatro telas dos
+Honorários (`SemVarredura`). O botão do vazio do DP 2 passou a secundário, como
+manda o texto acima.

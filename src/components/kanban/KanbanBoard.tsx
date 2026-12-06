@@ -162,7 +162,7 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
               const temSubatividades = item.subtaskTotal !== undefined && item.subtaskTotal > 0;
               const etiquetas = etiquetasDoCartao(
                 item.tags ?? [],
-                letrasParaEtiquetas({ prazo: !!item.dueDate, prioridade: item.priority > 0, subatividades: temSubatividades }),
+                letrasParaEtiquetas({ prazo: !!item.dueDate, prazoAtrasado: overdue, prioridade: item.priority > 0, subatividades: temSubatividades }),
               );
               return (
                 <Link
@@ -208,7 +208,8 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
                       {item.dueDate && (
                         <span className={`text-kanban-meta tnum whitespace-nowrap ${overdue ? "text-danger font-semibold" : "text-fg-muted"}`}>
                           {overdue && "⚠ "}
-                          {formatCalendarDate(new Date(item.dueDate), { day: "2-digit", month: "short" })}
+                          {/* "19/10", e não "19 de out." (05/12/2026, MEL-1121). */}
+                          {formatCalendarDate(new Date(item.dueDate), { day: "2-digit", month: "2-digit" })}
                         </span>
                       )}
                       {/* A prioridade pelo `ui/Prioridade` (05/12/2026, MEL-1067): era um
@@ -229,7 +230,7 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
                           {t.name}
                         </EtiquetaColorida>
                       ))}
-                      {etiquetas.escondidas.length > 0 && (
+                      {etiquetas.mostraMais && (
                         <span
                           className="flex-shrink-0 inline-flex"
                           aria-label={`Mais etiquetas: ${etiquetas.escondidas.map((t) => t.name).join(", ")}`}
