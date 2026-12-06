@@ -66,28 +66,31 @@ export type MenuDoFiscal = { progresso: TelaDoFiscal | null; grupos: GrupoDoFisc
 type Molde = TelaDoFiscal & { modulos: readonly string[]; porModulo?: readonly { modulo: string; href: string }[] };
 const APURACAO = ["fiscal_icms_ipi", "fiscal_contribuicoes"] as const;
 // O Progresso do mês (desenho B, fase 2) mora no endereço do antigo Painel fiscal.
+// A Cobertura e as Questões fiscais estão dentro dele desde 06/12/2026 (MEL-1132, seções 5 e 7 A).
 const PROGRESSO: Molde = { label: "Progresso", href: "/sped-fiscal/motor", icone: "ChartColumn", modulos: ["fiscal_painel"] };
 const GRUPOS: { label: string; icone: IconeDeModulo; telas: Molde[] }[] = [
   { label: "Dados", icone: "FolderOpen", telas: [
-    // Enviar documentos e Importações são uma tela só, com a aba Recusados (fase 2, desenho B).
-    { label: "Importações", href: "/sped-fiscal/enviar?aba=importacoes", icone: "Inbox", modulos: ["fiscal_acervo"] },
-    // Cobertura e NFS-e ganharam tela própria (fase 3): a Cobertura saiu da aba de Documentos e importações.
-    { label: "Cobertura", href: "/sped-fiscal/cobertura", icone: "ChartLine", modulos: ["fiscal_acervo"] },
-    { label: "Documentos", href: "/documentos-fiscais", icone: "ReceiptText", modulos: ["fiscal_documentos"], prefixo: true },
-    { label: "NFS-e", href: "/sped-fiscal/nfse", icone: "Receipt", modulos: ["fiscal_acervo"] },
-    { label: "Contratos e recibos", href: "/sped-fiscal/classificacao?vista=apoio", icone: "FileSignature", modulos: ["fiscal_classificacao"] },
-    { label: "Enviar documentos", href: "/sped-fiscal/enviar", icone: "Package", modulos: ["fiscal_acervo"] },
+    // Uma tela com as abas NF-e e CT-e, NFS-e, Contratos e recibos, Recusados e Conferir chaves
+    // (06/12/2026, MEL-1132, seção 2 A): abre na primeira aba que a pessoa tem.
+    { label: "Documentos", href: "/documentos-fiscais", icone: "ReceiptText", modulos: ["fiscal_documentos", "fiscal_acervo", "fiscal_classificacao"], prefixo: true,
+      porModulo: [
+        { modulo: "fiscal_documentos", href: "/documentos-fiscais" },
+        { modulo: "fiscal_acervo", href: "/documentos-fiscais?aba=nfse" },
+        { modulo: "fiscal_classificacao", href: "/documentos-fiscais?aba=contratos" },
+      ] },
+    // O envio único (seção 3 A): grava no acervo e manda ao motor, com as abas Importações e Recusados.
+    { label: "Enviar documentos", href: "/sped-fiscal/enviar", icone: "Package", modulos: ["fiscal_acervo", "fiscal_documentos"] },
   ] },
   { label: "SPED", icone: "FileSpreadsheet", telas: [
     { label: "Classificação", href: "/sped-fiscal/classificacao", icone: "ClipboardList", modulos: ["fiscal_classificacao"] },
-    { label: "Apuração", href: "/sped-fiscal/apuracao", icone: "Calculator", modulos: APURACAO },
-    { label: "Livros fiscais", href: "/sped-fiscal/apuracao?vista=livro", icone: "BookOpen", modulos: APURACAO },
-    // Uma tela com as abas De-Para CFOP e Regras (fase 4, desenho B): cada item abre a aba dele
-    // (`hrefDaAbaDasRegras`; o endereço vai escrito para o menu não carregar o de-para).
-    { label: "De-Para CFOP", href: "/sped-fiscal/regras", icone: "ArrowLeftRight", modulos: ["fiscal_configuracoes"] },
-    { label: "Regras", href: "/sped-fiscal/regras?aba=regras", icone: "Ruler", modulos: ["fiscal_configuracoes"] },
+    // Apuração e Livros fiscais são abas da mesma tela: uma entrada (06/12/2026, MEL-1132, menu A).
+    { label: "Apuração e livros", href: "/sped-fiscal/apuracao", icone: "Calculator", modulos: APURACAO },
+    // Uma tela com as abas De-Para CFOP e Regras (fase 4, desenho B), numa entrada desde o menu A.
+    { label: "Regras e De-Para", href: "/sped-fiscal/regras", icone: "Ruler", modulos: ["fiscal_configuracoes"] },
     // Tela própria desde a fase 3 (desenho C); o endereço antigo leva para cá.
     { label: "DCIP e DIME", href: "/sped-fiscal/dcip-dime", icone: "Landmark", modulos: ["fiscal_icms_ipi"] },
+    // O grupo Entrega veio para dentro do SPED (menu A): SPED gerados tem a aba "O que foi entregue".
+    { label: "SPED gerados", href: "/sped-fiscal/motor/entregas", icone: "FileSpreadsheet", modulos: ["fiscal_entregas"] },
   ] },
   // Contribuições em duas telas (06/12/2026, MEL-1132, seção 4 A): "Ajustes e arquivo" e
   // "Fechamento e demonstrativo", cada uma com duas abas (`TELAS_DE_CONTRIBUICOES`).
@@ -95,19 +98,10 @@ const GRUPOS: { label: string; icone: IconeDeModulo; telas: Molde[] }[] = [
     const abas = tela.abas.map((chave) => ABAS_DE_CONTRIBUICOES.find((a) => a.chave === chave)!);
     return { label: tela.rotulo, href: abas[0].href, icone: ICONES_DE_CONTRIBUICOES[tela.chave], modulos: abas.map((a) => a.modulo), porModulo: abas.map((a) => ({ modulo: a.modulo, href: a.href })) };
   }) },
-  { label: "Entrega", icone: "BadgeCheck", telas: [
-    { label: "SPED gerados", href: "/sped-fiscal/motor/entregas", icone: "FileSpreadsheet", modulos: ["fiscal_entregas"] },
-    { label: "O que foi entregue", href: "/sped-fiscal/motor/entregas?aba=entregas", icone: "BadgeCheck", modulos: ["fiscal_entregas"] },
-  ] },
   { label: "Operação", icone: "Workflow", telas: [
-    // Uma tela com abas Fila, Execuções e Erros (desenho B, fase 2 do MIG-1056); a Fila é a padrão.
-    { label: "Executar", href: "/sped-fiscal/executar", icone: "Workflow", modulos: ["fiscal_operacao"] },
-    { label: "Execuções", href: "/sped-fiscal/executar?aba=execucoes", icone: "Clock", modulos: ["fiscal_operacao"] },
-    { label: "Erros", href: "/sped-fiscal/executar?aba=erros", icone: "MessageSquareWarning", modulos: ["fiscal_operacao"] },
-    // A empresa é a do Connect (Empresas A): o SPED Generator tinha um cadastro próprio.
-    { label: "Empresas", href: "/empresas", icone: "Building2", modulos: [], prefixo: true },
-    // Tela própria desde 05/12/2026 (as perguntas ao fiscal, abertas e respondidas), no módulo do Executar.
-    { label: "Questões fiscais", href: "/sped-fiscal/questoes", icone: "MessagesSquare", modulos: ["fiscal_operacao"] },
+    // Uma tela com abas Fila, Execuções e Erros (desenho B, fase 2 do MIG-1056), numa entrada desde o
+    // menu A. Empresas saiu (é o cadastro de Cadastros) e as Questões fiscais estão no Progresso do mês.
+    { label: "Execuções", href: "/sped-fiscal/executar", icone: "Clock", modulos: ["fiscal_operacao"] },
   ] },
 ];
 

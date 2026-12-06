@@ -1486,7 +1486,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Pedir uma execução ao motor",
         passos: [
-          "Abra “Executar” e escolha a raiz, o estabelecimento e a competência no topo.",
+          "Abra “Execuções” e escolha a raiz, o estabelecimento e a competência no topo.",
           "Em “Gerar SPED”, escolha a escrituração e o tipo do arquivo e clique em “Solicitar geração”. É sempre um mês inteiro: o ICMS/IPI gera o estabelecimento escolhido, e Contribuições gera a raiz inteira pela matriz.",
           "O pedido vai para a fila do motor, e um agente executa quando estiver livre. Nada roda dentro do Connect.",
           "Acompanhe na “Fila do motor”: a lista se atualiza ao recarregar a tela, e o log de cada pedido, sozinho. O que já terminou fica em “Ver histórico”.",
@@ -1518,7 +1518,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Na “Prévia de fechamento”, do BPO, a correção de regime de um prestador vale só para este cliente e vence o cadastro global, que continua no painel do motor. “Desfazer correção” volta ao cadastro ou ao palpite pelo nome.",
       "Ao “Simular uma linha”, o valor digitado entra na prévia como simulado. Apagar a simulação volta a linha a “não levantado”, que não é zero.",
       "Em “Empresas no motor”, os estabelecimentos se ligam às empresas do escritório pelo CNPJ. Editar o cadastro vai para os registros 0000, 0005 e 0100 dos próximos SPEDs e deixa os já gerados defasados; CNPJ, UF e situação só mudam no painel do motor.",
-      "Para tentar de novo os CT-e com erro de extração, peça a execução “erros” em “Executar”. A lista de NFS-e está no acervo; em “Documentos e importações” aparece só o que chegou sem XML.",
+      "Para tentar de novo os CT-e com erro de extração, peça a execução “erros” em “Execuções”. A lista de NFS-e está no acervo; em “Documentos e importações” aparece só o que chegou sem XML.",
       "O acervo do motor mostra os documentos que a sincronização com o SPED já trouxe para o Connect. Os rejeitados na importação não entram: ficam na quarentena, na aba Importações. O CT-e continua na consulta ao vivo.",
       "No fechamento de Contribuições, valor nulo é “não levantado”, não zero.",
     ],
