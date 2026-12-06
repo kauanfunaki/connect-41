@@ -25,8 +25,6 @@ import { dataBR } from "@/lib/datas/calendario";
 import { formatInstantDate, formatarReais } from "@/lib/format";
 import { SUBSCRIPTION_STATUS_LABEL } from "@/lib/subscription-labels";
 import {
-  botoesDeSituacao,
-  contarSituacoes,
   diasAteARenovacao,
   emSomenteLeitura,
   filtrarPorSituacao,
@@ -43,6 +41,8 @@ import {
 export type PlanoParaEscolher = { id: string; nome: string; ativo: boolean };
 
 type Props = {
+  /** A aba de situação aberta (`?situacao=`, lida pela página). */
+  filtro: FiltroDeSituacao;
   linhas: LinhaDaAssinatura[];
   totais: TotaisDasAssinaturas;
   planos: PlanoParaEscolher[];
@@ -64,12 +64,12 @@ const MODO_CURTO = { MANAGED: "Gerenciado", SELF_SERVICE: "Autoatendimento" } as
 
 /**
  * Administração › Assinaturas (escolha A do Kauan, 14/10/2026): os números do
- * topo, os botões de situação com a contagem, a tabela (cartões no celular) e o
- * Editar num painel ao lado, que abre por cima sem empurrar a lista, com o
- * histórico tirado da Auditoria embaixo.
+ * topo, a tabela (cartões no celular) e o Editar num painel ao lado, que abre
+ * por cima sem empurrar a lista, com o histórico tirado da Auditoria embaixo.
+ * A situação é a aba da página desde 06/12/2026 (D8, MEL-1083), no lugar dos
+ * botões com a contagem que ficavam aqui, entre os números e a tabela.
  */
-export function PainelDasAssinaturas({ linhas, totais, planos, historicos, hoje }: Props) {
-  const [filtro, setFiltro] = useState<FiltroDeSituacao>("todas");
+export function PainelDasAssinaturas({ filtro, linhas, totais, planos, historicos, hoje }: Props) {
   const [editando, setEditando] = useState<string | null>(null);
   const visiveis = filtrarPorSituacao(linhas, filtro);
   const emEdicao = linhas.find((l) => l.tenantId === editando) ?? null;
@@ -109,26 +109,6 @@ export function PainelDasAssinaturas({ linhas, totais, planos, historicos, hoje 
           },
         ]}
       />
-
-      <div role="group" aria-label="Filtrar por situação" className="mb-3 flex flex-wrap gap-2">
-        {botoesDeSituacao(contarSituacoes(linhas)).map((b) => {
-          const ativo = b.filtro === filtro;
-          return (
-            <button
-              key={b.filtro}
-              type="button"
-              aria-pressed={ativo}
-              onClick={() => setFiltro(b.filtro)}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-ui font-medium transition-colors ${
-                ativo ? "border-brand bg-brand-subtle text-brand" : "border-border bg-surface text-fg-secondary hover:border-border-strong hover:text-fg"
-              }`}
-            >
-              {b.rotulo}
-              <span className="font-semibold tnum">{b.n}</span>
-            </button>
-          );
-        })}
-      </div>
 
       {visiveis.length === 0 ? (
         <Card>
