@@ -18,6 +18,7 @@ import { saoPauloParts } from "@/lib/agenda";
 import { Button } from "@/components/ui/Button";
 import { Selo } from "@/components/ui/Selo";
 import { TabelaNoDesktop, TopoDoCartao, InfoDoCartao } from "@/components/shared/ListaResponsiva";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export default async function CicloPage({
   params,
@@ -93,7 +94,7 @@ export default async function CicloPage({
         </h2>
 
         {ciclo.evaluations.length === 0 ? (
-          <p className="text-ui text-fg-muted mb-3">Nenhuma avaliação registrada ainda.</p>
+          <VazioDeSecao>Nenhuma avaliação registrada ainda.</VazioDeSecao>
         ) : (
           <>
             {/* No celular, uma linha por avaliação em vez da tabela de 560px com

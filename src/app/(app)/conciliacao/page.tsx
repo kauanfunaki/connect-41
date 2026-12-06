@@ -39,6 +39,7 @@ import { TIPOS_COM_PORTA_PROPRIA, ehContaForaDoCaixa, rotuloDoTipo, temExtrato, 
 import { BANCO_SEM_EXTRATO } from "@/lib/financeiro/conciliacao/conta";
 import { nomeDaContaBancaria } from "@/lib/financeiro/contaPrevista";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export const dynamic = "force-dynamic";
 
@@ -295,7 +296,7 @@ function BlocoDoSaldo({ situacao }: { situacao: SituacaoDoSaldo }) {
 
   switch (situacao.tipo) {
     case "sem_dados":
-      return <p className="text-helper text-fg-muted">Sem extrato importado e sem saldo inicial.</p>;
+      return <VazioDeSecao>Sem extrato importado e sem saldo inicial.</VazioDeSecao>;
     case "sem_saldo_inicial":
       return (
         <div className="flex flex-col gap-0.5">
@@ -603,7 +604,7 @@ async function ExtratoDaConta({
             <h3 className="text-card-title font-semibold text-fg">Importações recentes</h3>
           </div>
           {importacoes.length === 0 ? (
-            <p className="text-helper text-fg-muted">Nenhum extrato importado nesta conta.</p>
+            <VazioDeSecao>Nenhum extrato importado nesta conta.</VazioDeSecao>
           ) : (
             <ul className="flex flex-col gap-1.5 text-fs-2">
               {importacoes.map((i) => (

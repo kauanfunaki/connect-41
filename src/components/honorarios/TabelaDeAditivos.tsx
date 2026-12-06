@@ -24,6 +24,7 @@ import {
   type ItemDasAcoes,
 } from "./PecasDaLista";
 import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // Aba Aditivos no padrão da alternativa A (26/11/2026, melhoria-813): selo
 // curto na Situação, colunas centralizadas e uma ação por linha — "Gerar
@@ -43,7 +44,7 @@ const ICONE_DO_STATUS: Record<StatusAditivo, ReactNode> = {
 };
 
 function Arquivos({ arquivos }: { arquivos: ArquivoResumo[] }) {
-  if (!arquivos.length) return <p className="text-fg-muted">Nenhum.</p>;
+  if (!arquivos.length) return <VazioDeSecao>Nenhum.</VazioDeSecao>;
   return (
     <ul className="space-y-1.5">
       {arquivos.map((a) => (

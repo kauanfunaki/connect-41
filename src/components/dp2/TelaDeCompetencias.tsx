@@ -15,6 +15,7 @@ import { getPrisma } from "@/lib/prisma";
 import { abrirTelaDeEmpresaDoDp2, brl, mesAtual, nomeDaCompetencia, NOME_DA_SITUACAO, NOME_DO_TIPO_DE_COMPETENCIA, TOM_DA_SITUACAO } from "@/lib/dp2/tela";
 import type { TotaisDaCompetencia } from "@/lib/dp2/servidor";
 import { abrirCompetenciaAction } from "@/app/(app)/dp2/actions";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 /**
  * As competências do DP 2 da empresa em foco (11/11/2026): a folha de cada mês
@@ -51,7 +52,7 @@ export async function TelaDeCompetencias({ modulo, empresaPedida, soDecimo }: { 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Secao titulo={`Competências de ${tela.empresa.nome}`}>
           {competencias.length === 0 ? (
-            <p className="text-fs-3 text-fg-muted">Nenhuma competência ainda. Abra a primeira ao lado.</p>
+            <VazioDeSecao>Nenhuma competência ainda. Abra a primeira ao lado.</VazioDeSecao>
           ) : (
             <TabelaPadrao>
               <table className="w-full min-w-[560px]">

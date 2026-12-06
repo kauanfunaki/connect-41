@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { ROTULO_DA_FAIXA, type Faixa } from "@/lib/recrutamento/triagem";
 import type { EstadoDaEtapa, ResumoDaEtapa } from "@/lib/recrutamento/fichaDoCandidato";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type CandidaturaDoCartao = {
   id: string;
@@ -83,7 +84,7 @@ export function CandidaturasDoCandidato({ candidaturas }: { candidaturas: Candid
       </h2>
 
       {candidaturas.length === 0 ? (
-        <p className="text-ui text-fg-muted mt-2">Ainda não foi vinculado a nenhuma vaga.</p>
+        <VazioDeSecao>Ainda não foi vinculado a nenhuma vaga.</VazioDeSecao>
       ) : (
         <ul className="divide-y divide-border">
           {candidaturas.map((c) => (

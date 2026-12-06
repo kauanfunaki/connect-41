@@ -5,6 +5,7 @@ import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { AcoesDeLinha } from "@/components/shared/AcoesDeLinha";
 import { StatusDot } from "@/components/shared/StatusDot";
@@ -98,9 +99,9 @@ export default async function PlanoDeContasPage({ searchParams }: { searchParams
                   <span className="text-fs-2 text-fg-muted">{nota}</span>
                 </div>
                 {doLado.length === 0 ? (
-                  <p className="text-fs-3 text-fg-muted px-4 py-3 bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)]">
-                    Nenhuma categoria deste lado.
-                  </p>
+                  <Card>
+                    <VazioDeSecao className="px-4">Nenhuma categoria deste lado.</VazioDeSecao>
+                  </Card>
                 ) : (
                   <>
                     <CartoesNoCelular>

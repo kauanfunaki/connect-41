@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Selo } from "@/components/ui/Selo";
 import { DocumentUploadForm } from "@/components/documents/DocumentUploadForm";
 import { IconeDoArquivo } from "./IconeDoArquivo";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type DocumentoDaFicha = {
   id: string;
@@ -62,7 +63,7 @@ export function DocumentosDoCandidato({ personId, documentos, resumo, podeAnexar
         }
       >
         {documentos.length === 0 ? (
-          <p className="text-ui text-fg-muted">Nenhum documento anexado ainda.</p>
+          <VazioDeSecao>Nenhum documento anexado ainda.</VazioDeSecao>
         ) : (
           <ul className="divide-y divide-border border-t border-border">
             {documentos.map((d) => (

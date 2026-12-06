@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/Card";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { useToast } from "@/components/ui/Toast";
 import { salvarDeParaDaDominio } from "@/app/(app)/lancamentos/dominio/actions";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type GrupoDoDePara = {
   /** O prefixo do campo: "cat:", "banco:" ou "cp:". */
@@ -68,7 +69,7 @@ export function DeParaDaDominio({
             <AjudaDoCampo texto={g.ajuda} rotulo={g.titulo} />
           </div>
           {g.itens.length === 0 ? (
-            <p className="text-fs-2 text-fg-muted">Nenhum neste mês.</p>
+            <VazioDeSecao>Nenhum neste mês.</VazioDeSecao>
           ) : (
             <TabelaPadrao>
               <table className="w-full min-w-[520px]">

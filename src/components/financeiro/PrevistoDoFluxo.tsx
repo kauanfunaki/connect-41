@@ -18,6 +18,7 @@ import { celulaParaTexto, HORIZONTE, type Granularidade } from "@/lib/fluxoDeCai
 import type { DadosDoPrevisto } from "@/lib/fluxoDeCaixa/previstoServidor";
 import { GradeDoPrevisto } from "./GradeDoPrevisto";
 import { PainelDaCelula } from "./PainelDaCelula";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const NOME_DO_PERIODO: Record<Granularidade, [string, string]> = {
   dias: ["dia", "dias"],
@@ -190,7 +191,7 @@ export function PrevistoDoFluxo({
               <span className={`font-semibold tabular-nums ${tom(painel.total)}`}>{moeda(painel.total)}</span>
             </p>
             {painel.contas.length === 0 ? (
-              <p className="text-helper text-fg-muted">Nenhuma conta nesta célula.</p>
+              <VazioDeSecao>Nenhuma conta nesta célula.</VazioDeSecao>
             ) : (
               <ul className="divide-y divide-border border-y border-border">
                 {painel.contas.map((c) => (

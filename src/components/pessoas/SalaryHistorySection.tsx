@@ -15,6 +15,7 @@ import { TabelaNoDesktop, TopoDoCartao, InfoDoCartao } from "@/components/shared
 // (auditoria DRG-01, 07/10/2026).
 import { formatarReais, formatarNumero } from "@/lib/format";
 import { Aviso } from "@/components/ui/Aviso";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type SalaryChangeItem = {
   id: string;
@@ -53,7 +54,7 @@ export function SalaryHistorySection({ action, history, cargos }: Props) {
       <h2 className="text-section font-semibold text-fg mb-4">Histórico salarial</h2>
 
       {history.length === 0 ? (
-        <p className="text-helper text-fg-muted mb-4">Nenhum reajuste registrado ainda.</p>
+        <VazioDeSecao>Nenhum reajuste registrado ainda.</VazioDeSecao>
       ) : (
         <>
           {/* No celular, uma linha por reajuste em vez da tabela de 640px com

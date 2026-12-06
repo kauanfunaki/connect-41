@@ -16,6 +16,7 @@ import { prefixoComumDePalavras } from "@/lib/contabil-core/motor/fila";
 import { LiberarParaAutomatico } from "./Botoes";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { CABECALHO, LINHA } from "./Tabela";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // O NEO na tela: rodar o motor sobre as pendências e classificar o que ficou (Fase 2), com a fila
 // agrupada por padrão, a regra da seleção e a simulação de alcance (Fase 3, 09/11/2026).
@@ -157,7 +158,7 @@ export function FilaDoNeo({
     });
   }
 
-  if (!pendencias.length) return <p className="text-ui text-fg-muted">Nenhuma pendência nesta seleção.</p>;
+  if (!pendencias.length) return <VazioDeSecao>Nenhuma pendência nesta seleção.</VazioDeSecao>;
 
   return (
     <div className="flex flex-col gap-3">
