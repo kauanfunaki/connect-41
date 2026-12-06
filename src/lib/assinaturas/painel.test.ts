@@ -6,6 +6,7 @@ import {
   emSomenteLeitura,
   filtrarPorSituacao,
   historicoDaAssinatura,
+  lerFiltroDeSituacao,
   medidorDeUsuarios,
   mensalidadeDaLinha,
   textoDaRenovacao,
@@ -103,6 +104,18 @@ describe("os botões de situação", () => {
     const botoes = botoesDeSituacao(contarSituacoes(comCancelada));
     expect(botoes.map((b) => b.rotulo)).toEqual(["Todas", "Ativas", "Em teste", "Em atraso", "Canceladas", "Sem assinatura"]);
     expect(botoes.find((b) => b.filtro === "CANCELED")?.n).toBe(1);
+  });
+
+  // As abas da tela (06/12/2026, D8, MEL-1083): a situação vem do endereço.
+  it("a aba do endereço vale só se existe na tela", () => {
+    const contagem = contarSituacoes(LINHAS);
+    expect(lerFiltroDeSituacao("PAST_DUE", contagem)).toBe("PAST_DUE");
+    expect(lerFiltroDeSituacao("SEM", contagem)).toBe("SEM");
+    expect(lerFiltroDeSituacao(undefined, contagem)).toBe("todas");
+    expect(lerFiltroDeSituacao("inventada", contagem)).toBe("todas");
+    expect(lerFiltroDeSituacao("CANCELED", contagem)).toBe("todas");
+    const comCancelada = contarSituacoes([...LINHAS, linha("Ômega", "MANAGED", 1, { status: "CANCELED" })]);
+    expect(lerFiltroDeSituacao("CANCELED", comCancelada)).toBe("CANCELED");
   });
 });
 

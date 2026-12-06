@@ -69,3 +69,27 @@ peças de formulário):
 
 A seção 1 ("Campo no tamanho do rótulo") é sobre o **tamanho do texto** do campo, e não muda com
 esta: o texto segue `text-input`, a largura segue esta seção.
+
+## 4. Opção vazia num grupo de escolha (06/12/2026, D7, MEL-1083)
+
+Quando o campo é **opcional**, o vazio é uma opção à vista no `SegmentedControl`
+— "Não informada" na Origem do candidato (Adicionar candidato) —, e não o
+gesto de clicar de novo na escolhida para desmarcar, que ninguém adivinha. O
+grupo diz o que está gravado.
+
+- A opção do vazio vem **primeiro** e não grava nada (a tela troca a chave dela
+  por `null`).
+- Com muitas opções, as partes iguais da seção 3 quebravam o rótulo mais
+  comprido em duas linhas, grande demais perto dos outros. Aí o grupo usa
+  `rotulosNumaLinha` (com `larguraCheia`): cada opção na largura do rótulo, todas
+  crescendo juntas até a largura da janela, **numa linha só sempre que couber**
+  (pedido do Kauan ao escolher a D7). No celular estreito, se não couber, a
+  fileira quebra.
+
+## 5. O lugar que recebe algo — `Button variant="adicionar"` (06/12/2026, D6, MEL-1083)
+
+O "+ tag" do candidato e o "Adicionar" pessoa dos Chamados são a pílula de borda
+tracejada: o lugar vazio que recebe mais uma etiqueta ou pessoa. É a variante
+`adicionar` do `Button` (com `size="xs"`), que traz foco, hover e desabilitado
+do botão; aberta (o `aria-expanded` do gatilho de um `Popover`), ganha a tinta
+da marca. Não monte a pílula tracejada à mão.

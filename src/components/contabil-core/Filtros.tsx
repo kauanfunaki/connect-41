@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { flushSync } from "react-dom";
-import { X } from "lucide-react";
+import { EtiquetaRemovivel } from "@/components/ui/EtiquetaRemovivel";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -239,23 +239,14 @@ export function Filtros({
         </FilterButton>
       )}
       {etiquetas.map((e) => (
-        <span
+        <EtiquetaRemovivel
           key={e.chave}
-          className={`inline-flex h-7 items-center gap-1 rounded-full border pl-2.5 text-fs-2 text-fg ${e.limpa ? "border-brand/30 bg-brand-subtle pr-1" : "border-border bg-surface-2 pr-2.5"}`}
+          rotulo={e.rotulo}
+          titulo={e.valor}
+          aoTirar={e.limpa ? (ev) => limparEEnviar(ev.currentTarget.form, e.limpa!) : undefined}
         >
-          <span className="text-fg-muted">{e.rotulo}:</span>
-          <span className="max-w-[220px] truncate font-medium">{e.valor}</span>
-          {e.limpa && (
-            <button
-              type="button"
-              onClick={(ev) => limparEEnviar(ev.currentTarget.form, e.limpa!)}
-              aria-label={`Tirar o filtro de ${e.rotulo.toLowerCase()}`}
-              className="inline-flex h-5 w-5 items-center justify-center rounded-full text-fg-muted hover:bg-surface-hover hover:text-fg"
-            >
-              <X size={12} aria-hidden />
-            </button>
-          )}
-        </span>
+          {e.valor}
+        </EtiquetaRemovivel>
       ))}
     </FormularioDeFiltro>
   );

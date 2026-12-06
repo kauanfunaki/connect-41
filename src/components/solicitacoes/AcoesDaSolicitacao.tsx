@@ -28,12 +28,15 @@ export function AcoesDaSolicitacao({
   souResponsavel,
   setorAtual,
   setores,
+  noPainel = false,
 }: {
   id: string;
   status: StatusDaSolicitacao;
   souResponsavel: boolean;
   setorAtual: string;
   setores: { code: string; label: string }[];
+  /** No painel ao lado da conversa (06/12/2026, MEL-1138): alinhadas à esquerda, como o resto da ficha. */
+  noPainel?: boolean;
 }) {
   const { dialog, requestConfirm } = useConfirm();
   const [erro, setErro] = useState<string | null>(null);
@@ -57,8 +60,8 @@ export function AcoesDaSolicitacao({
   const outros = setores.filter((s) => s.code !== setorAtual);
 
   return (
-    <div className="flex flex-col items-end gap-1.5">
-      <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className={`flex flex-col gap-1.5 ${noPainel ? "items-stretch" : "items-end"}`}>
+      <div className={`flex flex-wrap items-center gap-2 ${noPainel ? "justify-start" : "justify-end"}`}>
         {emAberto(status) ? (
           <>
             {!souResponsavel && (
