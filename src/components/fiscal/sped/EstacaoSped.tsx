@@ -44,7 +44,7 @@ const acervosDaSessao = new Map<string, ResultadoDoAcervo>();
 type Props = { aba: EtapaDoSped; empresa: { id: string; nome: string; cnpj: string }; contexto: ContextoLocal; base: BaseLocal; pode: boolean; direitos: { importar: boolean; configurar: boolean; entregas: boolean; icms: boolean; contribuicoes: boolean }; grupo: { id: string; nome: string; cnpj: string }[]; vistaInicial?: string; geracao: GeracaoDaEstacao;
   /** A tela é uma aba da área Contribuições (o Fechamento e o Gerar com PIS e COFINS): a obrigação fica fixa. */
   contribuicoes?: boolean;
-  /** As 12 competências do ano na aba SPED Contribuições. */
+  /** As 12 competências do ano na aba Gerar arquivo. */
   doAno?: MesDoAno[] };
 const reais = reaisExatos;
 const VISTAS: Record<EtapaDoSped, [string, string][]> = {

@@ -1413,25 +1413,43 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
   // ─── Estoque do Omie (03/12/2026, FUN-1001) ───────────────────────────────
   {
     chave: "bpo_estoque_omie",
-    titulo: "Estoque",
+    titulo: "Estoque do cliente",
     caminhos: ["/estoque-do-omie"],
     resumo:
-      "Consulta a posição de estoque da empresa no Omie: saldo, reservado, físico, estoque mínimo e custo médio de cada produto. É só leitura: o Connect não grava o estoque nem altera nada no Omie.",
+      "Consulta o estoque da empresa no Omie, no jeito das telas do Omie: a posição por local, os movimentos de cada produto e os locais de estoque. É só leitura: o Connect não grava o estoque nem altera nada no Omie.",
     secoes: [
       {
-        titulo: "Consultar o estoque",
+        titulo: "Consultar a posição",
         passos: [
-          "Na barra lateral, no menu do BPO, clique em “Estoque”.",
+          "Na barra lateral, no menu do BPO, clique em “Estoque do cliente”.",
           "Em “Trabalhando em”, no topo, escolha a empresa. A empresa precisa ter a conta do Omie ligada em Integrações.",
-          "A lista mostra a posição de hoje, lida no Omie quando a tela abre. Produto abaixo do estoque mínimo aparece com o selo “Abaixo do mínimo”.",
+          "A aba “Posição” mostra a última posição lida no Omie, com os totais: produtos, abaixo do mínimo e o valor em estoque (saldo vezes o custo médio). A data e a hora da leitura ficam abaixo do título.",
+          "Em “Filtros”, escolha o local de estoque e o recorte (com saldo ou abaixo do mínimo). Sem local, os números são a soma de todos.",
           "Use a busca da barra para achar um produto pelo código ou por parte da descrição.",
-          "Para trazer a posição mais recente, clique em “Ler de novo”. O Omie só repete a mesma consulta depois de um minuto.",
+          "Clique na linha do produto para abrir a gaveta: os números da última leitura, o saldo em cada local e os últimos movimentos.",
+          "Para trazer a posição mais recente, clique em “Ler de novo”. A leitura roda em segundo plano: a tela mostra a posição anterior com o aviso “Lendo o estoque no Omie” e se atualiza sozinha quando termina. O Omie só repete a mesma consulta depois de um minuto.",
+        ],
+      },
+      {
+        titulo: "Ver os movimentos de um produto",
+        passos: [
+          "Abra a aba “Movimentos” e escolha o produto na lista (ou use “Ver o extrato completo” na gaveta do produto).",
+          "Em “Filtros”, escolha o período (últimos 30 dias, por padrão) e o local.",
+          "O extrato é lido na hora no Omie: data, movimento, documento, quantidade (entrada positiva, saída negativa), saldo e custo médio.",
+        ],
+      },
+      {
+        titulo: "Ver os locais de estoque",
+        passos: [
+          "Abra a aba “Locais”: cada local com o tipo, se é o padrão, a situação, quantos produtos têm saldo e o valor em estoque.",
+          "Clique no local para ver a posição só dele.",
         ],
       },
     ],
     dicas: [
-      "A leitura fica guardada por 10 minutos: abrir a tela de novo nesse tempo não chama o Omie.",
-      "Depois dos 10 minutos, a leitura anterior aparece com o aviso de que pode estar desatualizada enquanto a atual é lida. Empresa com muitos produtos leva até um minuto e meio; passou disso, a tela avisa.",
+      "O Connect guarda a última leitura de cada empresa e relê o estoque toda madrugada, entre 2h e 6h: a tela abre na hora, sem esperar o Omie.",
+      "A primeira vez que alguém abre o estoque de uma empresa, a leitura começa sozinha; a partir daí a empresa entra na leitura da madrugada.",
+      "Se a última leitura falhar, a tela mostra o motivo e continua com a posição anterior.",
       "Só aparecem no seletor as empresas com a conta do Omie ligada e completa (App Key e App Secret).",
       "Compras, recebimento de nota e ajuste de estoque continuam no Omie.",
     ],
@@ -1610,6 +1628,24 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
           "Na aba “Honorários”, cada linha traz o valor lido do documento mais recente e o do Acessórias. Clique no nome da empresa para ver o detalhe: o trecho lido, os pontos de atenção e os documentos da pasta.",
           "Contrato digitalizado (foto ou PDF escaneado) não tem texto, e o robô não lê o valor: clique em “Informar valor” e digite à mão. Use “Conferir valor” ou “Alterar valor” para revisar o que já está lá. As outras ações da linha ficam no “⋯”.",
           "Para pedir uma leitura nova das pastas, clique em “Detalhes”, na faixa abaixo das abas, e em “Varrer as pastas”.",
+        ],
+      },
+      {
+        titulo: "Cadastrar o contrato do honorário",
+        passos: [
+          "Na linha da empresa, abra o “⋯” e clique em “Contrato do honorário”.",
+          "Clique em “Cadastrar contrato”. O valor começa com o que a auditoria já tem; confira o valor e a data em que ele passou a valer, a data-base (mês do reajuste), o índice, o vencimento, o 13º e os serviços inclusos.",
+          "Quando o valor mudar por contrato novo, aditivo ou correção, clique em “Registrar valor”, com a data em que o valor novo passa a valer. O histórico guarda cada valor e desde quando.",
+          "Com contrato, vale o valor dele: ele vence o informado à mão e o lido da pasta, e é o que vai para o Acessórias no “Atualizar”.",
+        ],
+      },
+      {
+        titulo: "Fazer o reajuste do ano",
+        passos: [
+          "Na aba “Honorários”, clique em “Reajuste do ano” (ou em “Reajuste do ano…” no contrato da empresa).",
+          "Escolha a data-base e o ano e informe o percentual de cada índice acumulado em 12 meses. Clique em “Ver prévia”: aparecem todas as empresas com contrato nessa data-base, com o valor atual e o novo.",
+          "Marque as empresas e clique em “Gravar reajustes”. O valor novo vale a partir do dia 1º do mês; até lá, continua o atual. Valor com menos de 1 ano fica sem marcar, para conferir.",
+          "Nas linhas reajustadas, “Gerar termo” abre o termo aditivo, que sai com o valor novo, o índice e o percentual, se o modelo tiver os campos do honorário.",
         ],
       },
       {

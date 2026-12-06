@@ -95,6 +95,31 @@ Duas mudanças vieram com isso:
   como `salvarContaAction(empresaId: unknown, …)`) recebe o id, e não mais um
   objeto.
 
+### As rotas das integrações, com o token do A (TES-1117, 06/12/2026)
+
+A API v1 e o MCP se autenticam pelo token pessoal (`c41_…`); os robôs e as
+automações, pela credencial do Ops (`ops_…`). Sem token, a rota recusa antes de
+ler qualquer coisa e a entrada passava sem teste. `credenciaisDeServico`
+(`fixture.ts`) cria nos dois escritórios um token pessoal do administrador, a
+credencial do Ops, a automação `bateria_isolamento` e a do robô de Contratos, uma
+tarefa de robô com pedido de ajuda, uma varredura em andamento e um site, um app e
+uma chave do Ops Center. Os tokens são derivados do id do escritório e só existem
+no banco da bateria.
+
+Na rodada do administrador, a rota em `api/v1` ou `api/mcp` recebe o token pessoal
+do A, e a rota em `api/ops`, `api/audit/robot` ou `api/robo` recebe a credencial
+do Ops do A; a automação do caminho (`[slug]`) é a do próprio A. Os casos de
+`casos.ts` recebem os mesmos tokens no terceiro argumento (`ContextoDoCaso`).
+
+Quando o caso manda o pedido certo e mesmo assim o id do B não chega ao banco
+porque a conferência é em memória (o responsável procurado na lista dos
+responsáveis do escritório), ele leva `semAlcance: "<motivo>"`: continua valendo
+para a escrita e sai da lista.
+
+O agendador (`api/cron`) usa o `CRON_SERVICE_TOKEN`, que é da infraestrutura e
+não de um escritório: as rotas dele percorrem todos os escritórios por desenho e
+ficam como `revisado`.
+
 ## Rodar na máquina
 
 Num MySQL local só da bateria — os gatilhos mudam o banco, e o `connect41_verificacao`

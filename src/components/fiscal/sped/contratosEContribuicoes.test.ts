@@ -58,7 +58,7 @@ describe("Contratos e recibos", () => {
   });
 });
 
-describe("SPED Contribuições: as competências do ano", () => {
+describe("Gerar arquivo: as competências do ano", () => {
   const meses = mesesDasGeracoes("2026", [
     { id: "6f1c2a52-3a51-4d1f-9a55-1a2b3c4d5e6f", competencia: "2026-01", estado: "CONCLUIDA", tipoSped: "0", pedidaEm: "2026-02-10T10:00:00.000Z", arquivo: "efd-contribuicoes-2026-01.txt" },
     { id: "7a1c2a52-3a51-4d1f-9a55-1a2b3c4d5e6f", competencia: "2026-02", estado: "PRECISA_DE_GENTE", tipoSped: "1", pedidaEm: "2026-03-10T10:00:00.000Z", arquivo: null },
@@ -82,12 +82,23 @@ describe("SPED Contribuições: as competências do ano", () => {
 });
 
 describe("a faixa de abas de Contribuições", () => {
-  it("as quatro abas com o recorte; a sem acesso não aparece", () => {
-    const h = renderToStaticMarkup(React.createElement(AbasDeContribuicoes, { ativa: "sped", recorte: { raiz: "11222333", empresa: "empresa-1", competencia: "2026-11" }, visiveis: ["parametros", "demonstrativo", "sped"] }));
+  const recorte = { raiz: "11222333", empresa: "empresa-1", competencia: "2026-11" };
+  it("só as abas da tela da aba ativa, com o recorte", () => {
+    const h = renderToStaticMarkup(React.createElement(AbasDeContribuicoes, { ativa: "sped", recorte, visiveis: ["parametros", "fechamento", "demonstrativo", "sped"] }));
     expect(h).toContain("Parâmetros e ajustes");
-    expect(h).toContain("Demonstrativo");
-    expect(h).toContain("SPED Contribuições");
+    expect(h).toContain("Gerar arquivo");
+    expect(h).not.toContain("Demonstrativo");
     expect(h).not.toContain("Fechamento");
     expect(h).toContain("/sped-fiscal/motor/contribuicoes?raiz=11222333&amp;competencia=2026-11");
+  });
+  it("a outra tela tem o Fechamento e o Demonstrativo", () => {
+    const h = renderToStaticMarkup(React.createElement(AbasDeContribuicoes, { ativa: "demonstrativo", recorte, visiveis: ["fechamento", "demonstrativo"] }));
+    expect(h).toContain("Fechamento");
+    expect(h).toContain("Demonstrativo");
+    expect(h).not.toContain("Gerar arquivo");
+  });
+  it("com uma aba só (a outra sem acesso), a faixa não aparece", () => {
+    const h = renderToStaticMarkup(React.createElement(AbasDeContribuicoes, { ativa: "sped", recorte, visiveis: ["sped", "demonstrativo"] }));
+    expect(h).toBe("");
   });
 });

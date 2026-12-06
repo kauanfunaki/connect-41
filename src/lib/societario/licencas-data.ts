@@ -189,7 +189,16 @@ export async function paginaDeLicencas(
   return { linhas, total: filtradas.length, pagina, totalDePaginas, temAlguma: todas.length > 0, vencidas, aRenovar, vigentes };
 }
 
-export type LicencaARenovar = { id: string; kind: string; empresaNome: string; expiresAt: Date; revokedAt: null };
+export type LicencaARenovar = {
+  id: string;
+  kind: string;
+  empresaNome: string;
+  expiresAt: Date;
+  revokedAt: null;
+  /** Para os filtros do painel do Societário (06/12/2026, MEL-1148). */
+  companyId: string;
+  orgao: { id: string; nome: string } | null;
+};
 
 /**
  * Só as licenças vencidas ou dentro do aviso de renovação — o painel do
@@ -202,11 +211,19 @@ export async function licencasARenovar(tenantId: string, hoje: Date): Promise<Li
   const corte = new Date(hoje.getTime() + (AVISO_EM_DIAS + 1) * 86_400_000);
   const linhas = await getPrisma().license.findMany({
     where: { tenantId, revokedAt: null, expiresAt: { not: null, lte: corte } },
-    select: { id: true, kind: true, expiresAt: true, company: { select: { name: true, tradeName: true } } },
+    select: { id: true, kind: true, expiresAt: true, companyId: true, organ: { select: { id: true, name: true } }, company: { select: { name: true, tradeName: true } } },
     orderBy: { expiresAt: "asc" },
   });
   return linhas
-    .map((l) => ({ id: l.id, kind: l.kind, empresaNome: l.company.tradeName || l.company.name, expiresAt: l.expiresAt!, revokedAt: null }))
+    .map((l) => ({
+      id: l.id,
+      kind: l.kind,
+      empresaNome: l.company.tradeName || l.company.name,
+      expiresAt: l.expiresAt!,
+      revokedAt: null,
+      companyId: l.companyId,
+      orgao: l.organ ? { id: l.organ.id, nome: l.organ.name } : null,
+    }))
     .filter((l) => {
       const s = situacaoDaLicenca(l, hoje);
       return s === "vencida" || s === "a_renovar";

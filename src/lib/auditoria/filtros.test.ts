@@ -1,52 +1,48 @@
 import { describe, expect, it } from "vitest";
-import { hrefDaAuditoria, hrefDoPeriodo, lerFiltros, ondeDaPessoa, temFiltro } from "./filtros";
+import { hrefDaExportacao, hrefDaPagina, hrefDoPeriodo, hrefDosAcessosDaPessoa, lerFiltros, ondeDaPessoa, temFiltro } from "./filtros";
 
 const HOJE = "2026-10-14";
 
 describe("filtros da auditoria na URL", () => {
-  it("sem nada: últimos 7 dias, dez ações por dia, sete dias", () => {
+  it("sem nada: últimos 7 dias, página 1", () => {
     const f = lerFiltros({}, HOJE);
-    expect(f).toMatchObject({ tipo: null, pessoa: null, area: null, busca: "", dia: null, dias: 7 });
+    expect(f).toMatchObject({ tipo: null, resultado: null, pessoa: null, area: null, busca: "", pagina: 1 });
     expect(f.periodo.chave).toBe("7d");
     expect(temFiltro(f)).toBe(false);
-    expect(hrefDaAuditoria(f)).toBe("/admin/auditoria");
+    expect(hrefDaPagina(f, 1)).toBe("/admin/auditoria");
   });
 
-  it("valor inválido é ignorado", () => {
-    const f = lerFiltros({ tipo: "apagou", area: "nada", dia: "ontem", dias: "-3", ver: "999999" }, HOJE);
-    expect(f).toMatchObject({ tipo: null, area: null, dia: null, dias: 1, ver: 1000 });
+  it("valor inválido é ignorado; a página fica entre 1 e o teto", () => {
+    const f = lerFiltros({ tipo: "apagou", area: "nada", resultado: "talvez", pagina: "999" }, HOJE);
+    expect(f).toMatchObject({ tipo: null, area: null, resultado: null, pagina: 40 });
+    expect(lerFiltros({ pagina: "-3" }, HOJE).pagina).toBe(1);
   });
 
-  it("trocar um filtro mantém os outros e volta ao começo da lista", () => {
-    const f = lerFiltros({ tipo: "excluiu", area: "fiscal", q: "nota", dia: HOJE, ver: "60", dias: "14" }, HOJE);
+  it("o 'excluiu' dos links antigos vira o tipo Exclusões", () => {
+    expect(lerFiltros({ tipo: "excluiu" }, HOJE).tipo).toBe("exclusoes");
+    expect(lerFiltros({ tipo: "criou" }, HOJE).tipo).toBeNull();
+  });
+
+  it("a página guarda os filtros; a exportação leva o recorte sem a página", () => {
+    const f = lerFiltros({ tipo: "acesso", resultado: "recusado", area: "acesso", q: "senha", pagina: "3" }, HOJE);
     expect(temFiltro(f)).toBe(true);
-    const href = hrefDaAuditoria(f, { pessoa: "u1" });
-    const q = new URLSearchParams(href.split("?")[1]);
-    expect(Object.fromEntries(q)).toEqual({ tipo: "excluiu", pessoa: "u1", area: "fiscal", q: "nota" });
-    expect(hrefDaAuditoria(f, { tipo: null })).not.toContain("tipo=");
-  });
-
-  it("mostrar mais guarda o dia aberto e os dias à vista", () => {
-    const f = lerFiltros({ area: "bpo" }, HOJE);
-    expect(hrefDaAuditoria(f, { dia: HOJE, ver: 60 })).toBe(`/admin/auditoria?area=bpo&dia=${HOJE}&ver=60`);
-    expect(hrefDaAuditoria(f, { dias: 14 })).toBe("/admin/auditoria?area=bpo&dias=14");
+    expect(hrefDaPagina(f, 2)).toBe("/admin/auditoria?tipo=acesso&resultado=recusado&area=acesso&q=senha&pagina=2");
+    expect(hrefDaExportacao(f)).toBe("/admin/auditoria/exportar?tipo=acesso&resultado=recusado&area=acesso&q=senha");
   });
 
   it("período escolhido vai na URL; trocar de atalho tira as datas", () => {
-    const f = lerFiltros({ periodo: "datas", de: "2026-10-01", ate: "2026-10-05", tipo: "criou" }, HOJE);
-    expect(hrefDaAuditoria(f)).toBe("/admin/auditoria?tipo=criou&periodo=datas&de=2026-10-01&ate=2026-10-05");
-    expect(hrefDoPeriodo(f, "30d")).toBe("/admin/auditoria?tipo=criou&periodo=30d");
-    expect(hrefDoPeriodo(f, "7d")).toBe("/admin/auditoria?tipo=criou");
+    const f = lerFiltros({ periodo: "datas", de: "2026-10-01", ate: "2026-10-05", tipo: "arquivos" }, HOJE);
+    expect(hrefDaPagina(f, 1)).toBe("/admin/auditoria?tipo=arquivos&periodo=datas&de=2026-10-01&ate=2026-10-05");
+    expect(hrefDoPeriodo(f, "30d")).toBe("/admin/auditoria?tipo=arquivos&periodo=30d");
+    expect(hrefDoPeriodo(f, "7d")).toBe("/admin/auditoria?tipo=arquivos");
   });
 
-  it("pessoa 'sistema' vai e volta pela URL", () => {
-    const f = lerFiltros({ area: "fiscal" }, HOJE);
-    const href = hrefDaAuditoria(f, { pessoa: "sistema" });
-    expect(href).toBe("/admin/auditoria?area=fiscal&pessoa=sistema");
-    const lido = lerFiltros(Object.fromEntries(new URLSearchParams(href.split("?")[1])), HOJE);
-    expect(lido.pessoa).toBe("sistema");
-    expect(temFiltro(lido)).toBe(true);
-    expect(hrefDaAuditoria(lido, { pessoa: null })).toBe("/admin/auditoria?area=fiscal");
+  it("o 'Ver acessos' da ficha abre os acessos da pessoa nos últimos 30 dias", () => {
+    const href = hrefDosAcessosDaPessoa("u1");
+    expect(href).toBe("/admin/auditoria?pessoa=u1&tipo=acesso&periodo=30d");
+    const f = lerFiltros(Object.fromEntries(new URLSearchParams(href.split("?")[1])), HOJE);
+    expect(f).toMatchObject({ pessoa: "u1", tipo: "acesso" });
+    expect(f.periodo.chave).toBe("30d");
   });
 });
 

@@ -82,6 +82,7 @@ import { useNumeroConferido } from "./useNumeroConferido";
 import { contarSolicitacoesNovas } from "@/app/(app)/solicitacoes/actions";
 import { contarChamadosDoMenuAction } from "@/app/(app)/chamados/contagem-actions";
 import { contarAtendimentoDoMenuAction } from "@/app/(app)/atendimento/contagem-actions";
+import { contarAvisosDaJuntaDoMenuAction } from "@/app/(app)/processos/avisos/contagem-actions";
 import { PularParaOConteudo } from "@/components/shared/PularParaOConteudo";
 
 type Tenant = { id: string; name: string; logoUrl: string | null };
@@ -164,6 +165,8 @@ type Props = {
   atendimentoLigado?: boolean;
   /** O que espera alguém agir no Atendimento: triagem, pedidos e "sem responsável" dos setores da pessoa. */
   atendimentoNovos?: number;
+  /** Os avisos da Junta pendentes (06/12/2026, MEL-1148): o número do item no menu do Societário. */
+  avisosDaJuntaNovos?: number;
   /**
    * As telas do Apoio ligadas no escritório (05/11/2026): Repositório de senhas
    * e de manuais, no grupo Apoio do Geral, para todo setor (cada um vê os seus).
@@ -237,6 +240,7 @@ export function AppShell({
   chamadosNovos = 0,
   atendimentoLigado = false,
   atendimentoNovos = 0,
+  avisosDaJuntaNovos = 0,
   apoioLigado = { senhas: false, manuais: false },
   academiaLigada = false,
   academiaSequencia = 0,
@@ -297,6 +301,9 @@ export function AppShell({
   const chamadosNoMenu = chamadosLigados || activeSectorModules.some((m) => m.code === "helpdesk");
   const novosChamados = useNumeroConferido(chamadosNovos, contarChamadosDoMenuAction, chamadosNoMenu, pathname.startsWith("/chamados") ? pathname : undefined);
   const novosAtendimentos = useNumeroConferido(atendimentoNovos, contarAtendimentoDoMenuAction, atendimentoLigado, pathname.startsWith("/atendimento") ? pathname : undefined);
+  // Os avisos da Junta (06/12/2026, MEL-1148): no menu do Societário; aplicar um confere de novo.
+  const avisosNoMenu = activeSectorModules.some((m) => m.code === "societario_avisos");
+  const novosAvisosDaJunta = useNumeroConferido(avisosDaJuntaNovos, contarAvisosDaJuntaDoMenuAction, avisosNoMenu, pathname.startsWith("/processos/avisos") ? `${pathname}?${params.toString()}` : undefined);
   const grupoDaTela = grupoDaTelaDaEquipe(pathname);
   const tenantAtual = accessibleTenants.find((t) => t.id === tenantId);
   const podeTrocar = sectors.length > 1 || accessibleTenants.length > 1;
@@ -809,7 +816,7 @@ export function AppShell({
                       ...subs.map((s) => ({ chave: `sub:${s.label}`, label: s.label, href: s.href, icon: s.icon, ativa: s.ativa })),
                     ], (f) => f.chave, ordemDoMenu?.dentro?.[e.tela.code] ?? []).filter((f) => !(ordemDoMenu?.ocultasDentro?.[e.tela.code] ?? []).includes(f.chave));
                     const href = e.tela.code === "contabil_sped" ? linkDoContabil : e.tela.href;
-                    const mae: Mae = { label: e.tela.label, href, icon: <ModuleIcon code={e.tela.code} />, area: areaDe(e.tela.code), ativo: ativaSemFilha(e.tela.code, subs), exact: e.tela.href === "/sped-fiscal/motor", semLink: e.tela.code === "tech_ops_center", contador: e.tela.code === "helpdesk" ? novosChamados : e.tela.code === "atendimento" ? novosAtendimentos : e.tela.code === "portal_solicitacoes" ? novasSolicitacoes : undefined };
+                    const mae: Mae = { label: e.tela.label, href, icon: <ModuleIcon code={e.tela.code} />, area: areaDe(e.tela.code), ativo: ativaSemFilha(e.tela.code, subs), exact: e.tela.href === "/sped-fiscal/motor", semLink: e.tela.code === "tech_ops_center", contador: e.tela.code === "helpdesk" ? novosChamados : e.tela.code === "atendimento" ? novosAtendimentos : e.tela.code === "portal_solicitacoes" ? novasSolicitacoes : e.tela.code === "societario_avisos" ? novosAvisosDaJunta : undefined };
                     return { mae, filhas };
                   };
                   const entrada = (e: EntradaDoMenu<SectorModule>) => {

@@ -1,4 +1,5 @@
-import { CircleCheck, ListChecks, PenLine } from "lucide-react";
+import { CalendarClock, CircleCheck, FileSignature, ListChecks, PenLine } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { noEscritorioDe, permissoesNosHonorarios } from "@/lib/honorarios/acesso";
 import { montarRelatorioHonorarios } from "@/lib/honorarios/servidor/honorariosService";
@@ -68,7 +69,16 @@ export default async function HonorariosPage({ searchParams }: { searchParams: P
 
   return (
     <PageContainer>
-      <CabecalhoDosHonorarios ativa="honorarios">
+      <CabecalhoDosHonorarios
+        ativa="honorarios"
+        acao={
+          // O reajuste do ano dos contratos do honorário (06/12/2026, MEL-1149).
+          <Button href="/honorarios/reajuste" variant="secondary" size="sm">
+            <CalendarClock size={14} aria-hidden />
+            Reajuste do ano
+          </Button>
+        }
+      >
         <FaixaDaVarredura
           status={status}
           podeAgir={podeAgir}
@@ -108,6 +118,15 @@ export default async function HonorariosPage({ searchParams }: { searchParams: P
                 detalhe: situacao === "MANUAL" ? "mostrando agora" : undefined,
                 ativo: situacao === "MANUAL",
                 href: "/honorarios?situacao=MANUAL",
+              },
+              {
+                rotulo: "Do contrato",
+                valor: formatarNumero(conta("CONTRATO"), 0),
+                icone: <FileSignature />,
+                tom: conta("CONTRATO") > 0 ? "text-success-fg" : undefined,
+                detalhe: situacao === "CONTRATO" ? "mostrando agora" : "contrato do honorário no Connect",
+                ativo: situacao === "CONTRATO",
+                href: "/honorarios?situacao=CONTRATO",
               },
             ]}
           />
