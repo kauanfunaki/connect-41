@@ -16,6 +16,7 @@ import { useToast } from "@/components/ui/Toast";
 import { ModuleIcon } from "@/components/shared/ModuleIcon";
 import { ROTULO_DA_TELA_QUE_TROCA, TELAS_QUE_TROCAM, type TelaQueTroca } from "@/lib/setores/regrasDoSetor";
 import type { ActionState } from "@/lib/actionState";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type TrocaNaTela = { tela: TelaQueTroca; modulo: string; rotuloDoModulo: string; padrao: boolean };
 
@@ -99,7 +100,7 @@ export function RegrasDoSetor({ setor, trocas, modulos, personalizado, focoDispo
         <div className="space-y-2">
           <p className="c41-rotulo">Telas no lugar de outras</p>
           {trocas.length === 0 ? (
-            <p className="text-ui text-fg-muted">Nenhuma troca: o Geral de {setor} abre as telas de sempre.</p>
+            <VazioDeSecao>Nenhuma troca: o Geral de {setor} abre as telas de sempre.</VazioDeSecao>
           ) : (
             <ul className="border border-border rounded-lg divide-y divide-border overflow-hidden">
               {trocas.map((t) => (

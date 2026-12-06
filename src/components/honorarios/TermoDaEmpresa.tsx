@@ -18,6 +18,7 @@ import { formatCpf } from "@/lib/format";
 import type { ContatoDoTermo, EnderecoDoTermo, Falta, PapelDoContato } from "@/lib/honorarios/termo/contratante";
 import type { SocioNaTela } from "@/lib/honorarios/termo/servidor";
 import { gerarTermoAditivo, salvarDadosDoTermo } from "@/app/(app)/honorarios/termo/actions";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Props = {
   companyId: string;
@@ -267,7 +268,7 @@ export function TermoDaEmpresa({ companyId, endereco, socios, socioId, contatos,
 
       <FormSection title="Termos gerados">
         {historico.length === 0 ? (
-          <p className="text-helper text-fg-muted">Nenhum termo gerado no Connect para esta empresa.</p>
+          <VazioDeSecao>Nenhum termo gerado no Connect para esta empresa.</VazioDeSecao>
         ) : (
           <ul className="divide-y divide-border-soft rounded-md border border-border">
             {historico.map((h) => (

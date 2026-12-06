@@ -38,6 +38,7 @@ import { AcessoDosRecrutadores } from "@/components/vagas/AcessoDosRecrutadores"
 import { Selo } from "@/components/ui/Selo";
 import { caminhoNoPortal, enderecoPublicoDoPortal } from "@/lib/carreiras/enderecoDeCarreiras";
 import { localDaVaga } from "@/lib/carreiras/portal";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export default async function VagaPage({
   params,
@@ -311,7 +312,7 @@ export default async function VagaPage({
         </div>
 
         {vaga.candidaturas.length === 0 ? (
-          <p className="mt-2 text-fs-3 text-fg-muted">Nenhum candidato vinculado ainda.</p>
+          <VazioDeSecao>Nenhum candidato vinculado ainda.</VazioDeSecao>
         ) : (
           <>
             {/* Board arrastável */}

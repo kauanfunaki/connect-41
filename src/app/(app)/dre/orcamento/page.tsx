@@ -30,6 +30,11 @@ import { lerAno, versaoAprovada, versaoPadrao } from "@/lib/dre/orcamento/versoe
 import { MODULO_DE_ORCAMENTO } from "@/lib/dre/orcamento/dados";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { AbasDaDre } from "@/components/dre/AbasDaDre";
+import { Select } from "@/components/ui/Select";
+import { TabelaDoMes } from "@/components/dre/orcamento/TabelaDoMes";
+import { CopiarMes } from "@/components/dre/orcamento/CopiarMes";
+import { NOMES_DOS_MESES, mesDaTela, nomeDoMes, orcamentoDoMes } from "@/lib/dre/orcamento/doMes";
+import { realizadoEARealizarDoMes } from "@/lib/dre/orcamento/doMesServidor";
 
 export const dynamic = "force-dynamic";
 
@@ -125,7 +130,14 @@ export default async function OrcamentoPage({
   const foraDoModelo = linhasForaDoModelo(lidas, modelo);
   const textos = Object.fromEntries(modelo.grupos.map((g) => [g.code, (grade[g.code] ?? []).map(textoDaCelula)]));
 
-  const href = (id: string) => `/dre/orcamento?empresa=${companyId}&ano=${ano}&versao=${id}`;
+  // O mês no formato do Orçamento de caixa do Omie (06/12/2026, MEL-1150):
+  // previsto da versão, a realizar (títulos em aberto que vencem no mês) e
+  // realizado (a DRE de caixa do mês), por grupo da DRE.
+  const mes = mesDaTela(params.mes, ano, hoje);
+  const doMes = selecionada ? await realizadoEARealizarDoMes(ctx.tenantId, companyId, ano, mes, modelo) : null;
+  const tabelaDoMes = doMes ? orcamentoDoMes(mes, lidas, doMes.aRealizar, doMes.realizado, modelo) : null;
+
+  const href = (id: string) => `/dre/orcamento?empresa=${companyId}&ano=${ano}&mes=${mes}&versao=${id}`;
   // O comparativo abre no mês mais recente do ano que já passou (ou dezembro).
   const mesDoComparativo = ano < Number(hoje.slice(0, 4)) ? 12 : Math.max(1, Number(hoje.slice(5, 7)));
 
@@ -149,6 +161,14 @@ export default async function OrcamentoPage({
       <FiltroDaEmpresa foco={foco}>
         <FiltroDePeriodo acao="/dre/orcamento" extras={{ empresa: companyId }} naFileira>
           <Input compact type="number" name="ano" defaultValue={ano} min={2000} max={2100} className="w-24" aria-label="Ano" />
+          <Select compact name="mes" defaultValue={String(mes)} aria-label="Mês" className="w-40">
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+              <option key={m} value={m}>
+                {NOMES_DOS_MESES[m - 1]}
+              </option>
+            ))}
+          </Select>
+          {selecionada && <input type="hidden" name="versao" value={selecionada.id} />}
         </FiltroDePeriodo>
       </FiltroDaEmpresa>
 
@@ -237,6 +257,25 @@ export default async function OrcamentoPage({
                 nova (do realizado ou vazia) para orçar nos grupos dele.
               </span>
             </Aviso>
+          )}
+          {tabelaDoMes && doMes && (
+            <>
+              <TabelaDoMes
+                titulo={nomeDoMes(ano, mes)}
+                dados={tabelaDoMes}
+                acoes={
+                  selecionada.status === "RASCUNHO" && podeEditar ? (
+                    <CopiarMes budgetId={selecionada.id} ano={ano} mes={mes} lidoEm={selecionada.updatedAt.toISOString()} />
+                  ) : undefined
+                }
+              />
+              <NotaDeFonte>
+                Previsto: o desta versão para o mês. A realizar: as contas a pagar e a receber em aberto que vencem no mês, pelo
+                que falta ({doMes.titulosEmAberto} {doMes.titulosEmAberto === 1 ? "título" : "títulos"}). Realizado: o que foi pago e
+                recebido no mês, como na aba Caixa{doMes.fonte.tipo === "import" ? " (do relatório importado do Omie)" : ""}. Saldo: o previsto
+                menos o realizado e o a realizar; negativo, passou do orçado. O previsto de cada mês se edita na grade do ano, abaixo.
+              </NotaDeFonte>
+            </>
           )}
           <GradeDoOrcamento
             key={selecionada.id}

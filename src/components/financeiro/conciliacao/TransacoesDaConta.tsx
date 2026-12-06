@@ -45,6 +45,7 @@ import { CamposDaContraparteNova } from "@/components/financeiro/ContraparteNova
 import { CampoDeProjeto } from "@/components/financeiro/CampoDeProjeto";
 import { CamposDoRateio } from "@/components/financeiro/CamposDoRateio";
 import { BARRAS_DO_NIVEL, ROTULO_DO_NIVEL, EXPLICACAO_DO_NIVEL, type NivelDoCasamento } from "@/lib/financeiro/conciliacao/casamento";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type LancamentoResumido = {
   id: string;
@@ -741,9 +742,7 @@ function EscolherLancamentos({ transacao, onClose }: { transacao: LinhaDaTransac
           {lista === null || carregando ? (
             <p className="p-3 text-fs-2 text-fg-muted">Carregando…</p>
           ) : lista.length === 0 ? (
-            <p className="p-3 text-fs-2 text-fg-muted">
-              Nenhum lançamento em aberto ou sem conciliação {busca ? "com esta busca" : "perto desta data"}.
-            </p>
+            <VazioDeSecao className="px-3">Nenhum lançamento em aberto ou sem conciliação {busca ? "com esta busca" : "perto desta data"}.</VazioDeSecao>
           ) : (
             <table className="w-full text-ui">
               <tbody>

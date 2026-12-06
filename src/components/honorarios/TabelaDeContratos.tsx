@@ -14,6 +14,7 @@ import { caminhoDaPasta, useCopiarCaminho } from "./CopiarCaminho";
 import { IconeDoArquivo } from "./ArquivoDaPasta";
 import { AcoesDaLinha, NomeQueAbre, PeDoPainel, SecaoDoPainel, SeloDaSituacao, SubtituloDoPainel, type AcaoPrincipal } from "./PecasDaLista";
 import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // Aba Contratos no padrão da alternativa A (26/11/2026, melhoria-813): selo
 // curto na Situação (o motivo vai na dica e no painel), o nome do contrato
@@ -150,7 +151,7 @@ export function TabelaDeContratos({ empresas, raizUnc, filtrado }: { empresas: E
 }
 
 function Arquivos({ arquivos, escolhido }: { arquivos: ArquivoContratoResumo[]; escolhido?: string }) {
-  if (!arquivos.length) return <p className="text-fg-muted">Nenhum.</p>;
+  if (!arquivos.length) return <VazioDeSecao>Nenhum.</VazioDeSecao>;
   return (
     <ul className="space-y-1.5">
       {arquivos.map((a) => {

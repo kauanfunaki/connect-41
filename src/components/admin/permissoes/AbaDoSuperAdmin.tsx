@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Selo } from "@/components/ui/Selo";
 import { getPrisma } from "@/lib/prisma";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 /**
  * Os Super Admins e os escritórios a que cada um tem acesso (6C-2,
@@ -23,7 +24,7 @@ export async function AbaDoSuperAdmin() {
     },
   });
 
-  if (superAdmins.length === 0) return <p className="text-fs-3 text-fg-muted">Nenhum Super Admin.</p>;
+  if (superAdmins.length === 0) return <VazioDeSecao>Nenhum Super Admin.</VazioDeSecao>;
 
   return (
     <div className="space-y-2">

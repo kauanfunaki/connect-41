@@ -26,6 +26,7 @@ import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { formatCalendarDate, formatInstantDateTime } from "@/lib/format";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Item = NonNullable<Awaited<ReturnType<typeof detalheItem>>>;
 
@@ -76,7 +77,7 @@ export default async function DetalheTechPage({ params, searchParams }: { params
             <p className="mt-1.5 rounded-md bg-surface-2 p-3 text-ui whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{c.body}</p>
           </div>
         </li>)}</ol>
-        : <p className="text-helper text-fg-muted">Nenhum comentário ainda.</p>}
+        : <VazioDeSecao>Nenhum comentário ainda.</VazioDeSecao>}
     </Card>
     <HistoricoDoItem item={item} />
   </>;
@@ -129,7 +130,7 @@ export default async function DetalheTechPage({ params, searchParams }: { params
           <h2 id="tech-descricao" className="text-card-title font-semibold text-fg">Descrição</h2>
           {item.description
             ? <p className="text-body text-fg whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{item.description}</p>
-            : <p className="text-helper text-fg-muted">Sem descrição.</p>}
+            : <VazioDeSecao>Sem descrição.</VazioDeSecao>}
         </section>
         <div className="border-t border-border pt-5"><Anexos item={item} podeEditar={podeEditar} /></div>
       </Card>}

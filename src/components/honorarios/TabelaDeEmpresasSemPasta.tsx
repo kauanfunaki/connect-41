@@ -21,6 +21,7 @@ import {
   type ItemDasAcoes,
 } from "./PecasDaLista";
 import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // Subaba "Empresas sem pasta" no padrão da alternativa A (26/11/2026,
 // melhoria-813): a melhor pasta parecida numa coluna e uma ação por linha —
@@ -181,7 +182,7 @@ function PainelDaEmpresaSemPasta({
         <>
           <SecaoDoPainel rotulo={`Pastas parecidas (${e.sugestoesDePasta.length})`}>
             {e.sugestoesDePasta.length === 0 ? (
-              <p className="text-fg-muted">Nenhuma pasta livre parecida.</p>
+              <VazioDeSecao>Nenhuma pasta livre parecida.</VazioDeSecao>
             ) : (
               <ul className="space-y-2">
                 {e.sugestoesDePasta.map((s) => (

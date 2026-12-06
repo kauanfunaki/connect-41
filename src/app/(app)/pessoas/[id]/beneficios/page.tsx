@@ -12,6 +12,7 @@ import { BeneficioRow } from "@/components/pessoas/BeneficioRow";
 import { formatCalendarDate } from "@/lib/format";
 import { vincularBeneficio, atualizarBeneficioAssignment, removerBeneficioAssignment } from "./actions";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export default async function BeneficiosPessoaPage({
   params,
@@ -62,7 +63,7 @@ export default async function BeneficiosPessoaPage({
 
       <Card className="p-5">
         {beneficios.length === 0 ? (
-          <p className="text-fs-3 text-fg-muted mb-3">Nenhum benefício vinculado ainda.</p>
+          <VazioDeSecao>Nenhum benefício vinculado ainda.</VazioDeSecao>
         ) : (
           <div>
             {beneficios.map((b) => (

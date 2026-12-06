@@ -144,6 +144,11 @@ const MAXIMO_DE_PAGINAS_DE_PEDIDOS = 40;
 
 const emAndamento = new Set<string>();
 
+/** Há uma leitura das contas desta empresa andando agora (a faixa "Trabalhando em" diz "lendo…"). */
+export function leituraDoFinanceiroEmAndamento(tenantId: string, companyId: string): boolean {
+  return emAndamento.has(`${tenantId}:${companyId}`);
+}
+
 type Cred = { appKey: string; appSecret: string };
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});

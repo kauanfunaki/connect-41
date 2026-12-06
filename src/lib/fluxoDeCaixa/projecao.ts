@@ -39,6 +39,24 @@ export type TituloDoPrevisto = TituloEmAberto & {
 /** Onde a conta entra: a linha do fluxo e o nome que aparece dentro dela. */
 export type Classificacao = { linha: string; item: string };
 
+/**
+ * O que aparece dentro de cada linha do previsto (06/12/2026, MEL-1150, seção 4
+ * A do paralelo com o Omie, que tem o fluxo "por categoria" e "por cliente ou
+ * fornecedor"): a categoria (o de sempre) ou o cliente ou fornecedor da conta.
+ * As linhas do Modelo do fluxo não mudam; só o detalhe de dentro.
+ */
+export type DetalheDoPrevisto = "categoria" | "contraparte";
+
+export function detalheValido(valor: string | null | undefined): DetalheDoPrevisto {
+  return valor === "contraparte" ? "contraparte" : "categoria";
+}
+
+/** O classificador com o detalhe pedido: a mesma linha, e dentro dela a categoria ou o cliente ou fornecedor. */
+export function comDetalhe(classificar: (t: TituloDoPrevisto) => Classificacao, detalhe: DetalheDoPrevisto): (t: TituloDoPrevisto) => Classificacao {
+  if (detalhe === "categoria") return classificar;
+  return (t) => ({ linha: classificar(t).linha, item: t.contraparte.trim() || "Sem cliente ou fornecedor" });
+}
+
 export type RegrasDaData = {
   diasReceber: number;
   diasPagar: number;

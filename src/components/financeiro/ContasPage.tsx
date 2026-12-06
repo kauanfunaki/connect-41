@@ -31,6 +31,9 @@ import { Aviso } from "@/components/ui/Aviso";
 import { formatarCompetencia, formatarNumero, formatarReaisDeCentavos } from "@/lib/format";
 import { CAMPOS_DA_EMPRESA_NO_SELETOR } from "@/lib/empresas/opcoesDoSeletor";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
+import { tituloDaGaveta } from "@/lib/financeiro/gavetaDoTituloServidor";
+import { enderecoComTitulo } from "@/lib/financeiro/gavetaDoTitulo";
+import { GavetaDoTitulo } from "./GavetaDoTitulo";
 import { empresaNaUrl, idDaEscolha } from "@/lib/empresas/escolhaDaEmpresa";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { podeUsarATelaDeContas } from "@/lib/financeiro/acessoDaTelaDeContas";
@@ -251,7 +254,8 @@ export async function ContasPage({
 
   // A página n da lista, com todos os filtros da URL — o funil repetido inclusive.
   function hrefDaPagina(n: number) {
-    const q = consultaDe(bruto, ["pagina"]);
+    // A gaveta do título fecha ao trocar de página: o título aberto é desta.
+    const q = consultaDe(bruto, ["pagina", "titulo"]);
     if (n > 1) q.set("pagina", String(n));
     const s = q.toString();
     return s ? `${base}?${s}` : base;
@@ -289,8 +293,14 @@ export async function ContasPage({
   });
   funisNaConsulta(funis, consultaDaExportacao);
 
+  // A gaveta do título (06/12/2026, MEL-1150, seção 2 A do paralelo com o
+  // Omie): o título do endereço (`titulo=`), deste escritório e deste lado,
+  // abre ao lado da lista com Pagamentos, Detalhes e Rateio.
+  const tituloAberto = aba === "contas" && params.titulo ? await tituloDaGaveta(ctx.tenantId, kind, params.titulo, agora) : null;
+
   return (
     <PageContainer>
+      {tituloAberto && <GavetaDoTitulo titulo={tituloAberto} fecharHref={enderecoComTitulo(base, consultaDe(bruto, ["titulo"]).toString(), null)} />}
       {/* Sem "Voltar": é página principal do setor, não uma ficha aberta de
           uma lista — o menu é o caminho de volta. */}
       <PageHeader title={titulo} />

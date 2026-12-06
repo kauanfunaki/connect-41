@@ -33,6 +33,7 @@ import {
 } from "@/lib/dre/orcamento/grade";
 import { planoDeAprovacao, podeEditarVersao, podeReabrir, validarNomeDaVersao, lerAno } from "@/lib/dre/orcamento/versoes";
 import { MODULO_DE_ORCAMENTO } from "@/lib/dre/orcamento/dados";
+import { copiarMes, nomeDoMes } from "@/lib/dre/orcamento/doMes";
 import { recusaDoFoco } from "@/lib/empresas/focoServidor";
 
 const MODULE = MODULO_DE_ORCAMENTO;
@@ -320,6 +321,71 @@ export async function reabrirVersao(budgetId: string): Promise<ResultadoDoOrcame
     entityType: "Budget",
     entityId: budgetId,
     metadata: { companyId: versao.companyId, ano: versao.year, nome: versao.name },
+  });
+  revalidar();
+  return { ok: true, budgetId };
+}
+
+/**
+ * "Copiar de outro mês" (06/12/2026, MEL-1150, como o Orçamento de caixa do
+ * Omie): o previsto de um mês da versão vai para outro mês da mesma versão, no
+ * lugar do que estava lá. Só em rascunho, e com a mesma trava da grade: se a
+ * versão mudou depois que a tela abriu, recusa.
+ */
+export async function copiarMesDoOrcamento(dados: { budgetId: string; de: number; para: number; lidoEm: string }): Promise<ResultadoDoOrcamento> {
+  const c = await contexto();
+  if (!c.ok) return { error: c.erro };
+  const { budgetId, de, para } = dados;
+  const mesValido = (m: number) => Number.isInteger(m) && m >= 1 && m <= 12;
+  if (typeof budgetId !== "string" || !mesValido(de) || !mesValido(para)) return { error: "Escolha os dois meses." };
+  if (de === para) return { error: "Escolha um mês diferente deste para copiar." };
+  const lidoEm = new Date(dados.lidoEm);
+  if (Number.isNaN(lidoEm.getTime())) return { error: "Recarregue a tela antes de copiar." };
+
+  const versao = await c.prisma.budget.findFirst({
+    where: { id: budgetId, tenantId: c.tenantId },
+    select: { id: true, status: true, companyId: true, year: true, name: true },
+  });
+  if (!versao) return { error: "Versão não encontrada." };
+  const foraDoFoco = await recusaDoFoco(c.ctx, [versao.companyId]);
+  if (foraDoFoco) return { error: foraDoFoco };
+  const editavel = podeEditarVersao(versao.status);
+  if (!editavel.pode) return { error: editavel.motivo };
+
+  let copiadas = 0;
+  try {
+    await c.prisma.$transaction(async (tx) => {
+      const marcado = await tx.budget.updateMany({
+        where: { id: budgetId, tenantId: c.tenantId, status: "RASCUNHO", updatedAt: lidoEm },
+        data: { updatedAt: new Date() },
+      });
+      if (marcado.count !== 1) throw new Recusa("Esta versão mudou depois que você abriu (outra gravação ou aprovação) — recarregue a tela.");
+      const linhas = await tx.budgetLine.findMany({ where: { budgetId, month: de }, select: { groupCode: true, month: true, amount: true } });
+      const plano = copiarMes(
+        linhas.map((l) => ({ groupCode: l.groupCode, month: l.month, centavos: centavosDeDecimal(l.amount) })),
+        de,
+        para
+      );
+      await tx.budgetLine.deleteMany({ where: { budgetId, month: para } });
+      if (plano.copiadas.length > 0) {
+        await tx.budgetLine.createMany({
+          data: plano.copiadas.map((l) => ({ budgetId, groupCode: l.groupCode, month: l.month, amount: decimalDeCentavos(l.centavos) })),
+        });
+      }
+      copiadas = plano.copiadas.length;
+    });
+  } catch (err) {
+    if (err instanceof Recusa) return { error: err.message };
+    throw err;
+  }
+
+  await logAudit({
+    tenantId: c.tenantId,
+    userId: c.ctx.userId,
+    action: "dre.budget.saved",
+    entityType: "Budget",
+    entityId: budgetId,
+    metadata: { companyId: versao.companyId, ano: versao.year, nome: versao.name, copiouDe: nomeDoMes(versao.year, de), para: nomeDoMes(versao.year, para), celulas: copiadas },
   });
   revalidar();
   return { ok: true, budgetId };
