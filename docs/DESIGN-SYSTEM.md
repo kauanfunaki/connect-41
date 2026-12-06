@@ -40,11 +40,10 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `FilterButton`, `SegmentedControl`,
   `EmptyState`, `Badge`, `Selo`, `Toast`, `ConfirmDialog`, `BlocoRecolhivel`,
   `FaixaDeTotais`, `MetricCard`, `BotaoDaDica`, `MenuDeMaisAcoes`, `Stepper`,
-  `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade`, `LinhaDeAjuste` (o
-  item de lista que liga e desliga, com o campo embaixo) e as demais da pasta.
   `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade`, `BarraDeProgresso`
   (quanto de um todo já foi feito; trilha na cor da borda, 06/12/2026,
-  MEL-1134) e as demais da pasta.
+  MEL-1134), `LinhaDeAjuste` (o item de lista que liga e desliga, com o campo
+  embaixo) e as demais da pasta.
 - **`src/components/shared/`** — o que monta tela: `PageContainer`,
   `CascoDaTabela`, `ListaResponsiva` (com `TabelaPadrao`, `TextoDaCelula` e
   `CabecalhoDeAcoes`), `FiltrosDaTela`,
