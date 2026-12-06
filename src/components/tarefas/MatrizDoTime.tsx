@@ -22,13 +22,18 @@ function fundo(situacao: SituacaoDoTime, valor: number, maior: number): string {
   return `color-mix(in srgb, ${COR[situacao]} ${forca}%, transparent)`;
 }
 
-const hrefDaCelula = (pessoa: string, situacao: SituacaoDoTime) => `/tarefas?visao=time&pessoa=${encodeURIComponent(pessoa)}&situacao=${situacao}`;
+/** O id da lista da célula, logo abaixo da matriz: o link rola até ela (05/12/2026, MEL-1121). */
+export const ID_DA_LISTA_DO_TIME = "itens-do-time";
+
+const hrefDaCelula = (pessoa: string, situacao: SituacaoDoTime) =>
+  `/tarefas?visao=time&pessoa=${encodeURIComponent(pessoa)}&situacao=${situacao}#${ID_DA_LISTA_DO_TIME}`;
 
 /**
  * O Meu time do coordenador (02/12/2026, melhoria-947, alternativa B do tema C
  * aprovada pelo Kauan): pessoas nas linhas, situações nas colunas, a linha
  * "Time" com os totais no topo. A cor só reforça o número, que está sempre
- * escrito; célula com número é link para a lista logo abaixo.
+ * escrito; célula com número é link para a lista logo abaixo, e o clique
+ * rola a tela até ela (05/12/2026, MEL-1121: a lista ficava fora da vista).
  */
 export function MatrizDoTime({
   time,
@@ -78,7 +83,6 @@ export function MatrizDoTime({
               ) : (
                 <Link
                   href={hrefDaCelula(l.chave, chave)}
-                  scroll={false}
                   aria-label={`${nome}, ${v} ${v === 1 ? singular : rotulo.toLowerCase()}`}
                   aria-current={sel ? "true" : undefined}
                   className={`inline-flex h-8 min-w-10 items-center justify-center rounded-md px-2 tnum text-fg transition-shadow hover:ring-1 hover:ring-border-strong ${
