@@ -70,6 +70,7 @@ import { useCaixaDoWhatsapp } from "@/components/whatsapp/contextoDaCaixa";
 import { DESFECHOS, DESFECHOS_DA_TELA, rotuloDoDesfecho } from "@/lib/whatsapp/atendimentos";
 import { ROTULO_DA_FAIXA } from "@/lib/recrutamento/triagem";
 import { FichaNaConversa } from "./FichaNaConversa";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Props = {
   conversa: ConversaDetalhada;
@@ -541,7 +542,7 @@ export function Conversa({ conversa, agora, candidaturas }: Props) {
 
   const abaHistorico =
     conversa.encerramentos.length === 0 ? (
-      <p className="text-ui text-fg-muted">Nenhum atendimento encerrado nesta conversa ainda.</p>
+      <VazioDeSecao>Nenhum atendimento encerrado nesta conversa ainda.</VazioDeSecao>
     ) : (
       <ol className="flex flex-col gap-2">
         {[...conversa.encerramentos].reverse().map((e, i) => (

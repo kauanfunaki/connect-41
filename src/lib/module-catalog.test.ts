@@ -17,6 +17,8 @@ import {
   FORA_DO_MENU_COM_SOLICITACOES,
   TELAS_DO_BPO_NAS_SOLICITACOES,
   ORDEM_DO_MENU_DO_SETOR,
+  ORDEM_DAS_TELAS_DO_SETOR,
+  ORDEM_DO_SETOR_VENCE_AS_CORES,
   MODULO_NO_LUGAR_DOS_QUADROS,
   chamadosNoMenuDoSetor,
 } from "./module-catalog";
@@ -214,7 +216,8 @@ describe("grupos dos módulos", () => {
     for (const grupo of ORDEM_DOS_GRUPOS) {
       expect(grupoDoSlug(slugDoGrupo(grupo))).toBe(grupo);
     }
-    expect(slugDoGrupo("Banco e caixa")).toBe("banco-e-caixa");
+    expect(slugDoGrupo("Vendas e notas")).toBe("vendas-e-notas");
+    expect(slugDoGrupo("Finanças")).toBe("financas");
     expect(grupoDoSlug("operacao")).toBe("Operação");
     expect(grupoDoSlug("grupo-que-nao-existe")).toBeNull();
     expect(grupoDoSlug(null)).toBeNull();
@@ -226,15 +229,28 @@ describe("grupos dos módulos", () => {
   });
 
   // Desde 05/12/2026 (MIG-1084, menu A) a Prévia de fechamento vem antes, solta, no grupo só dela.
-  it("o BPO abre pela Prévia de fechamento e pelas contas, e o resultado vem depois do operacional", () => {
+  // Desde 06/12/2026 (MEL-1150, menu A do paralelo com o Omie), os grupos são os módulos do Omie.
+  it("o BPO abre pela Prévia de fechamento e por Finanças, e os grupos são os módulos do Omie", () => {
     const blocos = agruparModulos(getModulesForSector("bpo"));
     const grupos = blocos.map((g) => g.grupo);
-    expect(grupos.slice(0, 2)).toEqual(["Fechamento", "Contas"]);
+    expect(grupos.slice(0, 2)).toEqual(["Fechamento", "Finanças"]);
     expect(blocos[0].itens.map((m) => m.code)).toEqual(["bpo_previa_fechamento"]);
-    expect(ORDEM_DO_MENU_DO_SETOR.bpo).toEqual(["Fechamento"]);
-    expect(grupos.indexOf("Resultado")).toBeGreaterThan(grupos.indexOf("Banco e caixa"));
-    // Quinze telas em cinco ou seis grupos: é o que tira a lista única da sidebar.
-    expect(grupos.length).toBeGreaterThanOrEqual(5);
+    expect(ORDEM_DO_MENU_DO_SETOR.bpo).toEqual(["Fechamento", "Finanças", "Vendas e notas", "Estoque", "Relatórios", "Cliente", "Cadastros"]);
+    expect(ORDEM_DO_SETOR_VENCE_AS_CORES.has("bpo")).toBe(true);
+    // O Finanças do Omie num grupo só: contas, conciliação, fluxo e DRE.
+    const financas = getModulesForSector("bpo").filter((m) => m.group === "Finanças").map((m) => m.code);
+    expect(financas).toEqual(expect.arrayContaining(["bpo_contas_pagar", "bpo_contas_receber", "bpo_lancamentos", "bpo_cobranca", "bpo_conciliacao", "bpo_fluxo_caixa", "bpo_dre"]));
+    expect(getModuleDef("bpo_emitir_nfse")?.group).toBe("Vendas e notas");
+    // A ordem das telas do BPO só tem telas do BPO, cada uma uma vez.
+    const ordemDasTelas = ORDEM_DAS_TELAS_DO_SETOR.bpo;
+    expect(new Set(ordemDasTelas).size).toBe(ordemDasTelas.length);
+    for (const c of ordemDasTelas) expect(getModuleDef(c)?.sectorCode, c).toBe("bpo");
+  });
+
+  it("os endereços dos grupos antigos do BPO levam a Finanças", async () => {
+    const regra = ((await nextConfig.redirects?.()) ?? []).find((r) => r.source.startsWith("/setor/bpo/grupo/:grupo"));
+    expect(regra?.destination).toBe(`/setor/bpo/grupo/${slugDoGrupo("Finanças")}`);
+    for (const antigo of ["contas", "banco-e-caixa", "resultado"]) expect(regra?.source).toContain(antigo);
   });
 });
 

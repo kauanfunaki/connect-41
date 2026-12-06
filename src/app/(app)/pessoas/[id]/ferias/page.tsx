@@ -12,6 +12,7 @@ import { FeriasRow } from "@/components/pessoas/FeriasRow";
 import { formatCalendarDate } from "@/lib/format";
 import { criarFerias, atualizarFerias, excluirFerias } from "./actions";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export default async function FeriasPage({
   params,
@@ -52,7 +53,7 @@ export default async function FeriasPage({
 
       <Card className="p-5">
         {vacations.length === 0 ? (
-          <p className="text-fs-3 text-fg-muted mb-3">Nenhuma férias programada ainda.</p>
+          <VazioDeSecao>Nenhuma férias programada ainda.</VazioDeSecao>
         ) : (
           <div>
             {vacations.map((v) => (

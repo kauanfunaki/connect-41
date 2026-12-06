@@ -49,7 +49,7 @@ export default async function GuiasEstaduaisEMunicipaisPage({ searchParams }: { 
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   const { escolha, empresa, foco } = await escolherEmpresaDaTela(ctx, params.empresa, empresas, { comFoco: true });
 
-  const trilha = <Breadcrumb items={[{ label: "Documentos fiscais", href: "/documentos-fiscais" }, { label: "Guias estaduais e municipais" }]} />;
+  const trilha = <Breadcrumb items={[{ label: "Documentos", href: "/documentos-fiscais" }, { label: "Guias estaduais e municipais" }]} />;
   if (!empresa) {
     return (
       <PageContainer>

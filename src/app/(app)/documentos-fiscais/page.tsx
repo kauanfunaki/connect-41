@@ -1,6 +1,7 @@
+import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
-import { Upload, FileText, Truck, Hourglass, CheckCircle2, EyeOff, FileX2, Package, Receipt, Landmark, ListChecks } from "lucide-react";
+import { Upload, FileText, Truck, Hourglass, CheckCircle2, EyeOff, FileX2, Package, Receipt, Landmark, ListChecks, ReceiptText, FileSignature } from "lucide-react";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { ConferirChaves } from "@/components/fiscal/ConferirChaves";
 import { BaixarTodosEmZip } from "@/components/fiscal/BaixarXmlsEmZip";
@@ -10,8 +11,11 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
+import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
+import { ItemDoMenu } from "@/components/ui/Popover";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canActOnSector, canViewSector } from "@/lib/auth/context";
+import { podeNoModulo } from "@/lib/auth/modulo";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { listarPaginaDoAcervo, contarDocumentos, competenciasDisponiveis, resumoPorDestino, type Contagem, type FiltroDoAcervo } from "@/lib/fiscal/data";
 import type { AlcanceFiscal } from "@/lib/fiscal/alcance";
@@ -19,6 +23,9 @@ import { SkeletonMetrics } from "@/components/shared/SkeletonParts";
 import { AcervoTable, PaginacaoDoAcervo } from "@/components/fiscal/AcervoTable";
 import { BuscaDoAcervo, FiltrosDoAcervo } from "@/components/fiscal/AcervoFiltros";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { AbaDosRecusados } from "@/components/fiscal/documentos/AbaDosRecusados";
+import { AbaDaNfse } from "@/components/fiscal/documentos/AbaDaNfse";
+import { AreaLocalSped } from "@/components/fiscal/sped/AreaLocalSped";
 import { nomeExibicao } from "@/lib/companyName";
 import { CAMPOS_DA_EMPRESA_NO_SELETOR } from "@/lib/empresas/opcoesDoSeletor";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
@@ -26,6 +33,11 @@ import { alcanceFiscalDaEscolha } from "@/lib/empresas/escopoDaEscolha";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import type { FiscalDocumentType, FiscalDocumentDestination } from "@/generated/prisma/enums";
 import { ehFinalidade } from "@/lib/fiscal/finalidade";
+import { contarRecusas } from "@/lib/fiscal/recusasServidor";
+import { ABAS_DOS_DOCUMENTOS, abaDosDocumentos, abasVisiveisDosDocumentos, hrefDaAbaDosDocumentos, type AbaDosDocumentos } from "@/lib/fiscal/abasDosDocumentos";
+import { CAMINHO_DO_ENVIO } from "@/lib/fiscal/motor/enviarEEntrega";
+
+export const dynamic = "force-dynamic";
 
 // `SECTOR` é a chave do dado (onde o módulo nasce) e o padrão do gate; o
 // acesso segue o setor que opera o módulo neste tenant — ver `setorDoModulo`.
@@ -33,26 +45,125 @@ const SECTOR = "fiscal";
 const MODULE = "fiscal_documentos";
 const INTEIRO = new Intl.NumberFormat("pt-BR");
 
-// Acervo de documentos fiscais — o que já foi emitido, espelhado aqui.
+const ICONES_DAS_ABAS: Record<AbaDosDocumentos, ReactNode> = {
+  nfe: <FileText />,
+  nfse: <ReceiptText />,
+  contratos: <FileSignature />,
+  recusados: <FileX2 />,
+  chaves: <ListChecks />,
+};
+
+type Params = Record<string, string | undefined>;
+
+/** O envio único, na raiz da empresa da tela quando há uma. */
+function hrefDoEnvio(raiz: string | null | undefined): string {
+  return raiz && /^\d{8}$/.test(raiz) ? `${CAMINHO_DO_ENVIO}?raiz=${raiz}` : CAMINHO_DO_ENVIO;
+}
+
+// Documentos do Fiscal (06/12/2026, MEL-1132, decisões 2 e 3, alternativas A):
+// uma tela, com uma aba por tipo — NF-e e CT-e (o acervo), NFS-e, Contratos e
+// recibos, Recusados e Conferir chaves. Cada aba obedece ao módulo de antes e
+// traz as colunas, os filtros e as ações de antes. No alto, uma ação só, o
+// "Enviar documentos" (o envio único, que grava no acervo e no motor), e as
+// ferramentas no "Mais ações".
 //
-// O módulo NÃO emite nada: reflete, aceita o que falta (deduplicando) e vira
+// O acervo NÃO emite nada: reflete, aceita o que falta (deduplicando) e vira
 // lançamento. Emissão está em standby desde 2026-08-21.
 export default async function DocumentosFiscaisPage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | undefined>>;
+  searchParams: Promise<Params>;
 }) {
   const ctx = await getAuthContext();
   if (!ctx.tenantId) notFound();
   // Abre para quem vê: a Diretoria lê (02/12/2026, FUN-962); os botões e as actions pedem "agir".
   const setores = (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR;
-  if (!canViewSector(ctx, setores)) notFound();
-  const podeAgir = canActOnSector(ctx, setores);
   // Gate de módulo além do gate de setor: o módulo é vendido por plano, e quem
-  // é do fiscal num tenant que não contratou não deve ver a tela.
-  if (!(await isModuleEnabled(ctx.tenantId, MODULE))) notFound();
+  // é do fiscal num tenant que não contratou não deve ver a aba.
+  const [acervoLigado, veNfse, veContratos, agirNoMotor] = await Promise.all([
+    isModuleEnabled(ctx.tenantId, MODULE),
+    podeNoModulo(ctx, "fiscal_acervo", "ver"),
+    podeNoModulo(ctx, "fiscal_classificacao", "ver"),
+    podeNoModulo(ctx, "fiscal_acervo", "agir"),
+  ]);
+  const veAcervo = acervoLigado && canViewSector(ctx, setores);
+  const podeAgir = veAcervo && canActOnSector(ctx, setores);
+  const visiveis = abasVisiveisDosDocumentos({ fiscal_documentos: veAcervo, fiscal_acervo: veNfse, fiscal_classificacao: veContratos });
 
   const params = await searchParams;
+  const aba = abaDosDocumentos(params.aba, visiveis);
+  if (!aba) notFound();
+
+  // O número na aba só onde a contagem é leve: os recusados (uma contagem numa
+  // tabela pequena). O acervo, a NFS-e e os contratos pedem leituras pesadas.
+  const recusados = visiveis.includes("recusados") ? await contarRecusas(ctx.tenantId) : 0;
+
+  const montarCabecalho = (recorte: { empresa?: string | null; raiz?: string | null } = {}) => {
+    const deAba = { empresa: recorte.empresa ?? params.empresa, raiz: recorte.raiz ?? params.raiz, competencia: params.competencia };
+    return (
+      <>
+        <PageHeader
+          title="Documentos"
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              {/* As ferramentas do acervo saíram do alto (06/12/2026, MEL-1132, decisão 3 A):
+                  eram seis botões; o "XML recusados" virou a aba Recusados. */}
+              {veAcervo && (
+                <MenuDeMaisAcoes rotulo="Mais ações" size="md" width={240} sempreMenu classeDoGatilho="h-9! w-9!">
+                  {/* O cadastro fiscal (27/11/2026, funcionalidade-899). */}
+                  <ItemDoMenu href="/documentos-fiscais/cadastro" icone={<Package />}>Cadastro fiscal</ItemDoMenu>
+                  {/* As guias estaduais e municipais (30/11/2026, funcionalidade-901). */}
+                  <ItemDoMenu href="/documentos-fiscais/guias" icone={<Receipt />}>Guias de ICMS e ISS</ItemDoMenu>
+                  <ItemDoMenu href="/documentos-fiscais/cte" icone={<Truck />}>Consultar CT-e</ItemDoMenu>
+                  {/* A EFD-Reinf pelas retenções do acervo (30/11/2026, funcionalidade-902). */}
+                  <ItemDoMenu href="/documentos-fiscais/reinf" icone={<Landmark />}>EFD-Reinf</ItemDoMenu>
+                </MenuDeMaisAcoes>
+              )}
+              {/* O envio único: grava o XML no acervo e manda ao motor do SPED quando ele está ligado. */}
+              {(podeAgir || agirNoMotor) && (
+                <Button href={hrefDoEnvio(deAba.raiz)}>
+                  <Upload size={14} /> Enviar documentos
+                </Button>
+              )}
+            </div>
+          }
+        />
+        <AbasDeLink
+          aria-label="Tipos de documento"
+          ativa={aba}
+          abas={ABAS_DOS_DOCUMENTOS.filter((a) => visiveis.includes(a.chave)).map((a) => ({
+            chave: a.chave,
+            rotulo: a.rotulo,
+            href: hrefDaAbaDosDocumentos(a.chave, deAba),
+            icone: ICONES_DAS_ABAS[a.chave],
+            ...(a.chave === "recusados" && recusados > 0 ? { contagem: recusados } : {}),
+          }))}
+        />
+      </>
+    );
+  };
+
+  // As abas que não são do acervo trazem o recorte delas (a raiz da NFS-e, a
+  // empresa e o período dos contratos) e montam a tela com o cabeçalho daqui.
+  if (aba === "nfse") {
+    return (
+      <PageContainer>
+        <AbaDaNfse ctx={ctx} params={params} cabecalho={montarCabecalho()} />
+      </PageContainer>
+    );
+  }
+  if (aba === "contratos") {
+    return <AreaLocalSped aba="classificacao" params={{ ...params, vista: "apoio" }} cabecalho={montarCabecalho()} vistaFixa />;
+  }
+  if (aba === "recusados") {
+    return (
+      <PageContainer>
+        {montarCabecalho()}
+        <AbaDosRecusados tenantId={ctx.tenantId} />
+      </PageContainer>
+    );
+  }
+
   const prisma = getPrisma();
 
   // Uma empresa por vez (13/10/2026): a da faixa "Trabalhando em" (05/11/2026),
@@ -71,57 +182,15 @@ export default async function DocumentosFiscaisPage({
   const { escolha, empresa, foco } = await escolherEmpresaDaTela(ctx, params.empresa, empresas, { comFoco: true });
   const alcance = alcanceFiscalDaEscolha(ctx.tenantId, escolha);
 
-  const cabecalho = (
-    <PageHeader
-      title="Documentos fiscais"
-      action={
-        <div className="flex flex-wrap items-center gap-2">
-          {/* O cadastro fiscal (27/11/2026, funcionalidade-899). */}
-          <Button href="/documentos-fiscais/cadastro" variant="secondary">
-            <Package size={14} /> Cadastro fiscal
-          </Button>
-          {/* As guias estaduais e municipais (30/11/2026, funcionalidade-901). */}
-          <Button href="/documentos-fiscais/guias" variant="secondary">
-            <Receipt size={14} /> Guias de ICMS e ISS
-          </Button>
-          <Button href="/documentos-fiscais/cte" variant="secondary">
-            <Truck size={14} /> Consultar CT-e
-          </Button>
-          {/* A EFD-Reinf pelas retenções do acervo (30/11/2026, funcionalidade-902). */}
-          <Button href="/documentos-fiscais/reinf" variant="secondary">
-            <Landmark size={14} /> EFD-Reinf
-          </Button>
-          <Button href="/documentos-fiscais/recusados" variant="secondary">
-            <FileX2 size={14} /> XML recusados
-          </Button>
-          {podeAgir && (
-            <Button href="/documentos-fiscais/entrada">
-              <Upload size={14} /> Entrada de XML
-            </Button>
-          )}
-        </div>
-      }
-    />
-  );
+  // A empresa da tela vai para as outras abas: a NFS-e pela raiz do CNPJ.
+  const raizDaEmpresa = empresa?.cnpj ? empresa.cnpj.replace(/\D/g, "").slice(0, 8) : null;
+  const cabecalho = montarCabecalho({ empresa: empresa?.id ?? null, raiz: raizDaEmpresa });
   const filtroDaEmpresa = <FiltroDaEmpresa foco={foco} />;
-  // As abas (04/12/2026, MIG-1056, fase 4, desenho A): o acervo e a conferência
-  // de uma lista de chaves, as duas na empresa da tela.
-  const aba = params.aba === "chaves" ? "chaves" : "documentos";
-  const abas = (
-    <AbasDeLink
-      ativa={aba}
-      abas={[
-        { chave: "documentos", rotulo: "Documentos", href: `/documentos-fiscais${empresa ? `?empresa=${empresa.id}` : ""}`, icone: <FileText /> },
-        { chave: "chaves", rotulo: "Conferir uma lista de chaves", href: `/documentos-fiscais?aba=chaves${empresa ? `&empresa=${empresa.id}` : ""}`, icone: <ListChecks /> },
-      ]}
-    />
-  );
 
   if (!alcance || !empresa) {
     return (
       <PageContainer>
         {cabecalho}
-        {abas}
         {filtroDaEmpresa}
         <EscolhaAEmpresa escolha={escolha} porQue="O acervo tem centenas de milhares de documentos; a tela mostra os de uma empresa por vez." />
       </PageContainer>
@@ -132,7 +201,6 @@ export default async function DocumentosFiscaisPage({
     return (
       <PageContainer>
         {cabecalho}
-        {abas}
         {filtroDaEmpresa}
         {/* A key troca o estado da conferência quando a empresa muda. */}
         <ConferirChaves key={empresa.id} empresaId={empresa.id} />
@@ -193,10 +261,7 @@ export default async function DocumentosFiscaisPage({
 
   return (
     <PageContainer>
-      {/* Os dois atalhos eram links pintados à mão para parecer botão; agora são
-          o `Button` (conferência de 30/09: botão não é link). */}
       {cabecalho}
-      {abas}
       {filtroDaEmpresa}
 
       {semNenhum ? (
@@ -204,7 +269,7 @@ export default async function DocumentosFiscaisPage({
           <EmptyState
             icon={<FileText />}
             title="Nenhum documento desta empresa no acervo"
-            description="Os documentos chegam pela sincronização com o SPED ou pela entrada de XML."
+            description="Os documentos chegam pela sincronização com o SPED ou pelo Enviar documentos."
           />
         </Card>
       ) : (

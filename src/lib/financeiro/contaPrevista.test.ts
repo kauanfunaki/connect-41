@@ -18,7 +18,7 @@ describe("contaPrevistaDoLancamento", () => {
     const inativa = { ...conta, active: false };
     expect(contaPrevistaDoLancamento({ companyId: "e1", informadoId: "cc1", conta: inativa })).toEqual({
       ok: false,
-      erro: "Conta corrente inativa — escolha outra ou reative em Banco e caixa.",
+      erro: "Conta corrente inativa — escolha outra ou reative na Conciliação bancária.",
     });
     expect(contaPrevistaDoLancamento({ companyId: "e1", informadoId: "cc1", conta: inativa, atualId: "cc1" })).toEqual({ ok: true, contaId: "cc1" });
   });

@@ -38,10 +38,12 @@ export function LinhaDaEmpresa({ empresa: e, noCasco = false }: { empresa: Empre
           </Selo>
         ) : (
           // A contagem no `Contador` (15/10/2026): o `Selo` é de
-          // situação. O envio novo continua no selo de atenção.
+          // situação. O envio novo continua no selo de atenção. Na tinta da
+          // marca desde 06/12/2026 (MEL-1139): no cinza, a quantidade de
+          // documentos não se destacava.
           <span className="shrink-0 inline-flex">
             <span aria-hidden className="inline-flex">
-              <Contador valor={e.documentos} teto={Number.MAX_SAFE_INTEGER} />
+              <Contador tom="marca" valor={e.documentos} teto={Number.MAX_SAFE_INTEGER} />
             </span>
             <span className="sr-only">{rotulo}</span>
           </span>

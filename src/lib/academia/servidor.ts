@@ -36,9 +36,10 @@ import {
   type LinhaDoResultado, type PosicaoNoRanking,
 } from "./ranking";
 import { faltaParaOProximo, janelaDoGrafico, mesesDaJanela, serieDoGrafico } from "./colocacao";
+import { erroDoPremio, premioSemNada, premiosQueAparecem } from "./premio";
 import type {
-  ColocacaoNoMes, DesafioDeHoje, GraficoDoMes, LinhaDaTela, MediaNaTela, QuestaoNaTela, RankingNaTela, ResultadoDoEnvio, ResumoDaAcademia, ResumoDoTeste,
-  RodadaServida, TextoNaTela,
+  ColocacaoNoMes, DesafioDeHoje, GraficoDoMes, LinhaDaTela, MediaNaTela, PremiosDoMesNaAdministracao, QuestaoNaTela, RankingNaTela, ResultadoDoEnvio,
+  ResumoDaAcademia, ResumoDoTeste, RodadaServida, TextoNaTela,
 } from "./tipos";
 
 type Quem = Pick<AuthContext, "userId" | "tenantId" | "homeTenantId" | "role" | "sectors" | "subscriptionReadOnly" | "activeSector">;
@@ -264,11 +265,14 @@ export async function estadoDoTeste(ctx: Pick<Quem, "tenantId" | "userId">, test
 
 /**
  * Os prêmios do mês: o do pódio (top 3 de cada teste) e o da maior evolução
- * (Fase 2). Texto vazio vira nulo.
+ * (Fase 2). Texto vazio vira nulo; desligado também (06/12/2026, MEL-1143).
  */
 export async function premiosDoMes(tenantId: string, mes: string): Promise<{ podio: string | null; evolucao: string | null }> {
-  const p = await getPrisma().academiaPremio.findUnique({ where: { tenantId_mes: { tenantId, mes } }, select: { texto: true, textoEvolucao: true } });
-  return { podio: p?.texto || null, evolucao: p?.textoEvolucao || null };
+  const p = await getPrisma().academiaPremio.findUnique({
+    where: { tenantId_mes: { tenantId, mes } },
+    select: { texto: true, textoEvolucao: true, podioLigado: true, evolucaoLigada: true },
+  });
+  return premiosQueAparecem(p);
 }
 
 export async function premioDoMes(tenantId: string, mes: string): Promise<string | null> {
@@ -940,10 +944,18 @@ export async function excluirQuestao(ctx: Quem, id: unknown): Promise<{ ok: true
   return { ok: true };
 }
 
-/** Os prêmios dos meses pedidos (o do pódio e o da maior evolução), para a tela de administração. */
-export async function premiosDosMeses(tenantId: string, meses: string[]): Promise<Record<string, { podio: string; evolucao: string }>> {
-  const linhas = await getPrisma().academiaPremio.findMany({ where: { tenantId, mes: { in: meses } }, select: { mes: true, texto: true, textoEvolucao: true } });
-  return Object.fromEntries(linhas.map((l) => [l.mes, { podio: l.texto, evolucao: l.textoEvolucao ?? "" }]));
+/**
+ * Os prêmios dos meses pedidos (o do pódio e o da maior evolução), para a tela
+ * de administração: o texto guardado e o interruptor de cada um (MEL-1143).
+ */
+export async function premiosDosMeses(tenantId: string, meses: string[]): Promise<Record<string, PremiosDoMesNaAdministracao>> {
+  const linhas = await getPrisma().academiaPremio.findMany({
+    where: { tenantId, mes: { in: meses } },
+    select: { mes: true, texto: true, textoEvolucao: true, podioLigado: true, evolucaoLigada: true },
+  });
+  return Object.fromEntries(
+    linhas.map((l) => [l.mes, { podio: l.texto, evolucao: l.textoEvolucao ?? "", podioLigado: l.podioLigado, evolucaoLigada: l.evolucaoLigada }]),
+  );
 }
 
 const premioSchema = z.object({
@@ -951,21 +963,35 @@ const premioSchema = z.object({
   texto: z.string().trim().max(200, "Use até 200 caracteres."),
   // Fase 2: o prêmio da maior evolução. Sem o campo (tela antiga), fica como está.
   textoEvolucao: z.string().trim().max(200, "Use até 200 caracteres.").optional(),
+  // Os interruptores (06/12/2026, MEL-1143). Sem eles (tela antiga), o texto diz se está ligado.
+  podioLigado: z.boolean().optional(),
+  evolucaoLigada: z.boolean().optional(),
 });
 
-/** Grava os prêmios do mês; os dois vazios tiram o prêmio do mês. */
+/**
+ * Grava os prêmios do mês. Desligado, o texto fica guardado (MEL-1143); sem
+ * texto nenhum, a linha do mês sai.
+ */
 export async function salvarPremio(ctx: Quem, raw: unknown): Promise<{ ok: true } | { erro: string }> {
   if (!(await podeAdministrar(ctx))) return SEM_PERMISSAO;
   const parsed = premioSchema.safeParse(raw);
   if (!parsed.success) return { erro: parsed.error.issues[0].message };
   const { mes, texto } = parsed.data;
   const db = getPrisma();
-  const atual = await db.academiaPremio.findUnique({ where: { tenantId_mes: { tenantId: ctx.tenantId, mes } }, select: { textoEvolucao: true } });
+  const atual = await db.academiaPremio.findUnique({ where: { tenantId_mes: { tenantId: ctx.tenantId, mes } }, select: { textoEvolucao: true, evolucaoLigada: true } });
   const textoEvolucao = parsed.data.textoEvolucao ?? atual?.textoEvolucao ?? "";
-  if (!texto && !textoEvolucao) {
+  const pedido = {
+    texto,
+    textoEvolucao,
+    podioLigado: parsed.data.podioLigado ?? Boolean(texto),
+    evolucaoLigada: parsed.data.evolucaoLigada ?? (parsed.data.textoEvolucao === undefined ? (atual?.evolucaoLigada ?? false) && Boolean(textoEvolucao) : Boolean(textoEvolucao)),
+  };
+  const erro = erroDoPremio(pedido);
+  if (erro) return { erro };
+  if (premioSemNada(pedido)) {
     await db.academiaPremio.deleteMany({ where: { tenantId: ctx.tenantId, mes } });
   } else {
-    const dados = { texto, textoEvolucao: textoEvolucao || null, updatedById: ctx.userId };
+    const dados = { texto, textoEvolucao: textoEvolucao || null, podioLigado: pedido.podioLigado, evolucaoLigada: pedido.evolucaoLigada, updatedById: ctx.userId };
     await db.academiaPremio.upsert({
       where: { tenantId_mes: { tenantId: ctx.tenantId, mes } },
       create: { tenantId: ctx.tenantId, mes, ...dados },
@@ -974,7 +1000,7 @@ export async function salvarPremio(ctx: Quem, raw: unknown): Promise<{ ok: true 
   }
   await logAudit({
     tenantId: ctx.tenantId, userId: ctx.userId, action: "academia.premio.update", entityType: "AcademiaPremio", entityId: mes,
-    metadata: { mes, texto: texto || null, textoEvolucao: textoEvolucao || null },
+    metadata: { mes, texto: texto || null, textoEvolucao: textoEvolucao || null, podioLigado: pedido.podioLigado, evolucaoLigada: pedido.evolucaoLigada },
   });
   return { ok: true };
 }

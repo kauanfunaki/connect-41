@@ -26,6 +26,7 @@ import type {
 } from "@/lib/contabil-core/conciliacao/revisaoTipos";
 import { EditorDaRevisao } from "./EditorDaRevisao";
 import { VinculosManuais } from "./VinculosManuais";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // A revisão manual da conciliação (Bloco B, Fase B3, 12/11/2026): porte do `RevisaoManual.tsx` e do
 // `AcoesAnaliseSalva.tsx` do Contábil Core. Duas partes:
@@ -309,9 +310,7 @@ export function RevisaoManual(props: Props) {
           </div>
         )}
         {dados && dados.itens.length === 0 && (
-          <p className="text-ui text-fg-muted">
-            Nenhuma revisão salva.{podeAgir ? " Depois de conciliar, use “Revisar composição manualmente” nas pendências." : ""}
-          </p>
+          <VazioDeSecao>Nenhuma revisão salva.{podeAgir ? " Depois de conciliar, use “Revisar composição manualmente” nas pendências." : ""}</VazioDeSecao>
         )}
         {dados && dados.itens.length > 0 && (
           <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto" aria-busy={lista.carregando}>

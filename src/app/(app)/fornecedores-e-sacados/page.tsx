@@ -32,6 +32,7 @@ import { NovaCategoriaDaEmpresa, LinhaDaDre, EsconderDoPadrao, EditarCategoriaDa
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FormEncargosDaEmpresa } from "@/components/financeiro/FormEncargos";
 import { descricaoDaRegra, regraDasColunas, regraNoCampo } from "@/lib/financeiro/baixa/encargos";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export const dynamic = "force-dynamic";
 
@@ -933,7 +934,7 @@ async function AbaDeEncargos({ tenantId, companyId, podeEditar }: { tenantId: st
       <Card className="p-5">
         <h2 className="mb-3 text-label font-semibold text-fg">Com regra própria</h2>
         {comRegra.length === 0 ? (
-          <p className="text-ui text-fg-muted">Nenhum cadastro com regra própria.</p>
+          <VazioDeSecao>Nenhum cadastro com regra própria.</VazioDeSecao>
         ) : (
           <ul className="divide-y divide-border-soft text-ui">
             {comRegra.map((c) => (

@@ -11,6 +11,8 @@ import { formatCnpj } from "@/lib/format";
 import { rotuloDaEmpresaNaFaixa, telaDoFoco } from "@/lib/empresas/foco";
 import type { EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import { empresasParaOFoco, pararDeTrabalharNaEmpresa, trabalharNaEmpresa } from "@/app/(app)/foco-actions";
+import type { OmieDaFaixa } from "@/lib/integracoes/omie/estadoDaLeitura";
+import { OmieNaFaixa } from "./OmieNaFaixa";
 
 /** O que a faixa mostra da empresa em foco — montado no layout. */
 export type FocoDaFaixa = {
@@ -229,7 +231,7 @@ const TAMANHO_DA_LISTA = 8;
  * Fora da rolagem, como a faixa da assinatura em modo de leitura: fica parada
  * no topo, e a tela de altura cheia só perde a altura dela (44px).
  */
-export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; escritorio: string }) {
+export function FaixaDoFoco({ foco, escritorio, omie = null }: { foco: FocoDaFaixa | null; escritorio: string; omie?: OmieDaFaixa | null }) {
   const caminho = usePathname();
   const parametros = useSearchParams();
   const router = useRouter();
@@ -735,10 +737,15 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
           </button>
         )}
         {foco && (
-          <Button variant="ghost" size="xs" onClick={sair} disabled={pendente} className="ml-auto flex-shrink-0" data-dica="Parar de trabalhar numa empresa: as telas por empresa voltam a mostrar todas">
-            <LogOut size={13} aria-hidden />
-            <span className="hidden sm:inline">Todas as empresas</span>
-          </Button>
+          // O estado do Omie da empresa (06/12/2026, MEL-1150) fica à direita,
+          // junto do "Todas as empresas": é da empresa da aba, e não de uma aba.
+          <div className="ml-auto flex flex-shrink-0 items-center gap-2">
+            {omie && !pendente && !abrindo && <OmieNaFaixa omie={omie} />}
+            <Button variant="ghost" size="xs" onClick={sair} disabled={pendente} className="flex-shrink-0" data-dica="Parar de trabalhar numa empresa: as telas por empresa voltam a mostrar todas">
+              <LogOut size={13} aria-hidden />
+              <span className="hidden sm:inline">Todas as empresas</span>
+            </Button>
+          </div>
         )}
       </div>
 

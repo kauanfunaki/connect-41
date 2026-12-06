@@ -341,7 +341,7 @@ Em uma implantação autorizada, configure banco, JWT, chave de cifra e `APP_PUB
 
 O Controle interno do Tech e as chaves adicionais do Ops Center dependem das migrations `20261021160000_tech_internal` e `20261023120000_ops_multiple_keys`; aplique-as no ambiente autorizado antes da publicação. O SPED Contábil exige a implantação separada da API contábil do motor SPED.
 
-Preserve o banco e os diretórios graváveis **`storage/`** e **`public/uploads/`** com volumes e backups apropriados. O build não executa migrations. Alterações do banco de um ambiente existente devem seguir o fluxo de publicação autorizado, com revisão das migrations e backup; o atualizador em `scripts/local/` atende somente ao banco local especificado nele.
+Preserve o banco e os diretórios graváveis **`storage/`** e **`public/uploads/`** com volumes e backups apropriados — a rotina (dump diário cifrado no R2, retenção, teste de restauração mensal e alerta) está em [`docs/BACKUP.md`](docs/BACKUP.md), com o serviço em `infra/backup/`. O build não executa migrations. Alterações do banco de um ambiente existente devem seguir o fluxo de publicação autorizado, com revisão das migrations e backup; o atualizador em `scripts/local/` atende somente ao banco local especificado nele.
 
 ## Onde encontrar informações
 

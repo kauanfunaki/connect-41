@@ -9,6 +9,8 @@ import { QuestoesDaAcademia } from "@/components/academia/admin/QuestoesDaAcadem
 import { PremioDoMes } from "@/components/academia/admin/PremioDoMes";
 import { abrirAcademia, ativosDoBanco, listarQuestoes, listarTextos, premiosDosMeses } from "@/lib/academia/servidor";
 import { mesAnterior, mesDoInstante, nomeDoMes, podeExcluirDoBanco } from "@/lib/academia/regras";
+import { premiosQueAparecem } from "@/lib/academia/premio";
+import type { PremiosDoMesNaAdministracao } from "@/lib/academia/tipos";
 import { ativosEmTexto, faltaCadastrar, faltaEmDetalhe, faltaEmTexto, totalDeAtivos, type AtivosPorNivel, type Banco } from "@/lib/academia/saude";
 
 type Aba = "textos" | "questoes" | "premio";
@@ -33,10 +35,16 @@ const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * está abaixo do mínimo (em âmbar) e o prêmio do mês, com o do mês seguinte
  * embaixo. Cada cartão abre a aba do que mostra.
  */
-function itensDaSaude(ativos: Record<Banco, AtivosPorNivel>, premios: Record<string, { podio: string; evolucao: string }>, atual: string, seguinte: string): ItemDeTotal[] {
+function itensDaSaude(ativos: Record<Banco, AtivosPorNivel>, premios: Record<string, PremiosDoMesNaAdministracao>, atual: string, seguinte: string): ItemDeTotal[] {
   const falta = faltaCadastrar(ativos);
-  const premio = premios[atual]?.podio || premios[atual]?.evolucao || "";
-  const proximo = premios[seguinte]?.podio || premios[seguinte]?.evolucao || "";
+  // Só o prêmio ligado conta (MEL-1143): desligado, o texto fica guardado e não aparece.
+  const doMes = (m: string) => {
+    const p = premios[m];
+    const { podio, evolucao } = premiosQueAparecem(p ? { texto: p.podio, textoEvolucao: p.evolucao, podioLigado: p.podioLigado, evolucaoLigada: p.evolucaoLigada } : null);
+    return podio || evolucao || "";
+  };
+  const premio = doMes(atual);
+  const proximo = doMes(seguinte);
   return [
     { rotulo: "Textos ativos", valor: String(totalDeAtivos(ativos.textos)), detalhe: ativosEmTexto(ativos.textos), icone: <FileText />, href: "/academia/admin?aba=textos" },
     { rotulo: "Questões ativas", valor: String(totalDeAtivos(ativos.questoes)), detalhe: ativosEmTexto(ativos.questoes), icone: <Puzzle />, href: "/academia/admin?aba=questoes" },

@@ -7,6 +7,7 @@
 // Servem a servidor e cliente (sem estado). A área que rola e abre no fim está
 // em ./AreaDaConversa, e a caixa de escrever em ./CompositorDaConversa.
 
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 import type { ReactNode } from "react";
 import { Download, Lock, Paperclip } from "lucide-react";
 
@@ -139,7 +140,7 @@ export function AnexoNaBolha({ href, nome, detalhe, imagem }: { href: string; no
 
 /** A conversa sem nenhuma mensagem. */
 export function ConversaVazia({ children = "Nenhuma mensagem ainda." }: { children?: ReactNode }) {
-  return <p className="py-8 text-center text-ui text-fg-muted">{children}</p>;
+  return <VazioDeSecao centro>{children}</VazioDeSecao>;
 }
 
 /** No lugar da caixa de escrever, quando não dá para escrever: o motivo. */

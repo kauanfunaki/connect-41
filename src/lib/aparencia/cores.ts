@@ -21,11 +21,17 @@ import { contrastRatio, parseHexColor, relativeLuminance, toHex, type Rgb } from
 // a cor diz o uso da tela — Finanças, Pessoas, Recrutamento… —, e não o setor.
 // As chaves antigas ficam (o banco guarda `coresDosGrupos` por elas); as três
 // últimas são novas e só aparecem no Connect da equipe.
-export const GRUPOS_DE_COR = ["financeiro", "fiscal", "pessoas", "recrutamento", "processos", "atendimento", "escritorio"] as const;
+//
+// Compras e estoque (06/12/2026, MEL-1150, pedido do Kauan): o módulo
+// "Compras, Estoque e Produção" do Omie ganha área própria, com cor diferente
+// da de Finanças (no Omie, o Estoque não é verde como Finanças). Por enquanto
+// só o Estoque do cliente está nela; as telas de Compras entram quando
+// existirem. O violeta é provisório: o Kauan pode mandar as cores do Omie.
+export const GRUPOS_DE_COR = ["financeiro", "fiscal", "compras", "pessoas", "recrutamento", "processos", "atendimento", "escritorio"] as const;
 export type GrupoDeCor = (typeof GRUPOS_DE_COR)[number];
 
 /**
- * As áreas e o padrão de fábrica de cada uma: sete matizes bem separadas entre
+ * As áreas e o padrão de fábrica de cada uma: oito matizes bem separadas entre
  * si e do azul do Connect, para nenhuma área parecer outra.
  */
 export const GRUPOS: Record<GrupoDeCor, { rotulo: string; telas: string; padrao: string }> = {
@@ -35,6 +41,7 @@ export const GRUPOS: Record<GrupoDeCor, { rotulo: string; telas: string; padrao:
     padrao: "#3E8F1F",
   },
   fiscal: { rotulo: "Notas e impostos", telas: "As notas emitidas e recebidas, a emissão de NFS-e, as telas do Fiscal e o SPED.", padrao: "#D7731A" },
+  compras: { rotulo: "Compras e estoque", telas: "O estoque do cliente lido do Omie e, depois, as compras.", padrao: "#A23FBF" },
   pessoas: { rotulo: "Pessoas", telas: "Colaboradores, afastamentos, jornada, treinamentos, avaliações, cargos e indicadores de RH.", padrao: "#C93C72" },
   recrutamento: { rotulo: "Recrutamento", telas: "Vagas, candidatos, testes e o WhatsApp do recrutamento.", padrao: "#7351D2" },
   processos: { rotulo: "Processos e licenças", telas: "Processos societários, licenças, certidões e exigências.", padrao: "#D44A3C" },

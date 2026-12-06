@@ -46,6 +46,7 @@ import {
   type ResultadoDaImportacaoNaTela,
 } from "@/lib/contabil-core/cartoes/telaDosCartoes";
 import type { VistaDaDistribuicao } from "@/lib/contabil-core/cartoes/servico";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // Os cartões de crédito (Bloco C, Fase C3, 23/11/2026): porte de `pages/Cartoes.tsx` e
 // `components/FaturaDistribuicao.tsx` do Contábil Core. Três níveis, como lá: os cartões da empresa, as
@@ -170,7 +171,7 @@ function ListaDeCartoes({ empresaId, podeAgir, abrir }: { empresaId: string; pod
       {lista.carregando && !lista.dados ? (
         <p className="text-ui text-fg-muted">Carregando os cartões…</p>
       ) : !cartoes.length ? (
-        <p className="text-ui text-fg-muted">Nenhum cartão cadastrado.</p>
+        <VazioDeSecao>Nenhum cartão cadastrado.</VazioDeSecao>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {cartoes.map((c) => (
@@ -427,7 +428,7 @@ function FaturasDoCartao({ empresaId, podeAgir, cartao, abrir, voltar }: { empre
       {lista.carregando && !lista.dados ? (
         <p className="text-ui text-fg-muted">Carregando as faturas…</p>
       ) : !faturas.length ? (
-        <p className="text-ui text-fg-muted">Nenhuma fatura cadastrada.</p>
+        <VazioDeSecao>Nenhuma fatura cadastrada.</VazioDeSecao>
       ) : (
         <TabelaPadrao>
           <table className="w-full">
@@ -701,7 +702,7 @@ function DetalheDaFatura({ empresaId, podeAgir, contas, cartao, faturaId, voltar
         {gastos.carregando && !gastos.dados ? (
           <p className="text-ui text-fg-muted">Carregando os gastos…</p>
         ) : !itens.length ? (
-          <p className="text-ui text-fg-muted">Nenhum gasto nesta fatura.</p>
+          <VazioDeSecao>Nenhum gasto nesta fatura.</VazioDeSecao>
         ) : (
           <TabelaPadrao>
             <table className="w-full">
@@ -950,7 +951,7 @@ function PagamentoDaFatura({
           {possiveis.carregando ? (
             <p className="text-ui text-fg-muted">Consultando o extrato…</p>
           ) : !(possiveis.dados ?? []).length ? (
-            <p className="text-ui text-fg-muted">Nenhuma transação de débito com esse valor.</p>
+            <VazioDeSecao>Nenhuma transação de débito com esse valor.</VazioDeSecao>
           ) : (
             <ul className="flex max-h-80 flex-col overflow-auto rounded-md border border-border">
               {(possiveis.dados ?? []).map((p) => (

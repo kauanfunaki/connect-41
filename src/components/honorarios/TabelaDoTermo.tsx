@@ -9,6 +9,7 @@ import { formatCnpj, formatInstantDate } from "@/lib/format";
 import type { EmpresaParaTermo } from "@/lib/honorarios/termo/servidor";
 import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { AcoesDaLinha, NomeQueAbre, PeDoPainel, SecaoDoPainel, SeloDaSituacao, SubtituloDoPainel, type AcaoPrincipal } from "./PecasDaLista";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // Aba Termo aditivo no padrão das outras (26/11/2026, melhoria-813): era a
 // única tabela fora da `.c41-tabela` (cabeçalho sem caixa alta), sem detalhe e
@@ -101,7 +102,7 @@ export function TabelaDoTermo({ empresas, temModelo, semEmpresas }: { empresas: 
           <>
             <SubtituloDoPainel partes={[formatCnpj(aberta.cnpj)]} empresaId={aberta.companyId} />
             <SecaoDoPainel rotulo="Sócio que assina">
-              {aberta.socio ? <p className="text-fg">{aberta.socio}</p> : <p className="text-fg-muted">Nenhum sócio administrador no cadastro.</p>}
+              {aberta.socio ? <p className="text-fg">{aberta.socio}</p> : <VazioDeSecao>Nenhum sócio administrador no cadastro.</VazioDeSecao>}
             </SecaoDoPainel>
             <SecaoDoPainel rotulo="Situação">
               <p className="flex flex-wrap items-center gap-2">

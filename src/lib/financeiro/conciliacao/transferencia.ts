@@ -50,7 +50,7 @@ export function validarOutraConta(
 ): { ok: true } | { ok: false; erro: string } {
   if (!outra || outra.companyId !== origem.companyId) return { ok: false, erro: "Escolha uma conta desta empresa." };
   if (outra.id === origem.id) return { ok: false, erro: "A transferência é para outra conta, não para a mesma." };
-  if (!outra.active) return { ok: false, erro: "Essa conta está inativa — reative em Banco e caixa antes." };
+  if (!outra.active) return { ok: false, erro: "Essa conta está inativa — reative na Conciliação bancária antes." };
   return { ok: true };
 }
 

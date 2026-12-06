@@ -26,6 +26,7 @@ import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
 import { useCaixaDoAtendimento } from "./CaixaDoAtendimento";
 import { PainelDeEncaminhar, PainelDoContato, JanelaDeEncerrar, JanelaDeTransferir, JanelaDeTirar, FaixaDoPedido, FaixaDoPedidoDeAssumir } from "./AcoesDoAtendimento";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const hora = (iso: string) => formatInstantTime(new Date(iso), { hour: "2-digit", minute: "2-digit" });
 const dia = (iso: string) => formatInstantDate(new Date(iso), { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -618,7 +619,7 @@ function frase(mv: DetalheDoAtendimento["caminho"][number]): string {
 
 /** O caminho da conversa, na janela aberta pelo "…" ou pelo setor ao lado do nome: do mais recente ao primeiro. */
 function CaminhoDaConversa({ d }: { d: DetalheDoAtendimento }) {
-  if (d.caminho.length === 0) return <p className="text-ui text-fg-muted">Nenhum movimento ainda.</p>;
+  if (d.caminho.length === 0) return <VazioDeSecao>Nenhum movimento ainda.</VazioDeSecao>;
   return (
     <ol className="flex flex-col">
       {d.caminho.map((mv, i) => (

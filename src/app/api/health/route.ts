@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
+import { mensagemDeErroDoBanco } from "@/lib/banco/mascararUrl";
 
 export const dynamic = "force-dynamic";
 
+// Rota pública (src/proxy.ts): quem chama sem login vê só se está de pé. O
+// erro do banco vai para o log do servidor, mascarado — a mensagem crua do
+// driver traz usuário, host interno e, no erro de parser, a URL com a senha.
 export async function GET() {
   const checks = {
     DATABASE_URL: !!process.env.DATABASE_URL,
@@ -25,7 +29,8 @@ export async function GET() {
       await getPrisma().$queryRaw`SELECT 1`;
       dbOk = true;
     } catch (err) {
-      dbError = err instanceof Error ? err.message : String(err);
+      console.error(`[health] banco indisponível: ${mensagemDeErroDoBanco(err)}`);
+      dbError = "sem conexão com o banco (detalhe no log do servidor)";
     }
   }
 

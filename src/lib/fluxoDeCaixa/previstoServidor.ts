@@ -16,6 +16,7 @@ import type { AtrasadaDaPlanilha, ContaDaPlanilha, EntradaDaPlanilha } from "./p
 import { titulosDoPedido } from "./pedidosNoPrevisto";
 import { montarCenario, type Cenario, type Premissa } from "./cenario";
 import {
+  comDetalhe,
   contasDaCelula,
   dataDeCaixa,
   diasSemBanco,
@@ -23,6 +24,7 @@ import {
   type Celula,
   type Classificacao,
   type ContaDaCelula,
+  type DetalheDoPrevisto,
   type Granularidade,
   type Previsto,
   type RegrasDaData,
@@ -285,12 +287,15 @@ export async function dadosDoPrevisto(p: {
   companyId: string;
   granularidade: Granularidade;
   celula: Celula | null;
+  /** O que aparece dentro de cada linha (06/12/2026): a categoria, ou o cliente ou fornecedor. */
+  detalhe?: DetalheDoPrevisto;
   agora?: Date;
 }): Promise<DadosDoPrevisto> {
   const b = await baseDoPrevisto(p.tenantId, p.companyId, p.agora);
+  const classificar = comDetalhe(b.classificar, p.detalhe ?? "categoria");
   const previsto = montarPrevisto({
     titulos: b.titulos,
-    classificar: b.classificar,
+    classificar,
     regras: b.regras,
     hojeKey: b.hojeKey,
     granularidade: p.granularidade,
@@ -302,7 +307,7 @@ export async function dadosDoPrevisto(p: {
     configuracao: b.configuracao,
     comNomenclaturaDoCliente: b.comNomenclaturaDoCliente,
     noTeto: b.noTeto,
-    celula: p.celula ? { celula: p.celula, contas: contasDaCelula(p.celula, b.titulos, b.classificar, b.regras, b.hojeKey, p.granularidade) } : null,
+    celula: p.celula ? { celula: p.celula, contas: contasDaCelula(p.celula, b.titulos, classificar, b.regras, b.hojeKey, p.granularidade) } : null,
   };
 }
 

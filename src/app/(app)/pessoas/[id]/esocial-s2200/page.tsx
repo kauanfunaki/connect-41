@@ -13,6 +13,7 @@ import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { CheckCircle2, CircleDashed } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export default async function EsocialS2200Page({
   params,
@@ -141,7 +142,7 @@ export default async function EsocialS2200Page({
         <Card className="p-5">
           <h2 className="text-section font-semibold text-fg mb-4">Dependentes</h2>
           {preview.dependentes.length === 0 ? (
-            <p className="text-helper text-fg-muted">Nenhum dependente informado.</p>
+            <VazioDeSecao>Nenhum dependente informado.</VazioDeSecao>
           ) : (
             <div className="divide-y divide-border">
               {preview.dependentes.map((d, i) => (
