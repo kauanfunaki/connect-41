@@ -64,7 +64,6 @@ import type { GrupoDoGeral } from "@/lib/organizarMenu";
 
 /** Uma tela de dentro de um grupo do Geral (Apoio, Cadastros) — morava no organizador da lateral, que saiu em 02/12/2026. */
 type ItemDentro = { chave: string; label: string; icon: React.ReactNode };
-import { ABAS_DA_GESTAO } from "@/components/gestao/AbasDaGestao";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { IconButton } from "@/components/ui/IconButton";
@@ -89,9 +88,6 @@ type Tenant = { id: string; name: string; logoUrl: string | null };
 type Sector = { code: string; label: string; color: string; icon?: string | null };
 type SectorModule = { code: string; label: string; href: string };
 
-// O que o painel ao lado da sidebar mostra para os itens que têm telas dentro
-// (pedido de 30/09, referência do HubStrom).
-const TELAS_DA_GESTAO: TelaDoPainel[] = ABAS_DA_GESTAO.map((a) => ({ label: a.rotulo, href: a.href, icon: a.icone }));
 
 /**
  * As telas que a pessoa fixou, logo acima das telas do setor.
@@ -754,10 +750,12 @@ export function AppShell({
                   const noContabil = pathname === "/sped-contabil";
                   const contribuicoes = noContabil && grupoContabil({ aba: params.get("aba") ?? undefined, grupo: params.get("grupo") ?? undefined, secao: params.get("secao") ?? params.get("ver") ?? undefined }) === "contribuicoes";
                   // As telas de dentro de uma tela que têm entrada no menu (as
-                  // partes do Orquestrador, do SPED Contábil e do Painel de Gestão):
-                  // entram na janela dela, como a Tela 2. A primeira aba é a
-                  // própria tela, que abre a janela. A Produtividade saiu daqui em
-                  // 09/11/2026: é uma tela só (desde 02/12/2026, só o GitHub do time).
+                  // partes do Orquestrador e do SPED Contábil): entram na janela
+                  // dela, como a Tela 2. A primeira aba é a própria tela, que abre
+                  // a janela. A Produtividade saiu daqui em 09/11/2026: é uma tela
+                  // só (desde 02/12/2026, só o GitHub do time). O Painel de Gestão
+                  // saiu em 05/12/2026 (MEL-1126): é um botão só, com as abas
+                  // dentro da tela, como nos outros setores.
                   const subTelas = (code: string): (TelaDoPainel & { ativa: boolean })[] => {
                     switch (code) {
                       case "tech_ops_center":
@@ -771,8 +769,6 @@ export function AppShell({
                       case "contabil_sped":
                         // De-para e lançamentos é um trabalho em etapas (03/11/2026): é a tela de entrada.
                         return [{ label: "Gerar SPED Contribuições", href: hrefContabil("contribuicoes", "gerar"), icon: <ModuleIcon code={code} />, ativa: contribuicoes }];
-                      case "gestao_painel":
-                        return TELAS_DA_GESTAO.slice(1).map((t) => ({ ...t, ativa: pathname === t.href || pathname.startsWith(`${t.href}/`) }));
                       default:
                         return [];
                     }
@@ -782,7 +778,6 @@ export function AppShell({
                     if (subs.some((s) => s.ativa)) return false;
                     if (code === "contabil_sped") return noContabil;
                     if (code === "tech_ops_center") return false;
-                    if (code === "gestao_painel") return pathname === "/gestao";
                     return undefined;
                   };
                   const linkDoContabil = hrefContabil("lancamentos", "entradas");

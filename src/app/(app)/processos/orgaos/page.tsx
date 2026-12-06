@@ -84,8 +84,21 @@ export default async function OrgaosPage({ searchParams }: { searchParams: Promi
                     <td className="px-3 py-2">{l.ultimaResposta ? formatInstantDate(l.ultimaResposta) : "—"}</td>
                     <td className="px-3 py-2">
                       {l.esperando > 0 && (
-                        <Button href={escolhido?.id === l.id ? "/processos/orgaos" : `/processos/orgaos?orgao=${l.id}#protocolos`} variant="secondary" size="sm">
-                          {escolhido?.id === l.id ? "Fechar" : "Ver protocolos"}
+                        <Button
+                          href={escolhido?.id === l.id ? "/processos/orgaos" : `/processos/orgaos?orgao=${l.id}#protocolos`}
+                          variant="secondary"
+                          size="sm"
+                          aria-expanded={escolhido?.id === l.id}
+                        >
+                          {/* A largura do botão é a do rótulo maior (05/12/2026, BUG-1128):
+                              trocar "Ver protocolos" por "Fechar" estreitava a coluna,
+                              e a tabela centralizada se redistribuía para a direita. */}
+                          <span className="inline-grid">
+                            <span className="col-start-1 row-start-1">{escolhido?.id === l.id ? "Fechar" : "Ver protocolos"}</span>
+                            <span aria-hidden className="invisible col-start-1 row-start-1">
+                              Ver protocolos
+                            </span>
+                          </span>
                         </Button>
                       )}
                     </td>

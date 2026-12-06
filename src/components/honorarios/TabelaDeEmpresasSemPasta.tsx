@@ -88,7 +88,7 @@ export function TabelaDeEmpresasSemPasta({ empresas, marcadas, podeAgir }: { emp
       <TabelaPadrao>
         <table className="w-full min-w-[760px]">
           <thead>
-            <tr>
+            <tr className="whitespace-nowrap">
               <th>Empresa</th>
               <th>{marcadas ? "Motivo" : "Pasta parecida"}</th>
               <CabecalhoDeAcoes />

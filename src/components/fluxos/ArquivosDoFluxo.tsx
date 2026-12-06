@@ -98,7 +98,7 @@ export function ArquivosDoFluxo({ fluxoId, anexos, podeAnexar, podeExcluir, excl
                 {podeExcluir && (
                   <IconButton
                     title={`Excluir ${a.nome}`}
-                    className="hover:text-danger! hover:bg-danger/8! max-md:size-11"
+                    className="hover:text-danger-fg! hover:bg-danger/8! max-md:size-11"
                     onClick={() =>
                       requestConfirm({ title: `Excluir “${a.nome}”?`, description: "O arquivo sai do fluxo e do servidor. Esta ação não pode ser desfeita.", destructive: true, confirmLabel: "Excluir" }, async () => {
                         const r = await excluirAction(a.id);

@@ -72,8 +72,8 @@ export async function FechamentoMotor({ tela, params }: { tela: TelaDoMotor; par
         </BlocoFiscal>
         <BlocoFiscal titulo="Documentos de apoio" descricao="Contratos, recibos e RPA do período.">
           {escrita.visivel && <div className="mb-4 space-y-2">
-            <BlocoRecolhivel titulo="Importar pagamentos de apoio (PDF, até 25 MB por envio)" abertoInicial={false}><div><ImportarPagamentosApoio raiz={contexto.raiz} permissao={escrita} /></div></BlocoRecolhivel>
-            <BlocoRecolhivel titulo="Importar a planilha de faturas do BPO (.xlsx e comprovantes, até 25 MB)" abertoInicial={false}><div><ImportarFaturasBpo raiz={contexto.raiz} permissao={escrita} /></div></BlocoRecolhivel>
+            <BlocoRecolhivel className="bg-surface-2" titulo="Importar pagamentos de apoio (PDF, até 25 MB por envio)" abertoInicial={false}><div><ImportarPagamentosApoio raiz={contexto.raiz} permissao={escrita} /></div></BlocoRecolhivel>
+            <BlocoRecolhivel className="bg-surface-2" titulo="Importar a planilha de faturas do BPO (.xlsx e comprovantes, até 25 MB)" abertoInicial={false}><div><ImportarFaturasBpo raiz={contexto.raiz} permissao={escrita} /></div></BlocoRecolhivel>
           </div>}
           <Tabela vazio="Nenhum documento de apoio." descricaoVazio="" colunas={["Tipo", "Documentos", "Pessoas", "Bruto", "Líquido", "Vias", "A conferir", "Inválidos", "Sem valor"]} linhas={b.apoio.map((a, i) => ({ id: `${a.tipo}-${i}`, celulas: [
             <span key="t">{a.rotulo}{a.cadastro && <span className="block text-helper text-fg-muted">cadastro</span>}</span>, contagemDoMotor(a.documentos), contagemDoMotor(a.pessoas), din(a.valor_bruto), din(a.valor_liquido), contagemDoMotor(a.vias),
@@ -122,7 +122,7 @@ export async function FechamentoMotor({ tela, params }: { tela: TelaDoMotor; par
       </div>}
     </BlocoFiscal>
 
-    <BlocoRecolhivel titulo="Aluguéis de imóveis pendentes" abertoInicial={false}>
+    <BlocoRecolhivel className="bg-surface shadow-xs" titulo="Aluguéis de imóveis pendentes" abertoInicial={false}>
       <div className="space-y-4">
         {d.alugueis.erro !== null ? <ErroDaLeitura falha={d.alugueis} hrefDeNovo={aqui()} /> : <>
           <TabelaLivre contabil={!!tela.contabil} linhas={d.alugueis.dados.grupos} vazio="Nenhum aluguel pendente." acoes={escrita.visivel ? (g) => typeof g.fornecedor === "string" && g.fornecedor ? <InformarContrato raiz={contexto.raiz} fornecedor={g.fornecedor} permissao={escrita} /> : "—" : undefined} />
@@ -179,7 +179,7 @@ async function DemonstrativoPesado({ tela, filtro, params }: { tela: TelaDoMotor
         {x.total !== null && <section aria-label="Total"><h4 className="mb-2 text-label font-semibold text-fg">Total</h4><BlocoLivre contabil={!!tela.contabil} valor={x.total} /></section>}
       </div>
     </BlocoFiscal>
-    <BlocoRecolhivel titulo="Créditos, por CFOP e estabelecimentos" abertoInicial={false}>
+    <BlocoRecolhivel className="bg-surface shadow-xs" titulo="Créditos, por CFOP e estabelecimentos" abertoInicial={false}>
       <div className="space-y-4">
         <section aria-label="Créditos" className="space-y-4"><h4 className="text-label font-semibold text-fg">Créditos</h4>
           {x.creditos.length === 0 ? <VazioDeSecao>Sem créditos.</VazioDeSecao> : x.creditos.map((c, i) => <div key={`${c.cod_cred}-${i}`}>

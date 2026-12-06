@@ -2,7 +2,7 @@ import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => {}, refresh: () => {}, push: () => {} }), useSearchParams: () => new URLSearchParams(globalThis.__busca ?? "") }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => {}, refresh: () => {}, push: () => {} }), useSearchParams: () => new URLSearchParams(globalThis.__busca ?? ""), usePathname: () => "/chamados" }));
 vi.mock("@/app/(app)/chamados/actions", () => ({ descartar: async () => ({ ok: true }), mudar: async () => ({ ok: true }) }));
 declare global { var __busca: string | undefined; }
 

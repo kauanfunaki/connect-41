@@ -13,7 +13,7 @@ export function IconeDoArquivo({ nome }: { nome: string }) {
   const ext = extensaoDoArquivo(nome);
   const cor =
     ext === "PDF"
-      ? "bg-danger/10 text-danger border-danger/20"
+      ? "bg-danger/10 text-danger-fg border-danger/20"
       : IMAGEM.has(ext)
         ? "bg-info/10 text-info border-info/20"
         : "bg-surface-2 text-fg-muted border-border";

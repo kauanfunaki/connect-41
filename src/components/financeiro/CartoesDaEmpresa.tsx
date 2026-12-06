@@ -95,11 +95,11 @@ function CartaoVisual({ cartao: c, onEditar }: { cartao: CartaoDaEmpresa; onEdit
           {aberta ? `Fatura de ${mesDoCiclo(aberta.ciclo)} · ${aberta.situacao.toLowerCase()} · vence ${dataBr(aberta.vencimentoKey)}` : "Nenhuma fatura em aberto"}
           {!c.ativo && " · inativo"}
         </span>
-        <span className="text-xl font-semibold tabular-nums leading-tight">{reais(aberta?.valorCentavos ?? 0)}</span>
+        <span className="text-section font-semibold tabular-nums leading-tight">{reais(aberta?.valorCentavos ?? 0)}</span>
         {pct !== null && (
           <>
-            <div className="h-1.5 overflow-hidden rounded-full bg-white/25" role="meter" aria-label="Limite usado" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-              <div className="h-full rounded-full bg-white" style={{ width: `${Math.max(pct, 2)}%` }} />
+            <div className="h-1.5 overflow-hidden rounded-full bg-on-brand/25" role="meter" aria-label="Limite usado" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+              <div className="h-full rounded-full bg-on-brand" style={{ width: `${Math.max(pct, 2)}%` }} />
             </div>
             <span className="text-micro opacity-85 tabular-nums">
               {reais(usado)} de {reais(c.limiteCentavos!)} do limite · {pct}%

@@ -110,7 +110,7 @@ const ATIVO: Record<Tom, string> = {
   brand: "bg-brand-subtle text-brand shadow-[inset_0_0_0_1px_var(--c41-brand)]",
   success: "bg-success-bg text-success-fg shadow-[inset_0_0_0_1px_var(--c41-success)]",
   warning: "bg-warning-bg text-warning-fg shadow-[inset_0_0_0_1px_var(--c41-warning)]",
-  danger: "bg-danger-bg text-danger shadow-[inset_0_0_0_1px_var(--c41-danger)]",
+  danger: "bg-danger-bg text-danger-fg shadow-[inset_0_0_0_1px_var(--c41-danger)]",
   info: "bg-info-bg text-info shadow-[inset_0_0_0_1px_var(--c41-info)]",
 };
 // Sem fundo no hover de propósito: no tom neutro o ativo JÁ é

@@ -92,12 +92,6 @@ export const PERMITIDOS: { regra: Regra | "todas"; arquivos: RegExp; motivo: str
     arquivos: /^components\/(ui|shared)\//,
     motivo: "São os componentes: o `FiltrosDaTela` é feito do `FilterButton`.",
   },
-  {
-    regra: "filtro-a-mao",
-    arquivos: /^components\/chamados\//,
-    motivo:
-      "TEMPORÁRIO (04/12/2026, MEL-1068): Chamados (ControlesBuscaChamados) está com outra frente em andamento (BUG-726); entra na lista congelada, ou no `FiltrosDaTela`, quando ela fechar. A Academia saiu daqui em 05/12/2026: o FiltrosDoRanking virou a faixa de filtros à vista (MEL-1073) e o FiltrosDoBanco, de estado local, foi para a lista congelada.",
-  },
 ];
 
 export function permitido(regra: Regra, arquivo: string): boolean {

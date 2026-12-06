@@ -32,7 +32,7 @@ import { dadosDosBlocosDeAcao, ehBlocoDeAcao, type ChaveDeAcao, type DadosDoBloc
 import { BlocoDeAcao, ICONE_DO_BLOCO } from "@/components/tarefas/BlocoDeAcao";
 import { LinhaDoDia } from "@/components/tarefas/LinhaDoDia";
 import { SecaoDoDia } from "@/components/tarefas/SecaoDoDia";
-import { MatrizDoTime } from "@/components/tarefas/MatrizDoTime";
+import { ID_DA_LISTA_DO_TIME, MatrizDoTime } from "@/components/tarefas/MatrizDoTime";
 import { PrazoItem } from "@/components/agenda/PrazoItem";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite, scopedSectors } from "@/lib/auth/context";
@@ -488,6 +488,7 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
           {celula && (
             <SecaoDoDia
               chave="time-celula"
+              id={ID_DA_LISTA_DO_TIME}
               titulo={`${nomeDaLinha(celula.pessoa)} · ${SITUACOES_DO_TIME.find((x) => x.chave === celula.situacao)!.rotulo}`}
               icone={<Users />}
               resumo={<Contador valor={daCelula.length} teto={Number.MAX_SAFE_INTEGER} />}

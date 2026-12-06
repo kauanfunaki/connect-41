@@ -186,7 +186,16 @@ export default async function HandoffDetailPage({
     .sort((a, b) => Number(b.doMeuSetor) - Number(a.doMeuSetor));
   const opcoesPorSetor = Object.fromEntries(
     await Promise.all(
-      minhasPartes.filter((p) => p.mudaResponsaveis).map(async (p) => [p.s.sectorCode, await getSectorUsers(ctx.tenantId, p.s.sectorCode)] as const)
+      minhasPartes
+        .filter((p) => p.mudaResponsaveis)
+        .map(
+          async (p) =>
+            [
+              p.s.sectorCode,
+              // A foto de cada um (05/12/2026, MEL-1124), da lista de pessoas que a página já leu.
+              (await getSectorUsers(ctx.tenantId, p.s.sectorCode)).map((u) => ({ ...u, photoUrl: pessoaPorId.get(u.id)?.photoUrl ?? null })),
+            ] as const
+        )
     )
   );
   const devolvidasParaMim = partes.filter((p) => p.podeReenviar);
@@ -222,7 +231,6 @@ export default async function HandoffDetailPage({
   const eu = pessoaPorId.get(ctx.userId);
   const comenta = podeComentar(ctx);
   const edita = podeEditarATransferencia(ctx, pedido);
-  const temCartaoAoLado = minhasPartes.length > 0 || devolvidasParaMim.length > 0;
 
   const detalhes = (className: string) => (
     <Card as="section" aria-label="Detalhes" className={`p-5 ${className}`}>
@@ -344,11 +352,13 @@ export default async function HandoffDetailPage({
       <AndamentoDosSetores colunas={colunas} />
 
       {/* Na mesa, duas colunas; no celular, uma, na ordem de leitura. O lado
-          vem antes no código para "a minha parte" aparecer logo depois da faixa
-          no celular; os detalhes aparecem duas vezes (um de cada lado) e cada
-          um some numa largura. */}
+          vem antes no código para os Detalhes e "a minha parte" aparecerem
+          logo depois da faixa no celular. Os Detalhes vêm primeiro, antes das
+          partes dos setores (05/12/2026, MEL-1124): é o que diz de quem é e
+          quando foi pedida. */}
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1.7fr)_minmax(18rem,1fr)] lg:items-start">
-        <div className={`${temCartaoAoLado ? "flex" : "hidden lg:flex"} min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-1`}>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-1">
+          {detalhes("")}
           {devolvidasParaMim.map((p) => {
             const devolucao = ultimaDevolucao(eventos, p.s.id);
             return (
@@ -403,7 +413,6 @@ export default async function HandoffDetailPage({
               />
             );
           })}
-          {detalhes("hidden lg:block")}
         </div>
 
         <div className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-start-1">
@@ -459,7 +468,6 @@ export default async function HandoffDetailPage({
             <AtividadeDaTransferencia itens={itens} />
           </Card>
 
-          {detalhes("lg:hidden")}
         </div>
       </div>
     </PageContainer>

@@ -114,7 +114,7 @@ export function TabelaDeAditivos({ empresas, ano, raizUnc, filtrado }: { empresa
       <TabelaPadrao>
         <table className="w-full min-w-[820px]">
           <thead>
-            <tr>
+            <tr className="whitespace-nowrap">
               <th>Empresa</th>
               <th>Situação</th>
               <th>13º</th>

@@ -50,7 +50,7 @@ export function TabelaDoTermo({ empresas, temModelo, semEmpresas }: { empresas: 
       <TabelaPadrao>
         <table className="w-full min-w-[760px]">
           <thead>
-            <tr>
+            <tr className="whitespace-nowrap">
               <th>Empresa</th>
               <th>Sócio que assina</th>
               <th>Situação</th>

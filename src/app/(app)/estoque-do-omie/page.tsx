@@ -1,12 +1,14 @@
-import { Package } from "lucide-react";
+import { Suspense } from "react";
+import { Loader2, Package } from "lucide-react";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { isFullWrite } from "@/lib/auth/papeis";
 import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { moeda } from "@/lib/financeiro/formato";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { formatInstantTime } from "@/lib/format";
+import { empresasComContaOmie } from "@/lib/integracoes/omie/contas";
 import { abaixoDoMinimo, filtrarEstoque, MODULO_ESTOQUE_OMIE, paginar, type ItemDoEstoque } from "@/lib/integracoes/omie/estoque";
-import { posicaoDoEstoque } from "@/lib/integracoes/omie/estoqueServidor";
+import { posicaoDoEstoque, posicaoGuardadaDaEmpresa, type PosicaoDoEstoque } from "@/lib/integracoes/omie/estoqueServidor";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -22,6 +24,7 @@ import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
 import { LerEstoqueDeNovo } from "@/components/omie/LerEstoqueDeNovo";
+import { EsqueletoDoEstoque } from "@/components/omie/EsqueletoDoEstoque";
 
 export const dynamic = "force-dynamic";
 
@@ -32,10 +35,14 @@ const QUANTIDADE = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 });
 const qtd = (n: number | null) => (n === null ? "—" : QUANTIDADE.format(n));
 const custo = (n: number | null) => (n === null ? "—" : moeda(Math.round(n * 100)));
 const dataBr = (key: string) => `${key.slice(8, 10)}/${key.slice(5, 7)}/${key.slice(0, 4)}`;
+const hora = (d: Date) => formatInstantTime(d, { hour: "2-digit", minute: "2-digit" });
 
 function SeloDoMinimo({ i }: { i: ItemDoEstoque }) {
   return abaixoDoMinimo(i) ? <Selo tom="atencao">Abaixo do mínimo</Selo> : null;
 }
+
+/** O recorte da lista que a URL pede: a busca, a página e a empresa da URL, para os links. */
+type Recorte = { busca: string; pedida: number; empresaDaUrl: string | undefined };
 
 /**
  * Estoque (03/12/2026, FUN-1001; era "Estoque do Omie" até 04/12/2026, quando
@@ -45,70 +52,122 @@ function SeloDoMinimo({ i }: { i: ItemDoEstoque }) {
  * nada — nem aqui, nem lá. A busca e a paginação andam sobre a posição lida
  * (o Omie não busca por código nem descrição); a leitura fica guardada em
  * memória por 10 minutos (`estoqueServidor.ts`).
+ *
+ * A tela demorava a abrir (06/12/2026, BUG-1146): a leitura do Omie — até 20
+ * páginas, uma depois da outra — corria antes de desenhar qualquer coisa.
+ * Agora o cabeçalho e o seletor saem logo, e a tabela entra por `Suspense`
+ * quando a leitura termina. Com uma posição guardada da empresa, mesmo
+ * vencida, ela aparece no lugar do carregamento, com o aviso de que é de
+ * antes. O seletor só oferece empresa com conta do Omie que dá para chamar.
  */
 export default async function EstoqueDoOmiePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { ctx } = await abrirTelaDoModulo(MODULO_ESTOQUE_OMIE);
   const tenantId = ctx.tenantId!;
   const params = await searchParams;
-  const busca = (params.q ?? "").trim();
-  const pedida = Math.max(1, Math.min(1000, Number.parseInt(params.pagina ?? "1", 10) || 1));
+  const recorte: Recorte = {
+    busca: (params.q ?? "").trim(),
+    pedida: Math.max(1, Math.min(1000, Number.parseInt(params.pagina ?? "1", 10) || 1)),
+    empresaDaUrl: params.empresa,
+  };
 
-  const empresas = await empresasDoSeletor(tenantId);
-  const { escolha, empresa, foco } = await escolherEmpresaDaTela(ctx, params.empresa, empresas, { comFoco: true });
-  const companyId = empresa?.id ?? null;
+  // A lista do seletor corre junto com as consultas do foco e da última aberta.
+  const listaDaTela = empresasComContaOmie(tenantId).then((ids) => (ids.length > 0 ? empresasDoSeletor(tenantId, ids) : []));
+  const { escolha, empresa, foco } = await escolherEmpresaDaTela(ctx, params.empresa, listaDaTela, { comFoco: true });
 
-  if (!companyId || !empresa) {
+  if (!empresa) {
+    const nenhuma = (await listaDaTela).length === 0;
     return (
       <PageContainer>
         <PageHeader title="Estoque" />
         <FiltroDaEmpresa foco={foco} />
-        <EscolhaAEmpresa escolha={escolha} porQue="A posição de estoque é lida no Omie de uma empresa por vez." />
-      </PageContainer>
-    );
-  }
-
-  const leitura = await posicaoDoEstoque(tenantId, companyId);
-  const comEmpresa = (tela: React.ReactNode) => <EmpresaDaTela empresa={{ nome: empresa.nome, cnpj: empresa.cnpj }}>{tela}</EmpresaDaTela>;
-
-  if (!leitura.ok) {
-    return comEmpresa(
-      <PageContainer>
-        <PageHeader title="Estoque" />
-        <FiltroDaEmpresa foco={foco} />
-        {leitura.semConta ? (
+        {nenhuma ? (
           <EmptyState
             icon={<Package />}
-            title="Esta empresa não tem conta do Omie ligada"
-            description={`${leitura.erro} A conta de cada empresa (App Key e App Secret) é cadastrada em Integrações, por quem administra o escritório.`}
+            title="Nenhuma empresa com conta do Omie ligada"
+            description="A posição de estoque é lida no Omie de cada empresa. A conta (App Key e App Secret) é cadastrada em Integrações, por quem administra o escritório."
             action={isFullWrite(ctx.role) ? <Button href="/admin/integracoes?integracao=omie" variant="secondary">Abrir Integrações</Button> : undefined}
           />
         ) : (
-          <div className="flex flex-col items-start gap-3">
-            <Aviso>{leitura.erro}</Aviso>
-            <LerEstoqueDeNovo companyId={companyId} />
-          </div>
+          <EscolhaAEmpresa escolha={escolha} porQue="A posição de estoque é lida no Omie de uma empresa por vez." />
         )}
       </PageContainer>
     );
   }
 
-  const { posicao } = leitura;
+  const companyId = empresa.id;
+  const guardada = posicaoGuardadaDaEmpresa(companyId);
+
+  return (
+    <EmpresaDaTela empresa={{ nome: empresa.nome, cnpj: empresa.cnpj }}>
+      <PageContainer>
+        <PageHeader title="Estoque" action={<LerEstoqueDeNovo companyId={companyId} />} />
+        <FiltroDaEmpresa foco={foco} />
+        {/* A chave é a empresa: a busca e a página trocam sem voltar ao carregamento. */}
+        <Suspense
+          key={companyId}
+          fallback={
+            guardada ? (
+              <>
+                {guardada.vencida && <AvisoDeAntes posicao={guardada.posicao} />}
+                <PosicaoNaTela posicao={guardada.posicao} recorte={recorte} />
+              </>
+            ) : (
+              <EsqueletoDoEstoque />
+            )
+          }
+        >
+          <EstoqueLido tenantId={tenantId} companyId={companyId} recorte={recorte} podeAbrirIntegracoes={isFullWrite(ctx.role)} />
+        </Suspense>
+      </PageContainer>
+    </EmpresaDaTela>
+  );
+}
+
+/** A posição guardada passou dos 10 minutos: aparece enquanto a atual é lida, e diz de quando é. */
+function AvisoDeAntes({ posicao }: { posicao: PosicaoDoEstoque }) {
+  return (
+    <div role="status" aria-live="polite" className="mb-4">
+      <Aviso tom="neutro" icone={<Loader2 className="animate-spin" aria-hidden />}>
+        Posição de {dataBr(posicao.dataDaPosicao)}, lida às {hora(posicao.lidaEm)}: pode estar desatualizada. Lendo a atual no Omie…
+      </Aviso>
+    </div>
+  );
+}
+
+/** A leitura do Omie, dentro do `Suspense`: a guardada, a em andamento ou uma nova. */
+async function EstoqueLido({ tenantId, companyId, recorte, podeAbrirIntegracoes }: { tenantId: string; companyId: string; recorte: Recorte; podeAbrirIntegracoes: boolean }) {
+  const leitura = await posicaoDoEstoque(tenantId, companyId);
+  if (leitura.ok) return <PosicaoNaTela posicao={leitura.posicao} recorte={recorte} />;
+  if (leitura.semConta) {
+    return (
+      <EmptyState
+        icon={<Package />}
+        title="Esta empresa não tem conta do Omie ligada"
+        description={`${leitura.erro} A conta de cada empresa (App Key e App Secret) é cadastrada em Integrações, por quem administra o escritório.`}
+        action={podeAbrirIntegracoes ? <Button href="/admin/integracoes?integracao=omie" variant="secondary">Abrir Integrações</Button> : undefined}
+      />
+    );
+  }
+  // "Ler de novo" fica no cabeçalho, à vista também aqui.
+  return <Aviso>{leitura.erro}</Aviso>;
+}
+
+/** A tabela da posição — a lida agora ou a guardada, no lugar do carregamento. */
+function PosicaoNaTela({ posicao, recorte }: { posicao: PosicaoDoEstoque; recorte: Recorte }) {
+  const { busca, pedida, empresaDaUrl } = recorte;
   const achados = filtrarEstoque(posicao.itens, busca);
   const pagina = paginar(achados, pedida, POR_PAGINA);
   const href = (p: number) => {
     const q = new URLSearchParams();
-    if (params.empresa) q.set("empresa", params.empresa);
+    if (empresaDaUrl) q.set("empresa", empresaDaUrl);
     if (busca) q.set("q", busca);
     if (p > 1) q.set("pagina", String(p));
     const t = q.toString();
     return t ? `${ENDERECO}?${t}` : ENDERECO;
   };
 
-  return comEmpresa(
-    <PageContainer>
-      <PageHeader title="Estoque" action={<LerEstoqueDeNovo companyId={companyId} />} />
-      <FiltroDaEmpresa foco={foco} />
-
+  return (
+    <>
       {posicao.cortada && (
         <Aviso tom="atencao" className="mb-4">
           A empresa tem mais produtos do que a consulta lê de uma vez: a lista mostra os primeiros {QUANTIDADE.format(posicao.itens.length)}.
@@ -119,7 +178,7 @@ export default async function EstoqueDoOmiePage({ searchParams }: { searchParams
         contagem={contarItens(achados.length, "produto", "produtos")}
         busca={
           <FormularioDeFiltro action={ENDERECO} className="max-w-full">
-            {params.empresa && <input type="hidden" name="empresa" value={params.empresa} />}
+            {empresaDaUrl && <input type="hidden" name="empresa" value={empresaDaUrl} />}
             <CampoDeBusca compact name="q" defaultValue={busca} placeholder="Código ou descrição…" aria-label="Buscar no estoque do Omie" className="w-72 max-w-full" />
           </FormularioDeFiltro>
         }
@@ -198,9 +257,9 @@ export default async function EstoqueDoOmiePage({ searchParams }: { searchParams
       </CascoDaTabela>
 
       <NotaDeFonte>
-        Posição de {dataBr(posicao.dataDaPosicao)}, lida no Omie às {formatInstantTime(posicao.lidaEm, { hour: "2-digit", minute: "2-digit" })}. Só consulta: o Connect
-        não grava o estoque nem altera nada no Omie. CMC é o custo médio contábil do Omie.
+        Posição de {dataBr(posicao.dataDaPosicao)}, lida no Omie às {hora(posicao.lidaEm)}. Só consulta: o Connect não grava o estoque nem altera nada no Omie. CMC
+        é o custo médio contábil do Omie.
       </NotaDeFonte>
-    </PageContainer>
+    </>
   );
 }

@@ -4,6 +4,8 @@ import { getPrisma } from "@/lib/prisma";
 import { createPasswordResetToken } from "@/lib/auth/passwordReset";
 import { sendPasswordResetEmail } from "@/lib/email/sendMail";
 import { MAX_CONTAS_POR_EMAIL } from "@/lib/auth/entradaDaEquipe";
+import { logAudit } from "@/lib/audit";
+import { registrarNoPortal } from "@/lib/auth/registroDeAcesso";
 
 export type EsqueciSenhaState = { error: string } | { success: true } | null;
 
@@ -46,6 +48,7 @@ export async function solicitarRedefinicaoSenha(
       const smtp = await prisma.tenantSmtpConfig.findUnique({ where: { tenantId: user.tenantId } });
       if (!smtp) {
         console.warn("[esqueci-senha] escritório sem SMTP, link não enviado", { tenantId: user.tenantId });
+        await logAudit({ tenantId: user.tenantId, userId: user.id, action: "auth.senha_pedida", ok: false, metadata: { motivo: "escritório sem e-mail de envio" } });
         continue;
       }
       const token = await createPasswordResetToken(user.id);
@@ -56,6 +59,14 @@ export async function solicitarRedefinicaoSenha(
         escritorio: variosEscritorios ? user.tenant.name : undefined,
       });
       if (!sent.ok) console.warn("[esqueci-senha] falha ao enviar o link", { tenantId: user.tenantId });
+      // O pedido na Auditoria (05/12/2026, FUN-1111): quem pediu, de onde, e se o e-mail saiu.
+      await logAudit({
+        tenantId: user.tenantId,
+        userId: user.id,
+        action: "auth.senha_pedida",
+        ok: sent.ok,
+        ...(sent.ok ? {} : { metadata: { motivo: "o e-mail não saiu" } }),
+      });
     }
     return { success: true };
   }
@@ -70,6 +81,7 @@ export async function solicitarRedefinicaoSenha(
     const smtp = await prisma.tenantSmtpConfig.findUnique({ where: { tenantId: portalUser.tenantId } });
     if (!smtp) {
       console.warn("[esqueci-senha] escritório sem SMTP, link não enviado", { tenantId: portalUser.tenantId });
+      await registrarNoPortal({ action: "auth.portal.senha_pedida", portalUserId: portalUser.id, ok: false, metadata: { motivo: "escritório sem e-mail de envio" } });
       continue;
     }
     const token = await createPasswordResetToken(portalUser.id, "PORTAL_USER");
@@ -80,6 +92,12 @@ export async function solicitarRedefinicaoSenha(
       destino: "portal",
     });
     if (!sent.ok) console.warn("[esqueci-senha] falha ao enviar o link", { tenantId: portalUser.tenantId });
+    await registrarNoPortal({
+      action: "auth.portal.senha_pedida",
+      portalUserId: portalUser.id,
+      ok: sent.ok,
+      ...(sent.ok ? {} : { metadata: { motivo: "o e-mail não saiu" } }),
+    });
   }
   return { success: true };
 }

@@ -67,7 +67,9 @@ function varrer(): Varredura {
   const desconhecidas: string[] = [];
   for (const arq of arquivos(path.join(process.cwd(), "src"))) {
     const fonte = readFileSync(arq, "utf8");
-    const chamadas = [...argumentos(fonte, "logAudit"), ...argumentos(fonte, "registrarExclusao")];
+    // `registrarFalhaDeEntrada` e `registrarNoPortal` (05/12/2026): o login recusado da equipe, uma
+    // linha por conta do e-mail, e as linhas do cliente do portal.
+    const chamadas = [...argumentos(fonte, "logAudit"), ...argumentos(fonte, "registrarExclusao"), ...argumentos(fonte, "registrarFalhaDeEntrada"), ...argumentos(fonte, "registrarNoPortal")];
     for (const arg of chamadas) {
       const acao = (valorDaChave(arg, "action") ?? valorDaChave(arg, "acao"))?.replace(/,\s*$/, "").trim();
       if (acao) {

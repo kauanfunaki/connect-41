@@ -75,7 +75,7 @@ export function TabelaDeContratos({ empresas, raizUnc, filtrado }: { empresas: E
       <TabelaPadrao>
         <table className="w-full min-w-[820px]">
           <thead>
-            <tr>
+            <tr className="whitespace-nowrap">
               <th>Empresa</th>
               <th>Situação</th>
               <th>Contrato escolhido</th>

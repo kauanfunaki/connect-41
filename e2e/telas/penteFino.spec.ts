@@ -1,8 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { arquivoDaSessao } from "./entrar";
-import { TELAS_DO_PENTE_FINO } from "./listaDoPenteFino";
+import { arquivoDaSessao, seed } from "./entrar";
+import { telasDoPenteFino } from "./listaDoPenteFino";
 
 // O pente fino de responsividade (04/12/2026, MEL-1068). Só roda com
 // TELAS_PENTE_FINO=1 (workflow "Telas com login", opção `pente_fino`). Para cada
@@ -146,7 +146,18 @@ async function conferir(page: Page, ehPortal: boolean) {
   }, ehPortal);
 }
 
-for (const tela of TELAS_DO_PENTE_FINO) {
+/**
+ * O cookie da faixa da empresa (`c41_foco`, "tenant.usuário.empresa", sem
+ * assinatura: o servidor confere se a empresa é do escritório e da pessoa).
+ */
+function cookieDoFoco(perfil: string) {
+  const escritorio = Object.values(seed().escritorios).find((e) => e.usuarios[perfil]);
+  if (!escritorio) throw new Error(`Perfil sem escritório no seed: ${perfil}`);
+  const url = process.env.BASE_URL ?? "http://localhost:3100";
+  return { name: "c41_foco", value: `${escritorio.tenantId}.${escritorio.usuarios[perfil]}.${escritorio.empresas[0].id}`, url };
+}
+
+for (const tela of telasDoPenteFino()) {
   test.describe(tela.nome, () => {
     test.use({ storageState: arquivoDaSessao(tela.perfil) });
 
@@ -154,6 +165,7 @@ for (const tela of TELAS_DO_PENTE_FINO) {
       await page.clock.setFixedTime(DATA_FIXA);
       const erros: string[] = [];
       page.on("pageerror", (e) => erros.push(e.message));
+      if (tela.foco) await page.context().addCookies([cookieDoFoco(tela.perfil)]);
 
       const caminho = tela.caminho();
       const resposta = await page.goto(caminho, { waitUntil: "load" });

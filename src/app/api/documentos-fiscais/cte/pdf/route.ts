@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthContext, canViewSector } from "@/lib/auth/context";
+import { logAudit } from "@/lib/audit";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { obterPdf, ErroDoSped } from "@/lib/sped/client";
 import { credenciaisDoSped } from "@/lib/sped/credenciais";
@@ -59,6 +60,12 @@ export async function GET(req: NextRequest) {
 
   try {
     const bytes = await obterPdf(creds, raiz, "cte", chave);
+    await logAudit({
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      action: "fiscal.download.pdf_cte",
+      metadata: { chave, raiz, arquivo: `cte-${chave}.pdf` },
+    });
     return new NextResponse(bytes, {
       headers: {
         "Content-Type": "application/pdf",

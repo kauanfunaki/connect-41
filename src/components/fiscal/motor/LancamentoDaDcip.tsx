@@ -109,7 +109,7 @@ function FormularioDoLancamento({ raiz, cnpj, competencia, tabelas, fechar }: { 
         <Input id="dcip-observacao" maxLength={500} value={v("observacao")} onChange={(e) => mudar("observacao")(e.target.value)} />
       </CampoForm>
     </div>
-    <BlocoRecolhivel titulo="Itens da DIME e recolhimento" resumo="Em branco, o lançamento fica só no SPED" abertoInicial={false}>
+    <BlocoRecolhivel className="bg-surface-2" titulo="Itens da DIME e recolhimento" resumo="Em branco, o lançamento fica só no SPED" abertoInicial={false}>
       <div className="grid gap-4 sm:grid-cols-2">
         <CampoForm label="Descrição do crédito (Quadro 05)" htmlFor="dcip-credito" error={erroDe("dime_item_credito")}>
           <Select id="dcip-credito" value={v("dime_item_credito")} onChange={(e) => mudar("dime_item_credito")(e.target.value)}>{opcoes(tabelas.itensDeCredito)}</Select>

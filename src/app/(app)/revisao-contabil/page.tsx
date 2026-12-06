@@ -4,6 +4,7 @@ import { ClipboardCheck } from "lucide-react";
 import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
@@ -48,11 +49,13 @@ export default async function RevisaoDoFechamentoPage({ searchParams }: { search
       />
 
       {fechamentos.length === 0 && !q ? (
-        <EmptyState
-          icon={<ClipboardCheck size={28} aria-hidden />}
-          title="Nenhum fechamento em revisão"
-          description="Os fechamentos abertos para revisão aparecem aqui."
-        />
+        <Card>
+          <EmptyState
+            icon={<ClipboardCheck size={28} aria-hidden />}
+            title="Nenhum fechamento em revisão"
+            description="Os fechamentos abertos para revisão aparecem aqui."
+          />
+        </Card>
       ) : (
         <CascoDaTabela
           contagem={contarItens(fechamentos.length, "fechamento", "fechamentos", fechamentos.length >= 300)}
