@@ -69,3 +69,21 @@ Saiu da lista em 04/12/2026 (MIG-1056, fase 2 do SPED): `fiscal/sped/EstacaoSped
 Para tirar um arquivo da lista: o `FiltrosDaTela` precisa de um campo digitado
 (data, valor, texto) e de um modo em estado local, sem URL. Componente e regra
 mudam juntos, no mesmo PR.
+
+## A etiqueta do filtro ligado — `EtiquetaRemovivel` (06/12/2026, D5, MEL-1083)
+
+A etiqueta com "×" é uma peça só: `EtiquetaRemovivel`
+(`src/components/ui/EtiquetaRemovivel.tsx`). Cinco telas montavam a sua, com o
+mesmo desenho e um "×" cru de 16 a 20 px, menor que o menor `IconButton`.
+
+- `variante="filtro"` (padrão): o campo em letra apagada ("Situação:"), o valor
+  e, com `aoTirar`, o azul do filtro ligado e o "×" ("Tirar o filtro de
+  situação"). Sem `aoTirar`, é o valor padrão à vista, neutro e sem "×". Usada
+  no `FiltrosDaTela`, na Configuração da tabela dinâmica e nos filtros do
+  Contábil Core.
+- `variante="tag"`: a etiqueta cinza de uma palavra solta (as tags do chamado).
+- O "×" é o `BotaoDeTirarEtiqueta`, que também vai dentro da etiqueta colorida
+  (`EtiquetaColorida`, as tags do candidato, `tom="herda"`) e da pessoa do
+  chamado (`tom="cinza"`). O desenho é o de antes; o alvo do clique é de 24 px
+  por um `::before`, sem mudar o tamanho da etiqueta nem a altura da barra.
+- Etiqueta com "×" montada à mão em tela nova não passa: use a peça.

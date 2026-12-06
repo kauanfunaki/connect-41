@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
+import { BotaoDeTirarEtiqueta } from "@/components/ui/EtiquetaRemovivel";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { Popover } from "@/components/ui/Popover";
@@ -71,14 +73,9 @@ export function TagsDoCandidato({ todas, marcadas, alternar, podeEditar }: Props
           <EtiquetaColorida key={t.id} cor={t.color} className={podeEditar ? "pr-1" : ""}>
             {t.name}
             {podeEditar && (
-              <button
-                type="button"
-                onClick={() => trocar(t.id, false)}
-                aria-label={`Tirar a tag ${t.name}`}
-                className="ml-1 inline-flex size-4 items-center justify-center rounded-full align-middle opacity-70 transition-opacity hover:opacity-100"
-              >
-                <X size={11} />
-              </button>
+              <span className="ml-1 inline-flex align-middle">
+                <BotaoDeTirarEtiqueta tom="herda" pequeno rotulo={`Tirar a tag ${t.name}`} onClick={() => trocar(t.id, false)} />
+              </span>
             )}
           </EtiquetaColorida>
         ))}
@@ -90,16 +87,9 @@ export function TagsDoCandidato({ todas, marcadas, alternar, podeEditar }: Props
             width={260}
             aria-label="Adicionar tag"
             trigger={({ open, toggle }) => (
-              <button
-                type="button"
-                onClick={toggle}
-                aria-expanded={open}
-                className={`inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-1 text-fs-2 font-medium transition-colors ${
-                  open ? "border-brand/50 bg-brand-subtle text-fg" : "border-border-strong text-fg-muted hover:text-fg hover:bg-surface-hover"
-                }`}
-              >
+              <Button variant="adicionar" size="xs" onClick={toggle} aria-expanded={open}>
                 <Plus size={12} /> tag
-              </button>
+              </Button>
             )}
           >
             {todas.length === 0 ? (
