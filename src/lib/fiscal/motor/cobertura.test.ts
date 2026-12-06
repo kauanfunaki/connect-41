@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diasDoGrafico, seriesComparadas, variacao, variacaoEmTexto, vereditoDaCobertura } from "./cobertura";
+import { diasDoGrafico, mesesDoAno, seriesComparadas, tiposDaCobertura, variacao, variacaoEmTexto, vereditoDaCobertura } from "./cobertura";
 
 // A tela Cobertura do Fiscal (04/12/2026, MIG-1056 fase 3, desenho A).
 describe("Cobertura do mês", () => {
@@ -35,5 +35,33 @@ describe("Cobertura do mês", () => {
       { serie: "10", atual: 5, anterior: null, variacao: null },
     ]);
     expect(seriesComparadas({ "1": 3 }, null)[0]).toEqual({ serie: "1", atual: 3, anterior: null, variacao: null });
+  });
+});
+
+// A Cobertura no alto do Progresso (06/12/2026, MEL-1132, seção 5 A).
+describe("a cobertura no Progresso", () => {
+  const reg = (competencia: string, cte_total: number | null, nfe_total: number | null) => ({ competencia, cte_total, nfe_total });
+  it("cada tipo contra o mês anterior, com a variação de CT-e do motor quando ela vem", () => {
+    const [cte, nfe] = tiposDaCobertura(reg("2026-11", 590, 110), reg("2026-10", 1000, 100), "-0.4100");
+    expect(cte).toEqual({ chave: "cte", rotulo: "CT-e de saída", quantidade: 590, detalhe: "−41% contra out/2026" });
+    expect(nfe).toEqual({ chave: "nfe", rotulo: "NF-e de entrada", quantidade: 110, detalhe: "+10% contra out/2026" });
+    expect(tiposDaCobertura(reg("2026-11", 5, 5), null, null)[0].detalhe).toBe("Sem mês anterior apurado");
+  });
+  it("sem cobertura, ou com zero de um tipo, o tipo fica sem número e com o caminho, nunca um zero conferido", () => {
+    expect(tiposDaCobertura(null, null, null).map((t) => [t.quantidade, t.detalhe])).toEqual([
+      [null, "Cobertura não apurada: envie os documentos ou apure"],
+      [null, "Cobertura não apurada: envie os documentos ou apure"],
+    ]);
+    const [cte, nfe] = tiposDaCobertura(reg("2026-11", 0, 12), null, null);
+    expect(cte).toMatchObject({ quantidade: null, detalhe: "Envie os documentos do mês" });
+    expect(nfe.quantidade).toBe(12);
+  });
+  it("os 12 meses do ano, com a situação de cada apuração e “Não apurada” no resto", () => {
+    const item = (competencia: string, estado: "ok" | "apurando" | "erro", semaforo: "verde" | "amarelo" | "vermelho" | "neutro" | null, abandonada = false) => ({ competencia, estado, abandonada, avaliacao: semaforo ? { semaforo } : null });
+    const meses = mesesDoAno("2026-11", [item("2026-11", "ok", "verde"), item("2026-11", "ok", "vermelho"), item("2026-10", "ok", "amarelo"), item("2026-09", "apurando", null, true), item("2026-08", "erro", null), item("2025-11", "ok", "verde")]);
+    expect(meses).toHaveLength(12);
+    expect(meses[0]).toEqual({ competencia: "2026-01", rotulo: "jan", apurada: false, situacao: { tom: "neutro", texto: "Não apurada" } });
+    expect(meses.slice(7, 11).map((m) => m.situacao.texto)).toEqual(["Erro", "Abandonada", "Conferir", "Coberta"]);
+    expect(mesesDoAno("2026", [])).toEqual([]);
   });
 });

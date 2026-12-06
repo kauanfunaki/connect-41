@@ -111,7 +111,7 @@ async function main() {
     const empresaPorCnpj = new Map(empresas.map((e) => [digitos(e.cnpj), e]));
     const proximoCodigo = geradorDeCodigo(clientes.map((c) => c.code), clientes.length);
 
-    console.log(`banco            : ${process.env.DATABASE_URL}`);
+    console.log(`banco            : ${String(process.env.DATABASE_URL ?? "").replace(/(:\/\/[^:@/\s]*):[^@\s]*@/, "$1:***@")}`);
     console.log(`já no protótipo : ${clientes.length} clientes, ${empresas.length} empresas`);
     console.log(`no export       : ${dados.grupos.length} grupos, ${dados.grupos.reduce((s, g) => s + g.empresas.length, 0)} empresas (gerado ${dados.geradoEm})`);
     console.log(aplicar ? "MODO: APLICAR\n" : "MODO: dry-run (nada é gravado; use --aplicar)\n");

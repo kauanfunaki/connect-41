@@ -16,6 +16,8 @@ import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { ErroDoMotor } from "@/lib/sped/motor";
 import { abrirMotor, estabelecimentosDaRaiz, type MotorDoEscritorio } from "@/lib/fiscal/motor/servidor";
 import { competenciaPadrao, type ContextoDoMotor, type EstabelecimentoVisivel } from "@/lib/fiscal/motor/estabelecimentos";
+import { param } from "@/lib/fiscal/motor/url";
+import { hrefDoProgresso } from "./progresso";
 
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -56,5 +58,34 @@ export async function motorDaEmpresa(tenantId: string, empresa: { id: string; cn
   } catch (err) {
     if (!(err instanceof ErroDoMotor)) console.error("[fiscal/mes] estabelecimentos", err);
     return { motor: null, contexto: null, estabelecimento: null, motivo: err instanceof ErroDoMotor ? err.message : "Não foi possível ler os estabelecimentos no motor SPED." };
+  }
+}
+
+/**
+ * O Progresso a partir de um endereço antigo (a Cobertura e as Questões fiscais
+ * viraram partes dele em 06/12/2026, MEL-1132): a `empresa` quando vem; senão o
+ * estabelecimento do motor (`raiz` e `estab`), trocado pela empresa do Connect
+ * entre as que a pessoa vê. A competência vai junto. O que não se acha fica de
+ * fora, e o Progresso abre na última empresa, como de costume.
+ */
+export async function hrefDoProgressoPelaUrl(params: Record<string, string | string[] | undefined>): Promise<string> {
+  const pedida = param(params, "competencia");
+  const competencia = pedida && MES.test(pedida) ? pedida : null;
+  const empresa = param(params, "empresa") || await empresaDoEstabelecimento(param(params, "raiz"), param(params, "estab"));
+  return hrefDoProgresso({ empresa, competencia });
+}
+
+async function empresaDoEstabelecimento(raiz: string | undefined, estab: string | undefined): Promise<string | null> {
+  const id = Number(estab);
+  if (!raiz || !/^\d{8}$/.test(raiz) || !Number.isInteger(id) || id <= 0) return null;
+  const ctx = await getAuthContext();
+  const motor = await abrirMotor(ctx.tenantId);
+  if (!motor || !motor.raizes.includes(raiz)) return null;
+  try {
+    const mapa = await estabelecimentosDaRaiz(ctx.tenantId, raiz);
+    return mapa.visiveis.find((e) => e.id === id)?.companyId ?? null;
+  } catch (err) {
+    if (!(err instanceof ErroDoMotor)) console.error("[fiscal/mes] estabelecimento do endereço antigo", err);
+    return null;
   }
 }

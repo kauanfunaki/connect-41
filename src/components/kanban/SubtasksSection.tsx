@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/Input";
 import { StageDot, type StageDotType } from "@/components/kanban/StageDot";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { Button } from "@/components/ui/Button";
+import { BarraDeProgresso } from "@/components/ui/BarraDeProgresso";
 import { IconButton } from "@/components/ui/IconButton";
 import { useToast } from "@/components/ui/Toast";
 import { oQueVaiJunto } from "@/components/kanban/RowActionsMenu";
@@ -67,7 +68,6 @@ export function SubtasksSection({ canAct, canDelete, basePath, pipelineId, subta
   const toast = useToast();
 
   const done = subtasks.filter((s) => s.isTerminal).length;
-  const pct = subtasks.length > 0 ? Math.round((done / subtasks.length) * 100) : 0;
 
   function addSubtask() {
     const t = title.trim();
@@ -90,17 +90,7 @@ export function SubtasksSection({ canAct, canDelete, basePath, pipelineId, subta
       )}
 
       {subtasks.length > 0 && (
-        <div
-          className="h-1.5 rounded-full bg-surface-hover overflow-hidden mb-3"
-          role="progressbar"
-          aria-label="Subatividades concluídas"
-          aria-valuemin={0}
-          aria-valuemax={subtasks.length}
-          aria-valuenow={done}
-          aria-valuetext={`${done} de ${subtasks.length}`}
-        >
-          <div className="h-full bg-brand transition-[width]" style={{ width: `${pct}%` }} />
-        </div>
+        <BarraDeProgresso valor={done} total={subtasks.length} rotulo="Subatividades concluídas" className="mb-3" />
       )}
 
       <div className="divide-y divide-border">

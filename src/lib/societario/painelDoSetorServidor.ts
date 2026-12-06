@@ -18,24 +18,24 @@ import { positivasNaoVistas } from "@/lib/certidoes/servidor";
 import { acessoAsCertidoes } from "@/lib/certidoes/acesso";
 import { ROTULO_DA_CERTIDAO } from "@/lib/certidoes/regras";
 import { maquinaSemSinal } from "@/lib/robo/tarefas";
-import { ordenarFila, textoDoPrazoEmDias, type ItemDaFila } from "./painelDoSetor";
+import { ordenarFila, textoDoPrazoEmDias, type ItemDaFila, type Rotulado } from "./painelDoSetor";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
-/** A fila do dia mostra até isto; os números do alto contam tudo. */
-const ITENS_NA_FILA = 40;
 
-export type NumerosDoPainel = {
-  parados: number;
-  exigencias7: number;
-  estourados: number;
-  licencas: number;
-  /** Nulo quando a pessoa não vê as certidões (módulo desligado ou sem acesso). */
-  positivas: number | null;
+export type PainelDoSocietario = {
+  /**
+   * Todos os itens, na ordem da fila, com o que os filtros leem. Desde
+   * 06/12/2026 (MEL-1148) a tela filtra e recorta; os números saem da conta
+   * dos itens filtrados.
+   */
+  itens: ItemDaFila[];
+  /** Falso quando a pessoa não vê as certidões (módulo desligado ou sem acesso): o número some. */
+  positivasVisiveis: boolean;
   /** O robô: "ok", "sem sinal" ou nulo quando não há máquina. */
   robo: "ok" | "sem_sinal" | null;
 };
 
-export async function painelDoSocietario(ctx: AuthContext, agora = new Date()): Promise<{ numeros: NumerosDoPainel; fila: ItemDaFila[] }> {
+export async function painelDoSocietario(ctx: AuthContext, agora = new Date()): Promise<PainelDoSocietario> {
   const tenantId = ctx.tenantId!;
   const prisma = getPrisma();
   const daqui7 = new Date(agora.getTime() + 7 * DIA_MS);
@@ -56,7 +56,7 @@ export async function painelDoSocietario(ctx: AuthContext, agora = new Date()): 
         id: true,
         description: true,
         dueAt: true,
-        protocol: { select: { organ: { select: { name: true } }, process: { select: { id: true, type: { select: { name: true } }, company: { select: { name: true, displayName: true } } } } } },
+        protocol: { select: { organ: { select: { id: true, name: true } }, process: { select: { id: true, type: { select: { name: true } }, company: { select: { name: true, displayName: true } } } } } },
       },
       orderBy: { dueAt: "asc" },
       take: 300,
@@ -77,11 +77,43 @@ export async function painelDoSocietario(ctx: AuthContext, agora = new Date()): 
       : Promise.resolve([]),
   ]);
 
+  // O que os filtros leem dos processos (06/12/2026, MEL-1148): responsável,
+  // tipo, empresa e o órgão dos protocolos que esperam. Uma leitura só, pelos
+  // ids dos processos da fila — as listas de origem seguem como estavam.
+  const idsDosProcessos = [...new Set([...parados.map((p) => p.processoId), ...exigencias.map((e) => e.protocol.process.id), ...estourados.map((p) => p.id)])];
+  const processos = idsDosProcessos.length
+    ? await prisma.process.findMany({
+        where: { tenantId, id: { in: idsDosProcessos } },
+        select: {
+          id: true,
+          owner: { select: { id: true, name: true } },
+          type: { select: { id: true, name: true } },
+          company: { select: { id: true, name: true, displayName: true } },
+          protocols: { where: { outcome: "PENDENTE" }, select: { id: true, organ: { select: { id: true, name: true } } }, orderBy: { submittedAt: "desc" } },
+        },
+      })
+    : [];
+  const doProcesso = new Map(processos.map((p) => [p.id, p]));
+  const rotulo = (r: { id: string; name: string } | null | undefined): Rotulado | null => (r ? { id: r.id, nome: r.name } : null);
+  /** Responsável, tipo e empresa do processo; o órgão, do protocolo dado ou do último que espera. */
+  const dimensoes = (processoId: string, protocoloId?: string) => {
+    const p = doProcesso.get(processoId);
+    if (!p) return {};
+    const protocolo = (protocoloId && p.protocols.find((x) => x.id === protocoloId)) || p.protocols[0];
+    return {
+      responsavel: rotulo(p.owner),
+      tipoDoProcesso: rotulo(p.type),
+      empresa: { id: p.company.id, nome: nomeExibicao(p.company) },
+      orgao: rotulo(protocolo?.organ),
+    };
+  };
+
   const fila: ItemDaFila[] = [];
   for (const p of parados) {
     fila.push({
       chave: `parado-${p.id}`, tipo: "parado", titulo: p.processo, detalhe: `${p.empresa} · ${p.orgao} · parado há ${p.diasParado} dias`,
       selo: "parado", tom: "perigo", href: `/processos/${p.processoId}`, peso: p.diasParado, protocoloId: p.id,
+      ...dimensoes(p.processoId, p.id),
     });
   }
   for (const e of exigencias) {
@@ -91,6 +123,9 @@ export async function painelDoSocietario(ctx: AuthContext, agora = new Date()): 
       chave: `exigencia-${e.id}`, tipo: "exigencia", titulo: `${proc.type.name} — ${nomeExibicao(proc.company)}`,
       detalhe: `Exigência de ${e.protocol.organ.name}: ${e.description.slice(0, 120)} · ${textoDoPrazoEmDias(d)}`,
       selo: d <= 0 ? "exigência vencendo" : "exigência", tom: d <= 0 ? "perigo" : "atencao", href: `/processos/${proc.id}`, peso: d, urgente: d <= 0,
+      // O órgão é o da exigência, não o do último protocolo do processo.
+      ...dimensoes(proc.id),
+      orgao: rotulo(e.protocol.organ),
     });
   }
   for (const p of estourados) {
@@ -98,6 +133,7 @@ export async function painelDoSocietario(ctx: AuthContext, agora = new Date()): 
       chave: `estourado-${p.id}`, tipo: "estourado", titulo: `${p.tipoNome} — ${p.empresaNome}`,
       detalhe: `${p.prazo.dias} de ${p.prazo.previstoMax} dias úteis`, selo: "estourado", tom: "perigo", href: `/processos/${p.id}`,
       peso: p.prazo.dias - (p.prazo.previstoMax ?? 0),
+      ...dimensoes(p.id),
     });
   }
   for (const l of aRenovar) {
@@ -105,26 +141,22 @@ export async function painelDoSocietario(ctx: AuthContext, agora = new Date()): 
     fila.push({
       chave: `licenca-${l.id}`, tipo: "licenca", titulo: `${l.kind} — ${l.empresaNome}`, detalhe: `Licença ${textoDoPrazoEmDias(d)}`,
       selo: d < 0 ? "vencida" : "renovar", tom: d < 0 ? "perigo" : "atencao", href: `/licencas?busca=${encodeURIComponent(l.empresaNome)}`, peso: d, urgente: d < 0,
+      empresa: { id: l.companyId, nome: l.empresaNome },
+      orgao: l.orgao,
     });
   }
-  const positivas = positivasDaFila ? positivasDaFila.length : null;
   for (const c of positivasDaFila ?? []) {
     fila.push({
       chave: `certidao-${c.id}`, tipo: "certidao", titulo: c.empresa, detalhe: `Certidão ${ROTULO_DA_CERTIDAO[c.tipo] ?? c.tipo} positiva`,
       selo: "positiva", tom: "perigo", href: "/certidoes?recorte=positivas", peso: 0,
+      empresa: { id: c.companyId, nome: c.empresa },
     });
   }
 
   return {
-    numeros: {
-      parados: parados.length,
-      exigencias7: exigencias.length,
-      estourados: estourados.length,
-      licencas: aRenovar.length,
-      positivas,
-      robo: maquinas.length === 0 ? null : maquinas.some((m) => maquinaSemSinal(m.lastHeartbeatAt, agora)) ? "sem_sinal" : "ok",
-    },
-    fila: ordenarFila(fila).slice(0, ITENS_NA_FILA),
+    itens: ordenarFila(fila),
+    positivasVisiveis: positivasDaFila !== null,
+    robo: maquinas.length === 0 ? null : maquinas.some((m) => maquinaSemSinal(m.lastHeartbeatAt, agora)) ? "sem_sinal" : "ok",
   };
 }
 
