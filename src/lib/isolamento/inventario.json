@@ -711,6 +711,7 @@
   "src/app/(app)/leads/[id]/page.tsx#default": "generico",
   "src/app/(app)/leads/actions.ts#excluirLead": "generico",
   "src/app/(app)/leads/actions.ts#salvarAcompanhamentoDoLead": "generico",
+  "src/app/(app)/leitura-do-omie-actions.ts#lerOmieAgora": "generico",
   "src/app/(app)/licencas/actions.ts#empresasParaNovaLicenca": "generico",
   "src/app/(app)/licencas/actions.ts#enviarTesteDoAvisoPorEmail": "generico",
   "src/app/(app)/licencas/actions.ts#importarLicencas": "generico",
