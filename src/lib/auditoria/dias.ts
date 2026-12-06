@@ -129,3 +129,11 @@ export function periodoCurto(p: Pick<Periodo, "de" | "ate">): string {
   if (p.de === p.ate) return dataBR(p.de);
   return `${dataBR(p.de).slice(0, 5)} a ${dataBR(p.ate).slice(0, 5)}`;
 }
+
+/** O rótulo da faixa do dia na tabela do log (06/12/2026): "Hoje, sexta-feira, 5 de dezembro". */
+export function rotuloDaFaixaDoDia(iso: string, hoje: string): string {
+  const extenso = diaPorExtenso(iso, hoje);
+  if (iso === hoje) return `Hoje, ${extenso}`;
+  if (iso === somarDias(hoje, -1)) return `Ontem, ${extenso}`;
+  return extenso.charAt(0).toUpperCase() + extenso.slice(1);
+}

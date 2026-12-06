@@ -1230,6 +1230,7 @@ export const AREAS_DA_AUDITORIA: Readonly<Record<ChaveDaAreaDaAuditoria, { rotul
  */
 const AREA_POR_PREFIXO: ReadonlyArray<readonly [string, ChaveDaAreaDaAuditoria]> = [
   ["auth.", "acesso"],
+  ["auditoria.", "acesso"],
   ["helpdesk.", "chamados"],
   ["atendimento.", "conversas"],
   ["tech_interno.", "tech"],
