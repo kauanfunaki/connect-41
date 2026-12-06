@@ -48,6 +48,7 @@ const CAMPO_DO_DE_PARA: Readonly<Record<string, string>> = {
   "finance.cost_center_set": "Centro de custo",
   "ia.chat.encaminhada": "Encaminhada",
   "ia.chat.sem_ia": "Encaminhada",
+  "auth.escritorio.troca": "Escritório",
 };
 
 function campoDoDePara(acao: string): string {
@@ -65,6 +66,9 @@ const NOME_DO_CAMPO: Readonly<Record<string, string>> = {
   titulo: "Título",
   setor: "Setor",
   sectorCode: "Setor",
+  // A edição do usuário (05/12/2026, FUN-1111).
+  setores: "Setores",
+  setorDeOrigem: "Setor de origem",
   email: "E-mail",
   codigo: "Código",
   code: "Código",
@@ -302,6 +306,8 @@ const FATOS: ReadonlyArray<readonly [string, string]> = [
   ["imported", "importados"],
   ["total", "total"],
   ["removido", "saiu junto"],
+  // Os acessos a outro escritório (05/12/2026, FUN-1111): de quem é o acesso.
+  ["usuario", "usuário"],
 ];
 
 export type Fato = { rotulo: string; valor: string };

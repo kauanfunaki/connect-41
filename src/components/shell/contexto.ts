@@ -1,4 +1,5 @@
 import { COOKIE_SETOR_ATIVO, sectorHost } from "@/lib/auth/activeSector";
+import { registrarTrocaDeEscritorio } from "@/app/(app)/admin/workspaces/actions";
 
 // Troca de setor e de escritório (tenant). Moravam no ContextSwitcher, o cartão
 // embaixo da logo; desde 02/10/2026 a troca fica no menu do usuário, e o item
@@ -36,6 +37,15 @@ function destino(code: string | null, dominio: string | null, sufixo: string): s
  * builda sem essas variáveis.
  */
 export function trocarTenant(tenantId: string, dominio: string | null, sufixo: string): void {
+  // A troca vai para a Auditoria antes de o cookie mudar (05/12/2026, FUN-1111):
+  // a ação roda no escritório de onde a pessoa sai. Falhar ao registrar não
+  // impede a troca.
+  void registrarTrocaDeEscritorio(tenantId)
+    .catch(() => undefined)
+    .finally(() => aplicarTroca(tenantId, dominio, sufixo));
+}
+
+function aplicarTroca(tenantId: string, dominio: string | null, sufixo: string): void {
   // Com domínio-base, o escritório escolhido precisa atravessar os
   // subdomínios, como o setor: gravado só neste endereço, ele se perdia no
   // primeiro clique num setor (que troca de host) e a pessoa voltava ao

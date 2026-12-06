@@ -4,6 +4,7 @@ import { getAuthContext } from "@/lib/auth/context";
 import { canManageMeetings, getPublicOrigin } from "@/lib/integrations/oauth";
 import { exchangeMicrosoftCode, fetchMicrosoftEmail } from "@/lib/integrations/microsoft";
 import { logAudit } from "@/lib/audit";
+import { ChaveDosTokensAusente, cifrarToken } from "@/lib/integrations/tokensOAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,11 @@ export async function GET(req: NextRequest) {
     const accountEmail = await fetchMicrosoftEmail(tokens.access_token);
     const expiresAt = new Date(Date.now() + tokens.expires_in * 1000);
 
+    // Cifrados (MEL-1107): sem a OAUTH_TOKENS_ENCRYPTION_KEY a conexão falha
+    // aqui, em vez de gravar o token em texto.
+    const accessToken = cifrarToken(tokens.access_token);
+    const refreshToken = cifrarToken(tokens.refresh_token ?? "");
+
     const prisma = getPrisma();
     await prisma.oAuthAccount.upsert({
       where: { userId_provider: { userId: ctx.userId, provider: "MICROSOFT" } },
@@ -40,20 +46,24 @@ export async function GET(req: NextRequest) {
         userId: ctx.userId,
         provider: "MICROSOFT",
         accountEmail,
-        accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token ?? "",
+        accessToken,
+        refreshToken,
         expiresAt,
         scope: tokens.scope,
       },
       update: {
         accountEmail,
-        accessToken: tokens.access_token,
-        ...(tokens.refresh_token ? { refreshToken: tokens.refresh_token } : {}),
+        accessToken,
+        ...(tokens.refresh_token ? { refreshToken } : {}),
         expiresAt,
         scope: tokens.scope,
       },
     });
   } catch (err) {
+    if (err instanceof ChaveDosTokensAusente) {
+      console.error("[GET /api/integrations/microsoft/callback]", err.message);
+      return fail("tokens-sem-chave");
+    }
     console.error("[GET /api/integrations/microsoft/callback]", err);
     return fail("microsoft-falha-conexao");
   }

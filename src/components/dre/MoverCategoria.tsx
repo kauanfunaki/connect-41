@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { ArrowRightLeft, Check } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { Popover, ItemDoMenu } from "@/components/ui/Popover";
 import { FORA_DO_RESULTADO, modeloDoCodigo, type CodigoDoModelo } from "@/lib/dre/estrutura";
 import { moverCategoria } from "@/app/(app)/dre/actions";
@@ -69,19 +70,19 @@ export function MoverCategoria({
         width={260}
         aria-label={`Nova linha da DRE para ${nome}`}
         trigger={({ open, toggle }) => (
-          <button
-            type="button"
+          <Button
+            variant="linkMuted"
             onClick={toggle}
             disabled={pendente}
             aria-expanded={open}
             aria-label={`Mover ${nome} para outra linha nesta empresa`}
             data-dica="Mudar a linha só nesta empresa"
-            className={`inline-flex items-center gap-1 rounded-sm px-1 text-fs-1 text-fg-muted transition-opacity hover:text-fg focus-visible:opacity-100 ${
+            className={`rounded-sm px-1 text-fs-1 transition-[color,opacity]! focus-visible:opacity-100 ${
               open || pendente ? "opacity-100" : "opacity-0 group-hover/linha:opacity-100"
             }`}
           >
             <ArrowRightLeft size={12} aria-hidden /> {pendente ? "Movendo…" : "Mover"}
-          </button>
+          </Button>
         )}
       >
         {({ close }) => (

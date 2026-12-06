@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { AlertTriangle, ChevronDown, ChevronRight, FileSpreadsheet, Upload } from "lucide-react";
+import { AlertTriangle, FileSpreadsheet, Upload } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
+import { Accordion } from "@/components/ui/Accordion";
 import { Button } from "@/components/ui/Button";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { Modal } from "@/components/ui/Modal";
@@ -613,45 +614,47 @@ function DaFifo({ empresaId, fornecedorId, fechar }: { empresaId: string; fornec
         <ul className="flex flex-col gap-2">
           {itens.map((item, i) => (
             <li key={i} className="overflow-hidden rounded-lg border border-border">
-              <button type="button" className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface-hover" onClick={() => setExpandido(expandido === i ? null : i)} aria-expanded={expandido === i}>
-                <span className="flex items-center gap-2">
-                  {expandido === i ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
-                  <span>
-                    <span className="block text-ui font-medium">{item.historico}</span>
-                    <span className="block text-micro text-fg-muted">
-                      {item.numeroNf !== "—" && `NF ${item.numeroNf} · `}
-                      {dia(item.dataLancamento)}
+              <Accordion
+                aberto={expandido === i}
+                onAbertoChange={(abrir) => setExpandido(abrir ? i : null)}
+                classeDoCabecalho="w-full px-4 py-3 text-ui hover:bg-surface-hover"
+                classeDoConteudo="border-t border-border bg-surface-2 px-4 py-3"
+                titulo={
+                  <span className="flex items-start justify-between gap-3">
+                    <span>
+                      <span className="block text-ui font-medium">{item.historico}</span>
+                      <span className="block text-micro text-fg-muted">
+                        {item.numeroNf !== "—" && `NF ${item.numeroNf} · `}
+                        {dia(item.dataLancamento)}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block font-mono text-ui">{moeda(item.valorTotal)}</span>
+                      <SeloDoStatus status={item.status} />
                     </span>
                   </span>
-                </span>
-                <span className="shrink-0 text-right">
-                  <span className="block font-mono text-ui">{moeda(item.valorTotal)}</span>
-                  <SeloDoStatus status={item.status} />
-                </span>
-              </button>
-              {expandido === i && (
-                <div className="border-t border-border bg-surface-2 px-4 py-3">
-                  {!item.pagamentos.length ? (
-                    <p className="text-micro text-fg-muted">Nenhum pagamento aplicado a esta compra.</p>
-                  ) : (
-                    <>
-                      <p className="mb-2 text-micro font-medium text-fg-muted">Pagamentos aplicados:</p>
-                      {item.pagamentos.map((p, j) => (
-                        <div key={j} className="flex items-center justify-between gap-3 border-b border-border py-1 text-micro last:border-0">
-                          <span>
-                            <span className="mr-2 text-fg-muted">{dia(p.dataPagamento)}</span>
-                            {p.historico}
-                          </span>
-                          <span className="shrink-0">
-                            <span className="font-mono text-success-fg">{moeda(p.valorPago)}</span>
-                            <span className="ml-2 text-fg-muted">saldo: {moeda(p.saldoRestante)}</span>
-                          </span>
-                        </div>
-                      ))}
-                    </>
-                  )}
-                </div>
-              )}
+                }
+              >
+                {!item.pagamentos.length ? (
+                  <p className="text-micro text-fg-muted">Nenhum pagamento aplicado a esta compra.</p>
+                ) : (
+                  <>
+                    <p className="mb-2 text-micro font-medium text-fg-muted">Pagamentos aplicados:</p>
+                    {item.pagamentos.map((p, j) => (
+                      <div key={j} className="flex items-center justify-between gap-3 border-b border-border py-1 text-micro last:border-0">
+                        <span>
+                          <span className="mr-2 text-fg-muted">{dia(p.dataPagamento)}</span>
+                          {p.historico}
+                        </span>
+                        <span className="shrink-0">
+                          <span className="font-mono text-success-fg">{moeda(p.valorPago)}</span>
+                          <span className="ml-2 text-fg-muted">saldo: {moeda(p.saldoRestante)}</span>
+                        </span>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </Accordion>
             </li>
           ))}
         </ul>

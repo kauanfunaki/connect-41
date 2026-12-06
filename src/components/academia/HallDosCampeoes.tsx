@@ -49,13 +49,17 @@ function CartaoTrofeu({ cartao, mes, parabens }: { cartao: CartaoDoTrofeu<Campea
         <span className={`block rounded-full ring-[3px] ring-offset-2 ring-offset-surface ${anel}`}>
           <AvatarImage src={c.fotoUrl} name={c.nome} size={72} fontSize={24} />
         </span>
-        <span
-          aria-hidden
-          className={`absolute -bottom-1.5 -right-1.5 inline-flex size-7 items-center justify-center rounded-full border-2 border-surface ${
-            evolucao ? "bg-success-bg text-success-fg" : COR_DA_MEDALHA[c.posicao] ?? COR_DA_MEDALHA[2]
-          }`}
-        >
-          {evolucao ? <TrendingUp size={14} /> : c.posicao === 1 ? <Crown size={14} /> : <span className="text-micro font-bold">{c.posicao}º</span>}
+        {/* A medalha sobre a foto (05/12/2026, MEL-1123): a tinta da medalha é
+            translúcida e, direto sobre a foto, a coroa sumia. Agora ela fica
+            sobre o fundo do cartão (bg-surface), como nas outras medalhas. */}
+        <span aria-hidden className="absolute -bottom-1.5 -right-1.5 inline-flex size-7 rounded-full border-2 border-surface bg-surface">
+          <span
+            className={`inline-flex size-full items-center justify-center rounded-full ${
+              evolucao ? "bg-success-bg text-success-fg" : COR_DA_MEDALHA[c.posicao] ?? COR_DA_MEDALHA[2]
+            }`}
+          >
+            {evolucao ? <TrendingUp size={14} /> : c.posicao === 1 ? <Crown size={14} /> : <span className="text-micro font-bold">{c.posicao}º</span>}
+          </span>
         </span>
       </span>
       <span className="mt-3 flex w-full min-w-0 items-center justify-center gap-1">
@@ -201,15 +205,17 @@ function MesAnterior({ mes, campeoes, parabens }: MesDoHall & { parabens: Parabe
  * campeões na linha. Celebra quem acabou de ganhar, e a página não cresce a
  * cada mês. O "Parabéns" continua em cada lugar.
  */
-export function HallDosCampeoes({ meses, parabens }: { meses: MesDoHall[]; parabens: ParabensDeQuemOlha }) {
-  const { destaque, anteriores } = galeriaDoHall(meses);
+export function HallDosCampeoes({ meses, mes, parabens }: { meses: MesDoHall[]; mes?: string | null; parabens: ParabensDeQuemOlha }) {
+  const { destaque, anteriores } = galeriaDoHall(meses, mes);
+  // Com um mês antigo no destaque, a lista de baixo tem também os mais novos.
+  const soAnteriores = !destaque || anteriores.every((m) => m.mes < destaque.mes);
   return (
     <div className="flex flex-col gap-6">
       {destaque && <MesEmDestaque {...destaque} parabens={parabens} />}
       {anteriores.length > 0 && (
         <section aria-labelledby="hall-anteriores" className="flex flex-col gap-2">
           <h2 id="hall-anteriores" className="text-ui font-semibold text-fg-secondary">
-            Meses anteriores
+            {soAnteriores ? "Meses anteriores" : "Outros meses"}
           </h2>
           {anteriores.map((m) => (
             <MesAnterior key={m.mes} {...m} parabens={parabens} />

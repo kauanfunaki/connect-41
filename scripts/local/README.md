@@ -30,6 +30,7 @@ não deva tocar a produção.
    JWT_ACCESS_TTL=15m
    JWT_REFRESH_TTL=7d
    SECRETS_ENCRYPTION_KEY=<texto aleatório longo>
+   OAUTH_TOKENS_ENCRYPTION_KEY=<outro texto aleatório longo>
    CRON_SERVICE_TOKEN=<texto aleatório>
    APP_PUBLIC_URL=http://localhost:3100
    SEED_ADMIN_PASSWORD=<senha do administrador local>

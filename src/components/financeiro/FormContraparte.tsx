@@ -150,14 +150,13 @@ function FormularioDaContraparte({
           // vem por este botão, e completa só o que estiver vazio.
           acao={
             cnpjDaFicha ? (
-              <button
-                type="button"
-                className="text-brand hover:underline disabled:opacity-60"
+              <Button
+                variant="link"
                 disabled={busca.estado.tipo === "buscando"}
                 onClick={() => busca.buscarAgora(cnpjDaFicha)}
               >
                 Completar pela Receita
-              </button>
+              </Button>
             ) : undefined
           }
           {...(pedeDocumento ? {} : ajudaDaBusca(busca.estado, { proprioId: contraparte?.id }))}

@@ -290,16 +290,17 @@ function EtapaDoRoteiro({
           {mostraCorpo && etapa.descricao && <p className="text-fs-2 text-fg-muted">{etapa.descricao}</p>}
         </div>
         {compacta && temDetalhes && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="xs"
             aria-expanded={verDetalhes}
             aria-controls={idDosDetalhes}
             onClick={() => setVerDetalhes((v) => !v)}
-            className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-micro text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            className="shrink-0"
           >
             Detalhes
             <ChevronDown size={14} aria-hidden className={`transition-transform ${verDetalhes ? "rotate-180" : ""}`} />
-          </button>
+          </Button>
         )}
       </div>
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FileSpreadsheet } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
 import { Button } from "@/components/ui/Button";
@@ -113,12 +114,14 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
       </div>
 
       {ordenadas.length === 0 ? (
-        <EmptyState
-          icon={<FileSpreadsheet />}
-          title="Nenhuma competência neste mês"
-          description="Escolha a empresa na faixa acima e abra a competência em Competência do mês."
-          action={<Button href="/dp2/competencia">Ir para Competência do mês</Button>}
-        />
+        <Card>
+          <EmptyState
+            icon={<FileSpreadsheet />}
+            title="Nenhuma competência neste mês"
+            description="Escolha a empresa na faixa acima e abra a competência em Competência do mês."
+            action={<Button href="/dp2/competencia" variant="secondary">Ir para Competência do mês</Button>}
+          />
+        </Card>
       ) : (
         <Secao titulo="Competências" contagem={ordenadas.length}>
           <TabelaPadrao>

@@ -3,6 +3,7 @@ import { isFullWrite, type AuthContext } from "@/lib/auth/context";
 import { refreshGoogleToken } from "@/lib/integrations/google";
 import { refreshMicrosoftToken } from "@/lib/integrations/microsoft";
 import { isTokenExpiringSoon } from "@/lib/integrations/tokenExpiry";
+import { cifrarToken, lerToken, tokenCifrado } from "@/lib/integrations/tokensOAuth";
 import type { MeetingProvider } from "@/generated/prisma/enums";
 
 // Só coordenadores (SECTOR_ADMIN) e admins conectam a própria conta — usuários
@@ -44,7 +45,17 @@ export async function getValidAccessToken(
   const account = await prisma.oAuthAccount.findFirst({ where: { tenantId, userId, provider } });
   if (!account) return null;
 
-  if (!isTokenExpiringSoon(account.expiresAt)) return account.accessToken;
+  // Cifrados desde o MEL-1107 (05/12/2026); a linha antiga, em texto, ainda é
+  // lida. Cifrado que não abre (chave ausente ou trocada) vale como conta a
+  // reconectar.
+  const accessToken = lerToken(account.accessToken);
+  const refreshToken = lerToken(account.refreshToken);
+  if (accessToken === null || refreshToken === null) return null;
+
+  if (!isTokenExpiringSoon(account.expiresAt)) {
+    if (!tokenCifrado(account.accessToken) || !tokenCifrado(account.refreshToken)) await recifrar(account);
+    return accessToken;
+  }
 
   // Renovação pode falhar (token revogado no provedor, credenciais trocadas
   // no Cloud Console etc.) — não deixar propagar: isso derrubaria a página
@@ -54,23 +65,46 @@ export async function getValidAccessToken(
   try {
     refreshed =
       provider === "GOOGLE"
-        ? await refreshGoogleToken(account.refreshToken)
-        : await refreshMicrosoftToken(account.refreshToken);
+        ? await refreshGoogleToken(refreshToken)
+        : await refreshMicrosoftToken(refreshToken);
   } catch (err) {
     console.error("[getValidAccessToken] falha ao renovar token", provider, err);
     return null;
   }
 
   const expiresAt = new Date(Date.now() + refreshed.expires_in * 1000);
+  let cifrados: { accessToken: string; refreshToken: string };
+  try {
+    cifrados = {
+      accessToken: cifrarToken(refreshed.access_token),
+      // Google só reemite refresh_token às vezes (ex: primeiro consent) — preserva o antigo se não vier um novo.
+      refreshToken: cifrarToken(refreshed.refresh_token ?? refreshToken),
+    };
+  } catch (err) {
+    // Sem a chave o token novo não é gravado em texto: a tela pede para reconectar.
+    console.error("[getValidAccessToken]", err instanceof Error ? err.message : err);
+    return null;
+  }
   await prisma.oAuthAccount.update({
     where: { id: account.id },
-    data: {
-      accessToken: refreshed.access_token,
-      // Google só reemite refresh_token às vezes (ex: primeiro consent) — preserva o antigo se não vier um novo.
-      refreshToken: refreshed.refresh_token ?? account.refreshToken,
-      expiresAt,
-    },
+    data: { ...cifrados, expiresAt },
   });
 
   return refreshed.access_token;
+}
+
+/**
+ * Regrava cifrada a linha que ainda está em texto (MEL-1107). Só troca se a
+ * linha não mudou desde a leitura (outra renovação pode ter gravado antes).
+ * Sem a chave, fica como está: a leitura de texto puro continua valendo.
+ */
+async function recifrar(account: { id: string; accessToken: string; refreshToken: string }): Promise<void> {
+  try {
+    await getPrisma().oAuthAccount.updateMany({
+      where: { id: account.id, accessToken: account.accessToken, refreshToken: account.refreshToken },
+      data: { accessToken: cifrarToken(account.accessToken), refreshToken: cifrarToken(account.refreshToken) },
+    });
+  } catch (err) {
+    console.error("[getValidAccessToken] não regravou cifrado", err instanceof Error ? err.message : err);
+  }
 }

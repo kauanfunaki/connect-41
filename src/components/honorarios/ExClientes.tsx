@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { ForaDaLista } from "@/components/shared/CascoDaTabela";
 import type { ExClienteResumo } from "@/lib/honorarios/regras/auditExClientes";
@@ -24,9 +25,9 @@ export function ExClientesFora({ exClientes }: { exClientes: ExClienteResumo[] }
         um="ex-cliente fora"
         varios="ex-clientes fora"
         botao={
-          <button type="button" onClick={() => setAberto(true)} aria-haspopup="dialog" className="font-medium text-brand hover:underline">
+          <Button variant="link" onClick={() => setAberto(true)} aria-haspopup="dialog" className="font-medium">
             Ver
-          </button>
+          </Button>
         }
       />
       <SlideOver open={aberto} onClose={() => setAberto(false)} title="Ex-clientes fora da auditoria">

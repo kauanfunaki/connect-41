@@ -7,13 +7,14 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { menuSped } from "@/lib/fiscal/menu-sped";
 import { PAGINAS_FISCAIS } from "@/lib/fiscal/previa/cenario";
 import { hrefDoMotor } from "@/lib/fiscal/motor/url";
-import type { TelaDoMotor } from "@/lib/fiscal/motor/tela";
+import { FALHAS_DA_TELA_INTEIRA, type TelaDoMotor } from "@/lib/fiscal/motor/tela";
 import { FiltroDoMotor } from "./FiltroDoMotor";
 
 /**
- * O casco das telas fiscais com o motor real (22/10/2026): a mesma ordem da
- * prévia — menu contextual, abas internas, cabeçalho, recorte, avisos e
- * conteúdo —, com o recorte na URL e os avisos do motor no lugar dos da prévia.
+ * O casco das telas fiscais com o motor real (22/10/2026): cabeçalho, menu
+ * contextual, abas internas, recorte, avisos e conteúdo, com o recorte na URL
+ * e os avisos do motor no lugar dos da prévia. As abas ficam abaixo do título
+ * desde 05/12/2026 (Ajustes Connect, ponto 20), como no resto do Connect.
  */
 export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabelecimento, rotuloDeTodos, faixaDeAbas, semEscritaNoMotor = false, children }: {
   tela: TelaDoMotor;
@@ -45,8 +46,11 @@ export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabe
   const obrigacoes = ([["fiscal_icms_ipi", "/sped-fiscal/motor/icms-ipi", "ICMS/IPI"], ["fiscal_contribuicoes", "/sped-fiscal/motor/contribuicoes", "PIS e COFINS"]] as const).filter(([modulo]) => tela.modulos.includes(modulo));
   const trocaDeObrigacao = !faixaDeAbas && (caminho === "/sped-fiscal/motor/icms-ipi" || caminho === "/sped-fiscal/motor/contribuicoes") && obrigacoes.length > 1;
   const menuPrincipal = !faixaDeAbas && ["/sped-fiscal/motor/classificacao", "/sped-fiscal/motor/icms-ipi", "/sped-fiscal/motor/contribuicoes", "/sped-fiscal/motor/configuracoes"].includes(caminho) && telas.length > 0;
+  // A falha que vale para a tela inteira aparece uma vez, no aviso do casco.
+  const telaInteiraFalhou = !!tela.erro && !!tela.codigoDoErro && FALHAS_DA_TELA_INTEIRA.has(tela.codigoDoErro);
   const ativa = telas.find((t) => t.href === `${caminho}?aba=${aba}`) ?? telas.find((t) => t.href === caminho);
   return <>
+    <PageHeader title={titulo} action={acao} />
     {menuPrincipal && <AbasDeLink className="mb-5" aria-label="Telas do SPED" ativa={caminho === "/sped-fiscal/motor/contribuicoes" ? "Apuração" : ativa?.label ?? ""} abas={telas.map((t) => {
       const [base, query] = t.href.split("?");
       const extra = Object.fromEntries(new URLSearchParams(query ?? ""));
@@ -54,14 +58,13 @@ export function CascoDoMotor({ tela, caminho, abas, aba, titulo, acao, semEstabe
     })} />}
     {trocaDeObrigacao && <AbasDeLink className="mb-5" aria-label="Obrigação da apuração" ativa={caminho} abas={obrigacoes.map(([, href, rotulo]) => ({ chave: href, rotulo, href: hrefDoMotor(href, contexto), icone: iconeDaAbaFiscal(rotulo) }))} />}
     {!faixaDeAbas && abas && abas.length > 1 && <AbasDeLink className="mb-5" aria-label={`Seções de ${titulo}`} ativa={aba ?? ""} abas={abas.map((a) => ({ chave: a.chave, rotulo: a.rotulo, href: hrefDoMotor(caminho, contexto, { aba: a.chave }), icone: iconeDaAbaFiscal(a.chave, a.rotulo), ...(a.contagem ? { contagem: a.contagem } : {}) }))} />}
-    <PageHeader title={titulo} action={acao} />
     {contexto && <FiltroDoMotor raizes={motor.raizes} raiz={contexto.raiz} estabelecimentos={mapa.visiveis.map((e) => ({ id: e.id, rotulo: `${e.companyNome} · ${e.uf}${e.matriz ? " · matriz" : ""}${e.ativo ? "" : " · inativo"}` }))} estabelecimentoId={contexto.estabelecimentoId} competencia={contexto.competencia} semEstabelecimento={semEstabelecimento} rotuloDeTodos={rotuloDeTodos} />}
     {faixaDeAbas}
     <div className="mb-5 flex flex-col gap-3">
       {tela.erro && <div role="alert"><Aviso tom="atencao">{tela.erro}</Aviso></div>}
       {!motor.escrita && !semEscritaNoMotor && <Aviso tom="info">Escrita do SPED não habilitada: o Connect só consulta o motor. As ações ficam desabilitadas até o token de escrita ser configurado na integração. O Gerar SPED não depende dele.</Aviso>}
     </div>
-    {!contexto
+    {telaInteiraFalhou ? null : !contexto
       ? <EmptyState title="Nenhuma raiz de CNPJ liberada" description="Peça ao responsável pela integração para liberar a raiz do cliente." />
       : children}
   </>;

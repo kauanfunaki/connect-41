@@ -14,5 +14,17 @@ export async function register() {
     startAlertScheduler();
     const { startGithubScheduler } = await import("@/lib/github/scheduler");
     startGithubScheduler();
+
+    // Tokens do Google e da Microsoft ainda em texto passam a cifrados
+    // (MEL-1107). Em segundo plano: não segura a subida do servidor, e sem a
+    // OAUTH_TOKENS_ENCRYPTION_KEY só avisa. Imprime contagens, nunca token.
+    const { cifrarTokensAntigos } = await import("@/lib/integrations/cifrarTokensAntigos");
+    cifrarTokensAntigos({ aplicar: true })
+      .then((r) => {
+        if (!r.emTexto) return;
+        if (r.semChave) console.warn(`[MEL-1107] ${r.emTexto} conta(s) com token em texto e OAUTH_TOKENS_ENCRYPTION_KEY ausente`);
+        else console.log(`[MEL-1107] tokens OAuth cifrados: ${r.cifradas}; mudaram no meio-tempo: ${r.puladas}`);
+      })
+      .catch((err) => console.error("[MEL-1107] backfill dos tokens OAuth", err instanceof Error ? err.message : err));
   }
 }

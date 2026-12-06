@@ -113,7 +113,7 @@ export function RodadaDeAtalhos({ rodada, onFim, acoes }: { rodada: Rodada; onFi
             role="timer"
             aria-label={`Tempo restante: ${restante} segundos`}
             className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-ui font-semibold tabular-nums ${
-              restante <= 10 && estado === "rodando" ? "border-danger/30 bg-danger/8 text-danger" : "border-border bg-surface text-fg"
+              restante <= 10 && estado === "rodando" ? "border-danger/30 bg-danger/8 text-danger-fg" : "border-border bg-surface text-fg"
             }`}
           >
             <Clock size={14} aria-hidden /> {relogio(restante)}
