@@ -2,19 +2,37 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   abaixoDoMinimo,
   dataParaOOmie,
+  datasDoPeriodo,
   filtrarEstoque,
   juntarPorProduto,
   lerItemDoEstoque,
   lerLocalDoEstoque,
+  lerMovimento,
   lerPaginaDeLocais,
+  lerPaginaDeMovimentos,
   lerPaginaDeProdutos,
   lerPaginaDoEstoque,
+  lerPeriodo,
   lerProdutoDoCadastro,
+  lerRecorte,
+  linhasDoLocal,
   paginar,
+  recortarPosicao,
+  resumoPorLocal,
+  totaisDaPosicao,
+  valorEmEstoque,
   type ItemDoEstoque,
   type LinhaDoEspelho,
 } from "./estoque";
-import { esquecerLeiturasEmAndamento, espelhoDaEmpresa, lerEstoqueDoOmie, lerEstoquesDaMadrugada, pedirLeituraDoEstoque } from "./estoqueServidor";
+import {
+  esquecerExtratos,
+  esquecerLeiturasEmAndamento,
+  espelhoDaEmpresa,
+  extratoDoProduto,
+  lerEstoqueDoOmie,
+  lerEstoquesDaMadrugada,
+  pedirLeituraDoEstoque,
+} from "./estoqueServidor";
 import { ErroDoOmie } from "./cliente";
 import { chamarOmieNaFila } from "./fila";
 
@@ -53,6 +71,7 @@ vi.mock("@/lib/prisma", () => {
       return { count: data.length };
     }),
     findMany: vi.fn(async ({ where }: { where: Linha }) => lista().filter((l) => l.companyId === where.companyId)),
+    findFirst: vi.fn(async ({ where }: { where: Linha }) => lista().find((l) => Object.entries(where).every(([k, v]) => l[k] === v)) ?? null),
   });
   const leitura = {
     findUnique: vi.fn(async ({ where }: { where: { companyId: string } }) => banco.leituras.get(where.companyId) ?? null),
@@ -332,5 +351,78 @@ describe("espelho do estoque", () => {
     expect(omie).not.toHaveBeenCalled();
     expect(await lerEstoquesDaMadrugada(new Date("2026-12-06T06:00:00.000Z"))).toEqual({ foraDoHorario: false, lidas: [{ companyId: "empresa-1", ok: true }] }); // 3h
     expect(banco.leituras.get("empresa-1")).toMatchObject({ trigger: "madrugada", status: "ok" });
+  });
+});
+
+// As telas no jeito do Omie (passo 3): recortes, totais, locais, período e extrato.
+describe("telas do estoque", () => {
+  it("recorta por local, com saldo e abaixo do mínimo, e soma o valor em estoque", () => {
+    const linhas = [
+      linha({ id: "1", local: "A", saldo: 10, cmc: 2, estoqueMinimo: 20 }),
+      linha({ id: "2", local: "A", saldo: 0, cmc: 5, estoqueMinimo: null }),
+      linha({ id: "1", local: "B", saldo: 5, cmc: 2, estoqueMinimo: null }),
+    ];
+    expect(linhasDoLocal(linhas, "B")).toHaveLength(1);
+    expect(linhasDoLocal(linhas, null)).toHaveLength(3);
+    const produtos = juntarPorProduto(linhas);
+    expect(recortarPosicao(produtos, "com-saldo").map((p) => p.id)).toEqual(["1"]);
+    expect(recortarPosicao(produtos, "abaixo-do-minimo").map((p) => p.id)).toEqual(["1"]);
+    expect(totaisDaPosicao(produtos)).toEqual({ produtos: 2, abaixoDoMinimo: 1, valor: 30 });
+    expect(valorEmEstoque({ saldo: -3, cmc: 2 })).toBeNull();
+    expect(resumoPorLocal(linhas).get("A")).toEqual({ produtosComSaldo: 1, valor: 20 });
+    expect(lerRecorte("com-saldo")).toBe("com-saldo");
+    expect(lerRecorte("outra")).toBe("");
+  });
+
+  it("o período do extrato em datas de São Paulo", () => {
+    expect(lerPeriodo(undefined)).toBe("30");
+    expect(lerPeriodo("mes-anterior")).toBe("mes-anterior");
+    expect(datasDoPeriodo("30", "2026-12-06")).toEqual({ de: "2026-11-07", ate: "2026-12-06" });
+    expect(datasDoPeriodo("7", "2026-12-06")).toEqual({ de: "2026-11-30", ate: "2026-12-06" });
+    expect(datasDoPeriodo("mes", "2026-12-06")).toEqual({ de: "2026-12-01", ate: "2026-12-06" });
+    expect(datasDoPeriodo("mes-anterior", "2026-03-15")).toEqual({ de: "2026-02-01", ate: "2026-02-28" });
+  });
+
+  it("lê o movimento: o sentido pelo tipo ou pelo sinal, a data e o cancelamento", () => {
+    const venda = lerMovimento({ idMov: 9, dtMov: "04/12/2026", desOrigem: "Venda", numDoc: "1180", tipo: "S", qtde: 20, saldo: 40, cmc: 0.12, codigo_local_estoque: 4001, cancelamento: "N" }, 0);
+    expect(venda).toEqual({ id: "9", data: "2026-12-04", origem: "Venda", documento: "1180", quantidade: -20, saldo: 40, cmc: 0.12, valor: null, local: "4001", cancelado: false });
+    expect(lerMovimento({ tipo: "E", qtde: "100" }, 3)).toMatchObject({ id: "mov-3", quantidade: 100, origem: "Movimento" });
+    expect(lerMovimento({ qtde: -5, cancelamento: "S" }, 0)).toMatchObject({ quantidade: -5, cancelado: true });
+    expect(lerPaginaDeMovimentos({ nTotPaginas: 2, movProdutoListar: [{ idMov: 1 }] })).toMatchObject({ totalDePaginas: 2, movimentos: [{ id: "1" }] });
+  });
+
+  describe("extrato do produto", () => {
+    const umaPagina = { nTotPaginas: 1, movProdutoListar: [{ idMov: 1, dtMov: "02/12/2026", desOrigem: "Compra", tipo: "E", qtde: 100, saldo: 140 }] };
+
+    beforeEach(() => {
+      esquecerExtratos();
+      omie.mockReset();
+      banco.posicoes = [{ tenantId: "tenant-1", companyId: "empresa-1", omieProductId: "7100000001", omieLocationId: "4001" }];
+    });
+
+    it("lê no Omie com o produto, o período e o local, e guarda por 2 minutos", async () => {
+      omie.mockResolvedValue(umaPagina);
+      const agora = new Date();
+      const r = await extratoDoProduto("tenant-1", "empresa-1", "7100000001", { de: "2026-11-07", ate: "2026-12-06" }, "4001", agora);
+      expect(r).toMatchObject({ ok: true, extrato: { movimentos: [{ origem: "Compra", quantidade: 100 }], cortado: false } });
+      expect(omie.mock.calls[0][2]).toBe("ListarMovimentoEstoque");
+      expect(omie.mock.calls[0][3]).toMatchObject({ idProd: 7100000001, dDtInicial: "07/11/2026", dDtFinal: "06/12/2026", codigo_local_estoque: 4001 });
+
+      await extratoDoProduto("tenant-1", "empresa-1", "7100000001", { de: "2026-11-07", ate: "2026-12-06" }, "4001", new Date(agora.getTime() + 60_000));
+      expect(omie).toHaveBeenCalledTimes(1);
+    });
+
+    it("produto fora do espelho da empresa não vai ao Omie", async () => {
+      expect(await extratoDoProduto("tenant-1", "empresa-1", "999", { de: "2026-11-07", ate: "2026-12-06" }, null)).toMatchObject({ ok: false });
+      expect(await extratoDoProduto("tenant-1", "empresa-1", "abc", { de: "2026-11-07", ate: "2026-12-06" }, null)).toMatchObject({ ok: false });
+      expect(omie).not.toHaveBeenCalled();
+    });
+
+    it("sem movimento no período é lista vazia; erro do Omie vira aviso", async () => {
+      omie.mockRejectedValueOnce(new ErroDoOmie("Não existem registros para a página [1]!", "SOAP-ENV:Client-5113", 500));
+      expect(await extratoDoProduto("tenant-1", "empresa-1", "7100000001", { de: "2026-11-01", ate: "2026-11-30" }, null)).toMatchObject({ ok: true, extrato: { movimentos: [] } });
+      omie.mockRejectedValueOnce(new Error("rede fora"));
+      expect(await extratoDoProduto("tenant-1", "empresa-1", "7100000001", { de: "2026-10-01", ate: "2026-10-31" }, null)).toEqual({ ok: false, erro: "Não deu para ler o extrato no Omie: rede fora" });
+    });
   });
 });

@@ -291,3 +291,137 @@ export function paginar<T>(itens: readonly T[], pagina: number, porPagina: numbe
   const atual = Math.min(Math.max(1, Math.floor(Number.isFinite(pagina) ? pagina : 1)), totalDePaginas);
   return { itens: itens.slice((atual - 1) * porPagina, atual * porPagina), pagina: atual, totalDePaginas };
 }
+
+// ─── As telas no jeito do Omie (06/12/2026, MEL-1145, passo 3 do plano) ─────
+
+/** O recorte da aba Posição, como os relatórios do Omie (Posição de estoque e Estoque mínimo). */
+export type RecorteDaPosicao = "" | "com-saldo" | "abaixo-do-minimo";
+
+export function lerRecorte(v: string | undefined): RecorteDaPosicao {
+  return v === "com-saldo" || v === "abaixo-do-minimo" ? v : "";
+}
+
+/** As linhas de um local só, ou todas (`null`). */
+export function linhasDoLocal(linhas: readonly LinhaDoEspelho[], local: string | null): LinhaDoEspelho[] {
+  return local ? linhas.filter((l) => l.local === local) : [...linhas];
+}
+
+export function recortarPosicao<T extends Pick<ItemDoEstoque, "saldo" | "estoqueMinimo">>(produtos: readonly T[], recorte: RecorteDaPosicao): T[] {
+  if (recorte === "com-saldo") return produtos.filter((p) => p.saldo !== null && p.saldo > 0);
+  if (recorte === "abaixo-do-minimo") return produtos.filter(abaixoDoMinimo);
+  return [...produtos];
+}
+
+/** Saldo × CMC, em reais, só com saldo positivo e CMC conhecido. */
+export function valorEmEstoque(p: Pick<ItemDoEstoque, "saldo" | "cmc">): number | null {
+  return p.saldo !== null && p.saldo > 0 && p.cmc !== null ? p.saldo * p.cmc : null;
+}
+
+/** Os números do topo da aba Posição. */
+export function totaisDaPosicao(produtos: readonly Pick<ItemDoEstoque, "saldo" | "cmc" | "estoqueMinimo">[]): { produtos: number; abaixoDoMinimo: number; valor: number } {
+  let abaixo = 0;
+  let valor = 0;
+  for (const p of produtos) {
+    if (abaixoDoMinimo(p)) abaixo++;
+    valor += valorEmEstoque(p) ?? 0;
+  }
+  return { produtos: produtos.length, abaixoDoMinimo: abaixo, valor };
+}
+
+/** Por local: quantos produtos com saldo e quanto vale o que está lá (aba Locais). */
+export function resumoPorLocal(linhas: readonly LinhaDoEspelho[]): Map<string, { produtosComSaldo: number; valor: number }> {
+  const porLocal = new Map<string, { produtosComSaldo: number; valor: number }>();
+  for (const l of linhas) {
+    const r = porLocal.get(l.local) ?? { produtosComSaldo: 0, valor: 0 };
+    if (l.saldo !== null && l.saldo > 0) r.produtosComSaldo++;
+    r.valor += valorEmEstoque(l) ?? 0;
+    porLocal.set(l.local, r);
+  }
+  return porLocal;
+}
+
+/**
+ * O período do extrato (aba Movimentos), escolhido numa lista como no filtro
+ * de período das telas: dias para trás a partir de hoje, ou o mês. Datas
+ * "AAAA-MM-DD", de São Paulo.
+ */
+export const PERIODOS_DO_EXTRATO = [
+  { value: "30", label: "Últimos 30 dias" },
+  { value: "7", label: "Últimos 7 dias" },
+  { value: "90", label: "Últimos 90 dias" },
+  { value: "mes", label: "Este mês" },
+  { value: "mes-anterior", label: "Mês passado" },
+] as const;
+export type PeriodoDoExtrato = (typeof PERIODOS_DO_EXTRATO)[number]["value"];
+
+export function lerPeriodo(v: string | undefined): PeriodoDoExtrato {
+  return PERIODOS_DO_EXTRATO.some((p) => p.value === v) ? (v as PeriodoDoExtrato) : "30";
+}
+
+function somarDias(key: string, dias: number): string {
+  const d = new Date(`${key}T12:00:00.000Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
+export function datasDoPeriodo(periodo: PeriodoDoExtrato, hoje: string): { de: string; ate: string } {
+  if (periodo === "mes") return { de: `${hoje.slice(0, 7)}-01`, ate: hoje };
+  if (periodo === "mes-anterior") {
+    const fimDoAnterior = somarDias(`${hoje.slice(0, 7)}-01`, -1);
+    return { de: `${fimDoAnterior.slice(0, 7)}-01`, ate: fimDoAnterior };
+  }
+  return { de: somarDias(hoje, -(Number(periodo) - 1)), ate: hoje };
+}
+
+/**
+ * Um movimento do extrato (Kardex) de um produto, do `ListarMovimentoEstoque`
+ * (`estoque/consulta`). Os nomes vêm da documentação pública, lida em
+ * 06/12/2026, e ainda não foram vistos numa resposta real: o sentido
+ * (entrada ou saída) sai do `tipo` quando ele começa com E ou S, senão do
+ * sinal da quantidade.
+ */
+export type MovimentoDoEstoque = {
+  id: string;
+  /** "AAAA-MM-DD". */
+  data: string | null;
+  /** `desOrigem`: venda, compra, ajuste, devolução… como o Omie escreve. */
+  origem: string;
+  documento: string | null;
+  /** Quantidade com sinal: entrada positiva, saída negativa. */
+  quantidade: number | null;
+  /** O saldo depois do movimento. */
+  saldo: number | null;
+  cmc: number | null;
+  valor: number | null;
+  local: string | null;
+  cancelado: boolean;
+};
+
+export function lerMovimento(item: unknown, posicao: number): MovimentoDoEstoque {
+  const m = obj(item);
+  const tipo = texto(m.tipo).toUpperCase();
+  const qtde = numero(m.qtde);
+  const saida = tipo.startsWith("S") || (!tipo.startsWith("E") && qtde !== null && qtde < 0);
+  const quantidade = qtde === null ? null : saida ? -Math.abs(qtde) : Math.abs(qtde);
+  const documento = texto(m.numDoc) || texto(m.numPedido);
+  return {
+    id: texto(m.idMov) || `mov-${posicao}`,
+    data: dataDoExtrato(m.dtMov),
+    origem: (texto(m.desOrigem) || texto(m.operacao) || texto(m.codOrigem) || "Movimento").slice(0, 80),
+    documento: documento ? documento.slice(0, 40) : null,
+    quantidade,
+    saldo: numero(m.saldo),
+    cmc: numero(m.cmc),
+    valor: numero(m.valor),
+    local: idDoOmie(m.codigo_local_estoque),
+    cancelado: sim(m.cancelamento),
+  };
+}
+
+/** Uma página do `ListarMovimentoEstoque`. */
+export function lerPaginaDeMovimentos(corpo: unknown, inicio = 0): { movimentos: MovimentoDoEstoque[]; totalDePaginas: number } {
+  const o = obj(corpo);
+  const movimentos = lista(o.movProdutoListar).map((m, i) => lerMovimento(m, inicio + i));
+  const paginas = Number(o.nTotPaginas ?? 1);
+  return { movimentos, totalDePaginas: Number.isFinite(paginas) && paginas > 0 ? paginas : 1 };
+}
