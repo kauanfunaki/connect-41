@@ -556,8 +556,7 @@
   "texto-fora-do-papel": {
     "app/(app)/cobranca/[id]/page.tsx": 1,
     "components/financeiro/CartoesDaEmpresa.tsx": 1,
-    "components/financeiro/FormLancamentoManual.tsx": 1,
-    "components/societario/ResumoDoProcesso.tsx": 1
+    "components/financeiro/FormLancamentoManual.tsx": 1
   },
   "cor-fora-do-token": {
     "app/pedido/[slug]/[assunto]/page.tsx": 3,
@@ -710,7 +709,6 @@
     "components/site/EscolhaDosSetores.tsx": 1,
     "components/site/NavegacaoDoTopo.tsx": 1,
     "components/societario/ListaDasCertidoes.tsx": 1,
-    "components/societario/RoteiroDoProcesso.tsx": 1,
     "components/tarefas/SecaoDoDia.tsx": 1,
     "components/tech-interno/FiltrosSalvos.tsx": 3,
     "components/tech-interno/SituacaoTech.tsx": 2,
