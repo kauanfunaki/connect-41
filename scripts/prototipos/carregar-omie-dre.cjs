@@ -253,7 +253,7 @@ async function main() {
     totalRecebido: 0,
   };
 
-  console.log(`banco        : ${process.env.DATABASE_URL}`);
+  console.log(`banco        : ${String(process.env.DATABASE_URL ?? "").replace(/(:\/\/[^:@/\s]*):[^@\s]*@/, "$1:***@")}`);
   console.log(`carga        : ${dados.nomeCarga} (${dados.lancamentos.length} lançamentos, ${dados.categorias.length} categorias)`);
   console.log(aplicar ? "MODO: APLICAR\n" : "MODO: dry-run (nada é gravado; use --aplicar)\n");
 
