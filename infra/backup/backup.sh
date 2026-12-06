@@ -13,13 +13,15 @@
 set -Eeuo pipefail
 source /opt/backup/comum.sh
 
-exigir RESTIC_REPOSITORY MYSQL_DATABASE
+exigir RESTIC_REPOSITORY
 [[ -n "${RESTIC_PASSWORD:-}${RESTIC_PASSWORD_FILE:-}" ]] || { log "defina RESTIC_PASSWORD"; exit 2; }
+# Sem MYSQL_HOST, a instância só copia os volumes (a da máquina da app).
+[[ -n "${MYSQL_HOST:-}${VOLUMES:-}" ]] || { log "nada a copiar: defina MYSQL_HOST e/ou VOLUMES"; exit 2; }
 
 RODADA="$(date -u +%Y%m%dT%H%M%SZ)"
 TMP="$(mktemp -d)"
-OPCOES="$(arquivo_do_mysql)"
-trap 'rm -rf "$TMP" "$OPCOES"' EXIT
+OPCOES=""
+trap 'rm -rf "$TMP" ${OPCOES:+"$OPCOES"}' EXIT
 trap 'pingar falha "backup $RODADA falhou na linha $LINENO (ver log do serviço)"' ERR
 
 pingar inicio "backup $RODADA"
@@ -30,6 +32,9 @@ if ! restic cat config >/dev/null 2>&1; then
   log "repositório restic ainda não existe — criando"
   restic init
 fi
+
+if [[ -n "${MYSQL_HOST:-}" ]]; then
+OPCOES="$(arquivo_do_mysql)"
 
 # 1) Manifesto: contagens exatas das tabelas principais e a última migration.
 #    Vai junto do dump e é o que o teste de restauração confere.
@@ -75,6 +80,9 @@ grep -q "Dump completed" "$TMP/fim-do-dump" || { log "o dump não terminou (sem 
 
 restic backup --stdin --stdin-filename manifesto.json --tag manifesto --tag "rodada:$RODADA" \
   --host connect41 --quiet <"$TMP/manifesto.json"
+else
+  log "MYSQL_HOST vazia: esta instância não copia o banco"
+fi
 
 # 3) Volumes de arquivos (storage/, uploads/). O restic guarda só o que mudou.
 if [[ -n "${VOLUMES:-}" ]]; then
@@ -88,11 +96,11 @@ fi
 
 # 4) Retenção: 14 diários, 8 semanais, 12 mensais, por tipo. Só roda depois de
 #    um backup que deu certo — se o backup para, nada antigo é apagado.
-restic forget --host connect41 --group-by host,tags --tag mysql \
+restic forget --host connect41 --group-by host --tag mysql \
   --keep-daily "${RETER_DIARIOS:-14}" --keep-weekly "${RETER_SEMANAIS:-8}" --keep-monthly "${RETER_MENSAIS:-12}" --quiet
-restic forget --host connect41 --group-by host,tags --tag manifesto \
+restic forget --host connect41 --group-by host --tag manifesto \
   --keep-daily "${RETER_DIARIOS:-14}" --keep-weekly "${RETER_SEMANAIS:-8}" --keep-monthly "${RETER_MENSAIS:-12}" --quiet
-restic forget --host connect41 --group-by host,tags --tag volumes \
+restic forget --host connect41 --group-by host --tag volumes \
   --keep-daily "${RETER_DIARIOS:-14}" --keep-weekly "${RETER_SEMANAIS:-8}" --keep-monthly "${RETER_MENSAIS:-12}" --quiet
 
 # Aos domingos: libera o espaço do que saiu da retenção e confere uma amostra

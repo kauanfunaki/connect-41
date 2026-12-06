@@ -12,10 +12,17 @@ gerenciador de senhas do Kauan.
 
 ## O que existe hoje
 
-A confirmar com o Kauan (perguntas no fim). O que se sabe pelo repositório:
+A confirmar com o Kauan (perguntas no fim). O que se sabe:
 
-- Banco: um único MySQL (9.x) no EasyPanel, `connect41`. O MIG-991 (apagar as
-  tabelas do Chatwoot) espera "o backup" — sinal de que não há rotina.
+- Banco: um único MySQL (9.x), `connect41`. Em 04/12, no MIG-991 (apagar as
+  tabelas do Chatwoot), o Kauan disse que o backup do banco "está em outra
+  plataforma". Não se sabe qual, com que frequência, se a cópia sai da VPS, se
+  é cifrada, se cobre os volumes, nem se alguma vez foi restaurada. A rotina
+  abaixo cobre o que faltar; se a plataforma atual já fizer parte, fica só o
+  resto (teste de restauração, alerta, volumes).
+- Pelo DNS, o host público do banco e o da app estão em **máquinas diferentes**. O serviço de backup do banco roda no
+  EasyPanel da máquina do MySQL (lendo pelo nome interno do serviço), e o dos
+  volumes, na máquina da app — o mesmo Dockerfile, com `VOLUMES` só num deles.
 - Arquivos: volumes do serviço do Connect em `/app/storage` (único, desde
   25/09) e `/app/public/uploads/{avatars,companies,workspaces,manual-covers}`.
 - O EasyPanel tem, na documentação pública, **backup de banco** (dump lógico
@@ -127,6 +134,14 @@ GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON connect41.* TO 'connect41_backup'@'%'
    PING_URL=<URL do monitor, passo 5>
    ```
 
+   Com banco e app em máquinas diferentes, são **duas instâncias** do mesmo
+   serviço, cada uma com o seu repositório (o `prune` de uma não pode esperar
+   a trava da outra):
+   - na máquina do MySQL: as variáveis do banco, `RESTIC_REPOSITORY=…/connect41-banco`
+     e `VOLUMES` vazia;
+   - na máquina da app: sem `MYSQL_HOST`, `RESTIC_REPOSITORY=…/connect41-arquivos`,
+     `VOLUMES` preenchida e `DIA_DO_TESTE_DE_RESTAURACAO=0` (o teste é do banco).
+
 4. Montagens: os mesmos volumes do serviço do Connect, **só leitura**, nos
    caminhos de `VOLUMES`. Se forem do tipo *Volume*, o caminho no host é o do
    volume do Docker (`/var/lib/docker/volumes/<nome>/_data`), montado aqui
@@ -183,11 +198,16 @@ retenção acima fica abaixo de 10–20 GB no R2: dentro ou perto da faixa gratu
 
 ## Perguntas para o Kauan
 
-1. O EasyPanel tem algum backup ligado hoje (banco ou volume)? Qual o plano da
-   licença — inclui o agendamento de backup de banco?
-2. Os volumes do Connect são do tipo *Volume* ou *Bind*? Quais os nomes?
-3. O Kauan tem SSH na VPS? (Muda como o backup enxerga os volumes e como o
+1. Qual é a "outra plataforma" do backup do banco citada no MIG-991: com que
+   frequência roda, para onde vai (fora da VPS?), se é cifrado, quanto tempo
+   guarda e se já foi restaurado alguma vez? O EasyPanel tem algum backup
+   ligado (banco ou volume), e o plano da licença inclui o agendamento?
+2. O `DATABASE_URL` do serviço do Connect no EasyPanel usa o host público
+   do banco (internet) ou um nome interno? Pelo DNS, banco e app estão em máquinas
+   diferentes.
+3. Os volumes do Connect são do tipo *Volume* ou *Bind*? Quais os nomes?
+4. O Kauan tem SSH na VPS? (Muda como o backup enxerga os volumes e como o
    `migrate deploy` chega ao banco depois de fechar a porta 3330.)
-4. Preferência de alerta: Healthchecks.io, Uptime Kuma ou n8n?
-5. Quem guarda a senha do restic além do Kauan (Claudemir?) — o backup não
+5. Preferência de alerta: Healthchecks.io, Uptime Kuma ou n8n?
+6. Quem guarda a senha do restic além do Kauan (Claudemir?) — o backup não
    pode depender de uma pessoa só.
