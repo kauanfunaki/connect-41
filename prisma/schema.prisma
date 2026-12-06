@@ -3539,6 +3539,9 @@ model Activity {
 
   @@index([tenantId, pipelineItemId])
   @@index([parentActivityId])
+  // Atividades recentes da Home e as tarefas da Home (tarefasDaHome.ts) filtram
+  // e ordenam por data no escritório; sem este índice, liam todas as atividades.
+  @@index([tenantId, createdAt])
   @@map("activities")
 }
 
@@ -6080,6 +6083,9 @@ model BankTransaction {
 
   @@unique([bankAccountId, fitId])
   @@index([tenantId, bankAccountId, status, postedAt])
+  // O cartão de pendentes da conciliação conta por escritório e situação; o
+  // índice de cima começa pela conta bancária e não serve.
+  @@index([tenantId, status])
   @@map("bank_transactions")
 }
 
@@ -8787,6 +8793,9 @@ model Notification {
   @@index([tenantId, userId, read])
   // A lista da central e do sino: as não arquivadas da pessoa, mais novas primeiro.
   @@index([tenantId, userId, archivedAt, createdAt])
+  // O contador do sino (layout e polling) e a contagem por aba: não lidas, não
+  // arquivadas, fora dos tipos escondidos — respondido só pelo índice.
+  @@index([tenantId, userId, read, archivedAt, type])
   @@map("notifications")
 }
 
@@ -12573,6 +12582,11 @@ model DriveFile {
   @@index([deletedAt])
   @@index([tenantId, uploadedByPortalUserId, createdAt])
   @@index([tenantId, expiresAt])
+  // Contagem, último envio e espaço por pasta (lista de empresas dos Arquivos e
+  // navegador da empresa) só pelo índice, sem abrir linha: com a carga da pasta
+  // de rede (MIG-1120) são ~160 mil arquivos. O [tenantId, folderId] de cima é
+  // o começo deste e fica, pela mesma razão do comentário acima.
+  @@index([tenantId, folderId, deletedAt, createdAt, sizeBytes])
   @@map("drive_files")
 }
 
