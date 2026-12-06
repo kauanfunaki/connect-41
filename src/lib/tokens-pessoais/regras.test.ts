@@ -45,8 +45,8 @@ describe("token pessoal: regras sem banco", () => {
   });
 
   it("o proxy libera só a API do Controle interno, o ranking da Academia e o MCP", () => {
-    for (const p of ["/api/mcp", "/api/v1/controle-interno", "/api/v1/controle-interno/abc", "/api/v1/controle-interno/abc/anexos", "/api/v1/academia/ranking"]) expect(ehRotaDeTokenPessoal(p), p).toBe(true);
-    for (const p of ["/api/mcpx", "/api/mcp/outra", "/api/v1/controle-internox", "/api/v1/outro", "/api/tech-interno/anexos", "/controle-interno", "/api/v1/academia", "/api/academia/imagens", "/academia/ranking"]) expect(ehRotaDeTokenPessoal(p), p).toBe(false);
+    for (const p of ["/api/mcp", "/api/v1/controle-interno", "/api/v1/controle-interno/abc", "/api/v1/controle-interno/abc/anexos", "/api/v1/academia/ranking", "/api/v1/eu", "/api/v1/openapi.json"]) expect(ehRotaDeTokenPessoal(p), p).toBe(true);
+    for (const p of ["/api/mcpx", "/api/mcp/outra", "/api/v1/controle-internox", "/api/v1/outro", "/api/tech-interno/anexos", "/controle-interno", "/api/v1/academia", "/api/academia/imagens", "/academia/ranking", "/api/v1/eu/outra", "/api/v1/eux", "/api/v1/openapi.jsonx"]) expect(ehRotaDeTokenPessoal(p), p).toBe(false);
   });
 
   it("o escopo da Academia é só leitura e não puxa o do Controle interno", () => {

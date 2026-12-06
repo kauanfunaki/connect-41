@@ -1,6 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { autenticarTokenPessoal } from "@/lib/tokens-pessoais/servidor";
-import { origemPublica, respostaDeErro } from "@/lib/api-v1/http";
+import { idDaChamada, origemPublica, respostaDeErro } from "@/lib/api-v1/http";
 import { criarServidorMcp } from "@/lib/mcp/servidor";
 
 export const runtime = "nodejs";
@@ -15,7 +15,7 @@ const TETO_DO_CORPO = 16 * 1024 * 1024;
 
 export async function POST(request: Request) {
   let ator;
-  try { ator = await autenticarTokenPessoal(request); } catch (e) { return respostaDeErro(e); }
+  try { ator = await autenticarTokenPessoal(request); } catch (e) { return respostaDeErro(e, idDaChamada(request)); }
   const server = criarServidorMcp(ator, origemPublica(request));
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: TETO_DO_CORPO });
   await server.connect(transport);
