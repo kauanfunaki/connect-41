@@ -357,8 +357,9 @@ describe("menu do setor: grupos e telas com filhas abrem a janela ao lado", () =
     expect(tagDoLink(aside, "Hub de robôs")).toContain('href="/robo"');
   });
 
-  // O Tech de 09/11/2026: tudo avulso, menos o Orquestrador. Sem as Entregas da
-  // Tech desde 16/11/2026 (melhoria-706): são uma visão do Controle interno.
+  // O Tech de 09/11/2026: tudo avulso; o Orquestrador também desde 06/12/2026
+  // (MEL-1144). Sem as Entregas da Tech desde 16/11/2026 (melhoria-706): são
+  // uma visão do Controle interno.
   it("Tech: Orquestrador, Produtividade, Ceci, Chamados e Certificados digitais", () => {
     const tech = [
       { code: "tech_controle_interno", label: "Controle interno", href: "/controle-interno" },
@@ -369,7 +370,7 @@ describe("menu do setor: grupos e telas com filhas abrem a janela ao lado", () =
       { code: "tech_certificados", label: "Certificados digitais", href: "/certificados" },
     ];
     const aside = lateral(casco(false, { telasFixadas: [], activeSector: TECH, activeSectorModules: tech }));
-    expect(gruposDoSetor(aside).map((g) => [g.nome, g.telas])).toEqual([["Orquestrador", 3]]);
+    expect(gruposDoSetor(aside)).toEqual([]);
     const doSetor = aside.slice(aside.indexOf('href="/setor/tech/telas"'));
     const ordem = ["Orquestrador", "Produtividade", "Ceci", "Chamados", "Certificados digitais"].map((n) => posicao(doSetor, n));
     expect(ordem).toEqual([...ordem].sort((a, b) => a - b));
@@ -392,13 +393,18 @@ describe("menu do setor: grupos e telas com filhas abrem a janela ao lado", () =
     }
   });
 
-  // O Orquestrador (era o Ops Center) é só o título (Victor, 05/11/2026): a janela traz Robôs, Apps e Sites, sem ele.
-  it("Orquestrador abre a janela com Robôs, Apps e Sites, sem a própria tela", () => {
-    rota.atual = "/ops";
-    const aside = lateral(casco(false, { telasFixadas: [], activeSector: TECH, activeSectorModules: [{ code: "tech_ops_center", label: "Orquestrador", href: "/ops" }] }));
-    const ops = botaoComJanela(aside, "Orquestrador");
-    expect(ops.telas).toBe(3);
-    expect(ops.tag).toContain('aria-current="true"');
+  // O Orquestrador numa tela só (06/12/2026, MEL-1144): um item só no menu, com
+  // Robôs, Sites e Apps em abas na tela. Era só o título de uma janela com os três
+  // (05/11/2026). As abas só mudam a query, e o item segue aceso.
+  it("o Orquestrador é um link direto, aceso em qualquer aba dela", () => {
+    for (const caminho of ["/ops"]) {
+      rota.atual = caminho;
+      const aside = lateral(casco(false, { telasFixadas: [], activeSector: TECH, activeSectorModules: [{ code: "tech_ops_center", label: "Orquestrador", href: "/ops" }] }));
+      expect(gruposDoSetor(aside)).toEqual([]);
+      const link = tagDoLink(aside, "Orquestrador");
+      expect(link).toContain('href="/ops"');
+      expect(link).toContain('aria-current="page"');
+    }
   });
 
   it("tela sem filhas continua um link direto", () => {

@@ -3,6 +3,7 @@
 import { useMemo, useOptimistic, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Check, Search, X } from "lucide-react";
+import { EtiquetaRemovivel } from "@/components/ui/EtiquetaRemovivel";
 import { FilterButton } from "@/components/ui/FilterButton";
 import { Popover } from "@/components/ui/Popover";
 import { Input } from "@/components/ui/Input";
@@ -213,26 +214,11 @@ export function FiltrosDaTela({
   // ficam à vista e o resto vai para o "+N".
   const aVista = recolhidas ? [] : maximoDeEtiquetas === undefined ? dados : dados.slice(0, maximoDeEtiquetas);
   const resto = recolhidas ? [] : dados.slice(aVista.length);
+  // A etiqueta do filtro ligado é a peça comum desde 06/12/2026 (D5, MEL-1083).
   const etiquetas = aVista.map((e) => (
-    <span
-      key={e.chave}
-      className={`inline-flex items-center gap-1 h-7 pl-2.5 rounded-full border text-fs-2 text-fg ${
-        e.filtrado ? "pr-1 border-brand/30 bg-brand-subtle" : "pr-2.5 border-border bg-surface-2"
-      }`}
-    >
-      <span className="text-fg-muted">{e.rotulo}:</span>
-      <span className="font-medium max-w-[220px] truncate">{e.valor}</span>
-      {e.filtrado && (
-        <button
-          type="button"
-          onClick={() => tirar(e.chave)}
-          aria-label={`Tirar o filtro de ${e.rotulo.toLowerCase()}`}
-          className="inline-flex items-center justify-center w-5 h-5 rounded-full text-fg-muted hover:text-fg hover:bg-surface-hover"
-        >
-          <X size={12} />
-        </button>
-      )}
-    </span>
+    <EtiquetaRemovivel key={e.chave} rotulo={e.rotulo} titulo={e.valor} aoTirar={e.filtrado ? () => tirar(e.chave) : undefined}>
+      {e.valor}
+    </EtiquetaRemovivel>
   ));
   const mais = resto.length > 0 && (
     <Popover

@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react";
 import { Plus, UserPlus } from "lucide-react";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Button } from "@/components/ui/Button";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
@@ -18,6 +19,9 @@ import {
   type ResultadoDoVinculo,
 } from "@/app/(app)/vagas/[id]/actions";
 import { MAX_ORIGEM, ORIGENS, origemParaGravar, type ChaveDaOrigem } from "@/lib/recrutamento/origem";
+
+/** A opção do vazio no grupo da origem: não é gravada (`origemParaGravar` recebe `null`). */
+const SEM_ORIGEM = "NAO_INFORMADA" as const;
 import { MAX_MB_DO_CURRICULO } from "@/lib/curriculo";
 
 function iniciais(nome: string): string {
@@ -141,25 +145,19 @@ export function AdicionarCandidato({ vagaId, podeCadastrar }: { vagaId: string; 
       <p id={idDaOrigem} className="c41-rotulo">
         Origem
       </p>
-      <div role="group" aria-labelledby={idDaOrigem} className="flex flex-wrap gap-1.5">
-        {ORIGENS.map((o) => {
-          const ligado = origem === o.chave;
-          return (
-            <button
-              key={o.chave}
-              type="button"
-              aria-pressed={ligado}
-              // Clicar na escolhida desmarca: a origem é opcional.
-              onClick={() => setOrigem(ligado ? null : o.chave)}
-              className={`rounded-full border px-3 py-1 text-fs-2 transition-colors ${
-                ligado ? "border-brand/40 bg-brand-subtle font-semibold text-brand" : "border-border-strong bg-surface text-fg-secondary hover:bg-surface-hover"
-              }`}
-            >
-              {o.rotulo}
-            </button>
-          );
-        })}
-      </div>
+      {/* A origem é opcional: o vazio é uma opção à vista, "Não informada"
+          (decisão D7 do Kauan, 06/12/2026, MEL-1083). Eram pílulas à mão que
+          desmarcavam ao clicar de novo — um gesto que não se adivinha. Numa
+          linha só sempre que couber (rotulosNumaLinha). */}
+      <SegmentedControl
+        label="Origem"
+        tone="brand"
+        larguraCheia
+        rotulosNumaLinha
+        active={origem ?? SEM_ORIGEM}
+        onChange={(k) => setOrigem(k === SEM_ORIGEM ? null : k)}
+        items={[{ key: SEM_ORIGEM, label: "Não informada" }, ...ORIGENS.map((o) => ({ key: o.chave, label: o.rotulo }))]}
+      />
       {origem === "OUTRA" && (
         <Input
           compact
