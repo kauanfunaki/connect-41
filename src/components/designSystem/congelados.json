@@ -549,7 +549,7 @@
     "components/ui/SeletorDeCor.tsx": 13,
     "components/ui/SeletorDeCorLivre.tsx": 3
   },
-  "texto-fora-do-papel": {  },
+  "texto-fora-do-papel": {},
   "cor-fora-do-token": {
     "app/pedido/[slug]/[assunto]/page.tsx": 3,
     "components/academia/ChamaDaSequencia.tsx": 2,
