@@ -27,6 +27,7 @@ import {
 import { ROTULO_DAS_INTERNAS, enderecoDoAchado, type ArquivoAchado, type EmpresaNaTela } from "@/lib/drive/tela";
 import { IconeDoArquivo } from "./IconeDoArquivo";
 import { LinhaDaEmpresa } from "./LinhaDaEmpresa";
+import { SeloSemExClientes } from "./SeloSemExClientes";
 
 /**
  * A caixa da busca dos Arquivos, na tela inicial (09/11/2026) — desde
@@ -152,7 +153,7 @@ export function ResultadosDaBuscaNosArquivos({
       <EmptyState
         icon={<SearchX />}
         title={`Nenhuma empresa ou arquivo com “${termo}”`}
-        description="A busca olha o nome, o apelido e o CNPJ da empresa e o nome do arquivo."
+        description="A busca olha o nome, o apelido e o CNPJ da empresa e o nome do arquivo. Ex-clientes ainda não estão nos Arquivos."
       />
     ) : (
       <EmptyState icon={<SearchX />} title="Nenhum arquivo deste tipo" />
@@ -163,7 +164,7 @@ export function ResultadosDaBuscaNosArquivos({
     <>
       {empresas && (
         <>
-          <TituloDoGrupo>Empresas</TituloDoGrupo>
+          <TituloDoGrupo aoLado={<SeloSemExClientes />}>Empresas</TituloDoGrupo>
           {empresas.itens.length === 0 ? (
             <VazioDoGrupo>Nenhuma empresa com “{termo}”.</VazioDoGrupo>
           ) : (
@@ -219,15 +220,17 @@ export function ResultadosDaBuscaNosArquivos({
  * o respiro lateral da barra; no celular, um título solto em cima da lista.
  * `comFioEmCima` é do grupo que vem depois de outro: fecha a lista de cima.
  */
-function TituloDoGrupo({ children, comFioEmCima = false }: { children: React.ReactNode; comFioEmCima?: boolean }) {
+function TituloDoGrupo({ children, comFioEmCima = false, aoLado }: { children: React.ReactNode; comFioEmCima?: boolean; aoLado?: React.ReactNode }) {
+  const faixa = `mt-5 mb-2 min-w-0 md:m-0 md:px-4 md:py-2.5 md:border-b md:border-border ${comFioEmCima ? "md:border-t" : ""}`;
+  const titulo = "min-w-0 break-words text-ui font-semibold text-fg";
+  if (!aoLado) return <h2 className={`${faixa} ${titulo}`.trim()}>{children}</h2>;
+  // O que fica ao lado do título (o selo dos ex-clientes, 06/12/2026) sai do
+  // <h2>, para não entrar no nome do grupo.
   return (
-    <h2
-      className={`mt-5 mb-2 min-w-0 break-words text-ui font-semibold text-fg md:m-0 md:px-4 md:py-2.5 md:border-b md:border-border ${
-        comFioEmCima ? "md:border-t" : ""
-      }`.trim()}
-    >
-      {children}
-    </h2>
+    <div className={`${faixa} flex flex-wrap items-center gap-x-3 gap-y-1`.trim()}>
+      <h2 className={titulo}>{children}</h2>
+      {aoLado}
+    </div>
   );
 }
 
