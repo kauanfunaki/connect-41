@@ -44,7 +44,7 @@ export function contaPrevistaDoLancamento(p: {
   }
   if (ehCartaoDeCredito(p.conta.type) && p.kind === "RECEBER") return { ok: false, erro: "Cartão de crédito só paga conta a pagar." };
   if (!p.conta.active && p.conta.id !== p.atualId) {
-    return { ok: false, erro: "Conta corrente inativa — escolha outra ou reative em Banco e caixa." };
+    return { ok: false, erro: "Conta corrente inativa — escolha outra ou reative na Conciliação bancária." };
   }
   return { ok: true, contaId: p.conta.id };
 }

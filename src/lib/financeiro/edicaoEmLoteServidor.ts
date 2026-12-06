@@ -283,7 +283,7 @@ export async function alterarContasEmLote(formData: FormData): Promise<Resultado
       const conta = await prisma.bankAccount.findFirst({ where: { id, tenantId }, select: { companyId: true, active: true, type: true } });
       if (!conta) return { error: "Conta corrente não encontrada." };
       if (ehContaForaDoCaixa(conta.type)) return { error: "Em lote, a conta corrente prevista é de banco — escolha uma." };
-      if (!conta.active) return { error: "Conta corrente inativa — escolha outra ou reative em Banco e caixa." };
+      if (!conta.active) return { error: "Conta corrente inativa — escolha outra ou reative na Conciliação bancária." };
       escolha.contaDaEmpresa = conta.companyId;
     }
   }
