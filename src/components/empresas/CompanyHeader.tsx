@@ -13,7 +13,9 @@ import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { enderecoDe, idCurto } from "@/lib/enderecoCurto";
 
-const STATUS_LABEL: Record<CompanyStatus, string> = {
+// Exportados (06/12/2026, MEL-1139): o cabeçalho da empresa nos Arquivos mostra
+// a mesma situação, com a mesma bolinha.
+export const STATUS_LABEL: Record<CompanyStatus, string> = {
   PROSPECT: "Prospecto",
   ACTIVE: "Ativo",
   INACTIVE: "Inativo",
@@ -22,7 +24,7 @@ const STATUS_LABEL: Record<CompanyStatus, string> = {
 
 // Cancelado é cadastro que saiu de cena, como o inativo: bolinha cinza, e não
 // vermelha (escolha 2A, 08/10/2026 — situação encerrada em neutro).
-const STATUS_COLOR: Record<CompanyStatus, string> = {
+export const STATUS_COLOR: Record<CompanyStatus, string> = {
   PROSPECT: "var(--c41-warning)",
   ACTIVE: "var(--c41-success)",
   INACTIVE: "var(--c41-fg-muted)",

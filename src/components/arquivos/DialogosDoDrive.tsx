@@ -258,8 +258,9 @@ export function DialogoDeGuardar({
  */
 /**
  * Quem vê uma subpasta, pelo "Compartilhar" do "⋯" da linha (04/12/2026,
- * MEL-1065): a mesma escolha do balão do botão da barra (`BotaoDeQuemVe`),
- * numa janela — o menu não tem onde pendurar o balão.
+ * MEL-1065): a mesma escolha do balão do botão da barra, numa janela — o menu
+ * não tem onde pendurar o balão. Desde 06/12/2026 (MEL-1139) é o único lugar
+ * da troca: dentro da pasta, quem vê é só um selo (`SeloDeQuemVe`).
  */
 export function DialogoDeCompartilhar({
   open,
