@@ -1,128 +1,136 @@
-# Backup do Connect 41 — banco e arquivos
+# Backup do Connect 41: banco e arquivos
 
-O Connect guarda o trabalho do escritório inteiro: cadastros, acervo fiscal,
-financeiro, chamados e, com a carga da pasta de rede (MIG-1120), os metadados de
-centenas de milhares de arquivos — os arquivos em si vão para o Cloudflare R2.
-Sem backup testado, um `DROP` errado, um disco que morre ou um volume do
-EasyPanel recriado leva tudo junto.
+**Não há backup do banco hoje** (Kauan, 06/12/2026). O "backup em outra
+plataforma" citado no MIG-991 não existe. O Connect guarda o trabalho do
+escritório inteiro: cadastros, acervo fiscal, financeiro, folha, chamados e,
+com a carga da pasta de rede (MIG-1120), os metadados de centenas de milhares
+de arquivos. Um `DROP` errado, um disco que morre ou um volume recriado leva
+tudo junto. O próximo `migrate deploy` aplica várias migrations de uma vez.
 
-Este documento descreve a rotina e o passo a passo para ligá-la. **Nada aqui tem
-segredo**: senhas e chaves ficam só nas variáveis do serviço no EasyPanel e no
-gerenciador de senhas do Kauan.
+Nada aqui tem segredo: senhas e chaves ficam só nas variáveis do serviço no
+EasyPanel e no gerenciador de senhas. O endereço do banco não entra neste
+repositório, que é público.
 
-## O que existe hoje
+## Onde as coisas estão
 
-A confirmar com o Kauan (perguntas no fim). O que se sabe:
+- **Banco:** um MySQL 9, `connect41`, numa VPS da Hostinger. A Hostinger faz,
+  de fábrica, um backup **semanal da VPS inteira** (hPanel → VPS → Gerenciar →
+  Backups e monitoramento → Snapshots e backups). Ele fica no mesmo provedor e
+  só restaura a máquina toda, de uma vez: serve de rede de proteção, não de
+  backup do banco.
+- **App:** no EasyPanel de **outra máquina**, falando com o banco pela internet
+  (a rede está em `docs/BANCO-REDE.md`, MEL-1152).
+- **Arquivos:** volumes do serviço do Connect nessa máquina: `/app/storage`
+  e `/app/public/uploads/{avatars,companies,workspaces,manual-covers}`. Depois
+  da MIG-1120, os arquivos dos Arquivos vão para o R2.
 
-- Banco: um único MySQL (9.x), `connect41`. Em 04/12, no MIG-991 (apagar as
-  tabelas do Chatwoot), o Kauan disse que o backup do banco "está em outra
-  plataforma". Não se sabe qual, com que frequência, se a cópia sai da VPS, se
-  é cifrada, se cobre os volumes, nem se alguma vez foi restaurada. A rotina
-  abaixo cobre o que faltar; se a plataforma atual já fizer parte, fica só o
-  resto (teste de restauração, alerta, volumes).
-- Pelo DNS, o host público do banco e o da app estão em **máquinas diferentes**. O serviço de backup do banco roda no
-  EasyPanel da máquina do MySQL (lendo pelo nome interno do serviço), e o dos
-  volumes, na máquina da app — o mesmo Dockerfile, com `VOLUMES` só num deles.
-- Arquivos: volumes do serviço do Connect em `/app/storage` (único, desde
-  25/09) e `/app/public/uploads/{avatars,companies,workspaces,manual-covers}`.
-- O EasyPanel tem, na documentação pública, **backup de banco** (dump lógico
-  agendado para um destino S3, inclusive R2, com retenção por quantidade) e
-  **backup de volume** (sincroniza o volume com o destino; cobre só montagem do
-  tipo *Volume*, não *Bind*). O agendamento automático depende do plano da
-  licença. Não se sabe se algum dos dois está ligado.
+## Agora: backup manual (antes de qualquer `migrate deploy`)
 
-## A rotina proposta
+Do notebook, com o Docker Desktop aberto, na pasta do connect-41 (a do `.env`
+que aponta para a produção):
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\banco\backup-manual.ps1
+```
+
+O script só lê a produção:
+1. conta as linhas de 7 tabelas;
+2. tira o dump com `mysqldump --single-transaction --routines --triggers --events`,
+   sem travar a app, comprimido e com o nome datado;
+3. confere a linha "Dump completed" e calcula o SHA-256;
+4. **restaura num MySQL 9 descartável** (contêiner temporário) e compara as
+   contagens.
+
+A senha sai do `.env` para um arquivo temporário, apagado no fim, e nunca
+aparece na tela. Tem que terminar em **"BACKUP OK"**.
+
+Depois:
+- cifre e guarde fora do notebook e fora da VPS, num drive da empresa com acesso
+  restrito:
+  `& "C:\Program Files\7-Zip\7z.exe" a -t7z -mhe=on -p <drive>\connect41_<data>.7z <arquivo>.sql.gz`
+  (o `-p` sem valor pede a senha na hora; ela vai para o gerenciador de senhas);
+- crie um snapshot no hPanel (botão "Criar snapshot").
+
+Até a rotina abaixo estar no ar, repita o manual toda semana e antes de cada
+`migrate deploy`.
+
+## A rotina
 
 | | Como | Quando | Guarda |
 |---|---|---|---|
-| Banco | `mysqldump --single-transaction --quick --routines --triggers --events` em fluxo para o restic | todo dia, 03:15 | 14 diários, 8 semanais, 12 mensais |
-| Arquivos (volumes) | restic dos volumes montados só-leitura (guarda só o que mudou) | junto com o banco | idem |
-| Cópia fora da VPS | repositório restic no **R2**, bucket próprio de backup | a cada rodada | — |
+| Banco | `mysqldump --single-transaction --quick --routines --triggers --events`, em fluxo para o restic | todo dia, 03:15 | 14 diários, 8 semanais, 12 mensais |
+| Arquivos (volumes) | restic dos volumes montados só para leitura (guarda só o que mudou) | junto com o banco | idem |
+| Destino | repositório restic no **R2**, bucket próprio de backup | a cada rodada | — |
 | Criptografia | AES-256 do restic, senha do repositório | sempre | senha também fora da VPS |
 | Integridade | `restic check` com 5% dos dados | domingos | — |
 | **Teste de restauração** | restaura o último dump num MySQL temporário dentro do serviço e confere as contagens com o manifesto da rodada | dia 1 de cada mês | — |
-| Alerta | ping no estilo Healthchecks/Uptime Kuma: início, ok, falha — e o **silêncio** vira alerta | a cada rodada | — |
+| Alerta | ping no estilo Healthchecks/Uptime Kuma: início, ok, falha, e o **silêncio** também vira alerta | a cada rodada | — |
 
-Por que restic e não só o backup do EasyPanel:
+### Onde roda: um serviço no EasyPanel da app (recomendado)
 
-- **Versões, não espelho.** O backup de volume do EasyPanel sincroniza: arquivo
-  apagado no Connect some do destino na rodada seguinte. Um apagamento em massa
-  (ou um volume recriado vazio) se propaga para o backup. O restic guarda cada
+Um serviço só, `infra/backup`, no mesmo projeto do Connect, na máquina da app:
+- é o EasyPanel que já é administrado, e é onde estão os volumes: **uma
+  instância cobre banco e arquivos**, com um repositório e um alerta;
+- o dump vem do MySQL da Hostinger pela internet. A origem é o mesmo IP da app,
+  já liberado no firewall do MEL-1152. O cliente `mysql` usa TLS quando o
+  servidor oferece; a conferência do certificado (`MYSQL_SSL_CA`) entra junto
+  com o passo 4 do `docs/BANCO-REDE.md`;
+- por construção, o backup do banco fica numa máquina diferente da do banco.
+
+Alternativa: rodar na VPS da Hostinger, com o dump local, sem passar pela
+internet. Aí são duas instâncias (os volumes estão na outra máquina) e é preciso
+administrar o Docker dessa VPS. Só vale se a app e o banco forem para a mesma
+máquina.
+
+### Destino: R2, e o provisório até ele
+
+O destino é o R2: um bucket só de backup, com token que só escreve nele. A
+faixa grátis do R2 (10 GB) cobre o tamanho atual, então contratar já não custa
+nada.
+
+**Provisório, enquanto o R2 não existe:** `RESTIC_REPOSITORY=/repositorio`, num
+volume do próprio serviço de backup. Isso protege contra perder a VPS do banco,
+não contra perder a máquina da app. Mantenha o backup manual semanal no drive da
+empresa até trocar para o R2. A troca é só a variável `RESTIC_REPOSITORY`; os
+snapshots antigos podem ir junto com `restic copy`.
+
+### Por que restic, e não só o backup do EasyPanel
+
+- **Versões, não espelho.** O backup de volume do EasyPanel sincroniza: o arquivo
+  apagado no Connect some do destino na rodada seguinte. O restic guarda cada
   rodada, e a retenção decide o que sai.
-- **Criptografia de ponta.** O dump inteiro (CPF, dados bancários, folha) sai da
-  VPS cifrado; quem tiver as chaves do R2 sem a senha do repositório não lê nada.
-- **Restauração testada todo mês, sem ninguém lembrar.** É a parte que falta em
-  quase todo backup: o arquivo existe, mas ninguém sabe se ele volta.
-- **Deduplicação.** O dump de hoje é quase igual ao de ontem; o restic guarda só
-  a diferença. Os volumes idem.
-
-Se o Kauan preferir o backup de banco nativo do EasyPanel (menos uma peça para
-manter), ele cobre a parte "dump agendado no R2". Continuam faltando o teste de
-restauração, a criptografia (a confirmar) e o versionamento dos volumes — o
-serviço daqui pode rodar só com `VOLUMES` e o teste.
+- **Cifrado de ponta a ponta.** O dump (CPF, dados bancários, folha) sai cifrado;
+  as chaves do R2 sozinhas não abrem nada.
+- **Restauração testada todo mês**, sem ninguém lembrar.
+- **Deduplicação:** o dump de hoje é quase igual ao de ontem.
 
 ### Consistência do dump
 
-`--single-transaction` abre uma transação `REPEATABLE READ` e lê todas as
-tabelas da mesma foto, sem travar ninguém — vale porque todas as tabelas do
-Connect são InnoDB. **Não rodar DDL (migration) durante o backup**: `ALTER
-TABLE` no meio quebra a foto. O backup roda às 03:15; o `migrate deploy` é
-diurno.
+`--single-transaction` lê todas as tabelas (InnoDB) na mesma foto, sem travar
+ninguém. **Não rode `migrate deploy` durante o backup** (03:15), porque um
+`ALTER TABLE` no meio quebra a foto. O script confere a linha
+`-- Dump completed` e falha se ela não vier.
 
-O dump termina com a linha `-- Dump completed`; o script confere essa linha e
-falha se ela não vier (dump cortado no meio).
+## Passo a passo do serviço (quem roda é o Kauan)
 
-### Arquivos no R2 (depois da MIG-1120)
-
-Os arquivos que forem para o R2 deixam de estar nos volumes. O R2 é durável,
-mas **não protege contra apagamento**: um `DeleteObject` errado (ou uma chave
-vazada) apaga de vez. Para esses:
-
-- o bucket dos arquivos e o bucket do backup são **diferentes**, com tokens
-  diferentes — o token do app não enxerga o backup;
-- ligar no bucket dos arquivos uma regra de retenção (*bucket lock* do R2) ou
-  uma cópia diária para o bucket de backup (`rclone copy`, sem `--delete`).
-  Decisão junto com o passo A da MIG-1120.
-
-## Passo a passo (quem roda é o Kauan)
-
-### 1. Bucket e token no R2
-
-1. Criar o bucket `connect41-backup` (região automática).
-2. Criar um token de API do R2 com **Object Read & Write só nesse bucket**.
-   Anotar `Access Key ID`, `Secret Access Key` e o endpoint
+1. **R2:** criar o bucket `connect41-backup` e um token com Object Read & Write
+   só nele. Anotar o Access Key ID, o Secret e o endpoint
    `https://<id-da-conta>.r2.cloudflarestorage.com`.
-
-### 2. Senha do repositório
-
-Gerar uma senha longa (`openssl rand -base64 48`) e guardar **no gerenciador de
-senhas** antes de qualquer coisa. Sem ela o backup não abre — nem para nós.
-
-### 3. Conta só-leitura no MySQL para o backup
-
-No console do serviço do MySQL no EasyPanel (cliente `mysql` como root):
-
-```sql
-CREATE USER 'connect41_backup'@'%' IDENTIFIED BY '<senha gerada>';
-GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON connect41.* TO 'connect41_backup'@'%';
-```
-
-(`--no-tablespaces` dispensa o `PROCESS`; `--single-transaction` dispensa o
-`LOCK TABLES`.)
-
-### 4. Serviço de backup no EasyPanel
-
-1. No projeto do Connect, novo serviço **App** a partir do mesmo repositório,
-   com *Build path* `infra/backup` (Dockerfile). Antes, ajustar
-   `MYSQL_VERSION` no Dockerfile para a versão da produção
-   (`SELECT VERSION();`).
-2. **Sem domínio e sem porta publicada.**
-3. Variáveis de ambiente:
-
+2. **Senha do repositório:** `openssl rand -base64 48`, guardada no gerenciador
+   de senhas **antes** de qualquer coisa.
+3. **Conta só de leitura no MySQL** (como root):
+   ```sql
+   CREATE USER 'connect41_backup'@'<IP-da-app>' IDENTIFIED BY '<senha gerada>';
+   GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON connect41.* TO 'connect41_backup'@'<IP-da-app>';
+   ```
+   (`'%'` no lugar do IP se o MySQL não enxergar o IP real; ver o passo 1.2 do
+   `docs/BANCO-REDE.md`.)
+4. **Serviço no EasyPanel da app:** novo App a partir deste repositório, com
+   *Build path* `infra/backup`, sem domínio e sem porta. Variáveis:
    ```
    TZ=America/Sao_Paulo
-   MYSQL_HOST=<nome interno do serviço MySQL no EasyPanel>
-   MYSQL_PORT=3306
+   MYSQL_HOST=<host-do-banco>
+   MYSQL_PORT=3330
    MYSQL_DATABASE=connect41
    MYSQL_USER=connect41_backup
    MYSQL_PASSWORD=<senha do passo 3>
@@ -133,81 +141,59 @@ GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON connect41.* TO 'connect41_backup'@'%'
    VOLUMES=/volumes/storage /volumes/avatars /volumes/companies /volumes/workspaces /volumes/manual-covers
    PING_URL=<URL do monitor, passo 5>
    ```
-
-   Com banco e app em máquinas diferentes, são **duas instâncias** do mesmo
-   serviço, cada uma com o seu repositório (o `prune` de uma não pode esperar
-   a trava da outra):
-   - na máquina do MySQL: as variáveis do banco, `RESTIC_REPOSITORY=…/connect41-banco`
-     e `VOLUMES` vazia;
-   - na máquina da app: sem `MYSQL_HOST`, `RESTIC_REPOSITORY=…/connect41-arquivos`,
-     `VOLUMES` preenchida e `DIA_DO_TESTE_DE_RESTAURACAO=0` (o teste é do banco).
-
-4. Montagens: os mesmos volumes do serviço do Connect, **só leitura**, nos
-   caminhos de `VOLUMES`. Se forem do tipo *Volume*, o caminho no host é o do
-   volume do Docker (`/var/lib/docker/volumes/<nome>/_data`), montado aqui
-   como *Bind* só-leitura — conferir no EasyPanel qual é o tipo e o nome.
-5. Primeira rodada na mão, no console do serviço: `/opt/backup/agendar.sh backup`.
-   Depois: `/opt/backup/agendar.sh teste` (restauração) e
-   `/opt/backup/agendar.sh lista`.
-
-### 5. Alerta
-
-Um monitor do tipo "heartbeat" que avisa quando o ping **não chega**:
-
-- [Healthchecks.io](https://healthchecks.io) (plano gratuito; e-mail/WhatsApp
-  via integração), período 1 dia, tolerância 2 h; ou
-- Uptime Kuma (*Push monitor*), se o Kauan preferir hospedar no EasyPanel.
-
-O script chama `PING_URL/start` no início, `PING_URL` no fim com o resumo e
-`PING_URL/fail` na falha. Sem ping no dia, o monitor avisa — é assim que se
-descobre que o serviço parou.
-
-### 6. Teste de restauração manual (trimestral)
-
-O teste automático confere que o dump volta e bate nas contagens. Uma vez por
-trimestre, vale o teste de "dia ruim":
-
-1. No notebook, com Docker: `restic -r <repositório> snapshots` (as variáveis
-   do R2 e a senha vêm do gerenciador de senhas).
-2. `restic dump latest connect41.sql --tag mysql | mysql -h 127.0.0.1 -P 3307 -uroot -p connect41_restaurado`
-   no MySQL **local**.
-3. Subir o Connect local contra esse banco e abrir três telas (empresas, acervo
-   fiscal, Arquivos).
-4. Restaurar um arquivo dos volumes: `restic restore latest --tag volumes --include <caminho> --target /tmp/r`.
-5. Anotar a data e o tempo total no Controle interno.
+   Montagens: os volumes do serviço do Connect, **só leitura**, nos caminhos de
+   `VOLUMES`. A imagem roda com o usuário `mysql`, sem root, e os arquivos do
+   Connect nascem legíveis por todos (644/755). No provisório, mais um volume
+   gravável em `/repositorio`.
+   Ajuste `MYSQL_VERSION` no `infra/backup/Dockerfile` para a versão da produção
+   (`SELECT VERSION();`).
+5. **Alerta:** um monitor que avisa quando o ping **não chega**
+   ([Healthchecks.io](https://healthchecks.io), período de 1 dia e tolerância de
+   2 h, ou o push monitor do Uptime Kuma). O script chama `PING_URL/start`,
+   `PING_URL` no fim e `PING_URL/fail` na falha.
+6. **Primeira rodada**, no console do serviço: `/opt/backup/agendar.sh backup`,
+   depois `/opt/backup/agendar.sh teste` e `/opt/backup/agendar.sh lista`.
 
 Restaurar exige também a `SECRETS_ENCRYPTION_KEY` e a
-`OAUTH_TOKENS_ENCRYPTION_KEY` da produção: sem elas as integrações e os tokens
-cifrados no banco não abrem. As duas ficam no gerenciador de senhas, junto com
-a senha do restic.
+`OAUTH_TOKENS_ENCRYPTION_KEY` da produção (sem elas, as integrações e os tokens
+cifrados no banco não abrem). As duas ficam no gerenciador de senhas, junto com
+a senha do restic, e o gerenciador não pode depender de uma pessoa só.
 
-### Restaurar de verdade (incidente)
+## Teste trimestral de "dia ruim"
 
-1. Parar o serviço do Connect (evita escrita no banco que vai ser substituído).
+1. No notebook: `restic -r <repositório> snapshots`, com as chaves do
+   gerenciador de senhas.
+2. `restic dump latest connect41.sql --tag mysql` para um MySQL **local**, no
+   banco `connect41_restaurado`.
+3. Subir o Connect local contra esse banco e abrir três telas: empresas, acervo
+   fiscal e Arquivos.
+4. Restaurar um arquivo dos volumes:
+   `restic restore latest --tag volumes --include <caminho> --target <pasta>`.
+5. Anotar a data e o tempo total no Controle interno.
+
+## Restaurar de verdade (incidente)
+
+1. Parar o serviço do Connect, para não haver escrita no banco que vai ser
+   substituído.
 2. Escolher o snapshot: `/opt/backup/agendar.sh lista`.
 3. Restaurar num banco **novo** (`connect41_restaurado`), conferir, e só então
-   trocar o `DATABASE_URL` ou renomear — nunca por cima do banco atual sem
-   antes copiá-lo.
-4. Volumes: `restic restore <id> --target /` com o serviço do Connect parado.
+   trocar a `DATABASE_URL`. Nunca por cima do banco atual sem antes copiá-lo.
+4. Volumes: `restic restore <id> --target /`, com o serviço do Connect parado.
 
 ## Custos
 
-Com o dump comprimido na casa das centenas de MB e os volumes em poucos GB, a
-retenção acima fica abaixo de 10–20 GB no R2: dentro ou perto da faixa gratuita
-(10 GB), US$ 0,015/GB-mês acima disso, download gratuito.
+Dump comprimido na casa das centenas de MB, volumes em poucos GB: com a
+retenção acima, fica perto dos 10 GB grátis do R2 e, acima disso,
+US$ 0,015/GB-mês, com download grátis. O backup diário da VPS na Hostinger é
+um adicional pago (a página de ajuda cita US$ 6/mês) e não substitui este.
 
-## Perguntas para o Kauan
+## Perguntas em aberto
 
-1. Qual é a "outra plataforma" do backup do banco citada no MIG-991: com que
-   frequência roda, para onde vai (fora da VPS?), se é cifrado, quanto tempo
-   guarda e se já foi restaurado alguma vez? O EasyPanel tem algum backup
-   ligado (banco ou volume), e o plano da licença inclui o agendamento?
-2. O `DATABASE_URL` do serviço do Connect no EasyPanel usa o host público
-   do banco (internet) ou um nome interno? Pelo DNS, banco e app estão em máquinas
-   diferentes.
-3. Os volumes do Connect são do tipo *Volume* ou *Bind*? Quais os nomes?
-4. O Kauan tem SSH na VPS? (Muda como o backup enxerga os volumes e como o
-   `migrate deploy` chega ao banco depois de fechar a porta 3330.)
-5. Preferência de alerta: Healthchecks.io, Uptime Kuma ou n8n?
-6. Quem guarda a senha do restic além do Kauan (Claudemir?) — o backup não
-   pode depender de uma pessoa só.
+1. O `DATABASE_URL` do Connect no EasyPanel usa o host público do banco?
+   (Respondido em 06/12: sim, pela internet.)
+2. Os volumes do Connect são do tipo *Volume* ou *Bind*? Quais os nomes? Isso
+   define como o serviço de backup os monta.
+3. Existe SSH na VPS da Hostinger? (Muda o túnel do `migrate deploy` em
+   `docs/BANCO-REDE.md`.)
+4. Qual alerta: Healthchecks.io, Uptime Kuma ou n8n?
+5. Quem guarda a senha do restic além do Kauan?
