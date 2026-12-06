@@ -44,6 +44,7 @@ import type { Balancete, Dre, LivroCaixa } from "@/lib/contabil-core/relatorios/
 import { BalanceteDaEmpresa, DreDaEmpresa, LivroCaixaDaEmpresa } from "./Relatorios";
 import { ImprimirRelatorio } from "./ImprimirRelatorio";
 import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // As abas do Contábil Core (Fase 2, 09/11/2026). Componentes de servidor: leem pelo serviço (que
 // confere tenant e empresa) e passam para o navegador só o que a tela mostra.
@@ -150,7 +151,7 @@ export async function AbaImportacoes({ c }: { c: ContextoDaAba }) {
           <Aviso tom="atencao">Cadastre uma conta bancária em Configurações antes de importar extratos.</Aviso>
         ))}
       {lotes.length === 0 ? (
-        <p className="text-ui text-fg-muted">Nenhum extrato importado ainda.</p>
+        <VazioDeSecao>Nenhum extrato importado ainda.</VazioDeSecao>
       ) : (
         <CascoDaTabela contagem={contarItens(lotes.length, "arquivo", "arquivos")}>
         <TabelaPadrao>
@@ -921,7 +922,7 @@ export async function AbaConfiguracoes({ c }: { c: ContextoDaAba }) {
           )}
         </div>
         {agencias.length === 0 ? (
-          <p className="text-ui text-fg-muted">Nenhuma conta bancária cadastrada.</p>
+          <VazioDeSecao>Nenhuma conta bancária cadastrada.</VazioDeSecao>
         ) : (
           <TabelaPadrao>
           <table className="w-full">

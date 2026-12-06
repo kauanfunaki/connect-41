@@ -42,6 +42,7 @@ import {
   type SugestaoNaTela,
 } from "@/lib/contabil-core/conciliacao/telaDoFinanceiro";
 import type { AnaliseFinanceiro, LinhaFinanceiroJson, NovoVinculoFinanceiro, Sentido, SugestoesEmLote, TipoComparacao } from "@/lib/contabil-core/conciliacao/financeiroTipos";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // Os dois painéis da conferência do financeiro (Bloco B, Fase B4, 12/11/2026): porte do
 // `FinanceiroEditor.tsx` e do `FinanceiroSugestoes.tsx` do Contábil Core. À esquerda, o documento base
@@ -571,7 +572,7 @@ function PainelDeLinhas({
             </li>
           );
         })}
-        {linhas.length === 0 && <li className="py-8 text-center text-ui text-fg-muted">Nenhum movimento com estes filtros. Confira também os arquivos enviados.</li>}
+        {linhas.length === 0 && <li><VazioDeSecao centro>Nenhum movimento com estes filtros. Confira também os arquivos enviados.</VazioDeSecao></li>}
       </ul>
       <div className="flex flex-wrap items-center justify-between gap-2 text-micro text-fg-muted">
         <span>

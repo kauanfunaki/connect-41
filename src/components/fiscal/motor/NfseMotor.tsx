@@ -16,7 +16,7 @@ import { reaisDeCentavos } from "@/lib/fiscal/sped/formato";
 import { competenciaLegivel } from "@/lib/fiscal/rotulos";
 import { formatarReais } from "@/lib/format";
 import type { ResumoNfse } from "@/lib/sped/telasDoMotor";
-import { CAMINHO_DA_NFSE, faixaDaNfse, linhasPorCompetencia, ROTULO_DO_SENTIDO, sentidoDaNota, type PeriodoDasRetencoes } from "@/lib/fiscal/motor/nfse";
+import { CAMINHO_DA_NFSE, PLANILHA_DAS_RETENCOES, faixaDaNfse, linhasPorCompetencia, ROTULO_DO_SENTIDO, sentidoDaNota, type PeriodoDasRetencoes } from "@/lib/fiscal/motor/nfse";
 import { ErroDaLeitura } from "./LeituraDoMotor";
 import { BuscaDasNotas, PeriodoDasRetencoes as CamposDoPeriodo } from "./FiltrosDaNfse";
 
@@ -57,7 +57,7 @@ export function NfsePorCompetencia({ resumo, competencia }: { resumo: Leitura<Re
  * na coluna "Não lidas", nunca como zero.
  */
 export function NfseRetencoes({ params, periodo, retencoes }: { params: Params; periodo: PeriodoDasRetencoes; retencoes: Leitura<RetencoesDaNfse> | null }) {
-  const planilha = `${CAMINHO_DA_NFSE}/retencoes?${new URLSearchParams({ ...(typeof params.raiz === "string" ? { raiz: params.raiz } : {}), de: periodo.de, ate: periodo.ate }).toString()}`;
+  const planilha = `${PLANILHA_DAS_RETENCOES}?${new URLSearchParams({ ...(typeof params.raiz === "string" ? { raiz: params.raiz } : {}), de: periodo.de, ate: periodo.ate }).toString()}`;
   const r = retencoes?.dados ?? null;
   const naoLidas = r ? r.linhas.reduce((s, l) => s + l.naoLidas, 0) : 0;
   return <div className="space-y-3">

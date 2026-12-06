@@ -34,6 +34,7 @@ import type { ItemDaPrevia } from "@/lib/financeiro/conciliacao/regrasServidor";
 import type { CamposDaRegra } from "@/lib/financeiro/conciliacao/regras";
 import { moeda } from "@/lib/financeiro/formato";
 import { dataCurta } from "./data";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 /** Os cadastros da empresa que o formulário oferece. */
 export type OpcoesDaRegra = {
@@ -309,7 +310,7 @@ export function PreviaDaRegra({ id, nome, onClose }: { id: string; nome: string;
         {itens === null && !erro ? (
           <p className="text-ui text-fg-muted">Carregando…</p>
         ) : itens && itens.length === 0 ? (
-          <p className="text-ui text-fg-muted">Nenhuma linha pendente pega esta regra agora. As próximas, ela pega quando o extrato chegar.</p>
+          <VazioDeSecao>Nenhuma linha pendente pega esta regra agora. As próximas, ela pega quando o extrato chegar.</VazioDeSecao>
         ) : (
           // A lista de marcar no casco das tabelas (05/12/2026, MEL-1067;
           // decisão tomada sem o Kauan, recomendada): continua tabela — marca,

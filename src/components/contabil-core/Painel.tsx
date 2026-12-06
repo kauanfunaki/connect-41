@@ -8,6 +8,7 @@ import { moeda } from "@/lib/contabil-core/tela";
 import type { Estatisticas, ItemDaCarteira } from "@/lib/contabil-core/painel/painel";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { CABECALHO, LINHA, TH } from "./Tabela";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // O painel do Contábil Core (Bloco D, Fase D1, 26/11/2026): a tela `Dashboard` do original, como uma aba do
 // módulo. A carteira do escritório (o trabalho da competência em cada empresa) e os números da empresa aberta
@@ -39,7 +40,7 @@ function SituacaoNaCarteira({ item }: { item: ItemDaCarteira }) {
  * empresa no NEO (ou em Importações, quando ainda não há extrato no mês), como o "abrir trabalho" do original.
  */
 export function CarteiraDoEscritorio({ mes, itens, atual }: { mes: string; itens: ItemDaCarteira[]; atual: string }) {
-  if (itens.length === 0) return <p className="text-ui text-fg-muted">Nenhuma empresa ativa no Contábil Core.</p>;
+  if (itens.length === 0) return <VazioDeSecao>Nenhuma empresa ativa no Contábil Core.</VazioDeSecao>;
   const href = (i: ItemDaCarteira) =>
     `/contabil-core?${new URLSearchParams({ empresa: i.empresaId, aba: i.haExtratoImportado ? "neo" : "importacoes", ...(i.haExtratoImportado ? { mes } : {}) })}`;
   return (

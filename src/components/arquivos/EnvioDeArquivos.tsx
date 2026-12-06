@@ -11,9 +11,13 @@ type Props = {
   url: string;
   /** Campos que vão junto de cada arquivo (a pasta, a empresa). */
   campos: Record<string, string>;
-  /** Chamado quando a fila termina, com os ids do que entrou. */
-  onTerminou: (ids: string[]) => void;
+  /** Chamado quando a fila termina, com os ids do que entrou e quantos falharam. */
+  onTerminou: (ids: string[], falhas: number) => void;
   onCancelar?: () => void;
+  /** O nome do botão de sair: "Fechar" na seção aberta na tela, "Cancelar" na janela. */
+  rotuloDoCancelar?: string;
+  /** Avisa quando a fila começa e termina: a janela não fecha no meio do envio. */
+  onEnviando?: (enviando: boolean) => void;
   /** Frase de apoio acima da área ("Vai para Enviados pelo cliente."). */
   dica?: string;
 };
@@ -24,7 +28,7 @@ type Props = {
  * dizer qual arquivo está onde. Com falha, a fila fica mostrando qual deu erro,
  * e enviar de novo pula os que já entraram.
  */
-export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, dica }: Props) {
+export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, rotuloDoCancelar = "Fechar", onEnviando, dica }: Props) {
   const [fila, setFila] = useState<ArquivoNaFila[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -37,6 +41,7 @@ export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, dica }: P
     if (fila.length === 0) return;
     setErro(null);
     setEnviando(true);
+    onEnviando?.(true);
     const ids: string[] = [];
     let falhas = 0;
     for (const item of fila) {
@@ -56,9 +61,10 @@ export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, dica }: P
       }
     }
     setEnviando(false);
+    onEnviando?.(false);
     if (falhas === 0) setFila([]);
     else setErro(falhas === 1 ? "Um arquivo não foi enviado: veja o erro na lista." : `${falhas} arquivos não foram enviados: veja os erros na lista.`);
-    onTerminou(ids);
+    onTerminou(ids, falhas);
   }
 
   const pendentes = fila.filter((a) => a.estado !== "concluido").length;
@@ -84,7 +90,7 @@ export function EnvioDeArquivos({ url, campos, onTerminou, onCancelar, dica }: P
       <div className="flex flex-wrap justify-end gap-2">
         {onCancelar && (
           <Button type="button" variant="secondary" size="sm" onClick={onCancelar} disabled={enviando}>
-            Fechar
+            {rotuloDoCancelar}
           </Button>
         )}
         <Button type="button" size="sm" onClick={enviar} disabled={pendentes === 0} loading={enviando} loadingLabel="Enviando…">

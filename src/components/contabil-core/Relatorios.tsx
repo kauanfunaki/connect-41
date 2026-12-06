@@ -5,6 +5,7 @@ import { FileText } from "lucide-react";
 import { formatCalendarDate } from "@/lib/format";
 import { moeda, ROTULO_DO_TIPO_DE_CONTA } from "@/lib/contabil-core/tela";
 import type { Balancete, Dre, LivroCaixa } from "@/lib/contabil-core/relatorios/relatorios";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // Os relatórios do Contábil Core (Bloco D, Fase D2, 26/11/2026): a página `Relatorios` do original (a DRE, o
 // Balancete de Verificação e o Livro Caixa), como uma aba do módulo. Só mostra: os números vêm do servidor
@@ -25,7 +26,7 @@ export function DreDaEmpresa({ r }: { r: Dre }) {
         <MetricCard label="Despesas" value={moeda(r.totalDespesas)} />
         <MetricCard label="Resultado líquido" value={moeda(r.resultadoLiquido)} tom={positivo ? "ok" : "critico"} />
       </div>
-      {r.grupos.length === 0 && <p className="text-ui text-fg-muted">Nenhum lançamento encontrado no período.</p>}
+      {r.grupos.length === 0 && <VazioDeSecao>Nenhum lançamento encontrado no período.</VazioDeSecao>}
       {r.grupos.map((g) => (
         <div key={g.tipo} className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-ui">
@@ -63,7 +64,7 @@ export function DreDaEmpresa({ r }: { r: Dre }) {
 }
 
 export function BalanceteDaEmpresa({ r }: { r: Balancete }) {
-  if (r.linhas.length === 0) return <p className="text-ui text-fg-muted">Nenhuma conta encontrada.</p>;
+  if (r.linhas.length === 0) return <VazioDeSecao>Nenhuma conta encontrada.</VazioDeSecao>;
   const traco = (v: string) => (v === "0.00" ? "—" : moeda(v));
   return (
     <div className="overflow-x-auto">
@@ -127,7 +128,7 @@ export function LivroCaixaDaEmpresa({ r }: { r: LivroCaixa }) {
             </p>
           </div>
           {a.lancamentos.length === 0 ? (
-            <p className="text-ui text-fg-muted">Sem movimentações no período.</p>
+            <VazioDeSecao>Sem movimentações no período.</VazioDeSecao>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-ui">

@@ -16,6 +16,7 @@ import { getPrisma } from "@/lib/prisma";
 import { getSectorMaps, sectorLabel } from "@/lib/sectors";
 import { formatInstantDateTime } from "@/lib/format";
 import { AvaliacaoDaEquipe } from "@/components/atendimento/AvaliacaoDaEquipe";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export const dynamic = "force-dynamic";
 
@@ -220,7 +221,7 @@ function Tabela({ titulo, primeira, linhas, nome }: { titulo: string; primeira: 
     <section>
       <h3 className="text-ui font-semibold text-fg mb-2">{titulo}</h3>
       {linhas.length === 0 ? (
-        <p className="text-ui text-fg-muted">Nada no período.</p>
+        <VazioDeSecao>Nada no período.</VazioDeSecao>
       ) : (
         <TabelaPadrao>
           <table className="w-full min-w-[520px]">

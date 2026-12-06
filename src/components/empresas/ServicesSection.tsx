@@ -8,6 +8,7 @@ import { useToast } from "@/components/ui/Toast";
 import type { ServiceState } from "@/app/(app)/empresas/actions";
 import type { ServiceStatus } from "@/generated/prisma/enums";
 import { Button } from "@/components/ui/Button";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type ServiceRow = {
   id: string;
@@ -81,7 +82,7 @@ export function ServicesSection({
       <h2 className="text-section font-semibold text-fg mb-4">Serviços contratados</h2>
 
       {services.length === 0 ? (
-        <p className="text-body text-fg-muted mb-4">Nenhum serviço cadastrado.</p>
+        <VazioDeSecao>Nenhum serviço cadastrado.</VazioDeSecao>
       ) : (
         // Linhas com a altura do Select (min-h-9): quem só lê o responsável
         // (texto) e quem pode trocar (Select) ficam com o mesmo ritmo.

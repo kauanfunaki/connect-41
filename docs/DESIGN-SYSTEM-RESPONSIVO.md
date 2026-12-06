@@ -67,6 +67,15 @@ corrigidos nelas — a tela não remenda.
   a UF. Na janelinha das unidades, sem o "Matriz/Filial", que lá é um selo. Do
   `sm` para cima a aba passou de 256 px para 320 px para caber o rótulo mais
   longo (06/12/2026, MEL-1132).
+- O estado da fonte da empresa fica à direita, junto do "Todas as empresas"
+  (`OmieNaFaixa`, 06/12/2026, MEL-1150): um ponto na cor da situação (verde
+  lida, amarelo atrasada ou parada no meio, vermelho falhou, cinza lendo ou
+  virada), o texto curto ("Omie · lido às 09:12") e o "Ler agora". O texto
+  sai abaixo do `md` (fica só o ponto, com o texto para o leitor de tela) e o
+  rótulo do botão abaixo do `sm` (fica o ícone). Só nas telas que leem o
+  espelho das contas (`TELAS_COM_O_OMIE_NA_FAIXA`), e o detalhe (o erro, a
+  rodada de 6 h) vai na dica, não na faixa. Enquanto lê, o botão some e a tela
+  se relê a cada 5 s.
 
 ## Etapas (`Stepper`, `EtapasNumeradas`)
 

@@ -21,6 +21,7 @@ import { VALIDADES, VALIDADE_PADRAO, type Escopo } from "@/lib/tokens-pessoais/r
 import { ROTULO_DA_FERRAMENTA, configuracaoDaFerramenta, ferramentasDoToken, type FerramentaDeIA } from "@/lib/tokens-pessoais/ferramentas";
 import type { TokenListado } from "@/lib/tokens-pessoais/servidor";
 import { carregarTokensAction, criarTokenAction, revogarTokenAction, type DadosDosTokens } from "@/app/(app)/controle-interno/tokens-actions";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // "Conectar IA" (02/12/2026, melhoria-957, escolha P4 · D2 do Kauan): os
 // tokens de acesso saíram de Configurações › Sua conta para um painel no topo
@@ -302,7 +303,7 @@ export function ConectarIA({ children }: { children: (abrir: () => void) => Reac
             <section aria-labelledby="tokens-meus-titulo" className="flex flex-col gap-1 border-t border-border pt-5">
               <h3 id="tokens-meus-titulo" className="c41-rotulo flex items-center gap-2">Seus tokens <Contador valor={ativos.length} pequeno /></h3>
               {ativos.length ? <ul className="divide-y divide-border">{ativos.map(t => linha(t))}</ul>
-                : <p className="py-2 text-helper text-fg-muted">Nenhum token ativo. Crie um acima para conectar a sua IA ao Controle interno.</p>}
+                : <VazioDeSecao>Nenhum token ativo. Crie um acima para conectar a sua IA ao Controle interno.</VazioDeSecao>}
               {inativos.length > 0 && (
                 <BlocoRecolhivel titulo="Vencidos e revogados" resumo={`${inativos.length}`} className="mt-2">
                   <ul className="divide-y divide-border">{inativos.map(t => linha(t))}</ul>

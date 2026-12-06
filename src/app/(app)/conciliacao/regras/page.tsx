@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { Wand2, History, ArrowLeft } from "lucide-react";
+import { Wand2, History, ArrowLeft, CheckCheck, ScrollText, Landmark } from "lucide-react";
+import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canViewSector, canActOnSector } from "@/lib/auth/context";
 import { isModuleEnabled, setorDoModulo } from "@/lib/modules";
@@ -139,16 +140,21 @@ export default async function RegrasDeConciliacaoPage({ searchParams }: { search
   return (
     <EmpresaDaTela empresa={{ nome: empresa.nome, cnpj: empresa.cnpj }}>
       <PageContainer>
-        <PageHeader
-          title="Regras de conciliação"
-          action={
-            <div className="flex flex-wrap items-center gap-2">
-              {voltar}
-              {podeAgir && <NovaRegra companyId={companyId} opcoes={opcoes} lidaDoOmie={lidaDoOmie} />}
-            </div>
-          }
-        />
+        {/* A aba Regras da Conciliação (06/12/2026, MEL-1150, seção 3 A): a
+            mesma fileira de abas da tela, no endereço de sempre. O "Voltar"
+            saiu: as abas levam de volta. */}
+        <PageHeader title="Conciliação bancária" action={podeAgir ? <NovaRegra companyId={companyId} opcoes={opcoes} lidaDoOmie={lidaDoOmie} /> : undefined} />
         {filtroDaEmpresa}
+        <AbasDeLink
+          aria-label="Conciliação"
+          ativa="regras"
+          abas={[
+            { chave: "conciliar", rotulo: "Conciliar", href: `/conciliacao?empresa=${companyId}`, icone: <CheckCheck /> },
+            { chave: "extrato", rotulo: "Extrato", href: `/conciliacao?empresa=${companyId}&aba=extrato`, icone: <ScrollText /> },
+            { chave: "contas", rotulo: "Contas correntes", href: `/conciliacao?empresa=${companyId}&aba=contas`, icone: <Landmark /> },
+            { chave: "regras", rotulo: "Regras", href: `/conciliacao/regras?empresa=${companyId}`, icone: <Wand2 /> },
+          ]}
+        />
         {lidaDoOmie && (
           <Aviso tom="marca" className="mb-4">
             Esta empresa ainda é lida do Omie: até a virada, toda regra só sugere — o Connect não lança sozinho o que o BPO lança no Omie
