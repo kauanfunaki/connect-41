@@ -1,6 +1,6 @@
 # Design system — abas e filtros
 
-Regras de 02/12/2026 (melhoria-994) e de 04/12/2026 (MEL-1069). Complementam `docs/PLANO-CORRECAO-DESIGN.md`.
+Regras de 02/12/2026 (melhoria-994), de 04/12/2026 (MEL-1069) e de 06/12/2026 (D8 da varredura, MEL-1083; MEL-1144). Complementam `docs/PLANO-CORRECAO-DESIGN.md`.
 
 O recorte da lista pelo `FiltrosDaTela` (as etiquetas do filtro ligado, o que não é recorte e o que ainda usa o `FilterButton`) está em [DESIGN-SYSTEM-FILTROS-DA-LISTA.md](./DESIGN-SYSTEM-FILTROS-DA-LISTA.md).
 
@@ -22,6 +22,18 @@ Regra de 04/12/2026 (Ajustes Gerais 2, ponto 12, MEL-1069).
 - O recorte que troca o que a fila mostra, com a contagem de cada um ("Para o meu setor", "Comigo", "Enviadas"), é aba de fila: `AbasDeLink` com `contagem`, logo abaixo do título, como nos Chamados. A barra da tabela (`CascoDaTabela`) fica com a busca, o Filtros e a contagem.
 - Não ponha esses recortes num `SegmentedControl` dentro da barra da tabela (`recortes` do `CascoDaTabela`): ao lado da busca e do Filtros, eles se leem como mais um filtro. As Transferências fizeram isso de 02/12 a 04/12/2026 (melhoria-958) e voltaram às abas.
 - O histórico ("Finalizadas", "Histórico") é a última aba. Pode ficar sem contador quando o número só cresce e não diz o que espera alguém.
+- Vale também para as pílulas com contagem ao lado da busca ou da lista: viraram abas em 06/12/2026 (D8, MEL-1083) em Configurações › Assinaturas (`?situacao=`) e nas Certidões (`?recorte=`). Cada aba tem o seu ícone e a contagem; a aba vai no endereço.
+
+## Recorte pela faixa de totais quando a tela já tem abas
+
+Regra de 06/12/2026 (D8 da varredura de design, MEL-1083; tema 12 do Ajustes Connect, MEL-1144), nascida no Orquestrador.
+
+- Quando as abas da tela já escolhem outra coisa (no Orquestrador, Robôs, Sites e Apps), o recorte da fila não vira uma segunda fileira de abas nem um segmento na barra: os cartões de situação da `FaixaDeTotais` são o recorte. Clicar em "Offline" mostra só os offline.
+- Na `FaixaDeTotais`, o item que recorta leva `href` (o endereço com o recorte, como `?situacao=offline`) e `ativo` (é o recorte de agora). O ligado ganha a borda da marca e `aria-current`, e navega sem recarregar (`LinkSemRecarregar`). Com algum `ativo` na faixa, nenhum cartão sai cheio de cor.
+- Volta a todos: o `href` do cartão ligado é o endereço sem o recorte (clicar de novo desliga), o `detalhe` dele diz isso, e a barra mostra "Ver todos" ao lado da contagem.
+- Os números que não recortam (no Orquestrador, "Com erro hoje" e "Processados hoje") ficam na mesma faixa, sem `href` nem `ativo`.
+- Tela cliente que guarda estado (lista carregada, busca digitada) não remonta por causa do recorte: a `key` da página ignora o parâmetro do recorte (`chaveDaTelaDoOps`), e a tela lê o recorte do endereço a cada navegação.
+- A contagem fica à vista nos próprios cartões, que é o que a regra da aba de fila pede.
 
 ## Filtro com valor padrão
 

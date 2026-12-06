@@ -11,7 +11,9 @@ Módulo `tech_ops_center`, rota `/ops`, grupo Operação do Tech. Reproduz o pai
 
 As chaves individuais emitidas antes desta mudança continuam válidas durante a transição para não interromper bots já configurados. Depois de trocar cada bot para a chave compartilhada, desative e reative a automação correspondente para revogar sua chave antiga.
 
-O dono é um usuário ativo do mesmo escritório com acesso ao setor do módulo. Sem dono, a automação permanece visível em Todas, mas erros não têm destinatário. O filtro Minhas automações usa a identidade da sessão e filtra cartões, totais do dia e histórico. A atribuição atual determina esse recorte, inclusive para eventos anteriores à troca de dono.
+O dono é um usuário ativo do mesmo escritório com acesso ao setor do módulo. Sem dono, a automação permanece visível em Todas, mas erros não têm destinatário. O filtro Minhas (era "Minhas automações") usa a identidade da sessão e filtra cartões, totais do dia e histórico.
+
+A tela (06/12/2026, MEL-1144): "Orquestrador", um item só no menu, com as abas Robôs, Sites e Apps (`?view=`) e o Histórico num botão do cabeçalho (`?view=history`). Na aba Robôs, os cartões Online e Offline da faixa de números recortam a lista (`?situacao=online|offline`). O cartão do robô tem três linhas (situação e nome, responsável, sucessos · erros · último sinal); descrição, pastas, último evento e instabilidade ficam no "⋯" e no "Ver detalhes". A atribuição atual determina esse recorte, inclusive para eventos anteriores à troca de dono.
 
 ## Recebimento pelos bots
 

@@ -145,10 +145,10 @@ describe("ordem gravada com o Quadro de tarefas dentro do Apoio", () => {
 // O olho em Admin › Setores (02/12/2026, melhoria-944): as listas que ele mostra
 // são as do menu, com as mesmas chaves que o menu lê.
 describe("o olho do Ordem no menu", () => {
-  it("o Painel de Gestão é um botão só, com as abas dentro da tela (05/12/2026, MEL-1126)", () => {
+  it("o Painel de Gestão e o Orquestrador são um botão só, com as abas dentro da tela (MEL-1126, MEL-1144)", () => {
     expect(ABAS_NO_MENU.gestao_painel).toBeUndefined();
     expect(abasNoMenu("gestao_painel")).toEqual([]);
-    expect(abasNoMenu("tech_ops_center").map((a) => a.chave)).toEqual(["sub:Robôs", "sub:Apps", "sub:Sites"]);
+    expect(abasNoMenu("tech_ops_center")).toEqual([]);
     expect(abasNoMenu("societario_processos")).toEqual([]);
   });
 
