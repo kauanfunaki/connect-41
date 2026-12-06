@@ -39,7 +39,7 @@ describe("registrarFalhaDeEntrada", () => {
 
 describe("ehPrimeiraRecusa", () => {
   it("só a primeira recusa da janela vira linha de bloqueio", () => {
-    const chave = `teste-recusa:${Math.random()}`;
+    const chave = "teste-recusa:primeira-da-janela";
     const resultados = Array.from({ length: 8 }, () => hit(chave, 5));
     expect(resultados.map((r) => ehPrimeiraRecusa(r, 5))).toEqual([false, false, false, false, false, true, false, false]);
   });

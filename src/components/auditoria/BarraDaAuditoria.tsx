@@ -1,28 +1,21 @@
 "use client";
 
+// A busca e o período da Auditoria. Desde 06/12/2026 (MEL-1112, a tela em
+// formato de log) os filtros de pessoa, tipo de evento, resultado e área estão no
+// `FiltrosDaTela`; o período fica aqui, como seletor de contexto, porque tem as
+// datas escolhidas à mão, que o painel do `FiltrosDaTela` não tem.
+
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Check, ChevronDown, Search, X } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { CampoPeriodo } from "@/components/ui/CampoPeriodo";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 
-export type BotaoDeTipo = { chave: string; rotulo: string; total: number | null; href: string; ativo: boolean };
-
 export type OpcaoDoChip = { valor: string; rotulo: string; total?: number; cor?: string; href: string; escolhida: boolean; nota?: string };
-
-export type ChipDeLista = {
-  chave: string;
-  /** "Pessoa", "Área" — o rótulo em caixa alta do painel. */
-  titulo: string;
-  /** O que o chip diz: "Pessoa: todas", "Área: Fiscal". */
-  rotulo: string;
-  ativo: boolean;
-  opcoes: OpcaoDoChip[];
-};
 
 export type ChipDoPeriodo = {
   rotulo: string;
@@ -48,64 +41,13 @@ function classeDoChip(ativo: boolean): string {
 }
 
 /**
- * A barra de filtros da auditoria (escolha "Auditoria · B" do Kauan,
- * 14/10/2026): a busca numa linha só, na largura toda, e embaixo os botões —
- * Tudo / Criou / Editou / Excluiu com a contagem, e Pessoa, Área e Período,
- * que abrem um painel no modelo do botão "Filtros" (rótulo em caixa alta e a
- * lista para escolher). Na página de alternativas a busca ficava solta na
- * ponta da fileira, numa altura diferente; aqui as duas linhas começam na
- * mesma borda e têm a mesma altura (32px).
- *
- * Cada escolha é um link: a URL guarda o filtro, e o voltar do navegador desfaz.
- */
-export function BarraDaAuditoria({
-  tipos,
-  listas,
-  periodo,
-  hrefLimpar,
-}: {
-  tipos: BotaoDeTipo[];
-  listas: ChipDeLista[];
-  periodo: ChipDoPeriodo;
-  hrefLimpar: string | null;
-}) {
-  return (
-    <div className="flex flex-col gap-2.5 mb-6">
-      <BuscaDaAuditoria />
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros da auditoria">
-        {tipos.map((t) => (
-          <Link key={t.chave} href={t.href} scroll={false} aria-current={t.ativo ? "true" : undefined} className={classeDoChip(t.ativo)}>
-            {t.rotulo}
-            {t.total !== null && <span className="tabular-nums font-semibold">{new Intl.NumberFormat("pt-BR").format(t.total)}</span>}
-          </Link>
-        ))}
-        <span aria-hidden className="hidden sm:block w-px h-5 bg-border-strong mx-1" />
-        {listas.map((l) => (
-          <ChipComLista key={l.chave} chip={l} />
-        ))}
-        <ChipDePeriodo chip={periodo} />
-        {hrefLimpar && (
-          <Link
-            href={hrefLimpar}
-            scroll={false}
-            className="inline-flex items-center gap-1 h-8 px-2 rounded-md text-fs-2 font-medium text-fg-muted hover:text-fg hover:bg-surface-hover transition-colors"
-          >
-            <X size={13} aria-hidden /> Limpar filtros
-          </Link>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/**
  * A busca, que filtra enquanto se digita (350 ms depois da última tecla). Abrir
  * a busca volta a lista ao começo (sem dia aberto). Quando a URL muda por fora
  * — "Limpar filtros", o voltar do navegador — a caixa acompanha; a mudança que
  * a própria caixa mandou não volta para ela, para não comer a letra digitada
  * enquanto a tela recarrega.
  */
-function BuscaDaAuditoria() {
+export function BuscaDaAuditoria() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -128,7 +70,7 @@ function BuscaDaAuditoria() {
       const q = new URLSearchParams(params.toString());
       if (limpo) q.set("q", limpo);
       else q.delete("q");
-      for (const k of ["dia", "ver", "dias"]) q.delete(k);
+      q.delete("pagina");
       setEnviado(limpo);
       const s = q.toString();
       router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
@@ -143,7 +85,7 @@ function BuscaDaAuditoria() {
       compact
       value={valor}
       onChange={(e) => setValor(e.target.value)}
-      placeholder="Empresa, pessoa, ação ou cadastro"
+      placeholder="Pessoa, evento, empresa ou IP"
       aria-label="Buscar na auditoria"
     />
   );
@@ -206,20 +148,7 @@ function ListaDeOpcoes({ opcoes, rotulo, close }: { opcoes: OpcaoDoChip[]; rotul
   );
 }
 
-function ChipComLista({ chip }: { chip: ChipDeLista }) {
-  return (
-    <Dropdown width={290} trigger={({ open, toggle }) => <GatilhoDoChip rotulo={chip.rotulo} ativo={chip.ativo} open={open} toggle={toggle} />}>
-      {({ close }) => (
-        <div className="flex flex-col gap-2">
-          <p className="c41-rotulo px-1">{chip.titulo}</p>
-          <ListaDeOpcoes opcoes={chip.opcoes} rotulo={chip.titulo} close={close} />
-        </div>
-      )}
-    </Dropdown>
-  );
-}
-
-function ChipDePeriodo({ chip }: { chip: ChipDoPeriodo }) {
+export function ChipDePeriodo({ chip }: { chip: ChipDoPeriodo }) {
   const router = useRouter();
   const [datas, setDatas] = useState({ de: chip.de, ate: chip.ate });
   const completas = /^\d{4}-\d{2}-\d{2}$/.test(datas.de) && /^\d{4}-\d{2}-\d{2}$/.test(datas.ate);

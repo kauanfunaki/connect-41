@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
+import { PrazoDaLinha, type SituacaoDoPrazo } from "@/components/shared/PrazoDaLinha";
 import { Aviso } from "@/components/ui/Aviso";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { hojeIso as hojeIsoDoEscritorio } from "@/lib/datas/calendario";
@@ -84,8 +85,23 @@ const LINHAS_DO_SIMULADOR: [keyof CustoSimulado, string][] = [
   ["custoAnual", "Custo em 12 meses"],
 ];
 
-const NOME_DO_VENCIMENTO: Record<SituacaoDoVencimento, string> = { EM_DIA: "Em dia", VENCE_EM_BREVE: "Vence em 30 dias", VENCIDO: "Vencido", SEM_DATA: "Sem data", SEM_DIREITO: "Sem direito" };
-const TOM_DO_VENCIMENTO: Record<SituacaoDoVencimento, "sucesso" | "atencao" | "perigo" | "neutro"> = { EM_DIA: "sucesso", VENCE_EM_BREVE: "atencao", VENCIDO: "perigo", SEM_DATA: "neutro", SEM_DIREITO: "neutro" };
+// O prazo do dependente pela regra das tabelas de prazo (D4, 06/12/2026,
+// MEL-1083): selo no vencido e no que vence em 30 dias (com os dias); "Em dia"
+// e "Sem data" em texto. "Sem direito" continua selo: pede tirar o vínculo.
+const ROTULOS_DO_VENCIMENTO = { vencido: "Vencido", longe: "Em dia", semData: "Sem data" };
+const DIA_EM_MS = 86_400_000;
+function PrazoDoDependente({ situacao, vence, hoje }: { situacao: SituacaoDoVencimento; vence: string | null; hoje: string }) {
+  if (situacao === "SEM_DIREITO") return <Selo tom="neutro">Sem direito</Selo>;
+  const prazo: SituacaoDoPrazo | null =
+    situacao === "VENCIDO"
+      ? { tipo: "vencido" }
+      : situacao === "VENCE_EM_BREVE" && vence
+        ? { tipo: "perto", dias: Math.max(0, Math.round((Date.parse(vence) - Date.parse(hoje)) / DIA_EM_MS)) }
+        : situacao === "EM_DIA"
+          ? { tipo: "longe" }
+          : null;
+  return <PrazoDaLinha situacao={prazo} rotulos={ROTULOS_DO_VENCIMENTO} />;
+}
 
 export default async function ColaboradoresDoDp2({ searchParams }: { searchParams: Promise<{ empresa?: string; pessoa?: string; novo?: string } & ParametrosDoSimulador> }) {
   const params = await searchParams;
@@ -1578,7 +1594,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                       <td className={TD}>
                         {d.salarioFamilia ? (
                           <>
-                            <Selo tom={TOM_DO_VENCIMENTO[d.salarioFamilia.situacao]}>{NOME_DO_VENCIMENTO[d.salarioFamilia.situacao]}</Selo>
+                            <PrazoDoDependente situacao={d.salarioFamilia.situacao} vence={d.salarioFamilia.vence} hoje={hojeDosUtilitarios} />
                             <div className="text-fs-2 text-fg-muted">
                               {d.salarioFamilia.comprovante}
                               {d.salarioFamilia.vence ? ` · até ${d.salarioFamilia.vence.split("-").reverse().join("/")}` : ""}
@@ -1591,7 +1607,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                       <td className={TD}>
                         {d.irrf ? (
                           <>
-                            <Selo tom={TOM_DO_VENCIMENTO[d.irrf.situacao]}>{NOME_DO_VENCIMENTO[d.irrf.situacao]}</Selo>
+                            <PrazoDoDependente situacao={d.irrf.situacao} vence={d.irrf.vence} hoje={hojeDosUtilitarios} />
                             <div className="text-fs-2 text-fg-muted">
                               {d.irrf.motivo}
                               {d.irrf.vence ? ` · até ${d.irrf.vence.split("-").reverse().join("/")}` : ""}

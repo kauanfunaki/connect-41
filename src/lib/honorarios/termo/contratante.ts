@@ -166,6 +166,28 @@ export function dadosDoModelo(d: DadosDoContratante, cidade: string, agora: Date
   };
 }
 
+/**
+ * Os campos do honorário no termo (06/12/2026, MEL-1149): o valor do contrato
+ * do honorário, desde quando vale, o índice e o percentual do reajuste.
+ * Opcionais: o modelo sem eles continua servindo, e sem contrato saem em branco.
+ */
+export const CAMPOS_DO_HONORARIO = ["VALOR_HONORARIO", "VIGENCIA_HONORARIO", "INDICE_REAJUSTE", "PERCENTUAL_REAJUSTE"] as const;
+
+export type HonorarioDoTermo = { valor: number; desde: string; indice: string | null; percentual: number | null };
+
+const REAIS = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const PERCENTUAL = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+
+export function dadosDoHonorario(h: HonorarioDoTermo | null): Record<(typeof CAMPOS_DO_HONORARIO)[number], string> {
+  if (!h) return { VALOR_HONORARIO: "", VIGENCIA_HONORARIO: "", INDICE_REAJUSTE: "", PERCENTUAL_REAJUSTE: "" };
+  return {
+    VALOR_HONORARIO: REAIS.format(h.valor),
+    VIGENCIA_HONORARIO: h.desde.split("-").reverse().join("/"),
+    INDICE_REAJUSTE: h.indice ?? "",
+    PERCENTUAL_REAJUSTE: h.percentual === null ? "" : `${PERCENTUAL.format(h.percentual)}%`,
+  };
+}
+
 /** "Termo_Aditivo_EMPRESA_EXEMPLO_LTDA_11222333000181.docx", como o Aditiva nomeava. */
 export function nomeDoArquivo(razaoSocial: string, cnpj: string | null): string {
   const seguro = razaoSocial

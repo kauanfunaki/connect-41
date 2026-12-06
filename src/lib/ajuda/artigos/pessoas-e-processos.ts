@@ -733,7 +733,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
       {
         titulo: "Conferir os avisos da Junta",
         passos: [
-          "Quando há aviso para conferir, o botão “avisos da Junta” aparece no alto de “Processos”, com a quantidade. Clique nele.",
+          "Abra “Avisos da Junta”, no grupo Operação do menu do Societário: o número ao lado do item é o de avisos pendentes. O botão “avisos da Junta” no alto de “Processos” leva à mesma tela.",
           "Cada aviso é um e-mail do Empresa Fácil que chegou no endereço do Societário. O Connect lê o e-mail e sugere o desfecho.",
           "Confira o texto do órgão e clique em “Aplicar no protocolo”, ou em “Descartar” se não houver nada novo. Quem aplica é você.",
           "Os avisos de um processo também aparecem dentro dele, em “Avisos da Junta por e-mail”.",
@@ -997,23 +997,104 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
       "O dia do setor numa tela: o que está parado, o que vence e o que pede alguém, em números no alto e numa fila do que fazer hoje.",
     secoes: [
       {
-        titulo: "Ler os números do dia",
+        titulo: "Filtrar o painel",
         passos: [
-          "Confira os cartões do alto: “Protocolos parados”, “Exigências em 7 dias”, “Processos estourados” e “Licenças a renovar” — e “Certidões positivas” e “Robô”, quando esses módulos estão ligados.",
-          "Clique num cartão para abrir a tela com a lista completa daquele número.",
+          "Clique em “Filtros” e escolha o responsável, o tipo de processo, o órgão ou a empresa. Os filtros valem para os números e para a lista.",
+          "O painel abre em “Eu e sem responsável”: o que está com você e o que ainda não tem dono. Para ver o setor inteiro, escolha “Todos”.",
+          "Para tirar um filtro, clique no “×” da etiqueta ao lado do botão.",
         ],
       },
       {
-        titulo: "Andar com a fila do dia",
+        titulo: "Ler os números e recortar a lista",
         passos: [
-          "Em “O que fazer hoje”, a fila vem da mais urgente para a menos: protocolo parado e exigência vencendo primeiro; depois processo estourado, exigência da semana, licença vencida, certidão positiva e licença a renovar.",
+          "Confira os cartões do alto: “Protocolos parados”, “Exigências em 7 dias”, “Processos estourados” e “Licenças a renovar” — e “Certidões positivas”, quando o módulo está ligado.",
+          "Clique num cartão para a lista mostrar só aquele número; clique de novo para voltar a ver tudo.",
+          "Sem recorte, a lista vem agrupada por tipo, do mais urgente para o menos. Em cada grupo, “Ver todos” recorta a lista naquele tipo.",
+        ],
+      },
+      {
+        titulo: "Andar com a lista",
+        passos: [
           "Clique no item, ou em “Abrir”, para ir ao processo, à licença ou à certidão.",
           "No protocolo parado, clique em “Registrar cobrança” depois de cobrar o órgão.",
         ],
       },
     ],
     dicas: [
-      "A fila mostra até 40 itens; os números do alto contam todos.",
+      "Licença e certidão não têm responsável nem tipo de processo: aparecem em “Eu e sem responsável” e em “Sem responsável”, e saem da lista quando você escolhe um tipo.",
+      "Quando a máquina das tarefas automáticas fica sem sinal, o painel avisa no alto.",
+    ],
+  },
+
+  // ─── Societário: Avisos da Junta ──────────────────────────────────────────
+  // Tela própria em Operação desde 06/12/2026 (MEL-1148).
+  {
+    chave: "societario_avisos",
+    titulo: "Avisos da Junta",
+    caminhos: ["/processos/avisos"],
+    resumo:
+      "Os e-mails da Junta Comercial que chegam no endereço do Societário, com o desfecho que o Connect leu e o protocolo a que cada um se refere, para você aplicar ou descartar.",
+    secoes: [
+      {
+        titulo: "Conferir um aviso",
+        passos: [
+          "Na aba “Pendentes”, clique no aviso na lista. Ele abre ao lado, com o e-mail do órgão inteiro.",
+          "Confira o texto e escolha o desfecho: “Registrar exigência” (com o que o órgão pediu e o prazo) ou “Marcar deferido”.",
+          "Clique em “Aplicar no protocolo”. O próximo aviso pendente abre sozinho.",
+          "Se o aviso não traz nada novo, ou não bateu com nenhum protocolo aberto, trate no processo e clique em “Descartar”.",
+        ],
+      },
+      {
+        titulo: "Ver os avisos já tratados",
+        passos: [
+          "Abra a aba “Aplicados” ou “Descartados”.",
+          "Clique no aviso para ler o e-mail e ver quem aplicou ou descartou, e quando.",
+        ],
+      },
+    ],
+    dicas: [
+      "O número ao lado de “Avisos da Junta” no menu é o de avisos pendentes.",
+      "Cada aba mostra os 100 avisos mais recentes; o número da aba conta todos.",
+      "Quem só lê o Societário vê os avisos, sem aplicar nem descartar.",
+    ],
+  },
+
+  // ─── Societário: Acompanhamento dos processos ─────────────────────────────
+  // Para sócios e diretoria, desde 06/12/2026 (MEL-1147).
+  {
+    chave: "societario_acompanhamento",
+    titulo: "Acompanhamento dos processos",
+    caminhos: ["/processos/acompanhamento"],
+    resumo:
+      "Todos os processos abertos do Societário numa tela só de leitura, para sócios e diretoria: quantos estão fora do prazo, onde cada um parou e em que situação está.",
+    secoes: [
+      {
+        titulo: "Ler os números",
+        passos: [
+          "Confira os cartões do alto: “Abertos”, “Fora do prazo”, “Em exigência”, “Concluídos no mês” e o “Tempo médio” dos concluídos no mês, em dias úteis.",
+          "Um processo em exigência que também passou do prazo conta nos dois números.",
+        ],
+      },
+      {
+        titulo: "Acompanhar cada processo",
+        passos: [
+          "Cada linha traz a empresa, o tipo e o responsável; a barra do prazo, com os dias úteis usados e o previsto do tipo (“9 de 4–7”); a etapa de agora; e a situação.",
+          "A lista começa pelos fora do prazo, do que mais passou do previsto para o que menos; depois os em exigência, os no limite, os parados pelo cliente e os no prazo.",
+          "Clique na empresa para abrir o processo, com o roteiro e a data de cada etapa.",
+        ],
+      },
+      {
+        titulo: "Filtrar",
+        passos: [
+          "Clique em “Filtros” e escolha o tipo de processo, o responsável ou a empresa. Os filtros valem para os números e para a lista.",
+          "Para tirar um filtro, clique no “×” da etiqueta.",
+        ],
+      },
+    ],
+    dicas: [
+      "A tela é só de leitura: a fila de trabalho do setor continua em “Processos”.",
+      "Quem vê: o Societário, os administradores e a Diretoria. Quem é só de outro setor não abre a tela.",
+      "Em Gestão › “Para a diretoria”, o botão “Acompanhamento dos processos” leva para cá.",
     ],
   },
 

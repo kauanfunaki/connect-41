@@ -1,6 +1,6 @@
 # Design system — abas e filtros
 
-Regras de 02/12/2026 (melhoria-994) e de 04/12/2026 (MEL-1069). Complementam `docs/PLANO-CORRECAO-DESIGN.md`.
+Regras de 02/12/2026 (melhoria-994), de 04/12/2026 (MEL-1069) e de 06/12/2026 (MEL-1143). Complementam `docs/PLANO-CORRECAO-DESIGN.md`.
 
 O recorte da lista pelo `FiltrosDaTela` (as etiquetas do filtro ligado, o que não é recorte e o que ainda usa o `FilterButton`) está em [DESIGN-SYSTEM-FILTROS-DA-LISTA.md](./DESIGN-SYSTEM-FILTROS-DA-LISTA.md).
 
@@ -22,6 +22,17 @@ Regra de 04/12/2026 (Ajustes Gerais 2, ponto 12, MEL-1069).
 - O recorte que troca o que a fila mostra, com a contagem de cada um ("Para o meu setor", "Comigo", "Enviadas"), é aba de fila: `AbasDeLink` com `contagem`, logo abaixo do título, como nos Chamados. A barra da tabela (`CascoDaTabela`) fica com a busca, o Filtros e a contagem.
 - Não ponha esses recortes num `SegmentedControl` dentro da barra da tabela (`recortes` do `CascoDaTabela`): ao lado da busca e do Filtros, eles se leem como mais um filtro. As Transferências fizeram isso de 02/12 a 04/12/2026 (melhoria-958) e voltaram às abas.
 - O histórico ("Finalizadas", "Histórico") é a última aba. Pode ficar sem contador quando o número só cresce e não diz o que espera alguém.
+
+## Seletor da lista é aba no topo do cartão
+
+Regra de 06/12/2026 (Ajustes Connect, ponto 10, alternativa A, MEL-1143), nascida no Ranking e no Feed da Academia.
+
+- O seletor que troca o que uma lista ou um painel mostra, quando a tela já tem a fileira de abas da página em cima ("Ranking do mês / Evolução / Por setor"; "Todos / Conquistas / Metas batidas / Recordes"), vai em abas no topo do cartão da lista: `ui/CartaoComAbas` (as `AbasDeLink` dentro do `Card`, com o conteúdo embaixo).
+- Não ponha esse seletor num `SegmentedControl` solto entre as abas da página e a lista: ali ele se lê como mais um filtro ou como uma segunda fileira de abas de página. O topo fica com o botão Filtros e o que configura a tela.
+- Toda aba com ícone, como nas `AbasDeLink`. Recorte com número leva a `contagem` (a dos 30 dias, no Feed), como os recortes de fila.
+- A aba que não vale no recorte de agora fica desabilitada, com o motivo na `dica` (no Ranking, Evolução e Por setor na Média geral), em vez de sumir.
+- O que vai dentro não leva outro `Card` em volta: o vazio é o `EmptyState` direto, porque o cartão das abas já é a moldura da lista.
+- Recorte de fila com contagem logo abaixo do título da página continua sendo a regra acima (`AbasDeLink` na página, como nos Chamados). O `CartaoComAbas` é para o seletor de uma parte da tela, quando a página já tem as suas abas.
 
 ## Filtro com valor padrão
 
@@ -46,4 +57,5 @@ Regra de 04/12/2026 (MEL-1050), no desenho do Configurar do Meu dia (`Configurar
 - O que configura a tela e não filtra a lista (a visão Lista/Kanban, a ligação com a IA, editar estágios) fica num botão "Configurar" no topo, e não na barra da lista. A barra fica com a busca, os filtros, o Exportar e a contagem.
 - Gatilho: `Button` secundário, ícone `SlidersHorizontal` e o texto "Configurar", com `aria-expanded`. Painel: `Popover` (`align="right"`, 300 px, `folhaNoCelular`).
 - No painel, uma seção por assunto, com o rótulo em caixa alta (`c41-rotulo`), como o painel do Filtros; da segunda em diante, uma linha em cima.
+- Exceção (06/12/2026, MEL-1136): quando o que se configura é uma tela inteira, o "Configurar" é um link para uma tela de configurações com abas, e não o `Popover`. É o caso do topo do Quadro de tarefas do setor ([DESIGN-SYSTEM-QUADRO.md](./DESIGN-SYSTEM-QUADRO.md), "Configurações do Quadro").
 - Escolha de visão: `SegmentedControl` com `href`, que fecha o painel ao navegar. Ação que abre outra coisa (janela, painel): `ItemDoMenu` com ícone e `descricao`; o painel fecha antes de abrir.

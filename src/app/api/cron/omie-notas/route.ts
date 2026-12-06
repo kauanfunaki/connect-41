@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { sincronizarTodasAsContasOmie } from "@/lib/integracoes/omie/sincronizacao";
 import { sincronizarTodoOFinanceiroOmie } from "@/lib/integracoes/omie/sincronizacaoFinanceiro";
+import { lerEstoquesDaMadrugada } from "@/lib/integracoes/omie/estoqueServidor";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,10 @@ export const dynamic = "force-dynamic";
 // empresas que já importaram as contas uma vez (no máximo a cada 6 h cada), para
 // não precisar de outro workflow no n8n — mesmo padrão das outras rotas de cron (token de
 // serviço; "/api/cron/" já está em PUBLIC_PATHS no proxy). Só lê o Omie.
+//
+// Também a leitura do espelho do estoque (06/12/2026, MEL-1145): entre 2h e 6h,
+// algumas empresas por chamada, depois da resposta (`after`), para o n8n não
+// esperar a leitura do estoque. Fora desse horário, não faz nada.
 export async function POST(req: NextRequest) {
   const expected = process.env.CRON_SERVICE_TOKEN;
   const authHeader = req.headers.get("authorization");
@@ -17,6 +22,12 @@ export async function POST(req: NextRequest) {
   if (!expected || !token || token !== expected) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
+
+  after(() =>
+    lerEstoquesDaMadrugada().catch((err) => {
+      console.error("[cron/omie-notas] estoque", err);
+    })
+  );
 
   try {
     const contas = await sincronizarTodasAsContasOmie();

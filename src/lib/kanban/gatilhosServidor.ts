@@ -39,6 +39,10 @@ import {
   trechoDoPedido,
   vencimentoDispara,
 } from "./gatilhos";
+import { EVENTO_POR_DATA, ORIGEM_DA_DATA, ajusteDaRegra, lerRegraDaData, ocorrenciaDevida, quandoDaRegra, tituloDaOcorrencia } from "./gatilhoPorData";
+import { feriadosDoEscritorio } from "@/lib/feriados";
+import { sanitizeDocumentHtml } from "@/lib/clientDocuments";
+import { lerDadosDoModelo } from "./novaTarefa";
 
 export type GatilhoNaTela = {
   id: string;
@@ -49,6 +53,8 @@ export type GatilhoNaTela = {
   coluna: string | null;
   responsavel: string | null;
   disparos: number;
+  /** O gatilho por data (06/12/2026, MEL-1137): a regra em palavras e o título; nulo no gatilho por evento. */
+  porData: { quando: string; ajuste: string | null; titulo: string } | null;
 };
 
 export type QuadroDoSetor = {
@@ -58,6 +64,8 @@ export type QuadroDoSetor = {
   pasta: string | null;
   automatico: boolean;
   colunas: { id: string; name: string }[];
+  /** As colunas como o "Editar estágios" as grava: a faixa de colunas da tela (06/12/2026, MEL-1137). */
+  colunasParaEditar: { id: string; name: string; color: string; type: "NOT_STARTED" | "IN_PROGRESS" | "PENDING" | "DONE" }[];
   gatilhos: GatilhoNaTela[];
 };
 
@@ -74,13 +82,23 @@ export async function quadrosComGatilhos(tenantId: string, sectorCode: string): 
         systemKey: true,
         space: { select: { name: true } },
         folder: { select: { name: true } },
-        stages: { orderBy: { order: "asc" }, select: { id: true, name: true } },
+        stages: { orderBy: { order: "asc" }, select: { id: true, name: true, color: true, type: true, isTerminal: true } },
       },
     }),
     prisma.gatilhoDoQuadro.findMany({
       where: { tenantId, sectorCode },
       orderBy: { createdAt: "asc" },
-      select: { id: true, pipelineId: true, evento: true, ativo: true, stageId: true, responsavelId: true, _count: { select: { disparos: true } } },
+      select: {
+        id: true,
+        pipelineId: true,
+        evento: true,
+        ativo: true,
+        stageId: true,
+        responsavelId: true,
+        regraDaData: true,
+        tituloDaTarefa: true,
+        _count: { select: { disparos: true } },
+      },
     }),
     getSectorUsers(tenantId, sectorCode),
   ]);
@@ -91,20 +109,32 @@ export async function quadrosComGatilhos(tenantId: string, sectorCode: string): 
     espaco: l.space.name,
     pasta: l.folder?.name ?? null,
     automatico: l.systemKey != null,
-    colunas: l.stages,
+    colunas: l.stages.map((s) => ({ id: s.id, name: s.name })),
+    // Como o quadro passa ao "Editar estágios" (src/app/(app)/kanban/[id]/page.tsx).
+    colunasParaEditar: l.stages.map((s) => ({
+      id: s.id,
+      name: s.name,
+      color: s.color ?? "#586577",
+      type: s.isTerminal ? ("DONE" as const) : s.type === "DONE" ? ("NOT_STARTED" as const) : s.type,
+    })),
     gatilhos: gatilhos
       .filter((g) => g.pipelineId === l.id)
       .map((g) => {
         const ev = eventoDoGatilho(g.evento);
+        const regra = g.evento === EVENTO_POR_DATA ? lerRegraDaData(g.regraDaData) : null;
         return {
           id: g.id,
           evento: g.evento,
-          rotulo: ev?.rotulo ?? g.evento,
-          modulo: ev?.modulo ?? "",
+          rotulo: regra ? "Numa data" : (ev?.rotulo ?? g.evento),
+          modulo: regra ? "Data" : (ev?.modulo ?? ""),
           ativo: g.ativo,
           coluna: l.stages.find((s) => s.id === g.stageId)?.name ?? null,
           responsavel: g.responsavelId ? (nomeDaPessoa.get(g.responsavelId) ?? null) : null,
           disparos: g._count.disparos,
+          porData:
+            regra && regra.ok
+              ? { quando: quandoDaRegra(regra.dados), ajuste: ajusteDaRegra(regra.dados), titulo: g.tituloDaTarefa ?? "" }
+              : null,
         };
       }),
   }));
@@ -127,6 +157,10 @@ type GatilhoAtivo = {
   stageId: string | null;
   responsavelId: string | null;
   createdAt: Date;
+  /** Só no gatilho por data (06/12/2026, MEL-1137). */
+  regraDaData?: unknown;
+  tituloDaTarefa?: string | null;
+  modeloId?: string | null;
 };
 
 /** A coluna de entrada e o responsável do gatilho, conferidos na hora (a lista e o setor mudam). */
@@ -148,7 +182,7 @@ async function abrirTarefa(
   g: GatilhoAtivo,
   destino: { stageId: string; responsavelId: string | null },
   origem: { tipo: string; id: string },
-  tarefa: { title: string; description: string; dueDate?: Date | null },
+  tarefa: { title: string; description: string; dueDate?: Date | null; priority?: number; tagIds?: string[] },
 ): Promise<boolean> {
   try {
     await criarComNumero("tarefa", g.tenantId, async (tx, number) => {
@@ -161,6 +195,8 @@ async function abrirTarefa(
           title: tarefa.title,
           description: tarefa.description,
           dueDate: tarefa.dueDate ?? null,
+          priority: tarefa.priority ?? 0,
+          tags: tarefa.tagIds && tarefa.tagIds.length > 0 ? { create: tarefa.tagIds.map((tagId) => ({ tagId })) } : undefined,
           assignees: destino.responsavelId ? { create: [{ userId: destino.responsavelId }] } : undefined,
         },
         select: { id: true },
@@ -671,7 +707,61 @@ const DISPARADORES: Record<string, (g: GatilhoAtivo) => Promise<number>> = {
   "chamado.no_setor": dispararChamados,
   "licenca.vencendo": dispararLicencas,
   "certidao.vencendo": dispararCertidoes,
+  [EVENTO_POR_DATA]: dispararPorData,
 };
+
+// ── Gatilho por data (06/12/2026, MEL-1137) ────────────────────────────────
+// Os feriados do escritório, lidos uma vez por escritório numa passada.
+const feriadosDaPassada = new Map<string, { em: number; datas: Promise<Set<string>> }>();
+
+function feriadosParaOMotor(tenantId: string): Promise<Set<string>> {
+  const guardado = feriadosDaPassada.get(tenantId);
+  // O agendador passa a cada 15 min: dez minutos de lembrança bastam.
+  if (guardado && Date.now() - guardado.em < 10 * 60_000) return guardado.datas;
+  const datas = feriadosDoEscritorio(tenantId).then((m) => new Set(m.keys()));
+  feriadosDaPassada.set(tenantId, { em: Date.now(), datas });
+  return datas;
+}
+
+/**
+ * "Numa data": abre a tarefa da ocorrência que chegou (hoje, ou a que o
+ * agendador perdeu) e ainda não abriu, com a data como prazo. O modelo de
+ * tarefa, quando há, entra com a descrição, a prioridade e as etiquetas do
+ * setor.
+ */
+async function dispararPorData(g: GatilhoAtivo): Promise<number> {
+  const regra = lerRegraDaData(g.regraDaData);
+  if (!regra.ok || !g.tituloDaTarefa?.trim()) return 0;
+  const prisma = getPrisma();
+  const hoje = saoPauloParts(new Date()).dateKey;
+  const ocorrencia = ocorrenciaDevida(regra.dados, hoje, saoPauloParts(g.createdAt).dateKey, await feriadosParaOMotor(g.tenantId));
+  if (!ocorrencia) return 0;
+  const ja = await prisma.disparoDoGatilho.findFirst({ where: { gatilhoId: g.id, origemTipo: ORIGEM_DA_DATA, origemId: ocorrencia }, select: { id: true } });
+  if (ja) return 0;
+  const destino = await destinoDoGatilho(g);
+  if (!destino) return 0;
+
+  const modelo = g.modeloId
+    ? await prisma.modeloDeTarefa.findFirst({ where: { id: g.modeloId, tenantId: g.tenantId, sectorCode: g.sectorCode }, select: { dados: true } })
+    : null;
+  const dados = modelo ? lerDadosDoModelo(modelo.dados) : null;
+  // As etiquetas do modelo que ainda são do setor.
+  const tagIds =
+    dados && dados.etiquetas.length > 0
+      ? (await prisma.tag.findMany({ where: { tenantId: g.tenantId, sectorCode: g.sectorCode, id: { in: dados.etiquetas } }, select: { id: true } })).map((t) => t.id)
+      : [];
+  const [ano, mes, dia] = ocorrencia.split("-");
+  const descricaoDoModelo = dados?.descricao ? sanitizeDocumentHtml(dados.descricao) : "";
+  const ok = await abrirTarefa(g, destino, { tipo: ORIGEM_DA_DATA, id: ocorrencia }, {
+    title: tituloDaOcorrencia(g.tituloDaTarefa, ocorrencia),
+    description: `${descricaoDoModelo}<p>Aberta pelo gatilho do quadro, na data de ${dia}/${mes}/${ano}.</p>`,
+    dueDate: new Date(`${ocorrencia}T00:00:00Z`),
+    priority: dados?.prioridade ?? 0,
+    tagIds,
+  });
+  if (ok) revalidar(g.pipelineId);
+  return ok ? 1 : 0;
+}
 
 /**
  * Roda os gatilhos ligados — de um escritório e de um evento, quando quem chama
@@ -682,7 +772,19 @@ export async function rodarGatilhosDosQuadros(filtro: { tenantId?: string; event
   const prisma = getPrisma();
   const ativos = await prisma.gatilhoDoQuadro.findMany({
     where: { ativo: true, ...(filtro.tenantId ? { tenantId: filtro.tenantId } : {}), ...(filtro.evento ? { evento: filtro.evento } : {}) },
-    select: { id: true, tenantId: true, sectorCode: true, pipelineId: true, evento: true, stageId: true, responsavelId: true, createdAt: true },
+    select: {
+      id: true,
+      tenantId: true,
+      sectorCode: true,
+      pipelineId: true,
+      evento: true,
+      stageId: true,
+      responsavelId: true,
+      createdAt: true,
+      regraDaData: true,
+      tituloDaTarefa: true,
+      modeloId: true,
+    },
   });
   let abertas = 0;
   for (const g of ativos) {
