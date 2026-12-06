@@ -3,7 +3,9 @@ import { Plus, Users } from "lucide-react";
 import { CascoDaTabela, ForaDaLista, contarItens } from "@/components/shared/CascoDaTabela";
 import { getPrisma } from "@/lib/prisma";
 import { PersonType } from "@/generated/prisma/enums";
-import { getAuthContext, canWrite } from "@/lib/auth/context";
+import { canWrite } from "@/lib/auth/context";
+import { abrirTelaDoModulo } from "@/lib/auth/modulo";
+import { MODULO_DA_EQUIPE } from "@/lib/pessoas/equipe";
 import { scopedPersonWhere } from "@/lib/auth/scope";
 import { PessoasTable } from "@/components/pessoas/PessoasTable";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
@@ -30,7 +32,9 @@ export default async function PessoasPage({
   searchParams: Promise<{ search?: string; page?: string; situacao?: string }>;
 }) {
   const { search, page, situacao } = await searchParams;
-  const ctx = await getAuthContext();
+  // Só quem alcança o módulo dos Colaboradores abre a equipe (06/12/2026,
+  // MEL-1141): era a lista que todo usuário via, com CPF e conta de acesso.
+  const { ctx } = await abrirTelaDoModulo(MODULO_DA_EQUIPE);
   const canCreate = canWrite(ctx.role);
 
   const prisma = getPrisma();
@@ -40,13 +44,13 @@ export default async function PessoasPage({
   const ocultandoInativos = estaOcultandoInativos(situacaoFiltro);
 
   const baseWhere = {
-    ...(await scopedPersonWhere(ctx)),
     type: PersonType.COLABORADOR,
     // Só a equipe da própria 41. O pessoal das empresas clientes saiu daqui em
     // 2026-09-02 para /colaboradores-clientes: Cadastros é módulo geral, usado
     // por todos os setores, e a lista de colaborador de cliente é do DP.
     isInternal: true,
     ...(search ? { name: { contains: search } } : {}),
+    ...(await scopedPersonWhere(ctx)),
   };
 
   const where = { ...baseWhere, ...personActiveWhere(situacaoFiltro) };

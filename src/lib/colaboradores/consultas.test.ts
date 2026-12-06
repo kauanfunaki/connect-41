@@ -9,6 +9,9 @@ const person = {
   count: vi.fn<(args: unknown) => Promise<number>>(async () => 0),
 };
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => ({ person }) }));
+// O módulo dos Colaboradores, ligado, no setor do CTX: o recorte da equipe
+// (scopedPersonWhere, MEL-1141) pergunta por ele.
+vi.mock("@/lib/modules", () => ({ isModuleEnabled: async () => true, setorDoModulo: async () => "recrutamento", setoresDoModulo: async () => ["recrutamento"] }));
 
 const { buscarEmTodasAsEmpresas, colaboradoresDaEmpresa, lerResumoDaEmpresa } = await import("./consultas");
 const { LIMITE_DA_BUSCA } = await import("./busca");

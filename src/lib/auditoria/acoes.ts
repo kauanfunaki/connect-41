@@ -158,6 +158,10 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   // A conta de acesso da pessoa, pela aba Acesso da ficha (lote 8, 28/10/2026).
   "person.link_user": e("ligou a conta de acesso da pessoa"),
   "person.unlink_user": e("desligou a conta de acesso da pessoa"),
+  // Os contatos das empresas, no Geral › Cadastros › Contatos (06/12/2026, MEL-1141).
+  "contact.create": c("cadastrou o contato"),
+  "contact.update": e("editou o contato"),
+  "contact.delete": x("excluiu o contato"),
   "companyservice.create": c("adicionou um setor contratado"),
   "companyservice.assign": e("trocou o responsável de um setor contratado"),
   // A tela Clientes saiu em 15/10/2026 (etapa 3 da saída do Cliente): as
@@ -1127,6 +1131,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   OAuthAccount: "conta das reuniões",
   OmieEmissao: "emissão de NFS-e",
   Person: "pessoa",
+  Contact: "contato",
   Pipeline: "tarefa",
   PipelineItem: "atividade",
   AberturaAutomatica: "abertura automática de tarefas",
@@ -1243,6 +1248,7 @@ const AREA_POR_PREFIXO: ReadonlyArray<readonly [string, ChaveDaAreaDaAuditoria]>
   ["ops.", "tech"],
   ["company.", "cadastros"],
   ["person.", "cadastros"],
+  ["contact.", "cadastros"],
   ["companyservice.", "cadastros"],
   ["clientGroup.", "cadastros"],
   ["branch.", "cadastros"],

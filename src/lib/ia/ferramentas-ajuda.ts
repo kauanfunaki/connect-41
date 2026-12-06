@@ -32,7 +32,7 @@ export const TELAS_GERAIS = [
   // Cada tela de Cadastros é um item do grupo no menu desde 10/11/2026 (pedido
   // do Kauan), sem abas no alto: aqui também, uma por tela, cada uma com o seu artigo.
   { tela: "Empresas", caminho: "/empresas", descricao: "As empresas atendidas pelo escritório, no grupo Cadastros do menu." },
-  { tela: "Pessoas", caminho: "/pessoas", descricao: "Os funcionários internos do escritório, no grupo Cadastros do menu." },
+  { tela: "Contatos", caminho: "/contatos", descricao: "As pessoas de cada empresa cliente (administrativo, financeiro, sócio, quem recebe as guias), no grupo Cadastros do menu. Todo usuário vê." },
   { tela: "Transferências", caminho: "/transferencias", descricao: "Passar um assunto de uma empresa ou pessoa para outro setor, com prioridade, instrução e responsável por setor; duas abas, Em aberto e Finalizadas; em Em aberto, o seletor na barra da tabela separa o que chegou para o seu setor, o que está com você, o que você pediu e, para a coordenação, o que falta distribuir." },
   {
     tela: "Solicitações",

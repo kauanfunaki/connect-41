@@ -26,7 +26,7 @@ import {
   Pin,
   X,
   Building2,
-  Users,
+  Contact,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/shell/ThemeToggle";
 import { NotificationBell } from "@/components/shell/NotificationBell";
@@ -358,10 +358,13 @@ export function AppShell({
   // havia mais telas. Sem área de uso (28/10/2026): Cadastros é de todas as
   // áreas. Fornecedores e sacados ficou aqui, só para quem vê o BPO, de
   // 21/10/2026 a 04/12/2026; voltou ao menu do BPO como Cadastros financeiros
-  // (MEL-1065).
+  // (MEL-1065). Pessoas virou Contatos em 06/12/2026 (MEL-1141, alternativa A
+  // do Kauan): os contatos das empresas clientes, que todo usuário vê; a equipe
+  // do escritório, que Pessoas listava para todos, é dos Colaboradores. A
+  // chave nova entra no fim da ordem salva no organizador ("Restaurar padrão").
   const cadastrosBruto = (): ItemDoGrupo[] => [
     { chave: "empresas", label: "Empresas", href: "/empresas", icon: <Building2 />, area: "marca" },
-    { chave: "pessoas", label: "Pessoas", href: "/pessoas", icon: <Users />, area: "marca" },
+    { chave: "contatos", label: "Contatos", href: "/contatos", icon: <Contact />, area: "marca" },
   ];
   // O grupo Apoio do Geral (05/11/2026, pedido do Kauan): Repositório de
   // senhas, Repositório de manuais e os outros repositórios, para todo setor —
