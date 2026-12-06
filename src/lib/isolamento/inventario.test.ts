@@ -15,7 +15,9 @@ import { CASOS_EXPLICITOS } from "./casos";
 // e confira no diff do inventario.json: a entrada nova nasce "generico" (a bateria
 // monta a chamada pelos nomes dos parâmetros e campos). Se ela recebe o id de um
 // jeito que o genérico não alcança, escreva o caso em casos.ts; se não lida com
-// registro de escritório nenhum, troque por "isento: <motivo>".
+// registro de escritório nenhum, troque por "isento: <motivo>". Se o genérico já
+// a cobre e o id do outro não chega ao banco por um motivo conhecido (a empresa é
+// conferida na lista da sessão, em memória), "revisado: <motivo>" (TES-1117).
 
 const RAIZ = path.resolve(__dirname, "..", "..", "..");
 const ARQUIVO = path.join(__dirname, "inventario.json");
@@ -72,7 +74,7 @@ describe("inventário da bateria de isolamento", () => {
 
   it("isenção sempre com o motivo", () => {
     for (const [chave, c] of Object.entries(conferido)) {
-      expect(["generico", "explicito"].includes(c) || /^isento: .{8,}/.test(c), `${chave}: "${c}"`).toBe(true);
+      expect(["generico", "explicito"].includes(c) || /^(isento|revisado): .{8,}/.test(c), `${chave}: "${c}"`).toBe(true);
     }
   });
 });
