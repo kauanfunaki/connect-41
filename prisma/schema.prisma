@@ -5147,6 +5147,9 @@ model FinanceProject {
   tenantId  String
   companyId String
   name      String  @db.VarChar(120)
+  /// O código do projeto no Omie (`codigo` de geral/projetos), quando o projeto
+  /// veio de lá ou foi casado com ele (06/12/2026, MEL-1150). Nulo: só do Connect.
+  omieCode  String? @db.VarChar(40)
   active    Boolean @default(true)
 
   createdAt DateTime @default(now())
@@ -5160,6 +5163,7 @@ model FinanceProject {
   reconciliationRules BankReconciliationRule[]
 
   @@unique([companyId, name])
+  @@unique([companyId, omieCode])
   @@index([tenantId, companyId, active])
   @@map("finance_projects")
 }
@@ -5178,6 +5182,10 @@ model CostCenter {
   /// Código curto opcional ("OBRA-12"). A importação por CSV casa por nome ou
   /// por código.
   code      String? @db.VarChar(30)
+  /// O código do departamento no Omie (`codigo` de geral/departamentos), quando
+  /// o centro veio de lá ou foi casado com ele (06/12/2026, MEL-1150, seção 8 A
+  /// do paralelo BPO × Omie). Nulo: centro só do Connect.
+  omieCode  String? @db.VarChar(40)
   active    Boolean @default(true)
 
   createdAt DateTime @default(now())
@@ -5193,6 +5201,7 @@ model CostCenter {
 
   @@unique([companyId, name])
   @@unique([companyId, code])
+  @@unique([companyId, omieCode])
   @@index([tenantId, companyId, active])
   @@map("cost_centers")
 }
