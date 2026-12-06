@@ -112,3 +112,35 @@ Regra de 06/12/2026 (MEL-1136, alternativa A, escolhida pelo Kauan).
   gravando na hora.
 - Quem só vê o setor ainda abre a Abertura automática; para essa pessoa, Visão
   e Tags ficam apagadas, com "Só quem coordena o setor muda." na dica.
+
+## Abertura automática
+
+Regra de 06/12/2026 (MEL-1137, alternativa A, escolhida pelo Kauan, com a
+observação dele sobre a Ceci).
+
+- O quadro se escolhe num seletor com busca no alto (`SearchableSelect`, que
+  troca o `?quadro=`), com o selo de quantos gatilhos ele tem e "Abrir quadro".
+  Não há mais lista de quadros à esquerda: com muitos quadros, ela empurrava os
+  gatilhos para baixo. Os gatilhos ocupam a largura toda.
+- As colunas do quadro ficam numa faixa logo abaixo do seletor, cada uma com a
+  bolinha da cor dela. "Editar colunas" abre o `EditPipelineStagesModal`, a
+  mesma janela do "Editar estágios" do quadro.
+- "A Ceci sugere" é um `BlocoRecolhivel` **fechado**, com "N sugestões" na
+  linha. Aberto, cada sugestão diz por que foi sugerida e tem "Criar gatilho",
+  que preenche o formulário do novo gatilho. **Não há campo de conversa na
+  seção**: "Conversar com a Ceci" abre o chat do canto inferior direito
+  (`pedirParaAbrirCeci`) e só aparece para quem tem o chat. A sugestão é uma
+  regra sobre o que o quadro abre à mão (`lib/kanban/sugestoesDeGatilho.ts`),
+  sem chamada à IA.
+- "Novo gatilho" abre **dentro da seção** (era um painel de 300px), com
+  `SegmentedControl` "Quando algo acontece" ou "Numa data" e os campos em grade
+  pelo `CampoForm`. "Numa data" mostra as próximas datas ("Próximas: 10/12
+  (qui), 11/01 (seg)") antes de gravar. O ajuste de fim de semana fica travado
+  (com o motivo no cadeado) quando a regra já é um dia útil.
+- O gatilho por data aparece na lista com o calendário: "Todo dia 10 ·
+  Conciliação bancária — {mês}" e, embaixo, o ajuste, a coluna, o responsável e
+  quantas tarefas abriu.
+- As outras origens viram uma linha cada: `BlocoRecolhivel` fechado (fundo
+  `bg-surface shadow-xs`, como cartão na página), com o ícone, o nome, a
+  situação no `Selo` e o caminho ("Configurar os assuntos →") à direita. O que a
+  origem faz e o detalhe ficam dentro do bloco.

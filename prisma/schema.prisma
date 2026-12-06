@@ -3160,6 +3160,10 @@ model ModeloDeTarefa {
 /// responsável escolhidos. Um quadro pode ter vários. O evento vem do catálogo
 /// em código (`src/lib/kanban/gatilhos.ts`); vale só para o que acontecer
 /// depois de ligado.
+///
+/// 06/12/2026 (MEL-1137): também por data. O evento "data.agendada" abre a
+/// tarefa numa data que se repete (`src/lib/kanban/gatilhoPorData.ts`), com o
+/// título e o modelo de tarefa do gatilho.
 model GatilhoDoQuadro {
   id            String   @id @default(uuid())
   tenantId      String
@@ -3171,6 +3175,14 @@ model GatilhoDoQuadro {
   stageId       String?
   /// Quem recebe a tarefa; nulo = sem responsável. Solta, sem relação.
   responsavelId String?
+  /// Gatilho por data: a regra (todo mês num dia, no N-ésimo dia útil, no último
+  /// dia útil, ou toda semana, com o ajuste de fim de semana e feriado), lida
+  /// por `lerRegraDaData`. Nula no gatilho por evento.
+  regraDaData   Json?
+  /// Gatilho por data: o título da tarefa, com "{mês}" e "{data}".
+  tituloDaTarefa String? @db.VarChar(200)
+  /// Gatilho por data: o modelo de tarefa (descrição, prioridade e etiquetas). Solto, sem relação.
+  modeloId      String?
   criadoPorId   String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt

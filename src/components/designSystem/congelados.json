@@ -100,7 +100,6 @@
     "app/(app)/revisao-contabil/[id]/documentos/[docId]/page.tsx": 3,
     "app/(app)/revisao-contabil/page.tsx": 1,
     "app/(app)/robo/page.tsx": 2,
-    "app/(app)/setor/[code]/abertura-automatica/page.tsx": 2,
     "app/(app)/setor/[code]/page.tsx": 1,
     "app/(app)/solicitacoes/comunicados/[id]/page.tsx": 1,
     "app/(app)/solicitacoes/comunicados/novo/page.tsx": 1,
