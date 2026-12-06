@@ -1855,6 +1855,10 @@ model Tenant {
   clientCategoryMappings    ClientCategoryMapping[]
   cashFlowSettings          CashFlowSettings[]
   omieAccountBalances       OmieAccountBalance[]
+  omieStockLocations        OmieStockLocation[]
+  omieStockProducts         OmieStockProduct[]
+  omieStockPositions        OmieStockPosition[]
+  omieStockReads            OmieStockRead[]
   salesOrders               SalesOrder[]
   purchaseOrders            PurchaseOrder[]
   omieOrderStages           OmieOrderStage[]
@@ -2794,6 +2798,10 @@ model Company {
   clientCategoryMappings   ClientCategoryMapping[]
   cashFlowSettings         CashFlowSettings?
   omieAccountBalances      OmieAccountBalance[]
+  omieStockLocations       OmieStockLocation[]
+  omieStockProducts        OmieStockProduct[]
+  omieStockPositions       OmieStockPosition[]
+  omieStockRead            OmieStockRead?
   salesOrders              SalesOrder[]
   purchaseOrders           PurchaseOrder[]
   omieOrderStages          OmieOrderStage[]
@@ -11508,6 +11516,139 @@ model OmieAccountBalance {
   @@unique([companyId, omieAccountId])
   @@index([tenantId, companyId])
   @@map("omie_account_balances")
+}
+
+/// Espelho do estoque do Omie (06/12/2026, MEL-1145, alternativa A do ponto 14
+/// dos Ajustes Connect): o Connect guarda a última leitura do estoque de cada
+/// empresa que opera no Omie, e a tela do BPO lê daqui — não do Omie na hora.
+/// O Omie continua sendo a fonte (decisões K1/K5): nada daqui volta para lá.
+/// A leitura (`espelhoDoEstoqueServidor.ts`) roda de madrugada e pelo "Ler de
+/// novo", e regrava as linhas da empresa a cada passada.
+///
+/// Um local de estoque da empresa (`estoque/local` › ListarLocaisEstoque).
+model OmieStockLocation {
+  id             String   @id @default(uuid())
+  tenantId       String
+  companyId      String
+  /// `codigo_local_estoque`: o id do local no Omie.
+  omieLocationId String   @db.VarChar(30)
+  /// `codigo`: o código que aparece na tela do Omie.
+  code           String?  @db.VarChar(30)
+  description    String   @db.VarChar(120)
+  /// `tipo`: próprio, próprio em poder de terceiros ou de terceiros, como o Omie escreve.
+  kind           String?  @db.VarChar(40)
+  isDefault      Boolean  @default(false)
+  inactive       Boolean  @default(false)
+  fetchedAt      DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, omieLocationId])
+  @@index([tenantId, companyId])
+  @@map("omie_stock_locations")
+}
+
+/// O cadastro resumido de um produto do Omie (`geral/produtos` › ListarProdutos),
+/// para a família e a unidade na tela do estoque (06/12/2026, MEL-1145).
+model OmieStockProduct {
+  id            String   @id @default(uuid())
+  tenantId      String
+  companyId     String
+  /// `codigo_produto`: o id do produto no Omie (o `nCodProd` da posição).
+  omieProductId String   @db.VarChar(30)
+  code          String   @db.VarChar(60)
+  description   String   @db.VarChar(120)
+  unit          String?  @db.VarChar(10)
+  family        String?  @db.VarChar(80)
+  ncm           String?  @db.VarChar(12)
+  inactive      Boolean  @default(false)
+  fetchedAt     DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, omieProductId])
+  @@index([tenantId, companyId])
+  @@map("omie_stock_products")
+}
+
+/// A posição de um produto num local (`estoque/consulta` › ListarPosEstoque com
+/// `codigo_local_estoque`), na data da leitura (06/12/2026, MEL-1145). Os nomes
+/// vêm da documentação pública; número que o Omie não mandou fica nulo.
+model OmieStockPosition {
+  id             String   @id @default(uuid())
+  tenantId       String
+  companyId      String
+  omieLocationId String   @db.VarChar(30)
+  omieProductId  String   @db.VarChar(30)
+  code           String   @db.VarChar(60)
+  description    String   @db.VarChar(120)
+  /// `nSaldo`.
+  balance        Decimal? @db.Decimal(18, 4)
+  reserved       Decimal? @db.Decimal(18, 4)
+  physical       Decimal? @db.Decimal(18, 4)
+  /// `estoque_minimo`.
+  minimum        Decimal? @db.Decimal(18, 4)
+  /// `nPendente`: em pedido de venda aberto.
+  pending        Decimal? @db.Decimal(18, 4)
+  /// `nCMC`: o custo médio contábil, em reais, com as 6 casas do Omie.
+  averageCost    Decimal? @db.Decimal(18, 6)
+  positionDate   DateTime @db.Date
+  fetchedAt      DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, omieLocationId, omieProductId])
+  @@index([tenantId, companyId])
+  @@index([companyId, omieProductId])
+  @@map("omie_stock_positions")
+}
+
+/// A fila de leitura do espelho do estoque, uma linha por empresa (06/12/2026,
+/// MEL-1145): se a leitura está em andamento, como terminou a última e quando
+/// foi a última que deu certo. A empresa entra na leitura da madrugada depois
+/// que alguém abre o estoque dela uma vez.
+model OmieStockRead {
+  id                String    @id @default(uuid())
+  tenantId          String
+  companyId         String    @unique
+  /// "lendo" | "ok" | "erro".
+  status            String    @db.VarChar(12)
+  /// "tela" (primeira abertura) | "botao" ("Ler de novo") | "madrugada".
+  trigger           String    @db.VarChar(12)
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  /// A última leitura que deu certo: é a hora que a tela mostra.
+  lastSuccessAt     DateTime?
+  /// A data da posição da última leitura que deu certo.
+  positionDate      DateTime? @db.Date
+  productCount      Int       @default(0)
+  locationCount     Int       @default(0)
+  /// O Omie tinha mais produtos do que o teto de uma leitura.
+  truncated         Boolean   @default(false)
+  /// Quando o cadastro resumido foi lido pela última vez (ele é relido no máximo uma vez por dia).
+  productsFetchedAt DateTime?
+  error             String?   @db.VarChar(500)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([tenantId, status])
+  @@map("omie_stock_reads")
 }
 
 /// Um arquivo de export do Omie, já lido.

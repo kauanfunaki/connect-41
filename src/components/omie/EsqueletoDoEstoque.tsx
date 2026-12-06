@@ -2,15 +2,13 @@ import { Loader2 } from "lucide-react";
 import { SkeletonLine } from "@/components/shared/SkeletonParts";
 
 /**
- * O carregamento da tabela do Estoque (06/12/2026, BUG-1146): a posição é
- * lida no Omie na hora, página por página, e numa empresa com muitos produtos
- * leva bem mais que uma consulta ao banco. O cabeçalho e o seletor aparecem
- * logo; aqui, a frase do que está acontecendo e quanto pode levar, e as linhas
- * no formato da tabela, para ela não pular quando chegar.
+ * O carregamento da tabela do Estoque (06/12/2026, BUG-1146). Desde o espelho
+ * (06/12/2026, MEL-1145) a tabela lê do banco e só fica no esqueleto na
+ * primeira leitura da empresa, que roda em segundo plano: a frase diz o que
+ * está acontecendo, e as linhas no formato da tabela não deixam a tela pular.
  *
  * Também no `loading.tsx` da rota, abaixo do esqueleto do cabeçalho, sem a
- * frase (`semFrase`): ali a empresa ainda não foi escolhida, e nada foi pedido
- * ao Omie.
+ * frase (`semFrase`): ali a empresa ainda não foi escolhida.
  */
 export function EsqueletoDoEstoque({ semFrase = false }: { semFrase?: boolean }) {
   return (
@@ -18,7 +16,7 @@ export function EsqueletoDoEstoque({ semFrase = false }: { semFrase?: boolean })
       {!semFrase && (
         <p role="status" aria-live="polite" className="flex items-center gap-2 mb-3 text-ui text-fg-secondary">
           <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-          <span>Lendo a posição de estoque no Omie. Com muitos produtos, pode levar até um minuto e meio.</span>
+          <span>Primeira leitura do estoque desta empresa no Omie. Com muitos produtos, pode levar alguns minutos; a tela se atualiza sozinha.</span>
         </p>
       )}
       <div aria-hidden className="bg-surface border border-border rounded-lg shadow-xs overflow-hidden">

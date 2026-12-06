@@ -3,13 +3,17 @@
 // "Ler de novo" da tela Estoque do Omie (03/12/2026, FUN-1001): lê a posição
 // outra vez no Omie. O Omie não repete a mesma consulta em menos de um minuto;
 // nesse caso o aviso diz a hora em que pode, ao lado do botão.
+//
+// Em segundo plano desde 06/12/2026 (MEL-1145): o pedido volta na hora e a
+// página mostra "lendo…". Enquanto a leitura anda (`lendo`), o botão fica
+// travado com o rótulo do que está acontecendo.
 
 import { useState, useTransition } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { lerEstoqueDeNovo } from "@/app/(app)/estoque-do-omie/actions";
 
-export function LerEstoqueDeNovo({ companyId }: { companyId: string }) {
+export function LerEstoqueDeNovo({ companyId, lendo = false }: { companyId: string; lendo?: boolean }) {
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, startTransition] = useTransition();
 
@@ -24,8 +28,8 @@ export function LerEstoqueDeNovo({ companyId }: { companyId: string }) {
         type="button"
         variant="secondary"
         size="sm"
-        loading={pendente}
-        loadingLabel="Lendo…"
+        loading={pendente || lendo}
+        loadingLabel="Lendo no Omie…"
         onClick={() => {
           setErro(null);
           startTransition(async () => {
