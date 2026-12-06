@@ -1054,10 +1054,12 @@ export const MODULE_CATALOG: ModuleDef[] = [
     // Desligado por padrão: liga o escritório que tem cliente com estoque no Omie.
     // Tela solta desde 04/12/2026 (MEL-1065): o Omie trata o estoque como área
     // própria, e não como relatório. O grupo "Estoque" é só dela.
+    // "Estoque do cliente" desde 06/12/2026 (MEL-1145): o nome separa este do
+    // Estoque do Financeiro (o patrimônio do escritório).
     code: "bpo_estoque_omie",
-    label: "Estoque",
+    label: "Estoque do cliente",
     sectorCode: "bpo",
-    description: "Consulta da posição de estoque no Omie da empresa: saldo, reservado, físico, mínimo e custo médio, lida na hora e sem gravar nada",
+    description: "O estoque da empresa no Omie, só para consulta: posição por local, movimentos e locais, com a última leitura guardada e relida toda madrugada",
     defaultEnabled: false,
     icon: "Package",
     group: "Estoque",

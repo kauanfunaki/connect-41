@@ -1413,19 +1413,36 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
   // ─── Estoque do Omie (03/12/2026, FUN-1001) ───────────────────────────────
   {
     chave: "bpo_estoque_omie",
-    titulo: "Estoque",
+    titulo: "Estoque do cliente",
     caminhos: ["/estoque-do-omie"],
     resumo:
-      "Consulta a posição de estoque da empresa no Omie: saldo, reservado, físico, estoque mínimo e custo médio de cada produto. É só leitura: o Connect não grava o estoque nem altera nada no Omie.",
+      "Consulta o estoque da empresa no Omie, no jeito das telas do Omie: a posição por local, os movimentos de cada produto e os locais de estoque. É só leitura: o Connect não grava o estoque nem altera nada no Omie.",
     secoes: [
       {
-        titulo: "Consultar o estoque",
+        titulo: "Consultar a posição",
         passos: [
-          "Na barra lateral, no menu do BPO, clique em “Estoque”.",
+          "Na barra lateral, no menu do BPO, clique em “Estoque do cliente”.",
           "Em “Trabalhando em”, no topo, escolha a empresa. A empresa precisa ter a conta do Omie ligada em Integrações.",
-          "A lista mostra a última posição lida no Omie, somada em todos os locais de estoque, com a data e a hora da leitura no rodapé. Produto abaixo do estoque mínimo aparece com o selo “Abaixo do mínimo”.",
+          "A aba “Posição” mostra a última posição lida no Omie, com os totais: produtos, abaixo do mínimo e o valor em estoque (saldo vezes o custo médio). A data e a hora da leitura ficam abaixo do título.",
+          "Em “Filtros”, escolha o local de estoque e o recorte (com saldo ou abaixo do mínimo). Sem local, os números são a soma de todos.",
           "Use a busca da barra para achar um produto pelo código ou por parte da descrição.",
+          "Clique na linha do produto para abrir a gaveta: os números da última leitura, o saldo em cada local e os últimos movimentos.",
           "Para trazer a posição mais recente, clique em “Ler de novo”. A leitura roda em segundo plano: a tela mostra a posição anterior com o aviso “Lendo o estoque no Omie” e se atualiza sozinha quando termina. O Omie só repete a mesma consulta depois de um minuto.",
+        ],
+      },
+      {
+        titulo: "Ver os movimentos de um produto",
+        passos: [
+          "Abra a aba “Movimentos” e escolha o produto na lista (ou use “Ver o extrato completo” na gaveta do produto).",
+          "Em “Filtros”, escolha o período (últimos 30 dias, por padrão) e o local.",
+          "O extrato é lido na hora no Omie: data, movimento, documento, quantidade (entrada positiva, saída negativa), saldo e custo médio.",
+        ],
+      },
+      {
+        titulo: "Ver os locais de estoque",
+        passos: [
+          "Abra a aba “Locais”: cada local com o tipo, se é o padrão, a situação, quantos produtos têm saldo e o valor em estoque.",
+          "Clique no local para ver a posição só dele.",
         ],
       },
     ],

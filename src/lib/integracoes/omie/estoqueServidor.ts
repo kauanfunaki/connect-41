@@ -30,14 +30,16 @@ import { contaDaEmpresa } from "./emissaoServidor";
 import {
   dataParaOOmie,
   lerPaginaDeLocais,
+  lerPaginaDeMovimentos,
   lerPaginaDeProdutos,
   lerPaginaDoEstoque,
   type ItemDoEstoque,
   type LinhaDoEspelho,
   type LocalDoEstoque,
+  type MovimentoDoEstoque,
   type ProdutoDoCadastro,
 } from "./estoque";
-import { chamarOmieNaFila, pausaPedidaPeloOmie } from "./fila";
+import { chamarOmieNaFila, idDaConta, pausaPedidaPeloOmie } from "./fila";
 
 type Credencial = Parameters<typeof chamarOmieNaFila>[0];
 
@@ -519,4 +521,109 @@ export async function espelhoDaEmpresa(tenantId: string, companyId: string, agor
     locais: locais.map((l) => ({ id: l.omieLocationId, codigo: l.code, descricao: l.description, tipo: l.kind, padrao: l.isDefault, inativo: l.inactive })),
     linhas,
   };
+}
+
+// ─── O extrato do produto (06/12/2026, MEL-1145, passo 3) ───────────────────
+//
+// O extrato (Kardex) não vai para o banco: é lido na hora, um produto e um
+// período por vez, como a tela "Consultar e Movimentar Estoque" do Omie. Uma
+// leitura por vez por consulta, e guardada em memória por 2 minutos — abrir a
+// gaveta do mesmo produto duas vezes em menos de 60 s pediria a mesma consulta,
+// que o Omie recusa ("consumo redundante") e pausa o método por um minuto.
+
+const MOVIMENTOS_POR_PAGINA = 100;
+const MAXIMO_DE_PAGINAS_DE_MOVIMENTOS = 5;
+const VALIDADE_DO_EXTRATO_MS = 2 * 60_000;
+const PRAZO_DO_EXTRATO_MS = 45_000;
+
+export type ExtratoDoProduto = { movimentos: MovimentoDoEstoque[]; cortado: boolean; lidoEm: Date };
+export type LeituraDoExtrato = { ok: true; extrato: ExtratoDoProduto } | { ok: false; erro: string; semConta?: boolean };
+
+const extratosGuardados = new Map<string, ExtratoDoProduto>();
+const extratosEmAndamento = new Map<string, Promise<ExtratoDoProduto>>();
+
+/** Só para teste. */
+export function esquecerExtratos(): void {
+  extratosGuardados.clear();
+  extratosEmAndamento.clear();
+}
+
+async function lerExtratoDoOmie(cred: Credencial, produtoId: string, de: string, ate: string, local: string | null): Promise<ExtratoDoProduto> {
+  const limite = Date.now() + PRAZO_DO_EXTRATO_MS;
+  const movimentos: MovimentoDoEstoque[] = [];
+  let cortado = false;
+  for (let pagina = 1; pagina <= MAXIMO_DE_PAGINAS_DE_MOVIMENTOS; pagina++) {
+    let corpo: unknown;
+    try {
+      corpo = await chamarOmieNaFila(
+        cred,
+        "estoque/consulta",
+        "ListarMovimentoEstoque",
+        {
+          nPagina: pagina,
+          nRegPorPagina: MOVIMENTOS_POR_PAGINA,
+          idProd: Number(produtoId),
+          dDtInicial: dataParaOOmie(de),
+          dDtFinal: dataParaOOmie(ate),
+          ...(local ? { codigo_local_estoque: Number(local) } : {}),
+        },
+        { timeoutMs: restanteDoPrazo(limite) }
+      );
+    } catch (err) {
+      if (ehPaginaVazia(err)) break;
+      throw err;
+    }
+    const lida = lerPaginaDeMovimentos(corpo, movimentos.length);
+    movimentos.push(...lida.movimentos);
+    if (pagina >= lida.totalDePaginas) break;
+    if (pagina === MAXIMO_DE_PAGINAS_DE_MOVIMENTOS) cortado = true;
+  }
+  return { movimentos, cortado, lidoEm: new Date() };
+}
+
+/**
+ * O extrato de um produto no período ("AAAA-MM-DD"), num local ou em todos.
+ * O produto precisa estar no espelho da empresa: é o que prova que o id é
+ * dela antes de ir ao Omie.
+ */
+export async function extratoDoProduto(
+  tenantId: string,
+  companyId: string,
+  produtoId: string,
+  periodo: { de: string; ate: string },
+  local: string | null,
+  agora = new Date()
+): Promise<LeituraDoExtrato> {
+  if (!/^\d{1,30}$/.test(produtoId) || (local !== null && !/^\d{1,30}$/.test(local))) return { ok: false, erro: "Este produto não tem extrato no Omie." };
+  const [c, doEspelho] = await Promise.all([
+    contaDaEmpresa(tenantId, companyId),
+    getPrisma().omieStockPosition.findFirst({ where: { tenantId, companyId, omieProductId: produtoId }, select: { id: true } }),
+  ]);
+  if (!c.ok) return { ok: false, erro: c.erro, semConta: true };
+  if (!doEspelho) return { ok: false, erro: "Este produto não está na última leitura do estoque desta empresa." };
+
+  const chave = `${idDaConta(c.conta.cred)}|${companyId}|${produtoId}|${local ?? ""}|${periodo.de}|${periodo.ate}`;
+  const guardado = extratosGuardados.get(chave);
+  if (guardado && agora.getTime() - guardado.lidoEm.getTime() < VALIDADE_DO_EXTRATO_MS) return { ok: true, extrato: guardado };
+
+  let leitura = extratosEmAndamento.get(chave);
+  if (!leitura) {
+    leitura = lerExtratoDoOmie(c.conta.cred, produtoId, periodo.de, periodo.ate, local).then((e) => {
+      extratosGuardados.set(chave, e);
+      return e;
+    });
+    const esta = leitura;
+    extratosEmAndamento.set(chave, esta);
+    void esta
+      .catch(() => undefined)
+      .finally(() => {
+        if (extratosEmAndamento.get(chave) === esta) extratosEmAndamento.delete(chave);
+      });
+  }
+  try {
+    return { ok: true, extrato: await leitura };
+  } catch (err) {
+    if (err instanceof PrazoDaLeitura) return { ok: false, erro: "O Omie não mandou o extrato a tempo. Tente de novo em alguns minutos." };
+    return { ok: false, erro: mensagemDoErro(err).replace("ler o estoque", "ler o extrato") };
+  }
 }

@@ -70,7 +70,6 @@
     "app/(app)/empresas/[id]/socios/[socioId]/editar/page.tsx": 1,
     "app/(app)/empresas/[id]/socios/novo/page.tsx": 1,
     "app/(app)/escalas/page.tsx": 1,
-    "app/(app)/estoque-do-omie/page.tsx": 1,
     "app/(app)/estoque/[id]/page.tsx": 2,
     "app/(app)/estoque/page.tsx": 1,
     "app/(app)/fornecedores-e-sacados/page.tsx": 8,
