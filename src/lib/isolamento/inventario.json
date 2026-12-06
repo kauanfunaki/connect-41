@@ -500,6 +500,7 @@
   "src/app/(app)/dre/ia-actions.ts#aplicarPropostaDoBpo": "generico",
   "src/app/(app)/dre/import-actions.ts#importarExportDoOmie": "generico",
   "src/app/(app)/dre/orcamento/actions.ts#aprovarVersao": "generico",
+  "src/app/(app)/dre/orcamento/actions.ts#copiarMesDoOrcamento": "generico",
   "src/app/(app)/dre/orcamento/actions.ts#criarVersao": "generico",
   "src/app/(app)/dre/orcamento/actions.ts#reabrirVersao": "generico",
   "src/app/(app)/dre/orcamento/actions.ts#salvarGrade": "generico",
