@@ -229,11 +229,11 @@ export function ContasTable({
           é o par que se lê primeiro. */}
       <CartoesNoCelular>
         {linhas.map((l) => (
-          <Cartao key={l.id}>
+          <Cartao key={l.id} className="relative transition-colors hover:bg-surface-hover">
             <div className="flex items-start gap-2.5">
-              {selecionar && caixa(l, "mt-1")}
+              {selecionar && caixa(l, "relative z-10 mt-1")}
               <div className="min-w-0 flex-1">
-                <TopoDoCartao nome={<Link href={hrefDoTitulo(l.id)} scroll={false} aria-label={`Abrir o título de ${l.contraparte}`} className="hover:text-brand hover:underline">{l.contraparte}</Link>} valor={formatarReaisDeCentavos(l.valorCentavos)} />
+                <TopoDoCartao nome={<Link href={hrefDoTitulo(l.id)} scroll={false} aria-label={`Abrir o título de ${l.contraparte}`} className="hover:text-brand hover:underline after:absolute after:inset-0 after:content-['']">{l.contraparte}</Link>} valor={formatarReaisDeCentavos(l.valorCentavos)} />
                 {parcial(l) && (
                   <InfoDoCartao className="tabular-nums">saldo {formatarReaisDeCentavos(l.valorCentavos - (l.baixadoCentavos ?? 0))}</InfoDoCartao>
                 )}
@@ -259,8 +259,8 @@ export function ContasTable({
                     <AlertCircle size={12} /> sem categoria
                   </span>
                 )}
-                <PeDoCartao>{selos(l)}</PeDoCartao>
-                <div className="mt-2 flex">{acoes(l)}</div>
+                <PeDoCartao><span className="relative z-10 flex flex-wrap items-center gap-1.5">{selos(l)}</span></PeDoCartao>
+                <div className="relative z-10 mt-2 flex">{acoes(l)}</div>
               </div>
             </div>
           </Cartao>
@@ -330,8 +330,8 @@ export function ContasTable({
           </thead>
           <tbody>
             {linhas.map((l) => (
-              <tr key={l.id} className="border-b border-border last:border-b-0 align-top hover:bg-surface-hover transition-colors">
-                {selecionar && <td className="pl-4 pr-1 py-3">{caixa(l)}</td>}
+              <tr key={l.id} className="relative border-b border-border last:border-b-0 align-top hover:bg-surface-hover transition-colors">
+                {selecionar && <td className="pl-4 pr-1 py-3">{caixa(l, "relative z-10")}</td>}
                 <td className="px-4 py-3 whitespace-nowrap tabular-nums">
                   {diaDaChave(l.vencimento)}
                   {l.previsao && (
@@ -342,7 +342,7 @@ export function ContasTable({
                   {l.pagoEm && <span className="block text-micro text-fg-muted">pago em {diaDaChave(l.pagoEm)}</span>}
                 </td>
                 <td className="px-4 py-3 min-w-0">
-                  <Link href={hrefDoTitulo(l.id)} scroll={false} className="block font-medium truncate text-fg hover:text-brand hover:underline focus-visible:outline-2 focus-visible:outline-brand" title={l.contraparte} aria-label={`Abrir o título de ${l.contraparte}`}>
+                  <Link href={hrefDoTitulo(l.id)} scroll={false} className="block font-medium truncate text-fg hover:text-brand hover:underline focus-visible:outline-2 focus-visible:outline-brand after:absolute after:inset-0 after:content-['']" title={l.contraparte} aria-label={`Abrir o título de ${l.contraparte}`}>
                     {l.contraparte}
                   </Link>
                   {linhaDoDocumento(l) && (
@@ -401,9 +401,9 @@ export function ContasTable({
                   ) : null}
                 </td>
                 <td className="px-4 py-3">
-                  <div className="flex flex-wrap items-center gap-1.5">{selos(l)}</div>
+                  <div className="relative z-10 flex flex-wrap items-center gap-1.5">{selos(l)}</div>
                 </td>
-                <td className="px-4 py-3">{acoes(l, true)}</td>
+                <td className="px-4 py-3"><div className="relative z-10">{acoes(l, true)}</div></td>
               </tr>
             ))}
           </tbody>
