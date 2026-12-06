@@ -1410,6 +1410,62 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     ],
   },
 
+  // ─── Vendas e notas e Compras do BPO (06/12/2026, MEL-1150) ───────────────
+  {
+    chave: "bpo_notas_emitidas",
+    titulo: "Notas emitidas",
+    caminhos: ["/notas-emitidas"],
+    resumo:
+      "As notas que a empresa emitiu no mês, como o Painel de NF-e do Omie: os totais por situação e por tipo e a lista das notas. Só leitura: as notas vêm do acervo do Fiscal (lidas do Omie e do SPED).",
+    secoes: [
+      {
+        titulo: "Consultar as notas do mês",
+        passos: [
+          "Na barra lateral, no menu do BPO, abra “Vendas e notas” e clique em “Notas emitidas”.",
+          "Em “Trabalhando em”, no topo, escolha a empresa; ao lado do filtro, escolha o mês e clique em “Aplicar”.",
+          "No alto, as notas autorizadas e as canceladas do mês, e o valor de NF-e e de NFS-e.",
+          "Em “Tipo”, escolha “NF-e”, “NFS-e” ou “NFC-e” para ver só esse tipo.",
+          "Clique no número da nota para abrir a ficha dela, no Documentos fiscais.",
+        ],
+      },
+    ],
+    dicas: ["A nota entra pela competência dela. A NFS-e emitida direto no Omie aparece quando o acervo do Fiscal a tem."],
+  },
+  {
+    chave: "bpo_pedidos_venda",
+    titulo: "Pedidos de venda",
+    caminhos: ["/pedidos-de-venda"],
+    resumo: "Os pedidos de venda em aberto no Omie da empresa, por etapa, como o Kanban de pedidos do Omie. Só leitura: para mudar um pedido, use o Omie.",
+    secoes: [
+      {
+        titulo: "Consultar os pedidos em aberto",
+        passos: [
+          "Na barra lateral, no menu do BPO, abra “Vendas e notas” e clique em “Pedidos de venda”.",
+          "Em “Trabalhando em”, no topo, escolha a empresa. A empresa precisa ter a conta do Omie ligada em Integrações.",
+          "No alto, quantos pedidos e quanto há em cada etapa; embaixo, cada pedido com o cliente, a etapa, a previsão e o valor.",
+        ],
+      },
+    ],
+    dicas: ["Os pedidos são lidos do Omie com a leitura das contas, a cada 6 horas. Com a tela ligada, a leitura traz os pedidos mesmo sem eles no Previsto do Fluxo de caixa."],
+  },
+  {
+    chave: "bpo_pedidos_compra",
+    titulo: "Pedidos de compra",
+    caminhos: ["/pedidos-de-compra"],
+    resumo: "Os pedidos de compra em aberto no Omie da empresa (pendentes e faturados pelo fornecedor, ainda não recebidos), só para consulta.",
+    secoes: [
+      {
+        titulo: "Consultar os pedidos de compra",
+        passos: [
+          "Na barra lateral, no menu do BPO, clique em “Pedidos de compra”, no grupo Compras.",
+          "Em “Trabalhando em”, no topo, escolha a empresa. A empresa precisa ter a conta do Omie ligada em Integrações.",
+          "Cada pedido aparece com o fornecedor, a etapa do Omie, a previsão e o valor.",
+        ],
+      },
+    ],
+    dicas: ["O pedido recebido sai da lista: a conta a pagar dele nasce no recebimento da nota, no Omie."],
+  },
+
   // ─── Estoque do Omie (03/12/2026, FUN-1001) ───────────────────────────────
   {
     chave: "bpo_estoque_omie",

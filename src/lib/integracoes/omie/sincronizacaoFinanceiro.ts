@@ -63,6 +63,7 @@
 // leitura das baixas é uma chamada a mais por parcial.
 
 import { getPrisma } from "@/lib/prisma";
+import { isModuleEnabled } from "@/lib/modules";
 import { saoPauloParts } from "@/lib/agenda";
 import { executar, lerConfig } from "@/lib/integracoes/data";
 import { chaveDaCategoria } from "@/lib/dre/calculo";
@@ -485,7 +486,12 @@ export async function sincronizarFinanceiroDaEmpresa(
     // faturamento (o nome é da empresa) e os pedidos com previsão de um mês
     // para trás a um ano para frente; os abertos regravam a lista da empresa.
     // Uma falha aqui não derruba a leitura dos títulos.
-    const comPedidos = await prisma.cashFlowSettings.findFirst({ where: { tenantId, companyId, salesOrdersEnabled: true }, select: { id: true } });
+    // Desde 06/12/2026 (MEL-1150) também com a tela "Pedidos de venda" do BPO
+    // ligada: ela mostra o que esta leitura grava. O Previsto continua só com
+    // os pedidos ligados no Modelo do fluxo (`titulosDosPedidos`).
+    const comPedidos =
+      (await prisma.cashFlowSettings.findFirst({ where: { tenantId, companyId, salesOrdersEnabled: true }, select: { id: true } })) ||
+      (await isModuleEnabled(tenantId, "bpo_pedidos_venda"));
     if (opcoes.gravar && comPedidos) {
       try {
         const emLista = (v: unknown): unknown[] => (Array.isArray(v) ? v : v && typeof v === "object" ? [v] : []);
@@ -566,7 +572,10 @@ export async function sincronizarFinanceiroDaEmpresa(
     // `pedidosDeCompra.ts`) regravam a lista da empresa. "Não existem
     // registros" é lista vazia, e esvazia a lista daqui. Uma falha aqui não
     // derruba a leitura dos títulos.
-    const comCompras = await prisma.cashFlowSettings.findFirst({ where: { tenantId, companyId, purchaseOrdersEnabled: true }, select: { id: true } });
+    // E com a tela "Pedidos de compra" do BPO ligada (06/12/2026, MEL-1150).
+    const comCompras =
+      (await prisma.cashFlowSettings.findFirst({ where: { tenantId, companyId, purchaseOrdersEnabled: true }, select: { id: true } })) ||
+      (await isModuleEnabled(tenantId, "bpo_pedidos_compra"));
     if (opcoes.gravar && comCompras) {
       try {
         const compras: PedidoDeCompraDoOmie[] = [];
