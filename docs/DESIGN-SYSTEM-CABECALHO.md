@@ -58,6 +58,23 @@ até sete.
 - Exemplos: `src/app/(app)/documentos-fiscais/page.tsx` e
   `src/components/autorizacoes/DialogosDaAutorizacao.tsx`.
 
+## Ação que apaga, no "⋯"
+
+06/12/2026, decisão **D1** do Kauan na varredura de design (MEL-1083).
+
+- Nas ações do cabeçalho, o que apaga ou encerra o registro (excluir,
+  inativar, arquivar) **não fica à vista**: vai no "⋯" (`MenuDeMaisAcoes`),
+  como último item, em vermelho (`ItemDoMenu danger`), e abre a confirmação de
+  sempre. Fica no "⋯" mesmo sendo a única ação do menu (regra do
+  `MenuDeMaisAcoes`, D3 de 15/10/2026).
+- Nas fichas de empresa e de pessoa: `MaisAcoesDoCadastro`
+  (`src/components/exclusao/ExcluirCadastro.tsx`), com "Excluir empresa" ou
+  "Excluir pessoa". À vista ficam as ações do dia a dia ("Solicitar
+  transferência", "Editar").
+- Por quê: o "Excluir" vermelho ao lado do "Editar" dava à ação mais rara e
+  mais perigosa da tela o mesmo peso das outras, e no celular descia sozinho
+  para uma linha própria.
+
 ## Voltar × trilha
 
 - Onde a hierarquia é fixa (Empresas › ficha, Pessoas › ficha, sub-páginas da
