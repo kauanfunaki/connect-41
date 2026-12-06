@@ -27,6 +27,7 @@ import { getSectorUsers } from "@/lib/sectorUsers";
 import { GatilhosDoQuadro } from "@/components/kanban/GatilhosDoQuadro";
 import { atualizarEstagios } from "@/app/(app)/kanban/actions";
 import { alternarGatilho, criarGatilho, excluirGatilho, salvarAberturaDosProcessos } from "./actions";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 /**
  * "Abertura automática" do setor (27/11/2026, funcionalidade-872): de onde as
@@ -247,7 +248,7 @@ export default async function AberturaAutomaticaPage({
             {!admin && " Os assuntos se configuram em Configurações › Portal do cliente, pela administração."}
           </p>
           {painel.solicitacoes.assuntos.length === 0 ? (
-            <p className="text-fs-2 text-fg-muted">Nenhum assunto atendido por este setor.</p>
+            <VazioDeSecao>Nenhum assunto atendido por este setor.</VazioDeSecao>
           ) : (
             <ul className="flex flex-col divide-y divide-border">
               {painel.solicitacoes.assuntos.map((a) => (

@@ -18,6 +18,7 @@ import { avisosParaDiretoria, diretoriaDoResumo } from "@/lib/societario/paraDir
 import { HORA_DO_RESUMO } from "@/lib/societario/paraDiretoria";
 import { temSmtpConfigurado } from "@/lib/email/sendMail";
 import { salvarDiretoriaDoResumo } from "./actions";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export const dynamic = "force-dynamic";
 
@@ -143,7 +144,7 @@ export default async function ParaDiretoriaPage() {
             <pre className="whitespace-pre-wrap font-sans text-fs-2 text-fg-secondary">{resumo.texto}</pre>
           </div>
         ) : (
-          <p className="text-fs-2 text-fg-muted">Nenhum comentário marcado desde o último resumo: hoje não haveria envio.</p>
+          <VazioDeSecao>Nenhum comentário marcado desde o último resumo: hoje não haveria envio.</VazioDeSecao>
         )}
       </BlocoRecolhivel>
     </div>

@@ -12,6 +12,7 @@ import { ExameRow } from "@/components/pessoas/ExameRow";
 import { formatCalendarDate } from "@/lib/format";
 import { criarExame, atualizarExame, excluirExame } from "./actions";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export default async function ExamesPage({
   params,
@@ -52,7 +53,7 @@ export default async function ExamesPage({
 
       <Card className="p-5">
         {exames.length === 0 ? (
-          <p className="text-fs-3 text-fg-muted mb-3">Nenhum exame registrado ainda.</p>
+          <VazioDeSecao>Nenhum exame registrado ainda.</VazioDeSecao>
         ) : (
           <div>
             {exames.map((e) => (

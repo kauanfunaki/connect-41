@@ -23,6 +23,7 @@ import {
   type ProvedorDoNumero,
   type UsoDoNumero,
 } from "@/lib/whatsapp/custos";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Aba = UsoDoNumero | "custos";
 
@@ -221,7 +222,7 @@ function Custos({ numeros, precos, agora }: { numeros: NumeroNaTela[]; precos: A
           Por número
         </h2>
         {numeros.length === 0 ? (
-          <p className="text-fs-3 text-fg-muted">Nenhum número conectado.</p>
+          <VazioDeSecao>Nenhum número conectado.</VazioDeSecao>
         ) : (
           <div className="c41-tabela overflow-x-auto rounded-lg border border-border bg-surface">
             <table className="w-full min-w-[640px]">

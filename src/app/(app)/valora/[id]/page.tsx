@@ -16,6 +16,7 @@ import { brl, horas, num } from "@/lib/valora/formato";
 import { formatInstantDate } from "@/lib/format";
 import { nomeExibicao } from "@/lib/companyName";
 import { MODELO_41, ROTULO_REGIME, type ParametrosPreco, type Perfil, type Resultado } from "@/lib/valora/motor";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export const dynamic = "force-dynamic";
 
@@ -128,9 +129,7 @@ export default async function PropostaDoValoraPage({ params }: { params: Promise
               {p.motivo ? (
                 <p className="text-fs-4 leading-relaxed text-fg whitespace-pre-line">{p.motivo}</p>
               ) : (
-                <p className="text-fs-3 text-fg-muted">
-                  Nada registrado ainda.{acesso.podeSimular ? " Use “Registrar retorno” para anotar o que o cliente disse." : ""}
-                </p>
+                <VazioDeSecao>Nada registrado ainda.{acesso.podeSimular ? " Use “Registrar retorno” para anotar o que o cliente disse." : ""}</VazioDeSecao>
               )}
             </div>
             {empresa && (

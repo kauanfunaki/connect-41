@@ -22,6 +22,7 @@ import {
   type ItemDaLista,
   type LinhaDeRequisito,
 } from "@/lib/recrutamento/editorDeRequisitos";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Linha = LinhaDeRequisito;
 
@@ -257,7 +258,7 @@ export function TriagemDaVaga({ vagaId, requisitos, pendentes, emAndamento, pode
             ))}
         </>
       ) : (
-        <p className="text-ui text-fg-muted">Sem requisitos cadastrados — peça a quem gerencia a vaga.</p>
+        <VazioDeSecao>Sem requisitos cadastrados — peça a quem gerencia a vaga.</VazioDeSecao>
       )}
 
       <ConfirmDialog
@@ -331,7 +332,7 @@ function ListaDeRequisitos({
         <span className="text-micro text-fg-muted">{desenho.nota}</span>
       </div>
 
-      {itens.length === 0 && !editavel && <p className="px-1 py-1.5 text-ui text-fg-muted">Nenhum.</p>}
+      {itens.length === 0 && !editavel && <VazioDeSecao className="px-1">Nenhum.</VazioDeSecao>}
       <ul className="divide-y divide-border">
         {itens.map(({ indice, linha }) => (
           <li key={indice} className="flex items-center gap-2 py-1.5 px-1">

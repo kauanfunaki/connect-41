@@ -53,6 +53,7 @@ import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDa
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { empresaNaUrl, type EscolhaDaEmpresa } from "@/lib/empresas/escolhaDaEmpresa";
 import { escopoFinanceiroDaEscolha, type EscopoDaEscolha } from "@/lib/empresas/escopoDaEscolha";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export const dynamic = "force-dynamic";
 
@@ -755,7 +756,7 @@ async function Regua({
         Empresas fora da régua
       </h2>
       {d.foraDaRegua.length === 0 ? (
-        <p className="text-helper text-fg-muted">Nenhuma empresa fora.</p>
+        <VazioDeSecao>Nenhuma empresa fora.</VazioDeSecao>
       ) : (
         <ul className="flex flex-col text-ui">
           {d.foraDaRegua.map((f) => (

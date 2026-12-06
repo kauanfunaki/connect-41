@@ -31,6 +31,7 @@ import { FERIADOS_DO_BRASIL } from "@/lib/dp2/feriadosDoBrasil";
 import { cadastrarFeriadoAction, excluirFeriadoAction, importarFeriadosAction } from "../actions";
 import { CampoData } from "@/components/ui/CampoData";
 import { Selo } from "@/components/ui/Selo";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const NOME_EPC_EPI: Record<string, string> = { "0": "Não se aplica", "1": "Não utiliza", "2": "Utiliza" };
 
@@ -779,7 +780,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
             </table>
           </TabelaPadrao>
         ) : (
-          <p className="mb-4 text-fs-3 text-fg-muted">Nenhum feriado estadual ou municipal para esta empresa em {anoDosFeriados}.</p>
+          <VazioDeSecao>Nenhum feriado estadual ou municipal para esta empresa em {anoDosFeriados}.</VazioDeSecao>
         )}
         {tela.podeAgir && (
           <>

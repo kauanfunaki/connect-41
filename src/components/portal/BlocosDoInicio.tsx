@@ -41,6 +41,7 @@ import {
   type BlocosDoInicio,
   type ItemDaAtencao,
 } from "@/lib/portal/inicio";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // Os blocos do Início do portal (05/10). Cada um é um server component com a
 // própria consulta, montado num <Suspense> pela página — o mesmo desenho dos
@@ -369,9 +370,7 @@ export async function ProcessosDoInicio({ escopo, variasEmpresas }: { escopo: Es
       {!dados ? (
         <Indisponivel />
       ) : dados.recentes.length === 0 ? (
-        <p className="text-helper text-fg-secondary leading-relaxed">
-          Nenhum processo em andamento agora. Quando a equipe abrir um para a sua empresa, ele aparece aqui com a situação.
-        </p>
+        <VazioDeSecao>Nenhum processo em andamento agora. Quando a equipe abrir um para a sua empresa, ele aparece aqui com a situação.</VazioDeSecao>
       ) : (
         <ul className="space-y-2">
           {dados.recentes.map((p) => {
