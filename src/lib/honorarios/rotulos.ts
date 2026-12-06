@@ -19,6 +19,7 @@ export const ROTULO_SITUACAO: Record<SituacaoHonorario, string> = {
   SEM_DOCUMENTO: "Sem documento",
   LIDO: "Lido",
   MANUAL: "Informado",
+  CONTRATO: "Do contrato",
   DISTRATO: "Distrato",
 };
 
@@ -30,6 +31,7 @@ export const TOM_SITUACAO: Record<SituacaoHonorario, TomDoSelo> = {
   SEM_DOCUMENTO: "perigo",
   LIDO: "sucesso",
   MANUAL: "marca",
+  CONTRATO: "sucesso",
   DISTRATO: "neutro",
 };
 
