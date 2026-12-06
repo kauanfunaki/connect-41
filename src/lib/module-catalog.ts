@@ -1012,9 +1012,11 @@ export const MODULE_CATALOG: ModuleDef[] = [
   // e exportar"): contas e baixas em linhas e colunas, com visões prontas.
   {
     code: "bpo_tabela_dinamica",
-    label: "Tabela dinâmica",
+    // "Relatórios" desde 06/12/2026 (MEL-1150, seção 9 A): as abas Prontos,
+    // Tabela dinâmica e Meus relatórios, como os Relatórios do Omie.
+    label: "Relatórios",
     sectorCode: "bpo",
-    description: "Contas e baixas em linhas e colunas, com visões prontas e exportação para o Excel",
+    description: "Relatórios prontos, a tabela dinâmica de contas e baixas em linhas e colunas, os relatórios salvos e a exportação para o Excel",
     defaultEnabled: true,
     icon: "FileSpreadsheet",
     group: "Relatórios",
