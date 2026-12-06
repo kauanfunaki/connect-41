@@ -82,6 +82,14 @@ describe("telas do foco", () => {
     expect(ler("src/components/fiscal/sped/AreaLocalSped.tsx")).toContain("foco={tela.foco}");
   });
 
+  // 06/12/2026 (MEL-1132): as telas do motor tiram a raiz e o estabelecimento
+  // da empresa em foco, e o casco confere com a faixa e avisa do link de fora.
+  it("as telas do motor seguem a faixa pelo casco, menos as Configurações do motor", () => {
+    expect(ler("src/lib/fiscal/motor/tela.ts")).toMatch(/podeUsarOFoco\(ctx\)\)\) return prepararPelaFaixa/);
+    expect(ler("src/components/fiscal/motor/CascoDoMotor.tsx")).toContain("<FiltroDaEmpresa foco={tela.foco.naTela} />");
+    expect(ler("src/app/(app)/sped-fiscal/motor/configuracoes/page.tsx")).toContain("prepararTelaDoMotor(params, { comFaixa: false })");
+  });
+
   // A escolha das Aprovações mora em `filaServidor.ts` desde 10/11/2026: o
   // balão da aba "Aprovações" das Solicitações conta a fila na mesma empresa.
   it("as Aprovações escolhem a empresa com o foco, num lugar só com o balão da aba", () => {

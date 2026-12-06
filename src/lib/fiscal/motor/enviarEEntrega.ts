@@ -30,6 +30,13 @@ export function origemDaImportacao(i: Pick<ImportacaoDoMotor, "origem" | "host" 
   return i.dry_run ? `${texto} (simulação)` : texto;
 }
 
+const ESTADO_DA_IMPORTACAO: Record<string, string> = { concluida: "Concluída", executando: "Executando", em_andamento: "Executando", erro: "Erro", cancelada: "Cancelada" };
+
+/** A situação da importação no selo: a lista de Importações e as Extrações do mês do Progresso. */
+export function situacaoDaImportacao(i: Pick<ImportacaoDoMotor, "estado" | "erro_fatal">): { tom: "perigo" | "sucesso" | "neutro"; texto: string } {
+  return { tom: i.erro_fatal || i.estado === "erro" ? "perigo" : i.estado === "concluida" ? "sucesso" : "neutro", texto: ESTADO_DA_IMPORTACAO[i.estado] ?? i.estado };
+}
+
 /** Os documentos novos da importação: CT-e e NF-e gravados. */
 export function novosDaImportacao(i: Pick<ImportacaoDoMotor, "gravados_cte" | "gravados_nfe">): number {
   return i.gravados_cte + i.gravados_nfe;

@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
+import { ItemDoMenu } from "@/components/ui/Popover";
 import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -290,27 +292,38 @@ export function ExcluirCadastro({ tipo, id, nome, aberto, onFechar, depois = "na
 }
 
 /** O botão "Excluir" com o diálogo — para fichas e cabeçalhos. */
-export function BotaoExcluirCadastro({
-  tipo,
-  id,
-  nome,
-  rotulo = "Excluir",
-  variant = "danger",
-  size = "sm",
-}: {
-  tipo: TipoDeCadastro;
-  id: string;
-  nome: string;
-  rotulo?: string;
-  variant?: "danger" | "secondary" | "ghost";
-  size?: "xs" | "sm" | "md";
-}) {
+const ROTULO_DO_ITEM: Record<TipoDeCadastro, string> = {
+  empresa: "Excluir empresa",
+  pessoa: "Excluir pessoa",
+  usuario: "Excluir usuário",
+};
+
+/**
+ * O "⋯" do cabeçalho da ficha, com o "Excluir" no fim, em vermelho (decisão D1
+ * do Kauan, 06/12/2026, MEL-1083). Era um botão vermelho ao lado do "Editar":
+ * a ação mais rara e a mais perigosa da ficha, com o mesmo peso das do dia a
+ * dia — e, no celular, descia sozinha para uma linha própria. No "⋯" mesmo
+ * sozinha, pela regra do `MenuDeMaisAcoes` (D3 de 15/10/2026). O diálogo fica
+ * fora do menu: o menu fecha e a confirmação de sempre abre.
+ */
+export function MaisAcoesDoCadastro({ tipo, id, nome }: { tipo: TipoDeCadastro; id: string; nome: string }) {
   const [aberto, setAberto] = useState(false);
   return (
     <>
-      <Button variant={variant} size={size} onClick={() => setAberto(true)}>
-        <Trash2 size={13} /> {rotulo}
-      </Button>
+      <MenuDeMaisAcoes size="md" width={200}>
+        {({ close }) => (
+          <ItemDoMenu
+            danger
+            icone={<Trash2 />}
+            onClick={() => {
+              close();
+              setAberto(true);
+            }}
+          >
+            {ROTULO_DO_ITEM[tipo]}
+          </ItemDoMenu>
+        )}
+      </MenuDeMaisAcoes>
       <ExcluirCadastro tipo={tipo} id={id} nome={nome} aberto={aberto} onFechar={() => setAberto(false)} />
     </>
   );

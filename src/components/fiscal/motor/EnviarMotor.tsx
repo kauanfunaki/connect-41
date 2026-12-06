@@ -10,11 +10,9 @@ import type { ImportacoesDoMotor } from "@/lib/fiscal/motor/telas/documentos";
 import type { Params } from "@/lib/fiscal/motor/telas/comum";
 import { hrefComParams, hrefDoMotor } from "@/lib/fiscal/motor/url";
 import { contagemDoMotor, dataHora } from "@/lib/fiscal/motor/formato";
-import { CAMINHO_DO_ENVIO, novosDaImportacao, origemDaImportacao } from "@/lib/fiscal/motor/enviarEEntrega";
+import { CAMINHO_DO_ENVIO, novosDaImportacao, origemDaImportacao, situacaoDaImportacao } from "@/lib/fiscal/motor/enviarEEntrega";
 import { ErroDaLeitura, PaginacaoDoMotor } from "./LeituraDoMotor";
 import { ReprocessarQuarentena, ResolverRejeitado } from "./EscritasDocumentos";
-
-const ESTADO_DA_IMPORTACAO: Record<string, string> = { concluida: "Concluída", executando: "Executando", em_andamento: "Executando", erro: "Erro", cancelada: "Cancelada" };
 
 /**
  * Aba Importações de Enviar documentos (desenho B, MIG-1056): a lista do motor
@@ -34,7 +32,7 @@ export function ImportacoesDoEnvio({ tela, params, d }: { tela: TelaDoMotor; par
         colunas={["Importação", "Origem", "Situação", "Lidos", "Novos", "Já existiam", "Recusados", "Ações"]} linhas={lista.itens.map((i) => ({ id: String(i.id), celulas: [
           <span key="i" className="whitespace-nowrap">#{i.id}<span className="block text-helper text-fg-muted">{dataHora(i.iniciado_em)}</span></span>,
           <span key="o" className="block max-w-56 break-words">{origemDaImportacao(i)}</span>,
-          <Selo key="e" tom={i.erro_fatal || i.estado === "erro" ? "perigo" : i.estado === "concluida" ? "sucesso" : "neutro"}>{ESTADO_DA_IMPORTACAO[i.estado] ?? i.estado}</Selo>,
+          <Selo key="e" tom={situacaoDaImportacao(i).tom}>{situacaoDaImportacao(i).texto}</Selo>,
           contagemDoMotor(i.lidos),
           contagemDoMotor(novosDaImportacao(i)),
           contagemDoMotor(i.ja_existentes),

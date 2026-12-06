@@ -19,6 +19,7 @@ import {
   Dot,
   Building2,
   ThumbsUp,
+  FileSignature,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -67,8 +68,12 @@ import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaRespons
 const tipoMinusculo = (d: DocumentoResumo) => ROTULO_TIPO_DOCUMENTO[d.tipo].toLowerCase();
 const dataDoDoc = (d: DocumentoResumo) => dataCurta(d.data ?? d.modificadoEm);
 
+/** A tela do contrato do honorário da empresa (06/12/2026, MEL-1149). */
+export const hrefDoContrato = (e: EmpresaHonorario) => `/honorarios/empresa/${e.empresa.id}`;
+
 /** De onde veio o valor, embaixo dele. */
 function origemDoValor(e: EmpresaHonorario): string | null {
+  if (e.contrato) return `contrato do honorário, desde ${dataCurta(e.contrato.desde)}`;
   if (e.manual) return e.manual.origem === "acessorias" ? `do Acessórias, confirmado por ${e.manual.informadoPor}` : `informado por ${e.manual.informadoPor}`;
   if (e.documento) {
     const adicional = e.documento.adicional ? ` · + ${moeda(e.documento.adicional)}/func.` : "";
@@ -99,6 +104,7 @@ const ICONE_DA_SITUACAO: Record<SituacaoHonorario, ReactNode> = {
   SEM_DOCUMENTO: <FileX aria-hidden />,
   LIDO: <CircleCheck aria-hidden />,
   MANUAL: <PenLine aria-hidden />,
+  CONTRATO: <FileSignature aria-hidden />,
   DISTRATO: <Ban aria-hidden />,
 };
 
@@ -156,8 +162,9 @@ function acoesDaEmpresa(e: EmpresaHonorario, podeAgir: boolean, envio: EnvioNaTe
   const podeEnviarEsta = podeValor && envio.podeEnviar && podeAtualizar(e);
   const confirmaAcessorias = podeValor && comparacao === "DIFERENTE" && (e.acessorias.valor ?? 0) >= 10;
   // Lido ou informado e diferente do Acessórias: o que falta é atualizar lá.
-  const atualizarPrimeiro = podeEnviarEsta && (e.situacao === "LIDO" || e.situacao === "MANUAL");
-  const rotuloDoValor = e.manual ? "Alterar valor" : e.situacao === "CONFERIR" ? "Conferir valor" : "Informar valor";
+  const atualizarPrimeiro = podeEnviarEsta && (e.situacao === "LIDO" || e.situacao === "MANUAL" || e.situacao === "CONTRATO");
+  // Com contrato, o valor muda na tela do contrato (o informado à mão não valeria).
+  const rotuloDoValor = e.contrato ? "Abrir contrato" : e.manual ? "Alterar valor" : e.situacao === "CONFERIR" ? "Conferir valor" : "Informar valor";
   return { podeValor, podeEnviarEsta, confirmaAcessorias, atualizarPrimeiro, rotuloDoValor };
 }
 
@@ -205,7 +212,7 @@ export function TabelaDeHonorarios({
   };
 
   const diferentes = selecionaveis.filter((e) => e.acessorias.comparacao === "DIFERENTE");
-  const semPendencia = selecionaveis.filter((e) => e.situacao === "LIDO" || e.situacao === "MANUAL");
+  const semPendencia = selecionaveis.filter((e) => e.situacao === "LIDO" || e.situacao === "MANUAL" || e.situacao === "CONTRATO");
   const motivoDoLote = envio.bloqueado ?? (!envio.loteLiberado ? "Libera depois do primeiro envio de uma empresa só, conferido no Acessórias" : undefined);
 
   const barraDoLote = escolhidas.length > 0 && (
@@ -292,7 +299,9 @@ export function TabelaDeHonorarios({
                   const comparacao = e.acessorias.comparacao;
                   const a = acoesDaEmpresa(e, podeAgir, envio);
                   const nome = e.empresa.razaoSocial;
-                  const valor: AcaoPrincipal = { rotulo: a.rotuloDoValor, onClick: () => abrirDialogo("valor", e) };
+                  const valor: AcaoPrincipal = e.contrato
+                    ? { rotulo: a.rotuloDoValor, href: hrefDoContrato(e) }
+                    : { rotulo: a.rotuloDoValor, onClick: () => abrirDialogo("valor", e) };
                   const atualizar: AcaoPrincipal = {
                     rotulo: "Atualizar",
                     onClick: () => abrirDialogo("enviar", e),
@@ -369,7 +378,12 @@ export function TabelaDeHonorarios({
                                 disabled: !!envio.bloqueado,
                                 descricao: envio.bloqueado ?? undefined,
                               },
-                            a.atualizarPrimeiro && { rotulo: a.rotuloDoValor, icone: <PenLine />, onClick: () => abrirDialogo("valor", e) },
+                            a.atualizarPrimeiro && !e.contrato && { rotulo: a.rotuloDoValor, icone: <PenLine />, onClick: () => abrirDialogo("valor", e) },
+                            principal.href !== hrefDoContrato(e) && {
+                              rotulo: e.contrato ? "Abrir contrato" : "Contrato do honorário",
+                              icone: <FileSignature />,
+                              href: hrefDoContrato(e),
+                            },
                             principal.rotulo !== "Detalhes" && { rotulo: "Ver detalhes", icone: <Eye />, onClick: () => setPainel(id) },
                             { rotulo: "Abrir empresa", icone: <Building2 />, href: `/empresas/${id}` },
                           ]}
@@ -449,7 +463,12 @@ function PainelDoHonorario({
           <span className="text-section font-semibold text-fg tabular-nums">{moeda(e.valor)}</span>
           {origemDoValor(e) && <span className="text-micro text-fg-muted">{origemDoValor(e)}</span>}
         </p>
-        {e.manual && (
+        {e.contrato && (
+          <p className="mt-1 text-fg-secondary">
+            Valor do contrato do honorário, cadastrado no Connect. Ele vence o informado à mão e o lido da pasta.
+          </p>
+        )}
+        {e.manual && !e.contrato && (
           <div className="mt-2">
             <p className="font-medium text-fg">{e.manual.origem === "acessorias" ? "Valor do Acessórias, confirmado como certo" : "Valor informado"}</p>
             <p>
@@ -583,6 +602,7 @@ function PainelDoHonorario({
         nome={e.empresa.razaoSocial}
         menu={[
           a.confirmaAcessorias && { rotulo: "Acessórias está certo", icone: <ThumbsUp />, onClick: () => aoAbrirDialogo("acessorias") },
+          !e.contrato && { rotulo: "Contrato do honorário", icone: <FileSignature />, href: hrefDoContrato(e) },
           { rotulo: "Abrir empresa", icone: <Building2 />, href: `/empresas/${e.empresa.id}` },
         ]}
         secundaria={
@@ -595,7 +615,13 @@ function PainelDoHonorario({
               }
             : null
         }
-        principal={a.podeValor ? { rotulo: a.rotuloDoValor, onClick: () => aoAbrirDialogo("valor") } : null}
+        principal={
+          e.contrato
+            ? { rotulo: "Abrir contrato", href: hrefDoContrato(e) }
+            : a.podeValor
+              ? { rotulo: a.rotuloDoValor, onClick: () => aoAbrirDialogo("valor") }
+              : null
+        }
       />
     </>
   );

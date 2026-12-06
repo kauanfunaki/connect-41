@@ -11,6 +11,7 @@ import { DecisoesMotor } from "@/components/fiscal/motor/DecisoesMotor";
 import { permissoesDeDecisao } from "@/lib/fiscal/motor/permissoes";
 import { AbasDeContribuicoes } from "@/components/fiscal/sped/AbasDeContribuicoes";
 import { abasVisiveisDeContribuicoes } from "@/lib/fiscal/sped/contribuicoesServidor";
+import { telaDaAbaDeContribuicoes } from "@/lib/fiscal/sped/contribuicoes";
 import type { TipoDeDecisao } from "@/lib/fiscal/motor/decisoes";
 
 // Parâmetros e ajustes junta as três listas de decisão do motor (desenho B,
@@ -31,7 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       const atual = aba === "demonstrativo" || aba === "fechamento" ? aba : "parametros";
       const matriz = tela.mapa.visiveis.find((e) => e.matriz) ?? tela.mapa.visiveis[0];
       const faixa = <AbasDeContribuicoes ativa={atual} recorte={{ raiz: tela.contexto?.raiz, competencia: tela.contexto?.competencia, empresa: matriz?.companyId }} visiveis={await abasVisiveisDeContribuicoes(ctx)} />;
-      return <CascoDoMotor tela={tela} caminho="/sped-fiscal/motor/contribuicoes" aba={atual} titulo="Contribuições" faixaDeAbas={faixa} semEstabelecimento>
+      return <CascoDoMotor tela={tela} caminho="/sped-fiscal/motor/contribuicoes" aba={atual} titulo={telaDaAbaDeContribuicoes(atual).rotulo} faixaDeAbas={faixa} semEstabelecimento>
         {atual === "fechamento" ? <Suspense key={JSON.stringify(params)} fallback={<CarregandoLeitura oQue="o fechamento" />}><FechamentoMotor tela={tela} params={params} /></Suspense>
           : atual === "demonstrativo" ? <Suspense key={JSON.stringify(params)} fallback={<CarregandoLeitura oQue="as competências do demonstrativo" />}><DemonstrativoContribMotor tela={tela} params={params} /></Suspense>
           : <DecisoesMotor tela={tela} caminho="/sped-fiscal/motor/contribuicoes" aba={atual} tipos={TIPOS_DE_PARAMETROS} params={params} permissoes={await permissoesDeDecisao(ctx, TIPOS_DE_PARAMETROS)} />}

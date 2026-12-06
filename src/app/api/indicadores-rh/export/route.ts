@@ -3,7 +3,8 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 import ExcelJS from "exceljs";
 import { getAuthContext } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
-import { getIndicadoresRH } from "@/lib/indicadoresRH";
+import { empresasDosIndicadores, getIndicadoresRH } from "@/lib/indicadoresRH";
+import { recorteDaEmpresaPedida } from "@/lib/indicadoresRHRecorte";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { formatInstantDateTime } from "@/lib/format";
 
@@ -66,14 +67,17 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Parâmetro "format" deve ser "pdf" ou "xlsx".' }, { status: 400 });
   }
 
-  const cards = await getIndicadoresRH(ctx);
+  // O recorte da tela (06/12/2026, MEL-1142): só empresa da lista do filtro.
+  const pedida = req.nextUrl.searchParams.get("empresa") ?? undefined;
+  const { empresaId, recorte } = pedida ? recorteDaEmpresaPedida(pedida, (await empresasDosIndicadores(ctx.tenantId)).map((e) => e.id)) : { empresaId: null, recorte: null };
+  const cards = await getIndicadoresRH(ctx, recorte);
   const now = new Date();
   const dateSuffix = now.toISOString().slice(0, 10);
   await logAudit({
     tenantId: ctx.tenantId,
     userId: ctx.userId,
     action: "gestao.exportacao.indicadores_rh",
-    metadata: { formato: format, arquivo: `indicadores-rh-${dateSuffix}.${format}` },
+    metadata: { formato: format, arquivo: `indicadores-rh-${dateSuffix}.${format}`, ...(empresaId ? { empresaId } : {}) },
   });
 
   if (format === "pdf") {

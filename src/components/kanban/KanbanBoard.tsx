@@ -17,6 +17,10 @@ import { FaixaDaCapa } from "./CapaDoCartao";
 import { SeloAutomatico } from "./SeloAutomatico";
 import { Prioridade } from "@/components/ui/Prioridade";
 import { nivelDaTarefa } from "@/lib/prioridade";
+import { Clock } from "lucide-react";
+import { Selo } from "@/components/ui/Selo";
+import { BarraDeProgresso } from "@/components/ui/BarraDeProgresso";
+import { diasParado, textoDoParado } from "@/lib/kanban/cartaoParado";
 
 type Stage = { id: string; name: string; color: string | null; isTerminal?: boolean };
 type Tag = { id: string; name: string; color: string };
@@ -160,9 +164,13 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
               // A capa do cartão vence; sem ela, a cor do tipo do processo (funcionalidade-844).
               const capa = capaDoCartao({ coverColor: item.coverColor, corDoTipo: item.processo?.corDoTipo });
               const temSubatividades = item.subtaskTotal !== undefined && item.subtaskTotal > 0;
+              // Os dias na coluna só quando pedem atenção (06/12/2026, MEL-1134).
+              const parado = diasParado(item.daysInStage, stage.isTerminal);
+              // As subatividades saíram da linha (viraram a barra do pé), e a
+              // linha deixa o espaço delas para as etiquetas.
               const etiquetas = etiquetasDoCartao(
                 item.tags ?? [],
-                letrasParaEtiquetas({ prazo: !!item.dueDate, prazoAtrasado: overdue, prioridade: item.priority > 0, subatividades: temSubatividades }),
+                letrasParaEtiquetas({ prazo: !!item.dueDate, prazoAtrasado: overdue, prioridade: item.priority > 0, subatividades: false }),
               );
               return (
                 <Link
@@ -201,7 +209,19 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
 
                   {/* O cartão que o processo abriu: a coluna segue a situação dele,
                       e arrastar é recusado com o caminho (27/11/2026). */}
-                  {item.processo && <SeloAutomatico processo={item.processo.numero} className="mt-1.5" />}
+                  {/* Cartão parado (06/12/2026, MEL-1134, alternativa B): o "57d"
+                      sem rótulo saiu da linha; a partir de 14 dias na coluna, o
+                      selo âmbar diz por extenso. */}
+                  {(item.processo || parado !== null) && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                      {item.processo && <SeloAutomatico processo={item.processo.numero} />}
+                      {parado !== null && (
+                        <Selo tom="atencao" icone={<Clock size={11} aria-hidden />} dica={`${parado} dias nesta coluna`}>
+                          {textoDoParado(parado)}
+                        </Selo>
+                      )}
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-between gap-2 mt-1.5">
                     <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
@@ -216,15 +236,6 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
                           Selo âmbar na Alta e na Urgente; agora a bandeira, Urgente em
                           vermelho. Sem prioridade, nada. */}
                       {item.priority > 0 && <Prioridade nivel={nivelDaTarefa(item.priority)} />}
-                      {temSubatividades && (
-                        <span
-                          className="text-kanban-meta text-fg-muted tnum whitespace-nowrap"
-                          aria-label={`${item.subtaskDone} de ${item.subtaskTotal} subatividades concluídas`}
-                          data-dica={`${item.subtaskDone} de ${item.subtaskTotal} subatividades concluídas`}
-                        >
-                          {item.subtaskDone}/{item.subtaskTotal}
-                        </span>
-                      )}
                       {etiquetas.visiveis.map((t) => (
                         <EtiquetaColorida key={t.id} cor={t.color} className="flex-shrink-0">
                           {t.name}
@@ -242,11 +253,6 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
                     </div>
 
                     <div className="flex items-center gap-1.5 flex-shrink-0">
-                      {item.daysInStage !== undefined && (
-                        <span className="text-kanban-meta text-fg-muted tnum" data-dica={`${item.daysInStage} dias nesta coluna`}>
-                          {item.daysInStage}d
-                        </span>
-                      )}
                       {item.assignees && item.assignees.length > 0 && (
                         <span className="flex items-center -space-x-1.5">
                           {item.assignees.slice(0, 2).map((a) => (
@@ -263,6 +269,19 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
                       )}
                     </div>
                   </div>
+
+                  {/* As subatividades numa barrinha no pé do cartão (06/12/2026,
+                      MEL-1134, alternativa B): era o "1/2" sem rótulo na linha. */}
+                  {temSubatividades && (
+                    <BarraDeProgresso
+                      valor={item.subtaskDone ?? 0}
+                      total={item.subtaskTotal ?? 0}
+                      rotulo="Subatividades concluídas"
+                      espessura="fina"
+                      dica={`${item.subtaskDone ?? 0} de ${item.subtaskTotal} subatividades concluídas`}
+                      className="mt-2"
+                    />
+                  )}
                 </Link>
               );
             })}

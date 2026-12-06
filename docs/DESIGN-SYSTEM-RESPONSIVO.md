@@ -58,9 +58,15 @@ corrigidos nelas — a tela não remenda.
 
 - "Nenhuma empresa escolhida" encolhe com reticências e, no celular, vira
   "Nenhuma empresa"; o "Escolher empresa" fica inteiro ao lado.
-- A aba da empresa tem no máximo 160 px no celular (256 px do `sm` para cima),
+- A aba da empresa tem no máximo 160 px no celular (320 px do `sm` para cima),
   para o "×" que a tira caber ao lado (05/12/2026, MEL-1083, 2ª rodada do pente
   fino: em 375 px o nome comprido empurrava o "×" para baixo do "+").
+- A empresa aparece como "código · Nome · UF · Matriz/Filial"
+  (`rotuloDaEmpresaNaFaixa`, em `src/lib/empresas/foco.ts`), na aba e na
+  lista da busca; o código é o da Domínio, da ficha, e some quando falta, como
+  a UF. Na janelinha das unidades, sem o "Matriz/Filial", que lá é um selo. Do
+  `sm` para cima a aba passou de 256 px para 320 px para caber o rótulo mais
+  longo (06/12/2026, MEL-1132).
 
 ## Etapas (`Stepper`, `EtapasNumeradas`)
 

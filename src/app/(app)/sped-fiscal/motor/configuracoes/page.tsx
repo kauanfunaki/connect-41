@@ -16,7 +16,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   if (aba === "depara") redirect(hrefDaAbaDasRegras("depara"));
   if (aba === "regras" || aba === "cfop") redirect(hrefDaAbaDasRegras("regras"));
   if (await modoDoFiscal(ctx) === "motor") {
-    const tela = await prepararTelaDoMotor(params);
+    // A raiz inteira, pela URL, também para quem usa a faixa: é aqui que se resolve a empresa que não está no motor (06/12/2026).
+    const tela = await prepararTelaDoMotor(params, { comFaixa: false });
     // De-Para e Regras não têm fonte no motor: qualquer aba abre as empresas, a única tela com dados (26/10/2026).
     if (tela) return <CascoDoMotor tela={tela} caminho="/sped-fiscal/motor/configuracoes" titulo="Empresas no motor">
       <EmpresasMotor tela={tela} permiteGerir={await podeNoModulo(ctx, "fiscal_configuracoes", "gerir")} />

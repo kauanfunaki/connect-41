@@ -5,6 +5,7 @@ import type { AuthContext } from "@/lib/auth/context";
 import { acessoOps, conferirResponsavel, exigirAtualizacao, ErroOps, repositoriosDoEscritorio, responsaveisOps } from "./servidor";
 import { exigirOrigem, lerJsonOps } from "./http";
 import { MODULO_OPS, atividade, diaEmSaoPaulo, periodoDoDia, repositorioSchema } from "./regras";
+import { ultimoEventoPorRobo } from "./ultimoEvento";
 
 // Sites e Apps do Ops Center (28/10/2026): o catálogo do que o Tech já entregou,
 // ao lado dos robôs. A triagem dos chamados consulta os três antes de abrir um
@@ -110,13 +111,13 @@ export type RoboComSituacao = {
 };
 export async function robosComSituacao(tenantId: string, agora = new Date()): Promise<RoboComSituacao[]> {
   const db = getPrisma();
-  const [robos, contagens] = await Promise.all([
+  const [robos, contagens, ultimos] = await Promise.all([
     db.opsWatcher.findMany({ where: { tenantId }, orderBy: [{ isActive: "desc" }, { name: "asc" }], take: 200, select: {
       slug: true, name: true, description: true, client: true, owner: { select: { name: true } },
       isActive: true, lastHeartbeatAt: true, instabilityReportedAt: true, instabilityNote: true,
-      events: { orderBy: [{ processedAt: "desc" }, { id: "desc" }], take: 1, select: { status: true, processedAt: true, errorMessage: true } },
     } }),
     db.opsEvent.groupBy({ by: ["watcherSlug", "status"], where: { tenantId, processedAt: periodoDoDia(diaEmSaoPaulo(agora)) }, _count: { _all: true } }),
+    ultimoEventoPorRobo(db, tenantId),
   ]);
   return robos.map(r => {
     const hoje = { total: 0, sucesso: 0, erro: 0, aviso: 0 };
@@ -128,7 +129,7 @@ export async function robosComSituacao(tenantId: string, agora = new Date()): Pr
       if (c.status === "ERROR") hoje.erro += n;
       if (c.status === "WARNING") hoje.aviso += n;
     }
-    const e = r.events[0], sinal = r.lastHeartbeatAt?.toISOString() ?? null;
+    const e = ultimos.get(r.slug), sinal = r.lastHeartbeatAt?.toISOString() ?? null;
     return {
       slug: r.slug, nome: r.name, descricao: r.description, cliente: r.client, responsavel: r.owner?.name ?? null,
       ativo: r.isActive, atividade: atividade(sinal, r.isActive, agora.getTime()), ultimoSinal: sinal, hoje,
