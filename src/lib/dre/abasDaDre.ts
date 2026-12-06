@@ -12,8 +12,8 @@ export type AbaDaDre = "caixa" | "competencia" | "analises" | "orcamento";
 export const ABAS_DA_DRE: { chave: AbaDaDre; rotulo: string }[] = [
   { chave: "caixa", rotulo: "Caixa" },
   { chave: "competencia", rotulo: "Competência" },
-  { chave: "analises", rotulo: "Análises e reconciliação" },
-  { chave: "orcamento", rotulo: "Orçado × realizado" },
+  { chave: "analises", rotulo: "Análises" },
+  { chave: "orcamento", rotulo: "Orçamento" },
 ];
 
 /**

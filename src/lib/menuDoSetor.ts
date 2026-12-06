@@ -1,4 +1,4 @@
-import { ORDEM_DAS_TELAS_DO_SETOR, ORDEM_DOS_GRUPOS, ORDEM_DO_MENU_DO_SETOR, getModuleDef, grupoDoModulo, type GrupoDeModulo } from "@/lib/module-catalog";
+import { MAES_COM_AS_FILHAS_NAS_ABAS, ORDEM_DAS_TELAS_DO_SETOR, ORDEM_DOS_GRUPOS, ORDEM_DO_MENU_DO_SETOR, getModuleDef, grupoDoModulo, type GrupoDeModulo } from "@/lib/module-catalog";
 
 // A regra do menu de um setor (05/11/2026, página "Ajustes de 05/11"). Antes
 // eram quatro jeitos: até 8 telas lista solta, mais que isso grupos com
@@ -301,7 +301,8 @@ function montarNaOrdemDoCatalogo<T extends TelaDoMenu>(telas: readonly T[]): Blo
   for (const t of telas) if (!maeDe(t.code)) entradas.set(t.code, { tela: t, filhas: [] });
   for (const t of telas) {
     const mae = maeDe(t.code);
-    if (mae) entradas.get(mae)!.filhas.push(t);
+    // A filha de uma tela com abas (a DRE, 06/12/2026) não entra no menu: abre pela aba.
+    if (mae && !MAES_COM_AS_FILHAS_NAS_ABAS.has(mae)) entradas.get(mae)!.filhas.push(t);
   }
 
   const porGrupo = new Map<GrupoDeModulo, EntradaDoMenu<T>[]>();

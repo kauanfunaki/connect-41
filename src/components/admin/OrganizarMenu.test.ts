@@ -16,8 +16,9 @@ afterAll(() => delete (globalThis as { React?: typeof React }).React);
 // prévia do menu ao lado.
 
 const telas = (...codes: string[]) => codes.map((code) => ({ code, label: MODULE_CATALOG.find((m) => m.code === code)!.label, href: MODULE_ROUTES[code]! }));
-// Finanças (Contas a pagar, Contas a receber e a DRE, com duas filhas) e
-// Relatórios (2 telas) — o menu do BPO desde 06/12/2026 (MEL-1150).
+// Finanças (Contas a pagar, Contas a receber e a DRE) e Relatórios (2 telas) —
+// o menu do BPO desde 06/12/2026 (MEL-1150). As filhas da DRE ficam nas abas
+// dela, fora do menu e do organizador.
 const DO_BPO = telas("bpo_dre", "bpo_contas_pagar", "bpo_contas_receber", "bpo_tabela_dinamica", "bpo_painel_carteira", "dre_economica", "dre_analises");
 const GERAL = [
   { chave: "cadastros", label: "Cadastros", filhos: [{ chave: "empresas", label: "Empresas" }, { chave: "pessoas", label: "Pessoas" }] },
@@ -71,12 +72,12 @@ describe("OrganizarMenu — desenho da alternativa B", () => {
     const h = html();
     expect(desabilitado(h, "Subir o grupo Finanças")).toBe(true);
     expect(desabilitado(h, "Descer o grupo Finanças")).toBe(false);
-    expect(desabilitado(h, "Descer DRE")).toBe(true);
+    expect(desabilitado(h, "Descer DRE e orçamento")).toBe(true);
     expect(desabilitado(h, "Subir Contas a pagar")).toBe(true);
     expect(desabilitado(h, "Descer Contas a pagar")).toBe(false);
     expect(desabilitado(h, "Descer Contas a receber")).toBe(false);
     expect(desabilitado(h, "Descer Painel da carteira")).toBe(true);
-    expect(desabilitado(h, "Subir DRE econômica")).toBe(true);
+    expect(lista(h)).not.toContain("DRE econômica");
   });
 
   it("sem o banco, tudo travado", () => {
