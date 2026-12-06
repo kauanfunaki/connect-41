@@ -41,7 +41,6 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `EmptyState`, `Badge`, `Selo`, `Toast`, `ConfirmDialog`, `BlocoRecolhivel`,
   `FaixaDeTotais`, `MetricCard`, `BotaoDaDica`, `MenuDeMaisAcoes`, `Stepper`,
   `EtiquetaRemovivel`,
-  `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade` e as demais da pasta.
   `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade`, `BarraDeProgresso`
   (quanto de um todo já foi feito; trilha na cor da borda, 06/12/2026,
   MEL-1134) e as demais da pasta.
