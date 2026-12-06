@@ -277,11 +277,19 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
   // ─── Tabela dinâmica (20/10/2026; campos e áreas em 16/11/2026, melhoria-719) ─
   {
     chave: "bpo_tabela_dinamica",
-    titulo: "Tabela dinâmica",
+    titulo: "Relatórios",
     caminhos: ["/tabela-dinamica"],
     resumo:
-      "Monta as contas e as baixas em linhas e colunas — por categoria, fornecedor, centro de custo, mês — e soma o valor, o pago, o saldo ou a quantidade, como as tabelas dinâmicas do Omie e do Excel. Você escolhe os campos e onde cada um fica, e a tabela muda na hora. Tem visões prontas e leva tudo para o Excel.",
+      "Os relatórios do financeiro, em três abas, como os Relatórios do Omie: “Prontos” (abrem com um clique), “Tabela dinâmica” e “Meus relatórios” (os modelos salvos, seus e do setor). A Tabela dinâmica monta as contas e as baixas em linhas e colunas — por categoria, fornecedor, centro de custo, mês — e soma o valor, o pago, o saldo ou a quantidade, como as tabelas dinâmicas do Omie e do Excel. Você escolhe os campos e onde cada um fica, e a tabela muda na hora. Tem visões prontas e leva tudo para o Excel.",
     secoes: [
+      {
+        titulo: "Abrir um relatório pronto ou salvo",
+        passos: [
+          "Na barra lateral, no menu do BPO, clique em “Relatórios”. A tela abre na aba “Prontos”.",
+          "Clique no relatório: ele abre na aba “Tabela dinâmica”, já montado, para ajustar, salvar ou exportar.",
+          "Na aba “Meus relatórios”, os modelos que você salvou e os salvos para todo o setor abrem do mesmo jeito.",
+        ],
+      },
       {
         titulo: "Abrir uma visão pronta",
         passos: [

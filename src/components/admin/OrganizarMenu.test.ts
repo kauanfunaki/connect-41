@@ -109,9 +109,9 @@ describe("OrganizarMenu — desenho da alternativa B", () => {
     expect(h.slice(0, h.indexOf("Como fica o menu de")).endsWith('<div aria-hidden="true" class="min-w-0 space-y-2"><p class="c41-rotulo">')).toBe(true);
     expect(p).toContain("Cadastros");
     expect(p).not.toMatch(/>Agenda</);
-    // Relatórios com uma tela só vira a tela solta, como no menu.
-    expect(p).toContain("Tabela dinâmica");
-    expect(p).not.toContain("Relatórios");
+    // Relatórios com uma tela só vira a tela solta, como no menu: a própria
+    // tela, que se chama "Relatórios" desde 06/12/2026 (MEL-1150).
+    expect(p).toContain(">Relatórios<");
     expect(p).toContain("Fora do menu: Agenda e Painel da carteira.");
   });
 });

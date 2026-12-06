@@ -22,10 +22,14 @@ import {
   MAXIMO_DE_COLUNAS,
   MAXIMO_DE_LINHAS,
   lerConfiguracao,
+  paramsDaConfiguracao,
+  VISOES_PRONTAS,
   montarTabela,
 } from "@/lib/relatorios/tabelaDinamica";
 import { fatosDaBase, LIMITE_DE_FATOS } from "@/lib/relatorios/tabelaDinamicaServidor";
 import { modelosDaTela } from "@/lib/relatorios/modelosDaTabelaServidor";
+import { configuracaoDoModelo } from "@/lib/relatorios/modelosDaTabela";
+import { AbasDosRelatorios, MeusRelatorios, RelatoriosProntos, type AbaDosRelatorios } from "@/components/relatorios/AbasDosRelatorios";
 import { TabelaDinamica } from "@/components/relatorios/TabelaDinamica";
 import { ConfiguracaoDaTabela } from "@/components/relatorios/ConfiguracaoDaTabela";
 
@@ -66,16 +70,49 @@ export default async function TabelaDinamicaPage({ searchParams }: { searchParam
   const empresaId = idDaEscolha(escolha);
   const empresaUrl = empresaNaUrl(escolha) ?? null;
 
-  const cabecalho = <PageHeader title="Tabela dinâmica" />;
+  // "Relatórios" desde 06/12/2026 (MEL-1150, seção 9 A do paralelo com o
+  // Omie): as abas Prontos, Tabela dinâmica e Meus relatórios. O endereço da
+  // tabela segue o mesmo; sem nada da tabela no endereço, a tela abre nos
+  // Prontos, como os Relatórios do Omie.
+  const cabecalho = <PageHeader title="Relatórios" />;
   const filtroDaEmpresa = (
     <FiltroDaEmpresa foco={foco} />
   );
+  const soAEmpresa = Object.keys(params).every((k) => k === "empresa" || k === "aba");
+  const aba: AbaDosRelatorios = params.aba === "prontos" || params.aba === "meus" || params.aba === "tabela" ? params.aba : soAEmpresa ? "prontos" : "tabela";
+  const comEmpresa = (q: URLSearchParams) => {
+    if (empresaUrl) q.set("empresa", empresaUrl);
+    return `/tabela-dinamica?${q}`;
+  };
+  const hrefDaAba = (a: AbaDosRelatorios) => comEmpresa(new URLSearchParams({ aba: a }));
+
+  if (aba !== "tabela") {
+    const modelos = await modelosDaTela(ctx);
+    const vazia = lerConfiguracao({}, hoje);
+    return (
+      <PageContainer>
+        {cabecalho}
+        {filtroDaEmpresa}
+        <AbasDosRelatorios ativa={aba} href={hrefDaAba} meus={modelos.meus.length + modelos.doSetor.length} />
+        {aba === "prontos" ? (
+          <RelatoriosProntos visoes={VISOES_PRONTAS} hrefDaVisao={(v) => comEmpresa(new URLSearchParams({ ...v.params, visao: v.id }))} />
+        ) : (
+          <MeusRelatorios
+            meus={modelos.meus}
+            doSetor={modelos.doSetor}
+            hrefDoModelo={(m) => `/tabela-dinamica?${paramsDaConfiguracao(configuracaoDoModelo(m, vazia, hoje), { empresa: empresaUrl ?? undefined })}`}
+          />
+        )}
+      </PageContainer>
+    );
+  }
 
   if (escolha.tipo === "escolher") {
     return (
       <PageContainer>
         {cabecalho}
         {filtroDaEmpresa}
+        <AbasDosRelatorios ativa="tabela" href={hrefDaAba} meus={0} />
         <EscolhaAEmpresa escolha={escolha} porQue="A tabela abre numa empresa para não somar o escritório inteiro sem querer." />
       </PageContainer>
     );
@@ -91,6 +128,7 @@ export default async function TabelaDinamicaPage({ searchParams }: { searchParam
     <PageContainer>
       {cabecalho}
       {filtroDaEmpresa}
+      <AbasDosRelatorios ativa="tabela" href={hrefDaAba} meus={modelos.meus.length + modelos.doSetor.length} />
 
       {/* Sem `key`: a configuração da tela é sempre a que veio do endereço
           (`config`), e ela não guarda cópia — remontar só fecharia o painel
