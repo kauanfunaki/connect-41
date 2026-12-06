@@ -15,6 +15,7 @@ import { podeRegistrarDesligamento } from "@/lib/situacoesDoDP";
 import { criarDesligamento, atualizarDesligamento, excluirDesligamento } from "./actions";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
 import { endereco } from "@/lib/enderecoCurto";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export default async function DesligamentoPage({
   params,
@@ -57,7 +58,7 @@ export default async function DesligamentoPage({
 
       <Card className="p-5">
         {terminations.length === 0 ? (
-          <p className="text-fs-3 text-fg-muted mb-3">Nenhum desligamento registrado.</p>
+          <VazioDeSecao>Nenhum desligamento registrado.</VazioDeSecao>
         ) : (
           <div>
             {terminations.map((t) => {

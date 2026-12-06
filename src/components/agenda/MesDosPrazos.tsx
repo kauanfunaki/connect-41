@@ -10,6 +10,7 @@ import { defDaFonte } from "@/lib/fontesDaAgenda";
 import { formatInstantTime } from "@/lib/format";
 import type { PrazoDaAgenda } from "@/lib/prazosDaAgendaRegras";
 import type { CalendarDay, MeetingActions, MeetingRow } from "./types";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const DIAS_DA_SEMANA = [
   { curto: "Seg", nome: "segunda-feira" },
@@ -215,9 +216,7 @@ export function MesDosPrazos({ days, monthKey, prazos, meetings, actions, hoje, 
           )}
         </div>
         {prazosAbertos.length === 0 && reunioesAbertas.length === 0 ? (
-          <p className="px-4 py-5 text-body text-fg-muted">
-            Nada neste dia nas fontes ligadas.
-          </p>
+          <VazioDeSecao className="px-4">Nada neste dia nas fontes ligadas.</VazioDeSecao>
         ) : (
           <ul className="divide-y divide-border px-4 pb-3">
             {prazosAbertos.map((p) => (

@@ -12,6 +12,7 @@ import { HoraExtraRow } from "@/components/pessoas/HoraExtraRow";
 import { formatCalendarDate } from "@/lib/format";
 import { criarHoraExtra, atualizarHoraExtra, excluirHoraExtra } from "./actions";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export default async function HorasExtrasPage({
   params,
@@ -52,7 +53,7 @@ export default async function HorasExtrasPage({
 
       <Card className="p-5">
         {overtimeEntries.length === 0 ? (
-          <p className="text-fs-3 text-fg-muted mb-3">Nenhum lançamento de horas extras ainda.</p>
+          <VazioDeSecao>Nenhum lançamento de horas extras ainda.</VazioDeSecao>
         ) : (
           <div>
             {overtimeEntries.map((o) => (

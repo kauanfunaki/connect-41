@@ -19,6 +19,7 @@ import { propostasDoSetor, qualidadeDoSetor } from "@/lib/ia/propostas";
 import { AGENTE_CONTRATO, AGENTE_VARREDURA } from "@/lib/societario/iaDoSetor";
 import { RodarVarredura } from "@/components/societario/ia/RodarVarredura";
 import { rodarVarreduraAction } from "./actions";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // A IA do Societário (29/09): as funções do protótipo do Marcos — varredura de
 // pendências, leitura de contrato social, fila de aprovação e painel de
@@ -125,7 +126,7 @@ export default async function IaDoSocietarioPage() {
           Qualidade da IA, últimos 6 meses
         </h2>
         {qualidade.length === 0 ? (
-          <p className="text-fs-3 text-fg-muted">Ainda não há proposta para medir.</p>
+          <VazioDeSecao>Ainda não há proposta para medir.</VazioDeSecao>
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {qualidade.map((q) => {

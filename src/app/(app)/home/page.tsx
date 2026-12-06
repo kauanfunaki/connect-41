@@ -60,6 +60,7 @@ import { FraseDaAgenda, FraseDaAgendaCarregando } from "@/components/home/FraseD
 import { FimDaAbertura } from "@/components/home/AberturaDoDia";
 import { entradaDoDia } from "@/lib/home/entradaDoDiaServidor";
 import { salvarWidgetsHome, restaurarWidgetsHome } from "./actions";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const ACTIVITY_LABEL: Record<string, string> = {
   NOTE: "adicionou uma nota em",
@@ -492,7 +493,7 @@ export default async function HomePage() {
         {/* Tabelinha (02/12/2026, escolha B do tema A): os itens da tela Meu dia
             em que você responde, cinco e o "Ver todas" com o total. */}
         {linhasDoMeuDia.length === 0 ? (
-          <p className="text-body text-fg-muted">Nada em aberto com você.</p>
+          <VazioDeSecao>Nada em aberto com você.</VazioDeSecao>
         ) : (
           <TabelaDoMeuDia linhas={linhasDoMeuDia} />
         )}
@@ -506,7 +507,7 @@ export default async function HomePage() {
             a situação da parte do seu setor e o "Ver todas" com o total. */}
         <h2 className="text-section font-semibold text-fg mb-3.5">Transferências para o seu setor</h2>
         {linhasDasTransferencias.length === 0 ? (
-          <p className="text-body text-fg-muted">Nenhuma transferência aguardando o seu setor.</p>
+          <VazioDeSecao>Nenhuma transferência aguardando o seu setor.</VazioDeSecao>
         ) : (
           <TabelaDasTransferencias linhas={linhasDasTransferencias} />
         )}
@@ -544,7 +545,7 @@ export default async function HomePage() {
       <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] p-5">
         <h2 className="text-section font-semibold text-fg mb-3.5">Agenda</h2>
         {upcomingMeetings.length === 0 ? (
-          <p className="text-body text-fg-muted">Nenhuma reunião agendada.</p>
+          <VazioDeSecao>Nenhuma reunião agendada.</VazioDeSecao>
         ) : (
           <div className="space-y-2.5">
             {upcomingMeetings.map((m) => (
@@ -572,7 +573,7 @@ export default async function HomePage() {
       <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] p-5">
         <h2 className="text-section font-semibold text-fg mb-3.5">Atividade</h2>
         {activityGroups.length === 0 ? (
-          <p className="text-body text-fg-muted">Nenhuma atividade registrada ainda.</p>
+          <VazioDeSecao>Nenhuma atividade registrada ainda.</VazioDeSecao>
         ) : (
           <div className="space-y-3">
             {activityGroups.map((g) => (

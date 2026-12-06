@@ -2,7 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ClipboardList, Copy, ListChecks, ShieldCheck } from "lucide-react";
+import { ClipboardList, Copy, ExternalLink, ListChecks, ShieldCheck } from "lucide-react";
+import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
+import { ItemDoMenu } from "@/components/ui/Popover";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -223,22 +225,14 @@ export function BotaoDaAutorizacao({
  * Conferir a carteira inteira no Serpro. Mostra quanto vai custar antes —
  * cada cliente é uma consulta cobrada — e roda em lotes pelo agendador.
  */
-export function ConferirNoSerpro({
-  estimativa,
-}: {
-  estimativa: { clientes: number; custo: string; mesDepois: string; teto: string; passaDoTeto: boolean };
-}) {
-  const [aberto, setAberto] = useState(false);
+function JanelaConferirNoSerpro({ estimativa, onFechar }: { estimativa: EstimativaDoSerpro; onFechar: () => void }) {
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, startTransition] = useTransition();
   const router = useRouter();
   const toast = useToast();
   return (
     <>
-      <Button size="sm" variant="secondary" onClick={() => setAberto(true)}>
-        <ShieldCheck size={14} /> Conferir no Serpro
-      </Button>
-      <Modal open={aberto} onClose={() => !pendente && setAberto(false)} title="Conferir no Serpro" maxWidth="max-w-lg">
+      <Modal open onClose={() => !pendente && onFechar()} title="Conferir no Serpro" maxWidth="max-w-lg">
         <div className="flex flex-col gap-4">
           <p className="text-ui text-fg-secondary">
             Quem tem a autorização no Serpro fica ativa, com a validade; a validada que não aparece mais vira cancelada.
@@ -261,7 +255,7 @@ export function ConferirNoSerpro({
             size="sm"
             pending={pendente}
             erro={erro}
-            onCancel={() => setAberto(false)}
+            onCancel={() => onFechar()}
             submitLabel={`Conferir ${estimativa.clientes} clientes`}
             onSubmit={() => {
               setErro(null);
@@ -272,7 +266,7 @@ export function ConferirNoSerpro({
                   return;
                 }
                 toast.success(`Conferência de ${r.clientes} clientes pedida.`);
-                setAberto(false);
+                onFechar();
                 router.refresh();
               });
             }}
@@ -284,27 +278,17 @@ export function ConferirNoSerpro({
 }
 
 /** A mesma situação para vários clientes: cola a lista de CNPJs (do Portal, de uma planilha). */
-export function AtualizarEmLote({ hoje }: { hoje: string }) {
-  const [aberto, setAberto] = useState(false);
+function JanelaAtualizarEmLote({ hoje, onFechar }: { hoje: string; onFechar: () => void }) {
   const [texto, setTexto] = useState("");
   const [campos, setCampos] = useState<Campos>(() => ({ ...camposIniciais(null, hoje), status: "ACTIVE" }));
   const [resumo, setResumo] = useState<ResumoDoLote | null>(null);
   const [pendente, startTransition] = useTransition();
   const router = useRouter();
 
-  function abrir() {
-    setTexto("");
-    setCampos({ ...camposIniciais(null, hoje), status: "ACTIVE" });
-    setResumo(null);
-    setAberto(true);
-  }
-
+  // A janela nasce a cada abertura (a tela a monta só aberta): o formulário começa limpo.
   return (
     <>
-      <Button size="sm" variant="secondary" onClick={abrir}>
-        <ListChecks size={14} /> Atualizar em lote
-      </Button>
-      <Modal open={aberto} onClose={() => !pendente && setAberto(false)} title="Atualizar em lote" maxWidth="max-w-lg">
+      <Modal open onClose={() => !pendente && onFechar()} title="Atualizar em lote" maxWidth="max-w-lg">
         <form
           className="flex flex-col gap-4"
           onSubmit={(e) => {
@@ -340,7 +324,7 @@ export function AtualizarEmLote({ hoje }: { hoje: string }) {
           <FormFooter
             size="sm"
             pending={pendente}
-            onCancel={() => setAberto(false)}
+            onCancel={() => onFechar()}
             cancelLabel={resumo && resumo.atualizadas > 0 ? "Fechar" : "Cancelar"}
             submitLabel="Atualizar"
             submitDisabled={!texto.trim()}
@@ -430,26 +414,12 @@ function QuemRecebe({
 }
 
 /** O passo a passo para mandar ao cliente, com botão de copiar. */
-export function PedidoAoCliente({
-  texto,
-  quemRecebe,
-  sugestao,
-  podeConfigurar,
-}: {
-  texto: string | null;
-  quemRecebe: { nome: string; cnpj: string } | null;
-  sugestao: { nome: string; cnpj: string };
-  podeConfigurar: boolean;
-}) {
-  const [aberto, setAberto] = useState(false);
+function JanelaPedidoAoCliente({ texto, quemRecebe, sugestao, podeConfigurar, onFechar }: PedidoAoCliente & { onFechar: () => void }) {
   const [copiado, setCopiado] = useState(false);
   const toast = useToast();
   return (
     <>
-      <Button size="sm" variant="secondary" onClick={() => setAberto(true)}>
-        <ClipboardList size={14} /> Como pedir ao cliente
-      </Button>
-      <Modal open={aberto} onClose={() => setAberto(false)} title="Como pedir ao cliente" maxWidth="max-w-lg">
+      <Modal open onClose={() => onFechar()} title="Como pedir ao cliente" maxWidth="max-w-lg">
         <div className="flex flex-col gap-4">
           <QuemRecebe atual={quemRecebe} sugestao={sugestao} podeConfigurar={podeConfigurar} />
           {texto ? (
@@ -463,7 +433,7 @@ export function PedidoAoCliente({
             </Aviso>
           )}
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setAberto(false)}>
+            <Button variant="secondary" size="sm" onClick={() => onFechar()}>
               Fechar
             </Button>
             {texto && (
@@ -485,6 +455,66 @@ export function PedidoAoCliente({
           </div>
         </div>
       </Modal>
+    </>
+  );
+}
+
+type EstimativaDoSerpro = { clientes: number; custo: string; mesDepois: string; teto: string; passaDoTeto: boolean };
+type PedidoAoCliente = {
+  texto: string | null;
+  quemRecebe: { nome: string; cnpj: string } | null;
+  sugestao: { nome: string; cnpj: string };
+  podeConfigurar: boolean;
+};
+type Janela = "pedido" | "lote" | "serpro";
+
+/**
+ * As ações do alto de Autorizações de acesso (06/12/2026, MEL-1132, decisão 3
+ * A): eram até sete botões. Fica a ação principal — "Atualizar em lote" para
+ * quem edita, "Como pedir ao cliente" para quem só consulta — e o resto no
+ * "Mais ações". As janelas ficam fora do menu, que fecha ao escolher.
+ */
+export function AcoesDasAutorizacoes({ pedido, podeEditar, hoje, estimativa, telas }: {
+  pedido: PedidoAoCliente;
+  podeEditar: boolean;
+  hoje: string;
+  /** A estimativa da conferência no Serpro, quando dá para pedir agora. */
+  estimativa: EstimativaDoSerpro | null;
+  /** As telas do Serpro que o escritório tem. */
+  telas: { href: string; rotulo: string; descricao: string }[];
+}) {
+  const [aberta, setAberta] = useState<Janela | null>(null);
+  const fechar = () => setAberta(null);
+  const principal: Janela = podeEditar ? "lote" : "pedido";
+  return (
+    <>
+      <MenuDeMaisAcoes rotulo="Mais ações" size="md" width={280} sempreMenu>
+        {({ close }) => (
+          <>
+            {principal !== "pedido" && (
+              <ItemDoMenu icone={<ClipboardList />} onClick={() => { close(); setAberta("pedido"); }}>Como pedir ao cliente</ItemDoMenu>
+            )}
+            {estimativa && (
+              <ItemDoMenu icone={<ShieldCheck />} onClick={() => { close(); setAberta("serpro"); }}>Conferir no Serpro</ItemDoMenu>
+            )}
+            {telas.map((t) => (
+              <ItemDoMenu key={t.href} href={t.href} icone={<ExternalLink />} descricao={t.descricao}>{t.rotulo}</ItemDoMenu>
+            ))}
+          </>
+        )}
+      </MenuDeMaisAcoes>
+      {principal === "lote" ? (
+        <Button size="sm" onClick={() => setAberta("lote")}>
+          <ListChecks size={14} /> Atualizar em lote
+        </Button>
+      ) : (
+        <Button size="sm" onClick={() => setAberta("pedido")}>
+          <ClipboardList size={14} /> Como pedir ao cliente
+        </Button>
+      )}
+      {aberta === "pedido" && <JanelaPedidoAoCliente {...pedido} onFechar={fechar} />}
+      {aberta === "lote" && podeEditar && <JanelaAtualizarEmLote hoje={hoje} onFechar={fechar} />}
+      {aberta === "serpro" && estimativa && <JanelaConferirNoSerpro estimativa={estimativa} onFechar={fechar} />}
     </>
   );
 }

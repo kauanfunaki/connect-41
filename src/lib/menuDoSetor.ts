@@ -1,4 +1,4 @@
-import { ORDEM_DOS_GRUPOS, ORDEM_DO_MENU_DO_SETOR, getModuleDef, grupoDoModulo, type GrupoDeModulo } from "@/lib/module-catalog";
+import { ORDEM_DAS_TELAS_DO_SETOR, ORDEM_DOS_GRUPOS, ORDEM_DO_MENU_DO_SETOR, getModuleDef, grupoDoModulo, type GrupoDeModulo } from "@/lib/module-catalog";
 
 // A regra do menu de um setor (05/11/2026, página "Ajustes de 05/11"). Antes
 // eram quatro jeitos: até 8 telas lista solta, mais que isso grupos com
@@ -273,15 +273,19 @@ export function pelaOrdem<T>(itens: readonly T[], chave: (i: T) => string, ordem
 /**
  * Os blocos do menu do setor, na ordem dos grupos — a do setor, quando ele tem
  * uma (`ORDEM_DO_MENU_DO_SETOR`, 09/11/2026), e senão a global. Dentro de cada
- * grupo, a ordem em que as telas chegaram (a do catálogo) — ou a que o super
+ * grupo, a ordem do setor (`ORDEM_DAS_TELAS_DO_SETOR`, 06/12/2026) ou, sem
+ * ela, a em que as telas chegaram (a do catálogo) — e, por cima, a que o super
  * admin escolheu (`ordem`), para os grupos, as telas e as filhas de cada tela.
  */
 export function montarMenuDoSetor<T extends TelaDoMenu>(telas: readonly T[], ordem: OrdemDoMenu = ORDEM_PADRAO, setor?: string | null): BlocoDoMenu<T>[] {
   const padrao = pelaOrdem(montarNaOrdemDoCatalogo(telas), (b) => b.grupo, (setor && ORDEM_DO_MENU_DO_SETOR[setor]) || []);
   const blocos = pelaOrdem(padrao, (b) => b.grupo, ordem.grupos);
+  const telasDoSetor = (setor && ORDEM_DAS_TELAS_DO_SETOR[setor]) || [];
   const ordenar = (e: EntradaDoMenu<T>): EntradaDoMenu<T> => ({ tela: e.tela, filhas: pelaOrdem(e.filhas, (f) => f.code, ordem.telas) });
   return blocos.map((b) =>
-    b.tipo === "solta" ? { ...b, entrada: ordenar(b.entrada) } : { ...b, entradas: pelaOrdem(b.entradas, (e) => e.tela.code, ordem.telas).map(ordenar) },
+    b.tipo === "solta"
+      ? { ...b, entrada: ordenar(b.entrada) }
+      : { ...b, entradas: pelaOrdem(pelaOrdem(b.entradas, (e) => e.tela.code, telasDoSetor), (e) => e.tela.code, ordem.telas).map(ordenar) },
   );
 }
 

@@ -43,6 +43,7 @@ import {
 } from "@/lib/kanban/gatilhoPorData";
 import type { SugestaoDeGatilho } from "@/lib/kanban/sugestoesDeGatilho";
 import type { GatilhoNaTela } from "@/lib/kanban/gatilhosServidor";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Resultado = { ok: true } | { error: string };
 
@@ -261,7 +262,7 @@ export function GatilhosDoQuadro({
         </BlocoRecolhivel>
       )}
 
-      {gatilhos.length === 0 && <p className="text-fs-2 text-fg-muted">Nenhum gatilho neste quadro ainda.</p>}
+      {gatilhos.length === 0 && <VazioDeSecao>Nenhum gatilho neste quadro ainda.</VazioDeSecao>}
       {gatilhos.map((g) => {
         const Icone = g.porData ? CalendarClock : (ICONE[g.modulo] ?? Zap);
         const titulo = g.porData ? `${g.porData.quando} · ${g.porData.titulo}` : `${g.modulo} · ${g.rotulo}`;

@@ -246,7 +246,7 @@ function FormularioDaBaixa({
         <CampoForm
           label={aPagar ? "Saiu da conta" : "Entrou na conta"}
           htmlFor={`${id}-conta`}
-          travado={semConta ? "Nenhuma conta bancária cadastrada nesta empresa (Banco e caixa)." : undefined}
+          travado={semConta ? "Nenhuma conta bancária cadastrada nesta empresa (Finanças › Conciliação bancária)." : undefined}
           dica={semConta ? undefined : "É a conta que a conciliação procura."}
           helper={
             peloAdiantamento

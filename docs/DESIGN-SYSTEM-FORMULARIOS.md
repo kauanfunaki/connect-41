@@ -66,6 +66,27 @@ a cumpre — tela nova usa o componente, não reescreve o desenho.
   (6F, MEL-965) — um cartão por aba, com grupos — e o DP 2 tem o seu `Secao`;
   os dois ficam para a sua própria rodada.
 
+### Lista de ajustes
+
+Regra de 06/12/2026 (Ajustes Connect, ponto 10, alternativa B, MEL-1143),
+nascida no Prêmio do mês da Academia.
+
+- Quando cada item de um bloco **liga e desliga** e, ligado, pede um valor (o
+  prêmio do pódio e o da maior evolução), cada item é uma `ui/LinhaDeAjuste`:
+  o título com o "?" à esquerda, o `Switch` à direita e o campo embaixo, que só
+  aparece ligado. Desligado, fica uma linha curta dizendo o que isso quer dizer
+  ("Sem prêmio do pódio neste mês").
+- As linhas vão empilhadas numa lista com borda e divisória
+  (`divide-y divide-border rounded-lg border border-border`), no cartão na
+  largura da tela, com o `FormFooter` no fim.
+- Desligar não apaga o valor: quem usa guarda o texto, que volta ao religar, e
+  o servidor grava o interruptor à parte (no prêmio, as colunas `podioLigado` e
+  `evolucaoLigada`). Texto vazio não é o jeito de desligar; ligado sem valor é
+  erro.
+- O que escolhe o recorte do bloco (o mês do prêmio) fica **centralizado** no
+  alto, com um respiro (`mt-6`) antes da lista — observação do Kauan: colado,
+  ele se lia como mais uma linha da lista.
+
 
 ## Peças comuns de 02/12/2026 (melhoria-993)
 

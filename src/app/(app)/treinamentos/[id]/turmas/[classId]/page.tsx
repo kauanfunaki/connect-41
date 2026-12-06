@@ -10,6 +10,7 @@ import { ParticipanteRow } from "@/components/treinamentos/ParticipanteRow";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { formatCalendarDate } from "@/lib/format";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export default async function TurmaPage({
   params,
@@ -59,7 +60,7 @@ export default async function TurmaPage({
         </h2>
 
         {trainingClass.participants.length === 0 ? (
-          <p className="text-ui text-fg-muted mb-3">Nenhum participante ainda.</p>
+          <VazioDeSecao>Nenhum participante ainda.</VazioDeSecao>
         ) : (
           <div className="mb-3">
             {trainingClass.participants.map((p) => (

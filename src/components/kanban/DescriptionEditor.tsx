@@ -5,6 +5,7 @@ import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import type { PipelineState } from "@/app/(app)/kanban/actions";
 import { Button } from "@/components/ui/Button";
 import { FormFooter } from "@/components/ui/FormFooter";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Props = {
   canAct: boolean;
@@ -57,7 +58,7 @@ export function DescriptionEditor({ canAct, description, action, embutido = fals
         {description ? (
           <div className={RICH_TEXT_CLASS} dangerouslySetInnerHTML={{ __html: description }} />
         ) : (
-          <p className="text-body text-fg-muted italic">Nenhuma descrição adicionada.</p>
+          <VazioDeSecao>Nenhuma descrição adicionada.</VazioDeSecao>
         )}
       </div>
     );

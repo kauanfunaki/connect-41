@@ -37,6 +37,7 @@ import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
 import { aparenciaDoEscritorio } from "@/lib/aparencia/leitura";
 import { EstiloDaAparencia, EstiloDaPaleta } from "@/components/aparencia/EstiloDaAparencia";
 import { lerEmpresaEmFoco, podeUsarOFoco } from "@/lib/empresas/focoServidor";
+import { estadoDoOmieDaEmpresa } from "@/lib/integracoes/omie/estadoDaLeituraServidor";
 import { alcanceDoFoco, rotuloDaEmpresaNaFaixa } from "@/lib/empresas/foco";
 import { FaixaDoFoco, ProvedorDoFoco } from "@/components/empresas/FaixaDoFoco";
 import { contarNovasDaEquipe } from "@/lib/solicitacoes/consultas";
@@ -71,6 +72,14 @@ export default async function AppLayout({
   // Sem as arquivadas e os tipos ocultos (05/10/2026). Falha aqui não derruba
   // o app inteiro (deploy antes da migration, por exemplo): o sino fica sem número.
   const dono = { tenantId, userId: ctx.userId };
+  // A empresa em foco (BPO, uma empresa por vez — 21/10/2026): a faixa do
+  // topo, nas telas que seguem o foco. Sem o cookie, nem consulta o banco;
+  // erro aqui não derruba o app — a tela confere de novo (`ConferirFoco`) e a
+  // trava das ações lê o foco por conta própria.
+  const focoLido = lerEmpresaEmFoco(ctx).catch((err) => {
+    console.error("[layout] empresa em foco", err);
+    return null;
+  });
   const [
     { labels: sectorLabels, colors: sectorColors, options: sectorOptions, icones: sectorIcons },
     moduleStates,
@@ -83,6 +92,7 @@ export default async function AppLayout({
     accessibleTenants,
     { aparencia },
     foco,
+    omieDoFoco,
     podeFocar,
     manutencao,
     chamadaDoRobo,
@@ -124,14 +134,20 @@ export default async function AppLayout({
     // A aparência do escritório (21/10/2026): as cores dos grupos de telas, e a
     // cor principal só se ele ligou "Usar também no Connect da equipe".
     aparenciaDoEscritorio(tenantId),
-    // A empresa em foco (BPO, uma empresa por vez — 21/10/2026): a faixa do
-    // topo, nas telas que seguem o foco. Sem o cookie, nem consulta o banco;
-    // erro aqui não derruba o app — a tela confere de novo (`ConferirFoco`) e a
-    // trava das ações lê o foco por conta própria.
-    lerEmpresaEmFoco(ctx).catch((err) => {
-      console.error("[layout] empresa em foco", err);
-      return null;
-    }),
+    focoLido,
+    // O estado do Omie da empresa em foco (06/12/2026, MEL-1150): de quando é
+    // o dado das telas do BPO, na faixa. Sem foco, nem consulta; erro aqui só
+    // tira o estado da faixa.
+    focoLido.then((f) =>
+      f
+        ? estadoDoOmieDaEmpresa(tenantId, f.companyId)
+            .then((estado) => ({ estado, consultadoEm: new Date().toISOString() }))
+            .catch((err) => {
+            console.error("[layout] estado do Omie da empresa em foco", err);
+            return null;
+          })
+        : null
+    ),
     // Quem pode usar o foco vê a faixa, mesmo sem empresa (05/11/2026).
     podeUsarOFoco(ctx).catch((err) => {
       console.error("[layout] pode usar o foco", err);
@@ -342,7 +358,7 @@ export default async function AppLayout({
       <AppShell
         faixaDoFoco={
           podeFocar ? (
-            <FaixaDoFoco escritorio={tenantId} foco={foco ? { companyId: foco.companyId, nome: foco.nome, logoUrl: foco.logoUrl, matrizId: foco.matrizId, alcance: alcanceDoFoco(foco), rotulo: rotuloDaEmpresaNaFaixa({ nome: foco.nome, codigo: foco.codigo, uf: foco.uf, matriz: foco.companyId === foco.matrizId }) } : null} />
+            <FaixaDoFoco escritorio={tenantId} foco={foco ? { companyId: foco.companyId, nome: foco.nome, logoUrl: foco.logoUrl, matrizId: foco.matrizId, alcance: alcanceDoFoco(foco), rotulo: rotuloDaEmpresaNaFaixa({ nome: foco.nome, codigo: foco.codigo, uf: foco.uf, matriz: foco.companyId === foco.matrizId }) } : null} omie={omieDoFoco} />
           ) : undefined
         }
         tenantId={tenantId}

@@ -25,6 +25,7 @@ import { calcularFerias } from "@/lib/dp2/ferias";
 import { lerInteiro } from "@/lib/dp2/entrada";
 import { tabelasDaCompetencia } from "@/lib/dp2/tabelas";
 import { abrirTelaDeEmpresaDoDp2, brl } from "@/lib/dp2/tela";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Params = { empresa?: string; pessoa?: string; inicio?: string; dias?: string; abono?: string; faltas?: string };
 
@@ -187,7 +188,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
           {pessoa && (
             <Secao titulo={`Períodos aquisitivos de ${pessoa.name}`}>
               {periodos.length === 0 ? (
-                <p className="text-fs-3 text-fg-muted">Sem data de admissão no cadastro: preencha para ver os períodos.</p>
+                <VazioDeSecao>Sem data de admissão no cadastro: preencha para ver os períodos.</VazioDeSecao>
               ) : (
                 <TabelaPadrao>
                   <table className="w-full min-w-[640px]">
@@ -227,7 +228,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
           {resultado}
           <Secao titulo="Férias gravadas">
             {gravadas.length === 0 ? (
-              <p className="text-fs-3 text-fg-muted">Nenhuma férias gravada nesta empresa.</p>
+              <VazioDeSecao>Nenhuma férias gravada nesta empresa.</VazioDeSecao>
             ) : (
               <TabelaPadrao>
                 <table className="w-full min-w-[760px]">

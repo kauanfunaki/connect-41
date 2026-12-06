@@ -4,6 +4,7 @@ import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { formatInstantDate } from "@/lib/format";
 import type { AtendimentoDoCadastro } from "@/lib/atendimento/doCadastro";
 import type { Situacao } from "@/lib/atendimento/regras";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // Os mesmos tons da caixa do Atendimento.
 const TOM_DA_SITUACAO: Record<Situacao, TomDoSelo> = {
@@ -21,7 +22,7 @@ const TOM_DA_SITUACAO: Record<Situacao, TomDoSelo> = {
  */
 export function AtendimentosDoCadastro({ atendimentos }: { atendimentos: AtendimentoDoCadastro[] }) {
   if (atendimentos.length === 0) {
-    return <p className="text-fs-2 text-fg-muted py-3">Nenhum atendimento registrado.</p>;
+    return <VazioDeSecao>Nenhum atendimento registrado.</VazioDeSecao>;
   }
   return (
     <div className="divide-y divide-border">

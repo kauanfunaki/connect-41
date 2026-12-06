@@ -202,6 +202,8 @@ const camposDoItem = {
   systemMode: z.unknown().optional(), systemKey: z.unknown().optional(), assigneeId: z.unknown().optional(), dueDate: z.unknown().optional(), size: z.unknown().optional(), originItemId: z.unknown().optional(),
   prUrl: z.unknown().optional(), commitSha: z.unknown().optional(),
 };
+/** Os campos que a criação aceita: o openapi.test.ts confere que o contrato descreve estes mesmos. */
+export const CAMPOS_DO_ITEM = Object.keys(camposDoItem);
 // Campo com nome errado vira erro, e não um campo ignorado em silêncio.
 const criarSchema = z.object(camposDoItem).strict();
 const atualizarSchema = z.object({ ...camposDoItem, version: z.unknown().optional() }).strict();

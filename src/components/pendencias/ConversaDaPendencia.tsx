@@ -2,6 +2,7 @@ import { Paperclip } from "lucide-react";
 import { formatInstantDateTime } from "@/lib/format";
 import { formatarBytes } from "@/lib/fileSize";
 import type { AnexoDaConversa, MensagemDaConversa } from "@/lib/financeiro/pendencias/consultas";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 function ListaDeAnexos({ anexos, baseDoDownload }: { anexos: AnexoDaConversa[]; baseDoDownload: string }) {
   if (anexos.length === 0) return null;
@@ -57,7 +58,7 @@ export function ConversaDaPendencia({
         {abertura.descricao ? (
           <p className="mt-1.5 text-body whitespace-pre-wrap break-words">{abertura.descricao}</p>
         ) : (
-          <p className="mt-1.5 text-body text-fg-muted">Sem descrição.</p>
+          <VazioDeSecao>Sem descrição.</VazioDeSecao>
         )}
         <ListaDeAnexos anexos={abertura.anexos} baseDoDownload={baseDoDownload} />
       </li>
