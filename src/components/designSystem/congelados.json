@@ -669,7 +669,6 @@
     "components/kanban/TaskFieldsPanel.tsx": 7,
     "components/kanban/TaskListView.tsx": 4,
     "components/kanban/TimeTrackingSection.tsx": 1,
-    "components/kanban/VisaoDosQuadros.tsx": 1,
     "components/notificacoes/CartaoDeNotificacao.tsx": 1,
     "components/ops/OpsCenter.tsx": 2,
     "components/portal/CeciDoPortal.tsx": 3,

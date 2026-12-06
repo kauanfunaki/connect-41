@@ -476,7 +476,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Entre no setor e clique em “Quadro de tarefas”, no Geral da barra lateral, logo abaixo de “Cadastros”.",
           "Cada cartão é um espaço, com as tarefas logo abaixo do nome. Clique em uma tarefa para abri-la.",
           "Clique no nome do espaço para ver as “Pastas” e as “Tarefas” que estão nele — as das pastas também, com a pasta de cada uma.",
-          "A tarefa abre em “Lista” e “Kanban” conforme o setor: quem coordena escolhe em “Visão dos quadros”, no Quadro de tarefas, e vale para todos do setor.",
+          "A tarefa abre em “Lista” e “Kanban” conforme o setor: quem coordena escolhe no Quadro de tarefas, em “Configurar”, na aba “Visão”, e vale para todos do setor.",
           "Use a busca e o botão “Filtros” para filtrar por “Responsável”, “Criador”, “Etiqueta”, “Prioridade” e “Prazo”.",
         ],
       },
@@ -522,7 +522,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Abertura automática: de onde as tarefas nascem sozinhas",
         passos: [
-          "No Quadro de tarefas do setor, clique em “Abertura automática”. O botão aparece para quem coordena o setor.",
+          "No Quadro de tarefas do setor, clique em “Configurar” e abra a aba “Abertura automática”. O botão aparece para quem coordena o setor.",
           "No alto ficam os quadros do setor, cada um com quantos gatilhos tem. Clique num quadro para ver, à direita, os eventos que abrem tarefa nele.",
           "Clique em “Adicionar gatilho”, escolha o evento (por exemplo, “Chamado chegou ao setor”), a coluna e o responsável, e clique em “Adicionar”. Um quadro pode ter vários gatilhos.",
           "Cada evento vira uma tarefa só, e só o que acontecer depois de ligado o gatilho. O interruptor liga e desliga; desligar não apaga as tarefas já abertas. Excluir fica no “⋯”.",
@@ -545,7 +545,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       "Criar e editar espaços é para o gestor do setor e os administradores. O que os colaboradores fazem em cada espaço é a “Permissão padrão” dele: “Edição total” (criam e editam, e criam pastas), “Editar” (criam e editam, sem pastas), “Comentário” (só comentam) ou “Apenas exibição” (só veem).",
       "Excluir atividade, subatividade, comentário, item do checklist, coluna, espaço, pasta ou tarefa é só do Administrador ou do Super Admin, e não pode ser desfeito. Excluir uma atividade leva junto as subatividades de todos os níveis abaixo dela; a confirmação diz quantas são. Quem escreveu um comentário corrige pelo “Editar”.",
       "Hora apontada errada se corrige na atividade, em “Horas apontadas”: clique no lápis do lançamento.",
-      "As tags que aparecem em “Etiquetas” se cadastram no Quadro de tarefas do setor, no botão “Tags”, ao lado de “Abertura automática”. O botão aparece para quem coordena o setor; excluir uma tag é só do Administrador.",
+      "As tags que aparecem em “Etiquetas” se cadastram no Quadro de tarefas do setor, em “Configurar”, na aba “Tags”. O botão aparece para quem coordena o setor; excluir uma tag é só do Administrador.",
       "Cada tarefa tem um código curto, TAR e o número (TAR-77), no alto da tarefa aberta. Digite o código na busca (Ctrl+K) para abrir a tarefa no quadro dela.",
       "A tela “Todas as tarefas” reúne num lugar só as tarefas de todos os seus setores. Para chegar nela, clique em “Todas as tarefas”, no topo do Meu dia.",
     ],

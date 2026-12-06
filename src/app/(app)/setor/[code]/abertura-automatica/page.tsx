@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Briefcase, CalendarClock, FolderKanban, Inbox, Repeat, Zap } from "lucide-react";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { CabecalhoDasConfiguracoesDoQuadro } from "@/components/kanban/CabecalhoDasConfiguracoesDoQuadro";
+import { contagensDasConfiguracoes } from "@/lib/kanban/configuracoesDoQuadroServidor";
 import { Button } from "@/components/ui/Button";
 import { Selo } from "@/components/ui/Selo";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
@@ -42,11 +42,12 @@ export default async function AberturaAutomaticaPage({
   const ctx = await getAuthContext();
   if (!canViewSector(ctx, code)) notFound();
 
-  const [{ labels }, painel, quadros, pessoas] = await Promise.all([
+  const [{ labels }, painel, quadros, pessoas, contagens] = await Promise.all([
     getSectorMaps(ctx.tenantId),
     painelDaAbertura(ctx.tenantId, code),
     quadrosComGatilhos(ctx.tenantId, code),
     getSectorUsers(ctx.tenantId, code),
+    contagensDasConfiguracoes(ctx.tenantId, code),
   ]);
   const setor = sectorLabel(labels, code);
   const coordena = canManageSector(ctx, code);
@@ -66,11 +67,9 @@ export default async function AberturaAutomaticaPage({
 
   return (
     <PageContainer>
-      <Breadcrumb
-        className="mb-1!"
-        items={[{ label: `Quadro de tarefas · ${setor}`, href: `/setor/${code}` }, { label: "Abertura automática" }]}
-      />
-      <PageHeader title="Abertura automática" subtitle={`De onde as tarefas de ${setor} nascem sozinhas no Quadro de tarefas.`} />
+      {/* A aba Abertura automática das Configurações do Quadro (06/12/2026,
+          MEL-1136): o "Configurar" do topo do Quadro de tarefas leva para cá. */}
+      <CabecalhoDasConfiguracoesDoQuadro code={code} setor={setor} ativa="abertura" coordena={coordena} contagens={contagens} />
 
       {quadros.length > 0 && quadro && (
         <div className="mb-8 grid grid-cols-1 overflow-hidden rounded-lg border border-border bg-surface shadow-[var(--c41-shadow-xs)] md:grid-cols-[320px_minmax(0,1fr)]">

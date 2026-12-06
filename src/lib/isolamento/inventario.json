@@ -859,6 +859,7 @@
   "src/app/(app)/setor/[code]/abertura-automatica/actions.ts#salvarAberturaDosProcessos": "generico",
   "src/app/(app)/setor/[code]/abertura-automatica/page.tsx#default": "generico",
   "src/app/(app)/setor/[code]/actions.ts#salvarVisaoDosQuadros": "generico",
+  "src/app/(app)/setor/[code]/configuracoes/page.tsx#default": "generico",
   "src/app/(app)/setor/[code]/espacos/[spaceId]/page.tsx#default": "generico",
   "src/app/(app)/setor/[code]/grupo/[grupo]/page.tsx#default": "generico",
   "src/app/(app)/setor/[code]/page.tsx#default": "generico",
