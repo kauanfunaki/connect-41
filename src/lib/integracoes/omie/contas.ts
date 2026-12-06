@@ -75,6 +75,26 @@ export async function listarContasOmie(tenantId: string, agora: Date): Promise<C
     .sort((a, b) => a.empresa.localeCompare(b.empresa, "pt-BR"));
 }
 
+/**
+ * As empresas com conta do Omie que dá para chamar: ligada e com App Key e
+ * App Secret — a régua de `contaDaEmpresa`. Para o seletor das telas que leem
+ * o Omie na hora (Estoque, 06/12/2026, BUG-1146), no lugar das ~400 empresas
+ * ativas: a pessoa escolhia uma sem conta e caía em "sem conta". O mesmo
+ * recorte da Emitir NFS-e, numa consulta só, sem o estado de cada conta.
+ */
+export async function empresasComContaOmie(tenantId: string): Promise<string[]> {
+  const conexoes = await getPrisma().tenantIntegration.findMany({
+    where: { tenantId, integrationCode: "omie", enabled: true, instanceKey: { startsWith: PREFIXO_DA_EMPRESA } },
+    select: { instanceKey: true, configEnc: true },
+  });
+  return conexoes
+    .filter((c) => {
+      const config = lerConfig(c.configEnc);
+      return Boolean(config.appKey && config.appSecret);
+    })
+    .map((c) => c.instanceKey.slice(PREFIXO_DA_EMPRESA.length));
+}
+
 export async function salvarContaOmie(p: {
   tenantId: string;
   companyId: string;
