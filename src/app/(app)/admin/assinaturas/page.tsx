@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Building2, Receipt } from "lucide-react";
+import { Ban, Building2, CircleCheck, CircleDashed, Hourglass, OctagonAlert, Receipt } from "lucide-react";
+import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -11,12 +12,26 @@ import { PainelDasAssinaturas, type PlanoParaEscolher } from "@/components/admin
 import { hojeIso } from "@/lib/datas/calendario";
 import {
   ACOES_DO_HISTORICO,
+  botoesDeSituacao,
+  contarSituacoes,
   historicoDaAssinatura,
+  lerFiltroDeSituacao,
   totaisDasAssinaturas,
   type EntradaDoHistorico,
+  type FiltroDeSituacao,
   type LinhaDaAssinatura,
   type LinhaDoLog,
 } from "@/lib/assinaturas/painel";
+
+/** O ícone de cada aba de situação (a aba sempre tem o seu, 29/10/2026). */
+const ICONE_DA_SITUACAO: Record<FiltroDeSituacao, React.ReactNode> = {
+  todas: <Building2 size={14} aria-hidden />,
+  ACTIVE: <CircleCheck size={14} aria-hidden />,
+  TRIAL: <Hourglass size={14} aria-hidden />,
+  PAST_DUE: <OctagonAlert size={14} aria-hidden />,
+  CANCELED: <Ban size={14} aria-hidden />,
+  SEM: <CircleDashed size={14} aria-hidden />,
+};
 
 /** Quantas linhas da Auditoria a tela lê para o histórico — sobra para anos de uso. */
 const LIMITE_DO_HISTORICO = 3000;
@@ -54,7 +69,12 @@ async function lerHistoricos(tenantIds: string[], nomeDoPlano: (id: string) => s
 // contagem, a tabela com selos e "renova em X dias", e o Editar num painel ao
 // lado, com o histórico. Era uma lista de linhas em texto cinza. Só o Super
 // Admin — as regras de salvar são as de antes (actions.ts).
-export default async function AssinaturasPage() {
+//
+// O recorte por situação virou aba com a contagem, logo abaixo do título
+// (06/12/2026, D8 da varredura de design, MEL-1083): era uma fileira de pílulas
+// junto da lista, que se lia como mais um filtro. A aba vai no endereço
+// (`?situacao=`), como nos Chamados e nas Transferências.
+export default async function AssinaturasPage({ searchParams }: { searchParams: Promise<{ situacao?: string }> }) {
   const ctx = await getAuthContext();
   if (ctx.role !== "SUPER_ADMIN") notFound();
 
@@ -114,6 +134,16 @@ export default async function AssinaturasPage() {
   // Na escolha do plano: os ativos, mais o que o cliente já usa mesmo inativo —
   // sem ele, o campo abria vazio e salvar trocava o plano sem ninguém pedir.
   const emUso = new Set(tenants.map((t) => t.subscription?.planId).filter(Boolean));
+  const contagem = contarSituacoes(linhas);
+  const situacao = lerFiltroDeSituacao((await searchParams).situacao, contagem);
+  const abas = botoesDeSituacao(contagem).map((b) => ({
+    chave: b.filtro,
+    rotulo: b.rotulo,
+    href: b.filtro === "todas" ? "/admin/assinaturas" : `/admin/assinaturas?situacao=${b.filtro}`,
+    icone: ICONE_DA_SITUACAO[b.filtro],
+    contagem: b.n,
+  }));
+
   const planosParaEscolher: PlanoParaEscolher[] = plans
     .filter((p) => p.active || emUso.has(p.id))
     .map((p) => ({ id: p.id, nome: p.name, ativo: p.active }));
@@ -134,13 +164,17 @@ export default async function AssinaturasPage() {
           <EmptyState icon={<Building2 />} title="Nenhum escritório cadastrado" />
         </Card>
       ) : (
-        <PainelDasAssinaturas
-          linhas={linhas}
-          totais={totaisDasAssinaturas(linhas)}
-          planos={planosParaEscolher}
-          historicos={Object.fromEntries(historicos)}
-          hoje={hojeIso()}
-        />
+        <>
+          <AbasDeLink aria-label="Assinaturas por situação" ativa={situacao} abas={abas} />
+          <PainelDasAssinaturas
+            filtro={situacao}
+            linhas={linhas}
+            totais={totaisDasAssinaturas(linhas)}
+            planos={planosParaEscolher}
+            historicos={Object.fromEntries(historicos)}
+            hoje={hojeIso()}
+          />
+        </>
       )}
     </PageContainer>
   );

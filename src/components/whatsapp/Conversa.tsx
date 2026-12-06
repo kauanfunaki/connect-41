@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
   ArrowRight,
   Bot,
   Briefcase,
   CircleDot,
-  FileText,
   Hand,
   Link2,
   Phone,
@@ -28,13 +27,16 @@ import { Button } from "@/components/ui/Button";
 import { AlinhadoAoCampo, CampoForm } from "@/components/ui/CampoForm";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Select } from "@/components/ui/Select";
-import { Textarea } from "@/components/ui/Textarea";
 import { Aviso } from "@/components/ui/Aviso";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { AcaoRapida, BarraDoPainel, LinhasDeInfo, PainelDeConversa } from "@/components/conversas/caixa/Caixa";
-import { AbasDoPainel, RolarParaOFim } from "@/components/conversas/caixa/Interativos";
+import { AbasDoPainel } from "@/components/conversas/caixa/Interativos";
+import { AreaDaConversa } from "@/components/shared/AreaDaConversa";
+import { AnexoNaBolha, BolhaDaConversa, ConversaVazia, MarcaNaConversa, NoLugarDoCompositor, SeparadorDeDia, TextoDaBolha } from "@/components/shared/PecasDaConversa";
+import { CampoDaMensagem, CompositorDaConversa } from "@/components/shared/CompositorDaConversa";
+import { abreDiaNovo, diaDaConversa, horaDaConversa } from "@/lib/conversas/dias";
 import { formatInstantDateTime } from "@/lib/format";
 import {
   situacaoDaConversa,
@@ -396,14 +398,12 @@ export function Conversa({ conversa, agora, candidaturas }: Props) {
   // A conversa ocupa o resto do painel: as mensagens rolam (abrem no fim, na
   // mais nova) e a caixa de escrever fica parada embaixo. Era uma caixa de no
   // máximo 28rem dentro de um painel que rolava inteiro — o Kauan rolava a
-  // cada três mensagens lidas (14/10/2026).
+  // cada três mensagens lidas (14/10/2026). Desde 06/12/2026 (MEL-1140), nas
+  // peças de conversa do Connect, as mesmas do Atendimento e das Solicitações:
+  // a hora e quem mandou dentro da bolha, e a data no separador do dia.
   const abaConversa = (
     <>
-      <RolarParaOFim fim={mensagens.at(-1)?.id ?? null} className="flex-1 min-h-0 flex flex-col gap-2 px-4 sm:px-5 py-3">
-        {/* Conversa curta encosta embaixo, perto da caixa de escrever, como num
-            app de mensagem. Margem automática, e não `justify-end`: com este,
-            o começo de uma conversa longa ficaria fora do alcance da rolagem. */}
-        <div aria-hidden className="mt-auto" />
+      <AreaDaConversa fim={mensagens.at(-1)?.id ?? null}>
         {temAnteriores && mensagens.length > 0 && (
           <div className="flex justify-center pb-1">
             <Button size="sm" variant="secondary" disabled={carregandoAnteriores} onClick={() => void carregarAnteriores()}>
@@ -412,47 +412,45 @@ export function Conversa({ conversa, agora, candidaturas }: Props) {
           </div>
         )}
         {mensagens.length === 0 ? (
-          <VazioDeSecao centro>Nenhuma mensagem ainda.</VazioDeSecao>
+          <ConversaVazia />
         ) : (
-          comMarcasDeEncerramento(mensagens, conversa.encerramentos, temAnteriores, (m) => {
+          comMarcasDeEncerramento(mensagens, conversa.encerramentos, temAnteriores, (m, anterior) => {
             const minha = m.direction === "SAIDA";
             return (
-              <div key={m.id} className={minha ? "self-end max-w-[80%]" : "self-start max-w-[80%]"}>
-                <div
-                  className={`rounded-lg px-3.5 py-2 text-ui whitespace-pre-wrap ${
-                    minha
-                      ? m.status === "BLOQUEADA"
-                        ? "bg-warning-bg border border-warning/30 text-fg rounded-br-md"
-                        : "bg-brand/10 border border-brand/20 text-fg rounded-br-md"
-                      : "bg-surface-2 border border-border text-fg rounded-bl-md"
-                  }`}
+              <Fragment key={m.id}>
+                {abreDiaNovo(m.createdAt, anterior?.createdAt) && <SeparadorDeDia>{diaDaConversa(m.createdAt)}</SeparadorDeDia>}
+                <BolhaDaConversa
+                  lado={minha ? "saida" : "entrada"}
+                  tom={m.status === "BLOQUEADA" ? "bloqueada" : "normal"}
+                  autor={
+                    minha ? (
+                      m.doRobo ? (
+                        <>
+                          <Bot aria-hidden /> Assistente
+                        </>
+                      ) : (
+                        <>
+                          <User aria-hidden /> Equipe
+                        </>
+                      )
+                    ) : null
+                  }
+                  hora={horaDaConversa(m.createdAt)}
+                  situacao={
+                    // Bloqueada é o rascunho que o robô ia mandar e não mandou —
+                    // quem assumiu aproveita ou descarta sabendo.
+                    m.status === "BLOQUEADA" ? (
+                      <span className="text-warning-fg"> · não enviada</span>
+                    ) : m.status === "FALHOU" ? (
+                      <span className="text-danger"> · falhou</span>
+                    ) : null
+                  }
                 >
-                  {m.body}
-                  {m.anexo && (
-                    <a href={`/api/whatsapp/midia/${m.id}`} className="mt-1 flex items-center gap-1 text-fs-2 text-brand hover:underline">
-                      <FileText size={12} /> Baixar {m.anexo.nome}
-                    </a>
-                  )}
-                </div>
-                <p className={`text-micro text-fg-muted mt-0.5 flex items-center gap-1 ${minha ? "justify-end" : ""}`}>
-                  {minha &&
-                    (m.doRobo ? (
-                      <>
-                        <Bot size={10} /> assistente ·
-                      </>
-                    ) : (
-                      <>
-                        <User size={10} /> time ·
-                      </>
-                    ))}
-                  {formatInstantDateTime(m.createdAt)}
-                  {/* Bloqueada é o rascunho que o robô ia mandar e não mandou —
-                      quem assumiu aproveita ou descarta sabendo. */}
-                  {m.status === "BLOQUEADA" && <span className="text-warning-fg">· não enviada</span>}
-                  {m.status === "FALHOU" && <span className="text-danger">· falhou</span>}
-                </p>
-                {m.error && <p className={`text-micro ${m.status === "FALHOU" ? "text-danger" : "text-fg-muted"}`}>motivo: {m.error}</p>}
-              </div>
+                  {m.body && <TextoDaBolha>{m.body}</TextoDaBolha>}
+                  {m.anexo && <AnexoNaBolha href={`/api/whatsapp/midia/${m.id}`} nome={m.anexo.nome} />}
+                  {m.error && <p className={`mt-0.5 text-micro ${m.status === "FALHOU" ? "text-danger" : "text-fg-muted"}`}>motivo: {m.error}</p>}
+                </BolhaDaConversa>
+              </Fragment>
             );
           })
         )}
@@ -464,46 +462,42 @@ export function Conversa({ conversa, agora, candidaturas }: Props) {
             {rotuloDoDesfecho(ultimoEncerramento.desfecho)}. A próxima mensagem do candidato abre um novo atendimento com o assistente.
           </p>
         )}
-      </RolarParaOFim>
+      </AreaDaConversa>
 
-      <div className="shrink-0 border-t border-border-soft px-3 sm:px-4 pt-2.5 pb-3">
-        {resposta.pode ? (
-          <div className="rounded-lg border border-border bg-surface focus-within:border-brand/50 transition-colors">
-            <Textarea
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              onKeyDown={(e) => {
-                // Ctrl+Enter envia; Enter sozinho quebra a linha, como antes.
-                if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && texto.trim() && !ocupado) {
-                  e.preventDefault();
-                  void correr(() => responderConversa(conversa.id, texto), true);
-                }
-              }}
-              placeholder="Escreva para o candidato…"
-              rows={2}
-              aria-label="Resposta ao candidato"
-              className="border-0 shadow-none focus:ring-0 resize-none"
-            />
-            {/* `pr-12` até 1800px: a Ceci (o botão do chat de IA, no canto de
-                baixo da tela) ficava por cima do "Enviar" agora que a caixa de
-                escrever não rola mais. Em tela larga a página centraliza, e a
-                Ceci cai fora do painel. */}
-            <div className="flex items-center justify-end gap-3 pl-3 pr-12 min-[1800px]:pr-3 pb-2">
-              <p className="mr-auto min-w-0 text-micro text-fg-muted">
-                {situacao === "encerrada"
-                  ? "Responder abre um novo atendimento e assume a conversa."
-                  : "Responder assume a conversa — o assistente para de responder aqui."}{" "}
-                Ctrl+Enter envia.
-              </p>
-              <Button size="sm" disabled={ocupado || !texto.trim()} onClick={() => correr(() => responderConversa(conversa.id, texto), true)}>
-                <Send size={14} /> {ocupado ? "Enviando…" : "Enviar"}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <p className="text-ui text-fg-secondary rounded-lg bg-surface-2 px-3 py-2">{resposta.motivo}</p>
-        )}
-      </div>
+      {resposta.pode ? (
+        <CompositorDaConversa
+          folgaDaCeci
+          acoes={
+            <Button size="sm" disabled={ocupado || !texto.trim()} onClick={() => correr(() => responderConversa(conversa.id, texto), true)}>
+              <Send size={14} /> {ocupado ? "Enviando…" : "Enviar"}
+            </Button>
+          }
+          ferramentas={
+            <p className="min-w-0 px-1 text-micro text-fg-muted">
+              {situacao === "encerrada"
+                ? "Responder abre um novo atendimento e assume a conversa."
+                : "Responder assume a conversa — o assistente para de responder aqui."}{" "}
+              Ctrl+Enter envia.
+            </p>
+          }
+        >
+          <CampoDaMensagem
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            onKeyDown={(e) => {
+              // Ctrl+Enter envia; Enter sozinho quebra a linha, como antes.
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && texto.trim() && !ocupado) {
+                e.preventDefault();
+                void correr(() => responderConversa(conversa.id, texto), true);
+              }
+            }}
+            placeholder="Escreva para o candidato…"
+            aria-label="Resposta ao candidato"
+          />
+        </CompositorDaConversa>
+      ) : (
+        <NoLugarDoCompositor>{resposta.motivo}</NoLugarDoCompositor>
+      )}
     </>
   );
 
@@ -621,18 +615,24 @@ function comMarcasDeEncerramento(
   mensagens: Mensagem[],
   encerramentos: ConversaDetalhada["encerramentos"],
   temAnteriores: boolean,
-  mensagem: (m: Mensagem) => ReactNode
+  mensagem: (m: Mensagem, anterior: Mensagem | null) => ReactNode
 ): ReactNode[] {
-  return intercalarEncerramentos(mensagens, encerramentos, temAnteriores).map((item) => {
-    if (item.tipo === "mensagem") return mensagem(item.mensagem);
+  const itens = intercalarEncerramentos(mensagens, encerramentos, temAnteriores);
+  // A mensagem de antes de cada item (pulando as marcas): decide o separador do dia.
+  let ultima: Mensagem | null = null;
+  const anteriores = itens.map((x) => {
+    const antes = ultima;
+    if (x.tipo === "mensagem") ultima = x.mensagem;
+    return antes;
+  });
+  return itens.map((item, i) => {
+    if (item.tipo === "mensagem") return mensagem(item.mensagem, anteriores[i] ?? null);
     const e = item.encerramento;
     return (
-      <div key={`fim-${item.indice}`} className="flex items-center gap-2 my-1 text-micro text-fg-muted" role="separator">
-        <span className="h-px flex-1 bg-border" />
+      <MarcaNaConversa key={`fim-${item.indice}`}>
         Atendimento encerrado · {rotuloDoDesfecho(e.desfecho)}
         {e.por ? ` · por ${e.por}` : ""} · {formatInstantDateTime(e.em)}
-        <span className="h-px flex-1 bg-border" />
-      </div>
+      </MarcaNaConversa>
     );
   });
 }

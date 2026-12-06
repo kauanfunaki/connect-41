@@ -14,22 +14,27 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { Card } from "@/components/ui/Card";
 import { InfoRow } from "@/components/empresas/InfoRow";
 import { ConversaDaPendencia } from "@/components/pendencias/ConversaDaPendencia";
-import { ResponderPendencia } from "@/components/pendencias/ResponderPendencia";
+import { ResponderNaConversa } from "@/components/pendencias/ResponderNaConversa";
+import { AreaDaConversa } from "@/components/shared/AreaDaConversa";
+import { TelaDeConversa } from "@/components/shared/TelaDeConversa";
+import { NoLugarDoCompositor } from "@/components/shared/PecasDaConversa";
 import { SeloDaSolicitacao, SeloDoPrazoDeResposta } from "@/components/solicitacoes/SelosDaSolicitacao";
 import { AcoesDaSolicitacao } from "@/components/solicitacoes/AcoesDaSolicitacao";
-import { CamposDaRespostaDaEquipe } from "@/components/solicitacoes/CamposDaRespostaDaEquipe";
 import { carregarSolicitacao } from "@/lib/solicitacoes/consultas";
 import { podeAgirNaSolicitacao, podeVerSolicitacao } from "@/lib/solicitacoes/acesso";
 import { emAberto } from "@/lib/solicitacoes/regras";
 import { responderSolicitacaoEquipe } from "../actions";
-import { CampoGuardarNosArquivos } from "@/components/arquivos/CampoGuardarNosArquivos";
 import { destinosDaEmpresa } from "@/lib/drive/servidor";
 import { abrirPeloEndereco } from "@/lib/enderecoCurtoServidor";
 import { endereco } from "@/lib/enderecoCurto";
 
 export const dynamic = "force-dynamic";
 
-/** Uma solicitação vista pela equipe: o pedido, o prazo prometido, a conversa (com as notas internas) e as ações. */
+/**
+ * Uma solicitação vista pela equipe: o pedido, o prazo prometido, a conversa
+ * (com as notas internas) e as ações. Desde 06/12/2026 (MEL-1138) a tela tem a
+ * altura da janela: a conversa rola por dentro e a ficha fica no painel ao lado.
+ */
 export default async function SolicitacaoPage({
   params,
   searchParams,
@@ -56,7 +61,7 @@ export default async function SolicitacaoPage({
   const aberta = emAberto(s.status);
 
   return (
-    <PageContainer>
+    <PageContainer className="lg:h-full lg:flex lg:flex-col">
       {/* Trilha no lugar do "← Solicitações" escrito à mão, e a situação no
           `meta`, embaixo do título — o desenho de registro de trabalho do
           processo e do lead (padrões aceitos em 08/10/2026). Era no `action`,
@@ -86,85 +91,89 @@ export default async function SolicitacaoPage({
         }
       />
 
-      <Card className="mb-5 p-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          {/* Os fatos no par rótulo/valor das fichas (`InfoRow`, como na do
-              lead) — eram rótulos em caixa alta escritos à mão (15/10/2026). */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-4 min-w-0 flex-1">
-            <InfoRow label="Aberta por" value={`${s.abertaPor} · ${formatInstantDateTime(s.abertaEm)}`} />
-            <InfoRow label="Responsável" value={s.responsavel?.nome ?? "Ninguém assumiu"} />
-            <InfoRow
-              label={s.respondidaEm ? "Primeira resposta" : "Resposta prometida até"}
-              value={s.respondidaEm ? formatInstantDateTime(s.respondidaEm) : formatInstantDate(s.prazo)}
-              mono
-            />
-            {!aberta && s.encerradaEm && (
-              <InfoRow
-                label="Encerrada"
-                value={`${formatInstantDateTime(s.encerradaEm)}${s.encerradaPor ? ` · ${s.encerradaPor}` : " · pelo cliente"}`}
-                className="sm:col-span-3"
+      {/* A conversa à esquerda, com as mensagens rolando por dentro e a caixa de
+          escrever parada embaixo; a ficha da solicitação no painel da direita,
+          que não estica com a conversa (06/12/2026, MEL-1138, alternativa A). */}
+      <TelaDeConversa
+        rotulo={`Conversa da solicitação nº ${s.numero}`}
+        conversa={
+          <>
+            <AreaDaConversa fim={s.mensagens.at(-1)?.id ?? "abertura"}>
+              <ConversaDaPendencia
+                abertura={{ descricao: s.descricao, anexos: s.anexosDaAbertura, por: s.abertaPor, em: s.abertaEm, lado: "CLIENTE" }}
+                mensagens={s.mensagens}
+                baseDoDownload="/api/solicitacoes/anexos"
+                ladoDeQuemVe="EQUIPE"
+                moldura={false}
               />
+            </AreaDaConversa>
+            {podeAgir ? (
+              <ResponderNaConversa
+                alvo={s.id}
+                acao={responderSolicitacaoEquipe}
+                linhaDoCliente="O cliente recebe um e-mail avisando que há resposta. O texto fica só no portal."
+                notaInterna
+                depois
+                clienteTravado={aberta ? null : "Solicitação encerrada: reabra para responder ao cliente. A nota interna continua valendo."}
+                destinos={destinos}
+              />
+            ) : (
+              <NoLugarDoCompositor>Você acompanha esta solicitação, sem responder ao cliente.</NoLugarDoCompositor>
             )}
-            {/* O cartão no quadro do setor, quando o assunto liga (09/11/2026).
-                Quem não vê o setor da lista lê onde ele está, sem o link. */}
-            {cartao && (
-              <InfoRow label="Cartão no quadro" className="sm:col-span-3">
-                <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-                  {canViewSector(ctx, cartao.sectorCode) ? (
-                    <Link href={cartao.href} title={`Abrir o cartão em ${cartao.lista}`} className="inline-flex items-center gap-1.5 text-brand hover:underline min-w-0 max-w-full">
-                      <SquareKanban size={14} aria-hidden className="flex-shrink-0" />
-                      <span className="truncate">{cartao.lista}</span>
-                    </Link>
-                  ) : (
-                    <span title={cartao.lista} className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
-                      <SquareKanban size={14} aria-hidden className="flex-shrink-0 text-fg-muted" />
-                      <span className="truncate">{cartao.lista}</span>
-                    </span>
-                  )}
-                  <Selo tom={TOM_DA_ETAPA[cartao.colunaTipo]}>{cartao.coluna}</Selo>
-                </span>
-              </InfoRow>
+          </>
+        }
+        painel={
+          <Card className="p-4 flex flex-col gap-4">
+            <h2 className="text-card-title font-semibold text-fg">Solicitação</h2>
+            {/* Os fatos no par rótulo/valor das fichas (`InfoRow`), um embaixo
+                do outro no painel. */}
+            <div className="flex flex-col gap-3">
+              <InfoRow label="Aberta por" value={`${s.abertaPor} · ${formatInstantDateTime(s.abertaEm)}`} />
+              <InfoRow label="Responsável" value={s.responsavel?.nome ?? "Ninguém assumiu"} />
+              <InfoRow
+                label={s.respondidaEm ? "Primeira resposta" : "Resposta prometida até"}
+                value={s.respondidaEm ? formatInstantDateTime(s.respondidaEm) : formatInstantDate(s.prazo)}
+                mono
+              />
+              {!aberta && s.encerradaEm && (
+                <InfoRow label="Encerrada" value={`${formatInstantDateTime(s.encerradaEm)}${s.encerradaPor ? ` · ${s.encerradaPor}` : " · pelo cliente"}`} />
+              )}
+              {/* O cartão no quadro do setor, quando o assunto liga (09/11/2026).
+                  Quem não vê o setor da lista lê onde ele está, sem o link. */}
+              {cartao && (
+                <InfoRow label="Cartão no quadro">
+                  <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                    {canViewSector(ctx, cartao.sectorCode) ? (
+                      <Link href={cartao.href} title={`Abrir o cartão em ${cartao.lista}`} className="inline-flex items-center gap-1.5 text-brand hover:underline min-w-0 max-w-full">
+                        <SquareKanban size={14} aria-hidden className="flex-shrink-0" />
+                        <span className="truncate">{cartao.lista}</span>
+                      </Link>
+                    ) : (
+                      <span title={cartao.lista} className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
+                        <SquareKanban size={14} aria-hidden className="flex-shrink-0 text-fg-muted" />
+                        <span className="truncate">{cartao.lista}</span>
+                      </span>
+                    )}
+                    <Selo tom={TOM_DA_ETAPA[cartao.colunaTipo]}>{cartao.coluna}</Selo>
+                  </span>
+                </InfoRow>
+              )}
+            </div>
+            {podeAgir && (
+              <div className="border-t border-border-soft pt-3">
+                <AcoesDaSolicitacao
+                  id={s.id}
+                  status={s.status}
+                  souResponsavel={!!ctx.userId && s.responsavel?.id === ctx.userId}
+                  setorAtual={s.setor}
+                  setores={ativos.map((a) => ({ code: a.code, label: a.label }))}
+                  noPainel
+                />
+              </div>
             )}
-          </div>
-          {podeAgir && (
-            <AcoesDaSolicitacao
-              id={s.id}
-              status={s.status}
-              souResponsavel={!!ctx.userId && s.responsavel?.id === ctx.userId}
-              setorAtual={s.setor}
-              setores={ativos.map((a) => ({ code: a.code, label: a.label }))}
-            />
-          )}
-        </div>
-      </Card>
-
-      <ConversaDaPendencia
-        abertura={{ descricao: s.descricao, anexos: s.anexosDaAbertura, por: s.abertaPor, em: s.abertaEm }}
-        mensagens={s.mensagens}
-        baseDoDownload="/api/solicitacoes/anexos"
-        ladoDeQuemVe="EQUIPE"
+          </Card>
+        }
       />
-
-      {podeAgir && (
-        <Card className="mt-5 p-4">
-          <ResponderPendencia
-            alvo={s.id}
-            acao={responderSolicitacaoEquipe}
-            rotulo="Enviar"
-            dica={
-              aberta
-                ? "O cliente recebe um e-mail avisando que há resposta — o texto fica só no portal."
-                : "Solicitação encerrada: reabra para responder ao cliente. A nota interna continua valendo."
-            }
-            extras={
-              <>
-                <CamposDaRespostaDaEquipe id={s.id} />
-                <CampoGuardarNosArquivos companyId={s.empresaId} destinos={destinos} />
-              </>
-            }
-          />
-        </Card>
-      )}
     </PageContainer>
   );
 }

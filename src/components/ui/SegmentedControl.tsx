@@ -64,6 +64,14 @@ type Comum<K extends string> = {
    * docs/DESIGN-SYSTEM-CAMPOS.md, seção 3.
    */
   larguraCheia?: boolean;
+  /**
+   * Com `larguraCheia`, cada opção na largura do próprio rótulo, numa linha só
+   * (06/12/2026, decisão D7 do Kauan, MEL-1083): com muitas opções, as partes
+   * iguais quebravam o rótulo mais comprido ("Não informada") em duas linhas,
+   * grande demais perto dos outros. As opções crescem juntas para ocupar a
+   * largura; se nem assim couberem (o celular estreito), a fileira quebra.
+   */
+  rotulosNumaLinha?: boolean;
 };
 
 type PorEstado<K extends string> = Comum<K> & {
@@ -156,15 +164,17 @@ export function SegmentedControl<K extends string>({
   className = "",
   tocavel = false,
   larguraCheia = false,
+  rotulosNumaLinha = false,
 }: (PorEstado<K> & { onNavigate?: undefined }) | PorUrl<K>) {
-  const caixa = larguraCheia ? CAIXA.replace("inline-flex", "flex w-full") : CAIXA;
+  const caixa = larguraCheia ? CAIXA.replace("inline-flex", `flex w-full${rotulosNumaLinha ? " flex-wrap" : ""}`) : CAIXA;
+  const larguraDoSegmento = !larguraCheia ? "" : rotulosNumaLinha ? " flex-auto justify-center whitespace-nowrap px-2!" : " flex-1 min-w-0 justify-center";
   return (
     <div role="group" aria-label={label} className={`${caixa} ${className}`.trim()}>
       {items.map((item) => {
         const ativo = item.key === active;
         // O tom do item ganha do tom do grupo: o grupo diz a linguagem
         // padrão, o item diz a cor daquele estado específico.
-        const classe = `${SEGMENTO}${larguraCheia ? " flex-1 min-w-0 justify-center" : ""} ${tocavel ? "h-11 sm:h-8" : "h-8"} ${ativo ? ATIVO[item.tone ?? tone] : INATIVO}`;
+        const classe = `${SEGMENTO}${larguraDoSegmento} ${tocavel ? "h-11 sm:h-8" : "h-8"} ${ativo ? ATIVO[item.tone ?? tone] : INATIVO}`;
         const conteudo = (
           <>
             {item.icon}

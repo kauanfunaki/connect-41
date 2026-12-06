@@ -72,7 +72,17 @@ export function filtrarPorSituacao(linhas: readonly LinhaDaAssinatura[], filtro:
   return filtro === "todas" ? [...linhas] : linhas.filter((l) => situacaoDaLinha(l) === filtro);
 }
 
-/** Os botões de situação, na ordem da tela. "Canceladas" só aparece quando há alguma. */
+/**
+ * A situação pedida no endereço (`?situacao=`, as abas da tela desde
+ * 06/12/2026). O que não for situação, ou "Canceladas" sem nenhuma (a aba não
+ * aparece), volta a "todas".
+ */
+export function lerFiltroDeSituacao(valor: string | undefined, contagem: Record<FiltroDeSituacao, number>): FiltroDeSituacao {
+  const validos: FiltroDeSituacao[] = ["ACTIVE", "TRIAL", "PAST_DUE", "SEM", ...(contagem.CANCELED > 0 ? (["CANCELED"] as const) : [])];
+  return validos.find((v) => v === valor) ?? "todas";
+}
+
+/** As abas de situação, na ordem da tela. "Canceladas" só aparece quando há alguma. */
 export function botoesDeSituacao(contagem: Record<FiltroDeSituacao, number>): { filtro: FiltroDeSituacao; rotulo: string; n: number }[] {
   const botoes: { filtro: FiltroDeSituacao; rotulo: string; n: number }[] = [
     { filtro: "todas", rotulo: "Todas", n: contagem.todas },

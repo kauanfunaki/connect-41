@@ -1,85 +1,100 @@
-import { Paperclip } from "lucide-react";
-import { formatInstantDateTime } from "@/lib/format";
 import { formatarBytes } from "@/lib/fileSize";
+import { abreDiaNovo, diaDaConversa, horaDaConversa } from "@/lib/conversas/dias";
+import { AnexoNaBolha, BolhaDaConversa, NotaInternaNaConversa, SeparadorDeDia, TextoDaBolha } from "@/components/shared/PecasDaConversa";
 import type { AnexoDaConversa, MensagemDaConversa } from "@/lib/financeiro/pendencias/consultas";
-import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
-function ListaDeAnexos({ anexos, baseDoDownload }: { anexos: AnexoDaConversa[]; baseDoDownload: string }) {
+type Lado = "EQUIPE" | "CLIENTE";
+
+function Anexos({ anexos, baseDoDownload }: { anexos: AnexoDaConversa[]; baseDoDownload: string }) {
   if (anexos.length === 0) return null;
   return (
-    <ul className="mt-2 flex flex-col gap-1">
+    <div className="mt-1 flex flex-col">
       {anexos.map((a) => (
-        <li key={a.id}>
-          <a
-            href={`${baseDoDownload}/${a.id}`}
-            className="inline-flex items-center gap-1.5 text-fs-2 text-brand hover:underline break-all"
-          >
-            <Paperclip size={12} className="shrink-0" /> {a.fileName}
-            <span className="text-fg-muted">· {formatarBytes(a.sizeBytes)}</span>
-          </a>
-        </li>
+        <AnexoNaBolha key={a.id} href={`${baseDoDownload}/${a.id}`} nome={a.fileName} detalhe={formatarBytes(a.sizeBytes)} />
       ))}
-    </ul>
+    </div>
   );
 }
 
 /**
  * A conversa em ordem de chegada, com os anexos de cada mensagem.
  *
- * Serve as duas telas: `baseDoDownload` aponta para a rota de quem está vendo
- * (interna ou do portal), porque cada rota confere o próprio escopo e um link
- * para a rota errada simplesmente não abriria.
+ * Desde 06/12/2026 (MEL-1138) em bolhas, com as peças de conversa do Connect
+ * (`shared/PecasDaConversa`), as mesmas do Atendimento e do WhatsApp do
+ * Recrutamento: quem vê fica à direita, o outro lado à esquerda, a nota
+ * interna tracejada na largura toda e a data no separador do dia. Era um feed
+ * de blocos largos com "autor · lado · data e hora" em cada um.
  *
- * A `abertura` é o pedido que começou a pendência. Sem ela, o mesmo componente
- * desenha a conversa livre com o cliente, que não começa por pedido nenhum.
+ * Serve a equipe e o portal: `baseDoDownload` aponta para a rota de quem está
+ * vendo (interna ou do portal), porque cada rota confere o próprio escopo e um
+ * link para a rota errada simplesmente não abriria.
+ *
+ * A `abertura` é o pedido que começou a pendência ou a solicitação, e `lado` é
+ * quem pediu. Sem ela, o mesmo componente desenha a conversa livre com o
+ * cliente, que não começa por pedido nenhum.
+ *
+ * `moldura`: sozinha na página (portal, processo), a conversa vem num fundo
+ * próprio; dentro da `AreaDaConversa`, que já tem fundo e rola, vem sem.
  */
 export function ConversaDaPendencia({
   abertura = null,
   mensagens,
   baseDoDownload,
   ladoDeQuemVe,
+  moldura = true,
 }: {
-  abertura?: { descricao: string | null; anexos: AnexoDaConversa[]; por: string; em: Date } | null;
+  abertura?: { descricao: string | null; anexos: AnexoDaConversa[]; por: string; em: Date; lado?: Lado } | null;
   /** `interna` só chega do lado da equipe (notas da solicitação, que o cliente nunca recebe). */
   mensagens: (MensagemDaConversa & { interna?: boolean })[];
   baseDoDownload: string;
-  ladoDeQuemVe: "EQUIPE" | "CLIENTE";
+  ladoDeQuemVe: Lado;
+  moldura?: boolean;
 }) {
-  // Mensagem é bloco de leitura (08/10/2026): `rounded-lg`, como os cartões da
-  // tela (o `rounded-md` é o raio de controle), e o corpo em 15px, o papel de
-  // mensagem e feed na escala — era 13px. Autor e hora seguem em 11px.
+  const rotuloDoLado = (lado: Lado) => (lado === "EQUIPE" ? "equipe" : "cliente");
+  // A abertura sem lado (telas que ainda não dizem quem pediu) fica do lado de quem vê.
+  const ladoDaAbertura = abertura?.lado ?? ladoDeQuemVe;
   return (
-    <ol className="flex flex-col gap-3">
+    <ol className={`flex flex-col gap-2.5 ${moldura ? "rounded-lg border border-border-soft bg-canvas/50 p-3 sm:p-4" : ""}`.trim()}>
       {abertura && (
-      <li className="rounded-lg border border-border bg-surface px-4 py-3">
-        <p className="text-micro text-fg-muted">
-          {abertura.por} · abriu em {formatInstantDateTime(abertura.em)}
-        </p>
-        {abertura.descricao ? (
-          <p className="mt-1.5 text-body whitespace-pre-wrap break-words">{abertura.descricao}</p>
-        ) : (
-          <VazioDeSecao>Sem descrição.</VazioDeSecao>
-        )}
-        <ListaDeAnexos anexos={abertura.anexos} baseDoDownload={baseDoDownload} />
-      </li>
-      )}
-      {mensagens.map((m) => {
-        const minha = m.lado === ladoDeQuemVe;
-        return (
-          <li
-            key={m.id}
-            className={`rounded-lg border px-4 py-3 ${
-              m.interna ? "border-warning/40 bg-warning-bg ml-6" : minha ? "border-brand/30 bg-brand/5 ml-6" : "border-border bg-surface mr-6"
-            }`}
+        <>
+          <SeparadorDeDia como="li">{diaDaConversa(abertura.em)}</SeparadorDeDia>
+          <BolhaDaConversa
+            como="li"
+            lado={ladoDaAbertura === ladoDeQuemVe ? "saida" : "entrada"}
+            autor={`${abertura.por} · ${rotuloDoLado(ladoDaAbertura)} · abriu o pedido`}
+            hora={horaDaConversa(abertura.em)}
           >
-            <p className="text-micro text-fg-muted">
-              {m.autorNome} · {m.interna ? "nota interna, o cliente não vê" : m.lado === "EQUIPE" ? "equipe" : "cliente"} ·{" "}
-              {formatInstantDateTime(m.criadaEm)}
-            </p>
-            {m.corpo && <p className="mt-1.5 text-body whitespace-pre-wrap break-words">{m.corpo}</p>}
-            <ListaDeAnexos anexos={m.anexos} baseDoDownload={baseDoDownload} />
-          </li>
+            {abertura.descricao ? <TextoDaBolha>{abertura.descricao}</TextoDaBolha> : <TextoDaBolha discreto>Sem descrição.</TextoDaBolha>}
+            <Anexos anexos={abertura.anexos} baseDoDownload={baseDoDownload} />
+          </BolhaDaConversa>
+        </>
+      )}
+      {mensagens.map((m, i) => {
+        const separa = abreDiaNovo(m.criadaEm, i > 0 ? mensagens[i - 1]!.criadaEm : (abertura?.em ?? null));
+        const conteudo = (
+          <>
+            {m.corpo && <TextoDaBolha>{m.corpo}</TextoDaBolha>}
+            <Anexos anexos={m.anexos} baseDoDownload={baseDoDownload} />
+          </>
         );
+        return [
+          separa && <SeparadorDeDia key={`dia-${m.id}`} como="li">{diaDaConversa(m.criadaEm)}</SeparadorDeDia>,
+          m.interna ? (
+            <NotaInternaNaConversa key={m.id} como="li" autor={m.autorNome} hora={horaDaConversa(m.criadaEm)}>
+              {conteudo}
+            </NotaInternaNaConversa>
+          ) : (
+            <BolhaDaConversa
+              key={m.id}
+              como="li"
+              lado={m.lado === ladoDeQuemVe ? "saida" : "entrada"}
+              autor={`${m.autorNome} · ${rotuloDoLado(m.lado)}`}
+              hora={horaDaConversa(m.criadaEm)}
+            >
+              {conteudo}
+            </BolhaDaConversa>
+          ),
+        ];
       })}
     </ol>
   );
