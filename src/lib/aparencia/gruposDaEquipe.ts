@@ -28,7 +28,6 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
   bpo_cadastros: "financeiro",
   bpo_cobranca: "financeiro",
   bpo_painel_carteira: "financeiro",
-  bpo_estoque_omie: "financeiro",
   bpo_dre: "financeiro",
   // A Prévia de fechamento (05/12/2026, MIG-1084): o fechamento do mês do BPO.
   // Na cor do financeiro, ela abre o menu do BPO sem puxar a Emitir NFS-e para o alto.
@@ -36,6 +35,9 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
   dre_economica: "financeiro",
   dre_analises: "financeiro",
   dre_orcamento: "financeiro",
+  // Compras e estoque (06/12/2026, MEL-1150): o módulo "Compras, Estoque e
+  // Produção" do Omie, numa cor que não é a de Finanças.
+  bpo_estoque_omie: "compras",
   // Fiscal e notas: a emissão do BPO e as telas do Fiscal.
   bpo_emitir_nfse: "fiscal",
   fiscal_documentos: "fiscal",

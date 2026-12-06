@@ -350,7 +350,7 @@ function Formulario({
           onAlternar={() => alternar("conta")}
           ajuda={
             comContas.length === 0
-              ? "Nenhuma conta bancária nas empresas marcadas. Dá para tirar a conta prevista, ou cadastrar em Banco e caixa."
+              ? "Nenhuma conta bancária nas empresas marcadas. Dá para tirar a conta prevista, ou cadastrar em Finanças › Conciliação bancária."
               : variasEmpresas
                 ? "A prevista, que a baixa já traz marcada. Uma conta é de uma empresa só: as contas das outras ficam de fora."
                 : "A prevista, que a baixa já traz marcada."
