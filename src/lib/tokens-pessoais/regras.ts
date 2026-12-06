@@ -66,7 +66,11 @@ export function ehRotaDeTokenPessoal(pathname: string) {
     pathname === "/api/v1/controle-interno" ||
     pathname.startsWith("/api/v1/controle-interno/") ||
     // O ranking da Academia (10/11/2026), para o post do Slack pelo n8n.
-    pathname.startsWith("/api/v1/academia/")
+    pathname.startsWith("/api/v1/academia/") ||
+    // Quem é a credencial e o contrato da API (06/12/2026, FUN-1160). O
+    // openapi.json é público: só descreve as rotas, sem dado de escritório.
+    pathname === "/api/v1/eu" ||
+    pathname === "/api/v1/openapi.json"
   );
 }
 

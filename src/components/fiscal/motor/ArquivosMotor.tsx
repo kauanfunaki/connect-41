@@ -13,6 +13,7 @@ import { formatarNumero } from "@/lib/format";
 import type { ArquivoDetalhado, RegistroDeDecisao } from "@/lib/sped/motor";
 import { AcoesDoArquivo } from "./AcoesDoArquivo";
 import { FocoAoAbrir } from "./FocoAoAbrir";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const FILTROS: CampoDeFiltro[] = [
   { chave: "obrigacao", rotulo: "Obrigação", opcoes: [{ value: "icms_ipi", label: "EFD ICMS/IPI" }, { value: "contribuicoes", label: "EFD Contribuições" }] },
@@ -163,7 +164,7 @@ function DetalheDoArquivo({ a, erros, achadosTotal, posteriores, estabelecimento
       <section aria-label="Totais do arquivo">
         <h3 className="mb-2 text-label font-semibold text-fg">Totais do arquivo</h3>
         {a.totais_erro ? <Aviso tom="atencao">Não foi possível ler os totais: {a.totais_erro}</Aviso>
-          : totais.length === 0 ? <p className="text-ui text-fg-muted">Sem totais.</p>
+          : totais.length === 0 ? <VazioDeSecao>Sem totais.</VazioDeSecao>
             : <TabelaFiscal colunas={["Campo", "Valor"]} linhas={totais.map((t) => ({ id: t.campo, celulas: [t.campo, <span key="v" className="tabular-nums">{t.valor}</span>] }))} />}
       </section>
     </div>

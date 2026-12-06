@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { COLUNA_PELO_CONTEUDO, TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { enviarEventosDoMesAction } from "./actions";
 import { pedidoValido, rubricasDoLink } from "./dados";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export const metadata = { title: "Eventos do mês" };
 export const dynamic = "force-dynamic";
@@ -129,9 +130,7 @@ export default async function EventosDoMesPage({ params, searchParams }: { param
           </FormularioDoDp2>
         </div>
         {pessoas.length === 0 && (
-          <p className="text-fs-2 text-fg-muted mt-4">
-            Nenhum colaborador desta empresa está na folha do escritório ainda. Fale com o escritório.
-          </p>
+          <VazioDeSecao>Nenhum colaborador desta empresa está na folha do escritório ainda. Fale com o escritório.</VazioDeSecao>
         )}
       </div>
     </main>

@@ -69,21 +69,21 @@ export type IconeDeModulo =
 export type GrupoDeModulo =
   | "Operação"
   | "Fechamento"
+  | "Finanças"
   | "Seleção"
   | "Pessoas"
   | "Jornada"
   | "Contas"
-  | "Banco e caixa"
   | "Prospecção"
   | "Cliente"
   | "Atendimento"
   | "Documentos"
+  | "Vendas e notas"
   | "Apuração"
   | "Conferência"
   | "Regularização"
   | "Prazos"
   | "Desenvolvimento"
-  | "Resultado"
   | "Relatórios"
   | "Estoque"
   | "Automação"
@@ -103,23 +103,27 @@ export const ORDEM_DOS_GRUPOS: readonly GrupoDeModulo[] = [
   // A Prévia de fechamento do BPO (05/12/2026, MIG-1084): um grupo só dela,
   // que o BPO põe no alto do menu (`ORDEM_DO_MENU_DO_SETOR`).
   "Fechamento",
+  // As Finanças do BPO (06/12/2026, MEL-1150, menu A): o módulo Finanças do
+  // Omie num grupo só, no lugar de Contas, Banco e caixa e Resultado.
+  "Finanças",
   "Seleção",
   "Pessoas",
   "Jornada",
   "Contas",
-  "Banco e caixa",
   // Antes de "Cliente": primeiro quem ainda vai ser cliente (05/10/2026).
   "Prospecção",
   "Cliente",
   "Atendimento",
   "Documentos",
+  // Vendas e notas do BPO (06/12/2026, MEL-1150): os módulos "Vendas e NF-e" e
+  // "Serviços e NFS-e" do Omie. Era "Documentos" no BPO.
+  "Vendas e notas",
   "Apuração",
   "Conferência",
   // Era "Licenças" até 09/11/2026: Licenças e Certidões, no Societário.
   "Regularização",
   "Prazos",
   "Desenvolvimento",
-  "Resultado",
   "Relatórios",
   // O Estoque do Omie (04/12/2026, MEL-1065): saiu de Relatórios e é tela solta
   // do BPO, com um grupo só dela. Logo depois de Relatórios para, com as cores
@@ -135,21 +139,21 @@ export const ORDEM_DOS_GRUPOS: readonly GrupoDeModulo[] = [
 export const ICONE_DO_GRUPO: Record<GrupoDeModulo, IconeDeModulo> = {
   Operação: "Workflow",
   Fechamento: "Calculator",
+  Finanças: "Landmark",
   Seleção: "Briefcase",
   Pessoas: "IdCard",
   Jornada: "Clock",
   Contas: "Receipt",
-  "Banco e caixa": "Landmark",
   Prospecção: "Funnel",
   Cliente: "Users",
   Atendimento: "MessageCircle",
   Documentos: "ReceiptText",
+  "Vendas e notas": "ReceiptText",
   Apuração: "FileSpreadsheet",
   Conferência: "CheckCheck",
   Regularização: "BadgeCheck",
   Prazos: "AlarmClock",
   Desenvolvimento: "GraduationCap",
-  Resultado: "ChartColumn",
   Relatórios: "ChartPie",
   Estoque: "Package",
   Automação: "Workflow",
@@ -173,8 +177,12 @@ export const ICONE_DO_GRUPO: Record<GrupoDeModulo, IconeDeModulo> = {
  * - Societário: Operação, Regularização, Exigências e prazos, Relatórios e
  *   Tarefas automáticas (era Hub de robôs).
  * - BPO (05/12/2026, MIG-1084, menu A): a Prévia de fechamento solta no alto,
- *   antes dos grupos, como o "Financeiro" do SPED Generator; o resto na ordem
- *   de sempre.
+ *   antes dos grupos, como o "Financeiro" do SPED Generator. Desde 06/12/2026
+ *   (MEL-1150, menu A do paralelo com o Omie) os grupos são os módulos do
+ *   Omie, nesta ordem: Finanças, Vendas e notas, Estoque do cliente,
+ *   Relatórios e Cadastros. O "Cliente" (Pendências, Conversa e Aprovações)
+ *   só aparece com Solicitações desligada, e fica antes de Cadastros. A
+ *   ordem do BPO vence as cores juntas (`ORDEM_DO_SETOR_VENCE_AS_CORES`).
  * - Gestão (05/12/2026, MEL-1126): o Painel de Gestão no alto, solto (as abas
  *   ficam dentro da tela), e logo depois os Indicadores de RH, também soltos.
  *   "Relatórios" deixou de ser um grupo de duas telas.
@@ -182,9 +190,40 @@ export const ICONE_DO_GRUPO: Record<GrupoDeModulo, IconeDeModulo> = {
 export const ORDEM_DO_MENU_DO_SETOR: Readonly<Record<string, readonly GrupoDeModulo[]>> = {
   tech: ["Operação", "Relatórios", "Inteligência artificial", "Atendimento", "Documentos"],
   societario: ["Operação", "Regularização", "Prazos", "Relatórios", "Automação"],
-  bpo: ["Fechamento"],
+  bpo: ["Fechamento", "Finanças", "Vendas e notas", "Estoque", "Relatórios", "Cliente", "Cadastros"],
   gestao: ["Relatórios", "Pessoas"],
 };
+
+/**
+ * A ordem das telas dentro dos grupos de um setor, quando ela não é a do
+ * catálogo (06/12/2026, MEL-1150): em Finanças do BPO, a do menu Finanças do
+ * Omie — contas a pagar e a receber, lançamentos e cobrança, depois a
+ * conciliação e o fluxo de caixa, e a DRE por último. A ordem escolhida no
+ * "Organizar menu" vem por cima desta. Tela que não está na lista fica depois,
+ * na ordem do catálogo.
+ */
+export const ORDEM_DAS_TELAS_DO_SETOR: Readonly<Record<string, readonly string[]>> = {
+  bpo: [
+    "bpo_contas_pagar",
+    "bpo_contas_receber",
+    "bpo_lancamentos",
+    "bpo_cobranca",
+    "bpo_conciliacao",
+    "bpo_fluxo_caixa",
+    "bpo_dre",
+    "bpo_tabela_dinamica",
+    "bpo_painel_carteira",
+  ],
+};
+
+/**
+ * Os setores cuja ordem própria (`ORDEM_DO_MENU_DO_SETOR`) vence as "cores
+ * juntas" do menu (28/10/2026). No BPO (06/12/2026, MEL-1150), os grupos
+ * seguem a ordem dos módulos do Omie, e Relatórios vem depois do Estoque do
+ * cliente mesmo sendo da cor de Finanças. Nos outros setores, as cores juntas
+ * continuam valendo sobre a ordem do setor.
+ */
+export const ORDEM_DO_SETOR_VENCE_AS_CORES: ReadonlySet<string> = new Set(["bpo"]);
 
 /**
  * O módulo que ocupa o lugar dos Quadros no Geral (09/11/2026, pedido do
@@ -692,7 +731,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     description: "Demonstrativo de resultado de caixa, por empresa e mês — monta do que foi pago e recebido",
     defaultEnabled: false,
     icon: "FileSpreadsheet",
-    group: "Resultado",
+    group: "Finanças",
   },
   {
     code: "bpo_senhas",
@@ -934,7 +973,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     description: "O que sai — nasce do documento fiscal e herda o valor dele",
     defaultEnabled: true,
     icon: "Receipt",
-    group: "Contas",
+    group: "Finanças",
   },
   {
     code: "bpo_contas_receber",
@@ -943,7 +982,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     description: "O que entra — nasce do documento fiscal emitido pela empresa",
     defaultEnabled: true,
     icon: "HandCoins",
-    group: "Contas",
+    group: "Finanças",
   },
   // ─── Paridade do BPO e do DRE (15/09) ─────────────────────────────────────
   //
@@ -958,7 +997,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     description: "Lançamento manual de contas sem nota fiscal e importação de lançamentos por CSV",
     defaultEnabled: true,
     icon: "SquarePen",
-    group: "Contas",
+    group: "Finanças",
   },
   {
     code: "bpo_fluxo_caixa",
@@ -967,7 +1006,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     description: "Realizado dos últimos meses, projeção dos títulos em aberto e consolidado por empresa",
     defaultEnabled: true,
     icon: "TrendingUp",
-    group: "Banco e caixa",
+    group: "Finanças",
   },
   // A tabela dinâmica do financeiro (20/10/2026 — "como o Omie, para visualizar
   // e exportar"): contas e baixas em linhas e colunas, com visões prontas.
@@ -987,7 +1026,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     description: "Contas bancárias das empresas, importação de extrato OFX e casamento das transações com os lançamentos",
     defaultEnabled: true,
     icon: "Landmark",
-    group: "Banco e caixa",
+    group: "Finanças",
   },
   // Cadastros financeiros (04/12/2026, MEL-1065, alternativa A): de volta ao
   // menu do BPO, como tela solta no fim. De 21/10/2026 a 04/12/2026 foi
@@ -1047,7 +1086,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     description: "Inadimplência de contas a receber: fila de vencidos, contatos, acordos, baixa por perda e régua de lembretes por e-mail",
     defaultEnabled: true,
     icon: "AlarmClock",
-    group: "Contas",
+    group: "Finanças",
   },
   // O painel da carteira (22/10/2026): uma linha por empresa atendida pelo
   // BPO, com o que pede atenção em cada uma — como o painel de clientes do
@@ -1073,7 +1112,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     description: "Emissão de NFS-e pelo Omie da empresa, com tomador e serviço do cadastro do próprio Omie, acompanhamento até a prefeitura responder e cancelamento",
     defaultEnabled: false,
     icon: "ReceiptText",
-    group: "Documentos",
+    group: "Vendas e notas",
   },
   {
     // Fase 4 do plano do BPO (03/12/2026, FUN-1001): para o cliente que opera
@@ -1100,7 +1139,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     // quando o plano de contas já está classificado.
     defaultEnabled: false,
     icon: "ChartColumn",
-    group: "Resultado",
+    group: "Finanças",
   },
   {
     code: "dre_analises", telaMae: "bpo_dre",
@@ -1109,7 +1148,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     description: "Econômico × financeiro, reconciliação lucro → caixa, comparativos, forecast, cenários, indicadores e CFO",
     defaultEnabled: false,
     icon: "ChartLine",
-    group: "Resultado",
+    group: "Finanças",
   },
   // Desligado como as outras entregas de DRE: o orçado só faz sentido quando a
   // DRE econômica já está no ar. Ligado, as telas de DRE passam a comparar com a
@@ -1121,7 +1160,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     description: "Orçamento anual por grupo da DRE, com versões e aprovação, comparado ao realizado na DRE econômica e nas análises",
     defaultEnabled: false,
     icon: "Target",
-    group: "Resultado",
+    group: "Finanças",
   },
 ];
 

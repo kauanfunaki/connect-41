@@ -1,7 +1,12 @@
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Landmark, History, Wand2 } from "lucide-react";
+import { Landmark, History, Wand2, CheckCheck, ScrollText } from "lucide-react";
+import { AbasDeLink } from "@/components/ui/AbasDeLink";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { Selo } from "@/components/ui/Selo";
+import { TabelaPadrao, TextoDaCelula, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
+import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canViewSector, canActOnSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
@@ -39,6 +44,7 @@ import { TIPOS_COM_PORTA_PROPRIA, ehContaForaDoCaixa, rotuloDoTipo, temExtrato, 
 import { BANCO_SEM_EXTRATO } from "@/lib/financeiro/conciliacao/conta";
 import { nomeDaContaBancaria } from "@/lib/financeiro/contaPrevista";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export const dynamic = "force-dynamic";
 
@@ -153,6 +159,16 @@ export default async function ConciliacaoPage({
   const comExtrato = contas.filter((c) => temExtrato(c.type));
   const conta = contas.find((c) => c.id === params.conta) ?? comExtrato.find((c) => c.active) ?? comExtrato[0] ?? null;
 
+  // As abas da tela (06/12/2026, MEL-1150, seção 3 A do paralelo com o Omie),
+  // como a "Movimentação de contas correntes" do Omie: Conciliar, Extrato,
+  // Contas correntes e Regras numa tela só. As regras continuam no endereço
+  // delas (/conciliacao/regras), com a mesma fileira de abas.
+  type AbaDaConciliacao = "conciliar" | "extrato" | "contas";
+  const aba: AbaDaConciliacao = params.aba === "extrato" || params.aba === "contas" ? params.aba : "conciliar";
+  const hrefDaAba = (a: AbaDaConciliacao, contaId = conta?.id) =>
+    `/conciliacao?empresa=${companyId}${contaId ? `&conta=${contaId}` : ""}${a === "conciliar" ? "" : `&aba=${a}`}`;
+  const contasParaEscolher = comExtrato.filter((c) => c.active || c.id === conta?.id);
+
   return comEmpresa(
     <PageContainer>
       {/* "Nova conta" é da empresa toda: vai no cabeçalho da tela, como em
@@ -163,9 +179,49 @@ export default async function ConciliacaoPage({
       />
       {filtroDaEmpresa}
 
-      <h2 className="text-section font-semibold text-fg mb-3">Contas bancárias</h2>
+      <AbasDeLink
+        aria-label="Conciliação"
+        ativa={aba}
+        abas={[
+          { chave: "conciliar", rotulo: "Conciliar", href: hrefDaAba("conciliar"), icone: <CheckCheck /> },
+          { chave: "extrato", rotulo: "Extrato", href: hrefDaAba("extrato"), icone: <ScrollText /> },
+          { chave: "contas", rotulo: "Contas correntes", href: hrefDaAba("contas"), icone: <Landmark /> },
+          { chave: "regras", rotulo: "Regras", href: `/conciliacao/regras?empresa=${companyId}`, icone: <Wand2 /> },
+        ]}
+      />
 
-      {contas.length === 0 ? (
+      {aba !== "contas" && contasParaEscolher.length > 1 && conta && (
+        <div className="mb-4">
+          <SegmentedControl
+            label="Conta"
+            active={conta.id}
+            items={contasParaEscolher.map((c) => ({ key: c.id, label: c.nickname, href: hrefDaAba(aba, c.id) }))}
+          />
+        </div>
+      )}
+
+      {aba !== "contas" && !conta && (
+        <Card className="mb-6">
+          <EmptyState
+            title="Nenhuma conta com extrato"
+            description="Cadastre a conta na aba “Contas correntes”, com banco, agência e número — é o que confere o extrato na importação."
+            icon={<Landmark />}
+          />
+        </Card>
+      )}
+
+      {aba === "extrato" && conta && (
+        temExtrato(conta.type) ? (
+          <ExtratoResumido tenantId={tenantId} conta={conta} saldo={saldos.get(conta.id)!} hrefDeConciliar={hrefDaAba("conciliar")} />
+        ) : (
+          <Card className="p-4">
+            <p className="text-ui font-semibold text-fg">{conta.nickname}</p>
+            <p className="mt-1 text-helper text-fg-secondary">{rotuloDoTipo(conta.type)} não tem extrato.</p>
+          </Card>
+        )
+      )}
+
+      {aba === "contas" && (contas.length === 0 ? (
         <Card className="mb-6">
           <EmptyState
             title="Nenhuma conta bancária cadastrada"
@@ -182,7 +238,7 @@ export default async function ConciliacaoPage({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <Link
-                      href={`/conciliacao?empresa=${companyId}&conta=${c.id}`}
+                      href={hrefDaAba("conciliar", c.id)}
                       className="text-ui font-semibold text-fg hover:underline"
                       aria-current={selecionada ? "true" : undefined}
                     >
@@ -226,9 +282,9 @@ export default async function ConciliacaoPage({
             );
           })}
         </div>
-      )}
+      ))}
 
-      {conta && temExtrato(conta.type) && (
+      {aba === "conciliar" && conta && temExtrato(conta.type) && (
         <ExtratoDaConta
           tenantId={tenantId}
           companyId={companyId}
@@ -242,7 +298,7 @@ export default async function ConciliacaoPage({
           params={params}
         />
       )}
-      {conta && !temExtrato(conta.type) && (
+      {aba === "conciliar" && conta && !temExtrato(conta.type) && (
         <Card className="p-4">
           <p className="text-ui font-semibold text-fg">{conta.nickname}</p>
           <p className="mt-1 text-helper text-fg-secondary">
@@ -295,7 +351,7 @@ function BlocoDoSaldo({ situacao }: { situacao: SituacaoDoSaldo }) {
 
   switch (situacao.tipo) {
     case "sem_dados":
-      return <p className="text-helper text-fg-muted">Sem extrato importado e sem saldo inicial.</p>;
+      return <VazioDeSecao>Sem extrato importado e sem saldo inicial.</VazioDeSecao>;
     case "sem_saldo_inicial":
       return (
         <div className="flex flex-col gap-0.5">
@@ -581,9 +637,6 @@ async function ExtratoDaConta({
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h2 className="text-section font-semibold text-fg">Extrato — {conta.nickname}</h2>
-        <Button href={`/conciliacao/regras?empresa=${companyId}`} variant="secondary" size="sm">
-          <Wand2 size={14} /> Regras de conciliação{regras.length > 0 ? ` (${regras.length})` : ""}
-        </Button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-5">
@@ -603,7 +656,7 @@ async function ExtratoDaConta({
             <h3 className="text-card-title font-semibold text-fg">Importações recentes</h3>
           </div>
           {importacoes.length === 0 ? (
-            <p className="text-helper text-fg-muted">Nenhum extrato importado nesta conta.</p>
+            <VazioDeSecao>Nenhum extrato importado nesta conta.</VazioDeSecao>
           ) : (
             <ul className="flex flex-col gap-1.5 text-fs-2">
               {importacoes.map((i) => (
@@ -705,6 +758,90 @@ async function ExtratoDaConta({
           </>
         )}
       </CascoDaTabela>
+    </>
+  );
+}
+
+const SITUACAO_NO_EXTRATO = {
+  PENDENTE: { rotulo: "A conciliar", tom: "atencao" },
+  CONCILIADA: { rotulo: "Conciliada", tom: "sucesso" },
+  IGNORADA: { rotulo: "Ignorada", tom: "neutro" },
+} as const;
+
+/** Linhas do extrato na aba: um teto, como a lista do Conciliar. */
+const LINHAS_DO_EXTRATO = 200;
+
+/**
+ * A aba Extrato (06/12/2026, MEL-1150, seção 3 A): os saldos da conta e as
+ * linhas do extrato, da mais nova para a mais velha, com a situação de cada
+ * uma — como o Extrato de conta corrente do Omie. Só para ler: conciliar é na
+ * aba Conciliar.
+ */
+async function ExtratoResumido({
+  tenantId,
+  conta,
+  saldo,
+  hrefDeConciliar,
+}: {
+  tenantId: string;
+  conta: { id: string; nickname: string };
+  saldo: SituacaoDoSaldo;
+  hrefDeConciliar: string;
+}) {
+  const linhas = await getPrisma().bankTransaction.findMany({
+    where: { tenantId, bankAccountId: conta.id },
+    orderBy: [{ postedAt: "desc" }, { id: "asc" }],
+    take: LINHAS_DO_EXTRATO,
+    select: { id: true, postedAt: true, amount: true, memo: true, payeeName: true, status: true, reconciledViaOmie: true },
+  });
+  return (
+    <>
+      <Card className="mb-4 p-4">
+        <h2 className="mb-2 text-section font-semibold text-fg">Saldos — {conta.nickname}</h2>
+        <BlocoDoSaldo situacao={saldo} />
+      </Card>
+      {linhas.length === 0 ? (
+        <Card>
+          <EmptyState title="Nenhuma linha de extrato" description="Importe o extrato na aba Conciliar, ou espere a leitura do Omie." icon={<ScrollText />} />
+        </Card>
+      ) : (
+        <>
+          <TabelaPadrao>
+            <table className="w-full">
+              <thead>
+                <tr>
+                  <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Data</th>
+                  <th className="px-3">Descrição</th>
+                  <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Valor</th>
+                  <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Situação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {linhas.map((l) => {
+                  const centavos = centavosDeDecimal(l.amount);
+                  const situacao = SITUACAO_NO_EXTRATO[l.status];
+                  return (
+                    <tr key={l.id} className="border-b border-border">
+                      <td className={`px-3 tabular-nums ${COLUNA_PELO_CONTEUDO}`}>{dataCurta(saoPauloParts(l.postedAt).dateKey)}</td>
+                      <td className="px-3">
+                        <TextoDaCelula>{[l.payeeName, l.memo].filter(Boolean).join(" · ") || "—"}</TextoDaCelula>
+                      </td>
+                      <td className={`px-3 tabular-nums ${COLUNA_PELO_CONTEUDO} ${tomDoValor(centavos)}`}>{moeda(centavos)}</td>
+                      <td className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>
+                        <Selo tom={situacao.tom}>{l.status === "CONCILIADA" && l.reconciledViaOmie ? "Conciliada no Omie" : situacao.rotulo}</Selo>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TabelaPadrao>
+          <NotaDeFonte>
+            {linhas.length === LINHAS_DO_EXTRATO ? `As ${LINHAS_DO_EXTRATO} linhas mais recentes. ` : ""}Para conciliar, ignorar ou criar
+            lançamento, use a aba <a href={hrefDeConciliar} className="font-medium text-brand hover:underline">Conciliar</a>.
+          </NotaDeFonte>
+        </>
+      )}
     </>
   );
 }

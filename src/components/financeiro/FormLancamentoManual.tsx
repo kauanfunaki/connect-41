@@ -510,7 +510,7 @@ export function FormLancamentoManual({
             <CampoForm
               label="Conta corrente"
               htmlFor="lancamento-conta"
-              travado={contasDoTipo.length === 0 ? "Nenhuma conta bancária nesta empresa (Banco e caixa)." : undefined}
+              travado={contasDoTipo.length === 0 ? "Nenhuma conta bancária nesta empresa (Finanças › Conciliação bancária)." : undefined}
               dica={contasDoTipo.length === 0 ? undefined : `Por onde deve ser ${kind === "PAGAR" ? "paga" : "recebida"} — a baixa já vem com ela.`}
             >
               <Select id="lancamento-conta" name="bankAccountId" defaultValue="" disabled={contasDoTipo.length === 0}>

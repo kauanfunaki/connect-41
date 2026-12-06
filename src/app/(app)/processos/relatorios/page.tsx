@@ -30,6 +30,7 @@ import {
 } from "@/lib/societario/relatoriosNaTela";
 import { formatarReaisDeCentavos, formatarNumero } from "@/lib/format";
 import { leituraDoTempoPorEtapa } from "@/lib/societario/tempoPorEtapa";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const MODULE = "societario_relatorios";
 // `SECTOR` é o setor de origem, usado só como padrão: acesso e equipe seguem o
@@ -275,7 +276,7 @@ function Sla({ d, visao }: { d: DadosDosRelatorios; visao: VisaoDoRelatorio }) {
 
 function Voltas({ d, visao }: { d: DadosDosRelatorios; visao: VisaoDoRelatorio }) {
   const lista = d.maisVoltas.slice(0, LINHAS_NA_TELA);
-  if (lista.length === 0) return <p className="text-fs-3 text-fg-muted">Nenhuma volta de exigência no período.</p>;
+  if (lista.length === 0) return <VazioDeSecao>Nenhuma volta de exigência no período.</VazioDeSecao>;
   const resto = d.maisVoltas.length - lista.length;
   const nota = resto > 0 && (
     <p className="text-fs-2 text-fg-muted">
@@ -357,7 +358,7 @@ function Voltas({ d, visao }: { d: DadosDosRelatorios; visao: VisaoDoRelatorio }
 // ─── Produtividade por responsável ───────────────────────────────────────────
 
 function Produtividade({ d, visao, periodo }: { d: DadosDosRelatorios; visao: VisaoDoRelatorio; periodo: string }) {
-  if (d.produtividade.length === 0) return <p className="text-fs-3 text-fg-muted">Nenhum processo no período.</p>;
+  if (d.produtividade.length === 0) return <VazioDeSecao>Nenhum processo no período.</VazioDeSecao>;
   if (visao === "grafico") {
     return (
       <ColunasPareadas
@@ -406,7 +407,7 @@ function Produtividade({ d, visao, periodo }: { d: DadosDosRelatorios; visao: Vi
 
 function TempoPorEtapa({ d, visao }: { d: DadosDosRelatorios; visao: VisaoDoRelatorio }) {
   const linhas = d.tempoPorEtapa;
-  if (linhas.length === 0) return <p className="text-fs-3 text-fg-muted">Nenhuma etapa concluída no período com início registrado.</p>;
+  if (linhas.length === 0) return <VazioDeSecao>Nenhuma etapa concluída no período com início registrado.</VazioDeSecao>;
   if (visao === "grafico") {
     // As 15 mais demoradas, em mediana: é onde o processo espera.
     const lista = [...linhas].sort((a, b) => b.medianaDias - a.medianaDias).slice(0, 15);
@@ -455,7 +456,7 @@ function TempoPorEtapa({ d, visao }: { d: DadosDosRelatorios; visao: VisaoDoRela
 
 function Custo({ d, visao }: { d: DadosDosRelatorios; visao: VisaoDoRelatorio }) {
   const lista = d.custos.slice(0, LINHAS_NA_TELA);
-  if (lista.length === 0) return <p className="text-fs-3 text-fg-muted">Nenhuma taxa registrada nos processos do período.</p>;
+  if (lista.length === 0) return <VazioDeSecao>Nenhuma taxa registrada nos processos do período.</VazioDeSecao>;
   const total = (
     <p className="text-fs-3 tabular-nums">
       <strong>{formatarReaisDeCentavos(d.totais.totalCentavos)}</strong>

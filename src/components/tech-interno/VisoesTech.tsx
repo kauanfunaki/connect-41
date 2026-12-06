@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/Toast";
 import { CORES_DA_SITUACAO, CORES_DO_TIPO } from "@/lib/tech-interno/cores";
 import { SituacaoTech } from "./SituacaoTech";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type ItemVisualTech = {
   id: string; title: string; status: keyof typeof SITUACOES; type: keyof typeof TIPOS;
@@ -77,7 +78,7 @@ export function VisoesTech({ items, today, canEdit, totais, verTodos }: {
         return <section key={status} aria-label={label} className="flex min-h-0 w-72 shrink-0 flex-col rounded-lg border-t-4 bg-surface-2 md:w-auto" style={{ borderTopColor: CORES_DA_SITUACAO[status].fundo }}
           onDragOver={e => { if (canEdit && !pending) e.preventDefault(); }} onDrop={e => { e.preventDefault(); const item = items.find(i => i.id === e.dataTransfer.getData("text/plain")); if (item) move(item, status); }}>
           <h2 className="flex shrink-0 items-center gap-2 px-3 pt-3 pb-2 font-semibold text-ui text-fg"><span aria-hidden className="size-3 rounded-sm" style={{ backgroundColor: CORES_DA_SITUACAO[status].fundo }} />{label} <span className="text-fg-muted">({total})</span></h2>
-          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pb-3">{column.map(item => card(item))}{!column.length && <p className="text-helper text-fg-muted">Nenhum item</p>}
+          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 pb-3">{column.map(item => card(item))}{!column.length && <VazioDeSecao>Nenhum item.</VazioDeSecao>}
             {column.length < total && <p className="pt-1 text-helper text-fg-muted">Mostrando {fechada ? `os ${column.length} mais recentes` : `${column.length}`} de {total}. <Link href={verTodos[status]} className="font-medium text-brand hover:underline">Ver todos na lista</Link></p>}</div>
         </section>;
       })}

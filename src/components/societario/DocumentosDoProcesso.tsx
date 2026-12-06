@@ -10,6 +10,7 @@ import { formatInstantDateTime } from "@/lib/format";
 import { formatarBytes } from "@/lib/fileSize";
 import type { DocumentoDoProcesso } from "@/lib/societario/conversa";
 import { Aviso } from "@/components/ui/Aviso";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type RespostaDaAcao = { error: string } | { ok: true; aviso?: string | null };
 
@@ -104,7 +105,7 @@ export function DocumentosDoProcesso({
       {aviso && <Aviso tom="atencao">{aviso}</Aviso>}
 
       {documentos.length === 0 ? (
-        <p className="text-ui text-fg-muted">Nenhum documento neste processo ainda.</p>
+        <VazioDeSecao>Nenhum documento neste processo ainda.</VazioDeSecao>
       ) : (
         <ul className="flex flex-col">
           {documentos.map((d) => (

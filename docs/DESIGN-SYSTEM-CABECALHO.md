@@ -23,6 +23,23 @@ O que ele traz, de cima para baixo:
 | Linha de meta | `meta` | Selos, prazo, setor, id curto, documento, contatos — a situação primeiro (`Selo`, `StatusDot` ou `Badge`, pela regra de 08/10). |
 | Ações | `action` | À direita; descem quando não cabem. Grupo de botões em `flex flex-wrap gap-2`, para quebrar dentro da tela no celular — desde 04/12/2026 (BUG-1075) o componente força o `flex-wrap` no grupo, para a ação principal nunca sair da tela. |
 
+## Ação que apaga, no "⋯"
+
+06/12/2026, decisão **D1** do Kauan na varredura de design (MEL-1083).
+
+- Nas ações do cabeçalho, o que apaga ou encerra o registro (excluir,
+  inativar, arquivar) **não fica à vista**: vai no "⋯" (`MenuDeMaisAcoes`),
+  como último item, em vermelho (`ItemDoMenu danger`), e abre a confirmação de
+  sempre. Fica no "⋯" mesmo sendo a única ação do menu (regra do
+  `MenuDeMaisAcoes`, D3 de 15/10/2026).
+- Nas fichas de empresa e de pessoa: `MaisAcoesDoCadastro`
+  (`src/components/exclusao/ExcluirCadastro.tsx`), com "Excluir empresa" ou
+  "Excluir pessoa". À vista ficam as ações do dia a dia ("Solicitar
+  transferência", "Editar").
+- Por quê: o "Excluir" vermelho ao lado do "Editar" dava à ação mais rara e
+  mais perigosa da tela o mesmo peso das outras, e no celular descia sozinho
+  para uma linha própria.
+
 ## Ações do alto: uma principal e o "Mais ações"
 
 06/12/2026, Controle interno **MEL-1132** (Fiscal mais Connect, decisão 3,

@@ -56,7 +56,7 @@ describe("autenticação nas rotas", () => {
     const r = await colecao.GET(pedido(""));
     const { status, json } = await corpo(r);
     expect(status).toBe(401);
-    expect(json.error).toEqual({ code: "unauthenticated", message: expect.any(String) });
+    expect(json.error).toEqual({ code: "unauthenticated", message: expect.any(String), requestId: r.headers.get("x-request-id") });
     expect(r.headers.get("www-authenticate")).toMatch(/^Bearer /);
     expect(r.headers.get("cache-control")).toBe("no-store");
     expect(s.listarItens).not.toHaveBeenCalled();

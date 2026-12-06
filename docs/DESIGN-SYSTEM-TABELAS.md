@@ -135,6 +135,16 @@ inteira abre a ficha:
 
 Exemplo: `src/components/fiscal/AcervoTable.tsx`.
 
+Quando a ficha é uma gaveta ao lado da lista (o título de Contas a pagar e a
+receber, 06/12/2026, MEL-1150, como o produto do Estoque do cliente), o link
+leva ao mesmo endereço com o parâmetro da gaveta (`titulo=`), sem perder os
+filtros (`enderecoComTitulo`), e `scroll={false}`. A gaveta abre por link,
+volta com o "voltar" do navegador e fecha tirando o parâmetro. A linha inteira
+abre a gaveta: o link é o nome, com o `aria-label` "Abrir o título de …" e o
+`::after`; a caixa de marcar, os selos com link e as ações ficam por cima, com
+`relative z-10`, e não abrem a gaveta. Exemplo:
+`src/components/financeiro/GavetaDoTitulo.tsx`.
+
 ## Coluna de prazo (06/12/2026, decisão D4, MEL-1083)
 
 Numa coluna de prazo (vencimento, período concessivo, validade), **o selo vai

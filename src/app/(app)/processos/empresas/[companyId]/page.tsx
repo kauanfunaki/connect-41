@@ -30,6 +30,7 @@ import { saoPauloParts } from "@/lib/agenda";
 import { FaixaDeRenovacoes } from "@/components/societario/FaixaDeRenovacoes";
 import { renovacoesDaEmpresa } from "@/lib/societario/renovacoesServidor";
 import { CartoesNoCelular, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const MODULE = "societario_processos";
 // `SECTOR` é o setor de origem, usado só como padrão: acesso e equipe seguem o
@@ -177,7 +178,7 @@ export default async function VisaoSocietariaDoClientePage({
         <Card as="section" className={SECAO}>
           <h2 className={TITULO}>Processos abertos</h2>
           {visao.abertos.length === 0 ? (
-            <p className="text-ui text-fg-muted">Nenhum processo aberto para esta empresa.</p>
+            <VazioDeSecao>Nenhum processo aberto para esta empresa.</VazioDeSecao>
           ) : (
             <div>
               {visao.abertos.map((p) => (
@@ -190,7 +191,7 @@ export default async function VisaoSocietariaDoClientePage({
         <Card as="section" className={SECAO}>
           <h2 className={TITULO}>Licenças</h2>
           {licencas.length === 0 ? (
-            <p className="text-ui text-fg-muted">Nenhuma licença cadastrada.</p>
+            <VazioDeSecao>Nenhuma licença cadastrada.</VazioDeSecao>
           ) : (
             <>
             {/* No celular, cartões nas três listas (15/10/2026): as tabelas,
@@ -263,7 +264,7 @@ export default async function VisaoSocietariaDoClientePage({
         <Card as="section" className={SECAO}>
           <h2 className={TITULO}>Exigências</h2>
           {visao.exigencias.length === 0 ? (
-            <p className="text-ui text-fg-muted">Nenhuma exigência nos processos desta empresa.</p>
+            <VazioDeSecao>Nenhuma exigência nos processos desta empresa.</VazioDeSecao>
           ) : (
             <>
             <CartoesNoCelular>
@@ -360,7 +361,7 @@ export default async function VisaoSocietariaDoClientePage({
             </Aviso>
           )}
           {visao.taxas.length === 0 ? (
-            <p className="text-ui text-fg-muted">Nenhuma taxa registrada.</p>
+            <VazioDeSecao>Nenhuma taxa registrada.</VazioDeSecao>
           ) : (
             <>
             <CartoesNoCelular>
@@ -442,7 +443,7 @@ export default async function VisaoSocietariaDoClientePage({
         <Card as="section" className={SECAO}>
           <h2 className={TITULO}>Processos encerrados</h2>
           {visao.encerrados.length === 0 ? (
-            <p className="text-ui text-fg-muted">Nenhum processo concluído ou cancelado.</p>
+            <VazioDeSecao>Nenhum processo concluído ou cancelado.</VazioDeSecao>
           ) : (
             <div>
               {visao.encerrados.map((p) => (

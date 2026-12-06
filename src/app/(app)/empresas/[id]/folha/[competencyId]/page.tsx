@@ -21,6 +21,7 @@ import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { detectPayrollAnomalies } from "@/lib/payrollAnomalies";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
 import { endereco } from "@/lib/enderecoCurto";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const MONTH_LABEL = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -124,7 +125,7 @@ export default async function CompetenciaPage({
         </h2>
 
         {competencia.entries.length === 0 ? (
-          <p className="text-fs-3 text-fg-muted mb-3">Nenhum lançamento ainda.</p>
+          <VazioDeSecao>Nenhum lançamento ainda.</VazioDeSecao>
         ) : (
           <div className="mb-3">
             {competencia.entries.map((e) => (

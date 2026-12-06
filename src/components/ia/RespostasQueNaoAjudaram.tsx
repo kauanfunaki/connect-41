@@ -9,6 +9,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Selo } from "@/components/ui/Selo";
 import { Ceci } from "@/components/ia/Ceci";
 import { MOTIVOS_DO_NAO, type MotivoDoNao } from "@/lib/ia/chat/regras";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type RespostaParaRevisar = {
   id: string;
@@ -70,7 +71,7 @@ export function RespostasQueNaoAjudaram({
           <EmptyState icon={<ThumbsUp />} title="Nenhuma resposta marcada como não útil" description="Nos últimos 30 dias, no chat da Ceci." />
         </div>
       ) : visiveis.length === 0 ? (
-        <p className="border-t border-border-soft px-4 py-6 text-center text-ui text-fg-muted">Nenhuma resposta com este motivo.</p>
+        <VazioDeSecao centro className="border-t border-border-soft px-4">Nenhuma resposta com este motivo.</VazioDeSecao>
       ) : (
         <ul>
           {visiveis.map((r) => (
