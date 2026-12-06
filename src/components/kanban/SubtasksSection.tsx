@@ -13,6 +13,7 @@ import { oQueVaiJunto } from "@/components/kanban/RowActionsMenu";
 import { useConcluirComSubatividades } from "@/components/kanban/useConcluirComSubatividades";
 import { AVISO_DO_LIMITE } from "@/lib/kanban/subatividades";
 import { segmentoDaTarefa } from "@/lib/enderecoCurto";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type SubtaskData = {
   id: string;
@@ -85,7 +86,7 @@ export function SubtasksSection({ canAct, canDelete, basePath, pipelineId, subta
   return (
     <div>
       {subtasks.length === 0 && !noLimite && (
-        <p className="text-fs-2 text-fg-muted italic mb-2">Nenhuma subatividade ainda.</p>
+        <VazioDeSecao>Nenhuma subatividade ainda.</VazioDeSecao>
       )}
 
       {subtasks.length > 0 && (

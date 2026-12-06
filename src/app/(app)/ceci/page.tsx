@@ -10,6 +10,7 @@ import { getSectorMaps } from "@/lib/sectors";
 import { painelDoOrquestrador } from "@/lib/ia/chat/painel";
 import { acompanhamentoDaCeci, pontosDaCeci, type PontoDaCeci } from "@/lib/ia/acompanhamentoDaCeci";
 import { formatarNumero, formatarReaisDeCentavos, formatInstantDateTime } from "@/lib/format";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export const dynamic = "force-dynamic";
 
@@ -155,7 +156,7 @@ export default async function CeciPage() {
               Processamento
             </h2>
             {agentes.length === 0 ? (
-              <p className="text-fs-2 text-fg-muted">Nenhuma chamada nos últimos 30 dias.</p>
+              <VazioDeSecao>Nenhuma chamada nos últimos 30 dias.</VazioDeSecao>
             ) : (
               <div className="c41-tabela overflow-x-auto rounded-lg border border-border">
                 <table className="w-full min-w-[560px]">

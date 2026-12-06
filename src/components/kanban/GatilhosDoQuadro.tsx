@@ -13,6 +13,7 @@ import { useConfirm } from "@/components/ui/useConfirm";
 import { useToast } from "@/components/ui/Toast";
 import { EVENTOS_DOS_GATILHOS, resumoDoGatilho } from "@/lib/kanban/gatilhos";
 import type { GatilhoNaTela } from "@/lib/kanban/gatilhosServidor";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type Resultado = { ok: true } | { error: string };
 
@@ -59,7 +60,7 @@ export function GatilhosDoQuadro({ gatilhos, colunas, pessoas, coordena, criar, 
 
   return (
     <div className="flex flex-col gap-2">
-      {gatilhos.length === 0 && <p className="text-fs-2 text-fg-muted">Nenhum gatilho neste quadro ainda.</p>}
+      {gatilhos.length === 0 && <VazioDeSecao>Nenhum gatilho neste quadro ainda.</VazioDeSecao>}
       {gatilhos.map((g) => {
         const Icone = ICONE[g.modulo] ?? Zap;
         return (

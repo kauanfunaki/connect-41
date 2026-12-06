@@ -6,6 +6,7 @@ import { MOTIVOS_DO_NAO, type MotivoDoNao } from "@/lib/ia/chat/regras";
 import { DIAS_DO_PAINEL, RUINS_NO_PAINEL, type PainelDoOrquestrador } from "@/lib/ia/chat/painel";
 import { NOME_DO_DESTINO, TAXA_RUIM_ALTA, linhasPorIa, nomeCurtoDaIa, porcento } from "@/lib/ia/chat/painelDaTela";
 import { RespostasQueNaoAjudaram, type RespostaParaRevisar } from "./RespostasQueNaoAjudaram";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 // A aba Respostas do chat de `/admin/ia`, alternativa C dos Ajustes Gerais (2)
 // (04/12/2026, MEL-1064): os números à esquerda e as respostas que não
@@ -63,7 +64,7 @@ export function RespostasDoChat({ dados, cores }: { dados: PainelDoOrquestrador;
         </h2>
 
         {linhas.length === 0 ? (
-          <p className="text-ui text-fg-muted">Nenhuma pergunta no chat neste período.</p>
+          <VazioDeSecao>Nenhuma pergunta no chat neste período.</VazioDeSecao>
         ) : (
           <div className="flex flex-col gap-1">
             <p className="c41-rotulo">Por IA — a pior taxa primeiro</p>

@@ -65,6 +65,7 @@ import { AVISO_EM_DIAS } from "@/lib/societario/licencas";
 import { fimDoDia, type ItemDePrazo } from "@/lib/societario/prazos";
 import { itensDePrazo } from "@/lib/societario/painel-data";
 import { ListaDePrazos } from "@/components/societario/ListaDePrazos";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 /**
  * O que a Minha área do Societário mostrava além dos processos (fila única,
@@ -493,7 +494,7 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
               recolhivel={false}
             >
               {daCelula.length === 0 ? (
-                <p className="px-4 py-5 text-body text-fg-muted">Nada nesta situação agora.</p>
+                <VazioDeSecao className="px-4">Nada nesta situação agora.</VazioDeSecao>
               ) : (
                 <ul className="divide-y divide-border">
                   {daCelula.slice(0, POR_CELULA).map((x) => {
@@ -561,7 +562,7 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
               recolhivel={reunioes.length > 0}
             >
               {reunioes.length === 0 ? (
-                <p className="px-4 py-5 text-body text-fg-muted">Nenhuma reunião marcada.</p>
+                <VazioDeSecao className="px-4">Nenhuma reunião marcada.</VazioDeSecao>
               ) : (
                 <ul className="divide-y divide-border">
                   {reunioes.map((m) => {

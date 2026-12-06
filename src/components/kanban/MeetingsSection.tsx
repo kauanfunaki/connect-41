@@ -15,6 +15,7 @@ import { formatInstantDateTime } from "@/lib/format";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 type MeetingRow = {
   id: string;
@@ -126,7 +127,7 @@ export function MeetingsSection({ meetings, canSchedule, hasGoogle, hasMicrosoft
       )}
 
       {meetings.length === 0 ? (
-        <p className="text-fs-3 text-fg-muted">Nenhuma reunião agendada.</p>
+        <VazioDeSecao>Nenhuma reunião agendada.</VazioDeSecao>
       ) : (
         <div className="space-y-2">
           {meetings.map((m) => (

@@ -19,6 +19,7 @@ import { seloDosGatilhos } from "@/lib/kanban/gatilhos";
 import { getSectorUsers } from "@/lib/sectorUsers";
 import { GatilhosDoQuadro } from "@/components/kanban/GatilhosDoQuadro";
 import { alternarGatilho, criarGatilho, excluirGatilho, salvarAberturaDosProcessos } from "./actions";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 /**
  * "Abertura automática" do setor (27/11/2026, funcionalidade-872): de onde as
@@ -229,7 +230,7 @@ export default async function AberturaAutomaticaPage({
           }
         >
           {painel.solicitacoes.assuntos.length === 0 ? (
-            <p className="text-fs-2 text-fg-muted">Nenhum assunto atendido por este setor.</p>
+            <VazioDeSecao>Nenhum assunto atendido por este setor.</VazioDeSecao>
           ) : (
             <BlocoRecolhivel titulo="Assuntos do setor" resumo={`${assuntosComCartao} de ${assuntosAtivos} ${assuntosAtivos === 1 ? "assunto vira" : "assuntos viram"} cartão`}>
               <ul className="flex flex-col divide-y divide-border">

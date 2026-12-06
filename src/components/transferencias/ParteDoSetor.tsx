@@ -15,6 +15,7 @@ import { formatarNumero } from "@/lib/format";
 import { SectorAssigneePicker } from "@/components/transferencias/SectorAssigneePicker";
 import { definirResponsaveisDaParte, marcarTarefaDaParte, mudarAParte } from "@/app/(app)/transferencias/actions";
 import { MOTIVO_MAXIMO, aoSetor, avisoDaAcao, doSetor, rotuloDaAcao, type AcaoNaParte } from "@/lib/handoffTransicoes";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type PessoaDaParte = { id: string; nome: string; foto: string | null };
 /** Uma tarefa da parte; `quem` é "Ana, em 17 de nov. de 2026, 10:12" quando feita. */
@@ -185,7 +186,7 @@ export function ParteDoSetor(p: Props) {
       ) : p.instrucao ? (
         <p className="text-ui text-fg-secondary whitespace-pre-wrap break-words">{p.instrucao}</p>
       ) : tarefasDoServidor.length === 0 ? (
-        <p className="text-ui text-fg-muted italic">Sem instrução específica para este setor.</p>
+        <VazioDeSecao>Sem instrução específica para este setor.</VazioDeSecao>
       ) : null}
 
       {p.podeLerInstrucao && tarefasDoServidor.length > 0 && (

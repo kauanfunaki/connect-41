@@ -6,6 +6,7 @@ import { AvatarImage } from "@/components/shared/AvatarImage";
 import { CATEGORY_LABEL } from "@/lib/document-categories";
 import { Selo } from "@/components/ui/Selo";
 import { DocumentUploadForm } from "./DocumentUploadForm";
+import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 export type DocumentItem = {
   id: string;
@@ -72,7 +73,7 @@ export function DocumentsSection({ entityType, entityId, documents, canUpload, c
       {!compact && !semTitulo && <h2 className="text-section font-semibold text-fg mb-4">Documentos</h2>}
 
       {documents.length === 0 ? (
-        <p className="text-fs-3 text-fg-muted mb-4">Nenhum documento anexado ainda.</p>
+        <VazioDeSecao>Nenhum documento anexado ainda.</VazioDeSecao>
       ) : (
         <>
           {images.length > 0 && (
