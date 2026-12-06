@@ -628,7 +628,14 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
         className="h-11 flex items-center gap-1.5 border-b border-brand/20 bg-brand/8 px-4 lg:px-6"
       >
         <Crosshair size={14} aria-hidden className="flex-shrink-0 text-brand mr-1" />
-        <div role="tablist" aria-label="Empresas" className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+        {/* Fileira de abas só quando há aba (05/12/2026, MEL-1083): vazia, com o
+            "Nenhuma empresa escolhida", o tablist sem nenhum tab era o erro
+            crítico do axe (aria-required-children) nas telas do BPO. */}
+        <div
+          role={abas.length > 0 ? "tablist" : undefined}
+          aria-label={abas.length > 0 ? "Empresas" : undefined}
+          className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+        >
           {/* Encolhe com reticências, e no celular sem o "escolhida" (04/12/2026,
               BUG-1075): em 375 px o texto cortava em "Nenhuma empresa escolhi",
               sem reticências, rente ao "Escolher empresa". */}
@@ -666,7 +673,7 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
                   onClick={() => clicarAba(aba)}
                   disabled={pendente}
                   data-dica={ativa ? (aba.comUnidades ? "Trocar a unidade ou procurar outra empresa" : "Procurar outra empresa para esta aba") : `Trabalhar em ${aba.nome}`}
-                  className="flex h-full min-w-0 max-w-64 items-center gap-1.5 rounded-md px-1 text-left focus-visible:outline-2 focus-visible:outline-brand"
+                  className="flex h-full min-w-0 max-w-40 sm:max-w-64 items-center gap-1.5 rounded-md px-1 text-left focus-visible:outline-2 focus-visible:outline-brand"
                 >
                   {carregando ? (
                     <Loader2 size={16} aria-label="Abrindo" className="flex-shrink-0 animate-spin text-brand" />
@@ -709,7 +716,9 @@ export function FaixaDoFoco({ foco, escritorio }: { foco: FocoDaFaixa | null; es
               doLayout?.abrirEscolha();
             }}
             disabled={pendente}
-            aria-label="Abrir outra empresa"
+            // Só o "+" precisa de nome; com o texto "Escolher empresa" à vista, o
+            // nome é o texto (05/12/2026, MEL-1083, axe label-content-name-mismatch).
+            aria-label={abas.length === 0 ? undefined : "Abrir outra empresa"}
             data-dica="Abrir outra empresa"
             className={`flex h-8 flex-shrink-0 items-center gap-1.5 rounded-md text-ui font-semibold text-brand hover:bg-surface/70 ${abas.length === 0 ? "px-2.5 border border-brand/30 bg-surface" : "w-8 justify-center"}`}
           >

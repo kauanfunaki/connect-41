@@ -5,8 +5,10 @@ import { Check, Search, User, UserCheck, X } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Dropdown } from "@/components/ui/Dropdown";
+import { AvatarImage } from "@/components/shared/AvatarImage";
 
-type UserOption = { id: string; name: string };
+/** A foto (05/12/2026, MEL-1124): sem ela, as iniciais. */
+type UserOption = { id: string; name: string; photoUrl?: string | null };
 
 type Props = {
   /** Sem `name`, o seletor não escreve campos no formulário — quem controla escreve. */
@@ -84,7 +86,14 @@ export function SectorAssigneePicker({ name, options, defaultValue = [], value, 
                 : "border-dashed border-border-strong text-fg-muted hover:text-fg hover:bg-surface-hover"
             }`}
           >
-            {selectedUsers.length === 0 && semNinguem ? <UserCheck size={12} aria-hidden /> : <User size={12} aria-hidden />}
+            {selectedUsers.length === 0 && semNinguem ? (
+              <UserCheck size={12} aria-hidden />
+            ) : selectedUsers.length === 1 ? (
+              // A foto de quem responde, e não o ícone genérico (05/12/2026, MEL-1124).
+              <AvatarImage src={selectedUsers[0].photoUrl ?? null} name={selectedUsers[0].name} size={20} fontSize={8} />
+            ) : (
+              <User size={12} aria-hidden />
+            )}
             {label}
           </button>
         )}
@@ -123,7 +132,8 @@ export function SectorAssigneePicker({ name, options, defaultValue = [], value, 
                     className="flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer text-fs-2 text-fg-secondary hover:bg-surface-hover hover:text-fg transition-colors"
                   >
                     <Checkbox checked={selectedIds.includes(u.id)} onChange={() => toggle(u.id)} />
-                    {u.name}
+                    <AvatarImage src={u.photoUrl ?? null} name={u.name} size={20} fontSize={8} />
+                    <span className="min-w-0 truncate">{u.name}</span>
                   </label>
                 ))
               )}
@@ -136,8 +146,9 @@ export function SectorAssigneePicker({ name, options, defaultValue = [], value, 
         selectedUsers.map((u) => (
           <span
             key={u.id}
-            className="inline-flex items-center gap-1 h-6 pl-2 pr-1 rounded-full bg-surface-2 text-micro text-fg-secondary"
+            className="inline-flex items-center gap-1 h-6 pl-0.5 pr-1 rounded-full bg-surface-2 text-micro text-fg-secondary"
           >
+            <AvatarImage src={u.photoUrl ?? null} name={u.name} size={20} fontSize={8} />
             {u.name}
             <button
               type="button"

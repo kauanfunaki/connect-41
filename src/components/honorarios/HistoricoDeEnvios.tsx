@@ -25,7 +25,7 @@ export function HistoricoDeEnvios({ envios }: { envios: EnvioNoHistorico[] }) {
         <TabelaPadrao>
           <table className="w-full min-w-[760px]">
             <thead>
-              <tr>
+              <tr className="whitespace-nowrap">
                 <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Quando</th>
                 <th className="px-3">Empresa</th>
                 <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>De</th>

@@ -1,11 +1,11 @@
 import type { TomDoSelo } from "@/components/ui/Selo";
-import { fechado, type Prioridade, type Status } from "./regras";
+import { fechado, type Status } from "./regras";
 
 /**
- * O tom do selo de cada situação e prioridade do chamado (auditoria de UX,
- * 30/10/2026). Antes toda situação tinha a mesma pílula azul e toda prioridade
- * o mesmo cinza — Urgente igual a Baixa. O texto continua no selo: o tom só
- * reforça, nunca é a única pista.
+ * O tom do selo de cada situação do chamado (auditoria de UX, 30/10/2026).
+ * Antes toda situação tinha a mesma pílula azul. O texto continua no selo: o
+ * tom só reforça, nunca é a única pista. A prioridade saiu daqui em 05/12/2026
+ * (MEL-1083): é o `ui/Prioridade`, com `NIVEL_DOS_CHAMADOS` de `lib/prioridade`.
  */
 export const TOM_DA_SITUACAO: Record<Status, TomDoSelo> = {
   // Passageira (10/11/2026): a triagem roda em segundos, e o chamado ainda não está na fila.
@@ -21,13 +21,6 @@ export const TOM_DA_SITUACAO: Record<Status, TomDoSelo> = {
   EM_TESTE: "atencao",
   RESOLVIDO: "sucesso",
   CANCELADO: "neutro",
-};
-
-export const TOM_DA_PRIORIDADE: Record<Prioridade, TomDoSelo> = {
-  URGENTE: "perigo",
-  ALTA: "atencao",
-  MEDIA: "neutro",
-  BAIXA: "neutro",
 };
 
 type Ciclo = { resolutionDueAt: Date; resolvedAt: Date | null; pausedAt: Date | null };

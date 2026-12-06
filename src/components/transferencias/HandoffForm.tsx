@@ -61,7 +61,7 @@ type Props = {
   buscarEntidades?: (tipo: EntityType, termo: string, incluir: string[]) => Promise<{ opcoes: Opcao[]; incluidas: Opcao[] }>;
   mentionUsers?: MentionUser[];
   /** Membros elegíveis como responsável por setor de destino (setor + admins do tenant). */
-  assigneeOptionsBySector?: Record<string, MentionUser[]>;
+  assigneeOptionsBySector?: Record<string, (MentionUser & { photoUrl?: string | null })[]>;
   /** Preenchimento inicial — a transferência sugerida pelo chat de IA. */
   inicial?: { toSectors: string[]; description: string };
   /** As chaves dos 16 modelos, do mais usado no escritório para o menos. */

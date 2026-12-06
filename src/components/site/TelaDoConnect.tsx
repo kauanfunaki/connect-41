@@ -35,7 +35,7 @@ type Situacao = "hoje" | "aprovacao" | "vencida" | "aprovada";
 const SELO: Record<Situacao, { texto: string; classe: string }> = {
   hoje: { texto: "Vence hoje", classe: "bg-warning-bg text-warning-fg" },
   aprovacao: { texto: "Aguardando aprovação", classe: "bg-brand-subtle text-brand" },
-  vencida: { texto: "Vencida", classe: "bg-danger-bg text-danger" },
+  vencida: { texto: "Vencida", classe: "bg-danger-bg text-danger-fg" },
   aprovada: { texto: "Aprovada", classe: "bg-success-bg text-success-fg" },
 };
 

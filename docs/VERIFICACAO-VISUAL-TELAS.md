@@ -169,3 +169,29 @@ Ajustes Gerais 2, Sessão F). Actions › Telas com login › Run workflow, com
 O relatório de cada rodada (defeitos por tela, largura e gravidade, com a
 captura) fica fora do repositório, na página publicada para o Kauan; os defeitos
 viram itens no Controle interno, por área.
+
+### A 2ª rodada: módulos ligados e empresa no foco (05/12/2026, MEL-1083)
+
+Na 1ª rodada, 17 telas mostraram o "Não deu para abrir esta página" com status
+200: é o `not-found` do casco, e a causa eram os **módulos com `defaultEnabled:
+false`**, desligados no escritório de teste (DRE, Emitir NFS-e, Honorários,
+Contratos, Documentos fiscais, Contábil Core, Revisão contábil, Calculadora,
+Produtividade, Orquestrador, Chamados, Controle interno, Academia, DP 2,
+Certidões, Certificados) — não erro do app. As telas do BPO só mostravam o
+"Escolha uma empresa".
+
+- **Como rodar**: `gh workflow run telas.yml --ref <branch> -f pente_fino=true
+  -f rodada=2`. O seed recebe `E2E_PENTE_FINO=1` e liga o catálogo inteiro no
+  **escritório Beta**; o Playwright roda só `TELAS_DA_RODADA_2`
+  (`listaDoPenteFino.ts`), com o `beta-admin`.
+- **Empresa no foco**: a tela com `foco: true` grava antes o cookie da faixa
+  (`c41_foco`, "tenant.usuário.empresa", com a primeira empresa do escritório).
+- **O que não muda**: o Alfa, as 22 imagens de referência e a bateria de
+  isolamento entre escritórios. Sem `rodada=2`, o seed e o pente fino são os de
+  antes.
+- **Log do servidor**: no pente fino, o `servidor.log` inteiro vai para o
+  artefato (`resultados/servidor.log`), porque o job não falha por tela que cai.
+- **O que ainda falta**: o gerador de dados de exemplo não tem DRE, NFS-e,
+  Contábil Core nem honorários; essas telas abrem vazias, e as tabelas e
+  formulários com dado ainda não foram fotografados. A Auditoria continua só
+  para SUPER_ADMIN.

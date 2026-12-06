@@ -11,7 +11,7 @@ type Props = {
 const VARIANT_CLASS: Record<VarianteDoBadge, string> = {
   success: "bg-success-bg text-success-fg border-success/40",
   warning: "bg-warning-bg text-warning-fg border-warning/40",
-  danger: "bg-danger-bg text-danger border-danger/40",
+  danger: "bg-danger-bg text-danger-fg border-danger/40",
   info: "bg-info-bg text-info border-info/40",
   // O que saiu de cena — "Cancelada", "Inativa", "Encerrada", "Desligada"
   // (07/10/2026). Sem esta variante as telas usavam `info`, o mesmo azul de

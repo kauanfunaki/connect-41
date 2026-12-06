@@ -63,7 +63,7 @@ export default async function WorkspaceDetailPage({
         <CapaDePerfil
           cor={leituraDaAparencia.aparencia.corPrincipal ?? AZUL_DO_CONNECT}
           avatar={<LogoDaEmpresa tenantId={tenant.id} nome={tenant.name} logoUrl={tenant.logoUrl} />}
-          titulo={<h2 className="min-w-0 truncate font-display text-[22px] font-bold leading-tight tracking-[-0.01em] text-fg">{tenant.name}</h2>}
+          titulo={<h2 className="min-w-0 truncate font-display text-title font-bold leading-tight tracking-[-0.01em] text-fg">{tenant.name}</h2>}
           linha={
             <>
               <Building2 aria-hidden />

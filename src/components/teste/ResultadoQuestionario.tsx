@@ -62,7 +62,7 @@ export function ResultadoQuestionario({
             <li key={p.numero} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3 py-3 first:pt-0">
               <span
                 className={`w-7 h-7 rounded-full inline-flex items-center justify-center ${
-                  p.acertou ? "bg-success-bg text-success-fg" : "bg-danger-bg text-danger"
+                  p.acertou ? "bg-success-bg text-success-fg" : "bg-danger-bg text-danger-fg"
                 }`}
               >
                 {p.acertou ? <Check size={14} aria-hidden /> : <X size={14} aria-hidden />}
