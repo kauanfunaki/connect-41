@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { EtiquetaRemovivel } from "./EtiquetaRemovivel";
 import { SegmentedControl } from "./SegmentedControl";
 
+type Props = React.ComponentProps<typeof EtiquetaRemovivel>;
+
 vi.mock("next/link", () => ({ default: (p: { children: React.ReactNode }) => React.createElement("a", null, p.children) }));
 beforeAll(() => vi.stubGlobal("React", React));
 afterAll(() => vi.unstubAllGlobals());
@@ -11,21 +13,21 @@ afterAll(() => vi.unstubAllGlobals());
 // Decisões D5 e D7 do Kauan (06/12/2026, MEL-1083).
 describe("EtiquetaRemovivel", () => {
   it("ligada: o azul do filtro e o × com nome e alvo de 24 px", () => {
-    const html = renderToStaticMarkup(React.createElement(EtiquetaRemovivel, { rotulo: "Situação", aoTirar: () => {}, children: "Pago" }));
+    const html = renderToStaticMarkup(React.createElement(EtiquetaRemovivel, { rotulo: "Situação", aoTirar: () => {} } as Props, "Pago"));
     expect(html).toContain("bg-brand-subtle");
     expect(html).toContain('aria-label="Tirar o filtro de situação"');
     expect(html).toMatch(/size-5 before:-inset-0\.5/);
   });
 
   it("sem aoTirar é o padrão à vista: neutra e sem ×", () => {
-    const html = renderToStaticMarkup(React.createElement(EtiquetaRemovivel, { rotulo: "Período", children: "Nov/2026" }));
+    const html = renderToStaticMarkup(React.createElement(EtiquetaRemovivel, { rotulo: "Período" } as Props, "Nov/2026"));
     expect(html).toContain("bg-surface-2");
     expect(html).not.toContain("<button");
   });
 
   it("a tag tem o × pequeno, também com 24 px de alvo", () => {
     const html = renderToStaticMarkup(
-      React.createElement(EtiquetaRemovivel, { variante: "tag", rotuloDoTirar: "Tirar a tag fiscal", aoTirar: () => {}, children: "fiscal" })
+      React.createElement(EtiquetaRemovivel, { variante: "tag", rotuloDoTirar: "Tirar a tag fiscal", aoTirar: () => {} } as Props, "fiscal")
     );
     expect(html).toContain('aria-label="Tirar a tag fiscal"');
     expect(html).toMatch(/size-4 before:-inset-1/);
