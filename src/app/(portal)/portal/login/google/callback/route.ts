@@ -3,6 +3,7 @@ import { getPrisma } from "@/lib/prisma";
 import { signPortalEscolha } from "@/lib/auth/jwt";
 import { cookieDaSessaoDoPortal } from "@/lib/auth/sessaoDoPortal";
 import { cookieDoEscritorioDoPortal } from "@/lib/portal/marcaNaEntrada";
+import { registrarNoPortal } from "@/lib/auth/registroDeAcesso";
 import {
   CAMINHO_DO_COOKIE_DA_ESCOLHA,
   COOKIE_DA_ESCOLHA,
@@ -67,6 +68,7 @@ export async function GET(req: NextRequest) {
     await getPrisma()
       .portalUser.update({ where: { id: conta.id }, data: { lastLoginAt: new Date() } })
       .catch((err: unknown) => console.error("[portal/login/google] lastLoginAt", err));
+    await registrarNoPortal({ action: "auth.portal.login", portalUserId: conta.id, ok: true, metadata: { via: "Google" } });
     const res = semEstado(irPara("/portal"));
     res.cookies.set(sessao.name, sessao.value, sessao.options);
     // A marca do escritório no próximo login deste aparelho (22/10/2026).

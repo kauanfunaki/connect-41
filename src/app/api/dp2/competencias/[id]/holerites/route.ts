@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { competenciaParaBaixar, dadosDosHolerites } from "@/lib/dp2/saidas";
 import { pdfDosHolerites } from "@/lib/dp2/holeritePdf";
+import { logAudit } from "@/lib/audit";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const h = await dadosDosHolerites(acesso.ctx.tenantId, id, pessoa);
   if (!h || h.dados.length === 0) return NextResponse.json({ error: "Não há holerites calculados." }, { status: 404 });
   const pdf = await pdfDosHolerites(h.dados);
+  const { comp } = acesso;
+  await logAudit({
+    tenantId: acesso.ctx.tenantId,
+    userId: acesso.ctx.userId,
+    action: "folha.download.holerites",
+    metadata: { competenciaId: id, companyId: comp.companyId, ...(pessoa ? { personId: pessoa } : {}), competencia: `${comp.ano}-${String(comp.mes).padStart(2, "0")}`, arquivo: h.nomeDoArquivo },
+  });
   return new NextResponse(Buffer.from(pdf), {
     headers: {
       "Content-Type": "application/pdf",

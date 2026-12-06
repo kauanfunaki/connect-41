@@ -8724,6 +8724,14 @@ model AuditLog {
   entityType String?  @db.VarChar(40) // livre (Company, Person, Sector, Tag...) — não usa o enum EntityType, que só cobre Company/Person
   entityId   String?
   metadata   Json?
+  /// De onde veio (05/12/2026, FUN-1111): o IP e o navegador da requisição em
+  /// que a linha foi gravada. Nulos fora de requisição (rotina, agendador) e
+  /// nas linhas de antes.
+  ip         String?  @db.VarChar(45)
+  userAgent  String?  @db.VarChar(255)
+  /// Se deu certo: `false` numa tentativa recusada (senha errada, bloqueio).
+  /// Nulo quando a ação não tem resultado a dizer — toda linha de cadastro.
+  ok         Boolean?
   createdAt  DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id])

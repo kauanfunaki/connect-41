@@ -3,6 +3,7 @@ import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { recusaDoFoco } from "@/lib/empresas/focoServidor";
 import { getPrisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
 import { documentoDoColaborador, lerTipoDeDocumento } from "@/lib/dp2/documentosServidor";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,12 @@ export async function GET(req: Request) {
   }
   const doc = await documentoDoColaborador(ctx.tenantId, personId, tipo);
   if (!doc.ok) return NextResponse.json({ error: doc.erro }, { status: doc.status });
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "folha.download.documento_colaborador",
+    metadata: { personId, ...(pessoa?.currentCompanyId ? { companyId: pessoa.currentCompanyId } : {}), tipo, arquivo: doc.nome },
+  });
   return new NextResponse(new Uint8Array(doc.pdf), {
     headers: {
       "Content-Type": "application/pdf",
