@@ -297,3 +297,6 @@ export type QuestaoNaTela = {
   /** Quantas rodadas de lógica a serviram (7B). */
   sorteado: number;
 };
+
+/** Os prêmios de um mês na administração: o texto guardado e o interruptor de cada um (06/12/2026, MEL-1143). */
+export type PremiosDoMesNaAdministracao = { podio: string; evolucao: string; podioLigado: boolean; evolucaoLigada: boolean };

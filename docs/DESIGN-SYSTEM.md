@@ -39,7 +39,8 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `FilterButton`, `SegmentedControl`,
   `EmptyState`, `Badge`, `Selo`, `Toast`, `ConfirmDialog`, `BlocoRecolhivel`,
   `FaixaDeTotais`, `MetricCard`, `BotaoDaDica`, `MenuDeMaisAcoes`, `Stepper`,
-  `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade` e as demais da pasta.
+  `EtapasNumeradas`, `Prioridade` e `SelectDePrioridade`, `LinhaDeAjuste` (o
+  item de lista que liga e desliga, com o campo embaixo) e as demais da pasta.
 - **`src/components/shared/`** — o que monta tela: `PageContainer`,
   `CascoDaTabela`, `ListaResponsiva` (com `TabelaPadrao`, `TextoDaCelula` e
   `CabecalhoDeAcoes`), `FiltrosDaTela`,
@@ -58,7 +59,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [DESIGN-SYSTEM-CABECALHO.md](./DESIGN-SYSTEM-CABECALHO.md) | Toda tela e ficha abre com o `PageHeader`: linha de meta, `voltar`, `imagem` (foto ou logo da ficha), voltar × trilha; nada de `<h1>` à mão (04/12/2026, MEL-1068). |
 | [DESIGN-SYSTEM-FILTROS-DA-LISTA.md](./DESIGN-SYSTEM-FILTROS-DA-LISTA.md) | Recorte de lista é o `FiltrosDaTela`, com as etiquetas do filtro ligado; o que não é recorte (contexto, navegação, campo) e o que ainda usa o `FilterButton`, com o motivo (04/12/2026, MEL-1068). |
 | [DESIGN-SYSTEM-CAMPOS.md](./DESIGN-SYSTEM-CAMPOS.md) | Tamanho do texto no campo e no rótulo; caixa de busca; largura igual num grupo de escolha ou de campos (04/12/2026). |
-| [DESIGN-SYSTEM-FORMULARIOS.md](./DESIGN-SYSTEM-FORMULARIOS.md) | Rodapé de formulário (`FormFooter`), "Todos os setores", telas de configuração, peças comuns de 02/12. |
+| [DESIGN-SYSTEM-FORMULARIOS.md](./DESIGN-SYSTEM-FORMULARIOS.md) | Rodapé de formulário (`FormFooter`), "Todos os setores", telas de configuração, lista de ajustes com interruptor (`LinhaDeAjuste`, 06/12, MEL-1143), peças comuns de 02/12. |
 | [DESIGN-SYSTEM-ABAS-E-FILTROS.md](./DESIGN-SYSTEM-ABAS-E-FILTROS.md) | Aba desabilitada com dica; recorte de fila é aba, não segmento na barra; filtro com valor padrão; etiquetas com teto ("+N") e pílula do filtro salvo; o botão "Configurar" (04/12). |
 | [DESIGN-SYSTEM-APRESENTACAO.md](./DESIGN-SYSTEM-APRESENTACAO.md) | Modo Expandir (era Modo Apresentação): tela cheia escura, passo a passo, para fluxos e manuais (03/12, FUN-1016); topo de duas linhas, "Recolher" e topo e rodapé contando igual (04/12, MEL-1072). |
 | [DESIGN-SYSTEM-VAZIO.md](./DESIGN-SYSTEM-VAZIO.md) | Lista vazia: o `EmptyState` dentro da moldura da lista (`Card` ou casco), como nos Chamados (04/12, MEL-1073). |
