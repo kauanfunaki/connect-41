@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import ExcelJS from "exceljs";
 import { getAuthContext } from "@/lib/auth/context";
+import { logAudit } from "@/lib/audit";
 import { getIndicadoresRH } from "@/lib/indicadoresRH";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { formatInstantDateTime } from "@/lib/format";
@@ -68,6 +69,12 @@ export async function GET(req: NextRequest) {
   const cards = await getIndicadoresRH(ctx);
   const now = new Date();
   const dateSuffix = now.toISOString().slice(0, 10);
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "gestao.exportacao.indicadores_rh",
+    metadata: { formato: format, arquivo: `indicadores-rh-${dateSuffix}.${format}` },
+  });
 
   if (format === "pdf") {
     const bytes = await buildPdf(cards, now);

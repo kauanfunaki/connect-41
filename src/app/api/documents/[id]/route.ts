@@ -3,6 +3,7 @@ import { readFile } from "fs/promises";
 import path from "path";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
+import { logAudit } from "@/lib/audit";
 import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { grupoSensivelDoDocumento } from "@/lib/documents";
 
@@ -49,6 +50,28 @@ export async function GET(
 
   try {
     const buffer = await readFile(filePath);
+    // A miniatura da imagem (DocumentsSection) pede esta mesma rota a cada vez
+    // que a ficha abre: uma linha por pessoa e documento a cada 30 minutos basta
+    // para dizer quem viu, sem encher a trilha. Sem parâmetro que pule o
+    // registro — ele serviria para baixar sem deixar rastro.
+    const recente = await prisma.auditLog
+      .findFirst({
+        where: {
+          tenantId: ctx.tenantId,
+          userId: ctx.userId,
+          action: "drive.download.documento",
+          createdAt: { gte: new Date(Date.now() - 30 * 60_000) },
+          metadata: { path: "$.documentoId", equals: document.id },
+        },
+        select: { id: true },
+      })
+      .catch(() => null);
+    if (!recente) await logAudit({
+      tenantId: ctx.tenantId,
+      userId: ctx.userId,
+      action: "drive.download.documento",
+      metadata: { documentoId: document.id, categoria: document.category, sensivel: Boolean(requiredGroup), cadastro: document.entityType, cadastroId: document.entityId, arquivo: document.fileName },
+    });
     return new NextResponse(buffer, {
       headers: {
         "Content-Type": CONTENT_TYPES[ext] ?? document.mimeType,

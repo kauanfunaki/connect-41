@@ -4,6 +4,7 @@ import { hashPassword } from "@/lib/auth/password";
 import { consumePasswordResetToken } from "@/lib/auth/passwordReset";
 import { revokeAllUserSessions } from "@/lib/auth/sessions";
 import { getPrisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
 
 export type RedefinirSenhaState = { error: string } | { success: true } | null;
 
@@ -33,7 +34,7 @@ export async function redefinirSenha(
   // Reconfirma que a conta segue ativa na hora de consumir o token — o token
   // pode ter sido emitido antes de uma desativação (ex.: suspeita de conta
   // comprometida) e não deve conseguir reativar o acesso por essa via.
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { active: true } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { active: true, tenantId: true } });
   if (!user?.active) return { error: "Este link expirou ou já foi usado. Solicite uma nova redefinição." };
 
   const passwordHash = await hashPassword(password);
@@ -43,6 +44,7 @@ export async function redefinirSenha(
   // revokeAllUserSessions em desativação de usuário) — inclusive a de quem
   // porventura tinha acesso indevido à conta antes da troca.
   await revokeAllUserSessions(userId);
+  await logAudit({ tenantId: user.tenantId, userId, action: "auth.senha_redefinida", ok: true });
 
   return { success: true };
 }

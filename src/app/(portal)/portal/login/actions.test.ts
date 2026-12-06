@@ -24,7 +24,14 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/auth/password", () => ({ HASH_DESCARTAVEL: "descartavel", verifyPassword: m.verifyPassword }));
 vi.mock("@/lib/auth/jwt", () => ({ signPortalEscolha: () => "token", verifyPortalEscolha: () => null }));
-vi.mock("@/lib/auth/portal", () => ({ PORTAL_COOKIE: "portal" }));
+vi.mock("@/lib/auth/portal", () => ({ PORTAL_COOKIE: "portal", getPortalSession: async () => null }));
+// A Auditoria da entrada (05/12/2026) tem teste próprio; aqui só não pode atrapalhar.
+vi.mock("@/lib/auth/registroDeAcesso", async (original) => ({
+  ...(await original<typeof import("@/lib/auth/registroDeAcesso")>()),
+  registrarNoPortal: async () => undefined,
+  // Fora do Next não há `after`: a tarefa de depois da resposta fica de fora.
+  depoisDaResposta: () => undefined,
+}));
 vi.mock("@/lib/auth/sessaoDoPortal", () => ({
   querLembrar: () => false,
   cookieDaSessaoDoPortal: () => ({ name: "portal", value: "sessao", options: {} }),
