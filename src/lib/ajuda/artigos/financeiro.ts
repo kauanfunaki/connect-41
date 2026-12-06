@@ -1613,6 +1613,24 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         ],
       },
       {
+        titulo: "Cadastrar o contrato do honorário",
+        passos: [
+          "Na linha da empresa, abra o “⋯” e clique em “Contrato do honorário”.",
+          "Clique em “Cadastrar contrato”. O valor começa com o que a auditoria já tem; confira o valor e a data em que ele passou a valer, a data-base (mês do reajuste), o índice, o vencimento, o 13º e os serviços inclusos.",
+          "Quando o valor mudar por contrato novo, aditivo ou correção, clique em “Registrar valor”, com a data em que o valor novo passa a valer. O histórico guarda cada valor e desde quando.",
+          "Com contrato, vale o valor dele: ele vence o informado à mão e o lido da pasta, e é o que vai para o Acessórias no “Atualizar”.",
+        ],
+      },
+      {
+        titulo: "Fazer o reajuste do ano",
+        passos: [
+          "Na aba “Honorários”, clique em “Reajuste do ano” (ou em “Reajuste do ano…” no contrato da empresa).",
+          "Escolha a data-base e o ano e informe o percentual de cada índice acumulado em 12 meses. Clique em “Ver prévia”: aparecem todas as empresas com contrato nessa data-base, com o valor atual e o novo.",
+          "Marque as empresas e clique em “Gravar reajustes”. O valor novo vale a partir do dia 1º do mês; até lá, continua o atual. Valor com menos de 1 ano fica sem marcar, para conferir.",
+          "Nas linhas reajustadas, “Gerar termo” abre o termo aditivo, que sai com o valor novo, o índice e o percentual, se o modelo tiver os campos do honorário.",
+        ],
+      },
+      {
         titulo: "Ver contratos e aditivos",
         passos: [
           "Na aba “Contratos”, veja o contrato de prestação de serviços de cada empresa ativa. Pela regra do Societário, “assinado” no nome do arquivo conta como assinado, separado da assinatura digital.",

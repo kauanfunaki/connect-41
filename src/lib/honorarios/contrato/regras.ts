@@ -143,7 +143,7 @@ export type LinhaParaCarga = {
   companyId: string;
   situacao: string;
   valor: number | null;
-  fonte: "manual" | "documento" | null;
+  fonte: "contrato" | "manual" | "documento" | null;
   /** Data do documento do valor ("AAAA-MM-DD"), se lida. */
   dataDoDocumento: string | null;
   caminhoDoDocumento: string | null;

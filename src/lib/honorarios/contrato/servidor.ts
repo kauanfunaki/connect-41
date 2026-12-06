@@ -19,6 +19,7 @@ import {
   type ServicoDoContrato,
   type Vigencia,
 } from "./regras";
+import { dataDoReajuste, podeGravar, previaDoReajuste, type LinhaDoReajuste, type PedidoDeReajuste, type Percentuais } from "./reajuste";
 
 export type ContratoNaTela = {
   id: string;
@@ -191,10 +192,64 @@ export async function apagarVigencia(vigenciaId: string): Promise<{ companyId: s
   return { companyId: v.contrato.companyId };
 }
 
+/** As vigências do contrato da empresa, com o escritório explícito (o termo aditivo roda fora de `noEscritorio`). */
+export async function listarVigenciasDoContrato(tenantId: string, companyId: string): Promise<Vigencia[]> {
+  const vigencias = await db().honorarioVigencia.findMany({ where: { tenantId, contrato: { companyId, tenantId } } });
+  return vigencias.map(paraVigencia);
+}
+
 /** O valor vigente de cada empresa com contrato, para a auditoria e o envio ao Acessórias. */
 export async function valoresVigentesPorEmpresa(hoje = hojeEmBrasilia()): Promise<Map<string, Vigencia>> {
   const contratos = await listarContratos(hoje);
   const mapa = new Map<string, Vigencia>();
   for (const c of contratos) if (c.atual) mapa.set(c.companyId, c.atual);
   return mapa;
+}
+
+// ── Reajuste do ano ────────────────────────────────────────────────
+
+/** A prévia do reajuste de todas as empresas ativas da data-base, com o nome de cada uma. */
+export async function previaDoReajusteDoEscritorio(ano: number, mes: number, percentuais: Percentuais): Promise<LinhaDoReajuste[]> {
+  const contratos = await db().honorarioContrato.findMany({
+    where: { tenantId: tenantAtual(), mesDataBase: mes, company: { status: "ACTIVE" } },
+    include: { ...COM_VIGENCIAS, company: { select: { name: true } } },
+  });
+  return previaDoReajuste(
+    contratos.map((c) => ({
+      companyId: c.companyId,
+      nome: c.company.name,
+      indice: umDos<IndiceDoReajuste>(INDICES, c.indice, "NENHUM"),
+      mesDataBase: c.mesDataBase,
+      vigencias: c.vigencias.map(paraVigencia),
+    })),
+    ano,
+    mes,
+    percentuais,
+  );
+}
+
+/**
+ * Grava o reajuste das empresas escolhidas. A prévia é refeita aqui, com o
+ * banco de agora: só entra quem ainda pode ser reajustado no ano.
+ */
+export async function aplicarReajuste(conta: string, pedido: PedidoDeReajuste): Promise<{ gravados: number; ignorados: number }> {
+  const linhas = await previaDoReajusteDoEscritorio(pedido.ano, pedido.mes, pedido.percentuais);
+  const escolhidas = new Set(pedido.companyIds);
+  const desde = dataDoReajuste(pedido.ano, pedido.mes);
+  let gravados = 0;
+  for (const l of linhas) {
+    if (!escolhidas.has(l.companyId) || !podeGravar(l) || l.novo === null) continue;
+    await registrarVigencia(conta, {
+      companyId: l.companyId,
+      valor: l.novo,
+      desde,
+      motivo: "reajuste",
+      documento: null,
+      observacao: `Reajuste de ${desde.slice(5, 7)}/${pedido.ano}`,
+      indice: l.indice,
+      percentual: l.percentual,
+    });
+    gravados++;
+  }
+  return { gravados, ignorados: escolhidas.size - gravados };
 }
