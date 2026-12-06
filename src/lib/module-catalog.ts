@@ -79,6 +79,7 @@ export type GrupoDeModulo =
   | "Atendimento"
   | "Documentos"
   | "Vendas e notas"
+  | "Compras"
   | "Apuração"
   | "Conferência"
   | "Regularização"
@@ -118,6 +119,9 @@ export const ORDEM_DOS_GRUPOS: readonly GrupoDeModulo[] = [
   // Vendas e notas do BPO (06/12/2026, MEL-1150): os módulos "Vendas e NF-e" e
   // "Serviços e NFS-e" do Omie. Era "Documentos" no BPO.
   "Vendas e notas",
+  // Compras do BPO (06/12/2026, MEL-1150): o módulo "Compras, Estoque e
+  // Produção" do Omie, lado das compras.
+  "Compras",
   "Apuração",
   "Conferência",
   // Era "Licenças" até 09/11/2026: Licenças e Certidões, no Societário.
@@ -149,6 +153,7 @@ export const ICONE_DO_GRUPO: Record<GrupoDeModulo, IconeDeModulo> = {
   Atendimento: "MessageCircle",
   Documentos: "ReceiptText",
   "Vendas e notas": "ReceiptText",
+  Compras: "ClipboardList",
   Apuração: "FileSpreadsheet",
   Conferência: "CheckCheck",
   Regularização: "BadgeCheck",
@@ -190,7 +195,7 @@ export const ICONE_DO_GRUPO: Record<GrupoDeModulo, IconeDeModulo> = {
 export const ORDEM_DO_MENU_DO_SETOR: Readonly<Record<string, readonly GrupoDeModulo[]>> = {
   tech: ["Operação", "Relatórios", "Inteligência artificial", "Atendimento", "Documentos"],
   societario: ["Operação", "Regularização", "Prazos", "Relatórios", "Automação"],
-  bpo: ["Fechamento", "Finanças", "Vendas e notas", "Estoque", "Relatórios", "Cliente", "Cadastros"],
+  bpo: ["Fechamento", "Finanças", "Vendas e notas", "Compras", "Estoque", "Relatórios", "Cliente", "Cadastros"],
   gestao: ["Relatórios", "Pessoas"],
 };
 
@@ -211,6 +216,9 @@ export const ORDEM_DAS_TELAS_DO_SETOR: Readonly<Record<string, readonly string[]
     "bpo_conciliacao",
     "bpo_fluxo_caixa",
     "bpo_dre",
+    "bpo_emitir_nfse",
+    "bpo_notas_emitidas",
+    "bpo_pedidos_venda",
     "bpo_tabela_dinamica",
     "bpo_painel_carteira",
   ],
@@ -1126,6 +1134,38 @@ export const MODULE_CATALOG: ModuleDef[] = [
     icon: "ReceiptText",
     group: "Vendas e notas",
   },
+  // Vendas e notas e Compras (06/12/2026, MEL-1150, seções 5 A e 6 A do
+  // paralelo BPO × Omie): o que o Connect já grava lendo o Omie, mostrado no
+  // menu do BPO como no Omie, só para consulta (K1: o Omie é a fonte).
+  {
+    code: "bpo_notas_emitidas",
+    label: "Notas emitidas",
+    sectorCode: "bpo",
+    description: "As NF-e, NFC-e e NFS-e que a empresa emitiu, com os totais por situação, como o Painel de NF-e do Omie — lidas do acervo que o Fiscal já grava",
+    defaultEnabled: true,
+    icon: "ReceiptText",
+    group: "Vendas e notas",
+  },
+  {
+    code: "bpo_pedidos_venda",
+    label: "Pedidos de venda",
+    sectorCode: "bpo",
+    description: "Os pedidos de venda em aberto no Omie da empresa, por etapa, só para consulta",
+    // Desligado por padrão: ligado, a leitura das contas passa a ler também
+    // os pedidos no Omie (chamadas a mais), mesmo sem o Previsto.
+    defaultEnabled: false,
+    icon: "ClipboardList",
+    group: "Vendas e notas",
+  },
+  {
+    code: "bpo_pedidos_compra",
+    label: "Pedidos de compra",
+    sectorCode: "bpo",
+    description: "Os pedidos de compra em aberto no Omie da empresa (pendentes e faturados pelo fornecedor), só para consulta",
+    defaultEnabled: false,
+    icon: "ClipboardList",
+    group: "Compras",
+  },
   {
     // Fase 4 do plano do BPO (03/12/2026, FUN-1001): para o cliente que opera
     // no Omie, o Connect só LÊ a posição de estoque — o BPO não vira ERP agora.
@@ -1304,6 +1344,9 @@ export const MODULE_ROUTES: Record<string, string> = {
   bpo_cobranca:            "/cobranca",
   bpo_emitir_nfse:         "/emitir-nfse",
   bpo_estoque_omie:        "/estoque-do-omie",
+  bpo_notas_emitidas:      "/notas-emitidas",
+  bpo_pedidos_venda:       "/pedidos-de-venda",
+  bpo_pedidos_compra:      "/pedidos-de-compra",
   bpo_painel_carteira:     "/carteira-bpo",
   dre_economica:           "/dre/economica",
   dre_analises:            "/dre/analises",

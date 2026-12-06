@@ -70,7 +70,10 @@ describe("montarMenuDoSetor", () => {
     const grupos = menu.map((linha) => linha.split(":")[0]);
     expect(grupos[0]).toBe("Prévia de fechamento");
     expect(grupos[1]).toBe("Finanças");
-    expect(grupos.slice(2)).toEqual(["Emitir NFS-e", getModuleDef("bpo_estoque_omie")!.label, "Relatórios", "Cliente", "Cadastros financeiros"]);
+    // Vendas e notas com a Emitir NFS-e, as Notas emitidas e os Pedidos de venda;
+    // Compras, por enquanto, só com os Pedidos de compra (06/12/2026, MEL-1150).
+    expect(grupos.slice(2)).toEqual(["Vendas e notas", "Pedidos de compra", getModuleDef("bpo_estoque_omie")!.label, "Relatórios", "Cliente", "Cadastros financeiros"]);
+    expect(menu[2]).toBe("Vendas e notas: Emitir NFS-e, Notas emitidas, Pedidos de venda");
   });
 
   it("BPO: a ordem escolhida no organizador vence a ordem das telas do setor", () => {
