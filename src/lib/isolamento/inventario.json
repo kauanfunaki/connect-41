@@ -1339,6 +1339,8 @@
   "src/app/api/v1/controle-interno/resumo/route.ts#GET": "explicito",
   "src/app/api/v1/controle-interno/route.ts#GET": "explicito",
   "src/app/api/v1/controle-interno/route.ts#POST": "explicito",
+  "src/app/api/v1/eu/route.ts#GET": "revisado: só a identidade do token; pessoa, escritório e token lidos pelo tenantId do próprio token; não recebe id",
+  "src/app/api/v1/openapi.json/route.ts#GET": "isento: documento público do contrato da API, sem dado de escritório e sem sessão",
   "src/app/api/whatsapp/midia/[messageId]/route.ts#GET": "generico",
   "src/app/api/workspace-logos/[filename]/route.ts#GET": "generico",
   "src/app/carreiras/[slug]/[vagaId]/page.tsx#default": "isento: página pública do 41 Carreiras, aberta por slug e sem sessão (conferida à mão em 04/12: a vaga e o escritório saem do slug); não carrega no vitest (fonte do next/font)",

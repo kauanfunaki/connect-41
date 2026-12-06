@@ -241,7 +241,10 @@ curl -s -X POST "https://app.useconnect.com.br/api/v1/controle-interno/bug-123/a
 
 ### Erros
 
-Sempre `{ "error": { "code": "…", "message": "…" } }`, com a mensagem em português.
+Sempre `{ "error": { "code": "…", "message": "…", "requestId": "…" } }`, com a mensagem em português.
+Desde 06/12/2026 (FUN-1160), toda resposta traz o cabeçalho `X-Request-Id`, e o erro repete o
+mesmo valor em `requestId`: cite-o ao pedir ajuda. O contrato geral da API está em
+[API-DO-CONNECT.md](API-DO-CONNECT.md).
 
 | Código | Status | Quando |
 |---|---|---|
