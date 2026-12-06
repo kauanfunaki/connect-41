@@ -1059,6 +1059,45 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
     ],
   },
 
+  // ─── Societário: Acompanhamento dos processos ─────────────────────────────
+  // Para sócios e diretoria, desde 06/12/2026 (MEL-1147).
+  {
+    chave: "societario_acompanhamento",
+    titulo: "Acompanhamento dos processos",
+    caminhos: ["/processos/acompanhamento"],
+    resumo:
+      "Todos os processos abertos do Societário numa tela só de leitura, para sócios e diretoria: quantos estão fora do prazo, onde cada um parou e em que situação está.",
+    secoes: [
+      {
+        titulo: "Ler os números",
+        passos: [
+          "Confira os cartões do alto: “Abertos”, “Fora do prazo”, “Em exigência”, “Concluídos no mês” e o “Tempo médio” dos concluídos no mês, em dias úteis.",
+          "Um processo em exigência que também passou do prazo conta nos dois números.",
+        ],
+      },
+      {
+        titulo: "Acompanhar cada processo",
+        passos: [
+          "Cada linha traz a empresa, o tipo e o responsável; a barra do prazo, com os dias úteis usados e o previsto do tipo (“9 de 4–7”); a etapa de agora; e a situação.",
+          "A lista começa pelos fora do prazo, do que mais passou do previsto para o que menos; depois os em exigência, os no limite, os parados pelo cliente e os no prazo.",
+          "Clique na empresa para abrir o processo, com o roteiro e a data de cada etapa.",
+        ],
+      },
+      {
+        titulo: "Filtrar",
+        passos: [
+          "Clique em “Filtros” e escolha o tipo de processo, o responsável ou a empresa. Os filtros valem para os números e para a lista.",
+          "Para tirar um filtro, clique no “×” da etiqueta.",
+        ],
+      },
+    ],
+    dicas: [
+      "A tela é só de leitura: a fila de trabalho do setor continua em “Processos”.",
+      "Quem vê: o Societário, os administradores e a Diretoria. Quem é só de outro setor não abre a tela.",
+      "Em Gestão › “Para a diretoria”, o botão “Acompanhamento dos processos” leva para cá.",
+    ],
+  },
+
   // ─── Societário: Órgãos ───────────────────────────────────────────────────
   {
     chave: "societario_orgaos",

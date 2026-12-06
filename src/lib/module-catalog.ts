@@ -868,6 +868,20 @@ export const MODULE_CATALOG: ModuleDef[] = [
     icon: "Landmark",
     group: "Operação",
   },
+  // O acompanhamento dos processos (06/12/2026, MEL-1147 — escolha A do ponto
+  // 17 da página de opções): para sócios e diretoria, só de leitura — números,
+  // filtros e uma linha por processo com a barra do prazo, a etapa de agora e
+  // a situação. Em Operação, e não em Relatórios: lá a tela de hoje deixaria
+  // de ser item solto.
+  {
+    code: "societario_acompanhamento",
+    label: "Acompanhamento dos processos",
+    sectorCode: "societario",
+    description: "Para sócios e diretoria: todos os processos abertos com o prazo em dias úteis, a etapa de agora e a situação, só de leitura",
+    defaultEnabled: true,
+    icon: "ChartLine",
+    group: "Operação",
+  },
   // Os três abaixo são telas sobre o motor de processos — não têm dado próprio.
   // Kanban e visão de cliente não viraram módulo: são outro jeito de olhar a
   // fila e moram como sub-rotas de `/processos`, sob o gate de
@@ -1165,6 +1179,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   societario_painel: "/processos/painel",
   societario_avisos: "/processos/avisos",
   societario_orgaos: "/processos/orgaos",
+  societario_acompanhamento: "/processos/acompanhamento",
   arquivos:                "/arquivos",
   tech_certificados:       "/certificados",
   comercial_leads:         "/leads",
