@@ -48,9 +48,9 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `CabecalhoDeAcoes`), `FiltrosDaTela`,
   `FiltroDeColunas`, `Pagination`, `BulkActionBar`, `AcoesDeLinha`,
   `JanelaDeCadastro`, `ListPageSkeleton`, `Breadcrumb`, `BotaoDeExportar`,
-  `ModoApresentacao`, `Folhinha`, e as peças de conversa (`PecasDaConversa`,
-  `AreaDaConversa`, `CompositorDaConversa`, `TelaDeConversa`).
-  `ModoApresentacao`, `Folhinha`, `PrazoDaLinha`.
+  `ModoApresentacao`, `Folhinha`, `PrazoDaLinha` e as peças de conversa
+  (`PecasDaConversa`, `AreaDaConversa`, `CompositorDaConversa`,
+  `TelaDeConversa`).
 - **`src/components/shell/`** — o casco do app (`AppShell`, `NavLink`,
   `GlobalSearch`, `NotificationBell`). Mexer aqui muda todas as telas.
 
