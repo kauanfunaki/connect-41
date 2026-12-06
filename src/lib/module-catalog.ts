@@ -354,8 +354,8 @@ export const MODULE_CATALOG: ModuleDef[] = [
   // desligado, plano, tela fixada, ordem do menu, manutenção) fica sem efeito,
   // porque tudo isso é lido a partir do catálogo. Não reaproveitar o código.
   {
-    // O Orquestrador (09/11/2026; era "Ops Center"): no menu, só o título, com
-    // Robôs, Apps e Sites dentro (ver `subTelas`, no AppShell).
+    // O Orquestrador (09/11/2026; era "Ops Center"): um item só no menu desde
+    // 06/12/2026 (MEL-1144), com Robôs, Sites e Apps em abas na tela.
     code: "tech_ops_center", label: "Orquestrador", sectorCode: "tech",
     description: "Robôs, apps e sites do escritório: sinal de atividade, resultados de processamento e instabilidades",
     defaultEnabled: false, icon: "Workflow", group: "Operação", menuDireto: true,

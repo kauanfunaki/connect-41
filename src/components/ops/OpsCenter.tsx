@@ -2,35 +2,38 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Activity, AlertTriangle, Bot, Check, CheckCircle2, ChevronLeft, ChevronRight, Copy, FileText, FolderInput, FolderOutput, History, Pencil, Plus, Search, UserRound, X, XCircle } from "lucide-react";
+import { Activity, AlertTriangle, AppWindow, Bot, Check, CheckCircle2, ChevronLeft, ChevronRight, Copy, FileText, FolderInput, FolderOutput, Globe, History, OctagonAlert, Pencil, Plus, PowerOff, Search, UserRound, X, XCircle } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoComSugestoes } from "@/components/ui/CampoComSugestoes";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
+import { FaixaDeTotais, type ItemDeTotal } from "@/components/ui/FaixaDeTotais";
 import { IconButton } from "@/components/ui/IconButton";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { CampoData } from "@/components/ui/CampoData";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
+import { ItemDoMenu } from "@/components/ui/Popover";
 import { formatInstantDateTime } from "@/lib/format";
 import { Textarea } from "@/components/ui/Textarea";
 import { TextoRecolhivel } from "@/components/ui/TextoRecolhivel";
 import { Select } from "@/components/ui/Select";
 import { Modal } from "@/components/ui/Modal";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { Tabs } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 import { atividade, caminhoDoEvento, lerRepositorio, ROTULOS_OPS } from "@/lib/ops/regras";
+import { hrefDoOps, recorteDosRobos, sinalCurto, visaoDoOps, type RecorteDosRobos, type VisaoDoOps } from "@/lib/ops/tela";
+import type { CatalogoOps as Catalogo } from "@/lib/ops/catalogo";
 import type { EventoOps, PainelOps, WatcherOps } from "@/lib/ops/tipos";
 import styles from "./OpsCenter.module.css";
-import { CatalogoOps } from "./CatalogoOps";
+import { CartaoPequeno, GRADE_DE_CARTOES } from "./CartaoPequeno";
+import { CatalogoOps, type AcoesDoCatalogo } from "./CatalogoOps";
 
-const TITULOS = { automations: "Robôs", sites: "Sites", apps: "Apps", history: "Robôs" } as const;
 const COR: Record<EventoOps["status"], TomDoSelo> = { SUCCESS: "sucesso", ERROR: "perigo", WARNING: "atencao" };
 const data = (iso: string | null) => iso ? formatInstantDateTime(new Date(iso)) : "—";
 const nomeArquivo = (p: string) => p.split(/[\\/]/).pop() || p;
@@ -46,7 +49,6 @@ function situacao(w: WatcherOps, agora: number): Situacao {
   if (sinal !== "Em execução") return "offline";
   return w.instabilityReportedAt ? "unstable" : "online";
 }
-const iniciais = (nome: string) => nome.trim().split(/\s+/).filter(Boolean).map(p => p[0]).filter((_, i, partes) => i === 0 || i === partes.length - 1).join("").toLocaleUpperCase("pt-BR");
 const emBranco = { slug: "", name: "", ownerId: "", description: "", client: "", folderInput: "", folderOutput: "", repository: "", isActive: true };
 type Formulario = typeof emBranco;
 async function gravar(url: string, method: string, body: unknown) {
@@ -56,6 +58,16 @@ async function gravar(url: string, method: string, body: unknown) {
   return result as { token?: string | null };
 }
 
+/**
+ * O Orquestrador numa tela só (06/12/2026, MEL-1144, alternativa A do tema 12
+ * dos Ajustes Connect): o cabeçalho "Orquestrador" com o Histórico num botão
+ * secundário, as abas Robôs, Sites e Apps com a contagem e, na aba Robôs, a
+ * faixa de números que é o próprio recorte — clicar em Online ou Offline
+ * mostra só esses (`?situacao=`), como pede a D8 da varredura (MEL-1083). Os
+ * cartões são os pequenos, de três linhas (`CartaoPequeno`); o resto do robô
+ * vai para o "⋯" e o "Ver detalhes". Era uma janela no menu com três itens e
+ * um cabeçalho por visão, com o segmento Todos/Online/Offline na barra.
+ */
 export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgir: boolean }) {
   const params = useSearchParams(), toast = useToast();
   const [painel, setPainel] = useState<PainelOps | null>(null);
@@ -63,21 +75,23 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
   const [status, setStatus] = useState(params.get("status") ?? "");
   const [dia, setDia] = useState(params.get("date") ?? "");
   const [minhas, setMinhas] = useState(params.get("mine") === "1");
-  // Robôs, Sites e Apps se escolhem pelo submenu do Ops Center no menu lateral
-  // (28/10/2026); o Histórico continua dentro de Robôs, na alternância da página.
-  const [visao, setVisao] = useState<"automations" | "history" | "sites" | "apps">(() => {
-    const inicial = params.get("view");
-    if (inicial === "automations" || inicial === "history" || inicial === "sites" || inicial === "apps") return inicial;
-    return params.has("watcher") || params.has("status") || params.has("date") || Number(params.get("page")) > 1 ? "history" : "automations";
-  });
+  // A visão vem do endereço e não muda aqui dentro: as abas e o Histórico são
+  // links, e a página remonta a tela quando a visão muda (`chaveDaTelaDoOps`).
+  const [visao] = useState<VisaoDoOps>(() => visaoDoOps(params));
+  // O recorte da faixa, lido do endereço a cada navegação (sem remontar).
+  const recorte = recorteDosRobos(params);
   const [busca, setBusca] = useState("");
-  const [filtroSituacao, setFiltroSituacao] = useState<"all" | "online" | "offline">("all");
   const [pagina, setPagina] = useState(Math.max(1, Math.min(100000, Number.parseInt(params.get("page") ?? "1", 10) || 1))), [loading, setLoading] = useState(true), [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false), [erroAcao, setErroAcao] = useState(""), [erroRepo, setErroRepo] = useState("");
   const [edicao, setEdicao] = useState<WatcherOps | "novo" | null>(null), [form, setForm] = useState<Formulario>(emBranco);
   const [instabilidade, setInstabilidade] = useState<WatcherOps | null>(null), [nota, setNota] = useState(""), [chamado, setChamado] = useState("");
   const [detalhe, setDetalhe] = useState<EventoOps | null>(null);
+  const [aberto, setAberto] = useState<string | null>(null);
+  // Sites e Apps (o catálogo) são lidos aqui: a contagem deles vai nas abas.
+  const [catalogo, setCatalogo] = useState<Catalogo | null>(null), [erroCatalogo, setErroCatalogo] = useState("");
+  const catalogoRef = useRef<AcoesDoCatalogo>(null);
   const doCatalogo = visao === "sites" || visao === "apps";
+  const noHistorico = visao === "history";
   // Aviso de erro fechado no card (28/10/2026): vale para toda a equipe e fica
   // registrado no evento, que continua no histórico.
   async function fecharAviso(e: EventoOps) {
@@ -113,8 +127,22 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
     return () => { requisicao.current?.abort(); requisicao.current = null; window.clearTimeout(inicial); window.clearInterval(intervalo); document.removeEventListener("visibilitychange", visivel); };
   }, [atualizar]);
 
+  const carregarCatalogo = useCallback(async () => {
+    try {
+      const r = await fetch("/api/ops/catalogo", { cache: "no-store", signal: AbortSignal.timeout(15000) });
+      const json = await r.json(); if (!r.ok) throw new Error(json.error || "Não foi possível carregar.");
+      setCatalogo(json); setErroCatalogo("");
+    } catch (e) { setErroCatalogo(e instanceof Error ? e.message : "Não foi possível carregar."); }
+  }, []);
+  useEffect(() => { const t = window.setTimeout(() => void carregarCatalogo(), 0); return () => window.clearTimeout(t); }, [carregarCatalogo]);
+
   // O recorte fica no endereço para os links do sino abrirem o erro certo.
-  useEffect(() => { window.history.replaceState(null, "", `/ops?${query}&view=${visao}`); }, [query, visao]);
+  useEffect(() => {
+    const q = new URLSearchParams(query);
+    q.set("view", visao);
+    if (visao === "automations" && recorte) q.set("situacao", recorte);
+    window.history.replaceState(null, "", `/ops?${q}`);
+  }, [query, visao, recorte]);
 
   async function copiar(texto: string, aviso = "Copiado.") {
     try { await navigator.clipboard.writeText(texto); toast.success(aviso); }
@@ -123,6 +151,9 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
   function editar(w: WatcherOps | "novo") {
     setErroAcao(""); setErroRepo(""); setEdicao(w);
     setForm(w === "novo" ? emBranco : { slug: w.slug, name: w.name, ownerId: w.ownerId ?? "", description: w.description ?? "", client: w.client ?? "", folderInput: w.folderInput ?? "", folderOutput: w.folderOutput ?? "", repository: w.repository ?? "", isActive: w.isActive });
+  }
+  function abrirInstabilidade(w: WatcherOps) {
+    setInstabilidade(w); setNota(w.instabilityNote ?? ""); setChamado(w.instabilityTicketId ?? ""); setErroAcao("");
   }
   async function agir(fn: () => Promise<void>) {
     setOcupado(true); setErroAcao("");
@@ -137,131 +168,147 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
   const totalPaginas = painel ? Math.max(1, Math.ceil(painel.total / painel.pageSize)) : 1;
   const paginaAtual = painel?.page ?? pagina;
   const agora = painel ? new Date(painel.serverTime).getTime() : 0;
-  const online = painel?.watchers.filter(w => atividade(w.lastHeartbeatAt, w.isActive, agora) === "Em execução").length ?? 0;
   const termo = busca.toLocaleLowerCase("pt-BR").trim();
-  // O filtro tem só Online e Offline (03/11/2026): a instável segue com
+  // O recorte tem só Online e Offline (03/11/2026): a instável segue com
   // comunicação ativa, então entra em Online, e o cartão já mostra o aviso.
   const buscadas = painel?.watchers.filter(w => !termo || [w.name, w.ownerName, w.description, w.client, w.slug].some(v => v?.toLocaleLowerCase("pt-BR").includes(termo))) ?? [];
   const ligada = (w: WatcherOps) => situacao(w, agora) !== "offline";
-  const automacoes = buscadas.filter(w => filtroSituacao === "all" || (filtroSituacao === "online") === ligada(w));
+  const nOnline = buscadas.filter(ligada).length, nOffline = buscadas.length - nOnline;
+  const automacoes = buscadas.filter(w => !recorte || (recorte === "online") === ligada(w));
+  const comErroHoje = painel?.watchers.filter(w => w.errorToday > 0).length ?? 0;
+  const robo = painel?.watchers.find(w => w.slug === aberto) ?? null;
   const atualizarCampo = (key: keyof Formulario, value: string | boolean) => setForm(f => ({ ...f, [key]: value }));
+  // Os cartões Online e Offline da faixa são o recorte (06/12/2026, MEL-1144):
+  // o ligado ganha a marca e `aria-current`; clicar nele de novo volta a todos.
+  const cartaoDoRecorte = (r: RecorteDosRobos, rotulo: string): Pick<ItemDeTotal, "href" | "ativo" | "detalhe"> => ({
+    href: hrefDoOps({ situacao: recorte === r ? null : r, minhas }),
+    ativo: recorte === r,
+    detalhe: recorte === r ? "mostrando só estes · clique para ver todos" : `mostrar só os ${rotulo}`,
+  });
   // Em Robôs fica ao lado da busca; no Histórico, junto dos filtros dele.
-  const botaoMinhas = <button type="button" aria-pressed={minhas} onClick={() => { setMinhas(!minhas); setWatcher(""); setPagina(1); }} title={minhas ? "Mostrar todas as automações" : "Mostrar só as automações sob sua responsabilidade"}
-            className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-helper font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${minhas ? "border-brand/40 bg-brand/10 text-brand" : "border-border-strong text-fg-secondary hover:bg-surface-hover hover:text-fg"}`}>
-            {minhas ? <Check size={14} aria-hidden /> : <UserRound size={14} aria-hidden />}Minhas automações
-          </button>;
+  const botaoMinhas = <Button type="button" size="sm" variant="secondary" aria-pressed={minhas} onClick={() => { setMinhas(!minhas); setWatcher(""); setPagina(1); }} title={minhas ? "Mostrar todas as automações" : "Mostrar só as automações sob sua responsabilidade"}
+    className={minhas ? "border-brand/40 bg-brand-subtle text-brand" : ""}>
+    {minhas ? <Check size={14} aria-hidden /> : <UserRound size={14} aria-hidden />}Minhas
+  </Button>;
   const botoesDePasta = (w: WatcherOps) => <div className="grid grid-cols-2 gap-2">
     <Button size="sm" variant="secondary" title={w.folderInput ? `Copiar caminho: ${w.folderInput}` : "Pasta de entrada não configurada"} disabled={!w.folderInput} onClick={() => void copiar(w.folderInput!, "Caminho copiado.")}><FolderInput size={14} /> Entrada</Button>
     <Button size="sm" variant="secondary" title={w.folderOutput ? `Copiar caminho: ${w.folderOutput}` : "Pasta de saída não configurada"} disabled={!w.folderOutput} onClick={() => void copiar(w.folderOutput!, "Caminho copiado.")}><FolderOutput size={14} /> Saída</Button>
   </div>;
 
+  const acoes = noHistorico ? undefined : <div className="flex flex-wrap gap-2">
+    {visao === "automations" && <Button variant="secondary" href={hrefDoOps({ visao: "history", minhas })}><History size={14} aria-hidden /> Histórico</Button>}
+    {visao === "automations" && podeGerir && <Button onClick={() => editar("novo")}><Plus size={14} aria-hidden /> Novo robô</Button>}
+    {doCatalogo && podeGerir && <Button onClick={() => catalogoRef.current?.novo()}><Plus size={14} aria-hidden /> {visao === "sites" ? "Novo site" : "Novo app"}</Button>}
+  </div>;
+
   return <PageContainer>
-    {/* Cabeçalho enxuto (26/10/2026): sem subtítulo, sem "Atualizado em" e sem a
-        linha de sucessos/avisos/taxa — os números do dia ficam na faixa abaixo. */}
-    <PageHeader title={TITULOS[visao]} action={<div className="flex flex-wrap gap-2">
-      {podeGerir && !doCatalogo && <Button size="sm" onClick={() => editar("novo")}><Plus size={14} /> Novo robô</Button>}
-    </div>} />
-    {/* O resumo saiu da ação do cabeçalho para a faixa de números do app: lá ele
-        pedia largura fixa (`100vw-3rem`) para caber no celular (26/10/2026). */}
-    {!doCatalogo && <FaixaDeTotais destaque={false} itens={[
-      { rotulo: "Online agora", valor: painel ? numero(online) : "—", detalhe: painel ? `de ${numero(painel.watchers.length)} automações` : undefined },
-      { rotulo: "Processados hoje", valor: summary ? numero(summary.total) : "—" },
-      { rotulo: "Com erro", valor: summary ? numero(summary.error) : "—", tom: summary?.error ? "text-danger" : undefined },
+    {/* Uma tela, um cabeçalho (06/12/2026, MEL-1144). O Histórico abre por um
+        botão e tem o "voltar" para o Orquestrador, sem as abas. */}
+    <PageHeader title={noHistorico ? "Histórico dos robôs" : "Orquestrador"} voltar={noHistorico ? { rotulo: "Orquestrador", href: hrefDoOps({ minhas }) } : undefined} action={acoes} />
+    {!noHistorico && <AbasDeLink aria-label="Partes do Orquestrador" ativa={visao} abas={[
+      { chave: "automations", rotulo: "Robôs", href: hrefDoOps({ minhas }), icone: <Bot size={14} aria-hidden />, contagem: painel?.watchers.length },
+      { chave: "sites", rotulo: "Sites", href: hrefDoOps({ visao: "sites" }), icone: <Globe size={14} aria-hidden />, contagem: catalogo?.sites.length },
+      { chave: "apps", rotulo: "Apps", href: hrefDoOps({ visao: "apps" }), icone: <AppWindow size={14} aria-hidden />, contagem: catalogo?.apps.length },
     ]} />}
 
-    {doCatalogo && <CatalogoOps key={visao} tipo={visao} podeGerir={podeGerir} />}
+    {doCatalogo && <CatalogoOps key={visao} ref={catalogoRef} tipo={visao} podeGerir={podeGerir} catalogo={catalogo} erro={erroCatalogo} carregar={carregarCatalogo} />}
+
+    {visao === "automations" && <FaixaDeTotais itens={[
+      { rotulo: "Online", valor: painel ? numero(nOnline) : "—", icone: <Activity />, tom: nOnline ? "text-success-fg" : undefined, ...cartaoDoRecorte("online", "online") },
+      { rotulo: "Offline", valor: painel ? numero(nOffline) : "—", icone: <PowerOff />, tom: nOffline ? "text-danger" : undefined, ...cartaoDoRecorte("offline", "offline") },
+      { rotulo: "Com erro hoje", valor: painel ? numero(comErroHoje) : "—", icone: <OctagonAlert />, tom: comErroHoje ? "text-danger" : undefined, detalhe: summary ? `${numero(summary.error)} ${summary.error === 1 ? "erro" : "erros"} no dia` : undefined },
+      { rotulo: "Processados hoje", valor: summary ? numero(summary.total) : "—", icone: <FileText /> },
+    ]} />}
     {!doCatalogo && erro && <Aviso className="mb-5">{erro} {painel && "Os dados abaixo são da última atualização recebida."} <Button variant="link" onClick={() => void atualizar()}>Tentar novamente</Button></Aviso>}
     {!doCatalogo && !painel && !erro && <Card className="p-8 text-center text-fg-secondary" role="status">Carregando automações e resultados…</Card>}
-    {/* "Minhas automações" virou um filtro ao lado da busca (26/10/2026). As
-        abas Robôs e Histórico são as do app (`Tabs`, 03/11/2026), como GitHub
-        e Chamados, no lugar das pílulas dentro do bloco. */}
-    {!doCatalogo && painel && <Tabs className="mb-4" active={visao} onChange={v => setVisao(v as typeof visao)} tabs={[
-      { key: "automations", label: "Robôs", icon: <Activity size={14} aria-hidden /> },
-      { key: "history", label: "Histórico", icon: <History size={14} aria-hidden /> },
-    ]} />}
-    {!doCatalogo && painel && <div className="rounded-xl border border-border bg-surface-2/60 p-3 sm:p-4">
-      {/* Busca e "Minhas automações" à esquerda, como a busca e o "Atribuídos
-          a mim" de Chamados; o status à direita (03/11/2026). */}
-      {visao === "automations" && <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <label className="block min-w-48 flex-1 lg:max-w-sm"><span className="sr-only">Buscar automação</span><Input compact type="search" icon={<Search size={16} />} value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar por nome ou responsável…" /></label>
-          {botaoMinhas}
-        </div>
-        <div className="max-w-full shrink-0 overflow-x-auto">
-          <SegmentedControl label="Filtrar automações por status" active={filtroSituacao} onChange={setFiltroSituacao} className="bg-surface" items={[
-            { key: "all", label: "Todos", icon: <Bot size={14} aria-hidden />, contagem: buscadas.length },
-            { key: "online", label: "Online", icon: <span aria-hidden className="size-2 rounded-full bg-current text-success-fg" />, contagem: buscadas.filter(ligada).length, tone: "success" },
-            { key: "offline", label: "Offline", icon: <span aria-hidden className="size-2 rounded-full bg-current text-danger" />, contagem: buscadas.filter(w => !ligada(w)).length, tone: "danger" },
-          ]} />
-        </div>
-      </div>}
-      {visao === "automations" ? <section aria-label="Robôs">
-        <span className="sr-only" role="status">{numero(automacoes.length)} de {numero(painel.watchers.length)} automações</span>
-        {!painel.watchers.length ? <Card><EmptyState icon={<Activity />} title={minhas ? "Nenhuma automação atribuída a você" : "Nenhuma automação cadastrada"} description={minhas ? "O gestor pode definir o dono de cada automação no cadastro." : "Cadastre a automação e configure o envio de atividade e resultados para começar."}
-            action={podeGerir && !minhas ? <Button onClick={() => editar("novo")}><Plus size={14} /> Nova automação</Button> : undefined} /></Card> :
-          !automacoes.length ? <Card><EmptyState icon={<Search />} title="Nenhuma automação encontrada" description="Tente ajustar sua busca ou o filtro de status."
-            action={<Button variant="secondary" onClick={() => { setBusca(""); setFiltroSituacao("all"); }}>Limpar busca e status</Button>} /></Card> :
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{automacoes.map(w => {
-            const estado = situacao(w, agora), sinal = SITUACOES[estado];
-            return <Card role="article" key={w.slug} className={`flex min-w-0 flex-col p-5 transition-[border-color,box-shadow] hover:border-brand/30 hover:shadow-md ${w.instabilityReportedAt ? "border-warning/50" : ""}`}>
-              <div className="mb-5 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className={`mb-2 flex items-center gap-2 text-helper font-semibold ${sinal.cor}`}><span aria-hidden className={`h-2 w-2 shrink-0 rounded-full bg-current ${estado === "online" || estado === "unstable" ? styles.statusDot : ""}`} />{sinal.label}</p>
-                  <h3 className="break-words text-section-title font-semibold leading-snug text-fg">{w.name}</h3>
-                  <p className="mt-1 break-words text-helper text-fg-muted">{w.client || w.slug}</p>
-                </div>
-                {podeGerir && <Button size="icon" variant="secondary" aria-label={`Editar ${w.name}`} title="Editar automação" onClick={() => editar(w)}><Pencil size={15} /></Button>}
-              </div>
-              <div className="mb-4 flex items-center gap-2.5">
-                <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-subtle text-helper font-semibold text-brand">{w.ownerName ? iniciais(w.ownerName) : <UserRound size={16} />}</span>
-                <div className="min-w-0"><p className="text-helper text-fg-muted">Responsável</p><p className="break-words text-ui font-medium text-fg-secondary">{w.ownerName || "Sem responsável"}</p></div>
-              </div>
-              <TextoRecolhivel className="min-h-10 flex-1" texto={w.description || "Sem descrição cadastrada."} />
-              <div className="my-4 grid grid-cols-2 divide-x divide-border rounded-lg bg-surface-2 py-3">
-                <div className="min-w-0 px-3"><p className="mb-1.5 flex items-center gap-1.5 text-helper text-fg-secondary"><CheckCircle2 size={14} className="shrink-0 text-success-fg" /> Sucessos</p><strong className="text-section-title font-semibold tabular-nums text-fg">{numero(w.successToday)}</strong><span className="ml-1 text-helper text-fg-muted">hoje</span></div>
-                <div className="min-w-0 px-3"><p className="mb-1.5 flex items-center gap-1.5 text-helper text-fg-secondary"><XCircle size={14} className="shrink-0 text-danger" /> Erros</p><strong className={`text-section-title font-semibold tabular-nums ${w.errorToday ? "text-danger" : "text-fg"}`}>{numero(w.errorToday)}</strong><span className="ml-1 text-helper text-fg-muted">hoje</span></div>
-              </div>
-              <p className="mb-2 text-helper text-fg-muted">{numero(w.totalToday)} processados hoje · último sinal: {data(w.lastHeartbeatAt)}</p>
-              {w.lastEvent && !w.lastEvent.dismissedAt && <div className="relative mb-3">
-                <button type="button" className={`block w-full rounded-md border border-border p-2.5 text-left text-helper transition-colors hover:bg-surface-hover ${w.lastEvent.status !== "SUCCESS" && podeAgir ? "pr-10" : ""}`} onClick={() => setDetalhe(w.lastEvent)}><span className="flex flex-wrap items-center gap-2"><Selo tom={COR[w.lastEvent.status]}>{ROTULOS_OPS[w.lastEvent.status]}</Selo><span className="text-fg-muted">{data(w.lastEvent.processedAt)}</span></span><span className="mt-2 block truncate text-fg" title={w.lastEvent.filename}>{nomeArquivo(w.lastEvent.filenameRenamed || w.lastEvent.filename)}</span></button>
-                {w.lastEvent.status !== "SUCCESS" && podeAgir && <IconButton size="sm" type="button" className="absolute right-1.5 top-1.5" aria-label={`Fechar aviso de ${ROTULOS_OPS[w.lastEvent.status].toLocaleLowerCase("pt-BR")} de ${w.name}`} title="Fechar aviso para toda a equipe" onClick={() => void fecharAviso(w.lastEvent!)}><X size={14} /></IconButton>}
-              </div>}
-              {w.instabilityReportedAt && <div className="mb-3 rounded-md bg-warning-bg p-3 text-helper text-warning-fg"><p className="mb-1 font-semibold">Instabilidade sinalizada</p><p className="whitespace-pre-wrap break-words">{w.instabilityNote}</p><p className="mt-2 break-words">{w.instabilityReportedByName} · {data(w.instabilityReportedAt)}</p>{w.instabilityTicketId && <Button variant="link" href={`/chamados/${encodeURIComponent(w.instabilityTicketId)}`} className="mt-2">Ver chamado</Button>}</div>}
-              <div className="mt-auto pt-1">{botoesDePasta(w)}</div>
-              {podeGerir && <div className="mt-3 border-t border-border pt-3">
-                <Button size="xs" variant="ghost" onClick={() => { setInstabilidade(w); setNota(w.instabilityNote ?? ""); setChamado(w.instabilityTicketId ?? ""); setErroAcao(""); }}><AlertTriangle size={13} /> {w.instabilityReportedAt ? "Revisar instabilidade" : "Sinalizar instabilidade"}</Button>
-              </div>}
-            </Card>;
-          })}</div>}
-        <p className="mt-4 text-helper leading-relaxed text-fg-muted">Offline indica recebimento desativado, nenhum sinal recebido ou ausência de sinal há pelo menos 3 minutos. Instável indica uma sinalização em aberto com comunicação ativa. Entrada e Saída copiam os caminhos para abrir no Explorador de Arquivos. Contadores do dia no horário de Brasília.</p>
-      </section> :
 
-      <section aria-labelledby="ops-historico">
-        <Card className="overflow-hidden">
-          <h2 id="ops-historico" className="sr-only">Histórico de processamento</h2>
-          <div className="grid gap-3 border-b border-border p-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
-            <CampoForm label="Automação" htmlFor="ops-filtro-automacao"><Select id="ops-filtro-automacao" compact value={watcher} onChange={e => { setWatcher(e.target.value); setPagina(1); }}><option value="">Todas as automações</option>{painel.watchers.map(w => <option key={w.slug} value={w.slug}>{w.name}</option>)}</Select></CampoForm>
-            <CampoForm label="Resultado" htmlFor="ops-filtro-resultado"><Select id="ops-filtro-resultado" compact value={status} onChange={e => { setStatus(e.target.value); setPagina(1); }}><option value="">Todos os resultados</option><option value="SUCCESS">Sucesso</option><option value="ERROR">Erro</option><option value="WARNING">Aviso</option></Select></CampoForm>
-            <CampoForm label="Data do processamento" htmlFor="ops-filtro-data"><CampoData id="ops-filtro-data" compact value={dia} onChange={value => { setDia(value); setPagina(1); }} /></CampoForm>
-            <div className="flex items-end gap-2">{botaoMinhas}<Button variant="ghost" size="sm" onClick={() => { setWatcher(""); setStatus(""); setDia(""); setPagina(1); setMinhas(false); }}>Limpar filtros</Button></div>
-          </div>
-          {/* Na tabela padrão do app (`.c41-tabela`: cabeçalho, centro, fio azul
-              na linha), e "Ver detalhes" como botão — era uma tabela própria
-              alinhada à esquerda e um link de texto (auditoria de UX, 30/10/2026). */}
-          <div className="c41-tabela hidden overflow-x-auto md:block" tabIndex={0} role="region" aria-label="Eventos de processamento"><table className="w-full text-ui">
-            <thead><tr>{["Data e hora", "Automação", "Arquivo", "Resultado", "Cliente", "Ações"].map(t => <th key={t} scope="col" className="whitespace-nowrap">{t}</th>)}</tr></thead>
-            <tbody>{painel.events.map(e => <tr key={e.id} className="border-b border-border-soft"><td className="whitespace-nowrap text-fg-secondary tabular-nums">{data(e.processedAt)}</td><td className="text-fg">{e.watcherName}</td><td className="max-w-72"><span className="flex min-w-0 items-center gap-1"><span className="min-w-0 truncate text-fg" title={caminhoDoEvento(e, painel.watchers.find(w => w.slug === e.watcherSlug))}>{nomeArquivo(e.filenameRenamed || e.filename)}</span>{copiarCaminho(e)}</span></td><td><Selo tom={COR[e.status]}>{ROTULOS_OPS[e.status]}</Selo></td><td className="text-fg-secondary">{e.client || "—"}</td><td><Button variant="secondary" size="xs" onClick={() => setDetalhe(e)}>Ver detalhes</Button></td></tr>)}</tbody>
-          </table></div>
-          <div className="divide-y divide-border md:hidden">{painel.events.map(e => <article key={e.id} className="min-w-0 p-4">
-            <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="break-words text-ui font-semibold text-fg">{e.watcherName}</h3><p className="mt-1 text-helper text-fg-muted">{data(e.processedAt)}</p></div><Selo tom={COR[e.status]}>{ROTULOS_OPS[e.status]}</Selo></div>
-            <div className="mt-3 flex w-full min-w-0 items-center gap-2 rounded-md bg-surface-2 py-1 pl-2.5 pr-1 text-ui text-fg" title={caminhoDoEvento(e, painel.watchers.find(w => w.slug === e.watcherSlug))}><FileText size={14} className="shrink-0 text-fg-muted" /><span className="min-w-0 flex-1 truncate">{nomeArquivo(e.filenameRenamed || e.filename)}</span>{copiarCaminho(e)}</div>
-            <div className="mt-3 flex items-center justify-between gap-3 text-helper"><span className="min-w-0 break-words text-fg-secondary">{e.client || "Sem cliente informado"}</span><Button variant="link" className="shrink-0" onClick={() => setDetalhe(e)}>Ver detalhes</Button></div>
-          </article>)}</div>
-          {!painel.events.length && <EmptyState icon={<History />} title="Nenhum evento encontrado" description="Nenhum processamento neste recorte. Ajuste os filtros ou aguarde o próximo envio das automações." />}
-          {totalPaginas > 1 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4 text-helper text-fg-secondary"><span>{painel.total} eventos · página {paginaAtual} de {totalPaginas}</span><div className="flex gap-2"><Button size="sm" variant="secondary" aria-label="Página anterior" disabled={loading || paginaAtual <= 1} onClick={() => setPagina(paginaAtual - 1)}><ChevronLeft size={15} /> Anterior</Button><Button size="sm" variant="secondary" aria-label="Próxima página" disabled={loading || paginaAtual >= totalPaginas} onClick={() => setPagina(paginaAtual + 1)}>Próxima <ChevronRight size={15} /></Button></div></div>}
-        </Card>
-      </section>}
-    </div>}
+    {visao === "automations" && painel && <section aria-label="Robôs">
+      {/* A barra: a busca e o "Minhas" (era "Minhas automações"), a contagem e,
+          com um recorte ligado, o "Ver todos". O segmento Todos/Online/Offline
+          que ficava aqui virou a faixa de cima (06/12/2026). */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <label className="block min-w-48 flex-1 sm:max-w-sm"><span className="sr-only">Buscar automação</span><Input compact type="search" icon={<Search size={16} />} value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar por nome ou responsável…" /></label>
+        {botaoMinhas}
+        <span className="text-helper text-fg-muted tabular-nums" role="status">{numero(automacoes.length)} de {numero(painel.watchers.length)}{recorte ? ` · só ${recorte === "online" ? "online" : "offline"}` : ""}</span>
+        {recorte && <Button variant="link" href={hrefDoOps({ minhas })} scroll={false}>Ver todos</Button>}
+      </div>
+      {!painel.watchers.length ? <Card><EmptyState icon={<Activity />} title={minhas ? "Nenhuma automação atribuída a você" : "Nenhuma automação cadastrada"} description={minhas ? "O gestor pode definir o dono de cada automação no cadastro." : "Cadastre a automação e configure o envio de atividade e resultados para começar."}
+          action={podeGerir && !minhas ? <Button variant="secondary" onClick={() => editar("novo")}><Plus size={14} /> Nova automação</Button> : undefined} /></Card> :
+        !automacoes.length ? <Card><EmptyState icon={<Search />} title="Nenhuma automação encontrada" description="Tente ajustar sua busca ou o recorte de situação."
+          action={<Button variant="secondary" href={hrefDoOps({ minhas })} scroll={false} onClick={() => setBusca("")}>Limpar busca e recorte</Button>} /></Card> :
+        <div className={GRADE_DE_CARTOES}>{automacoes.map(w => {
+          const estado = situacao(w, agora), sinal = SITUACOES[estado];
+          return <CartaoPequeno key={w.slug} className={w.instabilityReportedAt ? "border-warning/50" : ""}
+            marca={<span className={`size-2 rounded-full bg-current ${sinal.cor} ${estado !== "offline" ? styles.statusDot : ""}`} />}
+            rotuloDaMarca={sinal.label} titulo={w.name} responsavel={w.ownerName}
+            menu={<MenuDeMaisAcoes rotulo={`Ações de ${w.name}`} sempreMenu width={232}>{({ close }) => <>
+              <ItemDoMenu icone={<FileText />} onClick={() => { close(); setAberto(w.slug); }}>Ver detalhes</ItemDoMenu>
+              <ItemDoMenu icone={<FolderInput />} disabled={!w.folderInput} onClick={() => { close(); void copiar(w.folderInput!, "Caminho copiado."); }}>Copiar pasta de entrada</ItemDoMenu>
+              <ItemDoMenu icone={<FolderOutput />} disabled={!w.folderOutput} onClick={() => { close(); void copiar(w.folderOutput!, "Caminho copiado."); }}>Copiar pasta de saída</ItemDoMenu>
+              {podeGerir && <ItemDoMenu icone={<Pencil />} onClick={() => { close(); editar(w); }}>Editar automação</ItemDoMenu>}
+              {podeGerir && <ItemDoMenu icone={<AlertTriangle />} onClick={() => { close(); abrirInstabilidade(w); }}>{w.instabilityReportedAt ? "Revisar instabilidade" : "Sinalizar instabilidade"}</ItemDoMenu>}
+            </>}</MenuDeMaisAcoes>}
+            linha3={<span className="flex flex-wrap items-center gap-x-1.5">
+              <span className="inline-flex items-center gap-1"><CheckCircle2 size={12} aria-hidden className="shrink-0 text-success-fg" /><span className="sr-only">Sucessos hoje:</span>{numero(w.successToday)}</span>
+              <span aria-hidden>·</span>
+              <span className={`inline-flex items-center gap-1 ${w.errorToday ? "font-semibold text-danger" : ""}`}><XCircle size={12} aria-hidden className="shrink-0 text-danger" /><span className="sr-only">Erros hoje:</span>{numero(w.errorToday)}</span>
+              <span aria-hidden>·</span>
+              <span title={`Último sinal: ${data(w.lastHeartbeatAt)}`}><span className="sr-only">Último sinal:</span>{sinalCurto(w.lastHeartbeatAt, agora)}</span>
+            </span>} />;
+        })}</div>}
+      <p className="mt-4 text-helper leading-relaxed text-fg-muted">Offline indica recebimento desativado, nenhum sinal recebido ou ausência de sinal há pelo menos 3 minutos. Instável indica uma sinalização em aberto com comunicação ativa. No ⋯ de cada cartão, as pastas de entrada e de saída copiam os caminhos para abrir no Explorador de Arquivos. Contadores do dia no horário de Brasília.</p>
+    </section>}
+
+    {noHistorico && painel && <section aria-labelledby="ops-historico">
+      <Card className="overflow-hidden">
+        <h2 id="ops-historico" className="sr-only">Histórico de processamento</h2>
+        <div className="grid gap-3 border-b border-border p-4 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
+          <CampoForm label="Automação" htmlFor="ops-filtro-automacao"><Select id="ops-filtro-automacao" compact value={watcher} onChange={e => { setWatcher(e.target.value); setPagina(1); }}><option value="">Todas as automações</option>{painel.watchers.map(w => <option key={w.slug} value={w.slug}>{w.name}</option>)}</Select></CampoForm>
+          <CampoForm label="Resultado" htmlFor="ops-filtro-resultado"><Select id="ops-filtro-resultado" compact value={status} onChange={e => { setStatus(e.target.value); setPagina(1); }}><option value="">Todos os resultados</option><option value="SUCCESS">Sucesso</option><option value="ERROR">Erro</option><option value="WARNING">Aviso</option></Select></CampoForm>
+          <CampoForm label="Data do processamento" htmlFor="ops-filtro-data"><CampoData id="ops-filtro-data" compact value={dia} onChange={value => { setDia(value); setPagina(1); }} /></CampoForm>
+          <div className="flex items-end gap-2">{botaoMinhas}<Button variant="ghost" size="sm" onClick={() => { setWatcher(""); setStatus(""); setDia(""); setPagina(1); setMinhas(false); }}>Limpar filtros</Button></div>
+        </div>
+        {/* Na tabela padrão do app (`.c41-tabela`: cabeçalho, centro, fio azul
+            na linha), e "Ver detalhes" como botão — era uma tabela própria
+            alinhada à esquerda e um link de texto (auditoria de UX, 30/10/2026). */}
+        <div className="c41-tabela hidden overflow-x-auto md:block" tabIndex={0} role="region" aria-label="Eventos de processamento"><table className="w-full text-ui">
+          <thead><tr>{["Data e hora", "Automação", "Arquivo", "Resultado", "Cliente", "Ações"].map(t => <th key={t} scope="col" className="whitespace-nowrap">{t}</th>)}</tr></thead>
+          <tbody>{painel.events.map(e => <tr key={e.id} className="border-b border-border-soft"><td className="whitespace-nowrap text-fg-secondary tabular-nums">{data(e.processedAt)}</td><td className="text-fg">{e.watcherName}</td><td className="max-w-72"><span className="flex min-w-0 items-center gap-1"><span className="min-w-0 truncate text-fg" title={caminhoDoEvento(e, painel.watchers.find(w => w.slug === e.watcherSlug))}>{nomeArquivo(e.filenameRenamed || e.filename)}</span>{copiarCaminho(e)}</span></td><td><Selo tom={COR[e.status]}>{ROTULOS_OPS[e.status]}</Selo></td><td className="text-fg-secondary">{e.client || "—"}</td><td><Button variant="secondary" size="xs" onClick={() => setDetalhe(e)}>Ver detalhes</Button></td></tr>)}</tbody>
+        </table></div>
+        <div className="divide-y divide-border md:hidden">{painel.events.map(e => <article key={e.id} className="min-w-0 p-4">
+          <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="break-words text-ui font-semibold text-fg">{e.watcherName}</h3><p className="mt-1 text-helper text-fg-muted">{data(e.processedAt)}</p></div><Selo tom={COR[e.status]}>{ROTULOS_OPS[e.status]}</Selo></div>
+          <div className="mt-3 flex w-full min-w-0 items-center gap-2 rounded-md bg-surface-2 py-1 pl-2.5 pr-1 text-ui text-fg" title={caminhoDoEvento(e, painel.watchers.find(w => w.slug === e.watcherSlug))}><FileText size={14} className="shrink-0 text-fg-muted" /><span className="min-w-0 flex-1 truncate">{nomeArquivo(e.filenameRenamed || e.filename)}</span>{copiarCaminho(e)}</div>
+          <div className="mt-3 flex items-center justify-between gap-3 text-helper"><span className="min-w-0 break-words text-fg-secondary">{e.client || "Sem cliente informado"}</span><Button variant="link" className="shrink-0" onClick={() => setDetalhe(e)}>Ver detalhes</Button></div>
+        </article>)}</div>
+        {!painel.events.length && <EmptyState icon={<History />} title="Nenhum evento encontrado" description="Nenhum processamento neste recorte. Ajuste os filtros ou aguarde o próximo envio das automações." />}
+        {totalPaginas > 1 && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4 text-helper text-fg-secondary"><span>{painel.total} eventos · página {paginaAtual} de {totalPaginas}</span><div className="flex gap-2"><Button size="sm" variant="secondary" aria-label="Página anterior" disabled={loading || paginaAtual <= 1} onClick={() => setPagina(paginaAtual - 1)}><ChevronLeft size={15} /> Anterior</Button><Button size="sm" variant="secondary" aria-label="Próxima página" disabled={loading || paginaAtual >= totalPaginas} onClick={() => setPagina(paginaAtual + 1)}>Próxima <ChevronRight size={15} /></Button></div></div>}
+      </Card>
+    </section>}
+
+    {/* O que saiu do cartão grande (06/12/2026, MEL-1144): nada some, só muda de
+        lugar — descrição, cliente, os números do dia, o último evento (com o
+        "fechar aviso"), a instabilidade e as pastas. */}
+    <Modal open={!!robo} onClose={() => setAberto(null)} title={robo?.name ?? ""} maxWidth="max-w-xl">
+      {robo && <div className="mt-3 space-y-4 text-ui text-fg-secondary">
+        <p className={`flex flex-wrap items-center gap-2 text-helper font-semibold ${SITUACOES[situacao(robo, agora)].cor}`}><span aria-hidden className="size-2 shrink-0 rounded-full bg-current" />{SITUACOES[situacao(robo, agora)].label}<span className="font-normal text-fg-muted">· {robo.client || robo.slug} · {robo.ownerName ? `Responsável: ${robo.ownerName}` : "Sem responsável"}</span></p>
+        <TextoRecolhivel texto={robo.description || "Sem descrição cadastrada."} />
+        <div className="grid grid-cols-2 divide-x divide-border rounded-lg bg-surface-2 py-3">
+          <div className="min-w-0 px-3"><p className="mb-1.5 flex items-center gap-1.5 text-helper text-fg-secondary"><CheckCircle2 size={14} className="shrink-0 text-success-fg" /> Sucessos</p><strong className="text-section-title font-semibold tabular-nums text-fg">{numero(robo.successToday)}</strong><span className="ml-1 text-helper text-fg-muted">hoje</span></div>
+          <div className="min-w-0 px-3"><p className="mb-1.5 flex items-center gap-1.5 text-helper text-fg-secondary"><XCircle size={14} className="shrink-0 text-danger" /> Erros</p><strong className={`text-section-title font-semibold tabular-nums ${robo.errorToday ? "text-danger" : "text-fg"}`}>{numero(robo.errorToday)}</strong><span className="ml-1 text-helper text-fg-muted">hoje</span></div>
+        </div>
+        <p className="text-helper text-fg-muted">{numero(robo.totalToday)} processados hoje · último sinal: {data(robo.lastHeartbeatAt)}</p>
+        {robo.lastEvent && !robo.lastEvent.dismissedAt && <div className="relative">
+          <button type="button" className={`block w-full rounded-md border border-border p-2.5 text-left text-helper transition-colors hover:bg-surface-hover ${robo.lastEvent.status !== "SUCCESS" && podeAgir ? "pr-10" : ""}`} onClick={() => { const e = robo.lastEvent; setAberto(null); setDetalhe(e); }}><span className="flex flex-wrap items-center gap-2"><Selo tom={COR[robo.lastEvent.status]}>{ROTULOS_OPS[robo.lastEvent.status]}</Selo><span className="text-fg-muted">{data(robo.lastEvent.processedAt)}</span></span><span className="mt-2 block truncate text-fg" title={robo.lastEvent.filename}>{nomeArquivo(robo.lastEvent.filenameRenamed || robo.lastEvent.filename)}</span></button>
+          {robo.lastEvent.status !== "SUCCESS" && podeAgir && <IconButton size="sm" type="button" className="absolute right-1.5 top-1.5" aria-label={`Fechar aviso de ${ROTULOS_OPS[robo.lastEvent.status].toLocaleLowerCase("pt-BR")} de ${robo.name}`} title="Fechar aviso para toda a equipe" onClick={() => void fecharAviso(robo.lastEvent!)}><X size={14} /></IconButton>}
+        </div>}
+        {robo.instabilityReportedAt && <div className="rounded-md bg-warning-bg p-3 text-helper text-warning-fg"><p className="mb-1 font-semibold">Instabilidade sinalizada</p><p className="whitespace-pre-wrap break-words">{robo.instabilityNote}</p><p className="mt-2 break-words">{robo.instabilityReportedByName} · {data(robo.instabilityReportedAt)}</p>{robo.instabilityTicketId && <Button variant="link" href={`/chamados/${encodeURIComponent(robo.instabilityTicketId)}`} className="mt-2">Ver chamado</Button>}</div>}
+        {botoesDePasta(robo)}
+        {podeGerir && <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
+          <Button variant="secondary" size="sm" onClick={() => { setAberto(null); abrirInstabilidade(robo); }}><AlertTriangle size={13} /> {robo.instabilityReportedAt ? "Revisar instabilidade" : "Sinalizar instabilidade"}</Button>
+          <Button variant="secondary" size="sm" onClick={() => { setAberto(null); editar(robo); }}><Pencil size={14} /> Editar automação</Button>
+        </div>}
+      </div>}
+    </Modal>
 
     <Modal open={!!edicao} onClose={() => { if (!ocupado) setEdicao(null); }} title={edicao === "novo" ? "Nova automação" : "Editar automação"} maxWidth="max-w-xl">
       <form className="mt-3 space-y-4" onSubmit={e => { e.preventDefault();
