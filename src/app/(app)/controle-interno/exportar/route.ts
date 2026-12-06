@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
+import { logAudit } from "@/lib/audit";
 import { origemPublica } from "@/lib/api-v1/http";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { gerarPlanilhaDeTabelas, TIPO_DO_XLSX } from "@/lib/planilha/tabelaDoExcel";
@@ -28,6 +29,12 @@ export async function GET(req: NextRequest) {
   const itens = await itensParaExportar(ctx, filtros);
   const linhas = linhasDaExportacao(itens.map((i) => ({ ...i, sistema: nomeDoSistema(i), link: `${base}${enderecoDoItem(i)}` })));
   const nome = nomeDoArquivo();
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "tech_interno.exportacao.lista",
+    metadata: { formato, itens: linhas.length, arquivo: `${nome}.${formato}` },
+  });
 
   if (formato === "csv") {
     return new NextResponse(csvDaExportacao(COLUNAS_DA_EXPORTACAO, linhas), {

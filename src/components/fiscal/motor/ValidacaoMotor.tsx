@@ -103,7 +103,7 @@ async function PainelDaValidacao({ tela, arquivo: a, empresa, validar }: { tela:
                 { rotulo: "Advertências", valor: inteiro(advertencias), icone: <AlertTriangle />, tom: advertencias > 0 ? "text-warning-fg" : undefined },
                 { rotulo: "Linhas de registro", valor: inteiro(linhasDeRegistro(v, a)), icone: <ListOrdered /> },
               ]} />
-              <BlocoRecolhivel titulo="Relatório no formato do PVA" resumo={v?.achados_total != null ? contarItens(v.achados_total, "achado", "achados") : undefined}
+              <BlocoRecolhivel className="bg-surface shadow-xs" titulo="Relatório no formato do PVA" resumo={v?.achados_total != null ? contarItens(v.achados_total, "achado", "achados") : undefined}
                 espacoDaAcao="pr-48" acao={<span className="flex gap-2">
                   <Button size="xs" variant="secondary" href={hrefDoRelatorio(false)} nativo target="_blank" rel="noopener">Abrir</Button>
                   <Button size="xs" variant="ghost" href={hrefDoRelatorio(true)} download>Baixar .txt</Button>

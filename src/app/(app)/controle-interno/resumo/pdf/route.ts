@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
+import { logAudit } from "@/lib/audit";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { MODULO_TECH_INTERNO, hojeEmSaoPaulo } from "@/lib/tech-interno/regras";
 import { carregarResumo, numerosDoPeriodoAnterior } from "@/lib/tech-interno/resumoServidor";
@@ -43,6 +44,12 @@ export async function GET(req: NextRequest) {
     ritmo: ritmoDoPeriodo(periodo, d.resumo, d.resumo, hoje),
   });
   const nome = `controle-interno-resumo-${periodo}-${d.resumo.primeiroDia}`;
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "tech_interno.exportacao.resumo_pdf",
+    metadata: { periodo, data: dataIso, ...(d.pessoa ? { pessoa: d.pessoa.id } : {}), formato: "pdf", arquivo: `${nome}.pdf` },
+  });
   return new NextResponse(Buffer.from(bytes), {
     headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${nome}.pdf"` },
   });

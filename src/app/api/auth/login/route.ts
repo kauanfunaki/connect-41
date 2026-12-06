@@ -5,6 +5,8 @@ import { getAccessibleTenantIds } from "@/lib/auth/tenantAccess";
 import { hit, reset, clientIp } from "@/lib/rateLimit";
 import { MAX_CONTAS_POR_EMAIL, contasQueConferem, decidirEntrada } from "@/lib/auth/entradaDaEquipe";
 import crypto from "crypto";
+import { logAudit } from "@/lib/audit";
+import { depoisDaResposta, ehPrimeiraRecusa, registrarFalhaDeEntrada } from "@/lib/auth/registroDeAcesso";
 import {
   ACCESS_COOKIE,
   ACCESS_MAX_AGE,
@@ -41,7 +43,20 @@ export async function POST(req: NextRequest) {
 
     const normalizedEmail = email.toLowerCase().trim();
     const ip = clientIp(req);
-    if (!hit(`login-ip:${ip}`, 20).allowed || !hit(`login-email:${normalizedEmail}`, 5).allowed) {
+    const porIp = hit(`login-ip:${ip}`, 20);
+    const porEmail = porIp.allowed ? hit(`login-email:${normalizedEmail}`, 5) : null;
+    if (!porEmail?.allowed) {
+      // A primeira recusa do e-mail na janela vira linha de bloqueio (05/12/2026, FUN-1111).
+      if (porEmail && ehPrimeiraRecusa(porEmail, 5)) {
+        depoisDaResposta(async () => {
+          const doEmail = await getPrisma().user.findMany({
+            where: { email: normalizedEmail, active: true },
+            select: { id: true, tenantId: true },
+            take: MAX_CONTAS_POR_EMAIL,
+          });
+          await registrarFalhaDeEntrada({ action: "auth.login_bloqueado", contas: doEmail, metadata: { motivo: "tentativas demais", via: "API" } });
+        });
+      }
       return NextResponse.json(
         { error: "Muitas tentativas. Tente novamente em alguns minutos." },
         { status: 429 }
@@ -60,6 +75,7 @@ export async function POST(req: NextRequest) {
     const tenantPedido = typeof body.tenantId === "string" && body.tenantId ? body.tenantId : null;
     const decisao = decidirEntrada(tenantPedido ? conferem.filter((c) => c.tenantId === tenantPedido) : conferem);
     if (decisao.tipo === "recusar") {
+      depoisDaResposta(() => registrarFalhaDeEntrada({ action: "auth.login_falhou", contas, metadata: { motivo: "senha incorreta", via: "API" } }));
       return NextResponse.json({ error: "Credenciais inválidas" }, { status: 401 });
     }
 
@@ -95,6 +111,7 @@ export async function POST(req: NextRequest) {
     await prisma.refreshToken.create({
       data: { id: jti, userId: user.id, tokenHash, expiresAt },
     });
+    await logAudit({ tenantId: user.tenantId, userId: user.id, action: "auth.login", ok: true, metadata: { via: "API" } });
 
 
     const res = NextResponse.json({

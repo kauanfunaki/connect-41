@@ -46,7 +46,7 @@ export function VistaDaApuracao({ apuracao }: { apuracao: LeituraDaApuracao }) {
       <QuadroDeCfop grupos={apuracao.grupos} />
     </section>
     {apuracao.ajustes.length > 0 && <Tabelinha titulo="Ajustes no arquivo (E111)" colunas={["Código", "Descrição", "Valor"]} linhas={apuracao.ajustes.map((a, i) => ({ id: `${a.codigo}-${i}`, celulas: [a.codigo, a.descricao, reaisDeCentavos(a.valor)] }))} />}
-    {apuracao.e110 && <BlocoRecolhivel titulo="Registro E110 completo" abertoInicial={false}>
+    {apuracao.e110 && <BlocoRecolhivel className="bg-surface shadow-xs" titulo="Registro E110 completo" abertoInicial={false}>
       <div><Tabelinha colunas={["Campo", "Descrição", "Valor"]} linhas={CAMPOS_E110.map(([campo, rotulo]) => ({ id: campo, celulas: [campo, rotulo, reaisDeCentavos(apuracao.e110![campo])] }))} /></div>
     </BlocoRecolhivel>}
   </div>;

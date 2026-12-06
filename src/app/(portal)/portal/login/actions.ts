@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getPrisma } from "@/lib/prisma";
 import { HASH_DESCARTAVEL, verifyPassword } from "@/lib/auth/password";
 import { signPortalEscolha, verifyPortalEscolha } from "@/lib/auth/jwt";
-import { PORTAL_COOKIE } from "@/lib/auth/portal";
+import { PORTAL_COOKIE, getPortalSession } from "@/lib/auth/portal";
 import { cookieDaSessaoDoPortal, querLembrar } from "@/lib/auth/sessaoDoPortal";
 import { cookieDoEscritorioDoPortal } from "@/lib/portal/marcaNaEntrada";
 import { CAMINHO_DO_COOKIE_DA_ESCOLHA, COOKIE_DA_ESCOLHA } from "@/lib/auth/googleDoPortal";
@@ -13,6 +13,7 @@ import { CAMINHO_DO_COOKIE_DA_EMPRESA, COOKIE_DA_EMPRESA_DO_PORTAL } from "@/lib
 import { MAX_CONTAS_POR_EMAIL } from "@/app/(portal)/usuario";
 import { nomesDasContasNoLogin } from "@/lib/portal/empresasDaContaDb";
 import { clientIp, hit, reset } from "@/lib/rateLimit";
+import { depoisDaResposta, ehPrimeiraRecusa, registrarNoPortal } from "@/lib/auth/registroDeAcesso";
 
 export type OpcaoDeCliente = { id: string; escritorio: string; cliente: string };
 
@@ -88,7 +89,19 @@ export async function entrarNoPortal(_anterior: EstadoDoLogin, form: FormData): 
   if (!email || !senha) return { erro: "Informe e-mail e senha." };
 
   const ip = clientIp({ headers: await headers() });
-  if (!hit(`portal-login-ip:${ip}`, 20).allowed || !hit(`portal-login-email:${email}`, 5).allowed) {
+  const porIp = hit(`portal-login-ip:${ip}`, 20);
+  const porEmail = porIp.allowed ? hit(`portal-login-email:${email}`, 5) : null;
+  if (!porEmail?.allowed) {
+    // A primeira recusa do e-mail na janela vira linha nas contas dele (05/12/2026, FUN-1111).
+    // Depois da resposta, para o limite continuar valendo antes de olhar o banco.
+    if (porEmail && ehPrimeiraRecusa(porEmail, 5)) {
+      depoisDaResposta(async () => {
+        const doEmail = await getPrisma().portalUser.findMany({ where: { email, active: true }, select: { id: true }, take: MAX_CONTAS_POR_EMAIL });
+        for (const conta of doEmail) {
+          await registrarNoPortal({ action: "auth.portal.login_falhou", portalUserId: conta.id, ok: false, metadata: { motivo: "tentativas demais" } });
+        }
+      });
+    }
     return { erro: MUITAS_TENTATIVAS };
   }
 
@@ -118,7 +131,15 @@ export async function entrarNoPortal(_anterior: EstadoDoLogin, form: FormData): 
     if (await verifyPassword(senha, conta.passwordHash)) conferem.push(conta);
   }
 
-  if (conferem.length === 0) return { erro: ERRO };
+  if (conferem.length === 0) {
+    // Senha errada para um e-mail com acesso: uma linha em cada conta, com o IP (FUN-1111).
+    depoisDaResposta(async () => {
+      for (const conta of contas) {
+        await registrarNoPortal({ action: "auth.portal.login_falhou", portalUserId: conta.id, ok: false, metadata: { motivo: "senha incorreta" } });
+      }
+    });
+    return { erro: ERRO };
+  }
   reset(`portal-login-email:${email}`);
   if (conferem.length === 1) return iniciarSessao(conferem[0]!, lembrar);
 
@@ -145,14 +166,19 @@ async function iniciarSessao(
   const escritorio = cookieDoEscritorioDoPortal(conta.tenantId);
   store.set(escritorio.name, escritorio.value, escritorio.options);
   // A escolha que veio do Google, se havia, já foi usada.
-  if (store.get(COOKIE_DA_ESCOLHA)) store.set(COOKIE_DA_ESCOLHA, "", { path: CAMINHO_DO_COOKIE_DA_ESCOLHA, maxAge: 0 });
+  const veioDoGoogle = Boolean(store.get(COOKIE_DA_ESCOLHA));
+  if (veioDoGoogle) store.set(COOKIE_DA_ESCOLHA, "", { path: CAMINHO_DO_COOKIE_DA_ESCOLHA, maxAge: 0 });
 
   await getPrisma().portalUser.update({ where: { id: conta.id }, data: { lastLoginAt: new Date() } });
+  await registrarNoPortal({ action: "auth.portal.login", portalUserId: conta.id, ok: true, metadata: { via: veioDoGoogle ? "Google" : "senha" } });
 
   redirect("/portal");
 }
 
 export async function sairDoPortal(): Promise<void> {
+  // A saída na Auditoria (05/12/2026, FUN-1111), antes de o cookie sair.
+  const sessao = await getPortalSession();
+  if (sessao) await registrarNoPortal({ action: "auth.portal.logout", portalUserId: sessao.sub, ok: true });
   const store = await cookies();
   store.delete(PORTAL_COOKIE);
   // A empresa escolhida (11/11/2026) sai junto: no aparelho de outra pessoa,

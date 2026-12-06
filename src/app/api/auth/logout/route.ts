@@ -3,6 +3,7 @@ import { getPrisma } from "@/lib/prisma";
 import { verifyRefresh } from "@/lib/auth/jwt";
 import { idDoSucessor } from "@/lib/auth/renovacao";
 import crypto from "crypto";
+import { logAudit } from "@/lib/audit";
 import { ACCESS_COOKIE, REFRESH_COOKIE, accessCookieOptions, refreshCookieOptions } from "@/lib/auth/cookies";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,9 @@ export async function POST(req: NextRequest) {
           where: { id: { in: [payload.jti, idDoSucessor(payload.jti)] }, userId: stored.userId, revokedAt: null },
           data: { revokedAt: new Date() },
         });
+        // A saída na Auditoria (05/12/2026, FUN-1111), no escritório da conta.
+        const dono = await prisma.user.findUnique({ where: { id: stored.userId }, select: { tenantId: true } });
+        if (dono) await logAudit({ tenantId: dono.tenantId, userId: stored.userId, action: "auth.logout", ok: true });
       }
     } catch {
       // token inválido/expirado — apenas limpa o cookie

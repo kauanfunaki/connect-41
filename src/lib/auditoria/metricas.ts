@@ -7,6 +7,7 @@ import { formatInstantTime } from "@/lib/format";
 import { AREAS_DA_AUDITORIA, areaDaAcao, descricaoDaAcao, type ChaveDaAreaDaAuditoria, type TipoDaAcao } from "./acoes";
 import { diaEmSaoPaulo } from "./dias";
 import { NOME_DO_SISTEMA, PESSOA_DO_SISTEMA, ehRotinaDoSistema } from "./rotinas";
+import { ehClienteDoPortal } from "./origem";
 import { dataBR, somarDias } from "@/lib/datas/calendario";
 
 export type ContagemPorAcao = { acao: string; total: number };
@@ -99,7 +100,9 @@ export function pessoasQueAgiram(atores: readonly Ator[], nomeAtual: ReadonlyMap
     if (atual) atual.total += a.total;
     else {
       const rotina = ehRotinaDoSistema({ userId: a.userId, actorName: a.nome });
-      porChave.set(valor, { valor, rotulo, total: a.total, excluido: !a.userId && !rotina, rotina });
+      // O cliente do portal (05/12/2026) vem sem usuário, mas não foi excluído.
+      const portal = ehClienteDoPortal({ userId: a.userId, actorName: a.nome });
+      porChave.set(valor, { valor, rotulo, total: a.total, excluido: !a.userId && !rotina && !portal, rotina });
     }
   }
   return [...porChave.values()].sort((a, b) => a.rotulo.localeCompare(b.rotulo, "pt-BR", { sensitivity: "base" }));

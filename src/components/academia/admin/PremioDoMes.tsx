@@ -67,7 +67,13 @@ export function PremioDoMes({ premios, meses }: { premios: Premios; meses: strin
           </Select>
         </CampoForm>
         {/* O contador ao lado do rótulo e o exemplo no placeholder (17/11/2026, melhoria-707). */}
-        <CampoForm label="Prêmio do pódio (top 3 de cada teste)" htmlFor="premio-texto" acao={<span className="text-fg-muted tabular-nums">{texto.length} de 200</span>}>
+        {/* "Top 3 de cada teste" no "?" do rótulo, como o da maior evolução (05/12/2026, MEL-1123). */}
+        <CampoForm
+          label="Prêmio do pódio"
+          htmlFor="premio-texto"
+          dica="Para o top 3 de cada teste."
+          acao={<span className="text-fg-muted tabular-nums">{texto.length} de 200</span>}
+        >
           <Input id="premio-texto" value={texto} maxLength={200} placeholder="Ex.: Top 3 de cada teste ganham chocolate." onChange={(e) => setTexto(e.target.value)} />
         </CampoForm>
         <CampoForm
