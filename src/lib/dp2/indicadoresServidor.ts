@@ -4,7 +4,7 @@
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
-import { recusaDoFoco } from "@/lib/empresas/focoServidor";
+import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
 import { nomeExibicao } from "@/lib/companyName";
 import { indicadoresDoMes, MESES_DO_PAINEL, type IndicadoresDoMes, type ItemDoIndicador, type TotaisGravados } from "./indicadores";
 import type { PedidoDoRelatorio, PessoaDoRelatorio } from "./relatorioMontado";
@@ -23,7 +23,7 @@ export async function empresaParaOPainel(companyId: string | null) {
   if (!companyId) return { erro: "Escolha a empresa.", status: 400 } as const;
   const empresa = await getPrisma().company.findFirst({ where: { id: companyId, tenantId: ctx.tenantId }, select: { id: true, name: true, tradeName: true, displayName: true } });
   if (!empresa) return { erro: "Empresa não encontrada.", status: 404 } as const;
-  const foraDoFoco = await recusaDoFoco(ctx, [empresa.id]);
+  const foraDoFoco = await recusaDoDp2(ctx, [empresa.id]);
   if (foraDoFoco) return { erro: foraDoFoco, status: 403 } as const;
   return { ctx, empresa: { id: empresa.id, nome: nomeExibicao(empresa) } } as const;
 }

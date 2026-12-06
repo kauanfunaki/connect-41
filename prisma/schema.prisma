@@ -2109,6 +2109,12 @@ model Sector {
   /// {tela: módulo | null}, escolhido em Setores e módulos › Regras do setor.
   /// Nulo = as do Connect (`TROCAS_PADRAO`, src/lib/setores/regrasDoSetor.ts).
   screenSwaps String? @db.Text
+  /// As empresas que o setor vê nas telas de RH do DP 2 (06/12/2026, MEL-1142,
+  /// escolha A do ponto 3 do "Ajustes Connect"): "TODAS", "CLIENTES" ou
+  /// "ESCRITORIO" (só as marcadas em `Company.isOffice`), escolhida em Setores
+  /// e módulos › Regras do setor. Nulo = todas, o de antes da regra. Regra em
+  /// src/lib/setores/empresasDoRh.ts.
+  hrCompanies String? @db.VarChar(12)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -2663,6 +2669,11 @@ model Company {
   phone                 String?       @db.VarChar(30)
   website               String?       @db.VarChar(255)
   logoUrl               String?       @db.VarChar(255)
+  /// Empresa do próprio escritório (06/12/2026, MEL-1142): a 41 Contábil, e
+  /// não uma cliente. O setor com a regra "Só as do escritório" (Sector.hrCompanies)
+  /// vê só estas nas telas de RH; o que tem "Clientes", todas menos estas.
+  /// Marcada em Setores e módulos › Regras do setor. A mesma marca do ponto 2.
+  isOffice              Boolean       @default(false)
   // CRM
   status                CompanyStatus @default(PROSPECT)
   source                String?       @db.VarChar(80)

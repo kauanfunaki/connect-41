@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowRight, Lock, Pencil, Plus, X } from "lucide-react";
+import { ArrowRight, Building2, Lock, Pencil, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Modal } from "@/components/ui/Modal";
@@ -10,11 +10,13 @@ import { Select } from "@/components/ui/Select";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Selo } from "@/components/ui/Selo";
 import { Switch } from "@/components/ui/Switch";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Aviso } from "@/components/ui/Aviso";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { useToast } from "@/components/ui/Toast";
 import { ModuleIcon } from "@/components/shared/ModuleIcon";
 import { ROTULO_DA_TELA_QUE_TROCA, TELAS_QUE_TROCAM, type TelaQueTroca } from "@/lib/setores/regrasDoSetor";
+import { EXPLICACAO_DAS_EMPRESAS_DO_RH, ROTULO_DAS_EMPRESAS_DO_RH, type EmpresasDoRh } from "@/lib/setores/empresasDoRh";
 import type { ActionState } from "@/lib/actionState";
 
 export type TrocaNaTela = { tela: TelaQueTroca; modulo: string; rotuloDoModulo: string; padrao: boolean };
@@ -35,7 +37,18 @@ type Props = {
   definirTroca: (tela: TelaQueTroca, modulo: string | null) => Promise<ActionState>;
   voltarAoPadrao: () => Promise<ActionState>;
   alternarFoco: (ligado: boolean) => Promise<ActionState>;
+  /** "Empresas que o setor vê no RH" (06/12/2026, MEL-1142). */
+  empresasDoRh: EmpresasDoRh;
+  /** As empresas marcadas como do escritório (valem para o escritório inteiro). */
+  empresasDoEscritorio: { id: string; nome: string }[];
+  /** As empresas ativas que ainda não são do escritório, para marcar. */
+  empresasParaMarcar: { id: string; nome: string }[];
+  definirEmpresasDoRh: (escolha: EmpresasDoRh) => Promise<ActionState>;
+  marcarEmpresa: (companyId: string, marcar: boolean) => Promise<ActionState>;
 };
+
+/** A ordem do desenho da escolha A do ponto 3: do mais recortado ao todo. */
+const ORDEM_DAS_EMPRESAS_DO_RH: readonly EmpresasDoRh[] = ["ESCRITORIO", "CLIENTES", "TODAS"];
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
@@ -49,14 +62,57 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
  * Recolhível e fechado ao abrir o setor, como os outros blocos; o resumo diz o
  * que vale na linha.
  */
-export function RegrasDoSetor({ setor, trocas, modulos, personalizado, focoDisponivel, focoLigado, podeEditar, definirTroca, voltarAoPadrao, alternarFoco }: Props) {
+export function RegrasDoSetor({
+  setor,
+  trocas,
+  modulos,
+  personalizado,
+  focoDisponivel,
+  focoLigado,
+  podeEditar,
+  definirTroca,
+  voltarAoPadrao,
+  alternarFoco,
+  empresasDoRh,
+  empresasDoEscritorio,
+  empresasParaMarcar,
+  definirEmpresasDoRh,
+  marcarEmpresa,
+}: Props) {
   const toast = useToast();
   const [isPending, startTransition] = useTransition();
   const [janela, setJanela] = useState<{ tela: TelaQueTroca | null } | null>(null);
   const [foco, setFoco] = useState(focoDisponivel && focoLigado);
+  const [rh, setRh] = useState<EmpresasDoRh>(empresasDoRh);
+  const [marcando, setMarcando] = useState(false);
   const livres = TELAS_QUE_TROCAM.filter((t) => !trocas.some((x) => x.tela === t));
 
-  const resumo = [trocas.length ? plural(trocas.length, "troca", "trocas") : "Sem trocas", ...(foco ? ["uma empresa por vez"] : [])].join(" · ");
+  const resumo = [
+    trocas.length ? plural(trocas.length, "troca", "trocas") : "Sem trocas",
+    ...(foco ? ["uma empresa por vez"] : []),
+    ...(rh !== "TODAS" ? [`RH: ${ROTULO_DAS_EMPRESAS_DO_RH[rh].toLowerCase()}`] : []),
+  ].join(" · ");
+
+  function trocarRh(escolha: EmpresasDoRh) {
+    const antes = rh;
+    setRh(escolha);
+    startTransition(async () => {
+      const r = await definirEmpresasDoRh(escolha);
+      if (r?.error) {
+        setRh(antes);
+        return void toast.error(r.error);
+      }
+      toast.success(`${setor} ${EXPLICACAO_DAS_EMPRESAS_DO_RH[escolha]}.`);
+    });
+  }
+
+  function desmarcar(empresa: { id: string; nome: string }) {
+    startTransition(async () => {
+      const r = await marcarEmpresa(empresa.id, false);
+      if (r?.error) return void toast.error(r.error);
+      toast.success(`${empresa.nome} deixou de ser empresa do escritório.`);
+    });
+  }
 
   function tirar(troca: TrocaNaTela) {
     startTransition(async () => {
@@ -152,6 +208,58 @@ export function RegrasDoSetor({ setor, trocas, modulos, personalizado, focoDispo
         </div>
 
         <div className="space-y-2">
+          <p className="c41-rotulo">Empresas que o setor vê no RH</p>
+          <div className="space-y-3 rounded-lg border border-border bg-surface px-4 py-3">
+            <SegmentedControl
+              label={`Empresas que ${setor} vê no RH`}
+              active={rh}
+              tone="brand"
+              larguraCheia
+              items={ORDEM_DAS_EMPRESAS_DO_RH.map((e) => ({
+                key: e,
+                label: ROTULO_DAS_EMPRESAS_DO_RH[e],
+                title: `${setor} ${EXPLICACAO_DAS_EMPRESAS_DO_RH[e]}.`,
+                disabled: !podeEditar || isPending,
+              }))}
+              onChange={trocarRh}
+            />
+            <p className="text-helper text-fg-muted">
+              Vale nas telas de empresa do DP 2 que o setor abre, como dono ou pelo &quot;Também em&quot;. Quem é de dois setores vê as empresas dos dois.
+            </p>
+            <div className="space-y-2 border-t border-border pt-3">
+              <p className="text-fs-3 font-medium text-fg">Empresas do escritório</p>
+              {empresasDoEscritorio.length === 0 ? (
+                <p className="text-helper text-fg-muted">
+                  Nenhuma empresa marcada.{rh === "ESCRITORIO" ? ` Com "Só as do escritório", ${setor} não vê nenhuma empresa no RH até uma ser marcada.` : ""}
+                </p>
+              ) : (
+                <ul className="flex flex-wrap gap-2">
+                  {empresasDoEscritorio.map((e) => (
+                    <li key={e.id} className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-2 py-0.5 pl-2 pr-0.5 text-ui text-fg">
+                      <Building2 size={14} className="text-fg-muted" aria-hidden />
+                      {e.nome}
+                      {podeEditar && (
+                        <IconButton size="sm" title={`Desmarcar ${e.nome} como empresa do escritório`} onClick={() => desmarcar(e)} disabled={isPending}>
+                          <X size={14} />
+                        </IconButton>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-helper text-fg-muted">A marca vale para o escritório inteiro, não só para {setor}.</p>
+                {podeEditar && (
+                  <Button variant="secondary" size="sm" onClick={() => setMarcando(true)} disabled={isPending || empresasParaMarcar.length === 0}>
+                    <Plus size={14} /> Marcar empresa
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
           <p className="c41-rotulo">Empresa em que trabalha</p>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-border bg-surface px-4 py-2.5">
             <div className="min-w-0">
@@ -169,6 +277,20 @@ export function RegrasDoSetor({ setor, trocas, modulos, personalizado, focoDispo
           </div>
         </div>
       </BlocoRecolhivel>
+
+      <Modal open={marcando} onClose={() => setMarcando(false)} title="Marcar empresa do escritório">
+        {marcando && (
+          <JanelaDaEmpresaDoEscritorio
+            empresas={empresasParaMarcar}
+            fechar={() => setMarcando(false)}
+            salvar={async (id) => {
+              const r = await marcarEmpresa(id, true);
+              if (!r?.error) toast.success(`${empresasParaMarcar.find((e) => e.id === id)?.nome ?? "A empresa"} é do escritório.`);
+              return r;
+            }}
+          />
+        )}
+      </Modal>
 
       <Modal
         open={janela !== null}
@@ -247,6 +369,45 @@ function JanelaDaTroca({
         </Select>
       </CampoForm>
       <FormFooter pending={isPending} submitLabel="Salvar troca" onCancel={fechar} erro={erro} submitDisabled={!modulo} />
+    </form>
+  );
+}
+
+function JanelaDaEmpresaDoEscritorio({
+  empresas,
+  fechar,
+  salvar,
+}: {
+  empresas: { id: string; nome: string }[];
+  fechar: () => void;
+  salvar: (companyId: string) => Promise<ActionState>;
+}) {
+  const [id, setId] = useState(empresas[0]?.id ?? "");
+  const [erro, setErro] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        startTransition(async () => {
+          const r = await salvar(id);
+          if (r?.error) return void setErro(r.error);
+          fechar();
+        });
+      }}
+    >
+      <CampoForm label="Empresa" htmlFor="empresa-do-escritorio" dica="A empresa do próprio escritório, e não uma cliente. A equipe é o quadro dela.">
+        <Select id="empresa-do-escritorio" value={id} onChange={(e) => setId(e.target.value)}>
+          {empresas.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.nome}
+            </option>
+          ))}
+        </Select>
+      </CampoForm>
+      <FormFooter pending={isPending} submitLabel="Marcar empresa" onCancel={fechar} erro={erro} submitDisabled={!id} />
     </form>
   );
 }

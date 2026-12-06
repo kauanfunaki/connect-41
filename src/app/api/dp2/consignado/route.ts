@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
-import { recusaDoFoco } from "@/lib/empresas/focoServidor";
+import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
 import { getPrisma } from "@/lib/prisma";
 import { formatCpf } from "@/lib/format";
 import type { ItemDoHolerite } from "@/lib/dp2/mensal";
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   const ctx = await getAuthContext();
   if (!ctx.userId || !ctx.tenantId) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
   if (!(await podeNoModulo(ctx, "dp2_colaboradores", "ver"))) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
-  const foraDoFoco = await recusaDoFoco(ctx, [companyId]);
+  const foraDoFoco = await recusaDoDp2(ctx, [companyId]);
   if (foraDoFoco) return NextResponse.json({ error: foraDoFoco }, { status: 403 });
   const prisma = getPrisma();
   const comp = await prisma.dp2Competencia.findFirst({
