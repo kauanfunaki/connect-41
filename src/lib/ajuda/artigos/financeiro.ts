@@ -463,12 +463,12 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     titulo: "Cadastros financeiros",
     caminhos: ["/fornecedores-e-sacados"],
     resumo:
-      "Os cadastros financeiros de cada empresa cliente, em cinco abas: fornecedores (de quem ela compra) e sacados (os clientes que pagam a ela), centros de custo, projetos, plano de contas e juros e multa.",
+      "Os cadastros financeiros de cada empresa cliente, com os nomes e a ordem do Omie: clientes e fornecedores, categorias, departamentos (os centros de custo), projetos, contas correntes e juros e multa.",
     secoes: [
       {
         titulo: "Cadastrar um fornecedor ou sacado",
         passos: [
-          "Na barra lateral, no menu do BPO, clique em “Cadastros financeiros”. A tela abre na aba “Fornecedores e sacados”.",
+          "Na barra lateral, no menu do BPO, clique em “Cadastros financeiros”. A tela abre na aba “Clientes e fornecedores”.",
           "Em “Empresa”, no topo da tela, escolha a empresa. A tela troca sozinha e, da próxima vez, já abre na última empresa que você abriu — ou, trabalhando numa empresa por vez, nela.",
           "Clique em “Novo cadastro”.",
           "Preencha “Nome” e, se tiver, “CPF ou CNPJ” e “E-mail”.",
@@ -479,28 +479,35 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       {
         titulo: "Encontrar, editar ou inativar um cadastro",
         passos: [
-          "Na aba “Fornecedores e sacados”, clique em “Filtros” e escolha o “Papel”: “Fornecedores” (os cadastros com contas a pagar, o padrão), “Sacados” (com contas a receber) ou “Todos”. A mesma ficha aparece nos dois primeiros quando tem contas a pagar e a receber; cadastro ainda sem conta fica só em “Todos”.",
+          "Na aba “Clientes e fornecedores”, a lista abre com todos os cadastros, e cada linha diz se a ficha é “Cliente” (tem contas a receber), “Fornecedor” (tem contas a pagar) ou os dois. Para ver só um tipo, clique em “Filtros” e escolha o “Tipo”: “Cliente” ou “Fornecedor”.",
           "Digite em “Buscar por nome ou documento…” e tecle Enter.",
           "Clique em “Editar” na linha do cadastro.",
           "Altere os dados ou mude a “Situação” para “Inativo” e clique em “Salvar”.",
         ],
       },
       {
-        titulo: "Cadastrar centros de custo",
+        titulo: "Cadastrar departamentos (centros de custo)",
         passos: [
-          "Clique na aba “Centros de custo”. Centro de custo é uma unidade, obra ou projeto da empresa, usado para ver o resultado separado.",
+          "Clique na aba “Departamentos”. Departamento, como o Omie chama o centro de custo, é uma unidade, obra ou área da empresa, usada para ver o resultado separado. Os departamentos e os projetos do Omie chegam sozinhos com a leitura das contas, com o selo “Omie”.",
           "Clique em “Novo centro de custo”.",
           "Preencha o “Nome” e, se quiser, o “Código”.",
           "Clique em “Cadastrar”. Para mudar ou inativar, use “Editar”.",
         ],
       },
       {
-        titulo: "Ajustar o plano de contas da empresa",
+        titulo: "Ajustar as categorias da empresa",
         passos: [
-          "Clique na aba “Plano de contas”. O plano de contas é a lista de categorias de receita e despesa.",
+          "Clique na aba “Categorias”. As categorias são a lista de receitas e despesas da empresa (o plano de contas do Omie), e não o plano de contas contábil.",
           "Para mudar onde uma categoria entra na DRE desta empresa, escolha outra opção em “Linha da DRE nesta empresa”. A troca é gravada na hora.",
           "Para esconder uma categoria do padrão que a empresa não usa, clique em “Não usar nesta empresa”.",
           "Para criar uma categoria só desta empresa, clique em “Nova categoria”, no topo da tela, preencha “Nome”, “Tipo”, “Grupo do plano” e “Linha da DRE” e clique em “Cadastrar”.",
+        ],
+      },
+      {
+        titulo: "Consultar as contas correntes",
+        passos: [
+          "Clique na aba “Contas correntes”. A lista mostra as contas da empresa, com o banco, a agência e o número; a que veio do Omie tem o selo “Omie”.",
+          "Para cadastrar ou editar uma conta, clique em “Cadastrar e editar na Conciliação”.",
         ],
       },
       {

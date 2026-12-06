@@ -75,6 +75,7 @@ import { saldoAtualDoExtrato } from "./extrato";
 import { lerEtapas, lerPedido, type PedidoDoOmie } from "./pedidos";
 import { FILTRO_DOS_PEDIDOS_DE_COMPRA, lerPaginaDePedidosDeCompra, lerPedidoDeCompra, type PedidoDeCompraDoOmie } from "./pedidosDeCompra";
 import { ehPaginaVazia } from "./emissao";
+import { departamentosParaOEspelho, lerProjetos, paginaDeProjetos, planoDoEspelhoDeCadastros, type PlanoDoEspelho } from "./cadastrosDoOmie";
 import { instanciaDaEmpresa, PREFIXO_DO_FINANCEIRO, instanciaDoFinanceiro } from "./contas";
 import {
   centrosDosDepartamentos,
@@ -315,14 +316,67 @@ export async function sincronizarFinanceiroDaEmpresa(
     // A lista do Omie e os centros ativos da empresa, uma vez por leitura, e
     // só quando algum título tem departamento.
     let centroPorDepartamento: Promise<Map<string, string>> | null = null;
+    // A lista de departamentos do Omie, lida uma vez por leitura: o espelho e o
+    // casamento dos títulos usam a mesma.
+    let departamentosLidos: Promise<ReturnType<typeof lerDepartamentos>> | null = null;
+    const departamentosDoOmie = () =>
+      (departamentosLidos ??= todasAsPaginas(cred, "geral/departamentos", "ListarDepartamentos", paginaDeDepartamentos).then(lerDepartamentos));
     async function centroDoDepartamento(codigo: string): Promise<string | null> {
       centroPorDepartamento ??= (async () => {
-        const departamentos = lerDepartamentos(await todasAsPaginas(cred, "geral/departamentos", "ListarDepartamentos", paginaDeDepartamentos));
-        const centros = await prisma.costCenter.findMany({ where: { tenantId, companyId, active: true }, select: { id: true, name: true, code: true } });
-        return centrosDosDepartamentos(departamentos, centros);
+        const departamentos = await departamentosDoOmie();
+        const centros = await prisma.costCenter.findMany({ where: { tenantId, companyId, active: true }, select: { id: true, name: true, code: true, omieCode: true } });
+        // O código do Omie gravado pelo espelho (06/12/2026, MEL-1150) vence o casamento por código ou nome.
+        const casados = centrosDosDepartamentos(departamentos, centros);
+        for (const c of centros) if (c.omieCode) casados.set(c.omieCode, c.id);
+        return casados;
       })();
       return (await centroPorDepartamento).get(codigo) ?? null;
     }
+
+    // ─── o espelho dos departamentos e dos projetos (06/12/2026, MEL-1150) ──
+    // Seção 8 A do paralelo BPO × Omie: departamento ou projeto novo no Omie
+    // passa a existir no Connect, com o código do Omie (`omieCode`). Só ao
+    // gravar (a prévia não escreve nada). Falha aqui não derruba a leitura
+    // das contas: o espelho tenta de novo na próxima.
+    async function gravarPlano(plano: PlanoDoEspelho, tabela: "centro" | "projeto") {
+      for (const l of plano.ligar) {
+        if (tabela === "centro") await prisma.costCenter.updateMany({ where: { id: l.id, tenantId, companyId }, data: { omieCode: l.omieCode, active: l.active } });
+        else await prisma.financeProject.updateMany({ where: { id: l.id, tenantId, companyId }, data: { omieCode: l.omieCode, active: l.active } });
+      }
+      let criados = 0;
+      for (const c of plano.criar) {
+        try {
+          if (tabela === "centro") await prisma.costCenter.create({ data: { tenantId, companyId, name: c.name, code: c.code, omieCode: c.omieCode, active: c.active } });
+          else await prisma.financeProject.create({ data: { tenantId, companyId, name: c.name, omieCode: c.omieCode, active: c.active } });
+          criados++;
+        } catch (err) {
+          // Outra leitura criou o mesmo nome ou código no meio: fica o dela.
+          if (!isPrismaUniqueError(err)) throw err;
+        }
+      }
+      return { ligados: plano.ligar.length, criados };
+    }
+    async function espelharCadastros(somar: (k: string, n?: number) => void) {
+      try {
+        const departamentos = await departamentosDoOmie();
+        const centros = await prisma.costCenter.findMany({ where: { tenantId, companyId }, select: { id: true, name: true, code: true, omieCode: true, active: true } });
+        const r = await gravarPlano(planoDoEspelhoDeCadastros(departamentosParaOEspelho(departamentos), centros), "centro");
+        if (r.criados) somar("departamentos_novos", r.criados);
+        if (r.ligados) somar("departamentos_ligados", r.ligados);
+      } catch (err) {
+        if (!ehPaginaVazia(err)) somar("departamentos_nao_lidos");
+      }
+      try {
+        const projetos = lerProjetos(await todasAsPaginas(cred, "geral/projetos", "ListarProjetos", paginaDeProjetos));
+        const doConnect = await prisma.financeProject.findMany({ where: { tenantId, companyId }, select: { id: true, name: true, omieCode: true, active: true } });
+        const r = await gravarPlano(planoDoEspelhoDeCadastros(projetos, doConnect), "projeto");
+        if (r.criados) somar("projetos_novos", r.criados);
+        if (r.ligados) somar("projetos_ligados", r.ligados);
+      } catch (err) {
+        if (!ehPaginaVazia(err)) somar("projetos_nao_lidos");
+      }
+    }
+    if (opcoes.gravar) await espelharCadastros(somar);
 
     /**
      * O rateio do título com as categorias e os centros do Connect. O que o
