@@ -11,7 +11,7 @@ const person = {
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => ({ person }) }));
 // O módulo dos Colaboradores, ligado, no setor do CTX: o recorte da equipe
 // (scopedPersonWhere, MEL-1141) pergunta por ele.
-vi.mock("@/lib/modules", () => ({ isModuleEnabled: async () => true, setorDoModulo: async () => "recrutamento", setoresDoModulo: async () => ["recrutamento"] }));
+vi.mock("@/lib/modules", () => ({ isModuleEnabled: async () => true, setorDoModulo: async () => "dp", setoresDoModulo: async () => ["dp"] }));
 
 const { buscarEmTodasAsEmpresas, colaboradoresDaEmpresa, lerResumoDaEmpresa } = await import("./consultas");
 const { LIMITE_DA_BUSCA } = await import("./busca");
@@ -21,7 +21,7 @@ const CTX: AuthContext = {
   tenantId: "t1",
   homeTenantId: "t1",
   role: "SECTOR_USER",
-  sectors: ["recrutamento"],
+  sectors: ["dp"],
   subscriptionReadOnly: false,
   canSelfRegularizeSubscription: false,
   activeSector: null,
@@ -36,12 +36,22 @@ beforeEach(() => {
 });
 
 describe("colaboradoresDaEmpresa", () => {
-  it("lê uma página da empresa escolhida, só colaboradores de cliente do tenant", async () => {
+  // Desde 06/12/2026 (MEL-1141) a equipe do escritório entra: é o quadro da
+  // empresa do escritório. Quem é do DP (o setor dos Colaboradores) a vê.
+  it("lê uma página da empresa escolhida, com a equipe para quem é do DP", async () => {
     await colaboradoresDaEmpresa(CTX, "emp1", { kind: "ativos" }, { numero: 3, tamanho: 50 });
     const a = args(person.findMany);
-    expect(a.where).toMatchObject({ tenantId: "t1", type: "COLABORADOR", isInternal: false, currentCompanyId: "emp1", active: true });
+    expect(a.where).toEqual({ tenantId: "t1", type: "COLABORADOR", currentCompanyId: "emp1", active: true });
     expect(a.take).toBe(50);
     expect(a.skip).toBe(100);
+  });
+
+  it("quem não alcança os Colaboradores (um setor, dois setores) não vê a equipe", async () => {
+    for (const sectors of [["fiscal"], ["fiscal", "contabil"]]) {
+      person.findMany.mockClear();
+      await colaboradoresDaEmpresa({ ...CTX, sectors }, "emp1", { kind: "ativos" }, { numero: 1, tamanho: 50 });
+      expect(args(person.findMany).where, sectors.join("+")).toMatchObject({ tenantId: "t1", isInternal: false });
+    }
   });
 
   it("conta os inativos fora da lista só quando o filtro esconde inativos", async () => {
@@ -63,7 +73,7 @@ describe("lerResumoDaEmpresa", () => {
     ]);
     const r = await lerResumoDaEmpresa(CTX, "emp1", new Date("2026-10-14T15:00:00.000Z"));
     const a = args(person.findMany);
-    expect(a.where).toMatchObject({ tenantId: "t1", isInternal: false, currentCompanyId: "emp1" });
+    expect(a.where).toEqual({ tenantId: "t1", type: "COLABORADOR", currentCompanyId: "emp1" });
     expect(Object.keys(a.select ?? {}).sort()).toEqual(["active", "admissionDate", "dismissalDate", "employmentStatus"]);
     expect(r).toMatchObject({ ativos: 1, emFerias: 1 });
   });
@@ -77,7 +87,7 @@ describe("buscarEmTodasAsEmpresas", () => {
     expect(JSON.stringify(a.where)).not.toContain("currentCompanyId");
     expect(a.where).toEqual({
       AND: [
-        { tenantId: "t1", type: "COLABORADOR", isInternal: false },
+        { tenantId: "t1", type: "COLABORADOR" },
         { OR: [{ name: { contains: "camila" } }] },
         { active: true },
       ],

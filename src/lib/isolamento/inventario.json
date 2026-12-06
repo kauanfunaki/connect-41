@@ -573,6 +573,7 @@
   "src/app/(app)/empresas/actions.ts#atualizarStatusEmMassa": "generico",
   "src/app/(app)/empresas/actions.ts#criarEmpresa": "generico",
   "src/app/(app)/empresas/actions.ts#excluirEmpresasEmMassa": "generico",
+  "src/app/(app)/empresas/actions.ts#marcarEmpresaDoEscritorio": "generico",
   "src/app/(app)/estoque-do-omie/actions.ts#lerEstoqueDeNovo": "generico",
   "src/app/(app)/estoque/[id]/page.tsx#default": "generico",
   "src/app/(app)/estoque/actions.ts#excluirItemDoEstoque": "generico",

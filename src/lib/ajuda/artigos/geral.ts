@@ -316,7 +316,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
-      "Esta lista é só da equipe do escritório, e só quem alcança os Colaboradores a abre. Os funcionários das empresas clientes ficam em “Colaboradores de clientes”; os contatos das empresas, em “Contatos”.",
+      "Esta lista é só da equipe do escritório, e só quem alcança os Colaboradores a abre. Os funcionários das empresas clientes ficam nos “Colaboradores” do DP; os contatos das empresas, em “Contatos”.",
       "Cada pessoa tem um código curto, PES e o número (PES-12), ao lado do nome na ficha. Digite o código na busca (Ctrl+K) para abrir a ficha.",
       "O vínculo da pessoa com a conta de acesso ao Connect é feito pelo administrador, nas configurações.",
       "Cadastrar, editar e inativar pessoas é para administradores e gestores de setor. Excluir de vez é só para administradores.",

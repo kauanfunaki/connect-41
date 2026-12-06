@@ -50,7 +50,7 @@ export default async function NovaPessoaPage({
             href="/pessoas/nova?tipo=cliente"
             icon={<Building2 size={20} />}
             title="Colaborador de cliente"
-            description="Pessoa que trabalha numa empresa cliente. Entra na lista do Recrutamento e alimenta admissão, férias e rescisão do DP."
+            description="Pessoa que trabalha numa empresa cliente. Entra nos Colaboradores do DP e alimenta admissão, férias e rescisão."
           />
         </div>
       </PageContainer>
@@ -85,10 +85,10 @@ export default async function NovaPessoaPage({
       <Breadcrumb
         items={
           kind === "interno"
-            ? [{ label: "Pessoas", href: "/pessoas" }, { label: "Nova pessoa" }]
+            ? [{ label: "DP", href: "/pessoas" }, { label: "Colaboradores", href: "/pessoas" }, { label: "Nova pessoa" }]
             : [
-                { label: "Recrutamento", href: "/colaboradores-clientes" },
-                { label: "Colaboradores de clientes", href: "/colaboradores-clientes" },
+                { label: "DP", href: "/colaboradores-clientes" },
+                { label: "Colaboradores", href: "/colaboradores-clientes" },
                 { label: "Novo colaborador" },
               ]
         }
