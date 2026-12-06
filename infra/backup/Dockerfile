@@ -33,5 +33,11 @@ ENV HORA_DO_BACKUP=03:15 \
     AWS_DEFAULT_REGION=auto \
     RESTIC_CACHE_DIR=/var/cache/restic
 
+# Sem root (Trivy DS-0002): roda com o usuário mysql da própria imagem, dono do
+# cache do restic. Os volumes montados só para leitura precisam ser legíveis
+# por ele (os arquivos do Connect nascem 644, e as pastas, 755).
+RUN mkdir -p /var/cache/restic && chown mysql:mysql /var/cache/restic
+USER mysql
+
 # O ENTRYPOINT da imagem do MySQL subiria um servidor; aqui o processo é o agendador.
 ENTRYPOINT ["/opt/backup/agendar.sh"]

@@ -46,10 +46,12 @@ log "restaurando ${RODADA#rodada:}"
 
 # 2) MySQL temporário, só por socket, com pouca memória.
 mkdir -p "$DATADIR"
-chown -R mysql:mysql "$BASE"
-mysqld --initialize-insecure --user=mysql --datadir="$DATADIR" >/dev/null 2>"$BASE/init.log" \
+# Como root (fora do serviço), o mysqld precisa de --user; no serviço já é o mysql.
+COMO=()
+if [[ "$(id -u)" == "0" ]]; then chown -R mysql:mysql "$BASE"; COMO=(--user=mysql); fi
+mysqld --initialize-insecure "${COMO[@]}" --datadir="$DATADIR" >/dev/null 2>"$BASE/init.log" \
   || { cat "$BASE/init.log"; false; }
-mysqld --user=mysql --datadir="$DATADIR" --socket="$SOCK" --pid-file="$BASE/mysqld.pid" \
+mysqld "${COMO[@]}" --datadir="$DATADIR" --socket="$SOCK" --pid-file="$BASE/mysqld.pid" \
   --skip-networking --mysqlx=OFF --innodb-buffer-pool-size=256M \
   --log-error="$BASE/erro.log" &
 PID=$!
