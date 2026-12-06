@@ -3,6 +3,7 @@ import { BookOpen, CreditCard, FileCheck, FileText, Inbox, LayoutDashboard, Rece
 import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Aviso } from "@/components/ui/Aviso";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
@@ -114,11 +115,13 @@ export default async function ContabilCorePage({ searchParams }: { searchParams:
       <PageContainer>
         <PageHeader title="Contábil Core" action={ligar || undefined} />
         {aviso}
-        <EmptyState
-          icon={<BookOpen size={28} aria-hidden />}
-          title="Nenhuma empresa no Contábil Core"
-          description="As empresas chegam com a carga dos dados no dia da virada."
-        />
+        <Card>
+          <EmptyState
+            icon={<BookOpen size={28} aria-hidden />}
+            title="Nenhuma empresa no Contábil Core"
+            description="As empresas chegam com a carga dos dados no dia da virada."
+          />
+        </Card>
       </PageContainer>
     );
   }
