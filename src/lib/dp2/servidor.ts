@@ -828,6 +828,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
           inss: c.inss.memoria,
           irrf: c.irrf.memoria,
           diasTrabalhados: c.diasTrabalhados,
+          ...(c.diasDeSalario !== undefined ? { diasDeSalario: c.diasDeSalario } : {}),
           ajustes: aplicados,
           ...(c.inss.indMV ? { infoMV: { indMV: c.inss.indMV, outrasBases: c.inss.outrasBases ?? 0 } } : {}),
         }),

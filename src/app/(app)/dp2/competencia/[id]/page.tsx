@@ -23,7 +23,7 @@ import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
 import { lerEmpresaEmFoco, podeUsarOFoco } from "@/lib/empresas/focoServidor";
 import { formatCpf, formatInstantDateTime } from "@/lib/format";
-import { num } from "@/lib/dp2/formato";
+import { diasDoHolerite, num } from "@/lib/dp2/formato";
 import { colaboradoresDaCompetencia, configDaEmpresa, feriadosLocaisDoMes, listarRubricas, rubricasFixasDoMes, type TotaisDaCompetencia } from "@/lib/dp2/servidor";
 import { TIPOS_DE_INFORMACAO, apurarCompetencia, ehTipoDeInformacao } from "@/lib/dp2/apuracao";
 import { apuracaoDasCentralizadas } from "@/lib/dp2/centralizacao";
@@ -1048,7 +1048,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
               nome={aberto.person.name}
               cpf={aberto.person.cpf}
               itens={(aberto.itens as unknown as ItemDoHolerite[]) ?? []}
-              memoria={aberto.memoria as { inss?: string[]; irrf?: string[]; diasTrabalhados?: number; ajustes?: AjusteAplicado[] }}
+              memoria={aberto.memoria as { inss?: string[]; irrf?: string[]; diasTrabalhados?: number; diasDeSalario?: number; ajustes?: AjusteAplicado[] }}
               ajustes={ajustesDe(aberto.personId).map((a) => ({ id: a.id, campo: a.campo, valor: n(a.valor), valorCalculado: a.valorCalculado === null ? null : n(a.valorCalculado), motivo: a.motivo }))}
               podeAjustar={podeAgir && !fechada}
               competenciaId={comp.id}
@@ -1771,7 +1771,7 @@ function Holerite({
   nome: string;
   cpf: string | null;
   itens: ItemDoHolerite[];
-  memoria: { inss?: string[]; irrf?: string[]; diasTrabalhados?: number; ajustes?: AjusteAplicado[] };
+  memoria: { inss?: string[]; irrf?: string[]; diasTrabalhados?: number; diasDeSalario?: number; ajustes?: AjusteAplicado[] };
   ajustes: { id: string; campo: string; valor: number; valorCalculado: number | null; motivo: string }[];
   podeAjustar: boolean;
   competenciaId: string;
@@ -1793,7 +1793,7 @@ function Holerite({
   return (
     <Secao
       titulo={`Holerite de ${nome}`}
-      detalhe={`${cpf ? `CPF ${formatCpf(cpf)} · ` : ""}${memoria.diasTrabalhados ?? 30} dia(s) no mês`}
+      detalhe={`${cpf ? `CPF ${formatCpf(cpf)} · ` : ""}${diasDoHolerite(memoria)}`}
       acao={
         <div className="flex gap-2">
           <Button href={pdfHref} variant="secondary" size="sm" download>
