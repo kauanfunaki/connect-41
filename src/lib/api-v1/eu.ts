@@ -1,5 +1,6 @@
 import { getPrisma } from "@/lib/prisma";
 import type { AtorDoToken } from "@/lib/tokens-pessoais/servidor";
+import type { AtorDaChave } from "@/lib/chaves-api/servidor";
 import { ErroApi } from "./erros";
 
 // `GET /api/v1/eu` (06/12/2026, FUN-1160): quem age pela credencial, em que
@@ -18,13 +19,34 @@ export async function euParaApi(ator: AtorDoToken) {
   if (!pessoa || !escritorio || !token) throw new ErroApi("invalid_token", "Esta credencial não vale mais. Crie outra em Controle interno › Conectar IA.");
   return {
     credential: {
-      type: "personal_token",
+      type: "personal_token" as const,
       id: token.id, name: token.name, hint: token.hint,
       scopes: ator.escopos,
       createdAt: token.createdAt.toISOString(),
       expiresAt: token.expiresAt.toISOString(),
     },
     user: { id: pessoa.id, name: pessoa.name, role: ator.role, sectors: ator.sectors },
+    office: { id: escritorio.id, name: escritorio.name },
+  };
+}
+
+/**
+ * A `/eu` com a chave do escritório (07/12/2026, FUN-1161): a chave, os escopos
+ * e a validade, e o escritório. Não há pessoa: `user` vem nulo — a chave é do
+ * escritório, e a integração não cai quando quem a criou sai.
+ */
+export async function euDaChave(ator: AtorDaChave) {
+  const escritorio = await getPrisma().tenant.findUnique({ where: { id: ator.tenantId }, select: { id: true, name: true } });
+  if (!escritorio) throw new ErroApi("invalid_token", "Esta chave não vale mais.");
+  return {
+    credential: {
+      type: "office_key" as const,
+      id: ator.chave.id, name: ator.chave.nome, hint: ator.chave.hint, environment: ator.chave.ambiente,
+      scopes: ator.escopos,
+      createdAt: ator.chave.createdAt.toISOString(),
+      expiresAt: ator.chave.expiresAt?.toISOString() ?? null,
+    },
+    user: null,
     office: { id: escritorio.id, name: escritorio.name },
   };
 }

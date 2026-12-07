@@ -1020,6 +1020,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   HelpdeskAcesso: "regra de quem abre e quem vê os chamados",
   TechInternalItem: "item do controle interno",
   PersonalApiToken: "token de acesso",
+  ApiKey: "chave de API",
   AcademiaTexto: "texto da Academia",
   AcademiaQuestao: "questão da Academia",
   AcademiaPremio: "prêmio do mês da Academia",
@@ -1318,6 +1319,8 @@ const AREA_POR_PREFIXO: ReadonlyArray<readonly [string, ChaveDaAreaDaAuditoria]>
   ["integration.", "configuracoes"],
   ["github.", "configuracoes"],
   ["token_pessoal.", "configuracoes"],
+  // A chave de API do escritório (07/12/2026, FUN-1161).
+  ["chave_api.", "configuracoes"],
   ["subscription.", "planos"],
   ["subscription_plan.", "planos"],
   ["site.", "planos"],

@@ -1160,6 +1160,14 @@ export function startAlertScheduler(): void {
         if (r.arquivos > 0 || r.pastas > 0) console.log("[drive] lixeira esvaziada", r);
       })
       .catch((err) => console.error("[drive] falha ao esvaziar a lixeira", err));
+    // O log de chamadas da API (07/12/2026, FUN-1161): o que passou de 90 dias
+    // sai, em lotes. Sem nada vencido, uma consulta pelo índice.
+    import("@/lib/api-v1/registroDeChamadas")
+      .then(({ limparChamadasAntigas }) => limparChamadasAntigas())
+      .then((n) => {
+        if (n > 0) console.log("[api-v1] chamadas antigas apagadas do log", n);
+      })
+      .catch((err) => console.error("[api-v1] falha ao limpar o log de chamadas", err instanceof Error ? err.name : err));
     // A repetição até uma data ou sem fim (21/10/2026): as próximas contas
     // nascem conforme o horizonte anda. Sem série para estender, uma consulta.
     import("@/lib/financeiro/repeticaoServidor")

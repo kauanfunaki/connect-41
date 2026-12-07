@@ -1,7 +1,9 @@
 // A consulta da Auditoria em formato de log (06/12/2026, MEL-1112): o recorte
-// dos filtros nas duas fontes — o `AuditLog` e as chamadas de IA do `AgentRun`,
-// que entram com o tipo "IA" —, a página intercalada pela data e os números da
-// faixa. A tela e a exportação usam a mesma consulta.
+// dos filtros nas fontes — o `AuditLog`, as chamadas de IA do `AgentRun`, que
+// entram com o tipo "IA", e as chamadas da API com a chave do escritório
+// (`ApiRequestLog`, 07/12/2026, FUN-1161), com o tipo "API" —, a página
+// intercalada pela data e os números da faixa. A tela e a exportação usam a
+// mesma consulta.
 
 import { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
@@ -17,9 +19,11 @@ import { opcoesDeArea, pessoasQueAgiram, quantasPessoasAgiram, type ContagemPorA
 import { ehClienteDoPortal, linhasDaOrigem } from "./origem";
 import { NOME_DO_SISTEMA, PESSOA_DO_SISTEMA, ehRotinaDoSistema } from "./rotinas";
 import { codigosDoTipoDeEvento, tipoDoEvento, TIPOS_DE_EVENTO, type TipoDeEvento } from "./tiposDeEvento";
+import { areaDaRota, linhaDaChamadaDaApi, rotasDaArea } from "./linhaDaApi";
 
 type OndeDaAuditoria = Prisma.AuditLogWhereInput;
 type OndeDaIa = Prisma.AgentRunWhereInput;
+type OndeDaApi = Prisma.ApiRequestLogWhereInput;
 
 /**
  * A busca: nome de quem agiu, a frase e a área da ação, o tipo do cadastro, a
@@ -80,6 +84,10 @@ export type ConsultaDoLog = {
   /** O recorte sem a pessoa — para a lista de pessoas do filtro. */
   ondeSemPessoa: OndeDaAuditoria;
   ondeDaIaSemPessoa: OndeDaIa | null;
+  /** As chamadas da API no recorte; `null` quando o recorte não pode tê-las (outro tipo, uma pessoa escolhida…). */
+  ondeDaApi: OndeDaApi | null;
+  /** As chamadas da API no período e na busca, por rota (sem tipo, área e resultado): a opção "API" e as áreas. */
+  apiPorRota: { rota: string; total: number }[];
 };
 
 /** Monta o recorte dos filtros nas duas fontes. */
@@ -121,8 +129,31 @@ export async function montarConsulta(tenantId: string, f: FiltrosDaAuditoria): P
     ? await prisma.agentRun.count({ where: { ...iaBase, ...pessoaDaIa } }).catch(() => 0)
     : 0;
 
+  // A API entra quando o recorte pode tê-la: tipo vazio ou "API", sem pessoa
+  // escolhida (quem age é a chave), e a área de alguma rota. A busca acha pelo
+  // nome da chave, pela rota, pelo IP e pelo requestId.
+  const apiBase: OndeDaApi = {
+    tenantId,
+    createdAt: { gte: de, lt: ate },
+    ...(f.busca ? { OR: [{ keyName: { contains: f.busca } }, { route: { contains: f.busca } }, { ip: { startsWith: f.busca } }, { requestId: f.busca }] } : {}),
+  };
+  const apiPorRota = !f.pessoa
+    ? (await prisma.apiRequestLog.groupBy({ by: ["route"], where: apiBase, _count: { _all: true } }).catch(() => [])).map((g) => ({ rota: g.route, total: g._count._all }))
+    : [];
+  const rotasDaAreaEscolhida = f.area ? rotasDaArea(f.area) : null;
+  const ondeDaApi: OndeDaApi | null =
+    !f.pessoa && (!f.tipo || f.tipo === "api") && (!rotasDaAreaEscolhida || rotasDaAreaEscolhida.length > 0)
+      ? {
+          ...apiBase,
+          ...(rotasDaAreaEscolhida ? { route: { in: rotasDaAreaEscolhida } } : {}),
+          ...(f.resultado ? { status: f.resultado === "certo" ? { lt: 400 } : { gte: 400 } } : {}),
+        }
+      : null;
+
   return {
     tenantId,
+    ondeDaApi,
+    apiPorRota,
     onde: { AND: [doPeriodo, daPessoa, daArea, doTipo, daBusca, doResultado] },
     ondeDaIa,
     porAcaoTodas,
@@ -133,13 +164,14 @@ export async function montarConsulta(tenantId: string, f: FiltrosDaAuditoria): P
 }
 
 /** Quantas linhas o recorte tem em cada fonte. */
-export async function contarLinhas(c: ConsultaDoLog): Promise<{ auditoria: number; ia: number }> {
+export async function contarLinhas(c: ConsultaDoLog): Promise<{ auditoria: number; ia: number; api: number }> {
   const prisma = getPrisma();
-  const [auditoria, ia] = await Promise.all([
+  const [auditoria, ia, api] = await Promise.all([
     prisma.auditLog.count({ where: c.onde }),
     c.ondeDaIa ? prisma.agentRun.count({ where: c.ondeDaIa }).catch(() => 0) : Promise.resolve(0),
+    c.ondeDaApi ? prisma.apiRequestLog.count({ where: c.ondeDaApi }).catch(() => 0) : Promise.resolve(0),
   ]);
-  return { auditoria, ia };
+  return { auditoria, ia, api };
 }
 
 /**
@@ -151,7 +183,7 @@ export async function contarLinhas(c: ConsultaDoLog): Promise<{ auditoria: numbe
 export async function buscarLinhas(c: ConsultaDoLog, inicio: number, quantas: number): Promise<LinhaDoLog[]> {
   const prisma = getPrisma();
   const ate = inicio + quantas;
-  const [doLog, daIa] = await Promise.all([
+  const [doLog, daIa, daApi] = await Promise.all([
     prisma.auditLog.findMany({
       where: c.onde,
       orderBy: { createdAt: "desc" },
@@ -161,12 +193,20 @@ export async function buscarLinhas(c: ConsultaDoLog, inicio: number, quantas: nu
     c.ondeDaIa
       ? prisma.agentRun.findMany({ where: c.ondeDaIa, orderBy: { startedAt: "desc" }, take: ate }).catch(() => [])
       : Promise.resolve([]),
+    c.ondeDaApi
+      ? prisma.apiRequestLog.findMany({ where: c.ondeDaApi, orderBy: { createdAt: "desc" }, take: ate }).catch(() => [])
+      : Promise.resolve([]),
   ]);
 
-  type Fonte = { quando: Date } & ({ de: "a"; linha: (typeof doLog)[number] } | { de: "ia"; linha: (typeof daIa)[number] });
+  type Fonte = { quando: Date } & (
+    | { de: "a"; linha: (typeof doLog)[number] }
+    | { de: "ia"; linha: (typeof daIa)[number] }
+    | { de: "api"; linha: (typeof daApi)[number] }
+  );
   const juntas: Fonte[] = [
     ...doLog.map((linha): Fonte => ({ de: "a", quando: linha.createdAt, linha })),
     ...daIa.map((linha): Fonte => ({ de: "ia", quando: linha.startedAt, linha })),
+    ...daApi.map((linha): Fonte => ({ de: "api", quando: linha.createdAt, linha })),
   ]
     .sort((x, y) => y.quando.getTime() - x.quando.getTime())
     .slice(inicio, ate);
@@ -185,6 +225,7 @@ export async function buscarLinhas(c: ConsultaDoLog, inicio: number, quantas: nu
     : new Map<string, { name: string; photoUrl: string | null }>();
 
   return juntas.map((j): LinhaDoLog => {
+    if (j.de === "api") return linhaDaChamadaDaApi(j.linha);
     if (j.de === "ia") {
       const u = j.linha.userId ? quemUsouIa.get(j.linha.userId) : undefined;
       const usuario = u ? { nome: u.name, foto: u.photoUrl } : j.linha.userId ? { nome: "Usuário sem nome", foto: null } : null;
@@ -243,9 +284,10 @@ export async function numerosEOpcoes(c: ConsultaDoLog, total: number, pessoaEsco
     c.porAcaoTodas.map((p) => p.acao),
     "exclusoes"
   );
-  const [recusadasDoLog, recusadasDaIa, exclusoesNoRecorte, atoresBruto, quemUsouIa] = await Promise.all([
+  const [recusadasDoLog, recusadasDaIa, recusadasDaApi, exclusoesNoRecorte, atoresBruto, quemUsouIa] = await Promise.all([
     prisma.auditLog.count({ where: { AND: [c.onde, { ok: false }] } }),
     c.ondeDaIa ? prisma.agentRun.count({ where: { ...c.ondeDaIa, ok: false } }).catch(() => 0) : Promise.resolve(0),
+    c.ondeDaApi ? prisma.apiRequestLog.count({ where: { AND: [c.ondeDaApi, { status: { gte: 400 } }] } }).catch(() => 0) : Promise.resolve(0),
     exclusoes.length ? prisma.auditLog.count({ where: { AND: [c.onde, { action: { in: exclusoes } }] } }) : Promise.resolve(0),
     prisma.auditLog.groupBy({ by: ["userId", "actorName"], where: c.ondeSemPessoa, _count: { _all: true } }),
     c.ondeDaIaSemPessoa
@@ -267,18 +309,22 @@ export async function numerosEOpcoes(c: ConsultaDoLog, total: number, pessoaEsco
   const porTipo = new Map<TipoDeEvento, number>();
   for (const { acao, total: n } of c.porAcaoTodas) porTipo.set(tipoDoEvento(acao), (porTipo.get(tipoDoEvento(acao)) ?? 0) + n);
   porTipo.set("ia", (porTipo.get("ia") ?? 0) + c.chamadasDeIaNoPeriodo);
+  porTipo.set("api", c.apiPorRota.reduce((n, r) => n + r.total, 0));
 
   const areas = opcoesDeArea(c.porAcaoTodas);
-  if (c.chamadasDeIaNoPeriodo > 0) {
-    const ia = areas.find((a) => a.chave === "ia");
-    if (ia) ia.total += c.chamadasDeIaNoPeriodo;
-    else areas.push({ chave: "ia", total: c.chamadasDeIaNoPeriodo, ...AREAS_DA_AUDITORIA.ia });
-  }
+  const somarNaArea = (chave: keyof typeof AREAS_DA_AUDITORIA, total: number) => {
+    if (total <= 0) return;
+    const achada = areas.find((a) => a.chave === chave);
+    if (achada) achada.total += total;
+    else areas.push({ chave, total, ...AREAS_DA_AUDITORIA[chave] });
+  };
+  somarNaArea("ia", c.chamadasDeIaNoPeriodo);
+  for (const r of c.apiPorRota) somarNaArea(areaDaRota(r.rota), r.total);
 
   return {
     numeros: {
       eventos: total,
-      recusadas: recusadasDoLog + recusadasDaIa,
+      recusadas: recusadasDoLog + recusadasDaIa + recusadasDaApi,
       exclusoes: exclusoesNoRecorte,
       // Robô, agendador e o "Sistema" não contam como pessoa.
       pessoas: quantasPessoasAgiram(pessoas, pessoaEscolhida),

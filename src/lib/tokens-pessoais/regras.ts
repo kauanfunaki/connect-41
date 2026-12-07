@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ehRotaDaChave } from "@/lib/chaves-api/regras";
 
 // Token pessoal de acesso (05/11/2026, decisão D2 da página de opções): a
 // pessoa cria no painel "Conectar IA" do Controle interno (era nas
@@ -70,7 +71,9 @@ export function ehRotaDeTokenPessoal(pathname: string) {
     // Quem é a credencial e o contrato da API (06/12/2026, FUN-1160). O
     // openapi.json é público: só descreve as rotas, sem dado de escritório.
     pathname === "/api/v1/eu" ||
-    pathname === "/api/v1/openapi.json"
+    pathname === "/api/v1/openapi.json" ||
+    // A leitura da onda 1 (07/12/2026, FUN-1161): só a chave do escritório, conferida na rota.
+    ehRotaDaChave(pathname)
   );
 }
 

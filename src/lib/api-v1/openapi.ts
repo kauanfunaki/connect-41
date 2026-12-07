@@ -5,6 +5,11 @@ import {
   ID, entradaAtualizar, entradaComentario, entradaCriar, entradaListar, entradaResumo, entradaSituacao,
 } from "@/lib/tech-interno/contrato";
 import { parametrosDoRankingSchema } from "@/lib/academia/api";
+import type { EscopoDaChave } from "@/lib/chaves-api/regras";
+import {
+  consultaDeArquivos, consultaDeChamados, consultaDeDocumentosFiscais, consultaDeEmpresas,
+  saidaDaEmpresa, saidaDoArquivo, saidaDoChamado, saidaDoChamadoDetalhado, saidaDoDocumentoFiscal,
+} from "./onda1/contrato";
 
 // O contrato da API pública em OpenAPI 3.1 (06/12/2026, FUN-1160), servido em
 // `GET /api/v1/openapi.json`. As entradas saem dos mesmos esquemas zod que o
@@ -27,8 +32,12 @@ export interface OperacaoDaApi {
   tag: string;
   resumo: string;
   descricao?: string;
-  /** O escopo do token pessoal; `null` = qualquer token válido; `"publica"` = sem token. */
-  escopo: Escopo | null | "publica";
+  /** O escopo do token pessoal ou da chave; `null` = qualquer credencial válida; `"publica"` = sem credencial. */
+  escopo: Escopo | EscopoDaChave | null | "publica";
+  /** Só a chave do escritório (`c41k_`), e não o token pessoal: a leitura da onda 1 (07/12/2026, FUN-1161). */
+  soChave?: boolean;
+  /** A resposta é um arquivo, e não JSON: o tipo dele. */
+  arquivo?: string;
   consulta?: Forma;
   corpo?: Forma;
   /** Corpo em multipart com o arquivo no campo `arquivo` (anexos). */
@@ -39,19 +48,26 @@ export interface OperacaoDaApi {
 
 const saidaEu = z.object({
   credential: z.object({
-    type: z.literal("personal_token").describe("O tipo da credencial. Hoje, o token pessoal; a chave do escritório chega na fase 1."),
-    id: z.string(), name: z.string(), hint: z.string().describe("O começo e o fim do token (c41_ab12…f9e0), para reconhecer qual é."),
-    scopes: z.array(z.string()), createdAt: z.string(), expiresAt: z.string(),
+    type: z.enum(["personal_token", "office_key"]).describe("O token pessoal (c41_) ou a chave do escritório (c41k_, c41t_)."),
+    id: z.string(), name: z.string(), hint: z.string().describe("O começo e o fim da credencial (c41k_ab12…f9e0), para reconhecer qual é."),
+    environment: z.enum(["producao", "teste"]).optional().describe("Só na chave do escritório."),
+    scopes: z.array(z.string()), createdAt: z.string(), expiresAt: z.string().nullable().describe("Nulo: a chave não vence."),
   }),
-  user: z.object({ id: z.string(), name: z.string(), role: z.string(), sectors: z.array(z.string()) }),
+  user: z.object({ id: z.string(), name: z.string(), role: z.string(), sectors: z.array(z.string()) }).nullable().describe("A pessoa dona do token; nulo na chave do escritório."),
   office: z.object({ id: z.string(), name: z.string() }),
+});
+
+/** A página de uma lista da onda 1: os registros e o cursor da próxima. */
+const pagina = (item: z.ZodType) => z.object({
+  data: z.array(item),
+  next_cursor: z.string().nullable().describe("Mande em `cursor` para a próxima página; nulo, acabou."),
 });
 
 export const OPERACOES: OperacaoDaApi[] = [
   {
     metodo: "get", caminho: "/api/v1/eu", operationId: "quemSouEu", tag: "Credencial", escopo: null, status: 200, saida: saidaEu,
     resumo: "Quem age pela credencial",
-    descricao: "A pessoa, o escritório, os escopos e a validade da credencial. Responde com qualquer token válido, sem escopo próprio: é o teste de conexão do n8n.",
+    descricao: "A credencial, o escritório, os escopos e a validade. Responde com qualquer token pessoal ou chave do escritório válidos, sem escopo próprio: é o teste de conexão do n8n.",
   },
   {
     metodo: "get", caminho: "/api/v1/openapi.json", operationId: "contratoOpenApi", tag: "Credencial", escopo: "publica", status: 200,
@@ -99,6 +115,43 @@ export const OPERACOES: OperacaoDaApi[] = [
     metodo: "get", caminho: "/api/v1/academia/ranking", operationId: "rankingDaAcademia", tag: "Academia", escopo: "academia:ler", status: 200, consulta: parametrosDoRankingSchema.shape,
     resumo: "Ranking do mês", descricao: "Só entra quem deixou \"Aparecer no ranking\" ligado.",
   },
+  // A leitura da onda 1 (07/12/2026, FUN-1161): só com a chave do escritório.
+  {
+    metodo: "get", caminho: "/api/v1/empresas", operationId: "listarEmpresas", tag: "Empresas", escopo: "empresas:ler", soChave: true, status: 200, consulta: consultaDeEmpresas, saida: pagina(saidaDaEmpresa),
+    resumo: "Listar empresas", descricao: "Por (updatedAt, id), com `next_cursor`. Com `updated_since`, só o que mudou: é a sincronização incremental.",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/empresas/{id}", operationId: "verEmpresa", tag: "Empresas", escopo: "empresas:ler", soChave: true, status: 200, saida: saidaDaEmpresa,
+    resumo: "Ver uma empresa",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/documentos-fiscais", operationId: "listarDocumentosFiscais", tag: "Documentos fiscais", escopo: "documentos-fiscais:ler", soChave: true, status: 200, consulta: consultaDeDocumentosFiscais, saida: pagina(saidaDoDocumentoFiscal),
+    resumo: "Listar documentos fiscais", descricao: "Por (updatedAt, id), com `next_cursor`. A nota que saiu da origem continua, com `removed: true`.",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/documentos-fiscais/{id}", operationId: "verDocumentoFiscal", tag: "Documentos fiscais", escopo: "documentos-fiscais:ler", soChave: true, status: 200, saida: saidaDoDocumentoFiscal,
+    resumo: "Ver um documento fiscal",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/documentos-fiscais/{id}/xml", operationId: "baixarXmlDoDocumento", tag: "Documentos fiscais", escopo: "documentos-fiscais:ler", soChave: true, status: 200, arquivo: "application/xml",
+    resumo: "Baixar o XML", descricao: "O XML guardado no motor do SPED. Quando `hasXml` é falso, responde 404 dizendo por quê.",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/arquivos", operationId: "listarArquivos", tag: "Arquivos", escopo: "arquivos:ler", soChave: true, status: 200, consulta: consultaDeArquivos, saida: pagina(saidaDoArquivo),
+    resumo: "Listar arquivos", descricao: "Por (updatedAt, id), com `next_cursor`. O que foi para a lixeira continua, com `deletedAt`.",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/arquivos/{id}/conteudo", operationId: "baixarArquivo", tag: "Arquivos", escopo: "arquivos:ler", soChave: true, status: 200, arquivo: "application/octet-stream",
+    resumo: "Baixar o conteúdo", descricao: "O arquivo como entrou, com o tipo no Content-Type. O da lixeira responde 404.",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/chamados", operationId: "listarChamados", tag: "Chamados", escopo: "chamados:ler", soChave: true, status: 200, consulta: consultaDeChamados, saida: pagina(saidaDoChamado),
+    resumo: "Listar chamados", descricao: "Por (updatedAt, id), com `next_cursor`.",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/chamados/{id}", operationId: "verChamado", tag: "Chamados", escopo: "chamados:ler", soChave: true, status: 200, saida: saidaDoChamadoDetalhado,
+    resumo: "Ver um chamado", descricao: "Com a descrição.",
+  },
 ];
 
 /** O esquema JSON da entrada, sem o `$schema` de topo (no OpenAPI 3.1 ele é o do documento). */
@@ -124,7 +177,15 @@ const RESPOSTAS_DE_ERRO: Record<string, string> = {
   "409": "A version enviada não é a atual: leia de novo e repita.",
   "413": "O corpo passa do limite.",
   "422": "Campo inválido (validation_error); `details` diz qual.",
+  "429": "Passou do limite por minuto da chave (rate_limited) ou da cota do dia do escritório (quota_exceeded). `Retry-After` diz em quantos segundos tentar de novo.",
   "500": "Falha do Connect. Cite o requestId ao pedir ajuda.",
+  "503": "O serviço de que a resposta depende (o motor do SPED) não está ligado ou não respondeu (unavailable).",
+};
+
+const CABECALHOS_DO_LIMITE = {
+  "RateLimit-Limit": { description: "Chamadas por minuto desta chave.", schema: { type: "integer" } },
+  "RateLimit-Remaining": { description: "Quantas ainda cabem neste minuto.", schema: { type: "integer" } },
+  "RateLimit-Reset": { description: "Em quantos segundos o minuto recomeça.", schema: { type: "integer" } },
 };
 
 function operacaoParaOpenApi(op: OperacaoDaApi) {
@@ -136,21 +197,24 @@ function operacaoParaOpenApi(op: OperacaoDaApi) {
     : op.corpo
       ? { required: true, content: { "application/json": { schema: { ...esquema(z.object(op.corpo)), additionalProperties: false } } } }
       : undefined;
-  const erros = op.escopo === "publica" ? ["500"] : Object.keys(RESPOSTAS_DE_ERRO).filter(c => (op.corpo || op.multipart) || !["400", "409", "413"].includes(c));
+  const erros = op.escopo === "publica" ? ["500"] : Object.keys(RESPOSTAS_DE_ERRO).filter(c => (op.corpo || op.multipart) || !["400", "409", "413"].includes(c))
+    .filter(c => op.soChave ? c !== "409" : !["429", "503"].includes(c)).filter(c => c !== "503" || op.arquivo === "application/xml");
   return {
     operationId: op.operationId,
     tags: [op.tag],
     summary: op.resumo,
     ...(op.descricao ? { description: op.descricao } : {}),
-    ...(op.escopo === "publica" ? { security: [] } : {}),
+    ...(op.escopo === "publica" ? { security: [] } : op.soChave ? { security: [{ chaveDoEscritorio: [] }] } : op.escopo === null ? { security: [{ tokenPessoal: [] }, { chaveDoEscritorio: [] }] } : {}),
     ...(typeof op.escopo === "string" && op.escopo !== "publica" ? { "x-connect-scope": op.escopo } : {}),
     ...(parametros.length ? { parameters: parametros } : {}),
     ...(corpo ? { requestBody: corpo } : {}),
     responses: {
       [String(op.status)]: {
         description: op.status === 201 ? "Criado." : "Sucesso.",
-        headers: { "X-Request-Id": { $ref: "#/components/headers/RequestId" } },
-        content: { "application/json": { schema: op.saida ? esquema(op.saida) : { type: "object" } } },
+        headers: { "X-Request-Id": { $ref: "#/components/headers/RequestId" }, ...(op.soChave ? CABECALHOS_DO_LIMITE : {}) },
+        content: op.arquivo
+          ? { [op.arquivo]: { schema: { type: "string", contentMediaType: op.arquivo } } }
+          : { "application/json": { schema: op.saida ? esquema(op.saida) : { type: "object" } } },
       },
       ...Object.fromEntries(erros.map(c => [c, { $ref: `#/components/responses/Erro${c}` }])),
     },
@@ -166,7 +230,7 @@ export function documentoOpenApi(base: string) {
     info: {
       title: "API do Connect",
       version: "1.0.0",
-      description: "A API pública do Connect. Toda chamada leva `Authorization: Bearer <token>`; toda resposta traz `X-Request-Id`, e todo erro vem como `{ \"error\": { \"code\", \"message\", \"requestId\" } }`. Os dados são sempre os do escritório da credencial.",
+      description: "A API pública do Connect. Toda chamada leva `Authorization: Bearer <credencial>`: a chave do escritório (`c41k_…`) nas rotas de empresas, documentos fiscais, arquivos e chamados, e o token pessoal (`c41_…`) no Controle interno e na Academia. Toda resposta traz `X-Request-Id`, e todo erro vem como `{ \"error\": { \"code\", \"message\", \"requestId\" } }`. Os dados são sempre os do escritório da credencial. As listas paginam por cursor (`limit` até 200, `next_cursor`) e aceitam `updated_since`.",
     },
     servers: [{ url: base }],
     security: [{ tokenPessoal: [] }],
@@ -174,11 +238,16 @@ export function documentoOpenApi(base: string) {
       { name: "Credencial", description: "Conferir a credencial e o contrato." },
       { name: "Controle interno", description: "Bugs, melhorias, funcionalidades, testes e migrações da equipe Tech." },
       { name: "Academia", description: "O ranking mensal dos testes." },
+      { name: "Empresas", description: "O cadastro das empresas do escritório. Chave do escritório." },
+      { name: "Documentos fiscais", description: "As notas do acervo, com o XML. Chave do escritório." },
+      { name: "Arquivos", description: "Os Arquivos das empresas e do escritório. Chave do escritório." },
+      { name: "Chamados", description: "Os chamados. Chave do escritório." },
     ],
     paths,
     components: {
       securitySchemes: {
         tokenPessoal: { type: "http", scheme: "bearer", description: "Token pessoal `c41_…`, criado em Controle interno › Conectar IA, com os escopos da rota." },
+        chaveDoEscritorio: { type: "http", scheme: "bearer", description: "Chave do escritório `c41k_…` (`c41t_…` no teste), criada pelo administrador em Administração › Integrações › API, com os escopos da rota." },
       },
       headers: {
         RequestId: { description: "O id da chamada. Se você mandar `X-Request-Id` (8 a 128 caracteres: letras, números e `._:-`), ele volta igual.", schema: { type: "string" } },

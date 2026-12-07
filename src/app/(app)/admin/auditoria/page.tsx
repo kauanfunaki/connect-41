@@ -38,7 +38,7 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
   const f = lerFiltros(await searchParams, hoje);
   const consulta = await montarConsulta(ctx.tenantId, f);
   const contagem = await contarLinhas(consulta);
-  const total = contagem.auditoria + contagem.ia;
+  const total = contagem.auditoria + contagem.ia + contagem.api;
   const totalDePaginas = Math.max(1, Math.min(TETO_DE_PAGINAS, Math.ceil(total / POR_PAGINA)));
   const pagina = Math.min(f.pagina, totalDePaginas);
   const [linhas, { numeros, opcoes }] = await Promise.all([
@@ -121,7 +121,7 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
             valor: NUMERO.format(numeros.recusadas),
             icone: <Ban />,
             tom: numeros.recusadas > 0 ? "text-danger" : undefined,
-            detalhe: "senha errada, bloqueio, IA com erro",
+            detalhe: "senha errada, bloqueio, IA ou API com erro",
           },
           { rotulo: "Exclusões", valor: NUMERO.format(numeros.exclusoes), icone: <Trash2 />, detalhe: "no recorte" },
           { rotulo: "Pessoas", valor: NUMERO.format(numeros.pessoas), icone: <Users />, detalhe: "que agiram" },
