@@ -6,6 +6,7 @@ import {
   diasDeAvisoPrevio,
   dataProjetada,
   contarAvos,
+  avosDecimoNaRescisao,
   avosDecimoTerceiro,
   avosFeriasProporcionais,
   diasTrabalhadosNoMes,
@@ -141,6 +142,25 @@ describe("avosFeriasProporcionais — ancorado no período aquisitivo", () => {
     expect(decimo).toBe(8);
     expect(ferias).toBe(12);
     expect(decimo).not.toBe(ferias);
+  });
+});
+
+describe("avos na projeção que atravessa o ano (FUN-778)", () => {
+  it("13º: dispensa 15/12 com 39 dias de aviso = 12/12 do ano + 1/12 do seguinte", () => {
+    const fim = dataProjetada(d("2026-12-15"), 39);
+    expect(avosDecimoNaRescisao(d("2023-03-10"), d("2026-12-15"), fim)).toEqual({ doAno: 12, doAnoSeguinte: 1 });
+  });
+  it("13º: sem atravessar o ano, só o ano da dispensa", () => {
+    expect(avosDecimoNaRescisao(d("2023-03-10"), d("2026-06-15"), d("2026-07-24"))).toEqual({ doAno: 7, doAnoSeguinte: 0 });
+  });
+  it("férias: 10/03 a 23/01 = 10 meses e 14 dias = 10/12", () => {
+    expect(avosFeriasProporcionais(d("2026-03-10"), d("2027-01-23"))).toBe(10);
+  });
+  it("férias: 10/03 a 24/07 = 4 meses e 15 dias = 5/12", () => {
+    expect(avosFeriasProporcionais(d("2026-03-10"), d("2026-07-24"))).toBe(5);
+  });
+  it("férias: início em 31/01 passa por fevereiro curto", () => {
+    expect(avosFeriasProporcionais(d("2026-01-31"), d("2026-03-30"))).toBe(2);
   });
 });
 

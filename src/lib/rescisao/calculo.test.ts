@@ -149,9 +149,9 @@ describe("projeção do aviso indenizado nos avos", () => {
       input({ desligamento: d("2026-12-20"), avisoIndenizado: false, admissao: d("2020-01-01") }),
       cfg()
     );
-    // sem projeção: 12 avos de 2026; com projeção: cai pro ano novo (1 avo)
+    // sem projeção: 12 avos de 2026; com projeção: os 12 de 2026 + 1 do ano novo (FUN-778)
     expect(semProjecao.verbas.decimo_terceiro!.formula).toContain("12/12");
-    expect(comProjecao.verbas.decimo_terceiro!.formula).toContain("1/12");
+    expect(comProjecao.verbas.decimo_terceiro!.formula).toContain("(12/12 + 1/12) avos");
   });
 
   it("registra a premissa da projeção", () => {

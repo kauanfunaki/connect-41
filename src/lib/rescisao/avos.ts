@@ -104,12 +104,39 @@ export function avosDecimoTerceiro(admissao: Date, fim: Date): number {
 }
 
 /**
+ * Avos de 13º na rescisão. Quando o aviso indenizado projeta para o ano
+ * seguinte, os avos do ano da dispensa continuam devidos (até 31/12) e a
+ * projeção soma os avos do ano novo (FUN-778, 07/12/2026: dispensa em 15/12
+ * pagava só 1/12 em vez de 12/12 + 1/12).
+ */
+export function avosDecimoNaRescisao(admissao: Date, desligamento: Date, fim: Date): { doAno: number; doAnoSeguinte: number } {
+  const ano = utcDate(desligamento).getUTCFullYear();
+  const fimDoAno = new Date(Date.UTC(ano, 11, 31));
+  const f = utcDate(fim);
+  if (f <= fimDoAno) return { doAno: avosDecimoTerceiro(admissao, f), doAnoSeguinte: 0 };
+  return { doAno: avosDecimoTerceiro(admissao, fimDoAno), doAnoSeguinte: avosDecimoTerceiro(admissao, f) };
+}
+
+/**
  * Avos de férias proporcionais — ancorados no PERÍODO AQUISITIVO em curso
- * (CLT art. 146 § único), não no ano civil. Ancoragem diferente do 13º de
- * propósito: para a mesma pessoa as duas contagens podem divergir.
+ * (CLT art. 146 § único), não no ano civil: 1 avo por mês do período (de 10/03
+ * a 09/04, de 10/04 a 09/05...) e mais 1 se a fração final tiver 15 dias ou mais
+ * (CLT art. 146 § único). Até 07/12/2026 contava por mês do calendário, o que
+ * dava 11/12 em vez de 10/12 para 10/03 a 23/01 (FUN-778).
  */
 export function avosFeriasProporcionais(inicioPeriodoAquisitivo: Date, fim: Date): number {
-  return Math.min(12, contarAvos(inicioPeriodoAquisitivo, fim));
+  const ini = utcDate(inicioPeriodoAquisitivo);
+  const f = utcDate(fim);
+  if (f < ini) return 0;
+  let meses = 0;
+  // Próximo aniversário mensal do início; dia 31 em mês curto cai no último dia.
+  const aniversario = (n: number) => {
+    const alvo = new Date(Date.UTC(ini.getUTCFullYear(), ini.getUTCMonth() + n, 1));
+    return new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth(), Math.min(ini.getUTCDate(), ultimoDiaDoMes(alvo))));
+  };
+  while (meses < 12 && addDays(aniversario(meses + 1), -1) <= f) meses++;
+  if (meses < 12 && diasEntre(aniversario(meses), f) + 1 >= DIAS_MINIMOS_PARA_AVO) meses++;
+  return meses;
 }
 
 /** Dias trabalhados no mês do desligamento — base do saldo de salário. */
