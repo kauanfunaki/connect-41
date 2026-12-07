@@ -66,4 +66,15 @@ describe("avisosDeVencimento", () => {
     expect(avisosDeVencimento([pessoa({ dependentes })], "2026-07-01")).toHaveLength(1);
     expect(avisosDeVencimento([pessoa({ dependentes })], "2026-09-01")).toEqual([]);
   });
+
+  it("ASO periódico: anual com risco, a cada 2 anos sem, vencido e demissional (NR-7 7.5.8)", () => {
+    const aso = { data: "2025-12-20", tipoExame: "0" };
+    expect(avisosDeVencimento([pessoa({ ultimoAso: aso, expostoARisco: true })], "2026-12-07")[0]).toMatchObject({ tipo: "ASO_PERIODICO", data: "2026-12-20", vencido: false });
+    expect(avisosDeVencimento([pessoa({ ultimoAso: aso })], "2026-12-07")[0]).toMatchObject({ tipo: "ASO_PERIODICO", data: "2026-12-20" });
+    expect(avisosDeVencimento([pessoa({ ultimoAso: aso, expostoARisco: false })], "2026-12-07")).toEqual([]);
+    expect(avisosDeVencimento([pessoa({ ultimoAso: aso, expostoARisco: false })], "2027-12-07")[0]).toMatchObject({ data: "2027-12-20" });
+    expect(avisosDeVencimento([pessoa({ ultimoAso: { data: "2025-10-01", tipoExame: "1" } })], "2026-12-07")[0]).toMatchObject({ data: "2026-10-01", vencido: true });
+    expect(avisosDeVencimento([pessoa({ ultimoAso: { data: "2025-12-20", tipoExame: "9" } })], "2026-12-07")).toEqual([]);
+    expect(avisosDeVencimento([pessoa({ ultimoAso: { data: "2024-02-29", tipoExame: "1" } })], "2025-02-20")[0]).toMatchObject({ data: "2025-02-28" });
+  });
 });

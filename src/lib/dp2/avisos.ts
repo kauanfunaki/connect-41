@@ -9,11 +9,15 @@
 // - dependentes: salário-família até 14 anos e dependente de IRRF filho ou
 //   enteado até 21 (24 se universitário), quando a idade passa ou vai passar.
 //
+// - ASO periódico (07/12/2026): a partir do último ASO (S-2220) da pessoa,
+//   anual para quem está exposto a risco e a cada dois anos para os demais
+//   (NR-7, item 7.5.8), vencendo nos próximos 30 dias ou vencido.
+//
 // Puro, sem banco.
 
 import { periodosAquisitivos, type FeriasDoPeriodo } from "./periodosDeFerias";
 
-export type TipoDeAviso = "FERIAS_EM_DOBRO" | "FERIAS_CONCESSIVO" | "CONTRATO_PRAZO" | "ESTAGIO" | "SALARIO_FAMILIA" | "DEPENDENTE_IRRF";
+export type TipoDeAviso = "FERIAS_EM_DOBRO" | "FERIAS_CONCESSIVO" | "CONTRATO_PRAZO" | "ESTAGIO" | "SALARIO_FAMILIA" | "DEPENDENTE_IRRF" | "ASO_PERIODICO";
 
 export const NOME_DO_AVISO: Record<TipoDeAviso, string> = {
   FERIAS_EM_DOBRO: "Férias em dobro",
@@ -22,6 +26,7 @@ export const NOME_DO_AVISO: Record<TipoDeAviso, string> = {
   ESTAGIO: "Fim do estágio",
   SALARIO_FAMILIA: "Salário-família",
   DEPENDENTE_IRRF: "Dependente de IRRF",
+  ASO_PERIODICO: "ASO periódico",
 };
 
 export type Aviso = {
@@ -49,7 +54,14 @@ export type PessoaDoAviso = {
   estagioPrevisaoTermino: string | null;
   ferias: readonly FeriasDoPeriodo[];
   dependentes: readonly DependenteDoAviso[];
+  /** O último ASO (S-2220) da pessoa: data "AAAA-MM-DD" e tipo do exame (Tabela do eSocial: 9 = demissional). */
+  ultimoAso?: { data: string; tipoExame: string } | null;
+  /** Exposta a agente nocivo no último S-2240: true anual, false a cada 2 anos; sem S-2240 (null) vale o anual. */
+  expostoARisco?: boolean | null;
 };
+
+/** Meses até o próximo ASO periódico (NR-7, item 7.5.8). */
+export const mesesDoPeriodico = (expostoARisco: boolean | null | undefined) => (expostoARisco === false ? 24 : 12);
 
 const DIA = 86_400_000;
 const data = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`);
@@ -113,6 +125,25 @@ export function avisosDeVencimento(pessoas: readonly PessoaDoAviso[], hojeIso: s
       const faltam = diasAte(p.estagioPrevisaoTermino, hoje);
       if (faltam <= janela.contrato) {
         avisos.push({ ...base, tipo: "ESTAGIO", data: p.estagioPrevisaoTermino, vencido: faltam < 0, texto: `O termo de estágio ${faltam < 0 ? "venceu" : "vence"} em ${br(p.estagioPrevisaoTermino)}: renove o termo ou encerre (S-2399).` });
+      }
+    }
+
+    if (p.ultimoAso && p.ultimoAso.tipoExame !== "9") {
+      const meses = mesesDoPeriodico(p.expostoARisco);
+      const base0 = data(p.ultimoAso.data);
+      const alvo = new Date(Date.UTC(base0.getUTCFullYear(), base0.getUTCMonth() + meses, 1));
+      const ultimoDia = new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth() + 1, 0)).getUTCDate();
+      const vence = iso(new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth(), Math.min(base0.getUTCDate(), ultimoDia))));
+      const faltam = diasAte(vence, hoje);
+      if (faltam <= janela.contrato) {
+        const regra = meses === 12 ? (p.expostoARisco ? "anual, por exposição a risco" : "anual, sem S-2240 que diga outra coisa") : "a cada 2 anos, sem exposição a risco";
+        avisos.push({
+          ...base,
+          tipo: "ASO_PERIODICO",
+          data: vence,
+          vencido: faltam < 0,
+          texto: `O ASO periódico ${faltam < 0 ? "venceu" : "vence"} em ${br(vence)} (último ASO em ${br(p.ultimoAso.data)}, ${regra} pela NR-7): agende o exame e gere o S-2220.`,
+        });
       }
     }
 

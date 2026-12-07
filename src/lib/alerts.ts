@@ -1056,6 +1056,14 @@ async function runForTenant(tenantId: string, today: Date): Promise<TenantResult
     ["vacations", () => checkVacationsExpiring(tenantId, today)],
     ["probation", () => checkProbationDeadlines(tenantId, today)],
     ["exames", () => checkExamesVencendo(tenantId, today)],
+    // Os avisos de vencimento do DP 2 no sino (07/12/2026, funcionalidade-757): uma vez por aviso.
+    [
+      "avisos do DP 2",
+      async () =>
+        (await isModuleEnabled(tenantId, "dp2_painel"))
+          ? (await import("@/lib/dp2/avisosNotificacao")).notificarAvisosDoDp2(tenantId, saoPauloParts(new Date()).dateKey, (chave) => reservarPorChave(tenantId, chave, today))
+          : 0,
+    ],
     ["handoffs", () => checkHandoffsParados(tenantId, today)],
     ["documentos", () => checkDocumentosVencendo(tenantId, today)],
     ["admissoes", () => checkAdmissoesParadas(tenantId, today)],

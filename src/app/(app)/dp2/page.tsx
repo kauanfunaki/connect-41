@@ -195,7 +195,7 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
 
       <Secao
         titulo={`Avisos de vencimento (${avisos.length})`}
-        apoio="Férias, contratos por prazo determinado, estágios e dependentes, do vencido ao mais distante."
+        apoio="Férias, contratos por prazo determinado, estágios, dependentes e ASO periódico, do vencido ao mais distante. Também chegam no sino a quem cuida da empresa."
         detalhe={avisos.length === 0 ? "Nada vencendo" : undefined}
       >
         {avisos.length > 0 && (
