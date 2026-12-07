@@ -966,6 +966,12 @@ export async function avisosDasEmpresas(tenantId: string, companyIds: readonly s
     select: { personId: true, tipo: true, xml: true, createdAt: true },
     orderBy: { createdAt: "desc" },
   });
+  // Os anexos da pessoa com vencimento (CNH, certificados…), o mesmo campo que
+  // alimenta o alerta DOC_EXPIRING de quem fez o upload.
+  const anexos = await getPrisma().document.findMany({
+    where: { tenantId, entityType: "PERSON", entityId: { in: vinculos.map((v) => v.person.id) }, expiresAt: { not: null } },
+    select: { id: true, entityId: true, fileName: true, category: true, expiresAt: true },
+  });
   const tag = (xml: string, nome: string) => xml.match(new RegExp(`<${nome}>([^<]*)</${nome}>`))?.[1] ?? null;
   const ultimoAsoDe = (personId: string) =>
     sst
@@ -995,6 +1001,7 @@ export async function avisosDasEmpresas(tenantId: string, companyIds: readonly s
         dependentes: v.person.dependentes.map((d) => ({ nome: d.name, nascimento: dia(d.birthDate), relacao: d.relationship, irrf: d.isIRDependent, salarioFamilia: d.isSalarioFamilia })),
         ultimoAso: ultimoAsoDe(v.person.id),
         expostoARisco: expostoDe(v.person.id),
+        documentos: anexos.filter((d) => d.entityId === v.person.id).map((d) => ({ id: d.id, nome: d.fileName, categoria: d.category, vence: dia(d.expiresAt)! })),
       };
     }),
     hoje

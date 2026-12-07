@@ -67,6 +67,17 @@ describe("avisosDeVencimento", () => {
     expect(avisosDeVencimento([pessoa({ dependentes })], "2026-09-01")).toEqual([]);
   });
 
+  it("documento com vencimento: CNH vencendo em 30 dias ou vencida, distante não avisa", () => {
+    const documentos = [
+      { id: "d1", nome: "CNH.pdf", categoria: "OUTRO", vence: "2026-12-30" },
+      { id: "d2", nome: "NR-35.pdf", categoria: "CERTIFICADO", vence: "2026-11-01" },
+      { id: "d3", nome: "CNH antiga.pdf", categoria: "OUTRO", vence: "2027-06-01" },
+    ];
+    const r = avisosDeVencimento([pessoa({ documentos })], "2026-12-07");
+    expect(r.map((a) => [a.tipo, a.ref, a.vencido])).toEqual([["DOCUMENTO", "d2", true], ["DOCUMENTO", "d1", false]]);
+    expect(r[1].texto).toContain('"CNH.pdf" (outro) vence em 30/12/2026');
+  });
+
   it("ASO periódico: anual com risco, a cada 2 anos sem, vencido e demissional (NR-7 7.5.8)", () => {
     const aso = { data: "2025-12-20", tipoExame: "0" };
     expect(avisosDeVencimento([pessoa({ ultimoAso: aso, expostoARisco: true })], "2026-12-07")[0]).toMatchObject({ tipo: "ASO_PERIODICO", data: "2026-12-20", vencido: false });

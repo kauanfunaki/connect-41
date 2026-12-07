@@ -13,12 +13,13 @@ import { avisosDasEmpresas } from "./servidor";
 const br = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
 
 /** A frase do sino: curta, com o que vence, de quem, onde e quando. */
-export function mensagemDoAviso(a: Pick<Aviso, "tipo" | "nome" | "data" | "vencido">, empresa: string): string {
+export function mensagemDoAviso(a: Pick<Aviso, "tipo" | "nome" | "data" | "vencido" | "texto">, empresa: string): string {
+  if (a.tipo === "DOCUMENTO") return `${a.texto.split(":")[0]} — ${a.nome} (${empresa}). Veja no Painel do DP 2.`;
   return `${NOME_DO_AVISO[a.tipo]} de ${a.nome} (${empresa}) ${a.vencido ? "venceu em" : "vence em"} ${br(a.data)}. Veja no Painel do DP 2.`;
 }
 
 /** A chave do disparo: um aviso por pessoa, tipo e data, uma vez só. */
-export const chaveDoAviso = (a: Pick<Aviso, "personId" | "tipo" | "data">) => `DP2_AVISO:${a.personId}:${a.tipo}:${a.data}`;
+export const chaveDoAviso = (a: Pick<Aviso, "personId" | "tipo" | "data" | "ref">) => `DP2_AVISO:${a.personId}:${a.tipo}:${a.data}${a.ref ? `:${a.ref}` : ""}`;
 
 export async function notificarAvisosDoDp2(tenantId: string, hoje: string, reservar: (chave: string) => Promise<boolean>): Promise<number> {
   const prisma = getPrisma();

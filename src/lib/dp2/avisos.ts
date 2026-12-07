@@ -12,12 +12,15 @@
 // - ASO periódico (07/12/2026): a partir do último ASO (S-2220) da pessoa,
 //   anual para quem está exposto a risco e a cada dois anos para os demais
 //   (NR-7, item 7.5.8), vencendo nos próximos 30 dias ou vencido.
+// - documentos da pessoa com vencimento (CNH, certificado de NR, ASO anexado,
+//   contrato…), os anexos com "Vence em" preenchido, nos próximos 30 dias ou
+//   vencidos (07/12/2026).
 //
 // Puro, sem banco.
 
 import { periodosAquisitivos, type FeriasDoPeriodo } from "./periodosDeFerias";
 
-export type TipoDeAviso = "FERIAS_EM_DOBRO" | "FERIAS_CONCESSIVO" | "CONTRATO_PRAZO" | "ESTAGIO" | "SALARIO_FAMILIA" | "DEPENDENTE_IRRF" | "ASO_PERIODICO";
+export type TipoDeAviso = "FERIAS_EM_DOBRO" | "FERIAS_CONCESSIVO" | "CONTRATO_PRAZO" | "ESTAGIO" | "SALARIO_FAMILIA" | "DEPENDENTE_IRRF" | "ASO_PERIODICO" | "DOCUMENTO";
 
 export const NOME_DO_AVISO: Record<TipoDeAviso, string> = {
   FERIAS_EM_DOBRO: "Férias em dobro",
@@ -27,6 +30,7 @@ export const NOME_DO_AVISO: Record<TipoDeAviso, string> = {
   SALARIO_FAMILIA: "Salário-família",
   DEPENDENTE_IRRF: "Dependente de IRRF",
   ASO_PERIODICO: "ASO periódico",
+  DOCUMENTO: "Documento",
 };
 
 export type Aviso = {
@@ -38,6 +42,8 @@ export type Aviso = {
   data: string;
   vencido: boolean;
   texto: string;
+  /** O que distingue dois avisos do mesmo tipo e data da pessoa (o id do documento). */
+  ref?: string;
 };
 
 export type DependenteDoAviso = { nome: string; nascimento: string | null; relacao: string; irrf: boolean; salarioFamilia: boolean };
@@ -58,7 +64,11 @@ export type PessoaDoAviso = {
   ultimoAso?: { data: string; tipoExame: string } | null;
   /** Exposta a agente nocivo no último S-2240: true anual, false a cada 2 anos; sem S-2240 (null) vale o anual. */
   expostoARisco?: boolean | null;
+  /** Anexos da pessoa com vencimento: o nome do arquivo, a categoria e a data "AAAA-MM-DD". */
+  documentos?: readonly { id: string; nome: string; categoria: string; vence: string }[];
 };
+
+const NOME_DA_CATEGORIA: Record<string, string> = { ADMISSAO: "admissão", ASO: "ASO", CURRICULO: "currículo", ATESTADO: "atestado", CERTIFICADO: "certificado", RECIBO: "recibo", CONTRATO: "contrato", OUTRO: "outro" };
 
 /** Meses até o próximo ASO periódico (NR-7, item 7.5.8). */
 export const mesesDoPeriodico = (expostoARisco: boolean | null | undefined) => (expostoARisco === false ? 24 : 12);
@@ -143,6 +153,20 @@ export function avisosDeVencimento(pessoas: readonly PessoaDoAviso[], hojeIso: s
           data: vence,
           vencido: faltam < 0,
           texto: `O ASO periódico ${faltam < 0 ? "venceu" : "vence"} em ${br(vence)} (último ASO em ${br(p.ultimoAso.data)}, ${regra} pela NR-7): agende o exame e gere o S-2220.`,
+        });
+      }
+    }
+
+    for (const doc of p.documentos ?? []) {
+      const faltam = diasAte(doc.vence, hoje);
+      if (faltam <= janela.contrato) {
+        avisos.push({
+          ...base,
+          tipo: "DOCUMENTO",
+          data: doc.vence.slice(0, 10),
+          vencido: faltam < 0,
+          ref: doc.id,
+          texto: `O documento "${doc.nome}" (${NOME_DA_CATEGORIA[doc.categoria] ?? doc.categoria}) ${faltam < 0 ? "venceu" : "vence"} em ${br(doc.vence)}: peça o novo e troque o anexo na ficha da pessoa.`,
         });
       }
     }
