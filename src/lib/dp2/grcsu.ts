@@ -169,9 +169,9 @@ export async function pdfDaGrcsu(guias: readonly DadosDaGrcsu[]): Promise<Uint8A
     let y = altura - m;
     const escrever = (t: string, x: number, tamanho = 10, fonte = normal, c = cor) => page.drawText(limpo(t), { x, y, size: tamanho, font: fonte, color: c });
     const direita = (t: string, xFim: number, tamanho = 10, fonte = normal) => page.drawText(limpo(t), { x: xFim - fonte.widthOfTextAtSize(limpo(t), tamanho), y, size: tamanho, font: fonte, color: cor });
-    escrever("GRCSU - Guia de Recolhimento da Contribuicao Sindical Urbana", m, 13, negrito);
+    escrever("GRCSU - Guia de Recolhimento da Contribuição Sindical Urbana", m, 13, negrito);
     y -= 16;
-    escrever(`Dados para emissao no site da Caixa · ${g.tipo === "PATRONAL" ? "Patronal" : "Empregados"}${g.avulsa ? " (avulsa)" : ""}`, m, 9, normal, cinza);
+    escrever(`Dados para emissão no site da Caixa · ${g.tipo === "PATRONAL" ? "Patronal" : "Empregados"}${g.avulsa ? " (avulsa)" : ""}`, m, 9, normal, cinza);
     y -= 28;
     const campo = (rotulo: string, valor: string) => {
       escrever(rotulo, m, 9, normal, cinza);
@@ -180,11 +180,11 @@ export async function pdfDaGrcsu(guias: readonly DadosDaGrcsu[]): Promise<Uint8A
     };
     campo("Entidade sindical", g.entidade.nome);
     if (g.entidade.cnpj) campo("CNPJ da entidade", g.entidade.cnpj);
-    if (g.entidade.codigoSindical) campo("Codigo sindical", g.entidade.codigoSindical);
+    if (g.entidade.codigoSindical) campo("Código sindical", g.entidade.codigoSindical);
     y -= 6;
     campo("Contribuinte", g.empresa);
     if (g.documentoDaEmpresa) campo("CNPJ/CPF", g.documentoDaEmpresa);
-    campo(g.tipo === "PATRONAL" ? "Exercicio" : "Competencia", g.referencia);
+    campo(g.tipo === "PATRONAL" ? "Exercício" : "Competência", g.referencia);
     campo("Vencimento", dataBr(g.vencimento));
     if (g.capital) campo("Capital social", reais(g.capital.valor));
     campo("Valor a recolher", reais(g.valor));
@@ -196,13 +196,13 @@ export async function pdfDaGrcsu(guias: readonly DadosDaGrcsu[]): Promise<Uint8A
     }
     if (g.contribuintes?.length) {
       y -= 12;
-      escrever("Relacao nominal dos empregados contribuintes (CLT art. 583)", m, 11, negrito);
+      escrever("Relação nominal dos empregados contribuintes (CLT art. 583)", m, 11, negrito);
       y -= 18;
       const cabecalho = () => {
         escrever("Empregado", m, 9, negrito);
         escrever("CPF", m + 270, 9, negrito);
-        direita("Remuneracao", largura - m - 90, 9, negrito);
-        direita("Contribuicao", largura - m, 9, negrito);
+        direita("Remuneração", largura - m - 90, 9, negrito);
+        direita("Contribuição", largura - m, 9, negrito);
         y -= 14;
       };
       cabecalho();
@@ -226,10 +226,10 @@ export async function pdfDaGrcsu(guias: readonly DadosDaGrcsu[]): Promise<Uint8A
     }
     y -= 10;
     for (const linha of [
-      "Emita o boleto com codigo de barras em caixa.gov.br (Contribuicao Sindical - GRCSU) com estes dados.",
+      "Emita o boleto com código de barras em caixa.gov.br (Contribuição Sindical - GRCSU) com estes dados.",
       g.tipo === "EMPREGADOS"
-        ? "Envie a relacao nominal a entidade sindical junto com a guia paga."
-        : "Desde a Lei 13.467/2017, a contribuicao patronal e recolhida so pela empresa que opta (CLT art. 587).",
+        ? "Envie a relação nominal à entidade sindical junto com a guia paga."
+        : "Desde a Lei 13.467/2017, a contribuição patronal é recolhida só pela empresa que opta (CLT art. 587).",
     ]) {
       escrever(linha, m, 8, normal, cinza);
       y -= 12;

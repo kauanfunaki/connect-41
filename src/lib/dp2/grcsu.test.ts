@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { inflateSync } from "node:zlib";
 import { contribuicaoPatronal, faixasGravadas, lerAvulsa, lerTabelaPatronal, pdfDaGrcsu, relacaoPorSindicato, textoDaTabela, vencimentoDosEmpregados, vencimentoPatronal } from "./grcsu";
 
 const TABELA = "10.000,00; 0; 150,00\n100.000,00; 0,8; 0\n1.000.000,00; 0,2; 600,00\nacima; 0; 5.000,00";
@@ -82,5 +83,26 @@ describe("contribuição sindical patronal e GRCSU (funcionalidade-774)", () => 
       { tipo: "PATRONAL", avulsa: false, empresa: "Padaria Ltda", documentoDaEmpresa: null, entidade: { nome: "Sindicato Patronal", cnpj: null, codigoSindical: "123" }, referencia: "2027", vencimento: "2027-01-31", valor: 400, capital: { valor: 50000, memoria: "Faixa 2" } },
     ]);
     expect(new TextDecoder().decode(pdf.slice(0, 5))).toBe("%PDF-");
+  });
+
+  it("o PDF sai com os acentos (achado da validação da funcionalidade-774)", async () => {
+    const pdf = Buffer.from(
+      await pdfDaGrcsu([{ tipo: "PATRONAL", avulsa: false, empresa: "Padaria", documentoDaEmpresa: null, entidade: { nome: "Sindicato", cnpj: null, codigoSindical: "1" }, referencia: "2027", vencimento: "2027-01-31", valor: 1 }])
+    );
+    // O texto vai em hexadecimal WinAnsi nos fluxos de conteúdo (comprimidos ou não).
+    const bruto = pdf.toString("latin1");
+    const fluxos = [...bruto.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)].map((m) => {
+      const b = Buffer.from(m[1], "latin1");
+      try {
+        return inflateSync(b).toString("latin1");
+      } catch {
+        return m[1];
+      }
+    });
+    const hex = (t: string) => Buffer.from(t, "latin1").toString("hex").toUpperCase();
+    const conteudo = fluxos.join(" ").toUpperCase();
+    expect(conteudo).toContain(hex("Contribuição Sindical Urbana"));
+    expect(conteudo).toContain(hex("Exercício"));
+    expect(conteudo).toContain(hex("Código sindical"));
   });
 });
