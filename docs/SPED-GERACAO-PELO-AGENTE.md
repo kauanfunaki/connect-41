@@ -31,7 +31,7 @@ Para revogar, use a mesma tela do passo 3. A máquina passa a receber 401 na hor
 
 ## Rotas
 
-Todas ficam sob `${OPS_URL}/api/ops/watchers/${OPS_SLUG}` e levam `Authorization: Bearer ${OPS_TOKEN}`. Os erros vêm como `{"error": "…"}`.
+Todas ficam sob `${OPS_URL}/api/ops/watchers/${OPS_SLUG}` e levam `Authorization: Bearer ${OPS_TOKEN}`. Os erros vêm como `{"error": "…", "code": "…", "requestId": "req_…"}` (o `code` e o `requestId` desde 07/12/2026, FUN-1160): o `error` continua o texto de sempre, e o mesmo `requestId` volta no cabeçalho `X-Request-Id`.
 
 | Passo | Método e caminho | Envio | Resposta |
 |---|---|---|---|
