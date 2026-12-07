@@ -6,7 +6,11 @@
 // - Resumo: os totais por rubrica e os encargos patronais;
 // - Analítica: cada pessoa, rubrica a rubrica;
 // - Encargos: INSS da empresa, RAT, terceiros e FGTS por pessoa;
-// - Provisões: férias, 1/3, 13º e os encargos sobre eles, por pessoa.
+// - Provisões: férias, 1/3, 13º e os encargos sobre eles, por pessoa, com o
+//   acumulado no ano (07/12/2026): a soma das provisões das folhas mensais da
+//   empresa de janeiro até a competência.
+//
+// O mesmo conteúdo sai em PDF (07/12/2026), em relatoriosDaFolhaPdf.ts.
 //
 // Puro, sem banco (a planilha sai em memória).
 
@@ -28,8 +32,21 @@ export type CalculoDoRelatorio = {
   baseFgts: number;
   fgts: number;
   encargos: Pick<Encargos, "base" | "inssEmpresa" | "rat" | "terceiros" | "fgts" | "total"> | null;
-  provisoes: Pick<Provisoes, "ferias" | "tercoFerias" | "decimo" | "encargosFerias" | "encargosDecimo" | "total"> | null;
+  provisoes: ProvisoesDoRelatorio | null;
+  /** As provisões somadas das folhas mensais do ano até esta (null fora da folha mensal). */
+  provisoesNoAno?: ProvisoesDoRelatorio | null;
 };
+
+export type ProvisoesDoRelatorio = Pick<Provisoes, "ferias" | "tercoFerias" | "decimo" | "encargosFerias" | "encargosDecimo" | "total">;
+
+const CAMPOS_DA_PROVISAO = ["ferias", "tercoFerias", "encargosFerias", "decimo", "encargosDecimo", "total"] as const;
+
+/** Soma provisões gravadas (as nulas contam zero). */
+export function somarProvisoes(lista: readonly (ProvisoesDoRelatorio | null | undefined)[]): ProvisoesDoRelatorio {
+  const r = { ferias: 0, tercoFerias: 0, decimo: 0, encargosFerias: 0, encargosDecimo: 0, total: 0 };
+  for (const p of lista) if (p) for (const c of CAMPOS_DA_PROVISAO) r[c] = r2(r[c] + Number(p[c] ?? 0));
+  return r;
+}
 
 export type LinhaDoResumo = { codigo: string; nome: string; tipo: string; pessoas: number; valor: number };
 
@@ -67,6 +84,7 @@ export function totaisDoRelatorio(calculos: readonly CalculoDoRelatorio[]) {
     terceiros: soma(calculos, (c) => c.encargos?.terceiros ?? 0),
     encargos: soma(calculos, (c) => c.encargos?.total ?? 0),
     provisoes: soma(calculos, (c) => c.provisoes?.total ?? 0),
+    provisoesNoAno: calculos.some((c) => c.provisoesNoAno) ? soma(calculos, (c) => c.provisoesNoAno?.total ?? 0) : null,
   };
 }
 
@@ -128,6 +146,7 @@ export async function planilhaDosRelatorios(titulo: string, calculos: readonly C
     ["Terceiros", t.terceiros],
     ["Encargos patronais (INSS empresa + RAT + terceiros + FGTS)", t.encargos],
     ["Provisões do mês (férias, 13º e encargos)", t.provisoes],
+    ...(t.provisoesNoAno !== null ? ([["Provisões acumuladas no ano (jan até o mês)", t.provisoesNoAno]] as const) : []),
   ] as const)
     linhaDeTotal(resumo, [null, rotulo, null, null, valor]);
   resumo.addRow([]);
@@ -182,10 +201,21 @@ export async function planilhaDosRelatorios(titulo: string, calculos: readonly C
     { titulo: "13º", largura: 13, moeda: true },
     { titulo: "Encargos s/ 13º", largura: 15, moeda: true },
     { titulo: "Total", largura: 14, moeda: true },
+    ...(t.provisoesNoAno !== null
+      ? [
+          { titulo: "Férias + 1/3 + encargos no ano", largura: 18, moeda: true },
+          { titulo: "13º + encargos no ano", largura: 16, moeda: true },
+          { titulo: "Acumulado no ano", largura: 16, moeda: true },
+        ]
+      : []),
   ]);
   for (const c of pessoas) {
     const p = c.provisoes;
-    provisoes.addRow([c.nome, p?.ferias ?? 0, p?.tercoFerias ?? 0, p?.encargosFerias ?? 0, p?.decimo ?? 0, p?.encargosDecimo ?? 0, p?.total ?? 0]);
+    const a = c.provisoesNoAno;
+    provisoes.addRow([
+      c.nome, p?.ferias ?? 0, p?.tercoFerias ?? 0, p?.encargosFerias ?? 0, p?.decimo ?? 0, p?.encargosDecimo ?? 0, p?.total ?? 0,
+      ...(t.provisoesNoAno !== null ? [a ? r2(a.ferias + a.tercoFerias + a.encargosFerias) : 0, a ? r2(a.decimo + a.encargosDecimo) : 0, a?.total ?? 0] : []),
+    ]);
   }
   linhaDeTotal(provisoes, [
     "Total",
@@ -195,7 +225,18 @@ export async function planilhaDosRelatorios(titulo: string, calculos: readonly C
     soma(pessoas, (c) => c.provisoes?.decimo ?? 0),
     soma(pessoas, (c) => c.provisoes?.encargosDecimo ?? 0),
     t.provisoes,
+    ...(t.provisoesNoAno !== null
+      ? [
+          soma(pessoas, (c) => (c.provisoesNoAno ? c.provisoesNoAno.ferias + c.provisoesNoAno.tercoFerias + c.provisoesNoAno.encargosFerias : 0)),
+          soma(pessoas, (c) => (c.provisoesNoAno ? c.provisoesNoAno.decimo + c.provisoesNoAno.encargosDecimo : 0)),
+          t.provisoesNoAno,
+        ]
+      : []),
   ]);
+  if (t.provisoesNoAno !== null) {
+    provisoes.addRow([]);
+    provisoes.addRow(["Acumulado no ano: a soma das provisões das folhas mensais da empresa de janeiro até esta competência, sem as baixas de férias gozadas e do 13º pago."]);
+  }
 
   return Buffer.from(await wb.xlsx.writeBuffer());
 }

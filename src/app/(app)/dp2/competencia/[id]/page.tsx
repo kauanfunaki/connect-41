@@ -1466,6 +1466,9 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                 <Button href={`/api/dp2/competencias/${comp.id}/relatorios`} variant="secondary" size="sm" download>
                   Relatórios da folha (Excel)
                 </Button>
+                <Button href={`/api/dp2/competencias/${comp.id}/relatorios?formato=pdf`} variant="ghost" size="sm" download>
+                  Relatórios da folha (PDF)
+                </Button>
                 {fechada && podeAgir && (
                   <FormularioDoDp2 acao={guardarHoleritesAction} rotulo="Guardar nos Arquivos" rotuloEnviando="Guardando…" variante="ghost" tamanho="sm">
                     <input type="hidden" name="competenciaId" value={comp.id} />
