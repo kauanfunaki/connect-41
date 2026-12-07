@@ -11,7 +11,10 @@
 // Puro, sem banco.
 
 import { lerNumero } from "./entrada";
+import { pct } from "./formato";
+import { calcularIrrf } from "./impostos";
 import type { CalculoDaPessoa, ItemDoHolerite, Provisoes } from "./mensal";
+import type { TabelaIrrf } from "./tabelas";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -87,9 +90,18 @@ export function nomeDoCampo(campo: string, itens: readonly ItemDoHolerite[] = []
  * líquido e os totais de encargos e provisões. A linha do holerite ajustada
  * passa a ter o valor do ajuste (as linhas do mesmo código viram uma só) e a
  * memória diz de quanto foi e por quê. Linha de INSS ou IRRF ajustada muda
- * também o INSS ou o IRRF da pessoa. Bases não mudam: o ajuste é do valor.
+ * também o INSS ou o IRRF da pessoa. As outras bases não mudam: o ajuste é do
+ * valor.
+ *
+ * O INSS ajustado deduz da base do IRRF (06/12/2026, funcionalidade-768): com a
+ * tabela do IRRF, o IRRF é refeito com o INSS novo, a não ser que o próprio IRRF
+ * também tenha sido ajustado (aí vale o que o DP digitou).
  */
-export function aplicarAjustes(c: CalculoDaPessoa, ajustes: readonly AjusteDoCalculo[]): { calculo: CalculoDaPessoa; aplicados: AjusteAplicado[] } {
+export function aplicarAjustes(
+  c: CalculoDaPessoa,
+  ajustes: readonly AjusteDoCalculo[],
+  tabelaIrrf?: TabelaIrrf
+): { calculo: CalculoDaPessoa; aplicados: AjusteAplicado[] } {
   if (ajustes.length === 0) return { calculo: c, aplicados: [] };
   let itens = [...c.itens];
   let { fgts } = c;
@@ -99,6 +111,12 @@ export function aplicarAjustes(c: CalculoDaPessoa, ajustes: readonly AjusteDoCal
   const provisoes = { ...c.provisoes, memoria: [...c.provisoes.memoria] };
   const alertas = [...c.alertas];
   const aplicados: AjusteAplicado[] = [];
+  // O INSS que deduz no IRRF da pessoa: o do mês no cálculo mensal, o do 13º no cálculo do 13º.
+  const doDecimo = !!c.irrf.entrada?.decimo;
+  const papelDoInss = doDecimo ? "INSS_DECIMO" : "INSS";
+  const papelDoIrrf = doDecimo ? "IRRF_DECIMO" : "IRRF";
+  let variacaoDoInss = 0;
+  let irrfAjustado = false;
 
   for (const a of ajustes) {
     const nota = (de: number) => `Ajuste manual: ${brl(de)} → ${brl(a.valor)} (${a.motivo})`;
@@ -133,10 +151,29 @@ export function aplicarAjustes(c: CalculoDaPessoa, ajustes: readonly AjusteDoCal
     if (base.papel && PAPEIS_DO_INSS.has(base.papel)) {
       inss.valor = a.valor;
       inss.memoria = [...inss.memoria, nota(de)];
+      if (base.papel === papelDoInss) variacaoDoInss = r2(variacaoDoInss + a.valor - de);
     }
     if (base.papel && PAPEIS_DO_IRRF.has(base.papel)) {
       irrf.valor = a.valor;
       irrf.memoria = [...irrf.memoria, nota(de)];
+      if (base.papel === papelDoIrrf) irrfAjustado = true;
+    }
+  }
+
+  if (variacaoDoInss !== 0 && !irrfAjustado) {
+    const entrada = c.irrf.entrada;
+    if (!entrada || !tabelaIrrf) {
+      alertas.push("O INSS foi ajustado à mão e o IRRF não foi refeito com ele: confira o IRRF ou ajuste-o também.");
+    } else {
+      const novo = calcularIrrf({ ...entrada, inss: r2(Math.max(0, entrada.inss + variacaoDoInss)) }, tabelaIrrf);
+      const nota = `Refeito com o INSS ajustado à mão: ${brl(c.irrf.valor)} → ${brl(novo.valor)}`;
+      Object.assign(irrf, novo, { memoria: [...novo.memoria, nota] });
+      const k = itens.findIndex((i) => i.papel === papelDoIrrf && i.tipo !== "INFORMATIVA");
+      if (k >= 0) {
+        itens = novo.valor > 0 ? itens.map((i, n) => (n === k ? { ...i, valor: novo.valor, referencia: pct(novo.aliquota), memoria: [...novo.memoria, nota].join("; ") } : i)) : itens.filter((_, n) => n !== k);
+      } else if (novo.valor > 0) {
+        alertas.push(`Com o INSS ajustado à mão, o IRRF passa a ${brl(novo.valor)}, mas o cálculo não tem a linha do IRRF: ajuste o IRRF também.`);
+      }
     }
   }
 

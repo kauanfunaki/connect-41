@@ -787,7 +787,8 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
     }
     const { calculo, aplicados } = aplicarAjustes(
       c,
-      ajustes.filter((a) => a.personId === p.id).map((a) => ({ campo: a.campo, valor: dec(a.valor), motivo: a.motivo }))
+      ajustes.filter((a) => a.personId === p.id).map((a) => ({ campo: a.campo, valor: dec(a.valor), motivo: a.motivo })),
+      tab.tabelas.irrf.dados
     );
     resultados.push({ personId: p.id, c: calculo, aplicados });
   }
