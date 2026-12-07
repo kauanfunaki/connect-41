@@ -1,6 +1,6 @@
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { notFound } from "next/navigation";
-import { Layers, Users, ListTree, FolderKanban, Percent } from "lucide-react";
+import { Layers, Users, ListTree, FolderKanban, Percent, Landmark } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canViewSector, canActOnSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
@@ -12,7 +12,10 @@ import { Card } from "@/components/ui/Card";
 import { CascoDaTabela, ForaDaLista, contarItens } from "@/components/shared/CascoDaTabela";
 import { Badge } from "@/components/ui/Badge";
 import { StatusDot } from "@/components/shared/StatusDot";
-import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { CartoesNoCelular, TabelaNoDesktop, TabelaPadrao, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
+import { Selo } from "@/components/ui/Selo";
+import { Button } from "@/components/ui/Button";
+import { rotuloDoTipo } from "@/lib/financeiro/tiposDeConta";
 import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { AbasDeLink } from "@/components/financeiro/FiltroDePeriodo";
@@ -46,27 +49,38 @@ const SECTOR = getModuleDef(MODULE)!.sectorCode;
  * filtro "Papel" no "Filtros", no mesmo parâmetro de antes (`?aba=sacados`,
  * `?aba=todos`), para os links antigos seguirem valendo; sem ele, Fornecedores.
  */
+//
+// Desde 06/12/2026 (MEL-1150, seção 8 A do paralelo com o Omie), como o
+// cadastro único do Omie com tags: o filtro se chama "Tipo", abre em "Todos",
+// e cada linha diz se a ficha é Cliente, Fornecedor ou os dois. O parâmetro
+// segue o mesmo (`?aba=fornecedores`, `?aba=sacados`).
 const PAPEIS = [
-  { chave: "fornecedores", rotulo: "Fornecedores", um: "fornecedor" },
-  { chave: "sacados", rotulo: "Sacados", um: "sacado" },
   { chave: "todos", rotulo: "Todos", um: "cadastro" },
+  { chave: "fornecedores", rotulo: "Fornecedor", um: "fornecedor" },
+  { chave: "sacados", rotulo: "Cliente", um: "cliente" },
 ] as const;
 type Papel = (typeof PAPEIS)[number]["chave"];
 
 const FILTRO_DO_PAPEL: CampoDeFiltro = {
   chave: "aba",
-  rotulo: "Papel",
+  rotulo: "Tipo",
   vazioLabel: PAPEIS[0].rotulo,
   sempreVisivel: true,
   opcoes: PAPEIS.slice(1).map((p) => ({ value: p.chave, label: p.rotulo })),
 };
 
 /** As abas que trocam a tela. A primeira é a lista de cadastros, em qualquer papel. */
+// Os nomes e a ordem do Omie (06/12/2026, MEL-1150, seção 8 A): Clientes e
+// fornecedores, Categorias, Departamentos, Projetos e Contas correntes. "Plano
+// de contas" se confundia com o plano contábil da Domínio; "Centros de custo"
+// são os departamentos do Omie, lidos de lá desde a mesma data. As chaves das
+// abas não mudam, para os links salvos.
 const ABAS = [
-  { chave: "cadastros", rotulo: "Fornecedores e sacados", icone: <Users /> },
-  { chave: "centros", rotulo: "Centros de custo", icone: <Layers /> },
+  { chave: "cadastros", rotulo: "Clientes e fornecedores", icone: <Users /> },
+  { chave: "plano", rotulo: "Categorias", icone: <ListTree /> },
+  { chave: "centros", rotulo: "Departamentos", icone: <Layers /> },
   { chave: "projetos", rotulo: "Projetos", icone: <FolderKanban /> },
-  { chave: "plano", rotulo: "Plano de contas", icone: <ListTree /> },
+  { chave: "contas", rotulo: "Contas correntes", icone: <Landmark /> },
   { chave: "encargos", rotulo: "Juros e multa", icone: <Percent /> },
 ] as const;
 
@@ -137,7 +151,7 @@ export default async function CadastrosFinanceirosPage({
 
   const params = await searchParams;
   const aba = ABAS.find((a) => a.chave === params.aba)?.chave ?? "cadastros";
-  const papel: Papel = PAPEIS.find((p) => p.chave === params.aba)?.chave ?? "fornecedores";
+  const papel: Papel = PAPEIS.find((p) => p.chave === params.aba)?.chave ?? "todos";
   const situacao = lerSituacao(params.situacao);
   const podeEditar = canActOnSector(ctx, setores);
   // A empresa da URL, a última aberta pela pessoa — ou nenhuma, e a tela pede
@@ -188,10 +202,10 @@ export default async function CadastrosFinanceirosPage({
   );
 
   const prisma = getPrisma();
-  const href = (a: string) => `/fornecedores-e-sacados?empresa=${companyId}${a === "fornecedores" || a === "cadastros" ? "" : `&aba=${a}`}`;
+  const href = (a: string) => `/fornecedores-e-sacados?empresa=${companyId}${a === "todos" || a === "cadastros" ? "" : `&aba=${a}`}`;
   const centros = await prisma.costCenter.findMany({
     where: { tenantId: ctx.tenantId, companyId },
-    select: { id: true, name: true, code: true, active: true },
+    select: { id: true, name: true, code: true, active: true, omieCode: true },
     orderBy: { name: "asc" },
   });
 
@@ -249,6 +263,17 @@ export default async function CadastrosFinanceirosPage({
           situacao={situacao}
           hrefDeTodos={`${href("projetos")}&situacao=todos`}
         />
+      </PageContainer>
+    );
+  }
+
+  if (aba === "contas") {
+    return comEmpresa(
+      <PageContainer>
+        {cabecalho}
+        {filtroDaEmpresa}
+        <AbasDeLink abas={ABAS.map((a) => ({ ...a, href: href(a.chave) }))} ativa={aba} />
+        <AbaDeContasCorrentes tenantId={ctx.tenantId} companyId={companyId} situacao={situacao} hrefDeTodos={`${href("contas")}&situacao=todos`} />
       </PageContainer>
     );
   }
@@ -376,7 +401,7 @@ export default async function CadastrosFinanceirosPage({
         busca={
           <FormularioDeFiltro action="/fornecedores-e-sacados" className="max-w-full">
             <input type="hidden" name="empresa" value={companyId} />
-            {papel !== "fornecedores" && <input type="hidden" name="aba" value={papel} />}
+            {papel !== "todos" && <input type="hidden" name="aba" value={papel} />}
             {situacao !== "ativos" && <input type="hidden" name="situacao" value={situacao} />}
             {/* Com a lupa e o "limpar" das outras listas (15/10/2026). */}
             <CampoDeBusca compact name="q" defaultValue={params.q ?? ""} placeholder="Buscar por nome ou documento…" aria-label="Buscar cadastro" className="w-72 max-w-full" />
@@ -402,6 +427,7 @@ export default async function CadastrosFinanceirosPage({
               return (
                 <Cartao key={c.id}>
                   <TopoDoCartao nome={c.name} />
+                  <TagsDoCadastro {...n} />
                   {c.email && <InfoDoCartao>{c.email}</InfoDoCartao>}
                   <InfoDoCartao className="tabular-nums">{documento(c.document)}</InfoDoCartao>
                   <InfoDoCartao className="mt-1">
@@ -459,6 +485,7 @@ export default async function CadastrosFinanceirosPage({
                     <td className="py-2.5 pr-3">
                       <span className="font-medium">{c.name}</span>
                       {c.email && <span className="block text-micro text-fg-muted">{c.email}</span>}
+                      <TagsDoCadastro {...n} />
                     </td>
                     <td className="py-2.5 pr-3 tabular-nums text-fg-secondary">{documento(c.document)}</td>
                     <td className="py-2.5 pr-3 text-fg-secondary">{c.defaultCategory?.name ?? "—"}</td>
@@ -502,7 +529,7 @@ async function AbaDeCentros({
 }: {
   tenantId: string;
   companyId: string;
-  centros: { id: string; name: string; code: string | null; active: boolean }[];
+  centros: { id: string; name: string; code: string | null; active: boolean; omieCode: string | null }[];
   podeEditar: boolean;
   situacao: Situacao;
   hrefDeTodos: string;
@@ -587,7 +614,10 @@ async function AbaDeCentros({
         <tbody>
           {centros.map((c) => (
             <tr key={c.id} className="border-b border-border-soft align-top hover:bg-surface-hover transition-colors">
-              <td className="py-2.5 pr-3 font-medium">{c.name}</td>
+              <td className="py-2.5 pr-3 font-medium">
+                {c.name}
+                {c.omieCode && <SeloDoOmie />}
+              </td>
               <td className="py-2.5 pr-3 text-fg-secondary tabular-nums">{c.code ?? "—"}</td>
               <td className="py-2.5 pr-3 text-right tabular-nums">{lancamentos.get(c.id) ?? 0}</td>
               <td className="py-2.5 pr-3 text-right tabular-nums">{contrapartes.get(c.id) ?? 0}</td>
@@ -628,7 +658,7 @@ async function AbaDeProjetos({
   const [todos, uso] = await Promise.all([
     prisma.financeProject.findMany({
       where: { tenantId, companyId },
-      select: { id: true, name: true, active: true },
+      select: { id: true, name: true, active: true, omieCode: true },
       orderBy: { name: "asc" },
     }),
     prisma.financeEntry.groupBy({
@@ -685,7 +715,10 @@ async function AbaDeProjetos({
                 <tbody>
                   {projetos.map((p) => (
                     <tr key={p.id} className="border-b border-border-soft align-top hover:bg-surface-hover transition-colors">
-                      <td className="py-2.5 pr-3 font-medium">{p.name}</td>
+                      <td className="py-2.5 pr-3 font-medium">
+                        {p.name}
+                        {p.omieCode && <SeloDoOmie />}
+                      </td>
                       <td className="py-2.5 pr-3 text-right tabular-nums">{lancamentos.get(p.id) ?? 0}</td>
                       <td className="py-2.5 pr-3">
                         <Ativo ativo={p.active} />
@@ -950,5 +983,100 @@ async function AbaDeEncargos({ tenantId, companyId, podeEditar }: { tenantId: st
         )}
       </Card>
     </div>
+  );
+}
+
+/** As tags da ficha, como no cadastro do Omie (06/12/2026, MEL-1150): pelo que ela tem em contas. */
+function TagsDoCadastro({ pagar, receber }: { pagar: number; receber: number }) {
+  if (!pagar && !receber) return null;
+  return (
+    <span className="mt-1 flex flex-wrap gap-1">
+      {receber > 0 && <Selo tom="marca">Cliente</Selo>}
+      {pagar > 0 && <Selo tom="neutro">Fornecedor</Selo>}
+    </span>
+  );
+}
+
+/** O departamento ou o projeto que veio do Omie (`omieCode`, 06/12/2026, MEL-1150). */
+function SeloDoOmie() {
+  return (
+    <span className="ml-2 align-middle">
+      <Selo tom="neutro">Omie</Selo>
+    </span>
+  );
+}
+
+/**
+ * Contas correntes (06/12/2026, MEL-1150, seção 8 A): as contas da empresa,
+ * só para consulta, como o cadastro de contas correntes do Omie. O cadastro e
+ * a edição continuam na Conciliação bancária, ao lado do extrato.
+ */
+async function AbaDeContasCorrentes({
+  tenantId,
+  companyId,
+  situacao,
+  hrefDeTodos,
+}: {
+  tenantId: string;
+  companyId: string;
+  situacao: Situacao;
+  hrefDeTodos: string;
+}) {
+  const todas = await getPrisma().bankAccount.findMany({
+    where: { tenantId, companyId },
+    select: { id: true, nickname: true, bankCode: true, agency: true, accountNumber: true, accountDigits: true, type: true, omieAccountId: true, active: true },
+    orderBy: { nickname: "asc" },
+  });
+  const contas = todas.filter((c) => naSituacao(c.active, situacao));
+  const inativasDeFora = situacao === "ativos" ? todas.length - contas.length : 0;
+  const numero = (c: (typeof contas)[number]) => [c.agency && `ag. ${c.agency}`, [c.accountNumber, c.accountDigits].filter(Boolean).join("-")].filter(Boolean).join(" · ");
+  return (
+    <CascoDaTabela
+      contagem={contarItens(contas.length, "conta", "contas")}
+      fora={<ForaDaLista n={inativasDeFora} um="inativa oculta" varios="inativas ocultas" href={hrefDeTodos} />}
+      acoes={
+        <Button href={`/conciliacao?empresa=${companyId}`} variant="secondary" size="sm">
+          Cadastrar e editar na Conciliação
+        </Button>
+      }
+    >
+      {contas.length === 0 ? (
+        <EmptyState
+          title="Nenhuma conta corrente"
+          description="As contas correntes se cadastram na Conciliação bancária, ou chegam do Omie com o extrato."
+          icon={<Landmark />}
+        />
+      ) : (
+        <TabelaPadrao>
+          <table className="w-full">
+            <thead>
+              <tr>
+                <th className="px-3">Conta</th>
+                <th className="px-3">Banco</th>
+                <th className="px-3">Agência e número</th>
+                <th className="px-3">Tipo</th>
+                <th className="px-3">Situação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {contas.map((c) => (
+                <tr key={c.id} className="border-b border-border">
+                  <td className="px-3 font-medium">
+                    {c.nickname}
+                    {c.omieAccountId && <SeloDoOmie />}
+                  </td>
+                  <td className="px-3 tabular-nums">{c.bankCode}</td>
+                  <td className="px-3 tabular-nums">{numero(c) || "—"}</td>
+                  <td className="px-3">{rotuloDoTipo(c.type)}</td>
+                  <td className="px-3">
+                    <Ativo ativo={c.active} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TabelaPadrao>
+      )}
+    </CascoDaTabela>
   );
 }

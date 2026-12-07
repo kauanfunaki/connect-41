@@ -52,14 +52,14 @@ function numero(v: unknown): number | null {
 }
 
 /** A primeira lista da resposta — o nome do campo muda de método para método no Omie. */
-function primeiraLista(corpo: unknown, preferidos: string[]): unknown[] {
+export function primeiraLista(corpo: unknown, preferidos: string[]): unknown[] {
   const o = obj(corpo);
   for (const k of preferidos) if (Array.isArray(o[k])) return o[k] as unknown[];
   for (const v of Object.values(o)) if (Array.isArray(v)) return v;
   return [];
 }
 
-function totalDePaginas(corpo: unknown, ...campos: string[]): number {
+export function totalDePaginas(corpo: unknown, ...campos: string[]): number {
   const o = obj(corpo);
   for (const c of campos) {
     const n = Number(o[c]);
