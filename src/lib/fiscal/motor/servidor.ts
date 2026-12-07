@@ -58,11 +58,43 @@ export async function empresaDaRaiz(tenantId: string, raiz: string): Promise<Com
   return daRaiz.sort((a, b) => a.cnpj.localeCompare(b.cnpj))[0] ?? null;
 }
 
-/** Os estabelecimentos da raiz, já cruzados com as empresas do escritório. Uma leitura por requisição. */
+/**
+ * Quanto a lista de estabelecimentos de uma raiz vale entre uma requisição e
+ * outra (MEL-1133, 07/12/2026). Toda tela do Fiscal no modo motor começa por
+ * ela (o recorte), e ela muda pouco: o cadastro novo de estabelecimento no
+ * motor aparece em até um minuto; a edição pelas Configurações joga a lista
+ * fora na hora (`esquecerEstabelecimentos`).
+ */
+const VALIDADE_DOS_ESTABELECIMENTOS_MS = 60_000;
+
+type EmpresasDoMotor = Awaited<ReturnType<ClienteDoMotor["listarEmpresas"]>>;
+const estabelecimentosGuardados = new Map<string, { ate: number; empresas: Promise<EmpresasDoMotor> }>();
+
+function empresasDoMotor(tenantId: string, motor: MotorDoEscritorio, raiz: string): Promise<EmpresasDoMotor> {
+  const chave = `${tenantId}:${raiz}`;
+  const agora = Date.now();
+  const guardada = estabelecimentosGuardados.get(chave);
+  if (guardada && guardada.ate > agora) return guardada.empresas;
+  for (const [k, v] of estabelecimentosGuardados) if (v.ate <= agora) estabelecimentosGuardados.delete(k);
+  // A promessa fica guardada: duas telas abertas juntas fazem uma leitura só. A que falha sai.
+  const empresas = motor.cliente.listarEmpresas(raiz, true);
+  estabelecimentosGuardados.set(chave, { ate: agora + VALIDADE_DOS_ESTABELECIMENTOS_MS, empresas });
+  empresas.catch(() => {
+    if (estabelecimentosGuardados.get(chave)?.empresas === empresas) estabelecimentosGuardados.delete(chave);
+  });
+  return empresas;
+}
+
+/** Joga fora a lista guardada da raiz: depois de uma escrita no cadastro do estabelecimento. */
+export function esquecerEstabelecimentos(tenantId: string, raiz: string): void {
+  estabelecimentosGuardados.delete(`${tenantId}:${raiz}`);
+}
+
+/** Os estabelecimentos da raiz, já cruzados com as empresas do escritório. A lista do motor vem de `empresasDoMotor`. */
 export const estabelecimentosDaRaiz = cache(async (tenantId: string, raiz: string): Promise<MapaDaRaiz> => {
   const motor = await abrirMotor(tenantId);
   if (!motor || !motor.raizes.includes(raiz)) return { visiveis: [], semCadastro: [], semMotor: [] };
-  const [empresas, companies] = await Promise.all([motor.cliente.listarEmpresas(raiz, true), companiesDoEscritorio(tenantId)]);
+  const [empresas, companies] = await Promise.all([empresasDoMotor(tenantId, motor, raiz), companiesDoEscritorio(tenantId)]);
   return mapearEstabelecimentos(raiz, empresas.itens, companies);
 });
 

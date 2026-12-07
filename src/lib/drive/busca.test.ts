@@ -12,8 +12,10 @@ import {
   empresasDaPalavra,
   empresasDoTermo,
   filtroDasPastas,
+  fraseDoIndice,
   lerFiltroDaBusca,
   lerTipo,
+  nomeTemAPalavra,
   opcoesDoTipo,
   palavrasDaBusca,
   pastasDaBusca,
@@ -233,8 +235,9 @@ describe("clausulaDaBusca", () => {
         { palavra: "padaria", empresas: ["emp2"] },
       ],
     })?.where;
+    // Sem empresa, o nome vai pelo índice FULLTEXT, conferido pelo contains; com empresa, o OR fica no contains.
     expect(where?.AND).toEqual([
-      { OR: [{ name: { contains: "contrato" } }] },
+      { AND: [{ name: { search: '+"contrato"' } }, { name: { contains: "contrato" } }] },
       { OR: [{ name: { contains: "padaria" } }, { folder: { tenantId: "t", companyId: { in: ["emp2"] } } }] },
     ]);
   });
@@ -328,5 +331,27 @@ describe("opcoesDoTipo", () => {
   it("quem é do DP, ou vê tudo, tem a do DP", () => {
     expect(opcoesDoTipo(quem("SECTOR_USER", ["dp"]), modelo).map((o) => o.label)).toContain("Departamento Pessoal");
     expect(opcoesDoTipo(quem("READONLY"), modelo).map((o) => o.label)).toContain("Departamento Pessoal");
+  });
+});
+
+describe("fraseDoIndice e nomeTemAPalavra — o nome pelo índice ngram (MEL-1155)", () => {
+  it("cada pedaço de letras e números com 2 ou mais vira frase obrigatória", () => {
+    expect(fraseDoIndice("balancete")).toBe('+"balancete"');
+    expect(fraseDoIndice("NF-e")).toBe('+"NF"');
+    expect(fraseDoIndice("12.345.678/0001-90")).toBe('+"12" +"345" +"678" +"0001" +"90"');
+    expect(fraseDoIndice("procuração")).toBe('+"procuração"');
+  });
+
+  it("aspas, asterisco e operadores do modo booleano não chegam ao índice", () => {
+    expect(fraseDoIndice('"nota*" -fiscal')).toBe('+"nota" +"fiscal"');
+  });
+
+  it("sem pedaço que o índice conheça, fica só o contains", () => {
+    expect(fraseDoIndice("a-b")).toBeNull();
+    expect(nomeTemAPalavra("a-b")).toEqual({ name: { contains: "a-b" } });
+  });
+
+  it("o contains da palavra inteira confere o que o índice estreitou", () => {
+    expect(nomeTemAPalavra("NF-e")).toEqual({ AND: [{ name: { search: '+"NF"' } }, { name: { contains: "NF-e" } }] });
   });
 });

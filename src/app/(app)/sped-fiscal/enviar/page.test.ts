@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ReactElement } from "react";
+import { Suspense, type ReactElement } from "react";
 
 // Enviar documentos e Entrega no modo motor (04/12/2026, MIG-1056, fase 2):
 // o gate do módulo vem antes de ler o motor, cada aba escolhe o seu conteúdo,
@@ -82,11 +82,20 @@ describe("Enviar documentos", () => {
     expect(conteudo(el)).toContain(EnviarDocumentos);
     expect(mocks.importacoes).not.toHaveBeenCalled();
   });
-  it.each([["importacoes", ImportacoesDoEnvio], ["recusados", RecusadosDoEnvio]])("aba %s", async (aba, componente) => {
+  // MEL-1133: o casco sai com o número dos recusados (o resumo é leve) e a lista chega no Suspense.
+  it.each([["importacoes", ImportacoesDoEnvio], ["recusados", RecusadosDoEnvio]])("aba %s: casco primeiro, lista no Suspense", async (aba, componente) => {
     const el = casco((await Enviar({ searchParams: Promise.resolve({ aba }) })) as ReactElement);
     expect(el.props.aba).toBe(aba);
-    expect(conteudo(el)).toContain(componente);
-    expect(mocks.resumo).not.toHaveBeenCalled();
+    expect(el.props.abas?.find((a) => a.chave === "recusados")?.contagem).toBe(14);
+    expect(mocks.importacoes).not.toHaveBeenCalled();
+    const suspense = el.props.children as ReactElement<{ children: ReactElement<Record<string, unknown>> }>;
+    expect(suspense.type).toBe(Suspense);
+    const lista = suspense.props.children;
+    const dentro = await (lista.type as (p: unknown) => Promise<ReactElement>)(lista.props);
+    expect(conteudo({ props: { children: dentro } } as unknown as ReactElement<Props>)).toContain(componente);
+    // O resumo lido para o número da aba vai junto: o motor não o lê duas vezes.
+    expect(mocks.resumo).toHaveBeenCalledTimes(1);
+    expect(mocks.importacoes).toHaveBeenCalledWith(TELA, { aba }, { dados: RESUMO, erro: null });
   });
   // O envio único (06/12/2026, MEL-1132): o mesmo envio grava no acervo do Connect e manda ao motor.
   it("na aba de enviar, o envio leva as empresas do acervo para quem grava nele", async () => {

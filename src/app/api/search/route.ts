@@ -7,7 +7,18 @@ import { digitsOnly } from "@/lib/validation/common";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
 import { arquivosParaABuscaDoTopo } from "@/lib/drive/buscaServidor";
+import { fraseDoIndice } from "@/lib/drive/busca";
+import type { Prisma } from "@/generated/prisma/client";
 import { enderecoDaTarefa, lerIdCurto } from "@/lib/enderecoCurto";
+
+/**
+ * O título da tarefa tem o termo: pelo índice FULLTEXT ngram do título
+ * (MEL-1155), conferido pelo `contains` — o resultado é o do LIKE de antes.
+ */
+function tituloTemOTermo(q: string): Prisma.PipelineItemWhereInput {
+  const frase = fraseDoIndice(q);
+  return frase ? { AND: [{ title: { search: frase } }, { title: { contains: q } }] } : { title: { contains: q } };
+}
 
 const LIMIT = 5;
 
@@ -121,12 +132,14 @@ export async function GET(req: NextRequest) {
       select: { id: true, fileName: true, entityType: true, entityId: true },
     }),
     // Tarefas: só bate por título próprio (top-level normalmente não tem — usa
-    // o nome da entidade, que já aparece nas categorias Empresas/Pessoas acima)
-    // ou por descrição. Cobre principalmente subtarefas e itens com título.
+    // o nome da entidade, que já aparece nas categorias Empresas/Pessoas acima).
+    // Cobre principalmente subtarefas e itens com título. Desde 07/12/2026
+    // (MEL-1155), pelo índice FULLTEXT do título, e sem a descrição: o
+    // `contains` nos dois lia a tabela inteira (texto longo) a cada tecla.
     prisma.pipelineItem.findMany({
       where: {
         pipeline: scopedPipelineWhere(ctx),
-        OR: [{ title: { contains: q } }, { description: { contains: q } }, ...porNumero("tarefa")],
+        OR: [tituloTemOTermo(q), ...porNumero("tarefa")],
       },
       orderBy: { updatedAt: "desc" },
       take: LIMIT,

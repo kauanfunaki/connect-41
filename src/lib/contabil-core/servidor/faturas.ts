@@ -137,10 +137,24 @@ async function lerGastos(tx: Tx, c: Contexto): Promise<GastoDaFatura[]> {
   return linhas.map((l) => ({ id: l.id, dataCompra: dia(l.dataCompra), descricao: l.descricao, valor: reescala(decDoBanco(l.valor), -2) }));
 }
 
-/** `_pagamento`: a transação viva que pagou a fatura, travada (a consulta da D0 lê sem travar). */
+/**
+ * `_pagamento`: a transação viva que pagou a fatura, travada (a consulta da D0 lê sem travar).
+ *
+ * Travada, a linha é lida **pela trava** (BUG-1154, 07/12/2026): depois de `lerEstado` e `lerGastos`, um
+ * `findFirst` comum enxergaria a foto do começo da transação, e a recomposição feita pelo NEO enquanto
+ * esta esperava a trava sumia. A trava em si já vem de `lerFatura`, antes da primeira leitura comum (ver
+ * `naFatura`), para que as partidas lidas depois também sejam as de agora.
+ */
 async function lerPagamento(tx: Tx, c: Contexto, transacaoId: string | null, travar = true): Promise<PagamentoDaFatura | null> {
   if (!transacaoId) return null;
-  if (travar) await tx.$queryRaw`SELECT id FROM core_transacoes WHERE id = ${transacaoId} FOR UPDATE`;
+  if (travar) {
+    const [t] = await tx.$queryRaw<
+      { id: string; empresaId: string; valor: string; data: string; dc: string; status: string; agenciaId: string; historico: string; deletedAt: Date | null }[]
+    >`SELECT id, empresaId, CAST(valor AS CHAR) AS valor, DATE_FORMAT(data, '%Y-%m-%d') AS data, dc, status, agenciaId, historico, deletedAt
+        FROM core_transacoes WHERE id = ${transacaoId} FOR UPDATE`;
+    if (!t || t.empresaId !== c.empresaId || t.deletedAt !== null) return null;
+    return { id: t.id, valor: reescala(decDoBanco(t.valor), -2), data: t.data, dc: t.dc, status: t.status, agenciaId: t.agenciaId, historico: t.historico };
+  }
   const t = await tx.coreTransacao.findFirst({
     where: { id: transacaoId, empresaId: c.empresaId, deletedAt: null },
     select: { id: true, valor: true, data: true, dc: true, status: true, agenciaId: true, historico: true },
@@ -184,12 +198,17 @@ async function vista(tx: Tx, c: Contexto, f: Fatura, travar = true): Promise<Vis
 /**
  * Roda `passo` com a fatura travada, numa transação; a `Recusada` desfaz tudo e vira a recusa. Toda escrita
  * passa por aqui travando; só a consulta (`obterDistribuicao`) pede `travar` falso.
+ *
+ * Travando, a transação que pagou a fatura é travada junto, antes de qualquer leitura comum (BUG-1154): no
+ * REPEATABLE READ a foto nasce na primeira leitura sem trava, e assim ela já inclui a recomposição pelo
+ * NEO que segurava a trava do pagamento. A ordem é sempre fatura → pagamento, a mesma de
+ * `associarPagamento`; o NEO trava só o pagamento.
  */
 async function naFatura<T>(c: Contexto, passo: (tx: Tx, f: Fatura) => Promise<T>, travar = true): Promise<ResultadoCartao<T>> {
   if (!(await empresaDoTenant(c.tenantId, c.empresaId))) return naoEncontrado(NAO_ENCONTRADA);
   try {
     const valor = await getPrisma().$transaction(async (tx) => {
-      const f = await lerFatura(tx, c.tenantId, c.empresaId, c.cartaoId, c.faturaId, travar);
+      const f = await lerFatura(tx, c.tenantId, c.empresaId, c.cartaoId, c.faturaId, travar, travar);
       if (!f) recusar(naoEncontrado(FATURA_NAO_ENCONTRADA));
       return passo(tx, f!);
     }, TEMPO_DA_TRANSACAO);

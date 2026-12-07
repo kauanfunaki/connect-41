@@ -13,6 +13,8 @@ const estado = {
   empresas: [] as { id: string; name: string; displayName: string | null; cnpj: string | null }[],
   modelo: [] as unknown[],
   moduloLigado: true,
+  /** A janela dos recentes da busca do topo (`$queryRaw`). */
+  recentes: [] as unknown[],
 };
 
 function registrar<T>(tabela: string, resposta: (args: Chamada["args"]) => T) {
@@ -27,6 +29,12 @@ vi.mock("@/lib/prisma", () => ({
     driveFolder: { findMany: registrar("driveFolder", () => estado.pastas) },
     driveFile: { findMany: registrar("driveFile", () => estado.arquivos) },
     driveTemplateFolder: { findMany: registrar("driveTemplateFolder", () => estado.modelo) },
+    $queryRaw: async (sql: TemplateStringsArray, ...valores: unknown[]) => {
+      // O pedaço montado com Prisma.sql/Prisma.join chega como objeto com os próprios valores.
+      const planos = valores.flatMap((v) => (v && typeof v === "object" && "values" in v ? (v as { values: unknown[] }).values : [v]));
+      chamadas.push({ tabela: "$queryRaw", args: { where: { sql: sql.join("?"), valores: planos } } });
+      return estado.recentes;
+    },
     company: {
       findMany: registrar("company", (args) => ((args.where?.id as { in?: string[] } | undefined)?.in ? estado.empresas : estado.empresasDaPalavra)),
     },
@@ -83,6 +91,7 @@ beforeEach(() => {
   estado.empresas = [{ id: "emp", name: "Razão Social Ltda", displayName: "Apelido", cnpj: "12345678000190" }];
   estado.modelo = [];
   estado.moduloLigado = true;
+  estado.recentes = [];
 });
 
 describe("buscarEmTodasAsEmpresas", () => {
@@ -139,6 +148,28 @@ describe("arquivosParaABuscaDoTopo", () => {
       { id: "nota", name: "nota.pdf", detalhe: "Apelido", href: "/arquivos/empresa/emp?pasta=2026" },
       { id: "manual", name: "manual.pdf", detalhe: "Pastas do escritório", href: "/arquivos/internas?pasta=casa" },
     ]);
+  });
+
+  it("termo comum: os recentes enchem a lista e o índice nem é consultado", async () => {
+    estado.recentes = Array.from({ length: 40 }, (_, i) => ({ id: `r${i}`, name: `balancete ${i}.pdf`, folderId: "2026" }));
+    const r = await arquivosParaABuscaDoTopo(ctx("ADMIN"), "balancete 50%");
+    expect(r.mais).toBe(true);
+    expect(r.itens).toHaveLength(5);
+    expect(chamadas.some((c) => c.tabela === "driveFile")).toBe(false);
+    // O % do termo vale como letra no LIKE.
+    expect(chamadas.find((c) => c.tabela === "$queryRaw")?.args.where?.valores).toEqual(expect.arrayContaining(["%balancete%", "%50\\%%"]));
+  });
+
+  it("termo raro: vai ao índice, e a régua tira o que está em pasta de outro setor ou na lixeira", async () => {
+    estado.pastas = [...estado.pastas, pasta("velha", "fiscal", { deletedAt: new Date() })];
+    estado.arquivos = [arquivo("do-dp", "dp"), arquivo("na-lixeira", "velha"), arquivo("fiscal", "2026")];
+    const r = await arquivosParaABuscaDoTopo(ctx("SECTOR_USER", ["fiscal"]), "xilofone");
+    expect(r.itens.map((a) => a.id)).toEqual(["fiscal"]);
+    expect(r.mais).toBe(false);
+    const consulta = chamadas.find((c) => c.tabela === "driveFile")?.args.where;
+    expect(consulta).toMatchObject({ tenantId: "t", deletedAt: null, AND: [{ AND: [{ name: { search: '+"xilofone"' } }, { name: { contains: "xilofone" } }] }] });
+    // Só as pastas dos achados (e as de cima), nunca a árvore inteira do escritório.
+    for (const c of chamadas.filter((x) => x.tabela === "driveFolder")) expect(c.args.where).toHaveProperty("id");
   });
 
   it("com os Arquivos desligados, ou sem termo que valha, não consulta nada", async () => {

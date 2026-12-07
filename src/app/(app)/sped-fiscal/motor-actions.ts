@@ -18,7 +18,7 @@ import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { logAudit } from "@/lib/audit";
 import type { ExecucaoDoMotor, ValidacaoDoMotor } from "@/lib/sped/motor";
-import { abrirMotor, type MotorDoEscritorio } from "@/lib/fiscal/motor/servidor";
+import { abrirMotor, esquecerEstabelecimentos, type MotorDoEscritorio } from "@/lib/fiscal/motor/servidor";
 import { chaveSchema, doErro, idSchema, prepararEscrita, raizSchema, recusa, recusado, revalidarFiscal, visiveis, type Preparo, type ResultadoDoMotor } from "@/lib/fiscal/motor/acoes";
 import { parametrosExecucaoSchema, geracao } from "@/lib/fiscal/previa/execucao";
 import { corpoDeExecucao } from "@/lib/fiscal/previa/doMotor";
@@ -245,6 +245,7 @@ export async function atualizarEstabelecimentoNoMotor(entrada: unknown): Promise
   try {
     const corpo = { ...e.data.campos, ...(e.data.atualizadoEmEsperado ? { atualizado_em_esperado: e.data.atualizadoEmEsperado } : {}) };
     const empresa = await p.motor.cliente.atualizarEmpresa(e.data.raiz, e.data.id, corpo, { ator: p.ator, chave: e.data.chave });
+    esquecerEstabelecimentos(p.ctx.tenantId, e.data.raiz);
     await logAudit({ tenantId: p.ctx.tenantId, userId: p.ctx.userId, action: "fiscal.sped.estabelecimento.editado",
       entityType: "SpedEstabelecimento", entityId: String(e.data.id), metadata: { nome: empresa.rotulo, raiz: e.data.raiz, campos: Object.keys(e.data.campos) } });
     revalidarFiscal();

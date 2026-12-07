@@ -158,6 +158,11 @@
      e o ícone dele; fundo, borda e ponto seguem no --c41-danger.
      Utilitário: `text-danger-fg`. */
   --c41-danger-fg:       #AD2B40;
+  /* A cor do `text-danger` (07/12/2026, BUG-1113): a letra vermelha sobre a
+     superfície — valor vencido, prazo, erro de campo, total negativo. No claro
+     é o próprio --c41-danger (#C93A50: 4,99:1 no branco). No escuro aponta
+     para o tom de letra (ver lá). Fundo, borda e ponto seguem no --c41-danger. */
+  --c41-danger-text:     var(--c41-danger);
   --c41-danger:          var(--c41-danger-light);
   --c41-danger-bg:       rgba(201,58,80,.10);
   --c41-info:            var(--c41-info-light);
@@ -226,6 +231,10 @@
   --c41-warning-fg:      var(--c41-warning-dark);
   /* O vermelho do escuro não passa como letra: tom mais claro (ver o claro). */
   --c41-danger-fg:       #F28B9B;
+  /* E o `text-danger` também (BUG-1113): o #EB6478 dava 4,47:1 no cartão e
+     3,93 no surface-hover; o #F28B9B dá 6,03 no cartão, 5,30 no hover, 5,02
+     no elevado e 6,77 no canvas. Fundo, borda e ponto seguem no #EB6478. */
+  --c41-danger-text:     var(--c41-danger-fg);
   --c41-danger:          var(--c41-danger-dark);
   --c41-danger-bg:       rgba(235,100,120,.14);
   --c41-info:            var(--c41-info-dark);
@@ -288,6 +297,7 @@
     --c41-success-fg:      var(--c41-success-dark);
     --c41-warning-fg:      var(--c41-warning-dark);
     --c41-danger-fg:       #F28B9B;
+    --c41-danger-text:     var(--c41-danger-fg);
     --c41-danger:          var(--c41-danger-dark);
     --c41-danger-bg:       rgba(235,100,120,.14);
     --c41-info:            var(--c41-info-dark);
@@ -368,6 +378,10 @@
   --color-success-fg:var(--c41-success-fg); --color-warning-fg:var(--c41-warning-fg);
   --color-danger-fg:var(--c41-danger-fg);
   --color-danger:var(--c41-danger);   --color-danger-bg:var(--c41-danger-bg);
+  /* Só o `text-danger` (e `text-danger/NN`) lê daqui: o Tailwind procura a cor
+     do texto em --text-color-* antes de --color-*. O `bg-danger`, o
+     `border-danger` e o resto seguem no --color-danger (BUG-1113). */
+  --text-color-danger:var(--c41-danger-text);
   --color-info:var(--c41-info);       --color-info-bg:var(--c41-info-bg);
   /* Tela em teste (04/12/2026): `text-teste`, `bg-teste/10`, `border-teste/30`. */
   --color-teste:var(--c41-teste);     --color-teste-bg:var(--c41-teste-bg);

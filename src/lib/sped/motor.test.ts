@@ -182,3 +182,26 @@ describe("validação das respostas", () => {
     expect(JSON.parse(String(chamadas[0].init.body))).toEqual({ valor: { codigo: "SP020", valor: "10.00" } });
   });
 });
+
+describe("o tempo de cada chamada (MEL-1133)", () => {
+  it("mede cada tentativa com o caminho e o status, sem a raiz", async () => {
+    const tempos: { metodo: string; caminho: string; status: number | string; ms: number; tentativa: number }[] = [];
+    const respostas = [json({ erro: { codigo: "indisponivel" } }, 503), json({ itens: [], proximo_cursor: null })];
+    const fetch = vi.fn(async () => respostas.shift()!);
+    const c = criarClienteDoMotor(CREDS, { fetch: fetch as unknown as typeof globalThis.fetch, esperar: async () => {}, medir: (t) => tempos.push(t) });
+    await c.listarEmpresas("17122471");
+    expect(tempos.map((t) => [t.metodo, t.caminho, t.status, t.tentativa])).toEqual([
+      ["GET", "/empresas", 503, 1],
+      ["GET", "/empresas", 200, 2],
+    ]);
+    for (const t of tempos) expect(t.ms).toBeGreaterThanOrEqual(0);
+  });
+
+  it("a falha de rede também é medida, com o código", async () => {
+    const tempos: { status: number | string }[] = [];
+    const fetch = vi.fn(async () => { throw new TypeError("fetch failed"); });
+    const c = criarClienteDoMotor(CREDS, { fetch: fetch as unknown as typeof globalThis.fetch, esperar: async () => {}, medir: (t) => tempos.push(t) });
+    await expect(c.listarEmpresas("17122471")).rejects.toBeInstanceOf(ErroDoMotor);
+    expect(tempos.map((t) => t.status)).toEqual(["falha_de_rede", "falha_de_rede"]);
+  });
+});

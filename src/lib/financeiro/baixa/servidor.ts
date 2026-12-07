@@ -446,6 +446,57 @@ export function paraOEspelho(b: LinhaNoEspelho): BaixaNoEspelho {
   };
 }
 
+type BaixaTravadaNoEspelho = { espelho: BaixaNoEspelho; vinculo: { id: string; transactionId: string } | null };
+
+/**
+ * As baixas da conta no formato do espelho, lidas **pela trava** (BUG-1154, 07/12/2026). A sincronização
+ * do Omie já leu muita coisa antes de chegar aqui, e no REPEATABLE READ um `findMany` comum depois de
+ * `travarConta` enxerga a foto do começo da transação: a baixa que o usuário confirmou enquanto a
+ * sincronização esperava a trava ficava de fora do plano (baixa OMIE a mais) e a apagada nesse
+ * meio-tempo continuava nele (update numa baixa que não existe). As baixas e os vínculos são desta conta
+ * e só mudam com ela travada: `FOR UPDATE`. A linha do extrato e os outros vínculos dela podem ser de
+ * outra conta: `FOR SHARE`, que convive com a trava que a conciliação põe ao ligar outra baixa à mesma
+ * linha.
+ */
+async function baixasNoEspelhoTravadas(tx: Tx, entryId: string): Promise<BaixaTravadaNoEspelho[]> {
+  const linhas = await tx.$queryRaw<
+    { id: string; origin: OrigemDaBaixa; principal: string; paidAt: string; omieBaixaId: string | null; matchId: string | null; transactionId: string | null }[]
+  >`SELECT p.id, p.origin, CAST(p.principal AS CHAR) AS principal, DATE_FORMAT(p.paidAt, '%Y-%m-%dT%H:%i:%s.%f') AS paidAt, p.omieBaixaId,
+            m.id AS matchId, m.transactionId
+      FROM finance_entry_payments p LEFT JOIN bank_transaction_matches m ON m.paymentId = p.id
+     WHERE p.entryId = ${entryId} FOR UPDATE`;
+  const extrato = new Map<string, { peloOmie: boolean; vinculos: Set<string> }>();
+  if (linhas.some((l) => l.matchId)) {
+    const ts = await tx.$queryRaw<{ id: string; reconciledViaOmie: number | boolean; outroVinculo: string }[]>`
+      SELECT t.id, t.reconciledViaOmie, m2.id AS outroVinculo
+        FROM finance_entry_payments p
+        JOIN bank_transaction_matches m ON m.paymentId = p.id
+        JOIN bank_transactions t ON t.id = m.transactionId
+        JOIN bank_transaction_matches m2 ON m2.transactionId = t.id
+       WHERE p.entryId = ${entryId} FOR SHARE`;
+    for (const t of ts) {
+      const e = extrato.get(t.id) ?? { peloOmie: Boolean(Number(t.reconciledViaOmie)), vinculos: new Set<string>() };
+      e.vinculos.add(t.outroVinculo);
+      extrato.set(t.id, e);
+    }
+  }
+  return linhas.map((l) => {
+    const t = l.transactionId ? extrato.get(l.transactionId) : undefined;
+    return {
+      espelho: {
+        id: l.id,
+        origem: l.origin,
+        principalCentavos: centavosDeDecimal(l.principal),
+        // O Prisma grava DateTime em UTC; o texto sai com microssegundos (como em `baixasTravadas`).
+        paidAtMs: new Date(`${l.paidAt.slice(0, 23)}Z`).getTime(),
+        chave: l.omieBaixaId,
+        vinculo: l.matchId ? { peloOmie: !!t && t.peloOmie && t.vinculos.size === 1 } : null,
+      },
+      vinculo: l.matchId && l.transactionId ? { id: l.matchId, transactionId: l.transactionId } : null,
+    };
+  });
+}
+
 /**
  * As baixas de uma conta que veio do Omie, espelhando a situação de lá
  * (`planoDoEspelho` diz o quê). A linha do extrato que a conciliação pelo
@@ -459,12 +510,12 @@ export function paraOEspelho(b: LinhaNoEspelho): BaixaNoEspelho {
  */
 export async function espelharBaixaDoOmie(tx: Tx, conta: { id: string; tenantId: string; companyId: string }, omie: TituloNoEspelho): Promise<void> {
   await travarConta(tx, conta.id);
-  const baixas = await tx.financeEntryPayment.findMany({ where: { entryId: conta.id }, select: BAIXA_NO_ESPELHO });
-  const plano = planoDoEspelho(baixas.map(paraOEspelho), omie);
-  const porId = new Map(baixas.map((b) => [b.id, b]));
+  const baixas = await baixasNoEspelhoTravadas(tx, conta.id);
+  const plano = planoDoEspelho(baixas.map((b) => b.espelho), omie);
+  const porId = new Map(baixas.map((b) => [b.espelho.id, b]));
 
   async function desvincular(id: string) {
-    const m = porId.get(id)?.bankMatch;
+    const m = porId.get(id)?.vinculo;
     if (!m) return;
     await tx.bankTransactionMatch.delete({ where: { id: m.id } });
     await tx.bankTransaction.updateMany({

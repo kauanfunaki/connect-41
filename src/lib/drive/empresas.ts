@@ -7,6 +7,7 @@
 // (as que batem com o termo, com teto). A busca própria da lista saiu.
 
 import { getPrisma } from "@/lib/prisma";
+import { Prisma } from "@/generated/prisma/client";
 import type { AuthContext } from "@/lib/auth/context";
 import { nomeExibicao } from "@/lib/companyName";
 import { caminhoDaPasta, caminhoNaLixeira, CHAVE_ENVIADOS, mapaDePastas, podeVerCaminho } from "./regras";
@@ -79,6 +80,43 @@ export async function empresasDaBusca(
   return { itens: await comODoConnect(ctx, ordenarEmpresas(lista, true), enviadosDa), total: Math.max(total, empresas.length) };
 }
 
+/** O índice de cobertura de `drive_files` (migration 20261206090000_indices_de_consulta). */
+const INDICE_DE_COBERTURA = "drive_files_tenantId_folderId_deletedAt_createdAt_sizeBytes_idx";
+
+type ArquivosDaPasta = { folderId: string; arquivos: number; ultimo: Date | null };
+
+/**
+ * Quantos arquivos vivos cada pasta das empresas dadas tem, e o mais novo
+ * (MEL-1155, 07/12/2026, opção A do Kauan). O `groupBy` do Prisma é a mesma
+ * conta, mas o MySQL escolhia o índice `(tenantId, folderId)` e lia a linha de
+ * cada arquivo para olhar o `deletedAt`: com 160 mil arquivos, 240 ms só aqui.
+ * Com o índice de cobertura forçado, a conta fica no índice (~60 ms), sem ler
+ * linha nenhuma. Sem o índice no banco (migration não aplicada), volta ao
+ * `groupBy` — mais lento, mesmo resultado.
+ */
+async function arquivosPorPasta(tenantId: string, ids: string[]): Promise<ArquivosDaPasta[]> {
+  const prisma = getPrisma();
+  try {
+    const linhas = await prisma.$queryRaw<{ folderId: string; arquivos: bigint | number; ultimo: Date | string | null }[]>`
+      SELECT a.folderId, COUNT(*) AS arquivos, MAX(a.createdAt) AS ultimo
+        FROM drive_files a FORCE INDEX (${Prisma.raw(INDICE_DE_COBERTURA)})
+       WHERE a.tenantId = ${tenantId} AND a.deletedAt IS NULL
+         AND a.folderId IN (SELECT f.id FROM drive_folders f WHERE f.companyId IN (${Prisma.join(ids)}))
+       GROUP BY a.folderId`;
+    return linhas.map((l) => ({ folderId: l.folderId, arquivos: Number(l.arquivos), ultimo: l.ultimo === null ? null : new Date(l.ultimo) }));
+  } catch (err) {
+    if (!String(err instanceof Error ? err.message : err).includes(INDICE_DE_COBERTURA)) throw err;
+    console.warn(`[arquivos] sem o índice ${INDICE_DE_COBERTURA}: contando pelo groupBy`);
+    const g = await prisma.driveFile.groupBy({
+      by: ["folderId"],
+      where: { tenantId, deletedAt: null, folder: { companyId: { in: ids } } },
+      _count: { _all: true },
+      _max: { createdAt: true },
+    });
+    return g.map((x) => ({ folderId: x.folderId, arquivos: x._count._all, ultimo: x._max.createdAt }));
+  }
+}
+
 /**
  * Para as empresas dadas: quantos arquivos cada uma tem nas pastas que quem
  * pede vê, e o que o cliente mandou que a equipe ainda não abriu.
@@ -96,12 +134,7 @@ async function contarNasPastas(
   // lixeira) — a mesma régua do navegador.
   const [pastas, porPasta, envios, vistas] = await Promise.all([
     prisma.driveFolder.findMany({ where: { tenantId, companyId: { in: ids } }, select: SELECT_PASTA }),
-    prisma.driveFile.groupBy({
-      by: ["folderId"],
-      where: { tenantId, deletedAt: null, folder: { companyId: { in: ids } } },
-      _count: { _all: true },
-      _max: { createdAt: true },
-    }),
+    arquivosPorPasta(tenantId, ids),
     prisma.driveFile.findMany({
       where: { tenantId, deletedAt: null, uploadedByPortalUserId: { not: null }, folder: { companyId: { in: ids } } },
       select: { folderId: true, createdAt: true },
@@ -133,8 +166,8 @@ async function contarNasPastas(
     const companyId = visivel.get(g.folderId);
     if (!companyId) continue;
     const e = daEmpresa(companyId);
-    e.arquivos += g._count._all;
-    if (g._max.createdAt && (!e.ultimo || g._max.createdAt > e.ultimo)) e.ultimo = g._max.createdAt;
+    e.arquivos += g.arquivos;
+    if (g.ultimo && (!e.ultimo || g.ultimo > e.ultimo)) e.ultimo = g.ultimo;
   }
   for (const [folderId, n] of novos) {
     const e = daEmpresa(visivel.get(folderId)!);

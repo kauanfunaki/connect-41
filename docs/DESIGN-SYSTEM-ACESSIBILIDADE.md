@@ -21,6 +21,20 @@ corrigidos nelas.
 - Fundo, borda, ponto, gráfico e o botão cheio continuam no `--c41-danger` (ou
   `--c41-danger-solid`). `text-danger` sozinho, sobre a superfície branca,
   continua valendo no claro.
+- **`text-danger` no escuro (07/12/2026, BUG-1113):** a letra vermelha sobre a
+  superfície (valor vencido, prazo, erro de campo, total negativo — uns 420
+  usos) usava o `#EB6478`, que dava 4,47:1 no cartão e 3,93:1 no
+  surface-hover. Agora o `text-danger` lê o `--text-color-danger` do
+  `@theme`, que aponta para `--c41-danger-text`: no claro, o próprio
+  `--c41-danger` (nada muda); no escuro, o tom de letra `#F28B9B` — 6,03:1 no
+  cartão, 5,30 no hover, 5,02 no elevado, 5,62 no cabeçalho da tabela e 6,77
+  no canvas. O Tailwind procura a cor do texto em `--text-color-*` antes de
+  `--color-*`, então só o `text-danger` (e o `text-danger/NN`) muda: o
+  `bg-danger`, o `border-danger`, o ponto e o gráfico seguem no `#EB6478`.
+- A regra para cor nova de texto com o mesmo problema: tom de letra próprio
+  (`--c41-X-fg`) e, se o `text-X` sobre a superfície também não passar, o
+  `--text-color-X` no `@theme` apontando para ele — nunca trocar o
+  `text-X` tela por tela.
 - Já seguem: `Selo` (`tom="perigo"`), `Badge` `danger`, `Aviso` `perigo`,
   `Button` `danger`, `Dropdown` e `Popover` (item `danger`), `SegmentedControl`
   `danger`, `Stepper` (etapa com erro), `MetricCard` `critico`, `Graficos`
