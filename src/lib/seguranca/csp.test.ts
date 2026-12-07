@@ -25,7 +25,7 @@ describe("CSP das telas (04/12/2026)", () => {
     expect(csp).toContain("base-uri 'self'");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("form-action 'self'");
-    expect(diretiva(csp, "connect-src")).toBe("connect-src 'self' https://brasilapi.com.br https://viacep.com.br");
+    expect(diretiva(csp, "connect-src")).toBe("connect-src 'self' https://brasilapi.com.br https://viacep.com.br http://127.0.0.1:47141");
   });
 
   it("cada requisição tem um nonce diferente, em base64 de 16 bytes", () => {

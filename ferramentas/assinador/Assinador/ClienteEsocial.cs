@@ -96,10 +96,15 @@ internal static class ClienteEsocial
         return new RespostaDoDownload(cd, desc, resposta);
     }
 
-    private static async Task<string> Chamar(X509Certificate2 cert, string raiz, string url, string acao, string corpo, CancellationToken ct)
+    /// <summary>
+    /// Chama o webservice com o certificado na conexão (mTLS). umPorVez: a regra
+    /// das consultas de identificadores e download (MOD 7.7.7); o envio e a
+    /// consulta do lote (funcionalidade-668) não têm essa trava.
+    /// </summary>
+    internal static async Task<string> Chamar(X509Certificate2 cert, string raiz, string url, string acao, string corpo, CancellationToken ct, bool umPorVez = true)
     {
-        var trava = UmPorVez.GetOrAdd(raiz, _ => new SemaphoreSlim(1, 1));
-        if (!await trava.WaitAsync(TimeSpan.Zero, ct))
+        var trava = umPorVez ? UmPorVez.GetOrAdd(raiz, _ => new SemaphoreSlim(1, 1)) : null;
+        if (trava is not null && !await trava.WaitAsync(TimeSpan.Zero, ct))
             throw new ErroParaOConnect("Já há uma consulta desta empresa em andamento. O eSocial não aceita duas ao mesmo tempo.");
         try
         {
@@ -129,7 +134,7 @@ internal static class ClienteEsocial
         }
         finally
         {
-            trava.Release();
+            trava?.Release();
         }
     }
 
