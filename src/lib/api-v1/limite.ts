@@ -1,6 +1,7 @@
 import { getPrisma } from "@/lib/prisma";
 import { hit } from "@/lib/rateLimit";
 import { diaEmSaoPaulo, fimDoDia, inicioDoDia } from "@/lib/auditoria/dias";
+import { formatarNumero } from "@/lib/format";
 import { ErroApi } from "./erros";
 
 // O limite da chave do escritório (07/12/2026, FUN-1161): chamadas por minuto,
@@ -71,7 +72,7 @@ export async function conferirLimite(tenantId: string, chaveId: string, agora = 
   const cota = cotaPorDia();
   if (doDia.total >= cota) {
     const segundos = Math.max(1, Math.ceil((fimDoDia(dia).getTime() - agora.getTime()) / 1000));
-    throw new ErroApi("quota_exceeded", `O escritório usou as ${cota.toLocaleString("pt-BR")} chamadas de hoje. A cota volta à meia-noite (horário de Brasília).`, undefined, {
+    throw new ErroApi("quota_exceeded", `O escritório usou as ${formatarNumero(cota, 0)} chamadas de hoje. A cota volta à meia-noite (horário de Brasília).`, undefined, {
       "Retry-After": String(segundos),
     });
   }

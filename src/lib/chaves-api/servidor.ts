@@ -8,8 +8,10 @@ import { ErroApi } from "@/lib/api-v1/erros";
 import {
   ESCOPOS_DA_CHAVE, MAXIMO_DE_CHAVES_ATIVAS, MODULO_API_LEITURA, PREFIXO_DA_CHAVE, chaveDoCabecalho, gravarEscoposDaChave, gravarIps,
   ipPermitido, lerEscoposDaChave, lerIps, novaChaveSchema, pistaDaChave, situacaoDaChave, trocaSchema,
-  type Ambiente, type EscopoDaChave, type SituacaoDaChave,
+  type Ambiente, type ChaveListada, type EscopoDaChave, type SituacaoDaChave,
 } from "./regras";
+
+export type { ChaveListada };
 
 // A chave de API do escritório no banco (07/12/2026, FUN-1161). Fica só o hash
 // (SHA-256 de 256 bits aleatórios: não precisa de sal nem de hash lento). A
@@ -17,15 +19,6 @@ import {
 // vai para log, para a Auditoria nem para URL.
 
 export const hashDaChave = (chave: string) => createHash("sha256").update(chave).digest("hex");
-
-/** O que a tela mostra de uma chave. Nunca o hash. */
-export type ChaveListada = {
-  id: string; name: string; hint: string; scopes: EscopoDaChave[]; environment: Ambiente; situacao: SituacaoDaChave;
-  expiresAt: string | null; lastUsedAt: string | null; lastUsedIp: string | null; createdAt: string; revokedAt: string | null;
-  allowedIps: string[]; createdByName: string | null;
-  /** O nome da chave que nasceu desta na troca (a "nova"). */
-  trocadaPor: string | null;
-};
 
 const campos = {
   id: true, name: true, hint: true, scopes: true, environment: true, expiresAt: true, lastUsedAt: true, lastUsedIp: true,

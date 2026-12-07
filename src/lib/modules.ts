@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { getPrisma } from "@/lib/prisma";
-import { MODULE_CATALOG, MODULOS_DE_TODA_A_EQUIPE, getModuleDef, type ModuleDef } from "@/lib/module-catalog";
+import { MODULE_CATALOG, MODULOS_DA_API, MODULOS_DE_TODA_A_EQUIPE, MODULOS_EM_TODO_PLANO, getModuleDef, type ModuleDef } from "@/lib/module-catalog";
 import { resolverSetorDoModulo, resolverSetoresDoModulo } from "@/lib/modulo-setor";
 
 // `sectorCode` já vem resolvido para o tenant (ver `src/lib/modulo-setor.ts`);
@@ -94,7 +94,8 @@ const estadosDoTenant = cache(async (tenantId: string): Promise<ModuleState[]> =
       sectorCode: dono,
       sectorCodes: m.fixedSector ? [dono] : resolverSetoresDoModulo(dono, ligados.porModulo.get(m.code) ?? []),
       catalogSectorCode: m.sectorCode,
-      enabled: (allowedByPlan === null || allowedByPlan.has(m.code)) && (row?.enabled ?? m.defaultEnabled),
+      // A leitura pela API vem em todo plano (07/12/2026, FUN-1161).
+      enabled: (allowedByPlan === null || allowedByPlan.has(m.code) || MODULOS_EM_TODO_PLANO.has(m.code)) && (row?.enabled ?? m.defaultEnabled),
     };
   });
 });
@@ -160,7 +161,8 @@ export async function getSectorsWithEnabledModules(tenantId: string): Promise<Se
   const states = await getTenantModuleStates(tenantId);
   // A Academia (10/11/2026) é de toda a equipe e não entra em menu de setor:
   // ligada sozinha, não faz o Tech aparecer na troca de setor com o menu vazio.
-  return new Set(states.filter((s) => s.enabled && !MODULOS_DE_TODA_A_EQUIPE.has(s.code)).flatMap((s) => s.sectorCodes));
+  // A API (07/12/2026) também: ligada em todo escritório, não é tela do Tech.
+  return new Set(states.filter((s) => s.enabled && !MODULOS_DE_TODA_A_EQUIPE.has(s.code) && !MODULOS_DA_API.has(s.code)).flatMap((s) => s.sectorCodes));
 }
 
 export async function setModuleEnabled(tenantId: string, code: string, enabled: boolean): Promise<void> {

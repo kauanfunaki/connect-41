@@ -116,6 +116,9 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
   tech_certificados: "escritorio",
   // A Academia (10/11/2026): da equipe, e não de um cliente.
   academia: "escritorio",
+  // A API do Connect (07/12/2026, FUN-1161): a chave é do escritório.
+  api_leitura: "escritorio",
+  api_escrita: "escritorio",
   gestao_painel: "escritorio",
   // O Financeiro da 41 (05/11/2026): é da casa, e não o dinheiro do cliente.
   financeiro_estoque: "escritorio",

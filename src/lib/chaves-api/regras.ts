@@ -167,6 +167,15 @@ export function situacaoDaChave(c: { expiresAt: Date | null; revokedAt: Date | n
   return trocada ? "em_troca" : "ativa";
 }
 
+/** O que a tela mostra de uma chave. Nunca o hash. */
+export type ChaveListada = {
+  id: string; name: string; hint: string; scopes: EscopoDaChave[]; environment: Ambiente; situacao: SituacaoDaChave;
+  expiresAt: string | null; lastUsedAt: string | null; lastUsedIp: string | null; createdAt: string; revokedAt: string | null;
+  allowedIps: string[]; createdByName: string | null;
+  /** O nome da chave que nasceu desta na troca (a "nova"). */
+  trocadaPor: string | null;
+};
+
 /** As rotas da leitura da onda 1, que só aceitam a chave do escritório. */
 export const ROTAS_DA_CHAVE = ["/api/v1/empresas", "/api/v1/documentos-fiscais", "/api/v1/arquivos", "/api/v1/chamados"] as const;
 export function ehRotaDaChave(pathname: string): boolean {

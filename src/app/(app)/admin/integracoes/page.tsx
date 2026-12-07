@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { notFound, redirect } from "next/navigation";
-import { Activity, Building2, FileStack, GitBranch, Mail, MessageSquareText, ShieldCheck, Sparkles, Video } from "lucide-react";
+import { Activity, Building2, FileStack, GitBranch, KeyRound, Mail, MessageSquareText, ShieldCheck, Sparkles, Video } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { canManageMeetings } from "@/lib/integrations/oauth";
@@ -63,7 +63,7 @@ const ICONE_DO_CODIGO: Record<string, React.ReactNode> = {
 };
 
 /** O cartão "WhatsApp" que abre a tela própria, e não o painel ao lado (02/12/2026, FUN-966). */
-const TELA_PROPRIA: Record<string, string> = { whatsapp: "/admin/whatsapp" };
+const TELA_PROPRIA: Record<string, string> = { whatsapp: "/admin/whatsapp", api: "/admin/integracoes/api" };
 
 /** A situação de uma integração do catálogo, no selo e no filtro. */
 function situacaoDoCatalogo(i: IntegracaoNaTela): { selo: { tom: TomDoSelo; rotulo: string }; estado: EstadoDaIntegracao } {
@@ -237,6 +237,20 @@ export default async function IntegracoesPage({
       selo: smtpConfig ? { tom: "sucesso", rotulo: "Configurado" } : { tom: "neutro", rotulo: "Não configurado" },
       estado: smtpConfig ? "ligada" : "desligada",
       detalhe: smtpConfig ? smtpConfig.fromEmail : "Sem ele, o Connect não envia e-mail.",
+    });
+
+    // A API do Connect (07/12/2026, FUN-1161): as chaves do escritório para as
+    // integrações do cliente — n8n, Power BI, ERP. Abre a tela própria.
+    const chavesDeApi = await prisma.apiKey
+      .count({ where: { tenantId: ctx.tenantId, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: agora } }] } })
+      .catch(() => 0);
+    blocos.push({
+      chave: "api",
+      nome: "API do Connect",
+      icone: <KeyRound />,
+      descricao: "Chaves para o n8n, o Power BI ou o ERP lerem os dados do escritório.",
+      selo: chavesDeApi > 0 ? { tom: "sucesso", rotulo: chavesDeApi === 1 ? "1 chave" : `${chavesDeApi} chaves` } : { tom: "neutro", rotulo: "Sem chave" },
+      estado: chavesDeApi > 0 ? "ligada" : "desligada",
     });
 
     if (verOps) blocos.push({
