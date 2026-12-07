@@ -97,9 +97,24 @@ type LinhaDaFatura = Prisma.CoreFaturaCartaoGetPayload<{ select: typeof COLUNAS_
  * `_get_fatura_or_404`: a fatura viva desta empresa e deste cartão. Com `travar`, a linha fica presa até o
  * fim da transação (o `with_for_update(of=FaturaCartao)` do original). O cartão não precisa estar vivo,
  * como lá: a fatura de um cartão removido continua acessível pelo id.
+ *
+ * Com `travarPagamento`, a transação que pagou a fatura também fica presa, e antes do `findFirst` — a
+ * primeira leitura comum, que fixa a foto do REPEATABLE READ (BUG-1154): o que o NEO gravou no pagamento
+ * enquanto esta esperava entra na foto.
  */
-export async function lerFatura(db: Tx, tenantId: string, empresaId: string, cartaoId: string, faturaId: string, travar: boolean): Promise<LinhaDaFatura | null> {
-  if (travar) await db.$queryRaw`SELECT id FROM core_faturas_cartao WHERE id = ${faturaId} FOR UPDATE`;
+export async function lerFatura(
+  db: Tx,
+  tenantId: string,
+  empresaId: string,
+  cartaoId: string,
+  faturaId: string,
+  travar: boolean,
+  travarPagamento = false,
+): Promise<LinhaDaFatura | null> {
+  if (travar) {
+    const [l] = await db.$queryRaw<{ transacaoId: string | null }[]>`SELECT transacaoId FROM core_faturas_cartao WHERE id = ${faturaId} FOR UPDATE`;
+    if (travarPagamento && l?.transacaoId) await db.$queryRaw`SELECT id FROM core_transacoes WHERE id = ${l.transacaoId} FOR UPDATE`;
+  }
   return db.coreFaturaCartao.findFirst({ where: { id: faturaId, cartaoId, tenantId, empresaId, deletedAt: null }, select: COLUNAS_DA_FATURA });
 }
 
@@ -351,9 +366,12 @@ export async function associarPagamento(tenantId: string, empresaId: string, car
   try {
     return await comFaturaTravada(tenantId, empresaId, cartaoId, faturaId, async (tx, f) => {
       if (f.transacaoId !== null) return conferirAssociacao(f, null, false, decDoBanco("0"))!;
-      await tx.$queryRaw`SELECT id FROM core_transacoes WHERE id = ${transacaoId} FOR UPDATE`;
       // A transação desfeita não vale (o original não olhava o `deleted_at`), como nas notas e nos comprovantes.
-      const t = await tx.coreTransacao.findFirst({ where: { id: transacaoId, tenantId, empresaId, deletedAt: null }, select: { dc: true, valor: true } });
+      // Lida pela trava (BUG-1154): o `findFirst` depois do `FOR UPDATE` lia a foto tirada em `lerFatura`, e
+      // a transação desfeita enquanto esta esperava ainda aparecia viva.
+      const [l] = await tx.$queryRaw<{ tenantId: string; empresaId: string; dc: string; valor: string; deletedAt: Date | null }[]>`
+        SELECT tenantId, empresaId, dc, CAST(valor AS CHAR) AS valor, deletedAt FROM core_transacoes WHERE id = ${transacaoId} FOR UPDATE`;
+      const t = l && l.tenantId === tenantId && l.empresaId === empresaId && l.deletedAt === null ? { dc: l.dc, valor: l.valor } : null;
       const outra = t ? await tx.coreFaturaCartao.findFirst({ where: { transacaoId, id: { not: faturaId } }, select: { id: true } }) : null;
       const { soma } = await totais(tx, faturaId);
       const recusa = conferirAssociacao(f, t ? { dc: t.dc, valor: decDoBanco(t.valor) } : null, !!outra, soma);
