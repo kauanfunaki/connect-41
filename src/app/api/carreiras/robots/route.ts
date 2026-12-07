@@ -3,7 +3,8 @@ import { configDeCarreiras, ehHostDeCarreiras } from "@/lib/carreiras/enderecoDe
 import { robotsDoPortal } from "@/lib/carreiras/indexacao";
 
 // O `/robots.txt` do 41 Carreiras: o proxy reescreve para cá só no endereço do
-// portal. Em qualquer outro host, 404 — o Connect não ganha robots por tabela.
+// portal. Em qualquer outro host, 404 — o Connect não ganha robots por tabela:
+// o dele é outro, src/app/robots.ts (07/12/2026), e só barra as telas internas.
 export const dynamic = "force-dynamic";
 
 export function GET(req: NextRequest) {
