@@ -154,7 +154,7 @@ function opsCenter(metodo: string, montar: (b: IdsPorModelo, a: IdsPorModelo) =>
 }
 
 /** Os casos de Server Action não usam os tokens das integrações. */
-const SEM_TOKEN: ContextoDoCaso = { tokenPessoal: "", tokenDoOps: "" };
+const SEM_TOKEN: ContextoDoCaso = { tokenPessoal: "", tokenDoOps: "", chaveDoEscritorio: "" };
 
 /** Um e-mail que não se repete entre rodadas: o cadastro repetido pararia antes do id do B. */
 const emailNovo = (quem: string) => `bateria.${quem}.${Date.now()}.${Math.floor(Math.random() * 1e6)}@exemplo.com.br`;
