@@ -649,6 +649,78 @@ model PersonalApiToken {
   @@map("personal_api_tokens")
 }
 
+/// A chave de API do escritório (07/12/2026, FUN-1161, fase 1 da API do
+/// Connect): a credencial de uma integração — o n8n, o Power BI, o ERP do
+/// cliente —, e não de uma pessoa. O administrador cria em Administração ›
+/// Integrações › API, com os escopos, a validade e a lista de IPs. Fica só o
+/// hash (SHA-256 de 256 bits aleatórios); a chave em claro (`c41k_…` na
+/// produção, `c41t_…` no teste) aparece uma vez, na resposta de quem criou.
+/// Ver src/lib/chaves-api e docs/API-DO-CONNECT.md.
+model ApiKey {
+  id          String    @id @default(uuid())
+  tenantId    String
+  name        String    @db.VarChar(120)
+  /// O começo e o fim da chave, para reconhecer qual é (c41k_ab12…f9e0).
+  hint        String    @db.VarChar(24)
+  keyHash     String    @unique @db.Char(64)
+  /// Os escopos, separados por vírgula (ex.: "empresas:ler,chamados:ler").
+  scopes      String    @db.VarChar(500)
+  /// "producao" (c41k_) ou "teste" (c41t_).
+  environment String    @default("producao") @db.VarChar(10)
+  /// Nula: não vence. A troca põe aqui o fim da sobreposição da chave antiga.
+  expiresAt   DateTime?
+  /// Os IPs (ou faixas IPv4 em CIDR) que podem usar a chave, separados por
+  /// vírgula. Nulo: qualquer IP.
+  allowedIps  String?   @db.VarChar(1000)
+  /// A chave que esta substituiu na troca. A antiga continua valendo até o
+  /// `expiresAt` dela — a sobreposição para trocar a chave na integração sem parada.
+  previousKeyId String?
+  createdById String?
+  lastUsedAt  DateTime?
+  lastUsedIp  String?   @db.VarChar(45)
+  revokedAt   DateTime?
+  revokedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@map("api_keys")
+}
+
+/// Cada chamada da API feita com a chave do escritório (07/12/2026, FUN-1161):
+/// a leitura incluída, que não vai para a `audit_logs`. É o que a Auditoria
+/// mostra no filtro "API" e a base da cota por dia. Guardada por 90 dias
+/// (src/lib/api-v1/registroDeChamadas.ts).
+model ApiRequestLog {
+  id         String   @id @default(uuid())
+  tenantId   String
+  /// Sem chave estrangeira: a linha fica mesmo que a chave saia.
+  apiKeyId   String?
+  /// O nome da chave no momento da chamada.
+  keyName    String   @db.VarChar(120)
+  method     String   @db.VarChar(8)
+  /// A rota no formato do OpenAPI (/api/v1/empresas/{id}), sem o id.
+  route      String   @db.VarChar(120)
+  status     Int      @db.SmallInt
+  /// O `error.code` da resposta, quando deu erro.
+  errorCode  String?  @db.VarChar(40)
+  durationMs Int
+  /// Quantos registros saíram (o tamanho da página, 1 no detalhe).
+  records    Int?
+  ip         String?  @db.VarChar(45)
+  userAgent  String?  @db.VarChar(255)
+  requestId  String   @db.VarChar(128)
+  createdAt  DateTime @default(now())
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, createdAt])
+  @@index([apiKeyId, createdAt])
+  // A limpeza dos 90 dias varre todos os escritórios.
+  @@index([createdAt])
+  @@map("api_request_logs")
+}
+
 /// O contador do endereço curto (10/11/2026, pedido do Kauan): o último número
 /// dado em cada tela do escritório — empresa, pessoa, chamado, processo,
 /// transferencia, pendencia, tarefa e controle-interno. O número nunca é
@@ -913,6 +985,9 @@ model HelpdeskTicket {
   @@index([tenantId, requesterSectorCode, status])
   @@index([tenantId, handlingSectorCode, status])
   @@index([tenantId, hubPending])
+  // A leitura pela API do Connect (07/12/2026, FUN-1161): `updated_since` e o
+  // cursor andam em (updatedAt, id), do escritório da chave.
+  @@index([tenantId, updatedAt, id])
   @@map("helpdesk_tickets")
 }
 
@@ -1637,6 +1712,8 @@ enum TrainingParticipantStatus {
 model Tenant {
   opsApiKeys OpsApiKey[]
   personalApiTokens PersonalApiToken[]
+  apiKeys ApiKey[]
+  apiRequestLogs ApiRequestLog[]
   shortAddressCounters ShortAddressCounter[]
   academiaTextos AcademiaTexto[]
   academiaQuestoes AcademiaQuestao[]
@@ -2850,6 +2927,9 @@ model Company {
   @@index([tenantId])
   @@index([tenantId, status])
   @@index([tenantId, taxRegimeKind])
+  // A leitura pela API do Connect (07/12/2026, FUN-1161): `updated_since` e o
+  // cursor andam em (updatedAt, id), do escritório da chave.
+  @@index([tenantId, updatedAt, id])
   @@map("companies")
 }
 
@@ -4472,6 +4552,9 @@ model FiscalDocument {
   @@index([tenantId, situation, destination])
   @@index([tenantId, accessKey])
   @@index([tenantId, spedTipo, spedIdentificador])
+  // A leitura pela API do Connect (07/12/2026, FUN-1161): `updated_since` e o
+  // cursor andam em (updatedAt, id), do escritório da chave.
+  @@index([tenantId, updatedAt, id])
   @@map("fiscal_documents")
 }
 
@@ -12603,6 +12686,9 @@ model DriveFile {
   // de rede (MIG-1120) são ~160 mil arquivos. O [tenantId, folderId] de cima é
   // o começo deste e fica, pela mesma razão do comentário acima.
   @@index([tenantId, folderId, deletedAt, createdAt, sizeBytes])
+  // A leitura pela API do Connect (07/12/2026, FUN-1161): `updated_since` e o
+  // cursor andam em (updatedAt, id), do escritório da chave.
+  @@index([tenantId, updatedAt, id])
   @@map("drive_files")
 }
 
