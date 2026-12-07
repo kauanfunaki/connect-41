@@ -50,7 +50,7 @@ export function DependentesDoDp2({
     >
       {dependentes.length > 0 && (
         <TabelaPadrao className="mb-4">
-          <table className="w-full min-w-[720px]">
+          <table className="w-full min-w-180">
             <thead>
               <tr>
                 <th className={TH}>Colaborador</th>
