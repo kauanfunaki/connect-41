@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { chamarComSessao } from "@/lib/auth/sessaoNaAcao";
 import { Button } from "@/components/ui/Button";
@@ -10,6 +10,9 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 export type EstadoDoDp2 = { ok: boolean; texto: string } | null;
 
 export type AcaoDoDp2 = (anterior: EstadoDoDp2, dados: FormData) => Promise<EstadoDoDp2>;
+
+/** Avisa os outros formulários do DP 2 da tela que uma ação terminou. */
+const OUTRA_ACAO = "connect:dp2-acao";
 
 /**
  * Formulário do DP 2: o botão de enviar e, ao lado, o resultado da ação
@@ -61,13 +64,17 @@ export function FormularioDoDp2({
   // A ação que falha no caminho (sessão vencida, servidor reiniciando) vira o
   // texto ao lado do botão em vez de derrubar a página (bug-1055); com a
   // sessão vencida, renova e repete uma vez.
+  const eu = useId();
   const [estado, enviar, enviando] = useActionState<EstadoDoDp2, FormData>(
-    (anterior, dados) =>
-      chamarComSessao(() => acao(anterior, dados), {
+    (anterior, dados) => {
+      // Avisa no envio: o formulário que apaga uma linha some com ela antes de ver o resultado.
+      window.dispatchEvent(new CustomEvent(OUTRA_ACAO, { detail: eu }));
+      return chamarComSessao(() => acao(anterior, dados), {
         renovar: () => fetch("/api/auth/refresh", { method: "POST" }).then((r) => r.ok),
         falha: (texto) => ({ ok: false, texto }),
         repassar: unstable_rethrow,
-      }),
+      });
+    },
     null
   );
   const formulario = useRef<HTMLFormElement>(null), [perguntando, setPerguntando] = useState(false);
@@ -81,6 +88,23 @@ export function FormularioDoDp2({
     limparDepois.current = false;
     limparMenos(f, manterAposEnviar);
   }, [estado, manterAposEnviar]);
+  // O resultado de outra ação na mesma tela torna este velho (achado da
+  // validação das funcionalidades 752 e 747: depois de excluir o horário, o
+  // "Horário criado" seguia ao lado do botão de criar). Quando outro formulário
+  // do DP 2 é enviado, este esconde o seu texto até o próximo resultado dele.
+  const [ultimoVisto, setUltimoVisto] = useState<EstadoDoDp2>(null);
+  const [escondido, setEscondido] = useState(false);
+  if (estado !== ultimoVisto) {
+    setUltimoVisto(estado);
+    setEscondido(false);
+  }
+  useEffect(() => {
+    const ouvir = (e: Event) => {
+      if ((e as CustomEvent<string>).detail !== eu) setEscondido(true);
+    };
+    window.addEventListener(OUTRA_ACAO, ouvir);
+    return () => window.removeEventListener(OUTRA_ACAO, ouvir);
+  }, [eu]);
   const concluir = useRef(aoConcluir);
   useEffect(() => {
     concluir.current = aoConcluir;
@@ -108,7 +132,7 @@ export function FormularioDoDp2({
           <ConfirmDialog open={perguntando} title={confirmar.titulo} description={confirmar.texto} confirmLabel={confirmar.rotulo}
             onConfirm={() => { setPerguntando(false); formulario.current?.requestSubmit(); }} onCancel={() => setPerguntando(false)} />
         )}
-        {estado && (
+        {estado && !escondido && (
           <span role="status" className={`text-fs-2 ${estado.ok ? "text-success-fg" : "text-danger"}`}>
             {estado.texto}
           </span>
