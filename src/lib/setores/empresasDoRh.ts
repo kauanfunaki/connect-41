@@ -5,7 +5,8 @@
 // da própria 41. Em vez de copiar as telas do DP para o Recrutamento, as telas
 // de RH ficam no DP 2 (o DP que vai ficar) e o Recrutamento as recebe pelo
 // "Também em", com esta regra: "Empresas que o setor vê no RH" — Todas,
-// Clientes ou Só as do escritório (as marcadas em `Company.isOffice`). Serve
+// Clientes ou Só as do escritório (as marcadas em `Company.isOfficeCompany`, a mesma
+// marca da ficha da empresa, MEL-1141). Serve
 // igual a outro escritório que use o DP como RH dele.
 //
 // É a régua de quais empresas a pessoa abre nas telas de empresa do DP 2 (o

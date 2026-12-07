@@ -7,6 +7,7 @@ import type { AuthContext } from "@/lib/auth/context";
 import { isFullAccess } from "@/lib/auth/papeis";
 import { getTenantModuleStates } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
+import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
 import { ALCANCE_TOTAL, alcanceNoRh, alcanceTotal, filtrarNoAlcance, lerEmpresasDoRh, motivoForaDoRh, type AlcanceNoRh } from "./empresasDoRh";
 
 /** As telas de RH: as do DP 2, o DP que vai ficar (decisão do Kauan, 06/12/2026). */
@@ -36,17 +37,20 @@ const regrasDoEscritorio = cache(async (tenantId: string): Promise<Map<string, s
   }
 });
 
-/** As empresas marcadas como do escritório. Uma consulta por requisição; erro = nenhuma. */
-export const empresasDoEscritorio = cache(async (tenantId: string): Promise<ReadonlySet<string>> => {
+/**
+ * As empresas marcadas como do escritório (`Company.isOfficeCompany`, a mesma
+ * marca da ficha da empresa, MEL-1141), pela consulta de
+ * src/lib/empresas/doEscritorioServidor.ts. Erro = nenhuma, e a tela não cai.
+ */
+async function marcadasDoEscritorio(tenantId: string): Promise<ReadonlySet<string>> {
   if (!tenantId) return new Set();
   try {
-    const linhas = await getPrisma().company.findMany({ where: { tenantId, isOffice: true }, select: { id: true } });
-    return new Set(linhas.map((l) => l.id));
+    return new Set(await empresasDoEscritorio(tenantId));
   } catch (err) {
     console.error("[empresas-do-rh] leitura das empresas do escritório", err);
     return new Set();
   }
-});
+}
 
 /**
  * As empresas do bloco "Empresas que o setor vê no RH", em Setores e módulos:
@@ -57,10 +61,10 @@ export const empresasDoEscritorio = cache(async (tenantId: string): Promise<Read
 export async function empresasDaRegraDoRh(tenantId: string): Promise<{ doEscritorio: { id: string; nome: string }[]; paraMarcar: { id: string; nome: string }[] }> {
   try {
     const empresas = await getPrisma().company.findMany({
-      where: { tenantId, OR: [{ isOffice: true }, { status: "ACTIVE" }] },
-      select: { id: true, name: true, displayName: true, isOffice: true },
+      where: { tenantId, OR: [{ isOfficeCompany: true }, { status: "ACTIVE" }] },
+      select: { id: true, name: true, displayName: true, isOfficeCompany: true },
     });
-    const porNome = empresas.map((e) => ({ id: e.id, nome: nomeExibicao(e), doEscritorio: e.isOffice })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    const porNome = empresas.map((e) => ({ id: e.id, nome: nomeExibicao(e), doEscritorio: e.isOfficeCompany })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     return {
       doEscritorio: porNome.filter((e) => e.doEscritorio).map(({ id, nome }) => ({ id, nome })),
       paraMarcar: porNome.filter((e) => !e.doEscritorio).map(({ id, nome }) => ({ id, nome })),
@@ -90,7 +94,7 @@ export async function lerAlcanceNoRh(ctx: Pick<AuthContext, "tenantId" | "role" 
 export async function filtrarEmpresasDoRh<E extends { id: string }>(ctx: Pick<AuthContext, "tenantId" | "role" | "sectors">, empresas: readonly E[]): Promise<E[]> {
   const alcance = await lerAlcanceNoRh(ctx);
   if (alcanceTotal(alcance)) return [...empresas];
-  return filtrarNoAlcance(empresas, alcance, await empresasDoEscritorio(ctx.tenantId));
+  return filtrarNoAlcance(empresas, alcance, await marcadasDoEscritorio(ctx.tenantId));
 }
 
 /** A recusa quando alguma das empresas está fora do alcance; `null` quando todas cabem. */
@@ -99,5 +103,5 @@ export async function recusaDoRh(ctx: Pick<AuthContext, "tenantId" | "role" | "s
   if (ids.length === 0) return null;
   const alcance = await lerAlcanceNoRh(ctx);
   if (alcanceTotal(alcance)) return null;
-  return motivoForaDoRh(alcance, ids, await empresasDoEscritorio(ctx.tenantId));
+  return motivoForaDoRh(alcance, ids, await marcadasDoEscritorio(ctx.tenantId));
 }

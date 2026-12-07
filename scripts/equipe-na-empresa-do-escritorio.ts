@@ -10,7 +10,7 @@
 //   ... --recrutamento       liga também o Recrutamento aos Colaboradores ("Também em…")
 //
 // Passo a passo:
-//   1. a migration 20261206140000_contatos_e_empresa_do_escritorio aplicada
+//   1. a migration 20261207130000_contatos_e_empresa_do_escritorio aplicada
 //      (`npx prisma migrate deploy`, nunca `db push`);
 //   2. o administrador marca a empresa do escritório na ficha da empresa
 //      ("Empresa do escritório", na Visão geral) — se ela não existir, cadastra;

@@ -140,6 +140,8 @@ export async function definirEmpresasDoRh(sectorId: string, escolha: string): Pr
  * Marca ou desmarca uma empresa como do escritório (06/12/2026, MEL-1142): a
  * marca que a regra "Só as do escritório" lê. Vale para o escritório inteiro,
  * não só para o setor aberto; por isso mora na mesma permissão das regras.
+ * É a `Company.isOfficeCompany`, a mesma que o administrador liga na ficha da
+ * empresa (MEL-1141, `marcarEmpresaDoEscritorio` de empresas/actions.ts).
  */
 export async function marcarEmpresaDoEscritorio(companyId: string, marcar: boolean): Promise<ActionState> {
   const ctx = await getAuthContext();
@@ -149,7 +151,7 @@ export async function marcarEmpresaDoEscritorio(companyId: string, marcar: boole
   try {
     const empresa = await getPrisma().company.findFirst({ where: { id: companyId, tenantId: ctx.tenantId }, select: { id: true, name: true, displayName: true } });
     if (!empresa) return { error: "Empresa não encontrada neste escritório." };
-    await getPrisma().company.update({ where: { id: empresa.id }, data: { isOffice: marcar } });
+    await getPrisma().company.update({ where: { id: empresa.id }, data: { isOfficeCompany: marcar } });
     await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "company.update", entityType: "Company", entityId: empresa.id, metadata: { empresa: nomeExibicao(empresa), regra: marcar ? "Marcada como empresa do escritório" : "Deixou de ser empresa do escritório" } });
   } catch (err) {
     console.error("[marcarEmpresaDoEscritorio]", err);

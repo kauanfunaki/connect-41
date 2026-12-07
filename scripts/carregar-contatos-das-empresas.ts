@@ -8,7 +8,7 @@
 //   npx tsx --env-file=.env scripts/carregar-contatos-das-empresas.ts            # prévia, não grava
 //   npx tsx --env-file=.env scripts/carregar-contatos-das-empresas.ts --aplicar
 //
-// Antes: a migration 20261206140000_contatos_e_empresa_do_escritorio aplicada
+// Antes: a migration 20261207130000_contatos_e_empresa_do_escritorio aplicada
 // (`npx prisma migrate deploy`, nunca `db push`). Pode rodar de novo: o que já
 // está nos Contatos não se repete (a regra é src/lib/contatos/carga.ts). A
 // prévia mostra só números por escritório, nenhum nome.

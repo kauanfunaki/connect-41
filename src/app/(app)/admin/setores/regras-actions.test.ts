@@ -119,10 +119,10 @@ describe("marcarEmpresaDoEscritorio", () => {
   it("marca e desmarca a empresa do escritório de quem pede", async () => {
     expect(await marcarEmpresaDoEscritorio("emp-escritorio", true)).toBeNull();
     expect(m.db.company.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "emp-escritorio", tenantId: "escritorio-a" } }));
-    expect(m.db.company.update).toHaveBeenCalledWith({ where: { id: "emp-escritorio" }, data: { isOffice: true } });
+    expect(m.db.company.update).toHaveBeenCalledWith({ where: { id: "emp-escritorio" }, data: { isOfficeCompany: true } });
     expect(m.logAudit.mock.calls[0]![0]).toMatchObject({ action: "company.update", metadata: { empresa: "Escritório Exemplo", regra: "Marcada como empresa do escritório" } });
     expect(await marcarEmpresaDoEscritorio("emp-escritorio", false)).toBeNull();
-    expect(m.db.company.update).toHaveBeenLastCalledWith({ where: { id: "emp-escritorio" }, data: { isOffice: false } });
+    expect(m.db.company.update).toHaveBeenLastCalledWith({ where: { id: "emp-escritorio" }, data: { isOfficeCompany: false } });
   });
 
   it("recusa empresa de outro escritório e quem não administra", async () => {
