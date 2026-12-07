@@ -124,6 +124,8 @@ export type ResultadoIrrf = {
   valor: number;
   naoRetido: boolean;
   memoria: string[];
+  /** O que entrou na conta: o ajuste manual do INSS refaz o IRRF a partir daqui (funcionalidade-768). */
+  entrada?: EntradaIrrf;
 };
 
 function impostoPelaTabela(base: number, tabela: TabelaIrrf) {
@@ -188,5 +190,6 @@ export function calcularIrrf(e: EntradaIrrf, tabela: TabelaIrrf): ResultadoIrrf 
     valor,
     naoRetido,
     memoria,
+    entrada: { ...e },
   };
 }

@@ -4,7 +4,7 @@ import { CONVENCAO_DA_CLT, calcularMes, type CalculoDaPessoa, type EventoDoMotor
 import { RUBRICAS_PADRAO, type PapelDaRubrica, type RubricaDoMotor } from "./rubricas";
 import { tabelasDaCompetencia } from "./tabelas";
 
-function calculo(): CalculoDaPessoa {
+function calculo(salarioBase = 3000): CalculoDaPessoa {
   const t = tabelasDaCompetencia("2026-11");
   if (!t.ok) throw new Error("tabelas");
   const porPapel = new Map(RUBRICAS_PADRAO.filter((r) => r.papel).map((r) => [r.papel as PapelDaRubrica, r]));
@@ -15,7 +15,7 @@ function calculo(): CalculoDaPessoa {
   ];
   return calcularMes({
     ano: 2026, mes: 11, admissao: null, desligamento: null,
-    vinculo: { salarioBase: 3000, tipoSalario: "MENSAL", horasMensais: 220, dependentesIrrf: 0, filhosSalarioFamilia: 0, insalubridade: "NENHUM", periculosidade: false, valeTransporte: false, aprendiz: false },
+    vinculo: { salarioBase, tipoSalario: "MENSAL", horasMensais: 220, dependentesIrrf: 0, filhosSalarioFamilia: 0, insalubridade: "NENHUM", periculosidade: false, valeTransporte: false, aprendiz: false },
     eventos, rubricas: porPapel, tabelas: t.tabelas, convencao: CONVENCAO_DA_CLT,
     empresa: { patronalNoDas: false, ratAliquota: 2, fap: 1, terceirosAliquota: 5.8 }, diasUteis: 20, diasDeDescanso: 10,
   });
@@ -70,7 +70,44 @@ describe("ajuste manual do cálculo (funcionalidade-768)", () => {
     expect(a.inss.valor).toBe(300);
     expect(a.inss.memoria.at(-1)).toContain("→ 300,00");
     expect(a.descontos).toBe(soma(a, "DESCONTO"));
+    // Sem a tabela do IRRF, o IRRF fica e o alerta avisa.
     expect(a.irrf.valor).toBe(c.irrf.valor);
+    expect(a.alertas.at(-1)).toContain("o IRRF não foi refeito");
+  });
+
+  it("INSS ajustado refaz o IRRF com o INSS novo (funcionalidade-768)", () => {
+    const t = tabelasDaCompetencia("2026-11");
+    if (!t.ok) throw new Error("tabelas");
+    const c = calculo(9000);
+    const cod = codigoDo(c, "INSS");
+    expect(c.irrf.valor).toBeGreaterThan(0);
+    const novoInss = Math.round((c.inss.valor - 200) * 100) / 100;
+    const { calculo: a } = aplicarAjustes(c, [{ campo: `ITEM:${cod}`, valor: novoInss, motivo: "Conferido com a Domínio" }], t.tabelas.irrf.dados);
+    // 200 a menos de INSS na dedução: 27,5% de 200 a mais de IRRF.
+    expect(a.irrf.valor).toBe(Math.round((c.irrf.valor + 55) * 100) / 100);
+    expect(a.irrf.entrada!.inss).toBe(Math.round((c.irrf.entrada!.inss - 200) * 100) / 100);
+    expect(a.irrf.memoria.at(-1)).toContain("Refeito com o INSS ajustado à mão");
+    expect(soma(a, "DESCONTO")).toBe(a.descontos);
+    expect(a.itens.find((i) => i.papel === "IRRF")!.valor).toBe(a.irrf.valor);
+    expect(a.liquido).toBe(Math.round((c.liquido + 200 - 55) * 100) / 100);
+    expect(a.alertas).toEqual(c.alertas);
+  });
+
+  it("INSS e IRRF ajustados juntos: vale o IRRF digitado", () => {
+    const t = tabelasDaCompetencia("2026-11");
+    if (!t.ok) throw new Error("tabelas");
+    const c = calculo(9000);
+    const { calculo: a } = aplicarAjustes(
+      c,
+      [
+        { campo: `ITEM:${codigoDo(c, "INSS")}`, valor: 500, motivo: "Conferido com a Domínio" },
+        { campo: `ITEM:${codigoDo(c, "IRRF")}`, valor: 1000, motivo: "Conferido com a Domínio" },
+      ],
+      t.tabelas.irrf.dados
+    );
+    expect(a.inss.valor).toBe(500);
+    expect(a.irrf.valor).toBe(1000);
+    expect(a.itens.find((i) => i.papel === "IRRF")!.valor).toBe(1000);
   });
 
   it("FGTS e provisões: refaz o total dos encargos e das provisões, com a nota na memória", () => {
