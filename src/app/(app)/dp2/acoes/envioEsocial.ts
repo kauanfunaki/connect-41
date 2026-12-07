@@ -6,6 +6,7 @@
 // está em src/lib/dp2/esocial/envio.ts.
 
 import { revalidatePath } from "next/cache";
+import { gravarTotalizadoresDoRetorno } from "@/lib/dp2/esocial/totalizadoresServidor";
 import { logAudit } from "@/lib/audit";
 import { acesso, empresaDoEscritorio, type Acesso } from "@/lib/dp2/acoesComuns";
 import { aplicarRetorno, prepararLote, registrarEnvio, registrarRecusaDoEnvio, type Grupo, type Ocorrencia, type RetornoDoEvento } from "@/lib/dp2/esocial/envio";
@@ -74,5 +75,9 @@ export async function aplicarRetornoEsocialAction(
   if (r.situacao === "LOTE_RECUSADO") return { ok: false, erro: `O eSocial recusou o lote inteiro (${r.motivo}). Os ${r.devolvidos} evento(s) voltaram a "Pronto".` };
   const partes = [`${r.aceitos} aceito(s)`, `${r.rejeitados} rejeitado(s)`];
   if (r.semRetorno) partes.push(`${r.semRetorno} sem retorno ainda`);
+  // Os totalizadores (S-5001 a S-5013) que vieram junto vão para a conferência da competência (funcionalidade-755).
+  const xmls = (lote.eventos ?? []).flatMap((e) => (Array.isArray(e.totalizadores) ? e.totalizadores.filter((x): x is string => typeof x === "string") : []));
+  const totalizadores = await gravarTotalizadoresDoRetorno(a.tenantId, companyId, a.userId, xmls);
+  if (totalizadores) partes.push(`${totalizadores} totalizador(es) guardado(s) na competência`);
   return { ok: true, texto: `Retorno do lote ${protocolo}: ${partes.join(", ")}.${r.rejeitados ? " Veja o motivo na fila." : ""}` };
 }

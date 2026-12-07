@@ -18,7 +18,8 @@ export type Ocorrencia = { codigo: string | null; descricao: string | null; tipo
 /** O que fica gravado no evento: o último retorno do eSocial sobre ele. */
 export type RetornoGravado = { cdResposta: number; descResposta: string; ocorrencias: Ocorrencia[]; quando: string; doLote?: boolean };
 
-export type RetornoDoEvento = { id: string; cdResposta: number; descResposta: string; nrRecibo: string | null; ocorrencias: Ocorrencia[] };
+/** totalizadores: o XML de cada S-50xx que voltou com o evento (Assinador 0.2.1, funcionalidade-755). */
+export type RetornoDoEvento = { id: string; cdResposta: number; descResposta: string; nrRecibo: string | null; ocorrencias: Ocorrencia[]; totalizadores?: string[] };
 
 export const NOME_DO_GRUPO: Record<Grupo, string> = { "1": "Tabelas", "2": "Não periódicos", "3": "Periódicos" };
 

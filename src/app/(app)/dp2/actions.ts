@@ -42,6 +42,7 @@ import { gerarParcelas, lerPagamento, lerParcelamento } from "@/lib/dp2/parcelam
 import { documentoDoColaborador, lerTipoDeDocumento, movimentacaoDaEmpresa, quadroDeHorarioDaEmpresa } from "@/lib/dp2/documentosServidor";
 import { pastaDoModeloDaEmpresa } from "@/lib/serpro/situacaoFiscal";
 import { lerTotalizadores } from "@/lib/dp2/esocial/totalizadores";
+import { gravarTotalizadores } from "@/lib/dp2/esocial/totalizadoresServidor";
 import { calcularRescisaoDaPessoa, dadosDaRescisao, type AvisoDaRescisao } from "@/lib/dp2/rescisaoServidor";
 import { TIPOS_DE_INFORMACAO, ehTipoDeInformacao, lerInformacao } from "@/lib/dp2/apuracao";
 import { lerOutraBase, mesAnterior } from "@/lib/dp2/outrasBasesInss";
@@ -1464,33 +1465,7 @@ export async function importarTotalizadoresAction(_: EstadoDoDp2, fd: FormData):
         .join(" ")
     );
   }
-  const cpfs = [...new Set(validos.map((v) => v.cpf).filter((c): c is string => !!c))];
-  const recibos = [...new Set(validos.map((v) => v.reciboBase).filter((r): r is string => !!r))];
-  const [pessoas, eventos] = await Promise.all([
-    cpfs.length ? prisma.person.findMany({ where: { tenantId: a.tenantId, currentCompanyId: comp.companyId }, select: { id: true, cpf: true } }) : [],
-    recibos.length ? prisma.dp2EventoEsocial.findMany({ where: { tenantId: a.tenantId, companyId: comp.companyId, recibo: { in: recibos } }, select: { id: true, recibo: true } }) : [],
-  ]);
-  const pessoaDoCpf = new Map(pessoas.map((p) => [(p.cpf ?? "").replace(/\D/g, ""), p.id]));
-  const eventoDoRecibo = new Map(eventos.map((e) => [e.recibo, e.id]));
-  await prisma.$transaction([
-    ...validos.map((v) => prisma.dp2TotalizadorEsocial.deleteMany({ where: { tenantId: a.tenantId, companyId: comp.companyId, tipo: v.tipo, perApur: v.perApur, cpf: v.cpf } })),
-    prisma.dp2TotalizadorEsocial.createMany({
-      data: validos.map((v) => ({
-        tenantId: a.tenantId,
-        companyId: comp.companyId,
-        competenciaId,
-        personId: v.cpf ? (pessoaDoCpf.get(v.cpf) ?? null) : null,
-        tipo: v.tipo,
-        perApur: v.perApur,
-        cpf: v.cpf,
-        reciboBase: v.reciboBase,
-        eventoId: v.reciboBase ? (eventoDoRecibo.get(v.reciboBase) ?? null) : null,
-        valores: v.valores,
-        arquivo: v.arquivo.slice(0, 255),
-        importadoPorId: a.userId,
-      })),
-    }),
-  ]);
+  await gravarTotalizadores(a.tenantId, comp.companyId, competenciaId, a.userId, validos);
   await logAudit({
     tenantId: a.tenantId,
     userId: a.userId,
