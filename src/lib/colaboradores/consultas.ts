@@ -10,8 +10,13 @@ import { personActiveWhere, type PersonActiveFilter } from "@/lib/personActiveFi
 import { LIMITE_DA_BUSCA, cortarBusca, ondeDaBusca } from "./busca";
 import { resumoDaEmpresa, type ResumoDaEmpresa } from "./resumoDaEmpresa";
 
-/** Colaborador de empresa cliente — não a equipe do escritório, não candidato. */
-const DE_CLIENTE = { type: PersonType.COLABORADOR, isInternal: false } as const;
+/**
+ * Colaborador, não candidato. Desde 06/12/2026 (MEL-1141) a equipe do
+ * escritório entra também: é o quadro da empresa do escritório
+ * (`Company.isOfficeCompany`). Quem não alcança a equipe continua sem vê-la —
+ * o recorte é o `scopedPersonWhere`, espalhado depois.
+ */
+const DE_CLIENTE = { type: PersonType.COLABORADOR } as const;
 
 /** O que a linha da tabela mostra. */
 const CAMPOS_DA_LINHA = {
@@ -30,7 +35,7 @@ const CAMPOS_DA_LINHA = {
 } as const;
 
 async function base(ctx: AuthContext) {
-  return { ...(await scopedPersonWhere(ctx)), ...DE_CLIENTE };
+  return { ...DE_CLIENTE, ...(await scopedPersonWhere(ctx)) };
 }
 
 /** Os colaboradores de uma empresa, página a página, com o filtro de cadastro. */

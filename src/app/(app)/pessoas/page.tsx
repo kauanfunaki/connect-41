@@ -3,7 +3,12 @@ import { Plus, Users } from "lucide-react";
 import { CascoDaTabela, ForaDaLista, contarItens } from "@/components/shared/CascoDaTabela";
 import { getPrisma } from "@/lib/prisma";
 import { PersonType } from "@/generated/prisma/enums";
-import { getAuthContext, canWrite } from "@/lib/auth/context";
+import { canWrite } from "@/lib/auth/context";
+import { abrirTelaDoModulo } from "@/lib/auth/modulo";
+import { MODULO_DA_EQUIPE } from "@/lib/pessoas/equipe";
+import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
+import { redirect } from "next/navigation";
+import { Aviso } from "@/components/ui/Aviso";
 import { scopedPersonWhere } from "@/lib/auth/scope";
 import { PessoasTable } from "@/components/pessoas/PessoasTable";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
@@ -30,23 +35,37 @@ export default async function PessoasPage({
   searchParams: Promise<{ search?: string; page?: string; situacao?: string }>;
 }) {
   const { search, page, situacao } = await searchParams;
-  const ctx = await getAuthContext();
+  // Só quem alcança o módulo dos Colaboradores abre a equipe (06/12/2026,
+  // MEL-1141): era a lista que todo usuário via, com CPF e conta de acesso.
+  const { ctx } = await abrirTelaDoModulo(MODULO_DA_EQUIPE);
   const canCreate = canWrite(ctx.role);
 
   const prisma = getPrisma();
+  // A equipe é o quadro da empresa do escritório, nos Colaboradores do DP
+  // (06/12/2026, MEL-1141). Com a empresa marcada e toda a equipe nela, esta
+  // lista leva para lá; enquanto alguém da equipe estiver fora (a carga ainda
+  // não rodou), ela continua, com o aviso.
+  const doEscritorio = await empresasDoEscritorio(ctx.tenantId);
+  const foraDaEmpresa =
+    doEscritorio.length > 0
+      ? await prisma.person.count({
+          where: { tenantId: ctx.tenantId, type: PersonType.COLABORADOR, isInternal: true, OR: [{ currentCompanyId: null }, { currentCompanyId: { notIn: doEscritorio } }] },
+        })
+      : 0;
+  if (doEscritorio.length > 0 && foraDaEmpresa === 0) redirect(`/colaboradores-clientes?empresa=${doEscritorio[0]}`);
   const pageNum = Math.max(1, parseInt(page ?? "1"));
   // Sem `?situacao=`, a listagem traz só quem está ativo — ver src/lib/personActiveFilter.ts.
   const situacaoFiltro = resolvePersonActiveFilter(situacao);
   const ocultandoInativos = estaOcultandoInativos(situacaoFiltro);
 
   const baseWhere = {
-    ...(await scopedPersonWhere(ctx)),
     type: PersonType.COLABORADOR,
     // Só a equipe da própria 41. O pessoal das empresas clientes saiu daqui em
     // 2026-09-02 para /colaboradores-clientes: Cadastros é módulo geral, usado
     // por todos os setores, e a lista de colaborador de cliente é do DP.
     isInternal: true,
     ...(search ? { name: { contains: search } } : {}),
+    ...(await scopedPersonWhere(ctx)),
   };
 
   const where = { ...baseWhere, ...personActiveWhere(situacaoFiltro) };
@@ -84,7 +103,7 @@ export default async function PessoasPage({
           item do grupo Cadastros no menu lateral, sem a fileira de abas
           Empresas/Pessoas no alto. */}
       <PageHeader
-        title="Pessoas"
+        title="Equipe do escritório"
         action={canCreate ? (
           <Button
             href="/pessoas/nova?internal=1"
@@ -96,7 +115,15 @@ export default async function PessoasPage({
       />
 
       <div id="cadastros-content">
-
+      {doEscritorio.length === 0 ? (
+        <Aviso tom="info" className="mb-4">
+          A equipe vai para os Colaboradores do DP quando houver uma empresa marcada como do escritório: o administrador marca na ficha da empresa.
+        </Aviso>
+      ) : (
+        <Aviso tom="atencao" className="mb-4">
+          {foraDaEmpresa === 1 ? "1 pessoa da equipe ainda está" : `${foraDaEmpresa} pessoas da equipe ainda estão`} fora da empresa do escritório. Com todas nela, esta lista passa a abrir nos Colaboradores do DP.
+        </Aviso>
+      )}
 
       {/* Contagem, busca e filtro na barra do casco (07/10/2026), como as
           filas irmãs de 05/10: eram a busca e o filtro soltos acima da
@@ -122,8 +149,8 @@ export default async function PessoasPage({
             search
               ? "Tente ajustar a busca."
               : canCreate
-                ? "São os funcionários do próprio escritório — use “+ Nova pessoa”, no alto da tela, para cadastrar. O pessoal das empresas clientes fica em Colaboradores de clientes."
-                : "São os funcionários do próprio escritório. O pessoal das empresas clientes fica em Colaboradores de clientes."
+                ? "São os funcionários do próprio escritório — use “+ Nova pessoa”, no alto da tela, para cadastrar. O pessoal das empresas clientes fica nos Colaboradores do DP."
+                : "São os funcionários do próprio escritório. O pessoal das empresas clientes fica nos Colaboradores do DP."
           }
         />
       ) : (

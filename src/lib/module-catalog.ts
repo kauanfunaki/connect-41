@@ -503,14 +503,20 @@ export const MODULE_CATALOG: ModuleDef[] = [
     icon: "UserSearch",
     group: "Seleção",
   },
+  // Os Colaboradores saíram do Recrutamento para o DP em 06/12/2026 (MEL-1141,
+  // alternativa A do Kauan): o DP é o RH de qualquer empresa, a do próprio
+  // escritório incluída (`Company.isOfficeCompany`), cuja equipe é o quadro
+  // dela. O código ficou o de antes, para não perder os módulos ligados, a
+  // ordem salva do menu e os setores do "Também em…": o Recrutamento continua
+  // com a tela se o administrador o ligar a ela.
   {
     code: "recrutamento_colaboradores_clientes",
-    label: "Colaboradores de clientes",
-    sectorCode: "recrutamento",
-    description: "Pessoas que trabalham nas empresas clientes — o cadastro que alimenta admissão, férias e rescisão do DP",
+    label: "Colaboradores",
+    sectorCode: "dp",
+    description: "Quem trabalha em cada empresa — a do escritório incluída — e alimenta admissão, férias e rescisão do DP",
     defaultEnabled: true,
     icon: "Users",
-    group: "Cadastros",
+    group: "Pessoas",
   },
   {
     code: "recrutamento_whatsapp",
@@ -532,7 +538,10 @@ export const MODULE_CATALOG: ModuleDef[] = [
   },
   {
     code: "dp_colaboradores",
-    label: "Colaboradores",
+    // "Admissões" desde 06/12/2026 (MEL-1141): "Colaboradores" passou a ser a
+    // lista de quem trabalha em cada empresa. A tela é /admissoes, com as abas
+    // de desligamentos e férias.
+    label: "Admissões",
     sectorCode: "dp",
     description: "Admissões, rescisões e férias — ciclo de vida do colaborador",
     defaultEnabled: true,

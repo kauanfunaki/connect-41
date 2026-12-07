@@ -16,6 +16,8 @@ import { formatCalendarDate } from "@/lib/format";
 import { nomeExibicao } from "@/lib/companyName";
 import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
+import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
+import { comAsDoEscritorioNoAlto } from "@/lib/empresas/doEscritorio";
 import { resolvePersonActiveFilter, estaOcultandoInativos, situacaoSelecionada, campoDaSituacaoDaPessoa, SITUACAO_TODOS } from "@/lib/personActiveFilter";
 import { LIMITE_DA_BUSCA, modoDaTela, termoDaBusca } from "@/lib/colaboradores/busca";
 import { buscarEmTodasAsEmpresas, colaboradoresDaEmpresa, lerResumoDaEmpresa, type LinhaDeColaborador } from "@/lib/colaboradores/consultas";
@@ -51,6 +53,12 @@ function paraALinha(p: LinhaDeColaborador): LinhaDaTabelaDeColaboradores {
  * `recrutamento`; quem procurar pelo módulo de DP acha os fluxos
  * (`/admissoes`, `/desligamentos`, `/ferias`).
  *
+ * **Colaboradores do DP** (06/12/2026, MEL-1141, alternativa A do Kauan): a
+ * tela passou para o DP e perdeu o "de clientes" — outro escritório pode usar
+ * o DP como o RH dele. A empresa do escritório (`Company.isOfficeCompany`)
+ * entra no seletor, no alto, e o quadro dela é a equipe (`isInternal`). O
+ * endereço continua o mesmo.
+ *
  * **Uma empresa por vez** (14/10/2026, escolha "1C — Seletor de empresa no
  * topo" do Kauan). Abria na lista de todo mundo em ordem alfabética — cerca de
  * 4 mil pessoas em ~400 empresas, 200 páginas — com a empresa só numa coluna.
@@ -78,17 +86,26 @@ export default async function ColaboradoresClientesPage({
   const filtro = resolvePersonActiveFilter(params.situacao);
   const situacao = situacaoSelecionada(filtro) || undefined;
 
-  const empresas = await empresasDoSeletor(ctx.tenantId);
+  // A empresa do escritório (06/12/2026, MEL-1141) entra no seletor, no alto
+  // e marcada, mesmo fora das ativas: a equipe é o quadro dela.
+  const doEscritorio = await empresasDoEscritorio(ctx.tenantId);
+  const ativas = await empresasDoSeletor(ctx.tenantId);
+  const foraDasAtivas = doEscritorio.filter((id) => !ativas.some((e) => e.id === id));
+  const empresas = comAsDoEscritorioNoAlto(
+    [...ativas, ...(foraDasAtivas.length > 0 ? await empresasDoSeletor(ctx.tenantId, foraDasAtivas) : [])],
+    new Set(doEscritorio)
+  );
   const { escolha, empresa, foco } = await escolherEmpresaDaTela(ctx, params.empresa ?? params.companyId, empresas, { comFoco: true });
   const companyId = empresa?.id ?? null;
+  const daEquipe = companyId !== null && doEscritorio.includes(companyId);
   const modo = modoDaTela(busca, escolha);
 
   const cabecalho = (
     <PageHeader
-      title="Colaboradores de clientes"
+      title="Colaboradores"
       action={
         canCreate ? (
-          <Button href="/pessoas/nova?tipo=cliente" variant="primary">
+          <Button href={daEquipe ? "/pessoas/nova?tipo=interno" : "/pessoas/nova?tipo=cliente"} variant="primary">
             <Plus size={14} />
             Novo colaborador
           </Button>
@@ -154,7 +171,7 @@ export default async function ColaboradoresClientesPage({
             <EmptyState
               icon={<Search />}
               title="Ninguém encontrado"
-              description="Confira o nome ou o CPF. A busca procura em todas as empresas clientes."
+              description="Confira o nome ou o CPF. A busca procura em todas as empresas."
             />
           ) : (
             <ColaboradoresTable
@@ -178,7 +195,7 @@ export default async function ColaboradoresClientesPage({
   if (modo === "escolher" || !companyId) {
     return tela(
       empresas.length === 0 ? (
-        <EmptyState icon={<Users />} title="Nenhuma empresa ativa" description="Os colaboradores aparecem aqui por empresa cliente." />
+        <EmptyState icon={<Users />} title="Nenhuma empresa ativa" description="Os colaboradores aparecem aqui por empresa." />
       ) : (
         <EscolhaAEmpresa escolha={escolha} porQue="A lista mostra o pessoal de uma empresa por vez." />
       )
@@ -213,9 +230,11 @@ export default async function ColaboradoresClientesPage({
             icon={<Users />}
             title={filtro.kind === "ativos" ? "Nenhum colaborador nesta empresa" : "Nenhum colaborador encontrado"}
             description={
-              filtro.kind === "ativos"
-                ? "São as pessoas que trabalham na empresa cliente, não a equipe do escritório."
-                : "Tente outro filtro."
+              filtro.kind !== "ativos"
+                ? "Tente outro filtro."
+                : daEquipe
+                  ? "É a empresa do escritório: a equipe aparece aqui. Quem ainda não está nela entra pela carga da equipe ou por “Novo colaborador”."
+                  : "São as pessoas que trabalham nesta empresa."
             }
           />
         ) : (

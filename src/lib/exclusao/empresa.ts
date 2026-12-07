@@ -533,7 +533,7 @@ async function previaDe(db: Tx, tenantId: string, e: EmpresaDaPrevia): Promise<P
         funcionarios.length === 1
           ? `Excluir também ${funcionarios[0].name}, funcionário desta empresa`
           : `Excluir também os ${formatarNumero(funcionarios.length, 0)} funcionários desta empresa`,
-      ajuda: "Sem marcar, eles continuam em Colaboradores de clientes, sem empresa.",
+      ajuda: "Sem marcar, eles continuam nos Colaboradores do DP, sem empresa.",
       trazHistorico: itensDosFuncionarios.some((i) => i.historico),
       itens: itensDosFuncionarios,
     };

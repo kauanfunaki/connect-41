@@ -157,6 +157,9 @@ const EMPRESA: Ligacao[] = [
   { modelo: "HonorarioEmpresaSemPasta", campo: "company", fk: "companyId", tratamento: "cascata" },
   { modelo: "HonorarioManual", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["honorário informado à mão", "honorários informados à mão"] },
   { modelo: "HonorarioContato", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["contato do contrato", "contatos do contrato"] },
+  // O vínculo do contato com a empresa (06/12/2026, MEL-1141): sai junto; o
+  // contato fica nos Cadastros, sem esta empresa.
+  { modelo: "ContactCompany", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["vínculo de contato", "vínculos de contato"] },
   { modelo: "HonorarioTermoGerado", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["registro de termo aditivo gerado", "registros de termo aditivo gerado"] },
   { modelo: "HonorarioAcessoriasEnvio", campo: "company", fk: "companyId", tratamento: "cascata", rotulo: ["envio de honorário ao Acessórias", "envios de honorário ao Acessórias"], historico: true },
   // O contrato do honorário (06/12/2026, MEL-1149) sai com a empresa, e as vigências com ele.
