@@ -49,6 +49,19 @@ export const consultarTrabalhador = (p: { cnpj: string; cpf: string; dtIni: stri
 
 export const baixarEventos = (p: { cnpj: string; ids: string[]; thumbprint: string }) => chamar<RespostaDoDownload>("/esocial/baixar", p);
 
+export type OcorrenciaDoEsocial = { codigo: string | null; descricao: string | null; tipo: string | null; localizacao: string | null };
+export type RespostaDoEnvioDoLote = { ok: true; certificado: string; ambiente: string; cdResposta: number; descResposta: string; protocolo: string | null; ocorrencias: OcorrenciaDoEsocial[] } | Falha;
+export type RespostaDaConsultaDoLote =
+  | { ok: true; certificado: string; cdResposta: number; descResposta: string; ocorrencias: OcorrenciaDoEsocial[]; eventos: { id: string; cdResposta: number; descResposta: string; nrRecibo: string | null; ocorrencias: OcorrenciaDoEsocial[] }[] }
+  | Falha;
+
+/** Assina e envia o lote (só produção restrita: o Assinador recusa outro ambiente). Funcionalidade-668. */
+export const enviarLote = (p: { cnpj: string; grupo: string; eventos: { id: string; xml: string }[]; thumbprint: string }) =>
+  chamar<RespostaDoEnvioDoLote>("/esocial/enviar-lote", p);
+
+/** O retorno do processamento do lote, pelo protocolo. */
+export const consultarLote = (p: { cnpj: string; protocolo: string; thumbprint: string }) => chamar<RespostaDaConsultaDoLote>("/esocial/consultar-lote", p);
+
 /** O certificado que combina com a empresa (mesma raiz do CNPJ), se estiver ligado. */
 export function certificadoDaEmpresa(certs: CertificadoNoWindows[], cnpj: string | null): CertificadoNoWindows | undefined {
   const raiz = (cnpj ?? "").replace(/\D/g, "").slice(0, 8);

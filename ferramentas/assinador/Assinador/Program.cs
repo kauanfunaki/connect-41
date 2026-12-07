@@ -85,6 +85,24 @@ app.MapPost("/esocial/baixar", async (PedidoDeDownload p, CancellationToken ct) 
         return new { ok = true, certificado = Certificados.NomeDe(cert), cdResposta = r.CdResposta, descResposta = r.DescResposta, xml = r.Xml };
     }));
 
+// Envio do lote e consulta do retorno (07/12/2026, funcionalidade-668): só na produção restrita.
+app.MapPost("/esocial/enviar-lote", async (PedidoDeEnvio p, CancellationToken ct) =>
+    await Responder(async () =>
+    {
+        var cert = Certificados.Escolher(p.Thumbprint, p.Cnpj);
+        var eventos = (p.Eventos ?? []).Select(e => new EnvioEsocial.EventoParaEnviar(e.Id, e.Xml)).ToList();
+        var r = await EnvioEsocial.Enviar(cert, p.Cnpj, p.Grupo, eventos, ct);
+        return new { ok = true, certificado = Certificados.NomeDe(cert), ambiente = "producao-restrita", cdResposta = r.CdResposta, descResposta = r.DescResposta, protocolo = r.Protocolo, ocorrencias = r.Ocorrencias };
+    }));
+
+app.MapPost("/esocial/consultar-lote", async (PedidoDaConsultaDoLote p, CancellationToken ct) =>
+    await Responder(async () =>
+    {
+        var cert = Certificados.Escolher(p.Thumbprint, p.Cnpj);
+        var r = await EnvioEsocial.Consultar(cert, p.Cnpj, p.Protocolo, ct);
+        return new { ok = true, certificado = Certificados.NomeDe(cert), cdResposta = r.CdResposta, descResposta = r.DescResposta, ocorrencias = r.Ocorrencias, eventos = r.Eventos };
+    }));
+
 Console.WriteLine($"Assinador do Connect {versao} em http://127.0.0.1:{porta} — deixe esta janela aberta enquanto usa o eSocial no Connect.");
 app.Run();
 
@@ -108,5 +126,11 @@ static async Task<IResult> Responder(Func<Task<object>> trabalho)
 internal sealed record PedidoDeConsulta(string Cnpj, string Cpf, DateTime DtIni, DateTime DtFim, string? Thumbprint, bool Restrita = false);
 
 internal sealed record PedidoDeDownload(string Cnpj, string[] Ids, string? Thumbprint, bool Restrita = false);
+
+internal sealed record EventoDoPedido(string Id, string Xml);
+
+internal sealed record PedidoDeEnvio(string Cnpj, string Grupo, EventoDoPedido[]? Eventos, string? Thumbprint);
+
+internal sealed record PedidoDaConsultaDoLote(string Cnpj, string Protocolo, string? Thumbprint);
 
 public partial class Program;

@@ -5,6 +5,10 @@
 // pedido do Connect) ou o certificado do escritório guardado cifrado no
 // servidor. Esta é a peça em que a escolha se encaixa: quem gera os eventos
 // (`eventos.ts`) e a fila (`servidor.ts`) não mudam.
+//
+// 07/12/2026 (funcionalidade-668): enquanto a decisão não sai, o envio vai
+// pelo Assinador do Connect no computador de quem envia, a partir do navegador
+// (`envio.ts` e `components/dp2/EnvioAoEsocial.tsx`), só para a produção restrita.
 
 export type ResultadoDoEnvio = { ok: true; protocolo: string } | { ok: false; erro: string };
 

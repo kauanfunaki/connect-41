@@ -55,7 +55,10 @@ export function cspDasTelas(nonce: string, emDesenvolvimento: boolean): string {
     "font-src 'self' data:",
     // brasilapi.com.br: autocompletar dados da empresa a partir do CNPJ; viacep.com.br:
     // autocompletar endereço a partir do CEP (ambos em EmpresaForm.tsx).
-    "connect-src 'self' https://brasilapi.com.br https://viacep.com.br",
+    // http://127.0.0.1:47141: o Assinador do Connect, neste computador (consulta,
+    // download e envio do eSocial pelo DP 2; lib/dp2/esocial/assinador.ts). Sem
+    // ele aqui, a CSP de 04/12 barrava o navegador de falar com o Assinador.
+    "connect-src 'self' https://brasilapi.com.br https://viacep.com.br http://127.0.0.1:47141",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "object-src 'none'",

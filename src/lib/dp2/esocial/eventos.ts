@@ -239,7 +239,12 @@ export function eventoS1000(e: EmpregadorEsocial, novoId: GeradorDeId): EventoGe
     el("infoEmpregador", [
       el("inclusao", [
         el("idePeriodo", [el("iniValid", e.iniValid)]),
-        el("infoCadastro", [el("classTrib", e.classTrib), el("indDesFolha", "0"), el("indOptRegEletron", "1")]),
+        // indCoop e indConstr: obrigatórios para pessoa jurídica (a produção restrita
+        // recusou o S-1000 sem o indCoop em 07/12/2026). 0 = não é cooperativa nem
+        // construtora; o doméstico (pessoa física) não informa.
+        // indOptRegEletron saiu: a NT S-1.3 07/2026 (rev.) diz que o campo "deixará
+        // de ser informado" (produção restrita em 09/11/2026, produção em 23/11/2026).
+        el("infoCadastro", [el("classTrib", e.classTrib), e.domestico ? null : el("indCoop", "0"), e.domestico ? null : el("indConstr", "0"), el("indDesFolha", "0")]),
       ]),
     ]),
   ]);
@@ -257,7 +262,11 @@ export function eventoS1005(e: EmpregadorEsocial, novoId: GeradorDeId): EventoGe
     el("infoEstab", [
       el("inclusao", [
         el("ideEstab", [el("tpInsc", "1"), el("nrInsc", digitos(e.cnpj)), el("iniValid", e.iniValid)]),
-        el("dadosEstab", [el("cnaePrep", cnae), el("aliqGilrat", [el("aliqRat", String(Math.round(e.ratAliquota))), el("fap", decimal(e.fap, 4))])]),
+        // aliqRat e fap só vão com processo (procAdmJudRat/procAdmJudFap): sem
+        // ele, o eSocial usa o RAT do CNAE e o FAP da tabela da Receita e recusa
+        // o valor informado (ocorrências 1504 e 1737 na produção restrita,
+        // 07/12/2026). O Connect ainda não guarda esses processos.
+        el("dadosEstab", [el("cnaePrep", cnae), { tag: "aliqGilrat", filhos: [] }]),
       ]),
     ]),
   ]);

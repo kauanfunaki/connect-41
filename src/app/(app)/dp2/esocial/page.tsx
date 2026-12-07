@@ -3,7 +3,6 @@ import { Landmark } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Aviso } from "@/components/ui/Aviso";
 import { Selo } from "@/components/ui/Selo";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
@@ -19,12 +18,13 @@ import { getPrisma } from "@/lib/prisma";
 import { formatInstantDateTime } from "@/lib/format";
 import { abrirTelaDeEmpresaDoDp2, mesAtual, nomeDaCompetencia } from "@/lib/dp2/tela";
 import { GRUPO_DO_EVENTO, NOME_DO_EVENTO, type TipoDeEvento } from "@/lib/dp2/esocial/leiaute";
-import { TRANSMISSAO_PENDENTE } from "@/lib/dp2/esocial/transmissao";
 import type { Pendencia } from "@/lib/dp2/esocial/eventos";
 import { Input } from "@/components/ui/Input";
 import { FormulariosDeSst } from "@/components/dp2/FormulariosDeSst";
 import { DoencaEmAcidente } from "@/components/dp2/DoencaEmAcidente";
 import { EventosDeProcessos } from "@/components/dp2/EventosDeProcessos";
+import { EnvioAoEsocial } from "@/components/dp2/EnvioAoEsocial";
+import { lotesEsperandoRetorno, type RetornoGravado } from "@/lib/dp2/esocial/envio";
 import { colaboradoresDaEmpresa } from "@/lib/dp2/servidor";
 import { MOTIVOS_DE_AFASTAMENTO, TIPOS_DE_REINTEGRACAO } from "@/lib/dp2/esocial/naoPeriodicos";
 import {
@@ -63,14 +63,23 @@ const TOM: Record<string, "atencao" | "marca" | "sucesso" | "perigo" | "neutro">
   EXCLUIDO: "neutro",
   REABERTO: "neutro",
 };
+/** O motivo que o eSocial deu ao rejeitar o evento (ou o lote), para a fila (funcionalidade-668). */
+function motivoDoRetorno(retorno: unknown): string | null {
+  const r = retorno as RetornoGravado | null;
+  if (!r || r.cdResposta === 201 || r.cdResposta === 202) return null;
+  const ocorrencias = (r.ocorrencias ?? []).map((o) => [o.codigo, o.descricao].filter(Boolean).join(" ")).filter(Boolean);
+  const prefixo = r.doLote ? "O eSocial recusou o lote" : "Rejeitado pelo eSocial";
+  return `${prefixo} (${r.cdResposta} ${r.descResposta}).${ocorrencias.length ? ` ${ocorrencias.join(" · ")}` : ""}`;
+}
+
 /** O que o evento faz com o alvo, para a fila dizer "retifica", "exclui" ou "reabre". */
 const VERBO_DO_ALVO: Record<string, string> = { "S-3000": "exclui", "S-1298": "reabre", "S-1200": "retifica", "S-1210": "retifica" };
 
 /**
  * eSocial do DP 2 (12/11/2026, fase 3a): os eventos da empresa em foco —
  * tabelas e periódicos — gerados do que o DP 2 já tem, com as pendências de
- * cadastro e o XML para conferir. A assinatura e o envio ainda não estão
- * ligados (decisão do Victor em 12/11/2026).
+ * cadastro e o XML para conferir. O envio pelo Assinador do Connect entrou
+ * em 07/12/2026 (funcionalidade-668), só para a produção restrita.
  */
 export default async function EsocialDoDp2({ searchParams }: { searchParams: Promise<{ empresa?: string; tipo?: string }> }) {
   const params = await searchParams;
@@ -91,7 +100,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
     prisma.dp2EventoEsocial.findMany({
       where: { tenantId: tela.tenantId, companyId: tela.empresa.id },
       orderBy: [{ createdAt: "desc" }],
-      select: { id: true, tipo: true, referencia: true, situacao: true, pendencias: true, createdAt: true, personId: true, recibo: true, alvoId: true, person: { select: { name: true } } },
+      select: { id: true, tipo: true, referencia: true, situacao: true, pendencias: true, createdAt: true, personId: true, recibo: true, alvoId: true, retorno: true, person: { select: { name: true } } },
       take: 300,
     }),
     prisma.dp2Competencia.findMany({
@@ -103,6 +112,11 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
     colaboradoresDaEmpresa(tela.tenantId, tela.empresa.id),
   ]);
   const comContrato = pessoas.filter((p) => p.dp2Vinculo && !p.dismissalDate);
+  // O envio pelo Assinador (07/12/2026, funcionalidade-668): o CNPJ e os lotes esperando retorno.
+  const [empresaDoEnvio, lotesNoAguardo] = await Promise.all([
+    prisma.company.findFirst({ where: { id: tela.empresa.id, tenantId: tela.tenantId }, select: { cnpj: true } }),
+    lotesEsperandoRetorno(tela.tenantId, tela.empresa.id),
+  ]);
   // Os ambientes de trabalho cadastrados (funcionalidade-761), para o S-2240.
   const medicosDoAso = await getPrisma().dp2Medico.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, orderBy: { nome: "asc" }, select: { id: true, nome: true, crm: true, uf: true } });
   const ambientesDeSst = await getPrisma().dp2Ambiente.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, orderBy: { nome: "asc" }, select: { id: true, nome: true, agentes: true } });
@@ -132,16 +146,24 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
     <PageContainer>
       {cabecalho}
       <FiltroDaEmpresa foco={tela.foco} />
-      <Aviso tom="info" className="mb-5">
-        {TRANSMISSAO_PENDENTE} Os eventos saem no ambiente de testes (produção restrita) e ainda não passaram pelo validador dos XSD oficiais.
-      </Aviso>
+      {tela.podeAgir && (
+        <Secao titulo="Enviar ao eSocial" apoio="O Assinador do Connect, aberto neste computador, assina cada evento pronto com o certificado ligado no CertDigital e envia o lote. O resultado de cada evento (recibo ou motivo da rejeição) vem na consulta do retorno, alguns minutos depois." className="mb-5">
+          <EnvioAoEsocial
+            companyId={tela.empresa.id}
+            cnpj={empresaDoEnvio?.cnpj ?? null}
+            prontos={{ "1": prontosNoGrupo("1"), "2": prontosNoGrupo("2"), "3": prontosNoGrupo("3") }}
+            s1000Aceito={eventos.some((e) => e.tipo === "S-1000" && (e.situacao === "ACEITO" || e.situacao === "RETIFICADO"))}
+            lotes={lotesNoAguardo}
+          />
+        </Secao>
+      )}
 
       <div className="mb-5">
         <FaixaDeTotais
           itens={[
             { rotulo: "Prontos", valor: String(conta("PRONTO")), detalhe: "Esperando a assinatura e o envio" },
             { rotulo: "Com pendência", valor: String(conta("PENDENCIA")), tom: conta("PENDENCIA") ? "text-warning-fg" : undefined, detalhe: "Falta cadastro" },
-            { rotulo: "Enviados", valor: String(conta("ENVIADO") + conta("ACEITO")), detalhe: "Quando o envio estiver ligado" },
+            { rotulo: "Enviados", valor: String(conta("ENVIADO") + conta("ACEITO")), detalhe: `${conta("ACEITO")} aceito(s) · ${conta("REJEITADO")} rejeitado(s)` },
           ]}
         />
       </div>
@@ -475,6 +497,9 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
                         <Selo tom={TOM[e.situacao] ?? "neutro"}>{NOME_DA_SITUACAO[e.situacao] ?? e.situacao}</Selo>
                         {ps.filter((p) => p.bloqueia).length > 0 && <span className="block text-fs-2 text-warning-fg mt-1">{ps.filter((p) => p.bloqueia).map((p) => p.texto).join(" ")}</span>}
                         {e.recibo && <span className="block text-fs-2 text-fg-muted mt-1 tabular-nums">Recibo {e.recibo}</span>}
+                        {(e.situacao === "REJEITADO" || e.situacao === "PRONTO") && motivoDoRetorno(e.retorno) && (
+                          <span className="block text-fs-2 text-danger-fg mt-1">{motivoDoRetorno(e.retorno)}</span>
+                        )}
                         {e.alvoId && (
                           <span className="block text-fs-2 text-fg-muted mt-1">
                             {VERBO_DO_ALVO[e.tipo] ?? "aponta para"} {alvoDe.get(e.alvoId) ?? "um evento anterior"}

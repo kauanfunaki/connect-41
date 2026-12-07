@@ -170,7 +170,16 @@ export async function gerarTabelas(tenantId: string, companyId: string, iniValid
   }
   for (const [cnpj, nome] of tomadores) eventos.push(eventoS1020(empregador, novoId, { cnpj, nome }));
   for (const r of rubricas) eventos.push(eventoS1010(empregador, rubricaEsocial(r), novoId));
-  return { ok: true as const, ...(await guardar(tenantId, companyId, null, userId, eventos)) };
+  // A tabela que o eSocial já aceitou não sai de novo como inclusão: ele recusa
+  // a inclusão repetida (achado no envio à produção restrita, 07/12/2026). O
+  // empregador é um só; as outras tabelas contam pela referência.
+  const aceitas = await getPrisma().dp2EventoEsocial.findMany({
+    where: { tenantId, companyId, tipo: { in: [...new Set(eventos.map((e) => e.tipo))] }, situacao: { in: ["ACEITO", "RETIFICADO"] } },
+    select: { tipo: true, referencia: true },
+  });
+  const jaAceita = (e: EventoGerado) => aceitas.some((a) => a.tipo === e.tipo && (e.tipo === "S-1000" || a.referencia === e.referencia));
+  const novos = eventos.filter((e) => !jaAceita(e));
+  return { ok: true as const, ...(await guardar(tenantId, companyId, null, userId, novos)), jaAceitas: eventos.length - novos.length };
 }
 
 export function rubricaEsocial(r: {

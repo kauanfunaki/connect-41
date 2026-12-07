@@ -1,0 +1,115 @@
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Xml;
+using Xunit;
+
+namespace Assinador.Tests;
+
+/// <summary>O envio do lote à produção restrita (funcionalidade-668), sem rede.</summary>
+public class EnvioTests
+{
+    private static X509Certificate2 CertificadoDeTeste()
+    {
+        using var rsa = RSA.Create(2048);
+        var pedido = new CertificateRequest("CN=041 CONTABILIDADE LTDA:31052957000105", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var c = pedido.CreateSelfSigned(DateTimeOffset.Now.AddDays(-1), DateTimeOffset.Now.AddDays(30));
+        return X509CertificateLoader.LoadPkcs12(c.Export(X509ContentType.Pfx), null);
+    }
+
+    private const string Id = "ID1310529570000002026120710000000001";
+
+    private static string S1000(string tpAmb = "2", string nrInsc = "31052957", string id = Id) =>
+        "<eSocial xmlns=\"http://www.esocial.gov.br/schema/evt/evtInfoEmpregador/v_S_01_03_00\">" +
+        $"<evtInfoEmpregador Id=\"{id}\"><ideEvento><tpAmb>{tpAmb}</tpAmb><procEmi>1</procEmi><verProc>Connect-DP2-1.0</verProc></ideEvento>" +
+        $"<ideEmpregador><tpInsc>1</tpInsc><nrInsc>{nrInsc}</nrInsc></ideEmpregador><infoEmpregador/></evtInfoEmpregador></eSocial>";
+
+    [Fact]
+    public void Lote_leva_o_evento_assinado_o_empregador_e_o_transmissor_do_certificado()
+    {
+        using var cert = CertificadoDeTeste();
+        var lote = EnvioEsocial.MontarLote(cert, "31.052.957/0001-05", "1", [new(Id, S1000())]);
+
+        var doc = new XmlDocument { PreserveWhitespace = true };
+        doc.LoadXml(lote);
+        Assert.Equal("http://www.esocial.gov.br/schema/lote/eventos/envio/v1_1_1", doc.DocumentElement!.NamespaceURI);
+        Assert.Contains("<envioLoteEventos grupo=\"1\">", lote);
+        Assert.Contains("<ideEmpregador><tpInsc>1</tpInsc><nrInsc>31052957</nrInsc></ideEmpregador>", lote);
+        Assert.Contains("<ideTransmissor><tpInsc>1</tpInsc><nrInsc>31052957000105</nrInsc></ideTransmissor>", lote);
+        Assert.Contains($"<evento Id=\"{Id}\"><eSocial xmlns=", lote);
+
+        // A assinatura do evento confere sozinha, fora do lote.
+        var evento = new XmlDocument { PreserveWhitespace = true };
+        evento.LoadXml(doc.GetElementsByTagName("evento")[0]!.InnerXml);
+        Assert.True(AssinaturaXml.Conferir(evento));
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("3")]
+    public void Evento_fora_da_producao_restrita_e_recusado(string tpAmb)
+    {
+        using var cert = CertificadoDeTeste();
+        var e = Assert.Throws<ErroParaOConnect>(() => EnvioEsocial.MontarLote(cert, "31052957000105", "1", [new(Id, S1000(tpAmb))]));
+        Assert.Contains("produção restrita", e.Message);
+    }
+
+    [Fact]
+    public void Evento_de_outro_empregador_e_recusado()
+    {
+        using var cert = CertificadoDeTeste();
+        Assert.Throws<ErroParaOConnect>(() => EnvioEsocial.MontarLote(cert, "31052957000105", "1", [new(Id, S1000(nrInsc: "48291730"))]));
+    }
+
+    [Fact]
+    public void Id_que_nao_confere_e_lote_grande_sao_recusados()
+    {
+        using var cert = CertificadoDeTeste();
+        Assert.Throws<ErroParaOConnect>(() => EnvioEsocial.MontarLote(cert, "31052957000105", "1", [new("ID9", S1000())]));
+        var muitos = Enumerable.Range(1, 51).Select(i => new EnvioEsocial.EventoParaEnviar($"ID{i}", S1000(id: $"ID{i}"))).ToList();
+        Assert.Throws<ErroParaOConnect>(() => EnvioEsocial.MontarLote(cert, "31052957000105", "1", muitos));
+        Assert.Throws<ErroParaOConnect>(() => EnvioEsocial.MontarLote(cert, "31052957000105", "4", [new(Id, S1000())]));
+    }
+
+    [Fact]
+    public void Le_o_protocolo_do_envio()
+    {
+        const string soap = "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body><EnviarLoteEventosResponse xmlns=\"http://www.esocial.gov.br/servicos/empregador/lote/eventos/envio/v1_1_0\"><EnviarLoteEventosResult>" +
+            "<eSocial xmlns=\"http://www.esocial.gov.br/schema/lote/eventos/envio/retornoEnvio/v1_1_0\"><retornoEnvioLoteEventos><ideEmpregador><tpInsc>1</tpInsc><nrInsc>31052957</nrInsc></ideEmpregador>" +
+            "<status><cdResposta>201</cdResposta><descResposta>Lote Recebido com Sucesso.</descResposta></status>" +
+            "<dadosRecepcaoLote><dhRecepcao>2026-12-07T10:00:00</dhRecepcao><versaoAplicativoRecepcao>1.0</versaoAplicativoRecepcao><protocoloEnvio>1.2.202612.0000000000000000001</protocoloEnvio></dadosRecepcaoLote>" +
+            "</retornoEnvioLoteEventos></eSocial></EnviarLoteEventosResult></EnviarLoteEventosResponse></s:Body></s:Envelope>";
+        var r = EnvioEsocial.LerEnvio(soap);
+        Assert.Equal(201, r.CdResposta);
+        Assert.Equal("1.2.202612.0000000000000000001", r.Protocolo);
+    }
+
+    [Fact]
+    public void Le_o_recibo_e_as_ocorrencias_de_cada_evento()
+    {
+        const string soap = "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\"><s:Body><ConsultarLoteEventosResponse><ConsultarLoteEventosResult>" +
+            "<eSocial xmlns=\"http://www.esocial.gov.br/schema/lote/eventos/envio/retornoProcessamento/v1_3_0\"><retornoProcessamentoLoteEventos>" +
+            "<status><cdResposta>201</cdResposta><descResposta>Lote Processado com Sucesso.</descResposta></status><retornoEventos>" +
+            "<evento Id=\"IDA\"><retornoEvento><eSocial xmlns=\"http://www.esocial.gov.br/schema/evt/retornoEvento/v1_2_1\"><retornoEvento Id=\"IDA\">" +
+            "<processamento><cdResposta>201</cdResposta><descResposta>Sucesso.</descResposta></processamento><recibo><nrRecibo>1.1.0000000000000000001</nrRecibo></recibo>" +
+            "</retornoEvento></eSocial></retornoEvento></evento>" +
+            "<evento Id=\"IDB\"><retornoEvento><eSocial xmlns=\"http://www.esocial.gov.br/schema/evt/retornoEvento/v1_2_1\"><retornoEvento Id=\"IDB\">" +
+            "<processamento><cdResposta>401</cdResposta><descResposta>Evento rejeitado.</descResposta><ocorrencias><ocorrencia><tipo>1</tipo><codigo>1012</codigo><descricao>O empregador não está cadastrado.</descricao><localizacao>/eSocial/evtTabRubrica</localizacao></ocorrencia></ocorrencias></processamento>" +
+            "</retornoEvento></eSocial></retornoEvento></evento>" +
+            "</retornoEventos></retornoProcessamentoLoteEventos></eSocial></ConsultarLoteEventosResult></ConsultarLoteEventosResponse></s:Body></s:Envelope>";
+        var r = EnvioEsocial.LerConsultaDoLote(soap);
+        Assert.Equal(201, r.CdResposta);
+        Assert.Equal(2, r.Eventos.Count);
+        Assert.Equal("1.1.0000000000000000001", r.Eventos[0].NrRecibo);
+        Assert.Equal(401, r.Eventos[1].CdResposta);
+        Assert.Null(r.Eventos[1].NrRecibo);
+        Assert.Equal("1012", Assert.Single(r.Eventos[1].Ocorrencias).Codigo);
+    }
+
+    [Fact]
+    public void So_existe_o_endereco_da_producao_restrita()
+    {
+        Assert.Contains("producaorestrita", EnvioEsocial.RestritaEnvio);
+        Assert.Contains("producaorestrita", EnvioEsocial.RestritaConsultaLote);
+        Assert.Equal("2", EnvioEsocial.AmbienteAceito);
+    }
+}

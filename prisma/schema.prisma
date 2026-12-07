@@ -8174,6 +8174,12 @@ model Dp2EventoEsocial {
   /// ou reabre (S-1298 → S-1299). Funcionalidade-754. Quando este é aceito, o
   /// alvo passa a RETIFICADO, EXCLUIDO ou REABERTO.
   alvoId        String?  @db.VarChar(36)
+  /// O protocolo do lote em que o evento foi enviado pelo Assinador, a hora do
+  /// envio e o retorno do eSocial: código, descrição e ocorrências (07/12/2026,
+  /// funcionalidade-668). Só produção restrita, por enquanto.
+  protocolo     String?  @db.VarChar(40)
+  enviadoEm     DateTime?
+  retorno       Json?
   geradoPorId   String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -8183,6 +8189,7 @@ model Dp2EventoEsocial {
   person      Person?         @relation(fields: [personId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, companyId, tipo])
+  @@index([tenantId, protocolo])
   @@index([competenciaId])
   @@index([personId])
   @@map("dp2_eventos_esocial")

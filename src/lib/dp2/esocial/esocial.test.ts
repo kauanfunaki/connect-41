@@ -109,6 +109,10 @@ describe("eventos de tabela", () => {
     expect(ev.xml).toContain(`<evtInfoEmpregador Id="${ev.idEvento}">`);
     expect(ev.xml).toContain("<ideEmpregador><tpInsc>1</tpInsc><nrInsc>48291730</nrInsc></ideEmpregador>");
     expect(ev.xml).toContain("<classTrib>01</classTrib>");
+    // Pessoa jurídica informa indCoop e indConstr, na ordem do leiaute (recusa da produção restrita, 07/12/2026).
+    expect(ev.xml).toContain("<infoCadastro><classTrib>01</classTrib><indCoop>0</indCoop><indConstr>0</indConstr><indDesFolha>0</indDesFolha></infoCadastro>");
+    expect(ev.xml).not.toContain("indOptRegEletron");
+    expect(eventoS1000({ ...empregador, domestico: true }, geradorDeId(empregador.cnpj, quando)).xml).not.toContain("indCoop");
     expect(ev.pendencias).toEqual([]);
   });
 
@@ -120,7 +124,8 @@ describe("eventos de tabela", () => {
 
   it("S-1005 com CNAE e RAT/FAP; S-1020 pede FPAS e terceiros", () => {
     const s1005 = eventoS1005(empregador, geradorDeId(empregador.cnpj, quando));
-    expect(s1005.xml).toContain("<cnaePrep>1091102</cnaePrep><aliqGilrat><aliqRat>2</aliqRat><fap>1.0000</fap></aliqGilrat>");
+    // RAT e FAP só com processo: o eSocial usa os da tabela (recusa da produção restrita, 07/12/2026).
+    expect(s1005.xml).toContain("<cnaePrep>1091102</cnaePrep><aliqGilrat></aliqGilrat>");
     const s1020 = eventoS1020({ ...empregador, fpas: null }, geradorDeId(empregador.cnpj, quando));
     expect(s1020.pendencias.some((p) => p.texto.includes("FPAS"))).toBe(true);
   });
