@@ -27,7 +27,7 @@ import { MATRIZ, type MotivoCanonico } from "./motivos";
 import {
   diasDeAvisoPrevio,
   dataProjetada,
-  avosDecimoTerceiro,
+  avosDecimoNaRescisao,
   avosFeriasProporcionais,
   diasTrabalhadosNoMes,
 } from "./avos";
@@ -312,18 +312,20 @@ export function calcularRescisao(input: RescisaoInput, config: RescisaoConfig): 
   } else if (remuneracao == null) {
     set(naoCalculavel("decimo_terceiro", "Salário base não cadastrado."));
   } else {
-    const avos = avosDecimoTerceiro(input.admissao, dataParaAvos);
+    const { doAno, doAnoSeguinte } = avosDecimoNaRescisao(input.admissao, input.desligamento, dataParaAvos);
+    const avos = doAno + doAnoSeguinte;
     const bruto = (remuneracao / 12) * avos;
     const adiantado = input.decimoTerceiroAdiantado ?? 0;
     const valor = bruto - adiantado;
     const premissas = [...base.premissas];
     if (input.decimoTerceiroAdiantado == null) premissas.push("adiantamento de 13º não informado — assumido 0");
     if (projeta) premissas.push(`avos contados até a data projetada (${dataParaAvos.toISOString().slice(0, 10)})`);
+    if (doAnoSeguinte > 0) premissas.push(`${doAno}/12 do ano da dispensa + ${doAnoSeguinte}/12 do ano seguinte, pela projeção do aviso`);
     set(
       calculado(
         "decimo_terceiro",
         valor,
-        `R$ ${reais(remuneracao)} ÷ 12 × ${avos}/12 avos${adiantado > 0 ? ` − adiantado R$ ${reais(adiantado)}` : ""} = R$ ${reais(r2(valor))}`,
+        `R$ ${reais(remuneracao)} ÷ 12 × ${doAnoSeguinte > 0 ? `(${doAno}/12 + ${doAnoSeguinte}/12)` : `${avos}/12`} avos${adiantado > 0 ? ` − adiantado R$ ${reais(adiantado)}` : ""} = R$ ${reais(r2(valor))}`,
         FUNDAMENTO.DECIMO_TERCEIRO,
         premissas,
         base.confianca

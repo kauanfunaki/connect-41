@@ -173,13 +173,16 @@ export function incidencias(r: RubricaEsocial): { cp: string; irrf: string; fgts
   if (r.papel === "INSS" || r.papel === "INSS_DIFERENCA") cp = "31";
   if (r.papel === "INSS_DECIMO") cp = "32";
   if (r.papel === "SALARIO_FAMILIA" || r.papel === "SALARIO_FAMILIA_RETROATIVO") cp = "51";
-  let irrf = r.incideIrrf ? (decimo ? "12" : "11") : "00";
+  // Sem IRRF, 09 (verba que transita pela folha sem ser rendimento tributável):
+  // o 00 saiu da Tabela 21 e o eSocial recusa com a ocorrência 1352 (07/12/2026).
+  let irrf = r.incideIrrf ? (decimo ? "12" : "11") : "09";
   if (r.papel === "IRRF") irrf = "31";
   if (r.papel === "IRRF_DECIMO") irrf = "32";
   if (r.papel === "INSS" || r.papel === "INSS_DECIMO" || r.papel === "INSS_DIFERENCA" || r.papel === "PENSAO" || r.papel === "SALARIO_FAMILIA" || r.papel === "SALARIO_FAMILIA_RETROATIVO" || (!r.papel && !r.incideIrrf)) {
     conferir.push("IRRF");
   }
-  const fgts = r.incideFgts ? (decimo ? "12" : "11") : "00";
+  // eConsignado (natureza 9253): o FGTS vai 31, obrigatório e só para ela (ocorrência 1917, 07/12/2026).
+  const fgts = r.papel === "CONSIGNADO" || r.naturezaEsocial === "9253" ? "31" : r.incideFgts ? (decimo ? "12" : "11") : "00";
   return {
     cp: r.codIncCP ?? cp,
     irrf: r.codIncIRRF ?? irrf,
@@ -251,6 +254,32 @@ export function eventoS1000(e: EmpregadorEsocial, novoId: GeradorDeId): EventoGe
   return { tipo: "S-1000", referencia: e.iniValid, personId: null, idEvento: id, xml, pendencias };
 }
 
+/**
+ * O início da validade que vale para a tabela no eSocial, lido do XML aceito:
+ * o da novaValidade, quando o último aceito foi uma alteração de validade.
+ */
+export function validadeAceita(xml: string): string | null {
+  const todos = [...xml.matchAll(/<iniValid>([^<]*)<\/iniValid>/g)].map((m) => m[1]);
+  return todos.at(-1) ?? null;
+}
+
+/**
+ * A tabela já aceita com outro início de validade vira alteração com
+ * novaValidade (07/12/2026): a inclusão repetida o eSocial recusa, e sem isso
+ * não havia como levar o início para trás (a admissão de 2024 com o S-1000 de
+ * 12/2026 volta com a ocorrência 130). A inclusão e a alteração têm os mesmos
+ * grupos na mesma ordem; a alteração ganha a novaValidade no fim.
+ */
+export function comoAlteracaoDeValidade(ev: EventoGerado, vigente: string): EventoGerado {
+  const nova = /<iniValid>([^<]*)<\/iniValid>/.exec(ev.xml)?.[1];
+  if (!nova || nova === vigente || !ev.xml.includes("<inclusao>")) return ev;
+  const xml = ev.xml
+    .replace("<inclusao>", "<alteracao>")
+    .replace(`<iniValid>${nova}</iniValid>`, `<iniValid>${vigente}</iniValid>`)
+    .replace("</inclusao>", `<novaValidade><iniValid>${nova}</iniValid></novaValidade></alteracao>`);
+  return { ...ev, xml };
+}
+
 export function eventoS1005(e: EmpregadorEsocial, novoId: GeradorDeId): EventoGerado {
   const pendencias = pendenciasDoEmpregador(e);
   const cnae = cnaeDoEsocial(e.cnae);
@@ -298,7 +327,11 @@ export function eventoS1020(e: EmpregadorEsocial, novoId: GeradorDeId, tomador?:
     return { tipo: "S-1020", referencia: LOTACAO_PADRAO, personId: null, idEvento: idDom, xml: xmlDom, pendencias };
   }
   if (!/^\d{3}$/.test(e.fpas ?? "")) pendencias.push({ onde: "empresa", texto: "Código FPAS (3 dígitos) ausente: informe em Configuração da empresa.", link: "/dp2/configuracao", bloqueia: true });
-  if (!/^\d{4}$/.test(e.codTercs ?? "")) pendencias.push({ onde: "empresa", texto: "Código de terceiros (4 dígitos) ausente: informe em Configuração da empresa.", link: "/dp2/configuracao", bloqueia: true });
+  // Simples Nacional (classTrib 01 a 04): o terceiros vai 0000, seja qual for o
+  // configurado; o eSocial recusa outro código com a ocorrência 247 (07/12/2026).
+  const simples = ["01", "02", "03", "04"].includes(e.classTrib ?? "");
+  const codTercs = simples ? "0000" : e.codTercs;
+  if (!/^\d{4}$/.test(codTercs ?? "")) pendencias.push({ onde: "empresa", texto: "Código de terceiros (4 dígitos) ausente: informe em Configuração da empresa.", link: "/dp2/configuracao", bloqueia: true });
   const id = novoId();
   const xml = envelope("S-1020", id, [
     ideEventoDeTabela(),
@@ -310,7 +343,7 @@ export function eventoS1020(e: EmpregadorEsocial, novoId: GeradorDeId, tomador?:
           el("tpLotacao", tomador ? "04" : "01"),
           tomador ? el("tpInsc", "1") : null,
           tomador ? el("nrInsc", digitos(tomador.cnpj)) : null,
-          el("fpasLotacao", [el("fpas", e.fpas), el("codTercs", e.codTercs)]),
+          el("fpasLotacao", [el("fpas", e.fpas), el("codTercs", codTercs)]),
         ]),
       ]),
     ]),
@@ -495,7 +528,31 @@ export function eventoS1200(e: EmpregadorEsocial, perApur: string, t: Trabalhado
 /** Código de receita do IRRF sobre o trabalho assalariado (tpCR do infoIRCR). */
 export const CODIGO_DA_RECEITA_DO_IRRF = "056107";
 
-export function eventoS1210(e: EmpregadorEsocial, perApur: string, dtPgto: string | null, t: TrabalhadorEsocial, novoId: GeradorDeId, perRef: string = perApur, retifica: string | null = null): EventoGerado {
+/** Um infoPgto de um S-1210 já enviado (para juntar no mesmo perApur). */
+export type PagamentoDoS1210 = { dtPgto: string; tpPgto: string; perRef: string; ideDmDev: string; vrLiq: string };
+
+/** Os infoPgto de um S-1210: o eSocial aceita um S-1210 por CPF e mês do pagamento (ocorrência 106, 07/12/2026). */
+export function pagamentosDoS1210(xml: string): PagamentoDoS1210[] {
+  const campo = (bloco: string, tag: string) => bloco.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1] ?? "";
+  return [...xml.matchAll(/<infoPgto>([\s\S]*?)<\/infoPgto>/g)].map((m) => ({
+    dtPgto: campo(m[1], "dtPgto"),
+    tpPgto: campo(m[1], "tpPgto"),
+    perRef: campo(m[1], "perRef"),
+    ideDmDev: campo(m[1], "ideDmDev"),
+    vrLiq: campo(m[1], "vrLiq"),
+  }));
+}
+
+export function eventoS1210(
+  e: EmpregadorEsocial,
+  perApur: string,
+  dtPgto: string | null,
+  t: TrabalhadorEsocial,
+  novoId: GeradorDeId,
+  perRef: string = perApur,
+  retifica: string | null = null,
+  outrosPagamentos: readonly PagamentoDoS1210[] = []
+): EventoGerado {
   const pendencias = [...pendenciasDoEmpregador(e), ...pendenciasDoTrabalhador(t).filter((p) => !p.texto.includes("matrícula") && !p.texto.includes("nascimento"))];
   if (!dtPgto) pendencias.push({ onde: "competencia", texto: "Informe a data do pagamento ao gerar os periódicos.", link: null, bloqueia: true });
   // Previdência complementar e plano de saúde (funcionalidade-762): o infoIRComplem.
@@ -530,6 +587,8 @@ export function eventoS1210(e: EmpregadorEsocial, perApur: string, dtPgto: strin
     ideEmpregador(e.cnpj),
     el("ideBenef", [
       el("cpfBenef", digitos(t.cpf)),
+      // Os pagamentos de outras folhas no mesmo mês (folha de novembro paga em dezembro) vão juntos.
+      ...outrosPagamentos.map((p) => el("infoPgto", [el("dtPgto", p.dtPgto), el("tpPgto", p.tpPgto), el("perRef", p.perRef), el("ideDmDev", p.ideDmDev), el("vrLiq", p.vrLiq)])),
       el("infoPgto", [el("dtPgto", dtPgto), el("tpPgto", "1"), el("perRef", perRef), el("ideDmDev", ideDmDev(perRef)), el("vrLiq", decimal(t.liquido))]),
       infoIRComplem,
     ]),
@@ -537,7 +596,7 @@ export function eventoS1210(e: EmpregadorEsocial, perApur: string, dtPgto: strin
   return { tipo: "S-1210", referencia: `${perRef} · ${digitos(t.cpf) || t.nome}`, personId: t.personId, idEvento: id, xml, pendencias };
 }
 
-export function eventoS1299(e: EmpregadorEsocial, perApur: string, comRemuneracao: boolean, novoId: GeradorDeId): EventoGerado {
+export function eventoS1299(e: EmpregadorEsocial, perApur: string, comRemuneracao: boolean, novoId: GeradorDeId, comPagamentos = false): EventoGerado {
   const id = novoId();
   const xml = envelope("S-1299", id, [
     el("ideEvento", [
@@ -549,7 +608,8 @@ export function eventoS1299(e: EmpregadorEsocial, perApur: string, comRemuneraca
       el("verProc", VERSAO_DO_PROCESSO),
     ]),
     ideEmpregador(e.cnpj),
-    el("infoFech", [el("evtRemun", comRemuneracao ? "S" : "N"), el("evtComProd", "N"), el("evtContratAvNP", "N"), el("evtInfoComplPer", "N")]),
+    // evtPgtos é obrigatório no leiaute S-1.3 (recusa de esquema na produção restrita, 07/12/2026).
+    el("infoFech", [el("evtRemun", comRemuneracao ? "S" : "N"), el("evtPgtos", comPagamentos ? "S" : "N"), el("evtComProd", "N"), el("evtContratAvNP", "N"), el("evtInfoComplPer", "N")]),
   ]);
   return { tipo: "S-1299", referencia: perApur, personId: null, idEvento: id, xml, pendencias: pendenciasDoEmpregador(e) };
 }

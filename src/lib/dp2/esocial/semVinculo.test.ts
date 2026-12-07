@@ -56,6 +56,8 @@ describe("dados do estágio", () => {
 describe("S-2300 início sem vínculo", () => {
   it("estagiário completo: trabalhador, categoria e infoEstagiario", () => {
     const ev = eventoS2300(empregador, pessoa({ dados: estagio }), id());
+    // O S-2300 não tem o infoCota (só o S-2200).
+    expect(ev.xml).not.toContain("infoCota");
     expect(ev.pendencias).toEqual([]);
     expect(ev.xml).toContain('xmlns="http://www.esocial.gov.br/schema/evt/evtTSVInicio/v_S_01_03_00"');
     expect(ev.xml).toContain("<trabalhador><cpfTrab>52998224725</cpfTrab><nmTrab>Lucas Prado</nmTrab>");

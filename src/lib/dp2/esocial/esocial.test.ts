@@ -3,7 +3,9 @@ import { cnpjValido, cpfValido, cnaeDoEsocial, idDoEvento } from "./documentos";
 import { el, serializar, decimal } from "./xml";
 import {
   classificacaoTributaria,
+  comoAlteracaoDeValidade,
   eventoS1000,
+  validadeAceita,
   eventoS1005,
   eventoS1010,
   eventoS1020,
@@ -128,6 +130,21 @@ describe("eventos de tabela", () => {
     expect(s1005.xml).toContain("<cnaePrep>1091102</cnaePrep><aliqGilrat></aliqGilrat>");
     const s1020 = eventoS1020({ ...empregador, fpas: null }, geradorDeId(empregador.cnpj, quando));
     expect(s1020.pendencias.some((p) => p.texto.includes("FPAS"))).toBe(true);
+    // Simples (classTrib 01 a 04): terceiros 0000 mesmo com outro configurado (ocorrência 247, 07/12/2026).
+    const simples = eventoS1020({ ...empregador, fpas: "515", codTercs: "0115" }, geradorDeId(empregador.cnpj, quando));
+    expect(simples.xml).toContain("<fpas>515</fpas><codTercs>0000</codTercs>");
+    const lucro = eventoS1020({ ...empregador, classTrib: "99", fpas: "515", codTercs: "0115" }, geradorDeId(empregador.cnpj, quando));
+    expect(lucro.xml).toContain("<codTercs>0115</codTercs>");
+  });
+
+  it("rubrica sem IRRF vai com 09: o 00 saiu da Tabela 21 (ocorrência 1352, 07/12/2026)", () => {
+    expect(incidencias(rubrica({ papel: "SALARIO_FAMILIA", tipo: "PROVENTO", incideInss: false, incideFgts: false, incideIrrf: false })).irrf).toBe("09");
+    expect(incidencias(rubrica({ papel: "SALARIO", incideIrrf: true })).irrf).toBe("11");
+  });
+
+  it("consignado (natureza 9253) vai com o FGTS 31 (ocorrência 1917, 07/12/2026)", () => {
+    expect(incidencias(rubrica({ papel: "CONSIGNADO", tipo: "DESCONTO", naturezaEsocial: "9253", incideInss: false, incideFgts: false, incideIrrf: false })).fgts).toBe("31");
+    expect(incidencias(rubrica({ papel: null, tipo: "DESCONTO", naturezaEsocial: "9299", incideFgts: false })).fgts).toBe("00");
   });
 
   it("S-1010 exige a natureza e manda conferir o IRRF sugerido do INSS", () => {
@@ -184,6 +201,9 @@ describe("eventos periódicos", () => {
     expect(a.xml).toContain("<evtRemun>S</evtRemun>");
     expect(b.xml).toContain("<evtRemun>N</evtRemun>");
     expect(a.idEvento).not.toBe(b.idEvento);
+    // evtPgtos obrigatório no S-1.3, logo depois do evtRemun (recusa de esquema, 07/12/2026).
+    expect(a.xml).toContain("<evtRemun>S</evtRemun><evtPgtos>N</evtPgtos><evtComProd>");
+    expect(eventoS1299(empregador, "2026-12", true, novoId, true).xml).toContain("<evtPgtos>S</evtPgtos>");
   });
 
   it("lote de conferência com grupo, empregador e transmissor", () => {
@@ -217,5 +237,17 @@ describe("S-1200 com diferenças de meses anteriores (funcionalidade-760)", () =
     expect(ev.xml).toContain("<remunPerAnt><matricula>");
     expect(ev.xml.indexOf("</infoPerApur>")).toBeLessThan(ev.xml.indexOf("<infoPerAnt>"));
     expect(ev.pendencias.some((p) => !p.bloqueia && p.texto.includes("infoPerAnt"))).toBe(true);
+  });
+
+  it("tabela aceita com outro início vira alteração com novaValidade (07/12/2026)", () => {
+    const inc = eventoS1000({ ...empregador, iniValid: "2024-05" }, geradorDeId(empregador.cnpj, quando));
+    const alt = comoAlteracaoDeValidade(inc, "2026-12");
+    expect(alt.xml).toContain("<alteracao><idePeriodo><iniValid>2026-12</iniValid></idePeriodo>");
+    expect(alt.xml).toContain("<novaValidade><iniValid>2024-05</iniValid></novaValidade></alteracao>");
+    expect(alt.xml).not.toContain("inclusao");
+    expect(validadeAceita(alt.xml)).toBe("2024-05");
+    expect(comoAlteracaoDeValidade(inc, "2024-05")).toBe(inc);
+    const rub = comoAlteracaoDeValidade(eventoS1010({ ...empregador, iniValid: "2024-05" }, rubrica({ naturezaEsocial: "1000" }), geradorDeId(empregador.cnpj, quando)), "2026-12");
+    expect(rub.xml).toMatch(/<alteracao><ideRubrica>.*<iniValid>2026-12<\/iniValid><\/ideRubrica><dadosRubrica>.*<\/dadosRubrica><novaValidade><iniValid>2024-05<\/iniValid><\/novaValidade><\/alteracao>/);
   });
 });

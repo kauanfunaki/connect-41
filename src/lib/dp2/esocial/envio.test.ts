@@ -32,6 +32,21 @@ describe("escolherLote (funcionalidade-668)", () => {
   });
 });
 
+describe("escolherLote: S-1210 depois dos S-1200 (funcionalidade-769, 989)", () => {
+  it("segura o S-1210 e o S-1299 enquanto há S-1200 pronto", () => {
+    const r = escolherLote([ev("S-1200", "PRONTO", 1), ev("S-1210", "PRONTO", 2), ev("S-1299", "PRONTO", 3)], "3", true);
+    expect(r.ok && r.eventos.map((e) => e.tipo)).toEqual(["S-1200"]);
+  });
+  it("manda o S-1210 e o S-1299 quando os S-1200 já foram", () => {
+    const r = escolherLote([ev("S-1200", "ACEITO", 1), ev("S-1210", "PRONTO", 2), ev("S-1299", "PRONTO", 3)], "3", true);
+    expect(r.ok && r.eventos.map((e) => e.tipo)).toEqual(["S-1210", "S-1299"]);
+  });
+  it("espera o S-3000 dos não periódicos", () => {
+    const r = escolherLote([ev("S-3000", "ENVIADO", 0), ev("S-1200", "PRONTO", 1)], "3", true);
+    expect(r.ok).toBe(false);
+  });
+});
+
 describe("eventoAceito", () => {
   it("201 e 202 com recibo são aceitos; sem recibo ou outro código, não", () => {
     const base = { id: "X", descResposta: "", ocorrencias: [] };

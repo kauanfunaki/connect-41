@@ -91,7 +91,8 @@ public class EnvioTests
             "<status><cdResposta>201</cdResposta><descResposta>Lote Processado com Sucesso.</descResposta></status><retornoEventos>" +
             "<evento Id=\"IDA\"><retornoEvento><eSocial xmlns=\"http://www.esocial.gov.br/schema/evt/retornoEvento/v1_2_1\"><retornoEvento Id=\"IDA\">" +
             "<processamento><cdResposta>201</cdResposta><descResposta>Sucesso.</descResposta></processamento><recibo><nrRecibo>1.1.0000000000000000001</nrRecibo></recibo>" +
-            "</retornoEvento></eSocial></retornoEvento></evento>" +
+            "</retornoEvento></eSocial></retornoEvento>" +
+            "<tot tipo=\"S5001\"><eSocial xmlns=\"http://www.esocial.gov.br/schema/evt/evtBasesTrab/v_S_01_03_00\"><evtBasesTrab Id=\"IDT\"/></eSocial></tot></evento>" +
             "<evento Id=\"IDB\"><retornoEvento><eSocial xmlns=\"http://www.esocial.gov.br/schema/evt/retornoEvento/v1_2_1\"><retornoEvento Id=\"IDB\">" +
             "<processamento><cdResposta>401</cdResposta><descResposta>Evento rejeitado.</descResposta><ocorrencias><ocorrencia><tipo>1</tipo><codigo>1012</codigo><descricao>O empregador não está cadastrado.</descricao><localizacao>/eSocial/evtTabRubrica</localizacao></ocorrencia></ocorrencias></processamento>" +
             "</retornoEvento></eSocial></retornoEvento></evento>" +
@@ -103,6 +104,9 @@ public class EnvioTests
         Assert.Equal(401, r.Eventos[1].CdResposta);
         Assert.Null(r.Eventos[1].NrRecibo);
         Assert.Equal("1012", Assert.Single(r.Eventos[1].Ocorrencias).Codigo);
+        // O totalizador vem inteiro (funcionalidade-755); o evento rejeitado não tem.
+        Assert.Contains("evtBasesTrab", Assert.Single(r.Eventos[0].Totalizadores));
+        Assert.Empty(r.Eventos[1].Totalizadores);
     }
 
     [Fact]

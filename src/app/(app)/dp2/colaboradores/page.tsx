@@ -1013,6 +1013,73 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
+      {pessoas.some((p) => p.dp2Vinculo) && (
+        <Secao
+          titulo="Informe de rendimentos"
+          apoio="O comprovante anual de rendimentos e de IRRF no modelo da Receita, pelo regime de caixa: as folhas fechadas pagas no ano (dezembro conta no ano seguinte, se não tiver a data de pagamento) e a rescisão gravada."
+        >
+          <form action="/api/dp2/informe-rendimentos" method="get" target="_blank" className="flex flex-wrap items-end gap-4">
+            <CampoForm label="Colaborador" htmlFor="informe-pessoa">
+              <Select id="informe-pessoa" name="pessoa" defaultValue="" required>
+                <option value="" disabled>
+                  Escolha…
+                </option>
+                {pessoas
+                  .filter((p) => p.dp2Vinculo)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </Select>
+            </CampoForm>
+            <CampoForm label="Ano-calendário" htmlFor="informe-ano">
+              <Input id="informe-ano" name="ano" inputMode="numeric" maxLength={4} defaultValue={String(new Date().getFullYear() - 1)} required />
+            </CampoForm>
+            <Button type="submit" variant="secondary">
+              Informe em PDF
+            </Button>
+          </form>
+        </Secao>
+      )}
+
+      {pessoas.some((p) => p.dp2Vinculo) && (
+        <Secao titulo="Relatórios cadastrais" apoio="A relação de empregados da empresa e a ficha cadastral do colaborador, com documentos, contrato e dependentes.">
+          <div className="mb-4 flex flex-wrap gap-2">
+            <Button href={`/api/dp2/cadastrais?empresa=${empresaId}&relatorio=empregados&formato=pdf`} variant="secondary" size="sm" download>
+              Relação de empregados (PDF)
+            </Button>
+            <Button href={`/api/dp2/cadastrais?empresa=${empresaId}&relatorio=empregados&formato=xlsx`} variant="ghost" size="sm" download>
+              Relação de empregados (Excel)
+            </Button>
+            <Button href={`/api/dp2/cadastrais?empresa=${empresaId}&relatorio=empregados&formato=xlsx&todos=1`} variant="ghost" size="sm" download>
+              Com os desligados (Excel)
+            </Button>
+          </div>
+          <form action="/api/dp2/cadastrais" method="get" target="_blank" className="flex flex-wrap items-end gap-4">
+            <input type="hidden" name="empresa" value={empresaId} />
+            <input type="hidden" name="relatorio" value="ficha" />
+            <CampoForm label="Colaborador" htmlFor="cadastral-pessoa">
+              <Select id="cadastral-pessoa" name="pessoa" defaultValue="" required>
+                <option value="" disabled>
+                  Escolha…
+                </option>
+                {pessoas
+                  .filter((p) => p.dp2Vinculo)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </Select>
+            </CampoForm>
+            <Button type="submit" variant="secondary">
+              Ficha do colaborador (PDF)
+            </Button>
+          </form>
+        </Secao>
+      )}
+
       {pessoas.length > 0 && (
         <Secao
           titulo="Advertências e suspensões"

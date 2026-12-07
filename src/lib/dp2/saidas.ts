@@ -18,7 +18,7 @@ import { BANCOS, gerarRemessa, problemaDoPagamento, type PagamentoDaRemessa } fr
 import { contabilizar, lerContasDaFolha, type CalculoContabil, type ContasDaFolha, type RubricaContabil } from "./contabilizacao";
 import { NOME_DO_TIPO_DE_COMPETENCIA, nomeDaCompetencia } from "./tela";
 import { salarioDoProfessor, type ItemDoHolerite } from "./mensal";
-import type { CalculoDoRelatorio } from "./relatoriosDaFolha";
+import { somarProvisoes, type CalculoDoRelatorio } from "./relatoriosDaFolha";
 
 const n = (v: unknown) => Number(v ?? 0);
 
@@ -252,12 +252,20 @@ export async function dadosDosRelatorios(tenantId: string, competenciaId: string
   });
   if (!comp) return null;
   const calculos = await prisma.dp2Calculo.findMany({ where: { tenantId, competenciaId }, include: { person: { select: { name: true, cpf: true } } } });
+  // O acumulado no ano das provisões (07/12/2026): as folhas mensais da empresa de janeiro até esta.
+  const doAno =
+    comp.tipo === "MENSAL"
+      ? await prisma.dp2Calculo.findMany({
+          where: { tenantId, personId: { in: calculos.map((c) => c.personId) }, competencia: { companyId: comp.companyId, ano: comp.ano, tipo: "MENSAL", mes: { lte: comp.mes } } },
+          select: { personId: true, provisoes: true },
+        })
+      : [];
   const n = (v: unknown) => Number(v ?? 0);
   const referencia = `${String(comp.mes).padStart(2, "0")}/${comp.ano}`;
   const empresa = nomeExibicao(comp.company);
   return {
     titulo: `${empresa} · ${NOME_DO_TIPO_DE_COMPETENCIA[comp.tipo] ?? comp.tipo} ${referencia}`,
-    nomeDoArquivo: `Relatorios folha ${referencia.replace("/", "-")} ${empresa}.xlsx`.replace(/[\/:*?"<>|]/g, ""),
+    nomeDoArquivo: `Relatorios folha ${referencia.replace("/", "-")} ${empresa}`.replace(/[\/:*?"<>|]/g, ""),
     calculos: calculos.map((c) => ({
       nome: c.person.name,
       cpf: c.person.cpf,
@@ -273,6 +281,7 @@ export async function dadosDosRelatorios(tenantId: string, competenciaId: string
       fgts: n(c.fgts),
       encargos: (c.encargos as CalculoDoRelatorio["encargos"]) ?? null,
       provisoes: (c.provisoes as CalculoDoRelatorio["provisoes"]) ?? null,
+      provisoesNoAno: comp.tipo === "MENSAL" ? somarProvisoes(doAno.filter((x) => x.personId === c.personId).map((x) => x.provisoes as CalculoDoRelatorio["provisoes"])) : null,
     })),
   };
 }

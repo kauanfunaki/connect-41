@@ -35,7 +35,8 @@ internal static class EnvioEsocial
 
     public sealed record RespostaDoEnvio(int CdResposta, string DescResposta, string? Protocolo, List<Ocorrencia> Ocorrencias);
 
-    public sealed record RetornoDoEvento(string Id, int CdResposta, string DescResposta, string? NrRecibo, List<Ocorrencia> Ocorrencias);
+    /// <summary>Totalizadores: o XML de cada S-5001/S-5002/S-5003/S-5011/S-5013 que veio no &lt;tot&gt; do evento.</summary>
+    public sealed record RetornoDoEvento(string Id, int CdResposta, string DescResposta, string? NrRecibo, List<Ocorrencia> Ocorrencias, List<string> Totalizadores);
 
     public sealed record RespostaDaConsultaDoLote(int CdResposta, string DescResposta, List<Ocorrencia> Ocorrencias, List<RetornoDoEvento> Eventos);
 
@@ -166,7 +167,9 @@ internal static class EnvioEsocial
             var proc = Filho(interno, "processamento");
             var recibo = Texto(Filho(interno, "recibo"), "nrRecibo");
             eventos.Add(new RetornoDoEvento(ev.GetAttribute("Id"), Numero(Texto(proc, "cdResposta")), Texto(proc, "descResposta") ?? "",
-                string.IsNullOrWhiteSpace(recibo) ? null : recibo, Ocorrencias(proc)));
+                string.IsNullOrWhiteSpace(recibo) ? null : recibo, Ocorrencias(proc),
+                // <tot tipo="S5001"><eSocial>…</eSocial></tot>: o totalizador vai inteiro para o Connect ler (funcionalidade-755).
+                Descendentes(ev, "tot").Select(t => t.ChildNodes.OfType<XmlElement>().FirstOrDefault()?.OuterXml).OfType<string>().ToList()));
         }
         return new RespostaDaConsultaDoLote(Numero(Texto(status, "cdResposta")), Texto(status, "descResposta") ?? "", Ocorrencias(status), eventos);
     }

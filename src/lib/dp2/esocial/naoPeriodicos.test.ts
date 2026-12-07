@@ -70,6 +70,8 @@ describe("S-2200 admissão", () => {
     expect(ev.xml).toContain('xmlns="http://www.esocial.gov.br/schema/evt/evtAdmissao/v_S_01_03_00"');
     expect(ev.xml).toContain("<cpfTrab>52998224725</cpfTrab><nmTrab>Joana Ribeiro</nmTrab><sexo>F</sexo><racaCor>3</racaCor><estCiv>1</estCiv><grauInstr>07</grauInstr>");
     expect(ev.xml).toContain("<cep>80010000</cep><codMunic>4106902</codMunic><uf>PR</uf>");
+    // infoCota obrigatório no S-2200 (recusa da produção restrita, 07/12/2026).
+    expect(ev.xml).toContain("<reabReadap>N</reabReadap><infoCota>N</infoCota></infoDeficiencia>");
     expect(ev.xml).toContain("<dependente><tpDep>03</tpDep><nmDep>Ana Ribeiro</nmDep><dtNascto>2018-02-01</dtNascto><cpfDep>15350946056</cpfDep><depIRRF>S</depIRRF><depSF>S</depSF>");
     expect(ev.xml).toContain("<infoCeletista><dtAdm>2026-11-03</dtAdm><tpAdmissao>1</tpAdmissao><indAdmissao>1</indAdmissao><tpRegJor>1</tpRegJor><natAtividade>1</natAtividade><dtBase>05</dtBase><cnpjSindCategProf>11222333000181</cnpjSindCategProf></infoCeletista>");
     expect(ev.xml).toContain("<remuneracao><vrSalFx>3000.00</vrSalFx><undSalFixo>5</undSalFixo></remuneracao>");

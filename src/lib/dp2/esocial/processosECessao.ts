@@ -94,12 +94,28 @@ export function lerSuspensoes(texto: string): { ok: true; suspensoes: Suspensao[
   return { ok: true, suspensoes: saida };
 }
 
+/**
+ * Dígito verificador do número único do processo judicial (CNJ, Resolução 65/2008):
+ * NNNNNNN-DD.AAAA.J.TR.OOOO, com o módulo 97 de N+AAAA+J+TR+OOOO+DD igual a 1. O eSocial
+ * recusa o número que não confere (ocorrência 282 na produção restrita, 07/12/2026).
+ */
+export function processoJudicialValido(nr: string): boolean {
+  const d = digitos(nr);
+  if (!/^\d{20}$/.test(d)) return false;
+  let resto = 0;
+  for (const c of d.slice(0, 7) + d.slice(9) + d.slice(7, 9)) resto = (resto * 10 + Number(c)) % 97;
+  return resto === 1;
+}
+
+const DIGITO_DO_PROCESSO = "O número do processo judicial não confere com o dígito verificador (NNNNNNN-DD.AAAA.J.TR.OOOO). Confira na capa do processo.";
+
 export function pendenciasDoProcesso(p: ProcessoDaEmpresa): Pendencia[] {
   const pend: Pendencia[] = [];
   const nr = digitos(p.nrProc);
   const tamanhos: Record<string, number[]> = { "1": [17, 21], "2": [20], "4": [16] };
   if (!tamanhos[p.tpProc]) pend.push(falta("empresa", "Tipo de processo: 1 administrativo, 2 judicial ou 4 FAP anterior a 2019."));
   else if (!tamanhos[p.tpProc].includes(nr.length)) pend.push(falta("empresa", `O número do processo ${p.tpProc === "2" ? "judicial tem 20" : p.tpProc === "1" ? "administrativo tem 17 ou 21" : "FAP tem 16"} algarismos (tem ${nr.length}).`));
+  else if (p.tpProc === "2" && !processoJudicialValido(nr)) pend.push(falta("empresa", DIGITO_DO_PROCESSO));
   if (!MES.test(p.iniValid)) pend.push(falta("empresa", "Informe o início da validade (mês/ano)."));
   if (p.fimValid && (!MES.test(p.fimValid) || p.fimValid < p.iniValid)) pend.push(falta("empresa", "O fim da validade é antes do início."));
   if (p.operacao === "EXCLUSAO") return pend;
@@ -290,6 +306,7 @@ export function pendenciasDoProcessoTrabalhista(p: ProcessoTrabalhista, hoje: st
   const nr = digitos(p.nrProcTrab);
   if (!["1", "2", "3"].includes(p.origem)) pend.push(falta("colaborador", "Origem: 1 judicial trabalhista, 2 CCP/NINTER ou 3 Justiça Comum."));
   if ((p.origem === "1" || p.origem === "3") && nr.length !== 20) pend.push(falta("colaborador", `O processo judicial tem 20 algarismos (tem ${nr.length}).`));
+  else if ((p.origem === "1" || p.origem === "3") && !processoJudicialValido(nr)) pend.push(falta("colaborador", DIGITO_DO_PROCESSO));
   if (p.origem === "2" && nr.length !== 15) pend.push(falta("colaborador", `O número da CCP/NINTER tem 15 algarismos (tem ${nr.length}).`));
   if (p.origem === "1" || p.origem === "3") {
     const j = p.judicial;
@@ -429,6 +446,7 @@ export function eventoS2501(e: EmpregadorEsocial, t: TributosDoProcesso, periodo
   if (!cpfValido(t.trabalhador.cpf)) pendencias.push(falta("colaborador", `${t.trabalhador.nome}: CPF inválido ou ausente.`));
   const nr = digitos(t.nrProcTrab);
   if (nr.length !== 20 && nr.length !== 15) pendencias.push(falta("colaborador", "O número do processo tem 20 algarismos (ou 15 na CCP/NINTER)."));
+  else if (nr.length === 20 && !processoJudicialValido(nr)) pendencias.push(falta("colaborador", DIGITO_DO_PROCESSO));
   if (!MES.test(t.perApurPgto)) pendencias.push(falta("colaborador", "Informe o mês do pagamento (perApurPgto)."));
   if (!periodosDoS2500) pendencias.push(falta("colaborador", "Gere antes o S-2500 deste processo para o trabalhador: o S-2501 só vale para processo declarado."));
   for (const c of t.calculos) if (periodosDoS2500 && !periodosDoS2500.includes(c.perRef)) pendencias.push(falta("colaborador", `O mês ${c.perRef} não está no S-2500 do processo.`));

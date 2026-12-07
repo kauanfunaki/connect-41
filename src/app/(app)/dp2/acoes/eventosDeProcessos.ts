@@ -28,8 +28,8 @@ function resposta(evento: string, quem: string, r: { ok: true; prontos: number; 
   revalidatePath("/dp2/esocial");
   const ret = r.retificacao ? " como retificação do aceito" : "";
   return r.prontos > 0
-    ? { ok: true, texto: `${evento} de ${quem} gerado${ret}, pronto na fila.` }
-    : { ok: true, texto: `${evento} de ${quem} gerado${ret}, com pendência: veja a fila abaixo.` };
+    ? { ok: true, texto: `${evento} ${quem} gerado${ret}, pronto na fila.` }
+    : { ok: true, texto: `${evento} ${quem} gerado${ret}, com pendência: veja a fila abaixo.` };
 }
 
 
@@ -64,7 +64,7 @@ export async function gerarProcessoS1070Action(_: EstadoDoDp2, fd: FormData): Pr
     a.userId
   );
   if (r.ok) await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.esocial_processo", entityType: "Company", entityId: companyId, metadata: { operacao, nrProc, tpProc: texto(fd, "tpProc") } });
-  return resposta("S-1070", `o processo ${nrProc}`, r);
+  return resposta("S-1070", `do processo ${nrProc}`, r);
 }
 
 /** S-2190: registro preliminar, antes do S-2200. */
@@ -75,7 +75,7 @@ export async function gerarRegistroPreliminarAction(_: EstadoDoDp2, fd: FormData
   if (typeof p === "string") return erro(p);
   const r = await gerarS2190(a.tenantId, p.id, a.userId);
   if (r.ok) await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.esocial_registro_preliminar", entityType: "Person", entityId: p.id, metadata: { nome: p.name } });
-  return resposta("S-2190", p.name, r);
+  return resposta("S-2190", `de ${p.name}`, r);
 }
 
 /** S-2231: início ou fim da cessão. */
@@ -94,7 +94,7 @@ export async function gerarCessaoAction(_: EstadoDoDp2, fd: FormData): Promise<E
     a.userId
   );
   if (r.ok) await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.esocial_cessao", entityType: "Person", entityId: p.id, metadata: { nome: p.name, momento: fim ? "fim" : "inicio", data } });
-  return resposta(`S-2231 (${fim ? "fim" : "início"} da cessão)`, p.name, r);
+  return resposta(`S-2231 (${fim ? "fim" : "início"} da cessão)`, `de ${p.name}`, r);
 }
 
 /** S-2500: processo trabalhista do trabalhador (vínculo no eSocial, sem mudar as datas). */
@@ -126,7 +126,7 @@ export async function gerarProcessoTrabalhistaAction(_: EstadoDoDp2, fd: FormDat
     a.userId
   );
   if (r.ok) await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.esocial_processo_trabalhista", entityType: "Person", entityId: p.id, metadata: { nome: p.name, nrProcTrab, origem, meses: per.periodos.length } });
-  return resposta("S-2500", p.name, r);
+  return resposta("S-2500", `de ${p.name}`, r);
 }
 
 /** S-2501: os tributos do processo trabalhista no mês do pagamento. */
@@ -153,5 +153,5 @@ export async function gerarTributosDoProcessoAction(_: EstadoDoDp2, fd: FormData
     a.userId
   );
   if (r.ok) await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.esocial_tributos_processo", entityType: "Person", entityId: p.id, metadata: { nome: p.name, nrProcTrab, perApurPgto: texto(fd, "perApurPgto") } });
-  return resposta("S-2501", p.name, r);
+  return resposta("S-2501", `de ${p.name}`, r);
 }

@@ -2,6 +2,7 @@
 // nos arquivos puros ao lado (`mensal.ts`, `tabelas.ts`…); aqui só se junta o
 // que eles precisam e se guarda o que devolvem.
 
+import { SEM_AGENTE_NOCIVO } from "./esocial/sst";
 import { termosGravados } from "./basesDeCalculo";
 import { consignadosDoMes } from "./consignadoServidor";
 import type { ParcelaDoMes } from "./consignado";
@@ -958,6 +959,32 @@ export async function avisosDasEmpresas(tenantId: string, companyIds: readonly s
     },
   });
   const dia = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+  // O ASO periódico (07/12/2026, funcionalidade-757): o último S-2220 e o último
+  // S-2240 de cada pessoa, os que valem (nem excluídos nem recusados).
+  const sst = await getPrisma().dp2EventoEsocial.findMany({
+    where: { tenantId, tipo: { in: ["S-2220", "S-2240"] }, situacao: { notIn: ["EXCLUIDO", "REJEITADO", "RETIFICADO"] }, personId: { in: vinculos.map((v) => v.person.id) } },
+    select: { personId: true, tipo: true, xml: true, createdAt: true },
+    orderBy: { createdAt: "desc" },
+  });
+  // Os anexos da pessoa com vencimento (CNH, certificados…), o mesmo campo que
+  // alimenta o alerta DOC_EXPIRING de quem fez o upload.
+  const anexos = await getPrisma().document.findMany({
+    where: { tenantId, entityType: "PERSON", entityId: { in: vinculos.map((v) => v.person.id) }, expiresAt: { not: null } },
+    select: { id: true, entityId: true, fileName: true, category: true, expiresAt: true },
+  });
+  const tag = (xml: string, nome: string) => xml.match(new RegExp(`<${nome}>([^<]*)</${nome}>`))?.[1] ?? null;
+  const ultimoAsoDe = (personId: string) =>
+    sst
+      .filter((e) => e.personId === personId && e.tipo === "S-2220")
+      .map((e) => ({ data: tag(e.xml, "dtAso"), tipoExame: tag(e.xml, "tpExameOcup") ?? "" }))
+      .filter((a): a is { data: string; tipoExame: string } => !!a.data)
+      .sort((a, b) => b.data.localeCompare(a.data))[0] ?? null;
+  const expostoDe = (personId: string) => {
+    const s2240 = sst.find((e) => e.personId === personId && e.tipo === "S-2240");
+    if (!s2240) return null;
+    const agentes = [...s2240.xml.matchAll(/<codAgNoc>([^<]*)<\/codAgNoc>/g)].map((m) => m[1]);
+    return agentes.some((c) => c !== SEM_AGENTE_NOCIVO);
+  };
   return avisosDeVencimento(
     vinculos.map((v) => {
       const es = lerDadosEsocial(v.dadosEsocial);
@@ -972,6 +999,9 @@ export async function avisosDasEmpresas(tenantId: string, companyIds: readonly s
         estagioPrevisaoTermino: es.estagioPrevisaoTermino,
         ferias: v.person.dp2Ferias.map((f) => ({ aquisitivoInicio: dia(f.aquisitivoInicio)!, diasGozo: f.diasGozo, diasAbono: f.diasAbono, faltas: f.faltas, terco: Number(f.terco), tercoAbono: Number(f.tercoAbono) })),
         dependentes: v.person.dependentes.map((d) => ({ nome: d.name, nascimento: dia(d.birthDate), relacao: d.relationship, irrf: d.isIRDependent, salarioFamilia: d.isSalarioFamilia })),
+        ultimoAso: ultimoAsoDe(v.person.id),
+        expostoARisco: expostoDe(v.person.id),
+        documentos: anexos.filter((d) => d.entityId === v.person.id).map((d) => ({ id: d.id, nome: d.fileName, categoria: d.category, vence: dia(d.expiresAt)! })),
       };
     }),
     hoje

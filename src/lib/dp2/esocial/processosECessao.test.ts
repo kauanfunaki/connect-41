@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventoS1070, eventoS2190, eventoS2231, eventoS2500, eventoS2501, lerCalculos, lerPeriodos, lerSuspensoes, periodosDoXmlDoS2500, type ProcessoDaEmpresa, type ProcessoTrabalhista } from "./processosECessao";
+import { eventoS1070, eventoS2190, eventoS2231, eventoS2500, eventoS2501, lerCalculos, lerPeriodos, lerSuspensoes, periodosDoXmlDoS2500, processoJudicialValido, type ProcessoDaEmpresa, type ProcessoTrabalhista } from "./processosECessao";
 import { geradorDeId } from "./eventos";
 
 const E = { cnpj: "12345678000195", nome: "Empresa", classTrib: "99", cnae: null, ratAliquota: 1, fap: 1, fpas: null, codTercs: null, iniValid: "2027-01" };
@@ -10,7 +10,7 @@ const bloqueios = (p: { bloqueia: boolean; texto: string }[]) => p.filter((x) =>
 const PROC: ProcessoDaEmpresa = {
   operacao: "INCLUSAO",
   tpProc: "2",
-  nrProc: "0001234-56.2027.5.09.0001",
+  nrProc: "0001234-95.2027.5.09.0001",
   iniValid: "2027-01",
   fimValid: null,
   indAutoria: "1",
@@ -26,7 +26,7 @@ describe("processos, registro preliminar e cessão no eSocial (funcionalidade-75
     expect(bloqueios(ev.pendencias)).toEqual([]);
     expect(ev.xml).toContain("<evtTabProcesso");
     expect(ev.xml).toMatch(
-      /<infoProcesso><inclusao><ideProcesso><tpProc>2<\/tpProc><nrProc>00012345620275090001<\/nrProc><iniValid>2027-01<\/iniValid><\/ideProcesso><dadosProc><indAutoria>1<\/indAutoria><indMatProc>1<\/indMatProc><dadosProcJud><ufVara>PR<\/ufVara><codMunic>4106902<\/codMunic><idVara>1<\/idVara><\/dadosProcJud><infoSusp><codSusp>1<\/codSusp><indSusp>01<\/indSusp><dtDecisao>2027-03-10<\/dtDecisao><indDeposito>N<\/indDeposito><\/infoSusp><\/dadosProc><\/inclusao><\/infoProcesso>/
+      /<infoProcesso><inclusao><ideProcesso><tpProc>2<\/tpProc><nrProc>00012349520275090001<\/nrProc><iniValid>2027-01<\/iniValid><\/ideProcesso><dadosProc><indAutoria>1<\/indAutoria><indMatProc>1<\/indMatProc><dadosProcJud><ufVara>PR<\/ufVara><codMunic>4106902<\/codMunic><idVara>1<\/idVara><\/dadosProcJud><infoSusp><codSusp>1<\/codSusp><indSusp>01<\/indSusp><dtDecisao>2027-03-10<\/dtDecisao><indDeposito>N<\/indDeposito><\/infoSusp><\/dadosProc><\/inclusao><\/infoProcesso>/
     );
     expect(ev.xml).not.toContain("indRetif");
     expect(eventoS1070(E, { ...PROC, operacao: "EXCLUSAO" }, novoId()).xml).toMatch(/<exclusao><ideProcesso>.*<\/ideProcesso><\/exclusao>/);
@@ -65,7 +65,7 @@ describe("processos, registro preliminar e cessão no eSocial (funcionalidade-75
 
   const PT: ProcessoTrabalhista = {
     origem: "1",
-    nrProcTrab: "00012345620275090001",
+    nrProcTrab: "00012349520275090001",
     observacao: "Acordo homologado",
     judicial: { dtSent: "2027-05-20", uf: "PR", codMunic: "4106902", idVara: "1" },
     ccp: null,
@@ -86,7 +86,7 @@ describe("processos, registro preliminar e cessão no eSocial (funcionalidade-75
     expect(bloqueios(ev.pendencias)).toEqual([]);
     expect(ev.xml).toContain("<evtProcTrab");
     expect(ev.xml).toMatch(
-      /<infoProcesso><origem>1<\/origem><nrProcTrab>00012345620275090001<\/nrProcTrab><obsProcTrab>Acordo homologado<\/obsProcTrab><dadosCompl><infoProcJud><dtSent>2027-05-20<\/dtSent><ufVara>PR<\/ufVara><codMunic>4106902<\/codMunic><idVara>1<\/idVara><\/infoProcJud><\/dadosCompl><\/infoProcesso>/
+      /<infoProcesso><origem>1<\/origem><nrProcTrab>00012349520275090001<\/nrProcTrab><obsProcTrab>Acordo homologado<\/obsProcTrab><dadosCompl><infoProcJud><dtSent>2027-05-20<\/dtSent><ufVara>PR<\/ufVara><codMunic>4106902<\/codMunic><idVara>1<\/idVara><\/infoProcJud><\/dadosCompl><\/infoProcesso>/
     );
     expect(ev.xml).toMatch(
       /<infoContr><tpContr>1<\/tpContr><indContr>S<\/indContr><indReint>N<\/indReint><indCateg>N<\/indCateg><indNatAtiv>N<\/indNatAtiv><indMotDeslig>N<\/indMotDeslig><matricula>15<\/matricula><ideEstab><tpInsc>1<\/tpInsc><nrInsc>12345678000195<\/nrInsc><infoVlr><compIni>2027-01<\/compIni><compFim>2027-02<\/compFim><indReperc>1<\/indReperc><idePeriodo><perRef>2027-01<\/perRef><baseCalculo><vrBcCpMensal>1500.00<\/vrBcCpMensal><infoAgNocivo><grauExp>1<\/grauExp><\/infoAgNocivo><\/baseCalculo><infoFGTS><vrBcFGTSProcTrab>1500.00<\/vrBcFGTSProcTrab><\/infoFGTS><\/idePeriodo>/
@@ -95,7 +95,7 @@ describe("processos, registro preliminar e cessão no eSocial (funcionalidade-75
   });
 
   it("S-2500: as regras do número, da CCP e dos meses", () => {
-    expect(bloqueios(eventoS2500(E, { ...PT, nrProcTrab: "00012345620274090001" }, novoId(), HOJE).pendencias).join(" ")).toMatch(/14º algarismo do número é 5/);
+    expect(bloqueios(eventoS2500(E, { ...PT, nrProcTrab: "00012347920274090001" }, novoId(), HOJE).pendencias).join(" ")).toMatch(/14º algarismo do número é 5/);
     const ccp = eventoS2500(E, { ...PT, origem: "2", nrProcTrab: "123456789012345", judicial: null, ccp: { dtCCP: "2027-05-20", tpCCP: "2", cnpjCCP: "11222333000181" } }, novoId(), HOJE);
     expect(bloqueios(ccp.pendencias)).toEqual([]);
     expect(ccp.xml).toMatch(/<infoCCP><dtCCP>2027-05-20<\/dtCCP><tpCCP>2<\/tpCCP><cnpjCCP>11222333000181<\/cnpjCCP><\/infoCCP>/);
@@ -109,15 +109,23 @@ describe("processos, registro preliminar e cessão no eSocial (funcionalidade-75
     expect(calc.ok).toBe(true);
     const ev = eventoS2501(
       E,
-      { nrProcTrab: "00012345620275090001", perApurPgto: "2027-06", observacao: null, trabalhador: { personId: "p", nome: "Joana", cpf: "52998224725" }, calculos: calc.ok ? calc.calculos : [], irrf: { tpCR: "593656", vrCR: 120, vrCR13: null } },
+      { nrProcTrab: "00012349520275090001", perApurPgto: "2027-06", observacao: null, trabalhador: { personId: "p", nome: "Joana", cpf: "52998224725" }, calculos: calc.ok ? calc.calculos : [], irrf: { tpCR: "593656", vrCR: 120, vrCR13: null } },
       ["2027-01", "2027-02"],
       novoId()
     );
     expect(bloqueios(ev.pendencias)).toEqual([]);
     expect(ev.xml).toMatch(
-      /<ideProc><nrProcTrab>00012345620275090001<\/nrProcTrab><perApurPgto>2027-06<\/perApurPgto><\/ideProc><ideTrab cpfTrab="52998224725"><calcTrib perRef="2027-01" vrBcCpMensal="1500.00" vrBcCp13="0.00"><infoCRContrib tpCR="113851" vrCR="165.00"><\/infoCRContrib><infoCRContrib tpCR="113858" vrCR="300.00"><\/infoCRContrib><\/calcTrib><infoCRIRRF tpCR="593656" vrCR="120.00"><\/infoCRIRRF><\/ideTrab>/
+      /<ideProc><nrProcTrab>00012349520275090001<\/nrProcTrab><perApurPgto>2027-06<\/perApurPgto><\/ideProc><ideTrab cpfTrab="52998224725"><calcTrib perRef="2027-01" vrBcCpMensal="1500.00" vrBcCp13="0.00"><infoCRContrib tpCR="113851" vrCR="165.00"><\/infoCRContrib><infoCRContrib tpCR="113858" vrCR="300.00"><\/infoCRContrib><\/calcTrib><infoCRIRRF tpCR="593656" vrCR="120.00"><\/infoCRIRRF><\/ideTrab>/
     );
-    expect(bloqueios(eventoS2501(E, { nrProcTrab: "00012345620275090001", perApurPgto: "2027-06", observacao: null, trabalhador: { personId: "p", nome: "Joana", cpf: "52998224725" }, calculos: [], irrf: null }, null, novoId()).pendencias).join(" ")).toMatch(/Gere antes o S-2500/);
+    expect(bloqueios(eventoS2501(E, { nrProcTrab: "00012349520275090001", perApurPgto: "2027-06", observacao: null, trabalhador: { personId: "p", nome: "Joana", cpf: "52998224725" }, calculos: [], irrf: null }, null, novoId()).pendencias).join(" ")).toMatch(/Gere antes o S-2500/);
     expect(lerCalculos("2027-01;1500;0;113851:165")).toMatchObject({ ok: false });
+  });
+});
+
+describe("dígito verificador do processo judicial (CNJ)", () => {
+  it("confere o módulo 97 e recusa o número com dígito errado", () => {
+    expect(processoJudicialValido("0001234-95.2027.5.09.0001")).toBe(true);
+    expect(processoJudicialValido("00012345620275090001")).toBe(false);
+    expect(processoJudicialValido("123")).toBe(false);
   });
 });
