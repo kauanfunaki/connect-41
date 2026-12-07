@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
-import { recusaDoFoco } from "@/lib/empresas/focoServidor";
+import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
 import { getPrisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { nomeExibicao } from "@/lib/companyName";
@@ -24,7 +24,7 @@ export async function GET(req: Request) {
   const prisma = getPrisma();
   const pessoa = await prisma.person.findFirst({ where: { id: personId, tenantId: ctx.tenantId, isInternal: false }, select: { id: true, name: true, cpf: true, admissionDate: true, currentCompanyId: true } });
   if (!pessoa?.currentCompanyId) return NextResponse.json({ error: "Colaborador não encontrado." }, { status: 404 });
-  const foraDoFoco = await recusaDoFoco(ctx, [pessoa.currentCompanyId]);
+  const foraDoFoco = await recusaDoDp2(ctx, [pessoa.currentCompanyId]);
   if (foraDoFoco) return NextResponse.json({ error: foraDoFoco }, { status: 403 });
   const [empresa, calculos] = await Promise.all([
     prisma.company.findFirst({ where: { id: pessoa.currentCompanyId, tenantId: ctx.tenantId }, select: { name: true, tradeName: true, displayName: true, cnpj: true, cpf: true, kind: true } }),

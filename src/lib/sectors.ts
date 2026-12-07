@@ -16,6 +16,8 @@ export type SectorRow = {
   icon?: string | null;
   /** As trocas de tela do Geral (04/12/2026, MEL-1063, ver `regrasDoSetor.ts`). */
   screenSwaps?: string | null;
+  /** As empresas que o setor vê no RH (06/12/2026, MEL-1142, ver `empresasDoRh.ts`). */
+  hrCompanies?: string | null;
 };
 
 async function ensureDefaultSectors(tenantId: string): Promise<void> {

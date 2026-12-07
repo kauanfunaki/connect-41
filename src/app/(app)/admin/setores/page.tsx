@@ -21,7 +21,9 @@ import { getTenantModuleStates, lerSetoresLigados } from "@/lib/modules";
 import { MODULOS_DO_MENU_GERAL, MODULOS_NAS_SOLICITACOES, MODULOS_FORA_DO_MENU, MODULOS_SEM_CONFIGURACAO } from "@/lib/module-catalog";
 import { RegrasDoSetor } from "@/components/admin/RegrasDoSetor";
 import { lerTrocas, trocasDoSetor } from "@/lib/setores/regrasDoSetor";
-import { alternarEmpresaPorVez, definirTrocaDoSetor, voltarTrocasAoPadrao } from "./regras-actions";
+import { alternarEmpresaPorVez, definirEmpresasDoRh, definirTrocaDoSetor, marcarEmpresaDoEscritorio, voltarTrocasAoPadrao } from "./regras-actions";
+import { lerEmpresasDoRh } from "@/lib/setores/empresasDoRh";
+import { empresasDaRegraDoRh } from "@/lib/setores/empresasDoRhServidor";
 import { MODULOS_SPED, menuDoFiscal } from "@/lib/fiscal/menu-sped";
 import { telasDoMenuDoSetor } from "@/lib/telasDoMenuDoSetor";
 import { lerOrdemDoMenuDoSetor } from "@/lib/menuDoSetorDb";
@@ -74,7 +76,7 @@ export default async function SetoresPage({
   const { setor: setorPedido, novo, editar } = await searchParams;
 
   const prisma = getPrisma();
-  const [sectors, ocultasDoGeral, modulos, pessoasPorSetor, setoresLigados, agendas, fontesDaAgenda, manutencao, expediente] = await Promise.all([
+  const [sectors, ocultasDoGeral, modulos, pessoasPorSetor, setoresLigados, agendas, fontesDaAgenda, manutencao, expediente, empresasDoRh] = await Promise.all([
     getAllSectors(ctx.tenantId),
     lerOcultasDoGeral(ctx.tenantId),
     getTenantModuleStates(ctx.tenantId),
@@ -91,6 +93,8 @@ export default async function SetoresPage({
     lerTelasEmManutencao(ctx.tenantId),
     // O horário da grade da Agenda do escritório (02/12/2026, veio da tela Empresa).
     carregarExpedienteDoEscritorio(ctx.tenantId),
+    // As empresas do escritório e as que dá para marcar (06/12/2026, MEL-1142).
+    empresasDaRegraDoRh(ctx.tenantId),
   ]);
   const quantasPessoas = new Map(pessoasPorSetor.map((p) => [p.sectorCode, p._count._all]));
   const emEdicao = editar ? sectors.find((s) => s.id === editar) : undefined;
@@ -429,6 +433,11 @@ export default async function SetoresPage({
               definirTroca={definirTrocaDoSetor.bind(null, escolhido.id)}
               voltarAoPadrao={voltarTrocasAoPadrao.bind(null, escolhido.id)}
               alternarFoco={alternarEmpresaPorVez.bind(null, escolhido.id)}
+              empresasDoRh={lerEmpresasDoRh(escolhido.hrCompanies)}
+              empresasDoEscritorio={empresasDoRh.doEscritorio}
+              empresasParaMarcar={empresasDoRh.paraMarcar}
+              definirEmpresasDoRh={definirEmpresasDoRh.bind(null, escolhido.id)}
+              marcarEmpresa={marcarEmpresaDoEscritorio}
             />
 
             {ordemDoMenu && (

@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 import { getAuthContext, type AuthContext } from "@/lib/auth/context";
 import { podeNoModulo, type NivelNoModulo } from "@/lib/auth/modulo";
 import { getPrisma } from "@/lib/prisma";
-import { recusaDoFoco } from "@/lib/empresas/focoServidor";
+import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
 import type { EstadoDoDp2 } from "@/components/dp2/Formulario";
 
 export type Acesso = { ctx: AuthContext; tenantId: string; userId: string };
@@ -40,14 +40,14 @@ export async function empresaDoEscritorio(a: Acesso, companyId: string): Promise
   if (!companyId) return "Escolha a empresa.";
   const empresa = await getPrisma().company.findFirst({ where: { id: companyId, tenantId: a.tenantId }, select: { id: true } });
   if (!empresa) return "Empresa não encontrada.";
-  return recusaDoFoco(a.ctx, [companyId]);
+  return recusaDoDp2(a.ctx, [companyId]);
 }
 
 /** A competência do escritório, dentro da faixa da empresa em foco. */
 export async function competenciaEditavel(a: Acesso, competenciaId: string) {
   const comp = await getPrisma().dp2Competencia.findFirst({ where: { id: competenciaId, tenantId: a.tenantId } });
   if (!comp) return { erro: "Competência não encontrada." } as const;
-  const foraDoFoco = await recusaDoFoco(a.ctx, [comp.companyId]);
+  const foraDoFoco = await recusaDoDp2(a.ctx, [comp.companyId]);
   if (foraDoFoco) return { erro: foraDoFoco } as const;
   return { comp } as const;
 }

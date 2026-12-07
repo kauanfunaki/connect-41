@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
-import { recusaDoFoco } from "@/lib/empresas/focoServidor";
+import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
 import { nomeExibicao } from "@/lib/companyName";
 import { formatCalendarDate, formatCpf, formatDocumento } from "@/lib/format";
 import { guardarArquivo } from "@/lib/drive/servidor";
@@ -30,7 +30,7 @@ export async function competenciaParaBaixar(id: string) {
   if (!pode) return { erro: "Sem permissão.", status: 403 } as const;
   const comp = await getPrisma().dp2Competencia.findFirst({ where: { id, tenantId: ctx.tenantId } });
   if (!comp) return { erro: "Competência não encontrada.", status: 404 } as const;
-  const foraDoFoco = await recusaDoFoco(ctx, [comp.companyId]);
+  const foraDoFoco = await recusaDoDp2(ctx, [comp.companyId]);
   if (foraDoFoco) return { erro: foraDoFoco, status: 403 } as const;
   return { ctx, comp } as const;
 }

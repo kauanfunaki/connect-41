@@ -53,7 +53,7 @@ import { redirect } from "next/navigation";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { getPrisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
-import { recusaDoFoco } from "@/lib/empresas/focoServidor";
+import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
 import { nomeExibicao } from "@/lib/companyName";
 import {
   calcularCompetencia,
@@ -2623,7 +2623,7 @@ export async function salvarVinculoAction(_: EstadoDoDp2, fd: FormData): Promise
     select: { id: true, name: true, currentCompanyId: true },
   });
   if (!pessoa?.currentCompanyId) return erro("Colaborador não encontrado em uma empresa cliente.");
-  const recusa = await recusaDoFoco(a.ctx, [pessoa.currentCompanyId]);
+  const recusa = await recusaDoDp2(a.ctx, [pessoa.currentCompanyId]);
   if (recusa) return erro(recusa);
 
   const salarioBase = lerNumero(texto(fd, "salarioBase"));
@@ -3581,7 +3581,7 @@ export async function gerarPeriodicosEsocialAction(_: EstadoDoDp2, fd: FormData)
   const competenciaId = texto(fd, "competenciaId");
   const comp = await getPrisma().dp2Competencia.findFirst({ where: { id: competenciaId, tenantId: a.tenantId }, select: { companyId: true, ano: true, mes: true, tipo: true, dataPagamento: true } });
   if (!comp) return erro("Competência não encontrada.");
-  const recusa = await recusaDoFoco(a.ctx, [comp.companyId]);
+  const recusa = await recusaDoDp2(a.ctx, [comp.companyId]);
   if (recusa) return erro(recusa);
   let dtPgto = texto(fd, "dtPgto");
   // Sem data informada, a acertada na competência (melhoria-866).
@@ -3614,7 +3614,7 @@ async function pessoaDoEvento(a: Acesso, personId: string): Promise<{ id: string
     select: { id: true, name: true, currentCompanyId: true },
   });
   if (!p?.currentCompanyId) return "Colaborador não encontrado.";
-  const recusa = await recusaDoFoco(a.ctx, [p.currentCompanyId]);
+  const recusa = await recusaDoDp2(a.ctx, [p.currentCompanyId]);
   if (recusa) return recusa;
   return { id: p.id, name: p.name, companyId: p.currentCompanyId };
 }
@@ -3625,7 +3625,7 @@ async function pessoaDoEvento(a: Acesso, personId: string): Promise<{ id: string
 async function eventoDaFila(a: Acesso, eventoId: string) {
   const ev = await getPrisma().dp2EventoEsocial.findFirst({ where: { id: eventoId, tenantId: a.tenantId }, select: { id: true, tipo: true, referencia: true, companyId: true } });
   if (!ev) return "Evento não encontrado.";
-  const recusa = await recusaDoFoco(a.ctx, [ev.companyId]);
+  const recusa = await recusaDoDp2(a.ctx, [ev.companyId]);
   return recusa ?? ev;
 }
 
@@ -3681,7 +3681,7 @@ export async function reabrirNoEsocialAction(_: EstadoDoDp2, fd: FormData): Prom
   const competenciaId = texto(fd, "competenciaId");
   const comp = await getPrisma().dp2Competencia.findFirst({ where: { id: competenciaId, tenantId: a.tenantId }, select: { companyId: true } });
   if (!comp) return erro("Competência não encontrada.");
-  const recusa = await recusaDoFoco(a.ctx, [comp.companyId]);
+  const recusa = await recusaDoDp2(a.ctx, [comp.companyId]);
   if (recusa) return erro(recusa);
   const r = await gerarReabertura(a.tenantId, competenciaId, a.userId);
   if (!r.ok) return erro(r.erro);

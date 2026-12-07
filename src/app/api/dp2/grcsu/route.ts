@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
-import { recusaDoFoco } from "@/lib/empresas/focoServidor";
+import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
 import { formatCpf, formatDocumento } from "@/lib/format";
@@ -46,7 +46,7 @@ export async function GET(req: Request) {
     companyId = comp.companyId;
   } else if (!(await podeNoModulo(ctx, "dp2_configuracao", "ver"))) return erro("Sem permissão.", 403);
   if (!companyId) return erro("Escolha a empresa.", 400);
-  const foraDoFoco = await recusaDoFoco(ctx, [companyId]);
+  const foraDoFoco = await recusaDoDp2(ctx, [companyId]);
   if (foraDoFoco) return erro(foraDoFoco, 403);
   const [empresa, cfg] = await Promise.all([
     prisma.company.findFirst({ where: { id: companyId, tenantId: ctx.tenantId }, select: { name: true, tradeName: true, displayName: true, kind: true, cnpj: true, cpf: true, capitalSocial: true } }),

@@ -14,6 +14,7 @@ import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
 import { lerEmpresaEmFoco, podeUsarOFoco } from "@/lib/empresas/focoServidor";
+import { filtrarEmpresasDoRh } from "@/lib/setores/empresasDoRhServidor";
 import { brl, mesAtual, nomeDaCompetencia, NOME_DA_SITUACAO, NOME_DO_TIPO_DE_COMPETENCIA, TOM_DA_SITUACAO } from "@/lib/dp2/tela";
 import { avisosDasEmpresas, type TotaisDaCompetencia } from "@/lib/dp2/servidor";
 import { NOME_DO_AVISO } from "@/lib/dp2/avisos";
@@ -47,13 +48,15 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
     distinct: ["companyId"],
     select: { company: { select: { id: true, name: true, tradeName: true, displayName: true } } },
   });
-  const empresas = comCompetencia
-    .map((c) => ({ id: c.company.id, nome: nomeExibicao(c.company) }))
-    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  // Só as que o setor de quem abre vê no RH (06/12/2026, MEL-1142): com a
+  // regra, as competências de "todas as empresas" são as dessas.
+  const todas = comCompetencia.map((c) => ({ id: c.company.id, nome: nomeExibicao(c.company) }));
+  const empresas = (await filtrarEmpresasDoRh(ctx, todas)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const recortado = empresas.length < todas.length;
   const filtro = empresas.find((c) => c.id === params.empresa) ?? null;
 
   const competencias = await prisma.dp2Competencia.findMany({
-    where: { tenantId: ctx.tenantId, ano, mes: m, ...(filtro ? { companyId: filtro.id } : {}) },
+    where: { tenantId: ctx.tenantId, ano, mes: m, ...(filtro ? { companyId: filtro.id } : recortado ? { companyId: { in: empresas.map((e) => e.id) } } : {}) },
     include: { company: { select: { id: true, name: true, tradeName: true, displayName: true } }, _count: { select: { eventos: true } } },
     orderBy: [{ situacao: "asc" }],
   });

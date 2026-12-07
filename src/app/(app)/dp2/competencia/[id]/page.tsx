@@ -22,6 +22,7 @@ import { canActOnSector, canManageSector, getAuthContext } from "@/lib/auth/cont
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
 import { lerEmpresaEmFoco, podeUsarOFoco } from "@/lib/empresas/focoServidor";
+import { recusaDoRh } from "@/lib/setores/empresasDoRhServidor";
 import { formatCpf, formatInstantDateTime } from "@/lib/format";
 import { diasDoHolerite, num } from "@/lib/dp2/formato";
 import { colaboradoresDaCompetencia, configDaEmpresa, feriadosLocaisDoMes, listarRubricas, rubricasFixasDoMes, type TotaisDaCompetencia } from "@/lib/dp2/servidor";
@@ -111,6 +112,10 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
   const usaFoco = await podeUsarOFoco(ctx);
   const foco = usaFoco ? await lerEmpresaEmFoco(ctx) : null;
   const titulo = `${NOME_DO_TIPO_DE_COMPETENCIA[comp.tipo] ?? comp.tipo} · ${nomeDaCompetencia(comp.ano, comp.mes)}`;
+
+  // A empresa fora das que o setor vê no RH (06/12/2026, MEL-1142): o mesmo 404
+  // de uma competência que não existe, como o gate do módulo.
+  if (await recusaDoRh(ctx, [comp.companyId])) notFound();
 
   if (foco && !foco.grupo.includes(comp.companyId)) {
     return (
