@@ -9,6 +9,8 @@ const clientDocument = { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn() }
 const clientDocumentRecipient = { findMany: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() };
 const clientDocumentView = { create: vi.fn() };
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => ({ clientDocument, clientDocumentRecipient, clientDocumentView }) }));
+// O hash do link sai da chave dos segredos (MEL-1157).
+vi.stubEnv("SECRETS_ENCRYPTION_KEY", "chave-de-teste-dos-envios-com-mais-de-32-caracteres");
 
 const {
   abrirEnvioDoCliente,
@@ -61,7 +63,7 @@ function linhaDoBanco(campos: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  clientDocumentRecipient.create.mockImplementation(async ({ data }) => linhaDoBanco({ id: "linha-nova", ...data }));
+  clientDocumentRecipient.create.mockImplementation(async ({ data }) => linhaDoBanco({ ...data, id: "linha-nova" }));
   clientDocumentRecipient.updateMany.mockResolvedValue({ count: 1 });
 });
 
@@ -132,13 +134,16 @@ describe("a linha de destinatário da pessoa do portal", () => {
     expect(clientDocumentRecipient.create).not.toHaveBeenCalled();
   });
 
-  it("se não é, cria uma linha nova: token próprio, e-mail em minúsculas, sem 'enviado em'", async () => {
+  it("se não é, cria uma linha nova: só o hash do link, com validade, e-mail em minúsculas, sem 'enviado em'", async () => {
     clientDocumentRecipient.findMany.mockResolvedValue([]);
     await linhaDoClienteNoEnvio("doc-1", " Fulana@Cliente.com.br ");
     const { data } = clientDocumentRecipient.create.mock.calls[0]![0];
     expect(data.clientDocumentId).toBe("doc-1");
     expect(data.email).toBe("fulana@cliente.com.br");
-    expect(data.token).toMatch(/^[0-9a-f]{64}$/);
+    // O token não vai para o banco (MEL-1157): o hash e o prazo, sim.
+    expect(data).not.toHaveProperty("token");
+    expect(data.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(data.expiresAt).toBeInstanceOf(Date);
     expect(data).not.toHaveProperty("sentAt");
   });
 

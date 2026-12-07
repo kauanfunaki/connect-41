@@ -21,7 +21,7 @@ const workspace = process.env.GITHUB_UI_BUILD_WORKSPACE ?? JSON.parse(await read
 if (path.dirname(path.resolve(workspace)) !== output || !path.basename(workspace).startsWith("build-")) throw new Error("Build de verificação inválido.");
 const executable = path.join(workspace, ".next/standalone/server.js"); await access(executable);
 const port = await new Promise((resolve, reject) => { const server = createServer(); server.once("error", reject); server.listen(0, "127.0.0.1", () => { const port = server.address().port; server.close(() => resolve(port)); }); });
-const base = `http://127.0.0.1:${port}`, secret = "github-ui-fixture-session", encryption = "github-ui-fixture-encryption";
+const base = `http://127.0.0.1:${port}`, secret = "github-ui-fixture-session", encryption = "github-ui-fixture-encryption-only-for-local-tests";
 const db = await mariadb.createConnection({ host: target.hostname, port: 33381, user: decodeURIComponent(target.username), password: decodeURIComponent(target.password), database: "connect41", allowPublicKeyRetrieval: true, timezone: "+00:00" });
 const tenantId = randomUUID(), adminId = randomUUID(), techId = randomUUID(), fiscalId = randomUUID(), connectionId = randomUUID(), integrationId = randomUUID(), accountId = `U_account_${tenantId}`;
 const repositories = [0, 1].map(index => ({ id: randomUUID(), node_id: `R_ui_${index}`, owner: { login: index ? "beta" : "alpha" }, name: index ? "tools" : "app", full_name: index ? "beta/tools" : "alpha/app", default_branch: "main", private: index === 0, fork: false, archived: false }));

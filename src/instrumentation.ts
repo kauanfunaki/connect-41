@@ -8,6 +8,10 @@ export async function register() {
     // banco de produção, então um `next dev` na máquina de alguém dispararia
     // alertas e obrigações em cima dos dados reais, em paralelo com o servidor
     // de verdade (visto em 30/09, antes de abrir as telas para o redesign).
+    // A chave dos segredos forte, ou o servidor de produção não sobe (MEL-1157).
+    const { exigirChaveForteAoSubir } = await import("@/lib/seguranca/chaveAoSubir");
+    exigirChaveForteAoSubir(process.env.NODE_ENV === "production");
+
     if (process.env.NODE_ENV !== "production") return;
 
     const { startAlertScheduler } = await import("@/lib/alerts");
@@ -26,5 +30,14 @@ export async function register() {
         else console.log(`[MEL-1107] tokens OAuth cifrados: ${r.cifradas}; mudaram no meio-tempo: ${r.puladas}`);
       })
       .catch((err) => console.error("[MEL-1107] backfill dos tokens OAuth", err instanceof Error ? err.message : err));
+
+    // Os links de documento de antes (MEL-1157): o token em claro passa para o
+    // hash, com prazo. Em segundo plano, como o de cima. Imprime contagens, nunca token.
+    const { hashearTokensAntigos } = await import("@/lib/envios/tokensAntigos");
+    hashearTokensAntigos({ aplicar: true })
+      .then((r) => {
+        if (r.emTexto) console.log(`[MEL-1157] links de documento com token em texto: ${r.emTexto}; passados para o hash: ${r.passados}`);
+      })
+      .catch((err) => console.error("[MEL-1157] hash dos tokens dos links de documento", err instanceof Error ? err.message : err));
   }
 }

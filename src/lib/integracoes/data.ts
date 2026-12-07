@@ -4,7 +4,7 @@
 // o que toca banco e cifra — e a única porta que encerra uma execução.
 
 import { getPrisma } from "@/lib/prisma";
-import { encryptSecret, decryptSecret } from "@/lib/crypto";
+import { encryptSecret, decryptSecret, VARIAVEL_DA_CHAVE } from "@/lib/crypto";
 import {
   INTEGRATION_CATALOG,
   integracaoDoCatalogo,
@@ -23,26 +23,61 @@ import {
 } from "./execucao";
 
 /**
+ * A configuração guardada não abre com a chave dos segredos (MEL-1157,
+ * 07/12/2026). Até aqui `lerConfig` devolvia `{}` em silêncio: a integração
+ * aparecia "incompleta", e um "Salvar" mesclava com `{}` e apagava a
+ * configuração antiga, que voltaria a abrir com a chave certa.
+ */
+export class ConfigIlegivel extends Error {
+  constructor() {
+    super(`A configuração guardada desta integração não abre com a chave atual (${VARIAVEL_DA_CHAVE}). Nada foi apagado: confira a chave no servidor antes de salvar de novo.`);
+    this.name = "ConfigIlegivel";
+  }
+}
+
+/**
  * A configuração decifrada.
  *
  * **Só chamada no servidor, e o retorno não vai para a tela.** Quem desenha a
  * tela usa `listarIntegracoes`, que já devolve a versão sem segredo.
+ *
+ * Lança `ConfigIlegivel` quando o valor não abre (chave errada ou trocada sem a
+ * anterior): quem lê falha à vista, e ninguém grava por cima. JSON que abre mas
+ * não é objeto continua valendo como vazio.
  */
 export function lerConfig(configEnc: string): Record<string, string> {
   if (!configEnc) return {};
+  let texto: string;
   try {
-    const texto = decryptSecret(configEnc);
-    const objeto = JSON.parse(texto) as unknown;
-    if (objeto === null || typeof objeto !== "object") return {};
-    const saida: Record<string, string> = {};
-    for (const [k, v] of Object.entries(objeto as Record<string, unknown>)) {
-      if (typeof v === "string") saida[k] = v;
-    }
-    return saida;
+    texto = decryptSecret(configEnc);
+  } catch (err) {
+    console.error("[integracoes] configuração que não abre:", err instanceof Error ? err.message : err);
+    throw new ConfigIlegivel();
+  }
+  let objeto: unknown;
+  try {
+    objeto = JSON.parse(texto);
   } catch {
-    // Config ilegível é config ausente: a integração vai aparecer como
-    // incompleta e pedir as credenciais de novo, em vez de derrubar a tela.
     return {};
+  }
+  if (objeto === null || typeof objeto !== "object") return {};
+  const saida: Record<string, string> = {};
+  for (const [k, v] of Object.entries(objeto as Record<string, unknown>)) {
+    if (typeof v === "string") saida[k] = v;
+  }
+  return saida;
+}
+
+/**
+ * Para as telas que listam: a configuração, ou o erro de chave no lugar dela
+ * (MEL-1157). A lista abre, com o erro à vista na linha; só quem grava recusa.
+ */
+export function lerConfigParaATela(configEnc: string): { config: Record<string, string>; erro: string | null } {
+  try {
+    return { config: lerConfig(configEnc), erro: null };
+  } catch (err) {
+    if (err instanceof ConfigIlegivel) return { config: {}, erro: err.message };
+    throw err;
   }
 }
 
@@ -70,6 +105,8 @@ export type IntegracaoNaTela = {
   faltando: string[];
   /** Caminho do webhook desta conexão, já com o id. Nulo sem conexão ou sem webhook. */
   caminhoDoWebhook: string | null;
+  /** A configuração guardada não abre com a chave atual (MEL-1157): a mensagem, ou null. */
+  erroDaConfig: string | null;
 };
 
 /**
@@ -117,7 +154,9 @@ type ConexaoGravada = {
 
 /** Uma conexão (ou a falta dela) na forma da tela, sem segredo. */
 function integracaoParaTela(def: IntegracaoDef, conexao: ConexaoGravada | null, agora: Date): IntegracaoNaTela {
-  const config = conexao ? lerConfig(conexao.configEnc) : {};
+  // A configuração que não abre aparece como erro na tela, e não como "falta
+  // preencher" (MEL-1157): a tela abre, e o salvar recusa (salvarIntegracao).
+  const { config, erro: erroDaConfig } = conexao ? lerConfigParaATela(conexao.configEnc) : { config: {}, erro: null };
   return {
     code: def.code,
     label: def.label,
@@ -143,9 +182,10 @@ function integracaoParaTela(def: IntegracaoDef, conexao: ConexaoGravada | null, 
     lastError: conexao?.lastError ?? null,
     valores: configParaTela(def, config),
     segredosGuardados: segredosPreenchidos(def, config),
-    faltando: camposFaltando(def, config),
+    faltando: erroDaConfig ? [] : camposFaltando(def, config),
     caminhoDoWebhook:
       conexao && def.caminhoDoWebhook ? def.caminhoDoWebhook.replace("{id}", conexao.id) : null,
+    erroDaConfig,
   };
 }
 
@@ -213,7 +253,15 @@ export async function salvarIntegracao(params: {
     select: { id: true, configEnc: true },
   });
 
-  const atual = existente ? lerConfig(existente.configEnc) : {};
+  // Configuração que não abre: recusa, em vez de mesclar com {} e gravar por
+  // cima da antiga (MEL-1157).
+  let atual: Record<string, string>;
+  try {
+    atual = existente ? lerConfig(existente.configEnc) : {};
+  } catch (err) {
+    if (err instanceof ConfigIlegivel) return { ok: false, erro: err.message };
+    throw err;
+  }
   let config = mesclarConfig(def, atual, params.campos);
   const conferido = params.validar?.(config);
   if (typeof conferido === "string") return { ok: false, erro: conferido };

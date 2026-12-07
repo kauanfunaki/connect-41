@@ -18,7 +18,7 @@ import { SmtpConfigForm } from "@/components/admin/SmtpConfigForm";
 import { PainelDeCadastro } from "@/components/admin/PainelDeCadastro";
 import { CatalogoDeIntegracoes, type BlocoDeIntegracao, type EstadoDaIntegracao } from "@/components/admin/CatalogoDeIntegracoes";
 import { ConfiguracaoDaIntegracao, SAUDE_LABEL, SAUDE_VARIANTE } from "@/components/admin/ConfiguracaoDaIntegracao";
-import { listarIntegracoes, type IntegracaoNaTela } from "@/lib/integracoes/data";
+import { ConfigIlegivel, listarIntegracoes, type IntegracaoNaTela } from "@/lib/integracoes/data";
 import { integracaoDoCatalogo } from "@/lib/integracoes/catalogo";
 import { ContasOmie } from "@/components/admin/ContasOmie";
 import { listarContasOmie } from "@/lib/integracoes/omie/contas";
@@ -68,6 +68,7 @@ const TELA_PROPRIA: Record<string, string> = { whatsapp: "/admin/whatsapp" };
 /** A situação de uma integração do catálogo, no selo e no filtro. */
 function situacaoDoCatalogo(i: IntegracaoNaTela): { selo: { tom: TomDoSelo; rotulo: string }; estado: EstadoDaIntegracao } {
   if (!i.conectada) return { selo: { tom: "neutro", rotulo: "Não conectada" }, estado: "desligada" };
+  if (i.erroDaConfig) return { selo: { tom: "perigo", rotulo: "Chave errada" }, estado: "problema" };
   if (i.faltando.length > 0) return { selo: { tom: "atencao", rotulo: "Falta configurar" }, estado: "problema" };
   const estado: EstadoDaIntegracao =
     i.saude === "com_erro" || i.saude === "parada" ? "problema" : i.saude === "desligada" ? "desligada" : "ligada";
@@ -140,7 +141,12 @@ export default async function IntegracoesPage({
         listarIntegracoes(ctx.tenantId!, agora),
         listarContasOmie(ctx.tenantId!, agora),
         empresasDoSeletor(ctx.tenantId!),
-        configuracaoDoSerpro(ctx.tenantId!),
+        // A configuração que não abre com a chave atual (MEL-1157) já aparece como
+        // erro no bloco do catálogo; aqui a seção do Serpro fica sem os detalhes.
+        configuracaoDoSerpro(ctx.tenantId!).catch((err) => {
+          if (err instanceof ConfigIlegivel) return null;
+          throw err;
+        }),
         prisma.tenantAiConfig.findUnique({ where: { tenantId: ctx.tenantId } }),
         getSectorMaps(ctx.tenantId),
         verOps ? prisma.opsApiCredential.findUnique({ where: { tenantId: ctx.tenantId }, select: { tokenHash: true, version: true } }) : Promise.resolve(null),

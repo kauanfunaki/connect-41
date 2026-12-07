@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { encryptSecret, decryptSecret } from "@/lib/crypto";
+import { cifrarCampo } from "@/lib/apoio/camposCifrados";
 import { pick } from "@/lib/forms";
 import { logAudit } from "@/lib/audit";
 import type { ActionState } from "@/lib/actionState";
@@ -112,8 +113,9 @@ export async function criarCredencial(
         sectorCode: setor,
         title: data.title,
         companyId: data.companyId,
-        username: data.username,
-        url: data.url,
+        // Usuário e endereço cifrados como a senha (MEL-1157).
+        username: cifrarCampo(data.username),
+        url: cifrarCampo(data.url),
         passwordEnc: encryptSecret(password),
         createdById: ctx.userId,
         visibility,
@@ -187,8 +189,8 @@ export async function atualizarCredencial(
         data: {
           title: data.title,
           companyId: data.companyId,
-          username: data.username,
-          url: data.url,
+          username: cifrarCampo(data.username),
+          url: cifrarCampo(data.url),
           visibility,
           // Senha só é regravada se o usuário digitou uma nova — campo vazio no
           // formulário de edição significa "manter a atual" (nunca mostramos a

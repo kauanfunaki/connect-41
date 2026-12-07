@@ -3925,7 +3925,17 @@ model ClientDocumentRecipient {
   id               String    @id @default(uuid())
   clientDocumentId String
   email            String    @db.VarChar(180)
-  token            String    @unique @db.VarChar(64)
+  /// O token em claro dos links de antes de 07/12/2026 (MEL-1157). Nada novo
+  /// grava aqui: o servidor, ao subir, passa o que restar para `tokenHash` e
+  /// apaga (src/lib/envios/tokensAntigos.ts). A coluna sai numa migration futura.
+  token            String?   @unique @db.VarChar(64)
+  /// SHA-256 do token do link /d/{token} (MEL-1157). O token não fica no banco:
+  /// é refeito do id e da SECRETS_ENCRYPTION_KEY quando sai um e-mail
+  /// (src/lib/envios/linkDoDocumento.ts). Quem tem só o banco não abre o link.
+  tokenHash        String?   @unique @db.Char(64)
+  /// Até quando o link abre (MEL-1157): LINK_DE_DOCUMENTO_VALIDADE_DIAS (padrão
+  /// 90) a partir do último e-mail. Nulo só em linha antiga ainda não passada.
+  expiresAt        DateTime?
   sentAt           DateTime?
   firstViewedAt    DateTime?
   lastViewedAt     DateTime?
@@ -9610,9 +9620,13 @@ model BpoCredential {
   sectorCode  String   @default("bpo") @db.VarChar(40)
   companyId   String?
   title       String   @db.VarChar(120)
-  username    String?  @db.VarChar(180)
+  /// Cifrado como a senha desde 07/12/2026 (MEL-1157): "k2:…" (src/lib/crypto.ts).
+  /// Os de antes, em texto, continuam lidos até o scripts/seguranca/recifrar-segredos.ts
+  /// passar por eles. Text: o cifrado é maior que o valor.
+  username    String?  @db.Text
   passwordEnc String   @db.Text
-  url         String?  @db.VarChar(255)
+  /// Cifrado como o `username` (MEL-1157).
+  url         String?  @db.Text
   notes       String?  @db.Text
   createdById String
   /// Quem vê a senha (10/11/2026, pedido do Kauan) — ver

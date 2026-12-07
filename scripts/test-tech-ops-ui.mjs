@@ -32,7 +32,7 @@ for (const [id, numero, title, dueDate] of [[dated, 1, "Bug com prazo fictício"
 await db.query("INSERT INTO ops_watchers (tenantId,slug,name,isActive,version,updatedAt) VALUES (?,'bot_ficticio','Bot fictício',true,0,NOW(3))", [tenantId]);
 const secret = "teste-local-tech-ops-sem-integracoes-33383", base = "http://127.0.0.1:33383";
 const system = Object.fromEntries(["PATH", "Path", "SystemRoot", "WINDIR", "TEMP", "TMP", "LOCALAPPDATA", "APPDATA", "USERPROFILE", "COMSPEC", "PATHEXT"].flatMap(k => process.env[k] ? [[k, process.env[k]]] : []));
-const env = { ...system, DATABASE_URL: url, NODE_ENV: "production", PORT: "33383", HOSTNAME: "127.0.0.1", APP_PUBLIC_URL: base, APP_DOMAIN: "", SECTOR_HOST_SUFFIX: "", SECTOR_HOST_SUFFIX_ANTIGO: "", GITHUB_SYNC_ENABLED: "false", JWT_ACCESS_SECRET: secret, JWT_REFRESH_SECRET: `${secret}-refresh`, SECRETS_ENCRYPTION_KEY: "segredo-ficticio-local", NEXT_TELEMETRY_DISABLED: "1" };
+const env = { ...system, DATABASE_URL: url, NODE_ENV: "production", PORT: "33383", HOSTNAME: "127.0.0.1", APP_PUBLIC_URL: base, APP_DOMAIN: "", SECTOR_HOST_SUFFIX: "", SECTOR_HOST_SUFFIX_ANTIGO: "", GITHUB_SYNC_ENABLED: "false", JWT_ACCESS_SECRET: secret, JWT_REFRESH_SECRET: `${secret}-refresh`, SECRETS_ENCRYPTION_KEY: "segredo-ficticio-local-so-para-o-teste-33383", NEXT_TELEMETRY_DISABLED: "1" };
 const log = await open(path.join(output, "servidor.log"), "w");
 const server = spawn(process.execPath, [serverFile], { cwd: path.dirname(serverFile), env, windowsHide: true, stdio: ["ignore", log.fd, log.fd] });
 let browser, page; const results = { sucesso: false, validacoes: [], errosDeNavegador: [] };

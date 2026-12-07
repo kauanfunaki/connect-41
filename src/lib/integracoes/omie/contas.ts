@@ -8,7 +8,7 @@
 // Projects/Connect-41/Plano-Integracao-Omie-2026-09-23 (vault).
 
 import { getPrisma } from "@/lib/prisma";
-import { executar, lerConfig, salvarIntegracao } from "@/lib/integracoes/data";
+import { executar, lerConfig, lerConfigParaATela, salvarIntegracao } from "@/lib/integracoes/data";
 import { saudeDaIntegracao, type Saude } from "@/lib/integracoes/execucao";
 import { nomeExibicao } from "@/lib/companyName";
 import { chamarOmie, conferirEmpresa, empresasDaResposta, type ResultadoDoTeste } from "./cliente";
@@ -63,15 +63,17 @@ export async function listarContasOmie(tenantId: string, agora: Date): Promise<C
     .map((c) => {
       const companyId = c.instanceKey.slice(PREFIXO_DA_EMPRESA.length);
       const e = porId.get(companyId);
+      // Conta que não abre com a chave atual: a linha mostra o erro (MEL-1157).
+      const lida = lerConfigParaATela(c.configEnc);
       return {
         companyId,
         empresa: e ? nomeExibicao(e) : "(empresa removida)",
         cnpj: e?.cnpj ?? null,
         enabled: c.enabled,
-        saude: saudeDaIntegracao({ enabled: c.enabled, lastRunAt: c.lastRunAt, lastError: c.lastError }, agora),
+        saude: saudeDaIntegracao({ enabled: c.enabled, lastRunAt: c.lastRunAt, lastError: lida.erro ?? c.lastError }, agora),
         lastRunAt: c.lastRunAt,
-        lastError: c.lastError,
-        appKey: lerConfig(c.configEnc).appKey ?? "",
+        lastError: lida.erro ?? c.lastError,
+        appKey: lida.config.appKey ?? "",
         viradaEm: e?.omieCutoverAt ?? null,
         importouAsContas: comLeitura.has(companyId),
       };
