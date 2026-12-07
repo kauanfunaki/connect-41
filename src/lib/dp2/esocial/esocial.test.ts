@@ -128,6 +128,21 @@ describe("eventos de tabela", () => {
     expect(s1005.xml).toContain("<cnaePrep>1091102</cnaePrep><aliqGilrat></aliqGilrat>");
     const s1020 = eventoS1020({ ...empregador, fpas: null }, geradorDeId(empregador.cnpj, quando));
     expect(s1020.pendencias.some((p) => p.texto.includes("FPAS"))).toBe(true);
+    // Simples (classTrib 01 a 04): terceiros 0000 mesmo com outro configurado (ocorrência 247, 07/12/2026).
+    const simples = eventoS1020({ ...empregador, fpas: "515", codTercs: "0115" }, geradorDeId(empregador.cnpj, quando));
+    expect(simples.xml).toContain("<fpas>515</fpas><codTercs>0000</codTercs>");
+    const lucro = eventoS1020({ ...empregador, classTrib: "99", fpas: "515", codTercs: "0115" }, geradorDeId(empregador.cnpj, quando));
+    expect(lucro.xml).toContain("<codTercs>0115</codTercs>");
+  });
+
+  it("rubrica sem IRRF vai com 09: o 00 saiu da Tabela 21 (ocorrência 1352, 07/12/2026)", () => {
+    expect(incidencias(rubrica({ papel: "SALARIO_FAMILIA", tipo: "PROVENTO", incideInss: false, incideFgts: false, incideIrrf: false })).irrf).toBe("09");
+    expect(incidencias(rubrica({ papel: "SALARIO", incideIrrf: true })).irrf).toBe("11");
+  });
+
+  it("consignado (natureza 9253) vai com o FGTS 31 (ocorrência 1917, 07/12/2026)", () => {
+    expect(incidencias(rubrica({ papel: "CONSIGNADO", tipo: "DESCONTO", naturezaEsocial: "9253", incideInss: false, incideFgts: false, incideIrrf: false })).fgts).toBe("31");
+    expect(incidencias(rubrica({ papel: null, tipo: "DESCONTO", naturezaEsocial: "9299", incideFgts: false })).fgts).toBe("00");
   });
 
   it("S-1010 exige a natureza e manda conferir o IRRF sugerido do INSS", () => {

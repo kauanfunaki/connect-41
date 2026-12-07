@@ -173,13 +173,16 @@ export function incidencias(r: RubricaEsocial): { cp: string; irrf: string; fgts
   if (r.papel === "INSS" || r.papel === "INSS_DIFERENCA") cp = "31";
   if (r.papel === "INSS_DECIMO") cp = "32";
   if (r.papel === "SALARIO_FAMILIA" || r.papel === "SALARIO_FAMILIA_RETROATIVO") cp = "51";
-  let irrf = r.incideIrrf ? (decimo ? "12" : "11") : "00";
+  // Sem IRRF, 09 (verba que transita pela folha sem ser rendimento tributável):
+  // o 00 saiu da Tabela 21 e o eSocial recusa com a ocorrência 1352 (07/12/2026).
+  let irrf = r.incideIrrf ? (decimo ? "12" : "11") : "09";
   if (r.papel === "IRRF") irrf = "31";
   if (r.papel === "IRRF_DECIMO") irrf = "32";
   if (r.papel === "INSS" || r.papel === "INSS_DECIMO" || r.papel === "INSS_DIFERENCA" || r.papel === "PENSAO" || r.papel === "SALARIO_FAMILIA" || r.papel === "SALARIO_FAMILIA_RETROATIVO" || (!r.papel && !r.incideIrrf)) {
     conferir.push("IRRF");
   }
-  const fgts = r.incideFgts ? (decimo ? "12" : "11") : "00";
+  // eConsignado (natureza 9253): o FGTS vai 31, obrigatório e só para ela (ocorrência 1917, 07/12/2026).
+  const fgts = r.papel === "CONSIGNADO" || r.naturezaEsocial === "9253" ? "31" : r.incideFgts ? (decimo ? "12" : "11") : "00";
   return {
     cp: r.codIncCP ?? cp,
     irrf: r.codIncIRRF ?? irrf,
@@ -298,7 +301,11 @@ export function eventoS1020(e: EmpregadorEsocial, novoId: GeradorDeId, tomador?:
     return { tipo: "S-1020", referencia: LOTACAO_PADRAO, personId: null, idEvento: idDom, xml: xmlDom, pendencias };
   }
   if (!/^\d{3}$/.test(e.fpas ?? "")) pendencias.push({ onde: "empresa", texto: "Código FPAS (3 dígitos) ausente: informe em Configuração da empresa.", link: "/dp2/configuracao", bloqueia: true });
-  if (!/^\d{4}$/.test(e.codTercs ?? "")) pendencias.push({ onde: "empresa", texto: "Código de terceiros (4 dígitos) ausente: informe em Configuração da empresa.", link: "/dp2/configuracao", bloqueia: true });
+  // Simples Nacional (classTrib 01 a 04): o terceiros vai 0000, seja qual for o
+  // configurado; o eSocial recusa outro código com a ocorrência 247 (07/12/2026).
+  const simples = ["01", "02", "03", "04"].includes(e.classTrib ?? "");
+  const codTercs = simples ? "0000" : e.codTercs;
+  if (!/^\d{4}$/.test(codTercs ?? "")) pendencias.push({ onde: "empresa", texto: "Código de terceiros (4 dígitos) ausente: informe em Configuração da empresa.", link: "/dp2/configuracao", bloqueia: true });
   const id = novoId();
   const xml = envelope("S-1020", id, [
     ideEventoDeTabela(),
@@ -310,7 +317,7 @@ export function eventoS1020(e: EmpregadorEsocial, novoId: GeradorDeId, tomador?:
           el("tpLotacao", tomador ? "04" : "01"),
           tomador ? el("tpInsc", "1") : null,
           tomador ? el("nrInsc", digitos(tomador.cnpj)) : null,
-          el("fpasLotacao", [el("fpas", e.fpas), el("codTercs", e.codTercs)]),
+          el("fpasLotacao", [el("fpas", e.fpas), el("codTercs", codTercs)]),
         ]),
       ]),
     ]),
