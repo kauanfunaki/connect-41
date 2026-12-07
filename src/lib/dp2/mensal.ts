@@ -171,6 +171,8 @@ export type CalculoDaPessoa = {
   encargos: Encargos;
   provisoes: Provisoes;
   diasTrabalhados: number;
+  /** Dias pagos como salário: os do contrato no mês fora de férias, afastamento pelo INSS e suspensão (funcionalidade-763). */
+  diasDeSalario?: number;
   alertas: string[];
 };
 
@@ -796,5 +798,5 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
   const provisoes = calcularProvisoes(r2(Math.max(0, baseInss - baseDasFerias)), e.empresa, v.aprendiz, ehDomestico(v.categoria), e.ano);
   if (feriasDoMes.length) alertas.push(`Férias no mês (${feriasDoMes.map((f) => f.periodo).join(", ")}): pagas no recibo; aqui entram no INSS e no FGTS do mês.`);
 
-  return { itens, proventos, descontos, liquido, baseInss, baseFgts, inss, irrf, fgts, encargos, provisoes, diasTrabalhados: dias, alertas };
+  return { itens, proventos, descontos, liquido, baseInss, baseFgts, inss, irrf, fgts, encargos, provisoes, diasTrabalhados: dias, diasDeSalario, alertas };
 }

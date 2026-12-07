@@ -8,6 +8,17 @@ export function reais(v: number): string {
   return DUAS.format(v);
 }
 
+/**
+ * Os dias do cabeçalho do holerite: os do contrato no mês e, quando menos, os
+ * pagos como salário (férias, afastamento pelo INSS e suspensão saem; achado da
+ * validação da funcionalidade-763).
+ */
+export function diasDoHolerite(m: { diasTrabalhados?: number; diasDeSalario?: number }): string {
+  const dias = m.diasTrabalhados ?? 30;
+  const pagos = m.diasDeSalario;
+  return pagos !== undefined && pagos < dias ? `${dias} dia(s) no mês, ${pagos} de salário` : `${dias} dia(s) no mês`;
+}
+
 export function pct(v: number): string {
   return `${ATE_QUATRO.format(v)}%`;
 }
