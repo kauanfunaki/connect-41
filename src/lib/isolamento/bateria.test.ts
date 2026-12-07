@@ -9,7 +9,7 @@ import {
   MARCADOR_DE_OUTRO_SETOR, MARCADOR_DO_B, anotarDono, conectar, configurarGuarda, criarGatilhos, idsDoDono, lerEstrutura, marcarTextos,
   ultimaViolacao, umIdPorTabela, violacoesDesde, type Estrutura,
 } from "./banco";
-import { CASOS_EXPLICITOS } from "./casos";
+import { CASOS_EXPLICITOS, RODADA_DO_SUPER_ADMIN } from "./casos";
 import { alcancouOBanco, semAlcance, vigiar, vigiarPrisma, type Cobertura } from "./alcance";
 import type { CredenciaisDeServico } from "./fixture";
 
@@ -103,7 +103,7 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
   let idsDoA: Map<string, string>;
   let todosDoB: Set<string>;
   let idsDoPortal: Map<string, string>;
-  let perfis: Record<"admin" | "dp" | "portal", Perfil>;
+  let perfis: Record<"admin" | "superAdmin" | "dp" | "portal", Perfil>;
   let tenantA = "";
   let credenciais: CredenciaisDeServico;
   let slugDaBateria = "";
@@ -129,10 +129,11 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
     // registros dos robôs: antes do preparo, para o B ter dono anotado neles.
     {
       const { getPrisma } = await import("@/lib/prisma");
-      const { credenciaisDeServico, SLUG_DA_BATERIA } = await import("./fixture");
+      const { cadastrosDoAdmin, credenciaisDeServico, SLUG_DA_BATERIA } = await import("./fixture");
       slugDaBateria = SLUG_DA_BATERIA;
       credenciais = await credenciaisDeServico(getPrisma(), alfa.tenantId);
       await credenciaisDeServico(getPrisma(), beta.tenantId);
+      for (const t of [alfa.tenantId, beta.tenantId]) await cadastrosDoAdmin(getPrisma(), t);
     }
     if (!Number(preparado[0].n)) {
       const { getPrisma } = await import("@/lib/prisma");
@@ -176,12 +177,16 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
     if (empresaDoCliente[0]) idsDoPortal.set("Company", empresaDoCliente[0].companyId);
     const { signPortalAccess } = await import("@/lib/auth/jwt");
     const equipe = (userId: string, role: string, sectors: string[]): Perfil => ({
-      nome: role === "ADMIN" ? "alfa-admin" : "alfa-dp",
+      nome: role === "SUPER_ADMIN" ? "alfa-super-admin" : role === "ADMIN" ? "alfa-admin" : "alfa-dp",
       headers: { "x-user-id": userId, "x-tenant-id": alfa.tenantId, "x-home-tenant-id": alfa.tenantId, "x-user-role": role, "x-user-sectors": sectors.join(",") },
       cookies: {},
     });
+    const todosOsSetores = ["tech", "dp", "recrutamento", "societario", "financeiro", "fiscal", "contabil", "bpo", "comercial", "corretora", "gestao"];
     perfis = {
-      admin: equipe(alfa.usuarios["alfa-admin"], "ADMIN", ["tech", "dp", "recrutamento", "societario", "financeiro", "fiscal", "contabil", "bpo", "comercial", "corretora", "gestao"]),
+      admin: equipe(alfa.usuarios["alfa-admin"], "ADMIN", todosOsSetores),
+      // O Super Admin do A, sem acesso concedido ao B (TES-1117, 07/12/2026): a
+      // rodada própria das entradas que só ele alcança (RODADA_DO_SUPER_ADMIN, casos.ts).
+      superAdmin: equipe(alfa.usuarios["alfa-admin"], "SUPER_ADMIN", todosOsSetores),
       dp: equipe(alfa.usuarios["alfa-dp"], "SECTOR_USER", ["dp"]),
       portal: { nome: "alfa-portal", headers: {}, cookies: { portal_access_token: signPortalAccess({ kind: "portal", sub: alfa.usuarios["alfa-portal"], tenantId: alfa.tenantId }) } },
     };
@@ -333,7 +338,7 @@ describe.skipIf(!URL_DO_BANCO)("isolamento entre escritórios (banco de verifica
         const mod = await carregar(x);
         if (!mod) return;
         await configurarGuarda(c, "escritorio");
-        const perfil = ehDoPortal(x) ? perfis.portal : perfis.admin;
+        const perfil = ehDoPortal(x) ? perfis.portal : RODADA_DO_SUPER_ADMIN.has(x.chave) ? perfis.superAdmin : perfis.admin;
         const antes = achados.length;
         const caso = CASOS_EXPLICITOS[x.chave];
         for (const alvo of alvosDaEntrada(x, modelos, idsDoB)) {

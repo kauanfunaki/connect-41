@@ -21,6 +21,10 @@ export const instanciaDaEmpresa = (companyId: string) => `${PREFIXO_DA_EMPRESA}$
 export const PREFIXO_DO_FINANCEIRO = "financeiro:";
 export const instanciaDoFinanceiro = (companyId: string) => `${PREFIXO_DO_FINANCEIRO}${companyId}`;
 
+/** A chave é de uma empresa (a conta do Omie dela ou a leitura das contas)? Essas só nascem pela seção do Omie, que confere a empresa. */
+export const ehInstanciaDeEmpresa = (instanceKey: string) =>
+  instanceKey.startsWith(PREFIXO_DA_EMPRESA) || instanceKey.startsWith(PREFIXO_DO_FINANCEIRO);
+
 export type ContaOmieNaTela = {
   companyId: string;
   empresa: string;
