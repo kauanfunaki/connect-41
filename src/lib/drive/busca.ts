@@ -268,6 +268,34 @@ export function empresasDaPalavra(tenantId: string, palavra: string): Prisma.Com
 }
 
 /**
+ * A palavra no nome do arquivo, pelo índice FULLTEXT com parser ngram
+ * (MEL-1155, 07/12/2026): com 160 mil arquivos, o `contains` sozinho lia a
+ * tabela inteira a cada tecla da busca do topo.
+ *
+ * O ngram corta o nome em pedaços de 2 letras e trata pontuação como
+ * separador: "NF-e" vira "NF" e "e", e a frase "NF-e" não acharia nada. Por
+ * isso o índice recebe os pedaços de letras e números da palavra (2 ou mais),
+ * cada um como frase obrigatória — ele só estreita —, e o `contains` da
+ * palavra inteira confere em cima do que voltou: o resultado é o do LIKE de
+ * antes. Palavra sem pedaço que o índice conheça ("a-b") fica só no `contains`.
+ */
+export function nomeTemAPalavra(palavra: string): Prisma.DriveFileWhereInput {
+  const frase = fraseDoIndice(palavra);
+  return frase ? { AND: [{ name: { search: frase } }, { name: { contains: palavra } }] } : { name: { contains: palavra } };
+}
+
+/**
+ * O que vai ao `MATCH ... AGAINST (... IN BOOLEAN MODE)` de um índice ngram
+ * para achar `texto`: cada pedaço de letras e números com 2 ou mais, como
+ * frase obrigatória. `null` quando não sobra pedaço — aí só o `contains`.
+ * Quem usa confere com o `contains` do texto inteiro (ver `nomeTemAPalavra`).
+ */
+export function fraseDoIndice(texto: string): string | null {
+  const pedacos = texto.split(/[^\p{L}\p{N}]+/u).filter((x) => [...x].length >= MINIMO_DO_TERMO);
+  return pedacos.length > 0 ? pedacos.map((x) => `+"${x}"`).join(" ") : null;
+}
+
+/**
  * A cláusula da busca na tabela dos arquivos (`drive_files`), com o caminho
  * das pastas que entraram. Toda condição leva o `tenantId` — a do arquivo, a
  * da pasta da empresa e a do vínculo —, e o teste confere. `null` quando
@@ -301,12 +329,13 @@ export function clausulaDaBusca(input: {
     ...(vinculo === "certidao" ? { certidoes: { some: { tenantId } } } : {}),
     ...(input.palavras.length > 0
       ? {
-          AND: input.palavras.map((p) => ({
-            OR: [
-              { name: { contains: p.palavra } },
-              ...(p.empresas.length > 0 ? [{ folder: { tenantId, companyId: { in: [...p.empresas] } } }] : []),
-            ],
-          })),
+          // Sem empresa da palavra, o nome vai pelo índice (`nomeTemAPalavra`);
+          // com ela, o OR com a pasta da empresa não usaria o índice, e fica o `contains`.
+          AND: input.palavras.map((p) =>
+            p.empresas.length > 0
+              ? { OR: [{ name: { contains: p.palavra } }, { folder: { tenantId, companyId: { in: [...p.empresas] } } }] }
+              : nomeTemAPalavra(p.palavra)
+          ),
         }
       : {}),
   };

@@ -3,15 +3,17 @@
 //
 // Três idas ao banco por busca: a árvore de pastas do escritório junto com as
 // empresas de cada palavra, os arquivos (já com a régua e o limite) e o nome
-// das empresas dos arquivos que voltaram.
+// das empresas dos arquivos que voltaram. A busca do topo (Ctrl+K) tem
+// caminho próprio, sem a árvore: `arquivosParaABuscaDoTopo`.
 
 import { getPrisma } from "@/lib/prisma";
+import { Prisma } from "@/generated/prisma/client";
 import type { AuthContext } from "@/lib/auth/context";
 import { isModuleEnabled } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
-import { MODULO_ARQUIVOS } from "./regras";
+import { caminhoDaPasta, equipeAlcancaCaminho, MODULO_ARQUIVOS, PROFUNDIDADE_MAXIMA, type PastaDoDrive } from "./regras";
 import { SELECT_PASTA, temPrevia } from "./servidor";
-import { clausulaDaBusca, empresasDaPalavra, lerFiltroDaBusca, opcoesDoTipo, type FiltroDaBusca, type OpcaoDoTipo } from "./busca";
+import { clausulaDaBusca, empresasDaPalavra, lerFiltroDaBusca, nomeTemAPalavra, opcoesDoTipo, type FiltroDaBusca, type OpcaoDoTipo } from "./busca";
 import { ROTULO_DAS_INTERNAS, enderecoDoAchado, type ArquivoAchado } from "./tela";
 
 export type ResultadoDaBuscaGeral = { itens: ArquivoAchado[]; temMais: boolean };
@@ -19,13 +21,11 @@ export type ResultadoDaBuscaGeral = { itens: ArquivoAchado[]; temMais: boolean }
 /**
  * Os arquivos que quem pede vê, em todas as empresas e nas pastas do
  * escritório, mais novos primeiro, até `limite`. `temMais` diz se a lista
- * parou no limite. Com `soPeloNome` (a busca do topo), a palavra procura só no
- * nome do arquivo — a empresa já tem o grupo dela ali.
+ * parou no limite.
  */
 export async function buscarEmTodasAsEmpresas(
   ctx: AuthContext,
-  filtro: Pick<FiltroDaBusca, "palavras" | "tipo" | "limite">,
-  { soPeloNome = false }: { soPeloNome?: boolean } = {}
+  filtro: Pick<FiltroDaBusca, "palavras" | "tipo" | "limite">
 ): Promise<ResultadoDaBuscaGeral> {
   const prisma = getPrisma();
   const tenantId = ctx.tenantId;
@@ -35,9 +35,7 @@ export async function buscarEmTodasAsEmpresas(
     prisma.driveFolder.findMany({ where: { tenantId }, select: SELECT_PASTA }),
     Promise.all(
       filtro.palavras.map(async (palavra) =>
-        soPeloNome
-          ? []
-          : (await prisma.company.findMany({ where: empresasDaPalavra(tenantId, palavra), select: { id: true } })).map((e) => e.id)
+        (await prisma.company.findMany({ where: empresasDaPalavra(tenantId, palavra), select: { id: true } })).map((e) => e.id)
       )
     ),
   ]);
@@ -118,18 +116,107 @@ export type ArquivoNaBuscaDoTopo = { id: string; name: string; detalhe: string; 
 const NADA_NO_TOPO = { itens: [] as ArquivoNaBuscaDoTopo[], mais: false };
 
 /**
+ * Quantos arquivos a busca do topo traz do banco antes da régua: os que caem
+ * em pasta fora do alcance (setor, lixeira) saem depois, e sobra folga para os
+ * 5 da tela.
+ */
+const CANDIDATOS_NA_BUSCA_DO_TOPO = 40;
+
+/**
+ * Os arquivos mais novos do escritório que a busca do topo olha antes do
+ * índice. Com termo comum ("balancete", "2025"), o FULLTEXT devolve dezenas de
+ * milhares de linhas para ordenar por data, e andar pelos mais novos com o
+ * LIKE acha os 40 em poucos milissegundos; com termo raro, a janela não
+ * enche, e o índice acha sem ler a tabela.
+ */
+const JANELA_DOS_RECENTES = 2000;
+
+type Candidato = { id: string; name: string; folderId: string };
+
+/** O `%`, o `_` e a barra do termo valem como letra no LIKE, como no `contains` do Prisma. */
+const comoLetra = (t: string) => t.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/**
+ * Os candidatos da busca do topo, mais novos primeiro: a janela dos recentes
+ * pelo índice de data; se ela não der `CANDIDATOS_NA_BUSCA_DO_TOPO`, o índice
+ * FULLTEXT em todos os arquivos (`nomeTemAPalavra`).
+ */
+async function candidatosDoTopo(tenantId: string, palavras: string[]): Promise<Candidato[]> {
+  const prisma = getPrisma();
+  const todas = Prisma.join(
+    palavras.map((p) => Prisma.sql`r.name LIKE ${`%${comoLetra(p)}%`}`),
+    " AND "
+  );
+  const recentes = await prisma.$queryRaw<Candidato[]>`
+    SELECT r.id, r.name, r.folderId FROM (
+      SELECT id, name, folderId, createdAt FROM drive_files
+       WHERE tenantId = ${tenantId} AND deletedAt IS NULL
+       ORDER BY createdAt DESC, id DESC LIMIT ${JANELA_DOS_RECENTES}
+    ) r
+     WHERE ${todas}
+     ORDER BY r.createdAt DESC, r.id DESC LIMIT ${CANDIDATOS_NA_BUSCA_DO_TOPO}`;
+  if (recentes.length >= CANDIDATOS_NA_BUSCA_DO_TOPO) return recentes;
+  return prisma.driveFile.findMany({
+    where: { tenantId, deletedAt: null, AND: palavras.map(nomeTemAPalavra) },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: CANDIDATOS_NA_BUSCA_DO_TOPO,
+    select: { id: true, name: true, folderId: true },
+  });
+}
+
+/**
+ * As pastas dadas e todas as de cima delas, subindo pelo `parentId` — no
+ * máximo `PROFUNDIDADE_MAXIMA` idas ao banco, quase sempre duas ou três.
+ */
+async function pastasComAsDeCima(tenantId: string, ids: string[]): Promise<Map<string, PastaDoDrive>> {
+  const mapa = new Map<string, PastaDoDrive>();
+  let faltam = [...new Set(ids)];
+  for (let nivel = 0; faltam.length > 0 && nivel <= PROFUNDIDADE_MAXIMA; nivel++) {
+    const lidas = await getPrisma().driveFolder.findMany({ where: { tenantId, id: { in: faltam } }, select: SELECT_PASTA });
+    for (const p of lidas) mapa.set(p.id, p);
+    faltam = [...new Set(lidas.map((p) => p.parentId).filter((id): id is string => !!id && !mapa.has(id)))];
+  }
+  return mapa;
+}
+
+/**
  * Os arquivos da busca do topo (09/11/2026): pelo nome, com a régua dos
  * Arquivos. Abrem na pasta onde estão — o arquivo em si se baixa de lá. Com o
  * módulo desligado, nada: as telas dele respondem 404 (src/app/(app)/arquivos/acesso.ts).
+ *
+ * Desde 07/12/2026 (MEL-1155), sem a árvore inteira do escritório a cada
+ * tecla: o nome vai pelos recentes ou pelo índice FULLTEXT (`candidatosDoTopo`), e só as pastas
+ * dos arquivos achados (com as de cima, para o caminho) vêm do banco. A régua
+ * é a mesma da busca dos Arquivos (`equipeAlcancaCaminho`), aplicada depois.
  */
 export async function arquivosParaABuscaDoTopo(ctx: AuthContext, q: string): Promise<{ itens: ArquivoNaBuscaDoTopo[]; mais: boolean }> {
   if (!ctx.tenantId || !ctx.userId) return NADA_NO_TOPO;
   const { palavras } = lerFiltroDaBusca({ q });
   if (palavras.length === 0) return NADA_NO_TOPO;
   if (!(await isModuleEnabled(ctx.tenantId, MODULO_ARQUIVOS))) return NADA_NO_TOPO;
-  const r = await buscarEmTodasAsEmpresas(ctx, { palavras, tipo: null, limite: ARQUIVOS_NA_BUSCA_DO_TOPO }, { soPeloNome: true });
+  const prisma = getPrisma();
+  const tenantId = ctx.tenantId;
+  const achados = await candidatosDoTopo(tenantId, palavras);
+  if (achados.length === 0) return NADA_NO_TOPO;
+
+  const mapa = await pastasComAsDeCima(tenantId, achados.map((a) => a.folderId));
+  const vistos = achados.flatMap((a) => {
+    const caminho = caminhoDaPasta(a.folderId, mapa);
+    return caminho && equipeAlcancaCaminho(ctx, caminho) ? [{ a, companyId: caminho.at(-1)!.companyId }] : [];
+  });
+  const naTela = vistos.slice(0, ARQUIVOS_NA_BUSCA_DO_TOPO);
+  const ids = [...new Set(naTela.map((v) => v.companyId).filter((c): c is string => !!c))];
+  const empresas = ids.length
+    ? await prisma.company.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, name: true, displayName: true, cnpj: true } })
+    : [];
+  const nomeDa = new Map(empresas.map((e) => [e.id, nomeExibicao(e)]));
   return {
-    mais: r.temMais,
-    itens: r.itens.map((a) => ({ id: a.id, name: a.nome, detalhe: a.empresa?.nome ?? ROTULO_DAS_INTERNAS, href: enderecoDoAchado(a) })),
+    mais: vistos.length > ARQUIVOS_NA_BUSCA_DO_TOPO || achados.length === CANDIDATOS_NA_BUSCA_DO_TOPO,
+    itens: naTela.map(({ a, companyId }) => ({
+      id: a.id,
+      name: a.name,
+      detalhe: companyId ? (nomeDa.get(companyId) ?? "Empresa") : ROTULO_DAS_INTERNAS,
+      href: enderecoDoAchado({ empresa: companyId ? { id: companyId, nome: "", cnpj: null } : null, pastaId: a.folderId }),
+    })),
   };
 }
