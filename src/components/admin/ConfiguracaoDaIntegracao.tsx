@@ -106,6 +106,10 @@ export function ConfiguracaoDaIntegracao({
         </p>
       </div>}
 
+      {/* A configuração guardada que não abre com a chave do servidor (MEL-1157):
+          o erro à vista, e o salvar recusa no servidor — nada é apagado. */}
+      {i.erroDaConfig && <Aviso className="break-words">{i.erroDaConfig}</Aviso>}
+
       {/* A configuração incompleta é o estado mais comum e o menos explicado:
           "não funciona" sem dizer qual campo falta faz a pessoa tentar de novo
           igual. */}

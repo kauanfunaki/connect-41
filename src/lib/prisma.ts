@@ -1,5 +1,6 @@
 import { PrismaClient } from "@/generated/prisma/client";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { configDoBanco } from "@/lib/banco/configDoBanco";
 
 // Lazy: não conecta em import-time (next build não tem DATABASE_URL disponível)
 // Cache SEMPRE em globalThis (não só em dev): em produção isso funciona como
@@ -13,7 +14,9 @@ export function getPrisma(): PrismaClient {
   if (globalForPrisma.__prisma) return globalForPrisma.__prisma;
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL não definida");
-  const client = new PrismaClient({ adapter: new PrismaMariaDb(url) });
+  // Com DATABASE_SSL_CA, a conexão vai com TLS e o certificado do servidor
+  // conferido (src/lib/banco/configDoBanco.ts, docs/BANCO-REDE.md).
+  const client = new PrismaClient({ adapter: new PrismaMariaDb(configDoBanco(url, process.env.DATABASE_SSL_CA)) });
   globalForPrisma.__prisma = client;
   return client;
 }

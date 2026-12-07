@@ -160,6 +160,22 @@ export async function ligarTodosOsModulos(p: PrismaClient, tenantId: string): Pr
 
 export { SLUG_DA_BATERIA };
 
+/**
+ * Os cadastros que as telas do admin editam pelo id (TES-1117, 07/12/2026): os
+ * setores padrão — o Connect os cria na primeira leitura, e a sessão do A nunca
+ * lê os do B, então o B ficava sem setor para os casos pedirem — e um modelo de
+ * obrigação por regime. Antes do preparo, para o B ter dono anotado neles. Pode
+ * rodar sempre.
+ */
+export async function cadastrosDoAdmin(p: PrismaClient, tenantId: string): Promise<void> {
+  const { DEFAULT_SECTORS } = await import("@/lib/sector-constants");
+  await p.sector.createMany({ data: DEFAULT_SECTORS.map((s, i) => ({ tenantId, order: i, ...s })), skipDuplicates: true });
+  if (!(await p.modeloDeObrigacao.count({ where: { tenantId } }))) {
+    const quadro = await p.pipeline.findFirst({ where: { tenantId, active: true }, orderBy: { createdAt: "asc" }, select: { id: true, sectorCode: true } });
+    if (quadro) await p.modeloDeObrigacao.create({ data: { tenantId, nome: "Obrigação da bateria", sectorCode: quadro.sectorCode, pipelineId: quadro.id, diaLegal: 20 } });
+  }
+}
+
 export interface CredenciaisDeServico {
   /** Token pessoal do administrador (`c41_…`), com todos os escopos: a API v1 e o MCP. */
   pessoal: string;
