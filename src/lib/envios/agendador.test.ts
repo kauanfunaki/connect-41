@@ -23,7 +23,14 @@ vi.mock("@/lib/modules", () => ({ isModuleEnabled: m.modulo }));
 vi.mock("@/lib/email/sendMail", () => ({ sendClientDocumentEmail: m.sendMail }));
 vi.mock("@/lib/portal/avisos", () => ({ avisarClientePorPush: m.push }));
 vi.mock("@/lib/portal/empresasDaContaDb", () => ({ usuariosAtivosDasEmpresas: m.usuarios }));
-vi.mock("@/lib/clientDocuments", () => ({ generateRecipientToken: () => "tok-novo" }));
+// O link sai do id da linha, e o banco guarda só o hash (MEL-1157): aqui, um token legível por linha.
+vi.mock("./linkDoDocumento", () => ({
+  camposDaLinhaNova: () => ({ id: "r-nova", tokenHash: "hash-r-nova", expiresAt: new Date("2027-01-20T15:00:00Z") }),
+  linkParaEnviar: (id: string) => ({ token: `tok-${id}`, dados: { tokenHash: `hash-${id}`, expiresAt: new Date("2027-01-20T15:00:00Z"), token: null } }),
+}));
+
+/** As gravações de "enviado em" (as outras renovam o hash e a validade do link antes do e-mail). */
+const marcadosComoEnviados = () => m.db.clientDocumentRecipient.update.mock.calls.filter(([a]) => "sentAt" in a.data);
 
 import { enviarAgendadosVencidos, enviarLembretesDevidos, publicarEnvioAgendado } from "./agendador";
 
@@ -45,7 +52,7 @@ beforeEach(() => {
   m.db.clientDocument.updateMany.mockResolvedValue({ count: 1 });
   m.db.clientDocument.findUnique.mockResolvedValue(DOC);
   m.db.clientDocumentRecipient.findFirst.mockResolvedValue(null);
-  m.db.clientDocumentRecipient.create.mockImplementation(async ({ data }) => ({ id: `r-${data.email}`, token: `tok-${data.email}` }));
+  m.db.clientDocumentRecipient.create.mockImplementation(async ({ data }) => ({ id: `r-${data.email}` }));
   m.db.clientDocumentRecipient.update.mockResolvedValue({});
   m.sendMail.mockResolvedValue({ ok: true });
   m.modulo.mockResolvedValue(true);
@@ -61,8 +68,11 @@ describe("publicarEnvioAgendado", () => {
     });
     expect(r).toEqual({ publicado: true, enviados: ["cliente@padaria.com", "dono@padaria.com"], falhas: [] });
     expect(m.sendMail).toHaveBeenCalledTimes(2);
-    expect(m.sendMail.mock.calls[0]![0]).toMatchObject({ to: "cliente@padaria.com", senderName: "Ana", viewToken: "tok-cliente@padaria.com" });
-    expect(m.db.clientDocumentRecipient.update).toHaveBeenCalledTimes(2);
+    expect(m.sendMail.mock.calls[0]![0]).toMatchObject({ to: "cliente@padaria.com", senderName: "Ana", viewToken: "tok-r-cliente@padaria.com" });
+    expect(marcadosComoEnviados()).toHaveLength(2);
+    // A linha nova não guarda o token, só o hash (MEL-1157).
+    expect(m.db.clientDocumentRecipient.create.mock.calls[0]![0].data).not.toHaveProperty("token");
+    expect(m.db.clientDocumentRecipient.update).toHaveBeenCalledWith({ where: { id: "r-cliente@padaria.com" }, data: expect.objectContaining({ tokenHash: "hash-r-cliente@padaria.com", token: null }) });
     expect(m.logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "clientDocument.scheduled_send", rotina: "agendadorDeEnvios" }));
   });
 
@@ -85,7 +95,7 @@ describe("publicarEnvioAgendado", () => {
     m.sendMail.mockResolvedValueOnce({ ok: false, error: "SMTP" });
     const r = await publicarEnvioAgendado("d1", { agora, vencidoAte: agora, por: null });
     expect(r).toMatchObject({ enviados: ["dono@padaria.com"], falhas: ["cliente@padaria.com: SMTP"] });
-    expect(m.db.clientDocumentRecipient.update).toHaveBeenCalledTimes(1);
+    expect(marcadosComoEnviados()).toHaveLength(1);
   });
 });
 
@@ -129,7 +139,9 @@ describe("enviarLembretesDevidos", () => {
       data: { reminderSentAt: agora },
     });
     expect(m.sendMail).toHaveBeenCalledTimes(1);
-    expect(m.sendMail.mock.calls[0]![0]).toMatchObject({ to: "cliente@padaria.com", viewToken: "tok1", lembrete: true, hasAttachment: true });
+    // O mesmo link do primeiro e-mail, refeito do id, com o prazo renovado (MEL-1157).
+    expect(m.sendMail.mock.calls[0]![0]).toMatchObject({ to: "cliente@padaria.com", viewToken: "tok-r1", lembrete: true, hasAttachment: true });
+    expect(m.db.clientDocumentRecipient.update).toHaveBeenCalledWith({ where: { id: "r1" }, data: expect.objectContaining({ tokenHash: "hash-r1" }) });
     expect(m.push).toHaveBeenCalledWith("t1", ["pu1"], { tipo: "envio", motivo: "lembrete", titulo: "Guia DAS 09/2026", id: "d1" });
     expect(r).toEqual({ lembrados: 1, emails: 1, falhas: 0 });
     expect(m.logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "clientDocument.reminder" }));

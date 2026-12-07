@@ -2,19 +2,24 @@ import { NextRequest, NextResponse } from "next/server";
 import { getPrisma } from "@/lib/prisma";
 import { lerArquivoDoDocumento, recordClientDocumentView, respostaDoArquivoDoDocumento } from "@/lib/clientDocuments";
 import { clientIp } from "@/lib/rateLimit";
+import { hashParaProcurar, linkVigente } from "@/lib/envios/linkDoDocumento";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ token: string }> }
 ) {
   const { token } = await params;
+  // Pelo hash do token, e só dentro do prazo (MEL-1157).
   const prisma = getPrisma();
-  const recipient = await prisma.clientDocumentRecipient.findUnique({
-    where: { token },
-    include: { clientDocument: true },
-  });
+  const hash = hashParaProcurar(token);
+  const recipient = hash
+    ? await prisma.clientDocumentRecipient.findUnique({
+        where: { tokenHash: hash },
+        include: { clientDocument: true },
+      })
+    : null;
 
-  if (!recipient || recipient.clientDocument.status !== "PUBLISHED" || !recipient.clientDocument.fileUrl) {
+  if (!recipient || !linkVigente(recipient) || recipient.clientDocument.status !== "PUBLISHED" || !recipient.clientDocument.fileUrl) {
     return NextResponse.json({ error: "Arquivo não encontrado." }, { status: 404 });
   }
 

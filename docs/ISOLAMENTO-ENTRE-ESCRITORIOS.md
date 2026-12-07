@@ -120,6 +120,41 @@ O agendador (`api/cron`) usa o `CRON_SERVICE_TOKEN`, que é da infraestrutura e
 não de um escritório: as rotas dele percorrem todos os escritórios por desenho e
 ficam como `revisado`.
 
+### O admin e a rodada do Super Admin (TES-1117, 07/12/2026)
+
+As 48 entradas do `admin` cujo id do B não chegava ao banco foram lidas uma a uma:
+
+- **15 casos explícitos**, com o formulário válido, para a validação não parar antes
+  do id: a lista do cartão do assunto, o quadro do modelo de obrigação, as empresas
+  do acesso do portal, a pessoa da conta nova, o usuário e o setor do outro, a tela
+  do portal da empresa do outro, a Auditoria filtrada pela pessoa do outro e a conta
+  do Omie com a empresa do outro pela vitrine das integrações.
+- **27 "revisado"**: as que não recebem id (gravam no escritório da sessão), as
+  páginas antigas de editar que só redirecionam para a lista (a lista procura o id
+  entre os registros do escritório) e as que são da administração da plataforma.
+- **A rodada do Super Admin** (`RODADA_DO_SUPER_ADMIN`, em `casos.ts`): as entradas
+  que só o Super Admin alcança recusavam a sessão do administrador no papel. Elas
+  rodam com a sessão de Super Admin do A, sem acesso concedido ao B, e valem as
+  mesmas regras. Ficam fora, como "revisado", as que mexem em outro escritório por
+  desenho: dar e tirar acesso a um escritório, a assinatura de um escritório e a
+  ficha dele em Workspaces.
+
+O fixture passou a criar, nos dois escritórios e antes do preparo, os setores padrão
+(o Connect os cria na primeira leitura, e a sessão do A nunca lia os do B) e um
+modelo de obrigação por regime (`cadastrosDoAdmin`, em `fixture.ts`).
+
+Achado: a vitrine das integrações (`salvarConexao`) aceitava a chave
+`empresa:<id>` (e `financeiro:<id>`) vinda do navegador, sem conferir a empresa. O
+escritório A gravava uma conta do Omie ligada à empresa do B, e a leitura agendada
+das contas (`sincronizarFinanceiroDaEmpresa`) seguia mesmo sem achar a empresa no
+escritório, gravando no A as contas com a empresa do B. Agora a vitrine recusa essas
+chaves (a conta de cada empresa nasce pela seção do Omie, que confere a empresa), e
+a leitura para quando a empresa não é do escritório.
+
+Resultado na máquina, só no admin: as 48 entradas sem alcance foram a 0, com 0 achados.
+As duas rotas do logo do escritório (`api/admin/workspaces/[id]/logo`) ficaram
+"revisado": o administrador só troca o do próprio escritório, conferido em memória.
+
 ## Rodar na máquina
 
 Num MySQL local só da bateria — os gatilhos mudam o banco, e o `connect41_verificacao`

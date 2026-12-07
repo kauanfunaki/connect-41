@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "crypto";
+import { randomUUID } from "crypto";
 import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
 import sanitizeHtml from "sanitize-html";
@@ -74,10 +74,6 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
 // renderização da página pública — defesa em profundidade.
 export function sanitizeDocumentHtml(html: string): string {
   return sanitizeHtml(html, SANITIZE_OPTIONS);
-}
-
-export function generateRecipientToken(): string {
-  return randomBytes(32).toString("hex");
 }
 
 export async function recordClientDocumentView(params: {

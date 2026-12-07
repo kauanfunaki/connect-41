@@ -9,6 +9,7 @@ import { criarCredencial, atualizarCredencial, excluirCredencial, revelarCredenc
 import { isModuleEnabled } from "@/lib/modules";
 import { abasDoApoioDaPessoa, setorDaTelaDoApoio } from "@/lib/apoio/servidor";
 import { pessoasQuePodemSerMarcadas } from "@/lib/apoio/senhasServidor";
+import { abrirCampo } from "@/lib/apoio/camposCifrados";
 import {
   daLinhaDoBanco,
   ondeDasCompletas,
@@ -102,8 +103,9 @@ export default async function SenhasPage({ searchParams }: { searchParams: Promi
         title: c.title,
         companyId: c.companyId,
         companyName: c.company?.name ?? null,
-        username: c.username,
-        url: c.url,
+        // Cifrados desde 07/12/2026 (MEL-1157); os antigos, em texto, voltam como estão.
+        username: abrirCampo(c.username),
+        url: abrirCampo(c.url),
         notes: c.notes,
         createdById: c.createdById,
         createdByName: c.createdBy.name,

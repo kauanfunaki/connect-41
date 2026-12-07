@@ -20,7 +20,7 @@ import { getPrisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { pessoaOuRotina } from "@/lib/auditoria/rotinas";
 import { isModuleEnabled } from "@/lib/modules";
-import { generateRecipientToken } from "@/lib/clientDocuments";
+import { camposDaLinhaNova, linkParaEnviar } from "./linkDoDocumento";
 import { sendClientDocumentEmail } from "@/lib/email/sendMail";
 import { avisarClientePorPush } from "@/lib/portal/avisos";
 import { usuariosAtivosDasEmpresas } from "@/lib/portal/empresasDaContaDb";
@@ -37,9 +37,11 @@ export type ResultadoDaEntrega = { enviados: string[]; falhas: string[] };
 
 /**
  * Manda o envio por e-mail a cada endereço: a linha de destinatário do
- * endereço (a que já existe, ou uma nova com token próprio) e o e-mail com o
- * link dela. `sentAt` só é gravado no e-mail que saiu. Usado pela tela
- * ("Enviar por e-mail") e pelo envio agendado.
+ * endereço (a que já existe, ou uma nova) e o e-mail com o link dela. O token
+ * do link sai do id da linha, e o banco guarda só o hash e a validade, que o
+ * e-mail renova (MEL-1157, src/lib/envios/linkDoDocumento.ts). `sentAt` só é
+ * gravado no e-mail que saiu. Usado pela tela ("Enviar por e-mail") e pelo
+ * envio agendado.
  */
 export async function entregarPorEmail(input: {
   tenantId: string;
@@ -52,17 +54,20 @@ export async function entregarPorEmail(input: {
   const r: ResultadoDaEntrega = { enviados: [], falhas: [] };
   for (const bruto of input.emails) {
     const email = emailDoDestinatario(bruto);
-    let recipient = await prisma.clientDocumentRecipient.findFirst({ where: { clientDocumentId: input.documento.id, email } });
+    let recipient = await prisma.clientDocumentRecipient.findFirst({ where: { clientDocumentId: input.documento.id, email }, select: { id: true } });
     if (!recipient) {
       recipient = await prisma.clientDocumentRecipient.create({
-        data: { clientDocumentId: input.documento.id, email, token: generateRecipientToken() },
+        data: { ...camposDaLinhaNova(), clientDocumentId: input.documento.id, email },
+        select: { id: true },
       });
     }
+    const link = linkParaEnviar(recipient.id);
+    await prisma.clientDocumentRecipient.update({ where: { id: recipient.id }, data: link.dados });
     const envio = await sendClientDocumentEmail({
       tenantId: input.tenantId,
       to: email,
       documentTitle: input.documento.title,
-      viewToken: recipient.token,
+      viewToken: link.token,
       companyName: input.empresaNome,
       senderName: input.remetente,
       hasAttachment: !!input.documento.fileUrl,
@@ -192,7 +197,7 @@ export async function enviarLembretesDevidos(opcoes: { agora?: Date } = {}): Pro
       reminderSentAt: true,
       company: { select: { name: true } },
       createdBy: { select: { name: true } },
-      recipients: { select: { id: true, email: true, token: true, sentAt: true, firstViewedAt: true, signedAt: true } },
+      recipients: { select: { id: true, email: true, sentAt: true, firstViewedAt: true, signedAt: true } },
     },
   });
 
@@ -211,11 +216,14 @@ export async function enviarLembretesDevidos(opcoes: { agora?: Date } = {}): Pro
       // O e-mail: a quem recebeu o envio por e-mail (a linha com `sentAt`).
       const enviados: string[] = [];
       for (const linha of d.recipients.filter((l) => l.sentAt)) {
+        // O mesmo link do primeiro e-mail, com o prazo renovado (MEL-1157).
+        const link = linkParaEnviar(linha.id, agora);
+        await prisma.clientDocumentRecipient.update({ where: { id: linha.id }, data: link.dados });
         const envio = await sendClientDocumentEmail({
           tenantId: d.tenantId,
           to: linha.email,
           documentTitle: d.title,
-          viewToken: linha.token,
+          viewToken: link.token,
           companyName: d.company.name,
           senderName: d.createdBy.name,
           hasAttachment: !!d.fileUrl,

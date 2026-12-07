@@ -448,9 +448,10 @@ export async function gravarDemonstracaoDoBpo(
         tenantId,
         companyId: empresa(s.empresa),
         title: s.title,
-        username: s.username,
+        // Usuário e endereço cifrados como a senha (MEL-1157).
+        username: s.username ? cifrar(s.username) : null,
         passwordEnc: cifrar(TEXTO_FICTICIO_DO_COFRE),
-        url: s.url,
+        url: s.url ? cifrar(s.url) : null,
         notes: s.notes,
         createdById: pessoas.apresentador,
       })),

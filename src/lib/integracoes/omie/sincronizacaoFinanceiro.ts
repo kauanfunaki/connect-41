@@ -239,7 +239,11 @@ export async function sincronizarFinanceiroDaEmpresa(
   // Virada para o Connect (lote E): daí em diante o Connect é a fonte, e uma
   // leitura desfaria o que o BPO mudou nas contas que vieram do Omie.
   const empresa = await prisma.company.findFirst({ where: { id: companyId, tenantId }, select: { omieCutoverAt: true, dreModelo: true } });
-  if (empresa?.omieCutoverAt) {
+  // A empresa da chave tem de ser do escritório (TES-1117, 07/12/2026): sem isto,
+  // uma conta gravada com a empresa de outro escritório fazia a leitura gravar
+  // aqui as contas com a empresa de lá.
+  if (!empresa) return { companyId, ok: false, erro: "Empresa não encontrada neste escritório." };
+  if (empresa.omieCutoverAt) {
     return { companyId, ok: false, erro: "Esta empresa já virou para o Connect — as contas não são mais lidas do Omie." };
   }
   const conta = await prisma.tenantIntegration.findUnique({

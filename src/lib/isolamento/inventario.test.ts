@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { montarInventario, type InventarioConferido } from "./inventario";
-import { CASOS_EXPLICITOS } from "./casos";
+import { CASOS_EXPLICITOS, RODADA_DO_SUPER_ADMIN } from "./casos";
 
 // O inventário da bateria de isolamento entre escritórios (TES-1028). Roda no CI
 // comum, sem banco: rota, Server Action ou página com [id] nova que não esteja no
@@ -69,6 +69,13 @@ describe("inventário da bateria de isolamento", () => {
     for (const chave of Object.keys(CASOS_EXPLICITOS)) {
       expect(chave in conferido, `casos.ts cita ${chave}, que não está no inventário`).toBe(true);
       expect(conferido[chave], chave).toBe("explicito");
+    }
+  });
+
+  it("a rodada do Super Admin só cita entrada que existe e que roda na bateria (TES-1117)", () => {
+    for (const chave of RODADA_DO_SUPER_ADMIN) {
+      expect(chave in conferido, `RODADA_DO_SUPER_ADMIN cita ${chave}, que não está no inventário`).toBe(true);
+      expect(conferido[chave]?.startsWith("isento:"), `${chave} está isenta: não roda na bateria`).toBe(false);
     }
   });
 

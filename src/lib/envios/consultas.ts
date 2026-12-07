@@ -8,7 +8,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import { nomeExibicao } from "@/lib/companyName";
 import { totalDePaginas } from "@/lib/financeiro/paginaDeContas";
 import { usuariosAtivosDasEmpresas } from "@/lib/portal/empresasDaContaDb";
-import { generateRecipientToken, recordClientDocumentSignature, recordClientDocumentView } from "@/lib/clientDocuments";
+import { recordClientDocumentSignature, recordClientDocumentView } from "@/lib/clientDocuments";
+import { camposDaLinhaNova } from "./linkDoDocumento";
 import {
   emailDoDestinatario,
   linhaDaPessoa,
@@ -250,7 +251,8 @@ export async function enviosAguardandoAceite(escopo: EscopoDoCliente): Promise<n
 
 /**
  * A linha de destinatário desta pessoa no envio — a que já existe com o e-mail
- * dela, ou uma nova (token próprio, `sentAt` nulo: não saiu e-mail nenhum).
+ * dela, ou uma nova (`sentAt` nulo: não saiu e-mail nenhum; o link dela só
+ * existe se um e-mail sair depois, MEL-1157).
  * Assim a prova do portal fica na mesma trilha que a equipe lê, sem tabela nova.
  */
 export async function linhaDoClienteNoEnvio(documentId: string, email: string) {
@@ -259,7 +261,7 @@ export async function linhaDoClienteNoEnvio(documentId: string, email: string) {
   const minha = linhaDaPessoa(linhas, email);
   if (minha) return minha;
   return prisma.clientDocumentRecipient.create({
-    data: { clientDocumentId: documentId, email: emailDoDestinatario(email), token: generateRecipientToken() },
+    data: { ...camposDaLinhaNova(), clientDocumentId: documentId, email: emailDoDestinatario(email) },
   });
 }
 

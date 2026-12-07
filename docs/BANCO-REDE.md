@@ -108,12 +108,9 @@ A app não roda DDL: as tabelas mudam só pelo `migrate deploy`. Ela precisa de
 O MySQL 8+/9 gera um certificado próprio ao iniciar, então o servidor
 normalmente já aceita TLS. O backup manual mostra "TLS nesta conexão: sim"
 quando o cliente `mysql` usou TLS. A app passa a usar TLS com a variável
-`DATABASE_SSL_CA`: a conexão vai cifrada, e o certificado do servidor é
-conferido contra essa CA. Um servidor falso no meio do caminho é recusado.
-**Este passo depende de uma mudança pequena no código**
-(`src/lib/banco/configDoBanco.ts`, já pronta na branch `claude/banco-tls-e-rede`
-e provada contra o MySQL local; vira PR a partir de 08/12). Antes dela, a
-variável não faz nada.
+`DATABASE_SSL_CA` (código em `src/lib/banco/configDoBanco.ts`): a conexão vai
+cifrada, e o certificado do servidor é conferido contra essa CA. Um servidor
+falso no meio do caminho é recusado. Sem a variável, nada muda.
 
 1. **Pegue a CA do servidor.** É a parte pública, não é segredo:
    ```
