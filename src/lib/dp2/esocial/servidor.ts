@@ -381,9 +381,18 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
     // Um S-1210 por CPF e mês do pagamento: se já há um aceito nesse mês (de outra folha),
     // o novo o retifica e leva os pagamentos dele junto (ocorrência 106, 07/12/2026).
     const r1210 = s1210DoMes.find((s) => s.personId === c.person.id);
-    eventos.push({ ...eventoS1200(empregador, perApur, t, novoId, r1200?.recibo ?? null), alvoId: r1200?.id ?? null });
     const outros = r1210 ? pagamentosDoS1210(r1210.xml).filter((p) => p.perRef !== perApur) : [];
-    eventos.push({ ...eventoS1210(empregador, mesDoPagamento, dtPgto, t, novoId, perApur, r1210?.recibo ?? null, outros), alvoId: r1210?.id ?? null });
+    // O eSocial recusa o S-1200 retificador enquanto um S-1210 aceito paga o
+    // demonstrativo dele (989): esse S-1210 sai pelo S-3000 antes, e o novo
+    // vai sem retificar, com os outros pagamentos do mês (funcionalidade-769).
+    const excluir1210 = !!r1200?.recibo && !!r1210?.recibo && pagamentosDoS1210(r1210.xml).some((p) => p.perRef === perApur);
+    if (excluir1210) {
+      const ex = eventoS3000(empregador, { tipo: "S-1210", recibo: r1210!.recibo, cpf: c.person.cpf ?? null, perApur: mesDoPagamento }, novoId);
+      eventos.push({ ...ex, personId: c.person.id, alvoId: r1210!.id });
+    }
+    eventos.push({ ...eventoS1200(empregador, perApur, t, novoId, r1200?.recibo ?? null), alvoId: r1200?.id ?? null });
+    const retifica1210 = excluir1210 ? null : r1210;
+    eventos.push({ ...eventoS1210(empregador, mesDoPagamento, dtPgto, t, novoId, perApur, retifica1210?.recibo ?? null, outros), alvoId: retifica1210?.id ?? null });
   }
   // evtPgtos do S-1299: se há S-1210 no período de apuração, deste lote ou de outro já gerado.
   const pagamentosNoPeriodo =

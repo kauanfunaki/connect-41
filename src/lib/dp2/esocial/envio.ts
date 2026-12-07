@@ -43,6 +43,22 @@ export function escolherLote(eventos: readonly EventoDaFila[], grupo: Grupo, s10
     return { ok: false, erro: "Envie primeiro o S-1000 da empresa (nas tabelas) e espere o eSocial aceitar: sem ele, o eSocial recusa os outros eventos." };
   }
   if (!prontos.length) return { ok: false, erro: `Nenhum evento pronto em ${NOME_DO_GRUPO[grupo].toLowerCase()}.` };
+  if (grupo === "3") {
+    // A ordem dos periódicos (funcionalidade-769, 989): o S-3000 que tira um
+    // S-1210 do caminho vai antes (nos não periódicos); depois os S-1200; o
+    // S-1210 só com eles aceitos, porque o eSocial confere o pagamento contra o
+    // demonstrativo; e o S-1299 junto do S-1210, que seria recusado com o
+    // período fechado.
+    const emAndamento = (e: EventoDaFila) => e.situacao === "PRONTO" || e.situacao === "ENVIADO";
+    if (eventos.some((e) => e.tipo === "S-3000" && emAndamento(e))) {
+      return { ok: false, erro: "Envie primeiro as exclusões (S-3000) em não periódicos e consulte o retorno: os periódicos dependem delas." };
+    }
+    const comRemuneracao = prontos.some((e) => e.tipo === "S-1200");
+    const comPagamento = prontos.some((e) => e.tipo === "S-1210");
+    const segura = (t: string) => t === "S-1210" || (t === "S-1299" && comPagamento);
+    const doLote = comRemuneracao ? prontos.filter((e) => !segura(e.tipo)) : prontos;
+    return { ok: true, eventos: doLote.slice(0, EVENTOS_POR_LOTE) };
+  }
   return { ok: true, eventos: prontos.slice(0, EVENTOS_POR_LOTE) };
 }
 
