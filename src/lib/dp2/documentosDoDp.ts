@@ -31,6 +31,8 @@ export type DadosDoDocumento = {
   /** Fim do contrato por prazo determinado ("AAAA-MM-DD"). */
   dataTermino: string | null;
   dependentes: readonly { nome: string; parentesco: string; nascimento: string | null }[];
+  /** O que o contrato conta para o cálculo, com ou sem o dependente cadastrado pelo nome (funcionalidade-776). */
+  dependentesNoContrato?: { irrf: number; salarioFamilia: number };
 };
 
 const REAIS = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -46,6 +48,23 @@ export function diasDaExperiencia(admissao: string | null, termino: string | nul
 }
 
 /** O que falta no cadastro para o documento sair completo. */
+/** Quantos dependentes o contrato conta: o maior entre os do IRRF e os filhos do salário-família. */
+const dependentesContados = (d: DadosDoDocumento) => Math.max(d.dependentesNoContrato?.irrf ?? 0, d.dependentesNoContrato?.salarioFamilia ?? 0);
+
+/**
+ * A linha da ficha quando não há dependente cadastrado pelo nome. O contrato
+ * pode contar dependentes para o IRRF ou o salário-família sem o cadastro
+ * deles (achado da validação da funcionalidade-776): a ficha diz isso em vez
+ * de "nenhum dependente".
+ */
+export function textoSemDependentes(d: DadosDoDocumento): string {
+  const irrf = d.dependentesNoContrato?.irrf ?? 0;
+  const sf = d.dependentesNoContrato?.salarioFamilia ?? 0;
+  if (irrf === 0 && sf === 0) return "Nenhum dependente no cadastro.";
+  const partes = [irrf ? `${irrf} dependente(s) para o IRRF` : null, sf ? `${sf} filho(s) para o salário-família` : null].filter(Boolean);
+  return `O contrato conta ${partes.join(" e ")}, sem o nome no cadastro de dependentes.`;
+}
+
 export function faltasDoDocumento(tipo: "FICHA" | "EXPERIENCIA", d: DadosDoDocumento): string[] {
   const f: string[] = [];
   if (!d.cpf) f.push("CPF");
@@ -54,6 +73,8 @@ export function faltasDoDocumento(tipo: "FICHA" | "EXPERIENCIA", d: DadosDoDocum
   if (tipo === "FICHA") {
     if (!d.ctps) f.push("CTPS");
     if (!d.pis) f.push("PIS");
+    const contados = dependentesContados(d);
+    if (contados > d.dependentes.length) f.push(`nome dos dependentes (o contrato conta ${contados}, o cadastro tem ${d.dependentes.length})`);
   }
   if (tipo === "EXPERIENCIA") {
     const dias = diasDaExperiencia(d.admissao, d.dataTermino);
@@ -164,7 +185,7 @@ export async function pdfDaFichaDeRegistro(d: DadosDoDocumento): Promise<Uint8Ar
   e.campo("Término (prazo determinado)", d.dataTermino ? br(d.dataTermino) : null);
   e.pular(6);
   e.paragrafo("Dependentes", 10, true);
-  if (d.dependentes.length === 0) e.paragrafo("Nenhum dependente no cadastro.", 9);
+  if (d.dependentes.length === 0) e.paragrafo(textoSemDependentes(d), 9);
   for (const dep of d.dependentes) e.campo(dep.parentesco, `${dep.nome} · nascimento ${br(dep.nascimento)}`);
   e.assinaturas(["Empregador", "Empregado(a)"]);
   return pdf.save();

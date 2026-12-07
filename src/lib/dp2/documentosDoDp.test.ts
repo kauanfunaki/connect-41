@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
-import { diasDaExperiencia, faltasDoDocumento, pdfDaFichaDeRegistro, pdfDoContratoDeExperiencia, type DadosDoDocumento } from "./documentosDoDp";
+import { diasDaExperiencia, faltasDoDocumento, textoSemDependentes, pdfDaFichaDeRegistro, pdfDoContratoDeExperiencia, type DadosDoDocumento } from "./documentosDoDp";
 
 const dados = (extra: Partial<DadosDoDocumento> = {}): DadosDoDocumento => ({
   empresa: "Panificadora",
@@ -40,6 +40,17 @@ describe("documentos do DP", () => {
     expect(faltasDoDocumento("FICHA", dados({ pis: null, ctps: null }))).toEqual(["CTPS", "PIS"]);
     expect(faltasDoDocumento("EXPERIENCIA", dados({ dataTermino: null }))[0]).toMatch(/término/);
     expect(faltasDoDocumento("EXPERIENCIA", dados({ dataTermino: "2027-06-30" }))[0]).toMatch(/90/);
+  });
+
+  it("dependentes contados no contrato sem nome no cadastro (funcionalidade-776)", () => {
+    const sem = dados({ dependentes: [], dependentesNoContrato: { irrf: 1, salarioFamilia: 0 } });
+    expect(textoSemDependentes(sem)).toBe("O contrato conta 1 dependente(s) para o IRRF, sem o nome no cadastro de dependentes.");
+    expect(textoSemDependentes(dados({ dependentes: [], dependentesNoContrato: { irrf: 2, salarioFamilia: 1 } }))).toBe(
+      "O contrato conta 2 dependente(s) para o IRRF e 1 filho(s) para o salário-família, sem o nome no cadastro de dependentes."
+    );
+    expect(textoSemDependentes(dados({ dependentes: [] }))).toBe("Nenhum dependente no cadastro.");
+    expect(faltasDoDocumento("FICHA", sem)).toEqual(["nome dos dependentes (o contrato conta 1, o cadastro tem 0)"]);
+    expect(faltasDoDocumento("FICHA", dados({ dependentesNoContrato: { irrf: 1, salarioFamilia: 1 } }))).toEqual([]);
   });
 
   it("os PDFs saem", async () => {

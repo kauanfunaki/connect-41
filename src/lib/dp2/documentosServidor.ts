@@ -101,6 +101,7 @@ export async function documentoDoColaborador(tenantId: string, personId: string,
     categoria: v.categoria,
     dataTermino: es.tipoContrato === "2" ? es.dataTermino : null,
     dependentes: p.dependentes.map((d) => ({ nome: d.name, parentesco: PARENTESCO[d.relationship] ?? d.relationship, nascimento: dia(d.birthDate) })),
+    dependentesNoContrato: { irrf: v.dependentesIrrf, salarioFamilia: v.filhosSalarioFamilia },
   };
 
   // Ficha de atualização da CTPS (funcionalidade-776): o que o DP 2 gravou depois da admissão.
