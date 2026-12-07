@@ -114,7 +114,7 @@ export async function pdfDoQuadroDeHorario(
   }
   if (q.semHorario.length) {
     y -= 6;
-    texto(`Sem horário no contrato (completar em DP 2 › Colaboradores): ${q.semHorario.join(", ")}`, m, 8, normal, cinza, largura);
+    texto(`Sem horário no contrato (completar em DP › Colaboradores): ${q.semHorario.join(", ")}`, m, 8, normal, cinza, largura);
     y -= 12;
   }
   y -= 36;

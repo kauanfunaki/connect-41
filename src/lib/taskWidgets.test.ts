@@ -54,9 +54,10 @@ describe("catálogo do Meu dia", () => {
     for (const w of TASK_WIDGETS.filter((x) => x.grupo === "bloco")) expect(w.icone).toBeTruthy();
     for (const k of ["bpo-contas-hoje", "bpo-conciliacao", "bpo-aprovacoes"]) expect(TASK_WIDGETS.find((w) => w.key === k)?.setores).toEqual(["bpo"]);
     for (const k of ["fiscal-obrigacoes", "fiscal-guias"]) expect(TASK_WIDGETS.find((w) => w.key === k)?.setores).toEqual(["fiscal"]);
-    // 2C-2 (02/12/2026): o prefixo da chave é o setor do bloco.
+    // 2C-2 (02/12/2026): o prefixo da chave é o setor do bloco — menos o
+    // "dp2-folha", que é do DP desde 07/12/2026 (MIG-1173) e guardou a chave.
     for (const w of TASK_WIDGETS.filter((x) => /^(dp|dp2|contabil|societario|recrutamento)-/.test(x.key))) {
-      expect(w.setores, w.key).toEqual([w.key.split("-")[0]]);
+      expect(w.setores, w.key).toEqual([w.key === "dp2-folha" ? "dp" : w.key.split("-")[0]]);
     }
   });
 

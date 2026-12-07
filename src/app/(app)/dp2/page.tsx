@@ -29,7 +29,7 @@ import { situacaoDoParcelamento, TIPOS_DE_PARCELAMENTO } from "@/lib/dp2/parcela
 import { criarParcelamentoAction, excluirParcelamentoAction, pagarParcelaAction } from "./actions";
 
 /**
- * Painel do DP 2 (11/11/2026): as competências do mês de todas as empresas,
+ * Painel do DP (11/11/2026): as competências do mês de todas as empresas,
  * pela etapa em que estão. É a visão do escritório: abre com todas, e o filtro
  * de empresa escolhe uma (17/11/2026, melhoria-741). Antes seguia a empresa em
  * foco, e como o painel não tem a faixa de abas, não havia como ver todas.
@@ -99,7 +99,7 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
   return (
     <PageContainer>
       <PageHeader
-        title="Painel do DP 2"
+        title="Painel do DP"
         subtitle={`${nomeDaCompetencia(ano, m)} · ${filtro ? filtro.nome : "todas as empresas"}`}
         // Indicadores dos 12 meses fechados e o relatório montado (funcionalidade-865).
         action={

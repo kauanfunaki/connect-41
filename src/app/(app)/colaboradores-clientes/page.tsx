@@ -102,7 +102,7 @@ export default async function ColaboradoresClientesPage({
 
   const cabecalho = (
     <PageHeader
-      title="Colaboradores"
+      title="Quadro de pessoal"
       action={
         canCreate ? (
           <Button href={daEquipe ? "/pessoas/nova?tipo=interno" : "/pessoas/nova?tipo=cliente"} variant="primary">

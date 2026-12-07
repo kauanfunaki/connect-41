@@ -21,7 +21,7 @@ describe("modelos do Meu dia", () => {
     const doFiscal = modelosDisponiveis(SO_FISCAL).map((m) => m.setor);
     expect(new Set(doFiscal)).toEqual(new Set(["fiscal"]));
     // Os setores do 2C-2 têm modelos próprios (02/12/2026).
-    expect(new Set(modelosDisponiveis(TODAS).map((m) => m.setor))).toEqual(new Set(["bpo", "fiscal", "dp", "dp2", "contabil", "societario", "recrutamento"]));
+    expect(new Set(modelosDisponiveis(TODAS).map((m) => m.setor))).toEqual(new Set(["bpo", "fiscal", "dp", "contabil", "societario", "recrutamento"]));
     expect(modelosDisponiveis(["agora", "andamento", "fila"])).toEqual([]);
   });
 

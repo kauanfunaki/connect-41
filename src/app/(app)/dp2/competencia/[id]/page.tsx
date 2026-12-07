@@ -439,7 +439,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
 
       {totais?.rescindidos && totais.rescindidos.length > 0 && etapa !== "abrir" && (
         <Aviso tom="info" className="mb-5">
-          Com rescisão gravada no mês, fora desta folha: {totais.rescindidos.join(", ")}. As verbas do mês estão na rescisão (DP 2 › Rescisões) e vão no S-2299.
+          Com rescisão gravada no mês, fora desta folha: {totais.rescindidos.join(", ")}. As verbas do mês estão na rescisão (DP › Rescisões) e vão no S-2299.
         </Aviso>
       )}
 
@@ -1425,7 +1425,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
               {s1210ARetificar.length > 0 && (
                 <Aviso tom="atencao">
                   {s1210ARetificar.length} S-1210 já enviado(s) ao eSocial com outra data ({[...new Set(s1210ARetificar.map((e) => dtPgtoDoXml(e.xml)).filter((x): x is string => !!x))].map(dataBr).join(", ")}): é preciso retificar.
-                  Os aceitos saem como retificação ao gerar os periódicos de novo em DP 2 › eSocial; os enviados ainda sem recibo, depois de registrar o recibo.
+                  Os aceitos saem como retificação ao gerar os periódicos de novo em DP › eSocial; os enviados ainda sem recibo, depois de registrar o recibo.
                 </Aviso>
               )}
               {podeAgir && (
@@ -1553,7 +1553,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
         )}
 
         {etapa === "conferir" && porCentro.length > 0 && (
-          <Secao titulo="Folha por centro de custo" apoio="Pelo centro de custo do contrato de cada pessoa (DP 2 › Colaboradores). A contabilização sai separada do mesmo jeito.">
+          <Secao titulo="Folha por centro de custo" apoio="Pelo centro de custo do contrato de cada pessoa (DP › Colaboradores). A contabilização sai separada do mesmo jeito.">
             <div className={TABELA}>
               <table className="w-full min-w-[720px]">
                 <thead>
@@ -1588,7 +1588,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
         {etapa === "conferir" && porTomador.length > 0 && (
           <Secao
             titulo="Folha por tomador"
-            apoio={`Quem está alocado em cessão de mão de obra ou trabalho temporário no mês (DP 2 › Colaboradores). O tomador retém ${RETENCAO_CESSAO}% do INSS sobre o valor da nota; a coluna de referência é ${RETENCAO_CESSAO}% dos proventos, para comparar com a retenção e compensar na DCTFWeb.`}
+            apoio={`Quem está alocado em cessão de mão de obra ou trabalho temporário no mês (DP › Colaboradores). O tomador retém ${RETENCAO_CESSAO}% do INSS sobre o valor da nota; a coluna de referência é ${RETENCAO_CESSAO}% dos proventos, para comparar com a retenção e compensar na DCTFWeb.`}
           >
             <div className={TABELA}>
               <table className="w-full min-w-[720px]">

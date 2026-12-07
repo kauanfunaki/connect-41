@@ -137,7 +137,7 @@ export default async function ConferenciaRescisaoPage({
           // Os Colaboradores do DP desde 06/12/2026 (MEL-1141), a equipe incluída.
           { label: "DP", href: person.isInternal ? "/pessoas" : "/colaboradores-clientes" },
           {
-            label: "Colaboradores",
+            label: "Quadro de pessoal",
             href: person.isInternal ? "/pessoas" : "/colaboradores-clientes",
           },
           { label: person.name, href: `${fichaDaPessoa}?tab=trabalhista`, truncate: true },

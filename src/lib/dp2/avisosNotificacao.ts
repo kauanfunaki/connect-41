@@ -1,9 +1,15 @@
 // Os avisos de vencimento do DP 2 no sino do Connect (07/12/2026,
-// funcionalidade-757): o que o Painel do DP 2 lista também chega a quem cuida
+// funcionalidade-757): o que o Painel do DP lista também chega a quem cuida
 // da empresa, uma vez por aviso (a chave leva a pessoa, o tipo e a data).
 //
 // Quem recebe: o responsável pelo DP 2 (ou pelo DP) no serviço da empresa,
-// depois o responsável pela empresa; sem nenhum dos dois, o setor DP 2.
+// depois o responsável pela empresa; sem nenhum dos dois, o setor DP.
+//
+// O setor DP desde 07/12/2026 (MIG-1173, etapa 1 do DP único): as telas do
+// DP 2 passaram ao DP, e quem era do DP 2 ganhou o DP na migration
+// 20261207180000_dp_unico_etapa_1. O serviço "dp2" da empresa continua na
+// frente do "dp" enquanto existir (a migration copia o serviço só onde o "dp"
+// faltava, então os dois podem ter responsáveis diferentes); a etapa 5 tira o "dp2".
 
 import { getPrisma } from "@/lib/prisma";
 import { notifySector, notifyUser } from "@/lib/notifications";
@@ -14,8 +20,8 @@ const br = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
 
 /** A frase do sino: curta, com o que vence, de quem, onde e quando. */
 export function mensagemDoAviso(a: Pick<Aviso, "tipo" | "nome" | "data" | "vencido" | "texto">, empresa: string): string {
-  if (a.tipo === "DOCUMENTO") return `${a.texto.split(":")[0]} — ${a.nome} (${empresa}). Veja no Painel do DP 2.`;
-  return `${NOME_DO_AVISO[a.tipo]} de ${a.nome} (${empresa}) ${a.vencido ? "venceu em" : "vence em"} ${br(a.data)}. Veja no Painel do DP 2.`;
+  if (a.tipo === "DOCUMENTO") return `${a.texto.split(":")[0]} — ${a.nome} (${empresa}). Veja no Painel do DP.`;
+  return `${NOME_DO_AVISO[a.tipo]} de ${a.nome} (${empresa}) ${a.vencido ? "venceu em" : "vence em"} ${br(a.data)}. Veja no Painel do DP.`;
 }
 
 /** A chave do disparo: um aviso por pessoa, tipo e data, uma vez só. */
@@ -47,7 +53,7 @@ export async function notificarAvisosDoDp2(tenantId: string, hoje: string, reser
     const responsavel =
       doServico.find((s) => s.sectorCode === "dp2")?.responsibleUserId ?? doServico.find((s) => s.sectorCode === "dp")?.responsibleUserId ?? empresa?.responsibleUserId ?? null;
     if (responsavel) await notifyUser(responsavel, aviso);
-    else await notifySector("dp2", aviso);
+    else await notifySector("dp", aviso);
     enviados++;
   }
   return enviados;

@@ -11,12 +11,13 @@ import {
   type EmpresasDoRh,
 } from "./empresasDoRh";
 
-// "Empresas que o setor vê no RH" (06/12/2026, MEL-1142): o DP 2 é o dono das
-// telas de RH e o Recrutamento as recebe pelo "Também em". Perfis simulados de
-// um e de dois setores, como pede a regra de teste de gate por setor.
+// "Empresas que o setor vê no RH" (06/12/2026, MEL-1142): o DP é o dono das
+// telas de RH (as do DP 2 até 07/12/2026, MIG-1173) e o Recrutamento as recebe
+// pelo "Também em". Perfis simulados de um e de dois setores, como pede a
+// regra de teste de gate por setor.
 
-const SETORES_DO_RH = ["dp2", "recrutamento"];
-const REGRAS: Record<string, EmpresasDoRh> = { dp2: "CLIENTES", recrutamento: "ESCRITORIO", bpo: "TODAS" };
+const SETORES_DO_RH = ["dp", "recrutamento"];
+const REGRAS: Record<string, EmpresasDoRh> = { dp: "CLIENTES", recrutamento: "ESCRITORIO", bpo: "TODAS" };
 const regra = (s: string) => REGRAS[s] ?? "TODAS";
 const quem = (role: UserRole, sectors: string[]) => ({ role, sectors });
 
@@ -44,14 +45,14 @@ describe("alcanceNoRh", () => {
     expect(filtrarNoAlcance(EMPRESAS, alcance, ESCRITORIO).map((e) => e.id)).toEqual(["emp-escritorio"]);
   });
 
-  it("só do DP 2: as clientes, sem as do escritório", () => {
-    const alcance = alcanceNoRh(quem("SECTOR_ADMIN", ["dp2"]), SETORES_DO_RH, regra);
+  it("só do DP: as clientes, sem as do escritório", () => {
+    const alcance = alcanceNoRh(quem("SECTOR_ADMIN", ["dp"]), SETORES_DO_RH, regra);
     expect(alcance).toEqual({ clientes: true, escritorio: false });
     expect(filtrarNoAlcance(EMPRESAS, alcance, ESCRITORIO).map((e) => e.id)).toEqual(["emp-cliente-a", "emp-cliente-b"]);
   });
 
   it("dos dois setores: soma as regras e vê todas (permissão não encolhe com um setor a mais)", () => {
-    expect(alcanceNoRh(quem("SECTOR_USER", ["dp2", "recrutamento"]), SETORES_DO_RH, regra)).toEqual(ALCANCE_TOTAL);
+    expect(alcanceNoRh(quem("SECTOR_USER", ["dp", "recrutamento"]), SETORES_DO_RH, regra)).toEqual(ALCANCE_TOTAL);
   });
 
   it("Recrutamento e um setor de fora do RH: o de fora não entra na soma", () => {
@@ -65,7 +66,7 @@ describe("alcanceNoRh", () => {
   });
 
   it("setor sem regra gravada vê todas, como antes", () => {
-    expect(alcanceNoRh(quem("SECTOR_USER", ["dp2"]), SETORES_DO_RH, () => "TODAS")).toEqual(ALCANCE_TOTAL);
+    expect(alcanceNoRh(quem("SECTOR_USER", ["dp"]), SETORES_DO_RH, () => "TODAS")).toEqual(ALCANCE_TOTAL);
   });
 
   it("sem nenhum setor das telas de RH, não esconde nada a mais (o gate do módulo barra antes)", () => {

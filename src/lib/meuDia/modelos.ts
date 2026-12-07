@@ -79,7 +79,8 @@ export const MODELOS_DO_MEU_DIA: readonly ModeloDoMeuDia[] = [
   {
     chave: "dp2-folha",
     rotulo: "Analista de folha",
-    setor: "dp2",
+    // No DP desde 07/12/2026 (MIG-1173, etapa 1 do DP único).
+    setor: "dp",
     blocos: ["agora", "dp2-folha", "andamento", "fila", "prazos-semana"],
   },
   {

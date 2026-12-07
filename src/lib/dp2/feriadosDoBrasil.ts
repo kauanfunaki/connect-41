@@ -1,7 +1,7 @@
 // A base pronta de feriados do DP 2 (30/11/2026, funcionalidade-863): os
 // estaduais das 27 UFs e os municipais das capitais, com a lei de cada um. Os
 // dos demais municípios o escritório cadastra (um a um ou por planilha) em
-// DP 2 › Configuração da empresa.
+// DP › Configuração da empresa.
 //
 // Formato de cada linha: "UF;IBGE;quando;nome;base legal", onde IBGE vazio é
 // estadual e "quando" é MM-DD (todo ano) ou a regra móvel (CORPUS_CHRISTI,
