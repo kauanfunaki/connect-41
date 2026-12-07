@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { sanitizeDocumentHtml } from "@/lib/clientDocuments";
 import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { getPrisma } from "@/lib/prisma";
@@ -580,7 +581,10 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
 
               {(item.description || canAct) && (
                 <DetailSection itemId={itemId} secao="descricao" title="Descrição" temConteudo={!!item.description} podeAdicionar={canAct}>
-                  <DescriptionEditor canAct={canAct} description={item.description} action={descricaoAction} embutido />
+                  {/* Sanitizada de novo ao abrir (MEL-1032, 07/12/2026): a tela salva limpa,
+                      mas a obrigação por regime e a recorrente gravam a descrição
+                      direto, com o texto do modelo digitado por quem gere o setor. */}
+                  <DescriptionEditor canAct={canAct} description={item.description ? sanitizeDocumentHtml(item.description) : item.description} action={descricaoAction} embutido />
                 </DetailSection>
               )}
 

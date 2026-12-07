@@ -1,0 +1,25 @@
+# O que o Semgrep não analisa (MEL-1032, 07/12/2026). Este arquivo substitui a
+# lista padrão do Semgrep, por isso repete o que ela já tirava.
+:include .gitignore
+.git/
+node_modules/
+.next/
+build/
+dist/
+vendor/
+*.min.js
+.semgrep_logs/
+# O cliente gerado pelo Prisma.
+src/generated/
+
+# Testes e scripts locais: não vão para a produção. Os alertas deles eram todos
+# falsos positivos (JWT e chave de teste fictícios de propósito, Math.random em
+# dado de teste, regex sobre texto fixo). O código de produção continua
+# analisado inteiro; o falso positivo dele leva "nosemgrep: <regra> — motivo"
+# na própria linha.
+*.test.ts
+*.test.tsx
+scripts/
+e2e/
+test/
+tests/

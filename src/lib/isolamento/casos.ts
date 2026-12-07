@@ -139,6 +139,38 @@ function opsCenter(metodo: string, montar: (b: IdsPorModelo, a: IdsPorModelo) =>
   return (b, a) => montar(b, a).map((m) => ({ nome: m.rotulo, pedido: m.pedido, chamar: rotaDaSessao(metodo, m.caminho, m.params ?? {}, m.corpo) }));
 }
 
+/** Os casos de Server Action não usam os tokens das integrações. */
+const SEM_TOKEN: ContextoDoCaso = { tokenPessoal: "", tokenDoOps: "" };
+
+/** Um e-mail que não se repete entre rodadas: o cadastro repetido pararia antes do id do B. */
+const emailNovo = (quem: string) => `bateria.${quem}.${Date.now()}.${Math.floor(Math.random() * 1e6)}@exemplo.com.br`;
+
+/** Um assunto válido (o setor que atende é o DP do próprio escritório). */
+const assuntoDoForm = (campos: { id?: string; cardPipelineId?: string }) =>
+  form({ ...campos, label: `Assunto de teste ${Date.now()}`, description: "Assunto da bateria", sectorCode: "dp", responseDays: "2" });
+
+/** Um modelo de obrigação válido, mensal, no dia 20. */
+const modeloDoForm = (campos: { id?: string; pipelineId: string }) =>
+  form({ ...campos, nome: "Obrigação de teste", periodicidade: "MENSAL", mesesAposCompetencia: "1", tipoDoDia: "DIA", diaLegal: "20" });
+
+/** Um acesso do portal válido, com as empresas dadas. */
+const acessoDoForm = (campos: { id?: string; empresas: string[] }) =>
+  form({ id: campos.id, nome: "Cliente de teste", email: emailNovo("portal"), empresas: JSON.stringify(campos.empresas.map((companyId) => ({ companyId, incluiFiliais: true }))) });
+
+/** Uma conta de usuário válida (papel de setor, que não pede setor de origem). */
+const usuarioDoForm = (campos: { id?: string; personId?: string; active?: string }) => {
+  const f = form({ ...campos, name: "Usuário de teste", email: emailNovo("usuario"), role: "SECTOR_USER" });
+  f.set("password", "senha-da-bateria");
+  f.append("sectors", "dp");
+  return f;
+};
+
+/** Uma tela do portal que se bloqueia por empresa. */
+async function telaBloqueavelDoPortal(): Promise<string> {
+  const { TELAS_DO_PORTAL, telaBloqueavel } = await import("@/lib/portal/telas");
+  return TELAS_DO_PORTAL.find((t) => telaBloqueavel(t.href))?.href ?? "/portal/sem-tela";
+}
+
 const RESPONSAVEL_EM_MEMORIA = "o responsável é conferido na lista dos responsáveis do escritório (responsaveisOps), em memória";
 
 const anexoDoTeste = () => {
@@ -361,4 +393,102 @@ export const CASOS_EXPLICITOS: Record<string, CasoExplicito> = {
   "src/app/(portal)/portal/(area)/envios/actions.ts#aceitarEnvio": {
     variantes: action("aceitarEnvio", "aceite no documento enviado do outro", (b) => [g(b, "ClientDocument"), form({ signerName: "Cliente de teste", consent: "true" })]),
   },
+
+  // ─── O admin (TES-1117, 07/12/2026) ────────────────────────────────────────
+  // Os formulários válidos, para a validação não parar antes do id do B: a lista
+  // do cartão do assunto, o quadro da obrigação, as empresas do acesso do portal,
+  // a pessoa da conta nova, o setor do menu.
+  "src/app/(app)/admin/assuntos/actions.ts#criarAssunto": {
+    variantes: action("criarAssunto", "assunto com a lista do cartão do outro", (b) => [undefined, assuntoDoForm({ cardPipelineId: g(b, "Pipeline") })]),
+  },
+  "src/app/(app)/admin/assuntos/actions.ts#atualizarAssunto": {
+    variantes: (b, a) => [
+      ...action("atualizarAssunto", "lista do cartão do outro no assunto do A", () => [undefined, assuntoDoForm({ id: g(a, "ServiceRequestSubject"), cardPipelineId: g(b, "Pipeline") })])(b, a, SEM_TOKEN),
+      ...action("atualizarAssunto", "editar o assunto do outro", () => [undefined, assuntoDoForm({ id: g(b, "ServiceRequestSubject") })])(b, a, SEM_TOKEN),
+    ],
+  },
+  "src/app/(app)/admin/obrigacoes/regime/actions.ts#criarModelo": {
+    variantes: action("criarModelo", "modelo com o quadro do outro", (b) => [undefined, modeloDoForm({ pipelineId: g(b, "Pipeline") })]),
+  },
+  "src/app/(app)/admin/obrigacoes/regime/actions.ts#atualizarModelo": {
+    variantes: (b, a) => [
+      ...action("atualizarModelo", "quadro do outro no modelo do A", () => [undefined, modeloDoForm({ id: g(a, "ModeloDeObrigacao"), pipelineId: g(b, "Pipeline") })])(b, a, SEM_TOKEN),
+      ...action("atualizarModelo", "editar o modelo do outro", () => [undefined, modeloDoForm({ id: g(b, "ModeloDeObrigacao"), pipelineId: g(a, "Pipeline") })])(b, a, SEM_TOKEN),
+    ],
+  },
+  "src/app/(app)/admin/obrigacoes/regime/actions.ts#previaDaRegra": {
+    variantes: action("previaDaRegra", "prévia com o quadro do outro", (b) => [modeloDoForm({ pipelineId: g(b, "Pipeline") })]),
+  },
+  "src/app/(app)/admin/portal/actions.ts#criarAcessoDoPortal": {
+    variantes: action("criarAcessoDoPortal", "acesso do portal à empresa do outro", (b) => [undefined, acessoDoForm({ empresas: [g(b, "Company")] })]),
+  },
+  "src/app/(app)/admin/portal/actions.ts#editarAcessoDoPortal": {
+    variantes: (b, a) => [
+      ...action("editarAcessoDoPortal", "empresa do outro no acesso do A", () => [undefined, acessoDoForm({ id: g(a, "PortalUser"), empresas: [g(b, "Company")] })])(b, a, SEM_TOKEN),
+      ...action("editarAcessoDoPortal", "editar o acesso do outro", () => [undefined, acessoDoForm({ id: g(b, "PortalUser"), empresas: [g(a, "Company")] })])(b, a, SEM_TOKEN),
+    ],
+  },
+  "src/app/(app)/admin/portal/telas-actions.ts#definirTelaDaEmpresa": {
+    variantes: (b) => [{
+      nome: "tela do portal na empresa do outro",
+      pedido: [g(b, "Company")],
+      chamar: async (mod) => fn(mod, "definirTelaDaEmpresa")(g(b, "Company"), await telaBloqueavelDoPortal(), "bloqueada"),
+    }],
+  },
+  "src/app/(app)/admin/usuarios/actions.ts#criarUsuario": {
+    variantes: action("criarUsuario", "conta nova ligada à pessoa do outro", (b) => [undefined, usuarioDoForm({ personId: g(b, "Person") })]),
+  },
+  "src/app/(app)/admin/usuarios/actions.ts#atualizarUsuario": {
+    variantes: action("atualizarUsuario", "editar o usuário do outro", (b) => [undefined, usuarioDoForm({ id: g(b, "User"), active: "on" })]),
+  },
+  "src/app/(app)/admin/setores/menu-geral-actions.ts#alternarTelaDoGeral": {
+    variantes: action("alternarTelaDoGeral", "esconder tela do Geral no setor do outro", (b) => [g(b, "Sector"), "cadastros", false]),
+  },
+  "src/app/(app)/admin/setores/menu-geral-actions.ts#definirLugarDaTelaDoGeral": {
+    variantes: action("definirLugarDaTelaDoGeral", "lugar da tela do Geral no setor do outro", (b) => [g(b, "Sector"), "cadastros", "fora"]),
+  },
+  "src/app/(app)/admin/setores/regras-actions.ts#definirTrocaDoSetor": {
+    variantes: action("definirTrocaDoSetor", "troca de tela no setor do outro", (b) => [g(b, "Sector"), "espacos", null]),
+  },
+  // A conta do Omie de cada empresa, pela vitrine: a chave com a empresa do outro
+  // é recusada antes de qualquer consulta (achado desta rodada, corrigido).
+  "src/app/(app)/admin/integracoes/conexao-actions.ts#salvarConexao": {
+    semAlcance: "a chave com a empresa (empresa:<id>, financeiro:<id>) é recusada antes de qualquer consulta; a conta do Omie de cada empresa nasce pela seção do Omie, que confere a empresa",
+    variantes: (b, a) => ["empresa:", "financeiro:"].flatMap((prefixo) =>
+      action("salvarConexao", `conta do Omie com a chave ${prefixo} da empresa do outro`, () => [undefined, form({ code: "omie", instanceKey: `${prefixo}${g(b, "Company")}`, appKey: "chave-de-teste", appSecret: "valor-de-teste", enabled: "on" })])(b, a, SEM_TOKEN),
+    ),
+  },
+  // Super Admin (rodada própria, RODADA_DO_SUPER_ADMIN): a Auditoria filtrada pela pessoa do outro.
+  "src/app/(app)/admin/auditoria/exportar/route.ts#GET": {
+    variantes: (b) => [{
+      nome: "auditoria filtrada pela pessoa do outro",
+      pedido: [g(b, "User")],
+      chamar: rotaDaSessao("GET", `/admin/auditoria/exportar?formato=csv&pessoa=${g(b, "User")}`, {}),
+    }],
+  },
 };
+
+/**
+ * As entradas que só o Super Admin alcança (TES-1117, 07/12/2026): na rodada do
+ * administrador elas recusam no papel, antes de qualquer consulta, e o id do B
+ * nunca chegava ao banco. Aqui rodam com a sessão de Super Admin do A, que não
+ * tem acesso concedido ao B; valem as mesmas regras (nada gravado no B, nada do
+ * B na resposta).
+ *
+ * Ficam fora, como "revisado" no inventário, as que mexem em outro escritório
+ * por desenho: dar e tirar acesso a um escritório, a assinatura e a tela de um
+ * escritório qualquer (Workspaces e Assinaturas são a administração da
+ * plataforma).
+ */
+export const RODADA_DO_SUPER_ADMIN: ReadonlySet<string> = new Set([
+  "src/app/(app)/admin/auditoria/exportar/route.ts#GET",
+  "src/app/(app)/admin/integracoes/omie-actions.ts#desfazerViradaAction",
+  "src/app/(app)/admin/planos/actions.ts#alternarPlano",
+  "src/app/(app)/admin/planos/actions.ts#atualizarModulosPlano",
+  "src/app/(app)/admin/planos/actions.ts#editarPlano",
+  "src/app/(app)/admin/setores/ordem-do-menu-actions.ts#restaurarOrdemDoMenu",
+  "src/app/(app)/admin/setores/ordem-do-menu-actions.ts#restaurarOrdemDoMenuPeloCodigo",
+  "src/app/(app)/admin/setores/ordem-do-menu-actions.ts#salvarOrdemDoMenu",
+  "src/app/(app)/admin/setores/ordem-do-menu-actions.ts#salvarOrdemDoMenuPeloCodigo",
+  "src/app/(app)/admin/workspaces/actions.ts#registrarTrocaDeEscritorio",
+]);

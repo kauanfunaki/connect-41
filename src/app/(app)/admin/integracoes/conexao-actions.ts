@@ -6,6 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { getPrisma } from "@/lib/prisma";
 import { integracaoDoCatalogo } from "@/lib/integracoes/catalogo";
 import { lerConfig, salvarIntegracao } from "@/lib/integracoes/data";
+import { ehInstanciaDeEmpresa } from "@/lib/integracoes/omie/contas";
 import { apontarWebhookDaEvolution, urlDoAviso } from "@/lib/integracoes/enderecoDosAvisos";
 import { TAMANHO_MAXIMO_DO_CERTIFICADO } from "@/lib/serpro/certificado";
 import { validarConfigDoSerpro } from "@/lib/serpro/cliente";
@@ -36,6 +37,13 @@ export async function salvarConexao(_prev: ConexaoState, form: FormData): Promis
   if (!def) return { error: "Integração desconhecida." };
 
   const instanceKey = String(form.get("instanceKey") ?? "default") || "default";
+  // A conta do Omie de cada empresa ("empresa:<id>") e a leitura das contas dela
+  // ("financeiro:<id>") têm a seção própria, que confere a empresa no escritório.
+  // Por aqui o id vinha do navegador sem conferência: o escritório A gravava uma
+  // conta ligada à empresa do B, e a leitura agendada passava a gravar no A as
+  // contas com a empresa do B (TES-1117, 07/12/2026). A vitrine não lista essas
+  // chaves, então nenhuma tela manda uma delas por aqui.
+  if (ehInstanciaDeEmpresa(instanceKey)) return { error: "A conta do Omie de cada empresa se configura na seção do Omie." };
 
   // Só os campos que o catálogo declara. Ler o FormData inteiro deixaria
   // qualquer campo extra do navegador entrar na configuração cifrada.

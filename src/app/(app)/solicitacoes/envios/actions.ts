@@ -23,6 +23,7 @@ import { emailDoDestinatario, rotaDoEnvio, rotaDosEnvios } from "@/lib/envios/re
 import { lerAgendamento } from "@/lib/envios/agendamento";
 import { lerDiasDoLembrete } from "@/lib/envios/lembrete";
 import { entregarPorEmail, publicarEnvioAgendado } from "@/lib/envios/agendador";
+import { linkParaEnviar } from "@/lib/envios/linkDoDocumento";
 import { anexoDosArquivos, arquivosParaOEnvio, type ArquivoParaOEnvio } from "@/lib/envios/anexoDosArquivos";
 import { ligarGuiaAoEnvio } from "@/lib/guias/servidor";
 
@@ -400,11 +401,14 @@ export async function reenviarParaDestinatario(recipientId: string, companyId: s
 
   const sender = await prisma.user.findUnique({ where: { id: ctx.userId }, select: { name: true } });
 
+  // O mesmo link, refeito do id, com o prazo renovado (MEL-1157).
+  const link = linkParaEnviar(recipient.id);
+  await prisma.clientDocumentRecipient.update({ where: { id: recipient.id }, data: link.dados });
   const result = await sendClientDocumentEmail({
     tenantId: ctx.tenantId,
     to: recipient.email,
     documentTitle: recipient.clientDocument.title,
-    viewToken: recipient.token,
+    viewToken: link.token,
     companyName: company.name,
     senderName: sender?.name ?? "Equipe",
     hasAttachment: !!recipient.clientDocument.fileUrl,

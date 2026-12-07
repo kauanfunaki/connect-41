@@ -15,7 +15,7 @@ await mkdir(path.join(saida,"evidencias"),{recursive:true});
 const {workspace}=JSON.parse(await readFile(path.join(saida,"build-workspace.json"),"utf8"));
 if(path.dirname(workspace)!==saida)throw new Error("Build fora da cópia isolada.");
 const sistema=Object.fromEntries(["PATH","Path","SystemRoot","WINDIR","TEMP","TMP","LOCALAPPDATA","APPDATA","USERPROFILE","COMSPEC","PATHEXT"].flatMap(k=>process.env[k]?[[k,process.env[k]]]:[]));
-const segredo="efd-ui-local-jwt",cifra="efd-ui-local-cifra",tenant=randomUUID(),user=randomUUID(),base="http://127.0.0.1:33387";
+const segredo="efd-ui-local-jwt",cifra="efd-ui-local-cifra-only-for-local-tests-33387",tenant=randomUUID(),user=randomUUID(),base="http://127.0.0.1:33387";
 const env={...sistema,DATABASE_URL:alvo.toString(),PORT:"33387",HOSTNAME:"127.0.0.1",NODE_ENV:"production",APP_DOMAIN:"",JWT_ACCESS_SECRET:segredo,JWT_REFRESH_SECRET:segredo+"-refresh",SECRETS_ENCRYPTION_KEY:cifra,NEXT_TELEMETRY_DISABLED:"1"};
 const leitura="efd-leitura-contrato-local-0000000001",escrita="efd-escrita-contrato-local-0000000002";
 const fila=[],replays=new Map(),chamadas=[];

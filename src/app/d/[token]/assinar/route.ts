@@ -3,6 +3,7 @@ import { getPrisma } from "@/lib/prisma";
 import { hit, clientIp } from "@/lib/rateLimit";
 import { recordClientDocumentSignature } from "@/lib/clientDocuments";
 import { recusaDoAceite, validarAceite } from "@/lib/envios/regras";
+import { hashParaProcurar, linkVigente } from "@/lib/envios/linkDoDocumento";
 
 // Aceite eletrônico na página pública do documento — o destinatário não tem
 // login; a prova é o token no link + nome/IP/data registrados. Só aceita se o
@@ -17,11 +18,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   const aceite = validarAceite({ nome: form.get("signerName"), consentimento: form.get("consent") });
   if (!aceite.ok) return NextResponse.json({ error: aceite.erro }, { status: 400 });
 
+  // Pelo hash do token, e só dentro do prazo (MEL-1157): link vencido não assina.
   const prisma = getPrisma();
-  const recipient = await prisma.clientDocumentRecipient.findUnique({
-    where: { token },
-    include: { clientDocument: { select: { status: true, requiresSignature: true } } },
-  });
+  const hash = hashParaProcurar(token);
+  const achado = hash
+    ? await prisma.clientDocumentRecipient.findUnique({
+        where: { tokenHash: hash },
+        include: { clientDocument: { select: { status: true, requiresSignature: true } } },
+      })
+    : null;
+  const recipient = achado && linkVigente(achado) ? achado : null;
 
   const recusa = recipient ? recusaDoAceite(recipient.clientDocument, !!recipient.signedAt) : "indisponivel";
   if (!recipient || recusa === "indisponivel") {

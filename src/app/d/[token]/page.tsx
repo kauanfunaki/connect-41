@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { getPrisma } from "@/lib/prisma";
 import { hit, clientIp } from "@/lib/rateLimit";
 import { sanitizeDocumentHtml, recordClientDocumentView } from "@/lib/clientDocuments";
+import { hashParaProcurar, linkVigente } from "@/lib/envios/linkDoDocumento";
 import { SignatureForm } from "@/components/documentosCliente/SignatureForm";
 import { formatInstantDateTimeComSegundos } from "@/lib/format";
 import { Download, Link2Off } from "lucide-react";
@@ -33,15 +34,19 @@ export default async function ClientDocumentViewPage({
   const h = await headers();
   const ip = clientIp({ headers: h });
 
+  // O banco guarda só o hash do token, e o link vence (MEL-1157).
   const prisma = getPrisma();
-  const recipient = await prisma.clientDocumentRecipient.findUnique({
-    where: { token },
-    include: {
-      clientDocument: { include: { company: { select: { name: true } }, tenant: { select: { name: true, logoUrl: true } } } },
-    },
-  });
+  const hash = hashParaProcurar(token);
+  const recipient = hash
+    ? await prisma.clientDocumentRecipient.findUnique({
+        where: { tokenHash: hash },
+        include: {
+          clientDocument: { include: { company: { select: { name: true } }, tenant: { select: { name: true, logoUrl: true } } } },
+        },
+      })
+    : null;
 
-  if (!recipient || recipient.clientDocument.status !== "PUBLISHED") {
+  if (!recipient || !linkVigente(recipient) || recipient.clientDocument.status !== "PUBLISHED") {
     // Rate-limita tentativas com token inexistente/errado para dificultar
     // enumeração — não se aplica a links válidos (visualizações legítimas
     // nunca são bloqueadas).

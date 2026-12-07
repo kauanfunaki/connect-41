@@ -18,7 +18,25 @@ const securityHeaders = [
   // A janela do Connect não divide contexto com janela de outro site (04/12/2026).
   // O login do Google do portal é por redirecionamento, sem popup.
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  // Sem política de Flash/PDF entre domínios (crossdomain.xml): nenhuma (MEL-1032, 07/12/2026).
+  { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
+  // O que o Connect serve só é carregado por página do próprio site (MEL-1032,
+  // 07/12/2026): outro site não põe uma rota de API ou um arquivo do Connect num
+  // <img>/<script> com o cookie de quem está logado. "same-site", e não
+  // "same-origin": os endereços por setor (*.useconnect.com.br) são o mesmo site.
+  // O logo dos e-mails é a exceção (abaixo), porque o leitor de e-mail o busca de
+  // fora. Sem Cross-Origin-Embedder-Policy: ela barraria o player do YouTube
+  // (youtube-nocookie) e as miniaturas e fotos de fora (i.ytimg.com, GitHub), que
+  // não mandam os cabeçalhos que ela exige.
+  { key: "Cross-Origin-Resource-Policy", value: "same-site" },
 ];
+
+/**
+ * O que o e-mail carrega do Connect (src/lib/email/marcaDoEmail.ts): o logo do
+ * Connect (/brand) e o do escritório (/api/workspace-logos). O leitor de e-mail é
+ * outro site; com "same-site", o logo sumiria no Outlook da web e afins.
+ */
+const LIDO_PELO_EMAIL = [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }];
 
 const nextConfig: NextConfig = {
   // Sem anunciar a versão do servidor ("X-Powered-By: Next.js") a quem procura falha (04/12/2026).
@@ -132,6 +150,9 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // As rotas de API devolvem JSON e arquivos, sem script: a política mais fechada.
       { source: "/api/:path*", headers: [{ key: "Content-Security-Policy", value: CSP_DA_API }] },
+      // Os logos que vão nos e-mails (depois da regra geral: a última chave igual vence).
+      { source: "/brand/:path*", headers: LIDO_PELO_EMAIL },
+      { source: "/api/workspace-logos/:path*", headers: LIDO_PELO_EMAIL },
       // A pré-visualização do anexo do chamado (02/12/2026, funcionalidade-987):
       // o PDF abre num quadro dentro do próprio Connect, então este caminho — e
       // só ele — aceita ser emoldurado pela mesma origem. Vem depois da regra

@@ -23,7 +23,10 @@
 //
 // style-src segue com `'unsafe-inline'`: os estilos inline do React (style={…})
 // e do <style> da aparência do escritório não aceitam nonce, e o Observatory só
-// cobra o script-src.
+// cobra o script-src. Conferido de novo na triagem de 07/12/2026 (MEL-1032, ponto
+// 10): tirar quebraria toda tela que usa style={…} (cor do setor, largura de
+// barra, posição de menu), e o risco que sobra é de CSS injetado, sem script —
+// o script-src com nonce é o que barra a execução.
 
 /** O nonce de uma requisição: 16 bytes aleatórios em base64. */
 export function gerarNonce(): string {
