@@ -1324,7 +1324,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
         {etapa === "conferir" && calculos.length > 0 && (mensal || comp.tipo === "DECIMO_2") && (
           <Secao
             titulo="Totalizadores do eSocial"
-            apoio="Importe os XML de retorno do eSocial (S-5001, S-5002, S-5003, S-5011 e S-5013) para conferir com o cálculo."
+            apoio="Os totalizadores (S-5001, S-5002, S-5003, S-5011 e S-5013) chegam sozinhos quando o Connect consulta o lote enviado pelo Assinador. Os do portal ou de outro sistema você importa aqui."
             detalhe={
               conferenciaEsocial
                 ? conferenciaEsocial.divergentes
