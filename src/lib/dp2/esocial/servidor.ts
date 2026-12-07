@@ -45,6 +45,7 @@ import {
   eventoS1020,
   eventoS1200,
   eventoS1210,
+  pagamentosDoS1210,
   eventoS1298,
   eventoS1299,
   eventoS3000,
@@ -279,6 +280,13 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
     orderBy: { createdAt: "desc" },
     select: { id: true, tipo: true, referencia: true, personId: true, recibo: true },
   });
+  const s1210DoMes = (
+    await prisma.dp2EventoEsocial.findMany({
+      where: { tenantId, companyId: comp.companyId, tipo: "S-1210", situacao: "ACEITO", recibo: { not: null }, personId: { in: calculos.map((c) => c.person.id) }, xml: { contains: `<perApur>${mesDoPagamento}</perApur>` } },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, personId: true, recibo: true, xml: true },
+    })
+  ).filter((s, i, todos) => todos.findIndex((o) => o.personId === s.personId) === i);
   const aceitoDe = (tipo: string, personId: string, periodo: string) => aceitos.find((a) => a.tipo === tipo && a.personId === personId && a.referencia.startsWith(`${periodo} · `) && a.recibo);
   // Outras bases de INSS (funcionalidade-769): vão no infoMV do S-1200, com o indMV do cálculo.
   const outrasBases = await prisma.dp2OutraBaseInss.findMany({ where: { tenantId, competenciaId }, orderBy: { createdAt: "asc" } });
@@ -370,9 +378,12 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
       codLotacao: tomadorDe.has(c.person.id) ? lotacaoDoTomador(tomadorDe.get(c.person.id)!.tomadorCnpj) : null,
     };
     const r1200 = aceitoDe("S-1200", c.person.id, perApur);
-    const r1210 = aceitoDe("S-1210", c.person.id, perApur);
+    // Um S-1210 por CPF e mês do pagamento: se já há um aceito nesse mês (de outra folha),
+    // o novo o retifica e leva os pagamentos dele junto (ocorrência 106, 07/12/2026).
+    const r1210 = s1210DoMes.find((s) => s.personId === c.person.id);
     eventos.push({ ...eventoS1200(empregador, perApur, t, novoId, r1200?.recibo ?? null), alvoId: r1200?.id ?? null });
-    eventos.push({ ...eventoS1210(empregador, mesDoPagamento, dtPgto, t, novoId, perApur, r1210?.recibo ?? null), alvoId: r1210?.id ?? null });
+    const outros = r1210 ? pagamentosDoS1210(r1210.xml).filter((p) => p.perRef !== perApur) : [];
+    eventos.push({ ...eventoS1210(empregador, mesDoPagamento, dtPgto, t, novoId, perApur, r1210?.recibo ?? null, outros), alvoId: r1210?.id ?? null });
   }
   // evtPgtos do S-1299: se há S-1210 no período de apuração, deste lote ou de outro já gerado.
   const pagamentosNoPeriodo =

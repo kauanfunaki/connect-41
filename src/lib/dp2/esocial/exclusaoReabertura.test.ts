@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  pagamentosDoS1210,
   eventoS1200,
   eventoS1210,
   eventoS1298,
@@ -96,5 +97,16 @@ describe("S-3000, S-1298 e retificação (funcionalidade-754, leiaute S-1.3)", (
     const original = eventoS1200(empregador, "2026-11", trabalhador, novoId()).xml;
     expect(original).toContain("<ideEvento><indRetif>1</indRetif><indApuracao>1</indApuracao>");
     expect(original).not.toContain("nrRecibo");
+  });
+
+  it("S-1210 do mesmo mês de pagamento: retifica o aceito e leva os pagamentos das duas folhas", () => {
+    const novembro = eventoS1210(empregador, "2026-12", "2026-12-05", trabalhador, novoId(), "2026-11").xml;
+    const anteriores = pagamentosDoS1210(novembro);
+    expect(anteriores).toEqual([{ dtPgto: "2026-12-05", tpPgto: "1", perRef: "2026-11", ideDmDev: "FOLHA202611", vrLiq: expect.any(String) }]);
+    const dezembro = eventoS1210(empregador, "2026-12", "2026-12-28", trabalhador, novoId(), "2026-12", RECIBO, anteriores).xml;
+    expect(dezembro).toContain(`<indRetif>2</indRetif><nrRecibo>${RECIBO}</nrRecibo><perApur>2026-12</perApur>`);
+    expect(dezembro.match(/<infoPgto>/g)).toHaveLength(2);
+    expect(dezembro).toContain("<perRef>2026-11</perRef><ideDmDev>FOLHA202611</ideDmDev>");
+    expect(dezembro).toContain("<perRef>2026-12</perRef><ideDmDev>FOLHA202612</ideDmDev>");
   });
 });

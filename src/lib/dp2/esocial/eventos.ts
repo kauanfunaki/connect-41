@@ -528,7 +528,31 @@ export function eventoS1200(e: EmpregadorEsocial, perApur: string, t: Trabalhado
 /** Código de receita do IRRF sobre o trabalho assalariado (tpCR do infoIRCR). */
 export const CODIGO_DA_RECEITA_DO_IRRF = "056107";
 
-export function eventoS1210(e: EmpregadorEsocial, perApur: string, dtPgto: string | null, t: TrabalhadorEsocial, novoId: GeradorDeId, perRef: string = perApur, retifica: string | null = null): EventoGerado {
+/** Um infoPgto de um S-1210 já enviado (para juntar no mesmo perApur). */
+export type PagamentoDoS1210 = { dtPgto: string; tpPgto: string; perRef: string; ideDmDev: string; vrLiq: string };
+
+/** Os infoPgto de um S-1210: o eSocial aceita um S-1210 por CPF e mês do pagamento (ocorrência 106, 07/12/2026). */
+export function pagamentosDoS1210(xml: string): PagamentoDoS1210[] {
+  const campo = (bloco: string, tag: string) => bloco.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1] ?? "";
+  return [...xml.matchAll(/<infoPgto>([\s\S]*?)<\/infoPgto>/g)].map((m) => ({
+    dtPgto: campo(m[1], "dtPgto"),
+    tpPgto: campo(m[1], "tpPgto"),
+    perRef: campo(m[1], "perRef"),
+    ideDmDev: campo(m[1], "ideDmDev"),
+    vrLiq: campo(m[1], "vrLiq"),
+  }));
+}
+
+export function eventoS1210(
+  e: EmpregadorEsocial,
+  perApur: string,
+  dtPgto: string | null,
+  t: TrabalhadorEsocial,
+  novoId: GeradorDeId,
+  perRef: string = perApur,
+  retifica: string | null = null,
+  outrosPagamentos: readonly PagamentoDoS1210[] = []
+): EventoGerado {
   const pendencias = [...pendenciasDoEmpregador(e), ...pendenciasDoTrabalhador(t).filter((p) => !p.texto.includes("matrícula") && !p.texto.includes("nascimento"))];
   if (!dtPgto) pendencias.push({ onde: "competencia", texto: "Informe a data do pagamento ao gerar os periódicos.", link: null, bloqueia: true });
   // Previdência complementar e plano de saúde (funcionalidade-762): o infoIRComplem.
@@ -563,6 +587,8 @@ export function eventoS1210(e: EmpregadorEsocial, perApur: string, dtPgto: strin
     ideEmpregador(e.cnpj),
     el("ideBenef", [
       el("cpfBenef", digitos(t.cpf)),
+      // Os pagamentos de outras folhas no mesmo mês (folha de novembro paga em dezembro) vão juntos.
+      ...outrosPagamentos.map((p) => el("infoPgto", [el("dtPgto", p.dtPgto), el("tpPgto", p.tpPgto), el("perRef", p.perRef), el("ideDmDev", p.ideDmDev), el("vrLiq", p.vrLiq)])),
       el("infoPgto", [el("dtPgto", dtPgto), el("tpPgto", "1"), el("perRef", perRef), el("ideDmDev", ideDmDev(perRef)), el("vrLiq", decimal(t.liquido))]),
       infoIRComplem,
     ]),
