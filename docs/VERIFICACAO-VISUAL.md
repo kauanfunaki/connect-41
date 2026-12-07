@@ -77,6 +77,10 @@ O que o Lighthouse apontou, e fica registrado aqui em vez de corrigido neste PR:
 
 - **`/robots.txt` não existe**: o proxy o manda para o login, e o Lighthouse lê
   HTML no lugar do arquivo (é o que tira os 8 pontos de SEO de todas as telas).
+  **Corrigido no BUG-1168** (07/12/2026): `src/app/robots.ts` barra tudo e libera
+  só as telas públicas (lista em `src/lib/site/robots.ts`), e o proxy deixa
+  `/robots.txt` passar sem sessão. No endereço do 41 Carreiras continua o do
+  portal de vagas.
 - **`/portal/privacidade`**: os links do texto se distinguem só pela cor
   (`link-in-text-block`) — 95 em acessibilidade na máquina (Windows). No runner
   do CI a mesma tela deu 100: a regra mede o contraste entre o link e o texto em

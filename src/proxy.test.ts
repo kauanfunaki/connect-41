@@ -189,6 +189,19 @@ describe("o link público de pedido (09/11/2026)", () => {
   });
 });
 
+describe("o /robots.txt do Connect (07/12/2026, BUG-1168)", () => {
+  it("abre sem sessão, em vez de mandar para o login", async () => {
+    const res = await proxy(new NextRequest("http://localhost/robots.txt"));
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("por igualdade: o que só começa com /robots.txt segue pedindo sessão", async () => {
+    const res = await proxy(new NextRequest("http://localhost/robots.txt.bak"));
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/api/auth/renovar");
+  });
+});
+
 describe("CSP com nonce nas telas (04/12/2026)", () => {
   it("a tela recebe a política com nonce, sem 'unsafe-inline' nos scripts, e o nonce segue para o render", async () => {
     const res = await abrir("/home", COMUM);
