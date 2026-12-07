@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { getPrisma } from "@/lib/prisma";
 import { abrirPeloEndereco } from "@/lib/enderecoCurtoServidor";
-import { adicionarServico, atribuirResponsavelServico } from "../actions";
+import { adicionarServico, atribuirResponsavelServico, marcarEmpresaDoEscritorio } from "../actions";
 import { getAuthContext, canWrite, isFullWrite, canManageSector, podeExcluir } from "@/lib/auth/context";
-import { scopedCompanyWhere } from "@/lib/auth/scope";
+import { scopedCompanyWhere, scopedPersonWhere } from "@/lib/auth/scope";
+import { EmpresaDoEscritorio } from "@/components/empresas/EmpresaDoEscritorio";
 import { getSectorMaps, getAllSectors } from "@/lib/sectors";
 import { getSectorUsers } from "@/lib/sectorUsers";
 import { listDocuments } from "@/lib/documents";
@@ -91,7 +92,9 @@ export default async function EmpresaPage({
     where: { id, ...(await scopedCompanyWhere(ctx)) },
     include: {
       services: { orderBy: { createdAt: "asc" } },
-      people: { orderBy: { name: "asc" }, take: 10 },
+      // Na empresa do escritório, o quadro é a equipe (06/12/2026, MEL-1141):
+      // só quem alcança os Colaboradores a vê — o mesmo recorte das Pessoas.
+      people: { where: await scopedPersonWhere(ctx), orderBy: { name: "asc" }, take: 10 },
       parent: { select: { id: true, number: true, name: true, displayName: true, cnpj: true } },
       filiais: {
         orderBy: { name: "asc" },
@@ -255,6 +258,9 @@ export default async function EmpresaPage({
           <div className="space-y-4">
             <AiCompanySummary action={gerarResumoEmpresa.bind(null, company.id)} />
             <CompanyOverviewSection company={company} />
+            {isFullWrite(ctx.role) && !ctx.subscriptionReadOnly && (
+              <EmpresaDoEscritorio marcada={company.isOfficeCompany} marcar={marcarEmpresaDoEscritorio.bind(null, company.id)} />
+            )}
             {/* Um cartão só para a Receita (16/11/2026, melhoria-715): a autorização
                 e o que vem do Serpro, cada parte com o próprio portão. */}
             {(autorizacao || receita) && (

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
-import { recusaDoFoco } from "@/lib/empresas/focoServidor";
+import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
 import { getPrisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { nomeExibicao } from "@/lib/companyName";
@@ -32,7 +32,7 @@ export async function GET(req: Request) {
     select: { id: true, name: true, cpf: true, admissionDate: true, currentCompanyId: true, cargo: { select: { name: true } } },
   });
   if (!pessoa?.currentCompanyId) return NextResponse.json({ error: "Colaborador não encontrado." }, { status: 404 });
-  const foraDoFoco = await recusaDoFoco(ctx, [pessoa.currentCompanyId]);
+  const foraDoFoco = await recusaDoDp2(ctx, [pessoa.currentCompanyId]);
   if (foraDoFoco) return NextResponse.json({ error: foraDoFoco }, { status: 403 });
   const inicio = new Date(Date.UTC(ano, 0, 1));
   const fim = new Date(Date.UTC(ano, 11, 31));

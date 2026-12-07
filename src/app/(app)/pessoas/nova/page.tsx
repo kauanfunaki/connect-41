@@ -10,6 +10,8 @@ import { PessoaForm } from "@/components/pessoas/PessoaForm";
 import { criarPessoa } from "../actions";
 import { getAuthContext, canWrite } from "@/lib/auth/context";
 import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
+import { podeNoModulo } from "@/lib/auth/modulo";
+import { MODULO_DA_EQUIPE } from "@/lib/pessoas/equipe";
 import { CAMPOS_DA_EMPRESA_NO_SELETOR } from "@/lib/empresas/opcoesDoSeletor";
 
 // O tipo (interno x cliente) é escolhido ANTES do formulário: os dois pedem
@@ -28,6 +30,8 @@ export default async function NovaPessoaPage({
 
   // ?internal=1 continua valendo — é o link da aba "Internos" e de favoritos antigos.
   const kind = tipo === "interno" || internal === "1" ? "interno" : tipo === "cliente" ? "cliente" : null;
+  // A equipe do escritório é do módulo dos Colaboradores (06/12/2026, MEL-1141).
+  if (kind === "interno" && !(await podeNoModulo(ctx, MODULO_DA_EQUIPE, "agir"))) notFound();
 
   if (kind === null) {
     return (
@@ -46,7 +50,7 @@ export default async function NovaPessoaPage({
             href="/pessoas/nova?tipo=cliente"
             icon={<Building2 size={20} />}
             title="Colaborador de cliente"
-            description="Pessoa que trabalha numa empresa cliente. Entra na lista do Recrutamento e alimenta admissão, férias e rescisão do DP."
+            description="Pessoa que trabalha numa empresa cliente. Entra nos Colaboradores do DP e alimenta admissão, férias e rescisão."
           />
         </div>
       </PageContainer>
@@ -81,10 +85,10 @@ export default async function NovaPessoaPage({
       <Breadcrumb
         items={
           kind === "interno"
-            ? [{ label: "Pessoas", href: "/pessoas" }, { label: "Nova pessoa" }]
+            ? [{ label: "DP", href: "/pessoas" }, { label: "Colaboradores", href: "/pessoas" }, { label: "Nova pessoa" }]
             : [
-                { label: "Recrutamento", href: "/colaboradores-clientes" },
-                { label: "Colaboradores de clientes", href: "/colaboradores-clientes" },
+                { label: "DP", href: "/colaboradores-clientes" },
+                { label: "Colaboradores", href: "/colaboradores-clientes" },
                 { label: "Novo colaborador" },
               ]
         }

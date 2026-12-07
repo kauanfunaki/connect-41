@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
-import { recusaDoFoco } from "@/lib/empresas/focoServidor";
+import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
 import { formatCpf, formatDocumento } from "@/lib/format";
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
   });
   if (!pessoa?.currentCompanyId || !pessoa.dp2Vinculo) return NextResponse.json({ error: "Estagiário não encontrado." }, { status: 404 });
   if (pessoa.dp2Vinculo.categoria !== "901") return NextResponse.json({ error: "O termo de compromisso é do estagiário (categoria 901)." }, { status: 400 });
-  const foraDoFoco = await recusaDoFoco(ctx, [pessoa.currentCompanyId]);
+  const foraDoFoco = await recusaDoDp2(ctx, [pessoa.currentCompanyId]);
   if (foraDoFoco) return NextResponse.json({ error: foraDoFoco }, { status: 403 });
   const empresa = await prisma.company.findFirst({ where: { id: pessoa.currentCompanyId, tenantId: ctx.tenantId }, select: { name: true, tradeName: true, displayName: true, kind: true, cnpj: true, cpf: true } });
   const es = lerDadosEsocial(pessoa.dp2Vinculo.dadosEsocial);

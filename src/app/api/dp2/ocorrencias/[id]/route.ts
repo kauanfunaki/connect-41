@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
-import { recusaDoFoco } from "@/lib/empresas/focoServidor";
+import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
 import { formatCpf, formatDocumento } from "@/lib/format";
@@ -18,7 +18,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const prisma = getPrisma();
   const o = await prisma.dp2Ocorrencia.findFirst({ where: { id, tenantId: ctx.tenantId }, include: { person: { select: { name: true, cpf: true } } } });
   if (!o || (o.tipo !== "ADVERTENCIA" && o.tipo !== "SUSPENSAO")) return NextResponse.json({ error: "Ocorrência não encontrada." }, { status: 404 });
-  const foraDoFoco = await recusaDoFoco(ctx, [o.companyId]);
+  const foraDoFoco = await recusaDoDp2(ctx, [o.companyId]);
   if (foraDoFoco) return NextResponse.json({ error: foraDoFoco }, { status: 403 });
   const empresa = await prisma.company.findFirst({ where: { id: o.companyId, tenantId: ctx.tenantId }, select: { name: true, tradeName: true, displayName: true, cnpj: true, cpf: true, kind: true, city: true } });
   const pdf = await pdfDaOcorrencia(

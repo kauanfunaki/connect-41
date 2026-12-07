@@ -1685,6 +1685,7 @@ model Tenant {
   users                     User[]
   companies                 Company[]
   people                    Person[]
+  contacts                  Contact[]
   pipelines                 Pipeline[]
   pipelineItems             PipelineItem[]
   activities                Activity[]
@@ -2113,6 +2114,12 @@ model Sector {
   /// {tela: módulo | null}, escolhido em Setores e módulos › Regras do setor.
   /// Nulo = as do Connect (`TROCAS_PADRAO`, src/lib/setores/regrasDoSetor.ts).
   screenSwaps String? @db.Text
+  /// As empresas que o setor vê nas telas de RH do DP 2 (06/12/2026, MEL-1142,
+  /// escolha A do ponto 3 do "Ajustes Connect"): "TODAS", "CLIENTES" ou
+  /// "ESCRITORIO" (só as marcadas em `Company.isOfficeCompany`), escolhida em Setores
+  /// e módulos › Regras do setor. Nulo = todas, o de antes da regra. Regra em
+  /// src/lib/setores/empresasDoRh.ts.
+  hrCompanies String? @db.VarChar(12)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -2722,6 +2729,14 @@ model Company {
   /// a data legal e o vencimento das obrigações recorrentes não mudam. Ver
   /// src/lib/empresas/jornada.ts.
   diasDeTrabalho        String?       @db.VarChar(20)
+  /// A empresa do próprio escritório (06/12/2026, MEL-1141): a equipe é o
+  /// quadro dela, em Colaboradores, no DP — o DP serve de RH de qualquer
+  /// escritório sem cadastro à parte. Pode haver mais de uma (matriz e filial).
+  /// Quem marca é o administrador, na ficha da empresa ou em Setores e módulos ›
+  /// Regras do setor (07/12/2026: a marca única dos MEL-1141 e MEL-1142). É
+  /// também a que a regra "Só as do escritório" (Sector.hrCompanies) lê. Ver
+  /// src/lib/empresas/doEscritorio.ts e src/lib/setores/empresasDoRh.ts.
+  isOfficeCompany       Boolean       @default(false)
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
 
@@ -2731,6 +2746,8 @@ model Company {
 
   services                 CompanyService[]
   people                   Person[]
+  /// Os contatos da empresa no Geral › Cadastros › Contatos (06/12/2026, MEL-1141).
+  contacts                 ContactCompany[]
   departments              Department[]
   partners                 CompanyPartner[]
   /// As fotos do quadro societário por data (27/11/2026, melhoria-892).
@@ -2986,6 +3003,54 @@ model Person {
   @@index([tenantId, type])
   @@index([tenantId, isInternal])
   @@map("people")
+}
+
+/// Os contatos das empresas clientes (06/12/2026, MEL-1141, alternativa A do
+/// Kauan): "fulano, da empresa X, contato administrativo", como no Acessórias.
+/// É o Geral › Cadastros › Contatos, que todo usuário do escritório vê — por
+/// isso sem CPF, salário ou dado trabalhista: quem trabalha na empresa é
+/// `Person` (Colaboradores, no DP). Um contato pode responder por mais de uma
+/// empresa (o sócio de duas, o financeiro de um grupo), com um papel em cada:
+/// `ContactCompany`.
+model Contact {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String   @db.VarChar(180)
+  email     String?  @db.VarChar(120)
+  phone     String?  @db.VarChar(30)
+  notes     String?  @db.Text
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant    Tenant           @relation(fields: [tenantId], references: [id])
+  companies ContactCompany[]
+
+  @@index([tenantId, name])
+  @@map("contacts")
+}
+
+/// O contato numa empresa, com os papéis dele nela (06/12/2026, MEL-1141).
+model ContactCompany {
+  id        String   @id @default(uuid())
+  tenantId  String
+  contactId String
+  companyId String
+  /// Os papéis do contato nesta empresa, códigos separados por vírgula
+  /// ("administrativo,recebe_guias"). Os códigos e os rótulos moram em
+  /// src/lib/contatos/papeis.ts.
+  roles     String   @default("") @db.VarChar(255)
+  /// O cargo na empresa, livre ("Gerente administrativo").
+  jobTitle  String?  @db.VarChar(80)
+  createdAt DateTime @default(now())
+
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([contactId, companyId])
+  @@index([tenantId, companyId])
+  @@index([companyId])
+  @@map("contact_companies")
 }
 
 // ─── Motor genérico de Pipeline ───────────────────────────────────────────────

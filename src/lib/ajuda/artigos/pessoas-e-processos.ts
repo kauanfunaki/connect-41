@@ -526,13 +526,13 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
     ],
   },
 
-  // ─── Recrutamento: Colaboradores de clientes ──────────────────────────────
+  // ─── DP: Colaboradores (era "Colaboradores de clientes", no Recrutamento, até 06/12/2026) ─
   {
     chave: "recrutamento_colaboradores_clientes",
-    titulo: "Colaboradores de clientes",
+    titulo: "Colaboradores",
     caminhos: ["/colaboradores-clientes"],
     resumo:
-      "Cadastro das pessoas que trabalham nas empresas clientes. É este cadastro que alimenta a admissão, as férias e a rescisão no DP.",
+      "Cadastro das pessoas que trabalham em cada empresa, a do escritório incluída. É este cadastro que alimenta a admissão, as férias e a rescisão no DP.",
     secoes: [
       {
         titulo: "Cadastrar um colaborador de cliente",
@@ -565,7 +565,8 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
     dicas: [
       "Por padrão, a lista esconde os inativos. Quando houver algum, o aviso acima da tabela mostra quantos ficaram de fora, com o botão “Mostrar todos”.",
       "A busca em todas as empresas mostra até 50 pessoas. Se não achar quem procura, digite mais do nome ou o CPF.",
-      "Os funcionários do próprio escritório não ficam aqui, e sim em “Pessoas”.",
+      "A equipe do próprio escritório é o quadro da empresa marcada como “do escritório”, que aparece no alto do campo “Empresa”. Quem marca é o administrador, na ficha da empresa.",
+      "A tela é do DP. Para o Recrutamento também usá-la, o administrador liga o setor em Configurações › Setores e módulos, no “Também em…”.",
     ],
   },
 

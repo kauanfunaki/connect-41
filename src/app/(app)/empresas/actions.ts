@@ -6,7 +6,7 @@ import { getPrisma } from "@/lib/prisma";
 import { criarComNumero } from "@/lib/enderecoCurtoNumeracao";
 import { endereco } from "@/lib/enderecoCurto";
 import { CompanyStatus, CompanyKind } from "@/generated/prisma/enums";
-import { getAuthContext, canManageSector } from "@/lib/auth/context";
+import { getAuthContext, canManageSector, isFullWrite } from "@/lib/auth/context";
 import { canWriteEntity } from "@/lib/auth/policy";
 import { scopedCompanyWhere } from "@/lib/auth/scope";
 import { pick, pickDate } from "@/lib/forms";
@@ -248,6 +248,22 @@ export async function atualizarEmpresa(
 // A exclusão de uma empresa saiu daqui em 13/10/2026: é o diálogo
 // ExcluirCadastro (src/components/exclusao), com a prévia do que está ligado,
 // pelas ações de src/app/(app)/exclusao-actions.ts. Só administrador exclui.
+
+/**
+ * Marca (ou desmarca) a empresa do próprio escritório (06/12/2026, MEL-1141):
+ * a equipe é o quadro dela nos Colaboradores do DP. Só o administrador marca —
+ * muda quem aparece como equipe, e a equipe só alguns setores veem.
+ */
+export async function marcarEmpresaDoEscritorio(companyId: string, marcar: boolean): Promise<{ error: string } | null> {
+  const ctx = await getAuthContext();
+  if (!ctx.tenantId || ctx.subscriptionReadOnly || !isFullWrite(ctx.role)) return { error: "Só o administrador marca a empresa do escritório." };
+  const { count } = await getPrisma().company.updateMany({ where: { id: companyId, tenantId: ctx.tenantId }, data: { isOfficeCompany: marcar } });
+  if (count === 0) return { error: "Esta empresa não existe mais." };
+  await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "company.update", entityType: "Company", entityId: companyId, metadata: { isOfficeCompany: marcar } });
+  revalidatePath(`/empresas/${companyId}`);
+  revalidatePath("/colaboradores-clientes");
+  return null;
+}
 
 export async function atualizarStatusEmMassa(ids: string[], status: CompanyStatus): Promise<void> {
   const ctx = await getAuthContext();

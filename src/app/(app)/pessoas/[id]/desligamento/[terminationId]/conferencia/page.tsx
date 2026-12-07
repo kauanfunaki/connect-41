@@ -134,9 +134,10 @@ export default async function ConferenciaRescisaoPage({
       <Breadcrumb
         items={[
           // Sem "Cadastros" na frente de Pessoas (MEL-976), como na `PessoaBreadcrumb`.
-          ...(person.isInternal ? [] : [{ label: "Recrutamento", href: "/colaboradores-clientes" }]),
+          // Os Colaboradores do DP desde 06/12/2026 (MEL-1141), a equipe incluída.
+          { label: "DP", href: person.isInternal ? "/pessoas" : "/colaboradores-clientes" },
           {
-            label: person.isInternal ? "Pessoas" : "Colaboradores de clientes",
+            label: "Colaboradores",
             href: person.isInternal ? "/pessoas" : "/colaboradores-clientes",
           },
           { label: person.name, href: `${fichaDaPessoa}?tab=trabalhista`, truncate: true },

@@ -26,7 +26,9 @@ const TELAS_GERAIS: Readonly<Record<string, string>> = {
   "/arquivos": "Arquivos",
   "/agenda": "Agenda",
   "/empresas": "Empresas",
-  "/pessoas": "Pessoas",
+  "/contatos": "Contatos",
+  // A equipe do escritório (era Pessoas, até 06/12/2026): só para quem cuida dos Colaboradores.
+  "/pessoas": "Equipe do escritório",
   // Quadro de tarefas ("Espaços" até 14/10/2026, "Quadros" até 25/11/2026): a
   // tela do setor e as listas que abrem a partir dela, em /kanban/<id>.
   "/setor": "Quadro de tarefas",

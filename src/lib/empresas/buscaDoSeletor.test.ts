@@ -24,6 +24,9 @@ vi.mock("@/lib/prisma", () => ({
     },
   }),
 }));
+// O módulo dos Colaboradores, ligado, no Recrutamento: o recorte da equipe
+// do escritório (scopedPersonWhere, MEL-1141) pergunta por ele.
+vi.mock("@/lib/modules", () => ({ isModuleEnabled: async () => true, setorDoModulo: async () => "recrutamento", setoresDoModulo: async () => ["recrutamento"] }));
 const estado = vi.hoisted(() => ({ ctx: null as AuthContext | null }));
 vi.mock("@/lib/auth/context", async (original) => ({
   ...(await original<typeof import("@/lib/auth/context")>()),
@@ -76,12 +79,17 @@ describe("busca de empresa", () => {
 });
 
 describe("busca de pessoa", () => {
-  it("pelo nome, com a foto", async () => {
+  it("pelo nome, com a foto; sem a equipe do escritório para quem não alcança os Colaboradores (MEL-1141)", async () => {
     const r = await buscarEntidadesDoSeletor(ctx("SECTOR_USER", ["dp"]), "PERSON", "ana");
     expect(banco.pedidos[0].modelo).toBe("person");
-    expect(onde()).toEqual({ tenantId: "t1", name: { contains: "ana" } });
+    expect(onde()).toEqual({ tenantId: "t1", isInternal: false, name: { contains: "ana" } });
     expect(r.opcoes).toEqual([{ value: "p1", label: "Ana Lima", imagem: "/f.png" }]);
     expect(banco.pedidos).toHaveLength(1);
+  });
+
+  it("quem é do setor dos Colaboradores acha também a equipe", async () => {
+    await buscarEntidadesDoSeletor(ctx("SECTOR_USER", ["recrutamento"]), "PERSON", "ana");
+    expect(onde()).toEqual({ tenantId: "t1", name: { contains: "ana" } });
   });
 });
 

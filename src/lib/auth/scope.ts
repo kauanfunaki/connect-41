@@ -1,5 +1,7 @@
 import { isFullAccess, scopedSectors, type AuthContext } from "@/lib/auth/context";
 import { ondeAsVagasVisiveis, regraDoRecrutador } from "@/lib/recrutamento/acessoVagas";
+import { podeNoModulo } from "@/lib/auth/modulo";
+import { MODULO_DA_EQUIPE, ondeAsPessoasVisiveis } from "@/lib/pessoas/equipe";
 
 // Filtro de setor de uma consulta, já considerando o SETOR ATIVO (subworkspace).
 // Sem setor ativo o resultado é idêntico ao que era antes: tenant inteiro para
@@ -15,16 +17,21 @@ function sectorWhere(ctx: AuthContext) {
   return { tenantId: ctx.tenantId, sectorCode: { in: codes } };
 }
 
-// Empresas e Pessoas são conhecimento geral da empresa — qualquer usuário
-// autenticado do tenant pode VISUALIZAR qualquer uma, independente de setor.
-// O que é restrito por papel (não por setor) é CRIAR/EDITAR/EXCLUIR, já
-// controlado separadamente por canWrite() nas actions e nas telas.
+// Empresas são conhecimento geral da empresa — qualquer usuário autenticado
+// do tenant pode VISUALIZAR qualquer uma, independente de setor. O que é
+// restrito por papel (não por setor) é CRIAR/EDITAR/EXCLUIR, já controlado
+// separadamente por canWrite() nas actions e nas telas.
 export async function scopedCompanyWhere(ctx: AuthContext) {
   return { tenantId: ctx.tenantId };
 }
 
+// Pessoas também, menos a equipe do próprio escritório (06/12/2026, MEL-1141):
+// a ficha interna, com CPF e dados trabalhistas, só para quem alcança o módulo
+// dos Colaboradores — ver src/lib/pessoas/equipe.ts. Quem junta outro filtro de
+// `isInternal` põe o espalhamento deste DEPOIS, para o recorte valer.
 export async function scopedPersonWhere(ctx: AuthContext) {
-  return { tenantId: ctx.tenantId };
+  // O administrador vê mesmo com o módulo desligado: é quem liga a conta de acesso.
+  return ondeAsPessoasVisiveis(ctx.tenantId, isFullAccess(ctx.role) || (await podeNoModulo(ctx, MODULO_DA_EQUIPE, "ver")));
 }
 
 /** Abrir um link de Kanban usa permissões, sem o filtro de navegação do setor ativo. */

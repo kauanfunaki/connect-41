@@ -586,8 +586,9 @@ describe("o Apoio no Geral", () => {
 describe("Cadastros no Geral", () => {
   const CADASTROS_FINANCEIROS = { code: "bpo_cadastros", label: "Cadastros financeiros", href: "/fornecedores-e-sacados", setor: "BPO" };
 
-  it("Empresas e Pessoas na janela de Cadastros, acesa em qualquer tela delas", () => {
-    for (const caminho of ["/empresas", "/empresas/e1/cargos", "/pessoas", "/pessoas/p1"]) {
+  // Pessoas virou Contatos em 06/12/2026 (MEL-1141).
+  it("Empresas e Contatos na janela de Cadastros, acesa em qualquer tela delas", () => {
+    for (const caminho of ["/empresas", "/empresas/e1/cargos", "/contatos"]) {
       rota.atual = caminho;
       const aside = lateral(casco(false, { telasFixadas: [] }));
       const cadastros = botaoComJanela(aside, "Cadastros");
@@ -596,7 +597,7 @@ describe("Cadastros no Geral", () => {
       expect(cadastros.tag).toContain('aria-expanded="false"');
       // As telas ficam na janela, que começa fechada.
       expect(aside).not.toContain('href="/empresas"');
-      expect(aside).not.toContain('href="/pessoas"');
+      expect(aside).not.toContain('href="/contatos"');
     }
   });
 
@@ -627,7 +628,7 @@ describe("Cadastros no Geral", () => {
   });
 
   it("na faixa de ícones também é o botão da janela, só com o nome", () => {
-    rota.atual = "/pessoas";
+    rota.atual = "/contatos";
     const cadastros = botaoComJanela(lateral(casco(true, { telasFixadas: [] })), "Cadastros");
     expect(cadastros.tag).toContain('aria-label="Cadastros"');
     expect(cadastros.tag).toContain('aria-current="true"');
@@ -773,10 +774,17 @@ describe("a ordem do menu escolhida", () => {
 
   // Os Cadastros são grupo do Geral como o Apoio (10/11/2026): o olho vale dentro deles.
   it("dentro de Cadastros, a tela escondida sai; sobrando uma, ela fica solta", () => {
-    const semPessoas = lateral(casco(false, { telasFixadas: [], activeSector: SOCIETARIO, activeSectorModules: soc, ordemDoMenu: { grupos: [], telas: [], ocultasDentro: { cadastros: ["pessoas"] } } }));
-    expect(botoesComJanela(semPessoas).map((b) => b.nome)).not.toContain("Cadastros");
-    expect(tagDoLink(semPessoas, "Empresas")).toContain('href="/empresas"');
-    expect(semPessoas).not.toContain('href="/pessoas"');
+    const semContatos = lateral(casco(false, { telasFixadas: [], activeSector: SOCIETARIO, activeSectorModules: soc, ordemDoMenu: { grupos: [], telas: [], ocultasDentro: { cadastros: ["contatos"] } } }));
+    expect(botoesComJanela(semContatos).map((b) => b.nome)).not.toContain("Cadastros");
+    expect(tagDoLink(semContatos, "Empresas")).toContain('href="/empresas"');
+    expect(semContatos).not.toContain('href="/contatos"');
+  });
+
+  // A chave mudou de "pessoas" para "contatos" (06/12/2026, MEL-1141): o setor
+  // que tinha escondido Pessoas passa a ver Contatos — é cadastro de todos.
+  it("a chave antiga escondida (pessoas) não esconde os Contatos", () => {
+    const antigo = lateral(casco(false, { telasFixadas: [], activeSector: SOCIETARIO, activeSectorModules: soc, ordemDoMenu: { grupos: [], telas: [], ocultasDentro: { cadastros: ["pessoas"] } } }));
+    expect(botaoComJanela(antigo, "Cadastros").telas).toBe(2);
   });
 
   it("a tela escondida pelo olho sai do menu do setor", () => {

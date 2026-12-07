@@ -1,14 +1,18 @@
 // A porta das telas de empresa do DP 2 (11/11/2026): o módulo, a empresa da
-// faixa "Trabalhando em" e o que a pessoa pode fazer nela.
+// faixa "Trabalhando em" e o que a pessoa pode fazer nela. Desde 06/12/2026
+// (MEL-1142), a lista de empresas respeita as que o setor de quem abre vê no
+// RH (Setores e módulos › Regras do setor): o Recrutamento, com "Só as do
+// escritório", abre as mesmas telas presas às empresas do escritório.
 
 import { canActOnSector, canManageSector } from "@/lib/auth/context";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
+import { filtrarEmpresasDoRh } from "@/lib/setores/empresasDoRhServidor";
 
 export async function abrirTelaDeEmpresaDoDp2(modulo: string, pedida: string | undefined) {
   const { ctx, setor } = await abrirTelaDoModulo(modulo);
-  const empresas = await empresasDoSeletor(ctx.tenantId);
+  const empresas = await filtrarEmpresasDoRh(ctx, await empresasDoSeletor(ctx.tenantId));
   const { escolha, empresa, foco } = await escolherEmpresaDaTela(ctx, pedida, empresas, { comFoco: true });
   return {
     ctx,

@@ -221,18 +221,58 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     ],
   },
 
-  // ─── Pessoas ───────────────────────────────────────────────────────────────
+  // ─── Contatos (06/12/2026, MEL-1141: tomou o lugar de Pessoas no menu) ─────
+  {
+    chave: "geral:contatos",
+    titulo: "Contatos",
+    caminhos: ["/contatos"],
+    resumo:
+      "As pessoas de cada empresa cliente com quem o escritório fala: o administrativo, o financeiro, o sócio, quem recebe as guias. Todo usuário vê.",
+    secoes: [
+      {
+        titulo: "Como encontrar um contato",
+        passos: [
+          "Na barra lateral, clique em “Cadastros” e escolha “Contatos”.",
+          "Digite parte do nome, do e-mail ou do telefone na busca.",
+          "Para ver só os contatos de uma empresa, ou só quem tem um papel, clique em “Filtros” e escolha a empresa ou o papel.",
+        ],
+      },
+      {
+        titulo: "Como cadastrar um contato",
+        passos: [
+          "Clique em “Novo contato”, no alto da tela.",
+          "Preencha o nome e, se tiver, o e-mail e o telefone.",
+          "Escolha a empresa, marque os papéis do contato nela e, se quiser, o cargo. Para um contato de mais de uma empresa, clique em “Outra empresa”.",
+          "Clique em “Cadastrar contato”.",
+        ],
+      },
+      {
+        titulo: "Como editar, inativar ou excluir",
+        passos: [
+          "Na linha do contato, clique em “Editar”, mude o que precisar e clique em “Salvar contato”.",
+          "Para tirar da lista sem apagar, abra o “⋯” da linha e escolha “Inativar”. Para trazer de volta, filtre a situação por “Inativos” e clique em “Reativar”.",
+          "Excluir de vez fica no mesmo “⋯” e é só para administradores.",
+        ],
+      },
+    ],
+    dicas: [
+      "Contato não tem CPF nem dado trabalhista. Quem trabalha na empresa cliente fica nos Colaboradores do DP.",
+      "Cadastrar e editar contatos é para todo perfil, menos a Diretoria, que só lê.",
+    ],
+  },
+
+  // ─── Pessoas (a equipe do escritório) ─────────────────────────────────────
   {
     chave: "geral:pessoas",
-    titulo: "Pessoas",
+    titulo: "Equipe do escritório",
     caminhos: ["/pessoas"],
     resumo:
-      "O cadastro dos funcionários internos do escritório, com a ficha de cada um: dados pessoais, vínculo, dados trabalhistas, documentos e histórico.",
+      "O cadastro dos funcionários internos do escritório, com a ficha de cada um: dados pessoais, vínculo, dados trabalhistas, documentos e histórico. Desde 06/12/2026 só quem cuida dos Colaboradores abre.",
     secoes: [
       {
         titulo: "Como encontrar uma pessoa",
         passos: [
-          "Na barra lateral, clique em “Cadastros” e escolha “Pessoas”.",
+          "Abra a lista da equipe pelo endereço /pessoas (saiu do menu Cadastros em 06/12/2026, quando ali entraram os Contatos).",
           "Digite parte do nome no campo “Buscar por nome…”.",
           "Para ver quem está inativo, clique em “Filtros” e, em “Situação”, escolha “Inativos” ou “Todos”.",
           "Clique no nome para abrir a ficha.",
@@ -276,7 +316,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
-      "Esta lista é só da equipe do escritório. Os funcionários das empresas clientes ficam em “Colaboradores de clientes”.",
+      "Esta lista é só da equipe do escritório, e só quem alcança os Colaboradores a abre. Os funcionários das empresas clientes ficam nos “Colaboradores” do DP; os contatos das empresas, em “Contatos”.",
       "Cada pessoa tem um código curto, PES e o número (PES-12), ao lado do nome na ficha. Digite o código na busca (Ctrl+K) para abrir a ficha.",
       "O vínculo da pessoa com a conta de acesso ao Connect é feito pelo administrador, nas configurações.",
       "Cadastrar, editar e inativar pessoas é para administradores e gestores de setor. Excluir de vez é só para administradores.",

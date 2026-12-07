@@ -10,7 +10,7 @@ export type TelaDoConnect = { href: string; rotulo: string; modulo: string | nul
 /** As telas do menu Geral que não são módulo do catálogo. */
 const TELAS_GERAIS: readonly TelaDoConnect[] = [
   { href: "/empresas", rotulo: "Empresas", modulo: null },
-  { href: "/pessoas", rotulo: "Pessoas", modulo: null },
+  { href: "/contatos", rotulo: "Contatos", modulo: null },
   { href: "/agenda", rotulo: "Agenda", modulo: null },
   { href: "/kanban", rotulo: "Quadro de tarefas", modulo: null },
 ];

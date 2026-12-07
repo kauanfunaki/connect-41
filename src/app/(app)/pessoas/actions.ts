@@ -10,6 +10,10 @@ import { PersonType, PersonEmploymentStatus } from "@/generated/prisma/enums";
 import { getAuthContext } from "@/lib/auth/context";
 import { canWriteEntity } from "@/lib/auth/policy";
 import { scopedPersonWhere } from "@/lib/auth/scope";
+import { podeNoModulo } from "@/lib/auth/modulo";
+import { MODULO_DA_EQUIPE } from "@/lib/pessoas/equipe";
+import { empresaDaEquipe } from "@/lib/empresas/doEscritorio";
+import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
 import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { pick, pickDate } from "@/lib/forms";
 import { isPrismaUniqueError } from "@/lib/prismaErrors";
@@ -89,11 +93,20 @@ export async function criarPessoa(
   const ctx = await getAuthContext();
   if (!ctx.tenantId) return { error: "Não autenticado" };
   if (!canWriteEntity(ctx)) return { error: "Sem permissão para criar pessoas." };
+  // A equipe do escritório é do módulo dos Colaboradores (06/12/2026, MEL-1141).
+  if (form.get("isInternal") === "true" && !(await podeNoModulo(ctx, MODULO_DA_EQUIPE, "agir"))) {
+    return { error: "Só quem cuida dos Colaboradores cadastra a equipe do escritório." };
+  }
 
   const validationError = validatePersonForm(form);
   if (validationError) return { error: validationError };
 
   const data = await pessoaData(form, ctx);
+  // O funcionário interno sem empresa entra na do escritório, quando há uma só
+  // (06/12/2026, MEL-1141): a equipe é o quadro dela nos Colaboradores do DP.
+  if (data.isInternal && !data.currentCompanyId) {
+    data.currentCompanyId = empresaDaEquipe(await empresasDoEscritorio(ctx.tenantId));
+  }
   const fora = await foraDoEscritorio(ctx.tenantId, { empresa: data.currentCompanyId, cargo: data.cargoId, departamento: data.departmentId });
   if (fora) return { error: mensagemDeForaDoEscritorio(fora) };
 
