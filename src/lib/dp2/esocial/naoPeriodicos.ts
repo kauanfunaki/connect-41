@@ -144,7 +144,11 @@ export function pendenciasPessoais(t: TrabalhadorCompleto): Pendencia[] {
 }
 
 /** O grupo "trabalhador" do S-2200 e do S-2300: identificação, nascimento, endereço e dependentes. */
-export function blocoDoTrabalhador(t: TrabalhadorCompleto): No | null {
+/**
+ * `comCota`: o S-2200 pede o infoCota (preenche a cota de PcD ou reabilitado);
+ * sem ele a produção restrita recusa (07/12/2026). O S-2300 não tem o campo.
+ */
+export function blocoDoTrabalhador(t: TrabalhadorCompleto, comCota = true): No | null {
   return el("trabalhador", [
     el("cpfTrab", digitos(t.cpf)),
     el("nmTrab", t.nome.slice(0, 70)),
@@ -164,7 +168,7 @@ export function blocoDoTrabalhador(t: TrabalhadorCompleto): No | null {
         el("uf", t.endereco.uf),
       ]),
     ]),
-    el("infoDeficiencia", [el("defFisica", "N"), el("defVisual", "N"), el("defAuditiva", "N"), el("defMental", "N"), el("defIntelectual", "N"), el("reabReadap", "N")]),
+    el("infoDeficiencia", [el("defFisica", "N"), el("defVisual", "N"), el("defAuditiva", "N"), el("defMental", "N"), el("defIntelectual", "N"), el("reabReadap", "N"), comCota ? el("infoCota", "N") : null]),
     ...t.dependentes.map((dep) =>
       el("dependente", [
         el("tpDep", dep.tipo),

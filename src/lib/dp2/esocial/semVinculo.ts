@@ -87,7 +87,7 @@ export function eventoS2300(e: EmpregadorEsocial, t: TrabalhadorCompleto, novoId
   const xml = envelope("S-2300", id, [
     ideEventoNaoPeriodico(),
     ideEmpregador(e.cnpj),
-    blocoDoTrabalhador(t),
+    blocoDoTrabalhador(t, false),
     el("infoTSVInicio", [
       el("cadIni", "N"),
       el("matricula", t.matricula),

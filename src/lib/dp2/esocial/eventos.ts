@@ -254,6 +254,32 @@ export function eventoS1000(e: EmpregadorEsocial, novoId: GeradorDeId): EventoGe
   return { tipo: "S-1000", referencia: e.iniValid, personId: null, idEvento: id, xml, pendencias };
 }
 
+/**
+ * O início da validade que vale para a tabela no eSocial, lido do XML aceito:
+ * o da novaValidade, quando o último aceito foi uma alteração de validade.
+ */
+export function validadeAceita(xml: string): string | null {
+  const todos = [...xml.matchAll(/<iniValid>([^<]*)<\/iniValid>/g)].map((m) => m[1]);
+  return todos.at(-1) ?? null;
+}
+
+/**
+ * A tabela já aceita com outro início de validade vira alteração com
+ * novaValidade (07/12/2026): a inclusão repetida o eSocial recusa, e sem isso
+ * não havia como levar o início para trás (a admissão de 2024 com o S-1000 de
+ * 12/2026 volta com a ocorrência 130). A inclusão e a alteração têm os mesmos
+ * grupos na mesma ordem; a alteração ganha a novaValidade no fim.
+ */
+export function comoAlteracaoDeValidade(ev: EventoGerado, vigente: string): EventoGerado {
+  const nova = /<iniValid>([^<]*)<\/iniValid>/.exec(ev.xml)?.[1];
+  if (!nova || nova === vigente || !ev.xml.includes("<inclusao>")) return ev;
+  const xml = ev.xml
+    .replace("<inclusao>", "<alteracao>")
+    .replace(`<iniValid>${nova}</iniValid>`, `<iniValid>${vigente}</iniValid>`)
+    .replace("</inclusao>", `<novaValidade><iniValid>${nova}</iniValid></novaValidade></alteracao>`);
+  return { ...ev, xml };
+}
+
 export function eventoS1005(e: EmpregadorEsocial, novoId: GeradorDeId): EventoGerado {
   const pendencias = pendenciasDoEmpregador(e);
   const cnae = cnaeDoEsocial(e.cnae);
@@ -544,7 +570,7 @@ export function eventoS1210(e: EmpregadorEsocial, perApur: string, dtPgto: strin
   return { tipo: "S-1210", referencia: `${perRef} · ${digitos(t.cpf) || t.nome}`, personId: t.personId, idEvento: id, xml, pendencias };
 }
 
-export function eventoS1299(e: EmpregadorEsocial, perApur: string, comRemuneracao: boolean, novoId: GeradorDeId): EventoGerado {
+export function eventoS1299(e: EmpregadorEsocial, perApur: string, comRemuneracao: boolean, novoId: GeradorDeId, comPagamentos = false): EventoGerado {
   const id = novoId();
   const xml = envelope("S-1299", id, [
     el("ideEvento", [
@@ -556,7 +582,8 @@ export function eventoS1299(e: EmpregadorEsocial, perApur: string, comRemuneraca
       el("verProc", VERSAO_DO_PROCESSO),
     ]),
     ideEmpregador(e.cnpj),
-    el("infoFech", [el("evtRemun", comRemuneracao ? "S" : "N"), el("evtComProd", "N"), el("evtContratAvNP", "N"), el("evtInfoComplPer", "N")]),
+    // evtPgtos é obrigatório no leiaute S-1.3 (recusa de esquema na produção restrita, 07/12/2026).
+    el("infoFech", [el("evtRemun", comRemuneracao ? "S" : "N"), el("evtPgtos", comPagamentos ? "S" : "N"), el("evtComProd", "N"), el("evtContratAvNP", "N"), el("evtInfoComplPer", "N")]),
   ]);
   return { tipo: "S-1299", referencia: perApur, personId: null, idEvento: id, xml, pendencias: pendenciasDoEmpregador(e) };
 }

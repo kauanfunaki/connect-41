@@ -3,7 +3,9 @@ import { cnpjValido, cpfValido, cnaeDoEsocial, idDoEvento } from "./documentos";
 import { el, serializar, decimal } from "./xml";
 import {
   classificacaoTributaria,
+  comoAlteracaoDeValidade,
   eventoS1000,
+  validadeAceita,
   eventoS1005,
   eventoS1010,
   eventoS1020,
@@ -199,6 +201,9 @@ describe("eventos periódicos", () => {
     expect(a.xml).toContain("<evtRemun>S</evtRemun>");
     expect(b.xml).toContain("<evtRemun>N</evtRemun>");
     expect(a.idEvento).not.toBe(b.idEvento);
+    // evtPgtos obrigatório no S-1.3, logo depois do evtRemun (recusa de esquema, 07/12/2026).
+    expect(a.xml).toContain("<evtRemun>S</evtRemun><evtPgtos>N</evtPgtos><evtComProd>");
+    expect(eventoS1299(empregador, "2026-12", true, novoId, true).xml).toContain("<evtPgtos>S</evtPgtos>");
   });
 
   it("lote de conferência com grupo, empregador e transmissor", () => {
@@ -232,5 +237,17 @@ describe("S-1200 com diferenças de meses anteriores (funcionalidade-760)", () =
     expect(ev.xml).toContain("<remunPerAnt><matricula>");
     expect(ev.xml.indexOf("</infoPerApur>")).toBeLessThan(ev.xml.indexOf("<infoPerAnt>"));
     expect(ev.pendencias.some((p) => !p.bloqueia && p.texto.includes("infoPerAnt"))).toBe(true);
+  });
+
+  it("tabela aceita com outro início vira alteração com novaValidade (07/12/2026)", () => {
+    const inc = eventoS1000({ ...empregador, iniValid: "2024-05" }, geradorDeId(empregador.cnpj, quando));
+    const alt = comoAlteracaoDeValidade(inc, "2026-12");
+    expect(alt.xml).toContain("<alteracao><idePeriodo><iniValid>2026-12</iniValid></idePeriodo>");
+    expect(alt.xml).toContain("<novaValidade><iniValid>2024-05</iniValid></novaValidade></alteracao>");
+    expect(alt.xml).not.toContain("inclusao");
+    expect(validadeAceita(alt.xml)).toBe("2024-05");
+    expect(comoAlteracaoDeValidade(inc, "2024-05")).toBe(inc);
+    const rub = comoAlteracaoDeValidade(eventoS1010({ ...empregador, iniValid: "2024-05" }, rubrica({ naturezaEsocial: "1000" }), geradorDeId(empregador.cnpj, quando)), "2026-12");
+    expect(rub.xml).toMatch(/<alteracao><ideRubrica>.*<iniValid>2026-12<\/iniValid><\/ideRubrica><dadosRubrica>.*<\/dadosRubrica><novaValidade><iniValid>2024-05<\/iniValid><\/novaValidade><\/alteracao>/);
   });
 });

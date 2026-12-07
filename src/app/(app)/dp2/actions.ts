@@ -3571,7 +3571,7 @@ export async function gerarTabelasEsocialAction(_: EstadoDoDp2, fd: FormData): P
   revalidatePath("/dp2/esocial");
   return {
     ok: true,
-    texto: `${r.total} evento(s) de tabela: ${r.prontos} pronto(s), ${r.comPendencia} com pendência.${r.jaAceitas ? ` ${r.jaAceitas} já aceita(s) no eSocial ficaram como estão.` : ""}`,
+    texto: `${r.total} evento(s) de tabela: ${r.prontos} pronto(s), ${r.comPendencia} com pendência.${r.jaAceitas ? ` ${r.jaAceitas} já aceita(s) no eSocial ficaram como estão.` : ""}${r.alteradas ? ` ${r.alteradas} já aceita(s) com outro início vão como alteração da validade.` : ""}`,
   };
 }
 

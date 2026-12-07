@@ -38,6 +38,7 @@ import {
 import type { ItemDoHolerite } from "@/lib/dp2/mensal";
 import {
   classificacaoTributaria,
+  comoAlteracaoDeValidade,
   eventoS1000,
   eventoS1005,
   eventoS1010,
@@ -50,6 +51,7 @@ import {
   geradorDeId,
   podeExcluirPeloS3000,
   reciboValido,
+  validadeAceita,
   type EmpregadorEsocial,
   type EventoGerado,
   type PeriodosAnteriores,
@@ -129,8 +131,11 @@ export async function guardar(tenantId: string, companyId: string, competenciaId
   const prisma = getPrisma();
   await prisma.$transaction(async (tx) => {
     for (const ev of eventos) {
+      // O S-1000 é um só por empregador e a referência dele é o início da
+      // validade: gerar com outro mês trocava o aberto em vez de deixar dois
+      // (achado na produção restrita, 07/12/2026).
       await tx.dp2EventoEsocial.deleteMany({
-        where: { tenantId, companyId, tipo: ev.tipo, referencia: ev.referencia, situacao: { in: [...SITUACOES_ABERTAS] } },
+        where: { tenantId, companyId, tipo: ev.tipo, ...(ev.tipo === "S-1000" ? {} : { referencia: ev.referencia }), situacao: { in: [...SITUACOES_ABERTAS] } },
       });
       await tx.dp2EventoEsocial.create({
         data: {
@@ -171,15 +176,30 @@ export async function gerarTabelas(tenantId: string, companyId: string, iniValid
   for (const [cnpj, nome] of tomadores) eventos.push(eventoS1020(empregador, novoId, { cnpj, nome }));
   for (const r of rubricas) eventos.push(eventoS1010(empregador, rubricaEsocial(r), novoId));
   // A tabela que o eSocial já aceitou não sai de novo como inclusão: ele recusa
-  // a inclusão repetida (achado no envio à produção restrita, 07/12/2026). O
-  // empregador é um só; as outras tabelas contam pela referência.
+  // a inclusão repetida (achado no envio à produção restrita, 07/12/2026). Com
+  // o mesmo início de validade, fica como está; com outro, vai como alteração
+  // com novaValidade. O empregador é um só; as outras tabelas contam pela referência.
   const aceitas = await getPrisma().dp2EventoEsocial.findMany({
     where: { tenantId, companyId, tipo: { in: [...new Set(eventos.map((e) => e.tipo))] }, situacao: { in: ["ACEITO", "RETIFICADO"] } },
-    select: { tipo: true, referencia: true },
+    orderBy: { createdAt: "desc" },
+    select: { tipo: true, referencia: true, xml: true },
   });
-  const jaAceita = (e: EventoGerado) => aceitas.some((a) => a.tipo === e.tipo && (e.tipo === "S-1000" || a.referencia === e.referencia));
-  const novos = eventos.filter((e) => !jaAceita(e));
-  return { ok: true as const, ...(await guardar(tenantId, companyId, null, userId, novos)), jaAceitas: eventos.length - novos.length };
+  const novos: EventoGerado[] = [];
+  let alteradas = 0;
+  for (const ev of eventos) {
+    const aceita = aceitas.find((a) => a.tipo === ev.tipo && (ev.tipo === "S-1000" || a.referencia === ev.referencia));
+    if (!aceita) {
+      novos.push(ev);
+      continue;
+    }
+    const vigente = aceita.xml ? validadeAceita(aceita.xml) : null;
+    const alterado = vigente ? comoAlteracaoDeValidade(ev, vigente) : ev;
+    if (alterado !== ev) {
+      novos.push(alterado);
+      alteradas++;
+    }
+  }
+  return { ok: true as const, ...(await guardar(tenantId, companyId, null, userId, novos)), jaAceitas: eventos.length - novos.length, alteradas };
 }
 
 export function rubricaEsocial(r: {
@@ -226,9 +246,12 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
   }
   if (comp.tipo !== "MENSAL" && comp.tipo !== "DECIMO_2") return { ok: false as const, erro: "Este tipo de competência não gera periódicos do eSocial." };
   const anual = comp.tipo === "DECIMO_2";
-  // No 13º, a apuração é do ano; o pagamento (S-1210), do mês em que se pagou.
-  const mesDoPagamento = competenciaDe(comp.ano, comp.mes);
-  const perApur = anual ? String(comp.ano) : mesDoPagamento;
+  // No 13º, a apuração é do ano; o pagamento (S-1210), do mês em que se pagou:
+  // o perApur do S-1210 é o mês do dtPgto (folha de novembro paga em 5 de
+  // dezembro vai no S-1210 de dezembro; ocorrência 463 na produção restrita, 07/12/2026).
+  const competencia = competenciaDe(comp.ano, comp.mes);
+  const mesDoPagamento = dtPgto ? dtPgto.slice(0, 7) : competencia;
+  const perApur = anual ? String(comp.ano) : competencia;
   const empregador = await empregadorDaEmpresa(tenantId, comp.companyId, perApur);
   if (!empregador) return { ok: false as const, erro: "Empresa não encontrada." };
   // Período já fechado no eSocial: retificar pede o S-1298 antes (funcionalidade-754).
@@ -351,7 +374,13 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
     eventos.push({ ...eventoS1200(empregador, perApur, t, novoId, r1200?.recibo ?? null), alvoId: r1200?.id ?? null });
     eventos.push({ ...eventoS1210(empregador, mesDoPagamento, dtPgto, t, novoId, perApur, r1210?.recibo ?? null), alvoId: r1210?.id ?? null });
   }
-  eventos.push(eventoS1299(empregador, perApur, calculos.length > 0, novoId));
+  // evtPgtos do S-1299: se há S-1210 no período de apuração, deste lote ou de outro já gerado.
+  const pagamentosNoPeriodo =
+    eventos.some((e) => e.tipo === "S-1210" && e.xml.includes(`<perApur>${perApur}</perApur>`)) ||
+    (await prisma.dp2EventoEsocial.count({
+      where: { tenantId, companyId: comp.companyId, tipo: "S-1210", situacao: { notIn: ["EXCLUIDO", "REJEITADO"] }, xml: { contains: `<perApur>${perApur}</perApur>` } },
+    })) > 0;
+  eventos.push(eventoS1299(empregador, perApur, calculos.length > 0, novoId, pagamentosNoPeriodo));
   return { ok: true as const, ...(await guardar(tenantId, comp.companyId, competenciaId, userId, eventos)) };
 }
 
