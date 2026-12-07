@@ -382,6 +382,7 @@
   "src/app/(app)/dp2/acoes/eventosDeProcessos.ts#gerarTributosDoProcessoAction": "generico",
   "src/app/(app)/dp2/acoes/importacaoPorPlanilha.ts#importarCadastrosAction": "generico",
   "src/app/(app)/dp2/acoes/importacaoPorPlanilha.ts#importarLancamentosAction": "generico",
+  "src/app/(app)/dp2/acoes/naturezasDasRubricas.ts#preencherNaturezasAction": "generico",
   "src/app/(app)/dp2/actions.ts#abrirBuscaEsocialAction": "generico",
   "src/app/(app)/dp2/actions.ts#abrirCompetenciaAction": "generico",
   "src/app/(app)/dp2/actions.ts#acertarDataDePagamentoAction": "generico",
