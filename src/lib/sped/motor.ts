@@ -386,7 +386,25 @@ export type DependenciasDoMotor = {
   fetch?: typeof fetch;
   /** Espera entre tentativas; os testes a trocam para não dormir. */
   esperar?: (ms: number) => Promise<void>;
+  /** Recebe o tempo de cada chamada (`registrarTempoDoMotor` por padrão). */
+  medir?: (tempo: TempoDoMotor) => void;
 };
+
+/** Quanto uma chamada ao motor levou, para medir as telas do Fiscal (MEL-1133). */
+export type TempoDoMotor = { metodo: string; caminho: string; status: number | string; ms: number; tentativa: number };
+
+/**
+ * Uma linha no log do servidor por chamada ao motor (MEL-1133, 07/12/2026):
+ * as telas do Fiscal esperam as leituras do motor, e a medição tem de ser a
+ * da produção (394 empresas, 252 mil documentos), sem chute. O caminho diz a
+ * leitura (`/empresas` são os estabelecimentos da raiz, `/cobertura`,
+ * `/importacoes`, `/quarentena`...); a raiz (CNPJ) não vai para o log. Nos
+ * testes, nada.
+ */
+export function registrarTempoDoMotor(t: TempoDoMotor): void {
+  if (process.env.NODE_ENV === "test") return;
+  console.info(`[fiscal/motor/tempo] ${t.metodo} ${t.caminho} ${t.status} ${t.ms} ms${t.tentativa > 1 ? ` (tentativa ${t.tentativa})` : ""}`);
+}
 
 type Query = Record<string, string | number | boolean | null | undefined>;
 type Escrita = { ator: AtorDoMotor; chave?: string | null };
@@ -428,6 +446,7 @@ const RETRY_LEITURA = new Set([502, 503, 504]);
 export function criarClienteDoMotor(creds: CredenciaisDoMotorV1, deps: DependenciasDoMotor = {}) {
   const fazer = deps.fetch ?? globalThis.fetch;
   const esperar = deps.esperar ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const medir = deps.medir ?? registrarTempoDoMotor;
   const base = creds.baseUrl.replace(/\/+$/, "");
 
   function url(caminho: string, raiz: string, query: Query = {}, vazios: readonly string[] = []): string {
@@ -490,6 +509,9 @@ export function criarClienteDoMotor(creds: CredenciaisDoMotorV1, deps: Dependenc
 
     for (let tentativa = 1; ; tentativa++) {
       const ultima = tentativa >= maxTentativas;
+      const inicio = performance.now();
+      const tempo = (status: number | string) =>
+        medir({ metodo: pedido.metodo, caminho: pedido.caminho, status, ms: Math.round(performance.now() - inicio), tentativa });
       let resposta: Response;
       try {
         resposta = await fazer(endereco, {
@@ -504,9 +526,11 @@ export function criarClienteDoMotor(creds: CredenciaisDoMotorV1, deps: Dependenc
       } catch (err) {
         const nome = err instanceof Error ? err.name : "";
         const codigo = nome === "TimeoutError" || nome === "AbortError" ? "tempo_esgotado" : "falha_de_rede";
+        tempo(codigo);
         if (!ultima) { await esperar(500 * tentativa); continue; }
         throw new ErroDoMotor(0, codigo, pesada && codigo === "tempo_esgotado" ? MENSAGENS.tempo_esgotado_pesada : MENSAGENS[codigo]);
       }
+      tempo(resposta.status);
       if (resposta.ok) return resposta;
 
       const erro = await erroDaResposta(resposta);
