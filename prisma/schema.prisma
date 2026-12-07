@@ -3370,6 +3370,10 @@ model PipelineItem {
   @@index([tenantId, entityType, entityId])
   @@index([parentItemId])
   @@index([pipelineId, stageId, parentItemId, order])
+  // A busca do topo (Ctrl+K) acha a tarefa pelo título com MATCH ... AGAINST
+  // (MEL-1155, 07/12/2026): parser ngram, criado na migration
+  // 20261207150000_busca_por_ngram, sem lista de palavras vazias.
+  @@fulltext([title])
   @@map("pipeline_items")
 }
 
@@ -12668,6 +12672,12 @@ model DriveFile {
   // de rede (MIG-1120) são ~160 mil arquivos. O [tenantId, folderId] de cima é
   // o começo deste e fica, pela mesma razão do comentário acima.
   @@index([tenantId, folderId, deletedAt, createdAt, sizeBytes])
+  // A busca pelo nome do arquivo (MEL-1155, 07/12/2026): com 160 mil arquivos,
+  // o `contains` lia a tabela inteira a cada tecla. Parser ngram (pedaços de 2
+  // letras: acha no meio da palavra, como o LIKE), criado na migration
+  // 20261207150000_busca_por_ngram sem lista de palavras vazias — com ela, todo
+  // pedaço com "a" ou "e" sumiria do índice.
+  @@fulltext([name])
   @@map("drive_files")
 }
 

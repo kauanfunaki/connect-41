@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   ctx: { tenantId: "t1", userId: "u1", role: "ADMIN" },
   pode: vi.fn(),
   audit: vi.fn(),
+  esquecer: vi.fn(),
   motor: null as unknown as { escrita: boolean; raizes: string[]; cliente: Record<string, ReturnType<typeof vi.fn>> },
   estabs: vi.fn(),
 }));
@@ -17,6 +18,7 @@ vi.mock("@/lib/fiscal/motor/servidor", () => ({
   abrirMotor: async () => m.motor,
   atorDaSessao: async () => ({ id: "u1", nome: "Kátia", email: "k@41.com.br", tenant: "t1" }),
   estabelecimentosDaRaiz: m.estabs,
+  esquecerEstabelecimentos: m.esquecer,
 }));
 const { ErroDoMotor } = await import("@/lib/sped/motor");
 const acoes = await import("./motor-actions");
@@ -119,5 +121,7 @@ describe("cancelar, destravar, validar e cadastro", () => {
     expect(r.ok).toBe(true);
     expect(m.pode).toHaveBeenCalledWith(m.ctx, "fiscal_configuracoes", "gerir");
     expect(m.motor.cliente.atualizarEmpresa.mock.calls[0][2]).toEqual({ apelido: "BLD", atualizado_em_esperado: "2026-10-01T12:00:00+00:00" });
+    // A lista guardada dos estabelecimentos da raiz sai na hora (MEL-1133).
+    expect(m.esquecer).toHaveBeenCalledWith(m.ctx.tenantId, "17122471");
   });
 });

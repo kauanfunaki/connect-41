@@ -76,7 +76,8 @@ export type ImportacoesDoMotor = {
  * (`por_competencia`), ou todas com `todas=1`. A quarentena, no detalhe de uma
  * importação, é a daquela importação.
  */
-export async function carregarImportacoes(tela: TelaDeLeitura, params: Params): Promise<ImportacoesDoMotor | null> {
+/** `resumoLido`: o resumo da quarentena que a tela já leu (o número da aba Recusados), para não ler de novo. */
+export async function carregarImportacoes(tela: TelaDeLeitura, params: Params, resumoLido?: ImportacoesDoMotor["resumo"]): Promise<ImportacoesDoMotor | null> {
   const { contexto, motor } = tela;
   if (!contexto || !podeLer(tela, MODULO.documentos)) return null;
   const raiz = contexto.raiz;
@@ -90,7 +91,7 @@ export async function carregarImportacoes(tela: TelaDeLeitura, params: Params): 
   const classe = classeUrl === "todas" ? "" : classeUrl && /^[a-z_]{1,40}$/.test(classeUrl) ? classeUrl : "desconhecido";
   const pendentes = param(params, "pendentes") !== "0";
   const [resumo, lista, detalhe, quarentena] = await Promise.all([
-    doMotor(() => motor.cliente.resumoDaQuarentena(raiz)),
+    resumoLido ?? doMotor(() => motor.cliente.resumoDaQuarentena(raiz)),
     doMotor(async () => {
       const p = await motor.cliente.listarImportacoes(raiz, { limite: 50, cursor: cursorImportacoes });
       const itens = todas ? p.itens : p.itens.filter((i) => importacaoNaCompetencia(i, contexto.competencia));

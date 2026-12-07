@@ -9,7 +9,7 @@ const estado: { pastas: unknown[]; arquivo: unknown; pasta: unknown } = { pastas
 // Os arquivos da pasta aberta (10/11/2026): `count` diz o total da pasta e
 // `findMany` devolve uma linha por arquivo da fatia pedida — o que se confere
 // é o `skip`/`take`/`orderBy` que chega ao banco.
-const banco = vi.hoisted(() => ({ total: 0, count: vi.fn(), findMany: vi.fn() }));
+const banco = vi.hoisted(() => ({ total: 0, count: vi.fn(), findMany: vi.fn(), acessos: vi.fn() }));
 
 vi.mock("@/lib/prisma", () => ({
   getPrisma: () => ({
@@ -28,6 +28,7 @@ vi.mock("@/lib/prisma", () => ({
       groupBy: async () => [],
       aggregate: async () => ({ _count: { _all: banco.total }, _sum: { sizeBytes: 0 } }),
     },
+    driveFileAccess: { groupBy: banco.acessos },
   }),
 }));
 
@@ -140,8 +141,6 @@ describe("arquivos da pasta aberta, por página", () => {
     uploadedByPortalUserId: null,
     uploadedByUser: null,
     uploadedByPortal: null,
-    _count: { accesses: 0 },
-    accesses: [],
   });
 
   beforeEach(() => {
@@ -150,6 +149,7 @@ describe("arquivos da pasta aberta, por página", () => {
     banco.findMany.mockReset().mockImplementation(async ({ skip, take }: { skip: number; take: number }) =>
       Array.from({ length: Math.max(0, Math.min(take, banco.total - skip)) }, (_, i) => linha(skip + i))
     );
+    banco.acessos.mockReset().mockImplementation(async () => []);
   });
 
   it("equipe: 100 por página, por nome e id, e o total da pasta", async () => {
@@ -166,6 +166,17 @@ describe("arquivos da pasta aberta, por página", () => {
     expect(dados?.arquivos).toHaveLength(50);
     // As pastas não paginam: as filhas vêm em toda página.
     expect(dados?.subpastas).toEqual([]);
+  });
+
+  // MEL-1155: os acessos do cliente vêm de um groupBy só, pelos arquivos da página.
+  it("equipe: quantas vezes o cliente abriu cada arquivo, numa consulta só", async () => {
+    const ultimo = new Date("2026-12-01T10:00:00Z");
+    banco.acessos.mockImplementation(async () => [{ fileId: "a200", _count: { _all: 3 }, _max: { createdAt: ultimo } }]);
+    const dados = await navegadorDaEquipe(ctx("ADMIN"), null, "fiscal", 3);
+    expect(banco.acessos).toHaveBeenCalledTimes(1);
+    expect(banco.acessos.mock.calls[0][0]).toMatchObject({ by: ["fileId"], where: { fileId: { in: expect.arrayContaining(["a200", "a249"]) } } });
+    expect(dados?.arquivos[0]).toMatchObject({ id: "a200", acessosDoCliente: 3, ultimoAcessoDoCliente: ultimo.toISOString() });
+    expect(dados?.arquivos[1]).toMatchObject({ id: "a201", acessosDoCliente: 0, ultimoAcessoDoCliente: null });
   });
 
   it("equipe: página além do fim busca de novo a última", async () => {

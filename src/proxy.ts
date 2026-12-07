@@ -402,7 +402,9 @@ async function proxyDoConnect(req: NextRequest) {
   // Antes caía no login, e o candidato achava que precisava de conta.
   // `/sobre` também, pelo mesmo motivo: é a página inicial que o Google confere
   // na verificação do app, e ela não pode pedir login (06/10/2026).
-  if (pathname === "/carreiras" || pathname === "/sobre" || PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
+  // `/robots.txt` também (07/12/2026, BUG-1168): o buscador o lê sem sessão, e
+  // o redirect para o login entregava HTML no lugar do arquivo (src/app/robots.ts).
+  if (pathname === "/carreiras" || pathname === "/sobre" || pathname === "/robots.txt" || PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
     return NextResponse.next({ request: { headers } });
   }
 

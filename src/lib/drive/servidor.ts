@@ -7,6 +7,7 @@
 // pastas, não milhares, e o caminho completo é o que decide setor e
 // compartilhamento — buscar pai por pai no banco seria uma consulta por nível.
 
+import { randomUUID } from "node:crypto";
 import { getPrisma } from "@/lib/prisma";
 import type { AuthContext } from "@/lib/auth/context";
 import { criarArmazenamento } from "@/lib/financeiro/pendencias/armazenamento";
@@ -150,8 +151,6 @@ const SELECT_ARQUIVO = {
   uploadedByPortalUserId: true,
   uploadedByUser: { select: { name: true } },
   uploadedByPortal: { select: { name: true } },
-  _count: { select: { accesses: true } },
-  accesses: { orderBy: { createdAt: "desc" as const }, take: 1, select: { createdAt: true } },
 } as const;
 
 type ArquivoDoBanco = {
@@ -164,9 +163,26 @@ type ArquivoDoBanco = {
   uploadedByPortalUserId: string | null;
   uploadedByUser: { name: string } | null;
   uploadedByPortal: { name: string } | null;
-  _count: { accesses: number };
-  accesses: { createdAt: Date }[];
 };
+
+type AcessosDoArquivo = { vezes: number; ultimo: Date | null };
+
+/**
+ * Quantas vezes o cliente abriu cada arquivo e quando foi a última, numa
+ * consulta só para a página (MEL-1155, 07/12/2026). O `_count` mais o
+ * `accesses: { take: 1 }` por arquivo liam o registro de acessos duas vezes —
+ * o `take` aninhado do Prisma 7 traz todas as linhas e corta em memória.
+ */
+async function acessosDosArquivos(ids: string[]): Promise<Map<string, AcessosDoArquivo>> {
+  if (ids.length === 0) return new Map();
+  const g = await getPrisma().driveFileAccess.groupBy({
+    by: ["fileId"],
+    where: { fileId: { in: ids } },
+    _count: { _all: true },
+    _max: { createdAt: true },
+  });
+  return new Map(g.map((a) => [a.fileId, { vezes: a._count._all, ultimo: a._max.createdAt }]));
+}
 
 const EXTENSOES_COM_PREVIA = new Set(["pdf", "png", "jpg", "jpeg", "gif", "webp"]);
 
@@ -176,7 +192,8 @@ export function temPrevia(mime: string, nome: string): boolean {
   return EXTENSOES_COM_PREVIA.has(nome.split(".").pop()?.toLowerCase() ?? "");
 }
 
-function arquivoNaTela(a: ArquivoDoBanco): ArquivoNaTela {
+function arquivoNaTela(a: ArquivoDoBanco, acessos: ReadonlyMap<string, AcessosDoArquivo>): ArquivoNaTela {
+  const ac = acessos.get(a.id);
   return {
     id: a.id,
     nome: a.name,
@@ -186,8 +203,8 @@ function arquivoNaTela(a: ArquivoDoBanco): ArquivoNaTela {
     enviadoEm: a.createdAt.toISOString(),
     enviadoPor: a.uploadedByPortal?.name ?? a.uploadedByUser?.name ?? null,
     peloCliente: a.uploadedByPortalUserId !== null,
-    acessosDoCliente: a._count.accesses,
-    ultimoAcessoDoCliente: a.accesses[0]?.createdAt.toISOString() ?? null,
+    acessosDoCliente: ac?.vezes ?? 0,
+    ultimoAcessoDoCliente: ac?.ultimo?.toISOString() ?? null,
     venceEm: a.expiresAt ? a.expiresAt.toISOString().slice(0, 10) : null,
   };
 }
@@ -329,12 +346,12 @@ export async function navegadorDaEquipe(
   // pelo registro de acessos do portal (`DriveFileAccess`), que já alimenta o
   // "Cliente abriu 2×" de cada arquivo. Só quando o cliente vê a pasta.
   const clienteVe = !!companyId && !!atual && (atual.sharedWithPortal || deCima !== null);
-  const abertosPeloCliente =
+  const [abertosPeloCliente, acessos] = await Promise.all([
     clienteVe && naPasta && daPagina.paginacao.total > 0
-      ? await prisma.driveFile.count({ where: { ...naPasta, accesses: { some: {} } } })
-      : clienteVe
-        ? 0
-        : null;
+      ? prisma.driveFile.count({ where: { ...naPasta, accesses: { some: {} } } })
+      : Promise.resolve(clienteVe ? 0 : null),
+    acessosDosArquivos((daPagina.arquivos as ArquivoDoBanco[]).map((a) => a.id)),
+  ]);
 
   return {
     empresa,
@@ -352,7 +369,7 @@ export async function navegadorDaEquipe(
     },
     caminho: caminho.map((p) => ({ id: p.id, nome: p.name })),
     subpastas,
-    arquivos: (daPagina.arquivos as ArquivoDoBanco[]).map(arquivoNaTela),
+    arquivos: (daPagina.arquivos as ArquivoDoBanco[]).map((a) => arquivoNaTela(a, acessos)),
     paginacao: daPagina.paginacao,
     podeMexer: atual ? podeMexerNoCaminho(ctx, caminho) : podeMexerNoDrive(ctx),
     setores,
@@ -430,13 +447,12 @@ export async function buscarNoDrive(ctx: AuthContext, companyId: string | null, 
     }),
   ]);
   const mapa = mapaDePastas(pastas);
-  const resultados: ResultadoDaBusca[] = [];
-  for (const a of achados) {
+  const vistos = achados.flatMap((a) => {
     const c = caminhoDaPasta(a.folderId, mapa);
-    if (!c || caminhoNaLixeira(c) || !podeVerCaminho(ctx, c)) continue;
-    resultados.push({ ...arquivoNaTela(a), pastaId: a.folderId, pastaRotulo: c.map((p) => p.name).join(" › ") });
-  }
-  return resultados;
+    return !c || caminhoNaLixeira(c) || !podeVerCaminho(ctx, c) ? [] : [{ a, c }];
+  });
+  const acessos = await acessosDosArquivos(vistos.map((v) => v.a.id));
+  return vistos.map(({ a, c }) => ({ ...arquivoNaTela(a, acessos), pastaId: a.folderId, pastaRotulo: c.map((p) => p.name).join(" › ") }));
 }
 
 /**
@@ -480,8 +496,13 @@ export async function guardarArquivo(input: {
   if (!gravado.ok) return { ok: false, erro: gravado.erro };
   const [g] = gravado.anexos;
   try {
-    const criado = await getPrisma().driveFile.create({
+    // O id nasce aqui e o `createMany` é um INSERT só (MEL-1155): o `create`
+    // com `select` abre transação e relê a linha — na carga da pasta de rede,
+    // três idas a mais por arquivo.
+    const id = randomUUID();
+    await getPrisma().driveFile.createMany({
       data: {
+        id,
         tenantId: input.tenantId,
         folderId: input.folderId,
         name: g.fileName,
@@ -491,9 +512,8 @@ export async function guardarArquivo(input: {
         uploadedByUserId: input.uploadedByUserId ?? null,
         uploadedByPortalUserId: input.uploadedByPortalUserId ?? null,
       },
-      select: { id: true, name: true },
     });
-    return { ok: true, arquivoId: criado.id, nome: criado.name };
+    return { ok: true, arquivoId: id, nome: g.fileName };
   } catch (err) {
     await armazenamentoDoDrive.apagarAnexosGravados(gravado.anexos);
     throw err;

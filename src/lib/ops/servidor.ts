@@ -157,16 +157,15 @@ export async function gerarTokenCompartilhado(ctx: AuthContext, version: number,
   return { token, hasToken: !revogar, version: version + 1 };
 }
 
+/**
+ * A chave ainda vale? Lida **pela trava** (BUG-1154, 07/12/2026): um `findFirst` depois do `FOR UPDATE`
+ * enxerga a foto do começo da transação, e a revogação feita enquanto esta esperava a trava passava.
+ */
 export async function validarTokenCompartilhado(tx: Prisma.TransactionClient, w: CredencialAutenticadaOps) {
-  if (w.credentialId) {
-    await tx.$queryRaw`SELECT id FROM ops_api_keys WHERE tenantId = ${w.tenantId} AND id = ${w.credentialId} FOR UPDATE`;
-    const key = await tx.opsApiKey.findFirst({ where: { id: w.credentialId, tenantId: w.tenantId }, select: { tokenHash: true } });
-    if (!key?.tokenHash || key.tokenHash !== w.tokenHash) throw new ErroOps("Token revogado.", 401);
-  } else {
-    await tx.$queryRaw`SELECT tenantId FROM ops_api_credentials WHERE tenantId = ${w.tenantId} FOR UPDATE`;
-    const key = await tx.opsApiCredential.findUnique({ where: { tenantId: w.tenantId }, select: { tokenHash: true } });
-    if (!key?.tokenHash || key.tokenHash !== w.tokenHash) throw new ErroOps("Token revogado.", 401);
-  }
+  const [key] = w.credentialId
+    ? await tx.$queryRaw<{ tokenHash: string | null }[]>`SELECT tokenHash FROM ops_api_keys WHERE tenantId = ${w.tenantId} AND id = ${w.credentialId} FOR UPDATE`
+    : await tx.$queryRaw<{ tokenHash: string | null }[]>`SELECT tokenHash FROM ops_api_credentials WHERE tenantId = ${w.tenantId} FOR UPDATE`;
+  if (!key?.tokenHash || key.tokenHash !== w.tokenHash) throw new ErroOps("Token revogado.", 401);
 }
 
 export async function conferirChamado(ctx: AuthContext, ticketId: string) {

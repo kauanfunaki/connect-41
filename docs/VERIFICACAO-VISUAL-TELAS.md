@@ -118,11 +118,13 @@ Nada vaza na horizontal nas 22 telas, em nenhuma das quatro larguras. O axe, em
   (token `--color-brand-fg` no `AvatarImage`).
 - **`label-content-name-mismatch`** (21 telas): o botão do menu do usuário tem
   nome acessível diferente do nome que aparece nele; no quadro do Kanban, os
-  avatares dos responsáveis também.
+  avatares dos responsáveis também. **Corrigido no MEL-1083** (o nome do botão
+  vem do texto à vista; as iniciais do avatar ficam fora do nome).
 - **`label`** (Empresas e Pessoas): o checkbox de seleção da linha
   e o do cabeçalho não têm rótulo. **Corrigido no #895** (`aria-label`
   "Selecionar …").
 - **`aria-required-children`** (Contas a pagar): um papel ARIA sem os filhos que ele exige.
+  **Zerado** na rodada da main de 07/12/2026 (BUG-1168 conferiu).
 
 Olhando as capturas (o que o teste de vazamento não pega, porque o corte fica
 dentro de um cartão ou do casco, e não na página):
@@ -140,7 +142,9 @@ Kanban acusou diferença de hidratação do React (erro #418). No runner, com os
 dois relógios parados na mesma data, não aparece: era a data diferente entre o
 servidor e o navegador, não defeito da tela.
 
-Ficam registrados aqui e no PR; a correção é trabalho à parte.
+Ficam registrados aqui e no PR; a correção é trabalho à parte. Em 07/12/2026
+(BUG-1168) o resumo do axe da main dava 0 violação nas 22 telas: os seis achados
+acima estão corrigidos.
 
 ## Pente fino de responsividade (MEL-1068)
 

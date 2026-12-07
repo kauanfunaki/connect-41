@@ -15,6 +15,7 @@ const estado = {
   porPasta: [] as unknown[],
   envios: [] as unknown[],
   doConnect: new Map<string, number>(),
+  semIndice: false,
 };
 
 function registrar<T>(tabela: string, resposta: (args: Args) => T) {
@@ -35,6 +36,16 @@ vi.mock("@/lib/prisma", () => ({
     driveFile: {
       groupBy: registrar("driveFile.groupBy", () => estado.porPasta),
       findMany: registrar("driveFile", () => estado.envios),
+    },
+    // A conta por pasta com o índice de cobertura forçado (MEL-1155): o primeiro valor é o tenantId.
+    $queryRaw: async (sql: TemplateStringsArray, ...valores: unknown[]) => {
+      chamadas.push({ tabela: "$queryRaw", args: { where: { tenantId: valores.find((v) => typeof v === "string"), sql: sql.join("?") } } });
+      if (estado.semIndice) throw new Error("Key 'drive_files_tenantId_folderId_deletedAt_createdAt_sizeBytes_idx' doesn't exist in table 'a'");
+      return (estado.porPasta as { folderId: string; _count: { _all: number }; _max: { createdAt: Date | null } }[]).map((g) => ({
+        folderId: g.folderId,
+        arquivos: BigInt(g._count._all),
+        ultimo: g._max.createdAt,
+      }));
     },
     driveFolderSeen: { findMany: registrar("driveFolderSeen", () => []) },
   }),
@@ -84,6 +95,7 @@ beforeEach(() => {
   estado.porPasta = [];
   estado.envios = [];
   estado.doConnect = new Map();
+  estado.semIndice = false;
 });
 
 describe("empresasDaBusca — o grupo Empresas do resultado", () => {
@@ -153,6 +165,37 @@ describe("empresasDaBusca — o grupo Empresas do resultado", () => {
     const r = await empresasDaBusca(ctx("ADMIN"), { termo: "nada", limite: 8, agora: AGORA });
     expect(r).toEqual({ itens: [], total: 0 });
     expect(chamadas.map((c) => c.tabela).sort()).toEqual(["company", "company.count"]);
+  });
+});
+
+describe("a conta por pasta (MEL-1155)", () => {
+  const cenario = () => {
+    estado.empresas = [empresa("e1", "Alfa Ltda"), empresa("e2", "Beta Ltda")];
+    estado.total = 2;
+    estado.pastas = [pasta("fiscal-1", "e1"), pasta("fiscal-2", "e2")];
+    estado.porPasta = [
+      { folderId: "fiscal-1", _count: { _all: 3 }, _max: { createdAt: ontem } },
+      { folderId: "fiscal-2", _count: { _all: 7 }, _max: { createdAt: AGORA } },
+    ];
+  };
+
+  it("vai ao banco com o índice de cobertura forçado, e não pelo groupBy", async () => {
+    cenario();
+    const r = await empresasDosArquivos(ctx("ADMIN"), { pagina: 1, agora: AGORA });
+    const sql = chamadas.find((c) => c.tabela === "$queryRaw")?.args.where?.sql as string;
+    expect(sql).toContain("FORCE INDEX");
+    expect(chamadas.some((c) => c.tabela === "driveFile.groupBy")).toBe(false);
+    // Último movimento primeiro: a Beta, com arquivo de agora.
+    expect(r.itens.map((e) => [e.nome, e.documentos])).toEqual([["Beta Ltda", 7], ["Alfa Ltda", 3]]);
+  });
+
+  it("sem o índice no banco, conta pelo groupBy, com o mesmo resultado", async () => {
+    cenario();
+    estado.semIndice = true;
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const r = await empresasDosArquivos(ctx("ADMIN"), { pagina: 1, agora: AGORA });
+    expect(chamadas.some((c) => c.tabela === "driveFile.groupBy")).toBe(true);
+    expect(r.itens.map((e) => [e.nome, e.documentos])).toEqual([["Beta Ltda", 7], ["Alfa Ltda", 3]]);
   });
 });
 
