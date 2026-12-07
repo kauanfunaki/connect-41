@@ -172,7 +172,7 @@ export function EnvioAoEsocial({
 
       {lotes.length > 0 && (
         <TabelaPadrao>
-          <table className="w-full min-w-[560px]">
+          <table className="w-full min-w-140">
             <thead>
               <tr>
                 <th className={TH}>Lote esperando retorno</th>
