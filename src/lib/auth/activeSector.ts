@@ -18,6 +18,8 @@
 // A URL ganha do cookie de propósito: link compartilhado tem que abrir no setor
 // certo, e não no último que o destinatário usou.
 
+import { comOsSetoresQueIncorporam, ehSetorIncorporado, incorporadosPor, setorQueVale } from "@/lib/setores/setorIncorporado";
+
 // Hosts que NÃO são setor, mesmo aparecendo como subdomínio do domínio-base.
 // `app` é o endereço neutro (seletor de setor); `www` é óbvio. `api`, `mail` e
 // `portal` entraram em 05/10/2026, na troca para app.useconnect.com.br: são
@@ -185,11 +187,18 @@ export function resolveActiveSector({
   userSectors,
   isFullAccess,
 }: ResolveActiveSectorInput): string | null {
-  if (!isFullAccess && userSectors.length === 1) return userSectors[0]!;
+  // O setor aposentado (o DP 2, 07/12/2026, MIG-1173) não é escolha: quem é
+  // dele é também do que o incorporou (`setorIncorporado.ts`), e o menu mora
+  // lá. Quem era só do DP 2 conta como de um setor só, o DP.
+  const meus = comOsSetoresQueIncorporam(userSectors);
+  const escolhas = meus.filter((s) => !ehSetorIncorporado(s));
+  if (!isFullAccess && escolhas.length === 1) return escolhas[0]!;
 
-  const candidato = normalizeCode(hint);
+  // O cookie e o endereço `dp2.` de antes levam ao DP.
+  const bruto = normalizeCode(hint);
+  const candidato = bruto ? setorQueVale(bruto) : null;
   if (!candidato) return null;
-  if (isFullAccess || userSectors.includes(candidato)) return candidato;
+  if (isFullAccess || meus.includes(candidato)) return candidato;
   return null;
 }
 
@@ -206,7 +215,9 @@ export function sectorScope(
   userSectors: string[],
   isFullAccess: boolean,
 ): string[] | null {
-  if (activeSector) return [activeSector];
+  // No DP, o que ainda está no DP 2 (quadros, cartões) entra junto para quem é
+  // do DP 2 — ou vê tudo — até a etapa 5 mover os dados (07/12/2026, MIG-1173).
+  if (activeSector) return [activeSector, ...incorporadosPor(activeSector).filter((s) => isFullAccess || userSectors.includes(s))];
   if (isFullAccess) return null;
   return userSectors;
 }

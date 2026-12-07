@@ -117,7 +117,7 @@ const ligados = (extra: Record<string, { ligado: boolean; setores: string[] }> =
       societario_minha_area: { ligado: true, setores: ["societario"] },
       // 2C-2 (02/12/2026)
       dp_colaboradores: { ligado: true, setores: ["dp"] },
-      dp2_competencia: { ligado: true, setores: ["dp2"] },
+      dp2_competencia: { ligado: true, setores: ["dp"] },
       contabil_revisao: { ligado: true, setores: ["contabil"] },
       societario_licencas: { ligado: true, setores: ["societario"] },
       societario_certidoes: { ligado: true, setores: ["societario"] },

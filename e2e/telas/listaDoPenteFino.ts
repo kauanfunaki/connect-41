@@ -58,7 +58,7 @@ const MAIS: TelaDoPenteFino[] = [
   admin("transferencias-nova", "Transferências: nova", "/transferencias", /^nova transfer/i),
   admin("chamados-novo", "Chamados: novo chamado", "/chamados/novo"),
   // DP
-  admin("dp2", "DP 2", "/dp2"),
+  admin("dp2", "Painel do DP", "/dp2"),
   admin("admissoes", "Admissões", "/admissoes"),
   admin("afastamentos", "Afastamentos", "/afastamentos"),
   admin("desligamentos", "Desligamentos", "/desligamentos"),
@@ -108,7 +108,7 @@ const MAIS: TelaDoPenteFino[] = [
   dp("transferencias", "Transferências", "/transferencias"),
   dp("colaboradores", "Colaboradores", "/colaboradores"),
   dp("ferias", "Férias", "/ferias"),
-  dp("dp2", "DP 2", "/dp2"),
+  dp("dp2", "Painel do DP", "/dp2"),
   dp("admissoes", "Admissões", "/admissoes"),
   // Portal do cliente
   portal("documentos", "Documentos", "/portal/documentos"),
@@ -150,7 +150,7 @@ export const TELAS_DA_RODADA_2: TelaDoPenteFino[] = [
   beta("chamados-novo", "Chamados: novo chamado", "/chamados/novo"),
   beta("controle-interno", "Controle interno", "/controle-interno"),
   beta("academia", "Academia", "/academia"),
-  beta("dp2", "DP 2", "/dp2"),
+  beta("dp2", "Painel do DP", "/dp2"),
   beta("certidoes", "Certidões", "/certidoes"),
   beta("certificados", "Certificados", "/certificados"),
   // BPO com uma empresa no foco (na 1ª, só o "Escolha uma empresa")

@@ -8,18 +8,29 @@ import { isFullAccess } from "@/lib/auth/papeis";
 import { getTenantModuleStates } from "@/lib/modules";
 import { nomeExibicao } from "@/lib/companyName";
 import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
+import { incorporadosPor } from "./setorIncorporado";
 import { ALCANCE_TOTAL, alcanceNoRh, alcanceTotal, filtrarNoAlcance, lerEmpresasDoRh, motivoForaDoRh, type AlcanceNoRh } from "./empresasDoRh";
 
-/** As telas de RH: as do DP 2, o DP que vai ficar (decisão do Kauan, 06/12/2026). */
+/**
+ * As telas de RH: as do DP 2, o DP que vai ficar (decisão do Kauan, 06/12/2026).
+ * Desde 07/12/2026 (MIG-1173) estão no setor DP; o código dos módulos segue
+ * com o prefixo `dp2_`.
+ */
 export const PREFIXO_DAS_TELAS_DO_RH = "dp2_";
 
 /**
  * Os setores que usam as telas de RH neste escritório: o dono das telas do DP 2
  * e os do "Também em" de cada uma (o Recrutamento, na 41).
+ *
+ * Com o DP dono das telas (07/12/2026, MIG-1173), o DP 2 entra junto até a
+ * etapa 5: quem é dos dois soma as duas regras, e quem era do DP 2 não perde
+ * empresa por causa da regra do DP (permissão nunca encolhe por ter um setor
+ * a mais). A migration copiou a regra do DP 2 para o DP onde o DP não tinha.
  */
 async function setoresDasTelasDoRh(tenantId: string): Promise<string[]> {
   const estados = await getTenantModuleStates(tenantId);
-  return [...new Set(estados.filter((m) => m.code.startsWith(PREFIXO_DAS_TELAS_DO_RH)).flatMap((m) => m.sectorCodes))];
+  const setores = estados.filter((m) => m.code.startsWith(PREFIXO_DAS_TELAS_DO_RH)).flatMap((m) => m.sectorCodes);
+  return [...new Set(setores.flatMap((s) => [s, ...incorporadosPor(s)]))];
 }
 
 /**

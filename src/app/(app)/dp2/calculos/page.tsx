@@ -111,7 +111,7 @@ export default async function CalculosDoDp2({ searchParams }: { searchParams: Pr
 
   let conteudo: React.ReactNode;
   if (!tab.ok) {
-    conteudo = <Aviso tom="perigo">Faltam tabelas para {nomeDaCompetencia(ano, m)}: {tab.faltam.join(", ")}. Escolha outra competência ou grave a tabela em DP 2 › Tabelas oficiais.</Aviso>;
+    conteudo = <Aviso tom="perigo">Faltam tabelas para {nomeDaCompetencia(ano, m)}: {tab.faltam.join(", ")}. Escolha outra competência ou grave a tabela em DP › Tabelas oficiais.</Aviso>;
   } else if (tema === "TABELAS") {
     conteudo = (
       <div className="flex flex-col gap-5">
@@ -172,7 +172,7 @@ export default async function CalculosDoDp2({ searchParams }: { searchParams: Pr
 
   return (
     <PageContainer>
-      <PageHeader title="Cálculos" subtitle={`Fórmulas do DP 2 · ${nomeDaCompetencia(ano, m)}`} />
+      <PageHeader title="Cálculos" subtitle={`Fórmulas do DP · ${nomeDaCompetencia(ano, m)}`} />
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <MesDoPainel mes={mes} />
       </div>

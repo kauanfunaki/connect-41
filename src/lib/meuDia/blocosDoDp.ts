@@ -300,7 +300,12 @@ async function folhaDoMes(ctx: AuthContext, hojeKey: string): Promise<DadosDoBlo
   // "dp": o escritório pode ter cadastrado o serviço da empresa só como DP
   // (o DP 2 é a folha do mesmo setor feita no Connect), e aí a pessoa
   // responsável pelo DP é quem fecha a folha.
-  const setores = new Set([...((await setoresDoModulo(ctx.tenantId, "dp2_competencia")) ?? ["dp2"]), "dp"]);
+  //
+  // Desde 07/12/2026 (MIG-1173, etapa 1 do DP único) a tela é do DP, e o
+  // "dp2" entra junto: a migration copiou o serviço "dp2" da empresa para o
+  // "dp" só onde faltava, e quem era responsável só pelo serviço "dp2" segue
+  // com a empresa na carteira até a etapa 5 juntar os serviços.
+  const setores = new Set([...((await setoresDoModulo(ctx.tenantId, "dp2_competencia")) ?? ["dp"]), "dp", "dp2"]);
   const empresas = await carteira(ctx.tenantId, ctx.userId, [...setores].sort().join(","));
   if (empresas.length === 0) return { linhas: [], total: 0, verTodas, vazio: SEM_CARTEIRA };
   const prisma = getPrisma();

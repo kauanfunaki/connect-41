@@ -117,7 +117,7 @@ export async function gerarRemessaDaCompetencia(
   if (!comp) return { ok: false, erro: "Competência não encontrada." };
   if (comp.situacao !== "FECHADA") return { ok: false, erro: "Feche a competência antes de gerar a remessa." };
   const cfg = comp.company.dp2Config;
-  if (!cfg?.bancoCodigo || !cfg.agencia || !cfg.conta) return { ok: false, erro: "Cadastre a conta pagadora da empresa em DP 2 › Configuração da empresa." };
+  if (!cfg?.bancoCodigo || !cfg.agencia || !cfg.conta) return { ok: false, erro: "Cadastre a conta pagadora da empresa em DP › Configuração da empresa." };
   const documento = (comp.company.cnpj ?? comp.company.cpf ?? "").replace(/\D/g, "");
   if (documento.length !== 14 && documento.length !== 11) return { ok: false, erro: "A empresa não tem CNPJ ou CPF no cadastro." };
 

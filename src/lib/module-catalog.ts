@@ -206,8 +206,27 @@ export const ORDEM_DO_MENU_DO_SETOR: Readonly<Record<string, readonly GrupoDeMod
  * conciliação e o fluxo de caixa, e a DRE por último. A ordem escolhida no
  * "Organizar menu" vem por cima desta. Tela que não está na lista fica depois,
  * na ordem do catálogo.
+ *
+ * No DP (07/12/2026, MIG-1173, etapa 1 do DP único), as telas do DP 2 e as do
+ * DP atual que ficam por enquanto, na ordem do ciclo do colaborador: o Painel,
+ * a Competência e o eSocial na Operação; em Pessoas, os Colaboradores (a lista
+ * que fica, decisão 1), a Admissão, as Férias, os Afastamentos, o 13º, as
+ * Rescisões e, por último, o Quadro de pessoal, que a etapa 2 junta aos
+ * Colaboradores.
  */
 export const ORDEM_DAS_TELAS_DO_SETOR: Readonly<Record<string, readonly string[]>> = {
+  dp: [
+    "dp2_painel",
+    "dp2_competencia",
+    "dp2_esocial",
+    "dp2_colaboradores",
+    "dp_colaboradores",
+    "dp2_ferias",
+    "dp_afastamentos",
+    "dp2_decimo",
+    "dp2_rescisoes",
+    "recrutamento_colaboradores_clientes",
+  ],
   bpo: [
     "bpo_contas_pagar",
     "bpo_contas_receber",
@@ -509,9 +528,15 @@ export const MODULE_CATALOG: ModuleDef[] = [
   // dela. O código ficou o de antes, para não perder os módulos ligados, a
   // ordem salva do menu e os setores do "Também em…": o Recrutamento continua
   // com a tela se o administrador o ligar a ela.
+  //
+  // "Quadro de pessoal" desde 07/12/2026 (MIG-1173, etapa 1 do DP único): com
+  // as telas do DP 2 no menu do DP, "Colaboradores" passou a ser a lista do
+  // DP 2 (decisão 1: uma lista só, a do DP 2, com a ficha completa), e duas
+  // telas com o mesmo nome no mesmo grupo não dá. Fica até a etapa 2 juntar
+  // as duas listas (docs/DP-UNICO.md).
   {
     code: "recrutamento_colaboradores_clientes",
-    label: "Colaboradores",
+    label: "Quadro de pessoal",
     sectorCode: "dp",
     description: "Quem trabalha em cada empresa — a do escritório incluída — e alimenta admissão, férias e rescisão do DP",
     defaultEnabled: true,
@@ -597,10 +622,19 @@ export const MODULE_CATALOG: ModuleDef[] = [
   // O DP que calcula a folha. Nasce desligado: liga-se em Admin › Módulos.
   // As telas de empresa seguem a faixa "Trabalhando em" (empresas/foco.ts);
   // o painel e os cadastros do escritório, não.
+  //
+  // No setor DP desde 07/12/2026 (MIG-1173, etapa 1 do DP único, decisão 5 do
+  // Kauan): o DP atual sai e o DP 2 passa a ser o DP. As telas mudaram de setor
+  // e perderam o "2" no nome; o código do módulo (`dp2_*`) e o endereço
+  // (`/dp2/…`) ficaram, para não perder os módulos ligados, as telas fixadas,
+  // a ordem salva do menu, os links do sino e os artigos da ajuda. Quem era só
+  // do DP 2 ganhou o DP na migration 20261207180000_dp_unico_etapa_1, e o
+  // `setorIncorporado.ts` cobre quem ainda chegar só com o DP 2. O plano das
+  // cinco etapas está em docs/DP-UNICO.md.
   {
     code: "dp2_painel",
-    label: "Painel do DP 2",
-    sectorCode: "dp2",
+    label: "Painel do DP",
+    sectorCode: "dp",
     description: "As competências do mês de todas as empresas, por etapa",
     defaultEnabled: false,
     icon: "ChartColumn",
@@ -609,7 +643,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
   {
     code: "dp2_competencia",
     label: "Competência do mês",
-    sectorCode: "dp2",
+    sectorCode: "dp",
     description: "Eventos, cálculo, conferência e fechamento da folha da empresa",
     defaultEnabled: false,
     icon: "FileSpreadsheet",
@@ -618,7 +652,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
   {
     code: "dp2_colaboradores",
     label: "Colaboradores",
-    sectorCode: "dp2",
+    sectorCode: "dp",
     description: "O contrato de cada colaborador para o cálculo: salário, dependentes, adicionais",
     defaultEnabled: false,
     icon: "IdCard",
@@ -627,7 +661,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
   {
     code: "dp2_ferias",
     label: "Férias",
-    sectorCode: "dp2",
+    sectorCode: "dp",
     description: "Cálculo de férias com abono, médias e memória de cálculo",
     defaultEnabled: false,
     icon: "CalendarClock",
@@ -636,7 +670,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
   {
     code: "dp2_decimo",
     label: "13º salário",
-    sectorCode: "dp2",
+    sectorCode: "dp",
     description: "Primeira e segunda parcela do 13º, com avos e médias",
     defaultEnabled: false,
     icon: "HandCoins",
@@ -645,7 +679,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
   {
     code: "dp2_rescisoes",
     label: "Rescisões",
-    sectorCode: "dp2",
+    sectorCode: "dp",
     description: "Verbas rescisórias com INSS, IRRF e FGTS calculados",
     defaultEnabled: false,
     icon: "FileSignature",
@@ -654,7 +688,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
   {
     code: "dp2_esocial",
     label: "eSocial",
-    sectorCode: "dp2",
+    sectorCode: "dp",
     description: "Os eventos do eSocial da empresa, com as pendências de cadastro",
     defaultEnabled: false,
     icon: "Landmark",
@@ -663,7 +697,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
   {
     code: "dp2_configuracao",
     label: "Configuração da empresa",
-    sectorCode: "dp2",
+    sectorCode: "dp",
     description: "Convenção coletiva e encargos patronais da empresa",
     defaultEnabled: false,
     icon: "Building2",
@@ -672,7 +706,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
   {
     code: "dp2_tabelas",
     label: "Tabelas oficiais",
-    sectorCode: "dp2",
+    sectorCode: "dp",
     description: "INSS, IRRF, salário mínimo e salário-família, com vigência",
     defaultEnabled: false,
     icon: "Landmark",
@@ -681,7 +715,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
   {
     code: "dp2_rubricas",
     label: "Rubricas",
-    sectorCode: "dp2",
+    sectorCode: "dp",
     description: "Proventos e descontos do escritório, com incidências",
     defaultEnabled: false,
     icon: "BookOpen",
@@ -690,7 +724,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
   {
     code: "dp2_convencoes",
     label: "Convenções coletivas",
-    sectorCode: "dp2",
+    sectorCode: "dp",
     description: "Sindicatos, pisos e percentuais de hora extra e adicional noturno",
     defaultEnabled: false,
     icon: "ShieldCheck",
@@ -703,7 +737,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
   {
     code: "dp2_calculos",
     label: "Cálculos",
-    sectorCode: "dp2",
+    sectorCode: "dp",
     description: "Todas as fórmulas da folha, com exemplo calculado pelo motor e as tabelas da competência",
     defaultEnabled: true,
     icon: "Calculator",

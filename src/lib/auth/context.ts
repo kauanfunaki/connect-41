@@ -5,7 +5,10 @@ import { getPrisma } from "@/lib/prisma";
 import { isSubscriptionReadOnly, canSelfRegularize } from "@/lib/subscription-policy";
 import { HEADER_SETOR_ATIVO, resolveActiveSector, sectorScope } from "@/lib/auth/activeSector";
 import { HEADER_SETOR_DE_ORIGEM } from "@/lib/auth/setorDeOrigem";
+import { comOsSetoresQueIncorporam, setorQueVale } from "@/lib/setores/setorIncorporado";
 import { isFullAccess } from "./papeis";
+
+const setorDeOrigemQueVale = (bruto: string | null): string | null => (bruto ? setorQueVale(bruto) : null);
 
 export interface AuthContext {
   userId: string;
@@ -62,7 +65,9 @@ export async function getAuthContext(): Promise<AuthContext> {
   const tenantId = h.get("x-tenant-id") ?? "";
   const subscription = await getSubscriptionState(tenantId);
   const role = (h.get("x-user-role") ?? "SECTOR_USER") as UserRole;
-  const sectors = h.get("x-user-sectors")?.split(",").filter(Boolean) ?? [];
+  // Quem é do DP 2 é também do DP (07/12/2026, MIG-1173): as telas dele
+  // mudaram para o DP. Ver `setorIncorporado.ts`.
+  const sectors = comOsSetoresQueIncorporam(h.get("x-user-sectors")?.split(",").filter(Boolean) ?? []);
   return {
     userId: h.get("x-user-id") ?? "",
     tenantId,
@@ -76,7 +81,8 @@ export async function getAuthContext(): Promise<AuthContext> {
       userSectors: sectors,
       isFullAccess: isFullAccess(role),
     }),
-    originSector: h.get(HEADER_SETOR_DE_ORIGEM) || null,
+    // O setor de origem "dp2" vale como o DP (07/12/2026, MIG-1173).
+    originSector: setorDeOrigemQueVale(h.get(HEADER_SETOR_DE_ORIGEM)),
   };
 }
 

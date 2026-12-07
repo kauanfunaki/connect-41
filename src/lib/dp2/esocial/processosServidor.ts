@@ -20,7 +20,7 @@ import {
 } from "./processosECessao";
 
 type Resultado = { ok: true; total: number; prontos: number; comPendencia: number; retificacao?: boolean } | { ok: false; erro: string };
-const SEM_CONTRATO = "Colaborador sem contrato no DP 2 (crie em DP 2 › Colaboradores).";
+const SEM_CONTRATO = "Colaborador sem contrato no DP 2 (crie em DP › Colaboradores).";
 
 /** O recibo do evento aceito com a mesma referência, para a retificação. */
 async function aceitoDe(tenantId: string, companyId: string, tipo: string, referencia: string) {

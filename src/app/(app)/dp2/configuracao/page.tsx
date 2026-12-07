@@ -152,7 +152,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
                 label="Convenção coletiva"
                 htmlFor="convencaoId"
                 className="sm:col-span-2"
-                dica="Cadastre em DP 2 › Convenções coletivas."
+                dica="Cadastre em DP › Convenções coletivas."
               >
                 <Select id="convencaoId" name="convencaoId" defaultValue={cfg.convencaoId ?? ""}>
                   <option value="">Sem convenção (CLT)</option>
@@ -265,7 +265,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
               <CampoForm label="CPRB (desoneração, %)" htmlFor="cprbAliquota" dica="A alíquota da atividade (Lei 12.546/2011). Em branco, a empresa não é desonerada.">
                 <Input id="cprbAliquota" name="cprbAliquota" inputMode="decimal" defaultValue={cfg.empresa.cprbAliquota ? fmt(cfg.empresa.cprbAliquota) : ""} />
               </CampoForm>
-              <CampoForm label="Sindicato patronal" htmlFor="sindicatoPatronalId" dica="Os sindicatos ficam em DP 2 › Convenções coletivas, com a tabela da contribuição patronal.">
+              <CampoForm label="Sindicato patronal" htmlFor="sindicatoPatronalId" dica="Os sindicatos ficam em DP › Convenções coletivas, com a tabela da contribuição patronal.">
                 <Select id="sindicatoPatronalId" name="sindicatoPatronalId" defaultValue={cfgSindical?.sindicatoPatronalId ?? ""}>
                   <option value="">Sem sindicato patronal</option>
                   {sindicatosPatronais.map((x) => (
@@ -609,7 +609,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
           </p>
         )}
       </Secao>
-      <Secao titulo="Níveis salariais" className="mt-5" apoio="As faixas de classe e referência com o tempo de casa e o valor. O contrato escolhe o nível; em DP 2 › Colaboradores, Aplicar níveis leva o salário de cada um para a faixa do tempo de casa.">
+      <Secao titulo="Níveis salariais" className="mt-5" apoio="As faixas de classe e referência com o tempo de casa e o valor. O contrato escolhe o nível; em DP › Colaboradores, Aplicar níveis leva o salário de cada um para a faixa do tempo de casa.">
         {niveis.length > 0 && (
           <TabelaPadrao className="mb-4">
             <table className="w-full min-w-[640px]">
@@ -704,7 +704,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
             </div>
           </div>
         ) : (
-          <Aviso tom="atencao">A tabela do sindicato patronal está vazia: cadastre as faixas em DP 2 › Convenções coletivas.</Aviso>
+          <Aviso tom="atencao">A tabela do sindicato patronal está vazia: cadastre as faixas em DP › Convenções coletivas.</Aviso>
         )}
         <h3 className="mt-6 mb-2 font-semibold text-fg text-fs-3">GRCSU avulsa</h3>
         <form action="/api/dp2/grcsu" method="get" target="_blank" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
@@ -837,7 +837,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
           </>
         )}
       </Secao>
-      <Secao titulo="Médicos do ASO" className="mt-5" apoio="Os médicos que assinam os atestados de saúde ocupacional. No S-2220 (DP 2 › eSocial), escolha o médico em vez de digitar nome e CRM.">
+      <Secao titulo="Médicos do ASO" className="mt-5" apoio="Os médicos que assinam os atestados de saúde ocupacional. No S-2220 (DP › eSocial), escolha o médico em vez de digitar nome e CRM.">
         {medicos.length > 0 && (
           <TabelaPadrao className="mb-4">
             <table className="w-full min-w-[480px]">
@@ -894,7 +894,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
           </FormularioDoDp2>
         )}
       </Secao>
-      <Secao titulo="Ambientes de trabalho" className="mt-5" apoio="Os setores do LTCAT, com os agentes nocivos (Tabela 24) e o uso de EPC e EPI. O S-2240 do colaborador sai do ambiente escolhido em DP 2 › eSocial.">
+      <Secao titulo="Ambientes de trabalho" className="mt-5" apoio="Os setores do LTCAT, com os agentes nocivos (Tabela 24) e o uso de EPC e EPI. O S-2240 do colaborador sai do ambiente escolhido em DP › eSocial.">
         {ambientes.length > 0 && (
           <TabelaPadrao className="mb-4">
             <table className="w-full min-w-[640px]">
@@ -974,7 +974,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
           </FormularioDoDp2>
         )}
       </Secao>
-      <Secao titulo="Equipamentos de proteção individual (EPI)" className="mt-5" apoio="O EPI com o número do CA e a validade. A entrega a cada colaborador e a ficha para assinatura ficam em DP 2 › Colaboradores.">
+      <Secao titulo="Equipamentos de proteção individual (EPI)" className="mt-5" apoio="O EPI com o número do CA e a validade. A entrega a cada colaborador e a ficha para assinatura ficam em DP › Colaboradores.">
         {epis.length > 0 && (
           <TabelaPadrao className="mb-4">
             <table className="w-full min-w-[640px]">

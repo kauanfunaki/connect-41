@@ -523,7 +523,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           <CampoForm label="Município (código IBGE)" htmlFor="esocial_codigoMunicipio" dica="7 dígitos (4106902 é Curitiba).">
             <Input id="esocial_codigoMunicipio" name="esocial_codigoMunicipio" inputMode="numeric" maxLength={7} placeholder="4106902" defaultValue={es.codigoMunicipio ?? ""} />
           </CampoForm>
-          <CampoForm label="Cargo" htmlFor="cargoId" dica="Os cargos com CBO ficam em DP 2 › Configuração da empresa.">
+          <CampoForm label="Cargo" htmlFor="cargoId" dica="Os cargos com CBO ficam em DP › Configuração da empresa.">
             <Select id="cargoId" name="cargoId" defaultValue={cargoDaAberta?.cargoId ?? ""}>
               <option value="">{aberta ? "Mantém o do cadastro" : "Pelo nome digitado"}</option>
               {cargosDaEmpresa.map((c) => (
@@ -659,7 +659,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
             <Input id="departamento" name="departamento" maxLength={80} defaultValue={v?.departamento ?? ""} />
           </CampoForm>
           {ambientesDeTrabalho.length > 0 && (
-            <CampoForm label="Ambiente de trabalho (SST)" htmlFor="ambienteId" dica="Os ambientes do LTCAT (DP 2 › Configuração da empresa). O S-2240 do colaborador sai deste ambiente.">
+            <CampoForm label="Ambiente de trabalho (SST)" htmlFor="ambienteId" dica="Os ambientes do LTCAT (DP › Configuração da empresa). O S-2240 do colaborador sai deste ambiente.">
               <Select id="ambienteId" name="ambienteId" defaultValue={v?.ambienteId ?? ""}>
                 <option value="">Sem ambiente</option>
                 {ambientesDeTrabalho.map((amb) => (
@@ -872,7 +872,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
       )}
 
       {pessoas.some((p) => p.dp2Vinculo) && (
-        <Secao titulo="Documentos do contrato" apoio="A ficha de registro de empregado, o contrato de experiência, a ficha de atualização da CTPS e o histórico PPP em PDF, do cadastro e do contrato do DP 2. Guardar nos Arquivos põe o documento na pasta Departamento Pessoal da empresa. O que faltar no cadastro sai com um traço. O contrato de experiência sai do contrato por prazo determinado (tipo 2 e data de término nos dados do eSocial), com o termo de prorrogação no fim. O histórico PPP junta os S-2240 e os ASOs gerados em DP 2 › eSocial.">
+        <Secao titulo="Documentos do contrato" apoio="A ficha de registro de empregado, o contrato de experiência, a ficha de atualização da CTPS e o histórico PPP em PDF, do cadastro e do contrato do DP 2. Guardar nos Arquivos põe o documento na pasta Departamento Pessoal da empresa. O que faltar no cadastro sai com um traço. O contrato de experiência sai do contrato por prazo determinado (tipo 2 e data de término nos dados do eSocial), com o termo de prorrogação no fim. O histórico PPP junta os S-2240 e os ASOs gerados em DP › eSocial.">
           <form action="/api/dp2/documentos" method="get" target="_blank" className="flex flex-wrap items-end gap-4">
             <CampoForm label="Colaborador" htmlFor="doc-pessoa">
               <Select id="doc-pessoa" name="pessoa" defaultValue="" required>
@@ -1183,7 +1183,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
             <p className="text-fs-3 text-fg-muted">
               A convenção da empresa não tem licença-prêmio. Para usar, informe os anos de casa e os dias na convenção, em{" "}
               <Link href="/dp2/convencoes" className="underline">
-                DP 2 › Convenções
+                DP › Convenções
               </Link>
               .
             </p>
@@ -1985,7 +1985,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
               rotulo="Aplicar reajuste"
               rotuloEnviando="Aplicando…"
               variante="secondary"
-              confirmar={{ titulo: "Aplicar o reajuste coletivo?", texto: "O salário de todos os empregados ativos muda a partir da data informada e entra no histórico. O S-2206 de cada um sai depois, em DP 2 › eSocial.", rotulo: "Aplicar" }}
+              confirmar={{ titulo: "Aplicar o reajuste coletivo?", texto: "O salário de todos os empregados ativos muda a partir da data informada e entra no histórico. O S-2206 de cada um sai depois, em DP › eSocial.", rotulo: "Aplicar" }}
             >
               <input type="hidden" name="companyId" value={empresaDoReajuste} />
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -2511,7 +2511,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
       )}
 
       {pessoas.some((p) => p.dp2Vinculo) && (episDaEmpresa.length > 0 || entregasDeEpi.length > 0) && (
-        <Secao titulo="Entrega de EPI" apoio="A entrega de cada equipamento de proteção, com o CA. A ficha de controle sai por colaborador, para assinatura (NR-6). Os EPIs são cadastrados em DP 2 › Configuração da empresa.">
+        <Secao titulo="Entrega de EPI" apoio="A entrega de cada equipamento de proteção, com o CA. A ficha de controle sai por colaborador, para assinatura (NR-6). Os EPIs são cadastrados em DP › Configuração da empresa.">
           {entregasDeEpi.length > 0 && (
             <TabelaPadrao className="mb-4">
               <table className="w-full min-w-[720px]">
