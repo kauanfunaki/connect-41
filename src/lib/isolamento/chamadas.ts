@@ -126,11 +126,11 @@ const REFERENCIA = /^(empresa|pessoa|colaborador|funcionario|usuario|responsavel
 
 function valorPara(nome: string, alvo: Alvo, modelos: ReadonlySet<string>, ids: IdsPorModelo): string | string[] {
   if (!ehNomeDeId(nome)) {
-    const m = REFERENCIA.test(semAcento(nome)) ? modeloPeloNome(`${nome}Id`, modelos) : null;
+    const m = REFERENCIA.test(semAcento(nome)) ? modeloPeloNome(`${nome}Id`, modelos) : null; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     return (m && ids.get(m)) || valorDeCampo(nome);
   }
   const id = idPara(nome, alvo, modelos, ids);
-  return /Ids$|^ids$|_ids$/.test(nome) ? [id] : id;
+  return /Ids$|^ids$|_ids$/.test(nome) ? [id] : id; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
 }
 
 /**

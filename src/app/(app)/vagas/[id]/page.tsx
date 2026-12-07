@@ -206,7 +206,7 @@ export default async function VagaPage({
   // servidor responder) e só lê os do servidor ao montar. Esta chave o monta
   // de novo quando os dados mudam — candidato vinculado pelo painel, nota nova
   // da triagem —, senão o recém-chegado só aparecia recarregando a página.
-  const versaoDoQuadro = createHash("sha1")
+  const versaoDoQuadro = createHash("sha1") // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 — hash para identificar (uuid, versão), não para proteger (MEL-1032)
     .update(JSON.stringify([activeCards, encerrados.map((c) => [c.id, c.stage, c.status])]))
     .digest("hex")
     .slice(0, 16);

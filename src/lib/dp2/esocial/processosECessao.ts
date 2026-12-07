@@ -310,11 +310,11 @@ export function pendenciasDoProcessoTrabalhista(p: ProcessoTrabalhista, hoje: st
   if (!cpfValido(p.trabalhador.cpf)) pend.push(falta("colaborador", `${p.trabalhador.nome}: CPF inválido ou ausente.`));
   if (!p.trabalhador.matricula) pend.push(falta("colaborador", `${p.trabalhador.nome}: informe a matrícula do eSocial no contrato.`));
   if ((p.estabelecimentoTpInsc ?? "1") === "1" ? !cnpjValido(p.estabelecimento) : digitos(p.estabelecimento).length !== 14) pend.push(falta("empresa", "Inscrição do estabelecimento inválida."));
-  if (!MES.test(p.compIni) || !MES.test(p.compFim) || p.compFim < p.compIni) pend.push(falta("colaborador", "Informe as competências inicial e final do processo (a final igual ou depois da inicial)."));
+  if (!MES.test(p.compIni) || !MES.test(p.compFim) || p.compFim < p.compIni) pend.push(falta("colaborador", "Informe as competências inicial e final do processo (a final igual ou depois da inicial).")); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   else if (p.compFim > hoje.slice(0, 7)) pend.push(falta("colaborador", "A competência final não pode ser depois do mês atual."));
   if (!REPERCUSSOES.some(([c]) => c === p.indReperc)) pend.push(falta("colaborador", "Escolha a repercussão do processo."));
   for (const per of p.periodos) if (per.perRef < p.compIni || per.perRef > p.compFim) pend.push(falta("colaborador", `O mês ${per.perRef} está fora das competências do processo.`));
-  if ((p.indReperc === "1" || p.indReperc === "5") && MES.test(p.compIni) && MES.test(p.compFim)) {
+  if ((p.indReperc === "1" || p.indReperc === "5") && MES.test(p.compIni) && MES.test(p.compFim)) { // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     const [ai, mi] = p.compIni.split("-").map(Number);
     const [af, mf] = p.compFim.split("-").map(Number);
     const meses = (af - ai) * 12 + (mf - mi) + 1;

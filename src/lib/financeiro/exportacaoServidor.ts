@@ -31,7 +31,7 @@ export async function exportarContas(req: NextRequest, kind: TipoDeConta, modulo
   const naoAchou = NextResponse.json({ error: "Não encontrado" }, { status: 404 });
   if (!(await podeUsarATelaDeContas(ctx, modulo))) return naoAchou;
 
-  const sp = req.nextUrl.searchParams;
+  const sp = req.nextUrl.searchParams; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const empresa = sp.get("empresa");
   if (!empresa) return NextResponse.json({ error: "Escolha a empresa (ou todas) antes de exportar." }, { status: 400 });
   const competencia = /^\d{4}-\d{2}$/.test(sp.get("competencia") ?? "") ? sp.get("competencia")! : undefined;

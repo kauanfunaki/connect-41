@@ -51,8 +51,8 @@ function passa(l: LinhaDoFiltro, filtros: Filtros, exceto?: string): boolean {
 
 function rotuloDoValor(v: string, tipo: CampoDaColuna["tipo"]): string {
   if (v === VAZIO) return "(vazio)";
-  if (tipo === "data" && /^\d{4}-\d{2}-\d{2}/.test(v)) return `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}`;
-  if (tipo === "competencia" && /^\d{4}-\d{2}$/.test(v)) return formatarCompetencia(v);
+  if (tipo === "data" && /^\d{4}-\d{2}-\d{2}/.test(v)) return `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}`; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
+  if (tipo === "competencia" && /^\d{4}-\d{2}$/.test(v)) return formatarCompetencia(v); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return v;
 }
 

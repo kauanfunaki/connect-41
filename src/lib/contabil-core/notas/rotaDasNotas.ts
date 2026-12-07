@@ -52,7 +52,7 @@ export function erroDasNotas(onde: string, err: unknown, error = "Não deu para 
  * milissegundo para `ate`); data e hora ISO valem como vierem (o original recebia `datetime`).
  */
 export function dataDoFiltro(v: string, fim: boolean): Date | null {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     const e = emissaoDaNota(`${v}T${fim ? "23:59:59.999" : "00:00:00"}-03:00`);
     return e ? e.utc : null;
   }

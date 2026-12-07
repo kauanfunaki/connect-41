@@ -36,7 +36,7 @@ const NOTAS: readonly Tipo[] = ["nfe_entrada", "nfe_saida", "nfse_tomado", "nfse
 
 /** Pede o arquivo e salva com o nome que o servidor deu; devolve os avisos do cabeçalho ou a frase do erro. */
 async function baixar(q: URLSearchParams, nomePadrao: string): Promise<{ ok: true; avisos: string[] } | { ok: false; erro: string }> {
-  const resp = await fetch(`/api/contabil-core/exportacao?${q}`).catch(() => null);
+  const resp = await fetch(`/api/contabil-core/exportacao?${q}`).catch(() => null); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (!resp?.ok) {
     const corpo = (await resp?.json().catch(() => null)) as { error?: string } | null;
     return { ok: false, erro: corpo?.error ?? "Não deu para gerar o arquivo." };

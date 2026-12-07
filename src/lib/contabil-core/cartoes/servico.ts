@@ -82,7 +82,7 @@ export const str = (d: Dec): string => textoDec(d);
 /** `uuid.uuid5(namespace, nome)`. */
 export function uuid5(namespace: string, nome: string): string {
   const ns = Buffer.from(namespace.replace(/-/g, ""), "hex");
-  const h = createHash("sha1").update(ns).update(Buffer.from(nome, "utf8")).digest();
+  const h = createHash("sha1").update(ns).update(Buffer.from(nome, "utf8")).digest(); // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 — hash para identificar (uuid, versão), não para proteger (MEL-1032)
   h[6] = (h[6] & 0x0f) | 0x50;
   h[8] = (h[8] & 0x3f) | 0x80;
   const x = h.subarray(0, 16).toString("hex");

@@ -82,10 +82,10 @@ const TAG_DE_NFSE = new RegExp(`<${NS}(?:[\\w.-]*nfse[\\w.-]*|[\\w.-]*nfs-e[\\w.
 function tipoDoXml(xml: string, raiz: string | null): TipoProvavel {
   if (raiz && RAIZ_NFE.test(raiz)) return "nfe";
   if (raiz && RAIZ_CTE.test(raiz)) return "cte";
-  if (TAG_DE_NFSE.test(xml)) return "nfse";
+  if (TAG_DE_NFSE.test(xml)) return "nfse"; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   // Raiz desconhecida mas com o envelope da NF-e ou do CT-e dentro (lote, retorno de consulta).
-  if (new RegExp(`<${NS}infNFe[\\s>]`).test(xml)) return "nfe";
-  if (new RegExp(`<${NS}infCte[\\s>]`, "i").test(xml)) return "cte";
+  if (new RegExp(`<${NS}infNFe[\\s>]`).test(xml)) return "nfe"; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
+  if (new RegExp(`<${NS}infCte[\\s>]`, "i").test(xml)) return "cte"; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return "desconhecido";
 }
 
@@ -104,7 +104,7 @@ function municipioNoBloco(xml: string, bloco: string): string | null {
 /** O primeiro código IBGE válido numa tag cujo nome passa em `nome`. */
 function primeiroCodigo(xml: string, nome: RegExp): string | null {
   const par = /<(?:[A-Za-z_][\w.-]*:)?([A-Za-z_][\w.-]*)\b[^>]*>\s*(\d{7})\s*<\//g;
-  for (let m = par.exec(xml); m; m = par.exec(xml)) {
+  for (let m = par.exec(xml); m; m = par.exec(xml)) { // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     if (nome.test(m[1]) && codigoDeMunicipioValido(m[2])) return m[2];
   }
   return null;

@@ -413,7 +413,7 @@ export function parsePages(pages: string[]): Fatos {
       const tail = TAIL.search(line);
       if (tail) {
         candidates += 1;
-        const pre = line.slice(0, tail.inicio);
+        const pre = line.slice(0, tail.inicio); // nosemgrep: ajinabraham.njsscan.dos.regex_injection.regex_injection_dos — a regex sai de constantes do código; o texto lido só é testado ou escapado (MEL-1032)
         unread += Number(Boolean(layout && comeca.match(pre)));
         let code: [string, string, string] | null;
         if (layout === "unclassified") {

@@ -29,7 +29,7 @@ export function lerAgendamento(bruto: { data: unknown; hora: unknown }, agora: D
   const data = typeof bruto.data === "string" ? bruto.data.trim() : "";
   if (!data) return { ok: true, quando: null };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { ok: false, erro: "Data do agendamento inválida." };
-  const hora = (typeof bruto.hora === "string" && bruto.hora.trim()) || HORA_PADRAO_DO_AGENDAMENTO;
+  const hora = (typeof bruto.hora === "string" && bruto.hora.trim()) || HORA_PADRAO_DO_AGENDAMENTO; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const m = /^(\d{1,2}):(\d{2})$/.exec(hora);
   if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return { ok: false, erro: "Hora do agendamento inválida." };
   const quando = saoPauloDateTimeToUtc(data, Number(m[1]), Number(m[2]));

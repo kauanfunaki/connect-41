@@ -245,7 +245,7 @@ const LIMITE_DO_CAMPO = 131072;
  * fora de aspas, o "\r" vira fim de linha e qualquer coisa depois dele na mesma linha é erro.
  */
 function lerCsvComoStringIO(texto: string, d: Dialeto): string[][] {
-  if (!/\r(?!\n)/.test(texto)) return lerCsvTexto(texto, d);
+  if (!/\r(?!\n)/.test(texto)) return lerCsvTexto(texto, d); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
 
   type Estado = "inicioRegistro" | "inicioCampo" | "campo" | "aspas" | "aspaNasAspas" | "comerFimDeLinha";
   const FIM = null;

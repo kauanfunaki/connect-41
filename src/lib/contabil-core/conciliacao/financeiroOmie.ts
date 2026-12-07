@@ -75,7 +75,7 @@ export function lerOmie(paginas: readonly PaginaComCaracteres[], inicioTempo: nu
   paginas.forEach((page, i) => {
     const pagina = i + 1;
     if (relogio() - inicioTempo > MAX_SEGUNDOS_PDF) throw new FinanceiroInvalido("Leitura Omie excedeu o tempo limite; divida o PDF.");
-    const textoPagina = textoMupdf(page.caracteres, page.largura, page.altura);
+    const textoPagina = textoMupdf(page.caracteres, page.largura, page.altura); // nosemgrep: ajinabraham.njsscan.dos.regex_injection.regex_injection_dos — a regex sai de constantes do código; o texto lido só é testado ou escapado (MEL-1032)
     if (len(textoPagina) > MAX_CARACTERES_PAGINA) throw new FinanceiroInvalido("Página Omie excede o limite de texto.");
     const grupos = agruparLinhas<PalavraOmie>(
       palavrasMupdf(page.caracteres, page.largura, page.altura).map((w) => ({ text: w.text, x0: w.x0, x1: w.x1, top: w.top, bottom: w.bottom })),

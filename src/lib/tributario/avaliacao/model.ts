@@ -55,7 +55,7 @@ export function newStudy(mode:'quick'|'guided'='quick',year=new Date().getFullYe
  return studySchema.parse({name:'Nova avaliação',mode,start:year+'-01-01',end:year+'-12-31',base});
 }
 export function fromLegacy(data:Data,legacyId:string):Study{
- const year=/^20\d{2}$/.test(data.period)?data.period:String(new Date().getFullYear());
+ const year=/^20\d{2}$/.test(data.period)?data.period:String(new Date().getFullYear()); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
  const values:Record<string,number>={rbt12:data.rbt12,fs12:data.payroll,base_cbs:data.cbsCreditBase??data.creditBase,base_ibs:data.ibsCreditBase??data.creditBase};
  if(data.dre)Object.assign(values,data.dre.values);
  return studySchema.parse({name:data.name,cnpj:data.cnpj.replace(/\D/g,''),start:year+'-01-01',end:year+'-12-31',mode:'guided',values,base:data,legacyId,notes:[data.notes,...(data.dre?[]:['Estudo anterior preservado. Complete a composição da DRE para usar o novo comparativo.'])].filter(Boolean).join('\n').slice(0,5000)});

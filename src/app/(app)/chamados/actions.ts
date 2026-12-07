@@ -47,7 +47,7 @@ export async function abrirChamado(id: string, version: number, abertura?: unkno
     const { ticketId, numero } = await enviarRascunho(c, id, version, abertura);
     const tenantId = c.ctx.tenantId;
     after(async () => {
-      try { await triarChamado(tenantId, ticketId); }
+      try { await triarChamado(tenantId, ticketId); } // nosemgrep: ajinabraham.njsscan.generic.error_disclosure.generic_error_disclosure — o erro vai só para o log do servidor (MEL-1032)
       catch (err) { console.error(`[chamados] triagem do chamado ${ticketId} (escritório ${tenantId}) não terminou; o motor de alertas retoma: ${motivoDaFalha(err)}`); }
     });
     // A tela vai ao endereço curto do chamado, /chamados/chamado-45 (10/11/2026, pedido do Kauan).

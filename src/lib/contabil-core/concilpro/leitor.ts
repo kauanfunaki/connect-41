@@ -135,11 +135,11 @@ export function pegar(d: ValorPy | undefined, chave: string): ValorPy | undefine
 const SUBSTITUTO = /[\uD800-\uDFFF]/;
 /** O índice do Python (em caracteres) de um índice do JavaScript (em unidades UTF-16). */
 function posPy(t: string, i: number): number {
-  return SUBSTITUTO.test(t) ? [...t.slice(0, i)].length : i;
+  return SUBSTITUTO.test(t) ? [...t.slice(0, i)].length : i; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
 }
 /** `t[a:b]` do Python, com `a` e `b` em caracteres (não negativos). */
 function fatiaPy(t: string, a: number, b?: number): string {
-  if (!SUBSTITUTO.test(t)) return t.slice(a, b);
+  if (!SUBSTITUTO.test(t)) return t.slice(a, b); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return [...t].slice(a, b).join("");
 }
 /** `t.find(sub)` do Python, em caracteres. */
@@ -784,7 +784,7 @@ export function identificarFornecedor(linhas: readonly string[]): [string, strin
     break;
   }
   if (!nome) return null;
-  const h = createHash("md5").update(nome.toUpperCase(), "utf8").digest("hex");
+  const h = createHash("md5").update(nome.toUpperCase(), "utf8").digest("hex"); // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_md5 — hash para identificar ou deduplicar, não para proteger (MEL-1032)
   return [h.slice(0, 6), "0.0.0.00.0000", nome];
 }
 
@@ -938,7 +938,7 @@ export const avisoDoOrcamento = (frase: string) => `A leitura por IA parou: ${fr
  *   aviso.
  */
 export async function lerTextoDoRazao(textosDasPaginas: readonly string[], hashArquivo: string, ia: IaDoRazao): Promise<{ razao: RazaoDeFornecedores; diagnostico: DiagnosticoDoRazao }> {
-  const textoCompleto = textosDasPaginas.join("\n\n");
+  const textoCompleto = textosDasPaginas.join("\n\n"); // nosemgrep: ajinabraham.njsscan.dos.regex_injection.regex_injection_dos — a regex sai de constantes do código; o texto lido só é testado ou escapado (MEL-1032)
   const linhaParaPagina = new Map<number, number>();
   let ln = 0;
   textosDasPaginas.forEach((texto, pagina) => {

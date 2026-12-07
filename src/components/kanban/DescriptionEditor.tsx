@@ -56,7 +56,7 @@ export function DescriptionEditor({ canAct, description, action, embutido = fals
       <div className={moldura}>
         {!embutido && <h2 className="text-card-title font-semibold text-fg mb-3">Descrição</h2>}
         {description ? (
-          <div className={RICH_TEXT_CLASS} dangerouslySetInnerHTML={{ __html: description }} />
+          <div className={RICH_TEXT_CLASS} dangerouslySetInnerHTML={{ __html: description }} /> // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml — HTML sanitizado no servidor (sanitizeDocumentHtml) (MEL-1032)
         ) : (
           <VazioDeSecao>Nenhuma descrição adicionada.</VazioDeSecao>
         )}
@@ -87,7 +87,7 @@ export function DescriptionEditor({ canAct, description, action, embutido = fals
         <div
           onClick={openEditing}
           className={`${RICH_TEXT_CLASS} cursor-text hover:bg-surface-hover rounded-md -mx-1 px-1 py-0.5 transition-colors`}
-          dangerouslySetInnerHTML={{ __html: description }}
+          dangerouslySetInnerHTML={{ __html: description }} // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml — HTML sanitizado no servidor (sanitizeDocumentHtml) (MEL-1032)
         />
       ) : (
         // Era um link de texto em itálico (até 30/09). É o campo vazio, então

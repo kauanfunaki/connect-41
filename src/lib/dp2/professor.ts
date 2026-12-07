@@ -77,7 +77,7 @@ export type Resilicao = { data: string; aulasDepois: number; motivo: string; avi
 
 /** Lê a redução: vale do 1º dia de um mês, e o professor fica com ao menos uma aula. */
 export function lerResilicao(e: { data: string; aulasDepois: string; motivo: string; avisoPrevio: boolean }, aulasAntes: number): { ok: true; resilicao: Resilicao } | { ok: false; erro: string } {
-  if (!DATA.test(e.data)) return { ok: false, erro: "Informe a partir de quando as aulas diminuem." };
+  if (!DATA.test(e.data)) return { ok: false, erro: "Informe a partir de quando as aulas diminuem." }; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (!e.data.endsWith("-01")) return { ok: false, erro: "A redução vale a partir do 1º dia de um mês (o mês inteiro já sai com as aulas novas)." };
   const aulasDepois = Number(e.aulasDepois);
   if (!Number.isInteger(aulasDepois) || aulasDepois < 1) return { ok: false, erro: "Informe as aulas por semana que ficam (ao menos 1; sem aulas, é rescisão)." };

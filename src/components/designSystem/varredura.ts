@@ -170,7 +170,7 @@ export function varrerTexto(arquivo: string, bruto: string): Achado[] {
   for (const m of texto.matchAll(RE_COR_FIXA)) achar("cor-fixa", m.index, m[0]);
   for (const m of texto.matchAll(RE_TAMANHO_DO_TAILWIND)) achar("texto-fora-do-papel", m.index, m[0]);
   for (const m of texto.matchAll(RE_PALETA)) achar("cor-fora-do-token", m.index, m[0]);
-  if (/\.tsx?$/.test(arquivo)) {
+  if (/\.tsx?$/.test(arquivo)) { // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     for (const m of texto.matchAll(RE_MAPA_DA_PRIORIDADE)) achar("prioridade-fora-do-componente", m.index, m[0]);
     for (const m of texto.matchAll(RE_SELO_DA_PRIORIDADE)) achar("prioridade-fora-do-componente", m.index, m[0]);
   }

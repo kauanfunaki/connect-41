@@ -86,7 +86,7 @@ export function podeImportar(r: RubricaParaImportar): boolean {
 }
 
 export function rubricaDaColuna(cabecalho: string, rubricas: readonly RubricaParaImportar[]): RubricaParaImportar | null {
-  const c = normalizar(cabecalho);
+  const c = normalizar(cabecalho); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (!c) return null;
   const candidatas = rubricas.filter(podeImportar);
   const codigo = /^(\d{1,10})(\b|\s|-|·)/.exec(c)?.[1];

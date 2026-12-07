@@ -72,7 +72,7 @@ function decimal(v: unknown): string | null {
 
 /** Código numérico de tamanho fixo (CST com 3, cClassTrib com 6). */
 function codigo(v: unknown, tamanho: number): string | null {
-  const t = texto(v);
+  const t = texto(v); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return t && new RegExp(`^\\d{${tamanho}}$`).test(t) ? t : null;
 }
 

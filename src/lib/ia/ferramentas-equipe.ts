@@ -24,7 +24,7 @@ const MAX_PESSOAS = 40;
 export function diaPedido(arg: unknown, agora: Date): string {
   const hoje = saoPauloParts(agora).dateKey;
   if (arg === "ontem") return addDaysToKey(hoje, -1);
-  if (typeof arg === "string" && /^\d{4}-\d{2}-\d{2}$/.test(arg) && arg <= hoje) return arg;
+  if (typeof arg === "string" && /^\d{4}-\d{2}-\d{2}$/.test(arg) && arg <= hoje) return arg; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return hoje;
 }
 

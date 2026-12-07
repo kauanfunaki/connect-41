@@ -151,12 +151,12 @@ function trechoAoRedor(corrido: string, inicio: number, fim: number): string {
 const CLAUSULA_CONDICIONAL = /\b(?:caso|se|na\s+hip.tese|enquanto|quando)\b[^.;]*\bfaturamento\b|\bfaturamento\b[^.;]*(?:ultrapass|exced|superior)/i;
 
 export function emClausulaCondicional(corrido: string, posicao: number): boolean {
-  const inicioDaFrase = Math.max(
+  const inicioDaFrase = Math.max( // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     corrido.lastIndexOf('. ', posicao),
     corrido.lastIndexOf('; ', posicao),
     corrido.lastIndexOf(': ', posicao),
   );
-  return CLAUSULA_CONDICIONAL.test(corrido.slice(inicioDaFrase + 1, posicao));
+  return CLAUSULA_CONDICIONAL.test(corrido.slice(inicioDaFrase + 1, posicao)); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
 }
 
 /** Todas as ocorrências do padrão, em ordem. */
@@ -188,7 +188,7 @@ function montarLeitura(corrido: string, m: RegExpExecArray, valor: number, forma
     valor,
     adicionalPorFuncionario: valorAdicional && valorAdicional > 0 && valorAdicional < valor * 10 ? valorAdicional : null,
     forma,
-    condicional: CONDICIONAL.test(corrido),
+    condicional: CONDICIONAL.test(corrido), // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     trecho: trechoAoRedor(corrido, m.index, m.index + m[0].length),
   };
 }

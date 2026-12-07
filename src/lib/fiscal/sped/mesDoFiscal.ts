@@ -77,7 +77,7 @@ export async function hrefDoProgressoPelaUrl(params: Record<string, string | str
 
 async function empresaDoEstabelecimento(raiz: string | undefined, estab: string | undefined): Promise<string | null> {
   const id = Number(estab);
-  if (!raiz || !/^\d{8}$/.test(raiz) || !Number.isInteger(id) || id <= 0) return null;
+  if (!raiz || !/^\d{8}$/.test(raiz) || !Number.isInteger(id) || id <= 0) return null; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const ctx = await getAuthContext();
   const motor = await abrirMotor(ctx.tenantId);
   if (!motor || !motor.raizes.includes(raiz)) return null;

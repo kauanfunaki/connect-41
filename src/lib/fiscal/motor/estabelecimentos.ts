@@ -81,7 +81,7 @@ export function contextoDaUrl(
   const raiz = params.raiz && raizes.includes(params.raiz) ? params.raiz : raizes[0];
   const pedido = Number(params.estab);
   const estabelecimentoId = Number.isSafeInteger(pedido) && visiveisDaRaiz(raiz).some((e) => e.id === pedido) ? pedido : null;
-  const competencia = params.competencia && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.competencia) ? params.competencia : competenciaPadrao(hoje);
+  const competencia = params.competencia && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.competencia) ? params.competencia : competenciaPadrao(hoje); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return { raiz, estabelecimentoId, competencia };
 }
 

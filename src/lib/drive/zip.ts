@@ -102,7 +102,7 @@ export function nomeSeguroNoZip(bruto: string | null | undefined, reserva = "sem
 export function criarNomeador(): (bruto: string, ehPasta: boolean) => string {
   const usados = new Set<string>();
   return (bruto, ehPasta) => {
-    const nome = nomeSeguroNoZip(bruto);
+    const nome = nomeSeguroNoZip(bruto); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     // Pasta não tem extensão: "Notas.2026" repetida vira "Notas.2026 (2)".
     const ext = ehPasta ? "" : EXTENSAO.exec(nome)?.[0] ?? "";
     const temExt = ext.length > 0 && ext.length < nome.length;

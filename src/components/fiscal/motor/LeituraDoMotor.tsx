@@ -65,10 +65,10 @@ const DECIMAL = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maxim
  * formato brasileiro.
  */
 function celula(coluna: string, v: unknown): ReactNode {
-  if (typeof v === "number" && !/^valor|_valor$|^total/i.test(coluna)) {
+  if (typeof v === "number" && !/^valor|_valor$|^total/i.test(coluna)) { // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     return <span className="tabular-nums">{Number.isInteger(v) ? INTEIRO.format(v) : DECIMAL.format(v)}</span>;
   }
-  const texto = valorDaCelula(coluna, v);
+  const texto = valorDaCelula(coluna, v); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (texto === "—") return texto;
   if (v !== null && typeof v === "object") return <span className="block max-w-72 break-words text-helper">{texto}</span>;
   return <span className={typeof v === "number" || /^-?R\$/.test(texto) ? "tabular-nums" : "break-words"}>{texto}</span>;

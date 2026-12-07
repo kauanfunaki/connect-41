@@ -154,7 +154,7 @@ const DATA_DO_RESUMO = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 /** O período, a data e a pessoa da tela do Resumo (e do PDF dela): o que não vale cai na semana de hoje e em "todas". */
 export function lerTelaDoResumo(params: Record<string, string | string[] | undefined>, hoje: string, quemPede: string): { periodo: PeriodoDoResumo; dataIso: string; pessoa: string | null } {
   const periodo: PeriodoDoResumo = ehPeriodoDoResumo(params.periodo) ? params.periodo : PERIODO_PADRAO_DO_RESUMO;
-  const pedida = typeof params.data === "string" && DATA_DO_RESUMO.test(params.data) ? params.data : hoje;
+  const pedida = typeof params.data === "string" && DATA_DO_RESUMO.test(params.data) ? params.data : hoje; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const dataIso = new Date(`${pedida}T00:00:00Z`).toISOString().slice(0, 10) === pedida ? pedida : hoje;
   return { periodo, dataIso, pessoa: lerPessoaDoResumo(params.pessoa, quemPede) };
 }

@@ -74,7 +74,7 @@ const EXT_DOCUMENTO = new Set(['.pdf', '.docx', '.doc', '.odt', '.jpg', '.jpeg',
 /** O que na subpasta é o próprio distrato (e não boleto, comprovante, recibo…). */
 export function ehDocumentoDeDistrato(nome: string, ext: string): boolean {
   if (!EXT_DOCUMENTO.has(ext.toLowerCase())) return false;
-  return !/\b(BOLETO|COMPROVANTE|RECIBO|NOTA FISCAL|NF|GUIA|EMAIL|E MAIL)\b/.test(semAcentoMaiusculo(nome).replace(/[^A-Z0-9]+/g, ' '));
+  return !/\b(BOLETO|COMPROVANTE|RECIBO|NOTA FISCAL|NF|GUIA|EMAIL|E MAIL)\b/.test(semAcentoMaiusculo(nome).replace(/[^A-Z0-9]+/g, ' ')); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
 }
 
 function dataIso(dia: string, mes: string, ano: string): string | null {

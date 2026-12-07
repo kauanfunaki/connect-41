@@ -94,7 +94,7 @@ export function vencimentoDoDependente(d: DependenteParaVencimento, hoje: string
 
 /** A data nova de uma renovação, conferida. A do IRRF de filho vai até os 24 anos. */
 export function lerRenovacao(e: { vence: string }, hoje: string): { ok: true; vence: string } | { ok: false; erro: string } {
-  if (!DATA.test(e.vence)) return { ok: false, erro: "Informe até quando vale a renovação." };
+  if (!DATA.test(e.vence)) return { ok: false, erro: "Informe até quando vale a renovação." }; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (e.vence <= hoje) return { ok: false, erro: "A renovação vale para uma data futura." };
   return { ok: true, vence: e.vence };
 }

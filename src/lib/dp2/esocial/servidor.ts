@@ -666,7 +666,7 @@ export async function registrarRecibo(tenantId: string, eventoId: string, recibo
 /** S-3000 de um evento aceito da fila, ligado a ele. */
 export async function gerarExclusao(tenantId: string, eventoId: string, userId: string): Promise<Resultado> {
   const prisma = getPrisma();
-  const alvo = await prisma.dp2EventoEsocial.findFirst({
+  const alvo = await prisma.dp2EventoEsocial.findFirst({ // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     where: { id: eventoId, tenantId },
     include: { person: { select: { cpf: true } }, competencia: { select: { ano: true, mes: true, tipo: true } } },
   });

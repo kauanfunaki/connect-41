@@ -17,7 +17,7 @@ const ANO = /^\d{4}$/;
 
 /** O período do Fechamento: `periodo` da URL (mês ou ano), senão a competência do recorte. */
 export function periodoDoFechamento(params: Params, contexto: ContextoDoMotor): string {
-  const p = param(params, "periodo");
+  const p = param(params, "periodo"); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return p && (MES.test(p) || ANO.test(p)) ? p : contexto.competencia;
 }
 
@@ -92,7 +92,7 @@ export function filtroDoDemonstrativo(params: Params, tela: Pick<TelaDeLeitura, 
   const ordenar = opcaoDaUrl(params, "ordenar", ORDENS) ?? "cst";
   const filialId = Number(param(params, "filial"));
   const filial = Number.isSafeInteger(filialId) && tela.mapa.visiveis.some((e) => e.id === filialId) ? filialId : "todas" as const;
-  const anoUrl = param(params, "ano");
+  const anoUrl = param(params, "ano"); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const base = { filial, relatorio, ordenar };
   if (param(params, "visao") === "ano") {
     const ano = anoUrl && ANO.test(anoUrl) ? anoUrl : contexto.competencia.slice(0, 4);

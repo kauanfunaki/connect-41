@@ -107,7 +107,7 @@ function anoCompleto(texto: string, anoAtual: number): number {
  * 6/10/2026, 06102026, 06/10/26, 061026 e o ISO colado de outro lugar.
  */
 export function lerDataDigitada(texto: string, anoAtual: number = new Date().getUTCFullYear()): string | null {
-  const t = texto.trim();
+  const t = texto.trim(); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (!t) return null;
   if (lerIso(t)) return t;
   let dia: number, mes: number, ano: number;
@@ -160,7 +160,7 @@ function mascarar(texto: string, blocos: number[], separador = "/"): string {
     pos += b;
   }
   const ultimoCompleto = saida.length > 0 && saida.length < blocos.length && saida[saida.length - 1].length === blocos[saida.length - 1];
-  return saida.join(separador) + (ultimoCompleto && /[/.:h-]\s*$/.test(texto) ? separador : "");
+  return saida.join(separador) + (ultimoCompleto && /[/.:h-]\s*$/.test(texto) ? separador : ""); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
 }
 
 export function dataBR(iso: string | null | undefined): string {
@@ -213,7 +213,7 @@ export function mesIso(ano: number, mes: number): string {
 
 /** 10/2026, 1/2026, 102026, 10/26 ou "2026-10" → "2026-10". */
 export function lerMesDigitado(texto: string, anoAtual: number = new Date().getUTCFullYear()): string | null {
-  const t = texto.trim();
+  const t = texto.trim(); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (lerMesIso(t)) return t;
   let mes: number, ano: number;
   const comBarra = /^(\d{1,2})[/.-](\d{2}|\d{4})$/.exec(t);

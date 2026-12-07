@@ -54,7 +54,7 @@ export const diaDoPrazo = (prazo: Date | string) => saoPauloParts(new Date(prazo
 
 /** O prazo escolhido vale: de hoje até `MAXIMO_DE_DIAS_DO_TESTE` dias à frente. Devolve o erro, ou null. */
 export function erroDoPrazo(dateKey: string, hojeKey: string): string | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || Number.isNaN(new Date(`${dateKey}T12:00:00Z`).getTime())) return "Escolha a data do prazo.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || Number.isNaN(new Date(`${dateKey}T12:00:00Z`).getTime())) return "Escolha a data do prazo."; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (dateKey < hojeKey) return "O prazo do teste não pode ficar no passado.";
   if (dateKey > addDaysToKey(hojeKey, MAXIMO_DE_DIAS_DO_TESTE)) return `O prazo do teste vai até ${MAXIMO_DE_DIAS_DO_TESTE} dias à frente.`;
   return null;

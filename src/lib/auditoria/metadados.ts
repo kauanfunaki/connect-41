@@ -278,7 +278,7 @@ export function idsCitados(metadata: unknown): string[] {
   const ids = new Set<string>();
   const visitar = (v: unknown, fundo: number) => {
     if (fundo > 3) return;
-    if (typeof v === "string" && UUID.test(v)) ids.add(v);
+    if (typeof v === "string" && UUID.test(v)) ids.add(v); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     else if (Array.isArray(v)) v.slice(0, 20).forEach((i) => visitar(i, fundo + 1));
     else if (ehObjeto(v)) Object.values(v).forEach((i) => visitar(i, fundo + 1));
   };

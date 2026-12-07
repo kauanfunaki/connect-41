@@ -18,7 +18,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** Hash de duplicidade de uma transação de extrato. */
 export function hashDedup(empresaId: string, agenciaId: string, fitid: string): string {
   // `str(UUID)` do Python sempre sai em minúsculas: um id em maiúsculas daria outro hash em silêncio.
-  if (!UUID.test(empresaId) || !UUID.test(agenciaId)) {
+  if (!UUID.test(empresaId) || !UUID.test(agenciaId)) { // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     throw new Error("hashDedup: empresa e agência precisam ser UUID em minúsculas.");
   }
   const chave = jsonDumpsOrdenado({ empresa_id: empresaId, agencia_id: agenciaId, fitid });

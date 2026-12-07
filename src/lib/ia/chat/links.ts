@@ -74,7 +74,7 @@ const ID_SOLTO = /(\s*)\(?\s*(?:\bid\s*[:#]?\s*)?#?([0-9a-f]{8}-[0-9a-f]{4}-[0-9
  * a execução viu o link dele. Se a linha já tem esse link, o id só sai.
  */
 export function trocarIdsPorLinks(texto: string, vistos: Pick<LinksDasFerramentas, "porId">): string {
-  if (vistos.porId.size === 0 || !UUID.test(texto)) return texto;
+  if (vistos.porId.size === 0 || !UUID.test(texto)) return texto; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return texto
     .split("\n")
     .map((linha) =>

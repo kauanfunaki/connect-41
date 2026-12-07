@@ -297,7 +297,7 @@ function FaixasPorTipo({ empresaId, faixas }: { empresaId: string; faixas: Faixa
                       type="button"
                       size="xs"
                       variant="ghost"
-                      onClick={() => setRascunho((r) => [...r, { tipo: t, codigoDe: "", codigoAte: "", chave: `n${Date.now()}${Math.random()}` }])}
+                      onClick={() => setRascunho((r) => [...r, { tipo: t, codigoDe: "", codigoAte: "", chave: `n${Date.now()}${Math.random()}` }])} // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator — não é segredo: chave de lista, semente de sorteio ou marca sem acesso (MEL-1032)
                     >
                       <Plus size={14} aria-hidden /> Faixa
                     </Button>

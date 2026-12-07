@@ -117,7 +117,7 @@ export type PeriodoDasRetencoes = { de: string; ate: string; erro: string | null
  */
 export function periodoDasRetencoes(de: string | undefined, ate: string | undefined, competencia: string): PeriodoDasRetencoes {
   const fim = ate && MES.test(ate) ? ate : competencia;
-  const inicio = de && MES.test(de) ? de : `${fim.slice(0, 4)}-01`;
+  const inicio = de && MES.test(de) ? de : `${fim.slice(0, 4)}-01`; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (inicio > fim) return { de: inicio, ate: fim, erro: "O mês de início vem depois do mês final." };
   if (mesesEntre(inicio, fim) > MAXIMO_DE_MESES) return { de: inicio, ate: fim, erro: `Escolha um período de no máximo ${MAXIMO_DE_MESES} meses.` };
   return { de: inicio, ate: fim, erro: null };

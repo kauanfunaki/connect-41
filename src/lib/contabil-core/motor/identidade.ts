@@ -131,7 +131,7 @@ export function identidadeDaPlanilha(linhas: readonly (readonly string[])[] | nu
 
 function identidadeDoTexto(bruto: string, multiplas: boolean): Identidade {
   const r: Identidade = { banco: null, agencia: null, conta: null, multiplasContas: multiplas };
-  const texto = normalizar(bruto);
+  const texto = normalizar(bruto); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const agencias = [...texto.matchAll(AGENCIA_RE)].map((m) => m[1]);
   const todasContas = [...texto.matchAll(CONTA_RE)].map((m) => m[1]);
   r.agencia = agencias[0] ?? null;

@@ -44,7 +44,7 @@ const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 /** A competência da URL, ou o mês anterior — o que o fiscal fecha. */
 export function competenciaDaUrl(params: Record<string, string | string[] | undefined>, hoje = new Date()): string {
-  const c = param(params, "competencia");
+  const c = param(params, "competencia"); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return c && MES.test(c) ? c : competenciaPadrao(hoje);
 }
 

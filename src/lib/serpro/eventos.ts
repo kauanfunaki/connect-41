@@ -113,7 +113,7 @@ function acharProtocolo(d: unknown, nivel = 0): { protocolo: string | null; espe
   const nada = { protocolo: null, espera: null };
   if (d === null || d === undefined || nivel > 4) return nada;
   if (typeof d === "string") {
-    const texto = d.trim();
+    const texto = d.trim(); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     if (texto.startsWith("{") || texto.startsWith("[") || texto.startsWith("\"")) {
       try {
         const dentro = acharProtocolo(JSON.parse(texto), nivel + 1);

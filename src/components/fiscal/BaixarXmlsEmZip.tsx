@@ -16,7 +16,7 @@ export async function salvarResposta(resposta: Response | null, nomePadrao: stri
     const corpo = (await resposta?.json().catch(() => null)) as { error?: string } | null;
     return corpo?.error ?? "Não deu para baixar agora. Confira a internet e tente de novo.";
   }
-  const nome = /filename="([^"]+)"/.exec(resposta.headers.get("Content-Disposition") ?? "")?.[1] ?? nomePadrao;
+  const nome = /filename="([^"]+)"/.exec(resposta.headers.get("Content-Disposition") ?? "")?.[1] ?? nomePadrao; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   salvarBlob(await resposta.blob(), nome);
   return null;
 }

@@ -9,7 +9,7 @@ export function cfopEfetivo(cfop: string | null, ncm: string, sentido: "entrada"
   if (sentido === "saida") return cfop;
   // CFOP que já é de entrada (a nota de entrada de emissão própria, 06/11/2026) vale como veio, como no TXT:
   // o de-para converte o CFOP de saída do fornecedor, e não tem o que converter aqui.
-  const comoVeio = fonte === "txt" || /^[123]/.test(cfop);
+  const comoVeio = fonte === "txt" || /^[123]/.test(cfop); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const prefixo = comoVeio ? cfop[0] : ({ "5": "1", "6": "2", "7": "3" }[cfop[0]] ?? cfop[0]);
   if (decisao?.definicao) return prefixo + decisao.definicao;
   if (comoVeio) return cfop;

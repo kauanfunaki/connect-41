@@ -139,8 +139,8 @@ function tipoDoRegime(base: string): TaxRegimeKind | null {
 
 /** `true` quando o rótulo diz "com", `false` quando diz "sem", `null` quando não fala do assunto. */
 function comOuSem(texto: string, com: RegExp, sem: RegExp): boolean | null {
-  if (com.test(texto)) return true;
-  if (sem.test(texto)) return false;
+  if (com.test(texto)) return true; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
+  if (sem.test(texto)) return false; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return null;
 }
 

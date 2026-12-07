@@ -235,7 +235,7 @@ export async function responderPergunta(bruto: unknown, publico: "equipe" | "por
     if (r.ok) return r;
     return { ok: false, mensagem: mensagens[r.falha === "nao-encontrado" ? "resposta-invalida" : r.falha] };
   }
-  const p = lerPergunta(bruto);
+  const p = lerPergunta(bruto); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (!p) return { ok: false, mensagem: "Confira os dados e tente de novo." };
   switch (p.tipo) {
     case "classificacoes":

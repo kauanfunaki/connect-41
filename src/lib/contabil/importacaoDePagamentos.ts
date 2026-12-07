@@ -35,7 +35,7 @@ const validar: ValidadorDeArquivo = (nome, bytes) => {
   if (bytes.length > TAMANHO_MAXIMO_DO_DOCUMENTO) return { ok: false, erro: `${rotulo}: acima do limite de 25 MB. Divida o PDF em partes.` };
   if (tipoPelosBytes(bytes)?.ext === "pdf") return { ok: true, nome: sanearNomeDoArquivo(nome, "pdf"), tipo: { mime: "application/pdf", ext: "pdf" } };
   // O .xlsx é um ZIP: a assinatura e a extensão juntas.
-  if (bytes[0] === 0x50 && bytes[1] === 0x4b && /\.xlsx$/i.test(nome)) return { ok: true, nome: sanearNomeDoArquivo(nome, "xlsx"), tipo: XLSX };
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b && /\.xlsx$/i.test(nome)) return { ok: true, nome: sanearNomeDoArquivo(nome, "xlsx"), tipo: XLSX }; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return { ok: false, erro: `${rotulo}: envie PDF (documentos) ou .xlsx (planilha do BPO).` };
 };
 export const armazenamentoDosPagamentos = criarArmazenamento("contabil-pagamentos", { validar, maximoPorEnvio: 1 });

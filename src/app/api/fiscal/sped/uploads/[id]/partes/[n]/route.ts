@@ -34,7 +34,7 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ id: string;
   if ((req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase() !== "application/octet-stream") {
     return responder(recusa("A parte tem de ir como application/octet-stream.", { codigo: "tipo_de_conteudo" }), 415);
   }
-  const bruto = req.headers.get("content-length");
+  const bruto = req.headers.get("content-length"); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const declarado = bruto && /^\d+$/.test(bruto) ? Number(bruto) : NaN;
   if (!Number.isSafeInteger(declarado)) return responder(recusa("A parte chegou sem o tamanho declarado. Tente de novo.", { codigo: "tamanho_ausente" }), 411);
   if (declarado > TAMANHO_DA_PARTE) return responder(recusa("A parte passa de 8 MB, o tamanho de parte do motor.", { codigo: "corpo_grande" }), 413);

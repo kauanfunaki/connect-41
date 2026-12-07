@@ -28,7 +28,7 @@ function digitosDoCnpj(base12: string): string {
 
 /** CNPJ completo (só dígitos) a partir da raiz de 8 e da ordem de 4. */
 export function cnpjComDigitos(raiz: string, ordem: string): string {
-  if (!/^\d{8}$/.test(raiz) || !/^\d{4}$/.test(ordem)) throw new Error(`CNPJ fictício malformado: ${raiz}/${ordem}`);
+  if (!/^\d{8}$/.test(raiz) || !/^\d{4}$/.test(ordem)) throw new Error(`CNPJ fictício malformado: ${raiz}/${ordem}`); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return raiz + ordem + digitosDoCnpj(raiz + ordem);
 }
 

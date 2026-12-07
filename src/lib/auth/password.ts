@@ -20,4 +20,4 @@ export function verifyPassword(plain: string, hash: string): Promise<boolean> {
  * voltaria a dizer quais e-mails têm conta. Não é segredo: ninguém sabe o valor
  * de origem, e ele só é usado quando não há conta nenhuma.
  */
-export const HASH_DESCARTAVEL = "$2b$12$54aRke9VeS3Et7OIoZyOO.jA9JvidPWHYzIDYnmlebGjikm/0UIxS";
+export const HASH_DESCARTAVEL = "$2b$12$54aRke9VeS3Et7OIoZyOO.jA9JvidPWHYzIDYnmlebGjikm/0UIxS"; // nosemgrep: generic.secrets.security.detected-bcrypt-hash.detected-bcrypt-hash — hash descartável de propósito, para igualar o tempo do login (MEL-1032)

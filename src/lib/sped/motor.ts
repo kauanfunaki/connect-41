@@ -553,7 +553,7 @@ export function criarClienteDoMotor(creds: CredenciaisDoMotorV1, deps: Dependenc
   const ler = <S extends z.ZodTypeAny>(caminho: string, raiz: string, schema: S, query: Query = {}, custo: "leve" | "pesada" = "leve") =>
     json({ metodo: "GET", caminho, raiz, query, custo }, schema);
   const competenciaValida = (c: string, aceitaAno = false) => {
-    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(c) || (aceitaAno && /^\d{4}$/.test(c))) return c;
+    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(c) || (aceitaAno && /^\d{4}$/.test(c))) return c; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     throw new ErroDoMotor(0, "parametro_invalido", "Competência inválida.");
   };
 

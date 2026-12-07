@@ -186,7 +186,7 @@ export function EnvioDeArquivo<T>({ destino, raiz, permissao, campos = {}, aoCon
 
   const adicionar = (setter: typeof setFila, varios: boolean) => (files: File[]) => {
     setResultado(null);
-    setter((f) => [...(varios ? f.filter((a) => a.estado !== "erro" || emPartes?.modo === "partes") : []), ...files.map((file) => ({ id: `${file.name}-${file.size}-${file.lastModified}-${Math.random()}`, file, progresso: 0, estado: "pendente" as const }))]);
+    setter((f) => [...(varios ? f.filter((a) => a.estado !== "erro" || emPartes?.modo === "partes") : []), ...files.map((file) => ({ id: `${file.name}-${file.size}-${file.lastModified}-${Math.random()}`, file, progresso: 0, estado: "pendente" as const }))]); // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator — não é segredo: chave de lista, semente de sorteio ou marca sem acesso (MEL-1032)
   };
   const tetoMb = destino === "documentos" ? Math.floor(TETO_DO_UPLOAD / (1024 * 1024)) : Math.floor(regra.teto / (1024 * 1024));
   const p = partes.progresso;

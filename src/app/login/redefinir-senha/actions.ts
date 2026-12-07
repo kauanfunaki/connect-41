@@ -18,7 +18,7 @@ export async function redefinirSenha(
 
   if (!token) return { error: "Link inválido." };
   if (!password || password.length < 8) return { error: "A senha precisa ter pelo menos 8 caracteres." };
-  if (password !== confirmPassword) return { error: "As senhas não coincidem." };
+  if (password !== confirmPassword) return { error: "As senhas não coincidem." }; // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack — compara as duas senhas digitadas, não um segredo guardado (MEL-1032)
 
   const consumido = await consumePasswordResetToken(token);
   if (!consumido) return { error: "Este link expirou ou já foi usado. Solicite uma nova redefinição." };

@@ -41,7 +41,7 @@ export function dtPgtoDoXml(xml: string): string | null {
  * quando o evento saiu sem data (com a pendência "Informe a data").
  */
 export function trocarDtPgto(xml: string, data: string): string {
-  if (/<dtPgto>[^<]*<\/dtPgto>/.test(xml))
+  if (/<dtPgto>[^<]*<\/dtPgto>/.test(xml)) // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     return xml.replace(/<dtPgto>[^<]*<\/dtPgto>/g, `<dtPgto>${data}</dtPgto>`);
   return xml.replace(/<tpPgto>/g, `<dtPgto>${data}</dtPgto><tpPgto>`);
 }

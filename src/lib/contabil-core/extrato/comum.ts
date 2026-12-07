@@ -154,7 +154,7 @@ export function parseValor(entrada: string): Dec | null {
 /** `gerar_fitid`: identidade da linha de PDF e planilha, que entra na chave de duplicidade. */
 export function gerarFitid(data: string, historico: string, valor: Dec, idx: number): string {
   const bruto = `${data}${historico}${textoDec(valor)}${idx}`;
-  return "PDF" + createHash("md5").update(bruto, "utf8").digest("hex").slice(0, 12).toUpperCase();
+  return "PDF" + createHash("md5").update(bruto, "utf8").digest("hex").slice(0, 12).toUpperCase(); // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_md5 — hash para identificar ou deduplicar, não para proteger (MEL-1032)
 }
 
 /** A transação como o `TransacaoOFX(...)` dos leitores monta, com o tipo pelo sinal. */

@@ -192,7 +192,7 @@ const TOLERANCIA = dec("0.05");
  * R$ 0,05). Sem total reconhecível, não bloqueia. Lança `LeituraRecusada` (extração incompleta).
  */
 export function validarTotalDeclarado(linhas: readonly string[], lancamentos: readonly Pick<LancamentoLido, "valor">[]): void {
-  const m = TOTAL.search(linhas.join("\n"));
+  const m = TOTAL.search(linhas.join("\n")); // nosemgrep: ajinabraham.njsscan.dos.regex_injection.regex_injection_dos — a regex sai de constantes do código; o texto lido só é testado ou escapado (MEL-1032)
   if (!m) return;
   const lido = lerValor(m[2]!);
   if (lido === null) return;

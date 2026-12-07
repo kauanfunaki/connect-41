@@ -12,7 +12,7 @@ export function renderRichText(text: string, users: MentionUser[] = []): React.R
   let lastIndex = 0;
   let key = 0;
   let match: RegExpExecArray | null;
-  while ((match = linkPattern.exec(text))) {
+  while ((match = linkPattern.exec(text))) { // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     if (match.index > lastIndex) segments.push(renderMentions(text.slice(lastIndex, match.index), users, key++));
     segments.push(
       <a key={key++} href={match[2]} className="text-brand hover:underline inline-flex items-center gap-0.5" target={match[2].startsWith("/") ? undefined : "_blank"} rel="noreferrer">

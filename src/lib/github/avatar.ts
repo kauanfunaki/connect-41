@@ -11,7 +11,7 @@ const LOGIN_DE_CONTA = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
 /** A URL da foto do GitHub para um login, ou `null` quando ele não tem uma. */
 export function avatarDoGithub(login: string, tamanho = 64): string | null {
-  return LOGIN_DE_CONTA.test(login) ? `https://github.com/${login}.png?size=${tamanho}` : null;
+  return LOGIN_DE_CONTA.test(login) ? `https://github.com/${login}.png?size=${tamanho}` : null; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
 }
 
 /** O que aparece no lugar da foto: as duas primeiras letras do login. */

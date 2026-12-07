@@ -57,7 +57,7 @@ export function ApresentacaoDoManual({ documento, setorRotulo, paginas, paginaIn
           </h2>
           {pagina.content ? (
             // HTML sanitizado no servidor ao salvar (sanitizeDocumentHtml), como na leitura do manual.
-            <div className={READING_CLASS} dangerouslySetInnerHTML={{ __html: pagina.content }} />
+            <div className={READING_CLASS} dangerouslySetInnerHTML={{ __html: pagina.content }} /> // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml — HTML sanitizado no servidor (sanitizeDocumentHtml) (MEL-1032)
           ) : (
             <p className="text-body italic text-fg-muted">Esta página ainda não tem conteúdo.</p>
           )}

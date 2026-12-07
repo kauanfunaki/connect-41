@@ -30,7 +30,7 @@ export function explicarFalhaDoGithub(e: unknown, comConta: boolean, oQue = "o P
   if (!(e instanceof GithubError)) return `não foi possível ler ${oQue} no GitHub`;
   if (e.category === "network") return `o GitHub não respondeu ao ler ${oQue}; tente de novo em instantes`;
   if (e.category === "limit") return comConta ? "o GitHub limitou as consultas da conta de Integrações; tente de novo mais tarde" : "o GitHub limitou as consultas sem conta; conecte a conta do GitHub em Integrações";
-  if (e.category === "access" && /SSO/.test(e.message)) return e.message;
+  if (e.category === "access" && /SSO/.test(e.message)) return e.message; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (e.category === "access") return comConta
     ? `a conta do GitHub de Integrações não tem permissão para ler ${oQue} (repositório privado de outra conta?)`
     : `sem permissão para ler ${oQue}: conecte a conta do GitHub em Integrações`;

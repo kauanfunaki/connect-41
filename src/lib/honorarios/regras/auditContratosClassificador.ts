@@ -130,7 +130,7 @@ export function detectarAssinaturaContrato(
     ['ASS', 'ASSINATURA', 'ASSINADO', 'ASSINADA', 'ASSINADOS', 'ASSINADAS'].includes(ps[i + 1]),
   );
   const peloNome = ps.some((p, i) => {
-    if (!(p === 'ASS' || /^ASSINAD[OA]S?$/.test(p))) return false;
+    if (!(p === 'ASS' || /^ASSINAD[OA]S?$/.test(p))) return false; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     return ps[i - 1] !== 'SEM' && ps[i - 1] !== 'NAO';
   });
   const digital = formato === 'pdf' && pdfAssinado === true;

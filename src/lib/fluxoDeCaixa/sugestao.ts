@@ -60,8 +60,8 @@ function temTermo(texto: string, termo: string): boolean {
   const inteiro = termo.endsWith(" ");
   const t = termo.trim();
   for (let i = texto.indexOf(t); i !== -1; i = texto.indexOf(t, i + 1)) {
-    if (i > 0 && LETRA.test(texto[i - 1]!)) continue;
-    if (inteiro && LETRA.test(texto[i + t.length] ?? " ")) continue;
+    if (i > 0 && LETRA.test(texto[i - 1]!)) continue; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
+    if (inteiro && LETRA.test(texto[i + t.length] ?? " ")) continue; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     return true;
   }
   return false;

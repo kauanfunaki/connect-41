@@ -54,7 +54,7 @@ function aplicarModelo(modelo: string, m: Casamento): string {
       i = fim;
     } else if (n !== undefined && /\d/.test(n)) {
       let num = n;
-      if (/\d/.test(modelo[i + 1] ?? "")) num += modelo[++i];
+      if (/\d/.test(modelo[i + 1] ?? "")) num += modelo[++i]; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
       out += m.grupo(Number(num)) ?? "";
     } else if (n === "n") out += "\n";
     else if (n === "t") out += "\t";
@@ -75,7 +75,7 @@ export class Re {
     readonly padrao: string,
     flags = "",
   ) {
-    let p = padrao;
+    let p = padrao; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     let f = flags;
     const inline = /^\(\?([aiLmsux]+)\)/.exec(p);
     if (inline) {

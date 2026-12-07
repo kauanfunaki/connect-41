@@ -27,7 +27,7 @@ export type PeriodoDoPortal = { mes: string | null; ano: string | null };
 /** Lê `mes` e `ano` do endereço. O ano inteiro vale no lugar do mês, como no portal. */
 export function periodoDoPortal(mes: string | undefined, ano: string | undefined): PeriodoDoPortal {
   if (ano && /^\d{4}$/.test(ano)) return { mes: null, ano };
-  return { mes: mes && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? mes : null, ano: null };
+  return { mes: mes && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? mes : null, ano: null }; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
 }
 
 /** O endereço de "Cliente", com a empresa e o período da tela. */

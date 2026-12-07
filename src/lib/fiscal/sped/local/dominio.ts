@@ -2,7 +2,7 @@ import { z } from "zod";
 
 // Decimal fixo. Valores persistidos e transportados como texto; nenhuma conta fiscal usa float.
 export function unidades(valor: string, casas = 2): bigint {
-  if (!/^-?\d+(\.\d+)?$/.test(valor)) throw new Error(`Número decimal inválido: ${valor}`);
+  if (!/^-?\d+(\.\d+)?$/.test(valor)) throw new Error(`Número decimal inválido: ${valor}`); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const negativo = valor.startsWith("-");
   const [inteiro, fracao = ""] = valor.replace(/^-/, "").split(".");
   const n = BigInt(inteiro) * BigInt(10) ** BigInt(casas) + BigInt((fracao + "0".repeat(casas)).slice(0, casas) || "0") + (Number(fracao[casas] ?? "0") >= 5 ? BigInt(1) : BigInt(0));
@@ -127,7 +127,7 @@ export function perfilDaEmpresa(cadastro: CadastroFiscal, guardado: z.infer<type
   const faltando: string[] = [];
   if (!/^[A-Z]{2}$/.test(uf)) faltando.push("UF");
   if (!regime) faltando.push(cadastro.taxRegimeKind ? "regime compatível com o SPED (simples, presumido ou real)" : "regime tributário");
-  const ibge = cadastro.codMunicipioIbge?.replace(/\D/g, "") ?? "";
+  const ibge = cadastro.codMunicipioIbge?.replace(/\D/g, "") ?? ""; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return {
     uf, regime, inscricaoEstadual: (cadastro.stateRegistration ?? "").slice(0, 30), obrigacoes: guardado.obrigacoes,
     codigoMunicipio: /^\d{7}$/.test(ibge) ? ibge : guardado.codigoMunicipio ?? "",

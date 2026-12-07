@@ -47,7 +47,7 @@ export function tipoDaUrl(valor: string | null | undefined): TipoDaNota | null {
 
 /** A competência pedida ("AAAA-MM") ou a do mês de hoje. */
 export function competenciaDaUrl(valor: string | null | undefined, hojeKey: string): string {
-  return valor && /^\d{4}-(0[1-9]|1[0-2])$/.test(valor) ? valor : hojeKey.slice(0, 7);
+  return valor && /^\d{4}-(0[1-9]|1[0-2])$/.test(valor) ? valor : hojeKey.slice(0, 7); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
 }
 
 // ─── Pedidos ────────────────────────────────────────────────────────────────

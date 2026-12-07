@@ -30,7 +30,7 @@ function revalidar() {
 export async function atualizarAutorizacao(chave: string, entrada: unknown): Promise<{ ok: true } | { ok: false; erro: string }> {
   const acesso = await acessoAsAutorizacoes(await getAuthContext());
   if (!acesso) return { ok: false, erro: "Módulo não habilitado ou sem acesso." };
-  if (typeof chave !== "string" || !/^\d{8}$|^\d{11}$/.test(chave)) return { ok: false, erro: "Empresa não encontrada." };
+  if (typeof chave !== "string" || !/^\d{8}$|^\d{11}$/.test(chave)) return { ok: false, erro: "Empresa não encontrada." }; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const r = await salvarAutorizacao(acesso, chave, entradaLimpa(entrada));
   if (r.ok) revalidar();
   return r;

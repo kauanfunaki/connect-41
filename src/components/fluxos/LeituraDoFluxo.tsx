@@ -137,7 +137,7 @@ export function LeituraDoFluxo({ fluxo, versaoAberta, setorRotulo, rotuloDoSetor
         </h3>
         {metodologia ? (
           // HTML sanitizado no servidor ao salvar (sanitizeDocumentHtml), como as páginas do manual.
-          <div className={`${READING_CLASS} max-w-[72ch]`} dangerouslySetInnerHTML={{ __html: metodologia }} />
+          <div className={`${READING_CLASS} max-w-[72ch]`} dangerouslySetInnerHTML={{ __html: metodologia }} /> // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml — HTML sanitizado no servidor (sanitizeDocumentHtml) (MEL-1032)
         ) : (
           <VazioDeSecao>Sem metodologia escrita.</VazioDeSecao>
         )}

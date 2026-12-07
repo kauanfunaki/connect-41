@@ -111,6 +111,6 @@ export function arquivoParaBaixar(a: { bytes: Uint8Array; tipoDeMidia: string; n
 /** `skip` e `limit` da lista de fornecedores: inteiros não negativos (o PostgreSQL recusava o negativo com 500). */
 export function inteiroDaConsulta(v: string | null, padrao: number): number | null {
   if (v === null || v === "") return padrao;
-  if (!/^\d{1,9}$/.test(v.trim())) return null;
+  if (!/^\d{1,9}$/.test(v.trim())) return null; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return Number(v.trim());
 }

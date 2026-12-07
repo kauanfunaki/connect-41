@@ -78,7 +78,7 @@ export const FERRAMENTAS_DA_DRE_DO_BPO: Record<string, FerramentaRegistrada> = {
       const empresa = await empresaPedida(args, ctx);
       const mes = await mesPedido(args, ctx, empresa.id);
       const [{ resultado, fonte }, modelo] = await Promise.all([dreDoMes(ctx.tenantId, empresa.id, mes), modeloDaEmpresa(ctx.tenantId, empresa.id)]);
-      const pedida = typeof args.linha === "string" ? args.linha.trim() : "";
+      const pedida = typeof args.linha === "string" ? args.linha.trim() : ""; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
       const semClassificacao = /^sem\s+classifica/i.test(pedida) || /^n[ãa]o\s+classificad/i.test(pedida);
       const grupo = semClassificacao ? null : grupoDeTexto(pedida, modelo);
       if (!semClassificacao && !grupo) {

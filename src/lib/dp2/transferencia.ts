@@ -22,7 +22,7 @@ export function lerTransferencia(
   if (!e.personId) return { ok: false, erro: "Escolha o colaborador." };
   if (!e.paraCompanyId) return { ok: false, erro: "Escolha a empresa de destino." };
   if (e.paraCompanyId === e.deCompanyId) return { ok: false, erro: "A empresa de destino é a mesma de hoje." };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(e.data)) return { ok: false, erro: "Informe a data da transferência." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(e.data)) return { ok: false, erro: "Informe a data da transferência." }; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (p.desligamento) return { ok: false, erro: "O colaborador está desligado: transfira só contrato ativo." };
   if (p.admissao && e.data <= p.admissao) return { ok: false, erro: "A transferência é depois da admissão." };
   return { ok: true, transferencia: { personId: e.personId, deCompanyId: e.deCompanyId, paraCompanyId: e.paraCompanyId, data: e.data, motivo: e.motivo.trim().slice(0, 200) || "Transferência entre empresas do grupo" } };

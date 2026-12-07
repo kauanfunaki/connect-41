@@ -39,6 +39,6 @@ export function valorDaCelula(coluna: string, v: unknown): string {
   if (data) return `${data[3]}/${data[2]}/${data[1]}`;
   if (/^\d{4}-\d{2}-\d{2}T/.test(s) && !Number.isNaN(Date.parse(s))) return formatInstantDate(new Date(s));
   if (/^\d{4}-(0[1-9]|1[0-2])$/.test(s)) return formatarCompetencia(s);
-  if (/cnpj/i.test(coluna) && /^\d{14}$/.test(s)) return formatCnpj(s);
+  if (/cnpj/i.test(coluna) && /^\d{14}$/.test(s)) return formatCnpj(s); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   return s;
 }

@@ -64,7 +64,7 @@ export async function criarFechamentoAction(form: unknown): Promise<Retorno<{ id
 export async function editarFechamentoAction(id: unknown, form: unknown): Promise<Retorno> {
   const ctx = await getAuthContext();
   if (!(await podeNoModulo(ctx, "contabil_revisao", "agir"))) return { error: SEM_ACESSO };
-  if (typeof id !== "string" || !ID.test(id)) return { error: "Fechamento não encontrado." };
+  if (typeof id !== "string" || !ID.test(id)) return { error: "Fechamento não encontrado." }; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const v = validarFechamento(objeto(form));
   if (!v.ok) return { error: v.erro };
   const r = await editarFechamento(ctx.tenantId, id, v.dados);
@@ -102,7 +102,7 @@ export async function excluirFechamentoAction(id: unknown): Promise<Retorno> {
 export async function salvarToleranciaAction(id: unknown, valor: unknown): Promise<Retorno> {
   const ctx = await getAuthContext();
   if (!(await podeNoModulo(ctx, "contabil_revisao", "agir"))) return { error: SEM_ACESSO };
-  if (typeof id !== "string" || !ID.test(id)) return { error: "Fechamento não encontrado." };
+  if (typeof id !== "string" || !ID.test(id)) return { error: "Fechamento não encontrado." }; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const centavos = toleranciaEmCentavos(valor);
   if (centavos === null) return { error: "Informe a tolerância em reais, de 0,00 a 100,00." };
   const r = await gravarTolerancia(ctx.tenantId, id, centavos);
@@ -122,7 +122,7 @@ export async function salvarToleranciaAction(id: unknown, valor: unknown): Promi
 export async function marcarDocumentoAction(fechamentoId: unknown, documentoId: unknown, ativo: unknown): Promise<Retorno> {
   const ctx = await getAuthContext();
   if (!(await podeNoModulo(ctx, "contabil_revisao", "agir"))) return { error: SEM_ACESSO };
-  if (typeof fechamentoId !== "string" || !ID.test(fechamentoId) || typeof documentoId !== "string" || !ID.test(documentoId)) return { error: "Documento não encontrado." };
+  if (typeof fechamentoId !== "string" || !ID.test(fechamentoId) || typeof documentoId !== "string" || !ID.test(documentoId)) return { error: "Documento não encontrado." }; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const r = await marcarDocumento(ctx.tenantId, fechamentoId, documentoId, ativo === true);
   if (!r.ok) return { error: r.erro };
   await logAudit({
@@ -140,7 +140,7 @@ export async function marcarDocumentoAction(fechamentoId: unknown, documentoId: 
 export async function excluirDocumentoAction(fechamentoId: unknown, documentoId: unknown): Promise<Retorno> {
   const ctx = await getAuthContext();
   if (!(await podeNoModulo(ctx, "contabil_revisao", "agir"))) return { error: SEM_ACESSO };
-  if (typeof fechamentoId !== "string" || !ID.test(fechamentoId) || typeof documentoId !== "string" || !ID.test(documentoId)) return { error: "Documento não encontrado." };
+  if (typeof fechamentoId !== "string" || !ID.test(fechamentoId) || typeof documentoId !== "string" || !ID.test(documentoId)) return { error: "Documento não encontrado." }; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const r = await excluirDocumento(ctx.tenantId, fechamentoId, documentoId);
   if (!r.ok) return { error: r.erro };
   await logAudit({
@@ -159,7 +159,7 @@ export async function excluirDocumentoAction(fechamentoId: unknown, documentoId:
 export async function corrigirLeituraAction(fechamentoId: unknown, documentoId: unknown, linha: unknown, form: unknown): Promise<Retorno> {
   const ctx = await getAuthContext();
   if (!(await podeNoModulo(ctx, "contabil_revisao", "agir"))) return { error: SEM_ACESSO };
-  if (typeof fechamentoId !== "string" || !ID.test(fechamentoId) || typeof documentoId !== "string" || !ID.test(documentoId)) return { error: "Documento não encontrado." };
+  if (typeof fechamentoId !== "string" || !ID.test(fechamentoId) || typeof documentoId !== "string" || !ID.test(documentoId)) return { error: "Documento não encontrado." }; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (typeof linha !== "number") return { error: "Linha do balancete não encontrada." };
   const valores = objeto(form);
   const campos: Correcoes[string] = {};
@@ -203,7 +203,7 @@ export async function executarAnaliseAction(fechamentoId: unknown): Promise<Reto
 export async function salvarAcompanhamentoAction(fechamentoId: unknown, execucaoId: unknown, achadoId: unknown, form: unknown): Promise<Retorno> {
   const ctx = await getAuthContext();
   if (!(await podeNoModulo(ctx, "contabil_revisao", "agir"))) return { error: SEM_ACESSO };
-  if (typeof fechamentoId !== "string" || !ID.test(fechamentoId) || typeof execucaoId !== "string" || !ID.test(execucaoId)) return { error: "Execução não encontrada." };
+  if (typeof fechamentoId !== "string" || !ID.test(fechamentoId) || typeof execucaoId !== "string" || !ID.test(execucaoId)) return { error: "Execução não encontrada." }; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (typeof achadoId !== "string" || !/^[A-Z]\d{1,4}$/.test(achadoId)) return { error: "Achado não encontrado." };
   const v = objeto(form);
   const texto = (k: string) => (typeof v[k] === "string" ? (v[k] as string).trim() : "");

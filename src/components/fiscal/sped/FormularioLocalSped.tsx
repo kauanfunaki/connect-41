@@ -19,7 +19,7 @@ export function FormularioLocalSped({ edicao, competencia, onClose, executar, an
   const d = edicao.dados;
   const lote = (edicao.chaves?.length ?? 0) > 1;
   // O `placeholder` substitui a frase que ficava embaixo do campo (17/11/2026, melhoria-707).
-  function campo(chave: string, rotulo: string, tipo = "text", obrigatorio = false, placeholder?: string) { return <label key={chave} className="block space-y-1 text-label text-fg-secondary">{rotulo}<Input name={chave} type={tipo} required={obrigatorio} placeholder={placeholder} defaultValue={texto(d[chave])} inputMode={/saldo|receita|valor|bruto|liquido|credito/.test(chave) ? "decimal" : undefined} /></label>; }
+  function campo(chave: string, rotulo: string, tipo = "text", obrigatorio = false, placeholder?: string) { return <label key={chave} className="block space-y-1 text-label text-fg-secondary">{rotulo}<Input name={chave} type={tipo} required={obrigatorio} placeholder={placeholder} defaultValue={texto(d[chave])} inputMode={/saldo|receita|valor|bruto|liquido|credito/.test(chave) ? "decimal" : undefined} /></label>; } // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   function select(chave: string, rotulo: string, opcoes: [string, string][]) { return <label key={chave} className="block space-y-1 text-label text-fg-secondary">{rotulo}<Select name={chave} defaultValue={texto(d[chave])}>{opcoes.map(([v, r]) => <option key={v} value={v}>{r}</option>)}</Select></label>; }
   async function salvar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const f = new FormData(e.currentTarget), dados: Record<string, unknown> = Object.fromEntries(f.entries());

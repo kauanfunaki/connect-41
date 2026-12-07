@@ -59,7 +59,7 @@ export async function salvarRenovacao(id: unknown, form: unknown): Promise<{ err
   const acesso = await acessoAosCertificados();
   if (!acesso) return { error: "Módulo não habilitado ou sem acesso." };
   if (!acesso.podeImportar) return { error: "Sem permissão para editar a renovação." };
-  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return { error: "Certificado não encontrado." };
+  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return { error: "Certificado não encontrado." }; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const v = validarRenovacao(form && typeof form === "object" ? (form as Record<string, unknown>) : {});
   if (!v.ok) return { error: v.erro };
   const r = await gravarRenovacao(acesso.tenantId, id, v.dados, acesso.setores);

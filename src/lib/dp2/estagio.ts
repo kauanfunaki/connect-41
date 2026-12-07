@@ -38,7 +38,7 @@ export function recessoDoEstagio(inicio: string, ate: string, gozos: readonly { 
 }
 
 export function lerRecesso(e: { data: string; dias: string }, saldo: number): { ok: true; recesso: { data: string; dias: number } } | { ok: false; erro: string } {
-  if (!DATA.test(e.data)) return { ok: false, erro: "Informe o primeiro dia do recesso." };
+  if (!DATA.test(e.data)) return { ok: false, erro: "Informe o primeiro dia do recesso." }; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const dias = Number(e.dias);
   if (!Number.isInteger(dias) || dias < 1 || dias > 30) return { ok: false, erro: "O recesso vai de 1 a 30 dias." };
   if (dias > saldo) return { ok: false, erro: `O estagiário tem ${saldo} dia(s) de recesso adquiridos até o início: não dá para gozar ${dias}.` };

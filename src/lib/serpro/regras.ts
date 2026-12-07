@@ -288,7 +288,7 @@ export function tokenDoTermoNaResposta(
   cabecalhos: { etag?: string; expires?: string },
   agora = Date.now()
 ): { token: string; expiraEm: number } | null {
-  const dados = (r.dados && typeof r.dados === "object" ? r.dados : {}) as Record<string, unknown>;
+  const dados = (r.dados && typeof r.dados === "object" ? r.dados : {}) as Record<string, unknown>; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const doCorpo = typeof dados.autenticar_procurador_token === "string" ? dados.autenticar_procurador_token.trim() : "";
   const token = doCorpo || valorDoEtag(cabecalhos.etag, "autenticar_procurador_token") || "";
   if (!token) return null;

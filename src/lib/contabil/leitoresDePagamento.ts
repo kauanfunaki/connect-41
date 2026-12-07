@@ -487,7 +487,7 @@ const CTR_DATA = /Data do recebimento\s*:\s*(\d{1,2})\s*(?:de\s+)?([A-Za-zÀ-ÿ]
  * capa do lote de virar um pagamento de valor zero.
  */
 export function lerContratoMotorista(texto: string, raizDoCliente: string): PagamentoLido | null {
-  if (!texto || !CTR_CABECALHO.test(texto)) return null;
+  if (!texto || !CTR_CABECALHO.test(texto)) return null; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
 
   const nome = CTR_NOME.exec(texto);
   const valor = CTR_VALOR.exec(texto);
@@ -619,7 +619,7 @@ export function papelDoCliente(texto: string, raizDoCliente: string): PapelDaPar
     [LOC_LOCATARIO, "locataria"],
   ] as const) {
     for (const m of todas(expressao, texto)) {
-      const fecha = ROTULO_FECHA.test(texto.slice(Math.max(0, m.index - 60), m.index));
+      const fecha = ROTULO_FECHA.test(texto.slice(Math.max(0, m.index - 60), m.index)); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
       marcas.push({ pos: m.index, papel, fecha });
     }
   }
@@ -631,7 +631,7 @@ export function papelDoCliente(texto: string, raizDoCliente: string): PapelDaPar
   /** O rótulo de abertura em `pos` ainda fala da parte cujo documento está em `ate`? */
   const aindaAbre = (pos: number, ate: number): boolean => {
     if (marcas.some((m) => m.fecha && pos < m.pos && m.pos < ate)) return false;
-    return !SEPARA_PARTES.test(texto.slice(pos, ate));
+    return !SEPARA_PARTES.test(texto.slice(pos, ate)); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   };
 
   const votos: PapelDaParte[] = [];
@@ -680,7 +680,7 @@ export function lerContratoLocacao(
   raizDoCliente: string,
   valorNoNomeCentavos: number | null = null,
 ): PagamentoLido | null {
-  if (!texto || !LOC_CABECALHO.test(texto)) return null;
+  if (!texto || !LOC_CABECALHO.test(texto)) return null; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
 
   const [nomeLocador, docLocador] = parte(texto, LOC_LOCADOR);
   const [nomeLocatario, docLocatario] = parte(texto, LOC_LOCATARIO);
@@ -1022,7 +1022,7 @@ export function lerFatura(
   raizDoCliente: string,
   nomesDoCliente: readonly string[] = [],
 ): PagamentoLido | null {
-  if (!texto || !FAT_CABECALHO.test(texto)) return null;
+  if (!texto || !FAT_CABECALHO.test(texto)) return null; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
 
   let documento = "";
   for (const achado of todas(REC_DOC, texto)) {

@@ -319,7 +319,7 @@ function proxyDoPortalDeCarreiras(req: NextRequest, config: ConfigDeCarreiras): 
       return NextResponse.rewrite(destino, { request: { headers } });
     }
     case "redirecionar": {
-      const destino = req.nextUrl.clone();
+      const destino = req.nextUrl.clone(); // nosemgrep: ajinabraham.njsscan.redirect.open_redirect.express_open_redirect — mesmo endereço do pedido; só o caminho muda, e ele vem fixo da configuração das rotas (MEL-1032)
       destino.pathname = rota.para;
       return NextResponse.redirect(destino, 308);
     }

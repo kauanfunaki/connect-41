@@ -341,7 +341,7 @@ export const MAXIMO_DA_DESCRICAO = 2000;
  * caminho, é aqui que se abre.
  */
 export function competenciaPermitida(competencia: string, competenciaAtual: string): string | null {
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(competencia)) return "Competência inválida.";
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(competencia)) return "Competência inválida."; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (competencia === competenciaAtual) return null;
   const [ano, mes] = competenciaAtual.split("-");
   return `O Omie não recebe a competência pela API: a nota sai com a data do faturamento, em ${mes}/${ano}. Para nota de outra competência, emita pela tela do Omie.`;

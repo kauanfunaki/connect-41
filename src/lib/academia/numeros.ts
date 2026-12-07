@@ -102,4 +102,4 @@ export function gerarTextoDeNumeros(nivel: Nivel, semente: number): string {
 }
 
 /** Uma semente nova, para o servidor sortear o texto da sessão. */
-export const novaSemente = () => Math.floor(Math.random() * 2 ** 31);
+export const novaSemente = () => Math.floor(Math.random() * 2 ** 31); // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator — não é segredo: chave de lista, semente de sorteio ou marca sem acesso (MEL-1032)

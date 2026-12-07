@@ -56,7 +56,7 @@ export function DocumentUploadForm({
       ...files.map((file) => ({
         // `File` não tem id e o nome pode repetir; a chave precisa ser estável
         // entre renders para a barra de progresso não pular de linha.
-        id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2, 8)}`,
+        id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2, 8)}`, // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator — não é segredo: chave de lista, semente de sorteio ou marca sem acesso (MEL-1032)
         file,
         progresso: 0,
         estado: "pendente" as const,

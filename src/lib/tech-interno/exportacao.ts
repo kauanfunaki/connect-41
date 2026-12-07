@@ -71,7 +71,7 @@ export function linhasDaExportacao(itens: ItemParaExportar[]): CelulaDaTabela[][
 export function csvDaExportacao(colunas: ColunaDaTabela[], linhas: CelulaDaTabela[][]): string {
   const campo = (v: CelulaDaTabela, tipo: ColunaDaTabela["tipo"]) => {
     if (v === null) return "";
-    let t = typeof v === "number" ? String(v).replace(".", ",") : tipo === "data" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}` : v;
+    let t = typeof v === "number" ? String(v).replace(".", ",") : tipo === "data" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}` : v; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
     if (typeof v === "string" && /^[=+\-@\t\r]/.test(t)) t = `'${t}`;
     return /[";\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };

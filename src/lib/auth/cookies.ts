@@ -102,7 +102,7 @@ export function renovacaoCookieOptions(maxAge: number) {
 
 /** Um valor novo para a marca da entrada: o instante e um pedaço aleatório, em base 36. */
 export function novaEntrada(agora = Date.now()): string {
-  return `${agora.toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  return `${agora.toString(36)}${Math.random().toString(36).slice(2, 8)}`; // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator — não é segredo: chave de lista, semente de sorteio ou marca sem acesso (MEL-1032)
 }
 
 // Mesmos TTLs de antes: 15 min para o access (igual ao JWT_ACCESS_TTL) e 7 dias

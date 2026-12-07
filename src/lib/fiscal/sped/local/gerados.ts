@@ -53,7 +53,7 @@ function dentro(raiz: string, relativo: string): string {
 }
 
 function exigirId(valor: string, nome: string) {
-  if (!ID.test(valor)) throw new ErroDoArquivo(`${nome} inválido.`);
+  if (!ID.test(valor)) throw new ErroDoArquivo(`${nome} inválido.`); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
 }
 
 /** A pasta das partes de uma tarefa (sem tentativa) ou de uma tentativa. */
@@ -84,7 +84,7 @@ export type Parte = { tenantId: string; tarefaId: string; tentativa: number; num
 export async function gravarParte(p: Parte, raiz = raizPadrao()): Promise<{ numero: number; tamanho: number; repetida: boolean }> {
   if (!Number.isSafeInteger(p.numero) || p.numero < 1 || p.numero > MAXIMO_DE_PARTES) throw new ErroDoArquivo(`O número da parte vai de 1 a ${MAXIMO_DE_PARTES}.`);
   if (p.bytes.length < 1 || p.bytes.length > TAMANHO_DA_PARTE) throw new ErroDoArquivo("Cada parte tem de 1 byte a 8 MiB.", 413);
-  if (!SHA256.test(p.sha256)) throw new ErroDoArquivo("Informe o SHA-256 da parte (X-Parte-SHA256).");
+  if (!SHA256.test(p.sha256)) throw new ErroDoArquivo("Informe o SHA-256 da parte (X-Parte-SHA256)."); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (sha256(p.bytes) !== p.sha256) throw new ErroDoArquivo("A parte chegou diferente do que foi enviado (SHA-256 não confere). Envie de novo.", 422);
   const pasta = dentro(raiz, pastaDasPartes(p.tenantId, p.tarefaId, p.tentativa));
   await mkdir(pasta, { recursive: true });
@@ -121,7 +121,7 @@ export type Juncao = { tenantId: string; tarefaId: string; tentativa: number; pa
 export async function juntarPartes(j: Juncao, raiz = raizPadrao()): Promise<{ tamanho: number }> {
   if (!Number.isSafeInteger(j.partes) || j.partes < 1 || j.partes > MAXIMO_DE_PARTES) throw new ErroDoArquivo("Quantidade de partes inválida.");
   if (!Number.isSafeInteger(j.tamanho) || j.tamanho < 1 || j.tamanho > TETO_DO_ARQUIVO) throw new ErroDoArquivo("Tamanho do arquivo inválido.");
-  if (!SHA256.test(j.sha256)) throw new ErroDoArquivo("SHA-256 do arquivo inválido.");
+  if (!SHA256.test(j.sha256)) throw new ErroDoArquivo("SHA-256 do arquivo inválido."); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   const pasta = dentro(raiz, pastaDasPartes(j.tenantId, j.tarefaId, j.tentativa));
   const presentes = new Set((await readdir(pasta).catch(() => [] as string[])).filter((n) => /^parte-\d{5}$/.test(n)));
   const faltam = Array.from({ length: j.partes }, (_, i) => i + 1).filter((n) => !presentes.has(nomeDaParte(n)));

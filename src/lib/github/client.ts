@@ -59,7 +59,7 @@ export class GithubClient {
   async viewer() { return identity((await this.request("/user")).data); }
 }
 export function hasNext(headers: Headers, size: number): boolean {
-  const link = headers.get("link"); return link !== null ? /;\s*rel="next"/.test(link) : size === 100;
+  const link = headers.get("link"); return link !== null ? /;\s*rel="next"/.test(link) : size === 100; // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
 }
 export const repositorySchema = z.object({
   node_id: z.string().min(1).max(100), name: z.string().min(1).max(100), full_name: z.string().min(1).max(210),

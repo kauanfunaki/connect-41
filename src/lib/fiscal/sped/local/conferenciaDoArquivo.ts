@@ -31,7 +31,7 @@ export function faltasDoEstabelecimento(est: Escrituracao["estabelecimento"], in
   if (!/\d/.test(inscricaoEstadual ?? "")) itens.push("inscrição estadual");
   if (vazio(est.indPerfil)) itens.push("perfil");
   if (vazio(est.indAtiv)) itens.push("indicador de atividade");
-  if (!SETE_DIGITOS.test(est.codMun)) itens.push("código do município (IBGE)");
+  if (!SETE_DIGITOS.test(est.codMun)) itens.push("código do município (IBGE)"); // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos — regex sem quantificador aninhado, sem retrocesso exponencial (MEL-1032)
   if (vazio(est.contador.nome)) itens.push("nome do contabilista");
   if (vazio(est.contador.cpf)) itens.push("CPF do contabilista");
   if (vazio(est.contador.crc)) itens.push("CRC do contabilista");
