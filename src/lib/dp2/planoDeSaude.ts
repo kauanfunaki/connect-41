@@ -52,7 +52,9 @@ export function lerPlano(e: {
   if (nome.length < 3) return { ok: false, erro: "Dê um nome ao plano (operadora e produto)." };
   if (e.tipo !== "SAUDE" && e.tipo !== "ODONTO") return { ok: false, erro: "Escolha plano de saúde ou odontológico." };
   const cnpjOperadora = digitos(e.cnpjOperadora);
-  if (!cnpjValido(cnpjOperadora)) return { ok: false, erro: "Informe o CNPJ da operadora (vai no S-1210)." };
+  // CNPJ digitado e inválido tem a sua mensagem (achado da validação da funcionalidade-762).
+  if (!cnpjOperadora) return { ok: false, erro: "Informe o CNPJ da operadora (vai no S-1210)." };
+  if (!cnpjValido(cnpjOperadora)) return { ok: false, erro: "O CNPJ da operadora não confere: confira os 14 algarismos no contrato ou na carteirinha do plano." };
   const registroAns = digitos(e.registroAns);
   if (registroAns && registroAns.length !== 6) return { ok: false, erro: "O registro da operadora na ANS tem 6 algarismos." };
   // Faixa etária: as 10 preenchidas, ou nenhuma.

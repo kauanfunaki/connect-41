@@ -7,7 +7,8 @@ const base = { nome: "Unimed Curitiba Empresarial", tipo: "SAUDE", cnpjOperadora
 describe("plano de saúde", () => {
   it("lê o plano: CNPJ da operadora, ANS de 6 algarismos e a parte do empregado", () => {
     expect(lerPlano(base)).toEqual({ ok: true, plano: { nome: "Unimed Curitiba Empresarial", tipo: "SAUDE", cnpjOperadora: "75055772000120", registroAns: "304701", valorTitular: 150, valorDependente: 80, faixas: null } });
-    expect(lerPlano({ ...base, cnpjOperadora: "11.111.111/1111-11" })).toMatchObject({ ok: false, erro: expect.stringMatching(/CNPJ/) });
+    expect(lerPlano({ ...base, cnpjOperadora: "11.111.111/1111-11" })).toMatchObject({ ok: false, erro: expect.stringMatching(/não confere/) });
+    expect(lerPlano({ ...base, cnpjOperadora: "  " })).toMatchObject({ ok: false, erro: "Informe o CNPJ da operadora (vai no S-1210)." });
     expect(lerPlano({ ...base, registroAns: "123" })).toMatchObject({ ok: false, erro: expect.stringMatching(/ANS/) });
     expect(lerPlano({ ...base, valorTitular: "", valorDependente: "" })).toMatchObject({ ok: false });
     expect(lerPlano({ ...base, tipo: "X" })).toMatchObject({ ok: false });

@@ -38,6 +38,7 @@ import { horasDoHorario } from "@/lib/dp2/horarios";
 import { abrirTelaDeEmpresaDoDp2, brl, mesAtual } from "@/lib/dp2/tela";
 import { reais } from "@/lib/dp2/formato";
 import { CampoData } from "@/components/ui/CampoData";
+import { DependentesDoDp2 } from "@/components/dp2/DependentesDoDp2";
 import { NOME_DA_SITUACAO, pagamentoDaConvocacao, prazoDaResposta, type SituacaoDaConvocacao } from "@/lib/dp2/intermitente";
 import { recessoDoEstagio } from "@/lib/dp2/estagio";
 import { salarioDoProfessor } from "@/lib/dp2/mensal";
@@ -360,7 +361,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
       orderBy: [{ inicio: "desc" }],
       take: 100,
     }),
-    getPrisma().dependente.findMany({ where: { tenantId: tela.tenantId, personId: { in: pessoas.filter((p) => p.dp2Vinculo && !p.dismissalDate).map((p) => p.id) } }, select: { id: true, name: true, cpf: true, personId: true, birthDate: true }, orderBy: { name: "asc" } }),
+    getPrisma().dependente.findMany({ where: { tenantId: tela.tenantId, personId: { in: pessoas.filter((p) => p.dp2Vinculo && !p.dismissalDate).map((p) => p.id) } }, select: { id: true, name: true, cpf: true, personId: true, birthDate: true, relationship: true, isIRDependent: true, isSalarioFamilia: true }, orderBy: { name: "asc" } }),
   ]);
   const hojeDosPlanos = new Date().toISOString().slice(0, 10);
   const dependenteDe = new Map(dependentesDaEmpresa.map((d) => [d.id, d]));
@@ -1626,6 +1627,10 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
+      {pessoas.some((p) => p.dp2Vinculo) && (
+        <DependentesDoDp2 empresaId={tela.empresa.id} podeAgir={tela.podeAgir} colaboradores={pessoas.filter((p) => p.dp2Vinculo && !p.dismissalDate)} dependentes={dependentesDaEmpresa} nomeDaPessoa={nomeDaPessoa} />
+      )}
+
       {vencimentosDosDependentes.length > 0 && (
         <Secao
           titulo="Dependentes: vencimentos"
@@ -2495,6 +2500,9 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                   <CampoData id="ad-fim" name="fim" />
                 </CampoForm>
               </div>
+              {dependentesDaEmpresa.length === 0 && (
+                <p className="mt-3 text-helper text-fg-muted">Para incluir dependentes no plano, cadastre-os antes pelo nome em Dependentes, nesta tela.</p>
+              )}
               {dependentesDaEmpresa.length > 0 && (
                 <fieldset className="mt-4">
                   <legend className="mb-2 text-label font-medium text-fg">Dependentes no plano (marque só os do colaborador escolhido)</legend>
