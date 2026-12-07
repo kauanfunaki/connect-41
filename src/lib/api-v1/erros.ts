@@ -9,6 +9,8 @@ export const CODIGOS_DE_ERRO = {
   expired_token: 401,
   revoked_token: 401,
   insufficient_scope: 403,
+  // A lista de IPs da chave do escritório (07/12/2026, FUN-1161).
+  ip_not_allowed: 403,
   office_unavailable: 403,
   module_disabled: 403,
   forbidden: 403,
@@ -17,14 +19,20 @@ export const CODIGOS_DE_ERRO = {
   conflict: 409,
   payload_too_large: 413,
   validation_error: 422,
+  // O limite por minuto da chave e a cota por dia do escritório (07/12/2026, FUN-1161), com Retry-After.
+  rate_limited: 429,
+  quota_exceeded: 429,
   invalid_json: 400,
   internal_error: 500,
+  // O serviço de fora de que a resposta depende (o motor do SPED, para o XML) não está ligado ou não respondeu.
+  unavailable: 503,
 } as const;
 export type CodigoDeErro = keyof typeof CODIGOS_DE_ERRO;
 
 export class ErroApi extends Error {
   readonly status: number;
-  constructor(public readonly code: CodigoDeErro, message: string, public readonly details?: unknown) {
+  /** `cabecalhos`: o que vai junto na resposta do erro (o `Retry-After` do 429). */
+  constructor(public readonly code: CodigoDeErro, message: string, public readonly details?: unknown, public readonly cabecalhos?: Record<string, string>) {
     super(message);
     this.status = CODIGOS_DE_ERRO[code];
   }

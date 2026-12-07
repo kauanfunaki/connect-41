@@ -7,7 +7,7 @@
 
 import { areaDaAcao, descricaoDaAcao } from "./acoes";
 
-export type TipoDeEvento = "acesso" | "permissoes" | "arquivos" | "exportacoes" | "exclusoes" | "ia" | "configuracoes" | "cadastros";
+export type TipoDeEvento = "acesso" | "permissoes" | "arquivos" | "exportacoes" | "exclusoes" | "ia" | "api" | "configuracoes" | "cadastros";
 
 export const TIPOS_DE_EVENTO: ReadonlyArray<{ chave: TipoDeEvento; rotulo: string }> = [
   { chave: "acesso", rotulo: "Acesso" },
@@ -16,6 +16,8 @@ export const TIPOS_DE_EVENTO: ReadonlyArray<{ chave: TipoDeEvento; rotulo: strin
   { chave: "exportacoes", rotulo: "Exportações" },
   { chave: "exclusoes", rotulo: "Exclusões" },
   { chave: "ia", rotulo: "IA" },
+  // As chamadas da API com a chave do escritório (07/12/2026, FUN-1161): vêm do log de chamadas, e não de um código de ação.
+  { chave: "api", rotulo: "API" },
   { chave: "configuracoes", rotulo: "Configurações" },
   { chave: "cadastros", rotulo: "Cadastros" },
 ];
@@ -36,6 +38,7 @@ const DE_PERMISSAO = [
   /^portal\.user\./,
   /^auth\.escritorio\.(criado|acesso_)/,
   /^token_pessoal\./,
+  /^chave_api\./,
   /^fieldPermission\./,
   /^vaga\.acesso_recrutadores$/,
   /^helpdesk\.(access|regra|sectors)$/,
@@ -69,6 +72,7 @@ export const COR_DO_TIPO_DE_EVENTO: Readonly<Record<TipoDeEvento, string>> = {
   exportacoes: "#3E8F1F",
   exclusoes: "#C5374B",
   ia: "#9333EA",
+  api: "#0369A1",
   configuracoes: "#586577",
   cadastros: "#94A3B8",
 };

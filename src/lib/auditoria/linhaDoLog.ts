@@ -14,10 +14,10 @@ import type { Fato, LinhaDoRegistro, Mudanca } from "./metadados";
 import { navegadorCurto } from "./origem";
 import { COR_DO_TIPO_DE_EVENTO, ROTULO_DO_TIPO_DE_EVENTO, type TipoDeEvento } from "./tiposDeEvento";
 
-export type NotaDaPessoa = "excluído" | "rotina" | "portal" | null;
+export type NotaDaPessoa = "excluído" | "rotina" | "portal" | "chave de API" | null;
 
 export type LinhaDoLog = {
-  /** `a:<id>` do AuditLog, `ia:<id>` do AgentRun — único entre as duas tabelas. */
+  /** `a:<id>` do AuditLog, `ia:<id>` do AgentRun, `api:<id>` do log de chamadas da API — único entre as tabelas. */
   id: string;
   /** O dia em São Paulo (AAAA-MM-DD), para a faixa do dia na tabela. */
   dia: string;

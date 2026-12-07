@@ -279,7 +279,8 @@ describe("o menu do Tech e do Societário", () => {
   });
 
   it("no Tech, cada tela do menu tem um grupo só dela — todas avulsas, menos o Controle interno, que vai para o Geral", () => {
-    const doMenu = getModulesForSector("tech").filter((m) => m.code !== MODULO_NO_LUGAR_DOS_QUADROS);
+    // Os módulos da API (07/12/2026) não são tela do menu: ficam fora da conta.
+    const doMenu = getModulesForSector("tech").filter((m) => m.code !== MODULO_NO_LUGAR_DOS_QUADROS && !MODULOS_FORA_DO_MENU.has(m.code));
     expect(new Set(doMenu.map((m) => m.group)).size).toBe(doMenu.length);
     expect(getModuleDef(MODULO_NO_LUGAR_DOS_QUADROS)?.label).toBe("Controle interno");
   });
@@ -308,5 +309,20 @@ describe("Conversas fora do menu e de Setores e módulos (04/12/2026, MEL-1060)"
 
   it("módulo sem configuração também está fora do menu", () => {
     for (const code of MODULOS_SEM_CONFIGURACAO) expect(MODULOS_FORA_DO_MENU.has(code), code).toBe(true);
+  });
+});
+
+// A API do Connect (07/12/2026, FUN-1161): a leitura vem em todo plano, a
+// escrita nasce desligada; nenhuma das duas é tela do menu nem faz o Tech
+// aparecer na troca de setor.
+describe("módulos da API", () => {
+  it("leitura ligada e em todo plano; escrita desligada; os dois fora do menu, na tela das chaves", async () => {
+    const { MODULOS_DA_API, MODULOS_EM_TODO_PLANO } = await import("./module-catalog");
+    expect(getModuleDef("api_leitura")).toMatchObject({ sectorCode: "tech", defaultEnabled: true, fixedSector: true });
+    expect(getModuleDef("api_escrita")).toMatchObject({ sectorCode: "tech", defaultEnabled: false, fixedSector: true });
+    expect([...MODULOS_DA_API]).toEqual(["api_leitura", "api_escrita"]);
+    expect([...MODULOS_EM_TODO_PLANO]).toEqual(["api_leitura"]);
+    for (const code of MODULOS_DA_API) expect(MODULOS_FORA_DO_MENU.has(code)).toBe(true);
+    expect(MODULE_ROUTES.api_leitura).toBe("/admin/integracoes/api");
   });
 });

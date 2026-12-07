@@ -388,6 +388,21 @@ export const MODULE_CATALOG: ModuleDef[] = [
     defaultEnabled: false, icon: "GraduationCap", group: "Apoio", fixedSector: true,
   },
   {
+    // A API do Connect (07/12/2026, FUN-1161, decisão C do FUN-1151): a leitura
+    // pela chave do escritório — empresas, documentos fiscais, arquivos e
+    // chamados — vem em todo plano (MODULOS_EM_TODO_PLANO); a escrita, que chega
+    // na fase 2, nos planos de cima. Não são tela do menu (MODULOS_DA_API): a
+    // tela é a das chaves, em Administração › Integrações › API.
+    code: "api_leitura", label: "API (leitura)", sectorCode: "tech",
+    description: "Integrações do escritório (n8n, Power BI, ERP) leem empresas, documentos fiscais, arquivos e chamados pela chave de API",
+    defaultEnabled: true, icon: "KeyRound", group: "Automação", fixedSector: true,
+  },
+  {
+    code: "api_escrita", label: "API (escrita)", sectorCode: "tech",
+    description: "Integrações do escritório criam e alteram registros pela chave de API. Chega na fase 2 da API",
+    defaultEnabled: false, icon: "KeyRound", group: "Automação", fixedSector: true,
+  },
+  {
     code: "helpdesk", label: "Chamados", sectorCode: "tech",
     description: "Helpdesk interno: solicitações dos setores, atendimento, SLA e triagem conversacional por IA",
     defaultEnabled: false, icon: "Ticket", group: "Atendimento",
@@ -1362,6 +1377,9 @@ export const MODULE_ROUTES: Record<string, string> = {
   dre_economica:           "/dre/economica",
   dre_analises:            "/dre/analises",
   dre_orcamento:           "/dre/orcamento",
+  // A API (07/12/2026, FUN-1161): a tela das chaves; a escrita leva à mesma tela.
+  api_leitura:             "/admin/integracoes/api",
+  api_escrita:             "/admin/integracoes/api/escrita",
 };
 
 /**
@@ -1442,7 +1460,21 @@ export const FORA_DO_MENU_COM_SOLICITACOES: ReadonlySet<string> = new Set([...MO
  * lá. O módulo segue no catálogo pelas linhas do banco e pela prévia de teste
  * local do Fiscal.
  */
-export const MODULOS_FORA_DO_MENU: ReadonlySet<string> = new Set(["societario_minha_area", "controladoria_conversas", "fiscal_conferencia"]);
+export const MODULOS_FORA_DO_MENU: ReadonlySet<string> = new Set(["societario_minha_area", "controladoria_conversas", "fiscal_conferencia", "api_leitura", "api_escrita"]);
+
+/**
+ * Os módulos da API do Connect (07/12/2026, FUN-1161): ligam e desligam o que
+ * a chave do escritório pode fazer, e não são tela de setor — ficam fora do
+ * menu (acima) e não fazem o setor aparecer na troca de setor.
+ */
+export const MODULOS_DA_API: ReadonlySet<string> = new Set(["api_leitura", "api_escrita"]);
+
+/**
+ * Inclusos em todo plano, mesmo no que lista os módulos (07/12/2026, decisão C
+ * do FUN-1151: "leitura inclusa; escrita e webhooks no plano de cima"). O
+ * escritório ainda pode desligar em Setores e módulos.
+ */
+export const MODULOS_EM_TODO_PLANO: ReadonlySet<string> = new Set(["api_leitura"]);
 
 /**
  * Fora também da lista de módulos de Setores e módulos: o módulo segue no
