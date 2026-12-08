@@ -23,6 +23,28 @@ export const repositorioSchema = z.string().trim().max(300).nullish().transform(
   return repositorio;
 });
 
+// Palavras de ligação que não entram no identificador ("Importar planilhas do
+// Domínio" → importar_planilhas_dominio).
+const LIGACOES = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "nas", "nos", "para", "com"]);
+
+/**
+ * O identificador do robô gerado do nome (08/12/2026, Notion 07/12, ponto 32,
+ * MEL-1209): sem acento, minúsculo, palavras ligadas por "_", sem as palavras
+ * de ligação e com até 60 letras — sempre no formato do `slugSchema`. Nome sem
+ * letra nem número dá "" (quem cadastra digita o identificador).
+ */
+export function identificadorDoNome(nome: string): string {
+  const palavras = nome.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const uteis = palavras.filter(p => !LIGACOES.has(p));
+  let id = "";
+  for (const p of uteis.length ? uteis : palavras) {
+    const proximo = id ? `${id}_${p}` : p;
+    if (proximo.length > 60) { if (!id) id = p.slice(0, 60); break; }
+    id = proximo;
+  }
+  return id;
+}
+
 export const watcherSchema = z.object({
   slug: slugSchema, name: z.string().trim().min(1).max(120),
   ownerId: textoOpcional(191),

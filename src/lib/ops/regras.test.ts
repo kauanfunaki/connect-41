@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atividade, caminhoDoEvento, diaEmSaoPaulo, ehIngestaoOps, eventoSchema, filtrosSchema, periodoDoDia, lerRepositorio, watcherSchema } from "./regras";
+import { atividade, caminhoDoEvento, diaEmSaoPaulo, ehIngestaoOps, eventoSchema, filtrosSchema, identificadorDoNome, periodoDoDia, lerRepositorio, slugSchema, watcherSchema } from "./regras";
 import { getModuleDef, getModuleRoute } from "@/lib/module-catalog";
 import { linkDaNotificacao } from "@/lib/notificacaoLink";
 
@@ -102,5 +102,24 @@ describe("repositório do sistema (03/12/2026, funcionalidade-1015)", () => {
     const r = watcherSchema.safeParse({ ...base, repository: "loggers" });
     expect(r.success).toBe(false);
     expect(r.error?.issues[0].message).toMatch(/dono\/nome/);
+  });
+});
+
+describe("identificador gerado do nome (08/12/2026, MEL-1209)", () => {
+  it("tira acento e palavras de ligação e liga por _", () => {
+    expect(identificadorDoNome("Importar planilhas do Domínio")).toBe("importar_planilhas_dominio");
+    expect(identificadorDoNome("  XLS → TXT (Fiscal)  ")).toBe("xls_txt_fiscal");
+    expect(identificadorDoNome("Conciliação de 2026")).toBe("conciliacao_2026");
+  });
+  it("nome só de ligação fica com as palavras; sem letra nem número fica vazio", () => {
+    expect(identificadorDoNome("De Para")).toBe("de_para");
+    expect(identificadorDoNome("!!!")).toBe("");
+  });
+  it("sempre passa no formato do identificador e não passa de 60 letras", () => {
+    for (const nome of ["Robô", "a".repeat(80), "palavra ".repeat(20), "Ação-1_teste__2"]) {
+      const id = identificadorDoNome(nome);
+      expect(id.length).toBeLessThanOrEqual(60);
+      expect(slugSchema.safeParse(id).success).toBe(true);
+    }
   });
 });

@@ -18,6 +18,13 @@ type Props = {
   erro?: React.ReactNode;
   /** Explicação curta à esquerda dos botões, quando não há erro. */
   nota?: React.ReactNode;
+  /**
+   * Um controle encostado à esquerda da barra (08/12/2026, Notion 07/12, ponto
+   * 32, MEL-1209): o interruptor "Recebendo" do cadastro do Orquestrador. O
+   * estado do registro que vale para o cadastro inteiro, longe dos campos e
+   * perto do salvar. Com ele, o erro e a nota passam para junto dos botões.
+   */
+  esquerda?: React.ReactNode;
   /** Trava o envio além do `pending` (campo obrigatório vazio, por exemplo). */
   submitDisabled?: boolean;
   /** Sem a linha de cima: rodapé dentro de um bloco que já tem a sua. */
@@ -110,6 +117,7 @@ export function FormFooter({
   onCancel,
   erro,
   nota,
+  esquerda,
   submitDisabled = false,
   semDivisoria = false,
   size = "md",
@@ -128,12 +136,13 @@ export function FormFooter({
     <div
       className={`flex flex-wrap items-center justify-end gap-3 ${moldura}`.trim()}
     >
+      {esquerda && <div className="mr-auto flex min-w-0 items-center gap-3">{esquerda}</div>}
       {erro ? (
-        <p className="mr-auto text-helper font-medium text-danger" role="alert">
+        <p className={`${esquerda ? "" : "mr-auto "}text-helper font-medium text-danger`} role="alert">
           {erro}
         </p>
       ) : nota ? (
-        <p className="mr-auto text-helper text-fg-muted">{nota}</p>
+        <p className={`${esquerda ? "" : "mr-auto "}text-helper text-fg-muted`}>{nota}</p>
       ) : null}
       <EmpresaDoRegistro />
       {cancelHref !== undefined ? (
