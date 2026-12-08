@@ -160,6 +160,38 @@ usam a mesma peça quando gravarem.
   o Omie aceita (as contas ligadas a uma conta corrente de lá; os cadastros com
   o código do Omie).
 
+### Boleto e PIX pelo Omie (08/12/2026, FUN-1263)
+
+O mesmo caminho da prévia, para a cobrança da conta a receber que vem do Omie
+(módulo 6 do plano do BPO, caminho A: a remessa CNAB continua no Omie).
+
+- **A aba "Boleto e PIX" na gaveta do título**, só na conta a receber que vem
+  do Omie: um bloco Boleto e um bloco PIX, com o rótulo em caixa alta como as
+  outras abas. Sem boleto, o `VazioDeSecao` diz o que falta e traz o botão
+  ("Gerar boleto no Omie"); o título que não pode ter boleto (sem conta
+  corrente com cobrança, quitado) diz o porquê no lugar do botão.
+- **Gerar, prorrogar e cancelar abrem o painel ao lado com a `PreviaNoOmie`**;
+  prorrogar pede antes a data. Cancelar o boleto e o PIX fica no "⋯" (o que
+  encerra vai no menu, vermelho) e é do administrador do setor: os outros veem
+  o item apagado com o motivo.
+- **Código para copiar:** a linha digitável e o PIX copia e cola vão no
+  `CodigoParaCopiar` (`src/components/shared`) — o rótulo em cima, o código
+  inteiro em letra de máquina numa caixa de apoio, que quebra onde precisar e
+  nunca corta com "…", e o "Copiar" ao lado, que diz "Copiado" por um
+  instante. Use a mesma peça para qualquer código que a pessoa cola em outro
+  lugar.
+- **A situação da remessa é selo:** "Esperando remessa" (âmbar, com a dica do
+  que fazer no Omie) até alguém marcar; depois, "Foi na remessa em dd/mm".
+  O boleto achado na leitura leva o selo "Gerado no Omie".
+- **"Esperando remessa" é aba de Contas a receber**, só na empresa lida do
+  Omie, com a contagem na aba: um `ListaComTitulo` por conta corrente (é por
+  conta que o Omie gera o arquivo), com a seleção e "Foram na remessa (N)" na
+  linha do título, e o `Aviso tom="info"` dizendo que a remessa é gerada no
+  Omie.
+- **Em lote:** "Gerar boleto das marcadas" na barra de seleção; a prévia diz,
+  num `BlocoRecolhivel` fechado, as contas que ficam de fora e o porquê, e o
+  resto segue.
+
 ## Peças comuns de 02/12/2026 (melhoria-993)
 
 - **Controle à esquerda do rodapé** (08/12/2026, MEL-1209): o `FormFooter` aceita `esquerda`, encostado à esquerda da barra — o interruptor do estado do registro ("Recebendo" no cadastro do Orquestrador). Com ele, o erro e a nota passam para junto dos botões.

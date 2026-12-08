@@ -3,7 +3,10 @@ import { RECORTES_A_PAGAR, RECORTES_A_RECEBER } from "@/lib/financeiro/exportaca
 import { empresaLidaDoOmie } from "@/lib/integracoes/omie/viradaServidor";
 import { acessoDoModulo } from "@/lib/integracoes/omie/gravacaoServidor";
 import { IncluirNoOmie } from "./ContasNoOmie";
-import { Wallet, AlertTriangle, CalendarClock, CheckCircle2, List, BarChart3, HandCoins, CreditCard, Building2 } from "lucide-react";
+import { Wallet, AlertTriangle, CalendarClock, CheckCircle2, List, BarChart3, HandCoins, CreditCard, Building2, Send } from "lucide-react";
+import { boletosEsperandoRemessa, contarEsperandoRemessa } from "@/lib/integracoes/omie/boletosNoOmieServidor";
+import { agruparPorConta } from "@/lib/integracoes/omie/boletosNoOmie";
+import { EsperandoRemessa } from "./EsperandoRemessa";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -128,8 +131,9 @@ export async function ContasPage({
   // Adiantamentos e Cartões em aba própria (Pagar/Receber A, página de opções
   // de 04/11/2026) — eram blocos recolhíveis em cima da lista. Cartão é só de
   // contas a pagar.
-  const ABAS_DA_TELA = aPagar ? (["contas", "adiantamentos", "cartoes", "analise"] as const) : (["contas", "adiantamentos", "analise"] as const);
-  type Aba = "contas" | "adiantamentos" | "cartoes" | "analise";
+  // "Esperando remessa" (08/12/2026, FUN-1263): só a receber, e só aparece na empresa lida do Omie.
+  const ABAS_DA_TELA = aPagar ? (["contas", "adiantamentos", "cartoes", "analise"] as const) : (["contas", "adiantamentos", "analise", "remessa"] as const);
+  type Aba = "contas" | "adiantamentos" | "cartoes" | "analise" | "remessa";
   const aba: Aba = (ABAS_DA_TELA as readonly string[]).includes(params.aba ?? "") ? (params.aba as Aba) : "contas";
   const recorte =
     aba === "contas" ? recortes.find((r) => r.chave === params.recorte)?.chave ?? "todas" : "abertas";
@@ -186,6 +190,15 @@ export async function ContasPage({
   const lidaDoOmie = empresaId ? await empresaLidaDoOmie(ctx.tenantId, empresaId) : false;
   // Quem grava no Omie pelo módulo (a regra da base, fase 1): o setor que o opera.
   const gravaNoOmie = lidaDoOmie ? (await acessoDoModulo(ctx, modulo)).acesso.gravar : false;
+  // Os boletos que esperam a remessa no Omie (08/12/2026, FUN-1263, caminho A):
+  // o número da aba, e a lista quando ela está aberta.
+  const [esperandoRemessa, gruposDaRemessa] =
+    !aPagar && lidaDoOmie && empresaId
+      ? await Promise.all([
+          contarEsperandoRemessa(ctx.tenantId, [empresaId]),
+          aba === "remessa" ? boletosEsperandoRemessa(ctx.tenantId, [empresaId]).then(agruparPorConta) : null,
+        ])
+      : [null, null];
 
   const filtro = { recorte, competencia: params.competencia, empresaId: empresaId ?? undefined, empresaIds: empresasDeTodas ?? undefined, funis };
   // Cada aba consulta só o que mostra: a lista, uma página; a análise, as em
@@ -367,6 +380,9 @@ export async function ContasPage({
           { chave: "adiantamentos", rotulo: "Adiantamentos", href: comParam("aba", "adiantamentos"), icone: <HandCoins /> },
           ...(aPagar ? [{ chave: "cartoes", rotulo: "Cartões", href: comParam("aba", "cartoes"), icone: <CreditCard /> }] : []),
           { chave: "analise", rotulo: "Análise", href: comParam("aba", "analise"), icone: <BarChart3 /> },
+          ...(esperandoRemessa !== null
+            ? [{ chave: "remessa", rotulo: "Esperando remessa", href: comParam("aba", "remessa"), icone: <Send />, contagem: esperandoRemessa || undefined }]
+            : []),
         ]}
         ativa={aba}
       />
@@ -412,7 +428,13 @@ export async function ContasPage({
 
       {/* A Análise é relatório da tela inteira: o Filtros fica fora de casco.
           Na lista, vai na barra da tabela (05/10/2026). */}
-      {(aba === "adiantamentos" || aba === "cartoes") && !empresaId ? (
+      {aba === "remessa" ? (
+        gruposDaRemessa ? (
+          <EsperandoRemessa grupos={gruposDaRemessa} hrefBase={comParam("aba", undefined)} podeMarcar={gravaNoOmie} />
+        ) : (
+          <EmptyState title="Só nas empresas lidas do Omie" description="A remessa de cobrança é gerada no Omie: escolha uma empresa que ainda é lida de lá." icon={<Send />} />
+        )
+      ) : (aba === "adiantamentos" || aba === "cartoes") && !empresaId ? (
         <EmptyState
           title="Escolha uma empresa"
           description={aba === "cartoes" ? "Os cartões de crédito são de cada empresa." : "Os adiantamentos são de cada empresa, como a conta de adiantamento."}
@@ -437,7 +459,13 @@ export async function ContasPage({
         <>
           {porProjeto && <TotaisPorProjeto totais={porProjeto} aPagar={aPagar} hrefDoProjeto={hrefDoProjeto} />}
           {linhasDaTela.length > 0 && (
-            <AcoesEmLoteDasContas comCentro={podeDefinirCentro} aPagar={aPagar} hojeISO={hojeKey} paginada={lista.totalDePaginas > 1} />
+            <AcoesEmLoteDasContas
+              comCentro={podeDefinirCentro}
+              aPagar={aPagar}
+              hojeISO={hojeKey}
+              paginada={lista.totalDePaginas > 1}
+              boletosNoOmie={!aPagar && lidaDoOmie && gravaNoOmie}
+            />
           )}
           <CascoDaTabela
             // O total do filtro, não o da página: "312 contas", e a paginação
