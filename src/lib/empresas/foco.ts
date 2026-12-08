@@ -81,6 +81,8 @@ export const TELAS_DO_FOCO = [
   "/producao",
   "/notas-emitidas",
   "/pedidos-de-venda",
+  // Os Contratos de serviço do cliente (08/12/2026, FUN-1262): uma empresa por vez.
+  "/contratos-de-servico",
   "/pedidos-de-compra",
   "/previa-de-fechamento",
   // DP 2 (11/11/2026): as telas de uma empresa, uma a uma. `/dp2` inteiro não
@@ -134,6 +136,7 @@ export const MODULOS_DO_FOCO: ReadonlySet<string> = new Set([
   // fechamento, que já escolhiam a empresa pela faixa.
   "bpo_notas_emitidas",
   "bpo_pedidos_venda",
+  "bpo_contratos",
   "bpo_pedidos_compra",
   "bpo_previa_fechamento",
   "bpo_fluxo_caixa",

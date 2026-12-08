@@ -74,7 +74,8 @@ describe("montarMenuDoSetor", () => {
     // Compras, por enquanto, só com os Pedidos de compra (06/12/2026, MEL-1150).
     // A Produção (08/12/2026, FUN-1227) logo depois do Estoque, como no Omie.
     expect(grupos.slice(2)).toEqual(["Vendas e notas", "Pedidos de compra", getModuleDef("bpo_estoque_omie")!.label, getModuleDef("bpo_producao")!.label, "Relatórios", "Cliente", "Cadastros financeiros"]);
-    expect(menu[2]).toBe("Vendas e notas: Emitir NFS-e, Notas emitidas, Pedidos de venda");
+    // Os Contratos de serviço (08/12/2026, FUN-1262) depois dos Pedidos de venda.
+    expect(menu[2]).toBe("Vendas e notas: Emitir NFS-e, Notas emitidas, Pedidos de venda, Contratos de serviço");
   });
 
   it("BPO: a ordem escolhida no organizador vence a ordem das telas do setor", () => {
