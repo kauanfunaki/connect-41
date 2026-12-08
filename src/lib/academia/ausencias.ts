@@ -74,3 +74,30 @@ export function periodoDaFolgaDaEscala(e: { date: Date; dayOff: boolean; status:
   const dia = iso(e.date);
   return { inicio: dia, fim: dia };
 }
+
+/** Os registros da ficha da pessoa, como o servidor lê (./servidor.ts, `ausenciasDaSequencia`). */
+export type RegistrosDeAusencia = {
+  ferias: Parameters<typeof periodoDasFerias>[0][];
+  feriasDoDp2: Parameters<typeof periodoDasFeriasDoDp2>[0][];
+  afastamentos: Parameters<typeof periodoDoAfastamento>[0][];
+  folgas: Parameters<typeof periodoDaFolgaDaEscala>[0][];
+};
+
+/**
+ * Os dias ausentes a partir dos registros de agora. A sequência não guarda
+ * nada no banco: é refeita a cada leitura com os registros do momento. Por
+ * isso o registro feito DEPOIS do dia (o atestado lançado três dias depois, a
+ * falta abonada só na semana seguinte, a folga marcada na escala
+ * retroativamente) conserta a sequência, o recorde ("maior") e as conquistas
+ * de sequência já na leitura seguinte (Notion 07/12, ponto 19.12, FUN-1192).
+ */
+export function ausenciasDosRegistros(r: RegistrosDeAusencia, hoje: string): Set<string> {
+  return diasDasAusencias(
+    [
+      ...r.ferias.map(periodoDasFerias),
+      ...r.feriasDoDp2.map(periodoDasFeriasDoDp2),
+      ...r.afastamentos.map((a) => periodoDoAfastamento(a, hoje)),
+      ...r.folgas.map(periodoDaFolgaDaEscala),
+    ].filter((p): p is Periodo => p !== null),
+  );
+}

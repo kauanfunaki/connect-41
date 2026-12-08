@@ -25,6 +25,14 @@
 //     atestado, licença, falta abonada e a folga da escala — ver
 //     ./ausencias.ts) também não quebram nem gastam a folga da semana. O dia
 //     ausente não soma sozinho; feito, soma, como no feriado.
+//
+// Ponto 19.12 (FUN-1192): nada da sequência é gravado — nem a atual, nem o
+// recorde ("maior"), nem o dia perdido. Tudo sai daqui, a cada leitura, com os
+// registros do momento; então o registro de ausência feito depois do dia (o
+// atestado lançado dias depois, a folga marcada na escala retroativamente)
+// conserta a sequência e o recorde na leitura seguinte. As conquistas de
+// sequência saem do recorde (`fatosDaPessoa`) e ganham a data no Feed nessa
+// leitura. Não existe aviso de "perdeu a sequência" para desfazer.
 
 import { diaDaSemana, ehFimDeSemana, somarDias } from "@/lib/datas/calendario";
 
