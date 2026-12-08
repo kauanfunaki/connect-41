@@ -192,6 +192,8 @@ export type EntradaMensal = {
   diasDeDescanso: number;
   /** Os feriados estaduais e municipais do mês (funcionalidade-863), para a memória do DSR. */
   feriadosLocais?: string;
+  /** Quais dias são de descanso, para a memória do DSR (calendario.descricaoDoDescanso); sem ele, "domingos e feriados". */
+  descricaoDoDescanso?: string;
   /**
    * Férias gravadas que caem no mês (funcionalidade-745): o salário paga só os
    * dias fora delas, e as férias entram para o INSS e o FGTS do mês.
@@ -604,7 +606,7 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
         R("DSR"),
         dsr,
         `${e.diasDeDescanso}/${e.diasUteis}`,
-        `${reais(r2(variaveisParaDsr))} ÷ ${e.diasUteis} dias úteis × ${e.diasDeDescanso} domingos e feriados${e.feriadosLocais ? ` (com os feriados locais: ${e.feriadosLocais})` : ""}`
+        `${reais(r2(variaveisParaDsr))} ÷ ${e.diasUteis} dias úteis × ${e.diasDeDescanso} ${e.descricaoDoDescanso ?? "domingos e feriados"}${e.feriadosLocais ? ` (com os feriados locais: ${e.feriadosLocais})` : ""}`
       )
     );
   }

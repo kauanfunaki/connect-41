@@ -22,7 +22,7 @@ import { aplicarAjustes, type AjusteAplicado } from "./ajustesDoCalculo";
 import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
 import { r2 } from "@/lib/rescisao/constantes";
-import { diasDoMes } from "./calendario";
+import { descricaoDoDescanso, diasDoMes } from "./calendario";
 import { descansoDaJornada } from "@/lib/empresas/jornada";
 import { CONVENCAO_DA_CLT, type CalculoDaPessoa, type ConvencaoDoMotor, type EmpresaDoMotor, type Insalubridade, type ItemDoHolerite, type VinculoDoMotor } from "./mensal";
 import { calcularDecimo } from "./decimo";
@@ -768,6 +768,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
         diasUteis,
         diasDeDescanso,
         feriadosLocais: feriadosLocais.length ? rotuloDosFeriados(feriadosLocais) : undefined,
+        descricaoDoDescanso: descricaoDoDescanso({ sabadoDescanso: cfg.parametros.sabadoDescanso, descansoDaJornada: cfg.parametros.descansoDaJornada }),
         ferias: feriasDe.get(p.id),
         diasDeSuspensao: suspensaoDe(p.id),
         diasUteisDoVt,

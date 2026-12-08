@@ -73,6 +73,20 @@ export function diasDoMes(
 
 export type OpcoesDoCalendario = { sabadoDescanso?: boolean; descansoDaJornada?: readonly number[] };
 
+const NOMES_DO_DESCANSO = ["segundas", "terças", "quartas", "quintas", "sextas", "sábados"];
+
+/**
+ * Quais dias entram no descanso do DSR, para a memória: "domingos e feriados"
+ * ou, com o sábado (parâmetro da empresa) ou folga da jornada, "domingos,
+ * sábados e feriados" (08/12/2026, FUN-758).
+ */
+export function descricaoDoDescanso(opcoes: OpcoesDoCalendario = {}): string {
+  const dias = new Set<number>(opcoes.descansoDaJornada ?? []);
+  if (opcoes.sabadoDescanso) dias.add(6);
+  const extras = [...dias].filter((d) => d >= 1 && d <= 6).sort((a, b) => a - b).map((d) => NOMES_DO_DESCANSO[d - 1]);
+  return ["domingos", ...extras].join(", ") + " e feriados";
+}
+
 function ehDiaUtil(d: Date, feriados: ReadonlySet<string>, opcoes: OpcoesDoCalendario): boolean {
   const semana = d.getUTCDay();
   return !(semana === 0 || feriados.has(iso(d)) || (opcoes.sabadoDescanso && semana === 6) || (opcoes.descansoDaJornada ?? []).includes(semana));
