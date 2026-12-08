@@ -138,7 +138,6 @@
     "components/academia/RodadaDeLogica.tsx": 3,
     "components/academia/TabelaDaMedia.tsx": 1,
     "components/academia/TabelaDoRanking.tsx": 1,
-    "components/admin/AddFeriadoForm.tsx": 1,
     "components/admin/AddObrigacaoForm.tsx": 2,
     "components/admin/AssinaturaDoTenantForm.tsx": 1,
     "components/admin/CatalogoDeIntegracoes.tsx": 2,

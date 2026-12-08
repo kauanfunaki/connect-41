@@ -1,4 +1,4 @@
-import { CalendarOff, Check, Flame, X } from "lucide-react";
+import { CalendarOff, Check, Flame, Palmtree, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { INICIAIS_DA_SEMANA, dataBR } from "@/lib/datas/calendario";
@@ -10,6 +10,7 @@ const CELULA: Record<EstadoDoDia, string> = {
   feito: "border-success/30 bg-success-bg text-success-fg",
   perdido: "border-danger/25 bg-danger-bg text-danger-fg",
   feriado: "border-dashed border-border bg-surface-2 text-fg-muted",
+  ausencia: "border-dashed border-border bg-surface-2 text-fg-muted",
   hoje: "border-2 border-grupo bg-grupo/5 text-grupo-fg",
   vazio: "border-border-soft text-fg-muted",
 };
@@ -17,7 +18,8 @@ const CELULA: Record<EstadoDoDia, string> = {
 const ROTULO_DO_ESTADO: Record<EstadoDoDia, string> = {
   feito: "feito",
   perdido: "perdido",
-  feriado: "feriado do escritório",
+  feriado: "sem expediente no escritório",
+  ausencia: "folga ou ausência",
   hoje: "hoje",
   vazio: "",
 };
@@ -26,6 +28,7 @@ const ICONE: Partial<Record<EstadoDoDia, React.ReactNode>> = {
   feito: <Check size={12} strokeWidth={3} aria-hidden />,
   perdido: <X size={12} strokeWidth={3} aria-hidden />,
   feriado: <CalendarOff size={12} aria-hidden />,
+  ausencia: <Palmtree size={12} aria-hidden />,
 };
 
 const primeiraMaiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -45,7 +48,7 @@ function Celula({ d, inicial }: { d: DiaDoQuadro; inicial: string }) {
 }
 
 function Legenda() {
-  const itens: [EstadoDoDia, string][] = [["feito", "Feito"], ["perdido", "Perdido"], ["feriado", "Feriado do escritório"], ["hoje", "Hoje"]];
+  const itens: [EstadoDoDia, string][] = [["feito", "Feito"], ["perdido", "Perdido"], ["feriado", "Sem expediente"], ["ausencia", "Folga ou ausência"], ["hoje", "Hoje"]];
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-helper text-fg-muted" aria-label="Legenda">
       {itens.map(([estado, rotulo]) => (
@@ -65,6 +68,9 @@ function Legenda() {
  * quadro, e o feriado do escritório aparece com o nome no título. Desde a
  * resposta do Kauan ao 7B (02/12/2026), o desafio feito no fim de semana ou no
  * feriado soma; sem ele, o dia não quebra a sequência — por isso é "opcional".
+ * Desde 07/12/2026 (FUN-1192), o dia sem expediente do escritório entra como o
+ * feriado, e a folga ou ausência da pessoa (férias, afastamento, folga da
+ * escala) aparece à parte, também sem quebrar.
  */
 export function QuadroDaSequencia({
   desafio,

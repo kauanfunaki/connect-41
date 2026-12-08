@@ -13,7 +13,7 @@ import { randomUUID } from "crypto";
 import { getPrisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import { saoPauloParts } from "@/lib/agenda";
-import { feriadosDoEscritorio } from "@/lib/feriados";
+import { feriadosOficiaisDoEscritorio } from "@/lib/feriados";
 import { instanteDaData } from "./periodo";
 import { statusInicialDoManual } from "./manual";
 import { contextoDeEntrada, registrarEnvios } from "./aprovacao/servidor";
@@ -56,7 +56,7 @@ export async function estenderSeries(p: { hojeKey?: string } = {}): Promise<Resu
     if (s.total !== null && s.lastIndex >= s.total) continue;
     const r = repeticaoDaSerie(s);
     if (!r) continue;
-    if (!feriadosDo.has(s.tenantId)) feriadosDo.set(s.tenantId, new Set((await feriadosDoEscritorio(s.tenantId)).keys()));
+    if (!feriadosDo.has(s.tenantId)) feriadosDo.set(s.tenantId, new Set((await feriadosOficiaisDoEscritorio(s.tenantId)).keys()));
     const novas = ocorrenciasDaRepeticao(
       { vencimentoKey: s.firstDueDate, competencia: s.firstCompetence },
       r,

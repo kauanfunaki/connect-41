@@ -30,6 +30,7 @@ import { atalhoPorId, avaliarAtalhos, sortearPedidos } from "./atalhos";
 import { ehDiaDeTrabalho, indiceDoDesafio, quadroDaSequencia, sequenciaDeDias, type SemanaDoQuadro, type Sequencia } from "./sequencia";
 import { usoPorId, type AtivosPorNivel, type Banco, type LinhaDoUso } from "./saude";
 import { feriadosDoEscritorio } from "@/lib/feriados";
+import { diasDasAusencias, periodoDaFolgaDaEscala, periodoDasFerias, periodoDasFeriasDoDp2, periodoDoAfastamento } from "./ausencias";
 import { metaDaPessoa } from "./metaServidor";
 import {
   melhorDoMes, montarMediaDosTestes, montarRanking, numeroEmTexto, posicaoDe, recorteDoRanking, semQuemSaiu,
@@ -302,12 +303,50 @@ const diasDoDesafio = cache(async (userId: string): Promise<string[]> => {
 export const feriadosDaSequencia = cache((tenantId: string) => feriadosDoEscritorio(tenantId));
 
 /**
+ * Os dias em que a pessoa estava ausente — férias, afastamento, falta abonada,
+ * folga da escala (Notion 07/12, ponto 15, FUN-1192; ver ./ausencias.ts) —,
+ * pela ficha em Pessoas ligada à conta. Sem ficha ligada, nenhum. Memorizado
+ * por requisição; erro de leitura não derruba a sequência.
+ */
+export const ausenciasDaSequencia = cache(async (tenantId: string, userId: string, hoje: string): Promise<Set<string>> => {
+  try {
+    const db = getPrisma();
+    const pessoa = await db.person.findFirst({ where: { tenantId, linkedUserId: userId }, select: { id: true } });
+    if (!pessoa) return new Set();
+    const where = { tenantId, personId: pessoa.id };
+    const [ferias, feriasDoDp2, afastamentos, folgas] = await Promise.all([
+      db.vacation.findMany({ where, select: { startDate: true, returnDate: true, days: true, status: true }, take: 200 }),
+      db.dp2Ferias.findMany({ where, select: { inicioGozo: true, diasGozo: true }, take: 200 }),
+      db.absence.findMany({ where, select: { type: true, status: true, startDate: true, returnDate: true, lostDays: true }, take: 500 }),
+      db.scheduleEntry.findMany({ where: { ...where, dayOff: true }, select: { date: true, dayOff: true, status: true }, take: 1000 }),
+    ]);
+    return diasDasAusencias(
+      [
+        ...ferias.map(periodoDasFerias),
+        ...feriasDoDp2.map(periodoDasFeriasDoDp2),
+        ...afastamentos.map((a) => periodoDoAfastamento(a, hoje)),
+        ...folgas.map(periodoDaFolgaDaEscala),
+      ].filter((p): p is NonNullable<typeof p> => p !== null),
+    );
+  } catch (err) {
+    console.error("[academia] ausências da pessoa", err);
+    return new Set();
+  }
+});
+
+/**
  * A sequência de dias de trabalho de quem olha. Barata: uma leitura pelo
- * índice (userId, teste, dia) e os feriados do escritório (pelo tenantId).
+ * índice (userId, teste, dia), os feriados do escritório (pelo tenantId) e as
+ * ausências da pessoa (pela ficha ligada à conta).
  */
 export async function sequenciaDaPessoa(ctx: Pick<Quem, "tenantId" | "userId">, agora: Date = new Date()): Promise<Sequencia> {
-  const [feitos, feriados] = await Promise.all([diasDoDesafio(ctx.userId), feriadosDaSequencia(ctx.tenantId)]);
-  return sequenciaDeDias(feitos, diaDoInstante(agora), feriados);
+  const hoje = diaDoInstante(agora);
+  const [feitos, feriados, ausencias] = await Promise.all([
+    diasDoDesafio(ctx.userId),
+    feriadosDaSequencia(ctx.tenantId),
+    ausenciasDaSequencia(ctx.tenantId, ctx.userId, hoje),
+  ]);
+  return sequenciaDeDias(feitos, hoje, feriados, ausencias);
 }
 
 /**
@@ -318,9 +357,13 @@ export async function quadroDaSequenciaDaPessoa(
   ctx: Pick<Quem, "tenantId" | "userId">,
   agora: Date = new Date(),
 ): Promise<{ semanas: SemanaDoQuadro[]; hojeConta: boolean }> {
-  const [feitos, feriados] = await Promise.all([diasDoDesafio(ctx.userId), feriadosDaSequencia(ctx.tenantId)]);
   const hoje = diaDoInstante(agora);
-  return { semanas: quadroDaSequencia(feitos, hoje, feriados), hojeConta: ehDiaDeTrabalho(hoje, feriados) };
+  const [feitos, feriados, ausencias] = await Promise.all([
+    diasDoDesafio(ctx.userId),
+    feriadosDaSequencia(ctx.tenantId),
+    ausenciasDaSequencia(ctx.tenantId, ctx.userId, hoje),
+  ]);
+  return { semanas: quadroDaSequencia(feitos, hoje, feriados, undefined, ausencias), hojeConta: ehDiaDeTrabalho(hoje, feriados) };
 }
 
 /** O texto do desafio do dia: o mesmo para todo o escritório (`indiceDoDesafio`). */
