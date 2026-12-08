@@ -2415,9 +2415,21 @@ model User {
   accentColor  String?  @db.VarChar(7)
   /// O aniversário da pessoa (07/12/2026, FUN-1066): "MM-DD", só dia e mês,
   /// informado por ela em Configurações › Sua conta para a abertura do dia
-  /// lembrar. Só a própria pessoa vê; não vai para lista, API nem log.
+  /// lembrar. Só a própria pessoa vê (a não ser que ela ligue no cartão de
+  /// perfil, `perfilMostraAniversario`); não vai para lista, API nem log.
   /// Nulo usa a data de nascimento da ficha ligada (`Person.linkedUserId`).
   birthdayMonthDay String? @db.VarChar(5)
+  /// O que os colegas veem no cartão de perfil (08/12/2026, FUN-1193): cada
+  /// opção é ligada só pela própria pessoa, em Sua conta › "O que os colegas
+  /// veem"; tudo nasce desligado e o administrador não liga por ela. Ver
+  /// `src/lib/perfil/cartao.ts`.
+  perfilMostraAniversario Boolean @default(false)
+  perfilMostraDesde       Boolean @default(false)
+  perfilMostraCargo       Boolean @default(false)
+  perfilMostraPerguntas   Boolean @default(false)
+  /// "Pode me perguntar sobre": texto curto da própria pessoa (até 120
+  /// caracteres). Desligar guarda o texto, que volta ao religar.
+  perfilPerguntas         String? @db.VarChar(120)
   /// O setor de origem (02/12/2026, Ajustes Gerais 6D): o setor real de quem
   /// tem acesso a todos (Admin e Super Admin), gravado no que a pessoa envia —
   /// transferência, chamado, resultado da Academia — no lugar do setor em que

@@ -131,6 +131,8 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
   const dadosAtuais: DadosDoChamado = { title: t.title, description: t.description, categoryId: t.categoryId, requesterSectorCode: t.requesterSectorCode, priority: t.priority, requestData: t.requestData as Record<string, string>, tags: t.tags as string[], handlingSectorCode: t.handlingSectorCode };
   const nome = (id: string) => usuarios.find(u => u.id === id)?.name ?? pessoasDoHub.find(u => u.id === id)?.name ?? "Usuário indisponível";
   const foto = (id: string) => usuarios.find(u => u.id === id)?.photoUrl ?? null;
+  // Só quem é usuário do escritório abre o cartão de perfil (FUN-1193); a pessoa do Hub, não.
+  const usuarioDoCartao = (id: string) => (usuarios.some(u => u.id === id) ? id : null);
   const nomeDoSetor = (code: string) => setores.find(s => s.code === code)?.label ?? code;
   const ciclo = t.cycles[0], encerrado = fechado(t.status), triando = emTriagem(t.status);
   const prazo = painelDoPrazo(ciclo, t.status, agora);
@@ -341,7 +343,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="titulo-conversa" className="text-card-title font-semibold text-fg">Conversa</h2>
             {temEventos && temMensagens && <SegmentedControl label="O que mostrar na conversa" active={soMensagens ? "mensagens" : "tudo"} onChange={k => setSoMensagens(k === "mensagens")} items={[{ key: "tudo", label: "Tudo" }, { key: "mensagens", label: "Só mensagens" }]} />}
           </div>
-          {linha.length ? <LinhaDoTempo itens={linha} nome={nome} foto={foto} soMensagens={soMensagens} /> : <p className="text-ui text-fg-muted">Ainda não há mensagens.</p>}
+          {linha.length ? <LinhaDoTempo itens={linha} nome={nome} foto={foto} usuario={usuarioDoCartao} soMensagens={soMensagens} /> : <p className="text-ui text-fg-muted">Ainda não há mensagens.</p>}
           {/* Quem pediu, quando a equipe espera a resposta dele: o destaque acima da caixa (18/11/2026). */}
           {p.responder && souQuemPediu && aguardandoSolicitante(t.status) && <Aviso tom="atencao" icone={<MessageSquareReply />}><p className="font-semibold">A equipe espera a sua resposta.</p><p className="text-fg-secondary">Responda abaixo para o atendimento continuar.</p></Aviso>}
           {p.responder ? <div id={ID_DA_CAIXA}><CaixaDeMensagem chamado={{ id: t.id, draftId: t.draftId, version: t.version }} podeInterno={p.operar} /></div> : avisoSemCaixa}

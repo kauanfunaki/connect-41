@@ -8,7 +8,8 @@ import { SeloDaRaridade } from "./SeloDaRaridade";
 import { nomeDoMes } from "@/lib/academia/regras";
 import type { CodigoDaConquista, ConquistaNaTela } from "@/lib/academia/conquistas";
 
-const ICONE: Record<CodigoDaConquista, LucideIcon> = {
+/** O ícone de cada conquista — também no cartão de perfil (FUN-1193). */
+export const ICONE_DA_CONQUISTA: Record<CodigoDaConquista, LucideIcon> = {
   "primeiro-teste": Footprints,
   "primeiro-desafio": CalendarCheck,
   "sequencia-7": Flame,
@@ -76,7 +77,7 @@ export function ConquistasDaPessoa({
       )}
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         {conquistas.map((c) => {
-          const Icone = c.tem ? ICONE[c.codigo] : Lock;
+          const Icone = c.tem ? ICONE_DA_CONQUISTA[c.codigo] : Lock;
           return (
             <li
               key={c.codigo}

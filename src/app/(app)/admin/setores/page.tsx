@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, FlaskConical, LayoutGrid, PanelLeft, Pencil, Plus, SlidersHorizontal } from "lucide-react";
+import { CalendarDays, FlaskConical, LayoutGrid, PanelLeft, Pencil, Plus, SlidersHorizontal, Users } from "lucide-react";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -10,6 +10,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { SimboloDoSetor } from "@/components/shared/SimboloDoSetor";
 import { AvatarImage } from "@/components/shared/AvatarImage";
+import { CartaoDaPessoa } from "@/components/shared/CartaoDaPessoa";
 import { ToggleModuleButton } from "@/components/admin/ToggleModuleButton";
 import { MoverModuloPara } from "@/components/admin/MoverModuloPara";
 import { TambemEmSetores } from "@/components/admin/TambemEmSetores";
@@ -337,28 +338,29 @@ export default async function SetoresPage({
                 </p>
               </div>
               {/* As pessoas no cabeçalho (tema 12A): eram um bloco no pé da página.
-                  Os avatares levam a Usuários, onde se muda quem é do setor. */}
+                  Desde 08/12/2026 (FUN-1193), cada foto abre o cartão de perfil
+                  da pessoa, e o círculo do fim ("+N", ou o ícone de pessoas)
+                  leva a Usuários, onde se muda quem é do setor. */}
               {pessoas.length > 0 && (
-                <Link
-                  href="/admin/usuarios"
-                  data-dica={pessoas.map((p) => p.name).join(", ")}
-                  className="flex shrink-0 items-center -space-x-1.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                >
-                  <span className="sr-only">
-                    Pessoas de {escolhido.label}: {pessoas.map((p) => p.name).join(", ")}. Abrir Usuários
-                  </span>
+                <div className="flex shrink-0 items-center -space-x-1.5">
                   {pessoas.slice(0, AVATARES_NO_CABECALHO).map((p) => (
-                    <AvatarImage key={p.id} src={p.photoUrl} name={p.name} size={28} />
+                    <CartaoDaPessoa key={p.id} usuarioId={p.id} nome={p.name} className="relative rounded-full hover:z-10 focus-visible:z-10">
+                      <AvatarImage src={p.photoUrl} name={p.name} size={28} />
+                    </CartaoDaPessoa>
                   ))}
-                  {pessoas.length > AVATARES_NO_CABECALHO && (
-                    <span
-                      aria-hidden
-                      className="relative inline-flex size-7 items-center justify-center rounded-full border-2 border-surface bg-surface-2 text-micro font-semibold tabular-nums text-fg-secondary"
-                    >
-                      +{pessoas.length - AVATARES_NO_CABECALHO}
+                  <Link
+                    href="/admin/usuarios"
+                    data-dica={pessoas.map((p) => p.name).join(", ")}
+                    className="relative inline-flex size-7 items-center justify-center rounded-full border-2 border-surface bg-surface-2 text-micro font-semibold tabular-nums text-fg-secondary hover:bg-surface-hover focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  >
+                    <span className="sr-only">
+                      Pessoas de {escolhido.label}: {pessoas.map((p) => p.name).join(", ")}. Abrir Usuários
                     </span>
-                  )}
-                </Link>
+                    <span aria-hidden>
+                      {pessoas.length > AVATARES_NO_CABECALHO ? `+${pessoas.length - AVATARES_NO_CABECALHO}` : <Users size={13} />}
+                    </span>
+                  </Link>
+                </div>
               )}
               <Button href={`${aqui}&editar=${escolhido.id}`} scroll={false} variant="secondary" size="sm">
                 <Pencil size={13} /> Editar setor

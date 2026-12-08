@@ -309,6 +309,8 @@
   "src/app/(app)/configuracoes/actions.ts#salvarMeuAniversario": "generico",
   "src/app/(app)/configuracoes/actions.ts#salvarMeuExpediente": "generico",
   "src/app/(app)/configuracoes/actions.ts#salvarMinhaPaleta": "generico",
+  "src/app/(app)/configuracoes/perfil-actions.ts#lerCartaoDePerfilAction": "generico",
+  "src/app/(app)/configuracoes/perfil-actions.ts#salvarOQueOsColegasVeem": "generico",
   "src/app/(app)/contabil-core/actions.ts#alterarComposicaoAction": "generico",
   "src/app/(app)/contabil-core/actions.ts#cancelarClassificacaoAction": "generico",
   "src/app/(app)/contabil-core/actions.ts#classificarComRegraAction": "generico",

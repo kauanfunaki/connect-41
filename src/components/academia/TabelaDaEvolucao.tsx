@@ -1,5 +1,6 @@
 import { TrendingUp } from "lucide-react";
 import { AvatarImage } from "@/components/shared/AvatarImage";
+import { CartaoDaPessoa } from "@/components/shared/CartaoDaPessoa";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
 import { ROTULO_DO_TESTE, mesPorExtensoLongo } from "@/lib/academia/regras";
@@ -35,10 +36,15 @@ export function TabelaDaEvolucao({ evolucao, parabens }: { evolucao: EvolucaoNaT
         {l.posicao}º
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-2 text-ui">
-        <AvatarImage src={l.fotoUrl} name={l.nome} size={24} fontSize={10} />
+        <CartaoDaPessoa usuarioId={l.userId} nome={l.nome} repete>
+          <AvatarImage src={l.fotoUrl} name={l.nome} size={24} fontSize={10} />
+        </CartaoDaPessoa>
         <span className="min-w-0">
           <span className={`block truncate ${l.eu ? "font-semibold" : ""} text-fg`}>
-            {l.nome} {l.eu && <Selo tom="marca">Você</Selo>}
+            <CartaoDaPessoa usuarioId={l.userId} nome={l.nome}>
+              {l.nome}
+            </CartaoDaPessoa>{" "}
+            {l.eu && <Selo tom="marca">Você</Selo>}
           </span>
           {l.setor && <span className="block truncate text-helper text-fg-muted">{l.setor}</span>}
         </span>

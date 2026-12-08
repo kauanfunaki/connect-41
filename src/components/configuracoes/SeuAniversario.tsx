@@ -49,10 +49,10 @@ export function SeuAniversario({ aniversario, daFicha, action }: Props) {
           <p className="text-ui font-medium text-fg">{vale ? aniversarioPorExtenso(vale) : "Não informado"}</p>
           <p className="text-helper text-fg-muted">
             {aniversario
-              ? "No dia, a abertura do Connect deseja feliz aniversário. Só você vê."
+              ? "No dia, a abertura do Connect deseja feliz aniversário. Os colegas só veem se você ligar em “O que os colegas veem”."
               : daFicha
-                ? "Da sua ficha de colaborador. No dia, a abertura do Connect deseja feliz aniversário. Só você vê."
-                : "Informe dia e mês para a abertura do dia lembrar o seu aniversário. Só você vê."}
+                ? "Da sua ficha de colaborador. No dia, a abertura do Connect deseja feliz aniversário. Os colegas só veem se você ligar em “O que os colegas veem”."
+                : "Informe dia e mês para a abertura do dia lembrar o seu aniversário. Os colegas só veem se você ligar em “O que os colegas veem”."}
           </p>
         </div>
         <Button variant="secondary" onClick={abrir}>
@@ -87,7 +87,7 @@ function FormularioDoAniversario({ action, inicial, podeRemover, fechar }: { act
 
   return (
     <form ref={form} action={formAction} className="space-y-4">
-      <p className="text-ui text-fg-secondary">Só dia e mês: o ano não é pedido. A data fica com você e não aparece para mais ninguém.</p>
+      <p className="text-ui text-fg-secondary">Só dia e mês: o ano não é pedido. Os colegas só veem a data se você ligar em “O que os colegas veem”.</p>
       <input ref={remover} type="hidden" name="remover" defaultValue="0" />
       <FieldGrid>
         <CampoForm label="Dia" htmlFor="aniversario-dia" required>
