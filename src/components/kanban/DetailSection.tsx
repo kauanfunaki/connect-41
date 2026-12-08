@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Plus } from "lucide-react";
-import { Accordion } from "@/components/ui/Accordion";
 import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
 import { abertaAoAbrir, gravarSecao, lerSecao, type SecaoDaTarefa } from "@/lib/kanban/secoesDaTarefa";
@@ -39,16 +38,11 @@ type Props = {
   temConteudo: boolean;
   /** Vazia e fechada, o "+ Adicionar" na linha — só para quem pode adicionar. */
   podeAdicionar?: boolean;
-  /**
-   * "solta": sem a caixa branca — o título em texto com a setinha ⌄ ao lado e o
-   * conteúdo logo embaixo. É a seção Campos (06/12/2026, MEL-1135, alternativa
-   * A): ela se distingue das outras justamente por não ter moldura. Substituiu
-   * a faixa azul-clara do MEL-1049 (04/12). As outras seções seguem com a
-   * moldura de sempre.
-   */
-  variante?: "padrao" | "solta";
   children: React.ReactNode;
 };
+// A variante "solta" (sem a caixa, só para os Campos, MEL-1135 de 06/12/2026)
+// saiu em 07/12/2026 (Notion 07/12, ponto 12): os Campos voltaram à caixa
+// branca, como as outras seções.
 
 // Seção recolhível do detalhe da tarefa: Campos, Descrição, Subatividades,
 // Atividades relacionadas, Checklist, Anexos e Horas apontadas.
@@ -60,7 +54,7 @@ type Props = {
 // todas começavam fechadas (15/10/2026), com os atalhos "+ Checklist"… embaixo
 // da descrição para abrir as vazias — eles saíram: o "+ Adicionar" mora na
 // linha da própria seção.
-export function DetailSection({ itemId, secao, title, summary, temConteudo, podeAdicionar = false, variante = "padrao", children }: Props) {
+export function DetailSection({ itemId, secao, title, summary, temConteudo, podeAdicionar = false, children }: Props) {
   const id = `secao-${secao}`;
   // A lembrança só existe no navegador: o servidor desenha pelo conteúdo, e a
   // hidratação acerta o que a pessoa deixou diferente da última vez.
@@ -95,32 +89,6 @@ export function DetailSection({ itemId, secao, title, summary, temConteudo, pode
   }, [id, itemId, secao]);
 
   const adicionarNaLinha = podeAdicionar && !temConteudo && !aberto;
-
-  if (variante === "solta") {
-    // Sem moldura (06/12/2026, MEL-1135): o `Accordion` puro, com a seta ⌄
-    // logo depois do título, e não o `BlocoRecolhivel`, que é a caixa. Fechada,
-    // o resumo segue na linha.
-    return (
-      <div ref={caixaRef} id={id} className="scroll-mt-4">
-        <Accordion
-          aberto={aberto}
-          onAbertoChange={mudar}
-          chevron="fim"
-          // `w-fit`: a seta encosta no título, e não na ponta direita da linha.
-          classeDoCabecalho="w-fit max-w-full gap-1.5! py-1 text-label leading-5"
-          classeDoConteudo="pt-1"
-          titulo={
-            <span className="flex min-w-0 items-baseline gap-2">
-              <span className="font-semibold text-fg">{title}</span>
-              {!aberto && summary != null && <span className="min-w-0 truncate text-ui font-normal text-fg-muted">{summary}</span>}
-            </span>
-          }
-        >
-          <div data-conteudo-da-secao>{children}</div>
-        </Accordion>
-      </div>
-    );
-  }
 
   return (
     <div ref={caixaRef} id={id} className="scroll-mt-4">

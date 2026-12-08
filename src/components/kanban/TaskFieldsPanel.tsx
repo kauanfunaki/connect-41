@@ -172,8 +172,9 @@ export function TaskFieldsPanel({
   const extrasParaPedir = CAMPOS_EXTRAS.filter((c) => !extras.has(c));
 
   return (
-    // Dentro da seção "Campos" do detalhe (02/12/2026, melhoria-988): o
-    // título vem da seção; era uma faixa com borda embaixo.
+    // Dentro da seção "Campos" do detalhe (02/12/2026, melhoria-988): a
+    // moldura e o título vêm da seção (de volta à caixa em 07/12/2026); era
+    // uma faixa com borda embaixo.
     <div>
       {/* Os campos na ordem do ClickUp (05/11/2026): Situação, Datas, Rastrear
           tempo, Responsáveis, Prioridade e Etiquetas sempre à vista, "Vazio"
