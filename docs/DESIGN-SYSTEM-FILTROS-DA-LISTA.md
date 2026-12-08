@@ -113,6 +113,11 @@ lugar — na barra, ao lado do Filtros:
   sempre à vista (`sempreVisivel`): mudam a tela inteira, e a etiqueta diz qual
   é. A raiz tem a primeira como padrão (`padrao`), e trocá-la tira o
   estabelecimento (`tambemTira`).
+  **Exceção, a aba Consultar CT-e** (08/12/2026, decisão 19.9, aprovada pelo
+  Kauan): a raiz é o único recorte e o contexto da consulta inteira, então
+  volta a ser o campo da própria aba ("Cliente (raiz do CNPJ)", `CampoForm` com
+  o `Select`, `fiscal/documentos/CampoDaRaiz`), ao lado da pílula da Rota.
+  Trocar consulta na hora e tira o cursor, como a pílula.
 - **Campo de data de formulário** (o pedido de execução do motor) é o
   `CampoPeriodo` numa caixa só, com os atalhos — não duas "Data inicial" e
   "Data final".

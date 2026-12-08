@@ -5,8 +5,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
-import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { PilulaDePeriodo } from "@/components/shared/PilulasDeData";
+import { CampoDaRaiz } from "./CampoDaRaiz";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
 import { listarCtePorRota, ErroDoSped } from "@/lib/sped/client";
 import { credenciaisDoSped } from "@/lib/sped/credenciais";
@@ -122,16 +122,13 @@ export async function AbaDoCte({ tenantId, params }: { tenantId: string; params:
 
   return (
     <>
-      {/* No padrão de filtros do Connect (07/12/2026, Notion 07/12 ponto 37,
-          MEL-1214): a raiz no painel do Filtros, com a etiqueta sempre à vista
-          (uma por vez, sem "todas"), e a janela de rota na pílula de Período
-          ao lado — era um formulário com a raiz, "Rota de", "Rota até" e o
-          "Consultar". Trocar qualquer um consulta na hora e descarta o
-          cursor, que é de uma janela só. */}
-      <div className="mb-5 flex flex-wrap items-center gap-2">
-        <FiltrosDaTela
-          campos={[{ chave: "raiz", rotulo: "Cliente (raiz do CNPJ)", padrao: raizes[0], sempreVisivel: true, opcoes: raizes.map((r) => ({ value: r, label: r })) }]}
-        />
+      {/* A raiz no campo da própria aba e a janela de rota na pílula de
+          Período ao lado (07/12/2026, MEL-1214; a raiz voltou do painel do
+          Filtros para o campo em 08/12/2026, decisão 19.9) — era um formulário
+          com a raiz, "Rota de", "Rota até" e o "Consultar". Trocar qualquer
+          um consulta na hora e descarta o cursor, que é de uma janela só. */}
+      <div className="mb-5 flex flex-wrap items-end gap-3">
+        <CampoDaRaiz raizes={raizes} raiz={raiz} />
         <PilulaDePeriodo rotulo="Rota" de={de} ate={ate} ligada />
       </div>
 
