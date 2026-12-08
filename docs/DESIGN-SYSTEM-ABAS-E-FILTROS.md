@@ -35,6 +35,16 @@ Regra de 06/12/2026 (D8 da varredura de design, MEL-1083; tema 12 do Ajustes Con
 - Tela cliente que guarda estado (lista carregada, busca digitada) não remonta por causa do recorte: a `key` da página ignora o parâmetro do recorte (`chaveDaTelaDoOps`), e a tela lê o recorte do endereço a cada navegação.
 - A contagem fica à vista nos próprios cartões, que é o que a regra da aba de fila pede.
 
+### Resumo acima das abas, com alertas que filtram (08/12/2026, BUG-1200)
+
+Escolha E1 = A do Kauan na página de opções do estoque, nascida no Estoque do cliente (`/estoque-do-omie`, `components/omie/estoque/ResumoDoEstoque.tsx`).
+
+- Quando os números valem para a tela inteira, e não para uma aba, a `FaixaDeTotais` fica **acima das abas**, e não dentro da primeira: antes ela sumia ao trocar de aba. Os números são do todo (no estoque, de todos os locais), mesmo com um filtro ligado embaixo.
+- O cartão de alerta ("Abaixo do mínimo", "Saldo negativo") é atalho para o filtro da aba que lista (`href` + `ativo`, a regra acima), com o `detalhe` "Ver os 12 ›"; ligado, "mostrando só estes · clique para ver todos". Com zero, sem `href` e sem cor.
+- Logo abaixo, a faixa **"Pedem atenção"**: o rótulo em caixa alta (`c41-rotulo`) e um link por alerta com produto, no desenho do `Selo` do tom ("12 abaixo do mínimo ›"), que vai para o mesmo filtro. Entra ali o alerta que não tem cartão (o pedido de venda maior que o saldo). Sem alerta, a faixa não aparece.
+- A tabela da aba mostra o mesmo alerta numa coluna **Situação**, em selos (Negativo em vermelho, Abaixo do mínimo e Pedido maior que o saldo em âmbar, Ok em verde só ali), e o filtro é campo do painel do `FiltrosDaTela` (Situação, Saldo), com a contagem de cada opção — não um "Recorte" solto.
+- A aba que começa por uma escolha (Movimentos: qual produto) abre com a busca à vista ("Qual produto?") e os itens de alerta como atalho embaixo dela.
+
 ## Seletor da lista é aba no topo do cartão
 
 Regra de 06/12/2026 (Ajustes Connect, ponto 10, alternativa A, MEL-1143), nascida no Ranking e no Feed da Academia.

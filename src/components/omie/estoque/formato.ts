@@ -23,12 +23,16 @@ export type ParametrosDoEstoque = {
   q?: string;
   pagina?: string;
   local?: string;
+  /** O `?recorte=` de antes de 08/12/2026, lido como situação ou saldo (`lerRecorte`). */
   recorte?: string;
+  /** Os campos do painel de Filtros da Posição (08/12/2026, BUG-1200). */
+  situacao?: string;
+  saldo?: string;
   produto?: string;
   periodo?: string;
 };
 
-const ORDEM: (keyof ParametrosDoEstoque)[] = ["empresa", "aba", "local", "recorte", "periodo", "q", "pagina", "produto"];
+const ORDEM: (keyof ParametrosDoEstoque)[] = ["empresa", "aba", "local", "situacao", "saldo", "recorte", "periodo", "q", "pagina", "produto"];
 
 /** O endereço da tela com os parâmetros de agora, trocando os de `mudar` (`null` tira). */
 export function hrefDoEstoque(atual: ParametrosDoEstoque, mudar: Partial<Record<keyof ParametrosDoEstoque, string | null>> = {}): string {

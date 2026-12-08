@@ -92,6 +92,32 @@ Regra de 07/12/2026 (Notion 07/12, ponto 26, opção A, MEL-1203).
   do escritório") não é interruptor solto num cartão: é selo na faixa quando
   ligada, e a troca é um item do "⋯" (`MaisAcoesDoCadastro` com `outros`), antes
   do "Excluir".
+
+## Dado lido de fora: "Atualizado há X" ao lado do botão (08/12/2026, BUG-1200)
+
+Escolha E2 = A do Kauan na página de opções do estoque, nascida no Estoque do
+cliente (`components/omie/AtualizarEstoqueDoOmie.tsx`, frases em
+`lib/integracoes/omie/atualizacaoDoEstoque.ts`). Vale para a tela que mostra
+uma cópia guardada de um sistema de fora e deixa pedir de novo.
+
+- O botão diz o que faz e de onde: **"Atualizar do Omie"**, não "Ler de novo".
+- Ao lado dele, na ação do `PageHeader` (não na `meta` embaixo do título): um
+  ponto de cor e "Atualizado há 7 h · hoje às 03:12, automática" — há quanto,
+  o dia ("hoje", "ontem" ou a data) e se foi automática ou pedida.
+- Atualizando: "Atualizando do Omie · começou há 40 s", contando, o botão
+  travado em "Atualizando…" e, **sob o título**, a `BarraAndando` (a barra da
+  `BarraDeProgresso` com um trecho que corre, para o que não tem fim conhecido)
+  com a frase de que os números na tela são os de antes e quanto a anterior
+  levou. Nada de aviso cinza no meio da tela.
+- Espera conhecida do sistema de fora (o minuto do Omie) aparece **antes** do
+  clique, no próprio botão travado: "Pode atualizar às 10:43". Não como erro
+  depois do clique.
+- Cópia de mais de um dia, ou última tentativa que falhou: a frase em âmbar
+  (`text-warning-fg`, ponto âmbar) e o botão "Tentar de novo"; o motivo da
+  falha, quando há, num `Aviso` de atenção acima do conteúdo.
+- Que a atualização também é automática vai na dica do botão e na
+  `NotaDeFonte`, não numa linha a mais no cabeçalho.
+
 ## Voltar × trilha
 
 - Onde a hierarquia é fixa (Empresas › ficha, Pessoas › ficha, sub-páginas da
