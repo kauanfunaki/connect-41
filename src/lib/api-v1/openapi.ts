@@ -10,6 +10,7 @@ import {
   consultaDeArquivos, consultaDeChamados, consultaDeDocumentosFiscais, consultaDeEmpresas,
   saidaDaEmpresa, saidaDoArquivo, saidaDoChamado, saidaDoChamadoDetalhado, saidaDoDocumentoFiscal,
 } from "./onda1/contrato";
+import { corpoDaSituacaoDaTarefa, corpoDoChamadoNovo, corpoDoComentario, saidaDaTarefa, saidaDoComentario } from "./onda2/contrato";
 
 // O contrato da API pública em OpenAPI 3.1 (06/12/2026, FUN-1160), servido em
 // `GET /api/v1/openapi.json`. As entradas saem dos mesmos esquemas zod que o
@@ -42,6 +43,12 @@ export interface OperacaoDaApi {
   corpo?: Forma;
   /** Corpo em multipart com o arquivo no campo `arquivo` (anexos). */
   multipart?: boolean;
+  /** Os outros campos de texto do multipart, com a descrição (o `pasta` do envio de arquivo). */
+  camposDoMultipart?: Record<string, string>;
+  /** A escrita pede o cabeçalho `Idempotency-Key` (08/12/2026, fase 2, FUN-1217). */
+  idempotente?: boolean;
+  /** A escrita pede o cabeçalho `If-Match` com o ETag (a tarefa, fase 2). */
+  ifMatch?: boolean;
   status: 200 | 201;
   saida?: z.ZodType;
 }
@@ -152,6 +159,26 @@ export const OPERACOES: OperacaoDaApi[] = [
     metodo: "get", caminho: "/api/v1/chamados/{id}", operationId: "verChamado", tag: "Chamados", escopo: "chamados:ler", soChave: true, status: 200, saida: saidaDoChamadoDetalhado,
     resumo: "Ver um chamado", descricao: "Com a descrição.",
   },
+  // A escrita da fase 2 (08/12/2026, FUN-1217): só com a chave do escritório, com Idempotency-Key ou If-Match.
+  {
+    metodo: "post", caminho: "/api/v1/chamados", operationId: "abrirChamado", tag: "Chamados", escopo: "chamados:escrever", soChave: true, idempotente: true, status: 201, corpo: corpoDoChamadoNovo, saida: saidaDoChamadoDetalhado,
+    resumo: "Abrir um chamado",
+    descricao: "Como a tela Novo chamado: o chamado nasce em AGUARDANDO_TRIAGEM, e a triagem classifica depois. Com Idempotency-Key: repetir o mesmo pedido devolve o mesmo chamado.",
+  },
+  {
+    metodo: "post", caminho: "/api/v1/chamados/{id}/comentarios", operationId: "comentarChamado", tag: "Chamados", escopo: "chamados:escrever", soChave: true, idempotente: true, status: 201, corpo: corpoDoComentario, saida: saidaDoComentario,
+    resumo: "Comentar num chamado", descricao: "Com Idempotency-Key. O chamado de outro escritório responde 404.",
+  },
+  {
+    metodo: "post", caminho: "/api/v1/arquivos", operationId: "enviarArquivo", tag: "Arquivos", escopo: "arquivos:escrever", soChave: true, idempotente: true, status: 201, multipart: true, saida: saidaDoArquivo,
+    camposDoMultipart: { pasta: "O id da pasta de destino (de /api/v1/arquivos)." },
+    resumo: "Enviar um arquivo", descricao: "Em multipart/form-data: o id da pasta em `pasta` e o arquivo em `arquivo`, um por chamada, até 10 MB. Com Idempotency-Key.",
+  },
+  {
+    metodo: "patch", caminho: "/api/v1/tarefas/{id}/situacao", operationId: "moverTarefa", tag: "Tarefas", escopo: "tarefas:escrever", soChave: true, ifMatch: true, status: 200, corpo: corpoDaSituacaoDaTarefa, saida: saidaDaTarefa,
+    resumo: "Mudar a coluna de uma tarefa",
+    descricao: "Com If-Match: o ETag da tarefa (o da leitura, ou o que volta no 412). Diferente do atual, 412 com o ETag de agora. A tarefa de uma solicitação ou de um processo não se move por aqui (409).",
+  },
 ];
 
 /** O esquema JSON da entrada, sem o `$schema` de topo (no OpenAPI 3.1 ele é o do documento). */
@@ -174,7 +201,9 @@ const RESPOSTAS_DE_ERRO: Record<string, string> = {
   "401": "Sem credencial, ou credencial inválida, vencida ou revogada.",
   "403": "Sem o escopo (insufficient_scope), escritório indisponível, módulo desligado ou sem permissão.",
   "404": "Não encontrado — também quando o id é de outro escritório.",
-  "409": "A version enviada não é a atual: leia de novo e repita.",
+  "409": "A version enviada não é a atual (conflict), ou a Idempotency-Key já foi usada com outro pedido (idempotency_conflict).",
+  "412": "O If-Match não é o ETag atual (precondition_failed): leia de novo e repita.",
+  "428": "Falta o cabeçalho Idempotency-Key ou If-Match que a escrita pede (precondition_required).",
   "413": "O corpo passa do limite.",
   "422": "Campo inválido (validation_error); `details` diz qual.",
   "429": "Passou do limite por minuto da chave (rate_limited) ou da cota do dia do escritório (quota_exceeded). `Retry-After` diz em quantos segundos tentar de novo.",
@@ -192,13 +221,31 @@ function operacaoParaOpenApi(op: OperacaoDaApi) {
   const parametros: unknown[] = [];
   if (op.caminho.includes("{id}")) parametros.push({ name: "id", in: "path", required: true, description: ID.description, schema: { type: "string" } });
   if (op.consulta) parametros.push(...parametrosDaConsulta(op.consulta));
+  if (op.idempotente) parametros.push({ name: "Idempotency-Key", in: "header", required: true, description: "Um valor único por pedido (um uuid serve), de 1 a 255 caracteres. Repetir com o mesmo valor e o mesmo corpo devolve a mesma resposta, sem gravar de novo, por 24 horas.", schema: { type: "string", maxLength: 255 } });
+  if (op.ifMatch) parametros.push({ name: "If-Match", in: "header", required: true, description: "O ETag da tarefa lido antes. Diferente do atual, 412.", schema: { type: "string" } });
+  const extras = op.camposDoMultipart ?? {};
   const corpo = op.multipart
-    ? { required: true, content: { "multipart/form-data": { schema: { type: "object", required: ["arquivo"], properties: { arquivo: { type: "string", contentMediaType: "application/octet-stream", description: "O arquivo, até 10 MB." } } } } } }
+    ? {
+        required: true,
+        content: {
+          "multipart/form-data": {
+            schema: {
+              type: "object", required: [...Object.keys(extras), "arquivo"],
+              properties: {
+                ...Object.fromEntries(Object.entries(extras).map(([k, d]) => [k, { type: "string", description: d }])),
+                arquivo: { type: "string", contentMediaType: "application/octet-stream", description: "O arquivo, até 10 MB." },
+              },
+            },
+          },
+        },
+      }
     : op.corpo
       ? { required: true, content: { "application/json": { schema: { ...esquema(z.object(op.corpo)), additionalProperties: false } } } }
       : undefined;
-  const erros = op.escopo === "publica" ? ["500"] : Object.keys(RESPOSTAS_DE_ERRO).filter(c => (op.corpo || op.multipart) || !["400", "409", "413"].includes(c))
-    .filter(c => op.soChave ? c !== "409" : !["429", "503"].includes(c)).filter(c => c !== "503" || op.arquivo === "application/xml");
+  const escrita = Boolean(op.corpo || op.multipart);
+  const erros = op.escopo === "publica" ? ["500"] : Object.keys(RESPOSTAS_DE_ERRO).filter(c => escrita || !["400", "409", "413"].includes(c))
+    .filter(c => op.soChave ? c !== "409" || escrita : !["429", "503"].includes(c)).filter(c => c !== "503" || op.arquivo === "application/xml")
+    .filter(c => c !== "412" || op.ifMatch).filter(c => c !== "428" || op.idempotente || op.ifMatch);
   return {
     operationId: op.operationId,
     tags: [op.tag],
@@ -211,7 +258,11 @@ function operacaoParaOpenApi(op: OperacaoDaApi) {
     responses: {
       [String(op.status)]: {
         description: op.status === 201 ? "Criado." : "Sucesso.",
-        headers: { "X-Request-Id": { $ref: "#/components/headers/RequestId" }, ...(op.soChave ? CABECALHOS_DO_LIMITE : {}) },
+        headers: {
+          "X-Request-Id": { $ref: "#/components/headers/RequestId" }, ...(op.soChave ? CABECALHOS_DO_LIMITE : {}),
+          ...(op.idempotente ? { "Idempotent-Replayed": { description: "\"true\" quando a resposta é a guardada de um pedido anterior com a mesma Idempotency-Key.", schema: { type: "string" } } } : {}),
+          ...(op.ifMatch ? { ETag: { description: "A versão da tarefa agora: mande no If-Match da próxima mudança.", schema: { type: "string" } } } : {}),
+        },
         content: op.arquivo
           ? { [op.arquivo]: { schema: { type: "string", contentMediaType: op.arquivo } } }
           : { "application/json": { schema: op.saida ? esquema(op.saida) : { type: "object" } } },
@@ -230,7 +281,7 @@ export function documentoOpenApi(base: string) {
     info: {
       title: "API do Connect",
       version: "1.0.0",
-      description: "A API pública do Connect. Toda chamada leva `Authorization: Bearer <credencial>`: a chave do escritório (`c41k_…`) nas rotas de empresas, documentos fiscais, arquivos e chamados, e o token pessoal (`c41_…`) no Controle interno e na Academia. Toda resposta traz `X-Request-Id`, e todo erro vem como `{ \"error\": { \"code\", \"message\", \"requestId\" } }`. Os dados são sempre os do escritório da credencial. As listas paginam por cursor (`limit` até 200, `next_cursor`) e aceitam `updated_since`.",
+      description: "A API pública do Connect. Toda chamada leva `Authorization: Bearer <credencial>`: a chave do escritório (`c41k_…`) nas rotas de empresas, documentos fiscais, arquivos, chamados e tarefas, e o token pessoal (`c41_…`) no Controle interno e na Academia. Toda resposta traz `X-Request-Id`, e todo erro vem como `{ \"error\": { \"code\", \"message\", \"requestId\" } }`. Os dados são sempre os do escritório da credencial. As listas paginam por cursor (`limit` até 200, `next_cursor`) e aceitam `updated_since`. A escrita pede `Idempotency-Key` (POST) ou `If-Match` (PATCH).",
     },
     servers: [{ url: base }],
     security: [{ tokenPessoal: [] }],
@@ -242,6 +293,7 @@ export function documentoOpenApi(base: string) {
       { name: "Documentos fiscais", description: "As notas do acervo, com o XML. Chave do escritório." },
       { name: "Arquivos", description: "Os Arquivos das empresas e do escritório. Chave do escritório." },
       { name: "Chamados", description: "Os chamados. Chave do escritório." },
+      { name: "Tarefas", description: "As tarefas dos Quadros. Chave do escritório." },
     ],
     paths,
     components: {

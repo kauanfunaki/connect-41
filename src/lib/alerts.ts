@@ -1176,6 +1176,13 @@ export function startAlertScheduler(): void {
         if (n > 0) console.log("[api-v1] chamadas antigas apagadas do log", n);
       })
       .catch((err) => console.error("[api-v1] falha ao limpar o log de chamadas", err instanceof Error ? err.name : err));
+    // As Idempotency-Keys da escrita pela API (08/12/2026, FUN-1217): valem 24 horas.
+    import("@/lib/api-v1/escrita")
+      .then(({ limparIdempotenciaVencida }) => limparIdempotenciaVencida())
+      .then((n) => {
+        if (n > 0) console.log("[api-v1] Idempotency-Keys vencidas apagadas", n);
+      })
+      .catch((err) => console.error("[api-v1] falha ao limpar as Idempotency-Keys", err instanceof Error ? err.name : err));
     // A repetição até uma data ou sem fim (21/10/2026): as próximas contas
     // nascem conforme o horizonte anda. Sem série para estender, uma consulta.
     import("@/lib/financeiro/repeticaoServidor")

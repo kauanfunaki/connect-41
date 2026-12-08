@@ -722,6 +722,9 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   // A tarefa dos Quadros com as atividades dentro (10/11/2026): os detalhes
   // guardam quantas atividades, subatividades e anexos foram junto.
   "kanban.tarefa.excluir": x("excluiu a tarefa"),
+  // A tarefa movida de coluna pela chave de API (08/12/2026, FUN-1217): a tela
+  // registra o movimento na atividade da tarefa; a API, aqui também.
+  "kanban.tarefa.mover": e("moveu a tarefa de coluna"),
   // A abertura automática de tarefas do setor (27/11/2026, funcionalidade-872):
   // a lista de destino e o liga/desliga; os detalhes guardam o antes e o depois.
   "kanban.abertura_automatica": e("mudou a abertura automática de tarefas do setor"),

@@ -195,7 +195,7 @@ export function ChavesDeApi({ chaves, apiLigada, origem, faixa }: { chaves: Chav
               <thead>
                 <tr>
                   <th className="px-3 c41-a-esquerda">Chave</th>
-                  <th className="px-3">Pode ler</th>
+                  <th className="px-3">Pode</th>
                   <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Situação</th>
                   <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Validade</th>
                   <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Último uso</th>
@@ -280,7 +280,7 @@ export function ChavesDeApi({ chaves, apiLigada, origem, faixa }: { chaves: Chav
               <Input id="chave-nome" value={nome} maxLength={120} required autoComplete="off" placeholder="Ex.: Power BI da controladoria" onChange={(e) => setNome(e.target.value)} />
             </CampoForm>
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 text-label font-medium text-fg-secondary">O que pode ler</legend>
+              <legend className="mb-1 text-label font-medium text-fg-secondary">O que a chave pode fazer</legend>
               {LISTA_DE_ESCOPOS_DA_CHAVE.map((e) => (
                 <Checkbox
                   key={e}

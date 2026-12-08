@@ -46,8 +46,9 @@ const CAMPOS_DE_TODA_ROTA = ["empresa"];
 // a API v1 e o MCP pelo token pessoal; os robôs e as automações pela credencial
 // do Ops. Com o token do escritório A, o id do B passa do token e chega à consulta.
 const PEDE_TOKEN_PESSOAL = /^src\/app\/api\/(v1|mcp)\//;
-// A leitura da onda 1 (07/12/2026, FUN-1161) só aceita a chave do escritório; vem antes do token pessoal.
-const PEDE_CHAVE_DO_ESCRITORIO = /^src\/app\/api\/v1\/(empresas|documentos-fiscais|arquivos|chamados)\//;
+// A leitura da onda 1 (07/12/2026, FUN-1161) e a escrita da fase 2 (08/12/2026, FUN-1217)
+// só aceitam a chave do escritório; vem antes do token pessoal.
+const PEDE_CHAVE_DO_ESCRITORIO = /^src\/app\/api\/v1\/(empresas|documentos-fiscais|arquivos|chamados|tarefas)\//;
 const PEDE_TOKEN_DO_OPS = /^src\/app\/api\/(ops|audit\/robot|robo)\//;
 
 const sessao = vi.hoisted(() => ({ headers: new Headers(), cookies: new Map<string, string>() }));

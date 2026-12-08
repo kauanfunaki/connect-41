@@ -7,6 +7,7 @@ A API pública do Connect, em `/api/v1`. As decisões de estrutura estão no FUN
 |---|---|---|
 | 0 | `X-Request-Id` em toda resposta, `GET /api/v1/eu`, OpenAPI gerado do zod, erro do Ops com `code` | FUN-1160 |
 | 1 | Chave do escritório `c41k_`, leitura de empresas, documentos fiscais, arquivos e chamados | FUN-1161 |
+| 2 | Escrita: abrir e comentar chamado, enviar arquivo, mover tarefa; `Idempotency-Key` e `If-Match` | FUN-1217 |
 
 ## Como chamar
 
@@ -90,6 +91,9 @@ nó HTTP Request do n8n. O endereço em `servers` é o do host que pediu.
 | `documentos-fiscais:ler` | as notas e o XML | Documentos fiscais |
 | `arquivos:ler` | os Arquivos, com o conteúdo | Arquivos |
 | `chamados:ler` | os chamados | Chamados |
+| `chamados:escrever` | abre e comenta chamados (fase 2) | Chamados e API (escrita) |
+| `arquivos:escrever` | envia arquivos para as pastas (fase 2) | Arquivos e API (escrita) |
+| `tarefas:escrever` | muda a coluna das tarefas dos Quadros (fase 2) | API (escrita) |
 
 Além do módulo do escopo, a API pede o módulo **API (leitura)** (`api_leitura`), ligado por padrão
 e incluso em todo plano; o escritório pode desligar em Setores e módulos. **API (escrita)**
@@ -154,6 +158,82 @@ entra na `audit_logs`.
 | `quota_exceeded` | 429 | o escritório passou da cota do dia |
 | `unavailable` | 503 | o motor do SPED (o XML) não está ligado ou não respondeu |
 
+## A escrita (fase 2, FUN-1217)
+
+A chave do escritório também grava, em quatro rotas. A escrita pede o escopo de escrita, o módulo
+do escopo e o módulo **API (escrita)** (`api_escrita`, desligado por padrão, dos planos de cima):
+sem ele, a chave nem nasce com escopo de escrita, e a chamada responde 403 `module_disabled`.
+
+| Rota | Escopo | Pede | Responde |
+|---|---|---|---|
+| `POST /api/v1/chamados` | `chamados:escrever` | `Idempotency-Key` | 201, o chamado (como no `GET /{id}`) |
+| `POST /api/v1/chamados/{id}/comentarios` | `chamados:escrever` | `Idempotency-Key` | 201, o comentário |
+| `POST /api/v1/arquivos` | `arquivos:escrever` | `Idempotency-Key`, multipart | 201, o arquivo (como na lista) |
+| `PATCH /api/v1/tarefas/{id}/situacao` | `tarefas:escrever` | `If-Match` | 200, a tarefa, com `ETag` |
+
+- **Abrir chamado**: corpo `{ "description", "requesterSector", "title"?, "handlingSector"?, "priority"? }`.
+  É a tela Novo chamado: nasce em `AGUARDANDO_TRIAGEM`, com a categoria A classificar, e a triagem
+  roda depois da resposta (o motor de alertas retoma a que não terminar). O setor que pede segue a
+  regra de quem abre do escritório.
+- **Comentar**: `{ "body", "internal"? }`. `internal: true` é a nota da equipe, que quem pediu não vê.
+- **Enviar arquivo**: multipart com `pasta` (o id da pasta) e `arquivo`, um por chamada, até 10 MB,
+  com o tipo conferido pelos bytes, como no envio da tela.
+- **Mover tarefa**: `{ "stageId" }`, uma coluna da mesma lista. O cartão de uma solicitação ou de um
+  processo societário não se move pela API (409): quem decide a coluna dele é a solicitação ou o
+  processo.
+- Campo desconhecido no corpo é 422, como na consulta.
+
+### Com que acesso a chave grava
+
+Os registros do Connect pedem uma pessoa (quem abriu o chamado, quem enviou o arquivo). A escrita
+age com o acesso de **quem criou (ou trocou) a chave**, um administrador; o chamado sai no nome dela,
+e a Auditoria diz que foi pela chave. Se essa pessoa sai do escritório ou deixa de administrar, a
+escrita para (403 `forbidden`) até um administrador trocar a chave; a leitura segue. *A confirmar:
+uma pessoa técnica "Integração" por escritório, no lugar de quem criou.*
+
+### `Idempotency-Key`
+
+Obrigatório nos POST (sem ele, 428 `precondition_required`): um valor único por pedido, de 1 a 255
+caracteres visíveis — um uuid, ou o id do pedido no ERP. Fica 24 horas, com o SHA-256 do pedido
+(método, rota com o id e corpo; no arquivo, a pasta, o nome e o hash do conteúdo), em
+`api_idempotency_keys`, único por escritório e valor.
+
+- Mesmo valor e mesmo pedido: a resposta guardada volta igual, com `Idempotent-Replayed: true`, sem
+  gravar de novo. É o que deixa o n8n repetir depois de uma falha de rede sem abrir o chamado duas vezes.
+- Mesmo valor e outro pedido: 409 `idempotency_conflict`. Com o primeiro ainda em andamento, também
+  409, com `Retry-After`.
+- A gravação recusada (422, 404, 403) solta o valor: dá para corrigir e repetir com o mesmo.
+- A limpeza das vencidas roda no agendador interno, a cada 15 minutos.
+
+```bash
+curl -s https://app.useconnect.com.br/api/v1/chamados \
+  -H "Authorization: Bearer $CONNECT_CHAVE" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: erp-pedido-81723" \
+  -d '{"description":"A nota do fornecedor não chegou","requesterSector":"fiscal"}'
+```
+
+### `If-Match` da tarefa
+
+A tarefa não tem `version`: o `ETag` sai do `updatedAt` (`"t…"`). O `PATCH` pede `If-Match` com ele
+(sem, 428); diferente do atual, 412 `precondition_failed`, com o `ETag` de agora no cabeçalho e em
+`error.details.etag`. O `*` não vale. A resposta traz o `ETag` novo, para a próxima mudança.
+
+### Auditoria da escrita
+
+A escrita passa pelos comandos das telas, e a linha deles na Auditoria (`helpdesk.created`,
+`helpdesk.updated`, `drive.file_upload`; `kanban.tarefa.mover`, nova) ganha nos detalhes `chaveApi`
+(o nome da chave), `chaveApiId` e o `requestId` da chamada (`src/lib/api-v1/chamadaEmCurso.ts`,
+lido pelo `logAudit`). A chamada também fica no log de chamadas, com a frase da escrita ("abriu um
+chamado pela API").
+
+### Erros novos
+
+| Código | Status | Quando |
+|---|---|---|
+| `idempotency_conflict` | 409 | a `Idempotency-Key` já foi usada com outro pedido, ou o primeiro ainda roda |
+| `precondition_failed` | 412 | o `If-Match` não é o `ETag` atual da tarefa |
+| `precondition_required` | 428 | falta o `Idempotency-Key` ou o `If-Match` |
+
 ## O erro do Ops
 
 O erro do `/api/ops` (07/12/2026, FUN-1160) continua com o `error` em texto — o agente do motor e
@@ -168,6 +248,9 @@ formato da v1.
 - Rotas: `src/app/api/v1/{empresas,documentos-fiscais,arquivos,chamados}`, com
   `responderComChave` (`src/lib/api-v1/comChave.ts`), o limite (`limite.ts`), o log
   (`registroDeChamadas.ts`), a paginação (`paginacao.ts`) e o contrato e a leitura em `onda1/`.
+- Escrita (fase 2): `onda2/` (contrato, regras sem banco, chamados, arquivos, tarefas), com o acesso
+  de quem criou a chave e a `Idempotency-Key` em `escrita.ts`, e a chave na Auditoria por
+  `chamadaEmCurso.ts`. Rota de escrita nova entra também em `DA_ESCRITA` (`auditoria/linhaDaApi.ts`).
 - Rota nova da chave: entra em `ROTAS_DA_CHAVE` (`chaves-api/regras.ts`, o proxy deixa passar
   sem sessão), em `OPERACOES` com `soChave` (`openapi.ts`), na frase da Auditoria
   (`auditoria/linhaDaApi.ts`, o teste confere) e no `inventario.json` com caso em `casos.ts`.

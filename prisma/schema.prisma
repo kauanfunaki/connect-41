@@ -721,6 +721,36 @@ model ApiRequestLog {
   @@map("api_request_logs")
 }
 
+/// O Idempotency-Key da escrita pela chave do escritório (08/12/2026, fase 2
+/// da API, FUN-1217): a mesma chave com o mesmo corpo devolve a mesma resposta,
+/// sem gravar de novo; com outro corpo, 409. Guardada por 24 horas
+/// (src/lib/api-v1/idempotencia.ts). Única por escritório e valor.
+model ApiIdempotencyKey {
+  id           String   @id @default(uuid())
+  tenantId     String
+  /// A chave de API que fez a escrita. Sem chave estrangeira, como no log.
+  apiKeyId     String
+  /// O valor do cabeçalho Idempotency-Key.
+  idemKey      String   @db.VarChar(255)
+  method       String   @db.VarChar(8)
+  /// A rota no formato do OpenAPI, sem o id.
+  route        String   @db.VarChar(120)
+  /// SHA-256 do método, da rota com o id e do corpo: a mesma chave com outro pedido é 409.
+  requestHash  String   @db.Char(64)
+  /// Nulo enquanto a primeira chamada não terminou.
+  status       Int?     @db.SmallInt
+  /// A resposta em JSON, para devolver igual na repetição.
+  responseBody String?  @db.MediumText
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, idemKey])
+  // A limpeza das 24 horas varre todos os escritórios.
+  @@index([expiresAt])
+  @@map("api_idempotency_keys")
+}
+
 /// O contador do endereço curto (10/11/2026, pedido do Kauan): o último número
 /// dado em cada tela do escritório — empresa, pessoa, chamado, processo,
 /// transferencia, pendencia, tarefa e controle-interno. O número nunca é
@@ -1714,6 +1744,7 @@ model Tenant {
   personalApiTokens PersonalApiToken[]
   apiKeys ApiKey[]
   apiRequestLogs ApiRequestLog[]
+  apiIdempotencyKeys ApiIdempotencyKey[]
   shortAddressCounters ShortAddressCounter[]
   academiaTextos AcademiaTexto[]
   academiaQuestoes AcademiaQuestao[]

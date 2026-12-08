@@ -72,10 +72,10 @@ function action(nome: string, rotulo: string, args: (b: IdsPorModelo, a: IdsPorM
  * Uma rota da API com o token do escritório A no cabeçalho (TES-1117): a chamada
  * que a integração faz. `corpo` em objeto vai como JSON; em FormData, multipart.
  */
-function rotaComToken(metodo: string, caminho: string, token: string, params: Record<string, string>, corpo?: Record<string, unknown> | FormData) {
+function rotaComToken(metodo: string, caminho: string, token: string, params: Record<string, string>, corpo?: Record<string, unknown> | FormData, cabecalhos: Record<string, string> = {}) {
   return async (mod: Record<string, unknown>) => {
     const { NextRequest } = await import("next/server");
-    const headers = new Headers({ authorization: `Bearer ${token}` });
+    const headers = new Headers({ ...cabecalhos, authorization: `Bearer ${token}` });
     let body: BodyInit | undefined;
     if (corpo instanceof FormData) body = corpo;
     else if (corpo) {
@@ -122,6 +122,23 @@ function rotaDaChave(rotulo: string, modelo: string, caminho: (id: string) => st
   return (b, _a, ctx) => {
     const id = g(b, modelo);
     return [{ nome: rotulo, pedido: [id], chamar: rotaComToken("GET", caminho(id), ctx.chaveDoEscritorio, comId ? { id } : {}) }];
+  };
+}
+
+/** Uma Idempotency-Key que não se repete entre rodadas: a repetida devolveria a resposta guardada. */
+const chaveDeIdempotencia = (quem: string) => `bateria-${quem}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+
+/**
+ * Uma escrita da fase 2 com a chave do escritório A (08/12/2026, FUN-1217): o
+ * id do B no caminho ou no corpo, com a Idempotency-Key (ou o If-Match) que a
+ * rota pede para chegar até a consulta. O registro do B não é achado (404).
+ */
+function escritaDaChave(
+  metodo: string, rotulo: string, montar: (b: IdsPorModelo) => { caminho: string; id?: string; corpo: Record<string, unknown> | FormData; pedido: unknown[]; cabecalhos?: Record<string, string> },
+): CasoExplicito["variantes"] {
+  return (b, _a, ctx) => {
+    const { caminho, id, corpo, pedido, cabecalhos } = montar(b);
+    return [{ nome: rotulo, pedido, chamar: rotaComToken(metodo, caminho, ctx.chaveDoEscritorio, id ? { id } : {}, corpo, cabecalhos ?? { "idempotency-key": chaveDeIdempotencia(rotulo.replace(/\W+/g, "-")) }) }];
   };
 }
 
@@ -314,6 +331,27 @@ export const CASOS_EXPLICITOS: Record<string, CasoExplicito> = {
   },
   "src/app/api/v1/arquivos/[id]/conteudo/route.ts#GET": { variantes: rotaDaChave("conteúdo do arquivo do outro", "DriveFile", (id) => `/api/v1/arquivos/${id}/conteudo`) },
   "src/app/api/v1/chamados/[id]/route.ts#GET": { variantes: rotaDaChave("chamado do outro", "HelpdeskTicket", (id) => `/api/v1/chamados/${id}`) },
+  // A escrita da fase 2 com a chave do escritório (08/12/2026, FUN-1217): o id do B no caminho ou no corpo.
+  "src/app/api/v1/chamados/[id]/comentarios/route.ts#POST": {
+    variantes: escritaDaChave("POST", "comentário no chamado do outro", (b) => {
+      const id = g(b, "HelpdeskTicket");
+      return { caminho: `/api/v1/chamados/${id}/comentarios`, id, corpo: { body: "Comentário da bateria" }, pedido: [id] };
+    }),
+  },
+  "src/app/api/v1/arquivos/route.ts#POST": {
+    variantes: escritaDaChave("POST", "arquivo enviado para a pasta do outro", (b) => {
+      const pasta = g(b, "DriveFolder");
+      const corpo = form({ pasta });
+      corpo.set("arquivo", pdf());
+      return { caminho: "/api/v1/arquivos", corpo, pedido: [pasta] };
+    }),
+  },
+  "src/app/api/v1/tarefas/[id]/situacao/route.ts#PATCH": {
+    variantes: escritaDaChave("PATCH", "tarefa do outro movida", (b) => {
+      const id = g(b, "PipelineItem");
+      return { caminho: `/api/v1/tarefas/${id}/situacao`, id, corpo: { stageId: g(b, "PipelineStage") }, pedido: [id, g(b, "PipelineStage")], cabecalhos: { "if-match": "\"t0\"" } };
+    }),
+  },
   // A tela das chaves: trocar e revogar a chave do outro escritório não acham a chave.
   "src/app/(app)/admin/integracoes/api/actions.ts#trocarChaveAction": { variantes: action("trocarChaveAction", "troca da chave do outro", (b) => [g(b, "ApiKey"), 7]) },
   "src/app/(app)/admin/integracoes/api/actions.ts#revogarChaveAction": { variantes: action("revogarChaveAction", "revogação da chave do outro", (b) => [g(b, "ApiKey")]) },
