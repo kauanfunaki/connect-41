@@ -255,6 +255,8 @@ export const PLANO_DA_EMPRESA: readonly Passo<AlvoEmpresa>[] = [
   // As baixas antes das contas: os vínculos com o extrato já saíram acima, e a
   // baixa só se apaga sem vínculo (Restrict).
   { modelo: "FinanceEntryPayment", acao: "apagar", executar: (tx, a) => n(tx.financeEntryPayment.deleteMany({ where: daEmpresa(a) })) },
+  // O boleto e o PIX do Omie (08/12/2026, FUN-1263): iriam em cascata com a conta; saem antes, contados.
+  { modelo: "OmieBoleto", acao: "apagar", executar: (tx, a) => n(tx.omieBoleto.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "FinanceEntry", acao: "apagar", executar: (tx, a) => n(tx.financeEntry.deleteMany({ where: daEmpresa(a) })) },
   {
     modelo: "CollectionReminderOptOut",

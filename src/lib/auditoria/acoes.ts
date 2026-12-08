@@ -281,6 +281,10 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "finance.card_updated": e("editou o cartão de crédito"),
   "finance.attachment_added": e("anexou um arquivo ao lançamento"),
   "finance.attachment_removed": e("tirou um anexo do lançamento"),
+  // Boletos do Omie (08/12/2026, FUN-1263): gerar, prorrogar e cancelar ficam em integration.omie.gravacao;
+  // estes são o que só o Connect faz — mandar ao cliente e marcar que o boleto foi na remessa do Omie.
+  "finance.boleto_enviado": o("mandou ao cliente o boleto do lançamento"),
+  "finance.boleto_remessa": e("marcou como enviado na remessa do Omie o boleto do lançamento"),
   "financeiro.approval.sent": o("mandou para a aprovação do cliente o lançamento"),
   "financeiro.approval.resent": o("reenviou para a aprovação do cliente o lançamento"),
   "financeiro.approval.approved": e("aprovou o lançamento"),

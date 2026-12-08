@@ -5188,6 +5188,8 @@ model FinanceEntry {
   retentionOrigin       FinanceEntryRetention?  @relation("RetentionTaxEntry")
   /// A regra de conciliação que criou esta conta, quando foi uma (21/10).
   ruleApplications      BankRuleApplication[]
+  /// O boleto e o PIX do título no Omie (08/12/2026, FUN-1263), quando há.
+  omieBoleto            OmieBoleto?
 
   @@unique([companyId, omieTitleId])
   @@unique([companyId, omieMovementId])
@@ -11656,6 +11658,70 @@ model OmieProductionOrder {
   @@unique([companyId, omieOrderId])
   @@index([tenantId, companyId])
   @@map("omie_production_orders")
+}
+
+/// O boleto e o PIX de uma conta a receber no Omie (08/12/2026, FUN-1263,
+/// módulo 6 do plano do BPO, MEL-1150, caminho A). O Connect gera, prorroga e
+/// cancela pelo Omie (`financas/contareceberboleto`, `financas/pix`) e guarda
+/// aqui o que o Omie respondeu; a leitura das contas traz também o boleto
+/// gerado direto no Omie (`cNumBoleto` do ListarMovimentos).
+///
+/// A remessa CNAB continua no Omie (a API não tem remessa nem retorno): o
+/// Omie não diz pela API se o boleto já foi na remessa, então quem gera a
+/// remessa lá marca aqui (`remittanceMarkedAt`) — até isso, o boleto fica em
+/// "Esperando remessa". Um por título; o histórico fica na auditoria.
+model OmieBoleto {
+  id          String @id @default(uuid())
+  tenantId    String
+  companyId   String
+  entryId     String @unique
+  /// `nCodTitulo`: o título no Omie.
+  omieTitleId String @db.VarChar(20)
+
+  /// GERADO ou CANCELADO; nulo quando o título só tem PIX.
+  status        String?   @db.VarChar(12)
+  /// CONNECT (gerado pelo Connect) ou OMIE (achado na leitura).
+  origin        String    @db.VarChar(10)
+  /// `cNumBoleto`.
+  number        String?   @db.VarChar(30)
+  /// `cNumBancario`: o nosso número.
+  bankNumber    String?   @db.VarChar(30)
+  /// `cCodBarras`, só dígitos.
+  barcode       String?   @db.VarChar(70)
+  /// A linha digitável, montada do código de barras.
+  digitableLine String?   @db.VarChar(60)
+  /// `dDtEmBol`.
+  issueDate     DateTime? @db.Date
+  /// O vencimento do boleto (muda com a prorrogação).
+  dueDate       DateTime? @db.Date
+  /// `cLinkBoleto`: o PDF, que o Omie diz valer 24 horas.
+  pdfUrl        String?   @db.VarChar(500)
+  pdfUrlExpiresAt DateTime?
+
+  /// Quando alguém marcou que o boleto foi na remessa gerada no Omie.
+  remittanceMarkedAt   DateTime?
+  remittanceMarkedById String?
+
+  /// O último envio do boleto ao cliente por e-mail.
+  sentAt   DateTime?
+  sentTo   String?   @db.VarChar(300)
+  sentById String?
+
+  /// O PIX do título (`nIdPix`, `cCodIntPix`, `cCopiaCola`, `cUrlPix`, `cStatus`).
+  pixId              String?   @db.VarChar(30)
+  pixIntegrationCode String?   @db.VarChar(60)
+  pixCopyPaste       String?   @db.Text
+  pixUrl             String?   @db.VarChar(500)
+  pixStatus          String?   @db.VarChar(20)
+
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  entry FinanceEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, companyId, status])
+  @@map("omie_boletos")
 }
 
 /// Uma linha da estrutura de um produto do Omie (`geral/malha` ›

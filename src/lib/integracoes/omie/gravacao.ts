@@ -209,7 +209,8 @@ export function resumoDaResposta(corpo: unknown): ResumoDaResposta {
   }
   return {
     codigoStatus: texto(o.codigo_status ?? o.cCodStatus),
-    descricaoStatus: texto(o.descricao_status ?? o.cDescStatus)?.slice(0, 300) ?? null,
+    // `cDesStatus` (sem o "c") é o do boleto (financas/contareceberboleto).
+    descricaoStatus: texto(o.descricao_status ?? o.cDescStatus ?? o.cDesStatus)?.slice(0, 300) ?? null,
     codigos,
   };
 }
