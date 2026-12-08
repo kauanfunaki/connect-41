@@ -4099,6 +4099,10 @@ export async function gravarRescisaoAction(_: EstadoDoDp2, fd: FormData): Promis
   });
   // O desligamento da pessoa (decisão 2 do DP único): a data e a situação.
   await prisma.person.update({ where: { id: pessoa.id }, data: dadosDoDesligamento(data) });
+  // O vínculo "muda" junto: a API (/api/v1/dp/colaboradores) ordena e pagina
+  // pelo updatedAt dele, e o desligamento tem de voltar no fim da lista
+  // (08/12/2026, BUG-1273).
+  await prisma.dp2Vinculo.updateMany({ where: { personId: pessoa.id, tenantId: a.tenantId }, data: { updatedAt: new Date() } });
   if (folha?.situacao === "CALCULADA") await prisma.dp2Competencia.update({ where: { id: folha.id }, data: { situacao: "ABERTA" } });
   await logAudit({
     tenantId: a.tenantId,
@@ -4137,6 +4141,8 @@ export async function excluirRescisaoAction(_: EstadoDoDp2, fd: FormData): Promi
     // O desligamento que a rescisão gravou na ficha volta (etapa 2 do DP
     // único); a data mudada à mão depois, na ficha, fica.
     prisma.person.updateMany({ where: { id: r.personId, tenantId: a.tenantId, dismissalDate: r.desligamento }, data: DESFAZ_O_DESLIGAMENTO }),
+    // O vínculo volta ao fim da lista da API, como no desligamento (BUG-1273).
+    prisma.dp2Vinculo.updateMany({ where: { personId: r.personId, tenantId: a.tenantId }, data: { updatedAt: new Date() } }),
     ...(folha?.situacao === "CALCULADA" ? [prisma.dp2Competencia.update({ where: { id: folha.id }, data: { situacao: "ABERTA" } })] : []),
   ]);
   await logAudit({

@@ -79,5 +79,10 @@ export const saidaDoColaborador = z.object({
   registration: z.string().nullable().describe("A matrícula do eSocial."), category: z.string().describe("A categoria do eSocial (101, 103…)."),
   role: z.object({ id: z.string(), name: z.string(), cbo: z.string() }).nullable().describe("A função."),
   admissionDate: data, department: z.string().nullable(), apprentice: z.boolean(),
-  createdAt: z.string(), updatedAt: z.string(),
+  createdAt: z.string(), updatedAt: z.string().describe("Quando o vínculo mudou: é a ordem da lista e do cursor."),
+  dismissalDate: data.describe("AAAA-MM-DD: o desligamento gravado pela rescisão; nulo, não desligado."),
+  employmentStatus: z
+    .enum(["ADMISSAO_EM_ANDAMENTO", "ATIVO", "EM_FERIAS", "AFASTADO", "DESLIGADO"])
+    .describe("A situação no dia da consulta: as férias em gozo e o afastamento (S-2230) aberto vêm do DP."),
+  personUpdatedAt: z.string().describe("Quando a pessoa mudou (nome, desligamento). O `updated_since` olha este e o `updatedAt`."),
 });

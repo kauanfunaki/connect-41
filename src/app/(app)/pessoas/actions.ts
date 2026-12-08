@@ -177,6 +177,9 @@ export async function atualizarPessoa(
 
   try {
     await prisma.person.update({ where: { id }, data: gravar });
+    // O nome e as datas da pessoa saem na API do DP pelo vínculo, que ordena
+    // pelo updatedAt dele: muda junto (08/12/2026, BUG-1273).
+    if (existing.dp2Vinculo) await prisma.dp2Vinculo.updateMany({ where: { personId: id, tenantId: ctx.tenantId }, data: { updatedAt: new Date() } });
   } catch (err) {
     if (isPrismaUniqueError(err)) {
       return { error: "Já existe uma pessoa cadastrada com este CPF." };

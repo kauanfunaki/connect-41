@@ -7,6 +7,9 @@ import { naoEncontrado, type SaidaDaRota } from "../comChave";
 import { ORDEM_DA_PAGINA, lerConsulta, lerPaginacao, montarPagina, ondeDaPagina } from "../paginacao";
 import { cpfNaApi, temDadosPessoais } from "../dadosPessoais";
 import { etagDaTarefa } from "../onda2/regras";
+import { hojeIso } from "@/lib/datas/calendario";
+import { situacaoDoDia, type SituacaoNoDp } from "@/lib/dp/ciclo";
+import { situacoesNoDiaDoDp } from "@/lib/dp/cicloServidor";
 import { tarefaNaApi } from "../onda2/tarefas";
 import {
   consultaDeColaboradores, consultaDeGuias, consultaDePendencias, consultaDeTarefas,
@@ -143,7 +146,7 @@ export async function verGuia(ator: AtorDaChave, id: string): Promise<SaidaDaRot
 
 const camposDoColaborador = {
   id: true, personId: true, companyId: true, matricula: true, categoria: true, departamento: true, aprendiz: true, funcaoId: true, createdAt: true, updatedAt: true,
-  person: { select: { name: true, cpf: true, birthDate: true, admissionDate: true } },
+  person: { select: { name: true, cpf: true, birthDate: true, admissionDate: true, dismissalDate: true, employmentStatus: true, updatedAt: true } },
 } as const satisfies Prisma.Dp2VinculoSelect;
 type LinhaDoColaborador = Prisma.Dp2VinculoGetPayload<{ select: typeof camposDoColaborador }>;
 
@@ -154,31 +157,52 @@ async function funcoes(tenantId: string, ids: (string | null)[]) {
   return new Map(lista.map((f) => [f.id, { id: f.id, name: f.nome, cbo: f.cbo }]));
 }
 
-function colaboradorNaApi(v: LinhaDoColaborador, comDadosPessoais: boolean, funcao: { id: string; name: string; cbo: string } | null): z.infer<typeof saidaDoColaborador> {
+function colaboradorNaApi(v: LinhaDoColaborador, comDadosPessoais: boolean, funcao: { id: string; name: string; cbo: string } | null, noDp: SituacaoNoDp | undefined): z.infer<typeof saidaDoColaborador> {
   return {
     id: v.id, personId: v.personId, companyId: v.companyId, name: v.person.name,
     cpf: cpfNaApi(v.person.cpf, comDadosPessoais), birthDate: comDadosPessoais ? soData(v.person.birthDate) : null,
     registration: v.matricula, category: v.categoria, role: funcao, admissionDate: soData(v.person.admissionDate),
     department: v.departamento, apprentice: v.aprendiz, createdAt: v.createdAt.toISOString(), updatedAt: v.updatedAt.toISOString(),
+    // Aditivos (08/12/2026, BUG-1273): o desligamento, a situação do dia
+    // ("Em férias"/"Afastado" vêm do DP — src/lib/dp/ciclo.ts) e quando a
+    // pessoa mudou (nome, rescisão), que o `updated_since` também olha.
+    dismissalDate: soData(v.person.dismissalDate),
+    employmentStatus: situacaoDoDia(v.person.employmentStatus, noDp),
+    personUpdatedAt: v.person.updatedAt.toISOString(),
   };
+}
+
+/**
+ * O pedaço da página da lista de colaboradores: o `updated_since` vale para o
+ * vínculo **ou** a pessoa (08/12/2026, BUG-1273) — a rescisão e a troca de
+ * nome gravam na pessoa, e a sincronização incremental não as via. O cursor
+ * segue o (updatedAt, id) do vínculo.
+ */
+function ondeDaPaginaDoColaborador(pagina: ReturnType<typeof lerPaginacao>): Prisma.Dp2VinculoWhereInput[] {
+  const doCursor = ondeDaPagina({ ...pagina, desde: null }) as Prisma.Dp2VinculoWhereInput[];
+  if (!pagina.desde) return doCursor;
+  return [{ OR: [{ updatedAt: { gte: pagina.desde } }, { person: { updatedAt: { gte: pagina.desde } } }] }, ...doCursor];
 }
 
 export async function listarColaboradores(ator: AtorDaChave, params: Record<string, string>): Promise<SaidaDaRota> {
   const c = lerConsulta(consultaDeColaboradores, params);
   const pagina = lerPaginacao(c);
   const onde: Prisma.Dp2VinculoWhereInput = {
-    AND: [{ tenantId: ator.tenantId }, ...(c.empresa ? [{ companyId: c.empresa }] : []), ...(ondeDaPagina(pagina) as Prisma.Dp2VinculoWhereInput[])],
+    AND: [{ tenantId: ator.tenantId }, ...(c.empresa ? [{ companyId: c.empresa }] : []), ...ondeDaPaginaDoColaborador(pagina)],
   };
   const linhas = await getPrisma().dp2Vinculo.findMany({ where: onde, select: camposDoColaborador, orderBy: [...ORDEM_DA_PAGINA], take: pagina.limite + 1 });
-  const mapa = await funcoes(ator.tenantId, linhas.map((l) => l.funcaoId));
+  const [mapa, noDp] = await Promise.all([
+    funcoes(ator.tenantId, linhas.map((l) => l.funcaoId)),
+    situacoesNoDiaDoDp(ator.tenantId, linhas.slice(0, pagina.limite).map((l) => l.personId), hojeIso()),
+  ]);
   const comDados = temDadosPessoais(ator.escopos);
-  const corpo = montarPagina(linhas, pagina.limite, (v) => colaboradorNaApi(v, comDados, v.funcaoId ? (mapa.get(v.funcaoId) ?? null) : null));
+  const corpo = montarPagina(linhas, pagina.limite, (v) => colaboradorNaApi(v, comDados, v.funcaoId ? (mapa.get(v.funcaoId) ?? null) : null, noDp.get(v.personId)));
   return { corpo, registros: corpo.data.length };
 }
 
 export async function verColaborador(ator: AtorDaChave, id: string): Promise<SaidaDaRota> {
   const v = await getPrisma().dp2Vinculo.findFirst({ where: { id, tenantId: ator.tenantId }, select: camposDoColaborador });
   if (!v) naoEncontrado("Colaborador não encontrado.");
-  const mapa = await funcoes(ator.tenantId, [v.funcaoId]);
-  return { corpo: colaboradorNaApi(v, temDadosPessoais(ator.escopos), v.funcaoId ? (mapa.get(v.funcaoId) ?? null) : null), registros: 1 };
+  const [mapa, noDp] = await Promise.all([funcoes(ator.tenantId, [v.funcaoId]), situacoesNoDiaDoDp(ator.tenantId, [v.personId], hojeIso())]);
+  return { corpo: colaboradorNaApi(v, temDadosPessoais(ator.escopos), v.funcaoId ? (mapa.get(v.funcaoId) ?? null) : null, noDp.get(v.personId)), registros: 1 };
 }
