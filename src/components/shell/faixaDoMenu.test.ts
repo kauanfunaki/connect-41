@@ -19,6 +19,18 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { classeDoItem, NavItem, ProvedorDaFaixa } from "./NavLink";
 import { lerOrdemDoMenu } from "@/lib/menuDoSetor";
 
+/** O texto sem as tags: repete até não sobrar tag (uma passada só deixaria "<scr<b>ipt" virar "<script"). */
+function semTags(html: string): string {
+  let antes: string;
+  let texto = html;
+  do {
+    antes = texto;
+    texto = texto.replace(/<[^>]*>/g, "");
+  } while (texto !== antes);
+  return texto;
+}
+
+
 beforeAll(() => vi.stubGlobal("React", React));
 afterAll(() => vi.unstubAllGlobals());
 beforeEach(() => {
@@ -94,7 +106,7 @@ function botoesComJanela(html: string): { tag: string; nome: string; texto: stri
     const rotulo = /aria-label="([^"]*)"/.exec(tag)?.[1];
     const nome = rotulo ? rotulo.split(",")[0]! : (/<span class="truncate">([^<]*)<\/span>/.exec(m[2]!)?.[1] ?? "");
     const telas = /data-telas="(\d+)"/.exec(tag)?.[1];
-    return { tag, nome, texto: m[2]!.replace(/<[^>]+>/g, "").trim(), telas: telas ? Number(telas) : null };
+    return { tag, nome, texto: semTags(m[2]!).trim(), telas: telas ? Number(telas) : null };
   });
 }
 
@@ -117,7 +129,7 @@ function gruposDoSetor(html: string) {
 /** Os links do menu: tag de abertura e o texto visível de dentro (sem as tags). */
 function linksDoMenu(html: string): { tag: string; texto: string }[] {
   const nav = html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));
-  return [...nav.matchAll(/(<a [^>]*>)([\s\S]*?)<\/a>/g)].map((m) => ({ tag: m[1]!, texto: m[2]!.replace(/<[^>]+>/g, "").trim() }));
+  return [...nav.matchAll(/(<a [^>]*>)([\s\S]*?)<\/a>/g)].map((m) => ({ tag: m[1]!, texto: semTags(m[2]!).trim() }));
 }
 
 describe("menu recolhido: a faixa de ícones", () => {
@@ -283,7 +295,7 @@ describe("os itens na faixa, um a um", () => {
     expect(html).toContain('aria-haspopup="menu"');
     expect(html).toContain('aria-current="true"');
     expect(html).toContain('data-marca="telas"');
-    expect(html.replace(/<[^>]+>/g, "")).toBe("");
+    expect(semTags(html)).toBe("");
   });
 
   it("um item de uma tela só não tem o pontinho; com `comTelas`, tem", () => {
@@ -296,7 +308,7 @@ describe("os itens na faixa, um a um", () => {
   it("fora da faixa, o item é o de sempre, com o nome à vista", () => {
     const html = renderToStaticMarkup(React.createElement(NavItem, { href: "/agenda", icon: React.createElement("svg"), label: "Agenda" }));
     expect(html).not.toContain("aria-label");
-    expect(html.replace(/<[^>]+>/g, "")).toBe("Agenda");
+    expect(semTags(html)).toBe("Agenda");
   });
 });
 
@@ -425,7 +437,7 @@ function itensDoGeral(html: string, setor: string): string[] {
   const trecho = nav.slice(nav.indexOf('href="/tarefas"'), nav.indexOf(`href="/setor/${setor}/telas"`));
   // O trecho começa no meio da tag do Meu dia: o primeiro casamento já é o primeiro item do Geral.
   return [...trecho.matchAll(/<(a|button) [^>]*>([\s\S]*?)<\/\1>/g)]
-    .map((m) => (/<span class="truncate">([^<]*)<\/span>/.exec(m[2]!)?.[1] ?? m[2]!.replace(/<[^>]+>/g, "")).trim());
+    .map((m) => (/<span class="truncate">([^<]*)<\/span>/.exec(m[2]!)?.[1] ?? semTags(m[2]!)).trim());
 }
 
 // O Apoio do Geral (05/11/2026): Senhas, Manuais e os outros repositórios num

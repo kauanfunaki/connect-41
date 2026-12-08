@@ -837,6 +837,8 @@ export function trocarNaPosicao(
   mostrados: readonly (MetricaDaHome | null)[]
 ): (MetricaDaHome | null)[] {
   const novas = Array.from({ length: QUANTOS_CARTOES }, (_, i) => escolhas?.[i] ?? null);
+  // A posição vem do pedido: só um índice dos cartões, nunca outra propriedade.
+  if (!Number.isInteger(posicao) || posicao < 0 || posicao >= QUANTOS_CARTOES) return novas;
   const outra = mostrados.findIndex((c, i) => c === chave && i !== posicao);
   if (outra >= 0) novas[outra] = mostrados[posicao] ?? null;
   novas[posicao] = chave;
