@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gravarPapeis, lerPapeis, rotuloDoPapel, temOPapel } from "./papeis";
-import { lerContato, lerVinculos } from "./formulario";
+import { CONTATOS_POR_CADASTRO, lerContato, lerContatosDaEmpresa, lerVinculos } from "./formulario";
+import { OUTRO_CARGO, cargoDoFormulario, cargoNoFormulario } from "./cargos";
 
 // Dados de exemplo, sem pessoa nem empresa de verdade.
 
@@ -68,5 +69,69 @@ describe("formulário do contato", () => {
     ).toEqual([{ companyId: "emp-1", roles: "financeiro", jobTitle: null }]);
     expect(lerVinculos("{")).toBeNull();
     expect(lerVinculos('{"a":1}')).toBeNull();
+  });
+});
+
+// Notion 07/12/2026, ponto 7.
+describe("e-mail e telefone no servidor", () => {
+  const vinculo = JSON.stringify([{ companyId: "emp-1", roles: [] }]);
+
+  it("recusa e-mail sem ponto no domínio e telefone com letra ou curto", () => {
+    expect(lerContato(formulario({ name: "Contato Exemplo", email: "contato@exemplo", vinculos: vinculo }))).toEqual({
+      erro: "Confira o e-mail: use o formato nome@empresa.com.br.",
+    });
+    expect("erro" in lerContato(formulario({ name: "Contato Exemplo", phone: "ramal 12", vinculos: vinculo }))).toBe(true);
+    expect("erro" in lerContato(formulario({ name: "Contato Exemplo", phone: "3333-2222", vinculos: vinculo }))).toBe(true);
+  });
+
+  it("grava o telefone com a máscara", () => {
+    const r = lerContato(formulario({ name: "Contato Exemplo", phone: "41 99999 8888", vinculos: vinculo }));
+    expect("contato" in r && r.contato.phone).toBe("(41) 99999-8888");
+  });
+});
+
+describe("cargo na empresa", () => {
+  it("o cargo da lista volta como opção; o livre, como Outro", () => {
+    expect(cargoNoFormulario("Gerente")).toEqual({ escolha: "Gerente", outro: "" });
+    expect(cargoNoFormulario("Gerente de compras")).toEqual({ escolha: OUTRO_CARGO, outro: "Gerente de compras" });
+    expect(cargoNoFormulario(null)).toEqual({ escolha: "", outro: "" });
+  });
+
+  it("e a volta", () => {
+    expect(cargoDoFormulario("Analista", "")).toBe("Analista");
+    expect(cargoDoFormulario(OUTRO_CARGO, " Comprador ")).toBe("Comprador");
+    expect(cargoDoFormulario("", "")).toBe("");
+  });
+});
+
+describe("contatos do cadastro da empresa", () => {
+  it("lê os contatos; linha toda vazia sai", () => {
+    const r = lerContatosDaEmpresa(
+      JSON.stringify([
+        { name: " Contato Um ", email: "um@exemplo.test", phone: "4133332222", roles: ["financeiro", "x"], jobTitle: "Gerente" },
+        { name: "", email: "", phone: "", roles: [], jobTitle: "" },
+        { name: "Contato Dois", email: "", phone: "", roles: [], jobTitle: "" },
+      ])
+    );
+    expect(r).toEqual({
+      contatos: [
+        { name: "Contato Um", email: "um@exemplo.test", phone: "(41) 3333-2222", roles: "financeiro", jobTitle: "Gerente" },
+        { name: "Contato Dois", email: null, phone: null, roles: "", jobTitle: null },
+      ],
+    });
+  });
+
+  it("linha com algo e sem nome é erro; e-mail errado diz de quem", () => {
+    expect(lerContatosDaEmpresa(JSON.stringify([{ name: "", email: "um@exemplo.test" }]))).toEqual({ erro: "Informe o nome do contato 1." });
+    expect(lerContatosDaEmpresa(JSON.stringify([{ name: "Contato Um", email: "errado" }]))).toEqual({
+      erro: "Confira o e-mail de Contato Um: use o formato nome@empresa.com.br.",
+    });
+  });
+
+  it("vazio, JSON quebrado e teto", () => {
+    expect(lerContatosDaEmpresa("")).toEqual({ contatos: [] });
+    expect("erro" in lerContatosDaEmpresa("{")).toBe(true);
+    const muitos = Array.from({ length: CONTATOS_POR_CADASTRO + 1 }, (_, i) => ({ name: `Contato ${i}` }));
+    expect("erro" in lerContatosDaEmpresa(JSON.stringify(muitos))).toBe(true);
   });
 });

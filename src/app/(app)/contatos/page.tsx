@@ -12,6 +12,7 @@ import { getAuthContext, canAct, podeExcluir } from "@/lib/auth/context";
 import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { listarContatos, lerSituacao } from "@/lib/contatos/consultas";
 import { PAPEIS_DO_CONTATO, ePapelDoContato } from "@/lib/contatos/papeis";
+import { formatCnpj } from "@/lib/format";
 import { criarContato, atualizarContato, definirAtivoContato, excluirContato } from "./actions";
 
 const POR_PAGINA = 30;
@@ -47,8 +48,10 @@ export default async function ContatosPage({
   // contato da página ainda está ligado — sem elas, o campo viria vazio.
   const naPagina = new Map<string, string>();
   for (const c of linhas) for (const e of c.empresas) naPagina.set(e.companyId, e.nome);
+  // Com o CNPJ e a matriz (Notion 07/12/2026, ponto 7): a filial vem recuada
+  // embaixo da matriz, e o CNPJ separa as duas quando o nome é o mesmo.
   const empresas = [
-    ...ativas.map((e) => ({ id: e.id, nome: e.nome })),
+    ...ativas.map((e) => ({ id: e.id, nome: e.nome, documento: e.cnpj ? formatCnpj(e.cnpj) : null, matrizId: e.matrizId })),
     ...[...naPagina].filter(([id]) => !ativas.some((e) => e.id === id)).map(([id, nome]) => ({ id, nome: `${nome} (inativa)` })),
   ];
 
@@ -75,7 +78,7 @@ export default async function ContatosPage({
       <CascoDaTabela
         contagem={contarItens(total, "contato", "contatos")}
         fora={inativos > 0 ? <ForaDaLista n={inativos} um="inativo oculto" varios="inativos ocultos" href={href({ situacao: "todos", page: undefined })} acao="Mostrar todos" /> : undefined}
-        busca={<DebouncedSearchInput placeholder="Buscar por nome, e-mail ou telefone…" className="w-72 max-w-full" />}
+        busca={<DebouncedSearchInput placeholder="Nome, e-mail ou telefone" className="w-72 max-w-full" />}
         filtros={
           <FiltrosDaTela
             naBarra

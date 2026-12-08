@@ -241,9 +241,17 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Como cadastrar um contato",
         passos: [
           "Clique em “Novo contato”, no alto da tela.",
-          "Preencha o nome e, se tiver, o e-mail e o telefone.",
-          "Escolha a empresa, marque os papéis do contato nela e, se quiser, o cargo. Para um contato de mais de uma empresa, clique em “Outra empresa”.",
+          "Preencha o nome e, se tiver, o e-mail e o telefone (só números, com o DDD).",
+          "Em “Empresa”, digite o nome ou o CNPJ e escolha na lista; as filiais aparecem embaixo da matriz. Em “Papéis”, escolha um ou mais; em “Cargo na empresa”, escolha na lista ou “Outro…” para escrever. Para um contato de mais de uma empresa, clique em “Outra empresa”.",
           "Clique em “Cadastrar contato”.",
+        ],
+      },
+      {
+        titulo: "Como cadastrar contatos junto com a empresa",
+        passos: [
+          "No cadastro da empresa (nova ou em edição), vá ao passo “Contato”.",
+          "Em “Contatos da empresa”, preencha o nome de cada contato e, se tiver, o e-mail, o telefone, os papéis e o cargo. Use “Adicionar contato” para mais de um.",
+          "Ao salvar a empresa, cada um entra em Contatos, ligado a ela. Linha em branco não é salva.",
         ],
       },
       {
