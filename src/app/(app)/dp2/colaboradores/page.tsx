@@ -200,15 +200,16 @@ export default async function ColaboradoresDoDp2({
     );
   }
   const resumo = await lerResumoDaEmpresa(tela.ctx, tela.empresa.id, new Date());
-  // O salário restrito (provisório até a decisão do Kauan; a regra e o porquê
-  // em src/lib/dp2/salarioRestrito.ts). Sem a permissão de ver salário
-  // (Configurações › Permissões › Dados sensíveis), não vê o valor na lista,
-  // não abre o contrato nem as seções com valores da folha:
+  // O salário restrito (a regra e o porquê em src/lib/dp2/salarioRestrito.ts):
+  // restrito, não vê o valor na lista, não abre o contrato nem as seções com
+  // valores da folha:
+  //  - em qualquer empresa, quem entra só pelo "Também em…" (08/12/2026,
+  //    decisão do Kauan): o setor vê só com o "Ver salário" ligado em
+  //    Configurações › Setores e módulos, e a pessoa com a permissão de ver
+  //    salário (Configurações › Permissões › Dados sensíveis);
   //  - na empresa do escritório (07/12/2026, MIG-1173, etapa 4 do DP único,
-  //    decisão 6): o salário da equipe é dado sensível do escritório;
-  //  - em qualquer empresa, quem entra só pelo "Também em…" (08/12/2026): a
-  //    etapa 2 copiou o do Quadro de pessoal, e o Recrutamento via o salário.
-  const restrito = await salarioRestrito(tela.ctx, tela.setores, tela.empresa.id);
+  //    decisão 6), sem a permissão: o salário da equipe é dado sensível.
+  const restrito = await salarioRestrito(tela.ctx, "dp2_colaboradores", tela.setores, tela.empresa.id);
   const escondeSalario = restrito !== null;
 
   const [pessoas, cadastroDaEmpresa, linhasDeRubrica, horarios, centrosDeCusto, ambientesDeTrabalho, niveisSalariais] = await Promise.all([

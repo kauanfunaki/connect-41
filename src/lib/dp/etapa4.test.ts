@@ -54,7 +54,7 @@ describe("DP único, etapa 4: a empresa do escritório na folha", () => {
     const tela = readFileSync(path.join(RAIZ, "src", "app", "(app)", "dp2", "colaboradores", "page.tsx"), "utf8");
     // Desde 08/12/2026 a regra mora em src/lib/dp2/salarioRestrito.ts (a equipe
     // do escritório e quem entra só pelo "Também em…"); os perfis estão no teste de lá.
-    expect(tela).toMatch(/const restrito = await salarioRestrito\(tela\.ctx, tela\.setores, tela\.empresa\.id\)/);
+    expect(tela).toMatch(/const restrito = await salarioRestrito\(tela\.ctx, "dp2_colaboradores", tela\.setores, tela\.empresa\.id\)/);
     expect(tela).toMatch(/const escondeSalario = restrito !== null/);
     const acoes = readFileSync(path.join(RAIZ, "src", "app", "(app)", "dp2", "actions.ts"), "utf8");
     expect(acoes).toMatch(/salarioRestritoNoModulo\(a\.ctx, "dp2_colaboradores", pessoa\.currentCompanyId\)/);

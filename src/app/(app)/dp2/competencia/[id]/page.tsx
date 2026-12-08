@@ -130,11 +130,11 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
     );
   }
 
-  // A folha mostra o salário: sem a permissão de ver salário, a competência da
-  // empresa do escritório (a etapa 4 deixou "a confirmar") e a de quem entra
-  // só pelo "Também em…" ficam restritas. Provisório até a decisão do Kauan;
-  // a regra em src/lib/dp2/salarioRestrito.ts.
-  const restrito = await salarioRestrito(ctx, setor, comp.companyId);
+  // A folha mostra o salário: a competência da empresa do escritório, sem a
+  // permissão de ver salário, e a de quem entra só pelo "Também em…", sem o
+  // "Ver salário" do setor (ou sem a permissão), ficam restritas. A regra em
+  // src/lib/dp2/salarioRestrito.ts.
+  const restrito = await salarioRestrito(ctx, modulo, setor, comp.companyId);
   if (restrito) {
     return (
       <PageContainer>

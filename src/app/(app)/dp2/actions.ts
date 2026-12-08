@@ -2625,9 +2625,9 @@ export async function salvarVinculoAction(_: EstadoDoDp2, fd: FormData): Promise
   const recusa = await recusaDoDp2(a.ctx, [pessoa.currentCompanyId]);
   if (recusa) return erro(recusa);
   // O contrato tem o salário, dado sensível: na empresa do escritório (etapa 4
-  // do DP único) e para quem entra só pelo "Também em…" (08/12/2026), só quem
-  // pode ver salário grava, como a tela mostra. Provisório até a decisão; a
-  // regra em src/lib/dp2/salarioRestrito.ts.
+  // do DP único) e para quem entra só pelo "Também em…" (08/12/2026, decisão do
+  // Kauan: o "Ver salário" do setor), grava só quem a tela deixa ver. A regra em
+  // src/lib/dp2/salarioRestrito.ts.
   const restrito = await salarioRestritoNoModulo(a.ctx, "dp2_colaboradores", pessoa.currentCompanyId);
   if (restrito) return erro(TEXTO_DO_SALARIO_RESTRITO[restrito]);
 

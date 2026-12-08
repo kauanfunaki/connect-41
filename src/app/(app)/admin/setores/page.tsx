@@ -19,7 +19,8 @@ import { SetorForm } from "@/components/admin/SetorForm";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { getAllSectors } from "@/lib/sectors";
-import { getTenantModuleStates, lerSetoresLigados } from "@/lib/modules";
+import { getTenantModuleStates, lerSetoresLigados, lerSetoresQueVeemSalario } from "@/lib/modules";
+import { TELAS_COM_SALARIO } from "@/lib/dp2/salarioRestrito";
 import { MODULOS_DO_MENU_GERAL, MODULOS_NAS_SOLICITACOES, MODULOS_FORA_DO_MENU, MODULOS_SEM_CONFIGURACAO } from "@/lib/module-catalog";
 import { RegrasDoSetor } from "@/components/admin/RegrasDoSetor";
 import { lerTrocas, trocasDoSetor } from "@/lib/setores/regrasDoSetor";
@@ -37,7 +38,7 @@ import { lerOcultasDoGeral } from "@/lib/menuGeralDb";
 import { TELAS_DO_GERAL, TELAS_QUE_DESCEM_AO_SETOR, desceAoSetorPorPadrao, lerPreferenciasDoMenuGeral, lugarDaTela, podeConfigurarMenuGeral, telasNoSetor, telasOcultasDoGeralDoSetor, type TelaDoGeral } from "@/lib/menuGeral";
 import { atualizarSetor, criarSetor } from "./actions";
 import { setoresDoFoco } from "@/lib/empresas/foco";
-import { alternarModulo, ligarModuloAoSetor, transferirModulo } from "./modulos-actions";
+import { alternarModulo, alternarSalarioDoSetor, ligarModuloAoSetor, transferirModulo } from "./modulos-actions";
 import { definirLugarDaTelaDoGeral, restaurarMenuGeral } from "./menu-geral-actions";
 import { AgendaDoSetorForm } from "@/components/agenda/AgendaDoSetorForm";
 import { agendaDosSetores, fontesDoEscritorio } from "@/lib/agendaDoSetorServidor";
@@ -126,6 +127,11 @@ export default async function SetoresPage({
     ...modulos.filter((m) => m.sectorCode !== code && m.sectorCodes.includes(code) && !MODULOS_SEM_CONFIGURACAO.has(m.code)),
   ];
   const ativos = sectors.filter((s) => s.active);
+  // O "Ver salário" do "Também em…" das telas com salário do DP (08/12/2026,
+  // decisão do Kauan): os setores que veem, por tela.
+  const veemSalario = new Map(
+    await Promise.all([...TELAS_COM_SALARIO].map(async (c) => [c, [...(await lerSetoresQueVeemSalario(ctx.tenantId, c))]] as const))
+  );
   const rotuloDo = (code: string) => sectors.find((s) => s.code === code)?.label ?? code;
 
   const pessoas = escolhido
@@ -438,6 +444,11 @@ export default async function SetoresPage({
                               .map((s) => ({ value: s.code, label: s.label, cor: s.color, ligado: m.sectorCodes.includes(s.code) }))}
                             disponivel={setoresLigados.disponivel}
                             action={ligarModuloAoSetor.bind(null, m.code)}
+                            salario={
+                              TELAS_COM_SALARIO.has(m.code)
+                                ? { veem: veemSalario.get(m.code) ?? [], action: alternarSalarioDoSetor.bind(null, m.code) }
+                                : undefined
+                            }
                           />
                         )}
                         {m.sectorCode === escolhido?.code && !m.fixedSector && (

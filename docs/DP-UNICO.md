@@ -224,11 +224,10 @@ e sem contrato e quantas linhas do DP atual ninguém lê mais.
 
 - **O Recrutamento vê o salário do contrato**: com o "Também em…" copiado do
   Quadro, quem é do Recrutamento abre DP › Colaboradores, que mostra o salário
-  do contrato. **Provisório desde 08/12/2026, até a decisão**: quem entra na
-  tela só pelo "Também em…" (não é do setor dono nem Administrador/Diretoria)
-  e não tem a permissão de ver salário vê "Restrito" — ver "Salário restrito"
-  abaixo. Para tirar de vez, tire o Recrutamento do "Também em…" da tela
-  (Configurações › Setores e módulos).
+  do contrato. **Decidido em 08/12/2026**: o setor que entra pelo "Também
+  em…" tem a opção "Ver salário", desligada por padrão — ver "Salário
+  restrito" abaixo. Para tirar a tela de vez, tire o Recrutamento do "Também
+  em…" (Configurações › Setores e módulos).
 - **Números da Home e dos Indicadores mudam de fonte**: o que era lançado à mão
   no DP atual (férias programadas, afastamentos, desligamentos) some deles;
   entra o que está gravado no DP. O DP atual só tinha dado de teste.
@@ -353,9 +352,9 @@ caminho; o que ficar de fora some com as tabelas na etapa 5.
   tem a permissão de ver salário (Configurações › Permissões › Dados
   sensíveis) vê "Restrito" na coluna de salário de DP › Colaboradores, não
   abre o contrato, e a gravação do contrato recusa. Nas clientes nada muda.
-  Desde 08/12/2026 (provisório, até a decisão) a competência, o holerite e os
-  relatórios da folha da empresa do escritório também ficam restritos — ver
-  "Salário restrito" abaixo.
+  Desde 08/12/2026 a competência, o holerite e os relatórios da folha da
+  empresa do escritório também ficam restritos — ver "Salário restrito"
+  abaixo.
 - **Regra do RH** (MEL-1142) revista com o Kauan: na 41 o Recrutamento cuida
   da equipe; o DP passa a calcular a folha dela. Setor do DP com "Só as
   clientes" não vê a empresa do escritório — ajuste em Setores e módulos ›
@@ -398,15 +397,34 @@ Colaboradores — a carga não inventa salário.
 5. Criar um escritório em Admin › Escritórios: ele já tem a empresa do
    escritório.
 
-### Salário restrito (08/12/2026, provisório até a decisão do Kauan)
+### Salário restrito (08/12/2026, decisão do Kauan)
+
+> "Quero que tenha a opção de privar ou não pro setor que tem permissão nessa
+> tela, para ficar mais flexível." — Kauan, 08/12/2026.
 
 A regra mora em `src/lib/dp2/salarioRestrito.ts` (pura) e
-`salarioRestritoServidor.ts`. Sem a permissão de ver salário (Configurações ›
-Permissões › Dados sensíveis), o salário fica restrito:
+`salarioRestritoServidor.ts`. O salário fica restrito:
 
 - para quem entra na tela **só pelo "Também em…"** (não é do setor dono, nem
-  Administrador, Super Admin ou Diretoria), em qualquer empresa;
-- na **empresa do escritório** (a regra da etapa 4), para todos.
+  Administrador, Super Admin ou Diretoria), em qualquer empresa, **enquanto o
+  "Ver salário" do setor estiver desligado** — o padrão. Ligado, vê quem do
+  setor também tem a permissão de ver salário (Configurações › Permissões ›
+  Dados sensíveis); sem a permissão, continua "Restrito";
+- na **empresa do escritório** (a regra da etapa 4), para quem não tem a
+  permissão.
+
+O setor dono (DP) segue como antes: vê nas clientes; na empresa do
+escritório, só com a permissão.
+
+**Onde se liga:** Configurações › Setores e módulos › (setor dono, DP) ›
+Módulos › "Compartilhado com N" na linha da tela. Abaixo da lista do "Também
+em…", o bloco "Ver salário" tem um interruptor por setor ligado, com a
+confirmação de sempre. Vale por tela: DP › Colaboradores, a Competência do mês
+e o 13º salário (`TELAS_COM_SALARIO`) — ligar em Colaboradores não abre a
+competência. Gravado em `tenant_module_sectors.verSalario` (migration
+`20261208020000_tambem_em_ver_salario`, aditiva, antes do deploy); a mudança
+vai para a Auditoria ("module.share.salary"). Desligar um setor do "Também
+em…" e ligar de novo volta a opção para desligada.
 
 Restrito quer dizer: "Restrito" na coluna de salário de DP › Colaboradores, o
 contrato não abre e não grava, as seções com valores da folha (transparência,
@@ -418,7 +436,15 @@ competência não abre; o holerite, os relatórios, a remessa e os recibos da
 competência e os PDFs de DP › Colaboradores respondem 403. O reajuste
 coletivo, os níveis e o reajuste da hora-aula recusam.
 
-Para mudar a decisão, mude só `motivoDoSalarioRestrito`.
+**Como testar** (perfis de um setor só; a conta do Kauan é admin e vê tudo):
+
+1. Usuário só do Recrutamento, com DP › Colaboradores pelo "Também em…" e a
+   opção desligada: "Restrito" na coluna e o aviso no topo, mesmo com a
+   permissão de ver salário.
+2. Ligar o "Ver salário" do Recrutamento: com a permissão de ver salário, vê o
+   salário e abre o contrato; sem ela, continua "Restrito".
+3. A competência continua restrita para o Recrutamento até ligar a opção nela.
+4. A troca aparece em Auditoria › Atividade.
 
 ## Etapa 5 — A saída do DP atual (feita)
 

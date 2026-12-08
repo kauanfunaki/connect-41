@@ -27,6 +27,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
         passos: [
           "Em “Setores e módulos”, escolha o setor na lista.",
           "Em “Módulos”, ligue ou desligue as telas que o setor opera; “Mover” e “Compartilhar” levam um módulo de um setor a outro. Passe o mouse no nome para ler o que o módulo faz. O selo “De…” marca o módulo que outro setor compartilhou (liga, desliga e move lá), e “Veio de…”, o que foi movido de outro setor. A chave inglesa, em toda linha, põe a tela em manutenção.",
+          "Nas telas do DP com salário (Colaboradores, Competência do mês e 13º salário), o “Compartilhar” tem também o bloco “Ver salário”, um interruptor por setor: desligado (o padrão), quem entra pela tela compartilhada vê “Restrito” no salário e nos valores da folha; ligado, vê quem do setor tem a permissão de ver salário.",
           "“Ordem no menu”, “Telas do menu Geral” e “Agenda e Meu dia” abrem fechadas: clique no título para abrir.",
           "Em “Agenda e Meu dia”, diga se o setor usa reuniões e quais fontes de prazo a Agenda mostra para quem é dele. O coordenador do setor também muda isso, em Sua conta.",
           "Em “Telas do menu Geral”, diga onde cada tela aparece para o setor: no Geral, no bloco do próprio setor ou fora do menu. Em “Ordem no menu”, o menu do setor como fica: as setas, em “Posição”, sobem e descem os grupos e as telas, e o olho, em “No menu”, mostra ou esconde cada item, também os do Geral.",

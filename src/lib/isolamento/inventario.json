@@ -94,6 +94,7 @@
   "src/app/(app)/admin/setores/menu-geral-actions.ts#definirLugarDaTelaDoGeral": "explicito",
   "src/app/(app)/admin/setores/menu-geral-actions.ts#restaurarMenuGeral": "generico",
   "src/app/(app)/admin/setores/modulos-actions.ts#alternarModulo": "generico",
+  "src/app/(app)/admin/setores/modulos-actions.ts#alternarSalarioDoSetor": "generico",
   "src/app/(app)/admin/setores/modulos-actions.ts#ligarModuloAoSetor": "generico",
   "src/app/(app)/admin/setores/modulos-actions.ts#transferirModulo": "generico",
   "src/app/(app)/admin/setores/ordem-do-menu-actions.ts#restaurarOrdemDoMenu": "generico",

@@ -37,9 +37,9 @@ export async function competenciaParaBaixar(id: string) {
   if (!comp) return { erro: "Competência não encontrada.", status: 404 } as const;
   const foraDoFoco = await recusaDoDp2(ctx, [comp.companyId]);
   if (foraDoFoco) return { erro: foraDoFoco, status: 403 } as const;
-  // Holerite, relatórios, remessa e recibos trazem o salário: sem a permissão,
-  // a empresa do escritório (e quem entra só pelo "Também em…") fica restrita —
-  // provisório até a decisão, regra em src/lib/dp2/salarioRestrito.ts.
+  // Holerite, relatórios, remessa e recibos trazem o salário: restritos como a
+  // competência (a empresa do escritório sem a permissão; quem entra só pelo
+  // "Também em…" sem o "Ver salário" do setor) — src/lib/dp2/salarioRestrito.ts.
   const restrito = await salarioRestritoNoModulo(ctx, MODULOS_DA_COMPETENCIA, comp.companyId);
   if (restrito) return { erro: TEXTO_DO_SALARIO_RESTRITO[restrito], status: 403 } as const;
   return { ctx, comp } as const;

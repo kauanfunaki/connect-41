@@ -583,6 +583,9 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "folha.resilicao_professor_excluida": c("excluiu a resilição de um professor no DP"),
   "folha.ocorrencia_registrada": c("registrou uma advertência ou suspensão no DP"),
   "folha.ocorrencia_excluida": x("excluiu uma advertência ou suspensão do DP"),
+  // Atestados e faltas do colaborador (08/12/2026, DP único).
+  "folha.ausencia_registrada": c("registrou um atestado ou uma falta no DP"),
+  "folha.ausencia_excluida": x("excluiu um atestado ou uma falta do DP"),
   "folha.horario_criado": c("criou um horário de trabalho no DP"),
   "folha.horario_excluido": x("excluiu um horário de trabalho do DP"),
   "folha.saldo_inicial_importado": c("importou o saldo inicial das médias no DP"),
@@ -889,6 +892,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "module.transfer": e("passou para outro setor o módulo"),
   "module.share": e("mostrou em mais um setor o módulo"),
   "module.unshare": e("tirou de um setor o módulo"),
+  // O "Ver salário" de um setor do "Também em…" das telas com salário do DP (08/12/2026).
+  "module.share.salary": e("mudou se um setor do “Também em…” vê o salário no módulo"),
   "module.maintenance.start": e("colocou em manutenção a tela"),
   "module.maintenance.update": e("mudou o aviso de manutenção da tela"),
   "module.maintenance.end": e("tirou da manutenção a tela"),

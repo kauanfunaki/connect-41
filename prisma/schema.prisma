@@ -2234,6 +2234,11 @@ model TenantModuleSector {
   tenantId   String
   moduleCode String   @db.VarChar(60)
   sectorCode String   @db.VarChar(40)
+  /// Nas telas com salário (DP › Colaboradores, a competência e o 13º —
+  /// `TELAS_COM_SALARIO` em src/lib/dp2/salarioRestrito.ts), se este setor vê o
+  /// salário e os valores da folha (08/12/2026, decisão do Kauan). Padrão: não.
+  /// Mesmo ligado, só quem tem a permissão de ver salário vê.
+  verSalario Boolean  @default(false)
   createdAt  DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id])

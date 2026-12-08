@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   if (!pessoa?.currentCompanyId) return NextResponse.json({ error: "Colaborador não encontrado." }, { status: 404 });
   const foraDoFoco = await recusaDoFoco(ctx, [pessoa.currentCompanyId]);
   if (foraDoFoco) return NextResponse.json({ error: foraDoFoco }, { status: 403 });
-  // O documento traz o salário: provisório até a decisão (src/lib/dp2/salarioRestrito.ts).
+  // O documento traz o salário: restrito como o contrato (src/lib/dp2/salarioRestrito.ts).
   const restrito = await salarioRestritoNoModulo(ctx, "dp2_colaboradores", pessoa.currentCompanyId);
   if (restrito) return NextResponse.json({ error: TEXTO_DO_SALARIO_RESTRITO[restrito] }, { status: 403 });
   const [empresa, calculos, rescisoes] = await Promise.all([

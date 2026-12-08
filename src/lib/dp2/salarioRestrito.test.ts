@@ -2,24 +2,31 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// O salário restrito no DP (08/12/2026, provisório até a decisão do Kauan):
-// quem entra em DP › Colaboradores só pelo "Também em…" (o Recrutamento, que a
-// etapa 2 copiou do Quadro de pessoal) e quem não tem a permissão de salário na
-// empresa do escritório veem "Restrito", não abrem o contrato, a competência
-// nem o holerite. Perfis simulados de um setor só, como pede a regra de teste
-// de gate por setor (a conta do Kauan é admin e vê tudo).
+// O salário restrito no DP (08/12/2026, decisão do Kauan): quem entra em DP ›
+// Colaboradores só pelo "Também em…" (o Recrutamento, que a etapa 2 copiou do
+// Quadro de pessoal) vê "Restrito" enquanto o "Ver salário" do setor estiver
+// desligado (o padrão); ligado, vê quem também tem a permissão de salário. Na
+// empresa do escritório, quem não tem a permissão vê "Restrito". Restrito não
+// abre o contrato, a competência nem o holerite. Perfis simulados de um setor
+// só, como pede a regra de teste de gate por setor (a conta do Kauan é admin e
+// vê tudo).
 
 const estado = vi.hoisted(() => ({
   permissaoDeSalario: false,
   doEscritorio: ["escritorio"] as string[],
   setores: {} as Record<string, string[] | null>,
+  /** O "Ver salário" ligado, por tela. */
+  veem: {} as Record<string, string[]>,
 }));
 
 vi.mock("@/lib/auth/sensitiveFields", () => ({ canViewSensitiveField: vi.fn(async () => estado.permissaoDeSalario) }));
 vi.mock("@/lib/empresas/doEscritorioServidor", () => ({ empresasDoEscritorio: vi.fn(async () => estado.doEscritorio) }));
-vi.mock("@/lib/modules", () => ({ setoresDoModulo: vi.fn(async (_t: string, m: string) => estado.setores[m] ?? null) }));
+vi.mock("@/lib/modules", () => ({
+  setoresDoModulo: vi.fn(async (_t: string, m: string) => estado.setores[m] ?? null),
+  lerSetoresQueVeemSalario: vi.fn(async (_t: string, m: string) => new Set(estado.veem[m] ?? [])),
+}));
 
-const { entraSoPeloTambemEm, motivoDoSalarioRestrito } = await import("./salarioRestrito");
+const { entraSoPeloTambemEm, motivoDoSalarioRestrito, tambemEmLiberaOSalario, TELAS_COM_SALARIO } = await import("./salarioRestrito");
 const { salarioRestrito, salarioRestritoNoModulo } = await import("./salarioRestritoServidor");
 const { MODULE_CATALOG } = await import("@/lib/module-catalog");
 const { resolverSetorDoModulo, resolverSetoresDoModulo } = await import("@/lib/modulo-setor");
@@ -43,6 +50,7 @@ const ADMIN = quem([], "ADMIN");
 beforeEach(() => {
   estado.permissaoDeSalario = false;
   estado.doEscritorio = ["escritorio"];
+  estado.veem = {};
   estado.setores = { dp2_colaboradores: COLABORADORES, dp2_competencia: setoresDaTela("dp2_competencia", ["recrutamento"]), dp2_decimo: setoresDaTela("dp2_decimo") };
 });
 
@@ -61,41 +69,75 @@ describe("salário restrito: a regra", () => {
     expect(entraSoPeloTambemEm(quem([], "READONLY"), COLABORADORES)).toBe(false);
   });
 
-  it("a permissão de salário libera sempre; sem ela, o \"Também em…\" vem antes da equipe", () => {
-    expect(motivoDoSalarioRestrito({ temPermissaoDeSalario: true, soPeloTambemEm: true, daEquipe: true })).toBeNull();
-    expect(motivoDoSalarioRestrito({ temPermissaoDeSalario: false, soPeloTambemEm: true, daEquipe: true })).toBe("tambem-em");
-    expect(motivoDoSalarioRestrito({ temPermissaoDeSalario: false, soPeloTambemEm: false, daEquipe: true })).toBe("equipe");
-    expect(motivoDoSalarioRestrito({ temPermissaoDeSalario: false, soPeloTambemEm: false, daEquipe: false })).toBeNull();
+  it("pelo \"Também em…\": a opção do setor primeiro, depois a permissão; fora dele, a equipe pede a permissão", () => {
+    const m = (temPermissaoDeSalario: boolean, soPeloTambemEm: boolean, tambemEmLiberado: boolean, daEquipe: boolean) =>
+      motivoDoSalarioRestrito({ temPermissaoDeSalario, soPeloTambemEm, tambemEmLiberado, daEquipe });
+    expect(m(true, true, false, false)).toBe("tambem-em");
+    expect(m(false, true, false, true)).toBe("tambem-em");
+    expect(m(false, true, true, false)).toBe("sem-permissao");
+    expect(m(true, true, true, true)).toBeNull();
+    expect(m(false, false, false, true)).toBe("equipe");
+    expect(m(true, false, false, true)).toBeNull();
+    expect(m(false, false, false, false)).toBeNull();
+  });
+
+  it("basta um setor da pessoa no \"Também em…\" com a opção ligada; o dono não conta", () => {
+    const tela = [COLABORADORES[0], "recrutamento", "comercial"];
+    expect(tambemEmLiberaOSalario(quem(["recrutamento"]), tela, new Set())).toBe(false);
+    expect(tambemEmLiberaOSalario(quem(["recrutamento"]), tela, new Set(["recrutamento"]))).toBe(true);
+    expect(tambemEmLiberaOSalario(quem(["recrutamento", "comercial"]), tela, new Set(["comercial"]))).toBe(true);
+    expect(tambemEmLiberaOSalario(quem(["comercial"]), tela, new Set(["recrutamento"]))).toBe(false);
+    expect(tambemEmLiberaOSalario(quem(["recrutamento"]), tela, new Set([COLABORADORES[0]]))).toBe(false);
+  });
+
+  it("as telas com a opção: Colaboradores, a competência e o 13º", () => {
+    expect([...TELAS_COM_SALARIO].sort()).toEqual(["dp2_colaboradores", "dp2_competencia", "dp2_decimo"]);
   });
 });
 
 describe("salário restrito: os perfis em DP › Colaboradores", () => {
-  it("usuário só do Recrutamento, com a tela pelo \"Também em…\": restrito em toda empresa", async () => {
-    expect(await salarioRestrito(SO_DO_RECRUTAMENTO, COLABORADORES, "cliente")).toBe("tambem-em");
-    expect(await salarioRestrito(SO_DO_RECRUTAMENTO, COLABORADORES, "escritorio")).toBe("tambem-em");
+  it("Recrutamento pelo \"Também em…\", opção desligada (o padrão): restrito em toda empresa, mesmo com a permissão", async () => {
+    expect(await salarioRestrito(SO_DO_RECRUTAMENTO, "dp2_colaboradores", COLABORADORES, "cliente")).toBe("tambem-em");
+    expect(await salarioRestrito(SO_DO_RECRUTAMENTO, "dp2_colaboradores", COLABORADORES, "escritorio")).toBe("tambem-em");
+    estado.permissaoDeSalario = true;
+    expect(await salarioRestrito(SO_DO_RECRUTAMENTO, "dp2_colaboradores", COLABORADORES, "cliente")).toBe("tambem-em");
   });
 
-  it("o Recrutamento com a permissão de salário vê", async () => {
+  it("opção ligada + pessoa com a permissão de salário: vê (também a equipe do escritório)", async () => {
+    estado.veem = { dp2_colaboradores: ["recrutamento"] };
     estado.permissaoDeSalario = true;
-    expect(await salarioRestrito(SO_DO_RECRUTAMENTO, COLABORADORES, "cliente")).toBeNull();
+    expect(await salarioRestrito(SO_DO_RECRUTAMENTO, "dp2_colaboradores", COLABORADORES, "cliente")).toBeNull();
+    expect(await salarioRestrito(SO_DO_RECRUTAMENTO, "dp2_colaboradores", COLABORADORES, "escritorio")).toBeNull();
+  });
+
+  it("opção ligada + pessoa sem a permissão de salário: restrito", async () => {
+    estado.veem = { dp2_colaboradores: ["recrutamento"] };
+    expect(await salarioRestrito(SO_DO_RECRUTAMENTO, "dp2_colaboradores", COLABORADORES, "cliente")).toBe("sem-permissao");
+    expect(await salarioRestrito(SO_DO_RECRUTAMENTO, "dp2_colaboradores", COLABORADORES, "escritorio")).toBe("sem-permissao");
+  });
+
+  it("a opção é da tela: ligada em Colaboradores não abre a competência", async () => {
+    estado.veem = { dp2_colaboradores: ["recrutamento"] };
+    estado.permissaoDeSalario = true;
+    expect(await salarioRestrito(SO_DO_RECRUTAMENTO, "dp2_competencia", estado.setores.dp2_competencia!, "cliente")).toBe("tambem-em");
   });
 
   it("usuário do DP sem a permissão de salário: vê nas clientes, restrito na empresa do escritório", async () => {
-    expect(await salarioRestrito(DO_DP, COLABORADORES, "cliente")).toBeNull();
-    expect(await salarioRestrito(DO_DP, COLABORADORES, "escritorio")).toBe("equipe");
+    expect(await salarioRestrito(DO_DP, "dp2_colaboradores", COLABORADORES, "cliente")).toBeNull();
+    expect(await salarioRestrito(DO_DP, "dp2_colaboradores", COLABORADORES, "escritorio")).toBe("equipe");
   });
 
   it("usuário do DP com a permissão de salário vê tudo", async () => {
     estado.permissaoDeSalario = true;
-    expect(await salarioRestrito(DO_DP, COLABORADORES, "cliente")).toBeNull();
-    expect(await salarioRestrito(DO_DP, COLABORADORES, "escritorio")).toBeNull();
+    expect(await salarioRestrito(DO_DP, "dp2_colaboradores", COLABORADORES, "cliente")).toBeNull();
+    expect(await salarioRestrito(DO_DP, "dp2_colaboradores", COLABORADORES, "escritorio")).toBeNull();
   });
 
   it("admin: vê nas clientes; na empresa do escritório, só com a permissão (o grant é explícito)", async () => {
-    expect(await salarioRestrito(ADMIN, COLABORADORES, "cliente")).toBeNull();
-    expect(await salarioRestrito(ADMIN, COLABORADORES, "escritorio")).toBe("equipe");
+    expect(await salarioRestrito(ADMIN, "dp2_colaboradores", COLABORADORES, "cliente")).toBeNull();
+    expect(await salarioRestrito(ADMIN, "dp2_colaboradores", COLABORADORES, "escritorio")).toBe("equipe");
     estado.permissaoDeSalario = true;
-    expect(await salarioRestrito(ADMIN, COLABORADORES, "escritorio")).toBeNull();
+    expect(await salarioRestrito(ADMIN, "dp2_colaboradores", COLABORADORES, "escritorio")).toBeNull();
   });
 });
 
@@ -113,8 +155,11 @@ describe("salário restrito: a competência e o holerite (a competência serve a
     expect(await salarioRestritoNoModulo(ADMIN, COMPETENCIA, "escritorio")).toBeNull();
   });
 
-  it("quem chega à competência só pelo \"Também em…\" fica restrito", async () => {
+  it("quem chega à competência só pelo \"Também em…\" fica restrito; com o \"Ver salário\" da competência e a permissão, baixa", async () => {
     expect(await salarioRestritoNoModulo(SO_DO_RECRUTAMENTO, COMPETENCIA, "cliente")).toBe("tambem-em");
+    estado.veem = { dp2_competencia: ["recrutamento"] };
+    estado.permissaoDeSalario = true;
+    expect(await salarioRestritoNoModulo(SO_DO_RECRUTAMENTO, COMPETENCIA, "cliente")).toBeNull();
   });
 });
 
@@ -124,7 +169,7 @@ describe("salário restrito: onde a regra vale", () => {
 
   it("a tela de Colaboradores, o contrato e as seções com valores", () => {
     const tela = ler("src", "app", "(app)", "dp2", "colaboradores", "page.tsx");
-    expect(tela).toMatch(/const restrito = await salarioRestrito\(tela\.ctx, tela\.setores, tela\.empresa\.id\)/);
+    expect(tela).toMatch(/const restrito = await salarioRestrito\(tela\.ctx, "dp2_colaboradores", tela\.setores, tela\.empresa\.id\)/);
     expect(tela).toMatch(/acao=\{tela\.podeAgir && !escondeSalario \? salvarVinculoAction : undefined\}/);
     for (const secao of ["Transparência salarial", "Reajuste coletivo e histórico salarial", "Ficha financeira anual", "Informe de rendimentos", "Simular o custo"]) {
       const i = tela.search(new RegExp(`titulo="${secao}`));
@@ -142,8 +187,8 @@ describe("salário restrito: onde a regra vale", () => {
   });
 
   it("a competência, a lista de competências e as rotas de arquivo", () => {
-    expect(ler("src", "app", "(app)", "dp2", "competencia", "[id]", "page.tsx")).toMatch(/salarioRestrito\(ctx, setor, comp\.companyId\)/);
-    expect(ler("src", "components", "dp2", "TelaDeCompetencias.tsx")).toMatch(/salarioRestrito\(tela\.ctx, tela\.setores, tela\.empresa\.id\)/);
+    expect(ler("src", "app", "(app)", "dp2", "competencia", "[id]", "page.tsx")).toMatch(/salarioRestrito\(ctx, modulo, setor, comp\.companyId\)/);
+    expect(ler("src", "components", "dp2", "TelaDeCompetencias.tsx")).toMatch(/salarioRestrito\(tela\.ctx, modulo, tela\.setores, tela\.empresa\.id\)/);
     expect(ler("src", "lib", "dp2", "saidas.ts")).toMatch(/salarioRestritoNoModulo\(ctx, MODULOS_DA_COMPETENCIA, comp\.companyId\)/);
     for (const rota of ["documentos", "quitacao", "ficha-financeira", "informe-rendimentos", "cadastrais"]) {
       expect(ler("src", "app", "api", "dp2", rota, "route.ts"), rota).toMatch(/salarioRestritoNoModulo\(ctx, "dp2_colaboradores"/);

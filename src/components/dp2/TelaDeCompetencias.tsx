@@ -45,9 +45,9 @@ export async function TelaDeCompetencias({ modulo, empresaPedida, soDecimo }: { 
     orderBy: [{ ano: "desc" }, { mes: "desc" }, { tipo: "asc" }],
     take: 36,
   });
-  // O líquido da folha mostra o salário: restrito como na competência (provisório
-  // até a decisão; regra em src/lib/dp2/salarioRestrito.ts).
-  const restrito = await salarioRestrito(tela.ctx, tela.setores, tela.empresa.id);
+  // O líquido da folha mostra o salário: restrito como na competência (regra em
+  // src/lib/dp2/salarioRestrito.ts; o "Ver salário" do "Também em…" é desta tela).
+  const restrito = await salarioRestrito(tela.ctx, modulo, tela.setores, tela.empresa.id);
 
   return (
     <PageContainer>

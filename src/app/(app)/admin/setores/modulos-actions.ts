@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { getAuthContext, isFullWrite } from "@/lib/auth/context";
-import { lerSetoresLigados, setModuleEnabled, setModuleSector, setModuleSharedSectors, setorDoModulo } from "@/lib/modules";
+import { lerSetoresLigados, setModuleEnabled, setModuleSector, setModuleSharedSectors, setorDoModulo, setVerSalarioDoSetor } from "@/lib/modules";
+import { TELAS_COM_SALARIO } from "@/lib/dp2/salarioRestrito";
 import { MODULOS_DO_MENU_GERAL, MODULOS_NAS_SOLICITACOES, getModuleDef } from "@/lib/module-catalog";
 import { setorParaGravar, setoresParaLigar } from "@/lib/modulo-setor";
 import { getActiveSectors } from "@/lib/sectors";
@@ -89,6 +90,36 @@ export async function ligarModuloAoSetor(code: string, sectorCode: string, ligar
   });
   // O layout inteiro, como ao mover: o menu de outro setor muda.
   revalidatePath("/", "layout");
+}
+
+/**
+ * O "Ver salário" de um setor do "Também em…" de uma tela com salário
+ * (08/12/2026, decisão do Kauan; a regra em src/lib/dp2/salarioRestrito.ts).
+ * Nasce desligado; ligado, quem é do setor e tem a permissão de ver salário vê
+ * o salário e os valores da folha na tela.
+ */
+export async function alternarSalarioDoSetor(code: string, sectorCode: string, ver: boolean): Promise<Recusa> {
+  const ctx = await getAuthContext();
+  if (!ctx.tenantId || !isFullWrite(ctx.role)) return { error: "Só o administrador muda quem vê o salário." };
+  if (!TELAS_COM_SALARIO.has(code)) return { error: "Essa tela não mostra salário." };
+  const ligados = await lerSetoresLigados(ctx.tenantId, code);
+  if (!ligados.disponivel) return { error: "Ainda não dá para salvar: falta atualizar o banco (migration)." };
+  if (!(ligados.porModulo.get(code) ?? []).includes(sectorCode)) return { error: "Esse setor não usa a tela pelo “Também em…”." };
+  try {
+    if (!(await setVerSalarioDoSetor(ctx.tenantId, code, sectorCode, ver))) return { error: "Esse setor não usa a tela pelo “Também em…”." };
+  } catch (err) {
+    console.error("[modulos] Ver salário", err);
+    return { error: "Ainda não dá para salvar: falta atualizar o banco (migration)." };
+  }
+  await logAudit({
+    tenantId: ctx.tenantId,
+    userId: ctx.userId,
+    action: "module.share.salary",
+    entityType: "TenantModule",
+    entityId: code,
+    metadata: { sector: sectorCode, verSalario: ver },
+  });
+  revalidatePath("/admin/setores");
 }
 
 export async function alternarModulo(code: string, enabled: boolean): Promise<Recusa> {

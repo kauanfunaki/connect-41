@@ -9,7 +9,7 @@ import type { UserRole } from "@/generated/prisma/enums";
 const m = vi.hoisted(() => {
   const db = {
     tenantModule: { findUnique: vi.fn(), upsert: vi.fn() },
-    tenantModuleSector: { findMany: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn() },
+    tenantModuleSector: { findMany: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn(), updateMany: vi.fn() },
     $transaction: vi.fn(async (ops: unknown[]) => ops),
   };
   return {
@@ -27,7 +27,7 @@ vi.mock("@/lib/audit", () => ({ logAudit: m.logAudit }));
 vi.mock("@/lib/sectors", () => ({ getActiveSectors: async () => m.ativos }));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
 
-const { ligarModuloAoSetor, transferirModulo } = await import("./modulos-actions");
+const { alternarSalarioDoSetor, ligarModuloAoSetor, transferirModulo } = await import("./modulos-actions");
 const { setoresDoModulo } = await import("@/lib/modules");
 
 // A prévia do SPED: Conferência fiscal, dona Fiscal no catálogo.
@@ -141,5 +141,50 @@ describe("setoresDoModulo", () => {
 
   it("módulo fora do catálogo não tem setor", async () => {
     expect(await setoresDoModulo("escritorio-a", "nao_existe")).toBeNull();
+  });
+});
+
+// O "Ver salário" do "Também em…" das telas com salário do DP (08/12/2026,
+// decisão do Kauan): nasce desligado; só o administrador muda; só nas telas
+// com salário e para setor que já está na lista; vai para a auditoria; e
+// ligar outro setor não apaga a opção de quem já estava.
+describe("alternarSalarioDoSetor", () => {
+  const COLABORADORES = "dp2_colaboradores";
+
+  it("liga o Ver salário do Recrutamento em DP › Colaboradores e registra na auditoria", async () => {
+    m.db.tenantModuleSector.findMany.mockResolvedValue([{ moduleCode: COLABORADORES, sectorCode: "recrutamento" }]);
+    m.db.tenantModuleSector.updateMany.mockResolvedValue({ count: 1 });
+    expect(await alternarSalarioDoSetor(COLABORADORES, "recrutamento", true)).toBeUndefined();
+    expect(m.db.tenantModuleSector.updateMany).toHaveBeenCalledWith({
+      where: { tenantId: "escritorio-a", moduleCode: COLABORADORES, sectorCode: "recrutamento" },
+      data: { verSalario: true },
+    });
+    expect(m.logAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "module.share.salary", entityId: COLABORADORES, metadata: { sector: "recrutamento", verSalario: true } })
+    );
+  });
+
+  it("setor fora do \"Também em…\" da tela, tela sem salário ou quem não é administrador: recusa sem gravar", async () => {
+    m.db.tenantModuleSector.findMany.mockResolvedValue([{ moduleCode: COLABORADORES, sectorCode: "recrutamento" }]);
+    expect(await alternarSalarioDoSetor(COLABORADORES, "comercial", true)).toEqual({ error: expect.any(String) });
+    expect(await alternarSalarioDoSetor(TELA, "contabil", true)).toEqual({ error: "Essa tela não mostra salário." });
+    for (const role of ["SECTOR_ADMIN", "SECTOR_USER", "READONLY"] as UserRole[]) {
+      m.ctx.role = role;
+      expect(await alternarSalarioDoSetor(COLABORADORES, "recrutamento", true)).toEqual({ error: expect.any(String) });
+    }
+    expect(m.db.tenantModuleSector.updateMany).not.toHaveBeenCalled();
+    expect(m.logAudit).not.toHaveBeenCalled();
+  });
+
+  it("ligar outro setor na tela mantém o Ver salário de quem já estava; quem entra nasce desligado", async () => {
+    m.db.tenantModule.findUnique.mockResolvedValue(null);
+    m.ativos = [...m.ativos, { code: "recrutamento" }, { code: "comercial" }];
+    m.db.tenantModuleSector.findMany.mockResolvedValue([{ moduleCode: COLABORADORES, sectorCode: "recrutamento", verSalario: true }]);
+    await ligarModuloAoSetor(COLABORADORES, "comercial", true);
+    expect(m.db.tenantModuleSector.createMany.mock.calls.at(-1)?.[0].data).toEqual([
+      { tenantId: "escritorio-a", moduleCode: COLABORADORES, sectorCode: "recrutamento", verSalario: true },
+      { tenantId: "escritorio-a", moduleCode: COLABORADORES, sectorCode: "comercial" },
+    ]);
+    m.ativos = m.ativos.filter((a) => a.code !== "recrutamento" && a.code !== "comercial");
   });
 });
