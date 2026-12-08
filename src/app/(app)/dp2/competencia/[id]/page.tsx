@@ -196,6 +196,8 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
           pisSobreFolha: cfgDaEmpresa.pisSobreFolha,
           // Desoneração (funcionalidade-758): a CPRB sobre a receita bruta informada.
           cprb: cfgDaEmpresa.empresa.cprbAliquota ? { aliquota: cfgDaEmpresa.empresa.cprbAliquota, ano: comp.ano } : null,
+          // Simples com o anexo IV e outros anexos (classTrib 03, funcionalidade-769): a patronal pelo fator.
+          concomitante: cfgDaEmpresa.concomitante,
         })
       : null;
   const centralizadora = cfgDaEmpresa.parametros.centralizadoraId
@@ -697,7 +699,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
           </Secao>
         )}
 
-        {mensal && etapa === "eventos" && (outrasBases.length > 0 || (podeAgir && !fechada)) && (
+        {(mensal || comp.tipo === "DECIMO_2") && etapa === "eventos" && (outrasBases.length > 0 || (podeAgir && !fechada)) && (
           <Secao titulo="Outras bases de INSS (mais de um vínculo)">
             {podeAgir && !fechada && (
               <div className="mb-5 flex flex-col gap-4">
@@ -710,7 +712,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                           Escolha…
                         </option>
                         {pessoas
-                          .filter((p) => p.dp2Vinculo && regimeDaCategoria(p.dp2Vinculo.categoria) === "CLT")
+                          .filter((p) => p.dp2Vinculo && (mensal ? regimeDaCategoria(p.dp2Vinculo.categoria) !== "ESTAGIARIO" : regimeDaCategoria(p.dp2Vinculo.categoria) === "CLT"))
                           .map((p) => (
                             <option key={p.id} value={p.id}>
                               {p.name}
@@ -730,18 +732,20 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                         ))}
                       </Select>
                     </CampoForm>
-                    <CampoForm label="Remuneração no mês" htmlFor="outra-remuneracao">
+                    <CampoForm label={mensal ? "Remuneração no mês" : "13º pago lá"} htmlFor="outra-remuneracao">
                       <Input id="outra-remuneracao" name="remuneracao" inputMode="decimal" prefix="R$" placeholder="0,00" required />
                     </CampoForm>
                   </div>
                 </FormularioDoDp2>
-                <FormularioDoDp2 acao={copiarOutrasBasesInssAction} rotulo="Copiar do mês anterior" rotuloEnviando="Copiando…" variante="ghost" tamanho="sm">
-                  <input type="hidden" name="competenciaId" value={comp.id} />
-                </FormularioDoDp2>
+                {mensal && (
+                  <FormularioDoDp2 acao={copiarOutrasBasesInssAction} rotulo="Copiar do mês anterior" rotuloEnviando="Copiando…" variante="ghost" tamanho="sm">
+                    <input type="hidden" name="competenciaId" value={comp.id} />
+                  </FormularioDoDp2>
+                )}
               </div>
             )}
             {outrasBases.length === 0 ? (
-              <p className="text-fs-3 text-fg-muted">Ninguém com remuneração em outra empresa neste mês.</p>
+              <p className="text-fs-3 text-fg-muted">{mensal ? "Ninguém com remuneração em outra empresa neste mês." : "Ninguém com 13º em outra empresa neste ano."}</p>
             ) : (
               <div className={TABELA}>
                 <table className="w-full min-w-[560px]">
@@ -1099,7 +1103,10 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                     <td className={TD_NUM}>{brl(apuracao.segurados)}</td>
                   </tr>
                   <tr className={TR}>
-                    <td className={TD}>INSS da empresa (patronal) + RAT</td>
+                    <td className={TD}>
+                      INSS da empresa (patronal) + RAT
+                      {apuracao.fatorMes !== null && <span className="text-fg-muted"> (Simples com anexo IV: fator {String(apuracao.fatorMes).replace(".", ",")}%)</span>}
+                    </td>
                     <td className={TD_NUM}>{brl(apuracao.patronal + apuracao.rat)}</td>
                   </tr>
                   <tr className={TR}>
@@ -1249,7 +1256,10 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                       <option value="" disabled>
                         Escolha…
                       </option>
-                      {Object.entries(TIPOS_DE_INFORMACAO).map(([k, t]) => (
+                      {Object.entries(TIPOS_DE_INFORMACAO)
+                        // As receitas só aparecem para quem usa: a bruta na desonerada, as do Simples no concomitante (classTrib 03).
+                        .filter(([k]) => (k === "RECEITA_BRUTA" ? !!cfgDaEmpresa.empresa.cprbAliquota : k === "RECEITA_SIMPLES" || k === "RECEITA_ANEXO_IV" ? cfgDaEmpresa.concomitante : true))
+                        .map(([k, t]) => (
                         <option key={k} value={k}>
                           {t.nome}
                         </option>

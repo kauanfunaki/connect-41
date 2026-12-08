@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { calcularInss, calcularInssComOutrasBases } from "./impostos";
 import { CONVENCAO_DA_CLT, calcularMes } from "./mensal";
+import { calcularDecimo } from "./decimo";
+import { calcularMesDaCategoria } from "./semVinculo";
 import { RUBRICAS_PADRAO, type PapelDaRubrica } from "./rubricas";
 import { tabelasDaCompetencia } from "./tabelas";
 import { documentoFormatado, lerOutraBase, mesAnterior } from "./outrasBasesInss";
@@ -84,5 +86,45 @@ describe("INSS com outras bases — mais de um vínculo (funcionalidade-769)", (
     expect(com.liquido).toBeLessThan(so.liquido);
     expect(com.itens.find((i) => i.papel === "INSS")?.valor ?? 0).toBe(esperado);
     expect(com.encargos.inssEmpresa).toBe(so.encargos.inssEmpresa);
+  });
+});
+
+describe("outras bases no 13º e no contribuinte individual (funcionalidade-769, parte 3)", () => {
+  const t = tabelasDaCompetencia("2026-11");
+  if (!t.ok) throw new Error("tabelas");
+  const porPapel = new Map(RUBRICAS_PADRAO.filter((r) => r.papel).map((r) => [r.papel as PapelDaRubrica, r]));
+  const vinculo = { salarioBase: 6000, tipoSalario: "MENSAL" as const, horasMensais: 220, dependentesIrrf: 0, filhosSalarioFamilia: 0, insalubridade: "NENHUM" as const, periculosidade: false, valeTransporte: false, aprendiz: false };
+  const teto = t.tabelas.inss.dados.faixas[t.tabelas.inss.dados.faixas.length - 1].ate;
+
+  it("13º (2ª parcela): o INSS respeita o teto somando o 13º pago na outra empresa", () => {
+    const base = { parcela: 2 as const, ano: 2026, mesDoPagamento: 12, admissao: null, desligamento: null, vinculo, mediaVariaveis: 0, primeiraParcelaPaga: 3000, rubricas: porPapel, tabelas: t.tabelas };
+    const so = calcularDecimo(base);
+    const com = calcularDecimo({ ...base, outrasBasesInss: 4000 });
+    expect(com.inss?.valor).toBe(calcularInssComOutrasBases(6000, 4000, t.tabelas.inss.dados).valor);
+    expect(com.inss?.indMV).toBe(2);
+    expect(com.inss!.valor).toBeLessThan(so.inss!.valor);
+    expect(calcularDecimo({ ...base, outrasBasesInss: teto }).inss?.valor).toBe(0);
+  });
+
+  it("sócio (723): 11% só até o que falta para o teto; indMV 1, 2 e 3", () => {
+    const entrada = {
+      ano: 2026, mes: 11, admissao: null, desligamento: null,
+      vinculo: { ...vinculo, categoria: "723", salarioBase: 3000 },
+      eventos: [], rubricas: porPapel, tabelas: t.tabelas, convencao: CONVENCAO_DA_CLT,
+      empresa: { patronalNoDas: false, ratAliquota: 2, fap: 1, terceirosAliquota: 5.8 }, diasUteis: 20, diasDeDescanso: 10,
+    };
+    const so = calcularMesDaCategoria(entrada);
+    expect(so.inss.valor).toBe(330);
+    expect(so.inss.indMV).toBeNull();
+    const um = calcularMesDaCategoria({ ...entrada, outrasBasesInss: 1000 });
+    expect(um.inss).toMatchObject({ valor: 330, indMV: 1, outrasBases: 1000 });
+    const outras = teto - 1000;
+    const dois = calcularMesDaCategoria({ ...entrada, outrasBasesInss: outras });
+    expect(dois.inss.indMV).toBe(2);
+    expect(dois.inss.valor).toBe(110);
+    const tres = calcularMesDaCategoria({ ...entrada, outrasBasesInss: teto + 1 });
+    expect(tres.inss).toMatchObject({ valor: 0, indMV: 3 });
+    // O patronal de 20% sobre o pró-labore não muda.
+    expect(tres.encargos.inssEmpresa).toBe(so.encargos.inssEmpresa);
   });
 });

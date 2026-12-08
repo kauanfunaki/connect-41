@@ -187,7 +187,7 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
               <CampoForm label="Código de terceiros" htmlFor="codTercs">
                 <Input id="codTercs" name="codTercs" inputMode="numeric" maxLength={4} placeholder="0115" defaultValue={cfg.esocial?.codTercs ?? ""} />
               </CampoForm>
-              <CampoForm label="Classificação tributária" htmlFor="classTrib" dica="Tabela 8. Vazio: pelo regime (Simples 01/02, MEI 04, demais 99).">
+              <CampoForm label="Classificação tributária" htmlFor="classTrib" dica="Tabela 8. Vazio: pelo regime (Simples 01/02, MEI 04, demais 99). Simples com o anexo IV junto de outros anexos: 03, com as receitas do mês na apuração.">
                 <Input id="classTrib" name="classTrib" inputMode="numeric" maxLength={2} defaultValue={cfg.esocial?.classTrib ?? ""} />
               </CampoForm>
             </div>

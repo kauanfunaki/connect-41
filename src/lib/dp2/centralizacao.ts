@@ -58,6 +58,7 @@ export async function apuracaoDasCentralizadas(tenantId: string, companyId: stri
           informacoes: informacoes.map((i) => ({ tipo: i.tipo, valor: n(i.valor) })),
           pisSobreFolha: cfg.pisSobreFolha,
           cprb: cfg.empresa.cprbAliquota ? { aliquota: cfg.empresa.cprbAliquota, ano } : null,
+          concomitante: cfg.concomitante,
         });
         linha.inssARecolher = a.inssARecolher;
         linha.cprb = a.cprb;

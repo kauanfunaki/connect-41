@@ -50,12 +50,15 @@ export async function lancarContasDaFolha(tenantId: string, competenciaId: strin
     })),
     informacoes: informacoes.map((i) => ({ tipo: i.tipo, valor: n(i.valor) })),
     pisSobreFolha: cfg.pisSobreFolha,
+    cprb: cfg.empresa.cprbAliquota ? { aliquota: cfg.empresa.cprbAliquota, ano: comp.ano } : null,
+    concomitante: cfg.concomitante,
   });
   const contas = contasDaFolha({
     ano: comp.ano,
     mes: comp.mes,
     liquido: calculos.reduce((s, c) => s + n(c.liquido), 0),
-    inssARecolher: apuracao.inssARecolher,
+    // A CPRB da desonerada vai no mesmo DARF da DCTFWeb (funcionalidade-758), como na conferência da competência.
+    inssARecolher: apuracao.inssARecolher + apuracao.cprb,
     irrfARecolher: apuracao.irrfARecolher,
     pisARecolher: apuracao.pisARecolher,
     fgts: daFolha.reduce((s, c) => s + n(c.fgts), 0),

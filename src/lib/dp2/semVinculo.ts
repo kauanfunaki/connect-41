@@ -6,8 +6,10 @@
 //   aos dias quando a pessoa entra ou sai no mês. No RPA, o DP também pode
 //   lançar o serviço do mês na rubrica "Serviço prestado (RPA)".
 // - Contribuinte individual: INSS de 11% sobre o total, limitado ao teto da
-//   tabela (Lei 10.666/2003, art. 4º; Lei 8.212/1991, art. 21). Se a pessoa já
-//   contribui pelo teto em outro lugar, o DP desconta isso fora do motor.
+//   tabela (Lei 10.666/2003, art. 4º; Lei 8.212/1991, art. 21). Com outras
+//   bases no mês (funcionalidade-769), o limite é o teto menos o que a pessoa
+//   já recebeu nas outras empresas (o teto vale para a soma), e o S-1200
+//   leva o infoMV.
 // - Empresa: 20% sobre o total pago ao contribuinte individual (Lei 8.212/1991,
 //   art. 22, III), sem RAT e sem terceiros; zero quando a patronal vai no DAS.
 // - Estagiário: a bolsa não tem INSS nem FGTS (Lei 11.788/2008, art. 12); só
@@ -18,7 +20,7 @@
 // Puro, sem banco.
 
 import { r2 } from "@/lib/rescisao/constantes";
-import { calcularIrrf, type ResultadoInss } from "./impostos";
+import { calcularIrrf, type IndicadorDeMultiplosVinculos, type ResultadoInss } from "./impostos";
 import { reais, pct } from "./formato";
 import { INSS_CONTRIBUINTE_INDIVIDUAL, regimeDaCategoria } from "./categorias";
 import { calcularMesDoIntermitente } from "./intermitenteNaFolha";
@@ -94,12 +96,20 @@ export function calcularMesDaCategoria(e: EntradaMensal): CalculoDaPessoa {
   const tabelaInss = e.tabelas.inss.dados;
   const teto = tabelaInss.faixas[tabelaInss.faixas.length - 1].ate;
   const baseInss = estagiario ? 0 : baseDe(itens, "incideInss");
-  const baseLimitada = Math.min(baseInss, teto);
+  const outras = estagiario ? 0 : r2(Math.max(0, e.outrasBasesInss ?? 0));
+  const limite = r2(Math.max(0, teto - outras));
+  const baseLimitada = Math.min(baseInss, limite);
   const valorInss = estagiario ? 0 : r2((baseLimitada * INSS_CONTRIBUINTE_INDIVIDUAL) / 100);
+  const indMV: IndicadorDeMultiplosVinculos | null = outras <= 0 ? null : outras >= teto ? 3 : outras + baseInss > teto ? 2 : 1;
   const memoriaInss = estagiario
     ? ["Bolsa de estágio: sem INSS (Lei 11.788/2008, art. 12)"]
-    : [`${reais(baseLimitada)}${baseInss > teto ? ` (base ${reais(baseInss)} limitada ao teto)` : ""} × ${pct(INSS_CONTRIBUINTE_INDIVIDUAL)} = ${reais(valorInss)}`];
-  const inss: ResultadoInss = { base: baseInss, baseLimitada, teto, valor: valorInss, faixas: [], memoria: memoriaInss };
+    : indMV === 3
+      ? [`Outras empresas no mês: ${reais(outras)}, já no teto de ${reais(teto)}: sem desconto aqui (indMV 3)`]
+      : [
+          ...(indMV ? [`Outras empresas no mês: ${reais(outras)}; limite daqui = ${reais(teto)} − ${reais(outras)} = ${reais(limite)} (indMV ${indMV})`] : []),
+          `${reais(baseLimitada)}${baseInss > limite ? ` (base ${reais(baseInss)} limitada ${indMV ? "ao que falta para o teto" : "ao teto"})` : ""} × ${pct(INSS_CONTRIBUINTE_INDIVIDUAL)} = ${reais(valorInss)}`,
+        ];
+  const inss: ResultadoInss = { base: baseInss, baseLimitada, teto, valor: valorInss, faixas: [], memoria: memoriaInss, indMV, outrasBases: outras };
   if (valorInss > 0) itens.push(itemDaRubrica(R("INSS"), valorInss, pct(INSS_CONTRIBUINTE_INDIVIDUAL), memoriaInss.join("; ")));
 
   // ── IRRF ──
