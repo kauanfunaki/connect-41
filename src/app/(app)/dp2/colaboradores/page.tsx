@@ -2147,7 +2147,7 @@ export default async function ColaboradoresDoDp2({
               rotulo="Aplicar reajuste"
               rotuloEnviando="Aplicando…"
               variante="secondary"
-              confirmar={{ titulo: "Aplicar o reajuste coletivo?", texto: "O salário de todos os empregados ativos muda a partir da data informada e entra no histórico. O S-2206 de cada um sai depois, em DP › eSocial.", rotulo: "Aplicar" }}
+              confirmar={{ titulo: "Aplicar o reajuste coletivo?", texto: "O salário de todos os empregados ativos muda a partir da data informada e entra no histórico; com a opção marcada, o S-2206 de cada um fica pronto em DP › eSocial.", rotulo: "Aplicar" }}
             >
               <input type="hidden" name="companyId" value={empresaDoReajuste} />
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

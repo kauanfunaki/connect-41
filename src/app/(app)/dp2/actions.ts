@@ -23,6 +23,7 @@ import { lerHoraAtividade, lerReajusteDaHoraAula, lerResilicao, preverReajusteDa
 import { lancarDiferencas } from "@/lib/dp2/diferencasServidor";
 import { lerAmbiente, lerEntregaDeEpi, lerEpi, lerMedico } from "@/lib/dp2/sst";
 import { lerReajuste, preverReajuste, salarioNoMes } from "@/lib/dp2/reajuste";
+import { mudancaDepoisDaData } from "@/lib/dp2/historicoSalarial";
 import { lerOcorrencia } from "@/lib/dp2/ocorrencias";
 import { dataDePagamento } from "@/lib/dp2/parametrosDaEmpresa";
 import { dataBr, enviadosComOutraData, lerAcerto, pendenciasDepoisDoAcerto, prazoDaRescisao, S1210_A_ENVIAR, trocarDtPgto } from "@/lib/dp2/dataDePagamento";
@@ -1537,6 +1538,8 @@ export async function reajusteColetivoAction(_: EstadoDoDp2, fd: FormData): Prom
     r
   ).filter((x) => x.pelo !== "SEM_MUDANCA");
   if (previsao.length === 0) return erro("Ninguém muda de salário com esse reajuste.");
+  const depois = await mudancaDepoisDaData(a.tenantId, previsao, r.data);
+  if (depois) return erro(depois);
   const prisma = getPrisma();
   const data = new Date(`${r.data}T00:00:00Z`);
   await prisma.$transaction(async (tx) => {
@@ -1931,6 +1934,8 @@ export async function aplicarNiveisAction(_: EstadoDoDp2, fd: FormData): Promise
     mudancas.push({ personId: p.id, nome: p.name, antes, depois, motivo: `Nível ${nivel.nome} · ${rotuloDaFaixa(faixa)}${nivel.horaAula ? " (hora-aula)" : ""}` });
   }
   if (mudancas.length === 0) return erro("Ninguém muda de salário: os contratos com nível já estão na faixa do tempo de casa.");
+  const depois = await mudancaDepoisDaData(a.tenantId, mudancas, data);
+  if (depois) return erro(depois);
   await prisma.$transaction(async (tx) => {
     for (const m of mudancas) {
       await tx.dp2Vinculo.update({ where: { personId: m.personId }, data: { salarioBase: m.depois } });
@@ -1989,6 +1994,8 @@ export async function reajusteDaHoraAulaAction(_: EstadoDoDp2, fd: FormData): Pr
     r
   );
   if (previsao.length === 0) return erro("Ninguém muda: os marcados já têm esse valor de hora-aula.");
+  const depois = await mudancaDepoisDaData(a.tenantId, previsao, r.data);
+  if (depois) return erro(depois);
   const prisma = getPrisma();
   const data = new Date(`${r.data}T00:00:00Z`);
   await prisma.$transaction(async (tx) => {
@@ -2748,6 +2755,10 @@ export async function salvarVinculoAction(_: EstadoDoDp2, fd: FormData): Promise
   const anterior = await prisma.dp2Vinculo.findUnique({ where: { personId: pessoa.id }, select: { salarioBase: true } });
   const mudouSalario = !anterior || Number(anterior.salarioBase) !== salarioBase;
   const desde = /^\d{4}-\d{2}-\d{2}$/.test(texto(fd, "salarioDesde")) ? texto(fd, "salarioDesde") : new Date().toISOString().slice(0, 10);
+  if (mudouSalario && anterior) {
+    const depois = await mudancaDepoisDaData(a.tenantId, [{ personId: pessoa.id, nome: pessoa.name }], desde);
+    if (depois) return erro(depois);
+  }
   // Cargo e função do contrato (funcionalidade-758): da empresa do colaborador.
   const cargoId = texto(fd, "cargoId");
   if (cargoId && !(await prisma.cargo.findFirst({ where: { id: cargoId, tenantId: a.tenantId, companyId: pessoa.currentCompanyId }, select: { id: true } }))) {
