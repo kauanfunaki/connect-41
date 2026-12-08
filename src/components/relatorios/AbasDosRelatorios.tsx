@@ -46,21 +46,53 @@ function CartaoDoRelatorio({ href, titulo, descricao, selo }: { href: string; ti
 }
 
 /**
- * A aba Prontos: os relatórios que abrem com um clique, na Tabela dinâmica, e
- * se exportam de lá. Hoje são as visões prontas do Connect; a lista dos
- * relatórios do Omie que o BPO usa toda semana entra aqui quando o BPO disser
- * quais são.
+ * A aba Prontos: os relatórios que abrem com um clique. Desde 08/12/2026
+ * (MEL-1150, ponto 2) em duas seções: "Vendas e faturamento", os modelos que
+ * o BPO abre toda semana no Omie (cada um na sua tela, com os filtros já
+ * postos e a exportação em Excel e PDF), e "Contas e caixa", as visões
+ * prontas, que abrem na Tabela dinâmica e se ajustam, salvam e exportam de lá.
  */
-export function RelatoriosProntos({ visoes, hrefDaVisao }: { visoes: readonly VisaoPronta[]; hrefDaVisao: (v: VisaoPronta) => string }) {
+export function RelatoriosProntos({
+  doBpo = [],
+  visoes,
+  hrefDaVisao,
+}: {
+  doBpo?: readonly { id: string; rotulo: string; descricao: string; href: string }[];
+  visoes: readonly VisaoPronta[];
+  hrefDaVisao: (v: VisaoPronta) => string;
+}) {
+  const grade = "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3";
+  const dasVisoes = (
+    <div className={grade}>
+      {visoes.map((v) => (
+        <CartaoDoRelatorio key={v.id} href={hrefDaVisao(v)} titulo={v.rotulo} descricao={v.descricao} />
+      ))}
+    </div>
+  );
+  if (doBpo.length === 0) {
+    return (
+      <>
+        {dasVisoes}
+        <NotaDeFonte>Cada relatório abre na Tabela dinâmica, onde dá para ajustar, salvar e exportar.</NotaDeFonte>
+      </>
+    );
+  }
   return (
-    <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {visoes.map((v) => (
-          <CartaoDoRelatorio key={v.id} href={hrefDaVisao(v)} titulo={v.rotulo} descricao={v.descricao} />
-        ))}
-      </div>
-      <NotaDeFonte>Cada relatório abre na Tabela dinâmica, onde dá para ajustar, salvar e exportar. Mais relatórios prontos entram aqui, com os que o BPO usa no Omie.</NotaDeFonte>
-    </>
+    <div className="space-y-5">
+      <section>
+        <h2 className="mb-2 text-section font-semibold text-fg">Vendas e faturamento</h2>
+        <div className={grade}>
+          {doBpo.map((r) => (
+            <CartaoDoRelatorio key={r.id} href={r.href} titulo={r.rotulo} descricao={r.descricao} />
+          ))}
+        </div>
+      </section>
+      <section>
+        <h2 className="mb-2 text-section font-semibold text-fg">Contas e caixa</h2>
+        {dasVisoes}
+        <NotaDeFonte>Estes abrem na Tabela dinâmica, onde dá para ajustar, salvar e exportar.</NotaDeFonte>
+      </section>
+    </div>
   );
 }
 

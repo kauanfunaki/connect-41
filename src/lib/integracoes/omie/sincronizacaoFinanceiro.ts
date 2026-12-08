@@ -613,6 +613,7 @@ export async function sincronizarFinanceiroDaEmpresa(
                 stageCode: p.stageCode,
                 customerName: (p.customerCode ? doOmieContrapartes.get(p.customerCode)?.nome : null)?.slice(0, 180) ?? `Cliente ${p.customerCode ?? "sem código"} do Omie`,
                 forecastDate: p.forecastKey ? new Date(`${p.forecastKey}T12:00:00Z`) : null,
+                includedDate: p.inclusionKey ? new Date(`${p.inclusionKey}T12:00:00Z`) : null,
                 totalAmount: (p.totalCentavos / 100).toFixed(2),
                 installments: p.installments,
                 fetchedAt: agora,

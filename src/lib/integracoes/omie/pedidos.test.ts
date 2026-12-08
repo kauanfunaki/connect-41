@@ -16,10 +16,16 @@ describe("pedidos do Omie", () => {
       stageCode: "20",
       customerCode: "77",
       forecastKey: "2026-12-08",
+      inclusionKey: null,
       totalCentavos: 100000,
       installments: [{ vencimento: null, dias: 0, centavos: 100000 }],
       aberto: true,
     });
+  });
+
+  it("lê a data de inclusão do infoCadastro (08/12/2026, MEL-1150)", () => {
+    expect(lerPedido(pedido({ infoCadastro: { dInc: "15/10/2026" } }))!.inclusionKey).toBe("2026-10-15");
+    expect(lerPedido(pedido({ infoCadastro: { dInc: "2026-10-15" } }))!.inclusionKey).toBeNull();
   });
 
   it("lê as parcelas pelo valor ou pelo percentual, com a data ou os dias", () => {

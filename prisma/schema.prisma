@@ -11351,6 +11351,10 @@ model SalesOrder {
   customerName String    @db.VarChar(180)
   /// A previsão de faturamento (`data_previsao`).
   forecastDate DateTime?
+  /// A data de inclusão do pedido no Omie (`infoCadastro.dInc`, 08/12/2026,
+  /// MEL-1150): a coluna "Data de Inclusão" do relatório Pedidos a faturar. Nulo
+  /// no pedido lido antes desta coluna, até a próxima leitura.
+  includedDate DateTime?
   totalAmount  Decimal   @db.Decimal(15, 2)
   /// [{ "vencimento": "AAAA-MM-DD" | null, "dias": number | null, "centavos": number }]
   installments Json

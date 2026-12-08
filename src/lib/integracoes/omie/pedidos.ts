@@ -30,6 +30,11 @@ export type PedidoDoOmie = {
   customerCode: string | null;
   /** A previsão de faturamento, "AAAA-MM-DD". */
   forecastKey: string | null;
+  /**
+   * A data de inclusão do pedido (`infoCadastro.dInc`), "AAAA-MM-DD" — a
+   * "Data de Inclusão" do relatório Pedidos a faturar (08/12/2026, MEL-1150).
+   */
+  inclusionKey: string | null;
   totalCentavos: number;
   installments: ParcelaDoPedido[];
   aberto: boolean;
@@ -96,6 +101,7 @@ export function lerPedido(item: unknown): PedidoDoOmie | null {
     stageCode: texto(cab.etapa).slice(0, 4),
     customerCode: texto(cab.codigo_cliente) || null,
     forecastKey: dataDoExtrato(cab.data_previsao),
+    inclusionKey: dataDoExtrato(info.dInc),
     totalCentavos,
     installments: parcelas,
     aberto,
