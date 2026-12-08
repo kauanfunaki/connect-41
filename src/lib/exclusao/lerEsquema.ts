@@ -19,6 +19,8 @@ export type RelacaoDoEsquema = {
   alvo: string;
   /** Colunas da chave (["companyId"]). */
   fks: string[];
+  /** As colunas apontadas no alvo (["id"]); o script de tenants usa (07/12/2026). */
+  referencias?: string[];
   opcional: boolean;
   /** O efetivo: o explícito, ou o padrão do Prisma (opcional → SetNull, obrigatório → Restrict). */
   onDelete: OnDelete;
@@ -65,11 +67,13 @@ export function lerEsquema(texto: string): Esquema {
       const fks = rel?.[1].match(/fields:\s*\[([^\]]*)\]/)?.[1];
       if (!fks) continue; // o lado sem chave de uma relação 1-1
       const explicito = rel![1].match(/onDelete:\s*(\w+)/)?.[1] as OnDelete | undefined;
+      const refs = rel![1].match(/references:\s*\[([^\]]*)\]/)?.[1];
       relacoes.push({
         modelo: nome,
         campo,
         alvo: tipo,
         fks: fks.split(",").map((f) => f.trim()),
+        referencias: refs ? refs.split(",").map((f) => f.trim()) : undefined,
         opcional: !!opcional,
         onDelete: explicito ?? (opcional ? "SetNull" : "Restrict"),
       });
