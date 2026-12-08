@@ -1,0 +1,64 @@
+{
+  "pagina": 1,
+  "total_de_paginas": 1,
+  "registros": 4,
+  "total_de_registros": 4,
+  "contratoCadastro": [
+    {
+      "cabecalho": { "nCodCtr": 610001, "cCodIntCtr": "", "nCodCli": 9003, "cNumCtr": "CT-SIM-001", "cCodSit": "10", "dVigInicial": "01/01/2026", "dVigFinal": "31/12/2027", "nDiaFat": 5, "nValTotMes": 1500, "cTipoFat": "01" },
+      "departamentos": [{ "cCodDep": "301", "cDesDep": "Operação", "nPerDep": 100, "nValDep": 1500 }],
+      "infAdic": { "cCodCateg": "1.01.01", "nCodProj": 7002, "nCodCC": 4455001 },
+      "vencTextos": { "cTpVenc": "002", "nDiaFixo": 15 },
+      "itensContrato": [
+        {
+          "itemCabecalho": { "codItem": 620001, "seq": 1, "codServico": 630001, "quant": 1, "valorUnit": 1500, "valorTotal": 1500, "cNaoGerarFinanceiro": "N" },
+          "itemDescrServ": { "descrCompleta": "Manutenção mensal (simulado)" }
+        }
+      ],
+      "emailCliente": { "cEnviarBoleto": "S", "cEnviarPix": "N", "cEnviarLinkNfse": "S", "cEnviarRecibo": "N", "cUtilizarEmails": "financeiro@cliente-simulado.com.br" },
+      "observacoes": { "cObsContrato": "Contrato de exemplo do Omie simulado." }
+    },
+    {
+      "cabecalho": { "nCodCtr": 610002, "cCodIntCtr": "", "nCodCli": 9003, "cNumCtr": "CT-SIM-002", "cCodSit": "00", "dVigInicial": "01/01/2027", "dVigFinal": "", "nDiaFat": 10, "nValTotMes": 2400, "cTipoFat": "03" },
+      "departamentos": [],
+      "infAdic": { "cCodCateg": "1.01.01" },
+      "vencTextos": { "cTpVenc": "001", "nDias": 10 },
+      "itensContrato": [
+        {
+          "itemCabecalho": { "codItem": 620002, "seq": 1, "codServico": 630002, "quant": 2, "valorUnit": 1200, "valorTotal": 2400, "cNaoGerarFinanceiro": "N" },
+          "itemDescrServ": { "descrCompleta": "Consultoria trimestral (simulado)" }
+        }
+      ],
+      "emailCliente": { "cEnviarBoleto": "N", "cEnviarPix": "S", "cEnviarLinkNfse": "S", "cEnviarRecibo": "N", "cUtilizarEmails": "" },
+      "observacoes": { "cObsContrato": "" }
+    },
+    {
+      "cabecalho": { "nCodCtr": 610003, "cCodIntCtr": "", "nCodCli": 9003, "cNumCtr": "CT-SIM-003", "cCodSit": "90", "dVigInicial": "01/03/2026", "dVigFinal": "28/02/2027", "nDiaFat": 20, "nValTotMes": 600, "cTipoFat": "01" },
+      "departamentos": [{ "cCodDep": "302", "cDesDep": "Comercial", "nPerDep": 100, "nValDep": 600 }],
+      "infAdic": { "cCodCateg": "1.01.01", "nCodProj": 7001 },
+      "vencTextos": { "cTpVenc": "001", "nDias": 5 },
+      "itensContrato": [
+        {
+          "itemCabecalho": { "codItem": 620003, "seq": 1, "codServico": 630001, "quant": 1, "valorUnit": 600, "valorTotal": 600, "cNaoGerarFinanceiro": "N" },
+          "itemDescrServ": { "descrCompleta": "Suporte remoto (simulado)" }
+        }
+      ],
+      "emailCliente": { "cEnviarBoleto": "S", "cEnviarPix": "N", "cEnviarLinkNfse": "N", "cEnviarRecibo": "S", "cUtilizarEmails": "" },
+      "observacoes": { "cObsContrato": "Suspenso a pedido do cliente (simulado)." }
+    },
+    {
+      "cabecalho": { "nCodCtr": 610004, "cCodIntCtr": "", "nCodCli": 9003, "cNumCtr": "CT-SIM-004", "cCodSit": "99", "dVigInicial": "01/01/2025", "dVigFinal": "31/12/2025", "nDiaFat": 1, "nValTotMes": 300, "cTipoFat": "01" },
+      "departamentos": [],
+      "infAdic": { "cCodCateg": "1.01.01" },
+      "vencTextos": { "cTpVenc": "001", "nDias": 0 },
+      "itensContrato": [
+        {
+          "itemCabecalho": { "codItem": 620004, "seq": 1, "codServico": 630002, "quant": 1, "valorUnit": 300, "valorTotal": 300, "cNaoGerarFinanceiro": "N" },
+          "itemDescrServ": { "descrCompleta": "Plano antigo (simulado)" }
+        }
+      ],
+      "emailCliente": { "cEnviarBoleto": "N", "cEnviarPix": "N", "cEnviarLinkNfse": "S", "cEnviarRecibo": "N", "cUtilizarEmails": "" },
+      "observacoes": { "cObsContrato": "" }
+    }
+  ]
+}

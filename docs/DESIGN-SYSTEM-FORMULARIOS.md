@@ -136,8 +136,8 @@ Desde 08/12/2026 (MEL-1150 fase 2, módulo 4), toda tela que grava no Omie de
 uma empresa cliente passa por uma prévia antes de confirmar — o componente
 `PreviaNoOmie` (`src/components/omie/PreviaNoOmie.tsx`), sobre a
 `PreviaDaGravacao` da base de gravação (`lib/integracoes/omie/gravacao.ts`).
-Contas a pagar e a receber usam agora; compras, cobrança, produção e contratos
-usam a mesma peça quando gravarem.
+Contas a pagar e a receber e os Contratos de serviço (08/12/2026, FUN-1262)
+usam agora; compras, cobrança e produção usam a mesma peça quando gravarem.
 
 - **O formulário pede a prévia, a prévia grava.** O botão do formulário diz
   "Ver o que muda no Omie"; o da prévia diz o que grava ("Lançar o pagamento
@@ -159,6 +159,16 @@ usam a mesma peça quando gravarem.
   vem do Omie: o pagamento vai para o Omie da empresa X"), e só oferece o que
   o Omie aceita (as contas ligadas a uma conta corrente de lá; os cadastros com
   o código do Omie).
+- **Ação sem formulário** (08/12/2026, FUN-1262, Contratos de serviço): ativar,
+  suspender, reativar e faturar abrem a prévia direto numa janela (`Modal`),
+  que a pede ao abrir; a recusa (permissão, situação, o Omie) aparece no lugar
+  dela, num `Aviso`. A ação que cria no Omie o que não existia (faturar: a
+  nota, a conta a receber) é do tipo `faturar` e mostra só o "depois", como a
+  inclusão. A janela mora fora do botão ou do "Mais ações" que a abre
+  (`useJanelaComPrevia` em `components/omie/contratos/AcoesDoContrato.tsx`).
+- **Ação em pausa por decisão** (faturar contrato enquanto a NFS-e espera a
+  reforma, decisão C5): o botão aparece apagado, com o motivo na dica, e a tela
+  diz uma vez, num `Aviso tom="info"`, que o Omie continua fazendo sozinho.
 
 ### Boleto e PIX pelo Omie (08/12/2026, FUN-1263)
 

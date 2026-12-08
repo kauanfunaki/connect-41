@@ -26,7 +26,8 @@ import { ErroDoOmie } from "./cliente";
 
 // ─── A prévia ───────────────────────────────────────────────────────────────
 
-export type TipoDaGravacao = "incluir" | "alterar" | "baixar" | "desfazer";
+/** `faturar` (08/12/2026, FUN-1262): o Omie cria o que não existia (a nota, a conta), sem "antes". */
+export type TipoDaGravacao = "incluir" | "alterar" | "baixar" | "desfazer" | "faturar";
 
 /** Um campo que muda no Omie, já em texto para a tela ("10/12/2026", "R$ 1.234,56"). */
 export type MudancaNoOmie = { campo: string; rotulo: string; antes: string | null; depois: string | null };
@@ -203,13 +204,15 @@ export function resumoDaResposta(corpo: unknown): ResumoDaResposta {
   const codigos: Record<string, string> = {};
   for (const [k, v] of Object.entries(o)) {
     if (Object.keys(codigos).length >= 10) break;
-    if (!/^(codigo_|nCod|cCodInt|cNum)/.test(k) || /status/i.test(k)) continue;
+    // `nId`/`nQtde`: o lote de faturamento dos contratos (`nIdLoteFat`, `nQtdeFat`, 08/12/2026).
+    if (!/^(codigo_|nCod|cCodInt|cNum|nId|nQtde)/.test(k) || /status/i.test(k)) continue;
     const t = texto(v);
     if (t) codigos[k] = t.slice(0, 60);
   }
   return {
     codigoStatus: texto(o.codigo_status ?? o.cCodStatus),
-    // `cDesStatus` (sem o "c") é o do boleto (financas/contareceberboleto).
+    // `cDesStatus` (sem o "c" de "Desc"): é o do boleto (financas/contareceberboleto)
+    // e o do lote dos contratos (documentação, 08/12/2026).
     descricaoStatus: texto(o.descricao_status ?? o.cDescStatus ?? o.cDesStatus)?.slice(0, 300) ?? null,
     codigos,
   };

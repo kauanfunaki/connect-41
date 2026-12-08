@@ -81,6 +81,8 @@ import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import { chamarOmie } from "./cliente";
 import { saldoAtualDoExtrato } from "./extrato";
 import { lerEtapas, lerPedido, type PedidoDoOmie } from "./pedidos";
+import { MODULO_CONTRATOS_OMIE } from "./contratos";
+import { lerContratosDoOmie } from "./contratosServidor";
 import { FILTRO_DOS_PEDIDOS_DE_COMPRA, lerPaginaDePedidosDeCompra, lerPedidoDeCompra, type PedidoDeCompraDoOmie } from "./pedidosDeCompra";
 import { ehPaginaVazia } from "./emissao";
 import { departamentosParaOEspelho, lerProjetos, paginaDeProjetos, planoDoEspelhoDeCadastros, projetoDoTitulo, type PlanoDoEspelho } from "./cadastrosDoOmie";
@@ -715,6 +717,17 @@ export async function sincronizarFinanceiroDaEmpresa(
       }
     }
 
+    // ─── contratos de serviço (08/12/2026, FUN-1262) ────────────────────────
+    // Com a tela Contratos ligada, a leitura de sempre relê também o espelho
+    // dos contratos da empresa (`contratosServidor.ts`), com os nomes dos
+    // clientes já lidos aqui. Uma falha não derruba a leitura dos títulos: a
+    // tela mostra a dela.
+    if (opcoes.gravar && (await isModuleEnabled(tenantId, MODULO_CONTRATOS_OMIE))) {
+      const r = await lerContratosDoOmie(tenantId, companyId, "madrugada", { clientes: doOmieContrapartes });
+      if (r.ok) somar("contratos_lidos", r.contratos);
+      else somar("contratos_com_erro");
+    }
+
     // ─── contas fora do caixa: cartão, adiantamento e afins (30/10/2026) ───
     // A baixa que o Omie fez por uma delas não é dinheiro andando. Ligadas
     // aqui, ela sai do fluxo de caixa do Connect (a passada do fim da leitura,
@@ -903,6 +916,7 @@ export async function sincronizarFinanceiroDaEmpresa(
           categoryId: true, competence: true, closeReason: true, agreementId: true,
           omieBaixaId: true, omieReconciledAt: true, issueDate: true, documentNumber: true,
           forecastDate: true, bankAccountId: true, costCenterId: true, projectId: true, omieDepartmentId: true,
+          omieContractId: true, omieContractNumber: true,
           payments: { select: BAIXA_NO_ESPELHO },
           allocations: { select: { categoryId: true, costCenterId: true, projectId: true, amount: true }, orderBy: { position: "asc" } },
         },
@@ -956,6 +970,10 @@ export async function sincronizarFinanceiroDaEmpresa(
           // O departamento único (20/10): com ele, o centro trava na edição.
           omieDepartmentId: t.departamentoCodigo,
         } as const;
+        // O contrato de serviço do título (08/12/2026, FUN-1262): só quando o
+        // campo veio; ausente, o da conta fica como está.
+        const doContrato: { omieContractId?: string | null; omieContractNumber?: string | null } =
+          t.contratoCodigo === undefined ? {} : { omieContractId: t.contratoCodigo, omieContractNumber: t.contratoNumero ?? null };
         const titulo = await tituloNoEspelho(t);
 
         if (!atual) {
@@ -964,7 +982,7 @@ export async function sincronizarFinanceiroDaEmpresa(
             const counterpartyId = await contraparteDo(t);
             await prisma.$transaction(async (tx) => {
               const criado = await tx.financeEntry.create({
-                data: { tenantId, companyId, kind: t.kind, counterpartyId, description: t.descricao, omieTitleId: t.omieTitleId, ...dados, ...doCentro },
+                data: { tenantId, companyId, kind: t.kind, counterpartyId, description: t.descricao, omieTitleId: t.omieTitleId, ...dados, ...doCentro, ...doContrato },
                 select: { id: true },
               });
               if (rateio.length > 0) await gravarRateio(tx, { tenantId, entryId: criado.id, linhas: rateio });
@@ -993,6 +1011,8 @@ export async function sincronizarFinanceiroDaEmpresa(
           (doCentro.costCenterId !== undefined && atual.costCenterId !== doCentro.costCenterId) ||
           (doCentro.projectId !== undefined && atual.projectId !== doCentro.projectId) ||
           atual.omieDepartmentId !== dados.omieDepartmentId ||
+          (doContrato.omieContractId !== undefined && atual.omieContractId !== doContrato.omieContractId) ||
+          (doContrato.omieContractNumber !== undefined && atual.omieContractNumber !== doContrato.omieContractNumber) ||
           estornado ||
           (atual.status === "CANCELADO") !== (status === "CANCELADO") ||
           planoMexe(plano) ||
@@ -1023,7 +1043,8 @@ export async function sincronizarFinanceiroDaEmpresa(
                 ...dados,
                 categoryId: dados.categoryId ?? atual.categoryId,
                 ...doCentro,
-                ...(estornado ? { omieBaixaId: null, omiePaidAmount: null, omieReconciledAt: null } : {}),
+                ...doContrato,
+                ...(estornado ?{ omieBaixaId: null, omiePaidAmount: null, omieReconciledAt: null } : {}),
               },
             });
             if (rateioMudou) await gravarRateio(tx, { tenantId, entryId: atual.id, linhas: rateio });

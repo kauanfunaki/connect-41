@@ -3,7 +3,8 @@
 // A prévia do que vai mudar no Omie, antes de confirmar (08/12/2026, MEL-1150
 // fase 2, módulo 4). É a peça de tela da base de gravação (fase 1, módulo 1):
 // todo módulo que grava no Omie do cliente mostra esta prévia — contas a pagar
-// e a receber agora; compras, cobrança, produção e contratos depois.
+// e a receber, os contratos de serviço (08/12/2026); compras, cobrança e
+// produção depois.
 //
 // O que ela diz, de cima para baixo:
 //   1. o aviso "Vai gravar no Omie da empresa X" — é o Omie do cliente;
@@ -49,7 +50,7 @@ function Mudancas({ mudancas, inclusao }: { mudancas: MudancaNoOmie[]; inclusao:
 function UmaGravacao({ previa }: { previa: PreviaDaGravacao }) {
   return (
     <div className="flex flex-col gap-2">
-      <Mudancas mudancas={previa.mudancas} inclusao={previa.tipo === "incluir"} />
+      <Mudancas mudancas={previa.mudancas} inclusao={previa.tipo === "incluir" || previa.tipo === "faturar"} />
       {previa.avisos.map((a) => (
         <Aviso key={a} tom="info">
           {a}
@@ -89,7 +90,7 @@ export function PreviaNoOmie({
       <Aviso tom="atencao" icone={<CloudUpload />}>
         <strong className="font-semibold">Vai gravar no Omie da empresa {empresa}.</strong>{" "}
         {previas.length > 1 ? `São ${previas.length} gravações. ` : ""}
-        Confira antes de confirmar: o Connect grava lá e relê o título logo depois.
+        Confira antes de confirmar: o Connect grava lá e relê o registro logo depois.
       </Aviso>
 
       {previas.map((p, i) =>

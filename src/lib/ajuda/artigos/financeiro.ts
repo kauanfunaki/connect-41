@@ -1487,6 +1487,38 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     dicas: ["Os pedidos são lidos do Omie com a leitura das contas, a cada 6 horas. Com a tela ligada, a leitura traz os pedidos mesmo sem eles no Previsto do Fluxo de caixa."],
   },
   {
+    chave: "bpo_contratos",
+    titulo: "Contratos de serviço",
+    caminhos: ["/contratos-de-servico"],
+    resumo:
+      "Os contratos de serviço do Omie da empresa: a mensalidade cadastrada uma vez, que o Omie fatura sozinho (NFS-e, conta a receber e boleto). O Connect mostra, cadastra e altera, sempre com a prévia do que muda no Omie.",
+    secoes: [
+      {
+        titulo: "Acompanhar os contratos",
+        passos: [
+          "Na barra lateral, no menu do BPO, abra “Vendas e notas” e clique em “Contratos de serviço”.",
+          "Em “Trabalhando em”, no topo, escolha a empresa. A empresa precisa ter a conta do Omie ligada em Integrações.",
+          "No alto, os ativos e quanto somam, os que faturam neste mês, os em preparação e os suspensos; cada cartão filtra a lista.",
+          "Clique no nome do cliente para abrir o contrato: os serviços, a frequência, o dia do faturamento, a vigência, o projeto, o departamento, o que vai por e-mail e os títulos que ele já gerou.",
+        ],
+      },
+      {
+        titulo: "Cadastrar ou alterar um contrato no Omie",
+        passos: [
+          "Clique em “Novo contrato no Omie” (ou, no contrato aberto, em “Editar no Omie”).",
+          "Preencha o cliente, os serviços do cadastro do Omie, a frequência, o dia do faturamento, a vigência, o vencimento e a categoria.",
+          "Clique em “Ver o que muda no Omie”, confira a prévia e confirme.",
+          "O contrato novo nasce em preparação: abra-o e clique em “Ativar no Omie” para ele entrar no faturamento.",
+        ],
+      },
+    ],
+    dicas: [
+      "Só quem é do setor que opera o módulo grava no Omie; os outros veem os botões apagados, com o motivo.",
+      "“Faturar agora” e “Faturar o mês” estão em pausa enquanto a emissão de NFS-e pelo Connect espera a reforma tributária: o Omie continua faturando no dia de cada contrato.",
+      "Os contratos são lidos junto com as contas do Omie, a cada 6 horas; “Atualizar do Omie” lê na hora.",
+    ],
+  },
+  {
     chave: "bpo_pedidos_compra",
     titulo: "Pedidos de compra",
     caminhos: ["/pedidos-de-compra"],

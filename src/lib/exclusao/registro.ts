@@ -112,6 +112,9 @@ const EMPRESA: Ligacao[] = [
   { modelo: "OmieGoodsReceiptItem", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["item de nota de entrada lido do Omie", "itens de notas de entrada lidos do Omie"] },
   { modelo: "OmieGoodsReceipt", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["nota de entrada lida do Omie", "notas de entrada lidas do Omie"] },
   { modelo: "OmieGoodsReceiptRead", campo: "company", fk: "companyId", tratamento: "apagar" },
+  // Espelho dos Contratos de serviço do Omie (08/12/2026, FUN-1262): cópia da última leitura — sai com a empresa.
+  { modelo: "OmieServiceContract", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["contrato de serviço lido do Omie", "contratos de serviço lidos do Omie"] },
+  { modelo: "OmieServiceContractRead", campo: "company", fk: "companyId", tratamento: "apagar" },
   { modelo: "CashFlowAssumption", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["premissa do cenário", "premissas do cenário"], historico: true },
   { modelo: "DrePublicacao", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["mês da DRE publicado no portal", "meses da DRE publicados no portal"], historico: true },
   { modelo: "DrePublicacaoEmpresa", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["marca da foto inicial da DRE", "marcas da foto inicial da DRE"], historico: true },

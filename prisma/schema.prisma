@@ -1934,6 +1934,8 @@ model Tenant {
   omieGoodsReceipts         OmieGoodsReceipt[]
   omieGoodsReceiptItems     OmieGoodsReceiptItem[]
   omieGoodsReceiptReads     OmieGoodsReceiptRead[]
+  omieServiceContracts      OmieServiceContract[]
+  omieServiceContractReads  OmieServiceContractRead[]
   salesOrders               SalesOrder[]
   purchaseOrders            PurchaseOrder[]
   omieOrderStages           OmieOrderStage[]
@@ -2942,6 +2944,8 @@ model Company {
   omieGoodsReceipts        OmieGoodsReceipt[]
   omieGoodsReceiptItems    OmieGoodsReceiptItem[]
   omieGoodsReceiptRead     OmieGoodsReceiptRead?
+  omieServiceContracts     OmieServiceContract[]
+  omieServiceContractRead  OmieServiceContractRead?
   salesOrders              SalesOrder[]
   purchaseOrders           PurchaseOrder[]
   omieOrderStages          OmieOrderStage[]
@@ -5077,6 +5081,13 @@ model FinanceEntry {
   /// título rateado — aí o departamento mora nas linhas do rateio.
   omieDepartmentId String? @db.VarChar(40)
 
+  /// O contrato de serviço do Omie que gerou o título (`nCodCtr` e `cNumCtr`
+  /// dos movimentos financeiros, 08/12/2026, FUN-1262): é por ele que a gaveta
+  /// do contrato mostra os títulos que o faturamento gerou. Nulo no título
+  /// que não veio de contrato.
+  omieContractId     String? @db.VarChar(20)
+  omieContractNumber String? @db.VarChar(60)
+
   /// A baixa do Omie (linhas `cTpLancamento: "CC"` dos movimentos): em que
   /// conta corrente o dinheiro passou (`nCodCC`), o código da baixa, quanto
   /// passou (`nValorMovCC`, já com juro e desconto) e quando o BPO conciliou
@@ -5216,6 +5227,7 @@ model FinanceEntry {
   @@index([tenantId, transferId])
   @@index([bankAccountId])
   @@index([tenantId, recurrenceId])
+  @@index([companyId, omieContractId])
   @@map("finance_entries")
 }
 
@@ -11944,6 +11956,103 @@ model OmieGoodsReceiptRead {
 
   @@index([tenantId, status])
   @@map("omie_goods_receipt_reads")
+}
+
+/// Um contrato de serviço do Omie (`servicos/contrato` › ListarContratos), no
+/// espelho dos Contratos do BPO (08/12/2026, FUN-1262, módulo 8 do plano do
+/// BPO, MEL-1150): a mensalidade que o Omie fatura sozinho (NFS-e, conta a
+/// receber e boleto). Os nomes vêm da documentação pública, lida em 08/12;
+/// nada visto numa resposta real ainda. Não confundir com os contratos do
+/// próprio escritório (MEL-1149).
+model OmieServiceContract {
+  id               String    @id @default(uuid())
+  tenantId         String
+  companyId        String
+  /// `cabecalho.nCodCtr`: o id do contrato no Omie.
+  omieContractId   String    @db.VarChar(20)
+  /// `cabecalho.cCodIntCtr`: o código de integração (o do Connect começa com C41).
+  integrationCode  String?   @db.VarChar(20)
+  /// `cabecalho.cNumCtr`: o número que a empresa deu ao contrato.
+  number           String?   @db.VarChar(60)
+  /// `cabecalho.nCodCli` e o nome do cliente (da lista de clientes da leitura).
+  omieCustomerId   String?   @db.VarChar(20)
+  customerName     String    @db.VarChar(180)
+  customerDocument String?   @db.VarChar(14)
+  /// `cabecalho.cCodSit`: 00 em preparação, 10 ativo, 90 suspenso, 99 cancelado.
+  status           String    @db.VarChar(2)
+  /// `cabecalho.dVigInicial` e `dVigFinal`.
+  startDate        DateTime? @db.Date
+  endDate          DateTime? @db.Date
+  /// `cabecalho.nDiaFat`: o dia do faturamento.
+  billingDay       Int?
+  /// `cabecalho.cTipoFat` (01 mensal, 02 bimestral…) e o nome do `contratotpfat`.
+  frequency        String?   @db.VarChar(2)
+  frequencyLabel   String?   @db.VarChar(40)
+  /// `cabecalho.nValTotMes`: o valor do mês, que o Omie calcula.
+  monthlyAmount    Decimal?  @db.Decimal(15, 2)
+  /// `infAdic.cCodCateg`, `nCodProj`, `nCodCC`.
+  categoryCode     String?   @db.VarChar(20)
+  omieProjectId    String?   @db.VarChar(20)
+  omieAccountId    String?   @db.VarChar(20)
+  /// `vencTextos`: "001" dias depois do faturamento (`nDias`) ou "002" dia fixo (`nDiaFixo`).
+  dueType          String?   @db.VarChar(3)
+  dueDays          Int?
+  dueFixedDay      Int?
+  /// `departamentos`: [{ codigo, descricao, percentual, valor }].
+  departments      Json?
+  /// `itensContrato`: [{ codigo, seq, servico, descricao, quantidade, valorUnitario, valorTotal }].
+  items            Json?
+  /// `emailCliente`: cEnviarBoleto, cEnviarPix, cEnviarLinkNfse, cEnviarRecibo.
+  sendBoleto       Boolean   @default(false)
+  sendPix          Boolean   @default(false)
+  sendNfseLink     Boolean   @default(false)
+  sendReceipt      Boolean   @default(false)
+  /// `emailCliente.cUtilizarEmails`.
+  emails           String?   @db.VarChar(500)
+  /// `observacoes.cObsContrato`.
+  notes            String?   @db.VarChar(1000)
+  /// O mês (AAAA-MM) em que o Omie disse que o contrato já foi faturado
+  /// (`servicos/contratofat` › ObterContratos, etapa 30).
+  lastBilledMonth  String?   @db.VarChar(7)
+  fetchedAt        DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, omieContractId])
+  @@index([tenantId, companyId])
+  @@map("omie_service_contracts")
+}
+
+/// A leitura do espelho dos Contratos, uma linha por empresa (08/12/2026,
+/// FUN-1262), como a da Produção: se está em andamento, como terminou a
+/// última e quando foi a última que deu certo (o "Atualizado há X").
+model OmieServiceContractRead {
+  id             String    @id @default(uuid())
+  tenantId       String
+  companyId      String    @unique
+  /// "lendo" | "ok" | "erro".
+  status         String    @db.VarChar(12)
+  /// "tela" (primeira abertura) | "botao" ("Atualizar do Omie") | "madrugada" (a leitura das contas, automática).
+  trigger        String    @db.VarChar(12)
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  lastSuccessAt  DateTime?
+  contractCount  Int       @default(0)
+  truncated      Boolean   @default(false)
+  error          String?   @db.VarChar(500)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([tenantId, status])
+  @@map("omie_service_contract_reads")
 }
 
 /// Um arquivo de export do Omie, já lido.

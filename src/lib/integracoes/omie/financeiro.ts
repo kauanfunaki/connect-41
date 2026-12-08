@@ -179,6 +179,14 @@ export type TituloDoOmie = {
    *   fica como está (resposta noutro formato não apaga nada).
    */
   projetoCodigo?: string | null;
+  /**
+   * O contrato de serviço que gerou o título (`nCodCtr` e `cNumCtr`,
+   * 08/12/2026, FUN-1262): é por ele que a gaveta do contrato mostra os títulos
+   * do faturamento. Como o projeto: `null` quando veio vazio ou zero, ausente
+   * quando o campo não veio (e a conta fica como está).
+   */
+  contratoCodigo?: string | null;
+  contratoNumero?: string | null;
 };
 
 // ─── Rateio (20/10) ──────────────────────────────────────────────────────────
@@ -383,6 +391,7 @@ export function mapearMovimento(item: unknown): TituloDoOmie | { fora: MotivoDoT
   const notaFiscal = texto(d.cNumDocFiscal);
   const contaCorrente = texto(d.nCodCC);
   const projeto = "cCodProjeto" in d ? texto(d.cCodProjeto) : undefined;
+  const contrato = "nCodCtr" in d ? texto(d.nCodCtr) : undefined;
   // Previsão fora do formato vira nula, como o resto: o título entra igual.
   const previsao = situacao === "ABERTO" ? instanteDoOmie(d.dDtPrevisao, null) : null;
   return {
@@ -408,6 +417,11 @@ export function mapearMovimento(item: unknown): TituloDoOmie | { fora: MotivoDoT
     rateioIlegivel: rateio.ilegivel,
     departamentoCodigo: rateio.departamentoCodigo,
     ...(projeto === undefined ? {} : { projetoCodigo: projeto && projeto !== "0" ? projeto.slice(0, 20) : null }),
+    ...(contrato === undefined
+      ? {}
+      : contrato && contrato !== "0"
+        ? { contratoCodigo: contrato.slice(0, 20), contratoNumero: texto(d.cNumCtr).slice(0, 60) || null }
+        : { contratoCodigo: null, contratoNumero: null }),
   };
 }
 

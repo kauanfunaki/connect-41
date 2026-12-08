@@ -242,6 +242,7 @@ export const ORDEM_DAS_TELAS_DO_SETOR: Readonly<Record<string, readonly string[]
     "bpo_emitir_nfse",
     "bpo_notas_emitidas",
     "bpo_pedidos_venda",
+    "bpo_contratos",
     "bpo_tabela_dinamica",
     "bpo_painel_carteira",
   ],
@@ -1195,6 +1196,21 @@ export const MODULE_CATALOG: ModuleDef[] = [
     group: "Vendas e notas",
   },
   {
+    // Fase 5 do plano do BPO no jeito do Omie (08/12/2026, FUN-1262, módulo 8
+    // do MEL-1150): os Contratos de Serviço do Omie — a mensalidade que o Omie
+    // fatura sozinho (NFS-e, conta a receber e boleto). O Connect cadastra e
+    // acompanha; faturar pelo Connect espera a NFS-e sair da pausa (C5).
+    // Desligado por padrão: nenhum cliente do BPO usa contrato hoje. Não é o
+    // "Contratos" do escritório (`/contratos`, MEL-1149).
+    code: "bpo_contratos",
+    label: "Contratos de serviço",
+    sectorCode: "bpo",
+    description: "Os contratos de serviço do Omie da empresa (faturamento recorrente): a lista por situação com o próximo faturamento, o cadastro e a alteração com a prévia no Omie, e os títulos que cada contrato gerou",
+    defaultEnabled: false,
+    icon: "CalendarClock",
+    group: "Vendas e notas",
+  },
+  {
     // Fase 2 do plano do BPO no jeito do Omie (08/12/2026, módulo 5 do
     // MEL-1150, FUN-1019), a parte de leitura: o "Recebimento de NF-e" do
     // Omie — as notas de entrada por etapa, com os itens, o pedido de compra e
@@ -1408,6 +1424,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   bpo_producao:            "/producao",
   bpo_notas_emitidas:      "/notas-emitidas",
   bpo_pedidos_venda:       "/pedidos-de-venda",
+  bpo_contratos:           "/contratos-de-servico",
   bpo_pedidos_compra:      "/pedidos-de-compra",
   bpo_notas_a_receber:     "/notas-a-receber",
   bpo_painel_carteira:     "/carteira-bpo",

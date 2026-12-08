@@ -48,6 +48,8 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
   // Vendas e notas do BPO (06/12/2026, MEL-1150).
   bpo_notas_emitidas: "fiscal",
   bpo_pedidos_venda: "fiscal",
+  // Os Contratos de serviço (08/12/2026, FUN-1262): também de Vendas e notas.
+  bpo_contratos: "fiscal",
   fiscal_documentos: "fiscal",
   fiscal_autorizacoes: "fiscal",
   fiscal_calculadora: "fiscal",

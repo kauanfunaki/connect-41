@@ -74,7 +74,8 @@ describe("montarMenuDoSetor", () => {
     // Compras com as Notas a receber e os Pedidos de compra (08/12/2026, módulo 5 do plano do BPO).
     // A Produção (08/12/2026, FUN-1227) logo depois do Estoque, como no Omie.
     expect(grupos.slice(2)).toEqual(["Vendas e notas", "Compras", getModuleDef("bpo_estoque_omie")!.label, getModuleDef("bpo_producao")!.label, "Relatórios", "Cliente", "Cadastros financeiros"]);
-    expect(menu[2]).toBe("Vendas e notas: Emitir NFS-e, Notas emitidas, Pedidos de venda");
+    // Os Contratos de serviço (08/12/2026, FUN-1262) depois dos Pedidos de venda.
+    expect(menu[2]).toBe("Vendas e notas: Emitir NFS-e, Notas emitidas, Pedidos de venda, Contratos de serviço");
     expect(menu[3]).toBe("Compras: Notas a receber, Pedidos de compra");
   });
 
