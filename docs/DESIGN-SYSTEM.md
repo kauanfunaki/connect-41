@@ -93,7 +93,12 @@ Decisões que valem em todo lugar e ainda não têm documento próprio:
   linha só. Para os valores de uma fileira ficarem na mesma altura, quem
   monta a fileira reserva as duas linhas (`rotuloInteiro`): a `FaixaDeTotais`
   faz isso sozinha quando algum rótulo passa de 20 letras, e os cartões do
-  Início sempre.
+  Início sempre. O ícone vai num quadradinho tingido (raio `md`, não mais o
+  círculo do `lg`); com `corDoIcone`, a cor do quadradinho é a do que o cartão
+  conta e não muda com o número — os cartões do topo do Início usam
+  (`corDoCartao`: a cor que o número tem quando pede atenção, azul no que só
+  conta, verde nas empresas ativas), e o número segue com o tom da situação
+  (07/12/2026, Notion 07/12, MEL-1202).
 - Tabela agrupada (as categorias dos Chamados, 04/12/2026, MEL-1070): a linha do
   grupo é um botão com a seta que abre e fecha o grupo, começa fechada e traz o
   resumo na própria linha ("10 categorias · 1 desligada" e a soma das colunas de

@@ -7,6 +7,7 @@ import {
   TOM,
   TODOS,
   cartoesDisponiveis,
+  corDoCartao,
   definicaoDoCartao,
   gravarEscolhas,
   lerEscolhas,
@@ -271,6 +272,30 @@ describe("tom do cartão: a cor só no que pede atenção", () => {
   });
 });
 
+// Os ícones tingidos (Notion 07/12, MEL-1202): a cor do que o cartão conta,
+// a mesma com qualquer número — zerado também.
+describe("a cor do ícone do cartão", () => {
+  const cor = (chave: MetricaDaHome) => corDoCartao(definicaoDoCartao(chave)!);
+
+  it("é a que o número tem quando pede atenção", () => {
+    expect(cor("tarefas_atrasadas_hoje")).toBe("critico");
+    expect(cor("transferencias_setor")).toBe("atencao");
+    expect(cor("solicitacoes_atrasadas")).toBe("critico");
+  });
+
+  it("é a da marca no que só conta, e a do que vai bem quando a definição diz", () => {
+    expect(corDoCartao({ tom: TOM.nenhum })).toBe("marca");
+    expect(cor("transferencias_enviadas")).toBe("marca");
+    expect(cor("empresas_ativas")).toBe("ok");
+  });
+
+  it("vai também na lista do lápis, para o cartão trocado entrar já tingido", () => {
+    const q = quem({ role: "ADMIN" });
+    const opcoes = opcoesDosCartoes(cartoesDisponiveis(q, ambiente()), q, ambiente(), []);
+    expect(opcoes.find((o) => o.chave === "empresas_ativas")?.cor).toBe("ok");
+  });
+});
+
 describe("montarCartaoPronto", () => {
   const amb = ambiente();
   const hojeKey = "2026-11-10";
@@ -296,9 +321,10 @@ describe("montarCartaoPronto", () => {
     expect(c.numero?.texto).toBe("3");
   });
 
-  it("consulta que falhou: sem número (a tela oferece tentar de novo)", () => {
+  it("consulta que falhou: sem número (a tela oferece tentar de novo), mas com a cor do ícone", () => {
     const c = montarCartaoPronto({ def, numero: null, fotos: null, hojeKey, quem: quem(), amb });
     expect(c.numero).toBeNull();
+    expect(c.cor).toBe("critico");
   });
 
   it("a fração leva o total ao lado", () => {
