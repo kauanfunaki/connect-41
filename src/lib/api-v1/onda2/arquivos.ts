@@ -12,7 +12,8 @@ import { TAMANHO_MAXIMO_DO_ARQUIVO, impressaoDoPedido, lerChaveDeIdempotencia, s
 // arquivo numa pasta dos Arquivos pela chave do escritório, como o envio da
 // equipe (`/api/arquivos/enviar`): multipart, um arquivo por chamada, até 10 MB,
 // o tipo conferido pelos bytes na gravação. A pasta é do escritório da chave
-// (a de outro é 404), e o setor da pasta segue a regra de quem criou a chave.
+// (a de outro é 404), e o setor da pasta segue a regra do usuário técnico
+// "Integração" (a coordenação dos setores ativos).
 
 const MULTIPART = "Envie em multipart/form-data, com o id da pasta no campo `pasta` e o arquivo no campo `arquivo`.";
 
@@ -38,7 +39,7 @@ export async function enviarArquivoPelaApi(ator: AtorDaChave, request: Request):
     const ctx = await acessoDaEscrita(ator);
     const alvo = await pastaParaAEquipe(ctx, pasta);
     if (!alvo) naoEncontrado("Pasta não encontrada.");
-    if (!podeMexerNoCaminho(ctx, alvo.caminho)) throw new ErroApi("forbidden", "Quem criou a chave não pode enviar arquivos para esta pasta (pasta de setor).");
+    if (!podeMexerNoCaminho(ctx, alvo.caminho)) throw new ErroApi("forbidden", "A integração não envia arquivos para esta pasta: ela é de um setor desativado.");
     const r = await guardarArquivo({
       tenantId: ator.tenantId, folderId: alvo.pasta.id, uploadedByUserId: ctx.userId,
       arquivo: new File([bytes], arquivo.name, { type: arquivo.type || "application/octet-stream" }),

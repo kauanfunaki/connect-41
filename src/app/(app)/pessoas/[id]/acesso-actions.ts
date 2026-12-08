@@ -26,7 +26,8 @@ export async function ligarContaDaPessoa(personId: string, userId: string | null
 
   if (userId) {
     const [conta, dona] = await Promise.all([
-      prisma.user.findFirst({ where: { id: userId, tenantId: ctx.tenantId }, select: { id: true } }),
+      // O usuário técnico "Integração" (FUN-1217) não se liga a uma ficha.
+      prisma.user.findFirst({ where: { id: userId, tenantId: ctx.tenantId, technical: false }, select: { id: true } }),
       prisma.person.findFirst({ where: { linkedUserId: userId }, select: { id: true } }),
     ]);
     if (!conta) return { erro: "Conta não encontrada." };

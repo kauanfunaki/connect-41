@@ -239,7 +239,8 @@ export async function vincularUsuarioPessoa(personId: string, userId: string | n
   if (!person) return { error: "Este colaborador interno não está mais disponível." };
 
   if (userId) {
-    const user = await prisma.user.findFirst({ where: { id: userId, tenantId: ctx.tenantId }, select: { id: true } });
+    // O usuário técnico "Integração" (FUN-1217) não se liga a uma ficha.
+    const user = await prisma.user.findFirst({ where: { id: userId, tenantId: ctx.tenantId, technical: false }, select: { id: true } });
     if (!user) return { error: "Este usuário não existe mais." };
   }
 

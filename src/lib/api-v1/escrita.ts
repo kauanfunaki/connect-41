@@ -1,41 +1,36 @@
 import { ZodError } from "zod";
 import { getPrisma } from "@/lib/prisma";
-import { isFullWrite, type AuthContext } from "@/lib/auth/context";
+import type { AuthContext } from "@/lib/auth/context";
 import { comOsSetoresQueIncorporam } from "@/lib/setores/setorIncorporado";
 import type { AtorDaChave } from "@/lib/chaves-api/servidor";
+import { PAPEL_DA_INTEGRACAO } from "@/lib/usuarios/integracao";
+import { garantirUsuarioDaIntegracao } from "@/lib/usuarios/integracaoServidor";
 import { ErroApi } from "./erros";
 import type { SaidaDaRota } from "./comChave";
 import { HORAS_DA_IDEMPOTENCIA } from "./onda2/regras";
 
 // A escrita pela chave do escritório, no banco (08/12/2026, fase 2 da API,
-// FUN-1217): o acesso com que ela grava, a Idempotency-Key guardada por 24 horas
-// e a tradução dos erros dos comandos das telas para o formato da v1.
+// FUN-1217): o acesso com que ela grava (o usuário técnico "Integração"), a
+// Idempotency-Key guardada por 24 horas e a tradução dos erros dos comandos das
+// telas para o formato da v1.
 
 /**
  * Com que acesso a chave grava. Os registros do Connect pedem uma pessoa (quem
  * abriu o chamado, quem enviou o arquivo, quem moveu a tarefa), e a chave não é
- * uma: a escrita age com o acesso de quem criou (ou trocou) a chave — um
- * administrador, que é quem pode criar chave. Se essa pessoa saiu ou deixou de
- * administrar, a escrita para até alguém trocar a chave; a leitura segue.
- * (A confirmar no FUN-1217: uma pessoa técnica "Integração" por escritório.)
+ * uma: a escrita age como o usuário técnico "Integração" do escritório
+ * (FUN-1217, decisão do Kauan de 08/12/2026, `src/lib/usuarios/integracao.ts`),
+ * com a coordenação de todos os setores ativos — o mínimo que os comandos de
+ * escrita pedem. Não depende de quem criou a chave: essa pessoa sair ou deixar
+ * de administrar não para a integração. O técnico nasce com a primeira chave de
+ * escrita; para a chave de antes dele, nasce aqui, na primeira gravação.
  */
 export async function acessoDaEscrita(ator: AtorDaChave): Promise<AuthContext> {
-  const quem = ator.criadaPor
-    ? await getPrisma().user.findFirst({
-        where: { id: ator.criadaPor, tenantId: ator.tenantId },
-        select: { id: true, active: true, role: true, sectors: { select: { sectorCode: true } } },
-      })
-    : null;
-  if (!quem || !quem.active || !isFullWrite(quem.role)) {
-    throw new ErroApi(
-      "forbidden",
-      "A escrita pela API age com o acesso de quem criou a chave, e essa pessoa não está mais ativa como administradora do escritório. Um administrador pode trocar a chave em Administração › Integrações › API.",
-    );
-  }
+  const tecnico = await garantirUsuarioDaIntegracao(ator.tenantId);
+  const setores = await getPrisma().sector.findMany({ where: { tenantId: ator.tenantId, active: true }, select: { code: true } });
   return {
-    userId: quem.id, tenantId: ator.tenantId, homeTenantId: ator.tenantId, role: quem.role,
-    sectors: comOsSetoresQueIncorporam(quem.sectors.map((s) => s.sectorCode)),
-    subscriptionReadOnly: false, canSelfRegularizeSubscription: false, activeSector: null,
+    userId: tecnico.id, tenantId: ator.tenantId, homeTenantId: ator.tenantId, role: PAPEL_DA_INTEGRACAO,
+    sectors: comOsSetoresQueIncorporam(setores.map((s) => s.code)),
+    subscriptionReadOnly: false, canSelfRegularizeSubscription: false, activeSector: null, originSector: null,
   };
 }
 

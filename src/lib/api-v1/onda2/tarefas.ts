@@ -15,7 +15,7 @@ import { etagDaTarefa, ifMatchConfere, lerCorpo, lerIfMatch } from "./regras";
 // muda a coluna de uma tarefa dos Quadros pela chave do escritório, com o
 // If-Match do ETag da tarefa — sem ele, 428; diferente do atual, 412, com o ETag
 // de agora no cabeçalho. É o "mover" da tela (a atividade "Movido de … para …"),
-// com o acesso de quem criou a chave à lista. O cartão de uma solicitação ou de
+// com o acesso do usuário técnico "Integração" à lista. O cartão de uma solicitação ou de
 // um processo societário não se move pela API: quem manda na coluna dele é a
 // solicitação ou o processo (a confirmar no FUN-1217).
 
@@ -44,7 +44,7 @@ export async function moverTarefaPelaApi(ator: AtorDaChave, request: Request, id
   const lista = await db.pipeline.findFirst({ where: { id: tarefa.pipelineId, tenantId: ator.tenantId }, select: { id: true, sectorCode: true, spaceId: true } });
   if (!lista) naoEncontrado("Tarefa não encontrada.");
   const ctx = await acessoDaEscrita(ator);
-  if (!(await poderesNaLista(ctx, lista)).editar) throw new ErroApi("forbidden", "Quem criou a chave não pode mover tarefas desta lista.");
+  if (!(await poderesNaLista(ctx, lista)).editar) throw new ErroApi("forbidden", "A integração não move tarefas desta lista: o setor da lista está desativado.");
   if (!ifMatchConfere(ifMatch, etagDaTarefa(tarefa))) throw desatualizada(etagDaTarefa(tarefa));
   if (tarefa.serviceRequestId || tarefa.processId) {
     throw new ErroApi("conflict", "Esta tarefa acompanha uma solicitação ou um processo, que decide a coluna dela. Mude pela tela do Connect.");

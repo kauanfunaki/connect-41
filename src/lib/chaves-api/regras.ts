@@ -33,9 +33,9 @@ export const ESCOPOS_DA_CHAVE = {
   "chamados:ler": { rotulo: "Chamados", descricao: "Os chamados", modulo: "helpdesk", escrita: false },
   // A escrita da fase 2 (08/12/2026, FUN-1217): pede o módulo API (escrita), além
   // do módulo do escopo, e o Idempotency-Key (ou o If-Match, na tarefa).
-  "chamados:escrever": { rotulo: "Abrir e comentar chamados", descricao: "Abre chamados e comenta neles", modulo: "helpdesk", escrita: true },
-  "arquivos:escrever": { rotulo: "Enviar arquivos", descricao: "Guarda arquivos nas pastas dos Arquivos", modulo: "arquivos", escrita: true },
-  "tarefas:escrever": { rotulo: "Mover tarefas", descricao: "Muda a coluna (a situação) das tarefas dos Quadros", modulo: null, escrita: true },
+  "chamados:escrever": { rotulo: "Abrir e comentar chamados", descricao: "Abre chamados e comenta neles, no nome da Integração", modulo: "helpdesk", escrita: true },
+  "arquivos:escrever": { rotulo: "Enviar arquivos", descricao: "Guarda arquivos nas pastas dos Arquivos, no nome da Integração", modulo: "arquivos", escrita: true },
+  "tarefas:escrever": { rotulo: "Mover tarefas", descricao: "Muda a coluna (a situação) das tarefas dos Quadros, no nome da Integração", modulo: null, escrita: true },
   // A leitura da fase 5 (08/12/2026, FUN-1220).
   "tarefas:ler": { rotulo: "Tarefas", descricao: "As tarefas dos Quadros, com o ETag para mover", modulo: null, escrita: false },
   "pendencias:ler": { rotulo: "Pendências ao cliente", descricao: "Os pedidos de documento, informação e confirmação", modulo: "bpo_pendencias", escrita: false },

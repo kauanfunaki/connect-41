@@ -7,6 +7,7 @@ import { isSubscriptionReadOnly } from "@/lib/subscription-policy";
 import { ErroApi } from "@/lib/api-v1/erros";
 import { limitesDoEscritorio } from "@/lib/api-v1/limitesDoPlanoServidor";
 import { SLUG_DO_SANDBOX } from "@/lib/api-v1/sandbox";
+import { garantirUsuarioDaIntegracao } from "@/lib/usuarios/integracaoServidor";
 import { revogarOpsDaCopia } from "./ops";
 import {
   ESCOPOS_DA_CHAVE, MODULO_API_ESCRITA, MODULO_API_LEITURA, PISTA_DA_COPIA_DO_OPS, PREFIXO_DA_CHAVE, ehEscopoDeEscrita, chaveDoCabecalho, gravarEscoposDaChave, gravarIps,
@@ -99,6 +100,9 @@ export async function criarChave(ctx: AuthContext, raw: unknown): Promise<{ chav
     },
     select: campos,
   });
+  // A primeira chave com escrita cria o usuário técnico "Integração" do
+  // escritório, que a escrita pela API usa (FUN-1217). Já existindo, fica o mesmo.
+  if (scopes.some(ehEscopoDeEscrita)) await garantirUsuarioDaIntegracao(tenantId);
   await logAudit({
     tenantId, userId: ctx.userId, action: "chave_api.create", entityType: "ApiKey", entityId: registro.id,
     metadata: { nome: name, escopos: registro.scopes, ambiente: environment, dias: days, ips: ips.length },
@@ -176,7 +180,11 @@ export type AtorDaChave = {
   tipo: "chave";
   tenantId: string;
   chave: { id: string; nome: string; hint: string; ambiente: Ambiente; createdAt: Date; expiresAt: Date | null };
-  /** Quem criou (ou trocou) a chave: a escrita da fase 2 age com o acesso dessa pessoa (`acessoDaEscrita`). */
+  /**
+   * Quem criou (ou trocou) a chave, só como registro: a escrita da fase 2 age
+   * como o usuário técnico "Integração" do escritório (`acessoDaEscrita`,
+   * FUN-1217), e não com o acesso dessa pessoa.
+   */
   criadaPor: string | null;
   escopos: EscopoDaChave[];
 };

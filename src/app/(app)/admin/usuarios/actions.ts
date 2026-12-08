@@ -131,7 +131,8 @@ export async function atualizarUsuario(
 
   const prisma = getPrisma();
 
-  const existing = await prisma.user.findFirst({ where: { id, tenantId: ctx.tenantId }, include: { sectors: { select: { sectorCode: true } } } });
+  // O usuário técnico "Integração" (FUN-1217) não se edita: não é uma pessoa.
+  const existing = await prisma.user.findFirst({ where: { id, tenantId: ctx.tenantId, technical: false }, include: { sectors: { select: { sectorCode: true } } } });
   if (!existing) return { error: "Usuário não encontrado." };
   if (existing.role === "SUPER_ADMIN" && ctx.role !== "SUPER_ADMIN") {
     return { error: "Apenas Super Admin pode editar outro Super Admin." };
@@ -211,7 +212,8 @@ export async function alternarAtivoUsuario(id: string, novoStatus: boolean): Pro
   if (id === ctx.userId && !novoStatus) return;
 
   const prisma = getPrisma();
-  const existing = await prisma.user.findFirst({ where: { id, tenantId: ctx.tenantId } });
+  // O usuário técnico "Integração" (FUN-1217) fica inativo: não entra.
+  const existing = await prisma.user.findFirst({ where: { id, tenantId: ctx.tenantId, technical: false } });
   if (!existing) return;
   if (existing.role === "SUPER_ADMIN" && ctx.role !== "SUPER_ADMIN") return;
 
@@ -249,8 +251,8 @@ export async function alternarAtivoEmMassa(ids: string[], novoStatus: boolean): 
   const prisma = getPrisma();
   const where =
     ctx.role === "SUPER_ADMIN"
-      ? { id: { in: targetIds }, tenantId: ctx.tenantId }
-      : { id: { in: targetIds }, tenantId: ctx.tenantId, role: { not: "SUPER_ADMIN" as const } };
+      ? { id: { in: targetIds }, tenantId: ctx.tenantId, technical: false }
+      : { id: { in: targetIds }, tenantId: ctx.tenantId, technical: false, role: { not: "SUPER_ADMIN" as const } };
 
   await prisma.user.updateMany({ where, data: { active: novoStatus } });
 
@@ -274,7 +276,7 @@ export async function atribuirSetorEmMassa(ids: string[], sectorCode: string): P
 
   const prisma = getPrisma();
   const users = await prisma.user.findMany({
-    where: { id: { in: ids }, tenantId: ctx.tenantId },
+    where: { id: { in: ids }, tenantId: ctx.tenantId, technical: false },
     select: { id: true },
   });
 

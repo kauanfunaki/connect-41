@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   chave: vi.fn(), usoDaChave: vi.fn(), log: vi.fn(), contarLog: vi.fn(), moduloLigado: vi.fn(),
   idemAchar: vi.fn(), idemCriar: vi.fn(), idemAtualizar: vi.fn(), idemApagar: vi.fn(),
-  pessoa: vi.fn(), chamado: vi.fn(), rascunho: vi.fn(), apagarRascunho: vi.fn(), comentario: vi.fn(),
+  pessoa: vi.fn(), criarPessoa: vi.fn(), acharPessoa: vi.fn(), setores: vi.fn(), chamado: vi.fn(), rascunho: vi.fn(), apagarRascunho: vi.fn(), comentario: vi.fn(),
   tarefa: vi.fn(), tarefaAtualizar: vi.fn(), lista: vi.fn(), coluna: vi.fn(), atividade: vi.fn(),
   finalizar: vi.fn(), comentar: vi.fn(), config: vi.fn(), poderes: vi.fn(), auditoria: vi.fn(), auditoriaCriar: vi.fn(),
 }));
@@ -18,7 +18,8 @@ vi.mock("@/lib/prisma", () => ({
     apiKey: { findUnique: m.chave, updateMany: m.usoDaChave },
     apiRequestLog: { create: m.log, count: m.contarLog },
     apiIdempotencyKey: { findUnique: m.idemAchar, create: m.idemCriar, updateMany: m.idemAtualizar, deleteMany: m.idemApagar },
-    user: { findFirst: m.pessoa, findUnique: vi.fn(async () => ({ name: "Admin" })) },
+    user: { findFirst: m.pessoa, create: m.criarPessoa, findUnique: m.acharPessoa },
+    sector: { findMany: m.setores },
     helpdeskTicket: { findFirst: m.chamado },
     helpdeskDraft: { create: m.rascunho, deleteMany: m.apagarRascunho },
     helpdeskComment: { findFirst: m.comentario },
@@ -86,7 +87,10 @@ beforeEach(() => {
   m.idemCriar.mockResolvedValue({});
   m.idemAtualizar.mockResolvedValue({ count: 1 });
   m.idemApagar.mockResolvedValue({ count: 1 });
-  m.pessoa.mockResolvedValue({ id: "admin-a", active: true, role: "ADMIN", sectors: [] });
+  // O usuário técnico "Integração" (FUN-1217) já existe em cada escritório: "integ-<escritório>".
+  m.pessoa.mockImplementation(async (a: { where: { tenantId: string; technical?: boolean } }) => (a.where.technical ? { id: `integ-${a.where.tenantId}` } : null));
+  m.acharPessoa.mockResolvedValue({ name: "Admin", technical: false });
+  m.setores.mockResolvedValue([{ code: "fiscal" }, { code: "dp" }, { code: "tech" }]);
   m.config.mockResolvedValue({ enabled: true, sectorCode: "tech", sectorCodes: ["tech"] });
   m.rascunho.mockResolvedValue({ id: "rasc-1", version: 0 });
   m.apagarRascunho.mockResolvedValue({ count: 1 });
@@ -136,8 +140,8 @@ describe("abrir chamado com Idempotency-Key", () => {
     expect(r.status).toBe(201);
     const corpo = await r.json();
     expect(corpo).toMatchObject({ id: "cham-1", number: 45, status: "AGUARDANDO_TRIAGEM" });
-    // O rascunho nasce no escritório da chave, com quem criou a chave.
-    expect(m.rascunho.mock.calls[0][0].data).toMatchObject({ tenantId: "esc-a", createdById: "admin-a" });
+    // O rascunho nasce no escritório da chave, no nome da Integração (FUN-1217).
+    expect(m.rascunho.mock.calls[0][0].data).toMatchObject({ tenantId: "esc-a", createdById: "integ-esc-a" });
     expect(m.idemCriar.mock.calls[0][0].data).toMatchObject({ tenantId: "esc-a", idemKey: "erp-1", route: "/api/v1/chamados" });
     expect(JSON.parse(m.idemAtualizar.mock.calls[0][0].data.responseBody)).toMatchObject({ id: "cham-1" });
     expect(r.headers.get("Idempotent-Replayed")).toBeNull();
@@ -182,12 +186,27 @@ describe("abrir chamado com Idempotency-Key", () => {
     expect(m.finalizar).not.toHaveBeenCalled();
   });
 
-  it("quem criou a chave saiu: a escrita para (403) e a reserva sai", async () => {
-    m.pessoa.mockResolvedValue({ id: "admin-a", active: false, role: "ADMIN", sectors: [] });
+  it("quem criou a chave foi rebaixado (ou saiu): a escrita segue, como a Integração, com a coordenação dos setores ativos", async () => {
+    // A pessoa que criou a chave nem é consultada: só o técnico do escritório.
+    m.pessoa.mockImplementation(async (a: { where: { id?: string; tenantId: string; technical?: boolean } }) =>
+      a.where.technical ? { id: `integ-${a.where.tenantId}` } : { id: "admin-a", active: false, role: "SECTOR_USER", sectors: [] });
     const r = await abrirChamado(pedido("/api/v1/chamados", { method: "POST", corpo: CORPO, cabecalhos: { "idempotency-key": "erp-4" } }));
-    expect(r.status).toBe(403);
-    expect((await r.json()).error.code).toBe("forbidden");
-    expect(m.idemApagar).toHaveBeenCalled();
+    expect(r.status).toBe(201);
+    expect(m.pessoa.mock.calls.every(([a]) => a.where.technical === true)).toBe(true);
+    const contexto = m.finalizar.mock.calls[0][0] as { ctx: { userId: string; tenantId: string; role: string; sectors: string[] } };
+    expect(contexto.ctx).toMatchObject({ userId: "integ-esc-a", tenantId: "esc-a", role: "SECTOR_ADMIN" });
+    expect(contexto.ctx.sectors).toEqual(expect.arrayContaining(["fiscal", "dp", "tech"]));
+    expect(m.setores.mock.calls[0][0].where).toEqual({ tenantId: "esc-a", active: true });
+  });
+
+  it("a chave de antes do técnico: a primeira gravação cria a Integração do escritório, inativa e sem senha", async () => {
+    m.pessoa.mockResolvedValue(null);
+    m.criarPessoa.mockResolvedValue({ id: "integ-nova" });
+    const r = await abrirChamado(pedido("/api/v1/chamados", { method: "POST", corpo: CORPO, cabecalhos: { "idempotency-key": "erp-6" } }));
+    expect(r.status).toBe(201);
+    expect(m.criarPessoa).toHaveBeenCalledTimes(1);
+    expect(m.criarPessoa.mock.calls[0][0].data).toMatchObject({ tenantId: "esc-a", name: "Integração", technical: true, active: false, role: "SECTOR_ADMIN" });
+    expect(m.rascunho.mock.calls[0][0].data).toMatchObject({ createdById: "integ-nova" });
   });
 
   it("campo desconhecido no corpo é 422", async () => {
@@ -198,6 +217,17 @@ describe("abrir chamado com Idempotency-Key", () => {
 });
 
 describe("isolamento entre escritórios na escrita", () => {
+  it("a chave do B age como a Integração do B: o técnico do A nunca grava no B", async () => {
+    m.chave.mockResolvedValue(registroDaChave({ tenantId: "esc-b", createdById: "admin-b" }));
+    const r = await abrirChamado(pedido("/api/v1/chamados", { method: "POST", corpo: CORPO, cabecalhos: { "idempotency-key": "iso-1" } }));
+    expect(r.status).toBe(201);
+    // O técnico é procurado (e seria criado) só no escritório da chave.
+    expect(m.pessoa.mock.calls.map(([a]) => a.where)).toEqual([{ tenantId: "esc-b", technical: true }]);
+    expect(m.rascunho.mock.calls[0][0].data).toMatchObject({ tenantId: "esc-b", createdById: "integ-esc-b" });
+    expect((m.finalizar.mock.calls[0][0] as { ctx: { userId: string; tenantId: string } }).ctx).toMatchObject({ userId: "integ-esc-b", tenantId: "esc-b" });
+    expect(m.setores.mock.calls[0][0].where).toEqual({ tenantId: "esc-b", active: true });
+  });
+
   it("comentar no chamado do B: a consulta é pelo escritório da chave, 404, e nada é gravado", async () => {
     m.chamado.mockResolvedValue(null);
     const r = await comentarChamado(
@@ -265,7 +295,7 @@ describe("mover tarefa com If-Match", () => {
     );
     expect(r.status).toBe(200);
     expect(m.tarefaAtualizar.mock.calls[0][0].where).toEqual({ id: "tar-1", tenantId: "esc-a", updatedAt: atualizada, stageId: "col-1" });
-    expect(m.atividade.mock.calls[0][0].data).toMatchObject({ tenantId: "esc-a", userId: "admin-a", type: "STATUS_CHANGE" });
+    expect(m.atividade.mock.calls[0][0].data).toMatchObject({ tenantId: "esc-a", userId: "integ-esc-a", type: "STATUS_CHANGE" });
     expect(r.headers.get("ETag")).toBe(etagDaTarefa({ updatedAt: depois }));
     expect((await r.json()).stage).toEqual({ id: "col-2", name: "Feito", type: "DONE" });
   });
@@ -288,6 +318,14 @@ describe("a Auditoria da escrita leva a chave e o requestId", () => {
     expect(m.auditoriaCriar.mock.calls[0][0].data.metadata).toEqual({ numero: 45, chaveApi: "ERP do escritório", chaveApiId: "chave-1", requestId: "req_x" });
     await logAudit({ tenantId: "esc-a", userId: "admin-a", action: "helpdesk.created", metadata: { numero: 46 }, origem: null });
     expect(m.auditoriaCriar.mock.calls[1][0].data.metadata).toEqual({ numero: 46 });
+  });
+
+  it("a linha da Integração leva o nome da chave: \"Integração (chave …)\"", async () => {
+    m.acharPessoa.mockResolvedValue({ name: "Integração", technical: true });
+    await comChamadaEmCurso({ chaveId: "chave-1", chaveNome: "ERP do escritório", requestId: "req_y" }, () =>
+      logAudit({ tenantId: "esc-a", userId: "integ-esc-a", action: "helpdesk.created", metadata: { numero: 47 }, origem: null }),
+    );
+    expect(m.auditoriaCriar.mock.calls[0][0].data).toMatchObject({ userId: "integ-esc-a", actorName: "Integração (chave ERP do escritório)" });
   });
 
   it("ErroApi do erroDoComando é o próprio", () => {

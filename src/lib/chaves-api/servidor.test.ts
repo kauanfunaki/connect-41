@@ -7,11 +7,12 @@ import type { AuthContext } from "@/lib/auth/context";
 
 const m = vi.hoisted(() => ({
   findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), updateMany: vi.fn(), count: vi.fn(), create: vi.fn(),
-  usuarios: vi.fn(), moduloLigado: vi.fn(), audit: vi.fn(),
+  usuarios: vi.fn(), acharUsuario: vi.fn(), criarUsuario: vi.fn(), moduloLigado: vi.fn(), audit: vi.fn(),
 }));
 vi.mock("@/lib/prisma", () => {
   const apiKey = { findUnique: m.findUnique, findFirst: m.findFirst, findMany: m.findMany, updateMany: m.updateMany, count: m.count, create: m.create };
-  return { getPrisma: () => ({ apiKey, user: { findMany: m.usuarios }, $transaction: (fn: (tx: unknown) => unknown) => fn({ apiKey }) }) };
+  const user = { findMany: m.usuarios, findFirst: m.acharUsuario, create: m.criarUsuario };
+  return { getPrisma: () => ({ apiKey, user, $transaction: (fn: (tx: unknown) => unknown) => fn({ apiKey }) }) };
 });
 vi.mock("@/lib/modules", () => ({ isModuleEnabled: m.moduloLigado }));
 vi.mock("@/lib/audit", () => ({ logAudit: m.audit }));
@@ -123,6 +124,36 @@ describe("criar, trocar e revogar", () => {
     expect(JSON.stringify(r)).not.toContain(chave);
     expect(JSON.stringify(m.audit.mock.calls)).not.toContain(chave);
     expect(m.audit.mock.calls[0][0]).toMatchObject({ action: "chave_api.create", entityType: "ApiKey", metadata: { nome: "Fluxo do n8n" } });
+  });
+
+  it("a primeira chave com escrita cria o usuário técnico \"Integração\" do escritório, uma vez só; a de leitura, não", async () => {
+    m.create.mockImplementation(async ({ data }: { data: Record<string, unknown> }) => ({
+      id: `chave-${m.create.mock.calls.length}`, ...data, lastUsedAt: null, lastUsedIp: null, createdAt: new Date(), revokedAt: null, previousKeyId: null,
+    }));
+    // O banco de mentira guarda o técnico criado, por escritório.
+    const tecnicos = new Map<string, { id: string }>();
+    m.acharUsuario.mockImplementation(async ({ where }: { where: { tenantId: string; technical: boolean } }) => (where.technical ? (tecnicos.get(where.tenantId) ?? null) : null));
+    m.criarUsuario.mockImplementation(async ({ data }: { data: { tenantId: string } }) => {
+      const t = { id: `integ-${data.tenantId}` };
+      tecnicos.set(data.tenantId, t);
+      return t;
+    });
+
+    await criarChave(ADMIN, { name: "Leitura do BI", scopes: ["empresas:ler"], days: 0 });
+    expect(m.criarUsuario).not.toHaveBeenCalled();
+    await criarChave(ADMIN, { name: "ERP", scopes: ["chamados:ler", "chamados:escrever"], days: 0 });
+    await criarChave(ADMIN, { name: "n8n", scopes: ["tarefas:escrever"], days: 0 });
+    expect(m.criarUsuario).toHaveBeenCalledTimes(1);
+    expect(m.criarUsuario.mock.calls[0][0].data).toMatchObject({
+      tenantId: "esc-a", name: "Integração", email: "integracao@integracao.invalid", technical: true, active: false, role: "SECTOR_ADMIN",
+    });
+    // Sem senha: o hash não é bcrypt, e nenhuma senha confere.
+    expect(m.criarUsuario.mock.calls[0][0].data.passwordHash).not.toMatch(/^\$2[aby]\$/);
+
+    // Outro escritório ganha o técnico dele.
+    await criarChave({ ...ADMIN, userId: "adm-b", tenantId: "esc-b", homeTenantId: "esc-b" }, { name: "ERP", scopes: ["arquivos:escrever"], days: 0 });
+    expect(m.criarUsuario).toHaveBeenCalledTimes(2);
+    expect(m.criarUsuario.mock.calls[1][0].data).toMatchObject({ tenantId: "esc-b", technical: true });
   });
 
   it("não cria com a API desligada", async () => {

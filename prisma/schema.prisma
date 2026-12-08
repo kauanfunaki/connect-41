@@ -2406,6 +2406,11 @@ model User {
   originSectorCode String? @db.VarChar(40)
   role         UserRole @default(SECTOR_USER)
   active       Boolean  @default(true)
+  /// O usuário técnico "Integração" (08/12/2026, FUN-1217): um por escritório,
+  /// criado na primeira chave de API com escrita; a escrita pela API age como
+  /// ele. Não entra (sem senha, inativo), não aparece para escolher nem em
+  /// Usuários e não conta no plano. Ver `src/lib/usuarios/integracao.ts`.
+  technical    Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
