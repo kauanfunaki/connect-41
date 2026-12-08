@@ -3,6 +3,7 @@ import { sincronizarTodasAsContasOmie } from "@/lib/integracoes/omie/sincronizac
 import { sincronizarTodoOFinanceiroOmie } from "@/lib/integracoes/omie/sincronizacaoFinanceiro";
 import { lerEstoquesDaMadrugada } from "@/lib/integracoes/omie/estoqueServidor";
 import { lerProducoesDaMadrugada } from "@/lib/integracoes/omie/producaoServidor";
+import { lerNotasDaMadrugada } from "@/lib/integracoes/omie/recebimentosServidor";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,9 @@ export const dynamic = "force-dynamic";
 // Depois do estoque, a da Produção (08/12/2026, FUN-1227): uma depois da
 // outra, para o "Falta comprar" usar o saldo já relido e a fila do Omie não
 // receber as duas leituras ao mesmo tempo.
+//
+// Depois da Produção, a das notas de entrada (os recebimentos de NF-e,
+// 08/12/2026, módulo 5 do plano do BPO), na mesma fila e pelo mesmo motivo.
 export async function POST(req: NextRequest) {
   const expected = process.env.CRON_SERVICE_TOKEN;
   const authHeader = req.headers.get("authorization");
@@ -34,6 +38,9 @@ export async function POST(req: NextRequest) {
     });
     await lerProducoesDaMadrugada().catch((err) => {
       console.error("[cron/omie-notas] produção", err);
+    });
+    await lerNotasDaMadrugada().catch((err) => {
+      console.error("[cron/omie-notas] notas de entrada", err);
     });
   });
 

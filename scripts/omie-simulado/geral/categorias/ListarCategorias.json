@@ -1,13 +1,17 @@
 {
   "pagina": 1,
   "total_de_paginas": 1,
-  "registros": 5,
-  "total_de_registros": 5,
+  "registros": 9,
+  "total_de_registros": 9,
   "categoria_cadastro": [
     { "codigo": "1", "descricao": "Receitas", "totalizadora": "S", "conta_receita": "S", "conta_despesa": "N", "conta_inativa": "N", "categoria_superior": "" },
     { "codigo": "1.01.01", "descricao": "Prestação de serviços", "totalizadora": "N", "conta_receita": "S", "conta_despesa": "N", "conta_inativa": "N", "categoria_superior": "1" },
     { "codigo": "2", "descricao": "Despesas", "totalizadora": "S", "conta_receita": "N", "conta_despesa": "S", "conta_inativa": "N", "categoria_superior": "" },
     { "codigo": "2.01.01", "descricao": "Material de obra", "totalizadora": "N", "conta_receita": "N", "conta_despesa": "S", "conta_inativa": "N", "categoria_superior": "2" },
-    { "codigo": "2.01.02", "descricao": "Aluguel", "totalizadora": "N", "conta_receita": "N", "conta_despesa": "S", "conta_inativa": "N", "categoria_superior": "2" }
+    { "codigo": "2.01.02", "descricao": "Aluguel", "totalizadora": "N", "conta_receita": "N", "conta_despesa": "S", "conta_inativa": "N", "categoria_superior": "2" },
+    { "codigo": "2.04", "descricao": "Compras de produção", "totalizadora": "S", "conta_receita": "N", "conta_despesa": "S", "conta_inativa": "N", "categoria_superior": "2" },
+    { "codigo": "2.04.01", "descricao": "Compra de matéria-prima - aço", "totalizadora": "N", "conta_receita": "N", "conta_despesa": "S", "conta_inativa": "N", "categoria_superior": "2.04" },
+    { "codigo": "2.04.02", "descricao": "Compra de matéria-prima - tinta", "totalizadora": "N", "conta_receita": "N", "conta_despesa": "S", "conta_inativa": "N", "categoria_superior": "2.04" },
+    { "codigo": "2.04.03", "descricao": "Compra de consumíveis", "totalizadora": "N", "conta_receita": "N", "conta_despesa": "S", "conta_inativa": "N", "categoria_superior": "2.04" }
   ]
 }

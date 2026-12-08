@@ -1931,6 +1931,9 @@ model Tenant {
   omieProductionOrders      OmieProductionOrder[]
   omieProductStructureItems OmieProductStructureItem[]
   omieProductionReads       OmieProductionRead[]
+  omieGoodsReceipts         OmieGoodsReceipt[]
+  omieGoodsReceiptItems     OmieGoodsReceiptItem[]
+  omieGoodsReceiptReads     OmieGoodsReceiptRead[]
   salesOrders               SalesOrder[]
   purchaseOrders            PurchaseOrder[]
   omieOrderStages           OmieOrderStage[]
@@ -2936,6 +2939,9 @@ model Company {
   omieProductionOrders     OmieProductionOrder[]
   omieProductStructureItems OmieProductStructureItem[]
   omieProductionRead       OmieProductionRead?
+  omieGoodsReceipts        OmieGoodsReceipt[]
+  omieGoodsReceiptItems    OmieGoodsReceiptItem[]
+  omieGoodsReceiptRead     OmieGoodsReceiptRead?
   salesOrders              SalesOrder[]
   purchaseOrders           PurchaseOrder[]
   omieOrderStages          OmieOrderStage[]
@@ -11726,6 +11732,152 @@ model OmieProductionRead {
 
   @@index([tenantId, status])
   @@map("omie_production_reads")
+}
+
+/// Um recebimento de NF-e do Omie (`produtos/recebimentonfe` ›
+/// ListarRecebimentos com os detalhes), no espelho das Notas a receber
+/// (08/12/2026, módulo 5 do plano do BPO, MEL-1150 e FUN-1019, a parte de
+/// leitura). Lidos os de emissão desde 1º de janeiro de dois anos atrás. Os
+/// nomes vêm da documentação pública; número que o Omie não mandou fica nulo.
+model OmieGoodsReceipt {
+  id                String    @id @default(uuid())
+  tenantId          String
+  companyId         String
+  /// `cabec.nIdReceb`: o id do recebimento no Omie.
+  omieReceiptId     String    @db.VarChar(30)
+  /// `cabec.cEtapa` ("40".."80"): a coluna do recebimento no Omie.
+  stage             String?   @db.VarChar(4)
+  /// Pelas bandeiras do `infoCadastro`: "a-conferir" | "concluido" | "cancelado" | "devolvido".
+  status            String    @db.VarChar(12)
+  /// `cabec.nIdFornecedor`.
+  omieSupplierId    String?   @db.VarChar(30)
+  /// `cabec.cRazaoSocial` (ou `cNome`).
+  supplierName      String    @db.VarChar(180)
+  /// `cabec.cCNPJ_CPF`, só os dígitos.
+  supplierDocument  String?   @db.VarChar(14)
+  /// `cabec.cChaveNfe`: é por ela que a nota do SPED é achada no acervo.
+  accessKey         String?   @db.VarChar(44)
+  /// `cabec.cNumeroNFe`, `cSerieNFe` e `cModeloNFe` ("55" NF-e, "57"/"67" CT-e).
+  number            String    @db.VarChar(20)
+  series            String?   @db.VarChar(10)
+  model             String?   @db.VarChar(4)
+  /// `cabec.dEmissaoNFe`.
+  issueDate         DateTime? @db.Date
+  /// `cabec.nValorNFe` (ou `totais.vTotalNFe`).
+  totalAmount       Decimal?  @db.Decimal(15, 2)
+  /// `totais.vTotalProdutos`.
+  productsAmount    Decimal?  @db.Decimal(15, 2)
+  /// `cabec.cNaturezaOperacao`.
+  operationNature   String?   @db.VarChar(60)
+  /// `infoAdicionais.cCategCompra`: o código da categoria da compra.
+  categoryCode      String?   @db.VarChar(20)
+  /// `infoAdicionais.dRegistro`.
+  registerDate      DateTime? @db.Date
+  /// `infoCadastro.dInc` e `dRec` (o dia em que o recebimento foi concluído).
+  includedDate      DateTime? @db.Date
+  receivedDate      DateTime? @db.Date
+  /// [{ "vencimento": "AAAA-MM-DD" | null, "centavos": number }] (`parcelas.parcelasLista`).
+  installments      Json
+  /// A listagem não trouxe os itens e a consulta também não (a nota fica sem itens na tela).
+  itemsMissing      Boolean   @default(false)
+  fetchedAt         DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant                 @relation(fields: [tenantId], references: [id])
+  company Company                @relation(fields: [companyId], references: [id])
+  items   OmieGoodsReceiptItem[]
+
+  @@unique([companyId, omieReceiptId])
+  @@index([tenantId, companyId])
+  @@index([companyId, issueDate])
+  @@index([companyId, accessKey])
+  @@map("omie_goods_receipts")
+}
+
+/// Um item de um recebimento de NF-e do Omie (`itensRecebimento[]`: o
+/// `itensCabec`, o `itensAjustes` e o `itensInfoAdic`), 08/12/2026. É a
+/// linha do relatório "Compras por categoria".
+model OmieGoodsReceiptItem {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  companyId           String
+  receiptId           String
+  /// `itensCabec.nIdItem` (ou a sequência, se não vier).
+  omieItemId          String   @db.VarChar(30)
+  /// `itensCabec.nSequencia`.
+  sequence            Int
+  /// `itensCabec.nIdProduto`: o produto do Omie ligado ao item (nulo enquanto não associado).
+  omieProductId       String?  @db.VarChar(30)
+  /// `itensCabec.cCodigoProduto` e `cDescricaoProduto`, como vieram na nota.
+  productCode         String   @db.VarChar(60)
+  productDescription  String   @db.VarChar(120)
+  ncm                 String?  @db.VarChar(13)
+  /// `itensCabec.cCFOP` (o da nota) e `itensAjustes.cCFOPEntrada` (o de entrada).
+  cfop                String?  @db.VarChar(10)
+  entryCfop           String?  @db.VarChar(10)
+  /// `itensCabec.cUnidadeNfe`.
+  unit                String?  @db.VarChar(10)
+  /// `itensCabec.nQtdeNFe`, `nPrecoUnit` e `vTotalItem`.
+  quantity            Decimal? @db.Decimal(18, 4)
+  unitPrice           Decimal? @db.Decimal(18, 6)
+  totalAmount         Decimal? @db.Decimal(15, 2)
+  /// `itensInfoAdic.cCategoriaItem`: o código da categoria do item.
+  categoryCode        String?  @db.VarChar(20)
+  /// `itensCabec.nIdPedido` (o `nCodPed` do pedido de compra) e `itensInfoAdic.nNumPedCompra`.
+  omiePurchaseOrderId String?  @db.VarChar(30)
+  purchaseOrderNumber String?  @db.VarChar(20)
+  /// `itensCabec.cIgnorarItem` "S": o item não entra no recebimento.
+  ignored             Boolean  @default(false)
+  fetchedAt           DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant           @relation(fields: [tenantId], references: [id])
+  company Company          @relation(fields: [companyId], references: [id])
+  receipt OmieGoodsReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+
+  @@unique([receiptId, omieItemId])
+  @@index([tenantId, companyId])
+  @@map("omie_goods_receipt_items")
+}
+
+/// A fila de leitura do espelho dos recebimentos de NF-e, uma linha por empresa
+/// (08/12/2026), como a da Produção: se a leitura está em andamento, como
+/// terminou a última e quando foi a última que deu certo. A leitura completa
+/// (a janela inteira) roda uma vez por semana; nas outras, só o que mudou no
+/// Omie desde a última (`dtAltDe`). A empresa entra na leitura da madrugada
+/// depois que alguém abre as Notas a receber ou o relatório de compras dela.
+model OmieGoodsReceiptRead {
+  id             String    @id @default(uuid())
+  tenantId       String
+  companyId      String    @unique
+  /// "lendo" | "ok" | "erro".
+  status         String    @db.VarChar(12)
+  /// "tela" (primeira abertura) | "botao" ("Atualizar do Omie") | "madrugada".
+  trigger        String    @db.VarChar(12)
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  /// O início da última leitura que deu certo: é a hora que a tela mostra.
+  lastSuccessAt  DateTime?
+  /// O início da última leitura completa que deu certo.
+  lastFullAt     DateTime?
+  receiptCount   Int       @default(0)
+  itemCount      Int       @default(0)
+  /// O Omie tinha mais recebimentos do que o teto de uma leitura.
+  truncated      Boolean   @default(false)
+  error          String?   @db.VarChar(500)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([tenantId, status])
+  @@map("omie_goods_receipt_reads")
 }
 
 /// Um arquivo de export do Omie, já lido.
