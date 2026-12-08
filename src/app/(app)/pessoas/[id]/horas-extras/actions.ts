@@ -6,8 +6,8 @@ import { DayType, OvertimeStatus } from "@/generated/prisma/enums";
 import { getAuthContext, podeExcluir } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { scopedPersonWhere } from "@/lib/auth/scope";
-import { lancarHoraExtraNaFolha } from "@/lib/dp/horasExtrasServidor";
-import { mesDaHoraExtra, textoDaEspera } from "@/lib/dp/horasExtras";
+import { lancarHoraExtraNaFolha, tirarHoraExtraDaFolha } from "@/lib/dp/horasExtrasServidor";
+import { mesDaHoraExtra, recusaDaTrocaNaFicha, textoDaEspera, textoDaFolhaFechada, trocaTiraDaFolha } from "@/lib/dp/horasExtras";
 
 export type OvertimeState = { error: string } | null;
 /**
@@ -91,6 +91,23 @@ export async function atualizarHoraExtra(
   const prisma = getPrisma();
   const existing = await prisma.overtimeEntry.findFirst({ where: { id: entryId, tenantId: ctx.tenantId, personId } });
   if (!existing) return { error: "Lançamento não encontrado." };
+  // "Enviado para folha" não se escolhe à mão, e sair da folha tira o
+  // lançamento junto (08/12/2026, BUG-1273; a regra em src/lib/dp/horasExtras.ts).
+  const recusa = recusaDaTrocaNaFicha(existing.status, status);
+  if (recusa) return { error: recusa };
+  if (status === existing.status) return null;
+  if (trocaTiraDaFolha(existing.status, status)) {
+    try {
+      const r = await tirarHoraExtraDaFolha(ctx.tenantId, entryId, { situacao: status as "LANCADO" | "PENDENTE_APROVACAO" | "REPROVADO" });
+      if (!r.ok) return { error: textoDaFolhaFechada("trocar", r.fechada.ano, r.fechada.mes) };
+    } catch (err) {
+      console.error("[atualizarHoraExtra]", err);
+      return { error: "Erro ao atualizar lançamento." };
+    }
+    revalidatePath(`/pessoas/${personId}`);
+    revalidatePath("/horas-extras");
+    return null;
+  }
 
   let aviso: string | null = null;
   try {
@@ -113,22 +130,28 @@ export async function atualizarHoraExtra(
   return aviso ? { aviso } : null;
 }
 
-export async function excluirHoraExtra(personId: string, entryId: string): Promise<void> {
+export async function excluirHoraExtra(personId: string, entryId: string): Promise<OvertimeState> {
   const ctx = await getAuthContext();
   // Excluir: só o administrador (13/10/2026). Antes, quem gere o módulo no setor.
-  if (!ctx.tenantId || !podeExcluir(ctx) || !(await podeNoModulo(ctx, "dp_horas_extras", "gerir"))) return;
-  if (!(await assertPersonInScope(personId, ctx))) return;
+  if (!ctx.tenantId || !podeExcluir(ctx) || !(await podeNoModulo(ctx, "dp_horas_extras", "gerir"))) return { error: "Sem permissão para remover." };
+  if (!(await assertPersonInScope(personId, ctx))) return { error: "Pessoa não encontrada ou fora do seu escopo." };
 
   const prisma = getPrisma();
   const existing = await prisma.overtimeEntry.findFirst({ where: { id: entryId, tenantId: ctx.tenantId, personId } });
-  if (!existing) return;
+  if (!existing) return { error: "Lançamento não encontrado." };
 
+  // Remover leva o lançamento da competência junto; com a competência
+  // fechada, recusa (08/12/2026, BUG-1273): antes, a hora extra saía e o
+  // lançamento ficava na folha, pagando hora que não existia mais.
   try {
-    await prisma.overtimeEntry.delete({ where: { id: entryId } });
+    const r = await tirarHoraExtraDaFolha(ctx.tenantId, entryId, "excluir");
+    if (!r.ok) return { error: textoDaFolhaFechada("remover", r.fechada.ano, r.fechada.mes) };
   } catch (err) {
     console.error("[excluirHoraExtra]", err);
-    return;
+    return { error: "Erro ao remover o lançamento." };
   }
 
   revalidatePath(`/pessoas/${personId}`);
+  revalidatePath("/horas-extras");
+  return null;
 }
