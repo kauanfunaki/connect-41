@@ -215,7 +215,7 @@ async function AbaDasTelas({ tenantId, somenteLeitura, empresaId }: { tenantId: 
 /**
  * A Ceci no portal (21/10/2026): o piloto da IA para os clientes, ligado
  * empresa a empresa. O agente, a chave e o teto do mês são da tela de
- * Inteligência artificial; aqui ficam as empresas, e o resumo do agente para
+ * Ceci (aba Agentes, antes /admin/ia); aqui ficam as empresas, e o resumo do agente para
  * quem liga uma empresa saber se a Ceci vai mesmo aparecer.
  */
 async function AbaDaCeci({ tenantId, somenteLeitura }: { tenantId: string; somenteLeitura: boolean }) {
@@ -243,8 +243,8 @@ async function AbaDaCeci({ tenantId, somenteLeitura }: { tenantId: string; somen
           {!situacao.temChave
             ? "O escritório ainda não tem chave de IA: sem ela, a Ceci não aparece no portal."
             : "O agente “Ceci · Portal do cliente” está desligado: com ele desligado, a Ceci não aparece no portal, mesmo nas empresas ligadas."}{" "}
-          <Link href="/admin/ia" className="font-medium underline">
-            Abrir Inteligência artificial
+          <Link href="/ceci?aba=agentes" className="font-medium underline">
+            Abrir os agentes na Ceci
           </Link>
         </Aviso>
       )}

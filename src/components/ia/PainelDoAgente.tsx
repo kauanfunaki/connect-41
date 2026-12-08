@@ -9,23 +9,80 @@ import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Input } from "@/components/ui/Input";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { Aviso } from "@/components/ui/Aviso";
-import { salvarAgente, restaurarPadraoDoAgente, type AgenteState } from "@/app/(app)/admin/ia/actions";
+import { salvarAgente, restaurarPadraoDoAgente, type AgenteState } from "@/app/(app)/ceci/actions";
 import { SAUDE_LABEL, SAUDE_VARIANTE, SAUDE_EXPLICACAO, moeda, resumoDoGasto } from "@/lib/ia/tela";
 import type { LinhaDeAgente } from "@/lib/ia/data";
 
 /**
- * O painel do "Configurar" de um agente em `/admin/ia`: o que ele faz, o
- * modelo, as ferramentas e o formulário (ligado, tetos e modelo).
+ * O painel do "Configurar" de um agente, na aba Agentes da Ceci (era
+ * `/admin/ia` até 08/12/2026, tema 18B): o que ele faz, o modelo, as
+ * ferramentas e o formulário (ligado, tetos e modelo).
  *
  * O mesmo painel de antes (o do cartão de 20/10/2026), tirado do cartão em
  * 04/12/2026 (MEL-1064) porque agora dois desenhos abrem ele: o cartão da Ceci
  * e a linha das outras utilizações de IA.
+ *
+ * Sem `podeAjustar` (quem é da Tech e não é administrador), o painel mostra o
+ * agente e os tetos em texto, sem o formulário.
  */
-export function PainelDoAgente({ linha, aberto, aoFechar }: { linha: LinhaDeAgente; aberto: boolean; aoFechar: () => void }) {
+export function PainelDoAgente({
+  linha,
+  aberto,
+  aoFechar,
+  podeAjustar = true,
+}: {
+  linha: LinhaDeAgente;
+  aberto: boolean;
+  aoFechar: () => void;
+  podeAjustar?: boolean;
+}) {
   return (
     <SlideOver open={aberto} onClose={aoFechar} title={linha.def.label} width="max-w-lg" fundo="leve">
-      <DetalheDoAgente linha={linha} />
+      {podeAjustar ? <DetalheDoAgente linha={linha} /> : <AgenteSoParaVer linha={linha} />}
     </SlideOver>
+  );
+}
+
+/** O que o agente faz e os tetos que valem, para quem não ajusta. */
+function AgenteSoParaVer({ linha }: { linha: LinhaDeAgente }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <SobreOAgente linha={linha} />
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t border-border-soft pt-4 text-ui">
+        <dt className="c41-rotulo pt-0.5">Situação</dt>
+        <dd className="text-fg">{linha.enabled ? "Ligado" : "Desligado"}</dd>
+        <dt className="c41-rotulo pt-0.5">Teto de gasto</dt>
+        <dd className="text-fg tabular-nums">{moeda(linha.tetoMensalCentavos)}</dd>
+        <dt className="c41-rotulo pt-0.5">Teto de chamadas</dt>
+        <dd className="text-fg tabular-nums">{linha.tetoMensalChamadas}</dd>
+      </dl>
+      <Aviso tom="info">Só o Administrador ou o Super Admin muda o agente, os tetos e o modelo.</Aviso>
+    </div>
+  );
+}
+
+function SobreOAgente({ linha }: { linha: LinhaDeAgente }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Selo tom={tomDaVariante(SAUDE_VARIANTE[linha.saude])}>{SAUDE_LABEL[linha.saude]}</Selo>
+        <span className="text-fs-2 tabular-nums text-fg-secondary">{resumoDoGasto(linha.gasto)} neste mês</span>
+      </div>
+      <p className="text-ui text-fg-secondary">{linha.def.description}</p>
+      <p className="text-fs-2 text-fg-muted">{SAUDE_EXPLICACAO[linha.saude]}</p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-fs-2 text-fg-muted">
+        <span>
+          modelo <code className="text-fg-secondary">{linha.model}</code>
+        </span>
+        {!linha.temPrecoConhecido && (
+          // Vale dizer antes de gastar, e não só depois: com este modelo, o
+          // teto em reais não vai proteger nada.
+          <span className="text-warning-fg">sem preço na tabela — o gasto não será apurado</span>
+        )}
+        {linha.def.ferramentas.length === 0 && <span>não usa ferramentas</span>}
+        <span>{linha.def.escreve ? "escreve sozinho" : "propõe, não escreve"}</span>
+      </div>
+    </div>
   );
 }
 
@@ -35,26 +92,7 @@ function DetalheDoAgente({ linha }: { linha: LinhaDeAgente }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Selo tom={tomDaVariante(SAUDE_VARIANTE[linha.saude])}>{SAUDE_LABEL[linha.saude]}</Selo>
-          <span className="text-fs-2 tabular-nums text-fg-secondary">{resumoDoGasto(linha.gasto)} neste mês</span>
-        </div>
-        <p className="text-ui text-fg-secondary">{linha.def.description}</p>
-        <p className="text-fs-2 text-fg-muted">{SAUDE_EXPLICACAO[linha.saude]}</p>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-fs-2 text-fg-muted">
-          <span>
-            modelo <code className="text-fg-secondary">{linha.model}</code>
-          </span>
-          {!linha.temPrecoConhecido && (
-            // Vale dizer antes de gastar, e não só depois: com este modelo, o
-            // teto em reais não vai proteger nada.
-            <span className="text-warning-fg">sem preço na tabela — o gasto não será apurado</span>
-          )}
-          {linha.def.ferramentas.length === 0 && <span>não usa ferramentas</span>}
-          <span>{linha.def.escreve ? "escreve sozinho" : "propõe, não escreve"}</span>
-        </div>
-      </div>
+      <SobreOAgente linha={linha} />
 
       <form action={formAction} className="flex flex-col gap-3 border-t border-border-soft pt-4">
         <input type="hidden" name="agentCode" value={linha.def.code} />

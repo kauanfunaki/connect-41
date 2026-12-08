@@ -1413,10 +1413,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     titulo: "Ceci",
     caminhos: ["/ceci"],
     resumo:
-      "Como a assistente do Connect está indo: as avaliações das respostas, o processamento de cada Ceci e o que pede atenção. Os números contam os últimos 30 dias; a evolução, as últimas 8 semanas.",
+      "A casa da inteligência artificial do Connect, em abas: o Acompanhamento (como a assistente está indo), os Agentes, as Respostas avaliadas, as Chamadas e Quem usa o chat. Os números do Acompanhamento contam os últimos 30 dias; a evolução, as últimas 8 semanas.",
     secoes: [
       {
-        titulo: "Como ler o painel",
+        titulo: "Como ler o Acompanhamento",
         passos: [
           "No alto ficam os totais dos últimos 30 dias: perguntas, respostas boas, chamadas com erro, tempo médio e custo.",
           "Em “Pontos importantes” está o que pede atenção primeiro.",
@@ -1424,10 +1424,20 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Em “Processamento”, as chamadas de cada Ceci nos últimos 30 dias, com erros, tempo médio, P90 e custo.",
         ],
       },
+      {
+        titulo: "As outras abas",
+        passos: [
+          "Em “Agentes”, a Ceci de cada setor e as outras utilizações de IA, com o gasto do mês e quanto do teto já foi. O interruptor liga e desliga; “Configurar” muda os tetos e o modelo.",
+          "Em “Respostas”, os números das avaliações por Ceci e as respostas com 👎, uma a uma, sem o nome de quem perguntou.",
+          "Em “Chamadas”, as últimas chamadas de IA: quem pediu, sobre o quê e como terminou.",
+          "Em “Quem usa”, quem vê o chat do canto da tela: só coordenadores, administradores e a Diretoria, ou todos.",
+        ],
+      },
     ],
     dicas: [
       "P90 é o tempo em que 9 de cada 10 respostas saíram.",
-      "O Super Admin abre as respostas com 👎, uma a uma, pelo botão “Respostas com 👎”, no alto da tela.",
+      "Ligar, desligar e configurar um agente e mudar quem usa o chat é do Administrador e do Super Admin. Quem mais abre a Ceci vê tudo isso sem mudar: o “Configurar” vira “Ver”.",
+      "A chave da IA fica em Configurações › Integrações, com o atalho “Abrir a Ceci”. O endereço antigo da Inteligência artificial leva à aba correspondente daqui.",
     ],
   },
 

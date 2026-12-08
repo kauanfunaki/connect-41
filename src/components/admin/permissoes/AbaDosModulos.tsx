@@ -154,7 +154,7 @@ export async function AbaDosModulos({ tenantId }: { tenantId: string }) {
                   : "—"}
             </span>
           </Linha>
-          <Mudar href="/admin/ia?aba=publico" onde="Inteligência artificial" />
+          <Mudar href="/ceci?aba=quem-usa" onde="Ceci › Quem usa" />
         </BlocoRecolhivel>
       </section>
 
