@@ -1,12 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Card } from "@/components/ui/Card";
+import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
 import { CampoData } from "@/components/ui/CampoData";
 import { FieldGrid } from "@/components/ui/FieldGrid";
-import { Button } from "@/components/ui/Button";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import type { EdicaoState } from "@/app/(app)/documentos-fiscais/[id]/editar";
 import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
@@ -38,6 +37,13 @@ type Props = {
   };
 };
 
+/**
+ * A correção à mão do documento. Desde 08/12/2026 (Notion 07/12, ponto 39,
+ * alternativa A do tema 17, MEL-1216) é um bloco recolhível no fim da coluna
+ * das ações da ficha — fechado, com o resumo na linha —, no lugar do cartão
+ * de largura cheia com o botão "Editar". Abrir o bloco é o "Editar"; o
+ * Cancelar do rodapé fecha.
+ */
 export function EditarDocumentoCard({
   documentoId,
   acao,
@@ -50,35 +56,21 @@ export function EditarDocumentoCard({
   const [state, formAction, isPending] = useActionState(acao, null);
   const [aberto, setAberto] = useState(false);
 
-  if (bloqueado) {
-    return (
-      <Card className="p-5 mt-4">
-        <h2 className="text-section font-semibold text-fg mb-1">Corrigir documento</h2>
+  const resumo = bloqueado ? "travado: já lançado" : editadoEm ? `corrigido em ${editadoEm}` : "empresa, número, valor e datas";
+
+  return (
+    <BlocoRecolhivel titulo="Corrigir documento" resumo={resumo} aberto={aberto} onAbertoChange={setAberto} className="bg-surface-2" classeDoConteudo="px-4 pb-4">
+      {bloqueado ? (
         <p className="text-helper text-fg-muted">
           Este documento já virou lançamento. Estorne antes de corrigir ou excluir — assim o
           financeiro não fica com valor diferente do da nota.
         </p>
-      </Card>
-    );
-  }
-
-  return (
-    <Card className="p-5 mt-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h2 className="text-section font-semibold text-fg mb-1">Corrigir documento</h2>
+      ) : (
+        <>
           {editadoEm && (
             <p className="text-helper text-fg-muted">Corrigido à mão em {editadoEm}. O que o XML dizia está na auditoria.</p>
           )}
-        </div>
-        <Button variant="secondary" size="sm" onClick={() => setAberto((v) => !v)} className="flex-shrink-0">
-          {aberto ? "Fechar" : "Editar"}
-        </Button>
-      </div>
-
-      {aberto && (
-        <>
-          <form action={formAction} className="mt-5 space-y-4">
+          <form action={formAction} className="mt-3 space-y-4">
             <input type="hidden" name="id" value={documentoId} />
 
             {state && "error" in state && (
@@ -106,7 +98,7 @@ export function EditarDocumentoCard({
                 competência ficam juntos. Eram duas colunas fixas também no
                 celular, e a dica da competência vinha num parágrafo com
                 margem negativa embaixo do campo. */}
-            <FieldGrid columns="sm:grid-cols-[1fr_120px]">
+            <FieldGrid columns="grid-cols-[1fr_96px]">
               <CampoForm label="Número" htmlFor="number" required>
                 <Input id="number" name="number" defaultValue={valores.number} required />
               </CampoForm>
@@ -115,7 +107,8 @@ export function EditarDocumentoCard({
               </CampoForm>
             </FieldGrid>
 
-            <FieldGrid>
+            {/* Uma coluna: o bloco mora na coluna estreita das ações (08/12/2026). */}
+            <FieldGrid columns="">
               <CampoForm label="Emitente" htmlFor="issuerName" required>
                 <Input id="issuerName" name="issuerName" defaultValue={valores.issuerName} required />
               </CampoForm>
@@ -128,7 +121,7 @@ export function EditarDocumentoCard({
               </CampoForm>
             </FieldGrid>
 
-            <FieldGrid columns="sm:grid-cols-3">
+            <FieldGrid columns="sm:grid-cols-2">
               <CampoForm label="Valor" htmlFor="amount">
                 <Input
                   id="amount"
@@ -182,6 +175,6 @@ export function EditarDocumentoCard({
           )}
         </>
       )}
-    </Card>
+    </BlocoRecolhivel>
   );
 }
