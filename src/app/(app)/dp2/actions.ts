@@ -519,6 +519,9 @@ export async function gravarFeriasAction(_: EstadoDoDp2, fd: FormData): Promise<
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
+  // Grava o recibo, tirado do salário: restrito como a tela (08/12/2026, BUG-1273, item 13).
+  const restrito = await salarioRestritoNoModulo(a.ctx, "dp2_ferias", companyId);
+  if (restrito) return erro(TEXTO_DO_SALARIO_RESTRITO[restrito]);
   const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId"));
   if (!pessoa?.dp2Vinculo || pessoa.dismissalDate || regimeDaCategoria(pessoa.dp2Vinculo.categoria) !== "CLT") return erro("Escolha um empregado ativo com contrato no DP.");
   if (!pessoa.admissionDate) return erro(`${pessoa.name} está sem data de admissão: preencha no cadastro.`);
@@ -4056,6 +4059,9 @@ export async function gravarRescisaoAction(_: EstadoDoDp2, fd: FormData): Promis
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
+  // Grava o termo, tirado do salário: restrito como a tela (08/12/2026, BUG-1273, item 13).
+  const restrito = await salarioRestritoNoModulo(a.ctx, "dp2_rescisoes", companyId);
+  if (restrito) return erro(TEXTO_DO_SALARIO_RESTRITO[restrito]);
   const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId"));
   if (!pessoa?.dp2Vinculo || regimeDaCategoria(pessoa.dp2Vinculo.categoria) !== "CLT") return erro("Escolha um empregado com contrato no DP.");
   const desligamento = texto(fd, "desligamento");

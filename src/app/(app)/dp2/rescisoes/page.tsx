@@ -5,6 +5,8 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Aviso } from "@/components/ui/Aviso";
 import { AvisoDaPessoaForaDaTela } from "@/components/dp2/AvisoDaPessoaForaDaTela";
+import { salarioRestrito } from "@/lib/dp2/salarioRestritoServidor";
+import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
 import { pessoaPedidaForaDaTela } from "@/lib/dp/irParaODpServidor";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
@@ -102,8 +104,13 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
   const situacaoDoEvento = new Map(eventos.map((e) => [e.id, e.situacao]));
   const jaGravada = pessoa ? gravadas.find((g) => g.personId === pessoa.id) : undefined;
 
+  // O salário restrito (a regra em src/lib/dp2/salarioRestrito.ts), como em
+  // Colaboradores e na Competência — decisão do Kauan de 08/12/2026 (BUG-1273,
+  // item 13): restrito, a simulação (o termo, tirado do salário) não sai, e o
+  // líquido e o FGTS das gravadas ficam "Restrito".
+  const restrito = await salarioRestrito(tela.ctx, "dp2_rescisoes", tela.setores, tela.empresa.id);
   let resultado: React.ReactNode = null;
-  if (pessoa?.dp2Vinculo && desligamento) {
+  if (!restrito && pessoa?.dp2Vinculo && desligamento) {
     const r = await calcularRescisaoDaPessoa(tela.tenantId, pessoa, {
       desligamento,
       motivo,
@@ -197,10 +204,16 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
                         <span className="text-fg-muted">até {dataBr(prazoDaRescisao(g.desligamento.toISOString().slice(0, 10)))}</span>
                       )}
                     </td>
-                    <td className={TD_NUM}>{brl(Number(g.liquido))}</td>
+                    <td className={TD_NUM}>{restrito ? <span className="text-fg-muted">Restrito</span> : brl(Number(g.liquido))}</td>
                     <td className={TD_NUM}>
-                      {brl(Number(g.fgts))}
-                      {g.multaFgts !== null ? ` + ${brl(Number(g.multaFgts))}` : ""}
+                      {restrito ? (
+                        <span className="text-fg-muted">Restrito</span>
+                      ) : (
+                        <>
+                          {brl(Number(g.fgts))}
+                          {g.multaFgts !== null ? ` + ${brl(Number(g.multaFgts))}` : ""}
+                        </>
+                      )}
                     </td>
                     <td className={TD}>
                       {situacao ? (
@@ -272,6 +285,11 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
       {cabecalho}
       <FiltroDaEmpresa foco={tela.foco} />
       {params.pessoa && <AvisoDaPessoaForaDaTela fora={foraDaTela} tela="rescisao" personId={params.pessoa} />}
+      {restrito && (
+        <Aviso tom="neutro" className="mb-4">
+          <strong className="font-medium">Salário restrito.</strong> {TEXTO_DO_SALARIO_RESTRITO[restrito]} A simulação e os valores das rescisões ficam de fora; as datas e o S-2299 aparecem.
+        </Aviso>
+      )}
       {pessoas.length === 0 ? (
         <EmptyState
           icon={<FileSignature />}
@@ -283,7 +301,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
         <div className="flex flex-col gap-5">
           {/* A linha de apoio foi para o artigo do DP, e o "Só aparece quem tem
               contrato" para o "?" do Colaborador (17/11/2026, melhoria-707). */}
-          <Secao titulo="Simular rescisão" apoio="A simulação não grava nada nem desliga ninguém: confira o termo e, se for valer, grave a rescisão logo abaixo dele (funcionalidade-765).">
+          {!restrito && <Secao titulo="Simular rescisão" apoio="A simulação não grava nada nem desliga ninguém: confira o termo e, se for valer, grave a rescisão logo abaixo dele (funcionalidade-765).">
             <FormularioDeFiltro className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
               <CampoForm label="Colaborador" htmlFor="pessoa" dica="Só aparece quem tem contrato no DP, em Colaboradores.">
                 <Select id="pessoa" name="pessoa" defaultValue={pessoa?.id ?? ""} required>
@@ -332,7 +350,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
                 <Button type="submit">Simular</Button>
               </div>
             </FormularioDeFiltro>
-          </Secao>
+          </Secao>}
           {resultado}
           {listaDeGravadas}
         </div>
