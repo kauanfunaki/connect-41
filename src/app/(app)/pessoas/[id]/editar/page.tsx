@@ -14,6 +14,7 @@ import { registroDaRota } from "@/lib/enderecoCurtoServidor";
 import { endereco } from "@/lib/enderecoCurto";
 import { CONTRATO_DO_SALARIO, salarioDaPessoa } from "@/lib/dp/salarioDaPessoa";
 import { enderecoNoDp } from "@/lib/dp/ciclo";
+import { formatarNumero } from "@/lib/format";
 
 function toDateInput(d: Date | null): string | undefined {
   return d ? d.toISOString().slice(0, 10) : undefined;
@@ -59,7 +60,7 @@ export default async function EditarPessoaPage({
   const salarioDoContrato = person.dp2Vinculo
     ? {
         valor: (await canViewSensitiveField(ctx, "SALARIO"))
-          ? (salarioDaPessoa(person) ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          ? formatarNumero(salarioDaPessoa(person) ?? 0, 2)
           : "Restrito",
         href: enderecoNoDp("contrato", { personId: id, companyId: person.dp2Vinculo.companyId }),
       }
