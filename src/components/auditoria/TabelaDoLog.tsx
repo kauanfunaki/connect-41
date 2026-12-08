@@ -59,13 +59,21 @@ function NomeDaPessoa({ l }: { l: LinhaDoLog }) {
   return (
     <span className="inline-flex items-center gap-2 min-w-0">
       <AvatarImage src={l.pessoa.foto} name={l.pessoa.nome} size={20} bordered={false} />
-      <TextoDaCelula largura="max-w-40">
+      <TextoDaCelula largura="max-w-48">
         {l.pessoa.nome}
         {l.pessoa.nota && l.pessoa.nota !== "portal" && <span className="text-fg-muted"> ({l.pessoa.nota})</span>}
       </TextoDaCelula>
     </span>
   );
 }
+
+/**
+ * A coluna que fica com a largura que sobra e corta o texto (com a dica), em
+ * vez de empurrar a tabela para fora do casco: `max-w-0` faz a célula não pedir
+ * largura pelo conteúdo. O mínimo legível vem da tabela (`min-w-256`): abaixo
+ * dele, a tabela rola dentro do casco, como as outras.
+ */
+const COLUNA_QUE_CEDE = "w-full max-w-0";
 
 /** Os dias com o rótulo da faixa ("Hoje, sexta 5/12 · 142 eventos"), na ordem das linhas. */
 function porDia(linhas: LinhaDoLog[]): { dia: string; linhas: LinhaDoLog[] }[] {
@@ -86,7 +94,7 @@ export function TabelaDoLog({ linhas, rotuloDoDia }: { linhas: LinhaDoLog[]; rot
   return (
     <>
       <TabelaNoDesktop padrao>
-        <table className="w-full text-ui">
+        <table className="w-full min-w-256 text-ui">
           <thead>
             <tr>
               <th className={COLUNA_PELO_CONTEUDO}>Quando</th>
@@ -94,7 +102,11 @@ export function TabelaDoLog({ linhas, rotuloDoDia }: { linhas: LinhaDoLog[]; rot
                 <span className="sr-only">Resultado</span>
               </th>
               <th className={COLUNA_PELO_CONTEUDO}>Pessoa</th>
-              <th>Evento</th>
+              {/* O Evento é a coluna que cede (Notion 07/12, ponto 24): fica com o
+                  que sobra e corta com a dica. Com o `max-w-96` dela, a tabela
+                  passava da largura do casco a 1366 px, e Tipo, IP e Navegador
+                  saíam cortados na borda da rolagem. */}
+              <th className={COLUNA_QUE_CEDE}>Evento</th>
               <th className={COLUNA_PELO_CONTEUDO}>Tipo</th>
               <th className={COLUNA_PELO_CONTEUDO}>IP</th>
               <th className={COLUNA_PELO_CONTEUDO}>Navegador</th>
@@ -124,8 +136,8 @@ export function TabelaDoLog({ linhas, rotuloDoDia }: { linhas: LinhaDoLog[]; rot
                     <td className={COLUNA_PELO_CONTEUDO}>
                       <NomeDaPessoa l={l} />
                     </td>
-                    <td>
-                      <TextoDaCelula largura="max-w-96" className="text-fg">
+                    <td className={COLUNA_QUE_CEDE}>
+                      <TextoDaCelula largura="max-w-full" className="text-fg">
                         {l.viaToken && <KeyRound size={12} aria-label="Por token" className="inline mr-1 -mt-0.5 text-fg-muted" />}
                         {fraseEmTexto(l.frase)}
                       </TextoDaCelula>
@@ -133,7 +145,11 @@ export function TabelaDoLog({ linhas, rotuloDoDia }: { linhas: LinhaDoLog[]; rot
                     <td className={COLUNA_PELO_CONTEUDO}>
                       <PontoDoTipo tipo={l.tipo} />
                     </td>
-                    <td className={`${COLUNA_PELO_CONTEUDO} tabular-nums text-fg-secondary`}>{l.ip ?? "—"}</td>
+                    <td className={COLUNA_PELO_CONTEUDO}>
+                      <TextoDaCelula largura="max-w-36" className="tabular-nums text-fg-secondary">
+                        {l.ip ?? "—"}
+                      </TextoDaCelula>
+                    </td>
                     <td className={COLUNA_PELO_CONTEUDO}>
                       <TextoDaCelula largura="max-w-40" className="text-fg-secondary">
                         {l.navegador ?? "—"}

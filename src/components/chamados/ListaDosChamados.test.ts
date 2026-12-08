@@ -7,7 +7,7 @@ vi.mock("@/app/(app)/chamados/actions", () => ({ descartar: async () => ({ ok: t
 declare global { var __busca: string | undefined; }
 
 import { CartaoDoChamado } from "./CartaoDoChamado";
-import { ControlesBuscaChamados } from "./ControlesBuscaChamados";
+import { ControlesBuscaChamados, exemploDaBusca } from "./ControlesBuscaChamados";
 import { RascunhosDoCabecalho } from "./RascunhosDoCabecalho";
 
 beforeAll(() => vi.stubGlobal("React", React));
@@ -36,6 +36,12 @@ describe("CartaoDoChamado — situação e último acontecimento (MEL-1010)", ()
     expect(h).toContain("Requerente abriu o chamado");
     expect(h).not.toContain("Ver atividade");
   });
+  // Notion 07/12, ponto 30: a data no texto secundário, e os dados do pé ocupando a largura.
+  it("a data do acontecimento no texto secundário, e os dados do pé crescem por igual", () => {
+    const h = cartao([atividade("e1", "Requerente abriu o chamado", "12:00")]);
+    expect(h).toMatch(/<time[^>]*class="text-micro text-fg-secondary tabular-nums"/);
+    expect(h).toContain('class="flex min-w-max flex-1 flex-col gap-0.5"');
+  });
   it("sem acontecimento, diz isso", () => {
     expect(cartao([])).toContain("Nenhuma atividade registrada.");
   });
@@ -48,6 +54,19 @@ describe("Topo da lista (MEL-1011)", () => {
     expect(h).toContain("Filtros");
     expect(h).not.toContain("aria-pressed");
     expect(h).toContain('aria-label="Buscar chamados"');
+  });
+  // Notion 07/12, ponto 30: sem o seletor "Buscar em"; a caixa procura em tudo e o exemplo diz onde.
+  it("a busca não tem mais o seletor de onde procurar", () => {
+    globalThis.__busca = "em=setor";
+    const h = renderToStaticMarkup(React.createElement(ControlesBuscaChamados, { atribuidos: true, escopos: ["chamado", "solicitante", "setor", "responsavel"] }));
+    expect(h).not.toContain("Buscar em");
+    expect(h).not.toContain("<select");
+    expect(h).toContain('placeholder="Título, CHA-45, pessoa ou setor"');
+  });
+  it("o exemplo da busca segue o que o papel alcança", () => {
+    expect(exemploDaBusca(["chamado"])).toBe("Título, descrição ou CHA-45");
+    expect(exemploDaBusca(["chamado", "solicitante"])).toBe("Título, CHA-45 ou pessoa");
+    expect(exemploDaBusca(["chamado", "solicitante", "setor", "responsavel"])).toBe("Título, CHA-45, pessoa ou setor");
   });
   it("com “Atribuídos a mim” ligado, o Filtros mostra a contagem", () => {
     globalThis.__busca = "meus=1";

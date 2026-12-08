@@ -246,32 +246,40 @@ export function InicioEditavel({
 
       {cartaoDoDia}
 
+      {/* A faixa da edição (Notion 07/12, ponto 21): `z-10`, abaixo dos menus
+          (o "+ Criar" do cabeçalho abre em `z-20` e ficava por baixo dela, que
+          vinha depois no DOM com o mesmo `z-20`), e fundo opaco — o
+          `brand-subtle` é 10% de azul, e ao rolar os blocos (o primeiro é
+          "Atividades por prazo") apareciam através dela. A faixa é a
+          superfície, e a tinta vai no miolo, por cima dela. */}
       {editando && (
         <div
           role="region"
           aria-label="Editando o Início"
-          className="sticky top-2 z-20 mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-brand/30 bg-brand-subtle px-4 py-2.5 shadow-[var(--c41-shadow-sm)]"
+          className="sticky top-2 z-10 mb-4 rounded-lg bg-surface shadow-[var(--c41-shadow-sm)]"
         >
-          <SlidersHorizontal size={16} className="flex-shrink-0 text-brand" aria-hidden />
-          <p className="font-semibold text-fg">Editando o Início</p>
-          <p className="min-w-0 text-fs-2 text-fg-secondary">
-            Arraste os blocos para trocar a ordem e use o olho para esconder. Nos cartões do topo, o lápis troca o número.
-            Vale só para você.
-          </p>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={voltarAoPadrao} disabled={pendente}>
-              <RotateCcw size={13} /> Restaurar padrão
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => setEditando(false)} disabled={pendente}>
-              Cancelar
-            </Button>
-            <Button size="sm" onClick={concluir} loading={pendente} loadingLabel="Salvando…">
-              <Check size={13} /> Concluir
-            </Button>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-brand/30 bg-brand-subtle px-4 py-2.5">
+            <SlidersHorizontal size={16} className="flex-shrink-0 text-brand" aria-hidden />
+            <p className="font-semibold text-fg">Editando o Início</p>
+            <p className="min-w-0 text-fs-2 text-fg-secondary">
+              Arraste os blocos para trocar a ordem e use o olho para esconder. Nos cartões do topo, o lápis troca o número.
+              Vale só para você.
+            </p>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={voltarAoPadrao} disabled={pendente}>
+                <RotateCcw size={13} /> Restaurar padrão
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setEditando(false)} disabled={pendente}>
+                Cancelar
+              </Button>
+              <Button size="sm" onClick={concluir} loading={pendente} loadingLabel="Salvando…">
+                <Check size={13} /> Concluir
+              </Button>
+            </div>
+            <p className="sr-only" aria-live="polite">
+              {aviso}
+            </p>
           </div>
-          <p className="sr-only" aria-live="polite">
-            {aviso}
-          </p>
         </div>
       )}
 

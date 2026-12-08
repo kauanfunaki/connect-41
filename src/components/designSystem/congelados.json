@@ -50,7 +50,6 @@
     "app/(app)/conciliacao/regras/page.tsx": 5,
     "app/(app)/contratos/page.tsx": 1,
     "app/(app)/controle-interno/[id]/page.tsx": 3,
-    "app/(app)/documentos-fiscais/cte/page.tsx": 1,
     "app/(app)/documentos-fiscais/reinf/page.tsx": 1,
     "app/(app)/dp2/calculos/page.tsx": 3,
     "app/(app)/dp2/colaboradores/page.tsx": 23,

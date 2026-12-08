@@ -69,7 +69,7 @@ export default async function ChamadosPage({ searchParams }: { searchParams: Pro
     {/* O topo na alternativa A (03/12/2026, MEL-1011): o cabeçalho com a engrenagem,
         "Rascunhos (N)" — só com rascunho, no lugar do cartão "Seu rascunho" — e
         "Novo chamado"; logo abaixo, as abas; embaixo delas, uma barra só, sem
-        cartão em volta, com o escopo, a busca e o "Filtros". */}
+        cartão em volta, com a busca (que procura em tudo, sem o seletor de onde, desde 07/12/2026) e o "Filtros". */}
     <PageHeader title="Chamados" action={<div className="group flex flex-wrap items-center gap-2"><BotaoFixarTela code="helpdesk" fixada={fixadas.includes("helpdesk")} />{internos && podeGerenciar(c.ctx, c.config) && <IconButton href="/chamados/configuracoes" variant="framed" size="lg" title="Configurar chamados"><Settings size={16} /></IconButton>}<RascunhosDoCabecalho rascunhos={dados.drafts.map(d => ({ id: d.id, titulo: resumoRascunho(d.payload), salvoEm: formatInstantDateTime(d.updatedAt) }))} />{podeAbrir(c.ctx, c.config) && <Button href="/chamados/novo"><Plus size={14} aria-hidden />Novo chamado</Button>}</div>} />
     {/* As abas do app (`AbasDeLink`, regra de 30/09: aba troca a tela e tem a
         barra embaixo) no lugar da fileira de pílulas montada aqui (auditoria de
@@ -79,7 +79,7 @@ export default async function ChamadosPage({ searchParams }: { searchParams: Pro
       { chave: "historico", rotulo: "Histórico", href: url({ aba: "historico", pagina: null }), icone: <History size={14} aria-hidden />, contagem: dados.counts.historico },
     ]} />
     <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">
-      <ControlesBuscaChamados key={`${filtros.q ?? ""}:${filtros.em ?? ""}`} atribuidos={internos} escopos={escoposDaBusca(c.ctx, c.config)} />
+      <ControlesBuscaChamados key={filtros.q ?? ""} atribuidos={internos} escopos={escoposDaBusca(c.ctx, c.config)} />
     </div>
     {/* Os avisos de quem pede no componente do ui (MEL-1011), com o link na frase. */}
     {!internos && !!dados.counts.aguardando && <Aviso tom="atencao" icone={<BellRing size={16} />} className="mb-4"><Link href={url({ aba: "abertos", pagina: null })} className="font-semibold hover:underline">{dados.counts.aguardando === 1 ? "1 chamado aguarda a sua resposta." : `${dados.counts.aguardando} chamados aguardam a sua resposta.`}</Link></Aviso>}
