@@ -22,7 +22,7 @@ import { faixaDoTempo, lerFaixas, lerNivel, mesesDeCasa, nivelServeAoContrato, r
 import { lerHoraAtividade, lerReajusteDaHoraAula, lerResilicao, preverReajusteDaHoraAula, verbasDaResilicao } from "@/lib/dp2/professor";
 import { lancarDiferencas } from "@/lib/dp2/diferencasServidor";
 import { lerAmbiente, lerEntregaDeEpi, lerEpi, lerMedico } from "@/lib/dp2/sst";
-import { lerReajuste, preverReajuste } from "@/lib/dp2/reajuste";
+import { lerReajuste, preverReajuste, salarioNoMes } from "@/lib/dp2/reajuste";
 import { lerOcorrencia } from "@/lib/dp2/ocorrencias";
 import { dataDePagamento } from "@/lib/dp2/parametrosDaEmpresa";
 import { dataBr, enviadosComOutraData, lerAcerto, pendenciasDepoisDoAcerto, prazoDaRescisao, S1210_A_ENVIAR, trocarDtPgto } from "@/lib/dp2/dataDePagamento";
@@ -2022,7 +2022,15 @@ export async function registrarResilicaoAction(_: EstadoDoDp2, fd: FormData): Pr
   }
   const vespera = new Date(new Date(`${r.data}T00:00:00Z`).getTime() - 86_400_000);
   const periodos = await periodosDaPessoa(a.tenantId, pessoa, vespera);
-  const valorHoraAula = Number(v.salarioBase);
+  // A hora-aula que vale no mês da redução, pelo histórico (a mesma regra da folha):
+  // um reajuste com data posterior não entra na parte reduzida.
+  const historico = await prisma.dp2HistoricoSalarial.findMany({ where: { tenantId: a.tenantId, personId: pessoa.id }, select: { data: true, salario: true, salarioAnterior: true } });
+  const fimDoMes = new Date(Date.UTC(ano, mes, 0)).toISOString().slice(0, 10);
+  const valorHoraAula = salarioNoMes(
+    historico.map((h) => ({ data: h.data.toISOString().slice(0, 10), salario: Number(h.salario), salarioAnterior: h.salarioAnterior === null ? null : Number(h.salarioAnterior) })),
+    fimDoMes,
+    Number(v.salarioBase)
+  );
   const verbas = verbasDaResilicao({
     valorHoraAula,
     horaAtividade: Number(v.horaAtividade ?? 0),

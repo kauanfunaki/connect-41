@@ -49,7 +49,7 @@ import {
   eventoS1298,
   eventoS1299,
   eventoS3000,
-  geradorDeId,
+  geradorDeIdAgora,
   podeExcluirPeloS3000,
   reciboValido,
   validadeAceita,
@@ -166,7 +166,7 @@ export async function gerarTabelas(tenantId: string, companyId: string, iniValid
   if (!empregador) return { ok: false as const, erro: "Empresa não encontrada." };
   await garantirRubricas(tenantId);
   const rubricas = await getPrisma().dp2Rubrica.findMany({ where: { tenantId, ativa: true }, orderBy: { codigo: "asc" } });
-  const novoId = geradorDeId(empregador.cnpj || "0", new Date());
+  const novoId = geradorDeIdAgora(empregador.cnpj || "0");
   // O empregador doméstico não tem estabelecimento (S-1005): o eSocial usa o CAEPF do CPF (funcionalidade-777).
   const eventos: EventoGerado[] = [eventoS1000(empregador, novoId), ...(empregador.domestico ? [] : [eventoS1005(empregador, novoId)]), eventoS1020(empregador, novoId)];
   // Uma lotação por tomador da cessão de mão de obra ou do trabalho temporário (funcionalidade-772).
@@ -306,7 +306,7 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
         })),
         `${comp.ano}-${String(comp.mes).padStart(2, "0")}`
       );
-  const novoId = geradorDeId(empregador.cnpj || "0", new Date());
+  const novoId = geradorDeIdAgora(empregador.cnpj || "0");
   const eventos: EventoGerado[] = [];
   for (const c of calculos.sort((a, b) => a.person.name.localeCompare(b.person.name, "pt-BR"))) {
     const v = c.person.dp2Vinculo;
@@ -440,7 +440,8 @@ export async function trabalhadorCompleto(tenantId: string, personId: string): P
       categoria: v.categoria || (v.aprendiz ? "103" : "101"),
       admissao: isoDoDia(p.admissionDate),
       salario: n(v.salarioBase),
-      tipoSalario: v.tipoSalario === "HORISTA" ? "HORISTA" : "MENSAL",
+      // A hora-aula do professor é valor por hora (undSalFixo 1), como a do horista (funcionalidade-773).
+      tipoSalario: v.tipoSalario === "HORISTA" || v.tipoSalario === "HORA_AULA" ? "HORISTA" : "MENSAL",
       horasMensais: v.horasMensais,
       nomeDoCargo: p.cargo?.name ?? null,
       aprendiz: v.aprendiz,
@@ -473,7 +474,7 @@ export async function doVinculo(tenantId: string, personId: string, iniValid: st
   if (!r) return null;
   const empregador = await empregadorDaEmpresa(tenantId, r.companyId, iniValid);
   if (!empregador) return null;
-  return { ...r, empregador, novoId: geradorDeId(empregador.cnpj || "0", new Date()) };
+  return { ...r, empregador, novoId: geradorDeIdAgora(empregador.cnpj || "0") };
 }
 
 const SEM_CONTRATO = "Colaborador sem contrato no DP 2 (crie em DP › Colaboradores).";
@@ -680,7 +681,7 @@ export async function gerarEventosDaTransferencia(tenantId: string, transferenci
   const [origem, destino] = await Promise.all([empregadorDaEmpresa(tenantId, tr.deCompanyId, ultimoDia.slice(0, 7)), empregadorDaEmpresa(tenantId, tr.companyId, data.slice(0, 7))]);
   if (!origem || !destino) return { ok: false, erro: "Empresa da transferência não encontrada." };
   const matriculaAnterior = tr.matriculaAnterior ?? r.t.matricula;
-  const novoId = geradorDeId((lado === "ORIGEM" ? origem.cnpj : destino.cnpj) || "0", new Date());
+  const novoId = geradorDeIdAgora((lado === "ORIGEM" ? origem.cnpj : destino.cnpj) || "0");
   if (lado === "ORIGEM") {
     const ev = eventoS2299Transferencia(origem, { ...r.t, matricula: matriculaAnterior }, { ultimoDia, cnpjSucessora: destino.cnpj, observacao: tr.motivo }, novoId);
     return { ok: true, evento: "S-2299", ...(await guardar(tenantId, tr.deCompanyId, null, userId, [ev])) };
@@ -736,7 +737,7 @@ export async function gerarExclusao(tenantId: string, eventoId: string, userId: 
       ? String(alvo.competencia.ano)
       : competenciaDe(alvo.competencia.ano, alvo.competencia.mes)
     : /^\d{4}(-\d{2})?$/.test(alvo.referencia.split(" · ")[0]) ? alvo.referencia.split(" · ")[0] : null;
-  const ev = eventoS3000(empregador, { tipo: alvo.tipo, recibo: alvo.recibo, cpf: alvo.person?.cpf ?? null, perApur }, geradorDeId(empregador.cnpj || "0", new Date()));
+  const ev = eventoS3000(empregador, { tipo: alvo.tipo, recibo: alvo.recibo, cpf: alvo.person?.cpf ?? null, perApur }, geradorDeIdAgora(empregador.cnpj || "0"));
   return { ok: true, ...(await guardar(tenantId, alvo.companyId, alvo.competenciaId, userId, [{ ...ev, personId: alvo.personId, alvoId: alvo.id }])) };
 }
 
@@ -756,7 +757,7 @@ export async function gerarReabertura(tenantId: string, competenciaId: string, u
   if (!fechamento) return { ok: false, erro: `O período ${perApur} não está fechado no eSocial (sem S-1299 aceito).` };
   const empregador = await empregadorDaEmpresa(tenantId, comp.companyId, perApur);
   if (!empregador) return { ok: false, erro: "Empresa não encontrada." };
-  const ev = eventoS1298(empregador, perApur, geradorDeId(empregador.cnpj || "0", new Date()));
+  const ev = eventoS1298(empregador, perApur, geradorDeIdAgora(empregador.cnpj || "0"));
   return { ok: true, ...(await guardar(tenantId, comp.companyId, competenciaId, userId, [{ ...ev, alvoId: fechamento.id }])) };
 }
 

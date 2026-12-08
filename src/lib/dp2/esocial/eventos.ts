@@ -139,6 +139,26 @@ export function geradorDeId(cnpj: string, quando: Date): GeradorDeId {
   return () => idDoEvento(cnpj, quando, ++seq);
 }
 
+/** O último sequencial usado por raiz de CNPJ e segundo, compartilhado entre os geradores do servidor. */
+const sequenciaisDoSegundo = new Map<string, number>();
+
+/**
+ * O gerador do servidor, com o carimbo de agora: o sequencial continua o do
+ * mesmo CNPJ no mesmo segundo, para que dois eventos gerados em seguida (a
+ * alteração da hora-aula em grupo gera um S-2206 por professor) não repitam
+ * o Id.
+ */
+export function geradorDeIdAgora(cnpj: string): GeradorDeId {
+  const quando = new Date();
+  const chave = idDoEvento(cnpj, quando, 0);
+  if (!sequenciaisDoSegundo.has(chave) && sequenciaisDoSegundo.size > 200) sequenciaisDoSegundo.clear();
+  return () => {
+    const seq = (sequenciaisDoSegundo.get(chave) ?? 0) + 1;
+    sequenciaisDoSegundo.set(chave, seq);
+    return idDoEvento(cnpj, quando, seq);
+  };
+}
+
 // ─── Classificação tributária e incidências ─────────────────────────────────
 
 /**

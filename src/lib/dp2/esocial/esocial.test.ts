@@ -251,3 +251,16 @@ describe("S-1200 com diferenças de meses anteriores (funcionalidade-760)", () =
     expect(rub.xml).toMatch(/<alteracao><ideRubrica>.*<iniValid>2026-12<\/iniValid><\/ideRubrica><dadosRubrica>.*<\/dadosRubrica><novaValidade><iniValid>2024-05<\/iniValid><\/novaValidade><\/alteracao>/);
   });
 });
+
+describe("Id do evento gerado no servidor", () => {
+  it("dois geradores do mesmo CNPJ no mesmo segundo não repetem o Id", async () => {
+    const { geradorDeIdAgora } = await import("./eventos");
+    const ids = new Set<string>();
+    for (let i = 0; i < 5; i++) {
+      const novoId = geradorDeIdAgora("31.052.957/0001-05");
+      ids.add(novoId());
+      ids.add(novoId());
+    }
+    expect(ids.size).toBe(10);
+  });
+});

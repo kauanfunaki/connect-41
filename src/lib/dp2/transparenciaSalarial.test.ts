@@ -32,3 +32,10 @@ describe("transparência salarial", () => {
     expect(relatorioDeTransparencia(pessoas).obrigada).toBe(true);
   });
 });
+
+describe("salário mensal do professor no relatório (funcionalidade-773)", () => {
+  it("é o mês das aulas com hora-atividade e DSR, não o valor da aula", () => {
+    // 20 aulas × 4,5 × 30,00 = 2.700,00 + 5% = 135,00 + 1/6 de DSR = 472,50 → 3.307,50
+    expect(salarioMensalDoContrato({ salarioBase: 30, tipoSalario: "HORA_AULA", horasMensais: 220, aulasSemanais: 20, horaAtividade: 5 })).toBe(3307.5);
+  });
+});

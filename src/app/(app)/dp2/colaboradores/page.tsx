@@ -291,7 +291,13 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         cargo: cargoDe.get(p.id) ?? null,
         sexo: d.sexo,
         racaCor: d.racaCor,
-        salarioMensal: salarioMensalDoContrato({ salarioBase: Number(p.dp2Vinculo!.salarioBase), tipoSalario: p.dp2Vinculo!.tipoSalario, horasMensais: p.dp2Vinculo!.horasMensais }),
+        salarioMensal: salarioMensalDoContrato({
+          salarioBase: Number(p.dp2Vinculo!.salarioBase),
+          tipoSalario: p.dp2Vinculo!.tipoSalario,
+          horasMensais: p.dp2Vinculo!.horasMensais,
+          aulasSemanais: p.dp2Vinculo!.aulasSemanais,
+          horaAtividade: Number(p.dp2Vinculo!.horaAtividade ?? 0),
+        }),
       };
     }),
     (c) => nomeDaRaca.get(c) ?? c
@@ -881,7 +887,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
           <p className="mt-3 text-fs-2 text-fg-muted">
             Por raça/cor:{" "}
             {transparencia.porRaca.map((r) => `${r.racaCor} ${r.pessoas} (média ${brl(r.media)})`).join(" · ")}
-            {transparencia.semSexo > 0 ? `. ${transparencia.semSexo} sem sexo nos dados do eSocial do contrato: ficaram fora da comparação.` : "."} Salário do contrato; horista em mês pelas horas mensais.
+            {transparencia.semSexo > 0 ? `. ${transparencia.semSexo} sem sexo nos dados do eSocial do contrato: ficaram fora da comparação.` : "."} Salário do contrato; horista em mês pelas horas mensais; professor pelo mês das aulas.
           </p>
         </Secao>
       )}
