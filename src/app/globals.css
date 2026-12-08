@@ -1226,6 +1226,22 @@ tr.c41-linha:hover > :first-child {
   border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
   box-shadow: none;
 }
+/* A busca com o Filtros logo depois (08/12/2026, MEL-1266, `BuscaEFiltros`).
+   No celular a busca ocupa a linha e o Filtros fica ao lado dela, na mesma
+   linha; a contagem desce. A largura que a tela dá à busca (w-72, w-80…) vale
+   só do tablet para cima. Com etiquetas ou pílulas que não cabem ao lado, o
+   grupo do Filtros desce inteiro para a linha de baixo (a busca não encolhe
+   abaixo de 9rem). */
+@media (width < 48rem) {
+  .c41-busca-e-filtros { width: 100%; }
+  .c41-busca-e-filtros > .c41-busca { flex: 1 1 0; min-width: 9rem; }
+  .c41-busca *:has(input[type="search"]) { width: 100%; max-width: 100%; }
+}
+/* A busca que não diz a largura (o `Input` fica `w-full`) ganha 20rem, em vez
+   de encolher até o texto: antes ela enchia a caixa de 448px. */
+@media (width >= 48rem) {
+  .c41-busca:has(.w-full > input[type="search"]) { width: 20rem; }
+}
 @media (width >= 48rem) {
   .c41-casco {
     background: var(--c41-surface);

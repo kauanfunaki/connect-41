@@ -5,7 +5,7 @@ import { cboDoCargo, lerCargoOuFuncao, lerCbo, lerCboDoCargo } from "./cargosEFu
 import { pdfDosRecibosDeAdiantamento, textoDoRecibo } from "./reciboAdiantamento";
 import { calcularExemplos } from "./formulas";
 import { tabelasDaCompetencia } from "./tabelas";
-import { diasDoMes } from "./calendario";
+import { descricaoDoDescanso, diasDoMes } from "./calendario";
 
 // Parâmetros da folha na apuração, no motor, no calendário e nos documentos (funcionalidade-758).
 
@@ -55,6 +55,10 @@ describe("parâmetros da folha", () => {
     const sabado = diasDoMes(2027, 6, [], { sabadoDescanso: true });
     expect(sabado.diasUteis).toBe(normal.diasUteis - 4);
     expect(sabado.diasDeDescanso).toBe(normal.diasDeDescanso + 4);
+    // A memória do DSR diz quais dias são de descanso.
+    expect(descricaoDoDescanso()).toBe("domingos e feriados");
+    expect(descricaoDoDescanso({ sabadoDescanso: true })).toBe("domingos, sábados e feriados");
+    expect(descricaoDoDescanso({ sabadoDescanso: true, descansoDaJornada: [6, 1] })).toBe("domingos, segundas, sábados e feriados");
   });
 
   it("recibos do adiantamento: três por página, com o valor e a competência", async () => {

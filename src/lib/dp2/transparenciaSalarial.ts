@@ -11,6 +11,7 @@
 // Puro, sem banco.
 
 import { r2 } from "@/lib/rescisao/constantes";
+import { salarioDoProfessor } from "./mensal";
 
 export const LIMITE_DA_LEI = 100;
 
@@ -41,7 +42,9 @@ const media = (v: readonly number[]) => (v.length ? r2(v.reduce((s, x) => s + x,
 const razao = (m: number | null, h: number | null) => (m !== null && h !== null && h > 0 ? r2((m / h) * 100) : null);
 
 /** Salário mensal do contrato: o horista vira mês pelas horas mensais. */
-export function salarioMensalDoContrato(v: { salarioBase: number; tipoSalario: string; horasMensais: number }): number {
+export function salarioMensalDoContrato(v: { salarioBase: number; tipoSalario: string; horasMensais: number; aulasSemanais?: number | null; horaAtividade?: number | null }): number {
+  // O professor (funcionalidade-773): o mês das aulas, com a hora-atividade e o DSR, não o valor da aula.
+  if (v.tipoSalario === "HORA_AULA") return salarioDoProfessor(v.salarioBase, v.aulasSemanais ?? 0, v.horaAtividade ?? 0).total;
   return r2(v.tipoSalario === "HORISTA" ? v.salarioBase * v.horasMensais : v.salarioBase);
 }
 

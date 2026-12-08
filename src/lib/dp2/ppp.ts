@@ -28,7 +28,6 @@ const tag = (xml: string, nome: string) => {
   const m = xml.match(new RegExp(`<${nome}>([^<]*)</${nome}>`));
   return m ? desfaz(m[1]).trim() : null;
 };
-const todas = (xml: string, nome: string) => [...xml.matchAll(new RegExp(`<${nome}>([^<]*)</${nome}>`, "g"))].map((m) => desfaz(m[1]).trim());
 const vespera = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
 const br = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
 
@@ -39,7 +38,11 @@ export function historicoDoPpp(eventos: readonly EventoDeSst[], desligamento: st
   for (const e of validos.filter((e) => e.tipo === "S-2240")) {
     const inicio = tag(e.xml, "dtIniCondicao");
     if (!inicio) continue;
-    const agentes = todas(e.xml, "codAgNoc").filter((c) => c !== SEM_AGENTE);
+    // Cada agente com a descrição (dscAgNoc) que o evento levou, se levou.
+    const agentes = [...e.xml.matchAll(/<agNoc>([\s\S]*?)<\/agNoc>/g)]
+      .map((m) => ({ codigo: tag(m[1], "codAgNoc") ?? "", descricao: tag(m[1], "dscAgNoc") }))
+      .filter((a) => a.codigo && a.codigo !== SEM_AGENTE)
+      .map((a) => (a.descricao ? `${a.codigo} (${a.descricao})` : a.codigo));
     porInicio.set(inicio, {
       inicio,
       fim: null,

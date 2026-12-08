@@ -209,3 +209,9 @@ O mesmo caminho da prévia, para a cobrança da conta a receber que vem do Omie
 - **Envio verde:** `submitVariant="success"` para o envio que encerra bem — "Resolver o chamado". `size="lg"` para o envio que é a ação da página inteira (o Novo chamado).
 - **Tabela que não some no celular:** `TabelaPadrao` (`src/components/shared/ListaResponsiva.tsx`), o casco `.c41-tabela` que rola de lado. Para a lista sem o par de cartões (grade de número, Contábil Core, DP 2). Com cartões no celular, continua o `TabelaNoDesktop padrao`.
 - **O "?" de uma linha:** `BotaoDaDica` mora em `src/components/ui/` (era `dre/`). Para a dica de um campo de formulário, use a `dica` do `CampoForm`.
+
+## Formulário que baixa um arquivo (08/12/2026, FUN-861)
+
+- **Baixa na mesma tela:** o formulário GET que gera um PDF ou Excel é o `FormularioDeDownload` (`src/components/dp2/FormularioDeDownload.tsx`), não um `<form target="_blank">`. O arquivo vem por `fetch` e é salvo com o nome que a rota manda; o botão clicado vai junto (`name="formato"`).
+- **A recusa aparece ao lado dos botões:** quando a rota responde com erro (`{ error }`), a frase fica na mesma linha dos botões, como nos formulários do DP. Com a aba nova, a pessoa via o JSON cru do erro.
+- Os demais formulários de download do DP com `target="_blank"` passam para ele quando forem mexidos.

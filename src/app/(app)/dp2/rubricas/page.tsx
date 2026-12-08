@@ -19,6 +19,7 @@ import { NOME_DO_LANCAMENTO, NOME_DO_TIPO, type LancamentoDaRubrica, type TipoDa
 import { contasDaFolha } from "@/lib/dp2/saidas";
 import { CAMPOS_DAS_CONTAS } from "@/lib/dp2/contabilizacao";
 import { BasesDeCalculo } from "@/components/dp2/BasesDeCalculo";
+import { NaturezasDasRubricas } from "@/components/dp2/NaturezasDasRubricas";
 import { LeitorDeRubricas } from "@/components/dp2/LeitorDeRubricas";
 import { rubricaEsocial } from "@/lib/dp2/esocial/servidor";
 import { salvarContasDaFolhaAction, salvarRubricaAction, unificarRubricasAction } from "../actions";
@@ -58,6 +59,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
       />
         {/* O que é "do motor" e o que é livre foi para o artigo do DP (17/11/2026, melhoria-707). */}
         <Secao titulo="Rubricas" contagem={rubricas.length}>
+          <NaturezasDasRubricas rubricas={rubricas} podeGerir={podeGerir} />
           <TabelaPadrao>
             <table className="w-full min-w-[720px]">
               <thead>

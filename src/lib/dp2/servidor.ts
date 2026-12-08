@@ -22,7 +22,7 @@ import { aplicarAjustes, type AjusteAplicado } from "./ajustesDoCalculo";
 import type { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
 import { r2 } from "@/lib/rescisao/constantes";
-import { diasDoMes } from "./calendario";
+import { descricaoDoDescanso, diasDoMes } from "./calendario";
 import { descansoDaJornada } from "@/lib/empresas/jornada";
 import { CONVENCAO_DA_CLT, type CalculoDaPessoa, type ConvencaoDoMotor, type EmpresaDoMotor, type Insalubridade, type ItemDoHolerite, type VinculoDoMotor } from "./mensal";
 import { calcularDecimo } from "./decimo";
@@ -33,6 +33,7 @@ import { calcularMesDaCategoria } from "./semVinculo";
 import { entraNoDecimoAnual } from "./categorias";
 import { diasUteisDoValeTransporte, periodoDaSuspensao } from "./valeTransporte";
 import { mediaDeVariaveis, type MesDaMedia, type TipoDeMedia } from "./medias";
+import { NATUREZA_DO_PAPEL } from "./esocial/leitorDeRubricas";
 import { ehPapel, rubricasQueFaltam, type LancamentoDaRubrica, type PapelDaRubrica, type RubricaDoMotor, type TipoDaRubrica } from "./rubricas";
 import { competenciaDe, lerDadosDaTabela, tabelasDaCompetencia, TIPOS_DE_TABELA, type TipoDeTabela, type VersaoDaTabela } from "./tabelas";
 
@@ -103,6 +104,8 @@ export async function garantirRubricas(tenantId: string): Promise<void> {
       nome: r.nome,
       tipo: r.tipo,
       papel: r.papel,
+      // A natureza da Tabela 3 quando o papel não deixa dúvida (07/12/2026): sem ela o S-1010 trava.
+      naturezaEsocial: (r.papel && NATUREZA_DO_PAPEL[r.papel]) || null,
       lancamento: r.lancamento,
       incideInss: r.incideInss,
       incideFgts: r.incideFgts,
@@ -765,6 +768,7 @@ export async function calcularCompetencia(tenantId: string, competenciaId: strin
         diasUteis,
         diasDeDescanso,
         feriadosLocais: feriadosLocais.length ? rotuloDosFeriados(feriadosLocais) : undefined,
+        descricaoDoDescanso: descricaoDoDescanso({ sabadoDescanso: cfg.parametros.sabadoDescanso, descansoDaJornada: cfg.parametros.descansoDaJornada }),
         ferias: feriasDe.get(p.id),
         diasDeSuspensao: suspensaoDe(p.id),
         diasUteisDoVt,

@@ -64,6 +64,9 @@ export const consultarLote = (p: { cnpj: string; protocolo: string; thumbprint: 
 
 /** O certificado que combina com a empresa (mesma raiz do CNPJ), se estiver ligado. */
 export function certificadoDaEmpresa(certs: CertificadoNoWindows[], cnpj: string | null): CertificadoNoWindows | undefined {
-  const raiz = (cnpj ?? "").replace(/\D/g, "").slice(0, 8);
+  const doc = (cnpj ?? "").replace(/\D/g, "");
+  // Empregador pessoa física (doméstico, funcionalidade-777): o e-CPF dele.
+  if (doc.length === 11) return certs.find((c) => c.chaveAcessivel && c.documento === doc);
+  const raiz = doc.slice(0, 8);
   return certs.find((c) => c.chaveAcessivel && raiz.length === 8 && c.documento?.length === 14 && c.documento.startsWith(raiz));
 }

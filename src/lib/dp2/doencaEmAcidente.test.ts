@@ -23,13 +23,14 @@ describe("doença convertida em acidente do trabalho (funcionalidade-864)", () =
   });
 
   it("os meses do afastamento e a leitura do pedido", () => {
+    // O INSS paga do 16º dia (05/12/2027): novembro fica de fora.
     expect(mesesDoAfastamento({ inicio: "2027-11-20", fim: "2028-02-03" }, "2028-06-01")).toEqual([
-      { ano: 2027, mes: 11 },
       { ano: 2027, mes: 12 },
       { ano: 2028, mes: 1 },
       { ano: 2028, mes: 2 },
     ]);
     expect(mesesDoAfastamento({ inicio: "2028-05-10", fim: null }, "2028-06-01")).toHaveLength(2);
+    expect(mesesDoAfastamento({ inicio: "2028-05-10", fim: "2028-05-24" }, "2028-06-01")).toEqual([]);
     expect(lerConversao({ motivo: "x", cat: "" })).toMatchObject({ ok: false });
     expect(lerConversao({ motivo: "INSS concedeu o B91", cat: " 123 456 " })).toEqual({ ok: true, motivo: "INSS concedeu o B91", cat: "123456" });
     expect(observacaoDaConversao("INSS concedeu o B91", "123")).toBe("Convertido de doença (03) em acidente do trabalho (01). CAT 123. INSS concedeu o B91");

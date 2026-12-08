@@ -3,6 +3,16 @@
 
 export const digitos = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "");
 
+/**
+ * O documento do empregador no envio ao eSocial: o CNPJ, ou o CPF da pessoa
+ * física (o empregador doméstico, funcionalidade-777). Só dígitos; nulo sem
+ * documento completo.
+ */
+export function documentoDoEmpregador(c: { kind?: string | null; cnpj?: string | null; cpf?: string | null }): string | null {
+  const d = digitos(c.kind === "PESSOA_FISICA" ? c.cpf : c.cnpj);
+  return d.length === 14 || d.length === 11 ? d : null;
+}
+
 export function cpfValido(v: string | null | undefined): boolean {
   const d = digitos(v);
   if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;

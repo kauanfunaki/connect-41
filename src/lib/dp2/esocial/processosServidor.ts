@@ -5,7 +5,7 @@
 import { getPrisma } from "@/lib/prisma";
 import { hojeIso } from "@/lib/datas/calendario";
 import { doVinculo, empregadorDaEmpresa, guardar } from "./servidor";
-import { estabDoEmpregador, geradorDeId } from "./eventos";
+import { estabDoEmpregador, geradorDeIdAgora } from "./eventos";
 import {
   eventoS1070,
   eventoS2190,
@@ -34,7 +34,7 @@ async function aceitoDe(tenantId: string, companyId: string, tipo: string, refer
 export async function gerarS1070(tenantId: string, companyId: string, p: ProcessoDaEmpresa, userId: string): Promise<Resultado> {
   const empregador = await empregadorDaEmpresa(tenantId, companyId, p.iniValid || hojeIso().slice(0, 7));
   if (!empregador) return { ok: false, erro: "Empresa não encontrada." };
-  const ev = eventoS1070(empregador, p, geradorDeId(empregador.cnpj || "0", new Date()));
+  const ev = eventoS1070(empregador, p, geradorDeIdAgora(empregador.cnpj || "0"));
   return { ok: true, ...(await guardar(tenantId, companyId, null, userId, [ev])) };
 }
 

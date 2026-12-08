@@ -203,7 +203,7 @@ export function EnvioAoEsocial({
         </TabelaPadrao>
       )}
 
-      {!cnpj && <Aviso tom="atencao">A empresa está sem CNPJ no cadastro.</Aviso>}
+      {!cnpj && <Aviso tom="atencao">A empresa está sem CNPJ (ou CPF, se pessoa física) no cadastro.</Aviso>}
       {resultado && (
         <div role="status">
           <Aviso tom={resultado.ok ? "sucesso" : "atencao"}>{resultado.texto}</Aviso>

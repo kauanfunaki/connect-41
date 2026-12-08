@@ -144,13 +144,63 @@ export type CondicaoAmbiental = {
   atividade: string | null;
   /** Códigos da Tabela 24 ("01.18.001"); vazio = sem agente nocivo. */
   agentes: string[];
+  /** A descrição de cada agente (dscAgNoc), por código; obrigatória nos de AGENTES_QUE_PEDEM_DESCRICAO. */
+  descricoes?: Readonly<Record<string, string>>;
   /** EPC e EPI: "0" não se aplica, "1" não implementa/utiliza, "2" implementa/utiliza. */
   usaEpc: string;
   usaEpi: string;
 };
 
+/**
+ * Os códigos "outros" de cada grupo da Tabela 24 pedem a descrição do agente
+ * (dscAgNoc, leiaute S-1.3: "preenchimento obrigatório se codAgNoc = [...]").
+ * Sem ela o eSocial rejeita o S-2240 (achado na produção restrita em
+ * 08/12/2026, funcionalidade-761). O 01.11.001 não está na lista do leiaute.
+ */
+export const AGENTES_QUE_PEDEM_DESCRICAO: ReadonlySet<string> = new Set([
+  "01.01.001", "01.02.001", "01.03.001", "01.04.001", "01.05.001", "01.06.001", "01.07.001", "01.08.001", "01.09.001",
+  "01.10.001", "01.12.001", "01.13.001", "01.14.001", "01.15.001", "01.16.001", "01.17.001", "01.18.001", "05.01.001",
+]);
+
+export type AgenteDigitado = { codigo: string; descricao: string | null };
+const CODIGO_DO_AGENTE = /\d{2}\.\d{2}\.\d{3}/g;
+
+/**
+ * Lê "01.18.001: poeira de farinha; 02.01.001": os códigos da Tabela 24, cada
+ * um com a descrição opcional depois de ":" ou "=". Separados por vírgula,
+ * ponto e vírgula, quebra de linha ou espaço. `invalidos` traz o que não é
+ * código nem descrição (ex.: "0118001", "XYZ").
+ */
+export function lerAgentesComDescricao(texto: string): { agentes: AgenteDigitado[]; invalidos: string[] } {
+  const achados = [...texto.matchAll(CODIGO_DO_AGENTE)];
+  const invalidos: string[] = [];
+  const sobra = (s: string) => s.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+  invalidos.push(...sobra(texto.slice(0, achados[0]?.index ?? texto.length)));
+  const porCodigo = new Map<string, AgenteDigitado>();
+  achados.forEach((m, i) => {
+    const depois = texto.slice(m.index! + m[0].length, achados[i + 1]?.index ?? texto.length);
+    const comDescricao = depois.match(/^\s*[:=]\s*([\s\S]*)$/);
+    let descricao: string | null = null;
+    if (comDescricao) descricao = comDescricao[1].replace(/[\s,;]+$/, "").trim().slice(0, 100) || null;
+    else invalidos.push(...sobra(depois));
+    const antes = porCodigo.get(m[0]);
+    porCodigo.set(m[0], { codigo: m[0], descricao: descricao ?? antes?.descricao ?? null });
+  });
+  return { agentes: [...porCodigo.values()], invalidos };
+}
+
 export function lerAgentes(texto: string): string[] {
-  return [...new Set(texto.split(/[\s,;]+/).map((c) => c.trim()).filter((c) => /^\d{2}\.\d{2}\.\d{3}$/.test(c)))];
+  return lerAgentesComDescricao(texto).agentes.map((a) => a.codigo);
+}
+
+/** As descrições digitadas, por código. */
+export function descricoesDosAgentes(texto: string): Record<string, string> {
+  return Object.fromEntries(lerAgentesComDescricao(texto).agentes.filter((a) => a.descricao).map((a) => [a.codigo, a.descricao!]));
+}
+
+/** O texto guardado no ambiente: "01.18.001: poeira de farinha, 02.01.001". */
+export function textoDosAgentes(agentes: readonly AgenteDigitado[]): string {
+  return agentes.map((a) => (a.descricao ? `${a.codigo}: ${a.descricao}` : a.codigo)).join(", ");
 }
 
 export function eventoS2240(e: EmpregadorEsocial, t: Trabalhador, c: CondicaoAmbiental, resp: ResponsaveisDeSst, novoId: GeradorDeId): EventoGerado {
@@ -170,11 +220,27 @@ export function eventoS2240(e: EmpregadorEsocial, t: Trabalhador, c: CondicaoAmb
       bloqueia: false,
     });
   }
+  const descricao = (codigo: string) => c.descricoes?.[codigo]?.trim().slice(0, 100) || null;
+  const semDescricao = agentes.filter((a) => AGENTES_QUE_PEDEM_DESCRICAO.has(a) && !descricao(a));
+  if (semDescricao.length > 0) {
+    pendencias.push(
+      falta(
+        "colaborador",
+        `O eSocial pede a descrição do agente ${semDescricao.join(", ")} (código "outros" da Tabela 24). Escreva depois do código, como "01.18.001: poeira de farinha", no ambiente ou no S-2240.`,
+        null
+      )
+    );
+  }
   const id = novoId();
   const blocoDoAgente = (codigo: string) =>
     codigo === SEM_AGENTE_NOCIVO
       ? el("agNoc", [el("codAgNoc", SEM_AGENTE_NOCIVO)])
-      : el("agNoc", [el("codAgNoc", codigo), el("tpAval", "2"), el("epcEpi", [el("utilizEPC", c.usaEpc), el("utilizEPI", c.usaEpi)])]);
+      : el("agNoc", [
+          el("codAgNoc", codigo),
+          el("dscAgNoc", AGENTES_QUE_PEDEM_DESCRICAO.has(codigo) ? descricao(codigo) : null),
+          el("tpAval", "2"),
+          el("epcEpi", [el("utilizEPC", c.usaEpc), el("utilizEPI", c.usaEpi)]),
+        ]);
   const xml = envelope("S-2240", id, [
     ideEvento(),
     ideEmpregador(e.cnpj),

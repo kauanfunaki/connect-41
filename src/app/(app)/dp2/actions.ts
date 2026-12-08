@@ -22,7 +22,8 @@ import { faixaDoTempo, lerFaixas, lerNivel, mesesDeCasa, nivelServeAoContrato, r
 import { lerHoraAtividade, lerReajusteDaHoraAula, lerResilicao, preverReajusteDaHoraAula, verbasDaResilicao } from "@/lib/dp2/professor";
 import { lancarDiferencas } from "@/lib/dp2/diferencasServidor";
 import { lerAmbiente, lerEntregaDeEpi, lerEpi, lerMedico } from "@/lib/dp2/sst";
-import { lerReajuste, preverReajuste } from "@/lib/dp2/reajuste";
+import { lerReajuste, preverReajuste, salarioNoMes } from "@/lib/dp2/reajuste";
+import { mudancaDepoisDaData } from "@/lib/dp2/historicoSalarial";
 import { lerOcorrencia } from "@/lib/dp2/ocorrencias";
 import { dataDePagamento } from "@/lib/dp2/parametrosDaEmpresa";
 import { dataBr, enviadosComOutraData, lerAcerto, pendenciasDepoisDoAcerto, prazoDaRescisao, S1210_A_ENVIAR, trocarDtPgto } from "@/lib/dp2/dataDePagamento";
@@ -102,7 +103,7 @@ import {
   gerarTerminoSemVinculo,
   SITUACOES_ABERTAS,
 } from "@/lib/dp2/esocial/servidor";
-import { lerAgentes, lerProcedimentos, lerResponsaveis } from "@/lib/dp2/esocial/sst";
+import { descricoesDosAgentes, lerAgentes, lerProcedimentos, lerResponsaveis } from "@/lib/dp2/esocial/sst";
 import { lerDadosEsocial } from "@/lib/dp2/esocial/cadastro";
 import { consolidarTrabalhadores, lerArquivosDoEsocial, type TrabalhadorImportado } from "@/lib/dp2/esocial/importacao";
 import { gravarImportacao, previaDaImportacao, type LinhaDaPrevia, type ResultadoDaImportacao } from "@/lib/dp2/esocial/importacaoServidor";
@@ -1537,6 +1538,8 @@ export async function reajusteColetivoAction(_: EstadoDoDp2, fd: FormData): Prom
     r
   ).filter((x) => x.pelo !== "SEM_MUDANCA");
   if (previsao.length === 0) return erro("Ninguém muda de salário com esse reajuste.");
+  const depois = await mudancaDepoisDaData(a.tenantId, previsao, r.data);
+  if (depois) return erro(depois);
   const prisma = getPrisma();
   const data = new Date(`${r.data}T00:00:00Z`);
   await prisma.$transaction(async (tx) => {
@@ -1629,7 +1632,7 @@ export async function criarAmbienteAction(_: EstadoDoDp2, fd: FormData): Promise
   const lido = lerAmbiente({ nome: texto(fd, "nome"), atividade: texto(fd, "atividade"), agentes: texto(fd, "agentes"), usaEpc: texto(fd, "usaEpc"), usaEpi: texto(fd, "usaEpi") });
   if (!lido.ok) return erro(lido.erro);
   const amb = lido.ambiente;
-  const r = await getPrisma().dp2Ambiente.create({ data: { tenantId: a.tenantId, companyId, ...amb, agentes: amb.agentes.join(", "), criadoPorId: a.userId }, select: { id: true } });
+  const r = await getPrisma().dp2Ambiente.create({ data: { tenantId: a.tenantId, companyId, ...amb, criadoPorId: a.userId }, select: { id: true } });
   await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.ambiente_criado", entityType: "Company", entityId: companyId, metadata: { ambiente: r.id, nome: amb.nome, agentes: amb.agentes } });
   revalidatePath("/dp2/configuracao");
   return { ok: true, texto: `Ambiente "${amb.nome}" cadastrado. Ele aparece no S-2240 em DP › eSocial.` };
@@ -1931,6 +1934,8 @@ export async function aplicarNiveisAction(_: EstadoDoDp2, fd: FormData): Promise
     mudancas.push({ personId: p.id, nome: p.name, antes, depois, motivo: `Nível ${nivel.nome} · ${rotuloDaFaixa(faixa)}${nivel.horaAula ? " (hora-aula)" : ""}` });
   }
   if (mudancas.length === 0) return erro("Ninguém muda de salário: os contratos com nível já estão na faixa do tempo de casa.");
+  const depois = await mudancaDepoisDaData(a.tenantId, mudancas, data);
+  if (depois) return erro(depois);
   await prisma.$transaction(async (tx) => {
     for (const m of mudancas) {
       await tx.dp2Vinculo.update({ where: { personId: m.personId }, data: { salarioBase: m.depois } });
@@ -1989,6 +1994,8 @@ export async function reajusteDaHoraAulaAction(_: EstadoDoDp2, fd: FormData): Pr
     r
   );
   if (previsao.length === 0) return erro("Ninguém muda: os marcados já têm esse valor de hora-aula.");
+  const depois = await mudancaDepoisDaData(a.tenantId, previsao, r.data);
+  if (depois) return erro(depois);
   const prisma = getPrisma();
   const data = new Date(`${r.data}T00:00:00Z`);
   await prisma.$transaction(async (tx) => {
@@ -2051,7 +2058,15 @@ export async function registrarResilicaoAction(_: EstadoDoDp2, fd: FormData): Pr
   }
   const vespera = new Date(new Date(`${r.data}T00:00:00Z`).getTime() - 86_400_000);
   const periodos = await periodosDaPessoa(a.tenantId, pessoa, vespera);
-  const valorHoraAula = Number(v.salarioBase);
+  // A hora-aula que vale no mês da redução, pelo histórico (a mesma regra da folha):
+  // um reajuste com data posterior não entra na parte reduzida.
+  const historico = await prisma.dp2HistoricoSalarial.findMany({ where: { tenantId: a.tenantId, personId: pessoa.id }, select: { data: true, salario: true, salarioAnterior: true } });
+  const fimDoMes = new Date(Date.UTC(ano, mes, 0)).toISOString().slice(0, 10);
+  const valorHoraAula = salarioNoMes(
+    historico.map((h) => ({ data: h.data.toISOString().slice(0, 10), salario: Number(h.salario), salarioAnterior: h.salarioAnterior === null ? null : Number(h.salarioAnterior) })),
+    fimDoMes,
+    Number(v.salarioBase)
+  );
   const verbas = verbasDaResilicao({
     valorHoraAula,
     horaAtividade: Number(v.horaAtividade ?? 0),
@@ -2171,13 +2186,17 @@ export async function importarFeriadosAction(_: EstadoDoDp2, fd: FormData): Prom
   if (!a) return SEM_PERMISSAO;
   const linhas = lerPlanilhaDeFeriados(texto(fd, "planilha"));
   if (linhas.length === 0) return erro("Cole as linhas da planilha: UF; código IBGE; município; data ou regra; nome.");
+  // As válidas entram e as recusadas voltam com o motivo (08/12/2026, funcionalidade-863):
+  // era tudo ou nada, e o critério pede importar as válidas.
   const erros = linhas.filter((l) => l.erro);
-  if (erros.length) return erro(`Nada foi importado. ${erros.slice(0, 5).map((l) => `Linha ${l.linha}: ${l.erro}`).join(" ")}${erros.length > 5 ? ` E mais ${erros.length - 5}.` : ""}`);
+  const validas = linhas.filter((l) => !l.erro);
+  const recusadas = erros.length ? ` ${erros.length} linha(s) recusada(s): ${erros.slice(0, 5).map((l) => `Linha ${l.linha}: ${l.erro}`).join(" ")}${erros.length > 5 ? ` E mais ${erros.length - 5}.` : ""}` : "";
+  if (validas.length === 0) return erro(`Nada foi importado.${recusadas}`);
   const prisma = getPrisma();
   const existentes = await prisma.dp2Feriado.findMany({ where: { tenantId: a.tenantId }, select: { uf: true, codMunicipioIbge: true, data: true, regra: true } });
   const chave = (uf: string, ibge: string | null, data: string | null, regra: string | null) => `${uf}|${ibge ?? ""}|${data ? data.slice(5) : ""}|${regra ?? ""}`;
   const ja = new Set(existentes.map((e) => chave(e.uf, e.codMunicipioIbge, e.data ? e.data.toISOString().slice(0, 10) : null, e.regra)));
-  const novos = linhas.map((l) => l.feriado!).filter((f) => {
+  const novos = validas.map((l) => l.feriado!).filter((f) => {
     const k = chave(f.uf, f.codMunicipioIbge, f.data, f.regra);
     if (ja.has(k)) return false;
     ja.add(k);
@@ -2188,9 +2207,9 @@ export async function importarFeriadosAction(_: EstadoDoDp2, fd: FormData): Prom
       data: novos.map((f) => ({ tenantId: a.tenantId, nome: f.nome, uf: f.uf, codMunicipioIbge: f.codMunicipioIbge, municipio: f.municipio, data: f.data ? new Date(`${f.data}T00:00:00Z`) : null, fixo: f.fixo, regra: f.regra, criadoPorId: a.userId })),
     });
   }
-  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.feriados_importados", entityType: "Company", entityId: texto(fd, "companyId") || undefined, metadata: { linhas: linhas.length, importados: novos.length } });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.feriados_importados", entityType: "Company", entityId: texto(fd, "companyId") || undefined, metadata: { linhas: linhas.length, importados: novos.length, recusadas: erros.length } });
   revalidatePath("/dp2/configuracao");
-  return { ok: true, texto: `${novos.length} feriado(s) importado(s)${linhas.length > novos.length ? `; ${linhas.length - novos.length} já estavam cadastrados` : ""}.` };
+  return { ok: true, texto: `${novos.length} feriado(s) importado(s)${validas.length > novos.length ? `; ${validas.length - novos.length} já estavam cadastrados` : ""}.${recusadas}` };
 }
 
 export async function excluirFeriadoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
@@ -2736,6 +2755,10 @@ export async function salvarVinculoAction(_: EstadoDoDp2, fd: FormData): Promise
   const anterior = await prisma.dp2Vinculo.findUnique({ where: { personId: pessoa.id }, select: { salarioBase: true } });
   const mudouSalario = !anterior || Number(anterior.salarioBase) !== salarioBase;
   const desde = /^\d{4}-\d{2}-\d{2}$/.test(texto(fd, "salarioDesde")) ? texto(fd, "salarioDesde") : new Date().toISOString().slice(0, 10);
+  if (mudouSalario && anterior) {
+    const depois = await mudancaDepoisDaData(a.tenantId, [{ personId: pessoa.id, nome: pessoa.name }], desde);
+    if (depois) return erro(depois);
+  }
   // Cargo e função do contrato (funcionalidade-758): da empresa do colaborador.
   const cargoId = texto(fd, "cargoId");
   if (cargoId && !(await prisma.cargo.findFirst({ where: { id: cargoId, tenantId: a.tenantId, companyId: pessoa.currentCompanyId }, select: { id: true } }))) {
@@ -3919,6 +3942,8 @@ export async function gerarCondicaoAmbientalAction(_: EstadoDoDp2, fd: FormData)
       setor: texto(fd, "setor") || amb?.nome || null,
       atividade: texto(fd, "atividade") || amb?.atividade || null,
       agentes: agentesDigitados.length || !amb ? agentesDigitados : lerAgentes(amb.agentes),
+      // A descrição do agente (dscAgNoc): a digitada, senão a do ambiente.
+      descricoes: { ...(amb ? descricoesDosAgentes(amb.agentes) : {}), ...descricoesDosAgentes(texto(fd, "agentes")) },
       usaEpc: amb && !texto(fd, "usaEpc") ? amb.usaEpc : epc("usaEpc"),
       usaEpi: amb && !texto(fd, "usaEpi") ? amb.usaEpi : epc("usaEpi"),
     },

@@ -11,7 +11,7 @@
 // Puro, sem banco (o PDF sai em memória).
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { lerAgentes } from "./esocial/sst";
+import { lerAgentesComDescricao, textoDosAgentes } from "./esocial/sst";
 
 const ehData = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 const br = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
@@ -19,22 +19,22 @@ const EPC_EPI = ["0", "1", "2"];
 
 // ─── Ambiente de trabalho ───────────────────────────────────────────────────
 
-export type Ambiente = { nome: string; atividade: string | null; agentes: string[]; usaEpc: string; usaEpi: string };
+/** `agentes` é o texto guardado: os códigos, com a descrição dos que a têm ("01.18.001: poeira de farinha, 02.01.001"). */
+export type Ambiente = { nome: string; atividade: string | null; agentes: string; usaEpc: string; usaEpi: string };
 
 export function lerAmbiente(e: { nome: string; atividade: string; agentes: string; usaEpc: string; usaEpi: string }): { ok: true; ambiente: Ambiente } | { ok: false; erro: string } {
   const nome = e.nome.trim().slice(0, 100);
   if (!nome) return { ok: false, erro: "Informe o nome do ambiente (o setor, como está no LTCAT)." };
-  const invalidos = e.agentes
-    .split(/[\s,;]+/)
-    .map((c) => c.trim())
-    .filter((c) => c && !/^\d{2}\.\d{2}\.\d{3}$/.test(c));
-  if (invalidos.length) return { ok: false, erro: `Código da Tabela 24 inválido: ${invalidos.join(", ")}. O formato é 01.18.001.` };
+  const { agentes, invalidos } = lerAgentesComDescricao(e.agentes);
+  if (invalidos.length) return { ok: false, erro: `Código da Tabela 24 inválido: ${invalidos.join(", ")}. O formato é 01.18.001, com a descrição depois de ":" quando o eSocial pede (01.18.001: poeira de farinha).` };
+  const texto = textoDosAgentes(agentes);
+  if (texto.length > 500) return { ok: false, erro: "Os agentes e as descrições passam de 500 caracteres: encurte as descrições." };
   return {
     ok: true,
     ambiente: {
       nome,
       atividade: e.atividade.trim().slice(0, 999) || null,
-      agentes: lerAgentes(e.agentes),
+      agentes: texto,
       usaEpc: EPC_EPI.includes(e.usaEpc) ? e.usaEpc : "0",
       usaEpi: EPC_EPI.includes(e.usaEpi) ? e.usaEpi : "0",
     },

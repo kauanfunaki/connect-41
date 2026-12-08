@@ -5,7 +5,7 @@ describe("cadastros de SST", () => {
   it("lê o ambiente com os agentes da Tabela 24", () => {
     expect(lerAmbiente({ nome: " Produção ", atividade: "Opera o forno", agentes: "02.01.006, 01.18.001; 02.01.006", usaEpc: "2", usaEpi: "x" })).toEqual({
       ok: true,
-      ambiente: { nome: "Produção", atividade: "Opera o forno", agentes: ["02.01.006", "01.18.001"], usaEpc: "2", usaEpi: "0" },
+      ambiente: { nome: "Produção", atividade: "Opera o forno", agentes: "02.01.006, 01.18.001", usaEpc: "2", usaEpi: "0" },
     });
     expect(lerAmbiente({ nome: "", atividade: "", agentes: "", usaEpc: "0", usaEpi: "0" })).toMatchObject({ ok: false });
     expect(lerAmbiente({ nome: "Escritório", atividade: "", agentes: "0118001", usaEpc: "0", usaEpi: "0" })).toMatchObject({ ok: false, erro: expect.stringMatching(/0118001/) });
