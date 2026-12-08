@@ -101,7 +101,7 @@ export async function lista(c: Contexto, filtros: Record<string, string | undefi
     let mudou = true;
     while (mudou) { mudou = false; for (const cat of arvore) if (cat.parentId && idsCategoria.has(cat.parentId) && !idsCategoria.has(cat.id)) { idsCategoria.add(cat.id); mudou = true; } }
   }
-  const base: Prisma.HelpdeskTicketWhereInput = { AND: [whereVisivel(c), await filtroDaBusca(c, filtros.q?.trim().slice(0, 255) ?? "", filtros.em),
+  const base: Prisma.HelpdeskTicketWhereInput = { AND: [whereVisivel(c), await filtroDaBusca(c, filtros.q?.trim().slice(0, 255) ?? ""),
     filtros.categoria ? { categoryId: { in: [...idsCategoria] } } : {}, filtros.setor ? { requesterSectorCode: filtros.setor } : {},
     filtros.atende ? { handlingSectorCode: filtros.atende } : {},
     filtros.responsavel ? { assignees: { some: { userId: filtros.responsavel } } } : {},
@@ -146,27 +146,28 @@ export async function lista(c: Contexto, filtros: Record<string, string | undefi
   const comentarios = idsDosComentarios.length ? await getPrisma().helpdeskComment.findMany({ where: { tenantId: c.ctx.tenantId, id: { in: idsDosComentarios }, ...soOQuePodeLer(c) }, select: { id: true, body: true } }) : [];
   return { rows, total, page, drafts, comentarios: new Map(comentarios.map(m => [m.id, m.body])), counts: { abertos: abertosCount, fila: filaCount, aguardando: aguardandoCount, pausa: pausaCount, teste: testeCount, historico: historicoCount }, posicoes, totalFila: porSetor };
 }
-// A busca procura no escopo escolhido ao lado da caixa (26/10/2026): no próprio
-// chamado (título, descrição, protocolo), em quem abriu, no setor solicitante ou
-// no responsável. Um escopo que o papel não tem vira busca no chamado.
-async function filtroDaBusca(c: Contexto, q: string, em?: string): Promise<Prisma.HelpdeskTicketWhereInput> {
+// A busca procura em todos os lugares que o papel alcança (`escoposDaBusca`):
+// no próprio chamado (título, descrição, protocolo), em quem abriu, no setor
+// solicitante e no responsável. Até 07/12/2026 um seletor ao lado da caixa
+// escolhia um lugar por vez (26/10/2026); o Notion 07/12, ponto 30, tirou o
+// seletor, e a caixa procura nos quatro de uma vez (um OU entre eles).
+async function filtroDaBusca(c: Contexto, q: string): Promise<Prisma.HelpdeskTicketWhereInput> {
   if (!q) return {};
-  if (!escoposDaBusca(c.ctx, c.config).includes(em as EscopoDaBusca)) em = "chamado";
-  if (em === "solicitante") {
-    const pessoas = await getPrisma().user.findMany({ where: { tenantId: c.ctx.tenantId, name: { contains: q } }, select: { id: true }, take: 200 });
-    return { createdById: { in: pessoas.map(u => u.id) } };
-  }
-  if (em === "setor") {
-    const setores = await getPrisma().sector.findMany({ where: { tenantId: c.ctx.tenantId, OR: [{ label: { contains: q } }, { code: { contains: q } }] }, select: { code: true } });
-    return { requesterSectorCode: { in: setores.map(s => s.code) } };
-  }
-  if (em === "responsavel") {
-    const pessoas = await getPrisma().user.findMany({ where: { tenantId: c.ctx.tenantId, name: { contains: q } }, select: { id: true }, take: 200 });
-    return { assignees: { some: { userId: { in: pessoas.map(u => u.id) } } } };
-  }
+  const escopos = new Set<EscopoDaBusca>(escoposDaBusca(c.ctx, c.config));
   // O número do cartão ("chamado-45", "#45", "45") acha o chamado (bug-819).
   const numero = numeroDaBusca(q);
-  return { OR: [{ title: { contains: q } }, { description: { contains: q } }, { id: { startsWith: q } }, ...(numero ? [{ number: numero }] : [])] };
+  const ou: Prisma.HelpdeskTicketWhereInput[] = [{ title: { contains: q } }, { description: { contains: q } }, { id: { startsWith: q } }, ...(numero ? [{ number: numero }] : [])];
+  // Solicitante e responsável procuram nas mesmas pessoas: uma consulta só.
+  const pessoas = escopos.has("solicitante") || escopos.has("responsavel")
+    ? (await getPrisma().user.findMany({ where: { tenantId: c.ctx.tenantId, name: { contains: q } }, select: { id: true }, take: 200 })).map(u => u.id)
+    : [];
+  if (pessoas.length && escopos.has("solicitante")) ou.push({ createdById: { in: pessoas } });
+  if (pessoas.length && escopos.has("responsavel")) ou.push({ assignees: { some: { userId: { in: pessoas } } } });
+  if (escopos.has("setor")) {
+    const setores = await getPrisma().sector.findMany({ where: { tenantId: c.ctx.tenantId, OR: [{ label: { contains: q } }, { code: { contains: q } }] }, select: { code: true } });
+    if (setores.length) ou.push({ requesterSectorCode: { in: setores.map(s => s.code) } });
+  }
+  return { OR: ou };
 }
 export async function detalhe(c: Contexto, id: string) {
   // O que é interno é do setor que atende o chamado (12/11/2026).

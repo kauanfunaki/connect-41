@@ -24,14 +24,18 @@ import { NIVEL_DOS_CHAMADOS } from "@/lib/prioridade";
 // situação e só o último acontecimento; "Ver atividade (N)" abre os outros
 // numa faixa no pé do cartão (`CascoDoCartao`). A consulta segue trazendo 3.
 
-/** Um acontecimento: o texto, o balão do comentário e a data e a hora. */
+/**
+ * Um acontecimento: o texto, o balão do comentário e a data e a hora. A data
+ * vai no texto secundário (07/12/2026, Notion 07/12, ponto 30): no `fg-muted`,
+ * sobre a tinta da situação, quase não se lia.
+ */
 function Acontecimento({ a, destaque }: { a: Atividade; destaque: boolean }) {
   return <span className="flex min-w-0 flex-col gap-px">
     <span className={`flex items-center gap-1.5 text-helper leading-snug ${destaque ? "font-semibold text-fg" : "text-fg-secondary"}`}>
       <span className="min-w-0 break-words">{a.texto}</span>
       {a.comentario && <button type="button" data-dica={a.comentario} aria-label={`Comentário: ${a.comentario}`} className="relative z-10 inline-flex size-5 shrink-0 items-center justify-center rounded text-fg-muted hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-brand"><MessageSquareText size={14} aria-hidden /></button>}
     </span>
-    <time dateTime={a.quando.toISOString()} className="text-micro text-fg-muted tabular-nums">{formatInstantDateTime(a.quando, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
+    <time dateTime={a.quando.toISOString()} className="text-micro text-fg-secondary tabular-nums">{formatInstantDateTime(a.quando, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
   </span>;
 }
 
@@ -48,6 +52,8 @@ const PAINEL_DO_TOM: Record<TomDoSelo, string> = {
   neutro: "bg-surface-2 border-border text-fg-muted",
 };
 const TOM_DA_IDADE = { recente: "sucesso", normal: "neutro", parada: "atencao" } as const;
+/** Um dado do pé do cartão (prioridade, prazo, equipe…). */
+const DADO = "flex min-w-max flex-1 flex-col gap-0.5";
 
 type Props = {
   /** `numero`: o link vai pelo endereço curto, /chamados/chamado-45 (10/11/2026). */
@@ -105,29 +111,33 @@ export function CartaoDoChamado(p: Props) {
         <span aria-label="Grupo e categoria" className="inline-flex items-center rounded-md border px-2 py-0.5 font-medium" style={{ color: p.corCategoria, borderColor: `color-mix(in srgb, ${p.corCategoria} 32%, transparent)`, backgroundColor: `color-mix(in srgb, ${p.corCategoria} 10%, var(--c41-surface))` }}>{p.categoria}</span>
         <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5" style={{ color: p.setor.cor, backgroundColor: `color-mix(in srgb, ${p.setor.cor} 10%, var(--c41-surface))` }}><span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: p.setor.cor }} />{p.setor.rotulo}</span>
       </p>
+      {/* Os dados ocupam a largura do cartão (07/12/2026, Notion 07/12, ponto
+          30): cada um cresce por igual (`flex-1`) sem ficar menor que o
+          conteúdo (`min-w-max`). Juntos à esquerda, deixavam metade do cartão
+          vazia na tela larga. */}
       <dl className="mt-auto flex flex-wrap gap-x-6 gap-y-2 border-t border-border pt-2 text-helper">
-        <div className="flex flex-col gap-0.5">
+        <div className={DADO}>
           <dt className="text-micro text-fg-muted">Prioridade</dt>
           {/* A bandeira e o texto do ui/Prioridade, como no resto do app (05/12/2026, MEL-1083/MEL-1067). */}
           <dd><SinalDaPrioridade nivel={NIVEL_DOS_CHAMADOS[p.prioridade as Prioridade] ?? null} /></dd>
         </div>
-        {p.atende && <div className="flex flex-col gap-0.5">
+        {p.atende && <div className={DADO}>
           <dt className="text-micro text-fg-muted">Setor que atende</dt>
           <dd className="font-semibold text-fg">{p.atende}</dd>
         </div>}
-        {p.prazo && <div className="flex flex-col gap-0.5">
+        {p.prazo && <div className={DADO}>
           <dt className="text-micro text-fg-muted">Prazo{p.prazo.pausado ? " · SLA pausado" : ""}</dt>
           <dd className="tabular-nums text-fg">{formatInstantDate(p.prazo.vence)} <span className={`font-semibold ${p.prazo.atrasado ? "text-danger" : "text-fg-secondary"}`}>· {prazoRelativo(p.prazo.vence, p.agora)}</span></dd>
         </div>}
-        <div className="flex flex-col gap-0.5">
+        <div className={DADO}>
           <dt className="text-micro text-fg-muted">Equipe</dt>
           <dd>{p.responsaveis.length ? <span role="img" aria-label={`Responsáveis: ${nomes}`} data-dica={nomes} className="relative z-10 flex -space-x-1.5">{p.responsaveis.map(r => <AvatarImage key={r.id} src={r.foto ?? null} name={r.nome} size={22} />)}</span> : <span className="italic text-fg-muted">Sem responsável</span>}</dd>
         </div>
-        <div className="flex flex-col gap-0.5">
+        <div className={DADO}>
           <dt className="text-micro text-fg-muted">Aberto em</dt>
           <dd className="tabular-nums text-fg">{formatInstantDate(p.criadoEm)}</dd>
         </div>
-        {p.fila && <div className="flex flex-col gap-0.5">
+        {p.fila && <div className={DADO}>
           <dt className="text-micro text-fg-muted">Fila</dt>
           <dd className="flex items-center gap-2 tabular-nums text-fg">Posição {p.fila.posicao} de {p.fila.total}{p.fila.reordenar && <span className="relative z-10"><MoverNaFila id={p.id} version={p.version} posicao={p.fila.posicao} total={p.fila.total} titulo={p.titulo} /></span>}</dd>
         </div>}
