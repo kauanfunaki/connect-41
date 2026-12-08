@@ -19,6 +19,7 @@ import { COOKIE_DA_ENTRADA_NO_INICIO } from "@/lib/auth/telaDeEntrada";
 import {
   COOKIE_DA_ABERTURA,
   COOKIE_DO_CARTAO_OCULTO,
+  datasDaPessoa,
   diasUteisAteOFechamento,
   fraseDoFechamento,
   horaDeBrasilia,
@@ -29,6 +30,7 @@ import {
   primeiroAcessoDoDia,
   saudacaoDaHora,
   type DadosDaAbertura,
+  type DatasDaPessoa,
   type ParteDaAgenda,
 } from "@/lib/home/entradaDoDia";
 
@@ -44,11 +46,23 @@ export type EntradaDoDia = {
   curiosidade: string;
 };
 
-const nomeDaPessoa = cache(async (userId: string) =>
-  getPrisma()
-    .user.findUnique({ where: { id: userId }, select: { name: true } })
-    .then((u) => u?.name?.trim().split(/\s+/)[0] ?? "")
-);
+/**
+ * O primeiro nome e as datas da própria pessoa (aniversário e admissão, para
+ * as ocasiões pessoais): o aniversário de Sua conta e, sem ele, o da ficha de
+ * colaborador ligada à conta (`Person.linkedUserId`). Só desta pessoa, só para
+ * ela — não sai daqui para outra tela.
+ */
+const daPessoa = cache(async (userId: string): Promise<{ primeiroNome: string; datas: DatasDaPessoa }> => {
+  const u = await getPrisma().user.findUnique({
+    where: { id: userId },
+    select: {
+      name: true,
+      birthdayMonthDay: true,
+      linkedPerson: { select: { isInternal: true, birthDate: true, admissionDate: true, dismissalDate: true, employmentStatus: true } },
+    },
+  });
+  return { primeiroNome: u?.name?.trim().split(/\s+/)[0] ?? "", datas: u ? datasDaPessoa(u) : {} };
+});
 
 /**
  * Tudo da entrada de hoje para quem está logado, ou `null` sem pessoa. Falha
@@ -61,11 +75,11 @@ export const entradaDoDia = cache(async (): Promise<EntradaDoDia | null> => {
   const agora = new Date();
   const hoje = hojeIso(agora);
   const marca = marcaDoDia(ctx.userId, hoje);
-  const [jar, primeiroNome, feriados] = await Promise.all([
+  const [jar, { primeiroNome, datas }, feriados] = await Promise.all([
     cookies(),
-    nomeDaPessoa(ctx.userId).catch((err: unknown) => {
-      console.error("[entrada do dia] nome da pessoa", err);
-      return "";
+    daPessoa(ctx.userId).catch((err: unknown) => {
+      console.error("[entrada do dia] dados da pessoa", err);
+      return { primeiroNome: "", datas: {} };
     }),
     feriadosDoEscritorio(ctx.tenantId).catch((err: unknown) => {
       console.error("[entrada do dia] feriados do escritório", err);
@@ -80,7 +94,7 @@ export const entradaDoDia = cache(async (): Promise<EntradaDoDia | null> => {
       entrando: jar.get(COOKIE_DA_ENTRADA_NO_INICIO)?.value === "1",
       saudacao: saudacaoDaHora(horaDeBrasilia(agora)),
       primeiroNome,
-      ocasiao: ocasiaoDoDia(hoje, feriados),
+      ocasiao: ocasiaoDoDia(hoje, feriados, datas),
     },
     cartaoOculto: jar.get(COOKIE_DO_CARTAO_OCULTO)?.value === marca,
     folhinha: partesDaFolhinha(hoje),

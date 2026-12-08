@@ -296,6 +296,7 @@
   "src/app/(app)/configuracoes/actions.ts#alterarMinhaSenha": "generico",
   "src/app/(app)/configuracoes/actions.ts#atualizarMeuPerfil": "generico",
   "src/app/(app)/configuracoes/actions.ts#desvincularGithub": "generico",
+  "src/app/(app)/configuracoes/actions.ts#salvarMeuAniversario": "generico",
   "src/app/(app)/configuracoes/actions.ts#salvarMeuExpediente": "generico",
   "src/app/(app)/configuracoes/actions.ts#salvarMinhaPaleta": "generico",
   "src/app/(app)/contabil-core/actions.ts#alterarComposicaoAction": "generico",

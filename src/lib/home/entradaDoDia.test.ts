@@ -3,6 +3,7 @@ import { feriadosNacionais } from "@/lib/datas/feriadosNacionais";
 import {
   ABERTURA_NA_TELA_MS,
   COOKIE_DA_ABERTURA,
+  datasDaPessoa,
   diasUteisAteOFechamento,
   estacaoDoDia,
   fraseDoFechamento,
@@ -125,7 +126,10 @@ describe("ocasião do dia", () => {
     expect(ocasiaoDoDia("2026-12-24", NACIONAIS).id).toBe("natal");
     expect(ocasiaoDoDia("2026-12-31", NACIONAIS).id).toBe("ano-novo");
     expect(ocasiaoDoDia("2027-01-02", NACIONAIS).id).toBe("ano-novo");
-    expect(ocasiaoDoDia("2027-01-04", NACIONAIS).id).toBe("verao");
+    // Até 05/01 desde 07/12/2026 (MEL-1188); antes ia a 02/01.
+    expect(ocasiaoDoDia("2027-01-04", NACIONAIS).id).toBe("ano-novo");
+    expect(ocasiaoDoDia("2027-01-05", NACIONAIS).id).toBe("ano-novo");
+    expect(ocasiaoDoDia("2027-01-06", NACIONAIS).id).toBe("verao");
   });
 
   it("Carnaval do sábado à Quarta-feira de Cinzas (Páscoa de 2027: 28/03)", () => {
@@ -146,6 +150,29 @@ describe("ocasião do dia", () => {
   it("festa junina na segunda quinzena de junho", () => {
     expect(ocasiaoDoDia("2026-06-24", NACIONAIS).id).toBe("festa-junina");
     expect(ocasiaoDoDia("2026-06-10", NACIONAIS).id).toBe("outono");
+  });
+});
+
+describe("datas da pessoa (ocasiões pessoais)", () => {
+  const ficha = { isInternal: true, birthDate: new Date("1990-03-12T00:00:00Z"), admissionDate: new Date("2019-08-05T00:00:00Z"), dismissalDate: null, employmentStatus: "ATIVO" };
+
+  it("o aniversário de Sua conta vale antes do da ficha", () => {
+    expect(datasDaPessoa({ birthdayMonthDay: "07-30", linkedPerson: ficha })).toEqual({ aniversario: "07-30", admissao: "2019-08-05" });
+    expect(datasDaPessoa({ birthdayMonthDay: null, linkedPerson: ficha }).aniversario).toBe("03-12");
+  });
+
+  it("sem conta ligada a uma ficha, só o de Sua conta", () => {
+    expect(datasDaPessoa({ birthdayMonthDay: null, linkedPerson: null })).toEqual({ aniversario: null, admissao: null });
+    expect(datasDaPessoa({ birthdayMonthDay: "02-29", linkedPerson: null })).toEqual({ aniversario: "02-29", admissao: null });
+  });
+
+  it("a admissão só conta com vínculo ativo, sem desligamento, de funcionário do escritório", () => {
+    expect(datasDaPessoa({ birthdayMonthDay: null, linkedPerson: { ...ficha, employmentStatus: "EM_FERIAS" } }).admissao).toBe("2019-08-05");
+    expect(datasDaPessoa({ birthdayMonthDay: null, linkedPerson: { ...ficha, employmentStatus: "DESLIGADO" } }).admissao).toBeNull();
+    expect(datasDaPessoa({ birthdayMonthDay: null, linkedPerson: { ...ficha, employmentStatus: "ADMISSAO_EM_ANDAMENTO" } }).admissao).toBeNull();
+    expect(datasDaPessoa({ birthdayMonthDay: null, linkedPerson: { ...ficha, dismissalDate: new Date("2026-01-10T00:00:00Z") } }).admissao).toBeNull();
+    expect(datasDaPessoa({ birthdayMonthDay: null, linkedPerson: { ...ficha, isInternal: false } }).admissao).toBeNull();
+    expect(datasDaPessoa({ birthdayMonthDay: null, linkedPerson: { ...ficha, admissionDate: null } }).admissao).toBeNull();
   });
 });
 
