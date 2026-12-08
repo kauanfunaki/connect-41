@@ -352,6 +352,20 @@ export const CASOS_EXPLICITOS: Record<string, CasoExplicito> = {
       return { caminho: `/api/v1/tarefas/${id}/situacao`, id, corpo: { stageId: g(b, "PipelineStage") }, pedido: [id, g(b, "PipelineStage")], cabecalhos: { "if-match": "\"t0\"" } };
     }),
   },
+  // A leitura da fase 5 com a chave do escritório (08/12/2026, FUN-1220): o id do B no caminho ou no filtro.
+  "src/app/api/v1/tarefas/route.ts#GET": {
+    variantes: (b, a, ctx) => [
+      ...rotaDaChave("tarefas filtradas pela empresa do outro", "Company", (id) => `/api/v1/tarefas?empresa=${id}`, false)(b, a, ctx),
+      ...rotaDaChave("tarefas filtradas pela lista do outro", "Pipeline", (id) => `/api/v1/tarefas?lista=${id}`, false)(b, a, ctx),
+    ],
+  },
+  "src/app/api/v1/tarefas/[id]/route.ts#GET": { variantes: rotaDaChave("tarefa do outro", "PipelineItem", (id) => `/api/v1/tarefas/${id}`) },
+  "src/app/api/v1/pendencias/route.ts#GET": { variantes: rotaDaChave("pendências filtradas pela empresa do outro", "Company", (id) => `/api/v1/pendencias?empresa=${id}`, false) },
+  "src/app/api/v1/pendencias/[id]/route.ts#GET": { variantes: rotaDaChave("pendência do outro", "ClientRequest", (id) => `/api/v1/pendencias/${id}`) },
+  "src/app/api/v1/guias/route.ts#GET": { variantes: rotaDaChave("guias filtradas pela empresa do outro", "Company", (id) => `/api/v1/guias?empresa=${id}`, false) },
+  "src/app/api/v1/guias/[id]/route.ts#GET": { variantes: rotaDaChave("guia do outro", "Guia", (id) => `/api/v1/guias/${id}`) },
+  "src/app/api/v1/dp/colaboradores/route.ts#GET": { variantes: rotaDaChave("colaboradores filtrados pela empresa do outro", "Company", (id) => `/api/v1/dp/colaboradores?empresa=${id}`, false) },
+  "src/app/api/v1/dp/colaboradores/[id]/route.ts#GET": { variantes: rotaDaChave("colaborador do outro", "Dp2Vinculo", (id) => `/api/v1/dp/colaboradores/${id}`) },
   // Os webhooks de saída (08/12/2026, FUN-1218): o endpoint e a entrega do outro escritório não são achados.
   "src/app/(app)/admin/integracoes/api/webhooks/actions.ts#ligarWebhookAction": { variantes: action("ligarWebhookAction", "pausar o webhook do outro", (b) => [g(b, "WebhookEndpoint"), false]) },
   "src/app/(app)/admin/integracoes/api/webhooks/actions.ts#excluirWebhookAction": { variantes: action("excluirWebhookAction", "excluir o webhook do outro", (b) => [g(b, "WebhookEndpoint")]) },

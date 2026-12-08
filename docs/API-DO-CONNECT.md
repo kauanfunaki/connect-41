@@ -10,6 +10,7 @@ A API pública do Connect, em `/api/v1`. As decisões de estrutura estão no FUN
 | 2 | Escrita: abrir e comentar chamado, enviar arquivo, mover tarefa; `Idempotency-Key` e `If-Match` | FUN-1217 |
 | 3 | Webhooks de saída: fila, assinatura HMAC com horário, retentativa, registro de entregas | FUN-1218 |
 | 4 | Portal `/desenvolvedores`, sandbox de demonstração, limites da API por plano | FUN-1219 |
+| 5 | DP com `dp:ler` e `dados-pessoais:ler`; tarefas, pendências e guias em leitura; chaves do Ops na chave única | FUN-1220 |
 
 ## Como chamar
 
@@ -96,10 +97,17 @@ nó HTTP Request do n8n. O endereço em `servers` é o do host que pediu.
 | `chamados:escrever` | abre e comenta chamados (fase 2) | Chamados e API (escrita) |
 | `arquivos:escrever` | envia arquivos para as pastas (fase 2) | Arquivos e API (escrita) |
 | `tarefas:escrever` | muda a coluna das tarefas dos Quadros (fase 2) | API (escrita) |
+| `tarefas:ler` | as tarefas dos Quadros, com o ETag (fase 5) | — |
+| `pendencias:ler` | as pendências ao cliente (fase 5) | Pendências ao cliente |
+| `guias:ler` | as guias emitidas (fase 5) | — |
+| `dp:ler` | os colaboradores do DP, com o CPF mascarado (fase 5) | DP 2: Colaboradores |
+| `dados-pessoais:ler` | o CPF inteiro e a data de nascimento nas outras leituras (fase 5, em destaque na tela) | — |
+| `ops:*` | os robôs e as automações do Ops Center, no `/api/ops` (fase 5) | Ops Center |
 
 Além do módulo do escopo, a API pede o módulo **API (leitura)** (`api_leitura`), ligado por padrão
 e incluso em todo plano; o escritório pode desligar em Setores e módulos. **API (escrita)**
-(`api_escrita`) nasce desligado e fica para os planos de cima: a escrita chega na fase 2.
+(`api_escrita`) nasce desligado e fica para os planos de cima: a escrita (fase 2) e os webhooks
+(fase 3) pedem ele.
 
 ### Rotas da onda 1
 
@@ -111,7 +119,8 @@ e incluso em todo plano; o escritório pode desligar em Setores e módulos. **AP
 | `GET /api/v1/chamados`, `/{id}` | `chamados:ler` | `situacao`, `setor` |
 
 - Sem os dados pessoais (CPF do cliente pessoa física, responsável legal, nomes de quem abriu ou
-  atende o chamado): eles entram com escopo próprio na fase 5.
+  atende o chamado). Desde a fase 5, o CPF do cliente pessoa física sai em `cpf`, mascarado sem
+  `dados-pessoais:ler`.
 - A nota que saiu da origem continua na lista com `removed: true`; o arquivo da lixeira, com
   `deletedAt` — para a sincronização apagar do lado de lá. O conteúdo do arquivo da lixeira não sai.
 - O XML vem do motor do SPED (como o "Baixar os XML" da tela): só a nota que veio do motor com o XML
@@ -350,6 +359,48 @@ webhooks. Os números de partida da página de opções:
   criar chave ou webhook além do teto do plano é recusado. A tela das chaves mostra "de N do plano".
 - `GET /api/v1/eu` com a chave ganha `limits: { perMinute, perDay, usedToday }`.
 - OAuth2 (client credentials) fica para quando um cliente pedir (resposta 4 do FUN-1151).
+
+## DP, dados pessoais, leituras e a chave única (fase 5, FUN-1220)
+
+### Rotas novas (só a chave do escritório, com cursor e `updated_since`)
+
+| Rota | Escopo | Filtros | Módulo |
+|---|---|---|---|
+| `GET /api/v1/tarefas`, `/{id}` | `tarefas:ler` | `lista`, `empresa`, `situacao` (tipo da coluna) | — |
+| `GET /api/v1/pendencias`, `/{id}` | `pendencias:ler` | `empresa`, `situacao`, `tipo` | Pendências ao cliente |
+| `GET /api/v1/guias`, `/{id}` | `guias:ler` | `empresa`, `competencia`, `tipo`, `situacao` (aberta, paga) | — |
+| `GET /api/v1/dp/colaboradores`, `/{id}` | `dp:ler` | `empresa` | DP 2: Colaboradores |
+
+- O `GET /api/v1/tarefas/{id}` traz o `ETag` no cabeçalho: é o `If-Match` do `PATCH …/situacao` da
+  fase 2. A lista inclui as subtarefas (`parentItemId`).
+- A guia aponta o PDF em `fileId`: baixe em `/api/v1/arquivos/{fileId}/conteudo`, com `arquivos:ler`.
+- O índice (tenantId, updatedAt, id) entra em `pipeline_items`, `client_requests`, `guias` e
+  `dp2_vinculos` (migration desta fase).
+
+### O dado pessoal à parte
+
+- `dp:ler` traz os vínculos do DP 2 com os campos mínimos: empresa, nome, matrícula, categoria do
+  eSocial, função (com o CBO), admissão, departamento e aprendiz. **Salário, conta bancária,
+  dependentes e dados do eSocial não saem.** O `updatedAt` é o do vínculo (mudar só o cadastro da
+  pessoa não o move).
+- Sem `dados-pessoais:ler`, o CPF sai mascarado (`***.456.789-**`) e a data de nascimento nula; com o
+  escopo, o CPF inteiro (só os dígitos) e a data. Vale também para o `cpf` novo das empresas pessoa
+  física (`GET /api/v1/empresas`). A tela da chave mostra o escopo com o aviso de LGPD em destaque.
+- Nada disso vai para log: o log de chamadas guarda a rota e o código, nunca o corpo nem a consulta.
+
+### A chave única do Ops
+
+- A migration copia as chaves do Ops Center (a credencial do escritório e as chaves adicionais) para
+  `api_keys`, com o mesmo hash, o escopo `ops:*` e a pista `ops_…`. A tela das chaves passa a listá-las.
+- Durante o ciclo de transição, o token `ops_` continua conferido nas tabelas do Ops (a fonte). As duas
+  andam juntas (`src/lib/chaves-api/ops.ts`): gerar, trocar ou revogar no Ops revoga a cópia antiga e
+  cria a nova; revogar a cópia na tela da API derruba o `ops_`. A cópia não se "troca" pela tela da API
+  (o token é do Ops).
+- A chave `c41k_` nova com o escopo **Ops Center** (`ops:*`) vale no `/api/ops` (os robôs, a fila do
+  SPED), como a credencial compartilhada: a trava confere a revogação e o vencimento na hora, e a lista
+  de IPs da chave vale.
+- Os tokens por automação (`ops_watchers`) não entram na cópia. As tabelas antigas saem depois de um
+  ciclo, em outra migration.
 
 ## O erro do Ops
 

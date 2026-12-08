@@ -5,6 +5,7 @@ import type { AtorDaChave } from "@/lib/chaves-api/servidor";
 import type { Prisma } from "@/generated/prisma/client";
 import { naoEncontrado, type SaidaDaRota } from "../comChave";
 import { consultaDeEmpresas, saidaDaEmpresa } from "./contrato";
+import { cpfNaApi, temDadosPessoais } from "../dadosPessoais";
 import { ORDEM_DA_PAGINA, lerConsulta, lerPaginacao, montarPagina, ondeDaPagina } from "../paginacao";
 
 // `GET /api/v1/empresas` e `/{id}` (07/12/2026, FUN-1161, leitura da onda 1):
@@ -21,10 +22,11 @@ type Linha = Prisma.CompanyGetPayload<{ select: typeof campos }>;
 
 const soData = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
-export function empresaNaApi(e: Linha): z.infer<typeof saidaDaEmpresa> {
+/** `comDadosPessoais`: a chave tem dados-pessoais:ler (fase 5, FUN-1220) — o CPF do cliente pessoa física sai inteiro. */
+export function empresaNaApi(e: Linha, comDadosPessoais = false): z.infer<typeof saidaDaEmpresa> {
   return {
     id: e.id, number: e.number, name: nomeExibicao(e), legalName: e.name, tradeName: e.tradeName, kind: e.kind,
-    cnpj: e.kind === "PESSOA_JURIDICA" ? e.cnpj : null, status: e.status, taxRegime: e.taxRegime, mainCnae: e.cnaePrincipal,
+    cnpj: e.kind === "PESSOA_JURIDICA" ? e.cnpj : null, cpf: e.kind === "PESSOA_FISICA" ? cpfNaApi(e.cnpj, comDadosPessoais) : null, status: e.status, taxRegime: e.taxRegime, mainCnae: e.cnaePrincipal,
     foundationDate: soData(e.foundationDate),
     address: { city: e.city, state: e.stateCode, ibgeCode: e.codMunicipioIbge },
     stateRegistration: e.stateRegistration, municipalRegistration: e.municipalRegistration,
@@ -47,12 +49,13 @@ export async function listarEmpresas(ator: AtorDaChave, params: Record<string, s
     ],
   };
   const linhas = await getPrisma().company.findMany({ where: onde, select: campos, orderBy: [...ORDEM_DA_PAGINA], take: pagina.limite + 1 });
-  const corpo = montarPagina(linhas, pagina.limite, empresaNaApi);
+  const comDados = temDadosPessoais(ator.escopos);
+  const corpo = montarPagina(linhas, pagina.limite, (e) => empresaNaApi(e, comDados));
   return { corpo, registros: corpo.data.length };
 }
 
 export async function verEmpresa(ator: AtorDaChave, id: string): Promise<SaidaDaRota> {
   const e = await getPrisma().company.findFirst({ where: { id, tenantId: ator.tenantId }, select: campos });
   if (!e) naoEncontrado("Empresa não encontrada.");
-  return { corpo: empresaNaApi(e), registros: 1 };
+  return { corpo: empresaNaApi(e, temDadosPessoais(ator.escopos)), registros: 1 };
 }

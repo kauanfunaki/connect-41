@@ -23,7 +23,7 @@ import {
   Cartao, CartoesNoCelular, CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, InfoDoCartao, PeDoCartao, TabelaNoDesktop, TextoDaCelula, TopoDoCartao,
 } from "@/components/shared/ListaResponsiva";
 import {
-  AMBIENTES, ESCOPOS_DA_CHAVE, LISTA_DE_ESCOPOS_DA_CHAVE, ROTULO_DA_SITUACAO, ROTULO_DO_AMBIENTE, SOBREPOSICAO_PADRAO, SOBREPOSICOES,
+  AMBIENTES, ESCOPOS_DA_CHAVE, ESCOPOS_EM_DESTAQUE, LISTA_DE_ESCOPOS_DA_CHAVE, ROTULO_DA_SITUACAO, ROTULO_DO_AMBIENTE, SOBREPOSICAO_PADRAO, SOBREPOSICOES,
   VALIDADES_DA_CHAVE, VALIDADE_PADRAO_DA_CHAVE, type Ambiente, type ChaveListada, type EscopoDaChave, type SituacaoDaChave,
 } from "@/lib/chaves-api/regras";
 import { criarChaveAction, revogarChaveAction, trocarChaveAction } from "@/app/(app)/admin/integracoes/api/actions";
@@ -144,7 +144,8 @@ export function ChavesDeApi({ chaves, apiLigada, origem, faixa, abas }: { chaves
     ) : null;
 
   const exemplo = mostrada
-    ? `curl "${origem}/api/v1/${mostrada.escopos[0]?.split(":")[0] ?? "eu"}?limit=50" \\\n  -H "Authorization: Bearer ${mostrada.chave}"`
+    // A /eu responde com qualquer escopo (fase 5: há escopos de escrita, de DP e do Ops, que não leem lista).
+    ? `curl "${origem}/api/v1/eu" \\\n  -H "Authorization: Bearer ${mostrada.chave}"`
     : "";
 
   return (
@@ -292,6 +293,12 @@ export function ChavesDeApi({ chaves, apiLigada, origem, faixa, abas }: { chaves
                   onChange={(ev) => alternar(e, ev.target.checked)}
                 />
               ))}
+              {/* Dado pessoal em destaque (fase 5, FUN-1220): o CPF inteiro e a data de nascimento saem por esta chave. */}
+              {escopos.some((e) => ESCOPOS_EM_DESTAQUE.has(e)) && (
+                <Aviso tom="atencao" className="mt-1">
+                  Com “Dados pessoais”, o CPF inteiro e a data de nascimento saem por esta chave. Marque só se a integração precisa deles (LGPD).
+                </Aviso>
+              )}
             </fieldset>
             <RadioGroup<Ambiente>
               legenda="Ambiente"

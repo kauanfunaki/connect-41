@@ -7,8 +7,9 @@ import { isSubscriptionReadOnly } from "@/lib/subscription-policy";
 import { ErroApi } from "@/lib/api-v1/erros";
 import { limitesDoEscritorio } from "@/lib/api-v1/limitesDoPlanoServidor";
 import { SLUG_DO_SANDBOX } from "@/lib/api-v1/sandbox";
+import { revogarOpsDaCopia } from "./ops";
 import {
-  ESCOPOS_DA_CHAVE, MODULO_API_ESCRITA, MODULO_API_LEITURA, PREFIXO_DA_CHAVE, ehEscopoDeEscrita, chaveDoCabecalho, gravarEscoposDaChave, gravarIps,
+  ESCOPOS_DA_CHAVE, MODULO_API_ESCRITA, MODULO_API_LEITURA, PISTA_DA_COPIA_DO_OPS, PREFIXO_DA_CHAVE, ehEscopoDeEscrita, chaveDoCabecalho, gravarEscoposDaChave, gravarIps,
   ipPermitido, lerEscoposDaChave, lerIps, novaChaveSchema, pistaDaChave, situacaoDaChave, trocaSchema,
   type Ambiente, type ChaveListada, type EscopoDaChave, type SituacaoDaChave,
 } from "./regras";
@@ -124,6 +125,8 @@ export async function trocarChave(ctx: AuthContext, id: string, raw: unknown): P
   const antiga = await chaveDoEscritorio(tenantId, id);
   const agora = new Date();
   if (situacaoDaChave(antiga, false, agora) !== "ativa") throw new ErroApi("conflict", "Só dá para trocar uma chave ativa.");
+  // A cópia de uma chave do Ops (fase 5, FUN-1220): o token ops_ se troca na tela do Ops Center.
+  if (antiga.hint === PISTA_DA_COPIA_DO_OPS) throw new ErroApi("conflict", "Esta chave veio do Ops Center: troque o token na tela do Ops Center, ou crie uma chave nova com o escopo Ops Center.");
   const db = getPrisma();
   const jaTrocada = await db.apiKey.count({ where: { tenantId, previousKeyId: id } });
   if (jaTrocada) throw new ErroApi("conflict", "Esta chave já foi trocada. Use a nova.");
@@ -158,6 +161,11 @@ export async function revogarChave(ctx: AuthContext, id: string): Promise<void> 
   const atual = await chaveDoEscritorio(tenantId, id);
   if (atual.revokedAt) return;
   await getPrisma().apiKey.updateMany({ where: { id, tenantId, revokedAt: null }, data: { revokedAt: new Date(), revokedById: ctx.userId } });
+  // A cópia de uma chave do Ops (fase 5, FUN-1220): o token ops_ de mesmo hash para junto.
+  if (atual.hint === PISTA_DA_COPIA_DO_OPS) {
+    const copia = await getPrisma().apiKey.findFirst({ where: { id, tenantId }, select: { keyHash: true } });
+    if (copia) await revogarOpsDaCopia(tenantId, copia.keyHash);
+  }
   await logAudit({ tenantId, userId: ctx.userId, action: "chave_api.revoke", entityType: "ApiKey", entityId: id, metadata: { nome: atual.name, pista: atual.hint } });
 }
 

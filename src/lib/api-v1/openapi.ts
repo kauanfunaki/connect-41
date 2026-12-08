@@ -11,6 +11,10 @@ import {
   saidaDaEmpresa, saidaDoArquivo, saidaDoChamado, saidaDoChamadoDetalhado, saidaDoDocumentoFiscal,
 } from "./onda1/contrato";
 import { corpoDaSituacaoDaTarefa, corpoDoChamadoNovo, corpoDoComentario, saidaDaTarefa, saidaDoComentario } from "./onda2/contrato";
+import {
+  consultaDeColaboradores, consultaDeGuias, consultaDePendencias, consultaDeTarefas,
+  saidaDaGuia, saidaDaPendencia, saidaDaPendenciaDetalhada, saidaDaTarefaDetalhada, saidaDaTarefaLida, saidaDoColaborador,
+} from "./onda5/contrato";
 
 // O contrato da API pública em OpenAPI 3.1 (06/12/2026, FUN-1160), servido em
 // `GET /api/v1/openapi.json`. As entradas saem dos mesmos esquemas zod que o
@@ -184,6 +188,39 @@ export const OPERACOES: OperacaoDaApi[] = [
     resumo: "Mudar a coluna de uma tarefa",
     descricao: "Com If-Match: o ETag da tarefa (o da leitura, ou o que volta no 412). Diferente do atual, 412 com o ETag de agora. A tarefa de uma solicitação ou de um processo não se move por aqui (409).",
   },
+  // A leitura da fase 5 (08/12/2026, FUN-1220): só com a chave do escritório.
+  {
+    metodo: "get", caminho: "/api/v1/tarefas", operationId: "listarTarefas", tag: "Tarefas", escopo: "tarefas:ler", soChave: true, status: 200, consulta: consultaDeTarefas, saida: pagina(saidaDaTarefaLida),
+    resumo: "Listar tarefas", descricao: "Por (updatedAt, id), com `next_cursor`. Inclui as subtarefas (`parentItemId`).",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/tarefas/{id}", operationId: "verTarefa", tag: "Tarefas", escopo: "tarefas:ler", soChave: true, status: 200, saida: saidaDaTarefaDetalhada,
+    resumo: "Ver uma tarefa", descricao: "Com a descrição e o `ETag` no cabeçalho: o If-Match do PATCH da situação.",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/pendencias", operationId: "listarPendencias", tag: "Pendências", escopo: "pendencias:ler", soChave: true, status: 200, consulta: consultaDePendencias, saida: pagina(saidaDaPendencia),
+    resumo: "Listar pendências ao cliente", descricao: "Por (updatedAt, id), com `next_cursor`.",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/pendencias/{id}", operationId: "verPendencia", tag: "Pendências", escopo: "pendencias:ler", soChave: true, status: 200, saida: saidaDaPendenciaDetalhada,
+    resumo: "Ver uma pendência", descricao: "Com a descrição.",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/guias", operationId: "listarGuias", tag: "Guias", escopo: "guias:ler", soChave: true, status: 200, consulta: consultaDeGuias, saida: pagina(saidaDaGuia),
+    resumo: "Listar guias", descricao: "Por (updatedAt, id), com `next_cursor`. O PDF sai em /api/v1/arquivos/{fileId}/conteudo, com arquivos:ler.",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/guias/{id}", operationId: "verGuia", tag: "Guias", escopo: "guias:ler", soChave: true, status: 200, saida: saidaDaGuia,
+    resumo: "Ver uma guia",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/dp/colaboradores", operationId: "listarColaboradores", tag: "DP", escopo: "dp:ler", soChave: true, status: 200, consulta: consultaDeColaboradores, saida: pagina(saidaDoColaborador),
+    resumo: "Listar colaboradores", descricao: "Os vínculos do DP, por (updatedAt, id). O CPF sai mascarado; inteiro, e com a data de nascimento, só com o escopo dados-pessoais:ler. Sem salário nem conta bancária.",
+  },
+  {
+    metodo: "get", caminho: "/api/v1/dp/colaboradores/{id}", operationId: "verColaborador", tag: "DP", escopo: "dp:ler", soChave: true, status: 200, saida: saidaDoColaborador,
+    resumo: "Ver um colaborador",
+  },
 ];
 
 /** O esquema JSON da entrada, sem o `$schema` de topo (no OpenAPI 3.1 ele é o do documento). */
@@ -299,6 +336,9 @@ export function documentoOpenApi(base: string) {
       { name: "Arquivos", description: "Os Arquivos das empresas e do escritório. Chave do escritório." },
       { name: "Chamados", description: "Os chamados. Chave do escritório." },
       { name: "Tarefas", description: "As tarefas dos Quadros. Chave do escritório." },
+      { name: "Pendências", description: "Os pedidos de documento, informação e confirmação ao cliente. Chave do escritório." },
+      { name: "Guias", description: "As guias emitidas. Chave do escritório." },
+      { name: "DP", description: "Os colaboradores do DP, com o dado pessoal à parte (dados-pessoais:ler). Chave do escritório." },
     ],
     paths,
     components: {

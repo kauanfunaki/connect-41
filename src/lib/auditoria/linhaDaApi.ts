@@ -36,6 +36,15 @@ const DA_ROTA: Readonly<Record<string, { frase: string; area: ChaveDaAreaDaAudit
   "/api/v1/arquivos/{id}/conteudo": { frase: "o conteúdo de um arquivo", area: "arquivos" },
   "/api/v1/chamados": { frase: "a lista de chamados", area: "chamados" },
   "/api/v1/chamados/{id}": { frase: "um chamado", area: "chamados" },
+  // A leitura da fase 5 (08/12/2026, FUN-1220).
+  "/api/v1/tarefas": { frase: "a lista de tarefas", area: "gestao" },
+  "/api/v1/tarefas/{id}": { frase: "uma tarefa", area: "gestao" },
+  "/api/v1/pendencias": { frase: "a lista de pendências ao cliente", area: "bpo" },
+  "/api/v1/pendencias/{id}": { frase: "uma pendência ao cliente", area: "bpo" },
+  "/api/v1/guias": { frase: "a lista de guias", area: "fiscal" },
+  "/api/v1/guias/{id}": { frase: "uma guia", area: "fiscal" },
+  "/api/v1/dp/colaboradores": { frase: "a lista de colaboradores do DP", area: "dp" },
+  "/api/v1/dp/colaboradores/{id}": { frase: "um colaborador do DP", area: "dp" },
 };
 
 /**

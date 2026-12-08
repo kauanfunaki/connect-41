@@ -36,7 +36,22 @@ export const ESCOPOS_DA_CHAVE = {
   "chamados:escrever": { rotulo: "Abrir e comentar chamados", descricao: "Abre chamados e comenta neles", modulo: "helpdesk", escrita: true },
   "arquivos:escrever": { rotulo: "Enviar arquivos", descricao: "Guarda arquivos nas pastas dos Arquivos", modulo: "arquivos", escrita: true },
   "tarefas:escrever": { rotulo: "Mover tarefas", descricao: "Muda a coluna (a situação) das tarefas dos Quadros", modulo: null, escrita: true },
+  // A leitura da fase 5 (08/12/2026, FUN-1220).
+  "tarefas:ler": { rotulo: "Tarefas", descricao: "As tarefas dos Quadros, com o ETag para mover", modulo: null, escrita: false },
+  "pendencias:ler": { rotulo: "Pendências ao cliente", descricao: "Os pedidos de documento, informação e confirmação", modulo: "bpo_pendencias", escrita: false },
+  "guias:ler": { rotulo: "Guias", descricao: "As guias emitidas, com o vencimento e a linha digitável", modulo: null, escrita: false },
+  "dp:ler": { rotulo: "DP: colaboradores", descricao: "Os colaboradores do DP, com o CPF mascarado", modulo: "dp2_colaboradores", escrita: false },
+  "dados-pessoais:ler": {
+    rotulo: "Dados pessoais", descricao: "O CPF inteiro e a data de nascimento de quem aparece nas outras leituras (LGPD: só se a integração precisa)",
+    modulo: null, escrita: false,
+  },
+  // A chave única (fase 5): os robôs e as automações do Ops Center, no /api/ops.
+  "ops:*": { rotulo: "Ops Center", descricao: "Os robôs e as automações do Ops Center (/api/ops)", modulo: "tech_ops_center", escrita: false },
 } as const satisfies Record<string, { rotulo: string; descricao: string; modulo: string | null; escrita: boolean }>;
+/** Os escopos que a tela mostra em destaque, com o aviso: dado pessoal (LGPD). */
+export const ESCOPOS_EM_DESTAQUE: ReadonlySet<string> = new Set(["dados-pessoais:ler"]);
+/** A cópia de uma chave do Ops Center (fase 5): a pista não mostra nada do token `ops_`. */
+export const PISTA_DA_COPIA_DO_OPS = "ops_…";
 export type EscopoDaChave = keyof typeof ESCOPOS_DA_CHAVE;
 export const LISTA_DE_ESCOPOS_DA_CHAVE = Object.keys(ESCOPOS_DA_CHAVE) as EscopoDaChave[];
 export const ehEscopoDaChave = (v: string): v is EscopoDaChave => v in ESCOPOS_DA_CHAVE;
@@ -184,7 +199,11 @@ export type ChaveListada = {
 };
 
 /** As rotas que só aceitam a chave do escritório: a leitura da onda 1 e a escrita da fase 2 (as tarefas). */
-export const ROTAS_DA_CHAVE = ["/api/v1/empresas", "/api/v1/documentos-fiscais", "/api/v1/arquivos", "/api/v1/chamados", "/api/v1/tarefas"] as const;
+export const ROTAS_DA_CHAVE = [
+  "/api/v1/empresas", "/api/v1/documentos-fiscais", "/api/v1/arquivos", "/api/v1/chamados", "/api/v1/tarefas",
+  // A leitura da fase 5 (08/12/2026, FUN-1220).
+  "/api/v1/pendencias", "/api/v1/guias", "/api/v1/dp",
+] as const;
 export function ehRotaDaChave(pathname: string): boolean {
   return ROTAS_DA_CHAVE.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 }

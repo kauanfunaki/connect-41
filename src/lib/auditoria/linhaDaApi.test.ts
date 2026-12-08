@@ -34,7 +34,8 @@ describe("linha da chamada da API", () => {
 
   it("o filtro de área recorta pelas rotas", () => {
     expect(rotasDaArea("chamados")).toEqual(["/api/v1/chamados", "/api/v1/chamados/{id}", "/api/v1/chamados/{id}/comentarios"]);
-    expect(rotasDaArea("dp")).toEqual([]);
+    expect(rotasDaArea("dp")).toEqual(["/api/v1/dp/colaboradores", "/api/v1/dp/colaboradores/{id}"]);
+    expect(rotasDaArea("societario")).toEqual([]);
   });
 });
 

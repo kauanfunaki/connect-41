@@ -3588,6 +3588,8 @@ model PipelineItem {
   // (MEL-1155, 07/12/2026): parser ngram, criado na migration
   // 20261207150000_busca_por_ngram, sem lista de palavras vazias.
   @@fulltext([title])
+  // A leitura pela API (08/12/2026, fase 5, FUN-1220): updated_since e o cursor.
+  @@index([tenantId, updatedAt, id])
   @@map("pipeline_items")
 }
 
@@ -5689,6 +5691,8 @@ model ClientRequest {
   @@index([tenantId, companyId, status])
   @@index([financeEntryId])
   @@index([tenantId, sectorCode, status])
+  // A leitura pela API (08/12/2026, fase 5, FUN-1220): updated_since e o cursor.
+  @@index([tenantId, updatedAt, id])
   @@map("client_requests")
 }
 
@@ -7671,6 +7675,8 @@ model Dp2Vinculo {
 
   @@index([tenantId, companyId])
   @@index([companyId])
+  // A leitura pela API (08/12/2026, fase 5, FUN-1220): updated_since e o cursor.
+  @@index([tenantId, updatedAt, id])
   @@map("dp2_vinculos")
 }
 
@@ -12382,6 +12388,8 @@ model Guia {
   @@index([tenantId, companyId, competencia])
   @@index([tenantId, vencimento])
   @@index([driveFileId])
+  // A leitura pela API (08/12/2026, fase 5, FUN-1220): updated_since e o cursor.
+  @@index([tenantId, updatedAt, id])
   @@map("guias")
 }
 
