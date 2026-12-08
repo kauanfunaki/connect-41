@@ -10,6 +10,7 @@
 // Puro, sem banco (o PDF sai em memória).
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { soWinAnsi } from "./tabelaPdf";
 import { r2 } from "@/lib/rescisao/constantes";
 
 export type CompetenciaDoTermo = {
@@ -59,7 +60,7 @@ export function montarTermo(ano: number, competencias: readonly CompetenciaDoTer
 }
 
 const REAIS = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const limpo = (t: string) => t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7E -ÿ]/g, "");
+const limpo = soWinAnsi;
 const mesBr = (c: string) => `${c.slice(5, 7)}/${c.slice(0, 4)}`;
 
 /** O termo em PDF (A4): partes, período, os valores pagos e as assinaturas, com o campo do sindicato. */

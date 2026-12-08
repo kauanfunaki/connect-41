@@ -20,8 +20,16 @@ export type BlocoDoPdf =
   | { tipo: "quebra" };
 
 const NUM = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-/** pdf-lib com as fontes padrão só escreve WinAnsi: troca o que fica de fora. */
-export const textoDoPdf = (t: string) => t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/·/g, "-").replace(/[^\x20-\x7E -ÿ]/g, "");
+/**
+ * pdf-lib com as fontes padrão só escreve WinAnsi: troca aspas e travessões
+ * curvos e tira o resto fora do ASCII visível (0x20–0x7E) e do Latin-1
+ * visível (0xA0–0xFF). Os PDFs do DP tinham cópias com um espaço comum no
+ * lugar do 0xA0, e a faixa virava 0x20–0xFF: os controles 0x7F–0x9F passavam
+ * e a Helvetica não os desenha (CodeQL, MEL-1270).
+ */
+export const soWinAnsi = (t: string) => t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/[^\x20-\x7E\xA0-\xFF]/g, "");
+/** O texto das tabelas: o `soWinAnsi`, com o ponto do meio virando hífen. */
+export const textoDoPdf = (t: string) => soWinAnsi(t.replace(/·/g, "-"));
 const celula = (v: CelulaDoPdf) => (v == null ? "" : typeof v === "number" ? NUM.format(v) : v);
 
 export async function pdfDeBlocos(blocos: readonly BlocoDoPdf[], opcoes: { paisagem?: boolean; rodape?: string } = {}): Promise<Uint8Array> {

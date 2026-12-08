@@ -301,32 +301,35 @@ export function conferirCorpo(
   operacao: "gravar" | "apagar" | "criar",
   corpo: { chave?: unknown; chaves?: unknown; valor?: unknown },
 ): Record<string, string> {
-  const erros: Record<string, string> = {};
+  // O nome do campo vem do corpo: num objeto comum, `erros["__proto__"] = …` não
+  // grava nada, e o campo desconhecido "__proto__" passava sem erro. Num Map,
+  // ele é um nome como outro qualquer (MEL-1270, CodeQL).
+  const erros = new Map<string, string>();
   const objeto = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
   if (operacao !== "criar") {
     const chaves = corpo.chaves !== undefined ? corpo.chaves : [corpo.chave];
     if (!Array.isArray(chaves) || chaves.length < 1 || chaves.length > 1000) return { chave: "informe de 1 a 1000 chaves" };
     for (const k of chaves) {
       if (!objeto(k)) return { chave: "chave inválida" };
-      for (const nome of Object.keys(k)) if (!def.chave.some((c) => c.nome === nome)) erros[nome] = "campo desconhecido";
+      for (const nome of Object.keys(k)) if (!def.chave.some((c) => c.nome === nome)) erros.set(nome, "campo desconhecido");
       for (const c of def.chave) {
-        if (!(c.nome in k)) { erros[c.nome] = "obrigatório na chave"; continue; }
+        if (!(c.nome in k)) { erros.set(c.nome, "obrigatório na chave"); continue; }
         const m = motivoDoCampo(c, k[c.nome]);
-        if (m) erros[c.nome] = m;
+        if (m) erros.set(c.nome, m);
       }
     }
   }
-  if (operacao === "apagar") return erros;
-  if (!objeto(corpo.valor)) return { ...erros, valor: "informe os valores" };
+  if (operacao === "apagar") return Object.fromEntries(erros);
+  if (!objeto(corpo.valor)) return Object.fromEntries([...erros, ["valor", "informe os valores"]]);
   const fase = operacao === "criar" ? "criar" : "editar";
   for (const [nome, v] of Object.entries(corpo.valor)) {
     const campo = def.valor.find((c) => c.nome === nome && (!c.so || c.so === fase));
-    if (!campo) { erros[nome] = "campo desconhecido"; continue; }
+    if (!campo) { erros.set(nome, "campo desconhecido"); continue; }
     const m = motivoDoCampo(campo, v);
-    if (m) erros[nome] = m;
+    if (m) erros.set(nome, m);
   }
-  if (Object.keys(corpo.valor).length === 0) erros.valor = "nenhum valor para gravar";
-  return erros;
+  if (Object.keys(corpo.valor).length === 0) erros.set("valor", "nenhum valor para gravar");
+  return Object.fromEntries(erros);
 }
 
 /** Os CNPJs de estabelecimento citados no corpo — a Server Action confere cada um contra o alcance. */
