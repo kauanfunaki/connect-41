@@ -20,6 +20,9 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth/context", () => ({ getAuthContext: vi.fn(async () => ({ userId: "u1", tenantId: "t1", role: "ADMIN", sectors: [] })), podeExcluir: () => true }));
 vi.mock("@/lib/auth/modulo", () => ({ podeNoModulo: vi.fn(async () => true) }));
 vi.mock("@/lib/auth/scope", () => ({ scopedPersonWhere: vi.fn(async () => ({ tenantId: "t1" })) }));
+// Quem entra só pelo "Também em…" não mexe na folha (BUG-1273, item 15).
+const folha = vi.hoisted(() => ({ recusa: null as string | null }));
+vi.mock("@/lib/dp2/acoesComuns", () => ({ recusaDaFolha: vi.fn(async () => folha.recusa) }));
 vi.mock("@/lib/dp/horasExtrasServidor", async (original) => ({ ...(await original<typeof import("./horasExtrasServidor")>()), lancarHoraExtraNaFolha: lancar }));
 
 const { tirarHoraExtraDaFolha } = await import("./horasExtrasServidor");
@@ -35,6 +38,7 @@ const evento = (id: string, situacao: string, mes = 12) => ({ id, competenciaId:
 
 beforeEach(() => {
   vi.clearAllMocks();
+  folha.recusa = null;
   db.overtimeEntry.findFirst.mockResolvedValue({ id: "he1", status: "ENVIADO_FOLHA", date: dia("2026-12-03") });
   db.dp2Evento.findMany.mockResolvedValue([evento("ev1", "CALCULADA")]);
 });
@@ -111,6 +115,14 @@ describe("as ações da ficha", () => {
   it("reprovar a enviada com a competência fechada: recusa e a hora extra fica enviada", async () => {
     db.dp2Evento.findMany.mockResolvedValue([evento("ev1", "FECHADA", 11)]);
     expect(await atualizarHoraExtra("p1", "he1", null, comStatus("REPROVADO"))).toEqual({ error: expect.stringMatching(/11\/2026, que está fechada/) });
+    expect(db.overtimeEntry.update).not.toHaveBeenCalled();
+    expect(db.dp2Evento.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("só pelo \"Também em…\": atualizar e remover recusam com o texto da folha, sem gravar (BUG-1273)", async () => {
+    folha.recusa = "é do setor dono desta tela";
+    expect(await atualizarHoraExtra("p1", "he1", null, comStatus("REPROVADO"))).toEqual({ error: "é do setor dono desta tela" });
+    expect(await excluirHoraExtra("p1", "he1")).toEqual({ error: "é do setor dono desta tela" });
     expect(db.overtimeEntry.update).not.toHaveBeenCalled();
     expect(db.dp2Evento.deleteMany).not.toHaveBeenCalled();
   });

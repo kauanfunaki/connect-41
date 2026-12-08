@@ -473,6 +473,21 @@ competência não abre; o holerite, os relatórios, a remessa e os recibos da
 competência e os PDFs de DP › Colaboradores respondem 403. O reajuste
 coletivo, os níveis e o reajuste da hora-aula recusam.
 
+Desde 08/12/2026 (BUG-1273, item 13 da varredura) Férias e Rescisões, e o
+Painel do DP com os Indicadores e o relatório montado (item 3), também estão
+em `TELAS_COM_SALARIO`.
+
+### A folha é do DP (08/12/2026, decisão do Kauan, BUG-1273, item 15)
+
+Quem entra numa tela do DP só pelo "Também em…" (o Recrutamento em DP ›
+Colaboradores) **vê, mas não mexe na folha**: lançar atestado e falta,
+ocorrência e advertência, ativar e inativar, aprovar hora extra e o que mais
+grava na competência ou no eSocial é do setor dono da tela e do acesso total.
+O botão aparece desabilitado com o motivo, e a ação recusa com o mesmo texto
+(`src/lib/dp2/folhaPeloTambemEm.ts`; a regra de tela em
+[TELA-EM-VARIOS-SETORES.md](./TELA-EM-VARIOS-SETORES.md)). A admissão digital
+pela ficha continua com o Recrutamento.
+
 **Como testar** (perfis de um setor só; a conta do Kauan é admin e vê tudo):
 
 1. Usuário só do Recrutamento, com DP › Colaboradores pelo "Também em…" e a
