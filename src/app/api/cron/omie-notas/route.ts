@@ -2,6 +2,7 @@ import { after, NextRequest, NextResponse } from "next/server";
 import { sincronizarTodasAsContasOmie } from "@/lib/integracoes/omie/sincronizacao";
 import { sincronizarTodoOFinanceiroOmie } from "@/lib/integracoes/omie/sincronizacaoFinanceiro";
 import { lerEstoquesDaMadrugada } from "@/lib/integracoes/omie/estoqueServidor";
+import { lerProducoesDaMadrugada } from "@/lib/integracoes/omie/producaoServidor";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,10 @@ export const dynamic = "force-dynamic";
 // Também a leitura do espelho do estoque (06/12/2026, MEL-1145): entre 2h e 6h,
 // algumas empresas por chamada, depois da resposta (`after`), para o n8n não
 // esperar a leitura do estoque. Fora desse horário, não faz nada.
+//
+// Depois do estoque, a da Produção (08/12/2026, FUN-1227): uma depois da
+// outra, para o "Falta comprar" usar o saldo já relido e a fila do Omie não
+// receber as duas leituras ao mesmo tempo.
 export async function POST(req: NextRequest) {
   const expected = process.env.CRON_SERVICE_TOKEN;
   const authHeader = req.headers.get("authorization");
@@ -23,11 +28,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
-  after(() =>
-    lerEstoquesDaMadrugada().catch((err) => {
+  after(async () => {
+    await lerEstoquesDaMadrugada().catch((err) => {
       console.error("[cron/omie-notas] estoque", err);
-    })
-  );
+    });
+    await lerProducoesDaMadrugada().catch((err) => {
+      console.error("[cron/omie-notas] produção", err);
+    });
+  });
 
   try {
     const contas = await sincronizarTodasAsContasOmie();

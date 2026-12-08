@@ -104,6 +104,10 @@ const EMPRESA: Ligacao[] = [
   { modelo: "OmieStockLocation", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["local de estoque lido do Omie", "locais de estoque lidos do Omie"] },
   { modelo: "OmieStockProduct", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["produto lido do Omie", "produtos lidos do Omie"] },
   { modelo: "OmieStockRead", campo: "company", fk: "companyId", tratamento: "apagar" },
+  // Espelho da Produção do Omie (08/12/2026, FUN-1227): também cópia da última leitura — sai com a empresa.
+  { modelo: "OmieProductionOrder", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["ordem de produção lida do Omie", "ordens de produção lidas do Omie"] },
+  { modelo: "OmieProductStructureItem", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["item de estrutura lido do Omie", "itens de estrutura lidos do Omie"] },
+  { modelo: "OmieProductionRead", campo: "company", fk: "companyId", tratamento: "apagar" },
   { modelo: "CashFlowAssumption", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["premissa do cenário", "premissas do cenário"], historico: true },
   { modelo: "DrePublicacao", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["mês da DRE publicado no portal", "meses da DRE publicados no portal"], historico: true },
   { modelo: "DrePublicacaoEmpresa", campo: "company", fk: "companyId", tratamento: "apagar", rotulo: ["marca da foto inicial da DRE", "marcas da foto inicial da DRE"], historico: true },
