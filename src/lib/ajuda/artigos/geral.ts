@@ -531,6 +531,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Para criar uma atividade completa, clique em “Nova tarefa”, no topo da lista. Escolha a aba — “Tarefa”, “Reunião” ou “Recorrente” —, escreva o nome e preencha a descrição e os botões de situação, responsável, vencimento, prioridade e etiquetas. Em “Campos” ficam a empresa ou pessoa, a capa e a estimativa. O clipe anexa arquivos.",
           "“Criar tarefa” cria e volta ao quadro; a seta ao lado dele tem “Criar e abrir” e “Criar e fazer outra”. Em “Modelos”, escolha um modelo do setor para preencher a janela, ou salve a tarefa que está preenchendo como modelo (datas e empresa não entram).",
           "Com a Ceci ligada para isso em Administração › IA, “Escrever com a Ceci” escreve um rascunho da descrição a partir do nome. Confira e ajuste antes de criar.",
+          "No “Kanban”, “Adicionar atividade”, no pé de cada coluna, abre a mesma janela da “Nova tarefa”, já com a situação daquela coluna.",
           "Para o cadastro rápido, na visão “Lista”, clique em “Adicionar atividade” no grupo do status, digite o nome e aperte Enter.",
           "Para criar a atividade de uma empresa ou pessoa, abra o campo de “Adicionar atividade” e clique em “criar para uma empresa ou pessoa”, embaixo dele; escolha quem é e clique em “Criar atividade”.",
           "Para criar uma subatividade, na visão “Lista”, passe o mouse na atividade e clique no “+” ao lado do nome; digite o nome e aperte Enter. A subatividade também pode ter subatividades, até 5 níveis abaixo da atividade.",

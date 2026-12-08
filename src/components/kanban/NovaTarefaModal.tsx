@@ -67,8 +67,9 @@ function dataCurta(iso: string): string {
  * Recorrente; o quadro no alto; nome grande; descrição com "Escrever com a
  * Ceci"; os chips de Status, Responsável, Vencimento, Prioridade e Etiquetas;
  * a seção Campos (empresa, capa, estimativa); e o rodapé com Modelos, anexo e
- * "Criar tarefa ▾". O "+ Adicionar atividade" em linha, nas colunas, continua
- * para o cadastro rápido. Antes, o botão do topo abria só esse campo em linha.
+ * "Criar tarefa ▾". Antes, o botão do topo abria só o campo em linha. Desde
+ * 07/12/2026 o "+ Adicionar atividade" do pé da coluna do Kanban também abre
+ * esta janela (`BotaoNovaTarefaNaColuna`); o campo em linha ficou na Lista.
  */
 export function BotaoNovaTarefa({ contexto, acoes, size }: Props & { size?: "sm" | "md" }) {
   const [aberto, setAberto] = useState(false);
@@ -78,6 +79,32 @@ export function BotaoNovaTarefa({ contexto, acoes, size }: Props & { size?: "sm"
         <Plus size={14} aria-hidden /> Nova tarefa
       </Button>
       {aberto && <NovaTarefaModal contexto={contexto} acoes={acoes} onFechar={() => setAberto(false)} />}
+    </>
+  );
+}
+
+/**
+ * O "+ Adicionar atividade" do pé da coluna do quadro (07/12/2026, Notion
+ * 07/12, ponto 1): abre a mesma janela do "+ Nova tarefa" do topo, já com a
+ * coluna escolhida. Antes abria o campo em linha (`NovaTarefaEmLinha`), que
+ * continua na visão Lista e no quadro de quem não tem o contexto da Nova tarefa.
+ * Alinhado à esquerda do pé, como o texto da coluna.
+ */
+export function BotaoNovaTarefaNaColuna({ contexto, acoes, stageId, nomeDaColuna }: Props & { stageId: string; nomeDaColuna: string }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        onClick={() => setAberto(true)}
+        aria-label={`Adicionar atividade em ${nomeDaColuna}`}
+        className="-ml-2.5"
+      >
+        <Plus size={11} aria-hidden /> Adicionar atividade
+      </Button>
+      {aberto && <NovaTarefaModal contexto={contexto} acoes={acoes} colunaInicial={stageId} onFechar={() => setAberto(false)} />}
     </>
   );
 }

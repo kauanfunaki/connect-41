@@ -32,9 +32,12 @@ ao lado.
 - **Não depende da cor:** o nome vai sempre escrito, e a bandeira cheia ×
   vazada separa quem pede atenção (Alta, Urgente) de quem não pede.
 - Baixa e Média são discretas de propósito: o olho vai para o que pede.
-- **Tamanhos:** `pequeno` (padrão, 13px) na tabela, no cartão e na linha de
-  ficha; `grande` no fato em destaque (a faixa de fatos da vaga), em que o
-  tamanho do texto vem de quem está em volta.
+- **Tamanhos:** `pequeno` (padrão, 13px) na tabela e na linha de ficha;
+  `grande` no fato em destaque (a faixa de fatos da vaga), em que o tamanho do
+  texto vem de quem está em volta; `cartao` (07/12/2026, Notion 07/12, ponto
+  31) no cartão do Kanban — 12px e peso médio em todo nível, a letra do prazo e
+  das etiquetas ao lado; a cor do nível continua (regra em
+  `DESIGN-SYSTEM-QUADRO.md`).
 - **Só o ícone** (`soIcone`): para lugar apertado (o canto do cartão do
   quadro). O nome vai na dica (`data-dica`) e no `aria-label`.
 
