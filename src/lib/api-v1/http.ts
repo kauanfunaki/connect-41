@@ -8,7 +8,7 @@ import type { Escopo } from "@/lib/tokens-pessoais/regras";
 // no cabeçalho — o proxy não põe sessão nestas rotas —, então não há cookie
 // para um site de fora aproveitar.
 
-const SEM_CACHE = { "Cache-Control": "no-store" };
+export const SEM_CACHE = { "Cache-Control": "no-store" };
 
 // O id da chamada (06/12/2026, FUN-1160): volta no cabeçalho `X-Request-Id` de
 // toda resposta e no `error.requestId` dos erros, para quem integra citar a
@@ -20,12 +20,12 @@ export function idDaChamada(request: Request): string {
   const veio = request.headers.get("x-request-id")?.trim();
   return veio && ID_ACEITO.test(veio) ? veio : `req_${randomUUID().replace(/-/g, "")}`;
 }
-const comId = (requestId: string | undefined, headers: Record<string, string>) => (requestId ? { ...headers, "X-Request-Id": requestId } : headers);
+export const comId = (requestId: string | undefined, headers: Record<string, string>) => (requestId ? { ...headers, "X-Request-Id": requestId } : headers);
 
 export function respostaDeErro(e: unknown, requestId?: string): Response {
   const id = requestId ? { requestId } : {};
   if (e instanceof ErroApi) {
-    const headers: Record<string, string> = comId(requestId, SEM_CACHE);
+    const headers: Record<string, string> = { ...comId(requestId, SEM_CACHE), ...e.cabecalhos };
     // RFC 6750: o 401 diz como se autenticar.
     if (e.status === 401) headers["WWW-Authenticate"] = `Bearer realm="connect", error="invalid_token"`;
     if (e.code === "insufficient_scope") headers["WWW-Authenticate"] = `Bearer realm="connect", error="insufficient_scope"`;

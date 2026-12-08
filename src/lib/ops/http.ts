@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { ZodError } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
@@ -6,16 +7,31 @@ import { acessoOps, ErroOps, autenticarWatcher, receberEvento, gerarToken, gerar
 import { criarChaveOps, alterarChaveOps, nomeChaveSchema } from "./chaves";
 import { editarWatcherSchema, filtrosSchema, instabilidadeSchema, slugSchema, versaoSchema, watcherSchema } from "./regras";
 
+// O erro do Ops no caminho do formato da v1 (07/12/2026, FUN-1160, fase 0):
+// o `error` continua em texto — o agente do motor e os robôs leem assim —, e
+// ganha ao lado o `code` estável e o `requestId` da chamada, que também volta
+// no cabeçalho `X-Request-Id` de toda resposta e sai no log do servidor. Na
+// fase 5, com as chaves do Ops migradas, o erro passa a ser o da v1 inteiro.
+const CODIGO_DO_STATUS: Record<number, string> = {
+  400: "validation_error", 401: "invalid_token", 403: "forbidden", 404: "not_found",
+  409: "conflict", 413: "payload_too_large", 415: "unsupported_media_type", 429: "rate_limited",
+};
+export const codigoDoErroOps = (status: number) => CODIGO_DO_STATUS[status] ?? (status === 503 ? "unavailable" : status >= 500 ? "internal_error" : "bad_request");
+
 export async function responderOps(fn: () => Promise<unknown>, duplicado = "Já existe uma automação com esse identificador.") {
-  try { return Response.json(await fn(), { headers: { "Cache-Control": "no-store" } }); }
+  const requestId = `req_${randomUUID().replace(/-/g, "")}`;
+  const cabecalhos = { "Cache-Control": "no-store", "X-Request-Id": requestId };
+  const erro = (status: number, corpo: { error: string; code?: string; details?: unknown }) =>
+    Response.json({ ...corpo, code: corpo.code ?? codigoDoErroOps(status), requestId }, { status, headers: cabecalhos });
+  try { return Response.json(await fn(), { headers: cabecalhos }); }
   catch (err) {
-    if (err instanceof ErroOps) return Response.json({ error: err.message }, { status: err.status });
+    if (err instanceof ErroOps) return erro(err.status, { error: err.message });
     // A mensagem escrita para a pessoa (a do repositório, por exemplo) vai no erro; o resto fica genérico.
-    if (err instanceof ZodError) return Response.json({ error: err.issues.find(i => i.code === "custom")?.message ?? "Confira os dados informados.", details: err.issues.map(i => ({ path: i.path, message: i.message })) }, { status: 400 });
-    if (err instanceof SyntaxError) return Response.json({ error: "JSON inválido." }, { status: 400 });
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return Response.json({ error: duplicado }, { status: 409 });
-    console.error("[ops] Falha na operação", err instanceof Error ? err.name : "erro");
-    return Response.json({ error: "Orquestrador indisponível. Confira a conexão e a migração do módulo." }, { status: 503 });
+    if (err instanceof ZodError) return erro(400, { error: err.issues.find(i => i.code === "custom")?.message ?? "Confira os dados informados.", details: err.issues.map(i => ({ path: i.path, message: i.message })) });
+    if (err instanceof SyntaxError) return erro(400, { error: "JSON inválido.", code: "invalid_json" });
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return erro(409, { error: duplicado });
+    console.error("[ops] Falha na operação", err instanceof Error ? err.name : "erro", requestId);
+    return erro(503, { error: "Orquestrador indisponível. Confira a conexão e a migração do módulo." });
   }
 }
 

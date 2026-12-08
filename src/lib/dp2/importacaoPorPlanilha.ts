@@ -287,11 +287,11 @@ export const MODELO_DE_LANCAMENTOS = {
     ["123.456.789-09", "", "Joana Ribeiro", "009", "", "250,00"],
     ["", "15", "Carlos Lima", "050", "1", ""],
   ],
-  ajuda: "Uma linha por colaborador e rubrica. Colaborador pelo CPF, pela matrícula ou pelo nome exato. Rubrica pelo código (DP 2 › Rubricas). Quantidade: horas (10:30 ou 10,5), dias ou %; Valor: em reais. Importar de novo troca o lançamento anterior da mesma pessoa e rubrica.",
+  ajuda: "Uma linha por colaborador e rubrica. Colaborador pelo CPF, pela matrícula ou pelo nome exato. Rubrica pelo código (DP › Rubricas). Quantidade: horas (10:30 ou 10,5), dias ou %; Valor: em reais. Importar de novo troca o lançamento anterior da mesma pessoa e rubrica.",
 };
 
 export const MODELO_DE_CADASTROS = {
   colunas: ["Nome", "CPF", "Nascimento", "Admissão", "Cargo", "Salário", "Categoria", "Tipo de salário", "Horas mensais", "Matrícula", "E-mail", "Dependentes IRRF", "Filhos salário-família"],
   exemplos: [["Maria da Silva", "529.982.247-25", "10/05/1990", "01/03/2027", "Auxiliar administrativo", "2.300,00", "101", "Mensal", "220", "16", "maria@exemplo.com.br", "1", "0"]],
-  ajuda: "Uma linha por colaborador. Obrigatórios: Nome, CPF, Admissão e Salário. Categoria do eSocial (101 = empregado; vazio vale 101). Tipo de salário: Mensal ou Horista. O resto do contrato se completa depois em DP 2 › Colaboradores.",
+  ajuda: "Uma linha por colaborador. Obrigatórios: Nome, CPF, Admissão e Salário. Categoria do eSocial (101 = empregado; vazio vale 101). Tipo de salário: Mensal ou Horista. O resto do contrato se completa depois em DP › Colaboradores.",
 };

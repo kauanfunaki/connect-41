@@ -85,10 +85,10 @@ export default async function NovaPessoaPage({
       <Breadcrumb
         items={
           kind === "interno"
-            ? [{ label: "DP", href: "/pessoas" }, { label: "Colaboradores", href: "/pessoas" }, { label: "Nova pessoa" }]
+            ? [{ label: "DP", href: "/pessoas" }, { label: "Quadro de pessoal", href: "/pessoas" }, { label: "Nova pessoa" }]
             : [
                 { label: "DP", href: "/colaboradores-clientes" },
-                { label: "Colaboradores", href: "/colaboradores-clientes" },
+                { label: "Quadro de pessoal", href: "/colaboradores-clientes" },
                 { label: "Novo colaborador" },
               ]
         }

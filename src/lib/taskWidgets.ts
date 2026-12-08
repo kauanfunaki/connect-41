@@ -252,7 +252,9 @@ export const TASK_WIDGETS: TaskWidgetDef[] = [
     slot: "main",
     grupo: "bloco",
     icone: "folha",
-    setores: ["dp2"],
+    // No DP desde 07/12/2026 (MIG-1173, etapa 1 do DP único): a chave
+    // "dp2-folha" ficou, para não perder o Meu dia de quem já o ligou.
+    setores: ["dp"],
     modulo: { codigo: "dp2_competencia", nivel: "ver" },
   },
   {

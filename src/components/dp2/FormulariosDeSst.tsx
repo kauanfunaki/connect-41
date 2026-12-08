@@ -75,7 +75,7 @@ export function FormulariosDeSst({ pessoas, ambientes = [], medicos = [] }: { pe
                 <Input id="procedimentos" name="procedimentos" placeholder="0295" defaultValue="0295" />
               </CampoForm>
               {medicos.length > 0 && (
-                <CampoForm label="Médico cadastrado" htmlFor="medicoId" className="sm:col-span-2" dica="Nome e CRM vêm do cadastro (DP 2 › Configuração da empresa), a não ser que você digite abaixo.">
+                <CampoForm label="Médico cadastrado" htmlFor="medicoId" className="sm:col-span-2" dica="Nome e CRM vêm do cadastro (DP › Configuração da empresa), a não ser que você digite abaixo.">
                   <Select id="medicoId" name="medicoId" defaultValue="">
                     <option value="">Digitar abaixo</option>
                     {medicos.map((m) => (
@@ -105,7 +105,7 @@ export function FormulariosDeSst({ pessoas, ambientes = [], medicos = [] }: { pe
             <div className="grid gap-4 sm:grid-cols-2">
               <Colaborador id="amb_personId" pessoas={pessoas} />
               {ambientes.length > 0 && (
-                <CampoForm label="Ambiente cadastrado" htmlFor="ambienteId" className="sm:col-span-2" dica="O que ficar em branco abaixo vem do ambiente (DP 2 › Configuração da empresa). Sem escolha, vale o ambiente do contrato.">
+                <CampoForm label="Ambiente cadastrado" htmlFor="ambienteId" className="sm:col-span-2" dica="O que ficar em branco abaixo vem do ambiente (DP › Configuração da empresa). Sem escolha, vale o ambiente do contrato.">
                   <Select id="ambienteId" name="ambienteId" defaultValue="">
                     <option value="">O do contrato, ou digitar abaixo</option>
                     {ambientes.map((a) => (

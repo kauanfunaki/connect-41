@@ -1070,7 +1070,7 @@ export async function registrarLicencaPremioAction(_: EstadoDoDp2, fd: FormData)
   if (!pessoa) return erro("Escolha um colaborador com contrato no DP 2.");
   if (!pessoa.admissionDate) return erro(`${pessoa.name} não tem data de admissão: o direito à licença-prêmio conta do início do contrato.`);
   const regra = await regraDaLicencaPremio(a.tenantId, companyId);
-  if (!regra) return erro("A convenção da empresa não tem licença-prêmio: informe os anos de casa e os dias em DP 2 › Convenções.");
+  if (!regra) return erro("A convenção da empresa não tem licença-prêmio: informe os anos de casa e os dias em DP › Convenções.");
   const data = texto(fd, "data");
   const naData = /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : hojeIso();
   const saldo = saldoDaLicencaPremio(isoDoDia(pessoa.admissionDate), naData, regra, await usosDaLicencaPremio(a.tenantId, pessoa.id));
@@ -1086,7 +1086,7 @@ export async function registrarLicencaPremioAction(_: EstadoDoDp2, fd: FormData)
     if (!(await acesso("dp2_esocial", "agir"))) doEsocial = " O S-2230 não foi gerado: falta permissão no eSocial do DP 2.";
     else {
       const r = await gerarAfastamento(a.tenantId, pessoa.id, { motivo: "16", inicio: u.data, fim: fimDoGozo(u), observacao: "Licença-prêmio" }, a.userId);
-      doEsocial = r.ok ? " O S-2230 (licença remunerada, motivo 16) foi para DP 2 › eSocial." : ` O S-2230 não foi gerado: ${r.erro}`;
+      doEsocial = r.ok ? " O S-2230 (licença remunerada, motivo 16) foi para DP › eSocial." : ` O S-2230 não foi gerado: ${r.erro}`;
     }
   }
   await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.licenca_premio_registrada", entityType: "Person", entityId: pessoa.id, metadata: { ocorrencia: criada.id, ...u, saldoAntes: saldo.saldo } });
@@ -1125,7 +1125,7 @@ export async function registrarAposentadoriaAction(_: EstadoDoDp2, fd: FormData)
     if (!(await acesso("dp2_esocial", "agir"))) doEsocial = " O S-2230 não foi gerado: falta permissão no eSocial do DP 2.";
     else {
       const r = await gerarAfastamento(a.tenantId, pessoa.id, { motivo: "06", inicio: ap.data, fim: null, observacao: ap.beneficio ? `NB ${ap.beneficio}` : null }, a.userId);
-      doEsocial = r.ok ? " O S-2230 (motivo 06) foi para DP 2 › eSocial e o salário sai da folha a partir dessa data." : ` O S-2230 não foi gerado: ${r.erro}`;
+      doEsocial = r.ok ? " O S-2230 (motivo 06) foi para DP › eSocial e o salário sai da folha a partir dessa data." : ` O S-2230 não foi gerado: ${r.erro}`;
     }
   }
   await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.aposentadoria_registrada", entityType: "Person", entityId: pessoa.id, metadata: { ocorrencia: criada.id, ...ap } });
@@ -1489,7 +1489,7 @@ export async function importarTotalizadoresAction(_: EstadoDoDp2, fd: FormData):
 /**
  * Aplica o reajuste da convenção a todos os empregados (CLT) ativos com
  * contrato na empresa: o percentual e, se houver, o piso. Cada mudança entra
- * no histórico salarial. O S-2206 de cada um sai depois, em DP 2 › eSocial.
+ * no histórico salarial. O S-2206 de cada um sai depois, em DP › eSocial.
  */
 export async function reajusteColetivoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_colaboradores", "agir");
@@ -1547,7 +1547,7 @@ export async function reajusteColetivoAction(_: EstadoDoDp2, fd: FormData): Prom
   return {
     ok: true,
     texto: `Reajuste aplicado a ${previsao.length} colaborador(es) a partir de ${r.data.split("-").reverse().join("/")}. ${
-      s2206 ? `${s2206} S-2206 gerado(s) em DP 2 › eSocial.` : "Gere o S-2206 de cada um em DP 2 › eSocial."
+      s2206 ? `${s2206} S-2206 gerado(s) em DP › eSocial.` : "Gere o S-2206 de cada um em DP › eSocial."
     }${passado ? " Os meses já fechados desde a data pagaram o salário antigo: lance as diferenças na competência aberta (Diferenças retroativas)." : ""}`,
   };
 }
@@ -1609,7 +1609,7 @@ export async function criarAmbienteAction(_: EstadoDoDp2, fd: FormData): Promise
   const r = await getPrisma().dp2Ambiente.create({ data: { tenantId: a.tenantId, companyId, ...amb, agentes: amb.agentes.join(", "), criadoPorId: a.userId }, select: { id: true } });
   await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.ambiente_criado", entityType: "Company", entityId: companyId, metadata: { ambiente: r.id, nome: amb.nome, agentes: amb.agentes } });
   revalidatePath("/dp2/configuracao");
-  return { ok: true, texto: `Ambiente "${amb.nome}" cadastrado. Ele aparece no S-2240 em DP 2 › eSocial.` };
+  return { ok: true, texto: `Ambiente "${amb.nome}" cadastrado. Ele aparece no S-2240 em DP › eSocial.` };
 }
 
 export async function criarMedicoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
@@ -1623,7 +1623,7 @@ export async function criarMedicoAction(_: EstadoDoDp2, fd: FormData): Promise<E
   const r = await getPrisma().dp2Medico.create({ data: { tenantId: a.tenantId, companyId, ...lido.medico, criadoPorId: a.userId }, select: { id: true } });
   await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.medico_criado", entityType: "Company", entityId: companyId, metadata: { medico: r.id, ...lido.medico } });
   revalidatePath("/dp2/configuracao");
-  return { ok: true, texto: `${lido.medico.nome} (CRM ${lido.medico.crm}/${lido.medico.uf}) cadastrado. Ele aparece no ASO em DP 2 › eSocial.` };
+  return { ok: true, texto: `${lido.medico.nome} (CRM ${lido.medico.crm}/${lido.medico.uf}) cadastrado. Ele aparece no ASO em DP › eSocial.` };
 }
 
 export async function excluirMedicoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
@@ -1673,7 +1673,7 @@ export async function criarEpiAction(_: EstadoDoDp2, fd: FormData): Promise<Esta
   await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.epi_criado", entityType: "Company", entityId: companyId, metadata: { epi: r.id, ...epi } });
   revalidatePath("/dp2/configuracao");
   revalidatePath("/dp2/colaboradores");
-  return { ok: true, texto: `EPI "${epi.nome}" (CA ${epi.ca}) cadastrado. As entregas ficam em DP 2 › Colaboradores.` };
+  return { ok: true, texto: `EPI "${epi.nome}" (CA ${epi.ca}) cadastrado. As entregas ficam em DP › Colaboradores.` };
 }
 
 export async function excluirEpiAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
@@ -1852,7 +1852,7 @@ export async function criarNivelAction(_: EstadoDoDp2, fd: FormData): Promise<Es
   await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.nivel_criado", entityType: "Company", entityId: companyId, metadata: { nivel: r.id, ...lido.nivel, horaAula } });
   revalidatePath("/dp2/configuracao");
   revalidatePath("/dp2/colaboradores");
-  return { ok: true, texto: `Nível "${lido.nivel.nome}" cadastrado com ${lido.nivel.faixas.length} faixa(s). Escolha o nível no contrato e aplique em DP 2 › Colaboradores.` };
+  return { ok: true, texto: `Nível "${lido.nivel.nome}" cadastrado com ${lido.nivel.faixas.length} faixa(s). Escolha o nível no contrato e aplique em DP › Colaboradores.` };
 }
 
 export async function excluirNivelAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
@@ -1988,7 +1988,7 @@ export async function reajusteDaHoraAulaAction(_: EstadoDoDp2, fd: FormData): Pr
   return {
     ok: true,
     texto: `Hora-aula alterada a partir de ${r.data.split("-").reverse().join("/")}: ${previsao.map((x) => `${x.nome} ${reaisDoTexto(x.antes)} → ${reaisDoTexto(x.depois)}`).join("; ")}. ${
-      s2206 ? `${s2206} S-2206 gerado(s) em DP 2 › eSocial.` : "Gere o S-2206 de cada um em DP 2 › eSocial."
+      s2206 ? `${s2206} S-2206 gerado(s) em DP › eSocial.` : "Gere o S-2206 de cada um em DP › eSocial."
     }`,
   };
 }
@@ -2072,7 +2072,7 @@ export async function registrarResilicaoAction(_: EstadoDoDp2, fd: FormData): Pr
     ok: true,
     texto: `Resilição de ${pessoa.name} gravada: ${aulasAntes} → ${r.aulasDepois} aulas por semana a partir de ${r.data.split("-").reverse().join("/")}. ${reaisDoTexto(verbas.naFolha)} entram na folha de ${String(mes).padStart(2, "0")}/${ano}${
       verbas.decimo.valor > 0 ? ` e ${reaisDoTexto(verbas.decimo.valor)} no 13º de ${ano}` : ""
-    }: recalcule a competência.${s2206 ? " S-2206 gerado em DP 2 › eSocial." : " Gere o S-2206 em DP 2 › eSocial."}`,
+    }: recalcule a competência.${s2206 ? " S-2206 gerado em DP › eSocial." : " Gere o S-2206 em DP › eSocial."}`,
   };
 }
 
@@ -2907,7 +2907,7 @@ export async function incluirSocioNoProLaboreAction(_: EstadoDoDp2, fd: FormData
   });
   await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.socio_no_pro_labore", entityType: "Person", entityId: pessoaId, metadata: { socio: socio.id, nome: socio.name, valor, inicio } });
   revalidatePath("/dp2/colaboradores");
-  return { ok: true, texto: `${socio.name} incluído(a) no pró-labore (categoria 723): R$ ${valor.toFixed(2).replace(".", ",")} por mês, com INSS de 11% e IRRF. Gere o S-2300 em DP 2 › eSocial.` };
+  return { ok: true, texto: `${socio.name} incluído(a) no pró-labore (categoria 723): R$ ${valor.toFixed(2).replace(".", ",")} por mês, com INSS de 11% e IRRF. Gere o S-2300 em DP › eSocial.` };
 }
 
 // ─── Perfis de empresa, cargos e funções (30/11/2026, funcionalidade-758) ──

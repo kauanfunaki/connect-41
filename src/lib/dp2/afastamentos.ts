@@ -1,6 +1,6 @@
 // Afastamentos no cálculo da folha (25/11/2026, funcionalidade-749, entrega 1).
 //
-// O afastamento é o S-2230 que o DP gera em DP 2 › eSocial (início, motivo da
+// O afastamento é o S-2230 que o DP gera em DP › eSocial (início, motivo da
 // Tabela 18 e, quando já se sabe, o fim). No mês, cada afastamento conta:
 // - doença ou acidente (motivos 01 e 03): os primeiros 15 dias são da empresa
 //   (salário normal); do 16º em diante o INSS paga o benefício e o salário

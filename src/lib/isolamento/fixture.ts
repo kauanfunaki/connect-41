@@ -181,6 +181,8 @@ export interface CredenciaisDeServico {
   pessoal: string;
   /** Credencial das automações do escritório (`ops_…`): os robôs e o Ops Center. */
   ops: string;
+  /** A chave de API do escritório (`c41k_…`, 07/12/2026, FUN-1161), com todos os escopos de leitura: a leitura da onda 1. */
+  escritorio: string;
 }
 
 /**
@@ -194,6 +196,7 @@ export async function credenciaisDeServico(p: PrismaClient, tenantId: string): P
   const hash = (token: string) => createHash("sha256").update(token).digest("hex");
   const pessoal = derivar("c41");
   const ops = derivar("ops");
+  const escritorio = derivar("c41k");
   const admin = await p.user.findFirstOrThrow({ where: { tenantId, role: "ADMIN" }, orderBy: { createdAt: "asc" }, select: { id: true } });
   const { LISTA_DE_ESCOPOS } = await import("@/lib/tokens-pessoais/regras");
   await p.personalApiToken.upsert({
@@ -202,6 +205,12 @@ export async function credenciaisDeServico(p: PrismaClient, tenantId: string): P
     create: { tenantId, userId: admin.id, name: "Bateria de isolamento", tokenHash: hash(pessoal), hint: pessoal.slice(-4), scopes: LISTA_DE_ESCOPOS.join(","), expiresAt: new Date("2030-12-01T12:00:00Z") },
   });
   await p.opsApiCredential.upsert({ where: { tenantId }, update: { tokenHash: hash(ops) }, create: { tenantId, tokenHash: hash(ops) } });
+  const { LISTA_DE_ESCOPOS_DA_CHAVE } = await import("@/lib/chaves-api/regras");
+  await p.apiKey.upsert({
+    where: { keyHash: hash(escritorio) },
+    update: { revokedAt: null, expiresAt: null, scopes: LISTA_DE_ESCOPOS_DA_CHAVE.join(","), allowedIps: null },
+    create: { tenantId, name: "Bateria de isolamento", hint: escritorio.slice(-4), keyHash: hash(escritorio), scopes: LISTA_DE_ESCOPOS_DA_CHAVE.join(","), createdById: admin.id },
+  });
   // A automação genérica e a do robô de Contratos e honorários, que só atende com ela ativa.
   const { SLUG_DO_ROBO } = await import("@/lib/honorarios/robo");
   for (const slug of [SLUG_DA_BATERIA, SLUG_DO_ROBO]) {
@@ -230,5 +239,5 @@ export async function credenciaisDeServico(p: PrismaClient, tenantId: string): P
     await p.opsApp.create({ data: { tenantId, name: "App da bateria" } });
     await p.opsApiKey.create({ data: { tenantId, name: "Chave da bateria" } });
   }
-  return { pessoal, ops };
+  return { pessoal, ops, escritorio };
 }

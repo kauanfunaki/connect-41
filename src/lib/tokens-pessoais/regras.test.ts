@@ -45,8 +45,10 @@ describe("token pessoal: regras sem banco", () => {
   });
 
   it("o proxy libera só a API do Controle interno, o ranking da Academia e o MCP", () => {
-    for (const p of ["/api/mcp", "/api/v1/controle-interno", "/api/v1/controle-interno/abc", "/api/v1/controle-interno/abc/anexos", "/api/v1/academia/ranking", "/api/v1/eu", "/api/v1/openapi.json"]) expect(ehRotaDeTokenPessoal(p), p).toBe(true);
-    for (const p of ["/api/mcpx", "/api/mcp/outra", "/api/v1/controle-internox", "/api/v1/outro", "/api/tech-interno/anexos", "/controle-interno", "/api/v1/academia", "/api/academia/imagens", "/academia/ranking", "/api/v1/eu/outra", "/api/v1/eux", "/api/v1/openapi.jsonx"]) expect(ehRotaDeTokenPessoal(p), p).toBe(false);
+    for (const p of ["/api/mcp", "/api/v1/controle-interno", "/api/v1/controle-interno/abc", "/api/v1/controle-interno/abc/anexos", "/api/v1/academia/ranking", "/api/v1/eu", "/api/v1/openapi.json",
+      // A leitura da onda 1 com a chave do escritório (07/12/2026, FUN-1161): passa sem a sessão, conferida na rota.
+      "/api/v1/empresas", "/api/v1/documentos-fiscais/x/xml", "/api/v1/arquivos/x/conteudo", "/api/v1/chamados/x"]) expect(ehRotaDeTokenPessoal(p), p).toBe(true);
+    for (const p of ["/api/mcpx", "/api/mcp/outra", "/api/v1/controle-internox", "/api/v1/outro", "/api/tech-interno/anexos", "/controle-interno", "/api/v1/academia", "/api/academia/imagens", "/academia/ranking", "/api/v1/eu/outra", "/api/v1/eux", "/api/v1/openapi.jsonx", "/api/v1/empresasx", "/api/documentos-fiscais/xml"]) expect(ehRotaDeTokenPessoal(p), p).toBe(false);
   });
 
   it("o escopo da Academia é só leitura e não puxa o do Controle interno", () => {

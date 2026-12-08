@@ -49,7 +49,7 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
   const params = await searchParams;
   const empresaPedida = Array.isArray(params.empresa) ? params.empresa[0] : params.empresa;
   const tela = await abrirTelaDeEmpresaDoDp2("dp2_painel", empresaPedida);
-  const cabecalho = <PageHeader title="Indicadores e relatórios" subtitle={tela.empresa ? tela.empresa.nome : undefined} action={<Button href="/dp2" variant="secondary">Painel do DP 2</Button>} />;
+  const cabecalho = <PageHeader title="Indicadores e relatórios" subtitle={tela.empresa ? tela.empresa.nome : undefined} action={<Button href="/dp2" variant="secondary">Painel do DP</Button>} />;
   if (!tela.empresa) {
     return (
       <PageContainer>

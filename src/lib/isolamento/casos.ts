@@ -17,6 +17,8 @@ export interface Variante {
 export interface ContextoDoCaso {
   tokenPessoal: string;
   tokenDoOps: string;
+  /** A chave de API do escritório A (`c41k_…`, 07/12/2026, FUN-1161), com todos os escopos de leitura. */
+  chaveDoEscritorio: string;
 }
 
 export interface CasoExplicito {
@@ -111,6 +113,18 @@ function rotaDeRobo(metodo: string, rotulo: string, modelo: string, caminho: (id
   };
 }
 
+/**
+ * Uma rota da leitura da onda 1 com a chave do escritório A (07/12/2026,
+ * FUN-1161): o id do B no caminho (`id`) ou na consulta. O registro do B não é
+ * achado, e a lista filtrada pelo id do B volta vazia.
+ */
+function rotaDaChave(rotulo: string, modelo: string, caminho: (id: string) => string, comId = true): CasoExplicito["variantes"] {
+  return (b, _a, ctx) => {
+    const id = g(b, modelo);
+    return [{ nome: rotulo, pedido: [id], chamar: rotaComToken("GET", caminho(id), ctx.chaveDoEscritorio, comId ? { id } : {}) }];
+  };
+}
+
 /** O slug da automação de teste que a bateria cria nos dois escritórios (fixture.ts). */
 export const SLUG_DA_BATERIA = "bateria_isolamento";
 const SLUG = SLUG_DA_BATERIA;
@@ -140,7 +154,7 @@ function opsCenter(metodo: string, montar: (b: IdsPorModelo, a: IdsPorModelo) =>
 }
 
 /** Os casos de Server Action não usam os tokens das integrações. */
-const SEM_TOKEN: ContextoDoCaso = { tokenPessoal: "", tokenDoOps: "" };
+const SEM_TOKEN: ContextoDoCaso = { tokenPessoal: "", tokenDoOps: "", chaveDoEscritorio: "" };
 
 /** Um e-mail que não se repete entre rodadas: o cadastro repetido pararia antes do id do B. */
 const emailNovo = (quem: string) => `bateria.${quem}.${Date.now()}.${Math.floor(Math.random() * 1e6)}@exemplo.com.br`;
@@ -285,6 +299,24 @@ export const CASOS_EXPLICITOS: Record<string, CasoExplicito> = {
   "src/app/api/v1/controle-interno/[id]/anexos/route.ts#POST": {
     variantes: apiV1("POST", "anexo no item do outro", (b) => ({ id: g(b, "TechInternalItem"), corpo: anexoDoTeste(), pedido: [g(b, "TechInternalItem")] })),
   },
+  // A leitura da onda 1 com a chave do escritório (07/12/2026, FUN-1161).
+  "src/app/api/v1/empresas/[id]/route.ts#GET": { variantes: rotaDaChave("empresa do outro", "Company", (id) => `/api/v1/empresas/${id}`) },
+  "src/app/api/v1/documentos-fiscais/route.ts#GET": {
+    variantes: rotaDaChave("notas filtradas pela empresa do outro", "Company", (id) => `/api/v1/documentos-fiscais?empresa=${id}&sentido=saida`, false),
+  },
+  "src/app/api/v1/documentos-fiscais/[id]/route.ts#GET": { variantes: rotaDaChave("nota do outro", "FiscalDocument", (id) => `/api/v1/documentos-fiscais/${id}`) },
+  "src/app/api/v1/documentos-fiscais/[id]/xml/route.ts#GET": { variantes: rotaDaChave("XML da nota do outro", "FiscalDocument", (id) => `/api/v1/documentos-fiscais/${id}/xml`) },
+  "src/app/api/v1/arquivos/route.ts#GET": {
+    variantes: (b, a, ctx) => [
+      ...rotaDaChave("arquivos filtrados pela empresa do outro", "Company", (id) => `/api/v1/arquivos?empresa=${id}`, false)(b, a, ctx),
+      ...rotaDaChave("arquivos filtrados pela pasta do outro", "DriveFolder", (id) => `/api/v1/arquivos?pasta=${id}`, false)(b, a, ctx),
+    ],
+  },
+  "src/app/api/v1/arquivos/[id]/conteudo/route.ts#GET": { variantes: rotaDaChave("conteúdo do arquivo do outro", "DriveFile", (id) => `/api/v1/arquivos/${id}/conteudo`) },
+  "src/app/api/v1/chamados/[id]/route.ts#GET": { variantes: rotaDaChave("chamado do outro", "HelpdeskTicket", (id) => `/api/v1/chamados/${id}`) },
+  // A tela das chaves: trocar e revogar a chave do outro escritório não acham a chave.
+  "src/app/(app)/admin/integracoes/api/actions.ts#trocarChaveAction": { variantes: action("trocarChaveAction", "troca da chave do outro", (b) => [g(b, "ApiKey"), 7]) },
+  "src/app/(app)/admin/integracoes/api/actions.ts#revogarChaveAction": { variantes: action("revogarChaveAction", "revogação da chave do outro", (b) => [g(b, "ApiKey")]) },
   "src/app/api/mcp/route.ts#POST": {
     variantes: (b, _a, ctx) => {
       const item = g(b, "TechInternalItem");
