@@ -144,9 +144,14 @@ uma cópia guardada de um sistema de fora e deixa pedir de novo.
 - **Uma peça só** (08/12/2026, FUN-1227): o desenho e o relógio moram em
   `components/omie/AtualizarDoOmie.tsx`; cada tela passa só a Server Action
   que pede a leitura e a dica do botão, num invólucro de uma linha
-  (`AtualizarEstoqueDoOmie`, `AtualizarProducaoDoOmie`). Tela nova com cópia
-  do Omie usa a mesma peça, não copia o botão. O esqueleto da primeira
-  leitura (`EsqueletoDoEstoque`) aceita a frase da tela (`frase`).
+  (`AtualizarEstoqueDoOmie`, `AtualizarProducaoDoOmie`, `AtualizarNotasDoOmie`).
+  Tela nova com cópia do Omie usa a mesma peça, não copia o botão. O esqueleto
+  da primeira leitura (`EsqueletoDoEstoque`) aceita a frase da tela (`frase`).
+- **Relatório sobre cópia do Omie** (08/12/2026, Compras por categoria): o
+  "Atualizado há X"/"Atualizar do Omie" vem antes do "Exportar", na mesma
+  linha do cabeçalho — o relatório só vale com a leitura recente, e quem
+  exporta vê de quando é o dado. O Exportar só aparece depois da primeira
+  leitura que deu certo.
 
 ## Voltar × trilha
 

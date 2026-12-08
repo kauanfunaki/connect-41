@@ -1,7 +1,8 @@
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ListaDasParcelas, ListaDoFaturamento, QuadroDosPedidos } from "./ProntosDoBpo";
+import { ListaDasCompras, ListaDasParcelas, ListaDoFaturamento, QuadroDasCompras, QuadroDosPedidos } from "./ProntosDoBpo";
+import { resumirCompras, type ItemDeCompra } from "@/lib/relatorios/comprasPorCategoria";
 import { RelatoriosProntos } from "./AbasDosRelatorios";
 import { montarFaturamento, ordenarParcelas, parcelasAFaturar, resumirPedidos, type NotaDoFaturamento } from "@/lib/relatorios/prontosDoBpo";
 import { VISOES_PRONTAS } from "@/lib/relatorios/tabelaDinamica";
@@ -124,5 +125,79 @@ describe("Faturamento do mês", () => {
     const h = html(React.createElement(ListaDoFaturamento, { faturamento: montarFaturamento([nota({ id: "c", situacao: "CANCELADA" })]) }));
     expect(h).toContain("Nenhuma nota autorizada neste período");
     expect(h).not.toContain("<table");
+  });
+});
+
+describe("Compras por categoria (08/12/2026, módulo 5 do plano do BPO)", () => {
+  const compra = (c: Partial<ItemDeCompra> & { chave: string }): ItemDeCompra => ({
+    notaId: c.chave.split(":")[0]!,
+    emissao: "2026-11-10",
+    mes: "2026-11",
+    nota: "4103/1",
+    fornecedor: "Aços Exemplo (simulado)",
+    codigo: "CH-3MM",
+    produto: "Chapa de aço 3 mm",
+    categoriaCodigo: "2.04.01",
+    categoria: "Compra de matéria-prima - aço",
+    quantidade: 15,
+    unidade: "UN",
+    precoUnitario: 240,
+    centavos: 360000,
+    ...c,
+  });
+  const itens = [
+    compra({ chave: "a:1" }),
+    compra({ chave: "b:1", emissao: "2026-10-03", mes: "2026-10", categoriaCodigo: null, categoria: "Sem categoria", produto: "Thinner", quantidade: null, precoUnitario: null, centavos: 59000 }),
+  ];
+
+  it("a aba Prontos ganha a seção Compras, depois de Vendas e faturamento", () => {
+    const doBpo = [
+      { id: "pedidos-a-faturar", rotulo: "Pedidos a faturar", descricao: "Os pedidos.", href: "/a", secao: "vendas" as const },
+      { id: "compras-por-categoria", rotulo: "Compras por categoria", descricao: "As compras.", href: "/tabela-dinamica/compras-por-categoria?empresa=emp-1", secao: "compras" as const },
+    ];
+    const h = html(React.createElement(RelatoriosProntos, { doBpo, visoes: VISOES_PRONTAS, hrefDaVisao: (v) => `/tabela-dinamica?visao=${v.id}` }));
+    expect(h.indexOf("Vendas e faturamento")).toBeLessThan(h.indexOf(">Compras<"));
+    expect(h.indexOf(">Compras<")).toBeLessThan(h.indexOf("Contas e caixa"));
+    expect(h).toContain('href="/tabela-dinamica/compras-por-categoria?empresa=emp-1"');
+    // Só com cartão de compras: sem o título de Vendas e faturamento.
+    const so = html(React.createElement(RelatoriosProntos, { doBpo: doBpo.slice(1), visoes: VISOES_PRONTAS, hrefDaVisao: (v) => `/tabela-dinamica?visao=${v.id}` }));
+    expect(so).not.toContain("Vendas e faturamento");
+    expect(so).toContain(">Compras<");
+  });
+
+  it("o quadro categoria × mês, com o nome da categoria recortando a lista e o total geral no rodapé", () => {
+    const h = html(React.createElement(QuadroDasCompras, { resumo: resumirCompras(itens), hrefDaCategoria: (c) => `/x?categoria=${c ?? "sem"}` }));
+    expect(h).toContain("Por categoria e mês da emissão");
+    expect(h).toContain("c41-tabela");
+    expect(h).toContain('href="/x?categoria=2.04.01"');
+    expect(h).toContain('href="/x?categoria=sem"');
+    expect(h).toContain("<tfoot>");
+    expect(h).toContain("Total geral");
+    expect(h).toMatch(/R\$\s4\.190,00/);
+    // O mês sem valor é traço, não "R$ 0,00".
+    expect(h).not.toMatch(/R\$\s0,00/);
+  });
+
+  it("os itens: produto com o código, quantidade com a unidade, unitário e total na barra", () => {
+    const h = html(React.createElement(ListaDasCompras, { itens, pagina: 1, porPagina: 100, total: 419000, hrefDaPagina: (n: number) => `/x?pagina=${n}`, vazio: { titulo: "Nada", descricao: "Nada." } }));
+    expect(h).toContain("2 itens");
+    expect(h).toContain("Chapa de aço 3 mm");
+    expect(h).toContain("CH-3MM");
+    expect(h).toContain("15<span class=\"text-fg-muted\"> UN</span>");
+    expect(h).toMatch(/R\$\s240,00/);
+    expect(h).toContain("10/11/2026");
+    expect(h).toContain("w-px whitespace-nowrap");
+  });
+
+  it("paginada: a página pedida, e o vazio dentro do casco", () => {
+    const muitos = Array.from({ length: 3 }, (_, n) => compra({ chave: `n${n}:1`, produto: `Produto ${n}` }));
+    const h = html(React.createElement(ListaDasCompras, { itens: muitos, pagina: 2, porPagina: 2, total: 0, hrefDaPagina: (n: number) => `/x?pagina=${n}`, vazio: { titulo: "Nada", descricao: "Nada." } }));
+    expect(h).toContain("Produto 2");
+    expect(h).not.toContain("Produto 0");
+    expect(h).toContain("Paginação");
+    const vazio = html(React.createElement(ListaDasCompras, { itens: [], pagina: 1, porPagina: 100, total: 0, hrefDaPagina: () => "/x", vazio: { titulo: "Nenhuma compra no período", descricao: "Nada." } }));
+    expect(vazio).toContain("Nenhuma compra no período");
+    expect(vazio).toContain("c41-casco");
+    expect(vazio).not.toContain("<table");
   });
 });

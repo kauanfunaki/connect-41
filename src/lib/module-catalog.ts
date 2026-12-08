@@ -1195,6 +1195,20 @@ export const MODULE_CATALOG: ModuleDef[] = [
     group: "Vendas e notas",
   },
   {
+    // Fase 2 do plano do BPO no jeito do Omie (08/12/2026, módulo 5 do
+    // MEL-1150, FUN-1019), a parte de leitura: o "Recebimento de NF-e" do
+    // Omie — as notas de entrada por etapa, com os itens, o pedido de compra e
+    // o aviso de conta em dobro com a nota do SPED. Desligado por padrão, como
+    // a Produção. Conferir e concluir no Omie esperam o fluxo da Amanda.
+    code: "bpo_notas_a_receber",
+    label: "Notas a receber",
+    sectorCode: "bpo",
+    description: "As notas de entrada da empresa no Omie (o recebimento de NF-e), só para consulta: por etapa, com os itens, o pedido de compra e o aviso de conta em dobro",
+    defaultEnabled: false,
+    icon: "Inbox",
+    group: "Compras",
+  },
+  {
     code: "bpo_pedidos_compra",
     label: "Pedidos de compra",
     sectorCode: "bpo",
@@ -1395,6 +1409,7 @@ export const MODULE_ROUTES: Record<string, string> = {
   bpo_notas_emitidas:      "/notas-emitidas",
   bpo_pedidos_venda:       "/pedidos-de-venda",
   bpo_pedidos_compra:      "/pedidos-de-compra",
+  bpo_notas_a_receber:     "/notas-a-receber",
   bpo_painel_carteira:     "/carteira-bpo",
   dre_economica:           "/dre/economica",
   dre_analises:            "/dre/analises",

@@ -11,9 +11,9 @@
 //   a empresa emitiu no período, com o CFOP e o total; a nota de entrada que a
 //   própria empresa emite (a devolução) entra subtraindo, como no modelo.
 //
-// O quarto modelo (compras por categoria, item a item da nota de entrada) pede
-// a leitura dos recebimentos de nota do Omie, que o Connect não faz: ficou de
-// fora (ver o estudo em .local/estudos/relatorios-do-bpo.md).
+// O quarto modelo (compras por categoria, item a item da nota de entrada)
+// chegou depois, com a leitura dos recebimentos de NF-e do Omie: o cálculo
+// dele está em `comprasPorCategoria.ts` (08/12/2026, módulo 5 do plano).
 //
 // Cálculo puro: os filtros do endereço, as linhas, os totais e o que vai para o
 // Excel e o PDF. A leitura do banco é de `prontosDoBpoServidor.ts`.
@@ -25,9 +25,14 @@ import type { BlocoDoPdf } from "@/lib/dp2/tabelaPdf";
 
 // ─── O catálogo ──────────────────────────────────────────────────────────────
 
-export type RelatorioDoBpo = "pedidos-a-faturar" | "faturamento-do-mes";
+export type RelatorioDoBpo = "pedidos-a-faturar" | "faturamento-do-mes" | "compras-por-categoria";
 
-export type CartaoDoBpo = { id: RelatorioDoBpo; rotulo: string; descricao: string; caminho: string };
+/** A seção da aba Prontos em que o cartão aparece (08/12/2026: "Compras" chegou com as notas de entrada). */
+export type SecaoDoBpo = "vendas" | "compras";
+
+export const ROTULO_DA_SECAO: Record<SecaoDoBpo, string> = { vendas: "Vendas e faturamento", compras: "Compras" };
+
+export type CartaoDoBpo = { id: RelatorioDoBpo; rotulo: string; descricao: string; caminho: string; secao: SecaoDoBpo };
 
 /** Os cartões da aba Prontos que vêm dos modelos do BPO, na ordem da semana dele. */
 export const RELATORIOS_DO_BPO: readonly CartaoDoBpo[] = [
@@ -36,12 +41,23 @@ export const RELATORIOS_DO_BPO: readonly CartaoDoBpo[] = [
     rotulo: "Pedidos a faturar",
     descricao: "Os pedidos de venda em aberto no Omie, parcela a parcela, com o total por etapa e por mês da previsão.",
     caminho: "/tabela-dinamica/pedidos-a-faturar",
+    secao: "vendas",
   },
   {
     id: "faturamento-do-mes",
     rotulo: "Faturamento do mês",
     descricao: "As notas que a empresa emitiu no período, com o CFOP e o total do fechamento.",
     caminho: "/tabela-dinamica/faturamento-do-mes",
+    secao: "vendas",
+  },
+  {
+    // O quarto modelo (08/12/2026, módulo 5 do plano do BPO): chegou com a
+    // leitura dos recebimentos de NF-e (`comprasPorCategoria.ts`).
+    id: "compras-por-categoria",
+    rotulo: "Compras por categoria",
+    descricao: "Os itens das notas de entrada recebidas no Omie, com o total por categoria e por mês.",
+    caminho: "/tabela-dinamica/compras-por-categoria",
+    secao: "compras",
   },
 ];
 

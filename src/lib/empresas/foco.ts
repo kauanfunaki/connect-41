@@ -82,6 +82,8 @@ export const TELAS_DO_FOCO = [
   "/notas-emitidas",
   "/pedidos-de-venda",
   "/pedidos-de-compra",
+  // As Notas a receber (08/12/2026, módulo 5 do plano do BPO): uma empresa por vez.
+  "/notas-a-receber",
   "/previa-de-fechamento",
   // DP 2 (11/11/2026): as telas de uma empresa, uma a uma. `/dp2` inteiro não
   // pode entrar — a regra casa pelo começo do endereço, e o painel e os
@@ -135,6 +137,7 @@ export const MODULOS_DO_FOCO: ReadonlySet<string> = new Set([
   "bpo_notas_emitidas",
   "bpo_pedidos_venda",
   "bpo_pedidos_compra",
+  "bpo_notas_a_receber",
   "bpo_previa_fechamento",
   "bpo_fluxo_caixa",
   "bpo_tabela_dinamica",

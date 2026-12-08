@@ -264,7 +264,9 @@ describe("faturamento do mês", () => {
 
 describe("catálogo e período por extenso", () => {
   it("os cartões apontam para telas dos Relatórios, um por modelo", () => {
-    expect(RELATORIOS_DO_BPO.map((r) => r.caminho)).toEqual(["/tabela-dinamica/pedidos-a-faturar", "/tabela-dinamica/faturamento-do-mes"]);
+    expect(RELATORIOS_DO_BPO.map((r) => r.caminho)).toEqual(["/tabela-dinamica/pedidos-a-faturar", "/tabela-dinamica/faturamento-do-mes", "/tabela-dinamica/compras-por-categoria"]);
+    // Compras por categoria (08/12/2026, módulo 5 do plano do BPO) na seção própria.
+    expect(RELATORIOS_DO_BPO.map((r) => r.secao)).toEqual(["vendas", "vendas", "compras"]);
   });
 
   it("período por extenso", () => {

@@ -1504,6 +1504,38 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     dicas: ["O pedido recebido sai da lista: a conta a pagar dele nasce no recebimento da nota, no Omie."],
   },
 
+  // ─── Notas a receber (08/12/2026, módulo 5 do plano do BPO) ───────────────
+  {
+    chave: "bpo_notas_a_receber",
+    titulo: "Notas a receber",
+    caminhos: ["/notas-a-receber"],
+    resumo:
+      "Consulta as notas de entrada da empresa que opera no Omie, como o Recebimento de NF-e do Omie: as notas por etapa, com os itens, o pedido de compra ligado e o aviso de conta em dobro com a nota que chega pelo SPED. É só leitura: conferir e concluir o recebimento continuam no Omie.",
+    secoes: [
+      {
+        titulo: "Consultar as notas a conferir",
+        passos: [
+          "Na barra lateral, no menu do BPO, clique em “Notas a receber”, no grupo Compras.",
+          "Em “Trabalhando em”, no topo, escolha a empresa. A empresa precisa ter a conta do Omie ligada em Integrações.",
+          "Acima da lista fica o resumo: um cartão por etapa do Omie (a coluna em que a nota está), com quantas notas e quanto somam, e as concluídas nos últimos 30 dias. Clique num cartão para ver só aquelas; em “Pedem atenção”, as notas com conta em dobro, com item sem produto do Omie e as paradas na fila.",
+          "A lista abre nas notas a conferir, da mais antiga para a mais nova. Em “Filtros”, troque para Concluídas, Devolvidas, Canceladas ou Todas, e escolha a etapa.",
+        ],
+      },
+      {
+        titulo: "Abrir uma nota",
+        passos: [
+          "Clique na nota para abrir a gaveta: o fornecedor, os valores, os itens (produto da nota, quantidade, valor unitário, CFOP, categoria e se já está ligado a produto do Omie), o pedido de compra e as parcelas.",
+          "Se aparecer o aviso de conta em dobro, a nota já tem conta a pagar lançada no Connect pela nota do SPED: estorne a do Connect (no Documentos fiscais) antes de concluir o recebimento no Omie.",
+        ],
+      },
+    ],
+    dicas: [
+      "Ao lado do botão “Atualizar do Omie” aparece quando foi a última atualização. O Connect relê as notas toda madrugada; a primeira vez que alguém abre as Notas a receber (ou o relatório Compras por categoria) de uma empresa, a leitura começa sozinha.",
+      "A etapa aparece pelo número (“Etapa 40”): o nome de cada coluna é configurado na conta do Omie, e a API não o devolve.",
+      "O relatório “Compras por categoria”, em Relatórios › Prontos, soma os itens das notas concluídas por categoria e mês.",
+    ],
+  },
+
   // ─── Estoque do Omie (03/12/2026, FUN-1001) ───────────────────────────────
   {
     chave: "bpo_estoque_omie",
