@@ -219,6 +219,21 @@ node scripts/local/com-banco-local.mjs npx tsx scripts/dados-de-demonstracao.ts 
 A limpeza tira **todas** as empresas "[demo]" do banco — a Transportes Modelo também. Depois,
 `node scripts/local/recriar-banco.mjs` para voltar ao banco dos vídeos.
 
+## Produção do cliente com dados simulados (08/12/2026, FUN-1227)
+
+A tela `/producao` lê o espelho do Omie no banco. Para vê-la sem o Omie, numa empresa do
+`41tech` (a primeira ativa, ou a do `--empresa <id>`):
+
+```
+node scripts/local/com-banco-local.mjs npx tsx scripts/local/producao-simulada.ts
+node scripts/local/com-banco-local.mjs npx tsx scripts/local/producao-simulada.ts --limpar
+```
+
+Liga os módulos Produção e Estoque do cliente, cria uma conta do Omie **de mentira** se a empresa
+não tem, e grava os dois espelhos (estoque e produção) com a leitura em "ok". Ponha
+`OMIE_SIMULADO=1` no `.env.localdev`: com ele, nenhuma chamada sai para o Omie (o "Atualizar do
+Omie" mostra a falha em amarelo). Rodar de novo volta ao estado simulado.
+
 ## Vídeos
 
 Ver o cabeçalho de `scripts/videos/gravar.ts`: grupos `portal` e `equipe`, e

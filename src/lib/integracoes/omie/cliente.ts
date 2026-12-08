@@ -42,6 +42,11 @@ export async function chamarOmie<T = unknown>(
   opcoes: { fetch?: typeof fetch; timeoutMs?: number } = {}
 ): Promise<T> {
   if (!/^[a-z]+(\/[a-z]+)*$/.test(modulo)) throw new Error(`Módulo do Omie inválido: ${modulo}`);
+  // O Connect local de teste (08/12/2026, FUN-1227): com dados simulados e uma
+  // conta do Omie de mentira, nenhuma tela, botão ou cron pode chegar ao Omie de
+  // verdade. `OMIE_SIMULADO=1` no `.env.localdev` desliga toda chamada aqui, no
+  // único transporte, e a tela mostra o erro como mostraria o do Omie.
+  if (process.env.OMIE_SIMULADO === "1") throw new ErroDoOmie("O Omie está desligado neste ambiente (OMIE_SIMULADO=1): nada foi chamado.", null, 0);
   const f = opcoes.fetch ?? fetch;
   const res = await f(`${BASE}/${modulo}/`, {
     method: "POST",
