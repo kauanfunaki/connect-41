@@ -60,6 +60,9 @@ export type ContextoDaTela =
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** O formato das rotas do Connect: o que pode ir para o prompt da Ceci (MEL-1270). */
+const CAMINHO_DE_ROTA = /^\/[A-Za-z0-9/_-]{0,119}$/;
+
 /**
  * O que a pessoa está vendo, a partir do caminho da página.
  *
@@ -82,7 +85,13 @@ export function contextoDaTela(caminho: string): ContextoDaTela | null {
   if (documento && UUID.test(documento[1]!)) return { tipo: "documento_fiscal", id: documento[1]! };
   const pessoa = /^\/candidatos\/([^/]+)\/?$/.exec(limpo);
   if (pessoa && UUID.test(pessoa[1]!)) return { tipo: "candidato", id: pessoa[1]! };
-  return { tipo: "tela", caminho: limpo.slice(0, 120) };
+  // O caminho vai para o prompt de sistema da Ceci (CodeQL 260, MEL-1270,
+  // decisão do Kauan em 08/12): só o formato das rotas do Connect — letras,
+  // dígitos, "/", "-" e "_". Texto que a pessoa escreveu no endereço (espaço,
+  // acento, pontuação, %20) não entra; a conversa segue sem a tela.
+  const curto = limpo.slice(0, 120);
+  if (!CAMINHO_DE_ROTA.test(curto)) return null;
+  return { tipo: "tela", caminho: curto };
 }
 
 /** O passo mostrado enquanto o agente consulta — por ferramenta. */
