@@ -83,12 +83,60 @@ conciliação, Listas e lista de tarefas, Relatórios, Licenças, Processos e Ta
 do Societário). Nestas o código da tela não mudou: o componente comum mudou
 por elas.
 
+## Filtros de data: as pílulas de Período e de Competência (07/12/2026, MEL-1214)
+
+Notion de 07/12, ponto 37 — opção A da página de opções ("Uma pílula para
+período e outra para competência"). Os filtros de data do Fiscal seguiam a
+linha do gerador de SPED: o mês solto sem rótulo, o "De … até …" e as datas
+num formulário com "Consultar", cada tela de um jeito. Ficaram duas pílulas
+(`src/components/shared/PilulasDeData.tsx`), com o mesmo desenho e o mesmo
+lugar — na barra, ao lado do Filtros:
+
+- **`PilulaDePeriodo`**, para a tela por dia: "Período: Este mês ▾". No painel,
+  os atalhos (Hoje, Últimos 7 dias, Últimos 30 dias, Este mês, Mês passado) e
+  "Escolher as datas" (o `CampoPeriodo`, com "Aplicar as datas"). É o desenho
+  da pílula que a Auditoria já tinha. `rotulo` troca o nome quando a data é de
+  outra coisa ("Rota", no CT-e).
+- **`PilulaDeCompetencia`**, para a tela por mês: "Competência: jun a nov 2026
+  ▾". No painel, os atalhos (Este mês, Mês passado, Últimos 6 meses, Este ano)
+  e "Escolher os meses", a grade do ano com as setas: o primeiro clique é o mês
+  inicial, o segundo o final, e a faixa entre eles fica marcada. Com
+  `intervalo={false}`, um mês só (Este mês, Mês passado e a grade); com
+  `aceitaAno`, também "Ano inteiro de 2026"; `maximoDeMeses` trava o intervalo
+  (as retenções de NFS-e, doze meses).
+- As duas vão para a URL na hora (sem "Aplicar"), voltam a lista para o
+  começo e tiram o cursor; `tambemTira` leva junto o que era do recorte
+  anterior (o item aberto do motor). Ficam acesas (o azul do filtro ligado)
+  quando a data é a escolhida da tela. Fora da URL (o cenário de teste da
+  prévia), `aoEscolher` devolve a escolha à tela.
+- **Raiz e estabelecimento vão para o painel do Filtros**, com a etiqueta
+  sempre à vista (`sempreVisivel`): mudam a tela inteira, e a etiqueta diz qual
+  é. A raiz tem a primeira como padrão (`padrao`), e trocá-la tira o
+  estabelecimento (`tambemTira`).
+- **Campo de data de formulário** (o pedido de execução do motor) é o
+  `CampoPeriodo` numa caixa só, com os atalhos — não duas "Data inicial" e
+  "Data final".
+
+Telas que mudaram: as do motor do SPED (`FiltroDoMotor` — Classificação,
+ICMS/IPI, Contribuições, Documentos, Entregas, Operação, Configurações, DCIP e
+DIME, Questões fiscais e Enviar documentos), a NFS-e (Retenções), o SPED local
+(Gerar e Progresso do mês), a consulta de CT-e dos Documentos, a EFD-Reinf, a
+DCTFWeb e as Guias do mês das Autorizações, o pedido de execução do motor e o
+da prévia (Período no lugar de Data inicial e final) e a competência da
+prévia.
+
+Ficaram para depois, fora do Fiscal: o `FiltroDePeriodo` do Financeiro (empresa
+e mês num formulário com "Aplicar", as Notas emitidas inclusive), o Consumo
+das autorizações, as telas do DP 2 com mês e os filtros do Contábil Core — que
+seguem a mesma regra quando forem mexidos. A `ChipDePeriodo` da Auditoria tem
+o mesmo desenho e pode passar a usar a `PilulaDePeriodo`.
+
 ## O que não é recorte de lista (e fica como está)
 
 - **Seletor de contexto** da área, acima da lista: a empresa da tela
-  (`FiltroDaEmpresa`), a raiz, o estabelecimento e a competência do motor SPED
-  (`FiltroDoMotor`), a abrangência e o período do SPED local. Mudam a área
-  inteira, não cortam uma lista.
+  (`FiltroDaEmpresa`) e a abrangência do SPED local. Mudam a área inteira, não
+  cortam uma lista. A raiz e o estabelecimento do motor SPED (`FiltroDoMotor`)
+  e a competência saíram daqui em 07/12/2026: ver "Filtros de data", abaixo.
 - **Navegação** com cara de seletor (a obrigação da apuração, em
   `Apuracoes.tsx`, troca de rota) — é aba.
 - **Campo de formulário** (o regime no Simulador do Valora) e **modo de

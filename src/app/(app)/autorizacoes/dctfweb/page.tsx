@@ -1,13 +1,11 @@
+import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
 import { notFound } from "next/navigation";
 import { AlertTriangle, CheckCircle2, FileText, Gauge } from "lucide-react";
-import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { CampoMes } from "@/components/ui/CampoMes";
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
@@ -74,12 +72,8 @@ export default async function DctfwebDoMesPage({ searchParams }: { searchParams:
         }
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <FormularioDeFiltro action="/autorizacoes/dctfweb" className="flex items-center gap-2">
-              <CampoMes compact name="competencia" defaultValue={competencia} className="w-40" aria-label="Competência" />
-              <Button type="submit" variant="secondary" size="sm">
-                Aplicar
-              </Button>
-            </FormularioDeFiltro>
+            {/* A pílula de Competência (07/12/2026, MEL-1214): era o mês com o "Aplicar". */}
+            <PilulaDeCompetencia intervalo={false} de={competencia} nomeDe="competencia" ligada />
             {acesso.podeEditar && <IncluirEmpresas empresas={paraMarcar} />}
             {pode && (
               <RodarAgora competencia={competencia} rotuloDaCompetencia={rotulo} empresas={abertas} custoMaximo={reais(abertas * MAXIMO_POR_EMPRESA)} />
