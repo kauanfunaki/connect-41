@@ -10,7 +10,7 @@
 // - de madrugada, pela rota de cron do Omie que o n8n já chama a cada 30
 //   minutos (`/api/cron/omie-notas`): entre 2h e 6h, as empresas que ainda não
 //   foram lidas no dia, algumas por chamada;
-// - pelo "Ler de novo", em segundo plano: o botão pede, a tela mostra
+// - pelo "Atualizar do Omie" (o "Ler de novo" até 08/12/2026), em segundo plano: o botão pede, a tela mostra
 //   "lendo…" com a posição anterior à vista, e se atualiza quando termina;
 // - na primeira abertura da empresa, que também a põe na fila da madrugada.
 //
@@ -19,7 +19,7 @@
 //
 // Uma leitura por vez por empresa, como no BUG-1146: quem pede no meio recebe
 // a que já está andando. A mesma consulta repetida em menos de 60 s não traz
-// dado no Omie, por isso o "Ler de novo" espera um minuto depois da última.
+// dado no Omie, por isso o botão espera um minuto depois da última.
 
 import { getPrisma } from "@/lib/prisma";
 import { saoPauloParts } from "@/lib/agenda";
@@ -40,6 +40,7 @@ import {
   type ProdutoDoCadastro,
 } from "./estoque";
 import { chamarOmieNaFila, idDaConta, pausaPedidaPeloOmie } from "./fila";
+import { INTERVALO_DO_OMIE_MS } from "./atualizacaoDoEstoque";
 
 type Credencial = Parameters<typeof chamarOmieNaFila>[0];
 
@@ -63,8 +64,8 @@ const VALIDADE_DO_CADASTRO_MS = 20 * 60 * 60_000;
 export const PRAZO_DA_LEITURA_MS = 10 * 60_000;
 /** O prazo de cada chamada, o mesmo padrão do `chamarOmie`. */
 const PRAZO_DA_CHAMADA_MS = 30_000;
-/** A mesma consulta em menos de 60 s não traz dado (ajuda do Omie). */
-const INTERVALO_MINIMO_MS = 60_000;
+/** A mesma consulta em menos de 60 s não traz dado (ajuda do Omie); a tela usa a mesma conta. */
+const INTERVALO_MINIMO_MS = INTERVALO_DO_OMIE_MS;
 /** "lendo" mais velho que isso é leitura que morreu com o processo (deploy, reinício). */
 const LEITURA_PRESA_MS = PRAZO_DA_LEITURA_MS + 5 * 60_000;
 /** Empresas lidas por chamada do cron, de madrugada. */
@@ -79,6 +80,12 @@ export type SituacaoDaLeitura = {
   comecouEm: Date | null;
   /** A hora da última leitura que deu certo — a da posição na tela. */
   lidaEm: Date | null;
+  /**
+   * O fim da leitura mais recente que terminou, tenha dado certo ou não
+   * (08/12/2026, BUG-1200): o minuto de espera do Omie e a duração da
+   * anterior, no "Atualizado há X".
+   */
+  terminouEm: Date | null;
   /** A data da posição da última leitura que deu certo, "AAAA-MM-DD". */
   dataDaPosicao: string | null;
   /** A última leitura falhou (a posição na tela, se houver, é a anterior). */
@@ -512,6 +519,7 @@ export async function espelhoDaEmpresa(tenantId: string, companyId: string, agor
           lendo: leitura.status === "lendo" && !!leitura.startedAt && agora.getTime() - leitura.startedAt.getTime() < LEITURA_PRESA_MS,
           comecouEm: leitura.startedAt,
           lidaEm: leitura.lastSuccessAt,
+          terminouEm: leitura.finishedAt,
           dataDaPosicao: chaveDaData(leitura.positionDate),
           erro: leitura.status === "erro" ? leitura.error : null,
           cortada: leitura.truncated,

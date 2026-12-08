@@ -1568,6 +1568,12 @@ tr.c41-linha:hover > :first-child {
   .c41-abertura { transition: none; }
   .c41-abertura-barra { animation: none; width: 60%; }
 }
+/* A barra que anda sem fim conhecido (`BarraAndando`, 08/12/2026, BUG-1200):
+   o mesmo trecho que corre da abertura, na trilha da `BarraDeProgresso`. */
+.c41-barra-andando { animation: c41-abertura-barra 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .c41-barra-andando { animation: none; width: 100%; opacity: .6; }
+}
 
 /* O símbolo do setor (04/12/2026, MEL-1061, ponto 16 · A): o ícone na cor do
    setor sobre um quadrado com 15% dela, como os cartões das áreas de
