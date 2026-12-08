@@ -144,7 +144,6 @@
     "components/admin/ChamadasDeIA.tsx": 2,
     "components/admin/ContasOmie.tsx": 1,
     "components/admin/NomeDaEmpresa.tsx": 2,
-    "components/admin/OrganizarMenu.tsx": 1,
     "components/admin/SetorForm.tsx": 1,
     "components/admin/SmtpConfigForm.tsx": 1,
     "components/admin/TagForm.tsx": 1,
