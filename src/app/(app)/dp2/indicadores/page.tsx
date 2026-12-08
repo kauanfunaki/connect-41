@@ -256,8 +256,8 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
               <Input id="rel-dep" name="dep" defaultValue={pedido.departamento ?? ""} maxLength={80} />
             </CampoForm>
             {/* As duas datas numa caixa só, com os atalhos (08/12/2026, MEL-1214): eram "Admitidos de" e "Admitidos até" soltos. */}
-            <CampoForm label="Admitidos entre" className="sm:col-span-2">
-              <CampoPeriodo nomeDe="adDe" nomeAte="adAte" defaultDe={pedido.admitidosDe ?? ""} defaultAte={pedido.admitidosAte ?? ""} aria-label="Admitidos entre" />
+            <CampoForm label="Admitidos entre" htmlFor="rel-admitidos" className="sm:col-span-2">
+              <CampoPeriodo id="rel-admitidos" nomeDe="adDe" nomeAte="adAte" defaultDe={pedido.admitidosDe ?? ""} defaultAte={pedido.admitidosAte ?? ""} aria-label="Admitidos entre" />
             </CampoForm>
             <CampoForm label="Ordenar por" htmlFor="rel-ordem">
               <Select id="rel-ordem" name="ordem" defaultValue={pedido.ordem ?? ""}>

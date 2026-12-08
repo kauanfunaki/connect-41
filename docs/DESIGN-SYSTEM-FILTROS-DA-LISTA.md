@@ -131,7 +131,8 @@ lugar — na barra, ao lado do Filtros:
   Trocar consulta na hora e tira o cursor, como a pílula.
 - **Campo de data de formulário** (o pedido de execução do motor) é o
   `CampoPeriodo` numa caixa só, com os atalhos — não duas "Data inicial" e
-  "Data final".
+  "Data final". No `CampoForm`, o `id` do `CampoPeriodo` (a ponta do início)
+  é o `htmlFor` do rótulo (08/12/2026).
 
 Telas que mudaram: as do motor do SPED (`FiltroDoMotor` — Classificação,
 ICMS/IPI, Contribuições, Documentos, Entregas, Operação, Configurações, DCIP e

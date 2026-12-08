@@ -385,8 +385,9 @@ export function ConciliacaoFinanceiro({ empresaId, agencias, podeAgir }: Props) 
                 <SearchableSelect id={`${base}-agencia`} name="agencia" options={agencias} defaultValue={agenciaId} onChange={setAgenciaId} placeholder="Escolha a conta" />
               </CampoForm>
               {/* O período numa caixa só, com os atalhos (08/12/2026, MEL-1214): eram "De" e "Até" soltos. */}
-              <CampoForm label="Período" required className="md:col-span-2">
+              <CampoForm label="Período" htmlFor={`${base}-periodo`} required className="md:col-span-2">
                 <CampoPeriodo
+                  id={`${base}-periodo`}
                   de={inicio}
                   ate={fim}
                   onChange={(p) => {
