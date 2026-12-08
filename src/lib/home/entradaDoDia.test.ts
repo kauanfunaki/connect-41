@@ -8,6 +8,7 @@ import {
   fraseDoFechamento,
   horaDeBrasilia,
   marcaDoDia,
+  modoDaAbertura,
   ocasiaoDoDia,
   partesDaAgenda,
   partesDaFolhinha,
@@ -16,6 +17,22 @@ import {
   tempoQueRestaDaAbertura,
   valorDoCookie,
 } from "./entradaDoDia";
+
+// A abertura como carregamento principal (Notion 07/12, ponto 1 · A, MEL-1188).
+describe("qual abertura o Início mostra enquanto carrega", () => {
+  it("primeiro acesso do dia: a com a ilustração, tenha acabado de entrar ou não", () => {
+    expect(modoDaAbertura(true, false)).toBe("ilustrada");
+    expect(modoDaAbertura(true, true)).toBe("ilustrada");
+  });
+
+  it("logo depois do login, nos outros acessos: a mesma tela, sem a ilustração", () => {
+    expect(modoDaAbertura(false, true)).toBe("simples");
+  });
+
+  it("indo ao Início pelo menu ou recarregando: nenhuma (o esqueleto)", () => {
+    expect(modoDaAbertura(false, false)).toBeNull();
+  });
+});
 
 describe("tempo da abertura na tela (BUG-1080)", () => {
   it("sem o instante do esqueleto, fica o tempo inteiro a partir de agora", () => {

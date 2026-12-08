@@ -77,10 +77,8 @@ export async function POST(req: NextRequest) {
     // Login OK — zera o contador do e-mail para não punir quem errou antes de acertar.
     reset(`login-email:${email}`);
 
-    const theme = req.cookies.get("theme")?.value === "dark" ? "dark" : "light";
-
     if (decisao.tipo === "entrar") {
-      return abrirSessaoDaEquipe(decisao.conta, { remember, next, theme, via: "formulário" });
+      return abrirSessaoDaEquipe(decisao.conta, { remember, next, via: "formulário" });
     }
 
     // Mais de um escritório: a escolha leva só as contas cuja senha conferiu,

@@ -36,6 +36,20 @@ export function primeiroAcessoDoDia(valorDoCookie: string | null | undefined, ma
   return valorDoCookie !== marca;
 }
 
+/**
+ * Qual abertura o Início mostra enquanto carrega (Notion 07/12, ponto 1 · A,
+ * MEL-1188): no primeiro acesso do dia, a com a ilustração da data, que fica
+ * o tempo dela; logo depois do login nos outros acessos, a mesma tela azul
+ * sem a ilustração, que sai assim que o Início chega; no resto (ir ao Início
+ * pelo menu, recarregar), nenhuma — o esqueleto de sempre.
+ */
+export type ModoDaAbertura = "ilustrada" | "simples" | null;
+
+export function modoDaAbertura(primeiroAcesso: boolean, entrando: boolean): ModoDaAbertura {
+  if (primeiroAcesso) return "ilustrada";
+  return entrando ? "simples" : null;
+}
+
 /** Quanto a abertura fica na tela, contado de quando ela aparece (BUG-1080). */
 export const ABERTURA_NA_TELA_MS = 2800;
 
@@ -162,6 +176,11 @@ export type DadosDaAbertura = {
   marca: string;
   /** Pelo cookie lido no servidor; o cliente confere de novo. */
   primeiroAcesso: boolean;
+  /**
+   * Acabou de entrar pelo login, a caminho do Início (`COOKIE_DA_ENTRADA_NO_INICIO`,
+   * MEL-1188): fora do primeiro acesso, a mesma tela azul, sem a ilustração.
+   */
+  entrando: boolean;
   saudacao: string;
   primeiroNome: string;
   ocasiao: OcasiaoDoDia;
