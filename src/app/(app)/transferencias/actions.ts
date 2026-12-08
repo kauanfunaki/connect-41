@@ -81,7 +81,7 @@ export async function criarHandoff(
   // as transferências novas não escrevem mais nela.
   const assunto = assuntoParaGravar(form.get("subject") as string | null, form.get("templateKey") as string | null, ASSUNTO_MAXIMO);
 
-  if (!entityId || !entityType) return { error: "Escolha a empresa ou a pessoa.", campo: "entidade" };
+  if (!entityId || !entityType) return { error: "Escolha a empresa ou o colaborador.", campo: "entidade" };
   if (!assunto) return { error: "Escolha um assunto ou escreva o seu em “Outro assunto”.", campo: "assunto" };
   if (!PRIORITIES.includes(priorityRaw as HandoffPriority)) return { error: "Prioridade inválida.", campo: "prioridade" };
   if (!fromSector) return { error: "Escolha o setor que pede a transferência.", campo: "origem" };
@@ -113,7 +113,7 @@ export async function criarHandoff(
     entityType === "COMPANY"
       ? await prisma.company.findFirst({ where: { id: entityId, ...scope } })
       : await prisma.person.findFirst({ where: { id: entityId, ...scope } });
-  if (!entity) return { error: "Empresa ou pessoa não encontrada, ou fora do seu escopo.", campo: "entidade" };
+  if (!entity) return { error: "Empresa ou colaborador não encontrado, ou fora do seu escopo.", campo: "entidade" };
 
   // Responsável por setor (opcional) — mesma regra de elegibilidade de
   // atribuirResponsavelSetor: precisa ser membro DO PRÓPRIO setor de destino

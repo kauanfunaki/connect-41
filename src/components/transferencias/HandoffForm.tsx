@@ -354,7 +354,7 @@ export function HandoffForm({
               {/* Empresa ou pessoa: fixa, vinda da ficha; com busca, vinda do "Nova transferência". */}
               {fixedEntity ? (
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-label font-medium leading-5 text-fg">{fixedEntity.entityType === "COMPANY" ? "Empresa" : "Pessoa"}</span>
+                  <span className="text-label font-medium leading-5 text-fg">{fixedEntity.entityType === "COMPANY" ? "Empresa" : "Colaborador"}</span>
                   <p className="flex items-center gap-2 rounded-md border border-border bg-surface-2 px-3 py-2.5 text-input text-fg">
                     {fixedEntity.entityType === "COMPANY" ? <Building2 size={15} aria-hidden className="text-fg-muted" /> : <User size={15} aria-hidden className="text-fg-muted" />}
                     <span className="min-w-0 break-words font-medium">{fixedEntity.entityName}</span>
@@ -365,10 +365,10 @@ export function HandoffForm({
                 <div className="flex flex-col gap-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span id="rotulo-entidade" className="text-label font-medium leading-5 text-fg">
-                      Empresa ou pessoa<span className="text-danger"> *</span>
+                      Empresa ou colaborador<span className="text-danger"> *</span>
                     </span>
                     <SegmentedControl
-                      label="Empresa ou pessoa"
+                      label="Empresa ou colaborador"
                       tocavel
                       active={entityType}
                       onChange={(t) => {
@@ -378,12 +378,12 @@ export function HandoffForm({
                       }}
                       items={[
                         { key: "COMPANY" as EntityType, label: "Empresa", icon: <Building2 size={13} aria-hidden /> },
-                        { key: "PERSON" as EntityType, label: "Pessoa", icon: <User size={13} aria-hidden /> },
+                        { key: "PERSON" as EntityType, label: "Colaborador", icon: <User size={13} aria-hidden /> },
                       ]}
                     />
                   </div>
                   <CampoForm
-                    label={entityType === "COMPANY" ? "Empresa" : "Pessoa"}
+                    label={entityType === "COMPANY" ? "Empresa" : "Colaborador"}
                     htmlFor="entityId-busca"
                     error={erroDe("entidade")}
                   >
@@ -722,7 +722,7 @@ export function HandoffForm({
                 </div>
                 <p className="text-card-title font-semibold text-fg break-words">{assuntoEscolhido}</p>
                 <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-ui sm:grid-cols-[max-content_1fr]">
-                  <dt className="text-fg-muted">{ehEmpresa ? "Empresa" : "Pessoa"}</dt>
+                  <dt className="text-fg-muted">{ehEmpresa ? "Empresa" : "Colaborador"}</dt>
                   <dd className="text-fg break-words">
                     {nomeDaEntidade ?? "—"}
                     {cnpjDaEntidade && <span className="text-fg-muted tabular-nums"> · {cnpjDaEntidade}</span>}

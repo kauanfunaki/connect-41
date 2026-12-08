@@ -92,7 +92,7 @@ export default async function KanbanListPage({ searchParams }: { searchParams: P
                     <p className="text-card-title font-semibold text-fg mb-1">{p.name}</p>
                     <p className="text-fs-2 text-fg-muted">
                       {p._count.items} {p._count.items === 1 ? "item" : "itens"} ·{" "}
-                      {p.entityType === "COMPANY" ? "Empresas" : "Pessoas"}
+                      {p.entityType === "COMPANY" ? "Empresas" : "Colaboradores"}
                     </p>
                   </Card>
                 ))}

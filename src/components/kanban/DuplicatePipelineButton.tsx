@@ -20,7 +20,7 @@ type Props = {
    * todas as empresas ou pessoas do escritório no HTML de todo quadro.
    */
   buscar: (tipo: Tipo, termo: string, incluir: string[]) => Promise<{ opcoes: Opcao[]; incluidas: Opcao[] }>;
-  entityLabel: string; // "Empresa" ou "Pessoa"
+  entityLabel: string; // "Empresa" ou "Colaborador"
   defaultName: string;
   aberto: boolean;
   aoFechar: () => void;

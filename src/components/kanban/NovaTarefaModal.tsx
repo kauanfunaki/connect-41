@@ -224,7 +224,7 @@ function NovaTarefaModal({
   const coluna = contexto.colunas.find((c) => c.id === stageId);
   const nomesDosResponsaveis = contexto.usuarios.filter((u) => responsaveis.includes(u.id)).map((u) => u.name);
   const etiquetasEscolhidas = contexto.etiquetas.filter((t) => etiquetas.includes(t.id));
-  const rotuloDaEntidade = contexto.entityType === "COMPANY" ? "Empresa" : "Pessoa";
+  const rotuloDaEntidade = contexto.entityType === "COMPANY" ? "Empresa" : "Colaborador";
   const reuniaoBloqueada = aba === "REUNIAO" && (!contexto.reuniao.pode || contexto.reuniao.provedores.length === 0);
 
   function entrada() {

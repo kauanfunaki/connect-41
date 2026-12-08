@@ -77,7 +77,7 @@ const ICONE_DA_ABA: Record<AbaDaTransferencia, React.ReactNode> = {
 const VAZIO: Record<RecorteDaTransferencia | "finalizadas" | "todosOsSetores", { titulo: string; texto: string }> = {
   setor: {
     titulo: "Nada esperando o seu setor",
-    texto: "Quando outro setor pedir ao seu para acompanhar uma empresa ou pessoa, a transferência aparece aqui, e o setor é avisado no sino.",
+    texto: "Quando outro setor pedir ao seu para acompanhar uma empresa ou um colaborador, a transferência aparece aqui, e o setor é avisado no sino.",
   },
   // "Para o meu setor" de quem tem visão geral em "Todos os setores" (melhoria-958).
   todosOsSetores: {

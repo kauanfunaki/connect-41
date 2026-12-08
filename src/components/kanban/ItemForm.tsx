@@ -47,7 +47,7 @@ export function ItemForm({ action, pipelineId, entityType, entities, tags = [], 
         </Aviso>
       )}
 
-      <Field label="Título da atividade" htmlFor="title" dica="Informe um título ou selecione uma empresa/pessoa.">
+      <Field label="Título da atividade" htmlFor="title" dica="Informe um título ou selecione uma empresa ou um colaborador.">
         <Input id="title" name="title" autoFocus placeholder="Ex.: Conferir documentos" />
       </Field>
       <Field label="Estágio" htmlFor="stageId" required>
@@ -57,7 +57,7 @@ export function ItemForm({ action, pipelineId, entityType, entities, tags = [], 
       </Field>
       {/* Com busca, logo e recentes (15/10/2026): era um <select> com todas as
           empresas (ou pessoas) do escopo. */}
-      <Field label={entityType === "COMPANY" ? "Empresa" : "Pessoa"} htmlFor="entityId">
+      <Field label={entityType === "COMPANY" ? "Empresa" : "Colaborador"} htmlFor="entityId">
         <EscolhaComBusca
           id="entityId"
           name="entityId"
