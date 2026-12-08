@@ -46,12 +46,18 @@ function falha(mensagem: string): RespostaSimulada {
   return { status: 500, corpo: { faultstring: mensagem, faultcode: "SOAP-ENV:Client-Simulado" } };
 }
 
-/** O arquivo da chamada, já lido (ou `undefined` sem arquivo), vira a resposta. */
-export function respostaDoArquivo(arquivo: unknown, param: Record<string, unknown>): RespostaSimulada {
+/**
+ * O arquivo da chamada, já lido, vira a resposta. Com `casos` e sem `padrao`,
+ * o pedido que não bate com caso nenhum devolve `null`: segue para a memória
+ * do Omie simulado (é como se faz um erro de exemplo só para um pedido — o
+ * "observacao": "erro" das contas, 08/12/2026).
+ */
+export function respostaDoArquivo(arquivo: unknown, param: Record<string, unknown>): RespostaSimulada | null {
   const o = obj(arquivo);
   let corpo: unknown = arquivo;
   if (Array.isArray(o.casos) || "padrao" in o) {
     const caso = (Array.isArray(o.casos) ? o.casos : []).map(obj).find((c) => bate(param, obj(c.quando)));
+    if (!caso && !("padrao" in o)) return null;
     corpo = caso ? caso.resposta : o.padrao;
   }
   if (typeof obj(corpo).faultstring === "string") return { status: 500, corpo };

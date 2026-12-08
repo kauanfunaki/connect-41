@@ -1,7 +1,10 @@
 {
   "pagina": 1,
   "total_de_paginas": 1,
-  "registros": 1,
-  "total_de_registros": 1,
-  "departamentos": [{ "codigo": "301", "descricao": "Operação", "estrutura": "001", "inativo": "N" }]
+  "registros": 2,
+  "total_de_registros": 2,
+  "departamentos": [
+    { "codigo": "301", "descricao": "Operação", "estrutura": "001", "inativo": "N" },
+    { "codigo": "302", "descricao": "Comercial", "estrutura": "002", "inativo": "N" }
+  ]
 }

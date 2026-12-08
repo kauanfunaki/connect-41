@@ -1,6 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { RECORTES_A_PAGAR, RECORTES_A_RECEBER } from "@/lib/financeiro/exportacao";
 import { empresaLidaDoOmie } from "@/lib/integracoes/omie/viradaServidor";
+import { acessoDoModulo } from "@/lib/integracoes/omie/gravacaoServidor";
+import { IncluirNoOmie } from "./ContasNoOmie";
 import { Wallet, AlertTriangle, CalendarClock, CheckCircle2, List, BarChart3, HandCoins, CreditCard, Building2 } from "lucide-react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { BotaoDeExportar } from "@/components/shared/BotaoDeExportar";
@@ -182,6 +184,8 @@ export async function ContasPage({
   // lá se pagam e cancelam no Omie até a virada — a tela diz isso no topo, em
   // vez de só recusar no clique.
   const lidaDoOmie = empresaId ? await empresaLidaDoOmie(ctx.tenantId, empresaId) : false;
+  // Quem grava no Omie pelo módulo (a regra da base, fase 1): o setor que o opera.
+  const gravaNoOmie = lidaDoOmie ? (await acessoDoModulo(ctx, modulo)).acesso.gravar : false;
 
   const filtro = { recorte, competencia: params.competencia, empresaId: empresaId ?? undefined, empresaIds: empresasDeTodas ?? undefined, funis };
   // Cada aba consulta só o que mostra: a lista, uma página; a análise, as em
@@ -338,16 +342,20 @@ export async function ContasPage({
 
   return (
     <PageContainer>
-      {tituloAberto && <GavetaDoTitulo titulo={tituloAberto} fecharHref={enderecoComTitulo(base, consultaDe(bruto, ["titulo"]).toString(), null)} />}
+      {tituloAberto && <GavetaDoTitulo titulo={tituloAberto} hojeISO={hojeKey} fecharHref={enderecoComTitulo(base, consultaDe(bruto, ["titulo"]).toString(), null)} />}
       {/* Sem "Voltar": é página principal do setor, não uma ficha aberta de
           uma lista — o menu é o caminho de volta. */}
-      <PageHeader title={titulo} />
+      <PageHeader
+        title={titulo}
+        // Incluir no Omie (08/12/2026, MEL-1150 fase 2): na empresa lida do Omie, a conta nasce lá.
+        action={lidaDoOmie && empresaId && gravaNoOmie ? <IncluirNoOmie companyId={empresaId} aPagar={aPagar} hojeISO={hojeKey} /> : undefined}
+      />
       {filtroDaEmpresa}
       {lidaDoOmie && (
         <Aviso tom="marca" className="mb-4">
-          As contas desta empresa ainda são lidas do Omie: as que vieram de lá se pagam, cancelam e alteram no Omie, e a
-          leitura traz para cá a cada 6 horas. Quando o BPO passar a trabalhar só no Connect, faça a virada em
-          Configurações › Integrações › Omie por empresa.
+          As contas desta empresa ainda são lidas do Omie. Pagar, receber, desfazer a baixa, editar e incluir gravam no Omie
+          dela, com a prévia do que muda lá; cancelar o título continua no Omie. A leitura traz o resto a cada 6 horas.
+          Quando o BPO passar a trabalhar só no Connect, faça a virada em Configurações › Integrações › Omie por empresa.
         </Aviso>
       )}
 

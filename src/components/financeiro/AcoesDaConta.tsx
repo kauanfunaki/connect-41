@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, CircleDollarSign, Send, FileText, MessageSquareWarning, Pencil, ReceiptText } from "lucide-react";
+import { Check, CircleDollarSign, CloudUpload, Send, FileText, MessageSquareWarning, Pencil, ReceiptText } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
@@ -10,6 +10,7 @@ import type { AcaoDeContaState } from "@/lib/financeiro/acoes";
 import type { SituacaoDaConta } from "@/lib/financeiro/contas";
 import { useEdicaoDeLancamento } from "./EditarLancamento";
 import { useJanelaDaBaixa } from "./JanelaDaBaixa";
+import { useEditarNoOmie } from "./ContasNoOmie";
 
 type Acoes = {
   conferir: (entryId: string) => Promise<AcaoDeContaState>;
@@ -41,6 +42,7 @@ export function AcoesDaConta({
   emColunas = false,
   podeEditar = false,
   temBaixas = false,
+  noOmie = false,
 }: {
   entryId: string;
   situacao: SituacaoDaConta;
@@ -63,6 +65,12 @@ export function AcoesDaConta({
   podeEditar?: boolean;
   /** A conta tem baixa — total ou parcial: "⋯ › Baixas" lista e desfaz (lote C, 19/10). */
   temBaixas?: boolean;
+  /**
+   * A conta vem do Omie e a empresa ainda é lida de lá (08/12/2026, MEL-1150
+   * fase 2): "Editar no Omie" no "⋯" (vencimento, valor, categoria,
+   * departamento e projeto, com prévia); a baixa vai pelo Omie na janela.
+   */
+  noOmie?: boolean;
 }) {
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -81,6 +89,10 @@ export function AcoesDaConta({
   const edicao = useEdicaoDeLancamento((avisoDaEdicao) => {
     setAviso(avisoDaEdicao);
     if (!avisoDaEdicao) toast.success("Conta salva.");
+  });
+  const edicaoNoOmie = useEditarNoOmie((avisoDoOmie) => {
+    setAviso(avisoDoOmie);
+    if (!avisoDoOmie) toast.success("Gravado no Omie.");
   });
 
   function executar(fn: () => Promise<AcaoDeContaState>, aoTerminar?: () => void) {
@@ -115,10 +127,11 @@ export function AcoesDaConta({
   const conferivel = status === "PROVISORIO" && !paga && !cancelada;
   const podeEnviarAgora = !paga && !cancelada && podeEnviar && !!acoes.enviarParaAprovacao;
   const editavel = podeEditar && !cancelada;
+  const editavelNoOmie = noOmie && podeEditar && !cancelada && !paga;
   // Paga, as baixas são a ação da linha ("Ver baixa"); em aberto com baixa
   // parcial, ficam no "⋯".
   const baixasNoMenu = temBaixas && !paga;
-  const temMenu = conferivel || editavel || !!notaHref || (!!pendenciaHref && !cancelada) || podeEnviarAgora || baixasNoMenu;
+  const temMenu = conferivel || editavel || editavelNoOmie || !!notaHref || (!!pendenciaHref && !cancelada) || podeEnviarAgora || baixasNoMenu;
 
   // O gatilho é o do `MenuDeMaisAcoes` (08/10/2026): estava copiado à mão aqui.
   // Sempre "⋯", mesmo com uma ação só: na coluna, todo "⋯" no mesmo lugar.
@@ -148,6 +161,17 @@ export function AcoesDaConta({
               }}
             >
               Editar
+            </ItemDoMenu>
+          )}
+          {editavelNoOmie && (
+            <ItemDoMenu
+              icone={<CloudUpload />}
+              onClick={() => {
+                close();
+                edicaoNoOmie.abrir(entryId);
+              }}
+            >
+              Editar no Omie
             </ItemDoMenu>
           )}
           {notaHref && (
@@ -241,6 +265,7 @@ export function AcoesDaConta({
       {erro && <span className="text-micro text-danger max-w-full">{erro}</span>}
       {aviso && <span className="text-micro text-warning-fg max-w-full">{aviso}</span>}
       {edicao.janela}
+      {edicaoNoOmie.janela}
       {baixa.janela}
     </div>
   );
