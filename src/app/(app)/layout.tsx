@@ -6,6 +6,7 @@ import { MeetingAlertOverlay } from "@/components/shell/MeetingAlertOverlay";
 import { AvisoDeVersaoNova } from "@/components/shell/AvisoDeVersaoNova";
 import { TutorialDaEquipe } from "@/components/tutorial/TutorialDaEquipe";
 import { DicaFlutuante } from "@/components/shared/DicaFlutuante";
+import { ProvedorDoCartaoDePerfil } from "@/components/shared/ProvedorDoCartaoDePerfil";
 import { ToastProvider } from "@/components/ui/Toast";
 import { getSectorMaps } from "@/lib/sectors";
 import { ROLE_LABELS } from "@/lib/roles";
@@ -355,6 +356,9 @@ export default async function AppLayout({
           provedor envolve o casco para o vazio de uma tela abrir a janela dela. */}
       <ProvedorDoFoco companyId={foco?.companyId ?? null} disponivel={podeFocar}>
       <ProvedorDaManutencao telas={telasEmManutencao}>
+      {/* O cartão de perfil (08/12/2026, FUN-1193): o nome e a foto dos
+          colegas abrem o cartão só aqui, no app interno. */}
+      <ProvedorDoCartaoDePerfil>
       <AppShell
         faixaDoFoco={
           podeFocar ? (
@@ -407,6 +411,7 @@ export default async function AppLayout({
         {modal}
         <ChatDeIA agentes={agentesDoChatDeIA} nome={me?.name ?? ""} />
       </AppShell>
+      </ProvedorDoCartaoDePerfil>
       </ProvedorDaManutencao>
       </ProvedorDoFoco>
     </ToastProvider>

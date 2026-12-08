@@ -16,10 +16,16 @@ import {
   lerProdutoDoCadastro,
   lerRecorte,
   linhasDoLocal,
+  contagemDosRecortes,
   paginar,
+  parteDoTotal,
+  pedidoMaiorQueOSaldo,
+  produtoEmDia,
+  produtosQuePedemAtencao,
   recortarPosicao,
+  resumoDoEstoque,
   resumoPorLocal,
-  totaisDaPosicao,
+  situacaoDoProduto,
   valorEmEstoque,
   type ItemDoEstoque,
   type LinhaDoEspelho,
@@ -269,6 +275,8 @@ describe("espelho do estoque", () => {
 
     const espelho = await espelhoDaEmpresa("tenant-1", "empresa-1", AGORA);
     expect(espelho.leitura).toMatchObject({ lendo: false, lidaEm: AGORA, dataDaPosicao: "2026-12-06", erro: null });
+    // O fim da leitura vai para a tela (o minuto do Omie e a duração da anterior).
+    expect(espelho.leitura?.terminouEm).toBeInstanceOf(Date);
     expect(espelho.linhas[0]).toMatchObject({ local: "4001", saldo: 40, familia: "Louças", unidade: "UN" });
     expect(espelho.locais[0]).toMatchObject({ id: "4001", padrao: true });
   });
@@ -365,15 +373,88 @@ describe("telas do estoque", () => {
     expect(linhasDoLocal(linhas, "B")).toHaveLength(1);
     expect(linhasDoLocal(linhas, null)).toHaveLength(3);
     const produtos = juntarPorProduto(linhas);
-    expect(recortarPosicao(produtos, "com-saldo").map((p) => p.id)).toEqual(["1"]);
-    expect(recortarPosicao(produtos, "abaixo-do-minimo").map((p) => p.id)).toEqual(["1"]);
-    expect(totaisDaPosicao(produtos)).toEqual({ produtos: 2, abaixoDoMinimo: 1, valor: 30 });
+    expect(recortarPosicao(produtos, { situacao: "", saldo: "com-saldo" }).map((p) => p.id)).toEqual(["1"]);
+    expect(recortarPosicao(produtos, { situacao: "abaixo-do-minimo", saldo: "" }).map((p) => p.id)).toEqual(["1"]);
     expect(valorEmEstoque({ saldo: -3, cmc: 2 })).toBeNull();
     expect(resumoPorLocal(linhas).get("A")).toEqual({ produtosComSaldo: 1, valor: 20 });
-    expect(lerRecorte("com-saldo")).toBe("com-saldo");
-    expect(lerRecorte("outra")).toBe("");
+  });
+});
+
+// O que pede atenção (08/12/2026, BUG-1200, escolha E1 = A): a coluna
+// Situação, os recortes do painel, o resumo acima das abas e os atalhos.
+describe("o que pede atenção no estoque", () => {
+  const p = (extra: Partial<ItemDoEstoque> = {}) => ({ saldo: 10, estoqueMinimo: 5, pendente: 0, cmc: 2, ...extra });
+
+  it("a situação: negativo antes de abaixo do mínimo, e o mínimo só quando o Omie o diz", () => {
+    expect(situacaoDoProduto(p({ saldo: -4, estoqueMinimo: 20 }))).toBe("negativo");
+    expect(situacaoDoProduto(p({ saldo: -4, estoqueMinimo: null }))).toBe("negativo");
+    expect(situacaoDoProduto(p({ saldo: 8, estoqueMinimo: 20 }))).toBe("abaixo-do-minimo");
+    expect(situacaoDoProduto(p({ saldo: 8, estoqueMinimo: 0 }))).toBe("ok");
+    expect(situacaoDoProduto(p({ saldo: 20, estoqueMinimo: 20 }))).toBe("ok");
+    expect(situacaoDoProduto(p({ saldo: null }))).toBe("ok");
   });
 
+  it("pedido maior que o saldo: precisa de pedido de verdade e do saldo", () => {
+    expect(pedidoMaiorQueOSaldo(p({ saldo: 3, pendente: 5 }))).toBe(true);
+    expect(pedidoMaiorQueOSaldo(p({ saldo: -1, pendente: 1 }))).toBe(true);
+    expect(pedidoMaiorQueOSaldo(p({ saldo: 5, pendente: 5 }))).toBe(false);
+    expect(pedidoMaiorQueOSaldo(p({ saldo: 0, pendente: 0 }))).toBe(false);
+    expect(pedidoMaiorQueOSaldo(p({ saldo: null, pendente: 5 }))).toBe(false);
+    expect(pedidoMaiorQueOSaldo(p({ saldo: 3, pendente: null }))).toBe(false);
+    expect(produtoEmDia(p())).toBe(true);
+    expect(produtoEmDia(p({ pendente: 50 }))).toBe(false);
+  });
+
+  const produtos = [
+    { id: "ok", ...p() },
+    { id: "minimo", ...p({ saldo: 2 }) },
+    { id: "negativo", ...p({ saldo: -3 }) },
+    { id: "pedido", ...p({ saldo: 7, pendente: 9 }) },
+    { id: "zerado", ...p({ saldo: 0, estoqueMinimo: null }) },
+    { id: "minimo-e-pedido", ...p({ saldo: 1, pendente: 4 }) },
+  ];
+
+  it("os recortes do painel: situação e saldo, juntos, e a contagem de cada opção", () => {
+    const ids = (r: Parameters<typeof recortarPosicao>[1]) => recortarPosicao(produtos, r).map((x) => x.id);
+    expect(ids({ situacao: "abaixo-do-minimo", saldo: "" })).toEqual(["minimo", "minimo-e-pedido"]);
+    expect(ids({ situacao: "negativo", saldo: "" })).toEqual(["negativo"]);
+    expect(ids({ situacao: "pedido-maior", saldo: "" })).toEqual(["pedido", "minimo-e-pedido"]);
+    expect(ids({ situacao: "ok", saldo: "" })).toEqual(["ok", "zerado"]);
+    expect(ids({ situacao: "", saldo: "zerado" })).toEqual(["zerado"]);
+    expect(ids({ situacao: "ok", saldo: "com-saldo" })).toEqual(["ok"]);
+    expect(ids({ situacao: "", saldo: "" })).toHaveLength(6);
+    expect(contagemDosRecortes(produtos)).toEqual({ "abaixo-do-minimo": 2, negativo: 1, "pedido-maior": 2, ok: 2, "com-saldo": 4, zerado: 1 });
+  });
+
+  it("lê o recorte da URL, e o ?recorte= de antes ainda vale", () => {
+    expect(lerRecorte({ situacao: "negativo", saldo: "zerado" })).toEqual({ situacao: "negativo", saldo: "zerado" });
+    expect(lerRecorte({ situacao: "outra", saldo: "outro" })).toEqual({ situacao: "", saldo: "" });
+    expect(lerRecorte({ recorte: "abaixo-do-minimo" })).toEqual({ situacao: "abaixo-do-minimo", saldo: "" });
+    expect(lerRecorte({ recorte: "com-saldo" })).toEqual({ situacao: "", saldo: "com-saldo" });
+    expect(lerRecorte({ recorte: "com-saldo", saldo: "zerado" })).toEqual({ situacao: "", saldo: "zerado" });
+  });
+
+  it("o resumo acima das abas não conta o negativo também como abaixo do mínimo", () => {
+    expect(resumoDoEstoque(produtos)).toEqual({ produtos: 6, comSaldo: 4, zerados: 1, negativos: 1, abaixoDoMinimo: 2, pedidoMaior: 2, valor: 2 * (10 + 2 + 7 + 1) });
+    expect(resumoDoEstoque([])).toMatchObject({ produtos: 0, valor: 0 });
+  });
+
+  it("os atalhos da aba Movimentos: o mais grave primeiro, na ordem da lista, até o limite", () => {
+    expect(produtosQuePedemAtencao(produtos, 10).map((x) => x.id)).toEqual(["negativo", "minimo", "minimo-e-pedido", "pedido"]);
+    expect(produtosQuePedemAtencao(produtos, 2).map((x) => x.id)).toEqual(["negativo", "minimo"]);
+    expect(produtosQuePedemAtencao(produtos, 0)).toEqual([]);
+  });
+
+  it("a parte de cada local no valor, em por cento inteiro", () => {
+    expect(parteDoTotal(401_920, 482_310)).toBe(83);
+    expect(parteDoTotal(0, 100)).toBe(0);
+    expect(parteDoTotal(10, 0)).toBe(0);
+    expect(parteDoTotal(-5, 100)).toBe(0);
+    expect(parteDoTotal(100, 100)).toBe(100);
+  });
+});
+
+describe("o extrato do produto", () => {
   it("o período do extrato em datas de São Paulo", () => {
     expect(lerPeriodo(undefined)).toBe("30");
     expect(lerPeriodo("mes-anterior")).toBe("mes-anterior");

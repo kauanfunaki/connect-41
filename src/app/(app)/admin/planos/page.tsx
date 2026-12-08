@@ -15,7 +15,8 @@ import { lerAjustesDoSite } from "@/lib/planos/site";
 import { CAMPOS_DO_SITE_PADRAO } from "@/lib/planos/site-regras";
 import { lerModulosDoPlano } from "@/lib/planos/modulosPorSetor";
 import { valorParaOCampo } from "@/lib/planos/edicao";
-import { alternarPlano, atualizarModulosPlano } from "./actions";
+import { alternarPlano, atualizarLimitesDaApi, atualizarModulosPlano } from "./actions";
+import { lerLimitesDaApi } from "@/lib/api-v1/limitesDoPlano";
 
 // O catálogo comercial em cartões (escolha A do Kauan, 14/10/2026): um cartão
 // por plano, como numa página de preços, com os módulos por setor — e o que vai
@@ -89,6 +90,7 @@ export default async function PlanosPage() {
                 site={semTabela ? null : (ajustes.porPlano.get(p.id) ?? CAMPOS_DO_SITE_PADRAO)}
                 alternar={alternarPlano.bind(null, p.id, !p.active)}
                 atualizarModulos={atualizarModulosPlano}
+                api={{ limites: lerLimitesDaApi(p.apiLimits), proprios: p.apiLimits !== null, atualizar: atualizarLimitesDaApi }}
               />
             );
           })}

@@ -17,6 +17,12 @@ export const CODIGOS_DE_ERRO = {
   not_found: 404,
   method_not_allowed: 405,
   conflict: 409,
+  // A escrita pela chave do escritório (08/12/2026, FUN-1217): a mesma Idempotency-Key
+  // com outro pedido (ou com o primeiro ainda em andamento) é 409; o If-Match da
+  // tarefa que não é o atual, 412; a escrita sem o cabeçalho que ela pede, 428.
+  idempotency_conflict: 409,
+  precondition_failed: 412,
+  precondition_required: 428,
   payload_too_large: 413,
   validation_error: 422,
   // O limite por minuto da chave e a cota por dia do escritório (07/12/2026, FUN-1161), com Retry-After.

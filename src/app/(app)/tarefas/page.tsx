@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import {
   AlarmClock,
   CalendarClock,
@@ -10,6 +11,8 @@ import {
   Video,
 } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { MeuDiaEditavel, type BlocoDoMeuDia, type FonteDoMeuDia } from "@/components/tarefas/MeuDiaEditavel";
+import { modelosDisponiveis } from "@/lib/meuDia/modelos";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -37,7 +40,7 @@ import { PrazoItem } from "@/components/agenda/PrazoItem";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, isFullWrite, scopedSectors } from "@/lib/auth/context";
 import { getSectorMaps, getActiveSectors } from "@/lib/sectors";
-import { fixosGravados, padraoDoSetor, TASK_WIDGETS, type TaskWidgetKey } from "@/lib/taskWidgets";
+import { blocosNasColunas, fixosGravados, ordemGravada, padraoDoSetor, TASK_WIDGETS, type TaskWidgetKey } from "@/lib/taskWidgets";
 import { agendaDosSetores, agendaResolvida } from "@/lib/agendaDoSetorServidor";
 import { AGENDA_DO_SETOR_PADRAO } from "@/lib/agendaDoSetor";
 import { chaveDoItem, comTitulos, itensDaGestao, type ItemClassificado } from "@/lib/gestao/itens";
@@ -58,7 +61,7 @@ import {
 import { prazosDoPeriodo } from "@/lib/prazosDaAgenda";
 import { addDaysToKey, saoPauloParts, weekdayLabel } from "@/lib/agenda";
 import { formatCalendarDate, formatInstantDate, formatInstantTime, formatarNumero } from "@/lib/format";
-import { salvarWidgetsSetor, restaurarWidgetsSetor, salvarMeuDiaDaPessoa, restaurarMeuDiaDaPessoa } from "./actions";
+import { salvarWidgetsSetor, restaurarWidgetsSetor, salvarMeuDiaDaPessoa, restaurarMeuDiaDaPessoa, arrumarMeuDia, restaurarMeuDia } from "./actions";
 import { canActOnSector } from "@/lib/auth/papeis";
 import { getTenantModuleStates, isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { AVISO_EM_DIAS } from "@/lib/societario/licencas";
@@ -195,8 +198,8 @@ function Bloco({
   );
 }
 
-/** Os blocos de lista do Meu dia, pela ordem da tela. */
-const BLOCOS_DO_DIA = ["agora", "andamento", "fila"] as const;
+/** Os blocos de lista do Meu dia, pela ordem da tela. "Feitos na semana" veio com a galeria (07/12/2026). */
+const BLOCOS_DO_DIA = ["agora", "andamento", "fila", "feitos-semana"] as const;
 type BlocoDoDia = (typeof BLOCOS_DO_DIA)[number];
 const ehBlocoDoDia = (v: string | undefined): v is BlocoDoDia => BLOCOS_DO_DIA.some((b) => b === v);
 /** As três listas viraram blocos do catálogo do Meu dia, com a mesma chave (02/12/2026). */
@@ -204,7 +207,11 @@ const VAZIO_DO_BLOCO: Record<BlocoDoDia, string> = {
   agora: "Nada atrasado nem parado. Bom trabalho.",
   andamento: "Nada em andamento sem alerta.",
   fila: "Nada na sua fila.",
+  "feitos-semana": "Nada concluído nos últimos 7 dias.",
 };
+/** Os blocos da coluna da direita que o Meu time e o "Ver todas" também mostram (não consultam os de ação). */
+const AO_LADO_SEMPRE: readonly TaskWidgetKey[] = ["reunioes", "societario", "prazos-semana"];
+const SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
 
 export default async function MeuDiaPage({ searchParams }: { searchParams: Promise<{ visao?: string; bloco?: string; pessoa?: string; situacao?: string }> }) {
   const ctx = await getAuthContext();
@@ -287,9 +294,10 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
   const configuraSetor = !!ctx.userId && (isFullWrite(ctx.role) || ctx.role === "SECTOR_ADMIN");
   const setoresDoPadrao = configuraSetor ? setoresQueConfigura(ctx, await getActiveSectors(ctx.tenantId)) : [];
 
+  // O próprio Meu dia se arruma na tela, no "Personalizar" (07/12/2026, Notion
+  // 07/12, MEL-1185); o "Configurar" fica para o da equipe e o padrão do setor.
   const alvosDoMeuDia: AlvoDoMeuDia[] = ctx.userId
     ? [
-        { tipo: "pessoa", id: ctx.userId, rotulo: "Você", eu: true, proprio: proprios.has(ctx.userId), ...meu },
         ...daEquipe.map((u): AlvoDoMeuDia => ({
           tipo: "pessoa",
           id: u.id,
@@ -341,9 +349,13 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
   const agoraLista = pedeAgora(itens);
   const andandoLista = andando(itens);
   const filaLista = paraComecar(itens);
+  // Os concluídos nos últimos 7 dias, o mais recente primeiro (a galeria, 07/12/2026).
+  const feitosLista = itens
+    .filter((x) => x.c.coluna === "CONCLUIDO" && x.item.concluidoEm && agora.getTime() - x.item.concluidoEm.getTime() <= SEMANA_MS)
+    .sort((a, b) => b.item.concluidoEm!.getTime() - a.item.concluidoEm!.getTime());
   // Título só dos que os blocos mostram (melhoria-662); o resto entra na conta.
   // O bloco aberto pelo "Ver todas" mostra a lista inteira.
-  const listas: Record<BlocoDoDia, typeof itens> = { agora: agoraLista, andamento: andandoLista, fila: filaLista };
+  const listas: Record<BlocoDoDia, typeof itens> = { agora: agoraLista, andamento: andandoLista, fila: filaLista, "feitos-semana": feitosLista };
   // A lista desligada não pede título (02/12/2026); a aberta pelo "Ver todas" aparece mesmo desligada.
   const mostraLista = (b: BlocoDoDia) => visiveis.has(b) || focado === b;
   const visiveisDe = (b: BlocoDoDia) =>
@@ -392,44 +404,236 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
 
   const contexto = { setores };
 
+  // ─── Os blocos, um nó por chave (07/12/2026, MEL-1185) ───────────────────
+  // Montados no servidor, só os ligados; o modo de edição arruma a ordem e o
+  // que aparece. Bloco ligado sem nada para mostrar fica `null` (o modo de
+  // edição diz "Sem nada para mostrar agora").
+  const nos: Partial<Record<TaskWidgetKey, React.ReactNode>> = {};
+  for (const w of TASK_WIDGETS) {
+    if (w.grupo !== "bloco" || !(visiveis.has(w.key) || focado === w.key)) continue;
+    if (ehBlocoDoDia(w.key)) {
+      const b = w.key;
+      nos[b] = (
+        <Bloco
+          key={b}
+          {...contexto}
+          chave={b}
+          sempreAberto={b === "agora"}
+          focado={focado === b}
+          titulo={w.label}
+          icone={ICONE_DO_BLOCO[w.icone!]}
+          {...naTela(b)}
+          vazio={VAZIO_DO_BLOCO[b]}
+        />
+      );
+    } else if (ehBlocoDeAcao(w.key)) {
+      if (!visaoTime && !focado) nos[w.key] = <BlocoDeAcao key={w.key} chave={w.key} titulo={w.label} icone={ICONE_DO_BLOCO[w.icone!]} dados={deAcao[w.key] ?? null} />;
+    }
+  }
+  if (mostraReunioes) {
+    nos.reunioes = (
+      <SecaoDoDia
+        chave="reunioes"
+        titulo="Próximas reuniões"
+        icone={<Video />}
+        resumo={<Contador valor={reunioes.length} teto={Number.MAX_SAFE_INTEGER} />}
+        recolhivel={reunioes.length > 0}
+      >
+        {reunioes.length === 0 ? (
+          <VazioDeSecao className="px-4">Nenhuma reunião marcada.</VazioDeSecao>
+        ) : (
+          <ul className="divide-y divide-border">
+            {reunioes.map((m) => {
+              const hoje = saoPauloParts(m.startAt).dateKey === hojeKey;
+              return (
+                <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-fs-3 font-medium text-fg">{m.title}</p>
+                    <p className="text-fs-2 text-fg-muted tnum">
+                      {hoje ? "Hoje" : formatInstantDate(m.startAt, { weekday: "short", day: "2-digit", month: "2-digit" })},{" "}
+                      {formatInstantTime(m.startAt, { hour: "2-digit", minute: "2-digit" })}
+                    </p>
+                  </div>
+                  <Button href={m.meetingUrl} target="_blank" rel="noopener noreferrer" variant={hoje ? "primary" : "secondary"} size="xs">
+                    Entrar
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </SecaoDoDia>
+    );
+  }
+  if (visiveis.has("societario")) {
+    nos.societario =
+      societario && societario.length > 0 ? (
+        <section id="societario" className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] overflow-hidden scroll-mt-20">
+          <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border">
+            <h2 className="flex items-center gap-2 text-card-title font-semibold text-fg">
+              <CalendarDays size={16} className="text-fg-muted" /> No Societário, com você
+            </h2>
+            <Button href="/exigencias" variant="secondary" size="xs">
+              Abrir prazos
+            </Button>
+          </header>
+          <div className="px-4 py-2">
+            <ListaDePrazos itens={societario} hoje={agora} />
+          </div>
+        </section>
+      ) : null;
+  }
+  if (mostraPrazos) {
+    nos["prazos-semana"] = (
+      // Sem o "Abrir agenda" (02/12/2026): repetia o botão "Agenda" do topo.
+      <SecaoDoDia
+        chave="prazos"
+        titulo="Prazos da semana"
+        icone={<CalendarDays />}
+        resumo={<Contador valor={prazos.length} teto={Number.MAX_SAFE_INTEGER} />}
+        recolhivel={diasComPrazo.length > 0}
+      >
+        {diasComPrazo.length === 0 ? (
+          <p className="px-4 py-5 text-body text-fg-muted">
+            <Sparkles size={14} className="inline -mt-0.5 mr-1 text-fg-muted" />
+            Nenhum prazo nos seus setores nos próximos 7 dias.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border">
+            {diasComPrazo.map((dia) => (
+              <li key={dia} className="px-4 py-2.5">
+                <p className="mb-1.5 c41-rotulo">
+                  {dia === hojeKey
+                    ? "Hoje"
+                    : dia === addDaysToKey(hojeKey, 1)
+                      ? "Amanhã"
+                      : `${weekdayLabel(dia)}, ${formatCalendarDate(new Date(`${dia}T12:00:00Z`), { day: "2-digit", month: "2-digit" })}`}
+                </p>
+                <div className="space-y-1">
+                  {prazosPorDia.get(dia)!.slice(0, 5).map((p) => (
+                    <PrazoItem key={p.chave} prazo={p} setores={setores} />
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SecaoDoDia>
+    );
+  }
+
+  // As colunas na ordem que a pessoa arrumou (o que ela não arrumou, no fim, na do catálogo).
+  const gravadoDaPessoa = ctx.userId ? proprios.get(ctx.userId) : undefined;
+  const colunas = blocosNasColunas(meu.blocos, ordemGravada(gravadoDaPessoa));
+
+  const acoes = (
+    <>
+      {podeVerTime && (
+        <SegmentedControl
+          label="Visão"
+          active={visaoTime ? "time" : "meu"}
+          items={[
+            { key: "meu", label: "Meu dia", href: "/tarefas" },
+            { key: "time", label: "Meu time", href: "/tarefas?visao=time" },
+          ]}
+        />
+      )}
+      {alvosDoMeuDia.length > 0 && (
+        <ConfigurarTarefasButton
+          alvos={alvosDoMeuDia}
+          salvarPessoa={salvarMeuDiaDaPessoa}
+          restaurarPessoa={restaurarMeuDiaDaPessoa}
+          salvarSetor={salvarWidgetsSetor}
+          restaurarSetor={restaurarWidgetsSetor}
+        />
+      )}
+      {/* A Agenda saiu do menu por padrão (25/11/2026, melhoria-843):
+          o caminho fixo para ela passa a ser este botão — o único da tela
+          desde 02/12/2026, quando saiu o "Abrir agenda" dos Prazos. O
+          "Todas as tarefas" saiu no mesmo dia: quem quer o quadro entra
+          pelo Quadro de tarefas, e o "Ver todas" de cada bloco abre a
+          lista inteira aqui mesmo (decisões 2 e 5 dos Ajustes Gerais). */}
+      <Button href="/agenda" variant="secondary" size="sm">
+        <CalendarDays size={14} /> Agenda
+      </Button>
+    </>
+  );
+
+  const subtituloNaTela = <span className="first-letter:uppercase inline-block">{subtitulo}</span>;
+
+  // Sem o cartão azul (15/10/2026): o primeiro número é de situação
+  // (atrasados), não o total — com zero, ele virava o número principal.
+  const totais = (
+    <FaixaDeTotais
+      destaque={false}
+      itens={[
+        {
+          rotulo: "Atrasados",
+          valor: formatarNumero(resumo.atrasados, 0),
+          icone: <AlarmClock />,
+          tom: resumo.atrasados > 0 ? "text-danger" : undefined,
+          detalhe: "prazo já passou",
+        },
+        {
+          rotulo: "Vencem em breve",
+          valor: formatarNumero(resumo.vencendo, 0),
+          icone: <CalendarClock />,
+          tom: resumo.vencendo > 0 ? "text-warning-fg" : undefined,
+          detalhe: "nos próximos dias",
+        },
+        {
+          rotulo: "Parados",
+          valor: formatarNumero(resumo.parados, 0),
+          icone: <PauseCircle />,
+          tom: resumo.parados > 0 ? "text-warning-fg" : undefined,
+          detalhe: "sem movimento ou esperando",
+        },
+        { rotulo: "Em andamento", valor: formatarNumero(resumo.andamento, 0), icone: <Loader />, detalhe: "alguém está fazendo" },
+        {
+          rotulo: "Feitos na semana",
+          valor: formatarNumero(resumo.concluidosNaSemana, 0),
+          icone: <CheckCircle2 />,
+          tom: resumo.concluidosNaSemana > 0 ? "text-success-fg" : undefined,
+          detalhe: "últimos 7 dias",
+        },
+      ]}
+    />
+  );
+
+  // O Meu dia, com o "Personalizar" (07/12/2026, Notion 07/12, ponto 5 · A,
+  // MEL-1185): o mesmo modo de edição do Início, com a galeria de blocos.
+  if (!visaoTime && !focado) {
+    const daPessoa = TASK_WIDGETS.filter((w) => meu.disponiveis.includes(w.key));
+    const blocosDaGaleria: BlocoDoMeuDia[] = daPessoa
+      .filter((w) => w.grupo === "bloco")
+      .map((w) => ({ key: w.key, rotulo: w.label, descricao: w.description, coluna: w.slot, fixo: meu.fixos.includes(w.key), comFontes: !!w.comFontes }));
+    const fontes: FonteDoMeuDia[] = daPessoa.filter((w) => w.grupo === "origem").map((w) => ({ key: w.key, rotulo: w.label, descricao: w.description }));
+    return (
+      <PageContainer>
+        <MeuDiaEditavel
+          // Remonta quando o gravado muda (Concluir, Restaurar, o Configurar de outra aba).
+          key={`${gravadoDaPessoa ?? "padrao"}|${meu.blocos.join(",")}`}
+          titulo="Meu dia"
+          subtitulo={subtituloNaTela}
+          acoes={acoes}
+          topo={totais}
+          colunas={colunas}
+          fontesLigadas={meu.blocos.filter((k) => fontes.some((f) => f.key === k))}
+          blocos={blocosDaGaleria}
+          fontes={fontes}
+          nos={nos}
+          modelos={modelosDisponiveis(meu.disponiveis)}
+          salvar={arrumarMeuDia}
+          restaurar={restaurarMeuDia}
+        />
+      </PageContainer>
+    );
+  }
+
+  // O Meu time e o "Ver todas" de um bloco: sem a arrumação.
   return (
     <PageContainer>
-      <PageHeader
-        title={visaoTime ? "Meu time" : "Meu dia"}
-        subtitle={<span className="first-letter:uppercase inline-block">{subtitulo}</span>}
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            {podeVerTime && (
-              <SegmentedControl
-                label="Visão"
-                active={visaoTime ? "time" : "meu"}
-                items={[
-                  { key: "meu", label: "Meu dia", href: "/tarefas" },
-                  { key: "time", label: "Meu time", href: "/tarefas?visao=time" },
-                ]}
-              />
-            )}
-            {alvosDoMeuDia.length > 0 && (
-              <ConfigurarTarefasButton
-                alvos={alvosDoMeuDia}
-                salvarPessoa={salvarMeuDiaDaPessoa}
-                restaurarPessoa={restaurarMeuDiaDaPessoa}
-                salvarSetor={salvarWidgetsSetor}
-                restaurarSetor={restaurarWidgetsSetor}
-              />
-            )}
-            {/* A Agenda saiu do menu por padrão (25/11/2026, melhoria-843):
-                o caminho fixo para ela passa a ser este botão — o único da tela
-                desde 02/12/2026, quando saiu o "Abrir agenda" dos Prazos. O
-                "Todas as tarefas" saiu no mesmo dia: quem quer o quadro entra
-                pelo Quadro de tarefas, e o "Ver todas" de cada bloco abre a
-                lista inteira aqui mesmo (decisões 2 e 5 dos Ajustes Gerais). */}
-            <Button href="/agenda" variant="secondary" size="sm">
-              <CalendarDays size={14} /> Agenda
-            </Button>
-          </div>
-        }
-      />
+      <PageHeader title={visaoTime ? "Meu time" : "Meu dia"} subtitle={subtituloNaTela} action={<div className="flex flex-wrap items-center gap-2">{acoes}</div>} />
 
       {/* No Meu time, a matriz no lugar da faixa e das três listas (02/12/2026,
           melhoria-947): a linha "Time" dela já traz os totais. */}
@@ -444,46 +648,9 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
         />
       )}
 
-      {/* Sem o cartão azul (15/10/2026): o primeiro número é de situação
-          (atrasados), não o total — com zero, ele virava o número principal. */}
-      {!visaoTime && (
-        <FaixaDeTotais
-          destaque={false}
-          itens={[
-            {
-              rotulo: "Atrasados",
-              valor: formatarNumero(resumo.atrasados, 0),
-              icone: <AlarmClock />,
-              tom: resumo.atrasados > 0 ? "text-danger" : undefined,
-              detalhe: "prazo já passou",
-            },
-            {
-              rotulo: "Vencem em breve",
-              valor: formatarNumero(resumo.vencendo, 0),
-              icone: <CalendarClock />,
-              tom: resumo.vencendo > 0 ? "text-warning-fg" : undefined,
-              detalhe: "nos próximos dias",
-            },
-            {
-              rotulo: "Parados",
-              valor: formatarNumero(resumo.parados, 0),
-              icone: <PauseCircle />,
-              tom: resumo.parados > 0 ? "text-warning-fg" : undefined,
-              detalhe: "sem movimento ou esperando",
-            },
-            { rotulo: "Em andamento", valor: formatarNumero(resumo.andamento, 0), icone: <Loader />, detalhe: "alguém está fazendo" },
-            {
-              rotulo: "Feitos na semana",
-              valor: formatarNumero(resumo.concluidosNaSemana, 0),
-              icone: <CheckCircle2 />,
-              tom: resumo.concluidosNaSemana > 0 ? "text-success-fg" : undefined,
-              detalhe: "últimos 7 dias",
-            },
-          ]}
-        />
-      )}
+      {!visaoTime && totais}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1.7fr_1fr] gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[var(--c41-colunas-do-dia)] gap-4 items-start">
         <div className="flex flex-col gap-4 min-w-0">
           {celula && (
             <SecaoDoDia
@@ -524,122 +691,19 @@ export default async function MeuDiaPage({ searchParams }: { searchParams: Promi
               </div>
             </SecaoDoDia>
           )}
-          {/* A coluna na ordem do catálogo (02/12/2026): o que pede agora, os
-              blocos de ação dos setores e as listas do resto. Só o ligado. */}
-          {!visaoTime &&
-            TASK_WIDGETS.filter((w) => w.grupo === "bloco" && w.slot === "main" && (visiveis.has(w.key) || focado === w.key)).map((w) => {
-              if (ehBlocoDoDia(w.key)) {
-                const b = w.key;
-                if (focado && focado !== b) return null;
-                return (
-                  <Bloco
-                    key={b}
-                    {...contexto}
-                    chave={b}
-                    sempreAberto={b === "agora"}
-                    focado={focado === b}
-                    titulo={w.label}
-                    icone={ICONE_DO_BLOCO[w.icone!]}
-                    {...naTela(b)}
-                    vazio={VAZIO_DO_BLOCO[b]}
-                  />
-                );
-              }
-              if (focado || !ehBlocoDeAcao(w.key)) return null;
-              return <BlocoDeAcao key={w.key} chave={w.key} titulo={w.label} icone={ICONE_DO_BLOCO[w.icone!]} dados={deAcao[w.key] ?? null} />;
-            })}
+          {/* O "Ver todas": só o bloco aberto, com a lista inteira. */}
+          {focado && nos[focado]}
         </div>
 
         {/* A coluna da direita acompanha a rolagem no computador (05/12/2026,
             BUG-1076): a da esquerda desce muito mais, e as reuniões e os prazos
             ficavam lá no alto, com a direita em branco o resto da página. */}
         <div className="flex flex-col gap-4 min-w-0 lg:sticky lg:top-6">
-          {mostraReunioes && (
-            <SecaoDoDia
-              chave="reunioes"
-              titulo="Próximas reuniões"
-              icone={<Video />}
-              resumo={<Contador valor={reunioes.length} teto={Number.MAX_SAFE_INTEGER} />}
-              recolhivel={reunioes.length > 0}
-            >
-              {reunioes.length === 0 ? (
-                <VazioDeSecao className="px-4">Nenhuma reunião marcada.</VazioDeSecao>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {reunioes.map((m) => {
-                    const hoje = saoPauloParts(m.startAt).dateKey === hojeKey;
-                    return (
-                      <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                        <div className="min-w-0">
-                          <p className="truncate text-fs-3 font-medium text-fg">{m.title}</p>
-                          <p className="text-fs-2 text-fg-muted tnum">
-                            {hoje ? "Hoje" : formatInstantDate(m.startAt, { weekday: "short", day: "2-digit", month: "2-digit" })},{" "}
-                            {formatInstantTime(m.startAt, { hour: "2-digit", minute: "2-digit" })}
-                          </p>
-                        </div>
-                        <Button href={m.meetingUrl} target="_blank" rel="noopener noreferrer" variant={hoje ? "primary" : "secondary"} size="xs">
-                          Entrar
-                        </Button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </SecaoDoDia>
-          )}
-
-          {societario && societario.length > 0 && (
-            <section id="societario" className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] overflow-hidden scroll-mt-20">
-              <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border">
-                <h2 className="flex items-center gap-2 text-card-title font-semibold text-fg">
-                  <CalendarDays size={16} className="text-fg-muted" /> No Societário, com você
-                </h2>
-                <Button href="/exigencias" variant="secondary" size="xs">
-                  Abrir prazos
-                </Button>
-              </header>
-              <div className="px-4 py-2">
-                <ListaDePrazos itens={societario} hoje={agora} />
-              </div>
-            </section>
-          )}
-
-          {mostraPrazos && (
-            // Sem o "Abrir agenda" (02/12/2026): repetia o botão "Agenda" do topo.
-            <SecaoDoDia
-              chave="prazos"
-              titulo="Prazos da semana"
-              icone={<CalendarDays />}
-              resumo={<Contador valor={prazos.length} teto={Number.MAX_SAFE_INTEGER} />}
-              recolhivel={diasComPrazo.length > 0}
-            >
-              {diasComPrazo.length === 0 ? (
-                <p className="px-4 py-5 text-body text-fg-muted">
-                  <Sparkles size={14} className="inline -mt-0.5 mr-1 text-fg-muted" />
-                  Nenhum prazo nos seus setores nos próximos 7 dias.
-                </p>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {diasComPrazo.map((dia) => (
-                    <li key={dia} className="px-4 py-2.5">
-                      <p className="mb-1.5 c41-rotulo">
-                        {dia === hojeKey
-                          ? "Hoje"
-                          : dia === addDaysToKey(hojeKey, 1)
-                            ? "Amanhã"
-                            : `${weekdayLabel(dia)}, ${formatCalendarDate(new Date(`${dia}T12:00:00Z`), { day: "2-digit", month: "2-digit" })}`}
-                      </p>
-                      <div className="space-y-1">
-                        {prazosPorDia.get(dia)!.slice(0, 5).map((p) => (
-                          <PrazoItem key={p.chave} prazo={p} setores={setores} />
-                        ))}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </SecaoDoDia>
-          )}
+          {colunas.side
+            .filter((k) => AO_LADO_SEMPRE.includes(k))
+            .map((k) => (
+              <Fragment key={k}>{nos[k]}</Fragment>
+            ))}
         </div>
       </div>
     </PageContainer>

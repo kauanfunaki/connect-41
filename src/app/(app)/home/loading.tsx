@@ -2,8 +2,9 @@ import { CarregandoOInicio } from "@/components/home/AberturaDoDia";
 import { entradaDoDia } from "@/lib/home/entradaDoDiaServidor";
 
 // No primeiro acesso do dia, a abertura com a ilustração do dia no lugar do
-// esqueleto (04/12/2026, FUN-1066, ver `components/home/AberturaDoDia.tsx`).
-// Sem a entrada (erro, sem pessoa), o esqueleto de sempre.
+// esqueleto (04/12/2026, FUN-1066, ver `components/home/AberturaDoDia.tsx`);
+// logo depois do login, nos outros acessos, a mesma tela sem a ilustração
+// (07/12/2026, MEL-1188). Sem a entrada (erro, sem pessoa), o esqueleto de sempre.
 export default async function LoadingHome() {
   const entrada = await entradaDoDia().catch((err: unknown) => {
     console.error("[home/loading] entrada do dia", err);

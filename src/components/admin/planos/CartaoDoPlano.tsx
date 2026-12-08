@@ -7,6 +7,8 @@ import { EditarPlano, type PlanoParaEditar } from "./EditarPlano";
 import { formatarReais } from "@/lib/format";
 import { linhasDosSetores, modulosPorSetor, totalDeModulos } from "@/lib/planos/modulosPorSetor";
 import type { CamposDoSite } from "@/lib/planos/site-regras";
+import type { LimitesDaApi } from "@/lib/api-v1/limitesDoPlano";
+import { LimitesDaApiDoPlano } from "./LimitesDaApiDoPlano";
 
 export type PlanoDoCartao = PlanoParaEditar & {
   ativo: boolean;
@@ -24,6 +26,12 @@ type Props = {
   site: CamposDoSite | null;
   alternar: () => Promise<void>;
   atualizarModulos: (planId: string, moduleCodes: string[] | null) => Promise<void>;
+  /** Os limites da API do plano (fase 4, FUN-1219). */
+  api?: {
+    limites: LimitesDaApi;
+    proprios: boolean;
+    atualizar: (planId: string, dados: Record<string, unknown> | null) => Promise<{ error: string } | { ok: true }>;
+  };
 };
 
 /**
@@ -36,7 +44,7 @@ type Props = {
  * Plano inativo fica apagado e tracejado: não aparece para novas assinaturas
  * nem no site.
  */
-export function CartaoDoPlano({ plano, site, alternar, atualizarModulos }: Props) {
+export function CartaoDoPlano({ plano, site, alternar, atualizarModulos, api }: Props) {
   const setores = modulosPorSetor(plano.modulos);
   const total = totalDeModulos(setores);
   const porUsuario = plano.cobranca === "PER_USER_MONTHLY";
@@ -110,6 +118,8 @@ export function CartaoDoPlano({ plano, site, alternar, atualizarModulos }: Props
         </ul>
         <PlanModulesEditor planId={plano.id} nomeDoPlano={plano.nome} allowedModuleCodes={plano.modulos} action={atualizarModulos} />
       </div>
+
+      {api && <LimitesDaApiDoPlano planId={plano.id} nomeDoPlano={plano.nome} limites={api.limites} proprios={api.proprios} action={api.atualizar} />}
 
       {!plano.ativo && <p className="text-fs-2 text-fg-muted">Não aparece para escolha nas assinaturas nem no site.</p>}
 

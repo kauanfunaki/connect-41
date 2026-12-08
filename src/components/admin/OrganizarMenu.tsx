@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowRightLeft, ArrowUp, BookOpen, CalendarDays, ChevronRight, ContactRound, Eye, EyeOff, FolderKanban, Headset, LayoutGrid } from "lucide-react";
+import { ArrowDown, ArrowRightLeft, ArrowUp, BookOpen, CalendarDays, ContactRound, Eye, EyeOff, FolderKanban, Headset, LayoutGrid, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Aviso } from "@/components/ui/Aviso";
-import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
+import { Card } from "@/components/ui/Card";
 import { Selo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
 import { Icone, ModuleIcon } from "@/components/shared/ModuleIcon";
@@ -76,12 +76,16 @@ const RECUO = ["pl-2.5", "pl-9", "pl-14"] as const;
  * esquerda — "Geral · só mostrar ou esconder" e "Telas de {setor}", com as
  * setas e o olho — e, à direita, a prévia "Como fica o menu de {setor}". Agora
  * a própria prévia é onde se decide: o menu desenhado como fica (o Geral e o
- * bloco do setor, com ícone, nome e, onde há telas dentro, o número delas e o
- * "›"), as telas de dentro logo abaixo, recuadas, e em cada linha as setas
- * (coluna "Posição") e o olho (coluna "No menu"). O Geral só tem o olho: a
- * posição dele é a do Connect. O item escondido fica no lugar, apagado e com o
- * selo "Escondida", e um clique o devolve ao menu; a linha da última mudança
- * fica em azul.
+ * bloco do setor, com ícone e nome), as telas de dentro logo abaixo, recuadas,
+ * e em cada linha as setas (coluna "Posição") e o olho (coluna "No menu"). O
+ * Geral só tem o olho: a posição dele é a do Connect. O item escondido fica no
+ * lugar, apagado e com o selo "Escondida", e um clique o devolve ao menu; a
+ * linha da última mudança fica em azul.
+ *
+ * Sem o "N ›" do menu ao lado do grupo (07/12/2026, escolha 19.1 do Kauan):
+ * aqui as telas de dentro já estão listadas logo abaixo, e o número repetia o
+ * que se vê. O grupo com uma tela escondida segue como grupo (19.2), para a
+ * escondida continuar à vista e voltar com um clique.
  */
 export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemInicial, personalizada, disponivel, salvar, restaurar }: Props) {
   const toast = useToast();
@@ -153,7 +157,7 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
   const escondido = (chave: string, mae?: string) => (mae ? ordem.ocultasDentro?.[mae] ?? [] : ordem.ocultasGeral ?? []).includes(chave);
   const quantasEscondidas = ocultas.length + (ordem.ocultasGeral?.length ?? 0) + Object.values(ordem.ocultasDentro ?? {}).reduce((n, l) => n + l.length, 0);
 
-  // O número ao lado do nome, como no menu: as telas que abrem na janela dele (só as que aparecem).
+  // Quantas telas de dentro aparecem no menu: o grupo sem nenhuma fica apagado, como some do menu.
   const abasVisiveis = (code: string) => abasNoMenu(code).filter((a) => !escondido(a.chave, code));
   const dentroDa = (e: EntradaDoMenu) => e.filhas.filter((f) => !ocultas.includes(f.code)).length + abasVisiveis(e.tela.code).length;
   const noGrupo = (entradas: EntradaDoMenu[]) => entradas.filter((e) => !ocultas.includes(e.tela.code)).reduce((n, e) => n + 1 + dentroDa(e), 0);
@@ -200,8 +204,8 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
   const semOlho = <span aria-hidden className={COLUNA_DO_OLHO} />;
 
   /**
-   * Uma linha do menu. No primeiro nível, com o ícone e o número de telas de
-   * dentro, como no menu; dentro, recuada e com o traço. Escondida pelo olho:
+   * Uma linha do menu. No primeiro nível, com o ícone, como no menu; dentro,
+   * recuada e com o traço. Escondida pelo olho:
    * apagada e com o selo "Escondida". Escondida junto com a de cima: só
    * apagada (o selo fica na de cima).
    */
@@ -211,7 +215,6 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
     label: string;
     nivel: 0 | 1 | 2;
     icone?: React.ReactNode;
-    n?: number;
     oculto?: boolean;
     apagada?: boolean;
     colunas: React.ReactNode;
@@ -235,12 +238,6 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
             <Selo tom="neutro" className="shrink-0">
               Escondida
             </Selo>
-          )}
-          {!!o.n && !o.oculto && (
-            <span aria-hidden className="ml-auto inline-flex shrink-0 items-center gap-0.5 text-micro tabular-nums text-fg-muted">
-              {o.n}
-              <ChevronRight size={13} />
-            </span>
           )}
         </span>
         {o.colunas}
@@ -309,20 +306,24 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
   );
 
   return (
-    <section aria-label="Ordem no menu">
+    <Card as="section" aria-labelledby="ordem-no-menu" className="space-y-3 p-5">
       {/* As regras da ordem foram para o artigo de ajuda (17/11/2026, melhoria-707).
-          02/12/2026 (melhoria-944): recolhida ao abrir o setor — o foco da tela
-          são os Módulos —, com "Padrão" ou "Personalizada" na linha. */}
-      <BlocoRecolhivel
-        titulo={<span className="text-card-title">Ordem no menu</span>}
-        resumo={`${mexeu ? "Personalizada" : "Padrão"}${quantasEscondidas > 0 ? ` · ${quantasEscondidas} ${quantasEscondidas === 1 ? "escondida" : "escondidas"}` : ""}`}
-        className="bg-surface shadow-xs"
-        classeDoConteudo="space-y-3 px-4 pb-4"
-      >
-        {!disponivel && <Aviso tom="atencao">Falta atualizar o banco (migration): por ora vale a ordem padrão.</Aviso>}
+          Desde 07/12/2026 (tema 12A) é o conteúdo da aba Menu do setor: aberto,
+          sem o recolhível, com "Padrão" ou "Personalizada" ao lado do título. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="ordem-no-menu" className="text-card-title font-semibold text-fg">
+          Ordem no menu
+        </h2>
+        <p className="text-fs-2 text-fg-muted">
+          {mexeu ? "Personalizada" : "Padrão"}
+          {quantasEscondidas > 0 && ` · ${quantasEscondidas} ${quantasEscondidas === 1 ? "escondida" : "escondidas"}`}
+        </p>
+      </div>
+      {!disponivel && <Aviso tom="atencao">Falta atualizar o banco (migration): por ora vale a ordem padrão.</Aviso>}
 
-        {/* O menu como fica, no fundo do menu lateral; a largura de um painel, não a do cartão. */}
-        <div className="max-w-2xl rounded-lg border border-border bg-sidebar-bg px-2 py-2.5">
+      {/* O menu à esquerda, na largura de um painel; ao lado, como mexer e a volta ao padrão (tema 12A). */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+        <div className="rounded-lg border border-border bg-sidebar-bg px-2 py-2.5 lg:col-span-2">
           {itensDoGeral.length > 0 && (
             <>
               {rotuloDaParte("Geral", false, true)}
@@ -338,7 +339,6 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
                         label: g.label,
                         nivel: 0,
                         icone: ICONE_DO_GERAL[g.chave],
-                        n: visiveis,
                         oculto: escondido(g.chave),
                         // Grupo com todas as telas escondidas não aparece no menu.
                         apagada: filhos.length > 0 && visiveis === 0,
@@ -395,7 +395,6 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
                         label: t.label,
                         nivel: 0,
                         icone: <ModuleIcon code={t.code} />,
-                        n: dentroDa(b.entrada),
                         oculto: ocultas.includes(t.code),
                         colunas: (
                           <>
@@ -418,7 +417,6 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
                       label: b.grupo,
                       nivel: 0,
                       icone: <Icone nome={ICONE_DO_GRUPO[b.grupo]} />,
-                      n,
                       apagada: n === 0,
                       colunas: (
                         <>
@@ -454,19 +452,20 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
           )}
         </div>
 
-        {ultima !== null && <p className="text-fs-1 text-fg-muted">Em azul, a última mudança.</p>}
+        <div className="space-y-2 rounded-lg bg-surface-hover p-3 text-helper text-fg-secondary">
+          <p>Mexa direto no menu: as setas mudam a ordem e o olho esconde.{ultima !== null && " Em azul, a última mudança."}</p>
+          {disponivel && mexeu && (
+            <Button variant="ghost" size="sm" onClick={voltarAoPadrao} disabled={isPending} className="-ml-3">
+              <RotateCcw size={13} aria-hidden /> Voltar à ordem padrão
+            </Button>
+          )}
+        </div>
+      </div>
 
-        <p role="status" aria-live="polite" className="sr-only">
-          {aviso}
-        </p>
-
-        {disponivel && mexeu && (
-          <Button variant="ghost" size="sm" onClick={voltarAoPadrao} disabled={isPending}>
-            Voltar à ordem padrão
-          </Button>
-        )}
-      </BlocoRecolhivel>
-    </section>
+      <p role="status" aria-live="polite" className="sr-only">
+        {aviso}
+      </p>
+    </Card>
   );
 }
 

@@ -102,7 +102,7 @@ describe("blocos", () => {
     expect(lerMarkdown("Link: /pendencias?recorte=aguardando")).toEqual([
       { t: "botoes", links: [{ rotulo: "Abrir Pendências ao cliente", href: "/pendencias?recorte=aguardando" }] },
     ]);
-    expect(linkSozinho("🔗 [Abrir as férias](/ferias)")).toEqual({ rotulo: "Abrir as férias", href: "/ferias" });
+    expect(linkSozinho("🔗 [Abrir as férias](/dp2/ferias)")).toEqual({ rotulo: "Abrir as férias", href: "/dp2/ferias" });
     expect(linkSozinho("Link: https://evil.com")).toBeNull();
   });
 

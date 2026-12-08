@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useOptimistic, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useOptimistic, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Check, Search, X } from "lucide-react";
 import { EtiquetaRemovivel } from "@/components/ui/EtiquetaRemovivel";
@@ -8,9 +8,12 @@ import { FilterButton } from "@/components/ui/FilterButton";
 import { Popover } from "@/components/ui/Popover";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useNavegarSemRecarregar } from "@/components/shared/NavegacaoSemRecarregar";
+import { VAZIO, useColunasDaTabela, useRegistro } from "@/components/shared/recorteDasColunas";
 
-export type OpcaoDeFiltro = { value: string; label: string };
+/** Uma opção do campo. `n` é quantos registros ela tem, à direita do rótulo (07/12/2026, MEL-1206). */
+export type OpcaoDeFiltro = { value: string; label: string; n?: number };
 
 export type CampoDeFiltro = {
   /** Nome do parâmetro na URL. */
@@ -39,6 +42,36 @@ export type CampoDeFiltro = {
    * usado: o rótulo é o da própria opção.
    */
   padrao?: string;
+  /**
+   * As opções pedidas ao servidor quando o campo abre no painel (07/12/2026,
+   * MEL-1206: era o funil de Contas a pagar e a receber). A lista de
+   * fornecedores de um escritório pesaria mais na página que as próprias
+   * contas; pedida na hora, só pesa para quem abre o campo. Fica guardada até a
+   * URL mudar. Com isto, `opcoes` pode ir vazio.
+   */
+  carregarOpcoes?: () => Promise<OpcaoDeFiltro[] | { erro: string }>;
+  /** O rótulo do valor escolhido enquanto as opções não chegaram (o servidor sabe qual é). */
+  rotuloDoValor?: string;
+  /**
+   * Outros parâmetros que saem quando este muda (07/12/2026, MEL-1214): trocar
+   * a raiz no motor do SPED tira o estabelecimento, que era da raiz anterior.
+   */
+  tambemTira?: string[];
+};
+
+/**
+ * A situação da lista em abas no topo do painel (07/12/2026, Notion 07/12
+ * ponto 29, MEL-1206): "Ativas 312 · Inativas 12 · Todas 324", com a contagem
+ * de cada uma. Substitui o "12 inativas ocultas · Mostrar todas" ao lado da
+ * contagem da barra. A aba de valor vazio é o padrão da tela (sem parâmetro na
+ * URL); escolher outra liga o filtro e ganha a etiqueta.
+ */
+export type SituacaoDaLista = {
+  /** Nome do parâmetro na URL. */
+  chave: string;
+  /** "Situação". */
+  rotulo?: string;
+  abas: OpcaoDeFiltro[];
 };
 
 /** O valor do campo na URL, com o padrão lido como "sem filtro" (melhoria-994). */
@@ -103,8 +136,32 @@ export function LinhasDosFiltros({ etiquetas, tirar }: { etiquetas: EtiquetaDoFi
 /** Acima disto a lista ganha busca — a mesma regra de "muitas competências". */
 const COM_BUSCA = 7;
 
+const NUMERO = new Intl.NumberFormat("pt-BR");
+
+/** O valor "(vazio)" de uma coluna no painel: o vazio do painel é "sem filtro". */
+const VAZIO_DA_COLUNA = "\u0000vazio";
+
+/** Um campo como o painel o desenha — o da URL e o da coluna da tabela. */
+type CampoDoPainel = {
+  chave: string;
+  rotulo: string;
+  /** `null` enquanto as opções vêm do servidor. */
+  opcoes: OpcaoDeFiltro[] | null;
+  erro: string | null;
+  tentarDeNovo?: () => void;
+  /** As opções do painel, com o "sem filtro" no lugar dele. */
+  doPainel: (opcoes: OpcaoDeFiltro[]) => OpcaoDeFiltro[];
+  valor: string;
+  rotuloDoValor: string;
+  escolher: (valor: string) => void;
+  /** Coluna da tabela: só no computador, como a tabela. */
+  daColuna: boolean;
+};
+
+type Carregado = { consulta: string; opcoes: OpcaoDeFiltro[] } | { consulta: string; erro: string };
+
 /**
- * O botão "Filtros" das telas do BPO: um painel com os campos à esquerda e, à
+ * O botão "Filtros" das telas: um painel com os campos à esquerda e, à
  * direita, as opções do campo escolhido, com busca.
  *
  * Nasceu da conferência de 30/09. Os recortes e as competências eram fileiras
@@ -113,25 +170,34 @@ const COM_BUSCA = 7;
  * troca a tela (`AbasDeLink`); filtro mora aqui, e escolhe-se numa lista com
  * busca, nunca numa fileira de botões.
  *
+ * Desde 07/12/2026 (Notion 07/12, ponto 29, MEL-1206) é o único filtro de
+ * tabela: a situação da lista (ativas/inativas/todas) entra em abas no topo do
+ * painel (`situacao`), e as colunas filtráveis da tabela de dentro do casco
+ * (`FiltroDaColuna`, que perdeu o funil) entram como campos, depois dos da URL.
+ *
  * Cada escolha navega na hora, como o filtro de Empresas: a URL continua
  * copiável e o voltar do navegador desfaz. Desde 09/11/2026 sem recarregar a
  * página (`NavegacaoSemRecarregar`): a etiqueta e a marca da opção mudam na
  * hora, e a lista de antes fica esmaecida até a nova chegar. Mudar de filtro volta para a página
- * 1 — ficar na página 5 de um filtro que só tem uma abriria a tela vazia.
+ * 1 — ficar na página 5 de um filtro que só tem uma abriria a tela vazia. O
+ * campo de coluna filtra as linhas já na tela, sem navegar.
  */
 export function FiltrosDaTela({
   campos,
+  situacao,
   className = "",
   naBarra = false,
   aoLado,
   maximoDeEtiquetas,
   recolherEtiquetas,
+  seNaoHouverPainel = false,
 }: {
   campos: CampoDeFiltro[];
+  /** As abas de situação no topo do painel. Ver `SituacaoDaLista`. */
+  situacao?: SituacaoDaLista;
   className?: string;
-  /** Na barra do `CascoDaTabela` (05/10/2026): o painel abre para a esquerda,
-   *  preso à ponta direita do botão. Desde 09/11/2026 o botão vem primeiro
-   *  também aqui, com as etiquetas à direita dele. */
+  /** Na barra do `CascoDaTabela` (05/10/2026). Desde 07/12/2026 o botão fica à
+   *  esquerda da barra, e o painel abre para a direita, preso à ponta esquerda dele. */
   naBarra?: boolean;
   /** Outro botão colado ao Filtros, antes das etiquetas (18/11/2026: os
    *  "Filtros salvos" do Controle interno) — fica parado, como o Filtros.
@@ -143,6 +209,9 @@ export function FiltrosDaTela({
   /** Esconde as etiquetas quando a query visível diz que o `aoLado` já as
    *  mostra (a pílula do filtro salvo aplicado, no Controle interno). */
   recolherEtiquetas?: (query: string) => boolean;
+  /** O painel que o casco põe sozinho, só com as colunas da tabela: some quando
+   *  a tela já pôs o próprio `FiltrosDaTela` no mesmo casco. */
+  seNaoHouverPainel?: boolean;
 }) {
   const pathname = usePathname();
   const paramsDaUrl = useSearchParams();
@@ -152,13 +221,25 @@ export function FiltrosDaTela({
   const params = useMemo(() => new URLSearchParams(queryVisivel), [queryVisivel]);
   const { ir } = useNavegarSemRecarregar();
   const aplicar = (url: string) => ir(url, () => mostrarQuery(url.split("?")[1] ?? ""));
+  const colunas = useColunasDaTabela();
+  // Este painel tem campos próprios: o do casco, só das colunas, não aparece.
+  useRegistro(colunas?.registrarPainel, !seNaoHouverPainel);
   const [campoAberto, setCampoAberto] = useState(campos[0]?.chave ?? "");
   const [busca, setBusca] = useState("");
+  const [carregados, setCarregados] = useState<Record<string, Carregado>>({});
 
-  function hrefCom(chave: string, valor: string) {
+  // Os valores que pedem as opções ao servidor dependem dos outros filtros,
+  // não da página que se vê.
+  const semPagina = new URLSearchParams(queryVisivel);
+  semPagina.delete("pagina");
+  semPagina.delete("page");
+  const consulta = semPagina.toString();
+
+  function hrefCom(chave: string, valor: string, tambemTira: string[] = []) {
     const q = new URLSearchParams(params.toString());
     if (valor) q.set(chave, valor);
     else q.delete(chave);
+    for (const k of tambemTira) q.delete(k);
     q.delete("pagina");
     q.delete("page");
     // O cursor das listas do motor SPED carrega os filtros: com outro filtro
@@ -170,22 +251,13 @@ export function FiltrosDaTela({
     return s ? `${pathname}?${s}` : pathname;
   }
 
-  // O valor de cada campo, com o padrão escrito na URL lido como vazio.
-  const valor = (c: CampoDeFiltro) => valorDoCampo(c, params.get(c.chave));
-  const ativos = campos.filter((c) => valor(c));
-  const umSo = campos.length === 1;
-  const campo = campos.find((c) => c.chave === campoAberto) ?? campos[0];
-  const valorAtual = campo ? valor(campo) : "";
-
-  const opcoesVisiveis = useMemo(() => {
-    if (!campo) return [];
-    const q = busca.trim().toLowerCase();
-    return q ? campo.opcoes.filter((o) => o.label.toLowerCase().includes(q)) : campo.opcoes;
-  }, [campo, busca]);
-
   function hrefSemFiltros() {
     const q = new URLSearchParams(params.toString());
-    for (const c of campos) q.delete(c.chave);
+    for (const c of campos) {
+      q.delete(c.chave);
+      for (const k of c.tambemTira ?? []) q.delete(k);
+    }
+    if (situacao) q.delete(situacao.chave);
     q.delete("pagina");
     q.delete("page");
     q.delete("cursor");
@@ -194,20 +266,96 @@ export function FiltrosDaTela({
     return s ? `${pathname}?${s}` : pathname;
   }
 
-  function rotuloDoValor(c: CampoDeFiltro) {
-    const v = valor(c);
-    if (!v) return c.padrao !== undefined ? (c.opcoes.find((o) => o.value === c.padrao)?.label ?? c.vazioLabel ?? "Todos") : (c.vazioLabel ?? "Todos");
-    return c.opcoes.find((o) => o.value === v)?.label ?? v;
+  function pedirOpcoes(c: CampoDeFiltro) {
+    if (!c.carregarOpcoes) return;
+    const ja = carregados[c.chave];
+    if (ja && ja.consulta === consulta && "opcoes" in ja) return;
+    const guardar = (r: Carregado) => setCarregados((atual) => ({ ...atual, [c.chave]: r }));
+    c.carregarOpcoes()
+      .then((r) => guardar(Array.isArray(r) ? { consulta, opcoes: r } : { consulta, erro: r.erro }))
+      .catch(() => guardar({ consulta, erro: "Não deu para carregar as opções. Tente de novo." }));
   }
 
-  if (campos.length === 0) return null;
+  // O valor de cada campo, com o padrão escrito na URL lido como vazio.
+  const valor = (c: CampoDeFiltro) => valorDoCampo(c, params.get(c.chave));
+
+  function rotuloDoValor(c: CampoDeFiltro, opcoes: OpcaoDeFiltro[]) {
+    const v = valor(c);
+    if (!v) return c.padrao !== undefined ? (opcoes.find((o) => o.value === c.padrao)?.label ?? c.vazioLabel ?? "Todos") : (c.vazioLabel ?? "Todos");
+    return opcoes.find((o) => o.value === v)?.label ?? c.rotuloDoValor ?? v;
+  }
+
+  // Os campos da URL e os das colunas da tabela, num formato só.
+  const doPainel: CampoDoPainel[] = [
+    ...campos.map((c): CampoDoPainel => {
+      const carregado = c.carregarOpcoes ? carregados[c.chave] : undefined;
+      const atual = carregado && carregado.consulta === consulta ? carregado : undefined;
+      const opcoes = !c.carregarOpcoes ? c.opcoes : atual && "opcoes" in atual ? atual.opcoes : null;
+      return {
+        chave: c.chave,
+        rotulo: c.rotulo,
+        opcoes,
+        erro: atual && "erro" in atual ? atual.erro : null,
+        tentarDeNovo: c.carregarOpcoes ? () => pedirOpcoes(c) : undefined,
+        doPainel: (o) => opcoesDoPainel(c, o),
+        valor: valor(c),
+        rotuloDoValor: rotuloDoValor(c, opcoes ?? []),
+        escolher: (v) => aplicar(hrefCom(c.chave, v, c.tambemTira)),
+        daColuna: false,
+      };
+    }),
+    ...(colunas?.campos ?? [])
+      .filter((c) => !campos.some((u) => u.chave === c.chave))
+      .map((c): CampoDoPainel => {
+        const opcoes = colunas!.valoresDe(c.chave).map((v) => ({ value: v.valor === VAZIO ? VAZIO_DA_COLUNA : v.valor, label: v.rotulo, n: v.n }));
+        const escolhido = colunas!.filtros[c.chave];
+        const v = escolhido === undefined ? "" : escolhido === VAZIO ? VAZIO_DA_COLUNA : escolhido;
+        return {
+          chave: c.chave,
+          rotulo: c.rotulo,
+          opcoes,
+          erro: null,
+          doPainel: (o) => [{ value: "", label: "Todos" }, ...o],
+          valor: v,
+          rotuloDoValor: v ? (opcoes.find((o) => o.value === v)?.label ?? v) : "Todos",
+          escolher: (novo) => colunas!.definir(c.chave, novo ? (novo === VAZIO_DA_COLUNA ? VAZIO : novo) : null),
+          daColuna: true,
+        };
+      }),
+  ];
+
+  const campo = doPainel.find((c) => c.chave === campoAberto) ?? doPainel[0];
+  const campoDaUrl = campos.find((c) => c.chave === campo?.chave);
+
+  const termo = busca.trim().toLowerCase();
+  const opcoesVisiveis = !campo?.opcoes ? [] : termo ? campo.opcoes.filter((o) => o.label.toLowerCase().includes(termo)) : campo.opcoes;
+
+  // A aba da situação: a de valor vazio é o padrão.
+  const valorDaSituacao = situacao ? (params.get(situacao.chave) ?? "") : "";
+  const abaDaSituacao = situacao?.abas.find((a) => a.value === valorDaSituacao) ?? situacao?.abas.find((a) => a.value === "");
+  const situacaoLigada = !!situacao && !!abaDaSituacao && abaDaSituacao.value !== "";
+
+  const seco = seNaoHouverPainel && !!colunas?.temPainel;
+  if (seco || (doPainel.length === 0 && !situacao)) return null;
+
+  const ativosDaUrl = doPainel.filter((c) => !c.daColuna && c.valor);
+  const ativosDaColuna = doPainel.filter((c) => c.daColuna && c.valor);
+  const ligados = ativosDaUrl.length + ativosDaColuna.length + (situacaoLigada ? 1 : 0);
+  const umSo = doPainel.length === 1;
+  const soColunas = doPainel.length > 0 && doPainel.every((c) => c.daColuna) && !situacao;
 
   // O que está filtrado fica à vista, com o "x" que tira só aquele. O campo
   // `sempreVisivel` aparece também no padrão, neutro e sem o "x".
-  const dados: EtiquetaDoFiltro[] = campos
-    .filter((c) => valor(c) || c.sempreVisivel)
-    .map((c) => ({ chave: c.chave, rotulo: c.rotulo, valor: rotuloDoValor(c), filtrado: Boolean(valor(c)) }));
-  const tirar = (chave: string) => aplicar(hrefCom(chave, ""));
+  const dados: EtiquetaDoFiltro[] = [
+    ...(situacao && situacaoLigada ? [{ chave: situacao.chave, rotulo: situacao.rotulo ?? "Situação", valor: abaDaSituacao!.label, filtrado: true }] : []),
+    ...campos
+      .filter((c) => valor(c) || c.sempreVisivel)
+      .map((c) => ({ chave: c.chave, rotulo: c.rotulo, valor: doPainel.find((p) => p.chave === c.chave)!.rotuloDoValor, filtrado: Boolean(valor(c)) })),
+  ];
+  const tirar = (chave: string) => {
+    const c = campos.find((x) => x.chave === chave);
+    aplicar(hrefCom(chave, "", c?.tambemTira));
+  };
   const recorte: RecorteDaBarra = { etiquetas: dados, query: queryVisivel, tirar, tirarTodos: () => aplicar(hrefSemFiltros()) };
   const recolhidas = recolherEtiquetas?.(queryVisivel) ?? false;
   // Com teto (04/12/2026, MEL-1050), a barra tem tamanho máximo: as primeiras
@@ -219,6 +367,14 @@ export function FiltrosDaTela({
     <EtiquetaRemovivel key={e.chave} rotulo={e.rotulo} titulo={e.valor} aoTirar={e.filtrado ? () => tirar(e.chave) : undefined}>
       {e.valor}
     </EtiquetaRemovivel>
+  ));
+  // As das colunas filtram só a tabela do computador: no celular, nem elas.
+  const etiquetasDaColuna = ativosDaColuna.map((c) => (
+    <span key={`coluna:${c.chave}`} className="hidden md:contents">
+      <EtiquetaRemovivel rotulo={c.rotulo} titulo={c.rotuloDoValor} aoTirar={() => c.escolher("")}>
+        {c.rotuloDoValor}
+      </EtiquetaRemovivel>
+    </span>
   ));
   const mais = resto.length > 0 && (
     <Popover
@@ -248,107 +404,145 @@ export function FiltrosDaTela({
     </Popover>
   );
 
+  const largura = doPainel.length === 0 ? 300 : umSo ? 300 : 460;
+
   const botao = (
-    <FilterButton activeCount={ativos.length} align={naBarra ? "right" : "left"} width={umSo ? 300 : 460} semRolagem>
+    <FilterButton activeCount={ligados} align="left" width={largura} semRolagem>
       {({ close }) => (
         <div className="flex flex-col gap-2 -m-1">
+          {/* A situação em abas no topo do painel (07/12/2026, MEL-1206), com a
+              contagem de cada uma — o desenho da opção A da página de 07/12. */}
+          {situacao && abaDaSituacao && (
+            <div className={doPainel.length > 0 ? "border-b border-border pb-2" : ""}>
+              <SegmentedControl
+                larguraCheia
+                tone="brand"
+                label={situacao.rotulo ?? "Situação"}
+                active={abaDaSituacao.value || "__padrao"}
+                items={situacao.abas.map((a) => ({ key: a.value || "__padrao", label: a.label, ...(a.n !== undefined ? { contagem: a.n } : {}) }))}
+                onChange={(k) => {
+                  close();
+                  aplicar(hrefCom(situacao.chave, k === "__padrao" ? "" : k));
+                }}
+              />
+            </div>
+          )}
           {/* Altura fixa (09/11/2026): quem dá a altura do painel é a coluna dos
               campos, nunca a lista de opções — trocar de campo não muda o
               tamanho, e o painel não rola. Só a lista rola, com a busca parada
               em cima dela. Antes a lista tinha teto de 210px num painel de
               ~330px (sobrava branco embaixo, com opções escondidas na rolagem),
               e o painel, com teto de 360px, rolava junto e cortava a busca. */}
-          <div className={`flex ${umSo ? "" : "min-h-[248px]"}`}>
-            {/* Os campos: cada um diz o que está escolhido nele agora. Com um
-                campo só (o portal), a coluna não tem o que escolher e some. */}
-            <ul className={`w-[150px] flex-shrink-0 border-r border-border pr-2 flex flex-col gap-0.5 ${umSo ? "hidden" : ""}`}>
-              {campos.map((c) => {
-                const ativo = c.chave === campo?.chave;
-                return (
-                  <li key={c.chave}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCampoAberto(c.chave);
-                        setBusca("");
-                      }}
-                      className={`w-full text-left px-2.5 py-2 rounded-md transition-colors ${
-                        ativo ? "bg-brand-subtle" : "hover:bg-surface-hover"
-                      }`}
-                    >
-                      <span className={`block text-ui font-medium ${ativo ? "text-brand" : "text-fg"}`}>{c.rotulo}</span>
-                      <span
-                        className={`block text-micro truncate ${valor(c) ? "text-fg-secondary" : "text-fg-muted"}`}
+          {campo && (
+            <div className={`flex ${umSo ? "" : "min-h-[248px]"}`}>
+              {/* Os campos: cada um diz o que está escolhido nele agora. Com um
+                  campo só (o portal), a coluna não tem o que escolher e some. */}
+              <ul className={`w-[150px] flex-shrink-0 border-r border-border pr-2 flex flex-col gap-0.5 ${umSo ? "hidden" : ""}`}>
+                {doPainel.map((c) => {
+                  const ativo = c.chave === campo.chave;
+                  return (
+                    <li key={c.chave} className={c.daColuna ? "hidden md:block" : undefined}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCampoAberto(c.chave);
+                          setBusca("");
+                          const daUrl = campos.find((u) => u.chave === c.chave);
+                          if (daUrl) pedirOpcoes(daUrl);
+                        }}
+                        className={`w-full text-left px-2.5 py-2 rounded-md transition-colors ${
+                          ativo ? "bg-brand-subtle" : "hover:bg-surface-hover"
+                        }`}
                       >
-                        {rotuloDoValor(c)}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+                        <span className={`block text-ui font-medium ${ativo ? "text-brand" : "text-fg"}`}>{c.rotulo}</span>
+                        <span className={`block text-micro truncate ${c.valor ? "text-fg-secondary" : "text-fg-muted"}`}>
+                          {c.rotuloDoValor}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
 
-            {/* As opções do campo escolhido. */}
-            {campo && (
+              {/* As opções do campo escolhido. */}
               <div className={`flex-1 min-w-0 ${umSo ? "" : "relative"}`}>
+                {campoDaUrl?.carregarOpcoes && <PedirAoAbrir pedir={() => pedirOpcoes(campoDaUrl)} chave={`${campoDaUrl.chave}?${consulta}`} />}
                 {/* `absolute`: a coluna das opções ocupa a altura que a dos campos
                     deu, sem entrar na conta dela. Com um campo só não há coluna
                     ao lado para dar a altura, e a lista mantém o teto próprio. */}
                 <div className={`flex flex-col gap-1.5 ${umSo ? "" : "absolute inset-0 pl-2"}`}>
-                  {umSo && (
-                    <p className="px-1 c41-rotulo">{campo.rotulo}</p>
+                  {umSo && <p className="px-1 c41-rotulo">{campo.rotulo}</p>}
+                  {campo.erro ? (
+                    <div className="flex flex-col items-start gap-2 px-2 py-2 text-fs-2 text-danger" role="alert">
+                      {campo.erro}
+                      {campo.tentarDeNovo && (
+                        <Button size="xs" variant="secondary" onClick={campo.tentarDeNovo}>
+                          Tentar de novo
+                        </Button>
+                      )}
+                    </div>
+                  ) : campo.opcoes === null ? (
+                    <p className="px-2 py-6 text-center text-fs-2 text-fg-muted" role="status">
+                      Carregando as opções…
+                    </p>
+                  ) : (
+                    <>
+                      {campo.opcoes.length > COM_BUSCA && (
+                        <Input
+                          compact
+                          autoFocus
+                          icon={<Search />}
+                          value={busca}
+                          onChange={(e) => setBusca(e.target.value)}
+                          placeholder={`Buscar ${campo.rotulo.toLowerCase()}…`}
+                          aria-label={`Buscar ${campo.rotulo.toLowerCase()}`}
+                        />
+                      )}
+                      {/* `overscroll-contain`: chegar ao fim da lista não passa a
+                          rolagem para a página atrás do painel. */}
+                      <ul
+                        className={`scroll-y overflow-y-auto overscroll-contain flex flex-col gap-0.5 ${
+                          umSo ? "max-h-[210px]" : "flex-1 min-h-0"
+                        }`}
+                        role="listbox"
+                        aria-label={campo.rotulo}
+                      >
+                        {campo.doPainel(opcoesVisiveis).map((o) => {
+                          const escolhida = o.value === campo.valor;
+                          return (
+                            <li key={o.value || "__vazio"}>
+                              <button
+                                type="button"
+                                role="option"
+                                aria-selected={escolhida}
+                                onClick={() => {
+                                  close();
+                                  campo.escolher(escolhida ? "" : o.value);
+                                }}
+                                className={`w-full flex items-center justify-between gap-2 text-left px-2.5 py-1.5 rounded-md text-ui transition-colors ${
+                                  escolhida ? "bg-brand-subtle text-brand font-medium" : "text-fg-secondary hover:bg-surface-hover hover:text-fg"
+                                }`}
+                              >
+                                <span className={`truncate ${o.value === VAZIO_DA_COLUNA ? "italic" : ""}`}>{o.label}</span>
+                                <span className="flex flex-shrink-0 items-center gap-1.5">
+                                  {o.n !== undefined && <span className="text-fs-2 text-fg-muted tabular-nums">{NUMERO.format(o.n)}</span>}
+                                  {escolhida && <Check size={13} />}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                        {opcoesVisiveis.length === 0 && busca.trim() && (
+                          <li className="px-2.5 py-2 text-fs-2 text-fg-muted">Nada encontrado para “{busca}”.</li>
+                        )}
+                      </ul>
+                    </>
                   )}
-                  {campo.opcoes.length > COM_BUSCA && (
-                    <Input
-                      compact
-                      autoFocus
-                      icon={<Search />}
-                      value={busca}
-                      onChange={(e) => setBusca(e.target.value)}
-                      placeholder={`Buscar ${campo.rotulo.toLowerCase()}…`}
-                      aria-label={`Buscar ${campo.rotulo.toLowerCase()}`}
-                    />
-                  )}
-                  {/* `overscroll-contain`: chegar ao fim da lista não passa a
-                      rolagem para a página atrás do painel. */}
-                  <ul
-                    className={`scroll-y overflow-y-auto overscroll-contain flex flex-col gap-0.5 ${
-                      umSo ? "max-h-[210px]" : "flex-1 min-h-0"
-                    }`}
-                    role="listbox"
-                    aria-label={campo.rotulo}
-                  >
-                    {opcoesDoPainel(campo, opcoesVisiveis).map((o) => {
-                      const escolhida = o.value === valorAtual;
-                      return (
-                        <li key={o.value || "__vazio"}>
-                          <button
-                            type="button"
-                            role="option"
-                            aria-selected={escolhida}
-                            onClick={() => {
-                              close();
-                              aplicar(hrefCom(campo.chave, escolhida ? "" : o.value));
-                            }}
-                            className={`w-full flex items-center justify-between gap-2 text-left px-2.5 py-1.5 rounded-md text-ui transition-colors ${
-                              escolhida ? "bg-brand-subtle text-brand font-medium" : "text-fg-secondary hover:bg-surface-hover hover:text-fg"
-                            }`}
-                          >
-                            <span className="truncate">{o.label}</span>
-                            {escolhida && <Check size={13} className="flex-shrink-0" />}
-                          </button>
-                        </li>
-                      );
-                    })}
-                    {opcoesVisiveis.length === 0 && (
-                      <li className="px-2.5 py-2 text-fs-2 text-fg-muted">Nada encontrado para “{busca}”.</li>
-                    )}
-                  </ul>
                 </div>
               </div>
-            )}
-          </div>
-          {ativos.length > 0 && (
+            </div>
+          )}
+          {ligados > 0 && (
             <div className="flex justify-end border-t border-border pt-2">
               {/* O `Button xs ghost` (07/10/2026), e não uma cópia dele em peso médio. */}
               <Button
@@ -356,7 +550,8 @@ export function FiltrosDaTela({
                 variant="ghost"
                 onClick={() => {
                   close();
-                  aplicar(hrefSemFiltros());
+                  colunas?.limpar();
+                  if (ativosDaUrl.length > 0 || situacaoLigada) aplicar(hrefSemFiltros());
                 }}
               >
                 Limpar filtros
@@ -371,13 +566,25 @@ export function FiltrosDaTela({
   // O botão vem sempre primeiro, com as etiquetas à direita dele (09/11/2026,
   // pedido do Kauan no Controle interno). Na barra as etiquetas vinham antes
   // do botão, e ele mudava de lugar conforme o que estava filtrado; agora ele
-  // fica parado na frente, e o que está filtrado se lê depois dele.
+  // fica parado na frente, e o que está filtrado se lê depois dele. Só com
+  // colunas da tabela, o botão some no celular, como a tabela.
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${className}`.trim()}>
+    <div className={`${soColunas ? "hidden md:flex" : "flex"} flex-wrap items-center gap-2 ${className}`.trim()} data-na-barra={naBarra || undefined}>
       {botao}
       {typeof aoLado === "function" ? aoLado(recorte) : aoLado}
       {etiquetas}
+      {etiquetasDaColuna}
       {mais}
     </div>
   );
+}
+
+/** Pede as opções do campo quando ele aparece no painel aberto (e a cada recorte novo). */
+function PedirAoAbrir({ pedir, chave }: { pedir: () => void; chave: string }) {
+  useEffect(() => {
+    pedir();
+    // Só quando o campo ou o recorte mudam; `pedir` é recriada a cada renderização.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave]);
+  return null;
 }

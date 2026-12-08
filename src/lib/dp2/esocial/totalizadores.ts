@@ -186,7 +186,7 @@ export function conferirTotalizadores(
     const inss = comparar(0, somar(doCpf("S-5001", cpf), "inssDescontado"));
     const irrf = comparar(0, somar(doCpf("S-5002", cpf), "irrf"));
     const fgts = comparar(0, somar(doCpf("S-5003", cpf), "fgts"));
-    linhas.push({ personId: null, nome: "Fora do cálculo do DP 2", cpf, inss, irrf, fgts, diverge: true });
+    linhas.push({ personId: null, nome: "Fora do cálculo do DP", cpf, inss, irrf, fgts, diverge: true });
   }
   const empresa = (tipo: TipoDeTotalizador, campo: string) => somar(lidos.filter((l) => l.tipo === tipo && !l.cpf), campo);
   const totalDe = (campo: "inss" | "fgts" | "irrf") => r2(calculos.reduce((s, c) => s + c[campo], 0));

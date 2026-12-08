@@ -21,7 +21,7 @@ export default async function EsocialS2200Page({
   params: Promise<{ id: string }>;
 }) {
   const { id: idDaRota } = await params;
-  const { ctx } = await abrirTelaDoModulo("dp_colaboradores");
+  const { ctx } = await abrirTelaDoModulo("dp2_colaboradores");
   // A pessoa pelo uuid ou pelo id curto, /pessoas/pessoa-12/… (10/11/2026, pedido do Kauan).
   const { id, number: numeroDaPessoa } = await registroDaRota("pessoa", ctx.tenantId, idDaRota, "/esocial-s2200");
   const canViewSalary = await canViewSensitiveField(ctx, "SALARIO");

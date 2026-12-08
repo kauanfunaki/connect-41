@@ -5,6 +5,7 @@ import { createContext, useContext } from "react";
 import type { RecorteDaLista } from "@/lib/whatsapp/conversas";
 import type { LinhaDeConversa } from "@/lib/whatsapp/data";
 import type { PessoaDoAtendimento } from "@/lib/whatsapp/equipe";
+import type { OpcaoDeDesfecho } from "@/lib/whatsapp/atendimentos";
 
 export type DadosDaCaixa = {
   /** Todas as conversas, na ordem da fila — sem recorte. */
@@ -15,6 +16,15 @@ export type DadosDaCaixa = {
   userId: string;
   /** Para quem dá para transferir — quem atende o WhatsApp do setor. */
   pessoas: PessoaDoAtendimento[];
+  /**
+   * As opções do "Encerrar": os desfechos ligados do canal do Recrutamento, em
+   * Configurações › Atendimento (08/12/2026, MEL-1211). Eram fixos no código.
+   */
+  desfechos: OpcaoDeDesfecho[];
+  /** As mensagens prontas do canal do Recrutamento, no "Mensagens padrão" da resposta. */
+  mensagensProntas: { id: string; titulo: string; texto: string }[];
+  /** O nome de quem está olhando, para o {seu nome} das mensagens prontas. */
+  meuNome: string;
 };
 
 export type ContextoDaCaixa = DadosDaCaixa & {

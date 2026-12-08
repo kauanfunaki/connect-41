@@ -172,3 +172,21 @@ linhas parecia um selo faltando; nos dependentes, todas as linhas tinham selo,
 inclusive o verde "Em dia", e o que pedia ação não se destacava. Selo em todas
 as linhas (alternativa B) dava mais ruído; texto com ícone (C) fugia do `Selo`
 das outras listas.
+
+## Empresa e categoria numa lista (08/12/2026, Notion 07/12, ponto 7, tema 10A)
+
+Em Contatos, a empresa em link azul e os papéis em selo azul deixavam a tabela
+toda de uma cor. O jeito escolhido (alternativa A, MEL-1187):
+
+- **A empresa numa coluna de outra lista** sai como no cadastro de Empresas:
+  o quadradinho do logo (ou as iniciais) e o nome em texto normal (`text-fg`),
+  que **sublinha só no passar do mouse** e continua abrindo a ficha. A peça é
+  `EmpresaNaCelula` (`src/components/shared/EmpresaNaCelula.tsx`); passe a
+  largura máxima da coluna em `className` (`max-w-64`) para o nome cortar com
+  a dica.
+- **Categoria (papel, tipo) que não é situação** vai em `Selo tom="neutro"`
+  com um **ponto de cor** (`ponto="var(--c41-grupo-…)"`): a cor fica só no
+  ponto e vem da área de uso, não de uma cor nova por categoria. Os papéis do
+  contato usam `corDoPapel` (`lib/contatos/papeis.ts`); "Outro" fica com o
+  ponto cinza. Vale na lista de Contatos e nos cartões da aba Contatos da
+  ficha da empresa.

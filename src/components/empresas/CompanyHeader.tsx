@@ -1,13 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Copy, Check, MapPin, Mail, Phone, Camera, X, ArrowRightLeft, Pencil } from "lucide-react";
+import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Copy, Check, MapPin, Camera, X, ArrowRightLeft, Pencil, Building2 } from "lucide-react";
 import type { CompanyStatus } from "@/generated/prisma/enums";
-import { StatusDot } from "@/components/shared/StatusDot";
 import { MaisAcoesDoCadastro } from "@/components/exclusao/ExcluirCadastro";
+import { ItemDoMenu } from "@/components/ui/Popover";
+import { Selo, type TomDoSelo } from "@/components/ui/Selo";
+import { SectorChip } from "@/components/ui/SectorChip";
+import { useToast } from "@/components/ui/Toast";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { ImageCropModal } from "@/components/shared/ImageCropModal";
-import { formatDocumento, formatPhone } from "@/lib/format";
+import { formatDocumento } from "@/lib/format";
 import { rotuloDoDocumento } from "@/lib/companyTaxId";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -31,6 +35,14 @@ export const STATUS_COLOR: Record<CompanyStatus, string> = {
   CHURNED: "var(--c41-fg-muted)",
 };
 
+/** A situação em selo, na faixa de fatos da ficha (Notion 07/12/2026, ponto 26). Cancelada e inativa em neutro, como a bolinha. */
+const TOM_DA_SITUACAO: Record<CompanyStatus, TomDoSelo> = {
+  PROSPECT: "atencao",
+  ACTIVE: "sucesso",
+  INACTIVE: "neutro",
+  CHURNED: "neutro",
+};
+
 type Props = {
   id: string;
   /** O número da empresa no escritório: o id curto (empresa-301) no cabeçalho e o "Editar" pelo endereço curto (10/11/2026). */
@@ -43,8 +55,6 @@ type Props = {
   status: CompanyStatus;
   city: string | null;
   stateCode: string | null;
-  email: string | null;
-  phone: string | null;
   logoUrl: string | null;
   canEdit: boolean;
   /** Remover a foto é só do administrador (13/10/2026); trocar segue com quem edita. */
@@ -52,6 +62,17 @@ type Props = {
   canRequestHandoff: boolean;
   /** Só administrador exclui (13/10/2026) — o diálogo mostra o que está ligado antes. */
   podeExcluir: boolean;
+  /** O regime tributário, como está no cadastro ("Simples Nacional"). */
+  regime?: string | null;
+  /** O ano de abertura (só da PJ). */
+  anoDeAbertura?: number | null;
+  /** Os setores que atendem a empresa: os serviços contratados ativos. */
+  setores?: { label: string; color: string }[];
+  /**
+   * A marca "Empresa do escritório" (06/12/2026, MEL-1141). `marcar` só vem para
+   * o administrador: a troca mora no "⋯" desde 07/12/2026 (Notion, ponto 26).
+   */
+  empresaDoEscritorio?: { marcada: boolean; marcar?: (marcar: boolean) => Promise<{ error: string } | null> };
 };
 
 export function CompanyHeader({
@@ -65,13 +86,15 @@ export function CompanyHeader({
   status,
   city,
   stateCode,
-  email,
-  phone,
   logoUrl: initialLogoUrl,
   canEdit,
   canRemoveLogo = false,
   canRequestHandoff,
   podeExcluir,
+  regime = null,
+  anoDeAbertura = null,
+  setores = [],
+  empresaDoEscritorio,
 }: Props) {
   const [copied, setCopied] = useState(false);
   const [logoUrl, setLogoUrl] = useState(initialLogoUrl);
@@ -80,6 +103,30 @@ export function CompanyHeader({
   const [pendingLogoFile, setPendingLogoFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const location = [city, stateCode].filter(Boolean).join(" — ");
+  const router = useRouter();
+  const toast = useToast();
+  const [doEscritorio, setDoEscritorio] = useState(empresaDoEscritorio?.marcada ?? false);
+  const [marcando, iniciarMarca] = useTransition();
+  const marcar = empresaDoEscritorio?.marcar;
+
+  // Marcar ou tirar a "Empresa do escritório" (era um interruptor solto num
+  // cartão da Visão geral; desde 07/12/2026 é uma ação rara do "⋯", e a marca
+  // ligada aparece em selo na faixa de fatos).
+  function trocarEmpresaDoEscritorio() {
+    if (!marcar) return;
+    const novo = !doEscritorio;
+    setDoEscritorio(novo);
+    iniciarMarca(async () => {
+      const r = await marcar(novo);
+      if (r) {
+        setDoEscritorio(!novo);
+        toast.error(r.error);
+        return;
+      }
+      toast.success(novo ? "Marcada como empresa do escritório." : "Tirada a marca de empresa do escritório.");
+      router.refresh();
+    });
+  }
 
   // Um documento só por cadastro: PJ tem CNPJ, PF tem CPF, e o outro é nulo
   // por construção (ver `normalizarDocumento` em empresas/actions.ts).
@@ -179,6 +226,12 @@ export function CompanyHeader({
   // No `PageHeader` desde 04/12/2026 (MEL-1068): era um cartão montado à mão,
   // com o título em outro tamanho que o das outras telas. A situação, o id
   // curto, o documento e os contatos foram para a linha de meta.
+  //
+  // Faixa de fatos desde 07/12/2026 (Notion, ponto 26, opção A, MEL-1203): a
+  // situação, o regime, o ano de abertura, a cidade e a "Empresa do escritório"
+  // em selos; o id curto e o CNPJ (que copia) logo depois; e os setores que
+  // atendem a empresa, no chip de setor. O e-mail e o telefone foram para a aba
+  // Contato do cartão do cadastro, onde continuam abrindo o e-mail e a ligação.
   return (
     <>
       <PageHeader
@@ -187,7 +240,21 @@ export function CompanyHeader({
         subtitle={tradeName ?? undefined}
         meta={
           <>
-            <StatusDot color={STATUS_COLOR[status]} label={STATUS_LABEL[status]} />
+            <Selo tom={TOM_DA_SITUACAO[status]} icone={<span className="block size-1.5 rounded-full bg-current" />}>
+              {STATUS_LABEL[status]}
+            </Selo>
+            {regime && <Selo tom="neutro">{regime}</Selo>}
+            {anoDeAbertura && <Selo tom="neutro">{`Aberta em ${anoDeAbertura}`}</Selo>}
+            {location && (
+              <Selo tom="neutro" icone={<MapPin />}>
+                {location}
+              </Selo>
+            )}
+            {doEscritorio && (
+              <Selo tom="marca" icone={<Building2 />} dica="A equipe do escritório é o quadro desta empresa nos Colaboradores do DP.">
+                Empresa do escritório
+              </Selo>
+            )}
             {/* O id curto, discreto, como no Controle interno (10/11/2026, pedido do Kauan). */}
             {numero !== undefined && <span className="text-helper text-fg-muted tnum">{idCurto("empresa", numero)}</span>}
             {documento && (
@@ -201,29 +268,14 @@ export function CompanyHeader({
                 {formatDocumento(kind, cnpj, cpf)}
               </Button>
             )}
-            {location && (
-              <span className="inline-flex items-center gap-1.5 text-helper text-fg-muted">
-                <MapPin size={14} />
-                {location}
-              </span>
-            )}
-            {email && (
-              <a
-                href={`mailto:${email}`}
-                className="inline-flex items-center gap-1.5 text-helper text-fg-muted hover:text-fg transition-colors"
-              >
-                <Mail size={14} />
-                {email}
-              </a>
-            )}
-            {phone && (
-              <a
-                href={`tel:${phone}`}
-                className="inline-flex items-center gap-1.5 text-helper text-fg-muted hover:text-fg transition-colors"
-              >
-                <Phone size={14} />
-                {formatPhone(phone)}
-              </a>
+            {setores.length > 0 && (
+              <ul aria-label="Setores que atendem a empresa" className="flex flex-wrap items-center gap-1.5">
+                {setores.map((s) => (
+                  <li key={s.label} className="inline-flex">
+                    <SectorChip label={s.label} color={s.color} />
+                  </li>
+                ))}
+              </ul>
             )}
             {logoError && <span role="alert" className="basis-full text-helper text-danger">{logoError}</span>}
           </>
@@ -247,7 +299,29 @@ export function CompanyHeader({
                   Editar
                 </Button>
               )}
-              {podeExcluir && <MaisAcoesDoCadastro tipo="empresa" id={id} nome={name} />}
+              {podeExcluir && (
+                <MaisAcoesDoCadastro
+                  tipo="empresa"
+                  id={id}
+                  nome={name}
+                  outros={
+                    marcar
+                      ? (close) => (
+                          <ItemDoMenu
+                            icone={<Building2 />}
+                            disabled={marcando}
+                            onClick={() => {
+                              close();
+                              trocarEmpresaDoEscritorio();
+                            }}
+                          >
+                            {doEscritorio ? "Tirar a marca de empresa do escritório" : "Marcar como empresa do escritório"}
+                          </ItemDoMenu>
+                        )
+                      : undefined
+                  }
+                />
+              )}
             </div>
           ) : undefined
         }

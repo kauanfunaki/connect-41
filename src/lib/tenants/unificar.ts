@@ -3,6 +3,11 @@
 // `scripts/tenants/unificar-41.ts` lê o banco e passa para cá; o passo a passo
 // está em docs/TENANTS-UNIFICAR-41.md.
 //
+// Ponto 19.18 (escolha do Kauan, 07/12): o tenant que fica troca também o slug
+// e o CNPJ, que entram por opção (`--novo-slug`, `--novo-cnpj`) e nunca ficam
+// no código (o repositório é público). A prévia lista o que depende de cada um
+// (`dependenciasDoSlug`, `dependenciasDoCnpj`).
+//
 // ─── De onde vem a lista de tabelas ─────────────────────────────────────────
 //
 // O mesmo leitor do schema que a exclusão usa (src/lib/exclusao/lerEsquema.ts):
@@ -19,6 +24,7 @@
 // ciclo entre tabelas diferentes trava o plano (hoje não há nenhum).
 
 import type { Esquema } from "@/lib/exclusao/lerEsquema";
+import { isValidCNPJ } from "@/lib/validation/common";
 
 /** A tabela do próprio tenant: apagada por último, à parte. */
 export const TABELA_DO_TENANT = "tenants";
@@ -255,7 +261,7 @@ function semRepetir(caminhos: Caminho[]): Caminho[] {
 /** Nome entre crases, para o MySQL. */
 export const q = (nome: string) => "`" + nome.replace(/`/g, "``") + "`";
 
-/** SQL com os parâmetros: todo `?` é o id de um tenant. */
+/** SQL com os parâmetros: todo `?` tem o seu (o id de um tenant; na varredura de texto, o trecho procurado). */
 export type Sql = { sql: string; params: string[] };
 
 /**
@@ -348,6 +354,12 @@ export type Argumentos = {
   confirmoBackup: boolean;
   /** A pasta `storage` do app (padrão: ./storage). */
   storage: string | null;
+  /** O slug que o tenant mantido passa a ter (19.18). Obrigatório no --executar. */
+  novoSlug: string | null;
+  /** O CNPJ que o tenant mantido passa a ter, só dígitos (19.18). Obrigatório no --executar. */
+  novoCnpj: string | null;
+  /** Varre as colunas de texto do banco atrás de links com o slug antigo (lento; só na prévia). */
+  procurarNoBanco: boolean;
 };
 
 export function lerArgumentos(argv: readonly string[]): Argumentos | { erro: string } {
@@ -357,7 +369,9 @@ export function lerArgumentos(argv: readonly string[]): Argumentos | { erro: str
     const v = argv[i + 1];
     return v && !v.startsWith("--") ? v : "";
   };
-  const conhecidas = new Set(["--previa", "--executar", "--confirmo-backup", "--apagar", "--renomear", "--storage"]);
+  const conhecidas = new Set([
+    "--previa", "--executar", "--confirmo-backup", "--apagar", "--renomear", "--storage", "--novo-slug", "--novo-cnpj", "--procurar-no-banco",
+  ]);
   const desconhecida = argv.find((a) => a.startsWith("--") && !conhecidas.has(a));
   if (desconhecida) return { erro: `Opção desconhecida: ${desconhecida}` };
   if (argv.includes("--previa") && argv.includes("--executar")) return { erro: "Escolha --previa ou --executar, não os dois." };
@@ -371,7 +385,99 @@ export function lerArgumentos(argv: readonly string[]): Argumentos | { erro: str
   const modo = argv.includes("--executar") ? "executar" : "previa";
   const confirmoBackup = argv.includes("--confirmo-backup");
   if (modo === "executar" && !confirmoBackup) return { erro: "--executar exige também --confirmo-backup (o backup do banco feito e conferido antes)." };
-  return { modo, apagar, renomear, confirmoBackup, storage };
+
+  const slugPedido = valor("--novo-slug");
+  const cnpjPedido = valor("--novo-cnpj");
+  if (slugPedido === "") return { erro: "Informe o slug: --novo-slug <slug>." };
+  if (cnpjPedido === "") return { erro: "Informe o CNPJ: --novo-cnpj <cnpj>." };
+  if (modo === "executar" && (slugPedido === null || cnpjPedido === null)) {
+    return { erro: "--executar exige --novo-slug <slug> e --novo-cnpj <cnpj>: o tenant que fica troca nome, slug e CNPJ juntos." };
+  }
+  let novoSlug: string | null = null;
+  if (slugPedido !== null) {
+    const s = validarNovoSlug(slugPedido);
+    if ("erro" in s) return s;
+    novoSlug = s.slug;
+  }
+  let novoCnpj: string | null = null;
+  if (cnpjPedido !== null) {
+    const c = validarNovoCnpj(cnpjPedido);
+    if ("erro" in c) return c;
+    novoCnpj = c.cnpj;
+  }
+  const procurarNoBanco = argv.includes("--procurar-no-banco");
+  if (procurarNoBanco && modo === "executar") return { erro: "--procurar-no-banco é só da prévia (é lento e não muda nada)." };
+  return { modo, apagar, renomear, confirmoBackup, storage, novoSlug, novoCnpj, procurarNoBanco };
+}
+
+/**
+ * O formato do slug dos tenants: o que `slugify` (admin/workspaces) gera —
+ * minúsculas e dígitos, grupos separados por um hífen, sem hífen na ponta, até
+ * 60 caracteres (a coluna). Cabe também no formato que o 41 Carreiras aceita
+ * em CARREIRAS_TENANT_SLUG (`[a-z0-9-]{1,60}`).
+ */
+export const FORMATO_DO_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const TAMANHO_DO_SLUG = 60;
+
+export function validarNovoSlug(bruto: string): { slug: string } | { erro: string } {
+  const slug = bruto.trim();
+  if (slug.length > TAMANHO_DO_SLUG) return { erro: `O slug tem ${slug.length} caracteres; o máximo é ${TAMANHO_DO_SLUG}.` };
+  if (!FORMATO_DO_SLUG.test(slug)) {
+    return { erro: `Slug "${slug}" fora do formato: só minúsculas sem acento e dígitos, separados por um hífen, sem hífen nas pontas (como os outros tenants).` };
+  }
+  return { slug };
+}
+
+/** O CNPJ só com dígitos, com o dígito verificador conferido. Guardado sem máscara, como o resto do Connect. */
+export function validarNovoCnpj(bruto: string): { cnpj: string } | { erro: string } {
+  const cnpj = bruto.replace(/\D/g, "");
+  if (cnpj.length !== 14) return { erro: `CNPJ "${bruto}" precisa de 14 dígitos (tem ${cnpj.length}).` };
+  if (!isValidCNPJ(cnpj)) return { erro: `CNPJ "${bruto}" com dígito verificador errado.` };
+  return { cnpj };
+}
+
+const digitos = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "");
+
+/** Um tenant como a conferência dos dados novos lê. */
+export type TenantResumido = { id: string; name: string; slug: string; cnpj: string | null };
+
+/**
+ * O slug e o CNPJ novos batem com outro tenant? Colidir com o tenant que sai
+ * não trava: a troca é feita depois de apagá-lo (o caso esperado — o tenant
+ * que sai é o "41 Contábil", que hoje tem os dados que o mantido vai usar).
+ * Colidir com qualquer outro trava.
+ */
+export function conferirNovosDados(
+  novo: { slug: string | null; cnpj: string | null },
+  ids: { apagar: string; renomear: string },
+  tenants: readonly TenantResumido[],
+): { erros: string[]; avisos: string[] } {
+  const erros: string[] = [];
+  const avisos: string[] = [];
+  const mantido = tenants.find((t) => t.id === ids.renomear);
+  if (novo.slug !== null) {
+    const com = tenants.filter((t) => t.slug.toLowerCase() === novo.slug && t.id !== ids.renomear);
+    for (const t of com) {
+      if (t.id === ids.apagar) avisos.push(`O slug "${novo.slug}" é hoje o do tenant que sai ("${t.name}"): fica livre quando ele for apagado, e a troca vem depois.`);
+      else erros.push(`O slug "${novo.slug}" já é do tenant "${t.name}" (${t.id}). Escolha outro.`);
+    }
+    if (mantido && mantido.slug === novo.slug) avisos.push(`O slug já é "${novo.slug}": não muda.`);
+  }
+  if (novo.cnpj !== null) {
+    const com = tenants.filter((t) => digitos(t.cnpj) === novo.cnpj && t.id !== ids.renomear);
+    for (const t of com) {
+      if (t.id === ids.apagar) avisos.push(`O CNPJ ${formatarCnpj(novo.cnpj)} é hoje o do tenant que sai ("${t.name}"): fica livre quando ele for apagado, e a troca vem depois.`);
+      else erros.push(`O CNPJ ${formatarCnpj(novo.cnpj)} já é do tenant "${t.name}" (${t.id}). Confira.`);
+    }
+    if (mantido && digitos(mantido.cnpj) === novo.cnpj) avisos.push(`O CNPJ já é ${formatarCnpj(novo.cnpj)}: não muda (passa a ser gravado só com dígitos).`);
+  }
+  return { erros, avisos };
+}
+
+/** "00.000.000/0000-00"; outro tamanho volta como veio. */
+export function formatarCnpj(v: string | null | undefined): string {
+  const d = digitos(v);
+  return d.length === 14 ? `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}` : (v ?? "");
 }
 
 /** Sem acento, minúsculo, espaços simples: "41 Contábil" → "41 contabil". */
@@ -400,19 +506,261 @@ export function conferirTenants(apagar: TenantLido | null, renomear: TenantLido 
   return erros;
 }
 
-/** O que a renomeação muda e o que não muda no tenant mantido. */
-export function oQueMuda(t: TenantLido): { muda: string[]; naoMuda: string[] } {
+/**
+ * O que muda e o que não muda no tenant mantido (19.18: nome, slug e CNPJ
+ * mudam juntos). Sem o slug ou o CNPJ novos (prévia sem as opções), a linha
+ * diz qual opção falta.
+ */
+export function oQueMuda(t: TenantLido, novo: { slug: string | null; cnpj: string | null }): { muda: string[]; naoMuda: string[] } {
   return {
-    muda: [`Nome: "${t.name}" → "${NOME_NOVO}"`],
+    muda: [
+      `Nome: "${t.name}" → "${NOME_NOVO}"`,
+      novo.slug ? `Slug: "${t.slug}" → "${novo.slug}" (ver "O que depende do slug")` : `Slug: "${t.slug}" → ? (informe --novo-slug <slug>)`,
+      novo.cnpj
+        ? `CNPJ: ${t.cnpj ? formatarCnpj(t.cnpj) : "vazio"} → ${formatarCnpj(novo.cnpj)} (ver "O que depende do CNPJ")`
+        : `CNPJ: ${t.cnpj ? formatarCnpj(t.cnpj) : "vazio"} → ? (informe --novo-cnpj <cnpj>)`,
+    ],
     naoMuda: [
       `Id (${t.id}): as linhas de todas as tabelas seguem com ele.`,
-      `Slug "${t.slug}": é o endereço do portal de vagas (CARREIRAS_TENANT_SLUG, padrão 41tech) e a ligação com o Hub (HUB_CHAMADOS_ESCRITORIO); trocar quebra os links publicados. Se quiser trocar, é à parte, junto com as variáveis.`,
-      `CNPJ (${t.cnpj ?? "vazio"}): muda em Administração › Escritório, se for o caso.`,
       `Logo, plano (${t.plan}) e situação (${t.active ? "ativo" : "inativo"}).`,
-      "As empresas marcadas como do escritório (Company.isOfficeCompany) e os nomes delas.",
+      "As empresas marcadas como do escritório (Company.isOfficeCompany), os nomes e os CNPJs delas.",
       "Usuários, senhas e acessos de quem já está no tenant mantido.",
     ],
   };
+}
+
+// ─── O que depende do slug e do CNPJ (19.18) ────────────────────────────────
+
+/** Uma coisa a conferir: onde, como está e o que fazer (null: nada a fazer). */
+export type Pendencia = { onde: string; situacao: string; acao: string | null };
+
+type Ambiente = Record<string, string | undefined>;
+
+/**
+ * O que a troca do slug grava em `tenant_slugs_anteriores` (08/12/2026,
+ * MIG-1195, decisão 2.5 do Kauan), na mesma transação da troca: o slug antigo
+ * passa a levar ao tenant (os links `/carreiras/<antigo>/…` e
+ * `/pedido/<antigo>/…` redirecionam para o novo), e o novo sai da lista, se
+ * estava lá — agora ele é o de um tenant, e o de agora sempre vale.
+ * Sem troca (o mesmo slug), nada a guardar.
+ */
+export function slugsAnterioresDaTroca(c: { tenantId: string; antigo: string; novo: string }): {
+  guardar: { slug: string; tenantId: string } | null;
+  liberar: string;
+} {
+  const antigo = c.antigo.trim();
+  const novo = c.novo.trim();
+  return { guardar: antigo && antigo !== novo ? { slug: antigo, tenantId: c.tenantId } : null, liberar: novo };
+}
+
+/** A tabela dos slugs anteriores, da migration 20261208030000. */
+export const TABELA_DOS_SLUGS_ANTERIORES = "tenant_slugs_anteriores";
+
+/**
+ * Sem a tabela no banco, a troca do slug falharia depois de o tenant ter sido
+ * apagado (a gravação do slug antigo vai na transação da troca): trava o
+ * `--executar` antes de apagar qualquer coisa.
+ */
+export function bloqueioDosSlugsAnteriores(tabelasSoNoEsquema: readonly string[]): string | null {
+  return tabelasSoNoEsquema.includes(TABELA_DOS_SLUGS_ANTERIORES)
+    ? `Falta a tabela ${TABELA_DOS_SLUGS_ANTERIORES} no banco (migration 20261208030000_atendimento_por_canal_e_slugs_anteriores): rode o \`npx prisma migrate deploy\` antes. Sem ela, os links com o slug antigo não redirecionam.`
+    : null;
+}
+
+/**
+ * O que depende do slug do tenant e precisa mudar junto. O slug não fica em
+ * nenhuma outra coluna do banco (só em `tenants.slug`); depende dele:
+ *   - CARREIRAS_TENANT_SLUG, o escritório do 41 Carreiras — sem a variável, o
+ *     código cai no padrão `SLUG_PADRAO_DA_41`;
+ *   - HUB_CHAMADOS_ESCRITORIO, o escritório que manda os chamados ao Hub (e o
+ *     histórico do Hub, e o script de migração dos chamados);
+ *   - o portal de vagas no endereço do Connect (`/carreiras/<slug>`) e o
+ *     cookie da conta do candidato nesse caminho — o link antigo redireciona
+ *     (308) para o novo desde 08/12/2026 (MIG-1195, `slugsAnterioresDaTroca`);
+ *   - o link público de pedido do portal do cliente (`/pedido/<slug>/<assunto>`),
+ *     que também redireciona;
+ *   - o link de vaga que o assistente do WhatsApp manda (sai do banco: já muda).
+ * Não dependem: os subdomínios (são de setor, não do escritório) e o endereço
+ * próprio do 41 Carreiras (CARREIRAS_HOSTS), cujos caminhos não levam o slug.
+ */
+export function dependenciasDoSlug(c: {
+  antigo: string;
+  novo: string | null;
+  /** O slug do tenant que sai — o novo pode ser ele. */
+  slugDoApagado: string;
+  env: Ambiente;
+  /** O padrão do código para CARREIRAS_TENANT_SLUG (`SLUG_PADRAO_DA_41`). */
+  padraoDoCarreiras: string;
+  /** Assuntos do portal do cliente com o link público ligado, no tenant mantido. */
+  assuntosComLinkPublico: number;
+}): Pendencia[] {
+  const novo = c.novo ?? "<novo slug>";
+  const saida: Pendencia[] = [];
+  const variavel = (nome: string, valor: string | undefined, padrao: string | null, paraQue: string) => {
+    const definido = valor?.trim().toLowerCase() || "";
+    const efetivo = definido || padrao || "";
+    const comoEsta = definido ? `${nome}=${definido} neste terminal` : padrao ? `${nome} não definida neste terminal: vale o padrão do código, "${padrao}"` : `${nome} vazia neste terminal`;
+    let acao: string | null;
+    if (!efetivo) acao = `Confira no EasyPanel: se estiver definida com "${c.antigo}", troque para "${novo}" na janela do deploy (${paraQue}).`;
+    else if (efetivo === c.antigo) acao = `Definir ${nome}=${novo} no EasyPanel, na mesma janela do deploy (${paraQue}).`;
+    else if (c.novo && efetivo === c.novo) acao = null;
+    else if (efetivo === c.slugDoApagado) acao = `Aponta para o slug do tenant que sai; trocar para "${novo}" no EasyPanel (${paraQue}).`;
+    else acao = `Aponta para outro escritório ("${efetivo}"): confira se é isso mesmo.`;
+    saida.push({ onde: `Variável ${nome}`, situacao: comoEsta, acao });
+  };
+  variavel("CARREIRAS_TENANT_SLUG", c.env.CARREIRAS_TENANT_SLUG, c.padraoDoCarreiras, "sem ela, o 41 Carreiras mostra \"não encontrada\"");
+  variavel("HUB_CHAMADOS_ESCRITORIO", c.env.HUB_CHAMADOS_ESCRITORIO, null, "sem ela, os chamados param de ir ao Hub, em silêncio, e o histórico do Hub some");
+  saida.push({
+    onde: "Portal de vagas no endereço do Connect",
+    situacao: `/carreiras/${c.antigo} e /carreiras/${c.antigo}/<vaga>`,
+    acao: `Passa a ser /carreiras/${novo}. Os links já divulgados com o slug antigo redirecionam (308) para o novo, com o resto do caminho e a query (o script guarda o slug antigo em tenant_slugs_anteriores); o candidato que entrou pela conta nesse caminho entra de novo (o cookie é do caminho). No endereço próprio do 41 Carreiras (CARREIRAS_HOSTS) o caminho não leva o slug: nada muda lá.`,
+  });
+  saida.push({
+    onde: "Link público de pedido (portal do cliente)",
+    situacao: `/pedido/${c.antigo}/<assunto> — ${c.assuntosComLinkPublico} assunto(s) ativo(s) com o link ligado`,
+    acao:
+      c.assuntosComLinkPublico > 0
+        ? `Passa a ser /pedido/${novo}/<assunto>. Os links já mandados redirecionam (308) para o novo; para os próximos, use os novos (Configurações › Portal do cliente › Assuntos).`
+        : null,
+  });
+  saida.push({
+    onde: "Link de vaga do assistente do WhatsApp",
+    situacao: "Montado com o slug do banco a cada mensagem",
+    acao: "Muda sozinho; as mensagens já enviadas levam o link antigo.",
+  });
+  saida.push({ onde: "Subdomínios", situacao: "São de setor (bpo., dp.…), não do escritório", acao: null });
+  saida.push({
+    onde: "Banco",
+    situacao: "Nenhuma coluna guarda o slug do tenant fora de tenants.slug",
+    acao: "Links gravados em texto (mensagens, instruções de agente, descrições) só aparecem com --procurar-no-banco.",
+  });
+  return saida;
+}
+
+/**
+ * O que depende do CNPJ do tenant. No código, o `tenants.cnpj` é:
+ *   - o transmissor do lote do eSocial do DP 2 (`ideTransmissor`, o escritório
+ *     como procurador; src/app/api/dp2/esocial/lote);
+ *   - a sugestão de "quem recebe" as autorizações de acesso (Serpro / Integra
+ *     Contador), que é gravado à parte (`access_authorization_grantees`) e
+ *     NÃO muda sozinho;
+ *   - o que a Administração › Escritório e a lista de workspaces mostram.
+ * Fora do banco: as procurações dos clientes na Receita (e-CAC, eSocial) são
+ * dadas ao CNPJ do escritório, e o certificado A1 que assina é de um CNPJ.
+ */
+export function dependenciasDoCnpj(c: {
+  antigo: string | null;
+  novo: string | null;
+  /** O tenant que sai tem o CNPJ novo? Então o que estiver no nome dele sai junto. */
+  novoEraDoApagado: boolean;
+  quemRecebe: { nome: string; cnpj: string } | null;
+  termo: { autor: string; contratante: string } | null;
+  /** Certificados do cofre do tenant mantido (DigitalCertificate). */
+  certificados: readonly { documento: string; titular: string; validoAte: string }[];
+  /** Empresas do tenant mantido marcadas como do escritório. */
+  empresasDoEscritorio: readonly { nome: string; cnpj: string | null }[];
+  /** Empresa do tenant mantido com o CNPJ novo, se houver. */
+  empresaComONovo: { nome: string; doEscritorio: boolean } | null;
+  eventosEsocialProntos: number;
+}): Pendencia[] {
+  const novo = c.novo;
+  const novoTxt = novo ? formatarCnpj(novo) : "<novo CNPJ>";
+  const saida: Pendencia[] = [];
+
+  saida.push({
+    onde: "eSocial do DP (lote)",
+    situacao: `O transmissor do lote é o CNPJ do tenant (hoje ${c.antigo ? formatarCnpj(c.antigo) : "vazio: vai o da própria empresa"}); ${c.eventosEsocialProntos} evento(s) pronto(s) para lote`,
+    acao: `Passa a ser ${novoTxt}: as procurações eSocial dos clientes e o certificado que assina o lote precisam ser desse CNPJ.`,
+  });
+
+  if (!c.quemRecebe) {
+    saida.push({ onde: "Autorizações de acesso › Quem recebe (Serpro)", situacao: "Não definido", acao: `A sugestão do formulário passa a ser ${novoTxt}; defina quando for ligar o Serpro.` });
+  } else {
+    const igual = novo !== null && digitos(c.quemRecebe.cnpj) === novo;
+    saida.push({
+      onde: "Autorizações de acesso › Quem recebe (Serpro)",
+      situacao: `${c.quemRecebe.nome} — ${formatarCnpj(c.quemRecebe.cnpj)}`,
+      acao: igual ? null : `Não muda sozinho. Se quem recebe as procurações passa a ser ${novoTxt}, troque em Autorizações de acesso (as procurações dos clientes na Receita precisam estar nesse CNPJ).`,
+    });
+  }
+  if (c.termo) {
+    const igual = novo !== null && digitos(c.termo.autor) === novo;
+    saida.push({
+      onde: "Termo de autorização do Serpro",
+      situacao: `Assinado por ${formatarCnpj(c.termo.autor)} para o contratante ${formatarCnpj(c.termo.contratante)}`,
+      acao: igual ? null : `Trocando quem recebe para ${novoTxt}, o termo precisa ser gerado e assinado de novo por esse CNPJ (o Serpro recusa termo de outro autor).`,
+    });
+  }
+
+  const doNovo = novo ? c.certificados.filter((x) => digitos(x.documento) === novo) : [];
+  const doAntigo = c.antigo ? c.certificados.filter((x) => digitos(x.documento) === digitos(c.antigo)) : [];
+  saida.push({
+    onde: "Certificado digital do escritório (cofre)",
+    situacao: [
+      doNovo.length ? `do novo: ${doNovo.map((x) => `${x.titular} até ${x.validoAte}`).join("; ")}` : `nenhum certificado de ${novoTxt}`,
+      doAntigo.length ? `do antigo: ${doAntigo.map((x) => `${x.titular} até ${x.validoAte}`).join("; ")}` : null,
+    ].filter(Boolean).join(" · "),
+    acao: doNovo.length
+      ? "Na integração do Serpro (Administração › Integrações), confira se o A1 enviado é o do CNPJ certo — ele fica cifrado e o script não lê."
+      : `Importar o A1 de ${novoTxt} no cofre e na integração do Serpro, se o escritório passa a transmitir por ele.${c.novoEraDoApagado ? " O que estava no tenant que sai é apagado com ele." : ""}`,
+  });
+
+  saida.push({
+    onde: "Empresa do escritório (isOfficeCompany)",
+    situacao: c.empresasDoEscritorio.length ? c.empresasDoEscritorio.map((e) => `${e.nome} (${e.cnpj ? formatarCnpj(e.cnpj) : "sem CNPJ"})`).join("; ") : "Nenhuma marcada",
+    acao: !novo
+      ? null
+      : c.empresaComONovo
+        ? c.empresaComONovo.doEscritorio ? null : `"${c.empresaComONovo.nome}" tem o CNPJ novo e não está marcada como do escritório: marque, se for o caso.`
+        : `Nenhuma empresa do tenant mantido tem ${novoTxt}: cadastrar e marcar como do escritório, se a equipe dela deve aparecer no DP/RH.`,
+  });
+
+  if (c.novoEraDoApagado) {
+    saida.push({
+      onde: "Tenant que sai",
+      situacao: `Tem hoje o CNPJ ${novoTxt}`,
+      acao: "Integrações, certificados, autorizações e procurações cadastrados no Connect em nome dele saem com ele: refazer no tenant mantido o que for preciso (a prévia lista as integrações dele acima).",
+    });
+  }
+  return saida;
+}
+
+/**
+ * As linhas de um texto que citam o slug como palavra inteira: não pega
+ * pedaço de outro nome ("dev<slug>"), e-mail ("@<slug>") nem domínio
+ * ("<slug>.com.br"). Para a prévia listar o slug antigo no código.
+ */
+export function linhasComOSlug(texto: string, slug: string): number[] {
+  const escapado = slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`(?<![A-Za-z0-9@.-])${escapado}(?![A-Za-z0-9-]|\\.[A-Za-z])`);
+  const linhas: number[] = [];
+  texto.split(/\r?\n/).forEach((l, i) => {
+    if (re.test(l)) linhas.push(i + 1);
+  });
+  return linhas;
+}
+
+/** Os trechos de link que guardam o slug: o portal de vagas, a imagem de compartilhamento e o pedido público. */
+export const trechosDeLinkComOSlug = (slug: string) => [`/carreiras/${slug}`, `/og/${slug}`, `/pedido/${slug}/`];
+
+/** Tipos de coluna de texto que a varredura lê. */
+export const TIPOS_DE_TEXTO = new Set(["char", "varchar", "tinytext", "text", "mediumtext", "longtext", "json"]);
+
+/**
+ * A contagem de linhas de uma tabela com algum trecho em alguma coluna de
+ * texto. O teto de tempo (MySQL) evita prender o banco numa tabela grande:
+ * estourado, a prévia avisa e segue.
+ */
+export function sqlDeProcurarTexto(tabela: string, colunas: readonly string[], trechos: readonly string[], tetoMs = 60_000): Sql {
+  const partes: string[] = [];
+  const params: string[] = [];
+  for (const c of colunas) {
+    for (const t of trechos) {
+      partes.push(`CAST(t0.${q(c)} AS CHAR) LIKE ?`);
+      params.push(`%${t.replace(/[\\%_]/g, (m) => `\\${m}`)}%`);
+    }
+  }
+  return { sql: `SELECT /*+ MAX_EXECUTION_TIME(${Math.floor(tetoMs)}) */ COUNT(*) AS n FROM ${q(tabela)} AS t0 WHERE ${partes.join(" OR ")}`, params };
 }
 
 export type UsuarioLido = { id: string; name: string; email: string; role: string; active: boolean };

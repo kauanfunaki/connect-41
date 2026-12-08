@@ -35,7 +35,7 @@ describe("importação por planilha (funcionalidade-860)", () => {
     ]);
     const problemas = p.linhas.filter((l) => l.problema).map((l) => [l.linha, l.problema]);
     expect(problemas).toEqual([
-      [6, "Colaborador não encontrado nesta empresa (com contrato no DP 2)."],
+      [6, "Colaborador não encontrado nesta empresa (com contrato no DP)."],
       [7, "Rubrica não encontrada ou que não se lança no mês."],
       [8, "Rubrica não encontrada ou que não se lança no mês."],
       [9, "Informe a quantidade (horas)."],

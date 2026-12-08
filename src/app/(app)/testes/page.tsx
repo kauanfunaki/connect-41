@@ -9,7 +9,6 @@ import { scopedAssessmentLinkWhere, scopedPersonWhere } from "@/lib/auth/scope";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Pagination } from "@/components/shared/Pagination";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
-import { FiltroDaColunaNaUrl, FiltrosDasColunasNaUrl } from "@/components/shared/FiltroDeColunas";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -62,8 +61,9 @@ export default async function TestesPage({
   const pageNum = Math.max(1, parseInt(page ?? "1"));
   const prisma = getPrisma();
 
-  // Funil da coluna Teste (polimento de 30/09). A lista é paginada, então
-  // filtra aqui, na base inteira — ver `FiltroDaColunaNaUrl`.
+  // O filtro de Teste (polimento de 30/09; campo do painel do Filtros desde
+  // 07/12/2026, MEL-1206 — era o funil da coluna). A lista é paginada, então
+  // filtra aqui, na base inteira.
   const idsDeModelo = testesEscolhidos.filter((t) => t !== "DISC" && t !== SEM_MODELO && t !== "");
   const alternativasDeTeste = [
     ...(testesEscolhidos.includes("DISC") ? [{ type: "DISC" as const }] : []),
@@ -227,12 +227,11 @@ export default async function TestesPage({
                 vazioLabel: `Todos (${contagem.PENDENTE + contagem.RESPONDIDO})`,
                 opcoes: STATUS_ORDEM.map((s) => ({ value: s, label: `${STATUS_LABEL[s]} (${contagem[s]})` })),
               },
+              { chave: "teste", rotulo: "Teste", opcoes: opcoesDeTeste.map((o) => ({ value: o.valor, label: o.rotulo, n: o.n })) },
             ]}
           />
         }
       >
-        <FiltrosDasColunasNaUrl colunas={[{ chave: "teste", rotulo: "Teste" }]} />
-
         {links.length === 0 ? (
           // O vazio nomeia o botão do cabeçalho, e não "acima" (P19, 15/10/2026).
           <EmptyState
@@ -283,9 +282,7 @@ export default async function TestesPage({
                 <thead>
                   <tr className="border-b border-border text-micro font-semibold uppercase tracking-wide text-fg-muted">
                     <th className="px-4 py-3">Candidato</th>
-                    <th className="px-4 py-3">
-                      <FiltroDaColunaNaUrl rotulo="Teste" chave="teste" opcoes={opcoesDeTeste} />
-                    </th>
+                    <th className="px-4 py-3">Teste</th>
                     <th className="px-4 py-3">Vaga</th>
                     <th className="px-4 py-3">Situação</th>
                     <th className="px-4 py-3">Resultado</th>

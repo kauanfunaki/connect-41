@@ -33,7 +33,7 @@ export const texto = (fd: FormData, k: string) => {
 export const marcado = (fd: FormData, k: string) => fd.get(k) === "on" || fd.get(k) === "true";
 
 export const erro = (t: string): EstadoDoDp2 => ({ ok: false, texto: t });
-export const SEM_PERMISSAO = erro("Sem permissão para isto no DP 2.");
+export const SEM_PERMISSAO = erro("Sem permissão para isto no DP.");
 
 /** A empresa do escritório, dentro da faixa da empresa em foco; o texto da recusa, se não. */
 export async function empresaDoEscritorio(a: Acesso, companyId: string): Promise<string | null> {

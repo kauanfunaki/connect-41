@@ -21,13 +21,24 @@ import {
 import { pessoasDoAtendimento } from "@/lib/whatsapp/equipe";
 import { lerMensagensAnteriores, type MensagemNaTela } from "@/lib/whatsapp/data";
 import { notifyUser } from "@/lib/notifications";
-import { desfechoDaTela, LIMPEZA_AO_ENCERRAR, type Desfecho } from "@/lib/whatsapp/atendimentos";
+import { desfechoDoCanal, LIMPEZA_AO_ENCERRAR, opcoesDeDesfecho } from "@/lib/whatsapp/atendimentos";
 import { atendimentoAberto, fecharAtendimentos, garantirAtendimentoAberto } from "@/lib/whatsapp/atendimentos-dados";
+import { desfechosDoCanal } from "@/lib/atendimento/dados";
 import { provedorDaIntegracao } from "@/lib/whatsapp/provedores";
 import { setoresDoModulo } from "@/lib/modules";
 import { podeAgirNaVaga } from "@/lib/recrutamento/acessoVagas";
 
 export type AcaoNaConversa = { error: string } | { success: true } | null;
+
+/**
+ * O desfecho que veio da tela é um dos ligados do canal do Recrutamento, em
+ * Configurações › Atendimento (08/12/2026, MEL-1211)? Era a lista fixa
+ * `DESFECHOS_DA_TELA`; o canal começa com ela.
+ */
+async function desfechoValido(tenantId: string, desfecho: string): Promise<boolean> {
+  const lista = await desfechosDoCanal(tenantId, "recrutamento");
+  return desfechoDoCanal(desfecho, opcoesDeDesfecho(lista.map((d) => d.label)));
+}
 
 // `SETOR` é o de origem, usado só como padrão: o acesso segue o setor que opera
 // o módulo neste tenant — ver `setorDoModulo`.
@@ -215,7 +226,7 @@ export async function encerrarAtendimento(threadId: string, desfecho: string): P
   if (!aberta.ok) return { error: aberta.erro };
   const { ctx, tenantId, thread, prisma } = aberta;
 
-  if (!desfechoDaTela(desfecho)) return { error: "Escolha como o atendimento terminou." };
+  if (typeof desfecho !== "string" || !(await desfechoValido(tenantId, desfecho))) return { error: "Escolha como o atendimento terminou." };
   const aberto = await atendimentoAberto(thread.id);
   const veredito = podeEncerrar({ optedOutAt: thread.optedOutAt, atendimentoEncerradoEm: aberto ? null : new Date() });
   if (!veredito.pode) return { error: veredito.motivo };
@@ -256,7 +267,9 @@ export async function agirEmLote(threadIds: string[], acao: AcaoEmLote): Promise
   const ids = [...new Set(threadIds.filter((x) => typeof x === "string" && x.length > 0))];
   if (ids.length === 0) return { error: "Selecione ao menos uma conversa." };
   if (ids.length > MAX_NO_LOTE) return { error: `Até ${MAX_NO_LOTE} conversas por vez.` };
-  if (acao.tipo === "encerrar" && !desfechoDaTela(acao.desfecho)) return { error: "Escolha como os atendimentos terminaram." };
+  if (acao.tipo === "encerrar" && (typeof acao.desfecho !== "string" || !(await desfechoValido(tenantId, acao.desfecho)))) {
+    return { error: "Escolha como os atendimentos terminaram." };
+  }
   // Só recebe conversa quem atende o WhatsApp do setor — o id vem do navegador.
   const destino =
     acao.tipo === "transferir" ? (await pessoasDoAtendimento(tenantId, setores)).find((p) => p.id === acao.paraId) : undefined;
@@ -301,7 +314,7 @@ export async function agirEmLote(threadIds: string[], acao: AcaoEmLote): Promise
 
     if (acao.tipo === "encerrar") {
       await prisma.whatsappThread.update({ where: { id: t.id }, data: LIMPEZA_AO_ENCERRAR });
-      await fecharAtendimentos(t.id, { agora, porId: ctx.userId, desfecho: acao.desfecho as Desfecho });
+      await fecharAtendimentos(t.id, { agora, porId: ctx.userId, desfecho: acao.desfecho });
     } else if (acao.tipo === "devolver") {
       await prisma.whatsappThread.update({
         where: { id: t.id },

@@ -34,8 +34,9 @@ export const ICONE_GENERICO: IconeDoSetor = "camadas";
 export const ICONE_PADRAO_DO_SETOR: Readonly<Record<string, IconeDoSetor>> = {
   tech: "colunas",
   dp: "pessoa-engrenagem",
-  // O DP 2 saiu dos setores padrão em 07/12/2026 (MIG-1173): fica aqui para
-  // os escritórios que ainda têm o setor, até a etapa 5 (docs/DP-UNICO.md).
+  // O DP 2 saiu dos setores padrão em 07/12/2026 (MIG-1173) e foi desativado
+  // na etapa 5 (migration 20261208012000), sem ser apagado: fica aqui para o
+  // setor desativado aparecer com o ícone dele em Configurações › Setores.
   dp2: "pessoa-engrenagem",
   recrutamento: "pessoa-busca",
   societario: "contrato",

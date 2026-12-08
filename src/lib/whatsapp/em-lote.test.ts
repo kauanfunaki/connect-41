@@ -8,6 +8,14 @@ const prisma = {
   whatsappAtendimento: { updateMany: vi.fn() },
   candidatura: { findMany: vi.fn() },
   user: { findMany: vi.fn(), findUnique: vi.fn() },
+  // Os desfechos do canal do Recrutamento (08/12/2026, MEL-1211): os de sempre.
+  atendimentoDesfecho: {
+    count: vi.fn(async () => 5),
+    createMany: vi.fn(),
+    findMany: vi.fn(async () =>
+      ["Resolvido", "Candidato parou de responder", "Não era sobre vaga", "Teste interno", "Outro"].map((label, ordem) => ({ id: `d${ordem}`, label, ativo: true, ordem }))
+    ),
+  },
 };
 const ctx = { tenantId: "t1", userId: "eu", role: "SECTOR_USER", sectors: ["recrutamento"], subscriptionReadOnly: false };
 const notifyUser = vi.fn();

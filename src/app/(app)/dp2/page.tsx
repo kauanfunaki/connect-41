@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
 import { Button } from "@/components/ui/Button";
-import { MesDoPainel } from "@/components/dp2/MesDoPainel";
+import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
 import { EmpresaDoPainel } from "@/components/dp2/EmpresaDoPainel";
 import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
@@ -109,7 +109,8 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
         }
       />
       <div className="flex flex-wrap items-center gap-3 mb-5">
-        <MesDoPainel mes={mes} />
+        {/* A pílula de Competência (08/12/2026, MEL-1214): era o mês solto, sem rótulo. */}
+        <PilulaDeCompetencia intervalo={false} de={mes} nomeDe="mes" ligada />
         {empresas.length > 1 && <EmpresaDoPainel empresa={filtro?.id ?? ""} empresas={empresas} emFoco={foco?.companyId ?? null} />}
         <span className="text-fs-2 text-fg-muted">
           {porSituacao.ABERTA} aberta(s) · {porSituacao.CALCULADA} calculada(s) · {porSituacao.FECHADA} fechada(s)

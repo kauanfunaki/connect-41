@@ -9,7 +9,7 @@ import { CampoDataHora } from "@/components/ui/CampoDataHora";
 import { AttendeePicker } from "@/components/shared/AttendeePicker";
 import type { MeetingState } from "@/app/(app)/agenda/actions";
 import type { MeetingProvider } from "@/generated/prisma/enums";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 
 type UserOption = { id: string; name: string };
@@ -82,15 +82,12 @@ export function EditMeetingDialog({ action, meeting, allUsers, companies, onClos
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <CampoForm label="Empresa" htmlFor="companyId">
-            <SearchableSelect
+            <CampoDeEmpresa
               id="companyId"
               name="companyId"
               defaultValue={meeting.companyId ?? ""}
-              options={opcoesDeEmpresa(companies)}
-              avatar
-              lembrarRecentes="empresas"
+              opcoes={opcoesDeEmpresa(companies)}
               vazioLabel="Nenhuma"
-              placeholder="Buscar empresa…"
             />
           </CampoForm>
           <CampoForm label="Cliente(s)" htmlFor="clientName" dica="Separe por vírgula, se houver mais de um.">

@@ -2,12 +2,11 @@ import { Truck, FileText, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { CampoForm, AlinhadoAoCampo } from "@/components/ui/CampoForm";
-import { CampoData } from "@/components/ui/CampoData";
-import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { PilulaDePeriodo } from "@/components/shared/PilulasDeData";
+import { CampoDaRaiz } from "./CampoDaRaiz";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao, COLUNA_PELO_CONTEUDO } from "@/components/shared/ListaResponsiva";
 import { listarCtePorRota, ErroDoSped } from "@/lib/sped/client";
 import { credenciaisDoSped } from "@/lib/sped/credenciais";
@@ -123,33 +122,15 @@ export async function AbaDoCte({ tenantId, params }: { tenantId: string; params:
 
   return (
     <>
-      {/* Fica formulário, e não o botão "Filtros" (30/09): a raiz é o
-          contexto da consulta — uma por vez, sem "todas" — e o intervalo de
-          datas mora fora do botão pela própria regra. E enviar pelo
-          formulário descarta o cursor, que é de uma janela só. Os campos
-          com largura da escala (a raiz mais larga, as datas iguais) e o
-          "Consultar" no `AlinhadoAoCampo`, na altura deles. */}
-      <form className="mb-5 flex flex-wrap items-end gap-4" action={CAMINHO_DOS_DOCUMENTOS}>
-        <input type="hidden" name="aba" value="cte" />
-        <CampoForm label="Cliente (raiz do CNPJ)" htmlFor="raiz" className="w-full sm:w-60">
-          <Select id="raiz" name="raiz" defaultValue={raiz}>
-            {raizes.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </Select>
-        </CampoForm>
-        <CampoForm label="Rota de" htmlFor="de" className="w-full sm:w-44">
-          <CampoData id="de" name="de" defaultValue={de} />
-        </CampoForm>
-        <CampoForm label="Rota até" htmlFor="ate" className="w-full sm:w-44">
-          <CampoData id="ate" name="ate" defaultValue={ate} />
-        </CampoForm>
-        <AlinhadoAoCampo>
-          <Button type="submit">Consultar</Button>
-        </AlinhadoAoCampo>
-      </form>
+      {/* A raiz no campo da própria aba e a janela de rota na pílula de
+          Período ao lado (07/12/2026, MEL-1214; a raiz voltou do painel do
+          Filtros para o campo em 08/12/2026, decisão 19.9) — era um formulário
+          com a raiz, "Rota de", "Rota até" e o "Consultar". Trocar qualquer
+          um consulta na hora e descarta o cursor, que é de uma janela só. */}
+      <div className="mb-5 flex flex-wrap items-end gap-3">
+        <CampoDaRaiz raizes={raizes} raiz={raiz} />
+        <PilulaDePeriodo rotulo="Rota" de={de} ate={ate} ligada />
+      </div>
 
       {erro ? (
         <Aviso>

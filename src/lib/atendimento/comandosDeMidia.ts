@@ -12,6 +12,7 @@ import { ehDaTriagem, podeConfigurar, podeResponder, podeVerCiclo } from "./aces
 import { alvo, carregar, exigir, nomeDoUsuario, rotuloDoSetor } from "./comandos";
 import { arquivosDoAtendimento } from "./midia";
 import { assinaturaDe, nomeDeModeloValido, parametrosDoModelo, textoDoModelo, variaveisDoModelo } from "./regras";
+import type { UsoDoCanal } from "./telaDeConfiguracao";
 import { conexaoPeloId, enviarArquivoNoAtendimento, enviarModeloNoAtendimento, enviarNoAtendimento, podeEnviarNaConversa } from "./transporte";
 
 const MAX_LEGENDA = 1_000;
@@ -81,7 +82,7 @@ export async function retomarConversa(c: Contexto, cicloId: string, modeloId: st
   const ciclo = await carregar(c, cicloId);
   exigir(podeResponder(c.ctx, c.cfg, alvo(ciclo)), "Assuma a conversa para retomar.");
   exigir(!ciclo.conversa.optedOutAt, "O cliente pediu para parar de receber mensagens.");
-  const modelo = await getPrisma().atendimentoModelo.findFirst({ where: { id: modeloId, tenantId: c.ctx.tenantId, ativo: true } });
+  const modelo = await getPrisma().atendimentoModelo.findFirst({ where: { id: modeloId, tenantId: c.ctx.tenantId, canal: "escritorio", ativo: true } });
   exigir(!!modelo, "Escolha um modelo da lista.");
   const conexao = await conexaoPeloId(c.ctx.tenantId, ciclo.conversa.integrationId);
   exigir(!!conexao, "O número do escritório está desconectado.");
@@ -108,7 +109,12 @@ export async function retomarConversa(c: Contexto, cicloId: string, modeloId: st
   exigir(r.ok, r.ok ? "" : `O modelo não saiu: ${r.erro}`);
 }
 
-export async function salvarModelo(c: Contexto, p: { id: string | null; rotulo: string; nomeNaMeta: string; idioma: string; texto: string; ativo: boolean }) {
+/** Cria ou edita um modelo da Meta do canal (08/12/2026, MEL-1211); a edição fica no canal do próprio modelo. */
+export async function salvarModelo(
+  c: Contexto,
+  p: { id: string | null; rotulo: string; nomeNaMeta: string; idioma: string; texto: string; ativo: boolean },
+  canal: UsoDoCanal = "escritorio"
+) {
   exigir(podeConfigurar(c.ctx, c.cfg), "Só o administrador ou o gestor da triagem cadastra modelos.");
   const rotulo = p.rotulo.trim();
   const nomeNaMeta = p.nomeNaMeta.trim();
@@ -124,10 +130,10 @@ export async function salvarModelo(c: Contexto, p: { id: string | null; rotulo: 
     const atual = await prisma.atendimentoModelo.findFirst({ where: { id: p.id, tenantId: c.ctx.tenantId } });
     exigir(!!atual, "Modelo não encontrado.");
     await prisma.atendimentoModelo.update({ where: { id: p.id }, data: { rotulo, nomeNaMeta, idioma, texto, ativo: p.ativo } });
-    await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.modelo.editar", entityType: "AtendimentoModelo", entityId: p.id });
+    await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.modelo.editar", entityType: "AtendimentoModelo", entityId: p.id, metadata: { canal: atual.canal } });
   } else {
-    const m = await prisma.atendimentoModelo.create({ data: { tenantId: c.ctx.tenantId, rotulo, nomeNaMeta, idioma, texto, ativo: p.ativo } });
-    await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.modelo.criar", entityType: "AtendimentoModelo", entityId: m.id });
+    const m = await prisma.atendimentoModelo.create({ data: { tenantId: c.ctx.tenantId, canal, rotulo, nomeNaMeta, idioma, texto, ativo: p.ativo } });
+    await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.modelo.criar", entityType: "AtendimentoModelo", entityId: m.id, metadata: { canal } });
   }
 }
 

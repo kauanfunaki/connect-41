@@ -26,7 +26,7 @@ describe("diasParado", () => {
 
 describe("textoDoParado", () => {
   it("diz os dias por extenso", () => {
-    expect(textoDoParado(57)).toBe("Parada há 57 dias");
-    expect(textoDoParado(1)).toBe("Parada há 1 dia");
+    expect(textoDoParado(57)).toBe("57 dias parada");
+    expect(textoDoParado(1)).toBe("1 dia parada");
   });
 });

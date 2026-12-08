@@ -14,6 +14,9 @@ import { MODULO_OPS, diaEmSaoPaulo, periodoDoDia, type FiltrosOps, eventoSchema 
 import type { PainelOps } from "./tipos";
 import type { OpsEvent } from "@/generated/prisma/client";
 import { ultimoEventoPorRobo } from "./ultimoEvento";
+import { ESCOPO_DO_OPS, espelharTokenDoOps } from "@/lib/chaves-api/ops";
+import { ipPermitido, lerIps } from "@/lib/chaves-api/regras";
+import { ipDosCabecalhos } from "@/lib/auditoria/origem";
 
 export class ErroOps extends Error {
   constructor(message: string, public status = 400) { super(message); }
@@ -94,9 +97,40 @@ export async function painelOps(ctx: AuthContext, filtros: FiltrosOps): Promise<
   };
 }
 
-export type CredencialAutenticadaOps = { tenantId: string; slug: string | null; tokenHash: string; compartilhado: boolean; credentialId?: string };
+/** `origem: "api_key"`: a chave do escritório (c41k_) com o escopo ops:* (fase 5 da API, FUN-1220). */
+export type CredencialAutenticadaOps = { tenantId: string; slug: string | null; tokenHash: string; compartilhado: boolean; credentialId?: string; origem?: "api_key" };
+
+/**
+ * A chave do escritório com o escopo ops:* no /api/ops (08/12/2026, fase 5 da
+ * API, FUN-1220, "a chave única"): a mesma régua do token compartilhado do Ops
+ * (escritório ativo, assinatura em dia, módulo ligado, automação ativa), mais a
+ * da chave (revogada, vencida, lista de IPs). Vale como compartilhada, conferida
+ * de novo pela trava em `validarTokenCompartilhado`.
+ */
+async function autenticarChaveNoOps(request: Request, chave: string, slug?: string): Promise<CredencialAutenticadaOps> {
+  const db = getPrisma();
+  const keyHash = hashToken(chave);
+  const k = await db.apiKey.findUnique({
+    where: { keyHash },
+    select: { id: true, tenantId: true, scopes: true, revokedAt: true, expiresAt: true, allowedIps: true, tenant: { select: { active: true, subscription: { select: { status: true } } } } },
+  });
+  if (!k || k.revokedAt || (k.expiresAt && k.expiresAt.getTime() <= Date.now()) || !k.scopes.split(",").includes(ESCOPO_DO_OPS)) {
+    throw new ErroOps("Token da automação inválido.", 401);
+  }
+  if (!ipPermitido(ipDosCabecalhos(request.headers), lerIps(k.allowedIps))) throw new ErroOps("O IP desta chamada não está na lista da chave.", 403);
+  if (!k.tenant.active || isSubscriptionReadOnly(k.tenant.subscription?.status) || !await isModuleEnabled(k.tenantId, MODULO_OPS)) {
+    throw new ErroOps("Recebimento indisponível neste escritório.", 403);
+  }
+  if (slug) {
+    const watcher = await db.opsWatcher.findUnique({ where: { tenantId_slug: { tenantId: k.tenantId, slug } }, select: { isActive: true } });
+    if (!watcher?.isActive) throw new ErroOps("Token da automação inválido.", 401);
+  }
+  return { tenantId: k.tenantId, slug: slug ?? null, tokenHash: keyHash, compartilhado: true, credentialId: k.id, origem: "api_key" };
+}
 
 export async function autenticarWatcher(request: Request, slug?: string): Promise<CredencialAutenticadaOps> {
+  const chaveDoEscritorio = request.headers.get("authorization")?.match(/^Bearer (c41[kt]_[a-f0-9]{64})$/)?.[1];
+  if (chaveDoEscritorio) return autenticarChaveNoOps(request, chaveDoEscritorio, slug);
   const token = request.headers.get("authorization")?.match(/^Bearer (ops_[a-f0-9]{64})$/)?.[1];
   if (!token) throw new ErroOps("Token da automação inválido.", 401);
   const db = getPrisma();
@@ -140,7 +174,7 @@ export async function gerarTokenCompartilhado(ctx: AuthContext, version: number,
   const db = getPrisma(), tenantId = ctx.tenantId;
   const token = revogar ? null : `ops_${randomBytes(32).toString("hex")}`;
   const hash = token ? hashToken(token) : null;
-  const atual = await db.opsApiCredential.findUnique({ where: { tenantId }, select: { version: true } });
+  const atual = await db.opsApiCredential.findUnique({ where: { tenantId }, select: { version: true, tokenHash: true } });
   if (!atual) {
     if (version !== 0 || revogar) throw new ErroOps("A credencial mudou em outra aba. Atualize e tente novamente.", 409);
     try {
@@ -154,6 +188,8 @@ export async function gerarTokenCompartilhado(ctx: AuthContext, version: number,
       data: { tokenHash: hash, version: { increment: 1 } } });
     exigirAtualizacao(r.count);
   }
+  // A cópia na tela da API (fase 5 da API, FUN-1220): a antiga para, a nova nasce.
+  await espelharTokenDoOps(tenantId, atual?.tokenHash ?? null, hash, "Ops Center (chave do escritório)");
   return { token, hasToken: !revogar, version: version + 1 };
 }
 
@@ -162,6 +198,12 @@ export async function gerarTokenCompartilhado(ctx: AuthContext, version: number,
  * enxerga a foto do começo da transação, e a revogação feita enquanto esta esperava a trava passava.
  */
 export async function validarTokenCompartilhado(tx: Prisma.TransactionClient, w: CredencialAutenticadaOps) {
+  if (w.origem === "api_key") {
+    // A chave do escritório com ops:* (fase 5 da API): pela mesma trava, a revogação e o vencimento valem na hora.
+    const [k] = await tx.$queryRaw<{ keyHash: string; revokedAt: Date | null; expiresAt: Date | null }[]>`SELECT keyHash, revokedAt, expiresAt FROM api_keys WHERE tenantId = ${w.tenantId} AND id = ${w.credentialId ?? ""} FOR UPDATE`;
+    if (!k || k.keyHash !== w.tokenHash || k.revokedAt || (k.expiresAt && new Date(k.expiresAt).getTime() <= Date.now())) throw new ErroOps("Token revogado.", 401);
+    return;
+  }
   const [key] = w.credentialId
     ? await tx.$queryRaw<{ tokenHash: string | null }[]>`SELECT tokenHash FROM ops_api_keys WHERE tenantId = ${w.tenantId} AND id = ${w.credentialId} FOR UPDATE`
     : await tx.$queryRaw<{ tokenHash: string | null }[]>`SELECT tokenHash FROM ops_api_credentials WHERE tenantId = ${w.tenantId} FOR UPDATE`;

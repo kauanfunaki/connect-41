@@ -2,7 +2,20 @@ import { ImportarColaboradores } from "@/components/dp2/ImportarColaboradores";
 import Link from "next/link";
 import { NOME_DA_ALOCACAO, rotuloDoTomador, type TipoDeAlocacao } from "@/lib/dp2/alocacao";
 import { situacaoDoCa } from "@/lib/dp2/sst";
-import { IdCard, Pencil, Plus } from "lucide-react";
+import { IdCard, Pencil, Plus, Search, UserRound } from "lucide-react";
+import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
+import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
+import { ColaboradoresTable, type LinhaDaTabelaDeColaboradores } from "@/components/colaboradores/ColaboradoresTable";
+import { resolvePersonActiveFilter, situacaoDaPessoa } from "@/lib/personActiveFilter";
+import { LIMITE_DA_BUSCA, termoDaBusca } from "@/lib/colaboradores/busca";
+import { buscarEmTodasAsEmpresas, lerResumoDaEmpresa, type LinhaDeColaborador } from "@/lib/colaboradores/consultas";
+import { numerosDoResumo } from "@/lib/colaboradores/resumoDaEmpresa";
+import { enderecoDe } from "@/lib/enderecoCurto";
+import { definirAtivoPessoasEmMassa } from "../../pessoas/actions";
+import { salarioRestrito } from "@/lib/dp2/salarioRestritoServidor";
+import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -12,6 +25,8 @@ import { Aviso } from "@/components/ui/Aviso";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { hojeIso as hojeIsoDoEscritorio } from "@/lib/datas/calendario";
 import { Consignados } from "@/components/dp2/Consignados";
+import { AtestadosEFaltas } from "@/components/dp2/AtestadosEFaltas";
+import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { vencimentoDoDependente, type CustoSimulado, type SituacaoDoVencimento } from "@/lib/dp2/utilitarios";
 import { simularCusto } from "@/lib/dp2/simuladorServidor";
 import type { Insalubridade } from "@/lib/dp2/mensal";
@@ -60,6 +75,8 @@ import { CATEGORIAS, regimeDaCategoria } from "@/lib/dp2/categorias";
 import { FAIXAS_ETARIAS, faixasGravadas, TIPOS_DE_PLANO, valorDoBeneficiario } from "@/lib/dp2/planoDeSaude";
 import { registrarConvocacaoAction, responderConvocacaoAction, excluirConvocacaoAction, registrarRecessoAction, contarDependentesEmDiaAction, renovarDependentesAction, unificarPessoasAction, reajusteDaHoraAulaAction, registrarResilicaoAction, excluirResilicaoAction, incluirSocioNoProLaboreAction, apagarSaldoInicialAction, conferirSaldoInicialAction, criarColaboradorDp2Action, excluirOcorrenciaAction, importarSaldoInicialAction, alterarEmLoteAction, aplicarNiveisAction, guardarDocumentoAction, excluirAlocacaoAction, gerarEventoDaTransferenciaAction, excluirEntregaDeEpiAction, registrarEntregaDeEpiAction, reajusteColetivoAction, registrarAlocacaoAction, registrarOcorrenciaAction, registrarLicencaPremioAction, registrarAposentadoriaAction, salvarVinculoAction, transferirColaboradorAction, criarPlanoDeSaudeAction, excluirPlanoDeSaudeAction, aderirAoPlanoAction, encerrarAdesaoAction, excluirAdesaoAction } from "../actions";
 import { nomeExibicao } from "@/lib/companyName";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
+import { opcoesDeEmpresa } from "@/lib/empresas/opcoesDoSeletor";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { FormularioDeDownload } from "@/components/dp2/FormularioDeDownload";
 import { resumirSaldoInicial } from "@/lib/dp2/saldoInicial";
@@ -70,10 +87,33 @@ import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const NOME_DA_INSALUBRIDADE: Record<string, string> = { NENHUM: "", MINIMO: "Insalubridade 10%", MEDIO: "Insalubridade 20%", MAXIMO: "Insalubridade 40%" };
 
+/** A linha da busca em todas as empresas, como o Quadro de pessoal mostrava. */
+function linhaDaBusca(p: LinhaDeColaborador): LinhaDaTabelaDeColaboradores {
+  return {
+    id: p.id,
+    number: p.number,
+    name: p.name,
+    active: p.active,
+    cpf: p.cpf,
+    photoUrl: p.photoUrl,
+    cargo: p.cargo?.name ?? null,
+    situacao: p.employmentStatus,
+    // Data de calendário (meia-noite UTC), como a ficha mostra.
+    admissao: p.admissionDate ? formatCalendarDate(p.admissionDate) : null,
+    empresa: p.currentCompany ? { id: p.currentCompany.id, number: p.currentCompany.number, nome: nomeExibicao(p.currentCompany) } : null,
+  };
+}
+
 /**
  * O contrato de cada colaborador para o cálculo (11/11/2026): salário,
  * dependentes, adicionais. A pessoa em si (CPF, admissão, desligamento)
- * continua no cadastro de Colaboradores de clientes.
+ * continua na ficha da pessoa.
+ *
+ * A lista única do DP desde 07/12/2026 (MIG-1173, etapa 2 do DP único,
+ * decisão 1): o Quadro de pessoal (/colaboradores-clientes) juntou-se a esta
+ * tela. Dele vieram a busca em todas as empresas (com o teto e o filtro de
+ * cadastro de lá), o resumo da empresa no alto e o atalho "Ficha" de cada
+ * linha, para a ficha completa da pessoa.
  */
 type ParametrosDoSimulador = { simPessoa?: string; simSalario?: string; simTipo?: string; simHoras?: string; simDep?: string; simFilhos?: string; simInsal?: string };
 
@@ -121,19 +161,77 @@ const SITUACAO_DO_EVENTO: Record<string, string> = {
 };
 const situacaoDoEventoDaTransferencia = (s: string) => SITUACAO_DO_EVENTO[s] ?? s.toLowerCase();
 
-export default async function ColaboradoresDoDp2({ searchParams }: { searchParams: Promise<{ empresa?: string; pessoa?: string; novo?: string } & ParametrosDoSimulador> }) {
+export default async function ColaboradoresDoDp2({
+  searchParams,
+}: {
+  searchParams: Promise<{ empresa?: string; pessoa?: string; novo?: string; search?: string; situacao?: string; ausDe?: string; ausAte?: string } & ParametrosDoSimulador>;
+}) {
   const params = await searchParams;
   const tela = await abrirTelaDeEmpresaDoDp2("dp2_colaboradores", params.empresa);
   const cabecalho = <PageHeader title="Colaboradores" />;
+  // A busca em todas as empresas, do Quadro de pessoal (etapa 2 do DP único).
+  // A chave remonta o campo ao trocar de empresa, como lá.
+  const busca = termoDaBusca(params.search);
+  const filtroDoCadastro = resolvePersonActiveFilter(params.situacao);
+  const fileiraDaEmpresa = (
+    <FiltroDaEmpresa foco={tela.foco}>
+      <DebouncedSearchInput key={tela.empresa?.id ?? "sem-empresa"} placeholder="Buscar em todas as empresas…" className="w-72 max-w-full" />
+    </FiltroDaEmpresa>
+  );
+  if (busca) {
+    const { itens, temMais, ativos, inativos } = await buscarEmTodasAsEmpresas(tela.ctx, busca, filtroDoCadastro);
+    return (
+      <PageContainer>
+        {cabecalho}
+        {fileiraDaEmpresa}
+        <CascoDaTabela
+          contagem={
+            <>
+              {contarItens(itens.length, "pessoa encontrada", "pessoas encontradas", temMais)}
+              <span className="font-normal text-fg-muted"> em todas as empresas</span>
+            </>
+          }
+          // A situação em abas no topo do painel, com a contagem de cada uma
+          // (07/12/2026, MEL-1206) — era o "N inativos ocultos · Mostrar todos".
+          filtros={<FiltrosDaTela naBarra campos={[]} situacao={situacaoDaPessoa({ ativos, inativos }, { rotulo: "Cadastro" })} />}
+        >
+          {itens.length === 0 ? (
+            <EmptyState icon={<Search />} title="Ninguém encontrado" description="Confira o nome ou o CPF. A busca procura em todas as empresas." />
+          ) : (
+            <ColaboradoresTable linhas={itens.map(linhaDaBusca)} canCreate={tela.podeAgir} mostrarEmpresa definirAtivoPessoasEmMassa={definirAtivoPessoasEmMassa} />
+          )}
+        </CascoDaTabela>
+        {temMais && (
+          <p className="mt-3 text-fs-2 text-fg-muted">
+            Mostrando as {LIMITE_DA_BUSCA} primeiras, em ordem alfabética. Digite mais do nome — ou o CPF — para achar quem você procura.
+          </p>
+        )}
+      </PageContainer>
+    );
+  }
   if (!tela.empresa) {
     return (
       <PageContainer>
         {cabecalho}
-        <FiltroDaEmpresa foco={tela.foco} />
-        {tela.temEmpresas ? <EscolhaAEmpresa escolha={tela.escolha} porQue="O DP 2 trabalha uma empresa por vez." /> : <EmptyState icon={<IdCard />} title="Nenhuma empresa ativa" />}
+        {fileiraDaEmpresa}
+        {tela.temEmpresas ? <EscolhaAEmpresa escolha={tela.escolha} porQue="O DP trabalha uma empresa por vez." /> : <EmptyState icon={<IdCard />} title="Nenhuma empresa ativa" />}
       </PageContainer>
     );
   }
+  const resumo = await lerResumoDaEmpresa(tela.ctx, tela.empresa.id, new Date());
+  // O salário restrito (a regra e o porquê em src/lib/dp2/salarioRestrito.ts):
+  // restrito, não vê o valor na lista, não abre o contrato nem as seções com
+  // valores da folha:
+  //  - em qualquer empresa, quem entra só pelo "Também em…" (08/12/2026,
+  //    decisão do Kauan): o setor vê só com o "Ver salário" ligado em
+  //    Configurações › Setores e módulos, e a pessoa com a permissão de ver
+  //    salário (Configurações › Permissões › Dados sensíveis);
+  //  - na empresa do escritório (07/12/2026, MIG-1173, etapa 4 do DP único,
+  //    decisão 6), sem a permissão: o salário da equipe é dado sensível.
+  const restrito = await salarioRestrito(tela.ctx, "dp2_colaboradores", tela.setores, tela.empresa.id);
+  const escondeSalario = restrito !== null;
+  // O CID dos atestados é dado de saúde (08/12/2026): só com a permissão de dados médicos.
+  const verCid = await canViewSensitiveField(tela.ctx, "DADOS_MEDICOS");
 
   const [pessoas, cadastroDaEmpresa, linhasDeRubrica, horarios, centrosDeCusto, ambientesDeTrabalho, niveisSalariais] = await Promise.all([
     colaboradoresDaEmpresa(tela.tenantId, tela.empresa.id),
@@ -357,7 +455,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
     getPrisma().company.findMany({
       // Só o grupo da empresa (matriz e filiais): o DP 2 trabalha no foco, e a gravação respeita o grupo dele.
       where: { tenantId: tela.tenantId, id: { not: empresaAtual }, status: "ACTIVE", OR: [{ id: grupoDaEmpresa.matriz }, { parentCompanyId: grupoDaEmpresa.matriz }] },
-      select: { id: true, name: true, tradeName: true, displayName: true },
+      select: { id: true, name: true, tradeName: true, displayName: true, logoUrl: true, cnpj: true, parentCompanyId: true },
       orderBy: { name: "asc" },
     }),
     getPrisma().dp2Transferencia.findMany({
@@ -762,7 +860,15 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
   return (
     <PageContainer>
       {cabecalho}
-      <FiltroDaEmpresa foco={tela.foco} />
+      {fileiraDaEmpresa}
+      {/* O resumo da empresa, do Quadro de pessoal (etapa 2 do DP único). */}
+      <FaixaDeTotais itens={numerosDoResumo(resumo)} rotulosInteiros />
+      {/* Com o salário restrito, as seções com valores da folha somem; o aviso diz por quê. */}
+      {restrito !== null && (
+        <Aviso tom="neutro" className="mt-4">
+          <strong className="font-medium">Salário restrito.</strong> {TEXTO_DO_SALARIO_RESTRITO[restrito]}
+        </Aviso>
+      )}
       <Secao
         titulo="Colaboradores"
         contagem={pessoas.length}
@@ -813,7 +919,11 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                     </td>
                     <td className={`${TD} align-middle tabular-nums`}>{p.admissionDate ? formatCalendarDate(p.admissionDate) : "—"}</td>
                     <td className={`${TD_NUM} align-middle pr-10`}>
-                      {p.dp2Vinculo ? `${brl(Number(p.dp2Vinculo.salarioBase))}${p.dp2Vinculo.tipoSalario === "HORISTA" ? "/h" : p.dp2Vinculo.tipoSalario === "HORA_AULA" ? "/aula" : ""}` : "—"}
+                      {!p.dp2Vinculo
+                        ? "—"
+                        : escondeSalario
+                          ? <span className="text-fg-muted">Restrito</span>
+                          : `${brl(Number(p.dp2Vinculo.salarioBase))}${p.dp2Vinculo.tipoSalario === "HORISTA" ? "/h" : p.dp2Vinculo.tipoSalario === "HORA_AULA" ? "/aula" : ""}`}
                     </td>
                     <td className={`${TD} align-middle`}>
                       {p.dp2Vinculo ? (
@@ -830,10 +940,16 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                       )}
                     </td>
                     <td className={TD}>
-                      <Button href={`/dp2/colaboradores?pessoa=${p.id}`} scroll={false} variant="secondary" size="sm" aria-label={`Editar o contrato de ${p.name}`}>
-                        <Pencil size={14} aria-hidden="true" />
-                        Editar
-                      </Button>
+                      <span className="flex flex-wrap justify-end gap-2">
+                        <Button href={enderecoDe("pessoa", p)} variant="ghost" size="sm" aria-label={`Abrir a ficha de ${p.name}`}>
+                          <UserRound size={14} aria-hidden="true" />
+                          Ficha
+                        </Button>
+                        <Button href={`/dp2/colaboradores?pessoa=${p.id}`} scroll={false} variant="secondary" size="sm" aria-label={`Editar o contrato de ${p.name}`}>
+                          <Pencil size={14} aria-hidden="true" />
+                          Editar
+                        </Button>
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -843,7 +959,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         )}
       </Secao>
 
-      {transparencia.empregados > 0 && (
+      {!escondeSalario && transparencia.empregados > 0 && (
         <Secao
           titulo="Transparência salarial (Lei 14.611/2023)"
           detalhe={`${transparencia.empregados} empregado(s) · ${transparencia.obrigada ? "relatório obrigatório" : "prévia"}`}
@@ -895,8 +1011,8 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
-      {pessoas.some((p) => p.dp2Vinculo) && (
-        <Secao titulo="Documentos do contrato" apoio="A ficha de registro de empregado, o contrato de experiência, a ficha de atualização da CTPS e o histórico PPP em PDF, do cadastro e do contrato do DP 2. Guardar nos Arquivos põe o documento na pasta Departamento Pessoal da empresa. O que faltar no cadastro sai com um traço. O contrato de experiência sai do contrato por prazo determinado (tipo 2 e data de término nos dados do eSocial), com o termo de prorrogação no fim. O histórico PPP junta os S-2240 e os ASOs gerados em DP › eSocial.">
+      {!escondeSalario && pessoas.some((p) => p.dp2Vinculo) && (
+        <Secao titulo="Documentos do contrato" apoio="A ficha de registro de empregado, o contrato de experiência, a ficha de atualização da CTPS e o histórico PPP em PDF, do cadastro e do contrato do DP. Guardar nos Arquivos põe o documento na pasta Departamento Pessoal da empresa. O que faltar no cadastro sai com um traço. O contrato de experiência sai do contrato por prazo determinado (tipo 2 e data de término nos dados do eSocial), com o termo de prorrogação no fim. O histórico PPP junta os S-2240 e os ASOs gerados em DP › eSocial.">
           <form action="/api/dp2/documentos" method="get" target="_blank" className="flex flex-wrap items-end gap-4">
             <CampoForm label="Colaborador" htmlFor="doc-pessoa">
               <Select id="doc-pessoa" name="pessoa" defaultValue="" required>
@@ -977,7 +1093,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
-      {pessoas.some((p) => p.dp2Vinculo) && (
+      {!escondeSalario && pessoas.some((p) => p.dp2Vinculo) && (
         <Secao titulo="Termo de quitação anual" apoio="O termo do art. 507-B da CLT, com o que as competências fechadas do ano pagaram a cada colaborador, para assinar com o sindicato da categoria.">
           <form action="/api/dp2/quitacao" method="get" target="_blank" className="flex flex-wrap items-end gap-4">
             <CampoForm label="Colaborador" htmlFor="quit-pessoa">
@@ -1004,7 +1120,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
-      {pessoas.some((p) => p.dp2Vinculo) && (
+      {!escondeSalario && pessoas.some((p) => p.dp2Vinculo) && (
         <Secao
           titulo="Ficha financeira anual"
           apoio="Cada rubrica mês a mês, com o 13º, as férias e a rescisão do ano, os totais e as bases de INSS, IRRF e FGTS. Só entram as competências fechadas, os recibos de férias e a rescisão gravados (funcionalidade-861)."
@@ -1037,7 +1153,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
-      {pessoas.some((p) => p.dp2Vinculo) && (
+      {!escondeSalario && pessoas.some((p) => p.dp2Vinculo) && (
         <Secao
           titulo="Informe de rendimentos"
           apoio="O comprovante anual de rendimentos e de IRRF no modelo da Receita, pelo regime de caixa: as folhas fechadas pagas no ano (dezembro conta no ano seguinte, se não tiver a data de pagamento) e a rescisão gravada."
@@ -1067,7 +1183,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
-      {pessoas.some((p) => p.dp2Vinculo) && (
+      {!escondeSalario && pessoas.some((p) => p.dp2Vinculo) && (
         <Secao titulo="Relatórios cadastrais" apoio="A relação de empregados da empresa e a ficha cadastral do colaborador, com documentos, contrato e dependentes.">
           <div className="mb-4 flex flex-wrap gap-2">
             <Button href={`/api/dp2/cadastrais?empresa=${empresaId}&relatorio=empregados&formato=pdf`} variant="secondary" size="sm" download>
@@ -1196,6 +1312,22 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
             </FormularioDoDp2>
           )}
         </Secao>
+      )}
+
+      {/* Atestados e faltas (08/12/2026, decisão do Kauan no DP único): o registro
+          por dia que a Academia e o Meu dia leem. Logo depois das advertências:
+          as duas são a ficha do dia a dia do colaborador. */}
+      {pessoas.length > 0 && (
+        <AtestadosEFaltas
+          tenantId={tela.tenantId}
+          companyId={empresaId}
+          podeAgir={tela.podeAgir}
+          verCid={verCid}
+          pessoas={pessoas.filter((p) => p.dp2Vinculo && p.active && !p.dismissalDate).map((p) => ({ id: p.id, name: p.name }))}
+          hoje={hojeIsoDoEscritorio()}
+          de={params.ausDe}
+          ate={params.ausAte}
+        />
       )}
 
       {pessoas.length > 0 && (
@@ -1421,7 +1553,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
-      {(intermitentes.length > 0 || convocacoes.length > 0) && (
+      {!escondeSalario && (intermitentes.length > 0 || convocacoes.length > 0) && (
         <Secao
           titulo="Trabalho intermitente: convocações"
           apoio="O empregado intermitente (categoria 111) é convocado com 3 dias corridos de antecedência e responde em 1 dia útil; sem resposta, é recusa (CLT art. 452-A). A convocação aceita entra na folha do mês em que termina: as horas × o valor da hora do contrato, o DSR, as férias proporcionais com 1/3 e o 13º proporcional."
@@ -1740,7 +1872,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
       {tela.podeGerir && pessoas.length > 1 && (
         <Secao
           titulo="Unificar cadastros duplicados"
-          apoio="Quando a mesma pessoa tem dois cadastros: tudo o que está ligado ao duplicado (contrato, cálculos, férias, documentos, dependentes…) passa para o que fica, e o duplicado sai. Os CPFs, se os dois tiverem, precisam ser iguais; os dois não podem ter contrato no DP 2."
+          apoio="Quando a mesma pessoa tem dois cadastros: tudo o que está ligado ao duplicado (contrato, cálculos, férias, documentos, dependentes…) passa para o que fica, e o duplicado sai. Os CPFs, se os dois tiverem, precisam ser iguais; os dois não podem ter contrato no DP."
         >
           {duplicadosProvaveis.length > 0 && (
             <Aviso tom="atencao" className="mb-4">
@@ -1789,91 +1921,93 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
-      <Secao
-        titulo="Simular o custo de uma admissão ou de um aumento"
-        apoio="O mês cheio pelo motor do DP 2, com a convenção, os encargos e as tabelas desta empresa: o que a pessoa recebe e o que a empresa paga, com o FGTS e as provisões de férias e 13º. Nada é gravado."
-      >
-        <FormularioDeFiltro className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
-          <input type="hidden" name="empresa" value={tela.empresa.id} />
-          <CampoForm label="Aumento de" htmlFor="simPessoa" dica="Em branco, simula uma admissão. Com um colaborador, compara o contrato de hoje com o salário novo.">
-            <Select id="simPessoa" name="simPessoa" defaultValue={params.simPessoa ?? ""}>
-              <option value="">Admissão (pessoa nova)</option>
-              {pessoas
-                .filter((p) => p.dp2Vinculo && !p.dismissalDate)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-            </Select>
-          </CampoForm>
-          <CampoForm label="Salário" htmlFor="simSalario" dica="No horista, o valor da hora.">
-            <Input id="simSalario" name="simSalario" inputMode="decimal" prefix="R$" defaultValue={params.simSalario ?? ""} required />
-          </CampoForm>
-          <CampoForm label="Tipo" htmlFor="simTipo">
-            <Select id="simTipo" name="simTipo" defaultValue={params.simTipo ?? "MENSAL"}>
-              <option value="MENSAL">Mensalista</option>
-              <option value="HORISTA">Horista</option>
-            </Select>
-          </CampoForm>
-          <CampoForm label="Horas por mês" htmlFor="simHoras">
-            <Input id="simHoras" name="simHoras" inputMode="numeric" defaultValue={params.simHoras ?? "220"} />
-          </CampoForm>
-          <CampoForm label="Dependentes no IRRF" htmlFor="simDep">
-            <Input id="simDep" name="simDep" inputMode="numeric" defaultValue={params.simDep ?? "0"} />
-          </CampoForm>
-          <CampoForm label="Filhos (salário-família)" htmlFor="simFilhos">
-            <Input id="simFilhos" name="simFilhos" inputMode="numeric" defaultValue={params.simFilhos ?? "0"} />
-          </CampoForm>
-          <CampoForm label="Insalubridade" htmlFor="simInsal">
-            <Select id="simInsal" name="simInsal" defaultValue={params.simInsal ?? "NENHUM"}>
-              <option value="NENHUM">Não tem</option>
-              <option value="MINIMO">Grau mínimo (10%)</option>
-              <option value="MEDIO">Grau médio (20%)</option>
-              <option value="MAXIMO">Grau máximo (40%)</option>
-            </Select>
-          </CampoForm>
-          <Button type="submit">Simular</Button>
-        </FormularioDeFiltro>
-        {simulacao?.erro && (
-          <Aviso tom="perigo" className="mt-4">
-            {simulacao.erro}
-          </Aviso>
-        )}
-        {simulacao?.colunas && (
-          <TabelaPadrao className="mt-4">
-            <table className="w-full min-w-[560px]">
-              <thead>
-                <tr>
-                  <th className={TH}>{mesAtualDoSimulador}</th>
-                  {simulacao.colunas!.map((c) => (
-                    <th key={c.titulo} className={TH_NUM}>
-                      {c.titulo}
-                    </th>
+      {!escondeSalario && (
+        <Secao
+          titulo="Simular o custo de uma admissão ou de um aumento"
+          apoio="O mês cheio pelo motor do DP, com a convenção, os encargos e as tabelas desta empresa: o que a pessoa recebe e o que a empresa paga, com o FGTS e as provisões de férias e 13º. Nada é gravado."
+        >
+          <FormularioDeFiltro className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
+            <input type="hidden" name="empresa" value={tela.empresa.id} />
+            <CampoForm label="Aumento de" htmlFor="simPessoa" dica="Em branco, simula uma admissão. Com um colaborador, compara o contrato de hoje com o salário novo.">
+              <Select id="simPessoa" name="simPessoa" defaultValue={params.simPessoa ?? ""}>
+                <option value="">Admissão (pessoa nova)</option>
+                {pessoas
+                  .filter((p) => p.dp2Vinculo && !p.dismissalDate)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
                   ))}
-                  {simulacao.colunas!.length === 2 && <th className={TH_NUM}>Diferença</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {LINHAS_DO_SIMULADOR.map(([chave, nome]) => (
-                  <tr key={chave} className={`${TR} ${chave === "custoMensal" || chave === "custoAnual" ? "font-semibold" : ""}`}>
-                    <td className={TD}>{nome}</td>
+              </Select>
+            </CampoForm>
+            <CampoForm label="Salário" htmlFor="simSalario" dica="No horista, o valor da hora.">
+              <Input id="simSalario" name="simSalario" inputMode="decimal" prefix="R$" defaultValue={params.simSalario ?? ""} required />
+            </CampoForm>
+            <CampoForm label="Tipo" htmlFor="simTipo">
+              <Select id="simTipo" name="simTipo" defaultValue={params.simTipo ?? "MENSAL"}>
+                <option value="MENSAL">Mensalista</option>
+                <option value="HORISTA">Horista</option>
+              </Select>
+            </CampoForm>
+            <CampoForm label="Horas por mês" htmlFor="simHoras">
+              <Input id="simHoras" name="simHoras" inputMode="numeric" defaultValue={params.simHoras ?? "220"} />
+            </CampoForm>
+            <CampoForm label="Dependentes no IRRF" htmlFor="simDep">
+              <Input id="simDep" name="simDep" inputMode="numeric" defaultValue={params.simDep ?? "0"} />
+            </CampoForm>
+            <CampoForm label="Filhos (salário-família)" htmlFor="simFilhos">
+              <Input id="simFilhos" name="simFilhos" inputMode="numeric" defaultValue={params.simFilhos ?? "0"} />
+            </CampoForm>
+            <CampoForm label="Insalubridade" htmlFor="simInsal">
+              <Select id="simInsal" name="simInsal" defaultValue={params.simInsal ?? "NENHUM"}>
+                <option value="NENHUM">Não tem</option>
+                <option value="MINIMO">Grau mínimo (10%)</option>
+                <option value="MEDIO">Grau médio (20%)</option>
+                <option value="MAXIMO">Grau máximo (40%)</option>
+              </Select>
+            </CampoForm>
+            <Button type="submit">Simular</Button>
+          </FormularioDeFiltro>
+          {simulacao?.erro && (
+            <Aviso tom="perigo" className="mt-4">
+              {simulacao.erro}
+            </Aviso>
+          )}
+          {simulacao?.colunas && (
+            <TabelaPadrao className="mt-4">
+              <table className="w-full min-w-[560px]">
+                <thead>
+                  <tr>
+                    <th className={TH}>{mesAtualDoSimulador}</th>
                     {simulacao.colunas!.map((c) => (
-                      <td key={c.titulo} className={TD_NUM}>
-                        {brl(c.custo[chave])}
-                      </td>
+                      <th key={c.titulo} className={TH_NUM}>
+                        {c.titulo}
+                      </th>
                     ))}
-                    {simulacao.colunas!.length === 2 && <td className={TD_NUM}>{brl(Math.round((simulacao.colunas![1].custo[chave] - simulacao.colunas![0].custo[chave]) * 100) / 100)}</td>}
+                    {simulacao.colunas!.length === 2 && <th className={TH_NUM}>Diferença</th>}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            {simulacao.alertas!.length > 0 && <p className="mt-2 text-fs-2 text-fg-muted">{simulacao.alertas!.join(" ")}</p>}
-          </TabelaPadrao>
-        )}
-      </Secao>
+                </thead>
+                <tbody>
+                  {LINHAS_DO_SIMULADOR.map(([chave, nome]) => (
+                    <tr key={chave} className={`${TR} ${chave === "custoMensal" || chave === "custoAnual" ? "font-semibold" : ""}`}>
+                      <td className={TD}>{nome}</td>
+                      {simulacao.colunas!.map((c) => (
+                        <td key={c.titulo} className={TD_NUM}>
+                          {brl(c.custo[chave])}
+                        </td>
+                      ))}
+                      {simulacao.colunas!.length === 2 && <td className={TD_NUM}>{brl(Math.round((simulacao.colunas![1].custo[chave] - simulacao.colunas![0].custo[chave]) * 100) / 100)}</td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {simulacao.alertas!.length > 0 && <p className="mt-2 text-fs-2 text-fg-muted">{simulacao.alertas!.join(" ")}</p>}
+            </TabelaPadrao>
+          )}
+        </Secao>
+      )}
 
-      {sociosDaEmpresa.length > 0 && (
+      {!escondeSalario && sociosDaEmpresa.length > 0 && (
         <Secao
           titulo="Sócios no pró-labore"
           apoio="Os sócios cadastrados no Societário. Incluir no pró-labore cria o contrato de contribuinte individual (categoria 723): INSS de 11% (até o teto), IRRF, 20% de INSS da empresa e o S-2300."
@@ -1921,10 +2055,10 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
 
       {tela.podeAgir && <ImportarColaboradores companyId={tela.empresa.id} />}
 
-      {pessoas.length > 0 && (
+      {!escondeSalario && pessoas.length > 0 && (
         <Secao
           titulo="Saldo inicial das médias"
-          apoio="O histórico de antes do DP 2, para a média de férias, 13º e rescisão: cole da Domínio (Utilitários › Lançamentos › Lançamento de Rubricas para Médias). As linhas só entram na média depois de conferidas, e valem nos meses sem competência fechada no DP 2."
+          apoio="O histórico de antes do DP, para a média de férias, 13º e rescisão: cole da Domínio (Utilitários › Lançamentos › Lançamento de Rubricas para Médias). As linhas só entram na média depois de conferidas, e valem nos meses sem competência fechada no DP."
           detalhe={saldoInicial.length === 0 ? undefined : saldoPendente > 0 ? `${saldoPendente} linha(s) a conferir` : "Conferido"}
           acao={
             tela.podeAgir && saldoPendente > 0 ? (
@@ -1974,7 +2108,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                               tamanho="sm"
                               confirmar={{
                                 titulo: "Apagar o saldo inicial?",
-                                texto: `O saldo inicial de ${nomeDe.get(r.personId) ?? "este colaborador"} sai, e a média volta a usar só as competências do DP 2.`,
+                                texto: `O saldo inicial de ${nomeDe.get(r.personId) ?? "este colaborador"} sai, e a média volta a usar só as competências do DP.`,
                                 rotulo: "Apagar",
                               }}
                             >
@@ -1996,7 +2130,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
               <CampoForm
                 label="Linhas da Domínio"
                 htmlFor="saldo-inicial"
-                dica="Uma linha por rubrica e mês: CPF; competência (MM/AAAA); código da rubrica no DP 2; valor. Vale ; ou tabulação (colado de planilha). Importar de novo troca o da mesma pessoa, mês e rubrica."
+                dica="Uma linha por rubrica e mês: CPF; competência (MM/AAAA); código da rubrica no DP; valor. Vale ; ou tabulação (colado de planilha). Importar de novo troca o da mesma pessoa, mês e rubrica."
               >
                 <Textarea id="saldo-inicial" name="texto" rows={5} required placeholder={"123.456.789-09;03/2026;150;412,30\n123.456.789-09;04/2026;150;380,00"} className="font-mono" />
               </CampoForm>
@@ -2005,7 +2139,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
-      {pessoas.some((p) => p.dp2Vinculo) && (
+      {!escondeSalario && pessoas.some((p) => p.dp2Vinculo) && (
         <Secao titulo="Reajuste coletivo e histórico salarial" apoio="O reajuste da convenção para todos os empregados (CLT) ativos: o percentual e, se houver, o piso. Cada mudança de salário fica no histórico.">
           {tela.podeAgir && (
             <FormularioDoDp2
@@ -2064,7 +2198,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
-      {(professores.length > 0 || resilicoes.length > 0) && (
+      {!escondeSalario && (professores.length > 0 || resilicoes.length > 0) && (
         <Secao
           titulo="Professores"
           apoio="Os contratos por hora-aula: alteração do valor da aula (individual ou em grupo) e a resilição, a redução das aulas por semana com as verbas da parte reduzida."
@@ -2269,16 +2403,14 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                 </Select>
               </CampoForm>
               <CampoForm label="Para a empresa" htmlFor="tr-para">
-                <Select id="tr-para" name="paraCompanyId" defaultValue="" required>
-                  <option value="" disabled>
-                    Escolha…
-                  </option>
-                  {outrasEmpresas.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {nomeExibicao(c)}
-                    </option>
-                  ))}
-                </Select>
+                {/* O campo de empresa de todo formulário (escolha 19.4, 08/12/2026): digitando, com a filial embaixo da matriz. */}
+                <CampoDeEmpresa
+                  id="tr-para"
+                  name="paraCompanyId"
+                  opcoes={opcoesDeEmpresa(outrasEmpresas.map((c) => ({ ...c, nome: nomeExibicao(c) })))}
+                  lembrarRecentes={false}
+                  required
+                />
               </CampoForm>
               <CampoForm label="Data da transferência" htmlFor="tr-data">
                 <CampoData id="tr-data" name="data" required />
@@ -2726,7 +2858,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
         </Secao>
       )}
 
-      {tela.podeAgir && pessoas.some((p) => p.dp2Vinculo?.nivelId && !p.dismissalDate) && (
+      {!escondeSalario && tela.podeAgir && pessoas.some((p) => p.dp2Vinculo?.nivelId && !p.dismissalDate) && (
         <Secao titulo="Aplicar níveis salariais" apoio="Leva o salário de cada contrato com nível para a faixa do tempo de casa na data: grava no histórico salarial e gera o S-2206.">
           <FormularioDoDp2
             acao={aplicarNiveisAction}
@@ -2854,18 +2986,20 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
               {v ? <Selo tom="sucesso">Com contrato</Selo> : <Selo tom="atencao">Sem contrato</Selo>}
             </>
           }
-          acao={tela.podeAgir ? salvarVinculoAction : undefined}
+          acao={tela.podeAgir && !escondeSalario ? salvarVinculoAction : undefined}
           rotulo={v ? "Salvar contrato" : "Criar contrato"}
           fecharHref="/dp2/colaboradores"
         >
-          {tela.podeAgir ? (
+          {restrito !== null ? (
+            <p className="text-fs-3 text-fg-muted pb-1">{TEXTO_DO_SALARIO_RESTRITO[restrito]}</p>
+          ) : tela.podeAgir ? (
             <>
               <input type="hidden" name="personId" value={aberta.id} />
 
               {camposDoContrato}
             </>
           ) : (
-            <p className="text-fs-3 text-fg-muted pb-1">Você pode ver, mas não alterar contratos no DP 2.</p>
+            <p className="text-fs-3 text-fg-muted pb-1">Você pode ver, mas não alterar contratos no DP.</p>
           )}
         </ModalDoDp2>
       )}

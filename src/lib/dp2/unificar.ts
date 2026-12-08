@@ -43,7 +43,7 @@ export function recusaDaUnificacaoDePessoas(fica: { id: string; cpf: string | nu
   const a = (fica.cpf ?? "").replace(/\D/g, "");
   const b = (sai.cpf ?? "").replace(/\D/g, "");
   if (a && b && a !== b) return "Os dois cadastros têm CPFs diferentes: não são a mesma pessoa.";
-  if (fica.temContrato && sai.temContrato) return "Os dois cadastros têm contrato no DP 2: exclua o contrato do duplicado antes de unificar.";
+  if (fica.temContrato && sai.temContrato) return "Os dois cadastros têm contrato no DP: exclua o contrato do duplicado antes de unificar.";
   return null;
 }
 

@@ -27,7 +27,8 @@ describe("logAudit", () => {
   it("grava o nome de quem agiu junto do id", async () => {
     user.findUnique.mockResolvedValue({ name: "Ana Souza" });
     await logAudit({ tenantId: "t1", userId: "u1", action: "company.update", entityType: "Company", entityId: "e1" });
-    expect(user.findUnique).toHaveBeenCalledWith({ where: { id: "u1" }, select: { name: true } });
+    // `technical` desde 08/12/2026 (FUN-1217): a Integração aparece como "Integração (chave …)".
+    expect(user.findUnique).toHaveBeenCalledWith({ where: { id: "u1" }, select: { name: true, technical: true } });
     expect(auditLog.create).toHaveBeenCalledWith({
       data: { tenantId: "t1", userId: "u1", actorName: "Ana Souza", action: "company.update", entityType: "Company", entityId: "e1", metadata: undefined, ...SEM_ORIGEM },
     });

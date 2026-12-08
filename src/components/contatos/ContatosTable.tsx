@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { AcoesDeLinha } from "@/components/shared/AcoesDeLinha";
@@ -10,7 +9,8 @@ import { Selo } from "@/components/ui/Selo";
 import { Modal } from "@/components/ui/Modal";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { ContatoForm, type EmpresaDaEscolha } from "@/components/contatos/ContatoForm";
-import { rotuloDoPapel, type PapelDoContato } from "@/lib/contatos/papeis";
+import { EmpresaNaCelula } from "@/components/shared/EmpresaNaCelula";
+import { corDoPapel, rotuloDoPapel, type PapelDoContato } from "@/lib/contatos/papeis";
 import { enderecoDe } from "@/lib/enderecoCurto";
 import type { ActionState } from "@/lib/actionState";
 
@@ -21,7 +21,7 @@ export type LinhaDaTabelaDeContatos = {
   phone: string | null;
   notes: string | null;
   active: boolean;
-  empresas: { companyId: string; number: number; nome: string; papeis: PapelDoContato[]; cargo: string | null }[];
+  empresas: { companyId: string; number: number; nome: string; logoUrl?: string | null; papeis: PapelDoContato[]; cargo: string | null }[];
 };
 
 type Props = {
@@ -39,6 +39,11 @@ type Props = {
 
 const TETO_DE_PAPEIS = 2;
 
+/**
+ * Os papéis em selo neutro com um ponto na cor da área de uso (08/12/2026,
+ * Notion 07/12, ponto 7, tema 10A, MEL-1187): com a empresa em link azul e os
+ * papéis em selo azul, a tabela ficava monocromática. A cor fica só no ponto.
+ */
 function Papeis({ papeis }: { papeis: PapelDoContato[] }) {
   if (papeis.length === 0) return <span className="text-fg-muted">—</span>;
   const vistos = papeis.slice(0, TETO_DE_PAPEIS);
@@ -46,7 +51,7 @@ function Papeis({ papeis }: { papeis: PapelDoContato[] }) {
   return (
     <span className="inline-flex flex-wrap justify-center gap-1">
       {vistos.map((p) => (
-        <Selo key={p} tom={p === "recebe_guias" ? "sucesso" : "marca"}>
+        <Selo key={p} tom="neutro" ponto={corDoPapel(p)}>
           {rotuloDoPapel(p)}
         </Selo>
       ))}
@@ -123,11 +128,9 @@ export function ContatosTable({ linhas, empresaDoFiltro, podeEditar, podeApagar,
     const outras = c.empresas.filter((e) => e.companyId !== p.companyId);
     return (
       <span className="inline-flex items-center gap-1.5 min-w-0">
-        <TextoDaCelula>
-          <Link href={enderecoDe("empresa", { id: p.companyId, number: p.number })} className="text-brand hover:underline">
-            {p.nome}
-          </Link>
-        </TextoDaCelula>
+        {/* Como no cadastro de Empresas (tema 10A): o logo e o nome em texto
+            normal, que sublinha no passar do mouse e abre a ficha. */}
+        <EmpresaNaCelula nome={p.nome} logoUrl={p.logoUrl} href={enderecoDe("empresa", { id: p.companyId, number: p.number })} className="max-w-64" />
         {outras.length > 0 && <Selo dica={outras.map((e) => e.nome).join(", ")}>+{outras.length}</Selo>}
       </span>
     );

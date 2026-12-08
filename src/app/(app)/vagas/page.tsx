@@ -12,7 +12,6 @@ import { getSectorMaps } from "@/lib/sectors";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Pagination } from "@/components/shared/Pagination";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
-import { FiltroDaColunaNaUrl, FiltrosDasColunasNaUrl } from "@/components/shared/FiltroDeColunas";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -104,8 +103,8 @@ export default async function VagasPage({
     .map((g) => ({ valor: g.sectorCode, rotulo: rotuloDoSetor(g.sectorCode), n: g._count._all }))
     .sort((a, b) => a.rotulo.localeCompare(b.rotulo, "pt-BR", { sensitivity: "base" }));
 
-  // Carrega o funil (parâmetro repetido) junto: sem ele, virar a página ou
-  // clicar num cartão apagava o filtro de setor.
+  // Carrega o setor junto: sem ele, virar a página ou clicar num cartão
+  // apagava o filtro de setor.
   function buildUrl(overrides: Record<string, string | undefined>) {
     const q = new URLSearchParams();
     const merged = { status, companyId, page, ...overrides };
@@ -155,8 +154,9 @@ export default async function VagasPage({
         }))}
       />
 
-      {/* Situação e empresa no botão "Filtros" — eram pílulas e um select que
-          navegava sozinho. Setor é o funil da coluna. */}
+      {/* Situação, empresa e setor no botão "Filtros" — eram pílulas e um select
+          que navegava sozinho. O setor era o funil da coluna até 07/12/2026
+          (MEL-1206). */}
       <CascoDaTabela
         contagem={contarItens(total, "vaga", "vagas")}
         filtros={
@@ -175,12 +175,15 @@ export default async function VagasPage({
                 vazioLabel: "Todas as empresas",
                 opcoes: companies.map((c) => ({ value: c.id, label: c.name })),
               },
+              {
+                chave: "sectorCode",
+                rotulo: "Setor",
+                opcoes: opcoesDeSetor.map((o) => ({ value: o.valor, label: o.rotulo, n: o.n })),
+              },
             ]}
           />
         }
       >
-        <FiltrosDasColunasNaUrl colunas={[{ chave: "sectorCode", rotulo: "Setor" }]} />
-
         {vagas.length === 0 ? (
           // Sem repetir o botão de criar: ele mora no cabeçalho (5A, 08/10/2026).
           <EmptyState
@@ -212,8 +215,7 @@ export default async function VagasPage({
 
             {/* Era uma lista de linhas-link, com setor, candidatos e quantidade
                 numa frase só (até 30/09). Virou tabela no padrão do Connect —
-                centralizada, com o funil de setor. A lista é paginada, então o
-                funil filtra no servidor (`FiltroDaColunaNaUrl`). */}
+                centralizada. O setor filtra no servidor, pelo painel do Filtros. */}
             <TabelaNoDesktop padrao>
               <table className="w-full table-fixed min-w-[900px]">
                 <colgroup>
@@ -228,9 +230,7 @@ export default async function VagasPage({
                 <thead>
                   <tr className="border-b border-border text-micro font-semibold uppercase tracking-wide text-fg-muted">
                     <th className="px-4 py-3">Vaga</th>
-                    <th className="px-4 py-3">
-                      <FiltroDaColunaNaUrl rotulo="Setor" chave="sectorCode" opcoes={opcoesDeSetor} />
-                    </th>
+                    <th className="px-4 py-3">Setor</th>
                     <th className="px-4 py-3">Situação</th>
                     <th className="px-4 py-3">Candidatos</th>
                     <th className="px-4 py-3">Quantidade</th>

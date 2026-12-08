@@ -4,6 +4,7 @@ import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
+import { criarEmpresaDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
 import { getAuthContext } from "@/lib/auth/context";
 import { reissueAccessTokenForSelf } from "@/lib/auth/sessions";
 import { getAccessibleTenantIds } from "@/lib/auth/tenantAccess";
@@ -66,6 +67,9 @@ export async function criarWorkspace(_prev: WorkspaceState, form: FormData): Pro
     id = tenant.id;
     // Quem cria o workspace já sai com acesso a ele.
     await prisma.userTenantAccess.create({ data: { userId: ctx.userId, tenantId: id } });
+    // A empresa do escritório (07/12/2026, MIG-1173, etapa 4 do DP único,
+    // decisão 6): por padrão o DP calcula a folha da própria equipe.
+    await criarEmpresaDoEscritorio(id, { nome: name, cnpj });
   } catch (err) {
     if (isPrismaUniqueError(err)) return { error: "Já existe um workspace com este CNPJ." };
     console.error("[criarWorkspace]", err);

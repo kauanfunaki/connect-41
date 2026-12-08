@@ -4,7 +4,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { Aviso } from "@/components/ui/Aviso";
 import { Selo } from "@/components/ui/Selo";
-import { MesDoPainel } from "@/components/dp2/MesDoPainel";
+import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
 import { Secao } from "@/components/dp2/Secao";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { tabelasDoEscritorio } from "@/lib/dp2/servidor";
@@ -172,10 +172,12 @@ export default async function CalculosDoDp2({ searchParams }: { searchParams: Pr
 
   return (
     <PageContainer>
-      <PageHeader title="Cálculos" subtitle={`Fórmulas do DP · ${nomeDaCompetencia(ano, m)}`} />
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        <MesDoPainel mes={mes} />
-      </div>
+      <PageHeader
+        title="Cálculos"
+        subtitle={`Fórmulas do DP · ${nomeDaCompetencia(ano, m)}`}
+        // A pílula de Competência no cabeçalho, como nas telas de tributos (08/12/2026, MEL-1214): era o mês solto numa linha própria.
+        action={<PilulaDeCompetencia intervalo={false} de={mes} nomeDe="mes" ligada />}
+      />
       <AbasDeLink abas={abas} ativa={tema} aria-label="Temas dos cálculos" />
       {conteudo}
     </PageContainer>

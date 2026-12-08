@@ -13,12 +13,19 @@ import { CompanyStatus } from "@/generated/prisma/enums";
 /** Valor de `?status=` que significa "traga tudo, inclusive inativas". */
 export const STATUS_TODOS = "todos";
 
+/**
+ * Valor de `?status=` que traz só as que saíram de operação — a aba "Inativas"
+ * do painel do Filtros (07/12/2026, Notion 07/12 ponto 29, MEL-1206).
+ */
+export const STATUS_INATIVAS = "inativas";
+
 /** Status que somem do padrão: a empresa saiu de operação. PROSPECT continua visível — é trabalho em andamento, não arquivo. */
 export const STATUS_OCULTOS_POR_PADRAO: CompanyStatus[] = [CompanyStatus.INACTIVE, CompanyStatus.CHURNED];
 
 export type CompanyStatusFilter =
   | { kind: "padrao" }
   | { kind: "todos" }
+  | { kind: "inativas" }
   | { kind: "status"; status: CompanyStatus };
 
 /**
@@ -31,6 +38,7 @@ export function resolveCompanyStatusFilter(param: string | undefined): CompanySt
   const valor = (param ?? "").trim();
   if (!valor) return { kind: "padrao" };
   if (valor === STATUS_TODOS) return { kind: "todos" };
+  if (valor === STATUS_INATIVAS) return { kind: "inativas" };
   if ((Object.values(CompanyStatus) as string[]).includes(valor)) {
     return { kind: "status", status: valor as CompanyStatus };
   }
@@ -42,6 +50,8 @@ export function companyStatusWhere(filtro: CompanyStatusFilter) {
   switch (filtro.kind) {
     case "todos":
       return {};
+    case "inativas":
+      return { status: { in: STATUS_OCULTOS_POR_PADRAO } };
     case "status":
       return { status: filtro.status };
     case "padrao":
@@ -59,6 +69,8 @@ export function valorSelecionado(filtro: CompanyStatusFilter): string {
   switch (filtro.kind) {
     case "todos":
       return STATUS_TODOS;
+    case "inativas":
+      return STATUS_INATIVAS;
     case "status":
       return filtro.status;
     case "padrao":

@@ -1,0 +1,151 @@
+// O ciclo do colaborador no DP único (07/12/2026, MIG-1173, etapa 2): as
+// regras puras com que o Connect lê férias, afastamentos e rescisões do DP —
+// as gravadas pelas telas do antigo DP 2 (`Dp2Ferias`, `Dp2Rescisao` e os
+// S-2230 do eSocial) —, para a Agenda, os alertas, os Indicadores de RH, o
+// Meu dia, a Home, os gatilhos do Quadro e a Ceci lerem a mesma coisa.
+//
+// Antes cada um lia as tabelas do DP atual (`vacations`, `absences`,
+// `terminations`), que a etapa 5 apaga (docs/DP-UNICO.md).
+//
+// Sem banco: o servidor está em `cicloServidor.ts`.
+
+import { periodosAquisitivos, type FeriasDoPeriodo, type SituacaoDoPeriodo } from "@/lib/dp2/periodosDeFerias";
+import { NOME_DO_MOTIVO } from "@/lib/dp2/afastamentos";
+import { PRAZO_PAGAMENTO_DIAS, statusPrazoPagamento, type PrazoStatus } from "@/lib/rescisaoChecklist";
+
+const DIA = 86_400_000;
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const meiaNoite = (dia: string) => new Date(`${dia.slice(0, 10)}T00:00:00.000Z`);
+
+// ─── Férias ─────────────────────────────────────────────────────────────────
+
+/** O último dia do gozo ("AAAA-MM-DD"): o início mais os dias, menos um. */
+export function fimDoGozo(inicioGozo: Date, diasGozo: number): string {
+  return iso(new Date(inicioGozo.getTime() + (Math.max(1, diasGozo) - 1) * DIA));
+}
+
+/** O dia da volta ("AAAA-MM-DD"): o dia seguinte ao fim do gozo. */
+export function retornoDoGozo(inicioGozo: Date, diasGozo: number): string {
+  return iso(new Date(inicioGozo.getTime() + Math.max(1, diasGozo) * DIA));
+}
+
+/** A pessoa está de férias no dia ("AAAA-MM-DD")? */
+export function emGozoNoDia(inicioGozo: Date, diasGozo: number, dia: string): boolean {
+  return iso(inicioGozo) <= dia && dia <= fimDoGozo(inicioGozo, diasGozo);
+}
+
+export type PessoaDasFerias = {
+  admissao: Date | null;
+  desligamento: Date | null;
+  /** As férias gravadas, com o início do gozo (para olhar o passado: as gravadas depois de `ref` não contam). */
+  ferias: readonly (FeriasDoPeriodo & { inicioGozo?: Date | null; gravadaEm?: Date | null })[];
+};
+
+export type PeriodoEmAberto = {
+  /** "AAAA-MM-DD": o início do período aquisitivo. */
+  aquisitivoInicio: string;
+  /** O último dia para conceder sem pagar em dobro. */
+  concessivoFim: Date;
+  saldo: number;
+  situacao: Extract<SituacaoDoPeriodo, "A_GOZAR" | "EM_DOBRO">;
+};
+
+/**
+ * Os períodos de férias em aberto da pessoa no dia `ref`: os aquisitivos já
+ * completos que ainda têm saldo (a gozar ou em dobro). É o "férias em aberto"
+ * das telas de antes — o registro com o fim do concessivo —, tirado das férias
+ * gravadas no DP. Sem admissão, nada.
+ */
+export function periodosEmAberto(p: PessoaDasFerias, ref: Date): PeriodoEmAberto[] {
+  if (!p.admissao || p.admissao > ref) return [];
+  if (p.desligamento && p.desligamento <= ref) return [];
+  const ate = (d: Date | null | undefined) => !d || d <= ref;
+  const gravadas = p.ferias.filter((f) => ate(f.gravadaEm ?? null));
+  return periodosAquisitivos(p.admissao, ref, gravadas, p.desligamento)
+    .filter((x): x is typeof x & { situacao: "A_GOZAR" | "EM_DOBRO" } => x.situacao === "A_GOZAR" || x.situacao === "EM_DOBRO")
+    .map((x) => ({ aquisitivoInicio: x.inicio, concessivoFim: meiaNoite(x.concessivoFim), saldo: x.saldo, situacao: x.situacao }));
+}
+
+// ─── Rescisão ───────────────────────────────────────────────────────────────
+
+export type PrazoDaRescisao = { ate: Date; diasRestantes: number; status: PrazoStatus; pago: boolean };
+
+/**
+ * O prazo de pagamento da rescisão gravada (CLT art. 477 §6º, 10 dias do
+ * término). Com a data de pagamento gravada (`dataPagamento`), a rescisão foi
+ * paga: o prazo não cobra mais ninguém.
+ */
+export function prazoDaRescisao(desligamento: Date, dataPagamento: Date | null, hoje: Date): PrazoDaRescisao {
+  const s = statusPrazoPagamento(desligamento, hoje);
+  return { ate: s.dueDate, diasRestantes: s.diasRestantes, status: s.status, pago: dataPagamento !== null };
+}
+
+/**
+ * A rescisão ainda pede o DP: sem pagamento gravado e com o prazo de
+ * pagamento a vencer ou vencido há menos de 30 dias — depois disso, a lista
+ * de "em andamento" deixaria de ser lista (a rescisão do DP não tem situação
+ * de "finalizada"; o que fecha é o pagamento gravado).
+ */
+export function rescisaoEmAndamento(desligamento: Date, dataPagamento: Date | null, hoje: Date): boolean {
+  if (dataPagamento) return false;
+  const p = prazoDaRescisao(desligamento, null, hoje);
+  return p.diasRestantes >= -30;
+}
+
+export { PRAZO_PAGAMENTO_DIAS };
+
+/**
+ * O que a rescisão gravada escreve na ficha (decisão 2): a data do
+ * desligamento e a situação "Desligado" — o que o DP atual gravava ao
+ * finalizar o desligamento.
+ */
+export function dadosDoDesligamento(desligamento: Date) {
+  return { dismissalDate: desligamento, employmentStatus: "DESLIGADO" as const };
+}
+
+/** Excluída a rescisão, a ficha volta: sem data de desligamento e ativa. */
+export const DESFAZ_O_DESLIGAMENTO = { dismissalDate: null, employmentStatus: "ATIVO" as const };
+
+// ─── Afastamentos ───────────────────────────────────────────────────────────
+
+export type AfastamentoDoDp = { motivo: string; inicio: string; fim: string | null };
+
+/** O afastamento está em aberto no dia ("AAAA-MM-DD")? Começou e ainda não terminou. */
+export function afastamentoAbertoNoDia(a: AfastamentoDoDp, dia: string): boolean {
+  return a.inicio <= dia && (a.fim === null || a.fim >= dia);
+}
+
+/** O nome do motivo do afastamento (Tabela 18 do eSocial) — é dado médico: só para quem pode ver. */
+export function nomeDoMotivo(motivo: string): string {
+  return NOME_DO_MOTIVO[motivo] ?? `motivo ${motivo} do eSocial`;
+}
+
+/**
+ * Os dias corridos de afastamento dentro da janela [de, ate] ("AAAA-MM-DD"),
+ * para o absenteísmo. O afastamento sem fim conta até `ate`.
+ */
+export function diasDeAfastamentoNaJanela(a: AfastamentoDoDp, de: string, ate: string): number {
+  const ini = a.inicio > de ? a.inicio : de;
+  const fim = a.fim === null || a.fim > ate ? ate : a.fim;
+  if (fim < ini) return 0;
+  return Math.round((meiaNoite(fim).getTime() - meiaNoite(ini).getTime()) / DIA) + 1;
+}
+
+// ─── Endereços ──────────────────────────────────────────────────────────────
+
+/** As telas do DP de cada passo do ciclo (os endereços `/dp2/…` ficam, decisão 5). */
+export type TelaDoCiclo = "contrato" | "ferias" | "rescisao" | "afastamento";
+
+/**
+ * O endereço da tela do DP para a pessoa: a empresa vai junto (as telas do DP
+ * trabalham uma empresa por vez), e a pessoa já vem aberta onde a tela aceita.
+ * O afastamento é o S-2230 em DP › eSocial, que não abre por pessoa.
+ */
+export function enderecoNoDp(tela: TelaDoCiclo, p: { personId: string; companyId: string | null }): string {
+  const q = new URLSearchParams();
+  if (p.companyId) q.set("empresa", p.companyId);
+  if (tela !== "afastamento") q.set("pessoa", p.personId);
+  const base = { contrato: "/dp2/colaboradores", ferias: "/dp2/ferias", rescisao: "/dp2/rescisoes", afastamento: "/dp2/esocial" }[tela];
+  const query = q.toString();
+  return query ? `${base}?${query}` : base;
+}

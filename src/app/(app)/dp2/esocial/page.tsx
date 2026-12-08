@@ -171,7 +171,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
 
       <div className="grid gap-5 lg:grid-cols-2 mb-5">
         {/* As linhas de apoio que listavam os eventos de cada bloco foram para o
-            artigo do DP 2 (17/11/2026, melhoria-707). */}
+            artigo do DP (17/11/2026, melhoria-707). */}
         <Secao titulo="Tabelas">
           {tela.podeAgir && (
             <FormularioDoDp2 acao={gerarTabelasEsocialAction} rotulo="Gerar tabelas" rotuloEnviando="Gerando…" variante="secondary">
@@ -233,7 +233,7 @@ export default async function EsocialDoDp2({ searchParams }: { searchParams: Pro
       <Secao titulo="Trabalhadores" className="mb-5">
         {comContrato.length === 0 ? (
           <p className="text-fs-3 text-fg-muted">
-            Ninguém com contrato no DP 2.{" "}
+            Ninguém com contrato no DP.{" "}
             <Link href="/dp2/colaboradores" className="text-brand hover:underline">
               Criar contratos
             </Link>

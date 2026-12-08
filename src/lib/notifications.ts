@@ -67,7 +67,10 @@ async function quemEscondeuOTipo(tenantId: string, type: string, userIds: string
 export async function destinatarioDoEscritorio(tenantId: string, userId: string): Promise<boolean> {
   if (!tenantId || !userId) return false;
   const prisma = getPrisma();
-  if (await prisma.user.findFirst({ where: { id: userId, tenantId }, select: { id: true } })) return true;
+  const daCasa = await prisma.user.findFirst({ where: { id: userId, tenantId }, select: { technical: true } });
+  // O usuário técnico "Integração" da API (FUN-1217) não lê aviso: o chamado que
+  // ele abriu avisaria "quem pediu", e ninguém está do outro lado.
+  if (daCasa) return !daCasa.technical;
   return !!(await prisma.userTenantAccess.findUnique({ where: { userId_tenantId: { userId, tenantId } }, select: { userId: true } }));
 }
 

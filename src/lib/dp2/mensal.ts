@@ -23,7 +23,7 @@ import { r2 } from "@/lib/rescisao/constantes";
 import { calcularInssComOutrasBases, calcularIrrf, type ResultadoInss, type ResultadoIrrf } from "./impostos";
 import type { FeriasNoMes } from "./periodosDeFerias";
 import { reais, pct, num } from "./formato";
-import type { PapelDaRubrica, RubricaDoMotor } from "./rubricas";
+import { percentualDaHoraExtraFixa, type PapelDaRubrica, type RubricaDoMotor } from "./rubricas";
 import type { TabelasDaCompetencia } from "./tabelas";
 import { MARCA_DA_FIXA } from "./rubricasFixas";
 import { ehDomestico } from "./categorias";
@@ -549,10 +549,14 @@ export function calcularMes(e: EntradaMensal): CalculoDaPessoa {
       sobreBase.push(ev);
       continue;
     }
-    switch (r.papel) {
+    // A hora extra de percentual fixo (08/12/2026, MIG-1173): "HE_75" paga 75%;
+    // a HE50 e a HE100 pagam o que a convenção dá ao dia útil e ao domingo.
+    const pctFixo = percentualDaHoraExtraFixa(r.papel);
+    switch (pctFixo !== null ? "HE_FIXA" : r.papel) {
       case "HE50":
-      case "HE100": {
-        const pctHe = r.papel === "HE50" ? e.convencao.he50 : e.convencao.he100;
+      case "HE100":
+      case "HE_FIXA": {
+        const pctHe = pctFixo ?? (r.papel === "HE50" ? e.convencao.he50 : e.convencao.he100);
         const valor = q * horaComAdicionais * (1 + pctHe / 100);
         variaveisParaDsr += r2(valor);
         itens.push(itemDaRubrica(r, valor, `${num(q)} h`, `${num(q)} h × ${horaTxt} × ${num(1 + pctHe / 100)}`));

@@ -40,11 +40,12 @@ export function PessoaBreadcrumb({
   // Sem "Cadastros" na frente de Pessoas (02/12/2026, MEL-976): é o grupo do
   // menu, não uma tela, e os dois níveis levavam ao mesmo /pessoas.
   // Desde 06/12/2026 (MEL-1141) as duas são os Colaboradores do DP: a equipe
-  // é o quadro da empresa do escritório, e /pessoas leva até ela. "Quadro de
-  // pessoal" desde 07/12/2026 (MIG-1173): "Colaboradores" é a lista do DP 2.
+  // é o quadro da empresa do escritório, e /pessoas leva até ela. Desde
+  // 07/12/2026 (MIG-1173, etapa 2 do DP único) a lista é uma só, os
+  // Colaboradores do DP (/dp2/colaboradores): o Quadro de pessoal juntou-se a ela.
   const origem = isInternal
-    ? { href: "/pessoas", raiz: "DP", label: "Quadro de pessoal" }
-    : { href: "/colaboradores-clientes", raiz: "DP", label: "Quadro de pessoal" };
+    ? { href: "/pessoas", raiz: "DP", label: "Colaboradores" }
+    : { href: "/dp2/colaboradores", raiz: "DP", label: "Colaboradores" };
 
   return (
     <Breadcrumb

@@ -9,7 +9,7 @@ import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Input } from "@/components/ui/Input";
 import { CampoNumero } from "@/components/ui/CampoNumero";
 import { Select } from "@/components/ui/Select";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 
 export type PipelineOption = { id: string; name: string; sectorCode: string; sectorLabel: string };
@@ -80,13 +80,11 @@ export function AddObrigacaoForm({
           <Input id="title" name="title" type="text" required placeholder="ex: DAS — Simples Nacional" maxLength={160} />
         </CampoForm>
         <CampoForm label="Empresa" htmlFor="companyId" required>
-          <SearchableSelect
+          <CampoDeEmpresa
             id="companyId"
             name="companyId"
-            options={opcoesDeEmpresa(companies)}
-            avatar
-            lembrarRecentes="empresas"
-            placeholder="Buscar empresa…"
+            opcoes={opcoesDeEmpresa(companies)}
+            required
           />
         </CampoForm>
       </FieldGrid>

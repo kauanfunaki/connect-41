@@ -33,7 +33,7 @@ export const TELAS_GERAIS = [
   // do Kauan), sem abas no alto: aqui também, uma por tela, cada uma com o seu artigo.
   { tela: "Empresas", caminho: "/empresas", descricao: "As empresas atendidas pelo escritório, no grupo Cadastros do menu." },
   { tela: "Contatos", caminho: "/contatos", descricao: "As pessoas de cada empresa cliente (administrativo, financeiro, sócio, quem recebe as guias), no grupo Cadastros do menu. Todo usuário vê." },
-  { tela: "Transferências", caminho: "/transferencias", descricao: "Passar um assunto de uma empresa ou pessoa para outro setor, com prioridade, instrução e responsável por setor; duas abas, Em aberto e Finalizadas; em Em aberto, o seletor na barra da tabela separa o que chegou para o seu setor, o que está com você, o que você pediu e, para a coordenação, o que falta distribuir." },
+  { tela: "Transferências", caminho: "/transferencias", descricao: "Passar um assunto de uma empresa ou de um colaborador para outro setor, com prioridade, instrução e responsável por setor; duas abas, Em aberto e Finalizadas; em Em aberto, o seletor na barra da tabela separa o que chegou para o seu setor, o que está com você, o que você pediu e, para a coordenação, o que falta distribuir." },
   {
     tela: "Solicitações",
     caminho: "/solicitacoes",
@@ -43,7 +43,7 @@ export const TELAS_GERAIS = [
   { tela: "Agenda", caminho: "/agenda", descricao: "Os prazos dos seus setores no calendário e, para coordenadores, as reuniões." },
   // O mesmo nome do menu, em `menuGeral.ts`: "Espaços" até 14/10/2026 e "Quadros" até 25/11/2026 (melhoria-842).
   { tela: "Quadro de tarefas", caminho: CAMINHO_DOS_QUADROS, descricao: "As tarefas do setor, com as atividades em lista ou em kanban, organizadas em espaços e pastas." },
-  { tela: "Busca", caminho: "Ctrl+K", descricao: "Acha qualquer tela, empresa ou pessoa pelo nome." },
+  { tela: "Busca", caminho: "Ctrl+K", descricao: "Acha qualquer tela, empresa ou colaborador pelo nome." },
   { tela: "Ajuda", caminho: "/ajuda", descricao: "Esta central: o que cada tela faz e os primeiros passos no Connect." },
 ] as const;
 
@@ -59,11 +59,11 @@ export function textoDoHtml(html: string): string {
     .replace(/<br\s*\/?>|<\/(p|li|h\d|div)>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
     .replace(/[ \t]+/g, " ")
     .replace(/ *\n */g, "\n")
     .replace(/\n{2,}/g, "\n")

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diaDoRegistro, mesDeHoje, numerosDoResumo, resumoDaEmpresa, type PessoaDoResumo } from "./resumoDaEmpresa";
+import { diaDoRegistro, fraseDoQuadro, mesDeHoje, numerosDoResumo, quadroAtual, resumoDaEmpresa, type PessoaDoResumo, type ResumoDaEmpresa } from "./resumoDaEmpresa";
 
 // 14/10/2026, meio da tarde em São Paulo.
 const AGORA = new Date("2026-10-14T18:00:00.000Z");
@@ -136,5 +136,21 @@ describe("numerosDoResumo — os cartões", () => {
     const zerado = { ativos: 0, emFerias: 0, afastados: 0, admissoesEmAndamento: 0, admissoesNoMes: 0, desligamentosNoMes: 0 };
     expect(numerosDoResumo({ ...zerado, mes: "2026-03" })[1].rotulo).toBe("Admissões em março");
     expect(numerosDoResumo({ ...zerado, mes: "2026-09" })[2].rotulo).toBe("Desligamentos em setembro");
+  });
+});
+
+describe("o quadro na ficha da empresa (Notion 07/12, ponto 27)", () => {
+  const r = (parcial: Partial<ResumoDaEmpresa>): ResumoDaEmpresa => ({
+    mes: "2026-12", ativos: 0, emFerias: 0, afastados: 0, admissoesEmAndamento: 0, admissoesNoMes: 0, desligamentosNoMes: 0, ...parcial,
+  });
+
+  it("a frase só com as partes que têm gente", () => {
+    expect(fraseDoQuadro(r({ ativos: 16, emFerias: 1, admissoesEmAndamento: 1 }))).toBe("16 ativos · 1 em férias · 1 em admissão");
+    expect(fraseDoQuadro(r({ ativos: 1, afastados: 2 }))).toBe("1 ativo · 2 afastados");
+    expect(fraseDoQuadro(r({}))).toBe("Ninguém no quadro");
+  });
+
+  it("o quadro conta quem está na empresa agora, sem o desligado do mês", () => {
+    expect(quadroAtual(r({ ativos: 16, emFerias: 1, afastados: 1, admissoesEmAndamento: 1, desligamentosNoMes: 3 }))).toBe(19);
   });
 });

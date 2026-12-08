@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Package } from "lucide-react";
-import { filtrarEstoque, juntarPorProduto, paginar, PERIODOS_DO_EXTRATO, type ProdutoNaPosicao } from "@/lib/integracoes/omie/estoque";
+import { filtrarEstoque, juntarPorProduto, paginar, PERIODOS_DO_EXTRATO, produtosQuePedemAtencao, type ProdutoNaPosicao } from "@/lib/integracoes/omie/estoque";
 import type { EspelhoDaEmpresa } from "@/lib/integracoes/omie/estoqueServidor";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
@@ -14,9 +14,12 @@ import { Pagination } from "@/components/shared/Pagination";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { EsqueletoDoExtrato, TabelaDoExtrato } from "./Extrato";
+import { SelosDaSituacao } from "./SelosDaSituacao";
 import { ENDERECO_DO_ESTOQUE, hrefDoEstoque, qtd, type ParametrosDoEstoque } from "./formato";
 
 const POR_PAGINA = 25;
+/** Quantos produtos de alerta aparecem como atalho, antes da lista. */
+const ATALHOS = 6;
 const LINK_DA_LINHA = "hover:underline after:absolute after:inset-0 after:content-['']";
 
 /**
@@ -24,6 +27,10 @@ const LINK_DA_LINHA = "hover:underline after:absolute after:inset-0 after:conten
  * "Consultar e Movimentar Estoque" do Omie, só para consultar: escolhe-se o
  * produto, o período e o local, e o extrato (Kardex) é lido na hora no Omie,
  * um produto por vez. Sem produto, a lista do espelho para escolher.
+ *
+ * Desde 08/12/2026 (BUG-1200, escolha E1 = A) a aba começa pela busca do
+ * produto ("Qual produto?"), com os que pedem atenção (negativo, abaixo do
+ * mínimo, pedido maior que o saldo) como atalho; a lista vem embaixo.
  */
 export function AbaDosMovimentos({
   espelho,
@@ -58,20 +65,38 @@ export function AbaDosMovimentos({
   const achados = filtrarEstoque(produtos, busca);
   const pagina = paginar(achados, pedida, POR_PAGINA);
   const hrefDoProduto = (id: string) => hrefDoEstoque(params, { produto: id, q: null, pagina: null });
+  const atalhos = busca ? [] : produtosQuePedemAtencao(produtos, ATALHOS);
 
   return (
     <>
-      <p className="mb-3 text-ui text-fg-secondary">Escolha o produto para ler o extrato dele no Omie. O extrato é lido na hora, um produto por vez.</p>
-      <CascoDaTabela
-        contagem={contarItens(achados.length, "produto", "produtos")}
-        busca={
-          <FormularioDeFiltro action={ENDERECO_DO_ESTOQUE} className="max-w-full">
-            {params.empresa && <input type="hidden" name="empresa" value={params.empresa} />}
-            <input type="hidden" name="aba" value="movimentos" />
-            <CampoDeBusca compact name="q" defaultValue={busca} placeholder="Código ou descrição…" aria-label="Buscar o produto do extrato" className="w-72 max-w-full" />
-          </FormularioDeFiltro>
-        }
-      >
+      {/* Começa pela busca do produto (08/12/2026, BUG-1200, E1 = A), com os que pedem atenção como atalho. */}
+      <Card className="mb-4">
+        <FormularioDeFiltro action={ENDERECO_DO_ESTOQUE} className="max-w-full">
+          {params.empresa && <input type="hidden" name="empresa" value={params.empresa} />}
+          <input type="hidden" name="aba" value="movimentos" />
+          <label htmlFor="produto-do-extrato" className="mb-1.5 block text-label font-medium text-fg">
+            Qual produto?
+          </label>
+          <CampoDeBusca id="produto-do-extrato" compact={false} name="q" defaultValue={busca} placeholder="Código ou descrição…" className="w-full max-w-lg" />
+        </FormularioDeFiltro>
+        <p className="mt-1.5 text-helper text-fg-muted">O extrato é lido na hora no Omie, um produto por vez.</p>
+        {atalhos.length > 0 && (
+          <div className="mt-4">
+            <p className="c41-rotulo">Ou comece pelos que pedem atenção</p>
+            <ul className="mt-2 space-y-1.5">
+              {atalhos.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-center gap-2 text-ui">
+                  <Link href={hrefDoProduto(p.id)} className="hover:underline">
+                    {p.descricao || p.codigo}
+                  </Link>
+                  <SelosDaSituacao p={p} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </Card>
+      <CascoDaTabela contagem={contarItens(achados.length, "produto", "produtos")}>
         {achados.length === 0 ? (
           <EmptyState icon={<Package />} title="Nada encontrado" description="Nenhum produto com esse código ou descrição na última leitura. Confira a busca." />
         ) : (

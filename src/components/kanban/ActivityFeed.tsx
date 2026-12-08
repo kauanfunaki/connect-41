@@ -11,6 +11,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { MentionTextarea, type MentionUser } from "@/components/transferencias/MentionTextarea";
 import { Input } from "@/components/ui/Input";
 import { AvatarImage } from "@/components/shared/AvatarImage";
+import { CartaoDaPessoa } from "@/components/shared/CartaoDaPessoa";
 import { renderRichText } from "@/lib/richText";
 import type { PipelineState } from "@/app/(app)/kanban/actions";
 import { useConfirm } from "@/components/ui/useConfirm";
@@ -435,11 +436,15 @@ function Comment({
     <div className="flex gap-2.5 pb-3">
       {/* O `AvatarImage` compartilhado (07/10/2026), com as iniciais em 11px
           — eram montadas à mão em 8 a 9px, num círculo de 16 a 18px. */}
-      <AvatarImage src={item.userPhotoUrl ?? null} name={item.userName} size={24} fontSize={11} />
+      <CartaoDaPessoa usuarioId={item.userId} nome={item.userName} repete className="self-start rounded-full">
+        <AvatarImage src={item.userPhotoUrl ?? null} name={item.userName} size={24} fontSize={11} />
+      </CartaoDaPessoa>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p className="flex flex-wrap items-center gap-1.5 text-helper text-fg font-medium">
-            {item.userName}
+            <CartaoDaPessoa usuarioId={item.userId} nome={item.userName}>
+              {item.userName}
+            </CartaoDaPessoa>
             {item.paraDiretoria && <Selo tom="marca">Para a diretoria</Selo>}
           </p>
           <span className="font-mono text-fs-1 text-fg-muted whitespace-nowrap flex-shrink-0">
@@ -481,10 +486,16 @@ function Comment({
           <div className="mt-2 pl-3 border-l-2 border-border space-y-2">
             {item.replies.map((r) => (
               <div key={r.id} className="flex gap-2">
-                <AvatarImage src={r.userPhotoUrl ?? null} name={r.userName} size={20} fontSize={11} />
+                <CartaoDaPessoa usuarioId={r.userId} nome={r.userName} repete className="self-start rounded-full">
+                  <AvatarImage src={r.userPhotoUrl ?? null} name={r.userName} size={20} fontSize={11} />
+                </CartaoDaPessoa>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-fs-1 text-fg font-medium">{r.userName}</p>
+                    <p className="text-fs-1 text-fg font-medium">
+                      <CartaoDaPessoa usuarioId={r.userId} nome={r.userName}>
+                        {r.userName}
+                      </CartaoDaPessoa>
+                    </p>
                     <span className="font-mono text-micro text-fg-muted whitespace-nowrap flex-shrink-0">
                       {r.createdAtLabel}{r.edited && " · editado"}
                     </span>

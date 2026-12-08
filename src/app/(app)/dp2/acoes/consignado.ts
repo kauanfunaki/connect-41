@@ -23,7 +23,7 @@ export async function cadastrarConsignadoAction(_: EstadoDoDp2, fd: FormData): P
   if (recusa) return erro(recusa);
   const prisma = getPrisma();
   const pessoa = await prisma.person.findFirst({ where: { id: texto(fd, "personId"), tenantId: a.tenantId, currentCompanyId: companyId, dp2Vinculo: { isNot: null } }, select: { id: true, name: true } });
-  if (!pessoa) return erro("Escolha um colaborador da empresa com contrato no DP 2.");
+  if (!pessoa) return erro("Escolha um colaborador da empresa com contrato no DP.");
   const lido = lerContrato({
     instituicao: texto(fd, "instituicao"),
     nomeDaInstituicao: texto(fd, "nomeDaInstituicao"),

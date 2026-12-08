@@ -48,7 +48,7 @@ export function FormulariosDeSst({ pessoas, ambientes = [], medicos = [] }: { pe
       <div className="grid gap-5 lg:grid-cols-2">
         <div>
           {/* As linhas de apoio de cada formulário viraram o "?" dos campos e o
-              artigo do DP 2 (17/11/2026, melhoria-707). */}
+              artigo do DP (17/11/2026, melhoria-707). */}
           <h3 className="text-fs-3 font-semibold text-fg mb-2">ASO (S-2220)</h3>
           <FormularioDoDp2 acao={gerarAsoAction} rotulo="Gerar S-2220" rotuloEnviando="Gerando…" variante="secondary">
             <div className="grid gap-4 sm:grid-cols-2">

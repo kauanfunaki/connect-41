@@ -62,13 +62,11 @@ import {
   textoDoAvisoDeValidacao,
   textoDoAvisoDeVencimento,
 } from "@/lib/autorizacoes/regras";
-import { DIAS_DO_AVISO_DAS_FERIAS, FERIAS_EM_ABERTO } from "@/lib/ferias/regras";
+import { rescisoesDoDp } from "@/lib/dp/cicloServidor";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const VACATION_WARNING_DAYS = DIAS_DO_AVISO_DAS_FERIAS;
 const PROBATION_CHECKPOINTS = [40, 45, 85, 90] as const; // dias desde a admissão (5 dias de antecedência + no dia)
-const EXAM_WARNING_DAYS = 15;
 // Mora em src/lib/handoffs.ts desde 10/11/2026: o relógio âmbar da lista de
 // transferências usa o mesmo número.
 const HANDOFF_STALE_DAYS = HANDOFF_PARADA_DIAS;
@@ -77,9 +75,6 @@ const ADMISSAO_PENDENTE_DAYS = 5; // link gerado, colaborador ainda não preench
 const ADMISSAO_CONFERENCIA_DAYS = 2; // colaborador preencheu, DP ainda não concluiu
 const RESCISAO_WARNING_DAYS = 3; // antecedência do prazo do art. 477 §6
 const TRAINING_WARNING_DAYS = 30; // reciclagem de treinamento vencendo
-
-const VACATION_OPEN_STATUSES = FERIAS_EM_ABERTO;
-const EXAM_RESOLVED_STATUSES = ["ASO_APTO", "ASO_INAPTO", "ASO_APTO_COM_RESTRICAO"] as const;
 
 function startOfDayUTC(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
@@ -103,33 +98,11 @@ async function tryDispatch(tenantId: string, alertKey: string, today: Date): Pro
   }
 }
 
-async function checkVacationsExpiring(tenantId: string, today: Date): Promise<number> {
-  const prisma = getPrisma();
-  const limit = new Date(today.getTime() + VACATION_WARNING_DAYS * DAY_MS);
-
-  const vacations = await prisma.vacation.findMany({
-    where: {
-      tenantId,
-      status: { in: [...VACATION_OPEN_STATUSES] },
-      concessivePeriodEnd: { not: null, lte: limit },
-    },
-    include: { person: { select: { id: true, name: true } } },
-  });
-
-  let sent = 0;
-  for (const v of vacations) {
-    const key = `VACATION_EXPIRING:${v.id}`;
-    if (!(await tryDispatch(tenantId, key, today))) continue;
-    const overdue = v.concessivePeriodEnd! < today;
-    const dias = Math.abs(daysBetween(today, v.concessivePeriodEnd!));
-    const message = overdue
-      ? `Férias de ${v.person.name} vencidas há ${dias} dia(s).`
-      : `Férias de ${v.person.name} vencem em ${dias} dia(s).`;
-    await notifySector("dp", { tenantId, type: "VACATION_EXPIRING", message, entityType: "PERSON", entityId: v.personId });
-    sent++;
-  }
-  return sent;
-}
+// As férias vencendo e o ASO do DP atual (`vacations`, `exames_admissionais`)
+// saíram em 07/12/2026 (MIG-1173, etapa 2 do DP único): o DP avisa os dois
+// pelos avisos de vencimento (`notificarAvisosDoDp2`, abaixo em `runForTenant`)
+// — férias a vencer e em dobro pelos períodos aquisitivos das férias gravadas,
+// e o ASO periódico pelo último S-2220 da pessoa.
 
 async function checkProbationDeadlines(tenantId: string, today: Date): Promise<number> {
   const prisma = getPrisma();
@@ -159,33 +132,6 @@ async function checkProbationDeadlines(tenantId: string, today: Date): Promise<n
   return sent;
 }
 
-async function checkExamesVencendo(tenantId: string, today: Date): Promise<number> {
-  const prisma = getPrisma();
-  const limit = new Date(today.getTime() + EXAM_WARNING_DAYS * DAY_MS);
-
-  const exames = await prisma.exameAdmissional.findMany({
-    where: {
-      tenantId,
-      asoDueDate: { not: null, lte: limit },
-      status: { notIn: [...EXAM_RESOLVED_STATUSES] },
-    },
-    include: { person: { select: { id: true, name: true } } },
-  });
-
-  let sent = 0;
-  for (const e of exames) {
-    const key = `EXAME_VENCENDO:${e.id}`;
-    if (!(await tryDispatch(tenantId, key, today))) continue;
-    const overdue = e.asoDueDate! < today;
-    const dias = Math.abs(daysBetween(today, e.asoDueDate!));
-    const message = overdue
-      ? `ASO de ${e.person.name} vencido há ${dias} dia(s).`
-      : `ASO de ${e.person.name} vence em ${dias} dia(s).`;
-    await notifySector("dp", { tenantId, type: "EXAM_DUE", message, entityType: "PERSON", entityId: e.personId });
-    sent++;
-  }
-  return sent;
-}
 
 // A transferência agora é por setor (HandoffSector, ver migration
 // 20260716130000_transferencias_multi_setor_alerta_reuniao do Kauan) — cada
@@ -542,39 +488,37 @@ type TenantResult = { tenantId: string; sent: number; errors: string[] };
 // Prazo legal de pagamento da rescisão (CLT art. 477 §6). É o passivo mais
 // caro do ciclo de desligamento e o único prazo aqui que gera multa automática
 // ao empregador, então avisa com antecedência e volta a avisar quando estoura.
+//
+// Desde 07/12/2026 (MIG-1173, etapa 2 do DP único) lê a rescisão gravada no
+// DP (`Dp2Rescisao`), e não o desligamento do DP atual. A rescisão do DP não
+// tem situação de "finalizada": o que diz que ela foi paga é a data de
+// pagamento gravada na tela de Rescisões. Sem ela, avisa a 3 dias, no dia e
+// uma vez depois de vencer — sem a data, o Connect não sabe se o pagamento
+// saiu, e o aviso diário de antes viraria ruído.
 async function checkRescisoesPrazo(tenantId: string, today: Date): Promise<number> {
-  const prisma = getPrisma();
-
-  const terminations = await prisma.termination.findMany({
-    where: {
-      tenantId,
-      terminationDate: { not: null },
-      status: { notIn: ["FINALIZADO", "CANCELADO"] },
-    },
-    select: {
-      id: true,
-      terminationDate: true,
-      personId: true,
-      person: { select: { name: true } },
-    },
-  });
+  const gravadas = await rescisoesDoDp(
+    tenantId,
+    {},
+    { dataPagamento: null, desligamento: { gte: new Date(today.getTime() - 20 * DAY_MS) } },
+    1000
+  );
 
   let sent = 0;
-  for (const t of terminations) {
-    if (!t.terminationDate) continue;
-    const { dueDate, diasRestantes, status } = statusPrazoPagamento(t.terminationDate, today);
-    // Avisa a 3 dias, no dia, e enquanto estiver vencido.
-    if (!(status === "VENCIDO" || diasRestantes <= RESCISAO_WARNING_DAYS)) continue;
+  for (const t of gravadas) {
+    const { dueDate, diasRestantes, status } = statusPrazoPagamento(t.desligamento, today);
+    // Avisa a 3 dias, no dia, e uma vez vencido.
+    if (diasRestantes > RESCISAO_WARNING_DAYS || diasRestantes < -1) continue;
 
     const key = `RESCISAO_PRAZO:${t.id}:${status === "VENCIDO" ? "vencido" : diasRestantes}`;
     if (!(await tryDispatch(tenantId, key, today))) continue;
 
+    const nome = t.person.name;
     const message =
       status === "VENCIDO"
-        ? `Prazo de pagamento da rescisão de ${t.person.name} venceu há ${Math.abs(diasRestantes)} dia(s).`
+        ? `Prazo de pagamento da rescisão de ${nome} venceu ontem. Se já foi paga, grave a data do pagamento em DP › Rescisões.`
         : diasRestantes === 0
-          ? `Prazo de pagamento da rescisão de ${t.person.name} vence hoje.`
-          : `Prazo de pagamento da rescisão de ${t.person.name} vence em ${diasRestantes} dia(s) (${dueDate.toISOString().slice(0, 10)}).`;
+          ? `Prazo de pagamento da rescisão de ${nome} vence hoje.`
+          : `Prazo de pagamento da rescisão de ${nome} vence em ${diasRestantes} dia(s) (${dueDate.toISOString().slice(0, 10)}).`;
 
     await notifySector("dp", { tenantId, type: "RESCISAO_PRAZO", message, entityType: "PERSON", entityId: t.personId });
     sent++;
@@ -1053,12 +997,12 @@ async function runForTenant(tenantId: string, today: Date): Promise<TenantResult
     // Também não é alerta: a IA lê os casos do histórico do Hub que sobraram da importação (17/11/2026).
     ["histórico de chamados", async () => (await import("@/lib/chamados/historico-servidor")).processarCasos(tenantId)],
     ["chamados", async () => (await import("@/lib/chamados/alertas")).verificarSla(tenantId, today)],
-    ["vacations", () => checkVacationsExpiring(tenantId, today)],
     ["probation", () => checkProbationDeadlines(tenantId, today)],
-    ["exames", () => checkExamesVencendo(tenantId, today)],
-    // Os avisos de vencimento do DP 2 no sino (07/12/2026, funcionalidade-757): uma vez por aviso.
+    // Os avisos de vencimento do DP no sino (07/12/2026, funcionalidade-757): uma vez por aviso.
+    // Desde a etapa 2 do DP único (MIG-1173) são também os avisos de férias e
+    // de ASO do DP — os de `vacations` e `exames_admissionais` saíram.
     [
-      "avisos do DP 2",
+      "avisos do DP",
       async () =>
         (await isModuleEnabled(tenantId, "dp2_painel"))
           ? (await import("@/lib/dp2/avisosNotificacao")).notificarAvisosDoDp2(tenantId, saoPauloParts(new Date()).dateKey, (chave) => reservarPorChave(tenantId, chave, today))
@@ -1176,6 +1120,21 @@ export function startAlertScheduler(): void {
         if (n > 0) console.log("[api-v1] chamadas antigas apagadas do log", n);
       })
       .catch((err) => console.error("[api-v1] falha ao limpar o log de chamadas", err instanceof Error ? err.name : err));
+    // As Idempotency-Keys da escrita pela API (08/12/2026, FUN-1217): valem 24 horas.
+    import("@/lib/api-v1/escrita")
+      .then(({ limparIdempotenciaVencida }) => limparIdempotenciaVencida())
+      .then((n) => {
+        if (n > 0) console.log("[api-v1] Idempotency-Keys vencidas apagadas", n);
+      })
+      .catch((err) => console.error("[api-v1] falha ao limpar as Idempotency-Keys", err instanceof Error ? err.name : err));
+    // O sandbox de demonstração da API (08/12/2026, FUN-1219): uma vez por dia, a
+    // partir das 3h, recoloca as empresas de exemplo. Sem API_SANDBOX_CHAVE, nada.
+    import("@/lib/api-v1/sandbox")
+      .then(({ recriarSandboxSeForODia }) => recriarSandboxSeForODia())
+      .then((feito) => {
+        if (feito) console.log("[api-v1] sandbox de demonstração recolocado");
+      })
+      .catch((err) => console.error("[api-v1] falha no sandbox de demonstração", err instanceof Error ? err.name : err));
     // A repetição até uma data ou sem fim (21/10/2026): as próximas contas
     // nascem conforme o horizonte anda. Sem série para estender, uma consulta.
     import("@/lib/financeiro/repeticaoServidor")

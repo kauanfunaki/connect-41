@@ -9,7 +9,7 @@ export function ImportarColaboradores({ companyId }: { companyId: string }) {
   return (
     <Secao
       titulo="Importar colaboradores por planilha"
-      apoio="Para a implantação de um cliente: a pessoa e o contrato do DP 2 de cada linha, pelas mesmas regras do cadastro um a um. Baixe o modelo, preencha e confira a prévia antes de gravar. CPF que já existe no escritório fica de fora."
+      apoio="Para a implantação de um cliente: a pessoa e o contrato do DP de cada linha, pelas mesmas regras do cadastro um a um. Baixe o modelo, preencha e confira a prévia antes de gravar. CPF que já existe no escritório fica de fora."
     >
       <ImportarPorPlanilha
         acao={importarCadastrosAction}

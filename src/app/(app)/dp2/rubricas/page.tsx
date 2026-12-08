@@ -57,7 +57,7 @@ export default async function RubricasDoDp2({ searchParams }: { searchParams: Pr
           ) : undefined
         }
       />
-        {/* O que é "do motor" e o que é livre foi para o artigo do DP 2 (17/11/2026, melhoria-707). */}
+        {/* O que é "do motor" e o que é livre foi para o artigo do DP (17/11/2026, melhoria-707). */}
         <Secao titulo="Rubricas" contagem={rubricas.length}>
           <NaturezasDasRubricas rubricas={rubricas} podeGerir={podeGerir} />
           <TabelaPadrao>

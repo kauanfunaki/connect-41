@@ -8,6 +8,7 @@ import * as cmd from "@/lib/atendimento/comandos";
 import * as midia from "@/lib/atendimento/comandosDeMidia";
 import * as contato from "@/lib/atendimento/comandosDeContato";
 import { empresasParaVincular } from "@/lib/atendimento/consultas";
+import { lerCanal } from "@/lib/atendimento/telaDeConfiguracao";
 
 export type Resultado = { ok: true } | { ok: false; erro: string };
 
@@ -84,20 +85,28 @@ export async function salvarConfiguracaoAction(p: Parameters<typeof cmd.salvarCo
   return rodar((c) => cmd.salvarConfiguracao(c, p));
 }
 
-export async function criarDesfechoAction(label: string) {
-  return rodar((c) => cmd.criarDesfecho(c, label));
+/** O Horário do canal do Recrutamento (08/12/2026, MEL-1211): só a linha desse canal. */
+export async function salvarConfiguracaoDoRecrutamentoAction(p: Parameters<typeof cmd.salvarConfiguracaoDoRecrutamento>[1]) {
+  return rodar((c) => cmd.salvarConfiguracaoDoRecrutamento(c, p));
+}
+
+// O `canal` das actions abaixo (08/12/2026, MEL-1211) passa por `lerCanal`: o
+// que não for "recrutamento" é o escritório, como antes.
+
+export async function criarDesfechoAction(label: string, canal?: string) {
+  return rodar((c) => cmd.criarDesfecho(c, label, lerCanal(canal)));
 }
 
 export async function editarDesfechoAction(id: string, p: { label?: string; ativo?: boolean }) {
   return rodar((c) => cmd.editarDesfecho(c, id, p));
 }
 
-export async function reordenarDesfechosAction(ids: string[]) {
-  return rodar((c) => cmd.reordenarDesfechos(c, ids));
+export async function reordenarDesfechosAction(ids: string[], canal?: string) {
+  return rodar((c) => cmd.reordenarDesfechos(c, ids, lerCanal(canal)));
 }
 
-export async function salvarMensagemPadraoAction(p: { id: string | null; titulo: string; sectorCode: string | null; texto: string; ativo: boolean }) {
-  return rodar((c) => cmd.salvarMensagemPadrao(c, p));
+export async function salvarMensagemPadraoAction(p: { id: string | null; titulo: string; sectorCode: string | null; texto: string; ativo: boolean }, canal?: string) {
+  return rodar((c) => cmd.salvarMensagemPadrao(c, p, lerCanal(canal)));
 }
 
 export async function removerMensagemPadraoAction(id: string) {
@@ -114,8 +123,8 @@ export async function convidarParaOPortalAction(p: { cicloId: string; nome: stri
   return rodar((c) => midia.convidarParaOPortal(c, p));
 }
 
-export async function salvarModeloAction(p: { id: string | null; rotulo: string; nomeNaMeta: string; idioma: string; texto: string; ativo: boolean }) {
-  return rodar((c) => midia.salvarModelo(c, p));
+export async function salvarModeloAction(p: { id: string | null; rotulo: string; nomeNaMeta: string; idioma: string; texto: string; ativo: boolean }, canal?: string) {
+  return rodar((c) => midia.salvarModelo(c, p, lerCanal(canal)));
 }
 
 export async function removerModeloAction(id: string) {

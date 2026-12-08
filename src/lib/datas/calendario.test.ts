@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { atalhosDeCompetencia, competenciaPorExtenso, mesesNoIntervalo } from "./calendario";
 import {
   anoPorExtenso,
   atalhosDePeriodo,
@@ -210,5 +211,43 @@ describe("conta de calendário", () => {
     expect(porRotulo["Últimos 7 dias"]).toEqual(["2026-09-30", "2026-10-06"]);
     expect(porRotulo["Este mês"]).toEqual(["2026-10-01", "2026-10-31"]);
     expect(porRotulo["Mês passado"]).toEqual(["2026-09-01", "2026-09-30"]);
+  });
+});
+
+// A pílula de Competência (07/12/2026, Notion 07/12 ponto 37, MEL-1214).
+describe("atalhosDeCompetencia", () => {
+  it("no intervalo: este mês, mês passado, últimos 6 meses e este ano", () => {
+    const porRotulo = Object.fromEntries(atalhosDeCompetencia("2026-12-07").map((a) => [a.rotulo, [a.de, a.ate]]));
+    expect(porRotulo).toEqual({
+      "Este mês": ["2026-12", "2026-12"],
+      "Mês passado": ["2026-11", "2026-11"],
+      "Últimos 6 meses": ["2026-07", "2026-12"],
+      "Este ano": ["2026-01", "2026-12"],
+    });
+  });
+
+  it("os seis meses atravessam a virada do ano; em janeiro, o mês passado é dezembro", () => {
+    const porRotulo = Object.fromEntries(atalhosDeCompetencia("2027-01-15").map((a) => [a.rotulo, [a.de, a.ate]]));
+    expect(porRotulo["Últimos 6 meses"]).toEqual(["2026-08", "2027-01"]);
+    expect(porRotulo["Mês passado"]).toEqual(["2026-12", "2026-12"]);
+  });
+
+  it("de um mês só: este mês e mês passado", () => {
+    expect(atalhosDeCompetencia("2026-12-07", { intervalo: false }).map((a) => a.rotulo)).toEqual(["Este mês", "Mês passado"]);
+  });
+});
+
+describe("competenciaPorExtenso e mesesNoIntervalo", () => {
+  it("um mês, meses do mesmo ano, de anos diferentes e o ano inteiro", () => {
+    expect(competenciaPorExtenso("2026-11")).toBe("nov 2026");
+    expect(competenciaPorExtenso("2026-06", "2026-11")).toBe("jun a nov 2026");
+    expect(competenciaPorExtenso("2025-11", "2026-03")).toBe("nov 2025 a mar 2026");
+    expect(competenciaPorExtenso("2026")).toBe("ano de 2026");
+  });
+
+  it("conta os dois meses das pontas", () => {
+    expect(mesesNoIntervalo("2026-06", "2026-11")).toBe(6);
+    expect(mesesNoIntervalo("2025-12", "2026-01")).toBe(2);
+    expect(mesesNoIntervalo("2026-11", "2026-11")).toBe(1);
   });
 });

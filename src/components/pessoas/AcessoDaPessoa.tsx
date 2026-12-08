@@ -110,7 +110,8 @@ export async function AcessoDaPessoa({
 
   const [vagas, contas, ligadas] = await Promise.all([
     canAddUser(ctx.tenantId),
-    prisma.user.findMany({ where: { tenantId: ctx.tenantId }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }),
+    // Sem o usuário técnico "Integração" da API (FUN-1217): não se liga a uma ficha.
+    prisma.user.findMany({ where: { tenantId: ctx.tenantId, technical: false }, orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }),
     prisma.person.findMany({ where: { tenantId: ctx.tenantId, linkedUserId: { not: null } }, select: { linkedUserId: true } }),
   ]);
   const livres = contasLivres(contas, new Set(ligadas.map((p) => p.linkedUserId!)));

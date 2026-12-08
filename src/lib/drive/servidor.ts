@@ -16,6 +16,7 @@ import { nomeExibicao } from "@/lib/companyName";
 import { saoPauloParts } from "@/lib/agenda";
 import { isModuleEnabled } from "@/lib/modules";
 import { validarArquivoDoDrive } from "./tipoDoArquivo";
+import { dadosDoArquivo, registrarEvento } from "@/lib/webhooks/eventos";
 import {
   CHAVE_ENVIADOS,
   DIAS_NA_LIXEIRA,
@@ -512,6 +513,12 @@ export async function guardarArquivo(input: {
         uploadedByUserId: input.uploadedByUserId ?? null,
         uploadedByPortalUserId: input.uploadedByPortalUserId ?? null,
       },
+    });
+    // O webhook do escritório (08/12/2026, FUN-1218): logo depois do INSERT, sem
+    // transação (o envio fica num INSERT só, MEL-1155); a pasta só é lida se há webhook.
+    await registrarEvento(null, input.tenantId, "arquivo.enviado", async () => {
+      const pasta = await getPrisma().driveFolder.findFirst({ where: { id: input.folderId, tenantId: input.tenantId }, select: { companyId: true } });
+      return dadosDoArquivo({ id, name: g.fileName, folderId: input.folderId, companyId: pasta?.companyId ?? null });
     });
     return { ok: true, arquivoId: id, nome: g.fileName };
   } catch (err) {

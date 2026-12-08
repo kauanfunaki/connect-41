@@ -116,7 +116,11 @@ const ligados = (extra: Record<string, { ligado: boolean; setores: string[] }> =
       fiscal_autorizacoes: { ligado: true, setores: ["fiscal"] },
       societario_minha_area: { ligado: true, setores: ["societario"] },
       // 2C-2 (02/12/2026)
-      dp_colaboradores: { ligado: true, setores: ["dp"] },
+      // Os blocos do DP pedem as telas do DP único desde 07/12/2026 (MIG-1173, etapa 2).
+      dp2_colaboradores: { ligado: true, setores: ["dp"] },
+      dp2_ferias: { ligado: true, setores: ["dp"] },
+      dp2_rescisoes: { ligado: true, setores: ["dp"] },
+      dp2_painel: { ligado: true, setores: ["dp"] },
       dp2_competencia: { ligado: true, setores: ["dp"] },
       contabil_revisao: { ligado: true, setores: ["contabil"] },
       societario_licencas: { ligado: true, setores: ["societario"] },
@@ -133,6 +137,22 @@ describe("blocoDisponivel", () => {
     expect(blocoDisponivel(def("fiscal-guias"), bpo, ligados())).toBe(false);
     expect(blocoDisponivel(def("fiscal-obrigacoes"), bpo, ligados())).toBe(false);
     expect(blocoDisponivel(def("agora"), bpo, ligados())).toBe(true);
+  });
+
+  // A galeria (07/12/2026, MEL-1185): os blocos da equipe são de quem coordena.
+  it("bloco da equipe só para quem tem o Meu time; os pessoais, para todos", () => {
+    const colaborador = { role: "SECTOR_USER" as const, sectors: ["contabil"] };
+    const coordenador = { role: "SECTOR_ADMIN" as const, sectors: ["contabil"] };
+    for (const k of ["equipe-hoje", "carga-por-pessoa", "contabil-transferencias"] as const) {
+      expect(blocoDisponivel(def(k), colaborador, ligados()), k).toBe(false);
+      expect(blocoDisponivel(def(k), coordenador, ligados()), k).toBe(true);
+      expect(blocoDisponivel(def(k), { role: "ADMIN", sectors: [] }, ligados()), k).toBe(true);
+    }
+    // As transferências a distribuir valem para a coordenação de qualquer setor.
+    expect(blocoDisponivel(def("contabil-transferencias"), { role: "SECTOR_ADMIN", sectors: ["fiscal"] }, ligados())).toBe(true);
+    for (const k of ["feitos-semana", "solicitacoes-atrasadas", "chamados-abertos", "aniversarios-ausencias"] as const) {
+      expect(blocoDisponivel(def(k), colaborador, ligados()), k).toBe(true);
+    }
   });
 
   it("módulo desligado tira o bloco", () => {

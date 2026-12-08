@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { salarioRestritoNoModulo } from "@/lib/dp2/salarioRestritoServidor";
+import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { recusaDoFoco } from "@/lib/empresas/focoServidor";
@@ -25,6 +27,9 @@ export async function GET(req: Request) {
   if (!(await podeNoModulo(ctx, "dp2_colaboradores", "ver"))) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
   const foraDoFoco = await recusaDoFoco(ctx, [companyId]);
   if (foraDoFoco) return NextResponse.json({ error: foraDoFoco }, { status: 403 });
+  // O documento traz o salário: restrito como o contrato (src/lib/dp2/salarioRestrito.ts).
+  const restrito = await salarioRestritoNoModulo(ctx, "dp2_colaboradores", companyId);
+  if (restrito) return NextResponse.json({ error: TEXTO_DO_SALARIO_RESTRITO[restrito] }, { status: 403 });
   const prisma = getPrisma();
   const empresa = await prisma.company.findFirst({ where: { id: companyId, tenantId: ctx.tenantId }, select: { name: true, tradeName: true, displayName: true } });
   if (!empresa) return NextResponse.json({ error: "Empresa não encontrada." }, { status: 404 });
@@ -63,7 +68,7 @@ export async function GET(req: Request) {
   let nome: string;
   if (relatorio === "ficha") {
     const v = vinculos[0];
-    if (!v) return NextResponse.json({ error: "Colaborador sem contrato no DP 2 nesta empresa." }, { status: 404 });
+    if (!v) return NextResponse.json({ error: "Colaborador sem contrato no DP nesta empresa." }, { status: 404 });
     const p = v.person;
     const endereco = [p.addressStreet, p.addressNumber, p.addressComplement, p.neighborhood, p.city && `${p.city}${p.stateCode ? `/${p.stateCode}` : ""}`, p.zipCode && `CEP ${p.zipCode}`].filter(Boolean).join(", ");
     corpo = await pdfDaFichaCadastral({
@@ -85,7 +90,7 @@ export async function GET(req: Request) {
     });
     nome = `Ficha do colaborador ${p.name}.pdf`;
   } else {
-    if (vinculos.length === 0) return NextResponse.json({ error: "Nenhum empregado com contrato no DP 2 nesta empresa." }, { status: 404 });
+    if (vinculos.length === 0) return NextResponse.json({ error: "Nenhum empregado com contrato no DP nesta empresa." }, { status: 404 });
     const titulo = `${nomeDaEmpresa}${todos ? " (todos, com os desligados)" : " (ativos)"}`;
     const lista = vinculos.map(linha);
     corpo = formato === "xlsx" ? new Uint8Array(await planilhaDaRelacao(titulo, lista)) : await pdfDaRelacao(titulo, lista);

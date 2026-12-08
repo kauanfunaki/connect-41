@@ -115,14 +115,15 @@ async function vinculosDaEmpresa(prisma: PrismaClient, companyId: string): Promi
 }
 
 async function vinculosDaPessoa(prisma: PrismaClient, personId: string): Promise<Vinculos> {
-  const [candidaturas, exames, ferias, afastamentos, rescisoes, folha, treinamentos, avaliacoes, dependentes, admissoes, usuario] =
+  // Desde a etapa 5 do DP único (07/12/2026, MIG-1173), o DP é o que calcula a folha:
+  // férias, rescisões e cálculos gravados no DP; as tabelas do DP atual caíram.
+  const [candidaturas, contratos, ferias, rescisoes, folha, treinamentos, avaliacoes, dependentes, admissoes, usuario] =
     await Promise.all([
       prisma.candidatura.count({ where: { personId } }),
-      prisma.exameAdmissional.count({ where: { personId } }),
-      prisma.vacation.count({ where: { personId } }),
-      prisma.absence.count({ where: { personId } }),
-      prisma.termination.count({ where: { personId } }),
-      prisma.payrollEntry.count({ where: { personId } }),
+      prisma.dp2Vinculo.count({ where: { personId } }),
+      prisma.dp2Ferias.count({ where: { personId } }),
+      prisma.dp2Rescisao.count({ where: { personId } }),
+      prisma.dp2Calculo.count({ where: { personId } }),
       prisma.trainingParticipant.count({ where: { personId } }),
       prisma.evaluation.count({ where: { personId } }),
       prisma.dependente.count({ where: { personId } }),
@@ -131,9 +132,8 @@ async function vinculosDaPessoa(prisma: PrismaClient, personId: string): Promise
     ]);
   return [
     { tabela: "candidaturas", total: candidaturas },
-    { tabela: "exames", total: exames },
+    { tabela: "contratos no DP", total: contratos },
     { tabela: "férias", total: ferias },
-    { tabela: "afastamentos", total: afastamentos },
     { tabela: "rescisões", total: rescisoes },
     { tabela: "folha", total: folha },
     { tabela: "treinamentos", total: treinamentos },

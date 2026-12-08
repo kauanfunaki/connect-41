@@ -27,16 +27,14 @@ export interface ExtrasDoEscritorio {
 
 /**
  * Os cadastros auxiliares que as telas ligam por chave vinda do formulário
- * (benefício, escala, departamento, turma, competência da folha, etiqueta) e uma
+ * (escala, departamento, turma, etiqueta) e uma
  * sessão aberta do administrador: o que os casos explícitos de casos.ts pedem.
  */
 async function cadastrosAuxiliares(p: PrismaClient, tenantId: string, empresaId: string, adminId: string, texto: string) {
-  await p.benefitCatalog.create({ data: { tenantId, companyId: empresaId, name: `Vale ${texto}`, type: "VALE_REFEICAO" } });
   await p.workShift.create({ data: { tenantId, companyId: empresaId, name: `Turno ${texto}`.slice(0, 80), startTime: "08:00", endTime: "17:00" } });
   await p.department.create({ data: { tenantId, companyId: empresaId, name: `Departamento ${texto}` } });
   const treinamento = await p.training.create({ data: { tenantId, name: `Treinamento ${texto}` }, select: { id: true } });
   await p.trainingClass.create({ data: { tenantId, trainingId: treinamento.id, date: new Date("2026-12-10T12:00:00Z") } });
-  await p.payrollCompetency.create({ data: { tenantId, companyId: empresaId, month: 11, year: 2026 } });
   await p.tag.create({ data: { tenantId, sectorCode: "tech", name: `Etiqueta ${texto}`.slice(0, 60) } });
   await p.refreshToken.create({ data: { userId: adminId, tokenHash: `bateria-${randomUUID()}`, expiresAt: new Date("2027-12-01T12:00:00Z") } });
   // O administrador vê os dados sensíveis (salário, bancários, médicos, documentos):

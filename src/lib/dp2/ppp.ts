@@ -140,7 +140,7 @@ export async function pdfDoPpp(h: { periodos: PeriodoDoPpp[]; exames: ExameDoPpp
   };
 
   escrever("HISTÓRICO DO PERFIL PROFISSIOGRÁFICO PREVIDENCIÁRIO (PPP)", 13, negrito);
-  escrever("Montado dos eventos S-2240 e S-2220 gerados no DP 2. O PPP oficial é o do eSocial; este documento serve para conferência e entrega ao trabalhador.", 8, normal, cinza);
+  escrever("Montado dos eventos S-2240 e S-2220 gerados no DP. O PPP oficial é o do eSocial; este documento serve para conferência e entrega ao trabalhador.", 8, normal, cinza);
   y -= 4;
   titulo("Seção I - Dados administrativos");
   escrever(`Empresa: ${d.empresa}${d.documentoDaEmpresa ? ` · CNPJ/CPF ${d.documentoDaEmpresa}` : ""}`);

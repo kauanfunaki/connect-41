@@ -18,7 +18,6 @@ import { SeloAutomatico } from "./SeloAutomatico";
 import { Prioridade } from "@/components/ui/Prioridade";
 import { nivelDaTarefa } from "@/lib/prioridade";
 import { Clock } from "lucide-react";
-import { Selo } from "@/components/ui/Selo";
 import { BarraDeProgresso } from "@/components/ui/BarraDeProgresso";
 import { diasParado, textoDoParado } from "@/lib/kanban/cartaoParado";
 
@@ -223,24 +222,13 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
 
                   {/* O cartão que o processo abriu: a coluna segue a situação dele,
                       e arrastar é recusado com o caminho (27/11/2026). */}
-                  {/* Cartão parado (06/12/2026, MEL-1134, alternativa B): o "57d"
-                      sem rótulo saiu da linha; a partir de 14 dias na coluna, o
-                      selo âmbar diz por extenso. */}
                   {/* Os detalhes do cartão numa letra só (07/12/2026, Notion
                       07/12, ponto 31): prazo, prioridade, etiquetas, "+N" e os
                       selos em 12px e peso médio (`tamanho="cartao"`); eram
-                      11, 12 e 13px, em três pesos. O "Parada há…" saiu do
-                      âmbar para o cinza neutro, com o relógio: a etiqueta é
-                      cor livre do escritório, e uma etiqueta mostarda ("Fase 6
-                      - Validação") ficava da mesma cor do selo. */}
-                  {(item.processo || parado !== null) && (
+                      11, 12 e 13px, em três pesos. */}
+                  {item.processo && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                      {item.processo && <SeloAutomatico processo={item.processo.numero} tamanho="cartao" />}
-                      {parado !== null && (
-                        <Selo tom="neutro" tamanho="cartao" icone={<Clock size={11} aria-hidden />} dica={`${parado} dias nesta coluna`}>
-                          {textoDoParado(parado)}
-                        </Selo>
-                      )}
+                      <SeloAutomatico processo={item.processo.numero} tamanho="cartao" />
                     </div>
                   )}
 
@@ -290,6 +278,19 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
                       )}
                     </div>
                   </div>
+
+                  {/* O tempo parado em texto, sem fundo, na última linha do
+                      cartão e na cor de atenção (07/12/2026, Notion 07/12,
+                      ponto 31, tema 10A, MEL-1208): o alerta é o relógio e o
+                      texto, e a etiqueta é a pílula com a cor dela. Como selo
+                      (âmbar e depois cinza) ele disputava com as etiquetas —
+                      uma etiqueta mostarda ficava igual ao selo. */}
+                  {parado !== null && (
+                    <p className="mt-1.5 flex items-center gap-1 text-kanban-meta font-medium text-warning-fg" data-dica={`${parado} ${parado === 1 ? "dia" : "dias"} nesta coluna`}>
+                      <Clock size={12} aria-hidden className="shrink-0" />
+                      {textoDoParado(parado)}
+                    </p>
+                  )}
 
                   {/* As subatividades numa barrinha no pé do cartão (06/12/2026,
                       MEL-1134, alternativa B): era o "1/2" sem rótulo na linha. */}

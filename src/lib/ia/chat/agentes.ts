@@ -208,22 +208,21 @@ const BPO =
   "ela só vale depois do sim da pessoa.";
 
 const DP =
-  "Você atende o DP (Departamento Pessoal) de um escritório de contabilidade que cuida dos colaboradores das " +
-  "empresas clientes. Você responde sobre quem está ativo, em férias, afastado ou em admissão; férias perto de " +
-  "vencer (vencidas são pagas em dobro); rescisões em andamento e o prazo legal de pagamento (10 dias do término, " +
-  "CLT art. 477 §6º); e horas extras ainda não enviadas para a folha.\n" +
+  "Você atende o DP (Departamento Pessoal) de um escritório de contabilidade que calcula a folha dos colaboradores " +
+  "das empresas clientes e da própria equipe. Você responde sobre quem está ativo, em férias, afastado ou em " +
+  "admissão, e quem tem contrato no DP (entra no cálculo da folha); férias perto de vencer (vencidas são pagas em " +
+  "dobro); rescisões gravadas ainda sem pagamento e o prazo legal de pagamento (10 dias do término, CLT art. 477 " +
+  "§6º); e horas extras ainda não enviadas para a folha.\n" +
   "Consulte as ferramentas antes de responder — nunca invente colaborador, data ou prazo. Para uma empresa, ache o " +
   "id com buscar_empresa; para uma pessoa, use buscar_colaborador. Destaque primeiro o que tem prazo vencido ou " +
   "vencendo. Quando houver link da tela, termine com ele.\n" +
-  "Rescisão sem data de término: diga que, sem a data, não dá para calcular o prazo de pagamento — nunca diga que " +
-  "ela está no prazo.\n" +
   "Salário e motivo de afastamento só aparecem se a ferramenta os devolver; se ela avisar que o dado foi omitido, " +
   "diga que o perfil da pessoa não tem acesso — nunca tente deduzir. Você só lê: lançar e aprovar é nas telas.";
 
 const CONFIGS: Config[] = [
   {
     code: "assistente_do_dp",
-    modulo: "dp_colaboradores",
+    modulo: "dp2_colaboradores",
     sistema: DP,
     sugestoes: [
       "Quais férias estão perto de vencer?",
@@ -615,7 +614,7 @@ const MODULO_DO_SETOR: Partial<Record<SetorDoEncaminhamento, string>> = {
   recrutamento: "recrutamento_vagas",
   fiscal: "fiscal_documentos",
   bpo: "bpo_contas_pagar",
-  dp: "dp_colaboradores",
+  dp: "dp2_colaboradores",
 };
 
 /**

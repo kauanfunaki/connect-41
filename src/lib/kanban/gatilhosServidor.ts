@@ -18,8 +18,9 @@ import { isModuleEnabled } from "@/lib/modules";
 import { addDaysToKey, saoPauloParts } from "@/lib/agenda";
 import { nomeExibicao } from "@/lib/companyName";
 import { ROTULO_DA_CERTIDAO, type TipoDeCertidao } from "@/lib/certidoes/regras";
-import { formatarReais, formatInstantDate } from "@/lib/format";
-import { TIPO_DO_AFASTAMENTO, TIPO_DO_DESLIGAMENTO } from "@/components/pessoas/rotulosDoDP";
+import { formatarReais, formatCalendarDate } from "@/lib/format";
+import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
+import { enderecoNoDp, fimDoGozo } from "@/lib/dp/ciclo";
 import { rotuloDaOrigem } from "@/lib/recrutamento/fichaDoCandidato";
 import { rotuloDaOrigem as origemDoLead } from "@/lib/leads/regras";
 import {
@@ -406,67 +407,90 @@ async function dispararSolicitacoes(g: GatilhoAtivo): Promise<number> {
 
 // ── 4º grupo (02/12/2026): o DP ──────────────────────────────────────────────
 // A pessoa e a empresa onde ela está. O motivo do afastamento (dado médico) não
-// vai para a tarefa: fica na tela de Afastamentos, com a permissão dela.
+// vai para a tarefa: fica no eSocial do DP, com a permissão dele.
+//
+// Desde 07/12/2026 (MIG-1173, etapa 2 do DP único) os gatilhos leem o DP que
+// calcula a folha: a rescisão gravada (`Dp2Rescisao`), as férias gravadas
+// (`Dp2Ferias`) e o afastamento gerado no eSocial (S-2230), e não mais o DP
+// atual — uma fonte só, para a mesma rescisão não abrir duas tarefas. As
+// chaves dos gatilhos ("dp.rescisao", "dp.ferias", "dp.afastamento") ficaram.
 const PESSOA = { select: { name: true, currentCompany: { select: { name: true, displayName: true } } } } as const;
 const empresaDa = (p: { currentCompany: { name: string; displayName: string | null } | null }) => (p.currentCompany ? nomeExibicao(p.currentCompany) : null);
 
-/** "Rescisão registrada": o desligamento lançado (o cancelado fica de fora); o prazo é a data do desligamento. */
+/** "Rescisão registrada": a rescisão gravada no DP; o prazo é a data do desligamento. */
 async function dispararRescisoes(g: GatilhoAtivo): Promise<number> {
-  if (!(await isModuleEnabled(g.tenantId, "dp_colaboradores"))) return 0;
+  if (!(await isModuleEnabled(g.tenantId, "dp2_rescisoes"))) return 0;
   return dispararNovos(g, "dp.rescisao", async (desde, ja) => {
-    const lista = await getPrisma().termination.findMany({
-      where: { tenantId: g.tenantId, status: { not: "CANCELADO" }, createdAt: { gte: desde }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
+    const lista = await getPrisma().dp2Rescisao.findMany({
+      where: { tenantId: g.tenantId, createdAt: { gte: desde }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
       orderBy: { createdAt: "asc" },
       take: LOTE_POR_GATILHO,
-      select: { id: true, type: true, terminationDate: true, person: PESSOA },
+      select: { id: true, companyId: true, personId: true, motivo: true, desligamento: true, person: PESSOA },
     });
     return lista.map((r) => ({
       id: r.id,
       titulo: tituloDaTarefaDaPessoa("Rescisão", r.person.name, empresaDa(r.person)),
-      descricao: descricaoDaOrigem(`a rescisão (${TIPO_DO_DESLIGAMENTO[r.type] ?? r.type}) de ${r.person.name} foi registrada${r.terminationDate ? `, com desligamento em ${formatInstantDate(r.terminationDate)}` : ""}`, { href: "/desligamentos", rotulo: "Abrir Desligamentos" }),
-      prazo: r.terminationDate,
+      descricao: descricaoDaOrigem(
+        `a rescisão (${(MOTIVO_LABEL[r.motivo as MotivoCanonico] ?? r.motivo).toLowerCase()}) de ${r.person.name} foi gravada, com desligamento em ${formatCalendarDate(r.desligamento)}`,
+        { href: enderecoNoDp("rescisao", { personId: r.personId, companyId: r.companyId }), rotulo: "Abrir Rescisões" }
+      ),
+      prazo: r.desligamento,
     }));
   });
 }
 
-/** "Férias registradas": as férias lançadas (as canceladas ficam de fora); o prazo é o início do gozo. */
+/** "Férias registradas": as férias gravadas no DP; o prazo é o início do gozo. */
 async function dispararFerias(g: GatilhoAtivo): Promise<number> {
-  if (!(await isModuleEnabled(g.tenantId, "dp_colaboradores"))) return 0;
+  if (!(await isModuleEnabled(g.tenantId, "dp2_ferias"))) return 0;
   return dispararNovos(g, "dp.ferias", async (desde, ja) => {
-    const lista = await getPrisma().vacation.findMany({
-      where: { tenantId: g.tenantId, status: { not: "CANCELADA" }, createdAt: { gte: desde }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
+    const lista = await getPrisma().dp2Ferias.findMany({
+      where: { tenantId: g.tenantId, createdAt: { gte: desde }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
       orderBy: { createdAt: "asc" },
       take: LOTE_POR_GATILHO,
-      select: { id: true, startDate: true, returnDate: true, person: PESSOA },
+      select: { id: true, companyId: true, personId: true, inicioGozo: true, diasGozo: true, person: PESSOA },
     });
     return lista.map((f) => {
-      const periodo = f.startDate ? ` de ${formatInstantDate(f.startDate)}${f.returnDate ? ` a ${formatInstantDate(f.returnDate)}` : ""}` : "";
+      const periodo = ` de ${formatCalendarDate(f.inicioGozo)} a ${fimDoGozo(f.inicioGozo, f.diasGozo).split("-").reverse().join("/")}`;
       return {
         id: f.id,
         titulo: tituloDaTarefaDaPessoa("Férias", f.person.name, empresaDa(f.person)),
-        descricao: descricaoDaOrigem(`as férias de ${f.person.name}${periodo} foram registradas`, { href: "/ferias", rotulo: "Abrir Férias" }),
-        prazo: f.startDate,
+        descricao: descricaoDaOrigem(`as férias de ${f.person.name}${periodo} foram gravadas`, {
+          href: enderecoNoDp("ferias", { personId: f.personId, companyId: f.companyId }),
+          rotulo: "Abrir Férias",
+        }),
+        prazo: f.inicioGozo,
       };
     });
   });
 }
 
-/** "Afastamento lançado": o afastamento lançado (o reprovado fica de fora), sem o motivo. */
+/** "Afastamento lançado": o S-2230 gerado no eSocial do DP (o recusado fica de fora), sem o motivo. */
 async function dispararAfastamentos(g: GatilhoAtivo): Promise<number> {
-  if (!(await isModuleEnabled(g.tenantId, "dp_afastamentos"))) return 0;
+  if (!(await isModuleEnabled(g.tenantId, "dp2_esocial"))) return 0;
   return dispararNovos(g, "dp.afastamento", async (desde, ja) => {
-    const lista = await getPrisma().absence.findMany({
-      where: { tenantId: g.tenantId, status: { not: "REPROVADO" }, createdAt: { gte: desde }, ...(ja.length > 0 ? { id: { notIn: ja } } : {}) },
+    const lista = await getPrisma().dp2EventoEsocial.findMany({
+      where: {
+        tenantId: g.tenantId,
+        tipo: "S-2230",
+        situacao: { notIn: ["REJEITADO", "EXCLUIDO"] },
+        personId: { not: null },
+        createdAt: { gte: desde },
+        ...(ja.length > 0 ? { id: { notIn: ja } } : {}),
+      },
       orderBy: { createdAt: "asc" },
       take: LOTE_POR_GATILHO,
-      select: { id: true, type: true, startDate: true, person: PESSOA },
+      select: { id: true, companyId: true, xml: true, person: PESSOA },
     });
     return lista.map((a) => {
-      const tipo = TIPO_DO_AFASTAMENTO[a.type] ?? a.type;
+      const inicio = /<dtIniAfast>(\d{4}-\d{2}-\d{2})<\/dtIniAfast>/.exec(a.xml)?.[1] ?? null;
+      const nome = a.person?.name ?? "colaborador";
       return {
         id: a.id,
-        titulo: tituloDaTarefaDaPessoa(tipo, a.person.name, empresaDa(a.person)),
-        descricao: descricaoDaOrigem(`${tipo} de ${a.person.name} lançado, a partir de ${formatInstantDate(a.startDate)}`, { href: "/afastamentos", rotulo: "Abrir Afastamentos" }),
+        titulo: tituloDaTarefaDaPessoa("Afastamento", nome, a.person ? empresaDa(a.person) : null),
+        descricao: descricaoDaOrigem(`afastamento de ${nome} lançado${inicio ? `, a partir de ${inicio.split("-").reverse().join("/")}` : ""}`, {
+          href: `/dp2/esocial?empresa=${a.companyId}`,
+          rotulo: "Abrir o eSocial do DP",
+        }),
       };
     });
   });

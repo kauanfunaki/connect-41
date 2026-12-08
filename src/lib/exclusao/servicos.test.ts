@@ -187,11 +187,11 @@ describe("empresa", () => {
         delegado === "person" && metodo === "findMany" && (args.where as { currentCompanyId?: string }).currentCompanyId === "e1"
           ? [{ id: "p1", name: "Ana Souza" }]
           : undefined,
-      contar: (delegado, where) => (delegado === "vacation" && JSON.stringify(where).includes("p1") ? 2 : undefined),
+      contar: (delegado, where) => (delegado === "scheduleEntry" && JSON.stringify(where).includes("p1") ? 2 : undefined),
     });
     const previa = await previaDaEmpresa(prisma(b.banco), "t1", "e1");
     expect(previa!.temHistorico).toBe(false);
-    expect(previa!.opcao).toMatchObject({ trazHistorico: true, itens: [expect.objectContaining({ texto: "2 períodos de férias" })] });
+    expect(previa!.opcao).toMatchObject({ trazHistorico: true, itens: [expect.objectContaining({ texto: "2 dias de escala" })] });
 
     const simples = await excluirEmpresaDeVez(prisma(b.banco), { tenantId: "t1", ator: ADMIN, id: "e1", modo: "simples", incluirFuncionarios: true });
     expect(simples.ok).toBe(false);
@@ -255,7 +255,7 @@ describe("pessoa", () => {
   it("sem nada ligado sai no modo simples, e o registro guarda nome e CPF", async () => {
     const b = escritorio();
     const r = await excluirPessoaDeVez(prisma(b.banco), { tenantId: "t1", ator: ADMIN, id: "p1", modo: "simples" });
-    expect(r).toMatchObject({ ok: true, nome: "Ana Souza", destino: "/colaboradores-clientes" });
+    expect(r).toMatchObject({ ok: true, nome: "Ana Souza", destino: "/dp2/colaboradores" });
     expect(b.chamadas.find((c) => c.delegado === "person" && c.metodo === "deleteMany")!.args).toEqual({
       where: { tenantId: "t1", id: { in: ["p1"] } },
     });

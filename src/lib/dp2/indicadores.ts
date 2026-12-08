@@ -11,7 +11,7 @@
 
 import ExcelJS from "exceljs";
 import { r2 } from "@/lib/rescisao/constantes";
-import type { PapelDaRubrica } from "./rubricas";
+import { ehPapelDeHoraExtra, type PapelDaRubrica } from "./rubricas";
 
 /** Os totais gravados na competência (TotaisDaCompetencia), no que o painel usa. */
 export type TotaisGravados = {
@@ -74,8 +74,6 @@ export type IndicadoresDoMes = {
 /** Quantos meses fechados o painel mostra. */
 export const MESES_DO_PAINEL = 12;
 
-const PAPEIS_DE_HORA_EXTRA = new Set(["HE50", "HE100"]);
-
 /** O número da referência do holerite: "10,5 h" → 10.5; "2 dias" → 2; "1.234,5 h" → 1234.5. Sem número, 0. */
 export function quantidadeDaReferencia(referencia: string): number {
   const m = /^\s*(-?[\d.]*\d(?:,\d+)?)\s*(h|dias?)\b/i.exec(referencia ?? "");
@@ -115,7 +113,8 @@ export function indicadoresDoMes(c: CompetenciaDoPainel): IndicadoresDoMes {
     const horasDoMes = calc.horasMensais && calc.horasMensais > 0 ? calc.horasMensais : 220;
     horasContratadas += horasDoMes;
     for (const item of calc.itens) {
-      if (item.papel && PAPEIS_DE_HORA_EXTRA.has(item.papel)) {
+      // Toda hora extra, de qualquer percentual (a de percentual fixo desde 08/12/2026, MIG-1173).
+      if (ehPapelDeHoraExtra(item.papel)) {
         horasExtras += quantidadeDaReferencia(item.referencia);
         valorHorasExtras += item.valor;
       } else if (item.papel === "FALTA") {
@@ -226,7 +225,7 @@ const NUMFMT = { inteiro: "0", moeda: MOEDA, decimal: DECIMAL, percentual: PERCE
 
 export async function planilhaDosIndicadores(titulo: string, meses: readonly IndicadoresDoMes[]): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Connect · DP 2";
+  wb.creator = "Connect · DP";
   const ws = wb.addWorksheet("Indicadores");
   ws.addRow([titulo]).font = { bold: true, size: 12 };
   ws.addRow([`Competências mensais fechadas: ${meses.length}. Custo total = proventos + encargos (com o FGTS) + provisões.`]);

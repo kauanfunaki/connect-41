@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { AlertTriangle, Info } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowRight, Banknote, CalendarDays, CalendarRange, Info, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { Card } from "@/components/ui/Card";
+import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { Selo, tomDaVariante } from "@/components/ui/Selo";
 import { InfoRow } from "@/components/empresas/InfoRow";
 import { getAuthContext, canActOnSector, canManageSector, canViewSector, podeExcluir } from "@/lib/auth/context";
@@ -158,6 +159,7 @@ export default async function DocumentoFiscalPage({ params }: { params: Promise<
           ? { tipo: "RECUSADO" as const, motivo: planoDasDuplicatas.motivo }
           : null;
 
+  const podeDecidir = canManageSector(ctx, setores);
   const titulo = `${TIPO_LABEL[doc.type]} nº ${doc.number}${doc.series ? `/${doc.series}` : ""}`;
 
   // Finalidade, notas referenciadas e IBS/CBS (19/11/2026). A referenciada que
@@ -232,180 +234,209 @@ export default async function DocumentoFiscalPage({ params }: { params: Promise<
         </Aviso>
       )}
 
-      <Card className="p-5 mb-4">
-        <h2 className="text-section font-semibold text-fg mb-4">Documento</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
-          <InfoRow label="Tipo" value={TIPO_LABEL[doc.type]} />
-          <InfoRow label="Emissão" value={formatCalendarDate(doc.issuedAt, { day: "2-digit", month: "long", year: "numeric" })} />
-          <InfoRow
-            label="Valor total"
-            value={doc.amount === null ? "Não veio do índice" : formatarReais(Number(doc.amount))}
-          />
-          {/* Só aparece quando há o que subtrair. Sem esta linha, a conta a
-              pagar sairia por um número que não está em lugar nenhum da ficha —
-              e "1.000 virou 888,50" viraria pergunta sem resposta. */}
-          {doc.netAmount !== null && (
-            <InfoRow
-              label="Líquido a pagar"
-              value={`${formatarReais(Number(doc.netAmount))} — retido ${formatarReais(Number(doc.retentionsTotal ?? 0))}${
-                retidoPorTributo ? ` (${retidoPorTributo})` : ""
-              }`}
-            />
-          )}
-          <InfoRow label="Competência" value={formatarCompetencia(doc.competence)} />
-          {finalidade && <InfoRow label="Finalidade" value={FINALIDADE_LABEL[finalidade]} />}
-          {ajusteIbsCbs && <InfoRow label={finalidade === "5" ? "Motivo do crédito" : "Motivo do débito"} value={motivo ?? "Não informado no XML"} />}
-          {doc.valorIbs !== null && <InfoRow label="IBS" value={formatarReais(Number(doc.valorIbs))} />}
-          {doc.valorCbs !== null && <InfoRow label="CBS" value={formatarReais(Number(doc.valorCbs))} />}
-          <InfoRow label="Chave de acesso" value={doc.accessKey} mono />
-          <InfoRow
-            label="Origem"
-            value={
-              doc.origin === "SPED" && doc.completude === "PARCIAL"
-                ? `${ORIGEM_LABEL[doc.origin]} · linha parcial`
-                : ORIGEM_LABEL[doc.origin]
-            }
-          />
-        </div>
-        {chavesReferenciadas.length > 0 && (
-          <div className="mt-4 border-t border-border-soft pt-4">
-            <h3 className="text-helper text-fg-muted mb-2">
-              {chavesReferenciadas.length === 1 ? "Nota referenciada" : `Notas referenciadas (${chavesReferenciadas.length})`}
-            </h3>
-            <ul className="space-y-1.5">
-              {chavesReferenciadas.map((chave) => {
-                const r = noAcervo.get(chave);
-                return (
-                  <li key={chave} className="min-w-0 text-body">
-                    {r ? (
-                      <Link
-                        href={`/documentos-fiscais/${r.id}`}
-                        className="text-brand hover:underline focus-visible:underline rounded-sm"
-                      >
-                        {TIPO_LABEL[r.type]} nº {r.number}
-                        {r.series ? `/${r.series}` : ""}
-                      </Link>
-                    ) : (
-                      <span className="text-fg-secondary">Fora do acervo</span>
-                    )}
-                    <span className="block tnum text-helper text-fg-muted break-all">{chaveFormatada(chave)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
-        {reforma && <ReformaDaNotaBloco reforma={reforma} />}
-      </Card>
-
-      <Card className="p-5 mb-4">
-        <h2 className="text-section font-semibold text-fg mb-1">Partes</h2>
-        {/* A direção é calculada, não guardada: é função do documento da empresa
-            contra as duas pontas, e gravá-la criaria um campo que passa a mentir
-            se o CNPJ do cadastro for corrigido. */}
-        <p className="text-helper text-fg-muted mb-4">
-          Direção: <span className="font-medium text-fg">{DIRECAO_LABEL[direcao]}</span>
-          {direcao === "INDEFINIDA" && " — a empresa está nas duas pontas, ou em nenhuma"}
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
-          <InfoRow label="Emitente" value={doc.issuerName} />
-          <InfoRow label="CNPJ/CPF do emitente" value={documentoLegivel(doc.issuerDocument)} mono />
-          <InfoRow label="Destinatário" value={doc.recipientName} />
-          <InfoRow label="CNPJ/CPF do destinatário" value={documentoLegivel(doc.recipientDocument)} mono />
-        </div>
-      </Card>
-
-      <Card className="p-5">
-        <h2 className="text-section font-semibold text-fg mb-4">Destino</h2>
-        <DestinoControl
-          documentoId={doc.id}
-          destinoAtual={doc.destination}
-          motivoAtual={doc.ignoredReason}
-          podeDecidir={canManageSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)}
-          action={definirDestino}
-        />
-      </Card>
-
-      <LancamentoCard
-        documentoId={doc.id}
-        direcao={direcao === "RECEBER" ? "RECEBER" : "PAGAR"}
-        podeDecidir={canManageSector(ctx, (await setoresDoModulo(ctx.tenantId, MODULE)) ?? SECTOR)}
-        categorias={categorias}
-        centros={centros}
-        vencimentoPresumidoIso={
-          planoDasDuplicatas?.tipo === "VENCIMENTO"
-            ? planoDasDuplicatas.vencimentoKey
-            : vencimentoPresumido(doc.issuedAt).toISOString().slice(0, 10)
-        }
-        duplicatas={duplicatas}
-        impedimento={veredito.pode || primeiraConta ? null : veredito.explicacao}
-        lancamento={
-          primeiraConta
-            ? {
-                id: primeiraConta.id,
-                kind: primeiraConta.kind,
-                status: primeiraConta.status,
-                dueDateLabel: formatCalendarDate(primeiraConta.dueDate),
-                amountLabel: formatarReais(Number(primeiraConta.amount)),
-                categoria: primeiraConta.category?.name ?? null,
-                contraparte: primeiraConta.counterparty.name,
-                centroDeCusto: primeiraConta.costCenter?.name ?? null,
-                parcelas: contasDaNota.length > 1 ? contasDaNota.length : null,
-                parcelasLancadas:
-                  contasDaNota.length > 1
-                    ? contasDaNota.map((c) => ({
-                        id: c.id,
-                        indice: c.fiscalDocumentInstallment,
-                        status: c.status,
-                        vencimentoLabel: formatCalendarDate(c.dueDate),
-                        valorLabel: formatarReais(Number(c.amount)),
-                      }))
-                    : null,
-              }
-            : null
-        }
-        lancarAction={lancarDocumento}
-        estornarAction={estornarLancamento}
+      {/* A ficha da nota no remédio da ficha da empresa (08/12/2026, Notion
+          07/12, ponto 39, alternativa A do tema 17, MEL-1216): os números em
+          cartões no topo (o valor total no cartão azul do número principal),
+          a informação à esquerda e o que se faz com a nota à direita. Eram
+          seis cartões de largura cheia, um embaixo do outro, com pouco
+          conteúdo cada — Documento, Partes, Destino, Lançamento, Corrigir
+          documento e Registro. */}
+      <FaixaDeTotais
+        compacta
+        itens={[
+          {
+            rotulo: "Valor total",
+            valor: doc.amount === null ? "—" : formatarReais(Number(doc.amount)),
+            detalhe: doc.amount === null ? "não veio do índice" : undefined,
+            icone: <Banknote />,
+          },
+          {
+            rotulo: doc.netAmount !== null ? "Líquido a pagar" : "Líquido",
+            valor: (doc.netAmount ?? doc.amount) === null ? "—" : formatarReais(Number(doc.netAmount ?? doc.amount)),
+            // Só há o que subtrair com retenção: sem a linha do retido, "1.000
+            // virou 888,50" seria pergunta sem resposta.
+            detalhe:
+              doc.netAmount !== null
+                ? `retido ${formatarReais(Number(doc.retentionsTotal ?? 0))}${retidoPorTributo ? ` (${retidoPorTributo})` : ""}`
+                : "sem retenção",
+            icone: <Wallet />,
+          },
+          { rotulo: "Emissão", valor: formatCalendarDate(doc.issuedAt), icone: <CalendarDays /> },
+          { rotulo: "Competência", valor: formatarCompetencia(doc.competence), icone: <CalendarRange /> },
+        ]}
       />
 
-      {podeAgir && (
-        <EditarDocumentoCard
-          documentoId={doc.id}
-          acao={editarDocumento}
-          excluir={podeExcluir(ctx) ? excluirDocumento.bind(null, doc.id) : undefined}
-          empresas={empresas.map((e) => ({
-            id: e.id,
-            nome: nomeExibicao(e),
-            logoUrl: e.logoUrl,
-            cnpj: e.cnpj,
-            matrizId: e.parentCompanyId,
-          }))}
-          bloqueado={primeiraConta !== null}
-          editadoEm={doc.editedAt ? formatInstantDate(doc.editedAt) : null}
-          valores={{
-            companyId: doc.companyId,
-            number: doc.number,
-            series: doc.series,
-            issuerName: doc.issuerName,
-            recipientName: doc.recipientName,
-            amount: doc.amount === null ? null : String(doc.amount),
-            issuedAt: doc.issuedAt.toISOString().slice(0, 10),
-            competence: doc.competence,
-          }}
-        />
-      )}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-5">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-3">
+          <Card className="p-5">
+            <h2 className="sr-only">Partes</h2>
+            {/* Emitente → destinatário: a nota vai de um para o outro. */}
+            <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+              <ParteDaNota rotulo="Emitente" nome={doc.issuerName} documento={documentoLegivel(doc.issuerDocument)} />
+              <span aria-hidden className="flex justify-center text-fg-muted">
+                <ArrowRight size={16} className="hidden sm:block" />
+                <ArrowDown size={16} className="sm:hidden" />
+              </span>
+              <ParteDaNota rotulo="Destinatário" nome={doc.recipientName} documento={documentoLegivel(doc.recipientDocument)} />
+            </div>
+            {/* A direção é calculada, não guardada: é função do documento da
+                empresa contra as duas pontas, e gravá-la criaria um campo que
+                passa a mentir se o CNPJ do cadastro for corrigido. */}
+            <p className="mt-3 text-helper text-fg-muted">
+              Direção: <span className="font-medium text-fg">{DIRECAO_LABEL[direcao]}</span>
+              {direcao === "INDEFINIDA" && " — a empresa está nas duas pontas, ou em nenhuma"}
+            </p>
+          </Card>
 
-      {/* Só com o que dizer: sem quem subiu, o cartão ficava só com o título.
-          O texto vinha 24px abaixo dele (mb-2 + mt-4) e em 11px; agora segue
-          o espaçamento e o tamanho dos outros cartões da ficha. */}
-      {doc.uploadedBy && (
-        <Card className="p-5 mt-4">
-          <h2 className="text-section font-semibold text-fg mb-1">Registro</h2>
-          <p className="text-helper text-fg-muted">
-            Subido por {doc.uploadedBy.name} em {formatInstantDate(doc.createdAt)}.
-          </p>
+          <Card className="p-5">
+            <h2 className="sr-only">Documento</h2>
+            <div className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
+              <InfoRow label="Chave de acesso" value={doc.accessKey} mono className="sm:col-span-2" />
+              <InfoRow
+                label="Origem"
+                value={
+                  doc.origin === "SPED" && doc.completude === "PARCIAL"
+                    ? `${ORIGEM_LABEL[doc.origin]} · linha parcial`
+                    : ORIGEM_LABEL[doc.origin]
+                }
+              />
+              {/* O antigo cartão "Registro", que só tinha esta frase. */}
+              {doc.uploadedBy && (
+                <InfoRow label="Registro" value={`Subido por ${doc.uploadedBy.name} em ${formatInstantDate(doc.createdAt)}`} />
+              )}
+              {finalidade && <InfoRow label="Finalidade" value={FINALIDADE_LABEL[finalidade]} />}
+              {ajusteIbsCbs && <InfoRow label={finalidade === "5" ? "Motivo do crédito" : "Motivo do débito"} value={motivo ?? "Não informado no XML"} />}
+              {doc.valorIbs !== null && <InfoRow label="IBS" value={formatarReais(Number(doc.valorIbs))} />}
+              {doc.valorCbs !== null && <InfoRow label="CBS" value={formatarReais(Number(doc.valorCbs))} />}
+            </div>
+            {chavesReferenciadas.length > 0 && (
+              <div className="mt-4 border-t border-border-soft pt-4">
+                <h3 className="text-helper text-fg-muted mb-2">
+                  {chavesReferenciadas.length === 1 ? "Nota referenciada" : `Notas referenciadas (${chavesReferenciadas.length})`}
+                </h3>
+                <ul className="space-y-1.5">
+                  {chavesReferenciadas.map((chave) => {
+                    const r = noAcervo.get(chave);
+                    return (
+                      <li key={chave} className="min-w-0 text-body">
+                        {r ? (
+                          <Link
+                            href={`/documentos-fiscais/${r.id}`}
+                            className="text-brand hover:underline focus-visible:underline rounded-sm"
+                          >
+                            {TIPO_LABEL[r.type]} nº {r.number}
+                            {r.series ? `/${r.series}` : ""}
+                          </Link>
+                        ) : (
+                          <span className="text-fg-secondary">Fora do acervo</span>
+                        )}
+                        <span className="block tnum text-helper text-fg-muted break-all">{chaveFormatada(chave)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+            {reforma && <ReformaDaNotaBloco reforma={reforma} />}
+          </Card>
+        </div>
+
+        {/* O que se faz com a nota: o destino, o lançamento e a correção. */}
+        <Card className="min-w-0 space-y-5 p-5 lg:col-span-2">
+          <section aria-labelledby="destino-da-nota">
+            <h2 id="destino-da-nota" className="c41-rotulo mb-2">Destino</h2>
+            <DestinoControl
+              documentoId={doc.id}
+              destinoAtual={doc.destination}
+              motivoAtual={doc.ignoredReason}
+              podeDecidir={podeDecidir}
+              action={definirDestino}
+            />
+          </section>
+
+          <div className="border-t border-border pt-5">
+            <LancamentoCard
+              documentoId={doc.id}
+              direcao={direcao === "RECEBER" ? "RECEBER" : "PAGAR"}
+              podeDecidir={podeDecidir}
+              categorias={categorias}
+              centros={centros}
+              vencimentoPresumidoIso={
+                planoDasDuplicatas?.tipo === "VENCIMENTO"
+                  ? planoDasDuplicatas.vencimentoKey
+                  : vencimentoPresumido(doc.issuedAt).toISOString().slice(0, 10)
+              }
+              duplicatas={duplicatas}
+              impedimento={veredito.pode || primeiraConta ? null : veredito.explicacao}
+              lancamento={
+                primeiraConta
+                  ? {
+                      id: primeiraConta.id,
+                      kind: primeiraConta.kind,
+                      status: primeiraConta.status,
+                      dueDateLabel: formatCalendarDate(primeiraConta.dueDate),
+                      amountLabel: formatarReais(Number(primeiraConta.amount)),
+                      categoria: primeiraConta.category?.name ?? null,
+                      contraparte: primeiraConta.counterparty.name,
+                      centroDeCusto: primeiraConta.costCenter?.name ?? null,
+                      parcelas: contasDaNota.length > 1 ? contasDaNota.length : null,
+                      parcelasLancadas:
+                        contasDaNota.length > 1
+                          ? contasDaNota.map((c) => ({
+                              id: c.id,
+                              indice: c.fiscalDocumentInstallment,
+                              status: c.status,
+                              vencimentoLabel: formatCalendarDate(c.dueDate),
+                              valorLabel: formatarReais(Number(c.amount)),
+                            }))
+                          : null,
+                    }
+                  : null
+              }
+              lancarAction={lancarDocumento}
+              estornarAction={estornarLancamento}
+            />
+          </div>
+
+          {podeAgir && (
+            <EditarDocumentoCard
+              documentoId={doc.id}
+              acao={editarDocumento}
+              excluir={podeExcluir(ctx) ? excluirDocumento.bind(null, doc.id) : undefined}
+              empresas={empresas.map((e) => ({
+                id: e.id,
+                nome: nomeExibicao(e),
+                logoUrl: e.logoUrl,
+                cnpj: e.cnpj,
+                matrizId: e.parentCompanyId,
+              }))}
+              bloqueado={primeiraConta !== null}
+              editadoEm={doc.editedAt ? formatInstantDate(doc.editedAt) : null}
+              valores={{
+                companyId: doc.companyId,
+                number: doc.number,
+                series: doc.series,
+                issuerName: doc.issuerName,
+                recipientName: doc.recipientName,
+                amount: doc.amount === null ? null : String(doc.amount),
+                issuedAt: doc.issuedAt.toISOString().slice(0, 10),
+                competence: doc.competence,
+              }}
+            />
+          )}
         </Card>
-      )}
+      </div>
     </PageContainer>
+  );
+}
+
+/** Uma ponta da nota (emitente ou destinatário), na tinta de apoio. */
+function ParteDaNota({ rotulo, nome, documento }: { rotulo: string; nome: string | null; documento: string }) {
+  return (
+    <div className="min-w-0 flex-1 rounded-md bg-surface-2 px-3 py-2.5">
+      <p className="c41-rotulo">{rotulo}</p>
+      <p className="mt-0.5 break-words text-body font-semibold text-fg">{nome || "—"}</p>
+      <p className="tnum text-helper text-fg-muted">{documento}</p>
+    </div>
   );
 }

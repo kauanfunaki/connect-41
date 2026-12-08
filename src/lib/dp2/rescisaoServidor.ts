@@ -32,7 +32,7 @@ export async function calcularRescisaoDaPessoa(
   pessoa: PessoaComContrato,
   e: EntradaDaTela
 ): Promise<{ ok: true; calculo: CalculoDaRescisao; media: { media: number; memoria: string } } | { ok: false; erro: string }> {
-  if (!pessoa.dp2Vinculo) return { ok: false, erro: "Sem contrato no DP 2." };
+  if (!pessoa.dp2Vinculo) return { ok: false, erro: "Sem contrato no DP." };
   if (!pessoa.admissionDate) return { ok: false, erro: "Sem data de admissão no cadastro da pessoa." };
   const competencia = e.desligamento.slice(0, 7);
   const tab = tabelasDaCompetencia(competencia, await tabelasDoEscritorio(tenantId));

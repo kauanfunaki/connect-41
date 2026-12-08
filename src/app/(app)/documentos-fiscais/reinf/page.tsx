@@ -1,3 +1,4 @@
+import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Landmark } from "lucide-react";
@@ -5,12 +6,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
-import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { Accordion } from "@/components/ui/Accordion";
-import { Button } from "@/components/ui/Button";
-import { CampoMes } from "@/components/ui/CampoMes";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canActOnSector, canViewSector } from "@/lib/auth/context";
@@ -31,7 +29,6 @@ export const dynamic = "force-dynamic";
 
 const SECTOR = "fiscal";
 const MODULE = "fiscal_documentos";
-const ROTA = "/documentos-fiscais/reinf";
 
 /** A Reinf de um mês se entrega no mês seguinte: a tela abre no mês passado. */
 function mesPassado(hoje: string): string {
@@ -146,15 +143,9 @@ export default async function ReinfPage({ searchParams }: { searchParams: Promis
   const { escolha, empresa, foco } = await escolherEmpresaDaTela(ctx, params.empresa, empresas, { comFoco: true });
 
   const trilha = <Breadcrumb items={[{ label: "Documentos", href: "/documentos-fiscais" }, { label: "EFD-Reinf" }]} />;
-  const filtro = (
-    <FormularioDeFiltro action={ROTA} className="flex items-center gap-2">
-      {params.empresa && <input type="hidden" name="empresa" value={params.empresa} />}
-      <CampoMes compact name="mes" defaultValue={mes} max={hoje.slice(0, 7)} className="w-40" aria-label="Competência" />
-      <Button type="submit" variant="secondary" size="sm">
-        Aplicar
-      </Button>
-    </FormularioDeFiltro>
-  );
+  // A pílula de Competência (07/12/2026, Notion 07/12 ponto 37, MEL-1214):
+  // era o campo de mês sem rótulo com o "Aplicar".
+  const filtro = <PilulaDeCompetencia intervalo={false} de={mes} nomeDe="mes" max={hoje.slice(0, 7)} ligada />;
 
   if (!empresa) {
     return (
@@ -293,7 +284,7 @@ export default async function ReinfPage({ searchParams }: { searchParams: Promis
         declara. O que o acervo não traz e precisa ser informado na transmissão: o tipo de serviço do R-2010 e do R-2020 (tabela 06) e a natureza
         do rendimento do R-4020 (tabela 01). No R-4020 o fato gerador é o pagamento, não a emissão: nota emitida num mês e paga no outro vai no
         mês do pagamento. Pagamento a pessoa física (R-4010) e retenções fora de nota não saem daqui. O envio dos eventos ainda é feito fora do
-        Connect: a transmissão pelo certificado espera a mesma decisão do eSocial do DP 2. Prazo: dia 15 do mês seguinte, antecipado quando não
+        Connect: a transmissão pelo certificado espera a mesma decisão do eSocial do DP. Prazo: dia 15 do mês seguinte, antecipado quando não
         é dia útil.
       </NotaDeFonte>
     </PageContainer>

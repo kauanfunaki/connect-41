@@ -145,7 +145,7 @@ export function importarEventos(texto: string, rubricas: readonly RubricaParaImp
       pessoa = achadas[0];
     }
     if (!pessoa) {
-      if (cpf || nome) avisos.push(`Linha ${i + 2}: ${nome || cpf} não é colaborador desta empresa com contrato no DP 2.`);
+      if (cpf || nome) avisos.push(`Linha ${i + 2}: ${nome || cpf} não é colaborador desta empresa com contrato no DP.`);
       return;
     }
     for (const [indice, r] of mapa) {

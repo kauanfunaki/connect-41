@@ -836,7 +836,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Credencial do setor: cadastrar, editar e marcar quem não vê é da coordenação do setor. Excluir é só do Administrador ou do Super Admin, e não pode ser desfeito.",
       "Credencial pessoal: qualquer pessoa do setor cadastra a sua. Só quem cadastrou edita e exclui; o Administrador também pode excluí-la (quando alguém sai da equipe), sem nunca ver a senha.",
       "O Administrador e o Super Admin não podem ser marcados em “Todos do setor, menos…”: eles gerenciam todas as credenciais do setor.",
-      "Para ver só as pessoais ou só as do setor, use o funil da coluna “Quem vê”.",
+      "Para ver só as pessoais ou só as do setor, clique em “Filtros” e escolha “Quem vê”.",
     ],
   },
 
@@ -1291,7 +1291,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Diferimento, suspensão e parte das reduções pedem o grupo de tributação regular, e produtos com Imposto Seletivo pedem os dados dele. Esta tela ainda não coleta esses grupos.",
       "O rodapé do resultado diz a versão da calculadora e a data da base da Receita usadas na conta.",
       "Contábil e BPO também podem usar a tela: o administrador compartilha o módulo com o setor em Configurações › Setores e módulos (“Compartilhar”).",
-      "O cliente vê o “Simulador da reforma” no portal quando o módulo está ligado. Para deixar só a equipe usar, bloqueie a tela em Configurações › Atendimento ao cliente › Telas liberadas antes de ligar o módulo.",
+      "O cliente vê o “Simulador da reforma” no portal quando o módulo está ligado. Para deixar só a equipe usar, bloqueie a tela em Configurações › Portal do cliente › Telas antes de ligar o módulo.",
     ],
   },
 
@@ -1517,17 +1517,18 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
         passos: [
           "Na barra lateral, no menu do BPO, clique em “Estoque do cliente”.",
           "Em “Trabalhando em”, no topo, escolha a empresa. A empresa precisa ter a conta do Omie ligada em Integrações.",
-          "A aba “Posição” mostra a última posição lida no Omie, com os totais: produtos, abaixo do mínimo e o valor em estoque (saldo vezes o custo médio). A data e a hora da leitura ficam abaixo do título.",
-          "Em “Filtros”, escolha o local de estoque e o recorte (com saldo ou abaixo do mínimo). Sem local, os números são a soma de todos.",
+          "Acima das abas fica o resumo da empresa inteira, que vale para as três: o valor em estoque (saldo vezes o custo médio), quantos produtos têm saldo, quantos estão abaixo do mínimo e quantos têm saldo negativo. Em “Pedem atenção”, cada alerta (também o pedido de venda maior que o saldo) abre a Posição só com aqueles produtos.",
+          "A aba “Posição” mostra a última posição lida no Omie, com a coluna “Situação”: Negativo, Abaixo do mínimo, Pedido maior que o saldo ou Ok.",
+          "Em “Filtros”, escolha o local de estoque, a situação e o saldo (com saldo ou zerados). Sem local, os números são a soma de todos.",
           "Use a busca da barra para achar um produto pelo código ou por parte da descrição.",
           "Clique na linha do produto para abrir a gaveta: os números da última leitura, o saldo em cada local e os últimos movimentos.",
-          "Para trazer a posição mais recente, clique em “Ler de novo”. A leitura roda em segundo plano: a tela mostra a posição anterior com o aviso “Lendo o estoque no Omie” e se atualiza sozinha quando termina. O Omie só repete a mesma consulta depois de um minuto.",
+          "Ao lado do botão “Atualizar do Omie” aparece quando foi a última atualização (“Atualizado há 7 h · hoje às 03:12, automática”). O Connect atualiza sozinho toda madrugada; para trazer a posição mais recente agora, clique no botão. A atualização roda em segundo plano: uma barrinha corre sob o título, a tela mostra a posição anterior e se atualiza sozinha quando termina. O Omie só repete a mesma consulta depois de um minuto, e o botão mostra a hora em que pode pedir de novo. Atualização de mais de um dia, ou que não deu certo, aparece em amarelo, com “Tentar de novo”.",
         ],
       },
       {
         titulo: "Ver os movimentos de um produto",
         passos: [
-          "Abra a aba “Movimentos” e escolha o produto na lista (ou use “Ver o extrato completo” na gaveta do produto).",
+          "Abra a aba “Movimentos” e, em “Qual produto?”, busque pelo código ou pela descrição; ou comece pelos que pedem atenção, logo abaixo, ou escolha na lista (também dá para usar “Ver o extrato completo” na gaveta do produto).",
           "Em “Filtros”, escolha o período (últimos 30 dias, por padrão) e o local.",
           "O extrato é lido na hora no Omie: data, movimento, documento, quantidade (entrada positiva, saída negativa), saldo e custo médio.",
         ],

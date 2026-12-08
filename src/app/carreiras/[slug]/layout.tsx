@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { portalDaRequisicao } from "@/lib/carreiras/portalDaRequisicao";
 import { MARCA_41_CARREIRAS } from "@/lib/carreiras/enderecoDeCarreiras";
+import { redirecionarSeSlugAntigo } from "@/lib/tenants/slugAnteriorServidor";
 // O recorte do triângulo do logo da 41 Tallent (public/41-tallent/marca.png),
 // importado para sair com endereço do próprio Next — vale no endereço do 41
 // Carreiras e no do Connect, sem passar pelo proxy.
@@ -31,6 +32,12 @@ export async function generateViewport({ params }: { params: Promise<{ slug: str
   return portal?.da41 ? { themeColor: "#3b0670", colorScheme: "light" } : {};
 }
 
-export default function PortalDeVagasLayout({ children }: { children: ReactNode }) {
+/**
+ * O link antigo do portal (08/12/2026, MIG-1195): com o slug que o escritório
+ * tinha antes do `scripts/tenants/unificar-41.ts`, redireciona (308) para o de
+ * agora, com o resto do caminho e a query — ver `src/lib/tenants/slugAnterior.ts`.
+ */
+export default async function PortalDeVagasLayout({ children, params }: { children: ReactNode; params: Promise<{ slug: string }> }) {
+  await redirecionarSeSlugAntigo("carreiras", (await params).slug);
   return children;
 }

@@ -24,8 +24,14 @@ type Props = {
    * `FiltrosDaTela` (`NavegacaoSemRecarregar`).
    */
   filtro?: boolean;
-  /** Ícone à esquerda do label — herda a cor do tom. */
+  /** Ícone à esquerda do label, no quadradinho tingido — herda a cor do tom. */
   icon?: React.ReactNode;
+  /**
+   * A cor do quadradinho do ícone quando ela é a do que o cartão conta, e não
+   * a do número de agora (ícones tingidos, Notion 07/12, MEL-1202): os cartões
+   * do topo do Início. Sem ela, o ícone segue o `tom`.
+   */
+  corDoIcone?: TomDaMetrica;
   /** Texto de apoio ao lado do valor, ex: "+3 este mês", "2 vencidos". */
   sub?: string;
   /** Linha de apoio embaixo do valor (o `detalhe` da `FaixaDeTotais`). */
@@ -138,6 +144,7 @@ export function MetricCard({
   value,
   href,
   icon,
+  corDoIcone,
   sub,
   detalhe,
   comparacao,
@@ -159,12 +166,15 @@ export function MetricCard({
   const corDoRotulo = destaque ? "text-on-brand/90" : "text-fg-secondary";
   const corDoApoio = destaque ? "text-on-brand/90" : "text-fg-muted";
   const iconeFinal = icon ?? (tom && comIconeDoTom ? iconeDoTom(tom) : null);
+  const seloDoIcone = !destaque && corDoIcone ? COR_DO_TOM[corDoIcone].selo : cores.selo;
   const content = (
     <>
       <div className="flex items-center gap-2 min-w-0">
+        {/* O quadradinho tingido (Notion 07/12, MEL-1202, opção B): raio `md`,
+            e não mais o `lg`, que a 28 px fazia dele um círculo. */}
         {iconeFinal && (
           <span
-            className={`hidden sm:inline-flex w-7 h-7 rounded-lg items-center justify-center flex-shrink-0 [&>svg]:w-4 [&>svg]:h-4 ${cores.selo}`}
+            className={`hidden sm:inline-flex w-7 h-7 rounded-md items-center justify-center flex-shrink-0 [&>svg]:w-4 [&>svg]:h-4 ${seloDoIcone}`}
           >
             {iconeFinal}
           </span>

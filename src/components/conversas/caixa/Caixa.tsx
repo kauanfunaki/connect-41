@@ -170,8 +170,10 @@ export type CartaoDeConversaProps = {
   /** Fundo e borda da marca: pede a atenção de quem vê (a conversa passada para a pessoa). */
   destaque?: boolean;
   /**
-   * Barra colorida na borda esquerda, com a dica ao passar o mouse (13/11/2026):
-   * no Atendimento, o setor em que a conversa está, para quem vê todas.
+   * Filete colorido na borda esquerda, com a dica ao passar o mouse (13/11/2026):
+   * no Atendimento, o setor em que a conversa está, e cinza-escuro enquanto não
+   * tem setor. Com 4px desde 07/12/2026 (MEL-1190, escolha 13 · A): fino, para
+   * a cor do setor não brigar com o selo e com a cor das áreas do menu.
    */
   faixa?: { cor: string; rotulo: string } | null;
   /** Antes do cartão, fora do link: a caixa de seleção do lote. */
@@ -193,7 +195,7 @@ export function CartaoDeConversa(p: CartaoDeConversaProps) {
           role="img"
           aria-label={p.faixa.rotulo}
           title={p.faixa.rotulo}
-          className="w-2 shrink-0 rounded-l-[7px] cursor-help"
+          className="w-1 shrink-0 rounded-l-[7px] cursor-help"
           style={{ backgroundColor: p.faixa.cor }}
         />
       )}

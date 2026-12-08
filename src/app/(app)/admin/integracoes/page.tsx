@@ -135,6 +135,9 @@ export default async function IntegracoesPage({
   // configura tudo, inclusive as credenciais do OAuth App (04/11/2026).
   const podeGerirGithub = await podeNoModulo(ctx, GITHUB_MODULE, "gerir");
   const verGithub = ehSuperAdmin && podeGerirGithub;
+  // O atalho "Abrir a Ceci" do bloco da chave de IA (08/12/2026, tema 18B): só
+  // para quem abre a tela — ela é do módulo "Ceci" do setor.
+  const abreACeci = podeConfigurar && (await podeNoModulo(ctx, "tech_ceci", "ver"));
   const github = verGithub ? await integrationView(ctx.tenantId).catch(() => null) : null;
   const [integracoes, contasOmie, empresasParaOmie, serpro, aiConfig, { labels: nomesDosSetores }, credencialOps, smtpConfig] = podeConfigurar
     ? await Promise.all([
@@ -227,7 +230,9 @@ export default async function IntegracoesPage({
       chave: "ia",
       nome: "Chave de IA",
       icone: <Sparkles />,
-      descricao: "O provedor e a chave usados por todos os agentes de IA do Connect.",
+      // Só a chave mora aqui (08/12/2026, tema 18B): os agentes, as respostas,
+      // as chamadas e quem usa estão na tela Ceci da Tech.
+      descricao: "O provedor e a chave usados por todos os agentes de IA do Connect. Os agentes e o gasto ficam na Ceci.",
       selo: aiConfig ? { tom: "sucesso", rotulo: aiConfig.provider === "OPENAI" ? "OpenAI" : "Anthropic" } : { tom: "neutro", rotulo: "Sem chave" },
       estado: aiConfig ? "ligada" : "desligada",
       detalhe: aiConfig ? `Modelo ${aiConfig.model}` : "Sem chave, a IA fica desligada.",
@@ -351,6 +356,14 @@ export default async function IntegracoesPage({
             />
           ) : bloco.chave === "ia" ? (
             <div className="flex flex-col gap-3">
+              {abreACeci && (
+                <Aviso tom="neutro" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <p className="min-w-0 flex-1 text-fg-secondary">Os agentes, as respostas, as chamadas e o gasto ficam na Ceci.</p>
+                  <Button href="/ceci?aba=agentes" variant="secondary" size="sm">
+                    Abrir a Ceci
+                  </Button>
+                </Aviso>
+              )}
               <AiConfigForm
                 hasConfig={Boolean(aiConfig)}
                 defaultValues={aiConfig ? { provider: aiConfig.provider, model: aiConfig.model } : undefined}

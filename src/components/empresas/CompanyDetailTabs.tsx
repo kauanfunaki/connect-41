@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { LayoutGrid, Users, Briefcase, FileSpreadsheet, FileText, FolderOpen, History, KeyRound, MessageCircle, Network } from "lucide-react";
+import { LayoutGrid, Contact, Briefcase, FileSpreadsheet, FileText, FolderOpen, History, KeyRound, MessageCircle, Network } from "lucide-react";
 import { Tabs } from "@/components/ui/Tabs";
 
 type Props = {
@@ -61,7 +61,9 @@ export function CompanyDetailTabs({
   const tabs = [
     { key: "overview", label: "Visão geral", icon: <LayoutGrid /> },
     { key: "filiais", label: "Filiais", icon: <Network /> },
-    { key: "people", label: "Pessoas", icon: <Users /> },
+    // "Contatos" desde 07/12/2026 (Notion, ponto 27): a aba mostra quem fala pela
+    // empresa e, para o DP, o quadro dela. A chave segue "people" para os links salvos.
+    { key: "people", label: "Contatos", icon: <Contact /> },
     { key: "operations", label: "RH & operação", icon: <Briefcase /> },
     ...(sped ? [{ key: "sped", label: "SPED", icon: <FileSpreadsheet /> }] : []),
     ...(documents ? [{ key: "documents", label: "Documentos", icon: <FileText /> }] : []),

@@ -54,14 +54,14 @@ describe("colaboradoresDaEmpresa", () => {
     }
   });
 
-  it("conta os inativos fora da lista só quando o filtro esconde inativos", async () => {
-    await colaboradoresDaEmpresa(CTX, "emp1", { kind: "ativos" }, { numero: 1, tamanho: 50 });
-    expect(person.count).toHaveBeenCalledTimes(2);
-    expect(args(person.count, 1).where).toMatchObject({ currentCompanyId: "emp1", active: false });
-
-    person.count.mockClear();
-    await colaboradoresDaEmpresa(CTX, "emp1", { kind: "todos" }, { numero: 1, tamanho: 50 });
-    expect(person.count).toHaveBeenCalledTimes(1);
+  it("conta ativos e inativos da empresa para as abas de situação, com qualquer filtro (MEL-1206)", async () => {
+    for (const kind of ["ativos", "todos"] as const) {
+      person.count.mockClear();
+      await colaboradoresDaEmpresa(CTX, "emp1", { kind }, { numero: 1, tamanho: 50 });
+      expect(person.count).toHaveBeenCalledTimes(3);
+      expect(args(person.count, 1).where).toMatchObject({ currentCompanyId: "emp1", active: true });
+      expect(args(person.count, 2).where).toMatchObject({ currentCompanyId: "emp1", active: false });
+    }
   });
 });
 
@@ -99,6 +99,6 @@ describe("buscarEmTodasAsEmpresas", () => {
     const r = await buscarEmTodasAsEmpresas(CTX, "a", { kind: "todos" });
     expect(r.itens).toHaveLength(LIMITE_DA_BUSCA);
     expect(r.temMais).toBe(true);
-    expect(r.inativos).toBe(0);
+    expect(person.count).toHaveBeenCalledTimes(2);
   });
 });

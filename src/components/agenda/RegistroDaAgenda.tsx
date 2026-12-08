@@ -13,7 +13,7 @@ import { CampoData } from "@/components/ui/CampoData";
 import { CampoDataHora } from "@/components/ui/CampoDataHora";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useConfirm } from "@/components/ui/useConfirm";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import { diaDaListaLabel } from "@/lib/agenda";
 import type { Slot } from "@/lib/agendaExpediente";
@@ -162,15 +162,12 @@ export function JanelaDoRegistro({ acoes, companies, registro, slot, onClose }: 
         />
 
         <CampoForm label="Empresa" htmlFor="registro-empresa">
-          <SearchableSelect
+          <CampoDeEmpresa
             id="registro-empresa"
             name="companyId"
-            options={opcoesDeEmpresa(companies)}
+            opcoes={opcoesDeEmpresa(companies)}
             defaultValue={registro?.empresa?.id ?? ""}
-            avatar
-            lembrarRecentes="empresas"
             vazioLabel="Nenhuma"
-            placeholder="Buscar empresa…"
           />
         </CampoForm>
 

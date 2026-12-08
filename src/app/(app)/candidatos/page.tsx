@@ -13,10 +13,11 @@ import { formatInstantDate } from "@/lib/format";
 import { lerLista } from "@/lib/filtroNaUrl";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { inativarCandidatosEmMassa } from "./actions";
-import { FiltrosDasColunasNaUrl } from "@/components/shared/FiltroDeColunas";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 
 const PER_PAGE = 20;
+/** O "(sem tag)" do filtro de tag. */
+const SEM_TAG = "sem-tag";
 
 // Inativados em massa continuavam poluindo a lista (a coluna Status existia,
 // o filtro não) — por isso o default é "ativos", com saída explícita.
@@ -33,7 +34,9 @@ export default async function CandidatosPage({
   searchParams: Promise<{ search?: string; page?: string; tag?: string | string[]; status?: string }>;
 }) {
   const { search, page, tag, status } = await searchParams;
-  const tagsEscolhidas = lerLista(tag);
+  // "sem-tag" é o "(sem tag)" do painel do Filtros (07/12/2026, MEL-1206): no
+  // painel o valor vazio é "sem filtro". O "" do funil antigo segue valendo.
+  const tagsEscolhidas = lerLista(tag).map((t) => (t === SEM_TAG ? "" : t));
   const { ctx, setor } = await abrirTelaDoModulo("recrutamento_candidatos");
   const canCreate = canManageSector(ctx, setor);
 
@@ -104,7 +107,7 @@ export default async function CandidatosPage({
       .filter((g) => nomeDaTag.has(g.tagId))
       .map((g) => ({ valor: g.tagId, rotulo: nomeDaTag.get(g.tagId)!, n: g._count._all }))
       .sort((a, b) => a.rotulo.localeCompare(b.rotulo, "pt-BR", { sensitivity: "base" })),
-    ...(semTag > 0 ? [{ valor: "", rotulo: "(sem tag)", n: semTag }] : []),
+    ...(semTag > 0 ? [{ valor: SEM_TAG, rotulo: "(sem tag)", n: semTag }] : []),
   ];
 
   const totalPages = Math.ceil(total / PER_PAGE);
@@ -117,7 +120,7 @@ export default async function CandidatosPage({
     for (const [k, v] of Object.entries(merged)) {
       if (v) q.set(k, v);
     }
-    for (const t of tagsEscolhidas) q.append("tag", t);
+    for (const t of tagsEscolhidas) q.append("tag", t || SEM_TAG);
     return `/candidatos?${q.toString()}`;
   }
 
@@ -137,8 +140,8 @@ export default async function CandidatosPage({
 
       {/* No casco das irmãs Vagas e Testes (DRG-13, 07/10/2026): a contagem na
           barra, a busca e o Filtros à direita — eram soltos acima da tabela.
-          Situação no botão "Filtros" (o padrão é "Ativos", sem parâmetro); a
-          tag é o funil da coluna — eram os dois no painel antigo. */}
+          Situação e tag no botão "Filtros" (o padrão é "Ativos", sem
+          parâmetro). A tag foi o funil da coluna até 07/12/2026 (MEL-1206). */}
       <CascoDaTabela
         contagem={contarItens(total, "candidato", "candidatos")}
         busca={<DebouncedSearchInput placeholder="Buscar por nome, e-mail ou CPF…" className="w-72 max-w-full" />}
@@ -152,12 +155,11 @@ export default async function CandidatosPage({
                 vazioLabel: "Ativos",
                 opcoes: STATUS_FILTERS.filter((s) => s.value !== "ativos").map((s) => ({ value: s.value, label: s.label })),
               },
+              { chave: "tag", rotulo: "Tag", vazioLabel: "Todas", opcoes: opcoesDeTag.map((o) => ({ value: o.valor, label: o.rotulo, n: o.n })) },
             ]}
           />
         }
       >
-        <FiltrosDasColunasNaUrl colunas={[{ chave: "tag", rotulo: "Tags" }]} />
-
         {candidatos.length === 0 ? (
           <EmptyState
             icon={<UserSearch />}
@@ -181,7 +183,6 @@ export default async function CandidatosPage({
             }))}
             canCreate={canCreate}
             inativarCandidatosEmMassa={inativarCandidatosEmMassa}
-            opcoesDeTag={opcoesDeTag}
           />
         )}
       </CascoDaTabela>

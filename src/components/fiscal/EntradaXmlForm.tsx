@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { ArrowRight, CheckCircle2, Copy, XCircle, Building2, HelpCircle } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { CampoForm } from "@/components/ui/CampoForm";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { FormFooter } from "@/components/ui/FormFooter";
@@ -130,14 +130,11 @@ export function CampoDaEmpresaDoXml({ empresas, onChange }: { empresas: EmpresaD
     >
       {/* Com busca (achado do polimento de 30/09): eram ~394 empresas num
           `<select>` nativo, a mesma regra das outras escolhas de empresa. */}
-      <SearchableSelect
+      <CampoDeEmpresa
         id="companyId"
         name="companyId"
-        options={opcoesDeEmpresa(empresas.map((e) => ({ ...e, nome: nomeExibicao(e) })))}
-        avatar
-        lembrarRecentes="empresas"
+        opcoes={opcoesDeEmpresa(empresas.map((e) => ({ ...e, nome: nomeExibicao(e) })))}
         vazioLabel="Deduzir do XML"
-        placeholder="Buscar por nome ou CNPJ…"
         onChange={onChange}
       />
     </CampoForm>

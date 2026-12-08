@@ -21,6 +21,7 @@ const m = vi.hoisted(() => ({
   groupBy: vi.fn(),
   aggregateDasBaixas: vi.fn(),
   costCenterFindFirst: vi.fn(),
+  opcoesDoFiltro: vi.fn(),
 }));
 
 class NaoAchou extends Error {}
@@ -80,14 +81,17 @@ vi.mock("./AdiantamentosDaEmpresa", () => ({ AdiantamentosDaEmpresa: function Ad
 vi.mock("./CartoesDaEmpresa", () => ({ CartoesDaEmpresa: function CartoesDaEmpresa() {} }));
 vi.mock("@/components/empresas/FiltroDaEmpresa", () => ({ FiltroDaEmpresa: function FiltroDaEmpresa() {}, EscolhaAEmpresa: function EscolhaAEmpresa() {} }));
 vi.mock("@/components/shared/Pagination", () => ({ Pagination: function Pagination() {} }));
-vi.mock("@/components/shared/FiltroDeColunas", () => ({ FiltrosDasColunasNaUrl: function FiltrosDasColunasNaUrl() {} }));
+vi.mock("@/components/shared/FiltroDeColunas", () => ({ PainelDasColunas: function PainelDasColunas() {} }));
+vi.mock("@/components/shared/FiltrosDaTela", () => ({ FiltrosDaTela: function FiltrosDaTela() {} }));
+// As opções dos campos que eram o funil das colunas (07/12/2026, MEL-1206).
+vi.mock("@/lib/financeiro/funilDasContas", () => ({ opcoesDoFiltroDasContas: m.opcoesDoFiltro }));
 vi.mock("@/components/shared/BotaoDeExportar", () => ({ BotaoDeExportar: function BotaoDeExportar() {} }));
 
 const { ContasPage } = await import("./ContasPage");
 const { ContasTable } = await import("./ContasTable");
 const { AcoesEmLoteDasContas } = await import("./AcoesEmLoteDasContas");
 const { Pagination } = await import("@/components/shared/Pagination");
-const { FiltrosDasColunasNaUrl } = await import("@/components/shared/FiltroDeColunas");
+const { FiltrosDaTela } = await import("@/components/shared/FiltrosDaTela");
 const { BotaoDeExportar } = await import("@/components/shared/BotaoDeExportar");
 
 // 13/11/2026 às 12h em São Paulo.
@@ -193,7 +197,7 @@ describe("Contas a pagar paginada, com um usuário só do BPO", () => {
     expect(linhas).toHaveLength(50);
     // Com a empresa escolhida, o nome dela não vai em cada linha.
     expect(linhas.every((l) => l.empresa === undefined)).toBe(true);
-    expect(tabela.props).toMatchObject({ empresa: "c1", filtrado: false, mostrarEmpresa: false, mostrarCentro: false });
+    expect(tabela.props).toMatchObject({ filtrado: false, mostrarEmpresa: false, mostrarCentro: false });
 
     const [paginacao] = achar(pagina, Pagination);
     expect(paginacao.props).toMatchObject({ page: 2, totalPages: 3, total: 130, rotulo: "contas" });
@@ -206,14 +210,22 @@ describe("Contas a pagar paginada, com um usuário só do BPO", () => {
     expect(lote.props).toMatchObject({ paginada: true, comCentro: false, aPagar: true });
   });
 
-  it("o funil da URL entra na consulta, a faixa 'Filtro nas colunas' aparece e a exportação o leva", async () => {
+  it("o filtro da coluna na URL entra na consulta, vira campo do painel do Filtros e a exportação o leva", async () => {
     m.count.mockResolvedValueOnce(3).mockResolvedValueOnce(0).mockResolvedValueOnce(400);
     m.findMany.mockResolvedValueOnce([entrada("2026-11-20"), entrada("2026-11-21"), entrada("2026-11-22")]);
+    m.opcoesDoFiltro.mockResolvedValueOnce([{ value: "f1", label: "Fornecedor Um", n: 2 }]);
 
     const pagina = await abrir("PAGAR", { empresa: "c1", contraparte: ["f1", "f2"] });
 
     expect(m.findMany.mock.calls[0][0].where.AND).toEqual([{ counterpartyId: { in: ["f1", "f2"] } }]);
-    expect(achar(pagina, FiltrosDasColunasNaUrl)).toHaveLength(1);
+    // O funil do cabeçalho saiu: o Fornecedor é um campo do painel. O já
+    // filtrado vem com as opções (a etiqueta diz o nome); os outros pedem ao abrir.
+    const campos = achar(pagina, FiltrosDaTela).find((f) => f.props.naBarra)!.props.campos as { chave: string; opcoes: unknown[]; carregarOpcoes?: unknown }[];
+    expect(campos.map((c) => c.chave)).toEqual(["recorte", "competencia", "vencimento", "contraparte", "categoria", "situacao"]);
+    const fornecedor = campos.find((c) => c.chave === "contraparte")!;
+    expect(fornecedor.opcoes).toEqual([{ value: "f1", label: "Fornecedor Um", n: 2 }]);
+    expect(fornecedor.carregarOpcoes).toBeUndefined();
+    expect(typeof campos.find((c) => c.chave === "categoria")!.carregarOpcoes).toBe("function");
     const [exportar] = achar(pagina, BotaoDeExportar);
     expect(exportar.props.href).toBe("/pagar/exportar?empresa=c1&recorte=todas&contraparte=f1&contraparte=f2");
     // Uma página só: a barra do lote não precisa dizer "nesta página".

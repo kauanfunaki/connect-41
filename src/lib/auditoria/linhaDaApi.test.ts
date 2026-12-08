@@ -24,17 +24,27 @@ describe("linha da chamada da API", () => {
     expect(linhaDaChamadaDaApi(chamada({ route: "/api/v1/documentos-fiscais/{id}/xml" })).frase[0].texto).toBe("baixou ");
   });
 
+  it("a escrita da fase 2 diz o que gravou: a mesma rota lê no GET e abre no POST", () => {
+    const abriu = linhaDaChamadaDaApi(chamada({ method: "POST", route: "/api/v1/chamados", status: 201, records: 1 }));
+    expect(abriu.frase.map((p) => p.texto).join("")).toBe("abriu um chamado pela API");
+    expect(abriu.area.rotulo).toBe("Chamados");
+    const moveu = linhaDaChamadaDaApi(chamada({ method: "PATCH", route: "/api/v1/tarefas/{id}/situacao", records: 1 }));
+    expect(moveu.frase.map((p) => p.texto).join("")).toBe("moveu uma tarefa de coluna pela API");
+  });
+
   it("o filtro de área recorta pelas rotas", () => {
-    expect(rotasDaArea("chamados")).toEqual(["/api/v1/chamados", "/api/v1/chamados/{id}"]);
-    expect(rotasDaArea("dp")).toEqual([]);
+    expect(rotasDaArea("chamados")).toEqual(["/api/v1/chamados", "/api/v1/chamados/{id}", "/api/v1/chamados/{id}/comentarios"]);
+    expect(rotasDaArea("dp")).toEqual(["/api/v1/dp/colaboradores", "/api/v1/dp/colaboradores/{id}"]);
+    expect(rotasDaArea("societario")).toEqual([]);
   });
 });
 
 describe("toda rota da chave tem frase na Auditoria", () => {
-  it("as rotas só da chave no OpenAPI, e a /eu, estão na lista da linha", async () => {
+  it("as chamadas só da chave no OpenAPI, e a /eu, estão na lista da linha", async () => {
     const { OPERACOES } = await import("@/lib/api-v1/openapi");
-    const { ROTAS_DA_API_NO_LOG } = await import("./linhaDaApi");
-    const daChave = OPERACOES.filter((o) => o.soChave).map((o) => o.caminho);
-    expect([...ROTAS_DA_API_NO_LOG].sort()).toEqual(["/api/v1/eu", ...daChave].sort());
+    const { CHAMADAS_DA_API_NO_LOG, ROTAS_DA_API_NO_LOG } = await import("./linhaDaApi");
+    const daChave = OPERACOES.filter((o) => o.soChave).map((o) => `${o.metodo.toUpperCase()} ${o.caminho}`);
+    expect([...CHAMADAS_DA_API_NO_LOG].sort()).toEqual(["GET /api/v1/eu", ...daChave].sort());
+    expect(new Set(ROTAS_DA_API_NO_LOG).size).toBe(ROTAS_DA_API_NO_LOG.length);
   });
 });

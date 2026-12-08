@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { CampoForm } from "@/components/ui/CampoForm";
-import { CampoData } from "@/components/ui/CampoData";
+import { CampoPeriodo } from "@/components/ui/CampoPeriodo";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -255,11 +255,9 @@ export default async function IndicadoresDoDp2({ searchParams }: { searchParams:
             <CampoForm label="Departamento contém" htmlFor="rel-dep">
               <Input id="rel-dep" name="dep" defaultValue={pedido.departamento ?? ""} maxLength={80} />
             </CampoForm>
-            <CampoForm label="Admitidos de" htmlFor="rel-adde">
-              <CampoData id="rel-adde" name="adDe" defaultValue={pedido.admitidosDe ?? undefined} />
-            </CampoForm>
-            <CampoForm label="Admitidos até" htmlFor="rel-adate">
-              <CampoData id="rel-adate" name="adAte" defaultValue={pedido.admitidosAte ?? undefined} />
+            {/* As duas datas numa caixa só, com os atalhos (08/12/2026, MEL-1214): eram "Admitidos de" e "Admitidos até" soltos. */}
+            <CampoForm label="Admitidos entre" htmlFor="rel-admitidos" className="sm:col-span-2">
+              <CampoPeriodo id="rel-admitidos" nomeDe="adDe" nomeAte="adAte" defaultDe={pedido.admitidosDe ?? ""} defaultAte={pedido.admitidosAte ?? ""} aria-label="Admitidos entre" />
             </CampoForm>
             <CampoForm label="Ordenar por" htmlFor="rel-ordem">
               <Select id="rel-ordem" name="ordem" defaultValue={pedido.ordem ?? ""}>

@@ -30,7 +30,9 @@ import { atalhoPorId, avaliarAtalhos, sortearPedidos } from "./atalhos";
 import { ehDiaDeTrabalho, indiceDoDesafio, quadroDaSequencia, sequenciaDeDias, type SemanaDoQuadro, type Sequencia } from "./sequencia";
 import { usoPorId, type AtivosPorNivel, type Banco, type LinhaDoUso } from "./saude";
 import { feriadosDoEscritorio } from "@/lib/feriados";
-import { diasDasAusencias, periodoDaFolgaDaEscala, periodoDasFerias, periodoDasFeriasDoDp2, periodoDoAfastamento } from "./ausencias";
+import { ausenciasDosRegistros } from "./ausencias";
+import { afastamentosDoDp } from "@/lib/dp/cicloServidor";
+import { ausenciasDoDpDasPessoas } from "@/lib/dp2/ausenciasServidor";
 import { metaDaPessoa } from "./metaServidor";
 import {
   melhorDoMes, montarMediaDosTestes, montarRanking, numeroEmTexto, posicaoDe, recorteDoRanking, semQuemSaiu,
@@ -303,10 +305,16 @@ const diasDoDesafio = cache(async (userId: string): Promise<string[]> => {
 export const feriadosDaSequencia = cache((tenantId: string) => feriadosDoEscritorio(tenantId));
 
 /**
- * Os dias em que a pessoa estava ausente — férias, afastamento, falta abonada,
- * folga da escala (Notion 07/12, ponto 15, FUN-1192; ver ./ausencias.ts) —,
+ * Os dias em que a pessoa estava ausente — férias e afastamento do DP, folga
+ * da escala (Notion 07/12, ponto 15, FUN-1192; ver ./ausencias.ts) —,
  * pela ficha em Pessoas ligada à conta. Sem ficha ligada, nenhum. Memorizado
  * por requisição; erro de leitura não derruba a sequência.
+ *
+ * Lido a cada requisição, nada gravado (19.12): o registro lançado depois do
+ * dia — atestado, falta abonada, folga marcada na escala — vale na próxima
+ * leitura, sem recálculo no ponto em que o DP grava. Os mais recentes primeiro
+ * (pela data do período), para o teto de linhas nunca cortar um lançamento
+ * retroativo da semana em favor de um registro antigo.
  */
 export const ausenciasDaSequencia = cache(async (tenantId: string, userId: string, hoje: string): Promise<Set<string>> => {
   try {
@@ -314,20 +322,16 @@ export const ausenciasDaSequencia = cache(async (tenantId: string, userId: strin
     const pessoa = await db.person.findFirst({ where: { tenantId, linkedUserId: userId }, select: { id: true } });
     if (!pessoa) return new Set();
     const where = { tenantId, personId: pessoa.id };
-    const [ferias, feriasDoDp2, afastamentos, folgas] = await Promise.all([
-      db.vacation.findMany({ where, select: { startDate: true, returnDate: true, days: true, status: true }, take: 200 }),
-      db.dp2Ferias.findMany({ where, select: { inicioGozo: true, diasGozo: true }, take: 200 }),
-      db.absence.findMany({ where, select: { type: true, status: true, startDate: true, returnDate: true, lostDays: true }, take: 500 }),
-      db.scheduleEntry.findMany({ where: { ...where, dayOff: true }, select: { date: true, dayOff: true, status: true }, take: 1000 }),
+    // DP único (MIG-1173, etapa 5): as férias e os afastamentos são os do DP
+    // (Dp2Ferias e os S-2230); as tabelas do DP atual caíram. Os atestados e as
+    // faltas abonadas vêm de DP › Colaboradores › Atestados e faltas (08/12/2026).
+    const [feriasDoDp2, afastamentos, folgas, atestadosEFaltasAbonadas] = await Promise.all([
+      db.dp2Ferias.findMany({ where, select: { inicioGozo: true, diasGozo: true }, orderBy: { inicioGozo: "desc" }, take: 200 }),
+      afastamentosDoDp(tenantId, { personIds: [pessoa.id] }),
+      db.scheduleEntry.findMany({ where: { ...where, dayOff: true }, select: { date: true, dayOff: true, status: true }, orderBy: { date: "desc" }, take: 1000 }),
+      ausenciasDoDpDasPessoas(tenantId, [pessoa.id]),
     ]);
-    return diasDasAusencias(
-      [
-        ...ferias.map(periodoDasFerias),
-        ...feriasDoDp2.map(periodoDasFeriasDoDp2),
-        ...afastamentos.map((a) => periodoDoAfastamento(a, hoje)),
-        ...folgas.map(periodoDaFolgaDaEscala),
-      ].filter((p): p is NonNullable<typeof p> => p !== null),
-    );
+    return ausenciasDosRegistros({ feriasDoDp2, afastamentos, folgas, atestadosEFaltasAbonadas }, hoje);
   } catch (err) {
     console.error("[academia] ausências da pessoa", err);
     return new Set();

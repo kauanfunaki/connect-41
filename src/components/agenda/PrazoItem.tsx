@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheck, Briefcase, CalendarDays, CreditCard, FileSignature, FileWarning, HandCoins, KeyRound, Landmark, ListTodo, MessageSquareWarning, Palmtree, Receipt, Scale, Stethoscope, Wrench } from "lucide-react";
+import { BadgeCheck, Briefcase, CalendarDays, CreditCard, FileSignature, FileWarning, HandCoins, KeyRound, Landmark, ListTodo, MessageSquareWarning, Palmtree, Receipt, Scale, Wrench } from "lucide-react";
 import type { PrazoDaAgenda, TipoDePrazo } from "@/lib/prazosDaAgendaRegras";
 import { horaDoInstante, quemDoRegistro, type RegistroDaAgenda } from "@/lib/agendaRegistros";
 import { IconeDoRegistro, estiloDoRegistro, useAbrirRegistro } from "./RegistroDaAgenda";
@@ -23,7 +23,6 @@ const ICONE: Record<TipoDePrazo, React.ReactNode> = {
   pendencia: <MessageSquareWarning />,
   processo: <FileSignature />,
   ferias: <Palmtree />,
-  exame: <Stethoscope />,
   vaga: <Briefcase />,
   certificado: <KeyRound />,
   // Os prazos do Societário que vieram da Minha área (fila única, 28/10/2026).

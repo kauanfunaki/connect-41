@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BellRing, CircleCheck, CirclePause, CircleX, FlaskConical, Hourglass, Inbox, ListOrdered, LoaderCircle, MessageSquareText, ScanSearch, type LucideIcon } from "lucide-react";
+import { BellRing, CircleCheck, Clock3, CirclePause, CircleX, FlaskConical, Hourglass, Inbox, ListOrdered, LoaderCircle, MessageSquareText, ScanSearch, type LucideIcon } from "lucide-react";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { Badge } from "@/components/ui/Badge";
 import { AvatarImage } from "@/components/shared/AvatarImage";
@@ -28,7 +28,9 @@ import { NIVEL_DOS_CHAMADOS } from "@/lib/prioridade";
 /**
  * Um acontecimento: o texto, o balão do comentário e a data e a hora. A data
  * vai no texto secundário (07/12/2026, Notion 07/12, ponto 30): no `fg-muted`,
- * sobre a tinta da situação, quase não se lia.
+ * sobre a tinta da situação, quase não se lia. Desde a escolha A do tema 9
+ * (07/12/2026, MEL-1207), em 13 px (`text-helper`; era o `text-micro`, de
+ * 11 px) e com o relógio na frente.
  */
 function Acontecimento({ a, destaque }: { a: Atividade; destaque: boolean }) {
   return <span className="flex min-w-0 flex-col gap-px">
@@ -36,7 +38,7 @@ function Acontecimento({ a, destaque }: { a: Atividade; destaque: boolean }) {
       <span className="min-w-0 break-words">{a.texto}</span>
       {a.comentario && <button type="button" data-dica={a.comentario} aria-label={`Comentário: ${a.comentario}`} className="relative z-10 inline-flex size-5 shrink-0 items-center justify-center rounded text-fg-muted hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-brand"><MessageSquareText size={14} aria-hidden /></button>}
     </span>
-    <time dateTime={a.quando.toISOString()} className="text-micro text-fg-secondary tabular-nums">{formatInstantDateTime(a.quando, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
+    <time dateTime={a.quando.toISOString()} className="inline-flex items-center gap-1 text-helper text-fg-secondary tabular-nums"><Clock3 size={13} aria-hidden className="shrink-0" />{formatInstantDateTime(a.quando, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
   </span>;
 }
 
@@ -53,7 +55,12 @@ const PAINEL_DO_TOM: Record<TomDoSelo, string> = {
   neutro: "bg-surface-2 border-border text-fg-muted",
 };
 const TOM_DA_IDADE = { recente: "sucesso", normal: "neutro", parada: "atencao" } as const;
-/** Um dado do pé do cartão (prioridade, prazo, equipe…). */
+/**
+ * Um dado do pé do cartão (prioridade, prazo, equipe…). O `flex-1` parte do
+ * zero (`flex: 1 1 0%`): com espaço, as colunas ficam iguais e ocupam a
+ * largura; sem, quebram para a linha de baixo em vez de espremer o texto
+ * (`min-w-max`).
+ */
 const DADO = "flex min-w-max flex-1 flex-col gap-0.5";
 
 type Props = {
@@ -135,10 +142,6 @@ export function CartaoDoChamado(p: Props) {
           <dd className="tabular-nums text-fg">{formatInstantDate(p.prazo.vence)} <span className={`font-semibold ${p.prazo.atrasado ? "text-danger" : "text-fg-secondary"}`}>· {prazoRelativo(p.prazo.vence, p.agora)}</span></dd>
         </div>}
         <div className={DADO}>
-          <dt className="text-micro text-fg-muted">Equipe</dt>
-          <dd>{p.responsaveis.length ? <span role="img" aria-label={`Responsáveis: ${nomes}`} data-dica={nomes} className="relative z-10 flex -space-x-1.5">{p.responsaveis.map(r => <AvatarImage key={r.id} src={r.foto ?? null} name={r.nome} size={22} />)}</span> : <span className="italic text-fg-muted">Sem responsável</span>}</dd>
-        </div>
-        <div className={DADO}>
           <dt className="text-micro text-fg-muted">Aberto em</dt>
           <dd className="tabular-nums text-fg">{formatInstantDate(p.criadoEm)}</dd>
         </div>
@@ -146,6 +149,11 @@ export function CartaoDoChamado(p: Props) {
           <dt className="text-micro text-fg-muted">Fila</dt>
           <dd className="flex items-center gap-2 tabular-nums text-fg">Posição {p.fila.posicao} de {p.fila.total}{p.fila.reordenar && <span className="relative z-10"><MoverNaFila id={p.id} version={p.version} posicao={p.fila.posicao} total={p.fila.total} titulo={p.titulo} /></span>}</dd>
         </div>}
+        {/* A Equipe por último, encostada à direita, embaixo do "há N dias" (escolha A do tema 9, MEL-1207). */}
+        <div className={`${DADO} items-end text-right`}>
+          <dt className="text-micro text-fg-muted">Equipe</dt>
+          <dd>{p.responsaveis.length ? <span role="img" aria-label={`Responsáveis: ${nomes}`} data-dica={nomes} className="relative z-10 flex -space-x-1.5">{p.responsaveis.map(r => <AvatarImage key={r.id} src={r.foto ?? null} name={r.nome} size={22} />)}</span> : <span className="italic text-fg-muted">Sem responsável</span>}</dd>
+        </div>
       </dl>
     </div>} />;
 }

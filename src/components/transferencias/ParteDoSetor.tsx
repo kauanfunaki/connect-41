@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { AvatarImage } from "@/components/shared/AvatarImage";
+import { CartaoDaPessoa } from "@/components/shared/CartaoDaPessoa";
 import { formatarNumero } from "@/lib/format";
 import { SectorAssigneePicker } from "@/components/transferencias/SectorAssigneePicker";
 import { definirResponsaveisDaParte, marcarTarefaDaParte, mudarAParte } from "@/app/(app)/transferencias/actions";
@@ -245,8 +246,10 @@ export function ParteDoSetor(p: Props) {
           <ul className="flex flex-wrap gap-2">
             {p.responsaveis.map((r) => (
               <li key={r.id} className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 py-0.5 pl-0.5 pr-2.5 text-helper text-fg-secondary">
-                <AvatarImage src={r.foto} name={r.nome} size={22} fontSize={9} />
-                {r.nome}
+                <CartaoDaPessoa usuarioId={r.id} nome={r.nome} className="gap-1.5 rounded-full">
+                  <AvatarImage src={r.foto} name={r.nome} size={22} fontSize={9} />
+                  {r.nome}
+                </CartaoDaPessoa>
               </li>
             ))}
           </ul>

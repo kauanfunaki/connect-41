@@ -18,6 +18,9 @@ export async function register() {
     startAlertScheduler();
     const { startGithubScheduler } = await import("@/lib/github/scheduler");
     startGithubScheduler();
+    // Os webhooks de saída da API (08/12/2026, FUN-1218), de minuto em minuto.
+    const { startWebhookScheduler } = await import("@/lib/webhooks/agendador");
+    startWebhookScheduler();
 
     // Tokens do Google e da Microsoft ainda em texto passam a cifrados
     // (MEL-1107). Em segundo plano: não segura a subida do servidor, e sem a

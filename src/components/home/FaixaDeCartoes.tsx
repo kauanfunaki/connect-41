@@ -193,6 +193,7 @@ export function FaixaDeCartoes({
       chave,
       rotulo: opcao.rotulo,
       icone: opcao.icone,
+      cor: opcao.cor,
       href: opcao.href,
       numero: { texto: "…", tom: null },
       variacao: null,
@@ -318,6 +319,7 @@ function Cartao({
         rotuloInteiro
         value="—"
         icon={<Icone />}
+        corDoIcone={c.cor}
         delay={ordem * 40}
         canto={lapis}
         rodape={
@@ -351,6 +353,8 @@ function Cartao({
       rotuloInteiro
       value={numero.texto}
       icon={<Icone />}
+      // O quadradinho na cor do que o cartão conta; o número, na da situação (MEL-1202).
+      corDoIcone={c.cor}
       tom={numero.tom ?? undefined}
       detalhe={numero.detalhe}
       delay={ordem * 40}

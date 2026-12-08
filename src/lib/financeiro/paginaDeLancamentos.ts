@@ -14,7 +14,7 @@
 // categoria e centro usam o mesmo `where` de lá; tipo e situação, os daqui.
 
 import type { Prisma } from "@/generated/prisma/client";
-import { whereDoFunil as whereDoFunilDasContas } from "./paginaDeContas";
+import { SEM_VALOR_NO_FILTRO, whereDoFunil as whereDoFunilDasContas } from "./paginaDeContas";
 
 /** Lançamentos por página — o mesmo número de Contas a pagar e a receber. */
 export const LANCAMENTOS_POR_PAGINA = 50;
@@ -81,6 +81,8 @@ const SITUACOES = new Set<string>(SITUACOES_DO_LANCAMENTO.map((s) => s.valor));
 function valoresValidos(chave: ChaveDoFunilDoLancamento, valores: string[]): string[] {
   const ok = valores
     .map((v) => v.trim())
+    // O "(sem categoria)" do painel do Filtros (07/12/2026, MEL-1206).
+    .map((v) => (v === SEM_VALOR_NO_FILTRO ? "" : v))
     .filter((v) => {
       if (chave === "vencimento") return DATA.test(v);
       if (chave === "tipo") return TIPOS.has(v);

@@ -85,15 +85,22 @@ export function AiCompanySummary({ action }: Props) {
 
   // Cartão e título no padrão dos outros da ficha (30/09): era um bloco
   // montado à mão com título de 14px, logo acima de cartões com 18px.
+  // Em destaque desde 07/12/2026 (Notion, ponto 26, opção A): o primeiro
+  // cartão da coluna do que muda, com a tinta da marca e o ícone da IA.
   return (
-    <Card className="p-5">
+    <Card className="border-brand/25 bg-gradient-to-br from-brand-subtle to-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-section font-semibold text-fg">Resumo IA — últimos 90 dias</h2>
+          <h2 className="flex items-center gap-2 text-section font-semibold text-fg">
+            <Sparkles size={16} aria-hidden className="shrink-0 text-brand" />
+            Resumo de IA
+          </h2>
           {/* Com resumo na tela, a frase de explicação dá lugar a quando ele
               foi gerado (17/11/2026, melhoria-723). */}
           <p className="text-helper text-fg-muted mt-0.5">
-            {gerado ? `gerado em ${gerado.geradoEm}` : "Consolida reuniões, transferências, kanban e documentos num briefing pré-reunião."}
+            {gerado
+              ? `Últimos 90 dias · gerado em ${gerado.geradoEm}`
+              : "O que aconteceu e o que pede atenção nos últimos 90 dias: reuniões, transferências, Quadro e documentos, antes da reunião."}
           </p>
         </div>
         <div className="flex flex-shrink-0 items-center gap-2">
