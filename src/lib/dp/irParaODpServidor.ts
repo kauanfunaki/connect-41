@@ -18,5 +18,8 @@ export async function irParaODp(ctx: AuthContext, idDaRota: string, tela: TelaDo
   const { id } = await registroDaRota("pessoa", ctx.tenantId, idDaRota);
   const pessoa = await getPrisma().person.findFirst({ where: { id, tenantId: ctx.tenantId, type: "COLABORADOR" }, select: { id: true, currentCompanyId: true } });
   if (!pessoa) notFound();
-  redirect(enderecoNoDp(tela, { personId: pessoa.id, companyId: pessoa.currentCompanyId })); // nosemgrep: ajinabraham.njsscan.redirect.open_redirect.express_open_redirect — caminho interno montado de constantes e ids lidos do banco, nunca da URL
+  // Caminho interno, montado de constantes e dos ids lidos do banco (nunca da URL).
+  const { id: personId, currentCompanyId: companyId } = pessoa;
+  const destino = enderecoNoDp(tela, { personId, companyId });
+  redirect(destino);
 }
