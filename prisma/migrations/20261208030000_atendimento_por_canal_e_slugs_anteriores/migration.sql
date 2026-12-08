@@ -47,3 +47,18 @@ DROP INDEX `atendimento_mensagens_padrao_tenantId_ativo_idx` ON `atendimento_men
 
 -- DropIndex
 DROP INDEX `atendimento_modelos_tenantId_ativo_idx` ON `atendimento_modelos`;
+
+-- Links antigos do slug do tenant (08/12/2026, MIG-1195, decisão 2.5 do
+-- Kauan): o slug que o escritório tinha antes do `scripts/tenants/unificar-41.ts`
+-- trocar. `/carreiras/<antigo>/…` e `/pedido/<antigo>/…` redirecionam (308)
+-- para o slug de agora. Tabela nova e vazia: nada muda até o script rodar.
+
+-- CreateTable
+CREATE TABLE `tenant_slugs_anteriores` (
+    `slug` VARCHAR(60) NOT NULL,
+    `tenantId` VARCHAR(191) NOT NULL,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+    INDEX `tenant_slugs_anteriores_tenantId_idx`(`tenantId`),
+    PRIMARY KEY (`slug`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

@@ -537,6 +537,37 @@ export type Pendencia = { onde: string; situacao: string; acao: string | null };
 type Ambiente = Record<string, string | undefined>;
 
 /**
+ * O que a troca do slug grava em `tenant_slugs_anteriores` (08/12/2026,
+ * MIG-1195, decisão 2.5 do Kauan), na mesma transação da troca: o slug antigo
+ * passa a levar ao tenant (os links `/carreiras/<antigo>/…` e
+ * `/pedido/<antigo>/…` redirecionam para o novo), e o novo sai da lista, se
+ * estava lá — agora ele é o de um tenant, e o de agora sempre vale.
+ * Sem troca (o mesmo slug), nada a guardar.
+ */
+export function slugsAnterioresDaTroca(c: { tenantId: string; antigo: string; novo: string }): {
+  guardar: { slug: string; tenantId: string } | null;
+  liberar: string;
+} {
+  const antigo = c.antigo.trim();
+  const novo = c.novo.trim();
+  return { guardar: antigo && antigo !== novo ? { slug: antigo, tenantId: c.tenantId } : null, liberar: novo };
+}
+
+/** A tabela dos slugs anteriores, da migration 20261208030000. */
+export const TABELA_DOS_SLUGS_ANTERIORES = "tenant_slugs_anteriores";
+
+/**
+ * Sem a tabela no banco, a troca do slug falharia depois de o tenant ter sido
+ * apagado (a gravação do slug antigo vai na transação da troca): trava o
+ * `--executar` antes de apagar qualquer coisa.
+ */
+export function bloqueioDosSlugsAnteriores(tabelasSoNoEsquema: readonly string[]): string | null {
+  return tabelasSoNoEsquema.includes(TABELA_DOS_SLUGS_ANTERIORES)
+    ? `Falta a tabela ${TABELA_DOS_SLUGS_ANTERIORES} no banco (migration 20261208030000_atendimento_por_canal_e_slugs_anteriores): rode o \`npx prisma migrate deploy\` antes. Sem ela, os links com o slug antigo não redirecionam.`
+    : null;
+}
+
+/**
  * O que depende do slug do tenant e precisa mudar junto. O slug não fica em
  * nenhuma outra coluna do banco (só em `tenants.slug`); depende dele:
  *   - CARREIRAS_TENANT_SLUG, o escritório do 41 Carreiras — sem a variável, o
@@ -544,8 +575,10 @@ type Ambiente = Record<string, string | undefined>;
  *   - HUB_CHAMADOS_ESCRITORIO, o escritório que manda os chamados ao Hub (e o
  *     histórico do Hub, e o script de migração dos chamados);
  *   - o portal de vagas no endereço do Connect (`/carreiras/<slug>`) e o
- *     cookie da conta do candidato nesse caminho;
- *   - o link público de pedido do portal do cliente (`/pedido/<slug>/<assunto>`);
+ *     cookie da conta do candidato nesse caminho — o link antigo redireciona
+ *     (308) para o novo desde 08/12/2026 (MIG-1195, `slugsAnterioresDaTroca`);
+ *   - o link público de pedido do portal do cliente (`/pedido/<slug>/<assunto>`),
+ *     que também redireciona;
  *   - o link de vaga que o assistente do WhatsApp manda (sai do banco: já muda).
  * Não dependem: os subdomínios (são de setor, não do escritório) e o endereço
  * próprio do 41 Carreiras (CARREIRAS_HOSTS), cujos caminhos não levam o slug.
@@ -580,12 +613,15 @@ export function dependenciasDoSlug(c: {
   saida.push({
     onde: "Portal de vagas no endereço do Connect",
     situacao: `/carreiras/${c.antigo} e /carreiras/${c.antigo}/<vaga>`,
-    acao: `Passa a ser /carreiras/${novo}. Os links já divulgados com o slug antigo deixam de abrir (não há redirecionamento); o candidato que entrou pela conta nesse caminho entra de novo. No endereço próprio do 41 Carreiras (CARREIRAS_HOSTS) o caminho não leva o slug: nada muda lá.`,
+    acao: `Passa a ser /carreiras/${novo}. Os links já divulgados com o slug antigo redirecionam (308) para o novo, com o resto do caminho e a query (o script guarda o slug antigo em tenant_slugs_anteriores); o candidato que entrou pela conta nesse caminho entra de novo (o cookie é do caminho). No endereço próprio do 41 Carreiras (CARREIRAS_HOSTS) o caminho não leva o slug: nada muda lá.`,
   });
   saida.push({
     onde: "Link público de pedido (portal do cliente)",
     situacao: `/pedido/${c.antigo}/<assunto> — ${c.assuntosComLinkPublico} assunto(s) ativo(s) com o link ligado`,
-    acao: c.assuntosComLinkPublico > 0 ? `Passa a ser /pedido/${novo}/<assunto>: reenviar os links já mandados (Configurações › Portal do cliente › Assuntos mostra os novos).` : null,
+    acao:
+      c.assuntosComLinkPublico > 0
+        ? `Passa a ser /pedido/${novo}/<assunto>. Os links já mandados redirecionam (308) para o novo; para os próximos, use os novos (Configurações › Portal do cliente › Assuntos).`
+        : null,
   });
   saida.push({
     onde: "Link de vaga do assistente do WhatsApp",

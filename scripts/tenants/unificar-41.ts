@@ -36,6 +36,11 @@
 // as tabelas já apagadas ficam apagadas e as outras intactas: rodar de novo
 // continua de onde parou. Os arquivos em disco NÃO são apagados — a prévia diz
 // onde estão.
+//
+// A troca do slug guarda o antigo em `tenant_slugs_anteriores`, na mesma
+// transação (08/12/2026, MIG-1195): os links /carreiras/<antigo>/… e
+// /pedido/<antigo>/… redirecionam (308) para o novo. Sem a tabela no banco
+// (migration 20261208030000 pendente), o --executar recusa antes de apagar.
 
 import { existsSync, readFileSync, readdirSync, statSync } from "fs";
 import path from "path";
@@ -49,6 +54,7 @@ import {
   PARECE_INTEGRACAO,
   TABELA_DO_TENANT,
   TIPOS_DE_TEXTO,
+  bloqueioDosSlugsAnteriores,
   checagemDeColunaSolta,
   checagensDeFora,
   conferirNovosDados,
@@ -66,6 +72,7 @@ import {
   sqlDeApagar,
   sqlDeContar,
   sqlDeProcurarTexto,
+  slugsAnterioresDaTroca,
   trechosDeLinkComOSlug,
   usuariosDoApagado,
   type Banco,
@@ -228,7 +235,8 @@ async function main() {
     const banco = await lerBanco(db);
     const { grafo, soNoEsquema, soNoBanco, chavesSemColuna } = juntarComOBanco(grafoDoEsquema(esquema), banco);
     const plano = planoDaExclusao(grafo);
-    const bloqueios: string[] = [...plano.problemas, ...conferencia.erros];
+    const semSlugsAnteriores = bloqueioDosSlugsAnteriores(soNoEsquema);
+    const bloqueios: string[] = [...plano.problemas, ...conferencia.erros, ...(semSlugsAnteriores ? [semSlugsAnteriores] : [])];
     titulo("Plano");
     console.log(`  ${plano.passos.length} tabelas do tenant, na ordem de apagar; ${plano.globais.length} globais ficam como estão.`);
     if (soNoEsquema.length) console.log(`  No schema e não no banco (migration pendente?): ${soNoEsquema.join(", ")}`);
@@ -470,10 +478,20 @@ async function main() {
     if (deNovo.erros.length) {
       throw new Error(`O tenant ${apagar.id} já saiu, mas o mantido NÃO foi renomeado: ${deNovo.erros.join(" ")} Resolva e faça a troca à mão (docs/TENANTS-UNIFICAR-41.md, "Se der errado").`);
     }
-    await db.tenant.update({ where: { id: renomear.id }, data: { name: NOME_NOVO, slug: novo.slug, cnpj: novo.cnpj } });
+    // O slug antigo fica guardado na mesma transação (08/12/2026, MIG-1195): os
+    // links /carreiras/<antigo>/… e /pedido/<antigo>/… redirecionam para o novo.
+    const troca = slugsAnterioresDaTroca({ tenantId: renomear.id, antigo: renomear.slug, novo: novo.slug });
+    await db.$transaction([
+      db.tenantSlugAnterior.deleteMany({ where: { slug: troca.liberar } }),
+      ...(troca.guardar
+        ? [db.tenantSlugAnterior.upsert({ where: { slug: troca.guardar.slug }, update: { tenantId: troca.guardar.tenantId }, create: troca.guardar })]
+        : []),
+      db.tenant.update({ where: { id: renomear.id }, data: { name: NOME_NOVO, slug: novo.slug, cnpj: novo.cnpj } }),
+    ]);
     const depois = await lerTenant(db, renomear.id);
     console.log(`  ${renomear.id}: "${renomear.name}" → "${depois?.name}"`);
     console.log(`  slug ${renomear.slug} → ${depois?.slug}; CNPJ ${renomear.cnpj ? formatarCnpj(renomear.cnpj) : "vazio"} → ${formatarCnpj(depois?.cnpj)}`);
+    if (troca.guardar) console.log(`  Slug anterior guardado: /carreiras/${troca.guardar.slug}/… e /pedido/${troca.guardar.slug}/… redirecionam para ${novo.slug}.`);
     console.log("\nPronto. Agora, na mesma janela: troque as variáveis do slug no EasyPanel e faça o redeploy (docs/TENANTS-UNIFICAR-41.md, seção 5).");
   } finally {
     await db.$disconnect();

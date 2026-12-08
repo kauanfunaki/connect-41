@@ -301,3 +301,31 @@ describe("configuração errada não derruba o Connect", () => {
     }
   });
 });
+
+// Os links com o slug antigo do escritório (08/12/2026, MIG-1195): o proxy passa
+// o caminho e a query ao layout, que redireciona para o slug de agora. Só no
+// endereço do Connect, e nunca o valor que veio do navegador.
+describe("o caminho dos links com slug, para o redirecionamento do slug antigo", () => {
+  const CAMINHO = "x-caminho-publico";
+
+  it("no Connect, o portal de vagas e o pedido público levam o caminho e a query", async () => {
+    const vagas = await visitar("app.useconnect.com.br", "/carreiras/escritorio-antigo/vagas?area=fiscal");
+    expect(passou(vagas)).toBe(true);
+    expect(cabecalho(vagas, CAMINHO)).toBe("/carreiras/escritorio-antigo/vagas?area=fiscal");
+    const pedido = await visitar("app.useconnect.com.br", "/pedido/escritorio-antigo/assunto-1");
+    expect(cabecalho(pedido, CAMINHO)).toBe("/pedido/escritorio-antigo/assunto-1");
+  });
+
+  it("o valor que vem do navegador não passa", async () => {
+    const forjado = { [CAMINHO]: "/carreiras/outro//evil.example" };
+    expect(cabecalho(await visitar("app.useconnect.com.br", "/carreiras", { cabecalhos: forjado }), CAMINHO)).toBeNull();
+    expect(cabecalho(await visitar("app.useconnect.com.br", "/home", { sessao: true, cabecalhos: forjado }), CAMINHO)).toBeNull();
+    expect(cabecalho(await visitar("app.useconnect.com.br", "/carreiras/x", { cabecalhos: forjado }), CAMINHO)).toBe("/carreiras/x");
+  });
+
+  it("no endereço próprio do 41 Carreiras não vai: lá o caminho não leva o slug", async () => {
+    ligarOPortal();
+    const res = await visitar(PRINCIPAL, "/vagas", { cabecalhos: { [CAMINHO]: "/carreiras/antigo/vagas" } });
+    expect(cabecalho(res, CAMINHO)).toBeNull();
+  });
+});

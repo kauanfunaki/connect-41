@@ -19,6 +19,7 @@ import { HEADER_SETOR_DE_ORIGEM } from "@/lib/auth/setorDeOrigem";
 import { ehHostDoSite } from "@/lib/site/host";
 import { ehChamadaDeAcao, respostaDaAcaoSemSessao } from "@/lib/auth/sessaoNaAcao";
 import { cspDasTelas, gerarNonce } from "@/lib/seguranca/csp";
+import { CABECALHO_DO_CAMINHO, caminhoComSlug } from "@/lib/tenants/slugAnterior";
 import {
   COOKIE_DE_ENTRADA,
   COOKIE_DE_TESTE,
@@ -154,6 +155,9 @@ const IDENTITY_HEADERS = [
   // Setor ativo é só filtro de visão, não permissão — mas ainda assim não pode
   // vir do cliente: quem o define é este proxy, a partir do host e do cookie.
   HEADER_SETOR_ATIVO,
+  // O caminho dos links públicos com slug (08/12/2026, MIG-1195): é ele que diz
+  // ao layout para onde redirecionar o slug antigo. Quem põe é este proxy.
+  CABECALHO_DO_CAMINHO,
 ];
 
 function stripIdentityHeaders(headers: Headers): void {
@@ -407,6 +411,10 @@ async function proxyDoConnect(req: NextRequest) {
   // `/desenvolvedores` também (08/12/2026, FUN-1219): o portal da API, para o TI do
   // cliente, sem dado de escritório (só o contrato e a chave pública do sandbox).
   if (pathname === "/carreiras" || pathname === "/sobre" || pathname === "/robots.txt" || pathname === "/desenvolvedores" || PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
+    // O link com o slug antigo do escritório (08/12/2026, MIG-1195): o layout do
+    // portal de vagas e o do pedido público leem daqui o caminho e a query para
+    // redirecionar ao slug de agora (src/lib/tenants/slugAnterior.ts).
+    if (caminhoComSlug(pathname)) headers.set(CABECALHO_DO_CAMINHO, `${pathname}${req.nextUrl.search}`);
     return NextResponse.next({ request: { headers } });
   }
 

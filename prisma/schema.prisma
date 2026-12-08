@@ -1956,6 +1956,22 @@ model Tenant {
   @@map("tenants")
 }
 
+/// Um slug que o escritório já teve (08/12/2026, MIG-1195, decisão 2.5 do
+/// Kauan). Gravado pelo `scripts/tenants/unificar-41.ts` ao trocar o slug:
+/// `/carreiras/<antigo>/…` e `/pedido/<antigo>/…` redirecionam (308) para o
+/// slug de agora, com o resto do caminho e a query (`src/lib/tenants/slugAnterior.ts`).
+/// O slug é a chave: um slug antigo leva a um escritório só. Sem relação com
+/// `Tenant` de propósito (como as outras tabelas com `tenantId` sem FK): sai com
+/// o tenant pelo plano da exclusão.
+model TenantSlugAnterior {
+  slug      String   @id @db.VarChar(60)
+  tenantId  String
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
+  @@map("tenant_slugs_anteriores")
+}
+
 // ─── Meu dia (/tarefas): os blocos e as origens que a tela monta ────────────
 // O conteúdo do Meu dia não é só gosto: é o que conta como trabalho daquele
 // setor, e nem todo setor usa reuniões, transferências ou processos. Por isso
