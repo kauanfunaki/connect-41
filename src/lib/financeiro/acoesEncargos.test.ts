@@ -41,6 +41,9 @@ function conta(empresa: Colunas, contraparte: Colunas, extra: Record<string, unk
     counterpartyId: "cp1",
     cardAccountId: null,
     transferId: null,
+    // Conta do Connect: a do Omie vai pelo Omie desde 08/12/2026 (MEL-1150 fase 2).
+    omieTitleId: null,
+    omieMovementId: null,
     dueDate: new Date("2026-10-10T15:00:00Z"),
     counterparty: { name: "Moinho", ...contraparte },
     company: empresa,

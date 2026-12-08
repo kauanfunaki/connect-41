@@ -8,11 +8,16 @@
 // O título vem no endereço (`titulo=`), como a gaveta do produto no Estoque:
 // abre por link, volta com o "voltar" do navegador e fecha tirando o
 // parâmetro. O conteúdo vem do servidor; aqui só se troca de aba. As ações
-// (pagar, editar, cancelar) continuam na linha, no "Pagar" e no "⋯".
+// (pagar, editar, cancelar) continuam na linha, no "Pagar" e no "⋯"; no título
+// que vem do Omie, desde 08/12/2026 (MEL-1150 fase 2), "Pagar no Omie" e
+// "Editar no Omie" ficam também no topo da gaveta.
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Banknote, FileText, PieChart } from "lucide-react";
+import { Banknote, CircleDollarSign, CloudUpload, FileText, PieChart } from "lucide-react";
+import { useToast } from "@/components/ui/Toast";
+import { useJanelaDaBaixa } from "./JanelaDaBaixa";
+import { useEditarNoOmie } from "./ContasNoOmie";
 import { SlideOver } from "@/components/ui/SlideOver";
 import { Tabs } from "@/components/ui/Tabs";
 import { Selo, tomDaVariante } from "@/components/ui/Selo";
@@ -20,7 +25,6 @@ import { Button } from "@/components/ui/Button";
 import { formatarCompetencia, formatarNumero, formatarReaisDeCentavos, formatCnpj, formatCpf } from "@/lib/format";
 import { diaDaChave } from "@/lib/financeiro/paginaDeContas";
 import { ROTULO_DA_ORIGEM_DA_BAIXA, type TituloDaGaveta } from "@/lib/financeiro/gavetaDoTitulo";
-import { MOTIVO_DO_OMIE } from "@/lib/integracoes/omie/virada";
 import { SITUACAO_LABEL, SITUACAO_VARIANTE } from "./ContasTable";
 
 type Aba = "pagamentos" | "detalhes" | "rateio";
@@ -47,9 +51,21 @@ function Pares({ itens }: { itens: [string, React.ReactNode | null | undefined][
 
 const reais = (c: number) => formatarReaisDeCentavos(c);
 
-export function GavetaDoTitulo({ titulo, fecharHref }: { titulo: TituloDaGaveta; fecharHref: string }) {
+export function GavetaDoTitulo({ titulo, fecharHref, hojeISO }: { titulo: TituloDaGaveta; fecharHref: string; hojeISO: string }) {
   const router = useRouter();
   const [aba, setAba] = useState<Aba>("pagamentos");
+  const [aviso, setAviso] = useState<string | null>(null);
+  const toast = useToast();
+  // As ações do título do Omie na própria gaveta: a janela da baixa (que faz a
+  // prévia no Omie) e o "Editar no Omie". O servidor revalida a tela.
+  const baixa = useJanelaDaBaixa(hojeISO, (avisoDaBaixa) => {
+    setAviso(avisoDaBaixa);
+    if (!avisoDaBaixa) toast.success(titulo.aPagar ? "Pagamento lançado no Omie." : "Recebimento lançado no Omie.");
+  });
+  const edicaoNoOmie = useEditarNoOmie((avisoDoOmie) => {
+    setAviso(avisoDoOmie);
+    if (!avisoDoOmie) toast.success("Gravado no Omie.");
+  });
   const pagos = titulo.aPagar ? "Pagamentos" : "Recebimentos";
   const abas = [
     { key: "pagamentos", label: pagos, icon: <Banknote size={15} />, count: titulo.pagamentos.length || undefined, panelId: "titulo-pagamentos" },
@@ -80,7 +96,26 @@ export function GavetaDoTitulo({ titulo, fecharHref }: { titulo: TituloDaGaveta;
               <dd className="text-section font-semibold tabular-nums">{reais(titulo.saldoCentavos)}</dd>
             </div>
           </dl>
-          {titulo.presaAoOmie && <p className="text-helper text-fg-muted">{MOTIVO_DO_OMIE.baixa}</p>}
+          {/* Vem do Omie (08/12/2026, MEL-1150 fase 2): as ações gravam no Omie
+              da empresa, com prévia; o "⋯" da linha continua com o resto. */}
+          {titulo.presaAoOmie && titulo.situacao !== "CANCELADA" && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {titulo.saldoCentavos > 0 && (
+                <Button size="sm" onClick={() => baixa.abrir(titulo.id)}>
+                  <CircleDollarSign size={14} /> {titulo.aPagar ? "Pagar no Omie" : "Receber no Omie"}
+                </Button>
+              )}
+              {titulo.situacao !== "PAGA" && (
+                <Button size="sm" variant="secondary" onClick={() => edicaoNoOmie.abrir(titulo.id)}>
+                  <CloudUpload size={14} /> Editar no Omie
+                </Button>
+              )}
+              <span className="text-helper text-fg-muted">Vem do Omie: o que fizer aqui grava no Omie da empresa.</span>
+            </div>
+          )}
+          {aviso && <p className="text-helper text-warning-fg">{aviso}</p>}
+          {baixa.janela}
+          {edicaoNoOmie.janela}
         </div>
 
         <Tabs tabs={abas} active={aba} onChange={(k) => setAba(k as Aba)} aria-label="Seções do título" />
@@ -185,7 +220,7 @@ export function GavetaDoTitulo({ titulo, fecharHref }: { titulo: TituloDaGaveta;
                 </li>
               ))}
             </ul>
-            {titulo.presaAoOmie && <p className="mt-3 text-helper text-fg-muted">Até a virada, o rateio também se altera no Omie.</p>}
+            {titulo.presaAoOmie && <p className="mt-3 text-helper text-fg-muted">Até a virada, o rateio por departamento se altera pelo &quot;Editar no Omie&quot;.</p>}
           </section>
         )}
       </div>

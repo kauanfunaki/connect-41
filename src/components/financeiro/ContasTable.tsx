@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { MOTIVO_DO_OMIE } from "@/lib/integracoes/omie/virada";
+import { travaDaContaPresa } from "@/lib/integracoes/omie/virada";
 import { FileText, AlertCircle } from "lucide-react";
 import type { VarianteDoBadge } from "@/components/ui/Badge";
 import { Selo, tomDaVariante } from "@/components/ui/Selo";
@@ -166,8 +166,10 @@ export function ContasTable({
       status={l.status}
       hojeISO={hojeISO}
       aPagar={aPagar}
-      // A do Omie, até a virada da empresa, paga-se no Omie (lote E).
-      bloqueioDeBaixa={l.presaAoOmie ? MOTIVO_DO_OMIE.baixa : motivoDoBloqueioDeBaixa({ approvalStatus: approvalStatus(l) })}
+      // A do Omie, até a virada da empresa, paga-se pelo Omie (lote E); desde
+      // 08/12/2026 (MEL-1150 fase 2) o Connect grava lá, e a janela faz a prévia.
+      bloqueioDeBaixa={(l.presaAoOmie ? travaDaContaPresa("baixa") : null) ?? motivoDoBloqueioDeBaixa({ approvalStatus: approvalStatus(l) })}
+      noOmie={!!l.presaAoOmie}
       podeEnviar={
         moduloDeAprovacao &&
         podeEnviarParaAprovacao({

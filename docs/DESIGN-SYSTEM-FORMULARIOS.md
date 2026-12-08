@@ -130,6 +130,36 @@ o identificador técnico logo no início.
 - **O botão diz o que cria**: "Cadastrar robô", "Cadastrar site",
   "Cadastrar app"; na edição, "Salvar alterações".
 
+### Prévia antes de gravar no Omie do cliente
+
+Desde 08/12/2026 (MEL-1150 fase 2, módulo 4), toda tela que grava no Omie de
+uma empresa cliente passa por uma prévia antes de confirmar — o componente
+`PreviaNoOmie` (`src/components/omie/PreviaNoOmie.tsx`), sobre a
+`PreviaDaGravacao` da base de gravação (`lib/integracoes/omie/gravacao.ts`).
+Contas a pagar e a receber usam agora; compras, cobrança, produção e contratos
+usam a mesma peça quando gravarem.
+
+- **O formulário pede a prévia, a prévia grava.** O botão do formulário diz
+  "Ver o que muda no Omie"; o da prévia diz o que grava ("Lançar o pagamento
+  no Omie", "Incluir as 3 parcelas no Omie"). "Voltar" devolve ao formulário
+  com o que foi digitado (o formulário fica montado, escondido).
+- **No alto, o aviso âmbar com a nuvem:** "Vai gravar no Omie da empresa X" —
+  é o Omie do cliente, e a pessoa precisa ver de quem.
+- **Campo a campo, "no Omie hoje → depois":** o de antes riscado e apagado, o
+  novo em destaque; "vazio" quando não há. Na inclusão, só o novo.
+- **Várias gravações** (o lote, as parcelas): até três abertas; acima disso,
+  cada uma num `BlocoRecolhivel` fechado, com o registro na linha.
+- **Desfazer no Omie** (cancelar a baixa) tem o botão de confirmar vermelho.
+  Quem não pode desfazer (só o administrador do setor) vê o botão apagado, com
+  o motivo na dica.
+- **O erro do Omie** aparece no rodapé da prévia, já traduzido, sem o
+  "ERROR:" — a mensagem dele vai junto, porque é ela que diz o campo que falta.
+- **Na tela que já tem o caminho do Connect**, a conta que vem do Omie diz
+  isso antes do formulário, num `Aviso tom="marca"` com a nuvem ("Esta conta
+  vem do Omie: o pagamento vai para o Omie da empresa X"), e só oferece o que
+  o Omie aceita (as contas ligadas a uma conta corrente de lá; os cadastros com
+  o código do Omie).
+
 ## Peças comuns de 02/12/2026 (melhoria-993)
 
 - **Controle à esquerda do rodapé** (08/12/2026, MEL-1209): o `FormFooter` aceita `esquerda`, encostado à esquerda da barra — o interruptor do estado do registro ("Recebendo" no cadastro do Orquestrador). Com ele, o erro e a nota passam para junto dos botões.

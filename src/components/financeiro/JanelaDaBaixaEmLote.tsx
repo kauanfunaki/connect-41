@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useId, useState, useTransition } from "react";
-import { Lock } from "lucide-react";
+import { CloudUpload, Lock } from "lucide-react";
+import { PreviaNoOmie } from "@/components/omie/PreviaNoOmie";
+import { confirmarLoteNoOmie, previaDoLoteNoOmie } from "@/lib/financeiro/acoesNoOmie";
+import type { PreviaParaATela } from "@/lib/integracoes/omie/contasNoOmieFluxo";
 import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -126,6 +129,42 @@ function Formulario({
   const principal = dados.entram.reduce((s, c) => s + c.saldoCentavos, 0);
   const total = principal + (encargos ? encargos.jurosCentavos + encargos.multaCentavos - encargos.descontoCentavos : 0);
   const variasEmpresas = dados.empresas.length > 1;
+  // As contas que vêm do Omie (08/12/2026, MEL-1150 fase 2) vão pelo Omie, com
+  // prévia; as outras, pelo caminho de sempre. As duas metades no mesmo envio.
+  const doOmie = dados.entram.filter((c) => c.peloOmie);
+  const doConnect = dados.entram.filter((c) => !c.peloOmie);
+  const empresaComOmie = (empresaId: string) => doOmie.some((c) => c.empresaId === empresaId);
+  const [previa, setPrevia] = useState<{ form: FormData; resposta: Extract<PreviaParaATela, { ok: true }> } | null>(null);
+  const [erroDaPrevia, setErroDaPrevia] = useState<string | null>(null);
+
+  function confirmarNoOmie() {
+    if (!previa) return;
+    const form = previa.form;
+    form.set("versao", previa.resposta.versao);
+    setErroDaPrevia(null);
+    aoMudarPendente(true);
+    startTransition(async () => {
+      const noOmie = await confirmarLoteNoOmie(form);
+      if (!noOmie.ok) {
+        aoMudarPendente(false);
+        setErroDaPrevia(noOmie.erro);
+        return;
+      }
+      const noConnect = doConnect.length > 0 ? await registrarPagamentosEmLote(form) : null;
+      aoMudarPendente(false);
+      if (noConnect && "error" in noConnect) {
+        // O Omie já gravou: o resultado mostra as do Omie e diz que as outras não foram.
+        onGravado({ ...noOmie, recusadas: [...noOmie.recusadas, ...doConnect.map((c) => ({ id: c.id, contraparteNome: c.contraparteNome, motivo: noConnect.error }))] });
+        return;
+      }
+      onGravado({
+        ok: true,
+        baixadas: noOmie.baixadas + (noConnect?.baixadas ?? 0),
+        totalCentavos: noOmie.totalCentavos + (noConnect?.totalCentavos ?? 0),
+        recusadas: [...noOmie.recusadas, ...(noConnect?.recusadas ?? [])],
+      });
+    });
+  }
 
   if (dados.entram.length === 0) {
     return (
@@ -142,14 +181,41 @@ function Formulario({
   }
 
   return (
+    <>
+    {previa && (
+      <PreviaNoOmie
+        empresa={previa.resposta.empresa}
+        previas={previa.resposta.previas}
+        pendente={pendente}
+        erro={erroDaPrevia}
+        rotuloDoConfirmar={`${aPagar ? "Pagar" : "Receber"} ${dados.entram.length === 1 ? "1 conta" : `${dados.entram.length} contas`}`}
+        onConfirmar={confirmarNoOmie}
+        onVoltar={() => {
+          setPrevia(null);
+          setErroDaPrevia(null);
+        }}
+      />
+    )}
+    {previa && doConnect.length > 0 && (
+      <p className="text-helper text-fg-muted">
+        E mais {doConnect.length === 1 ? "1 conta do Connect" : `${doConnect.length} contas do Connect`}, pelo caminho de sempre.
+      </p>
+    )}
     <form
-      className="flex flex-col gap-4"
+      className={`flex flex-col gap-4 ${previa ? "hidden" : ""}`}
       onSubmit={(e) => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
         setErro(null);
         aoMudarPendente(true);
         startTransition(async () => {
+          if (doOmie.length > 0) {
+            const r = await previaDoLoteNoOmie(form);
+            aoMudarPendente(false);
+            if (!r.ok) setErro(r.erro);
+            else setPrevia({ form, resposta: r });
+            return;
+          }
           const r = await registrarPagamentosEmLote(form);
           aoMudarPendente(false);
           if ("error" in r) setErro(r.error);
@@ -157,10 +223,19 @@ function Formulario({
         });
       }}
     >
-      {dados.entram.map((c) => (
+      {doConnect.map((c) => (
         <input key={c.id} type="hidden" name="entryIds" value={c.id} />
       ))}
+      {doOmie.map((c) => (
+        <input key={c.id} type="hidden" name="entryIdsDoOmie" value={c.id} />
+      ))}
       {comEncargos && <input type="hidden" name="encargos" value="1" />}
+      {doOmie.length > 0 && (
+        <Aviso tom="marca" icone={<CloudUpload />}>
+          {doOmie.length === dados.entram.length ? "Estas contas vêm" : `${doOmie.length === 1 ? "1 conta vem" : `${doOmie.length} contas vêm`}`} do Omie: vão
+          para o Omie pelo saldo, sem juros e multa pela regra. Antes de gravar, o Connect mostra o que muda lá.
+        </Aviso>
+      )}
 
       {/* A lista da janela no casco das tabelas (05/12/2026, MEL-1067; decisão
           tomada sem o Kauan, recomendada): continua tabela — conta e valor lado
@@ -226,8 +301,10 @@ function Formulario({
               name={`conta:${e.id}`}
               defaultValue={contaSugeridaNaBaixa(e.contas, e.contaPrevistaId)}
               disabled={e.contas.length === 0}
+              required={empresaComOmie(e.id)}
             >
-              <option value="">Não informada</option>
+              {/* No Omie a conta corrente é obrigatória na baixa. */}
+              <option value="">{empresaComOmie(e.id) ? "Escolha a conta corrente" : "Não informada"}</option>
               {e.contas.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nome}
@@ -261,12 +338,17 @@ function Formulario({
 
       <FormFooter
         pending={pendente}
-        submitLabel={`${aPagar ? "Pagar" : "Receber"} ${dados.entram.length === 1 ? "1 conta" : `${dados.entram.length} contas`} · ${reais(total)}`}
-        pendingLabel="Registrando…"
+        submitLabel={
+          doOmie.length > 0
+            ? "Ver o que muda no Omie"
+            : `${aPagar ? "Pagar" : "Receber"} ${dados.entram.length === 1 ? "1 conta" : `${dados.entram.length} contas`} · ${reais(total)}`
+        }
+        pendingLabel={doOmie.length > 0 ? "Preparando a prévia…" : "Registrando…"}
         onCancel={onCancelar}
         erro={erro}
       />
     </form>
+    </>
   );
 }
 
