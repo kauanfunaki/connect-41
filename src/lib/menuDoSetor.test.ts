@@ -139,6 +139,14 @@ describe("a ordem escolhida", () => {
     expect(lerOrdemDoMenu("não é json")).toEqual({ grupos: [], telas: [] });
     expect(lerOrdemDoMenu('{"grupos":["Contas","Contas",3],"telas":"x"}')).toEqual({ grupos: ["Contas"], telas: [] });
   });
+
+  // MEL-1270 (CodeQL, remote-property-injection): a chave do "dentro" vem do JSON gravado.
+  it('"__proto__" no "dentro" gravado vira chave comum e não troca o protótipo', () => {
+    const lida = lerOrdemDoMenu('{"grupos":[],"telas":[],"dentro":{"__proto__":["x"],"apoio":["manuais"],"vazio":[]}}');
+    expect(Object.getPrototypeOf(lida.dentro)).toBe(Object.prototype);
+    expect(Object.keys(lida.dentro ?? {})).toEqual(["__proto__", "apoio"]);
+    expect(lida.dentro?.apoio).toEqual(["manuais"]);
+  });
 });
 
 // 26/11/2026 (melhoria-871): Solicitações, Atendimento e Arquivos viraram o

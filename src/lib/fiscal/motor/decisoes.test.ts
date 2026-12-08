@@ -28,6 +28,15 @@ describe("conferência do corpo", () => {
     expect(conferirCorpo(def, "gravar", { chave, valor: { decidido_por: "x" } })).toHaveProperty("decidido_por");
     expect(conferirCorpo(def, "apagar", { chave: { cnpj_emit: "12345678000199" } })).toHaveProperty("cod_prod");
   });
+  // MEL-1270 (CodeQL): num objeto comum, erros["__proto__"] não gravava e o campo passava.
+  it('recusa "__proto__" e "constructor" como campo desconhecido, na chave e no valor', () => {
+    const corpo = JSON.parse(`{"chave":${JSON.stringify(chave)},"valor":{"valor":"1.00","__proto__":"x","constructor":"y"}}`);
+    const erros = conferirCorpo(def, "gravar", corpo);
+    expect(Object.keys(erros).sort()).toEqual(["__proto__", "constructor"]);
+    expect(Object.getPrototypeOf(erros)).toBe(Object.prototype);
+    const naChave = conferirCorpo(def, "apagar", JSON.parse(`{"chave":{"__proto__":1,${JSON.stringify(chave).slice(1)}}`));
+    expect(Object.keys(naChave)).toEqual(["__proto__"]);
+  });
   it("lote até 1000 chaves", () => {
     expect(conferirCorpo(def, "apagar", { chaves: Array(1001).fill(chave) })).toHaveProperty("chave");
     expect(conferirCorpo(def, "apagar", { chaves: [chave, chave] })).toEqual({});

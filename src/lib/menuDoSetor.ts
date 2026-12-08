@@ -111,15 +111,15 @@ export function lerOrdemDoMenu(json: string | null | undefined): OrdemDoMenu {
     const o = v as Record<string, unknown>;
     const ocultas = lista(o.ocultas);
     const geral = lista(o.geral);
-    const porMenu = (x: unknown) => {
-      const r: Record<string, string[]> = {};
-      if (x && typeof x === "object" && !Array.isArray(x)) {
-        for (const [mae, filhas] of Object.entries(x as Record<string, unknown>)) {
-          const l = lista(filhas);
-          if (l.length) r[mae] = l;
-        }
-      }
-      return r;
+    // A chave vem do JSON gravado: montada por Object.fromEntries, "__proto__"
+    // vira uma chave comum em vez de trocar o protótipo do objeto (MEL-1270).
+    const porMenu = (x: unknown): Record<string, string[]> => {
+      if (!x || typeof x !== "object" || Array.isArray(x)) return {};
+      return Object.fromEntries(
+        Object.entries(x as Record<string, unknown>)
+          .map(([mae, filhas]) => [mae, lista(filhas)] as const)
+          .filter(([, l]) => l.length > 0)
+      );
     };
     const dentro = porMenu(o.dentro);
     const ocultasDentro = porMenu(o.ocultasDentro);
