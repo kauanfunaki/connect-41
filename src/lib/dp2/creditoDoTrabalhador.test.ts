@@ -175,3 +175,39 @@ describe("prévia da importação", () => {
     expect(preverConsignados(ok(lerJsonDoCreditoDoTrabalhador(json)), pessoas, [], "2027-01").competencia).toBe("2027-01");
   });
 });
+
+describe("resposta da API da Dataprev (funcionalidade-1105)", () => {
+  // O formato da homologação da Dataprev em 08/12/2026: lista achatada, código do banco e valores como números.
+  const resposta = JSON.stringify([
+    {
+      "ifConcessora.codigo": 104,
+      "ifConcessora.descricao": "Banco XYZ",
+      contrato: "C52998224725_1",
+      cpf: "52998224725",
+      matricula: "MAT123456",
+      "inscricaoEmpregador.codigo": 1,
+      numeroInscricaoEmpregador: "31052957",
+      nomeTrabalhador: "Trabalhador Teste",
+      dataInicioContrato: "10/10/2026",
+      competenciaInicioDesconto: "11/2026",
+      competenciaFimDesconto: "10/2027",
+      totalParcelas: 12,
+      valorParcela: 350,
+      valorEmprestimo: 3500,
+      competencia: "11/2026",
+    },
+    { "ifConcessora.codigo": 1, "ifConcessora.descricao": "Banco do Brasil", contrato: "C2", cpf: "529982247", competenciaInicioDesconto: "11/2026", totalParcelas: 24, valorParcela: 120.5, competencia: "11/2026" },
+  ]);
+
+  it("lê como o arquivo do Emprega Brasil", () => {
+    const r = lerJsonDoCreditoDoTrabalhador(resposta);
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.problemas).toEqual([]);
+    expect(r.contratos[0]).toMatchObject({ cpf: "52998224725", instituicao: "104", nomeDaInstituicao: "Banco XYZ", contrato: "C52998224725_1", valorParcela: 350, parcelas: 12, primeira: "2026-11", ultima: "2027-10", competencia: "2026-11" });
+    expect(r.contratos[1]).toMatchObject({ cpf: "00529982247", instituicao: "001", valorParcela: 120.5 });
+  });
+
+  it("sem contratos (código LF) é a lista vazia", () => {
+    expect(lerJsonDoCreditoDoTrabalhador("[]")).toEqual({ ok: false, erro: "O arquivo não tem contratos." });
+  });
+});
