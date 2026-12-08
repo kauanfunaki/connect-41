@@ -12,6 +12,14 @@ vi.mock("@/lib/prisma", () => ({ getPrisma: () => ({ person }) }));
 // O módulo dos Colaboradores, ligado, no setor do CTX: o recorte da equipe
 // (scopedPersonWhere, MEL-1141) pergunta por ele.
 vi.mock("@/lib/modules", () => ({ isModuleEnabled: async () => true, setorDoModulo: async () => "dp", setoresDoModulo: async () => ["dp"] }));
+// A situação do dia vem do DP (08/12/2026, BUG-1273): quem está de férias ou afastado no dia.
+const noDp = vi.hoisted(() => ({ mapa: new Map<string, "EM_FERIAS" | "AFASTADO">(), dia: "" }));
+vi.mock("@/lib/dp/cicloServidor", () => ({
+  situacoesNoDiaDoDp: vi.fn(async (_t: string, _ids: string[], dia: string) => {
+    noDp.dia = dia;
+    return noDp.mapa;
+  }),
+}));
 
 const { buscarEmTodasAsEmpresas, colaboradoresDaEmpresa, lerResumoDaEmpresa } = await import("./consultas");
 const { LIMITE_DA_BUSCA } = await import("./busca");
@@ -33,6 +41,7 @@ const args = (fn: typeof person.findMany | typeof person.count, n = 0) => fn.moc
 beforeEach(() => {
   person.findMany.mockClear();
   person.count.mockClear();
+  noDp.mapa = new Map();
 });
 
 describe("colaboradoresDaEmpresa", () => {
@@ -66,16 +75,31 @@ describe("colaboradoresDaEmpresa", () => {
 });
 
 describe("lerResumoDaEmpresa", () => {
-  it("lê só a empresa, e só os quatro campos que o resumo usa", async () => {
+  it("lê só a empresa, e só os campos que o resumo usa (o id, para a situação do dia)", async () => {
     person.findMany.mockResolvedValueOnce([
-      { employmentStatus: "ATIVO", active: true, admissionDate: null, dismissalDate: null },
-      { employmentStatus: "EM_FERIAS", active: true, admissionDate: null, dismissalDate: null },
+      { id: "p1", employmentStatus: "ATIVO", active: true, admissionDate: null, dismissalDate: null },
+      { id: "p2", employmentStatus: "ATIVO", active: true, admissionDate: null, dismissalDate: null },
     ]);
+    noDp.mapa = new Map([["p2", "EM_FERIAS"]]);
     const r = await lerResumoDaEmpresa(CTX, "emp1", new Date("2026-10-14T15:00:00.000Z"));
     const a = args(person.findMany);
     expect(a.where).toEqual({ tenantId: "t1", type: "COLABORADOR", currentCompanyId: "emp1" });
-    expect(Object.keys(a.select ?? {}).sort()).toEqual(["active", "admissionDate", "dismissalDate", "employmentStatus"]);
+    expect(Object.keys(a.select ?? {}).sort()).toEqual(["active", "admissionDate", "dismissalDate", "employmentStatus", "id"]);
     expect(r).toMatchObject({ ativos: 1, emFerias: 1 });
+    expect(noDp.dia).toBe("2026-10-14");
+  });
+
+  it("o 'Em férias' e o 'Afastado' gravados sem nada no DP contam como ativos; o DP no dia conta (BUG-1273)", async () => {
+    person.findMany.mockResolvedValueOnce([
+      { id: "preso-em-ferias", employmentStatus: "EM_FERIAS", active: true, admissionDate: null, dismissalDate: null },
+      { id: "preso-afastado", employmentStatus: "AFASTADO", active: true, admissionDate: null, dismissalDate: null },
+      { id: "de-ferias", employmentStatus: "ATIVO", active: true, admissionDate: null, dismissalDate: null },
+      { id: "afastado", employmentStatus: "ATIVO", active: true, admissionDate: null, dismissalDate: null },
+      { id: "em-admissao", employmentStatus: "ADMISSAO_EM_ANDAMENTO", active: true, admissionDate: null, dismissalDate: null },
+    ]);
+    noDp.mapa = new Map([["de-ferias", "EM_FERIAS"], ["afastado", "AFASTADO"], ["em-admissao", "EM_FERIAS"]]);
+    const r = await lerResumoDaEmpresa(CTX, "emp1", new Date("2026-12-08T15:00:00.000Z"));
+    expect(r).toMatchObject({ ativos: 2, emFerias: 1, afastados: 1, admissoesEmAndamento: 1 });
   });
 });
 

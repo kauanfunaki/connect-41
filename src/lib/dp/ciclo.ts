@@ -12,6 +12,7 @@
 import { periodosAquisitivos, type FeriasDoPeriodo, type SituacaoDoPeriodo } from "@/lib/dp2/periodosDeFerias";
 import { NOME_DO_MOTIVO } from "@/lib/dp2/afastamentos";
 import { PRAZO_PAGAMENTO_DIAS, statusPrazoPagamento, type PrazoStatus } from "@/lib/rescisaoChecklist";
+import type { PersonEmploymentStatus } from "@/generated/prisma/enums";
 
 const DIA = 86_400_000;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -113,6 +114,29 @@ export type AfastamentoDoDp = { motivo: string; inicio: string; fim: string | nu
 /** O afastamento está em aberto no dia ("AAAA-MM-DD")? Começou e ainda não terminou. */
 export function afastamentoAbertoNoDia(a: AfastamentoDoDp, dia: string): boolean {
   return a.inicio <= dia && (a.fim === null || a.fim >= dia);
+}
+
+// ─── A situação do dia ──────────────────────────────────────────────────────
+//
+// "Em férias" e "Afastado" saem do DP no dia (08/12/2026, BUG-1273): as telas
+// do DP antigo gravavam `Person.employmentStatus = EM_FERIAS/AFASTADO/ATIVO`
+// ao lançar e ao encerrar férias e afastamentos; o DP único (as férias em
+// `Dp2Ferias` e o S-2230 do eSocial) não grava. Ler o campo deixava todo mundo
+// "Ativo" — ou "Em férias" para sempre, quem saiu de férias pelo DP antigo.
+// O resumo da empresa, a lista, o selo da ficha e a Ceci leem daqui.
+
+/** O que o DP diz da pessoa no dia: de férias (gozo) ou afastada (S-2230 aberto). */
+export type SituacaoNoDp = "EM_FERIAS" | "AFASTADO";
+
+/**
+ * A situação do vínculo no dia: a admissão em andamento e o desligamento
+ * ficam como gravados (a admissão e a rescisão gravam); o resto é o que o DP
+ * diz no dia — afastado, em férias ou ativo. O "Em férias" ou "Afastado"
+ * gravado à mão (ou pelo DP antigo) sem nada no DP vira "Ativo".
+ */
+export function situacaoDoDia(gravada: PersonEmploymentStatus, noDp: SituacaoNoDp | null | undefined): PersonEmploymentStatus {
+  if (gravada === "DESLIGADO" || gravada === "ADMISSAO_EM_ANDAMENTO") return gravada;
+  return noDp ?? "ATIVO";
 }
 
 /** O nome do motivo do afastamento (Tabela 18 do eSocial) — é dado médico: só para quem pode ver. */

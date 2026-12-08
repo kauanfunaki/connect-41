@@ -37,6 +37,9 @@ import { DocumentsSection } from "@/components/documents/DocumentsSection";
 import { AtendimentosDoCadastro } from "@/components/atendimento/AtendimentosDoCadastro";
 import { atendimentosDoCadastro } from "@/lib/atendimento/doCadastro";
 import { formatCalendarDate, formatInstantDate, maskCpf, formatPhone, formatCep } from "@/lib/format";
+import { hojeIso } from "@/lib/datas/calendario";
+import { situacaoDoDia } from "@/lib/dp/ciclo";
+import { situacoesNoDiaDoDp } from "@/lib/dp/cicloServidor";
 
 const TYPE_LABEL: Record<PersonType, string> = {
   CANDIDATO:   "Candidato",
@@ -148,6 +151,9 @@ export default async function PessoaPage({
   ]);
 
   if (!person) notFound();
+  // "Em férias" e "Afastado" vêm do DP no dia, não do campo gravado, que o DP
+  // único não mantém (08/12/2026, BUG-1273; a regra em src/lib/dp/ciclo.ts).
+  const situacaoDeHoje = situacaoDoDia(person.employmentStatus, (await situacoesNoDiaDoDp(ctx.tenantId, [id], hojeIso())).get(id));
 
   // Os atendimentos do WhatsApp do escritório (02/12/2026, MIG-967; eram as
   // conversas do Chatwoot). Falhar aqui não derruba a ficha.
@@ -290,7 +296,7 @@ export default async function PessoaPage({
         <Card className="p-5">
           <h2 className={TITULO}>Dados trabalhistas</h2>
           <div className={GRADE}>
-            <InfoRow label="Status" value={STATUS_LABEL[person.employmentStatus]} />
+            <InfoRow label="Status" value={STATUS_LABEL[situacaoDeHoje]} />
             <InfoRow label="Data de admissão" value={person.admissionDate ? dataLonga(person.admissionDate) : null} />
             <InfoRow label="Data de demissão" value={person.dismissalDate ? dataLonga(person.dismissalDate) : null} />
             <InfoRow label="Jornada" value={person.workShift} />
@@ -394,7 +400,7 @@ export default async function PessoaPage({
         name={person.name}
         photoUrl={person.photoUrl}
         type={person.type}
-        employmentStatus={person.employmentStatus}
+        employmentStatus={situacaoDeHoje}
         cpf={person.cpf}
         email={person.email}
         phone={person.phone}
