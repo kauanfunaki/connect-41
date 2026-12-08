@@ -49,6 +49,7 @@ describe("as respostas dos arquivos", () => {
       ["555104", null],
       ["555105", "7099"],
       ["555106", undefined],
+      ["555107", "7002"],
     ]);
     // A fase das linhas de conta corrente responde vazia.
     const cc = await chamarOmie(CRED, "financas/mf", "ListarMovimentos", { nPagina: 1, cTpLancamento: "CC" }, { fetch: f });
@@ -69,7 +70,7 @@ describe("as contas no Omie de bolso (fase 2, módulo 4)", () => {
   it("o que se grava aparece na leitura: a conta incluída, a baixa e o desfazer", async () => {
     const f = fetchDoOmieSimulado(PASTA);
     const titulos = async () => paginaDeMovimentos(await chamarOmie(CRED, "financas/mf", "ListarMovimentos", { nPagina: 1 }, { fetch: f })).itens.map(mapearMovimento) as TituloDoOmie[];
-    expect(await titulos()).toHaveLength(6);
+    expect(await titulos()).toHaveLength(7);
     const incluida = (await chamarOmie(CRED, "financas/contapagar", "IncluirContaPagar", {
       codigo_lancamento_integracao: "C41TESTE0000000000001",
       codigo_cliente_fornecedor: 9001,
@@ -119,5 +120,42 @@ describe("a memória das gravações", () => {
     expect(erro).toBeInstanceOf(ErroDoOmie);
     expect(ehPaginaVazia(erro)).toBe(false);
     expect((erro as Error).message).toMatch(/crie o arquivo geral\/empresas\/MetodoQualquer\.json/);
+  });
+});
+
+describe("os contratos de serviço no Omie de bolso (08/12/2026, FUN-1262)", () => {
+  it("lê os contratos do arquivo, grava, muda a situação e fatura — e a conta a receber do faturamento vem ligada ao contrato", async () => {
+    const f = fetchDoOmieSimulado(PASTA);
+    const lista = (await chamarOmie(CRED, "servicos/contrato", "ListarContratos", { pagina: 1 }, { fetch: f })) as { contratoCadastro: { cabecalho: { nCodCtr: number; cCodSit: string } }[] };
+    expect(lista.contratoCadastro.map((c) => [c.cabecalho.nCodCtr, c.cabecalho.cCodSit])).toEqual([
+      [610001, "10"],
+      [610002, "00"],
+      [610003, "90"],
+      [610004, "99"],
+    ]);
+    expect(await chamarOmie(CRED, "servicos/contratotpfat", "ListarTipoFatContrato", { pagina: 1 }, { fetch: f })).toMatchObject({ cadastros: [{ cCodigo: "01", cDescricao: "Mensal" }, {}, {}, {}, {}] });
+
+    const param = { cabecalho: { cCodIntCtr: "C41CONTRATO000000001", nCodCli: 9003, cNumCtr: "NOVO", nDiaFat: 1, cTipoFat: "01" }, infAdic: { cCodCateg: "1.01.01" }, itensContrato: [{ itemCabecalho: { codServico: 630001, quant: 2, valorUnit: 100 } }] };
+    const incluido = (await chamarOmie(CRED, "servicos/contrato", "IncluirContrato", param, { fetch: f })) as { nCodCtr: number; cCodStatus: string };
+    expect(incluido.cCodStatus).toBe("0");
+    const repetido = await chamarOmie(CRED, "servicos/contrato", "IncluirContrato", param, { fetch: f }).catch((e: unknown) => e);
+    expect((repetido as Error).message).toMatch(/já cadastrado para o código de integração/);
+    expect(await chamarOmie(CRED, "servicos/contrato", "ConsultarContrato", { contratoChave: { cCodIntCtr: "C41CONTRATO000000001" } }, { fetch: f })).toMatchObject({
+      cabecalho: { nCodCtr: incluido.nCodCtr, cCodSit: "00", nValTotMes: 200 },
+    });
+
+    await chamarOmie(CRED, "servicos/contratofat", "AtivarContrato", { nCodCtr: incluido.nCodCtr }, { fetch: f });
+    const faturado = (await chamarOmie(CRED, "servicos/contratofat", "FaturarContrato", { nCodCtr: incluido.nCodCtr }, { fetch: f })) as { nCodOS: number };
+    expect(faturado.nCodOS).toBeGreaterThan(0);
+    const titulos = paginaDeMovimentos(await chamarOmie(CRED, "financas/mf", "ListarMovimentos", { nPagina: 1 }, { fetch: f })).itens.map(mapearMovimento) as TituloDoOmie[];
+    expect(titulos.find((t) => t.contratoCodigo === String(incluido.nCodCtr))).toMatchObject({ kind: "RECEBER", valor: 200, contratoNumero: "NOVO" });
+    // O título de exemplo do arquivo também vem ligado ao contrato 610001.
+    expect(titulos.find((t) => t.omieTitleId === "555107")).toMatchObject({ contratoCodigo: "610001", contratoNumero: "CT-SIM-001" });
+    // Faturar de novo no mesmo mês é recusado.
+    const outra = await chamarOmie(CRED, "servicos/contratofat", "FaturarContrato", { nCodCtr: incluido.nCodCtr }, { fetch: f }).catch((e: unknown) => e);
+    expect((outra as Error).message).toMatch(/não está disponível para faturamento/);
+    // Erro de exemplo: número "ERRO".
+    const erro = await chamarOmie(CRED, "servicos/contrato", "AlterarContrato", { cabecalho: { nCodCtr: 610001, cNumCtr: "ERRO" } }, { fetch: f }).catch((e: unknown) => e);
+    expect((erro as Error).message).toMatch(/número do contrato \[ERRO\] é inválido/);
   });
 });

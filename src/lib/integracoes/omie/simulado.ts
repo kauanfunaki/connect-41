@@ -11,6 +11,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { motivoParaNaoSimular, respostaDaMemoria, respostaDoArquivo, type MemoriaDoOmieSimulado, type RespostaSimulada } from "./simuladoRegras";
 import { ehChamadaDasContas, novoEstadoDasContas, respostaDasContas, semearDasContas, type EstadoDasContasSimuladas } from "./simuladoDasContas";
+import { ehChamadaDosContratos, novoEstadoDosContratos, respostaDosContratos, semearDosContratos, type EstadoDosContratosSimulados } from "./simuladoDosContratos";
 
 /** A chave do transporte em `globalThis` — a que `chamarOmie` procura. */
 export const CHAVE_DO_OMIE_SIMULADO = "__connectOmieSimulado";
@@ -33,23 +34,40 @@ async function lerArquivo(pasta: string, modulo: string, call: string): Promise<
  * `financas/mf/ListarMovimentos.json`; o arquivo de um método das contas só
  * responde quando um caso dele bate (os erros de exemplo).
  */
-export function fetchDoOmieSimulado(pasta: string, memoria: MemoriaDoOmieSimulado = new Map(), contas: EstadoDasContasSimuladas = novoEstadoDasContas()): typeof fetch {
+export function fetchDoOmieSimulado(
+  pasta: string,
+  memoria: MemoriaDoOmieSimulado = new Map(),
+  contas: EstadoDasContasSimuladas = novoEstadoDasContas(),
+  contratos: EstadoDosContratosSimulados = novoEstadoDosContratos()
+): typeof fetch {
+  const semearContas = async () => {
+    if (contas.semeado) return;
+    const movimentos = await lerArquivo(pasta, "financas/mf", "ListarMovimentos");
+    semearDasContas(contas, movimentos === undefined ? {} : (respostaDoArquivo(movimentos, {})?.corpo ?? {}));
+  };
   return (async (url: string | URL | Request, init?: RequestInit) => {
     const endereco = typeof url === "string" ? url : url instanceof URL ? url.href : url.url;
     const modulo = endereco.replace(/^https?:\/\/[^/]+\/api\/v1\//, "").replace(/\/+$/, "");
     const { call, param } = JSON.parse(String(init?.body ?? "{}")) as { call: string; param?: Record<string, unknown>[] };
     const p = param?.[0] ?? {};
     let r: RespostaSimulada | null = null;
-    if (ehChamadaDasContas(modulo, call, p)) {
+    if (ehChamadaDosContratos(modulo)) {
+      // Os contratos de serviço (08/12/2026, FUN-1262): um Omie de bolso como o
+      // das contas, semeado com servicos/contrato/ListarContratos.json. Faturar
+      // cria a conta a receber nas contas simuladas.
+      if (!contratos.semeado) {
+        const lista = await lerArquivo(pasta, "servicos/contrato", "ListarContratos");
+        semearDosContratos(contratos, lista === undefined ? {} : (respostaDoArquivo(lista, {})?.corpo ?? {}));
+      }
+      await semearContas();
+      r = respostaDosContratos(contratos, contas, modulo, call, p);
+    } else if (ehChamadaDasContas(modulo, call, p)) {
       if (modulo !== "financas/mf") {
         const doMetodo = await lerArquivo(pasta, modulo, call);
         r = doMetodo === undefined ? null : respostaDoArquivo(doMetodo, p);
       }
       if (!r) {
-        if (!contas.semeado) {
-          const movimentos = await lerArquivo(pasta, "financas/mf", "ListarMovimentos");
-          semearDasContas(contas, movimentos === undefined ? {} : (respostaDoArquivo(movimentos, {})?.corpo ?? {}));
-        }
+        await semearContas();
         r = respostaDasContas(contas, modulo, call, p);
       }
     } else {

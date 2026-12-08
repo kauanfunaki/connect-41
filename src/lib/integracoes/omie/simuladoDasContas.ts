@@ -96,6 +96,8 @@ export function semearDasContas(estado: EstadoDasContasSimuladas, corpoDosMovime
         codigo_categoria: texto(d.cCodCateg),
         // Sem o campo no arquivo, sem o campo na resposta: a leitura distingue "sem projeto" de "não sei".
         ...("cCodProjeto" in d ? { codigo_projeto: d.cCodProjeto } : {}),
+        // O contrato de serviço do título (08/12/2026, FUN-1262).
+        ...("nCodCtr" in d ? { nCodCtr: d.nCodCtr, cNumCtr: texto(d.cNumCtr) } : {}),
         id_conta_corrente: d.nCodCC ?? 0,
         numero_documento: texto(d.cNumTitulo),
         observacao: "",
@@ -121,6 +123,42 @@ export function semearDasContas(estado: EstadoDasContasSimuladas, corpoDosMovime
     }
     estado.contas.set(id, conta);
   }
+}
+
+/**
+ * Uma conta nova no Omie de bolso, criada por outro serviço simulado — a conta
+ * a receber que o faturamento de um contrato gera (08/12/2026, FUN-1262), com
+ * o `nCodCtr` dele. Devolve o código do título.
+ */
+export function incluirTituloSimulado(
+  estado: EstadoDasContasSimuladas,
+  p: { natureza: "P" | "R"; cliente: unknown; valor: number; vencimento: string; emissao: string; categoria: string; numeroDocumento: string; contrato?: { nCodCtr: number; cNumCtr: string } },
+  agora = new Date()
+): number {
+  const id = estado.proximo++;
+  estado.contas.set(String(id), {
+    natureza: p.natureza,
+    cadastro: {
+      codigo_lancamento_omie: id,
+      codigo_lancamento_integracao: "",
+      codigo_cliente_fornecedor: p.cliente,
+      data_vencimento: p.vencimento,
+      data_previsao: p.vencimento,
+      data_emissao: p.emissao,
+      valor_documento: p.valor,
+      codigo_categoria: p.categoria,
+      codigo_projeto: 0,
+      id_conta_corrente: 0,
+      numero_documento: p.numeroDocumento,
+      observacao: "",
+      ...(p.contrato ? { nCodCtr: p.contrato.nCodCtr, cNumCtr: p.contrato.cNumCtr } : {}),
+    },
+    cancelada: false,
+    baixas: [],
+    documento: "",
+    alterada: agoraNoOmie(agora),
+  });
+  return id;
 }
 
 const valendo = (c: ContaSimulada) => c.baixas.filter((b) => !b.cancelada);
@@ -161,6 +199,7 @@ function movimento(id: string, c: ContaSimulada): Obj {
       cNumDocFiscal: "",
       nCodCC: c.cadastro.id_conta_corrente ?? 0,
       ...("codigo_projeto" in c.cadastro ? { cCodProjeto: c.cadastro.codigo_projeto } : {}),
+      ...("nCodCtr" in c.cadastro ? { nCodCtr: c.cadastro.nCodCtr, cNumCtr: texto(c.cadastro.cNumCtr) } : {}),
     },
     resumo: { cLiquidado: pago >= valor ? "S" : "N", nValPago: pago, nValAberto: Math.max(0, valor - pago) },
     ...(distribuicao.length > 0
