@@ -45,6 +45,7 @@ Regra de 06/12/2026 (Ajustes Connect, ponto 10, alternativa A, MEL-1143), nascid
 - A aba que não vale no recorte de agora fica desabilitada, com o motivo na `dica` (no Ranking, Evolução e Por setor na Média geral), em vez de sumir.
 - O que vai dentro não leva outro `Card` em volta: o vazio é o `EmptyState` direto, porque o cartão das abas já é a moldura da lista.
 - Recorte de fila com contagem logo abaixo do título da página continua sendo a regra acima (`AbasDeLink` na página, como nos Chamados). O `CartaoComAbas` é para o seletor de uma parte da tela, quando a página já tem as suas abas.
+- Quando os painéis já vêm prontos do servidor e trocar não deve refazer a página (o cadastro da empresa na Visão geral: Cadastro, Contato, Fiscal e CRM, 07/12/2026, Notion 07/12, ponto 26), o seletor é a `Tabs` (no cliente) no topo do `Card`, com `aria-label` na fileira e o `tabpanel` embaixo (`CadastroEmAbas`). O `CartaoComAbas` navega e fica para o recorte que vai no endereço.
 
 ## Filtro com valor padrão
 

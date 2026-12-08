@@ -76,6 +76,29 @@ export async function lerResumoDaEmpresa(ctx: AuthContext, companyId: string, ag
   return resumoDaEmpresa(pessoas, agora);
 }
 
+/** Quantos rostos a linha da ficha mostra antes do "+N". */
+const ROSTOS_NA_FICHA = 4;
+
+/**
+ * Os colaboradores na ficha da empresa (Notion 07/12/2026, ponto 27, MEL-1204):
+ * o resumo do quadro e os primeiros rostos, para a linha "Colaboradores no DP".
+ * Quem chama confere antes a porta (`veColaboradoresNaFicha`): sem ela, a
+ * ficha nem lê as pessoas.
+ */
+export async function colaboradoresNaFicha(ctx: AuthContext, companyId: string, agora: Date) {
+  const daEmpresa = { ...(await base(ctx)), currentCompanyId: companyId };
+  const [resumo, rostos] = await Promise.all([
+    lerResumoDaEmpresa(ctx, companyId, agora),
+    getPrisma().person.findMany({
+      where: { ...daEmpresa, active: true, employmentStatus: { not: "DESLIGADO" } },
+      orderBy: { name: "asc" },
+      take: ROSTOS_NA_FICHA,
+      select: { id: true, name: true, photoUrl: true },
+    }),
+  ]);
+  return { resumo, rostos };
+}
+
 /**
  * A busca por nome ou CPF em todas as empresas, com teto: pede
  * `LIMITE_DA_BUSCA + 1` para saber se havia mais. Respeita o filtro de

@@ -54,6 +54,22 @@ function ondeOsContatos(tenantId: string, f: FiltroDosContatos) {
   };
 }
 
+/** Um contato na ficha da empresa: os papéis e o cargo dele nesta empresa. */
+export type ContatoDaEmpresa = { id: string; name: string; email: string | null; phone: string | null; papeis: PapelDoContato[]; cargo: string | null };
+
+/**
+ * Os contatos ativos de uma empresa, para a aba Contatos da ficha (Notion
+ * 07/12/2026, ponto 27, MEL-1204). Todo usuário vê, como na lista de Contatos.
+ */
+export async function contatosDaEmpresa(tenantId: string, companyId: string): Promise<ContatoDaEmpresa[]> {
+  const vinculos = await getPrisma().contactCompany.findMany({
+    where: { tenantId, companyId, contact: { active: true } },
+    orderBy: { contact: { name: "asc" } },
+    select: { roles: true, jobTitle: true, contact: { select: { id: true, name: true, email: true, phone: true } } },
+  });
+  return vinculos.map((v) => ({ ...v.contact, papeis: lerPapeis(v.roles), cargo: v.jobTitle }));
+}
+
 export async function listarContatos(tenantId: string, f: FiltroDosContatos, pagina: { numero: number; tamanho: number }) {
   const prisma = getPrisma();
   const where = ondeOsContatos(tenantId, f);

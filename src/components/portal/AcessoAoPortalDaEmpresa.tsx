@@ -18,6 +18,7 @@ import { JanelaDeCadastro } from "@/components/shared/JanelaDeCadastro";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { ListaComTitulo } from "@/components/shared/ListaComTitulo";
 import { MenuDeMaisAcoes } from "@/components/admin/AcoesDoItem";
 import { FormularioDoAcesso, useAcoesDoAcesso, type AcoesDaLinha } from "@/components/portal/PortalAcessosList";
 import type { AcessoNaFicha, ContaParaLigar } from "@/lib/portal/acessoNaFicha";
@@ -189,34 +190,39 @@ export function AcessoAoPortalDaEmpresa({
     .join(" ");
 
   return (
-    <section aria-labelledby="acesso-ao-portal" className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 basis-80">
-          <h2 id="acesso-ao-portal" className="text-section font-semibold text-fg">
-            Acesso ao portal
-          </h2>
-          {explicacao && <p className="mt-1 max-w-3xl text-helper text-fg-muted">{explicacao}</p>}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {telasHref && (
-            <Button variant="secondary" href={telasHref}>
-              <SlidersHorizontal size={14} /> Configurar telas do portal
-            </Button>
-          )}
-          <Button variant="secondary" onClick={() => setLigando(true)} disabled={outras.length === 0}>
-            <Link2 size={14} /> Ligar acesso existente
-          </Button>
-          <JanelaDeCadastro rotulo="Novo acesso" maxWidth="max-w-xl">
-            {(fechar) => (
-              <FormularioDoAcesso
-                escolha={{ tipo: "fixa", empresa: { id: empresa.id, nome: empresa.nome, filiais: empresa.filiais } }}
-                criarAction={criarAction}
-                fechar={fechar}
-              />
+    <div className="space-y-4">
+      {/* O cabeçalho de cartão das outras abas da ficha (Notion 07/12/2026,
+          ponto 28, opção A): o título e os botões soltos, fora de cartão,
+          viraram a linha de título do `ListaComTitulo`, com a explicação
+          embaixo. A contagem fica na barra da tabela, como antes. */}
+      <ListaComTitulo
+        titulo="Acesso ao portal"
+        acao={
+          <>
+            {telasHref && (
+              <Button variant="secondary" size="sm" href={telasHref}>
+                <SlidersHorizontal size={14} /> Configurar telas do portal
+              </Button>
             )}
-          </JanelaDeCadastro>
-        </div>
-      </div>
+            <Button variant="secondary" size="sm" onClick={() => setLigando(true)} disabled={outras.length === 0}>
+              <Link2 size={14} /> Ligar acesso existente
+            </Button>
+            <JanelaDeCadastro rotulo="Novo acesso" maxWidth="max-w-xl" botao={{ size: "sm" }}>
+              {(fechar) => (
+                <FormularioDoAcesso
+                  escolha={{ tipo: "fixa", empresa: { id: empresa.id, nome: empresa.nome, filiais: empresa.filiais } }}
+                  criarAction={criarAction}
+                  fechar={fechar}
+                />
+              )}
+            </JanelaDeCadastro>
+          </>
+        }
+      >
+        <p className="max-w-3xl px-3 py-2.5 text-helper text-fg-muted">
+          {explicacao || "Quem entra no portal do cliente e vê esta empresa."}
+        </p>
+      </ListaComTitulo>
 
       <CascoDaTabela contagem={contarItens(acessos.length, "acesso", "acessos")}>
         {acessos.length === 0 ? (
@@ -293,7 +299,7 @@ export function AcessoAoPortalDaEmpresa({
 
       {confirmacao}
       {dialogos}
-    </section>
+    </div>
   );
 }
 

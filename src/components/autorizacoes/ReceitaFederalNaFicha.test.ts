@@ -133,16 +133,24 @@ describe("o cartão Receita Federal — as linhas", () => {
     expect(h).toMatch(/<a aria-label="Caixa Postal de todos os clientes"[^>]*href="\/autorizacoes\/caixa-postal">Todos os clientes<\/a>/);
   });
 
+  it("toda linha diz a situação num selo, inclusive a vazia (Notion 07/12, ponto 26)", async () => {
+    const h = await html({ autorizacao, receita });
+    for (const texto of ["Nenhuma mensagem nova", "Nenhum relatório pedido", "DAS", "DCTFWeb", "DARF", "Parcelamento", "Emissão cobrada"]) {
+      expect(h).toMatch(new RegExp(`<span[^>]*rounded-full[^>]*>(<span[^>]*>.*?</span>)?${texto}</span>`));
+    }
+    expect(h).not.toContain("DAS, DCTFWeb, DARF e parcelamento");
+  });
+
   it("o custo fica à vista ao lado de cada botão de emissão, e o destino do PDF na dica", async () => {
     const h = await html({ autorizacao, receita: { ...receita, guiaSugerida: "DAS_MEI" } });
-    expect(h.match(/emissão cobrada/g)).toHaveLength(3);
+    expect(h.match(/Emissão cobrada/g)).toHaveLength(3);
     expect(h).toContain('data-dica="Uma emissão, cobrada pelo Serpro. O PDF vai para Arquivos › Fiscal."');
     expect(h).not.toContain(">Uma emissão, cobrada pelo Serpro");
   });
 
   it("quem não pede não vê botão nem a marca do custo", async () => {
     const h = await html({ autorizacao: { ...autorizacao, podeEditar: false }, receita: { ...receita, podePedir: false } });
-    expect(h).not.toContain("emissão cobrada");
+    expect(h).not.toContain("Emissão cobrada");
     expect(h).not.toContain("Pedir situação fiscal");
     expect(h).not.toContain("Atualizar");
   });
