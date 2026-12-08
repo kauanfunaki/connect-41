@@ -35,7 +35,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 
 - **`src/components/ui/`** — as peças: `Button`, `IconButton`, `Card`,
   `PageHeader`, `CampoForm`, `Input`, `Select`, `Textarea`, `CampoData`,
-  `CampoDeBusca`, `FormFooter`, `FormSection`, `Modal`, `SlideOver`,
+  `CampoDeBusca`, `CampoTelefone`, `FormFooter`, `FormSection`, `Modal`, `SlideOver`,
   `PainelFlutuante`, `Tabs`, `AbasDeLink` (as duas na `FileiraDeAbas`),
   `CartaoComAbas` (as `AbasDeLink` no topo do cartão da lista),
   `FilterButton`, `SegmentedControl`,
@@ -50,7 +50,8 @@ Grotesk, logo e cores de setor. Sem identidade nova.
   `CascoDaTabela`, `ListaComTitulo`, `ListaResponsiva` (com `TabelaPadrao`, `TextoDaCelula` e
   `CabecalhoDeAcoes`), `FiltrosDaTela`,
   `FiltroDeColunas`, `Pagination`, `BulkActionBar`, `AcoesDeLinha`,
-  `JanelaDeCadastro`, `ListPageSkeleton`, `Breadcrumb`, `BotaoDeExportar`,
+  `JanelaDeCadastro`, `EscolhaComBusca` e `EscolhaMultipla` (07/12/2026),
+  `ListPageSkeleton`, `Breadcrumb`, `BotaoDeExportar`,
   `ModoApresentacao`, `Folhinha`, `PrazoDaLinha` e as peças de conversa
   (`PecasDaConversa`, `AreaDaConversa`, `CompositorDaConversa`,
   `TelaDeConversa`).
@@ -65,7 +66,7 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [PLANO-CORRECAO-DESIGN.md](./PLANO-CORRECAO-DESIGN.md) | A base: escala tipográfica, raio, acessibilidade, `PageHeader`, `Button`, `Card`, estados de tela, regras de abas, filtros e tabelas (30/09), polimento do Perímetro, menos texto e contagem na barra (02/12), números curtos em selo com ícone (04/12). |
 | [DESIGN-SYSTEM-CABECALHO.md](./DESIGN-SYSTEM-CABECALHO.md) | Toda tela e ficha abre com o `PageHeader`: linha de meta, `voltar`, `imagem` (foto ou logo da ficha), voltar × trilha; nada de `<h1>` à mão (04/12/2026, MEL-1068); no alto, uma ação principal e o "Mais ações" (06/12/2026, MEL-1132); o que apaga o registro vai no "⋯", não à vista (06/12, D1, MEL-1083); `colado` para a seção que continua o título (07/12, detalhe da tarefa). |
 | [DESIGN-SYSTEM-FILTROS-DA-LISTA.md](./DESIGN-SYSTEM-FILTROS-DA-LISTA.md) | Recorte de lista é o `FiltrosDaTela`, com as etiquetas do filtro ligado; o que não é recorte (contexto, navegação, campo) e o que ainda usa o `FilterButton`, com o motivo (04/12/2026, MEL-1068); a etiqueta com "×" é a `EtiquetaRemovivel` (06/12, D5, MEL-1083). |
-| [DESIGN-SYSTEM-CAMPOS.md](./DESIGN-SYSTEM-CAMPOS.md) | Tamanho do texto no campo e no rótulo; caixa de busca; largura igual num grupo de escolha ou de campos (04/12/2026); opção vazia à vista num grupo de escolha, numa linha só (06/12, D7), e a pílula tracejada de "adicionar" (`Button variant="adicionar"`, 06/12, D6, MEL-1083). |
+| [DESIGN-SYSTEM-CAMPOS.md](./DESIGN-SYSTEM-CAMPOS.md) | Tamanho do texto no campo e no rótulo; caixa de busca; largura igual num grupo de escolha ou de campos (04/12/2026); opção vazia à vista num grupo de escolha, numa linha só (06/12, D7), e a pílula tracejada de "adicionar" (`Button variant="adicionar"`, 06/12, D6, MEL-1083); escolher digitando no campo (`EscolhaComBusca`), escolher várias em etiquetas (`EscolhaMultipla`), o `CampoTelefone` com máscara e a lista fechada com "Outro" (07/12, Notion, ponto 7). |
 | [DESIGN-SYSTEM-FORMULARIOS.md](./DESIGN-SYSTEM-FORMULARIOS.md) | Rodapé de formulário (`FormFooter`), "Todos os setores", telas de configuração, lista de ajustes com interruptor (`LinhaDeAjuste`, 06/12, MEL-1143), peças comuns de 02/12. |
 | [DESIGN-SYSTEM-ABAS-E-FILTROS.md](./DESIGN-SYSTEM-ABAS-E-FILTROS.md) | Aba desabilitada com dica; recorte de fila é aba, não segmento na barra nem pílula (Assinaturas e Certidões, 06/12); seletor da lista é aba no topo do cartão (`CartaoComAbas`, 06/12, MEL-1143); recorte pela faixa de totais quando a tela já tem abas (Orquestrador, 06/12, D8/MEL-1083 e MEL-1144); filtro com valor padrão; etiquetas com teto ("+N") e pílula do filtro salvo; o botão "Configurar" (04/12). |
 | [DESIGN-SYSTEM-APRESENTACAO.md](./DESIGN-SYSTEM-APRESENTACAO.md) | Modo Expandir (era Modo Apresentação): tela cheia escura, passo a passo, para fluxos e manuais (03/12, FUN-1016); topo de duas linhas, "Recolher" e topo e rodapé contando igual (04/12, MEL-1072). |

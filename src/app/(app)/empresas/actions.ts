@@ -22,8 +22,48 @@ import { ASSINATURA_SOMENTE_LEITURA, papelExclui } from "@/lib/exclusao/comum";
 import { SO_ADMIN_EXCLUI } from "@/lib/auth/papeis";
 import { excluirEmpresasEmMassa as excluirEmpresasEmMassaDeVez } from "@/lib/exclusao/empresa";
 import type { ResultadoEmMassa } from "@/lib/exclusao/tipos";
+import { lerContatosDaEmpresa, type ContatoNovoDaEmpresa } from "@/lib/contatos/formulario";
 
 export type EmpresaState = { error: string } | null;
+
+/**
+ * Os contatos que entram com a empresa (Notion 07/12/2026, ponto 7): o passo
+ * "Contato" do cadastro aceita uma lista, e cada um vira um contato de
+ * Contatos ligado a esta empresa. Quem cadastra empresa (`canWriteEntity`)
+ * também cadastra contato.
+ */
+type Tx = Parameters<Parameters<typeof criarComNumero>[2]>[0];
+
+async function criarContatosDaEmpresa(tx: Tx, tenantId: string, companyId: string, contatos: ContatoNovoDaEmpresa[]) {
+  const criados: { id: string; name: string }[] = [];
+  for (const c of contatos) {
+    criados.push(
+      await tx.contact.create({
+        data: {
+          tenantId,
+          name: c.name,
+          email: c.email,
+          phone: c.phone,
+          companies: { create: [{ tenantId, companyId, roles: c.roles, jobTitle: c.jobTitle }] },
+        },
+        select: { id: true, name: true },
+      })
+    );
+  }
+  return criados;
+}
+
+async function auditarContatosDaEmpresa(tenantId: string, userId: string, criados: { id: string; name: string }[]) {
+  for (const c of criados) {
+    await logAudit({ tenantId, userId, action: "contact.create", entityType: "Contact", entityId: c.id, metadata: { name: c.name, empresas: 1 } });
+  }
+  if (criados.length > 0) revalidatePath("/contatos");
+}
+
+function contatosDoFormulario(form: FormData) {
+  const bruto = form.get("contatosNovos");
+  return lerContatosDaEmpresa(typeof bruto === "string" ? bruto : "");
+}
 
 function companyData(form: FormData) {
   return {
@@ -162,18 +202,23 @@ export async function criarEmpresa(
 
   const matrizError = await validarMatriz(ctx.tenantId, null, data.parentCompanyId);
   if (matrizError) return { error: matrizError };
+  const lidos = contatosDoFormulario(form);
+  if ("erro" in lidos) return { error: lidos.erro };
 
   let id: string;
   let number: number;
+  let contatosCriados: { id: string; name: string }[];
 
   try {
     // O número da empresa no escritório, o do endereço curto
-    // /empresas/empresa-301 (10/11/2026, pedido do Kauan).
+    // /empresas/empresa-301 (10/11/2026, pedido do Kauan). Os contatos do
+    // passo "Contato" entram na mesma transação: ou tudo, ou nada.
     const tenantId = ctx.tenantId;
-    const company = await criarComNumero("empresa", tenantId, (tx, numero) =>
-      tx.company.create({ data: { tenantId, number: numero, ...data }, select: { id: true, number: true } })
-    );
-    ({ id, number } = company);
+    const company = await criarComNumero("empresa", tenantId, async (tx, numero) => {
+      const criada = await tx.company.create({ data: { tenantId, number: numero, ...data }, select: { id: true, number: true } });
+      return { ...criada, contatos: await criarContatosDaEmpresa(tx, tenantId, criada.id, lidos.contatos) };
+    });
+    ({ id, number, contatos: contatosCriados } = company);
   } catch (err) {
     console.error("[criarEmpresa]", err);
     return { error: "Erro ao criar empresa. Tente novamente." };
@@ -187,6 +232,7 @@ export async function criarEmpresa(
     entityId: id,
     metadata: { name: data.name },
   });
+  await auditarContatosDaEmpresa(ctx.tenantId, ctx.userId, contatosCriados);
 
   redirect(endereco("empresa", number));
 }
@@ -216,13 +262,18 @@ export async function atualizarEmpresa(
 
   const matrizError = await validarMatriz(ctx.tenantId, id, data.parentCompanyId);
   if (matrizError) return { error: matrizError };
+  const lidos = contatosDoFormulario(form);
+  if ("erro" in lidos) return { error: lidos.erro };
 
   // O Cliente saiu do cadastro em 15/10/2026 (etapa 3): a edição não mexe mais
-  // na coluna antiga, que fica como está até sair do banco.
+  // na coluna antiga, que fica como está até sair do banco. Os contatos novos
+  // do passo "Contato" (Notion 07/12/2026, ponto 7) entram na mesma transação.
+  let contatosCriados: { id: string; name: string }[];
   try {
-    await prisma.company.update({
-      where: { id },
-      data,
+    const tenantId = ctx.tenantId;
+    contatosCriados = await prisma.$transaction(async (tx) => {
+      await tx.company.update({ where: { id }, data });
+      return criarContatosDaEmpresa(tx, tenantId, id, lidos.contatos);
     });
   } catch (err) {
     console.error("[atualizarEmpresa]", err);
@@ -237,6 +288,7 @@ export async function atualizarEmpresa(
     entityId: id,
     metadata: { name: data.name },
   });
+  await auditarContatosDaEmpresa(ctx.tenantId, ctx.userId, contatosCriados);
 
   // Os campos customizados não se gravam mais aqui (02/12/2026, melhoria-945):
   // saíram do formulário, e regravar com o vazio apagaria os valores do banco.

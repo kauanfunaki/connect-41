@@ -42,10 +42,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         ],
       },
       {
-        titulo: "Como criar uma empresa, pessoa ou transferência pelo Início",
+        titulo: "Como criar uma empresa, contato ou transferência pelo Início",
         passos: [
           "Clique em “Criar”, no canto superior direito.",
-          "Escolha “Nova empresa”, “Nova pessoa” ou “Nova transferência”.",
+          "Escolha “Nova empresa”, “Novo contato” ou “Nova transferência”.",
           "Preencha o formulário que abrir e salve.",
         ],
       },
@@ -182,7 +182,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Se a pessoa já entra no portal por outra empresa, clique em “Ligar acesso existente”, busque pelo nome ou e-mail e clique em “Ligar”.",
           "Quando a empresa tem filiais, “Incluir as filiais” vem marcado: a pessoa vê também as filiais, inclusive as cadastradas depois.",
           "No “⋯” de cada linha: incluir ou tirar as filiais, desligar o acesso desta empresa (a conta continua), desativar ou excluir.",
-          "Em “Telas do portal”, embaixo dos acessos, libere ou bloqueie uma tela só para esta empresa; “Como o escritório” volta à regra de Configurações › Portal do cliente › Telas liberadas. Na matriz, vale também para as filiais que o acesso vê por ela.",
+          "Em “Configurar telas do portal”, no alto da aba, libere ou bloqueie uma tela só para esta empresa: o botão abre Configurações › Portal do cliente › Telas liberadas já nela, e “Como o escritório” volta à regra do escritório. Na matriz, vale também para as filiais que o acesso vê por ela.",
           "Quem tem acesso a várias empresas vê a tela que estiver liberada para alguma delas.",
         ],
       },
@@ -241,9 +241,17 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Como cadastrar um contato",
         passos: [
           "Clique em “Novo contato”, no alto da tela.",
-          "Preencha o nome e, se tiver, o e-mail e o telefone.",
-          "Escolha a empresa, marque os papéis do contato nela e, se quiser, o cargo. Para um contato de mais de uma empresa, clique em “Outra empresa”.",
+          "Preencha o nome e, se tiver, o e-mail e o telefone (só números, com o DDD).",
+          "Em “Empresa”, digite o nome ou o CNPJ e escolha na lista; as filiais aparecem embaixo da matriz. Em “Papéis”, escolha um ou mais; em “Cargo na empresa”, escolha na lista ou “Outro…” para escrever. Para um contato de mais de uma empresa, clique em “Outra empresa”.",
           "Clique em “Cadastrar contato”.",
+        ],
+      },
+      {
+        titulo: "Como cadastrar contatos junto com a empresa",
+        passos: [
+          "No cadastro da empresa (nova ou em edição), vá ao passo “Contato”.",
+          "Em “Contatos da empresa”, preencha o nome de cada contato e, se tiver, o e-mail, o telefone, os papéis e o cargo. Use “Adicionar contato” para mais de um.",
+          "Ao salvar a empresa, cada um entra em Contatos, ligado a ela. Linha em branco não é salva.",
         ],
       },
       {
