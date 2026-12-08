@@ -5,6 +5,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { ROTINAS_DO_SISTEMA, type RotinaDoSistema } from "@/lib/auditoria/rotinas";
 import { nomeDoClienteDoPortal, origemDosCabecalhos, type OrigemDaRequisicao } from "@/lib/auditoria/origem";
 import { chamadaEmCurso, detalhesDaChamada } from "@/lib/api-v1/chamadaEmCurso";
+import { nomeDaIntegracaoComChave } from "@/lib/usuarios/integracao";
 
 type AuditInput = {
   tenantId: string;
@@ -61,10 +62,11 @@ export async function logAudit(input: AuditInput): Promise<void> {
   try {
     const prisma = getPrisma();
     const ator = input.userId
-      ? await prisma.user.findUnique({ where: { id: input.userId }, select: { name: true } })
+      ? await prisma.user.findUnique({ where: { id: input.userId }, select: { name: true, technical: true } })
       : null;
+    // O usuário técnico "Integração" (FUN-1217) leva o nome da chave: "Integração (chave ERP)".
     const actorName =
-      ator?.name ??
+      (ator?.technical ? nomeDaIntegracaoComChave(ator.name, chamadaEmCurso()?.chaveNome) : ator?.name) ??
       (input.rotina ? ROTINAS_DO_SISTEMA[input.rotina] : input.clienteDoPortal ? nomeDoClienteDoPortal(input.clienteDoPortal.nome) : null);
     await prisma.auditLog.create({
       data: {

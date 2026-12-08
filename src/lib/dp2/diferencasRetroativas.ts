@@ -19,6 +19,7 @@ import { calcularInssComOutrasBases } from "./impostos";
 import { baseDe, type ItemDoHolerite } from "./mensal";
 import { salarioReajustado } from "./reajuste";
 import { lerNumero } from "./entrada";
+import { ehPapelDeHoraExtra } from "./rubricas";
 
 type TabelaInss = Parameters<typeof calcularInssComOutrasBases>[2];
 
@@ -115,7 +116,7 @@ const reais = (v: number) => REAIS.format(v);
 export function pagoNoSalario(itens: readonly ItemDoHolerite[]): number {
   let total = 0;
   for (const i of itens) {
-    if (!i.papel || !PAPEIS_SALARIAIS.has(i.papel)) continue;
+    if (!i.papel || !(PAPEIS_SALARIAIS.has(i.papel) || ehPapelDeHoraExtra(i.papel))) continue;
     total += i.tipo === "DESCONTO" ? -i.valor : i.valor;
   }
   return r2(Math.max(0, total));

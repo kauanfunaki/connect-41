@@ -197,10 +197,25 @@ sem ele, a chave nem nasce com escopo de escrita, e a chamada responde 403 `modu
 ### Com que acesso a chave grava
 
 Os registros do Connect pedem uma pessoa (quem abriu o chamado, quem enviou o arquivo). A escrita
-age com o acesso de **quem criou (ou trocou) a chave**, um administrador; o chamado sai no nome dela,
-e a Auditoria diz que foi pela chave. Se essa pessoa sai do escritório ou deixa de administrar, a
-escrita para (403 `forbidden`) até um administrador trocar a chave; a leitura segue. *A confirmar:
-uma pessoa técnica "Integração" por escritório, no lugar de quem criou.*
+age como o **usuário técnico "Integração"** do escritório (decisão do Kauan de 08/12/2026, FUN-1217),
+e não com o acesso de quem criou a chave: essa pessoa sair ou deixar de administrar não para a
+integração.
+
+- **Um por escritório**, criado com a primeira chave que tem escopo de escrita (a chave de antes dele
+  o cria na primeira gravação). Trocar ou criar outra chave usa o mesmo.
+- **Papel**: a coordenação (`SECTOR_ADMIN`) de todos os setores ativos — o mínimo que os comandos pedem
+  em qualquer configuração (com "Só a coordenação" em quem abre chamado, o colaborador não abre; num
+  espaço dos Quadros em "Comentário", não move tarefa). Abaixo do administrador: não exclui nem mexe
+  em usuários, chaves ou configurações. Lista ou pasta de setor desativado responde 403 `forbidden`.
+- **Não é uma pessoa**: não entra (sem senha, inativo, e-mail `.invalid`), não aparece para escolher como
+  responsável, nas menções, nos aprovadores, em Usuários nem em Permissões, não conta no limite de
+  usuários do plano e não recebe aviso.
+- **Na Auditoria**: "Integração (chave <nome da chave>)", com o id da chave e o requestId nos detalhes.
+  Na tarefa, a atividade diz "pela API (<nome da chave>)".
+
+No código: `src/lib/usuarios/integracao.ts` (as regras) e `integracaoServidor.ts` (o banco); a marca é
+`users.technical`. Lista nova de usuários que lê também as contas inativas precisa de
+`technical: false` — o teste `src/lib/usuarios/integracao.test.ts` confere.
 
 ### `Idempotency-Key`
 
@@ -417,7 +432,8 @@ formato da v1.
   `responderComChave` (`src/lib/api-v1/comChave.ts`), o limite (`limite.ts`), o log
   (`registroDeChamadas.ts`), a paginação (`paginacao.ts`) e o contrato e a leitura em `onda1/`.
 - Escrita (fase 2): `onda2/` (contrato, regras sem banco, chamados, arquivos, tarefas), com o acesso
-  de quem criou a chave e a `Idempotency-Key` em `escrita.ts`, e a chave na Auditoria por
+  do usuário técnico "Integração" (`src/lib/usuarios/integracao*.ts`) e a `Idempotency-Key` em
+  `escrita.ts`, e a chave na Auditoria por
   `chamadaEmCurso.ts`. Rota de escrita nova entra também em `DA_ESCRITA` (`auditoria/linhaDaApi.ts`).
 - Rota nova da chave: entra em `ROTAS_DA_CHAVE` (`chaves-api/regras.ts`, o proxy deixa passar
   sem sessão), em `OPERACOES` com `soChave` (`openapi.ts`), na frase da Auditoria

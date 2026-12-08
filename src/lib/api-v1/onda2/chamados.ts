@@ -15,8 +15,8 @@ import { impressaoDoPedido, jsonCanonico, lerChaveDeIdempotencia, lerCorpo } fro
 // `POST /api/v1/chamados` e `/{id}/comentarios` (08/12/2026, fase 2 da API,
 // FUN-1217): abrir e comentar chamado pela chave do escritório, com a
 // Idempotency-Key. Passam pelos comandos da tela (as mesmas regras de quem
-// abre, do setor de origem e de quem responde), com o acesso de quem criou a
-// chave (`acessoDaEscrita`); a Auditoria leva o nome da chave e o requestId.
+// abre, do setor de origem e de quem responde), como o usuário técnico
+// "Integração" (`acessoDaEscrita`); a Auditoria leva o nome da chave e o requestId.
 
 async function contextoDoChamado(ator: AtorDaChave): Promise<Contexto> {
   const ctx = await acessoDaEscrita(ator);
@@ -45,7 +45,7 @@ function agendarTriagem(tenantId: string, ticketId: string) {
  * Abre o chamado como a tela Novo chamado: nasce em "Aguardando triagem", com
  * a categoria A classificar, e a triagem roda depois da resposta. O rascunho
  * nasce já com o pedido — sem passar pelo "começar outro descarta o anterior"
- * da tela, que apagaria o rascunho aberto de quem criou a chave.
+ * da tela, que apagaria outro rascunho aberto da Integração.
  */
 export async function abrirChamadoPelaApi(ator: AtorDaChave, request: Request): Promise<SaidaDaRota> {
   const chave = lerChaveDeIdempotencia(request.headers);

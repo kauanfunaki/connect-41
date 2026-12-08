@@ -75,7 +75,64 @@ export type PapelDaRubrica =
   // Afastamento por acidente do trabalho (01/12/2026, funcionalidade-864): só base do FGTS.
   | "BASE_FGTS_ACIDENTE"
   // Empréstimo consignado (01/12/2026, funcionalidade-750): a parcela do contrato, até a margem.
-  | "CONSIGNADO";
+  | "CONSIGNADO"
+  // Hora extra de percentual fixo (08/12/2026, MIG-1173): "HE_75" paga 75%, seja qual for a convenção.
+  | PapelDeHoraExtraFixa;
+
+// ─── Hora extra de percentual fixo (08/12/2026, MIG-1173) ───────────────────
+//
+// O percentual da hora extra depende do sindicato do colaborador (decisão do
+// Kauan: "pode ser 50, 75, 100. É volátil"). As rubricas HE50 e HE100 pagam o
+// percentual que a convenção da empresa dá ao dia útil e ao domingo; a hora
+// extra aprovada que cai em outro percentual (o sábado a 60%, o excedente a
+// 75%…) vai numa rubrica de percentual fixo, criada na primeira vez que o
+// escritório precisa dela (`src/lib/dp/horasExtrasServidor.ts`).
+
+export type PapelDeHoraExtraFixa = `HE_${number}`;
+
+const HORA_EXTRA_FIXA = /^HE_(\d{1,3}(?:\.\d{1,2})?)$/;
+
+/** O percentual da rubrica de hora extra fixa ("HE_75" → 75), ou nulo se o papel não é dela. */
+export function percentualDaHoraExtraFixa(papel: string | null | undefined): number | null {
+  const m = papel ? HORA_EXTRA_FIXA.exec(papel) : null;
+  return m ? Number(m[1]) : null;
+}
+
+/** O percentual com até duas casas, sem zeros sobrando: 75 → "75"; 62,5 → "62.5". */
+const percentualNoPapel = (p: number) => String(Math.round(p * 100) / 100);
+
+export function papelDaHoraExtraFixa(percentual: number): PapelDeHoraExtraFixa {
+  return `HE_${percentualNoPapel(percentual)}` as PapelDeHoraExtraFixa;
+}
+
+/**
+ * A rubrica de hora extra fixa nova: provento em horas, com as incidências e as
+ * médias da hora extra de 50% do escritório (a `modelo`), ou as da lista padrão.
+ * O código é "HE" e o percentual ("HE75"); a natureza do eSocial, 1003.
+ */
+export function rubricaDaHoraExtraFixa(percentual: number, modelo?: Pick<RubricaDoMotor, "incideInss" | "incideFgts" | "incideIrrf" | "mediaFerias" | "mediaDecimo" | "mediaRescisao"> | null): RubricaDoMotor & { naturezaEsocial: string } {
+  const p = percentualNoPapel(percentual);
+  const padrao = PADRAO_DA_HE;
+  return {
+    codigo: `HE${p}`,
+    nome: `Horas extras ${p.replace(".", ",")}%`,
+    tipo: "PROVENTO",
+    papel: papelDaHoraExtraFixa(percentual),
+    lancamento: "HORAS",
+    incideInss: modelo?.incideInss ?? padrao.incideInss,
+    incideFgts: modelo?.incideFgts ?? padrao.incideFgts,
+    incideIrrf: modelo?.incideIrrf ?? padrao.incideIrrf,
+    mediaFerias: modelo?.mediaFerias ?? padrao.mediaFerias,
+    mediaDecimo: modelo?.mediaDecimo ?? padrao.mediaDecimo,
+    mediaRescisao: modelo?.mediaRescisao ?? padrao.mediaRescisao,
+    naturezaEsocial: "1003",
+  };
+}
+
+/** Hora extra, de qualquer percentual: as do motor (HE50, HE100) e as fixas. */
+export function ehPapelDeHoraExtra(papel: string | null | undefined): boolean {
+  return papel === "HE50" || papel === "HE100" || percentualDaHoraExtraFixa(papel) !== null;
+}
 
 /** A rubrica como o motor a recebe. */
 export type RubricaDoMotor = {
@@ -116,7 +173,7 @@ export const NOME_DO_LANCAMENTO: Record<LancamentoDaRubrica, string> = {
  * horas numa rubrica de valor, ou o contrário, não faz sentido: a tela de
  * eventos só oferece estes e as rubricas livres.
  */
-export const PAPEIS_LANCAVEIS: ReadonlySet<PapelDaRubrica> = new Set([
+const LANCAVEIS: ReadonlySet<string> = new Set<PapelDaRubrica>([
   "HE50",
   "HE100",
   "NOTURNO",
@@ -127,6 +184,10 @@ export const PAPEIS_LANCAVEIS: ReadonlySet<PapelDaRubrica> = new Set([
   "PENSAO",
   "SERVICO_AUTONOMO",
 ]);
+/** Os lançáveis, com as horas extras de percentual fixo (08/12/2026, MIG-1173). */
+export const PAPEIS_LANCAVEIS: { has(papel: string): boolean } = {
+  has: (papel) => LANCAVEIS.has(papel) || percentualDaHoraExtraFixa(papel) !== null,
+};
 
 type Padrao = Omit<RubricaDoMotor, "incideInss" | "incideFgts" | "incideIrrf" | "mediaFerias" | "mediaDecimo" | "mediaRescisao"> & {
   /** INSS_IRRF: contribuinte individual (sem FGTS); SO_IRRF: bolsa de estágio. */
@@ -213,10 +274,14 @@ export const RUBRICAS_PADRAO: readonly RubricaDoMotor[] = PADRAO.map(({ incide, 
   mediaRescisao: entraNaMedia ?? false,
 }));
 
+/** A hora extra de 50% da lista padrão: o modelo da hora extra de percentual fixo. */
+const PADRAO_DA_HE: RubricaDoMotor = RUBRICAS_PADRAO.find((r) => r.papel === "HE50")!;
+
 export const PAPEIS: ReadonlySet<string> = new Set(RUBRICAS_PADRAO.map((r) => r.papel).filter((p): p is PapelDaRubrica => p !== null));
 
+/** Papel do motor: os da lista padrão e as horas extras de percentual fixo ("HE_75"). */
 export function ehPapel(v: unknown): v is PapelDaRubrica {
-  return typeof v === "string" && PAPEIS.has(v);
+  return typeof v === "string" && (PAPEIS.has(v) || percentualDaHoraExtraFixa(v) !== null);
 }
 
 /**
@@ -224,8 +289,7 @@ export function ehPapel(v: unknown): v is PapelDaRubrica {
  * vai por quantidade (horas ou dias) ou por valor (19/11/2026, funcionalidade-767).
  */
 export function regraDeLancamento(r: { papel: string | null; tipo: string; lancamento: string }): { lancavel: boolean; porQuantidade: boolean } {
-  const lancavel = r.papel ? ehPapel(r.papel) && PAPEIS_LANCAVEIS.has(r.papel) : r.tipo !== "INFORMATIVA";
-  return { lancavel, porQuantidade: (r.papel !== null && r.lancamento !== "VALOR") || r.lancamento === "PERCENTUAL" };
+  const lancavel = r.papel ? ehPapel(r.papel) && PAPEIS_LANCAVEIS.has(r.papel) : r.tipo !== "INFORMATIVA";  return { lancavel, porQuantidade: (r.papel !== null && r.lancamento !== "VALOR") || r.lancamento === "PERCENTUAL" };
 }
 
 /**

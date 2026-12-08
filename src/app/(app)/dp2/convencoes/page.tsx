@@ -268,6 +268,20 @@ export default async function ConvencoesDoDp2({ searchParams }: { searchParams: 
                 <CampoForm label="Hora extra em domingo e feriado (%)" htmlFor="he100">
                   <Input id="he100" name="he100" inputMode="decimal" defaultValue={aberta ? num(aberta.he100) : "100"} />
                 </CampoForm>
+                {/* O percentual por tipo de dia e o excedente (08/12/2026, MIG-1173): a hora extra
+                    aprovada entra na folha com o percentual daqui. */}
+                <CampoForm label="Hora extra no sábado (%)" htmlFor="heSabado" dica="Em branco, a do dia útil.">
+                  <Input id="heSabado" name="heSabado" inputMode="decimal" defaultValue={num(aberta?.heSabado)} />
+                </CampoForm>
+                <CampoForm label="Hora extra no feriado (%)" htmlFor="heFeriado" dica="Em branco, a do domingo.">
+                  <Input id="heFeriado" name="heFeriado" inputMode="decimal" defaultValue={num(aberta?.heFeriado)} />
+                </CampoForm>
+                <CampoForm label="Excedente: a partir de (horas no dia)" htmlFor="heExcedenteHoras" dica="No dia útil e no sábado. Em branco, o percentual não muda.">
+                  <Input id="heExcedenteHoras" name="heExcedenteHoras" inputMode="decimal" defaultValue={num(aberta?.heExcedenteHoras)} />
+                </CampoForm>
+                <CampoForm label="Hora extra do excedente (%)" htmlFor="heExcedente" dica="Ex.: as 2 primeiras horas a 50%, as demais a 100%.">
+                  <Input id="heExcedente" name="heExcedente" inputMode="decimal" defaultValue={num(aberta?.heExcedente)} />
+                </CampoForm>
                 <CampoForm label="Adicional noturno (%)" htmlFor="noturno">
                   <Input id="noturno" name="noturno" inputMode="decimal" defaultValue={aberta ? num(aberta.noturno) : "20"} />
                 </CampoForm>

@@ -29,8 +29,9 @@ type Pessoa = {
  */
 export async function AbaDasPessoas({ ctx }: { ctx: AuthContext }) {
   const [pessoas, { labels, colors }] = await Promise.all([
+    // Sem o usuário técnico "Integração" da API (FUN-1217).
     getPrisma().user.findMany({
-      where: { tenantId: ctx.tenantId },
+      where: { tenantId: ctx.tenantId, technical: false },
       orderBy: [{ active: "desc" }, { name: "asc" }],
       select: { id: true, name: true, email: true, role: true, active: true, originSectorCode: true, sectors: { select: { sectorCode: true } } },
     }),

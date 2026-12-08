@@ -29,8 +29,9 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
 
   const { labels: sectorLabels, colors: sectorColors, options: sectorOptions } = await getSectorMaps(ctx.tenantId);
   const prisma = getPrisma();
+  // Sem o usuário técnico "Integração" da API (FUN-1217): não é uma pessoa.
   const users = await prisma.user.findMany({
-    where: { tenantId: ctx.tenantId },
+    where: { tenantId: ctx.tenantId, technical: false },
     orderBy: { name: "asc" },
     include: { sectors: true },
   });

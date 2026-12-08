@@ -21,6 +21,7 @@ import { ehClienteDoPortal, linhasDaOrigem } from "./origem";
 import { NOME_DO_SISTEMA, PESSOA_DO_SISTEMA, ehRotinaDoSistema } from "./rotinas";
 import { codigosDoTipoDeEvento, tipoDoEvento, TIPOS_DE_EVENTO, type TipoDeEvento } from "./tiposDeEvento";
 import { areaDaRota, linhaDaChamadaDaApi, rotasDaArea } from "./linhaDaApi";
+import { nomeDaIntegracaoComChave } from "@/lib/usuarios/integracao";
 
 type OndeDaAuditoria = Prisma.AuditLogWhereInput;
 type OndeDaIa = Prisma.AgentRunWhereInput;
@@ -196,7 +197,7 @@ export async function buscarLinhas(c: ConsultaDoLog, inicio: number, quantas: nu
       where: c.onde,
       orderBy: { createdAt: "desc" },
       take: ate,
-      include: { user: { select: { name: true, photoUrl: true } } },
+      include: { user: { select: { name: true, photoUrl: true, technical: true } } },
     }),
     c.ondeDaIa
       ? prisma.agentRun.findMany({ where: c.ondeDaIa, orderBy: { startedAt: "desc" }, take: ate }).catch(() => [])
@@ -246,10 +247,13 @@ export async function buscarLinhas(c: ConsultaDoLog, inicio: number, quantas: nu
     const rotina = ehRotinaDoSistema(l);
     const portal = ehClienteDoPortal(l);
     const excluido = !l.user && !rotina && !portal;
-    const nomeDoAtor = l.user?.name ?? l.actorName ?? (rotina ? NOME_DO_SISTEMA : null);
+    const detalhes = l.metadata && typeof l.metadata === "object" && !Array.isArray(l.metadata) ? (l.metadata as Record<string, unknown>) : null;
+    // O usuário técnico "Integração" (FUN-1217) aparece com a chave: "Integração (chave ERP)".
+    const chaveDaLinha = typeof detalhes?.chaveApi === "string" ? detalhes.chaveApi : null;
+    const nomeDoUsuario = l.user ? (l.user.technical ? nomeDaIntegracaoComChave(l.user.name, chaveDaLinha) : l.user.name) : null;
+    const nomeDoAtor = nomeDoUsuario ?? l.actorName ?? (rotina ? NOME_DO_SISTEMA : null);
     const descricao = descricaoDaAcao(l.action);
     const nomeNaFrase = descricao.comNome === false ? null : (alvo?.nome ?? nomeNosDetalhes(l.metadata, descricao.chaveDoNome));
-    const detalhes = l.metadata && typeof l.metadata === "object" && !Array.isArray(l.metadata) ? (l.metadata as Record<string, unknown>) : null;
     return {
       id: `a:${l.id}`,
       ...momentos(l.createdAt),

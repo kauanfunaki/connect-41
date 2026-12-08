@@ -31,8 +31,8 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
         passos: [
           "Em “Horas extras”, use os filtros das colunas “Colaborador”, “Data” e “Tipo do dia”, se precisar.",
           "Clique em “Aprovar” ou “Reprovar” na linha do lançamento. “Abrir” leva à ficha, onde também dá para mudar a situação.",
-          "A hora extra aprovada entra sozinha na folha do mês, em DP › Competência do mês, como lançamento da rubrica de hora extra: 100% no domingo, no feriado ou com adicional de 100% ou mais; 50% nos outros dias. O percentual que vale é o da convenção da empresa. Ela passa a “Enviado para folha”.",
-          "Se a competência do mês ainda não foi aberta, ou a pessoa não tem contrato no DP, a hora extra aprovada aparece no aviso “ainda fora da folha”, com o motivo, e entra quando a competência for aberta.",
+          "A hora extra aprovada entra sozinha na folha do mês, em DP › Competência do mês, como lançamento da rubrica de hora extra, com o percentual da convenção coletiva da empresa (o sindicato) para o tipo de dia: dia útil, sábado, domingo ou feriado. Ela passa a “Enviado para folha”.",
+          "Se a empresa não tem convenção no DP, a competência do mês ainda não foi aberta ou a pessoa não tem contrato no DP, a hora extra aprovada aparece no aviso “ainda fora da folha”, com o motivo, e entra quando o motivo se resolve (a convenção escolhida na Configuração da empresa, a competência aberta).",
         ],
       },
     ],
@@ -222,7 +222,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
         passos: [
           "Em “Configuração da empresa”, escolha a convenção coletiva e informe RAT, FAP, terceiros, os códigos do eSocial e a conta pagadora de onde sai o salário no arquivo do banco.",
           "Em “Saúde e segurança (eSocial)”, informe o médico responsável pelo PCMSO e quem assina o LTCAT: eles vão nos eventos de ASO (S-2220) e de condições ambientais (S-2240).",
-          "As convenções ficam em “Convenções coletivas”: os percentuais de hora extra e de adicional noturno que o cálculo usa e o piso, que dispara o alerta de salário abaixo dele. Sem convenção, a empresa é calculada pela CLT: hora extra de 50% e 100% e adicional noturno de 20%.",
+          "As convenções ficam em “Convenções coletivas”: os percentuais de hora extra (dia útil, sábado, domingo, feriado e, se houver, o excedente a partir de algumas horas no dia) e de adicional noturno que o cálculo usa e o piso, que dispara o alerta de salário abaixo dele. Sem convenção, a empresa é calculada pela CLT (hora extra de 50% e 100% e adicional noturno de 20%), mas a hora extra aprovada em “Horas extras” não entra na folha: o percentual vem do sindicato.",
         ],
       },
       {

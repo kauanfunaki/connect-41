@@ -7,7 +7,7 @@ import { calcularDecimo, avosNoAno } from "./decimo";
 import { calcularFerias } from "./ferias";
 import { calcularRescisaoDoDp2, inicioDoPeriodoAtual } from "./rescisao";
 import { mediaDeVariaveis } from "./medias";
-import { RUBRICAS_PADRAO, rubricasQueFaltam, type PapelDaRubrica, type RubricaDoMotor } from "./rubricas";
+import { RUBRICAS_PADRAO, rubricaDaHoraExtraFixa, rubricasQueFaltam, type PapelDaRubrica, type RubricaDoMotor } from "./rubricas";
 
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
 
@@ -167,6 +167,17 @@ describe("folha mensal", () => {
     expect(c.encargos).toMatchObject({ inssEmpresa: 648.78, rat: 64.88, terceiros: 188.15 });
     expect(c.provisoes).toMatchObject({ ferias: 270.32, tercoFerias: 90.11, decimo: 270.32 });
     expect(c.itens.find((i) => i.papel === "HE50")!.memoria).toContain("10 h");
+  });
+
+  it("a hora extra de percentual fixo paga o percentual dela, seja qual for a convenção (08/12/2026, MIG-1173)", () => {
+    const fixa = rubricaDaHoraExtraFixa(75);
+    const c = calcularMes({ ...base, convencao: { ...CONVENCAO_DA_CLT, he50: 60 }, vinculo: vinculo(), eventos: [{ rubrica: fixa, quantidade: 10, valor: null }] });
+    const he = c.itens.find((i) => i.papel === "HE_75")!;
+    // 3.000 ÷ 220 × 1,75 × 10 h
+    expect(he.valor).toBe(238.64);
+    expect(he.memoria).toContain("1,75");
+    // Entra no DSR como a HE50.
+    expect(c.itens.find((i) => i.papel === "DSR")!.valor).toBeGreaterThan(0);
   });
 
   it("proporcional na admissão, insalubridade sobre o mínimo e faltas", () => {
