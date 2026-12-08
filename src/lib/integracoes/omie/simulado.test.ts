@@ -59,7 +59,43 @@ describe("as respostas dos arquivos", () => {
     const f = fetchDoOmieSimulado(PASTA);
     expect(await chamarOmie(CRED, "produtos/pedido", "ListarPedidos", {}, { fetch: f })).toMatchObject({ total_de_registros: 0 });
     const r = respostaDoArquivo({ faultstring: "ERROR: Não existem registros para a página [1]!" }, {});
-    expect(r.status).toBe(500);
+    expect(r?.status).toBe(500);
+    // Com casos e sem "padrao", o pedido que não bate segue para a memória (08/12/2026).
+    expect(respostaDoArquivo({ casos: [{ quando: { observacao: "erro" }, resposta: { faultstring: "x" } }] }, { observacao: "outra" })).toBeNull();
+  });
+});
+
+describe("as contas no Omie de bolso (fase 2, módulo 4)", () => {
+  it("o que se grava aparece na leitura: a conta incluída, a baixa e o desfazer", async () => {
+    const f = fetchDoOmieSimulado(PASTA);
+    const titulos = async () => paginaDeMovimentos(await chamarOmie(CRED, "financas/mf", "ListarMovimentos", { nPagina: 1 }, { fetch: f })).itens.map(mapearMovimento) as TituloDoOmie[];
+    expect(await titulos()).toHaveLength(6);
+    const incluida = (await chamarOmie(CRED, "financas/contapagar", "IncluirContaPagar", {
+      codigo_lancamento_integracao: "C41TESTE0000000000001",
+      codigo_cliente_fornecedor: 9001,
+      data_vencimento: "30/12/2026",
+      valor_documento: 250,
+      codigo_categoria: "2.01.01",
+      codigo_projeto: 7002,
+    }, { fetch: f })) as { codigo_lancamento_omie: number };
+    const nova = (await titulos()).find((t) => t.omieTitleId === String(incluida.codigo_lancamento_omie))!;
+    expect(nova).toMatchObject({ kind: "PAGAR", situacao: "ABERTO", valor: 250, projetoCodigo: "7002" });
+
+    const baixa = (await chamarOmie(CRED, "financas/contapagar", "LancarPagamento", { codigo_lancamento: 555101, codigo_baixa_integracao: "C41BAIXA000000000001", codigo_conta_corrente: 4455001, valor: 1200, data: "08/12/2026" }, { fetch: f })) as { codigo_baixa: number; liquidado: string };
+    expect(baixa.liquidado).toBe("S");
+    expect((await titulos()).find((t) => t.omieTitleId === "555101")).toMatchObject({ situacao: "PAGO", pagoCentavos: 120000 });
+    // A mesma baixa de novo: "já cadastrada para o código de integração", como o Omie.
+    const repetida = await chamarOmie(CRED, "financas/contapagar", "LancarPagamento", { codigo_lancamento: 555101, codigo_baixa_integracao: "C41BAIXA000000000001", codigo_conta_corrente: 4455001, valor: 1, data: "08/12/2026" }, { fetch: f }).catch((e: unknown) => e);
+    expect((repetida as Error).message).toMatch(/já cadastrada para o código de integração/);
+
+    await chamarOmie(CRED, "financas/contapagar", "CancelarPagamento", { codigo_baixa: baixa.codigo_baixa }, { fetch: f });
+    expect((await titulos()).find((t) => t.omieTitleId === "555101")).toMatchObject({ situacao: "ABERTO", pagoCentavos: 0 });
+  });
+
+  it("o erro de exemplo do arquivo: observação \"erro\" na baixa", async () => {
+    const f = fetchDoOmieSimulado(PASTA);
+    const erro = await chamarOmie(CRED, "financas/contapagar", "LancarPagamento", { codigo_lancamento: 555103, codigo_conta_corrente: 4455001, valor: 10, data: "08/12/2026", observacao: "erro" }, { fetch: f }).catch((e: unknown) => e);
+    expect((erro as Error).message).toMatch(/conta corrente informada está inativa/);
   });
 });
 

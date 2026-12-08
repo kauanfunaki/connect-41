@@ -50,10 +50,17 @@ describe("as travas da virada e as ações que gravam no Omie", () => {
   const semVirada = { omieCutoverAt: null };
   const virada = { omieCutoverAt: new Date("2026-11-01T12:00:00Z") };
 
-  it("na fase 1 nenhuma ação grava no Omie: as contas do Omie seguem travadas até a virada", () => {
-    expect(ACOES_QUE_GRAVAM_NO_OMIE.size).toBe(0);
-    expect(caminhoDaAcao("baixa", doOmie, semVirada)).toEqual({ caminho: "travada", motivo: MOTIVO_DO_OMIE.baixa });
+  it("na fase 2 (módulo 4) baixa, desfazer a baixa e editar gravam no Omie; cancelar o título segue travado até a virada", () => {
+    expect([...ACOES_QUE_GRAVAM_NO_OMIE].sort()).toEqual(["baixa", "desfazerBaixa", "editar"]);
+    expect(caminhoDaAcao("baixa", doOmie, semVirada)).toEqual({ caminho: "omie" });
+    expect(caminhoDaAcao("desfazerBaixa", doOmie, semVirada)).toEqual({ caminho: "omie" });
+    expect(caminhoDaAcao("editar", doOmie, semVirada)).toEqual({ caminho: "omie" });
     expect(caminhoDaAcao("cancelar", doOmie, semVirada)).toEqual({ caminho: "travada", motivo: MOTIVO_DO_OMIE.cancelar });
+  });
+
+  it("o movimento de conta corrente que veio do Omie não é título: continua travado", () => {
+    const movimento = { omieTitleId: null, omieMovementId: "456" };
+    expect(caminhoDaAcao("baixa", movimento, semVirada)).toEqual({ caminho: "travada", motivo: MOTIVO_DO_OMIE.baixa });
   });
 
   it("a ação que passa a gravar vai pelo Omie; as outras continuam travadas", () => {

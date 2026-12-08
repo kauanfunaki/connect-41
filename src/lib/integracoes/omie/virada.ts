@@ -29,6 +29,10 @@ export const MOTIVO_DO_OMIE = {
   baixa: "Vem do Omie, e a empresa ainda é lida de lá — dê a baixa no Omie; a próxima leitura traz para cá.",
   cancelar: "Vem do Omie, e a empresa ainda é lida de lá — cancele no Omie; a próxima leitura traz para cá.",
   desfazerBaixa: "Esta baixa veio do Omie, e a empresa ainda é lida de lá — desfaça no Omie; a próxima leitura traz para cá.",
+  // A edição de vencimento, valor, categoria, departamento e projeto pelo Omie
+  // (08/12/2026, MEL-1150 fase 2, módulo 4): a janela "Editar" de sempre
+  // continua travando esses campos; quem os muda é o "Editar no Omie".
+  editar: "Vem do Omie, e a empresa ainda é lida de lá — altere no Omie; a próxima leitura traz para cá.",
 } as const;
 
 // ─── As ações que passam a gravar no Omie (08/12/2026, MEL-1150 fase 1) ──────
@@ -45,10 +49,12 @@ export const MOTIVO_DO_OMIE = {
 export type AcaoNaContaDoOmie = keyof typeof MOTIVO_DO_OMIE;
 
 /**
- * As ações que já gravam no Omie. Vazio na fase 1, que traz só a base: cada
- * módulo (4 em diante) acrescenta as suas quando a tela dele grava lá.
+ * As ações que já gravam no Omie. Vazio na fase 1, que trouxe só a base; o
+ * módulo 4 (fase 2, 08/12/2026) liga a baixa, o desfazer da baixa e a edição
+ * de vencimento, valor, categoria, departamento e projeto
+ * (`contasNoOmieServidor.ts`). Cancelar o título continua no Omie.
  */
-export const ACOES_QUE_GRAVAM_NO_OMIE: ReadonlySet<AcaoNaContaDoOmie> = new Set<AcaoNaContaDoOmie>();
+export const ACOES_QUE_GRAVAM_NO_OMIE: ReadonlySet<AcaoNaContaDoOmie> = new Set<AcaoNaContaDoOmie>(["baixa", "desfazerBaixa", "editar"]);
 
 /**
  * Por onde vai uma ação sobre a conta:
@@ -63,8 +69,20 @@ export function caminhoDaAcao(
   gravamNoOmie: ReadonlySet<AcaoNaContaDoOmie> = ACOES_QUE_GRAVAM_NO_OMIE
 ): { caminho: "connect" } | { caminho: "omie" } | { caminho: "travada"; motivo: string } {
   if (!presaAoOmie(conta, empresa)) return { caminho: "connect" };
-  if (gravamNoOmie.has(acao)) return { caminho: "omie" };
+  // Só o título grava lá: o movimento de conta corrente (tarifa, transferência)
+  // não é conta a pagar nem a receber no Omie.
+  if (gravamNoOmie.has(acao) && conta.omieTitleId !== null) return { caminho: "omie" };
   return { caminho: "travada", motivo: MOTIVO_DO_OMIE[acao] };
+}
+
+/**
+ * O motivo de a ação ficar travada numa conta presa ao Omie, ou `null` quando
+ * ela já vai pelo Omie — para as telas que só sabem que a linha está presa (a
+ * linha da lista de contas). O movimento de conta corrente do Omie, que não é
+ * título, a janela da baixa trava pelo `caminhoDaAcao`.
+ */
+export function travaDaContaPresa(acao: AcaoNaContaDoOmie, gravamNoOmie: ReadonlySet<AcaoNaContaDoOmie> = ACOES_QUE_GRAVAM_NO_OMIE): string | null {
+  return gravamNoOmie.has(acao) ? null : MOTIVO_DO_OMIE[acao];
 }
 
 export type EstadoDaVirada = {

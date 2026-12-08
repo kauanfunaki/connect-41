@@ -9,7 +9,8 @@
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { motivoParaNaoSimular, respostaDaMemoria, respostaDoArquivo, type MemoriaDoOmieSimulado } from "./simuladoRegras";
+import { motivoParaNaoSimular, respostaDaMemoria, respostaDoArquivo, type MemoriaDoOmieSimulado, type RespostaSimulada } from "./simuladoRegras";
+import { ehChamadaDasContas, novoEstadoDasContas, respostaDasContas, semearDasContas, type EstadoDasContasSimuladas } from "./simuladoDasContas";
 
 /** A chave do transporte em `globalThis` — a que `chamarOmie` procura. */
 export const CHAVE_DO_OMIE_SIMULADO = "__connectOmieSimulado";
@@ -25,15 +26,36 @@ async function lerArquivo(pasta: string, modulo: string, call: string): Promise<
   }
 }
 
-/** Um `fetch` que responde como o Omie, dos arquivos da pasta e da memória. */
-export function fetchDoOmieSimulado(pasta: string, memoria: MemoriaDoOmieSimulado = new Map()): typeof fetch {
+/**
+ * Um `fetch` que responde como o Omie, dos arquivos da pasta e da memória.
+ * As contas a pagar e a receber (08/12/2026, fase 2) vivem num Omie de bolso
+ * (`simuladoDasContas.ts`), semeado com os títulos de
+ * `financas/mf/ListarMovimentos.json`; o arquivo de um método das contas só
+ * responde quando um caso dele bate (os erros de exemplo).
+ */
+export function fetchDoOmieSimulado(pasta: string, memoria: MemoriaDoOmieSimulado = new Map(), contas: EstadoDasContasSimuladas = novoEstadoDasContas()): typeof fetch {
   return (async (url: string | URL | Request, init?: RequestInit) => {
     const endereco = typeof url === "string" ? url : url instanceof URL ? url.href : url.url;
     const modulo = endereco.replace(/^https?:\/\/[^/]+\/api\/v1\//, "").replace(/\/+$/, "");
     const { call, param } = JSON.parse(String(init?.body ?? "{}")) as { call: string; param?: Record<string, unknown>[] };
     const p = param?.[0] ?? {};
-    const arquivo = await lerArquivo(pasta, modulo, call);
-    const r = arquivo === undefined ? respostaDaMemoria(memoria, modulo, call, p) : respostaDoArquivo(arquivo, p);
+    let r: RespostaSimulada | null = null;
+    if (ehChamadaDasContas(modulo, call, p)) {
+      if (modulo !== "financas/mf") {
+        const doMetodo = await lerArquivo(pasta, modulo, call);
+        r = doMetodo === undefined ? null : respostaDoArquivo(doMetodo, p);
+      }
+      if (!r) {
+        if (!contas.semeado) {
+          const movimentos = await lerArquivo(pasta, "financas/mf", "ListarMovimentos");
+          semearDasContas(contas, movimentos === undefined ? {} : (respostaDoArquivo(movimentos, {})?.corpo ?? {}));
+        }
+        r = respostaDasContas(contas, modulo, call, p);
+      }
+    } else {
+      const arquivo = await lerArquivo(pasta, modulo, call);
+      r = (arquivo === undefined ? null : respostaDoArquivo(arquivo, p)) ?? respostaDaMemoria(memoria, modulo, call, p);
+    }
     return new Response(JSON.stringify(r.corpo), { status: r.status, headers: { "Content-Type": "application/json" } });
   }) as typeof fetch;
 }
