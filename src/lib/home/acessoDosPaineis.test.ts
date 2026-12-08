@@ -19,7 +19,7 @@ const PADRAO = [
   { code: "bpo_pendencias", enabled: true, sectorCode: "bpo" },
   { code: "bpo_aprovacoes", enabled: true, sectorCode: "bpo" },
   { code: "societario_processos", enabled: true, sectorCode: "societario" },
-  { code: "dp_colaboradores", enabled: true, sectorCode: "dp" },
+  { code: "dp2_colaboradores", enabled: true, sectorCode: "dp" },
   { code: "recrutamento_vagas", enabled: true, sectorCode: "recrutamento" },
   { code: "tech_certificados", enabled: true, sectorCode: "tech" },
 ];

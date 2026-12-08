@@ -1,11 +1,9 @@
 // Motivo canônico da rescisão + matriz de quais verbas são devidas em cada um.
 //
-// Por que um motivo canônico em vez do TerminationType cru: o enum tem
-// INVOLUNTARIO e SEM_JUSTA_CAUSA descrevendo a MESMA hipótese jurídica, e o
-// motor não pode ter dois caminhos pro mesmo direito. O mapa abaixo colapsa
-// isso num vocabulário único.
+// Um vocabulário único de motivos para o motor da rescisão. Até 07/12/2026
+// também traduzia o tipo do desligamento do DP atual (`TerminationType`),
+// que saiu na etapa 5 do DP único.
 
-import type { TerminationType } from "@/generated/prisma/enums";
 import { FUNDAMENTO } from "./constantes";
 
 export type MotivoCanonico =
@@ -26,26 +24,6 @@ export const MOTIVO_LABEL: Record<MotivoCanonico, string> = {
   ACORDO_MUTUO: "Acordo entre as partes (art. 484-A)",
   RESCISAO_INDIRETA: "Rescisão indireta",
 };
-
-export function motivoCanonico(type: TerminationType): MotivoCanonico {
-  switch (type) {
-    case "INVOLUNTARIO":
-    case "SEM_JUSTA_CAUSA":
-      return "DISPENSA_SEM_JUSTA_CAUSA";
-    case "VOLUNTARIO":
-      return "PEDIDO_DEMISSAO";
-    case "JUSTA_CAUSA":
-      return "DISPENSA_JUSTA_CAUSA";
-    case "TERMINO_CONTRATO":
-      return "TERMINO_PRAZO_DETERMINADO";
-    case "EXPERIENCIA":
-      return "TERMINO_EXPERIENCIA";
-    case "ACORDO_484A":
-      return "ACORDO_MUTUO";
-    case "RESCISAO_INDIRETA":
-      return "RESCISAO_INDIRETA";
-  }
-}
 
 // ─── Matriz legal ────────────────────────────────────────────────────────────
 

@@ -87,8 +87,8 @@ export default async function NovaPessoaPage({
           kind === "interno"
             ? [{ label: "DP", href: "/pessoas" }, { label: "Quadro de pessoal", href: "/pessoas" }, { label: "Nova pessoa" }]
             : [
-                { label: "DP", href: "/colaboradores-clientes" },
-                { label: "Quadro de pessoal", href: "/colaboradores-clientes" },
+                { label: "DP", href: "/dp2/colaboradores" },
+                { label: "Colaboradores", href: "/dp2/colaboradores" },
                 { label: "Novo colaborador" },
               ]
         }
@@ -98,7 +98,7 @@ export default async function NovaPessoaPage({
 
       <PessoaForm
         action={criarPessoa}
-        cancelHref={kind === "interno" ? "/pessoas" : "/colaboradores-clientes"}
+        cancelHref={kind === "interno" ? "/pessoas" : "/dp2/colaboradores"}
         companies={companies}
         cargos={cargos}
         departments={departments}

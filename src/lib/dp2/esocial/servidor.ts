@@ -412,7 +412,7 @@ const isoDoDia = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 1
 /** A pessoa com o contrato do DP 2, os dependentes e o cargo, no formato dos eventos do vínculo. */
 export async function trabalhadorCompleto(tenantId: string, personId: string): Promise<{ companyId: string; t: TrabalhadorCompleto } | null> {
   const p = await getPrisma().person.findFirst({
-    where: { id: personId, tenantId, isInternal: false },
+    where: { id: personId, tenantId },
     include: { dp2Vinculo: true, cargo: { select: { name: true, cbo: true } }, dependentes: { orderBy: { birthDate: "asc" } } },
   });
   if (!p?.currentCompanyId || !p.dp2Vinculo) return null;
@@ -470,7 +470,7 @@ export async function doVinculo(tenantId: string, personId: string, iniValid: st
   return { ...r, empregador, novoId: geradorDeId(empregador.cnpj || "0", new Date()) };
 }
 
-const SEM_CONTRATO = "Colaborador sem contrato no DP 2 (crie em DP › Colaboradores).";
+const SEM_CONTRATO = "Colaborador sem contrato no DP (crie em DP › Colaboradores).";
 
 export async function gerarAdmissao(tenantId: string, personId: string, userId: string): Promise<Resultado> {
   const v = await doVinculo(tenantId, personId, new Date().toISOString().slice(0, 7));

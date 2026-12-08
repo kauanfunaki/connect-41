@@ -6,6 +6,7 @@ import { DayType, OvertimeStatus } from "@/generated/prisma/enums";
 import { getAuthContext, podeExcluir } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { scopedPersonWhere } from "@/lib/auth/scope";
+import { lancarHoraExtraNaFolha } from "@/lib/dp/horasExtrasServidor";
 
 export type OvertimeState = { error: string } | null;
 
@@ -87,6 +88,8 @@ export async function atualizarHoraExtra(
 
   try {
     await prisma.overtimeEntry.update({ where: { id: entryId }, data: { status } });
+    // Aprovada, a hora extra vai para a competência do mês (07/12/2026, MIG-1173, etapa 3 do DP único).
+    if (status === OvertimeStatus.APROVADO) await lancarHoraExtraNaFolha(ctx.tenantId, entryId, ctx.userId);
   } catch (err) {
     console.error("[atualizarHoraExtra]", err);
     return { error: "Erro ao atualizar lançamento." };

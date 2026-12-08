@@ -149,7 +149,7 @@ export default async function GuiasDoMesPage({ searchParams }: { searchParams: P
         publicado, e &quot;aberta&quot;, quando alguém do cliente abriu pelo portal ou pelo link do e-mail. Vencida é a que passou do último dia
         em que o banco aceita a guia. O pagamento é marcado à mão: o Connect ainda não lê o pagamento no extrato. O ICMS e o ISS, que o Serpro
         não gera, entram quando a guia do portal do estado ou da prefeitura é registrada em Documentos fiscais › Guias de ICMS e ISS; o FGTS, quando
-        a GFD é anexada na competência do DP 2.
+        a GFD é anexada na competência do DP.
       </NotaDeFonte>
     </PageContainer>
   );

@@ -12,7 +12,7 @@ import type { EntradaDoInventario, Parametro } from "./inventario";
 export const MODELOS_PRINCIPAIS = [
   "Company", "Person", "PipelineItem", "Pipeline", "Process", "Vaga", "Candidatura", "Document", "DriveFile", "DriveFolder",
   "HelpdeskTicket", "TechInternalItem", "FinanceEntry", "ClientRequest", "ClientDocument", "Handoff", "ServiceRequest",
-  "User", "BpoCredential", "Meeting", "License", "Vacation", "Absence", "Termination",
+  "User", "BpoCredential", "Meeting", "License", "Dp2Ferias", "Dp2Rescisao",
 ] as const;
 
 /** Palavra (singular, sem acento, minúscula) → modelo do Prisma. */
@@ -28,10 +28,10 @@ const SINONIMOS: Record<string, string> = {
   transferencia: "Handoff", handoff: "Handoff", lancamento: "FinanceEntry", entry: "FinanceEntry", conta: "FinanceEntry", titulo: "FinanceEntry",
   pendencia: "ClientRequest", request: "ClientRequest", solicitacao: "ServiceRequest", pedido: "ServiceRequest",
   comunicado: "ClientDocument", envio: "ClientDocument", senha: "BpoCredential", credencial: "BpoCredential", credential: "BpoCredential",
-  reuniao: "Meeting", meeting: "Meeting", evento: "Meeting", licenca: "License", license: "License", ferias: "Vacation", vacation: "Vacation",
-  afastamento: "Absence", absence: "Absence", desligamento: "Termination", termination: "Termination", rescisao: "Termination",
+  reuniao: "Meeting", meeting: "Meeting", evento: "Meeting", licenca: "License", license: "License", ferias: "Dp2Ferias", vacation: "Dp2Ferias",
+  afastamento: "Dp2EventoEsocial", desligamento: "Dp2Rescisao", rescisao: "Dp2Rescisao",
   certificado: "DigitalCertificate", lead: "Lead", proposta: "ValoraProposta", cargo: "Cargo", departamento: "Department", department: "Department",
-  beneficio: "BenefitCatalog", benefit: "BenefitCatalog", escala: "WorkShift", shift: "WorkShift", turno: "WorkShift",
+  escala: "WorkShift", shift: "WorkShift", turno: "WorkShift",
   categoria: "FinanceCategory", category: "FinanceCategory", fornecedor: "FinanceCounterparty", counterparty: "FinanceCounterparty",
   banco: "BankAccount", bankaccount: "BankAccount", setor: "Sector", sector: "Sector", item: "TechInternalItem", comentario: "TechInternalComment",
   portaluser: "PortalUser", contato: "PortalUser", horaextra: "OvertimeEntry", overtime: "OvertimeEntry", turma: "TrainingClass", treinamento: "Training",

@@ -2,7 +2,20 @@ import { ImportarColaboradores } from "@/components/dp2/ImportarColaboradores";
 import Link from "next/link";
 import { NOME_DA_ALOCACAO, rotuloDoTomador, type TipoDeAlocacao } from "@/lib/dp2/alocacao";
 import { situacaoDoCa } from "@/lib/dp2/sst";
-import { IdCard, Pencil, Plus } from "lucide-react";
+import { IdCard, Pencil, Plus, Search, UserRound } from "lucide-react";
+import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
+import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
+import { CascoDaTabela, ForaDaLista, contarItens } from "@/components/shared/CascoDaTabela";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
+import { ColaboradoresTable, type LinhaDaTabelaDeColaboradores } from "@/components/colaboradores/ColaboradoresTable";
+import { resolvePersonActiveFilter, estaOcultandoInativos, campoDaSituacaoDaPessoa, SITUACAO_TODOS } from "@/lib/personActiveFilter";
+import { LIMITE_DA_BUSCA, termoDaBusca } from "@/lib/colaboradores/busca";
+import { buscarEmTodasAsEmpresas, lerResumoDaEmpresa, type LinhaDeColaborador } from "@/lib/colaboradores/consultas";
+import { numerosDoResumo } from "@/lib/colaboradores/resumoDaEmpresa";
+import { enderecoDe } from "@/lib/enderecoCurto";
+import { definirAtivoPessoasEmMassa } from "../../pessoas/actions";
+import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
+import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -67,10 +80,33 @@ import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const NOME_DA_INSALUBRIDADE: Record<string, string> = { NENHUM: "", MINIMO: "Insalubridade 10%", MEDIO: "Insalubridade 20%", MAXIMO: "Insalubridade 40%" };
 
+/** A linha da busca em todas as empresas, como o Quadro de pessoal mostrava. */
+function linhaDaBusca(p: LinhaDeColaborador): LinhaDaTabelaDeColaboradores {
+  return {
+    id: p.id,
+    number: p.number,
+    name: p.name,
+    active: p.active,
+    cpf: p.cpf,
+    photoUrl: p.photoUrl,
+    cargo: p.cargo?.name ?? null,
+    situacao: p.employmentStatus,
+    // Data de calendário (meia-noite UTC), como a ficha mostra.
+    admissao: p.admissionDate ? formatCalendarDate(p.admissionDate) : null,
+    empresa: p.currentCompany ? { id: p.currentCompany.id, number: p.currentCompany.number, nome: nomeExibicao(p.currentCompany) } : null,
+  };
+}
+
 /**
  * O contrato de cada colaborador para o cálculo (11/11/2026): salário,
  * dependentes, adicionais. A pessoa em si (CPF, admissão, desligamento)
- * continua no cadastro de Colaboradores de clientes.
+ * continua na ficha da pessoa.
+ *
+ * A lista única do DP desde 07/12/2026 (MIG-1173, etapa 2 do DP único,
+ * decisão 1): o Quadro de pessoal (/colaboradores-clientes) juntou-se a esta
+ * tela. Dele vieram a busca em todas as empresas (com o teto e o filtro de
+ * cadastro de lá), o resumo da empresa no alto e o atalho "Ficha" de cada
+ * linha, para a ficha completa da pessoa.
  */
 type ParametrosDoSimulador = { simPessoa?: string; simSalario?: string; simTipo?: string; simHoras?: string; simDep?: string; simFilhos?: string; simInsal?: string };
 
@@ -104,19 +140,71 @@ function PrazoDoDependente({ situacao, vence, hoje }: { situacao: SituacaoDoVenc
   return <PrazoDaLinha situacao={prazo} rotulos={ROTULOS_DO_VENCIMENTO} />;
 }
 
-export default async function ColaboradoresDoDp2({ searchParams }: { searchParams: Promise<{ empresa?: string; pessoa?: string; novo?: string } & ParametrosDoSimulador> }) {
+export default async function ColaboradoresDoDp2({
+  searchParams,
+}: {
+  searchParams: Promise<{ empresa?: string; pessoa?: string; novo?: string; search?: string; situacao?: string } & ParametrosDoSimulador>;
+}) {
   const params = await searchParams;
   const tela = await abrirTelaDeEmpresaDoDp2("dp2_colaboradores", params.empresa);
   const cabecalho = <PageHeader title="Colaboradores" />;
+  // A busca em todas as empresas, do Quadro de pessoal (etapa 2 do DP único).
+  // A chave remonta o campo ao trocar de empresa, como lá.
+  const busca = termoDaBusca(params.search);
+  const filtroDoCadastro = resolvePersonActiveFilter(params.situacao);
+  const fileiraDaEmpresa = (
+    <FiltroDaEmpresa foco={tela.foco}>
+      <DebouncedSearchInput key={tela.empresa?.id ?? "sem-empresa"} placeholder="Buscar em todas as empresas…" className="w-72 max-w-full" />
+    </FiltroDaEmpresa>
+  );
+  if (busca) {
+    const { itens, temMais, inativos } = await buscarEmTodasAsEmpresas(tela.ctx, busca, filtroDoCadastro);
+    const todos = new URLSearchParams({ search: busca, situacao: SITUACAO_TODOS });
+    return (
+      <PageContainer>
+        {cabecalho}
+        {fileiraDaEmpresa}
+        <CascoDaTabela
+          contagem={
+            <>
+              {contarItens(itens.length, "pessoa encontrada", "pessoas encontradas", temMais)}
+              <span className="font-normal text-fg-muted"> em todas as empresas</span>
+            </>
+          }
+          filtros={<FiltrosDaTela naBarra campos={[campoDaSituacaoDaPessoa("Cadastro")]} />}
+          fora={estaOcultandoInativos(filtroDoCadastro) ? <ForaDaLista n={inativos} um="inativo oculto" varios="inativos ocultos" href={`/dp2/colaboradores?${todos}`} /> : undefined}
+        >
+          {itens.length === 0 ? (
+            <EmptyState icon={<Search />} title="Ninguém encontrado" description="Confira o nome ou o CPF. A busca procura em todas as empresas." />
+          ) : (
+            <ColaboradoresTable linhas={itens.map(linhaDaBusca)} canCreate={tela.podeAgir} mostrarEmpresa definirAtivoPessoasEmMassa={definirAtivoPessoasEmMassa} />
+          )}
+        </CascoDaTabela>
+        {temMais && (
+          <p className="mt-3 text-fs-2 text-fg-muted">
+            Mostrando as {LIMITE_DA_BUSCA} primeiras, em ordem alfabética. Digite mais do nome — ou o CPF — para achar quem você procura.
+          </p>
+        )}
+      </PageContainer>
+    );
+  }
   if (!tela.empresa) {
     return (
       <PageContainer>
         {cabecalho}
-        <FiltroDaEmpresa foco={tela.foco} />
-        {tela.temEmpresas ? <EscolhaAEmpresa escolha={tela.escolha} porQue="O DP 2 trabalha uma empresa por vez." /> : <EmptyState icon={<IdCard />} title="Nenhuma empresa ativa" />}
+        {fileiraDaEmpresa}
+        {tela.temEmpresas ? <EscolhaAEmpresa escolha={tela.escolha} porQue="O DP trabalha uma empresa por vez." /> : <EmptyState icon={<IdCard />} title="Nenhuma empresa ativa" />}
       </PageContainer>
     );
   }
+  const resumo = await lerResumoDaEmpresa(tela.ctx, tela.empresa.id, new Date());
+  // A folha da equipe do escritório (07/12/2026, MIG-1173, etapa 4 do DP
+  // único, decisão 6): o salário da equipe é dado sensível do escritório. Na
+  // empresa do escritório, quem não tem a permissão de ver salário
+  // (Configurações › Permissões › Dados sensíveis) não vê o valor na lista nem
+  // abre o contrato. Nas empresas clientes, nada muda.
+  const daEquipe = (await empresasDoEscritorio(tela.tenantId)).includes(tela.empresa.id);
+  const escondeSalario = daEquipe && !(await canViewSensitiveField(tela.ctx, "SALARIO"));
 
   const [pessoas, cadastroDaEmpresa, linhasDeRubrica, horarios, centrosDeCusto, ambientesDeTrabalho, niveisSalariais] = await Promise.all([
     colaboradoresDaEmpresa(tela.tenantId, tela.empresa.id),
@@ -738,7 +826,9 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
   return (
     <PageContainer>
       {cabecalho}
-      <FiltroDaEmpresa foco={tela.foco} />
+      {fileiraDaEmpresa}
+      {/* O resumo da empresa, do Quadro de pessoal (etapa 2 do DP único). */}
+      <FaixaDeTotais itens={numerosDoResumo(resumo)} rotulosInteiros />
       <Secao
         titulo="Colaboradores"
         contagem={pessoas.length}
@@ -789,7 +879,11 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                     </td>
                     <td className={`${TD} align-middle tabular-nums`}>{p.admissionDate ? formatCalendarDate(p.admissionDate) : "—"}</td>
                     <td className={`${TD_NUM} align-middle pr-10`}>
-                      {p.dp2Vinculo ? `${brl(Number(p.dp2Vinculo.salarioBase))}${p.dp2Vinculo.tipoSalario === "HORISTA" ? "/h" : p.dp2Vinculo.tipoSalario === "HORA_AULA" ? "/aula" : ""}` : "—"}
+                      {!p.dp2Vinculo
+                        ? "—"
+                        : escondeSalario
+                          ? <span className="text-fg-muted">Restrito</span>
+                          : `${brl(Number(p.dp2Vinculo.salarioBase))}${p.dp2Vinculo.tipoSalario === "HORISTA" ? "/h" : p.dp2Vinculo.tipoSalario === "HORA_AULA" ? "/aula" : ""}`}
                     </td>
                     <td className={`${TD} align-middle`}>
                       {p.dp2Vinculo ? (
@@ -806,10 +900,16 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                       )}
                     </td>
                     <td className={TD}>
-                      <Button href={`/dp2/colaboradores?pessoa=${p.id}`} scroll={false} variant="secondary" size="sm" aria-label={`Editar o contrato de ${p.name}`}>
-                        <Pencil size={14} aria-hidden="true" />
-                        Editar
-                      </Button>
+                      <span className="flex flex-wrap justify-end gap-2">
+                        <Button href={enderecoDe("pessoa", p)} variant="ghost" size="sm" aria-label={`Abrir a ficha de ${p.name}`}>
+                          <UserRound size={14} aria-hidden="true" />
+                          Ficha
+                        </Button>
+                        <Button href={`/dp2/colaboradores?pessoa=${p.id}`} scroll={false} variant="secondary" size="sm" aria-label={`Editar o contrato de ${p.name}`}>
+                          <Pencil size={14} aria-hidden="true" />
+                          Editar
+                        </Button>
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -872,7 +972,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
       )}
 
       {pessoas.some((p) => p.dp2Vinculo) && (
-        <Secao titulo="Documentos do contrato" apoio="A ficha de registro de empregado, o contrato de experiência, a ficha de atualização da CTPS e o histórico PPP em PDF, do cadastro e do contrato do DP 2. Guardar nos Arquivos põe o documento na pasta Departamento Pessoal da empresa. O que faltar no cadastro sai com um traço. O contrato de experiência sai do contrato por prazo determinado (tipo 2 e data de término nos dados do eSocial), com o termo de prorrogação no fim. O histórico PPP junta os S-2240 e os ASOs gerados em DP › eSocial.">
+        <Secao titulo="Documentos do contrato" apoio="A ficha de registro de empregado, o contrato de experiência, a ficha de atualização da CTPS e o histórico PPP em PDF, do cadastro e do contrato do DP. Guardar nos Arquivos põe o documento na pasta Departamento Pessoal da empresa. O que faltar no cadastro sai com um traço. O contrato de experiência sai do contrato por prazo determinado (tipo 2 e data de término nos dados do eSocial), com o termo de prorrogação no fim. O histórico PPP junta os S-2240 e os ASOs gerados em DP › eSocial.">
           <form action="/api/dp2/documentos" method="get" target="_blank" className="flex flex-wrap items-end gap-4">
             <CampoForm label="Colaborador" htmlFor="doc-pessoa">
               <Select id="doc-pessoa" name="pessoa" defaultValue="" required>
@@ -1712,7 +1812,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
       {tela.podeGerir && pessoas.length > 1 && (
         <Secao
           titulo="Unificar cadastros duplicados"
-          apoio="Quando a mesma pessoa tem dois cadastros: tudo o que está ligado ao duplicado (contrato, cálculos, férias, documentos, dependentes…) passa para o que fica, e o duplicado sai. Os CPFs, se os dois tiverem, precisam ser iguais; os dois não podem ter contrato no DP 2."
+          apoio="Quando a mesma pessoa tem dois cadastros: tudo o que está ligado ao duplicado (contrato, cálculos, férias, documentos, dependentes…) passa para o que fica, e o duplicado sai. Os CPFs, se os dois tiverem, precisam ser iguais; os dois não podem ter contrato no DP."
         >
           {duplicadosProvaveis.length > 0 && (
             <Aviso tom="atencao" className="mb-4">
@@ -1763,7 +1863,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
 
       <Secao
         titulo="Simular o custo de uma admissão ou de um aumento"
-        apoio="O mês cheio pelo motor do DP 2, com a convenção, os encargos e as tabelas desta empresa: o que a pessoa recebe e o que a empresa paga, com o FGTS e as provisões de férias e 13º. Nada é gravado."
+        apoio="O mês cheio pelo motor do DP, com a convenção, os encargos e as tabelas desta empresa: o que a pessoa recebe e o que a empresa paga, com o FGTS e as provisões de férias e 13º. Nada é gravado."
       >
         <FormularioDeFiltro className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
           <input type="hidden" name="empresa" value={tela.empresa.id} />
@@ -1896,7 +1996,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
       {pessoas.length > 0 && (
         <Secao
           titulo="Saldo inicial das médias"
-          apoio="O histórico de antes do DP 2, para a média de férias, 13º e rescisão: cole da Domínio (Utilitários › Lançamentos › Lançamento de Rubricas para Médias). As linhas só entram na média depois de conferidas, e valem nos meses sem competência fechada no DP 2."
+          apoio="O histórico de antes do DP, para a média de férias, 13º e rescisão: cole da Domínio (Utilitários › Lançamentos › Lançamento de Rubricas para Médias). As linhas só entram na média depois de conferidas, e valem nos meses sem competência fechada no DP."
           detalhe={saldoInicial.length === 0 ? undefined : saldoPendente > 0 ? `${saldoPendente} linha(s) a conferir` : "Conferido"}
           acao={
             tela.podeAgir && saldoPendente > 0 ? (
@@ -1946,7 +2046,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                               tamanho="sm"
                               confirmar={{
                                 titulo: "Apagar o saldo inicial?",
-                                texto: `O saldo inicial de ${nomeDe.get(r.personId) ?? "este colaborador"} sai, e a média volta a usar só as competências do DP 2.`,
+                                texto: `O saldo inicial de ${nomeDe.get(r.personId) ?? "este colaborador"} sai, e a média volta a usar só as competências do DP.`,
                                 rotulo: "Apagar",
                               }}
                             >
@@ -1968,7 +2068,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
               <CampoForm
                 label="Linhas da Domínio"
                 htmlFor="saldo-inicial"
-                dica="Uma linha por rubrica e mês: CPF; competência (MM/AAAA); código da rubrica no DP 2; valor. Vale ; ou tabulação (colado de planilha). Importar de novo troca o da mesma pessoa, mês e rubrica."
+                dica="Uma linha por rubrica e mês: CPF; competência (MM/AAAA); código da rubrica no DP; valor. Vale ; ou tabulação (colado de planilha). Importar de novo troca o da mesma pessoa, mês e rubrica."
               >
                 <Textarea id="saldo-inicial" name="texto" rows={5} required placeholder={"123.456.789-09;03/2026;150;412,30\n123.456.789-09;04/2026;150;380,00"} className="font-mono" />
               </CampoForm>
@@ -2823,18 +2923,22 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
               {v ? <Selo tom="sucesso">Com contrato</Selo> : <Selo tom="atencao">Sem contrato</Selo>}
             </>
           }
-          acao={tela.podeAgir ? salvarVinculoAction : undefined}
+          acao={tela.podeAgir && !escondeSalario ? salvarVinculoAction : undefined}
           rotulo={v ? "Salvar contrato" : "Criar contrato"}
           fecharHref="/dp2/colaboradores"
         >
-          {tela.podeAgir ? (
+          {escondeSalario ? (
+            <p className="text-fs-3 text-fg-muted pb-1">
+              O contrato da equipe do escritório tem o salário, que é dado sensível: abre só para quem tem a permissão de ver salário (Configurações › Permissões › Dados sensíveis).
+            </p>
+          ) : tela.podeAgir ? (
             <>
               <input type="hidden" name="personId" value={aberta.id} />
 
               {camposDoContrato}
             </>
           ) : (
-            <p className="text-fs-3 text-fg-muted pb-1">Você pode ver, mas não alterar contratos no DP 2.</p>
+            <p className="text-fs-3 text-fg-muted pb-1">Você pode ver, mas não alterar contratos no DP.</p>
           )}
         </ModalDoDp2>
       )}

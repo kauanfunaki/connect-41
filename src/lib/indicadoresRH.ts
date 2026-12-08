@@ -10,7 +10,8 @@ import { getPrisma } from "@/lib/prisma";
 import type { AuthContext } from "@/lib/auth/context";
 import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { AVISO_DAS_FERIAS_DIAS } from "@/lib/home/paineis";
-import { FERIAS_EM_ABERTO } from "@/lib/ferias/regras";
+import { afastamentosDoDp } from "@/lib/dp/cicloServidor";
+import { diasDeAfastamentoNaJanela } from "@/lib/dp/ciclo";
 import { formatarReais } from "@/lib/format";
 import { nomeExibicao } from "@/lib/companyName";
 import {
@@ -55,7 +56,8 @@ export type IndicadoresRH = {
   horasExtras: { mes: Mes; horas: number }[];
   funil: { meses: Mes[]; etapas: EtapaDoFunil[]; reprovadas: number; desistentes: number };
   /** Só para quem vê salário; `null` para os outros. */
-  custos: { folha: number; beneficios: number } | null;
+  /** Os benefícios do DP atual saíram com as tabelas (etapa 5 do DP único): o VR e o VA são rubrica fixa do contrato e entram nos descontos da folha. */
+  custos: { folha: number } | null;
 };
 
 function diasAtras(agora: Date, dias: number): Date {
@@ -91,7 +93,7 @@ export async function carregarIndicadoresRH(
   const mesesDoFunil = meses.slice(-MESES_DO_FUNIL);
   const recentes = diasAtras(agora, DIAS_RECENTES);
 
-  const [pessoas, ausencias, horas, vagasAbertas, contratadas, ferias, candidaturas, folha, beneficios] = await Promise.all([
+  const [pessoas, ausencias, horas, vagasAbertas, contratadas, ferias, candidaturas, folha] = await Promise.all([
     // Só quem pode aparecer na janela: no quadro hoje, ou que entrou ou saiu
     // dentro dela. Quem saiu antes dela não muda nenhum ponto.
     prisma.person.findMany({
@@ -103,55 +105,83 @@ export async function carregarIndicadoresRH(
       },
       select: { admissionDate: true, dismissalDate: true, active: true, employmentStatus: true },
     }),
-    // REPROVADO = solicitação de ausência negada — não é dia perdido.
-    prisma.absence.aggregate({
-      where: { tenantId, startDate: { gte: recentes }, status: { not: "REPROVADO" }, ...f.daPessoa },
-      _sum: { lostDays: true },
-    }),
-    // Somadas no banco por dia: uma linha por data, e não uma por lançamento.
-    prisma.overtimeEntry.groupBy({
-      by: ["date"],
-      where: { tenantId, date: { gte: desde }, ...f.daPessoa },
-      _sum: { overtimeHours: true },
+    // Os afastamentos do DP (S-2230) que tocam os últimos 30 dias (07/12/2026,
+    // MIG-1173, etapa 2 do DP único): antes eram os dias perdidos lançados no
+    // DP atual. O recorte é pela empresa do evento.
+    afastamentosDoDp(tenantId, recorte ? { companyIds: recorte.in } : {}),
+    // As horas extras da folha do DP (07/12/2026, MIG-1173, etapa 3 do DP
+    // único): os lançamentos das rubricas de hora extra (50% e 100%) nas
+    // competências mensais da janela — a aprovada em Horas extras vira um
+    // deles. Antes eram os lançamentos do DP atual, pelo dia.
+    prisma.dp2Evento.findMany({
+      where: {
+        tenantId,
+        rubrica: { papel: { in: ["HE50", "HE100"] } },
+        competencia: {
+          tipo: "MENSAL",
+          OR: [{ ano: { gt: Number(meses[0].slice(0, 4)) } }, { ano: Number(meses[0].slice(0, 4)), mes: { gte: Number(meses[0].slice(5, 7)) } }],
+          ...(recorte ? { companyId: { in: recorte.in } } : {}),
+        },
+      },
+      select: { quantidade: true, competencia: { select: { ano: true, mes: true } } },
+      take: 20000,
     }),
     prisma.vaga.count({ where: { tenantId, status: "ABERTA", ...f.vaga } }),
     prisma.candidatura.findMany({
       where: { tenantId, status: "CONTRATADO", hiredAt: { not: null }, ...f.candidatura },
       select: { createdAt: true, hiredAt: true },
     }),
-    // As em aberto hoje e as que fecharam dentro da janela (para os meses de antes).
-    prisma.vacation.findMany({
+    // Quem tem contrato no DP, com as férias gravadas: os períodos aquisitivos
+    // de cada mês da janela saem daí (`feriasMensais`). Quem saiu antes da
+    // janela não muda nenhum mês.
+    prisma.dp2Vinculo.findMany({
       where: {
         tenantId,
-        ...f.daPessoa,
-        OR: [
-          { status: { in: [...FERIAS_EM_ABERTO] } },
-          { status: "CONCLUIDA", returnDate: { gte: desde } },
-          { status: "CONCLUIDA", returnDate: null, updatedAt: { gte: desde } },
-        ],
+        ...(recorte ? { companyId: { in: recorte.in } } : {}),
+        person: { type: "COLABORADOR", admissionDate: { not: null }, OR: [{ dismissalDate: null }, { dismissalDate: { gte: desde } }] },
       },
-      select: { concessivePeriodEnd: true, status: true, returnDate: true, updatedAt: true },
+      select: {
+        person: {
+          select: {
+            admissionDate: true,
+            dismissalDate: true,
+            dp2Ferias: { select: { aquisitivoInicio: true, diasGozo: true, diasAbono: true, faltas: true, terco: true, tercoAbono: true, createdAt: true } },
+          },
+        },
+      },
+      take: 5000,
     }),
     prisma.candidatura.findMany({
       where: { tenantId, createdAt: { gte: inicioDoMes(mesesDoFunil[0]) }, ...f.candidatura },
       select: { stage: true, status: true },
     }),
+    // O custo da folha do mês: os proventos calculados na folha mensal do DP
+    // (antes, o bruto conferido no DP atual).
     Promise.resolve(veSalario).then((pode) =>
       pode
-        ? prisma.payrollEntry.aggregate({
-            where: { tenantId, competency: { month: Number(meses[meses.length - 1].slice(5, 7)), year: Number(meses[meses.length - 1].slice(0, 4)), ...(recorte ? { companyId: { in: recorte.in } } : {}) } },
-            _sum: { grossSalary: true },
+        ? prisma.dp2Calculo.aggregate({
+            where: {
+              tenantId,
+              competencia: {
+                tipo: "MENSAL",
+                mes: Number(meses[meses.length - 1].slice(5, 7)),
+                ano: Number(meses[meses.length - 1].slice(0, 4)),
+                ...(recorte ? { companyId: { in: recorte.in } } : {}),
+              },
+            },
+            _sum: { proventos: true },
           })
         : null
-    ),
-    Promise.resolve(veSalario).then((pode) =>
-      pode ? prisma.benefitAssignment.aggregate({ where: { tenantId, status: "ATIVO", ...f.daPessoa }, _sum: { companyValue: true } }) : null
     ),
   ]);
 
   const quadro = quadroMensal(pessoas, meses);
   const headcount = pessoas.filter(noQuadroHoje).length;
-  const diasPerdidos = ausencias._sum.lostDays ?? 0;
+  // Os dias corridos de afastamento dentro dos últimos 30 dias (o S-2230 não
+  // tem "dias perdidos" lançados: conta-se o trecho do afastamento na janela).
+  const hojeIso = agora.toISOString().slice(0, 10);
+  const deIso = recentes.toISOString().slice(0, 10);
+  const diasPerdidos = ausencias.reduce((s, a) => s + diasDeAfastamentoNaJanela(a, deIso, hojeIso), 0);
 
   return {
     meses,
@@ -162,9 +192,26 @@ export async function carregarIndicadoresRH(
     absenteismo: { pct: absenteismo(diasPerdidos, headcount, diasUteisDosUltimos(agora, DIAS_RECENTES)), diasPerdidos },
     vagasAbertas,
     tempoDeContratacao: tempoMedioDeContratacao(contratadas),
-    ferias: feriasMensais(ferias, meses, agora),
+    ferias: feriasMensais(
+      ferias.map((v) => ({
+        admissao: v.person.admissionDate,
+        desligamento: v.person.dismissalDate,
+        ferias: v.person.dp2Ferias.map((x) => ({
+          aquisitivoInicio: x.aquisitivoInicio.toISOString().slice(0, 10),
+          diasGozo: x.diasGozo,
+          diasAbono: x.diasAbono,
+          faltas: x.faltas,
+          terco: Number(x.terco),
+          tercoAbono: Number(x.tercoAbono),
+          gravadaEm: x.createdAt,
+        })),
+      })),
+      meses,
+      agora
+    ),
     horasExtras: horasExtrasMensais(
-      horas.map((h) => ({ date: h.date, horas: Number(h._sum.overtimeHours ?? 0) })),
+      // O meio do mês da competência: o mês em São Paulo não muda pelo fuso.
+      horas.map((h) => ({ date: new Date(Date.UTC(h.competencia.ano, h.competencia.mes - 1, 15)), horas: Number(h.quantidade ?? 0) })),
       meses
     ),
     funil: {
@@ -174,8 +221,8 @@ export async function carregarIndicadoresRH(
       desistentes: candidaturas.filter((c) => c.status === "DESISTENTE").length,
     },
     custos:
-      folha && beneficios
-        ? { folha: Number(folha._sum?.grossSalary ?? 0), beneficios: Number(beneficios._sum?.companyValue ?? 0) }
+      folha
+        ? { folha: Number(folha._sum?.proventos ?? 0) }
         : null,
   };
 }
@@ -229,7 +276,8 @@ export async function getIndicadoresRH(ctx: AuthContext, recorte: RecorteDeEmpre
   const [d, admissoes, demissoes, vagas, candidaturasTotal, contratadas, reprovadas, treinamentos, desempenho] = await Promise.all([
     carregarIndicadoresRH(ctx, { veSalario: canViewSensitiveField(ctx, "SALARIO"), agora, recorte }),
     prisma.person.count({ where: { tenantId, type: "COLABORADOR", admissionDate: { gte: recentes }, ...f.pessoa } }),
-    prisma.termination.count({ where: { tenantId, status: "FINALIZADO", finalizedAt: { gte: recentes }, ...f.daPessoa } }),
+    // Os desligamentos gravados na ficha (desde a etapa 2 do DP único, a rescisão grava a data).
+    prisma.person.count({ where: { tenantId, type: "COLABORADOR", dismissalDate: { gte: recentes, lte: agora }, ...f.pessoa } }),
     prisma.vaga.count({ where: { tenantId, ...f.vaga } }),
     prisma.candidatura.count({ where: { tenantId, ...f.candidatura } }),
     prisma.candidatura.count({ where: { tenantId, status: "CONTRATADO", ...f.candidatura } }),
@@ -267,8 +315,7 @@ export async function getIndicadoresRH(ctx: AuthContext, recorte: RecorteDeEmpre
 
   if (d.custos) {
     cards.push(
-      { label: "Custo de folha (mês atual)", value: formatarReais(d.custos.folha) },
-      { label: "Custo de benefícios (ativos)", value: formatarReais(d.custos.beneficios) }
+      { label: "Custo de folha (mês atual)", value: formatarReais(d.custos.folha) }
     );
   }
   return cards;

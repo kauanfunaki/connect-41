@@ -366,15 +366,16 @@ export async function PainelDoDP({ ctx, setor }: Base) {
   // vem no rótulo de cima, e "DP · Departamento Pessoal" só o repetia (07/10).
   const titulo = "Férias e movimentações";
   const dados = await dadosDoDP(ctx.tenantId);
-  if (!dados) return <PainelIndisponivel setor={setor} titulo={titulo} href="/admissoes" />;
-  const { ferias: f, admissoes, rescisoes, exames, afastados } = dados;
+  if (!dados) return <PainelIndisponivel setor={setor} titulo={titulo} href="/dp2" />;
+  const { ferias: f, admissoes, rescisoes, asos, afastados } = dados;
   const t = await tendenciasDaHome(ctx, { ferias_vencidas: f.vencidas, ferias_a_vencer: f.aVencer });
 
+  // As telas do DP único (07/12/2026, MIG-1173, etapa 2): os endereços `/dp2/…` ficam (decisão 5).
   const andamento = [
-    { rotulo: "Admissões", detalhe: "em andamento", valor: admissoes, href: "/admissoes", icone: <UserPlus /> },
-    { rotulo: "Desligamentos", detalhe: "em processo", valor: rescisoes, href: "/desligamentos", icone: <UserMinus /> },
-    { rotulo: "Exames", detalhe: "admissionais pendentes", valor: exames, href: "/admissoes", icone: <Stethoscope /> },
-    { rotulo: "Afastados", detalhe: "agora", valor: afastados, href: "/afastamentos", icone: <HeartPulse /> },
+    { rotulo: "Admissões", detalhe: "em andamento", valor: admissoes, href: "/dp2/colaboradores", icone: <UserPlus /> },
+    { rotulo: "Rescisões", detalhe: "a pagar", valor: rescisoes, href: "/dp2/rescisoes", icone: <UserMinus /> },
+    { rotulo: "ASO", detalhe: "periódico vencendo", valor: asos, href: "/dp2", icone: <Stethoscope /> },
+    { rotulo: "Afastados", detalhe: "agora", valor: afastados, href: "/dp2/esocial", icone: <HeartPulse /> },
   ];
 
   return (
@@ -382,7 +383,7 @@ export async function PainelDoDP({ ctx, setor }: Base) {
       setor={setor.rotulo}
       cor={setor.cor}
       titulo={titulo}
-      href="/admissoes"
+      href="/dp2"
       destaque={{
         valor: numero(f.vencidas),
         legenda: f.vencidas === 1 ? "férias vencida" : "férias vencidas",
@@ -394,9 +395,9 @@ export async function PainelDoDP({ ctx, setor }: Base) {
         titulo="Férias em aberto"
         vazio="Nenhuma férias em aberto."
         segmentos={[
-          { chave: "vencidas", rotulo: "Vencidas", valor: f.vencidas, tom: "critico", href: "/ferias" },
-          { chave: "a_vencer", rotulo: `Vencem em até ${AVISO_DAS_FERIAS_DIAS} dias`, valor: f.aVencer, tom: "atencao", href: "/ferias" },
-          { chave: "no_prazo", rotulo: "No prazo", valor: f.noPrazo, tom: "ok", href: "/ferias" },
+          { chave: "vencidas", rotulo: "Vencidas", valor: f.vencidas, tom: "critico", href: "/dp2/ferias" },
+          { chave: "a_vencer", rotulo: `Vencem em até ${AVISO_DAS_FERIAS_DIAS} dias`, valor: f.aVencer, tom: "atencao", href: "/dp2/ferias" },
+          { chave: "no_prazo", rotulo: "No prazo", valor: f.noPrazo, tom: "ok", href: "/dp2/ferias" },
         ]}
       />
       <ul className="grid grid-cols-2 gap-2 mt-4">

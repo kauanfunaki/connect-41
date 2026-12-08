@@ -23,9 +23,10 @@ describe("telaDoCaminho", () => {
     expect(telaDoCaminho("/sped-fiscal/motor/classificacao")).toBe("fiscal_classificacao");
   });
 
-  it("as abas que acendem o item de outra tela entram com ela (Desligamentos e Férias, nas Admissões)", () => {
-    expect(telaDoCaminho("/desligamentos")).toBe("dp_colaboradores");
-    expect(telaDoCaminho("/ferias/abc")).toBe("dp_colaboradores");
+  it("as telas do DP pelo próprio endereço (as Admissões, com as abas de Desligamentos e Férias, saíram na etapa 5 do DP único)", () => {
+    expect(telaDoCaminho("/dp2/rescisoes")).toBe("dp2_rescisoes");
+    expect(telaDoCaminho("/dp2/ferias")).toBe("dp2_ferias");
+    expect(telaDoCaminho("/desligamentos")).toBeNull();
   });
 
   it("prefixo sem barra não conta: /pagarx não é /pagar", () => {

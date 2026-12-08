@@ -11,9 +11,6 @@
 // catálogo, teto antes de gastar, e uma linha de auditoria por chamada. O que
 // mudou para quem chama é só um parâmetro opcional de contexto — quem clicou e
 // sobre o quê — que é o que torna a trilha legível depois.
-//
-// A conferência de folha NÃO passa por aqui — é estatística pura, ver
-// src/lib/payrollAnomalies.ts.
 import Anthropic from "@anthropic-ai/sdk";
 import { getPrisma } from "@/lib/prisma";
 import { decryptSecret } from "@/lib/crypto";

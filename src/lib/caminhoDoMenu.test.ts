@@ -41,15 +41,13 @@ describe("quadrosAtivo", () => {
   });
 });
 
-// Lote 9 (28/10/2026): o item do DP abre as Admissões, e as abas Desligamentos
-// e Férias são da mesma tela — o item fica aceso nas três.
-describe("o item das Admissões acende nas abas do ciclo", () => {
-  it("acende em Admissões, Desligamentos e Férias", () => {
-    for (const p of ["/admissoes", "/desligamentos", "/ferias", "/ferias/abc"]) expect(caminhoDoMenuAtivo(p, "/admissoes"), p).toBe(true);
-  });
-
-  it("não acende em tela vizinha, nem as abas acendem umas às outras", () => {
-    expect(caminhoDoMenuAtivo("/feriados", "/admissoes")).toBe(false);
-    expect(caminhoDoMenuAtivo("/admissoes", "/ferias")).toBe(false);
+// Lote 9 (28/10/2026): o item do DP abria as Admissões, e as abas Desligamentos
+// e Férias acendiam com ele. As três saíram na etapa 5 do DP único (07/12/2026,
+// MIG-1173): as telas do DP acendem só pelo próprio endereço.
+describe("as telas do DP acendem pelo próprio endereço", () => {
+  it("acende na tela e embaixo dela, não na vizinha", () => {
+    expect(caminhoDoMenuAtivo("/dp2/ferias", "/dp2/ferias")).toBe(true);
+    expect(caminhoDoMenuAtivo("/dp2/ferias/abc", "/dp2/ferias")).toBe(true);
+    expect(caminhoDoMenuAtivo("/dp2/rescisoes", "/dp2/ferias")).toBe(false);
   });
 });

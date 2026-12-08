@@ -181,11 +181,6 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
                   <tr key={g.id} className={TR}>
                     <td className={TD}>
                       {g.person.name}
-                      {g.terminationId && (
-                        <Selo tom="marca" className="ml-2">
-                          ligada ao desligamento
-                        </Selo>
-                      )}
                     </td>
                     <td className={TD}>{formatCalendarDate(g.desligamento)}</td>
                     <td className={TD}>
@@ -275,17 +270,17 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
       {pessoas.length === 0 ? (
         <EmptyState
           icon={<FileSignature />}
-          title="Ninguém com contrato no DP 2"
+          title="Ninguém com contrato no DP"
           description="Crie o contrato dos colaboradores em Colaboradores para calcular a rescisão."
           action={<Button href="/dp2/colaboradores">Ir para Colaboradores</Button>}
         />
       ) : (
         <div className="flex flex-col gap-5">
-          {/* A linha de apoio foi para o artigo do DP 2, e o "Só aparece quem tem
+          {/* A linha de apoio foi para o artigo do DP, e o "Só aparece quem tem
               contrato" para o "?" do Colaborador (17/11/2026, melhoria-707). */}
           <Secao titulo="Simular rescisão" apoio="A simulação não grava nada nem desliga ninguém: confira o termo e, se for valer, grave a rescisão logo abaixo dele (funcionalidade-765).">
             <FormularioDeFiltro className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
-              <CampoForm label="Colaborador" htmlFor="pessoa" dica="Só aparece quem tem contrato no DP 2, em Colaboradores.">
+              <CampoForm label="Colaborador" htmlFor="pessoa" dica="Só aparece quem tem contrato no DP, em Colaboradores.">
                 <Select id="pessoa" name="pessoa" defaultValue={pessoa?.id ?? ""} required>
                   <option value="" disabled>
                     Escolha…

@@ -54,7 +54,7 @@ export async function importarLancamentosAction(_: EstadoDaImportacao, fd: FormD
   const [rubricas, pessoas] = await Promise.all([
     prisma.dp2Rubrica.findMany({ where: { tenantId: a.tenantId }, select: { id: true, codigo: true, nome: true, tipo: true, papel: true, lancamento: true, ativa: true } }),
     prisma.person.findMany({
-      where: { tenantId: a.tenantId, currentCompanyId: comp.companyId, isInternal: false, dp2Vinculo: { isNot: null } },
+      where: { tenantId: a.tenantId, currentCompanyId: comp.companyId, dp2Vinculo: { isNot: null } },
       select: { id: true, name: true, cpf: true, dp2Vinculo: { select: { matricula: true } } },
     }),
   ]);

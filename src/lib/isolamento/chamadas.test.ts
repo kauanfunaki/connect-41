@@ -7,7 +7,7 @@ import type { EntradaDoInventario } from "./inventario";
 // rodada mista põe o registro "dono" do próprio escritório e a chave do outro, e
 // o oráculo acha o texto marcado ou o id do outro na resposta.
 
-const MODELOS = new Set(["Company", "Person", "Cargo", "User", "PipelineItem", "PipelineStage", "Handoff", "Vaga", "TechInternalItem", "BenefitCatalog"]);
+const MODELOS = new Set(["Company", "Person", "Cargo", "User", "PipelineItem", "PipelineStage", "Handoff", "Vaga", "TechInternalItem", "WorkShift"]);
 // Montados na hora: identificador literal em teste barra o PR no GitGuardian.
 const uuid = (c: string) => [c.repeat(8), c.repeat(4), c.repeat(4), c.repeat(4), c.repeat(12)].join("-");
 const DO_B = new Map([["Company", uuid("b")], ["Person", uuid("c")], ["Cargo", uuid("d")], ["User", uuid("e")], ["Handoff", uuid("f")]]);
@@ -24,7 +24,7 @@ describe("o nome diz a tabela", () => {
     expect(modeloPeloNome("empresaId", MODELOS)).toBe("Company");
     expect(modeloPeloNome("responsibleUserId", MODELOS)).toBe("User");
     expect(modeloPeloNome("pipelineItemId", MODELOS)).toBe("PipelineItem");
-    expect(modeloPeloNome("benefitId", MODELOS)).toBe("BenefitCatalog");
+    expect(modeloPeloNome("shiftId", MODELOS)).toBe("WorkShift");
     expect(modeloPeloNome("id", MODELOS)).toBeNull();
   });
 

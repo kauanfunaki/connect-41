@@ -115,7 +115,7 @@ describe("conferência com o cálculo (funcionalidade-755)", () => {
 
   it("CPF que o eSocial totalizou e não está no cálculo aparece à parte", () => {
     const r = conferirTotalizadores([{ personId: "a", nome: "Ana", cpf: ANA, inss: 253.41, irrf: 45.1, baseFgts: 3000, fgts: 240 }], lidos);
-    expect(r.linhas.at(-1)).toMatchObject({ personId: null, cpf: BIA, diverge: true, nome: "Fora do cálculo do DP 2" });
+    expect(r.linhas.at(-1)).toMatchObject({ personId: null, cpf: BIA, diverge: true, nome: "Fora do cálculo do DP" });
   });
 
   it("sem totalizador nenhum da pessoa: conta à parte, sem divergir", () => {

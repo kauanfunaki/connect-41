@@ -151,8 +151,6 @@ describe("planos de exclusão × schema", () => {
     expect(travasDoPlano("Company", fora as readonly Passo<never>[])).toContain(
       "apagar Vaga esbarra em Candidatura.vaga → Vaga (Restrict)"
     );
-    const semBeneficio = PLANO_DA_EMPRESA.filter((p) => p.modelo !== "BenefitAssignment");
-    expect(travasDoPlano("Company", semBeneficio as readonly Passo<never>[]).join("\n")).toContain("BenefitAssignment.benefit → BenefitCatalog");
   });
 });
 

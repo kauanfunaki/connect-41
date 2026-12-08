@@ -449,54 +449,59 @@ export const CATALOGO_DE_CARTOES: readonly DefinicaoDoCartao[] = [
     href: fixo("/exigencias?aba=parados"),
   },
 
-  // DP — as telas do DP pedem o setor do módulo de colaboradores.
+  // DP — cada cartão pede o módulo da tela do DP para onde leva. Desde
+  // 07/12/2026 (MIG-1173, etapa 2 do DP único) são as telas do DP que calcula
+  // a folha (os endereços `/dp2/…` ficam); as chaves ficaram, para não perder
+  // os cartões já escolhidos.
   {
     chave: "ferias_vencidas",
     rotulo: "Férias vencidas",
     setor: "dp",
     icone: "ferias",
-    pode: porModulo({ modulo: "dp_colaboradores", acesso: "ver" }),
+    pode: porModulo({ modulo: "dp2_ferias", acesso: "ver" }),
     tom: TOM.criticoSePositivo,
-    href: fixo("/ferias"),
+    href: fixo("/dp2/ferias"),
   },
   {
     chave: "ferias_a_vencer",
     rotulo: "Férias a vencer em 60 dias",
     setor: "dp",
     icone: "calendario",
-    pode: porModulo({ modulo: "dp_colaboradores", acesso: "ver" }),
+    pode: porModulo({ modulo: "dp2_ferias", acesso: "ver" }),
     tom: TOM.atencaoSePositivo,
-    href: fixo("/ferias"),
+    href: fixo("/dp2/ferias"),
   },
   {
     chave: "admissoes_andamento",
     rotulo: "Admissões em andamento",
     setor: "dp",
     icone: "admissao",
-    pode: porModulo({ modulo: "dp_colaboradores", acesso: "ver" }),
+    pode: porModulo({ modulo: "dp2_colaboradores", acesso: "ver" }),
     tom: TOM.nenhum,
-    href: fixo("/admissoes"),
+    href: fixo("/dp2/colaboradores"),
   },
   {
-    // "Rescisões no prazo" no catálogo: o número são as rescisões em
-    // andamento, e o vermelho marca a que passou dos 10 dias para pagar
-    // (CLT, art. 477 §6º) — o prazo que a tela de desligamentos acompanha.
+    // "Rescisões no prazo" no catálogo: o número são as rescisões gravadas
+    // ainda sem a data do pagamento, e o vermelho marca a que passou dos 10
+    // dias para pagar (CLT, art. 477 §6º).
     chave: "rescisoes_andamento",
-    rotulo: "Rescisões em andamento",
+    rotulo: "Rescisões a pagar",
     setor: "dp",
     icone: "rescisao",
-    pode: porModulo({ modulo: "dp_colaboradores", acesso: "ver" }),
+    pode: porModulo({ modulo: "dp2_rescisoes", acesso: "ver" }),
     tom: TOM.criticoSeAlerta,
-    href: fixo("/desligamentos"),
+    href: fixo("/dp2/rescisoes"),
   },
   {
+    // A chave é a dos exames admissionais do DP atual: o cartão passou a ser o
+    // ASO periódico vencendo dos avisos do DP (o último S-2220 da pessoa).
     chave: "exames_pendentes",
-    rotulo: "Exames pendentes",
+    rotulo: "ASO periódico vencendo",
     setor: "dp",
     icone: "exame",
-    pode: porModulo({ modulo: "dp_colaboradores", acesso: "ver" }),
+    pode: porModulo({ modulo: "dp2_painel", acesso: "ver" }),
     tom: TOM.atencaoSePositivo,
-    href: fixo("/admissoes"),
+    href: fixo("/dp2"),
   },
 
   // Recrutamento — pelo escopo de /vagas.

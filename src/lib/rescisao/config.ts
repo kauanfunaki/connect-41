@@ -4,7 +4,12 @@
 // "empresa sobrescreve só o que difere" se perde na prática: o usuário abre a
 // tela da empresa e não sabe o que está herdando do escritório.
 
-import type { InsalubridadeGrau, InsalubridadeBase, MediaBase } from "@/generated/prisma/enums";
+// Os tipos eram enums do Prisma (da configuração do cálculo de rescisão do DP
+// atual, apagada na etapa 5 do DP único, 07/12/2026). O cálculo de rescisão
+// do DP (src/lib/dp2/rescisao.ts) usa a configuração padrão daqui.
+export type InsalubridadeGrau = "NENHUM" | "MINIMO" | "MEDIO" | "MAXIMO";
+export type InsalubridadeBase = "SALARIO_MINIMO" | "SALARIO_BASE" | "PISO_CATEGORIA";
+export type MediaBase = "PERIODO_AQUISITIVO" | "ANO_CIVIL" | "ULTIMOS_N_MESES";
 
 export type RescisaoConfig = {
   insalubridadeGrau: InsalubridadeGrau;

@@ -249,14 +249,6 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         rota: "/admin/plano-de-contas",
         acesso: "admin",
       },
-      {
-        chave: "rescisao",
-        rotulo: "Cálculo de rescisão",
-        descricao: "O padrão do escritório para conferir o TRCT. Cada empresa pode ter o seu.",
-        href: "/admin/rescisao",
-        rota: "/admin/rescisao",
-        acesso: "admin",
-      },
     ],
   },
   {

@@ -1587,16 +1587,6 @@ enum InterviewRecommendation {
   REPROVAR
 }
 
-enum ExameAdmissionalStatus {
-  SOLICITADO
-  AGENDADO
-  REALIZADO
-  ASO_PENDENTE
-  ASO_APTO
-  ASO_INAPTO
-  ASO_APTO_COM_RESTRICAO
-}
-
 enum DocumentEntityType {
   PERSON
   COMPANY
@@ -1659,93 +1649,6 @@ enum SensitiveFieldGroup {
   SALARIO
   DOCUMENTOS_PESSOAIS
 }
-
-enum VacationStatus {
-  PLANEJADA
-  SOLICITADA
-  EM_ANALISE
-  APROVADA
-  PROGRAMADA
-  EM_GOZO
-  CONCLUIDA
-  CANCELADA
-}
-
-enum AbsenceType {
-  FALTA
-  ATESTADO_PARCIAL
-  ATESTADO_INTEGRAL
-  LICENCA
-  AFASTAMENTO
-  RETORNO
-}
-
-enum AbsenceStatus {
-  LANCADO
-  EM_ANALISE
-  APROVADO
-  REPROVADO
-  AFASTADO
-  RETORNO_PREVISTO
-  CONCLUIDO
-}
-
-enum TerminationType {
-  VOLUNTARIO
-  INVOLUNTARIO
-  TERMINO_CONTRATO
-  EXPERIENCIA
-  JUSTA_CAUSA
-  SEM_JUSTA_CAUSA
-  // Acrescentados ao FIM de propósito: em ENUM do MariaDB a posição define o
-  // ordinal armazenado, então append preserva as linhas existentes.
-  // Sem ACORDO_484A um acordo era registrado como SEM_JUSTA_CAUSA e geraria
-  // multa de FGTS de 40% onde a lei manda 20% — erro legal induzido pelo
-  // modelo de dados.
-  ACORDO_484A
-  RESCISAO_INDIRETA
-}
-
-// Grau de insalubridade (CLT art. 192) — o percentual de cada grau é fixo em
-// lei; o que varia por empresa é o grau apurado no laudo (LTCAT/PPRA).
-enum InsalubridadeGrau {
-  NENHUM
-  MINIMO
-  MEDIO
-  MAXIMO
-}
-
-// Base de incidência da insalubridade. A Súmula Vinculante 4 do STF deixou o
-// tema em aberto, e CCT/decisão judicial mudam a base na prática.
-enum InsalubridadeBase {
-  SALARIO_MINIMO
-  SALARIO_BASE
-  PISO_CATEGORIA
-}
-
-// Janela usada para apurar médias de variáveis (horas extras, adicionais).
-enum MediaBase {
-  PERIODO_AQUISITIVO
-  ANO_CIVIL
-  ULTIMOS_N_MESES
-}
-
-enum TerminationStatus {
-  SOLICITADO
-  EM_CALCULO
-  DOCUMENTACAO_PENDENTE
-  ASSINATURA_PENDENTE
-  FINALIZADO
-  CANCELADO
-}
-
-enum NoticeType {
-  INDENIZADO
-  TRABALHADO
-  DISPENSADO
-  NAO_APLICAVEL
-}
-
 // Nível de senioridade do cargo. A ordem do enum É a ordem de progressão —
 // a matriz de cargos usa isso pra montar a trilha (ver src/lib/cargoMatriz.ts).
 enum CargoSeniority {
@@ -1758,22 +1661,6 @@ enum CargoSeniority {
   COORDENACAO
   GERENCIA
   DIRETORIA
-}
-
-enum TerminationCheckStatus {
-  PENDENTE
-  CONFERIDO
-  DIVERGENTE
-  NAO_APLICAVEL
-}
-
-enum PayrollStatus {
-  PENDENTE
-  EM_CONFERENCIA
-  CONFERIDO
-  ENVIADO
-  PROCESSADO
-  CANCELADO
 }
 
 enum DayType {
@@ -1790,29 +1677,6 @@ enum OvertimeStatus {
   APROVADO
   REPROVADO
   ENVIADO_FOLHA
-}
-
-enum BenefitType {
-  VALE_REFEICAO
-  VALE_ALIMENTACAO
-  VALE_TRANSPORTE
-  AUXILIO_COMBUSTIVEL
-  PLANO_SAUDE
-  PLANO_ODONTOLOGICO
-  CONVENIO_FARMACIA
-  CONVENIO_SESC
-  TOTALPASS
-  AUXILIO_EDUCACAO
-  ASSIDUIDADE
-  OUTRO
-}
-
-enum BenefitStatus {
-  ATIVO
-  INATIVO
-  SUSPENSO
-  PENDENTE
-  CANCELADO
 }
 
 enum ScheduleStatus {
@@ -1921,22 +1785,10 @@ model Tenant {
   vagas                     Vaga[]
   vagaRecrutadores          VagaRecrutador[]
   candidaturas              Candidatura[]
-  exames                    ExameAdmissional[]
   interviewScorecards       InterviewScorecard[]
   documents                 Document[]
   fieldPermissions          FieldPermission[]
-  salaryChanges             SalaryChange[]
-  vacations                 Vacation[]
-  absences                  Absence[]
-  terminations              Termination[]
-  terminationChecks         TerminationCheck[]
-  rescisaoConfig            TenantRescisaoConfig?
-  companyRescisaoConfigs    CompanyRescisaoConfig[]
-  payrollCompetencies       PayrollCompetency[]
-  payrollEntries            PayrollEntry[]
   overtimeEntries           OvertimeEntry[]
-  benefitCatalogs           BenefitCatalog[]
-  benefitAssignments        BenefitAssignment[]
   workShifts                WorkShift[]
   holidays                  Holiday[]
   scheduleEntries           ScheduleEntry[]
@@ -2609,7 +2461,6 @@ model User {
   admissaoLinksCreated        AdmissaoLink[]
   assessmentLinksCreated      AssessmentLink[]
   assessmentTemplatesCreated  AssessmentTemplate[]
-  terminationChecksDone       TerminationCheck[]
   interviewScorecards         InterviewScorecard[]
   linkedPerson                Person?
   bpoCredentialsCreated       BpoCredential[]
@@ -2968,13 +2819,10 @@ model Company {
   participantesFiscais     FiscalParticipante[]
   cargos                   Cargo[]
   vagas                    Vaga[]
-  payrollCompetencies      PayrollCompetency[]
   dp2Config                Dp2EmpresaConfig?
   dp2Vinculos              Dp2Vinculo[]
   dp2Competencias          Dp2Competencia[]
   dp2EventosEsocial        Dp2EventoEsocial[]
-  rescisaoConfig           CompanyRescisaoConfig?
-  benefitCatalogs          BenefitCatalog[]
   workShifts               WorkShift[]
   meetings                 Meeting[]
   agendaRegistros          AgendaRegistro[]
@@ -3173,12 +3021,6 @@ model Person {
   linkedUser     User?       @relation(fields: [linkedUserId], references: [id])
 
   candidaturas         Candidatura[]
-  exames               ExameAdmissional[]
-  salaryChanges        SalaryChange[]
-  vacations            Vacation[]
-  absences             Absence[]
-  terminations         Termination[]
-  payrollEntries       PayrollEntry[]
   dp2Vinculo           Dp2Vinculo?
   dp2Consignados Dp2Consignado[]
   dp2Eventos           Dp2Evento[]
@@ -3202,7 +3044,6 @@ model Person {
   dp2Comparativos      Dp2Comparativo[]
   dp2EventosEsocial    Dp2EventoEsocial[]
   overtimeEntries      OvertimeEntry[]
-  benefitAssignments   BenefitAssignment[]
   scheduleEntries      ScheduleEntry[]
   trainingParticipants TrainingParticipant[]
   evaluations          Evaluation[]
@@ -3922,7 +3763,6 @@ model Cargo {
   company       Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
   vagas         Vaga[]
   people        Person[]
-  salaryChanges SalaryChange[]
 
   @@unique([companyId, name])
   @@index([tenantId, companyId])
@@ -4065,7 +3905,6 @@ model Candidatura {
   vaga            Vaga                 @relation(fields: [vagaId], references: [id])
   person          Person               @relation(fields: [personId], references: [id])
   pipelineItem    PipelineItem?        @relation(fields: [pipelineItemId], references: [id])
-  exames          ExameAdmissional[]
   scorecards      InterviewScorecard[]
   meetings        Meeting[]
   assessmentLinks AssessmentLink[]
@@ -4099,29 +3938,6 @@ model CandidateResumeSummary {
 
   @@index([tenantId])
   @@map("candidate_resume_summaries")
-}
-
-model ExameAdmissional {
-  id            String                 @id @default(uuid())
-  tenantId      String
-  personId      String
-  candidaturaId String?
-  clinicName    String?                @db.VarChar(120)
-  requestedAt   DateTime               @default(now())
-  scheduledAt   DateTime?
-  performedAt   DateTime?
-  asoDueDate    DateTime?
-  status        ExameAdmissionalStatus @default(SOLICITADO)
-  notes         String?                @db.Text
-  createdAt     DateTime               @default(now())
-  updatedAt     DateTime               @updatedAt
-
-  tenant      Tenant       @relation(fields: [tenantId], references: [id])
-  person      Person       @relation(fields: [personId], references: [id])
-  candidatura Candidatura? @relation(fields: [candidaturaId], references: [id])
-
-  @@index([tenantId, personId])
-  @@map("exames_admissionais")
 }
 
 // Mecanismo genérico de anexo, reaproveitável por qualquer entidade/módulo.
@@ -7061,272 +6877,6 @@ model FieldPermission {
   @@map("field_permissions")
 }
 
-// Histórico salarial — reajustes e promoções do colaborador ao longo do tempo.
-model SalaryChange {
-  id             String   @id @default(uuid())
-  tenantId       String
-  personId       String
-  previousSalary Decimal? @db.Decimal(12, 2)
-  newSalary      Decimal  @db.Decimal(12, 2)
-  changePercent  Decimal? @db.Decimal(5, 2)
-  cargoId        String? // preenchido quando o reajuste é uma promoção com troca de cargo
-  reason         String?  @db.Text
-  effectiveDate  DateTime
-  createdAt      DateTime @default(now())
-
-  tenant Tenant @relation(fields: [tenantId], references: [id])
-  person Person @relation(fields: [personId], references: [id])
-  cargo  Cargo? @relation(fields: [cargoId], references: [id])
-
-  @@index([tenantId, personId])
-  @@map("salary_changes")
-}
-
-model Vacation {
-  id                     String         @id @default(uuid())
-  tenantId               String
-  personId               String
-  acquisitivePeriodStart DateTime
-  acquisitivePeriodEnd   DateTime
-  concessivePeriodStart  DateTime?
-  concessivePeriodEnd    DateTime?
-  startDate              DateTime?
-  returnDate             DateTime?
-  days                   Int            @default(30)
-  cashAllowance          Boolean        @default(false)
-  installment            Boolean        @default(false)
-  status                 VacationStatus @default(PLANEJADA)
-  notes                  String?        @db.Text
-  createdAt              DateTime       @default(now())
-  updatedAt              DateTime       @updatedAt
-
-  tenant Tenant @relation(fields: [tenantId], references: [id])
-  person Person @relation(fields: [personId], references: [id])
-
-  @@index([tenantId, personId])
-  @@map("vacations")
-}
-
-model Absence {
-  id           String        @id @default(uuid())
-  tenantId     String
-  personId     String
-  type         AbsenceType
-  startDate    DateTime
-  returnDate   DateTime?
-  lostDays     Int?
-  lostHours    Decimal?      @db.Decimal(6, 2)
-  reason       String?       @db.Text
-  shift        String?       @db.VarChar(60)
-  location     String?       @db.VarChar(120)
-  professional String?       @db.VarChar(120)
-  status       AbsenceStatus @default(LANCADO)
-  notes        String?       @db.Text
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-
-  tenant Tenant @relation(fields: [tenantId], references: [id])
-  person Person @relation(fields: [personId], references: [id])
-
-  @@index([tenantId, personId])
-  @@map("absences")
-}
-
-model Termination {
-  id                    String            @id @default(uuid())
-  tenantId              String
-  personId              String
-  type                  TerminationType
-  reason                String?           @db.Text
-  // Data do TÉRMINO do contrato — distinta de requestedAt (quando o
-  // desligamento foi registrado no sistema). É a base da contagem do prazo
-  // legal de pagamento (CLT art. 477 §6), por isso não dá pra reusar
-  // requestedAt aqui.
-  terminationDate       DateTime?
-  noticeType            NoticeType?
-  // Entradas do cálculo de referência que não podem ser inferidas de nenhum
-  // outro módulo — sem elas as verbas correspondentes voltam NAO_CALCULAVEL.
-  // fgtsBalanceInformed é dado da CAIXA (saldo da conta vinculada), base da
-  // multa rescisória; o Connect não tem como obtê-lo sozinho.
-  fgtsBalanceInformed   Decimal?          @db.Decimal(12, 2)
-  thirteenthAdvancePaid Decimal?          @db.Decimal(12, 2)
-  unjustifiedAbsences   Int?
-  noticeWorkedDays      Int?
-  apprentice            Boolean           @default(false)
-  status                TerminationStatus @default(SOLICITADO)
-  requestedAt           DateTime          @default(now())
-  finalizedAt           DateTime?
-  notes                 String?           @db.Text
-  createdAt             DateTime          @default(now())
-  updatedAt             DateTime          @updatedAt
-
-  tenant Tenant             @relation(fields: [tenantId], references: [id])
-  person Person             @relation(fields: [personId], references: [id])
-  checks TerminationCheck[]
-
-  @@index([tenantId, personId])
-  @@map("terminations")
-}
-
-// Item de conferência do TRCT. O Connect não calcula verba rescisória (ver
-// PayrollCompetency) — aqui se registra o que a contabilidade/DP externo
-// informou e o resultado da conferência, deixando a divergência rastreável.
-// O catálogo de itens vive em código (src/lib/rescisaoChecklist.ts), como
-// CRITERIA do scorecard: itemKey é a chave lógica, não FK.
-model TerminationCheck {
-  id                 String                 @id @default(uuid())
-  tenantId           String
-  terminationId      String
-  itemKey            String                 @db.VarChar(60)
-  status             TerminationCheckStatus @default(PENDENTE)
-  // Valor informado no TRCT — só para itens de verba/desconto/média.
-  informedValue      Decimal?               @db.Decimal(12, 2)
-  // Snapshot do cálculo de referência no momento em que o humano conferiu. O
-  // valor é recalculado a cada render (nunca fica velho), mas congelar aqui é
-  // o que permite reconstruir depois o que a tela mostrava quando marcaram
-  // CONFERIDO — é a proteção real do escritório numa contestação.
-  calculatedValue    Decimal?               @db.Decimal(12, 2)
-  calculationBasis   String?                @db.Text
-  calculationVersion String?                @db.VarChar(20)
-  calculatedAt       DateTime?
-  note               String?                @db.Text
-  checkedById        String?
-  checkedAt          DateTime?
-  createdAt          DateTime               @default(now())
-  updatedAt          DateTime               @updatedAt
-
-  tenant      Tenant      @relation(fields: [tenantId], references: [id])
-  termination Termination @relation(fields: [terminationId], references: [id], onDelete: Cascade)
-  checkedBy   User?       @relation(fields: [checkedById], references: [id])
-
-  @@unique([terminationId, itemKey])
-  @@index([tenantId, status])
-  @@map("termination_checks")
-}
-
-// Parâmetros do cálculo de REFERÊNCIA da rescisão. Duas tabelas em vez de uma
-// com companyId nullable porque em MariaDB NULL é distinto de NULL em índice
-// único — @@unique([tenantId, companyId]) não impediria duas linhas de padrão
-// do tenant. Aqui a separação também deixa a herança literal: no tenant as
-// colunas são NOT NULL (base completa); na empresa são todas nullable, e null
-// significa "herda". Ausência da linha inteira = herda tudo, mesma convenção
-// documentada em TenantAiConfig.
-//
-// O que É configurável: só o que varia de fato entre empresas. Constante legal
-// (1/3, FGTS 8%, multa 40/20/0, aviso 30+3/ano) vive em código —
-// src/lib/rescisao/constantes.ts.
-model TenantRescisaoConfig {
-  id                       String            @id @default(uuid())
-  tenantId                 String            @unique
-  insalubridadeGrau        InsalubridadeGrau @default(NENHUM)
-  insalubridadeBase        InsalubridadeBase @default(SALARIO_MINIMO)
-  periculosidadeAplica     Boolean           @default(false)
-  // Exceção dos eletricitários (Súmula 191 TST) — base integral em vez do
-  // salário base.
-  periculosidadeIntegral   Boolean           @default(false)
-  mediaMeses               Int               @default(12)
-  mediaBaseFerias          MediaBase         @default(PERIODO_AQUISITIVO)
-  mediaBaseDecimoTerceiro  MediaBase         @default(ANO_CIVIL)
-  // Convenção de APRESENTAÇÃO da contabilidade, não regra legal: quando o 1/3
-  // vem embutido nas férias, o item vira NAO_APLICAVEL em vez de "divergente".
-  tercoApresentadoSeparado Boolean           @default(true)
-  /// string[] de itemKey do checklist que a empresa não pratica
-  verbasDesabilitadas      Json?
-  /// [{ label, tipo, valor }] — descontos recorrentes da empresa
-  descontosPadrao          Json?
-  toleranciaPct            Decimal           @default(1.00) @db.Decimal(5, 2)
-  cctNome                  String?           @db.VarChar(180)
-  /// Texto livre exibido ao conferente — NÃO é regra executável
-  cctObservacoes           String?           @db.Text
-  updatedAt                DateTime          @updatedAt
-
-  tenant Tenant @relation(fields: [tenantId], references: [id])
-
-  @@map("tenant_rescisao_configs")
-}
-
-// Override por empresa-cliente. Toda coluna nullable: null = herda do tenant.
-model CompanyRescisaoConfig {
-  id                       String             @id @default(uuid())
-  tenantId                 String
-  companyId                String             @unique
-  insalubridadeGrau        InsalubridadeGrau?
-  insalubridadeBase        InsalubridadeBase?
-  periculosidadeAplica     Boolean?
-  periculosidadeIntegral   Boolean?
-  mediaMeses               Int?
-  mediaBaseFerias          MediaBase?
-  mediaBaseDecimoTerceiro  MediaBase?
-  tercoApresentadoSeparado Boolean?
-  verbasDesabilitadas      Json?
-  descontosPadrao          Json?
-  toleranciaPct            Decimal?           @db.Decimal(5, 2)
-  cctNome                  String?            @db.VarChar(180)
-  cctObservacoes           String?            @db.Text
-  updatedAt                DateTime           @updatedAt
-
-  tenant  Tenant  @relation(fields: [tenantId], references: [id])
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-
-  @@index([tenantId])
-  @@map("company_rescisao_configs")
-}
-
-// Competência de folha (mês/ano) por empresa — controle e conferência de
-// lançamentos, não motor de cálculo trabalhista (decisão explícita).
-model PayrollCompetency {
-  id        String        @id @default(uuid())
-  tenantId  String
-  companyId String
-  month     Int
-  year      Int
-  status    PayrollStatus @default(PENDENTE)
-  openedAt  DateTime      @default(now())
-  closedAt  DateTime?
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
-
-  tenant  Tenant         @relation(fields: [tenantId], references: [id])
-  company Company        @relation(fields: [companyId], references: [id])
-  entries PayrollEntry[]
-
-  @@unique([companyId, month, year])
-  @@index([tenantId, companyId])
-  @@map("payroll_competencies")
-}
-
-model PayrollEntry {
-  id                  String        @id @default(uuid())
-  tenantId            String
-  competencyId        String
-  personId            String
-  grossSalary         Decimal       @db.Decimal(12, 2)
-  workedDays          Int?
-  vacationDays        Int?
-  thirteenthSalary    Decimal?      @db.Decimal(12, 2)
-  familyAllowance     Decimal?      @db.Decimal(12, 2)
-  absenceDays         Int?
-  missedDays          Int?
-  overtimeHours       Decimal?      @db.Decimal(6, 2)
-  nightShiftAllowance Decimal?      @db.Decimal(12, 2)
-  hazardPay           Decimal?      @db.Decimal(12, 2)
-  unhealthyPay        Decimal?      @db.Decimal(12, 2)
-  benefitsTotal       Decimal?      @db.Decimal(12, 2)
-  deductions          Decimal?      @db.Decimal(12, 2)
-  status              PayrollStatus @default(PENDENTE)
-  notes               String?       @db.Text
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
-
-  tenant     Tenant            @relation(fields: [tenantId], references: [id])
-  competency PayrollCompetency @relation(fields: [competencyId], references: [id], onDelete: Cascade)
-  person     Person            @relation(fields: [personId], references: [id])
-
-  @@unique([competencyId, personId])
-  @@index([tenantId, personId])
-  @@map("payroll_entries")
-}
-
 // ─── DP 2 (11/11/2026) ──────────────────────────────────────────────────────
 //
 // O setor novo, criado do zero ao lado do DP de sempre (que continua no ar):
@@ -7732,8 +7282,13 @@ model Dp2Evento {
   quantidade    Decimal? @db.Decimal(10, 2)
   /// Valor, nas rubricas de valor informado.
   valor         Decimal? @db.Decimal(12, 2)
-  /// "DP", "PORTAL" ou "PONTO".
+  /// "DP", "PORTAL", "PONTO" ou "HORA_EXTRA" (a hora extra aprovada em DP ›
+  /// Horas extras, 07/12/2026, MIG-1173, etapa 3 do DP único).
   origem        String   @default("DP") @db.VarChar(10)
+  /// O registro que gerou o lançamento, quando ele veio de outra tela: na
+  /// origem "HORA_EXTRA", o `OvertimeEntry` aprovado — é o que impede a mesma
+  /// hora extra de entrar duas vezes na competência.
+  origemId      String?  @db.VarChar(36)
   observacao    String?  @db.VarChar(300)
   criadoPorId   String?
   createdAt     DateTime @default(now())
@@ -7746,6 +7301,7 @@ model Dp2Evento {
   @@index([competenciaId, personId])
   @@index([rubricaId])
   @@index([personId])
+  @@index([origemId])
   @@map("dp2_eventos")
 }
 
@@ -7820,8 +7376,6 @@ model Dp2Rescisao {
   tenantId         String
   companyId        String
   personId         String
-  /// O desligamento em andamento da pessoa (tela Desligamentos), se havia.
-  terminationId    String?
   desligamento     DateTime  @db.Date
   motivo           String    @db.VarChar(40)
   /// INDENIZADO, TRABALHADO ou DISPENSADO.
@@ -8606,49 +8160,6 @@ model OvertimeEntry {
 
   @@index([tenantId, personId, date])
   @@map("overtime_entries")
-}
-
-// Catálogo de benefícios por empresa.
-model BenefitCatalog {
-  id              String      @id @default(uuid())
-  tenantId        String
-  companyId       String
-  name            String      @db.VarChar(120)
-  type            BenefitType
-  eligibilityRule String?     @db.Text
-  active          Boolean     @default(true)
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-
-  tenant      Tenant              @relation(fields: [tenantId], references: [id])
-  company     Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  assignments BenefitAssignment[]
-
-  @@unique([companyId, name])
-  @@index([tenantId, companyId])
-  @@map("benefit_catalogs")
-}
-
-model BenefitAssignment {
-  id            String        @id @default(uuid())
-  tenantId      String
-  personId      String
-  benefitId     String
-  companyValue  Decimal?      @db.Decimal(12, 2)
-  discountValue Decimal?      @db.Decimal(12, 2)
-  startDate     DateTime
-  endDate       DateTime?
-  status        BenefitStatus @default(ATIVO)
-  notes         String?       @db.Text
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-
-  tenant  Tenant         @relation(fields: [tenantId], references: [id])
-  person  Person         @relation(fields: [personId], references: [id])
-  benefit BenefitCatalog @relation(fields: [benefitId], references: [id])
-
-  @@index([tenantId, personId])
-  @@map("benefit_assignments")
 }
 
 // Turno cadastrável por empresa (ex: "Comercial 08h-18h", "Turno Noite").

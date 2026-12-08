@@ -188,28 +188,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     }
   }
 
-  // ASO enviado → registra um ExameAdmissional (REALIZADO) pra o documento
-  // aparecer no módulo de Exames, não só como anexo solto. Só cria se o
-  // colaborador ainda não tem exame (evita duplicar); o DP classifica apto/
-  // inapto depois na tela de Exames.
-  if (filesToSave.some((f) => f.slot.field === "doc_aso")) {
-    const jaTemExame = await prisma.exameAdmissional.count({ where: { tenantId: link.tenantId, personId: link.personId } });
-    if (jaTemExame === 0) {
-      try {
-        await prisma.exameAdmissional.create({
-          data: {
-            tenantId: link.tenantId,
-            personId: link.personId,
-            status: "REALIZADO",
-            performedAt: new Date(),
-            notes: "ASO enviado pelo colaborador na admissão digital.",
-          },
-        });
-      } catch (err) {
-        console.error("[admissao/submit] exame admissional", err);
-      }
-    }
-  }
+  // O ASO enviado fica nos documentos da ficha. O registro de exame
+  // admissional do DP atual saiu em 07/12/2026 (MIG-1173, etapa 5 do DP
+  // único): o ASO do DP é o S-2220, gerado em DP › eSocial.
 
   await prisma.admissaoLink.update({ where: { id: link.id }, data: { status: "PREENCHIDO", submittedAt: new Date() } });
 

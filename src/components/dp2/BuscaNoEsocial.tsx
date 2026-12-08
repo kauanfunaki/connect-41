@@ -177,7 +177,7 @@ export function BuscaNoEsocial({ companyId, cnpj, onArquivos, ocupado }: { compa
         Buscar no eSocial por CPF e admissão
       </h3>
       {/* O certificado e o limite de acessos do eSocial foram para o artigo do
-          DP 2 (17/11/2026, melhoria-707): o contador e os avisos de bloqueio
+          DP (17/11/2026, melhoria-707): o contador e os avisos de bloqueio
           aparecem quando a lista é montada. */}
 
       {semAssinador ? (

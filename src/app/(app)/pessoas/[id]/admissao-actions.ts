@@ -8,6 +8,7 @@ import { podeNoModulo } from "@/lib/auth/modulo";
 import { scopedPersonWhere } from "@/lib/auth/scope";
 import { sendAdmissaoEmail } from "@/lib/email/sendMail";
 import { formatInstantDate } from "@/lib/format";
+import { garantirContratoDoDp } from "@/lib/dp/cicloServidor";
 
 const LINK_TTL_DAYS = 7;
 
@@ -26,7 +27,7 @@ async function assertColaboradorEmAdmissao(personId: string, ctx: Awaited<Return
 export async function gerarLinkAdmissao(personId: string): Promise<GerarLinkResult> {
   const ctx = await getAuthContext();
   if (!ctx.tenantId || !ctx.userId) return { error: "Não autenticado" };
-  if (!(await podeNoModulo(ctx, "dp_colaboradores", "gerir"))) return { error: "Sem permissão para gerar link de admissão." };
+  if (!(await podeNoModulo(ctx, "dp2_colaboradores", "gerir"))) return { error: "Sem permissão para gerar link de admissão." };
 
   const person = await assertColaboradorEmAdmissao(personId, ctx);
   if (!person) return { error: "Colaborador não encontrado ou fora do seu escopo." };
@@ -66,7 +67,7 @@ export async function gerarLinkAdmissao(personId: string): Promise<GerarLinkResu
 export async function concluirAdmissao(personId: string): Promise<{ error: string } | null> {
   const ctx = await getAuthContext();
   if (!ctx.tenantId || !ctx.userId) return { error: "Não autenticado" };
-  if (!(await podeNoModulo(ctx, "dp_colaboradores", "gerir"))) return { error: "Sem permissão para concluir a admissão." };
+  if (!(await podeNoModulo(ctx, "dp2_colaboradores", "gerir"))) return { error: "Sem permissão para concluir a admissão." };
 
   const person = await assertColaboradorEmAdmissao(personId, ctx);
   if (!person) return { error: "Colaborador não encontrado ou fora do seu escopo." };
@@ -80,11 +81,18 @@ export async function concluirAdmissao(personId: string): Promise<{ error: strin
     return { error: "A admissão ainda não foi preenchida pelo colaborador." };
   }
 
-  await prisma.$transaction([
-    prisma.person.update({ where: { id: personId }, data: { employmentStatus: "ATIVO" } }),
-    prisma.admissaoLink.update({ where: { id: link.id }, data: { status: "CONCLUIDO" } }),
-  ]);
+  // A admissão termina no contrato do DP (07/12/2026, MIG-1173, etapa 2 do DP
+  // único, decisão 2): com empresa e salário na ficha, o colaborador entra no
+  // cálculo da folha; sem salário, aparece em DP › Colaboradores como "Sem
+  // contrato", para o DP completar.
+  const tenantId = ctx.tenantId;
+  await prisma.$transaction(async (tx) => {
+    await tx.person.update({ where: { id: personId }, data: { employmentStatus: "ATIVO" } });
+    await tx.admissaoLink.update({ where: { id: link.id }, data: { status: "CONCLUIDO" } });
+    await garantirContratoDoDp(tenantId, personId, { tx });
+  });
 
   revalidatePath(`/pessoas/${personId}`);
+  revalidatePath("/dp2/colaboradores");
   return null;
 }

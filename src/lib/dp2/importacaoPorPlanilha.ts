@@ -138,7 +138,7 @@ export function preverLancamentos(tabela: Tabela, rubricas: readonly RubricaPara
     }
     const rubrica = rubricaDaColuna(cel(iRubrica), rubricas);
     const base = { linha: n, pessoa: pessoa?.nome ?? (nome || cpf || matricula || null), rubrica: rubrica ? `${rubrica.codigo} · ${rubrica.nome}` : cel(iRubrica) || null };
-    if (!pessoa) return linhas.push({ ...base, quantidade: null, valor: null, problema: "Colaborador não encontrado nesta empresa (com contrato no DP 2)." });
+    if (!pessoa) return linhas.push({ ...base, quantidade: null, valor: null, problema: "Colaborador não encontrado nesta empresa (com contrato no DP)." });
     if (!rubrica) return linhas.push({ ...base, quantidade: null, valor: null, problema: "Rubrica não encontrada ou que não se lança no mês." });
     const porQuantidade = regraDeLancamento(rubrica).porQuantidade;
     const bruto = porQuantidade ? cel(iQuantidade) || cel(iValor) : cel(iValor) || cel(iQuantidade);

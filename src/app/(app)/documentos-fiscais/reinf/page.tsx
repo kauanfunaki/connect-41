@@ -293,7 +293,7 @@ export default async function ReinfPage({ searchParams }: { searchParams: Promis
         declara. O que o acervo não traz e precisa ser informado na transmissão: o tipo de serviço do R-2010 e do R-2020 (tabela 06) e a natureza
         do rendimento do R-4020 (tabela 01). No R-4020 o fato gerador é o pagamento, não a emissão: nota emitida num mês e paga no outro vai no
         mês do pagamento. Pagamento a pessoa física (R-4010) e retenções fora de nota não saem daqui. O envio dos eventos ainda é feito fora do
-        Connect: a transmissão pelo certificado espera a mesma decisão do eSocial do DP 2. Prazo: dia 15 do mês seguinte, antecipado quando não
+        Connect: a transmissão pelo certificado espera a mesma decisão do eSocial do DP. Prazo: dia 15 do mês seguinte, antecipado quando não
         é dia útil.
       </NotaDeFonte>
     </PageContainer>

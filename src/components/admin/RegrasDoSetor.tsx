@@ -225,7 +225,7 @@ export function RegrasDoSetor({
               onChange={trocarRh}
             />
             <p className="text-helper text-fg-muted">
-              Vale nas telas de empresa do DP 2 que o setor abre, como dono ou pelo &quot;Também em&quot;. Quem é de dois setores vê as empresas dos dois.
+              Vale nas telas de empresa do DP que o setor abre, como dono ou pelo &quot;Também em&quot;. Quem é de dois setores vê as empresas dos dois.
             </p>
             <div className="space-y-2 border-t border-border pt-3">
               <p className="text-fs-3 font-medium text-fg">Empresas do escritório</p>

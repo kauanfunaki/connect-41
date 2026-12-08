@@ -22,7 +22,6 @@ export type TipoDePrazo =
   | "taxa"
   | "licenca"
   | "ferias"
-  | "exame"
   | "vaga"
   | "certificado"
   // As duas fontes novas de 10/11/2026: a data legal das obrigações e o
@@ -129,11 +128,11 @@ export const FONTES_DA_AGENDA: readonly DefDaFonte[] = [
   },
   {
     chave: "dp",
-    rotulo: "Férias e exames",
-    descricao: "Férias começando e exames admissionais marcados.",
+    rotulo: "Férias",
+    descricao: "Férias gravadas no DP, pelo início do gozo.",
     cor: "var(--c41-sector-dprh)",
-    tipos: ["ferias", "exame"],
-    modulos: ["dp_colaboradores"],
+    tipos: ["ferias"],
+    modulos: ["dp2_colaboradores"],
   },
   {
     chave: "vagas",
@@ -194,7 +193,6 @@ const ATRASA = new Set<TipoDePrazo>([
   "exigencia",
   "taxa",
   "licenca",
-  "exame",
   "certificado",
   "obrigacao",
   "guia",

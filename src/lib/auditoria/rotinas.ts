@@ -17,7 +17,7 @@ export const ROTINAS_DO_SISTEMA = {
   // requisição de quem abriu, pela tela ou pela retomada do motor de alertas.
   triagemDeChamados: "Triagem automática dos chamados",
   // A rotina automática da competência do DP 2 (30/11/2026, funcionalidade-765).
-  rotinaDoDp2: "Rotina automática do DP 2",
+  rotinaDoDp2: "Rotina automática do DP",
   // A entrega dos webhooks da API (08/12/2026, FUN-1218): desliga o endpoint que
   // respondeu 410 ou que falha há 3 dias.
   webhooksDaApi: "Webhooks da API",

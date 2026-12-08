@@ -25,6 +25,13 @@ const PASTA_DOS_CURRICULOS = path.join(process.cwd(), "storage", "resumes");
 // Promove o candidato a colaborador em admissão — mesma lógica usada quando o
 // status vira CONTRATADO pelo controle de status ou pelo funil (soltar em
 // "Contratado").
+//
+// O contrato do DP (`Dp2Vinculo`) não nasce aqui (07/12/2026, MIG-1173, etapa
+// 2 do DP único): a pessoa ainda está em admissão — a contratação pode ser
+// desfeita (`travaDoDesfazer`) — e, com contrato, entraria no cálculo da folha
+// do mês sem ter sido admitida. Ele nasce quando o DP conclui a admissão
+// (`concluirAdmissao`, garantirContratoDoDp) ou cadastra o contrato em DP ›
+// Colaboradores, onde a pessoa já aparece como "Sem contrato".
 async function promoverParaColaborador(personId: string, companyId: string, cargoId: string | null) {
   const prisma = getPrisma();
   await prisma.person.update({

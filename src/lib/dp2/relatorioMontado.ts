@@ -285,7 +285,7 @@ const FORMATO_NO_EXCEL: Record<Formato, string | undefined> = { texto: "@", data
 
 export async function planilhaDoRelatorio(titulo: string, filtros: readonly string[], r: RelatorioMontado): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Connect · DP 2";
+  wb.creator = "Connect · DP";
   const ws = wb.addWorksheet("Relatório");
   ws.addRow([titulo]).font = { bold: true, size: 12 };
   ws.addRow([filtros.join(" · ")]);

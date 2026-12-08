@@ -86,10 +86,8 @@ export const VIDEOS_DO_CONNECT: Readonly<Record<string, string>> = {
   societario_prazos: "https://youtu.be/ItdxOgPuL5A",
   // 34 — Relatórios do Societário
   societario_relatorios: "https://youtu.be/4TrDmzaexFs",
-  // 35 — Colaboradores
-  dp_colaboradores: "https://youtu.be/SGUHvdkNj9k",
-  // 36 — Afastamentos
-  dp_afastamentos: "https://youtu.be/9DY2_9GnMMw",
+  // 35 — Colaboradores e 36 — Afastamentos, do DP atual, saíram com os artigos
+  // deles em 07/12/2026 (MIG-1173, etapa 2 do DP único).
   // 37 — Horas extras
   dp_horas_extras: "https://youtu.be/RTlvwcruKw0",
   // 38 — Escalas
@@ -103,7 +101,6 @@ export const VIDEOS_DO_CONNECT: Readonly<Record<string, string>> = {
   // 42 — Candidatos
   recrutamento_candidatos: "https://youtu.be/KaWSE8KeLbs",
   // 43 — Colaboradores de clientes
-  recrutamento_colaboradores_clientes: "https://youtu.be/yHAOvLguxlA",
   // 44 — Testes
   recrutamento_testes: "https://youtu.be/AWodslVl2RA",
   // 45 — Documentos fiscais
