@@ -15,7 +15,7 @@ import { Modal } from "@/components/ui/Modal";
 import { RadioGroup } from "@/components/ui/RadioGroup";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { criarAvaliacaoTributaria } from "@/app/(app)/planejamento-tributario/actions";
 import { formatCnpj } from "@/lib/format";
 import { ROTA_DO_PLANEJAMENTO, type ModoDaAvaliacao } from "@/lib/tributario/regras";
@@ -85,11 +85,10 @@ export function NovaAvaliacao({ empresas, anoAtual }: { empresas: EmpresaParaEsc
 
           {origem === "empresa" ? (
             <CampoForm label="Empresa" htmlFor="nova-avaliacao-empresa" dica="Nome, CNPJ, regime e UF vêm do cadastro.">
-              <SearchableSelect
+              <CampoDeEmpresa
                 id="nova-avaliacao-empresa"
                 name="empresa"
-                placeholder="Busque pelo nome ou CNPJ"
-                options={empresas.map((e) => ({
+                opcoes={empresas.map((e) => ({
                   value: e.id,
                   label: e.nome,
                   descricao: e.cnpj ? formatCnpj(e.cnpj) : undefined,

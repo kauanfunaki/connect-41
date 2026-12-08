@@ -11,7 +11,7 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { CampoData } from "@/components/ui/CampoData";
 import { useToast } from "@/components/ui/Toast";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import { ENQUADRAMENTOS, FINALIDADE_PADRAO, REGIMES, regimeSugerido } from "@/lib/revisao-contabil/regras-da-tela";
 import { criarFechamentoAction, editarFechamentoAction } from "@/app/(app)/revisao-contabil/actions";
@@ -95,12 +95,12 @@ export function FormularioDoFechamento(props: Props) {
             <p className="text-helper text-fg-muted">{props.nomeDaEmpresa}</p>
           ) : (
             <CampoForm label="Empresa" htmlFor={`${base}-empresa`} required dica="Só aparecem empresas com CNPJ no cadastro.">
-              <SearchableSelect
+              <CampoDeEmpresa
                 id={`${base}-empresa`}
                 name="companyId"
-                options={opcoesDeEmpresa(props.empresas)}
-                placeholder="Escolha a empresa"
+                opcoes={opcoesDeEmpresa(props.empresas)}
                 onChange={escolherEmpresa}
+                required
               />
             </CampoForm>
           )}

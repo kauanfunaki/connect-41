@@ -10,7 +10,7 @@ import { CampoDataHora } from "@/components/ui/CampoDataHora";
 import { Select } from "@/components/ui/Select";
 import { AttendeePicker } from "@/components/shared/AttendeePicker";
 import type { MeetingState } from "@/app/(app)/agenda/actions";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 
 type UserOption = { id: string; name: string };
@@ -85,14 +85,11 @@ export function CreateMeetingDialog({ action, initialStart, initialEnd, hasGoogl
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <CampoForm label="Empresa" htmlFor="companyId">
-              <SearchableSelect
+              <CampoDeEmpresa
                 id="companyId"
                 name="companyId"
-                options={opcoesDeEmpresa(companies)}
-                avatar
-                lembrarRecentes="empresas"
+                opcoes={opcoesDeEmpresa(companies)}
                 vazioLabel="Nenhuma"
-                placeholder="Buscar empresa…"
               />
             </CampoForm>
             <CampoForm label="Cliente(s)" htmlFor="clientName" dica="Separe por vírgula, se houver mais de um.">

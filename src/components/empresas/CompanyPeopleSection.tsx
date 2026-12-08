@@ -5,7 +5,7 @@ import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { ListaComTitulo } from "@/components/shared/ListaComTitulo";
 import { formatPhone } from "@/lib/format";
-import { rotuloDoPapel } from "@/lib/contatos/papeis";
+import { corDoPapel, rotuloDoPapel } from "@/lib/contatos/papeis";
 import { fraseDoQuadro, quadroAtual, type ResumoDaEmpresa } from "@/lib/colaboradores/resumoDaEmpresa";
 import type { ContatoDaEmpresa } from "@/lib/contatos/consultas";
 
@@ -44,7 +44,10 @@ function CartaoDoContato({ c }: { c: ContatoDaEmpresa }) {
         <ul aria-label="Papéis na empresa" className="mt-2 flex flex-wrap gap-1.5">
           {c.papeis.map((p) => (
             <li key={p} className="inline-flex">
-              <Selo tom="marca">{rotuloDoPapel(p)}</Selo>
+              {/* O mesmo selo da lista de Contatos (tema 10A): neutro, com o ponto da área. */}
+              <Selo tom="neutro" ponto={corDoPapel(p)}>
+                {rotuloDoPapel(p)}
+              </Selo>
             </li>
           ))}
         </ul>

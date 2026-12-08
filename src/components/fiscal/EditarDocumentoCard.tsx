@@ -9,7 +9,7 @@ import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Button } from "@/components/ui/Button";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import type { EdicaoState } from "@/app/(app)/documentos-fiscais/[id]/editar";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Aviso } from "@/components/ui/Aviso";
@@ -93,14 +93,11 @@ export function EditarDocumentoCard({
             )}
 
             <CampoForm label="Empresa" htmlFor="companyId">
-              <SearchableSelect
+              <CampoDeEmpresa
                 id="companyId"
                 name="companyId"
                 defaultValue={valores.companyId}
-                options={opcoesDeEmpresa(empresas)}
-                avatar
-                lembrarRecentes="empresas"
-                placeholder="Buscar empresa…"
+                opcoes={opcoesDeEmpresa(empresas)}
               />
             </CampoForm>
 

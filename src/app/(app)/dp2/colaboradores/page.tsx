@@ -58,6 +58,8 @@ import { CATEGORIAS, regimeDaCategoria } from "@/lib/dp2/categorias";
 import { FAIXAS_ETARIAS, faixasGravadas, TIPOS_DE_PLANO, valorDoBeneficiario } from "@/lib/dp2/planoDeSaude";
 import { registrarConvocacaoAction, responderConvocacaoAction, excluirConvocacaoAction, registrarRecessoAction, contarDependentesEmDiaAction, renovarDependentesAction, unificarPessoasAction, reajusteDaHoraAulaAction, registrarResilicaoAction, excluirResilicaoAction, incluirSocioNoProLaboreAction, apagarSaldoInicialAction, conferirSaldoInicialAction, criarColaboradorDp2Action, excluirOcorrenciaAction, importarSaldoInicialAction, alterarEmLoteAction, aplicarNiveisAction, guardarDocumentoAction, excluirAlocacaoAction, gerarEventoDaTransferenciaAction, excluirEntregaDeEpiAction, registrarEntregaDeEpiAction, reajusteColetivoAction, registrarAlocacaoAction, registrarOcorrenciaAction, registrarLicencaPremioAction, registrarAposentadoriaAction, salvarVinculoAction, transferirColaboradorAction, criarPlanoDeSaudeAction, excluirPlanoDeSaudeAction, aderirAoPlanoAction, encerrarAdesaoAction, excluirAdesaoAction } from "../actions";
 import { nomeExibicao } from "@/lib/companyName";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
+import { opcoesDeEmpresa } from "@/lib/empresas/opcoesDoSeletor";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { resumirSaldoInicial } from "@/lib/dp2/saldoInicial";
 import { hojeIso } from "@/lib/datas/calendario";
@@ -333,7 +335,7 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
     getPrisma().company.findMany({
       // Só o grupo da empresa (matriz e filiais): o DP 2 trabalha no foco, e a gravação respeita o grupo dele.
       where: { tenantId: tela.tenantId, id: { not: empresaAtual }, status: "ACTIVE", OR: [{ id: grupoDaEmpresa.matriz }, { parentCompanyId: grupoDaEmpresa.matriz }] },
-      select: { id: true, name: true, tradeName: true, displayName: true },
+      select: { id: true, name: true, tradeName: true, displayName: true, logoUrl: true, cnpj: true, parentCompanyId: true },
       orderBy: { name: "asc" },
     }),
     getPrisma().dp2Transferencia.findMany({
@@ -2241,16 +2243,14 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                 </Select>
               </CampoForm>
               <CampoForm label="Para a empresa" htmlFor="tr-para">
-                <Select id="tr-para" name="paraCompanyId" defaultValue="" required>
-                  <option value="" disabled>
-                    Escolha…
-                  </option>
-                  {outrasEmpresas.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {nomeExibicao(c)}
-                    </option>
-                  ))}
-                </Select>
+                {/* O campo de empresa de todo formulário (escolha 19.4, 08/12/2026): digitando, com a filial embaixo da matriz. */}
+                <CampoDeEmpresa
+                  id="tr-para"
+                  name="paraCompanyId"
+                  opcoes={opcoesDeEmpresa(outrasEmpresas.map((c) => ({ ...c, nome: nomeExibicao(c) })))}
+                  lembrarRecentes={false}
+                  required
+                />
               </CampoForm>
               <CampoForm label="Data da transferência" htmlFor="tr-data">
                 <CampoData id="tr-data" name="data" required />

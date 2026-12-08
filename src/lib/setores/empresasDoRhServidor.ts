@@ -52,22 +52,26 @@ async function marcadasDoEscritorio(tenantId: string): Promise<ReadonlySet<strin
   }
 }
 
+/** Uma empresa que dá para marcar como do escritório, com o que o campo de empresa mostra. */
+export type EmpresaParaMarcar = { id: string; nome: string; cnpj: string | null; logoUrl: string | null; matrizId: string | null };
+
 /**
  * As empresas do bloco "Empresas que o setor vê no RH", em Setores e módulos:
  * as marcadas como do escritório (mesmo inativas, para dar para desmarcar) e
  * as ativas que ainda não são, para marcar. Por nome de exibição. Erro (a
  * coluna ainda não existir) = listas vazias, e o bloco não derruba a tela.
  */
-export async function empresasDaRegraDoRh(tenantId: string): Promise<{ doEscritorio: { id: string; nome: string }[]; paraMarcar: { id: string; nome: string }[] }> {
+export async function empresasDaRegraDoRh(tenantId: string): Promise<{ doEscritorio: { id: string; nome: string }[]; paraMarcar: EmpresaParaMarcar[] }> {
   try {
     const empresas = await getPrisma().company.findMany({
       where: { tenantId, OR: [{ isOfficeCompany: true }, { status: "ACTIVE" }] },
-      select: { id: true, name: true, displayName: true, isOfficeCompany: true },
+      select: { id: true, name: true, displayName: true, isOfficeCompany: true, cnpj: true, logoUrl: true, parentCompanyId: true },
     });
-    const porNome = empresas.map((e) => ({ id: e.id, nome: nomeExibicao(e), doEscritorio: e.isOfficeCompany })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    const porNome = empresas.map((e) => ({ id: e.id, nome: nomeExibicao(e), doEscritorio: e.isOfficeCompany, cnpj: e.cnpj, logoUrl: e.logoUrl, matrizId: e.parentCompanyId })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     return {
       doEscritorio: porNome.filter((e) => e.doEscritorio).map(({ id, nome }) => ({ id, nome })),
-      paraMarcar: porNome.filter((e) => !e.doEscritorio).map(({ id, nome }) => ({ id, nome })),
+      // Com CNPJ, logo e matriz: o campo de empresa busca pelo CNPJ e recua a filial (escolha 19.4).
+      paraMarcar: porNome.filter((e) => !e.doEscritorio).map(({ id, nome, cnpj, logoUrl, matrizId }) => ({ id, nome, cnpj, logoUrl, matrizId })),
     };
   } catch (err) {
     console.error("[empresas-do-rh] empresas do bloco da regra", err);

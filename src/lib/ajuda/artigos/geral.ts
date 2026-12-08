@@ -352,13 +352,13 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     titulo: "Transferências",
     caminhos: ["/transferencias"],
     resumo:
-      "O jeito de passar o assunto de uma empresa ou pessoa de um setor para outro, com assunto, prioridade, tarefas e responsável por setor, e acompanhar até a finalização.",
+      "O jeito de passar o assunto de uma empresa ou de um colaborador de um setor para outro, com assunto, prioridade, tarefas e responsável por setor, e acompanhar até a finalização.",
     secoes: [
       {
         titulo: "Como abrir uma transferência",
         passos: [
           "Clique em “+ Nova transferência” na tela de Transferências, ou em “Solicitar transferência” na ficha da empresa ou da pessoa.",
-          "No passo 1, escolha a empresa ou a pessoa (vindo da ficha, ela já vem escolhida), o assunto e a prioridade. Cada bloco de assunto é um modelo e mostra os setores que ele envolve. Use a busca para achar entre os 16, “Ver os outros” para ver todos, ou “Outro assunto” para escrever o seu.",
+          "No passo 1, escolha a empresa ou o colaborador (vindo da ficha, já vem escolhido), o assunto e a prioridade. Cada bloco de assunto é um modelo e mostra os setores que ele envolve. Use a busca para achar entre os 16, “Ver os outros” para ver todos, ou “Outro assunto” para escrever o seu.",
           "Clique em “Continuar”. No passo 2, “Setores e responsáveis”, confira os setores que recebem. Abra cada setor para conferir as tarefas que o modelo trouxe: tire o que não vale e acrescente o que faltar. Em “Responsável”, escolha quem cuida ou deixe “A coordenação do setor decide”, para a coordenação escolher.",
           "Clique em “Continuar”. No passo 3, “Detalhes do pedido”, responda o que o modelo pergunta (por exemplo, o que muda na alteração contratual ou a competência do fechamento). O modelo sem perguntas mostra só a Descrição. Os dados que já estão no cadastro da empresa, como regime e contato, não são perguntados de novo.",
           "Nos modelos com data-limite (distrato, encerramento, regularização municipal e estadual e a solicitação multissetorial), escolha o prazo no calendário. A transferência mostra a data, avisa quando faltam poucos dias e marca em vermelho quando o prazo vence.",
@@ -546,12 +546,12 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Dentro do espaço, clique em “Nova pasta” ou “Nova lista”, dê um nome e clique em “Criar”.",
           "Para mudar o nome, a cor, o ícone ou a permissão do espaço, abra o espaço e clique em “Editar espaço”.",
           "Na tarefa, clique em “Editar estágios” para ajustar os estágios das colunas.",
-          "Para criar uma atividade completa, clique em “Nova tarefa”, no topo da lista. Escolha a aba — “Tarefa”, “Reunião” ou “Recorrente” —, escreva o nome e preencha a descrição e os botões de situação, responsável, vencimento, prioridade e etiquetas. Em “Campos” ficam a empresa ou pessoa, a capa e a estimativa. O clipe anexa arquivos.",
+          "Para criar uma atividade completa, clique em “Nova tarefa”, no topo da lista. Escolha a aba — “Tarefa”, “Reunião” ou “Recorrente” —, escreva o nome e preencha a descrição e os botões de situação, responsável, vencimento, prioridade e etiquetas. Em “Campos” ficam a empresa ou o colaborador, a capa e a estimativa. O clipe anexa arquivos.",
           "“Criar tarefa” cria e volta ao quadro; a seta ao lado dele tem “Criar e abrir” e “Criar e fazer outra”. Em “Modelos”, escolha um modelo do setor para preencher a janela, ou salve a tarefa que está preenchendo como modelo (datas e empresa não entram).",
           "Com a Ceci ligada para isso em Administração › IA, “Escrever com a Ceci” escreve um rascunho da descrição a partir do nome. Confira e ajuste antes de criar.",
           "No “Kanban”, “Adicionar atividade”, no pé de cada coluna, abre a mesma janela da “Nova tarefa”, já com a situação daquela coluna.",
           "Para o cadastro rápido, na visão “Lista”, clique em “Adicionar atividade” no grupo do status, digite o nome e aperte Enter.",
-          "Para criar a atividade de uma empresa ou pessoa, abra o campo de “Adicionar atividade” e clique em “criar para uma empresa ou pessoa”, embaixo dele; escolha quem é e clique em “Criar atividade”.",
+          "Para criar a atividade de uma empresa ou de um colaborador, abra o campo de “Adicionar atividade” e clique em “criar para uma empresa ou um colaborador”, embaixo dele; escolha quem é e clique em “Criar atividade”.",
           "Para criar uma subatividade, na visão “Lista”, passe o mouse na atividade e clique no “+” ao lado do nome; digite o nome e aperte Enter. A subatividade também pode ter subatividades, até 5 níveis abaixo da atividade.",
           "A seta à esquerda abre e fecha as subatividades de cada nível, e o número ao lado do nome (como “0/1”) mostra quantas das de baixo já estão concluídas. Com o nível aberto, “Adicionar subatividade” cria mais uma ali.",
         ],

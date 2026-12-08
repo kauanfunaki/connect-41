@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { RadioGroup } from "@/components/ui/RadioGroup";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import { CampoDeAnexos } from "@/components/pendencias/CampoDeAnexos";
 import type { ResultadoDaAbertura } from "@/app/(portal)/portal/(area)/solicitacoes/actions";
@@ -60,15 +60,13 @@ export function NovaSolicitacaoForm({
         <input type="hidden" name="companyId" value={umaEmpresa.id} />
       ) : (
         <CampoForm label="Empresa" htmlFor="solicitacao-empresa" required>
-          <SearchableSelect
+          <CampoDeEmpresa
             id="solicitacao-empresa"
             name="companyId"
-            options={opcoesDeEmpresa(empresas)}
+            opcoes={opcoesDeEmpresa(empresas)}
             defaultValue={inicial.empresaId}
-            avatar
-            lembrarRecentes="empresas"
-            placeholder="Buscar empresa…"
             aria-label="Empresa"
+            required
           />
         </CampoForm>
       )}

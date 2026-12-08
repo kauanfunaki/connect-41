@@ -193,7 +193,7 @@ export function NovaTarefaEmLinha({
           <>
             {" · "}
             <Link href={hrefDoFormulario} className="underline underline-offset-2 hover:text-brand">
-              criar para uma empresa ou pessoa
+              criar para uma empresa ou um colaborador
             </Link>
           </>
         )}

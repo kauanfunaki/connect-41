@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { Selo } from "@/components/ui/Selo";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SlideOver } from "@/components/ui/SlideOver";
-import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import type { Opcao } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import type { PastaAuditada } from "@/lib/honorarios/servidor/auditSyncService";
 import { mudarVinculoDaPasta } from "@/app/(app)/honorarios/actions";
 import { useAcao } from "./useAcao";
@@ -324,11 +325,10 @@ function PainelDaPasta({
         <SecaoDoPainel rotulo={v ? "Trocar empresa" : "Escolher empresa"}>
           <div className="flex flex-wrap items-center gap-2">
             <div className="min-w-[240px] flex-1">
-              <SearchableSelect
+              <CampoDeEmpresa
                 key={p.nomePasta}
                 name="empresa"
-                options={empresas}
-                placeholder="Razão social ou CNPJ"
+                opcoes={empresas}
                 aria-label={`Empresa da pasta ${p.nomePasta}`}
                 onChange={aoEscolher}
               />

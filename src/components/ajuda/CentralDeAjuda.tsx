@@ -127,7 +127,7 @@ const PRIMEIROS_PASSOS: Passo[] = [
     icone: <Send />,
     passos: [
       "No Início, use o botão Criar → Transferência, ou abra Transferências na barra lateral.",
-      "Escolha a empresa ou pessoa, os setores que recebem, a prioridade e escreva o que precisa ser feito.",
+      "Escolha a empresa ou o colaborador, os setores que recebem, a prioridade e escreva o que precisa ser feito.",
       "O setor que recebe vê a transferência no Meu dia e no Início, e você acompanha a resposta por lá.",
     ],
   },

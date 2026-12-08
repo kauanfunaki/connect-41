@@ -214,7 +214,7 @@ export default async function KanbanBoardPage({
                           action: duplicarPipeline.bind(null, id),
                           entityType: pipeline.entityType === "COMPANY" ? "COMPANY" : "PERSON",
                           buscar: buscarEntidades,
-                          entityLabel: pipeline.entityType === "COMPANY" ? "Empresa" : "Pessoa",
+                          entityLabel: pipeline.entityType === "COMPANY" ? "Empresa" : "Colaborador",
                           defaultName: `${pipeline.name} — cópia`,
                         }
                       : null

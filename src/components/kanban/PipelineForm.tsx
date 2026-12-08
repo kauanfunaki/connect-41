@@ -76,7 +76,7 @@ export function PipelineForm({ action, sectorOptions, onCancel }: Props) {
         <Field label="Tipo de entidade" htmlFor="entityType" required>
           <Select id="entityType" name="entityType" required defaultValue="COMPANY">
             <option value="COMPANY">Empresas</option>
-            <option value="PERSON">Pessoas</option>
+            <option value="PERSON">Colaboradores</option>
           </Select>
         </Field>
       </div>
