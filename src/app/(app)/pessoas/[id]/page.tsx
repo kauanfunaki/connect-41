@@ -392,7 +392,7 @@ export default async function PessoaPage({
     <PageContainer>
       {/* A lista de origem depende de quem é a pessoa (ver PessoaBreadcrumb);
           era uma cópia à mão da mesma trilha das sub-páginas até 30/09. */}
-      <PessoaBreadcrumb isInternal={person.isInternal} personId={id} numero={numeroDaPessoa} personName={person.name} />
+      <PessoaBreadcrumb isInternal={person.isInternal} personId={id} numero={numeroDaPessoa} personName={person.name} empresaId={person.currentCompanyId} />
 
       <PersonHeader
         id={id}

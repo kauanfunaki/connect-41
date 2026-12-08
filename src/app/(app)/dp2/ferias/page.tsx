@@ -4,6 +4,8 @@ import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Aviso } from "@/components/ui/Aviso";
+import { AvisoDaPessoaForaDaTela } from "@/components/dp2/AvisoDaPessoaForaDaTela";
+import { pessoaPedidaForaDaTela } from "@/lib/dp/irParaODpServidor";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Select } from "@/components/ui/Select";
@@ -56,6 +58,8 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
 
   const pessoas = (await colaboradoresDaEmpresa(tela.tenantId, tela.empresa.id)).filter((p) => p.dp2Vinculo && !p.dismissalDate && !semVinculo(p.dp2Vinculo.categoria));
   const pessoa = params.pessoa ? pessoas.find((p) => p.id === params.pessoa) : undefined;
+  // A pessoa do atalho que não está na lista (sem contrato, desligada, sem vínculo, outra empresa): a tela diz por quê (08/12/2026, BUG-1273).
+  const foraDaTela = params.pessoa && !pessoa ? await pessoaPedidaForaDaTela(tela.ctx, params.pessoa, "ferias", tela.empresa.id) : null;
   const inicio = /^\d{4}-\d{2}-\d{2}$/.test(params.inicio ?? "") ? params.inicio! : null;
   const dias = lerInteiro(params.dias ?? "30") ?? 30;
   const abono = lerInteiro(params.abono ?? "0") ?? 0;
@@ -145,6 +149,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
     <PageContainer>
       {cabecalho}
       <FiltroDaEmpresa foco={tela.foco} />
+      {params.pessoa && <AvisoDaPessoaForaDaTela fora={foraDaTela} tela="ferias" personId={params.pessoa} />}
       {pessoas.length === 0 ? (
         <EmptyState
           icon={<CalendarClock />}

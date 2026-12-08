@@ -74,6 +74,7 @@ export default async function EsocialS2200Page({
   return (
     <PageContainer>
       <PessoaBreadcrumb
+        empresaId={person.currentCompanyId}
         isInternal={person.isInternal}
         personId={id}
         numero={numeroDaPessoa}

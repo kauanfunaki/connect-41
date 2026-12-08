@@ -68,6 +68,7 @@ export default async function EditarPessoaPage({
   return (
     <PageContainer>
       <PessoaBreadcrumb
+        empresaId={person.currentCompanyId}
         isInternal={person.isInternal}
         personId={id}
         numero={numeroDaPessoa}

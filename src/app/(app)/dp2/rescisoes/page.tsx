@@ -4,6 +4,8 @@ import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Aviso } from "@/components/ui/Aviso";
+import { AvisoDaPessoaForaDaTela } from "@/components/dp2/AvisoDaPessoaForaDaTela";
+import { pessoaPedidaForaDaTela } from "@/lib/dp/irParaODpServidor";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Select } from "@/components/ui/Select";
@@ -71,6 +73,8 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
   // Sócio, autônomo e estagiário não têm rescisão: o término sai no eSocial (S-2399).
   const pessoas = (await colaboradoresDaEmpresa(tela.tenantId, tela.empresa.id)).filter((p) => p.dp2Vinculo && !semVinculo(p.dp2Vinculo.categoria));
   const pessoa = params.pessoa ? pessoas.find((p) => p.id === params.pessoa) : undefined;
+  // A pessoa do atalho que não está na lista (sem contrato, sem vínculo, outra empresa): a tela diz por quê (08/12/2026, BUG-1273).
+  const foraDaTela = params.pessoa && !pessoa ? await pessoaPedidaForaDaTela(tela.ctx, params.pessoa, "rescisao", tela.empresa.id) : null;
   const desligamento = /^\d{4}-\d{2}-\d{2}$/.test(params.desligamento ?? "")
     ? params.desligamento!
     : pessoa?.dismissalDate
@@ -267,6 +271,7 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
     <PageContainer>
       {cabecalho}
       <FiltroDaEmpresa foco={tela.foco} />
+      {params.pessoa && <AvisoDaPessoaForaDaTela fora={foraDaTela} tela="rescisao" personId={params.pessoa} />}
       {pessoas.length === 0 ? (
         <EmptyState
           icon={<FileSignature />}
