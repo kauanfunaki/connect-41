@@ -70,6 +70,7 @@
   "src/app/(app)/admin/plano-de-contas/actions.ts#carregarPlanoPadrao": "generico",
   "src/app/(app)/admin/plano-de-contas/actions.ts#criarCategoria": "revisado: não recebe id do pedido; grava no escritório da sessão",
   "src/app/(app)/admin/planos/actions.ts#alternarPlano": "generico",
+  "src/app/(app)/admin/planos/actions.ts#atualizarLimitesDaApi": "generico",
   "src/app/(app)/admin/planos/actions.ts#atualizarModulosPlano": "generico",
   "src/app/(app)/admin/planos/actions.ts#criarPlano": "revisado: só o Super Admin; o plano é da plataforma (sem escritório) e a ação não recebe id",
   "src/app/(app)/admin/planos/actions.ts#definirCartaoSobMedida": "generico",

@@ -2428,6 +2428,10 @@ model SubscriptionPlan {
   // se: 1) o plano permite E 2) TenantModule/defaultEnabled também permite —
   // o plano é o teto, TenantModule só pode restringir mais, nunca liberar além dele.
   allowedModuleCodes Json?
+  /// Os limites da API do Connect neste plano (08/12/2026, fase 4, FUN-1219):
+  /// { porMinuto, porDia, chaves, webhooks }. Nulo, ou um campo faltando, vale
+  /// o padrão (src/lib/api-v1/limitesDoPlano.ts).
+  apiLimits          Json?
   active             Boolean        @default(true)
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt

@@ -8,6 +8,7 @@ import type { ManagementMode, BillingType } from "@/generated/prisma/enums";
 import { Prisma } from "@/generated/prisma/client";
 import { isPrismaMissingTableError } from "@/lib/prismaErrors";
 import { lerEdicaoDoPlano, mudancasDoPlano } from "@/lib/planos/edicao";
+import { limitesDaApiSchema } from "@/lib/api-v1/limitesDoPlano";
 import {
   CAMPOS_DO_SITE_PADRAO,
   CHAVE_CARTAO_SOB_MEDIDA,
@@ -75,6 +76,32 @@ export async function atualizarModulosPlano(planId: string, moduleCodes: string[
   });
 
   refazerTelasDosPlanos();
+}
+
+/**
+ * Os limites da API do plano (08/12/2026, fase 4 da API, FUN-1219): chamadas
+ * por minuto e por dia, chaves ativas e webhooks. `null` volta ao padrão. Só o
+ * Super Admin. Os escritórios do plano passam a valer em até um minuto (o
+ * limite é lembrado na memória por 60 s).
+ */
+export async function atualizarLimitesDaApi(planId: string, dados: Record<string, unknown> | null): Promise<{ error: string } | { ok: true }> {
+  const ctx = await getAuthContext();
+  if (ctx.role !== "SUPER_ADMIN") return { error: "Sem permissão." };
+  let valor: Prisma.InputJsonValue | typeof Prisma.DbNull = Prisma.DbNull;
+  if (dados) {
+    const r = limitesDaApiSchema.safeParse(dados);
+    if (!r.success) return { error: r.error.issues[0].message };
+    valor = r.data;
+  }
+  const prisma = getPrisma();
+  const atualizado = await prisma.subscriptionPlan.updateMany({ where: { id: planId }, data: { apiLimits: valor } });
+  if (atualizado.count !== 1) return { error: "Plano não encontrado." };
+  await logAudit({
+    tenantId: ctx.tenantId, userId: ctx.userId, action: "subscription_plan.api_limits", entityType: "SubscriptionPlan", entityId: planId,
+    metadata: dados ? (valor as Prisma.InputJsonValue) : { padrao: true },
+  });
+  refazerTelasDosPlanos();
+  return { ok: true };
 }
 
 export async function alternarPlano(id: string, active: boolean): Promise<void> {

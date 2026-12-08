@@ -7,10 +7,11 @@ import { isModuleEnabled } from "@/lib/modules";
 import { notifyUser } from "@/lib/notifications";
 import { ErroApi } from "@/lib/api-v1/erros";
 import { MODULO_API_ESCRITA } from "@/lib/chaves-api/regras";
+import { limitesDoEscritorio } from "@/lib/api-v1/limitesDoPlanoServidor";
 import { assinar, novoSegredo } from "./assinatura";
 import { dadosDaEmpresa, dadosDoDocumentoFiscal, esquecerWebhooksDoEscritorio } from "./eventos";
 import {
-  DIAS_DO_REGISTRO, DIAS_FALHANDO_PARA_DESLIGAR, EVENTO_DE_TESTE, MAXIMO_DE_ENDPOINTS, TEMPO_DA_ENTREGA_MS, corpoDaEntrega, desfechoDaResposta,
+  DIAS_DO_REGISTRO, DIAS_FALHANDO_PARA_DESLIGAR, EVENTO_DE_TESTE, TEMPO_DA_ENTREGA_MS, corpoDaEntrega, desfechoDaResposta,
   endpointSchema, gravarEventos, ipInterno, lerEndereco, lerEventos, pistaDoSegredo, proximaTentativa, resumoDaResposta, resumoDoEvento,
   situacaoDoEndpoint, type EndpointListado, type EntregaListada, type StatusDaEntrega,
 } from "./regras";
@@ -87,8 +88,10 @@ export async function criarEndpoint(ctx: AuthContext, raw: unknown): Promise<{ s
   const destino = await conferirDestino(url);
   if (!destino.ok) throw new ErroApi("validation_error", destino.motivo);
   const db = getPrisma();
-  if ((await db.webhookEndpoint.count({ where: { tenantId } })) >= MAXIMO_DE_ENDPOINTS) {
-    throw new ErroApi("validation_error", `O escritório já tem ${MAXIMO_DE_ENDPOINTS} webhooks. Exclua um que não usa mais.`);
+  // O teto do plano da assinatura (fase 4, FUN-1219); sem plano, o de sempre.
+  const teto = (await limitesDoEscritorio(tenantId)).webhooks;
+  if ((await db.webhookEndpoint.count({ where: { tenantId } })) >= teto) {
+    throw new ErroApi("validation_error", teto === 0 ? "O plano do escritório não inclui webhooks." : `O escritório já tem ${teto} webhooks, o teto do plano. Exclua um que não usa mais.`);
   }
   const segredo = novoSegredo();
   const criado = await db.webhookEndpoint.create({

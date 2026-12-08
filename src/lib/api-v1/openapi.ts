@@ -62,6 +62,11 @@ const saidaEu = z.object({
   }),
   user: z.object({ id: z.string(), name: z.string(), role: z.string(), sectors: z.array(z.string()) }).nullable().describe("A pessoa dona do token; nulo na chave do escritório."),
   office: z.object({ id: z.string(), name: z.string() }),
+  limits: z.object({
+    perMinute: z.number().describe("Chamadas por minuto desta chave, pelo plano."),
+    perDay: z.number().describe("Chamadas por dia no escritório, pelo plano."),
+    usedToday: z.number().describe("Chamadas do escritório hoje (horário de Brasília)."),
+  }).optional().describe("Só na chave do escritório (fase 4)."),
 });
 
 /** A página de uma lista da onda 1: os registros e o cursor da próxima. */

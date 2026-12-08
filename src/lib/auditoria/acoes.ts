@@ -954,6 +954,8 @@ export const ACOES: Readonly<Record<string, DescricaoDaAcao>> = {
   "subscription_plan.create": c("criou o plano"),
   "subscription_plan.update": e("editou o plano"),
   "subscription_plan.update_modules": e("mudou os módulos do plano"),
+  // Os limites da API do plano (08/12/2026, FUN-1219).
+  "subscription_plan.api_limits": e("mudou os limites da API do plano"),
   "subscription_plan.activate": e("reativou o plano"),
   "subscription_plan.deactivate": e("desativou o plano"),
   // Os três abaixo chegam com a reforma de Assinaturas, Planos e o site (PR

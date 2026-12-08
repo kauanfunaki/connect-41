@@ -5,8 +5,10 @@ import { isFullWrite, type AuthContext } from "@/lib/auth/context";
 import { isModuleEnabled } from "@/lib/modules";
 import { isSubscriptionReadOnly } from "@/lib/subscription-policy";
 import { ErroApi } from "@/lib/api-v1/erros";
+import { limitesDoEscritorio } from "@/lib/api-v1/limitesDoPlanoServidor";
+import { SLUG_DO_SANDBOX } from "@/lib/api-v1/sandbox";
 import {
-  ESCOPOS_DA_CHAVE, MAXIMO_DE_CHAVES_ATIVAS, MODULO_API_ESCRITA, MODULO_API_LEITURA, PREFIXO_DA_CHAVE, ehEscopoDeEscrita, chaveDoCabecalho, gravarEscoposDaChave, gravarIps,
+  ESCOPOS_DA_CHAVE, MODULO_API_ESCRITA, MODULO_API_LEITURA, PREFIXO_DA_CHAVE, ehEscopoDeEscrita, chaveDoCabecalho, gravarEscoposDaChave, gravarIps,
   ipPermitido, lerEscoposDaChave, lerIps, novaChaveSchema, pistaDaChave, situacaoDaChave, trocaSchema,
   type Ambiente, type ChaveListada, type EscopoDaChave, type SituacaoDaChave,
 } from "./regras";
@@ -82,7 +84,11 @@ export async function criarChave(ctx: AuthContext, raw: unknown): Promise<{ chav
 
   const db = getPrisma(), agora = new Date();
   const ativas = await db.apiKey.count({ where: { tenantId, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: agora } }] } });
-  if (ativas >= MAXIMO_DE_CHAVES_ATIVAS) throw new ErroApi("validation_error", `O escritório já tem ${MAXIMO_DE_CHAVES_ATIVAS} chaves ativas. Revogue uma que não usa mais.`);
+  // O teto do plano da assinatura (fase 4, FUN-1219); sem plano, o de sempre.
+  const teto = (await limitesDoEscritorio(tenantId)).chaves;
+  if (ativas >= teto) {
+    throw new ErroApi("validation_error", teto === 0 ? "O plano do escritório não inclui chaves de API." : `O escritório já tem ${teto} chaves ativas, o teto do plano. Revogue uma que não usa mais.`);
+  }
 
   const chave = novaChave(environment);
   const registro = await db.apiKey.create({
@@ -194,7 +200,7 @@ export async function autenticarChave(request: Request, escopo: EscopoDaChave | 
     select: {
       id: true, tenantId: true, name: true, hint: true, keyHash: true, scopes: true, environment: true, expiresAt: true, revokedAt: true,
       allowedIps: true, lastUsedAt: true, createdAt: true, createdById: true,
-      tenant: { select: { active: true, subscription: { select: { status: true } } } },
+      tenant: { select: { active: true, slug: true, subscription: { select: { status: true } } } },
     },
   });
   // O índice acha pelo hash; a comparação de novo, em tempo constante, não deixa o tempo da resposta dizer nada.
@@ -215,6 +221,10 @@ export async function autenticarChave(request: Request, escopo: EscopoDaChave | 
     if (!escopos.includes(escopo)) throw new ErroApi("insufficient_scope", `Esta chave não tem o escopo "${escopo}". Crie uma chave com esse escopo em ${ONDE_CRIAR}.`);
     const modulo = ESCOPOS_DA_CHAVE[escopo].modulo;
     if (modulo && !(await isModuleEnabled(registro.tenantId, modulo))) throw new ErroApi("module_disabled", `${ESCOPOS_DA_CHAVE[escopo].rotulo}: o módulo está desligado neste escritório.`);
+    // O escritório de demonstração (fase 4, FUN-1219) é só leitura: a chave dele é pública.
+    if (ehEscopoDeEscrita(escopo) && registro.tenant.slug === SLUG_DO_SANDBOX) {
+      throw new ErroApi("forbidden", "O escritório de demonstração é só leitura. Para testar a escrita, use uma chave do seu escritório.");
+    }
     if (ehEscopoDeEscrita(escopo) && !(await isModuleEnabled(registro.tenantId, MODULO_API_ESCRITA))) {
       throw new ErroApi("module_disabled", "A escrita pela API está desligada neste escritório (módulo API (escrita)).");
     }

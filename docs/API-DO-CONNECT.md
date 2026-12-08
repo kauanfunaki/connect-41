@@ -9,6 +9,7 @@ A API pública do Connect, em `/api/v1`. As decisões de estrutura estão no FUN
 | 1 | Chave do escritório `c41k_`, leitura de empresas, documentos fiscais, arquivos e chamados | FUN-1161 |
 | 2 | Escrita: abrir e comentar chamado, enviar arquivo, mover tarefa; `Idempotency-Key` e `If-Match` | FUN-1217 |
 | 3 | Webhooks de saída: fila, assinatura HMAC com horário, retentativa, registro de entregas | FUN-1218 |
+| 4 | Portal `/desenvolvedores`, sandbox de demonstração, limites da API por plano | FUN-1219 |
 
 ## Como chamar
 
@@ -307,6 +308,48 @@ dias. No "⋯": **Ver entregas** (as 50 mais novas, com o código, o tempo, a te
 resposta, e **Reenviar** nas que não foram), **Testar** (um evento `ping` assinado, na hora, fora do
 registro), **Pausar**/**Retomar** e **Excluir**. Tudo vai para a Auditoria (`webhook.create`,
 `.update`, `.delete`, `.test`, `.resend`), sem o segredo. O registro e os eventos ficam 30 dias.
+
+## Portal, sandbox e planos (fase 4, FUN-1219)
+
+### `/desenvolvedores`
+
+Aberto, sem login (o proxy deixa passar por igualdade, como a `/sobre`), no próprio Connect — sempre
+na versão do ar. Traz os sete primeiros passos, o sandbox, as receitas (curl, n8n com paginação,
+Power Query do Power BI e a conferência da assinatura do webhook em Node), a referência e a tabela de
+erros. A referência sai do mesmo `documentoOpenApi` do `openapi.json` (`src/lib/api-v1/portal.ts`;
+o teste confere que toda rota aparece): rota nova da v1 entra no portal sozinha.
+
+### Sandbox de demonstração
+
+- Liga só com `API_SANDBOX_CHAVE` no servidor: uma chave `c41t_` com 64 hexadecimais, gerada para
+  isso (por exemplo, `node -e "console.log('c41t_'+require('crypto').randomBytes(32).toString('hex'))"`).
+  Sem a variável, o portal diz que o sandbox não está no ar, e nada é criado.
+- O agendador interno, na primeira passada e depois uma vez por dia a partir das 3h, garante o
+  escritório `demonstracao-api` ("Escritório de demonstração da API"), as cinco empresas fictícias
+  (sem CNPJ, com ids fixas — recolocadas como eram) e a chave pública com `empresas:ler` e ambiente
+  Teste. Trocar a variável revoga a chave anterior. Nada é apagado, e só o escritório desse slug é
+  tocado (`src/lib/api-v1/sandbox.ts`).
+- A escrita com a chave desse escritório é recusada (403 `forbidden`), mesmo com o escopo.
+
+### Limites por plano
+
+`SubscriptionPlan.apiLimits` (JSON): `{ porMinuto, porDia, chaves, webhooks }`. Em Administração ›
+Planos, o cartão do plano mostra a linha "API" e o botão **Limites da API** (só o Super Admin;
+"Voltar ao padrão" tira os números do plano). O que o plano não diz vale o padrão: 60 por minuto,
+20 mil por dia (as variáveis `API_LIMITE_POR_MINUTO` e `API_COTA_POR_DIA` trocam), 20 chaves e 20
+webhooks. Os números de partida da página de opções:
+
+| | Entrada | Intermediário | Completo |
+|---|---|---|---|
+| Chamadas por minuto, por chave | 60 | 120 | 300 |
+| Chamadas por dia, no escritório | 20.000 | 100.000 | 500.000 |
+| Chaves ativas | 3 | 10 | 50 |
+| Webhooks | 0 | 3 | 20 |
+
+- O limite por minuto e a cota do dia leem o plano da assinatura a cada chamada (lembrado por 60 s);
+  criar chave ou webhook além do teto do plano é recusado. A tela das chaves mostra "de N do plano".
+- `GET /api/v1/eu` com a chave ganha `limits: { perMinute, perDay, usedToday }`.
+- OAuth2 (client credentials) fica para quando um cliente pedir (resposta 4 do FUN-1151).
 
 ## O erro do Ops
 

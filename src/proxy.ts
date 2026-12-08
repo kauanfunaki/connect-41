@@ -404,7 +404,9 @@ async function proxyDoConnect(req: NextRequest) {
   // na verificação do app, e ela não pode pedir login (06/10/2026).
   // `/robots.txt` também (07/12/2026, BUG-1168): o buscador o lê sem sessão, e
   // o redirect para o login entregava HTML no lugar do arquivo (src/app/robots.ts).
-  if (pathname === "/carreiras" || pathname === "/sobre" || pathname === "/robots.txt" || PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
+  // `/desenvolvedores` também (08/12/2026, FUN-1219): o portal da API, para o TI do
+  // cliente, sem dado de escritório (só o contrato e a chave pública do sandbox).
+  if (pathname === "/carreiras" || pathname === "/sobre" || pathname === "/robots.txt" || pathname === "/desenvolvedores" || PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
     return NextResponse.next({ request: { headers } });
   }
 

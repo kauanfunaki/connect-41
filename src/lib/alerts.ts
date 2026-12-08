@@ -1183,6 +1183,14 @@ export function startAlertScheduler(): void {
         if (n > 0) console.log("[api-v1] Idempotency-Keys vencidas apagadas", n);
       })
       .catch((err) => console.error("[api-v1] falha ao limpar as Idempotency-Keys", err instanceof Error ? err.name : err));
+    // O sandbox de demonstração da API (08/12/2026, FUN-1219): uma vez por dia, a
+    // partir das 3h, recoloca as empresas de exemplo. Sem API_SANDBOX_CHAVE, nada.
+    import("@/lib/api-v1/sandbox")
+      .then(({ recriarSandboxSeForODia }) => recriarSandboxSeForODia())
+      .then((feito) => {
+        if (feito) console.log("[api-v1] sandbox de demonstração recolocado");
+      })
+      .catch((err) => console.error("[api-v1] falha no sandbox de demonstração", err instanceof Error ? err.name : err));
     // A repetição até uma data ou sem fim (21/10/2026): as próximas contas
     // nascem conforme o horizonte anda. Sem série para estender, uma consulta.
     import("@/lib/financeiro/repeticaoServidor")
