@@ -114,7 +114,19 @@ type Comum = {
   ligada?: boolean;
   /** "Período", "Competência", ou o nome da data da tela ("Rota"). */
   rotulo?: string;
+  /**
+   * Quando a tela também abre sem data (todos os meses, qualquer data): o nome
+   * desse caso ("Todas", "Qualquer data"). Vira o primeiro atalho do painel, que
+   * tira a data da URL, e é o que a pílula diz sem data (08/12/2026, MEL-1214,
+   * os filtros do Contábil Core).
+   */
+  vazio?: string;
 };
+
+/** O atalho "sem data" (`vazio`), antes dos outros. */
+function comVazio(atalhos: Atalho[], vazio?: string): Atalho[] {
+  return vazio ? [{ rotulo: vazio, de: "", ate: "" }, ...atalhos] : atalhos;
+}
 
 /**
  * A pílula de Período, por dia. Os dias vão em `nomeDe`/`nomeAte` (ISO,
@@ -131,12 +143,30 @@ export function PilulaDePeriodo({
   rotulo = "Período",
   tambemTira = [],
   ligada,
-}: Comum & { de: string; ate: string; nomeDe?: string; nomeAte?: string; min?: string; max?: string }) {
-  const { params, trocar } = useTrocarData(tambemTira);
+  vazio,
+  aoEscolher,
+}: Comum & {
+  de: string;
+  ate: string;
+  nomeDe?: string;
+  nomeAte?: string;
+  min?: string;
+  max?: string;
+  /**
+   * A escolha fica com a tela, sem ir para a URL — a lista que guarda o filtro
+   * no navegador (as Notas do Contábil Core). Passe também `ligada`.
+   */
+  aoEscolher?: (de: string, ate: string) => void;
+}) {
+  const { params, trocar: trocarNaUrl } = useTrocarData(tambemTira);
+  const trocar = (m: Record<string, string | null>) => (aoEscolher ? aoEscolher(m[nomeDe] ?? "", m[nomeAte] ?? "") : trocarNaUrl(m));
   const [datas, setDatas] = useState({ de, ate });
-  const atalhos = atalhosDePeriodo(hojeIso()).filter((a) => (!min || a.de >= min) && (!max || a.ate <= max));
+  const atalhos = comVazio(
+    atalhosDePeriodo(hojeIso()).filter((a) => (!min || a.de >= min) && (!max || a.ate <= max)),
+    vazio,
+  );
   const escolhido = atalhos.find((a) => a.de === de && a.ate === ate)?.rotulo ?? null;
-  const valor = escolhido ?? (periodoPorExtenso(de, ate) || "Qualquer data");
+  const valor = escolhido ?? (periodoPorExtenso(de, ate) || vazio || "Qualquer data");
   const completas = /^\d{4}-\d{2}-\d{2}$/.test(datas.de) && /^\d{4}-\d{2}-\d{2}$/.test(datas.ate) && datas.de <= datas.ate;
   const acesa = ligada ?? (params.has(nomeDe) || params.has(nomeAte));
   return (
@@ -144,7 +174,7 @@ export function PilulaDePeriodo({
       {({ close }) => (
         <div className="flex flex-col gap-2">
           <p className="c41-rotulo px-1">{rotulo}</p>
-          <ListaDeAtalhos rotulo={rotulo} atalhos={atalhos} escolhido={escolhido} escolher={(a) => { close(); trocar({ [nomeDe]: a.de, [nomeAte]: a.ate }); }} />
+          <ListaDeAtalhos rotulo={rotulo} atalhos={atalhos} escolhido={escolhido} escolher={(a) => { close(); trocar({ [nomeDe]: a.de || null, [nomeAte]: a.ate || null }); }} />
           <div className="border-t border-border pt-2.5 mt-1 flex flex-col gap-2">
             <p className="c41-rotulo px-1">Escolher as datas</p>
             <CampoPeriodo compact de={datas.de} ate={datas.ate} min={min} max={max} onChange={(p) => setDatas(p)} aria-label={rotulo} />
@@ -263,6 +293,7 @@ export function PilulaDeCompetencia({
   ligada,
   disabled = false,
   aoEscolher,
+  vazio,
 }: Comum & {
   de: string;
   ate?: string;
@@ -285,28 +316,31 @@ export function PilulaDeCompetencia({
   const { params, trocar } = useTrocarData(tambemTira);
   const [aviso, setAviso] = useState<string | null>(null);
   const fim = ate ?? de;
-  const atalhos = atalhosDeCompetencia(hojeIso(), { intervalo })
-    .filter((a) => (!min || a.de >= min) && (!max || a.ate <= max))
-    .filter((a) => !maximoDeMeses || mesesNoIntervalo(a.de, a.ate) <= maximoDeMeses);
+  const atalhos = comVazio(
+    atalhosDeCompetencia(hojeIso(), { intervalo })
+      .filter((a) => (!min || a.de >= min) && (!max || a.ate <= max))
+      .filter((a) => !maximoDeMeses || mesesNoIntervalo(a.de, a.ate) <= maximoDeMeses),
+    vazio,
+  );
   const escolhido = atalhos.find((a) => a.de === de && a.ate === fim)?.rotulo ?? null;
   const acesa = ligada ?? (params.has(nomeDe) || (!!nomeAte && params.has(nomeAte)));
 
   function aplicar(novoDe: string, novoAte: string, close: () => void) {
-    if (intervalo && maximoDeMeses && mesesNoIntervalo(novoDe, novoAte) > maximoDeMeses) {
+    if (intervalo && novoDe && maximoDeMeses && mesesNoIntervalo(novoDe, novoAte) > maximoDeMeses) {
       setAviso(`No máximo ${maximoDeMeses} meses.`);
       return;
     }
     setAviso(null);
     close();
     if (aoEscolher) aoEscolher(novoDe, novoAte);
-    else trocar(intervalo && nomeAte ? { [nomeDe]: novoDe, [nomeAte]: novoAte } : { [nomeDe]: novoDe });
+    else trocar(intervalo && nomeAte ? { [nomeDe]: novoDe || null, [nomeAte]: novoAte || null } : { [nomeDe]: novoDe || null });
   }
 
   if (disabled) {
     return (
       <span className={`${classeDaPilula(false)} opacity-[var(--c41-disabled-op)] cursor-not-allowed`} aria-disabled>
         <span className="text-fg-muted">{rotulo}:</span>
-        {competenciaPorExtenso(de, fim)}
+        {competenciaPorExtenso(de, fim) || vazio}
       </span>
     );
   }
@@ -315,7 +349,7 @@ export function PilulaDeCompetencia({
     <Dropdown
       width={300}
       trigger={({ open, toggle }) => (
-        <GatilhoDaPilula rotulo={rotulo} valor={escolhido ?? (competenciaPorExtenso(de, fim) || "Escolha")} ligada={acesa} open={open} toggle={() => { setAviso(null); toggle(); }} />
+        <GatilhoDaPilula rotulo={rotulo} valor={escolhido ?? (competenciaPorExtenso(de, fim) || vazio || "Escolha")} ligada={acesa} open={open} toggle={() => { setAviso(null); toggle(); }} />
       )}
     >
       {({ close }) => (

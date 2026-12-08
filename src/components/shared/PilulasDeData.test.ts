@@ -48,11 +48,33 @@ describe("PilulaDeCompetencia", () => {
   it("o ano inteiro, no SPED anual", async () => {
     expect(await desenhar("PilulaDeCompetencia", { intervalo: false, de: "2026", aceitaAno: true })).toContain('aria-label="Competência: ano de 2026"');
   });
+
+  // 08/12/2026, MEL-1214: a tela que também abre sem mês (o Extrato do Contábil Core) diz o "vazio".
+  it("sem mês, com `vazio`: a pílula diz o nome do vazio e fica apagada", async () => {
+    const html = await desenhar("PilulaDeCompetencia", { intervalo: false, de: "", nomeDe: "mes", vazio: "Todas" });
+    expect(html).toContain('aria-label="Competência: Todas"');
+    expect(html).not.toContain("bg-brand-subtle");
+  });
+
+  it("o painel do DP: a competência do `?mes=` sempre acesa", async () => {
+    expect(await desenhar("PilulaDeCompetencia", { intervalo: false, de: "2026-10", nomeDe: "mes", ligada: true })).toContain("bg-brand-subtle");
+  });
 });
 
 describe("PilulaDePeriodo", () => {
   it("o atalho quando as datas são as dele, senão o período por extenso", async () => {
     expect(await desenhar("PilulaDePeriodo", { de: "2026-12-01", ate: "2026-12-31" })).toContain('aria-label="Período: Este mês"');
     expect(await desenhar("PilulaDePeriodo", { rotulo: "Rota", de: "2026-10-03", ate: "2026-10-09" })).toContain('aria-label="Rota: 03 – 09 out 2026"');
+  });
+
+  it("sem datas, com `vazio`: o nome do vazio; uma ponta só, por extenso", async () => {
+    expect(await desenhar("PilulaDePeriodo", { de: "", ate: "", vazio: "Qualquer data" })).toContain('aria-label="Período: Qualquer data"');
+    expect(await desenhar("PilulaDePeriodo", { de: "2026-11-10", ate: "", vazio: "Qualquer data" }, "de=2026-11-10")).toContain('aria-label="Período: a partir de 10 nov 2026"');
+  });
+
+  it("fora da URL (`aoEscolher`), acende pelo `ligada`", async () => {
+    const props = { rotulo: "Emissão", de: "2026-12-01", ate: "2026-12-31", aoEscolher: () => {} };
+    expect(await desenhar("PilulaDePeriodo", { ...props, ligada: true })).toContain("bg-brand-subtle");
+    expect(await desenhar("PilulaDePeriodo", { ...props, ligada: false })).not.toContain("bg-brand-subtle");
   });
 });

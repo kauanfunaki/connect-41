@@ -108,7 +108,18 @@ lugar — na barra, ao lado do Filtros:
   começo e tiram o cursor; `tambemTira` leva junto o que era do recorte
   anterior (o item aberto do motor). Ficam acesas (o azul do filtro ligado)
   quando a data é a escolhida da tela. Fora da URL (o cenário de teste da
-  prévia), `aoEscolher` devolve a escolha à tela.
+  prévia, as Notas do Contábil Core), `aoEscolher` devolve a escolha à tela —
+  nas duas pílulas desde 08/12/2026 —, e a tela diz `ligada`.
+- **Data opcional** (08/12/2026, MEL-1214): onde a tela também abre sem data
+  (o Extrato do Contábil Core mostra todos os meses), `vazio` dá o nome desse
+  caso — "Todas" na Competência, "Qualquer data" no Período. Ele é o primeiro
+  atalho do painel, tira o parâmetro da URL e é o que a pílula diz sem data,
+  apagada. É o "×" da etiqueta que a data tinha antes: a data não vira
+  etiqueta, a pílula já diz o que está escolhido.
+- **Na tela sem barra**, a pílula vai no cabeçalho (`action` do `PageHeader`),
+  como nas Guias do mês e na DCTFWeb (os Cálculos do DP); na tela com uma
+  faixa de filtros própria acima da lista, no começo da faixa (o Painel do DP,
+  ao lado da empresa).
 - **Raiz e estabelecimento vão para o painel do Filtros**, com a etiqueta
   sempre à vista (`sempreVisivel`): mudam a tela inteira, e a etiqueta diz qual
   é. A raiz tem a primeira como padrão (`padrao`), e trocá-la tira o
@@ -120,7 +131,8 @@ lugar — na barra, ao lado do Filtros:
   Trocar consulta na hora e tira o cursor, como a pílula.
 - **Campo de data de formulário** (o pedido de execução do motor) é o
   `CampoPeriodo` numa caixa só, com os atalhos — não duas "Data inicial" e
-  "Data final".
+  "Data final". No `CampoForm`, o `id` do `CampoPeriodo` (a ponta do início)
+  é o `htmlFor` do rótulo (08/12/2026).
 
 Telas que mudaram: as do motor do SPED (`FiltroDoMotor` — Classificação,
 ICMS/IPI, Contribuições, Documentos, Entregas, Operação, Configurações, DCIP e
@@ -130,11 +142,46 @@ DCTFWeb e as Guias do mês das Autorizações, o pedido de execução do motor e
 da prévia (Período no lugar de Data inicial e final) e a competência da
 prévia.
 
-Ficaram para depois, fora do Fiscal: o `FiltroDePeriodo` do Financeiro (empresa
-e mês num formulário com "Aplicar", as Notas emitidas inclusive), o Consumo
-das autorizações, as telas do DP 2 com mês e os filtros do Contábil Core — que
-seguem a mesma regra quando forem mexidos. A `ChipDePeriodo` da Auditoria tem
-o mesmo desenho e pode passar a usar a `PilulaDePeriodo`.
+**DP e Contábil Core** (08/12/2026, decisão 2.11 do Kauan, MEL-1214): as
+pílulas foram só para essas duas áreas, onde havia mês solto ou datas fora do
+padrão. Telas que mudaram:
+
+- **Painel do DP** (`/dp2`): o mês solto, sem rótulo (`MesDoPainel`, removido),
+  virou a pílula de Competência, um mês só, no começo da faixa, ao lado da
+  empresa. Mesmo `?mes=`.
+- **Cálculos do DP** (`/dp2/calculos`): o mesmo mês, numa linha própria, foi
+  para o cabeçalho como pílula de Competência. Mesmo `?mes=`; a aba (`?tema=`)
+  fica.
+- **Indicadores e relatórios do DP** (`/dp2/indicadores`, o relatório
+  montado): "Admitidos de" e "Admitidos até" viraram um `CampoPeriodo`
+  ("Admitidos entre") — é formulário ("Montar o relatório"), não pílula.
+  Mesmos `adDe`/`adAte`. A competência do cálculo continua a lista das
+  competências calculadas, com a situação de cada uma.
+- **Contábil Core** (`contabil-core/Filtros.tsx`, todas as abas com ele:
+  Painel, Extrato, NEO, Registros e Relatórios): a Competência e o Período
+  saíram do painel do Filtros (com o "Aplicar") e viraram as pílulas ao lado
+  dele, depois das etiquetas. Mesmos `mes`, `de` e `ate`. No Painel, o mês que
+  a tela abre (a competência atual) não acende e não tem "Todas"; nas outras
+  abas o mês é opcional ("Todas"), e o período também ("Qualquer data").
+- **Notas do Contábil Core**: a "Emissão" (duas datas no painel do Filtros)
+  virou a pílula de Período com o rótulo "Emissão", ao lado do Filtros, com a
+  escolha fora da URL (o filtro da lista mora no navegador).
+- **Conferência do financeiro do Contábil Core** (abrir a análise): "De" e
+  "Até" viraram um `CampoPeriodo` ("Período") — formulário.
+
+Ficam como estão, por decisão: o `FiltroDePeriodo` do Financeiro (empresa e
+mês num formulário com "Aplicar", as Notas emitidas inclusive) e o Consumo das
+autorizações. A `ChipDePeriodo` da Auditoria tem o mesmo desenho e pode passar
+a usar a `PilulaDePeriodo`.
+
+Ficam de fora no DP e no Contábil Core, por serem formulário de um mês só ou
+de um par de meses (não filtro): a competência ao abrir a folha, a 1ª parcela
+e o relatório do consignado, o "Do mês / Até o mês" das diferenças da
+competência, as vigências do eSocial e das tabelas, a exportação dos
+Registros e a competência da nova fatura do cartão. A movimentação de empregados
+dos Colaboradores do DP (duas datas, obrigatórias, num formulário que baixa o
+PDF) fica para quando a tela for mexida: o `CampoPeriodo` ainda não tem
+`required`.
 
 ## O que não é recorte de lista (e fica como está)
 
@@ -158,7 +205,7 @@ acusa `<FilterButton>` fora de `ui/` e `shared/`. O que existia está congelado
 
 | Arquivo | Por que ainda não foi |
 |---|---|
-| `contabil-core/Filtros.tsx`, `contabil-core/Notas.tsx`, `relatorios/ConfiguracaoDaTabela.tsx` | Painel com campo digitado (período em datas, faixa de valor, CNPJ, chave, CFOP) ou caixa de marcar: o `FiltrosDaTela` só tem escolha numa lista. |
+| `contabil-core/Filtros.tsx`, `contabil-core/Notas.tsx`, `relatorios/ConfiguracaoDaTabela.tsx` | Painel com campo digitado (faixa de valor, emitente, CNPJ, chave, CFOP) ou caixa de marcar: o `FiltrosDaTela` só tem escolha numa lista. O período em datas e a competência do Contábil Core saíram do painel em 08/12/2026 (as pílulas, acima). |
 | `contabil-core/ConcilPro.tsx` | Filtro em estado da tela, fora da URL: levar para o `FiltrosDaTela` mudaria o comportamento (o filtro passaria a ficar no endereço). |
 | `portal/ListaDeContasDoPortal.tsx` | Portal: alvo de toque de 44 px; a etiqueta do `FiltrosDaTela` tem 28 px. |
 | `kanban/BoardView.tsx` | Quadro de tarefas, refeito no #875; filtro em estado da tela. |
