@@ -117,6 +117,12 @@ type Props = {
   // pessoa já é interna (edição) ou quando veio de /pessoas/nova?internal=1
   // (criação a partir da aba Internos). Editável no próprio formulário.
   defaultIsInternal?: boolean;
+  /**
+   * Com contrato no DP, o salário é o do contrato (08/12/2026, BUG-1273;
+   * src/lib/dp/salarioDaPessoa.ts): o campo fica travado, com o valor do
+   * contrato e o caminho para mudar.
+   */
+  salarioDoContrato?: { valor: string; href: string };
 };
 
 // Campos que só existem pra quem tem vínculo empregatício com a 41.
@@ -133,6 +139,7 @@ export function PessoaForm({
   departments,
   canEditSensitive,
   defaultIsInternal = false,
+  salarioDoContrato,
 }: Props) {
   const [state, formAction, isPending] = useActionState(action, null);
   const router = useRouter();
@@ -603,9 +610,20 @@ export function PessoaForm({
             <FormSection title="Dados bancários e salário">
               {canEditSensitive ? (
                 <FieldGrid columns={GRADE}>
-                  <CampoForm label="Salário atual" htmlFor="currentSalary">
-                    <Input id="currentSalary" name="currentSalary" type="number" step="0.01" prefix="R$" placeholder="0,00" value={values.currentSalary} />
-                  </CampoForm>
+                  {salarioDoContrato ? (
+                    <CampoForm
+                      label="Salário atual"
+                      htmlFor="currentSalary"
+                      travado="Com contrato no DP, o salário é o do contrato: mude em DP › Colaboradores, no contrato da pessoa."
+                      acao={<Button href={salarioDoContrato.href} variant="link" size="sm">No DP: Contrato e salário</Button>}
+                    >
+                      <Input id="currentSalary" type="text" prefix="R$" value={salarioDoContrato.valor} disabled />
+                    </CampoForm>
+                  ) : (
+                    <CampoForm label="Salário atual" htmlFor="currentSalary">
+                      <Input id="currentSalary" name="currentSalary" type="number" step="0.01" prefix="R$" placeholder="0,00" value={values.currentSalary} />
+                    </CampoForm>
+                  )}
                   <CampoForm label="Banco" htmlFor="bankName">
                     <Input id="bankName" name="bankName" type="text" value={values.bankName} />
                   </CampoForm>

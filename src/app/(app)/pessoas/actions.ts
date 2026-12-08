@@ -167,12 +167,16 @@ export async function atualizarPessoa(
 
   const existing = await prisma.person.findFirst({
     where: { id, type: PersonType.COLABORADOR, ...(await scopedPersonWhere(ctx)) },
-    select: { id: true, number: true },
+    select: { id: true, number: true, dp2Vinculo: { select: { id: true } } },
   });
   if (!existing) return { error: "Pessoa não encontrada ou fora do seu escopo." };
+  // Com contrato no DP, o salário é o do contrato, e o campo da ficha fica só
+  // para leitura (08/12/2026, BUG-1273; src/lib/dp/salarioDaPessoa.ts): o que
+  // vier no formulário não grava.
+  const gravar = existing.dp2Vinculo ? { ...data, currentSalary: undefined } : data;
 
   try {
-    await prisma.person.update({ where: { id }, data });
+    await prisma.person.update({ where: { id }, data: gravar });
   } catch (err) {
     if (isPrismaUniqueError(err)) {
       return { error: "Já existe uma pessoa cadastrada com este CPF." };
