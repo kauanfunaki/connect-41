@@ -74,7 +74,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
           "Em “Integrações”, ficam os sistemas que o Connect opera e as contas ligadas a ele. Abra o bloco do sistema e preencha as credenciais.",
           "Marque “Conexão ligada” e salve. Desligada, nada é enviado nem buscado: a integração nunca nasce ligada, e ligar é um ato deliberado.",
           "Num segredo já guardado, deixe o campo em branco para manter o que está lá.",
-          "Os agentes de IA ficam na tela Ceci, no menu da Tech: lá se vê quanto a IA fez e gastou no mês e se ajusta até onde cada agente pode ir. Em “Integrações” fica só a chave da IA, com o atalho “Abrir a Ceci”.",
+          "Os agentes de IA ficam na tela Ceci, no menu da Tech: lá se vê quanto a IA fez e gastou no mês e se ajusta até onde cada agente pode ir. Em “Integrações” fica só a chave da IA, com o atalho “Abrir a Ceci” — que o Administrador vê mesmo sem o setor Tech.",
         ],
       },
     ],
