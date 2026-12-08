@@ -155,6 +155,22 @@ export function diasDeAfastamentoNaJanela(a: AfastamentoDoDp, de: string, ate: s
   return Math.round((meiaNoite(fim).getTime() - meiaNoite(ini).getTime()) / DIA) + 1;
 }
 
+/**
+ * Os dias corridos de ausência dentro da janela [de, ate] ("AAAA-MM-DD"),
+ * somando as pessoas, para o absenteísmo (08/12/2026, BUG-1273): o
+ * afastamento (S-2230), o atestado e a falta. O mesmo dia da mesma pessoa
+ * conta uma vez, mesmo em dois registros. O período sem fim conta até `ate`.
+ */
+export function diasAusentesNaJanela(periodos: readonly { personId: string; inicio: string; fim: string | null }[], de: string, ate: string): number {
+  const dias = new Set<string>();
+  for (const p of periodos) {
+    const ini = p.inicio > de ? p.inicio : de;
+    const fim = p.fim === null || p.fim > ate ? ate : p.fim;
+    for (let t = meiaNoite(ini).getTime(); t <= meiaNoite(fim).getTime(); t += DIA) dias.add(`${p.personId}|${iso(new Date(t))}`);
+  }
+  return dias.size;
+}
+
 // ─── Endereços ──────────────────────────────────────────────────────────────
 
 /** As telas do DP de cada passo do ciclo (os endereços `/dp2/…` ficam, decisão 5). */

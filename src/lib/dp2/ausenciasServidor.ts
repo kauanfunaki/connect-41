@@ -151,6 +151,35 @@ export async function guardarAnexoDoAtestado(tenantId: string, personId: string,
 }
 
 /**
+ * Os atestados e as faltas — abonadas ou não — que tocam `[de, ate]`
+ * ("AAAA-MM-DD"), das empresas pedidas ou do escritório inteiro: o
+ * absenteísmo dos Indicadores de RH (08/12/2026, BUG-1273). Sem a tabela
+ * (deploy antes da migration) ou com o banco fora, nenhum.
+ */
+export async function ausenciasDoDpNaJanela(tenantId: string, janela: { de: string; ate: string }, companyIds?: readonly string[]): Promise<{ personId: string; inicio: string; fim: string }[]> {
+  try {
+    const linhas = await getPrisma().dp2Ausencia.findMany({
+      where: {
+        tenantId,
+        ...(companyIds ? { companyId: { in: [...companyIds] } } : {}),
+        inicio: { lte: new Date(`${janela.ate}T00:00:00Z`) },
+        fim: { gte: new Date(`${janela.de}T00:00:00Z`) },
+      },
+      select: { personId: true, inicio: true, fim: true },
+      take: 20000,
+    });
+    return linhas.map((l) => {
+      const inicio = l.inicio.toISOString().slice(0, 10);
+      const fim = l.fim.toISOString().slice(0, 10);
+      return { personId: l.personId, inicio, fim: fim >= inicio ? fim : inicio };
+    });
+  } catch (err) {
+    console.error("[dp2] atestados e faltas da janela", err);
+    return [];
+  }
+}
+
+/**
  * Os atestados e as faltas abonadas das pessoas que tocam `[de, ate]`, como
  * períodos "AAAA-MM-DD" — o que a Academia e o Meu dia contam como ausência.
  * Sem a tabela (deploy antes da migration) ou com o banco fora, nenhum.

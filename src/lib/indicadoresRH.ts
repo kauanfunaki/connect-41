@@ -11,7 +11,8 @@ import type { AuthContext } from "@/lib/auth/context";
 import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { AVISO_DAS_FERIAS_DIAS } from "@/lib/home/paineis";
 import { afastamentosDoDp } from "@/lib/dp/cicloServidor";
-import { diasDeAfastamentoNaJanela } from "@/lib/dp/ciclo";
+import { diasAusentesNaJanela } from "@/lib/dp/ciclo";
+import { ausenciasDoDpNaJanela } from "@/lib/dp2/ausenciasServidor";
 import { formatarReais } from "@/lib/format";
 import { nomeExibicao } from "@/lib/companyName";
 import {
@@ -92,8 +93,10 @@ export async function carregarIndicadoresRH(
   const desde = inicioDoMes(meses[0]);
   const mesesDoFunil = meses.slice(-MESES_DO_FUNIL);
   const recentes = diasAtras(agora, DIAS_RECENTES);
+  const hojeIso = agora.toISOString().slice(0, 10);
+  const deIso = recentes.toISOString().slice(0, 10);
 
-  const [pessoas, ausencias, horas, vagasAbertas, contratadas, ferias, candidaturas, folha] = await Promise.all([
+  const [pessoas, ausencias, atestadosEFaltas, horas, vagasAbertas, contratadas, ferias, candidaturas, folha] = await Promise.all([
     // Só quem pode aparecer na janela: no quadro hoje, ou que entrou ou saiu
     // dentro dela. Quem saiu antes dela não muda nenhum ponto.
     prisma.person.findMany({
@@ -109,6 +112,10 @@ export async function carregarIndicadoresRH(
     // MIG-1173, etapa 2 do DP único): antes eram os dias perdidos lançados no
     // DP atual. O recorte é pela empresa do evento.
     afastamentosDoDp(tenantId, recorte ? { companyIds: recorte.in } : {}),
+    // Os atestados e as faltas do DP (`dp2_ausencias`, 08/12/2026, BUG-1273),
+    // abonados ou não: sem eles o absenteísmo contava só o afastamento acima
+    // de 15 dias (o S-2230) e caía para perto de zero.
+    ausenciasDoDpNaJanela(tenantId, { de: deIso, ate: hojeIso }, recorte?.in),
     // As horas extras da folha do DP (07/12/2026, MIG-1173, etapa 3 do DP
     // único): os lançamentos das rubricas de hora extra (50%, 100% e, desde
     // 08/12/2026, as de percentual fixo da convenção, "HE_75") nas
@@ -178,11 +185,10 @@ export async function carregarIndicadoresRH(
 
   const quadro = quadroMensal(pessoas, meses);
   const headcount = pessoas.filter(noQuadroHoje).length;
-  // Os dias corridos de afastamento dentro dos últimos 30 dias (o S-2230 não
-  // tem "dias perdidos" lançados: conta-se o trecho do afastamento na janela).
-  const hojeIso = agora.toISOString().slice(0, 10);
-  const deIso = recentes.toISOString().slice(0, 10);
-  const diasPerdidos = ausencias.reduce((s, a) => s + diasDeAfastamentoNaJanela(a, deIso, hojeIso), 0);
+  // Os dias corridos de ausência dentro dos últimos 30 dias: o trecho do
+  // afastamento (S-2230) e dos atestados e faltas na janela, sem contar duas
+  // vezes o mesmo dia da mesma pessoa (o atestado longo vira S-2230 no 16º dia).
+  const diasPerdidos = diasAusentesNaJanela([...ausencias, ...atestadosEFaltas], deIso, hojeIso);
 
   return {
     meses,
