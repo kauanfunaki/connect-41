@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { MOTIVO_DO_OMIE } from "@/lib/integracoes/omie/virada";
 import { FileText, AlertCircle } from "lucide-react";
-import { FiltroDaColunaNaUrl, type CampoDoFunilNaUrl, type CarregarValoresDoFunil } from "@/components/shared/FiltroDeColunas";
 import type { VarianteDoBadge } from "@/components/ui/Badge";
 import { Selo, tomDaVariante } from "@/components/ui/Selo";
 import { TOM_DA_SITUACAO, tomDoFechamento } from "./tomDaSituacao";
@@ -16,7 +15,6 @@ import type { SituacaoDaConta } from "@/lib/financeiro/contas";
 import type { TipoDeConta } from "@/lib/financeiro/data";
 import type { LinhaDaTela } from "@/lib/financeiro/linhaDaTela";
 import { diaDaChave } from "@/lib/financeiro/paginaDeContas";
-import { valoresDoFunilDasContas } from "@/lib/financeiro/funilDasContas";
 import { AcoesDaConta } from "./AcoesDaConta";
 import { conferirConta } from "@/lib/financeiro/acoes";
 import { enviarParaAprovacao } from "@/app/(app)/aprovacoes/actions";
@@ -56,19 +54,12 @@ type Props = {
   filtrado: boolean;
   /** Hoje em São Paulo, do servidor — o relógio do navegador pode estar noutro fuso. */
   hojeISO: string;
-  /**
-   * A empresa da tela como vai na URL ("todas" ou o id) — o funil pede os
-   * valores dela. Sem ela (a tela ainda pede para escolher), não há funil.
-   */
-  empresa: string | null;
   /** Módulo de aprovações ligado e a pessoa atua nele: mostra "Enviar p/ aprovação". */
   podeEnviarParaAprovacao?: boolean;
   /** Módulo de pendências ligado e a pessoa atua nele: mostra "abrir pendência". */
   podeAbrirPendencia?: boolean;
   /** Mostra o centro de custo — só quando a empresa usa centro. */
   mostrarCentro?: boolean;
-  /** O funil de Categoria oferece o projeto — só quando alguma conta tem um. */
-  comProjeto?: boolean;
   /** Caixa de seleção por linha, ligada à barra `AcoesEmLoteDasContas`. */
   selecionar?: boolean;
   /**
@@ -87,19 +78,18 @@ type Props = {
  * linha da tabela. Desenhadas no servidor, as duas iam por extenso no RSC,
  * com as classes e as props das ações repetidas em cada conta.
  *
- * Os funis das colunas filtram pela URL, no servidor (`FiltroDaColunaNaUrl`):
- * numa lista paginada, filtrar só a página engana.
+ * As colunas filtram pela URL, no servidor, pelo painel do Filtros da barra
+ * (eram o funil da coluna até 07/12/2026, MEL-1206): numa lista paginada,
+ * filtrar só a página engana.
  */
 export function ContasTable({
   linhas,
   kind,
   filtrado,
   hojeISO,
-  empresa,
   podeEnviarParaAprovacao: moduloDeAprovacao = false,
   podeAbrirPendencia = false,
   mostrarCentro = false,
-  comProjeto = false,
   selecionar = false,
   mostrarEmpresa = true,
 }: Props) {
@@ -124,15 +114,6 @@ export function ContasTable({
       />
     );
   }
-
-  // O funil pede ao servidor os valores da coluna no recorte da tela inteira,
-  // não da página (ver `valoresDoFunilDasContas`).
-  const carregar: CarregarValoresDoFunil = (chave) => valoresDoFunilDasContas(kind, chave, empresa, params.toString());
-  const camposDaCategoria: CampoDoFunilNaUrl[] = [
-    { chave: "categoria", rotulo: "Categoria" },
-    ...(mostrarCentro ? [{ chave: "centro", rotulo: "Centro" }] : []),
-    ...(comProjeto ? [{ chave: "projeto", rotulo: "Projeto" }] : []),
-  ];
 
   // Cancelada por renegociação ou perda diz o nome: "cancelada" esconderia que
   // a dívida continua num acordo, ou que alguém decidiu dar por perdida.
@@ -297,32 +278,12 @@ export function ContasTable({
                   <MarcarTodasAsContas />
                 </th>
               )}
-              <th className="px-4 py-3">
-                {empresa ? (
-                  <FiltroDaColunaNaUrl rotulo="Vencimento" campos={[{ chave: "vencimento", rotulo: "Vencimento" }]} carregar={carregar} />
-                ) : (
-                  "Vencimento"
-                )}
-              </th>
-              <th className="px-4 py-3">
-                {empresa ? (
-                  <FiltroDaColunaNaUrl rotulo={nomeDaContraparte} campos={[{ chave: "contraparte", rotulo: nomeDaContraparte }]} carregar={carregar} />
-                ) : (
-                  nomeDaContraparte
-                )}
-              </th>
-              <th className="px-4 py-3">
-                {empresa ? <FiltroDaColunaNaUrl rotulo="Categoria" campos={camposDaCategoria} carregar={carregar} /> : "Categoria"}
-              </th>
+              <th className="px-4 py-3">Vencimento</th>
+              <th className="px-4 py-3">{nomeDaContraparte}</th>
+              <th className="px-4 py-3">Categoria</th>
               <th className="px-4 py-3">Competência</th>
               <th className="px-4 py-3">Valor</th>
-              <th className="px-4 py-3">
-                {empresa ? (
-                  <FiltroDaColunaNaUrl rotulo="Situação" campos={[{ chave: "situacao", rotulo: "Situação" }]} carregar={carregar} align="right" />
-                ) : (
-                  "Situação"
-                )}
-              </th>
+              <th className="px-4 py-3">Situação</th>
               <th className="px-4 py-3">
                 <span className="sr-only">Ações</span>
               </th>

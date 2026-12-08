@@ -565,7 +565,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
-      "Por padrão, a lista esconde os inativos. Quando houver algum, o aviso acima da tabela mostra quantos ficaram de fora, com o botão “Mostrar todos”.",
+      "Por padrão, a lista esconde os inativos. Em “Filtros”, as abas “Ativos”, “Inativos” e “Todos” dizem quantos há em cada uma.",
       "A busca em todas as empresas mostra até 50 pessoas. Se não achar quem procura, digite mais do nome ou o CPF.",
       "A equipe do próprio escritório é o quadro da empresa marcada como “do escritório”, que aparece no alto do campo “Empresa”. Quem marca é o administrador, na ficha da empresa.",
       "A tela é do DP. Para o Recrutamento também usá-la, o administrador liga o setor em Configurações › Setores e módulos, no “Também em…”.",

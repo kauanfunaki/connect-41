@@ -1,7 +1,8 @@
 "use server";
 
 // Os valores de um funil das colunas de Contas a pagar e a receber, pedidos
-// quando o funil abre (13/11/2026). Ver `opcoesDoFunil` e `FiltroDaColunaNaUrl`.
+// quando o campo abre no painel do Filtros (13/11/2026; era o funil da coluna
+// até 07/12/2026). Ver `opcoesDoFunil`.
 
 import { getAuthContext } from "@/lib/auth/context";
 import { leituraNoFoco } from "@/lib/empresas/focoServidor";
@@ -9,7 +10,23 @@ import { MODULO_DO_TIPO } from "./acessoDaConta";
 import { podeUsarATelaDeContas } from "./acessoDaTelaDeContas";
 import { opcoesDoFunil, type OpcaoDoFunilDeContas } from "./data";
 import { recorteDaUrl } from "./exportacao";
-import { ehChaveDoFunil, funisDaConsulta } from "./paginaDeContas";
+import { SEM_VALOR_NO_FILTRO, ehChaveDoFunil, funisDaConsulta } from "./paginaDeContas";
+
+/**
+ * Os valores de um campo de coluna no painel do Filtros (07/12/2026,
+ * MEL-1206): os mesmos do funil, no formato das opções do `FiltrosDaTela`,
+ * com o vazio ("(sem categoria)") como "sem".
+ */
+export async function opcoesDoFiltroDasContas(
+  kind: unknown,
+  chave: unknown,
+  empresa: unknown,
+  consulta: unknown
+): Promise<{ value: string; label: string; n: number }[] | { erro: string }> {
+  const r = await valoresDoFunilDasContas(kind, chave, empresa, consulta);
+  if (!Array.isArray(r)) return r;
+  return r.map((o) => ({ value: o.valor === "" ? SEM_VALOR_NO_FILTRO : o.valor, label: o.rotulo, n: o.n }));
+}
 
 /**
  * O funil de uma coluna: os valores, com a contagem de cada um, do recorte da

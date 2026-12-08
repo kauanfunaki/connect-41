@@ -139,7 +139,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Na barra lateral, clique em “Cadastros” e escolha “Empresas”.",
           "Digite parte do nome ou do ID no campo “Buscar por nome ou ID…”.",
           "Para trocar o status mostrado, clique em “Filtros” e escolha “Ativo”, “Prospecto”, “Inativo”, “Cancelado” ou “Todos, incluindo inativos”.",
-          "Para filtrar por regime ou cidade, clique no funil ao lado do título das colunas “Regime” e “Localização” e marque os valores.",
+          "Para filtrar por regime ou cidade, clique em “Filtros” e escolha “Regime” ou “Localização”.",
           "Se a empresa tiver filiais, clique na seta ao lado do nome para mostrá-las.",
         ],
       },
@@ -207,7 +207,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
-      "Por padrão a lista mostra só as empresas em operação. Inativas e canceladas ficam de fora, e um aviso com “Mostrar todas” diz quantas são.",
+      "Por padrão a lista mostra só as empresas em operação. Inativas e canceladas ficam de fora: em “Filtros”, as abas “Ativas”, “Inativas” e “Todas” dizem quantas há em cada uma.",
       "Inativar não apaga nada: a empresa só sai da lista padrão e pode ser reativada depois.",
       "Cadastrar, editar e inativar empresas é para administradores e gestores de setor. Excluir de vez é só para administradores.",
       "Empresa com mais de 2.000 notas fiscais não pode ser excluída por aqui: é histórico de verdade. Inative.",
@@ -949,7 +949,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Entre no setor e abra “Cargos e salários” na barra lateral.",
           "Cada bloco é uma família de cargos, com a quantidade de cargos e de colaboradores.",
           "Em cada linha, veja o “Nível”, o “Cargo”, a “Empresa”, a “Área”, as “Pessoas” no cargo e a “Faixa salarial”.",
-          "Use o funil das colunas “Nível”, “Empresa” e “Área” para filtrar a família.",
+          "Para filtrar a família por nível, empresa ou área, clique em “Filtros”, acima da tabela.",
         ],
       },
       {

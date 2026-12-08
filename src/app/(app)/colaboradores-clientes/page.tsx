@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
-import { CascoDaTabela, ForaDaLista, contarItens } from "@/components/shared/CascoDaTabela";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { ColaboradoresTable, type LinhaDaTabelaDeColaboradores } from "@/components/colaboradores/ColaboradoresTable";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
@@ -18,7 +18,7 @@ import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
 import { comAsDoEscritorioNoAlto } from "@/lib/empresas/doEscritorio";
-import { resolvePersonActiveFilter, estaOcultandoInativos, situacaoSelecionada, campoDaSituacaoDaPessoa, SITUACAO_TODOS } from "@/lib/personActiveFilter";
+import { resolvePersonActiveFilter, situacaoSelecionada, situacaoDaPessoa } from "@/lib/personActiveFilter";
 import { LIMITE_DA_BUSCA, modoDaTela, termoDaBusca } from "@/lib/colaboradores/busca";
 import { buscarEmTodasAsEmpresas, colaboradoresDaEmpresa, lerResumoDaEmpresa, type LinhaDeColaborador } from "@/lib/colaboradores/consultas";
 import { numerosDoResumo } from "@/lib/colaboradores/resumoDaEmpresa";
@@ -124,13 +124,10 @@ export default async function ColaboradoresClientesPage({
   // No `FiltrosDaTela` desde 04/12/2026 (MEL-1068), com a etiqueta do filtro
   // ligado: ele guarda o resto da URL (a empresa, a busca), que o painel
   // próprio de antes repassava à mão. "Cadastro", e não "Situação": aqui a
-  // situação é a do vínculo (ativo, em férias, desligado…).
-  const filtros = <FiltrosDaTela naBarra campos={[campoDaSituacaoDaPessoa("Cadastro")]} />;
-  /** O aviso dos inativos fora da lista, na barra, ao lado da contagem (25/11/2026, melhoria-814). */
-  function avisoDosInativos(ocultos: number, todosHref: string) {
-    if (!estaOcultandoInativos(filtro)) return undefined;
-    return <ForaDaLista n={ocultos} um="inativo oculto" varios="inativos ocultos" href={todosHref} />;
-  }
+  // situação é a do vínculo (ativo, em férias, desligado…). Desde 07/12/2026
+  // (MEL-1206) em abas no topo do painel, com a contagem de cada uma — era o
+  // "N inativos ocultos · Mostrar todos" ao lado da contagem.
+  const filtros = (n: { ativos: number; inativos: number }) => <FiltrosDaTela naBarra campos={[]} situacao={situacaoDaPessoa(n, { rotulo: "Cadastro" })} />;
   function href(extra: Record<string, string | undefined>) {
     const q = new URLSearchParams();
     const juntos: Record<string, string | undefined> = { empresa: companyId ?? undefined, search: busca ?? undefined, situacao, ...extra };
@@ -154,7 +151,7 @@ export default async function ColaboradoresClientesPage({
 
   // ─── A busca em todas as empresas ──────────────────────────────────────────
   if (modo === "busca" && busca) {
-    const { itens, temMais, inativos } = await buscarEmTodasAsEmpresas(ctx, busca, filtro);
+    const { itens, temMais, ativos, inativos } = await buscarEmTodasAsEmpresas(ctx, busca, filtro);
     return tela(
       <>
         <CascoDaTabela
@@ -164,8 +161,7 @@ export default async function ColaboradoresClientesPage({
               <span className="font-normal text-fg-muted"> em todas as empresas</span>
             </>
           }
-          filtros={filtros}
-          fora={avisoDosInativos(inativos, href({ situacao: SITUACAO_TODOS }))}
+          filtros={filtros({ ativos, inativos })}
         >
           {itens.length === 0 ? (
             <EmptyState
@@ -204,7 +200,7 @@ export default async function ColaboradoresClientesPage({
 
   // ─── A empresa escolhida ───────────────────────────────────────────────────
   const pagina = Math.max(1, parseInt(params.page ?? "1") || 1);
-  const [{ linhas, total, inativos }, resumo] = await Promise.all([
+  const [{ linhas, total, ativos, inativos }, resumo] = await Promise.all([
     colaboradoresDaEmpresa(ctx, companyId, filtro, { numero: pagina, tamanho: POR_PAGINA }),
     lerResumoDaEmpresa(ctx, companyId, new Date()),
   ]);
@@ -222,8 +218,7 @@ export default async function ColaboradoresClientesPage({
           ela procura em todas, não só nesta. */}
       <CascoDaTabela
         contagem={contarItens(total, "colaborador", "colaboradores")}
-        filtros={filtros}
-        fora={avisoDosInativos(inativos, href({ situacao: SITUACAO_TODOS }))}
+        filtros={filtros({ ativos, inativos })}
       >
         {linhas.length === 0 ? (
           <EmptyState

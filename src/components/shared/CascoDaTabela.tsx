@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { PainelDasColunas } from "@/components/shared/FiltroDeColunas";
+import { ContagemDaLista, RecorteDasColunas } from "@/components/shared/recorteDasColunas";
 
 /**
  * O casco da lista com a barra no topo (revisão de 05/10/2026, opção B
- * escolhida pelo Kauan): à esquerda quantos itens a lista tem — e o total,
- * quando é dinheiro —; à direita a busca e o botão Filtros, com as etiquetas
- * do que está filtrado. Substitui a fileira em que o Filtros ficava sozinho
- * entre o topo da tela e a tabela.
+ * escolhida pelo Kauan). Desde 07/12/2026 (Notion 07/12, ponto 29, MEL-1206)
+ * a barra é uma só em toda tabela: à esquerda a busca, o botão Filtros (com as
+ * etiquetas do que está filtrado) e os botões da lista; à direita quantos
+ * itens a lista tem — e o total, quando é dinheiro. Era o contrário (a
+ * contagem à esquerda), com Chamados e a Auditoria já neste desenho.
  *
  * - No computador, barra e tabela são um cartão só: o casco desenha borda,
  *   fundo e sombra, e a tabela de dentro (`TabelaNoDesktop padrao` ou o div
@@ -15,6 +18,9 @@ import Link from "next/link";
  *   barra fica num cartão próprio em cima deles.
  * - A lista vazia entra no mesmo casco: a barra continua à vista, e é nela que
  *   se tira o filtro que esvaziou a lista.
+ * - As colunas filtráveis da tabela de dentro (`FiltroDaColuna`) entram como
+ *   campos do painel do Filtros da barra — o funil no cabeçalho saiu. Sem
+ *   `filtros`, o casco põe um painel só com elas.
  *
  * Quando **não** usar: filtro que comanda a tela inteira (DRE, painel da
  * Gestão, relatórios) e lista em cartões sem tabela — ali o Filtros segue
@@ -29,7 +35,6 @@ export function CascoDaTabela({
   acoes,
   children,
   className = "",
-  buscaAEsquerda = false,
   lote,
   recortes,
 }: {
@@ -53,7 +58,11 @@ export function CascoDaTabela({
   contagem?: ReactNode;
   /** O valor somado da lista, quando ela é de dinheiro. */
   total?: ReactNode;
-  /** O que a lista esconde por padrão (os inativos), ao lado da contagem. Ver `ForaDaLista`. */
+  /**
+   * Um aviso ao lado da contagem (`ForaDaLista`: os ex-clientes fora da
+   * auditoria). Os inativos escondidos por padrão não vêm mais aqui: são as
+   * abas de situação do `FiltrosDaTela` (07/12/2026, MEL-1206).
+   */
   fora?: ReactNode;
   busca?: ReactNode;
   /** O `FiltrosDaTela` com `naBarra` — o botão e as etiquetas. */
@@ -62,79 +71,72 @@ export function CascoDaTabela({
   acoes?: ReactNode;
   children: ReactNode;
   className?: string;
-  /** Busca na frente, ocupando o espaço livre, e a contagem à direita (27/10/2026, como em Chamados). */
+  /** Desde 07/12/2026 é o único desenho da barra: aceito e ignorado. */
   buscaAEsquerda?: boolean;
 }) {
+  // O recorte das colunas da tabela de dentro fica em volta das duas barras, a
+  // do lote e a de sempre: marcar uma linha não perde o filtro.
   if (lote) return (
-    <div className={`c41-casco ${className}`.trim()}>
-      <div
-        role="region"
-        aria-label="Ações com as selecionadas"
-        className="c41-casco-barra flex flex-wrap items-center gap-x-3 gap-y-2 min-h-[52px] px-4 py-2.5 mb-2 bg-brand-subtle border border-brand/30 rounded-lg shadow-xs text-ui"
-      >
-        {lote}
+    <RecorteDasColunas>
+      <div className={`c41-casco ${className}`.trim()}>
+        <div
+          role="region"
+          aria-label="Ações com as selecionadas"
+          className="c41-casco-barra flex flex-wrap items-center gap-x-3 gap-y-2 min-h-[52px] px-4 py-2.5 mb-2 bg-brand-subtle border border-brand/30 rounded-lg shadow-xs text-ui"
+        >
+          {lote}
+        </div>
+        {children}
       </div>
-      {children}
-    </div>
+    </RecorteDasColunas>
   );
   const temResumo = Boolean(contagem || total || fora);
-  const temControles = Boolean(busca || filtros || acoes);
-  // `p-0.5 -m-0.5`: a folga para o anel de foco do segmento não ser cortado
-  // pela rolagem lateral.
-  const blocoDosRecortes = recortes ? <div className="max-w-full overflow-x-auto p-0.5 -m-0.5">{recortes}</div> : null;
-  const resumo = temResumo && (
-    <p className={`flex flex-wrap items-baseline gap-x-2 min-w-0 text-ui${buscaAEsquerda ? " ml-auto" : ""}`}>
-      {contagem && <span className="font-semibold text-fg">{contagem}</span>}
-      {total && <span className="text-fg-muted tabular-nums">{total}</span>}
-      {fora}
-    </p>
-  );
-  if (buscaAEsquerda) return (
-    <div className={`c41-casco ${className}`.trim()}>
-      <div className="c41-casco-barra flex flex-wrap items-center gap-x-4 gap-y-2 min-h-[52px] px-4 py-2.5 mb-2 bg-surface border border-border rounded-lg shadow-xs">
-        {blocoDosRecortes}
-        {busca && <div className="flex-1 min-w-52 max-w-md">{busca}</div>}
-        {(filtros || acoes) && <div className="flex flex-wrap items-center gap-2 min-w-0">{filtros}{acoes}</div>}
-        {resumo}
-      </div>
-      {children}
-    </div>
-  );
   return (
-    <div className={`c41-casco ${className}`.trim()}>
-      <div className="c41-casco-barra flex flex-wrap items-center gap-x-4 gap-y-2 min-h-[52px] px-4 py-2.5 mb-2 bg-surface border border-border rounded-lg shadow-xs">
-        {blocoDosRecortes}
-        {temResumo && (
-          <p className="flex flex-wrap items-baseline gap-x-2 min-w-0 text-ui">
-            {contagem && <span className="font-semibold text-fg">{contagem}</span>}
-            {total && <span className="text-fg-muted tabular-nums">{total}</span>}
-            {fora}
-          </p>
-        )}
-        {temControles && (
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-2 min-w-0">
-            {busca}
+    <RecorteDasColunas>
+      <div className={`c41-casco ${className}`.trim()}>
+        <div className="c41-casco-barra flex flex-wrap items-center gap-x-4 gap-y-2 min-h-[52px] px-4 py-2.5 mb-2 bg-surface border border-border rounded-lg shadow-xs">
+          {/* `p-0.5 -m-0.5`: a folga para o anel de foco do segmento não ser
+              cortado pela rolagem lateral. */}
+          {recortes && <div className="max-w-full overflow-x-auto p-0.5 -m-0.5">{recortes}</div>}
+          {busca && <div className="flex-1 min-w-52 max-w-md">{busca}</div>}
+          <div className="flex flex-wrap items-center gap-2 min-w-0 empty:hidden">
             {filtros}
+            {/* O painel só com as colunas da tabela: some quando não há coluna
+                filtrável ou quando o `filtros` já é um `FiltrosDaTela`. */}
+            <PainelDasColunas />
             {acoes}
           </div>
-        )}
+          {temResumo && (
+            <p className="ml-auto flex flex-wrap items-baseline gap-x-2 min-w-0 text-ui">
+              {contagem && (
+                <span className="font-semibold text-fg">
+                  <ContagemDaLista>{contagem}</ContagemDaLista>
+                </span>
+              )}
+              {total && <span className="text-fg-muted tabular-nums">{total}</span>}
+              {fora}
+            </p>
+          )}
+        </div>
+        {children}
       </div>
-      {children}
-    </div>
+    </RecorteDasColunas>
   );
 }
 
 /**
- * "· 12 inativas ocultas · Mostrar todas", ao lado da contagem (25/11/2026,
- * melhoria-814): era uma frase acima da tabela, fora dela ("12 empresas
- * inativas ou canceladas fora desta lista."). Sem nada escondido, nada.
+ * Um aviso ao lado da contagem: "· 9 ex-clientes fora · Ver" (25/11/2026,
+ * melhoria-814). Sem nada de fora, nada. Até 07/12/2026 era também o
+ * "· 12 inativas ocultas · Mostrar todas" das listas que escondem os inativos;
+ * esse virou as abas "Ativas · Inativas · Todas" no topo do painel do Filtros
+ * (`situacao` do `FiltrosDaTela`, Notion 07/12 ponto 29, MEL-1206).
  */
 export function ForaDaLista({
   n,
   um,
   varios,
   href,
-  acao = "Mostrar todos",
+  acao = "Ver",
   botao,
 }: {
   n: number;

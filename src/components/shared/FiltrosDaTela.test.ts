@@ -148,3 +148,41 @@ describe("FiltrosDaTela — etiquetas com teto e recolhidas", () => {
     expect(recortes[0]!.etiquetas.map((e) => e.chave)).toEqual(["situacao", "sistema", "responsavel"]);
   });
 });
+
+// 07/12/2026, Notion 07/12 ponto 29 (MEL-1206): a situação da lista em abas no
+// topo do painel, com a contagem de cada uma, no lugar do "N inativas ocultas ·
+// Mostrar todas"; e a contagem de cada opção à direita do rótulo.
+describe("FiltrosDaTela — as abas de situação no topo do painel", () => {
+  const SITUACAO = {
+    chave: "status",
+    abas: [
+      { value: "", label: "Ativas", n: 312 },
+      { value: "inativas", label: "Inativas", n: 12 },
+      { value: "todos", label: "Todas", n: 324 },
+    ],
+  };
+  async function desenharCom(url: string, campos: CampoDeFiltro[] = []) {
+    busca = new URLSearchParams(url);
+    const { FiltrosDaTela } = await import("./FiltrosDaTela");
+    return renderToStaticMarkup(React.createElement(FiltrosDaTela, { campos, situacao: SITUACAO, naBarra: true }));
+  }
+
+  it("as três abas com a contagem, antes dos campos; sem parâmetro, Ativas e nenhum filtro ligado", async () => {
+    const html = await desenharCom("", [{ chave: "regime", rotulo: "Regime", opcoes: [{ value: "SN", label: "Simples Nacional", n: 201 }] }]);
+    expect(html).toContain('aria-label="Situação"');
+    for (const t of ["Ativas", "Inativas", "Todas", "312", "12", "324"]) expect(html).toContain(t);
+    expect(html.indexOf("Ativas")).toBeLessThan(html.indexOf("Regime"));
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Ativas/);
+    expect(html).toContain('data-botao-filtros="0"');
+    expect(html).not.toContain("Tirar o filtro de situação");
+    // A contagem da opção, à direita do rótulo.
+    expect(html).toMatch(/Simples Nacional<\/span><span[^>]*><span[^>]*>201<\/span>/);
+  });
+
+  it("outra aba liga o filtro: conta no botão e ganha a etiqueta com o ×", async () => {
+    const html = await desenharCom("status=inativas");
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Inativas/);
+    expect(html).toContain('data-botao-filtros="1"');
+    expect(html).toContain('aria-label="Tirar o filtro de situação"');
+  });
+});
