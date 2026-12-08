@@ -76,7 +76,7 @@ export async function AtestadosEFaltas({
         <VazioDeSecao>Nenhum atestado ou falta em {periodoPorExtensoDaAusencia(de, ate)}.</VazioDeSecao>
       ) : (
         <TabelaPadrao className="mb-4">
-          <table className="w-full min-w-[760px]">
+          <table className="w-full min-w-3xl">
             <thead>
               <tr>
                 <th className={TH}>Colaborador</th>
@@ -102,7 +102,7 @@ export async function AtestadosEFaltas({
                     </td>
                     <td className={`${TD} align-middle tabular-nums`}>{periodoPorExtensoDaAusencia(inicio, fim)}</td>
                     <td className={`${TD} align-middle`}>{!l.cid ? <span className="text-fg-muted">—</span> : verCid ? l.cid : <span className="text-fg-muted">Restrito</span>}</td>
-                    <td className={`${TD} align-middle max-w-[280px] truncate`} title={l.motivo ?? undefined}>
+                    <td className={`${TD} align-middle max-w-72 truncate`} title={l.motivo ?? undefined}>
                       {l.motivo ?? <span className="text-fg-muted">—</span>}
                     </td>
                     <td className={TD}>
