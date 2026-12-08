@@ -421,7 +421,7 @@ export function GlobalSearch({
             setMobileExpanded(true);
             setOpen(true);
           }}
-          aria-label="Buscar empresas, colaboradores, telas…"
+          aria-label="Buscar empresas, pessoas, telas…"
           aria-expanded={mobileExpanded}
           // Com o campo aberto ao lado, a dica cobriria o campo.
           data-dica={mobileExpanded ? undefined : "Buscar (Ctrl K)"}
@@ -441,8 +441,8 @@ export function GlobalSearch({
                 onChange={aoDigitar}
                 onFocus={() => setOpen(true)}
                 onKeyDown={aoTeclar}
-                placeholder="Buscar empresas, colaboradores, telas…"
-                aria-label="Buscar empresas, colaboradores, telas…"
+                placeholder="Buscar empresas, pessoas, telas…"
+                aria-label="Buscar empresas, pessoas, telas…"
                 {...propsDoCombobox}
                 className="w-full min-w-0 h-full bg-transparent text-search text-fg placeholder:text-fg-muted outline-none border-none focus-visible:shadow-none!"
               />
@@ -471,7 +471,7 @@ export function GlobalSearch({
             onFocus={() => setOpen(true)}
             onKeyDown={aoTeclar}
             placeholder="Buscar…"
-            aria-label="Buscar empresas, colaboradores, telas…"
+            aria-label="Buscar empresas, pessoas, telas…"
             {...propsDoCombobox}
             className="w-full min-w-0 h-full bg-transparent text-search text-fg placeholder:text-fg-muted outline-none border-none focus-visible:shadow-none!"
           />
@@ -513,8 +513,8 @@ export function GlobalSearch({
               onChange={aoDigitar}
               onFocus={() => setOpen(true)}
               onKeyDown={aoTeclar}
-              placeholder="Buscar empresas, colaboradores…"
-              aria-label="Buscar empresas, colaboradores, telas…"
+              placeholder="Buscar empresas, pessoas…"
+              aria-label="Buscar empresas, pessoas, telas…"
               {...propsDoCombobox}
               className="w-full h-full bg-transparent text-input text-fg placeholder:text-fg-muted outline-none border-none focus-visible:shadow-none!"
             />

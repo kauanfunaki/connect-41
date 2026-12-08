@@ -58,7 +58,7 @@ describe("EmpresaNaCelula e Selo com ponto", () => {
   });
 
   it("o selo fica neutro e só o ponto leva a cor", () => {
-    const h = renderToStaticMarkup(React.createElement(Selo, { tom: "neutro", ponto: "var(--c41-grupo-financeiro)" }, "Financeiro"));
+    const h = renderToStaticMarkup(React.createElement(Selo, { tom: "neutro", ponto: "var(--c41-grupo-financeiro)" } as React.ComponentProps<typeof Selo>, "Financeiro"));
     expect(h).toContain("bg-surface-2 text-fg-muted");
     expect(h).toContain('style="background-color:var(--c41-grupo-financeiro)"');
     expect(h).toContain('aria-hidden="true"');

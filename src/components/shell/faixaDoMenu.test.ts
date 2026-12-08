@@ -216,7 +216,7 @@ describe("menu recolhido: a faixa de ícones", () => {
 
   it("a busca vira a lupa, com o atalho na dica", () => {
     const aside = lateral(casco(true));
-    const lupa = tagCom(aside, "Buscar empresas, colaboradores, telas…");
+    const lupa = tagCom(aside, "Buscar empresas, pessoas, telas…");
     expect(lupa).toMatch(/^<button/);
     expect(lupa).toContain('data-dica="Buscar (Ctrl K)"');
     expect(aside).not.toContain('placeholder="Buscar…"');
