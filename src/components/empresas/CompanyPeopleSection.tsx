@@ -24,7 +24,7 @@ export function CompanyPeopleSection({ companyId, people }: Props) {
           aba "Pessoas", logo acima. Fica a ação, no canto. */}
       <div className="flex items-center justify-end gap-3 mb-3">
         {/* Era link de texto (30/09): ação de cabeçalho de seção é botão. */}
-        <Button href={`/colaboradores-clientes?empresa=${companyId}`} variant="secondary" size="xs">
+        <Button href={`/dp2/colaboradores?empresa=${companyId}`} variant="secondary" size="xs">
           Ver todas <ArrowRight size={14} />
         </Button>
       </div>

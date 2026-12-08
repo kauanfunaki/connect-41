@@ -27,7 +27,7 @@ function ambiente(): AmbienteDosCartoes {
     "bpo_conciliacao",
   ].map((c) => [c, { ligado: true, setores: ["bpo"] }]);
   return {
-    modulos: new Map([...modulos, ["dp_colaboradores", { ligado: true, setores: ["dp"] }]]),
+    modulos: new Map([...modulos, ["dp2_colaboradores", { ligado: true, setores: ["dp"] }], ["dp2_ferias", { ligado: true, setores: ["dp"] }], ["dp2_rescisoes", { ligado: true, setores: ["dp"] }], ["dp2_painel", { ligado: true, setores: ["dp"] }]]),
     setores: new Set(["bpo", "dp", "fiscal"]),
     helpdesk: { ligado: false, setores: ["tech"] },
   };

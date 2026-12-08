@@ -3,15 +3,17 @@
 // férias não pode ser aprovada/programada sobre uma escala de trabalho já
 // lançada — nenhum dos dois lados sobrescreve o outro silenciosamente, o
 // usuário precisa resolver o conflito manualmente antes.
+//
+// Desde 07/12/2026 (MIG-1173, etapa 2 do DP único) as férias são as gravadas
+// no DP (`Dp2Ferias`): gravar é o que confirma as férias (o recibo é pago
+// antes do gozo), então toda gravada trava a escala nos dias do gozo. Antes
+// eram as aprovadas, programadas ou em gozo do DP atual.
 import { getPrisma } from "@/lib/prisma";
-import type { VacationStatus } from "@/generated/prisma/enums";
-
-// Estágios em que a férias está confirmada o suficiente para travar escala
-// nova — os estágios anteriores (PLANEJADA/SOLICITADA/EM_ANALISE) ainda podem
-// não se confirmar, então não bloqueiam.
-export const COMMITTED_VACATION_STATUSES: VacationStatus[] = ["APROVADA", "PROGRAMADA", "EM_GOZO"];
+import { fimDoGozo } from "@/lib/dp/ciclo";
 
 export type VacationConflict = { id: string; startDate: Date; returnDate: Date };
+
+const DIA = 86_400_000;
 
 export async function findVacationConflictForDate(
   tenantId: string,
@@ -19,18 +21,16 @@ export async function findVacationConflictForDate(
   date: Date
 ): Promise<VacationConflict | null> {
   const prisma = getPrisma();
-  const vacation = await prisma.vacation.findFirst({
-    where: {
-      tenantId,
-      personId,
-      status: { in: COMMITTED_VACATION_STATUSES },
-      startDate: { lte: date },
-      returnDate: { gte: date },
-    },
-    select: { id: true, startDate: true, returnDate: true },
+  // O gozo tem no máximo 30 dias: só as que começam até 30 dias antes do dia podem cobri-lo.
+  const candidatas = await prisma.dp2Ferias.findMany({
+    where: { tenantId, personId, inicioGozo: { lte: date, gte: new Date(date.getTime() - 31 * DIA) } },
+    select: { id: true, inicioGozo: true, diasGozo: true },
+    orderBy: { inicioGozo: "desc" },
   });
-  if (!vacation || !vacation.startDate || !vacation.returnDate) return null;
-  return { id: vacation.id, startDate: vacation.startDate, returnDate: vacation.returnDate };
+  const dia = date.toISOString().slice(0, 10);
+  const f = candidatas.find((c) => fimDoGozo(c.inicioGozo, c.diasGozo) >= dia);
+  if (!f) return null;
+  return { id: f.id, startDate: f.inicioGozo, returnDate: new Date(f.inicioGozo.getTime() + f.diasGozo * DIA) };
 }
 
 export type ScheduleConflict = { id: string; date: Date };

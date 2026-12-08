@@ -35,7 +35,8 @@ const REGRAS: Partial<Record<HomeWidgetKey, Regra[]>> = {
   "painel-processos": [{ modulo: "societario_processos", acesso: "agir" }],
   // As telas do DP não têm gate próprio (achado de 30/09, no Quadro); o painel
   // pede o setor, senão aparecia para a empresa inteira.
-  "painel-dp": [{ modulo: "dp_colaboradores", acesso: "ver" }],
+  // Desde 07/12/2026 (MIG-1173, etapa 2 do DP único), o módulo dos Colaboradores do DP.
+  "painel-dp": [{ modulo: "dp2_colaboradores", acesso: "ver" }],
   "painel-recrutamento": [{ modulo: "recrutamento_vagas", acesso: "ver" }],
   "painel-certificados": [{ modulo: "tech_certificados", acesso: "ver" }],
 };

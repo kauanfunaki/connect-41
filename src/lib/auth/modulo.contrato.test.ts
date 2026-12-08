@@ -22,7 +22,6 @@ const PASTAS = [
   "indicadores-rh",
   "cargos-salarios",
   "candidatos",
-  "colaboradores-clientes",
   "pessoas/[id]/afastamentos",
   "pessoas/[id]/horas-extras",
   "pessoas/[id]/escala",
@@ -67,13 +66,14 @@ describe("gate de módulo nas telas do DP, Gestão de RH e Recrutamento", () => 
 
   it.each(telas.map((f) => [nome(f), f]))("tela %s abre pelo gate", (_, f) => {
     const s = readFileSync(f, "utf8");
-    expect(s).toMatch(/abrirTelaDoModulo\("[a-z_]+"\)/);
+    // Com dígito desde a etapa 2 do DP único (07/12/2026): as telas do DP são `dp2_*`.
+    expect(s).toMatch(/abrirTelaDoModulo\("[a-z0-9_]+"\)/);
     expect(s).not.toMatch(/canWrite\(ctx\.role\)/);
   });
 
   it.each(acoes.map((f) => [nome(f), f]))("ação %s checa o módulo antes de gravar", (_, f) => {
     const s = readFileSync(f, "utf8");
-    expect(s).toMatch(/podeNoModulo\(ctx, "[a-z_]+", "(agir|gerir)"\)/);
+    expect(s).toMatch(/podeNoModulo\(ctx, "[a-z0-9_]+", "(agir|gerir)"\)/);
     expect(s).not.toMatch(/canWrite\(ctx\.role\)|canWriteEntity\(ctx\)/);
   });
 });

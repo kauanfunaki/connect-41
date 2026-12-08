@@ -70,10 +70,10 @@ const VINCULO_LINKS: OperationLink[] = [
 ];
 
 const TRABALHISTA_LINKS: OperationLink[] = [
-  { href: "salario", label: "Salário", description: "Dados bancários e histórico de reajustes", icon: <Wallet size={16} /> },
-  { href: "ferias", label: "Férias", description: "Períodos aquisitivo e concessivo", icon: <Palmtree size={16} /> },
-  { href: "afastamentos", label: "Afastamentos", description: "Afastamentos e atestados", icon: <Stethoscope size={16} /> },
-  { href: "desligamento", label: "Desligamento", description: "Processo de desligamento, se houver", icon: <UserMinus size={16} /> },
+  { href: "salario", label: "Contrato e salário", description: "No DP: o contrato do cálculo, o salário e a conta", icon: <Wallet size={16} /> },
+  { href: "ferias", label: "Férias", description: "No DP: os períodos aquisitivos e as férias gravadas", icon: <Palmtree size={16} /> },
+  { href: "afastamentos", label: "Afastamentos", description: "No DP: o afastamento (S-2230) no eSocial", icon: <Stethoscope size={16} /> },
+  { href: "desligamento", label: "Rescisão", description: "No DP: a rescisão, que grava o desligamento", icon: <UserMinus size={16} /> },
   { href: "horas-extras", label: "Horas extras", description: "Lançamentos e aprovações", icon: <Clock size={16} /> },
   { href: "exames", label: "Exames admissionais", description: "Exames e ASO", icon: <ClipboardCheck size={16} /> },
   { href: "avaliacoes", label: "Avaliações de desempenho", description: "Ciclos de avaliação", icon: <Star size={16} /> },
@@ -83,13 +83,17 @@ const TRABALHISTA_LINKS: OperationLink[] = [
 
 // Cada atalho abre uma tela de um módulo do DP, que responde 404 a quem não é
 // do setor que opera o módulo (02/10/2026). Quem não alcança não vê o atalho.
+//
+// Salário, férias, afastamentos e desligamento levam às telas do DP desde
+// 07/12/2026 (MIG-1173, etapa 2 do DP único): o endereço da ficha redireciona
+// (src/lib/dp/irParaODpServidor.ts), e o módulo do atalho é o da tela de lá.
 const MODULO_DO_ATALHO: Record<string, string> = {
   escala: "dp_escalas",
   beneficios: "dp_colaboradores",
-  salario: "dp_colaboradores",
-  ferias: "dp_colaboradores",
-  afastamentos: "dp_afastamentos",
-  desligamento: "dp_colaboradores",
+  salario: "dp2_colaboradores",
+  ferias: "dp2_ferias",
+  afastamentos: "dp2_esocial",
+  desligamento: "dp2_rescisoes",
   "horas-extras": "dp_horas_extras",
   exames: "dp_colaboradores",
   avaliacoes: "dp_avaliacoes",

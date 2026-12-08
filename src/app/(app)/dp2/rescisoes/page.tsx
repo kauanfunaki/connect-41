@@ -181,11 +181,6 @@ export default async function RescisoesDoDp2({ searchParams }: { searchParams: P
                   <tr key={g.id} className={TR}>
                     <td className={TD}>
                       {g.person.name}
-                      {g.terminationId && (
-                        <Selo tom="marca" className="ml-2">
-                          ligada ao desligamento
-                        </Selo>
-                      )}
                     </td>
                     <td className={TD}>{formatCalendarDate(g.desligamento)}</td>
                     <td className={TD}>

@@ -211,8 +211,8 @@ export const ORDEM_DO_MENU_DO_SETOR: Readonly<Record<string, readonly GrupoDeMod
  * DP atual que ficam por enquanto, na ordem do ciclo do colaborador: o Painel,
  * a Competência e o eSocial na Operação; em Pessoas, os Colaboradores (a lista
  * que fica, decisão 1), a Admissão, as Férias, os Afastamentos, o 13º, as
- * Rescisões e, por último, o Quadro de pessoal, que a etapa 2 junta aos
- * Colaboradores.
+ * Rescisões. O Quadro de pessoal, que vinha por último, juntou-se aos
+ * Colaboradores na etapa 2.
  */
 export const ORDEM_DAS_TELAS_DO_SETOR: Readonly<Record<string, readonly string[]>> = {
   dp: [
@@ -225,7 +225,6 @@ export const ORDEM_DAS_TELAS_DO_SETOR: Readonly<Record<string, readonly string[]
     "dp_afastamentos",
     "dp2_decimo",
     "dp2_rescisoes",
-    "recrutamento_colaboradores_clientes",
   ],
   bpo: [
     "bpo_contas_pagar",
@@ -537,27 +536,13 @@ export const MODULE_CATALOG: ModuleDef[] = [
     icon: "UserSearch",
     group: "Seleção",
   },
-  // Os Colaboradores saíram do Recrutamento para o DP em 06/12/2026 (MEL-1141,
-  // alternativa A do Kauan): o DP é o RH de qualquer empresa, a do próprio
-  // escritório incluída (`Company.isOfficeCompany`), cuja equipe é o quadro
-  // dela. O código ficou o de antes, para não perder os módulos ligados, a
-  // ordem salva do menu e os setores do "Também em…": o Recrutamento continua
-  // com a tela se o administrador o ligar a ela.
-  //
-  // "Quadro de pessoal" desde 07/12/2026 (MIG-1173, etapa 1 do DP único): com
-  // as telas do DP 2 no menu do DP, "Colaboradores" passou a ser a lista do
-  // DP 2 (decisão 1: uma lista só, a do DP 2, com a ficha completa), e duas
-  // telas com o mesmo nome no mesmo grupo não dá. Fica até a etapa 2 juntar
-  // as duas listas (docs/DP-UNICO.md).
-  {
-    code: "recrutamento_colaboradores_clientes",
-    label: "Quadro de pessoal",
-    sectorCode: "dp",
-    description: "Quem trabalha em cada empresa — a do escritório incluída — e alimenta admissão, férias e rescisão do DP",
-    defaultEnabled: true,
-    icon: "Users",
-    group: "Pessoas",
-  },
+  // O Quadro de pessoal (`recrutamento_colaboradores_clientes`, /colaboradores-clientes)
+  // saiu do catálogo em 07/12/2026 (MIG-1173, etapa 2 do DP único, decisão 1:
+  // uma lista só, a do DP, com a ficha completa): juntou-se aos Colaboradores
+  // do DP (`dp2_colaboradores`), que ganharam a busca em todas as empresas, o
+  // resumo da empresa e o atalho da ficha. O endereço antigo leva para lá
+  // (next.config.ts), e a migration 20261208010000_dp_unico_etapa_2 passa o
+  // "Também em…" da tela antiga (o Recrutamento, ponto 6 do MIG-1173) para a nova.
   {
     code: "recrutamento_whatsapp",
     label: "WhatsApp",
@@ -634,7 +619,9 @@ export const MODULE_CATALOG: ModuleDef[] = [
     group: "Desenvolvimento",
   },
   // ─── DP 2 (11/11/2026, funcionalidade-621) ────────────────────────────────
-  // O DP que calcula a folha. Nasce desligado: liga-se em Admin › Módulos.
+  // O DP que calcula a folha. Nascia desligado (ligava-se em Admin › Módulos);
+  // desde 07/12/2026 (MIG-1173, etapa 2 do DP único) nasce ligado: é o DP, e
+  // o que ainda não estiver pronto se esconde por Manutenção › Bloqueio.
   // As telas de empresa seguem a faixa "Trabalhando em" (empresas/foco.ts);
   // o painel e os cadastros do escritório, não.
   //
@@ -651,7 +638,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     label: "Painel do DP",
     sectorCode: "dp",
     description: "As competências do mês de todas as empresas, por etapa",
-    defaultEnabled: false,
+    defaultEnabled: true,
     icon: "ChartColumn",
     group: "Operação",
   },
@@ -660,7 +647,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     label: "Competência do mês",
     sectorCode: "dp",
     description: "Eventos, cálculo, conferência e fechamento da folha da empresa",
-    defaultEnabled: false,
+    defaultEnabled: true,
     icon: "FileSpreadsheet",
     group: "Operação",
   },
@@ -669,7 +656,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     label: "Colaboradores",
     sectorCode: "dp",
     description: "O contrato de cada colaborador para o cálculo: salário, dependentes, adicionais",
-    defaultEnabled: false,
+    defaultEnabled: true,
     icon: "IdCard",
     group: "Pessoas",
   },
@@ -678,7 +665,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     label: "Férias",
     sectorCode: "dp",
     description: "Cálculo de férias com abono, médias e memória de cálculo",
-    defaultEnabled: false,
+    defaultEnabled: true,
     icon: "CalendarClock",
     group: "Pessoas",
   },
@@ -687,7 +674,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     label: "13º salário",
     sectorCode: "dp",
     description: "Primeira e segunda parcela do 13º, com avos e médias",
-    defaultEnabled: false,
+    defaultEnabled: true,
     icon: "HandCoins",
     group: "Pessoas",
   },
@@ -696,7 +683,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     label: "Rescisões",
     sectorCode: "dp",
     description: "Verbas rescisórias com INSS, IRRF e FGTS calculados",
-    defaultEnabled: false,
+    defaultEnabled: true,
     icon: "FileSignature",
     group: "Pessoas",
   },
@@ -705,7 +692,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     label: "eSocial",
     sectorCode: "dp",
     description: "Os eventos do eSocial da empresa, com as pendências de cadastro",
-    defaultEnabled: false,
+    defaultEnabled: true,
     icon: "Landmark",
     group: "Operação",
   },
@@ -714,7 +701,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     label: "Configuração da empresa",
     sectorCode: "dp",
     description: "Convenção coletiva e encargos patronais da empresa",
-    defaultEnabled: false,
+    defaultEnabled: true,
     icon: "Building2",
     group: "Cadastros",
   },
@@ -723,7 +710,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     label: "Tabelas oficiais",
     sectorCode: "dp",
     description: "INSS, IRRF, salário mínimo e salário-família, com vigência",
-    defaultEnabled: false,
+    defaultEnabled: true,
     icon: "Landmark",
     group: "Cadastros",
   },
@@ -732,7 +719,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     label: "Rubricas",
     sectorCode: "dp",
     description: "Proventos e descontos do escritório, com incidências",
-    defaultEnabled: false,
+    defaultEnabled: true,
     icon: "BookOpen",
     group: "Cadastros",
   },
@@ -741,7 +728,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
     label: "Convenções coletivas",
     sectorCode: "dp",
     description: "Sindicatos, pisos e percentuais de hora extra e adicional noturno",
-    defaultEnabled: false,
+    defaultEnabled: true,
     icon: "ShieldCheck",
     group: "Cadastros",
   },
@@ -1340,7 +1327,6 @@ export const MODULE_ROUTES: Record<string, string> = {
   recrutamento_candidatos: "/candidatos",
   recrutamento_testes:     "/testes",
   recrutamento_whatsapp:   "/whatsapp",
-  recrutamento_colaboradores_clientes: "/colaboradores-clientes",
   // O hub saiu no lote 9 (28/10/2026): o item abre as Admissões.
   dp_colaboradores:      "/admissoes",
   dp_afastamentos:       "/afastamentos",

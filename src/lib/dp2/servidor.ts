@@ -327,6 +327,7 @@ export async function colaboradoresDaEmpresa(tenantId: string, companyId: string
     where: { tenantId, currentCompanyId: companyId, isInternal: false, type: "COLABORADOR" },
     select: {
       id: true,
+      number: true,
       name: true,
       cpf: true,
       active: true,

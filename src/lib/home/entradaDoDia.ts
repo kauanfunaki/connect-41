@@ -209,7 +209,6 @@ const NA_FRASE: Record<TipoDePrazo, { um: string; varios: string }> = {
   taxa: { um: "taxa vencendo", varios: "taxas vencendo" },
   licenca: { um: "licença vencendo", varios: "licenças vencendo" },
   ferias: { um: "férias começando", varios: "férias começando" },
-  exame: { um: "exame admissional", varios: "exames admissionais" },
   vaga: { um: "inscrição encerrando", varios: "inscrições encerrando" },
   certificado: { um: "certificado vencendo", varios: "certificados vencendo" },
   obrigacao: { um: "obrigação com data legal", varios: "obrigações com data legal" },

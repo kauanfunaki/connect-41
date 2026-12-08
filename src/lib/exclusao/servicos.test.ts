@@ -255,7 +255,7 @@ describe("pessoa", () => {
   it("sem nada ligado sai no modo simples, e o registro guarda nome e CPF", async () => {
     const b = escritorio();
     const r = await excluirPessoaDeVez(prisma(b.banco), { tenantId: "t1", ator: ADMIN, id: "p1", modo: "simples" });
-    expect(r).toMatchObject({ ok: true, nome: "Ana Souza", destino: "/colaboradores-clientes" });
+    expect(r).toMatchObject({ ok: true, nome: "Ana Souza", destino: "/dp2/colaboradores" });
     expect(b.chamadas.find((c) => c.delegado === "person" && c.metodo === "deleteMany")!.args).toEqual({
       where: { tenantId: "t1", id: { in: ["p1"] } },
     });

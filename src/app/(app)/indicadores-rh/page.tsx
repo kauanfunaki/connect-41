@@ -64,9 +64,10 @@ const RELATORIOS = [
  * desta tela.
  */
 const DESTINOS = {
-  quadro: { href: "/colaboradores-clientes", modulo: "recrutamento_colaboradores_clientes" },
-  turnover: { href: "/desligamentos", modulo: "dp_colaboradores" },
-  absenteismo: { href: "/afastamentos", modulo: "dp_afastamentos" },
+  // As telas do DP único (07/12/2026, MIG-1173, etapa 2): os endereços `/dp2/…` ficam.
+  quadro: { href: "/dp2/colaboradores", modulo: "dp2_colaboradores" },
+  turnover: { href: "/dp2/rescisoes", modulo: "dp2_rescisoes" },
+  absenteismo: { href: "/dp2/esocial", modulo: "dp2_esocial" },
   vagas: { href: "/vagas?status=ABERTA", modulo: "recrutamento_vagas" },
   ferias: { href: "/indicadores-rh/ferias" },
   horas: { href: "/horas-extras", modulo: "dp_horas_extras" },

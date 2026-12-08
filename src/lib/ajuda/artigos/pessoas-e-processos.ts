@@ -6,85 +6,9 @@
 import type { ArtigoDeAjuda } from "../tipos";
 
 export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
-  // ─── DP: Colaboradores (admissões, férias, rescisões) ────────────────────
-  {
-    chave: "dp_colaboradores",
-    titulo: "Colaboradores",
-    caminhos: ["/colaboradores", "/admissoes", "/ferias", "/desligamentos"],
-    resumo:
-      "Reúne o ciclo de vida do colaborador: admissões em andamento, rescisões em processo e férias em aberto. Cada cartão leva à lista correspondente; o lançamento em si é feito na ficha de cada pessoa.",
-    secoes: [
-      {
-        titulo: "Acompanhar e concluir uma admissão",
-        passos: [
-          "Em “Colaboradores”, clique no cartão “Admissões” para ver quem está com a admissão em andamento.",
-          "Confira as colunas “Exames” e “Documentos de admissão”. No filtro da coluna “Exames”, escolha “Exames pendentes” para ver só quem ainda depende da clínica.",
-          "Clique em “Abrir” na linha do colaborador para ir à ficha dele.",
-          "Na aba “Visão geral”, no quadro “Admissão digital”, clique em “Gerar link de admissão” e use “Copiar” para mandar o link ao colaborador preencher os próprios dados.",
-          "Quando os dados chegarem, confira as informações e os documentos e clique em “Concluir admissão”. A situação do colaborador passa para Ativo.",
-        ],
-      },
-      {
-        titulo: "Programar e atualizar férias",
-        passos: [
-          "Clique no cartão “Férias”. A lista mostra primeiro as férias vencidas e depois as que estão a vencer ou programadas.",
-          "Clique em “Abrir” na linha do colaborador para ir à tela de férias da ficha.",
-          "Para lançar um novo período, preencha “Início do aquisitivo” e “Fim do aquisitivo” e, se já souber, o concessivo, os “Dias”, “Abono pecuniário” e “Parcelamento”.",
-          "Clique em “Programar férias”.",
-          "Para andar com um período já lançado, escolha a nova situação, informe as datas de início e de retorno e clique em “Atualizar”.",
-        ],
-      },
-      {
-        titulo: "Registrar e acompanhar um desligamento",
-        passos: [
-          "Abra a ficha do colaborador, vá à aba “Dados trabalhistas” e clique em “Desligamento”.",
-          "Escolha o “Tipo”, preencha o “Motivo” e as “Observações”, se quiser, e clique em “Registrar desligamento”.",
-          "A cada mudança no andamento, escolha a nova situação (de “Solicitado” até “Finalizado”) e clique em “Atualizar”.",
-          "Clique em “Conferência do TRCT” para conferir a rescisão item a item.",
-          "Para ver todos os desligamentos em andamento, clique no cartão “Desligamentos” em “Colaboradores”.",
-        ],
-      },
-    ],
-    dicas: [
-      "O candidato movido para “Contratado” numa vaga do Recrutamento entra direto em “Admissões”.",
-      "Marcar o desligamento como “Finalizado” muda a situação da pessoa para desligada.",
-      "Só o gestor do setor e os administradores lançam e alteram registros na ficha; os demais membros do setor apenas consultam.",
-    ],
-  },
-
-  // ─── DP: Afastamentos ─────────────────────────────────────────────────────
-  {
-    chave: "dp_afastamentos",
-    titulo: "Afastamentos",
-    caminhos: ["/afastamentos"],
-    resumo:
-      "Lista os afastamentos e atestados ativos de todos os colaboradores, com o tipo, a situação e a data prevista de retorno.",
-    secoes: [
-      {
-        titulo: "Registrar um afastamento ou atestado",
-        passos: [
-          "Abra a ficha do colaborador, vá à aba “Dados trabalhistas” e clique em “Afastamentos”.",
-          "Escolha o “Tipo”: “Falta”, “Atestado parcial”, “Atestado integral”, “Licença”, “Afastamento” ou “Retorno”.",
-          "Informe a “Data de início” e, se souber, o “Retorno previsto” e os “Dias perdidos”.",
-          "Clique em “Registrar ausência”.",
-        ],
-      },
-      {
-        titulo: "Acompanhar e encerrar um afastamento",
-        passos: [
-          "Em “Afastamentos”, use os filtros das colunas “Tipo”, “Situação” e “Retorno previsto” para achar o registro.",
-          "Clique em “Abrir” na linha para ir à tela de afastamentos da ficha.",
-          "Escolha a nova situação, ajuste a data de retorno se ela mudou e clique em “Atualizar”.",
-          "Quando o colaborador voltar, escolha a situação “Concluído”: ele volta a constar como ativo e o registro sai da lista.",
-        ],
-      },
-    ],
-    dicas: [
-      "A lista mostra só os registros em “Em análise”, “Afastado” e “Retorno previsto”. Um registro novo entra como “Lançado” e só aparece aqui depois que a situação muda.",
-      "Registrar uma “Licença” ou um “Afastamento” muda a situação do colaborador para afastado.",
-      "“Motivo”, “Local de atendimento” e “Profissional/Conselho” são dados médicos: só aparecem para quem tem permissão de ver esse tipo de dado.",
-    ],
-  },
+  // Os artigos do DP atual de Colaboradores (admissões, férias e
+  // desligamentos) e de Afastamentos saíram em 07/12/2026 (MIG-1173, etapa 2
+  // do DP único): o ciclo inteiro está no artigo do DP, mais abaixo.
 
   // ─── DP: Horas extras ─────────────────────────────────────────────────────
   {
@@ -243,21 +167,24 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
     ],
   },
 
-  // ─── DP 2: a folha calculada ──────────────────────────────────────────────
+  // ─── DP: a folha calculada ────────────────────────────────────────────────
   // Escrito em 17/11/2026 (melhoria-707) com o que os subtítulos e as linhas de
   // apoio das telas do DP 2 explicavam — eles saíram da tela e moram aqui.
+  // Desde 07/12/2026 (MIG-1173, etapa 2 do DP único) é o artigo do DP: o DP 2
+  // passou a ser o DP, e o ciclo do colaborador (admissão, contrato, férias,
+  // afastamento e rescisão) está todo aqui. A chave `dp2_painel` ficou.
   {
     chave: "dp2_painel",
-    titulo: "DP 2",
+    titulo: "DP",
     caminhos: ["/dp2"],
     resumo:
-      "O DP que calcula a folha: o contrato de cada colaborador, os eventos do mês, o cálculo, a conferência e o fechamento, o 13º, as férias, a rescisão e os eventos do eSocial. As telas de empresa trabalham uma empresa por vez, a escolhida na faixa “Trabalhando em”.",
+      "O DP calcula a folha: a lista dos colaboradores de cada empresa (a do escritório incluída) com o contrato de cada um, os eventos do mês, o cálculo, a conferência e o fechamento, o 13º, as férias, a rescisão e os eventos do eSocial. As telas de empresa trabalham uma empresa por vez, a escolhida na faixa “Trabalhando em”.",
     secoes: [
       {
         titulo: "Acompanhar o mês no painel",
         passos: [
-          "Abra “Painel do DP 2” e escolha o mês. A tela mostra as competências do mês de todas as empresas (ou do grupo em foco), com a etapa em que cada uma está.",
-          "Abaixo, “Avisos do cálculo” junta o que o cálculo do mês apontou em cada pessoa, com link para o holerite, e “Avisos de vencimento” lista, do vencido ao mais distante: férias em dobro ou com o concessivo terminando em 60 dias, contrato por prazo determinado (experiência) e estágio terminando em 30 dias, salário-família de quem faz 14 anos , dependente de IRRF que faz 21 ou 24 anos e ASO periódico vencendo em 30 dias (anual para quem está exposto a risco no S-2240, a cada 2 anos para os demais, pela NR-7) e documento anexado na ficha da pessoa com vencimento, como CNH ou certificado de NR, vencendo em 30 dias. Cada aviso também chega uma vez no sino do Connect ao responsável pelo DP 2 da empresa.",
+          "Abra “Painel do DP” e escolha o mês. A tela mostra as competências do mês de todas as empresas (ou do grupo em foco), com a etapa em que cada uma está.",
+          "Abaixo, “Avisos do cálculo” junta o que o cálculo do mês apontou em cada pessoa, com link para o holerite, e “Avisos de vencimento” lista, do vencido ao mais distante: férias em dobro ou com o concessivo terminando em 60 dias, contrato por prazo determinado (experiência) e estágio terminando em 30 dias, salário-família de quem faz 14 anos , dependente de IRRF que faz 21 ou 24 anos e ASO periódico vencendo em 30 dias (anual para quem está exposto a risco no S-2240, a cada 2 anos para os demais, pela NR-7) e documento anexado na ficha da pessoa com vencimento, como CNH ou certificado de NR, vencendo em 30 dias. Cada aviso também chega uma vez no sino do Connect ao responsável pelo DP da empresa.",
           "Clique no nome da empresa para abrir a competência dela.",
           "A coluna “Alertas” conta os avisos do cálculo, como salário abaixo do piso da convenção.",
         ],
@@ -265,11 +192,28 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
       {
         titulo: "Cadastrar os contratos dos colaboradores",
         passos: [
-          "Em “Colaboradores”, cada pessoa da empresa aparece com “Com contrato” ou “Sem contrato”. Quem não tem contrato no DP 2 fica fora do cálculo da folha, do 13º, das férias e da rescisão.",
+          "Em “Colaboradores”, cada pessoa da empresa aparece com “Com contrato” ou “Sem contrato”. Quem não tem contrato no DP fica fora do cálculo da folha, do 13º, das férias e da rescisão.",
           "Clique em “Editar” para abrir o contrato: salário, jornada, dependentes, dados do eSocial, conta para o pagamento e adicionais. Em “Dados para o eSocial” vai o que a admissão (S-2200) pede e o cadastro da pessoa não tem; o bloco “Estágio” é só da categoria 901 (S-2300).",
-          "Para uma pessoa nova, “Novo colaborador” cria o cadastro da pessoa e o contrato do DP 2 de uma vez.",
+          "Para uma pessoa nova, “Novo colaborador” cria o cadastro da pessoa e o contrato do DP de uma vez.",
           "Para trazer a empresa inteira, clique em “Importar do eSocial”. Ela traz os colaboradores com os contratos, os dependentes e os dados do eSocial; só lê, nada é enviado ao eSocial, e nada é gravado antes de você conferir a prévia.",
           "Na importação, busque por CPF e admissão (um por linha, em “Montar a lista” e “Buscar no eSocial”), com o certificado ligado no CertDigital deste computador, ou envie os XML dos eventos, soltos ou em .zip, baixados no “eSocial Download” do portal (menu Downloads › Solicitação) ou de outro sistema.",
+        ],
+      },
+      {
+        titulo: "Encontrar um colaborador e abrir a ficha",
+        passos: [
+          "Em “Colaboradores”, escolha a empresa na faixa “Trabalhando em”. A tela mostra uma empresa por vez e, no alto, o resumo dela: ativos, admissões e desligamentos do mês, em férias e afastados.",
+          "Para achar alguém sem saber a empresa, digite o nome ou o CPF em “Buscar em todas as empresas”. O resultado mostra a empresa de cada pessoa; “Filtros” traz também os cadastros inativos.",
+          "Clique em “Ficha” na linha da pessoa para abrir a ficha completa (dados pessoais, documentos, histórico). Os atalhos da ficha para contrato e salário, férias, afastamentos e rescisão levam de volta às telas do DP, com a pessoa já escolhida.",
+          "A equipe do próprio escritório é o quadro da empresa marcada como “do escritório”. Quem marca é o administrador, na ficha da empresa.",
+        ],
+      },
+      {
+        titulo: "Admitir um colaborador",
+        passos: [
+          "Quem foi contratado numa vaga do Recrutamento entra na lista com a admissão em andamento e “Sem contrato”.",
+          "Na ficha da pessoa, no quadro “Admissão digital”, clique em “Gerar link de admissão” e mande o link para a pessoa preencher os próprios dados e documentos.",
+          "Quando os dados chegarem, confira e clique em “Concluir admissão”. A pessoa passa a Ativa e, com a empresa e o salário na ficha, ganha o contrato do DP e entra no cálculo da folha. Sem salário na ficha, ela segue “Sem contrato”: abra “Editar” em “Colaboradores” e complete o contrato.",
         ],
       },
       {
@@ -288,63 +232,63 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
           "Para a mesma rubrica em várias pessoas, use “Lançar por rubrica ou em grupo”: escolha a rubrica e preencha o valor (ou as horas) de cada um; para o mesmo valor, marque as pessoas, digite em “Em grupo” e clique em “Aplicar”. Quem fica em branco não entra. “Consulta por rubrica” soma o mês por rubrica, com as fixas do contrato.",
           "Para receber os eventos da empresa, use “Pedir os eventos ao cliente”: o link, sem login, deixa a empresa informar horas extras, faltas, atrasos e comissões de cada colaborador, ou que não houve nada. O que ela mandar entra como lançamento de origem Cliente.",
           "Para importar, copie do Excel ou do relatório de totais do Pontomais e cole com o cabeçalho: uma coluna CPF ou Nome e uma por evento (HE 50%, HE 100%, Noturno, Faltas, Atrasos, ou o código ou o nome da rubrica). Horas valem em 10:30 ou 10,5.",
-          "Rescisão: em DP 2 › Rescisões, calcule e clique em “Gravar rescisão”. Ela se liga ao desligamento em andamento da pessoa e tira a pessoa da folha mensal do mês do desligamento (as verbas do mês estão na rescisão). Em “Rescisões gravadas”, “Gerar o S-2299” monta o evento a partir da rescisão; “Excluir” só vale com a folha do mês aberta e o S-2299 ainda não enviado.",
-          "Férias: em DP 2 › Férias, escolha a pessoa e veja os períodos aquisitivos (saldo, 1/3 pago e situação). Calcule o recibo e clique em “Gravar férias”, escolhendo o período e a data do pagamento. A folha dos meses do gozo paga o salário só dos dias fora das férias, soma férias e 1/3 ao INSS e ao FGTS do mês e desconta o líquido já pago no recibo. Período que passou do concessivo (em dobro) ainda não grava.",
+          "Rescisão: em DP › Rescisões, calcule e clique em “Gravar rescisão”. Ela grava o desligamento na ficha da pessoa (a data e a situação “Desligado”) e tira a pessoa da folha mensal do mês do desligamento (as verbas do mês estão na rescisão). Excluir a rescisão desfaz o desligamento da ficha. Em “Rescisões gravadas”, “Gerar o S-2299” monta o evento a partir da rescisão; “Excluir” só vale com a folha do mês aberta e o S-2299 ainda não enviado.",
+          "Férias: em DP › Férias, escolha a pessoa e veja os períodos aquisitivos (saldo, 1/3 pago e situação). Calcule o recibo e clique em “Gravar férias”, escolhendo o período e a data do pagamento. A folha dos meses do gozo paga o salário só dos dias fora das férias, soma férias e 1/3 ao INSS e ao FGTS do mês e desconta o líquido já pago no recibo. Período que passou do concessivo (em dobro) ainda não grava.",
           "Se o empregado também trabalha em outra empresa no mês, informe em “Outras bases de INSS” o CNPJ dela e a remuneração de lá (“Copiar do mês anterior” traz o que se repete). O INSS daqui passa a respeitar o teto somando as bases, e o S-1200 leva a informação ao eSocial.",
-          "Plano de saúde: em DP 2 › Colaboradores, “Planos de saúde” cadastra os planos da empresa (saúde ou odontológico, CNPJ e registro ANS da operadora, a parte do empregado pelo titular e por dependente, ou o valor de cada uma das 10 faixas etárias da ANS, pela idade de cada um no mês) e inclui cada colaborador no plano, com os dependentes, desde uma data (e até, se já tiver). A folha do mês desconta a parte do empregado (rubricas 067 e 068), sem efeito no INSS, FGTS e IRRF; a coparticipação do mês é lançada na competência (rubrica 069). O S-1210 leva no infoIRComplem o que o titular (com a coparticipação) e cada dependente com CPF pagaram e, com o CNPJ da entidade no contrato, a previdência complementar deduzida do IRRF.",
-          "Licença-prêmio: informe na convenção os anos de casa e os dias de licença (DP 2 › Convenções). Em DP 2 › Colaboradores, “Licença-prêmio” mostra o saldo de cada um (períodos, direito, gozados, pagos e o próximo período) e registra o gozo (licença remunerada com o salário normal, com o S-2230 motivo 16) ou o pagamento em dinheiro, que entra na folha do mês na rubrica 014, sem INSS, FGTS e IRRF.",
-          "Aposentadoria: em DP 2 › Colaboradores, “Aposentadoria” registra o tipo, a data de início do benefício e o NB. O cálculo do mês avisa que o aposentado segue com INSS e FGTS. Na incapacidade permanente o contrato fica suspenso: o S-2230 motivo 06 tira o salário da folha. No contrato, “Exposição a agente nocivo” (conforme o LTCAT) gera o adicional da aposentadoria especial nos encargos (12%, 9% ou 6%, com o GILRAT na DCTFWeb) e o grauExp do S-1200. O S-2240 avisa quando o agente nocivo e o grau do contrato não combinam.",
-          "Parâmetros da folha: em DP 2 › Configuração da empresa ficam a data de pagamento (5º dia útil, dia fixo ou último dia útil; é a data padrão do S-1210 ao gerar os periódicos), o arredondamento do líquido (a rubrica 015 completa até o múltiplo e a 077 desconta no mês seguinte), o sábado como descanso no DSR (sai dos dias úteis do DSR e do vale-transporte; o dia de segunda a sexta em que a empresa não trabalha, pelos dias de trabalho da ficha da empresa, entra do mesmo jeito), a desoneração (alíquota da CPRB: a patronal sobre a folha segue a reoneração gradual da Lei 14.973/2024, 10% em 2026 e 15% em 2027, e a CPRB sai na apuração sobre a receita bruta informada) e a empresa centralizadora (do mesmo CNPJ raiz; a competência dela mostra a apuração consolidada e confere o DARF com o total). Na competência, o adiantamento tem os recibos em PDF.",
+          "Plano de saúde: em DP › Colaboradores, “Planos de saúde” cadastra os planos da empresa (saúde ou odontológico, CNPJ e registro ANS da operadora, a parte do empregado pelo titular e por dependente, ou o valor de cada uma das 10 faixas etárias da ANS, pela idade de cada um no mês) e inclui cada colaborador no plano, com os dependentes, desde uma data (e até, se já tiver). A folha do mês desconta a parte do empregado (rubricas 067 e 068), sem efeito no INSS, FGTS e IRRF; a coparticipação do mês é lançada na competência (rubrica 069). O S-1210 leva no infoIRComplem o que o titular (com a coparticipação) e cada dependente com CPF pagaram e, com o CNPJ da entidade no contrato, a previdência complementar deduzida do IRRF.",
+          "Licença-prêmio: informe na convenção os anos de casa e os dias de licença (DP › Convenções). Em DP › Colaboradores, “Licença-prêmio” mostra o saldo de cada um (períodos, direito, gozados, pagos e o próximo período) e registra o gozo (licença remunerada com o salário normal, com o S-2230 motivo 16) ou o pagamento em dinheiro, que entra na folha do mês na rubrica 014, sem INSS, FGTS e IRRF.",
+          "Aposentadoria: em DP › Colaboradores, “Aposentadoria” registra o tipo, a data de início do benefício e o NB. O cálculo do mês avisa que o aposentado segue com INSS e FGTS. Na incapacidade permanente o contrato fica suspenso: o S-2230 motivo 06 tira o salário da folha. No contrato, “Exposição a agente nocivo” (conforme o LTCAT) gera o adicional da aposentadoria especial nos encargos (12%, 9% ou 6%, com o GILRAT na DCTFWeb) e o grauExp do S-1200. O S-2240 avisa quando o agente nocivo e o grau do contrato não combinam.",
+          "Parâmetros da folha: em DP › Configuração da empresa ficam a data de pagamento (5º dia útil, dia fixo ou último dia útil; é a data padrão do S-1210 ao gerar os periódicos), o arredondamento do líquido (a rubrica 015 completa até o múltiplo e a 077 desconta no mês seguinte), o sábado como descanso no DSR (sai dos dias úteis do DSR e do vale-transporte; o dia de segunda a sexta em que a empresa não trabalha, pelos dias de trabalho da ficha da empresa, entra do mesmo jeito), a desoneração (alíquota da CPRB: a patronal sobre a folha segue a reoneração gradual da Lei 14.973/2024, 10% em 2026 e 15% em 2027, e a CPRB sai na apuração sobre a receita bruta informada) e a empresa centralizadora (do mesmo CNPJ raiz; a competência dela mostra a apuração consolidada e confere o DARF com o total). Na competência, o adiantamento tem os recibos em PDF.",
           "Perfis, cargos e funções: na Configuração da empresa, “Guardar como perfil” salva os parâmetros da folha com um nome e “Aplicar nesta empresa” copia para outra (sem conta pagadora, SST e centralização). Os cargos (com o CBO) e as funções ficam lá também; o contrato escolhe os dois e o S-2200 leva nmCargo/CBOCargo e nmFuncao/CBOFuncao. Em Colaboradores, “Sócios no pró-labore” lista os sócios do Societário e inclui cada um no pró-labore (categoria 723, INSS de 11% e IRRF).",
-          "Advertência e suspensão: em DP 2 › Colaboradores, “Advertências e suspensões” registra a ocorrência (colaborador, data, dias de suspensão e motivo) e gera o documento em PDF para assinatura do colaborador e de duas testemunhas. Os dias da suspensão (até 30 seguidos) saem do salário ao calcular a folha do mês.",
-          "Horários de trabalho: em DP 2 › Configuração da empresa, crie os horários (dias da semana, entrada, saída e intervalo). No contrato, escolha o horário: as horas por mês do cálculo (horas semanais × 5) e a jornada do eSocial (tipo e texto) passam a sair dele.",
-          "Centro de custo: no contrato (DP 2 › Colaboradores), escolha o centro de custo do BPO da empresa e, se quiser, o departamento. O passo “Conferir” mostra a folha por centro (proventos, líquido, FGTS, encargos e provisões) e o CSV dos lançamentos contábeis ganha a coluna “Centro de custo”.",
+          "Advertência e suspensão: em DP › Colaboradores, “Advertências e suspensões” registra a ocorrência (colaborador, data, dias de suspensão e motivo) e gera o documento em PDF para assinatura do colaborador e de duas testemunhas. Os dias da suspensão (até 30 seguidos) saem do salário ao calcular a folha do mês.",
+          "Horários de trabalho: em DP › Configuração da empresa, crie os horários (dias da semana, entrada, saída e intervalo). No contrato, escolha o horário: as horas por mês do cálculo (horas semanais × 5) e a jornada do eSocial (tipo e texto) passam a sair dele.",
+          "Centro de custo: no contrato (DP › Colaboradores), escolha o centro de custo do BPO da empresa e, se quiser, o departamento. O passo “Conferir” mostra a folha por centro (proventos, líquido, FGTS, encargos e provisões) e o CSV dos lançamentos contábeis ganha a coluna “Centro de custo”.",
           "Vale-transporte: no contrato, marque “Vale-transporte” e informe o custo diário (as tarifas de ida e volta somadas). A folha desconta 6% do salário, limitado ao custo do benefício nos dias úteis trabalhados, e o passo “Conferir” mostra o pedido do mês de cada pessoa, o desconto e o custo da empresa.",
-          "Afastamentos entram no cálculo pelo S-2230 gerado em DP 2 › eSocial: na doença ou no acidente, os 15 primeiros dias são pagos pela empresa e os dias seguintes (pagos pelo INSS) saem do salário do mês. Na licença-maternidade o salário continua e o holerite avisa para deduzir o salário-maternidade na DCTFWeb. Informe o fim do afastamento num novo S-2230 com o mesmo início quando a pessoa voltar.",
-          "Reajuste e histórico salarial: ao mudar o salário no contrato, informe desde quando vale e o motivo; a mudança vai para o histórico. A folha de cada mês usa o salário que vale naquele mês pelo histórico: um reajuste com data futura não muda os meses de antes. Para a convenção, use “Reajuste coletivo” em DP 2 › Colaboradores: o percentual e, se houver, o piso valem para todos os empregados ativos a partir da data, e o S-2206 de cada um sai junto (opção marcada).",
+          "Afastamentos entram no cálculo pelo S-2230 gerado em DP › eSocial: na doença ou no acidente, os 15 primeiros dias são pagos pela empresa e os dias seguintes (pagos pelo INSS) saem do salário do mês. Na licença-maternidade o salário continua e o holerite avisa para deduzir o salário-maternidade na DCTFWeb. Informe o fim do afastamento num novo S-2230 com o mesmo início quando a pessoa voltar.",
+          "Reajuste e histórico salarial: ao mudar o salário no contrato, informe desde quando vale e o motivo; a mudança vai para o histórico. A folha de cada mês usa o salário que vale naquele mês pelo histórico: um reajuste com data futura não muda os meses de antes. Para a convenção, use “Reajuste coletivo” em DP › Colaboradores: o percentual e, se houver, o piso valem para todos os empregados ativos a partir da data, e o S-2206 de cada um sai junto (opção marcada).",
           "Diferenças retroativas: quando a convenção, o acordo ou o dissídio sai depois da data-base, abra a competência em que vai pagar e, na etapa de lançar eventos, use “Diferenças retroativas”. Escolha o que mudou (salário por percentual ou piso, uma rubrica paga a menor ou o salário-família que faltou), o instrumento, a data de assinatura, a descrição e o período. O Connect refaz os meses fechados do período: a diferença do salário reflete nas horas extras, no adicional noturno, no DSR, na periculosidade e nas férias. O total sai na folha com FGTS e IRRF do mês, o INSS é apurado mês a mês pela tabela de cada mês, e no eSocial as diferenças vão no S-1200 deste mês, grupo infoPerAnt, com o mês de referência de cada uma. Faça isso antes de aplicar o reajuste com a data retroativa (o reajuste pode vir em seguida, no Reajuste coletivo).",
-          "Níveis salariais: em DP 2 › Configuração da empresa, cadastre os níveis com as faixas (classe, referência, meses de casa e valor). No contrato, escolha o nível; em DP 2 › Colaboradores, “Aplicar níveis salariais” leva o salário de cada um para a faixa do tempo de casa na data, grava no histórico e gera o S-2206. A remuneração variável (comissão, prêmio) se descreve no contrato e vai no S-2200/S-2206.",
+          "Níveis salariais: em DP › Configuração da empresa, cadastre os níveis com as faixas (classe, referência, meses de casa e valor). No contrato, escolha o nível; em DP › Colaboradores, “Aplicar níveis salariais” leva o salário de cada um para a faixa do tempo de casa na data, grava no histórico e gera o S-2206. A remuneração variável (comissão, prêmio) se descreve no contrato e vai no S-2200/S-2206.",
           "Contribuição sindical: só desconta de quem autorizou por escrito (marque “Autorizou a contribuição sindical” no contrato). Sai uma vez por ano, no mês definido na convenção (março, sem convenção): um dia de trabalho ou o percentual que a convenção fixar.",
-          "Guias GRCSU: a dos empregados sai na competência do mês do desconto (Fechar › Saídas da folha), com a relação nominal para o sindicato. A patronal é da empresa que opta por recolher (CLT art. 587): cadastre o sindicato patronal com a tabela da confederação em DP 2 › Convenções coletivas, escolha-o na Configuração da empresa e baixe a guia de janeiro, calculada sobre o capital social. A avulsa, com o valor informado, fica na mesma seção. O boleto com código de barras é emitido no site da Caixa com esses dados.",
+          "Guias GRCSU: a dos empregados sai na competência do mês do desconto (Fechar › Saídas da folha), com a relação nominal para o sindicato. A patronal é da empresa que opta por recolher (CLT art. 587): cadastre o sindicato patronal com a tabela da confederação em DP › Convenções coletivas, escolha-o na Configuração da empresa e baixe a guia de janeiro, calculada sobre o capital social. A avulsa, com o valor informado, fica na mesma seção. O boleto com código de barras é emitido no site da Caixa com esses dados.",
           "Empregado doméstico: use a categoria 104 no contrato. O cálculo usa os encargos da LC 150/2015 (INSS patronal 8%, GILRAT 0,8%, FGTS 8% e indenização compensatória 3,2%), e o passo “Conferir” mostra o total do DAE do Simples Doméstico para conferir com a guia emitida no eSocial Doméstico.",
           "Previdência complementar: informe no contrato a contribuição mensal do empregado (PGBL ou fundo de pensão). Ela sai como desconto (rubrica 065) e entra nas deduções legais do IRRF; quando elas passam do desconto simplificado, o IRRF fica menor.",
           "Professor: no contrato, escolha o tipo “Professor (hora-aula)”, informe o valor da hora-aula no salário, as aulas por semana e, se a convenção tem, a hora-atividade (%). O mês é aulas × 4,5 semanas × valor, mais a hora-atividade, mais 1/6 de DSR; férias, 13º e rescisão usam esse mês.",
-          "Valor da hora-aula: em DP 2 › Colaboradores › Professores, “Alterar o valor da hora-aula” muda um ou vários professores de uma vez (percentual ou valor novo), com o histórico salarial e o S-2206. A grade de professor é um nível salarial marcado como “Grade de professor”: o valor das faixas é o da hora-aula.",
+          "Valor da hora-aula: em DP › Colaboradores › Professores, “Alterar o valor da hora-aula” muda um ou vários professores de uma vez (percentual ou valor novo), com o histórico salarial e o S-2206. A grade de professor é um nível salarial marcado como “Grade de professor”: o valor das faixas é o da hora-aula.",
           "Resilição do professor: na mesma seção, “Registrar a resilição” reduz as aulas por semana a partir do 1º dia de um mês. A parte reduzida é paga como numa rescisão: férias vencidas e proporcionais com 1/3 e, se a convenção manda, o aviso prévio, na folha do mês; o 13º dela entra no 13º do ano. A relação de resilições fica logo abaixo.",
-          "Transferência entre empresas do grupo: em DP 2 › Colaboradores, “Transferir para outra empresa” passa o contrato para a matriz ou outra filial, sem rescisão; admissão, férias, médias e histórico vão junto. No mês da transferência, cada empresa calcula só os dias dela: a origem até a véspera e o destino a partir do dia (o 13º sai inteiro no destino). No eSocial, a empresa de origem envia o S-2299 com o motivo 11 e a de destino o S-2200 com a sucessão do vínculo (tpAdmissao 2, a admissão original e a matrícula anterior): os dois saem pelos botões \"Gerar S-2299 (origem)\" e \"Gerar S-2200 (destino)\" na lista de transferências.",
-          "Adiantamento salarial (vale): informe o percentual e o dia em DP 2 › Configuração da empresa. No passo “Lançar eventos”, “Lançar o adiantamento” lança para os empregados com contrato o percentual do salário, na rubrica de adiantamento, que a folha desconta. Fica de fora quem entrou depois do dia do vale, quem já tem adiantamento no mês e quem saiu.",
+          "Transferência entre empresas do grupo: em DP › Colaboradores, “Transferir para outra empresa” passa o contrato para a matriz ou outra filial, sem rescisão; admissão, férias, médias e histórico vão junto. No mês da transferência, cada empresa calcula só os dias dela: a origem até a véspera e o destino a partir do dia (o 13º sai inteiro no destino). No eSocial, a empresa de origem envia o S-2299 com o motivo 11 e a de destino o S-2200 com a sucessão do vínculo (tpAdmissao 2, a admissão original e a matrícula anterior): os dois saem pelos botões \"Gerar S-2299 (origem)\" e \"Gerar S-2200 (destino)\" na lista de transferências.",
+          "Adiantamento salarial (vale): informe o percentual e o dia em DP › Configuração da empresa. No passo “Lançar eventos”, “Lançar o adiantamento” lança para os empregados com contrato o percentual do salário, na rubrica de adiantamento, que a folha desconta. Fica de fora quem entrou depois do dia do vale, quem já tem adiantamento no mês e quem saiu.",
           "Parcelamento de encargos: no painel do DP 2, com a empresa escolhida no filtro, cadastre o parcelamento de INSS (Receita ou PGFN) ou de FGTS (Caixa) com o número, o valor consolidado, a quantidade de parcelas e o vencimento da primeira. As parcelas saem mês a mês; marque cada uma como paga, com a data e o valor pago (a do INSS é corrigida pela Selic). A seção mostra o que foi pago, o saldo, a próxima parcela e as vencidas. O pedido e as guias continuam no e-CAC, no Regularize ou na Caixa.",
-          "Ficha de atualização da CTPS e Arquivos: em DP 2 › Colaboradores › Documentos do contrato, a \"Ficha de atualização da CTPS\" junta o que mudou depois da admissão (alterações salariais do histórico, férias gravadas, afastamentos dos S-2230, contribuições sindicais descontadas e transferências), para conferir com a CTPS digital. \"Guardar nos Arquivos\" gera qualquer documento (ou o quadro de horário, ou a movimentação do período) e o guarda em Arquivos › Departamento Pessoal da empresa. A \"Movimentação de empregados\" lista, no período, as admissões, os desligamentos, as transferências entre empresas do grupo e os afastamentos e retornos, com os ativos no início e no fim.",
-          "Quadro de horário de trabalho (CLT art. 74): em DP 2 › Colaboradores › Documentos do contrato, \"Quadro de horário da empresa (PDF)\" lista os empregados ativos com os dias, a entrada, a saída, o intervalo, o descanso semanal e as horas por semana do horário do contrato. Quem está sem horário no contrato sai numa linha no fim, para completar.",
-          "Ambientes de trabalho e EPI: em DP 2 › Configuração da empresa, cadastre os ambientes do LTCAT (setor, atividade, agentes nocivos da Tabela 24, EPC e EPI) e os EPIs com o número e a validade do CA. No S-2240 (DP 2 › eSocial), escolha o ambiente e o que ficar em branco vem dele. A entrega de EPI a cada colaborador fica em DP 2 › Colaboradores, com a ficha de controle em PDF para assinatura; entrega com o CA vencido é recusada. O ambiente também pode ir no contrato do colaborador (bloco Centro de custo): sem ambiente escolhido no S-2240, vale o do contrato. Os médicos que assinam o ASO ficam em Configuração da empresa › Médicos do ASO e são escolhidos no S-2220. O histórico PPP do colaborador sai em DP 2 › Colaboradores › Documentos do contrato: os períodos de exposição dos S-2240 (cada um até a véspera do próximo) e os ASOs, para conferir e entregar ao trabalhador. O PPP oficial é o que o eSocial monta desses mesmos eventos.",
-          "Intermitente (categoria 111): o salário do contrato é o valor da hora. Em DP 2 › Colaboradores › Trabalho intermitente, registre a convocação (com 3 dias corridos de antecedência, período de até um mês e as horas) e a resposta, que vence em 1 dia útil. A aceita entra na folha do mês em que termina: horas × valor da hora, DSR do período, férias proporcionais com 1/3 e 13º proporcional (com INSS e IRRF próprios). O intermitente fica fora do 13º anual.",
-          "Estagiário (categoria 901): em DP 2 › Colaboradores › Estagiários, veja o recesso adquirido (2,5 dias por mês completo, 30 por ano), registre o gozo (a bolsa continua a mesma) e baixe o termo de compromisso em PDF, preenchido com o bloco Estágio do contrato.",
-          "Cessão de mão de obra e trabalho temporário: em DP 2 › Colaboradores, registre em qual tomador (CNPJ e nome) cada colaborador trabalha e de quando a quando. Na competência, a etapa Conferir mostra a folha por tomador, com 11% dos proventos como referência para comparar com a retenção do INSS feita na nota.",
-          "Dependentes: em DP 2 › Colaboradores › Dependentes: vencimentos, veja o comprovante do salário-família (vacinação até 6 anos, frequência escolar depois; acaba aos 14) e a dependência no IRRF (filho até 21, 24 se estudante). Marque e renove em lote, e clique em “Atualizar os contratos”: o cálculo conta só os dependentes em dia.",
-          "Unificar cadastros: a mesma pessoa com dois cadastros vira um só em DP 2 › Colaboradores › Unificar cadastros duplicados (o histórico do duplicado passa para o que fica). Rubricas duplicadas se unificam em DP 2 › Rubricas.",
-          "Rotina automática: em DP 2 › Configuração da empresa, o dia do mês em que a competência mensal abre sozinha (e é calculada, se marcado).",
-          "Simular: as telas de férias e rescisão simulam sem gravar até você clicar em Gravar. Em DP 2 › Colaboradores, o simulador mostra o custo de uma admissão ou de um aumento (bruto, líquido, encargos, FGTS e provisões).",
+          "Ficha de atualização da CTPS e Arquivos: em DP › Colaboradores › Documentos do contrato, a \"Ficha de atualização da CTPS\" junta o que mudou depois da admissão (alterações salariais do histórico, férias gravadas, afastamentos dos S-2230, contribuições sindicais descontadas e transferências), para conferir com a CTPS digital. \"Guardar nos Arquivos\" gera qualquer documento (ou o quadro de horário, ou a movimentação do período) e o guarda em Arquivos › Departamento Pessoal da empresa. A \"Movimentação de empregados\" lista, no período, as admissões, os desligamentos, as transferências entre empresas do grupo e os afastamentos e retornos, com os ativos no início e no fim.",
+          "Quadro de horário de trabalho (CLT art. 74): em DP › Colaboradores › Documentos do contrato, \"Quadro de horário da empresa (PDF)\" lista os empregados ativos com os dias, a entrada, a saída, o intervalo, o descanso semanal e as horas por semana do horário do contrato. Quem está sem horário no contrato sai numa linha no fim, para completar.",
+          "Ambientes de trabalho e EPI: em DP › Configuração da empresa, cadastre os ambientes do LTCAT (setor, atividade, agentes nocivos da Tabela 24, EPC e EPI) e os EPIs com o número e a validade do CA. No S-2240 (DP › eSocial), escolha o ambiente e o que ficar em branco vem dele. A entrega de EPI a cada colaborador fica em DP › Colaboradores, com a ficha de controle em PDF para assinatura; entrega com o CA vencido é recusada. O ambiente também pode ir no contrato do colaborador (bloco Centro de custo): sem ambiente escolhido no S-2240, vale o do contrato. Os médicos que assinam o ASO ficam em Configuração da empresa › Médicos do ASO e são escolhidos no S-2220. O histórico PPP do colaborador sai em DP › Colaboradores › Documentos do contrato: os períodos de exposição dos S-2240 (cada um até a véspera do próximo) e os ASOs, para conferir e entregar ao trabalhador. O PPP oficial é o que o eSocial monta desses mesmos eventos.",
+          "Intermitente (categoria 111): o salário do contrato é o valor da hora. Em DP › Colaboradores › Trabalho intermitente, registre a convocação (com 3 dias corridos de antecedência, período de até um mês e as horas) e a resposta, que vence em 1 dia útil. A aceita entra na folha do mês em que termina: horas × valor da hora, DSR do período, férias proporcionais com 1/3 e 13º proporcional (com INSS e IRRF próprios). O intermitente fica fora do 13º anual.",
+          "Estagiário (categoria 901): em DP › Colaboradores › Estagiários, veja o recesso adquirido (2,5 dias por mês completo, 30 por ano), registre o gozo (a bolsa continua a mesma) e baixe o termo de compromisso em PDF, preenchido com o bloco Estágio do contrato.",
+          "Cessão de mão de obra e trabalho temporário: em DP › Colaboradores, registre em qual tomador (CNPJ e nome) cada colaborador trabalha e de quando a quando. Na competência, a etapa Conferir mostra a folha por tomador, com 11% dos proventos como referência para comparar com a retenção do INSS feita na nota.",
+          "Dependentes: em DP › Colaboradores › Dependentes: vencimentos, veja o comprovante do salário-família (vacinação até 6 anos, frequência escolar depois; acaba aos 14) e a dependência no IRRF (filho até 21, 24 se estudante). Marque e renove em lote, e clique em “Atualizar os contratos”: o cálculo conta só os dependentes em dia.",
+          "Unificar cadastros: a mesma pessoa com dois cadastros vira um só em DP › Colaboradores › Unificar cadastros duplicados (o histórico do duplicado passa para o que fica). Rubricas duplicadas se unificam em DP › Rubricas.",
+          "Rotina automática: em DP › Configuração da empresa, o dia do mês em que a competência mensal abre sozinha (e é calculada, se marcado).",
+          "Simular: as telas de férias e rescisão simulam sem gravar até você clicar em Gravar. Em DP › Colaboradores, o simulador mostra o custo de uma admissão ou de um aumento (bruto, líquido, encargos, FGTS e provisões).",
           "Retenção de 11% e eSocial dos tomadores: na folha por tomador, “Lançar a retenção” recebe a nota de serviço (número, valor bruto e materiais e equipamentos discriminados) e inclui 11% da base nas informações da apuração, que sai do INSS a recolher na DCTFWeb (abaixo de R$ 10,00, a retenção é dispensada). Os eventos de tabela do eSocial trazem um S-1020 para cada tomador (lotação tipo 04, com o CNPJ dele), e o S-1200 de quem está alocado no mês sai na lotação do tomador.",
-          "Feriados estaduais e municipais: o DP 2 já traz os estaduais das 27 UFs e os municipais das capitais, com a lei. Os dos demais municípios se cadastram em DP 2 › Configuração da empresa, um a um (fixo, de data única ou móvel, como Corpus Christi) ou por planilha. Os da UF e do município da empresa entram nos dias úteis e de descanso: o DSR sobre as horas extras (a memória cita o feriado) e o vale-transporte.",
-          "Ficha financeira: em DP 2 › Colaboradores › Ficha financeira anual, escolha o colaborador e o ano e baixe em PDF ou Excel. Cada rubrica mês a mês, com o 13º, as férias e a rescisão, os totais e as bases de INSS, IRRF e FGTS, só das competências fechadas. O recibo de férias é informativo: as férias já entram na folha do mês.",
-          "Informe de rendimentos: em DP 2 › Colaboradores › Informe de rendimentos, escolha o colaborador e o ano-calendário. Sai o comprovante de rendimentos e de IRRF no modelo da Receita, pelo regime de caixa: entra a folha paga no ano (sem a data de pagamento acertada, a de dezembro conta no ano seguinte), o 13º na tributação exclusiva e a rescisão com as indenizações isentas.",
-          "Relatórios cadastrais: em DP 2 › Colaboradores, a relação de empregados da empresa (ativos em PDF ou Excel, ou com os desligados) e a ficha do colaborador em PDF, com documentos, contrato e dependentes.",
-          "Alterar contratos em lote: em DP 2 › Colaboradores, escolha a mudança (horário de trabalho, centro de custo, vale-transporte ou contribuição sindical), marque os colaboradores e clique em “Aplicar aos marcados”. Depois recalcule as competências abertas.",
+          "Feriados estaduais e municipais: o DP 2 já traz os estaduais das 27 UFs e os municipais das capitais, com a lei. Os dos demais municípios se cadastram em DP › Configuração da empresa, um a um (fixo, de data única ou móvel, como Corpus Christi) ou por planilha. Os da UF e do município da empresa entram nos dias úteis e de descanso: o DSR sobre as horas extras (a memória cita o feriado) e o vale-transporte.",
+          "Ficha financeira: em DP › Colaboradores › Ficha financeira anual, escolha o colaborador e o ano e baixe em PDF ou Excel. Cada rubrica mês a mês, com o 13º, as férias e a rescisão, os totais e as bases de INSS, IRRF e FGTS, só das competências fechadas. O recibo de férias é informativo: as férias já entram na folha do mês.",
+          "Informe de rendimentos: em DP › Colaboradores › Informe de rendimentos, escolha o colaborador e o ano-calendário. Sai o comprovante de rendimentos e de IRRF no modelo da Receita, pelo regime de caixa: entra a folha paga no ano (sem a data de pagamento acertada, a de dezembro conta no ano seguinte), o 13º na tributação exclusiva e a rescisão com as indenizações isentas.",
+          "Relatórios cadastrais: em DP › Colaboradores, a relação de empregados da empresa (ativos em PDF ou Excel, ou com os desligados) e a ficha do colaborador em PDF, com documentos, contrato e dependentes.",
+          "Alterar contratos em lote: em DP › Colaboradores, escolha a mudança (horário de trabalho, centro de custo, vale-transporte ou contribuição sindical), marque os colaboradores e clique em “Aplicar aos marcados”. Depois recalcule as competências abertas.",
           "Clique em “Calcular a folha”. No passo “Conferir”, clique no nome de cada pessoa para ver o holerite com a memória de cálculo.",
           "Para corrigir um valor que o cálculo deu (uma linha do holerite, o INSS, o IRRF, o FGTS ou uma provisão de férias ou 13º), use “Ajustes manuais” no holerite da pessoa: escolha o valor, informe o novo e o motivo. A folha é recalculada na hora, a linha fica marcada como “ajustado” e o ajuste vai para a Auditoria. Calcular de novo mantém o ajuste; “Retirar” volta ao valor do cálculo.",
           "Enquanto o DP 2 roda em paralelo com a Domínio, em “Comparar com a Domínio” cole uma pessoa por linha: CPF; proventos; descontos; líquido; INSS; IRRF; FGTS. Campo vazio não é comparado.",
           "Ainda em “Conferir”, “Apuração da competência” mostra o INSS (DCTFWeb), o IRRF e, para entidade sem fins lucrativos (opção na Configuração), o PIS de 1% sobre a folha a recolher. Inclua ali as retenções de 11% sofridas (CNPJ do tomador e nota) e as compensações de INSS, IRRF e PIS (mês de origem): elas abatem o devido, e o que sobrar aparece como saldo.",
           "No passo “Fechar”, clique em “Fechar competência”. A competência fechada é a que vale para as médias de férias, 13º e rescisão.",
-          "Para quem já trabalhava antes do DP 2, traga o histórico das médias em DP 2 › Colaboradores › “Saldo inicial das médias”: copie da Domínio (Utilitários › Lançamentos › Lançamento de Rubricas para Médias) uma linha por rubrica e mês, CPF; competência; código da rubrica; valor, e clique em “Importar saldo inicial”. Confira o total de cada pessoa e clique em “Conferir”: só então os meses entram na média de férias, 13º e rescisão, nos meses sem competência fechada no DP 2.",
+          "Para quem já trabalhava antes do DP 2, traga o histórico das médias em DP › Colaboradores › “Saldo inicial das médias”: copie da Domínio (Utilitários › Lançamentos › Lançamento de Rubricas para Médias) uma linha por rubrica e mês, CPF; competência; código da rubrica; valor, e clique em “Importar saldo inicial”. Confira o total de cada pessoa e clique em “Conferir”: só então os meses entram na média de férias, 13º e rescisão, nos meses sem competência fechada no DP 2.",
         ],
       },
       {
         titulo: "Pagar e entregar a folha",
         passos: [
           "RPA: para o autônomo (categoria 701), “Saídas da folha” tem o botão “RPA de …” com o recibo de pagamento a autônomo em PDF: o serviço, o INSS de 11%, o IRRF, o campo do ISS (quando o município cobrar), o líquido e a contribuição de 20% da empresa.",
-          "Transparência salarial (Lei 14.611/2023): em DP 2 › Colaboradores, a seção compara por cargo quantas mulheres e homens (empregados CLT ativos) e a média do salário do contrato de cada grupo, mais a quebra por raça/cor. O relatório é obrigatório para empresas com 100 ou mais empregados; o sexo e a raça vêm dos dados do eSocial do contrato.",
-          "Documentos do contrato: em DP 2 › Colaboradores, escolha o colaborador e baixe a ficha de registro de empregado ou o contrato de experiência (para contrato por prazo determinado, com o termo de prorrogação). Os dados vêm do cadastro da pessoa e do contrato do DP 2; o que faltar sai com um traço.",
-          "Termo de quitação anual (art. 507-B da CLT): em DP 2 › Colaboradores, escolha o colaborador e o ano e baixe o termo em PDF. Ele soma por rubrica o que as competências fechadas do ano pagaram (folha e 13º), o líquido e o FGTS, com as assinaturas do empregador, do empregado e do sindicato da categoria.",
+          "Transparência salarial (Lei 14.611/2023): em DP › Colaboradores, a seção compara por cargo quantas mulheres e homens (empregados CLT ativos) e a média do salário do contrato de cada grupo, mais a quebra por raça/cor. O relatório é obrigatório para empresas com 100 ou mais empregados; o sexo e a raça vêm dos dados do eSocial do contrato.",
+          "Documentos do contrato: em DP › Colaboradores, escolha o colaborador e baixe a ficha de registro de empregado ou o contrato de experiência (para contrato por prazo determinado, com o termo de prorrogação). Os dados vêm do cadastro da pessoa e do contrato do DP; o que faltar sai com um traço.",
+          "Termo de quitação anual (art. 507-B da CLT): em DP › Colaboradores, escolha o colaborador e o ano e baixe o termo em PDF. Ele soma por rubrica o que as competências fechadas do ano pagaram (folha e 13º), o líquido e o FGTS, com as assinaturas do empregador, do empregado e do sindicato da categoria.",
           "Com a competência fechada, “Lançar no Contas a pagar” (em Saídas da folha) cria no Contas a pagar da empresa os líquidos dos colaboradores (vencem no 5º dia útil do mês seguinte), o DARF da DCTFWeb com INSS e IRRF e o FGTS Digital (dia 20) e o PIS sobre a folha, quando houver (dia 25). A categoria vem do plano de contas pelo nome (salários, INSS, FGTS, PIS); sem ela, a conta fica provisória para o BPO classificar. Lançar de novo atualiza as que seguem em aberto e não mexe nas pagas.",
           "Em “Saídas da folha”, “Relatórios da folha (Excel)” baixa uma planilha com quatro abas: o resumo por rubrica com os totais e os encargos patronais, a folha analítica (cada pessoa, rubrica a rubrica), a relação de encargos (INSS da empresa, RAT/FAP, terceiros e FGTS) e as provisões de férias e 13º do mês, com o acumulado no ano (a soma das folhas mensais de janeiro até a competência). “Relatórios da folha (PDF)” traz o mesmo conteúdo em PDF.",
           "Em “Saídas da folha”, “Baixar holerites (PDF)” gera um PDF com uma página por colaborador. Com a competência fechada, “Guardar nos Arquivos” guarda em Arquivos › Departamento Pessoal, de onde seguem ao cliente pelo “Enviar ao cliente” do arquivo.",
@@ -359,8 +303,8 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
         passos: [
           "Em “13º salário”, abra as parcelas: a 1ª vai até 30 de novembro (metade, sem INSS e IRRF) e a 2ª até 20 de dezembro (o ano inteiro, com INSS e IRRF próprios, descontando a 1ª). O 13º sai do salário do contrato e das médias: confira os salários antes de calcular.",
           "Em “Férias”, escolha o colaborador, o início do gozo, os dias, o abono e as faltas e clique em “Calcular”. O resultado traz o abono, as médias e a conta de cada verba.",
-          "Em “Rescisões”, informe o último dia trabalhado, o motivo, o aviso, as férias vencidas, o saldo do FGTS e o 13º já adiantado e clique em “Calcular”. Saldo de salário, aviso, 13º e férias saem do cálculo de rescisão do Connect; INSS, IRRF e FGTS, das tabelas do DP 2.",
-          "Férias e rescisões só listam quem tem contrato no DP 2.",
+          "Em “Rescisões”, informe o último dia trabalhado, o motivo, o aviso, as férias vencidas, o saldo do FGTS e o 13º já adiantado e clique em “Calcular”. Saldo de salário, aviso, 13º e férias saem do cálculo de rescisão do Connect; INSS, IRRF e FGTS, das tabelas do DP.",
+          "Férias e rescisões só listam quem tem contrato no DP.",
         ],
       },
       {
@@ -525,50 +469,6 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
       "A leitura do currículo precisa de um PDF: o enviado pela candidatura no portal ou um documento da categoria Currículo na ficha. Vale o mais recente. O currículo anexado pelo bloco “Currículo” entra nos documentos da ficha, nessa categoria.",
       "Marcar tags deixa o candidato fácil de achar no banco de talentos, mesmo que ele não avance na vaga atual.",
       "As tags do Recrutamento são cadastradas no Quadro de tarefas do Recrutamento, no botão “Tags”.",
-    ],
-  },
-
-  // ─── DP: Colaboradores (era "Colaboradores de clientes", no Recrutamento, até 06/12/2026) ─
-  {
-    chave: "recrutamento_colaboradores_clientes",
-    titulo: "Colaboradores",
-    caminhos: ["/colaboradores-clientes"],
-    resumo:
-      "Cadastro das pessoas que trabalham em cada empresa, a do escritório incluída. É este cadastro que alimenta a admissão, as férias e a rescisão no DP.",
-    secoes: [
-      {
-        titulo: "Cadastrar um colaborador de cliente",
-        passos: [
-          "Clique em “Novo colaborador”.",
-          "Preencha os dados de contato e o endereço, clicando em “Avançar →” para passar de um passo ao outro.",
-          "Em “Empresa vinculada”, escolha a “Empresa” e, se quiser, o “Cargo” e o “Departamento”.",
-          "Complete as informações adicionais e anexe documentos, se tiver.",
-          "Na revisão, confira tudo e clique em “Confirmar e salvar”.",
-        ],
-      },
-      {
-        titulo: "Encontrar um colaborador",
-        passos: [
-          "No campo “Empresa”, escolha a empresa. A tela mostra uma empresa por vez e abre na última empresa que você abriu.",
-          "Para achar alguém sem saber a empresa, digite o nome ou o CPF em “Buscar em todas as empresas”. O resultado mostra a empresa de cada pessoa.",
-          "Clique em “Filtros” para ver também os cadastros inativos.",
-          "Clique no nome para abrir a ficha, onde ficam as abas de férias, afastamentos, desligamento e os demais registros do DP.",
-        ],
-      },
-      {
-        titulo: "Ler o resumo da empresa",
-        passos: [
-          "Escolha a empresa no campo “Empresa”.",
-          "Em cima da tabela ficam os números dela: ativos, admissões e desligamentos do mês (com as admissões em andamento), em férias e afastados.",
-          "Os números saem da situação e das datas de admissão e de desligamento da ficha de cada pessoa. Com a ficha em dia, o resumo fica certo.",
-        ],
-      },
-    ],
-    dicas: [
-      "Por padrão, a lista esconde os inativos. Quando houver algum, o aviso acima da tabela mostra quantos ficaram de fora, com o botão “Mostrar todos”.",
-      "A busca em todas as empresas mostra até 50 pessoas. Se não achar quem procura, digite mais do nome ou o CPF.",
-      "A equipe do próprio escritório é o quadro da empresa marcada como “do escritório”, que aparece no alto do campo “Empresa”. Quem marca é o administrador, na ficha da empresa.",
-      "A tela é do DP. Para o Recrutamento também usá-la, o administrador liga o setor em Configurações › Setores e módulos, no “Também em…”.",
     ],
   },
 

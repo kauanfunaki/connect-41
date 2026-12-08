@@ -106,8 +106,6 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
   recrutamento_candidatos: "recrutamento",
   recrutamento_testes: "recrutamento",
   recrutamento_whatsapp: "recrutamento",
-  // Do DP desde 06/12/2026 (MEL-1141): a cor é a da área de uso.
-  recrutamento_colaboradores_clientes: "pessoas",
   // Escritório: o que é da casa, e não de um cliente.
   helpdesk: "escritorio",
   tech_controle_interno: "escritorio",

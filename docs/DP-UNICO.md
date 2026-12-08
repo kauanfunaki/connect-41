@@ -30,7 +30,7 @@ Regras que valem para todas as etapas:
 
 ---
 
-## Etapa 1 — Um menu só (esta)
+## Etapa 1 — Um menu só (feita)
 
 **Objetivo:** o menu tem um DP só, com as telas do DP 2 e as do DP atual que
 ainda não saíram. Ninguém perde tela; nada é apagado.
@@ -139,47 +139,114 @@ pastas, chamados…), e avisa quando o DP tem ordem de menu salva.
 
 ---
 
-## Etapa 2 — O ciclo num sentido só
+## Etapa 2 — O ciclo num sentido só (feita)
 
-**Objetivo:** o colaborador nasce, muda e sai pelo DP 2, e tudo o que hoje lê o
-DP atual passa a ler o DP 2 (decisões 1 e 2).
+**Objetivo:** o colaborador nasce, muda e sai pelo DP (o antigo DP 2), e tudo o
+que lia o DP atual passa a ler o DP (decisões 1 e 2).
 
-- **Admissão cria o contrato:** a admissão (hoje `/admissoes`, ficha da pessoa
-  e `api/admissao/[token]/submit`) termina num `Dp2Vinculo`. O
-  `promoverParaColaborador` do Recrutamento (`src/app/(app)/vagas/[id]/actions.ts`)
-  cria o contrato junto com a pessoa.
-- **Rescisão grava o desligamento:** a rescisão do DP 2
-  (`src/app/(app)/dp2/actions.ts`, perto de `prisma.termination.findFirst`)
-  passa a gravar `Person.dismissalDate` e `employmentStatus` — hoje só o DP atual
-  grava. A ligação com `Termination` some.
-- **Férias e afastamentos lançados no DP:** as telas da ficha da pessoa
-  (`pessoas/[id]/ferias`, `pessoas/[id]/afastamentos`) passam a lançar no DP 2.
-- **Uma lista só:** o Quadro de pessoal (`/colaboradores-clientes`) se junta aos
-  Colaboradores do DP 2, com a ficha completa; o Recrutamento continua com a
-  tela pelo "Também em…" (ponto 6 do MIG-1173).
-- **Quem lê o DP atual passa a ler o DP 2:**
-  - Ceci do DP: `src/lib/ia/ferramentas-dp.ts`, o `assistente_do_dp` de
-    `src/lib/ia/catalogo.ts` e o módulo `dp_colaboradores` de
-    `src/lib/ia/chat/agentes.ts` (o agente do setor DP);
-  - Agenda: `src/lib/prazosDaAgenda.ts`;
-  - alertas: `src/lib/alerts.ts` (férias, desligamentos, exames, links de admissão);
-  - Indicadores de RH: `src/lib/indicadoresRH.ts`, `src/lib/relatoriosRH.ts`;
-  - gatilhos do Quadro: `src/lib/kanban/gatilhosServidor.ts`;
-  - Meu dia e Home: `src/lib/meuDia/blocosDoDp.ts` (blocos `dp-*`),
-    `src/lib/home/dadosDosPaineis.ts`, `src/lib/home/cartoesServidor.ts`;
-  - rescisão: `src/lib/rescisao/loader.ts`; conflito de escala:
-    `src/lib/scheduleVacationConflict.ts`.
-- **Ajuda:** o artigo do DP 2 em `src/lib/ajuda/artigos/pessoas-e-processos.ts`
-  (chave `dp2_painel`) é reescrito como o artigo do DP; o do DP atual sai.
-  "Abra 'Painel do DP 2'" e os 35 "DP 2 › …" do artigo viram "DP".
-- **Migrations:** provavelmente nenhuma de estrutura; se a admissão precisar de
-  campo novo no contrato, `2026120x…` depois da última.
-- **Riscos:** a folha muda de fonte (Victor confere uma competência antes e
-  depois); a Ceci responde com dado diferente durante a troca; gatilhos do
-  Quadro disparam duas vezes se as duas fontes ficarem ligadas.
-- **Como testar:** admitir pelo Recrutamento e conferir o contrato; rescindir
-  no DP e conferir a data na ficha; perguntar à Ceci do DP; conferir os
-  Indicadores de RH e a Agenda de uma empresa com férias e desligamento.
+### O que muda
+
+- **Lista única** (decisão 1): o Quadro de pessoal
+  (`recrutamento_colaboradores_clientes`, `/colaboradores-clientes`) saiu do
+  catálogo e juntou-se aos Colaboradores do DP (`dp2_colaboradores`,
+  `/dp2/colaboradores`). Dele vieram a busca em todas as empresas (com o teto e
+  o filtro de cadastro), o resumo da empresa no alto (`FaixaDeTotais`) e o botão
+  **Ficha** em cada linha, que abre a ficha completa. O endereço antigo leva à
+  lista que ficou, com a empresa (`next.config.ts`). O módulo da equipe
+  (`MODULO_DA_EQUIPE`, quem vê a equipe do escritório) passou a ser o
+  `dp2_colaboradores`.
+- **As telas do DP 2 nascem ligadas** (`defaultEnabled: true`): são o DP. O
+  escritório sem linha em `tenant_modules` passa a vê-las; quem desligou uma à
+  mão continua com ela desligada. O que não estiver pronto se esconde por
+  Manutenção › Bloqueio.
+- **A admissão termina no contrato** (decisão 2): "Concluir admissão" na ficha
+  (`concluirAdmissao`) cria o `Dp2Vinculo` com o salário da ficha
+  (`garantirContratoDoDp`). Sem salário, a pessoa fica "Sem contrato" em DP ›
+  Colaboradores, para o DP completar — um contrato de salário zero entraria na
+  folha calculando nada. **A contratação pelo funil do Recrutamento
+  (`promoverParaColaborador`) não cria o contrato**: a pessoa ainda está em
+  admissão, a contratação pode ser desfeita (`travaDoDesfazer`) e, com
+  contrato, entraria no cálculo do mês sem ter sido admitida (decisão a
+  confirmar com o Kauan).
+- **A rescisão grava o desligamento**: gravar a rescisão no DP grava na ficha
+  a data (`Person.dismissalDate`) e a situação "Desligado"; excluir a rescisão
+  desfaz (só se a data da ficha ainda é a da rescisão). A ligação com o
+  desligamento do DP atual (`Termination`) saiu: `Dp2Rescisao.terminationId`
+  fica nulo e cai na etapa 5.
+- **Sub-páginas da ficha** (decisão 2: férias e afastamentos lançados no DP):
+  `pessoas/[id]/salario`, `/ferias`, `/afastamentos` e `/desligamento` viraram
+  redirecionamentos para a tela do DP com a empresa e a pessoa escolhidas
+  (`src/lib/dp/irParaODpServidor.ts`; contrato, férias, eSocial/S-2230 e
+  rescisões). Os atalhos da ficha pedem o módulo da tela de destino e mudaram
+  de nome ("Contrato e salário", "Rescisão"). As ações e os formulários delas
+  saíram (ninguém mais chegava a eles). A conferência do TRCT
+  (`desligamento/[terminationId]/conferencia`) fica até a etapa 5.
+- **Quem lia o DP atual lê o DP** — um leitor só, `src/lib/dp/ciclo.ts`
+  (regras puras) e `src/lib/dp/cicloServidor.ts` (consultas): férias gravadas
+  (`Dp2Ferias`) e os períodos aquisitivos em aberto, rescisões gravadas
+  (`Dp2Rescisao`, "em andamento" = sem data de pagamento) e afastamentos (os
+  S-2230 do eSocial do DP, como o cálculo da folha os lê).
+
+| Leitor | Antes (DP atual) | Agora (DP) |
+|---|---|---|
+| Ceci do DP (`ferramentas-dp.ts`, `agentes.ts`, `catalogo.ts`) | `vacations`, `absences`, `terminations`; portas `dp_colaboradores`, `dp_afastamentos` | férias gravadas e períodos, S-2230, rescisões gravadas; portas `dp2_colaboradores`, `dp2_ferias`, `dp2_rescisoes`, `dp2_esocial` (horas extras seguem em `dp_horas_extras`) |
+| Agenda (`prazosDaAgenda.ts`, `fontesDaAgenda.ts`) | férias aprovadas/programadas e exames marcados | férias gravadas pelo início do gozo; o tipo "exame" saiu (o ASO do DP é o S-2220, sem data marcada) |
+| Alertas (`alerts.ts`) | férias vencendo, ASO vencendo, prazo da rescisão | férias e ASO pelos avisos do DP (já existiam, `notificarAvisosDoDp2`); prazo da rescisão gravada sem pagamento, a 3 dias, no dia e uma vez vencida. Links de admissão parados ficam (a admissão continua) |
+| Indicadores de RH (`indicadoresRH.ts`, `indicadoresRHMensal.ts`) | dias perdidos, férias por situação, bruto da folha, desligamentos finalizados | dias de afastamento (S-2230) nos últimos 30 dias, férias pelos períodos aquisitivos refeitos mês a mês, proventos da folha mensal calculada, desligamentos pela data da ficha. Horas extras e benefícios: etapa 3 |
+| Relatórios de RH (`relatoriosRH.ts`) | férias e exames admissionais | períodos de férias em aberto e ASO periódico vencendo |
+| Gatilhos do Quadro (`gatilhosServidor.ts`, `gatilhos.ts`) | `terminations`, `vacations`, `absences` | `Dp2Rescisao`, `Dp2Ferias`, S-2230 (as chaves dos gatilhos ficaram; a origem mudou de tipo) |
+| Meu dia (`blocosDoDp.ts`, `taskWidgets.ts`) | admissões, férias, exames, desligamentos | admissões (com o selo "Sem contrato"), férias gravadas, ASO periódico vencendo, rescisões a pagar; carteira do serviço DP e DP 2 |
+| Home (`dadosDosPaineis.ts`, `cartoesServidor.ts`, `cartoes.ts`, `Paineis.tsx`, `acessoDosPaineis.ts`) | as quatro tabelas | o leitor do DP; os cartões e o painel levam às telas do DP (chaves dos cartões ficaram; "Exames pendentes" virou "ASO periódico vencendo") |
+| Escala × férias (`scheduleVacationConflict.ts`) | férias aprovadas | férias gravadas |
+| Ajuda (`pessoas-e-processos.ts`) | artigos do DP atual (Colaboradores, Afastamentos) e do Quadro | saíram; o artigo do DP 2 virou o do DP (`dp2_painel`), com "Encontrar um colaborador e abrir a ficha" e "Admitir um colaborador"; "DP 2 › …" virou "DP › …" |
+
+### Migration `20261208010000_dp_unico_etapa_2` (só dado, aditiva, idempotente)
+
+1. O "Também em…" do Quadro de pessoal vale para os Colaboradores do DP (o
+   Recrutamento continua com a lista, ponto 6 do MIG-1173).
+2. Quadro transferido para outro setor: o setor entra no "Também em…" dos
+   Colaboradores do DP.
+3. A rescisão gravada antes desta etapa grava o desligamento na ficha onde a
+   ficha está sem data.
+
+### Prévia
+
+```
+npx prisma generate
+npx tsx --env-file=.env scripts/dp-unico-etapa-2.ts --previa
+```
+
+Antes e depois da migration ("A migration faz" volta zerada). A parte "Para
+conferir" mostra as telas do DP 2 que passam a aparecer ligadas, quem está com
+e sem contrato e quantas linhas do DP atual ninguém lê mais.
+
+### Riscos
+
+- **O Recrutamento vê o salário do contrato**: com o "Também em…" copiado do
+  Quadro, quem é do Recrutamento abre DP › Colaboradores, que mostra o salário
+  do contrato. Se não for para ver, tire o Recrutamento do "Também em…" da
+  tela (Configurações › Setores e módulos).
+- **Números da Home e dos Indicadores mudam de fonte**: o que era lançado à mão
+  no DP atual (férias programadas, afastamentos, desligamentos) some deles;
+  entra o que está gravado no DP. O DP atual só tinha dado de teste.
+- **Telas do DP 2 aparecem em escritórios que não as ligaram** (nascem
+  ligadas). É a decisão 5 (um DP só).
+- **Gatilho do Quadro com a origem nova**: a rescisão, as férias e o
+  afastamento gravados depois do deploy abrem tarefa; os do DP atual não.
+
+### Como testar (41 Tech)
+
+1. Prévia; migration; prévia de novo (zerada).
+2. Usuário só do DP: DP › Colaboradores mostra o resumo, "Ficha" abre a ficha,
+   a busca acha em todas as empresas; `/colaboradores-clientes` cai lá.
+3. Na ficha, "Férias", "Afastamentos", "Rescisão" e "Contrato e salário" abrem
+   a tela do DP com a pessoa escolhida.
+4. Concluir uma admissão com salário na ficha: a pessoa aparece "Com contrato".
+5. Gravar a rescisão: a ficha mostra o desligamento e a situação; excluir a
+   rescisão desfaz.
+6. Perguntar à Ceci do DP sobre férias vencendo e rescisões; conferir a
+   Agenda (férias), a Home (painel do DP) e os Indicadores de RH.
+7. Usuário só do DP 2 (token antigo): o mesmo. Usuário do BPO: nada do DP.
 
 ## Etapa 3 — O que não tem par no DP 2
 

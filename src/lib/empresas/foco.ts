@@ -69,7 +69,6 @@ export const TELAS_DO_FOCO = [
   "/sped-fiscal/questoes",
   "/sped-contabil",
   "/documentos-fiscais",
-  "/colaboradores-clientes",
   "/aprovacoes",
   "/comunicacao",
   // DP 2 (11/11/2026): as telas de uma empresa, uma a uma. `/dp2` inteiro não
@@ -134,7 +133,6 @@ export const MODULOS_DO_FOCO: ReadonlySet<string> = new Set([
   "fiscal_operacao",
   "contabil_sped",
   "fiscal_documentos",
-  "recrutamento_colaboradores_clientes",
   // 11/11/2026: as telas de empresa do DP 2.
   "dp2_competencia",
   "dp2_colaboradores",

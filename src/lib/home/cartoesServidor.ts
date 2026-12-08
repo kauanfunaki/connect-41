@@ -40,8 +40,8 @@ import { licencasARenovar } from "@/lib/societario/licencas-data";
 import { situacaoDaLicenca } from "@/lib/societario/licencas";
 import { diasParaCobrarOProtocolo } from "@/lib/societario/protocoloParadoServidor";
 import { diasDaLista } from "@/lib/societario/protocolosParadosServidor";
-import { DESLIGAMENTO_EM_PROCESSO } from "@/lib/dp/contagens";
-import { PRAZO_PAGAMENTO_DIAS } from "@/lib/rescisaoChecklist";
+import { rescisoesEmAndamentoDoDp } from "@/lib/dp/cicloServidor";
+import { prazoDaRescisao } from "@/lib/dp/ciclo";
 import { situacaoDoCertificado } from "@/lib/certificados/certificados";
 import { dadosDasPendencias, dadosDoDP, dadosDoRecrutamento, dadosDosProcessos } from "./dadosDosPaineis";
 import { solicitacoesComRespostaAtrasada } from "./indicadores";
@@ -406,14 +406,15 @@ const protocolosParados = cache((tenantId: string) =>
   })
 );
 
-/** As rescisões em andamento que passaram dos 10 dias para pagar (o "Vencido" de `statusPrazoPagamento`). */
+/**
+ * As rescisões em andamento que passaram dos 10 dias para pagar (o "Vencido"
+ * de `statusPrazoPagamento`). Desde 07/12/2026 (MIG-1173, etapa 2 do DP
+ * único), as rescisões gravadas no DP ainda sem a data do pagamento.
+ */
 const rescisoesForaDoPrazo = cache((tenantId: string) =>
-  tentar("rescisões fora do prazo", () => {
+  tentar("rescisões fora do prazo", async () => {
     const hoje = new Date();
-    const inicioUTC = Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), hoje.getUTCDate());
-    return getPrisma().termination.count({
-      where: { tenantId, ...DESLIGAMENTO_EM_PROCESSO, terminationDate: { lt: new Date(inicioUTC - PRAZO_PAGAMENTO_DIAS * DIA_MS) } },
-    });
+    return (await rescisoesEmAndamentoDoDp(tenantId, {}, hoje)).filter((r) => prazoDaRescisao(r.desligamento, r.dataPagamento, hoje).status === "VENCIDO").length;
   })
 );
 
@@ -586,7 +587,7 @@ async function numeroDoCartao(
       const d = await m("dp", () => dadosDoDP(t));
       if (!d) return null;
       const valor =
-        chave === "ferias_vencidas" ? d.ferias.vencidas : chave === "ferias_a_vencer" ? d.ferias.aVencer : chave === "admissoes_andamento" ? d.admissoes : d.exames;
+        chave === "ferias_vencidas" ? d.ferias.vencidas : chave === "ferias_a_vencer" ? d.ferias.aVencer : chave === "admissoes_andamento" ? d.admissoes : d.asos;
       return { valor };
     }
     case "rescisoes_andamento": {

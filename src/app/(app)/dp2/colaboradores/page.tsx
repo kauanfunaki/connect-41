@@ -2,7 +2,18 @@ import { ImportarColaboradores } from "@/components/dp2/ImportarColaboradores";
 import Link from "next/link";
 import { NOME_DA_ALOCACAO, rotuloDoTomador, type TipoDeAlocacao } from "@/lib/dp2/alocacao";
 import { situacaoDoCa } from "@/lib/dp2/sst";
-import { IdCard, Pencil, Plus } from "lucide-react";
+import { IdCard, Pencil, Plus, Search, UserRound } from "lucide-react";
+import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
+import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
+import { CascoDaTabela, ForaDaLista, contarItens } from "@/components/shared/CascoDaTabela";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
+import { ColaboradoresTable, type LinhaDaTabelaDeColaboradores } from "@/components/colaboradores/ColaboradoresTable";
+import { resolvePersonActiveFilter, estaOcultandoInativos, campoDaSituacaoDaPessoa, SITUACAO_TODOS } from "@/lib/personActiveFilter";
+import { LIMITE_DA_BUSCA, termoDaBusca } from "@/lib/colaboradores/busca";
+import { buscarEmTodasAsEmpresas, lerResumoDaEmpresa, type LinhaDeColaborador } from "@/lib/colaboradores/consultas";
+import { numerosDoResumo } from "@/lib/colaboradores/resumoDaEmpresa";
+import { enderecoDe } from "@/lib/enderecoCurto";
+import { definirAtivoPessoasEmMassa } from "../../pessoas/actions";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -67,10 +78,33 @@ import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
 
 const NOME_DA_INSALUBRIDADE: Record<string, string> = { NENHUM: "", MINIMO: "Insalubridade 10%", MEDIO: "Insalubridade 20%", MAXIMO: "Insalubridade 40%" };
 
+/** A linha da busca em todas as empresas, como o Quadro de pessoal mostrava. */
+function linhaDaBusca(p: LinhaDeColaborador): LinhaDaTabelaDeColaboradores {
+  return {
+    id: p.id,
+    number: p.number,
+    name: p.name,
+    active: p.active,
+    cpf: p.cpf,
+    photoUrl: p.photoUrl,
+    cargo: p.cargo?.name ?? null,
+    situacao: p.employmentStatus,
+    // Data de calendário (meia-noite UTC), como a ficha mostra.
+    admissao: p.admissionDate ? formatCalendarDate(p.admissionDate) : null,
+    empresa: p.currentCompany ? { id: p.currentCompany.id, number: p.currentCompany.number, nome: nomeExibicao(p.currentCompany) } : null,
+  };
+}
+
 /**
  * O contrato de cada colaborador para o cálculo (11/11/2026): salário,
  * dependentes, adicionais. A pessoa em si (CPF, admissão, desligamento)
- * continua no cadastro de Colaboradores de clientes.
+ * continua na ficha da pessoa.
+ *
+ * A lista única do DP desde 07/12/2026 (MIG-1173, etapa 2 do DP único,
+ * decisão 1): o Quadro de pessoal (/colaboradores-clientes) juntou-se a esta
+ * tela. Dele vieram a busca em todas as empresas (com o teto e o filtro de
+ * cadastro de lá), o resumo da empresa no alto e o atalho "Ficha" de cada
+ * linha, para a ficha completa da pessoa.
  */
 type ParametrosDoSimulador = { simPessoa?: string; simSalario?: string; simTipo?: string; simHoras?: string; simDep?: string; simFilhos?: string; simInsal?: string };
 
@@ -104,19 +138,64 @@ function PrazoDoDependente({ situacao, vence, hoje }: { situacao: SituacaoDoVenc
   return <PrazoDaLinha situacao={prazo} rotulos={ROTULOS_DO_VENCIMENTO} />;
 }
 
-export default async function ColaboradoresDoDp2({ searchParams }: { searchParams: Promise<{ empresa?: string; pessoa?: string; novo?: string } & ParametrosDoSimulador> }) {
+export default async function ColaboradoresDoDp2({
+  searchParams,
+}: {
+  searchParams: Promise<{ empresa?: string; pessoa?: string; novo?: string; search?: string; situacao?: string } & ParametrosDoSimulador>;
+}) {
   const params = await searchParams;
   const tela = await abrirTelaDeEmpresaDoDp2("dp2_colaboradores", params.empresa);
   const cabecalho = <PageHeader title="Colaboradores" />;
+  // A busca em todas as empresas, do Quadro de pessoal (etapa 2 do DP único).
+  // A chave remonta o campo ao trocar de empresa, como lá.
+  const busca = termoDaBusca(params.search);
+  const filtroDoCadastro = resolvePersonActiveFilter(params.situacao);
+  const fileiraDaEmpresa = (
+    <FiltroDaEmpresa foco={tela.foco}>
+      <DebouncedSearchInput key={tela.empresa?.id ?? "sem-empresa"} placeholder="Buscar em todas as empresas…" className="w-72 max-w-full" />
+    </FiltroDaEmpresa>
+  );
+  if (busca) {
+    const { itens, temMais, inativos } = await buscarEmTodasAsEmpresas(tela.ctx, busca, filtroDoCadastro);
+    const todos = new URLSearchParams({ search: busca, situacao: SITUACAO_TODOS });
+    return (
+      <PageContainer>
+        {cabecalho}
+        {fileiraDaEmpresa}
+        <CascoDaTabela
+          contagem={
+            <>
+              {contarItens(itens.length, "pessoa encontrada", "pessoas encontradas", temMais)}
+              <span className="font-normal text-fg-muted"> em todas as empresas</span>
+            </>
+          }
+          filtros={<FiltrosDaTela naBarra campos={[campoDaSituacaoDaPessoa("Cadastro")]} />}
+          fora={estaOcultandoInativos(filtroDoCadastro) ? <ForaDaLista n={inativos} um="inativo oculto" varios="inativos ocultos" href={`/dp2/colaboradores?${todos}`} /> : undefined}
+        >
+          {itens.length === 0 ? (
+            <EmptyState icon={<Search />} title="Ninguém encontrado" description="Confira o nome ou o CPF. A busca procura em todas as empresas." />
+          ) : (
+            <ColaboradoresTable linhas={itens.map(linhaDaBusca)} canCreate={tela.podeAgir} mostrarEmpresa definirAtivoPessoasEmMassa={definirAtivoPessoasEmMassa} />
+          )}
+        </CascoDaTabela>
+        {temMais && (
+          <p className="mt-3 text-fs-2 text-fg-muted">
+            Mostrando as {LIMITE_DA_BUSCA} primeiras, em ordem alfabética. Digite mais do nome — ou o CPF — para achar quem você procura.
+          </p>
+        )}
+      </PageContainer>
+    );
+  }
   if (!tela.empresa) {
     return (
       <PageContainer>
         {cabecalho}
-        <FiltroDaEmpresa foco={tela.foco} />
-        {tela.temEmpresas ? <EscolhaAEmpresa escolha={tela.escolha} porQue="O DP 2 trabalha uma empresa por vez." /> : <EmptyState icon={<IdCard />} title="Nenhuma empresa ativa" />}
+        {fileiraDaEmpresa}
+        {tela.temEmpresas ? <EscolhaAEmpresa escolha={tela.escolha} porQue="O DP trabalha uma empresa por vez." /> : <EmptyState icon={<IdCard />} title="Nenhuma empresa ativa" />}
       </PageContainer>
     );
   }
+  const resumo = await lerResumoDaEmpresa(tela.ctx, tela.empresa.id, new Date());
 
   const [pessoas, cadastroDaEmpresa, linhasDeRubrica, horarios, centrosDeCusto, ambientesDeTrabalho, niveisSalariais] = await Promise.all([
     colaboradoresDaEmpresa(tela.tenantId, tela.empresa.id),
@@ -738,7 +817,9 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
   return (
     <PageContainer>
       {cabecalho}
-      <FiltroDaEmpresa foco={tela.foco} />
+      {fileiraDaEmpresa}
+      {/* O resumo da empresa, do Quadro de pessoal (etapa 2 do DP único). */}
+      <FaixaDeTotais itens={numerosDoResumo(resumo)} rotulosInteiros />
       <Secao
         titulo="Colaboradores"
         contagem={pessoas.length}
@@ -806,10 +887,16 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                       )}
                     </td>
                     <td className={TD}>
-                      <Button href={`/dp2/colaboradores?pessoa=${p.id}`} scroll={false} variant="secondary" size="sm" aria-label={`Editar o contrato de ${p.name}`}>
-                        <Pencil size={14} aria-hidden="true" />
-                        Editar
-                      </Button>
+                      <span className="flex flex-wrap justify-end gap-2">
+                        <Button href={enderecoDe("pessoa", p)} variant="ghost" size="sm" aria-label={`Abrir a ficha de ${p.name}`}>
+                          <UserRound size={14} aria-hidden="true" />
+                          Ficha
+                        </Button>
+                        <Button href={`/dp2/colaboradores?pessoa=${p.id}`} scroll={false} variant="secondary" size="sm" aria-label={`Editar o contrato de ${p.name}`}>
+                          <Pencil size={14} aria-hidden="true" />
+                          Editar
+                        </Button>
+                      </span>
                     </td>
                   </tr>
                 ))}

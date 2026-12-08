@@ -261,7 +261,7 @@ export async function marcarEmpresaDoEscritorio(companyId: string, marcar: boole
   if (count === 0) return { error: "Esta empresa não existe mais." };
   await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "company.update", entityType: "Company", entityId: companyId, metadata: { isOfficeCompany: marcar } });
   revalidatePath(`/empresas/${companyId}`);
-  revalidatePath("/colaboradores-clientes");
+  revalidatePath("/dp2/colaboradores");
   return null;
 }
 

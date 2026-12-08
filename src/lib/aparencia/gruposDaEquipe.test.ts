@@ -43,7 +43,7 @@ describe("grupoDaTelaDaEquipe", () => {
     expect(grupoDaTelaDaEquipe("/indicadores-rh")).toBe("pessoas");
     expect(grupoDaTelaDaEquipe("/vagas")).toBe("recrutamento");
     // Os Colaboradores são do DP desde 06/12/2026 (MEL-1141).
-    expect(grupoDaTelaDaEquipe("/colaboradores-clientes")).toBe("pessoas");
+    expect(grupoDaTelaDaEquipe("/dp2/colaboradores")).toBe("pessoas");
     expect(grupoDaTelaDaEquipe("/chamados/configuracoes")).toBe("escritorio");
     expect(grupoDaTelaDaEquipe("/certidoes")).toBe("processos");
     expect(grupoDaTelaDaEquipe("/area/pessoas")).toBe("pessoas");

@@ -231,9 +231,6 @@ export const CASOS_EXPLICITOS: Record<string, CasoExplicito> = {
   "src/app/(app)/pessoas/[id]/escala/actions.ts#criarEscala": {
     variantes: action("criarEscala", "turno do outro", (b, a) => [g(a, "Person"), undefined, form({ date: "2026-12-01", shiftId: g(b, "WorkShift"), status: "TRABALHO" })]),
   },
-  "src/app/(app)/pessoas/[id]/salario/actions.ts#registrarReajuste": {
-    variantes: action("registrarReajuste", "cargo do outro", (b, a) => [g(a, "Person"), undefined, form({ newSalary: "3000", effectiveDate: "2026-12-01", reason: "PROMOCAO", cargoId: g(b, "Cargo") })]),
-  },
   "src/app/(app)/vagas/actions.ts#criarVaga": { variantes: action("criarVaga", "empresa, cargo e responsável do outro", (b) => [undefined, vagaDoOutro(b)]) },
   "src/app/(app)/vagas/actions.ts#atualizarVaga": { variantes: action("atualizarVaga", "empresa, cargo e responsável do outro", (b, a) => [undefined, vagaDoOutro(b, g(a, "Vaga"))]) },
   "src/app/(app)/treinamentos/[id]/turmas/[classId]/actions.ts#adicionarParticipante": {

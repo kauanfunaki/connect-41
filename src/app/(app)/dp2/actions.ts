@@ -118,6 +118,7 @@ import {
   type SituacaoDaBusca,
 } from "@/lib/dp2/esocial/buscaPorCpf";
 import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
+import { dadosDoDesligamento, DESFAZ_O_DESLIGAMENTO } from "@/lib/dp/ciclo";
 
 // Os auxiliares comuns estão em src/lib/dp2/acoesComuns.ts (01/12/2026): as
 // funcionalidades novas põem as ações em src/app/(app)/dp2/acoes/<tema>.ts.
@@ -3948,9 +3949,15 @@ async function folhaDoDesligamento(tenantId: string, companyId: string, data: Da
 
 /**
  * Grava a rescisão (25/11/2026, funcionalidade-746, entrega 2.3): refaz o
- * cálculo no servidor com as entradas da tela, liga ao desligamento em
- * andamento da pessoa e tira a pessoa da folha mensal do mês (as verbas do mês
- * estão na rescisão e vão no S-2299). Uma rescisão por pessoa.
+ * cálculo no servidor com as entradas da tela e tira a pessoa da folha mensal
+ * do mês (as verbas do mês estão na rescisão e vão no S-2299). Uma rescisão
+ * por pessoa.
+ *
+ * Desde 07/12/2026 (MIG-1173, etapa 2 do DP único, decisão 2): a rescisão
+ * grava o desligamento da pessoa — a data (`Person.dismissalDate`) e a
+ * situação "Desligado" —, que antes só o DP atual gravava ao finalizar o
+ * desligamento. A ligação com o desligamento do DP atual (`Termination`)
+ * saiu: a coluna `terminationId` fica nula até a etapa 5 apagá-la.
  */
 export async function gravarRescisaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_rescisoes", "agir");
@@ -3982,17 +3989,11 @@ export async function gravarRescisaoAction(_: EstadoDoDp2, fd: FormData): Promis
   if (folha?.situacao === "FECHADA") return erro(`A folha de ${String(folha.mes).padStart(2, "0")}/${folha.ano} está fechada: reabra para gravar a rescisão nesse mês.`);
   const r = await calcularRescisaoDaPessoa(a.tenantId, pessoa, entrada);
   if (!r.ok) return erro(r.erro);
-  const desligando = await prisma.termination.findFirst({
-    where: { tenantId: a.tenantId, personId: pessoa.id, status: { notIn: ["FINALIZADO", "CANCELADO"] } },
-    orderBy: { requestedAt: "desc" },
-    select: { id: true },
-  });
   const gravada = await prisma.dp2Rescisao.create({
     data: {
       tenantId: a.tenantId,
       companyId,
       personId: pessoa.id,
-      terminationId: desligando?.id ?? null,
       desligamento: data,
       motivo,
       aviso: entrada.aviso,
@@ -4005,6 +4006,8 @@ export async function gravarRescisaoAction(_: EstadoDoDp2, fd: FormData): Promis
     },
     select: { id: true },
   });
+  // O desligamento da pessoa (decisão 2 do DP único): a data e a situação.
+  await prisma.person.update({ where: { id: pessoa.id }, data: dadosDoDesligamento(data) });
   if (folha?.situacao === "CALCULADA") await prisma.dp2Competencia.update({ where: { id: folha.id }, data: { situacao: "ABERTA" } });
   await logAudit({
     tenantId: a.tenantId,
@@ -4012,14 +4015,15 @@ export async function gravarRescisaoAction(_: EstadoDoDp2, fd: FormData): Promis
     action: "folha.rescisao_gravada",
     entityType: "Dp2Rescisao",
     entityId: gravada.id,
-    metadata: { pessoa: pessoa.name, desligamento, motivo, aviso: entrada.aviso, liquido: r.calculo.liquido, desligamentoEmAndamento: desligando?.id ?? null },
+    metadata: { pessoa: pessoa.name, desligamento, motivo, aviso: entrada.aviso, liquido: r.calculo.liquido },
   });
   revalidatePath("/dp2/rescisoes");
-  revalidatePath("/desligamentos");
+  revalidatePath("/dp2/colaboradores");
+  revalidatePath(`/pessoas/${pessoa.id}`);
   if (folha) revalidarCompetencia(folha.id);
   return {
     ok: true,
-    texto: `Rescisão de ${pessoa.name} gravada${desligando ? " e ligada ao desligamento em andamento" : ""}. ${pessoa.name} sai da folha mensal do mês do desligamento.`,
+    texto: `Rescisão de ${pessoa.name} gravada, com o desligamento em ${desligamento.split("-").reverse().join("/")} na ficha. ${pessoa.name} sai da folha mensal do mês do desligamento.`,
   };
 }
 
@@ -4039,6 +4043,9 @@ export async function excluirRescisaoAction(_: EstadoDoDp2, fd: FormData): Promi
   await prisma.$transaction([
     ...(evento ? [prisma.dp2EventoEsocial.delete({ where: { id: evento.id } })] : []),
     prisma.dp2Rescisao.delete({ where: { id: r.id } }),
+    // O desligamento que a rescisão gravou na ficha volta (etapa 2 do DP
+    // único); a data mudada à mão depois, na ficha, fica.
+    prisma.person.updateMany({ where: { id: r.personId, tenantId: a.tenantId, dismissalDate: r.desligamento }, data: DESFAZ_O_DESLIGAMENTO }),
     ...(folha?.situacao === "CALCULADA" ? [prisma.dp2Competencia.update({ where: { id: folha.id }, data: { situacao: "ABERTA" } })] : []),
   ]);
   await logAudit({
@@ -4050,7 +4057,8 @@ export async function excluirRescisaoAction(_: EstadoDoDp2, fd: FormData): Promi
     metadata: { pessoa: r.person.name, desligamento: r.desligamento.toISOString().slice(0, 10), s2299Apagado: Boolean(evento) },
   });
   revalidatePath("/dp2/rescisoes");
-  revalidatePath("/desligamentos");
+  revalidatePath("/dp2/colaboradores");
+  revalidatePath(`/pessoas/${r.personId}`);
   if (folha) revalidarCompetencia(folha.id);
   return { ok: true, texto: `Rescisão de ${r.person.name} excluída${evento ? ", com o S-2299 que ainda não tinha sido enviado" : ""}.` };
 }

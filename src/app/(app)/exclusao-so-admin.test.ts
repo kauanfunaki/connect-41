@@ -124,8 +124,6 @@ const avaliacoes = await import("./avaliacoes/actions");
 const treinamentos = await import("./treinamentos/actions");
 const turmas = await import("./treinamentos/[id]/actions");
 const participantes = await import("./treinamentos/[id]/turmas/[classId]/actions");
-const ferias = await import("./pessoas/[id]/ferias/actions");
-const afastamentos = await import("./pessoas/[id]/afastamentos/actions");
 const cargos = await import("./empresas/[id]/cargos/actions");
 const folha = await import("./empresas/[id]/folha/actions");
 const lancamentosDaFolha = await import("./empresas/[id]/folha/[competencyId]/actions");
@@ -162,8 +160,6 @@ const acoes: [string, () => Promise<unknown>][] = [
   ["DP › treinamento", () => treinamentos.excluirTreinamento("tr1")],
   ["DP › turma", () => turmas.excluirTurma("tr1", "cl1")],
   ["DP › participante", () => participantes.removerParticipante("tr1", "cl1", "pa1")],
-  ["DP › férias", () => ferias.excluirFerias("p1", "va1")],
-  ["DP › afastamento", () => afastamentos.excluirAfastamento("p1", "ab1")],
   ["Empresa › cargo", () => cargos.excluirCargo("ca1", "c1")],
   ["Empresa › competência da folha", () => folha.excluirCompetencia("c1", "co1")],
   ["Empresa › lançamento da folha", () => lancamentosDaFolha.excluirLancamento("c1", "co1", "le1")],

@@ -116,7 +116,11 @@ const ligados = (extra: Record<string, { ligado: boolean; setores: string[] }> =
       fiscal_autorizacoes: { ligado: true, setores: ["fiscal"] },
       societario_minha_area: { ligado: true, setores: ["societario"] },
       // 2C-2 (02/12/2026)
-      dp_colaboradores: { ligado: true, setores: ["dp"] },
+      // Os blocos do DP pedem as telas do DP único desde 07/12/2026 (MIG-1173, etapa 2).
+      dp2_colaboradores: { ligado: true, setores: ["dp"] },
+      dp2_ferias: { ligado: true, setores: ["dp"] },
+      dp2_rescisoes: { ligado: true, setores: ["dp"] },
+      dp2_painel: { ligado: true, setores: ["dp"] },
       dp2_competencia: { ligado: true, setores: ["dp"] },
       contabil_revisao: { ligado: true, setores: ["contabil"] },
       societario_licencas: { ligado: true, setores: ["societario"] },

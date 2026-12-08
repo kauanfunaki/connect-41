@@ -136,6 +136,10 @@ const nextConfig: NextConfig = {
       // O modelo de pastas saiu das Configurações para dentro dos Arquivos
       // (02/12/2026, MEL-945): o endereço antigo leva ao novo.
       { source: "/admin/arquivos", destination: "/arquivos/modelo", permanent: false },
+      // O Quadro de pessoal juntou-se aos Colaboradores do DP (07/12/2026,
+      // MIG-1173, etapa 2 do DP único): o endereço antigo leva à lista que
+      // ficou, com a empresa (`?empresa=`) junto.
+      { source: "/colaboradores-clientes", destination: "/dp2/colaboradores", permanent: false },
       // Campos customizados saíram das telas (02/12/2026, MEL-945): os endereços
       // antigos levam a Configurações. Os dados seguem no banco.
       { source: "/admin/campos/:caminho*", destination: "/admin", permanent: false },

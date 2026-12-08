@@ -8,6 +8,7 @@ import { getPrisma } from "@/lib/prisma";
 import type { AuthContext } from "@/lib/auth/context";
 import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { DIAS_DAS_FERIAS_A_VENCER } from "@/lib/ferias/regras";
+import { avisosDoDp, feriasEmAbertoDoDp } from "@/lib/dp/cicloServidor";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -52,33 +53,36 @@ export function classificarFerias(
 
 export const FERIAS_JANELA_DIAS = DIAS_DAS_FERIAS_A_VENCER;
 
+/**
+ * Os períodos de férias em aberto (07/12/2026, MIG-1173, etapa 2 do DP
+ * único): os períodos aquisitivos completos com saldo, pelas férias gravadas
+ * no DP — antes, os registros de férias do DP atual que não estavam
+ * concluídos nem cancelados. O "início marcado" é o próximo gozo gravado.
+ */
 export async function getRelatorioFerias(ctx: AuthContext, hoje = new Date()): Promise<FeriasRow[]> {
-  const prisma = getPrisma();
-  const vacations = await prisma.vacation.findMany({
-    where: { tenantId: ctx.tenantId, status: { notIn: ["CONCLUIDA", "CANCELADA"] } },
-    include: { person: { select: { id: true, name: true, currentCompany: { select: { name: true } } } } },
-  });
+  const pessoas = await feriasEmAbertoDoDp(ctx.tenantId, {}, hoje);
+  const br = (iso: string) => iso.split("-").reverse().join("/");
+  const umDiaAntes = (iso: string) => new Date(new Date(`${iso}T00:00:00Z`).getTime() - DAY_MS).toISOString().slice(0, 10);
 
-  const rows = vacations.map((v) => {
-    const { situacao, diasParaVencer } = classificarFerias(
-      v.concessivePeriodEnd,
-      v.startDate,
-      hoje,
-      FERIAS_JANELA_DIAS
-    );
-    return {
-      id: v.id,
-      personId: v.person.id,
-      personName: v.person.name,
-      companyName: v.person.currentCompany?.name ?? null,
-      acquisitiveLabel: `${v.acquisitivePeriodStart.toISOString().slice(0, 10)} → ${v.acquisitivePeriodEnd.toISOString().slice(0, 10)}`,
-      concessiveEnd: v.concessivePeriodEnd,
-      diasParaVencer,
-      startDate: v.startDate,
-      status: v.status,
-      situacao,
-    } satisfies FeriasRow;
-  });
+  const rows = pessoas.flatMap((p) =>
+    p.periodos.map((per) => {
+      const { situacao, diasParaVencer } = classificarFerias(per.concessivoFim, p.proximoGozo, hoje, FERIAS_JANELA_DIAS);
+      // O aquisitivo termina um dia antes do aniversário seguinte; o concessivo, um ano depois dele.
+      const fimDoAquisitivo = umDiaAntes(`${Number(per.aquisitivoInicio.slice(0, 4)) + 1}${per.aquisitivoInicio.slice(4)}`);
+      return {
+        id: `${p.personId}:${per.aquisitivoInicio}`,
+        personId: p.personId,
+        personName: p.nome,
+        companyName: p.empresa?.name ?? null,
+        acquisitiveLabel: `${br(per.aquisitivoInicio)} a ${br(fimDoAquisitivo)}`,
+        concessiveEnd: per.concessivoFim,
+        diasParaVencer,
+        startDate: p.proximoGozo,
+        status: per.situacao,
+        situacao,
+      } satisfies FeriasRow;
+    })
+  );
 
   // Vencidas primeiro (mais negativo = mais atrasado), depois as que vencem antes.
   const ordem: Record<FeriasSituacao, number> = { VENCIDA: 0, A_VENCER: 1, PROGRAMADA: 2, EM_DIA: 3 };
@@ -194,12 +198,16 @@ export type PendenciaRow = {
 export const DOCUMENTO_JANELA_DIAS = 30;
 
 // Consolida num só lugar o que hoje só aparecia espalhado por tela (documento
-// com vencimento, admissão que não fechou, exame sem ASO).
+// com vencimento, admissão que não fechou, ASO vencendo).
+//
+// O "exame pendente" é, desde 07/12/2026 (MIG-1173, etapa 2 do DP único), o
+// ASO periódico vencendo ou vencido dos avisos do DP (o último S-2220 da
+// pessoa), e não mais o exame admissional sem ASO do DP atual.
 export async function getRelatorioPendencias(ctx: AuthContext, hoje = new Date()): Promise<PendenciaRow[]> {
   const prisma = getPrisma();
   const limite = new Date(hoje.getTime() + DOCUMENTO_JANELA_DIAS * DAY_MS);
 
-  const [docs, admissoesAbertas, examesPendentes] = await Promise.all([
+  const [docs, admissoesAbertas, avisos] = await Promise.all([
     prisma.document.findMany({
       where: { tenantId: ctx.tenantId, entityType: "PERSON", expiresAt: { not: null, lte: limite } },
       select: { id: true, entityId: true, fileName: true, category: true, expiresAt: true },
@@ -208,11 +216,9 @@ export async function getRelatorioPendencias(ctx: AuthContext, hoje = new Date()
       where: { tenantId: ctx.tenantId, type: "COLABORADOR", employmentStatus: "ADMISSAO_EM_ANDAMENTO" },
       select: { id: true, name: true, admissionDate: true },
     }),
-    prisma.exameAdmissional.findMany({
-      where: { tenantId: ctx.tenantId, status: { notIn: ["ASO_APTO", "ASO_INAPTO", "ASO_APTO_COM_RESTRICAO"] } },
-      include: { person: { select: { id: true, name: true } } },
-    }),
+    avisosDoDp(ctx.tenantId, hoje.toISOString().slice(0, 10)),
   ]);
+  const examesPendentes = avisos.filter((a) => a.tipo === "ASO_PERIODICO");
 
   const personIds = [...new Set(docs.map((d) => d.entityId))];
   const people = personIds.length
@@ -249,14 +255,15 @@ export async function getRelatorioPendencias(ctx: AuthContext, hoje = new Date()
   }
 
   for (const e of examesPendentes) {
+    const vence = new Date(`${e.data}T00:00:00Z`);
     rows.push({
-      key: `exame:${e.id}`,
-      personId: e.person.id,
-      personName: e.person.name,
+      key: `aso:${e.personId}:${e.data}`,
+      personId: e.personId,
+      personName: e.nome,
       tipo: "EXAME_PENDENTE",
-      descricao: `Exame admissional sem ASO conferido (${e.status})`,
-      referencia: e.asoDueDate,
-      diasParaVencer: e.asoDueDate ? daysUntil(e.asoDueDate, hoje) : null,
+      descricao: e.vencido ? "ASO periódico vencido" : "ASO periódico vencendo",
+      referencia: vence,
+      diasParaVencer: daysUntil(vence, hoje),
     });
   }
 

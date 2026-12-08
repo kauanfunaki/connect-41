@@ -11,7 +11,7 @@ export const metadata = { title: "Pendências documentais e operacionais" };
 
 const TIPO: Record<PendenciaRow["tipo"], { label: string; tone: BadgeTone }> = {
   DOCUMENTO_VENCIDO: { label: "Documento vencido", tone: "danger" },
-  EXAME_PENDENTE: { label: "Exame sem ASO", tone: "warning" },
+  EXAME_PENDENTE: { label: "ASO periódico", tone: "warning" },
   ADMISSAO_INCOMPLETA: { label: "Admissão incompleta", tone: "warning" },
   DOCUMENTO_VENCENDO: { label: "Documento vencendo", tone: "neutral" },
 };
@@ -34,7 +34,7 @@ export default async function RelatorioPendenciasPage() {
       <FaixaDeTotais
         itens={[
           { rotulo: "Documentos vencidos", n: count("DOCUMENTO_VENCIDO"), tone: "danger" as const, icone: <FileWarning /> },
-          { rotulo: "Exames sem ASO", n: count("EXAME_PENDENTE"), tone: "warning" as const, icone: <Stethoscope /> },
+          { rotulo: "ASO periódico vencendo", n: count("EXAME_PENDENTE"), tone: "warning" as const, icone: <Stethoscope /> },
           { rotulo: "Admissões incompletas", n: count("ADMISSAO_INCOMPLETA"), tone: "warning" as const, icone: <UserPlus /> },
           { rotulo: "Vencendo em 30 dias", n: count("DOCUMENTO_VENCENDO"), tone: "neutral" as const, icone: <CalendarClock /> },
         ].map((i) => ({ rotulo: i.rotulo, valor: formatarNumero(i.n, 0), icone: i.icone, tom: i.n > 0 ? TOM_DO_TOTAL[i.tone] : undefined }))}
