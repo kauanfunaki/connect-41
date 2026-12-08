@@ -17,7 +17,7 @@ const ehData = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "");
 
 /** A pessoa do evento, numa empresa do escritório e na faixa da empresa em foco. */
 async function pessoa(a: Acesso, personId: string): Promise<{ id: string; name: string; companyId: string } | string> {
-  const p = await getPrisma().person.findFirst({ where: { id: personId, tenantId: a.tenantId, isInternal: false }, select: { id: true, name: true, currentCompanyId: true } });
+  const p = await getPrisma().person.findFirst({ where: { id: personId, tenantId: a.tenantId }, select: { id: true, name: true, currentCompanyId: true } });
   if (!p?.currentCompanyId) return "Escolha o colaborador.";
   const recusa = await empresaDoEscritorio(a, p.currentCompanyId);
   return recusa ?? { id: p.id, name: p.name, companyId: p.currentCompanyId };

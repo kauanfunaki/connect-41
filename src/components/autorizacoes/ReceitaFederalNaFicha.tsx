@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CircleDollarSign } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { AjudaDoCampo } from "@/components/ui/CampoForm";
@@ -93,25 +94,34 @@ function Linha({
   children: React.ReactNode;
 }) {
   return (
-    <section className="grid grid-cols-1 gap-x-4 gap-y-1.5 py-3 first:pt-0 last:pb-0 @2xl:grid-cols-[11rem_minmax(0,1fr)_auto] @2xl:items-center">
+    <section className="grid grid-cols-1 gap-x-4 gap-y-1.5 py-3 first:pt-0 last:pb-0 @lg:grid-cols-[9rem_minmax(0,1fr)_auto] @lg:items-center">
       <div className="flex min-w-0 items-center gap-1.5">
         <h3 className="text-label font-medium text-fg">{assunto}</h3>
         {dica && <AjudaDoCampo texto={dica} rotulo={assunto} />}
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-ui text-fg-secondary">{children}</div>
-      {acao && <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 @2xl:justify-end">{acao}</div>}
-      {abaixo && <div className="min-w-0 @2xl:col-span-2 @2xl:col-start-2">{abaixo}</div>}
+      {acao && <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 @lg:justify-end">{acao}</div>}
+      {abaixo && <div className="min-w-0 @lg:col-span-2 @lg:col-start-2">{abaixo}</div>}
     </section>
   );
 }
 
 /**
  * O custo à vista, ao lado do botão: pedir a situação fiscal e emitir o
- * certificado de MEI saem no clique, sem janela de confirmação.
+ * certificado de MEI saem no clique, sem janela de confirmação. Em selo desde
+ * 07/12/2026 (Notion, ponto 26): era texto solto, e cada linha do cartão
+ * passou a dizer a situação num selo.
  */
 function EmissaoCobrada() {
-  return <span className="text-helper text-fg-muted whitespace-nowrap">emissão cobrada</span>;
+  return (
+    <Selo tom="neutro" icone={<CircleDollarSign />} dica="Cada emissão é cobrada pelo Serpro.">
+      Emissão cobrada
+    </Selo>
+  );
 }
+
+/** As guias que a janela de emissão oferece, uma por selo. */
+const GUIAS_FEDERAIS = ["DAS", "DCTFWeb", "DARF", "Parcelamento"] as const;
 
 /** A etiqueta de um evento: nome curto e a data, "sem acesso" ou "nada em 60 dias". */
 function EtiquetaDoEvento({ e }: { e: EventoNaTela }) {
@@ -179,7 +189,7 @@ function LinhaDaAutorizacao({ dados, nome, hoje, podeEditar, serpro }: Autorizac
       }
     >
       {dados.semDocumento ? (
-        <span className="text-fg-muted">Sem CNPJ ou CPF válido no cadastro</span>
+        <Selo tom="atencao">Sem CNPJ ou CPF válido no cadastro</Selo>
       ) : (
         <>
           <Selo tom={TOM_DA_SITUACAO[dados.situacao]}>{ROTULO_DA_SITUACAO[dados.situacao]}</Selo>
@@ -204,7 +214,7 @@ function LinhasDaReceita({ dados, companyId, podePedir, podeAbrir, motivo, guiaS
     <>
       <Linha assunto="Movimento" dica={DICA_DO_MOVIMENTO}>
         {dados.eventos.length === 0 ? (
-          <span className="text-fg-muted">Ainda não conferido</span>
+          <Selo tom="neutro">Ainda não conferido</Selo>
         ) : (
           <ul className="flex flex-wrap gap-1.5">
             {dados.eventos.map((e) => (
@@ -254,7 +264,7 @@ function LinhasDaReceita({ dados, companyId, podePedir, podeAbrir, motivo, guiaS
         {novas > 0 ? (
           <Selo tom="atencao">{novas === 1 ? "1 mensagem nova" : `${novas} mensagens novas`}</Selo>
         ) : (
-          <span className="text-fg-muted">Nenhuma mensagem nova</span>
+          <Selo tom="sucesso">Nenhuma mensagem nova</Selo>
         )}
         {dados.mensagens.length > 0 && (
           <span className="text-fg-muted tabular-nums">última em {formatInstantDate(new Date(dados.mensagens[0].enviadaEm))}</span>
@@ -285,7 +295,7 @@ function LinhasDaReceita({ dados, companyId, podePedir, podeAbrir, motivo, guiaS
             {sitfis.erro && sitfis.situacao !== "PRONTO" && <span className="basis-full text-micro text-fg-muted break-words">{sitfis.erro}</span>}
           </>
         ) : (
-          <span className="text-fg-muted">Nenhum relatório pedido</span>
+          <Selo tom="neutro">Nenhum relatório pedido</Selo>
         )}
       </Linha>
 
@@ -301,7 +311,13 @@ function LinhasDaReceita({ dados, companyId, podePedir, podeAbrir, motivo, guiaS
           )
         }
       >
-        DAS, DCTFWeb, DARF e parcelamento
+        <ul aria-label="Guias que dá para emitir" className="flex flex-wrap gap-1.5">
+          {GUIAS_FEDERAIS.map((g) => (
+            <li key={g} className="inline-flex">
+              <Selo tom="neutro">{g}</Selo>
+            </li>
+          ))}
+        </ul>
       </Linha>
 
       {guiaSugerida === "DAS_MEI" && (
@@ -317,7 +333,7 @@ function LinhasDaReceita({ dados, companyId, podePedir, podeAbrir, motivo, guiaS
             )
           }
         >
-          CCMEI atualizado
+          <Selo tom="neutro">CCMEI atualizado</Selo>
         </Linha>
       )}
     </>

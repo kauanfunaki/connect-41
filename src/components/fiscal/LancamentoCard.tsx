@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Selo, tomDaVariante } from "@/components/ui/Selo";
 import { Button } from "@/components/ui/Button";
@@ -75,6 +74,12 @@ const STATUS_VARIANTE = {
   CANCELADO: "neutral",
 } as const;
 
+/**
+ * O lançamento da nota no financeiro. Desde 08/12/2026 (Notion 07/12, ponto
+ * 39, alternativa A do tema 17, MEL-1216) é uma seção da coluna das ações da
+ * ficha, junto do Destino e do "Corrigir documento", e não um cartão próprio
+ * de largura cheia: quem desenha a moldura é a página.
+ */
 export function LancamentoCard({
   lancamento,
   impedimento,
@@ -103,8 +108,8 @@ export function LancamentoCard({
   }
 
   return (
-    <Card className="p-5 mt-4">
-      <h2 className="text-section font-semibold text-fg mb-1">Lançamento</h2>
+    <section aria-labelledby="lancamento-da-nota">
+      <h2 id="lancamento-da-nota" className="c41-rotulo mb-2">Lançamento</h2>
 
       {lancamento ? (
         <>
@@ -160,7 +165,7 @@ export function LancamentoCard({
           )}
 
           {podeDecidir && (
-            <div className="flex items-center justify-end gap-3 pt-4 mt-5 border-t border-border">
+            <div className="flex items-center justify-end gap-3 mt-4">
               {/* Com confirmação (achado do polimento de 30/09): o estorno apaga o
                   título do financeiro num clique, e o botão fica onde a mão vai. */}
               <ConfirmActionButton
@@ -191,7 +196,8 @@ export function LancamentoCard({
         </p>
       ) : (
         <>
-          <FieldGrid>
+          {/* Uma coluna: a seção mora na coluna estreita das ações (08/12/2026). */}
+          <FieldGrid columns="">
             <CampoForm
               label="Categoria"
               htmlFor="categoria"
@@ -265,16 +271,15 @@ export function LancamentoCard({
               </ul>
             </div>
           )}
-          <div className="flex items-center justify-end gap-3 pt-4 mt-5 border-t border-border">
-            <Button type="button" onClick={lancar} disabled={pendente}>
-              {pendente ? "Lançando…" : "Lançar"}
-            </Button>
-          </div>
+          {/* O botão diz o que nasce (08/12/2026): a conta a pagar ou a receber. */}
+          <Button type="button" onClick={lancar} disabled={pendente} className="mt-4 w-full">
+            {pendente ? "Lançando…" : direcao === "PAGAR" ? "Lançar a pagar" : direcao === "RECEBER" ? "Lançar a receber" : "Lançar"}
+          </Button>
         </>
       )}
 
       {erro && <p className="text-helper text-danger mt-3">{erro}</p>}
-    </Card>
+    </section>
   );
 }
 

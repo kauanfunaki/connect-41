@@ -7,7 +7,7 @@ import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Aviso } from "@/components/ui/Aviso";
-import { CampoMes } from "@/components/ui/CampoMes";
+import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { MenuFiscal as MenuDeMaisAcoes } from "./MenuFiscal";
 import { ItemDoMenu } from "@/components/ui/Popover";
@@ -150,7 +150,9 @@ export function FiltroDoContextoFiscal() {
       <option value="">Todos os estabelecimentos</option>
       {empresa.estabelecimentos.map((e) => <option key={e.id} value={e.id}>{e.nome} · {e.uf}</option>)}
     </Select>
-    <CampoMes id="fiscal-competencia" compact className="w-40" aria-label="Competência" disabled={!pronto} value={contexto.competencia} min={COMPETENCIAS[0]} max={COMPETENCIAS.at(-1)} onChange={(v) => { if (COMPETENCIAS.includes(v) && v !== contexto.competencia) trocar({ competencia: v }); }} />
+    {/* A pílula de Competência (07/12/2026, MEL-1214), como no modo real; a
+        escolha fica no cenário de teste, não na URL. */}
+    <PilulaDeCompetencia intervalo={false} de={contexto.competencia} disabled={!pronto} min={COMPETENCIAS[0]} max={COMPETENCIAS.at(-1)} ligada aoEscolher={(v) => { if (COMPETENCIAS.includes(v) && v !== contexto.competencia) trocar({ competencia: v }); }} />
   </div>;
 }
 

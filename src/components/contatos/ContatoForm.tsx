@@ -11,7 +11,7 @@ import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { FormFooter } from "@/components/ui/FormFooter";
-import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import type { Opcao } from "@/components/shared/SearchableSelect";
 import { CampoDoCargo, CampoDosPapeis, type CargoEscolhido } from "@/components/contatos/CamposDoContato";
 import type { PapelDoContato } from "@/lib/contatos/papeis";
@@ -148,14 +148,12 @@ export function ContatoForm({ action, empresas, inicial, empresaInicial, submitL
           <div key={v.chave} className="rounded-md border border-border bg-surface-2 p-3 space-y-3">
             <div className="flex items-end gap-2">
               <CampoForm label={`Empresa ${i + 1}`} htmlFor={`contato-empresa-${v.chave}`} required className="flex-1 min-w-0">
-                <EscolhaComBusca
+                <CampoDeEmpresa
                   id={`contato-empresa-${v.chave}`}
                   opcoes={opcoes}
                   value={v.companyId}
                   onChange={(companyId) => mudar(v.chave, { companyId })}
-                  placeholder="Digite o nome ou o CNPJ…"
                   required
-                  mensagemObrigatoria="Escolha a empresa na lista."
                   indisponiveis={escolhidas}
                 />
               </CampoForm>

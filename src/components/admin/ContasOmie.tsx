@@ -10,7 +10,7 @@ import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { ItemDoMenu } from "@/components/ui/Popover";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { MenuDeMaisAcoes } from "@/components/admin/AcoesDoItem";
@@ -99,13 +99,10 @@ function FormConta({ empresas, inicial, onFim }: { empresas: (EmpresaParaEscolhe
       <FieldGrid columns="sm:grid-cols-2">
         {!inicial && (
           <CampoForm label="Empresa" htmlFor={`${id}-empresa`} className="sm:col-span-2">
-            <SearchableSelect
+            <CampoDeEmpresa
               id={`${id}-empresa`}
               name="companyId"
-              options={opcoesDeEmpresa(empresas)}
-              avatar
-              lembrarRecentes="empresas"
-              placeholder="Buscar empresa…"
+              opcoes={opcoesDeEmpresa(empresas)}
               onChange={setCompanyId}
             />
           </CampoForm>

@@ -8,14 +8,19 @@ import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
 import { Ceci } from "@/components/ia/Ceci";
 import { PainelDoAgente } from "@/components/ia/PainelDoAgente";
-import { definirAgenteLigado } from "@/app/(app)/admin/ia/actions";
+import { definirAgenteLigado } from "@/app/(app)/ceci/actions";
 import { SAUDE_LABEL, SAUDE_VARIANTE, fracaoDoTeto, moeda, resumoDoGasto } from "@/lib/ia/tela";
 import type { LinhaDeAgente } from "@/lib/ia/data";
 import type { SaudeDoAgente } from "@/lib/ia/execucao";
 
-// A aba Agentes de `/admin/ia`, alternativa A dos Ajustes Gerais (2)
-// (04/12/2026, MEL-1064): a Ceci de cada setor num cartão com rosto, o que ela
-// responde e o interruptor; as outras utilizações de IA numa lista por setor.
+// A aba Agentes (era `/admin/ia`; na tela Ceci desde 08/12/2026, tema 18B,
+// MEL-1194), alternativa A dos Ajustes Gerais (2) (04/12/2026, MEL-1064): a
+// Ceci de cada setor num cartão com rosto, o que ela responde e o interruptor;
+// as outras utilizações de IA numa lista por setor.
+//
+// `podeAjustar` (Administrador e Super Admin, como as actions): sem ele, o
+// interruptor fica travado na situação de agora e o "Configurar" vira "Ver",
+// que abre o painel sem o formulário.
 
 /** Sem cor de setor (a Ajuda do Connect, o grupo "Geral"): o azul 41. */
 const COR_SEM_SETOR = "var(--c41-brand)";
@@ -98,6 +103,7 @@ type CartaoProps = {
   perguntas: number | null;
   /** "84%" ou "—". */
   util: string;
+  podeAjustar?: boolean;
 };
 
 /**
@@ -106,7 +112,7 @@ type CartaoProps = {
  * "acharam útil" e o gasto do mês, e a barra do teto com o "Configurar".
  * Desligada, o cartão apaga e a última linha diz onde ela some.
  */
-export function CartaoDoAgenteDoChat({ linha, nome, oQueResponde, cor, perguntas, util }: CartaoProps) {
+export function CartaoDoAgenteDoChat({ linha, nome, oQueResponde, cor, perguntas, util, podeAjustar = true }: CartaoProps) {
   const { ligado, gravando, trocar } = useLigadoDoAgente(linha);
   const [aberto, setAberto] = useState(false);
   const corDoSetor = cor ?? COR_SEM_SETOR;
@@ -134,7 +140,7 @@ export function CartaoDoAgenteDoChat({ linha, nome, oQueResponde, cor, perguntas
           </h3>
           <p className="mt-0.5 text-ui text-fg-secondary">{oQueResponde}</p>
         </div>
-        <Switch checked={ligado} onCheckedChange={trocar} disabled={gravando} aria-label={`Ceci · ${nome} no chat`} />
+        <Switch checked={ligado} onCheckedChange={trocar} disabled={gravando || !podeAjustar} aria-label={`Ceci · ${nome} no chat`} />
       </div>
 
       <div className={`grid grid-cols-3 gap-2 border-y border-border-soft py-2.5 ${apagado}`.trim()}>
@@ -157,11 +163,11 @@ export function CartaoDoAgenteDoChat({ linha, nome, oQueResponde, cor, perguntas
           </span>
         )}
         <Button variant="link" className="text-fs-2" onClick={() => setAberto(true)}>
-          Configurar
+          {podeAjustar ? "Configurar" : "Ver"}
         </Button>
       </div>
 
-      <PainelDoAgente linha={linha} aberto={aberto} aoFechar={() => setAberto(false)} />
+      <PainelDoAgente linha={linha} aberto={aberto} aoFechar={() => setAberto(false)} podeAjustar={podeAjustar} />
     </Card>
   );
 }
@@ -172,7 +178,7 @@ export type GrupoDeOutras = { setor: string; linhas: { linha: LinhaDeAgente; cor
  * As outras utilizações de IA (funções dentro das telas, fora do chat) numa
  * lista agrupada por setor: metade da altura da grade de cartões de antes.
  */
-export function ListaDeOutrasUtilizacoes({ grupos }: { grupos: GrupoDeOutras[] }) {
+export function ListaDeOutrasUtilizacoes({ grupos, podeAjustar = true }: { grupos: GrupoDeOutras[]; podeAjustar?: boolean }) {
   return (
     <Card className="overflow-hidden">
       {grupos.map((g) => (
@@ -180,7 +186,7 @@ export function ListaDeOutrasUtilizacoes({ grupos }: { grupos: GrupoDeOutras[] }
           <p className="c41-rotulo px-4 pb-1.5 pt-3">{g.setor}</p>
           <ul>
             {g.linhas.map(({ linha, cor }) => (
-              <LinhaDeOutraUtilizacao key={linha.def.code} linha={linha} cor={cor} />
+              <LinhaDeOutraUtilizacao key={linha.def.code} linha={linha} cor={cor} podeAjustar={podeAjustar} />
             ))}
           </ul>
         </div>
@@ -199,7 +205,7 @@ export function ListaDeOutrasUtilizacoes({ grupos }: { grupos: GrupoDeOutras[] }
  * mesmo "Leitura de comprovante d…"); do `sm` para cima, o gasto cedeu
  * espaço ao nome.
  */
-function LinhaDeOutraUtilizacao({ linha, cor }: { linha: LinhaDeAgente; cor?: string }) {
+function LinhaDeOutraUtilizacao({ linha, cor, podeAjustar }: { linha: LinhaDeAgente; cor?: string; podeAjustar: boolean }) {
   const { ligado, gravando, trocar } = useLigadoDoAgente(linha);
   const [aberto, setAberto] = useState(false);
 
@@ -218,11 +224,11 @@ function LinhaDeOutraUtilizacao({ linha, cor }: { linha: LinhaDeAgente; cor?: st
       <span className="w-20 sm:w-28" title={`Teto: ${teto(linha)}`}>
         <BarraDoTeto linha={linha} />
       </span>
-      <Switch size="sm" checked={ligado} onCheckedChange={trocar} disabled={gravando} aria-label={linha.def.label} />
+      <Switch size="sm" checked={ligado} onCheckedChange={trocar} disabled={gravando || !podeAjustar} aria-label={linha.def.label} />
       <Button variant="link" className="text-fs-2" onClick={() => setAberto(true)}>
-        Configurar
+        {podeAjustar ? "Configurar" : "Ver"}
       </Button>
-      <PainelDoAgente linha={linha} aberto={aberto} aoFechar={() => setAberto(false)} />
+      <PainelDoAgente linha={linha} aberto={aberto} aoFechar={() => setAberto(false)} podeAjustar={podeAjustar} />
     </li>
   );
 }

@@ -286,7 +286,7 @@ export function preverConsignados(
       continue;
     }
     if (!pessoa) {
-      linhas.push({ ...base, acao: "SEM_PAR", personId: null, pessoa: c.nome || "—", existenteId: null, detalhe: "CPF sem colaborador com contrato no DP 2 nesta empresa." });
+      linhas.push({ ...base, acao: "SEM_PAR", personId: null, pessoa: c.nome || "—", existenteId: null, detalhe: "CPF sem colaborador com contrato no DP nesta empresa." });
       continue;
     }
     const k = `${pessoa.id}|${c.contrato.toUpperCase()}`;

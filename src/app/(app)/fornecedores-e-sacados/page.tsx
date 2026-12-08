@@ -9,7 +9,8 @@ import { formatCnpj, formatCpf } from "@/lib/format";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Card } from "@/components/ui/Card";
-import { CascoDaTabela, ForaDaLista, contarItens } from "@/components/shared/CascoDaTabela";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
+import { situacaoDaPessoa } from "@/lib/personActiveFilter";
 import { Badge } from "@/components/ui/Badge";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { CartoesNoCelular, TabelaNoDesktop, TabelaPadrao, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
@@ -113,17 +114,16 @@ function naSituacao(ativo: boolean, s: Situacao): boolean {
   return s === "todos" || (s === "ativos" ? ativo : !ativo);
 }
 
-const FILTRO_DA_SITUACAO: CampoDeFiltro[] = [
-  {
-    chave: "situacao",
-    rotulo: "Situação",
-    vazioLabel: "Ativos",
-    opcoes: [
-      { value: "inativos", label: "Inativos" },
-      { value: "todos", label: "Todos" },
-    ],
-  },
-];
+/**
+ * A situação em abas no topo do painel do Filtros, com a contagem de cada uma
+ * (07/12/2026, Notion 07/12 ponto 29, MEL-1206): era o campo "Situação" e o
+ * "N inativos ocultos · Mostrar todos" ao lado da contagem. O mesmo
+ * `?situacao=` (vazio, inativos, todos) das listas de pessoas.
+ */
+function abasDaSituacao(lista: { active: boolean }[], feminino = false) {
+  const ativos = lista.filter((x) => x.active).length;
+  return situacaoDaPessoa({ ativos, inativos: lista.length - ativos }, { feminino });
+}
 
 /**
  * Fornecedores e sacados da empresa cliente, e os centros de custo dela.
@@ -244,7 +244,6 @@ export default async function CadastrosFinanceirosPage({
           centros={centros}
           podeEditar={podeEditar}
           situacao={situacao}
-          hrefDeTodos={`${href("centros")}&situacao=todos`}
         />
       </PageContainer>
     );
@@ -261,7 +260,6 @@ export default async function CadastrosFinanceirosPage({
           companyId={companyId}
           podeEditar={podeEditar}
           situacao={situacao}
-          hrefDeTodos={`${href("projetos")}&situacao=todos`}
         />
       </PageContainer>
     );
@@ -273,7 +271,7 @@ export default async function CadastrosFinanceirosPage({
         {cabecalho}
         {filtroDaEmpresa}
         <AbasDeLink abas={ABAS.map((a) => ({ ...a, href: href(a.chave) }))} ativa={aba} />
-        <AbaDeContasCorrentes tenantId={ctx.tenantId} companyId={companyId} situacao={situacao} hrefDeTodos={`${href("contas")}&situacao=todos`} />
+        <AbaDeContasCorrentes tenantId={ctx.tenantId} companyId={companyId} situacao={situacao} />
       </PageContainer>
     );
   }
@@ -355,8 +353,6 @@ export default async function CadastrosFinanceirosPage({
     return naAba && naBusca;
   });
   const visiveis = daAbaEBusca.filter((c) => naSituacao(c.active, situacao));
-  const inativosDeFora = situacao === "ativos" ? daAbaEBusca.length - visiveis.length : 0;
-  const hrefDeTodos = `${href(papel)}${params.q ? `&q=${encodeURIComponent(params.q)}` : ""}&situacao=todos`;
 
   const listaDeCategorias = categorias.map((c) => ({ id: c.id, nome: c.name }));
   // Inativo não é oferecido como padrão novo — ver `centroPadraoValido`.
@@ -396,7 +392,7 @@ export default async function CadastrosFinanceirosPage({
 
       {/* No casco das listas irmãs, com a contagem e a busca na barra
           (08/10/2026): a busca ficava solta acima da tabela, sem contagem. */}
-      <CascoDaTabela fora={<ForaDaLista n={inativosDeFora} um="inativo oculto" varios="inativos ocultos" href={hrefDeTodos} />}
+      <CascoDaTabela
         contagem={contarItens(visiveis.length, "cadastro", "cadastros")}
         busca={
           <FormularioDeFiltro action="/fornecedores-e-sacados" className="max-w-full">
@@ -407,7 +403,7 @@ export default async function CadastrosFinanceirosPage({
             <CampoDeBusca compact name="q" defaultValue={params.q ?? ""} placeholder="Buscar por nome ou documento…" aria-label="Buscar cadastro" className="w-72 max-w-full" />
           </FormularioDeFiltro>
         }
-        filtros={<FiltrosDaTela campos={[FILTRO_DO_PAPEL, ...FILTRO_DA_SITUACAO]} naBarra />}
+        filtros={<FiltrosDaTela campos={[FILTRO_DO_PAPEL]} situacao={abasDaSituacao(daAbaEBusca)} naBarra />}
       >
       {visiveis.length === 0 ? (
         <EmptyState
@@ -525,24 +521,22 @@ async function AbaDeCentros({
   centros: todosOsCentros,
   podeEditar,
   situacao,
-  hrefDeTodos,
 }: {
   tenantId: string;
   companyId: string;
   centros: { id: string; name: string; code: string | null; active: boolean; omieCode: string | null }[];
   podeEditar: boolean;
   situacao: Situacao;
-  hrefDeTodos: string;
 }) {
   // Inativo fora da lista por padrão, como nos cadastros (15/10/2026).
   const centros = todosOsCentros.filter((c) => naSituacao(c.active, situacao));
   const inativosDeFora = situacao === "ativos" ? todosOsCentros.length - centros.length : 0;
-  const filtros = <FiltrosDaTela campos={FILTRO_DA_SITUACAO} naBarra />;
+  const filtros = <FiltrosDaTela campos={[]} situacao={abasDaSituacao(todosOsCentros)} naBarra />;
   // No casco, com a contagem na barra e o vazio dentro (08/10/2026).
   if (centros.length === 0) {
     return (
       <>
-        <CascoDaTabela fora={<ForaDaLista n={inativosDeFora} um="inativo oculto" varios="inativos ocultos" href={hrefDeTodos} />} contagem={contarItens(0, "centro de custo", "centros de custo")} filtros={filtros}>
+        <CascoDaTabela contagem={contarItens(0, "centro de custo", "centros de custo")} filtros={filtros}>
           <EmptyState
             title={
               situacao === "inativos"
@@ -579,7 +573,7 @@ async function AbaDeCentros({
 
   return (
     <>
-      <CascoDaTabela fora={<ForaDaLista n={inativosDeFora} um="inativo oculto" varios="inativos ocultos" href={hrefDeTodos} />} contagem={contarItens(centros.length, "centro de custo", "centros de custo")} filtros={filtros}>
+      <CascoDaTabela contagem={contarItens(centros.length, "centro de custo", "centros de custo")} filtros={filtros}>
       <CartoesNoCelular>
         {centros.map((c) => (
           <Cartao key={c.id}>
@@ -646,13 +640,11 @@ async function AbaDeProjetos({
   companyId,
   podeEditar,
   situacao,
-  hrefDeTodos,
 }: {
   tenantId: string;
   companyId: string;
   podeEditar: boolean;
   situacao: Situacao;
-  hrefDeTodos: string;
 }) {
   const prisma = getPrisma();
   const [todos, uso] = await Promise.all([
@@ -670,11 +662,11 @@ async function AbaDeProjetos({
   const projetos = todos.filter((p) => naSituacao(p.active, situacao));
   const inativosDeFora = situacao === "ativos" ? todos.length - projetos.length : 0;
   const lancamentos = new Map(uso.map((u) => [u.projectId, u._count._all]));
-  const filtros = <FiltrosDaTela campos={FILTRO_DA_SITUACAO} naBarra />;
+  const filtros = <FiltrosDaTela campos={[]} situacao={abasDaSituacao(todos)} naBarra />;
 
   return (
     <>
-      <CascoDaTabela fora={<ForaDaLista n={inativosDeFora} um="inativo oculto" varios="inativos ocultos" href={hrefDeTodos} />} contagem={contarItens(projetos.length, "projeto", "projetos")} filtros={filtros}>
+      <CascoDaTabela contagem={contarItens(projetos.length, "projeto", "projetos")} filtros={filtros}>
         {projetos.length === 0 ? (
           <EmptyState
             title={
@@ -1015,12 +1007,10 @@ async function AbaDeContasCorrentes({
   tenantId,
   companyId,
   situacao,
-  hrefDeTodos,
 }: {
   tenantId: string;
   companyId: string;
   situacao: Situacao;
-  hrefDeTodos: string;
 }) {
   const todas = await getPrisma().bankAccount.findMany({
     where: { tenantId, companyId },
@@ -1028,12 +1018,11 @@ async function AbaDeContasCorrentes({
     orderBy: { nickname: "asc" },
   });
   const contas = todas.filter((c) => naSituacao(c.active, situacao));
-  const inativasDeFora = situacao === "ativos" ? todas.length - contas.length : 0;
   const numero = (c: (typeof contas)[number]) => [c.agency && `ag. ${c.agency}`, [c.accountNumber, c.accountDigits].filter(Boolean).join("-")].filter(Boolean).join(" · ");
   return (
     <CascoDaTabela
       contagem={contarItens(contas.length, "conta", "contas")}
-      fora={<ForaDaLista n={inativasDeFora} um="inativa oculta" varios="inativas ocultas" href={hrefDeTodos} />}
+      filtros={<FiltrosDaTela campos={[]} situacao={abasDaSituacao(todas, true)} naBarra />}
       acoes={
         <Button href={`/conciliacao?empresa=${companyId}`} variant="secondary" size="sm">
           Cadastrar e editar na Conciliação

@@ -112,6 +112,8 @@ export type DefinicaoDoCartao = {
   pode: (quem: QuemVeOsCartoes, amb: AmbienteDosCartoes) => boolean;
   /** Quando o cartão fica âmbar (atenção) ou vermelho (crítico). */
   tom: (n: NumeroDoCartao) => TomDoCartao | null;
+  /** A cor do ícone, quando não é a que sai do `tom` (ver `corDoCartao`). */
+  cor?: CorDoCartao;
   /** A tela, já no recorte do número quando ela tem um. */
   href: (quem: QuemVeOsCartoes, amb: AmbienteDosCartoes) => string;
 };
@@ -183,6 +185,27 @@ export const TOM = {
     n.valor > 0 ? "critico" : (n.alerta ?? 0) > 0 ? "atencao" : null,
 } as const;
 
+// ─── A cor do ícone ────────────────────────────────────────────────────────
+// O ícone tingido (Notion 07/12, Início · "como hoje, com os ícones tingidos da
+// opção B", MEL-1202): o quadradinho do ícone leva a cor do que o cartão
+// conta, e não a do número de agora. Assim o cartão se reconhece pela cor
+// mesmo zerado, e o número continua com o tom da situação (vermelho só quando
+// passou do prazo).
+//
+// A cor sai da própria régua do tom: a que o número tem quando pede atenção —
+// o cartão de atrasadas é vermelho, o de transferências esperando é âmbar —, e
+// azul da marca no que só conta (`TOM.nenhum`). `cor` na definição troca isso
+// quando o número é do que vai bem (as empresas ativas: verde).
+
+export type CorDoCartao = TomDoCartao | "ok" | "marca";
+
+/** Um número que acende qualquer régua do `TOM`: positivo e com alerta. */
+const PEDINDO_ATENCAO: NumeroDoCartao = { valor: 1, alerta: 1 };
+
+export function corDoCartao(def: Pick<DefinicaoDoCartao, "tom" | "cor">): CorDoCartao {
+  return def.cor ?? def.tom(PEDINDO_ATENCAO) ?? "marca";
+}
+
 // ─── Endereços ─────────────────────────────────────────────────────────────
 
 /** A fila de solicitações no recorte, e no setor ativo quando há um (a tela só aceita setor da fila). */
@@ -246,6 +269,8 @@ export const CATALOGO_DE_CARTOES: readonly DefinicaoDoCartao[] = [
     icone: "empresa",
     pode: sempre,
     tom: TOM.nenhum,
+    // A carteira que vai bem: o ícone verde (ícones tingidos, MEL-1202).
+    cor: "ok",
     href: fixo("/empresas?status=ACTIVE"),
   },
   {
@@ -449,54 +474,59 @@ export const CATALOGO_DE_CARTOES: readonly DefinicaoDoCartao[] = [
     href: fixo("/exigencias?aba=parados"),
   },
 
-  // DP — as telas do DP pedem o setor do módulo de colaboradores.
+  // DP — cada cartão pede o módulo da tela do DP para onde leva. Desde
+  // 07/12/2026 (MIG-1173, etapa 2 do DP único) são as telas do DP que calcula
+  // a folha (os endereços `/dp2/…` ficam); as chaves ficaram, para não perder
+  // os cartões já escolhidos.
   {
     chave: "ferias_vencidas",
     rotulo: "Férias vencidas",
     setor: "dp",
     icone: "ferias",
-    pode: porModulo({ modulo: "dp_colaboradores", acesso: "ver" }),
+    pode: porModulo({ modulo: "dp2_ferias", acesso: "ver" }),
     tom: TOM.criticoSePositivo,
-    href: fixo("/ferias"),
+    href: fixo("/dp2/ferias"),
   },
   {
     chave: "ferias_a_vencer",
     rotulo: "Férias a vencer em 60 dias",
     setor: "dp",
     icone: "calendario",
-    pode: porModulo({ modulo: "dp_colaboradores", acesso: "ver" }),
+    pode: porModulo({ modulo: "dp2_ferias", acesso: "ver" }),
     tom: TOM.atencaoSePositivo,
-    href: fixo("/ferias"),
+    href: fixo("/dp2/ferias"),
   },
   {
     chave: "admissoes_andamento",
     rotulo: "Admissões em andamento",
     setor: "dp",
     icone: "admissao",
-    pode: porModulo({ modulo: "dp_colaboradores", acesso: "ver" }),
+    pode: porModulo({ modulo: "dp2_colaboradores", acesso: "ver" }),
     tom: TOM.nenhum,
-    href: fixo("/admissoes"),
+    href: fixo("/dp2/colaboradores"),
   },
   {
-    // "Rescisões no prazo" no catálogo: o número são as rescisões em
-    // andamento, e o vermelho marca a que passou dos 10 dias para pagar
-    // (CLT, art. 477 §6º) — o prazo que a tela de desligamentos acompanha.
+    // "Rescisões no prazo" no catálogo: o número são as rescisões gravadas
+    // ainda sem a data do pagamento, e o vermelho marca a que passou dos 10
+    // dias para pagar (CLT, art. 477 §6º).
     chave: "rescisoes_andamento",
-    rotulo: "Rescisões em andamento",
+    rotulo: "Rescisões a pagar",
     setor: "dp",
     icone: "rescisao",
-    pode: porModulo({ modulo: "dp_colaboradores", acesso: "ver" }),
+    pode: porModulo({ modulo: "dp2_rescisoes", acesso: "ver" }),
     tom: TOM.criticoSeAlerta,
-    href: fixo("/desligamentos"),
+    href: fixo("/dp2/rescisoes"),
   },
   {
+    // A chave é a dos exames admissionais do DP atual: o cartão passou a ser o
+    // ASO periódico vencendo dos avisos do DP (o último S-2220 da pessoa).
     chave: "exames_pendentes",
-    rotulo: "Exames pendentes",
+    rotulo: "ASO periódico vencendo",
     setor: "dp",
     icone: "exame",
-    pode: porModulo({ modulo: "dp_colaboradores", acesso: "ver" }),
+    pode: porModulo({ modulo: "dp2_painel", acesso: "ver" }),
     tom: TOM.atencaoSePositivo,
-    href: fixo("/admissoes"),
+    href: fixo("/dp2"),
   },
 
   // Recrutamento — pelo escopo de /vagas.
@@ -806,11 +836,12 @@ export function trocarNaPosicao(
   chave: MetricaDaHome,
   mostrados: readonly (MetricaDaHome | null)[]
 ): (MetricaDaHome | null)[] {
-  const novas = Array.from({ length: QUANTOS_CARTOES }, (_, i) => escolhas?.[i] ?? null);
+  const atuais = Array.from({ length: QUANTOS_CARTOES }, (_, i) => escolhas?.[i] ?? null);
+  // A posição vem do pedido: a lista nova é montada posição a posição, sem gravar
+  // numa propriedade escolhida por quem pede (posição fora dos cartões não muda nada).
   const outra = mostrados.findIndex((c, i) => c === chave && i !== posicao);
-  if (outra >= 0) novas[outra] = mostrados[posicao] ?? null;
-  novas[posicao] = chave;
-  return novas;
+  const quemSai = mostrados[posicao] ?? null;
+  return atuais.map((atual, i) => (i === posicao ? chave : i === outra ? quemSai : atual));
 }
 
 /** Quem pode gravar o padrão do setor ativo: quem o coordena (SECTOR_ADMIN dele), o admin e o super admin. */
@@ -836,6 +867,8 @@ export type CartaoPronto = {
   chave: MetricaDaHome;
   rotulo: string;
   icone: IconeDoCartao;
+  /** A cor do ícone: a do que o cartão conta (`corDoCartao`). */
+  cor: CorDoCartao;
   href: string;
   /** `null`: a consulta falhou — o cartão diz "Não deu para carregar" e oferece tentar de novo. */
   numero: {
@@ -862,6 +895,7 @@ export type OpcaoDoCartao = {
   grupoRotulo: string;
   /** Para o cartão entrar na hora, antes de o número chegar. */
   icone: IconeDoCartao;
+  cor: CorDoCartao;
   href: string;
 };
 
@@ -884,7 +918,7 @@ export function montarCartaoPronto({
   quem: QuemVeOsCartoes;
   amb: AmbienteDosCartoes;
 }): CartaoPronto {
-  const base = { chave: def.chave, rotulo: def.rotulo, icone: def.icone, href: def.href(quem, amb) };
+  const base = { chave: def.chave, rotulo: def.rotulo, icone: def.icone, cor: corDoCartao(def), href: def.href(quem, amb) };
   if (!numero || !Number.isFinite(numero.valor)) return { ...base, numero: null, variacao: null, linha: null };
   const metrica = METRICAS[def.chave];
   const texto = metrica.formato === "moeda" ? moeda(numero.valor) : NUMERO.format(numero.valor);
@@ -929,6 +963,7 @@ export function opcoesDosCartoes(
       grupo: d.setor,
       grupoRotulo: d.setor === TODOS ? "Todos os setores" : (rotulo.get(d.setor) ?? DEFAULT_SECTOR_LABELS[d.setor] ?? d.setor),
       icone: d.icone,
+      cor: corDoCartao(d),
       href: d.href(quem, amb),
     }));
 }

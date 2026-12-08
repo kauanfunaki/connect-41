@@ -145,10 +145,11 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
       {
         // Atalho para o trecho da Agenda em Setores e módulos (02/12/2026,
         // MEL-944): saiu da tela Empresa, a configuração da Agenda fica junta.
+        // Desde 07/12/2026 (tema 12A, MEL-1210) na aba "Agenda e Meu dia".
         chave: "agenda",
         rotulo: "Horário da Agenda",
         descricao: "As horas que a Agenda mostra para todo o escritório.",
-        href: "/admin/setores#horario-da-agenda",
+        href: "/admin/setores?aba=agenda#horario-da-agenda",
         acesso: "admin",
       },
       {
@@ -176,11 +177,15 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
     icone: "globo",
     telas: [
       {
+        // Em /admin/atendimento desde 07/12/2026 (Notion 07/12, ponto 34,
+        // MEL-1211, escolha 13 · A): era /atendimento/configuracoes, fora da
+        // trilha das Configurações, e só do número do escritório. Os endereços
+        // antigos redirecionam.
         chave: "atendimento",
         rotulo: "Atendimento",
-        descricao: "O WhatsApp do escritório: número, horário, desfechos e mensagens padrão.",
-        href: "/atendimento/configuracoes",
-        rota: "/admin/modulos/atendimento",
+        descricao: "Os números do escritório e do Recrutamento, horário, equipe, desfechos e mensagens prontas.",
+        href: "/admin/atendimento",
+        rota: "/admin/atendimento",
         acesso: "admin",
       },
       {
@@ -203,11 +208,14 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         acesso: "admin",
       },
       {
+        // Aba do Portal do cliente desde 07/12/2026 (Notion 07/12, ponto 35,
+        // MEL-1212, escolha 14 · A); /admin/assuntos só redireciona.
         chave: "assuntos",
         rotulo: "Assuntos das solicitações",
         descricao: "O que o cliente escolhe ao pedir algo pelo portal, o setor que atende e o prazo.",
-        href: "/admin/assuntos",
-        rota: "/admin/assuntos",
+        href: "/admin/portal?aba=assuntos",
+        rota: "/admin/portal",
+        aba: "assuntos",
         acesso: "admin",
       },
       // O "Modelo de pastas" saiu daqui em 02/12/2026 (MEL-945): abre pelo
@@ -249,14 +257,6 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         rota: "/admin/plano-de-contas",
         acesso: "admin",
       },
-      {
-        chave: "rescisao",
-        rotulo: "Cálculo de rescisão",
-        descricao: "O padrão do escritório para conferir o TRCT. Cada empresa pode ter o seu.",
-        href: "/admin/rescisao",
-        rota: "/admin/rescisao",
-        acesso: "admin",
-      },
     ],
   },
   {
@@ -290,14 +290,10 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         rota: "/admin/whatsapp",
         acesso: "admin",
       },
-      {
-        chave: "ia",
-        rotulo: "Inteligência artificial",
-        descricao: "Os agentes do chat: o que fizeram no mês, quanto custou e os limites.",
-        href: "/admin/ia",
-        rota: "/admin/ia",
-        acesso: "admin",
-      },
+      // A "Inteligência artificial" (/admin/ia) saiu em 08/12/2026 (Notion
+      // 07/12, ponto 17, tema 18B, MEL-1194): os agentes, as respostas, as
+      // chamadas e quem usa moram na tela Ceci da Tech. Aqui fica a chave, no
+      // bloco dela em Integrações, com o atalho "Abrir a Ceci".
     ],
   },
   {

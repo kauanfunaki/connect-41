@@ -1,8 +1,9 @@
 import { Suspense } from "react";
-import { abaixoDoMinimo, valorEmEstoque, type LocalDoEstoque, type ProdutoNaPosicao } from "@/lib/integracoes/omie/estoque";
+import { produtoEmDia, valorEmEstoque, type LocalDoEstoque, type ProdutoNaPosicao } from "@/lib/integracoes/omie/estoque";
 import { Button } from "@/components/ui/Button";
 import { Selo } from "@/components/ui/Selo";
 import { EsqueletoDoExtrato, UltimosMovimentos } from "./Extrato";
+import { SelosDaSituacao } from "./SelosDaSituacao";
 import { qtd, reais } from "./formato";
 
 /** O título de cada bloco da gaveta, em caixa alta como o rótulo do painel do FilterButton. */
@@ -47,9 +48,9 @@ export function ConteudoDaGaveta({
           {produto.unidade ? <> · {produto.unidade}</> : null}
           {produto.familia ? <> · {produto.familia}</> : null}
         </p>
-        {abaixoDoMinimo(produto) && (
+        {!produtoEmDia(produto) && (
           <p className="mt-2">
-            <Selo tom="atencao">Abaixo do mínimo</Selo>
+            <SelosDaSituacao p={produto} />
           </p>
         )}
       </div>

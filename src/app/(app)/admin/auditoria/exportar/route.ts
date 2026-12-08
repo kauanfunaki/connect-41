@@ -4,7 +4,7 @@ import { logAudit } from "@/lib/audit";
 import { hojeIso } from "@/lib/datas/calendario";
 import { gerarPlanilhaDeTabelas, TIPO_DO_XLSX, type ColunaDaTabela } from "@/lib/planilha/tabelaDoExcel";
 import { buscarLinhas, montarConsulta } from "@/lib/auditoria/consultaDoLog";
-import { lerFiltros } from "@/lib/auditoria/filtros";
+import { ABAS_DA_AUDITORIA, lerFiltros } from "@/lib/auditoria/filtros";
 import { COLUNAS_DA_EXPORTACAO, csvDoLog, linhaDaExportacao } from "@/lib/auditoria/linhaDoLog";
 import { ROTULO_DO_TIPO_DE_EVENTO } from "@/lib/auditoria/tiposDeEvento";
 import { AREAS_DA_AUDITORIA } from "@/lib/auditoria/acoes";
@@ -50,7 +50,8 @@ export async function GET(req: NextRequest) {
   const filtros: [string, string][] = [
     ["Período", f.periodo.chave === "datas" ? f.periodo.rotulo : `${f.periodo.rotulo} (${f.periodo.de} a ${f.periodo.ate})`],
     ["Eventos", `${linhas.length}${linhas.length === LIMITE_DA_EXPORTACAO ? " (o limite da exportação; escolha um período menor)" : ""}`],
-    ...(f.tipo ? [["Tipo de evento", ROTULO_DO_TIPO_DE_EVENTO[f.tipo]] as [string, string]] : []),
+    ["Aba", ABAS_DA_AUDITORIA.find((a) => a.chave === f.aba)?.rotulo ?? f.aba],
+    ...(f.aba === "atividade" && f.tipo ? [["Tipo de evento", ROTULO_DO_TIPO_DE_EVENTO[f.tipo]] as [string, string]] : []),
     ...(f.resultado ? [["Resultado", f.resultado === "certo" ? "Deu certo" : "Recusada"] as [string, string]] : []),
     ...(f.area ? [["Área", AREAS_DA_AUDITORIA[f.area].rotulo] as [string, string]] : []),
     ...(f.pessoa ? [["Pessoa", f.pessoa] as [string, string]] : []),

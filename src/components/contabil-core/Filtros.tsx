@@ -6,12 +6,10 @@ import { EtiquetaRemovivel } from "@/components/ui/EtiquetaRemovivel";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { CampoMes } from "@/components/ui/CampoMes";
-import { CampoPeriodo } from "@/components/ui/CampoPeriodo";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { FilterButton, FilterButtonSection } from "@/components/ui/FilterButton";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
-import { dataBR, mesPorExtenso } from "@/lib/datas/calendario";
+import { PilulaDeCompetencia, PilulaDePeriodo } from "@/components/shared/PilulasDeData";
 import type { FiltroDaTransacao } from "@/lib/contabil-core/filtroDaTransacao";
 
 // Filtro por GET (mês, conta bancária e texto), sem recarregar a página: a URL guarda a seleção e o
@@ -25,11 +23,12 @@ import type { FiltroDaTransacao } from "@/lib/contabil-core/filtroDaTransacao";
 // O painel só existe aberto, e a busca envia o formulário com ele fechado: os valores moram no estado e vão
 // em campos ocultos, e os seletores do painel não têm `name`. Assim a busca leva junto o que já estava
 // filtrado, como antes. Os nomes na URL não mudaram.
+//
+// A competência e o período saíram do painel (08/12/2026, MEL-1214): são as pílulas de data ao lado do
+// Filtros (`PilulasDeData`), que vão para a URL na hora, sem o "Aplicar", e dizem o que está escolhido no
+// lugar da etiqueta. Os mesmos `mes`, `de` e `ate` na URL; o "Todas"/"Qualquer data" da pílula tira o filtro.
 
 type Valores = {
-  mes: string;
-  de: string;
-  ate: string;
   agencia: string;
   status: string;
   dc: string;
@@ -77,10 +76,11 @@ export function Filtros({
   /** Na barra do casco da lista: o painel abre para a esquerda, preso à ponta direita do botão. */
   naBarra?: boolean;
 }) {
+  // Os da URL, nas pílulas (e em campos ocultos, para a busca e o painel levarem junto).
+  const mesAplicado = mes ?? "";
+  const deAplicado = (periodo?.de ?? recorte?.de) ?? "";
+  const ateAplicado = (periodo?.ate ?? recorte?.ate) ?? "";
   const inicial: Valores = {
-    mes: mes ?? "",
-    de: (periodo?.de ?? recorte?.de) ?? "",
-    ate: (periodo?.ate ?? recorte?.ate) ?? "",
     agencia: agenciaId ?? "",
     status: status ?? "",
     dc: recorte?.dc ?? "",
@@ -97,18 +97,10 @@ export function Filtros({
   const temAgencia = Boolean(agencias);
   const temSituacao = status !== undefined;
   const temRecorte = Boolean(recorte);
-  const temPainel = temMes || temPeriodo || temAgencia || temSituacao || temRecorte || Boolean(porPagina);
+  const temPainel = temAgencia || temSituacao || temRecorte || Boolean(porPagina);
 
   // As etiquetas do que está APLICADO (a URL), não do que se escolhe no painel antes de aplicar.
   const etiquetas: { chave: string; rotulo: string; valor: string; limpa?: (keyof Valores)[] }[] = [];
-  if (temMes && inicial.mes) {
-    const padrao = mesPadrao !== undefined && inicial.mes === mesPadrao;
-    etiquetas.push({ chave: "mes", rotulo: "Competência", valor: mesPorExtenso(inicial.mes), limpa: padrao ? undefined : ["mes"] });
-  }
-  if (temPeriodo && (inicial.de || inicial.ate)) {
-    const valor = inicial.de && inicial.ate ? `${dataBR(inicial.de)} a ${dataBR(inicial.ate)}` : inicial.de ? `desde ${dataBR(inicial.de)}` : `até ${dataBR(inicial.ate)}`;
-    etiquetas.push({ chave: "periodo", rotulo: "Período", valor, limpa: ["de", "ate"] });
-  }
   if (temAgencia && inicial.agencia) {
     etiquetas.push({ chave: "agencia", rotulo: "Conta", valor: agencias?.find((a) => a.value === inicial.agencia)?.label ?? inicial.agencia, limpa: ["agencia"] });
   }
@@ -133,11 +125,11 @@ export function Filtros({
       <input type="hidden" name="empresa" value={empresaId} />
       <input type="hidden" name="aba" value={aba} />
       {vista && <input type="hidden" name="vista" value={vista} />}
-      {temMes && <input type="hidden" name="mes" value={v.mes} />}
+      {temMes && <input type="hidden" name="mes" value={mesAplicado} />}
       {temPeriodo && (
         <>
-          <input type="hidden" name="de" value={v.de} />
-          <input type="hidden" name="ate" value={v.ate} />
+          <input type="hidden" name="de" value={deAplicado} />
+          <input type="hidden" name="ate" value={ateAplicado} />
         </>
       )}
       {temAgencia && <input type="hidden" name="agencia" value={v.agencia} />}
@@ -157,16 +149,6 @@ export function Filtros({
         <FilterButton activeCount={ligados} align={naBarra ? "right" : "left"} width={300}>
           {({ close }) => (
             <div className="space-y-3">
-              {temMes && (
-                <FilterButtonSection label="Competência">
-                  <CampoMes value={v.mes} onChange={(x) => mudar("mes", x)} compact aria-label="Competência" className="w-full" />
-                </FilterButtonSection>
-              )}
-              {temPeriodo && (
-                <FilterButtonSection label="Período">
-                  <CampoPeriodo de={v.de} ate={v.ate} onChange={(p) => setV((x) => ({ ...x, de: p.de, ate: p.ate }))} compact aria-label="Período" className="w-full" />
-                </FilterButtonSection>
-              )}
               {temAgencia && (
                 <FilterButtonSection label="Conta bancária">
                   <Select compact value={v.agencia} onChange={(e) => mudar("agencia", e.target.value)} aria-label="Conta bancária" className="w-full">
@@ -248,6 +230,17 @@ export function Filtros({
           {e.valor}
         </EtiquetaRemovivel>
       ))}
+      {temMes && (
+        <PilulaDeCompetencia
+          intervalo={false}
+          de={mesAplicado}
+          nomeDe="mes"
+          // O mês que a tela abre (o Painel, na competência atual) não acende; sem ele, o mês é opcional e "Todas" o tira.
+          ligada={mesPadrao !== undefined ? mesAplicado !== mesPadrao : undefined}
+          vazio={mesPadrao === undefined ? "Todas" : undefined}
+        />
+      )}
+      {temPeriodo && <PilulaDePeriodo de={deAplicado} ate={ateAplicado} vazio="Qualquer data" />}
     </FormularioDeFiltro>
   );
 }

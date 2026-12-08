@@ -65,6 +65,21 @@ a cumpre — tela nova usa o componente, não reescreve o desenho.
   do escritório e a da empresa). As Configurações do Atendimento estão em abas
   (6F, MEL-965) — um cartão por aba, com grupos — e o DP 2 tem o seu `Secao`;
   os dois ficam para a sua própria rodada.
+- **Configuração de módulo mora nas Configurações** (07/12/2026, Notion 07/12,
+  pontos 34 e 35, MEL-1211 e MEL-1212): em `/admin/<tela>`, com a trilha
+  "Configurações › área", o `PageHeader` só com o título e as abas por endereço
+  (`AbasDeLink`, `?aba=`), e não num endereço do próprio módulo com "Voltar ao
+  módulo". O Atendimento saiu de `/atendimento/configuracoes` para
+  `/admin/atendimento` (abas Canais, Horário, Equipe e setores, Desfechos,
+  Mensagens prontas, Modelos da Meta), e os Assuntos das solicitações viraram
+  aba do Portal do cliente (`/admin/portal?aba=assuntos`). O endereço antigo
+  redireciona, levando a aba ou o painel aberto. O módulo leva até lá pelo botão
+  "Configurar".
+- **Lista de cadastro dentro da configuração é a tabela padrão**: o
+  `CascoDaTabela` com `buscaAEsquerda` (busca, Filtros com a situação — Ativos
+  no padrão —, "+ Novo" na barra e a contagem à direita), a tabela no
+  `TabelaPadrao` e criar/editar no `PainelDeCadastro`. Exemplo: a aba Assuntos
+  das solicitações (`app/(app)/admin/portal/assuntos.tsx`).
 
 ### Lista de ajustes
 
@@ -88,8 +103,36 @@ nascida no Prêmio do mês da Academia.
   ele se lia como mais uma linha da lista.
 
 
+### Cadastro de mais de um tipo numa janela só
+
+Regra de 08/12/2026 (Notion 07/12, ponto 32, opção A do tema 11, MEL-1209),
+nascida no Orquestrador (`ops/CadastroNoOrquestrador`): eram duas janelas —
+"Nova automação" e "Novo site/app" — com oito campos em fila, do mesmo peso, e
+o identificador técnico logo no início.
+
+- **Uma janela para os tipos irmãos** (robô, site e app), com o tipo escolhido
+  em cartões no topo: o `RadioGroup` na variante `cartao`, ícone e nome, três
+  numa linha do `sm` para cima. Na edição, a mesma janela, com o tipo do
+  registro marcado e os outros desabilitados.
+- **Campos em seções pelo que significam** (`FormSection`, rótulo em caixa
+  alta): "O que é" (nome, endereço, o que faz), "Quem cuida" (dono e, no robô,
+  cliente ou grupo) e "Onde roda" (repositório e pastas) num
+  `BlocoRecolhivel` fechado, com o resumo na linha (`bg-surface-2`, dentro da
+  janela). Um erro num campo de dentro abre o bloco.
+- **Identificador técnico gerado do nome** (`identificadorDoNome`, em
+  `lib/ops/regras`): sem acento, minúsculo, ligado por "_", sem as palavras de
+  ligação. Aparece numa linha embaixo do nome ("Identificador:
+  importar_planilhas_dominio · trocar"); o "trocar" abre o campo. Na edição,
+  a linha diz que ele não muda.
+- **O estado que vale para o registro inteiro** ("Recebendo", "Ativo") é o
+  `Switch` no rodapé, à esquerda (`esquerda` do `FormFooter`), longe dos
+  campos e perto do salvar.
+- **O botão diz o que cria**: "Cadastrar robô", "Cadastrar site",
+  "Cadastrar app"; na edição, "Salvar alterações".
+
 ## Peças comuns de 02/12/2026 (melhoria-993)
 
+- **Controle à esquerda do rodapé** (08/12/2026, MEL-1209): o `FormFooter` aceita `esquerda`, encostado à esquerda da barra — o interruptor do estado do registro ("Recebendo" no cadastro do Orquestrador). Com ele, o erro e a nota passam para junto dos botões.
 - **Ação a mais no rodapé:** o `FormFooter` aceita `secundaria` (`{ rotulo, onClick, disabled?, variant? }`), que fica entre o Cancelar e o principal — "Pular este", "Manter só como complementar", "Salvar rascunho". Uma só; rodapé com mais escolhas pede outra tela. Com `noEnvio: true` ela fica livre enquanto o principal envia — o "Abrir sem esperar" do Novo chamado, enquanto a IA lê o pedido (03/12/2026).
 - **Envio verde:** `submitVariant="success"` para o envio que encerra bem — "Resolver o chamado". `size="lg"` para o envio que é a ação da página inteira (o Novo chamado).
 - **Tabela que não some no celular:** `TabelaPadrao` (`src/components/shared/ListaResponsiva.tsx`), o casco `.c41-tabela` que rola de lado. Para a lista sem o par de cartões (grade de número, Contábil Core, DP 2). Com cartões no celular, continua o `TabelaNoDesktop padrao`.

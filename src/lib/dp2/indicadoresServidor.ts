@@ -53,9 +53,9 @@ export async function indicadoresDaEmpresa(tenantId: string, companyId: string):
       where: { tenantId, competenciaId: { in: fechadas.map((c) => c.id) } },
       select: { competenciaId: true, itens: true, person: { select: { dp2Vinculo: { select: { horasMensais: true } } } } },
     }),
-    prisma.person.findMany({ where: { tenantId, currentCompanyId: companyId, isInternal: false, type: "COLABORADOR", admissionDate: noPeriodo }, select: { admissionDate: true } }),
+    prisma.person.findMany({ where: { tenantId, currentCompanyId: companyId, type: "COLABORADOR", admissionDate: noPeriodo }, select: { admissionDate: true } }),
     prisma.dp2Rescisao.findMany({ where: { tenantId, companyId, desligamento: noPeriodo }, select: { personId: true, desligamento: true } }),
-    prisma.person.findMany({ where: { tenantId, currentCompanyId: companyId, isInternal: false, type: "COLABORADOR", dismissalDate: noPeriodo }, select: { id: true, dismissalDate: true } }),
+    prisma.person.findMany({ where: { tenantId, currentCompanyId: companyId, type: "COLABORADOR", dismissalDate: noPeriodo }, select: { id: true, dismissalDate: true } }),
   ]);
 
   const admissoes = new Map<string, number>();
@@ -102,7 +102,7 @@ export async function dadosDoRelatorioMontado(tenantId: string, companyId: strin
   const prisma = getPrisma();
   const [pessoas, competencias, funcoes, centros] = await Promise.all([
     prisma.person.findMany({
-      where: { tenantId, currentCompanyId: companyId, isInternal: false, type: "COLABORADOR" },
+      where: { tenantId, currentCompanyId: companyId, type: "COLABORADOR" },
       select: {
         id: true,
         name: true,

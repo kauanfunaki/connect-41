@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gravarPapeis, lerPapeis, rotuloDoPapel, temOPapel } from "./papeis";
+import { PAPEIS_DO_CONTATO, corDoPapel, gravarPapeis, lerPapeis, rotuloDoPapel, temOPapel } from "./papeis";
 import { CONTATOS_POR_CADASTRO, lerContato, lerContatosDaEmpresa, lerVinculos } from "./formulario";
 import { OUTRO_CARGO, cargoDoFormulario, cargoNoFormulario } from "./cargos";
 
@@ -29,6 +29,13 @@ describe("papéis do contato", () => {
 
   it("rótulo de tela", () => {
     expect(rotuloDoPapel("recebe_guias")).toBe("Recebe guias");
+  });
+
+  it("a cor do ponto é a da área de uso, e o Outro fica cinza", () => {
+    expect(corDoPapel("financeiro")).toBe("var(--c41-grupo-financeiro)");
+    expect(corDoPapel("socio")).toBe("var(--c41-grupo-pessoas)");
+    expect(corDoPapel("outro")).toBe("var(--c41-fg-muted)");
+    for (const p of PAPEIS_DO_CONTATO) expect(corDoPapel(p.codigo)).toMatch(/^var\(--c41-/);
   });
 });
 

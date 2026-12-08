@@ -105,9 +105,8 @@ fileira de checkboxes que confundia com muitas opções.
   escolhida, e sair sem escolher volta à escolha de antes. Mesma busca do
   `SearchableSelect` (nome e, com 3+ dígitos, o CNPJ), filial recuada embaixo
   da matriz com o documento na linha de baixo, e `indisponiveis` para o que já
-  foi escolhido em outra linha. Use quando escolher é o assunto do campo e a
-  lista vem inteira para a tela; o `SearchableSelect` continua nas barras de
-  filtro e na busca no servidor.
+  foi escolhido em outra linha. Desde 08/12 (seção 7) é o campo de toda
+  escolha de empresa em formulário, também com a busca no servidor.
 - **Várias opções — `EscolhaMultipla`** (`src/components/shared`): as
   escolhidas viram etiquetas (`EtiquetaRemovivel variante="tag"`) dentro da
   caixa, digitar filtra, e a lista fica aberta para marcar mais de uma, com o ✓.
@@ -122,3 +121,53 @@ fileira de checkboxes que confundia com muitas opções.
 - **Lista fechada com "Outro"**: o cargo do contato é um `Select` com as opções
   e "Outro…", que abre o texto livre embaixo. O texto livre que já estava
   gravado volta como "Outro" com ele.
+
+## 7. Todo campo de empresa em formulário — `CampoDeEmpresa` (08/12/2026, escolha 19.4)
+
+O Kauan aprovou o campo de empresa do Contatos como padrão: **em formulário,
+a empresa se escolhe digitando o nome ou o CNPJ direto no campo**, com as
+filiais recuadas embaixo da matriz e o CNPJ na linha de baixo. Antes cada tela
+tinha um jeito: `SearchableSelect` (clicar e achar a busca dentro da lista),
+`<select>` nativo com centenas de empresas, sem filial.
+
+- **A peça é `CampoDeEmpresa`** (`src/components/shared/CampoDeEmpresa.tsx`): a
+  `EscolhaComBusca` com o logo (ou as iniciais) e os "Recentes" ligados (a
+  chave `empresas`, a mesma de todos os campos de empresa) e o texto "Digite o
+  nome ou o CNPJ…". As opções vêm de `opcoesDeEmpresa`
+  (`lib/empresas/opcoesDoSeletor.ts`), que já monta logo, CNPJ e matriz — mande
+  `cnpj`, `logoUrl` e `parentCompanyId`/`matrizId` do servidor, senão a filial
+  não recua e o CNPJ não busca.
+- **O valor enviado não muda**: com `name`, vai num `<input type="hidden">`,
+  como no `SearchableSelect`, e a action lê `form.get(name)`. Sem estado de
+  fora, use `defaultValue`; com estado, `value` + `onChange(valor, opcao)`.
+- **Validação**: campo obrigatório leva `required` (o balão "Escolha a empresa
+  na lista." aparece no envio, e o servidor confere de novo). Campo opcional
+  leva `vazioLabel` ("Nenhuma", "Geral (sem empresa)", "Deduzir do XML"), a
+  primeira opção da lista, que limpa a escolha.
+- **"Recentes" desligado** (`lembrarRecentes={false}`) quando a lista é um
+  recorte que não casa com o dia a dia: a matriz no cadastro da empresa, as
+  empresas do mesmo grupo no DP 2, a raiz do SPED.
+- **Seletor de empresa ou colaborador** (Transferências, Kanban: nova tarefa,
+  nova atividade e duplicar): a `EscolhaComBusca` direto, com `buscar` (a
+  lista vem do servidor), `avatar` e os "Recentes" só no modo empresa.
+- **Barra de ação compacta** (escolher a empresa e apertar um botão `sm` ao
+  lado, como "Tirar da régua"): `compact`.
+- **Fora do padrão, de propósito**: as **barras de filtro** (`FiltrosDaTela`,
+  `FiltroDePeriodo`, `CompanyFilterSelect`) e os seletores que **trocam a
+  empresa da tela** (`SeletorDeEmpresaQueNavega`, o contexto da Prévia fiscal)
+  — não são formulário. Escolha de **várias** empresas em caixas de marcar
+  (DCTFWeb) segue com a sua lista; no Acesso ao portal, o "Adicionar empresa"
+  que junta uma por vez já é o `CampoDeEmpresa`.
+
+Telas que mudaram nesta troca: Obrigações (nova obrigação), Contas do Omie
+(nova conta), Agenda (nova reunião, editar reunião e registro), Pasta de rede
+(piloto), Atendimento ("Quem é este contato?"), Senhas do BPO, Régua de
+cobrança (tirar e devolver empresa), Contábil Core (ligar empresa), Documentos
+do cliente, cadastro da empresa (matriz), Categorias do cliente ("Copiar de…"),
+editar documento fiscal, entrada de XML, Questões do SPED, Honorários (empresa
+da pasta), Pendências (nova pendência), Pessoas (empresa atual), Acesso ao
+portal (adicionar empresa), Revisão contábil (novo fechamento), Abertura de
+processo, Licenças, Nova solicitação, Planejamento tributário (nova avaliação),
+Vagas, DP 2 (transferir colaborador e empresa centralizadora), Setores e
+módulos (marcar empresa do escritório), Transferências (nova) e Kanban (nova
+tarefa, nova atividade e duplicar).

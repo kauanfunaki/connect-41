@@ -105,10 +105,18 @@ export function ehChaveDoFunil(chave: string): chave is ChaveDoFunil {
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const SITUACOES = new Set<string>(SITUACOES_DO_FUNIL.map((s) => s.valor));
 
+/**
+ * O "(sem categoria)" no painel do Filtros (07/12/2026, MEL-1206): lá o valor
+ * vazio é "sem filtro", então o vazio do campo vai como "sem". O `categoria=`
+ * em branco do funil antigo segue valendo.
+ */
+export const SEM_VALOR_NO_FILTRO = "sem";
+
 /** Os valores que valem para o funil: sem repetição, no formato dele, até o teto. */
 function valoresValidos(chave: ChaveDoFunil, valores: string[]): string[] {
   const ok = valores
     .map((v) => v.trim())
+    .map((v) => (v === SEM_VALOR_NO_FILTRO ? "" : v))
     .filter((v) => {
       if (chave === "vencimento") return DATA.test(v);
       if (chave === "situacao") return SITUACOES.has(v);

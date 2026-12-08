@@ -11,7 +11,8 @@ import { getSectorMaps } from "@/lib/sectors";
 import { ACOES, AREAS_DA_AUDITORIA, areaDaAcao, codigosDaArea, codigosQueBatemComABusca, descricaoDaAcao, tiposQueBatemComABusca } from "./acoes";
 import { chaveDoAlvo, resolverReferencias } from "./alvos";
 import { fimDoDia, inicioDoDia } from "./dias";
-import { ondeDaPessoa, type FiltrosDaAuditoria } from "./filtros";
+import { ondeDaPessoa, type AbaDaAuditoria, type FiltrosDaAuditoria } from "./filtros";
+import { contagemDasAbas, momentoDoAcesso } from "./acessos";
 import { fraseDoEvento } from "./frase";
 import { agentesQueBatemComABusca, fraseSemAtor, linhaDaChamadaDeIa, momentos, origemNaLinha, tipoNaLinha, type ChamadaDeIa, type LinhaDoLog } from "./linhaDoLog";
 import { empresaNosDetalhes, fatosDoRegistro, mudancasDoRegistro, nomeNosDetalhes, registroCompleto } from "./metadados";
@@ -20,6 +21,7 @@ import { ehClienteDoPortal, linhasDaOrigem } from "./origem";
 import { NOME_DO_SISTEMA, PESSOA_DO_SISTEMA, ehRotinaDoSistema } from "./rotinas";
 import { codigosDoTipoDeEvento, tipoDoEvento, TIPOS_DE_EVENTO, type TipoDeEvento } from "./tiposDeEvento";
 import { areaDaRota, linhaDaChamadaDaApi, rotasDaArea } from "./linhaDaApi";
+import { nomeDaIntegracaoComChave } from "@/lib/usuarios/integracao";
 
 type OndeDaAuditoria = Prisma.AuditLogWhereInput;
 type OndeDaIa = Prisma.AgentRunWhereInput;
@@ -108,7 +110,14 @@ export async function montarConsulta(tenantId: string, f: FiltrosDaAuditoria): P
   const porAcaoTodas = porAcaoBruto.map((g) => ({ acao: g.action, total: g._count._all }));
   const codigos = porAcaoTodas.map((p) => p.acao);
   const daArea: OndeDaAuditoria = f.area ? { action: { in: codigosDaArea(codigos, f.area) } } : {};
-  const doTipo: OndeDaAuditoria = f.tipo ? { action: { in: codigosDoTipoDeEvento(codigos, f.tipo) } } : {};
+  // A aba Atividade é tudo o que não é acesso (08/12/2026, tema 3A): sem o
+  // filtro de tipo, tira os códigos de acesso. Os Acessos e as Exclusões
+  // chegam com o tipo da aba.
+  const doTipo: OndeDaAuditoria = f.tipo
+    ? { action: { in: codigosDoTipoDeEvento(codigos, f.tipo) } }
+    : f.aba === "atividade"
+      ? { action: { notIn: codigosDoTipoDeEvento(codigos, "acesso") } }
+      : {};
 
   // A IA entra quando o recorte pode tê-la: tipo e área vazios ou "IA", e pessoa
   // com conta (ou as rotinas, no "sistema"). A busca acha pelo nome do agente.
@@ -188,7 +197,7 @@ export async function buscarLinhas(c: ConsultaDoLog, inicio: number, quantas: nu
       where: c.onde,
       orderBy: { createdAt: "desc" },
       take: ate,
-      include: { user: { select: { name: true, photoUrl: true } } },
+      include: { user: { select: { name: true, photoUrl: true, technical: true } } },
     }),
     c.ondeDaIa
       ? prisma.agentRun.findMany({ where: c.ondeDaIa, orderBy: { startedAt: "desc" }, take: ate }).catch(() => [])
@@ -238,10 +247,13 @@ export async function buscarLinhas(c: ConsultaDoLog, inicio: number, quantas: nu
     const rotina = ehRotinaDoSistema(l);
     const portal = ehClienteDoPortal(l);
     const excluido = !l.user && !rotina && !portal;
-    const nomeDoAtor = l.user?.name ?? l.actorName ?? (rotina ? NOME_DO_SISTEMA : null);
+    const detalhes = l.metadata && typeof l.metadata === "object" && !Array.isArray(l.metadata) ? (l.metadata as Record<string, unknown>) : null;
+    // O usuário técnico "Integração" (FUN-1217) aparece com a chave: "Integração (chave ERP)".
+    const chaveDaLinha = typeof detalhes?.chaveApi === "string" ? detalhes.chaveApi : null;
+    const nomeDoUsuario = l.user ? (l.user.technical ? nomeDaIntegracaoComChave(l.user.name, chaveDaLinha) : l.user.name) : null;
+    const nomeDoAtor = nomeDoUsuario ?? l.actorName ?? (rotina ? NOME_DO_SISTEMA : null);
     const descricao = descricaoDaAcao(l.action);
     const nomeNaFrase = descricao.comNome === false ? null : (alvo?.nome ?? nomeNosDetalhes(l.metadata, descricao.chaveDoNome));
-    const detalhes = l.metadata && typeof l.metadata === "object" && !Array.isArray(l.metadata) ? (l.metadata as Record<string, unknown>) : null;
     return {
       id: `a:${l.id}`,
       ...momentos(l.createdAt),
@@ -266,11 +278,23 @@ export async function buscarLinhas(c: ConsultaDoLog, inicio: number, quantas: nu
       fatos: fatosDoRegistro(l.metadata, resolvidos.nomes, descricao.chaveDoNome ?? null),
       abrir: alvo?.href && !nomeNaFrase ? alvo.href : null,
       registro: [...linhasDaOrigem(l), ...registroCompleto(l.metadata)],
+      acesso: momentoDoAcesso(l.action, l.ok),
     };
   });
 }
 
-export type NumerosDoLog = { eventos: number; recusadas: number; exclusoes: number; pessoas: number };
+export type NumerosDoLog = {
+  eventos: number;
+  recusadas: number;
+  exclusoes: number;
+  pessoas: number;
+  /**
+   * A contagem de cada aba (08/12/2026, tema 3A): o período, a pessoa e a busca
+   * de agora, sem o tipo, o resultado e a área, que são de cada aba — o número
+   * é o que a aba mostra ao abrir.
+   */
+  abas: Record<AbaDaAuditoria, number>;
+};
 export type OpcoesDosFiltros = {
   pessoas: OpcaoDePessoa[];
   areas: OpcaoDeArea[];
@@ -328,6 +352,7 @@ export async function numerosEOpcoes(c: ConsultaDoLog, total: number, pessoaEsco
       exclusoes: exclusoesNoRecorte,
       // Robô, agendador e o "Sistema" não contam como pessoa.
       pessoas: quantasPessoasAgiram(pessoas, pessoaEscolhida),
+      abas: contagemDasAbas(porTipo),
     },
     opcoes: {
       pessoas,

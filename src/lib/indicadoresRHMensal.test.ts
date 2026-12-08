@@ -13,10 +13,11 @@ import {
   tempoMedioDeContratacao,
   turnover,
   variacaoDoQuadro,
-  type FeriasDoHistorico,
+
   type PessoaDoQuadro,
 } from "./indicadoresRHMensal";
 import { contarFerias } from "@/lib/home/paineis";
+import { periodosEmAberto, type PessoaDasFerias } from "@/lib/dp/ciclo";
 
 // 05/11/2026, meio-dia em São Paulo (uma quinta-feira).
 const AGORA = new Date("2026-11-05T15:00:00.000Z");
@@ -132,50 +133,39 @@ describe("quadroMensal — headcount, admissões e desligamentos", () => {
   });
 });
 
+// Desde 07/12/2026 (MIG-1173, etapa 2 do DP único): pelos períodos aquisitivos
+// das férias gravadas no DP, e não pela situação do registro do DP atual.
 describe("feriasMensais — vencidas e a vencer no fim de cada mês", () => {
   const meses = mesesDaJanela(AGORA, 6);
-  const f = (p: Partial<FeriasDoHistorico>): FeriasDoHistorico => ({
-    concessivePeriodEnd: null,
-    status: "PLANEJADA",
-    returnDate: null,
-    updatedAt: dia("2026-01-01"),
-    ...p,
-  });
+  // Admitida em 16/09/2024: o 1º período vai a 15/09/2025, e o concessivo dele a 15/09/2026.
+  const admitida = (p: Partial<PessoaDasFerias> = {}): PessoaDasFerias => ({ admissao: dia("2024-09-16"), desligamento: null, ferias: [], ...p });
+  const gozo = (gravadaEm: string) => ({ aquisitivoInicio: "2024-09-16", diasGozo: 30, diasAbono: 0, faltas: 0, terco: 0, tercoAbono: 0, gravadaEm: dia(gravadaEm) });
 
   it("o mês atual é o mesmo número de contarFerias hoje", () => {
-    const ferias = [
-      f({ concessivePeriodEnd: dia("2026-10-20") }),
-      f({ concessivePeriodEnd: dia("2026-12-01") }),
-      f({ concessivePeriodEnd: dia("2027-06-01") }),
-      f({ concessivePeriodEnd: dia("2026-09-01"), status: "EM_GOZO" }),
-    ];
-    const r = feriasMensais(ferias, meses, AGORA);
-    const hoje = contarFerias(ferias, AGORA);
+    const pessoas = [admitida(), admitida({ admissao: dia("2023-03-01") }), admitida({ admissao: dia("2025-10-01") })];
+    const r = feriasMensais(pessoas, meses, AGORA);
+    const hoje = contarFerias(
+      pessoas.flatMap((p) => periodosEmAberto(p, AGORA).map((x) => ({ concessivePeriodEnd: x.concessivoFim }))),
+      AGORA
+    );
     expect(r[r.length - 1]).toEqual({ mes: "2026-11", vencidas: hoje.vencidas, aVencer: hoje.aVencer });
   });
 
-  it("em aberto vira vencida no mês em que o período concessivo acaba", () => {
-    const r = feriasMensais([f({ concessivePeriodEnd: dia("2026-09-15") })], meses, AGORA);
-    // Jun: vence em mais de 60 dias. Jul e ago: dentro dos 60 dias. Set em diante: vencida.
+  it("em aberto vira vencida (em dobro) no mês em que o período concessivo acaba", () => {
+    const r = feriasMensais([admitida()], meses, AGORA);
+    // Jun: vence em mais de 60 dias. Jul e ago: dentro dos 60 dias. Set em diante: em dobro.
     expect(r.map((m) => [m.vencidas, m.aVencer])).toEqual([[0, 0], [0, 1], [0, 1], [1, 0], [1, 0], [1, 0]]);
   });
 
-  it("concluída conta até a volta e cancelada não conta", () => {
-    const r = feriasMensais(
-      [
-        f({ concessivePeriodEnd: dia("2026-07-10"), status: "CONCLUIDA", returnDate: dia("2026-09-20") }),
-        f({ concessivePeriodEnd: dia("2026-07-10"), status: "CANCELADA" }),
-      ],
-      meses,
-      AGORA
-    );
-    expect(r.map((m) => m.vencidas)).toEqual([0, 1, 1, 0, 0, 0]);
-    expect(r[0].aVencer).toBe(1);
+  it("as férias gravadas quitam o período a partir do mês em que foram gravadas", () => {
+    const r = feriasMensais([admitida({ ferias: [gozo("2026-08-10")] })], meses, AGORA);
+    expect(r.map((m) => [m.vencidas, m.aVencer])).toEqual([[0, 0], [0, 1], [0, 0], [0, 0], [0, 0], [0, 0]]);
   });
 
-  it("concluída sem volta lançada conta até a última alteração", () => {
-    const r = feriasMensais([f({ concessivePeriodEnd: dia("2026-05-01"), status: "CONCLUIDA", updatedAt: dia("2026-08-05") })], meses, AGORA);
-    expect(r.map((m) => m.vencidas)).toEqual([1, 1, 0, 0, 0, 0]);
+  it("quem foi desligado sai da conta a partir do desligamento", () => {
+    const r = feriasMensais([admitida({ desligamento: dia("2026-08-10") })], meses, AGORA);
+    expect(r.map((m) => m.aVencer)).toEqual([0, 1, 0, 0, 0, 0]);
+    expect(r.map((m) => m.vencidas)).toEqual([0, 0, 0, 0, 0, 0]);
   });
 });
 

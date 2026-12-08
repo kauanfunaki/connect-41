@@ -16,6 +16,7 @@ import { abrirTelaDeEmpresaDoDp2, brl, mesAtual, nomeDaCompetencia, NOME_DA_SITU
 import type { TotaisDaCompetencia } from "@/lib/dp2/servidor";
 import { abrirCompetenciaAction } from "@/app/(app)/dp2/actions";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { salarioRestrito } from "@/lib/dp2/salarioRestritoServidor";
 
 /**
  * As competências do DP 2 da empresa em foco (11/11/2026): a folha de cada mês
@@ -44,6 +45,9 @@ export async function TelaDeCompetencias({ modulo, empresaPedida, soDecimo }: { 
     orderBy: [{ ano: "desc" }, { mes: "desc" }, { tipo: "asc" }],
     take: 36,
   });
+  // O líquido da folha mostra o salário: restrito como na competência (regra em
+  // src/lib/dp2/salarioRestrito.ts; o "Ver salário" do "Também em…" é desta tela).
+  const restrito = await salarioRestrito(tela.ctx, modulo, tela.setores, tela.empresa.id);
 
   return (
     <PageContainer>
@@ -80,7 +84,7 @@ export async function TelaDeCompetencias({ modulo, empresaPedida, soDecimo }: { 
                           <Selo tom={TOM_DA_SITUACAO[c.situacao] ?? "neutro"}>{NOME_DA_SITUACAO[c.situacao] ?? c.situacao}</Selo>
                         </td>
                         <td className={TD_NUM}>{t?.pessoas ?? "—"}</td>
-                        <td className={TD_NUM}>{t ? brl(t.liquido) : "—"}</td>
+                        <td className={TD_NUM}>{restrito ? <span className="text-fg-muted">Restrito</span> : t ? brl(t.liquido) : "—"}</td>
                       </tr>
                     );
                   })}

@@ -81,11 +81,11 @@ export default async function IaDoSocietarioPage() {
         <Aviso tom="atencao" className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1.5">
           <p className="text-fg">
             {[!varreduraLigada && nome(AGENTE_VARREDURA), !ligado(AGENTE_CONTRATO) && nome(AGENTE_CONTRATO)].filter(Boolean).join(" e ")}{" "}
-            {!varreduraLigada && !ligado(AGENTE_CONTRATO) ? "estão desligadas" : "está desligada"}. Um administrador liga em
-            Configurações › Inteligência artificial. A leitura de contrato social fica na tela de sócios de cada empresa.
+            {!varreduraLigada && !ligado(AGENTE_CONTRATO) ? "estão desligadas" : "está desligada"}. Um administrador liga na Ceci,
+            na aba Agentes. A leitura de contrato social fica na tela de sócios de cada empresa.
           </p>
-          <Button href="/admin/ia" variant="secondary" size="xs">
-            Abrir Inteligência artificial
+          <Button href="/ceci?aba=agentes" variant="secondary" size="xs">
+            Abrir os agentes na Ceci
           </Button>
         </Aviso>
       )}

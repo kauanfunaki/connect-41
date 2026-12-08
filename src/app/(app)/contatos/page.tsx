@@ -3,7 +3,7 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/shared/Pagination";
-import { CascoDaTabela, ForaDaLista, contarItens } from "@/components/shared/CascoDaTabela";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
 import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 import { ContatosTable } from "@/components/contatos/ContatosTable";
@@ -13,6 +13,7 @@ import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { listarContatos, lerSituacao } from "@/lib/contatos/consultas";
 import { PAPEIS_DO_CONTATO, ePapelDoContato } from "@/lib/contatos/papeis";
 import { formatCnpj } from "@/lib/format";
+import { situacaoDaPessoa } from "@/lib/personActiveFilter";
 import { criarContato, atualizarContato, definirAtivoContato, excluirContato } from "./actions";
 
 const POR_PAGINA = 30;
@@ -42,7 +43,7 @@ export default async function ContatosPage({
 
   const ativas = await empresasDoSeletor(ctx.tenantId);
   const empresa = params.empresa && ativas.some((e) => e.id === params.empresa) ? params.empresa : null;
-  const { linhas, total, inativos } = await listarContatos(ctx.tenantId, { busca, empresa, papel, situacao }, { numero: pagina, tamanho: POR_PAGINA });
+  const { linhas, total, ativos: contatosAtivos, inativos } = await listarContatos(ctx.tenantId, { busca, empresa, papel, situacao }, { numero: pagina, tamanho: POR_PAGINA });
 
   // As empresas do formulário: as ativas e, na edição, as inativas a que um
   // contato da página ainda está ligado — sem elas, o campo viria vazio.
@@ -77,15 +78,16 @@ export default async function ContatosPage({
 
       <CascoDaTabela
         contagem={contarItens(total, "contato", "contatos")}
-        fora={inativos > 0 ? <ForaDaLista n={inativos} um="inativo oculto" varios="inativos ocultos" href={href({ situacao: "todos", page: undefined })} acao="Mostrar todos" /> : undefined}
         busca={<DebouncedSearchInput placeholder="Nome, e-mail ou telefone" className="w-72 max-w-full" />}
         filtros={
+          // A situação em abas no topo do painel (07/12/2026, MEL-1206): era o
+          // campo "Situação" e o "N inativos ocultos · Mostrar todos".
           <FiltrosDaTela
             naBarra
+            situacao={situacaoDaPessoa({ ativos: contatosAtivos, inativos })}
             campos={[
               { chave: "papel", rotulo: "Papel", vazioLabel: "Todos", opcoes: PAPEIS_DO_CONTATO.map((p) => ({ value: p.codigo, label: p.rotulo })) },
               { chave: "empresa", rotulo: "Empresa", vazioLabel: "Todas", opcoes: ativas.map((e) => ({ value: e.id, label: e.nome })) },
-              { chave: "situacao", rotulo: "Situação", vazioLabel: "Ativos", opcoes: [{ value: "todos", label: "Todos" }, { value: "inativos", label: "Inativos" }] },
             ]}
           />
         }

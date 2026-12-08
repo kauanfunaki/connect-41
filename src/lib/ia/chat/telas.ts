@@ -37,9 +37,6 @@ const TELAS_GERAIS: Readonly<Record<string, string>> = {
   "/ajuda": "Ajuda",
   "/configuracoes": "Configurações",
   "/admin": "Configurações",
-  "/ferias": "Férias",
-  "/desligamentos": "Desligamentos",
-  "/admissoes": "Admissões",
 };
 
 /** Rota → nome, montado uma vez: o catálogo primeiro, as telas gerais por cima. */

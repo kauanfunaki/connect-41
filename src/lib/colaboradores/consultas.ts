@@ -48,7 +48,7 @@ export async function colaboradoresDaEmpresa(
   const prisma = getPrisma();
   const daEmpresa = { ...(await base(ctx)), currentCompanyId: companyId };
   const where = { ...daEmpresa, ...personActiveWhere(filtro) };
-  const [linhas, total, inativos] = await Promise.all([
+  const [linhas, total, ativos, inativos] = await Promise.all([
     prisma.person.findMany({
       where,
       orderBy: { name: "asc" },
@@ -57,10 +57,11 @@ export async function colaboradoresDaEmpresa(
       select: CAMPOS_DA_LINHA,
     }),
     prisma.person.count({ where }),
-    // Quantos inativos ficaram de fora — o aviso "Mostrar todos" da barra.
-    filtro.kind === "ativos" ? prisma.person.count({ where: { ...daEmpresa, active: false } }) : Promise.resolve(0),
+    // As abas de situação do painel do Filtros contam as duas (07/12/2026, MEL-1206).
+    prisma.person.count({ where: { ...daEmpresa, active: true } }),
+    prisma.person.count({ where: { ...daEmpresa, active: false } }),
   ]);
-  return { linhas, total, inativos };
+  return { linhas, total, ativos, inativos };
 }
 
 /**
@@ -76,6 +77,29 @@ export async function lerResumoDaEmpresa(ctx: AuthContext, companyId: string, ag
   return resumoDaEmpresa(pessoas, agora);
 }
 
+/** Quantos rostos a linha da ficha mostra antes do "+N". */
+const ROSTOS_NA_FICHA = 4;
+
+/**
+ * Os colaboradores na ficha da empresa (Notion 07/12/2026, ponto 27, MEL-1204):
+ * o resumo do quadro e os primeiros rostos, para a linha "Colaboradores no DP".
+ * Quem chama confere antes a porta (`veColaboradoresNaFicha`): sem ela, a
+ * ficha nem lê as pessoas.
+ */
+export async function colaboradoresNaFicha(ctx: AuthContext, companyId: string, agora: Date) {
+  const daEmpresa = { ...(await base(ctx)), currentCompanyId: companyId };
+  const [resumo, rostos] = await Promise.all([
+    lerResumoDaEmpresa(ctx, companyId, agora),
+    getPrisma().person.findMany({
+      where: { ...daEmpresa, active: true, employmentStatus: { not: "DESLIGADO" } },
+      orderBy: { name: "asc" },
+      take: ROSTOS_NA_FICHA,
+      select: { id: true, name: true, photoUrl: true },
+    }),
+  ]);
+  return { resumo, rostos };
+}
+
 /**
  * A busca por nome ou CPF em todas as empresas, com teto: pede
  * `LIMITE_DA_BUSCA + 1` para saber se havia mais. Respeita o filtro de
@@ -84,16 +108,17 @@ export async function lerResumoDaEmpresa(ctx: AuthContext, companyId: string, ag
 export async function buscarEmTodasAsEmpresas(ctx: AuthContext, termo: string, filtro: PersonActiveFilter) {
   const prisma = getPrisma();
   const daBusca = { AND: [await base(ctx), ondeDaBusca(termo)] };
-  const [linhas, inativos] = await Promise.all([
+  const [linhas, ativos, inativos] = await Promise.all([
     prisma.person.findMany({
       where: { AND: [...daBusca.AND, personActiveWhere(filtro)] },
       orderBy: { name: "asc" },
       take: LIMITE_DA_BUSCA + 1,
       select: CAMPOS_DA_LINHA,
     }),
-    filtro.kind === "ativos" ? prisma.person.count({ where: { AND: [...daBusca.AND, { active: false }] } }) : Promise.resolve(0),
+    prisma.person.count({ where: { AND: [...daBusca.AND, { active: true }] } }),
+    prisma.person.count({ where: { AND: [...daBusca.AND, { active: false }] } }),
   ]);
-  return { ...cortarBusca(linhas), inativos };
+  return { ...cortarBusca(linhas), ativos, inativos };
 }
 
 export type LinhaDeColaborador = Awaited<ReturnType<typeof colaboradoresDaEmpresa>>["linhas"][number];

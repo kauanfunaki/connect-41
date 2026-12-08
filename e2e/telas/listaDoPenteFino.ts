@@ -59,9 +59,10 @@ const MAIS: TelaDoPenteFino[] = [
   admin("chamados-novo", "Chamados: novo chamado", "/chamados/novo"),
   // DP
   admin("dp2", "Painel do DP", "/dp2"),
-  admin("admissoes", "Admissões", "/admissoes"),
-  admin("afastamentos", "Afastamentos", "/afastamentos"),
-  admin("desligamentos", "Desligamentos", "/desligamentos"),
+  // As telas do DP atual saíram na etapa 5 do DP único (07/12/2026, MIG-1173).
+  admin("dp2-colaboradores", "Colaboradores do DP", "/dp2/colaboradores"),
+  admin("dp2-esocial", "eSocial do DP", "/dp2/esocial"),
+  admin("dp2-rescisoes", "Rescisões", "/dp2/rescisoes"),
   admin("escalas", "Escalas", "/escalas"),
   admin("horas-extras", "Horas extras", "/horas-extras"),
   admin("cargos-salarios", "Cargos e salários", "/cargos-salarios"),
@@ -96,7 +97,7 @@ const MAIS: TelaDoPenteFino[] = [
   admin("ops", "Orquestrador", "/ops"),
   // Configurações
   admin("admin-setores", "Setores e módulos", "/admin/setores"),
-  admin("admin-ia", "Inteligência artificial", "/admin/ia"),
+  admin("ceci", "Ceci", "/ceci?aba=agentes"),
   admin("admin-auditoria", "Auditoria", "/admin/auditoria"),
   admin("admin-feriados", "Feriados", "/admin/feriados"),
   admin("admin-tenant", "Empresa (tenant)", "/admin/tenant"),
@@ -106,10 +107,10 @@ const MAIS: TelaDoPenteFino[] = [
   dp("agenda", "Agenda", "/agenda"),
   dp("chamados", "Chamados", "/chamados"),
   dp("transferencias", "Transferências", "/transferencias"),
-  dp("colaboradores", "Colaboradores", "/colaboradores"),
-  dp("ferias", "Férias", "/ferias"),
+  dp("colaboradores", "Colaboradores", "/dp2/colaboradores"),
+  dp("ferias", "Férias", "/dp2/ferias"),
   dp("dp2", "Painel do DP", "/dp2"),
-  dp("admissoes", "Admissões", "/admissoes"),
+  dp("rescisoes", "Rescisões", "/dp2/rescisoes"),
   // Portal do cliente
   portal("documentos", "Documentos", "/portal/documentos"),
   portal("solicitacoes", "Solicitações", "/portal/solicitacoes"),

@@ -21,6 +21,7 @@ import { somarMinutosUteis, minutosUteisEntre } from "./sla";
 import { abrirCicloSeFaltar, aindaNovo, feriadosDoPrazo, marcarPrimeiraResposta } from "./ciclo";
 import { despacharEventos } from "./notificacoes";
 import { camposCorrigidos, correcaoDoEncerramentoSchema, operaNoConcluido, reaberturaSchema, textoDaReabertura } from "./concluido";
+import { dadosDoChamado, registrarEvento } from "@/lib/webhooks/eventos";
 
 type Tx = Prisma.TransactionClient;
 export const json = (v: unknown) => JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
@@ -198,7 +199,9 @@ export async function finalizarRascunho(c: Contexto, id: string, version: number
     if (comAprovacao) await tx.helpdeskApproval.create({ data: { tenantId, ticketId: ticket.id, cycleNumber: 1, origem: doEscritorio.length ? "ESCRITORIO" : "CATEGORIA" } });
     // Sem triagem nem aprovação, o chamado já está com o setor: o prazo começa (funcionalidade-980).
     if (ticket.status === "ABERTO") await abrirCicloSeFaltar(tx, tenantId, ticket, new Date());
-    await evento(tx, tenantId, ticket.id, c.ctx.userId, "created", triagem ? { triagem: true, ...(revisao ? { revisao: true } : {}), ...(respondidas ? { respostas: respondidas } : {}) } : { revisadoPelaPessoa: true, classificacao: (d.payload as Record<string, unknown>)._classificacao });
+    // O webhook do escritório (08/12/2026, FUN-1218), na mesma transação.
+    await registrarEvento(tx, tenantId, "chamado.criado", dadosDoChamado(ticket));
+    await evento(tx, tenantId, ticket.id, c.ctx.userId, "created", triagem ?{ triagem: true, ...(revisao ? { revisao: true } : {}), ...(respondidas ? { respostas: respondidas } : {}) } : { revisadoPelaPessoa: true, classificacao: (d.payload as Record<string, unknown>)._classificacao });
     return { ticketId: ticket.id, numero: number };
   });
   // O número vai junto (10/11/2026): a tela e a Ceci levam ao endereço curto.
@@ -265,6 +268,8 @@ async function mudarStatus(tx: Tx, c: Contexto, t: Awaited<ReturnType<typeof par
   const pendingSince = aguardandoSolicitante(novo) ? (aguardandoSolicitante(t.status) ? t.pendingSince : agora) : null;
   await tx.helpdeskTicket.update({ where: { id: t.id }, data: { status: novo, queueOrder, closedAt: fechado(novo) ? agora : null, pendingSince, ...(novo !== "RESOLVIDO" ? { finalizedAt: null } : {}) } });
   if (registrar) await evento(tx, c.ctx.tenantId, t.id, c.ctx.userId, "status", { from: t.status, to: novo });
+  // O webhook do escritório (08/12/2026, FUN-1218): resolvido é "concluído"; o resto, "atualizado".
+  await registrarEvento(tx, c.ctx.tenantId, novo === "RESOLVIDO" ? "chamado.concluido" : "chamado.atualizado", dadosDoChamado({ ...t, status: novo }));
 }
 
 // ── O período de teste (26/11/2026, funcionalidade-853) ─────────────────────
@@ -329,6 +334,8 @@ export async function comentar(c: Contexto, id: string, version: number, input: 
       if (aindaNovo(t.status)) await mudarStatus(tx, c, t, "EM_ANDAMENTO");
     }
     await evento(tx, c.ctx.tenantId, id, c.ctx.userId, "comment", { commentId: comentario.id, anexos: attachmentIds.length }, dados.internal);
+    // A mensagem pública muda o chamado para quem acompanha de fora (webhook, 08/12/2026, FUN-1218); a nota interna, não.
+    if (!dados.internal) await registrarEvento(tx, c.ctx.tenantId, "chamado.atualizado", dadosDoChamado(t));
   });
   await depois(c, id, "comment");
 }
@@ -370,14 +377,15 @@ export async function alterar(c: Contexto, id: string, version: number, operacao
     const tenantId = c.ctx.tenantId;
     if (operacao === "teste_retorno") {
       // O retorno do teste (funcionalidade-853): quem abriu o chamado, ou o
-      // administrador do escritório. "Deu tudo certo" conclui; "Encontrei um
-      // problema" volta para o atendimento; os outros deixam o chamado em teste,
-      // e quem atende decide entre prorrogar e concluir.
+      // administrador do escritório. "Funcionou" e "Funcionou, com ressalva"
+      // (07/12/2026, MEL-1215) concluem; "Não funcionou" volta para o
+      // atendimento; os outros deixam o chamado em teste, e quem atende decide
+      // entre prorrogar e concluir.
       if (!emTeste(t.status)) throw new Error("O chamado não está em teste.");
       if (!podeResponderTeste({ userId: c.ctx.userId, role: c.ctx.role, somenteLeitura: c.ctx.subscriptionReadOnly }, t)) throw new Error("Só quem abriu o chamado ou o administrador responde o teste.");
       const d = lerOuRecusar(retornoDoTesteSchema.safeParse(valor));
       const para = EFEITO_DO_RETORNO[d.retorno];
-      // "Deu tudo certo" conclui: sem responsável, fica quem entregou para teste (MEL-1006).
+      // Concluiu: sem responsável, fica quem entregou para teste (MEL-1006).
       if (para === "RESOLVIDO") await responsavelSeFaltar(tx, c, t, true);
       if (para) await mudarStatus(tx, c, t, para, false);
       await tx.helpdeskTicket.update({ where: { id }, data: { testFeedback: para ? null : d.retorno } });

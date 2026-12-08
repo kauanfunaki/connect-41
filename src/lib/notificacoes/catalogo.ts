@@ -57,6 +57,8 @@ const a = (icone: IconeDaNotificacao, tom: Tom, titulo: string): TipoNoCatalogo 
 
 export const CATALOGO: Record<string, TipoNoCatalogo> = {
   OPS_AUTOMACAO_ERRO: a("alerta", "danger", "Erro em automação"),
+  // O webhook da API desligou (410 ou 3 dias falhando), 08/12/2026, FUN-1218.
+  WEBHOOK_DESLIGADO: a("alerta", "danger", "Webhook da API desligado"),
   CHAMADO_ATUALIZADO: p("solicitacao", "info", "Atualização no chamado"),
   CHAMADO_INTERNO: p("comentario", "info", "Atualização interna no chamado"),
   CHAMADO_AGUARDANDO_VOCE: p("solicitacao", "warning", "Chamado aguardando sua resposta"),
@@ -121,7 +123,7 @@ export const CATALOGO: Record<string, TipoNoCatalogo> = {
   CERT_EXPIRING: a("documento", "warning", "Certificado a vencer"),
   DRIVE_FILE_EXPIRING: a("documento", "warning", "Arquivo a vencer"),
   // Avisos de vencimento do DP 2 (07/12/2026, funcionalidade-757).
-  DP2_AVISO: a("prazo", "warning", "Vencimento no DP 2"),
+  DP2_AVISO: a("prazo", "warning", "Vencimento no DP"),
   AUTORIZACAO_VALIDAR: a("prazo", "warning", "Autorização de acesso a validar"),
   AUTORIZACAO_VENCENDO: a("documento", "warning", "Autorização de acesso a vencer"),
   SERPRO_CONFERENCIA: a("documento", "info", "Conferência no Serpro"),

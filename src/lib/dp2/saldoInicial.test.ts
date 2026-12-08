@@ -62,7 +62,7 @@ describe("lerSaldoInicial", () => {
 
   it("recusa mês que já é do DP 2 e avisa de rubrica fora da média", () => {
     const r = lerSaldoInicial("12345678909;06/2026;150;10\n12345678909;05/2026;001;2000\n12345678909;05/2026;900;50", pessoas, rubricas, "2026-06");
-    expect(r.erros).toEqual([expect.stringMatching(/já é mês do DP 2/)]);
+    expect(r.erros).toEqual([expect.stringMatching(/já é mês do DP/)]);
     expect(r.linhas).toHaveLength(2);
     expect(r.avisos.join(" ")).toMatch(/001 · Rubrica 001/);
     expect(r.avisos.join(" ")).toMatch(/900 · Rubrica 900/);

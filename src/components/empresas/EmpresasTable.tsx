@@ -18,8 +18,6 @@ import { nomeExibicao, razaoSocialSecundaria } from "@/lib/companyName";
 import { resumirRegime } from "@/lib/taxRegime";
 import { useConfirm } from "@/components/ui/useConfirm";
 import { Button } from "@/components/ui/Button";
-import { FiltroDaColunaNaUrl } from "@/components/shared/FiltroDeColunas";
-import type { OpcaoDoFunil } from "@/lib/filtrosDaListaDeEmpresas";
 import type { ResultadoEmMassa } from "@/lib/exclusao/tipos";
 import { ResultadoDaExclusaoEmMassa } from "@/components/exclusao/ResultadoEmMassa";
 import { enderecoDe } from "@/lib/enderecoCurto";
@@ -52,8 +50,6 @@ type Props = {
   statusColor: Record<CompanyStatus, string>;
   atualizarStatusEmMassa: (ids: string[], status: CompanyStatus) => Promise<void>;
   excluirEmpresasEmMassa: (ids: string[]) => Promise<ResultadoEmMassa | { erro: string }>;
-  /** Opções do funil de Regime e Localização, contadas no servidor sobre a base filtrada. */
-  filtrosDeColuna?: { regime: OpcaoDoFunil[]; local: OpcaoDoFunil[] };
 };
 
 const STATUS_OPTIONS: { value: CompanyStatus; label: string }[] = [
@@ -71,7 +67,6 @@ export function EmpresasTable({
   statusColor,
   atualizarStatusEmMassa,
   excluirEmpresasEmMassa,
-  filtrosDeColuna,
 }: Props) {
   // A árvore é montada aqui, e não dentro de cada renderizador: a tabela e a
   // lista de cartões desenham exatamente os mesmos nós, e as duas ficam no DOM
@@ -489,14 +484,10 @@ export function EmpresasTable({
                 <th className="text-center px-4 py-3 text-micro font-semibold uppercase tracking-wide text-table-header-fg">CNPJ</th>
                 <th className="text-center px-4 py-3 text-micro font-semibold uppercase tracking-wide text-table-header-fg">Status</th>
                 <th className="text-center px-4 py-3 text-micro font-semibold uppercase tracking-wide text-table-header-fg">
-                  {filtrosDeColuna ? <FiltroDaColunaNaUrl rotulo="Regime" chave="regime" opcoes={filtrosDeColuna.regime} /> : "Regime"}
+                  Regime
                 </th>
                 <th className="text-center px-4 py-3 text-micro font-semibold uppercase tracking-wide text-table-header-fg">
-                  {filtrosDeColuna ? (
-                    <FiltroDaColunaNaUrl rotulo="Localização" chave="local" opcoes={filtrosDeColuna.local} align="right" />
-                  ) : (
-                    "Localização"
-                  )}
+                  Localização
                 </th>
                 {/* "Ações" só para o leitor de tela (padrão de Tabelas, MEL-1067;
                     pente fino de 05/12/2026): era a única lista com o rótulo escrito. */}

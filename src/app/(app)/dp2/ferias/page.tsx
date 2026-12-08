@@ -109,7 +109,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
             (comSaldo.length === 0 ? (
               <Aviso tom="atencao" className="mt-4">
                 {periodosNoGozo.some((p) => p.situacao === "EM_DOBRO")
-                  ? "Há período que passou do concessivo: as férias são devidas em dobro (CLT art. 137), e o DP 2 ainda não calcula a dobra."
+                  ? "Há período que passou do concessivo: as férias são devidas em dobro (CLT art. 137), e o DP ainda não calcula a dobra."
                   : "Nenhum período aquisitivo completo com saldo no início deste gozo."}
               </Aviso>
             ) : (
@@ -148,7 +148,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
       {pessoas.length === 0 ? (
         <EmptyState
           icon={<CalendarClock />}
-          title="Ninguém com contrato no DP 2"
+          title="Ninguém com contrato no DP"
           description="Crie o contrato dos colaboradores em Colaboradores para calcular as férias."
           action={<Button href="/dp2/colaboradores">Ir para Colaboradores</Button>}
         />
@@ -158,7 +158,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
               (17/11/2026, melhoria-707). */}
           <Secao titulo="Simular férias" apoio="A simulação não grava nada: confira o recibo e, se for valer, grave as férias logo abaixo dele (funcionalidade-765).">
             <FormularioDeFiltro className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_0.6fr_0.6fr_0.6fr_auto] items-end">
-              <CampoForm label="Colaborador" htmlFor="pessoa" dica="Só aparece quem tem contrato no DP 2, em Colaboradores.">
+              <CampoForm label="Colaborador" htmlFor="pessoa" dica="Só aparece quem tem contrato no DP, em Colaboradores.">
                 <Select id="pessoa" name="pessoa" defaultValue={pessoa?.id ?? ""} required>
                   <option value="" disabled>
                     Escolha…

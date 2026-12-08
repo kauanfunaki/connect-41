@@ -98,6 +98,26 @@ export function resumoDaEmpresa(pessoas: PessoaDoResumo[], agora: Date): ResumoD
   return r;
 }
 
+/** Quem está no quadro da empresa agora: cadastro ativo e não desligado. */
+export function quadroAtual(r: ResumoDaEmpresa): number {
+  return r.ativos + r.emFerias + r.afastados + r.admissoesEmAndamento;
+}
+
+/**
+ * A situação do quadro numa frase, para a linha "Colaboradores no DP" da ficha
+ * da empresa (Notion 07/12/2026, ponto 27): "16 ativos · 1 em férias · 1 em
+ * admissão". Só as partes com gente; sem ninguém, "Ninguém no quadro".
+ */
+export function fraseDoQuadro(r: ResumoDaEmpresa): string {
+  const partes = [
+    r.ativos > 0 ? `${INTEIRO.format(r.ativos)} ${r.ativos === 1 ? "ativo" : "ativos"}` : null,
+    r.emFerias > 0 ? `${INTEIRO.format(r.emFerias)} em férias` : null,
+    r.afastados > 0 ? `${INTEIRO.format(r.afastados)} ${r.afastados === 1 ? "afastado" : "afastados"}` : null,
+    r.admissoesEmAndamento > 0 ? `${INTEIRO.format(r.admissoesEmAndamento)} em admissão` : null,
+  ].filter(Boolean);
+  return partes.length ? partes.join(" · ") : "Ninguém no quadro";
+}
+
 /** Um número da faixa — o mesmo formato do `ItemDeTotal` da `FaixaDeTotais`. */
 export type NumeroDoResumo = { rotulo: string; valor: string; detalhe?: string; tom?: string };
 

@@ -5,6 +5,7 @@ import { ErroApi } from "./erros";
 import { SEM_CACHE, comId, idDaChamada, origemPublica, respostaDeErro } from "./http";
 import { cabecalhosDaFolga, conferirLimite, type Folga } from "./limite";
 import { registrarChamada } from "./registroDeChamadas";
+import { comChamadaEmCurso } from "./chamadaEmCurso";
 
 // As rotas da chave do escritório (07/12/2026, FUN-1161): o mesmo desenho da
 // `responderApi` do token pessoal — JSON, sem cache, `X-Request-Id`, erro em
@@ -12,10 +13,21 @@ import { registrarChamada } from "./registroDeChamadas";
 // e por dia (`RateLimit-*` em toda resposta, `Retry-After` no 429) e a linha
 // no log de chamadas. A chave é o ator: nenhuma pessoa age por ela, e todo
 // dado sai do escritório dela, nunca de um id da URL.
+//
+// A escrita (08/12/2026, fase 2, FUN-1217) passa por aqui também: a rota roda
+// dentro da "chamada em curso" (`chamadaEmCurso.ts`), e o que ela gravar na
+// Auditoria leva o nome da chave e o requestId.
 
 /** O que a rota devolve: o JSON (com quantos registros saíram) ou um arquivo. */
 export type SaidaDaRota =
-  | { corpo: unknown; registros: number | null }
+  | {
+      corpo: unknown;
+      registros: number | null;
+      /** 200 por padrão; 201 na criação (fase 2). */
+      status?: number;
+      /** Cabeçalhos a mais: o `ETag` da tarefa, o `Idempotent-Replayed` da repetição. */
+      cabecalhos?: Record<string, string>;
+    }
   | { arquivo: { bytes: Uint8Array; tipo: string; nome: string } };
 
 /** O nome do arquivo no `Content-Disposition`, em ASCII e em UTF-8. */
@@ -27,7 +39,7 @@ function disposicao(nome: string): string {
 export async function responderComChave(
   request: Request,
   opcoes: { escopo: EscopoDaChave | null; rota: string },
-  fn: (ator: AtorDaChave, base: string) => Promise<SaidaDaRota>,
+  fn: (ator: AtorDaChave, base: string, requestId: string) => Promise<SaidaDaRota>,
 ): Promise<Response> {
   const inicio = Date.now();
   const requestId = idDaChamada(request);
@@ -40,7 +52,7 @@ export async function responderComChave(
   try {
     const ator = await autenticarChave(request, opcoes.escopo, ip, (c) => { identificada = c; });
     folga = await conferirLimite(ator.tenantId, ator.chave.id);
-    const saida = await fn(ator, origemPublica(request));
+    const saida = await comChamadaEmCurso({ chaveId: ator.chave.id, chaveNome: ator.chave.nome, requestId }, () => fn(ator, origemPublica(request), requestId));
     const cabecalhos = { ...comId(requestId, SEM_CACHE), ...cabecalhosDaFolga(folga) };
     if ("arquivo" in saida) {
       registros = 1;
@@ -49,7 +61,7 @@ export async function responderComChave(
       });
     } else {
       registros = saida.registros;
-      resposta = Response.json(saida.corpo, { headers: cabecalhos });
+      resposta = Response.json(saida.corpo, { status: saida.status ?? 200, headers: { ...cabecalhos, ...saida.cabecalhos } });
     }
   } catch (e) {
     erro = e instanceof ErroApi ? e.code : "internal_error";

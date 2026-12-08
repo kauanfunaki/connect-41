@@ -56,7 +56,7 @@ export function ConfigurarQuadro({ estagios, duplicar }: Props) {
             {duplicar && (
               <ItemDoMenu
                 icone={<Copy />}
-                descricao="Uma cópia para outra empresa ou pessoa"
+                descricao="Uma cópia para outra empresa ou outro colaborador"
                 onClick={() => {
                   close();
                   setJanela("duplicar");

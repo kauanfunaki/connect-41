@@ -2,12 +2,15 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { IlustracaoDoDia } from "@/components/home/IlustracaoDoDia";
+import { COOKIE_DA_ENTRADA_NO_INICIO } from "@/lib/auth/telaDeEntrada";
 import {
   COOKIE_DA_ABERTURA,
   IDADE_DA_MARCA,
+  modoDaAbertura,
   tempoQueRestaDaAbertura,
   valorDoCookie,
   type DadosDaAbertura,
+  type ModoDaAbertura,
 } from "@/lib/home/entradaDoDia";
 
 // A abertura do dia (04/12/2026, FUN-1066, escolha B): no primeiro acesso do
@@ -18,18 +21,28 @@ import {
 // da navegação, ela sumia assim que o Início chegava). Clique ou Esc fecham na
 // hora.
 //
-// Duas peças, porque o esqueleto some quando a página chega:
-// - `CarregandoOInicio`, no `loading.tsx`: a abertura (primeiro acesso) ou o
-//   esqueleto de sempre;
-// - `FimDaAbertura`, na página: grava a marca do dia e segura a mesma tela até
-//   completar o mínimo, depois ela esmaece.
+// Desde 07/12/2026 (Notion 07/12, ponto 1 · A, MEL-1188) ela é o carregamento
+// principal: saiu o cartão branco "Carregando…" da entrada, que vinha antes
+// dela. O login mostra a mesma tela azul (`lib/auth/telaDeEntrada.ts`) e, fora
+// do primeiro acesso do dia, o Início continua com ela sem a ilustração
+// (`modoDaAbertura` "simples"), e ela some assim que a página chega.
 //
-// Quem decide é o cookie `COOKIE_DA_ABERTURA` (pessoa + dia), lido no servidor
-// para a primeira pintura e de novo no navegador — o esqueleto pré-carregado de
-// um link pode ter sido montado antes de a marca existir.
+// Duas peças, porque o esqueleto some quando a página chega:
+// - `CarregandoOInicio`, no `loading.tsx`: a abertura (primeiro acesso ou logo
+//   depois do login) ou o esqueleto de sempre;
+// - `FimDaAbertura`, na página: grava a marca do dia e segura a mesma tela até
+//   completar o mínimo (ou, na simples, nada), depois ela esmaece.
+//
+// Quem decide são os cookies `COOKIE_DA_ABERTURA` (pessoa + dia) e
+// `COOKIE_DA_ENTRADA_NO_INICIO` (acabou de entrar), lidos no servidor para a
+// primeira pintura e de novo no navegador — o esqueleto pré-carregado de um
+// link pode ter sido montado antes de a marca existir.
 //
 // Com `navigator.webdriver` (o Playwright das telas, e2e/telas) a abertura não
 // aparece no navegador: a captura do Início pronto não pode pegá-la.
+//
+// "Reduzir movimento": a barrinha fica parada (globals.css) e a saída é um
+// corte, sem esmaecer.
 
 /** O esmaecer da saída (o mesmo do CSS `.c41-abertura`). */
 const SAIDA = 300;
@@ -48,6 +61,16 @@ function gravarMarca(marca: string): void {
   document.cookie = `${COOKIE_DA_ABERTURA}=${encodeURIComponent(marca)}; path=/; max-age=${IDADE_DA_MARCA}; samesite=lax${seguro}`;
 }
 
+function entrandoAgora(): boolean {
+  return valorDoCookie(document.cookie, COOKIE_DA_ENTRADA_NO_INICIO) === "1";
+}
+
+/** A ida do login ao Início acabou: a próxima vez que o Início carregar, é o esqueleto. */
+function apagarEntrada(): void {
+  const seguro = location.protocol === "https:" ? "; secure" : "";
+  document.cookie = `${COOKIE_DA_ENTRADA_NO_INICIO}=; path=/; max-age=0; samesite=lax${seguro}`;
+}
+
 function semAbertura(): boolean {
   return navigator.webdriver === true;
 }
@@ -61,10 +84,13 @@ const semAssinatura = () => () => {};
 /** A tela da abertura, igual no esqueleto e na página. */
 export function TelaDeAbertura({
   abertura,
+  ilustracao = true,
   saindo = false,
   onFechar,
 }: {
   abertura: DadosDaAbertura;
+  /** Só no primeiro acesso do dia; nos outros, a mesma tela sem a ilustração (MEL-1188). */
+  ilustracao?: boolean;
   saindo?: boolean;
   /** Com o Início pronto (na página): o clique fecha, e o rodapé diz como. */
   onFechar?: () => void;
@@ -83,7 +109,7 @@ export function TelaDeAbertura({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/symbol-color.svg" alt="" className="size-8 object-contain" />
       </span>
-      <IlustracaoDoDia ocasiao={ocasiao.id} className="relative h-auto w-full max-w-md" />
+      {ilustracao && <IlustracaoDoDia ocasiao={ocasiao.id} className="relative h-auto w-full max-w-md" />}
       <div className="relative flex flex-col gap-2">
         <h2 className="font-display text-display font-bold tracking-tight">
           {primeiroNome ? `${saudacao}, ${primeiroNome}` : saudacao}
@@ -100,42 +126,49 @@ export function TelaDeAbertura({
   );
 }
 
-/** O `loading.tsx` do Início: a abertura no primeiro acesso do dia; nos outros, o esqueleto. */
+/** O `loading.tsx` do Início: a abertura no primeiro acesso do dia ou logo depois do login; nos outros, o esqueleto. */
 export function CarregandoOInicio({ abertura, esqueleto }: { abertura: DadosDaAbertura | null; esqueleto: React.ReactNode }) {
-  const mostrar = useSyncExternalStore(
+  const modo = useSyncExternalStore<ModoDaAbertura>(
     semAssinatura,
-    () => abertura !== null && !semAbertura() && marcaGravada() !== abertura.marca,
-    () => abertura?.primeiroAcesso ?? false,
+    () => (abertura === null || semAbertura() ? null : modoDaAbertura(marcaGravada() !== abertura.marca, entrandoAgora())),
+    () => (abertura ? modoDaAbertura(abertura.primeiroAcesso, abertura.entrando) : null),
   );
   useEffect(() => {
-    if (mostrar && aberturaDesde === null) aberturaDesde = performance.now();
-  }, [mostrar]);
-  return mostrar && abertura ? <TelaDeAbertura abertura={abertura} /> : esqueleto;
+    if (modo && aberturaDesde === null) aberturaDesde = performance.now();
+  }, [modo]);
+  return modo && abertura ? <TelaDeAbertura abertura={abertura} ilustracao={modo === "ilustrada"} /> : esqueleto;
 }
 
 /**
  * Na página do Início: no primeiro acesso do dia, grava a marca e segura a
- * abertura até completar o mínimo; depois esmaece. Nos outros, nada.
+ * abertura até completar o mínimo; depois esmaece. Logo depois do login, nos
+ * outros acessos, a tela sem a ilustração esmaece já. No resto, nada.
  */
 export function FimDaAbertura({ abertura }: { abertura: DadosDaAbertura }) {
-  const [fase, setFase] = useState<"na-tela" | "saindo" | "fora">(abertura.primeiroAcesso ? "na-tela" : "fora");
+  const modo = modoDaAbertura(abertura.primeiroAcesso, abertura.entrando);
+  const [fase, setFase] = useState<"na-tela" | "saindo" | "fora">(modo ? "na-tela" : "fora");
 
   useEffect(() => {
-    if (!abertura.primeiroAcesso) return;
+    // A ida do login acabou: a marca sai, com ou sem a abertura na tela.
+    if (abertura.entrando || entrandoAgora()) apagarEntrada();
+    if (!abertura.primeiroAcesso && !abertura.entrando) return;
     // Já vista (outra aba, ou a marca chegou depois do servidor) ou no robô: sai já.
-    const jaVista = semAbertura() || marcaGravada() === abertura.marca;
-    if (!jaVista) gravarMarca(abertura.marca);
-    // Conta de quando a abertura apareceu: no esqueleto, se ele chegou a
+    const robo = semAbertura();
+    const jaVista = robo || (abertura.primeiroAcesso ? marcaGravada() === abertura.marca : false);
+    if (abertura.primeiroAcesso && !jaVista) gravarMarca(abertura.marca);
+    // A simples não tem mínimo: o Início chegou, ela sai (MEL-1188). A
+    // ilustrada conta de quando apareceu — no esqueleto, se ele chegou a
     // hidratar; senão, agora, que é quando a página a mostra.
-    const resta = tempoQueRestaDaAbertura(aberturaDesde, performance.now(), jaVista);
+    const simples = !abertura.primeiroAcesso;
+    const resta = simples ? 0 : tempoQueRestaDaAbertura(aberturaDesde, performance.now(), jaVista);
     const reduzido = movimentoReduzido();
     const t = window.setTimeout(() => {
       aberturaDesde = null;
       // Só sai se ainda estiver na tela: um clique ou o Esc pode ter fechado antes.
-      setFase((f) => (f === "na-tela" ? (reduzido || jaVista ? "fora" : "saindo") : f));
+      setFase((f) => (f === "na-tela" ? (reduzido || robo || (jaVista && !simples) ? "fora" : "saindo") : f));
     }, resta);
     return () => window.clearTimeout(t);
-  }, [abertura.primeiroAcesso, abertura.marca]);
+  }, [abertura.primeiroAcesso, abertura.entrando, abertura.marca]);
 
   // Clique (na própria tela) ou Esc: sai na hora, sem esperar o tempo.
   const fechar = () => {
@@ -158,5 +191,13 @@ export function FimDaAbertura({ abertura }: { abertura: DadosDaAbertura }) {
   }, [fase]);
 
   if (fase === "fora") return null;
-  return <TelaDeAbertura abertura={abertura} saindo={fase === "saindo"} onFechar={fechar} />;
+  // A simples já está saindo: sem o "Clique ou aperte Esc", que trocaria a frase no meio do esmaecer.
+  return (
+    <TelaDeAbertura
+      abertura={abertura}
+      ilustracao={modo === "ilustrada"}
+      saindo={fase === "saindo"}
+      onFechar={modo === "ilustrada" ? fechar : undefined}
+    />
+  );
 }

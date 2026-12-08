@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { Plus } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Select } from "@/components/ui/Select";
+import { Selo } from "@/components/ui/Selo";
+import { Popover, ItemDoMenu } from "@/components/ui/Popover";
 import { useToast } from "@/components/ui/Toast";
+import { AvatarImage } from "@/components/shared/AvatarImage";
 import type { ServiceState } from "@/app/(app)/empresas/actions";
 import type { ServiceStatus } from "@/generated/prisma/enums";
 import { Button } from "@/components/ui/Button";
@@ -33,9 +36,14 @@ type Props = {
   assignAction: (serviceId: string, userId: string | null) => Promise<ServiceState>;
 };
 
-// "Serviços contratados" com responsável por setor (a "tag" do Acessorias) —
-// substitui o card estático anterior por um card interativo: adicionar setor +
-// atribuir/trocar responsável, sem sair da ficha da empresa.
+// "Serviços contratados" com responsável por setor (a "tag" do Acessorias):
+// adicionar setor + atribuir/trocar responsável, sem sair da ficha da empresa.
+//
+// Em cartões desde 07/12/2026 (Notion, ponto 26, opção A, MEL-1203): um cartão
+// por setor, com o filete na cor do setor à esquerda (acento de setor, nunca o
+// fundo inteiro), o nome e o responsável; o seletor solto "Adicionar setor…" +
+// "Adicionar" virou a pílula "+ Contratar setor", que abre a lista dos setores
+// que a pessoa gerencia. O bloco se explica sozinho até vazio.
 export function ServicesSection({
   companyId,
   services,
@@ -47,22 +55,19 @@ export function ServicesSection({
   assignAction,
 }: Props) {
   const [pending, startTransition] = useTransition();
-  const [addingSector, setAddingSector] = useState("");
   const toast = useToast();
 
   const addedCodes = new Set(services.map((s) => s.sectorCode));
   const availableToAdd = manageableSectors.filter((s) => !addedCodes.has(s.code));
 
-  function handleAdd() {
-    if (!addingSector) return;
+  function handleAdd(sectorCode: string) {
     startTransition(async () => {
-      const result = await addAction(companyId, addingSector);
+      const result = await addAction(companyId, sectorCode);
       if (result?.error) {
         toast.error(result.error);
         return;
       }
-      toast.success("Setor adicionado.");
-      setAddingSector("");
+      toast.success("Setor contratado.");
     });
   }
 
@@ -78,81 +83,88 @@ export function ServicesSection({
   }
 
   return (
-    <Card className="p-5">
-      <h2 className="text-section font-semibold text-fg mb-4">Serviços contratados</h2>
+    <Card as="section" aria-labelledby="servicos-contratados" className="@container p-5">
+      <h2 id="servicos-contratados" className="mb-3 text-section font-semibold text-fg">
+        Serviços contratados
+      </h2>
 
-      {services.length === 0 ? (
-        <VazioDeSecao>Nenhum serviço cadastrado.</VazioDeSecao>
-      ) : (
-        // Linhas com a altura do Select (min-h-9): quem só lê o responsável
-        // (texto) e quem pode trocar (Select) ficam com o mesmo ritmo.
-        <div className="divide-y divide-border mb-4">
-          {services.map((s) => {
-            const canManageThis = manageableSectors.some((m) => m.code === s.sectorCode);
-            const options = usersBySector[s.sectorCode] ?? [];
-            return (
-              <div key={s.id} className="flex items-center justify-between gap-3 flex-wrap min-h-9 py-2 first:pt-0 last:pb-0">
-                <span className="inline-flex items-center gap-1.5 bg-surface-hover border border-border text-fg-secondary text-fs-2 font-medium px-2.5 py-1 rounded-full">
-                  <span
-                    className="w-[7px] h-[7px] rounded-full flex-shrink-0"
-                    style={{ background: s.status === "ACTIVE" ? (sectorColors[s.sectorCode] ?? "var(--c41-fg-muted)") : "var(--c41-fg-muted)" }}
-                  />
-                  {sectorLabels[s.sectorCode] ?? s.sectorCode}
-                  {s.status !== "ACTIVE" && " · inativo"}
-                </span>
+      {services.length === 0 && <VazioDeSecao>Nenhum setor contratado ainda.</VazioDeSecao>}
 
-                {canManageThis ? (
-                  <div className="w-full sm:w-56">
-                    <Select
-                      aria-label={`Responsável — ${sectorLabels[s.sectorCode] ?? s.sectorCode}`}
-                      defaultValue={s.responsibleUserId ?? ""}
-                      disabled={pending}
-                      onChange={(e) => handleAssign(s.id, e.target.value || null)}
-                    >
-                      <option value="">Sem responsável</option>
-                      {options.map((u) => (
-                        <option key={u.id} value={u.id}>{u.name}</option>
-                      ))}
-                    </Select>
-                  </div>
-                ) : (
-                  <span className="text-helper text-fg-muted">
-                    {options.find((u) => u.id === s.responsibleUserId)?.name ?? "Sem responsável"}
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {availableToAdd.length > 0 && (
-        // Select e botão no mesmo tamanho (h-9): o botão era `sm` (h-8) ao
-        // lado de um Select de formulário, 4px mais baixo.
-        <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-border">
-          <div className="w-full sm:w-56">
-            <Select
-              aria-label="Setor a adicionar"
-              value={addingSector}
-              onChange={(e) => setAddingSector(e.target.value)}
-              disabled={pending}
+      <ul className="grid grid-cols-1 gap-2 @sm:grid-cols-2">
+        {services.map((s) => {
+          const canManageThis = manageableSectors.some((m) => m.code === s.sectorCode);
+          const options = usersBySector[s.sectorCode] ?? [];
+          const nome = sectorLabels[s.sectorCode] ?? s.sectorCode;
+          const ativo = s.status === "ACTIVE";
+          const responsavel = options.find((u) => u.id === s.responsibleUserId)?.name ?? null;
+          return (
+            <li
+              key={s.id}
+              className="min-w-0 rounded-md border border-l-4 border-border bg-surface p-3"
+              style={{ borderLeftColor: ativo ? (sectorColors[s.sectorCode] ?? "var(--c41-fg-muted)") : "var(--c41-fg-muted)" }}
             >
-              <option value="">Adicionar setor…</option>
-              {availableToAdd.map((s) => (
-                <option key={s.code} value={s.code}>{s.label}</option>
-              ))}
-            </Select>
-          </div>
-          <Button
-            variant="secondary"
-            onClick={handleAdd}
-            disabled={pending || !addingSector}
-          >
-            <Plus size={14} />
-            Adicionar
-          </Button>
-        </div>
-      )}
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="min-w-0 truncate text-label font-semibold text-fg">{nome}</span>
+                {!ativo && <Selo tom="neutro">Inativo</Selo>}
+              </div>
+              {canManageThis ? (
+                <div className="mt-2">
+                  <Select
+                    compact
+                    aria-label={`Responsável — ${nome}`}
+                    defaultValue={s.responsibleUserId ?? ""}
+                    disabled={pending}
+                    onChange={(e) => handleAssign(s.id, e.target.value || null)}
+                  >
+                    <option value="">Sem responsável</option>
+                    {options.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              ) : responsavel ? (
+                <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-ui text-fg-secondary">
+                  <AvatarImage src={null} name={responsavel} size={20} />
+                  <span className="truncate">{responsavel}</span>
+                </p>
+              ) : (
+                <p className="mt-1.5 text-ui text-fg-muted">Sem responsável</p>
+              )}
+            </li>
+          );
+        })}
+
+        {availableToAdd.length > 0 && (
+          <li className="flex items-center @sm:col-span-2">
+            <Popover
+              width={240}
+              aria-label="Setores para contratar"
+              trigger={({ open, toggle }) => (
+                <Button variant="adicionar" size="xs" onClick={toggle} aria-expanded={open} aria-haspopup="menu" disabled={pending}>
+                  <Plus size={14} aria-hidden /> Contratar setor
+                </Button>
+              )}
+            >
+              {({ close }) =>
+                availableToAdd.map((s) => (
+                  <ItemDoMenu
+                    key={s.code}
+                    icone={<span aria-hidden className="block size-2 rounded-full" style={{ background: s.color }} />}
+                    onClick={() => {
+                      close();
+                      handleAdd(s.code);
+                    }}
+                  >
+                    {s.label}
+                  </ItemDoMenu>
+                ))
+              }
+            </Popover>
+          </li>
+        )}
+      </ul>
     </Card>
   );
 }

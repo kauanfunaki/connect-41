@@ -1,4 +1,4 @@
-// Os blocos de ação do DP e do DP 2 no Meu dia (02/12/2026, FUN-948 (2C-2)).
+// Os blocos de ação do DP no Meu dia (02/12/2026, FUN-948 (2C-2)).
 //
 // O mesmo desenho de blocosServidor.ts: cada bloco é a lista recortada na
 // carteira de quem abre — as empresas em que ela é a responsável pelo serviço
@@ -6,29 +6,29 @@
 // O Início conta o escritório inteiro (src/lib/home/dadosDosPaineis.ts); aqui
 // é só o que é dela, com o botão para a tela onde se resolve.
 //
-// Os registros do DP (admissão, férias, exame, desligamento) são da pessoa, não
-// da empresa: o recorte é pela empresa atual do colaborador
-// (`Person.currentCompanyId`), o mesmo vínculo que a ficha mostra.
+// DP único (07/12/2026, MIG-1173, etapa 2): os blocos leem o DP que calcula a
+// folha (o antigo DP 2) — as férias gravadas, a rescisão gravada e o ASO
+// periódico dos avisos do DP —, e não mais as tabelas do DP atual (férias,
+// desligamentos, exames admissionais), que a etapa 5 apaga. As chaves "dp-*"
+// ficaram, para não perder o Meu dia de quem já os ligou. A carteira é a do
+// serviço DP (e do DP 2, até a etapa 5 juntar os serviços), como na folha.
 //
-// As datas de calendário do DP (admissão, início das férias, exame, término do
-// contrato) são gravadas como meia-noite UTC do dia digitado (`pickDate`,
-// src/lib/forms.ts) e lidas por `formatCalendarDate`, em UTC. Por isso o dia
-// delas é `toISOString().slice(0, 10)`, e os intervalos daqui são em dias UTC —
-// não no fuso de São Paulo, que puxaria o dia para a véspera.
+// As datas de calendário do DP (admissão, início das férias, desligamento)
+// são gravadas como meia-noite UTC do dia digitado e lidas em UTC. Por isso o
+// dia delas é `toISOString().slice(0, 10)`, e os intervalos daqui são em dias
+// UTC — não no fuso de São Paulo, que puxaria o dia para a véspera.
 
 import { getPrisma } from "@/lib/prisma";
 import type { AuthContext } from "@/lib/auth/context";
 import { setoresDoModulo } from "@/lib/modules";
 import { addDaysToKey } from "@/lib/agenda";
 import { enderecoDe } from "@/lib/enderecoCurto";
-import { ADMISSAO_EM_ANDAMENTO, DESLIGAMENTO_EM_PROCESSO } from "@/lib/dp/contagens";
-import { prazoPagamento, statusPrazoPagamento } from "@/lib/rescisaoChecklist";
-import { SITUACAO_DO_DESLIGAMENTO } from "@/components/pessoas/rotulosDoDP";
-import type { TomDoSelo } from "@/components/ui/Selo";
+import { ADMISSAO_EM_ANDAMENTO } from "@/lib/dp/contagens";
+import { enderecoNoDp, prazoDaRescisao } from "@/lib/dp/ciclo";
+import { avisosDoDp, feriasDoDp, rescisoesEmAndamentoDoDp } from "@/lib/dp/cicloServidor";
 import {
   CAMPOS_DA_EMPRESA,
   carteira,
-  carteiraDoModulo,
   empresaDe,
   POR_BLOCO_DE_ACAO,
   rotuloDoDia,
@@ -46,29 +46,28 @@ const ddmm = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
 /** A meia-noite UTC do dia "aaaa-mm-dd" — como o DP grava as datas de calendário. */
 const meiaNoiteUtc = (dia: string) => new Date(`${dia}T00:00:00Z`);
 
-/** O exame que ainda não tem ASO conclusivo — o "pendente" de /admissoes e do Início. */
-const EXAMES_PENDENTES = ["SOLICITADO", "AGENDADO", "REALIZADO", "ASO_PENDENTE"] as const;
-const SITUACAO_DO_EXAME_PENDENTE: Record<(typeof EXAMES_PENDENTES)[number], { texto: string; tom: TomDoSelo }> = {
-  SOLICITADO: { texto: "Solicitado", tom: "neutro" },
-  AGENDADO: { texto: "Agendado", tom: "neutro" },
-  // Feito e sem ASO: é o que se cobra da clínica.
-  REALIZADO: { texto: "Aguardando ASO", tom: "atencao" },
-  ASO_PENDENTE: { texto: "ASO pendente", tom: "atencao" },
-};
-
 /** Os dias da janela de "Férias começando": hoje e os 13 seguintes (duas semanas). */
 const DIAS_DAS_FERIAS = 14;
 
-const CARTEIRA_DO_DP = (ctx: AuthContext) => carteiraDoModulo(ctx, "dp_colaboradores", "dp");
+/**
+ * A carteira do DP: as empresas em que a pessoa é responsável pelo serviço do
+ * setor das telas do DP, ou do próprio DP. O serviço "dp2" passou ao "dp" na
+ * etapa 5 do DP único (migration 20261208012000).
+ */
+async function carteiraDoDp(ctx: AuthContext, modulo: string): Promise<string[]> {
+  const setores = new Set([...((await setoresDoModulo(ctx.tenantId, modulo)) ?? ["dp"]), "dp"]);
+  return carteira(ctx.tenantId, ctx.userId, [...setores].sort().join(","));
+}
 
 // ─── DP ────────────────────────────────────────────────────────────────────
 
 async function admissoesEmAndamento(ctx: AuthContext): Promise<DadosDoBlocoDeAcao> {
-  const verTodas = { href: "/admissoes", rotulo: "Abrir Admissões" };
-  const empresas = await CARTEIRA_DO_DP(ctx);
+  const verTodas = { href: "/dp2/colaboradores", rotulo: "Abrir Colaboradores" };
+  const empresas = await carteiraDoDp(ctx, "dp2_colaboradores");
   if (empresas.length === 0) return { linhas: [], total: 0, verTodas, vazio: SEM_CARTEIRA };
   const prisma = getPrisma();
-  // O recorte de /admissoes (ADMISSAO_EM_ANDAMENTO), pelo índice [tenantId, type].
+  // A admissão em andamento é da ficha da pessoa (ADMISSAO_EM_ANDAMENTO),
+  // pelo índice [tenantId, type]. O selo diz se o contrato do DP já existe.
   const where = { tenantId: ctx.tenantId, ...ADMISSAO_EM_ANDAMENTO, currentCompanyId: { in: empresas } };
   const [total, pessoas] = await Promise.all([
     prisma.person.count({ where }),
@@ -82,8 +81,7 @@ async function admissoesEmAndamento(ctx: AuthContext): Promise<DadosDoBlocoDeAca
         name: true,
         admissionDate: true,
         currentCompany: CAMPOS_DA_EMPRESA,
-        // Só a contagem dos exames sem ASO, para o selo — não a lista.
-        _count: { select: { exames: { where: { status: { in: [...EXAMES_PENDENTES] } } } } },
+        dp2Vinculo: { select: { id: true } },
       },
     }),
   ]);
@@ -100,7 +98,7 @@ async function admissoesEmAndamento(ctx: AuthContext): Promise<DadosDoBlocoDeAca
       ]
         .filter(Boolean)
         .join(" · "),
-      selo: p._count.exames > 0 ? { texto: "Exame pendente", tom: "atencao" as const } : undefined,
+      selo: p.dp2Vinculo ? undefined : { texto: "Sem contrato", tom: "atencao" as const },
       href: enderecoDe("pessoa", p),
       acao: "Abrir",
     })),
@@ -108,141 +106,92 @@ async function admissoesEmAndamento(ctx: AuthContext): Promise<DadosDoBlocoDeAca
 }
 
 async function feriasComecando(ctx: AuthContext, hojeKey: string): Promise<DadosDoBlocoDeAcao> {
-  const verTodas = { href: "/ferias", rotulo: "Abrir Férias" };
-  const empresas = await CARTEIRA_DO_DP(ctx);
+  const verTodas = { href: "/dp2/ferias", rotulo: "Abrir Férias" };
+  const empresas = await carteiraDoDp(ctx, "dp2_ferias");
   if (empresas.length === 0) return { linhas: [], total: 0, verTodas, vazio: SEM_CARTEIRA };
-  const prisma = getPrisma();
-  // "Começando" é a regra dos Prazos da Agenda (src/lib/prazosDaAgenda.ts):
-  // férias aprovadas ou programadas pelo dia de início. A tabela só tem o
-  // índice [tenantId, personId]; o filtro de início e o de empresa (pela
-  // pessoa) correm dentro do escritório — a mesma leitura da Agenda.
-  const where = {
-    tenantId: ctx.tenantId,
-    status: { in: ["APROVADA" as const, "PROGRAMADA" as const] },
-    startDate: { gte: meiaNoiteUtc(hojeKey), lt: meiaNoiteUtc(addDaysToKey(hojeKey, DIAS_DAS_FERIAS)) },
-    person: { currentCompanyId: { in: empresas } },
-  };
+  // "Começando" é a regra dos Prazos da Agenda: as férias gravadas pelo dia
+  // de início do gozo, pelo índice [tenantId, companyId].
+  const inicioGozo = { gte: meiaNoiteUtc(hojeKey), lt: meiaNoiteUtc(addDaysToKey(hojeKey, DIAS_DAS_FERIAS)) };
   const [total, ferias] = await Promise.all([
-    prisma.vacation.count({ where }),
-    prisma.vacation.findMany({
-      where,
-      orderBy: [{ startDate: "asc" }, { id: "asc" }],
-      take: POR_BLOCO_DE_ACAO,
-      select: {
-        id: true,
-        startDate: true,
-        days: true,
-        person: { select: { id: true, number: true, name: true, currentCompany: CAMPOS_DA_EMPRESA } },
-      },
-    }),
+    getPrisma().dp2Ferias.count({ where: { tenantId: ctx.tenantId, companyId: { in: empresas }, inicioGozo } }),
+    feriasDoDp(ctx.tenantId, { companyIds: empresas }, { inicioGozo }, POR_BLOCO_DE_ACAO),
   ]);
   return {
     total,
     verTodas,
     vazio: "Nenhuma férias da sua carteira começa nas próximas duas semanas.",
     linhas: ferias.map((f) => {
-      const inicio = diaDe(f.startDate!);
+      const inicio = diaDe(f.inicioGozo);
       return {
         id: f.id,
         titulo: f.person.name,
-        detalhe: [f.person.currentCompany ? empresaDe(f.person.currentCompany) : null, `${f.days} ${f.days === 1 ? "dia" : "dias"}`].filter(Boolean).join(" · "),
+        detalhe: [f.person.currentCompany ? empresaDe(f.person.currentCompany) : null, `${f.diasGozo} ${f.diasGozo === 1 ? "dia" : "dias"}`].filter(Boolean).join(" · "),
         valor: rotuloDoDia(inicio, hojeKey),
         selo: inicio === hojeKey ? { texto: "Começa hoje", tom: "atencao" as const } : undefined,
-        href: `${enderecoDe("pessoa", f.person)}/ferias`,
+        href: enderecoNoDp("ferias", { personId: f.personId, companyId: f.companyId }),
         acao: "Abrir",
       };
     }),
   };
 }
 
-async function examesPendentes(ctx: AuthContext): Promise<DadosDoBlocoDeAcao> {
-  const verTodas = { href: "/admissoes", rotulo: "Abrir Admissões" };
-  const empresas = await CARTEIRA_DO_DP(ctx);
+async function asoVencendo(ctx: AuthContext, hojeKey: string): Promise<DadosDoBlocoDeAcao> {
+  const verTodas = { href: "/dp2", rotulo: "Abrir o Painel do DP" };
+  const empresas = await carteiraDoDp(ctx, "dp2_painel");
   if (empresas.length === 0) return { linhas: [], total: 0, verTodas, vazio: SEM_CARTEIRA };
-  const prisma = getPrisma();
-  // O "pendente" do Início e de /admissoes: sem ASO conclusivo (apto, inapto
-  // ou apto com restrição). Índice [tenantId, personId]; a empresa vem pela pessoa.
-  const where = {
-    tenantId: ctx.tenantId,
-    status: { in: [...EXAMES_PENDENTES] },
-    person: { currentCompanyId: { in: empresas } },
-  };
-  const [total, exames] = await Promise.all([
-    prisma.exameAdmissional.count({ where }),
-    prisma.exameAdmissional.findMany({
-      where,
-      // O pedido mais antigo primeiro: é o que está esperando há mais tempo.
-      orderBy: [{ requestedAt: "asc" }, { id: "asc" }],
-      take: POR_BLOCO_DE_ACAO,
-      select: {
-        id: true,
-        status: true,
-        clinicName: true,
-        scheduledAt: true,
-        person: { select: { id: true, number: true, name: true, currentCompany: CAMPOS_DA_EMPRESA } },
-      },
-    }),
-  ]);
+  // O ASO periódico dos avisos do DP (o último S-2220 da pessoa, NR-7): o
+  // vencido primeiro, depois o que vence antes.
+  const avisos = (await avisosDoDp(ctx.tenantId, hojeKey, empresas))
+    .filter((a) => a.tipo === "ASO_PERIODICO")
+    .sort((a, b) => Number(b.vencido) - Number(a.vencido) || a.data.localeCompare(b.data));
+  const nomes = new Map(
+    (await getPrisma().company.findMany({ where: { tenantId: ctx.tenantId, id: { in: [...new Set(avisos.map((a) => a.companyId))] } }, select: { id: true, name: true, displayName: true } })).map((c) => [
+      c.id,
+      empresaDe(c),
+    ])
+  );
   return {
-    total,
+    total: avisos.length,
     verTodas,
-    vazio: "Nenhum exame admissional pendente na sua carteira.",
-    linhas: exames.map((e) => ({
-      id: e.id,
-      titulo: e.person.name,
-      detalhe: [e.person.currentCompany ? empresaDe(e.person.currentCompany) : null, e.clinicName].filter(Boolean).join(" · ") || "Sem clínica",
-      valor: e.scheduledAt ? ddmm(diaDe(e.scheduledAt)) : undefined,
-      selo: SITUACAO_DO_EXAME_PENDENTE[e.status as (typeof EXAMES_PENDENTES)[number]],
-      href: `${enderecoDe("pessoa", e.person)}/exames`,
+    vazio: "Nenhum ASO periódico vencendo na sua carteira.",
+    linhas: avisos.slice(0, POR_BLOCO_DE_ACAO).map((a) => ({
+      id: `${a.personId}-${a.data}`,
+      titulo: a.nome,
+      detalhe: nomes.get(a.companyId) ?? "",
+      valor: ddmm(a.data),
+      selo: a.vencido ? { texto: "Vencido", tom: "perigo" as const } : { texto: "Vence", tom: "atencao" as const },
+      href: `/dp2/esocial?empresa=${a.companyId}`,
       acao: "Abrir",
     })),
   };
 }
 
-async function desligamentosEmAndamento(ctx: AuthContext, hojeKey: string): Promise<DadosDoBlocoDeAcao> {
-  const verTodas = { href: "/desligamentos", rotulo: "Abrir Desligamentos" };
-  const empresas = await CARTEIRA_DO_DP(ctx);
+async function rescisoesAPagar(ctx: AuthContext, hojeKey: string): Promise<DadosDoBlocoDeAcao> {
+  const verTodas = { href: "/dp2/rescisoes", rotulo: "Abrir Rescisões" };
+  const empresas = await carteiraDoDp(ctx, "dp2_rescisoes");
   if (empresas.length === 0) return { linhas: [], total: 0, verTodas, vazio: SEM_CARTEIRA };
-  const prisma = getPrisma();
-  // O recorte de /desligamentos (DESLIGAMENTO_EM_PROCESSO). Índice
-  // [tenantId, personId]; a empresa vem pela pessoa. O término mais antigo
-  // primeiro — é o prazo de pagamento que vence antes —, sem data por último.
-  const where = { tenantId: ctx.tenantId, ...DESLIGAMENTO_EM_PROCESSO, person: { currentCompanyId: { in: empresas } } };
-  const [total, desligamentos] = await Promise.all([
-    prisma.termination.count({ where }),
-    prisma.termination.findMany({
-      where,
-      orderBy: [{ terminationDate: { sort: "asc", nulls: "last" } }, { requestedAt: "asc" }, { id: "asc" }],
-      take: POR_BLOCO_DE_ACAO,
-      select: {
-        id: true,
-        status: true,
-        terminationDate: true,
-        person: { select: { id: true, number: true, name: true, currentCompany: CAMPOS_DA_EMPRESA } },
-      },
-    }),
-  ]);
+  // As rescisões gravadas sem a data do pagamento, o prazo que vence antes
+  // primeiro (CLT, art. 477 §6º: 10 dias corridos do término).
   const hoje = meiaNoiteUtc(hojeKey);
+  const rescisoes = await rescisoesEmAndamentoDoDp(ctx.tenantId, { companyIds: empresas }, hoje);
   return {
-    total,
+    total: rescisoes.length,
     verTodas,
-    vazio: "Nenhum desligamento em andamento na sua carteira.",
-    linhas: desligamentos.map((t) => {
-      // O prazo da CLT (art. 477 §6): 10 dias corridos do término — a mesma
-      // conta do cartão "Rescisões fora do prazo" do Início.
-      const prazo = t.terminationDate ? statusPrazoPagamento(t.terminationDate, hoje) : null;
+    vazio: "Nenhuma rescisão a pagar na sua carteira.",
+    linhas: rescisoes.slice(0, POR_BLOCO_DE_ACAO).map((r) => {
+      const prazo = prazoDaRescisao(r.desligamento, r.dataPagamento, hoje);
       return {
-        id: t.id,
-        titulo: t.person.name,
-        detalhe: [t.person.currentCompany ? empresaDe(t.person.currentCompany) : null, SITUACAO_DO_DESLIGAMENTO[t.status]].filter(Boolean).join(" · "),
-        valor: t.terminationDate ? `pagar até ${ddmm(diaDe(prazoPagamento(t.terminationDate)))}` : "sem data de término",
+        id: r.id,
+        titulo: r.person.name,
+        detalhe: [r.person.currentCompany ? empresaDe(r.person.currentCompany) : null, `desligamento ${ddmm(diaDe(r.desligamento))}`].filter(Boolean).join(" · "),
+        valor: `pagar até ${ddmm(diaDe(prazo.ate))}`,
         selo:
-          prazo?.status === "VENCIDO"
+          prazo.status === "VENCIDO"
             ? { texto: "Fora do prazo", tom: "perigo" as const }
-            : prazo?.status === "VENCE_HOJE"
+            : prazo.status === "VENCE_HOJE"
               ? { texto: "Prazo hoje", tom: "atencao" as const }
               : undefined,
-        href: `${enderecoDe("pessoa", t.person)}/desligamento`,
+        href: enderecoNoDp("rescisao", { personId: r.personId, companyId: r.companyId }),
         acao: "Abrir",
       };
     }),
@@ -294,18 +243,13 @@ export function linhasDaFolha(
 
 async function folhaDoMes(ctx: AuthContext, hojeKey: string): Promise<DadosDoBlocoDeAcao> {
   const mes = hojeKey.slice(0, 7);
-  // A tela do módulo do bloco (dp2_competencia): o Painel do DP 2 pede outro módulo.
+  // A tela do módulo do bloco (dp2_competencia): o Painel do DP pede outro módulo.
   const verTodas = { href: "/dp2/competencia", rotulo: "Abrir Competências" };
-  // A carteira do DP 2 é a união dos setores do módulo da competência com o
-  // "dp": o escritório pode ter cadastrado o serviço da empresa só como DP
-  // (o DP 2 é a folha do mesmo setor feita no Connect), e aí a pessoa
-  // responsável pelo DP é quem fecha a folha.
-  //
-  // Desde 07/12/2026 (MIG-1173, etapa 1 do DP único) a tela é do DP, e o
-  // "dp2" entra junto: a migration copiou o serviço "dp2" da empresa para o
-  // "dp" só onde faltava, e quem era responsável só pelo serviço "dp2" segue
-  // com a empresa na carteira até a etapa 5 juntar os serviços.
-  const setores = new Set([...((await setoresDoModulo(ctx.tenantId, "dp2_competencia")) ?? ["dp"]), "dp", "dp2"]);
+  // A carteira da folha é a união dos setores do módulo da competência com o
+  // "dp": a pessoa responsável pelo DP é quem fecha a folha. O serviço "dp2"
+  // da empresa passou ao "dp" na etapa 5 do DP único (07/12/2026, MIG-1173,
+  // migration 20261208012000).
+  const setores = new Set([...((await setoresDoModulo(ctx.tenantId, "dp2_competencia")) ?? ["dp"]), "dp"]);
   const empresas = await carteira(ctx.tenantId, ctx.userId, [...setores].sort().join(","));
   if (empresas.length === 0) return { linhas: [], total: 0, verTodas, vazio: SEM_CARTEIRA };
   const prisma = getPrisma();
@@ -346,7 +290,7 @@ async function folhaDoMes(ctx: AuthContext, hojeKey: string): Promise<DadosDoBlo
 export const CONSULTAS_DO_DP: Record<ChaveDoDp, (ctx: AuthContext, hojeKey: string) => Promise<DadosDoBlocoDeAcao>> = {
   "dp-admissoes": (ctx) => admissoesEmAndamento(ctx),
   "dp-ferias": feriasComecando,
-  "dp-exames": (ctx) => examesPendentes(ctx),
-  "dp-desligamentos": desligamentosEmAndamento,
+  "dp-exames": asoVencendo,
+  "dp-desligamentos": rescisoesAPagar,
   "dp2-folha": folhaDoMes,
 };

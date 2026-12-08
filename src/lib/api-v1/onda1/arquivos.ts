@@ -46,6 +46,12 @@ export async function listarArquivos(ator: AtorDaChave, params: Record<string, s
   return { corpo, registros: corpo.data.length };
 }
 
+/** Um arquivo do escritório no formato da lista (a resposta do envio, fase 2). */
+export async function arquivoPorId(tenantId: string, id: string): Promise<z.infer<typeof saidaDoArquivo> | null> {
+  const a = await getPrisma().driveFile.findFirst({ where: { id, tenantId }, select: campos });
+  return a ? arquivoNaApi(a) : null;
+}
+
 /** O conteúdo do arquivo, como ele entrou (o tipo foi conferido pelos bytes na entrada). Nada da lixeira. */
 export async function conteudoDoArquivo(ator: AtorDaChave, id: string): Promise<SaidaDaRota> {
   const a = await getPrisma().driveFile.findFirst({

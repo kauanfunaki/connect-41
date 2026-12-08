@@ -5,8 +5,12 @@ import { isFullWrite, type AuthContext } from "@/lib/auth/context";
 import { isModuleEnabled } from "@/lib/modules";
 import { isSubscriptionReadOnly } from "@/lib/subscription-policy";
 import { ErroApi } from "@/lib/api-v1/erros";
+import { limitesDoEscritorio } from "@/lib/api-v1/limitesDoPlanoServidor";
+import { SLUG_DO_SANDBOX } from "@/lib/api-v1/sandbox";
+import { garantirUsuarioDaIntegracao } from "@/lib/usuarios/integracaoServidor";
+import { revogarOpsDaCopia } from "./ops";
 import {
-  ESCOPOS_DA_CHAVE, MAXIMO_DE_CHAVES_ATIVAS, MODULO_API_LEITURA, PREFIXO_DA_CHAVE, chaveDoCabecalho, gravarEscoposDaChave, gravarIps,
+  ESCOPOS_DA_CHAVE, MODULO_API_ESCRITA, MODULO_API_LEITURA, PISTA_DA_COPIA_DO_OPS, PREFIXO_DA_CHAVE, ehEscopoDeEscrita, chaveDoCabecalho, gravarEscoposDaChave, gravarIps,
   ipPermitido, lerEscoposDaChave, lerIps, novaChaveSchema, pistaDaChave, situacaoDaChave, trocaSchema,
   type Ambiente, type ChaveListada, type EscopoDaChave, type SituacaoDaChave,
 } from "./regras";
@@ -75,10 +79,18 @@ export async function criarChave(ctx: AuthContext, raw: unknown): Promise<{ chav
   if (!parsed.success) throw new ErroApi("validation_error", parsed.error.issues[0].message);
   const { name, scopes, environment, days, ips } = parsed.data;
   if (!(await isModuleEnabled(tenantId, MODULO_API_LEITURA))) throw new ErroApi("forbidden", "A API está desligada neste escritório. Ligue o módulo API (leitura) em Setores e módulos.");
+  // A escrita (08/12/2026, FUN-1217) é do plano de cima: o escopo que grava pede o módulo API (escrita).
+  if (scopes.some(ehEscopoDeEscrita) && !(await isModuleEnabled(tenantId, MODULO_API_ESCRITA))) {
+    throw new ErroApi("forbidden", "A escrita pela API está desligada neste escritório. Ligue o módulo API (escrita) em Setores e módulos, ou escolha só escopos de leitura.");
+  }
 
   const db = getPrisma(), agora = new Date();
   const ativas = await db.apiKey.count({ where: { tenantId, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: agora } }] } });
-  if (ativas >= MAXIMO_DE_CHAVES_ATIVAS) throw new ErroApi("validation_error", `O escritório já tem ${MAXIMO_DE_CHAVES_ATIVAS} chaves ativas. Revogue uma que não usa mais.`);
+  // O teto do plano da assinatura (fase 4, FUN-1219); sem plano, o de sempre.
+  const teto = (await limitesDoEscritorio(tenantId)).chaves;
+  if (ativas >= teto) {
+    throw new ErroApi("validation_error", teto === 0 ? "O plano do escritório não inclui chaves de API." : `O escritório já tem ${teto} chaves ativas, o teto do plano. Revogue uma que não usa mais.`);
+  }
 
   const chave = novaChave(environment);
   const registro = await db.apiKey.create({
@@ -88,6 +100,9 @@ export async function criarChave(ctx: AuthContext, raw: unknown): Promise<{ chav
     },
     select: campos,
   });
+  // A primeira chave com escrita cria o usuário técnico "Integração" do
+  // escritório, que a escrita pela API usa (FUN-1217). Já existindo, fica o mesmo.
+  if (scopes.some(ehEscopoDeEscrita)) await garantirUsuarioDaIntegracao(tenantId);
   await logAudit({
     tenantId, userId: ctx.userId, action: "chave_api.create", entityType: "ApiKey", entityId: registro.id,
     metadata: { nome: name, escopos: registro.scopes, ambiente: environment, dias: days, ips: ips.length },
@@ -114,6 +129,8 @@ export async function trocarChave(ctx: AuthContext, id: string, raw: unknown): P
   const antiga = await chaveDoEscritorio(tenantId, id);
   const agora = new Date();
   if (situacaoDaChave(antiga, false, agora) !== "ativa") throw new ErroApi("conflict", "Só dá para trocar uma chave ativa.");
+  // A cópia de uma chave do Ops (fase 5, FUN-1220): o token ops_ se troca na tela do Ops Center.
+  if (antiga.hint === PISTA_DA_COPIA_DO_OPS) throw new ErroApi("conflict", "Esta chave veio do Ops Center: troque o token na tela do Ops Center, ou crie uma chave nova com o escopo Ops Center.");
   const db = getPrisma();
   const jaTrocada = await db.apiKey.count({ where: { tenantId, previousKeyId: id } });
   if (jaTrocada) throw new ErroApi("conflict", "Esta chave já foi trocada. Use a nova.");
@@ -148,6 +165,11 @@ export async function revogarChave(ctx: AuthContext, id: string): Promise<void> 
   const atual = await chaveDoEscritorio(tenantId, id);
   if (atual.revokedAt) return;
   await getPrisma().apiKey.updateMany({ where: { id, tenantId, revokedAt: null }, data: { revokedAt: new Date(), revokedById: ctx.userId } });
+  // A cópia de uma chave do Ops (fase 5, FUN-1220): o token ops_ de mesmo hash para junto.
+  if (atual.hint === PISTA_DA_COPIA_DO_OPS) {
+    const copia = await getPrisma().apiKey.findFirst({ where: { id, tenantId }, select: { keyHash: true } });
+    if (copia) await revogarOpsDaCopia(tenantId, copia.keyHash);
+  }
   await logAudit({ tenantId, userId: ctx.userId, action: "chave_api.revoke", entityType: "ApiKey", entityId: id, metadata: { nome: atual.name, pista: atual.hint } });
 }
 
@@ -158,6 +180,12 @@ export type AtorDaChave = {
   tipo: "chave";
   tenantId: string;
   chave: { id: string; nome: string; hint: string; ambiente: Ambiente; createdAt: Date; expiresAt: Date | null };
+  /**
+   * Quem criou (ou trocou) a chave, só como registro: a escrita da fase 2 age
+   * como o usuário técnico "Integração" do escritório (`acessoDaEscrita`,
+   * FUN-1217), e não com o acesso dessa pessoa.
+   */
+  criadaPor: string | null;
   escopos: EscopoDaChave[];
 };
 
@@ -187,8 +215,8 @@ export async function autenticarChave(request: Request, escopo: EscopoDaChave | 
     where: { keyHash: hash },
     select: {
       id: true, tenantId: true, name: true, hint: true, keyHash: true, scopes: true, environment: true, expiresAt: true, revokedAt: true,
-      allowedIps: true, lastUsedAt: true, createdAt: true,
-      tenant: { select: { active: true, subscription: { select: { status: true } } } },
+      allowedIps: true, lastUsedAt: true, createdAt: true, createdById: true,
+      tenant: { select: { active: true, slug: true, subscription: { select: { status: true } } } },
     },
   });
   // O índice acha pelo hash; a comparação de novo, em tempo constante, não deixa o tempo da resposta dizer nada.
@@ -209,6 +237,13 @@ export async function autenticarChave(request: Request, escopo: EscopoDaChave | 
     if (!escopos.includes(escopo)) throw new ErroApi("insufficient_scope", `Esta chave não tem o escopo "${escopo}". Crie uma chave com esse escopo em ${ONDE_CRIAR}.`);
     const modulo = ESCOPOS_DA_CHAVE[escopo].modulo;
     if (modulo && !(await isModuleEnabled(registro.tenantId, modulo))) throw new ErroApi("module_disabled", `${ESCOPOS_DA_CHAVE[escopo].rotulo}: o módulo está desligado neste escritório.`);
+    // O escritório de demonstração (fase 4, FUN-1219) é só leitura: a chave dele é pública.
+    if (ehEscopoDeEscrita(escopo) && registro.tenant.slug === SLUG_DO_SANDBOX) {
+      throw new ErroApi("forbidden", "O escritório de demonstração é só leitura. Para testar a escrita, use uma chave do seu escritório.");
+    }
+    if (ehEscopoDeEscrita(escopo) && !(await isModuleEnabled(registro.tenantId, MODULO_API_ESCRITA))) {
+      throw new ErroApi("module_disabled", "A escrita pela API está desligada neste escritório (módulo API (escrita)).");
+    }
   }
 
   // O último uso, no máximo uma gravação por minuto por chave. Falhar aqui não barra a chamada.
@@ -216,7 +251,7 @@ export async function autenticarChave(request: Request, escopo: EscopoDaChave | 
     await db.apiKey.updateMany({ where: { id: registro.id }, data: { lastUsedAt: agora, lastUsedIp: ip?.slice(0, 45) ?? null } }).catch(() => undefined);
   }
   return {
-    tipo: "chave", tenantId: registro.tenantId, escopos,
+    tipo: "chave", tenantId: registro.tenantId, escopos, criadaPor: registro.createdById,
     chave: { id: registro.id, nome: registro.name, hint: registro.hint, ambiente: ambienteDe(registro.environment), createdAt: registro.createdAt, expiresAt: registro.expiresAt },
   };
 }

@@ -14,6 +14,7 @@
 
 import { PersonEmploymentStatus, PersonType } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/prisma";
+import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
 import { comNovaTentativa, proximoNumero } from "@/lib/enderecoCurtoNumeracao";
 import { formatCpf, formatInstantDate } from "@/lib/format";
 import { lerDadosEsocial } from "./cadastro";
@@ -75,6 +76,8 @@ async function pessoasPorCpf(tenantId: string, cpfs: string[]) {
 
 export async function previaDaImportacao(tenantId: string, companyId: string, trabalhadores: TrabalhadorImportado[]): Promise<LinhaDaPrevia[]> {
   const existentes = await pessoasPorCpf(tenantId, trabalhadores.map((t) => t.cpf));
+  // A equipe interna entra na empresa do escritório (07/12/2026, MIG-1173, etapa 4 do DP único).
+  const daEquipe = (await empresasDoEscritorio(tenantId)).includes(companyId);
   return trabalhadores.map((t) => {
     const p = existentes.get(t.cpf);
     let situacao: SituacaoNaPrevia = p ? "EXISTE" : "NOVA";
@@ -82,9 +85,9 @@ export async function previaDaImportacao(tenantId: string, companyId: string, tr
     if (!cpfValido(t.cpf)) {
       situacao = "ERRO";
       motivo = "CPF inválido.";
-    } else if (p?.isInternal) {
+    } else if (p?.isInternal && !daEquipe) {
       situacao = "OUTRA_EMPRESA";
-      motivo = "É colaborador interno do escritório.";
+      motivo = "É da equipe do escritório: importe na empresa do escritório.";
     } else if (p?.currentCompanyId && p.currentCompanyId !== companyId) {
       situacao = "OUTRA_EMPRESA";
       motivo = `Está cadastrado em ${p.currentCompany?.displayName || p.currentCompany?.name || "outra empresa"}.`;
@@ -128,6 +131,7 @@ export async function gravarImportacao(
   const previa = new Map((await previaDaImportacao(tenantId, companyId, trabalhadores)).map((l) => [l.cpf, l]));
   const existentes = await pessoasPorCpf(tenantId, trabalhadores.map((t) => t.cpf));
   const r: ResultadoDaImportacao = { criadas: 0, atualizadas: 0, contratos: 0, dependentes: 0, fora: [] };
+  const daEquipe = (await empresasDoEscritorio(tenantId)).includes(companyId);
 
   for (const t of trabalhadores) {
     const linha = previa.get(t.cpf)!;
@@ -198,7 +202,7 @@ export async function gravarImportacao(
             cpf: formatCpf(t.cpf),
             name: t.nome,
             type: PersonType.COLABORADOR,
-            isInternal: false,
+            isInternal: daEquipe,
             currentCompanyId: companyId,
             active: !desligado,
             employmentStatus: desligado ? PersonEmploymentStatus.DESLIGADO : PersonEmploymentStatus.ATIVO,

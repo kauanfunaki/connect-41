@@ -294,11 +294,65 @@ export function paginar<T>(itens: readonly T[], pagina: number, porPagina: numbe
 
 // ─── As telas no jeito do Omie (06/12/2026, MEL-1145, passo 3 do plano) ─────
 
-/** O recorte da aba Posição, como os relatórios do Omie (Posição de estoque e Estoque mínimo). */
-export type RecorteDaPosicao = "" | "com-saldo" | "abaixo-do-minimo";
+// ─── O que pede atenção (08/12/2026, BUG-1200, escolha E1 = A do Kauan) ─────
+//
+// A Posição ganhou a coluna Situação e o resumo acima das abas, com os alertas
+// que filtram. Tudo sai da última leitura guardada (saldo, mínimo e o que está
+// em pedido de venda, o `nPendente` do Omie): nada de chamada nova.
 
-export function lerRecorte(v: string | undefined): RecorteDaPosicao {
-  return v === "com-saldo" || v === "abaixo-do-minimo" ? v : "";
+/** Saldo abaixo de zero: o Omie deixou sair mais do que entrou. */
+export function saldoNegativo(p: Pick<ItemDoEstoque, "saldo">): boolean {
+  return p.saldo !== null && p.saldo < 0;
+}
+
+/**
+ * A situação do produto na coluna Situação, a mais grave primeiro: o saldo
+ * negativo também está abaixo do mínimo, mas conta só como negativo, para os
+ * números de cima não contarem o mesmo produto duas vezes.
+ */
+export type SituacaoDoProduto = "negativo" | "abaixo-do-minimo" | "ok";
+
+export function situacaoDoProduto(p: Pick<ItemDoEstoque, "saldo" | "estoqueMinimo">): SituacaoDoProduto {
+  if (saldoNegativo(p)) return "negativo";
+  if (abaixoDoMinimo(p)) return "abaixo-do-minimo";
+  return "ok";
+}
+
+/**
+ * O pedido de venda aberto pede mais do que o saldo: quando faturar, falta
+ * produto. Só com os dois números (o `nPendente` e o saldo) e pedido de verdade.
+ */
+export function pedidoMaiorQueOSaldo(p: Pick<ItemDoEstoque, "saldo" | "pendente">): boolean {
+  return p.pendente !== null && p.pendente > 0 && p.saldo !== null && p.pendente > p.saldo;
+}
+
+/** O produto não pede nada: nem situação, nem pedido maior que o saldo. */
+export function produtoEmDia(p: Pick<ItemDoEstoque, "saldo" | "estoqueMinimo" | "pendente">): boolean {
+  return situacaoDoProduto(p) === "ok" && !pedidoMaiorQueOSaldo(p);
+}
+
+/** Sem saldo: zero, ou o Omie não disse (o negativo é outra coisa). */
+export function saldoZerado(p: Pick<ItemDoEstoque, "saldo">): boolean {
+  return p.saldo === null || p.saldo === 0;
+}
+
+/** Os campos do painel de Filtros da Posição (08/12/2026): situação e saldo. */
+export type FiltroDeSituacao = "" | "abaixo-do-minimo" | "negativo" | "pedido-maior" | "ok";
+export type FiltroDeSaldo = "" | "com-saldo" | "zerado";
+export type RecorteDaPosicao = { situacao: FiltroDeSituacao; saldo: FiltroDeSaldo };
+
+const SITUACOES: readonly FiltroDeSituacao[] = ["abaixo-do-minimo", "negativo", "pedido-maior", "ok"];
+const SALDOS: readonly FiltroDeSaldo[] = ["com-saldo", "zerado"];
+
+/**
+ * O recorte da URL. O `?recorte=` de antes de 08/12/2026 ("com-saldo",
+ * "abaixo-do-minimo") ainda vale, para o endereço guardado não cair na lista
+ * inteira.
+ */
+export function lerRecorte(p: { situacao?: string; saldo?: string; recorte?: string }): RecorteDaPosicao {
+  const situacao = SITUACOES.find((s) => s === p.situacao) ?? (p.recorte === "abaixo-do-minimo" ? "abaixo-do-minimo" : "");
+  const saldo = SALDOS.find((s) => s === p.saldo) ?? (p.recorte === "com-saldo" ? "com-saldo" : "");
+  return { situacao, saldo };
 }
 
 /** As linhas de um local só, ou todas (`null`). */
@@ -306,10 +360,33 @@ export function linhasDoLocal(linhas: readonly LinhaDoEspelho[], local: string |
   return local ? linhas.filter((l) => l.local === local) : [...linhas];
 }
 
-export function recortarPosicao<T extends Pick<ItemDoEstoque, "saldo" | "estoqueMinimo">>(produtos: readonly T[], recorte: RecorteDaPosicao): T[] {
-  if (recorte === "com-saldo") return produtos.filter((p) => p.saldo !== null && p.saldo > 0);
-  if (recorte === "abaixo-do-minimo") return produtos.filter(abaixoDoMinimo);
-  return [...produtos];
+type ParaRecortar = Pick<ItemDoEstoque, "saldo" | "estoqueMinimo" | "pendente">;
+
+function casaComASituacao(p: ParaRecortar, situacao: FiltroDeSituacao): boolean {
+  if (situacao === "pedido-maior") return pedidoMaiorQueOSaldo(p);
+  if (situacao === "ok") return produtoEmDia(p);
+  if (situacao) return situacaoDoProduto(p) === situacao;
+  return true;
+}
+
+function casaComOSaldo(p: ParaRecortar, saldo: FiltroDeSaldo): boolean {
+  if (saldo === "com-saldo") return p.saldo !== null && p.saldo > 0;
+  if (saldo === "zerado") return saldoZerado(p);
+  return true;
+}
+
+export function recortarPosicao<T extends ParaRecortar>(produtos: readonly T[], recorte: RecorteDaPosicao): T[] {
+  return produtos.filter((p) => casaComASituacao(p, recorte.situacao) && casaComOSaldo(p, recorte.saldo));
+}
+
+/** Quantos produtos cada opção do painel de Filtros mostraria (o `n` da opção). */
+export function contagemDosRecortes(produtos: readonly ParaRecortar[]): Record<Exclude<FiltroDeSituacao, "">, number> & Record<Exclude<FiltroDeSaldo, "">, number> {
+  const n = { "abaixo-do-minimo": 0, negativo: 0, "pedido-maior": 0, ok: 0, "com-saldo": 0, zerado: 0 };
+  for (const p of produtos) {
+    for (const s of SITUACOES) if (s && casaComASituacao(p, s)) n[s as Exclude<FiltroDeSituacao, "">]++;
+    for (const s of SALDOS) if (s && casaComOSaldo(p, s)) n[s as Exclude<FiltroDeSaldo, "">]++;
+  }
+  return n;
 }
 
 /** Saldo × CMC, em reais, só com saldo positivo e CMC conhecido. */
@@ -317,15 +394,59 @@ export function valorEmEstoque(p: Pick<ItemDoEstoque, "saldo" | "cmc">): number 
   return p.saldo !== null && p.saldo > 0 && p.cmc !== null ? p.saldo * p.cmc : null;
 }
 
-/** Os números do topo da aba Posição. */
-export function totaisDaPosicao(produtos: readonly Pick<ItemDoEstoque, "saldo" | "cmc" | "estoqueMinimo">[]): { produtos: number; abaixoDoMinimo: number; valor: number } {
-  let abaixo = 0;
-  let valor = 0;
+/**
+ * O resumo acima das abas (08/12/2026, E1 = A), da empresa inteira — todos os
+ * locais —, e por isso igual nas três abas: o valor, quantos têm saldo (de
+ * quantos, e os zerados) e os alertas.
+ */
+export type ResumoDoEstoque = {
+  produtos: number;
+  comSaldo: number;
+  zerados: number;
+  negativos: number;
+  abaixoDoMinimo: number;
+  pedidoMaior: number;
+  valor: number;
+};
+
+export function resumoDoEstoque(produtos: readonly Pick<ItemDoEstoque, "saldo" | "cmc" | "estoqueMinimo" | "pendente">[]): ResumoDoEstoque {
+  const r: ResumoDoEstoque = { produtos: produtos.length, comSaldo: 0, zerados: 0, negativos: 0, abaixoDoMinimo: 0, pedidoMaior: 0, valor: 0 };
   for (const p of produtos) {
-    if (abaixoDoMinimo(p)) abaixo++;
-    valor += valorEmEstoque(p) ?? 0;
+    if (p.saldo !== null && p.saldo > 0) r.comSaldo++;
+    if (saldoZerado(p)) r.zerados++;
+    const situacao = situacaoDoProduto(p);
+    if (situacao === "negativo") r.negativos++;
+    if (situacao === "abaixo-do-minimo") r.abaixoDoMinimo++;
+    if (pedidoMaiorQueOSaldo(p)) r.pedidoMaior++;
+    r.valor += valorEmEstoque(p) ?? 0;
   }
-  return { produtos: produtos.length, abaixoDoMinimo: abaixo, valor };
+  return r;
+}
+
+/**
+ * Os produtos que pedem atenção, o mais grave primeiro (negativo, abaixo do
+ * mínimo, pedido maior que o saldo) e, dentro de cada um, na ordem da
+ * Posição: os atalhos da aba Movimentos.
+ */
+export function produtosQuePedemAtencao<T extends ParaRecortar>(produtos: readonly T[], limite: number): T[] {
+  const peso = (p: T) => {
+    const s = situacaoDoProduto(p);
+    if (s === "negativo") return 0;
+    if (s === "abaixo-do-minimo") return 1;
+    return pedidoMaiorQueOSaldo(p) ? 2 : 3;
+  };
+  return produtos
+    .map((p, i) => ({ p, i, peso: peso(p) }))
+    .filter((x) => x.peso < 3)
+    .sort((a, b) => a.peso - b.peso || a.i - b.i)
+    .slice(0, Math.max(0, limite))
+    .map((x) => x.p);
+}
+
+/** A parte de um todo, em por cento inteiro de 0 a 100 (a barra da aba Locais). */
+export function parteDoTotal(valor: number, total: number): number {
+  if (!(total > 0) || !(valor > 0)) return 0;
+  return Math.min(100, Math.round((valor / total) * 100));
 }
 
 /** Por local: quantos produtos com saldo e quanto vale o que está lá (aba Locais). */

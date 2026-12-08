@@ -4,6 +4,8 @@ import { getPrisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { ROTINAS_DO_SISTEMA, type RotinaDoSistema } from "@/lib/auditoria/rotinas";
 import { nomeDoClienteDoPortal, origemDosCabecalhos, type OrigemDaRequisicao } from "@/lib/auditoria/origem";
+import { chamadaEmCurso, detalhesDaChamada } from "@/lib/api-v1/chamadaEmCurso";
+import { nomeDaIntegracaoComChave } from "@/lib/usuarios/integracao";
 
 type AuditInput = {
   tenantId: string;
@@ -60,10 +62,11 @@ export async function logAudit(input: AuditInput): Promise<void> {
   try {
     const prisma = getPrisma();
     const ator = input.userId
-      ? await prisma.user.findUnique({ where: { id: input.userId }, select: { name: true } })
+      ? await prisma.user.findUnique({ where: { id: input.userId }, select: { name: true, technical: true } })
       : null;
+    // O usuário técnico "Integração" (FUN-1217) leva o nome da chave: "Integração (chave ERP)".
     const actorName =
-      ator?.name ??
+      (ator?.technical ? nomeDaIntegracaoComChave(ator.name, chamadaEmCurso()?.chaveNome) : ator?.name) ??
       (input.rotina ? ROTINAS_DO_SISTEMA[input.rotina] : input.clienteDoPortal ? nomeDoClienteDoPortal(input.clienteDoPortal.nome) : null);
     await prisma.auditLog.create({
       data: {
@@ -73,7 +76,7 @@ export async function logAudit(input: AuditInput): Promise<void> {
         action: input.action,
         entityType: input.entityType,
         entityId: input.entityId,
-        metadata: comViaToken(input.metadata, origem?.viaToken ?? false),
+        metadata: comAChave(comViaToken(input.metadata, origem?.viaToken ?? false)),
         ip: origem?.ip ?? null,
         userAgent: origem?.userAgent ?? null,
         ok: input.ok ?? null,
@@ -82,6 +85,19 @@ export async function logAudit(input: AuditInput): Promise<void> {
   } catch (err) {
     console.error("[logAudit]", err);
   }
+}
+
+/**
+ * A escrita pela chave de API do escritório (08/12/2026, FUN-1217): os detalhes
+ * ganham o nome e o id da chave e o requestId da chamada — só em objeto (ou sem
+ * detalhes). Fora de uma chamada da API, ficam como vieram.
+ */
+function comAChave(metadata: Prisma.InputJsonValue | undefined): Prisma.InputJsonValue | undefined {
+  const chamada = chamadaEmCurso();
+  if (!chamada) return metadata;
+  if (metadata === undefined) return detalhesDaChamada(chamada);
+  if (typeof metadata === "object" && metadata !== null && !Array.isArray(metadata)) return { ...(metadata as Record<string, Prisma.InputJsonValue>), ...detalhesDaChamada(chamada) };
+  return metadata;
 }
 
 /** Os detalhes com `viaToken: true` quando a ação veio por token — só em objeto (ou sem detalhes). */

@@ -340,14 +340,8 @@ export const PLANO_DA_EMPRESA: readonly Passo<AlvoEmpresa>[] = [
   { modelo: "DrePublicacao", acao: "apagar", executar: (tx, a) => n(tx.drePublicacao.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "DrePublicacaoEmpresa", acao: "apagar", executar: (tx, a) => n(tx.drePublicacaoEmpresa.deleteMany({ where: daEmpresa(a) })) },
 
-  // DP: a folha (as linhas vão em cascata) e os benefícios atribuídos a
-  // funcionários, que travariam a cascata do catálogo de benefícios.
-  { modelo: "PayrollCompetency", acao: "apagar", executar: (tx, a) => n(tx.payrollCompetency.deleteMany({ where: daEmpresa(a) })) },
-  {
-    modelo: "BenefitAssignment",
-    acao: "apagar",
-    executar: (tx, a) => n(tx.benefitAssignment.deleteMany({ where: { tenantId: a.tenantId, benefit: { companyId: a.id } } })),
-  },
+  // A folha e os benefícios do DP atual saíram com as tabelas (07/12/2026,
+  // MIG-1173, etapa 5 do DP único); a folha do DP vai em cascata com a empresa.
 
   // Senhas do cofre: saem, em vez de ficarem soltas sem empresa (o banco
   // anularia o vínculo e deixaria a senha). Quem viu vai em cascata.
@@ -407,6 +401,7 @@ export const PLANO_DA_EMPRESA: readonly Passo<AlvoEmpresa>[] = [
   { modelo: "Dp2PlanoDeSaude", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2PlanoDeSaude.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2Funcao", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2Funcao.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2Ocorrencia", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2Ocorrencia.deleteMany({ where: daEmpresa(a) })) },
+  { modelo: "Dp2Ausencia", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2Ausencia.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2Horario", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2Horario.deleteMany({ where: daEmpresa(a) })) },
   { modelo: "Dp2SaldoInicialMedia", acao: "apagar", coluna: "companyId", executar: (tx, a) => n(tx.dp2SaldoInicialMedia.deleteMany({ where: daEmpresa(a) })) },
   // XML recusado pelo leitor (06/11/2026): o arquivo guarda os dados da empresa e sai com ela.
@@ -491,14 +486,13 @@ async function funcionariosDaEmpresa(db: Tx, tenantId: string, id: string) {
 async function previaDe(db: Tx, tenantId: string, e: EmpresaDaPrevia): Promise<Previa> {
   const a = { tenantId, id: e.id };
   const vagas = await vagasDaEmpresa(db, a);
-  const [contagens, candidaturas, transacoes, documentos, arquivos, beneficios, transferencias, tarefas, propostas, funcionarios] =
+  const [contagens, candidaturas, transacoes, documentos, arquivos, transferencias, tarefas, propostas, funcionarios] =
     await juntos(db, [
       () => contarLigacoes(db, LIGACOES.Company, e.id),
       () => db.candidatura.count({ where: { tenantId, vaga: { companyId: e.id } } }),
       () => db.bankTransaction.count({ where: { tenantId, bankAccount: { companyId: e.id } } }),
       () => db.document.count({ where: documentosDaEmpresa(a, vagas) }),
       () => db.driveFile.count({ where: { tenantId, folder: { companyId: e.id } } }),
-      () => db.benefitAssignment.count({ where: { tenantId, benefit: { companyId: e.id } } }),
       () => db.handoff.count({ where: daEntidade(a) }),
       () => db.pipelineItem.count({ where: daEntidade(a) }),
       () => db.valoraProposta.count({ where: daEmpresa(a) }),
@@ -512,7 +506,6 @@ async function previaDe(db: Tx, tenantId: string, e: EmpresaDaPrevia): Promise<P
       item("BankTransaction.bankAccount", transacoes, ["transação de extrato bancário", "transações de extrato bancário"], "apagar", true),
       item("Document.entityId", documentos, ["documento da ficha ou das vagas", "documentos da ficha e das vagas"], "apagar", true),
       item("DriveFile.folder", arquivos, ["arquivo em Arquivos", "arquivos em Arquivos"], "apagar", true),
-      item("BenefitAssignment.benefit", beneficios, ["benefício atribuído a funcionário", "benefícios atribuídos a funcionários"], "apagar", true),
       item("Handoff.entityId", transferencias, ["transferência entre setores", "transferências entre setores"], "apagar", true),
       item("PipelineItem.entityId", tarefas, ["atividade do Quadro de tarefas (fica, sem a empresa)", "atividades do Quadro de tarefas (ficam, sem a empresa)"], "desligar"),
       item("ValoraProposta.companyId", propostas, ["proposta do Valora (fica, sem a empresa)", "propostas do Valora (ficam, sem a empresa)"], "desligar"),

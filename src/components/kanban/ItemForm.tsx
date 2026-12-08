@@ -12,7 +12,8 @@ import type { PipelineState } from "@/app/(app)/kanban/actions";
 import type { PipelineEntityType } from "@/generated/prisma/enums";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Aviso } from "@/components/ui/Aviso";
-import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import type { Opcao } from "@/components/shared/SearchableSelect";
+import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 
 type TagOption = { id: string; name: string; color: string };
 type UserOption = { id: string; name: string };
@@ -46,7 +47,7 @@ export function ItemForm({ action, pipelineId, entityType, entities, tags = [], 
         </Aviso>
       )}
 
-      <Field label="Título da atividade" htmlFor="title" dica="Informe um título ou selecione uma empresa/pessoa.">
+      <Field label="Título da atividade" htmlFor="title" dica="Informe um título ou selecione uma empresa ou um colaborador.">
         <Input id="title" name="title" autoFocus placeholder="Ex.: Conferir documentos" />
       </Field>
       <Field label="Estágio" htmlFor="stageId" required>
@@ -56,15 +57,14 @@ export function ItemForm({ action, pipelineId, entityType, entities, tags = [], 
       </Field>
       {/* Com busca, logo e recentes (15/10/2026): era um <select> com todas as
           empresas (ou pessoas) do escopo. */}
-      <Field label={entityType === "COMPANY" ? "Empresa" : "Pessoa"} htmlFor="entityId">
-        <SearchableSelect
+      <Field label={entityType === "COMPANY" ? "Empresa" : "Colaborador"} htmlFor="entityId">
+        <EscolhaComBusca
           id="entityId"
           name="entityId"
-          options={entities}
+          opcoes={entities}
           avatar
           vazioLabel="Nenhuma"
-          textoSemValor="Selecionar…"
-          placeholder={entityType === "COMPANY" ? "Buscar empresa…" : "Buscar pessoa…"}
+          placeholder={entityType === "COMPANY" ? "Digite o nome ou o CNPJ…" : "Digite o nome…"}
           lembrarRecentes={entityType === "COMPANY" ? "empresas" : undefined}
         />
       </Field>

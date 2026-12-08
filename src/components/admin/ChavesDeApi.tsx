@@ -23,7 +23,7 @@ import {
   Cartao, CartoesNoCelular, CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, InfoDoCartao, PeDoCartao, TabelaNoDesktop, TextoDaCelula, TopoDoCartao,
 } from "@/components/shared/ListaResponsiva";
 import {
-  AMBIENTES, ESCOPOS_DA_CHAVE, LISTA_DE_ESCOPOS_DA_CHAVE, ROTULO_DA_SITUACAO, ROTULO_DO_AMBIENTE, SOBREPOSICAO_PADRAO, SOBREPOSICOES,
+  AMBIENTES, ESCOPOS_DA_CHAVE, ESCOPOS_EM_DESTAQUE, LISTA_DE_ESCOPOS_DA_CHAVE, ROTULO_DA_SITUACAO, ROTULO_DO_AMBIENTE, SOBREPOSICAO_PADRAO, SOBREPOSICOES,
   VALIDADES_DA_CHAVE, VALIDADE_PADRAO_DA_CHAVE, type Ambiente, type ChaveListada, type EscopoDaChave, type SituacaoDaChave,
 } from "@/lib/chaves-api/regras";
 import { criarChaveAction, revogarChaveAction, trocarChaveAction } from "@/app/(app)/admin/integracoes/api/actions";
@@ -52,7 +52,7 @@ const ultimoUso = (c: ChaveListada) => (c.lastUsedAt ? `usada ${dataEHora(c.last
 type Mostrada = { titulo: string; chave: string; escopos: EscopoDaChave[]; aviso?: string };
 
 /** `faixa`: os números do dia (chaves ativas, chamadas, recusadas), montados pela página. */
-export function ChavesDeApi({ chaves, apiLigada, origem, faixa }: { chaves: ChaveListada[]; apiLigada: boolean; origem: string; faixa?: React.ReactNode }) {
+export function ChavesDeApi({ chaves, apiLigada, origem, faixa, abas }: { chaves: ChaveListada[]; apiLigada: boolean; origem: string; faixa?: React.ReactNode; abas?: React.ReactNode }) {
   const [painel, setPainel] = useState<null | { modo: "nova" } | { modo: "trocar"; chave: ChaveListada }>(null);
   const [mostrada, setMostrada] = useState<Mostrada | null>(null);
   const [nome, setNome] = useState("");
@@ -144,7 +144,8 @@ export function ChavesDeApi({ chaves, apiLigada, origem, faixa }: { chaves: Chav
     ) : null;
 
   const exemplo = mostrada
-    ? `curl "${origem}/api/v1/${mostrada.escopos[0]?.split(":")[0] ?? "eu"}?limit=50" \\\n  -H "Authorization: Bearer ${mostrada.chave}"`
+    // A /eu responde com qualquer escopo (fase 5: há escopos de escrita, de DP e do Ops, que não leem lista).
+    ? `curl "${origem}/api/v1/eu" \\\n  -H "Authorization: Bearer ${mostrada.chave}"`
     : "";
 
   return (
@@ -158,6 +159,7 @@ export function ChavesDeApi({ chaves, apiLigada, origem, faixa }: { chaves: Chav
           </Button>
         }
       />
+      {abas}
 
       {!apiLigada && (
         <Aviso tom="atencao" className="mb-4">
@@ -195,7 +197,7 @@ export function ChavesDeApi({ chaves, apiLigada, origem, faixa }: { chaves: Chav
               <thead>
                 <tr>
                   <th className="px-3 c41-a-esquerda">Chave</th>
-                  <th className="px-3">Pode ler</th>
+                  <th className="px-3">Pode</th>
                   <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Situação</th>
                   <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Validade</th>
                   <th className={`px-3 ${COLUNA_PELO_CONTEUDO}`}>Último uso</th>
@@ -280,7 +282,7 @@ export function ChavesDeApi({ chaves, apiLigada, origem, faixa }: { chaves: Chav
               <Input id="chave-nome" value={nome} maxLength={120} required autoComplete="off" placeholder="Ex.: Power BI da controladoria" onChange={(e) => setNome(e.target.value)} />
             </CampoForm>
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 text-label font-medium text-fg-secondary">O que pode ler</legend>
+              <legend className="mb-1 text-label font-medium text-fg-secondary">O que a chave pode fazer</legend>
               {LISTA_DE_ESCOPOS_DA_CHAVE.map((e) => (
                 <Checkbox
                   key={e}
@@ -291,6 +293,12 @@ export function ChavesDeApi({ chaves, apiLigada, origem, faixa }: { chaves: Chav
                   onChange={(ev) => alternar(e, ev.target.checked)}
                 />
               ))}
+              {/* Dado pessoal em destaque (fase 5, FUN-1220): o CPF inteiro e a data de nascimento saem por esta chave. */}
+              {escopos.some((e) => ESCOPOS_EM_DESTAQUE.has(e)) && (
+                <Aviso tom="atencao" className="mt-1">
+                  Com “Dados pessoais”, o CPF inteiro e a data de nascimento saem por esta chave. Marque só se a integração precisa deles (LGPD).
+                </Aviso>
+              )}
             </fieldset>
             <RadioGroup<Ambiente>
               legenda="Ambiente"

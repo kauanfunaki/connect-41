@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { headers } from "next/headers";
-import { AlertTriangle, ArrowLeftRight, Boxes, Loader2, Package, Warehouse } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, Boxes, Package, Warehouse } from "lucide-react";
 import { saoPauloParts } from "@/lib/agenda";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { isFullWrite } from "@/lib/auth/papeis";
@@ -8,7 +8,8 @@ import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { ehPrefetch } from "@/lib/manutencao/regras";
 import { empresasComContaOmie } from "@/lib/integracoes/omie/contas";
-import { datasDoPeriodo, juntarPorProduto, lerPeriodo, lerRecorte, linhasDoLocal, MODULO_ESTOQUE_OMIE } from "@/lib/integracoes/omie/estoque";
+import { datasDoPeriodo, juntarPorProduto, lerPeriodo, lerRecorte, MODULO_ESTOQUE_OMIE, resumoDoEstoque } from "@/lib/integracoes/omie/estoque";
+import { fraseDeQuemEspera, type LeituraNaTela } from "@/lib/integracoes/omie/atualizacaoDoEstoque";
 import { espelhoDaEmpresa, pedirLeituraDoEstoque, type EspelhoDaEmpresa, type SituacaoDaLeitura } from "@/lib/integracoes/omie/estoqueServidor";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -16,22 +17,30 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Aviso } from "@/components/ui/Aviso";
 import { Button } from "@/components/ui/Button";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
+import { BarraAndando } from "@/components/ui/BarraDeProgresso";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { EmpresaDaTela } from "@/components/empresas/EmpresaDaTela";
-import { LerEstoqueDeNovo } from "@/components/omie/LerEstoqueDeNovo";
+import { AtualizarEstoqueDoOmie } from "@/components/omie/AtualizarEstoqueDoOmie";
 import { EsqueletoDoEstoque } from "@/components/omie/EsqueletoDoEstoque";
 import { AcompanharLeituraDoEstoque } from "@/components/omie/AcompanharLeituraDoEstoque";
 import { AbaDaPosicao } from "@/components/omie/estoque/AbaDaPosicao";
 import { AbaDosMovimentos } from "@/components/omie/estoque/AbaDosMovimentos";
 import { AbaDosLocais } from "@/components/omie/estoque/AbaDosLocais";
+import { ResumoDoEstoque } from "@/components/omie/estoque/ResumoDoEstoque";
 import { GavetaDoProduto } from "@/components/omie/estoque/GavetaDoProduto";
 import { ConteudoDaGaveta } from "@/components/omie/estoque/ConteudoDaGaveta";
-import { dataBr, hora, hrefDoEstoque, type AbaDoEstoque, type ParametrosDoEstoque } from "@/components/omie/estoque/formato";
+import { dataBr, hora, hrefDoEstoque, qtd, type AbaDoEstoque, type ParametrosDoEstoque } from "@/components/omie/estoque/formato";
 
 export const dynamic = "force-dynamic";
 
 const TITULO = "Estoque do cliente";
+
+/** A leitura como o "Atualizado há X" recebe: instantes em milissegundos, que passam ao cliente. */
+function leituraNaTela(l: SituacaoDaLeitura): LeituraNaTela {
+  const ms = (d: Date | null) => (d ? d.getTime() : null);
+  return { lendo: l.lendo, comecouEm: ms(l.comecouEm), lidaEm: ms(l.lidaEm), terminouEm: ms(l.terminouEm), falhou: !l.lendo && l.erro !== null, gatilho: l.gatilho };
+}
 
 /**
  * Estoque do cliente (03/12/2026, FUN-1001; "Estoque do Omie" até 04/12/2026,
@@ -42,15 +51,21 @@ const TITULO = "Estoque do cliente";
  *
  * Desde 06/12/2026 (MEL-1145, alternativa A do ponto 14) a tela lê o espelho
  * no banco (`estoqueServidor.ts`) — a última leitura do Omie, por produto e
- * local —, lida de madrugada e pelo "Ler de novo", em segundo plano. E ficou
- * no jeito do Omie, em três abas:
+ * local —, lida de madrugada e pelo botão, em segundo plano. E ficou no jeito
+ * do Omie, em três abas:
  *
- * - **Posição**, como o relatório Posição de estoque: os totais valorizados,
- *   o local e o recorte (com saldo, abaixo do mínimo), e a linha que abre a
- *   gaveta do produto (números, saldo por local e os últimos movimentos).
+ * - **Posição**, como o relatório Posição de estoque: o local e os recortes
+ *   no Filtros, a coluna Situação, e a linha que abre a gaveta do produto
+ *   (números, saldo por local e os últimos movimentos).
  * - **Movimentos**, como "Consultar e Movimentar Estoque", só para consultar:
  *   o extrato do produto no período, lido na hora no Omie.
  * - **Locais**, como os Locais de estoque das configurações do Omie.
+ *
+ * Desde 08/12/2026 (BUG-1200, escolhas E1 e E2 = A do Kauan) o resumo — valor,
+ * com saldo, abaixo do mínimo e negativo — fica acima das abas e vale para as
+ * três, com os alertas que filtram a Posição; e o "Ler de novo" virou
+ * "Atualizar do Omie", com "Atualizado há X" ao lado e a barrinha sob o
+ * título enquanto atualiza.
  */
 export default async function EstoqueDoClientePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { ctx } = await abrirTelaDoModulo(MODULO_ESTOQUE_OMIE);
@@ -63,6 +78,8 @@ export default async function EstoqueDoClientePage({ searchParams }: { searchPar
     pagina: sp.pagina,
     local: sp.local,
     recorte: sp.recorte,
+    situacao: sp.situacao,
+    saldo: sp.saldo,
     produto: sp.produto,
     periodo: sp.periodo,
   };
@@ -110,16 +127,21 @@ export default async function EstoqueDoClientePage({ searchParams }: { searchPar
 
   const leitura = espelho.leitura;
   const lendo = leitura?.lendo ?? false;
-  const meta = leitura?.lidaEm ? (
-    <span className="text-helper text-fg-muted">
-      Posição de {dataBr(leitura.dataDaPosicao)}, lida no Omie às {hora(leitura.lidaEm)}
-    </span>
-  ) : undefined;
+  const naTela = leitura ? leituraNaTela(leitura) : null;
+  const agora = new Date().getTime();
+  const espera = naTela ? fraseDeQuemEspera(naTela, agora) : null;
 
   return (
     <EmpresaDaTela empresa={{ nome: empresa.nome, cnpj: empresa.cnpj }}>
       <PageContainer>
-        <PageHeader title={TITULO} meta={meta} action={<LerEstoqueDeNovo companyId={companyId} lendo={lendo} />} />
+        <PageHeader title={TITULO} action={semConta ? undefined : <AtualizarEstoqueDoOmie companyId={companyId} leitura={naTela} agoraDoServidor={agora} />} />
+        {lendo && (
+          // A barrinha sob o título enquanto atualiza: a posição de antes continua na tela.
+          <div role="status" className="-mt-2 mb-4">
+            <BarraAndando rotulo="Atualizando o estoque do Omie" />
+            {espera && <p className="mt-1.5 text-helper text-fg-muted">{espera}</p>}
+          </div>
+        )}
         <FiltroDaEmpresa foco={foco} />
         <AcompanharLeituraDoEstoque lendo={lendo} />
         {semConta ? (
@@ -136,7 +158,7 @@ export default async function EstoqueDoClientePage({ searchParams }: { searchPar
           leitura.lendo ? (
             <EsqueletoDoEstoque />
           ) : (
-            <Aviso tom="atencao">{leitura.erro ?? "O estoque desta empresa ainda não foi lido no Omie."} Use “Ler de novo” para tentar outra vez.</Aviso>
+            <Aviso tom="atencao">{leitura.erro ?? "O estoque desta empresa ainda não foi lido no Omie."} Use “Tentar de novo” para pedir outra vez.</Aviso>
           )
         ) : (
           <EstoqueNasAbas tenantId={tenantId} companyId={companyId} espelho={espelho} leitura={leitura} params={params} aba={aba} />
@@ -146,27 +168,17 @@ export default async function EstoqueDoClientePage({ searchParams }: { searchPar
   );
 }
 
-/** A situação da leitura acima das abas: lendo, ou a última falhou. */
+/**
+ * A última leitura falhou: o motivo, acima do resumo. Que ela falhou e quando
+ * foi a anterior já estão em amarelo ao lado do botão; aqui, o porquê.
+ */
 function AvisoDaLeitura({ leitura }: { leitura: SituacaoDaLeitura }) {
-  const anterior = leitura.lidaEm && leitura.dataDaPosicao ? ` A posição na tela é a de ${dataBr(leitura.dataDaPosicao)}, lida às ${hora(leitura.lidaEm)}.` : "";
-  if (leitura.lendo) {
-    return (
-      <div role="status" aria-live="polite" className="mb-4">
-        <Aviso tom="neutro" icone={<Loader2 className="animate-spin" aria-hidden />}>
-          Lendo o estoque no Omie{leitura.comecouEm ? ` desde as ${hora(leitura.comecouEm)}` : ""}.{anterior} A tela se atualiza quando terminar.
-        </Aviso>
-      </div>
-    );
-  }
-  if (leitura.erro) {
-    return (
-      <Aviso tom="atencao" icone={<AlertTriangle aria-hidden />} className="mb-4">
-        {leitura.erro}
-        {anterior}
-      </Aviso>
-    );
-  }
-  return null;
+  if (leitura.lendo || !leitura.erro) return null;
+  return (
+    <Aviso tom="atencao" icone={<AlertTriangle aria-hidden />} className="mb-4">
+      {leitura.erro}
+    </Aviso>
+  );
 }
 
 function EstoqueNasAbas({
@@ -190,17 +202,21 @@ function EstoqueNasAbas({
   const produtoId = params.produto && /^\d{1,30}$/.test(params.produto) ? params.produto : null;
   const hoje = saoPauloParts(new Date()).dateKey;
   const locaisAtivos = espelho.locais.filter((l) => !l.inativo).length;
+  const recorte = lerRecorte(params);
+  // Todos os locais: o resumo acima das abas e a gaveta são da empresa inteira.
+  const produtos = juntarPorProduto(espelho.linhas);
+  const resumo = resumoDoEstoque(produtos);
 
   // A troca de aba leva só a empresa: cada aba tem os seus filtros.
   const hrefDaAba = (a: AbaDoEstoque) => hrefDoEstoque({ empresa: params.empresa }, { aba: a });
   const abas = [
-    { chave: "posicao", rotulo: "Posição", href: hrefDaAba("posicao"), icone: <Boxes aria-hidden /> },
+    { chave: "posicao", rotulo: "Posição", href: hrefDaAba("posicao"), icone: <Boxes aria-hidden />, contagem: resumo.produtos },
     { chave: "movimentos", rotulo: "Movimentos", href: hrefDaAba("movimentos"), icone: <ArrowLeftRight aria-hidden /> },
     { chave: "locais", rotulo: "Locais", href: hrefDaAba("locais"), icone: <Warehouse aria-hidden />, contagem: locaisAtivos },
   ];
 
   // A gaveta só na Posição: na aba Movimentos, o `produto` é o do extrato.
-  const produtoDaGaveta = aba === "posicao" && produtoId ? (juntarPorProduto(linhasDoLocal(espelho.linhas, null)).find((p) => p.id === produtoId) ?? null) : null;
+  const produtoDaGaveta = aba === "posicao" && produtoId ? (produtos.find((p) => p.id === produtoId) ?? null) : null;
   const ultimos30 = datasDoPeriodo("30", hoje);
 
   return (
@@ -208,12 +224,13 @@ function EstoqueNasAbas({
       <AvisoDaLeitura leitura={leitura} />
       {leitura.cortada && (
         <Aviso tom="atencao" className="mb-4">
-          A empresa tem mais produtos do que uma leitura guarda: a posição mostra só os primeiros que o Omie mandou.
+          A empresa tem mais produtos do que uma leitura guarda: a posição mostra só os primeiros {qtd(resumo.produtos)} que o Omie mandou.
         </Aviso>
       )}
+      <ResumoDoEstoque resumo={resumo} params={params} situacaoNaTela={aba === "posicao" ? recorte.situacao : null} />
       <AbasDeLink abas={abas} ativa={aba} aria-label="Partes do estoque" />
 
-      {aba === "posicao" && <AbaDaPosicao espelho={espelho} params={params} busca={busca} pedida={pedida} local={local} recorte={lerRecorte(params.recorte)} />}
+      {aba === "posicao" && <AbaDaPosicao espelho={espelho} params={params} busca={busca} pedida={pedida} local={local} recorte={recorte} />}
       {aba === "movimentos" && (
         <AbaDosMovimentos
           espelho={espelho}
@@ -227,8 +244,8 @@ function EstoqueNasAbas({
 
       <NotaDeFonte>
         {aba === "movimentos"
-          ? "O extrato é lido na hora no Omie, um produto por vez; a posição e os locais vêm da última leitura guardada."
-          : `Posição de ${dataBr(leitura.dataDaPosicao)}, lida no Omie às ${hora(leitura.lidaEm)}. O Connect guarda a última leitura e relê toda madrugada; não grava nada no Omie. CMC é o custo médio contábil do Omie, e o valor em estoque é o saldo vezes o CMC.`}
+          ? "O extrato é lido na hora no Omie, um produto por vez; a posição, os locais e o resumo vêm da última atualização guardada."
+          : `Posição de ${dataBr(leitura.dataDaPosicao)}, lida no Omie às ${hora(leitura.lidaEm)}. O Connect guarda a última atualização e atualiza sozinho toda madrugada; não grava nada no Omie. CMC é o custo médio contábil do Omie, e o valor em estoque é o saldo vezes o CMC. "Pedido maior que o saldo" compara o saldo com o que o Omie diz estar em pedido de venda.`}
       </NotaDeFonte>
 
       {produtoDaGaveta && (

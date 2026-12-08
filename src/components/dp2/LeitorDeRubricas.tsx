@@ -75,7 +75,7 @@ export function LeitorDeRubricas({ rubricas }: Props) {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* As linhas de apoio fixas foram para o artigo do DP 2 (17/11/2026, melhoria-707). */}
+      {/* As linhas de apoio fixas foram para o artigo do DP (17/11/2026, melhoria-707). */}
       <Secao titulo="Conferência das rubricas">
         {internas.length === 0 ? (
           <VazioDeSecao>Nenhuma divergência: as {rubricas.length} rubricas batem com o eSocial.</VazioDeSecao>

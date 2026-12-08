@@ -303,7 +303,7 @@ export const AGENT_CATALOG: AgenteDef[] = [
     label: "Ceci · DP (chat)",
     sectorCode: "dp",
     description:
-      "Responde no chat do canto da tela sobre os colaboradores dos clientes — quem está ativo, de férias ou afastado, férias vencendo, rescisões e o prazo legal de pagamento, horas extras pendentes. Salário e dado médico só para quem tem a permissão",
+      "Responde no chat do canto da tela sobre os colaboradores do DP — quem está ativo, de férias ou afastado, quem tem contrato no cálculo da folha, férias vencendo, rescisões e o prazo legal de pagamento, horas extras pendentes. Salário e dado médico só para quem tem a permissão",
     faixa: "padrao",
     escreve: false,
     ferramentas: [

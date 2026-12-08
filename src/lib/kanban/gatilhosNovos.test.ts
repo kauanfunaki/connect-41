@@ -7,9 +7,9 @@ const prisma = {
   disparoDoGatilho: { findMany: vi.fn() },
   pipeline: { findFirst: vi.fn() },
   serviceRequest: { findMany: vi.fn() },
-  termination: { findMany: vi.fn() },
-  vacation: { findMany: vi.fn() },
-  absence: { findMany: vi.fn() },
+  dp2Rescisao: { findMany: vi.fn() },
+  dp2Ferias: { findMany: vi.fn() },
+  dp2EventoEsocial: { findMany: vi.fn() },
   vaga: { findMany: vi.fn() },
   candidatura: { findMany: vi.fn() },
   robotTask: { findMany: vi.fn() },
@@ -82,45 +82,52 @@ describe("solicitação do portal chegou ao setor", () => {
   });
 });
 
-// O 4º grupo (02/12/2026): o DP.
+// O 4º grupo (02/12/2026): o DP. Desde 07/12/2026 (MIG-1173, etapa 2 do DP
+// único) a origem é o DP que calcula a folha: rescisão e férias gravadas e o
+// S-2230 do eSocial.
 describe("gatilhos do DP", () => {
   const pessoa = { name: "Ana Souza", currentCompany: { name: "PADARIA EXEMPLO LTDA", displayName: "Padaria Exemplo" } };
 
-  it("rescisão registrada: a cancelada fica de fora e o prazo é o desligamento", async () => {
+  it("rescisão registrada: a rescisão gravada no DP, com o prazo no desligamento e o link da tela de Rescisões", async () => {
     prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("dp.rescisao", "dp")]);
-    const dia = new Date("2026-12-15T12:00:00Z");
-    prisma.termination.findMany.mockResolvedValue([{ id: "r1", type: "SEM_JUSTA_CAUSA", terminationDate: dia, person: pessoa }]);
+    const dia = new Date("2026-12-15T00:00:00Z");
+    prisma.dp2Rescisao.findMany.mockResolvedValue([{ id: "r1", companyId: "c1", personId: "p1", motivo: "DISPENSA_SEM_JUSTA_CAUSA", desligamento: dia, person: pessoa }]);
     expect((await rodarGatilhosDosQuadros()).abertas).toBe(1);
-    expect(prisma.termination.findMany.mock.calls[0][0].where).toMatchObject({ tenantId: "t1", status: { not: "CANCELADO" } });
-    expect(criadas).toEqual([expect.objectContaining({ title: "Rescisão — Ana Souza · Padaria Exemplo", origemTipo: "Termination", dueDate: dia })]);
-    expect(criadas[0].description).toContain('href="/desligamentos"');
+    expect(prisma.dp2Rescisao.findMany.mock.calls[0][0].where).toMatchObject({ tenantId: "t1" });
+    expect(criadas).toEqual([expect.objectContaining({ title: "Rescisão — Ana Souza · Padaria Exemplo", origemTipo: "Dp2Rescisao", dueDate: dia })]);
+    expect(criadas[0].description).toContain('href="/dp2/rescisoes?empresa=c1&amp;pessoa=p1"');
+    expect(criadas[0].description).toContain("15/12/2026");
   });
 
   it("férias registradas: o prazo é o início do gozo; sem empresa, o nome fica só com a pessoa", async () => {
     prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("dp.ferias", "dp")]);
-    const inicio = new Date("2027-01-05T12:00:00Z");
-    prisma.vacation.findMany.mockResolvedValue([{ id: "f1", startDate: inicio, returnDate: null, person: { name: "Ana Souza", currentCompany: null } }]);
+    const inicio = new Date("2027-01-05T00:00:00Z");
+    prisma.dp2Ferias.findMany.mockResolvedValue([{ id: "f1", companyId: "c1", personId: "p1", inicioGozo: inicio, diasGozo: 30, person: { name: "Ana Souza", currentCompany: null } }]);
     expect((await rodarGatilhosDosQuadros()).abertas).toBe(1);
-    expect(criadas).toEqual([expect.objectContaining({ title: "Férias — Ana Souza", origemTipo: "Vacation", dueDate: inicio })]);
+    expect(criadas).toEqual([expect.objectContaining({ title: "Férias — Ana Souza", origemTipo: "Dp2Ferias", dueDate: inicio })]);
+    expect(criadas[0].description).toContain("de 05/01/2027 a 03/02/2027");
   });
 
-  it("afastamento lançado: o tipo vai no nome, sem o motivo; o reprovado fica de fora", async () => {
+  it("afastamento lançado: o S-2230 do eSocial, sem o motivo; o recusado e o excluído ficam de fora", async () => {
     prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("dp.afastamento", "dp")]);
-    prisma.absence.findMany.mockResolvedValue([{ id: "a1", type: "ATESTADO_INTEGRAL", startDate: new Date("2026-12-02T12:00:00Z"), person: pessoa }]);
+    prisma.dp2EventoEsocial.findMany.mockResolvedValue([
+      { id: "a1", companyId: "c1", xml: "<evtAfastTemp><dtIniAfast>2026-12-02</dtIniAfast><codMotAfast>03</codMotAfast></evtAfastTemp>", person: pessoa },
+    ]);
     expect((await rodarGatilhosDosQuadros()).abertas).toBe(1);
-    const consulta = prisma.absence.findMany.mock.calls[0][0];
-    expect(consulta.where).toMatchObject({ status: { not: "REPROVADO" } });
-    expect(consulta.select).not.toHaveProperty("reason");
-    expect(criadas[0].title).toMatch(/— Ana Souza · Padaria Exemplo$/);
-    expect(criadas[0].origemTipo).toBe("Absence");
+    const consulta = prisma.dp2EventoEsocial.findMany.mock.calls[0][0];
+    expect(consulta.where).toMatchObject({ tipo: "S-2230", situacao: { notIn: ["REJEITADO", "EXCLUIDO"] } });
+    expect(criadas[0].title).toBe("Afastamento — Ana Souza · Padaria Exemplo");
+    expect(criadas[0].description).toContain("02/12/2026");
+    expect(criadas[0].description).not.toContain("doença");
+    expect(criadas[0].origemTipo).toBe("Dp2EventoEsocial");
   });
 
   it("sem o módulo do DP, não lê", async () => {
     prisma.gatilhoDoQuadro.findMany.mockResolvedValue([gatilho("dp.rescisao", "dp"), gatilho("dp.afastamento", "dp")]);
     modulos.isModuleEnabled.mockResolvedValue(false);
     expect((await rodarGatilhosDosQuadros()).abertas).toBe(0);
-    expect(prisma.termination.findMany).not.toHaveBeenCalled();
-    expect(prisma.absence.findMany).not.toHaveBeenCalled();
+    expect(prisma.dp2Rescisao.findMany).not.toHaveBeenCalled();
+    expect(prisma.dp2EventoEsocial.findMany).not.toHaveBeenCalled();
   });
 });
 

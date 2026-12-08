@@ -10,6 +10,7 @@
 import { hojeIso, somarMeses } from "@/lib/datas/calendario";
 import { diaDoRegistro } from "@/lib/colaboradores/resumoDaEmpresa";
 import { contarFerias } from "@/lib/home/paineis";
+import { periodosEmAberto, type PessoaDasFerias } from "@/lib/dp/ciclo";
 import { stageIndex } from "@/lib/recruitmentFunnel";
 
 /** Um mês, "AAAA-MM". */
@@ -170,38 +171,26 @@ export function turnover(quadro: readonly MesDoQuadro[]): number | null {
 
 // ─── Férias ────────────────────────────────────────────────────────────────
 
-export type FeriasDoHistorico = {
-  concessivePeriodEnd: Date | null;
-  status: string;
-  returnDate: Date | null;
-  updatedAt: Date;
-};
-
 export type MesDasFerias = { mes: Mes; vencidas: number; aVencer: number };
-
-/**
- * Se as férias estavam em aberto num instante. Em aberto hoje (planejada a
- * em gozo) estava em aberto antes também. Concluída estava em aberto até a
- * volta (sem a volta lançada, até a última alteração do registro). Cancelada
- * fica de fora: não se sabe quando foi cancelada.
- */
-function emAbertoEm(f: FeriasDoHistorico, ref: Date, agora: Date): boolean {
-  if (f.status === "CANCELADA") return false;
-  if (f.status !== "CONCLUIDA") return true;
-  if (ref.getTime() >= agora.getTime()) return false;
-  return (f.returnDate ?? f.updatedAt).getTime() > ref.getTime();
-}
 
 /**
  * Vencidas e a vencer no fim de cada mês, com a regra de `contarFerias` (a da
  * Home e de /indicadores-rh/ferias). O mês atual é contado hoje, e não no fim
  * do mês: é o mesmo número das outras telas.
+ *
+ * Desde 07/12/2026 (MIG-1173, etapa 2 do DP único) as férias em aberto saem
+ * dos períodos aquisitivos das férias gravadas no DP (`periodosEmAberto`): o
+ * período completo com saldo é a "férias em aberto", e o fim do concessivo é
+ * o vencimento. O passado é refeito com as férias gravadas até o fim de cada
+ * mês — não depende mais da situação do registro (planejada, concluída…) do
+ * DP atual.
  */
-export function feriasMensais(ferias: readonly FeriasDoHistorico[], meses: readonly Mes[], agora: Date): MesDasFerias[] {
+export function feriasMensais(pessoas: readonly PessoaDasFerias[], meses: readonly Mes[], agora: Date): MesDasFerias[] {
   const atual = meses[meses.length - 1];
   return meses.map((mes) => {
     const ref = mes === atual ? agora : fimDoMes(mes);
-    const c = contarFerias(ferias.filter((f) => emAbertoEm(f, ref, agora)), ref);
+    const periodos = pessoas.flatMap((p) => periodosEmAberto(p, ref).map((x) => ({ concessivePeriodEnd: x.concessivoFim })));
+    const c = contarFerias(periodos, ref);
     return { mes, vencidas: c.vencidas, aVencer: c.aVencer };
   });
 }

@@ -1,4 +1,5 @@
 import { AvatarImage } from "@/components/shared/AvatarImage";
+import { CartaoDaPessoa } from "@/components/shared/CartaoDaPessoa";
 import { CartoesNoCelular, TabelaNoDesktop } from "@/components/shared/ListaResponsiva";
 import { Selo } from "@/components/ui/Selo";
 import { ehDeDigitar, type Teste } from "@/lib/academia/regras";
@@ -13,7 +14,7 @@ import { BotaoDeParabens, type ParabensDaLinha } from "./BotaoDeParabens";
 const numero = (teste: Teste, l: LinhaDaTela) => numeroEmTexto(teste, l);
 
 /** O que a posição e o nome precisam — também a linha da média (melhoria-823). */
-type Pessoa = Pick<LinhaDaTela, "posicao" | "nome" | "fotoUrl" | "eu">;
+type Pessoa = Pick<LinhaDaTela, "posicao" | "nome" | "fotoUrl" | "eu"> & { userId?: string };
 
 export function Posicao({ l }: { l: Pessoa }) {
   return (
@@ -26,8 +27,11 @@ export function Posicao({ l }: { l: Pessoa }) {
 export function Nome({ l }: { l: Pessoa }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <AvatarImage src={l.fotoUrl} name={l.nome} size={24} fontSize={10} />
-      <span className={`truncate ${l.eu ? "font-semibold text-fg" : "text-fg"}`}>{l.nome}</span>
+      {/* A foto e o nome abrem o cartão de perfil (FUN-1193). */}
+      <CartaoDaPessoa usuarioId={l.userId} nome={l.nome}>
+        <AvatarImage src={l.fotoUrl} name={l.nome} size={24} fontSize={10} />
+        <span className={`truncate ${l.eu ? "font-semibold text-fg" : "text-fg"}`}>{l.nome}</span>
+      </CartaoDaPessoa>
       {l.eu && <Selo tom="marca">Você</Selo>}
     </span>
   );

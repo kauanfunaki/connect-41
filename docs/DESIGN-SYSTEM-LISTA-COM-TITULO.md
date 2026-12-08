@@ -53,6 +53,31 @@ Nos Arquivos da empresa o cabeçalho é o da ficha (`PageHeader` com `imagem` e
 busca e o "Ficha da empresa" vão no `action` dele — numa linha só, para
 economizar a fileira que a busca ocupava embaixo do título.
 
+## As abas da ficha da empresa abrem com o cartão de título
+
+Regra de 07/12/2026 (Notion 07/12, pontos 27 e 28, opção A, MEL-1204 e
+MEL-1205). Cada aba da ficha começa por um `ListaComTitulo` que conta a história
+dela na linha de título, e não por título e botões soltos:
+
+- **Contatos** (era "Pessoas"): "Contatos da empresa" com a contagem, o "+ Novo
+  contato" (já com a empresa escolhida) e os contatos em cartões (rosto, cargo,
+  papéis em `Selo`, e-mail e telefone); "Colaboradores no DP" com a contagem, o
+  "Ver no DP" e o quadro numa linha (rostos e a situação). Esse grupo só existe
+  para quem alcança o módulo dos Colaboradores (o DP, os setores do "Também
+  em…" e o administrador): `veColaboradoresNaFicha`.
+- **SPED**: "Cadastro do SPED" com "N de 3 prontas" em selo e a
+  `BarraDeProgresso`; cada seção é um `BlocoRecolhivel` fechado, com "Pronto",
+  "Falta o …" ou "Faltam N campos" na linha.
+- **Conversas**: a contagem e "N em aberto" no título; cada atendimento no
+  visual da caixa do Atendimento (rosto, nome, situação, setor com a bolinha da
+  cor dele e a prévia da última mensagem).
+- **Histórico**: "No Quadro de tarefas" com a contagem e, embaixo, a "Linha do
+  tempo" agrupada por mês, com o filtro por tipo (um `Select compact`) na linha
+  de título.
+- **Acesso ao portal**: o título e os botões na linha de título, a explicação
+  embaixo; a contagem fica na barra da tabela.
+
+Vazio de grupo dentro do cartão é o `VazioDeSecao`.
 ## Onde já vale
 
 Arquivos: a empresa, as pastas do escritório e a aba Arquivos da ficha da

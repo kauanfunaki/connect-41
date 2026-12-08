@@ -24,7 +24,6 @@ import { tipoDoAdiantamento } from "@/lib/financeiro/adiantamento";
 import { adiantamentosLancados, saldosDeAdiantamento } from "@/lib/financeiro/adiantamentoServidor";
 import { cartoesDaEmpresa } from "@/lib/financeiro/cartaoServidor";
 import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
-import { FiltrosDasColunasNaUrl } from "@/components/shared/FiltroDeColunas";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { Pagination } from "@/components/shared/Pagination";
 import { Aviso } from "@/components/ui/Aviso";
@@ -38,7 +37,8 @@ import { empresaNaUrl, idDaEscolha } from "@/lib/empresas/escolhaDaEmpresa";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { podeUsarATelaDeContas } from "@/lib/financeiro/acessoDaTelaDeContas";
 import { linhaDaTela } from "@/lib/financeiro/linhaDaTela";
-import { ehChaveDoFunil, funisDaUrl, funisNaConsulta, paginaDaUrl, temFunil, type FunisDasContas } from "@/lib/financeiro/paginaDeContas";
+import { ehChaveDoFunil, funisDaUrl, funisNaConsulta, paginaDaUrl, type FunisDasContas } from "@/lib/financeiro/paginaDeContas";
+import { opcoesDoFiltroDasContas } from "@/lib/financeiro/funilDasContas";
 
 // Os recortes moram com a exportação (`lib/financeiro/exportacao`), que lê o mesmo.
 const RECORTES = RECORTES_A_RECEBER;
@@ -68,14 +68,18 @@ function consultaDe(bruto: ParametrosDaUrl, sem: string[] = []): URLSearchParams
   return q;
 }
 
-/** As colunas com funil, na ordem da tabela — a faixa "Filtro nas colunas" as lista. */
-const COLUNAS_COM_FUNIL = (aPagar: boolean) => [
+/**
+ * Os filtros que eram o funil das colunas (07/12/2026, MEL-1206), na ordem da
+ * tabela. A situação da coluna é "Situação da conta": a "Situação" do painel
+ * é o recorte (a vencer, vencidas…).
+ */
+const COLUNAS_DO_FILTRO = (aPagar: boolean) => [
   { chave: "vencimento", rotulo: "Vencimento" },
   { chave: "contraparte", rotulo: aPagar ? "Fornecedor" : "Cliente" },
   { chave: "categoria", rotulo: "Categoria" },
   { chave: "centro", rotulo: "Centro de custo" },
   { chave: "projeto", rotulo: "Projeto" },
-  { chave: "situacao", rotulo: "Situação" },
+  { chave: "situacao", rotulo: "Situação da conta" },
 ];
 
 /**
@@ -281,6 +285,28 @@ export async function ContasPage({
       opcoes: competencias.map((c) => ({ value: c, label: formatarCompetencia(c) })),
     },
   ];
+  // As colunas da lista no mesmo painel (07/12/2026, MEL-1206): eram o funil
+  // do cabeçalho. As opções vêm do servidor quando o campo abre — a lista de
+  // fornecedores de um escritório pesaria mais que a página —, menos as do
+  // campo já filtrado, que a etiqueta precisa para dizer o nome escolhido.
+  if (lista && empresaDaUrl) {
+    const consulta = consultaDe(bruto, ["pagina", "titulo"]).toString();
+    const comProjeto = linhasDaTela.some((l) => l.projeto) || funis.projeto !== undefined;
+    const colunas = COLUNAS_DO_FILTRO(aPagar).filter((c) => (c.chave !== "centro" || podeDefinirCentro) && (c.chave !== "projeto" || comProjeto));
+    const jaFiltradas = await Promise.all(
+      colunas.map((c) => (ehChaveDoFunil(c.chave) && funis[c.chave] !== undefined ? opcoesDoFiltroDasContas(kind, c.chave, empresaDaUrl, consulta) : null))
+    );
+    colunas.forEach((c, i) => {
+      const prontas = jaFiltradas[i];
+      filtros.push({
+        chave: c.chave,
+        rotulo: c.rotulo,
+        vazioLabel: "Todos",
+        opcoes: Array.isArray(prontas) ? prontas : [],
+        ...(Array.isArray(prontas) ? {} : { carregarOpcoes: opcoesDoFiltroDasContas.bind(null, kind, c.chave, empresaDaUrl, consulta) }),
+      });
+    });
+  }
 
   const semDado = lista !== null && lista.totalGeral === 0 && !params.competencia && recorte === "todas";
 
@@ -411,20 +437,15 @@ export async function ContasPage({
               )
             }
           >
-            {/* Acima da tabela e do estado vazio: é por aqui que se desfaz o
-                funil quando ele esvazia a lista. */}
-            {temFunil(funis) && <FiltrosDasColunasNaUrl colunas={COLUNAS_COM_FUNIL(aPagar)} />}
             <ContasTable
               linhas={linhasDaTela}
               kind={kind}
               filtrado={lista.totalGeral > 0 && lista.totalNoRecorte === 0}
               hojeISO={hojeKey}
-              empresa={empresaDaUrl}
               podeAbrirPendencia={podeAbrirPendencia}
               podeEnviarParaAprovacao={podeEnviarParaAprovacao}
               selecionar
               mostrarCentro={podeDefinirCentro}
-              comProjeto={linhasDaTela.some((l) => l.projeto) || funis.projeto !== undefined}
               mostrarEmpresa={!empresaId}
             />
           </CascoDaTabela>

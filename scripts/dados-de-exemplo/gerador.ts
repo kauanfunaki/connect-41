@@ -205,38 +205,12 @@ export async function carregarDadosDeExemplo(
     await p.person.create({ data: { tenantId, number: await numeroNovo("pessoa"), name: nome, type: "COLABORADOR", isInternal: true, employmentStatus: "ATIVO", admissionDate: dia(-500), email: `${nome.split(" ")[0].toLowerCase()}.interno@exemplo.invalido` } });
   }
 
-  const ferias: { quem: string; status: "PLANEJADA" | "SOLICITADA" | "APROVADA" | "PROGRAMADA" | "EM_GOZO"; aquisitivoFim: number; inicio?: number }[] = [
-    { quem: "Joana Ribeiro", status: "PLANEJADA", aquisitivoFim: -380 }, // concessivo vencido: aparece como vencida
-    { quem: "Rafael Moreira", status: "SOLICITADA", aquisitivoFim: -200, inicio: 20 },
-    { quem: "Patrícia Gomes", status: "APROVADA", aquisitivoFim: -90, inicio: 12 },
-    { quem: "Rodrigo Pereira", status: "PROGRAMADA", aquisitivoFim: -40, inicio: 35 },
-    { quem: "Juliana Prado", status: "EM_GOZO", aquisitivoFim: -150, inicio: -6 },
-  ];
-  for (const f of ferias) {
-    await p.vacation.create({
-      data: {
-        tenantId,
-        personId: pessoa[f.quem],
-        acquisitivePeriodStart: dia(f.aquisitivoFim - 365),
-        acquisitivePeriodEnd: dia(f.aquisitivoFim),
-        concessivePeriodStart: dia(f.aquisitivoFim + 1),
-        concessivePeriodEnd: dia(f.aquisitivoFim + 365),
-        startDate: f.inicio !== undefined ? dia(f.inicio) : null,
-        returnDate: f.inicio !== undefined ? dia(f.inicio + 30) : null,
-        status: f.status,
-      },
-    });
-  }
-  await p.absence.create({ data: { tenantId, personId: pessoa["Fernanda Alves"], type: "ATESTADO_INTEGRAL", startDate: dia(-9), returnDate: dia(6), status: "AFASTADO", reason: "Atestado médico de 15 dias", lostDays: 15 } });
-  await p.absence.create({ data: { tenantId, personId: pessoa["Marcos Vinícius Souza"], type: "LICENCA", startDate: dia(-3), returnDate: dia(2), status: "RETORNO_PREVISTO", reason: "Licença-paternidade", lostDays: 5 } });
-  await p.absence.create({ data: { tenantId, personId: pessoa["Aline Fernandes"], type: "AFASTAMENTO", startDate: dia(-1), status: "EM_ANALISE", reason: "Aguardando perícia do INSS" } });
-
-  await p.termination.create({ data: { tenantId, personId: pessoa["Carlos Eduardo Lima"], type: "SEM_JUSTA_CAUSA", noticeType: "INDENIZADO", terminationDate: dia(4), status: "EM_CALCULO", reason: "Redução do quadro" } });
-  const desligado = await p.person.create({
+  // As férias, os afastamentos e as rescisões do DP atual saíram com as
+  // tabelas (07/12/2026, MIG-1173, etapa 5 do DP único). O desligado fica na
+  // ficha (data e situação), como a rescisão do DP grava.
+  await p.person.create({
     data: { tenantId, number: await numeroNovo("pessoa"), name: "Sérgio Antunes", type: "COLABORADOR", currentCompanyId: empresa.mercado, admissionDate: dia(-700), dismissalDate: dia(-12), employmentStatus: "DESLIGADO", email: "sergio.antunes@exemplo.invalido" },
   });
-  await p.termination.create({ data: { tenantId, personId: desligado.id, type: "VOLUNTARIO", noticeType: "TRABALHADO", terminationDate: dia(-12), status: "FINALIZADO", finalizedAt: dia(-10), reason: "Pedido de demissão" } });
-  await p.termination.create({ data: { tenantId, personId: pessoa["Aline Fernandes"], type: "EXPERIENCIA", noticeType: "NAO_APLICAVEL", terminationDate: dia(10), status: "DOCUMENTACAO_PENDENTE" } });
 
   for (const [i, quem] of ["Rafael Moreira", "Marcos Vinícius Souza", "Diego Martins", "Rodrigo Pereira"].entries()) {
     await p.overtimeEntry.create({

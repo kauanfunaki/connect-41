@@ -37,6 +37,7 @@ import { hojeIso } from "@/lib/datas/calendario";
 import { FONTES_DA_AGENDA, type FonteDaAgenda } from "@/lib/fontesDaAgenda";
 import { enderecoDaTarefa, enderecoDe } from "@/lib/enderecoCurto";
 import { registrosDoPeriodo } from "@/lib/agendaRegistrosServidor";
+import { enderecoNoDp } from "@/lib/dp/ciclo";
 import {
   agruparPrazos,
   estaAtrasado,
@@ -163,7 +164,7 @@ export async function prazosDoPeriodo(ctx: AuthContext, de: string, ate: string,
   if (contas?.modulos.has("bpo_contas_pagar")) kinds.push("PAGAR");
   if (contas?.modulos.has("bpo_contas_receber")) kinds.push("RECEBER");
 
-  const [cardsLidos, titulosLidos, reqsLidos, procsLidos, feriasLidas, examesLidos, vagasLidas, certs, exigenciasLidas, taxasLidas, licencasLidas, obrigacoes, guiasAbertas] = await Promise.all([
+  const [cardsLidos, titulosLidos, reqsLidos, procsLidos, feriasLidas, vagasLidas, certs, exigenciasLidas, taxasLidas, licencasLidas, obrigacoes, guiasAbertas] = await Promise.all([
     liga("tarefas")
       ? prisma.pipelineItem.findMany({
           where: {
@@ -218,17 +219,14 @@ export async function prazosDoPeriodo(ctx: AuthContext, de: string, ate: string,
           take: 1000,
         })
       : Promise.resolve([]),
+    // As férias gravadas no DP pelo início do gozo (07/12/2026, MIG-1173,
+    // etapa 2 do DP único): antes eram as aprovadas ou programadas do DP
+    // atual. O exame admissional marcado saiu com ele (o ASO do DP é o S-2220,
+    // que não tem data marcada antes de acontecer).
     dp
-      ? prisma.vacation.findMany({
-          where: { tenantId, status: { in: ["APROVADA", "PROGRAMADA"] }, startDate: noPeriodo },
-          select: { id: true, startDate: true, person: { select: { name: true } } },
-          take: 500,
-        })
-      : Promise.resolve([]),
-    dp
-      ? prisma.exameAdmissional.findMany({
-          where: { tenantId, status: { in: ["SOLICITADO", "AGENDADO"] }, scheduledAt: noPeriodo },
-          select: { id: true, scheduledAt: true, clinicName: true, person: { select: { name: true } } },
+      ? prisma.dp2Ferias.findMany({
+          where: { tenantId, inicioGozo: noPeriodo },
+          select: { id: true, inicioGozo: true, companyId: true, personId: true, person: { select: { name: true } } },
           take: 500,
         })
       : Promise.resolve([]),
@@ -319,8 +317,7 @@ export async function prazosDoPeriodo(ctx: AuthContext, de: string, ate: string,
   const titulos = titulosLidos.filter((t) => noDia(t.dueDate));
   const reqs = reqsLidos.filter((r) => noDia(r.dueDate));
   const procs = procsLidos.filter((p) => noDia(p.dueAt));
-  const ferias = feriasLidas.filter((f) => noDia(f.startDate));
-  const exames = examesLidos.filter((e) => noDia(e.scheduledAt));
+  const ferias = feriasLidas.filter((f) => noDia(f.inicioGozo));
   const vagasAbertas = vagasLidas.filter((v) => noDia(v.applicationDeadline));
   const exigencias = exigenciasLidas.filter((e) => noDia(e.dueAt));
   const taxas = taxasLidas.filter((t) => noDia(t.dueDate));
@@ -437,25 +434,12 @@ export async function prazosDoPeriodo(ctx: AuthContext, de: string, ate: string,
   for (const f of ferias) {
     brutos.push({
       chave: `ferias-${f.id}`,
-      dia: dia(f.startDate!),
+      dia: dia(f.inicioGozo),
       tipo: "ferias",
       titulo: `Férias de ${f.person.name}`,
       setor: dp!.setor,
-      href: "/ferias",
+      href: enderecoNoDp("ferias", { personId: f.personId, companyId: f.companyId }),
     });
-  }
-  for (const e of exames) {
-    brutos.push(
-      atrasa({
-        chave: `exame-${e.id}`,
-        dia: dia(e.scheduledAt!),
-        tipo: "exame",
-        titulo: `Exame de ${e.person.name}`,
-        detalhe: e.clinicName ?? undefined,
-        setor: dp!.setor,
-        href: "/admissoes",
-      }),
-    );
   }
   for (const v of vagasAbertas) {
     brutos.push({

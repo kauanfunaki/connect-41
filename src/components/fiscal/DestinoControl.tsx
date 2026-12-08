@@ -67,6 +67,9 @@ export function DestinoControl({ documentoId, destinoAtual, motivoAtual, podeDec
           `onChange` desvia em vez de chamar `aplicar`. */}
       <SegmentedControl
         label="Destino do documento"
+        // Na coluna das ações da ficha, o seletor ocupa a largura (08/12/2026,
+        // Notion 07/12, ponto 39, MEL-1216).
+        larguraCheia
         active={destinoAtual}
         onChange={(valor) => (valor === "IGNORADO" ? setPedindoMotivo(true) : aplicar(valor))}
         items={OPCOES.map((o) => ({

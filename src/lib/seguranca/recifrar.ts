@@ -40,6 +40,8 @@ export const COLUNAS_CIFRADAS: readonly ColunaCifrada[] = [
   { modelo: "bpoCredential", chave: "id", coluna: "username", textoAntigo: true },
   { modelo: "bpoCredential", chave: "id", coluna: "url", textoAntigo: true },
   { modelo: "githubOAuthAttempt", chave: "stateHash", coluna: "verifierEnc" },
+  // O segredo dos webhooks da API (08/12/2026, FUN-1218): o Connect precisa dele para assinar.
+  { modelo: "webhookEndpoint", chave: "id", coluna: "secretEnc" },
 ];
 
 export type DestinoDoValor = "vazio" | "na-chave-atual" | "a-recifrar" | "a-cifrar" | "ilegivel";

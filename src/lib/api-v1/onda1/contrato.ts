@@ -21,6 +21,7 @@ export const saidaDaEmpresa = z.object({
   id: z.string(), number: z.number().describe("O número no escritório, o do endereço curto (empresa-301)."),
   name: z.string().describe("Como a empresa é chamada no Connect."), legalName: z.string(), tradeName: z.string().nullable(),
   kind: z.enum(["PESSOA_JURIDICA", "PESSOA_FISICA"]), cnpj: z.string().nullable().describe("Só os dígitos."),
+  cpf: z.string().nullable().describe("O CPF do cliente pessoa física: mascarado (***.456.789-**) sem o escopo dados-pessoais:ler; inteiro com ele (fase 5)."),
   status: z.enum(STATUS_DA_EMPRESA), taxRegime: z.string().nullable(), mainCnae: z.string().nullable(), foundationDate: z.string().nullable(),
   address: z.object({ city: z.string().nullable(), state: z.string().nullable(), ibgeCode: z.string().nullable() }),
   stateRegistration: z.string().nullable(), municipalRegistration: z.string().nullable(),

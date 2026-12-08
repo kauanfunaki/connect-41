@@ -12,6 +12,7 @@ import { CampoForm } from "@/components/ui/CampoForm";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import {
   ligarEmpresaAction,
   salvarAgenciaAction,
@@ -97,12 +98,12 @@ export function LigarEmpresa({ empresas }: { empresas: (Opcao & { regime: string
       salvar={(d) => ligarEmpresaAction(d)}
     >
       <CampoForm label="Empresa do cadastro" htmlFor={`${base}-empresa`} required dica="Só aparecem as que têm CNPJ e ainda não estão no Contábil Core.">
-        <SearchableSelect
+        <CampoDeEmpresa
           id={`${base}-empresa`}
           name="companyId"
-          options={empresas}
-          placeholder="Escolha a empresa"
+          opcoes={empresas}
           onChange={(id) => setRegime(empresas.find((e) => e.value === id)?.regime ?? "")}
+          required
         />
       </CampoForm>
       <CampoForm label="Regime tributário" htmlFor={`${base}-regime`} required>

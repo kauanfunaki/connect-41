@@ -58,27 +58,29 @@ export const EVENTOS_DOS_GATILHOS = [
     origemTipo: "ServiceRequest",
   },
   // O 4º grupo (02/12/2026): o DP. Rescisão, férias e afastamento não têm setor
-  // próprio: valem no quadro de quem ligar o gatilho.
+  // próprio: valem no quadro de quem ligar o gatilho. Desde 07/12/2026
+  // (MIG-1173, etapa 2 do DP único) a origem é o DP que calcula a folha: a
+  // rescisão e as férias gravadas e o S-2230 do eSocial do DP.
   {
     codigo: "dp.rescisao",
     modulo: "DP",
     rotulo: "Rescisão registrada",
-    exemplo: "Ex.: o desligamento de um colaborador foi lançado",
-    origemTipo: "Termination",
+    exemplo: "Ex.: a rescisão de um colaborador foi gravada em DP › Rescisões",
+    origemTipo: "Dp2Rescisao",
   },
   {
     codigo: "dp.ferias",
     modulo: "DP",
     rotulo: "Férias registradas",
-    exemplo: "Ex.: as férias de um colaborador foram programadas",
-    origemTipo: "Vacation",
+    exemplo: "Ex.: as férias de um colaborador foram gravadas em DP › Férias",
+    origemTipo: "Dp2Ferias",
   },
   {
     codigo: "dp.afastamento",
     modulo: "DP",
     rotulo: "Afastamento lançado",
-    exemplo: "Ex.: um atestado ou licença de um colaborador foi lançado",
-    origemTipo: "Absence",
+    exemplo: "Ex.: o afastamento (S-2230) de um colaborador foi gerado no eSocial do DP",
+    origemTipo: "Dp2EventoEsocial",
   },
   // O 5º grupo (02/12/2026): o Recrutamento.
   {

@@ -2,6 +2,8 @@ import { getPrisma } from "@/lib/prisma";
 import type { AtorDoToken } from "@/lib/tokens-pessoais/servidor";
 import type { AtorDaChave } from "@/lib/chaves-api/servidor";
 import { ErroApi } from "./erros";
+import { limitesDoEscritorio } from "./limitesDoPlanoServidor";
+import { usadasHoje } from "./limite";
 
 // `GET /api/v1/eu` (06/12/2026, FUN-1160): quem age pela credencial, em que
 // escritório, com que escopos e até quando. É o "testar conexão" do n8n e do
@@ -36,7 +38,12 @@ export async function euParaApi(ator: AtorDoToken) {
  * escritório, e a integração não cai quando quem a criou sai.
  */
 export async function euDaChave(ator: AtorDaChave) {
-  const escritorio = await getPrisma().tenant.findUnique({ where: { id: ator.tenantId }, select: { id: true, name: true } });
+  const [escritorio, limites, hoje] = await Promise.all([
+    getPrisma().tenant.findUnique({ where: { id: ator.tenantId }, select: { id: true, name: true } }),
+    // Os limites do plano e o uso do dia (fase 4, FUN-1219): o primeiro teste do TI.
+    limitesDoEscritorio(ator.tenantId),
+    usadasHoje(ator.tenantId),
+  ]);
   if (!escritorio) throw new ErroApi("invalid_token", "Esta chave não vale mais.");
   return {
     credential: {
@@ -48,5 +55,6 @@ export async function euDaChave(ator: AtorDaChave) {
     },
     user: null,
     office: { id: escritorio.id, name: escritorio.name },
+    limits: { perMinute: limites.porMinuto, perDay: limites.porDia, usedToday: hoje },
   };
 }

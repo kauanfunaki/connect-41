@@ -80,8 +80,6 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
   atendimento: "atendimento",
   comercial_leads: "atendimento",
   // Pessoas: o ciclo do colaborador e o que se lê dele.
-  dp_colaboradores: "pessoas",
-  dp_afastamentos: "pessoas",
   dp_horas_extras: "pessoas",
   dp_escalas: "pessoas",
   dp_treinamentos: "pessoas",
@@ -106,8 +104,6 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
   recrutamento_candidatos: "recrutamento",
   recrutamento_testes: "recrutamento",
   recrutamento_whatsapp: "recrutamento",
-  // Do DP desde 06/12/2026 (MEL-1141): a cor é a da área de uso.
-  recrutamento_colaboradores_clientes: "pessoas",
   // Escritório: o que é da casa, e não de um cliente.
   helpdesk: "escritorio",
   tech_controle_interno: "escritorio",
@@ -150,9 +146,6 @@ const ENDERECOS_EXTRAS: readonly [string, GrupoDeCor][] = [
   // sem a linha da área no topo (BUG-1079, 05/12/2026).
   ["/sped-fiscal", "fiscal"],
   // As telas do DP que saem de Colaboradores.
-  ["/ferias", "pessoas"],
-  ["/colaboradores", "pessoas"],
-  ["/desligamentos", "pessoas"],
 ];
 
 const ROTAS: readonly [string, GrupoDeCor][] = [

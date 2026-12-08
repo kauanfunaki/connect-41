@@ -202,8 +202,43 @@ export async function setModuleSharedSectors(tenantId: string, code: string, sec
   if (!def) return;
   if (def.fixedSector && sectorCodes.length) throw new Error("Este módulo é exclusivo do setor de origem.");
   const prisma = getPrisma();
+  // A opção "Ver salário" de quem continua na lista atravessa a troca
+  // (08/12/2026): ligar outro setor não pode desligar a do Recrutamento. Quem
+  // sai e volta volta desligado — o padrão.
+  const veem = await lerSetoresQueVeemSalario(tenantId, code);
   await prisma.$transaction([
     prisma.tenantModuleSector.deleteMany({ where: { tenantId, moduleCode: code } }),
-    prisma.tenantModuleSector.createMany({ data: sectorCodes.map((sectorCode) => ({ tenantId, moduleCode: code, sectorCode })) }),
+    prisma.tenantModuleSector.createMany({
+      data: sectorCodes.map((sectorCode) => (veem.has(sectorCode) ? { tenantId, moduleCode: code, sectorCode, verSalario: true } : { tenantId, moduleCode: code, sectorCode })),
+    }),
   ]);
+}
+
+/**
+ * Os setores do "Também em…" da tela que veem o salário (08/12/2026, decisão
+ * do Kauan; a regra em src/lib/dp2/salarioRestrito.ts). Sem a coluna (deploy
+ * antes da migration) ou com o banco fora, nenhum — o salário fica restrito,
+ * o lado seguro. Lido à parte de `lerSetoresLigados` de propósito: a coluna
+ * faltando não pode tirar o "Também em…" de todas as telas.
+ */
+export async function lerSetoresQueVeemSalario(tenantId: string, moduleCode: string): Promise<Set<string>> {
+  try {
+    const linhas = await getPrisma().tenantModuleSector.findMany({
+      where: { tenantId, moduleCode, verSalario: true },
+      select: { sectorCode: true, verSalario: true },
+    });
+    return new Set(linhas.filter((l) => l.verSalario === true).map((l) => l.sectorCode));
+  } catch (err) {
+    console.error("[modulos] leitura do Ver salário", err);
+    return new Set();
+  }
+}
+
+/**
+ * Liga ou desliga o "Ver salário" de um setor do "Também em…" da tela.
+ * Devolve `false` quando o setor não está na lista da tela.
+ */
+export async function setVerSalarioDoSetor(tenantId: string, moduleCode: string, sectorCode: string, ver: boolean): Promise<boolean> {
+  const { count } = await getPrisma().tenantModuleSector.updateMany({ where: { tenantId, moduleCode, sectorCode }, data: { verSalario: ver } });
+  return count > 0;
 }

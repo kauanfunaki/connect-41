@@ -3,15 +3,19 @@
 // em Pessoas ligada à conta (`Person.linkedUserId`) e passa os registros.
 //
 // Fontes — só o que o Connect já sabe, nada novo a preencher:
-//   - férias do DP antigo (`Vacation`), aprovadas, programadas, em gozo ou
-//     concluídas: do início até a véspera do retorno (ou pelos dias);
-//   - férias do DP 2 (`Dp2Ferias`): do início do gozo pelos dias de gozo;
-//   - afastamentos (`Absence`): atestado, licença e afastamento que não foram
-//     reprovados; a falta só quando aprovada (a falta abonada). O afastamento
-//     sem retorno vale até hoje;
-//   - a folga da escala (`ScheduleEntry.dayOff`), fora a cancelada.
+//   - férias do DP (`Dp2Ferias`): do início do gozo pelos dias de gozo;
+//   - afastamentos do DP (os S-2230 de DP › eSocial, `afastamentosDoDp`): do
+//     início ao fim informado; sem fim, até hoje;
+//   - a folga da escala (`ScheduleEntry.dayOff`), fora a cancelada;
+//   - os atestados e as faltas abonadas lançados em DP › Colaboradores ›
+//     Atestados e faltas (`Dp2Ausencia`, 08/12/2026, decisão do Kauan: "é
+//     feito dentro do DP"). A falta injustificada não perdoa.
+//
+// Desde o DP único (MIG-1173, etapa 5) não há mais as férias e os
+// afastamentos do DP atual (`vacations`, `absences`).
 
 import { somarDias } from "@/lib/datas/calendario";
+import type { AfastamentoDoDp } from "@/lib/dp/ciclo";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -35,42 +39,50 @@ function pelosDias(inicio: string, dias: number): Periodo {
   return { inicio, fim: somarDias(inicio, Math.max(1, Math.floor(dias)) - 1) };
 }
 
-const FERIAS_QUE_VALEM = new Set(["APROVADA", "PROGRAMADA", "EM_GOZO", "CONCLUIDA"]);
-
-export function periodoDasFerias(v: { startDate: Date | null; returnDate: Date | null; days: number; status: string }): Periodo | null {
-  if (!v.startDate || !FERIAS_QUE_VALEM.has(v.status)) return null;
-  const inicio = iso(v.startDate);
-  if (v.returnDate) {
-    const fim = somarDias(iso(v.returnDate), -1);
-    return fim >= inicio ? { inicio, fim } : null;
-  }
-  return pelosDias(inicio, v.days);
-}
-
 export function periodoDasFeriasDoDp2(f: { inicioGozo: Date; diasGozo: number }): Periodo | null {
   return f.diasGozo > 0 ? pelosDias(iso(f.inicioGozo), f.diasGozo) : null;
 }
 
-export function periodoDoAfastamento(
-  a: { type: string; status: string; startDate: Date; returnDate: Date | null; lostDays: number | null },
-  hoje: string,
-): Periodo | null {
-  if (a.type === "RETORNO" || a.status === "REPROVADO") return null;
-  // A falta só conta abonada; lançada ou em análise ainda é falta.
-  if (a.type === "FALTA" && a.status !== "APROVADO") return null;
-  const inicio = iso(a.startDate);
-  if (a.returnDate) {
-    const fim = somarDias(iso(a.returnDate), -1);
-    return { inicio, fim: fim >= inicio ? fim : inicio };
-  }
-  if (a.lostDays && a.lostDays > 0) return pelosDias(inicio, a.lostDays);
-  // Afastado sem data de retorno: até hoje.
-  if (a.status === "AFASTADO" || a.type === "AFASTAMENTO" || a.type === "LICENCA") return { inicio, fim: hoje >= inicio ? hoje : inicio };
-  return { inicio, fim: inicio };
+/** O afastamento do DP (S-2230): do início ao fim informado (o último dia afastado); sem fim, até hoje. */
+export function periodoDoAfastamento(a: Pick<AfastamentoDoDp, "inicio" | "fim">, hoje: string): Periodo {
+  const fim = a.fim ?? hoje;
+  return { inicio: a.inicio, fim: fim >= a.inicio ? fim : a.inicio };
 }
 
 export function periodoDaFolgaDaEscala(e: { date: Date; dayOff: boolean; status: string }): Periodo | null {
   if (!e.dayOff || e.status === "CANCELADA") return null;
   const dia = iso(e.date);
   return { inicio: dia, fim: dia };
+}
+
+/** Os registros da ficha da pessoa, como o servidor lê (./servidor.ts, `ausenciasDaSequencia`). */
+export type RegistrosDeAusencia = {
+  feriasDoDp2: Parameters<typeof periodoDasFeriasDoDp2>[0][];
+  afastamentos: Parameters<typeof periodoDoAfastamento>[0][];
+  folgas: Parameters<typeof periodoDaFolgaDaEscala>[0][];
+  /**
+   * Os atestados e as faltas abonadas do DP, já como períodos
+   * (`ausenciasDoDpDasPessoas`, src/lib/dp2/ausenciasServidor.ts — a falta
+   * injustificada fica de fora lá).
+   */
+  atestadosEFaltasAbonadas?: Periodo[];
+};
+
+/**
+ * Os dias ausentes a partir dos registros de agora. A sequência não guarda
+ * nada no banco: é refeita a cada leitura com os registros do momento. Por
+ * isso o registro feito DEPOIS do dia (o atestado ou a falta abonada lançados
+ * no DP três dias depois, o afastamento, as férias gravadas depois, a folga
+ * marcada na escala retroativamente) conserta a sequência, o recorde ("maior") e as conquistas
+ * de sequência já na leitura seguinte (Notion 07/12, ponto 19.12, FUN-1192).
+ */
+export function ausenciasDosRegistros(r: RegistrosDeAusencia, hoje: string): Set<string> {
+  return diasDasAusencias(
+    [
+      ...r.feriasDoDp2.map(periodoDasFeriasDoDp2),
+      ...r.afastamentos.map((a) => periodoDoAfastamento(a, hoje)),
+      ...r.folgas.map(periodoDaFolgaDaEscala),
+      ...(r.atestadosEFaltasAbonadas ?? []),
+    ].filter((p): p is Periodo => p !== null),
+  );
 }

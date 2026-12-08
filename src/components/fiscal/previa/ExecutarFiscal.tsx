@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Clock, CheckCircle2, AlertTriangle, Play } from "lucide-react";
 import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
-import { CampoData } from "@/components/ui/CampoData";
+import { CampoPeriodo } from "@/components/ui/CampoPeriodo";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
@@ -98,8 +98,8 @@ export function OperacaoFiscal({ aba }: { aba: string }) {
       <BlocoFiscal titulo="Preparar pedido de teste">
         <div className="grid gap-4 sm:grid-cols-3">
           <CampoFiscal nome="Solicitante"><Input aria-label="Solicitante" maxLength={200} placeholder="Nome opcional" value={p.solicitante} onChange={(e) => campo("solicitante", e.target.value)} /></CampoFiscal>
-          <CampoFiscal nome="Data inicial"><CampoData aria-label="Data inicial" min="2026-09-01" max="2026-10-31" value={p.dataIni} onChange={(valor) => campo("dataIni", valor)} /></CampoFiscal>
-          <CampoFiscal nome="Data final"><CampoData aria-label="Data final" min="2026-09-01" max="2026-10-31" value={p.dataFim} onChange={(valor) => campo("dataFim", valor)} /></CampoFiscal>
+          {/* O período numa caixa só, com os atalhos (07/12/2026, MEL-1214), como no modo real. */}
+          <CampoFiscal nome="Período" className="sm:col-span-2"><CampoPeriodo aria-label="Período" min="2026-09-01" max="2026-10-31" de={p.dataIni} ate={p.dataFim} onChange={(v) => setP((atual) => ({ ...atual, dataIni: v.de, dataFim: v.ate }))} /></CampoFiscal>
         </div>
         <div className="mt-4 flex flex-wrap gap-5">
           {(["first_mile", "last_mile"] as const).map((etapa) => <Checkbox key={etapa} id={`exec-${etapa}`} label={ETAPAS_DA_EXTRACAO[etapa]} checked={p.etapas.includes(etapa)} onChange={(e) => campo("etapas", e.target.checked ? [...p.etapas, etapa] : p.etapas.filter((v) => v !== etapa))} />)}

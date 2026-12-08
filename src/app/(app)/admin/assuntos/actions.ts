@@ -24,6 +24,7 @@ import { getActiveSectors } from "@/lib/sectors";
 import { logAudit } from "@/lib/audit";
 import { validarAssunto } from "@/lib/solicitacoes/regras";
 import { listaDoAssunto } from "@/lib/solicitacoes/cartaoServidor";
+import { HREF_DOS_ASSUNTOS } from "@/lib/solicitacoes/listaDosAssuntos";
 
 export type AssuntoState = { error: string } | null;
 
@@ -91,8 +92,8 @@ export async function criarAssunto(_prev: AssuntoState, form: FormData): Promise
 
   await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "solicitacao_assunto.create", entityType: "ServiceRequestSubject", entityId: id, metadata: { label: v.dados.label, setor: v.dados.sectorCode, cartao: cardPipelineId !== null, linkPublico: publicLink } });
   if (publicLink) await registrarTrocaDoLink(ctx, id, v.dados.label, true);
-  revalidatePath("/admin/assuntos");
-  redirect("/admin/assuntos");
+  revalidatePath("/admin/portal");
+  redirect(HREF_DOS_ASSUNTOS);
 }
 
 /**
@@ -124,8 +125,8 @@ export async function atualizarAssunto(_prev: AssuntoState, form: FormData): Pro
 
   await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "solicitacao_assunto.update", entityType: "ServiceRequestSubject", entityId: id, metadata: { label: v.dados.label, setor: v.dados.sectorCode, cartao: cardPipelineId !== null, linkPublico: publicLink } });
   if (publicLink !== existe.publicLink) await registrarTrocaDoLink(ctx, id, v.dados.label, publicLink);
-  revalidatePath("/admin/assuntos");
-  redirect("/admin/assuntos");
+  revalidatePath("/admin/portal");
+  redirect(HREF_DOS_ASSUNTOS);
 }
 
 /** Liga ou desliga o assunto na lista do cliente. Devolve `null` no sucesso (contrato do botão com confirmação). */
@@ -148,6 +149,6 @@ export async function alternarAssunto(id: string): Promise<{ error: string } | n
     entityId: id,
     metadata: { label: assunto.label },
   });
-  revalidatePath("/admin/assuntos");
+  revalidatePath("/admin/portal");
   return null;
 }

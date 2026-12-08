@@ -27,14 +27,36 @@ export const MODULO_API_ESCRITA = "api_escrita";
  * não é módulo.
  */
 export const ESCOPOS_DA_CHAVE = {
-  "empresas:ler": { rotulo: "Empresas", descricao: "O cadastro das empresas", modulo: null },
-  "documentos-fiscais:ler": { rotulo: "Documentos fiscais", descricao: "As notas e o XML", modulo: "fiscal_documentos" },
-  "arquivos:ler": { rotulo: "Arquivos", descricao: "Os arquivos das empresas, com o conteúdo", modulo: "arquivos" },
-  "chamados:ler": { rotulo: "Chamados", descricao: "Os chamados", modulo: "helpdesk" },
-} as const satisfies Record<string, { rotulo: string; descricao: string; modulo: string | null }>;
+  "empresas:ler": { rotulo: "Empresas", descricao: "O cadastro das empresas", modulo: null, escrita: false },
+  "documentos-fiscais:ler": { rotulo: "Documentos fiscais", descricao: "As notas e o XML", modulo: "fiscal_documentos", escrita: false },
+  "arquivos:ler": { rotulo: "Arquivos", descricao: "Os arquivos das empresas, com o conteúdo", modulo: "arquivos", escrita: false },
+  "chamados:ler": { rotulo: "Chamados", descricao: "Os chamados", modulo: "helpdesk", escrita: false },
+  // A escrita da fase 2 (08/12/2026, FUN-1217): pede o módulo API (escrita), além
+  // do módulo do escopo, e o Idempotency-Key (ou o If-Match, na tarefa).
+  "chamados:escrever": { rotulo: "Abrir e comentar chamados", descricao: "Abre chamados e comenta neles, no nome da Integração", modulo: "helpdesk", escrita: true },
+  "arquivos:escrever": { rotulo: "Enviar arquivos", descricao: "Guarda arquivos nas pastas dos Arquivos, no nome da Integração", modulo: "arquivos", escrita: true },
+  "tarefas:escrever": { rotulo: "Mover tarefas", descricao: "Muda a coluna (a situação) das tarefas dos Quadros, no nome da Integração", modulo: null, escrita: true },
+  // A leitura da fase 5 (08/12/2026, FUN-1220).
+  "tarefas:ler": { rotulo: "Tarefas", descricao: "As tarefas dos Quadros, com o ETag para mover", modulo: null, escrita: false },
+  "pendencias:ler": { rotulo: "Pendências ao cliente", descricao: "Os pedidos de documento, informação e confirmação", modulo: "bpo_pendencias", escrita: false },
+  "guias:ler": { rotulo: "Guias", descricao: "As guias emitidas, com o vencimento e a linha digitável", modulo: null, escrita: false },
+  "dp:ler": { rotulo: "DP: colaboradores", descricao: "Os colaboradores do DP, com o CPF mascarado", modulo: "dp2_colaboradores", escrita: false },
+  "dados-pessoais:ler": {
+    rotulo: "Dados pessoais", descricao: "O CPF inteiro e a data de nascimento de quem aparece nas outras leituras (LGPD: só se a integração precisa)",
+    modulo: null, escrita: false,
+  },
+  // A chave única (fase 5): os robôs e as automações do Ops Center, no /api/ops.
+  "ops:*": { rotulo: "Ops Center", descricao: "Os robôs e as automações do Ops Center (/api/ops)", modulo: "tech_ops_center", escrita: false },
+} as const satisfies Record<string, { rotulo: string; descricao: string; modulo: string | null; escrita: boolean }>;
+/** Os escopos que a tela mostra em destaque, com o aviso: dado pessoal (LGPD). */
+export const ESCOPOS_EM_DESTAQUE: ReadonlySet<string> = new Set(["dados-pessoais:ler"]);
+/** A cópia de uma chave do Ops Center (fase 5): a pista não mostra nada do token `ops_`. */
+export const PISTA_DA_COPIA_DO_OPS = "ops_…";
 export type EscopoDaChave = keyof typeof ESCOPOS_DA_CHAVE;
 export const LISTA_DE_ESCOPOS_DA_CHAVE = Object.keys(ESCOPOS_DA_CHAVE) as EscopoDaChave[];
 export const ehEscopoDaChave = (v: string): v is EscopoDaChave => v in ESCOPOS_DA_CHAVE;
+/** O escopo grava: pede o módulo API (escrita) ligado, na criação da chave e em cada chamada. */
+export const ehEscopoDeEscrita = (e: EscopoDaChave): boolean => ESCOPOS_DA_CHAVE[e].escrita;
 
 /** Validade em dias; 0 é "não vence" (o Power BI que atualiza sozinho não pode cair num dia qualquer). */
 export const VALIDADES_DA_CHAVE = [90, 180, 365, 0] as const;
@@ -113,8 +135,8 @@ export const lerIps = (gravado: string | null) => (gravado ? gravado.split(",").
 export const novaChaveSchema = z.object({
   name: z.string({ error: "Dê um nome à chave." }).trim().min(1, "Dê um nome à chave.").max(120, "Use até 120 caracteres."),
   scopes: z
-    .array(z.enum(LISTA_DE_ESCOPOS_DA_CHAVE as [EscopoDaChave, ...EscopoDaChave[]], { error: "Escopo inválido." }), { error: "Escolha o que a chave pode ler." })
-    .min(1, "Escolha o que a chave pode ler.")
+    .array(z.enum(LISTA_DE_ESCOPOS_DA_CHAVE as [EscopoDaChave, ...EscopoDaChave[]], { error: "Escopo inválido." }), { error: "Escolha o que a chave pode fazer." })
+    .min(1, "Escolha o que a chave pode fazer.")
     .transform((lista) => LISTA_DE_ESCOPOS_DA_CHAVE.filter((e) => lista.includes(e))),
   environment: z.enum(AMBIENTES as [Ambiente, ...Ambiente[]], { error: "Escolha o ambiente." }).default("producao"),
   days: z.coerce.number({ error: "Escolha a validade." }).refine((d) => (VALIDADES_DA_CHAVE as readonly number[]).includes(d), "Escolha a validade."),
@@ -176,8 +198,12 @@ export type ChaveListada = {
   trocadaPor: string | null;
 };
 
-/** As rotas da leitura da onda 1, que só aceitam a chave do escritório. */
-export const ROTAS_DA_CHAVE = ["/api/v1/empresas", "/api/v1/documentos-fiscais", "/api/v1/arquivos", "/api/v1/chamados"] as const;
+/** As rotas que só aceitam a chave do escritório: a leitura da onda 1 e a escrita da fase 2 (as tarefas). */
+export const ROTAS_DA_CHAVE = [
+  "/api/v1/empresas", "/api/v1/documentos-fiscais", "/api/v1/arquivos", "/api/v1/chamados", "/api/v1/tarefas",
+  // A leitura da fase 5 (08/12/2026, FUN-1220).
+  "/api/v1/pendencias", "/api/v1/guias", "/api/v1/dp",
+] as const;
 export function ehRotaDaChave(pathname: string): boolean {
   return ROTAS_DA_CHAVE.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 }

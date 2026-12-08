@@ -221,7 +221,9 @@ export const RECORTES_DO_SETOR = ["sem_responsavel", "minhas", "aguardando", "do
 export type Recorte = (typeof RECORTES_DA_TRIAGEM)[number] | (typeof RECORTES_DO_SETOR)[number];
 
 export const ROTULO_DO_RECORTE: Record<Recorte, string> = {
-  triagem: "Triagem",
+  // "Triagem" até 07/12/2026: na pílula do topo (MEL-1190) é a conversa que
+  // ainda não tem setor, a do filete cinza. A chave na URL segue a mesma.
+  triagem: "Sem setor",
   pedidos: "Pedidos",
   minhas: "Minhas",
   todas: "Todas",
@@ -235,26 +237,51 @@ export const ROTULO_DO_RECORTE: Record<Recorte, string> = {
 export const DIAS_DAS_ENCERRADAS = 30;
 
 /**
- * Os recortes da lista para uma pessoa: os da triagem, os do setor, ou só
- * "Minhas". Quem vê todos os atendimentos (sem ser da triagem) ganha "Todas".
+ * Os recortes da lista para uma pessoa: "Todas" primeiro (o padrão, como no
+ * WhatsApp do Recrutamento), depois os da triagem, os do setor, ou só
+ * "Minhas". "Todas" é o que a pessoa já vê aberto: o servidor só manda as
+ * conversas dela, da fila e dos setores dela.
+ *
+ * Até 07/12/2026 a primeira era a fila de quem vê ("Triagem" ou "Sem
+ * responsável") e "Todas" só existia para a triagem e para quem vê tudo; com
+ * as pílulas Todas / Sem setor / Minhas no topo (MEL-1190, escolha 13 · A),
+ * "Todas" vale para todo mundo e abre a tela.
  */
 export function recortesDe(e: { triagem: boolean; meus: readonly string[]; geridos: readonly string[]; veTudo?: boolean }): Recorte[] {
-  const lista: Recorte[] = [];
-  if (e.triagem) lista.push(...RECORTES_DA_TRIAGEM);
+  const lista: Recorte[] = ["todas"];
+  const incluir = (r: Recorte) => {
+    if (!lista.includes(r)) lista.push(r);
+  };
+  if (e.triagem) RECORTES_DA_TRIAGEM.forEach(incluir);
   if (e.meus.length > 0) {
     for (const r of RECORTES_DO_SETOR) {
       if (r === "do_setor" && e.geridos.length === 0) continue;
-      if (!lista.includes(r)) lista.push(r);
+      incluir(r);
     }
   } else if (e.triagem) {
-    lista.push("aguardando", "encerradas");
+    incluir("aguardando");
+    incluir("encerradas");
   }
-  if (lista.length === 0) lista.push("minhas", "aguardando", "encerradas");
-  if (e.veTudo && !lista.includes("todas")) {
-    const antesDe = lista.indexOf("aguardando");
-    lista.splice(antesDe === -1 ? lista.length : antesDe, 0, "todas");
-  }
+  if (lista.length === 1) ["minhas", "aguardando", "encerradas"].forEach((r) => incluir(r as Recorte));
   return lista;
+}
+
+/**
+ * As pílulas do topo da lista (07/12/2026, Notion 07/12, ponto 10, MEL-1190):
+ * Todas, a fila sem dono (para quem vê a triagem, "Sem setor"; no setor, "Sem
+ * responsável") e Minhas — o desenho do WhatsApp do Recrutamento. Os outros
+ * recortes da pessoa (Pedidos, Aguardando, Do setor, Encerradas) vão no
+ * seletor ao lado da busca (`outrosRecortes`).
+ */
+export function pilulasDaCaixa(recortes: readonly Recorte[], geral: boolean): Recorte[] {
+  const fila: Recorte = geral && recortes.includes("triagem") ? "triagem" : "sem_responsavel";
+  return (["todas", fila, "minhas"] as Recorte[]).filter((r) => recortes.includes(r));
+}
+
+/** Os recortes que não viraram pílula, na ordem da pessoa. */
+export function outrosRecortes(recortes: readonly Recorte[], geral: boolean): Recorte[] {
+  const pilulas = pilulasDaCaixa(recortes, geral);
+  return recortes.filter((r) => !pilulas.includes(r));
 }
 
 export type CartaoParaRecorte = {

@@ -19,6 +19,7 @@ import { HEADER_SETOR_DE_ORIGEM } from "@/lib/auth/setorDeOrigem";
 import { ehHostDoSite } from "@/lib/site/host";
 import { ehChamadaDeAcao, respostaDaAcaoSemSessao } from "@/lib/auth/sessaoNaAcao";
 import { cspDasTelas, gerarNonce } from "@/lib/seguranca/csp";
+import { CABECALHO_DO_CAMINHO, caminhoComSlug } from "@/lib/tenants/slugAnterior";
 import {
   COOKIE_DE_ENTRADA,
   COOKIE_DE_TESTE,
@@ -154,6 +155,9 @@ const IDENTITY_HEADERS = [
   // Setor ativo é só filtro de visão, não permissão — mas ainda assim não pode
   // vir do cliente: quem o define é este proxy, a partir do host e do cookie.
   HEADER_SETOR_ATIVO,
+  // O caminho dos links públicos com slug (08/12/2026, MIG-1195): é ele que diz
+  // ao layout para onde redirecionar o slug antigo. Quem põe é este proxy.
+  CABECALHO_DO_CAMINHO,
 ];
 
 function stripIdentityHeaders(headers: Headers): void {
@@ -318,11 +322,10 @@ function proxyDoPortalDeCarreiras(req: NextRequest, config: ConfigDeCarreiras): 
       destino.pathname = rota.para;
       return NextResponse.rewrite(destino, { request: { headers } });
     }
-    case "redirecionar": {
-      const destino = req.nextUrl.clone();
-      destino.pathname = rota.para;
-      return NextResponse.redirect(destino, 308);
-    }
+    case "redirecionar":
+      // O destino é o endereço principal do portal (configuração), com o caminho
+      // que rotaNoHostDeCarreiras devolveu: nunca outro host vindo do pedido.
+      return NextResponse.redirect(`https://${config.principal}${rota.para}${search}`, 308);
     case "nao-encontrada":
       if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
       return new NextResponse(PAGINA_NAO_ENCONTRADA, {
@@ -404,7 +407,13 @@ async function proxyDoConnect(req: NextRequest) {
   // na verificação do app, e ela não pode pedir login (06/10/2026).
   // `/robots.txt` também (07/12/2026, BUG-1168): o buscador o lê sem sessão, e
   // o redirect para o login entregava HTML no lugar do arquivo (src/app/robots.ts).
-  if (pathname === "/carreiras" || pathname === "/sobre" || pathname === "/robots.txt" || PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
+  // `/desenvolvedores` também (08/12/2026, FUN-1219): o portal da API, para o TI do
+  // cliente, sem dado de escritório (só o contrato e a chave pública do sandbox).
+  if (pathname === "/carreiras" || pathname === "/sobre" || pathname === "/robots.txt" || pathname === "/desenvolvedores" || PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
+    // O link com o slug antigo do escritório (08/12/2026, MIG-1195): o layout do
+    // portal de vagas e o do pedido público leem daqui o caminho e a query para
+    // redirecionar ao slug de agora (src/lib/tenants/slugAnterior.ts).
+    if (caminhoComSlug(pathname)) headers.set(CABECALHO_DO_CAMINHO, `${pathname}${req.nextUrl.search}`);
     return NextResponse.next({ request: { headers } });
   }
 

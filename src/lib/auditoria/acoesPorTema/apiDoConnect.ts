@@ -4,10 +4,16 @@
 // chamadas e aparecem na Auditoria no tipo "API" (consultaDoLog.ts).
 
 import type { DescricaoDaAcao } from "../acoes";
-import { c, e } from "./verbos";
+import { c, e, o, x } from "./verbos";
 
 export const ACOES_DA_API_DO_CONNECT: Readonly<Record<string, DescricaoDaAcao>> = {
   "chave_api.create": c("criou a chave de API", { chaveDoNome: "nome" }),
   "chave_api.rotate": e("trocou a chave de API", { chaveDoNome: "nome" }),
   "chave_api.revoke": e("revogou a chave de API", { chaveDoNome: "nome" }),
+  // Os webhooks de saída (08/12/2026, FUN-1218): o segredo nunca vai nos detalhes.
+  "webhook.create": c("cadastrou o webhook", { chaveDoNome: "nome" }),
+  "webhook.update": e("pausou ou retomou o webhook", { chaveDoNome: "nome" }),
+  "webhook.delete": x("excluiu o webhook", { chaveDoNome: "nome" }),
+  "webhook.test": o("testou o webhook", { chaveDoNome: "nome" }),
+  "webhook.resend": o("reenviou uma entrega do webhook", { chaveDoNome: "nome" }),
 };

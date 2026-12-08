@@ -35,6 +35,8 @@ import { avisarMensagemNova } from "@/lib/whatsapp/conversas";
 import { avisarSobreConversa } from "@/lib/whatsapp/avisos";
 import { respondeAMidia, rotuloDaMidia, textoDaMidia } from "@/lib/whatsapp/midia";
 import { avisarSobreAVaga } from "@/lib/recrutamento/avisos";
+import { AVISO_DE_TRANSFERENCIA, apresentacaoDoAssistente, avisoDeTransferencia } from "@/lib/whatsapp/canalDoRecrutamento";
+import { configDoCanalDoRecrutamento } from "@/lib/whatsapp/canalDoRecrutamentoDados";
 import { montarPerguntaComHistorico, MAX_MENSAGENS_NO_HISTORICO } from "@/lib/whatsapp/historico";
 import {
   nomeConfere,
@@ -128,6 +130,16 @@ function motivoDoPedidoDeAjuda(propostas: { ferramenta: string; argumentos: Reco
 async function nomeDoEscritorio(tenantId: string): Promise<string> {
   const tenant = await getPrisma().tenant.findUnique({ where: { id: tenantId }, select: { name: true } });
   return tenant?.name.trim() || "nossa empresa";
+}
+
+/**
+ * O nome do escritório e a apresentação do assistente: a do canal do
+ * Recrutamento em Configurações › Atendimento, quando alguém a editou, ou a
+ * de sempre (08/12/2026, MEL-1211).
+ */
+async function apresentacaoDoCanal(tenantId: string): Promise<{ escritorio: string; apresentacao: string }> {
+  const [escritorio, canal] = await Promise.all([nomeDoEscritorio(tenantId), configDoCanalDoRecrutamento(tenantId)]);
+  return { escritorio, apresentacao: apresentacaoDoAssistente(canal, escritorio) };
 }
 
 /** Grava a mensagem recebida e diz quando. `null` quando já tínhamos visto este id. */
@@ -250,18 +262,15 @@ async function transferir(threadId: string, motivo: string): Promise<void> {
   await avisarSobreConversa(threadId, { tipo: "transferida", motivo });
 }
 
-/**
- * O que o candidato lê quando o robô passa a conversa sem ter respondido.
- *
- * Sem isto, para quem está do outro lado o robô simplesmente parou — visto em
- * 25/09: a resposta saiu vazia, a conversa foi para uma pessoa, e o candidato
- * mandou mais duas mensagens sem retorno. Não promete prazo: quem assume pode
- * demorar, e prometer e não cumprir é pior.
- */
-export const AVISO_DE_TRANSFERENCIA =
-  "Vou chamar alguém da equipe de Recrutamento para continuar com você por aqui. Assim que puderem, te respondem. 🙂";
+/** O aviso de sempre — mora em `canalDoRecrutamento.ts` desde 08/12/2026. */
+export { AVISO_DE_TRANSFERENCIA };
 
-/** Avisa o candidato da transferência. Falha no envio não impede a transferência. */
+/**
+ * Avisa o candidato da transferência. Falha no envio não impede a transferência.
+ *
+ * O texto segue o horário do canal do Recrutamento (08/12/2026, MEL-1211): fora
+ * dele, e com o aviso de fora do horário preenchido, sai esse; senão, o de sempre.
+ */
 async function avisarCandidato(params: {
   tenantId: string;
   threadId: string;
@@ -270,7 +279,8 @@ async function avisarCandidato(params: {
   paraE164: string;
 }): Promise<void> {
   try {
-    await enviarERegistrar({ ...params, texto: AVISO_DE_TRANSFERENCIA, automatica: true });
+    const texto = avisoDeTransferencia(await configDoCanalDoRecrutamento(params.tenantId), new Date());
+    await enviarERegistrar({ ...params, texto, automatica: true });
   } catch (err) {
     console.error("[whatsapp] aviso de transferência não saiu", params.threadId, err);
   }
@@ -446,7 +456,7 @@ async function atenderNaVez(
     return "saída confirmada";
   }
 
-  const escritorio = await nomeDoEscritorio(conexao.tenantId);
+  const { escritorio, apresentacao } = await apresentacaoDoCanal(conexao.tenantId);
 
   // ─── Vínculo com a candidatura ────────────────────────────────────────────
   //
@@ -458,7 +468,7 @@ async function atenderNaVez(
     const enviar = (texto: string) =>
       enviarPartes(
         { tenantId: conexao.tenantId, threadId: thread.id, provedor, config, paraE164: m.de },
-        montarMensagens(texto, decisao.apresentar, escritorio),
+        montarMensagens(texto, decisao.apresentar, escritorio, apresentacao),
         null
       );
 
@@ -586,7 +596,7 @@ async function atenderNaVez(
 
   await enviarPartes(
     { tenantId: conexao.tenantId, threadId: thread.id, provedor, config, paraE164: m.de },
-    montarMensagens(desfecho.texto, decisao.apresentar, escritorio),
+    montarMensagens(desfecho.texto, decisao.apresentar, escritorio, apresentacao),
     resposta.runId ?? null
   );
 
@@ -751,11 +761,11 @@ async function tratarDocumento(
   const saidas = await prisma.whatsappMessage.count({
     where: { threadId: thread.id, direction: "SAIDA", status: "ENVIADA", createdAt: { gte: desde } },
   });
-  const escritorio = await nomeDoEscritorio(conexao.tenantId);
+  const { escritorio, apresentacao } = await apresentacaoDoCanal(conexao.tenantId);
   const responder = (texto: string) =>
     enviarPartes(
       { tenantId: conexao.tenantId, threadId: thread.id, provedor, config, paraE164: i.de },
-      montarMensagens(texto, saidas === 0, escritorio),
+      montarMensagens(texto, saidas === 0, escritorio, apresentacao),
       null
     );
 

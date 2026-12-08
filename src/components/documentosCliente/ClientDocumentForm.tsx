@@ -9,7 +9,8 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Aviso } from "@/components/ui/Aviso";
-import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import type { Opcao } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { CampoGuardarNosArquivos } from "@/components/arquivos/CampoGuardarNosArquivos";
 import { CampoAnexoDosArquivos } from "@/components/documentosCliente/CampoAnexoDosArquivos";
 import type { ArquivoParaOEnvio } from "@/lib/envios/anexoDosArquivos";
@@ -70,15 +71,13 @@ export function ClientDocumentForm({ action, companyId, empresas, documentId, ca
 
       {empresas && (
         <CampoForm label="Empresa" htmlFor="companyId" required dica="O documento aparece no portal das pessoas do cliente desta empresa, depois de publicado.">
-          <SearchableSelect
+          <CampoDeEmpresa
             id="companyId"
             name="companyId"
-            options={empresas}
+            opcoes={empresas}
             defaultValue={companyId}
-            avatar
-            lembrarRecentes="empresas"
-            placeholder="Buscar empresa…"
             onChange={(v) => setEmpresaId(v || null)}
+            required
           />
         </CampoForm>
       )}

@@ -19,7 +19,14 @@ import { aparenciaDoEscritorio } from "@/lib/aparencia/leitura";
 import { AZUL_DO_CONNECT } from "@/lib/aparencia/paletas";
 import { ContaGithub } from "@/components/configuracoes/ContaGithub";
 import { accountLinkView } from "@/lib/github/conta";
-import { atualizarMeuPerfil, alterarMinhaSenha, desvincularGithub } from "./actions";
+import { SeuAniversario } from "@/components/configuracoes/SeuAniversario";
+import { aniversarioPorExtenso, mesDiaDoNascimento } from "@/lib/home/ocasioes";
+import { datasDaPessoa } from "@/lib/home/entradaDoDia";
+import { mesEAnoPorExtenso } from "@/lib/perfil/cartao";
+import { lerCartaoDePerfil, lerMinhasOpcoesDoPerfil } from "@/lib/perfil/cartaoServidor";
+import { OQueOsColegasVeem } from "@/components/configuracoes/OQueOsColegasVeem";
+import { salvarOQueOsColegasVeem } from "./perfil-actions";
+import { atualizarMeuPerfil, alterarMinhaSenha, desvincularGithub, salvarMeuAniversario } from "./actions";
 
 // Configurações da conta do próprio usuário — o que antes era só um botão
 // desabilitado ("Em breve") no rodapé da sidebar pra quem não é admin. Nada
@@ -33,7 +40,27 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
   const [me, { labels: sectorLabels, colors: sectorColors }, github, params, aparencia] = await Promise.all([
     prisma.user.findFirst({
       where: { id: ctx.userId, tenantId: ctx.tenantId },
-      select: { name: true, email: true, photoUrl: true, accentColor: true },
+      select: {
+        name: true,
+        email: true,
+        photoUrl: true,
+        accentColor: true,
+        // O aniversário (FUN-1066): o daqui e, sem ele, o da ficha ligada à conta.
+        birthdayMonthDay: true,
+        // A entrada e o cargo da ficha, só para a própria pessoa ver o que o
+        // cartão de perfil mostraria (FUN-1193).
+        linkedPerson: {
+          select: {
+            tenantId: true,
+            birthDate: true,
+            isInternal: true,
+            admissionDate: true,
+            dismissalDate: true,
+            employmentStatus: true,
+            cargo: { select: { name: true } },
+          },
+        },
+      },
     }),
     getSectorMaps(ctx.tenantId),
     // Só quem vê GitHub (o Tech e os administradores) tem a seção.
@@ -44,6 +71,24 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
     aparenciaDoEscritorio(ctx.tenantId),
   ]);
   if (!me) notFound();
+
+  // O cartão de perfil (FUN-1193): as opções, o que cada uma mostraria e o
+  // cartão de hoje para a prévia. Sem a migration, a prévia some e tudo fica
+  // desligado — a tela não cai.
+  const [opcoesDoPerfil, cartaoDeHoje] = await Promise.all([
+    lerMinhasOpcoesDoPerfil(ctx),
+    lerCartaoDePerfil(ctx, ctx.userId).catch((err: unknown) => {
+      console.error("[configuracoes] prévia do cartão de perfil", err);
+      return null;
+    }),
+  ]);
+  const ficha = me.linkedPerson && me.linkedPerson.tenantId === ctx.tenantId ? me.linkedPerson : null;
+  const datas = datasDaPessoa({ birthdayMonthDay: me.birthdayMonthDay, linkedPerson: ficha });
+  const valoresDoPerfil = {
+    aniversario: datas.aniversario ? aniversarioPorExtenso(datas.aniversario) : null,
+    desde: datas.admissao ? mesEAnoPorExtenso(datas.admissao) : null,
+    cargo: ficha?.cargo?.name?.trim() || null,
+  };
 
   const roleLabel = ROLE_LABELS[ctx.role as keyof typeof ROLE_LABELS] ?? ctx.role;
   // Quem configura o escritório (o `menuDasConfiguracoes` de 14/10/2026) vê
@@ -98,6 +143,21 @@ export default async function ConfiguracoesPage({ searchParams }: { searchParams
       <BlocosDeConfiguracao>
         <SecaoDeConfiguracao titulo="Segurança" descricao="Troque a sua senha de acesso ao Connect.">
           <AlterarSenhaForm action={alterarMinhaSenha} />
+        </SecaoDeConfiguracao>
+
+        <SecaoDeConfiguracao id="aniversario" titulo="Aniversário" descricao="Para a abertura do dia lembrar o seu aniversário. Só dia e mês. Os colegas só veem se você ligar em “O que os colegas veem”.">
+          <SeuAniversario aniversario={me.birthdayMonthDay} daFicha={mesDiaDoNascimento(ficha?.birthDate)} action={salvarMeuAniversario} />
+        </SecaoDeConfiguracao>
+
+        {/* O cartão de perfil (08/12/2026, FUN-1193): o que os colegas veem
+            ao clicar no seu nome ou na sua foto. Tudo nasce desligado, e só
+            você liga. */}
+        <SecaoDeConfiguracao
+          id="o-que-os-colegas-veem"
+          titulo="O que os colegas veem"
+          descricao="Ao clicar no seu nome ou na sua foto, os colegas do escritório veem um cartão com a sua foto, o seu nome, os seus setores e as suas conquistas mais raras da Academia (se você aparece no ranking). O resto só aparece se você ligar aqui."
+        >
+          <OQueOsColegasVeem opcoes={opcoesDoPerfil} valores={valoresDoPerfil} cartao={cartaoDeHoje} action={salvarOQueOsColegasVeem} />
         </SecaoDeConfiguracao>
 
         {github && (

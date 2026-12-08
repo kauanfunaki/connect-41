@@ -122,7 +122,7 @@ export async function planilhaDosRelatorios(titulo: string, calculos: readonly C
   const pessoas = [...calculos].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   const t = totaisDoRelatorio(pessoas);
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Connect · DP 2";
+  wb.creator = "Connect · DP";
 
   // Resumo
   const resumo = aba(wb, "Resumo", `Resumo da folha · ${titulo}`, [

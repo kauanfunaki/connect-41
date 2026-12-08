@@ -62,7 +62,7 @@ export function pdfDaRelacao(titulo: string, lista: readonly EmpregadoDaRelacao[
 
 export async function planilhaDaRelacao(titulo: string, lista: readonly EmpregadoDaRelacao[]): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Connect · DP 2";
+  wb.creator = "Connect · DP";
   const ws = wb.addWorksheet("Empregados");
   ws.addRow([`Relação de empregados · ${titulo}`]).font = { bold: true, size: 12 };
   ws.addRow([]);

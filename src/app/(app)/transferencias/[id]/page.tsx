@@ -236,7 +236,7 @@ export default async function HandoffDetailPage({
     <Card as="section" aria-label="Detalhes" className={`p-5 ${className}`}>
       <h2 className="text-section font-semibold text-fg mb-3">Detalhes</h2>
       <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 text-ui">
-        <dt className="text-fg-muted">{handoff.entityType === "COMPANY" ? "Empresa" : "Pessoa"}</dt>
+        <dt className="text-fg-muted">{handoff.entityType === "COMPANY" ? "Empresa" : "Colaborador"}</dt>
         <dd className="min-w-0 break-words">
           {entidade ? (
             <Link href={entityHref} className="font-medium text-fg hover:text-brand transition-colors">

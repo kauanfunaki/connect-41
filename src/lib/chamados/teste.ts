@@ -24,15 +24,23 @@ export function atalhosDoTeste(hojeKey: string, feriados: ReadonlySet<string>): 
   return ATALHOS_DO_TESTE.map(dias => ({ dias, ate: somarDiasUteis(hojeKey, dias, feriados) }));
 }
 
-export const RETORNOS = ["ok", "problema", "nao_testou", "outro"] as const;
+/**
+ * Os retornos do teste. "ressalva" (07/12/2026, escolha A do tema 16,
+ * MEL-1215): funcionou, mas com um senão — conclui o chamado como o "ok" e
+ * registra a ressalva no histórico (o texto é obrigatório). "outro" saiu da
+ * tela na mesma data e fica aqui pelos retornos já gravados.
+ */
+export const RETORNOS = ["ok", "ressalva", "problema", "nao_testou", "outro"] as const;
 export type Retorno = (typeof RETORNOS)[number];
-export const ROTULOS_DO_RETORNO: Record<Retorno, string> = { ok: "Deu tudo certo", problema: "Encontrei um problema", nao_testou: "Não consegui testar", outro: "Outro" };
+/** As palavras da faixa de teste (tema 16A): "Funcionou", "Funcionou, com ressalva", "Não funcionou". Eram "Deu tudo certo" e "Encontrei um problema". */
+export const ROTULOS_DO_RETORNO: Record<Retorno, string> = { ok: "Funcionou", ressalva: "Funcionou, com ressalva", problema: "Não funcionou", nao_testou: "Não consegui testar", outro: "Outro" };
 /** O que o retorno faz com o chamado: conclui, volta para o atendimento ou fica em teste, com a decisão para quem atende. */
-export const EFEITO_DO_RETORNO: Record<Retorno, Status | null> = { ok: "RESOLVIDO", problema: "EM_ANDAMENTO", nao_testou: null, outro: null };
+export const EFEITO_DO_RETORNO: Record<Retorno, Status | null> = { ok: "RESOLVIDO", ressalva: "RESOLVIDO", problema: "EM_ANDAMENTO", nao_testou: null, outro: null };
 /** O retorno que fica esperando quem atende decidir entre prorrogar e concluir. */
 export const esperaDecisao = (retorno: string | null | undefined): retorno is "nao_testou" | "outro" => retorno === "nao_testou" || retorno === "outro";
 
 const TEXTO_OBRIGATORIO: Record<Exclude<Retorno, "ok">, string> = {
+  ressalva: "Conte qual é a ressalva.",
   problema: "Descreva o problema que encontrou.",
   nao_testou: "Conte por que não conseguiu testar.",
   outro: "Conte como foi o teste.",
@@ -41,7 +49,7 @@ const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Escolha a data do prazo.");
 export const pedidoDeTesteSchema = z.object({ ate: dia, oQueTestar: z.string().trim().max(1000).default("") });
 export const prorrogacaoDoTesteSchema = z.object({ ate: dia, motivo: z.string().trim().max(1000).default("") });
 export const retornoDoTesteSchema = z.object({ retorno: z.enum(RETORNOS), texto: z.string().trim().max(2000).default("") }).superRefine((r, ctx) => {
-  // Só "Deu tudo certo" dispensa o texto: o resto precisa dizer o que houve.
+  // Só "Funcionou" dispensa o texto: o resto precisa dizer o que houve.
   if (r.retorno !== "ok" && r.texto.length < 5) ctx.addIssue({ code: "custom", path: ["texto"], message: TEXTO_OBRIGATORIO[r.retorno] });
 });
 
@@ -66,6 +74,30 @@ export function estadoDoTeste(chamado: { status: string; testDueAt: Date | strin
   if (!emTeste(chamado.status) || !chamado.testDueAt) return null;
   return new Date(chamado.testDueAt) < agora ? "vencido" : "em_teste";
 }
+/**
+ * Quanto falta para o fim do prazo do teste, contado em dias de Brasília
+ * (07/12/2026, tema 16A): "vence hoje", "falta 1 dia", "faltam 3 dias". Nulo
+ * quando já venceu (a tela diz "o prazo era…").
+ */
+export function quantoFaltaNoTeste(testDueAt: Date | string, agora: Date): string | null {
+  if (new Date(testDueAt) < agora) return null;
+  const dias = Math.round((Date.parse(`${diaDoPrazo(testDueAt)}T12:00:00Z`) - Date.parse(`${saoPauloParts(agora).dateKey}T12:00:00Z`)) / 86_400_000);
+  if (dias <= 0) return "vence hoje";
+  return dias === 1 ? "falta 1 dia" : `faltam ${dias} dias`;
+}
+
+/**
+ * O "O que testar" em itens, para a lista que quem testa marca (tema 16A): um
+ * por linha, sem o marcador que a pessoa digitou ("-", "•", "*", "1.", "1)").
+ * Texto de uma linha só vira um item.
+ */
+export function itensDoQueTestar(texto: string | null | undefined): string[] {
+  return (texto ?? "")
+    .split(/\r?\n/)
+    .map(l => l.trim().replace(/^(?:[-•*]|\d+[.)])\s*/, "").trim())
+    .filter(Boolean);
+}
+
 /** "Em teste até 01/12" ou "Teste vencido em 01/12". */
 export function rotuloDoTeste(chamado: { status: string; testDueAt: Date | string | null }, agora: Date): string | null {
   const estado = estadoDoTeste(chamado, agora);
@@ -122,12 +154,13 @@ export function descreverEventoDoTeste(dados: unknown, quem: string): { texto: s
     case "prorrogado": return { texto: `${quem} prorrogou o teste até ${diaCurto(e.ate)}`, ...detalhe(e.motivo) };
     case "retorno": {
       const frase: Record<Retorno, string> = {
-        ok: `${quem} testou: deu tudo certo, e o chamado foi concluído`,
-        problema: `${quem} testou e encontrou um problema; o chamado voltou para o atendimento`,
+        ok: `${quem} testou: funcionou, e o chamado foi concluído`,
+        ressalva: `${quem} testou: funcionou, com ressalva, e o chamado foi concluído`,
+        problema: `${quem} testou e não funcionou; o chamado voltou para o atendimento`,
         nao_testou: `${quem} respondeu o teste: não conseguiu testar`,
         outro: `${quem} respondeu o teste`,
       };
-      return { texto: frase[e.retorno], ...detalhe(e.texto) };
+      return { texto: frase[e.retorno], ...detalhe(e.texto, e.retorno === "ressalva" ? "Ressalva: " : "") };
     }
     case "concluido": return { texto: e.retorno ? `${quem} concluiu o chamado depois do retorno “${ROTULOS_DO_RETORNO[e.retorno]}”` : `${quem} concluiu o chamado sem retorno do teste` };
     case "encerrado": return { texto: `${quem} encerrou o teste ao passar o chamado para ${ROTULOS[e.para as Status] ?? "outra situação"}` };

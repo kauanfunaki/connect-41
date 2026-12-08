@@ -7,6 +7,10 @@ A API pública do Connect, em `/api/v1`. As decisões de estrutura estão no FUN
 |---|---|---|
 | 0 | `X-Request-Id` em toda resposta, `GET /api/v1/eu`, OpenAPI gerado do zod, erro do Ops com `code` | FUN-1160 |
 | 1 | Chave do escritório `c41k_`, leitura de empresas, documentos fiscais, arquivos e chamados | FUN-1161 |
+| 2 | Escrita: abrir e comentar chamado, enviar arquivo, mover tarefa; `Idempotency-Key` e `If-Match` | FUN-1217 |
+| 3 | Webhooks de saída: fila, assinatura HMAC com horário, retentativa, registro de entregas | FUN-1218 |
+| 4 | Portal `/desenvolvedores`, sandbox de demonstração, limites da API por plano | FUN-1219 |
+| 5 | DP com `dp:ler` e `dados-pessoais:ler`; tarefas, pendências e guias em leitura; chaves do Ops na chave única | FUN-1220 |
 
 ## Como chamar
 
@@ -90,10 +94,20 @@ nó HTTP Request do n8n. O endereço em `servers` é o do host que pediu.
 | `documentos-fiscais:ler` | as notas e o XML | Documentos fiscais |
 | `arquivos:ler` | os Arquivos, com o conteúdo | Arquivos |
 | `chamados:ler` | os chamados | Chamados |
+| `chamados:escrever` | abre e comenta chamados (fase 2) | Chamados e API (escrita) |
+| `arquivos:escrever` | envia arquivos para as pastas (fase 2) | Arquivos e API (escrita) |
+| `tarefas:escrever` | muda a coluna das tarefas dos Quadros (fase 2) | API (escrita) |
+| `tarefas:ler` | as tarefas dos Quadros, com o ETag (fase 5) | — |
+| `pendencias:ler` | as pendências ao cliente (fase 5) | Pendências ao cliente |
+| `guias:ler` | as guias emitidas (fase 5) | — |
+| `dp:ler` | os colaboradores do DP, com o CPF mascarado (fase 5) | DP 2: Colaboradores |
+| `dados-pessoais:ler` | o CPF inteiro e a data de nascimento nas outras leituras (fase 5, em destaque na tela) | — |
+| `ops:*` | os robôs e as automações do Ops Center, no `/api/ops` (fase 5) | Ops Center |
 
 Além do módulo do escopo, a API pede o módulo **API (leitura)** (`api_leitura`), ligado por padrão
 e incluso em todo plano; o escritório pode desligar em Setores e módulos. **API (escrita)**
-(`api_escrita`) nasce desligado e fica para os planos de cima: a escrita chega na fase 2.
+(`api_escrita`) nasce desligado e fica para os planos de cima: a escrita (fase 2) e os webhooks
+(fase 3) pedem ele.
 
 ### Rotas da onda 1
 
@@ -105,7 +119,8 @@ e incluso em todo plano; o escritório pode desligar em Setores e módulos. **AP
 | `GET /api/v1/chamados`, `/{id}` | `chamados:ler` | `situacao`, `setor` |
 
 - Sem os dados pessoais (CPF do cliente pessoa física, responsável legal, nomes de quem abriu ou
-  atende o chamado): eles entram com escopo próprio na fase 5.
+  atende o chamado). Desde a fase 5, o CPF do cliente pessoa física sai em `cpf`, mascarado sem
+  `dados-pessoais:ler`.
 - A nota que saiu da origem continua na lista com `removed: true`; o arquivo da lixeira, com
   `deletedAt` — para a sincronização apagar do lado de lá. O conteúdo do arquivo da lixeira não sai.
 - O XML vem do motor do SPED (como o "Baixar os XML" da tela): só a nota que veio do motor com o XML
@@ -154,6 +169,254 @@ entra na `audit_logs`.
 | `quota_exceeded` | 429 | o escritório passou da cota do dia |
 | `unavailable` | 503 | o motor do SPED (o XML) não está ligado ou não respondeu |
 
+## A escrita (fase 2, FUN-1217)
+
+A chave do escritório também grava, em quatro rotas. A escrita pede o escopo de escrita, o módulo
+do escopo e o módulo **API (escrita)** (`api_escrita`, desligado por padrão, dos planos de cima):
+sem ele, a chave nem nasce com escopo de escrita, e a chamada responde 403 `module_disabled`.
+
+| Rota | Escopo | Pede | Responde |
+|---|---|---|---|
+| `POST /api/v1/chamados` | `chamados:escrever` | `Idempotency-Key` | 201, o chamado (como no `GET /{id}`) |
+| `POST /api/v1/chamados/{id}/comentarios` | `chamados:escrever` | `Idempotency-Key` | 201, o comentário |
+| `POST /api/v1/arquivos` | `arquivos:escrever` | `Idempotency-Key`, multipart | 201, o arquivo (como na lista) |
+| `PATCH /api/v1/tarefas/{id}/situacao` | `tarefas:escrever` | `If-Match` | 200, a tarefa, com `ETag` |
+
+- **Abrir chamado**: corpo `{ "description", "requesterSector", "title"?, "handlingSector"?, "priority"? }`.
+  É a tela Novo chamado: nasce em `AGUARDANDO_TRIAGEM`, com a categoria A classificar, e a triagem
+  roda depois da resposta (o motor de alertas retoma a que não terminar). O setor que pede segue a
+  regra de quem abre do escritório.
+- **Comentar**: `{ "body", "internal"? }`. `internal: true` é a nota da equipe, que quem pediu não vê.
+- **Enviar arquivo**: multipart com `pasta` (o id da pasta) e `arquivo`, um por chamada, até 10 MB,
+  com o tipo conferido pelos bytes, como no envio da tela.
+- **Mover tarefa**: `{ "stageId" }`, uma coluna da mesma lista. O cartão de uma solicitação ou de um
+  processo societário não se move pela API (409): quem decide a coluna dele é a solicitação ou o
+  processo.
+- Campo desconhecido no corpo é 422, como na consulta.
+
+### Com que acesso a chave grava
+
+Os registros do Connect pedem uma pessoa (quem abriu o chamado, quem enviou o arquivo). A escrita
+age como o **usuário técnico "Integração"** do escritório (decisão do Kauan de 08/12/2026, FUN-1217),
+e não com o acesso de quem criou a chave: essa pessoa sair ou deixar de administrar não para a
+integração.
+
+- **Um por escritório**, criado com a primeira chave que tem escopo de escrita (a chave de antes dele
+  o cria na primeira gravação). Trocar ou criar outra chave usa o mesmo.
+- **Papel**: a coordenação (`SECTOR_ADMIN`) de todos os setores ativos — o mínimo que os comandos pedem
+  em qualquer configuração (com "Só a coordenação" em quem abre chamado, o colaborador não abre; num
+  espaço dos Quadros em "Comentário", não move tarefa). Abaixo do administrador: não exclui nem mexe
+  em usuários, chaves ou configurações. Lista ou pasta de setor desativado responde 403 `forbidden`.
+- **Não é uma pessoa**: não entra (sem senha, inativo, e-mail `.invalid`), não aparece para escolher como
+  responsável, nas menções, nos aprovadores, em Usuários nem em Permissões, não conta no limite de
+  usuários do plano e não recebe aviso.
+- **Na Auditoria**: "Integração (chave <nome da chave>)", com o id da chave e o requestId nos detalhes.
+  Na tarefa, a atividade diz "pela API (<nome da chave>)".
+
+No código: `src/lib/usuarios/integracao.ts` (as regras) e `integracaoServidor.ts` (o banco); a marca é
+`users.technical`. Lista nova de usuários que lê também as contas inativas precisa de
+`technical: false` — o teste `src/lib/usuarios/integracao.test.ts` confere.
+
+### `Idempotency-Key`
+
+Obrigatório nos POST (sem ele, 428 `precondition_required`): um valor único por pedido, de 1 a 255
+caracteres visíveis — um uuid, ou o id do pedido no ERP. Fica 24 horas, com o SHA-256 do pedido
+(método, rota com o id e corpo; no arquivo, a pasta, o nome e o hash do conteúdo), em
+`api_idempotency_keys`, único por escritório e valor.
+
+- Mesmo valor e mesmo pedido: a resposta guardada volta igual, com `Idempotent-Replayed: true`, sem
+  gravar de novo. É o que deixa o n8n repetir depois de uma falha de rede sem abrir o chamado duas vezes.
+- Mesmo valor e outro pedido: 409 `idempotency_conflict`. Com o primeiro ainda em andamento, também
+  409, com `Retry-After`.
+- A gravação recusada (422, 404, 403) solta o valor: dá para corrigir e repetir com o mesmo.
+- A limpeza das vencidas roda no agendador interno, a cada 15 minutos.
+
+```bash
+curl -s https://app.useconnect.com.br/api/v1/chamados \
+  -H "Authorization: Bearer $CONNECT_CHAVE" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: erp-pedido-81723" \
+  -d '{"description":"A nota do fornecedor não chegou","requesterSector":"fiscal"}'
+```
+
+### `If-Match` da tarefa
+
+A tarefa não tem `version`: o `ETag` sai do `updatedAt` (`"t…"`). O `PATCH` pede `If-Match` com ele
+(sem, 428); diferente do atual, 412 `precondition_failed`, com o `ETag` de agora no cabeçalho e em
+`error.details.etag`. O `*` não vale. A resposta traz o `ETag` novo, para a próxima mudança.
+
+### Auditoria da escrita
+
+A escrita passa pelos comandos das telas, e a linha deles na Auditoria (`helpdesk.created`,
+`helpdesk.updated`, `drive.file_upload`; `kanban.tarefa.mover`, nova) ganha nos detalhes `chaveApi`
+(o nome da chave), `chaveApiId` e o `requestId` da chamada (`src/lib/api-v1/chamadaEmCurso.ts`,
+lido pelo `logAudit`). A chamada também fica no log de chamadas, com a frase da escrita ("abriu um
+chamado pela API").
+
+### Erros novos
+
+| Código | Status | Quando |
+|---|---|---|
+| `idempotency_conflict` | 409 | a `Idempotency-Key` já foi usada com outro pedido, ou o primeiro ainda roda |
+| `precondition_failed` | 412 | o `If-Match` não é o `ETag` atual da tarefa |
+| `precondition_required` | 428 | falta o `Idempotency-Key` ou o `If-Match` |
+
+## Webhooks de saída (fase 3, FUN-1218)
+
+O Connect avisa o sistema do cliente quando algo muda, em vez de o cliente perguntar de minuto em
+minuto. Cadastro em Administração › Integrações › API › aba **Webhooks**: nome, endereço e os
+eventos. Só o administrador, e pede o módulo **API (escrita)** (webhooks são do plano de cima). Teto
+de 20 por escritório (a fase 4 põe o de cada plano). O segredo `whsec_…` aparece uma vez; fica
+cifrado (`webhook_endpoints.secretEnc`, na lista do `recifrar`), porque o Connect precisa dele para
+assinar.
+
+| Evento | Quando | Como nasce |
+|---|---|---|
+| `chamado.criado` | o chamado abre (tela, Ceci ou API) | na transação da abertura |
+| `chamado.atualizado` | a situação muda, ou entra mensagem pública | na transação do comando |
+| `chamado.concluido` | o chamado vai para Resolvido | na transação do comando |
+| `arquivo.enviado` | um arquivo entra numa pasta (equipe, portal, pasta de rede, API, DP 2) | logo depois do INSERT (`guardarArquivo`) |
+| `tarefa.concluida` | a tarefa vai para uma coluna concluída (tela ou API) | logo depois do movimento |
+| `empresa.criada`, `empresa.atualizada` | o cadastro da empresa muda | varredura do `updatedAt`, a cada minuto |
+| `documento_fiscal.recebido` | uma nota nova entra no acervo | varredura do `updatedAt`, a cada minuto |
+
+- O evento só é gravado se o escritório tem webhook ativo (lembrado por 30 s na memória). A falha
+  ao gravar o evento não derruba a mudança.
+- Empresa e documento fiscal são gravados em dezenas de lugares (telas, SPED, Omie, importação):
+  em vez de um evento em cada um, a rotina lê o que mudou pelo índice (tenantId, updatedAt, id) da
+  fase 1, a partir de onde parou (`webhook_cursors`). A primeira leitura começa na hora, sem mandar o
+  passado. Até 200 por fonte e por passada.
+- A triagem automática e a régua dos chamados mudam a situação por fora dos comandos e ainda não
+  geram `chamado.atualizado`.
+
+### O que chega
+
+```http
+POST https://erp.cliente.exemplo/connect
+Content-Type: application/json
+Connect-Event: chamado.concluido
+Connect-Delivery: 5b1e…
+Connect-Signature: t=1765036800,v1=9c4f…
+
+{"id":"evt_…","type":"chamado.concluido","createdAt":"2026-12-08T14:30:00.000Z",
+ "data":{"id":"…","number":24,"shortId":"CHA-24","title":"…","status":"RESOLVIDO",
+         "url":"https://app.useconnect.com.br/api/v1/chamados/…"}}
+```
+
+- Conteúdo enxuto: o resumo do objeto e o `url` da API. O dado completo se busca com a chave, que
+  respeita o escopo.
+- **Conferir a assinatura**: `v1` é o HMAC-SHA256, em hexadecimal, de `"<t>.<corpo>"` com o segredo.
+  Recuse se não bater ou se `t` estiver a mais de 5 minutos do relógio (`conferirAssinatura` em
+  `src/lib/webhooks/assinatura.ts` é a conta).
+- `Connect-Delivery` é o mesmo nas tentativas da mesma entrega, e o `id` do evento é o mesmo em
+  todas: use para não processar duas vezes.
+
+### Entrega e retentativa
+
+- Uma rotina de minuto em minuto (agendador interno, `src/lib/webhooks/agendador.ts`, e a rota
+  `POST /api/cron/webhooks` com o `CRON_SERVICE_TOKEN`, para acordar de fora) varre, distribui os
+  eventos para os endpoints que os assinam, entrega e limpa. `WEBHOOKS_ENABLED=false` desliga o
+  agendador interno. Cada entrega reserva a vez no banco: as duas juntas não mandam em dobro.
+- 2xx em até 10 segundos é entregue. Redirecionamento não é seguido (conta como falha). Senão, de novo
+  em 1 min, 5 min, 30 min, 2 h, 8 h e 24 h (umas 35 horas); depois, "Falhou".
+- 410 desliga o endpoint na hora. Falhando por 3 dias sem nenhuma entrega boa, desliga também. Nos dois
+  casos, os administradores recebem o aviso no sino (`WEBHOOK_DESLIGADO`), e a tela diz o motivo.
+  "Retomar" religa e zera a contagem; o que estava na fila daquele endpoint fica como "Falhou".
+- Antes de cada entrega, o nome do endereço é resolvido de novo: se passou a apontar para rede
+  interna, a entrega não sai. No cadastro, só `https` público (porta 443 ou 8443), sem usuário e
+  senha no endereço.
+
+### A tela
+
+A lista mostra a situação (Ativo, Falhando, Desligado, com o motivo) e as entregas dos últimos 30
+dias. No "⋯": **Ver entregas** (as 50 mais novas, com o código, o tempo, a tentativa e o começo da
+resposta, e **Reenviar** nas que não foram), **Testar** (um evento `ping` assinado, na hora, fora do
+registro), **Pausar**/**Retomar** e **Excluir**. Tudo vai para a Auditoria (`webhook.create`,
+`.update`, `.delete`, `.test`, `.resend`), sem o segredo. O registro e os eventos ficam 30 dias.
+
+## Portal, sandbox e planos (fase 4, FUN-1219)
+
+### `/desenvolvedores`
+
+Aberto, sem login (o proxy deixa passar por igualdade, como a `/sobre`), no próprio Connect — sempre
+na versão do ar. Traz os sete primeiros passos, o sandbox, as receitas (curl, n8n com paginação,
+Power Query do Power BI e a conferência da assinatura do webhook em Node), a referência e a tabela de
+erros. A referência sai do mesmo `documentoOpenApi` do `openapi.json` (`src/lib/api-v1/portal.ts`;
+o teste confere que toda rota aparece): rota nova da v1 entra no portal sozinha.
+
+### Sandbox de demonstração
+
+- Liga só com `API_SANDBOX_CHAVE` no servidor: uma chave `c41t_` com 64 hexadecimais, gerada para
+  isso (por exemplo, `node -e "console.log('c41t_'+require('crypto').randomBytes(32).toString('hex'))"`).
+  Sem a variável, o portal diz que o sandbox não está no ar, e nada é criado.
+- O agendador interno, na primeira passada e depois uma vez por dia a partir das 3h, garante o
+  escritório `demonstracao-api` ("Escritório de demonstração da API"), as cinco empresas fictícias
+  (sem CNPJ, com ids fixas — recolocadas como eram) e a chave pública com `empresas:ler` e ambiente
+  Teste. Trocar a variável revoga a chave anterior. Nada é apagado, e só o escritório desse slug é
+  tocado (`src/lib/api-v1/sandbox.ts`).
+- A escrita com a chave desse escritório é recusada (403 `forbidden`), mesmo com o escopo.
+
+### Limites por plano
+
+`SubscriptionPlan.apiLimits` (JSON): `{ porMinuto, porDia, chaves, webhooks }`. Em Administração ›
+Planos, o cartão do plano mostra a linha "API" e o botão **Limites da API** (só o Super Admin;
+"Voltar ao padrão" tira os números do plano). O que o plano não diz vale o padrão: 60 por minuto,
+20 mil por dia (as variáveis `API_LIMITE_POR_MINUTO` e `API_COTA_POR_DIA` trocam), 20 chaves e 20
+webhooks. Os números de partida da página de opções:
+
+| | Entrada | Intermediário | Completo |
+|---|---|---|---|
+| Chamadas por minuto, por chave | 60 | 120 | 300 |
+| Chamadas por dia, no escritório | 20.000 | 100.000 | 500.000 |
+| Chaves ativas | 3 | 10 | 50 |
+| Webhooks | 0 | 3 | 20 |
+
+- O limite por minuto e a cota do dia leem o plano da assinatura a cada chamada (lembrado por 60 s);
+  criar chave ou webhook além do teto do plano é recusado. A tela das chaves mostra "de N do plano".
+- `GET /api/v1/eu` com a chave ganha `limits: { perMinute, perDay, usedToday }`.
+- OAuth2 (client credentials) fica para quando um cliente pedir (resposta 4 do FUN-1151).
+
+## DP, dados pessoais, leituras e a chave única (fase 5, FUN-1220)
+
+### Rotas novas (só a chave do escritório, com cursor e `updated_since`)
+
+| Rota | Escopo | Filtros | Módulo |
+|---|---|---|---|
+| `GET /api/v1/tarefas`, `/{id}` | `tarefas:ler` | `lista`, `empresa`, `situacao` (tipo da coluna) | — |
+| `GET /api/v1/pendencias`, `/{id}` | `pendencias:ler` | `empresa`, `situacao`, `tipo` | Pendências ao cliente |
+| `GET /api/v1/guias`, `/{id}` | `guias:ler` | `empresa`, `competencia`, `tipo`, `situacao` (aberta, paga) | — |
+| `GET /api/v1/dp/colaboradores`, `/{id}` | `dp:ler` | `empresa` | DP 2: Colaboradores |
+
+- O `GET /api/v1/tarefas/{id}` traz o `ETag` no cabeçalho: é o `If-Match` do `PATCH …/situacao` da
+  fase 2. A lista inclui as subtarefas (`parentItemId`).
+- A guia aponta o PDF em `fileId`: baixe em `/api/v1/arquivos/{fileId}/conteudo`, com `arquivos:ler`.
+- O índice (tenantId, updatedAt, id) entra em `pipeline_items`, `client_requests`, `guias` e
+  `dp2_vinculos` (migration desta fase).
+
+### O dado pessoal à parte
+
+- `dp:ler` traz os vínculos do DP 2 com os campos mínimos: empresa, nome, matrícula, categoria do
+  eSocial, função (com o CBO), admissão, departamento e aprendiz. **Salário, conta bancária,
+  dependentes e dados do eSocial não saem.** O `updatedAt` é o do vínculo (mudar só o cadastro da
+  pessoa não o move).
+- Sem `dados-pessoais:ler`, o CPF sai mascarado (`***.456.789-**`) e a data de nascimento nula; com o
+  escopo, o CPF inteiro (só os dígitos) e a data. Vale também para o `cpf` novo das empresas pessoa
+  física (`GET /api/v1/empresas`). A tela da chave mostra o escopo com o aviso de LGPD em destaque.
+- Nada disso vai para log: o log de chamadas guarda a rota e o código, nunca o corpo nem a consulta.
+
+### A chave única do Ops
+
+- A migration copia as chaves do Ops Center (a credencial do escritório e as chaves adicionais) para
+  `api_keys`, com o mesmo hash, o escopo `ops:*` e a pista `ops_…`. A tela das chaves passa a listá-las.
+- Durante o ciclo de transição, o token `ops_` continua conferido nas tabelas do Ops (a fonte). As duas
+  andam juntas (`src/lib/chaves-api/ops.ts`): gerar, trocar ou revogar no Ops revoga a cópia antiga e
+  cria a nova; revogar a cópia na tela da API derruba o `ops_`. A cópia não se "troca" pela tela da API
+  (o token é do Ops).
+- A chave `c41k_` nova com o escopo **Ops Center** (`ops:*`) vale no `/api/ops` (os robôs, a fila do
+  SPED), como a credencial compartilhada: a trava confere a revogação e o vencimento na hora, e a lista
+  de IPs da chave vale.
+- Os tokens por automação (`ops_watchers`) não entram na cópia. As tabelas antigas saem depois de um
+  ciclo, em outra migration.
+
 ## O erro do Ops
 
 O erro do `/api/ops` (07/12/2026, FUN-1160) continua com o `error` em texto — o agente do motor e
@@ -168,6 +431,10 @@ formato da v1.
 - Rotas: `src/app/api/v1/{empresas,documentos-fiscais,arquivos,chamados}`, com
   `responderComChave` (`src/lib/api-v1/comChave.ts`), o limite (`limite.ts`), o log
   (`registroDeChamadas.ts`), a paginação (`paginacao.ts`) e o contrato e a leitura em `onda1/`.
+- Escrita (fase 2): `onda2/` (contrato, regras sem banco, chamados, arquivos, tarefas), com o acesso
+  do usuário técnico "Integração" (`src/lib/usuarios/integracao*.ts`) e a `Idempotency-Key` em
+  `escrita.ts`, e a chave na Auditoria por
+  `chamadaEmCurso.ts`. Rota de escrita nova entra também em `DA_ESCRITA` (`auditoria/linhaDaApi.ts`).
 - Rota nova da chave: entra em `ROTAS_DA_CHAVE` (`chaves-api/regras.ts`, o proxy deixa passar
   sem sessão), em `OPERACOES` com `soChave` (`openapi.ts`), na frase da Auditoria
   (`auditoria/linhaDaApi.ts`, o teste confere) e no `inventario.json` com caso em `casos.ts`.

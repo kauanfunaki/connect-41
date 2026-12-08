@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { getPrisma } from "@/lib/prisma";
+import { COLABORADOR_NO_QUADRO } from "@/lib/dp/contagens";
 import { canManageSector, podeExcluir } from "@/lib/auth/context";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { AcoesDoCiclo } from "@/components/avaliacoes/AcoesDoCiclo";
@@ -45,7 +46,7 @@ export default async function CicloPage({
 
   const evaluatedIds = new Set(ciclo.evaluations.map((e) => e.personId));
   const colaboradores = await prisma.person.findMany({
-    where: { tenantId: ctx.tenantId, type: "COLABORADOR", active: true, id: { notIn: [...evaluatedIds] } },
+    where: { tenantId: ctx.tenantId, ...COLABORADOR_NO_QUADRO, id: { notIn: [...evaluatedIds] } },
     orderBy: { name: "asc" },
     select: { id: true, name: true },
   });

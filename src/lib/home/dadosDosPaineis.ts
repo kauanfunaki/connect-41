@@ -29,11 +29,11 @@ import { setorPadraoDasPendencias, soDoSetorPadrao } from "@/lib/financeiro/pend
 import { listarFila, feriadosDoTenant } from "@/lib/societario/fila";
 import { computeFunnelConversion } from "@/lib/recruitmentFunnel";
 import { listarCertificados } from "@/lib/certificados/servidor";
-import { AFASTAMENTO_ENCERRADO } from "@/lib/situacoesDoDP";
 import { atuaisPorDocumento, situacaoDoCertificado } from "@/lib/certificados/certificados";
 import { aPagarPorSemana, carteiraPorFaixa, contarFerias, faixasDasPendencias, type Soma } from "./paineis";
-import { FERIAS_EM_ABERTO } from "@/lib/ferias/regras";
-import { ADMISSAO_EM_ANDAMENTO, DESLIGAMENTO_EM_PROCESSO } from "@/lib/dp/contagens";
+import { ADMISSAO_EM_ANDAMENTO } from "@/lib/dp/contagens";
+import { afastamentoAbertoNoDia } from "@/lib/dp/ciclo";
+import { afastamentosDoDp, avisosDoDp, feriasEmAbertoDoDp, rescisoesEmAndamentoDoDp } from "@/lib/dp/cicloServidor";
 
 /** A consulta do painel, ou `null` quando ela falha — o erro fica no log do servidor. */
 async function tentar<T>(painel: string, consulta: () => Promise<T>): Promise<T | null> {
@@ -112,20 +112,33 @@ export const dadosDosProcessos = cache((tenantId: string) =>
 
 // ─── DP ────────────────────────────────────────────────────────────────────
 
-/** Os mesmos recortes das telas: /ferias, /colaboradores, /admissoes e /afastamentos. */
-const EXAMES_PENDENTES = ["SOLICITADO", "AGENDADO", "REALIZADO", "ASO_PENDENTE"] as const;
-
+/**
+ * O DP lido do DP único (07/12/2026, MIG-1173, etapa 2): as férias em aberto
+ * pelos períodos aquisitivos das férias gravadas, as rescisões gravadas ainda
+ * sem pagamento, os afastamentos (S-2230) em aberto e o ASO periódico vencendo
+ * — antes eram as tabelas do DP atual (férias, desligamentos, exames
+ * admissionais e afastamentos), que a etapa 5 apaga. As admissões em
+ * andamento continuam pela ficha da pessoa.
+ */
 export const dadosDoDP = cache((tenantId: string) =>
   tentar("DP", async () => {
-    const prisma = getPrisma();
-    const [ferias, admissoes, rescisoes, exames, afastados] = await Promise.all([
-      prisma.vacation.findMany({ where: { tenantId, status: { in: [...FERIAS_EM_ABERTO] } }, select: { concessivePeriodEnd: true } }),
-      prisma.person.count({ where: { tenantId, ...ADMISSAO_EM_ANDAMENTO } }),
-      prisma.termination.count({ where: { tenantId, ...DESLIGAMENTO_EM_PROCESSO } }),
-      prisma.exameAdmissional.count({ where: { tenantId, status: { in: [...EXAMES_PENDENTES] } } }),
-      prisma.absence.count({ where: { tenantId, status: { notIn: [...AFASTAMENTO_ENCERRADO] } } }),
+    const agora = new Date();
+    const hoje = agora.toISOString().slice(0, 10);
+    const [emAberto, admissoes, rescisoes, avisos, afastamentos] = await Promise.all([
+      feriasEmAbertoDoDp(tenantId, {}, agora),
+      getPrisma().person.count({ where: { tenantId, ...ADMISSAO_EM_ANDAMENTO } }),
+      rescisoesEmAndamentoDoDp(tenantId, {}, agora),
+      avisosDoDp(tenantId, hoje),
+      afastamentosDoDp(tenantId),
     ]);
-    return { ferias: contarFerias(ferias, new Date()), admissoes, rescisoes, exames, afastados };
+    const periodos = emAberto.flatMap((p) => p.periodos.map((per) => ({ concessivePeriodEnd: per.concessivoFim })));
+    return {
+      ferias: contarFerias(periodos, agora),
+      admissoes,
+      rescisoes: rescisoes.length,
+      asos: avisos.filter((a) => a.tipo === "ASO_PERIODICO").length,
+      afastados: new Set(afastamentos.filter((a) => afastamentoAbertoNoDia(a, hoje)).map((a) => a.personId)).size,
+    };
   })
 );
 

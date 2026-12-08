@@ -25,6 +25,8 @@ type Props = {
   disabled?: boolean;
   compact?: boolean;
   className?: string;
+  /** O id da ponta do início: o rótulo do `CampoForm` (`htmlFor`) leva a ela (08/12/2026, MEL-1214). */
+  id?: string;
   /** Nome do grupo ("Período"); cada ponta ganha "— início" e "— fim". */
   "aria-label"?: string;
 };
@@ -48,6 +50,7 @@ export function CampoPeriodo({
   disabled = false,
   compact = false,
   className = "",
+  id,
   "aria-label": ariaLabel = "Período",
 }: Props) {
   const controlado = deControlado !== undefined || ateControlado !== undefined;
@@ -157,6 +160,7 @@ export function CampoPeriodo({
         </button>
         <input
           {...campoDe.inputProps}
+          id={id}
           type="text"
           inputMode={toque ? "none" : "numeric"}
           autoComplete="off"

@@ -1,5 +1,6 @@
 import { Flame, Medal, PartyPopper, Target, TrendingUp, type LucideIcon } from "lucide-react";
 import { AvatarImage } from "@/components/shared/AvatarImage";
+import { CartaoDaPessoa } from "@/components/shared/CartaoDaPessoa";
 import { Card } from "@/components/ui/Card";
 import { Selo } from "@/components/ui/Selo";
 import type { Raridade } from "@/lib/academia/conquistas";
@@ -65,10 +66,14 @@ function CartaoDoFeed({ item: i, podeMandar }: { item: ItemDoFeed; podeMandar: b
     <li>
       <Card as="section" aria-label={`${i.nome}: ${tituloDoItem(i)}`} className="overflow-hidden">
         <div className="flex items-center gap-3 px-4 pt-4">
-          <AvatarImage src={i.fotoUrl} name={i.nome} size={32} fontSize={12} />
+          <CartaoDaPessoa usuarioId={i.userId} nome={i.nome} repete>
+            <AvatarImage src={i.fotoUrl} name={i.nome} size={32} fontSize={12} />
+          </CartaoDaPessoa>
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-1.5 text-ui font-semibold text-fg">
-              {i.nome}
+              <CartaoDaPessoa usuarioId={i.userId} nome={i.nome}>
+                {i.nome}
+              </CartaoDaPessoa>
               {i.eu && <Selo tom="marca">Você</Selo>}
             </p>
             <p className="text-helper text-fg-muted">

@@ -14,7 +14,6 @@ const m = vi.hoisted(() => ({
   obrigacoes: [] as unknown[],
   guias: [] as unknown[],
   ferias: [] as unknown[],
-  exames: [] as unknown[],
   registros: [] as unknown[],
   chamadas: {} as Record<string, unknown[]>,
 }));
@@ -35,8 +34,7 @@ vi.mock("@/lib/prisma", () => ({
     company: { findMany: registra("empresas", () => []) },
     financeEntry: { findMany: registra("contas", () => []) },
     techInternalItem: { findMany: registra("tech", () => []) },
-    vacation: { findMany: registra("ferias", () => m.ferias) },
-    exameAdmissional: { findMany: registra("exames", () => m.exames) },
+    dp2Ferias: { findMany: registra("ferias", () => m.ferias) },
     agendaRegistro: { findMany: registra("registros", () => m.registros) },
   }),
 }));
@@ -74,7 +72,6 @@ beforeEach(() => {
   m.obrigacoes = [];
   m.guias = [];
   m.ferias = [];
-  m.exames = [];
   m.registros = [];
   m.chamadas = {};
 });
@@ -100,7 +97,7 @@ describe("quem vê cada fonte", () => {
 
   it("as fontes dos painéis seguem o acesso dos painéis da Home", async () => {
     m.paineis = new Map([
-      ["painel-dp", { setor: "dprh", modulos: new Set(["dp_colaboradores"]) }],
+      ["painel-dp", { setor: "dprh", modulos: new Set(["dp2_colaboradores"]) }],
       ["painel-pendencias", { setor: "bpo", modulos: new Set(["bpo_aprovacoes"]) }],
     ]);
     const { fontes } = await acessoAsFontes(ctx());
@@ -214,9 +211,10 @@ describe("o que se busca", () => {
 // férias do primeiro dia e trazia as do dia seguinte ao fim.
 describe("o dia de cada prazo (BUG-992)", () => {
   const comDp = () => {
-    m.paineis = new Map([["painel-dp", { setor: "dp", modulos: new Set(["dp_colaboradores"]) }]]);
+    m.paineis = new Map([["painel-dp", { setor: "dp", modulos: new Set(["dp2_colaboradores"]) }]]);
   };
-  const ferias = (id: string, dia: string) => ({ id, startDate: new Date(`${dia}T00:00:00Z`), person: { name: `Pessoa ${id}` } });
+  // As férias gravadas no DP (07/12/2026, MIG-1173, etapa 2 do DP único).
+  const ferias = (id: string, dia: string) => ({ id, inicioGozo: new Date(`${dia}T00:00:00Z`), companyId: "c1", personId: `p-${id}`, person: { name: `Pessoa ${id}` } });
 
   it("férias do primeiro e do último dia entram; as do dia seguinte ao fim, não", async () => {
     comDp();
@@ -226,19 +224,16 @@ describe("o dia de cada prazo (BUG-992)", () => {
     expect(dias).toEqual(["2026-12-07", "2026-12-13"]);
     // O banco lê da meia-noite UTC do primeiro dia à meia-noite de São Paulo do dia seguinte ao fim.
     expect(m.chamadas.ferias?.[0]).toMatchObject({
-      where: { startDate: { gte: new Date("2026-12-07T00:00:00Z"), lt: new Date("2026-12-14T03:00:00Z") } },
+      where: { inicioGozo: { gte: new Date("2026-12-07T00:00:00Z"), lt: new Date("2026-12-14T03:00:00Z") } },
     });
   });
 
-  it("o exame com hora é do dia de São Paulo", async () => {
+  it("a férias leva à tela de Férias do DP, com a empresa e a pessoa", async () => {
     comDp();
-    m.exames = [
-      // 22h de 13/12 em São Paulo (01h UTC de 14/12): entra, no dia 13.
-      { id: "e1", scheduledAt: new Date("2026-12-14T01:00:00Z"), person: { name: "A" } },
-      // 23h de 06/12 em São Paulo (02h UTC de 07/12): fica de fora.
-      { id: "e2", scheduledAt: new Date("2026-12-07T02:00:00Z"), person: { name: "B" } },
-    ];
+    m.ferias = [ferias("f1", "2026-12-08")];
     const prazos = await prazosDoPeriodo(ctx(), "2026-12-07", "2026-12-13", { fontes: ["dp"], hoje: "2026-12-07" });
-    expect(prazos.filter((p) => p.tipo === "exame").map((p) => p.dia)).toEqual(["2026-12-13"]);
+    const f = prazos.find((p) => p.tipo === "ferias");
+    expect(JSON.stringify(f)).toContain("/dp2/ferias?empresa=c1&pessoa=p-f1");
+    expect(prazos.every((p) => p.tipo === "ferias")).toBe(true);
   });
 });

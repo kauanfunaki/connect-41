@@ -72,10 +72,10 @@ function action(nome: string, rotulo: string, args: (b: IdsPorModelo, a: IdsPorM
  * Uma rota da API com o token do escritório A no cabeçalho (TES-1117): a chamada
  * que a integração faz. `corpo` em objeto vai como JSON; em FormData, multipart.
  */
-function rotaComToken(metodo: string, caminho: string, token: string, params: Record<string, string>, corpo?: Record<string, unknown> | FormData) {
+function rotaComToken(metodo: string, caminho: string, token: string, params: Record<string, string>, corpo?: Record<string, unknown> | FormData, cabecalhos: Record<string, string> = {}) {
   return async (mod: Record<string, unknown>) => {
     const { NextRequest } = await import("next/server");
-    const headers = new Headers({ authorization: `Bearer ${token}` });
+    const headers = new Headers({ ...cabecalhos, authorization: `Bearer ${token}` });
     let body: BodyInit | undefined;
     if (corpo instanceof FormData) body = corpo;
     else if (corpo) {
@@ -122,6 +122,23 @@ function rotaDaChave(rotulo: string, modelo: string, caminho: (id: string) => st
   return (b, _a, ctx) => {
     const id = g(b, modelo);
     return [{ nome: rotulo, pedido: [id], chamar: rotaComToken("GET", caminho(id), ctx.chaveDoEscritorio, comId ? { id } : {}) }];
+  };
+}
+
+/** Uma Idempotency-Key que não se repete entre rodadas: a repetida devolveria a resposta guardada. */
+const chaveDeIdempotencia = (quem: string) => `bateria-${quem}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+
+/**
+ * Uma escrita da fase 2 com a chave do escritório A (08/12/2026, FUN-1217): o
+ * id do B no caminho ou no corpo, com a Idempotency-Key (ou o If-Match) que a
+ * rota pede para chegar até a consulta. O registro do B não é achado (404).
+ */
+function escritaDaChave(
+  metodo: string, rotulo: string, montar: (b: IdsPorModelo) => { caminho: string; id?: string; corpo: Record<string, unknown> | FormData; pedido: unknown[]; cabecalhos?: Record<string, string> },
+): CasoExplicito["variantes"] {
+  return (b, _a, ctx) => {
+    const { caminho, id, corpo, pedido, cabecalhos } = montar(b);
+    return [{ nome: rotulo, pedido, chamar: rotaComToken(metodo, caminho, ctx.chaveDoEscritorio, id ? { id } : {}, corpo, cabecalhos ?? { "idempotency-key": chaveDeIdempotencia(rotulo.replace(/\W+/g, "-")) }) }];
   };
 }
 
@@ -225,22 +242,13 @@ export const CASOS_EXPLICITOS: Record<string, CasoExplicito> = {
   },
   "src/app/(app)/pessoas/actions.ts#criarPessoa": { variantes: action("criarPessoa", "empresa, cargo e departamento do outro", (b) => [undefined, pessoaDoOutro(b)]) },
   "src/app/(app)/pessoas/actions.ts#atualizarPessoa": { variantes: action("atualizarPessoa", "empresa, cargo e departamento do outro", (b, a) => [undefined, pessoaDoOutro(b, g(a, "Person"))]) },
-  "src/app/(app)/pessoas/[id]/beneficios/actions.ts#vincularBeneficio": {
-    variantes: action("vincularBeneficio", "benefício do outro", (b, a) => [g(a, "Person"), undefined, form({ benefitId: g(b, "BenefitCatalog"), startDate: "2026-12-01" })]),
-  },
   "src/app/(app)/pessoas/[id]/escala/actions.ts#criarEscala": {
     variantes: action("criarEscala", "turno do outro", (b, a) => [g(a, "Person"), undefined, form({ date: "2026-12-01", shiftId: g(b, "WorkShift"), status: "TRABALHO" })]),
-  },
-  "src/app/(app)/pessoas/[id]/salario/actions.ts#registrarReajuste": {
-    variantes: action("registrarReajuste", "cargo do outro", (b, a) => [g(a, "Person"), undefined, form({ newSalary: "3000", effectiveDate: "2026-12-01", reason: "PROMOCAO", cargoId: g(b, "Cargo") })]),
   },
   "src/app/(app)/vagas/actions.ts#criarVaga": { variantes: action("criarVaga", "empresa, cargo e responsável do outro", (b) => [undefined, vagaDoOutro(b)]) },
   "src/app/(app)/vagas/actions.ts#atualizarVaga": { variantes: action("atualizarVaga", "empresa, cargo e responsável do outro", (b, a) => [undefined, vagaDoOutro(b, g(a, "Vaga"))]) },
   "src/app/(app)/treinamentos/[id]/turmas/[classId]/actions.ts#adicionarParticipante": {
     variantes: action("adicionarParticipante", "pessoa do outro na turma", (b, a) => [g(a, "Training"), g(a, "TrainingClass"), undefined, form({ personId: g(b, "Person") })]),
-  },
-  "src/app/(app)/empresas/[id]/folha/[competencyId]/actions.ts#lancarEvento": {
-    variantes: action("lancarEvento", "pessoa do outro na folha", (b, a) => [g(a, "Company"), g(a, "PayrollCompetency"), undefined, form({ personId: g(b, "Person"), grossSalary: "1000" })]),
   },
   "src/app/(app)/admin/usuarios/actions.ts#alternarAtivoEmMassa": { variantes: action("alternarAtivoEmMassa", "desativar usuário do outro", (b) => [[g(b, "User")], false]) },
   "src/app/(app)/apoio/senhas/actions.ts#criarCredencial": {
@@ -314,6 +322,47 @@ export const CASOS_EXPLICITOS: Record<string, CasoExplicito> = {
   },
   "src/app/api/v1/arquivos/[id]/conteudo/route.ts#GET": { variantes: rotaDaChave("conteúdo do arquivo do outro", "DriveFile", (id) => `/api/v1/arquivos/${id}/conteudo`) },
   "src/app/api/v1/chamados/[id]/route.ts#GET": { variantes: rotaDaChave("chamado do outro", "HelpdeskTicket", (id) => `/api/v1/chamados/${id}`) },
+  // A escrita da fase 2 com a chave do escritório (08/12/2026, FUN-1217): o id do B no caminho ou no corpo.
+  "src/app/api/v1/chamados/[id]/comentarios/route.ts#POST": {
+    variantes: escritaDaChave("POST", "comentário no chamado do outro", (b) => {
+      const id = g(b, "HelpdeskTicket");
+      return { caminho: `/api/v1/chamados/${id}/comentarios`, id, corpo: { body: "Comentário da bateria" }, pedido: [id] };
+    }),
+  },
+  "src/app/api/v1/arquivos/route.ts#POST": {
+    variantes: escritaDaChave("POST", "arquivo enviado para a pasta do outro", (b) => {
+      const pasta = g(b, "DriveFolder");
+      const corpo = form({ pasta });
+      corpo.set("arquivo", pdf());
+      return { caminho: "/api/v1/arquivos", corpo, pedido: [pasta] };
+    }),
+  },
+  "src/app/api/v1/tarefas/[id]/situacao/route.ts#PATCH": {
+    variantes: escritaDaChave("PATCH", "tarefa do outro movida", (b) => {
+      const id = g(b, "PipelineItem");
+      return { caminho: `/api/v1/tarefas/${id}/situacao`, id, corpo: { stageId: g(b, "PipelineStage") }, pedido: [id, g(b, "PipelineStage")], cabecalhos: { "if-match": "\"t0\"" } };
+    }),
+  },
+  // A leitura da fase 5 com a chave do escritório (08/12/2026, FUN-1220): o id do B no caminho ou no filtro.
+  "src/app/api/v1/tarefas/route.ts#GET": {
+    variantes: (b, a, ctx) => [
+      ...rotaDaChave("tarefas filtradas pela empresa do outro", "Company", (id) => `/api/v1/tarefas?empresa=${id}`, false)(b, a, ctx),
+      ...rotaDaChave("tarefas filtradas pela lista do outro", "Pipeline", (id) => `/api/v1/tarefas?lista=${id}`, false)(b, a, ctx),
+    ],
+  },
+  "src/app/api/v1/tarefas/[id]/route.ts#GET": { variantes: rotaDaChave("tarefa do outro", "PipelineItem", (id) => `/api/v1/tarefas/${id}`) },
+  "src/app/api/v1/pendencias/route.ts#GET": { variantes: rotaDaChave("pendências filtradas pela empresa do outro", "Company", (id) => `/api/v1/pendencias?empresa=${id}`, false) },
+  "src/app/api/v1/pendencias/[id]/route.ts#GET": { variantes: rotaDaChave("pendência do outro", "ClientRequest", (id) => `/api/v1/pendencias/${id}`) },
+  "src/app/api/v1/guias/route.ts#GET": { variantes: rotaDaChave("guias filtradas pela empresa do outro", "Company", (id) => `/api/v1/guias?empresa=${id}`, false) },
+  "src/app/api/v1/guias/[id]/route.ts#GET": { variantes: rotaDaChave("guia do outro", "Guia", (id) => `/api/v1/guias/${id}`) },
+  "src/app/api/v1/dp/colaboradores/route.ts#GET": { variantes: rotaDaChave("colaboradores filtrados pela empresa do outro", "Company", (id) => `/api/v1/dp/colaboradores?empresa=${id}`, false) },
+  "src/app/api/v1/dp/colaboradores/[id]/route.ts#GET": { variantes: rotaDaChave("colaborador do outro", "Dp2Vinculo", (id) => `/api/v1/dp/colaboradores/${id}`) },
+  // Os webhooks de saída (08/12/2026, FUN-1218): o endpoint e a entrega do outro escritório não são achados.
+  "src/app/(app)/admin/integracoes/api/webhooks/actions.ts#ligarWebhookAction": { variantes: action("ligarWebhookAction", "pausar o webhook do outro", (b) => [g(b, "WebhookEndpoint"), false]) },
+  "src/app/(app)/admin/integracoes/api/webhooks/actions.ts#excluirWebhookAction": { variantes: action("excluirWebhookAction", "excluir o webhook do outro", (b) => [g(b, "WebhookEndpoint")]) },
+  "src/app/(app)/admin/integracoes/api/webhooks/actions.ts#testarWebhookAction": { variantes: action("testarWebhookAction", "testar o webhook do outro", (b) => [g(b, "WebhookEndpoint")]) },
+  "src/app/(app)/admin/integracoes/api/webhooks/actions.ts#entregasDoWebhookAction": { variantes: action("entregasDoWebhookAction", "entregas do webhook do outro", (b) => [g(b, "WebhookEndpoint")]) },
+  "src/app/(app)/admin/integracoes/api/webhooks/actions.ts#reenviarEntregaAction": { variantes: action("reenviarEntregaAction", "reenviar a entrega do outro", (b) => [g(b, "WebhookDelivery")]) },
   // A tela das chaves: trocar e revogar a chave do outro escritório não acham a chave.
   "src/app/(app)/admin/integracoes/api/actions.ts#trocarChaveAction": { variantes: action("trocarChaveAction", "troca da chave do outro", (b) => [g(b, "ApiKey"), 7]) },
   "src/app/(app)/admin/integracoes/api/actions.ts#revogarChaveAction": { variantes: action("revogarChaveAction", "revogação da chave do outro", (b) => [g(b, "ApiKey")]) },
