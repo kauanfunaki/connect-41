@@ -835,6 +835,18 @@ input[type="search"]::-webkit-search-decoration {
   padding-top: 0.75rem;
   padding-bottom: 0.75rem;
 }
+/* O espaço entre colunas (07/12/2026, Notion 07/12, pontos 23 e 24): a regra
+   escrita era "a célula só leva o `px-3`", e cada tela escrevia o seu. A célula
+   que esquecia ficava sem nada: no Estoque do cliente os cabeçalhos colavam
+   ("UNIDADESALDOMÍNIMO") e as colunas curtas se espremiam à direita; na
+   Auditoria o "Quando" e a "Pessoa" encostavam nas vizinhas. Agora o casco dá
+   os 12px. Na camada de componentes de propósito: o `px-*` que a tela escreve
+   ganha, e as pontas (1rem, logo acima, fora de camada) também. */
+@layer components {
+  .c41-tabela > table > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+    padding-inline: 0.75rem;
+  }
+}
 .c41-tabela > table > tbody > tr:last-child {
   border-bottom: 0;
 }
@@ -1625,4 +1637,12 @@ tr.c41-linha:hover > :first-child {
   :root:not([data-theme="light"]):not([data-theme="dark"]) .c41-simbolo-do-setor {
     color: color-mix(in srgb, var(--c41-cor-do-setor) 62%, var(--c41-fg));
   }
+}
+
+/* Detalhe da tarefa (07/12/2026, Notion 07/12, ponto 2): o teto da caixa
+   "Comentários e atividade", que acompanha a rolagem (sticky) no computador.
+   Na página, a tela menos o topo do Connect (60px) e o respiro em cima e
+   embaixo. */
+:root {
+  --c41-teto-dos-comentarios: calc(100dvh - 8rem);
 }

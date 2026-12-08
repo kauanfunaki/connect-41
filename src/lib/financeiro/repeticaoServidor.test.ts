@@ -19,7 +19,7 @@ const m = vi.hoisted(() => {
 
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => m.db }));
 vi.mock("@/lib/audit", () => ({ logAudit: m.logAudit }));
-vi.mock("@/lib/feriados", () => ({ feriadosDoEscritorio: async () => new Map() }));
+vi.mock("@/lib/feriados", () => ({ feriadosDoEscritorio: async () => new Map(), feriadosOficiaisDoEscritorio: async () => new Map() }));
 vi.mock("./aprovacao/servidor", () => ({
   contextoDeEntrada: async () => ({ statusInicial: () => "NAO_REQUER" }),
   registrarEnvios: m.registrarEnvios,

@@ -16,8 +16,7 @@ import { campoSchema, requisitoAnexoSchema, checklistSchema } from "@/lib/chamad
 import { strings } from "@/lib/chamados/consultas";
 import { getActiveSectors } from "@/lib/sectors";
 import { getPrisma } from "@/lib/prisma";
-import { Button } from "@/components/ui/Button";
-import { Clock, FolderTree, History, ShieldCheck } from "lucide-react";
+import { Clock, FolderTree, ShieldCheck } from "lucide-react";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -82,11 +81,9 @@ export default async function ConfiguracaoPage({ searchParams }: { searchParams:
   return (
     <PageContainer>
       <Breadcrumb items={[{ label: "Chamados", href: "/chamados" }, { label: "Configurações" }]} />
-      <PageHeader
-        title="Configurar chamados"
-        // O histórico de chamados do Hub, para a triagem aprender (17/11/2026).
-        action={<Button href="/chamados/configuracoes/historico" variant="secondary"><History size={14} aria-hidden /> Histórico do Hub</Button>}
-      />
+      {/* Sem o "Histórico do Hub" (07/12/2026, MIG-1189): os chamados de lá
+          viraram chamados do Connect e moram na lista, com o filtro "Origem". */}
+      <PageHeader title="Configurar chamados" />
       <AbasDeLink abas={ABAS} ativa={aba} aria-label="Configurações dos chamados" />
       {conteudo}
     </PageContainer>

@@ -372,11 +372,16 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
   ]
     .filter(Boolean)
     .join(" · ");
+  // A linha embaixo do título só quando tem o que mostrar (07/12/2026, Notion
+  // 07/12, ponto 2): vazia, ela ainda somava 12px entre o título e os Campos.
+  const temMeta = (!canAct && !!capa) || !!entity || !!solicitacao || !!processo;
   // Sem breadcrumb = dentro do modal (KanbanItemModal já reserva uma altura
   // fixa pro painel) — nesse caso o cabeçalho fica fixo e só o corpo (grid de
   // duas colunas) ocupa o espaço restante, permitindo que cada coluna role de
   // forma independente em vez de uma rolagem única do modal inteiro (que
   // obrigava rolar até o fim só pra alcançar a caixa de comentário).
+  // Desde 07/12/2026 (Notion 07/12, ponto 2) os Campos moram na coluna da
+  // esquerda: abrir ou fechar não empurra mais os comentários para baixo.
   const isModal = !showBreadcrumb;
   const nomeDoSetor = showBreadcrumb
     ? ((await getSectorMaps(tenantId)).labels[pipeline.sectorCode] ?? pipeline.sectorCode)
@@ -450,8 +455,10 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
               tela anunciava "Detalhe do item" para toda tarefa. */}
           <PageHeader
             title={<span id="titulo-da-tarefa">{title}</span>}
+            // Os Campos logo abaixo do título (07/12/2026, Notion 07/12, ponto 2).
+            colado
             meta={
-              <>
+              temMeta && <>
                 {!canAct && capa && <EtiquetaDaCor cor={capa}>Capa: {capa.nome}</EtiquetaDaCor>}
                 {entity && item.title && <span className="text-fs-3 text-fg-muted">{entity.name}</span>}
                 {entity && (
@@ -503,57 +510,6 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
           />
         </div>
 
-        {/* Os Campos de volta na vertical, sem moldura (06/12/2026, MEL-1135,
-            alternativa A): "Campos ⌄" em texto e a lista embaixo, nome à
-            esquerda e valor à direita. As outras seções seguem nas caixas
-            brancas, e o Campos se distingue por não ter uma. Era a faixa
-            azul-clara horizontal do MEL-1049 (04/12). Continua recolhível e,
-            fechada, diz situação, prazo, responsáveis e prioridade na linha. A
-            `key` zera a escolha ao trocar de tarefa no mesmo modal. */}
-        <div key={itemId} className={isModal ? "mb-4 flex-shrink-0" : "mb-4"}>
-          <DetailSection
-            itemId={itemId}
-            secao="campos"
-            title="Campos"
-            temConteudo
-            variante="solta"
-            summary={resumoDosCampos}
-          >
-            <TaskFieldsPanel
-              canAct={canAct}
-              itemId={itemId}
-              stages={pipeline.stages.map((s) => ({ id: s.id, name: s.name, type: s.type }))}
-              currentStageId={item.stageId}
-              moveAction={moverItem}
-              dueDate={item.dueDate ? item.dueDate.toISOString() : null}
-              startDate={item.startDate ? item.startDate.toISOString() : null}
-              recurring={item.recurring}
-              recurrenceFrequency={item.recurrenceFrequency}
-              priority={item.priority}
-              datesAction={datesAction}
-              estimateMinutes={item.estimateMinutes}
-              estimateAction={estimateAction}
-              activeTimer={item.activeTimerUserId && item.activeTimerStartedAt ? {
-                userId: item.activeTimerUserId,
-                userName: activeTimerUser?.name ?? "Alguém",
-                startedAt: item.activeTimerStartedAt.toISOString(),
-              } : null}
-              currentUserId={ctx.userId}
-              startTimerAction={startTimerAction}
-              stopTimerAction={stopTimerAction}
-              allTags={sectorTags}
-              selectedTagIds={item.tags.map((t) => t.tagId)}
-              tagToggleAction={tagToggleAction}
-              allUsers={sectorUsers}
-              selectedUserIds={item.assignees.map((a) => a.userId)}
-              assigneeToggleAction={assigneeToggleAction}
-              selectedWatcherIds={item.watchers.map((w) => w.userId)}
-              watcherToggleAction={watcherToggleAction}
-              doProcesso={processo ? { href: hrefDoProcesso, prazo: processo.dueAt ? processo.dueAt.toISOString() : null } : null}
-            />
-          </DetailSection>
-        </div>
-
         <CompletionBanner
           isCompleted={isCompleted}
           completedByLabel={
@@ -568,6 +524,9 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
         <div
           // Coluna de comentários de 380px → 420px: a barra de rolagem do feed
           // encostava no texto das mensagens e no campo de comentário.
+          // Na página, a altura da linha é a da coluna da esquerda (07/12/2026,
+          // Notion 07/12, ponto 2): a dos comentários não conta (`contain-size`
+          // na caixa dela), e o feed acompanha a rolagem com teto na tela.
           className={`grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-4 items-stretch ${
             isModal ? "flex-1 min-h-0 lg:[grid-template-rows:minmax(0,1fr)]" : ""
           }`}
@@ -578,6 +537,53 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
                 com o "+ Adicionar" na linha; o navegador lembra, por tarefa. A
                 `key` zera a escolha ao trocar de tarefa no mesmo modal. */}
             <div key={itemId} className="flex flex-col gap-2">
+              {/* Os Campos voltam a ser a primeira caixa da coluna da esquerda,
+                  como antes da faixa horizontal do MEL-1049 (07/12/2026, Notion
+                  07/12, ponto 12): uma linha por campo, nome à esquerda e valor
+                  à direita, na caixa branca das outras seções. Fica o que entrou
+                  depois: o resumo com situação, prazo, responsáveis e
+                  prioridade na linha fechada. Saiu a variante sem moldura do
+                  MEL-1135 (06/12): o Kauan pediu o desenho de antes. */}
+              <DetailSection
+                itemId={itemId}
+                secao="campos"
+                title="Campos"
+                temConteudo
+                summary={resumoDosCampos}
+              >
+                <TaskFieldsPanel
+                  canAct={canAct}
+                  itemId={itemId}
+                  stages={pipeline.stages.map((s) => ({ id: s.id, name: s.name, type: s.type }))}
+                  currentStageId={item.stageId}
+                  moveAction={moverItem}
+                  dueDate={item.dueDate ? item.dueDate.toISOString() : null}
+                  startDate={item.startDate ? item.startDate.toISOString() : null}
+                  recurring={item.recurring}
+                  recurrenceFrequency={item.recurrenceFrequency}
+                  priority={item.priority}
+                  datesAction={datesAction}
+                  estimateMinutes={item.estimateMinutes}
+                  estimateAction={estimateAction}
+                  activeTimer={item.activeTimerUserId && item.activeTimerStartedAt ? {
+                    userId: item.activeTimerUserId,
+                    userName: activeTimerUser?.name ?? "Alguém",
+                    startedAt: item.activeTimerStartedAt.toISOString(),
+                  } : null}
+                  currentUserId={ctx.userId}
+                  startTimerAction={startTimerAction}
+                  stopTimerAction={stopTimerAction}
+                  allTags={sectorTags}
+                  selectedTagIds={item.tags.map((t) => t.tagId)}
+                  tagToggleAction={tagToggleAction}
+                  allUsers={sectorUsers}
+                  selectedUserIds={item.assignees.map((a) => a.userId)}
+                  assigneeToggleAction={assigneeToggleAction}
+                  selectedWatcherIds={item.watchers.map((w) => w.userId)}
+                  watcherToggleAction={watcherToggleAction}
+                  doProcesso={processo ? { href: hrefDoProcesso, prazo: processo.dueAt ? processo.dueAt.toISOString() : null } : null}
+                />
+              </DetailSection>
 
               {(item.description || canAct) && (
                 <DetailSection itemId={itemId} secao="descricao" title="Descrição" temConteudo={!!item.description} podeAdicionar={canAct}>
@@ -733,17 +739,26 @@ export async function KanbanItemDetail({ id, itemId: itemDaRota, showBreadcrumb 
               )}
             </div>
           </div>
-          <ActivityFeed
-            items={feedItems}
-            canAct={podeComentar}
-            mentionUsers={mentionUsers}
-            pipelineItemId={itemId}
-            taskCandidates={taskCandidates}
-            addNoteAction={addNoteAction}
-            editAction={editNoteAction}
-            deleteAction={deleteNoteAction}
-            podeAvisarDiretoria={!!processo}
-          />
+          {/* A caixa dos comentários. Na página, no computador, ela tem a
+              altura da coluna da esquerda (no mínimo 400px), e o feed dentro
+              dela fica parado no alto enquanto a página rola, com teto na
+              altura da tela (07/12/2026, Notion 07/12, ponto 2). No modal, a
+              linha já tem a altura da janela e cada coluna rola por dentro.
+              No celular, embaixo das seções, como antes. */}
+          <div className={isModal ? "min-w-0" : "min-w-0 lg:contain-size lg:min-h-100"}>
+            <ActivityFeed
+              className={isModal ? undefined : "lg:sticky lg:top-6 lg:max-h-[var(--c41-teto-dos-comentarios)]"}
+              items={feedItems}
+              canAct={podeComentar}
+              mentionUsers={mentionUsers}
+              pipelineItemId={itemId}
+              taskCandidates={taskCandidates}
+              addNoteAction={addNoteAction}
+              editAction={editNoteAction}
+              deleteAction={deleteNoteAction}
+              podeAvisarDiretoria={!!processo}
+            />
+          </div>
         </div>
       </div>
     </div>

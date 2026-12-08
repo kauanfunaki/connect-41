@@ -50,10 +50,6 @@ import {
   ligarEmpresaAoAcesso,
   desligarEmpresaDoAcesso,
 } from "@/app/(app)/admin/portal/actions";
-import { definirTelaDaEmpresa } from "@/app/(app)/admin/portal/telas-actions";
-import { telasDoPortalNaFicha } from "@/lib/portal/telasDaEmpresaServidor";
-import { FALTA_ATUALIZAR_O_BANCO_DAS_EXCECOES } from "@/lib/portal/telasLiberadas";
-import { TelasDoPortalDaEmpresa } from "@/components/portal/TelasDoPortalDaEmpresa";
 import { abaSpedDaFicha } from "@/lib/empresas/abaSpedServidor";
 import { AbaSpedDaEmpresa } from "@/components/empresas/AbaSpedDaEmpresa";
 import { salvarAbaSpedDaEmpresa } from "./sped-actions";
@@ -149,8 +145,11 @@ export default async function EmpresaPage({
   // para quem administra o portal — a mesma régua de Administração › Portal
   // do cliente; excluir, só administrador.
   const portal = isFullWrite(ctx.role) ? await acessoAoPortalDaEmpresa(ctx.tenantId, company.id) : null;
-  // As telas do portal só para esta empresa (02/12/2026, FUN-968), na mesma aba e para o mesmo público.
-  const telasDoPortal = portal ? await telasDoPortalNaFicha(ctx.tenantId, company.id) : null;
+  // As telas do portal só para esta empresa (02/12/2026, FUN-968) eram uma
+  // lista longa nesta aba; desde 07/12/2026 (Notion, ponto 6) são um botão que
+  // leva à configuração das telas, já nesta empresa — só para quem configura
+  // (a régua de `definirTelaDaEmpresa` e de Administração › Portal do cliente).
+  const telasDoPortalHref = portal && isFullWrite(ctx.role) ? `/admin/portal?aba=telas&empresa=${encodeURIComponent(company.id)}` : null;
 
   // A aba SPED (04/12/2026, MIG-1056, Empresas A): para quem vê o SPED do Fiscal, em empresa com CNPJ.
   const sped = await abaSpedDaFicha(ctx, company);
@@ -215,43 +214,25 @@ export default async function EmpresaPage({
       <CompanyDetailTabs
         portal={
           portal ? (
-            <div className="space-y-4">
-              <AcessoAoPortalDaEmpresa
-                empresa={{
-                  id: company.id,
-                  nome: nomeExibicao(company),
-                  filiais: company.filiais.length,
-                  matriz: company.parent ? { id: company.parent.id, nome: nomeExibicao(company.parent) } : null,
-                }}
-                acessos={portal.acessos}
-                outras={portal.outras}
-                podeExcluir={podeExcluir(ctx)}
-                criarAction={criarAcessoDoPortal}
-                ligarAction={ligarEmpresaAoAcesso}
-                desligarAction={desligarEmpresaDoAcesso}
-                enviarLinkAction={enviarLinkDeSenha}
-                alternarAction={alternarAcessoDoPortal}
-                resumoParaExcluirAction={resumoDoAcessoParaExcluir}
-                excluirAction={excluirAcessoDoPortal}
-              />
-              {telasDoPortal && (
-                <TelasDoPortalDaEmpresa
-                  companyId={company.id}
-                  telas={telasDoPortal.telas}
-                  definirAction={definirTelaDaEmpresa}
-                  somenteLeitura={telasDoPortal.situacao !== "ok" || ctx.subscriptionReadOnly}
-                  aviso={
-                    telasDoPortal.situacao === "sem-tabela"
-                      ? FALTA_ATUALIZAR_O_BANCO_DAS_EXCECOES
-                      : telasDoPortal.situacao === "erro"
-                        ? "Não foi possível ler as telas do portal agora. Atualize a página em instantes."
-                        : ctx.subscriptionReadOnly
-                          ? "A assinatura está em somente leitura: dá para ver, mas não para mudar."
-                          : null
-                  }
-                />
-              )}
-            </div>
+            <AcessoAoPortalDaEmpresa
+              empresa={{
+                id: company.id,
+                nome: nomeExibicao(company),
+                filiais: company.filiais.length,
+                matriz: company.parent ? { id: company.parent.id, nome: nomeExibicao(company.parent) } : null,
+              }}
+              acessos={portal.acessos}
+              outras={portal.outras}
+              podeExcluir={podeExcluir(ctx)}
+              criarAction={criarAcessoDoPortal}
+              ligarAction={ligarEmpresaAoAcesso}
+              desligarAction={desligarEmpresaDoAcesso}
+              enviarLinkAction={enviarLinkDeSenha}
+              alternarAction={alternarAcessoDoPortal}
+              resumoParaExcluirAction={resumoDoAcessoParaExcluir}
+              excluirAction={excluirAcessoDoPortal}
+              telasHref={telasDoPortalHref}
+            />
           ) : undefined
         }
         overview={

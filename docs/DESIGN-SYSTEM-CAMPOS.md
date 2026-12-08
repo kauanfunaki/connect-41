@@ -93,3 +93,32 @@ tracejada: o lugar vazio que recebe mais uma etiqueta ou pessoa. É a variante
 `adicionar` do `Button` (com `size="xs"`), que traz foco, hover e desabilitado
 do botão; aberta (o `aria-expanded` do gatilho de um `Popover`), ganha a tinta
 da marca. Não monte a pílula tracejada à mão.
+
+## 6. Escolher digitando, escolher várias e o telefone (07/12/2026, Notion, ponto 7)
+
+Do pedido do Kauan sobre o formulário de Contatos: a empresa só se achava
+clicando no campo e procurando a busca dentro da lista, e os papéis eram uma
+fileira de checkboxes que confundia com muitas opções.
+
+- **Escolha única digitando no campo — `EscolhaComBusca`**
+  (`src/components/shared`): o campo já é a busca; fora de foco mostra a
+  escolhida, e sair sem escolher volta à escolha de antes. Mesma busca do
+  `SearchableSelect` (nome e, com 3+ dígitos, o CNPJ), filial recuada embaixo
+  da matriz com o documento na linha de baixo, e `indisponiveis` para o que já
+  foi escolhido em outra linha. Use quando escolher é o assunto do campo e a
+  lista vem inteira para a tela; o `SearchableSelect` continua nas barras de
+  filtro e na busca no servidor.
+- **Várias opções — `EscolhaMultipla`** (`src/components/shared`): as
+  escolhidas viram etiquetas (`EtiquetaRemovivel variante="tag"`) dentro da
+  caixa, digitar filtra, e a lista fica aberta para marcar mais de uma, com o ✓.
+  No lugar da fileira de `Checkbox` quando as opções passam de umas cinco ou
+  quando há uma por linha de uma lista que se repete. Os papéis do contato são o
+  primeiro uso.
+- **Telefone — `CampoTelefone`** (`src/components/ui`): máscara brasileira
+  enquanto digita ("(41) 99999-9999", "(41) 3333-3333"), `pattern` para o balão
+  da validação e a mesma regra no servidor (`telefoneValido`, em
+  `src/lib/validation/contato.ts`). E-mail de contato: `type="email"` com
+  `PADRAO_DO_EMAIL` e `DICA_DO_EMAIL` do mesmo arquivo (pede o ponto no domínio).
+- **Lista fechada com "Outro"**: o cargo do contato é um `Select` com as opções
+  e "Outro…", que abre o texto livre embaixo. O texto livre que já estava
+  gravado volta como "Outro" com ele.

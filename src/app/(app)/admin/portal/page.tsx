@@ -22,7 +22,12 @@ import {
   resumoDoAcessoParaExcluir,
   excluirAcessoDoPortal,
 } from "./actions";
-import { definirTelaDoPortal } from "./telas-actions";
+import { definirTelaDoPortal, definirTelaDaEmpresa } from "./telas-actions";
+import { telasDoPortalNaFicha } from "@/lib/portal/telasDaEmpresaServidor";
+import { FALTA_ATUALIZAR_O_BANCO_DAS_EXCECOES } from "@/lib/portal/telasLiberadas";
+import { TelasDoPortalDaEmpresa } from "@/components/portal/TelasDoPortalDaEmpresa";
+import { nomeExibicao } from "@/lib/companyName";
+import { enderecoDe } from "@/lib/enderecoCurto";
 import { definirCeciDaEmpresa } from "./ceci-actions";
 import { CeciDoPortalAdmin } from "@/components/portal/CeciDoPortalAdmin";
 import { FALTA_ATUALIZAR_O_BANCO_DA_CECI, empresasDoPortalParaACeci, situacaoDaCeci } from "@/lib/portal/ceci";
@@ -52,12 +57,12 @@ const ABAS = [
 // Também desde 14/10/2026 o acesso é ligado direto às empresas (era a um
 // Cliente): a coluna "Cliente" virou "Empresas", e o mesmo acesso se cria e se
 // liga na ficha de cada empresa, em "Acesso ao portal".
-export default async function AdminPortalPage({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
+export default async function AdminPortalPage({ searchParams }: { searchParams: Promise<{ aba?: string; empresa?: string }> }) {
   const ctx = await getAuthContext();
   if (!ctx.tenantId || !isFullWrite(ctx.role)) notFound();
 
-  const { aba } = await searchParams;
-  if (aba === "telas") return <AbaDasTelas tenantId={ctx.tenantId} somenteLeitura={ctx.subscriptionReadOnly} />;
+  const { aba, empresa } = await searchParams;
+  if (aba === "telas") return <AbaDasTelas tenantId={ctx.tenantId} somenteLeitura={ctx.subscriptionReadOnly} empresaId={empresa ?? null} />;
   if (aba === "ceci") return <AbaDaCeci tenantId={ctx.tenantId} somenteLeitura={ctx.subscriptionReadOnly} />;
   // O endereço da antiga aba "Envios" (links e favoritos) cai na aba principal,
   // onde o campo está desde 02/12/2026 (MEL-945).
@@ -129,23 +134,51 @@ export default async function AdminPortalPage({ searchParams }: { searchParams: 
  * podem abrir. Os módulos entram para avisar a tela que já não aparece por
  * outro motivo — bloquear ou não, ela não está no menu.
  */
-async function AbaDasTelas({ tenantId, somenteLeitura }: { tenantId: string; somenteLeitura: boolean }) {
+async function AbaDasTelas({ tenantId, somenteLeitura, empresaId }: { tenantId: string; somenteLeitura: boolean; empresaId: string | null }) {
   // As exceções por empresa (02/12/2026, FUN-968) entram como selo na tela: quem
   // muda a regra do escritório vê que algumas empresas não seguem ela.
-  const [modulos, leitura, excecoes] = await Promise.all([
+  const [modulos, leitura, excecoes, empresa] = await Promise.all([
     getEnabledModuleCodes(tenantId),
     lerTelasBloqueadas(tenantId),
     lerExcecoesDeTelas(tenantId),
+    // Vindo do botão da ficha da empresa (Notion 07/12/2026, ponto 6): as telas
+    // só para ela, que eram uma lista longa na aba "Acesso ao portal". Só
+    // empresa deste escritório; outro id cai na tela do escritório.
+    empresaId
+      ? getPrisma().company.findFirst({ where: { id: empresaId, tenantId }, select: { id: true, number: true, name: true, displayName: true } })
+      : Promise.resolve(null),
   ]);
   const grupos = telasParaLiberar(modulos, leitura.bloqueadas, excecoesPorTela(excecoes.excecoes));
   const { liberadas, total } = resumoDasLiberadas(grupos);
+  const daEmpresa = empresa ? await telasDoPortalNaFicha(tenantId, empresa.id) : null;
 
   return (
     <PageContainer>
       <PageHeader
         title="Portal do cliente"
+        voltar={empresa ? { href: enderecoDe("empresa", empresa), rotulo: nomeExibicao(empresa) } : undefined}
       />
       <AbasDeLink abas={ABAS} ativa="telas" />
+
+      {empresa && daEmpresa && (
+        <section aria-label={`Telas do portal só para ${nomeExibicao(empresa)}`} className="mb-6 max-w-3xl">
+          <TelasDoPortalDaEmpresa
+            companyId={empresa.id}
+            titulo={`Só para ${nomeExibicao(empresa)}`}
+            abertoInicial
+            telas={daEmpresa.telas}
+            definirAction={definirTelaDaEmpresa}
+            somenteLeitura={daEmpresa.situacao !== "ok" || somenteLeitura}
+            aviso={
+              daEmpresa.situacao === "sem-tabela"
+                ? FALTA_ATUALIZAR_O_BANCO_DAS_EXCECOES
+                : daEmpresa.situacao === "erro"
+                  ? "Não foi possível ler as telas do portal agora. Atualize a página em instantes."
+                  : null
+            }
+          />
+        </section>
+      )}
 
       <div className="mb-5 max-w-3xl space-y-2 text-fs-2 text-fg-secondary leading-relaxed">
         {/* O que é tela bloqueada foi para o artigo de ajuda; fica a contagem (17/11/2026, melhoria-707). */}

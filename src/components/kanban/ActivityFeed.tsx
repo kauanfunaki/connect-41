@@ -63,6 +63,8 @@ type Props = {
   deleteAction: (activityId: string) => Promise<void>;
   /** O cartão é de processo: o comentário pode "Avisar a diretoria". */
   podeAvisarDiretoria?: boolean;
+  /** Classes da caixa — o detalhe da tarefa passa o `sticky` e o teto de altura. */
+  className?: string;
 };
 
 function TaskMentionPicker({ candidates, onPick }: { candidates: TaskMentionCandidate[]; onPick: (c: TaskMentionCandidate) => void }) {
@@ -564,7 +566,7 @@ function summarize(items: FeedItem[]): FeedItem[] {
 const ANEXO_ACCEPT = ".jpg,.jpeg,.png,.webp,.pdf";
 const ANEXO_MAX_MB = 20;
 
-export function ActivityFeed({ items, canAct, mentionUsers, pipelineItemId, taskCandidates, addNoteAction, editAction, deleteAction, podeAvisarDiretoria = false }: Props) {
+export function ActivityFeed({ items, canAct, mentionUsers, pipelineItemId, taskCandidates, addNoteAction, editAction, deleteAction, podeAvisarDiretoria = false, className = "" }: Props) {
   const [detailed, setDetailed] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -578,7 +580,7 @@ export function ActivityFeed({ items, canAct, mentionUsers, pipelineItemId, task
   const hiddenCount = chronological.length - bySummary.length;
 
   return (
-    <div className="bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] p-5 flex flex-col h-full min-h-[400px]">
+    <div className={`bg-surface border border-border rounded-lg shadow-[var(--c41-shadow-xs)] p-5 flex flex-col h-full min-h-[400px] ${className}`.trim()}>
       <div className="flex items-center justify-between gap-2 mb-3 flex-shrink-0">
         <h2 className="text-card-title font-semibold text-fg">Comentários e atividade</h2>
         <div className="flex items-center gap-2">

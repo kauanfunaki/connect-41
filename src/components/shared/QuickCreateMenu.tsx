@@ -7,15 +7,20 @@ import { ItemDoMenu } from "@/components/ui/Popover";
 
 type Props = {
   canCreateCompany: boolean;
-  canCreatePerson: boolean;
+  canCreateContact: boolean;
   canCreateTransfer: boolean;
 };
 
 // Botão primário único no header da Home, com dropdown de atalhos de criação —
 // substitui o card "Ações rápidas" antigo, que duplicava a navegação lateral
-// (Empresas/Pessoas/Kanban/Notificações já têm entrada própria na sidebar).
-export function QuickCreateMenu({ canCreateCompany, canCreatePerson, canCreateTransfer }: Props) {
-  if (!canCreateCompany && !canCreatePerson && !canCreateTransfer) return null;
+// (Empresas/Contatos/Kanban/Notificações já têm entrada própria na sidebar).
+//
+// "Nova pessoa" virou "Novo contato" em 07/12/2026 (Notion, ponto 22): o
+// Cadastros trocou Pessoas por Contatos (MEL-1141), e o atalho abre a janela
+// de contato novo em Contatos. A equipe do escritório se cadastra nos
+// Colaboradores.
+export function QuickCreateMenu({ canCreateCompany, canCreateContact, canCreateTransfer }: Props) {
+  if (!canCreateCompany && !canCreateContact && !canCreateTransfer) return null;
 
   return (
     <Dropdown
@@ -34,7 +39,7 @@ export function QuickCreateMenu({ canCreateCompany, canCreatePerson, canCreateTr
       {/* O item de menu do sistema (`ItemDoMenu`), e não um sétimo desenho. */}
       <div className="flex flex-col gap-0.5">
         {canCreateCompany && <ItemDoMenu href="/empresas/nova">Nova empresa</ItemDoMenu>}
-        {canCreatePerson && <ItemDoMenu href="/pessoas/nova">Nova pessoa</ItemDoMenu>}
+        {canCreateContact && <ItemDoMenu href="/contatos?novo=1">Novo contato</ItemDoMenu>}
         {canCreateTransfer && <ItemDoMenu href="/transferencias/novo">Nova transferência</ItemDoMenu>}
       </div>
     </Dropdown>

@@ -19,7 +19,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
         passos: [
           "Clique na engrenagem do topo para abrir “Configurações”.",
           "Escolha o assunto: “Escritório”, “Pessoas e acessos”, “Setores e módulos”, “Atendimento ao cliente”, “Obrigações e cálculos”, “Integrações e IA”.",
-          "Clique no item para abrir a tela. A sua própria conta fica em “Sua conta”, no alto.",
+          "Clique no item para abrir a tela. A sua própria conta fica em “Sua conta”, no menu do seu nome, no canto de cima.",
         ],
       },
       {
@@ -29,7 +29,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
           "Em “Módulos”, ligue ou desligue as telas que o setor opera; “Mover” e “Compartilhar” levam um módulo de um setor a outro. Passe o mouse no nome para ler o que o módulo faz. O selo “De…” marca o módulo que outro setor compartilhou (liga, desliga e move lá), e “Veio de…”, o que foi movido de outro setor. A chave inglesa, em toda linha, põe a tela em manutenção.",
           "“Ordem no menu”, “Telas do menu Geral” e “Agenda e Meu dia” abrem fechadas: clique no título para abrir.",
           "Em “Agenda e Meu dia”, diga se o setor usa reuniões e quais fontes de prazo a Agenda mostra para quem é dele. O coordenador do setor também muda isso, em Sua conta.",
-          "Em “Telas do menu Geral”, diga onde cada tela aparece para o setor: no Geral, no bloco do próprio setor ou fora do menu. Em “Ordem no menu”, a ordem das telas do setor.",
+          "Em “Telas do menu Geral”, diga onde cada tela aparece para o setor: no Geral, no bloco do próprio setor ou fora do menu. Em “Ordem no menu”, o menu do setor como fica: as setas, em “Posição”, sobem e descem os grupos e as telas, e o olho, em “No menu”, mostra ou esconde cada item, também os do Geral.",
           "Em “Editar setor”, escolha a cor e o ícone do símbolo do setor — o mesmo que aparece na lista de setores, no topo do Connect e na janela de troca de setor. Setor novo começa com um ícone genérico.",
           "Em “Regras do setor”, veja e mude as telas do Geral que abrem uma do setor no lugar (na Tech, o Quadro de tarefas abre o Controle interno; no Recrutamento, o Atendimento abre o WhatsApp). “Nova troca” cria outra; o selo “Padrão do Connect” marca as que vêm do Connect. Ali também fica “Trabalhar numa empresa por vez”.",
           "As pessoas do setor se escolhem em “Usuários”, na edição de cada uma.",
@@ -52,7 +52,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
           "Em “Acessos ao portal”, veja as contas de clientes que entram no portal; a busca acha a conta pelo nome, pelo e-mail ou pela empresa. Cada conta enxerga as empresas ligadas a ela e, com “incluir filiais”, as filiais delas, inclusive as cadastradas depois. Dá para criar e ligar acessos também na ficha de cada empresa, em “Acesso ao portal”.",
           "Uma conta nova nasce sem senha — nem quem cria sabe qual é. O cliente recebe por e-mail o link para definir a dele.",
           "Em “Telas liberadas”, libere cada tela do portal depois de testar. Uma tela bloqueada some do menu, do Início, da ajuda e do tutorial do portal; quem abrir pelo endereço vê “Esta tela ainda não está disponível”. Vale na hora e para todos os clientes; telas novas chegam liberadas, e Início, Minha conta e Ajuda ficam sempre liberadas.",
-          "Para liberar ou bloquear uma tela só para uma empresa, use a ficha dela, aba “Acesso ao portal”, em “Telas do portal”: a escolha da empresa vence a regra do escritório. A tela com exceção mostra aqui o selo “Liberada em…” ou “Bloqueada em…”, com quantas empresas. Quem tem acesso a várias empresas vê a tela que estiver liberada para alguma delas.",
+          "Para liberar ou bloquear uma tela só para uma empresa, use a ficha dela, aba “Acesso ao portal”, em “Configurar telas do portal”: a lista dela abre aqui, no alto, e a escolha da empresa vence a regra do escritório. A tela com exceção mostra aqui o selo “Liberada em…” ou “Bloqueada em…”, com quantas empresas. Quem tem acesso a várias empresas vê a tela que estiver liberada para alguma delas.",
           "Na aba da Ceci, ligue as empresas em que ela responde ao cliente sobre pendências, contas, processos, notas e solicitações.",
           "Em “Acessos ao portal”, embaixo da lista, escolha o “Lembrete padrão dos envios ao cliente”: o prazo de não lido que um envio novo já traz escolhido. Quem envia ainda troca, envio a envio, e os envios que já existem não mudam.",
           "Em “Assuntos das solicitações”, cadastre o que o cliente escolhe ao pedir algo pelo portal: o setor que atende, em quantos dias úteis a equipe responde e se aceita pedido por link público, de quem ainda não é cliente.",

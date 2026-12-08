@@ -102,6 +102,36 @@ describe("sequenciaDeDias com os feriados do escritório (7B, decisão 15)", () 
   });
 });
 
+describe("sequenciaDeDias com as ausências da pessoa (Notion 07/12, ponto 15)", () => {
+  // Férias de terça 17 a quinta 19/11/2026.
+  const ausencias = new Set(["2026-11-17", "2026-11-18", "2026-11-19"]);
+
+  it("a ausência não quebra a sequência nem gasta a folga da semana", () => {
+    const feitos = ["2026-11-13", "2026-11-16", "2026-11-23"];
+    // Sexta 20 perdida: a folga da semana cobre, porque os dias de férias não a gastaram.
+    expect(sequenciaDeDias(feitos, "2026-11-23", new Set(), ausencias)).toMatchObject({ atual: 3, folgaUsada: false });
+    // Sem as ausências, a terça e a quarta perdidas zeravam.
+    expect(sequenciaDeDias(feitos, "2026-11-23").atual).toBe(1);
+  });
+
+  it("o dia ausente não soma sozinho; feito, soma", () => {
+    expect(sequenciaDeDias(["2026-11-16", "2026-11-20"], "2026-11-20", new Set(), ausencias).atual).toBe(2);
+    expect(sequenciaDeDias(["2026-11-16", "2026-11-18", "2026-11-20"], "2026-11-20", new Set(), ausencias).atual).toBe(3);
+  });
+
+  it("o dia sem expediente do escritório entra pelos feriados (férias coletivas)", () => {
+    const coletivas = new Map([["2026-11-17", "Férias coletivas"], ["2026-11-18", "Férias coletivas"], ["2026-11-19", "Férias coletivas"]]);
+    expect(sequenciaDeDias(["2026-11-16", "2026-11-20"], "2026-11-20", coletivas).atual).toBe(2);
+  });
+
+  it("no quadro, a ausência sem o desafio aparece como ausência", () => {
+    const q = quadroDaSequencia(["2026-11-16"], "2026-11-25", new Map(), undefined, ausencias);
+    const estado = Object.fromEntries(q.flatMap((s) => s.dias.map((d) => [d.dia, d.estado])));
+    expect(estado["2026-11-17"]).toBe("ausencia");
+    expect(estado["2026-11-20"]).toBe("perdido");
+  });
+});
+
 describe("quadroDaSequencia", () => {
   const feriados = new Map([["2026-11-20", "Consciência Negra"]]);
 

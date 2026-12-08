@@ -17,7 +17,7 @@
 
 import { getPrisma } from "@/lib/prisma";
 import { comNovaTentativa, proximoNumero } from "@/lib/enderecoCurtoNumeracao";
-import { feriadosDoEscritorio } from "@/lib/feriados";
+import { calendarioDoEscritorio } from "@/lib/feriados";
 import { hojeIso, dataBR } from "@/lib/datas/calendario";
 import { nomeExibicao } from "@/lib/companyName";
 import { isPrismaUniqueError } from "@/lib/prismaErrors";
@@ -165,7 +165,7 @@ export async function gerarObrigacoesPorRegime(
   if (modelos.length === 0) return r;
 
   const carteiras = new Map<string, EmpresaDaCarteira[]>();
-  const feriadosDo = new Map<string, Feriados>();
+  const feriadosDo = new Map<string, { oficiais: Feriados; semExpediente: Feriados }>();
   const primeiraEtapa = new Map<string, string | null>();
 
   for (const m of modelos) {
@@ -177,9 +177,13 @@ export async function gerarObrigacoesPorRegime(
     r.modelos++;
     try {
       if (!carteiras.has(m.tenantId)) carteiras.set(m.tenantId, await carregarCarteira(m.tenantId));
-      if (!feriadosDo.has(m.tenantId)) feriadosDo.set(m.tenantId, new Set((await feriadosDoEscritorio(m.tenantId)).keys()));
+      if (!feriadosDo.has(m.tenantId)) {
+        // A data legal pelos feriados oficiais; o prazo interno pelos dias sem expediente (07/12/2026, FUN-1192).
+        const cal = await calendarioDoEscritorio(m.tenantId);
+        feriadosDo.set(m.tenantId, { oficiais: new Set(cal.oficiais.keys()), semExpediente: new Set(cal.semExpediente.keys()) });
+      }
       const carteira = carteiras.get(m.tenantId)!;
-      const feriados = feriadosDo.get(m.tenantId)!;
+      const { oficiais: feriados, semExpediente } = feriadosDo.get(m.tenantId)!;
       const { datas: regraDeData, aplicacao } = regrasDoModelo(m);
       // O prazo interno na jornada de cada empresa (02/12/2026, FUN-968); a data legal é a mesma para todas.
       const jornadaDe = new Map(carteira.map((e) => [e.id, e.jornada ?? null]));
@@ -199,7 +203,7 @@ export async function gerarObrigacoesPorRegime(
       const plano = planejarGeracao({
         ativo: m.active,
         empresasQueAtendem: empresasQueAtendem(carteira, aplicacao, m.sectorCode).map((e) => e.id),
-        ocorrencias: m.active ? proximasOcorrencias(regraDeData, hoje, feriados) : [],
+        ocorrencias: m.active ? proximasOcorrencias(regraDeData, hoje, feriados, semExpediente) : [],
         existentes: existentes.map((e) => ({
           id: e.id,
           companyId: e.companyId,
@@ -210,8 +214,8 @@ export async function gerarObrigacoesPorRegime(
           concluida: !!e.pipelineItem && (e.pipelineItem.stage.type === "DONE" || e.pipelineItem.stage.isTerminal),
         })),
         hoje,
-        datasDe: (comp) => datasDaCompetencia(regraDeData, comp, feriados),
-        daEmpresa: (companyId, datas) => datasDaEmpresa(datas, regraDeData.diasUteisAntes, feriados, jornadaDe.get(companyId)),
+        datasDe: (comp) => datasDaCompetencia(regraDeData, comp, feriados, semExpediente),
+        daEmpresa: (companyId, datas) => datasDaEmpresa(datas, regraDeData.diasUteisAntes, semExpediente, jornadaDe.get(companyId)),
       });
 
       for (const e of plano.remover) {

@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext, canManageSector } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
-import { feriadosDoEscritorio } from "@/lib/feriados";
+import { calendarioDoEscritorio } from "@/lib/feriados";
 import { hojeIso, dataBR } from "@/lib/datas/calendario";
 import { proximasOcorrencias, rotuloDaCompetencia } from "@/lib/obrigacoes/calendario";
 import { lerModeloDoForm, type DadosDoModelo } from "@/lib/obrigacoes/formulario";
@@ -163,7 +163,7 @@ export async function previaDaRegra(form: FormData): Promise<PreviaDaRegra> {
   }
   if (sectorCode ? !canManageSector(ctx, sectorCode) : !canManageSector(ctx, ctx.sectors)) return { error: "Sem permissão." };
 
-  const [carteira, feriados] = await Promise.all([carregarCarteira(ctx.tenantId), feriadosDoEscritorio(ctx.tenantId)]);
+  const [carteira, feriados] = await Promise.all([carregarCarteira(ctx.tenantId), calendarioDoEscritorio(ctx.tenantId)]);
   // Sem kanban escolhido ainda, o filtro de setor contratado não tem setor: fica de fora da prévia.
   const regra = sectorCode ? d.aplicacao : { ...d.aplicacao, exigeSetorContratado: false };
   const pegas = empresasQueAtendem(carteira, regra, sectorCode);
@@ -177,7 +177,7 @@ export async function previaDaRegra(form: FormData): Promise<PreviaDaRegra> {
   return {
     total: pegas.length,
     empresas: pegas.map((e) => ({ id: e.id, nome: e.nome })),
-    ocorrencias: proximasOcorrencias(d.datas, hojeIso(), new Set(feriados.keys())).map((o) => ({
+    ocorrencias: proximasOcorrencias(d.datas, hojeIso(), new Set(feriados.oficiais.keys()), new Set(feriados.semExpediente.keys())).map((o) => ({
       competencia: rotuloDaCompetencia(d.datas.periodicidade, o.competencia),
       dataLegal: dataBR(o.dataLegal),
       prazoInterno: dataBR(o.prazoInterno),

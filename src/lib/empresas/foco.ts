@@ -72,6 +72,16 @@ export const TELAS_DO_FOCO = [
   "/colaboradores-clientes",
   "/aprovacoes",
   "/comunicacao",
+  // 07/12/2026 (Notion 07/12, ponto 11): as telas do BPO que liam a empresa em
+  // foco sem estar aqui abriam sem a faixa, e o vazio delas mandava escolher
+  // "na faixa acima", que não existia. Desde então a regra é a do guarda
+  // `telasDoFoco.test.ts`: página que escolhe a empresa com `comFoco` ou passa
+  // o foco à `FiltroDaEmpresa` está nesta lista, senão o teste cai.
+  "/estoque-do-omie",
+  "/notas-emitidas",
+  "/pedidos-de-venda",
+  "/pedidos-de-compra",
+  "/previa-de-fechamento",
   // DP 2 (11/11/2026): as telas de uma empresa, uma a uma. `/dp2` inteiro não
   // pode entrar — a regra casa pelo começo do endereço, e o painel e os
   // cadastros do escritório (tabelas, rubricas, convenções) passariam a seguir
@@ -83,6 +93,7 @@ export const TELAS_DO_FOCO = [
   "/dp2/rescisoes",
   "/dp2/configuracao",
   "/dp2/esocial",
+  "/dp2/indicadores",
   // Contábil Core (01/12/2026): uma empresa por vez, escolhida na faixa, como o SPED do Contábil.
   "/contabil-core",
 ] as const;
@@ -117,6 +128,12 @@ export const MODULOS_DO_FOCO: ReadonlySet<string> = new Set([
   "bpo_emitir_nfse",
   // 03/12/2026 (FUN-1001): o Estoque do Omie também é uma empresa por vez.
   "bpo_estoque_omie",
+  // 07/12/2026 (Notion 07/12, ponto 11): as consultas do Omie e a Prévia de
+  // fechamento, que já escolhiam a empresa pela faixa.
+  "bpo_notas_emitidas",
+  "bpo_pedidos_venda",
+  "bpo_pedidos_compra",
+  "bpo_previa_fechamento",
   "bpo_fluxo_caixa",
   "bpo_tabela_dinamica",
   "bpo_dre",

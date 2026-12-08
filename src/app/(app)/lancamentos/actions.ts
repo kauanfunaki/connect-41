@@ -52,7 +52,7 @@ import { lerRetencoes, resumoDasRetencoes } from "@/lib/financeiro/retencoes";
 import { dividirLancamento, type ContaDaDivisao } from "@/lib/financeiro/divisaoDoLancamento";
 import { aplicarRetencoes, cancelarContasDosImpostos, RecusaDaRetencao } from "@/lib/financeiro/retencoesServidor";
 import { recusaDoFoco } from "@/lib/empresas/focoServidor";
-import { feriadosDoEscritorio } from "@/lib/feriados";
+import { feriadosOficiaisDoEscritorio } from "@/lib/feriados";
 import { randomUUID } from "crypto";
 
 const MODULE = "bpo_lancamentos";
@@ -253,11 +253,13 @@ export async function criarLancamentoManual(formData: FormData): Promise<Resulta
   // A repetição (lote D, 19/10): as próximas nascem agora, em aberto, cada uma
   // com a aprovação dela. Os feriados são os do escritório — nacionais mais as
   // exceções de Administração › Feriados (21/10/2026) —, em dia de calendário.
+  // Só os oficiais (07/12/2026, FUN-1192): o dia sem expediente do escritório
+  // não muda o vencimento no banco.
   // A série até uma data ou sem fim (21/10) nasce até o horizonte; as
   // seguintes, o agendador cria (`estenderSeries`), pela regra gravada em
   // `FinanceRecurrence`.
   const primeiraDaSerie = { vencimentoKey: d.vencimentoKey, competencia: d.competencia };
-  const feriados = rep.repeticao ? new Set((await feriadosDoEscritorio(c.tenantId)).keys()) : new Set<string>();
+  const feriados = rep.repeticao ? new Set((await feriadosOficiaisDoEscritorio(c.tenantId)).keys()) : new Set<string>();
   const total = rep.repeticao ? totalDaSerie(primeiraDaSerie, rep.repeticao, feriados) : null;
   if (total && !total.ok) return { error: total.erro };
   // Cada próxima com o valor dela: na repetição, a conta inteira de novo; no

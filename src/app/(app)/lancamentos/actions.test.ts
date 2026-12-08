@@ -41,7 +41,7 @@ vi.mock("@/lib/auth/context", () => ({ getAuthContext: async () => ({ tenantId: 
 vi.mock("@/lib/modules", () => ({ isModuleEnabled: async () => true, setoresDoModulo: async () => ["bpo"] }));
 vi.mock("@/lib/audit", () => ({ logAudit: m.logAudit }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/feriados", () => ({ feriadosDoEscritorio: async () => new Map() }));
+vi.mock("@/lib/feriados", () => ({ feriadosDoEscritorio: async () => new Map(), feriadosOficiaisDoEscritorio: async () => new Map() }));
 vi.mock("@/lib/empresas/focoServidor", () => ({ recusaDoFoco: async () => null }));
 vi.mock("@/lib/financeiro/aprovacao/servidor", () => ({
   contextoDeEntrada: async () => ({ statusInicial: m.statusInicial }),

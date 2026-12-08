@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Activity, AlertTriangle, AppWindow, Bot, Check, CheckCircle2, ChevronLeft, ChevronRight, Copy, FileText, FolderInput, FolderOutput, Globe, History, OctagonAlert, Pencil, Plus, PowerOff, Search, UserRound, X, XCircle } from "lucide-react";
+import { Activity, AlertTriangle, AppWindow, Bot, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Copy, FileText, FolderInput, FolderOutput, Globe, History, MoreHorizontal, OctagonAlert, Pencil, Plus, PowerOff, Search, UserRound, X, XCircle } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
@@ -49,6 +49,39 @@ function situacao(w: WatcherOps, agora: number): Situacao {
   if (sinal !== "Em execução") return "offline";
   return w.instabilityReportedAt ? "unstable" : "online";
 }
+/**
+ * A legenda embaixo dos cartões (Notion 07/12, ponto 14): era um parágrafo
+ * corrido ("Offline indica…, Instável indica…"). Agora um item por coisa, como
+ * a legenda dos gráficos (`shared/Graficos`): a marca, o nome e a frase curta.
+ */
+const LEGENDA_DAS_SITUACOES: { situacao: Situacao; frase: string }[] = [
+  { situacao: "online", frase: "sinal nos últimos 3 minutos" },
+  { situacao: "unstable", frase: "comunica, mas tem instabilidade sinalizada" },
+  { situacao: "offline", frase: "desativado ou sem sinal há 3 minutos ou mais" },
+];
+
+function LegendaDosRobos() {
+  return (
+    <ul aria-label="Legenda dos cartões" className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-fs-2">
+      {LEGENDA_DAS_SITUACOES.map(({ situacao: s, frase }) => (
+        <li key={s} className="inline-flex items-center gap-1.5">
+          <span aria-hidden className={`size-2 shrink-0 rounded-full bg-current ${SITUACOES[s].cor}`} />
+          <span className="font-semibold text-fg">{SITUACOES[s].label}</span>
+          <span className="text-fg-secondary">{frase}</span>
+        </li>
+      ))}
+      <li className="inline-flex items-center gap-1.5">
+        <MoreHorizontal size={14} aria-hidden className="shrink-0 text-fg-muted" />
+        <span className="text-fg-secondary">copia as pastas de entrada e de saída</span>
+      </li>
+      <li className="inline-flex items-center gap-1.5">
+        <Clock size={13} aria-hidden className="shrink-0 text-fg-muted" />
+        <span className="text-fg-secondary">contadores do dia no horário de Brasília</span>
+      </li>
+    </ul>
+  );
+}
+
 const emBranco = { slug: "", name: "", ownerId: "", description: "", client: "", folderInput: "", folderOutput: "", repository: "", isActive: true };
 type Formulario = typeof emBranco;
 async function gravar(url: string, method: string, body: unknown) {
@@ -256,7 +289,7 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
               <span title={`Último sinal: ${data(w.lastHeartbeatAt)}`}><span className="sr-only">Último sinal:</span>{sinalCurto(w.lastHeartbeatAt, agora)}</span>
             </span>} />;
         })}</div>}
-      <p className="mt-4 text-helper leading-relaxed text-fg-muted">Offline indica recebimento desativado, nenhum sinal recebido ou ausência de sinal há pelo menos 3 minutos. Instável indica uma sinalização em aberto com comunicação ativa. No ⋯ de cada cartão, as pastas de entrada e de saída copiam os caminhos para abrir no Explorador de Arquivos. Contadores do dia no horário de Brasília.</p>
+      <LegendaDosRobos />
     </section>}
 
     {noHistorico && painel && <section aria-labelledby="ops-historico">

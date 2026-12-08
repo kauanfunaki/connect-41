@@ -33,7 +33,12 @@ Tudo no centro, texto longo numa linha**.
 3. **Sem caixa alta à mão nem alinhamento que o casco ignora.** O casco já
    escreve o cabeçalho em caixa alta, 11px, com fundo e fio; `uppercase
    tracking-wide text-micro` no `<tr>` e `text-left`/`text-right` nas células
-   saem. Dentro do casco, a célula só leva o espaço entre colunas (`px-3`).
+   saem. Dentro do casco, a célula só leva o espaço entre colunas (`px-3`) —
+   e, desde 07/12/2026 (Notion 07/12, pontos 23 e 24), nem isso: o casco dá os
+   12px a toda célula, na camada de componentes (o `px-*` escrito na tela ganha,
+   e as pontas seguem com 1rem). A célula que esquecia o `px-3` ficava colada na
+   vizinha: os cabeçalhos do Estoque do cliente viravam "UNIDADESALDOMÍNIMO" e
+   a hora da Auditoria encostava na pessoa.
 4. **Largura pelo conteúdo nas colunas curtas.** Data, valor, selo e ações com
    `COLUNA_PELO_CONTEUDO` (`w-px whitespace-nowrap`): a coluna tem a largura do
    que mostra e nada quebra de linha. Quem cresce é a coluna do nome. Não use

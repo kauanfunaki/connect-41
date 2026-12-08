@@ -10,7 +10,7 @@ import { Selo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
 import { Icone, ModuleIcon } from "@/components/shared/ModuleIcon";
 import { ICONE_DO_GRUPO } from "@/lib/module-catalog";
-import { montarMenuDoSetor, pelaOrdem, telasDoBloco, telasVisiveis, type BlocoDoMenu, type EntradaDoMenu, type OrdemDoMenu, type TelaDoMenu } from "@/lib/menuDoSetor";
+import { montarMenuDoSetor, pelaOrdem, telasDoBloco, type BlocoDoMenu, type EntradaDoMenu, type OrdemDoMenu, type TelaDoMenu } from "@/lib/menuDoSetor";
 import { abasNoMenu, alternarOculta, type ItemDoOlho } from "@/lib/organizarMenu";
 import type { ActionState } from "@/lib/actionState";
 
@@ -38,12 +38,7 @@ function trocar<T>(lista: readonly T[], i: number, j: number): T[] {
   return nova;
 }
 
-/** "A", "A e B", "A, B e C". */
-function emFrase(nomes: readonly string[]): string {
-  return nomes.length <= 1 ? (nomes[0] ?? "") : `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}`;
-}
-
-/** O ícone de cada item do Geral na prévia — os mesmos do menu (`listaDoGeral`, no AppShell). */
+/** O ícone de cada item do Geral — os mesmos do menu (`listaDoGeral`, no AppShell). */
 const ICONE_DO_GERAL: Record<string, React.ReactNode> = {
   cadastros: <ContactRound />,
   quadros: <FolderKanban />,
@@ -54,38 +49,39 @@ const ICONE_DO_GERAL: Record<string, React.ReactNode> = {
   apoio: <BookOpen />,
 };
 
-/** A chave da última mudança na prévia: o grupo do bloco do setor, ou `geral:<chave>`. */
+/**
+ * A chave da linha da última mudança, que fica em azul: `bloco:<grupo>` (o
+ * grupo, ou a tela solta), `tela:<código>`, `geral:<chave>` ou
+ * `dentro:<menu>:<chave>`.
+ */
 type Marca = string | null;
 
 // As duas colunas fixas de toda linha (MEL-1037): "Posição" cabe as duas setas
 // pequenas (2 × 28px); "No menu", o olho.
 const COLUNA_DA_POSICAO = "flex w-15 shrink-0 items-center justify-center gap-0.5";
 const COLUNA_DO_OLHO = "flex w-12 shrink-0 items-center justify-center";
-/** O recuo de cada nível: a linha de cima, a tela do grupo (ou a filha da solta) e a filha da tela do grupo. */
-const RECUO = ["pl-4", "pl-10", "pl-16"] as const;
+/** O recuo de cada nível: a linha do menu, a tela do grupo (ou a filha da solta) e a filha da tela do grupo. */
+const RECUO = ["pl-2.5", "pl-9", "pl-14"] as const;
 
 /**
- * Organizar menu (05/11/2026, pedido do Kauan): o super admin sobe e desce os
- * grupos e as telas do menu de um setor. Cada clique grava na hora, como os
- * interruptores do menu Geral; se a gravação falha, a lista volta. A lista é a
- * mesma regra do menu (`montarMenuDoSetor`), então o que se vê aqui é o menu.
+ * Ordem no menu (05/11/2026, pedido do Kauan): o super admin sobe, desce,
+ * esconde e mostra os grupos e as telas do menu de um setor. Cada clique grava
+ * na hora; se a gravação falha, a lista volta. A lista é a mesma regra do menu
+ * (`montarMenuDoSetor`), então o que se vê aqui é o menu.
  *
  * Setas, e não arrastar: dá para fazer só com o teclado e o leitor de tela diz
  * o que mudou.
  *
- * 02/12/2026 (melhoria-944): o olho do organizador da lateral veio para cá,
- * que virou o único lugar de organizar o menu. Esconde e mostra as telas do
- * setor, os itens do Geral e o que fica dentro de um menu (abas e telas dos
- * grupos do Geral), sem tirar do lugar: o item escondido fica na lista, com o
- * olho fechado e o nome apagado, e um clique o devolve ao menu.
- *
- * 04/12/2026 (MEL-1037, alternativa B "Lista arrumada + prévia do menu"): duas
- * colunas fixas com cabeçalho — "Posição" (as setas) e "No menu" (o olho) —,
- * no mesmo lugar em toda linha; o Geral numa caixa própria, só com o olho; as
- * telas do setor sem o ícone de cada uma; o grupo sobe e desce pela própria
- * linha (sumiu a linha de pé "Grupo X no menu"); a escondida ganha o selo
- * "Escondida". Ao lado, "Como fica o menu de {setor}": o desenho do menu como
- * vai ficar, com a última mudança em azul e o que está fora do menu embaixo.
+ * 07/12/2026 (Notion 07/12, ponto 4): um seletor só. Eram duas listas à
+ * esquerda — "Geral · só mostrar ou esconder" e "Telas de {setor}", com as
+ * setas e o olho — e, à direita, a prévia "Como fica o menu de {setor}". Agora
+ * a própria prévia é onde se decide: o menu desenhado como fica (o Geral e o
+ * bloco do setor, com ícone, nome e, onde há telas dentro, o número delas e o
+ * "›"), as telas de dentro logo abaixo, recuadas, e em cada linha as setas
+ * (coluna "Posição") e o olho (coluna "No menu"). O Geral só tem o olho: a
+ * posição dele é a do Connect. O item escondido fica no lugar, apagado e com o
+ * selo "Escondida", e um clique o devolve ao menu; a linha da última mudança
+ * fica em azul.
  */
 export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemInicial, personalizada, disponivel, salvar, restaurar }: Props) {
   const toast = useToast();
@@ -97,8 +93,7 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
   const blocos = montarMenuDoSetor(telas, ordem, codigoDoSetor);
   const todasAsTelas = (bs: BlocoDoMenu[]) => bs.flatMap(telasDoBloco).map((t) => t.code);
   const itensDoGeral = pelaOrdem(geral, (g) => g.chave, ordem.geral ?? []);
-  /** O grupo do bloco onde está a tela (a marca da prévia). */
-  const blocoDaTela = (code: string): Marca => blocos.find((b) => telasDoBloco(b).some((t) => t.code === code))?.grupo ?? null;
+  const ocultas = ordem.ocultas ?? [];
 
   function aplicar(nova: OrdemDoMenu, frase: string, marca: Marca) {
     const anterior = ordem;
@@ -120,11 +115,11 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
   }
 
   function moverBloco(i: number, passo: -1 | 1) {
-    const nome = nomeDoBloco(blocos[i]!);
+    const b = blocos[i]!;
     aplicar(
-      { ...ordem, grupos: trocar(blocos.map((b) => b.grupo), i, i + passo), telas: todasAsTelas(blocos) },
-      `${nome} ${passo < 0 ? "subiu" : "desceu"} no menu de ${setor}.`,
-      blocos[i]!.grupo,
+      { ...ordem, grupos: trocar(blocos.map((x) => x.grupo), i, i + passo), telas: todasAsTelas(blocos) },
+      `${nomeDoBloco(b)} ${passo < 0 ? "subiu" : "desceu"} no menu de ${setor}.`,
+      `bloco:${b.grupo}`,
     );
   }
 
@@ -134,14 +129,14 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
     aplicar(
       { ...ordem, grupos: blocos.map((x) => x.grupo), telas: trocar(lista, lista.indexOf(a.code), lista.indexOf(b.code)) },
       `${a.label} ${passo < 0 ? "subiu" : "desceu"} no menu de ${setor}.`,
-      blocoDaTela(a.code),
+      `tela:${a.code}`,
     );
   }
 
   /** O olho de uma tela do setor (`ocultas`). */
-  function alternarTela(t: TelaDoMenu) {
-    const sai = !(ordem.ocultas ?? []).includes(t.code);
-    aplicar({ ...ordem, ocultas: alternarOculta(ordem.ocultas ?? [], t.code) }, `${t.label} ${sai ? "saiu do" : "voltou ao"} menu de ${setor}.`, blocoDaTela(t.code));
+  function alternarTela(t: TelaDoMenu, marca: string) {
+    const sai = !ocultas.includes(t.code);
+    aplicar({ ...ordem, ocultas: alternarOculta(ocultas, t.code) }, `${t.label} ${sai ? "saiu do" : "voltou ao"} menu de ${setor}.`, marca);
   }
 
   /** O olho de um item do Geral (`mae` ausente) ou de dentro de um menu (`ocultasDentro[mae]`). */
@@ -149,16 +144,19 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
     const atual = mae ? ordem.ocultasDentro?.[mae] ?? [] : ordem.ocultasGeral ?? [];
     const sai = !atual.includes(item.chave);
     const novo = alternarOculta(atual, item.chave);
-    const marca = !mae ? `geral:${item.chave}` : itensDoGeral.some((g) => g.chave === mae) ? `geral:${mae}` : blocoDaTela(mae);
     aplicar(
       mae ? { ...ordem, ocultasDentro: { ...ordem.ocultasDentro, [mae]: novo } } : { ...ordem, ocultasGeral: novo },
       `${item.label} ${sai ? "saiu do" : "voltou ao"} menu de ${setor}.`,
-      marca,
+      mae ? `dentro:${mae}:${item.chave}` : `geral:${item.chave}`,
     );
   }
   const escondido = (chave: string, mae?: string) => (mae ? ordem.ocultasDentro?.[mae] ?? [] : ordem.ocultasGeral ?? []).includes(chave);
-  const quantasEscondidas =
-    (ordem.ocultas?.length ?? 0) + (ordem.ocultasGeral?.length ?? 0) + Object.values(ordem.ocultasDentro ?? {}).reduce((n, l) => n + l.length, 0);
+  const quantasEscondidas = ocultas.length + (ordem.ocultasGeral?.length ?? 0) + Object.values(ordem.ocultasDentro ?? {}).reduce((n, l) => n + l.length, 0);
+
+  // O número ao lado do nome, como no menu: as telas que abrem na janela dele (só as que aparecem).
+  const abasVisiveis = (code: string) => abasNoMenu(code).filter((a) => !escondido(a.chave, code));
+  const dentroDa = (e: EntradaDoMenu) => e.filhas.filter((f) => !ocultas.includes(f.code)).length + abasVisiveis(e.tela.code).length;
+  const noGrupo = (entradas: EntradaDoMenu[]) => entradas.filter((e) => !ocultas.includes(e.tela.code)).reduce((n, e) => n + 1 + dentroDa(e), 0);
 
   function voltarAoPadrao() {
     startTransition(async () => {
@@ -190,7 +188,8 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
       )}
     </span>
   );
-  /** A coluna "No menu": o olho. */
+  const semPosicao = <span aria-hidden className={COLUNA_DA_POSICAO} />;
+  /** A coluna "No menu": o olho; vazia na linha do grupo, que some sozinha quando todas as telas dele somem. */
   const olho = (label: string, oculto: boolean, alternar: () => void) => (
     <span className={COLUNA_DO_OLHO}>
       <IconButton size="sm" title={oculto ? `Mostrar ${label} no menu` : `Esconder ${label} do menu`} disabled={travado} onClick={alternar}>
@@ -198,61 +197,107 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
       </IconButton>
     </span>
   );
-  /**
-   * O nome da linha. Escondida pelo olho: apagada e com o selo "Escondida".
-   * Escondida junto com a de cima: só apagada (o selo fica na de cima).
-   */
-  const nome = (label: string, oculto: boolean, apagadaPelaMae: boolean, nivel: number) => (
-    <span className="flex min-w-0 flex-1 items-center gap-2">
-      {nivel > 0 && <span aria-hidden className="-ml-3.5 h-px w-2.5 shrink-0 bg-border-strong" />}
-      <span className={`min-w-0 truncate text-ui ${oculto || apagadaPelaMae ? "text-fg-muted" : "text-fg"}`}>
-        {label}
-        {apagadaPelaMae && !oculto && <span className="sr-only"> (fora do menu com a tela de cima)</span>}
-      </span>
-      {oculto && <Selo tom="neutro" className="shrink-0">Escondida</Selo>}
-    </span>
-  );
-  const LINHA = "flex min-h-10 items-center gap-3 py-1 pr-3";
+  const semOlho = <span aria-hidden className={COLUNA_DO_OLHO} />;
 
-  const linhaDaTela = (t: TelaDoMenu, nivel: number, posicaoDaLinha: React.ReactNode, apagadaPelaMae = false) => {
-    const oculta = (ordem.ocultas ?? []).includes(t.code);
+  /**
+   * Uma linha do menu. No primeiro nível, com o ícone e o número de telas de
+   * dentro, como no menu; dentro, recuada e com o traço. Escondida pelo olho:
+   * apagada e com o selo "Escondida". Escondida junto com a de cima: só
+   * apagada (o selo fica na de cima).
+   */
+  const linha = (o: {
+    chave: string;
+    marca: string;
+    label: string;
+    nivel: 0 | 1 | 2;
+    icone?: React.ReactNode;
+    n?: number;
+    oculto?: boolean;
+    apagada?: boolean;
+    colunas: React.ReactNode;
+  }) => {
+    const marcada = o.marca === ultima;
     return (
-      <li key={t.code} className={`${LINHA} ${RECUO[nivel]}`}>
-        {nome(t.label, oculta, apagadaPelaMae, nivel)}
-        {posicaoDaLinha}
-        {olho(t.label, oculta, () => alternarTela(t))}
-      </li>
+      <div
+        key={o.chave}
+        className={`flex min-h-9 items-center gap-2 rounded-md py-0.5 ${RECUO[o.nivel]} ${marcada ? "bg-brand-subtle ring-1 ring-inset ring-brand" : ""}`}
+      >
+        <span className="flex min-w-0 flex-1 items-center gap-2 [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-fg-muted">
+          {o.nivel > 0 && <span aria-hidden className="-ml-3.5 h-px w-2.5 shrink-0 bg-border-strong" />}
+          {o.nivel === 0 && (o.icone ?? <LayoutGrid />)}
+          <span
+            className={`min-w-0 truncate text-ui ${marcada ? "font-semibold text-brand" : o.oculto || o.apagada ? "text-fg-muted" : o.nivel === 0 ? "text-fg" : "text-fg-secondary"}`}
+          >
+            {o.label}
+            {o.apagada && !o.oculto && <span className="sr-only"> (fora do menu com a de cima)</span>}
+          </span>
+          {o.oculto && (
+            <Selo tom="neutro" className="shrink-0">
+              Escondida
+            </Selo>
+          )}
+          {!!o.n && !o.oculto && (
+            <span aria-hidden className="ml-auto inline-flex shrink-0 items-center gap-0.5 text-micro tabular-nums text-fg-muted">
+              {o.n}
+              <ChevronRight size={13} />
+            </span>
+          )}
+        </span>
+        {o.colunas}
+      </div>
     );
   };
-  /** Uma linha que não é tela do catálogo: um item do Geral, ou uma aba com entrada no menu. */
-  const linhaDoItem = (item: ItemDoOlho, nivel: number, mae?: string, apagadaPelaMae = false) => {
-    const oculto = escondido(item.chave, mae);
-    return (
-      <li key={item.chave} className={`${LINHA} ${RECUO[nivel]}`}>
-        {nome(item.label, oculto, apagadaPelaMae, nivel)}
-        <span aria-hidden className={COLUNA_DA_POSICAO} />
-        {olho(item.label, oculto, () => alternarItem(item, mae))}
-      </li>
-    );
-  };
-  /** As filhas e as abas de uma tela, um nível abaixo dela. */
-  const deDentro = (e: EntradaDoMenu, nivel: number) => {
-    const maeOculta = (ordem.ocultas ?? []).includes(e.tela.code);
+
+  /** As filhas e as abas de uma tela do setor, um nível abaixo dela. */
+  const deDentro = (e: EntradaDoMenu, nivel: 1 | 2) => {
+    const maeOculta = ocultas.includes(e.tela.code);
     const abas = abasNoMenu(e.tela.code);
     if (e.filhas.length === 0 && abas.length === 0) return null;
     return (
-      <li>
-        <ul aria-label={`Telas dentro de ${e.tela.label}`}>
-          {e.filhas.map((f, j) => linhaDaTela(f, nivel, posicao(f.label, j, e.filhas.length, (passo) => moverTela(f, e.filhas[j + passo]!, passo)), maeOculta))}
-          {abas.map((a) => linhaDoItem(a, nivel, e.tela.code, maeOculta))}
-        </ul>
-      </li>
+      <ul aria-label={`Telas dentro de ${e.tela.label}`}>
+        {e.filhas.map((f, j) => (
+          <li key={f.code}>
+            {linha({
+              chave: f.code,
+              marca: `tela:${f.code}`,
+              label: f.label,
+              nivel,
+              oculto: ocultas.includes(f.code),
+              apagada: maeOculta,
+              colunas: (
+                <>
+                  {posicao(f.label, j, e.filhas.length, (passo) => moverTela(f, e.filhas[j + passo]!, passo))}
+                  {olho(f.label, ocultas.includes(f.code), () => alternarTela(f, `tela:${f.code}`))}
+                </>
+              ),
+            })}
+          </li>
+        ))}
+        {abas.map((a) => (
+          <li key={a.chave}>
+            {linha({
+              chave: a.chave,
+              marca: `dentro:${e.tela.code}:${a.chave}`,
+              label: a.label,
+              nivel,
+              oculto: escondido(a.chave, e.tela.code),
+              apagada: maeOculta,
+              colunas: (
+                <>
+                  {semPosicao}
+                  {olho(a.label, escondido(a.chave, e.tela.code), () => alternarItem(a, e.tela.code))}
+                </>
+              ),
+            })}
+          </li>
+        ))}
+      </ul>
     );
   };
 
-  /** O cabeçalho de uma caixa: o título e as duas colunas. */
-  const cabecalho = (titulo: string, comPosicao: boolean) => (
-    <div className="flex items-center gap-3 border-b border-border py-2 pl-4 pr-3">
+  /** O rótulo de uma parte do menu ("Geral", o setor), com o nome das colunas. */
+  const rotuloDaParte = (titulo: string, comPosicao: boolean, primeira: boolean) => (
+    <div className={`flex items-center gap-2 px-2.5 pb-1 ${primeira ? "pt-1" : "pt-3"}`}>
       <span className="c41-rotulo min-w-0 flex-1 truncate">{titulo}</span>
       <span aria-hidden className={`c41-rotulo ${COLUNA_DA_POSICAO}`}>
         {comPosicao ? "Posição" : ""}
@@ -272,84 +317,144 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
         titulo={<span className="text-card-title">Ordem no menu</span>}
         resumo={`${mexeu ? "Personalizada" : "Padrão"}${quantasEscondidas > 0 ? ` · ${quantasEscondidas} ${quantasEscondidas === 1 ? "escondida" : "escondidas"}` : ""}`}
         className="bg-surface shadow-xs"
-        classeDoConteudo="space-y-4 px-4 pb-4"
+        classeDoConteudo="space-y-3 px-4 pb-4"
       >
         {!disponivel && <Aviso tom="atencao">Falta atualizar o banco (migration): por ora vale a ordem padrão.</Aviso>}
 
-        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_14.5rem]">
-          <div className="min-w-0 space-y-4">
-            {itensDoGeral.length > 0 && (
-              <div className="overflow-hidden rounded-lg border border-border bg-surface">
-                {cabecalho("Geral · só mostrar ou esconder", false)}
-                <ul aria-label="Geral" className="divide-y divide-border">
-                  {itensDoGeral.map((g) => (
+        {/* O menu como fica, no fundo do menu lateral; a largura de um painel, não a do cartão. */}
+        <div className="max-w-2xl rounded-lg border border-border bg-sidebar-bg px-2 py-2.5">
+          {itensDoGeral.length > 0 && (
+            <>
+              {rotuloDaParte("Geral", false, true)}
+              <ul aria-label="Geral" className="flex flex-col gap-0.5">
+                {itensDoGeral.map((g) => {
+                  const filhos = g.filhos?.length ? pelaOrdem(g.filhos, (x) => x.chave, ordem.dentro?.[g.chave] ?? []) : [];
+                  const visiveis = filhos.filter((f) => !escondido(f.chave, g.chave)).length;
+                  return (
                     <li key={g.chave}>
-                      <ul>
-                        {linhaDoItem(g, 0)}
-                        {g.filhos && g.filhos.length > 0 && (
-                          <li>
-                            <ul aria-label={`Telas dentro de ${g.label}`}>
-                              {pelaOrdem(g.filhos, (x) => x.chave, ordem.dentro?.[g.chave] ?? []).map((x) => linhaDoItem(x, 1, g.chave, escondido(g.chave)))}
-                            </ul>
-                          </li>
-                        )}
-                      </ul>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {telas.length === 0 ? (
-              <p className="text-body text-fg-muted">O menu de {setor} não tem telas do setor.</p>
-            ) : (
-              <div className="overflow-hidden rounded-lg border border-border bg-surface">
-                {cabecalho(`Telas de ${setor}`, true)}
-                <ul aria-label={`Menu de ${setor}`} className="divide-y divide-border">
-                  {blocos.map((b, i) => {
-                    const doBloco = posicao(b.tipo === "grupo" ? `o grupo ${b.grupo}` : b.entrada.tela.label, i, blocos.length, (passo) => moverBloco(i, passo));
-                    return (
-                      <li key={b.grupo}>
-                        {b.tipo === "solta" ? (
-                          <ul>
-                            {linhaDaTela(b.entrada.tela, 0, doBloco)}
-                            {deDentro(b.entrada, 1)}
-                          </ul>
-                        ) : (
+                      {linha({
+                        chave: g.chave,
+                        marca: `geral:${g.chave}`,
+                        label: g.label,
+                        nivel: 0,
+                        icone: ICONE_DO_GERAL[g.chave],
+                        n: visiveis,
+                        oculto: escondido(g.chave),
+                        // Grupo com todas as telas escondidas não aparece no menu.
+                        apagada: filhos.length > 0 && visiveis === 0,
+                        colunas: (
                           <>
-                            {/* O grupo sobe e desce pela própria linha. */}
-                            <div className={`${LINHA} bg-surface-2 pl-4`}>
-                              <span className="flex min-w-0 flex-1 items-baseline gap-2">
-                                <span className="c41-rotulo min-w-0 truncate text-fg-secondary">{b.grupo}</span>
-                                <span className="shrink-0 text-micro tabular-nums text-fg-muted">
-                                  {b.telas} {b.telas === 1 ? "tela" : "telas"}
-                                </span>
-                              </span>
-                              {doBloco}
-                              <span aria-hidden className={COLUNA_DO_OLHO} />
-                            </div>
-                            <ul aria-label={`Grupo ${b.grupo}`}>
-                              {b.entradas.map((e, j) => (
-                                <li key={e.tela.code}>
-                                  <ul>
-                                    {linhaDaTela(e.tela, 1, posicao(e.tela.label, j, b.entradas.length, (passo) => moverTela(e.tela, b.entradas[j + passo]!.tela, passo)))}
-                                    {deDentro(e, 2)}
-                                  </ul>
-                                </li>
-                              ))}
-                            </ul>
+                            {semPosicao}
+                            {olho(g.label, escondido(g.chave), () => alternarItem(g))}
                           </>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-          </div>
+                        ),
+                      })}
+                      {filhos.length > 0 && (
+                        <ul aria-label={`Telas dentro de ${g.label}`}>
+                          {filhos.map((x) => (
+                            <li key={x.chave}>
+                              {linha({
+                                chave: x.chave,
+                                marca: `dentro:${g.chave}:${x.chave}`,
+                                label: x.label,
+                                nivel: 1,
+                                oculto: escondido(x.chave, g.chave),
+                                apagada: escondido(g.chave),
+                                colunas: (
+                                  <>
+                                    {semPosicao}
+                                    {olho(x.label, escondido(x.chave, g.chave), () => alternarItem(x, g.chave))}
+                                  </>
+                                ),
+                              })}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
 
-          <PreviaDoMenu setor={setor} codigoDoSetor={codigoDoSetor} telas={telas} geral={itensDoGeral} ordem={ordem} ultima={ultima} />
+          {rotuloDaParte(setor, telas.length > 0, itensDoGeral.length === 0)}
+          {telas.length === 0 ? (
+            <p className="px-2.5 py-1.5 text-fs-1 text-fg-muted">O menu de {setor} não tem telas do setor.</p>
+          ) : (
+            <ul aria-label={`Menu de ${setor}`} className="flex flex-col gap-0.5">
+              {blocos.map((b, i) => {
+                const doBloco = posicao(b.tipo === "grupo" ? `o grupo ${b.grupo}` : b.entrada.tela.label, i, blocos.length, (passo) => moverBloco(i, passo));
+                if (b.tipo === "solta") {
+                  const t = b.entrada.tela;
+                  return (
+                    <li key={b.grupo}>
+                      {linha({
+                        chave: t.code,
+                        marca: `bloco:${b.grupo}`,
+                        label: t.label,
+                        nivel: 0,
+                        icone: <ModuleIcon code={t.code} />,
+                        n: dentroDa(b.entrada),
+                        oculto: ocultas.includes(t.code),
+                        colunas: (
+                          <>
+                            {doBloco}
+                            {olho(t.label, ocultas.includes(t.code), () => alternarTela(t, `bloco:${b.grupo}`))}
+                          </>
+                        ),
+                      })}
+                      {deDentro(b.entrada, 1)}
+                    </li>
+                  );
+                }
+                const n = noGrupo(b.entradas);
+                return (
+                  <li key={b.grupo}>
+                    {/* O grupo sobe e desce pela própria linha; o olho é o de cada tela. */}
+                    {linha({
+                      chave: b.grupo,
+                      marca: `bloco:${b.grupo}`,
+                      label: b.grupo,
+                      nivel: 0,
+                      icone: <Icone nome={ICONE_DO_GRUPO[b.grupo]} />,
+                      n,
+                      apagada: n === 0,
+                      colunas: (
+                        <>
+                          {doBloco}
+                          {semOlho}
+                        </>
+                      ),
+                    })}
+                    <ul aria-label={`Grupo ${b.grupo}`}>
+                      {b.entradas.map((e, j) => (
+                        <li key={e.tela.code}>
+                          {linha({
+                            chave: e.tela.code,
+                            marca: `tela:${e.tela.code}`,
+                            label: e.tela.label,
+                            nivel: 1,
+                            oculto: ocultas.includes(e.tela.code),
+                            colunas: (
+                              <>
+                                {posicao(e.tela.label, j, b.entradas.length, (passo) => moverTela(e.tela, b.entradas[j + passo]!.tela, passo))}
+                                {olho(e.tela.label, ocultas.includes(e.tela.code), () => alternarTela(e.tela, `tela:${e.tela.code}`))}
+                              </>
+                            ),
+                          })}
+                          {deDentro(e, 2)}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
+
+        {ultima !== null && <p className="text-fs-1 text-fg-muted">Em azul, a última mudança.</p>}
 
         <p role="status" aria-live="polite" className="sr-only">
           {aviso}
@@ -367,107 +472,4 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
 
 function nomeDoBloco(b: BlocoDoMenu): string {
   return b.tipo === "grupo" ? `O grupo ${b.grupo}` : b.entrada.tela.label;
-}
-
-/**
- * "Como fica o menu de {setor}" (MEL-1037): o desenho do menu do setor como
- * vai ficar — o Geral e as telas do setor, com ícone, nome e, onde há telas
- * dentro, o número delas e o "›" —, a última mudança em azul e, embaixo, o que
- * está fora do menu. Sai dos mesmos dados da lista (`montarMenuDoSetor` sobre
- * as telas que aparecem), sem consulta nova.
- *
- * Decorativa para o leitor de tela (`aria-hidden`): a lista ao lado diz tudo
- * — posição, o que está escondido (o selo) — e o aviso de cada clique é lido.
- */
-function PreviaDoMenu({
-  setor,
-  codigoDoSetor,
-  telas,
-  geral,
-  ordem,
-  ultima,
-}: {
-  setor: string;
-  codigoDoSetor?: string;
-  telas: TelaDoMenu[];
-  geral: ItemDoOlho[];
-  ordem: OrdemDoMenu;
-  ultima: Marca;
-}) {
-  const ocultasGeral = ordem.ocultasGeral ?? [];
-  const ocultasDentro = (mae: string) => ordem.ocultasDentro?.[mae] ?? [];
-  const abasVisiveis = (code: string) => abasNoMenu(code).filter((a) => !ocultasDentro(code).includes(a.chave));
-  const blocos = montarMenuDoSetor(telasVisiveis(telas, ordem), ordem, codigoDoSetor);
-  /** As telas da janela de uma entrada, fora ela mesma: as filhas e as abas com entrada no menu. */
-  const dentroDa = (e: EntradaDoMenu) => e.filhas.length + abasVisiveis(e.tela.code).length;
-
-  const doGeral = geral.flatMap((g) => {
-    if (ocultasGeral.includes(g.chave)) return [];
-    if (!g.filhos?.length) return [{ chave: g.chave, label: g.label, n: 0 }];
-    const n = g.filhos.filter((f) => !ocultasDentro(g.chave).includes(f.chave)).length;
-    // Grupo com todas as telas escondidas não aparece no menu.
-    return n > 0 ? [{ chave: g.chave, label: g.label, n }] : [];
-  });
-
-  // Fora do menu: o que o olho escondeu, na ordem da lista.
-  const nomeDaTela = new Map(telas.map((t) => [t.code, t.label]));
-  const fora = [
-    ...geral.flatMap((g) => [
-      ...(ocultasGeral.includes(g.chave) ? [g.label] : []),
-      ...(g.filhos ?? []).filter((f) => ocultasDentro(g.chave).includes(f.chave)).map((f) => f.label),
-    ]),
-    ...telas.flatMap((t) => [
-      ...((ordem.ocultas ?? []).includes(t.code) ? [t.label] : []),
-      ...abasNoMenu(t.code).filter((a) => ocultasDentro(t.code).includes(a.chave)).map((a) => `${a.label} (${nomeDaTela.get(t.code)})`),
-    ]),
-  ];
-
-  const item = (chave: string, icone: React.ReactNode, label: string, n: number) => (
-    <div
-      key={chave}
-      className={`flex h-8 items-center gap-2 rounded-md px-2.5 text-ui [&>svg]:size-4 [&>svg]:shrink-0 ${
-        chave === ultima ?"bg-brand-subtle font-semibold text-brand ring-1 ring-inset ring-brand" : "text-fg-secondary"
-      }`}
-    >
-      {icone}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {n > 0 && (
-        <span className="inline-flex shrink-0 items-center gap-0.5 text-micro tabular-nums text-fg-muted">
-          {n}
-          <ChevronRight size={13} />
-        </span>
-      )}
-    </div>
-  );
-
-  return (
-    <div aria-hidden className="min-w-0 space-y-2">
-      <p className="c41-rotulo">Como fica o menu de {setor}</p>
-      <div className="flex flex-col gap-0.5 rounded-lg border border-border bg-sidebar-bg px-2 py-2.5">
-        {doGeral.length > 0 && (
-          <>
-            <p className="c41-rotulo px-2.5 pt-1 pb-1">Geral</p>
-            {doGeral.map((g) => item(`geral:${g.chave}`, ICONE_DO_GERAL[g.chave] ?? <LayoutGrid />, g.label, g.n))}
-          </>
-        )}
-        <p className={`c41-rotulo px-2.5 pb-1 ${doGeral.length > 0 ? "pt-2.5" : "pt-1"}`}>{setor}</p>
-        {blocos.length === 0 ? (
-          <p className="px-2.5 py-1.5 text-fs-1 text-fg-muted">Nenhuma tela no menu.</p>
-        ) : (
-          blocos.map((b) =>
-            b.tipo === "grupo"
-              ? item(b.grupo, <Icone nome={ICONE_DO_GRUPO[b.grupo]} />, b.grupo, b.entradas.reduce((n, e) => n + 1 + dentroDa(e), 0))
-              : item(b.grupo, <ModuleIcon code={b.entrada.tela.code} />, b.entrada.tela.label, dentroDa(b.entrada)),
-          )
-        )}
-      </div>
-      {(fora.length > 0 || ultima !== null) && (
-        <p className="text-fs-1 leading-snug text-fg-muted">
-          {fora.length > 0 && `Fora do menu: ${emFrase(fora)}.`}
-          {fora.length > 0 && ultima !== null && " "}
-          {ultima !== null && "Em azul, a última mudança."}
-        </p>
-      )}
-    </div>
-  );
 }
