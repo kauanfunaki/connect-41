@@ -46,7 +46,7 @@ export type DocumentoGerado = { ok: true; pdf: Uint8Array; nome: string; company
 export async function documentoDoColaborador(tenantId: string, personId: string, tipo: TipoDeDocumento): Promise<DocumentoGerado> {
   const prisma = getPrisma();
   const p = await prisma.person.findFirst({
-    where: { id: personId, tenantId, isInternal: false },
+    where: { id: personId, tenantId },
     include: { cargo: { select: { name: true } }, dependentes: { select: { name: true, relationship: true, birthDate: true } }, dp2Vinculo: true },
   });
   if (!p?.currentCompanyId || !p.dp2Vinculo) return { ok: false, erro: "Colaborador sem contrato no DP 2.", status: 404 };
@@ -152,7 +152,7 @@ export async function quadroDeHorarioDaEmpresa(tenantId: string, companyId: stri
   const hoje = new Date();
   const [pessoas, horarios] = await Promise.all([
     prisma.person.findMany({
-      where: { tenantId, currentCompanyId: companyId, isInternal: false, dp2Vinculo: { isNot: null }, OR: [{ dismissalDate: null }, { dismissalDate: { gte: hoje } }] },
+      where: { tenantId, currentCompanyId: companyId, dp2Vinculo: { isNot: null }, OR: [{ dismissalDate: null }, { dismissalDate: { gte: hoje } }] },
       select: { name: true, cargo: { select: { name: true } }, dp2Vinculo: { select: { horarioId: true } } },
     }),
     prisma.dp2Horario.findMany({ where: { tenantId, companyId } }),
@@ -182,7 +182,7 @@ export async function movimentacaoDaEmpresa(tenantId: string, companyId: string,
   if (!empresa) return { ok: false, erro: "Empresa não encontrada.", status: 404 };
   const passaram = await prisma.dp2Transferencia.findMany({ where: { tenantId, OR: [{ companyId }, { deCompanyId: companyId }] }, select: { personId: true } });
   const pessoas = await prisma.person.findMany({
-    where: { tenantId, isInternal: false, type: "COLABORADOR", dp2Vinculo: { isNot: null }, OR: [{ currentCompanyId: companyId }, { id: { in: passaram.map((t) => t.personId) } }] },
+    where: { tenantId, type: "COLABORADOR", dp2Vinculo: { isNot: null }, OR: [{ currentCompanyId: companyId }, { id: { in: passaram.map((t) => t.personId) } }] },
     select: { id: true, name: true, currentCompanyId: true, admissionDate: true, dismissalDate: true, cargo: { select: { name: true } } },
   });
   const ids = pessoas.map((p) => p.id);

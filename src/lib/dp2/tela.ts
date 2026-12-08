@@ -9,10 +9,19 @@ import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { empresasDoSeletor } from "@/lib/financeiro/consultas";
 import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { filtrarEmpresasDoRh } from "@/lib/setores/empresasDoRhServidor";
+import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
+import { comAsDoEscritorioNoAlto } from "@/lib/empresas/doEscritorio";
 
 export async function abrirTelaDeEmpresaDoDp2(modulo: string, pedida: string | undefined) {
   const { ctx, setor } = await abrirTelaDoModulo(modulo);
-  const empresas = await filtrarEmpresasDoRh(ctx, await empresasDoSeletor(ctx.tenantId));
+  // A empresa do escritório entra no seletor, no alto e marcada, mesmo fora
+  // das ativas (07/12/2026, MIG-1173, etapa 4 do DP único, decisão 6): por
+  // padrão o DP calcula a folha da própria equipe, que é o quadro dela.
+  const doEscritorio = await empresasDoEscritorio(ctx.tenantId);
+  const ativas = await empresasDoSeletor(ctx.tenantId);
+  const foraDasAtivas = doEscritorio.filter((id) => !ativas.some((e) => e.id === id));
+  const todas = [...ativas, ...(foraDasAtivas.length > 0 ? await empresasDoSeletor(ctx.tenantId, foraDasAtivas) : [])];
+  const empresas = await filtrarEmpresasDoRh(ctx, comAsDoEscritorioNoAlto(todas, new Set(doEscritorio)));
   const { escolha, empresa, foco } = await escolherEmpresaDaTela(ctx, pedida, empresas, { comFoco: true });
   return {
     ctx,

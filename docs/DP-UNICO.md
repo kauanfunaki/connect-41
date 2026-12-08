@@ -323,28 +323,78 @@ caminho; o que ficar de fora some com as tabelas na etapa 5.
 4. Turma de treinamento e ciclo de avaliação não oferecem quem foi desligado.
 5. Calcular a folha de um colaborador com VR carregado.
 
-## Etapa 4 — A empresa do escritório na folha
+## Etapa 4 — A empresa do escritório na folha (feita)
 
-**Objetivo:** decisão 6.
+**Objetivo:** decisão 6. Por padrão o DP calcula a folha do próprio escritório.
 
-- O DP 2 para de filtrar `isInternal: false` para a empresa do escritório. Hoje
-  o filtro está em 8 arquivos: `src/lib/dp2/servidor.ts`,
-  `documentosServidor.ts`, `indicadoresServidor.ts`, `esocial/servidor.ts`,
+### O que muda
+
+- **O DP não deixa mais a equipe de fora**: o filtro `isInternal: false` saiu
+  das consultas do DP (`src/lib/dp2/servidor.ts`, `documentosServidor.ts`,
+  `indicadoresServidor.ts`, `esocial/servidor.ts`,
   `esocial/importacaoServidor.ts`, `src/app/(app)/dp2/actions.ts`,
-  `dp2/acoes/eventosDeProcessos.ts`, `dp2/acoes/importacaoPorPlanilha.ts`. A
-  regra vira "a pessoa da empresa", sem olhar `isInternal`; a equipe interna é o
-  quadro da empresa marcada `isOfficeCompany` (MEL-1141).
-- **Escritório novo** ganha a empresa do escritório na criação
-  (`src/app/(app)/admin/workspaces/actions.ts`), marcada `isOfficeCompany`.
-- A regra "Empresas que o setor vê no RH" (MEL-1142) é revista com o Kauan: na
-  41 o Recrutamento cuida da equipe; o DP passa a calcular a folha dela.
-- **Migrations:** nenhuma de estrutura. Script para criar a empresa do
-  escritório nos tenants que não têm, com prévia.
-- **Riscos:** salário da equipe visível a quem é do DP (campo sensível
-  `SALARIO`, `canViewSensitiveField`); a equipe aparece em listas que hoje a
-  escondem.
-- **Como testar:** usuário só do DP abre a empresa do escritório e calcula a
-  folha de um interno; usuário sem a permissão de salário não vê o valor.
+  `dp2/acoes/eventosDeProcessos.ts`, `dp2/acoes/importacaoPorPlanilha.ts`). A
+  regra é "a pessoa da empresa"; a trava de empresa (faixa e regra do RH)
+  continua a mesma. Um teste-guarda (`src/lib/dp/etapa4.test.ts`) falha se o
+  filtro voltar.
+- **A empresa do escritório entra no seletor do DP**, no alto e marcada ("·
+  do escritório"), mesmo fora das ativas (`abrirTelaDeEmpresaDoDp2`), como já
+  entrava no Quadro de pessoal.
+- **Quem entra pelo DP na empresa do escritório é da equipe**: o novo
+  colaborador, o sócio no pró-labore e a importação do eSocial nessa empresa
+  gravam `isInternal` verdadeiro; a importação aceita quem já é da equipe
+  quando a empresa é a do escritório (nas clientes, continua recusando).
+- **Escritório novo** (`criarWorkspace`) nasce com a empresa do escritório,
+  com o nome e o CNPJ do escritório (`criarEmpresaDoEscritorio`).
+- **Salário da equipe é campo sensível**: na empresa do escritório, quem não
+  tem a permissão de ver salário (Configurações › Permissões › Dados
+  sensíveis) vê "Restrito" na coluna de salário de DP › Colaboradores, não
+  abre o contrato, e a gravação do contrato recusa. Nas clientes nada muda.
+  **Fica de fora**: a competência, o holerite e os relatórios da folha da
+  empresa do escritório mostram os valores a quem abre a tela — para
+  esconder, use a regra "Empresas que o setor vê no RH" (MEL-1142) ou
+  Manutenção › Bloqueio (decisão a confirmar com o Kauan).
+- **Regra do RH** (MEL-1142) revista com o Kauan: na 41 o Recrutamento cuida
+  da equipe; o DP passa a calcular a folha dela. Setor do DP com "Só as
+  clientes" não vê a empresa do escritório — ajuste em Setores e módulos ›
+  Regras do setor se o DP for fazer essa folha.
+
+### Migrations
+
+Nenhuma de estrutura. Script para os escritórios que já existem:
+
+```
+npx prisma generate
+npx tsx --env-file=.env scripts/dp-unico-etapa-4.ts --previa
+npx tsx --env-file=.env scripts/dp-unico-etapa-4.ts --aplicar
+```
+
+Cria a empresa do escritório onde não há nenhuma marcada (nome e CNPJ do
+escritório) e põe nela a equipe sem empresa (com uma empresa marcada só). Quem
+da equipe está em outra empresa fica como está; com mais de uma marcada, nada
+é escolhido. O contrato de cada um (salário etc.) é cadastrado em DP ›
+Colaboradores — a carga não inventa salário.
+
+### Riscos
+
+- **Salário da equipe visível na competência e no holerite** para quem abre a
+  competência da empresa do escritório (ver acima).
+- **A equipe aparece nas listas do DP** que antes a escondiam (Colaboradores,
+  competência, eSocial, indicadores do DP) — é a decisão 6.
+- **Empresa criada pelo script** num escritório que tinha a sua sem a marca:
+  marque a certa na ficha e apague a criada (a prévia mostra antes).
+
+### Como testar (41 Tech)
+
+1. Prévia; `--aplicar`; prévia de novo.
+2. Usuário só do DP: a empresa do escritório aparece no alto da faixa; abre
+   Colaboradores, cadastra o contrato de um da equipe, abre a competência e
+   calcula a folha dele.
+3. Usuário só do DP sem a permissão de salário: na empresa do escritório vê
+   "Restrito" e não abre o contrato; nas clientes, vê como antes.
+4. Usuário de outro setor: não abre nada do DP.
+5. Criar um escritório em Admin › Escritórios: ele já tem a empresa do
+   escritório.
 
 ## Etapa 5 — O backup e a saída do DP atual
 

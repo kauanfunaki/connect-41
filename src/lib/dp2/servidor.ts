@@ -282,7 +282,6 @@ export async function colaboradoresDaCompetencia(tenantId: string, companyId: st
     where: {
       tenantId,
       currentCompanyId: companyId,
-      isInternal: false,
       type: "COLABORADOR",
       OR: [{ admissionDate: null }, { admissionDate: { lte: fim } }],
       AND: [{ OR: [{ dismissalDate: null }, { dismissalDate: { gte: inicio } }] }],
@@ -299,7 +298,7 @@ export async function colaboradoresDaCompetencia(tenantId: string, companyId: st
   const jaNaLista = new Set(atuais.map((p) => p.id));
   const [passagens, quemSaiu] = await Promise.all([
     prisma.dp2Transferencia.findMany({ where: { tenantId, personId: { in: ids } }, select: { personId: true, data: true, deCompanyId: true, companyId: true } }),
-    prisma.person.findMany({ where: { tenantId, id: { in: ids.filter((id) => !jaNaLista.has(id)) }, isInternal: false, type: "COLABORADOR" }, select }),
+    prisma.person.findMany({ where: { tenantId, id: { in: ids.filter((id) => !jaNaLista.has(id)) }, type: "COLABORADOR" }, select }),
   ]);
   const isoDe = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
   const dataDe = (s: string | null) => (s ? new Date(`${s}T00:00:00.000Z`) : null);
@@ -324,7 +323,7 @@ export async function colaboradoresDaCompetencia(tenantId: string, companyId: st
 /** Todos os colaboradores da empresa (ativos primeiro), com o vínculo do DP 2. */
 export async function colaboradoresDaEmpresa(tenantId: string, companyId: string) {
   return getPrisma().person.findMany({
-    where: { tenantId, currentCompanyId: companyId, isInternal: false, type: "COLABORADOR" },
+    where: { tenantId, currentCompanyId: companyId, type: "COLABORADOR" },
     select: {
       id: true,
       number: true,

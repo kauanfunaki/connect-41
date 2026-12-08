@@ -120,6 +120,8 @@ import {
 import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
 import { dadosDoDesligamento, DESFAZ_O_DESLIGAMENTO } from "@/lib/dp/ciclo";
 import { lancarHorasExtrasDaCompetencia } from "@/lib/dp/horasExtrasServidor";
+import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
+import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 
 // Os auxiliares comuns estão em src/lib/dp2/acoesComuns.ts (01/12/2026): as
 // funcionalidades novas põem as ações em src/app/(app)/dp2/acoes/<tema>.ts.
@@ -2599,12 +2601,17 @@ export async function salvarVinculoAction(_: EstadoDoDp2, fd: FormData): Promise
   if (!a) return SEM_PERMISSAO;
   const prisma = getPrisma();
   const pessoa = await prisma.person.findFirst({
-    where: { id: texto(fd, "personId"), tenantId: a.tenantId, isInternal: false },
+    where: { id: texto(fd, "personId"), tenantId: a.tenantId },
     select: { id: true, name: true, currentCompanyId: true },
   });
-  if (!pessoa?.currentCompanyId) return erro("Colaborador não encontrado em uma empresa cliente.");
+  if (!pessoa?.currentCompanyId) return erro("Colaborador não encontrado em uma empresa.");
   const recusa = await recusaDoDp2(a.ctx, [pessoa.currentCompanyId]);
   if (recusa) return erro(recusa);
+  // O contrato da equipe do escritório tem o salário, dado sensível (etapa 4
+  // do DP único): só quem pode ver salário grava, como a tela mostra.
+  if ((await empresasDoEscritorio(a.tenantId)).includes(pessoa.currentCompanyId) && !(await canViewSensitiveField(a.ctx, "SALARIO"))) {
+    return erro("O salário da equipe do escritório é dado sensível: só quem tem a permissão de ver salário grava o contrato.");
+  }
 
   const salarioBase = lerNumero(texto(fd, "salarioBase"));
   if (!salarioValido(salarioBase, texto(fd, "categoria"))) return erro(SALARIO_OBRIGATORIO);
@@ -2897,7 +2904,8 @@ export async function incluirSocioNoProLaboreAction(_: EstadoDoDp2, fd: FormData
           cpf: formatCpf(cpf),
           admissionDate: data,
           type: PersonType.COLABORADOR,
-          isInternal: false,
+          // A equipe é o quadro da empresa do escritório (etapa 4 do DP único).
+          isInternal: (await empresasDoEscritorio(a.tenantId)).includes(socio.companyId),
           currentCompanyId: socio.companyId,
           employmentStatus: PersonEmploymentStatus.ATIVO,
           currentSalary: valor,
@@ -3346,7 +3354,7 @@ export async function importarEventosAction(_: EstadoDoDp2, fd: FormData): Promi
   const [rubricas, pessoas] = await Promise.all([
     prisma.dp2Rubrica.findMany({ where: { tenantId: a.tenantId } }),
     prisma.person.findMany({
-      where: { tenantId: a.tenantId, currentCompanyId: r0.comp.companyId, isInternal: false, dp2Vinculo: { isNot: null } },
+      where: { tenantId: a.tenantId, currentCompanyId: r0.comp.companyId, dp2Vinculo: { isNot: null } },
       select: { id: true, name: true, cpf: true },
     }),
   ]);
@@ -3590,7 +3598,7 @@ export async function gerarPeriodicosEsocialAction(_: EstadoDoDp2, fd: FormData)
 /** A pessoa do evento: do escritório, de uma empresa cliente, dentro da faixa. */
 async function pessoaDoEvento(a: Acesso, personId: string): Promise<{ id: string; name: string; companyId: string } | string> {
   const p = await getPrisma().person.findFirst({
-    where: { id: personId, tenantId: a.tenantId, isInternal: false },
+    where: { id: personId, tenantId: a.tenantId },
     select: { id: true, name: true, currentCompanyId: true },
   });
   if (!p?.currentCompanyId) return "Colaborador não encontrado.";
@@ -4361,7 +4369,8 @@ export async function criarColaboradorDp2Action(_: EstadoDoDp2, fd: FormData): P
           email: texto(fd, "novo_email") || null,
           phone: texto(fd, "novo_telefone") || null,
           type: PersonType.COLABORADOR,
-          isInternal: false,
+          // A equipe é o quadro da empresa do escritório (etapa 4 do DP único).
+          isInternal: (await empresasDoEscritorio(a.tenantId)).includes(companyId),
           currentCompanyId: companyId,
           employmentStatus: PersonEmploymentStatus.ATIVO,
           currentSalary: salarioBase,

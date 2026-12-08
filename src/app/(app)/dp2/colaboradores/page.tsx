@@ -14,6 +14,8 @@ import { buscarEmTodasAsEmpresas, lerResumoDaEmpresa, type LinhaDeColaborador } 
 import { numerosDoResumo } from "@/lib/colaboradores/resumoDaEmpresa";
 import { enderecoDe } from "@/lib/enderecoCurto";
 import { definirAtivoPessoasEmMassa } from "../../pessoas/actions";
+import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
+import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -196,6 +198,13 @@ export default async function ColaboradoresDoDp2({
     );
   }
   const resumo = await lerResumoDaEmpresa(tela.ctx, tela.empresa.id, new Date());
+  // A folha da equipe do escritório (07/12/2026, MIG-1173, etapa 4 do DP
+  // único, decisão 6): o salário da equipe é dado sensível do escritório. Na
+  // empresa do escritório, quem não tem a permissão de ver salário
+  // (Configurações › Permissões › Dados sensíveis) não vê o valor na lista nem
+  // abre o contrato. Nas empresas clientes, nada muda.
+  const daEquipe = (await empresasDoEscritorio(tela.tenantId)).includes(tela.empresa.id);
+  const escondeSalario = daEquipe && !(await canViewSensitiveField(tela.ctx, "SALARIO"));
 
   const [pessoas, cadastroDaEmpresa, linhasDeRubrica, horarios, centrosDeCusto, ambientesDeTrabalho, niveisSalariais] = await Promise.all([
     colaboradoresDaEmpresa(tela.tenantId, tela.empresa.id),
@@ -870,7 +879,11 @@ export default async function ColaboradoresDoDp2({
                     </td>
                     <td className={`${TD} align-middle tabular-nums`}>{p.admissionDate ? formatCalendarDate(p.admissionDate) : "—"}</td>
                     <td className={`${TD_NUM} align-middle pr-10`}>
-                      {p.dp2Vinculo ? `${brl(Number(p.dp2Vinculo.salarioBase))}${p.dp2Vinculo.tipoSalario === "HORISTA" ? "/h" : p.dp2Vinculo.tipoSalario === "HORA_AULA" ? "/aula" : ""}` : "—"}
+                      {!p.dp2Vinculo
+                        ? "—"
+                        : escondeSalario
+                          ? <span className="text-fg-muted">Restrito</span>
+                          : `${brl(Number(p.dp2Vinculo.salarioBase))}${p.dp2Vinculo.tipoSalario === "HORISTA" ? "/h" : p.dp2Vinculo.tipoSalario === "HORA_AULA" ? "/aula" : ""}`}
                     </td>
                     <td className={`${TD} align-middle`}>
                       {p.dp2Vinculo ? (
@@ -2910,11 +2923,15 @@ export default async function ColaboradoresDoDp2({
               {v ? <Selo tom="sucesso">Com contrato</Selo> : <Selo tom="atencao">Sem contrato</Selo>}
             </>
           }
-          acao={tela.podeAgir ? salvarVinculoAction : undefined}
+          acao={tela.podeAgir && !escondeSalario ? salvarVinculoAction : undefined}
           rotulo={v ? "Salvar contrato" : "Criar contrato"}
           fecharHref="/dp2/colaboradores"
         >
-          {tela.podeAgir ? (
+          {escondeSalario ? (
+            <p className="text-fs-3 text-fg-muted pb-1">
+              O contrato da equipe do escritório tem o salário, que é dado sensível: abre só para quem tem a permissão de ver salário (Configurações › Permissões › Dados sensíveis).
+            </p>
+          ) : tela.podeAgir ? (
             <>
               <input type="hidden" name="personId" value={aberta.id} />
 
