@@ -272,7 +272,7 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
       );
   const idsDosDependentes = adesoesAoPlano.flatMap((a) => (Array.isArray(a.dependentes) ? (a.dependentes as string[]) : []));
   const dependentesDoPlano = new Map(
-    (idsDosDependentes.length ? await prisma.dependente.findMany({ where: { tenantId, id: { in: idsDosDependentes } }, select: { id: true, name: true, cpf: true, birthDate: true } }) : []).map((d) => [d.id, d])
+    (idsDosDependentes.length ? await prisma.dependente.findMany({ where: { tenantId, id: { in: idsDosDependentes } }, select: { id: true, name: true, cpf: true, birthDate: true, relationship: true, isIRDependent: true } }) : []).map((d) => [d.id, d])
   );
   // Os S-1200/S-1210 já aceitos do período: o novo sai como retificação, com o recibo (funcionalidade-754).
   const aceitos = await prisma.dp2EventoEsocial.findMany({
@@ -367,7 +367,13 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
                     dependentes: (Array.isArray(a.dependentes) ? (a.dependentes as string[]) : [])
                       .map((id) => dependentesDoPlano.get(id))
                       .filter((d): d is NonNullable<typeof d> => !!d)
-                      .map((d) => ({ cpf: d.cpf, nome: d.name, valor: valorDoBeneficiario(valores, false, isoDoDia(d.birthDate), comp.ano, comp.mes).valor })),
+                      .map((d) => ({
+                        cpf: d.cpf,
+                        nome: d.name,
+                        valor: valorDoBeneficiario(valores, false, isoDoDia(d.birthDate), comp.ano, comp.mes).valor,
+                        nascimento: isoDoDia(d.birthDate),
+                        tpDepIrrf: d.isIRDependent ? (TIPO_DO_DEPENDENTE[d.relationship] ?? "99") : null,
+                      })),
                   };
                 }),
               coparticipacao

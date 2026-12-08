@@ -126,6 +126,8 @@ export const PAPEIS_LANCAVEIS: ReadonlySet<PapelDaRubrica> = new Set([
   "ADIANTAMENTO",
   "PENSAO",
   "SERVICO_AUTONOMO",
+  // A coparticipação do plano de saúde do mês, que a operadora cobra (funcionalidade-762).
+  "COPARTICIPACAO_PLANO",
 ]);
 
 type Padrao = Omit<RubricaDoMotor, "incideInss" | "incideFgts" | "incideIrrf" | "mediaFerias" | "mediaDecimo" | "mediaRescisao"> & {

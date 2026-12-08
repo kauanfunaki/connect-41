@@ -565,9 +565,23 @@ export function eventoS1210(
     pendencias.push({ onde: "colaborador", texto: `${t.nome}: o dependente ${nome} está no plano de saúde sem CPF e ficou fora do S-1210. Informe o CPF no cadastro de dependentes.`, link: null, bloqueia: false });
   }
   const planos = ir?.planos ?? [];
+  // O CPF do infoDepSau precisa estar no RET (S-2200/S-2205) ou no infoDep do
+  // próprio S-1210 (ocorrência 1861). O dependente cadastrado depois da admissão
+  // não está no RET: vai no infoDep, uma vez por CPF (08/12/2026).
+  const dependentesDosPlanos = [...new Map(planos.flatMap((p) => p.dependentes).filter((d) => d.cpf).map((d) => [d.cpf, d])).values()];
   const infoIRComplem =
     previdencia?.cnpj || planos.length
       ? el("infoIRComplem", [
+          ...dependentesDosPlanos.map((d) =>
+            el("infoDep", [
+              el("cpfDep", d.cpf),
+              el("dtNascto", d.nascimento ?? null),
+              el("nome", d.nome.trim().slice(0, 70) || null),
+              el("depIRRF", d.tpDepIrrf ? "S" : null),
+              el("tpDep", d.tpDepIrrf ?? null),
+              el("descrDep", d.tpDepIrrf === "99" ? "Outro dependente" : null),
+            ])
+          ),
           previdencia?.cnpj
             ? el("infoIRCR", [el("tpCR", CODIGO_DA_RECEITA_DO_IRRF), el("previdCompl", [el("tpPrev", "1"), el("cnpjEntidPC", digitos(previdencia.cnpj)), el("vlrDedPC", decimal(previdencia.valor))])])
             : null,

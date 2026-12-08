@@ -142,7 +142,13 @@ export function descontoDoPlano(p: PlanoNoMes): { valor: number; memoria: string
 
 // ─── S-1210: infoIRComplem ──────────────────────────────────────────────────
 
-export type PlanoParaS1210 = { cnpjOperadora: string; registroAns: string | null; titular: number; dependentes: { cpf: string | null; nome: string; valor: number }[] };
+/**
+ * Um dependente no plano: além do CPF e do valor (infoDepSau), o nascimento e o
+ * tpDep da Tabela 07 (só do dependente no IRRF) vão no infoDep do S-1210, que
+ * identifica o dependente que não está no S-2200 (08/12/2026, funcionalidade-762).
+ */
+export type DependenteParaS1210 = { cpf: string | null; nome: string; valor: number; nascimento?: string | null; tpDepIrrf?: string | null };
+export type PlanoParaS1210 = { cnpjOperadora: string; registroAns: string | null; titular: number; dependentes: DependenteParaS1210[] };
 
 /**
  * O que vai no planSaude do S-1210, por plano: o titular paga a parte dele e a
@@ -150,7 +156,7 @@ export type PlanoParaS1210 = { cnpjOperadora: string; registroAns: string | null
  * com CPF, a parte dele. Dependente sem CPF fica de fora e vira pendência.
  */
 export function planosParaS1210(
-  adesoes: readonly { plano: { tipo: "SAUDE" | "ODONTO"; cnpjOperadora: string; registroAns: string | null }; titular: number; dependentes: readonly { cpf: string | null; nome: string; valor: number }[] }[],
+  adesoes: readonly { plano: { tipo: "SAUDE" | "ODONTO"; cnpjOperadora: string; registroAns: string | null }; titular: number; dependentes: readonly DependenteParaS1210[] }[],
   coparticipacao: number
 ): { planos: PlanoParaS1210[]; semCpf: string[] } {
   const planos: PlanoParaS1210[] = [];
@@ -162,7 +168,7 @@ export function planosParaS1210(
       titular = r2(titular + copart);
       copart = 0;
     }
-    const deps = a.dependentes.map((d) => ({ cpf: d.cpf ? digitos(d.cpf) : null, nome: d.nome, valor: d.valor }));
+    const deps = a.dependentes.map((d) => ({ ...d, cpf: d.cpf ? digitos(d.cpf) : null }));
     for (const d of deps) if (!d.cpf) semCpf.push(d.nome);
     planos.push({ cnpjOperadora: a.plano.cnpjOperadora, registroAns: a.plano.registroAns || null, titular, dependentes: deps.filter((d) => d.cpf) });
   }

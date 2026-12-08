@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { eventoS1210, geradorDeId } from "./esocial/eventos";
 import { adesaoNoMes, descontoDoPlano, faixaDaIdade, idadeEm, lerPeriodoDaAdesao, lerPlano, planosParaS1210, valorDoBeneficiario } from "./planoDeSaude";
+import { regraDeLancamento } from "./rubricas";
 
 const base = { nome: "Unimed Curitiba Empresarial", tipo: "SAUDE", cnpjOperadora: "75.055.772/0001-20", registroAns: "304701", valorTitular: "150,00", valorDependente: "80,00" };
 
@@ -68,11 +69,12 @@ describe("S-1210 com plano de saúde e previdência complementar", () => {
       ...t,
       irComplementar: {
         previdencia: { cnpj: "33.000.167/0001-01", valor: 400 },
-        planos: [{ cnpjOperadora: "75055772000120", registroAns: "304701", titular: 195.5, dependentes: [{ cpf: "52998224725", nome: "Ana", valor: 80 }] }],
+        planos: [{ cnpjOperadora: "75055772000120", registroAns: "304701", titular: 195.5, dependentes: [{ cpf: "52998224725", nome: "Ana", valor: 80, nascimento: "2000-06-10" }] }],
         semCpf: [],
       },
     }, id()).xml;
-    expect(xml).toContain("<infoIRComplem><infoIRCR><tpCR>056107</tpCR><previdCompl><tpPrev>1</tpPrev><cnpjEntidPC>33000167000101</cnpjEntidPC><vlrDedPC>400.00</vlrDedPC></previdCompl></infoIRCR>");
+    // O dependente fora do S-2200 vai no infoDep, antes do infoIRCR (ocorrência 1861 da produção restrita).
+    expect(xml).toContain("<infoIRComplem><infoDep><cpfDep>52998224725</cpfDep><dtNascto>2000-06-10</dtNascto><nome>Ana</nome></infoDep><infoIRCR><tpCR>056107</tpCR><previdCompl><tpPrev>1</tpPrev><cnpjEntidPC>33000167000101</cnpjEntidPC><vlrDedPC>400.00</vlrDedPC></previdCompl></infoIRCR>");
     expect(xml).toContain("<planSaude><cnpjOper>75055772000120</cnpjOper><regANS>304701</regANS><vlrSaudeTit>195.50</vlrSaudeTit><infoDepSau><cpfDep>52998224725</cpfDep><vlrSaudeDep>80.00</vlrSaudeDep></infoDepSau></planSaude></infoIRComplem>");
     expect(xml.indexOf("</infoPgto>")).toBeLessThan(xml.indexOf("<infoIRComplem>"));
   });
@@ -84,5 +86,35 @@ describe("S-1210 com plano de saúde e previdência complementar", () => {
     expect(avisos).toContain("CNPJ da entidade de previdência");
     expect(avisos).toContain("dependente Beto");
     expect(eventoS1210(empregador, "2026-11", "2026-12-05", t, id()).xml).not.toContain("infoIRComplem");
+  });
+});
+
+describe("infoDep do S-1210", () => {
+  const empregador = { cnpj: "48.291.730/0001-15", nome: "Panificadora", classTrib: "01", cnae: "1091102", ratAliquota: 2, fap: 1, fpas: "507", codTercs: "0079", iniValid: "2026-11" };
+  const t = { personId: "p1", nome: "Joana Ribeiro", cpf: "529.982.247-25", matricula: "000123", categoria: "101", itens: [], liquido: 2500 };
+  const id = () => geradorDeId(empregador.cnpj, new Date("2026-12-20T14:05:09Z"));
+  const dep = { cpf: "24681357928", nome: "Filha", valor: 110, nascimento: "2015-01-10" };
+
+  it("um infoDep por CPF, mesmo no plano de saúde e no odontológico; o dependente no IRRF leva depIRRF e tpDep", () => {
+    const planos = [
+      { cnpjOperadora: "75055772000120", registroAns: "304701", titular: 150, dependentes: [{ ...dep, tpDepIrrf: "03" }] },
+      { cnpjOperadora: "75055772000120", registroAns: "304702", titular: 40, dependentes: [{ ...dep, valor: 20, tpDepIrrf: "03" }] },
+    ];
+    const xml = eventoS1210(empregador, "2026-11", "2026-12-05", { ...t, irComplementar: { previdencia: null, planos, semCpf: [] } }, id()).xml;
+    expect(xml.match(/<infoDep>/g)).toHaveLength(1);
+    expect(xml).toContain("<infoDep><cpfDep>24681357928</cpfDep><dtNascto>2015-01-10</dtNascto><nome>Filha</nome><depIRRF>S</depIRRF><tpDep>03</tpDep></infoDep><planSaude>");
+    expect(xml.match(/<infoDepSau>/g)).toHaveLength(2);
+  });
+
+  it("tpDep 99 leva a descrição", () => {
+    const planos = [{ cnpjOperadora: "75055772000120", registroAns: "304701", titular: 150, dependentes: [{ ...dep, tpDepIrrf: "99" }] }];
+    const xml = eventoS1210(empregador, "2026-11", "2026-12-05", { ...t, irComplementar: { previdencia: null, planos, semCpf: [] } }, id()).xml;
+    expect(xml).toContain("<tpDep>99</tpDep><descrDep>Outro dependente</descrDep>");
+  });
+});
+
+describe("coparticipação do plano no lançamento do mês", () => {
+  it("a rubrica 069 aparece entre as que o DP lança, pelo valor", () => {
+    expect(regraDeLancamento({ papel: "COPARTICIPACAO_PLANO", tipo: "DESCONTO", lancamento: "VALOR" })).toEqual({ lancavel: true, porQuantidade: false });
   });
 });
