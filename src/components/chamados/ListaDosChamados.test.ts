@@ -39,8 +39,17 @@ describe("CartaoDoChamado — situação e último acontecimento (MEL-1010)", ()
   // Notion 07/12, ponto 30: a data no texto secundário, e os dados do pé ocupando a largura.
   it("a data do acontecimento no texto secundário, e os dados do pé crescem por igual", () => {
     const h = cartao([atividade("e1", "Requerente abriu o chamado", "12:00")]);
-    expect(h).toMatch(/<time[^>]*class="text-micro text-fg-secondary tabular-nums"/);
+    expect(h).toMatch(/<time[^>]*class="[^"]*text-helper text-fg-secondary tabular-nums"/);
     expect(h).toContain('class="flex min-w-max flex-1 flex-col gap-0.5"');
+  });
+  // Escolha A do tema 9 (MEL-1207): a data em 13 px com o relógio; a Equipe por último, à direita.
+  it("a data com o relógio, e a Equipe no fim do pé, encostada à direita", () => {
+    const h = cartao([atividade("e1", "Requerente abriu o chamado", "12:00")]);
+    expect(h).toMatch(/<time[^>]*><svg[^>]*lucide-clock/);
+    const pe = h.slice(h.indexOf("<dl"), h.indexOf("</dl>"));
+    expect(pe.indexOf(">Prioridade<")).toBeLessThan(pe.indexOf(">Aberto em<"));
+    expect(pe.indexOf(">Aberto em<")).toBeLessThan(pe.indexOf(">Equipe<"));
+    expect(pe).toContain('class="flex min-w-max flex-1 flex-col gap-0.5 items-end text-right"><dt class="text-micro text-fg-muted">Equipe<');
   });
   it("sem acontecimento, diz isso", () => {
     expect(cartao([])).toContain("Nenhuma atividade registrada.");
