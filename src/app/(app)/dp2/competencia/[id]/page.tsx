@@ -178,8 +178,11 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
   const ajustesDe = (personId: string) => ajustes.filter((a) => a.personId === personId);
   // O doméstico fica fora da DCTFWeb e da GFD: recolhe tudo no DAE do Simples Doméstico (funcionalidade-777).
   const calculosDaDctfweb = calculos.filter((c) => !ehDomestico(pessoas.find((p) => p.id === c.personId)?.dp2Vinculo?.categoria));
+  // Empresa centralizadora (funcionalidade-758): os estabelecimentos centralizados nesta e a empresa que centraliza esta.
+  // A matriz que centraliza filiais pode não ter folha própria: a apuração consolidada aparece mesmo assim (08/12/2026).
+  const centralizadas = mensal ? await apuracaoDasCentralizadas(ctx.tenantId, comp.companyId, comp.ano, comp.mes) : [];
   const apuracao =
-    mensal && calculosDaDctfweb.length > 0
+    mensal && (calculosDaDctfweb.length > 0 || centralizadas.length > 0)
       ? apurarCompetencia({
           calculos: calculosDaDctfweb.map((c) => ({
             proventos: n(c.proventos),
@@ -195,8 +198,6 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
           cprb: cfgDaEmpresa.empresa.cprbAliquota ? { aliquota: cfgDaEmpresa.empresa.cprbAliquota, ano: comp.ano } : null,
         })
       : null;
-  // Empresa centralizadora (funcionalidade-758): os estabelecimentos centralizados nesta e a empresa que centraliza esta.
-  const centralizadas = mensal ? await apuracaoDasCentralizadas(ctx.tenantId, comp.companyId, comp.ano, comp.mes) : [];
   const centralizadora = cfgDaEmpresa.parametros.centralizadoraId
     ? await prisma.company.findFirst({ where: { id: cfgDaEmpresa.parametros.centralizadoraId, tenantId: ctx.tenantId }, select: { name: true, tradeName: true, displayName: true } })
     : null;

@@ -41,6 +41,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { ModalDoDp2 } from "@/components/dp2/ModalDoDp2";
 import { ImportarDoEsocial } from "@/components/dp2/ImportarDoEsocial";
+import { documentoDoEmpregador } from "@/lib/dp2/esocial/documentos";
 import { getPrisma } from "@/lib/prisma";
 import { Secao, TD, TD_NUM, TH, TH_NUM, TR } from "@/components/dp2/Secao";
 import { CabecalhoDeAcoes, TabelaPadrao } from "@/components/shared/ListaResponsiva";
@@ -53,6 +54,7 @@ import { horasDoHorario } from "@/lib/dp2/horarios";
 import { abrirTelaDeEmpresaDoDp2, brl, mesAtual } from "@/lib/dp2/tela";
 import { reais } from "@/lib/dp2/formato";
 import { CampoData } from "@/components/ui/CampoData";
+import { DependentesDoDp2 } from "@/components/dp2/DependentesDoDp2";
 import { NOME_DA_SITUACAO, pagamentoDaConvocacao, prazoDaResposta, type SituacaoDaConvocacao } from "@/lib/dp2/intermitente";
 import { recessoDoEstagio } from "@/lib/dp2/estagio";
 import { salarioDoProfessor } from "@/lib/dp2/mensal";
@@ -76,6 +78,7 @@ import { nomeExibicao } from "@/lib/companyName";
 import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa } from "@/lib/empresas/opcoesDoSeletor";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
+import { FormularioDeDownload } from "@/components/dp2/FormularioDeDownload";
 import { resumirSaldoInicial } from "@/lib/dp2/saldoInicial";
 import { hojeIso } from "@/lib/datas/calendario";
 import { expostoANocivo, GRAUS_DE_EXPOSICAO, NOME_DO_USO, saldoDaLicencaPremio, TIPOS_DE_APOSENTADORIA, type TipoDeUsoDaLicenca } from "@/lib/dp2/licencaPremio";
@@ -143,6 +146,20 @@ function PrazoDoDependente({ situacao, vence, hoje }: { situacao: SituacaoDoVenc
           : null;
   return <PrazoDaLinha situacao={prazo} rotulos={ROTULOS_DO_VENCIMENTO} />;
 }
+
+// A situação do evento da transferência no botão, por extenso (validação de
+// 08/12/2026: aparecia "pendencia", o código cru).
+const SITUACAO_DO_EVENTO: Record<string, string> = {
+  PENDENCIA: "com pendência",
+  PRONTO: "pronto",
+  ENVIADO: "enviado",
+  ACEITO: "aceito",
+  REJEITADO: "rejeitado",
+  RETIFICADO: "retificado",
+  EXCLUIDO: "excluído",
+  REABERTO: "reaberto",
+};
+const situacaoDoEventoDaTransferencia = (s: string) => SITUACAO_DO_EVENTO[s] ?? s.toLowerCase();
 
 export default async function ColaboradoresDoDp2({
   searchParams,
@@ -218,7 +235,7 @@ export default async function ColaboradoresDoDp2({
 
   const [pessoas, cadastroDaEmpresa, linhasDeRubrica, horarios, centrosDeCusto, ambientesDeTrabalho, niveisSalariais] = await Promise.all([
     colaboradoresDaEmpresa(tela.tenantId, tela.empresa.id),
-    getPrisma().company.findFirst({ where: { id: tela.empresa.id, tenantId: tela.tenantId }, select: { cnpj: true, kind: true } }),
+    getPrisma().company.findFirst({ where: { id: tela.empresa.id, tenantId: tela.tenantId }, select: { cnpj: true, cpf: true, kind: true } }),
     listarRubricas(tela.tenantId),
     // Horários de trabalho da empresa (funcionalidade-752).
     getPrisma().dp2Horario.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, orderBy: { nome: "asc" } }),
@@ -238,7 +255,8 @@ export default async function ColaboradoresDoDp2({
       unidade: unidadeDoLancamento(r),
     }));
   // O CNPJ vai para o Assinador escolher o certificado e montar a consulta ao eSocial.
-  const cnpjDaEmpresa = cadastroDaEmpresa?.kind === "PESSOA_FISICA" ? null : (cadastroDaEmpresa?.cnpj ?? null);
+  // O CNPJ, ou o CPF do empregador pessoa física (doméstico, funcionalidade-777), para buscar no eSocial.
+  const cnpjDaEmpresa = cadastroDaEmpresa ? documentoDoEmpregador(cadastroDaEmpresa) : null;
   const aberta = params.pessoa ? pessoas.find((p) => p.id === params.pessoa) : undefined;
   const v = aberta?.dp2Vinculo;
   // Intermitentes e estagiários (funcionalidade-759): as convocações e os recessos da empresa.
@@ -374,7 +392,13 @@ export default async function ColaboradoresDoDp2({
         cargo: cargoDe.get(p.id) ?? null,
         sexo: d.sexo,
         racaCor: d.racaCor,
-        salarioMensal: salarioMensalDoContrato({ salarioBase: Number(p.dp2Vinculo!.salarioBase), tipoSalario: p.dp2Vinculo!.tipoSalario, horasMensais: p.dp2Vinculo!.horasMensais }),
+        salarioMensal: salarioMensalDoContrato({
+          salarioBase: Number(p.dp2Vinculo!.salarioBase),
+          tipoSalario: p.dp2Vinculo!.tipoSalario,
+          horasMensais: p.dp2Vinculo!.horasMensais,
+          aulasSemanais: p.dp2Vinculo!.aulasSemanais,
+          horaAtividade: Number(p.dp2Vinculo!.horaAtividade ?? 0),
+        }),
       };
     }),
     (c) => nomeDaRaca.get(c) ?? c
@@ -458,7 +482,7 @@ export default async function ColaboradoresDoDp2({
       orderBy: [{ inicio: "desc" }],
       take: 100,
     }),
-    getPrisma().dependente.findMany({ where: { tenantId: tela.tenantId, personId: { in: pessoas.filter((p) => p.dp2Vinculo && !p.dismissalDate).map((p) => p.id) } }, select: { id: true, name: true, cpf: true, personId: true, birthDate: true }, orderBy: { name: "asc" } }),
+    getPrisma().dependente.findMany({ where: { tenantId: tela.tenantId, personId: { in: pessoas.filter((p) => p.dp2Vinculo && !p.dismissalDate).map((p) => p.id) } }, select: { id: true, name: true, cpf: true, personId: true, birthDate: true, relationship: true, isIRDependent: true, isSalarioFamilia: true }, orderBy: { name: "asc" } }),
   ]);
   const hojeDosPlanos = new Date().toISOString().slice(0, 10);
   const dependenteDe = new Map(dependentesDaEmpresa.map((d) => [d.id, d]));
@@ -982,7 +1006,7 @@ export default async function ColaboradoresDoDp2({
           <p className="mt-3 text-fs-2 text-fg-muted">
             Por raça/cor:{" "}
             {transparencia.porRaca.map((r) => `${r.racaCor} ${r.pessoas} (média ${brl(r.media)})`).join(" · ")}
-            {transparencia.semSexo > 0 ? `. ${transparencia.semSexo} sem sexo nos dados do eSocial do contrato: ficaram fora da comparação.` : "."} Salário do contrato; horista em mês pelas horas mensais.
+            {transparencia.semSexo > 0 ? `. ${transparencia.semSexo} sem sexo nos dados do eSocial do contrato: ficaram fora da comparação.` : "."} Salário do contrato; horista em mês pelas horas mensais; professor pelo mês das aulas.
           </p>
         </Secao>
       )}
@@ -1101,7 +1125,7 @@ export default async function ColaboradoresDoDp2({
           titulo="Ficha financeira anual"
           apoio="Cada rubrica mês a mês, com o 13º, as férias e a rescisão do ano, os totais e as bases de INSS, IRRF e FGTS. Só entram as competências fechadas, os recibos de férias e a rescisão gravados (funcionalidade-861)."
         >
-          <form action="/api/dp2/ficha-financeira" method="get" target="_blank" className="flex flex-wrap items-end gap-4">
+          <FormularioDeDownload action="/api/dp2/ficha-financeira" className="flex flex-wrap items-end gap-4">
             <CampoForm label="Colaborador" htmlFor="ficha-pessoa">
               <Select id="ficha-pessoa" name="pessoa" defaultValue="" required>
                 <option value="" disabled>
@@ -1125,7 +1149,7 @@ export default async function ColaboradoresDoDp2({
             <Button type="submit" variant="ghost" name="formato" value="xlsx">
               Ficha em Excel
             </Button>
-          </form>
+          </FormularioDeDownload>
         </Secao>
       )}
 
@@ -1758,6 +1782,10 @@ export default async function ColaboradoresDoDp2({
         </Secao>
       )}
 
+      {pessoas.some((p) => p.dp2Vinculo) && (
+        <DependentesDoDp2 empresaId={tela.empresa.id} podeAgir={tela.podeAgir} colaboradores={pessoas.filter((p) => p.dp2Vinculo && !p.dismissalDate)} dependentes={dependentesDaEmpresa} nomeDaPessoa={nomeDaPessoa} />
+      )}
+
       {vencimentosDosDependentes.length > 0 && (
         <Secao
           titulo="Dependentes: vencimentos"
@@ -2119,7 +2147,7 @@ export default async function ColaboradoresDoDp2({
               rotulo="Aplicar reajuste"
               rotuloEnviando="Aplicando…"
               variante="secondary"
-              confirmar={{ titulo: "Aplicar o reajuste coletivo?", texto: "O salário de todos os empregados ativos muda a partir da data informada e entra no histórico. O S-2206 de cada um sai depois, em DP › eSocial.", rotulo: "Aplicar" }}
+              confirmar={{ titulo: "Aplicar o reajuste coletivo?", texto: "O salário de todos os empregados ativos muda a partir da data informada e entra no histórico; com a opção marcada, o S-2206 de cada um fica pronto em DP › eSocial.", rotulo: "Aplicar" }}
             >
               <input type="hidden" name="companyId" value={empresaDoReajuste} />
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -2407,11 +2435,11 @@ export default async function ColaboradoresDoDp2({
                     </span>
                     {tela.podeAgir && (
                       <div className="mt-1 mb-2 flex flex-wrap items-start gap-2">
-                        <FormularioDoDp2 acao={gerarEventoDaTransferenciaAction} rotulo={s2299 ? `S-2299 (${s2299.toLowerCase()})` : "Gerar S-2299 (origem)"} rotuloEnviando="Gerando…" variante="secondary" tamanho="sm">
+                        <FormularioDoDp2 acao={gerarEventoDaTransferenciaAction} rotulo={s2299 ? `S-2299 (${situacaoDoEventoDaTransferencia(s2299)})` : "Gerar S-2299 (origem)"} rotuloEnviando="Gerando…" variante="secondary" tamanho="sm">
                           <input type="hidden" name="transferenciaId" value={t.id} />
                           <input type="hidden" name="lado" value="ORIGEM" />
                         </FormularioDoDp2>
-                        <FormularioDoDp2 acao={gerarEventoDaTransferenciaAction} rotulo={s2200 ? `S-2200 (${s2200.toLowerCase()})` : "Gerar S-2200 (destino)"} rotuloEnviando="Gerando…" variante="secondary" tamanho="sm">
+                        <FormularioDoDp2 acao={gerarEventoDaTransferenciaAction} rotulo={s2200 ? `S-2200 (${situacaoDoEventoDaTransferencia(s2200)})` : "Gerar S-2200 (destino)"} rotuloEnviando="Gerando…" variante="secondary" tamanho="sm">
                           <input type="hidden" name="transferenciaId" value={t.id} />
                           <input type="hidden" name="lado" value="DESTINO" />
                         </FormularioDoDp2>
@@ -2627,6 +2655,9 @@ export default async function ColaboradoresDoDp2({
                   <CampoData id="ad-fim" name="fim" />
                 </CampoForm>
               </div>
+              {dependentesDaEmpresa.length === 0 && (
+                <p className="mt-3 text-helper text-fg-muted">Para incluir dependentes no plano, cadastre-os antes pelo nome em Dependentes, nesta tela.</p>
+              )}
               {dependentesDaEmpresa.length > 0 && (
                 <fieldset className="mt-4">
                   <legend className="mb-2 text-label font-medium text-fg">Dependentes no plano (marque só os do colaborador escolhido)</legend>

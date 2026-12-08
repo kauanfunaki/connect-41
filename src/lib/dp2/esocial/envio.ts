@@ -9,6 +9,7 @@
 
 import { getPrisma } from "@/lib/prisma";
 import { AMBIENTE, EVENTOS_POR_LOTE, GRUPO_DO_EVENTO, type TipoDeEvento } from "./leiaute";
+import { documentoDoEmpregador } from "./documentos";
 import { registrarRecibo } from "./servidor";
 
 export type Grupo = "1" | "2" | "3";
@@ -77,9 +78,10 @@ const retornoGravado = (cd: number, desc: string, ocorrencias: Ocorrencia[], doL
 export async function prepararLote(tenantId: string, companyId: string, grupo: Grupo) {
   const prisma = getPrisma();
   if (AMBIENTE !== "2") return { ok: false as const, erro: "O envio pelo Assinador só está liberado para a produção restrita." };
-  const empresa = await prisma.company.findFirst({ where: { id: companyId, tenantId }, select: { cnpj: true } });
-  const cnpj = (empresa?.cnpj ?? "").replace(/\D/g, "");
-  if (cnpj.length !== 14) return { ok: false as const, erro: "A empresa precisa de CNPJ para enviar ao eSocial." };
+  const empresa = await prisma.company.findFirst({ where: { id: companyId, tenantId }, select: { kind: true, cnpj: true, cpf: true } });
+  // O CNPJ, ou o CPF do empregador pessoa física (doméstico, funcionalidade-777): o Assinador monta o lote com ele.
+  const cnpj = empresa ? documentoDoEmpregador(empresa) : null;
+  if (!cnpj) return { ok: false as const, erro: "A empresa precisa de CNPJ (ou CPF, se pessoa física) para enviar ao eSocial." };
   const [eventos, s1000] = await Promise.all([
     prisma.dp2EventoEsocial.findMany({ where: { tenantId, companyId, situacao: "PRONTO" }, select: { id: true, tipo: true, idEvento: true, xml: true, situacao: true, createdAt: true } }),
     prisma.dp2EventoEsocial.findFirst({ where: { tenantId, companyId, tipo: "S-1000", situacao: { in: ["ACEITO", "RETIFICADO"] } }, select: { id: true } }),

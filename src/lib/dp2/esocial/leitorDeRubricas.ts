@@ -52,6 +52,19 @@ export const NATUREZA_DO_PAPEL: Readonly<Record<string, string>> = {
   VALE_TRANSPORTE: "9216",
 };
 
+/**
+ * As rubricas sem natureza cujo papel tem a natureza inequívoca no mapa acima
+ * (07/12/2026): as do motor nascem sem ela e o S-1010 trava até o escritório
+ * digitar uma a uma. As de escolha do escritório continuam em branco.
+ */
+export function naturezasConhecidas<T extends { id: string; papel: string | null; naturezaEsocial: string | null }>(rubricas: readonly T[]): { id: string; natureza: string }[] {
+  return rubricas.flatMap((r) => {
+    if (r.naturezaEsocial?.trim() || !r.papel) return [];
+    const natureza = NATUREZA_DO_PAPEL[r.papel];
+    return natureza ? [{ id: r.id, natureza }] : [];
+  });
+}
+
 /** Códigos de incidência que significam "entra na base" (Tabelas 21 a 23). */
 const CP_TRIBUTAVEL = new Set(["11", "12", "13", "14", "15", "16"]);
 const IRRF_TRIBUTAVEL = new Set(["11", "12", "13", "14", "15"]);

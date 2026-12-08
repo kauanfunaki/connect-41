@@ -288,7 +288,7 @@ export function BuscaNoEsocial({ companyId, cnpj, onArquivos, ocupado }: { compa
           {andamento}
         </p>
       )}
-      {!cnpj && <Aviso tom="atencao">A empresa está sem CNPJ no cadastro.</Aviso>}
+      {!cnpj && <Aviso tom="atencao">A empresa está sem CNPJ (ou CPF, se pessoa física) no cadastro.</Aviso>}
       {aviso && <Aviso tom="atencao">{aviso}</Aviso>}
     </section>
   );

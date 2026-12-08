@@ -74,7 +74,7 @@ internal static class EnvioEsocial
     /// <summary>O lote com os eventos já assinados (exposto para teste).</summary>
     internal static string XmlDoLote(string grupo, string raiz, int tpInscTransmissor, string nrInscTransmissor, IEnumerable<string> eventosAssinados, IEnumerable<string> ids) =>
         $"<eSocial xmlns=\"{NsLote}\"><envioLoteEventos grupo=\"{grupo}\">" +
-        $"<ideEmpregador><tpInsc>1</tpInsc><nrInsc>{raiz}</nrInsc></ideEmpregador>" +
+        $"<ideEmpregador><tpInsc>{ClienteEsocial.TpInsc(raiz)}</tpInsc><nrInsc>{raiz}</nrInsc></ideEmpregador>" +
         $"<ideTransmissor><tpInsc>{tpInscTransmissor}</tpInsc><nrInsc>{nrInscTransmissor}</nrInsc></ideTransmissor>" +
         "<eventos>" + string.Concat(eventosAssinados.Zip(ids, (xml, id) => $"<evento Id=\"{WebUtility.HtmlEncode(id)}\">{xml}</evento>")) + "</eventos>" +
         "</envioLoteEventos></eSocial>";

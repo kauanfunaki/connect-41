@@ -251,3 +251,34 @@ describe("S-1200 com diferenças de meses anteriores (funcionalidade-760)", () =
     expect(rub.xml).toMatch(/<alteracao><ideRubrica>.*<iniValid>2026-12<\/iniValid><\/ideRubrica><dadosRubrica>.*<\/dadosRubrica><novaValidade><iniValid>2024-05<\/iniValid><\/novaValidade><\/alteracao>/);
   });
 });
+
+describe("Id do evento gerado no servidor", () => {
+  it("dois geradores do mesmo CNPJ no mesmo segundo não repetem o Id", async () => {
+    const { geradorDeIdAgora } = await import("./eventos");
+    const ids = new Set<string>();
+    for (let i = 0; i < 5; i++) {
+      const novoId = geradorDeIdAgora("31.052.957/0001-05");
+      ids.add(novoId());
+      ids.add(novoId());
+    }
+    expect(ids.size).toBe(10);
+  });
+});
+
+describe("documento do empregador no envio (funcionalidade-777)", () => {
+  it("CNPJ da pessoa jurídica e CPF da pessoa física, só dígitos", async () => {
+    const { documentoDoEmpregador } = await import("./documentos");
+    expect(documentoDoEmpregador({ kind: "PESSOA_JURIDICA", cnpj: "31.052.957/0001-05", cpf: null })).toBe("31052957000105");
+    expect(documentoDoEmpregador({ kind: "PESSOA_FISICA", cnpj: null, cpf: "529.982.247-25" })).toBe("52998224725");
+    expect(documentoDoEmpregador({ kind: "PESSOA_FISICA", cnpj: "31.052.957/0001-05", cpf: null })).toBeNull();
+  });
+  it("o certificado da empresa pessoa física é o e-CPF dela", async () => {
+    const { certificadoDaEmpresa } = await import("./assinador");
+    const certs = [
+      { thumbprint: "A", documento: "31052957000105", chaveAcessivel: true },
+      { thumbprint: "B", documento: "52998224725", chaveAcessivel: true },
+    ] as Parameters<typeof certificadoDaEmpresa>[0];
+    expect(certificadoDaEmpresa(certs, "52998224725")?.thumbprint).toBe("B");
+    expect(certificadoDaEmpresa(certs, "31052957000105")?.thumbprint).toBe("A");
+  });
+});

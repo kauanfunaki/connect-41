@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RubricaEsocial } from "./eventos";
-import { compararComEsocial, conferirRubrica, lerS1010 } from "./leitorDeRubricas";
+import { compararComEsocial, conferirRubrica, lerS1010, naturezasConhecidas } from "./leitorDeRubricas";
 
 const rubrica = (extra: Partial<RubricaEsocial> = {}): RubricaEsocial => ({
   codigo: "001",
@@ -76,5 +76,22 @@ describe("comparação eSocial x Connect", () => {
     expect(c.soNoSistema.map((r) => r.codigo)).toEqual(["090"]);
     expect(c.soNoEsocial.map((r) => r.codigo)).toEqual(["777"]);
     expect(c.outrasTabelas).toEqual(["DOM"]);
+  });
+});
+
+describe("naturezas pelo papel (07/12/2026)", () => {
+  it("preenche só as em branco cujo papel tem natureza certa", () => {
+    expect(
+      naturezasConhecidas([
+        { id: "a", papel: "SALARIO", naturezaEsocial: null },
+        { id: "b", papel: "INSS", naturezaEsocial: "" },
+        { id: "c", papel: "SALARIO", naturezaEsocial: "1099" },
+        { id: "d", papel: null, naturezaEsocial: null },
+        { id: "e", papel: "DECIMO_PRIMEIRA", naturezaEsocial: null },
+      ])
+    ).toEqual([
+      { id: "a", natureza: "1000" },
+      { id: "b", natureza: "9201" },
+    ]);
   });
 });

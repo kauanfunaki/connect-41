@@ -183,6 +183,8 @@ const LANCAVEIS: ReadonlySet<string> = new Set<PapelDaRubrica>([
   "ADIANTAMENTO",
   "PENSAO",
   "SERVICO_AUTONOMO",
+  // A coparticipação do plano de saúde do mês, que a operadora cobra (funcionalidade-762).
+  "COPARTICIPACAO_PLANO",
 ]);
 /** Os lançáveis, com as horas extras de percentual fixo (08/12/2026, MIG-1173). */
 export const PAPEIS_LANCAVEIS: { has(papel: string): boolean } = {

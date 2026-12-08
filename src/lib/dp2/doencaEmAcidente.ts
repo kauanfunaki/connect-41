@@ -65,12 +65,22 @@ export function avisoDeEstabilidade(afastamentos: readonly AfastamentoDaPessoa[]
   return null;
 }
 
-/** Os meses (ano e mês) que o afastamento toca, até `hoje` quando ainda não tem fim. */
+/**
+ * Os meses (ano e mês) em que o INSS paga o afastamento, do 16º dia ao fim (ou
+ * até `hoje` quando ainda não tem fim). São os que ganham a base do FGTS (091)
+ * na conversão: os 15 primeiros dias a empresa paga, e o FGTS deles já saiu na
+ * folha (08/12/2026: a lista pedia reabrir a folha fechada do mês do início
+ * mesmo sem dia pago pelo INSS).
+ */
 export function mesesDoAfastamento(a: Pick<AfastamentoDaPessoa, "inicio" | "fim">, hoje: string): { ano: number; mes: number }[] {
   const fim = a.fim ?? hoje;
+  const doInss = new Date(`${a.inicio}T00:00:00Z`);
+  doInss.setUTCDate(doInss.getUTCDate() + 15);
+  const inicio = doInss.toISOString().slice(0, 10);
+  if (inicio > fim) return [];
   const saida: { ano: number; mes: number }[] = [];
-  let ano = Number(a.inicio.slice(0, 4));
-  let mes = Number(a.inicio.slice(5, 7));
+  let ano = Number(inicio.slice(0, 4));
+  let mes = Number(inicio.slice(5, 7));
   const anoFim = Number(fim.slice(0, 4));
   const mesFim = Number(fim.slice(5, 7));
   while (ano < anoFim || (ano === anoFim && mes <= mesFim)) {
