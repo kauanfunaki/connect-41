@@ -42,10 +42,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         ],
       },
       {
-        titulo: "Como criar uma empresa, pessoa ou transferência pelo Início",
+        titulo: "Como criar uma empresa, contato ou transferência pelo Início",
         passos: [
           "Clique em “Criar”, no canto superior direito.",
-          "Escolha “Nova empresa”, “Nova pessoa” ou “Nova transferência”.",
+          "Escolha “Nova empresa”, “Novo contato” ou “Nova transferência”.",
           "Preencha o formulário que abrir e salve.",
         ],
       },
