@@ -6,6 +6,7 @@ import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
 import { Select } from "@/components/ui/Select";
 import type { EscopoDaBusca } from "@/lib/chamados/acesso";
+import { ORIGENS_DO_FILTRO } from "@/lib/chamados/origem";
 
 // A busca escolhe onde procurar (26/10/2026): no chamado, em quem abriu, no
 // setor solicitante ou no responsável. "Atribuídos a mim" mora aqui junto, como
@@ -22,8 +23,11 @@ const ESCOPOS: Record<EscopoDaBusca, { rotulo: string; dica: string }> = {
   setor: { rotulo: "Setor", dica: "Nome do setor solicitante" }, responsavel: { rotulo: "Responsável", dica: "Nome do responsável" },
 };
 const RESPONSAVEL: CampoDeFiltro = { chave: "meus", rotulo: "Responsável", vazioLabel: "Todos", opcoes: [{ value: "1", label: "Atribuídos a mim" }] };
+// Os chamados trazidos do Hub (07/12/2026, MIG-1189): mais um campo do mesmo
+// "Filtros", só para quem vê algum chamado de lá (`doHub`).
+const ORIGEM: CampoDeFiltro = { chave: "origem", rotulo: "Origem", vazioLabel: "Todas", opcoes: ORIGENS_DO_FILTRO };
 
-export function ControlesBuscaChamados({ atribuidos, escopos }: { atribuidos: boolean; escopos: EscopoDaBusca[] }) {
+export function ControlesBuscaChamados({ atribuidos, escopos, doHub = false }: { atribuidos: boolean; escopos: EscopoDaBusca[]; doHub?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
@@ -31,6 +35,7 @@ export function ControlesBuscaChamados({ atribuidos, escopos }: { atribuidos: bo
   const emAtual = escopos.find(e => e === searchParams.get("em")) ?? "chamado";
   const [q, setQ] = useState(qAtual);
   const [em, setEm] = useState<EscopoDaBusca>(emAtual);
+  const campos = [...(atribuidos ? [RESPONSAVEL] : []), ...(doHub ? [ORIGEM] : [])];
 
   function ir(alteracoes: Record<string, string | null>) {
     const params = new URLSearchParams(queryString);
@@ -55,6 +60,6 @@ export function ControlesBuscaChamados({ atribuidos, escopos }: { atribuidos: bo
   return <div role="search" className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
     {escopos.length > 1 && <Select compact className="w-full sm:w-40" aria-label="Buscar em" value={em} onChange={e => { const valor = e.target.value as EscopoDaBusca; setEm(valor); ir({ q: q.trim() || null, em: valor === "chamado" ? null : valor }); }}>{escopos.map(e => <option key={e} value={e}>{ESCOPOS[e].rotulo}</option>)}</Select>}
     <CampoDeBusca compact className="min-w-72 flex-1" aria-label="Buscar chamados" placeholder={ESCOPOS[em].dica} value={q} onChange={e => setQ(e.target.value)} />
-    {atribuidos && <FiltrosDaTela campos={[RESPONSAVEL]} />}
+    {campos.length > 0 && <FiltrosDaTela campos={campos} />}
   </div>;
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BellRing, CircleCheck, CirclePause, CircleX, FlaskConical, Hourglass, Inbox, ListOrdered, LoaderCircle, MessageSquareText, ScanSearch, type LucideIcon } from "lucide-react";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
+import { Badge } from "@/components/ui/Badge";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { MoverNaFila } from "@/components/chamados/MoverNaFila";
 import { CascoDoCartao } from "@/components/chamados/CascoDoCartao";
@@ -66,6 +67,8 @@ type Props = {
   /** Em teste (26/11/2026, funcionalidade-853): o dia do prazo ("01/12") e se venceu sem retorno. */
   teste?: { ate: string; vencido: boolean };
   fila?: { posicao: number; total: number; reordenar: boolean };
+  /** De onde veio o chamado, quando não foi aberto no Connect ("Hub", 07/12/2026, MIG-1189). */
+  origem?: string | null;
   /** Do mais novo para o mais antigo. */
   atividades: Atividade[]; ultimaAtividade: Date;
   suaVez: boolean; agora: Date;
@@ -104,6 +107,8 @@ export function CartaoDoChamado(p: Props) {
         {typeof p.numero === "number" && <span aria-label="Número do chamado" className="font-mono tabular-nums text-fg-muted">{idCurto("chamado", p.numero)}</span>}
         <span aria-label="Grupo e categoria" className="inline-flex items-center rounded-md border px-2 py-0.5 font-medium" style={{ color: p.corCategoria, borderColor: `color-mix(in srgb, ${p.corCategoria} 32%, transparent)`, backgroundColor: `color-mix(in srgb, ${p.corCategoria} 10%, var(--c41-surface))` }}>{p.categoria}</span>
         <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5" style={{ color: p.setor.cor, backgroundColor: `color-mix(in srgb, ${p.setor.cor} 10%, var(--c41-surface))` }}><span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: p.setor.cor }} />{p.setor.rotulo}</span>
+        {/* A origem é categoria, não situação: `Badge` neutro, no fim da linha, para não competir com a categoria (MIG-1189). */}
+        {p.origem && <span data-dica={`Trazido do ${p.origem}`} className="relative z-10"><Badge variant="neutral"><span className="sr-only">Origem: </span>{p.origem}</Badge></span>}
       </p>
       <dl className="mt-auto flex flex-wrap gap-x-6 gap-y-2 border-t border-border pt-2 text-helper">
         <div className="flex flex-col gap-0.5">

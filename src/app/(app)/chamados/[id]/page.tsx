@@ -14,6 +14,7 @@ import { idCurto } from "@/lib/enderecoCurto";
 import { feriadosDoEscritorio } from "@/lib/feriados";
 import { addDaysToKey, saoPauloParts } from "@/lib/agenda";
 import { MAXIMO_DE_DIAS_DO_TESTE, atalhosDoTeste } from "@/lib/chamados/teste";
+import { pessoasDaOrigem } from "@/lib/chamados/origem";
 
 export const dynamic = "force-dynamic";
 export default async function DetalhePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -33,5 +34,5 @@ export default async function DetalhePage({ params, searchParams }: { params: Pr
   const prazosDoTeste = operar ? { atalhos: atalhosDoTeste(hoje, feriados), hoje, maximo: addDaysToKey(hoje, MAXIMO_DE_DIAS_DO_TESTE) } : null;
   // O cabeçalho (título, situação e ações) mora no DetalheDoChamado desde 18/11/2026 (melhoria-782):
   // o seletor de situação e o menu "…" dividem o estado da tela. A trilha fica no lugar do "Voltar".
-  return <PageContainer><Breadcrumb items={[{ label: "Chamados", href: "/chamados" }, { label: idCurto("chamado", t.number) }]} /><DetalheDoChamado key={t.version} chamado={t} eu={c.ctx.userId} agora={new Date().toISOString()} usuarios={users.map(u => ({ id: u.id, name: u.name, photoUrl: u.photoUrl, atendente: u.role !== "READONLY" && u.sectors.some(s => s.sectorCode === t.handlingSectorCode) }))} categorias={cats.map(cat => ({ ...categoriaSchema.parse(cat), id: cat.id }))} setores={setores.map(s => ({ code: s.code, label: s.label }))} setoresQueAtendem={c.config.sectorCodes.map(code => ({ code, label: setores.find(s => s.code === code)?.label ?? code }))} prazosDoTeste={prazosDoTeste} permissoes={permissoes} /></PageContainer>;
+  return <PageContainer><Breadcrumb items={[{ label: "Chamados", href: "/chamados" }, { label: idCurto("chamado", t.number) }]} /><DetalheDoChamado key={t.version} chamado={t} eu={c.ctx.userId} agora={new Date().toISOString()} usuarios={users.map(u => ({ id: u.id, name: u.name, photoUrl: u.photoUrl, atendente: u.role !== "READONLY" && u.sectors.some(s => s.sectorCode === t.handlingSectorCode) }))} pessoasDoHub={pessoasDaOrigem(t.originPeople)} categorias={cats.map(cat => ({ ...categoriaSchema.parse(cat), id: cat.id }))} setores={setores.map(s => ({ code: s.code, label: s.label }))} setoresQueAtendem={c.config.sectorCodes.map(code => ({ code, label: setores.find(s => s.code === code)?.label ?? code }))} prazosDoTeste={prazosDoTeste} permissoes={permissoes} /></PageContainer>;
 }

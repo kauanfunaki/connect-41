@@ -64,3 +64,24 @@ describe("Topo da lista (MEL-1011)", () => {
     expect(h).toContain('aria-expanded="false"');
   });
 });
+
+describe("Chamados trazidos do Hub (MIG-1189)", () => {
+  it("o cartão do chamado do Hub tem a marca discreta da origem", () => {
+    const comOrigem = renderToStaticMarkup(React.createElement(CartaoDoChamado, {
+      id: "t2", numero: 46, titulo: "VPN caiu", status: "RESOLVIDO", prioridade: "MEDIA", version: 0, criadoEm: agora,
+      categoria: "Infraestrutura › VPN", corCategoria: "#336699", setor: { rotulo: "Fiscal", cor: "#996633" }, responsaveis: [],
+      atividades: [], ultimaAtividade: agora, suaVez: false, agora, origem: "Hub",
+    }));
+    expect(comOrigem).toContain("Origem: </span>Hub");
+    expect(comOrigem).toContain('data-dica="Trazido do Hub"');
+    expect(cartao([])).not.toContain("Origem:");
+  });
+  it("o Filtros ganha a Origem só para quem vê chamado do Hub", () => {
+    globalThis.__busca = "";
+    expect(renderToStaticMarkup(React.createElement(ControlesBuscaChamados, { atribuidos: false, escopos: ["chamado"], doHub: true }))).toContain("Filtros");
+    globalThis.__busca = "origem=hub";
+    expect(renderToStaticMarkup(React.createElement(ControlesBuscaChamados, { atribuidos: true, escopos: ["chamado"], doHub: true }))).toContain("Filtros, 1 ligado");
+    globalThis.__busca = "";
+    expect(renderToStaticMarkup(React.createElement(ControlesBuscaChamados, { atribuidos: false, escopos: ["chamado"], doHub: false }))).not.toContain("Filtros");
+  });
+});
