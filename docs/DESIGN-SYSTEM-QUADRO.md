@@ -59,20 +59,21 @@ outra tela segue: o resto do app continua com o `PageHeader` de sempre
     `espessura="fina"`), com "1 de 2 subatividades concluídas" na dica e no
     leitor de tela. Sem subatividade, sem barra.
   - Os dias na coluna só aparecem a partir de **14 dias**
-    (`DIAS_PARA_CARTAO_PARADO`, `lib/kanban/cartaoParado.ts`), num `Selo`
-    com o relógio, "Parada há 57 dias", logo abaixo do título. Abaixo de
+    (`DIAS_PARA_CARTAO_PARADO`, `lib/kanban/cartaoParado.ts`). Abaixo de
     14 dias, nada. Na coluna de conclusão o cartão está pronto, não parado: o
-    selo nunca aparece lá.
-  - Desde 07/12/2026 (Notion 07/12, ponto 31) o selo é **cinza neutro**
-    (`tom="neutro"`), e não âmbar: a cor da etiqueta é livre (paleta do
-    Connect ou qualquer cor), e uma etiqueta mostarda ("Fase 6 - Validação")
-    ficava da mesma cor do selo, ao lado dele. Os selos do cartão não usam cor
-    que uma etiqueta possa ter; o que diz "parado" é o relógio e o texto.
-  - O selo "Automático · Processo nº" e o "Parada há…" dividem a mesma linha,
-    embaixo do título.
+    aviso nunca aparece lá.
+  - **Tempo parado é texto, não selo** (08/12/2026, Notion 07/12, ponto 31,
+    tema 10A, MEL-1208): "53 dias parada", com o relógio (`Clock`) antes, **sem fundo nem
+    borda**, na **última linha** do cartão (antes da barra das
+    subatividades), em `text-kanban-meta` e na cor de atenção
+    (`text-warning-fg`). Alerta é texto com ícone; pílula colorida é
+    etiqueta. Antes era um `Selo` (âmbar e, por um dia, cinza) logo abaixo do
+    título, e uma etiqueta mostarda ("Fase 6 - Validação") ficava igual a ele.
+    As etiquetas seguem com a cor delas.
+  - O selo "Automático · Processo nº" fica sozinho na linha embaixo do título.
 - **Uma letra só nos detalhes do cartão** (07/12/2026, Notion 07/12, ponto
-  31): prazo, prioridade, etiquetas, "+N" e os selos ("Automático · Processo
-  nº", "Parada há…") em `text-kanban-meta` (12px) e peso médio, pílulas na
+  31): prazo, prioridade, etiquetas, "+N", o selo "Automático · Processo nº"
+  e o tempo parado em `text-kanban-meta` (12px) e peso médio, pílulas na
   mesma altura. Eram 11, 12 e 13px, em três pesos. Nos componentes, pelo
   `tamanho="cartao"` de `Selo`, `EtiquetaColorida`, `Prioridade` e
   `SeloAutomatico`; a ênfase fica na cor (prazo vencido em vermelho, Alta e

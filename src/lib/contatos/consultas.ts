@@ -7,7 +7,7 @@ import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
 import { lerPapeis, type PapelDoContato } from "./papeis";
 
-export type EmpresaDoContato = { companyId: string; number: number; nome: string; papeis: PapelDoContato[]; cargo: string | null };
+export type EmpresaDoContato = { companyId: string; number: number; nome: string; logoUrl: string | null; papeis: PapelDoContato[]; cargo: string | null };
 
 export type LinhaDeContato = {
   id: string;
@@ -87,7 +87,7 @@ export async function listarContatos(tenantId: string, f: FiltroDosContatos, pag
         notes: true,
         active: true,
         companies: {
-          select: { companyId: true, roles: true, jobTitle: true, company: { select: { number: true, name: true, displayName: true } } },
+          select: { companyId: true, roles: true, jobTitle: true, company: { select: { number: true, name: true, displayName: true, logoUrl: true } } },
           orderBy: { createdAt: "asc" },
         },
       },
@@ -111,6 +111,7 @@ export async function listarContatos(tenantId: string, f: FiltroDosContatos, pag
           companyId: v.companyId,
           number: v.company.number,
           nome: nomeExibicao(v.company),
+          logoUrl: v.company.logoUrl,
           papeis: lerPapeis(v.roles),
           cargo: v.jobTitle,
         })),
