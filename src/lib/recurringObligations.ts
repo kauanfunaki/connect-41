@@ -95,8 +95,10 @@ export async function generateRecurringObligations(): Promise<{ generated: numbe
   if (obligations.length === 0) return { generated: 0 };
 
   // Feriados dos próximos ~45 dias (a prorrogação pode atravessar a virada de mês)
+  // Só os feriados oficiais (07/12/2026, FUN-1192): o vencimento da obrigação
+  // não anda porque o escritório não abre (ponte, troca, férias coletivas).
   const holidayRows = await prisma.holiday.findMany({
-    where: { date: { gte: startOfMonthUTC(now), lte: new Date(now.getTime() + 45 * DAY_MS) } },
+    where: { kind: "FERIADO", date: { gte: startOfMonthUTC(now), lte: new Date(now.getTime() + 45 * DAY_MS) } },
     select: { tenantId: true, date: true },
   });
   // Os nacionais valem para todo tenant e não estão no banco: saem da conta

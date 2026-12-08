@@ -8456,6 +8456,16 @@ model Holiday {
   tenantId  String
   date      DateTime
   name      String   @db.VarChar(120)
+  /// O que o dia é (07/12/2026, FUN-1192): FERIADO (estadual, municipal: vale
+  /// também para a data legal e o vencimento bancário), SEM_EXPEDIENTE (ponte,
+  /// dia sem expediente do escritório), TROCA (folga no lugar de um feriado em
+  /// que o escritório trabalha) ou FERIAS_COLETIVAS (de `date` a `endDate`).
+  /// Ver src/lib/datas/diasSemExpediente.ts.
+  kind       String    @default("FERIADO") @db.VarChar(20)
+  /// FERIAS_COLETIVAS: o último dia sem expediente.
+  endDate    DateTime?
+  /// TROCA: o feriado em que o escritório trabalha.
+  workedDate DateTime?
   createdAt DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id])

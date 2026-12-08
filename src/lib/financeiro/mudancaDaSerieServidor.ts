@@ -20,7 +20,7 @@ import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
 import { saoPauloParts } from "@/lib/agenda";
-import { feriadosDoEscritorio } from "@/lib/feriados";
+import { feriadosOficiaisDoEscritorio } from "@/lib/feriados";
 import { presaAoOmie } from "@/lib/integracoes/omie/virada";
 import { recusaDoFoco } from "@/lib/empresas/focoServidor";
 import { travasDaEdicao, aprovacaoDepoisDaEdicao } from "./edicao";
@@ -309,7 +309,7 @@ export async function mudarSerieDaquiEmDiante(formData: FormData): Promise<Resul
     return { error: `Nenhuma conta desta posição em diante pode mudar${selecao.ficam[0] ? `: ${selecao.ficam[0].motivo}` : "."}` };
   }
   const linhaDe = new Map(daSerie.map((d) => [d.conta.id, d.linha]));
-  const feriados = m.dia !== undefined ? new Set((await feriadosDoEscritorio(tenantId)).keys()) : new Set<string>();
+  const feriados = m.dia !== undefined ? new Set((await feriadosOficiaisDoEscritorio(tenantId)).keys()) : new Set<string>();
   const entrada = m.centavos !== undefined && kind === "PAGAR" ? await contextoDeEntrada(tenantId, [companyId]) : null;
 
   // O que muda em cada conta — só o que é diferente do que ela já tem.
