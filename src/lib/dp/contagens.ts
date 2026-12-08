@@ -13,3 +13,15 @@ export const ADMISSAO_EM_ANDAMENTO = {
 export const DESLIGAMENTO_EM_PROCESSO = {
   status: { notIn: ["FINALIZADO", "CANCELADO"] },
 } as const satisfies Prisma.TerminationWhereInput;
+
+/**
+ * Quem está no quadro para Treinamentos e Avaliações (07/12/2026, MIG-1173,
+ * etapa 3 do DP único, decisão 3): os colaboradores da lista única do DP,
+ * ativos e não desligados. Desde a etapa 2 a rescisão grava o desligamento na
+ * ficha, e quem saiu deixa de aparecer para ser escolhido.
+ */
+export const COLABORADOR_NO_QUADRO = {
+  type: "COLABORADOR",
+  active: true,
+  employmentStatus: { not: "DESLIGADO" },
+} as const satisfies Prisma.PersonWhereInput;

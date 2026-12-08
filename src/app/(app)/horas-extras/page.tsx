@@ -2,7 +2,12 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
-import { ArrowRight, Clock } from "lucide-react";
+import { ArrowRight, Check, Clock } from "lucide-react";
+import { Aviso } from "@/components/ui/Aviso";
+import { canManageSector } from "@/lib/auth/context";
+import { mesDaHoraExtra, textoDaEspera } from "@/lib/dp/horasExtras";
+import { motivosDaEspera } from "@/lib/dp/horasExtrasServidor";
+import { aprovarHoraExtra, reprovarHoraExtra } from "./actions";
 import { getPrisma } from "@/lib/prisma";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { PageContainer } from "@/components/shared/PageContainer";
@@ -13,21 +18,61 @@ import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { TabelaFiltravel, LinhaFiltravel, FiltroDaColuna } from "@/components/shared/FiltroDeColunas";
 import { TIPO_DO_DIA, horasDoDP } from "@/components/pessoas/rotulosDoDP";
 
+/**
+ * Horas extras: a aprovação (07/12/2026, MIG-1173, etapa 3 do DP único,
+ * decisão 3). A hora extra aprovada vira lançamento da rubrica de hora extra
+ * (50% ou 100%) na competência mensal do DP; a que ainda não pôde entrar (sem
+ * competência aberta, sem contrato) fica em "Aprovadas, fora da folha", com o
+ * motivo, e entra sozinha quando a competência do mês for aberta.
+ */
 export default async function HorasExtrasPage() {
-  const { ctx } = await abrirTelaDoModulo("dp_horas_extras");
+  const { ctx, setor } = await abrirTelaDoModulo("dp_horas_extras");
+  const podeGerir = canManageSector(ctx, setor);
   const prisma = getPrisma();
 
-  const entries = await prisma.overtimeEntry.findMany({
-    where: { tenantId: ctx.tenantId, status: "PENDENTE_APROVACAO" },
-    orderBy: { date: "asc" },
-    include: { person: { select: { id: true, name: true } } },
-  });
+  const [entries, aprovadas] = await Promise.all([
+    prisma.overtimeEntry.findMany({
+      where: { tenantId: ctx.tenantId, status: "PENDENTE_APROVACAO" },
+      orderBy: { date: "asc" },
+      include: { person: { select: { id: true, name: true } } },
+    }),
+    prisma.overtimeEntry.findMany({
+      where: { tenantId: ctx.tenantId, status: "APROVADO" },
+      orderBy: { date: "asc" },
+      take: 200,
+      select: { id: true, date: true, overtimeHours: true, personId: true, person: { select: { id: true, name: true } } },
+    }),
+  ]);
+  const espera = await motivosDaEspera(ctx.tenantId, aprovadas);
 
   return (
     <PageContainer>
       <PageHeader
         title="Horas extras pendentes"
       />
+
+      {aprovadas.length > 0 && (
+        <Aviso tom="atencao" className="mb-4">
+          <p className="font-medium">
+            {aprovadas.length} {aprovadas.length === 1 ? "hora extra aprovada ainda fora" : "horas extras aprovadas ainda fora"} da folha
+          </p>
+          <ul className="mt-1 space-y-1">
+            {aprovadas.slice(0, 10).map((a) => {
+              const { ano, mes } = mesDaHoraExtra(a.date);
+              const motivo = espera.get(a.id);
+              return (
+                <li key={a.id}>
+                  <Link href={`/pessoas/${a.person.id}/horas-extras`} className="font-medium text-fg hover:text-brand">
+                    {a.person.name}
+                  </Link>{" "}
+                  · {formatCalendarDate(a.date)} · {a.overtimeHours ? horasDoDP(a.overtimeHours) : "—"}
+                  {motivo && motivo !== "JA_LANCADA" ? ` — ${textoDaEspera(motivo, ano, mes)}` : ""}
+                </li>
+              );
+            })}
+          </ul>
+        </Aviso>
+      )}
 
       {entries.length === 0 ? (
         <Card>
@@ -91,10 +136,28 @@ export default async function HorasExtrasPage() {
                       <td className="px-4 py-3 text-fg-secondary">{TIPO_DO_DIA[o.dayType]}</td>
                       <td className="px-4 py-3 text-fg-secondary">{o.overtimeHours ? horasDoDP(o.overtimeHours) : "—"}</td>
                       <td className="px-4 py-3">
-                        {/* Abre a aba de horas extras da ficha — é lá que se aprova. */}
-                        <Button href={`/pessoas/${o.person.id}/horas-extras`} variant="secondary" size="xs">
-                          Abrir <ArrowRight size={11} />
-                        </Button>
+                        {/* A aprovação mora aqui desde a etapa 3 do DP único (07/12/2026,
+                            MIG-1173): aprovar lança a hora extra na competência do mês. */}
+                        <span className="flex flex-wrap justify-end gap-2">
+                          {podeGerir && (
+                            <>
+                              <form action={aprovarHoraExtra.bind(null, o.id)}>
+                                <Button type="submit" variant="success" size="xs">
+                                  <Check size={11} aria-hidden="true" />
+                                  Aprovar
+                                </Button>
+                              </form>
+                              <form action={reprovarHoraExtra.bind(null, o.id)}>
+                                <Button type="submit" variant="secondary" size="xs">
+                                  Reprovar
+                                </Button>
+                              </form>
+                            </>
+                          )}
+                          <Button href={`/pessoas/${o.person.id}/horas-extras`} variant="ghost" size="xs">
+                            Abrir <ArrowRight size={11} />
+                          </Button>
+                        </span>
                       </td>
                     </LinhaFiltravel>
                   ))}

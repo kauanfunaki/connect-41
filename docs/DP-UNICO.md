@@ -248,28 +248,80 @@ e sem contrato e quantas linhas do DP atual ninguém lê mais.
    Agenda (férias), a Home (painel do DP) e os Indicadores de RH.
 7. Usuário só do DP 2 (token antigo): o mesmo. Usuário do BPO: nada do DP.
 
-## Etapa 3 — O que não tem par no DP 2
+## Etapa 3 — O que não tem par no DP 2 (feita)
 
-**Objetivo:** decisão 3.
+**Objetivo:** decisão 3. As telas do DP atual sem par no DP 2 ficam no DP, e as
+tabelas delas também.
 
-- **Treinamentos e Avaliações** ficam, no grupo Desenvolvimento do DP
-  (`dp_treinamentos`, `dp_avaliacoes`, telas `/treinamentos` e `/avaliacoes`),
-  lendo os colaboradores do DP 2. Tabelas `Training*`, `Competency`,
-  `Evaluation*` **ficam** (não entram no drop da etapa 5).
-- **Hora extra aprovada vira evento na competência:** `OvertimeEntry` aprovada
-  lança o evento da rubrica de hora extra na competência aberta do DP 2; a tela
-  `/horas-extras` passa a ser a aprovação.
-- **Escalas ficam** (`ScheduleEntry`, `WorkShift`, `/escalas`,
-  `empresas/[id]/turnos`), lendo os colaboradores do DP 2.
-- **VR e VA viram rubrica fixa** do contrato: o que está em `BenefitCatalog` e
-  `BenefitAssignment` vira rubrica fixa no DP 2 (carga com prévia).
-- **Migrations:** a carga das rubricas fixas (script com `--previa` e
-  `--aplicar`, não migration); coluna de origem no evento, se preciso.
-- **Riscos:** a hora extra lançada duas vezes (a carga confere o que já entrou);
-  VR/VA com incidência errada (Victor confere as rubricas).
-- **Como testar:** aprovar uma hora extra e ver o evento na competência;
-  calcular a folha de um colaborador com VR; turma de treinamento com
-  colaborador do DP 2.
+### O que muda
+
+- **Horas extras é a aprovação**: em DP › Horas extras cada lançamento pendente
+  tem "Aprovar" e "Reprovar" (quem gere a tela). A hora extra aprovada — ali
+  ou na ficha — vira lançamento (`Dp2Evento`) na competência mensal da empresa
+  do contrato, no mês da hora extra: rubrica de 100% no domingo, no feriado ou
+  com adicional de 100% ou mais; de 50% nos outros dias (o percentual é o da
+  convenção). O lançamento leva a origem "Horas extras" (`HORA_EXTRA`) e o id
+  da hora extra (`origemId`), e a hora extra passa a "Enviado para folha" —
+  nada entra duas vezes. Competência calculada volta a aberta; fechada não
+  recebe.
+- **A que não pôde entrar espera**: sem a competência do mês aberta, ou sem
+  contrato no DP, a aprovada aparece no aviso "ainda fora da folha", com o
+  motivo, e entra sozinha quando a competência for aberta (pela tela ou pela
+  rotina automática, `lancarHorasExtrasDaCompetencia`).
+- **Treinamentos e Avaliações** escolhem participantes e avaliados entre os
+  colaboradores do quadro (`COLABORADOR_NO_QUADRO`: ativos e não desligados —
+  a rescisão grava o desligamento desde a etapa 2). **Escalas** continuam, e o
+  conflito com as férias lê as férias gravadas no DP (etapa 2).
+- **VR e VA viram rubrica fixa** do contrato: a carga (script, não migration)
+  põe o desconto do empregado de cada vale ativo de quem tem contrato numa
+  rubrica de desconto sem incidência ("Vale-refeição (desconto)" e
+  "Vale-alimentação (desconto)", criadas no primeiro código livre a partir do
+  083), do mês de início ao de fim. O valor pago pela empresa não vira
+  rubrica (a folha não lança custo da empresa): vai na observação. O atalho
+  "Benefícios" da ficha leva ao contrato em DP › Colaboradores, e as ações do
+  DP atual na ficha saíram. O catálogo de benefícios da empresa
+  (`empresas/[id]/beneficios`) sai na etapa 5.
+- **Indicadores de RH**: as horas extras do mês passam a ser os lançamentos de
+  hora extra (50% e 100%) das competências mensais do DP.
+- **Ceci**: as horas extras pendentes dizem também quantas aprovadas ainda não
+  entraram na folha.
+- **Ajuda**: o artigo de Horas extras explica a aprovação e a ida à folha.
+
+### Migration `20261208011000_dp_unico_etapa_3` (estrutura, aditiva)
+
+`dp2_eventos.origemId` (VARCHAR(36), nula) e o índice dela. Nada é apagado.
+
+### Carga do VR e do VA (depois do deploy, antes da etapa 5)
+
+```
+npx prisma generate
+npx tsx --env-file=.env scripts/dp-unico-etapa-3.ts --previa
+npx tsx --env-file=.env scripts/dp-unico-etapa-3.ts --aplicar
+```
+
+A prévia lista, por escritório, o que vira rubrica fixa e o que fica de fora
+(sem contrato, sem desconto, outro benefício). Rodar duas vezes não duplica.
+Como o DP atual só tem dado de teste (07/12, noite), a carga é para conferir o
+caminho; o que ficar de fora some com as tabelas na etapa 5.
+
+### Riscos
+
+- **Hora extra com o percentual errado**: a regra é pelo tipo do dia e pelo
+  adicional informado. O Victor confere a primeira competência.
+- **Hora extra aprovada antes desta etapa** (situação "Aprovado") entra na
+  próxima vez que a competência do mês for aberta — a aberta antes do deploy
+  não puxa sozinha: reprovar e aprovar de novo, ou lançar à mão.
+
+### Como testar (41 Tech)
+
+1. Migration; carga com `--previa` e `--aplicar`.
+2. Usuário gestor só do DP: aprovar uma hora extra de um colaborador com
+   contrato, com a competência do mês aberta — o lançamento aparece na
+   competência com a origem "Horas extras"; aprovar com a competência ainda
+   fechada/não aberta — aparece no aviso e entra ao abrir a competência.
+3. Membro do DP (sem gerir) não vê "Aprovar". Usuário de outro setor não abre.
+4. Turma de treinamento e ciclo de avaliação não oferecem quem foi desligado.
+5. Calcular a folha de um colaborador com VR carregado.
 
 ## Etapa 4 — A empresa do escritório na folha
 

@@ -108,11 +108,22 @@ export async function carregarIndicadoresRH(
     // MIG-1173, etapa 2 do DP único): antes eram os dias perdidos lançados no
     // DP atual. O recorte é pela empresa do evento.
     afastamentosDoDp(tenantId, recorte ? { companyIds: recorte.in } : {}),
-    // Somadas no banco por dia: uma linha por data, e não uma por lançamento.
-    prisma.overtimeEntry.groupBy({
-      by: ["date"],
-      where: { tenantId, date: { gte: desde }, ...f.daPessoa },
-      _sum: { overtimeHours: true },
+    // As horas extras da folha do DP (07/12/2026, MIG-1173, etapa 3 do DP
+    // único): os lançamentos das rubricas de hora extra (50% e 100%) nas
+    // competências mensais da janela — a aprovada em Horas extras vira um
+    // deles. Antes eram os lançamentos do DP atual, pelo dia.
+    prisma.dp2Evento.findMany({
+      where: {
+        tenantId,
+        rubrica: { papel: { in: ["HE50", "HE100"] } },
+        competencia: {
+          tipo: "MENSAL",
+          OR: [{ ano: { gt: Number(meses[0].slice(0, 4)) } }, { ano: Number(meses[0].slice(0, 4)), mes: { gte: Number(meses[0].slice(5, 7)) } }],
+          ...(recorte ? { companyId: { in: recorte.in } } : {}),
+        },
+      },
+      select: { quantidade: true, competencia: { select: { ano: true, mes: true } } },
+      take: 20000,
     }),
     prisma.vaga.count({ where: { tenantId, status: "ABERTA", ...f.vaga } }),
     prisma.candidatura.findMany({
@@ -201,7 +212,8 @@ export async function carregarIndicadoresRH(
       agora
     ),
     horasExtras: horasExtrasMensais(
-      horas.map((h) => ({ date: h.date, horas: Number(h._sum.overtimeHours ?? 0) })),
+      // O meio do mês da competência: o mês em São Paulo não muda pelo fuso.
+      horas.map((h) => ({ date: new Date(Date.UTC(h.competencia.ano, h.competencia.mes - 1, 15)), horas: Number(h.quantidade ?? 0) })),
       meses
     ),
     funil: {

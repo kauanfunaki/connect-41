@@ -225,9 +225,6 @@ export const CASOS_EXPLICITOS: Record<string, CasoExplicito> = {
   },
   "src/app/(app)/pessoas/actions.ts#criarPessoa": { variantes: action("criarPessoa", "empresa, cargo e departamento do outro", (b) => [undefined, pessoaDoOutro(b)]) },
   "src/app/(app)/pessoas/actions.ts#atualizarPessoa": { variantes: action("atualizarPessoa", "empresa, cargo e departamento do outro", (b, a) => [undefined, pessoaDoOutro(b, g(a, "Person"))]) },
-  "src/app/(app)/pessoas/[id]/beneficios/actions.ts#vincularBeneficio": {
-    variantes: action("vincularBeneficio", "benefício do outro", (b, a) => [g(a, "Person"), undefined, form({ benefitId: g(b, "BenefitCatalog"), startDate: "2026-12-01" })]),
-  },
   "src/app/(app)/pessoas/[id]/escala/actions.ts#criarEscala": {
     variantes: action("criarEscala", "turno do outro", (b, a) => [g(a, "Person"), undefined, form({ date: "2026-12-01", shiftId: g(b, "WorkShift"), status: "TRABALHO" })]),
   },

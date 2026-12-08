@@ -119,6 +119,7 @@ import {
 } from "@/lib/dp2/esocial/buscaPorCpf";
 import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
 import { dadosDoDesligamento, DESFAZ_O_DESLIGAMENTO } from "@/lib/dp/ciclo";
+import { lancarHorasExtrasDaCompetencia } from "@/lib/dp/horasExtrasServidor";
 
 // Os auxiliares comuns estão em src/lib/dp2/acoesComuns.ts (01/12/2026): as
 // funcionalidades novas põem as ações em src/app/(app)/dp2/acoes/<tema>.ts.
@@ -165,6 +166,9 @@ export async function abrirCompetenciaAction(_: EstadoDoDp2, fd: FormData): Prom
       metadata: { companyId, ano, mes, tipo },
     });
   }
+  // As horas extras aprovadas do mês que esperavam a competência entram nela
+  // (07/12/2026, MIG-1173, etapa 3 do DP único).
+  if (tipo === "MENSAL") await lancarHorasExtrasDaCompetencia(a.tenantId, id, a.userId);
   revalidarCompetencia();
   redirect(`/dp2/competencia/${id}`);
 }

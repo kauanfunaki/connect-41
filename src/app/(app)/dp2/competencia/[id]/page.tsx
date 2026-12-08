@@ -88,7 +88,7 @@ const n = (v: unknown) => Number(v ?? 0);
 /** Depois de lançar, o colaborador fica para a próxima rubrica (bug-795). */
 const MANTER_NO_LANCAMENTO = ["personId"];
 type Etapa = "abrir" | "eventos" | "calcular" | "conferir" | "fechar";
-const NOME_DA_ORIGEM: Record<string, string> = { DP: "DP", PLANILHA: "Planilha", PONTO: "Pontomais", CLIENTE: "Cliente" };
+const NOME_DA_ORIGEM: Record<string, string> = { DP: "DP", PLANILHA: "Planilha", PONTO: "Pontomais", CLIENTE: "Cliente", HORA_EXTRA: "Horas extras" };
 const NOME_DO_CAMPO: Record<CampoComparado, string> = { proventos: "Proventos", descontos: "Descontos", liquido: "Líquido", inss: "INSS", irrf: "IRRF", fgts: "FGTS" };
 
 /**

@@ -373,7 +373,7 @@ export const FERRAMENTAS_DE_DP: Record<string, FerramentaRegistrada> = {
   horas_extras_pendentes: {
     def: {
       nome: "horas_extras_pendentes",
-      descricao: "Horas extras lançadas e ainda não enviadas para a folha (lançadas ou aguardando aprovação), com o total de horas por colaborador.",
+      descricao: "Horas extras lançadas e ainda não aprovadas (lançadas ou aguardando aprovação), com o total de horas por colaborador, e quantas aprovadas ainda não entraram na folha (a aprovada vira lançamento na competência do mês).",
       parametros: SO_EMPRESA as unknown as Record<string, unknown>,
       natureza: "leitura",
     },
@@ -403,8 +403,14 @@ export const FERRAMENTAS_DE_DP: Record<string, FerramentaRegistrada> = {
         p.lancamentos++;
         porPessoa.set(l.personId, p);
       }
+      // As aprovadas que ainda não entraram na folha (sem competência aberta ou
+      // sem contrato): a aprovação leva à competência (etapa 3 do DP único).
+      const aprovadasForaDaFolha = await getPrisma().overtimeEntry.count({
+        where: { tenantId: ctx.tenantId, status: "APROVADO", ...(empresa ? { person: { currentCompanyId: empresa.id } } : {}) },
+      });
       return {
         lancamentos: linhas.length,
+        aprovadasForaDaFolha,
         link: linkDaTela("Abrir as horas extras", "/horas-extras"),
         porColaborador: [...porPessoa.values()]
           .map((p) => ({ ...p, horas: Math.round(p.horas * 100) / 100 }))

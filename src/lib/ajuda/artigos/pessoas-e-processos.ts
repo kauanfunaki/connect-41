@@ -15,7 +15,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
     chave: "dp_horas_extras",
     titulo: "Horas extras",
     caminhos: ["/horas-extras"],
-    resumo: "Reúne os lançamentos de horas extras de todos os colaboradores que estão aguardando aprovação.",
+    resumo: "A aprovação das horas extras: reúne os lançamentos de todos os colaboradores que aguardam aprovação, e a aprovada vira lançamento na competência do mês do DP.",
     secoes: [
       {
         titulo: "Lançar horas extras",
@@ -30,15 +30,16 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
         titulo: "Aprovar ou reprovar um lançamento",
         passos: [
           "Em “Horas extras”, use os filtros das colunas “Colaborador”, “Data” e “Tipo do dia”, se precisar.",
-          "Clique em “Abrir” na linha do lançamento.",
-          "Escolha a situação “Aprovado” ou “Reprovado” e clique em “Atualizar”.",
-          "Depois de mandar o lançamento para a folha, escolha “Enviado para folha” e clique em “Atualizar”.",
+          "Clique em “Aprovar” ou “Reprovar” na linha do lançamento. “Abrir” leva à ficha, onde também dá para mudar a situação.",
+          "A hora extra aprovada entra sozinha na folha do mês, em DP › Competência do mês, como lançamento da rubrica de hora extra: 100% no domingo, no feriado ou com adicional de 100% ou mais; 50% nos outros dias. O percentual que vale é o da convenção da empresa. Ela passa a “Enviado para folha”.",
+          "Se a competência do mês ainda não foi aberta, ou a pessoa não tem contrato no DP, a hora extra aprovada aparece no aviso “ainda fora da folha”, com o motivo, e entra quando a competência for aberta.",
         ],
       },
     ],
     dicas: [
       "A lista mostra só o que está “Pendente de aprovação”: o que foi aprovado, reprovado ou enviado para folha sai dela.",
       "Só o gestor do setor e os administradores lançam e aprovam horas extras.",
+      "A competência fechada não recebe a hora extra: reabra a competência para ela entrar.",
     ],
   },
 

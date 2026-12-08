@@ -66,7 +66,7 @@ const TITULO = "text-section font-semibold text-fg mb-4";
 
 const VINCULO_LINKS: OperationLink[] = [
   { href: "escala", label: "Escala de trabalho", description: "Turnos e dias de folga", icon: <CalendarClock size={16} /> },
-  { href: "beneficios", label: "Benefícios", description: "Vale-refeição, plano de saúde e outros", icon: <Gift size={16} /> },
+  { href: "beneficios", label: "Benefícios", description: "No DP: o VR, o VA e os outros descontos fixos do contrato", icon: <Gift size={16} /> },
 ];
 
 const TRABALHISTA_LINKS: OperationLink[] = [
@@ -89,7 +89,7 @@ const TRABALHISTA_LINKS: OperationLink[] = [
 // (src/lib/dp/irParaODpServidor.ts), e o módulo do atalho é o da tela de lá.
 const MODULO_DO_ATALHO: Record<string, string> = {
   escala: "dp_escalas",
-  beneficios: "dp_colaboradores",
+  beneficios: "dp2_colaboradores",
   salario: "dp2_colaboradores",
   ferias: "dp2_ferias",
   afastamentos: "dp2_esocial",

@@ -8,6 +8,7 @@ import { hojeIso } from "@/lib/datas/calendario";
 import { getPrisma } from "@/lib/prisma";
 import { calcularCompetencia, garantirRubricas } from "./servidor";
 import { rotinaDeveRodar } from "./utilitarios";
+import { lancarHorasExtrasDaCompetencia } from "@/lib/dp/horasExtrasServidor";
 
 export async function executarRotinasDoDp2(hoje: string = hojeIso()): Promise<{ abertas: number; calculadas: number; falhas: number }> {
   const prisma = getPrisma();
@@ -28,6 +29,8 @@ export async function executarRotinasDoDp2(hoje: string = hojeIso()): Promise<{ 
         comp = await prisma.dp2Competencia.create({ data: { tenantId: c.tenantId, companyId: c.companyId, ano, mes, tipo: "MENSAL" }, select: { id: true, situacao: true } });
         abertas++;
         await logAudit({ tenantId: c.tenantId, rotina: "rotinaDoDp2", action: "folha.competencia_aberta", entityType: "Dp2Competencia", entityId: comp.id, metadata: { companyId: c.companyId, ano, mes, tipo: "MENSAL", rotinaAutomatica: true } });
+        // As horas extras aprovadas do mês que esperavam a competência (etapa 3 do DP único).
+        await lancarHorasExtrasDaCompetencia(c.tenantId, comp.id, null);
       }
       let resultado: string | null = null;
       if (c.rotinaCalcular && comp.situacao !== "FECHADA") {

@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { notFound } from "next/navigation";
 import { getPrisma } from "@/lib/prisma";
+import { COLABORADOR_NO_QUADRO } from "@/lib/dp/contagens";
 import { canManageSector, podeExcluir } from "@/lib/auth/context";
 import { abrirTelaDoModulo } from "@/lib/auth/modulo";
 import { adicionarParticipante, atualizarParticipante, removerParticipante } from "./actions";
@@ -33,7 +34,7 @@ export default async function TurmaPage({
 
   const linkedPersonIds = new Set(trainingClass.participants.map((p) => p.personId));
   const candidatos = await prisma.person.findMany({
-    where: { tenantId: ctx.tenantId, type: "COLABORADOR", active: true, id: { notIn: [...linkedPersonIds] } },
+    where: { tenantId: ctx.tenantId, ...COLABORADOR_NO_QUADRO, id: { notIn: [...linkedPersonIds] } },
     orderBy: { name: "asc" },
     select: { id: true, name: true },
   });

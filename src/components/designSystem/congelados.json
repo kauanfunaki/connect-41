@@ -335,7 +335,6 @@
     "components/ops/OpsCenter.tsx": 1,
     "components/pedido/FormularioDoPedido.tsx": 3,
     "components/pendencias/NovaPendencia.tsx": 1,
-    "components/pessoas/AddBeneficioForm.tsx": 1,
     "components/pessoas/AddEscalaForm.tsx": 1,
     "components/pessoas/AddExameForm.tsx": 1,
     "components/pessoas/PessoaForm.tsx": 3,

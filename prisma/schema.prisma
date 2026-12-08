@@ -7592,8 +7592,13 @@ model Dp2Evento {
   quantidade    Decimal? @db.Decimal(10, 2)
   /// Valor, nas rubricas de valor informado.
   valor         Decimal? @db.Decimal(12, 2)
-  /// "DP", "PORTAL" ou "PONTO".
+  /// "DP", "PORTAL", "PONTO" ou "HORA_EXTRA" (a hora extra aprovada em DP ›
+  /// Horas extras, 07/12/2026, MIG-1173, etapa 3 do DP único).
   origem        String   @default("DP") @db.VarChar(10)
+  /// O registro que gerou o lançamento, quando ele veio de outra tela: na
+  /// origem "HORA_EXTRA", o `OvertimeEntry` aprovado — é o que impede a mesma
+  /// hora extra de entrar duas vezes na competência.
+  origemId      String?  @db.VarChar(36)
   observacao    String?  @db.VarChar(300)
   criadoPorId   String?
   createdAt     DateTime @default(now())
@@ -7606,6 +7611,7 @@ model Dp2Evento {
   @@index([competenciaId, personId])
   @@index([rubricaId])
   @@index([personId])
+  @@index([origemId])
   @@map("dp2_eventos")
 }
 
