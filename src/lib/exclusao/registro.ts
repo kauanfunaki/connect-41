@@ -596,6 +596,8 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   // A chave de API do escritório (07/12/2026, FUN-1161): a chave é do escritório, e não da pessoa — fica quando quem criou sai.
   { modelo: "ApiKey", coluna: "createdById", tratamento: "manter", motivo: "quem criou a chave de API do escritório; a tela mostra o nome resolvido na hora, e a auditoria guarda o nome" },
   { modelo: "ApiKey", coluna: "revokedById", tratamento: "manter", motivo: "quem revogou a chave de API do escritório; a tela não expõe o id, e a auditoria guarda o nome" },
+  // O webhook de saída (08/12/2026, FUN-1218): é do escritório, como a chave — fica quando quem cadastrou sai.
+  { modelo: "WebhookEndpoint", coluna: "createdById", tratamento: "manter", motivo: "quem cadastrou o webhook do escritório; a tela não expõe o id, e a auditoria guarda o nome" },
   { modelo: "TechInternalAttachment", coluna: "uploadedById", tratamento: "manter", motivo: "quem anexou o arquivo no Controle interno; a tela mostra o nome gravado junto, como nos comentários" },
   { modelo: "TechInternalAcceptanceCheck", coluna: "checkedById", tratamento: "manter", motivo: "quem conferiu o ponto do critério de aceite no Controle interno; a tela mostra o nome gravado junto, como nos comentários" },
   // A Academia (10/11/2026): quem cadastrou o texto ou a questão e quem gravou o

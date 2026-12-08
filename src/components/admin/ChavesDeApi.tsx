@@ -52,7 +52,7 @@ const ultimoUso = (c: ChaveListada) => (c.lastUsedAt ? `usada ${dataEHora(c.last
 type Mostrada = { titulo: string; chave: string; escopos: EscopoDaChave[]; aviso?: string };
 
 /** `faixa`: os números do dia (chaves ativas, chamadas, recusadas), montados pela página. */
-export function ChavesDeApi({ chaves, apiLigada, origem, faixa }: { chaves: ChaveListada[]; apiLigada: boolean; origem: string; faixa?: React.ReactNode }) {
+export function ChavesDeApi({ chaves, apiLigada, origem, faixa, abas }: { chaves: ChaveListada[]; apiLigada: boolean; origem: string; faixa?: React.ReactNode; abas?: React.ReactNode }) {
   const [painel, setPainel] = useState<null | { modo: "nova" } | { modo: "trocar"; chave: ChaveListada }>(null);
   const [mostrada, setMostrada] = useState<Mostrada | null>(null);
   const [nome, setNome] = useState("");
@@ -158,6 +158,7 @@ export function ChavesDeApi({ chaves, apiLigada, origem, faixa }: { chaves: Chav
           </Button>
         }
       />
+      {abas}
 
       {!apiLigada && (
         <Aviso tom="atencao" className="mb-4">

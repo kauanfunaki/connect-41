@@ -1028,6 +1028,7 @@ export const TIPOS_DE_CADASTRO: Readonly<Record<string, string>> = {
   TechInternalItem: "item do controle interno",
   PersonalApiToken: "token de acesso",
   ApiKey: "chave de API",
+  WebhookEndpoint: "webhook da API",
   AcademiaTexto: "texto da Academia",
   AcademiaQuestao: "questão da Academia",
   AcademiaPremio: "prêmio do mês da Academia",
@@ -1330,6 +1331,8 @@ const AREA_POR_PREFIXO: ReadonlyArray<readonly [string, ChaveDaAreaDaAuditoria]>
   ["token_pessoal.", "configuracoes"],
   // A chave de API do escritório (07/12/2026, FUN-1161).
   ["chave_api.", "configuracoes"],
+  // Os webhooks de saída da API (08/12/2026, FUN-1218).
+  ["webhook.", "configuracoes"],
   ["subscription.", "planos"],
   ["subscription_plan.", "planos"],
   ["site.", "planos"],

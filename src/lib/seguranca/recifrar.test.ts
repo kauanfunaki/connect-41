@@ -51,6 +51,7 @@ describe("destinoDoValor", () => {
       "bpoCredential.username",
       "bpoCredential.url",
       "githubOAuthAttempt.verifierEnc",
+      "webhookEndpoint.secretEnc",
     ]);
   });
 });

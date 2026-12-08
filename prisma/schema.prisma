@@ -751,6 +751,102 @@ model ApiIdempotencyKey {
   @@map("api_idempotency_keys")
 }
 
+/// Os webhooks de saída do escritório (08/12/2026, fase 3 da API, FUN-1218): o
+/// endereço do sistema do cliente que recebe os eventos, assinados com o
+/// segredo do endpoint (HMAC-SHA256, src/lib/webhooks/). O segredo fica
+/// cifrado, porque o Connect precisa dele para assinar.
+model WebhookEndpoint {
+  id             String    @id @default(uuid())
+  tenantId       String
+  name           String    @db.VarChar(120)
+  /// Só https, e nunca de rede interna (conferido no cadastro e na entrega).
+  url            String    @db.VarChar(500)
+  /// O segredo whsec_, cifrado com a chave dos segredos.
+  secretEnc      String    @db.Text
+  /// O começo e o fim do segredo, para reconhecer qual é.
+  secretHint     String    @db.VarChar(24)
+  /// Os eventos assinados, separados por vírgula.
+  events         String    @db.VarChar(500)
+  active         Boolean   @default(true)
+  /// Quando e por que parou: pausado pelo admin, 410 do receptor ou 3 dias falhando.
+  disabledAt     DateTime?
+  disabledReason String?   @db.VarChar(200)
+  /// Desde quando as entregas falham sem nenhuma dar certo; nulo quando a última deu certo.
+  failingSince   DateTime?
+  createdById    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  tenant         Tenant    @relation(fields: [tenantId], references: [id])
+  deliveries     WebhookDelivery[]
+
+  @@index([tenantId, active])
+  @@map("webhook_endpoints")
+}
+
+/// Um evento do escritório para os webhooks (08/12/2026, FUN-1218): gravado na
+/// mesma transação da mudança (ou pela varredura do updatedAt, nas empresas e
+/// nos documentos fiscais). A rotina de minuto em minuto faz as entregas dos
+/// endpoints que assinam o tipo (`distributedAt`). Fica 30 dias.
+model WebhookEvent {
+  id            String    @id @default(uuid())
+  tenantId      String
+  type          String    @db.VarChar(60)
+  /// O resumo do objeto e o link da API: o dado completo se busca com a chave.
+  data          Json
+  distributedAt DateTime?
+  createdAt     DateTime  @default(now())
+  tenant        Tenant    @relation(fields: [tenantId], references: [id])
+  deliveries    WebhookDelivery[]
+
+  @@index([distributedAt, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("webhook_events")
+}
+
+/// A entrega de um evento a um endpoint (08/12/2026, FUN-1218), com as
+/// tentativas: 2xx em até 10 s é entregue; senão, de novo em 1 min, 5 min,
+/// 30 min, 2 h, 8 h e 24 h. Fica 30 dias, com "Reenviar".
+model WebhookDelivery {
+  id             String          @id @default(uuid())
+  tenantId       String
+  endpointId     String
+  eventId        String
+  /// pendente | entregue | falhou
+  status         String          @default("pendente") @db.VarChar(12)
+  attempts       Int             @default(0)
+  nextAttemptAt  DateTime?
+  lastAttemptAt  DateTime?
+  lastStatusCode Int?            @db.SmallInt
+  lastDurationMs Int?
+  /// O começo da resposta (ou o motivo da falha de rede), sem passar de 300 caracteres.
+  lastResponse   String?         @db.VarChar(300)
+  deliveredAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  endpoint       WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  event          WebhookEvent    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([endpointId, eventId])
+  @@index([status, nextAttemptAt])
+  @@index([tenantId, endpointId, createdAt])
+  @@index([createdAt])
+  @@map("webhook_deliveries")
+}
+
+/// Até onde a varredura dos webhooks leu cada fonte do escritório (08/12/2026,
+/// FUN-1218): as empresas e os documentos fiscais, por (updatedAt, id), no
+/// índice da fase 1. Sem linha, a varredura começa no cadastro do endpoint.
+model WebhookCursor {
+  tenantId  String
+  source    String   @db.VarChar(30)
+  updatedAt DateTime
+  lastId    String   @db.VarChar(191)
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@id([tenantId, source])
+  @@map("webhook_cursors")
+}
+
 /// O contador do endereço curto (10/11/2026, pedido do Kauan): o último número
 /// dado em cada tela do escritório — empresa, pessoa, chamado, processo,
 /// transferencia, pendencia, tarefa e controle-interno. O número nunca é
@@ -1745,6 +1841,9 @@ model Tenant {
   apiKeys ApiKey[]
   apiRequestLogs ApiRequestLog[]
   apiIdempotencyKeys ApiIdempotencyKey[]
+  webhookEndpoints WebhookEndpoint[]
+  webhookEvents WebhookEvent[]
+  webhookCursors WebhookCursor[]
   shortAddressCounters ShortAddressCounter[]
   academiaTextos AcademiaTexto[]
   academiaQuestoes AcademiaQuestao[]

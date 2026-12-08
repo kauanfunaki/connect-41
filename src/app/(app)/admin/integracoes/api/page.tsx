@@ -13,6 +13,7 @@ import { formatarNumero } from "@/lib/format";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { ChavesDeApi } from "@/components/admin/ChavesDeApi";
+import { AbasDaApi } from "@/components/admin/AbasDaApi";
 
 /**
  * API do Connect (07/12/2026, FUN-1161, fase 1 da API): as chaves do escritório
@@ -44,6 +45,7 @@ export default async function ApiDoConnectPage() {
         chaves={chaves}
         apiLigada={apiLigada}
         origem={`${proto}://${host}`}
+        abas={<AbasDaApi ativa="chaves" />}
         faixa={
           <FaixaDeTotais
             className="mb-5"

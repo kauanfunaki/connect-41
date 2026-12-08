@@ -18,6 +18,9 @@ export const ROTINAS_DO_SISTEMA = {
   triagemDeChamados: "Triagem automática dos chamados",
   // A rotina automática da competência do DP 2 (30/11/2026, funcionalidade-765).
   rotinaDoDp2: "Rotina automática do DP 2",
+  // A entrega dos webhooks da API (08/12/2026, FUN-1218): desliga o endpoint que
+  // respondeu 410 ou que falha há 3 dias.
+  webhooksDaApi: "Webhooks da API",
 } as const;
 
 export type RotinaDoSistema = keyof typeof ROTINAS_DO_SISTEMA;

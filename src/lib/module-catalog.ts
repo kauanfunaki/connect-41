@@ -418,7 +418,7 @@ export const MODULE_CATALOG: ModuleDef[] = [
   },
   {
     code: "api_escrita", label: "API (escrita)", sectorCode: "tech",
-    description: "Integrações do escritório abrem e comentam chamados, enviam arquivos e movem tarefas pela chave de API",
+    description: "Integrações do escritório abrem e comentam chamados, enviam arquivos e movem tarefas pela chave de API, e recebem webhooks",
     defaultEnabled: false, icon: "KeyRound", group: "Automação", fixedSector: true,
   },
   {

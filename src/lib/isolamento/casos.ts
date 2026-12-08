@@ -352,6 +352,12 @@ export const CASOS_EXPLICITOS: Record<string, CasoExplicito> = {
       return { caminho: `/api/v1/tarefas/${id}/situacao`, id, corpo: { stageId: g(b, "PipelineStage") }, pedido: [id, g(b, "PipelineStage")], cabecalhos: { "if-match": "\"t0\"" } };
     }),
   },
+  // Os webhooks de saída (08/12/2026, FUN-1218): o endpoint e a entrega do outro escritório não são achados.
+  "src/app/(app)/admin/integracoes/api/webhooks/actions.ts#ligarWebhookAction": { variantes: action("ligarWebhookAction", "pausar o webhook do outro", (b) => [g(b, "WebhookEndpoint"), false]) },
+  "src/app/(app)/admin/integracoes/api/webhooks/actions.ts#excluirWebhookAction": { variantes: action("excluirWebhookAction", "excluir o webhook do outro", (b) => [g(b, "WebhookEndpoint")]) },
+  "src/app/(app)/admin/integracoes/api/webhooks/actions.ts#testarWebhookAction": { variantes: action("testarWebhookAction", "testar o webhook do outro", (b) => [g(b, "WebhookEndpoint")]) },
+  "src/app/(app)/admin/integracoes/api/webhooks/actions.ts#entregasDoWebhookAction": { variantes: action("entregasDoWebhookAction", "entregas do webhook do outro", (b) => [g(b, "WebhookEndpoint")]) },
+  "src/app/(app)/admin/integracoes/api/webhooks/actions.ts#reenviarEntregaAction": { variantes: action("reenviarEntregaAction", "reenviar a entrega do outro", (b) => [g(b, "WebhookDelivery")]) },
   // A tela das chaves: trocar e revogar a chave do outro escritório não acham a chave.
   "src/app/(app)/admin/integracoes/api/actions.ts#trocarChaveAction": { variantes: action("trocarChaveAction", "troca da chave do outro", (b) => [g(b, "ApiKey"), 7]) },
   "src/app/(app)/admin/integracoes/api/actions.ts#revogarChaveAction": { variantes: action("revogarChaveAction", "revogação da chave do outro", (b) => [g(b, "ApiKey")]) },

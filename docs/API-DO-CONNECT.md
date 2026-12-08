@@ -8,6 +8,7 @@ A API pública do Connect, em `/api/v1`. As decisões de estrutura estão no FUN
 | 0 | `X-Request-Id` em toda resposta, `GET /api/v1/eu`, OpenAPI gerado do zod, erro do Ops com `code` | FUN-1160 |
 | 1 | Chave do escritório `c41k_`, leitura de empresas, documentos fiscais, arquivos e chamados | FUN-1161 |
 | 2 | Escrita: abrir e comentar chamado, enviar arquivo, mover tarefa; `Idempotency-Key` e `If-Match` | FUN-1217 |
+| 3 | Webhooks de saída: fila, assinatura HMAC com horário, retentativa, registro de entregas | FUN-1218 |
 
 ## Como chamar
 
@@ -233,6 +234,79 @@ chamado pela API").
 | `idempotency_conflict` | 409 | a `Idempotency-Key` já foi usada com outro pedido, ou o primeiro ainda roda |
 | `precondition_failed` | 412 | o `If-Match` não é o `ETag` atual da tarefa |
 | `precondition_required` | 428 | falta o `Idempotency-Key` ou o `If-Match` |
+
+## Webhooks de saída (fase 3, FUN-1218)
+
+O Connect avisa o sistema do cliente quando algo muda, em vez de o cliente perguntar de minuto em
+minuto. Cadastro em Administração › Integrações › API › aba **Webhooks**: nome, endereço e os
+eventos. Só o administrador, e pede o módulo **API (escrita)** (webhooks são do plano de cima). Teto
+de 20 por escritório (a fase 4 põe o de cada plano). O segredo `whsec_…` aparece uma vez; fica
+cifrado (`webhook_endpoints.secretEnc`, na lista do `recifrar`), porque o Connect precisa dele para
+assinar.
+
+| Evento | Quando | Como nasce |
+|---|---|---|
+| `chamado.criado` | o chamado abre (tela, Ceci ou API) | na transação da abertura |
+| `chamado.atualizado` | a situação muda, ou entra mensagem pública | na transação do comando |
+| `chamado.concluido` | o chamado vai para Resolvido | na transação do comando |
+| `arquivo.enviado` | um arquivo entra numa pasta (equipe, portal, pasta de rede, API, DP 2) | logo depois do INSERT (`guardarArquivo`) |
+| `tarefa.concluida` | a tarefa vai para uma coluna concluída (tela ou API) | logo depois do movimento |
+| `empresa.criada`, `empresa.atualizada` | o cadastro da empresa muda | varredura do `updatedAt`, a cada minuto |
+| `documento_fiscal.recebido` | uma nota nova entra no acervo | varredura do `updatedAt`, a cada minuto |
+
+- O evento só é gravado se o escritório tem webhook ativo (lembrado por 30 s na memória). A falha
+  ao gravar o evento não derruba a mudança.
+- Empresa e documento fiscal são gravados em dezenas de lugares (telas, SPED, Omie, importação):
+  em vez de um evento em cada um, a rotina lê o que mudou pelo índice (tenantId, updatedAt, id) da
+  fase 1, a partir de onde parou (`webhook_cursors`). A primeira leitura começa na hora, sem mandar o
+  passado. Até 200 por fonte e por passada.
+- A triagem automática e a régua dos chamados mudam a situação por fora dos comandos e ainda não
+  geram `chamado.atualizado`.
+
+### O que chega
+
+```http
+POST https://erp.cliente.exemplo/connect
+Content-Type: application/json
+Connect-Event: chamado.concluido
+Connect-Delivery: 5b1e…
+Connect-Signature: t=1765036800,v1=9c4f…
+
+{"id":"evt_…","type":"chamado.concluido","createdAt":"2026-12-08T14:30:00.000Z",
+ "data":{"id":"…","number":24,"shortId":"CHA-24","title":"…","status":"RESOLVIDO",
+         "url":"https://app.useconnect.com.br/api/v1/chamados/…"}}
+```
+
+- Conteúdo enxuto: o resumo do objeto e o `url` da API. O dado completo se busca com a chave, que
+  respeita o escopo.
+- **Conferir a assinatura**: `v1` é o HMAC-SHA256, em hexadecimal, de `"<t>.<corpo>"` com o segredo.
+  Recuse se não bater ou se `t` estiver a mais de 5 minutos do relógio (`conferirAssinatura` em
+  `src/lib/webhooks/assinatura.ts` é a conta).
+- `Connect-Delivery` é o mesmo nas tentativas da mesma entrega, e o `id` do evento é o mesmo em
+  todas: use para não processar duas vezes.
+
+### Entrega e retentativa
+
+- Uma rotina de minuto em minuto (agendador interno, `src/lib/webhooks/agendador.ts`, e a rota
+  `POST /api/cron/webhooks` com o `CRON_SERVICE_TOKEN`, para acordar de fora) varre, distribui os
+  eventos para os endpoints que os assinam, entrega e limpa. `WEBHOOKS_ENABLED=false` desliga o
+  agendador interno. Cada entrega reserva a vez no banco: as duas juntas não mandam em dobro.
+- 2xx em até 10 segundos é entregue. Redirecionamento não é seguido (conta como falha). Senão, de novo
+  em 1 min, 5 min, 30 min, 2 h, 8 h e 24 h (umas 35 horas); depois, "Falhou".
+- 410 desliga o endpoint na hora. Falhando por 3 dias sem nenhuma entrega boa, desliga também. Nos dois
+  casos, os administradores recebem o aviso no sino (`WEBHOOK_DESLIGADO`), e a tela diz o motivo.
+  "Retomar" religa e zera a contagem; o que estava na fila daquele endpoint fica como "Falhou".
+- Antes de cada entrega, o nome do endereço é resolvido de novo: se passou a apontar para rede
+  interna, a entrega não sai. No cadastro, só `https` público (porta 443 ou 8443), sem usuário e
+  senha no endereço.
+
+### A tela
+
+A lista mostra a situação (Ativo, Falhando, Desligado, com o motivo) e as entregas dos últimos 30
+dias. No "⋯": **Ver entregas** (as 50 mais novas, com o código, o tempo, a tentativa e o começo da
+resposta, e **Reenviar** nas que não foram), **Testar** (um evento `ping` assinado, na hora, fora do
+registro), **Pausar**/**Retomar** e **Excluir**. Tudo vai para a Auditoria (`webhook.create`,
+`.update`, `.delete`, `.test`, `.resend`), sem o segredo. O registro e os eventos ficam 30 dias.
 
 ## O erro do Ops
 

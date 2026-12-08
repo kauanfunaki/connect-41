@@ -31,6 +31,7 @@ import { concluirSolicitacao } from "@/app/(app)/solicitacoes/actions";
 import { conferirMovimentoDoCartaoDoProcesso } from "@/lib/kanban/cartaoDoProcessoServidor";
 import { recusaDoMovimento } from "@/lib/kanban/cartaoDoProcesso";
 import { nivelDaTarefa, rotuloDaPrioridade } from "@/lib/prioridade";
+import { dadosDaTarefa, registrarEvento } from "@/lib/webhooks/eventos";
 
 export type PipelineState = { error: string } | null;
 
@@ -481,6 +482,10 @@ export async function moverItem(
         metadata: { stageFrom: fromStage?.id, stageTo: toStage?.id },
       },
     });
+    // O webhook do escritório (08/12/2026, FUN-1218): a tarefa chegou à coluna concluída.
+    if (toStage.type === StageType.DONE && fromStage?.type !== StageType.DONE) {
+      await registrarEvento(null, tenantId, "tarefa.concluida", dadosDaTarefa({ ...item, stageId: newStageId }));
+    }
 
     const base = boardPath(pipeline);
     revalidatePath(base);

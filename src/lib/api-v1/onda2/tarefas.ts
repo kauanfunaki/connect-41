@@ -7,6 +7,7 @@ import { ErroApi } from "../erros";
 import { lerJson } from "../http";
 import { naoEncontrado, type SaidaDaRota } from "../comChave";
 import { acessoDaEscrita } from "../escrita";
+import { dadosDaTarefa, registrarEvento } from "@/lib/webhooks/eventos";
 import { corpoDaSituacaoDaTarefa, type saidaDaTarefa } from "./contrato";
 import { etagDaTarefa, ifMatchConfere, lerCorpo, lerIfMatch } from "./regras";
 
@@ -49,7 +50,7 @@ export async function moverTarefaPelaApi(ator: AtorDaChave, request: Request, id
     throw new ErroApi("conflict", "Esta tarefa acompanha uma solicitação ou um processo, que decide a coluna dela. Mude pela tela do Connect.");
   }
   // A coluna é da mesma lista da tarefa: o id vem do pedido.
-  const destino = await db.pipelineStage.findFirst({ where: { id: corpo.stageId, pipelineId: tarefa.pipelineId }, select: { id: true, name: true } });
+  const destino = await db.pipelineStage.findFirst({ where: { id: corpo.stageId, pipelineId: tarefa.pipelineId }, select: { id: true, name: true, type: true } });
   if (!destino) throw new ErroApi("validation_error", "stageId: a coluna não é da lista desta tarefa.", [{ path: ["stageId"], message: "Coluna não encontrada nesta lista." }]);
 
   if (destino.id !== tarefa.stageId) {
@@ -70,6 +71,10 @@ export async function moverTarefaPelaApi(ator: AtorDaChave, request: Request, id
       tenantId: ator.tenantId, userId: ctx.userId, action: "kanban.tarefa.mover", entityType: "PipelineItem", entityId: id,
       metadata: { tarefa: tarefa.number, titulo: tarefa.title ?? "", de: tarefa.stage.name, para: destino.name },
     });
+    // O webhook do escritório (fase 3, FUN-1218): a tarefa chegou à coluna concluída.
+    if (destino.type === "DONE" && tarefa.stage.type !== "DONE") {
+      await registrarEvento(null, ator.tenantId, "tarefa.concluida", dadosDaTarefa({ ...tarefa, stageId: destino.id }));
+    }
   }
   const atual = await db.pipelineItem.findFirst({ where: { id, tenantId: ator.tenantId }, select: campos });
   if (!atual) naoEncontrado("Tarefa não encontrada.");
