@@ -145,10 +145,11 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
       {
         // Atalho para o trecho da Agenda em Setores e módulos (02/12/2026,
         // MEL-944): saiu da tela Empresa, a configuração da Agenda fica junta.
+        // Desde 07/12/2026 (tema 12A, MEL-1210) na aba "Agenda e Meu dia".
         chave: "agenda",
         rotulo: "Horário da Agenda",
         descricao: "As horas que a Agenda mostra para todo o escritório.",
-        href: "/admin/setores#horario-da-agenda",
+        href: "/admin/setores?aba=agenda#horario-da-agenda",
         acesso: "admin",
       },
       {

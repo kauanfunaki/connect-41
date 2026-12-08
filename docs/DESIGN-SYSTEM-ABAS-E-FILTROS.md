@@ -71,3 +71,14 @@ Regra de 04/12/2026 (MEL-1050), no desenho do Configurar do Meu dia (`Configurar
 - No painel, uma seção por assunto, com o rótulo em caixa alta (`c41-rotulo`), como o painel do Filtros; da segunda em diante, uma linha em cima.
 - Exceção (06/12/2026, MEL-1136): quando o que se configura é uma tela inteira, o "Configurar" é um link para uma tela de configurações com abas, e não o `Popover`. É o caso do topo do Quadro de tarefas do setor ([DESIGN-SYSTEM-QUADRO.md](./DESIGN-SYSTEM-QUADRO.md), "Configurações do Quadro").
 - Escolha de visão: `SegmentedControl` com `href`, que fecha o painel ao navegar. Ação que abre outra coisa (janela, painel): `ItemDoMenu` com ícone e `descricao`; o painel fecha antes de abrir.
+
+## Configuração com várias seções é aba, não bloco empilhado
+
+Regra de 07/12/2026 (Notion 07/12, pontos 33, 4 e 3; escolha A do tema 12, MEL-1210), nascida em Setores e módulos.
+
+- A configuração de um registro com várias seções (o setor: módulos, menu, regras, agenda) vai em `AbasDeLink` com `&aba=` no endereço, logo abaixo do cartão do registro. Só a aba aberta é montada. Eram seis blocos empilhados, uns recolhíveis, que empurravam os outros e deixavam espaço em branco no fim da página.
+- A aba conta o que importa (`contagem`: "Módulos" com os ligados), e a primeira é o padrão, sem `&aba=` no endereço. Trocar de registro na lista ao lado mantém a aba.
+- O que é do registro inteiro sobe para o cartão dele: em Setores, as pessoas viraram avatares ao lado do nome e do "Editar setor" (até 5 e o "+N"), com os nomes na dica e o link para Usuários.
+- Dentro da aba, a seção é cartão aberto, não recolhível. Duas seções independentes (a Agenda do setor e o Horário da Agenda) ficam lado a lado a partir de `xl`, com `items-start`.
+- Lista de regras curta: uma linha por regra (ícone num quadrado de tinta, título, "?" com a explicação, controle à direita) e, embaixo do título, o que a regra lista. A explicação que ficava à vista vai para o "?".
+- Link para dentro de uma aba leva a aba no endereço (`/admin/setores?aba=agenda#horario-da-agenda`).

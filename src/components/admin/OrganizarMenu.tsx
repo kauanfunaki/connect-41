@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowRightLeft, ArrowUp, BookOpen, CalendarDays, ContactRound, Eye, EyeOff, FolderKanban, Headset, LayoutGrid } from "lucide-react";
+import { ArrowDown, ArrowRightLeft, ArrowUp, BookOpen, CalendarDays, ContactRound, Eye, EyeOff, FolderKanban, Headset, LayoutGrid, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { Aviso } from "@/components/ui/Aviso";
-import { BlocoRecolhivel } from "@/components/ui/BlocoRecolhivel";
+import { Card } from "@/components/ui/Card";
 import { Selo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
 import { Icone, ModuleIcon } from "@/components/shared/ModuleIcon";
@@ -306,20 +306,24 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
   );
 
   return (
-    <section aria-label="Ordem no menu">
+    <Card as="section" aria-labelledby="ordem-no-menu" className="space-y-3 p-5">
       {/* As regras da ordem foram para o artigo de ajuda (17/11/2026, melhoria-707).
-          02/12/2026 (melhoria-944): recolhida ao abrir o setor — o foco da tela
-          são os Módulos —, com "Padrão" ou "Personalizada" na linha. */}
-      <BlocoRecolhivel
-        titulo={<span className="text-card-title">Ordem no menu</span>}
-        resumo={`${mexeu ? "Personalizada" : "Padrão"}${quantasEscondidas > 0 ? ` · ${quantasEscondidas} ${quantasEscondidas === 1 ? "escondida" : "escondidas"}` : ""}`}
-        className="bg-surface shadow-xs"
-        classeDoConteudo="space-y-3 px-4 pb-4"
-      >
-        {!disponivel && <Aviso tom="atencao">Falta atualizar o banco (migration): por ora vale a ordem padrão.</Aviso>}
+          Desde 07/12/2026 (tema 12A) é o conteúdo da aba Menu do setor: aberto,
+          sem o recolhível, com "Padrão" ou "Personalizada" ao lado do título. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="ordem-no-menu" className="text-card-title font-semibold text-fg">
+          Ordem no menu
+        </h2>
+        <p className="text-fs-2 text-fg-muted">
+          {mexeu ? "Personalizada" : "Padrão"}
+          {quantasEscondidas > 0 && ` · ${quantasEscondidas} ${quantasEscondidas === 1 ? "escondida" : "escondidas"}`}
+        </p>
+      </div>
+      {!disponivel && <Aviso tom="atencao">Falta atualizar o banco (migration): por ora vale a ordem padrão.</Aviso>}
 
-        {/* O menu como fica, no fundo do menu lateral; a largura de um painel, não a do cartão. */}
-        <div className="max-w-2xl rounded-lg border border-border bg-sidebar-bg px-2 py-2.5">
+      {/* O menu à esquerda, na largura de um painel; ao lado, como mexer e a volta ao padrão (tema 12A). */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+        <div className="rounded-lg border border-border bg-sidebar-bg px-2 py-2.5 lg:col-span-2">
           {itensDoGeral.length > 0 && (
             <>
               {rotuloDaParte("Geral", false, true)}
@@ -448,19 +452,20 @@ export function OrganizarMenu({ setor, codigoDoSetor, telas, geral = [], ordemIn
           )}
         </div>
 
-        {ultima !== null && <p className="text-fs-1 text-fg-muted">Em azul, a última mudança.</p>}
+        <div className="space-y-2 rounded-lg bg-surface-hover p-3 text-helper text-fg-secondary">
+          <p>Mexa direto no menu: as setas mudam a ordem e o olho esconde.{ultima !== null && " Em azul, a última mudança."}</p>
+          {disponivel && mexeu && (
+            <Button variant="ghost" size="sm" onClick={voltarAoPadrao} disabled={isPending} className="-ml-3">
+              <RotateCcw size={13} aria-hidden /> Voltar à ordem padrão
+            </Button>
+          )}
+        </div>
+      </div>
 
-        <p role="status" aria-live="polite" className="sr-only">
-          {aviso}
-        </p>
-
-        {disponivel && mexeu && (
-          <Button variant="ghost" size="sm" onClick={voltarAoPadrao} disabled={isPending}>
-            Voltar à ordem padrão
-          </Button>
-        )}
-      </BlocoRecolhivel>
-    </section>
+      <p role="status" aria-live="polite" className="sr-only">
+        {aviso}
+      </p>
+    </Card>
   );
 }
 

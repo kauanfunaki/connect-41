@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FlaskConical, LayoutGrid, Pencil, Plus, Users } from "lucide-react";
+import { CalendarDays, FlaskConical, LayoutGrid, PanelLeft, Pencil, Plus, SlidersHorizontal } from "lucide-react";
+import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -47,7 +49,6 @@ import { carregarExpedienteDoEscritorio } from "@/lib/agendaExpedienteDb";
 import { AjudaDoCampo } from "@/components/ui/CampoForm";
 import { Selo } from "@/components/ui/Selo";
 import { Badge } from "@/components/ui/Badge";
-import { SecaoRecolhivel } from "@/components/admin/SecaoRecolhivel";
 import { ManutencaoDaTela } from "@/components/admin/ManutencaoDaTela";
 import { lerTelasEmManutencao, type TelaEmManutencao } from "@/lib/manutencao/leitura";
 import { diaDoTesteAte, modoQueVale, quandoNoAviso } from "@/lib/manutencao/regras";
@@ -65,15 +66,30 @@ import { colocarEmManutencao, tirarDaManutencao } from "./manutencao-actions";
  * O setor escolhido mora no endereço (`?setor=<código>`); sem ele, o primeiro
  * ativo. Setor não se exclui (o código está ligado a quadros, usuários e
  * transferências): desativa-se na edição.
+ *
+ * Abas no setor (07/12/2026, escolha A do tema 12, MEL-1210): eram seis blocos
+ * empilhados (Módulos, Regras, Ordem no menu, Telas do menu Geral, Agenda e
+ * Meu dia, Pessoas), uns empurrando os outros, e a página sobrava em branco no
+ * fim. As pessoas subiram para o cabeçalho do setor (avatares ao lado do nome
+ * e do "Editar setor"), e o resto virou abas por endereço (`&aba=`): Módulos,
+ * Menu, Regras e Agenda e Meu dia. Só a aba aberta é montada.
  */
+const ABAS = ["modulos", "menu", "regras", "agenda"] as const;
+type Aba = (typeof ABAS)[number];
+/** Quantos avatares o cabeçalho do setor mostra antes do "+N". */
+const AVATARES_NO_CABECALHO = 5;
+
 export default async function SetoresPage({
   searchParams,
 }: {
-  searchParams: Promise<{ setor?: string; novo?: string; editar?: string }>;
+  searchParams: Promise<{ setor?: string; novo?: string; editar?: string; aba?: string }>;
 }) {
   const ctx = await getAuthContext();
   if (!isFullWrite(ctx.role)) notFound();
-  const { setor: setorPedido, novo, editar } = await searchParams;
+  const { setor: setorPedido, novo, editar, aba: abaPedida } = await searchParams;
+  const aba: Aba = (ABAS as readonly string[]).includes(abaPedida ?? "") ? (abaPedida as Aba) : "modulos";
+  /** O endereço de um setor, na aba aberta (trocar de setor não volta para Módulos). */
+  const enderecoDo = (code: string, a: Aba = aba) => `/admin/setores?setor=${encodeURIComponent(code)}${a === "modulos" ? "" : `&aba=${a}`}`;
 
   const prisma = getPrisma();
   const [sectors, ocultasDoGeral, modulos, pessoasPorSetor, setoresLigados, agendas, fontesDaAgenda, manutencao, expediente, empresasDoRh] = await Promise.all([
@@ -100,7 +116,7 @@ export default async function SetoresPage({
   const emEdicao = editar ? sectors.find((s) => s.id === editar) : undefined;
   const escolhido =
     sectors.find((s) => s.code === setorPedido) ?? emEdicao ?? sectors.find((s) => s.active) ?? sectors[0];
-  const aqui = escolhido ? `/admin/setores?setor=${encodeURIComponent(escolhido.code)}` : "/admin/setores";
+  const aqui = escolhido ? enderecoDo(escolhido.code) : "/admin/setores";
 
   // Os do setor e, depois, os que ele usa por "Também em…" (21/10/2026) — estes
   // continuam sendo configurados no setor dono. Sem os que não têm mais tela
@@ -283,7 +299,7 @@ export default async function SetoresPage({
             {sectors.map((s) => (
               <LinhaDoSetor
                 key={s.id}
-                href={`/admin/setores?setor=${encodeURIComponent(s.code)}`}
+                href={enderecoDo(s.code)}
                 nome={s.label}
                 codigo={s.code}
                 icone={s.icon}
@@ -308,13 +324,61 @@ export default async function SetoresPage({
                     color={escolhido.active ? "var(--c41-success)" : "var(--c41-fg-muted)"}
                     label={escolhido.active ? "Ativo" : "Inativo"}
                   />
+                  <span>
+                    {ligadosDoEscolhido} {ligadosDoEscolhido === 1 ? "módulo ligado" : "módulos ligados"} · {pessoas.length}{" "}
+                    {pessoas.length === 1 ? "pessoa" : "pessoas"}
+                  </span>
                 </p>
               </div>
+              {/* As pessoas no cabeçalho (tema 12A): eram um bloco no pé da página.
+                  Os avatares levam a Usuários, onde se muda quem é do setor. */}
+              {pessoas.length > 0 && (
+                <Link
+                  href="/admin/usuarios"
+                  data-dica={pessoas.map((p) => p.name).join(", ")}
+                  className="flex shrink-0 items-center -space-x-1.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                >
+                  <span className="sr-only">
+                    Pessoas de {escolhido.label}: {pessoas.map((p) => p.name).join(", ")}. Abrir Usuários
+                  </span>
+                  {pessoas.slice(0, AVATARES_NO_CABECALHO).map((p) => (
+                    <AvatarImage key={p.id} src={p.photoUrl} name={p.name} size={28} />
+                  ))}
+                  {pessoas.length > AVATARES_NO_CABECALHO && (
+                    <span
+                      aria-hidden
+                      className="relative inline-flex size-7 items-center justify-center rounded-full border-2 border-surface bg-surface-2 text-micro font-semibold tabular-nums text-fg-secondary"
+                    >
+                      +{pessoas.length - AVATARES_NO_CABECALHO}
+                    </span>
+                  )}
+                </Link>
+              )}
               <Button href={`${aqui}&editar=${escolhido.id}`} scroll={false} variant="secondary" size="sm">
                 <Pencil size={13} /> Editar setor
               </Button>
             </Card>
 
+            <AbasDeLink
+              aria-label={`Configuração de ${escolhido.label}`}
+              ativa={aba}
+              className="mb-0"
+              abas={[
+                {
+                  chave: "modulos",
+                  rotulo: "Módulos",
+                  href: enderecoDo(escolhido.code, "modulos"),
+                  icone: <LayoutGrid />,
+                  contagem: ligadosDoEscolhido,
+                  dica: "Módulos ligados no setor",
+                },
+                { chave: "menu", rotulo: "Menu", href: enderecoDo(escolhido.code, "menu"), icone: <PanelLeft /> },
+                { chave: "regras", rotulo: "Regras", href: enderecoDo(escolhido.code, "regras"), icone: <SlidersHorizontal /> },
+                { chave: "agenda", rotulo: "Agenda e Meu dia", href: enderecoDo(escolhido.code, "agenda"), icone: <CalendarDays /> },
+              ]}
+            />
+
+            {aba === "modulos" && (
             <Card as="section" aria-labelledby="modulos-do-setor" className="overflow-hidden">
               <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-4 pb-3">
                 <h2 id="modulos-do-setor" className="text-card-title font-semibold text-fg">
@@ -409,126 +473,104 @@ export default async function SetoresPage({
                 </div>
               )}
             </Card>
+            )}
 
-            {/* Organizar menu (05/11/2026): só o Super Admin ordena. Desde
-                02/12/2026 (melhoria-944) é o único lugar: o botão saiu do menu
-                lateral. Ordem, telas do Geral e Agenda começam recolhidas — a
-                chave por setor as fecha de novo a cada setor aberto.
-                As chaves dos três blocos irmãos levam o nome do bloco (04/12/2026,
-                bug-1023): com a mesma chave nos três, o React não desmontava os do
-                setor anterior, e trocar de setor deixava dois "Ordem no menu". */}
-            {/* As regras do setor (04/12/2026, MEL-1063): fechado ao abrir, como os
-                outros blocos; chave por setor, para começar do zero a cada setor. */}
-            <RegrasDoSetor
-              key={`regras-${escolhido.code}`}
-              setor={escolhido.label}
-              trocas={trocas.map((t) => ({ ...t, rotuloDoModulo: rotuloDoModulo(t.modulo) }))}
-              modulos={modulos
-                .filter((m) => m.enabled && m.sectorCodes.includes(escolhido.code) && !MODULOS_DO_MENU_GERAL.has(m.code) && !MODULOS_SPED.has(m.code))
-                .map((m) => ({ code: m.code, label: m.label }))}
-              personalizado={Object.keys(trocasGravadas).length > 0}
-              focoDisponivel={setoresDoFoco().has(escolhido.code)}
-              focoLigado={escolhido.companyFocus !== false}
-              podeEditar={podeConfigurarMenuGeral(ctx)}
-              definirTroca={definirTrocaDoSetor.bind(null, escolhido.id)}
-              voltarAoPadrao={voltarTrocasAoPadrao.bind(null, escolhido.id)}
-              alternarFoco={alternarEmpresaPorVez.bind(null, escolhido.id)}
-              empresasDoRh={lerEmpresasDoRh(escolhido.hrCompanies)}
-              empresasDoEscritorio={empresasDoRh.doEscritorio}
-              empresasParaMarcar={empresasDoRh.paraMarcar}
-              definirEmpresasDoRh={definirEmpresasDoRh.bind(null, escolhido.id)}
-              marcarEmpresa={marcarEmpresaDoEscritorio}
-            />
-
-            {ordemDoMenu && (
-              <OrganizarMenu
-                key={`menu-${escolhido.code}`}
+            {/* Regras (04/12/2026, MEL-1063): na aba desde 07/12 (tema 12A),
+                em linhas curtas com ícone. Chave por setor, para começar do
+                zero a cada setor. */}
+            {aba === "regras" && (
+              <RegrasDoSetor
+                key={`regras-${escolhido.code}`}
                 setor={escolhido.label}
-                codigoDoSetor={escolhido.code}
-                telas={telasDoMenu}
-                geral={geralDoMenu}
-                ordemInicial={ordemDoMenu.ordem}
-                personalizada={ordemDoMenu.personalizada}
-                disponivel={ordemDoMenu.disponivel}
-                salvar={salvarOrdemDoMenu.bind(null, escolhido.id)}
-                restaurar={restaurarOrdemDoMenu.bind(null, escolhido.id)}
+                trocas={trocas.map((t) => ({ ...t, rotuloDoModulo: rotuloDoModulo(t.modulo) }))}
+                modulos={modulos
+                  .filter((m) => m.enabled && m.sectorCodes.includes(escolhido.code) && !MODULOS_DO_MENU_GERAL.has(m.code) && !MODULOS_SPED.has(m.code))
+                  .map((m) => ({ code: m.code, label: m.label }))}
+                personalizado={Object.keys(trocasGravadas).length > 0}
+                focoDisponivel={setoresDoFoco().has(escolhido.code)}
+                focoLigado={escolhido.companyFocus !== false}
+                podeEditar={podeConfigurarMenuGeral(ctx)}
+                definirTroca={definirTrocaDoSetor.bind(null, escolhido.id)}
+                voltarAoPadrao={voltarTrocasAoPadrao.bind(null, escolhido.id)}
+                alternarFoco={alternarEmpresaPorVez.bind(null, escolhido.id)}
+                empresasDoRh={lerEmpresasDoRh(escolhido.hrCompanies)}
+                empresasDoEscritorio={empresasDoRh.doEscritorio}
+                empresasParaMarcar={empresasDoRh.paraMarcar}
+                definirEmpresasDoRh={definirEmpresasDoRh.bind(null, escolhido.id)}
+                marcarEmpresa={marcarEmpresaDoEscritorio}
               />
             )}
 
-            {/* Chave por setor: o interruptor de cada tela guarda o estado
-                dele, e trocar de setor tem de começar do zero. */}
-            <TelasDoMenuGeral
-              key={`geral-${escolhido.code}`}
-              setor={escolhido.label}
-              telas={telasDoGeral}
-              personalizado={
-                preferenciasDoSetor.ocultas.length + preferenciasDoSetor.visiveis.length + preferenciasDoSetor.noSetor.length + preferenciasDoSetor.noGeral.length > 0
-              }
-              disponivel={ocultasDoGeral.disponivel}
-              podeEditar={podeConfigurarMenuGeral(ctx)}
-              definirLugar={definirLugarDaTelaDoGeral.bind(null, escolhido.id)}
-              restaurar={restaurarMenuGeral.bind(null, escolhido.id)}
-            />
-
-            {/* A Agenda do setor (10/11/2026, pedido do Kauan): o mesmo
-                formulário que o coordenador tem em Sua conta. O que este bloco
-                decide foi para o artigo de ajuda (17/11/2026, melhoria-707).
-                Recolhida (02/12/2026, melhoria-944); abre sozinha quando o
-                endereço vem com #horario-da-agenda. */}
-            <SecaoRecolhivel
-              key={`agenda-${escolhido.code}`}
-              titulo="Agenda e Meu dia"
-              resumo={agendaDosSetoresNaTela([escolhido], agendas.porSetor)[0]?.usaReunioes ? "Com reuniões" : "Sem reuniões"}
-              ancora="horario-da-agenda"
-            >
-              <AgendaDoSetorForm
-                key={escolhido.code}
-                setores={agendaDosSetoresNaTela([escolhido], agendas.porSetor)}
-                fontes={fontesDaAgenda}
-                disponivel={agendas.disponivel}
-                salvar={salvarAgendaDoSetor}
-                restaurar={restaurarAgendaDoSetor}
-              />
-              {/* O Horário da Agenda do escritório (02/12/2026, MEL-944): saiu da
-                  tela Empresa — configuração da Agenda fica com a Agenda. Vale
-                  para todos os setores; o `id` é o destino do item do menu das
-                  configurações. */}
-              <div id="horario-da-agenda" className="scroll-mt-6 space-y-3 border-t border-border pt-4">
-                <h3 className="flex items-center gap-1.5 text-fs-3 font-semibold text-fg">
-                  Horário da Agenda · todo o escritório
-                  <AjudaDoCampo
-                    rotulo="Horário da Agenda"
-                    texto="As horas que a grade de dia e de semana da Agenda mostra, em todos os setores. Cada pessoa pode trocar pelo seu em Sua conta."
+            {/* A aba Menu (tema 12A): a "Ordem no menu" é o seletor único do
+                ponto 4 (só o Super Admin ordena; é o único lugar desde
+                02/12/2026, melhoria-944) e, embaixo, onde cada tela do Geral
+                aparece. As chaves levam o nome do bloco e o setor (04/12/2026,
+                bug-1023): trocar de setor começa do zero. */}
+            {aba === "menu" && (
+              <>
+                {ordemDoMenu && (
+                  <OrganizarMenu
+                    key={`menu-${escolhido.code}`}
+                    setor={escolhido.label}
+                    codigoDoSetor={escolhido.code}
+                    telas={telasDoMenu}
+                    geral={geralDoMenu}
+                    ordemInicial={ordemDoMenu.ordem}
+                    personalizada={ordemDoMenu.personalizada}
+                    disponivel={ordemDoMenu.disponivel}
+                    salvar={salvarOrdemDoMenu.bind(null, escolhido.id)}
+                    restaurar={restaurarOrdemDoMenu.bind(null, escolhido.id)}
                   />
-                </h3>
-                <ExpedienteForm action={salvarExpedienteDoEscritorio} valor={expediente ?? EXPEDIENTE_PADRAO} />
-              </div>
-            </SecaoRecolhivel>
+                )}
+                <TelasDoMenuGeral
+                  key={`geral-${escolhido.code}`}
+                  setor={escolhido.label}
+                  telas={telasDoGeral}
+                  personalizado={
+                    preferenciasDoSetor.ocultas.length + preferenciasDoSetor.visiveis.length + preferenciasDoSetor.noSetor.length + preferenciasDoSetor.noGeral.length > 0
+                  }
+                  disponivel={ocultasDoGeral.disponivel}
+                  podeEditar={podeConfigurarMenuGeral(ctx)}
+                  definirLugar={definirLugarDaTelaDoGeral.bind(null, escolhido.id)}
+                  restaurar={restaurarMenuGeral.bind(null, escolhido.id)}
+                />
+              </>
+            )}
 
-            <Card as="section" aria-labelledby="pessoas-do-setor" className="p-5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="pessoas-do-setor" className="text-card-title font-semibold text-fg">
-                  Pessoas
-                </h2>
-                <Button href="/admin/usuarios" variant="link" className="text-ui">
-                  <Users size={13} /> Abrir Usuários
-                </Button>
+            {/* Agenda e Meu dia em duas colunas (tema 12A): à esquerda, a
+                Agenda do setor (10/11/2026, o mesmo formulário do coordenador;
+                o que ela decide está no artigo de ajuda, melhoria-707); à
+                direita, o Horário da Agenda, que vale para todo o escritório
+                (02/12/2026, MEL-944, veio da tela Empresa). O `id` é o destino
+                do item do menu das configurações (`?aba=agenda#horario-da-agenda`).
+                `items-start`: uma coluna não estica a outra. */}
+            {aba === "agenda" && (
+              <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+                <Card as="section" aria-labelledby="agenda-do-setor" className="space-y-4 p-5">
+                  <h2 id="agenda-do-setor" className="text-card-title font-semibold text-fg">
+                    Agenda de {escolhido.label}
+                  </h2>
+                  <AgendaDoSetorForm
+                    key={escolhido.code}
+                    setores={agendaDosSetoresNaTela([escolhido], agendas.porSetor)}
+                    fontes={fontesDaAgenda}
+                    disponivel={agendas.disponivel}
+                    salvar={salvarAgendaDoSetor}
+                    restaurar={restaurarAgendaDoSetor}
+                  />
+                </Card>
+                <Card as="section" id="horario-da-agenda" aria-labelledby="horario-da-agenda-titulo" className="scroll-mt-6 space-y-4 p-5">
+                  <h2 id="horario-da-agenda-titulo" className="flex items-center gap-1.5 text-card-title font-semibold text-fg">
+                    Horário da Agenda · todo o escritório
+                    <AjudaDoCampo
+                      rotulo="Horário da Agenda"
+                      texto="As horas que a grade de dia e de semana da Agenda mostra, em todos os setores. Cada pessoa pode trocar pelo seu em Sua conta."
+                    />
+                  </h2>
+                  <ExpedienteForm action={salvarExpedienteDoEscritorio} valor={expediente ?? EXPEDIENTE_PADRAO} />
+                </Card>
               </div>
-              {pessoas.length === 0 ? (
-                <p className="mt-2 text-fs-2 text-fg-muted">
-                  Ninguém da equipe está neste setor ainda.
-                </p>
-              ) : (
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {pessoas.map((p) => (
-                    <li key={p.id} className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-2 py-1 pl-1 pr-3">
-                      <AvatarImage src={p.photoUrl} name={p.name} size={22} fontSize={10} />
-                      <span className="text-fs-2 text-fg">{p.name}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
+            )}
           </div>
         )}
       </div>
