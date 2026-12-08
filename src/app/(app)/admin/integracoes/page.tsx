@@ -323,7 +323,9 @@ export default async function IntegracoesPage({
       )}
 
       {bloco && (
-        <PainelDeCadastro titulo={bloco.nome} voltarPara={aqui} largo={bloco.chave === "omie" || bloco.chave === "github"}>
+        // Em janela, no centro (Notion 07/12, ponto 36): era o painel à direita,
+        // e o Omie e o GitHub, com tabela, não cabiam nele.
+        <PainelDeCadastro titulo={bloco.nome} voltarPara={aqui} largo={bloco.chave === "omie" || bloco.chave === "github"} janela>
           {bloco.chave === "reunioes" ? (
             <ContasDeReuniao
               google={{ conectada: Boolean(google), expirada: Boolean(google) && googleHealth === "NEEDS_RECONNECT", email: google?.accountEmail ?? null }}
