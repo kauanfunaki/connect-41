@@ -9,9 +9,10 @@ import { FormularioDoDp2 } from "@/components/dp2/Formulario";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Input } from "@/components/ui/Input";
 import { Selo } from "@/components/ui/Selo";
+import { Aviso } from "@/components/ui/Aviso";
 import { getPrisma } from "@/lib/prisma";
 import { afastamentosDosXml } from "@/lib/dp2/afastamentos";
-import { ACIDENTE, DOENCA, dataBr, diasDoAfastamento, estabilidadeDoAcidente } from "@/lib/dp2/doencaEmAcidente";
+import { ACIDENTE, DOENCA, dataBr, diasDoAfastamento, estabilidadeDoAcidente, mesesDoAfastamento } from "@/lib/dp2/doencaEmAcidente";
 import { converterDoencaEmAcidenteAction } from "@/app/(app)/dp2/acoes/doencaEmAcidente";
 
 const CONVERSIVEIS = new Set(["ACEITO", "PRONTO", "PENDENCIA"]);
@@ -42,6 +43,28 @@ export async function DoencaEmAcidente({ tenantId, companyId, podeAgir }: { tena
   }
   const lista = [...linhas.values()].filter((l) => l.motivo === DOENCA || l.motivo === ACIDENTE).sort((a, b) => b.inicio.localeCompare(a.inicio));
   if (lista.length === 0) return null;
+
+  // As folhas que faltam para o FGTS do afastamento convertido (08/12/2026): a
+  // mensagem da conversão sumia com o formulário da linha. A folha dos meses
+  // pagos pelo INSS que ainda não tem a 091 da pessoa pede recálculo (e, se
+  // fechada, reabertura antes).
+  const hoje = new Date().toISOString().slice(0, 10);
+  const convertidos = lista.filter((l) => l.convertido && l.motivo === ACIDENTE).map((l) => ({ ...l, meses: mesesDoAfastamento(l, hoje) }));
+  const folhas = convertidos.some((c) => c.meses.length)
+    ? await getPrisma().dp2Competencia.findMany({
+        where: { tenantId, companyId, tipo: "MENSAL", OR: convertidos.flatMap((c) => c.meses) },
+        select: { ano: true, mes: true, situacao: true, calculos: { where: { personId: { in: convertidos.map((c) => c.personId) } }, select: { personId: true, itens: true } } },
+      })
+    : [];
+  const rotulo = (f: { ano: number; mes: number }) => `${String(f.mes).padStart(2, "0")}/${f.ano}`;
+  const comA091 = (itens: unknown) => Array.isArray(itens) && itens.some((i) => (i as { codigo?: string })?.codigo === "091");
+  const pendencias = convertidos
+    .map((c) => {
+      const doAfastamento = folhas.filter((f) => c.meses.some((m) => m.ano === f.ano && m.mes === f.mes));
+      const semBase = doAfastamento.filter((f) => !comA091(f.calculos.find((k) => k.personId === c.personId)?.itens));
+      return { nome: c.nome, reabrir: semBase.filter((f) => f.situacao === "FECHADA").map(rotulo), recalcular: semBase.filter((f) => f.situacao !== "FECHADA").map(rotulo) };
+    })
+    .filter((p) => p.reabrir.length || p.recalcular.length);
 
   return (
     <Secao
@@ -88,6 +111,12 @@ export async function DoencaEmAcidente({ tenantId, companyId, podeAgir }: { tena
           </tbody>
         </table>
       </TabelaPadrao>
+      {pendencias.map((p) => (
+        <Aviso key={p.nome} tom="atencao" className="mt-4">
+          FGTS do afastamento de {p.nome}:{p.recalcular.length ? ` recalcule ${p.recalcular.join(", ")}.` : ""}
+          {p.reabrir.length ? ` ${p.reabrir.join(", ")} ${p.reabrir.length > 1 ? "estão fechadas" : "está fechada"}: reabra e recalcule.` : ""}
+        </Aviso>
+      ))}
       {podeAgir && lista.some((l) => l.motivo === DOENCA && l.eventoId) && (
         <div className="mt-4 flex flex-col gap-3">
           {lista
