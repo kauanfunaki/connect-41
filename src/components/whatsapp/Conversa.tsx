@@ -35,7 +35,7 @@ import { AcaoRapida, BarraDoPainel, LinhasDeInfo, PainelDeConversa } from "@/com
 import { AbasDoPainel } from "@/components/conversas/caixa/Interativos";
 import { AreaDaConversa } from "@/components/shared/AreaDaConversa";
 import { AnexoNaBolha, BolhaDaConversa, ConversaVazia, MarcaNaConversa, NoLugarDoCompositor, SeparadorDeDia, TextoDaBolha } from "@/components/shared/PecasDaConversa";
-import { CampoDaMensagem, CompositorDaConversa } from "@/components/shared/CompositorDaConversa";
+import { BotaoDeMensagensPadrao, CampoDaMensagem, CompositorDaConversa } from "@/components/shared/CompositorDaConversa";
 import { abreDiaNovo, diaDaConversa, horaDaConversa } from "@/lib/conversas/dias";
 import { formatInstantDateTime } from "@/lib/format";
 import {
@@ -67,7 +67,8 @@ import {
 import type { ConversaDetalhada } from "@/lib/whatsapp/data";
 import { navegacaoDoPainel } from "@/lib/whatsapp/caixa";
 import { useCaixaDoWhatsapp } from "@/components/whatsapp/contextoDaCaixa";
-import { DESFECHOS, DESFECHOS_DA_TELA, rotuloDoDesfecho } from "@/lib/whatsapp/atendimentos";
+import { rotuloDoDesfecho } from "@/lib/whatsapp/atendimentos";
+import { preencherCampos } from "@/lib/atendimento/regras";
 import { ROTULO_DA_FAIXA } from "@/lib/recrutamento/triagem";
 import { FichaNaConversa } from "./FichaNaConversa";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
@@ -89,7 +90,7 @@ type Props = {
  * transferir e o ↑↓ vêm da lista ao lado (`useCaixaDoWhatsapp`).
  */
 export function Conversa({ conversa, agora, candidaturas }: Props) {
-  const { userId, pessoas, visiveis, recorte } = useCaixaDoWhatsapp();
+  const { userId, pessoas, visiveis, recorte, desfechos, mensagensProntas, meuNome } = useCaixaDoWhatsapp();
   const navegacao = navegacaoDoPainel(visiveis, conversa.id, recorte);
   const [texto, setTexto] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -327,9 +328,9 @@ export function Conversa({ conversa, agora, candidaturas }: Props) {
             >
               <Select id="desfecho" value={desfecho} onChange={(e) => setDesfecho(e.target.value)}>
                 <option value="">Selecione…</option>
-                {DESFECHOS_DA_TELA.map((d) => (
-                  <option key={d} value={d}>
-                    {DESFECHOS[d]}
+                {desfechos.map((d) => (
+                  <option key={d.valor} value={d.valor}>
+                    {d.rotulo}
                   </option>
                 ))}
               </Select>
@@ -473,12 +474,22 @@ export function Conversa({ conversa, agora, candidaturas }: Props) {
             </Button>
           }
           ferramentas={
-            <p className="min-w-0 px-1 text-micro text-fg-muted">
-              {situacao === "encerrada"
-                ? "Responder abre um novo atendimento e assume a conversa."
-                : "Responder assume a conversa — o assistente para de responder aqui."}{" "}
-              Ctrl+Enter envia.
-            </p>
+            <>
+              {/* As mensagens prontas do canal do Recrutamento (08/12/2026, MEL-1211), o mesmo botão do Atendimento. */}
+              <BotaoDeMensagensPadrao
+                itens={mensagensProntas.map((m) => ({ id: m.id, titulo: m.titulo, texto: m.texto }))}
+                aoEscolher={(m) => {
+                  const pronto = preencherCampos(m.texto, { nomeDoContato: conversa.nome, empresa: null, seuNome: meuNome, seuSetor: null });
+                  setTexto((t) => (t.trim() ? `${t.trim()}\n${pronto}` : pronto));
+                }}
+              />
+              <p className="min-w-0 px-1 text-micro text-fg-muted">
+                {situacao === "encerrada"
+                  ? "Responder abre um novo atendimento e assume a conversa."
+                  : "Responder assume a conversa — o assistente para de responder aqui."}{" "}
+                Ctrl+Enter envia.
+              </p>
+            </>
           }
         >
           <CampoDaMensagem

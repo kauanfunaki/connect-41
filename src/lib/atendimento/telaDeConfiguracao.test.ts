@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detalheDoNumero, hrefDaAbaDaConfiguracao, hrefDoCanal, lerAbaDaConfiguracao, numeroDoCanal } from "./telaDeConfiguracao";
+import { detalheDoNumero, hrefDaAbaDaConfiguracao, hrefDoCanal, lerAbaDaConfiguracao, lerCanal, numeroDoCanal, rotuloDaAba } from "./telaDeConfiguracao";
 
 describe("Configurações › Atendimento", () => {
   it("a aba Geral de antes cai em Canais, e o que não existe também", () => {
@@ -13,6 +13,30 @@ describe("Configurações › Atendimento", () => {
   it("Canais é a primeira aba e não leva ?aba=", () => {
     expect(hrefDaAbaDaConfiguracao("canais")).toBe("/admin/atendimento");
     expect(hrefDaAbaDaConfiguracao("mensagens")).toBe("/admin/atendimento?aba=mensagens");
+  });
+});
+
+// O seletor de canal no topo (08/12/2026, MEL-1211, decisão 2.4).
+describe("o canal da configuração", () => {
+  it("o que não é Recrutamento é o escritório", () => {
+    expect(lerCanal("recrutamento")).toBe("recrutamento");
+    expect(lerCanal("escritorio")).toBe("escritorio");
+    expect(lerCanal(undefined)).toBe("escritorio");
+    expect(lerCanal("outro")).toBe("escritorio");
+    expect(lerCanal(1)).toBe("escritorio");
+  });
+
+  it("o escritório não leva ?canal=; o Recrutamento leva, junto da aba", () => {
+    expect(hrefDaAbaDaConfiguracao("horario", "escritorio")).toBe("/admin/atendimento?aba=horario");
+    expect(hrefDaAbaDaConfiguracao("horario", "recrutamento")).toBe("/admin/atendimento?canal=recrutamento&aba=horario");
+    expect(hrefDaAbaDaConfiguracao("canais", "recrutamento")).toBe("/admin/atendimento?canal=recrutamento");
+  });
+
+  it("no Recrutamento, Equipe e setores vira Transbordo; o resto tem o mesmo nome", () => {
+    expect(rotuloDaAba("equipe", "escritorio")).toBe("Equipe e setores");
+    expect(rotuloDaAba("equipe", "recrutamento")).toBe("Transbordo");
+    expect(rotuloDaAba("horario", "recrutamento")).toBe("Horário");
+    expect(rotuloDaAba("mensagens", "recrutamento")).toBe("Mensagens prontas");
   });
 });
 

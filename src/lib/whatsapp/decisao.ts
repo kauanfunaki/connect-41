@@ -347,10 +347,14 @@ export type Parte = {
 /**
  * As mensagens que saem, na ordem. A apresentação, quando é a primeira vez,
  * vai numa mensagem própria — antes ela e a resposta saíam num bloco só.
+ *
+ * `apresentacao` é a do canal do Recrutamento, quando alguém a editou em
+ * Configurações › Atendimento (08/12/2026, MEL-1211); sem ela, sai o
+ * `avisoDeRobo` de sempre.
  */
-export function montarMensagens(texto: string, apresentar: boolean, nomeDoEscritorio: string): Parte[] {
+export function montarMensagens(texto: string, apresentar: boolean, nomeDoEscritorio: string, apresentacao?: string | null): Parte[] {
   const partes = dividirEmMensagens(apresentar ? semCumprimentoRepetido(texto) : texto).map((t) => ({ texto: t, fixa: false }));
-  return apresentar ? [{ texto: avisoDeRobo(nomeDoEscritorio), fixa: true }, ...partes] : partes;
+  return apresentar ? [{ texto: apresentacao?.trim() || avisoDeRobo(nomeDoEscritorio), fixa: true }, ...partes] : partes;
 }
 
 /**

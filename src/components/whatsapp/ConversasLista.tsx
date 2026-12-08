@@ -23,7 +23,6 @@ import {
   type ResultadoDoLote,
 } from "@/lib/whatsapp/conversas";
 import { RECORTES, contarRecortes, hrefDaConversa, hrefDoRecorte } from "@/lib/whatsapp/caixa";
-import { DESFECHOS, DESFECHOS_DA_TELA } from "@/lib/whatsapp/atendimentos";
 import { agirEmLote } from "@/app/(app)/whatsapp/actions";
 
 /** O valor do seletor de transferência que quer dizer "o assistente". */
@@ -41,7 +40,7 @@ const ASSISTENTE = "__assistente__";
  */
 export function ConversasLista() {
   const router = useRouter();
-  const { conversas: todas, doRecorte: conversas, visiveis, recorte, busca, setBusca, agora, userId, pessoas, abertaId } = useCaixaDoWhatsapp();
+  const { conversas: todas, doRecorte: conversas, visiveis, recorte, busca, setBusca, agora, userId, pessoas, abertaId, desfechos } = useCaixaDoWhatsapp();
   const filtrada = recorte !== "todas";
   const [selecionando, setSelecionando] = useState(false);
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
@@ -180,9 +179,9 @@ export function ConversasLista() {
             <div className="flex items-center gap-1.5">
               <Select compact aria-label="Encerrar como" value={desfecho} onChange={(e) => setDesfecho(e.target.value)} className="flex-1 min-w-0">
                 <option value="">Encerrar como…</option>
-                {DESFECHOS_DA_TELA.map((d) => (
-                  <option key={d} value={d}>
-                    {DESFECHOS[d]}
+                {desfechos.map((d) => (
+                  <option key={d.valor} value={d.valor}>
+                    {d.rotulo}
                   </option>
                 ))}
               </Select>

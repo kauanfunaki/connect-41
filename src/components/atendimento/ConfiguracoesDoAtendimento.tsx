@@ -21,6 +21,9 @@ import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } f
 import { IconButton } from "@/components/ui/IconButton";
 import { ASSINATURA_AUTOMATICA, ASSINATURA_MAXIMA, type QuemVeTudo } from "@/lib/atendimento/regras";
 import type { AbaDoAtendimento, UsoDoCanal } from "@/lib/atendimento/telaDeConfiguracao";
+import { AVISO_DE_TRANSFERENCIA, CAMPO_DO_ESCRITORIO } from "@/lib/whatsapp/canalDoRecrutamento";
+import { avisoDeRobo } from "@/lib/whatsapp/decisao";
+import { MAX_DESFECHO_DO_RECRUTAMENTO } from "@/lib/whatsapp/atendimentos";
 import { useToast } from "@/components/ui/Toast";
 import {
   criarDesfechoAction,
@@ -28,6 +31,7 @@ import {
   removerMensagemPadraoAction,
   reordenarDesfechosAction,
   salvarConfiguracaoAction,
+  salvarConfiguracaoDoRecrutamentoAction,
   salvarMensagemPadraoAction,
   salvarModeloAction,
   removerModeloAction,
@@ -125,13 +129,47 @@ function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode
   );
 }
 
+/** Os dias da semana e o abre/fecha: o mesmo desenho nos dois canais. */
+function DiasEHorario({ c, mudar, legenda }: { c: Pick<Config, "diasDaSemana" | "abreAs" | "fechaAs">; mudar: (x: Partial<Config>) => void; legenda: string }) {
+  return (
+    <>
+      <fieldset className="flex flex-wrap gap-1.5">
+        <legend className="sr-only">{legenda}</legend>
+        {DIAS.map((rot, i) => (
+          <label key={rot} className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-md border px-3 text-ui ${c.diasDaSemana.includes(i) ? "border-brand bg-brand/10 font-semibold text-brand" : "border-border text-fg-secondary"}`}>
+            <input
+              type="checkbox"
+              className="sr-only"
+              checked={c.diasDaSemana.includes(i)}
+              onChange={(e) => mudar({ diasDaSemana: e.target.checked ? [...c.diasDaSemana, i] : c.diasDaSemana.filter((x) => x !== i) })}
+            />
+            {rot}
+          </label>
+        ))}
+      </fieldset>
+      <FieldGrid columns="grid-cols-2 sm:grid-cols-[10rem_10rem]">
+        <CampoForm label="Abre" htmlFor="atd-abre">
+          <CampoHora id="atd-abre" value={c.abreAs} onChange={(v) => mudar({ abreAs: v })} />
+        </CampoForm>
+        <CampoForm label="Fecha" htmlFor="atd-fecha">
+          <CampoHora id="atd-fecha" value={c.fechaAs} onChange={(v) => mudar({ fechaAs: v })} />
+        </CampoForm>
+      </FieldGrid>
+    </>
+  );
+}
+
 export function ConfiguracoesDoAtendimento(p: {
   aba: AbaDoAtendimento;
+  /** O canal escolhido no topo (08/12/2026, MEL-1211): de qual número são as abas. */
+  canal: UsoDoCanal;
   triagem: string;
   canais: CanalNaTela[];
   config: Config;
   setores: Setor[];
   pessoas: { id: string; nome: string }[];
+  /** No Recrutamento: quem opera o WhatsApp do Recrutamento (a aba Transbordo). */
+  transbordo: { id: string; nome: string }[];
   desfechos: Desfecho[];
   mensagens: Mensagem[];
   modelos: Modelo[];
@@ -142,37 +180,52 @@ export function ConfiguracoesDoAtendimento(p: {
   const { ocupado, rodar } = useAcao();
   const mudar = (x: Partial<Config>) => setC((a) => ({ ...a, ...x }));
   const salvar = () => rodar(() => salvarConfiguracaoAction(c), "Configurações salvas.");
+  const recrutamento = p.canal === "recrutamento";
 
-  if (p.aba === "desfechos") return <Desfechos desfechos={p.desfechos} />;
-  if (p.aba === "mensagens") return <MensagensPadrao mensagens={p.mensagens} setores={p.setores} />;
-  if (p.aba === "modelos") return <ModelosDaMeta modelos={p.modelos} />;
+  if (p.aba === "desfechos") return <Desfechos desfechos={p.desfechos} canal={p.canal} />;
+  if (p.aba === "mensagens") return <MensagensPadrao mensagens={p.mensagens} setores={p.setores} canal={p.canal} />;
+  if (p.aba === "modelos") return <ModelosDaMeta modelos={p.modelos} canal={p.canal} />;
+
+  if (p.aba === "horario" && recrutamento) {
+    const salvarDoRecrutamento = () =>
+      rodar(
+        () => salvarConfiguracaoDoRecrutamentoAction({ diasDaSemana: c.diasDaSemana, abreAs: c.abreAs, fechaAs: c.fechaAs, boasVindas: c.boasVindas, foraDoHorario: c.foraDoHorario }),
+        "Configurações do Recrutamento salvas."
+      );
+    return (
+      <Card className="flex max-w-3xl flex-col gap-6 p-6">
+        <Grupo titulo="Horário da equipe">
+          <p className="text-helper text-fg-muted">O assistente responde a qualquer hora. Este é o horário de quem assume quando ele passa a conversa.</p>
+          <DiasEHorario c={c} mudar={mudar} legenda="Dias da equipe do Recrutamento" />
+        </Grupo>
+        <Grupo titulo="Mensagens do assistente">
+          <FieldGrid>
+            <CampoForm
+              label="Apresentação"
+              htmlFor="atd-rec-apresentacao"
+              dica={`Abre cada atendimento novo. ${CAMPO_DO_ESCRITORIO} vira o nome do escritório. Em branco, sai o texto de sempre.`}
+            >
+              <Textarea id="atd-rec-apresentacao" rows={4} value={c.boasVindas} onChange={(e) => mudar({ boasVindas: e.target.value })} placeholder={avisoDeRobo(CAMPO_DO_ESCRITORIO)} />
+            </CampoForm>
+            <CampoForm
+              label="Fora do horário"
+              htmlFor="atd-rec-fora"
+              dica="Vai no lugar do aviso de transferência quando o assistente passa a conversa fora do horário. Em branco, sai o aviso de sempre."
+            >
+              <Textarea id="atd-rec-fora" rows={4} value={c.foraDoHorario} onChange={(e) => mudar({ foraDoHorario: e.target.value })} placeholder={AVISO_DE_TRANSFERENCIA} />
+            </CampoForm>
+          </FieldGrid>
+        </Grupo>
+        <Rodape ocupado={ocupado} onSalvar={salvarDoRecrutamento} />
+      </Card>
+    );
+  }
 
   if (p.aba === "horario") {
     return (
       <Card className="flex max-w-3xl flex-col gap-6 p-6">
         <Grupo titulo="Dias e horário">
-          <fieldset className="flex flex-wrap gap-1.5">
-            <legend className="sr-only">Dias de atendimento</legend>
-            {DIAS.map((rot, i) => (
-              <label key={rot} className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-md border px-3 text-ui ${c.diasDaSemana.includes(i) ? "border-brand bg-brand/10 font-semibold text-brand" : "border-border text-fg-secondary"}`}>
-                <input
-                  type="checkbox"
-                  className="sr-only"
-                  checked={c.diasDaSemana.includes(i)}
-                  onChange={(e) => mudar({ diasDaSemana: e.target.checked ? [...c.diasDaSemana, i] : c.diasDaSemana.filter((x) => x !== i) })}
-                />
-                {rot}
-              </label>
-            ))}
-          </fieldset>
-          <FieldGrid columns="grid-cols-2 sm:grid-cols-[10rem_10rem]">
-            <CampoForm label="Abre" htmlFor="atd-abre">
-              <CampoHora id="atd-abre" value={c.abreAs} onChange={(v) => mudar({ abreAs: v })} />
-            </CampoForm>
-            <CampoForm label="Fecha" htmlFor="atd-fecha">
-              <CampoHora id="atd-fecha" value={c.fechaAs} onChange={(v) => mudar({ fechaAs: v })} />
-            </CampoForm>
-          </FieldGrid>
+          <DiasEHorario c={c} mudar={mudar} legenda="Dias de atendimento" />
         </Grupo>
         <Grupo titulo="Mensagens automáticas">
           <Checkbox
@@ -198,6 +251,8 @@ export function ConfiguracoesDoAtendimento(p: {
       </Card>
     );
   }
+
+  if (p.aba === "equipe" && recrutamento) return <Transbordo pessoas={p.transbordo} />;
 
   if (p.aba === "equipe") {
     return (
@@ -278,25 +333,63 @@ function Canais({ canais }: { canais: CanalNaTela[] }) {
   );
 }
 
+// ─── Transbordo (Recrutamento) ───────────────────────────────────────────────
+
+/**
+ * No Recrutamento quem atende é o assistente; a equipe entra quando ele passa
+ * a conversa (08/12/2026, MEL-1211). Leitura: a ordem de quem é avisado vem
+ * do código (`destinoDoAviso`), e quem opera o WhatsApp do Recrutamento é
+ * quem está no setor do módulo — muda no cadastro das pessoas.
+ */
+function Transbordo({ pessoas }: { pessoas: { id: string; nome: string }[] }) {
+  return (
+    <Card className="flex max-w-3xl flex-col gap-6 p-6">
+      <Grupo titulo="Quando o assistente passa a conversa">
+        <ol className="flex list-decimal flex-col gap-1 pl-5 text-ui text-fg">
+          <li>Avisa quem já assumiu a conversa.</li>
+          <li>Sem ninguém nela, avisa o responsável pela vaga da candidatura.</li>
+          <li>Sem vaga ligada, avisa quem opera o WhatsApp do Recrutamento.</li>
+        </ol>
+        <p className="text-helper text-fg-muted">O candidato recebe o aviso de transferência; fora do horário da equipe, o da aba Horário.</p>
+      </Grupo>
+      <Grupo titulo="Quem opera o WhatsApp do Recrutamento">
+        {pessoas.length === 0 ? (
+          <p className="text-ui text-fg-muted">Ninguém no setor do WhatsApp do Recrutamento.</p>
+        ) : (
+          <ul className="flex flex-wrap gap-1.5">
+            {pessoas.map((x) => (
+              <li key={x.id}>
+                <Selo tom="neutro">{x.nome}</Selo>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-helper text-fg-muted">Quem é do setor do módulo, e a administração do escritório. Muda no cadastro das pessoas.</p>
+      </Grupo>
+    </Card>
+  );
+}
+
 // ─── Desfechos ───────────────────────────────────────────────────────────────
 
-function Desfechos({ desfechos }: { desfechos: Desfecho[] }) {
+function Desfechos({ desfechos, canal }: { desfechos: Desfecho[]; canal: UsoDoCanal }) {
   const [painel, setPainel] = useState<{ id: string | null; label: string } | null>(null);
   const { ocupado, rodar } = useAcao();
+  const recrutamento = canal === "recrutamento";
   const ids = desfechos.map((d) => d.id);
   const mover = (i: number, delta: number) => {
     const n = [...ids];
     const j = i + delta;
     if (j < 0 || j >= n.length) return;
     [n[i], n[j]] = [n[j]!, n[i]!];
-    rodar(() => reordenarDesfechosAction(n));
+    rodar(() => reordenarDesfechosAction(n, canal));
   };
   const botao = "inline-flex items-center justify-center w-8 h-8 rounded-md text-fg-secondary hover:bg-surface-hover hover:text-fg disabled:opacity-40";
 
   return (
     <div className="flex max-w-3xl flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-card-title font-semibold text-fg">Opções do “Encerrar atendimento”</h2>
+        <h2 className="text-card-title font-semibold text-fg">{recrutamento ? "Opções do “Encerrar” na caixa do Recrutamento" : "Opções do “Encerrar atendimento”"}</h2>
         <Button variant="secondary" size="sm" onClick={() => setPainel({ id: null, label: "" })}>
           <Plus size={14} /> Novo desfecho
         </Button>
@@ -320,10 +413,13 @@ function Desfechos({ desfechos }: { desfechos: Desfecho[] }) {
             </Button>
           </li>
         ))}
-        <li className="flex min-h-11 items-center gap-2 border-t border-border bg-surface-2 px-3 text-ui text-fg-secondary">
-          <Lock size={15} aria-hidden /> <span className="flex-1">Outro (a pessoa escreve)</span>
-          <span className="text-micro text-fg-muted">sempre por último</span>
-        </li>
+        {/* No Recrutamento o "Outro" é um desfecho como os outros (era assim na caixa); o escrito à mão é só do escritório. */}
+        {!recrutamento && (
+          <li className="flex min-h-11 items-center gap-2 border-t border-border bg-surface-2 px-3 text-ui text-fg-secondary">
+            <Lock size={15} aria-hidden /> <span className="flex-1">Outro (a pessoa escreve)</span>
+            <span className="text-micro text-fg-muted">sempre por último</span>
+          </li>
+        )}
       </ul>
 
       <SlideOver open={painel !== null} onClose={() => setPainel(null)} title={painel?.id ? "Editar desfecho" : "Novo desfecho"} width="max-w-md">
@@ -334,11 +430,18 @@ function Desfechos({ desfechos }: { desfechos: Desfecho[] }) {
               e.preventDefault();
               const feito = () => setPainel(null);
               if (painel.id) rodar(() => editarDesfechoAction(painel.id!, { label: painel.label }), "Desfecho salvo.", feito);
-              else rodar(() => criarDesfechoAction(painel.label), "Desfecho criado.", feito);
+              else rodar(() => criarDesfechoAction(painel.label, canal), "Desfecho criado.", feito);
             }}
           >
             <CampoForm label="Nome" htmlFor="atd-desfecho" required>
-              <Input id="atd-desfecho" value={painel.label} onChange={(e) => setPainel({ ...painel, label: e.target.value })} maxLength={60} placeholder="Reunião marcada" autoFocus />
+              <Input
+                id="atd-desfecho"
+                value={painel.label}
+                onChange={(e) => setPainel({ ...painel, label: e.target.value })}
+                maxLength={recrutamento ? MAX_DESFECHO_DO_RECRUTAMENTO : 60}
+                placeholder={recrutamento ? "Entrevista marcada" : "Reunião marcada"}
+                autoFocus
+              />
             </CampoForm>
             <PeDoPainel ocupado={ocupado} pronto={!!painel.label.trim()} onCancelar={() => setPainel(null)} />
           </form>
@@ -356,17 +459,21 @@ function PeDoPainel({ ocupado, pronto, onCancelar }: { ocupado: boolean; pronto:
 // ─── Mensagens prontas ───────────────────────────────────────────────────────
 
 const CAMPOS = ["{nome do contato}", "{empresa}", "{seu nome}", "{seu setor}"];
+/** No Recrutamento a conversa é com o candidato, sem empresa nem setor. */
+const CAMPOS_DO_RECRUTAMENTO = ["{nome do contato}", "{seu nome}"];
 
-function MensagensPadrao({ mensagens, setores }: { mensagens: Mensagem[]; setores: Setor[] }) {
+function MensagensPadrao({ mensagens, setores, canal }: { mensagens: Mensagem[]; setores: Setor[]; canal: UsoDoCanal }) {
   const vazia: Mensagem = { id: "", titulo: "", sectorCode: null, texto: "", ativo: true };
   const [form, setForm] = useState<Mensagem | null>(null);
   const { ocupado, rodar } = useAcao();
+  const recrutamento = canal === "recrutamento";
+  const campos = recrutamento ? CAMPOS_DO_RECRUTAMENTO : CAMPOS;
   const nomeDoSetor = (code: string | null) => (code ? (setores.find((s) => s.code === code)?.label ?? code) : "Todos");
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-card-title font-semibold text-fg">Textos prontos da conversa</h2>
+        <h2 className="text-card-title font-semibold text-fg">{recrutamento ? "Textos prontos da conversa com o candidato" : "Textos prontos da conversa"}</h2>
         <Button variant="secondary" size="sm" onClick={() => setForm(vazia)}>
           <Plus size={14} /> Nova mensagem
         </Button>
@@ -379,7 +486,7 @@ function MensagensPadrao({ mensagens, setores }: { mensagens: Mensagem[]; setore
             <thead>
               <tr>
                 <th className="px-3">Título</th>
-                <th className="px-3">Para</th>
+                {!recrutamento && <th className="px-3">Para</th>}
                 <th className="px-3">Texto</th>
                 <CabecalhoDeAcoes className="px-3" />
               </tr>
@@ -393,7 +500,7 @@ function MensagensPadrao({ mensagens, setores }: { mensagens: Mensagem[]; setore
                       {!m.ativo && <span className="text-fg-muted"> (desligada)</span>}
                     </TextoDaCelula>
                   </td>
-                  <td className="px-3 text-fg-secondary">{nomeDoSetor(m.sectorCode)}</td>
+                  {!recrutamento && <td className="px-3 text-fg-secondary">{nomeDoSetor(m.sectorCode)}</td>}
                   <td className="px-3 text-fg-secondary">
                     <TextoDaCelula largura="max-w-md">{m.texto}</TextoDaCelula>
                   </td>
@@ -427,28 +534,30 @@ function MensagensPadrao({ mensagens, setores }: { mensagens: Mensagem[]; setore
             className="flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              rodar(() => salvarMensagemPadraoAction({ ...form, id: form.id || null }), form.id ? "Mensagem salva." : "Mensagem criada.", () => setForm(null));
+              rodar(() => salvarMensagemPadraoAction({ ...form, id: form.id || null }, canal), form.id ? "Mensagem salva." : "Mensagem criada.", () => setForm(null));
             }}
           >
             <CampoForm label="Título" htmlFor="atd-msg-titulo" required>
               <Input id="atd-msg-titulo" value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} maxLength={80} autoFocus />
             </CampoForm>
-            <CampoForm label="Para" htmlFor="atd-msg-para">
-              <Select id="atd-msg-para" value={form.sectorCode ?? ""} onChange={(e) => setForm({ ...form, sectorCode: e.target.value || null })}>
-                <option value="">Todos os setores</option>
-                {setores.map((s) => (
-                  <option key={s.code} value={s.code}>
-                    {s.label}
-                  </option>
-                ))}
-              </Select>
-            </CampoForm>
+            {!recrutamento && (
+              <CampoForm label="Para" htmlFor="atd-msg-para">
+                <Select id="atd-msg-para" value={form.sectorCode ?? ""} onChange={(e) => setForm({ ...form, sectorCode: e.target.value || null })}>
+                  <option value="">Todos os setores</option>
+                  {setores.map((s) => (
+                    <option key={s.code} value={s.code}>
+                      {s.label}
+                    </option>
+                  ))}
+                </Select>
+              </CampoForm>
+            )}
             <CampoForm label="Texto" htmlFor="atd-msg-texto" required>
               <Textarea id="atd-msg-texto" rows={5} value={form.texto} onChange={(e) => setForm({ ...form, texto: e.target.value })} />
             </CampoForm>
             <div className="flex flex-wrap items-center gap-1.5 text-fs-2 text-fg-muted">
               Inserir:
-              {CAMPOS.map((campo) => (
+              {campos.map((campo) => (
                 <button key={campo} type="button" className="h-7 rounded-full border border-border-strong px-2 text-fg hover:bg-surface-hover" onClick={() => setForm({ ...form, texto: `${form.texto}${form.texto && !form.texto.endsWith(" ") ? " " : ""}${campo}` })}>
                   {campo}
                 </button>
@@ -465,18 +574,22 @@ function MensagensPadrao({ mensagens, setores }: { mensagens: Mensagem[]; setore
 
 // ─── Modelos da Meta ─────────────────────────────────────────────────────────
 
-function ModelosDaMeta({ modelos }: { modelos: Modelo[] }) {
+function ModelosDaMeta({ modelos, canal }: { modelos: Modelo[]; canal: UsoDoCanal }) {
   const vazio: Modelo = { id: "", rotulo: "", nomeNaMeta: "", idioma: "pt_BR", texto: "", ativo: true };
   const [form, setForm] = useState<Modelo | null>(null);
   const { ocupado, rodar } = useAcao();
+  const recrutamento = canal === "recrutamento";
   return (
     <div className="flex max-w-3xl flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-card-title font-semibold text-fg">Modelos do “Retomar conversa”</h2>
+        <h2 className="text-card-title font-semibold text-fg">{recrutamento ? "Modelos aprovados do número do Recrutamento" : "Modelos do “Retomar conversa”"}</h2>
         <Button variant="secondary" size="sm" onClick={() => setForm(vazio)}>
           <Plus size={14} /> Novo modelo
         </Button>
       </div>
+      {recrutamento && (
+        <p className="text-helper text-fg-muted">Cadastre aqui os modelos aprovados na Meta para o número do Recrutamento. A caixa do Recrutamento ainda não retoma conversa por modelo.</p>
+      )}
       {modelos.length === 0 ? (
         <p className="text-ui text-fg-muted">Nenhum modelo cadastrado.</p>
       ) : (
@@ -509,7 +622,7 @@ function ModelosDaMeta({ modelos }: { modelos: Modelo[] }) {
             className="flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              rodar(() => salvarModeloAction({ ...form, id: form.id || null }), form.id ? "Modelo salvo." : "Modelo cadastrado.", () => setForm(null));
+              rodar(() => salvarModeloAction({ ...form, id: form.id || null }, canal), form.id ? "Modelo salvo." : "Modelo cadastrado.", () => setForm(null));
             }}
           >
             <CampoForm label="Nome na tela" htmlFor="atd-mod-rotulo" required>

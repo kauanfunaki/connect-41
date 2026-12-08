@@ -16,7 +16,9 @@ import {
   podeResponder,
 } from "./acesso";
 import { avisarDecisao, avisarEncaminhamento, avisarPedido, avisarTransferencia } from "./avisos";
-import { desfechosDoEscritorio, lerConfiguracao, nomesDosContatos, setoresQueAtendem } from "./dados";
+import { desfechosDoCanal, desfechosDoEscritorio, lerConfiguracao, nomesDosContatos, setoresQueAtendem } from "./dados";
+import { lerCanal, type UsoDoCanal } from "./telaDeConfiguracao";
+import { MAX_DESFECHO_DO_RECRUTAMENTO } from "@/lib/whatsapp/atendimentos";
 import {
   DESFECHO_OUTRO,
   MAX_DESFECHO,
@@ -423,7 +425,7 @@ export async function salvarConfiguracao(
   const veemTudo = pedidos.filter((q) => (q.tipo === "PESSOA" ? pessoasValidas.has(q.id) : ativos.has(q.id) && q.id !== c.cfg.triagem));
   await lerConfiguracao(c.ctx.tenantId);
   await prisma.atendimentoConfig.update({
-    where: { tenantId: c.ctx.tenantId },
+    where: { tenantId_canal: { tenantId: c.ctx.tenantId, canal: "escritorio" } },
     data: {
       integrationId: p.integrationId,
       diasDaSemana: diasDoHorario(p.diasDaSemana.join(",")).join(","),
@@ -443,15 +445,59 @@ export async function salvarConfiguracao(
   await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.configurar", entityType: "AtendimentoConfig", entityId: c.ctx.tenantId });
 }
 
-export async function criarDesfecho(c: Contexto, label: string) {
+/**
+ * O Horário do canal do Recrutamento (08/12/2026, MEL-1211, decisão 2.4): o
+ * horário da equipe e as duas mensagens do assistente — a apresentação
+ * (`boasVindas`) e o aviso de fora do horário. Grava só a linha do canal do
+ * Recrutamento; a do escritório não muda. Vazio volta ao texto de sempre.
+ */
+export async function salvarConfiguracaoDoRecrutamento(
+  c: Contexto,
+  p: { diasDaSemana: number[]; abreAs: string; fechaAs: string; boasVindas: string; foraDoHorario: string }
+) {
+  exigir(podeConfigurar(c.ctx, c.cfg), "Só o administrador ou o gestor da triagem muda as configurações.");
+  exigir(HORA.test(p.abreAs) && HORA.test(p.fechaAs), "Use o formato 08:00 nos horários.");
+  exigir(p.abreAs < p.fechaAs, "O horário de abrir vem antes do de fechar.");
+  // Lista vazia vira "" e o `diasDoHorario` leria um domingo: confere antes.
+  const dias = p.diasDaSemana.length > 0 ? diasDoHorario(p.diasDaSemana.join(",")) : [];
+  exigir(dias.length > 0, "Marque ao menos um dia.");
+  await lerConfiguracao(c.ctx.tenantId, "recrutamento");
+  await getPrisma().atendimentoConfig.update({
+    where: { tenantId_canal: { tenantId: c.ctx.tenantId, canal: "recrutamento" } },
+    data: {
+      diasDaSemana: dias.join(","),
+      abreAs: p.abreAs,
+      fechaAs: p.fechaAs,
+      boasVindas: p.boasVindas.trim().slice(0, 1000) || null,
+      foraDoHorario: p.foraDoHorario.trim().slice(0, 1000) || null,
+      updatedById: c.ctx.userId,
+    },
+  });
+  await logAudit({
+    tenantId: c.ctx.tenantId,
+    userId: c.ctx.userId,
+    action: "atendimento.configurar",
+    entityType: "AtendimentoConfig",
+    entityId: c.ctx.tenantId,
+    metadata: { canal: "recrutamento" },
+  });
+}
+
+/** O maior nome de desfecho do canal: o do Recrutamento é gravado no atendimento, numa coluna de 40. */
+function maxDoDesfecho(canal: UsoDoCanal): number {
+  return canal === "recrutamento" ? MAX_DESFECHO_DO_RECRUTAMENTO : 60;
+}
+
+export async function criarDesfecho(c: Contexto, label: string, canal: UsoDoCanal = "escritorio") {
   exigir(podeConfigurar(c.ctx, c.cfg), "Só o administrador ou o gestor da triagem muda os desfechos.");
   const l = label.trim();
-  exigir(l.length > 0 && l.length <= 60, "O desfecho tem de 1 a 60 caracteres.");
+  const max = maxDoDesfecho(canal);
+  exigir(l.length > 0 && l.length <= max, `O desfecho tem de 1 a ${max} caracteres.`);
   const prisma = getPrisma();
-  const lista = await desfechosDoEscritorio(c.ctx.tenantId, true);
+  const lista = await desfechosDoCanal(c.ctx.tenantId, canal, true);
   exigir(!lista.some((d) => d.label.toLowerCase() === l.toLowerCase()), "Esse desfecho já existe.");
-  const d = await prisma.atendimentoDesfecho.create({ data: { tenantId: c.ctx.tenantId, label: l, ordem: lista.length } });
-  await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.desfecho.criar", entityType: "AtendimentoDesfecho", entityId: d.id, metadata: { label: l } });
+  const d = await prisma.atendimentoDesfecho.create({ data: { tenantId: c.ctx.tenantId, canal, label: l, ordem: lista.length } });
+  await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.desfecho.criar", entityType: "AtendimentoDesfecho", entityId: d.id, metadata: { label: l, canal } });
 }
 
 export async function editarDesfecho(c: Contexto, id: string, p: { label?: string; ativo?: boolean }) {
@@ -460,43 +506,55 @@ export async function editarDesfecho(c: Contexto, id: string, p: { label?: strin
   const d = await prisma.atendimentoDesfecho.findFirst({ where: { id, tenantId: c.ctx.tenantId } });
   exigir(!!d, "Desfecho não encontrado.");
   const label = p.label?.trim();
-  if (label !== undefined) exigir(label.length > 0 && label.length <= 60, "O desfecho tem de 1 a 60 caracteres.");
+  const max = maxDoDesfecho(lerCanal(d.canal));
+  if (label !== undefined) exigir(label.length > 0 && label.length <= max, `O desfecho tem de 1 a ${max} caracteres.`);
   await prisma.atendimentoDesfecho.update({ where: { id }, data: { ...(label ? { label } : {}), ...(p.ativo !== undefined ? { ativo: p.ativo } : {}) } });
-  await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.desfecho.editar", entityType: "AtendimentoDesfecho", entityId: id, metadata: { antes: d.label, depois: label ?? d.label, ativo: p.ativo } });
+  await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.desfecho.editar", entityType: "AtendimentoDesfecho", entityId: id, metadata: { antes: d.label, depois: label ?? d.label, ativo: p.ativo, canal: d.canal } });
 }
 
-export async function reordenarDesfechos(c: Contexto, ids: string[]) {
+export async function reordenarDesfechos(c: Contexto, ids: string[], canal: UsoDoCanal = "escritorio") {
   exigir(podeConfigurar(c.ctx, c.cfg), "Só o administrador ou o gestor da triagem muda os desfechos.");
   const prisma = getPrisma();
-  const atuais = await prisma.atendimentoDesfecho.findMany({ where: { tenantId: c.ctx.tenantId }, select: { id: true } });
+  const atuais = await prisma.atendimentoDesfecho.findMany({ where: { tenantId: c.ctx.tenantId, canal }, select: { id: true } });
   const validos = new Set(atuais.map((d) => d.id));
   exigir(ids.length === validos.size && ids.every((i) => validos.has(i)), "A lista mudou. Atualize a tela.");
   await prisma.$transaction(ids.map((id, ordem) => prisma.atendimentoDesfecho.update({ where: { id }, data: { ordem } })));
-  await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.desfecho.ordenar", entityType: "AtendimentoDesfecho", entityId: c.ctx.tenantId });
+  await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.desfecho.ordenar", entityType: "AtendimentoDesfecho", entityId: c.ctx.tenantId, metadata: { canal } });
 }
 
-export async function salvarMensagemPadrao(c: Contexto, p: { id: string | null; titulo: string; sectorCode: string | null; texto: string; ativo: boolean }) {
+/**
+ * Cria ou edita uma mensagem pronta do canal. No Recrutamento não há setor
+ * (a mensagem vale para a caixa inteira) e só quem configura mexe; a edição
+ * segue o canal da própria mensagem, não o que veio da tela.
+ */
+export async function salvarMensagemPadrao(
+  c: Contexto,
+  p: { id: string | null; titulo: string; sectorCode: string | null; texto: string; ativo: boolean },
+  canalPedido: UsoDoCanal = "escritorio"
+) {
   const titulo = p.titulo.trim();
   const texto = p.texto.trim();
   exigir(titulo.length > 0 && titulo.length <= 80, "O título tem de 1 a 80 caracteres.");
   exigir(texto.length > 0 && texto.length <= MAX_TEXTO, "Escreva o texto da mensagem.");
   const prisma = getPrisma();
+  const atual = p.id ? await prisma.atendimentoMensagemPadrao.findFirst({ where: { id: p.id, tenantId: c.ctx.tenantId } }) : null;
+  if (p.id) exigir(!!atual, "Mensagem não encontrada.");
+  const canal = atual ? lerCanal(atual.canal) : canalPedido;
+  const sectorCode = canal === "recrutamento" ? null : p.sectorCode;
   const podeTodos = podeConfigurar(c.ctx, c.cfg);
   // O gestor de um setor cuida das mensagens do setor dele; as de todos, só quem configura.
-  const podeEsse = p.sectorCode ? podeTodos || (c.ctx.role === "SECTOR_ADMIN" && c.ctx.sectors.includes(p.sectorCode)) : podeTodos;
+  const podeEsse = sectorCode ? podeTodos || (c.ctx.role === "SECTOR_ADMIN" && c.ctx.sectors.includes(sectorCode)) : podeTodos;
   exigir(podeEsse, "Você não pode mudar as mensagens padrão desse setor.");
-  if (p.sectorCode) {
+  if (sectorCode) {
     const maps = await getSectorMaps(c.ctx.tenantId);
-    exigir(maps.options.some((o) => o.value === p.sectorCode), "Escolha um setor ativo.");
+    exigir(maps.options.some((o) => o.value === sectorCode), "Escolha um setor ativo.");
   }
-  if (p.id) {
-    const atual = await prisma.atendimentoMensagemPadrao.findFirst({ where: { id: p.id, tenantId: c.ctx.tenantId } });
-    exigir(!!atual, "Mensagem não encontrada.");
-    await prisma.atendimentoMensagemPadrao.update({ where: { id: p.id }, data: { titulo, texto, sectorCode: p.sectorCode, ativo: p.ativo } });
-    await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.mensagem_padrao.editar", entityType: "AtendimentoMensagemPadrao", entityId: p.id });
+  if (atual) {
+    await prisma.atendimentoMensagemPadrao.update({ where: { id: atual.id }, data: { titulo, texto, sectorCode, ativo: p.ativo } });
+    await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.mensagem_padrao.editar", entityType: "AtendimentoMensagemPadrao", entityId: atual.id, metadata: { canal } });
   } else {
-    const m = await prisma.atendimentoMensagemPadrao.create({ data: { tenantId: c.ctx.tenantId, titulo, texto, sectorCode: p.sectorCode, ativo: p.ativo } });
-    await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.mensagem_padrao.criar", entityType: "AtendimentoMensagemPadrao", entityId: m.id });
+    const m = await prisma.atendimentoMensagemPadrao.create({ data: { tenantId: c.ctx.tenantId, canal, titulo, texto, sectorCode, ativo: p.ativo } });
+    await logAudit({ tenantId: c.ctx.tenantId, userId: c.ctx.userId, action: "atendimento.mensagem_padrao.criar", entityType: "AtendimentoMensagemPadrao", entityId: m.id, metadata: { canal } });
   }
 }
 
