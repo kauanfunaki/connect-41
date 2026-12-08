@@ -69,14 +69,17 @@ const PROVEDOR: Record<string, string> = { ANTHROPIC: "Anthropic", OPENAI: "Open
 export default async function CeciPage({ searchParams }: { searchParams: Promise<{ aba?: string | string[] }> }) {
   const { ctx } = await abrirTelaDoModulo("tech_ceci");
   const tenantId = ctx.tenantId!;
-  const aba = lerAbaDaCeci((await searchParams).aba);
   const podeAjustar = podeAjustarIa(ctx.role);
+  // As Respostas mostram o texto das perguntas e respostas com 👎: até 07/12 só o
+  // Administrador via (em /admin/ia). Continua assim até o Kauan decidir (tema 18B).
+  const lida = lerAbaDaCeci((await searchParams).aba);
+  const aba: AbaDaCeci = lida === "respostas" && !podeAjustar ? "acompanhamento" : lida;
   const agora = new Date();
 
   // Sem config de tenant não há IA (a chave pelo ambiente saiu em 23/09).
   const config = await getPrisma().tenantAiConfig.findUnique({ where: { tenantId }, select: { provider: true, model: true } });
 
-  const abas = ABAS_DA_CECI.map((a) => ({ chave: a.chave, rotulo: a.rotulo, href: hrefDaAbaDaCeci(a.chave), icone: ICONE_DA_ABA[a.chave] }));
+  const abas = ABAS_DA_CECI.filter((a) => a.chave !== "respostas" || podeAjustar).map((a) => ({ chave: a.chave, rotulo: a.rotulo, href: hrefDaAbaDaCeci(a.chave), icone: ICONE_DA_ABA[a.chave] }));
 
   return (
     <PageContainer>
@@ -109,7 +112,7 @@ export default async function CeciPage({ searchParams }: { searchParams: Promise
 
       {aba === "acompanhamento" && <Acompanhamento tenantId={tenantId} agora={agora} />}
       {aba === "agentes" && <Agentes tenantId={tenantId} agora={agora} config={config} podeAjustar={podeAjustar} />}
-      {aba === "respostas" && <Respostas tenantId={tenantId} agora={agora} />}
+      {aba === "respostas" && podeAjustar && <Respostas tenantId={tenantId} agora={agora} />}
       {aba === "chamadas" && <Chamadas tenantId={tenantId} agora={agora} />}
       {aba === "quem-usa" && <QuemUsa tenantId={tenantId} podeAjustar={podeAjustar} />}
     </PageContainer>
