@@ -1,4 +1,4 @@
-import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
+import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
 import { notFound } from "next/navigation";
 import { AlertTriangle, CheckCircle2, FileText, Send } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -6,8 +6,6 @@ import { PageContainer } from "@/components/shared/PageContainer";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { NotaDeFonte } from "@/components/shared/NotaDeFonte";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { CampoMes } from "@/components/ui/CampoMes";
-import { Button } from "@/components/ui/Button";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
 import { GuiaPaga } from "@/components/autorizacoes/GuiaPaga";
@@ -58,12 +56,8 @@ export default async function GuiasDoMesPage({ searchParams }: { searchParams: P
       <PageHeader
         title="Guias do mês"
         action={
-          <FormularioDeFiltro action="/autorizacoes/guias" className="flex items-center gap-2">
-            <CampoMes compact name="mes" defaultValue={mes} className="w-40" aria-label="Mês" />
-            <Button type="submit" variant="secondary" size="sm">
-              Aplicar
-            </Button>
-          </FormularioDeFiltro>
+          // A pílula de Competência (07/12/2026, MEL-1214): era o mês com o "Aplicar".
+          <PilulaDeCompetencia intervalo={false} de={mes} nomeDe="mes" ligada />
         }
       />
 

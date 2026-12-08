@@ -73,7 +73,7 @@ export async function contatosDaEmpresa(tenantId: string, companyId: string): Pr
 export async function listarContatos(tenantId: string, f: FiltroDosContatos, pagina: { numero: number; tamanho: number }) {
   const prisma = getPrisma();
   const where = ondeOsContatos(tenantId, f);
-  const [linhas, total, inativos] = await Promise.all([
+  const [linhas, total, ativos, inativos] = await Promise.all([
     prisma.contact.findMany({
       where,
       orderBy: { name: "asc" },
@@ -93,11 +93,13 @@ export async function listarContatos(tenantId: string, f: FiltroDosContatos, pag
       },
     }),
     prisma.contact.count({ where }),
-    // Os inativos que o padrão (só ativos) deixa de fora — a barra avisa.
-    (f.situacao ?? "ativos") === "ativos" ? prisma.contact.count({ where: ondeOsContatos(tenantId, { ...f, situacao: "inativos" }) }) : Promise.resolve(0),
+    // As abas de situação do painel do Filtros contam as duas (07/12/2026, MEL-1206).
+    prisma.contact.count({ where: ondeOsContatos(tenantId, { ...f, situacao: "ativos" }) }),
+    prisma.contact.count({ where: ondeOsContatos(tenantId, { ...f, situacao: "inativos" }) }),
   ]);
   return {
     total,
+    ativos,
     inativos,
     linhas: linhas.map(
       (c): LinhaDeContato => ({

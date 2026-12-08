@@ -295,3 +295,48 @@ export function atalhosDePeriodo(hoje: string): Atalho[] {
     },
   ];
 }
+
+// ── Competência: atalhos e texto da pílula (07/12/2026, MEL-1214) ─────────
+//
+// A pílula de Competência das telas por mês (o Fiscal): os atalhos e o texto
+// do que está escolhido, como a de Período faz por dia.
+
+/** Os atalhos da competência: um mês (mês só) ou um intervalo de meses. */
+export function atalhosDeCompetencia(hoje: string, { intervalo = true }: { intervalo?: boolean } = {}): Atalho[] {
+  const d = lerIso(hoje);
+  if (!d) return [];
+  const este = mesIso(d.ano, d.mes);
+  const anterior = somarMeses(d.ano, d.mes, -1);
+  const passado = mesIso(anterior.ano, anterior.mes);
+  if (!intervalo) return [
+    { rotulo: "Este mês", de: este, ate: este },
+    { rotulo: "Mês passado", de: passado, ate: passado },
+  ];
+  const seis = somarMeses(d.ano, d.mes, -5);
+  return [
+    { rotulo: "Este mês", de: este, ate: este },
+    { rotulo: "Mês passado", de: passado, ate: passado },
+    { rotulo: "Últimos 6 meses", de: mesIso(seis.ano, seis.mes), ate: este },
+    { rotulo: "Este ano", de: mesIso(d.ano, 1), ate: este },
+  ];
+}
+
+/** "nov 2026", "jun a nov 2026", "nov 2025 a mar 2026", "ano de 2026". */
+export function competenciaPorExtenso(de: string, ate: string = de): string {
+  const ano = lerAnoIso(de);
+  if (ano !== null) return `ano de ${ano}`;
+  const a = lerMesIso(de);
+  const b = lerMesIso(ate);
+  if (!a) return "";
+  if (!b || (a.ano === b.ano && a.mes === b.mes)) return mesPorExtenso(de);
+  if (a.ano === b.ano) return `${mesCurto(a.mes)} a ${mesPorExtenso(ate)}`;
+  return `${mesPorExtenso(de)} a ${mesPorExtenso(ate)}`;
+}
+
+/** Quantos meses do primeiro ao último, contando os dois ("2026-06", "2026-11" → 6). */
+export function mesesNoIntervalo(de: string, ate: string): number {
+  const a = lerMesIso(de);
+  const b = lerMesIso(ate);
+  if (!a || !b) return 0;
+  return (b.ano - a.ano) * 12 + (b.mes - a.mes) + 1;
+}

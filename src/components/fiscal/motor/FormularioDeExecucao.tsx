@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
-import { CampoData } from "@/components/ui/CampoData";
+import { CampoPeriodo } from "@/components/ui/CampoPeriodo";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
@@ -74,8 +74,9 @@ export function FormularioDeExecucao({ raiz, estabelecimentos, estabelecimentoId
           <option value="">Selecione</option>
           {estabelecimentos.map((e) => <option key={e.id} value={e.id} disabled={!e.ativo}>{e.rotulo}{e.ativo ? "" : " (inativo)"}</option>)}
         </Select></CampoFiscal>
-        <CampoFiscal nome="Data inicial"><CampoData aria-label="Data inicial" value={p.dataIni} onChange={(v) => campo("dataIni", v)} /></CampoFiscal>
-        <CampoFiscal nome="Data final"><CampoData aria-label="Data final" value={p.dataFim} onChange={(v) => campo("dataFim", v)} /></CampoFiscal>
+        {/* O período numa caixa só, com os atalhos (07/12/2026, Notion 07/12
+            ponto 37, MEL-1214): eram "Data inicial" e "Data final" soltas. */}
+        <CampoFiscal nome="Período" className="sm:col-span-2"><CampoPeriodo aria-label="Período" de={p.dataIni} ate={p.dataFim} onChange={(v) => setP((a) => ({ ...a, dataIni: v.de, dataFim: v.ate }))} /></CampoFiscal>
       </div>
       <div className="mt-4 flex flex-wrap gap-5">
         {(["first_mile", "last_mile"] as const).map((etapa) => <Checkbox key={etapa} id={`motor-${etapa}`} label={ETAPAS_DA_EXTRACAO[etapa]} checked={p.etapas.includes(etapa)} onChange={(e) => campo("etapas", e.target.checked ? [...p.etapas, etapa] : p.etapas.filter((v) => v !== etapa))} />)}

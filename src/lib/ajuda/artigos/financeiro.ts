@@ -836,7 +836,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Credencial do setor: cadastrar, editar e marcar quem não vê é da coordenação do setor. Excluir é só do Administrador ou do Super Admin, e não pode ser desfeito.",
       "Credencial pessoal: qualquer pessoa do setor cadastra a sua. Só quem cadastrou edita e exclui; o Administrador também pode excluí-la (quando alguém sai da equipe), sem nunca ver a senha.",
       "O Administrador e o Super Admin não podem ser marcados em “Todos do setor, menos…”: eles gerenciam todas as credenciais do setor.",
-      "Para ver só as pessoais ou só as do setor, use o funil da coluna “Quem vê”.",
+      "Para ver só as pessoais ou só as do setor, clique em “Filtros” e escolha “Quem vê”.",
     ],
   },
 

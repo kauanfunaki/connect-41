@@ -1,6 +1,6 @@
 import { Pagination } from "@/components/shared/Pagination";
 import { Plus, Users } from "lucide-react";
-import { CascoDaTabela, ForaDaLista, contarItens } from "@/components/shared/CascoDaTabela";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { getPrisma } from "@/lib/prisma";
 import { PersonType } from "@/generated/prisma/enums";
 import { canWrite } from "@/lib/auth/context";
@@ -21,9 +21,7 @@ import { formatInstantDate } from "@/lib/format";
 import {
   resolvePersonActiveFilter,
   personActiveWhere,
-  estaOcultandoInativos,
-  campoDaSituacaoDaPessoa,
-  SITUACAO_TODOS,
+  situacaoDaPessoa,
 } from "@/lib/personActiveFilter";
 import { definirAtivoPessoasEmMassa } from "./actions";
 
@@ -56,7 +54,6 @@ export default async function PessoasPage({
   const pageNum = Math.max(1, parseInt(page ?? "1"));
   // Sem `?situacao=`, a listagem traz só quem está ativo — ver src/lib/personActiveFilter.ts.
   const situacaoFiltro = resolvePersonActiveFilter(situacao);
-  const ocultandoInativos = estaOcultandoInativos(situacaoFiltro);
 
   const baseWhere = {
     type: PersonType.COLABORADOR,
@@ -70,10 +67,12 @@ export default async function PessoasPage({
 
   const where = { ...baseWhere, ...personActiveWhere(situacaoFiltro) };
 
-  // Quantos ficaram de fora — a tela avisa em vez de deixar parecer que sumiram.
-  const ocultos = ocultandoInativos
-    ? await prisma.person.count({ where: { ...baseWhere, active: false } })
-    : 0;
+  // As abas de situação do painel contam as duas (07/12/2026, MEL-1206): a
+  // tela diz quantos inativos há em vez de deixar parecer que sumiram.
+  const [ativos, inativos] = await Promise.all([
+    prisma.person.count({ where: { ...baseWhere, active: true } }),
+    prisma.person.count({ where: { ...baseWhere, active: false } }),
+  ]);
 
   const [people, total] = await Promise.all([
     prisma.person.findMany({
@@ -131,13 +130,12 @@ export default async function PessoasPage({
           painel do Filtros continua o mesmo (modelo aprovado), na barra. */}
       <CascoDaTabela
         contagem={contarItens(total, "pessoa", "pessoas")}
-        // O aviso dos inativos fica na barra, ao lado da contagem (25/11/2026, melhoria-814).
-        fora={<ForaDaLista n={ocultos} um="inativa oculta" varios="inativas ocultas" href={buildUrl({ situacao: SITUACAO_TODOS, page: "1" })} acao="Mostrar todas" />}
         busca={<DebouncedSearchInput placeholder="Buscar por nome…" className="w-72 max-w-full" />}
         filtros={
           // Sem filtro de empresa: interno da 41 não tem empresa cliente. No
-          // `FiltrosDaTela` desde 04/12/2026 (MEL-1068), com a etiqueta do filtro ligado.
-          <FiltrosDaTela naBarra campos={[campoDaSituacaoDaPessoa()]} />
+          // `FiltrosDaTela` desde 04/12/2026 (MEL-1068), com a etiqueta do filtro
+          // ligado; a situação em abas no topo do painel desde 07/12/2026 (MEL-1206).
+          <FiltrosDaTela naBarra campos={[]} situacao={situacaoDaPessoa({ ativos, inativos }, { feminino: true })} />
         }
       >
       {people.length === 0 ? (

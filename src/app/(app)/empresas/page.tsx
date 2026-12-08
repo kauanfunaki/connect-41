@@ -1,5 +1,5 @@
 import { Building2, Plus } from "lucide-react";
-import { CascoDaTabela, ForaDaLista, contarItens } from "@/components/shared/CascoDaTabela";
+import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -15,16 +15,15 @@ import { idsDaPagina } from "@/lib/companyHierarchy";
 import {
   resolveCompanyStatusFilter,
   companyStatusWhere,
-  estaOcultandoInativas,
   valorSelecionado,
   STATUS_OCULTOS_POR_PADRAO,
+  STATUS_INATIVAS,
   STATUS_TODOS,
 } from "@/lib/companyStatusFilter";
 import { atualizarStatusEmMassa, excluirEmpresasEmMassa } from "./actions";
 import { Pagination } from "@/components/shared/Pagination";
 import { opcoesDeRegime, ondeDoRegime, opcoesDeLocal, ondeDoLocal } from "@/lib/filtrosDaListaDeEmpresas";
 import { lerLista } from "@/lib/filtroNaUrl";
-import { FiltrosDasColunasNaUrl } from "@/components/shared/FiltroDeColunas";
 
 const STATUS_LABEL: Record<CompanyStatus, string> = {
   PROSPECT: "Prospecto",
@@ -40,15 +39,6 @@ const STATUS_COLOR: Record<CompanyStatus, string> = {
   CHURNED:  "var(--c41-fg-muted)",
 };
 
-// PROSPECT entrou na lista: sem ele, empresa em prospecção só era alcançável pelo
-// "todos os status", e agora que o padrão esconde as inativas ficaria ainda mais escondida.
-const FILTER_TABS: { value: CompanyStatus; label: string }[] = [
-  { value: "ACTIVE",   label: "Ativo" },
-  { value: "PROSPECT", label: "Prospecto" },
-  { value: "INACTIVE", label: "Inativo" },
-  { value: "CHURNED",  label: "Cancelado" },
-];
-
 const PER_PAGE = 20;
 
 export default async function EmpresasPage({
@@ -58,7 +48,7 @@ export default async function EmpresasPage({
     search?: string;
     status?: string;
     page?: string;
-    /** Funil das colunas — parâmetro repetido, um por valor escolhido. */
+    /** Regime e Localização do painel do Filtros (eram o funil das colunas, que repetia o parâmetro). */
     regime?: string | string[];
     local?: string | string[];
   }>;
@@ -75,21 +65,21 @@ export default async function EmpresasPage({
   const pageNum = Math.max(1, parseInt(page ?? "1"));
   // Sem `?status=`, a listagem esconde inativas e canceladas — ver src/lib/companyStatusFilter.ts.
   const statusFiltro = resolveCompanyStatusFilter(status);
-  const ocultandoInativas = estaOcultandoInativas(statusFiltro);
   const statusFilter = valorSelecionado(statusFiltro);
 
-  const whereBase = {
+  const whereSemStatus = {
     ...(await scopedCompanyWhere(ctx)),
     ...(search ? { OR: [{ name: { contains: search } }, { externalId: { contains: search } }] } : {}),
-    ...companyStatusWhere(statusFiltro),
   };
+  const whereBase = { ...whereSemStatus, ...companyStatusWhere(statusFiltro) };
 
-  // Funil de Regime e Localização (polimento de 30/09). A lista é paginada,
-  // então filtra aqui, na base inteira — ver `FiltroDaColunaNaUrl`. Primeiro
-  // os regimes brutos que existem (o funil escolhe o resumo, e o `where`
-  // precisa dos textos que resumem nele); depois as opções de cada coluna em
-  // cascata: o funil de regime conta só o que passa pelo de local, e vice-versa.
-  const brutos = await prisma.company.groupBy({ by: ["taxRegime"], where: whereBase });
+  // Regime e Localização (polimento de 30/09; no painel do Filtros desde
+  // 07/12/2026, MEL-1206 — eram o funil da coluna). A lista é paginada, então
+  // filtra aqui, na base inteira. Primeiro os regimes brutos que existem (o
+  // filtro escolhe o resumo, e o `where` precisa dos textos que resumem nele),
+  // de todas as situações, que as abas contam; depois as opções de cada campo
+  // em cascata: o de regime conta só o que passa pelo de local, e vice-versa.
+  const brutos = await prisma.company.groupBy({ by: ["taxRegime"], where: whereSemStatus });
   const ondeRegime = ondeDoRegime(regimes, brutos.map((b) => b.taxRegime));
   const ondeLocal = ondeDoLocal(locais);
   const [gruposDeRegime, gruposDeLocal] = await Promise.all([
@@ -103,18 +93,12 @@ export default async function EmpresasPage({
   const where = { AND: [whereBase, ondeRegime, ondeLocal] };
   const temFiltroDeColuna = regimes.length > 0 || locais.length > 0;
 
-  // Quantas estão escondidas agora — a tela avisa em vez de deixar o usuário achar
-  // que a base encolheu.
-  const ocultas = ocultandoInativas
-    ? await prisma.company.count({
-        where: {
-          ...(await scopedCompanyWhere(ctx)),
-          ...(search ? { OR: [{ name: { contains: search } }, { externalId: { contains: search } }] } : {}),
-          status: { in: STATUS_OCULTOS_POR_PADRAO },
-          AND: [ondeRegime, ondeLocal],
-        },
-      })
-    : 0;
+  // As abas de situação do painel, com a contagem de cada uma (07/12/2026,
+  // MEL-1206): esconder sem dizer quantas faria a base parecer menor do que é.
+  const [ativas, inativas] = await Promise.all([
+    prisma.company.count({ where: { AND: [whereSemStatus, { status: { notIn: STATUS_OCULTOS_POR_PADRAO } }, ondeRegime, ondeLocal] } }),
+    prisma.company.count({ where: { AND: [whereSemStatus, { status: { in: STATUS_OCULTOS_POR_PADRAO } }, ondeRegime, ondeLocal] } }),
+  ]);
 
   // Alfabética pela razão social — que é o que a tela mostra, já que
   // `displayName` só existe em filial e repete o nome com o sufixo. Até
@@ -138,8 +122,8 @@ export default async function EmpresasPage({
     orderBy: ordem,
   });
 
-  // Carrega o funil das colunas (parâmetro repetido) junto com o resto: sem
-  // ele, virar a página ou "Mostrar todas" apagava o filtro de regime e local.
+  // Carrega o regime e o local junto com o resto: sem eles, virar a página
+  // apagava o filtro.
   function buildUrl(params: Record<string, string | undefined>) {
     const q = new URLSearchParams();
     const merged = { search, status, page, ...params };
@@ -177,36 +161,31 @@ export default async function EmpresasPage({
           painel do Filtros continua o mesmo (modelo aprovado), na barra. */}
       <CascoDaTabela
         contagem={contarItens(total, "empresa", "empresas")}
-        // Esconder sem avisar faria a base parecer menor do que é; o aviso
-        // fica na barra, ao lado da contagem (25/11/2026, melhoria-814).
-        fora={<ForaDaLista n={ocultas} um="inativa oculta" varios="inativas ocultas" href={buildUrl({ status: STATUS_TODOS, page: "1" })} acao="Mostrar todas" />}
         busca={<DebouncedSearchInput placeholder="Buscar por nome ou ID…" className="w-72 max-w-full" />}
         filtros={
           // O painel do "Filtros" das outras telas, com a etiqueta "×" do que
           // está filtrado ao lado do botão (15/10/2026): era uma lista de links
           // sem rótulo de campo. O filtro "Cliente" saiu com o Cliente (21/10).
+          // A situação em abas no topo do painel (07/12/2026, MEL-1206): era o
+          // campo "Situação" e o "N inativas ocultas · Mostrar todas" ao lado
+          // da contagem. Ativas são as em operação (prospecto incluído).
           <FiltrosDaTela
             naBarra
+            situacao={{
+              chave: "status",
+              abas: [
+                { value: "", label: "Ativas", n: ativas },
+                { value: STATUS_INATIVAS, label: "Inativas", n: inativas },
+                { value: STATUS_TODOS, label: "Todas", n: ativas + inativas },
+              ],
+            }}
             campos={[
-              {
-                chave: "status",
-                rotulo: "Situação",
-                vazioLabel: "Em operação",
-                opcoes: [...FILTER_TABS, { value: STATUS_TODOS, label: "Todos, incluindo inativos" }],
-              },
+              { chave: "regime", rotulo: "Regime", opcoes: filtrosDeColuna.regime.map((o) => ({ value: o.valor, label: o.rotulo, n: o.n })) },
+              { chave: "local", rotulo: "Localização", opcoes: filtrosDeColuna.local.map((o) => ({ value: o.valor, label: o.rotulo, n: o.n })) },
             ]}
           />
         }
       >
-      {/* Fica acima da tabela e do estado vazio: é por aqui que se desfaz o
-          funil quando ele esvazia a lista. */}
-      <FiltrosDasColunasNaUrl
-        colunas={[
-          { chave: "regime", rotulo: "Regime" },
-          { chave: "local", rotulo: "Localização" },
-        ]}
-      />
-
       {companies.length === 0 ? (
         <EmptyState
           icon={<Building2 />}
@@ -245,7 +224,6 @@ export default async function EmpresasPage({
           statusColor={STATUS_COLOR}
           atualizarStatusEmMassa={atualizarStatusEmMassa}
           excluirEmpresasEmMassa={excluirEmpresasEmMassa}
-          filtrosDeColuna={filtrosDeColuna}
         />
       )}
       </CascoDaTabela>
