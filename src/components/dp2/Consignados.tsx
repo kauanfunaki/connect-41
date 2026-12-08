@@ -151,7 +151,7 @@ export async function Consignados({ tenantId, companyId, podeAgir, pessoas, hoje
             </CampoForm>
           </FormularioDoDp2>
         )}
-        <form action="/api/dp2/consignado" method="get" target="_blank" className="flex flex-col gap-3">
+        <form action="/api/dp2/consignado" method="get" className="flex flex-col gap-3">
           <SubtituloComDica titulo="Relatório do mês por instituição" dica="O que a folha calculada descontou de cada contrato, para conferir com a guia do FGTS Digital." />
           <input type="hidden" name="empresa" value={companyId} />
           <CampoForm label="Competência" htmlFor="cons-relatorio">
