@@ -1,6 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { telaDoFoco } from "./foco";
 
 // Guarda de regressão (21/10/2026): uma empresa por vez no BPO. Toda tela do
 // foco escolhe a empresa com `comFoco` e passa o foco à fileira da empresa;
@@ -104,6 +105,28 @@ describe("telas do foco", () => {
     const fonte = ler("src/app/(app)/comunicacao/page.tsx");
     expect(fonte).toContain("lerEmpresaEmFoco(ctx)");
     expect(fonte).not.toContain("navegaSozinho");
+  });
+
+  // 07/12/2026 (Notion 07/12, ponto 11): o Estoque do cliente, as Notas
+  // emitidas, os Pedidos, a Prévia de fechamento e os Indicadores do DP 2 liam
+  // o foco e abriam sem a faixa. A regra vale para toda página: escolheu a
+  // empresa com o foco, a faixa aparece nela (`TELAS_DO_FOCO`).
+  it("toda página que escolhe a empresa pelo foco abre com a faixa", () => {
+    const paginas = readdirSync(path.join(raiz, "src/app/(app)"), { recursive: true, encoding: "utf8" })
+      .map((f) => f.split(path.sep).join("/"))
+      .filter((f) => f.endsWith("/page.tsx"));
+    expect(paginas.length).toBeGreaterThan(50);
+    const semFaixa = paginas.filter((f) => {
+      const fonte = ler(`src/app/(app)/${f}`);
+      if (!/comFoco: true|<FiltroDaEmpresa[^>]*\bfoco=/.test(fonte)) return false;
+      const rota = `/${f.replace(/\/?page\.tsx$/, "")}`
+        .split("/")
+        .filter((s) => !/^\(.*\)$/.test(s))
+        .map((s) => (/^\[.*\]$/.test(s) ? "x" : s))
+        .join("/");
+      return telaDoFoco(rota || "/") === null;
+    });
+    expect(semFaixa).toEqual([]);
   });
 
   it("a fileira não tem mais seletor de empresa", () => {

@@ -140,7 +140,9 @@ export function NovaTarefaEmLinha({
           setAberto(true);
           focar();
         }}
-        className={`-ml-2.5 ${className}`}
+        // `justify-start!`: esticado (o pé da coluna passa `flex-1`), o texto
+        // fica à esquerda, e não no meio (07/12/2026, Notion 07/12, ponto 1).
+        className={`-ml-2.5 justify-start! ${className}`}
       >
         <Plus size={11} /> {rotulo}
       </Button>

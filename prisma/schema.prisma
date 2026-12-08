@@ -891,6 +891,14 @@ model HelpdeskTicket {
   /// Fechado: o Resolvido passou da janela em que a resposta de quem pediu
   /// reabre. Fechado não reabre — abre-se outro chamado.
   finalizedAt DateTime?
+  /// De onde veio o chamado (07/12/2026, MIG-1189): "hub" no chamado trazido
+  /// do Hub por scripts/chamados/migrar-do-hub.ts; nulo no aberto no Connect.
+  /// Com o id de lá, segura a repetição (rodar de novo não duplica).
+  origin String? @db.VarChar(20)
+  originId String? @db.VarChar(64)
+  /// As pessoas do Hub sem usuário no Connect que aparecem no chamado, pelo id
+  /// gravado no lugar do usuário ("hub:<id>") → o nome: { "hub:…": "Nome" }.
+  originPeople Json?
   tenant Tenant @relation(fields: [tenantId], references: [id])
   draft HelpdeskDraft @relation(fields: [tenantId, draftId], references: [tenantId, id])
   category HelpdeskCategory @relation(fields: [tenantId, categoryId], references: [tenantId, id])
@@ -908,6 +916,7 @@ model HelpdeskTicket {
   @@unique([tenantId, id])
   @@unique([tenantId, draftId])
   @@unique([tenantId, number])
+  @@unique([tenantId, origin, originId])
   @@index([tenantId, status, queueOrder])
   @@index([tenantId, createdById, createdAt])
   @@index([tenantId, requesterSectorCode, status])
@@ -8456,6 +8465,16 @@ model Holiday {
   tenantId  String
   date      DateTime
   name      String   @db.VarChar(120)
+  /// O que o dia é (07/12/2026, FUN-1192): FERIADO (estadual, municipal: vale
+  /// também para a data legal e o vencimento bancário), SEM_EXPEDIENTE (ponte,
+  /// dia sem expediente do escritório), TROCA (folga no lugar de um feriado em
+  /// que o escritório trabalha) ou FERIAS_COLETIVAS (de `date` a `endDate`).
+  /// Ver src/lib/datas/diasSemExpediente.ts.
+  kind       String    @default("FERIADO") @db.VarChar(20)
+  /// FERIAS_COLETIVAS: o último dia sem expediente.
+  endDate    DateTime?
+  /// TROCA: o feriado em que o escritório trabalha.
+  workedDate DateTime?
   createdAt DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id])

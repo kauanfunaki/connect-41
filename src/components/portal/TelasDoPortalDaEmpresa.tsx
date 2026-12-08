@@ -18,6 +18,13 @@ type Props = {
   somenteLeitura?: boolean;
   /** O aviso do topo do bloco (falta a atualização do banco, somente leitura). */
   aviso?: string | null;
+  /** O título do bloco. Padrão: "Telas do portal". */
+  titulo?: string;
+  /**
+   * Abre já aberto: na configuração das telas, quem chega pelo botão da ficha
+   * da empresa veio justamente para esta lista.
+   */
+  abertoInicial?: boolean;
 };
 
 const ROTULO_DA_ESCOLHA: Record<EscolhaDaTela, string> = {
@@ -27,16 +34,26 @@ const ROTULO_DA_ESCOLHA: Record<EscolhaDaTela, string> = {
 };
 
 /**
- * As telas do portal só para esta empresa (02/12/2026, FUN-968), na ficha da
- * empresa, aba "Acesso ao portal". A regra geral é a do escritório
- * (Administração › Portal do cliente › Telas liberadas); aqui, a exceção: a
- * tela liberada ou bloqueada só para esta empresa, ou de volta ao escritório.
+ * As telas do portal só para esta empresa (02/12/2026, FUN-968). A regra
+ * geral é a do escritório (Administração › Portal do cliente › Telas
+ * liberadas); aqui, a exceção: a tela liberada ou bloqueada só para esta
+ * empresa, ou de volta ao escritório. Morava na ficha da empresa, aba "Acesso
+ * ao portal"; desde 07/12/2026 (Notion, ponto 6) a ficha tem só o botão, e a
+ * lista fica na aba "Telas liberadas", com `?empresa=`.
  *
- * Recolhível e fechado de início (a regra do Kauan, 08/10/2026), com o resumo
- * na linha: "Como o escritório" ou quantas exceções. A troca vale na hora,
- * como os interruptores das telas do escritório; um erro volta a escolha.
+ * Recolhível, com o resumo na linha: "Como o escritório" ou quantas exceções.
+ * A troca vale na hora, como os interruptores das telas do escritório; um
+ * erro volta a escolha.
  */
-export function TelasDoPortalDaEmpresa({ companyId, telas, definirAction, somenteLeitura = false, aviso = null }: Props) {
+export function TelasDoPortalDaEmpresa({
+  companyId,
+  telas,
+  definirAction,
+  somenteLeitura = false,
+  aviso = null,
+  titulo = "Telas do portal",
+  abertoInicial = false,
+}: Props) {
   const toast = useToast();
   const [pendente, startTransition] = useTransition();
   const [trocadas, setTrocadas] = useState<Record<string, EscolhaDaTela>>({});
@@ -65,7 +82,7 @@ export function TelasDoPortalDaEmpresa({ companyId, telas, definirAction, soment
   if (telas.length === 0) return null;
 
   return (
-    <BlocoRecolhivel titulo="Telas do portal" resumo={resumoDasTelasDaEmpresa(agora)} className="bg-surface" classeDoConteudo="px-0 pb-0">
+    <BlocoRecolhivel titulo={titulo} resumo={resumoDasTelasDaEmpresa(agora)} abertoInicial={abertoInicial} className="bg-surface" classeDoConteudo="px-0 pb-0">
       {aviso && (
         <Aviso tom="atencao" className="mx-4 mb-3">
           {aviso}

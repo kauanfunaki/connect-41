@@ -22,3 +22,17 @@ Neste PR a regra foi aplicada às telas do Fiscal e do SPED: Contribuições,
 Fechamento, Gerar SPED, Validação, DCIP e DIME, Decisões, Enviar documentos e a
 Prévia de fechamento do BPO, que usa o mesmo componente. As outras áreas seguem
 na varredura de design.
+
+## Fechado, o bloco não ocupa lugar (07/12/2026, Notion 07/12, ponto 3)
+
+O conteúdo fechado continua montado, recortado numa caixa de altura zero. O
+que é `absolute` lá dentro (o `sr-only` de um aviso, uma bolinha de contagem)
+se posicionava pelo bloco de fora, escapava do recorte e esticava a rolagem da
+página com a altura do conteúdo fechado: sobrava uma área em branco no fim de
+Setores e módulos e do detalhe da tarefa. O `Accordion` (base do
+`BlocoRecolhivel` e do `DetailSection`) agora faz da caixa recortada o
+`relative` enquanto recorta (fechado ou animando). Aberto e parado, nada muda:
+o menu ou popover de dentro continua podendo sair da caixa.
+
+Não resolva isso na tela (altura fixa, `overflow-hidden` no cartão): o
+componente já cuida.

@@ -22,7 +22,7 @@ import { CartoesDoTopo } from "@/components/home/CartoesDoTopo";
 import { FaixaDeCartoesCarregando } from "@/components/home/FaixaDeCartoes";
 import { HorizontalBarChart, TrendChart } from "@/components/shared/Charts";
 import { getPrisma } from "@/lib/prisma";
-import { getAuthContext, canWrite, isFullWrite, isFullAccess, scopedSectors } from "@/lib/auth/context";
+import { getAuthContext, canAct, canWrite, isFullWrite, isFullAccess, scopedSectors } from "@/lib/auth/context";
 import { agendaDosSetores } from "@/lib/agendaDoSetorServidor";
 import { usaReunioes } from "@/lib/agendaDoSetor";
 import { scopedPipelineWhere, scopedHandoffWhere } from "@/lib/auth/scope";
@@ -121,7 +121,8 @@ function formatMeetingWhen(d: Date, todayStart: Date, todayEnd: Date): string {
 export default async function HomePage() {
   const ctx = await getAuthContext();
   const canCreateCompany = canWrite(ctx.role);
-  const canCreatePerson = canWrite(ctx.role);
+  // A mesma régua do "Novo contato" de Contatos (era "Nova pessoa" até 07/12/2026).
+  const canCreateContact = !ctx.subscriptionReadOnly && canAct(ctx.role);
   const canCreateTransfer = isFullWrite(ctx.role) || (ctx.role === "SECTOR_ADMIN" && ctx.sectors.length > 0);
   const showWorkspaceOverview = isFullAccess(ctx.role) || ctx.role === "SECTOR_ADMIN";
 
@@ -694,7 +695,7 @@ export default async function HomePage() {
           criar={
             <QuickCreateMenu
               canCreateCompany={canCreateCompany}
-              canCreatePerson={canCreatePerson}
+              canCreateContact={canCreateContact}
               canCreateTransfer={canCreateTransfer}
             />
           }

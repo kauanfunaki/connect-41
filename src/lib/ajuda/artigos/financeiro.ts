@@ -1367,7 +1367,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     dicas: [
       "Lançar, estornar e mudar o destino são só da coordenação do setor fiscal.",
       "A GNRE tem web service, mas só para quem é credenciado no Portal GNRE: a emissão direta pelo Connect fica para quando o credenciamento existir.",
-      "O acervo espelha o que já foi emitido: nada é emitido nesta tela. O CT-e não entra no acervo — são milhões por mês e vêm sem valor apurado, então não geram lançamento: use “Consultar CT-e”, em “Mais ações”, para a consulta ao vivo.",
+      "O acervo espelha o que já foi emitido: nada é emitido nesta tela. O CT-e não entra no acervo — são milhões por mês e vêm sem valor apurado, então não geram lançamento: use a aba “Consultar CT-e” para a consulta ao vivo.",
       "Em “Consultar CT-e”, o período é pela data de rota, não pela competência — as duas não coincidem. O valor não vem na listagem, só dentro do XML de cada documento.",
       "No “Enviar documentos”, cada XML tem o seu resultado no acervo: nada é aceito ou recusado em bloco. NFS-e de município com layout próprio pode ser recusada, e o resultado diz qual campo faltou. PDF, imagem, CSV e ZIP vão só ao motor do SPED.",
       "O arquivo que o leitor não consegue ler, pelo “Enviar documentos” ou pela importação do SPED, fica guardado na aba “Recusados”, com o motivo e o município — é o que mostra quais municípios fogem do ABRASF e do padrão nacional.",

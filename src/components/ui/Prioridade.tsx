@@ -45,9 +45,11 @@ type Props = {
   /**
    * `pequeno` (padrão): tabela, cartão, linha de ficha — 13px. `grande`: o
    * fato em destaque (a faixa de fatos da vaga) — a bandeira cresce e o
-   * tamanho do texto vem de quem está em volta.
+   * tamanho do texto vem de quem está em volta. `cartao` (07/12/2026, Notion
+   * 07/12, ponto 31): o cartão do Kanban — 12px e peso médio em todo nível,
+   * a letra do prazo e das etiquetas ao lado; a cor do nível continua.
    */
-  tamanho?: "pequeno" | "grande";
+  tamanho?: "pequeno" | "grande" | "cartao";
   /**
    * Só a bandeira, com o nome na dica e para o leitor de tela — para lugar
    * apertado (o canto do cartão do quadro). Sem prioridade, nada.
@@ -77,6 +79,14 @@ export function Prioridade({ nivel, tamanho = "pequeno", soIcone = false, classN
   }
   const forte = pedeAtencao(nivel);
   const corDoTexto = forte || !grande ? COR_DO_TEXTO[nivel] : "";
+  if (tamanho === "cartao") {
+    return (
+      <span className={`inline-flex items-center gap-1 whitespace-nowrap text-kanban-meta font-medium ${COR_DO_TEXTO[nivel]} ${className}`.trim()}>
+        <BandeiraDaPrioridade nivel={nivel} size={12} />
+        <span>{rotulo}</span>
+      </span>
+    );
+  }
   return (
     <span
       className={`inline-flex items-center gap-1.5 whitespace-nowrap ${grande ? "" : "text-ui"} ${

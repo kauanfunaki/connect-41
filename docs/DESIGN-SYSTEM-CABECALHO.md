@@ -22,6 +22,7 @@ O que ele traz, de cima para baixo:
 | Subtítulo | `subtitle` | Uma frase, se precisar (razão social na ficha da empresa). Menos texto explicativo na tela. |
 | Linha de meta | `meta` | Selos, prazo, setor, id curto, documento, contatos — a situação primeiro (`Selo`, `StatusDot` ou `Badge`, pela regra de 08/10). |
 | Ações | `action` | À direita; descem quando não cabem. Grupo de botões em `flex flex-wrap gap-2`, para quebrar dentro da tela no celular — desde 04/12/2026 (BUG-1075) o componente força o `flex-wrap` no grupo, para a ação principal nunca sair da tela. |
+| Respiro embaixo | `colado` | Padrão: 28px até o conteúdo. `colado` (07/12/2026, Notion 07/12, ponto 2): 16px, quando a primeira seção é continuação do título — hoje só o detalhe da tarefa, em que os Campos vêm logo abaixo. Passe `meta` só quando houver o que mostrar: um fragmento vazio ainda soma 12px. |
 
 ## Ação que apaga, no "⋯"
 

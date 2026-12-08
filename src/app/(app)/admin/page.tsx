@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, UserRound } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Button } from "@/components/ui/Button";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { IconeDaArea } from "@/components/configuracoes/IconeDaArea";
 import { getAuthContext } from "@/lib/auth/context";
@@ -25,17 +24,9 @@ export default async function AdminPage() {
 
   return (
     <PageContainer>
-      <PageHeader
-        title="Configurações"
-        // A conta da própria pessoa a um clique (05/11/2026, pedido do Kauan): a
-        // engrenagem do topo traz quem configura para cá, e "Sua conta" só
-        // estava no menu do nome.
-        action={
-          <Button href="/configuracoes" variant="secondary">
-            <UserRound size={14} aria-hidden /> Sua conta
-          </Button>
-        }
-      />
+      {/* Sem o botão "Sua conta" (07/12/2026, Notion 07/12, ponto 19): a conta
+          da pessoa fica no menu do nome, no canto de cima, como em toda tela. */}
+      <PageHeader title="Configurações" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
         {comuns.map((area) => (

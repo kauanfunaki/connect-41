@@ -115,7 +115,14 @@ export function Accordion({
           aberto ? "grid-rows-[1fr] visible" : "grid-rows-[0fr] invisible"
         }`}
       >
-        <div className={`min-h-0 ${aberto && !andando ? "" : "overflow-hidden"}`}>
+        {/* Recortando, a caixa é também o `relative` (07/12/2026, Notion 07/12,
+            ponto 3): sem ele, o que é `absolute` lá dentro — o `sr-only` de um
+            aviso, uma bolinha — se posicionava pelo bloco de fora, escapava do
+            recorte e esticava a rolagem da página com a altura do conteúdo
+            fechado: a área em branco no fim de Setores e módulos e do detalhe
+            da tarefa. Aberto e parado, nada muda: o menu de dentro continua
+            saindo da caixa. */}
+        <div className={`min-h-0 ${aberto && !andando ? "" : "relative overflow-hidden"}`}>
           <div className={classeDoConteudo || undefined}>{children}</div>
         </div>
       </div>

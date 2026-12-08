@@ -45,6 +45,7 @@ import { Prioridade as SinalDaPrioridade } from "@/components/ui/Prioridade";
 import { NIVEL_DOS_CHAMADOS } from "@/lib/prioridade";
 import { endereco, idCurto } from "@/lib/enderecoCurto";
 import { TENTATIVAS_NO_HUB } from "@/lib/chamados/hub";
+import { rotuloDaOrigem } from "@/lib/chamados/origem";
 import { ROTULOS_DO_RETORNO, diaCurto, diaDoPrazo, esperaDecisao, estadoDoTeste, podeConduzirTeste, podePedirTeste, ultimoRetorno, type Retorno } from "@/lib/chamados/teste";
 
 type Chamado = Awaited<ReturnType<typeof detalhe>>;
@@ -53,7 +54,9 @@ type Setor = { code: string; label: string };
 /** O prazo do teste (funcionalidade-853): os atalhos com a data, hoje e o último dia aceito. Nulo para quem não atende. */
 type PrazosDoTeste = { atalhos: { dias: number; ate: string }[]; hoje: string; maximo: string };
 /** `setoresQueAtendem`: os que administram os chamados (12/11/2026); com dois ou mais, a tela mostra qual atende e permite redirecionar. */
-type Props = { chamado: Chamado; eu: string; agora: string; usuarios: Usuario[]; categorias: CategoriaDaTela[]; setores: Setor[]; setoresQueAtendem: Setor[]; prazosDoTeste: PrazosDoTeste | null; permissoes: { operar: boolean; responderTeste: boolean; gerenciar: boolean; responder: boolean; interno: boolean; aprovar: boolean; escrever: boolean; verOrquestrador: boolean; redirecionar: boolean; reclassificar: boolean } };
+type Props = { chamado: Chamado; eu: string; agora: string; usuarios: Usuario[];
+  /** As pessoas do Hub sem usuário no Connect, no chamado trazido de lá (07/12/2026, MIG-1189): só o nome, fora das listas de escolha. */
+  pessoasDoHub?: { id: string; name: string }[]; categorias: CategoriaDaTela[]; setores: Setor[]; setoresQueAtendem: Setor[]; prazosDoTeste: PrazosDoTeste | null; permissoes: { operar: boolean; responderTeste: boolean; gerenciar: boolean; responder: boolean; interno: boolean; aprovar: boolean; escrever: boolean; verOrquestrador: boolean; redirecionar: boolean; reclassificar: boolean } };
 type Resultado = { ok: true; valor: unknown } | { ok: false; error: string };
 /** As janelas que saem do menu "…" e dos avisos do alto (18/11/2026): os formulários deixaram de morar no cartão. */
 type Janela = "editar" | "reabrir_equipe" | "categoria" | "setor" | "prazo" | "aprovar" | "recusar" | "reabrir" | "recusar_reabertura" | "pedir_reabertura" | "teste_pedir" | "teste_prorrogar" | "teste_retorno" | "resolver" | "cancelar";
@@ -116,7 +119,7 @@ function useAgora(inicial: string) {
  * Erros vão para um aviso que some (toast) ou para dentro da janela, e o
  * "Salvando…" fica no controle clicado.
  */
-export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuarios, categorias, setores, setoresQueAtendem, prazosDoTeste, permissoes: p }: Props) {
+export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuarios, pessoasDoHub = [], categorias, setores, setoresQueAtendem, prazosDoTeste, permissoes: p }: Props) {
   const router = useRouter(), toast = useToast();
   const [salvando, setSalvando] = useState<string | null>(null), [erroDaJanela, setErroDaJanela] = useState("");
   const [janela, setJanela] = useState<Janela | null>(null);
@@ -126,7 +129,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
   const agora = useAgora(agoraDoServidor);
   const busy = salvando !== null;
   const dadosAtuais: DadosDoChamado = { title: t.title, description: t.description, categoryId: t.categoryId, requesterSectorCode: t.requesterSectorCode, priority: t.priority, requestData: t.requestData as Record<string, string>, tags: t.tags as string[], handlingSectorCode: t.handlingSectorCode };
-  const nome = (id: string) => usuarios.find(u => u.id === id)?.name ?? "Usuário indisponível";
+  const nome = (id: string) => usuarios.find(u => u.id === id)?.name ?? pessoasDoHub.find(u => u.id === id)?.name ?? "Usuário indisponível";
   const foto = (id: string) => usuarios.find(u => u.id === id)?.photoUrl ?? null;
   const nomeDoSetor = (code: string) => setores.find(s => s.code === code)?.label ?? code;
   const ciclo = t.cycles[0], encerrado = fechado(t.status), triando = emTriagem(t.status);
@@ -407,6 +410,8 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
                 <DadoDoChamado rotulo="Aberto em"><span className="tabular-nums">{data(t.createdAt)}</span></DadoDoChamado>
                 {ciclo && <DadoDoChamado rotulo="Prazo contado desde"><span className="tabular-nums">{data(ciclo.openedAt)}</span></DadoDoChamado>}
                 {(t.approvalRequired || t.approvals.length > 0) && <DadoDoChamado rotulo="Aprovação">{t.approvalStatus === "PENDING" ? "Pendente" : t.approvalStatus === "APPROVED" ? "Aprovado" : t.approvalStatus === "REJECTED" ? "Recusado" : "Não exigida"}</DadoDoChamado>}
+                {/* O chamado trazido do Hub (07/12/2026, MIG-1189): de onde veio, sem link (o Hub sai de cena). */}
+                {rotuloDaOrigem(t.origin) && <DadoDoChamado rotulo="Origem">Trazido do {rotuloDaOrigem(t.origin)}</DadoDoChamado>}
                 {/* A cópia no Hub, só de ida (17/11/2026, funcionalidade-711). */}
                 {t.hubTicketUrl ? (
                   <DadoDoChamado rotulo="No Hub">

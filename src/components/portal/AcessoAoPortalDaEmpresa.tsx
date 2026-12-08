@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Link2, Network, Power, PowerOff, Send, Trash2, Unlink, UsersRound } from "lucide-react";
+import { Link2, Network, Power, PowerOff, Send, SlidersHorizontal, Trash2, Unlink, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Aviso } from "@/components/ui/Aviso";
 import { Modal } from "@/components/ui/Modal";
@@ -31,6 +31,13 @@ type Props = AcoesDaLinha & {
   criarAction: (anterior: EstadoDoAcesso, form: FormData) => Promise<EstadoDoAcesso>;
   ligarAction: (portalUserId: string, companyId: string, incluiFiliais: boolean) => Promise<ResultadoDoAcesso>;
   desligarAction: (portalUserId: string, companyId: string) => Promise<ResultadoDoAcesso>;
+  /**
+   * O endereço da configuração das telas do portal desta empresa (Notion
+   * 07/12/2026, ponto 6): a lista das telas saiu da ficha, que obrigava a
+   * rolar, e virou este botão. Sem permissão de configurar, não vem, e o botão
+   * some.
+   */
+  telasHref?: string | null;
 };
 
 function filiaisPorExtenso(n: number): string {
@@ -55,6 +62,7 @@ export function AcessoAoPortalDaEmpresa({
   criarAction,
   ligarAction,
   desligarAction,
+  telasHref = null,
   ...acoesDaLinha
 }: Props) {
   const toast = useToast();
@@ -190,6 +198,11 @@ export function AcessoAoPortalDaEmpresa({
           {explicacao && <p className="mt-1 max-w-3xl text-helper text-fg-muted">{explicacao}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {telasHref && (
+            <Button variant="secondary" href={telasHref}>
+              <SlidersHorizontal size={14} /> Configurar telas do portal
+            </Button>
+          )}
           <Button variant="secondary" onClick={() => setLigando(true)} disabled={outras.length === 0}>
             <Link2 size={14} /> Ligar acesso existente
           </Button>
