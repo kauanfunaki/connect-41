@@ -35,6 +35,16 @@ Regra de 06/12/2026 (D8 da varredura de design, MEL-1083; tema 12 do Ajustes Con
 - Tela cliente que guarda estado (lista carregada, busca digitada) não remonta por causa do recorte: a `key` da página ignora o parâmetro do recorte (`chaveDaTelaDoOps`), e a tela lê o recorte do endereço a cada navegação.
 - A contagem fica à vista nos próprios cartões, que é o que a regra da aba de fila pede.
 
+### Resumo acima das abas, com alertas que filtram (08/12/2026, BUG-1200)
+
+Escolha E1 = A do Kauan na página de opções do estoque, nascida no Estoque do cliente (`/estoque-do-omie`, `components/omie/estoque/ResumoDoEstoque.tsx`).
+
+- Quando os números valem para a tela inteira, e não para uma aba, a `FaixaDeTotais` fica **acima das abas**, e não dentro da primeira: antes ela sumia ao trocar de aba. Os números são do todo (no estoque, de todos os locais), mesmo com um filtro ligado embaixo.
+- O cartão de alerta ("Abaixo do mínimo", "Saldo negativo") é atalho para o filtro da aba que lista (`href` + `ativo`, a regra acima), com o `detalhe` "Ver os 12 ›"; ligado, "mostrando só estes · clique para ver todos". Com zero, sem `href` e sem cor.
+- Logo abaixo, a faixa **"Pedem atenção"**: o rótulo em caixa alta (`c41-rotulo`) e um link por alerta com produto, no desenho do `Selo` do tom ("12 abaixo do mínimo ›"), que vai para o mesmo filtro. Entra ali o alerta que não tem cartão (o pedido de venda maior que o saldo). Sem alerta, a faixa não aparece.
+- A tabela da aba mostra o mesmo alerta numa coluna **Situação**, em selos (Negativo em vermelho, Abaixo do mínimo e Pedido maior que o saldo em âmbar, Ok em verde só ali), e o filtro é campo do painel do `FiltrosDaTela` (Situação, Saldo), com a contagem de cada opção — não um "Recorte" solto.
+- A aba que começa por uma escolha (Movimentos: qual produto) abre com a busca à vista ("Qual produto?") e os itens de alerta como atalho embaixo dela.
+
 ## Seletor da lista é aba no topo do cartão
 
 Regra de 06/12/2026 (Ajustes Connect, ponto 10, alternativa A, MEL-1143), nascida no Ranking e no Feed da Academia.
@@ -45,6 +55,7 @@ Regra de 06/12/2026 (Ajustes Connect, ponto 10, alternativa A, MEL-1143), nascid
 - A aba que não vale no recorte de agora fica desabilitada, com o motivo na `dica` (no Ranking, Evolução e Por setor na Média geral), em vez de sumir.
 - O que vai dentro não leva outro `Card` em volta: o vazio é o `EmptyState` direto, porque o cartão das abas já é a moldura da lista.
 - Recorte de fila com contagem logo abaixo do título da página continua sendo a regra acima (`AbasDeLink` na página, como nos Chamados). O `CartaoComAbas` é para o seletor de uma parte da tela, quando a página já tem as suas abas.
+- Quando os painéis já vêm prontos do servidor e trocar não deve refazer a página (o cadastro da empresa na Visão geral: Cadastro, Contato, Fiscal e CRM, 07/12/2026, Notion 07/12, ponto 26), o seletor é a `Tabs` (no cliente) no topo do `Card`, com `aria-label` na fileira e o `tabpanel` embaixo (`CadastroEmAbas`). O `CartaoComAbas` navega e fica para o recorte que vai no endereço.
 
 ## Filtro com valor padrão
 
@@ -71,3 +82,31 @@ Regra de 04/12/2026 (MEL-1050), no desenho do Configurar do Meu dia (`Configurar
 - No painel, uma seção por assunto, com o rótulo em caixa alta (`c41-rotulo`), como o painel do Filtros; da segunda em diante, uma linha em cima.
 - Exceção (06/12/2026, MEL-1136): quando o que se configura é uma tela inteira, o "Configurar" é um link para uma tela de configurações com abas, e não o `Popover`. É o caso do topo do Quadro de tarefas do setor ([DESIGN-SYSTEM-QUADRO.md](./DESIGN-SYSTEM-QUADRO.md), "Configurações do Quadro").
 - Escolha de visão: `SegmentedControl` com `href`, que fecha o painel ao navegar. Ação que abre outra coisa (janela, painel): `ItemDoMenu` com ícone e `descricao`; o painel fecha antes de abrir.
+
+## Configuração com várias seções é aba, não bloco empilhado
+
+Regra de 07/12/2026 (Notion 07/12, pontos 33, 4 e 3; escolha A do tema 12, MEL-1210), nascida em Setores e módulos.
+
+- A configuração de um registro com várias seções (o setor: módulos, menu, regras, agenda) vai em `AbasDeLink` com `&aba=` no endereço, logo abaixo do cartão do registro. Só a aba aberta é montada. Eram seis blocos empilhados, uns recolhíveis, que empurravam os outros e deixavam espaço em branco no fim da página.
+- A aba conta o que importa (`contagem`: "Módulos" com os ligados), e a primeira é o padrão, sem `&aba=` no endereço. Trocar de registro na lista ao lado mantém a aba.
+- O que é do registro inteiro sobe para o cartão dele: em Setores, as pessoas viraram avatares ao lado do nome e do "Editar setor" (até 5 e o "+N"), com os nomes na dica e o link para Usuários.
+- Dentro da aba, a seção é cartão aberto, não recolhível. Duas seções independentes (a Agenda do setor e o Horário da Agenda) ficam lado a lado a partir de `xl`, com `items-start`.
+- Lista de regras curta: uma linha por regra (ícone num quadrado de tinta, título, "?" com a explicação, controle à direita) e, embaixo do título, o que a regra lista. A explicação que ficava à vista vai para o "?".
+- Link para dentro de uma aba leva a aba no endereço (`/admin/setores?aba=agenda#horario-da-agenda`).
+
+## Perguntas diferentes da mesma lista são abas, com a contagem no lugar dos cartões
+
+Regra de 08/12/2026 (Notion 07/12, pontos 13 e 24, escolha A do tema 3, MEL-1112), nascida na Auditoria.
+
+- Quando uma lista responde a perguntas diferentes ("o que foi feito?" e "quem entrou e de onde?"), cada pergunta é uma aba (`AbasDeLink` com `?aba=`), e cada aba tem as colunas que importam para ela. Na Auditoria: Atividade (Quando, Pessoa com o avatar, "O que fez" com o selo do tipo), Acessos (Quando, Pessoa, Entrou/Saiu/Recusada, IP, Navegador) e Exclusões, um recorte da Atividade.
+- Os cartões de número do topo que só contavam essas partes viram a `contagem` das abas. A contagem é o que a aba mostra ao abrir: o período, a pessoa e a busca de agora, sem os filtros de cada aba. O número que não é de aba vai para o filtro que o mostra ("Só recusadas · 6" nos Acessos).
+- Trocar de aba leva o que vale para todas (pessoa, período, busca) e deixa os filtros que são de uma aba só (tipo, resultado, área). O painel de Filtros de cada aba só tem os seletores que fazem sentido nela; o tipo que virou aba sai do filtro "Tipo de evento".
+- O detalhe técnico (IP, navegador, origem, o registro completo) sai das colunas da aba que não é técnica e fica no painel ao lado, que a linha inteira abre.
+- Link antigo para o recorte (`?tipo=acesso`) abre a aba dele.
+
+## Tela que todos do módulo veem e só quem pode ajusta
+
+Regra de 08/12/2026 (Notion 07/12, ponto 17, escolha B do tema 18, MEL-1194), nascida na Ceci, que juntou o acompanhamento da IA e a antiga Configurações › Inteligência artificial em abas.
+
+- Quem abre a tela é o módulo do setor. Os ajustes seguem com o papel que já tinham (a action confere; a tela só esconde): para quem não ajusta, o interruptor fica travado na situação de agora, o "Configurar" vira "Ver" e abre o painel sem o formulário, e a caixa de marcar fica travada com a frase de quem muda ("Só o Administrador ou o Super Admin…").
+- O que sai das Configurações deixa lá só o que é configuração rara (a chave, em Integrações), com o atalho para a tela nova ("Abrir a Ceci"), e o endereço antigo redireciona para a aba correspondente.

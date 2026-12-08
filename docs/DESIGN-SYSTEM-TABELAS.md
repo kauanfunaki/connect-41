@@ -33,7 +33,12 @@ Tudo no centro, texto longo numa linha**.
 3. **Sem caixa alta à mão nem alinhamento que o casco ignora.** O casco já
    escreve o cabeçalho em caixa alta, 11px, com fundo e fio; `uppercase
    tracking-wide text-micro` no `<tr>` e `text-left`/`text-right` nas células
-   saem. Dentro do casco, a célula só leva o espaço entre colunas (`px-3`).
+   saem. Dentro do casco, a célula só leva o espaço entre colunas (`px-3`) —
+   e, desde 07/12/2026 (Notion 07/12, pontos 23 e 24), nem isso: o casco dá os
+   12px a toda célula, na camada de componentes (o `px-*` escrito na tela ganha,
+   e as pontas seguem com 1rem). A célula que esquecia o `px-3` ficava colada na
+   vizinha: os cabeçalhos do Estoque do cliente viravam "UNIDADESALDOMÍNIMO" e
+   a hora da Auditoria encostava na pessoa.
 4. **Largura pelo conteúdo nas colunas curtas.** Data, valor, selo e ações com
    `COLUNA_PELO_CONTEUDO` (`w-px whitespace-nowrap`): a coluna tem a largura do
    que mostra e nada quebra de linha. Quem cresce é a coluna do nome. Não use
@@ -167,3 +172,21 @@ linhas parecia um selo faltando; nos dependentes, todas as linhas tinham selo,
 inclusive o verde "Em dia", e o que pedia ação não se destacava. Selo em todas
 as linhas (alternativa B) dava mais ruído; texto com ícone (C) fugia do `Selo`
 das outras listas.
+
+## Empresa e categoria numa lista (08/12/2026, Notion 07/12, ponto 7, tema 10A)
+
+Em Contatos, a empresa em link azul e os papéis em selo azul deixavam a tabela
+toda de uma cor. O jeito escolhido (alternativa A, MEL-1187):
+
+- **A empresa numa coluna de outra lista** sai como no cadastro de Empresas:
+  o quadradinho do logo (ou as iniciais) e o nome em texto normal (`text-fg`),
+  que **sublinha só no passar do mouse** e continua abrindo a ficha. A peça é
+  `EmpresaNaCelula` (`src/components/shared/EmpresaNaCelula.tsx`); passe a
+  largura máxima da coluna em `className` (`max-w-64`) para o nome cortar com
+  a dica.
+- **Categoria (papel, tipo) que não é situação** vai em `Selo tom="neutro"`
+  com um **ponto de cor** (`ponto="var(--c41-grupo-…)"`): a cor fica só no
+  ponto e vem da área de uso, não de uma cor nova por categoria. Os papéis do
+  contato usam `corDoPapel` (`lib/contatos/papeis.ts`); "Outro" fica com o
+  ponto cinza. Vale na lista de Contatos e nos cartões da aba Contatos da
+  ficha da empresa.

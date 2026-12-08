@@ -10,7 +10,8 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Textarea } from "@/components/ui/Textarea";
 import { Aviso } from "@/components/ui/Aviso";
 import { Selo } from "@/components/ui/Selo";
-import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import type { Opcao } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { CamposDoProcesso } from "./CamposDoProcesso";
 import type { ProcessoState } from "@/app/(app)/processos/actions";
 import { textoDoPedidoDeDocumentos } from "@/lib/societario/pedidoDeDocumentos";
@@ -114,7 +115,7 @@ export function AberturaGuiada({
         {/* Passo 1 */}
         <Card className={`${passo === 0 ? "flex" : "hidden"} flex-col gap-4 p-4`}>
           <CampoForm label="Empresa" htmlFor="companyId" required>
-            <SearchableSelect id="companyId" name="companyId" options={empresas} placeholder="Buscar empresa…" avatar lembrarRecentes="empresas" defaultValue={empresaInicial || undefined} onChange={setEmpresaId} />
+            <CampoDeEmpresa id="companyId" name="companyId" opcoes={empresas} defaultValue={empresaInicial || undefined} onChange={setEmpresaId} />
           </CampoForm>
           <CampoForm
             label="Tipo de processo"

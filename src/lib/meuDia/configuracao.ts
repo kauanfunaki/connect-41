@@ -24,6 +24,7 @@
 import type { AuthContext } from "@/lib/auth/context";
 import type { UserRole } from "@/generated/prisma/enums";
 import { canActOnSector, canViewSector, isFullAccess, isFullWrite } from "@/lib/auth/papeis";
+import { recorteDaGestao } from "@/lib/gestao/regras";
 import { padraoDoSetor, parseTaskWidgets, TASK_WIDGETS, visibleTaskWidgets, type TaskWidgetDef, type TaskWidgetKey } from "@/lib/taskWidgets";
 
 type Quem = Pick<AuthContext, "userId" | "role" | "sectors">;
@@ -104,6 +105,8 @@ export type QuemTemOMeuDia = { role: UserRole; sectors: readonly string[]; subsc
  */
 export function blocoDisponivel(def: TaskWidgetDef, quem: QuemTemOMeuDia, modulos: ModulosDoMeuDia): boolean {
   const q = { role: quem.role, sectors: [...quem.sectors], subscriptionReadOnly: quem.subscriptionReadOnly ?? false };
+  // Os blocos da equipe (07/12/2026, MEL-1185): só para quem tem o Meu time.
+  if (def.daCoordenacao && recorteDaGestao(q) === null) return false;
   let setoresDoBloco = def.setores;
   if (def.modulo) {
     const m = modulos.get(def.modulo.codigo);

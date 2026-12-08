@@ -42,10 +42,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         ],
       },
       {
-        titulo: "Como criar uma empresa, pessoa ou transferência pelo Início",
+        titulo: "Como criar uma empresa, contato ou transferência pelo Início",
         passos: [
           "Clique em “Criar”, no canto superior direito.",
-          "Escolha “Nova empresa”, “Nova pessoa” ou “Nova transferência”.",
+          "Escolha “Nova empresa”, “Novo contato” ou “Nova transferência”.",
           "Preencha o formulário que abrir e salve.",
         ],
       },
@@ -99,12 +99,19 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como escolher o que o Meu dia mostra",
         passos: [
-          "Clique em “Configurar”, no topo da tela. Um painel abre no próprio botão.",
-          "Em “Nas listas”, ligue ou desligue o que entra nas listas: atividades do Quadro de tarefas, processos, pendências com o cliente, solicitações e transferências.",
-          "Em “Ao lado”, ligue ou desligue os blocos da direita: “Próximas reuniões”, “No Societário, com você” e “Prazos da semana”.",
-          "Cada troca vale na hora, e a tela atrás do painel já mostra o resultado. Para fechar, clique fora do painel.",
-          "Para voltar ao que o seu setor usa, clique em “Voltar ao padrão do setor”.",
-          "Quem coordena um setor escolhe também, em “Para quem”, o padrão do setor ou o de alguém da equipe.",
+          "Clique em “Personalizar”, no topo da tela. Os blocos ganham um contorno tracejado e aparece a faixa “Editando o Meu dia”.",
+          "Arraste um bloco pela alça (os pontinhos à esquerda do nome) para trocar a ordem dentro da coluna. Pelo teclado: foque a alça e use as setas.",
+          "Clique no olho de um bloco para escondê-lo. O bloco com cadeado foi fixado pelo seu setor e não sai.",
+          "Na engrenagem das listas, ligue ou desligue o que entra nelas: atividades do Quadro de tarefas, processos, pendências com o cliente, solicitações e transferências.",
+          "Clique em “Adicionar bloco”, no fim da coluna, para abrir a galeria: lá estão os blocos escondidos e os outros, como “Feitos na semana”, “Chamados que abri” e “Aniversários e ausências”. Se o seu setor tem modelos por função, escolha um em “Modelo”.",
+          "Clique em “Concluir” para salvar. “Restaurar padrão” volta ao que o seu setor usa.",
+        ],
+      },
+      {
+        titulo: "Como configurar o Meu dia da equipe",
+        passos: [
+          "Quem coordena um setor clica em “Configurar”, no topo da tela.",
+          "Em “Para quem”, escolha alguém da equipe ou o padrão do setor, e ligue ou desligue os blocos. No padrão do setor, o cadeado fixa o bloco para todos.",
         ],
       },
       {
@@ -114,6 +121,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "As listas passam a mostrar o trabalho dos setores que você coordena, com o nome de quem responde por cada item.",
           "Em “Carga do time”, veja quantos itens cada pessoa tem em aberto, quantos estão atrasados e quantos estão parados.",
           "Fique de olho no aviso “sem responsável”: são itens que ninguém assumiu.",
+          "No seu Meu dia, adicione pela galeria “Minha equipe hoje” (quem está fora hoje e quem tem atraso), “Carga por pessoa” e “Transferências a distribuir”.",
         ],
       },
     ],
@@ -139,7 +147,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Na barra lateral, clique em “Cadastros” e escolha “Empresas”.",
           "Digite parte do nome ou do ID no campo “Buscar por nome ou ID…”.",
           "Para trocar o status mostrado, clique em “Filtros” e escolha “Ativo”, “Prospecto”, “Inativo”, “Cancelado” ou “Todos, incluindo inativos”.",
-          "Para filtrar por regime ou cidade, clique no funil ao lado do título das colunas “Regime” e “Localização” e marque os valores.",
+          "Para filtrar por regime ou cidade, clique em “Filtros” e escolha “Regime” ou “Localização”.",
           "Se a empresa tiver filiais, clique na seta ao lado do nome para mostrá-las.",
         ],
       },
@@ -147,8 +155,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Como consultar a ficha de uma empresa",
         passos: [
           "Clique no nome da empresa na lista.",
-          "Em “Visão geral”, veja os dados cadastrais e os “Serviços contratados”. Clique em “Gerar resumo” para ver, dos últimos 90 dias, “O que aconteceu” e o que pede “Atenção”; “Abrir” leva ao registro.",
-          "Use as abas “Filiais”, “Pessoas”, “Documentos”, “Conversas” e “Histórico” para o restante das informações.",
+          "Embaixo do nome ficam a situação, o regime, o ano de abertura, a cidade e os setores que atendem a empresa.",
+          "Em “Visão geral”, à esquerda, clique em “Gerar resumo” no “Resumo de IA” para ver, dos últimos 90 dias, “O que aconteceu” e o que pede “Atenção”; “Abrir” leva ao registro. À direita, o cadastro, nas abas “Cadastro”, “Contato”, “Fiscal” e “CRM”, e os “Serviços contratados”, com “+ Contratar setor”.",
+          "Use as abas “Filiais”, “Contatos”, “Documentos”, “Conversas” e “Histórico” para o restante das informações. Em “Contatos”, “+ Novo contato” cadastra o contato já ligado à empresa; quem é do DP vê também os “Colaboradores no DP”.",
+          "Administradores marcam a empresa do escritório no “⋯” do alto da ficha, em “Marcar como empresa do escritório”.",
           "Administradores veem também a aba “Acesso ao portal”: quem entra no portal do cliente e vê esta empresa.",
           "Na aba “RH & operação”, entre em “Sócios”, “Cargos”, “Departamentos”, “Benefícios”, “Turnos” e “Folha de pagamento”. “Envios ao cliente” abre a aba “Envios” de Solicitações, já filtrada nesta empresa.",
           "Para passar um assunto da empresa a outro setor, clique em “Solicitar transferência”.",
@@ -182,7 +192,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Se a pessoa já entra no portal por outra empresa, clique em “Ligar acesso existente”, busque pelo nome ou e-mail e clique em “Ligar”.",
           "Quando a empresa tem filiais, “Incluir as filiais” vem marcado: a pessoa vê também as filiais, inclusive as cadastradas depois.",
           "No “⋯” de cada linha: incluir ou tirar as filiais, desligar o acesso desta empresa (a conta continua), desativar ou excluir.",
-          "Em “Telas do portal”, embaixo dos acessos, libere ou bloqueie uma tela só para esta empresa; “Como o escritório” volta à regra de Configurações › Portal do cliente › Telas liberadas. Na matriz, vale também para as filiais que o acesso vê por ela.",
+          "Em “Configurar telas do portal”, no alto da aba, libere ou bloqueie uma tela só para esta empresa: o botão abre Configurações › Portal do cliente › Telas já nela, e “Como o escritório” volta à regra do escritório. Na matriz, vale também para as filiais que o acesso vê por ela.",
           "Quem tem acesso a várias empresas vê a tela que estiver liberada para alguma delas.",
         ],
       },
@@ -207,13 +217,13 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       },
     ],
     dicas: [
-      "Por padrão a lista mostra só as empresas em operação. Inativas e canceladas ficam de fora, e um aviso com “Mostrar todas” diz quantas são.",
+      "Por padrão a lista mostra só as empresas em operação. Inativas e canceladas ficam de fora: em “Filtros”, as abas “Ativas”, “Inativas” e “Todas” dizem quantas há em cada uma.",
       "Inativar não apaga nada: a empresa só sai da lista padrão e pode ser reativada depois.",
       "Cadastrar, editar e inativar empresas é para administradores e gestores de setor. Excluir de vez é só para administradores.",
       "Empresa com mais de 2.000 notas fiscais não pode ser excluída por aqui: é histórico de verdade. Inative.",
       "Quem vê cada empresa no portal se define em “Acesso ao portal”, na ficha dela, ou em Configurações › Portal do cliente.",
       "No cadastro, a etapa “SPED fiscal” é opcional: são os dados que vão no SPED da empresa, e o “?” de cada campo diz onde achar a informação.",
-      "Os responsáveis de cada setor ficam no cartão “Serviços contratados” da ficha, e não no formulário: numa empresa nova, salve e adicione ali os setores contratados.",
+      "Os responsáveis de cada setor ficam no cartão “Serviços contratados” da ficha, e não no formulário: numa empresa nova, salve e use “+ Contratar setor” ali.",
       "Cada empresa tem um código curto, EMP e o número (EMP-301), ao lado do nome na ficha. Digite o código na busca (Ctrl+K) para abrir a empresa; um link antigo, como o de “empresa-301”, continua abrindo.",
       "O endereço do sócio é o que responde “Reside no local?” na viabilidade do Empresa Fácil. Sem CEP e número, a pergunta volta a ser respondida à mão.",
       "A “Folha de pagamento” da ficha é controle e conferência dos lançamentos, não motor de cálculo. A “Conferência assistida” aponta o que foge do histórico da empresa para revisão — não é cálculo trabalhista.",
@@ -241,9 +251,17 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
         titulo: "Como cadastrar um contato",
         passos: [
           "Clique em “Novo contato”, no alto da tela.",
-          "Preencha o nome e, se tiver, o e-mail e o telefone.",
-          "Escolha a empresa, marque os papéis do contato nela e, se quiser, o cargo. Para um contato de mais de uma empresa, clique em “Outra empresa”.",
+          "Preencha o nome e, se tiver, o e-mail e o telefone (só números, com o DDD).",
+          "Em “Empresa”, digite o nome ou o CNPJ e escolha na lista; as filiais aparecem embaixo da matriz. Em “Papéis”, escolha um ou mais; em “Cargo na empresa”, escolha na lista ou “Outro…” para escrever. Para um contato de mais de uma empresa, clique em “Outra empresa”.",
           "Clique em “Cadastrar contato”.",
+        ],
+      },
+      {
+        titulo: "Como cadastrar contatos junto com a empresa",
+        passos: [
+          "No cadastro da empresa (nova ou em edição), vá ao passo “Contato”.",
+          "Em “Contatos da empresa”, preencha o nome de cada contato e, se tiver, o e-mail, o telefone, os papéis e o cargo. Use “Adicionar contato” para mais de um.",
+          "Ao salvar a empresa, cada um entra em Contatos, ligado a ela. Linha em branco não é salva.",
         ],
       },
       {
@@ -334,13 +352,13 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     titulo: "Transferências",
     caminhos: ["/transferencias"],
     resumo:
-      "O jeito de passar o assunto de uma empresa ou pessoa de um setor para outro, com assunto, prioridade, tarefas e responsável por setor, e acompanhar até a finalização.",
+      "O jeito de passar o assunto de uma empresa ou de um colaborador de um setor para outro, com assunto, prioridade, tarefas e responsável por setor, e acompanhar até a finalização.",
     secoes: [
       {
         titulo: "Como abrir uma transferência",
         passos: [
           "Clique em “+ Nova transferência” na tela de Transferências, ou em “Solicitar transferência” na ficha da empresa ou da pessoa.",
-          "No passo 1, escolha a empresa ou a pessoa (vindo da ficha, ela já vem escolhida), o assunto e a prioridade. Cada bloco de assunto é um modelo e mostra os setores que ele envolve. Use a busca para achar entre os 16, “Ver os outros” para ver todos, ou “Outro assunto” para escrever o seu.",
+          "No passo 1, escolha a empresa ou o colaborador (vindo da ficha, já vem escolhido), o assunto e a prioridade. Cada bloco de assunto é um modelo e mostra os setores que ele envolve. Use a busca para achar entre os 16, “Ver os outros” para ver todos, ou “Outro assunto” para escrever o seu.",
           "Clique em “Continuar”. No passo 2, “Setores e responsáveis”, confira os setores que recebem. Abra cada setor para conferir as tarefas que o modelo trouxe: tire o que não vale e acrescente o que faltar. Em “Responsável”, escolha quem cuida ou deixe “A coordenação do setor decide”, para a coordenação escolher.",
           "Clique em “Continuar”. No passo 3, “Detalhes do pedido”, responda o que o modelo pergunta (por exemplo, o que muda na alteração contratual ou a competência do fechamento). O modelo sem perguntas mostra só a Descrição. Os dados que já estão no cadastro da empresa, como regime e contato, não são perguntados de novo.",
           "Nos modelos com data-limite (distrato, encerramento, regularização municipal e estadual e a solicitação multissetorial), escolha o prazo no calendário. A transferência mostra a data, avisa quando faltam poucos dias e marca em vermelho quando o prazo vence.",
@@ -528,11 +546,12 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Dentro do espaço, clique em “Nova pasta” ou “Nova lista”, dê um nome e clique em “Criar”.",
           "Para mudar o nome, a cor, o ícone ou a permissão do espaço, abra o espaço e clique em “Editar espaço”.",
           "Na tarefa, clique em “Editar estágios” para ajustar os estágios das colunas.",
-          "Para criar uma atividade completa, clique em “Nova tarefa”, no topo da lista. Escolha a aba — “Tarefa”, “Reunião” ou “Recorrente” —, escreva o nome e preencha a descrição e os botões de situação, responsável, vencimento, prioridade e etiquetas. Em “Campos” ficam a empresa ou pessoa, a capa e a estimativa. O clipe anexa arquivos.",
+          "Para criar uma atividade completa, clique em “Nova tarefa”, no topo da lista. Escolha a aba — “Tarefa”, “Reunião” ou “Recorrente” —, escreva o nome e preencha a descrição e os botões de situação, responsável, vencimento, prioridade e etiquetas. Em “Campos” ficam a empresa ou o colaborador, a capa e a estimativa. O clipe anexa arquivos.",
           "“Criar tarefa” cria e volta ao quadro; a seta ao lado dele tem “Criar e abrir” e “Criar e fazer outra”. Em “Modelos”, escolha um modelo do setor para preencher a janela, ou salve a tarefa que está preenchendo como modelo (datas e empresa não entram).",
           "Com a Ceci ligada para isso em Administração › IA, “Escrever com a Ceci” escreve um rascunho da descrição a partir do nome. Confira e ajuste antes de criar.",
+          "No “Kanban”, “Adicionar atividade”, no pé de cada coluna, abre a mesma janela da “Nova tarefa”, já com a situação daquela coluna.",
           "Para o cadastro rápido, na visão “Lista”, clique em “Adicionar atividade” no grupo do status, digite o nome e aperte Enter.",
-          "Para criar a atividade de uma empresa ou pessoa, abra o campo de “Adicionar atividade” e clique em “criar para uma empresa ou pessoa”, embaixo dele; escolha quem é e clique em “Criar atividade”.",
+          "Para criar a atividade de uma empresa ou de um colaborador, abra o campo de “Adicionar atividade” e clique em “criar para uma empresa ou um colaborador”, embaixo dele; escolha quem é e clique em “Criar atividade”.",
           "Para criar uma subatividade, na visão “Lista”, passe o mouse na atividade e clique no “+” ao lado do nome; digite o nome e aperte Enter. A subatividade também pode ter subatividades, até 5 níveis abaixo da atividade.",
           "A seta à esquerda abre e fecha as subatividades de cada nível, e o número ao lado do nome (como “0/1”) mostra quantas das de baixo já estão concluídas. Com o nível aberto, “Adicionar subatividade” cria mais uma ali.",
         ],
@@ -743,7 +762,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       "Cada pessoa vê as solicitações dos seus setores e as que estão com ela. Administradores veem todas.",
       "Envio publicado não se edita mais: o cliente precisa ver sempre o mesmo conteúdo. Para corrigir, crie outro envio.",
       "Os cartões da aba “Envios” abrem o que está parado: rascunhos, enviados que ninguém abriu e os que esperam o aceite.",
-      "Os assuntos que o cliente escolhe, com o setor que atende e o prazo de resposta em dias úteis, são cadastrados pelo administrador em “Configurações” → “Assuntos das solicitações”.",
+      "Os assuntos que o cliente escolhe, com o setor que atende e o prazo de resposta em dias úteis, são cadastrados pelo administrador em “Configurações” → “Portal do cliente” → “Assuntos das solicitações”.",
       "O motivo do encaminhamento e as notas internas nunca aparecem para o cliente.",
     ],
   },
@@ -940,7 +959,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Entre no setor e abra “Cargos e salários” na barra lateral.",
           "Cada bloco é uma família de cargos, com a quantidade de cargos e de colaboradores.",
           "Em cada linha, veja o “Nível”, o “Cargo”, a “Empresa”, a “Área”, as “Pessoas” no cargo e a “Faixa salarial”.",
-          "Use o funil das colunas “Nível”, “Empresa” e “Área” para filtrar a família.",
+          "Para filtrar a família por nível, empresa ou área, clique em “Filtros”, acima da tabela.",
         ],
       },
       {
@@ -1322,8 +1341,9 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como funciona o teste da entrega",
         passos: [
-          "Ao entregar, quem atende clica em “Entregar para teste” (na situação ou no menu “…”), escolhe o prazo — 3, 5 ou 10 dias úteis, ou outra data — e, se quiser, conta o que testar. O chamado fica “Em teste” e o prazo de atendimento para.",
-          "Quem abriu o chamado vê no alto dele o bloco “Teste da entrega” e responde: “Deu tudo certo” conclui o chamado, “Encontrei um problema” volta para o atendimento, e “Não consegui testar” ou “Outro” deixam a decisão com quem atende, que prorroga o prazo ou conclui.",
+          "Ao entregar, quem atende clica em “Entregar para teste” (na situação ou no menu “…”), escolhe o prazo — 3, 5 ou 10 dias úteis, ou outra data — e, se quiser, conta o que testar, um item por linha. O chamado fica “Em teste” e o prazo de atendimento para.",
+          "Quem abriu o chamado vê no alto dele o cartão “Sua vez: teste a entrega”, com o prazo, os dias que faltam e o que testar numa lista para ir marcando. Em “Como foi?”, escolhe: “Funcionou” conclui o chamado; “Funcionou, com ressalva” também conclui e registra a ressalva; “Não funcionou” volta para o atendimento. O comentário e as imagens (anexar ou colar com Ctrl+V) vão na própria faixa.",
+          "“Não consegui testar agora”, no pé da faixa, pede o motivo e deixa a decisão com quem atende, que prorroga o prazo ou conclui.",
           "Se o prazo vence sem retorno, o chamado não conclui sozinho: fica marcado “Teste vencido” e o sino avisa. Quem atende pode prorrogar ou concluir sem retorno, e isso fica registrado.",
         ],
       },
@@ -1393,10 +1413,10 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
     titulo: "Ceci",
     caminhos: ["/ceci"],
     resumo:
-      "Como a assistente do Connect está indo: as avaliações das respostas, o processamento de cada Ceci e o que pede atenção. Os números contam os últimos 30 dias; a evolução, as últimas 8 semanas.",
+      "A casa da inteligência artificial do Connect, em abas: o Acompanhamento (como a assistente está indo), os Agentes, as Respostas avaliadas, as Chamadas e Quem usa o chat. Os números do Acompanhamento contam os últimos 30 dias; a evolução, as últimas 8 semanas.",
     secoes: [
       {
-        titulo: "Como ler o painel",
+        titulo: "Como ler o Acompanhamento",
         passos: [
           "No alto ficam os totais dos últimos 30 dias: perguntas, respostas boas, chamadas com erro, tempo médio e custo.",
           "Em “Pontos importantes” está o que pede atenção primeiro.",
@@ -1404,10 +1424,20 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "Em “Processamento”, as chamadas de cada Ceci nos últimos 30 dias, com erros, tempo médio, P90 e custo.",
         ],
       },
+      {
+        titulo: "As outras abas",
+        passos: [
+          "Em “Agentes”, a Ceci de cada setor e as outras utilizações de IA, com o gasto do mês e quanto do teto já foi. O interruptor liga e desliga; “Configurar” muda os tetos e o modelo.",
+          "Em “Respostas”, os números das avaliações por Ceci e as respostas com 👎, uma a uma, sem o nome de quem perguntou.",
+          "Em “Chamadas”, as últimas chamadas de IA: quem pediu, sobre o quê e como terminou.",
+          "Em “Quem usa”, quem vê o chat do canto da tela: só coordenadores, administradores e a Diretoria, ou todos.",
+        ],
+      },
     ],
     dicas: [
       "P90 é o tempo em que 9 de cada 10 respostas saíram.",
-      "O Super Admin abre as respostas com 👎, uma a uma, pelo botão “Respostas com 👎”, no alto da tela.",
+      "Ligar, desligar e configurar um agente e mudar quem usa o chat é do Administrador e do Super Admin. Quem mais abre a Ceci vê tudo isso sem mudar: o “Configurar” vira “Ver”.",
+      "A chave da IA fica em Configurações › Integrações, com o atalho “Abrir a Ceci”. O endereço antigo da Inteligência artificial leva à aba correspondente daqui.",
     ],
   },
 

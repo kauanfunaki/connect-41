@@ -204,7 +204,7 @@ export const ARTIGOS_PESSOAS_E_PROCESSOS: ArtigoDeAjuda[] = [
         titulo: "Encontrar um colaborador e abrir a ficha",
         passos: [
           "Em “Colaboradores”, escolha a empresa na faixa “Trabalhando em”. A tela mostra uma empresa por vez e, no alto, o resumo dela: ativos, admissões e desligamentos do mês, em férias e afastados.",
-          "Para achar alguém sem saber a empresa, digite o nome ou o CPF em “Buscar em todas as empresas”. O resultado mostra a empresa de cada pessoa; “Filtros” traz também os cadastros inativos.",
+          "Para achar alguém sem saber a empresa, digite o nome ou o CPF em “Buscar em todas as empresas”. O resultado mostra a empresa de cada pessoa; em “Filtros”, as abas “Ativos”, “Inativos” e “Todos” dizem quantos há em cada uma.",
           "Clique em “Ficha” na linha da pessoa para abrir a ficha completa (dados pessoais, documentos, histórico). Os atalhos da ficha para contrato e salário, férias, afastamentos e rescisão levam de volta às telas do DP, com a pessoa já escolhida.",
           "A equipe do próprio escritório é o quadro da empresa marcada como “do escritório”, que fica no alto da faixa “Trabalhando em”: o DP calcula a folha dela como a das clientes. O escritório novo já nasce com ela; quem marca outra é o administrador, na ficha da empresa. Nessa empresa, o salário da equipe é dado sensível: sem a permissão de ver salário, a lista mostra “Restrito” e o contrato não abre.",
         ],

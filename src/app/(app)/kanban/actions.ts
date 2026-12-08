@@ -230,7 +230,7 @@ export async function criarItem(
 
   // Empresa/pessoa é opcional (nem toda tarefa está associada a uma) — mas
   // sem entidade, o título vira obrigatório (é o que identifica a tarefa).
-  if (!entityId && !title) return { error: "Selecione uma empresa/pessoa ou informe um título" };
+  if (!entityId && !title) return { error: "Selecione uma empresa ou um colaborador, ou informe um título" };
 
   const tagIds = form.getAll("tags") as string[];
   const assigneeIds = form.getAll("assignees") as string[];
@@ -1836,7 +1836,7 @@ export async function duplicarPipeline(
   const name = (form.get("name") as string)?.trim();
   const entityId = (form.get("entityId") as string)?.trim();
   if (!name) return { error: "Nome da nova tarefa é obrigatório" };
-  if (!entityId) return { error: "Selecione a empresa ou pessoa de destino" };
+  if (!entityId) return { error: "Selecione a empresa ou o colaborador de destino" };
 
   const prisma = getPrisma();
   // Todos os itens, de todos os níveis: a cópia remonta a árvore inteira
@@ -1862,7 +1862,7 @@ export async function duplicarPipeline(
     source.entityType === "COMPANY"
       ? await prisma.company.findFirst({ where: { id: entityId, tenantId } })
       : await prisma.person.findFirst({ where: { id: entityId, tenantId } });
-  if (!entity) return { error: "Empresa ou pessoa de destino não encontrada." };
+  if (!entity) return { error: "Empresa ou colaborador de destino não encontrado." };
 
   let newPipelineId: string;
   try {

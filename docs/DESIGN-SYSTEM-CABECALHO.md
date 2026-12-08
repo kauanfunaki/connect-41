@@ -22,6 +22,7 @@ O que ele traz, de cima para baixo:
 | Subtítulo | `subtitle` | Uma frase, se precisar (razão social na ficha da empresa). Menos texto explicativo na tela. |
 | Linha de meta | `meta` | Selos, prazo, setor, id curto, documento, contatos — a situação primeiro (`Selo`, `StatusDot` ou `Badge`, pela regra de 08/10). |
 | Ações | `action` | À direita; descem quando não cabem. Grupo de botões em `flex flex-wrap gap-2`, para quebrar dentro da tela no celular — desde 04/12/2026 (BUG-1075) o componente força o `flex-wrap` no grupo, para a ação principal nunca sair da tela. |
+| Respiro embaixo | `colado` | Padrão: 28px até o conteúdo. `colado` (07/12/2026, Notion 07/12, ponto 2): 16px, quando a primeira seção é continuação do título — hoje só o detalhe da tarefa, em que os Campos vêm logo abaixo. Passe `meta` só quando houver o que mostrar: um fragmento vazio ainda soma 12px. |
 
 ## Ação que apaga, no "⋯"
 
@@ -74,6 +75,72 @@ até sete.
 - Por quê: o "Excluir" vermelho ao lado do "Editar" dava à ação mais rara e
   mais perigosa da tela o mesmo peso das outras, e no celular descia sozinho
   para uma linha própria.
+
+## Faixa de fatos da ficha da empresa
+
+Regra de 07/12/2026 (Notion 07/12, ponto 26, opção A, MEL-1203).
+
+- Na `meta` do `PageHeader` da ficha, os fatos da empresa vão em `Selo`: a
+  situação (com a bolinha no selo; `sucesso` em operação, `atencao` no
+  prospecto, `neutro` na inativa e na cancelada), o regime, "Aberta em AAAA" (só
+  PJ), a cidade (com o ícone do lugar) e, quando marcada, "Empresa do
+  escritório" (`marca`). Depois, o id curto e o documento que copia, e os
+  setores que atendem a empresa (os serviços ativos) no `SectorChip`.
+- O e-mail e o telefone saíram da linha de meta: ficam na aba Contato do
+  cartão do cadastro, onde continuam abrindo o e-mail e a ligação.
+- Marca que se liga e desliga raramente e só o administrador troca ("Empresa
+  do escritório") não é interruptor solto num cartão: é selo na faixa quando
+  ligada, e a troca é um item do "⋯" (`MaisAcoesDoCadastro` com `outros`), antes
+  do "Excluir".
+
+## Ficha de um registro: números em cima, informação à esquerda, ações à direita
+
+Regra de 08/12/2026 (Notion 07/12, ponto 39, opção A do tema 17, MEL-1216),
+nascida no detalhe da nota fiscal (`/documentos-fiscais/[id]`). Era uma pilha de
+seis cartões de largura cheia, cada um com pouco conteúdo (Documento, Partes,
+Destino, Lançamento, Corrigir documento e Registro), e muito espaço em branco.
+
+- Logo abaixo do `PageHeader` (e dos avisos), os números do registro na
+  `FaixaDeTotais` (`compacta`, quatro numa linha já no `md`): o principal
+  primeiro, no cartão azul (na nota, Valor total; depois Líquido, Emissão e
+  Competência). O que explica um número vai no `detalhe` do cartão ("retido
+  R$ …").
+- Embaixo, duas colunas a partir do `lg`
+  (`lg:grid-cols-5`, 3 + 2 colunas, `items-start`): à esquerda,
+  a informação (na nota, "emitente → destinatário" em duas caixas na tinta de
+  apoio, com a seta, e a chave, a origem e o registro); à direita, **um cartão
+  só** com o que se faz com o registro, em seções com rótulo em caixa alta
+  (`c41-rotulo`) separadas por linha: Destino (o `SegmentedControl` na largura
+  da coluna), Lançamento (os campos numa coluna e o botão na largura, dizendo o
+  que nasce: "Lançar a pagar") e "Corrigir documento" num `BlocoRecolhivel`
+  fechado, com o resumo na linha (`bg-surface-2`, por estar dentro de cartão).
+- No celular e no tablet as colunas empilham: a informação vem antes das
+  ações.
+
+## Dado lido de fora: "Atualizado há X" ao lado do botão (08/12/2026, BUG-1200)
+
+Escolha E2 = A do Kauan na página de opções do estoque, nascida no Estoque do
+cliente (`components/omie/AtualizarEstoqueDoOmie.tsx`, frases em
+`lib/integracoes/omie/atualizacaoDoEstoque.ts`). Vale para a tela que mostra
+uma cópia guardada de um sistema de fora e deixa pedir de novo.
+
+- O botão diz o que faz e de onde: **"Atualizar do Omie"**, não "Ler de novo".
+- Ao lado dele, na ação do `PageHeader` (não na `meta` embaixo do título): um
+  ponto de cor e "Atualizado há 7 h · hoje às 03:12, automática" — há quanto,
+  o dia ("hoje", "ontem" ou a data) e se foi automática ou pedida.
+- Atualizando: "Atualizando do Omie · começou há 40 s", contando, o botão
+  travado em "Atualizando…" e, **sob o título**, a `BarraAndando` (a barra da
+  `BarraDeProgresso` com um trecho que corre, para o que não tem fim conhecido)
+  com a frase de que os números na tela são os de antes e quanto a anterior
+  levou. Nada de aviso cinza no meio da tela.
+- Espera conhecida do sistema de fora (o minuto do Omie) aparece **antes** do
+  clique, no próprio botão travado: "Pode atualizar às 10:43". Não como erro
+  depois do clique.
+- Cópia de mais de um dia, ou última tentativa que falhou: a frase em âmbar
+  (`text-warning-fg`, ponto âmbar) e o botão "Tentar de novo"; o motivo da
+  falha, quando há, num `Aviso` de atenção acima do conteúdo.
+- Que a atualização também é automática vai na dica do botão e na
+  `NotaDeFonte`, não numa linha a mais no cabeçalho.
 
 ## Voltar × trilha
 

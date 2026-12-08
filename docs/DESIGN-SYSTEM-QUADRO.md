@@ -42,6 +42,11 @@ outra tela segue: o resto do app continua com o `PageHeader` de sempre
 - O pé da coluna é fixo (`ColunaDoQuadro`, prop `rodape`): "Adicionar
   atividade" e "Modelo" ficam à vista mesmo com a lista rolando. "Modelo" abre a
   janela da Nova tarefa já na coluna, com os modelos do setor.
+- "+ Adicionar atividade" fica **à esquerda** do pé e abre a **mesma janela do
+  "+ Nova tarefa"** do topo, já com a situação da coluna
+  (`BotaoNovaTarefaNaColuna`, 07/12/2026, Notion 07/12, ponto 1). O "Modelo"
+  vai na ponta direita. O campo em linha (`NovaTarefaEmLinha`) ficou para a
+  visão Lista e para o quadro sem o contexto da Nova tarefa.
 - "Adicionar estágio" é a última coluna, clara e tracejada, como no Trello; o
   nome se escreve ali e grava com Enter.
 - Cartão em duas partes: o título (até duas linhas) e **uma** linha com prazo,
@@ -54,12 +59,26 @@ outra tela segue: o resto do app continua com o `PageHeader` de sempre
     `espessura="fina"`), com "1 de 2 subatividades concluídas" na dica e no
     leitor de tela. Sem subatividade, sem barra.
   - Os dias na coluna só aparecem a partir de **14 dias**
-    (`DIAS_PARA_CARTAO_PARADO`, `lib/kanban/cartaoParado.ts`), num `Selo`
-    âmbar com o relógio, "Parada há 57 dias", logo abaixo do título. Abaixo de
+    (`DIAS_PARA_CARTAO_PARADO`, `lib/kanban/cartaoParado.ts`). Abaixo de
     14 dias, nada. Na coluna de conclusão o cartão está pronto, não parado: o
-    selo nunca aparece lá.
-  - O selo "Automático · Processo nº" e o "Parada há…" dividem a mesma linha,
-    embaixo do título.
+    aviso nunca aparece lá.
+  - **Tempo parado é texto, não selo** (08/12/2026, Notion 07/12, ponto 31,
+    tema 10A, MEL-1208): "53 dias parada", com o relógio (`Clock`) antes, **sem fundo nem
+    borda**, na **última linha** do cartão (antes da barra das
+    subatividades), em `text-kanban-meta` e na cor de atenção
+    (`text-warning-fg`). Alerta é texto com ícone; pílula colorida é
+    etiqueta. Antes era um `Selo` (âmbar e, por um dia, cinza) logo abaixo do
+    título, e uma etiqueta mostarda ("Fase 6 - Validação") ficava igual a ele.
+    As etiquetas seguem com a cor delas.
+  - O selo "Automático · Processo nº" fica sozinho na linha embaixo do título.
+- **Uma letra só nos detalhes do cartão** (07/12/2026, Notion 07/12, ponto
+  31): prazo, prioridade, etiquetas, "+N", o selo "Automático · Processo nº"
+  e o tempo parado em `text-kanban-meta` (12px) e peso médio, pílulas na
+  mesma altura. Eram 11, 12 e 13px, em três pesos. Nos componentes, pelo
+  `tamanho="cartao"` de `Selo`, `EtiquetaColorida`, `Prioridade` e
+  `SeloAutomatico`; a ênfase fica na cor (prazo vencido em vermelho, Alta e
+  Urgente na cor do nível), não no negrito. Fora do cartão, os tamanhos de
+  sempre.
 - O prazo do cartão vai em "19/10" (dia e mês em número), e não "19 de out."
   (05/12/2026, MEL-1121): é mais curto e sobra lugar para as etiquetas.
 - O "Modelo" do pé da coluna é só o ícone (`IconButton` `sm`), com o nome no
@@ -76,19 +95,38 @@ outra tela segue: o resto do app continua com o `PageHeader` de sempre
 
 ## Campos do detalhe da tarefa
 
-Regra de 06/12/2026 (MEL-1135, alternativa A, escolhida pelo Kauan). Substitui
-a faixa azul-clara horizontal do MEL-1049 (04/12).
+Regra de 07/12/2026 (Notion 07/12, ponto 12): os Campos voltam ao desenho de
+antes da faixa horizontal do MEL-1049 (04/12). Substitui a regra de 06/12
+(MEL-1135, Campos sem moldura acima das duas colunas), que o Kauan não quis.
 
 - Os Campos ficam na **vertical**: uma linha por campo, nome à esquerda e valor
   à direita (`TaskFieldsPanel`, que tem só esse desenho).
-- A seção Campos **não tem moldura**: "Campos ⌄" em texto, com a seta logo
-  depois do título (`DetailSection variante="solta"`, que usa o `Accordion`
-  puro). Descrição, Subatividades e as outras seções seguem na caixa branca
-  (`BlocoRecolhivel`). O Campos se distingue delas justamente por não ter caixa.
+- A seção Campos é a **primeira caixa da coluna da esquerda**, na caixa branca
+  das outras seções (`DetailSection` → `BlocoRecolhivel`), logo acima da
+  Descrição. Não há mais seção sem moldura (a `variante="solta"` saiu).
 - Continua recolhível; fechada, diz situação, prazo, responsáveis e prioridade
-  na linha. Como as outras seções com conteúdo, abre aberta (02/12/2026,
-  melhoria-988), e o navegador lembra a escolha por tarefa.
-- `variante="solta"` é só para o Campos: seção nova do detalhe vai na caixa.
+  na linha (o resumo que entrou com o MEL-1049 ficou). Como as outras seções
+  com conteúdo, abre aberta (02/12/2026, melhoria-988), e o navegador lembra a
+  escolha por tarefa.
+
+## Disposição do detalhe da tarefa
+
+Regra de 07/12/2026 (Notion 07/12, ponto 2).
+
+- O título fica **perto** dos Campos: o `PageHeader` do detalhe é `colado`
+  (16px até o conteúdo, e não 28px) e a linha de meta só existe quando tem
+  ficha, solicitação, processo ou capa para mostrar.
+- "Comentários e atividade" fica **parada** enquanto a coluna da esquerda rola
+  ou abre seções. Os Campos estão dentro da coluna da esquerda: abrir não
+  empurra mais os comentários para baixo.
+  - Na janela da tarefa (`KanbanItemModal`), cada coluna rola por dentro, como
+    antes.
+  - Na página da tarefa, no computador, a caixa acompanha a rolagem
+    (`sticky`), com teto na altura da tela (`--c41-teto-dos-comentarios`); o
+    feed rola por dentro. A altura das duas colunas é a da coluna da esquerda
+    (a caixa dos comentários tem `contain-size` e no mínimo 400px): um feed
+    comprido não estica a página.
+- No celular nada muda: as seções e, embaixo delas, os comentários.
 
 ## Configurações do Quadro
 

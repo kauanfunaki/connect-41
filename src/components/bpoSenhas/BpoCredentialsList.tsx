@@ -22,7 +22,7 @@ import { AttendeePicker } from "@/components/shared/AttendeePicker";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/useConfirm";
 import type { BpoCredencialState } from "@/app/(app)/apoio/senhas/actions";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import { FormFooter } from "@/components/ui/FormFooter";
 import type { QuemVe, VisibilidadeDaSenha } from "@/lib/apoio/regrasDasSenhas";
@@ -177,15 +177,12 @@ function CredentialFormFields({
           <Input id="title" name="title" required defaultValue={defaults?.title} placeholder="Ex: e-CAC, Simples Nacional, Banco Inter" />
         </CampoForm>
         <CampoForm label="Empresa" htmlFor="companyId" dica="Deixe em branco para uma credencial geral do setor.">
-          <SearchableSelect
+          <CampoDeEmpresa
             id="companyId"
             name="companyId"
             defaultValue={defaults?.companyId ?? ""}
-            options={opcoesDeEmpresa(companies)}
-            avatar
-            lembrarRecentes="empresas"
+            opcoes={opcoesDeEmpresa(companies)}
             vazioLabel="Geral (sem empresa)"
-            placeholder="Buscar empresa…"
           />
         </CampoForm>
         {/* Usuário e senha são o par que se consulta junto: lado a lado quando

@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/Switch";
 import { useToast } from "@/components/ui/Toast";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { formatInstantDateTime } from "@/lib/format";
 import type { EmpresaDaRede } from "@/lib/drive/pastaDeRedeServidor";
 
@@ -65,10 +65,10 @@ export function PastaDeRedeAdmin({ empresas, definirAction, somenteLeitura = fal
       {!somenteLeitura && (
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1 basis-72">
-            <SearchableSelect
+            <CampoDeEmpresa
               key={Object.keys(trocadas).length}
               name="empresa-da-rede"
-              options={opcoes}
+              opcoes={opcoes}
               placeholder="Escolha a empresa para o piloto…"
               aria-label="Empresa para ligar a pasta de rede"
               onChange={setEscolhida}

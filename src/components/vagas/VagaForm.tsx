@@ -18,7 +18,7 @@ import { FieldGrid } from "@/components/ui/FieldGrid";
 import { FormSection } from "@/components/ui/FormSection";
 import { FormFooter } from "@/components/ui/FormFooter";
 import { Aviso } from "@/components/ui/Aviso";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 
 export type VagaDefaultValues = {
@@ -104,16 +104,13 @@ export function VagaForm({ action, cancelHref, companies, cargos, users, sectorO
             {/* O seletor de empresa com busca, logo, CNPJ e recentes (15/10/2026):
                 era uma lista simples com as ~400 empresas ativas. */}
             <CampoForm label="Empresa" htmlFor="companyId" required>
-              <SearchableSelect
+              <CampoDeEmpresa
                 id="companyId"
                 name="companyId"
-                options={opcoesDeEmpresa(companies)}
+                opcoes={opcoesDeEmpresa(companies)}
                 defaultValue={companyId}
                 onChange={setCompanyId}
-                avatar
-                lembrarRecentes="empresas"
-                placeholder="Buscar empresa…"
-                textoSemValor="Selecione"
+                required
               />
             </CampoForm>
             <CampoForm label="Cargo" htmlFor="cargoId">

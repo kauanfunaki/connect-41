@@ -18,7 +18,8 @@ import { Badge, type VarianteDoBadge } from "@/components/ui/Badge";
 import { Selo, tomDaVariante } from "@/components/ui/Selo";
 import { TOM_DA_SITUACAO, tomDoFechamento } from "@/components/financeiro/tomDaSituacao";
 import { CartoesNoCelular, TabelaNoDesktop, Cartao, TopoDoCartao, InfoDoCartao, PeDoCartao } from "@/components/shared/ListaResponsiva";
-import { FiltroDaColunaNaUrl, FiltrosDasColunasNaUrl } from "@/components/shared/FiltroDeColunas";
+import { FiltrosDaTela } from "@/components/shared/FiltrosDaTela";
+import { SEM_VALOR_NO_FILTRO } from "@/lib/financeiro/paginaDeContas";
 import { Pagination } from "@/components/shared/Pagination";
 import { FiltroDePeriodo } from "@/components/financeiro/FiltroDePeriodo";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
@@ -57,7 +58,10 @@ const MODULE = "bpo_lancamentos";
 // é só o padrão.
 const SECTOR = getModuleDef(MODULE)!.sectorCode;
 
-/** Os funis das colunas, na ordem do cabeçalho — a faixa "Filtro nas colunas" os nomeia assim. */
+/**
+ * Os filtros das colunas, na ordem do cabeçalho — campos do painel do Filtros
+ * desde 07/12/2026 (MEL-1206), quando o funil do cabeçalho saiu.
+ */
 const COLUNAS_COM_FUNIL = [
   { chave: "tipo", rotulo: "Tipo" },
   { chave: "contraparte", rotulo: "Contraparte" },
@@ -336,12 +340,21 @@ async function ListaDeManuais({
       <CascoDaTabela
         contagem={contarItens(total, "lançamento", "lançamentos")}
         total={total > 0 ? `a pagar ${moeda(aPagarCentavos)} · a receber ${moeda(aReceberCentavos)}` : undefined}
+        filtros={
+          <FiltrosDaTela
+            naBarra
+            campos={COLUNAS_COM_FUNIL.map((c) => ({
+              chave: c.chave,
+              rotulo: c.rotulo,
+              // O vazio ("sem categoria") vai como "sem": no painel, o vazio é "sem filtro".
+              opcoes: opcoes[c.chave].map((o) => ({ value: o.valor || SEM_VALOR_NO_FILTRO, label: o.rotulo, n: o.n })),
+            }))}
+          />
+        }
       >
-        {/* Acima da tabela e do vazio: quando o funil esvazia a lista, é daqui que se desfaz. */}
-        {filtrando && <FiltrosDasColunasNaUrl colunas={COLUNAS_COM_FUNIL} />}
         {linhas.length === 0 ? (
           filtrando ? (
-            <EmptyState title="Nenhum lançamento neste filtro" description="Tire um filtro das colunas para ver os outros." icon={<NotebookPen />} />
+            <EmptyState title="Nenhum lançamento neste filtro" description="Tire um filtro para ver os outros." icon={<NotebookPen />} />
           ) : (
             <EmptyState
               title="Nenhum lançamento manual nesta competência"
@@ -393,13 +406,13 @@ async function ListaDeManuais({
                 <table className="w-full min-w-[880px]">
                   <thead>
                     <tr className="text-micro uppercase tracking-wide text-fg-muted border-b border-border">
-                      <th className="py-2 pr-3 font-medium"><FiltroDaColunaNaUrl rotulo="Tipo" chave="tipo" opcoes={opcoes.tipo} /></th>
-                      <th className="py-2 pr-3 font-medium"><FiltroDaColunaNaUrl rotulo="Contraparte" chave="contraparte" opcoes={opcoes.contraparte} /></th>
-                      <th className="py-2 pr-3 font-medium"><FiltroDaColunaNaUrl rotulo="Categoria" chave="categoria" opcoes={opcoes.categoria} /></th>
-                      <th className="py-2 pr-3 font-medium"><FiltroDaColunaNaUrl rotulo="Centro de custo" chave="centro" opcoes={opcoes.centro} /></th>
-                      <th className="py-2 pr-3 font-medium"><FiltroDaColunaNaUrl rotulo="Vencimento" chave="vencimento" opcoes={opcoes.vencimento} /></th>
+                      <th className="py-2 pr-3 font-medium">Tipo</th>
+                      <th className="py-2 pr-3 font-medium">Contraparte</th>
+                      <th className="py-2 pr-3 font-medium">Categoria</th>
+                      <th className="py-2 pr-3 font-medium">Centro de custo</th>
+                      <th className="py-2 pr-3 font-medium">Vencimento</th>
                       <th className="py-2 pr-3 font-medium">Valor</th>
-                      <th className="py-2 pr-3 font-medium"><FiltroDaColunaNaUrl rotulo="Situação" chave="situacao" opcoes={opcoes.situacao} align="right" /></th>
+                      <th className="py-2 pr-3 font-medium">Situação</th>
                       <th className="py-2 font-medium"></th>
                     </tr>
                   </thead>

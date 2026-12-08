@@ -34,7 +34,7 @@ vi.mock("@/lib/prisma", () => ({ getPrisma: () => m.db }));
 vi.mock("@/lib/auth/context", () => ({ getAuthContext: async () => m.ctx }));
 vi.mock("@/lib/audit", () => ({ logAudit: m.logAudit }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/feriados", () => ({ feriadosDoEscritorio: async () => new Map() }));
+vi.mock("@/lib/feriados", () => ({ feriadosDoEscritorio: async () => new Map(), feriadosOficiaisDoEscritorio: async () => new Map() }));
 vi.mock("@/lib/empresas/focoServidor", () => ({ recusaDoFoco: m.foco }));
 vi.mock("./acessoDaConta", () => ({ podeEditarOTipo: m.podeEditar }));
 vi.mock("./aprovacao/servidor", () => ({

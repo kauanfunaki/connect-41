@@ -97,7 +97,7 @@ const MAIS: TelaDoPenteFino[] = [
   admin("ops", "Orquestrador", "/ops"),
   // Configurações
   admin("admin-setores", "Setores e módulos", "/admin/setores"),
-  admin("admin-ia", "Inteligência artificial", "/admin/ia"),
+  admin("ceci", "Ceci", "/ceci?aba=agentes"),
   admin("admin-auditoria", "Auditoria", "/admin/auditoria"),
   admin("admin-feriados", "Feriados", "/admin/feriados"),
   admin("admin-tenant", "Empresa (tenant)", "/admin/tenant"),

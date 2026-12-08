@@ -5,7 +5,7 @@ import { getPrisma } from "@/lib/prisma";
 import { signAccess, signRefresh } from "@/lib/auth/jwt";
 import { getAccessibleTenantIds } from "@/lib/auth/tenantAccess";
 import { logAudit } from "@/lib/audit";
-import { renderConnectLoadingScreenHTML } from "@/components/shared/ConnectLoadingScreen";
+import { COOKIE_DA_ENTRADA_NO_INICIO, IDADE_DA_ENTRADA_NO_INICIO, htmlDaTelaDeEntrada, vaiAoInicio } from "@/lib/auth/telaDeEntrada";
 import {
   ACCESS_COOKIE,
   ENTRADA_COOKIE,
@@ -68,19 +68,12 @@ export function loginErrorRedirect(error: string, next: string | null): NextResp
 }
 
 // Só pro caminho de sucesso: mesma técnica de redirect via HTML (evita o
-// problema de URL interna do container), mas com a tela de carregamento do
-// Connect visível por uma janela curta antes do redirect — evita flicker de
-// página em branco sem travar o usuário com atraso artificial longo.
-function htmlSuccessRedirect(to: string, theme: "light" | "dark"): NextResponse {
-  const markup = renderConnectLoadingScreenHTML();
-  return new NextResponse(
-    `<!DOCTYPE html><html data-theme="${theme}"><head>
-      <meta http-equiv="refresh" content="3;url=${emAtributo(to)}">
-      <style>html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}</style>
-      <script>setTimeout(function(){window.location.replace(${emScript(to)})},3000)</script>
-    </head><body>${markup}</body></html>`,
-    { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }
-  );
+// problema de URL interna do container), com a tela azul da entrada à vista
+// enquanto o destino carrega. Desde 07/12/2026 (Notion 07/12, ponto 1 · A,
+// MEL-1188) ela vai ao destino na hora: era o cartão branco "Carregando…"
+// segurado por 3 s, seguido da abertura do dia — duas telas de espera.
+function htmlSuccessRedirect(to: string): NextResponse {
+  return new NextResponse(htmlDaTelaDeEntrada(to), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
 /**
@@ -92,12 +85,10 @@ export async function abrirSessaoDaEquipe(
   {
     remember,
     next,
-    theme,
     via,
   }: {
     remember: boolean;
     next: string | null;
-    theme: "light" | "dark";
     /** Por onde entrou, para a Auditoria (05/12/2026): "formulário" ou "escolha do escritório". */
     via: string;
   }
@@ -136,13 +127,27 @@ export async function abrirSessaoDaEquipe(
 
   // Cookie setado na mesma resposta que entrega o HTML de redirect.
   // O browser processa Set-Cookie antes de executar o meta-refresh.
-  const res = htmlSuccessRedirect(next ?? "/home", theme);
+  const destino = next ?? "/home";
+  const res = htmlSuccessRedirect(destino);
   res.cookies.set(ACCESS_COOKIE, accessToken, accessCookieOptions(accessMaxAge));
   // `refreshMaxAge` varia aqui por causa do "lembrar-me" (30 dias) — por isso
   // não usa a constante.
   res.cookies.set(REFRESH_COOKIE, rawRefresh, refreshCookieOptions(refreshMaxAge));
   // Uma marca nova por entrada: as boas-vindas da Ceci saem uma vez por login (13/10/2026).
   res.cookies.set(ENTRADA_COOKIE, novaEntrada(), entradaCookieOptions(refreshMaxAge));
+  // A caminho do Início, a marca curta de que acabou de entrar (MEL-1188): o
+  // esqueleto dele mostra a mesma tela azul, sem a ilustração, até a página
+  // chegar — no lugar de trocar o azul pelo esqueleto cinza. Só deste
+  // endereço (sem `domain`) e legível na tela, que a apaga ao chegar.
+  if (vaiAoInicio(destino)) {
+    res.cookies.set(COOKIE_DA_ENTRADA_NO_INICIO, "1", {
+      httpOnly: false,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: IDADE_DA_ENTRADA_NO_INICIO,
+    });
+  }
 
   return res;
 }

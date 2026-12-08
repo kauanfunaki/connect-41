@@ -216,3 +216,20 @@ describe("o prazo interno na jornada da empresa (02/12/2026, FUN-968)", () => {
     expect(datasDaEmpresa(geral, 1, NACIONAIS, SEG_A_QUI)).toMatchObject({ dataLegal: "2026-12-04", prazoInterno: "2026-12-03" });
   });
 });
+
+describe("dias sem expediente do escritório (07/12/2026, FUN-1192)", () => {
+  // Dia 20/12/2026 é domingo: a data legal adia para segunda 21.
+  const regra: RegraDeData = { periodicidade: "MENSAL", mesesAposCompetencia: 1, diaLegal: 20, diasUteisAntes: 2, ajuste: "ADIAR" };
+  // O escritório fecha quinta 17, sexta 18 e segunda 21 (feriado oficial não é).
+  const semExpediente = comExcecao("2026-12-17", "2026-12-18", "2026-12-21");
+
+  it("a data legal anda só pelos feriados oficiais; o prazo interno, pelos dias sem expediente", () => {
+    expect(datasDaCompetencia(regra, "2026-11", NACIONAIS)).toMatchObject({ dataLegal: "2026-12-21", prazoInterno: "2026-12-17" });
+    expect(datasDaCompetencia(regra, "2026-11", NACIONAIS, semExpediente)).toMatchObject({ dataLegal: "2026-12-21", prazoInterno: "2026-12-15" });
+  });
+
+  it("as próximas ocorrências levam os dois calendários", () => {
+    const [primeira] = proximasOcorrencias(regra, "2026-12-01", NACIONAIS, semExpediente);
+    expect(primeira).toMatchObject({ competencia: "2026-11", dataLegal: "2026-12-21", prazoInterno: "2026-12-15" });
+  });
+});

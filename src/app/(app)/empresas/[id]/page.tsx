@@ -1,16 +1,14 @@
-import { Card } from "@/components/ui/Card";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { getPrisma } from "@/lib/prisma";
 import { abrirPeloEndereco } from "@/lib/enderecoCurtoServidor";
 import { adicionarServico, atribuirResponsavelServico, marcarEmpresaDoEscritorio } from "../actions";
-import { getAuthContext, canWrite, isFullWrite, canManageSector, podeExcluir } from "@/lib/auth/context";
-import { scopedCompanyWhere, scopedPersonWhere } from "@/lib/auth/scope";
-import { EmpresaDoEscritorio } from "@/components/empresas/EmpresaDoEscritorio";
+import { getAuthContext, canWrite, canAct, isFullWrite, canManageSector, podeExcluir } from "@/lib/auth/context";
+import { scopedCompanyWhere } from "@/lib/auth/scope";
 import { getSectorMaps, getAllSectors } from "@/lib/sectors";
 import { getSectorUsers } from "@/lib/sectorUsers";
 import { listDocuments } from "@/lib/documents";
-import { formatCalendarDate, formatInstantDate } from "@/lib/format";
+import { formatCalendarDate, formatCnpj, formatInstantDate } from "@/lib/format";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { CompanyHeader } from "@/components/empresas/CompanyHeader";
@@ -34,6 +32,13 @@ import { CompanyPeopleSection } from "@/components/empresas/CompanyPeopleSection
 import { CompanyOperationsSection } from "@/components/empresas/CompanyOperationsSection";
 import { CompanyHistorySection } from "@/components/empresas/CompanyHistorySection";
 import { DocumentsSection } from "@/components/documents/DocumentsSection";
+import { ListaComTitulo } from "@/components/shared/ListaComTitulo";
+import { Selo } from "@/components/ui/Selo";
+import { NovoContato } from "@/components/contatos/NovoContato";
+import { criarContato } from "@/app/(app)/contatos/actions";
+import { contatosDaEmpresa } from "@/lib/contatos/consultas";
+import { veColaboradoresNaFicha } from "@/lib/empresas/colaboradoresNaFicha";
+import { colaboradoresNaFicha } from "@/lib/colaboradores/consultas";
 import { AiCompanySummary } from "@/components/empresas/AiCompanySummary";
 import { AtendimentosDoCadastro } from "@/components/atendimento/AtendimentosDoCadastro";
 import { atendimentosDoCadastro } from "@/lib/atendimento/doCadastro";
@@ -50,10 +55,6 @@ import {
   ligarEmpresaAoAcesso,
   desligarEmpresaDoAcesso,
 } from "@/app/(app)/admin/portal/actions";
-import { definirTelaDaEmpresa } from "@/app/(app)/admin/portal/telas-actions";
-import { telasDoPortalNaFicha } from "@/lib/portal/telasDaEmpresaServidor";
-import { FALTA_ATUALIZAR_O_BANCO_DAS_EXCECOES } from "@/lib/portal/telasLiberadas";
-import { TelasDoPortalDaEmpresa } from "@/components/portal/TelasDoPortalDaEmpresa";
 import { abaSpedDaFicha } from "@/lib/empresas/abaSpedServidor";
 import { AbaSpedDaEmpresa } from "@/components/empresas/AbaSpedDaEmpresa";
 import { salvarAbaSpedDaEmpresa } from "./sped-actions";
@@ -92,9 +93,6 @@ export default async function EmpresaPage({
     where: { id, ...(await scopedCompanyWhere(ctx)) },
     include: {
       services: { orderBy: { createdAt: "asc" } },
-      // Na empresa do escritório, o quadro é a equipe (06/12/2026, MEL-1141):
-      // só quem alcança os Colaboradores a vê — o mesmo recorte das Pessoas.
-      people: { where: await scopedPersonWhere(ctx), orderBy: { name: "asc" }, take: 10 },
       parent: { select: { id: true, number: true, name: true, displayName: true, cnpj: true } },
       filiais: {
         orderBy: { name: "asc" },
@@ -149,8 +147,11 @@ export default async function EmpresaPage({
   // para quem administra o portal — a mesma régua de Administração › Portal
   // do cliente; excluir, só administrador.
   const portal = isFullWrite(ctx.role) ? await acessoAoPortalDaEmpresa(ctx.tenantId, company.id) : null;
-  // As telas do portal só para esta empresa (02/12/2026, FUN-968), na mesma aba e para o mesmo público.
-  const telasDoPortal = portal ? await telasDoPortalNaFicha(ctx.tenantId, company.id) : null;
+  // As telas do portal só para esta empresa (02/12/2026, FUN-968) eram uma
+  // lista longa nesta aba; desde 07/12/2026 (Notion, ponto 6) são um botão que
+  // leva à configuração das telas, já nesta empresa — só para quem configura
+  // (a régua de `definirTelaDaEmpresa` e de Administração › Portal do cliente).
+  const telasDoPortalHref = portal && isFullWrite(ctx.role) ? `/admin/portal?aba=telas&empresa=${encodeURIComponent(company.id)}` : null;
 
   // A aba SPED (04/12/2026, MIG-1056, Empresas A): para quem vê o SPED do Fiscal, em empresa com CNPJ.
   const sped = await abaSpedDaFicha(ctx, company);
@@ -161,6 +162,18 @@ export default async function EmpresaPage({
     console.error("[empresas:ficha] atendimentos", err);
     return [];
   });
+  const conversasAbertas = conversations.filter((c) => c.situacao !== "ENCERRADO").length;
+
+  // A aba Contatos (Notion 07/12/2026, ponto 27, MEL-1204): os contatos da
+  // empresa, que todo usuário vê, e os Colaboradores no DP só para quem é do DP
+  // ou tem permissão no setor (regra do Kauan). Para os outros a ficha nem lê
+  // as pessoas. Na empresa do escritório o quadro é a equipe (MEL-1141), com o
+  // mesmo recorte da tela dos Colaboradores.
+  const [contatos, colaboradores] = await Promise.all([
+    contatosDaEmpresa(ctx.tenantId, company.id),
+    veColaboradoresNaFicha(ctx).then((ve) => (ve ? colaboradoresNaFicha(ctx, company.id, new Date()) : null)),
+  ]);
+  const podeCriarContato = !ctx.subscriptionReadOnly && canAct(ctx.role);
 
   // Serviços contratados + responsável por setor ("tag" no vocabulário do
   // Acessorias) — setores que o usuário atual pode gerenciar, e os usuários
@@ -203,64 +216,55 @@ export default async function EmpresaPage({
         status={company.status}
         city={company.city}
         stateCode={company.stateCode}
-        email={company.email}
-        phone={company.phone}
         logoUrl={company.logoUrl}
         canEdit={canEdit}
         canRemoveLogo={podeExcluir(ctx)}
         canRequestHandoff={canRequestHandoff}
         podeExcluir={podeExcluir(ctx)}
+        regime={company.taxRegime}
+        anoDeAbertura={company.kind === "PESSOA_JURIDICA" && company.foundationDate ? company.foundationDate.getUTCFullYear() : null}
+        setores={company.services
+          .filter((s) => s.status === "ACTIVE")
+          .map((s) => ({ label: sectorMaps.labels[s.sectorCode] ?? s.sectorCode, color: sectorMaps.colors[s.sectorCode] ?? "var(--c41-fg-muted)" }))}
+        empresaDoEscritorio={{
+          marcada: company.isOfficeCompany,
+          // A troca é do administrador (MEL-1141); mora no "⋯" desde 07/12/2026.
+          marcar: isFullWrite(ctx.role) && !ctx.subscriptionReadOnly ? marcarEmpresaDoEscritorio.bind(null, company.id) : undefined,
+        }}
       />
 
       <CompanyDetailTabs
         portal={
           portal ? (
-            <div className="space-y-4">
-              <AcessoAoPortalDaEmpresa
-                empresa={{
-                  id: company.id,
-                  nome: nomeExibicao(company),
-                  filiais: company.filiais.length,
-                  matriz: company.parent ? { id: company.parent.id, nome: nomeExibicao(company.parent) } : null,
-                }}
-                acessos={portal.acessos}
-                outras={portal.outras}
-                podeExcluir={podeExcluir(ctx)}
-                criarAction={criarAcessoDoPortal}
-                ligarAction={ligarEmpresaAoAcesso}
-                desligarAction={desligarEmpresaDoAcesso}
-                enviarLinkAction={enviarLinkDeSenha}
-                alternarAction={alternarAcessoDoPortal}
-                resumoParaExcluirAction={resumoDoAcessoParaExcluir}
-                excluirAction={excluirAcessoDoPortal}
-              />
-              {telasDoPortal && (
-                <TelasDoPortalDaEmpresa
-                  companyId={company.id}
-                  telas={telasDoPortal.telas}
-                  definirAction={definirTelaDaEmpresa}
-                  somenteLeitura={telasDoPortal.situacao !== "ok" || ctx.subscriptionReadOnly}
-                  aviso={
-                    telasDoPortal.situacao === "sem-tabela"
-                      ? FALTA_ATUALIZAR_O_BANCO_DAS_EXCECOES
-                      : telasDoPortal.situacao === "erro"
-                        ? "Não foi possível ler as telas do portal agora. Atualize a página em instantes."
-                        : ctx.subscriptionReadOnly
-                          ? "A assinatura está em somente leitura: dá para ver, mas não para mudar."
-                          : null
-                  }
-                />
-              )}
-            </div>
+            <AcessoAoPortalDaEmpresa
+              empresa={{
+                id: company.id,
+                nome: nomeExibicao(company),
+                filiais: company.filiais.length,
+                matriz: company.parent ? { id: company.parent.id, nome: nomeExibicao(company.parent) } : null,
+              }}
+              acessos={portal.acessos}
+              outras={portal.outras}
+              podeExcluir={podeExcluir(ctx)}
+              criarAction={criarAcessoDoPortal}
+              ligarAction={ligarEmpresaAoAcesso}
+              desligarAction={desligarEmpresaDoAcesso}
+              enviarLinkAction={enviarLinkDeSenha}
+              alternarAction={alternarAcessoDoPortal}
+              resumoParaExcluirAction={resumoDoAcessoParaExcluir}
+              excluirAction={excluirAcessoDoPortal}
+              telasHref={telasDoPortalHref}
+            />
           ) : undefined
         }
         overview={
-          <div className="space-y-4">
+          // Duas colunas (Notion 07/12/2026, ponto 26, opção A, MEL-1203): à
+          // esquerda o que muda (o Resumo de IA em destaque e a Receita
+          // Federal); à direita o cadastro, num cartão com abas, e os serviços.
+          // `items-start`: a coluna mais curta não estica (DESIGN-SYSTEM-CONVERSA).
+          <div className="grid items-start gap-4 xl:grid-cols-5">
+          <div className="min-w-0 space-y-4 xl:col-span-3">
             <AiCompanySummary action={gerarResumoEmpresa.bind(null, company.id)} />
-            <CompanyOverviewSection company={company} />
-            {isFullWrite(ctx.role) && !ctx.subscriptionReadOnly && (
-              <EmpresaDoEscritorio marcada={company.isOfficeCompany} marcar={marcarEmpresaDoEscritorio.bind(null, company.id)} />
-            )}
             {/* Um cartão só para a Receita (16/11/2026, melhoria-715): a autorização
                 e o que vem do Serpro, cada parte com o próprio portão. */}
             {(autorizacao || receita) && (
@@ -284,6 +288,9 @@ export default async function EmpresaPage({
                 }
               />
             )}
+          </div>
+          <div className="min-w-0 space-y-4 xl:col-span-2">
+            <CompanyOverviewSection company={company} />
             <ServicesSection
               companyId={company.id}
               services={company.services}
@@ -294,6 +301,7 @@ export default async function EmpresaPage({
               addAction={adicionarServico}
               assignAction={atribuirResponsavelServico}
             />
+          </div>
           </div>
         }
         filiais={
@@ -316,7 +324,23 @@ export default async function EmpresaPage({
             />
           ) : undefined
         }
-        people={<CompanyPeopleSection companyId={company.id} people={company.people} />}
+        people={
+          <CompanyPeopleSection
+            companyId={company.id}
+            contatos={contatos}
+            colaboradores={colaboradores}
+            novoContato={
+              podeCriarContato ? (
+                <NovoContato
+                  action={criarContato}
+                  empresas={[{ id: company.id, nome: nomeExibicao(company), documento: company.cnpj ? formatCnpj(company.cnpj) : null }]}
+                  empresaInicial={company.id}
+                  botao={{ variant: "secondary", size: "xs" }}
+                />
+              ) : undefined
+            }
+          />
+        }
         operations={<CompanyOperationsSection companyId={company.id} numero={company.number} />}
         documents={
           arquivos ? undefined : (
@@ -344,9 +368,18 @@ export default async function EmpresaPage({
           ) : undefined
         }
         conversations={
-          <Card className="px-4 py-2">
-            <AtendimentosDoCadastro atendimentos={conversations} />
-          </Card>
+          // O resumo no topo (Notion 07/12/2026, ponto 28, opção A): quantas
+          // conversas e quantas ainda abertas, na linha de título do cartão.
+          <ListaComTitulo
+            titulo="Conversas"
+            contagem={conversations.length}
+            rotuloDaContagem={conversations.length === 1 ? "1 atendimento" : `${conversations.length} atendimentos`}
+            acao={conversasAbertas > 0 ? <Selo tom="marca">{conversasAbertas === 1 ? "1 em aberto" : `${conversasAbertas} em aberto`}</Selo> : undefined}
+          >
+            <div className="px-3 py-1">
+              <AtendimentosDoCadastro atendimentos={conversations} />
+            </div>
+          </ListaComTitulo>
         }
         history={
           <CompanyHistorySection

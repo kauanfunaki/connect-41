@@ -20,7 +20,8 @@ import { Aviso } from "@/components/ui/Aviso";
 import { EtiquetaColorida } from "@/components/ui/EtiquetaColorida";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { useToast } from "@/components/ui/Toast";
-import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import type { Opcao } from "@/components/shared/SearchableSelect";
+import { EscolhaComBusca } from "@/components/shared/EscolhaComBusca";
 import { AssigneeToggleList } from "@/components/kanban/AssigneeToggleList";
 import { TagToggleList } from "@/components/kanban/TagToggleList";
 import { SeletorDeCapa } from "@/components/kanban/SeletorDeCapa";
@@ -67,8 +68,9 @@ function dataCurta(iso: string): string {
  * Recorrente; o quadro no alto; nome grande; descrição com "Escrever com a
  * Ceci"; os chips de Status, Responsável, Vencimento, Prioridade e Etiquetas;
  * a seção Campos (empresa, capa, estimativa); e o rodapé com Modelos, anexo e
- * "Criar tarefa ▾". O "+ Adicionar atividade" em linha, nas colunas, continua
- * para o cadastro rápido. Antes, o botão do topo abria só esse campo em linha.
+ * "Criar tarefa ▾". Antes, o botão do topo abria só o campo em linha. Desde
+ * 07/12/2026 o "+ Adicionar atividade" do pé da coluna do Kanban também abre
+ * esta janela (`BotaoNovaTarefaNaColuna`); o campo em linha ficou na Lista.
  */
 export function BotaoNovaTarefa({ contexto, acoes, size }: Props & { size?: "sm" | "md" }) {
   const [aberto, setAberto] = useState(false);
@@ -78,6 +80,32 @@ export function BotaoNovaTarefa({ contexto, acoes, size }: Props & { size?: "sm"
         <Plus size={14} aria-hidden /> Nova tarefa
       </Button>
       {aberto && <NovaTarefaModal contexto={contexto} acoes={acoes} onFechar={() => setAberto(false)} />}
+    </>
+  );
+}
+
+/**
+ * O "+ Adicionar atividade" do pé da coluna do quadro (07/12/2026, Notion
+ * 07/12, ponto 1): abre a mesma janela do "+ Nova tarefa" do topo, já com a
+ * coluna escolhida. Antes abria o campo em linha (`NovaTarefaEmLinha`), que
+ * continua na visão Lista e no quadro de quem não tem o contexto da Nova tarefa.
+ * Alinhado à esquerda do pé, como o texto da coluna.
+ */
+export function BotaoNovaTarefaNaColuna({ contexto, acoes, stageId, nomeDaColuna }: Props & { stageId: string; nomeDaColuna: string }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        onClick={() => setAberto(true)}
+        aria-label={`Adicionar atividade em ${nomeDaColuna}`}
+        className="-ml-2.5"
+      >
+        <Plus size={11} aria-hidden /> Adicionar atividade
+      </Button>
+      {aberto && <NovaTarefaModal contexto={contexto} acoes={acoes} colunaInicial={stageId} onFechar={() => setAberto(false)} />}
     </>
   );
 }
@@ -196,7 +224,7 @@ function NovaTarefaModal({
   const coluna = contexto.colunas.find((c) => c.id === stageId);
   const nomesDosResponsaveis = contexto.usuarios.filter((u) => responsaveis.includes(u.id)).map((u) => u.name);
   const etiquetasEscolhidas = contexto.etiquetas.filter((t) => etiquetas.includes(t.id));
-  const rotuloDaEntidade = contexto.entityType === "COMPANY" ? "Empresa" : "Pessoa";
+  const rotuloDaEntidade = contexto.entityType === "COMPANY" ? "Empresa" : "Colaborador";
   const reuniaoBloqueada = aba === "REUNIAO" && (!contexto.reuniao.pode || contexto.reuniao.provedores.length === 0);
 
   function entrada() {
@@ -524,17 +552,16 @@ function NovaTarefaModal({
             <div className="flex min-h-9 items-center gap-3 py-1">
               <label htmlFor={`${uid}-entidade`} className="w-32 flex-shrink-0 text-fs-3 text-fg-muted">{rotuloDaEntidade}</label>
               <div className="min-w-0 flex-1 sm:max-w-[320px]">
-                <SearchableSelect
+                <EscolhaComBusca
                   id={`${uid}-entidade`}
                   compact
                   name="entidadeId"
-                  options={[]}
+                  opcoes={[]}
                   buscar={(termo, incluir) => acoes.buscarEntidades(contexto.entityType, termo, incluir)}
                   onChange={(v) => setEntidadeId(v)}
                   avatar
                   vazioLabel="Nenhuma"
-                  textoSemValor="Selecionar…"
-                  placeholder={contexto.entityType === "COMPANY" ? "Buscar empresa…" : "Buscar pessoa…"}
+                  placeholder={contexto.entityType === "COMPANY" ? "Digite o nome ou o CNPJ…" : "Digite o nome…"}
                   lembrarRecentes={contexto.entityType === "COMPANY" ? "empresas" : undefined}
                 />
               </div>

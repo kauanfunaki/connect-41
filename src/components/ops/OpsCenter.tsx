@@ -2,21 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Activity, AlertTriangle, AppWindow, Bot, Check, CheckCircle2, ChevronLeft, ChevronRight, Copy, FileText, FolderInput, FolderOutput, Globe, History, OctagonAlert, Pencil, Plus, PowerOff, Search, UserRound, X, XCircle } from "lucide-react";
+import { Activity, AlertTriangle, AppWindow, Bot, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Copy, FileText, FolderInput, FolderOutput, Globe, History, MoreHorizontal, OctagonAlert, Pencil, Plus, PowerOff, Search, UserRound, X, XCircle } from "lucide-react";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AbasDeLink } from "@/components/ui/AbasDeLink";
 import { Card } from "@/components/ui/Card";
 import { Aviso } from "@/components/ui/Aviso";
 import { CampoForm } from "@/components/ui/CampoForm";
-import { CampoComSugestoes } from "@/components/ui/CampoComSugestoes";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FaixaDeTotais, type ItemDeTotal } from "@/components/ui/FaixaDeTotais";
 import { IconButton } from "@/components/ui/IconButton";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { CampoData } from "@/components/ui/CampoData";
-import { Checkbox } from "@/components/ui/Checkbox";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { formatInstantDateTime } from "@/lib/format";
@@ -26,13 +24,14 @@ import { Select } from "@/components/ui/Select";
 import { Modal } from "@/components/ui/Modal";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
-import { atividade, caminhoDoEvento, lerRepositorio, ROTULOS_OPS } from "@/lib/ops/regras";
+import { atividade, caminhoDoEvento, ROTULOS_OPS } from "@/lib/ops/regras";
 import { hrefDoOps, recorteDosRobos, sinalCurto, visaoDoOps, type RecorteDosRobos, type VisaoDoOps } from "@/lib/ops/tela";
 import type { CatalogoOps as Catalogo } from "@/lib/ops/catalogo";
 import type { EventoOps, PainelOps, WatcherOps } from "@/lib/ops/tipos";
 import styles from "./OpsCenter.module.css";
 import { CartaoPequeno, GRADE_DE_CARTOES } from "./CartaoPequeno";
-import { CatalogoOps, type AcoesDoCatalogo } from "./CatalogoOps";
+import { CatalogoOps } from "./CatalogoOps";
+import { CadastroNoOrquestrador, type Cadastro } from "./CadastroNoOrquestrador";
 
 const COR: Record<EventoOps["status"], TomDoSelo> = { SUCCESS: "sucesso", ERROR: "perigo", WARNING: "atencao" };
 const data = (iso: string | null) => iso ? formatInstantDateTime(new Date(iso)) : "—";
@@ -49,8 +48,39 @@ function situacao(w: WatcherOps, agora: number): Situacao {
   if (sinal !== "Em execução") return "offline";
   return w.instabilityReportedAt ? "unstable" : "online";
 }
-const emBranco = { slug: "", name: "", ownerId: "", description: "", client: "", folderInput: "", folderOutput: "", repository: "", isActive: true };
-type Formulario = typeof emBranco;
+/**
+ * A legenda embaixo dos cartões (Notion 07/12, ponto 14): era um parágrafo
+ * corrido ("Offline indica…, Instável indica…"). Agora um item por coisa, como
+ * a legenda dos gráficos (`shared/Graficos`): a marca, o nome e a frase curta.
+ */
+const LEGENDA_DAS_SITUACOES: { situacao: Situacao; frase: string }[] = [
+  { situacao: "online", frase: "sinal nos últimos 3 minutos" },
+  { situacao: "unstable", frase: "comunica, mas tem instabilidade sinalizada" },
+  { situacao: "offline", frase: "desativado ou sem sinal há 3 minutos ou mais" },
+];
+
+function LegendaDosRobos() {
+  return (
+    <ul aria-label="Legenda dos cartões" className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-fs-2">
+      {LEGENDA_DAS_SITUACOES.map(({ situacao: s, frase }) => (
+        <li key={s} className="inline-flex items-center gap-1.5">
+          <span aria-hidden className={`size-2 shrink-0 rounded-full bg-current ${SITUACOES[s].cor}`} />
+          <span className="font-semibold text-fg">{SITUACOES[s].label}</span>
+          <span className="text-fg-secondary">{frase}</span>
+        </li>
+      ))}
+      <li className="inline-flex items-center gap-1.5">
+        <MoreHorizontal size={14} aria-hidden className="shrink-0 text-fg-muted" />
+        <span className="text-fg-secondary">copia as pastas de entrada e de saída</span>
+      </li>
+      <li className="inline-flex items-center gap-1.5">
+        <Clock size={13} aria-hidden className="shrink-0 text-fg-muted" />
+        <span className="text-fg-secondary">contadores do dia no horário de Brasília</span>
+      </li>
+    </ul>
+  );
+}
+
 async function gravar(url: string, method: string, body: unknown) {
   const response = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
   const result = await response.json();
@@ -82,14 +112,14 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
   const recorte = recorteDosRobos(params);
   const [busca, setBusca] = useState("");
   const [pagina, setPagina] = useState(Math.max(1, Math.min(100000, Number.parseInt(params.get("page") ?? "1", 10) || 1))), [loading, setLoading] = useState(true), [erro, setErro] = useState("");
-  const [ocupado, setOcupado] = useState(false), [erroAcao, setErroAcao] = useState(""), [erroRepo, setErroRepo] = useState("");
-  const [edicao, setEdicao] = useState<WatcherOps | "novo" | null>(null), [form, setForm] = useState<Formulario>(emBranco);
+  const [ocupado, setOcupado] = useState(false), [erroAcao, setErroAcao] = useState("");
+  // A janela de cadastro, uma só para robô, site e app (08/12/2026, MEL-1209).
+  const [cadastro, setCadastro] = useState<Cadastro | null>(null);
   const [instabilidade, setInstabilidade] = useState<WatcherOps | null>(null), [nota, setNota] = useState(""), [chamado, setChamado] = useState("");
   const [detalhe, setDetalhe] = useState<EventoOps | null>(null);
   const [aberto, setAberto] = useState<string | null>(null);
   // Sites e Apps (o catálogo) são lidos aqui: a contagem deles vai nas abas.
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null), [erroCatalogo, setErroCatalogo] = useState("");
-  const catalogoRef = useRef<AcoesDoCatalogo>(null);
   const doCatalogo = visao === "sites" || visao === "apps";
   const noHistorico = visao === "history";
   // Aviso de erro fechado no card (28/10/2026): vale para toda a equipe e fica
@@ -148,10 +178,7 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
     try { await navigator.clipboard.writeText(texto); toast.success(aviso); }
     catch { toast.error("Não foi possível copiar. Selecione e copie o texto manualmente."); }
   }
-  function editar(w: WatcherOps | "novo") {
-    setErroAcao(""); setErroRepo(""); setEdicao(w);
-    setForm(w === "novo" ? emBranco : { slug: w.slug, name: w.name, ownerId: w.ownerId ?? "", description: w.description ?? "", client: w.client ?? "", folderInput: w.folderInput ?? "", folderOutput: w.folderOutput ?? "", repository: w.repository ?? "", isActive: w.isActive });
-  }
+  const editar = (w: WatcherOps | "novo") => setCadastro({ tipo: "robo", item: w === "novo" ? null : w });
   function abrirInstabilidade(w: WatcherOps) {
     setInstabilidade(w); setNota(w.instabilityNote ?? ""); setChamado(w.instabilityTicketId ?? ""); setErroAcao("");
   }
@@ -177,7 +204,6 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
   const automacoes = buscadas.filter(w => !recorte || (recorte === "online") === ligada(w));
   const comErroHoje = painel?.watchers.filter(w => w.errorToday > 0).length ?? 0;
   const robo = painel?.watchers.find(w => w.slug === aberto) ?? null;
-  const atualizarCampo = (key: keyof Formulario, value: string | boolean) => setForm(f => ({ ...f, [key]: value }));
   // Os cartões Online e Offline da faixa são o recorte (06/12/2026, MEL-1144):
   // o ligado ganha a marca e `aria-current`; clicar nele de novo volta a todos.
   const cartaoDoRecorte = (r: RecorteDosRobos, rotulo: string): Pick<ItemDeTotal, "href" | "ativo" | "detalhe"> => ({
@@ -198,7 +224,7 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
   const acoes = noHistorico ? undefined : <div className="flex flex-wrap gap-2">
     {visao === "automations" && <Button variant="secondary" href={hrefDoOps({ visao: "history", minhas })}><History size={14} aria-hidden /> Histórico</Button>}
     {visao === "automations" && podeGerir && <Button onClick={() => editar("novo")}><Plus size={14} aria-hidden /> Novo robô</Button>}
-    {doCatalogo && podeGerir && <Button onClick={() => catalogoRef.current?.novo()}><Plus size={14} aria-hidden /> {visao === "sites" ? "Novo site" : "Novo app"}</Button>}
+    {doCatalogo && podeGerir && <Button onClick={() => setCadastro({ tipo: visao === "sites" ? "site" : "app", item: null })}><Plus size={14} aria-hidden /> {visao === "sites" ? "Novo site" : "Novo app"}</Button>}
   </div>;
 
   return <PageContainer>
@@ -211,7 +237,7 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
       { chave: "apps", rotulo: "Apps", href: hrefDoOps({ visao: "apps" }), icone: <AppWindow size={14} aria-hidden />, contagem: catalogo?.apps.length },
     ]} />}
 
-    {doCatalogo && <CatalogoOps key={visao} ref={catalogoRef} tipo={visao} podeGerir={podeGerir} catalogo={catalogo} erro={erroCatalogo} carregar={carregarCatalogo} />}
+    {doCatalogo && <CatalogoOps key={visao} tipo={visao} onEditar={item => setCadastro({ tipo: visao === "sites" ? "site" : "app", item })} podeGerir={podeGerir} catalogo={catalogo} erro={erroCatalogo} carregar={carregarCatalogo} />}
 
     {visao === "automations" && <FaixaDeTotais itens={[
       { rotulo: "Online", valor: painel ? numero(nOnline) : "—", icone: <Activity />, tom: nOnline ? "text-success-fg" : undefined, ...cartaoDoRecorte("online", "online") },
@@ -256,7 +282,7 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
               <span title={`Último sinal: ${data(w.lastHeartbeatAt)}`}><span className="sr-only">Último sinal:</span>{sinalCurto(w.lastHeartbeatAt, agora)}</span>
             </span>} />;
         })}</div>}
-      <p className="mt-4 text-helper leading-relaxed text-fg-muted">Offline indica recebimento desativado, nenhum sinal recebido ou ausência de sinal há pelo menos 3 minutos. Instável indica uma sinalização em aberto com comunicação ativa. No ⋯ de cada cartão, as pastas de entrada e de saída copiam os caminhos para abrir no Explorador de Arquivos. Contadores do dia no horário de Brasília.</p>
+      <LegendaDosRobos />
     </section>}
 
     {noHistorico && painel && <section aria-labelledby="ops-historico">
@@ -310,28 +336,8 @@ export function OpsCenter({ podeGerir, podeAgir }: { podeGerir: boolean; podeAgi
       </div>}
     </Modal>
 
-    <Modal open={!!edicao} onClose={() => { if (!ocupado) setEdicao(null); }} title={edicao === "novo" ? "Nova automação" : "Editar automação"} maxWidth="max-w-xl">
-      <form className="mt-3 space-y-4" onSubmit={e => { e.preventDefault();
-        // O repositório do robô (03/12/2026, funcionalidade-1015): o endereço colado vira "dono/nome".
-        const repository = form.repository.trim() ? lerRepositorio(form.repository) : "";
-        if (repository === null) { setErroRepo("Informe o repositório como dono/nome (ex.: kauanfunaki/connect-41)."); return; }
-        void agir(async () => {
-        await gravar(edicao === "novo" ? "/api/ops/watchers" : endpoint(edicao!), edicao === "novo" ? "POST" : "PATCH", { ...form, repository, ...(edicao !== "novo" && edicao ? { version: edicao.version } : {}) });
-        setEdicao(null); toast.success("Automação salva.");
-      }); }}>
-        <div className="grid gap-4 sm:grid-cols-2"><CampoForm label="Nome" htmlFor="ops-nome" required><Input id="ops-nome" required maxLength={120} value={form.name} onChange={e => atualizarCampo("name", e.target.value)} /></CampoForm><CampoForm label="Identificador" htmlFor="ops-identificador" required helper={edicao === "novo" ? "Letras minúsculas, números, - ou _ (sem começar ou terminar com - ou _)." : "O identificador não muda depois do cadastro."}><Input id="ops-identificador" required maxLength={60} pattern="[a-z0-9]+([-_][a-z0-9]+)*" title="Letras minúsculas, números, - ou _" disabled={edicao !== "novo"} value={form.slug} placeholder="ex.: dominio_xls_to_txt" onChange={e => atualizarCampo("slug", e.target.value)} /></CampoForm></div>
-        <CampoForm label="Dono da automação" htmlFor="ops-dono" helper="O responsável recebe uma notificação no Connect quando a automação registra um erro."><Select id="ops-dono" value={form.ownerId} onChange={e => atualizarCampo("ownerId", e.target.value)}><option value="">Sem responsável</option>{form.ownerId && !painel?.owners.some(u => u.id === form.ownerId) && <option value={form.ownerId}>Responsável indisponível — selecione outro</option>}{painel?.owners.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</Select></CampoForm>
-        <CampoForm label="Cliente ou grupo" htmlFor="ops-cliente"><Input id="ops-cliente" maxLength={120} value={form.client} onChange={e => atualizarCampo("client", e.target.value)} /></CampoForm>
-        <CampoForm label="Descrição" htmlFor="ops-descricao"><Textarea id="ops-descricao" maxLength={1000} value={form.description} onChange={e => atualizarCampo("description", e.target.value)} /></CampoForm>
-        <CampoForm label="Repositório no GitHub" htmlFor="ops-repositorio" error={erroRepo || undefined}><CampoComSugestoes id="ops-repositorio" maxLength={300} placeholder="dono/nome" sugestoes={painel?.repositorios ?? []} value={form.repository} onChange={e => { atualizarCampo("repository", e.target.value); setErroRepo(""); }} /></CampoForm>
-        <CampoForm label="Pasta de entrada" htmlFor="ops-pasta-entrada"><Input id="ops-pasta-entrada" maxLength={1000} value={form.folderInput} onChange={e => atualizarCampo("folderInput", e.target.value)} /></CampoForm>
-        <CampoForm label="Pasta de saída" htmlFor="ops-pasta-saida"><Input id="ops-pasta-saida" maxLength={1000} value={form.folderOutput} onChange={e => atualizarCampo("folderOutput", e.target.value)} /></CampoForm>
-        <Checkbox label="Recebimento ativo" checked={form.isActive} onChange={e => atualizarCampo("isActive", e.target.checked)} />
-        {!form.isActive && <p className="text-helper text-warning-fg">Ao desativar, a chave atual será revogada. O histórico permanece disponível.</p>}
-        {erroAcao && <p role="alert" className="text-ui text-danger">{erroAcao}</p>}
-        <div className="flex justify-end gap-2"><Button type="button" variant="secondary" disabled={ocupado} onClick={() => setEdicao(null)}>Cancelar</Button><Button type="submit" loading={ocupado}>Salvar automação</Button></div>
-      </form>
-    </Modal>
+    <CadastroNoOrquestrador cadastro={cadastro} onClose={() => setCadastro(null)} owners={painel?.owners ?? catalogo?.owners ?? []} repositorios={painel?.repositorios ?? catalogo?.repositorios ?? []}
+      onSalvo={tipo => tipo === "robo" ? atualizar() : carregarCatalogo()} />
 
     <Modal open={!!instabilidade} onClose={() => { if (!ocupado) setInstabilidade(null); }} title="Instabilidade da automação" maxWidth="max-w-xl">
       {instabilidade && <form className="mt-3 space-y-4" onSubmit={e => { e.preventDefault(); void agir(async () => {

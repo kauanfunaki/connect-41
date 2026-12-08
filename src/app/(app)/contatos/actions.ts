@@ -45,6 +45,8 @@ export async function criarContato(_prev: ActionState, form: FormData): Promise<
   await logAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: "contact.create", entityType: "Contact", entityId: criado.id, metadata: { name: contato.name, empresas: contato.vinculos.length } });
 
   revalidatePath("/contatos");
+  // O "+ Novo contato" da aba Contatos da ficha (Notion 07/12/2026, ponto 27).
+  revalidatePath("/empresas/[id]", "page");
   return null;
 }
 

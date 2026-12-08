@@ -7,7 +7,7 @@ import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
 import { lerPapeis, type PapelDoContato } from "./papeis";
 
-export type EmpresaDoContato = { companyId: string; number: number; nome: string; papeis: PapelDoContato[]; cargo: string | null };
+export type EmpresaDoContato = { companyId: string; number: number; nome: string; logoUrl: string | null; papeis: PapelDoContato[]; cargo: string | null };
 
 export type LinhaDeContato = {
   id: string;
@@ -54,10 +54,26 @@ function ondeOsContatos(tenantId: string, f: FiltroDosContatos) {
   };
 }
 
+/** Um contato na ficha da empresa: os papéis e o cargo dele nesta empresa. */
+export type ContatoDaEmpresa = { id: string; name: string; email: string | null; phone: string | null; papeis: PapelDoContato[]; cargo: string | null };
+
+/**
+ * Os contatos ativos de uma empresa, para a aba Contatos da ficha (Notion
+ * 07/12/2026, ponto 27, MEL-1204). Todo usuário vê, como na lista de Contatos.
+ */
+export async function contatosDaEmpresa(tenantId: string, companyId: string): Promise<ContatoDaEmpresa[]> {
+  const vinculos = await getPrisma().contactCompany.findMany({
+    where: { tenantId, companyId, contact: { active: true } },
+    orderBy: { contact: { name: "asc" } },
+    select: { roles: true, jobTitle: true, contact: { select: { id: true, name: true, email: true, phone: true } } },
+  });
+  return vinculos.map((v) => ({ ...v.contact, papeis: lerPapeis(v.roles), cargo: v.jobTitle }));
+}
+
 export async function listarContatos(tenantId: string, f: FiltroDosContatos, pagina: { numero: number; tamanho: number }) {
   const prisma = getPrisma();
   const where = ondeOsContatos(tenantId, f);
-  const [linhas, total, inativos] = await Promise.all([
+  const [linhas, total, ativos, inativos] = await Promise.all([
     prisma.contact.findMany({
       where,
       orderBy: { name: "asc" },
@@ -71,17 +87,19 @@ export async function listarContatos(tenantId: string, f: FiltroDosContatos, pag
         notes: true,
         active: true,
         companies: {
-          select: { companyId: true, roles: true, jobTitle: true, company: { select: { number: true, name: true, displayName: true } } },
+          select: { companyId: true, roles: true, jobTitle: true, company: { select: { number: true, name: true, displayName: true, logoUrl: true } } },
           orderBy: { createdAt: "asc" },
         },
       },
     }),
     prisma.contact.count({ where }),
-    // Os inativos que o padrão (só ativos) deixa de fora — a barra avisa.
-    (f.situacao ?? "ativos") === "ativos" ? prisma.contact.count({ where: ondeOsContatos(tenantId, { ...f, situacao: "inativos" }) }) : Promise.resolve(0),
+    // As abas de situação do painel do Filtros contam as duas (07/12/2026, MEL-1206).
+    prisma.contact.count({ where: ondeOsContatos(tenantId, { ...f, situacao: "ativos" }) }),
+    prisma.contact.count({ where: ondeOsContatos(tenantId, { ...f, situacao: "inativos" }) }),
   ]);
   return {
     total,
+    ativos,
     inativos,
     linhas: linhas.map(
       (c): LinhaDeContato => ({
@@ -95,6 +113,7 @@ export async function listarContatos(tenantId: string, f: FiltroDosContatos, pag
           companyId: v.companyId,
           number: v.company.number,
           nome: nomeExibicao(v.company),
+          logoUrl: v.company.logoUrl,
           papeis: lerPapeis(v.roles),
           cargo: v.jobTitle,
         })),

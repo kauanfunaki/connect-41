@@ -10,6 +10,11 @@
 >   Setores, Tags, Campos, Assuntos, Plano de contas e, desde o lote 5
 >   (28/10), Treinamentos, Departamentos, Benefícios e Turnos — inclusive os
 >   escopados a uma empresa.
+> - **Janela no centro** (07/12/2026, Notion 07/12, ponto 36) quando o que
+>   abre não é um formulário curto e traz tabela: as Integrações (o Omie com
+>   as contas por empresa, o GitHub com os repositórios). É o mesmo
+>   `PainelDeCadastro`, com `janela` (o `Modal` do sistema, `max-w-2xl`, ou
+>   `max-w-5xl` com `largo`), o mesmo endereço e o mesmo fechar.
 > - **Página própria** fica só para o que não cabe num painel: Empresa e
 >   Pessoa (muitos campos, várias etapas).
 > - O **formulário inline** acima da lista saiu (P19, 15/10): o que era

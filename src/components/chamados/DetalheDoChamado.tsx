@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, CheckCircle2, ExternalLink, FlaskConical, Hourglass, Info, Link2, ListChecks, MessageSquareReply, PencilLine, RefreshCw, RotateCcw, ScanSearch, Shuffle, Tags, UserPlus } from "lucide-react";
+import { CalendarClock, ExternalLink, FlaskConical, Hourglass, Info, Link2, ListChecks, MessageSquareReply, PencilLine, RefreshCw, RotateCcw, ScanSearch, Shuffle, Tags, UserPlus } from "lucide-react";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Accordion } from "@/components/ui/Accordion";
 import { Aviso } from "@/components/ui/Aviso";
@@ -13,7 +13,6 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { Selo } from "@/components/ui/Selo";
 import { useToast } from "@/components/ui/Toast";
 import { CampoDataHora } from "@/components/ui/CampoDataHora";
 import { CampoData } from "@/components/ui/CampoData";
@@ -45,7 +44,9 @@ import { Prioridade as SinalDaPrioridade } from "@/components/ui/Prioridade";
 import { NIVEL_DOS_CHAMADOS } from "@/lib/prioridade";
 import { endereco, idCurto } from "@/lib/enderecoCurto";
 import { TENTATIVAS_NO_HUB } from "@/lib/chamados/hub";
-import { ROTULOS_DO_RETORNO, diaCurto, diaDoPrazo, esperaDecisao, estadoDoTeste, podeConduzirTeste, podePedirTeste, ultimoRetorno, type Retorno } from "@/lib/chamados/teste";
+import { rotuloDaOrigem } from "@/lib/chamados/origem";
+import { ROTULOS_DO_RETORNO, diaCurto, diaDoPrazo, esperaDecisao, estadoDoTeste, podeConduzirTeste, podePedirTeste, quantoFaltaNoTeste, ultimoRetorno } from "@/lib/chamados/teste";
+import { FaixaDoTeste } from "./FaixaDoTeste";
 
 type Chamado = Awaited<ReturnType<typeof detalhe>>;
 type Usuario = { id: string; name: string; photoUrl?: string | null; atendente: boolean };
@@ -53,10 +54,12 @@ type Setor = { code: string; label: string };
 /** O prazo do teste (funcionalidade-853): os atalhos com a data, hoje e o último dia aceito. Nulo para quem não atende. */
 type PrazosDoTeste = { atalhos: { dias: number; ate: string }[]; hoje: string; maximo: string };
 /** `setoresQueAtendem`: os que administram os chamados (12/11/2026); com dois ou mais, a tela mostra qual atende e permite redirecionar. */
-type Props = { chamado: Chamado; eu: string; agora: string; usuarios: Usuario[]; categorias: CategoriaDaTela[]; setores: Setor[]; setoresQueAtendem: Setor[]; prazosDoTeste: PrazosDoTeste | null; permissoes: { operar: boolean; responderTeste: boolean; gerenciar: boolean; responder: boolean; interno: boolean; aprovar: boolean; escrever: boolean; verOrquestrador: boolean; redirecionar: boolean; reclassificar: boolean } };
+type Props = { chamado: Chamado; eu: string; agora: string; usuarios: Usuario[];
+  /** As pessoas do Hub sem usuário no Connect, no chamado trazido de lá (07/12/2026, MIG-1189): só o nome, fora das listas de escolha. */
+  pessoasDoHub?: { id: string; name: string }[]; categorias: CategoriaDaTela[]; setores: Setor[]; setoresQueAtendem: Setor[]; prazosDoTeste: PrazosDoTeste | null; permissoes: { operar: boolean; responderTeste: boolean; gerenciar: boolean; responder: boolean; interno: boolean; aprovar: boolean; escrever: boolean; verOrquestrador: boolean; redirecionar: boolean; reclassificar: boolean } };
 type Resultado = { ok: true; valor: unknown } | { ok: false; error: string };
 /** As janelas que saem do menu "…" e dos avisos do alto (18/11/2026): os formulários deixaram de morar no cartão. */
-type Janela = "editar" | "reabrir_equipe" | "categoria" | "setor" | "prazo" | "aprovar" | "recusar" | "reabrir" | "recusar_reabertura" | "pedir_reabertura" | "teste_pedir" | "teste_prorrogar" | "teste_retorno" | "resolver" | "cancelar";
+type Janela = "editar" | "reabrir_equipe" | "categoria" | "setor" | "prazo" | "aprovar" | "recusar" | "reabrir" | "recusar_reabertura" | "pedir_reabertura" | "teste_pedir" | "teste_prorrogar" | "resolver" | "cancelar";
 const data = (v: Date | string) => formatInstantDateTime(new Date(v));
 const ID_DA_CAIXA = "caixa-de-resposta";
 // O cabeçalho de um recolhível do cartão: a linha inteira, com o resumo à direita e a seta na ponta.
@@ -116,7 +119,7 @@ function useAgora(inicial: string) {
  * Erros vão para um aviso que some (toast) ou para dentro da janela, e o
  * "Salvando…" fica no controle clicado.
  */
-export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuarios, categorias, setores, setoresQueAtendem, prazosDoTeste, permissoes: p }: Props) {
+export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuarios, pessoasDoHub = [], categorias, setores, setoresQueAtendem, prazosDoTeste, permissoes: p }: Props) {
   const router = useRouter(), toast = useToast();
   const [salvando, setSalvando] = useState<string | null>(null), [erroDaJanela, setErroDaJanela] = useState("");
   const [janela, setJanela] = useState<Janela | null>(null);
@@ -126,7 +129,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
   const agora = useAgora(agoraDoServidor);
   const busy = salvando !== null;
   const dadosAtuais: DadosDoChamado = { title: t.title, description: t.description, categoryId: t.categoryId, requesterSectorCode: t.requesterSectorCode, priority: t.priority, requestData: t.requestData as Record<string, string>, tags: t.tags as string[], handlingSectorCode: t.handlingSectorCode };
-  const nome = (id: string) => usuarios.find(u => u.id === id)?.name ?? "Usuário indisponível";
+  const nome = (id: string) => usuarios.find(u => u.id === id)?.name ?? pessoasDoHub.find(u => u.id === id)?.name ?? "Usuário indisponível";
   const foto = (id: string) => usuarios.find(u => u.id === id)?.photoUrl ?? null;
   const nomeDoSetor = (code: string) => setores.find(s => s.code === code)?.label ?? code;
   const ciclo = t.cycles[0], encerrado = fechado(t.status), triando = emTriagem(t.status);
@@ -175,9 +178,7 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
   const podePedirOTeste = !!prazosDoTeste && podePedirTeste({ status: situacao, approvalStatus: t.approvalStatus }, papel);
   const conduzTeste = !!prazosDoTeste && podeConduzirTeste({ status: t.status }, papel);
   const retornoPendente = emTeste(t.status) && esperaDecisao(t.testFeedback) ? ultimoRetorno(t.events) : null;
-  const [retornoEscolhido, setRetornoEscolhido] = useState<Retorno>("ok");
   const [concluindoTeste, setConcluindoTeste] = useState(false);
-  const responderOTeste = (r: Retorno) => { setRetornoEscolhido(r); abrirJanela("teste_retorno"); };
 
   async function executar(chave: string, fn: () => Promise<Resultado>, naJanela = false) {
     setSalvando(chave); setErroDaJanela("");
@@ -294,12 +295,6 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
     {prazosDoTeste && (janela === "teste_pedir" || janela === "teste_prorrogar") && <JanelaDoPrazoDoTeste prorrogar={janela === "teste_prorrogar"} prazos={prazosDoTeste}
       atual={t.testDueAt ? diaDoPrazo(t.testDueAt) : null} salvando={salvando === "janela"} erro={erroDaJanela} onFechar={fecharJanela}
       onEnviar={v => janela === "teste_pedir" ? enviarDaJanela("teste_pedir", { ate: v.ate, oQueTestar: v.texto }) : enviarDaJanela("teste_prorrogar", { ate: v.ate, motivo: v.texto })} />}
-    <JanelaDeAcao titulo={ROTULOS_DO_RETORNO[retornoEscolhido]} aberta={janela === "teste_retorno"} salvando={salvando === "janela"} erro={erroDaJanela}
-      rotulo={retornoEscolhido === "ok" ? "Confirmar e concluir" : retornoEscolhido === "problema" ? "Enviar e voltar ao atendimento" : "Enviar retorno"} onFechar={fecharJanela}
-      onEnviar={f => enviarDaJanela("teste_retorno", { retorno: retornoEscolhido, texto: String(f.get("texto") ?? "") })}>
-      <p className="text-ui text-fg-secondary">{EFEITO_NA_JANELA[retornoEscolhido]}</p>
-      <CampoDaJanela campo="retorno-texto" label={ROTULO_DO_TEXTO[retornoEscolhido]}>{id => <Textarea id={id} key={retornoEscolhido} name="texto" required={retornoEscolhido !== "ok"} minLength={retornoEscolhido === "ok" ? undefined : 5} maxLength={2000} rows={3} />}</CampoDaJanela>
-    </JanelaDeAcao>
     <ConfirmDialog open={concluindoTeste} title={retornoPendente ? "Concluir o chamado?" : "Concluir sem retorno do teste?"}
       description={`${retornoPendente ? `O chamado é concluído depois do retorno “${ROTULOS_DO_RETORNO[retornoPendente.retorno]}”, e isso fica registrado.` : "O chamado é concluído, e fica registrado que foi sem retorno do teste."} Quem pediu é avisado e pode pedir reabertura.${euFicoResponsavel ? " Você fica como responsável." : ""}`}
       confirmLabel="Concluir o chamado" cancelLabel="Voltar" onCancel={() => setConcluindoTeste(false)}
@@ -323,33 +318,15 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
       </div>
     </Aviso>}
 
-    {/* O teste da entrega (funcionalidade-853): o prazo, o que testar e, para quem responde, os retornos; para quem atende, prorrogar e concluir. */}
-    {emTeste(t.status) && t.testDueAt && <Aviso tom="atencao" icone={<FlaskConical />}>
-      <section aria-label="Teste da entrega" className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="font-semibold">Teste da entrega · {estadoDoTesteAgora === "vencido" ? `o prazo era ${diaCurto(diaDoPrazo(t.testDueAt))}` : `até ${diaCurto(diaDoPrazo(t.testDueAt))}`}</p>
-          {estadoDoTesteAgora === "vencido" && <Selo tom="perigo" className="font-semibold">Teste vencido</Selo>}
-        </div>
-        {t.testInstructions && <p className="whitespace-pre-wrap break-words text-fg"><span className="font-medium">O que testar: </span>{t.testInstructions}</p>}
-        {retornoPendente && <p className="whitespace-pre-wrap break-words text-fg"><span className="font-medium">{retornoPendente.actorId ? nome(retornoPendente.actorId) : "Quem pediu"} respondeu “{ROTULOS_DO_RETORNO[retornoPendente.retorno]}” em {data(retornoPendente.createdAt)}: </span>{retornoPendente.texto}</p>}
-        <p className="text-fg-secondary">{p.responderTeste
-          ? "Teste a entrega e conte como foi. “Deu tudo certo” conclui o chamado; “Encontrei um problema” volta para o atendimento."
-          : conduzTeste ? (retornoPendente ? "Decida: prorrogue o prazo do teste ou conclua o chamado." : "Aguardando o retorno de quem pediu. Você pode prorrogar o prazo ou concluir sem o retorno.")
-          : "Quem pediu está testando a entrega e responde aqui."}</p>
-        {(p.responderTeste || conduzTeste) && <div className="flex flex-wrap gap-2 pt-1">
-          {p.responderTeste && <>
-            <Button size="sm" onClick={() => responderOTeste("ok")}><CheckCircle2 size={14} aria-hidden />Deu tudo certo</Button>
-            <Button size="sm" variant="secondary" onClick={() => responderOTeste("problema")}>Encontrei um problema</Button>
-            <Button size="sm" variant="secondary" onClick={() => responderOTeste("nao_testou")}>Não consegui testar</Button>
-            <Button size="sm" variant="secondary" onClick={() => responderOTeste("outro")}>Outro</Button>
-          </>}
-          {conduzTeste && <>
-            <Button size="sm" variant="secondary" disabled={busy} onClick={() => abrirJanela("teste_prorrogar")}><CalendarClock size={14} aria-hidden />Prorrogar</Button>
-            <Button size="sm" variant="secondary" disabled={busy} loading={salvando === "teste"} loadingLabel="Concluindo…" onClick={() => setConcluindoTeste(true)}>{retornoPendente ? "Concluir" : "Concluir sem retorno"}</Button>
-          </>}
-        </div>}
-      </section>
-    </Aviso>}
+    {/* O teste da entrega (funcionalidade-853): desde 07/12/2026 (tema 16A,
+        MEL-1215) o cartão "Sua vez: teste a entrega", com a resposta na
+        própria faixa (`FaixaDoTeste`); para quem atende, prorrogar e concluir. */}
+    {emTeste(t.status) && t.testDueAt && <FaixaDoTeste
+      chamado={{ id: t.id, draftId: t.draftId, version: t.version, testInstructions: t.testInstructions }}
+      prazo={{ dia: diaCurto(diaDoPrazo(t.testDueAt)), falta: quantoFaltaNoTeste(t.testDueAt, agora), vencido: estadoDoTesteAgora === "vencido" }}
+      responde={p.responderTeste} conduz={conduzTeste}
+      retornoPendente={retornoPendente && { retorno: retornoPendente.retorno, texto: retornoPendente.texto, quem: retornoPendente.actorId ? nome(retornoPendente.actorId) : "Quem pediu", quando: data(retornoPendente.createdAt) }}
+      ocupado={busy} concluindo={salvando === "teste"} onProrrogar={() => abrirJanela("teste_prorrogar")} onConcluir={() => setConcluindoTeste(true)} />}
 
     {/* Abaixo de 1280px o cartão vem antes da conversa (antes descia para depois dela inteira), com as seções lado a lado do `md` ao `xl`. */}
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(18rem,1fr)]">
@@ -407,6 +384,8 @@ export function DetalheDoChamado({ chamado: t, eu, agora: agoraDoServidor, usuar
                 <DadoDoChamado rotulo="Aberto em"><span className="tabular-nums">{data(t.createdAt)}</span></DadoDoChamado>
                 {ciclo && <DadoDoChamado rotulo="Prazo contado desde"><span className="tabular-nums">{data(ciclo.openedAt)}</span></DadoDoChamado>}
                 {(t.approvalRequired || t.approvals.length > 0) && <DadoDoChamado rotulo="Aprovação">{t.approvalStatus === "PENDING" ? "Pendente" : t.approvalStatus === "APPROVED" ? "Aprovado" : t.approvalStatus === "REJECTED" ? "Recusado" : "Não exigida"}</DadoDoChamado>}
+                {/* O chamado trazido do Hub (07/12/2026, MIG-1189): de onde veio, sem link (o Hub sai de cena). */}
+                {rotuloDaOrigem(t.origin) && <DadoDoChamado rotulo="Origem">Trazido do {rotuloDaOrigem(t.origin)}</DadoDoChamado>}
                 {/* A cópia no Hub, só de ida (17/11/2026, funcionalidade-711). */}
                 {t.hubTicketUrl ? (
                   <DadoDoChamado rotulo="No Hub">
@@ -467,15 +446,6 @@ function EnviarParaOutroSetor({ destinos, salvando, erro, onFechar, onEnviar }: 
     <p className="text-helper text-fg-muted">Os responsáveis atuais saem do chamado, a equipe do outro setor e quem abriu são avisados.</p>
   </JanelaDeAcao>;
 }
-
-/** O que cada retorno faz com o chamado, dito na janela antes de enviar. */
-const EFEITO_NA_JANELA: Record<Retorno, string> = {
-  ok: "O chamado é concluído, e o seu retorno fica registrado no histórico.",
-  problema: "O chamado volta para o atendimento, com a sua descrição no histórico.",
-  nao_testou: "O chamado continua em teste, e quem atende decide se prorroga o prazo ou conclui.",
-  outro: "O chamado continua em teste, e quem atende decide o que fazer.",
-};
-const ROTULO_DO_TEXTO: Record<Retorno, string> = { ok: "Comentário (opcional)", problema: "O que aconteceu", nao_testou: "Por que não conseguiu testar", outro: "Conte como foi o teste" };
 
 /**
  * O prazo do teste (26/11/2026, funcionalidade-853): os atalhos de 3, 5 e 10

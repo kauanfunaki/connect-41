@@ -3,9 +3,9 @@ import { abaDosDocumentos, abasVisiveisDosDocumentos, enderecoNaAba, hrefDaAbaDo
 
 describe("as abas de Documentos (MEL-1132, decisão 2 A)", () => {
   it("aparecem na ordem da tela, só as dos módulos que a pessoa abre", () => {
-    expect(abasVisiveisDosDocumentos({ fiscal_documentos: true, fiscal_acervo: true, fiscal_classificacao: true })).toEqual(["nfe", "nfse", "contratos", "recusados", "chaves"]);
+    expect(abasVisiveisDosDocumentos({ fiscal_documentos: true, fiscal_acervo: true, fiscal_classificacao: true })).toEqual(["nfe", "cte", "nfse", "contratos", "recusados", "chaves"]);
     expect(abasVisiveisDosDocumentos({ fiscal_acervo: true })).toEqual(["nfse"]);
-    expect(abasVisiveisDosDocumentos({ fiscal_documentos: true, fiscal_classificacao: false })).toEqual(["nfe", "recusados", "chaves"]);
+    expect(abasVisiveisDosDocumentos({ fiscal_documentos: true, fiscal_classificacao: false })).toEqual(["nfe", "cte", "recusados", "chaves"]);
     expect(abasVisiveisDosDocumentos({})).toEqual([]);
   });
 
@@ -33,5 +33,8 @@ describe("as abas de Documentos (MEL-1132, decisão 2 A)", () => {
       .toBe("/documentos-fiscais?aba=contratos&empresa=e1&competencia=2026-10&categoria=aluguel");
     // /documentos-fiscais/recusados: um `aba` solto não troca a aba de destino.
     expect(enderecoNaAba("recusados", { aba: "x", q: ["um", "dois"] })).toBe("/documentos-fiscais?aba=recusados&q=um");
+    // /documentos-fiscais/cte (07/12/2026): a raiz, a janela da rota e o cursor seguem.
+    expect(enderecoNaAba("cte", { raiz: "12345678", de: "2026-12-01", ate: "2026-12-07", cursor: "abc" }))
+      .toBe("/documentos-fiscais?aba=cte&raiz=12345678&de=2026-12-01&ate=2026-12-07&cursor=abc");
   });
 });

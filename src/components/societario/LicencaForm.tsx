@@ -11,7 +11,8 @@ import { CampoComSugestoes } from "@/components/ui/CampoComSugestoes";
 import { CampoData } from "@/components/ui/CampoData";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
-import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import type { Opcao } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { empresasParaNovaLicenca, lerPdfDaLicenca, salvarLicenca, type LicencaState } from "@/app/(app)/licencas/actions";
 import { FileDropzoneField } from "@/components/ui/FileDropzoneField";
 import type { LeituraDaLicenca } from "@/lib/societario/leituraDaLicenca";
@@ -108,7 +109,7 @@ function Formulario({ onClose, orgaos, empresas, licenca }: Omit<ModalProps, "op
         </CampoForm>
       ) : (
         <CampoForm label="Empresa" htmlFor={`${prefixo}-empresa`} required>
-          <SearchableSelect id={`${prefixo}-empresa`} name="companyId" options={empresas ?? []} placeholder="Buscar empresa…" avatar lembrarRecentes="empresas" />
+          <CampoDeEmpresa id={`${prefixo}-empresa`} name="companyId" opcoes={empresas ?? []} required />
         </CampoForm>
       )}
 

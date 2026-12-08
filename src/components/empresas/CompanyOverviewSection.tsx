@@ -1,5 +1,5 @@
-import { Card } from "@/components/ui/Card";
 import { InfoRow } from "@/components/empresas/InfoRow";
+import { CadastroEmAbas } from "@/components/empresas/CadastroEmAbas";
 import { formatCalendarDate, formatInstantDate, formatDocumento, formatPhone, formatCep } from "@/lib/format";
 import { rotuloDoDocumento } from "@/lib/companyTaxId";
 import { descreverJornada } from "@/lib/empresas/jornada";
@@ -63,123 +63,97 @@ type Props = {
   };
 };
 
-// Revisão de alinhamento (30/09): todos os cartões da ficha usam a mesma
-// grade de quatro colunas (duas no tablet), então os rótulos de um cartão
-// caem na mesma vertical dos do cartão de baixo. Antes cada um tinha a sua —
-// duas colunas de meia tela aqui, três ali —, e com a ficha na largura toda
-// um CNPJ ficava a 600px do rótulo vizinho. Nome e lista ocupam duas colunas.
-const GRADE = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-4";
-const TITULO = "text-section font-semibold text-fg mb-4";
+// Duas colunas quando o cartão tem largura para elas (a medida é a do cartão,
+// não a da janela): na coluna da direita da Visão geral, uma só no tablet e no
+// celular. O que é longo (nome, endereço, CNAEs) ocupa as duas.
+const GRADE = "grid grid-cols-1 gap-x-6 gap-y-4 @sm:grid-cols-2";
+const LARGO = "@sm:col-span-2";
+const DATA_LONGA = { day: "2-digit", month: "long", year: "numeric" } as const;
 
+/**
+ * O cadastro da empresa na Visão geral, em abas (Notion 07/12/2026, ponto 26,
+ * opção A, MEL-1203): Cadastro (com o endereço), Contato, Fiscal e CRM, no
+ * cartão da coluna da direita. Os mesmos campos dos cinco cartões de antes.
+ */
 export function CompanyOverviewSection({ company }: Props) {
   const ehPF = company.kind === "PESSOA_FISICA";
-  const fullAddress = [
-    company.addressStreet,
-    company.addressNumber,
-    company.addressComplement,
-    company.neighborhood,
-    company.city,
-    company.stateCode,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const logradouro = [company.addressStreet, company.addressNumber].filter(Boolean).join(", ");
+  const temEndereco = !!(logradouro || company.addressComplement || company.neighborhood || company.city || company.stateCode || company.zipCode);
+  const temFiscal =
+    !!company.municipalRegistration ||
+    (!ehPF && !!(company.stateRegistration || company.nire || company.cnaePrincipal || company.cnaeSecundarios || company.naturezaJuridica));
 
-  return (
-    <div className="space-y-4">
-      <Card className="p-5">
-        <h2 className={TITULO}>Identificação</h2>
-        <div className={GRADE}>
-          <InfoRow
-            label={company.kind === "PESSOA_FISICA" ? "Nome" : "Razão social"}
-            value={company.name}
-            className="sm:col-span-2"
-          />
-          <InfoRow label="Nome fantasia" value={company.tradeName} className="sm:col-span-2" />
-          <InfoRow
-            label={rotuloDoDocumento(company.kind)}
-            value={formatDocumento(company.kind, company.cnpj, company.cpf)}
-            mono
-          />
-          <InfoRow
-            label="Data de abertura"
-            value={company.foundationDate ? formatCalendarDate(company.foundationDate, { day: "2-digit", month: "long", year: "numeric" }) : null}
-          />
-          <InfoRow label="Nome no sistema" value={company.displayName} />
-          <InfoRow label="ID" value={company.externalId} mono />
-          <InfoRow label="Regime tributário" value={company.taxRegime} className="sm:col-span-2" />
-          <InfoRow label="Dias de trabalho" value={descreverJornada(company.diasDeTrabalho)} />
-        </div>
-      </Card>
-
-      <Card className="p-5">
-        <h2 className={TITULO}>Contato</h2>
-        <div className={GRADE}>
-          <InfoRow label="E-mail" value={company.email} className="sm:col-span-2" />
-          <InfoRow label="Telefone" value={formatPhone(company.phone)} />
-          <InfoRow label="Website" value={company.website} href={company.website ?? undefined} />
-        </div>
-      </Card>
-
-      {fullAddress && (
-        <Card className="p-5">
-          <h2 className={TITULO}>Endereço</h2>
-          <div className={GRADE}>
-            <InfoRow
-              label="Logradouro"
-              value={[company.addressStreet, company.addressNumber].filter(Boolean).join(", ")}
-              className="sm:col-span-2"
-            />
-            <InfoRow label="Complemento" value={company.addressComplement} />
-            <InfoRow label="CEP" value={formatCep(company.zipCode)} mono />
-            <InfoRow label="Bairro" value={company.neighborhood} className="sm:col-span-2" />
-            <InfoRow label="Cidade / UF" value={[company.city, company.stateCode].filter(Boolean).join(" — ")} />
-          </div>
-        </Card>
+  const cadastro = (
+    <div className={GRADE}>
+      <InfoRow label={ehPF ? "Nome" : "Razão social"} value={company.name} className={LARGO} />
+      <InfoRow label="Nome fantasia" value={company.tradeName} className={LARGO} />
+      <InfoRow label={rotuloDoDocumento(company.kind)} value={formatDocumento(company.kind, company.cnpj, company.cpf)} mono />
+      <InfoRow label="Data de abertura" value={company.foundationDate ? formatCalendarDate(company.foundationDate, DATA_LONGA) : null} />
+      <InfoRow label="Nome no sistema" value={company.displayName} />
+      <InfoRow label="ID" value={company.externalId} mono />
+      <InfoRow label="Regime tributário" value={company.taxRegime} />
+      <InfoRow label="Dias de trabalho" value={descreverJornada(company.diasDeTrabalho)} />
+      {temEndereco && (
+        <>
+          <InfoRow label="Logradouro" value={logradouro} className={LARGO} />
+          <InfoRow label="Complemento" value={company.addressComplement} />
+          <InfoRow label="CEP" value={formatCep(company.zipCode)} mono />
+          <InfoRow label="Bairro" value={company.neighborhood} />
+          <InfoRow label="Cidade / UF" value={[company.city, company.stateCode].filter(Boolean).join(" — ")} />
+        </>
       )}
-
-      {(company.municipalRegistration ||
-        (!ehPF &&
-          (company.stateRegistration ||
-            company.nire ||
-            company.cnaePrincipal ||
-            company.cnaeSecundarios ||
-            company.naturezaJuridica))) && (
-        <Card className="p-5">
-          <h2 className={TITULO}>Dados fiscais</h2>
-          {/* Os mesmos campos que o formulário não pede para PF não aparecem
-              aqui — senão a ficha de uma pessoa física mostraria quatro linhas
-              com "—" logo abaixo da única que ela pode ter. */}
-          <div className={GRADE}>
-            {!ehPF && <InscricaoEstadual company={company} />}
-            <InfoRow label="Inscrição municipal" value={company.municipalRegistration} mono />
-            {!ehPF && (
-              <>
-                <InfoRow label="NIRE" value={company.nire} mono />
-                <InfoRow label="CNAE principal" value={company.cnaePrincipal} mono />
-                <InfoRow label="CNAEs secundários" value={company.cnaeSecundarios} mono className="sm:col-span-2 lg:col-span-4" />
-                {/* Na mesma ordem do formulário: depois dos CNAEs, em duas colunas. */}
-                <InfoRow label="Natureza jurídica" value={company.naturezaJuridica} className="sm:col-span-2" />
-              </>
-            )}
-          </div>
-        </Card>
-      )}
-
-      <Card className="p-5">
-        <h2 className={TITULO}>CRM</h2>
-        <div className={GRADE}>
-          <InfoRow label="Origem" value={company.source} className="sm:col-span-2" />
-          <InfoRow
-            label="Criada em"
-            value={formatInstantDate(company.createdAt, { day: "2-digit", month: "long", year: "numeric" })}
-          />
-          <InfoRow
-            label="Atualizada"
-            value={formatInstantDate(company.updatedAt, { day: "2-digit", month: "long", year: "numeric" })}
-          />
-        </div>
-      </Card>
-      {/* Sem os campos customizados desde 02/12/2026 (melhoria-945); os valores seguem no banco. */}
     </div>
   );
+
+  const contato = (
+    <div className={GRADE}>
+      <InfoRow label="E-mail" className={LARGO}>
+        {company.email ? (
+          <a href={`mailto:${company.email}`} className="text-brand hover:underline break-words">
+            {company.email}
+          </a>
+        ) : (
+          "—"
+        )}
+      </InfoRow>
+      <InfoRow label="Telefone">
+        {company.phone ? (
+          <a href={`tel:${company.phone}`} className="tnum text-brand hover:underline">
+            {formatPhone(company.phone)}
+          </a>
+        ) : (
+          "—"
+        )}
+      </InfoRow>
+      <InfoRow label="Website" value={company.website} href={company.website ?? undefined} />
+    </div>
+  );
+
+  // Os mesmos campos que o formulário não pede para PF não aparecem aqui —
+  // senão a ficha de uma pessoa física mostraria quatro linhas com "—".
+  const fiscal = temFiscal ? (
+    <div className={GRADE}>
+      {!ehPF && <InscricaoEstadual company={company} />}
+      <InfoRow label="Inscrição municipal" value={company.municipalRegistration} mono />
+      {!ehPF && (
+        <>
+          <InfoRow label="NIRE" value={company.nire} mono />
+          <InfoRow label="CNAE principal" value={company.cnaePrincipal} mono />
+          <InfoRow label="CNAEs secundários" value={company.cnaeSecundarios} mono className={LARGO} />
+          <InfoRow label="Natureza jurídica" value={company.naturezaJuridica} className={LARGO} />
+        </>
+      )}
+    </div>
+  ) : undefined;
+
+  const crm = (
+    <div className={GRADE}>
+      <InfoRow label="Origem" value={company.source} className={LARGO} />
+      <InfoRow label="Criada em" value={formatInstantDate(company.createdAt, DATA_LONGA)} />
+      <InfoRow label="Atualizada" value={formatInstantDate(company.updatedAt, DATA_LONGA)} />
+    </div>
+  );
+  // Sem os campos customizados desde 02/12/2026 (melhoria-945); os valores seguem no banco.
+
+  return <CadastroEmAbas cadastro={cadastro} contato={contato} fiscal={fiscal} crm={crm} />;
 }

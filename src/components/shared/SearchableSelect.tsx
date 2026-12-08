@@ -74,7 +74,7 @@ type Props = {
 /** Até quantas opções a lista mostra; acima disso, pede para refinar a busca. */
 const TETO = 100;
 /** A pausa entre a última tecla e a busca no servidor. */
-const PAUSA_DA_BUSCA_MS = 250;
+export const PAUSA_DA_BUSCA_MS = 250;
 const QUANTOS_RECENTES = 5;
 
 function chaveDosRecentes(chave: string) {
@@ -82,8 +82,9 @@ function chaveDosRecentes(chave: string) {
 }
 
 // localStorage pode faltar ou recusar (aba anônima, cota, bloqueio): sem
-// recentes, a lista funciona igual.
-function lerRecentes(chave: string): string[] {
+// recentes, a lista funciona igual. Exportadas para a `EscolhaComBusca`, que
+// guarda os recentes na mesma chave (08/12/2026).
+export function lerRecentes(chave: string): string[] {
   try {
     const bruto = window.localStorage.getItem(chaveDosRecentes(chave));
     const lista = bruto ? (JSON.parse(bruto) as unknown) : [];
@@ -93,7 +94,7 @@ function lerRecentes(chave: string): string[] {
   }
 }
 
-function gravarRecente(chave: string, valor: string) {
+export function gravarRecente(chave: string, valor: string) {
   try {
     const lista = [valor, ...lerRecentes(chave).filter((v) => v !== valor)].slice(0, QUANTOS_RECENTES);
     window.localStorage.setItem(chaveDosRecentes(chave), JSON.stringify(lista));

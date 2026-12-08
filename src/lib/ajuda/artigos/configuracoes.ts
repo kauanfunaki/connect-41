@@ -19,7 +19,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
         passos: [
           "Clique na engrenagem do topo para abrir “Configurações”.",
           "Escolha o assunto: “Escritório”, “Pessoas e acessos”, “Setores e módulos”, “Atendimento ao cliente”, “Obrigações e cálculos”, “Integrações e IA”.",
-          "Clique no item para abrir a tela. A sua própria conta fica em “Sua conta”, no alto.",
+          "Clique no item para abrir a tela. A sua própria conta fica em “Sua conta”, no menu do seu nome, no canto de cima.",
         ],
       },
       {
@@ -29,7 +29,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
           "Em “Módulos”, ligue ou desligue as telas que o setor opera; “Mover” e “Compartilhar” levam um módulo de um setor a outro. Passe o mouse no nome para ler o que o módulo faz. O selo “De…” marca o módulo que outro setor compartilhou (liga, desliga e move lá), e “Veio de…”, o que foi movido de outro setor. A chave inglesa, em toda linha, põe a tela em manutenção.",
           "“Ordem no menu”, “Telas do menu Geral” e “Agenda e Meu dia” abrem fechadas: clique no título para abrir.",
           "Em “Agenda e Meu dia”, diga se o setor usa reuniões e quais fontes de prazo a Agenda mostra para quem é dele. O coordenador do setor também muda isso, em Sua conta.",
-          "Em “Telas do menu Geral”, diga onde cada tela aparece para o setor: no Geral, no bloco do próprio setor ou fora do menu. Em “Ordem no menu”, a ordem das telas do setor.",
+          "Em “Telas do menu Geral”, diga onde cada tela aparece para o setor: no Geral, no bloco do próprio setor ou fora do menu. Em “Ordem no menu”, o menu do setor como fica: as setas, em “Posição”, sobem e descem os grupos e as telas, e o olho, em “No menu”, mostra ou esconde cada item, também os do Geral.",
           "Em “Editar setor”, escolha a cor e o ícone do símbolo do setor — o mesmo que aparece na lista de setores, no topo do Connect e na janela de troca de setor. Setor novo começa com um ícone genérico.",
           "Em “Regras do setor”, veja e mude as telas do Geral que abrem uma do setor no lugar (na Tech, o Quadro de tarefas abre o Controle interno; no Recrutamento, o Atendimento abre o WhatsApp). “Nova troca” cria outra; o selo “Padrão do Connect” marca as que vêm do Connect. Ali também fica “Trabalhar numa empresa por vez”.",
           "As pessoas do setor se escolhem em “Usuários”, na edição de cada uma.",
@@ -51,11 +51,11 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
         passos: [
           "Em “Acessos ao portal”, veja as contas de clientes que entram no portal; a busca acha a conta pelo nome, pelo e-mail ou pela empresa. Cada conta enxerga as empresas ligadas a ela e, com “incluir filiais”, as filiais delas, inclusive as cadastradas depois. Dá para criar e ligar acessos também na ficha de cada empresa, em “Acesso ao portal”.",
           "Uma conta nova nasce sem senha — nem quem cria sabe qual é. O cliente recebe por e-mail o link para definir a dele.",
-          "Em “Telas liberadas”, libere cada tela do portal depois de testar. Uma tela bloqueada some do menu, do Início, da ajuda e do tutorial do portal; quem abrir pelo endereço vê “Esta tela ainda não está disponível”. Vale na hora e para todos os clientes; telas novas chegam liberadas, e Início, Minha conta e Ajuda ficam sempre liberadas.",
-          "Para liberar ou bloquear uma tela só para uma empresa, use a ficha dela, aba “Acesso ao portal”, em “Telas do portal”: a escolha da empresa vence a regra do escritório. A tela com exceção mostra aqui o selo “Liberada em…” ou “Bloqueada em…”, com quantas empresas. Quem tem acesso a várias empresas vê a tela que estiver liberada para alguma delas.",
+          "Na aba “Telas” do Portal do cliente, libere cada tela do portal depois de testar. Uma tela bloqueada some do menu, do Início, da ajuda e do tutorial do portal; quem abrir pelo endereço vê “Esta tela ainda não está disponível”. Vale na hora e para todos os clientes; telas novas chegam liberadas, e Início, Minha conta e Ajuda ficam sempre liberadas.",
+          "Para liberar ou bloquear uma tela só para uma empresa, use a ficha dela, aba “Acesso ao portal”, em “Configurar telas do portal”: a lista dela abre aqui, no alto, e a escolha da empresa vence a regra do escritório. A tela com exceção mostra aqui o selo “Liberada em…” ou “Bloqueada em…”, com quantas empresas. Quem tem acesso a várias empresas vê a tela que estiver liberada para alguma delas.",
           "Na aba da Ceci, ligue as empresas em que ela responde ao cliente sobre pendências, contas, processos, notas e solicitações.",
           "Em “Acessos ao portal”, embaixo da lista, escolha o “Lembrete padrão dos envios ao cliente”: o prazo de não lido que um envio novo já traz escolhido. Quem envia ainda troca, envio a envio, e os envios que já existem não mudam.",
-          "Em “Assuntos das solicitações”, cadastre o que o cliente escolhe ao pedir algo pelo portal: o setor que atende, em quantos dias úteis a equipe responde e se aceita pedido por link público, de quem ainda não é cliente.",
+          "Na aba “Assuntos das solicitações” do Portal do cliente, cadastre o que o cliente escolhe ao pedir algo pelo portal: o setor que atende, em quantos dias úteis a equipe responde e se aceita pedido por link público, de quem ainda não é cliente.",
         ],
       },
       {
@@ -74,7 +74,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
           "Em “Integrações”, ficam os sistemas que o Connect opera e as contas ligadas a ele. Abra o bloco do sistema e preencha as credenciais.",
           "Marque “Conexão ligada” e salve. Desligada, nada é enviado nem buscado: a integração nunca nasce ligada, e ligar é um ato deliberado.",
           "Num segredo já guardado, deixe o campo em branco para manter o que está lá.",
-          "Em “Inteligência artificial”, veja quanto a IA fez e gastou no mês e ajuste até onde cada agente pode ir.",
+          "Os agentes de IA ficam na tela Ceci, no menu da Tech: lá se vê quanto a IA fez e gastou no mês e se ajusta até onde cada agente pode ir. Em “Integrações” fica só a chave da IA, com o atalho “Abrir a Ceci”.",
         ],
       },
     ],
@@ -98,7 +98,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       "Aparência do portal: a cor principal vai nos botões, no item aberto do menu, nos links e no cabeçalho das tabelas do portal. O logo troca na câmera da capa, no alto da tela de Dados do escritório (o nome e o CNPJ, no lápis ao lado do nome); quando ligado, fica no lugar do logo do Connect, também na entrada do portal e no topo dos e-mails ao cliente.",
       "Cores das áreas de uso: como no Omie, a cor diz o uso da tela (Finanças, Pessoas, Recrutamento…), não o setor. Aparece no ícone de cada item do menu, no traço do título e no cartão do número; no Connect da equipe, também na linha e na etiqueta do cabeçalho, no título, no botão principal e no cabeçalho das tabelas. Desligado, tudo fica na cor principal. Pessoas, Recrutamento e Escritório só aparecem no Connect da equipe.",
       "“Usar a cor principal também no Connect da equipe”: desligado, a equipe segue no azul do Connect onde a tela não tem área de uso. As cores das áreas valem para a equipe de qualquer jeito.",
-      "Integrações › IA: a chave serve a todos os agentes de IA do Connect (triagem de currículo, atendimento do WhatsApp, resumos). Cada escritório usa a própria conta; sem a chave, a IA fica desligada. Os agentes, os tetos e o gasto ficam em “Inteligência artificial”.",
+      "Integrações › IA: a chave serve a todos os agentes de IA do Connect (triagem de currículo, atendimento do WhatsApp, resumos). Cada escritório usa a própria conta; sem a chave, a IA fica desligada. Os agentes, os tetos e o gasto ficam na Ceci, no menu da Tech (aba Agentes).",
       "Integrações › reuniões: a conta pessoal do Google Meet ou do Microsoft Teams serve para agendar reuniões direto das atividades do Quadro de tarefas, e vale só para quem conectou.",
       "Integrações › Omie: uma conta para cada empresa cliente do BPO. A App Key e o App Secret ficam no Omie da empresa, em Configurações › Aplicativos — login e senha não servem para a API. “Testar” lê a empresa no Omie e confere o CNPJ. As notas de saída entram no acervo fiscal a cada 30 minutos (ou em “Importar notas”), inclusive as das filiais cadastradas com ela como matriz: cadastre a conta na matriz. As contas a pagar e a receber entram em “Importar contas”, depois da prévia, e daí se atualizam sozinhas a cada 6 horas. Só leitura: nada muda no Omie.",
       // SPED, Orquestrador e GitHub: só o Super Admin vê os blocos (02/12/2026, MEL-945).
@@ -106,7 +106,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
       "Integrações › GitHub: a autorização pede o escopo “repo”, mas o Connect só faz leituras. Ao trocar a conta, ela precisa ser autorizada de novo; o histórico é preservado.",
       "Integrações › Orquestrador: cadastre uma ou mais chaves para as automações do escritório; cada bot informa seu identificador (slug), e a chave completa só aparece ao gerar ou trocar.",
       "Integrações › Motor SPED: o “Gerar SPED” não usa os tokens — o pedido vai pela fila do Connect, e o agente do motor busca com uma chave do Orquestrador. O token de escrita só libera as ações das telas antigas do motor, como executar e gravar decisões; sem ele, essas telas só consultam.",
-      "Inteligência artificial: em “Últimas chamadas”, cada chamada diz quem pediu, sobre o quê e como terminou — é a resposta para “por que esse texto apareceu nesta ficha”.",
+      "Ceci › Chamadas: cada chamada diz quem pediu, sobre o quê e como terminou — é a resposta para “por que esse texto apareceu nesta ficha”.",
       "Chat de IA no canto da tela: aparece para quem tem acesso a alguma IA ligada — a do setor ou a Ajuda do Connect. Cada pessoa faz até 30 perguntas por dia, e as conversas são apagadas 90 dias depois da última mensagem.",
       "Avaliação das respostas do chat: mostra o que as pessoas acharam (útil ou não ajudou). As que não ajudaram aparecem com a pergunta, sem o nome de quem perguntou e sem o resto da conversa; quem marca é avisado disso na hora.",
       "Orquestrador do chat: a Ceci de cada setor reconhece pergunta de outro setor e a passa adiante — para a Ceci daquele setor, se a pessoa tiver acesso, ou como sugestão de transferência. O painel mostra só contagens.",
@@ -188,7 +188,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
   {
     chave: "atendimento",
     titulo: "Atendimento",
-    caminhos: ["/atendimento"],
+    caminhos: ["/atendimento", "/admin/atendimento"],
     resumo:
       "O WhatsApp do escritório no Connect: toda conversa nova chega na triagem, que encaminha ao setor; quem não é da triagem vê as conversas do seu setor e as que estão com você.",
     secoes: [
@@ -219,8 +219,9 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
     dicas: [
       "Na barra lateral, abra o grupo “Atendimento” e escolha “Atendimento”; no grupo ficam também Solicitações e Arquivos. O número no grupo soma o que espera você nas três; dentro dele, cada tela mostra o seu.",
       "“Métricas” mostra os atendimentos abertos no período. Os tempos são a mediana: o do meio, que um atendimento esquecido não distorce.",
-      "As configurações do Atendimento valem para o WhatsApp do escritório; o WhatsApp do Recrutamento tem as configurações dele. O número em si se conecta na tela de WhatsApp.",
-      "As mensagens automáticas saem com a assinatura escolhida em Configurações › Geral; em branco, saem como “Atendimento 41”.",
+      "No alto da lista, “Todas”, “Sem setor” e “Minhas”; os outros recortes (Pedidos, Aguardando, Encerradas…) ficam no seletor ao lado da busca. O filete à esquerda de cada conversa tem a cor do setor, e é cinza-escuro enquanto ela ainda não tem setor.",
+      "As configurações ficam em Configurações › Atendimento. A aba “Canais” mostra os dois números, o do escritório e o do Recrutamento, com a situação de cada um; as outras abas (Horário, Equipe e setores, Desfechos, Mensagens prontas) valem para o WhatsApp do escritório. O número em si se conecta na tela de WhatsApp.",
+      "As mensagens automáticas saem com a assinatura escolhida em Configurações › Atendimento › Horário; em branco, saem como “Atendimento 41”.",
       "Com as respostas automáticas desligadas, o Connect não manda nada sozinho: nem boas-vindas, nem fora do horário, nem a confirmação de quem pede para parar. As conversas chegam na triagem do mesmo jeito. Os textos só saem com elas ligadas, e texto vazio não manda nada.",
       "A sugestão de setor da Ceci na triagem não aparece na conversa: fica guardada ao lado do setor que a triagem escolheu, para medir se ela está aprendendo.",
       "O aviso de conversa nova vem desligado para cada pessoa: ligue só para quem precisa saber de cada conversa nova, e salve as configurações para valer.",

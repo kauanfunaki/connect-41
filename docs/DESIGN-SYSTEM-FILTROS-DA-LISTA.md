@@ -15,7 +15,8 @@ seletor por campo (busca quando a lista passa de 7 opções) e, ao lado, as
 a URL (copiável, o voltar do navegador desfaz) e volta a lista para a página 1.
 
 - O valor padrão da tela não é filtro ligado: vai em `vazioLabel` (ou `padrao`)
-  e não ganha etiqueta — em Pessoas, "só ativos" sem `?situacao=`.
+  e não ganha etiqueta — em Pessoas, "só ativos" sem `?situacao=` (desde
+  07/12/2026 nas abas de situação, abaixo).
 - A busca por texto fica fora do painel, à vista (`CampoDeBusca`/
   `DebouncedSearchInput`), porque se digita.
 - Nada de painel próprio montado com `FilterButton` para escolher entre
@@ -23,12 +24,124 @@ a URL (copiável, o voltar do navegador desfaz) e volta a lista para a página 1
   (`PessoasFilterButton`, removido em 04/12) — sem etiqueta, e cada tela com
   um desenho.
 
+## Um padrão só de filtro de tabela (07/12/2026, MEL-1206)
+
+Notion de 07/12, ponto 29 — opção A da página de opções ("Situação em abas
+dentro do painel"). Até aqui conviviam três jeitos: o painel do Filtros, o
+"12 inativas ocultas · Mostrar todas" ao lado da contagem e o funil em cada
+coluna, com outro desenho de painel. Ficou um:
+
+- **A barra do casco é uma só** (`CascoDaTabela`): à esquerda a busca, o botão
+  Filtros (com as etiquetas) e os botões da lista; à direita a contagem ("312
+  empresas") e o total. Era o contrário; o `buscaAEsquerda` (Chamados,
+  Auditoria) virou o único desenho e a prop é ignorada. O painel abre para a
+  direita, preso à ponta esquerda do botão.
+- **Situação em abas no topo do painel** (`situacao` do `FiltrosDaTela`):
+  "Ativas 312 · Inativas 12 · Todas 324", com o substantivo da lista
+  (Ativos/Ativas) e a contagem de cada aba. A aba de valor vazio é o padrão da
+  tela (sem parâmetro na URL, sem etiqueta); outra aba liga o filtro, conta no
+  botão e ganha a etiqueta com o "×". A tela conta as duas (ativos e inativos)
+  com os outros filtros aplicados; "Todas" é a soma. Para pessoas, contatos e
+  cadastros com `active`, `situacaoDaPessoa` (`src/lib/personActiveFilter.ts`).
+  O "N inativas ocultas · Mostrar todas" (`ForaDaLista`) saiu de toda tabela;
+  o `ForaDaLista` fica para o aviso que não é situação (os ex-clientes fora da
+  auditoria, em Honorários).
+- **Sem filtro por coluna.** O funil do cabeçalho saiu. A coluna filtrável
+  continua marcada com `FiltroDaColuna` no `<th>`, que agora só desenha o
+  rótulo e registra o campo: ele aparece no painel do Filtros da barra do
+  casco, depois dos campos da URL, com as opções em cascata e a contagem de
+  cada uma. Esse campo filtra as linhas que a tela já trouxe, no navegador, e
+  só no computador (como a tabela: os cartões do celular não se filtram); a
+  contagem da barra vira "5 de 40 colaboradores" enquanto ele filtra. Sem
+  `filtros`, o casco põe sozinho o painel só com as colunas
+  (`PainelDasColunas`); a `TabelaFiltravel` fora de casco põe uma barra com o
+  botão Filtros em cima da tabela.
+- **O funil que filtrava no servidor virou campo da URL** (Empresas: Regime e
+  Localização; Candidatos: Tag; Vagas: Setor; Testes: Teste; Lançamentos e
+  Contas a pagar e a receber: as colunas). Um valor por campo, como o resto do
+  painel (o funil marcava vários). O vazio do campo ("(sem categoria)", "(sem
+  tag)") vai como `sem`/`sem-tag`, porque no painel o vazio é "sem filtro".
+  Campo de lista grande (o fornecedor de Contas a pagar) pede as opções ao
+  servidor quando abre (`carregarOpcoes`); o já filtrado vem com as opções, para
+  a etiqueta dizer o nome.
+- A opção do painel mostra a contagem à direita do rótulo (`n` da
+  `OpcaoDeFiltro`), em vez de "(12)" no texto, quando a tela a tem.
+
+Telas que mudaram: as do `ForaDaLista` de inativos (Empresas, Equipe do
+escritório, Colaboradores, Contatos, Fornecedores e sacados com Centros de
+custo, Projetos e Contas correntes); as do funil no servidor (acima); e toda
+tabela com `TabelaFiltravel` — dentro do casco (Admissões, Afastamentos,
+Aprovações, Autorizações e Consumo, Certificados, Desligamentos, Emitir NFS-e,
+Escalas, Exigências, Férias, Fornecedores, Horas extras, Leads, Pendências,
+Solicitações, Envios e Pedidos, Modelos de teste, Treinamentos, Valora,
+Cobrança e Pendências do portal, Usuários, Aprovações do portal, Senhas do BPO,
+Filiais da empresa, Contas do portal, Acessos do portal) e fora dele
+(Obrigações, Plano de contas, Avaliações, Cargos e salários, Horas da Gestão,
+avaliações e treinamentos da pessoa, Processos da empresa, Treinamento,
+Parâmetros do Valora, Chamadas de IA, Contas do Omie, Transações da
+conciliação, Listas e lista de tarefas, Relatórios, Licenças, Processos e Taxas
+do Societário). Nestas o código da tela não mudou: o componente comum mudou
+por elas.
+
+## Filtros de data: as pílulas de Período e de Competência (07/12/2026, MEL-1214)
+
+Notion de 07/12, ponto 37 — opção A da página de opções ("Uma pílula para
+período e outra para competência"). Os filtros de data do Fiscal seguiam a
+linha do gerador de SPED: o mês solto sem rótulo, o "De … até …" e as datas
+num formulário com "Consultar", cada tela de um jeito. Ficaram duas pílulas
+(`src/components/shared/PilulasDeData.tsx`), com o mesmo desenho e o mesmo
+lugar — na barra, ao lado do Filtros:
+
+- **`PilulaDePeriodo`**, para a tela por dia: "Período: Este mês ▾". No painel,
+  os atalhos (Hoje, Últimos 7 dias, Últimos 30 dias, Este mês, Mês passado) e
+  "Escolher as datas" (o `CampoPeriodo`, com "Aplicar as datas"). É o desenho
+  da pílula que a Auditoria já tinha. `rotulo` troca o nome quando a data é de
+  outra coisa ("Rota", no CT-e).
+- **`PilulaDeCompetencia`**, para a tela por mês: "Competência: jun a nov 2026
+  ▾". No painel, os atalhos (Este mês, Mês passado, Últimos 6 meses, Este ano)
+  e "Escolher os meses", a grade do ano com as setas: o primeiro clique é o mês
+  inicial, o segundo o final, e a faixa entre eles fica marcada. Com
+  `intervalo={false}`, um mês só (Este mês, Mês passado e a grade); com
+  `aceitaAno`, também "Ano inteiro de 2026"; `maximoDeMeses` trava o intervalo
+  (as retenções de NFS-e, doze meses).
+- As duas vão para a URL na hora (sem "Aplicar"), voltam a lista para o
+  começo e tiram o cursor; `tambemTira` leva junto o que era do recorte
+  anterior (o item aberto do motor). Ficam acesas (o azul do filtro ligado)
+  quando a data é a escolhida da tela. Fora da URL (o cenário de teste da
+  prévia), `aoEscolher` devolve a escolha à tela.
+- **Raiz e estabelecimento vão para o painel do Filtros**, com a etiqueta
+  sempre à vista (`sempreVisivel`): mudam a tela inteira, e a etiqueta diz qual
+  é. A raiz tem a primeira como padrão (`padrao`), e trocá-la tira o
+  estabelecimento (`tambemTira`).
+  **Exceção, a aba Consultar CT-e** (08/12/2026, decisão 19.9, aprovada pelo
+  Kauan): a raiz é o único recorte e o contexto da consulta inteira, então
+  volta a ser o campo da própria aba ("Cliente (raiz do CNPJ)", `CampoForm` com
+  o `Select`, `fiscal/documentos/CampoDaRaiz`), ao lado da pílula da Rota.
+  Trocar consulta na hora e tira o cursor, como a pílula.
+- **Campo de data de formulário** (o pedido de execução do motor) é o
+  `CampoPeriodo` numa caixa só, com os atalhos — não duas "Data inicial" e
+  "Data final".
+
+Telas que mudaram: as do motor do SPED (`FiltroDoMotor` — Classificação,
+ICMS/IPI, Contribuições, Documentos, Entregas, Operação, Configurações, DCIP e
+DIME, Questões fiscais e Enviar documentos), a NFS-e (Retenções), o SPED local
+(Gerar e Progresso do mês), a consulta de CT-e dos Documentos, a EFD-Reinf, a
+DCTFWeb e as Guias do mês das Autorizações, o pedido de execução do motor e o
+da prévia (Período no lugar de Data inicial e final) e a competência da
+prévia.
+
+Ficaram para depois, fora do Fiscal: o `FiltroDePeriodo` do Financeiro (empresa
+e mês num formulário com "Aplicar", as Notas emitidas inclusive), o Consumo
+das autorizações, as telas do DP 2 com mês e os filtros do Contábil Core — que
+seguem a mesma regra quando forem mexidos. A `ChipDePeriodo` da Auditoria tem
+o mesmo desenho e pode passar a usar a `PilulaDePeriodo`.
+
 ## O que não é recorte de lista (e fica como está)
 
 - **Seletor de contexto** da área, acima da lista: a empresa da tela
-  (`FiltroDaEmpresa`), a raiz, o estabelecimento e a competência do motor SPED
-  (`FiltroDoMotor`), a abrangência e o período do SPED local. Mudam a área
-  inteira, não cortam uma lista.
+  (`FiltroDaEmpresa`) e a abrangência do SPED local. Mudam a área inteira, não
+  cortam uma lista. A raiz e o estabelecimento do motor SPED (`FiltroDoMotor`)
+  e a competência saíram daqui em 07/12/2026: ver "Filtros de data", abaixo.
 - **Navegação** com cara de seletor (a obrigação da apuração, em
   `Apuracoes.tsx`, troca de rota) — é aba.
 - **Campo de formulário** (o regime no Simulador do Valora) e **modo de

@@ -1,7 +1,10 @@
 // As datas de uma obrigação por regime (22/10/2026): competência → data legal
 // → ajuste ao dia útil → prazo interno. Puro, sem banco: o motor
 // (./geracao.ts) passa os feriados do escritório — os nacionais, calculados,
-// mais as exceções de /admin/feriados (`feriadosDoEscritorio`).
+// mais as exceções de /admin/feriados (`calendarioDoEscritorio`). Desde
+// 07/12/2026 (FUN-1192), dois calendários: a data legal anda pelos feriados
+// oficiais; o prazo interno, pelos dias sem expediente do escritório (ponte,
+// troca de feriado, férias coletivas). Sem o segundo, vale o primeiro.
 //
 // Todas as datas são "AAAA-MM-DD" e as competências "AAAA-MM", como no resto
 // do Connect (src/lib/datas/calendario.ts). A competência trimestral é o último
@@ -50,8 +53,8 @@ export const MESES_DA_PERIODICIDADE: Record<Periodicidade, number> = { MENSAL: 1
  */
 export const OCORRENCIAS_A_FRENTE: Record<Periodicidade, number> = { MENSAL: 3, TRIMESTRAL: 1, ANUAL: 1 };
 
-/** Limite defensivo dos laços de dia útil — não existem 30 dias seguidos de folga. */
-const LIMITE_DE_DIAS = 30;
+/** Limite defensivo dos laços de dia útil — as férias coletivas vão até 30 dias, mais os fins de semana em volta. */
+const LIMITE_DE_DIAS = 45;
 
 const p2 = (n: number) => String(n).padStart(2, "0");
 
@@ -95,6 +98,7 @@ export function voltarDiasUteis(iso: string, n: number, feriados: Feriados, jorn
 export function datasDaEmpresa(
   datas: DatasDaObrigacao,
   diasUteisAntes: number,
+  /** Os dias sem expediente do escritório (é a conta do prazo interno). */
   feriados: Feriados,
   jornada: ReadonlySet<number> | null | undefined
 ): DatasDaObrigacao {
@@ -131,8 +135,12 @@ export function somarCompetencias(periodicidade: Periodicidade, comp: string, n:
   return `${r.ano}-${p2(r.mes)}`;
 }
 
-/** As datas de uma competência. `null` se a competência não vale para a periodicidade. */
-export function datasDaCompetencia(regra: RegraDeData, comp: string, feriados: Feriados): DatasDaObrigacao | null {
+/**
+ * As datas de uma competência. `null` se a competência não vale para a
+ * periodicidade. `feriados` são os oficiais (a data legal); `semExpediente`,
+ * os dias sem expediente do escritório (o prazo interno).
+ */
+export function datasDaCompetencia(regra: RegraDeData, comp: string, feriados: Feriados, semExpediente: Feriados = feriados): DatasDaObrigacao | null {
   if (!competenciaValida(regra.periodicidade, comp)) return null;
   const c = lerCompetencia(comp)!;
   const { ano, mes } = somarMeses(c.ano, c.mes, regra.mesesAposCompetencia);
@@ -147,7 +155,7 @@ export function datasDaCompetencia(regra: RegraDeData, comp: string, feriados: F
     dataBase = paraIso({ ano, mes, dia: Math.min(Math.max(1, regra.diaLegal), diasNoMes(ano, mes)) });
     dataLegal = ajustarAoDiaUtil(dataBase, regra.ajuste, feriados);
   }
-  return { competencia: comp, dataBase, dataLegal, prazoInterno: voltarDiasUteis(dataLegal, regra.diasUteisAntes, feriados) };
+  return { competencia: comp, dataBase, dataLegal, prazoInterno: voltarDiasUteis(dataLegal, regra.diasUteisAntes, semExpediente) };
 }
 
 /**
@@ -155,7 +163,7 @@ export function datasDaCompetencia(regra: RegraDeData, comp: string, feriados: F
  * passou (hoje conta), quantas `OCORRENCIAS_A_FRENTE` pedir. A que venceu
  * ontem já não entra — o motor nunca cria obrigação vencida.
  */
-export function proximasOcorrencias(regra: RegraDeData, hoje: string, feriados: Feriados): DatasDaObrigacao[] {
+export function proximasOcorrencias(regra: RegraDeData, hoje: string, feriados: Feriados, semExpediente: Feriados = feriados): DatasDaObrigacao[] {
   const [ano, mes] = [Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7))];
   // Começa um período antes do mês cujo vencimento cairia hoje: a antecipação
   // pode puxar a data para o mês anterior.
@@ -164,7 +172,7 @@ export function proximasOcorrencias(regra: RegraDeData, hoje: string, feriados: 
   const quantas = OCORRENCIAS_A_FRENTE[regra.periodicidade];
   const lista: DatasDaObrigacao[] = [];
   for (let i = 0; lista.length < quantas && i < 60; i++) {
-    const datas = datasDaCompetencia(regra, comp, feriados);
+    const datas = datasDaCompetencia(regra, comp, feriados, semExpediente);
     if (datas && datas.dataLegal >= hoje) lista.push(datas);
     comp = somarCompetencias(regra.periodicidade, comp, 1);
   }

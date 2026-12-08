@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import { Ban, ScrollText, Trash2, Users } from "lucide-react";
+import { Activity, LogIn, ScrollText, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { FaixaDeTotais } from "@/components/ui/FaixaDeTotais";
+import { AbasDeLink, type AbaDeLink } from "@/components/ui/AbasDeLink";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
 import { CascoDaTabela } from "@/components/shared/CascoDaTabela";
@@ -13,8 +13,21 @@ import { BuscaDaAuditoria, ChipDePeriodo, type ChipDoPeriodo } from "@/component
 import { TabelaDoLog } from "@/components/auditoria/TabelaDoLog";
 import { getAuthContext } from "@/lib/auth/context";
 import { hojeIso } from "@/lib/datas/calendario";
-import { OPCOES_DE_PERIODO, periodoCurto, rotuloDaFaixaDoDia } from "@/lib/auditoria/dias";
-import { POR_PAGINA, TETO_DE_PAGINAS, hrefDaExportacao, hrefDaPagina, hrefDoPeriodo, lerFiltros, temFiltro } from "@/lib/auditoria/filtros";
+import { OPCOES_DE_PERIODO, rotuloDaFaixaDoDia } from "@/lib/auditoria/dias";
+import {
+  ABAS_DA_AUDITORIA,
+  POR_PAGINA,
+  TETO_DE_PAGINAS,
+  TIPOS_QUE_SAO_ABA,
+  hrefDaAba,
+  hrefDaAbaSemFiltro,
+  hrefDaExportacao,
+  hrefDaPagina,
+  hrefDoPeriodo,
+  lerFiltros,
+  temFiltro,
+  type AbaDaAuditoria,
+} from "@/lib/auditoria/filtros";
 import { buscarLinhas, contarLinhas, montarConsulta, numerosEOpcoes } from "@/lib/auditoria/consultaDoLog";
 import { NOME_DO_SISTEMA, PESSOA_DO_SISTEMA } from "@/lib/auditoria/rotinas";
 
@@ -24,12 +37,29 @@ function plural(n: number, um: string, varios: string): string {
   return `${NUMERO.format(n)} ${n === 1 ? um : varios}`;
 }
 
+const ICONE_DA_ABA: Record<AbaDaAuditoria, React.ReactNode> = {
+  atividade: <Activity />,
+  acessos: <LogIn />,
+  exclusoes: <Trash2 />,
+};
+
+const VAZIO_DA_ABA: Record<AbaDaAuditoria, string> = {
+  atividade: "Nenhuma atividade",
+  acessos: "Nenhum acesso",
+  exclusoes: "Nenhuma exclusão",
+};
+
 // Só SUPER_ADMIN acessa — a trilha é informação sensível de todos os setores.
 //
 // Em formato de log desde 06/12/2026 (MEL-1112, escolha A da página "Auditoria
-// como log"): uma linha por evento, com resultado, IP e navegador, o detalhe no
-// painel ao lado e as chamadas de IA (`AgentRun`) no mesmo log. Era a linha do
-// tempo por dia de frases longas (escolha "Auditoria · B", 14/10/2026).
+// como log"): uma linha por evento, o detalhe no painel ao lado e as chamadas
+// de IA (`AgentRun`) no mesmo log. Era a linha do tempo por dia de frases
+// longas (escolha "Auditoria · B", 14/10/2026).
+//
+// Em abas desde 08/12/2026 (Notion 07/12, pontos 13 e 24, tema 3A): Atividade
+// (o que foi feito), Acessos (quem entrou e de onde) e Exclusões, cada uma com
+// a sua contagem e as suas colunas. Os quatro cartões do topo viraram as
+// contagens das abas; a das recusadas está no filtro "Resultado" dos Acessos.
 export default async function AuditoriaPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ctx = await getAuthContext();
   if (ctx.role !== "SUPER_ADMIN") notFound();
@@ -47,47 +77,74 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
   ]);
   const rotuloDoDia = Object.fromEntries([...new Set(linhas.map((l) => l.dia))].map((d) => [d, rotuloDaFaixaDoDia(d, hoje)]));
 
-  // ── Os filtros: pessoa, tipo de evento, resultado e área no `FiltrosDaTela` ──
+  // ── Os filtros no `FiltrosDaTela`, os de cada aba ──
+  // Atividade: pessoa, tipo de evento (sem os que viraram aba), resultado e área.
+  // Acessos: pessoa e resultado ("Só recusadas"). Exclusões: pessoa, resultado e área.
   const pessoaEscolhida = opcoes.pessoas.find((p) => p.valor === f.pessoa);
-  const campos: CampoDeFiltro[] = [
-    {
-      chave: "pessoa",
-      rotulo: "Pessoa",
-      vazioLabel: "Todas",
-      opcoes: [
-        ...opcoes.pessoas.map((p) => ({
-          value: p.valor,
-          label: `${p.rotulo}${p.excluido ? " (excluído)" : p.rotina ? " (rotina)" : ""} · ${NUMERO.format(p.total)}`,
-        })),
-        // A pessoa do link ("Ver acessos") sem evento no recorte continua escolhida.
-        ...(f.pessoa && !pessoaEscolhida ? [{ value: f.pessoa, label: f.pessoa === PESSOA_DO_SISTEMA ? NOME_DO_SISTEMA : "A pessoa escolhida" }] : []),
-      ],
-    },
-    {
-      chave: "tipo",
-      rotulo: "Tipo de evento",
-      vazioLabel: "Todos",
-      opcoes: [
-        ...opcoes.tipos.map((t) => ({ value: t.chave, label: `${t.rotulo} · ${NUMERO.format(t.total)}` })),
-        ...(f.tipo && !opcoes.tipos.some((t) => t.chave === f.tipo) ? [{ value: f.tipo, label: f.tipo }] : []),
-      ],
-    },
-    {
-      chave: "resultado",
-      rotulo: "Resultado",
-      vazioLabel: "Todos",
-      opcoes: [
-        { value: "certo", label: "Deu certo" },
-        { value: "recusado", label: "Recusada" },
-      ],
-    },
-    {
-      chave: "area",
-      rotulo: "Área",
-      vazioLabel: "Todas",
-      opcoes: opcoes.areas.map((a) => ({ value: a.chave, label: `${a.rotulo} · ${NUMERO.format(a.total)}` })),
-    },
-  ];
+  const campoDaPessoa: CampoDeFiltro = {
+    chave: "pessoa",
+    rotulo: "Pessoa",
+    vazioLabel: "Todas",
+    opcoes: [
+      ...opcoes.pessoas.map((p) => ({
+        value: p.valor,
+        label: `${p.rotulo}${p.excluido ? " (excluído)" : p.rotina ? " (rotina)" : ""} · ${NUMERO.format(p.total)}`,
+      })),
+      // A pessoa do link ("Ver acessos") sem evento no recorte continua escolhida.
+      ...(f.pessoa && !pessoaEscolhida ? [{ value: f.pessoa, label: f.pessoa === PESSOA_DO_SISTEMA ? NOME_DO_SISTEMA : "A pessoa escolhida" }] : []),
+    ],
+  };
+  const tiposDaAtividade = opcoes.tipos.filter((t) => !TIPOS_QUE_SAO_ABA.has(t.chave));
+  const campoDoTipo: CampoDeFiltro = {
+    chave: "tipo",
+    rotulo: "Tipo de evento",
+    vazioLabel: "Todos",
+    opcoes: [
+      ...tiposDaAtividade.map((t) => ({ value: t.chave, label: `${t.rotulo} · ${NUMERO.format(t.total)}` })),
+      ...(f.tipo && !tiposDaAtividade.some((t) => t.chave === f.tipo) ? [{ value: f.tipo, label: f.tipo }] : []),
+    ],
+  };
+  // Nos Acessos, "Só recusadas" com a contagem: era o cartão "Recusadas" do topo.
+  const campoDoResultado: CampoDeFiltro =
+    f.aba === "acessos"
+      ? {
+          chave: "resultado",
+          rotulo: "Resultado",
+          vazioLabel: "Todos",
+          opcoes: [
+            { value: "recusado", label: f.resultado === "certo" ? "Só recusadas" : `Só recusadas · ${NUMERO.format(numeros.recusadas)}` },
+            { value: "certo", label: "Só as que deram certo" },
+          ],
+        }
+      : {
+          chave: "resultado",
+          rotulo: "Resultado",
+          vazioLabel: "Todos",
+          opcoes: [
+            { value: "certo", label: "Deu certo" },
+            { value: "recusado", label: "Recusada" },
+          ],
+        };
+  const campoDaArea: CampoDeFiltro = {
+    chave: "area",
+    rotulo: "Área",
+    vazioLabel: "Todas",
+    opcoes: opcoes.areas.map((a) => ({ value: a.chave, label: `${a.rotulo} · ${NUMERO.format(a.total)}` })),
+  };
+  const campos: CampoDeFiltro[] =
+    f.aba === "acessos"
+      ? [campoDaPessoa, campoDoResultado]
+      : f.aba === "exclusoes"
+        ? [campoDaPessoa, campoDoResultado, campoDaArea]
+        : [campoDaPessoa, campoDoTipo, campoDoResultado, campoDaArea];
+
+  const abas: AbaDeLink[] = ABAS_DA_AUDITORIA.map((a) => ({
+    chave: a.chave,
+    rotulo: a.rotulo,
+    href: hrefDaAba(f, a.chave),
+    icone: ICONE_DA_ABA[a.chave],
+    contagem: numeros.abas[a.chave],
+  }));
 
   const periodo: ChipDoPeriodo = {
     rotulo: f.periodo.rotulo,
@@ -113,24 +170,11 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
         }
       />
 
-      <FaixaDeTotais
-        itens={[
-          { rotulo: "Eventos", valor: NUMERO.format(numeros.eventos), icone: <ScrollText />, detalhe: periodoCurto(f.periodo) },
-          {
-            rotulo: "Recusadas",
-            valor: NUMERO.format(numeros.recusadas),
-            icone: <Ban />,
-            tom: numeros.recusadas > 0 ? "text-danger" : undefined,
-            detalhe: "senha errada, bloqueio, IA ou API com erro",
-          },
-          { rotulo: "Exclusões", valor: NUMERO.format(numeros.exclusoes), icone: <Trash2 />, detalhe: "no recorte" },
-          { rotulo: "Pessoas", valor: NUMERO.format(numeros.pessoas), icone: <Users />, detalhe: "que agiram" },
-        ]}
-      />
+      <AbasDeLink abas={abas} ativa={f.aba} aria-label="O que ver na auditoria" />
 
       <CascoDaTabela
         buscaAEsquerda
-        busca={<BuscaDaAuditoria />}
+        busca={<BuscaDaAuditoria placeholder={f.aba === "acessos" ? "Buscar pessoa ou IP" : "Buscar pessoa, empresa ou evento"} />}
         filtros={<FiltrosDaTela naBarra campos={campos} maximoDeEtiquetas={3} />}
         acoes={<ChipDePeriodo chip={periodo} />}
         contagem={plural(total, "evento", "eventos")}
@@ -139,11 +183,11 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
           <div className="bg-surface border border-border rounded-lg shadow-xs">
             <EmptyState
               icon={<ScrollText />}
-              title={filtrado ? "Nenhum evento com esses filtros." : "Nenhum evento nos últimos 7 dias."}
+              title={filtrado ? `${VAZIO_DA_ABA[f.aba]} com esses filtros.` : `${VAZIO_DA_ABA[f.aba]} nos últimos 7 dias.`}
               description={filtrado ? "Tire um filtro ou aumente o período." : "Escolha um período maior no botão “Últimos 7 dias”."}
               action={
                 filtrado ? (
-                  <Button href="/admin/auditoria" variant="secondary" size="sm">
+                  <Button href={hrefDaAbaSemFiltro(f.aba)} variant="secondary" size="sm">
                     Limpar filtros
                   </Button>
                 ) : undefined
@@ -151,7 +195,7 @@ export default async function AuditoriaPage({ searchParams }: { searchParams: Pr
             />
           </div>
         ) : (
-          <TabelaDoLog linhas={linhas} rotuloDoDia={rotuloDoDia} />
+          <TabelaDoLog linhas={linhas} rotuloDoDia={rotuloDoDia} formato={f.aba === "acessos" ? "acessos" : "atividade"} />
         )}
       </CascoDaTabela>
 

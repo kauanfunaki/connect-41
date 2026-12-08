@@ -55,20 +55,23 @@ export function situacaoSelecionada(filtro: PersonActiveFilter): string {
 }
 
 /**
- * O campo de `?situacao=` no `FiltrosDaTela` (04/12/2026, MEL-1068), para
- * Pessoas e Colaboradores de clientes — era o painel próprio
- * `PessoasFilterButton`. Sem o parâmetro, só ativos: o padrão não é filtro
- * ligado e não ganha etiqueta. `rotulo` é "Cadastro" em Colaboradores de
- * clientes, onde "Situação" é a do vínculo (ativo, em férias, desligado…).
+ * As abas de situação de `?situacao=` no topo do painel do `FiltrosDaTela`
+ * (07/12/2026, Notion 07/12 ponto 29, MEL-1206), para a Equipe, Colaboradores
+ * de clientes e Contatos — eram o campo "Situação" (04/12/2026, MEL-1068) e o
+ * "N inativos ocultos · Mostrar todos" ao lado da contagem. Sem o parâmetro,
+ * só ativos: o padrão não é filtro ligado e não ganha etiqueta. `rotulo` é
+ * "Cadastro" em Colaboradores de clientes, onde "Situação" é a do vínculo
+ * (ativo, em férias, desligado…); `feminino` dá "Ativas · Inativas · Todas"
+ * para a lista de pessoas.
  */
-export function campoDaSituacaoDaPessoa(rotulo = "Situação") {
+export function situacaoDaPessoa(n: { ativos: number; inativos: number }, { rotulo = "Situação", feminino = false }: { rotulo?: string; feminino?: boolean } = {}) {
   return {
     chave: "situacao",
     rotulo,
-    vazioLabel: "Ativos",
-    opcoes: [
-      { value: SITUACAO_INATIVOS, label: "Inativos" },
-      { value: SITUACAO_TODOS, label: "Todos" },
+    abas: [
+      { value: "", label: feminino ? "Ativas" : "Ativos", n: n.ativos },
+      { value: SITUACAO_INATIVOS, label: feminino ? "Inativas" : "Inativos", n: n.inativos },
+      { value: SITUACAO_TODOS, label: feminino ? "Todas" : "Todos", n: n.ativos + n.inativos },
     ],
   };
 }

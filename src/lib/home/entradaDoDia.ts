@@ -10,7 +10,6 @@
 // Connect (src/lib/datas/calendario.ts).
 
 import { diasNoMes, MESES, paraIso, somarDias } from "@/lib/datas/calendario";
-import { domingoDePascoa } from "@/lib/datas/feriadosNacionais";
 import { ehDiaUtil, type Feriados } from "@/lib/obrigacoes/calendario";
 import type { TipoDePrazo } from "@/lib/fontesDaAgenda";
 
@@ -34,6 +33,20 @@ export function marcaDoDia(userId: string, hoje: string): string {
  */
 export function primeiroAcessoDoDia(valorDoCookie: string | null | undefined, marca: string): boolean {
   return valorDoCookie !== marca;
+}
+
+/**
+ * Qual abertura o Início mostra enquanto carrega (Notion 07/12, ponto 1 · A,
+ * MEL-1188): no primeiro acesso do dia, a com a ilustração da data, que fica
+ * o tempo dela; logo depois do login nos outros acessos, a mesma tela azul
+ * sem a ilustração, que sai assim que o Início chega; no resto (ir ao Início
+ * pelo menu, recarregar), nenhuma — o esqueleto de sempre.
+ */
+export type ModoDaAbertura = "ilustrada" | "simples" | null;
+
+export function modoDaAbertura(primeiroAcesso: boolean, entrando: boolean): ModoDaAbertura {
+  if (primeiroAcesso) return "ilustrada";
+  return entrando ? "simples" : null;
 }
 
 /** Quanto a abertura fica na tela, contado de quando ela aparece (BUG-1080). */
@@ -70,90 +83,46 @@ export function valorDoCookie(cookies: string, nome: string): string | null {
 
 // ─── A ocasião do dia: estação ou data do escritório ────────────────────────
 
-export type IdDaOcasiao =
-  | "verao"
-  | "outono"
-  | "inverno"
-  | "primavera"
-  | "carnaval"
-  | "festa-junina"
-  | "vespera"
-  | "fechamento"
-  | "natal"
-  | "ano-novo";
+// As regras moram em `ocasioes.ts` (puro, sem banco), que a galeria da
+// abertura empacota para o simulador por data.
+import { mesDiaDoNascimento, type DatasDaPessoa, type OcasiaoDoDia } from "@/lib/home/ocasioes";
+export {
+  estacaoDoDia,
+  IDS_DAS_OCASIOES,
+  OCASIOES_PESSOAIS,
+  ocasiaoDoDia,
+  type DatasDaPessoa,
+  type IdDaOcasiao,
+  type OcasiaoDoDia,
+} from "@/lib/home/ocasioes";
 
-export type OcasiaoDoDia = {
-  id: IdDaOcasiao;
-  /** O nome curto, para o selo do cartão. */
-  rotulo: string;
-  /** A frase curta da abertura. */
-  frase: string;
+/** O que `datasDaPessoa` lê da conta e da ficha ligada a ela. */
+export type CadastroDaPessoa = {
+  birthdayMonthDay: string | null;
+  linkedPerson: {
+    isInternal: boolean;
+    birthDate: Date | null;
+    admissionDate: Date | null;
+    dismissalDate: Date | null;
+    employmentStatus: string;
+  } | null;
 };
 
-/** "MM-DD" de uma data, para comparar datas do ano sem o ano. */
-const mesDia = (iso: string) => iso.slice(5);
+/** Na casa: a admissão só conta para quem está no escritório agora. */
+const VINCULO_ATIVO = new Set(["ATIVO", "AFASTADO", "EM_FERIAS"]);
 
 /**
- * A estação no hemisfério sul, pelas datas aproximadas de sempre (o dia exato
- * do equinócio e do solstício varia um dia de um ano para o outro).
+ * As datas das ocasiões pessoais, só do que já está no cadastro:
+ * - aniversário: o informado em Sua conta e, sem ele, o nascimento da ficha
+ *   de colaborador ligada à conta;
+ * - aniversário de casa: a admissão da ficha ligada, só para funcionário do
+ *   escritório (`isInternal`), com vínculo ativo e sem desligamento.
  */
-export function estacaoDoDia(hoje: string): "verao" | "outono" | "inverno" | "primavera" {
-  const md = mesDia(hoje);
-  if (md >= "12-21" || md <= "03-19") return "verao";
-  if (md <= "06-20") return "outono";
-  if (md <= "09-22") return "inverno";
-  return "primavera";
-}
-
-const ESTACAO: Record<"verao" | "outono" | "inverno" | "primavera", string> = {
-  verao: "Verão",
-  outono: "Outono",
-  inverno: "Inverno",
-  primavera: "Primavera",
-};
-
-/** Uma frase por mês, para os dias sem data especial. */
-const FRASE_DO_MES = [
-  "Janeiro, ano novo e agenda nova. Bom trabalho!",
-  "Fevereiro, o mês mais curto: cada dia útil conta.",
-  "Março, o mês de fechar o primeiro trimestre.",
-  "Abril, o segundo trimestre começando.",
-  "Maio, o mês do trabalhador.",
-  "Junho, a metade do ano à vista.",
-  "Julho, o segundo semestre começando.",
-  "Agosto, o segundo semestre em ritmo.",
-  "Setembro, o mês da chegada da primavera.",
-  "Outubro, o último trimestre começando.",
-  "Novembro, a reta final do ano.",
-  "Dezembro, o mês de fechar o ano. Bom trabalho!",
-];
-
-/**
- * A ocasião de `hoje`, na ordem de prioridade: Natal, Ano-novo, Carnaval,
- * véspera de feriado, festa junina, fechamento do ano e, sem nenhuma, a
- * estação. `feriados` são os do escritório (nacionais + cadastrados), "AAAA-MM-DD"
- * → nome.
- */
-export function ocasiaoDoDia(hoje: string, feriados: ReadonlyMap<string, string>): OcasiaoDoDia {
-  const md = mesDia(hoje);
-  const ano = Number(hoje.slice(0, 4));
-  if (md === "12-24" || md === "12-25") return { id: "natal", rotulo: "Natal", frase: "Feliz Natal! Bom trabalho a quem está por aqui." };
-  if (md >= "12-26" || md <= "01-02") return { id: "ano-novo", rotulo: "Ano-novo", frase: "Boas festas e um bom começo de ano." };
-  // Do sábado de Carnaval à Quarta-feira de Cinzas.
-  const pascoa = domingoDePascoa(ano);
-  if (hoje >= somarDias(pascoa, -50) && hoje <= somarDias(pascoa, -46)) {
-    return { id: "carnaval", rotulo: "Carnaval", frase: "Semana de Carnaval. Bom trabalho a quem está no escritório!" };
-  }
-  const amanha = somarDias(hoje, 1);
-  const feriadoDeAmanha = feriados.get(amanha);
-  if (feriadoDeAmanha && !feriados.has(hoje)) {
-    return { id: "vespera", rotulo: "Feriado amanhã", frase: `Amanhã é feriado: ${feriadoDeAmanha}.` };
-  }
-  // Santo Antônio (13/06), São João (24/06) e São Pedro (29/06).
-  if (md >= "06-12" && md <= "06-30") return { id: "festa-junina", rotulo: "Festa junina", frase: "Época de festa junina. Bom trabalho!" };
-  if (md >= "12-01" && md <= "12-23") return { id: "fechamento", rotulo: "Fechamento do ano", frase: FRASE_DO_MES[11]! };
-  const estacao = estacaoDoDia(hoje);
-  return { id: estacao, rotulo: ESTACAO[estacao], frase: FRASE_DO_MES[Number(hoje.slice(5, 7)) - 1]! };
+export function datasDaPessoa(c: CadastroDaPessoa): DatasDaPessoa {
+  const p = c.linkedPerson;
+  const aniversario = (c.birthdayMonthDay && /^\d{2}-\d{2}$/.test(c.birthdayMonthDay) ? c.birthdayMonthDay : null) ?? mesDiaDoNascimento(p?.birthDate);
+  const naCasa = p && p.isInternal && !p.dismissalDate && VINCULO_ATIVO.has(p.employmentStatus) && p.admissionDate;
+  return { aniversario, admissao: naCasa ? p.admissionDate!.toISOString().slice(0, 10) : null };
 }
 
 /** O que a abertura mostra — vai para o cliente, então só dado simples. */
@@ -162,6 +131,11 @@ export type DadosDaAbertura = {
   marca: string;
   /** Pelo cookie lido no servidor; o cliente confere de novo. */
   primeiroAcesso: boolean;
+  /**
+   * Acabou de entrar pelo login, a caminho do Início (`COOKIE_DA_ENTRADA_NO_INICIO`,
+   * MEL-1188): fora do primeiro acesso, a mesma tela azul, sem a ilustração.
+   */
+  entrando: boolean;
   saudacao: string;
   primeiroNome: string;
   ocasiao: OcasiaoDoDia;

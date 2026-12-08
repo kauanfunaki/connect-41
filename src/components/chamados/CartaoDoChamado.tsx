@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { BellRing, CircleCheck, CirclePause, CircleX, FlaskConical, Hourglass, Inbox, ListOrdered, LoaderCircle, MessageSquareText, ScanSearch, type LucideIcon } from "lucide-react";
+import { BellRing, CircleCheck, Clock3, CirclePause, CircleX, FlaskConical, Hourglass, Inbox, ListOrdered, LoaderCircle, MessageSquareText, ScanSearch, type LucideIcon } from "lucide-react";
 import { Selo, type TomDoSelo } from "@/components/ui/Selo";
+import { Badge } from "@/components/ui/Badge";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { MoverNaFila } from "@/components/chamados/MoverNaFila";
 import { CascoDoCartao } from "@/components/chamados/CascoDoCartao";
@@ -24,14 +25,20 @@ import { NIVEL_DOS_CHAMADOS } from "@/lib/prioridade";
 // situação e só o último acontecimento; "Ver atividade (N)" abre os outros
 // numa faixa no pé do cartão (`CascoDoCartao`). A consulta segue trazendo 3.
 
-/** Um acontecimento: o texto, o balão do comentário e a data e a hora. */
+/**
+ * Um acontecimento: o texto, o balão do comentário e a data e a hora. A data
+ * vai no texto secundário (07/12/2026, Notion 07/12, ponto 30): no `fg-muted`,
+ * sobre a tinta da situação, quase não se lia. Desde a escolha A do tema 9
+ * (07/12/2026, MEL-1207), em 13 px (`text-helper`; era o `text-micro`, de
+ * 11 px) e com o relógio na frente.
+ */
 function Acontecimento({ a, destaque }: { a: Atividade; destaque: boolean }) {
   return <span className="flex min-w-0 flex-col gap-px">
     <span className={`flex items-center gap-1.5 text-helper leading-snug ${destaque ? "font-semibold text-fg" : "text-fg-secondary"}`}>
       <span className="min-w-0 break-words">{a.texto}</span>
       {a.comentario && <button type="button" data-dica={a.comentario} aria-label={`Comentário: ${a.comentario}`} className="relative z-10 inline-flex size-5 shrink-0 items-center justify-center rounded text-fg-muted hover:bg-surface hover:text-fg focus-visible:outline-2 focus-visible:outline-brand"><MessageSquareText size={14} aria-hidden /></button>}
     </span>
-    <time dateTime={a.quando.toISOString()} className="text-micro text-fg-muted tabular-nums">{formatInstantDateTime(a.quando, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
+    <time dateTime={a.quando.toISOString()} className="inline-flex items-center gap-1 text-helper text-fg-secondary tabular-nums"><Clock3 size={13} aria-hidden className="shrink-0" />{formatInstantDateTime(a.quando, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
   </span>;
 }
 
@@ -48,6 +55,13 @@ const PAINEL_DO_TOM: Record<TomDoSelo, string> = {
   neutro: "bg-surface-2 border-border text-fg-muted",
 };
 const TOM_DA_IDADE = { recente: "sucesso", normal: "neutro", parada: "atencao" } as const;
+/**
+ * Um dado do pé do cartão (prioridade, prazo, equipe…). O `flex-1` parte do
+ * zero (`flex: 1 1 0%`): com espaço, as colunas ficam iguais e ocupam a
+ * largura; sem, quebram para a linha de baixo em vez de espremer o texto
+ * (`min-w-max`).
+ */
+const DADO = "flex min-w-max flex-1 flex-col gap-0.5";
 
 type Props = {
   /** `numero`: o link vai pelo endereço curto, /chamados/chamado-45 (10/11/2026). */
@@ -66,6 +80,8 @@ type Props = {
   /** Em teste (26/11/2026, funcionalidade-853): o dia do prazo ("01/12") e se venceu sem retorno. */
   teste?: { ate: string; vencido: boolean };
   fila?: { posicao: number; total: number; reordenar: boolean };
+  /** De onde veio o chamado, quando não foi aberto no Connect ("Hub", 07/12/2026, MIG-1189). */
+  origem?: string | null;
   /** Do mais novo para o mais antigo. */
   atividades: Atividade[]; ultimaAtividade: Date;
   suaVez: boolean; agora: Date;
@@ -104,33 +120,40 @@ export function CartaoDoChamado(p: Props) {
         {typeof p.numero === "number" && <span aria-label="Número do chamado" className="font-mono tabular-nums text-fg-muted">{idCurto("chamado", p.numero)}</span>}
         <span aria-label="Grupo e categoria" className="inline-flex items-center rounded-md border px-2 py-0.5 font-medium" style={{ color: p.corCategoria, borderColor: `color-mix(in srgb, ${p.corCategoria} 32%, transparent)`, backgroundColor: `color-mix(in srgb, ${p.corCategoria} 10%, var(--c41-surface))` }}>{p.categoria}</span>
         <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5" style={{ color: p.setor.cor, backgroundColor: `color-mix(in srgb, ${p.setor.cor} 10%, var(--c41-surface))` }}><span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: p.setor.cor }} />{p.setor.rotulo}</span>
+        {/* A origem é categoria, não situação: `Badge` neutro, no fim da linha, para não competir com a categoria (MIG-1189). */}
+        {p.origem && <span data-dica={`Trazido do ${p.origem}`} className="relative z-10"><Badge variant="neutral"><span className="sr-only">Origem: </span>{p.origem}</Badge></span>}
       </p>
+      {/* Os dados ocupam a largura do cartão (07/12/2026, Notion 07/12, ponto
+          30): cada um cresce por igual (`flex-1`) sem ficar menor que o
+          conteúdo (`min-w-max`). Juntos à esquerda, deixavam metade do cartão
+          vazia na tela larga. */}
       <dl className="mt-auto flex flex-wrap gap-x-6 gap-y-2 border-t border-border pt-2 text-helper">
-        <div className="flex flex-col gap-0.5">
+        <div className={DADO}>
           <dt className="text-micro text-fg-muted">Prioridade</dt>
           {/* A bandeira e o texto do ui/Prioridade, como no resto do app (05/12/2026, MEL-1083/MEL-1067). */}
           <dd><SinalDaPrioridade nivel={NIVEL_DOS_CHAMADOS[p.prioridade as Prioridade] ?? null} /></dd>
         </div>
-        {p.atende && <div className="flex flex-col gap-0.5">
+        {p.atende && <div className={DADO}>
           <dt className="text-micro text-fg-muted">Setor que atende</dt>
           <dd className="font-semibold text-fg">{p.atende}</dd>
         </div>}
-        {p.prazo && <div className="flex flex-col gap-0.5">
+        {p.prazo && <div className={DADO}>
           <dt className="text-micro text-fg-muted">Prazo{p.prazo.pausado ? " · SLA pausado" : ""}</dt>
           <dd className="tabular-nums text-fg">{formatInstantDate(p.prazo.vence)} <span className={`font-semibold ${p.prazo.atrasado ? "text-danger" : "text-fg-secondary"}`}>· {prazoRelativo(p.prazo.vence, p.agora)}</span></dd>
         </div>}
-        <div className="flex flex-col gap-0.5">
-          <dt className="text-micro text-fg-muted">Equipe</dt>
-          <dd>{p.responsaveis.length ? <span role="img" aria-label={`Responsáveis: ${nomes}`} data-dica={nomes} className="relative z-10 flex -space-x-1.5">{p.responsaveis.map(r => <AvatarImage key={r.id} src={r.foto ?? null} name={r.nome} size={22} />)}</span> : <span className="italic text-fg-muted">Sem responsável</span>}</dd>
-        </div>
-        <div className="flex flex-col gap-0.5">
+        <div className={DADO}>
           <dt className="text-micro text-fg-muted">Aberto em</dt>
           <dd className="tabular-nums text-fg">{formatInstantDate(p.criadoEm)}</dd>
         </div>
-        {p.fila && <div className="flex flex-col gap-0.5">
+        {p.fila && <div className={DADO}>
           <dt className="text-micro text-fg-muted">Fila</dt>
           <dd className="flex items-center gap-2 tabular-nums text-fg">Posição {p.fila.posicao} de {p.fila.total}{p.fila.reordenar && <span className="relative z-10"><MoverNaFila id={p.id} version={p.version} posicao={p.fila.posicao} total={p.fila.total} titulo={p.titulo} /></span>}</dd>
         </div>}
+        {/* A Equipe por último, encostada à direita, embaixo do "há N dias" (escolha A do tema 9, MEL-1207). */}
+        <div className={`${DADO} items-end text-right`}>
+          <dt className="text-micro text-fg-muted">Equipe</dt>
+          <dd>{p.responsaveis.length ? <span role="img" aria-label={`Responsáveis: ${nomes}`} data-dica={nomes} className="relative z-10 flex -space-x-1.5">{p.responsaveis.map(r => <AvatarImage key={r.id} src={r.foto ?? null} name={r.nome} size={22} />)}</span> : <span className="italic text-fg-muted">Sem responsável</span>}</dd>
+        </div>
       </dl>
     </div>} />;
 }

@@ -19,7 +19,7 @@ import { Stepper, type StepStatus } from "@/components/ui/Stepper";
 import { ReviewBlock } from "@/components/ui/ReviewBlock";
 import { formatPhone, formatCep } from "@/lib/format";
 import { Aviso } from "@/components/ui/Aviso";
-import { SearchableSelect } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { opcoesDeEmpresa } from "@/lib/empresas/opcoesDoSeletor";
 import { nomeExibicao } from "@/lib/companyName";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
@@ -491,16 +491,13 @@ export function PessoaForm({
                     vai num campo escondido, que não avisa o `onChange` do
                     formulário — por isso o `onChange` próprio. */}
                 <CampoForm label="Empresa" htmlFor="currentCompanyId" className="sm:col-span-2">
-                  <SearchableSelect
+                  <CampoDeEmpresa
                     id="currentCompanyId"
                     name="currentCompanyId"
-                    options={opcoesDaEmpresa}
+                    opcoes={opcoesDaEmpresa}
                     defaultValue={values.currentCompanyId}
                     onChange={(v) => setValues((prev) => ({ ...prev, currentCompanyId: v }))}
-                    avatar
-                    lembrarRecentes="empresas"
                     vazioLabel="Nenhuma"
-                    placeholder="Buscar empresa…"
                   />
                 </CampoForm>
                 <CampoForm label="Cargo" htmlFor="cargoId">

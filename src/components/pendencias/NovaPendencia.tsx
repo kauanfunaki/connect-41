@@ -9,6 +9,8 @@ import { CampoData } from "@/components/ui/CampoData";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { CampoForm } from "@/components/ui/CampoForm";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
+import { opcoesDeEmpresa, type EmpresaParaEscolher } from "@/lib/empresas/opcoesDoSeletor";
 import { FieldGrid } from "@/components/ui/FieldGrid";
 import { Modal } from "@/components/ui/Modal";
 import { criarPendencia } from "@/app/(app)/pendencias/actions";
@@ -34,7 +36,7 @@ export function NovaPendencia({
   setores,
   setorPadrao,
 }: {
-  empresas: { id: string; nome: string }[];
+  empresas: EmpresaParaEscolher[];
   empresaPadrao?: string;
   lancamento?: LancamentoVinculado | null;
   abertoDeInicio?: boolean;
@@ -132,22 +134,15 @@ export function NovaPendencia({
               </>
             ) : (
               <CampoForm label="Empresa" htmlFor="pendencia-empresa" required>
-                <Select
+                {/* Digitando, com as filiais (escolha 19.4, 08/12/2026): era um <select> com as ~400 empresas. */}
+                <CampoDeEmpresa
                   id="pendencia-empresa"
                   name="companyId"
+                  opcoes={opcoesDeEmpresa(empresas)}
                   defaultValue={empresaPadrao ?? ""}
                   required
-                  onChange={(e) => setEmpresaId(e.target.value || null)}
-                >
-                  <option value="" disabled>
-                    Escolha a empresa
-                  </option>
-                  {empresas.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.nome}
-                    </option>
-                  ))}
-                </Select>
+                  onChange={(v) => setEmpresaId(v || null)}
+                />
               </CampoForm>
             )}
 

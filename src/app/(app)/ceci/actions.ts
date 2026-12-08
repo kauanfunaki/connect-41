@@ -6,6 +6,12 @@ import { getAuthContext, isFullWrite } from "@/lib/auth/context";
 import { logAudit } from "@/lib/audit";
 import { agenteDoCatalogo } from "@/lib/ia/catalogo";
 
+// Os ajustes dos agentes de IA. Vieram de /admin/ia em 08/12/2026 (Notion
+// 07/12, ponto 17, tema 18B, MEL-1194), quando a IA passou a morar na tela
+// Ceci da Tech: quem abre a tela é o módulo "Ceci" do setor, mas mexer no
+// agente continua sendo do Administrador e do Super Admin (`isFullWrite`), como
+// era em /admin/ia — teto de gasto é configuração do escritório inteiro.
+
 export type AgenteState = { error: string } | { success: true } | null;
 
 /**
@@ -74,7 +80,7 @@ export async function salvarAgente(_prev: AgenteState, form: FormData): Promise<
     metadata: dados,
   });
 
-  revalidatePath("/admin/ia");
+  revalidatePath("/ceci");
   return { success: true };
 }
 
@@ -113,7 +119,7 @@ export async function definirAgenteLigado(agentCode: string, ligado: boolean): P
     metadata: { enabled: ligado },
   });
 
-  revalidatePath("/admin/ia");
+  revalidatePath("/ceci");
   return { success: true };
 }
 
@@ -135,6 +141,6 @@ export async function restaurarPadraoDoAgente(agentCode: string): Promise<Agente
     entityId: agentCode,
   });
 
-  revalidatePath("/admin/ia");
+  revalidatePath("/ceci");
   return { success: true };
 }

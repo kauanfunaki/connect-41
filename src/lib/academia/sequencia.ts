@@ -15,6 +15,24 @@
 //
 // Até a 7B, sábado e domingo feitos contavam, e o feriado era um dia útil
 // como os outros (perdê-lo gastava a folga da semana).
+//
+// Notion 07/12, ponto 15 (FUN-1192): a sequência não se perde quando a
+// pessoa não está trabalhando.
+//   - os dias sem expediente do escritório (ponte, troca de feriado, férias
+//     coletivas, em /admin/feriados) entram com os feriados: chegam pelo
+//     mesmo `feriadosDoEscritorio`;
+//   - as ausências da pessoa que o Connect já conhece (férias, afastamento,
+//     atestado, licença, falta abonada e a folga da escala — ver
+//     ./ausencias.ts) também não quebram nem gastam a folga da semana. O dia
+//     ausente não soma sozinho; feito, soma, como no feriado.
+//
+// Ponto 19.12 (FUN-1192): nada da sequência é gravado — nem a atual, nem o
+// recorde ("maior"), nem o dia perdido. Tudo sai daqui, a cada leitura, com os
+// registros do momento; então o registro de ausência feito depois do dia (o
+// atestado lançado dias depois, a folga marcada na escala retroativamente)
+// conserta a sequência e o recorde na leitura seguinte. As conquistas de
+// sequência saem do recorde (`fatosDaPessoa`) e ganham a data no Feed nessa
+// leitura. Não existe aviso de "perdeu a sequência" para desfazer.
 
 import { diaDaSemana, ehFimDeSemana, somarDias } from "@/lib/datas/calendario";
 
@@ -47,7 +65,13 @@ export type Sequencia = {
  * repetição) até `hoje`, contando só os dias de trabalho (`ehDiaDeTrabalho`).
  * Dias depois de hoje são ignorados.
  */
-export function sequenciaDeDias(feitos: Iterable<string>, hoje: string, feriados: FeriadosDoEscritorio = SEM_FERIADOS): Sequencia {
+export function sequenciaDeDias(
+  feitos: Iterable<string>,
+  hoje: string,
+  feriados: FeriadosDoEscritorio = SEM_FERIADOS,
+  /** Os dias em que a pessoa estava ausente (férias, afastamento, folga) — ver ./ausencias.ts. */
+  ausencias: FeriadosDoEscritorio = SEM_FERIADOS,
+): Sequencia {
   const dias = new Set([...feitos].filter((d) => d <= hoje));
   if (dias.size === 0) return { atual: 0, maior: 0, feitoHoje: false, folgaUsada: false };
   const primeiro = [...dias].sort()[0];
@@ -62,8 +86,9 @@ export function sequenciaDeDias(feitos: Iterable<string>, hoje: string, feriados
       if (atual > maior) maior = atual;
       continue;
     }
-    // Fim de semana e feriado sem o desafio não quebram nem gastam a folga.
-    if (!ehDiaDeTrabalho(d, feriados) || d === hoje || atual === 0) continue;
+    // Fim de semana, feriado, dia sem expediente e ausência da pessoa sem o
+    // desafio não quebram nem gastam a folga.
+    if (!ehDiaDeTrabalho(d, feriados) || ausencias.has(d) || d === hoje || atual === 0) continue;
     const semana = segundaDaSemana(d);
     if (folga === semana) atual = 0;
     else folga = semana;
@@ -72,8 +97,8 @@ export function sequenciaDeDias(feitos: Iterable<string>, hoje: string, feriados
 }
 
 /** Um dia de trabalho no quadro da sequência do Início. */
-/** "vazio": depois de hoje, ou antes do primeiro desafio da pessoa. */
-export type EstadoDoDia = "feito" | "perdido" | "feriado" | "hoje" | "vazio";
+/** "vazio": depois de hoje, ou antes do primeiro desafio da pessoa. "ausencia": a pessoa de férias, afastada ou de folga. */
+export type EstadoDoDia = "feito" | "perdido" | "feriado" | "ausencia" | "hoje" | "vazio";
 export type DiaDoQuadro = { dia: string; estado: EstadoDoDia; /** O nome do feriado. */ feriado: string | null };
 export type SemanaDoQuadro = { segunda: string; dias: DiaDoQuadro[] };
 
@@ -91,6 +116,7 @@ export function quadroDaSequencia(
   hoje: string,
   feriados: ReadonlyMap<string, string> = new Map(),
   semanas = SEMANAS_DO_QUADRO,
+  ausencias: FeriadosDoEscritorio = SEM_FERIADOS,
 ): SemanaDoQuadro[] {
   const dias = new Set(feitos);
   const primeiro = [...dias].sort()[0] ?? hoje;
@@ -105,6 +131,7 @@ export function quadroDaSequencia(
         const estado: EstadoDoDia =
           dia <= hoje && dias.has(dia) ? "feito"
           : feriado !== null ? "feriado"
+          : ausencias.has(dia) ? "ausencia"
           : dia > hoje ? "vazio"
           : dia === hoje ? "hoje"
           : dia < primeiro ? "vazio"

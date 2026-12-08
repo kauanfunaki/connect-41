@@ -1,11 +1,11 @@
 "use client";
 
 // Os campos da tela NFS-e que vivem na URL (04/12/2026, MIG-1056 fase 3): o
-// período De/Até da aba Retenções e a busca da aba Notas. Trocar volta a
-// lista para a primeira página, sem recarregar a tela.
+// período da aba Retenções e a busca da aba Notas. Trocar volta a lista para
+// a primeira página, sem recarregar a tela.
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { CampoMes } from "@/components/ui/CampoMes";
+import { PilulaDeCompetencia } from "@/components/shared/PilulasDeData";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { useNavegarSemRecarregar } from "@/components/shared/NavegacaoSemRecarregar";
 
@@ -21,14 +21,13 @@ function useTrocarNaUrl() {
   } };
 }
 
-/** De e Até (no máximo doze meses), lado a lado: a leitura vai ao trocar qualquer um. */
+/**
+ * O período das retenções (no máximo doze meses) na pílula de Competência
+ * (07/12/2026, Notion 07/12 ponto 37, MEL-1214): eram dois campos de mês com
+ * "até" entre eles, sem rótulo.
+ */
 export function PeriodoDasRetencoes({ de, ate }: { de: string; ate: string }) {
-  const { trocar } = useTrocarNaUrl();
-  return <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-    <CampoMes id="nfse-de" compact className="w-40" aria-label="De" value={de} onChange={(v) => { if (v && v !== de) trocar({ de: v }); }} />
-    <span className="text-ui text-fg-secondary" aria-hidden>até</span>
-    <CampoMes id="nfse-ate" compact className="w-40" aria-label="Até" value={ate} onChange={(v) => { if (v && v !== ate) trocar({ ate: v }); }} />
-  </div>;
+  return <PilulaDeCompetencia de={de} ate={ate} nomeDe="de" nomeAte="ate" maximoDeMeses={12} ligada />;
 }
 
 /** Número da nota, nome do prestador ou do tomador, ou o CNPJ de um dos dois. */

@@ -88,6 +88,28 @@ describe("entrada da equipe", () => {
     expect(cookie(res, "refresh_token")).toMatch(/Max-Age=2592000/);
   });
 
+  // Notion 07/12, ponto 1 · A (MEL-1188): a tela azul da abertura no lugar do
+  // cartão branco, indo ao destino na hora, e a marca de que acabou de entrar
+  // só a caminho do Início.
+  it("a caminho do Início: a tela azul, sem espera, e a marca curta da entrada", async () => {
+    user.findMany.mockResolvedValue([contaNoEscritorio("conta-a", "escritorio-a", hashDoA, [])]);
+    const res = await entrar({ email: "pessoa@exemplo.com", senha: "senha-do-a" });
+    const html = await res.text();
+    expect(html).toContain("c41-entrada");
+    expect(html).toContain("Abrindo o Início…");
+    expect(html).toContain('content="0;url=/home"');
+    expect(html).not.toContain("connect-loading");
+    expect(html).not.toContain("setTimeout");
+    expect(cookie(res, "c41_entrando")).toMatch(/Max-Age=60/);
+  });
+
+  it("a caminho de outra tela: sem a marca do Início", async () => {
+    user.findMany.mockResolvedValue([contaNoEscritorio("conta-a", "escritorio-a", hashDoA, [])]);
+    const res = await entrar({ email: "pessoa@exemplo.com", senha: "senha-do-a", next: "/sped-fiscal/motor" });
+    expect(await res.text()).toContain("Abrindo o Connect…");
+    expect(cookie(res, "c41_entrando")).toBeUndefined();
+  });
+
   // O defeito de 02/10: com `findFirst`, só a primeira conta era conferida, e
   // a senha certa do outro escritório era recusada.
   it("e-mail em dois escritórios com senhas diferentes: a senha do segundo entra no segundo", async () => {

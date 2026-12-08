@@ -13,15 +13,24 @@ export function EtiquetaColorida({
   cor,
   children,
   className = "",
+  tamanho = "padrao",
 }: {
   /** A cor gravada na etiqueta ("#RRGGBB"). */
   cor: string;
   children: React.ReactNode;
   className?: string;
+  /**
+   * `cartao` (07/12/2026, Notion 07/12, ponto 31): no cartão do Kanban, a letra
+   * e a altura dos outros detalhes do cartão (12px, peso médio, a pílula do
+   * `Selo`). Fora do cartão, o desenho do `Badge`.
+   */
+  tamanho?: "padrao" | "cartao";
 }) {
   return (
     <span
-      className={`inline-flex max-w-full items-center whitespace-nowrap rounded-full border px-2.5 py-[3px] text-badge font-semibold leading-4 ${className}`.trim()}
+      className={`inline-flex max-w-full items-center whitespace-nowrap rounded-full border leading-4 ${
+        tamanho === "cartao" ? "px-2 py-0.5 text-kanban-meta font-medium" : "px-2.5 py-[3px] text-badge font-semibold"
+      } ${className}`.trim()}
       style={{
         color: `color-mix(in oklab, ${cor} 62%, var(--c41-fg))`,
         background: `color-mix(in oklab, ${cor} 12%, transparent)`,

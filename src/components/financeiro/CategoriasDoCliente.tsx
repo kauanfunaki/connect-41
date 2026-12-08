@@ -31,6 +31,8 @@ import { useConfirm } from "@/components/ui/useConfirm";
 import { useToast } from "@/components/ui/Toast";
 import { CascoDaTabela } from "@/components/shared/CascoDaTabela";
 import { BotaoDaDica } from "@/components/ui/BotaoDaDica";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
+import { opcoesDeEmpresa } from "@/lib/empresas/opcoesDoSeletor";
 import { GRUPOS_DO_FLUXO, LINHAS_DAS_CATEGORIAS, LINHAS_DO_FLUXO, chaveDeTexto, rotuloDaLinha } from "@/lib/fluxoDeCaixa/estrutura";
 import type { DadosDasCategoriasDoCliente, CategoriaDoClienteNaTela, CategoriaDoOmieNaTela } from "@/lib/fluxoDeCaixa/categoriasDoClienteServidor";
 import {
@@ -584,14 +586,17 @@ function CopiarDePara({ companyId, empresas, onFeito, onCancelar }: DaJanela & {
     <div className="flex flex-col gap-3">
       {/* Menos texto (MEL-979): para quem serve e como casa foram para o "?" ao lado da escolha. */}
       <div className="flex items-center gap-0.5">
-        <Select compact aria-label="Empresa de onde copiar" value={origem} onChange={(e) => escolher(e.target.value)} className="w-full min-w-0 flex-1">
-          <option value="">Copiar de…</option>
-          {empresas.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.nome}
-            </option>
-          ))}
-        </Select>
+        {/* O campo de empresa de todo formulário (escolha 19.4, 08/12/2026), na altura compacta de antes. */}
+        <CampoDeEmpresa
+          compact
+          aria-label="Empresa de onde copiar"
+          placeholder="Copiar de…"
+          opcoes={opcoesDeEmpresa(empresas)}
+          value={origem}
+          onChange={escolher}
+          lembrarRecentes={false}
+          className="w-full min-w-0 flex-1"
+        />
         <BotaoDaDica rotulo="a cópia do de-para" dica="Para matriz e filiais com a mesma nomenclatura: as categorias do Omie casam pelo nome." />
       </div>
       {pendente && !previa && origem && <p className="text-helper text-fg-muted">Comparando…</p>}

@@ -5,13 +5,11 @@ import { useTransition } from "react";
 import Link from "next/link";
 import { UserSearch } from "lucide-react";
 import { BulkActionBar } from "@/components/shared/BulkActionBar";
-import { FiltroDaColunaNaUrl } from "@/components/shared/FiltroDeColunas";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { maskCpf } from "@/lib/format";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useConfirm } from "@/components/ui/useConfirm";
-import type { OpcaoDoFunil } from "@/lib/filtrosDaListaDeEmpresas";
 import { StatusDot } from "@/components/shared/StatusDot";
 import { EtiquetaColorida } from "@/components/ui/EtiquetaColorida";
 import { COLUNA_PELO_CONTEUDO, TextoDaCelula } from "@/components/shared/ListaResponsiva";
@@ -35,11 +33,9 @@ type Props = {
   candidatos: Row[];
   canCreate: boolean;
   inativarCandidatosEmMassa: (ids: string[]) => Promise<void>;
-  /** Opções do funil da coluna Tags, contadas no servidor sobre a base filtrada. */
-  opcoesDeTag?: OpcaoDoFunil[];
 };
 
-export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMassa, opcoesDeTag }: Props) {
+export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMassa }: Props) {
   const [selected, setSelected] = useSelecaoDasLinhas(candidatos.map((linha) => linha.id));
   const [, startTransition] = useTransition();
   const { dialog, requestConfirm } = useConfirm();
@@ -170,8 +166,8 @@ export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMas
 
           {/* Casco padrão (`.c41-tabela`, polimento de 30/09): centralizada,
               cabeçalho com fundo e o fio azul no hover — o mesmo de /pessoas.
-              A coluna Tags ganhou o funil: a lista é paginada, então ele
-              filtra no servidor (`FiltroDaColunaNaUrl`).
+              A tag filtra no servidor, pelo painel do Filtros (era o funil da
+              coluna até 07/12/2026, MEL-1206).
               Pente fino de 05/12/2026 (BUG-1078), no padrão de Tabelas
               (MEL-1067): as colunas curtas pelo conteúdo, o e-mail numa linha
               com a dica e "Cadastrado em" só a partir de 1280px — em 768px o
@@ -188,7 +184,7 @@ export function CandidatosTable({ candidatos, canCreate, inativarCandidatosEmMas
                 <th className={TH}>Nome</th>
                 <th className={TH_CURTA}>Status</th>
                 <th className={TH}>
-                  {opcoesDeTag ? <FiltroDaColunaNaUrl rotulo="Tags" chave="tag" opcoes={opcoesDeTag} /> : "Tags"}
+                  Tags
                 </th>
                 <th className={TH_CURTA}>CPF</th>
                 <th className={TH}>E-mail</th>

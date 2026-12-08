@@ -69,15 +69,29 @@ type Props = {
   icone?: React.ReactNode;
   /** A dica do Connect (`data-dica`) — a frase inteira quando o selo é curto. */
   dica?: string;
+  /**
+   * `cartao` (07/12/2026, Notion 07/12, ponto 31): no cartão do Kanban, a letra
+   * dos detalhes do cartão (`text-kanban-meta`, 12px), a mesma do prazo, da
+   * prioridade e das etiquetas. Fora do cartão, o padrão (11px).
+   */
+  tamanho?: "padrao" | "cartao";
+  /**
+   * Um ponto de cor antes do texto (08/12/2026, Notion 07/12, ponto 7, tema
+   * 10A): o selo continua neutro e só o ponto leva a cor de uma categoria — o
+   * papel do contato na cor da área de uso (`var(--c41-grupo-…)`). Uma cor
+   * CSS; decorativo, o texto diz o que é.
+   */
+  ponto?: string;
 };
 
-export function Selo({ children, tom, cor, className = "", icone, dica }: Props) {
+export function Selo({ children, tom, cor, className = "", icone, dica, tamanho = "padrao", ponto }: Props) {
   const cores = tom === "teste" ? COR_DE_TESTE : tom ? COR_DO_TOM[tom] : (cor ?? COR_DO_TOM.neutro);
   return (
     <span
       data-dica={dica}
-      className={`inline-flex items-center${icone ? " gap-1" : ""} px-2 py-0.5 rounded-full text-micro font-medium leading-4 border whitespace-nowrap ${cores} ${className}`.trim()}
+      className={`inline-flex items-center${icone || ponto ? " gap-1" : ""} px-2 py-0.5 rounded-full ${tamanho === "cartao" ? "text-kanban-meta" : "text-micro"} font-medium leading-4 border whitespace-nowrap ${cores} ${className}`.trim()}
     >
+      {ponto && <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: ponto }} />}
       {icone && (
         <span aria-hidden className="inline-flex shrink-0 opacity-80 [&>svg]:size-3">
           {icone}

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { formatCalendarDate } from "@/lib/format";
 import { etiquetasDoCartao, letrasParaEtiquetas } from "@/lib/kanban/etiquetasDoCartao";
 import { ColunaDoQuadro } from "./ColunaDoQuadro";
-import { BotaoModeloDaColuna, type BotaoNovaTarefa } from "./NovaTarefaModal";
+import { BotaoModeloDaColuna, BotaoNovaTarefaNaColuna, type BotaoNovaTarefa } from "./NovaTarefaModal";
 import { NovoEstagioNoQuadro } from "./NovoEstagioNoQuadro";
 import { AvatarImage } from "@/components/shared/AvatarImage";
 import { EtiquetaColorida } from "@/components/ui/EtiquetaColorida";
@@ -18,7 +18,6 @@ import { SeloAutomatico } from "./SeloAutomatico";
 import { Prioridade } from "@/components/ui/Prioridade";
 import { nivelDaTarefa } from "@/lib/prioridade";
 import { Clock } from "lucide-react";
-import { Selo } from "@/components/ui/Selo";
 import { BarraDeProgresso } from "@/components/ui/BarraDeProgresso";
 import { diasParado, textoDoParado } from "@/lib/kanban/cartaoParado";
 
@@ -60,7 +59,11 @@ type Props = {
   criarTarefa?: (stageId: string, title: string) => Promise<void>;
   /** O pé da coluna depois dos cartões — o "Ver mais concluídas" (10/11/2026). */
   rodapeDaColuna?: (stageId: string) => ReactNode;
-  /** O que a Nova tarefa precisa: com ele, o "Modelo" no pé fixo de cada coluna (04/12/2026). */
+  /**
+   * O que a Nova tarefa precisa: com ele, o "Modelo" no pé fixo de cada coluna
+   * (04/12/2026) e o "+ Adicionar atividade" abrindo a janela da Nova tarefa
+   * na coluna (07/12/2026), no lugar do campo em linha.
+   */
   novaTarefa?: ComponentProps<typeof BotaoNovaTarefa> | null;
   /** Com ele, a coluna "Adicionar estágio" depois da última (04/12/2026). */
   novoEstagio?: ComponentProps<typeof NovoEstagioNoQuadro> | null;
@@ -151,11 +154,21 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
             // mais estreita, e o quadro mostra uma coluna a mais sem rolar.
             className="flex-1 min-w-[240px] max-w-[320px]"
             rodape={
+              // "+ Adicionar atividade" à esquerda, abrindo a janela da Nova
+              // tarefa já nesta coluna (07/12/2026, Notion 07/12, ponto 1); o
+              // "Modelo" fica na ponta direita. Sem o contexto da Nova tarefa,
+              // o campo em linha de antes.
               criarTarefa ? (
-                <>
+                novaTarefa ? (
+                  <>
+                    <BotaoNovaTarefaNaColuna {...novaTarefa} stageId={stage.id} nomeDaColuna={stage.name} />
+                    <span className="ml-auto">
+                      <BotaoModeloDaColuna {...novaTarefa} stageId={stage.id} nomeDaColuna={stage.name} />
+                    </span>
+                  </>
+                ) : (
                   <NovaNaColuna stage={stage} base={base} criar={criarTarefa} primeira={indice === 0} />
-                  {novaTarefa && <BotaoModeloDaColuna {...novaTarefa} stageId={stage.id} nomeDaColuna={stage.name} />}
-                </>
+                )
               ) : undefined
             }
           >
@@ -209,24 +222,20 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
 
                   {/* O cartão que o processo abriu: a coluna segue a situação dele,
                       e arrastar é recusado com o caminho (27/11/2026). */}
-                  {/* Cartão parado (06/12/2026, MEL-1134, alternativa B): o "57d"
-                      sem rótulo saiu da linha; a partir de 14 dias na coluna, o
-                      selo âmbar diz por extenso. */}
-                  {(item.processo || parado !== null) && (
+                  {/* Os detalhes do cartão numa letra só (07/12/2026, Notion
+                      07/12, ponto 31): prazo, prioridade, etiquetas, "+N" e os
+                      selos em 12px e peso médio (`tamanho="cartao"`); eram
+                      11, 12 e 13px, em três pesos. */}
+                  {item.processo && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                      {item.processo && <SeloAutomatico processo={item.processo.numero} />}
-                      {parado !== null && (
-                        <Selo tom="atencao" icone={<Clock size={11} aria-hidden />} dica={`${parado} dias nesta coluna`}>
-                          {textoDoParado(parado)}
-                        </Selo>
-                      )}
+                      <SeloAutomatico processo={item.processo.numero} tamanho="cartao" />
                     </div>
                   )}
 
                   <div className="flex items-center justify-between gap-2 mt-1.5">
                     <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
                       {item.dueDate && (
-                        <span className={`text-kanban-meta tnum whitespace-nowrap ${overdue ? "text-danger font-semibold" : "text-fg-muted"}`}>
+                        <span className={`text-kanban-meta font-medium tnum whitespace-nowrap ${overdue ? "text-danger" : "text-fg-muted"}`}>
                           {overdue && "⚠ "}
                           {/* "19/10", e não "19 de out." (05/12/2026, MEL-1121). */}
                           {formatCalendarDate(new Date(item.dueDate), { day: "2-digit", month: "2-digit" })}
@@ -235,9 +244,9 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
                       {/* A prioridade pelo `ui/Prioridade` (05/12/2026, MEL-1067): era um
                           Selo âmbar na Alta e na Urgente; agora a bandeira, Urgente em
                           vermelho. Sem prioridade, nada. */}
-                      {item.priority > 0 && <Prioridade nivel={nivelDaTarefa(item.priority)} />}
+                      {item.priority > 0 && <Prioridade nivel={nivelDaTarefa(item.priority)} tamanho="cartao" />}
                       {etiquetas.visiveis.map((t) => (
-                        <EtiquetaColorida key={t.id} cor={t.color} className="flex-shrink-0">
+                        <EtiquetaColorida key={t.id} cor={t.color} tamanho="cartao" className="flex-shrink-0">
                           {t.name}
                         </EtiquetaColorida>
                       ))}
@@ -247,7 +256,7 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
                           aria-label={`Mais etiquetas: ${etiquetas.escondidas.map((t) => t.name).join(", ")}`}
                           data-dica={etiquetas.escondidas.map((t) => t.name).join(", ")}
                         >
-                          <EtiquetaColorida cor="var(--c41-fg-muted)" className="tnum">+{etiquetas.escondidas.length}</EtiquetaColorida>
+                          <EtiquetaColorida cor="var(--c41-fg-muted)" tamanho="cartao" className="tnum">+{etiquetas.escondidas.length}</EtiquetaColorida>
                         </span>
                       )}
                     </div>
@@ -269,6 +278,19 @@ export function KanbanBoard({ pipelineId, stages, items: initialItems, moveActio
                       )}
                     </div>
                   </div>
+
+                  {/* O tempo parado em texto, sem fundo, na última linha do
+                      cartão e na cor de atenção (07/12/2026, Notion 07/12,
+                      ponto 31, tema 10A, MEL-1208): o alerta é o relógio e o
+                      texto, e a etiqueta é a pílula com a cor dela. Como selo
+                      (âmbar e depois cinza) ele disputava com as etiquetas —
+                      uma etiqueta mostarda ficava igual ao selo. */}
+                  {parado !== null && (
+                    <p className="mt-1.5 flex items-center gap-1 text-kanban-meta font-medium text-warning-fg" data-dica={`${parado} ${parado === 1 ? "dia" : "dias"} nesta coluna`}>
+                      <Clock size={12} aria-hidden className="shrink-0" />
+                      {textoDoParado(parado)}
+                    </p>
+                  )}
 
                   {/* As subatividades numa barrinha no pé do cartão (06/12/2026,
                       MEL-1134, alternativa B): era o "1/2" sem rótulo na linha. */}

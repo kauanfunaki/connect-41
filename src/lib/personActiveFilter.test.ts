@@ -4,7 +4,7 @@ import {
   personActiveWhere,
   estaOcultandoInativos,
   situacaoSelecionada,
-  campoDaSituacaoDaPessoa,
+  situacaoDaPessoa,
   SITUACAO_TODOS,
   SITUACAO_INATIVOS,
 } from "./personActiveFilter";
@@ -55,20 +55,21 @@ describe("sinalização na UI", () => {
   });
 });
 
-describe("campoDaSituacaoDaPessoa (FiltrosDaTela, MEL-1068)", () => {
-  it("usa o mesmo ?situacao= de antes, com o padrão (só ativos) como o vazio", () => {
-    const campo = campoDaSituacaoDaPessoa();
-    expect(campo.chave).toBe("situacao");
-    expect(campo.rotulo).toBe("Situação");
-    expect(campo.vazioLabel).toBe("Ativos");
+describe("situacaoDaPessoa (abas do FiltrosDaTela, MEL-1206)", () => {
+  it("usa o mesmo ?situacao= de antes, com o padrão (só ativos) na aba de valor vazio", () => {
+    const s = situacaoDaPessoa({ ativos: 40, inativos: 3 });
+    expect(s.chave).toBe("situacao");
+    expect(s.rotulo).toBe("Situação");
     expect(resolvePersonActiveFilter("")).toEqual({ kind: "ativos" });
-    expect(campo.opcoes.map((o) => [o.label, resolvePersonActiveFilter(o.value).kind])).toEqual([
-      ["Inativos", "inativos"],
-      ["Todos", "todos"],
+    expect(s.abas.map((a) => [a.label, a.n, resolvePersonActiveFilter(a.value).kind])).toEqual([
+      ["Ativos", 40, "ativos"],
+      ["Inativos", 3, "inativos"],
+      ["Todos", 43, "todos"],
     ]);
   });
 
-  it("aceita outro rótulo (Cadastro, em Colaboradores de clientes)", () => {
-    expect(campoDaSituacaoDaPessoa("Cadastro").rotulo).toBe("Cadastro");
+  it("aceita outro rótulo (Cadastro, em Colaboradores de clientes) e o feminino (pessoas)", () => {
+    expect(situacaoDaPessoa({ ativos: 0, inativos: 0 }, { rotulo: "Cadastro" }).rotulo).toBe("Cadastro");
+    expect(situacaoDaPessoa({ ativos: 1, inativos: 2 }, { feminino: true }).abas.map((a) => a.label)).toEqual(["Ativas", "Inativas", "Todas"]);
   });
 });

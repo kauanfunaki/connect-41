@@ -24,6 +24,7 @@ import { AcervoTable, PaginacaoDoAcervo } from "@/components/fiscal/AcervoTable"
 import { BuscaDoAcervo, FiltrosDoAcervo } from "@/components/fiscal/AcervoFiltros";
 import { CascoDaTabela, contarItens } from "@/components/shared/CascoDaTabela";
 import { AbaDosRecusados } from "@/components/fiscal/documentos/AbaDosRecusados";
+import { AbaDoCte } from "@/components/fiscal/documentos/AbaDoCte";
 import { AbaDaNfse } from "@/components/fiscal/documentos/AbaDaNfse";
 import { AreaLocalSped } from "@/components/fiscal/sped/AreaLocalSped";
 import { nomeExibicao } from "@/lib/companyName";
@@ -47,6 +48,7 @@ const INTEIRO = new Intl.NumberFormat("pt-BR");
 
 const ICONES_DAS_ABAS: Record<AbaDosDocumentos, ReactNode> = {
   nfe: <FileText />,
+  cte: <Truck />,
   nfse: <ReceiptText />,
   contratos: <FileSignature />,
   recusados: <FileX2 />,
@@ -61,8 +63,9 @@ function hrefDoEnvio(raiz: string | null | undefined): string {
 }
 
 // Documentos do Fiscal (06/12/2026, MEL-1132, decisões 2 e 3, alternativas A):
-// uma tela, com uma aba por tipo — NF-e e CT-e (o acervo), NFS-e, Contratos e
-// recibos, Recusados e Conferir chaves. Cada aba obedece ao módulo de antes e
+// uma tela, com uma aba por tipo — NF-e e CT-e (o acervo), Consultar CT-e (a
+// consulta ao vivo no SPED, desde 07/12/2026), NFS-e, Contratos e recibos,
+// Recusados e Conferir chaves. Cada aba obedece ao módulo de antes e
 // traz as colunas, os filtros e as ações de antes. No alto, uma ação só, o
 // "Enviar documentos" (o envio único, que grava no acervo e no motor), e as
 // ferramentas no "Mais ações".
@@ -107,14 +110,14 @@ export default async function DocumentosFiscaisPage({
           action={
             <div className="flex flex-wrap items-center gap-2">
               {/* As ferramentas do acervo saíram do alto (06/12/2026, MEL-1132, decisão 3 A):
-                  eram seis botões; o "XML recusados" virou a aba Recusados. */}
+                  eram seis botões; o "XML recusados" virou a aba Recusados, e o
+                  "Consultar CT-e" a aba dele (07/12/2026, Notion 07/12, ponto 20). */}
               {veAcervo && (
                 <MenuDeMaisAcoes rotulo="Mais ações" size="md" width={240} sempreMenu classeDoGatilho="h-9! w-9!">
                   {/* O cadastro fiscal (27/11/2026, funcionalidade-899). */}
                   <ItemDoMenu href="/documentos-fiscais/cadastro" icone={<Package />}>Cadastro fiscal</ItemDoMenu>
                   {/* As guias estaduais e municipais (30/11/2026, funcionalidade-901). */}
                   <ItemDoMenu href="/documentos-fiscais/guias" icone={<Receipt />}>Guias de ICMS e ISS</ItemDoMenu>
-                  <ItemDoMenu href="/documentos-fiscais/cte" icone={<Truck />}>Consultar CT-e</ItemDoMenu>
                   {/* A EFD-Reinf pelas retenções do acervo (30/11/2026, funcionalidade-902). */}
                   <ItemDoMenu href="/documentos-fiscais/reinf" icone={<Landmark />}>EFD-Reinf</ItemDoMenu>
                 </MenuDeMaisAcoes>
@@ -154,6 +157,16 @@ export default async function DocumentosFiscaisPage({
   }
   if (aba === "contratos") {
     return <AreaLocalSped aba="classificacao" params={{ ...params, vista: "apoio" }} cabecalho={montarCabecalho()} vistaFixa />;
+  }
+  // A consulta de CT-e é ao vivo no SPED, pela raiz do CNPJ do cliente (não
+  // pela empresa da faixa): a raiz vem do link da aba ou do campo dela.
+  if (aba === "cte") {
+    return (
+      <PageContainer>
+        {montarCabecalho()}
+        <AbaDoCte tenantId={ctx.tenantId} params={params} />
+      </PageContainer>
+    );
   }
   if (aba === "recusados") {
     return (

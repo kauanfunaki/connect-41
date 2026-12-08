@@ -20,6 +20,8 @@ import { abrirTelaDeEmpresaDoDp2, brl } from "@/lib/dp2/tela";
 import { Button } from "@/components/ui/Button";
 import { FORMAS_DE_PAGAMENTO, PASSOS_DE_ARREDONDAMENTO } from "@/lib/dp2/parametrosDaEmpresa";
 import { nomeExibicao } from "@/lib/companyName";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
+import { opcoesDeEmpresa } from "@/lib/empresas/opcoesDoSeletor";
 import { aplicarPerfilDeEmpresaAction, criarFuncaoAction, excluirFuncaoAction, excluirPerfilDeEmpresaAction, salvarCargoDoDp2Action, salvarPerfilDeEmpresaAction } from "../actions";
 import { criarAmbienteAction, criarEpiAction, criarHorarioAction, criarMedicoAction, criarNivelAction, excluirNivelAction, excluirAmbienteAction, excluirEpiAction, excluirMedicoAction, excluirHorarioAction, salvarConfigDaEmpresaAction, salvarResponsaveisDeSstAction } from "../actions";
 import { situacaoDoCa } from "@/lib/dp2/sst";
@@ -69,14 +71,14 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
   const raiz = (tela.empresa.cnpj ?? "").replace(/\D/g, "").slice(0, 8);
   const [doGrupo, configsCentralizadas, perfis, cargos, funcoes] = await Promise.all([
     raiz.length === 8
-      ? getPrisma().company.findMany({ where: { tenantId: tela.tenantId, id: { not: tela.empresa.id } }, select: { id: true, cnpj: true, name: true, tradeName: true, displayName: true } })
+      ? getPrisma().company.findMany({ where: { tenantId: tela.tenantId, id: { not: tela.empresa.id } }, select: { id: true, cnpj: true, name: true, tradeName: true, displayName: true, logoUrl: true, parentCompanyId: true } })
       : Promise.resolve([]),
     getPrisma().dp2EmpresaConfig.findMany({ where: { tenantId: tela.tenantId, centralizadoraId: tela.empresa.id }, select: { companyId: true } }),
     getPrisma().dp2PerfilDeEmpresa.findMany({ where: { tenantId: tela.tenantId }, orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
     getPrisma().cargo.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id, active: true }, orderBy: { name: "asc" }, select: { id: true, name: true, cbo: true, _count: { select: { people: true } } } }),
     getPrisma().dp2Funcao.findMany({ where: { tenantId: tela.tenantId, companyId: tela.empresa.id }, orderBy: { nome: "asc" } }),
   ]);
-  const mesmaRaiz = doGrupo.filter((c) => (c.cnpj ?? "").replace(/\D/g, "").slice(0, 8) === raiz).map((c) => ({ id: c.id, nome: nomeExibicao(c) }));
+  const mesmaRaiz = doGrupo.filter((c) => (c.cnpj ?? "").replace(/\D/g, "").slice(0, 8) === raiz).map((c) => ({ id: c.id, nome: nomeExibicao(c), cnpj: c.cnpj, logoUrl: c.logoUrl, parentCompanyId: c.parentCompanyId }));
   const centralizadas = doGrupo.filter((c) => configsCentralizadas.some((x) => x.companyId === c.id)).map((c) => ({ id: c.id, nome: nomeExibicao(c) }));
   const usoDaFuncao = new Map(
     (await getPrisma().dp2Vinculo.groupBy({ by: ["funcaoId"], where: { tenantId: tela.tenantId, funcaoId: { in: funcoes.map((f) => f.id) } }, _count: { _all: true } })).map((g) => [g.funcaoId, g._count._all])
@@ -279,14 +281,16 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
                 <Input id="capitalSindical" name="capitalSindical" inputMode="decimal" prefix="R$" defaultValue={cfgSindical?.capitalSindical != null ? fmt(Number(cfgSindical.capitalSindical)) : ""} />
               </CampoForm>
               <CampoForm label="Empresa centralizadora" htmlFor="centralizadoraId" className="sm:col-span-2" dica="A matriz (ou filial) do mesmo CNPJ raiz que concentra a apuração e a DCTFWeb desta.">
-                <Select id="centralizadoraId" name="centralizadoraId" defaultValue={cfg.parametros.centralizadoraId ?? ""}>
-                  <option value="">Não é centralizada</option>
-                  {mesmaRaiz.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nome}
-                    </option>
-                  ))}
-                </Select>
+                {/* O campo de empresa de todo formulário (escolha 19.4, 08/12/2026). */}
+                <CampoDeEmpresa
+                  id="centralizadoraId"
+                  name="centralizadoraId"
+                  opcoes={opcoesDeEmpresa(mesmaRaiz)}
+                  defaultValue={cfg.parametros.centralizadoraId ?? ""}
+                  vazioLabel="Não é centralizada"
+                  placeholder="Não é centralizada"
+                  lembrarRecentes={false}
+                />
               </CampoForm>
             </div>
             <div className="mt-3">

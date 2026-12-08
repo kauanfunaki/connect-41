@@ -22,7 +22,12 @@ import {
   resumoDoAcessoParaExcluir,
   excluirAcessoDoPortal,
 } from "./actions";
-import { definirTelaDoPortal } from "./telas-actions";
+import { definirTelaDoPortal, definirTelaDaEmpresa } from "./telas-actions";
+import { telasDoPortalNaFicha } from "@/lib/portal/telasDaEmpresaServidor";
+import { FALTA_ATUALIZAR_O_BANCO_DAS_EXCECOES } from "@/lib/portal/telasLiberadas";
+import { TelasDoPortalDaEmpresa } from "@/components/portal/TelasDoPortalDaEmpresa";
+import { nomeExibicao } from "@/lib/companyName";
+import { enderecoDe } from "@/lib/enderecoCurto";
 import { definirCeciDaEmpresa } from "./ceci-actions";
 import { CeciDoPortalAdmin } from "@/components/portal/CeciDoPortalAdmin";
 import { FALTA_ATUALIZAR_O_BANCO_DA_CECI, empresasDoPortalParaACeci, situacaoDaCeci } from "@/lib/portal/ceci";
@@ -31,13 +36,20 @@ import { FALTA_ATUALIZAR_O_BANCO_DOS_ENVIOS, lerLembretePadrao } from "@/lib/env
 import { definirLembretePadraoDosEnvios } from "./envios-actions";
 import { LembretePadraoDosEnvios } from "@/components/portal/LembretePadraoDosEnvios";
 import Link from "next/link";
-import { KeyRound, PanelsTopLeft, Sparkles } from "lucide-react";
+import { KeyRound, ListChecks, PanelsTopLeft, Sparkles } from "lucide-react";
+import { AbaDosAssuntos } from "./assuntos";
 
 // A aba "Envios" saiu em 02/12/2026 (MEL-945): tinha um campo só, o lembrete
 // padrão, que agora fica embaixo da lista de acessos.
+//
+// Desde 07/12/2026 (Notion 07/12, ponto 35, MEL-1212, escolha 14 · A) os
+// assuntos das solicitações moram aqui, na aba "Assuntos das solicitações"
+// (eram a tela /admin/assuntos, que só redireciona), e "Telas liberadas" virou
+// "Telas", como no desenho escolhido.
 const ABAS = [
   { chave: "acessos", rotulo: "Acessos", href: "/admin/portal", icone: <KeyRound /> },
-  { chave: "telas", rotulo: "Telas liberadas", href: "/admin/portal?aba=telas", icone: <PanelsTopLeft /> },
+  { chave: "telas", rotulo: "Telas", href: "/admin/portal?aba=telas", icone: <PanelsTopLeft /> },
+  { chave: "assuntos", rotulo: "Assuntos das solicitações", href: "/admin/portal?aba=assuntos", icone: <ListChecks /> },
   { chave: "ceci", rotulo: "Ceci", href: "/admin/portal?aba=ceci", icone: <Sparkles /> },
 ];
 
@@ -52,12 +64,25 @@ const ABAS = [
 // Também desde 14/10/2026 o acesso é ligado direto às empresas (era a um
 // Cliente): a coluna "Cliente" virou "Empresas", e o mesmo acesso se cria e se
 // liga na ficha de cada empresa, em "Acesso ao portal".
-export default async function AdminPortalPage({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
+export default async function AdminPortalPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ aba?: string; empresa?: string; novo?: string; editar?: string; q?: string; situacao?: string }>;
+}) {
   const ctx = await getAuthContext();
   if (!ctx.tenantId || !isFullWrite(ctx.role)) notFound();
 
-  const { aba } = await searchParams;
-  if (aba === "telas") return <AbaDasTelas tenantId={ctx.tenantId} somenteLeitura={ctx.subscriptionReadOnly} />;
+  const { aba, empresa, novo, editar, q, situacao } = await searchParams;
+  if (aba === "assuntos") {
+    return (
+      <PageContainer>
+        <PageHeader title="Portal do cliente" />
+        <AbasDeLink abas={ABAS} ativa="assuntos" />
+        <AbaDosAssuntos tenantId={ctx.tenantId} novo={novo === "1"} editar={editar ?? null} busca={q ?? ""} situacao={situacao ?? null} />
+      </PageContainer>
+    );
+  }
+  if (aba === "telas") return <AbaDasTelas tenantId={ctx.tenantId} somenteLeitura={ctx.subscriptionReadOnly} empresaId={empresa ?? null} />;
   if (aba === "ceci") return <AbaDaCeci tenantId={ctx.tenantId} somenteLeitura={ctx.subscriptionReadOnly} />;
   // O endereço da antiga aba "Envios" (links e favoritos) cai na aba principal,
   // onde o campo está desde 02/12/2026 (MEL-945).
@@ -129,23 +154,51 @@ export default async function AdminPortalPage({ searchParams }: { searchParams: 
  * podem abrir. Os módulos entram para avisar a tela que já não aparece por
  * outro motivo — bloquear ou não, ela não está no menu.
  */
-async function AbaDasTelas({ tenantId, somenteLeitura }: { tenantId: string; somenteLeitura: boolean }) {
+async function AbaDasTelas({ tenantId, somenteLeitura, empresaId }: { tenantId: string; somenteLeitura: boolean; empresaId: string | null }) {
   // As exceções por empresa (02/12/2026, FUN-968) entram como selo na tela: quem
   // muda a regra do escritório vê que algumas empresas não seguem ela.
-  const [modulos, leitura, excecoes] = await Promise.all([
+  const [modulos, leitura, excecoes, empresa] = await Promise.all([
     getEnabledModuleCodes(tenantId),
     lerTelasBloqueadas(tenantId),
     lerExcecoesDeTelas(tenantId),
+    // Vindo do botão da ficha da empresa (Notion 07/12/2026, ponto 6): as telas
+    // só para ela, que eram uma lista longa na aba "Acesso ao portal". Só
+    // empresa deste escritório; outro id cai na tela do escritório.
+    empresaId
+      ? getPrisma().company.findFirst({ where: { id: empresaId, tenantId }, select: { id: true, number: true, name: true, displayName: true } })
+      : Promise.resolve(null),
   ]);
   const grupos = telasParaLiberar(modulos, leitura.bloqueadas, excecoesPorTela(excecoes.excecoes));
   const { liberadas, total } = resumoDasLiberadas(grupos);
+  const daEmpresa = empresa ? await telasDoPortalNaFicha(tenantId, empresa.id) : null;
 
   return (
     <PageContainer>
       <PageHeader
         title="Portal do cliente"
+        voltar={empresa ? { href: enderecoDe("empresa", empresa), rotulo: nomeExibicao(empresa) } : undefined}
       />
       <AbasDeLink abas={ABAS} ativa="telas" />
+
+      {empresa && daEmpresa && (
+        <section aria-label={`Telas do portal só para ${nomeExibicao(empresa)}`} className="mb-6 max-w-3xl">
+          <TelasDoPortalDaEmpresa
+            companyId={empresa.id}
+            titulo={`Só para ${nomeExibicao(empresa)}`}
+            abertoInicial
+            telas={daEmpresa.telas}
+            definirAction={definirTelaDaEmpresa}
+            somenteLeitura={daEmpresa.situacao !== "ok" || somenteLeitura}
+            aviso={
+              daEmpresa.situacao === "sem-tabela"
+                ? FALTA_ATUALIZAR_O_BANCO_DAS_EXCECOES
+                : daEmpresa.situacao === "erro"
+                  ? "Não foi possível ler as telas do portal agora. Atualize a página em instantes."
+                  : null
+            }
+          />
+        </section>
+      )}
 
       <div className="mb-5 max-w-3xl space-y-2 text-fs-2 text-fg-secondary leading-relaxed">
         {/* O que é tela bloqueada foi para o artigo de ajuda; fica a contagem (17/11/2026, melhoria-707). */}
@@ -182,7 +235,7 @@ async function AbaDasTelas({ tenantId, somenteLeitura }: { tenantId: string; som
 /**
  * A Ceci no portal (21/10/2026): o piloto da IA para os clientes, ligado
  * empresa a empresa. O agente, a chave e o teto do mês são da tela de
- * Inteligência artificial; aqui ficam as empresas, e o resumo do agente para
+ * Ceci (aba Agentes, antes /admin/ia); aqui ficam as empresas, e o resumo do agente para
  * quem liga uma empresa saber se a Ceci vai mesmo aparecer.
  */
 async function AbaDaCeci({ tenantId, somenteLeitura }: { tenantId: string; somenteLeitura: boolean }) {
@@ -210,8 +263,8 @@ async function AbaDaCeci({ tenantId, somenteLeitura }: { tenantId: string; somen
           {!situacao.temChave
             ? "O escritório ainda não tem chave de IA: sem ela, a Ceci não aparece no portal."
             : "O agente “Ceci · Portal do cliente” está desligado: com ele desligado, a Ceci não aparece no portal, mesmo nas empresas ligadas."}{" "}
-          <Link href="/admin/ia" className="font-medium underline">
-            Abrir Inteligência artificial
+          <Link href="/ceci?aba=agentes" className="font-medium underline">
+            Abrir os agentes na Ceci
           </Link>
         </Aviso>
       )}

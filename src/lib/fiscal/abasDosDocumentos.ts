@@ -7,11 +7,16 @@
 // mais os XML recusados num botão do alto. Agora é uma tela só, com as abas
 // abaixo do título. Cada aba continua com as colunas, os filtros e as ações de
 // antes, e obedece ao módulo de antes: sem o módulo, a aba não aparece.
+//
+// A consulta de CT-e (ao vivo no SPED, sem acervo) era um item do "Mais ações"
+// que abria /documentos-fiscais/cte; desde 07/12/2026 (Notion 07/12, ponto 20)
+// é a aba "Consultar CT-e", logo depois do acervo de NF-e e CT-e.
 
 export const CAMINHO_DOS_DOCUMENTOS = "/documentos-fiscais";
 
 export const ABAS_DOS_DOCUMENTOS = [
   { chave: "nfe", rotulo: "NF-e e CT-e", modulo: "fiscal_documentos" },
+  { chave: "cte", rotulo: "Consultar CT-e", modulo: "fiscal_documentos" },
   { chave: "nfse", rotulo: "NFS-e", modulo: "fiscal_acervo" },
   { chave: "contratos", rotulo: "Contratos e recibos", modulo: "fiscal_classificacao" },
   { chave: "recusados", rotulo: "Recusados", modulo: "fiscal_documentos" },

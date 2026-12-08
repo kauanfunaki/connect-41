@@ -47,7 +47,7 @@ function classeDoChip(ativo: boolean): string {
  * a própria caixa mandou não volta para ela, para não comer a letra digitada
  * enquanto a tela recarrega.
  */
-export function BuscaDaAuditoria() {
+export function BuscaDaAuditoria({ placeholder = "Pessoa, evento, empresa ou IP" }: { placeholder?: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -85,7 +85,7 @@ export function BuscaDaAuditoria() {
       compact
       value={valor}
       onChange={(e) => setValor(e.target.value)}
-      placeholder="Pessoa, evento, empresa ou IP"
+      placeholder={placeholder}
       aria-label="Buscar na auditoria"
     />
   );

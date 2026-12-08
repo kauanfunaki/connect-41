@@ -78,3 +78,28 @@ cresce parte dele, ou repete as três regras.
 - **Processos** e **Conversa com o cliente** (equipe e portal) e o detalhe das
   Solicitações e Pendências do portal: as bolhas, com o formulário de resposta de
   antes.
+
+## 4. A lista de conversas é a do WhatsApp do Recrutamento (07/12/2026)
+
+Notion 07/12, ponto 10, **MEL-1190** (escolha 13 · A, alinhado com o Victor). A
+coluna esquerda do Atendimento era uma tabela (Cliente, Situação, Última
+mensagem, Desde); passou a usar as mesmas peças do WhatsApp do Recrutamento, de
+`conversas/caixa/Caixa.tsx`, sem cópia:
+
+- **No topo**, as pílulas (`RecortesDaCaixa`) com a contagem — Todas, a fila sem
+  dono ("Sem setor" para quem vê a triagem, "Sem responsável" no setor) e
+  Minhas — e a busca embaixo. "Todas" é o padrão. Os outros recortes da pessoa
+  (Pedidos, Aguardando, Do setor, Encerradas) ficam num seletor compacto ao lado
+  da busca, para a fileira de pílulas não passar de três.
+- **Cada conversa** é o `CartaoDeConversa`: avatar com as iniciais, nome, selo
+  (no Atendimento, o setor; "Sem setor" em neutro), hora, a linha de "com quem"
+  ("com você", "com Bruno", "ninguém assumiu" em vermelho), a prévia e o balão
+  das mensagens sem resposta.
+- **O filete à esquerda** (`faixa`) tem a cor do setor e é cinza-escuro
+  (`--c41-fg-secondary`) enquanto a conversa não tem setor. Tem 4 px: fino, para
+  não brigar com o selo nem com a cor das áreas do menu (anel no avatar e avatar
+  inteiro colorido foram as alternativas recusadas). Vale para todo mundo, não só
+  para quem vê todas.
+
+Só a coluna esquerda mudou: o painel da conversa, a alça que recolhe a lista e a
+faixa recolhida (que também ganhou o cinza-escuro) são os de antes.

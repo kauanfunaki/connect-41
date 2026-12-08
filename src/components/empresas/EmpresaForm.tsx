@@ -16,9 +16,13 @@ import { formatCnpj, formatCpf, formatPhone, formatCep } from "@/lib/format";
 import { OPCOES_DE_REGIME } from "@/lib/taxRegime";
 import { ATIVIDADES, DICAS_SPED, PERFIS, atividadePeloCnae, formatarCnae } from "@/lib/empresas/camposSped";
 import { NATUREZA_JURIDICA_MAX, naturezaJuridicaDaConsulta } from "@/lib/empresas/naturezaJuridica";
-import { SearchableSelect, type Opcao } from "@/components/shared/SearchableSelect";
+import type { Opcao } from "@/components/shared/SearchableSelect";
+import { CampoDeEmpresa } from "@/components/shared/CampoDeEmpresa";
 import { Aviso } from "@/components/ui/Aviso";
 import { DIAS_DA_SEMANA, descreverJornada, lerJornada } from "@/lib/empresas/jornada";
+import { ContatosNovosDaEmpresa, contatosNovosParaEnvio, contatosPreenchidos, type ContatoNovo } from "@/components/contatos/ContatosNovosDaEmpresa";
+import { rotuloDoPapel } from "@/lib/contatos/papeis";
+import { cargoDoFormulario } from "@/lib/contatos/cargos";
 
 const STATUS_OPTIONS: { value: CompanyStatus; label: string }[] = [
   { value: "ACTIVE",   label: "Ativo" },
@@ -148,6 +152,14 @@ export function EmpresaForm({
   // campo escondido `diasDeTrabalho`.
   const [dias, setDias] = useState<number[]>(() => lerJornada(defaultValues?.diasDeTrabalho));
   const alternarDia = (d: number) => setDias((atual) => (atual.includes(d) ? atual.filter((x) => x !== d) : [...atual, d].sort((a, b) => a - b)));
+
+  // Os contatos que entram com a empresa (Notion 07/12/2026, ponto 7): uma
+  // lista, como os dias, e o envio vai no campo escondido `contatosNovos`. Na
+  // empresa nova, começa com uma linha em branco; na edição, vazia.
+  const [contatosNovos, setContatosNovos] = useState<ContatoNovo[]>(() =>
+    isEdit ? [] : [{ chave: 0, name: "", email: "", phone: "", roles: [], cargo: { escolha: "", outro: "" } }]
+  );
+  const contatosDaRevisao = contatosPreenchidos(contatosNovos);
 
   const lastStep = STEP_LABELS.length - 1;
 
@@ -475,15 +487,14 @@ export function EmpresaForm({
                 {/* Busca em vez de <select>: depois da importação do Acessórias
                     são 396 opções, e a lista nativa obrigava a adivinhar a
                     inicial e rolar até achar. */}
-                <SearchableSelect
+                <CampoDeEmpresa
                   id="parentCompanyId"
                   name="parentCompanyId"
-                  options={matrizOptions}
-                  avatar
+                  opcoes={matrizOptions}
                   defaultValue={values.parentCompanyId}
                   vazioLabel="Nenhuma — é matriz"
-                  placeholder="Buscar por nome ou CNPJ…"
                   onChange={(v) => setValues((prev) => ({ ...prev, parentCompanyId: v }))}
+                  lembrarRecentes={false}
                 />
               </CampoForm>
             </FieldGrid>
@@ -543,6 +554,10 @@ export function EmpresaForm({
               </CampoForm>
             </FieldGrid>
           </FormSection>
+          <input type="hidden" name="contatosNovos" value={contatosNovosParaEnvio(contatosNovos)} />
+          <div className="mt-6">
+            <ContatosNovosDaEmpresa contatos={contatosNovos} onChange={setContatosNovos} edicao={isEdit} />
+          </div>
         </div>
 
         {/* ── 4. Dados fiscais ──────────────────────────── */}
@@ -755,6 +770,23 @@ export function EmpresaForm({
                 { label: "Website", value: values.website },
               ]}
             />
+            {contatosDaRevisao.length > 0 && (
+              <ReviewBlock
+                title={isEdit ? "Novos contatos" : "Contatos da empresa"}
+                onEdit={() => goTo(2)}
+                items={contatosDaRevisao.map((c) => ({
+                  label: c.name,
+                  value: [
+                    c.roles.map(rotuloDoPapel).join(", "),
+                    cargoDoFormulario(c.cargo.escolha, c.cargo.outro),
+                    c.email.trim(),
+                    c.phone,
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                }))}
+              />
+            )}
             <ReviewBlock
               title="Dados fiscais"
               onEdit={() => goTo(3)}
