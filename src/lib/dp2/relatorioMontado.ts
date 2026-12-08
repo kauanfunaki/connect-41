@@ -201,6 +201,26 @@ export function parametrosDoPedido(p: PedidoDoRelatorio, extra: Record<string, s
   return q;
 }
 
+/**
+ * As colunas que levam o salário ou os valores da folha: as em dinheiro e as
+ * de rubrica. Com o salário restrito (src/lib/dp2/salarioRestrito.ts) elas
+ * saem da tela, do pedido e da planilha (08/12/2026, BUG-1273).
+ */
+export const ehColunaDeValor = (chave: string): boolean => ehColunaDeRubrica(chave) || POR_CHAVE.get(chave)?.formato === "moeda";
+
+/** As colunas fixas que quem tem o salário restrito pode escolher. */
+export const COLUNAS_SEM_VALORES: readonly DefinicaoDaColuna[] = COLUNAS.filter((c) => !ehColunaDeValor(c.chave));
+
+/**
+ * O pedido sem as colunas de valor, para quem tem o salário restrito. Se não
+ * sobra nenhuma (o padrão tem o salário), fica o padrão sem o salário.
+ */
+export function pedidoSemValores(p: PedidoDoRelatorio): PedidoDoRelatorio {
+  const sobram = p.colunas.filter((c) => !ehColunaDeValor(c));
+  const colunas = sobram.length ? sobram : COLUNAS_PADRAO.filter((c) => !ehColunaDeValor(c));
+  return { ...p, colunas, ordem: p.ordem && colunas.includes(p.ordem) ? p.ordem : null };
+}
+
 export type ColunaDoRelatorio = { chave: string; titulo: string; formato: Formato };
 export type RelatorioMontado = { colunas: ColunaDoRelatorio[]; linhas: Valor[][]; pessoas: number; salariosDeTiposDiferentes: boolean };
 

@@ -25,9 +25,11 @@ import type { AuthContext } from "@/lib/auth/context";
 
 /**
  * As telas que mostram salário e valores da folha: o "Também em…" delas ganha
- * a opção "Ver salário" em Configurações › Setores e módulos.
+ * a opção "Ver salário" em Configurações › Setores e módulos. O Painel do DP
+ * entrou em 08/12/2026 (BUG-1273): os Indicadores e o relatório montado, que
+ * moram nele, mostram o salário e os valores da folha por pessoa.
  */
-export const TELAS_COM_SALARIO: ReadonlySet<string> = new Set(["dp2_colaboradores", "dp2_competencia", "dp2_decimo"]);
+export const TELAS_COM_SALARIO: ReadonlySet<string> = new Set(["dp2_colaboradores", "dp2_competencia", "dp2_decimo", "dp2_painel"]);
 
 /**
  * Por que o salário fica restrito: nada (null); a tela pelo "Também em…" com
