@@ -105,6 +105,20 @@ function PrazoDoDependente({ situacao, vence, hoje }: { situacao: SituacaoDoVenc
   return <PrazoDaLinha situacao={prazo} rotulos={ROTULOS_DO_VENCIMENTO} />;
 }
 
+// A situação do evento da transferência no botão, por extenso (validação de
+// 08/12/2026: aparecia "pendencia", o código cru).
+const SITUACAO_DO_EVENTO: Record<string, string> = {
+  PENDENCIA: "com pendência",
+  PRONTO: "pronto",
+  ENVIADO: "enviado",
+  ACEITO: "aceito",
+  REJEITADO: "rejeitado",
+  RETIFICADO: "retificado",
+  EXCLUIDO: "excluído",
+  REABERTO: "reaberto",
+};
+const situacaoDoEventoDaTransferencia = (s: string) => SITUACAO_DO_EVENTO[s] ?? s.toLowerCase();
+
 export default async function ColaboradoresDoDp2({ searchParams }: { searchParams: Promise<{ empresa?: string; pessoa?: string; novo?: string } & ParametrosDoSimulador> }) {
   const params = await searchParams;
   const tela = await abrirTelaDeEmpresaDoDp2("dp2_colaboradores", params.empresa);
@@ -2280,11 +2294,11 @@ export default async function ColaboradoresDoDp2({ searchParams }: { searchParam
                     </span>
                     {tela.podeAgir && (
                       <div className="mt-1 mb-2 flex flex-wrap items-start gap-2">
-                        <FormularioDoDp2 acao={gerarEventoDaTransferenciaAction} rotulo={s2299 ? `S-2299 (${s2299.toLowerCase()})` : "Gerar S-2299 (origem)"} rotuloEnviando="Gerando…" variante="secondary" tamanho="sm">
+                        <FormularioDoDp2 acao={gerarEventoDaTransferenciaAction} rotulo={s2299 ? `S-2299 (${situacaoDoEventoDaTransferencia(s2299)})` : "Gerar S-2299 (origem)"} rotuloEnviando="Gerando…" variante="secondary" tamanho="sm">
                           <input type="hidden" name="transferenciaId" value={t.id} />
                           <input type="hidden" name="lado" value="ORIGEM" />
                         </FormularioDoDp2>
-                        <FormularioDoDp2 acao={gerarEventoDaTransferenciaAction} rotulo={s2200 ? `S-2200 (${s2200.toLowerCase()})` : "Gerar S-2200 (destino)"} rotuloEnviando="Gerando…" variante="secondary" tamanho="sm">
+                        <FormularioDoDp2 acao={gerarEventoDaTransferenciaAction} rotulo={s2200 ? `S-2200 (${situacaoDoEventoDaTransferencia(s2200)})` : "Gerar S-2200 (destino)"} rotuloEnviando="Gerando…" variante="secondary" tamanho="sm">
                           <input type="hidden" name="transferenciaId" value={t.id} />
                           <input type="hidden" name="lado" value="DESTINO" />
                         </FormularioDoDp2>
