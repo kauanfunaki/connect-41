@@ -102,7 +102,7 @@ import {
   gerarTerminoSemVinculo,
   SITUACOES_ABERTAS,
 } from "@/lib/dp2/esocial/servidor";
-import { lerAgentes, lerProcedimentos, lerResponsaveis } from "@/lib/dp2/esocial/sst";
+import { descricoesDosAgentes, lerAgentes, lerProcedimentos, lerResponsaveis } from "@/lib/dp2/esocial/sst";
 import { lerDadosEsocial } from "@/lib/dp2/esocial/cadastro";
 import { consolidarTrabalhadores, lerArquivosDoEsocial, type TrabalhadorImportado } from "@/lib/dp2/esocial/importacao";
 import { gravarImportacao, previaDaImportacao, type LinhaDaPrevia, type ResultadoDaImportacao } from "@/lib/dp2/esocial/importacaoServidor";
@@ -1606,7 +1606,7 @@ export async function criarAmbienteAction(_: EstadoDoDp2, fd: FormData): Promise
   const lido = lerAmbiente({ nome: texto(fd, "nome"), atividade: texto(fd, "atividade"), agentes: texto(fd, "agentes"), usaEpc: texto(fd, "usaEpc"), usaEpi: texto(fd, "usaEpi") });
   if (!lido.ok) return erro(lido.erro);
   const amb = lido.ambiente;
-  const r = await getPrisma().dp2Ambiente.create({ data: { tenantId: a.tenantId, companyId, ...amb, agentes: amb.agentes.join(", "), criadoPorId: a.userId }, select: { id: true } });
+  const r = await getPrisma().dp2Ambiente.create({ data: { tenantId: a.tenantId, companyId, ...amb, criadoPorId: a.userId }, select: { id: true } });
   await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.ambiente_criado", entityType: "Company", entityId: companyId, metadata: { ambiente: r.id, nome: amb.nome, agentes: amb.agentes } });
   revalidatePath("/dp2/configuracao");
   return { ok: true, texto: `Ambiente "${amb.nome}" cadastrado. Ele aparece no S-2240 em DP › eSocial.` };
@@ -3864,6 +3864,8 @@ export async function gerarCondicaoAmbientalAction(_: EstadoDoDp2, fd: FormData)
       setor: texto(fd, "setor") || amb?.nome || null,
       atividade: texto(fd, "atividade") || amb?.atividade || null,
       agentes: agentesDigitados.length || !amb ? agentesDigitados : lerAgentes(amb.agentes),
+      // A descrição do agente (dscAgNoc): a digitada, senão a do ambiente.
+      descricoes: { ...(amb ? descricoesDosAgentes(amb.agentes) : {}), ...descricoesDosAgentes(texto(fd, "agentes")) },
       usaEpc: amb && !texto(fd, "usaEpc") ? amb.usaEpc : epc("usaEpc"),
       usaEpi: amb && !texto(fd, "usaEpi") ? amb.usaEpi : epc("usaEpi"),
     },

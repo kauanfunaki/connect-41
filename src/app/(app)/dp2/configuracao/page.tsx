@@ -946,8 +946,8 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
               <CampoForm label="Nome (setor)" htmlFor="amb-nome">
                 <Input id="amb-nome" name="nome" maxLength={100} placeholder="Produção" required />
               </CampoForm>
-              <CampoForm label="Agentes nocivos (Tabela 24)" htmlFor="amb-agentes" dica="Separados por vírgula. Sem agente nocivo, deixe vazio.">
-                <Input id="amb-agentes" name="agentes" placeholder="01.18.001, 02.01.006" />
+              <CampoForm label="Agentes nocivos (Tabela 24)" htmlFor="amb-agentes" dica='Separados por vírgula. Os códigos "outros" (como 01.18.001) pedem a descrição depois de ":", como em 01.18.001: poeira de farinha. Sem agente nocivo, deixe vazio.'>
+                <Input id="amb-agentes" name="agentes" placeholder="01.18.001: poeira de farinha, 02.01.006" />
               </CampoForm>
               <CampoForm label="EPC" htmlFor="amb-epc">
                 <Select id="amb-epc" name="usaEpc" defaultValue="0">

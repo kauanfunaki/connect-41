@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { geradorDeId, type EmpregadorEsocial } from "./eventos";
-import { eventoS2210, eventoS2220, eventoS2240, lerAgentes, lerProcedimentos, lerResponsaveis, SEM_AGENTE_NOCIVO, type Cat } from "./sst";
+import { descricoesDosAgentes, eventoS2210, eventoS2220, eventoS2240, lerAgentes, lerAgentesComDescricao, lerProcedimentos, lerResponsaveis, SEM_AGENTE_NOCIVO, textoDosAgentes, type Cat } from "./sst";
 
 const empregador: EmpregadorEsocial = {
   cnpj: "48.291.730/0001-15",
@@ -73,6 +73,36 @@ describe("S-2240 condições ambientais", () => {
     expect(ev.xml).toContain("<agNoc><codAgNoc>02.01.006</codAgNoc><tpAval>2</tpAval><epcEpi><utilizEPC>2</utilizEPC><utilizEPI>2</utilizEPI></epcEpi></agNoc>");
     expect(ev.xml).not.toContain(SEM_AGENTE_NOCIVO);
     expect(ev.pendencias).toEqual([expect.objectContaining({ bloqueia: false })]);
+  });
+
+  // Rejeitado na produção restrita em 08/12/2026 sem o dscAgNoc do 01.18.001.
+  it("código \"outros\" da Tabela 24 leva a descrição do agente; sem ela, bloqueia", () => {
+    const c = { inicio: "2026-12-08", setor: "Produção", atividade: "Forno e massa", agentes: ["01.18.001", "02.01.001"], usaEpc: "0", usaEpi: "0" };
+    const sem = eventoS2240(empregador, joana, c, resp, id());
+    expect(sem.pendencias).toContainEqual(expect.objectContaining({ bloqueia: true, texto: expect.stringContaining("01.18.001") }));
+    const com = eventoS2240(empregador, joana, { ...c, descricoes: { "01.18.001": "Poeira de farinha" } }, resp, id());
+    expect(com.pendencias.every((p) => !p.bloqueia)).toBe(true);
+    expect(com.xml).toContain("<agNoc><codAgNoc>01.18.001</codAgNoc><dscAgNoc>Poeira de farinha</dscAgNoc><tpAval>2</tpAval>");
+    // O 02.01.001 não está na lista do leiaute: sai sem descrição.
+    expect(com.xml).toContain("<agNoc><codAgNoc>02.01.001</codAgNoc><tpAval>2</tpAval>");
+  });
+});
+
+describe("agentes digitados com a descrição", () => {
+  it("lê o código e a descrição depois de \":\" ou \"=\", com vírgula, ponto e vírgula ou espaço", () => {
+    expect(lerAgentesComDescricao("01.18.001: poeira de farinha, 02.01.001").agentes).toEqual([
+      { codigo: "01.18.001", descricao: "poeira de farinha" },
+      { codigo: "02.01.001", descricao: null },
+    ]);
+    expect(lerAgentesComDescricao("01.18.001 02.01.006;05.01.001 = calor do forno").agentes.map((a) => a.descricao)).toEqual([null, null, "calor do forno"]);
+    expect(descricoesDosAgentes("01.18.001: poeira, farinha")).toEqual({ "01.18.001": "poeira, farinha" });
+    expect(textoDosAgentes(lerAgentesComDescricao("01.18.001 : poeira ;02.01.001").agentes)).toBe("01.18.001: poeira, 02.01.001");
+  });
+
+  it("aponta o que não é código nem descrição", () => {
+    expect(lerAgentesComDescricao("XYZ").invalidos).toEqual(["XYZ"]);
+    expect(lerAgentesComDescricao("01.18.001 0118001").invalidos).toEqual(["0118001"]);
+    expect(lerAgentesComDescricao("").invalidos).toEqual([]);
   });
 });
 

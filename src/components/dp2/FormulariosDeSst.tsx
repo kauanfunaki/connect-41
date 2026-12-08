@@ -122,8 +122,8 @@ export function FormulariosDeSst({ pessoas, ambientes = [], medicos = [] }: { pe
               <CampoForm label="Setor" htmlFor="setor">
                 <Input id="setor" name="setor" maxLength={100} placeholder="Produção" />
               </CampoForm>
-              <CampoForm label="Agentes nocivos (Tabela 24)" htmlFor="agentes" dica={`Separados por vírgula. Sem agente nocivo, deixe vazio: o evento sai com ${SEM_AGENTE_NOCIVO} (ausência de agente).`}>
-                <Input id="agentes" name="agentes" placeholder="01.18.001, 02.01.006" />
+              <CampoForm label="Agentes nocivos (Tabela 24)" htmlFor="agentes" dica={`Separados por vírgula. Os códigos "outros" (como 01.18.001) pedem a descrição depois de ":", como em 01.18.001: poeira de farinha. Sem agente nocivo, deixe vazio: o evento sai com ${SEM_AGENTE_NOCIVO} (ausência de agente).`}>
+                <Input id="agentes" name="agentes" placeholder="01.18.001: poeira de farinha, 02.01.006" />
               </CampoForm>
               <CampoForm label="Atividade" htmlFor="atividade" className="sm:col-span-2">
                 <Textarea id="atividade" name="atividade" rows={2} maxLength={999} />
