@@ -2150,13 +2150,17 @@ export async function importarFeriadosAction(_: EstadoDoDp2, fd: FormData): Prom
   if (!a) return SEM_PERMISSAO;
   const linhas = lerPlanilhaDeFeriados(texto(fd, "planilha"));
   if (linhas.length === 0) return erro("Cole as linhas da planilha: UF; código IBGE; município; data ou regra; nome.");
+  // As válidas entram e as recusadas voltam com o motivo (08/12/2026, funcionalidade-863):
+  // era tudo ou nada, e o critério pede importar as válidas.
   const erros = linhas.filter((l) => l.erro);
-  if (erros.length) return erro(`Nada foi importado. ${erros.slice(0, 5).map((l) => `Linha ${l.linha}: ${l.erro}`).join(" ")}${erros.length > 5 ? ` E mais ${erros.length - 5}.` : ""}`);
+  const validas = linhas.filter((l) => !l.erro);
+  const recusadas = erros.length ? ` ${erros.length} linha(s) recusada(s): ${erros.slice(0, 5).map((l) => `Linha ${l.linha}: ${l.erro}`).join(" ")}${erros.length > 5 ? ` E mais ${erros.length - 5}.` : ""}` : "";
+  if (validas.length === 0) return erro(`Nada foi importado.${recusadas}`);
   const prisma = getPrisma();
   const existentes = await prisma.dp2Feriado.findMany({ where: { tenantId: a.tenantId }, select: { uf: true, codMunicipioIbge: true, data: true, regra: true } });
   const chave = (uf: string, ibge: string | null, data: string | null, regra: string | null) => `${uf}|${ibge ?? ""}|${data ? data.slice(5) : ""}|${regra ?? ""}`;
   const ja = new Set(existentes.map((e) => chave(e.uf, e.codMunicipioIbge, e.data ? e.data.toISOString().slice(0, 10) : null, e.regra)));
-  const novos = linhas.map((l) => l.feriado!).filter((f) => {
+  const novos = validas.map((l) => l.feriado!).filter((f) => {
     const k = chave(f.uf, f.codMunicipioIbge, f.data, f.regra);
     if (ja.has(k)) return false;
     ja.add(k);
@@ -2167,9 +2171,9 @@ export async function importarFeriadosAction(_: EstadoDoDp2, fd: FormData): Prom
       data: novos.map((f) => ({ tenantId: a.tenantId, nome: f.nome, uf: f.uf, codMunicipioIbge: f.codMunicipioIbge, municipio: f.municipio, data: f.data ? new Date(`${f.data}T00:00:00Z`) : null, fixo: f.fixo, regra: f.regra, criadoPorId: a.userId })),
     });
   }
-  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.feriados_importados", entityType: "Company", entityId: texto(fd, "companyId") || undefined, metadata: { linhas: linhas.length, importados: novos.length } });
+  await logAudit({ tenantId: a.tenantId, userId: a.userId, action: "folha.feriados_importados", entityType: "Company", entityId: texto(fd, "companyId") || undefined, metadata: { linhas: linhas.length, importados: novos.length, recusadas: erros.length } });
   revalidatePath("/dp2/configuracao");
-  return { ok: true, texto: `${novos.length} feriado(s) importado(s)${linhas.length > novos.length ? `; ${linhas.length - novos.length} já estavam cadastrados` : ""}.` };
+  return { ok: true, texto: `${novos.length} feriado(s) importado(s)${validas.length > novos.length ? `; ${validas.length - novos.length} já estavam cadastrados` : ""}.${recusadas}` };
 }
 
 export async function excluirFeriadoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {

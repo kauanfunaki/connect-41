@@ -38,7 +38,7 @@ const NOME_EPC_EPI: Record<string, string> = { "0": "Não se aplica", "1": "Não
 const fmt = (v: number, casas = 2) => new Intl.NumberFormat("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: 4 }).format(v);
 
 /** Como o DP 2 calcula a empresa em foco (11/11/2026): convenção coletiva e encargos patronais. */
-export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { searchParams: Promise<{ empresa?: string }> }) {
+export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { searchParams: Promise<{ empresa?: string; feriados?: string }> }) {
   const params = await searchParams;
   const tela = await abrirTelaDeEmpresaDoDp2("dp2_configuracao", params.empresa);
   const cabecalho = <PageHeader title="Configuração da empresa" />;
@@ -89,7 +89,11 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
   ]);
   const hoje = new Date().toISOString().slice(0, 10);
   // Feriados estaduais e municipais (funcionalidade-863): a base do Connect e os cadastrados, os desta empresa no ano.
-  const anoDosFeriados = Number(hoje.slice(0, 4));
+  // O ano da lista vem do endereço (08/12/2026): em dezembro o DP já cadastra e confere os do ano seguinte.
+  const anoDeHoje = Number(hoje.slice(0, 4));
+  const anoPedido = Number(params.feriados);
+  const anoDosFeriados = Number.isInteger(anoPedido) && Math.abs(anoPedido - anoDeHoje) <= 5 ? anoPedido : anoDeHoje;
+  const linkDoAno = (ano: number) => `/dp2/configuracao?${params.empresa ? `empresa=${encodeURIComponent(params.empresa)}&` : ""}feriados=${ano}`;
   const fichaDoLocal = await getPrisma().company.findFirst({ where: { id: tela.empresa.id, tenantId: tela.tenantId }, select: { stateCode: true, city: true, codMunicipioIbge: true } });
   const empresaComLocal = { uf: fichaDoLocal?.stateCode?.toUpperCase() ?? null, cidade: fichaDoLocal?.city ?? null, ibge: fichaDoLocal?.codMunicipioIbge ?? null };
   const localDaEmpresa = empresaComLocal.uf ? `${empresaComLocal.cidade ? `${empresaComLocal.cidade}/` : ""}${empresaComLocal.uf}${empresaComLocal.ibge ? ` (IBGE ${empresaComLocal.ibge})` : " (sem o código IBGE do município)"}` : "sem UF no cadastro";
@@ -733,8 +737,18 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
       <Secao
         titulo="Feriados estaduais e municipais"
         className="mt-5"
-        apoio={`Somam aos nacionais nos dias úteis e de descanso do mês: o DSR sobre as horas extras, o vale-transporte e a contagem de dias. A base do Connect traz os estaduais das 27 UFs e os municipais das capitais; os dos demais municípios se cadastram aqui, um a um ou por planilha (funcionalidade-863).`}
+        apoio={`Somam aos nacionais nos dias úteis e de descanso do mês: o DSR sobre as horas extras, o vale-transporte e a contagem de dias. A base do Connect traz os estaduais das 27 UFs e os municipais das capitais; os dos demais municípios se cadastram aqui, um a um ou por planilha.`}
         detalhe={localDaEmpresa}
+        acao={
+          <div className="flex items-center gap-2">
+            <Button href={linkDoAno(anoDosFeriados - 1)} variant="ghost" size="sm" aria-label={`Feriados de ${anoDosFeriados - 1}`}>
+              ← {anoDosFeriados - 1}
+            </Button>
+            <Button href={linkDoAno(anoDosFeriados + 1)} variant="ghost" size="sm" aria-label={`Feriados de ${anoDosFeriados + 1}`}>
+              {anoDosFeriados + 1} →
+            </Button>
+          </div>
+        }
       >
         {feriadosDaEmpresaNoAno.length > 0 ? (
           <TabelaPadrao className="mb-4">
@@ -788,15 +802,20 @@ export default async function ConfiguracaoDaEmpresaNoDp2({ searchParams }: { sea
             {empresaComLocal.uf && (
               <FormularioDoDp2 acao={cadastrarFeriadoAction} rotulo="Cadastrar feriado" rotuloEnviando="Cadastrando…" variante="secondary">
                 <input type="hidden" name="uf" value={empresaComLocal.uf} />
-                <input type="hidden" name="codMunicipioIbge" value={empresaComLocal.ibge ?? ""} />
+                {empresaComLocal.ibge && <input type="hidden" name="codMunicipioIbge" value={empresaComLocal.ibge} />}
                 <input type="hidden" name="municipio" value={empresaComLocal.cidade ?? ""} />
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
                   <CampoForm label="Abrangência" htmlFor="fer-abrangencia">
                     <Select id="fer-abrangencia" name="abrangencia" defaultValue={empresaComLocal.ibge ? "MUNICIPAL" : "ESTADUAL"}>
-                      {empresaComLocal.ibge && <option value="MUNICIPAL">Município ({empresaComLocal.cidade ?? empresaComLocal.ibge})</option>}
+                      <option value="MUNICIPAL">Município ({empresaComLocal.cidade ?? empresaComLocal.ibge ?? "da empresa"})</option>
                       <option value="ESTADUAL">Estado ({empresaComLocal.uf})</option>
                     </Select>
                   </CampoForm>
+                  {!empresaComLocal.ibge && (
+                    <CampoForm label="Código IBGE do município" htmlFor="fer-ibge" dica="O cadastro da empresa está sem ele. Só para o municipal.">
+                      <Input id="fer-ibge" name="codMunicipioIbge" inputMode="numeric" maxLength={7} placeholder="4106902" />
+                    </CampoForm>
+                  )}
                   <CampoForm label="Repete" htmlFor="fer-tipo">
                     <Select id="fer-tipo" name="tipo" defaultValue="FIXO">
                       <option value="FIXO">Todo ano, no mesmo dia</option>
