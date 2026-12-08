@@ -122,6 +122,7 @@ import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
 import { dadosDoDesligamento, DESFAZ_O_DESLIGAMENTO } from "@/lib/dp/ciclo";
 import { lancarHorasExtrasDaCompetencia, lancarHorasExtrasDaEmpresa } from "@/lib/dp/horasExtrasServidor";
 import { lancarFaltasDaCompetencia } from "@/lib/dp2/ausenciasServidor";
+import { textoDaReabertura } from "@/lib/dp2/reabertura";
 import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
 import { salarioRestritoNoModulo } from "@/lib/dp2/salarioRestritoServidor";
 import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
@@ -233,6 +234,13 @@ export async function reabrirCompetenciaAction(_: EstadoDoDp2, fd: FormData): Pr
   const motivo = texto(fd, "motivo");
   if (motivo.length < 5) return erro("Diga por que está reabrindo.");
   await getPrisma().dp2Competencia.update({ where: { id }, data: { situacao: "CALCULADA", fechadaEm: null, fechadaPorId: null } });
+  // As faltas e as horas extras aprovadas que esperavam a competência
+  // reaberta entram nela, como a mensagem da falta promete ("reabra para a
+  // falta descontar") — 08/12/2026, BUG-1273. Antes só entravam na abertura.
+  // Só a mensal tem lançamentos assim (as duas leituras ignoram o 13º); se
+  // algo entra, a competência volta a aberta, para calcular de novo.
+  const horasExtras = await lancarHorasExtrasDaCompetencia(a.tenantId, id, a.userId);
+  const faltas = await lancarFaltasDaCompetencia(a.tenantId, id, a.userId);
   // Período fechado também no eSocial (S-1299 aceito): o S-1298 sai junto, se o eSocial do DP 2 está ligado (funcionalidade-754).
   const comEsocial = await podeNoModulo(a.ctx, "dp2_esocial", "agir");
   const reabertura = comEsocial ? await gerarReabertura(a.tenantId, id, a.userId) : null;
@@ -242,11 +250,11 @@ export async function reabrirCompetenciaAction(_: EstadoDoDp2, fd: FormData): Pr
     action: "folha.competencia_reaberta",
     entityType: "Dp2Competencia",
     entityId: id,
-    metadata: { motivo, s1298: reabertura?.ok ?? false },
+    metadata: { motivo, s1298: reabertura?.ok ?? false, horasExtras, faltas },
   });
   revalidarCompetencia(id);
   if (reabertura?.ok) revalidatePath("/dp2/esocial");
-  return { ok: true, texto: reabertura?.ok ? "Competência reaberta, com o S-1298 pronto na fila do eSocial." : "Competência reaberta." };
+  return { ok: true, texto: textoDaReabertura(reabertura?.ok ?? false, horasExtras, faltas) };
 }
 
 // ─── Acerto da data de pagamento (01/12/2026, melhoria-866) ─────────────────
