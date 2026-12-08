@@ -9,6 +9,8 @@ import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
+import { salarioRestritoNoModulo } from "@/lib/dp2/salarioRestritoServidor";
+import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
 import { nomeExibicao } from "@/lib/companyName";
 import { formatCalendarDate, formatCpf, formatDocumento } from "@/lib/format";
 import { guardarArquivo } from "@/lib/drive/servidor";
@@ -22,6 +24,9 @@ import { somarProvisoes, type CalculoDoRelatorio } from "./relatoriosDaFolha";
 
 const n = (v: unknown) => Number(v ?? 0);
 
+/** A competência serve também ao 13º salário. */
+const MODULOS_DA_COMPETENCIA = ["dp2_competencia", "dp2_decimo"] as const;
+
 /** A competência para uma rota de download: escritório, módulo e faixa conferidos. */
 export async function competenciaParaBaixar(id: string) {
   const ctx = await getAuthContext();
@@ -32,6 +37,11 @@ export async function competenciaParaBaixar(id: string) {
   if (!comp) return { erro: "Competência não encontrada.", status: 404 } as const;
   const foraDoFoco = await recusaDoDp2(ctx, [comp.companyId]);
   if (foraDoFoco) return { erro: foraDoFoco, status: 403 } as const;
+  // Holerite, relatórios, remessa e recibos trazem o salário: sem a permissão,
+  // a empresa do escritório (e quem entra só pelo "Também em…") fica restrita —
+  // provisório até a decisão, regra em src/lib/dp2/salarioRestrito.ts.
+  const restrito = await salarioRestritoNoModulo(ctx, MODULOS_DA_COMPETENCIA, comp.companyId);
+  if (restrito) return { erro: TEXTO_DO_SALARIO_RESTRITO[restrito], status: 403 } as const;
   return { ctx, comp } as const;
 }
 

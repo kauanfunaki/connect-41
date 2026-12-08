@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { salarioRestritoNoModulo } from "@/lib/dp2/salarioRestritoServidor";
+import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { recusaDoFoco } from "@/lib/empresas/focoServidor";
@@ -25,6 +27,9 @@ export async function GET(req: Request) {
   if (!(await podeNoModulo(ctx, "dp2_colaboradores", "ver"))) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
   const foraDoFoco = await recusaDoFoco(ctx, [companyId]);
   if (foraDoFoco) return NextResponse.json({ error: foraDoFoco }, { status: 403 });
+  // O documento traz o salário: provisório até a decisão (src/lib/dp2/salarioRestrito.ts).
+  const restrito = await salarioRestritoNoModulo(ctx, "dp2_colaboradores", companyId);
+  if (restrito) return NextResponse.json({ error: TEXTO_DO_SALARIO_RESTRITO[restrito] }, { status: 403 });
   const prisma = getPrisma();
   const empresa = await prisma.company.findFirst({ where: { id: companyId, tenantId: ctx.tenantId }, select: { name: true, tradeName: true, displayName: true } });
   if (!empresa) return NextResponse.json({ error: "Empresa não encontrada." }, { status: 404 });

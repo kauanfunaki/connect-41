@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { salarioRestritoNoModulo } from "@/lib/dp2/salarioRestritoServidor";
+import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
 import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { recusaDoDp2 } from "@/lib/dp2/recusaDoDp2";
@@ -34,6 +36,9 @@ export async function GET(req: Request) {
   if (!pessoa?.currentCompanyId) return NextResponse.json({ error: "Colaborador não encontrado." }, { status: 404 });
   const foraDoFoco = await recusaDoDp2(ctx, [pessoa.currentCompanyId]);
   if (foraDoFoco) return NextResponse.json({ error: foraDoFoco }, { status: 403 });
+  // O documento traz o salário: provisório até a decisão (src/lib/dp2/salarioRestrito.ts).
+  const restrito = await salarioRestritoNoModulo(ctx, "dp2_colaboradores", pessoa.currentCompanyId);
+  if (restrito) return NextResponse.json({ error: TEXTO_DO_SALARIO_RESTRITO[restrito] }, { status: 403 });
   const inicio = new Date(Date.UTC(ano, 0, 1));
   const fim = new Date(Date.UTC(ano, 11, 31));
   const [empresa, calculos, ferias, rescisoes] = await Promise.all([

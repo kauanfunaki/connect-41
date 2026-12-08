@@ -224,8 +224,11 @@ e sem contrato e quantas linhas do DP atual ninguém lê mais.
 
 - **O Recrutamento vê o salário do contrato**: com o "Também em…" copiado do
   Quadro, quem é do Recrutamento abre DP › Colaboradores, que mostra o salário
-  do contrato. Se não for para ver, tire o Recrutamento do "Também em…" da
-  tela (Configurações › Setores e módulos).
+  do contrato. **Provisório desde 08/12/2026, até a decisão**: quem entra na
+  tela só pelo "Também em…" (não é do setor dono nem Administrador/Diretoria)
+  e não tem a permissão de ver salário vê "Restrito" — ver "Salário restrito"
+  abaixo. Para tirar de vez, tire o Recrutamento do "Também em…" da tela
+  (Configurações › Setores e módulos).
 - **Números da Home e dos Indicadores mudam de fonte**: o que era lançado à mão
   no DP atual (férias programadas, afastamentos, desligamentos) some deles;
   entra o que está gravado no DP. O DP atual só tinha dado de teste.
@@ -350,10 +353,9 @@ caminho; o que ficar de fora some com as tabelas na etapa 5.
   tem a permissão de ver salário (Configurações › Permissões › Dados
   sensíveis) vê "Restrito" na coluna de salário de DP › Colaboradores, não
   abre o contrato, e a gravação do contrato recusa. Nas clientes nada muda.
-  **Fica de fora**: a competência, o holerite e os relatórios da folha da
-  empresa do escritório mostram os valores a quem abre a tela — para
-  esconder, use a regra "Empresas que o setor vê no RH" (MEL-1142) ou
-  Manutenção › Bloqueio (decisão a confirmar com o Kauan).
+  Desde 08/12/2026 (provisório, até a decisão) a competência, o holerite e os
+  relatórios da folha da empresa do escritório também ficam restritos — ver
+  "Salário restrito" abaixo.
 - **Regra do RH** (MEL-1142) revista com o Kauan: na 41 o Recrutamento cuida
   da equipe; o DP passa a calcular a folha dela. Setor do DP com "Só as
   clientes" não vê a empresa do escritório — ajuste em Setores e módulos ›
@@ -377,8 +379,8 @@ Colaboradores — a carga não inventa salário.
 
 ### Riscos
 
-- **Salário da equipe visível na competência e no holerite** para quem abre a
-  competência da empresa do escritório (ver acima).
+- **Salário da equipe na competência e no holerite**: restrito desde
+  08/12/2026 para quem não tem a permissão (ver "Salário restrito").
 - **A equipe aparece nas listas do DP** que antes a escondiam (Colaboradores,
   competência, eSocial, indicadores do DP) — é a decisão 6.
 - **Empresa criada pelo script** num escritório que tinha a sua sem a marca:
@@ -395,6 +397,28 @@ Colaboradores — a carga não inventa salário.
 4. Usuário de outro setor: não abre nada do DP.
 5. Criar um escritório em Admin › Escritórios: ele já tem a empresa do
    escritório.
+
+### Salário restrito (08/12/2026, provisório até a decisão do Kauan)
+
+A regra mora em `src/lib/dp2/salarioRestrito.ts` (pura) e
+`salarioRestritoServidor.ts`. Sem a permissão de ver salário (Configurações ›
+Permissões › Dados sensíveis), o salário fica restrito:
+
+- para quem entra na tela **só pelo "Também em…"** (não é do setor dono, nem
+  Administrador, Super Admin ou Diretoria), em qualquer empresa;
+- na **empresa do escritório** (a regra da etapa 4), para todos.
+
+Restrito quer dizer: "Restrito" na coluna de salário de DP › Colaboradores, o
+contrato não abre e não grava, as seções com valores da folha (transparência,
+documentos do contrato, quitação, ficha financeira, informe de rendimentos,
+relatórios cadastrais, intermitentes, simulador, pró-labore, saldo inicial,
+reajuste e histórico salarial, professores, níveis salariais) somem com um
+aviso no topo; a lista de competências mostra "Restrito" no líquido; a
+competência não abre; o holerite, os relatórios, a remessa e os recibos da
+competência e os PDFs de DP › Colaboradores respondem 403. O reajuste
+coletivo, os níveis e o reajuste da hora-aula recusam.
+
+Para mudar a decisão, mude só `motivoDoSalarioRestrito`.
 
 ## Etapa 5 — A saída do DP atual (feita)
 

@@ -23,6 +23,8 @@ import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
 import { lerEmpresaEmFoco, podeUsarOFoco } from "@/lib/empresas/focoServidor";
 import { recusaDoRh } from "@/lib/setores/empresasDoRhServidor";
+import { salarioRestrito } from "@/lib/dp2/salarioRestritoServidor";
+import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
 import { formatCpf, formatInstantDateTime } from "@/lib/format";
 import { diasDoHolerite, num } from "@/lib/dp2/formato";
 import { colaboradoresDaCompetencia, configDaEmpresa, feriadosLocaisDoMes, listarRubricas, rubricasFixasDoMes, type TotaisDaCompetencia } from "@/lib/dp2/servidor";
@@ -123,6 +125,22 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
         <PageHeader title={titulo} subtitle={empresa} />
         <Aviso tom="atencao">
           Esta competência é de {empresa}, e você está trabalhando em {foco.nome}. Troque a empresa na faixa acima para abrir esta folha.
+        </Aviso>
+      </PageContainer>
+    );
+  }
+
+  // A folha mostra o salário: sem a permissão de ver salário, a competência da
+  // empresa do escritório (a etapa 4 deixou "a confirmar") e a de quem entra
+  // só pelo "Também em…" ficam restritas. Provisório até a decisão do Kauan;
+  // a regra em src/lib/dp2/salarioRestrito.ts.
+  const restrito = await salarioRestrito(ctx, setor, comp.companyId);
+  if (restrito) {
+    return (
+      <PageContainer>
+        <PageHeader title={titulo} subtitle={empresa} />
+        <Aviso tom="neutro">
+          <strong className="font-medium">Restrito.</strong> {TEXTO_DO_SALARIO_RESTRITO[restrito]}
         </Aviso>
       </PageContainer>
     );

@@ -121,7 +121,8 @@ import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
 import { dadosDoDesligamento, DESFAZ_O_DESLIGAMENTO } from "@/lib/dp/ciclo";
 import { lancarHorasExtrasDaCompetencia } from "@/lib/dp/horasExtrasServidor";
 import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
-import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
+import { salarioRestritoNoModulo } from "@/lib/dp2/salarioRestritoServidor";
+import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
 
 // Os auxiliares comuns estão em src/lib/dp2/acoesComuns.ts (01/12/2026): as
 // funcionalidades novas põem as ações em src/app/(app)/dp2/acoes/<tema>.ts.
@@ -1276,6 +1277,13 @@ export async function guardarDocumentoAction(_: EstadoDoDp2, fd: FormData): Prom
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
   const qual = texto(fd, "tipo");
+  // Os documentos do colaborador (ficha de registro, contrato…) trazem o
+  // salário: restritos como o contrato — src/lib/dp2/salarioRestrito.ts. O
+  // quadro de horário e a movimentação não trazem.
+  if (qual !== "QUADRO" && qual !== "MOVIMENTACAO") {
+    const restrito = await salarioRestritoNoModulo(a.ctx, "dp2_colaboradores", companyId);
+    if (restrito) return erro(TEXTO_DO_SALARIO_RESTRITO[restrito]);
+  }
   let doc: Awaited<ReturnType<typeof quadroDeHorarioDaEmpresa>>;
   if (qual === "QUADRO") doc = await quadroDeHorarioDaEmpresa(a.tenantId, companyId);
   else if (qual === "MOVIMENTACAO") doc = await movimentacaoDaEmpresa(a.tenantId, companyId, texto(fd, "de"), texto(fd, "ate"));
@@ -1504,6 +1512,9 @@ export async function reajusteColetivoAction(_: EstadoDoDp2, fd: FormData): Prom
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
+  // Mexe no salário (ou o mostra): restrito como o contrato — src/lib/dp2/salarioRestrito.ts.
+  const restrito = await salarioRestritoNoModulo(a.ctx, "dp2_colaboradores", companyId);
+  if (restrito) return erro(TEXTO_DO_SALARIO_RESTRITO[restrito]);
   const lido = lerReajuste({ percentual: texto(fd, "percentual"), piso: texto(fd, "piso"), data: texto(fd, "data"), motivo: texto(fd, "motivo") });
   if (!lido.ok) return erro(lido.erro);
   const r = lido.reajuste;
@@ -1890,6 +1901,9 @@ export async function aplicarNiveisAction(_: EstadoDoDp2, fd: FormData): Promise
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
+  // Mexe no salário (ou o mostra): restrito como o contrato — src/lib/dp2/salarioRestrito.ts.
+  const restrito = await salarioRestritoNoModulo(a.ctx, "dp2_colaboradores", companyId);
+  if (restrito) return erro(TEXTO_DO_SALARIO_RESTRITO[restrito]);
   const data = texto(fd, "data");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return erro("Informe a data em que o novo salário vale.");
   const prisma = getPrisma();
@@ -1949,6 +1963,9 @@ export async function reajusteDaHoraAulaAction(_: EstadoDoDp2, fd: FormData): Pr
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
+  // Mexe no salário (ou o mostra): restrito como o contrato — src/lib/dp2/salarioRestrito.ts.
+  const restrito = await salarioRestritoNoModulo(a.ctx, "dp2_colaboradores", companyId);
+  if (restrito) return erro(TEXTO_DO_SALARIO_RESTRITO[restrito]);
   const lido = lerReajusteDaHoraAula({ percentual: texto(fd, "percentual"), novoValor: texto(fd, "novoValor"), data: texto(fd, "data"), motivo: texto(fd, "motivo") });
   if (!lido.ok) return erro(lido.erro);
   const r = lido.reajuste;
@@ -2607,11 +2624,12 @@ export async function salvarVinculoAction(_: EstadoDoDp2, fd: FormData): Promise
   if (!pessoa?.currentCompanyId) return erro("Colaborador não encontrado em uma empresa.");
   const recusa = await recusaDoDp2(a.ctx, [pessoa.currentCompanyId]);
   if (recusa) return erro(recusa);
-  // O contrato da equipe do escritório tem o salário, dado sensível (etapa 4
-  // do DP único): só quem pode ver salário grava, como a tela mostra.
-  if ((await empresasDoEscritorio(a.tenantId)).includes(pessoa.currentCompanyId) && !(await canViewSensitiveField(a.ctx, "SALARIO"))) {
-    return erro("O salário da equipe do escritório é dado sensível: só quem tem a permissão de ver salário grava o contrato.");
-  }
+  // O contrato tem o salário, dado sensível: na empresa do escritório (etapa 4
+  // do DP único) e para quem entra só pelo "Também em…" (08/12/2026), só quem
+  // pode ver salário grava, como a tela mostra. Provisório até a decisão; a
+  // regra em src/lib/dp2/salarioRestrito.ts.
+  const restrito = await salarioRestritoNoModulo(a.ctx, "dp2_colaboradores", pessoa.currentCompanyId);
+  if (restrito) return erro(TEXTO_DO_SALARIO_RESTRITO[restrito]);
 
   const salarioBase = lerNumero(texto(fd, "salarioBase"));
   if (!salarioValido(salarioBase, texto(fd, "categoria"))) return erro(SALARIO_OBRIGATORIO);

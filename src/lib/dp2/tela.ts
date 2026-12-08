@@ -30,6 +30,8 @@ export async function abrirTelaDeEmpresaDoDp2(modulo: string, pedida: string | u
     empresa,
     foco,
     temEmpresas: empresas.length > 0,
+    /** Os setores da tela, o dono primeiro (a regra do salário restrito lê). */
+    setores: setor,
     podeAgir: canActOnSector(ctx, setor),
     podeGerir: canManageSector(ctx, setor),
   };
