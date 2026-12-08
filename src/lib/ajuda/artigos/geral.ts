@@ -99,12 +99,19 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
       {
         titulo: "Como escolher o que o Meu dia mostra",
         passos: [
-          "Clique em “Configurar”, no topo da tela. Um painel abre no próprio botão.",
-          "Em “Nas listas”, ligue ou desligue o que entra nas listas: atividades do Quadro de tarefas, processos, pendências com o cliente, solicitações e transferências.",
-          "Em “Ao lado”, ligue ou desligue os blocos da direita: “Próximas reuniões”, “No Societário, com você” e “Prazos da semana”.",
-          "Cada troca vale na hora, e a tela atrás do painel já mostra o resultado. Para fechar, clique fora do painel.",
-          "Para voltar ao que o seu setor usa, clique em “Voltar ao padrão do setor”.",
-          "Quem coordena um setor escolhe também, em “Para quem”, o padrão do setor ou o de alguém da equipe.",
+          "Clique em “Personalizar”, no topo da tela. Os blocos ganham um contorno tracejado e aparece a faixa “Editando o Meu dia”.",
+          "Arraste um bloco pela alça (os pontinhos à esquerda do nome) para trocar a ordem dentro da coluna. Pelo teclado: foque a alça e use as setas.",
+          "Clique no olho de um bloco para escondê-lo. O bloco com cadeado foi fixado pelo seu setor e não sai.",
+          "Na engrenagem das listas, ligue ou desligue o que entra nelas: atividades do Quadro de tarefas, processos, pendências com o cliente, solicitações e transferências.",
+          "Clique em “Adicionar bloco”, no fim da coluna, para abrir a galeria: lá estão os blocos escondidos e os outros, como “Feitos na semana”, “Chamados que abri” e “Aniversários e ausências”. Se o seu setor tem modelos por função, escolha um em “Modelo”.",
+          "Clique em “Concluir” para salvar. “Restaurar padrão” volta ao que o seu setor usa.",
+        ],
+      },
+      {
+        titulo: "Como configurar o Meu dia da equipe",
+        passos: [
+          "Quem coordena um setor clica em “Configurar”, no topo da tela.",
+          "Em “Para quem”, escolha alguém da equipe ou o padrão do setor, e ligue ou desligue os blocos. No padrão do setor, o cadeado fixa o bloco para todos.",
         ],
       },
       {
@@ -114,6 +121,7 @@ export const ARTIGOS_GERAIS: ArtigoDeAjuda[] = [
           "As listas passam a mostrar o trabalho dos setores que você coordena, com o nome de quem responde por cada item.",
           "Em “Carga do time”, veja quantos itens cada pessoa tem em aberto, quantos estão atrasados e quantos estão parados.",
           "Fique de olho no aviso “sem responsável”: são itens que ninguém assumiu.",
+          "No seu Meu dia, adicione pela galeria “Minha equipe hoje” (quem está fora hoje e quem tem atraso), “Carga por pessoa” e “Transferências a distribuir”.",
         ],
       },
     ],

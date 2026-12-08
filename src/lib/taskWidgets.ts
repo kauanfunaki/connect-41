@@ -56,7 +56,13 @@ export type TaskWidgetKey =
   | "societario-licencas"
   | "societario-certidoes"
   | "recrutamento-candidaturas"
-  | "recrutamento-vagas";
+  | "recrutamento-vagas"
+  | "feitos-semana"
+  | "solicitacoes-atrasadas"
+  | "carga-por-pessoa"
+  | "equipe-hoje"
+  | "chamados-abertos"
+  | "aniversarios-ausencias";
 
 // Onde o bloco mora no layout de duas colunas. Assim como na Home, a coluna é
 // do Design System e não é configurável — decide-se o que aparece, não onde.
@@ -88,7 +94,13 @@ export type IconeDoBloco =
   | "licenca"
   | "certidao"
   | "candidatura"
-  | "vaga";
+  | "vaga"
+  | "feito"
+  | "solicitacao"
+  | "carga"
+  | "equipe"
+  | "chamado"
+  | "aniversario";
 
 export type TaskWidgetDef = {
   key: TaskWidgetKey;
@@ -106,6 +118,16 @@ export type TaskWidgetDef = {
   modulo?: { codigo: string; nivel: "ver" | "agir" };
   /** Fora do padrão do código: só aparece para quem liga — o "adicionar" do catálogo. */
   foraDoPadrao?: true;
+  /**
+   * Só para quem coordena uma equipe — quem tem o "Meu time" (`recorteDaGestao`):
+   * os blocos que leem o trabalho dos outros (Notion 07/12, MEL-1185).
+   */
+  daCoordenacao?: true;
+  /**
+   * Tem ajuste na engrenagem do modo de edição (Notion 07/12, MEL-1185): as
+   * listas, cujas fontes (as origens) se escolhem ali.
+   */
+  comFontes?: true;
 };
 
 export const TASK_WIDGETS: TaskWidgetDef[] = [
@@ -153,6 +175,7 @@ export const TASK_WIDGETS: TaskWidgetDef[] = [
     slot: "main",
     grupo: "bloco",
     icone: "alarme",
+    comFontes: true,
   },
   {
     key: "bpo-contas-hoje",
@@ -266,15 +289,19 @@ export const TASK_WIDGETS: TaskWidgetDef[] = [
     modulo: { codigo: "contabil_revisao", nivel: "ver" },
   },
   {
+    // A chave ficou com o nome do Contábil, onde o bloco nasceu (02/12/2026):
+    // ela está gravada no Meu dia das pessoas e no modelo "Coordenação do
+    // Contábil". Desde 07/12/2026 (Notion 07/12, MEL-1185) vale para os
+    // setores que a pessoa coordena, a mesma regra da aba "A distribuir".
     key: "contabil-transferencias",
     label: "Transferências a distribuir",
-    description: "As transferências que chegaram ao Contábil e ainda não têm responsável.",
+    description: "As transferências que chegaram aos setores que você coordena e ainda não têm responsável.",
     slot: "main",
     grupo: "bloco",
     icone: "transferencia",
-    setores: ["contabil"],
     // Só a coordenação distribui: fora do padrão, no modelo "Coordenação do Contábil".
     foraDoPadrao: true,
+    daCoordenacao: true,
   },
   {
     key: "societario-licencas",
@@ -323,6 +350,7 @@ export const TASK_WIDGETS: TaskWidgetDef[] = [
     slot: "main",
     grupo: "bloco",
     icone: "andando",
+    comFontes: true,
   },
   {
     key: "fila",
@@ -331,6 +359,41 @@ export const TASK_WIDGETS: TaskWidgetDef[] = [
     slot: "main",
     grupo: "bloco",
     icone: "comecar",
+    comFontes: true,
+  },
+  // ─── A galeria do Meu dia (07/12/2026, Notion 07/12, ponto 5 · A, MEL-1185) ───
+  // Blocos novos com o que o Connect já guarda, todos fora do padrão: entram
+  // pelo "+ Adicionar bloco" do modo de edição. As consultas estão em
+  // src/lib/meuDia/blocosDaPessoa.ts e blocosDaEquipe.ts; "Feitos na semana" é
+  // uma lista dos mesmos itens das outras.
+  {
+    key: "feitos-semana",
+    label: "Feitos na semana",
+    description: "O que você concluiu nos últimos 7 dias.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "feito",
+    foraDoPadrao: true,
+    comFontes: true,
+  },
+  {
+    key: "solicitacoes-atrasadas",
+    label: "Solicitações com resposta atrasada",
+    description: "Os pedidos dos clientes pelo portal, na sua fila, que passaram do prazo sem a primeira resposta.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "solicitacao",
+    foraDoPadrao: true,
+  },
+  {
+    key: "carga-por-pessoa",
+    label: "Carga por pessoa",
+    description: "Quanto cada pessoa da sua equipe tem em aberto, com os atrasados.",
+    slot: "main",
+    grupo: "bloco",
+    icone: "carga",
+    foraDoPadrao: true,
+    daCoordenacao: true,
   },
   {
     key: "reunioes",
@@ -358,6 +421,34 @@ export const TASK_WIDGETS: TaskWidgetDef[] = [
     slot: "side",
     grupo: "bloco",
     icone: "calendario",
+  },
+  {
+    key: "equipe-hoje",
+    label: "Minha equipe hoje",
+    description: "Quem da sua equipe está de férias, afastado ou de folga hoje, e quem tem atividade atrasada.",
+    slot: "side",
+    grupo: "bloco",
+    icone: "equipe",
+    foraDoPadrao: true,
+    daCoordenacao: true,
+  },
+  {
+    key: "chamados-abertos",
+    label: "Chamados que abri",
+    description: "Os seus chamados ainda em aberto, com a situação de cada um.",
+    slot: "side",
+    grupo: "bloco",
+    icone: "chamado",
+    foraDoPadrao: true,
+  },
+  {
+    key: "aniversarios-ausencias",
+    label: "Aniversários e ausências",
+    description: "Os aniversários e as férias e ausências de quem trabalha nos seus setores, nos próximos 7 dias.",
+    slot: "side",
+    grupo: "bloco",
+    icone: "aniversario",
+    foraDoPadrao: true,
   },
 ];
 
@@ -423,7 +514,16 @@ function soBlocos(keys: readonly TaskWidgetKey[]): TaskWidgetKey[] {
  * A configuração gravada: as chaves visíveis, as que ela conhece (as que
  * existiam quando foi gravada) e, no padrão do setor, as fixas (02/12/2026).
  */
-export type BlocosGravados = { visiveis: TaskWidgetKey[]; conhecidas: TaskWidgetKey[]; fixos: TaskWidgetKey[] };
+export type BlocosGravados = {
+  visiveis: TaskWidgetKey[];
+  conhecidas: TaskWidgetKey[];
+  fixos: TaskWidgetKey[];
+  /**
+   * A ordem que a pessoa arrumou no modo de edição (07/12/2026, MEL-1185), só
+   * dos blocos. Vazia: a do catálogo. No mesmo JSON, sem migration.
+   */
+  ordem: TaskWidgetKey[];
+};
 
 // Nunca confia no conteúdo da coluna: JSON quebrado ou de outro formato é
 // "sem configuração" (null), chave que já não existe ou repetida cai fora.
@@ -436,13 +536,14 @@ export function lerBlocosGravados(raw: string | null | undefined): BlocosGravado
   } catch {
     return null;
   }
-  if (Array.isArray(parsed)) return { visiveis: limpar(parsed), conhecidas: [...LEGACY_TASK_WIDGETS], fixos: [] };
+  if (Array.isArray(parsed)) return { visiveis: limpar(parsed), conhecidas: [...LEGACY_TASK_WIDGETS], fixos: [], ordem: [] };
   if (parsed && typeof parsed === "object" && Array.isArray((parsed as { visiveis?: unknown }).visiveis)) {
-    const o = parsed as { visiveis: unknown; conhecidas?: unknown; fixos?: unknown };
+    const o = parsed as { visiveis: unknown; conhecidas?: unknown; fixos?: unknown; ordem?: unknown };
     return {
       visiveis: limpar(o.visiveis),
       conhecidas: Array.isArray(o.conhecidas) ? limpar(o.conhecidas) : [...CHAVES_DE_10_11],
       fixos: soBlocos(limpar(o.fixos)),
+      ordem: soBlocos(limpar(o.ordem)),
     };
   }
   return null;
@@ -480,12 +581,40 @@ export function fixosGravados(raw: string | null | undefined): TaskWidgetKey[] {
  */
 export function serializeTaskWidgets(
   keys: readonly TaskWidgetKey[],
-  opcoes: { conhecidas?: readonly TaskWidgetKey[]; fixos?: readonly TaskWidgetKey[] } = {},
+  opcoes: { conhecidas?: readonly TaskWidgetKey[]; fixos?: readonly TaskWidgetKey[]; ordem?: readonly TaskWidgetKey[] } = {},
 ): string {
   const fixos = soBlocos(limpar(opcoes.fixos ?? []));
   const visiveis = limpar([...keys, ...fixos]);
   const conhecidas = limpar([...(opcoes.conhecidas ?? TODAS_AS_CHAVES), ...visiveis]);
-  return JSON.stringify(fixos.length ? { visiveis, conhecidas, fixos } : { visiveis, conhecidas });
+  const ordem = soBlocos(limpar(opcoes.ordem ?? []));
+  return JSON.stringify({ visiveis, conhecidas, ...(fixos.length ? { fixos } : {}), ...(ordem.length ? { ordem } : {}) });
+}
+
+/** A ordem que a pessoa arrumou (07/12/2026, MEL-1185); sem configuração ou sem ordem, vazia. */
+export function ordemGravada(raw: string | null | undefined): TaskWidgetKey[] {
+  return lerBlocosGravados(raw)?.ordem ?? [];
+}
+
+/**
+ * Os blocos visíveis em cada coluna, na ordem que a pessoa arrumou: primeiro
+ * os da `ordem`, na ordem dela; o que ela não arrumou (bloco ligado depois,
+ * ou o fixo do setor), no fim da coluna, na ordem do catálogo. A coluna é do
+ * bloco — a arrumação só ordena dentro dela, como no Início.
+ */
+export function blocosNasColunas(
+  visiveis: readonly TaskWidgetKey[],
+  ordem: readonly TaskWidgetKey[],
+): Record<TaskWidgetSlot, TaskWidgetKey[]> {
+  const ligados = new Set(visiveis);
+  const posicao = new Map(ordem.map((k, i) => [k, i]));
+  const blocos = TASK_WIDGETS.filter((w) => w.grupo === "bloco" && ligados.has(w.key));
+  const naOrdem = (slot: TaskWidgetSlot) =>
+    blocos
+      .filter((w) => w.slot === slot)
+      .map((w, i) => ({ k: w.key, p: posicao.get(w.key) ?? ordem.length + i }))
+      .sort((a, b) => a.p - b.p)
+      .map((x) => x.k);
+  return { main: naOrdem("main"), side: naOrdem("side") };
 }
 
 /**

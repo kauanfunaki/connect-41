@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getPrisma } from "@/lib/prisma";
 import { getAuthContext } from "@/lib/auth/context";
-import { serializeTaskWidgets, type TaskWidgetKey } from "@/lib/taskWidgets";
+import { ordemGravada, serializeTaskWidgets, type TaskWidgetKey } from "@/lib/taskWidgets";
 import type { ActionState } from "@/lib/actionState";
 import { isPrismaMissingTableError } from "@/lib/prismaErrors";
 import { logAudit } from "@/lib/audit";
@@ -43,8 +43,11 @@ async function pessoaConfiguravel(userId: string) {
 export async function salvarMeuDiaDaPessoa(userId: string, keys: TaskWidgetKey[], conhecidas?: TaskWidgetKey[]): Promise<ActionState> {
   const r = await pessoaConfiguravel(userId);
   if (!r.ok) return { error: r.erro };
-  const widgets = serializeTaskWidgets(keys, { conhecidas });
   try {
+    // A ordem que a pessoa arrumou no modo de edição (07/12/2026) fica: o
+    // painel do Configurar só liga e desliga.
+    const atual = await getPrisma().userTaskView.findFirst({ where: { tenantId: r.tenantId, userId }, select: { widgets: true } });
+    const widgets = serializeTaskWidgets(keys, { conhecidas, ordem: ordemGravada(atual?.widgets) });
     await getPrisma().userTaskView.upsert({
       where: { userId },
       create: { tenantId: r.tenantId, userId, widgets, updatedById: r.ctx.userId },
@@ -57,6 +60,42 @@ export async function salvarMeuDiaDaPessoa(userId: string, keys: TaskWidgetKey[]
   }
   revalidatePath("/tarefas");
   return null;
+}
+
+/**
+ * O Meu dia arrumado na própria tela (07/12/2026, Notion 07/12, ponto 5 · A,
+ * MEL-1185): o modo de edição, como o do Início, grava de uma vez o que ficou
+ * ligado (blocos e fontes das listas), a ordem dos blocos e as chaves que a
+ * tela mostrou. Só o da própria pessoa — o de outra é pelo Configurar. O fixo
+ * do setor não passa por aqui: vale por cima do que ela gravar.
+ */
+export async function arrumarMeuDia(keys: TaskWidgetKey[], ordem: TaskWidgetKey[], conhecidas: TaskWidgetKey[]): Promise<ActionState> {
+  const ctx = await getAuthContext();
+  if (!ctx.userId || !ctx.tenantId) return { error: "Não autenticado" };
+  // A action recebe o que vier: o que não for lista vira vazio, e chave que
+  // não existe cai fora na gravação (`serializeTaskWidgets`).
+  const lista = (v: unknown) => (Array.isArray(v) ? (v as TaskWidgetKey[]) : []);
+  const widgets = serializeTaskWidgets(lista(keys), { conhecidas: lista(conhecidas), ordem: lista(ordem) });
+  try {
+    await getPrisma().userTaskView.upsert({
+      where: { userId: ctx.userId },
+      create: { tenantId: ctx.tenantId, userId: ctx.userId, widgets, updatedById: ctx.userId },
+      update: { widgets, updatedById: ctx.userId },
+    });
+  } catch (err) {
+    if (isPrismaMissingTableError(err)) return { error: FALTA_A_MIGRATION };
+    console.error("[arrumarMeuDia]", err);
+    return { error: "Erro ao salvar o Meu dia." };
+  }
+  revalidatePath("/tarefas");
+  return null;
+}
+
+/** Volta o próprio Meu dia ao padrão dos setores (o "Restaurar padrão" do modo de edição). */
+export async function restaurarMeuDia(): Promise<ActionState> {
+  const ctx = await getAuthContext();
+  if (!ctx.userId || !ctx.tenantId) return { error: "Não autenticado" };
+  return restaurarMeuDiaDaPessoa(ctx.userId);
 }
 
 /** Apaga a configuração da pessoa: ela volta a ver o padrão dos setores dela. */

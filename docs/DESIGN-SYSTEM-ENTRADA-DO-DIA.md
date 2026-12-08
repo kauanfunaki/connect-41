@@ -62,6 +62,31 @@ A camada fica acima da lateral e do topo: `z-[var(--c41-z-abertura)]` (60). Ela
 não pode morar dentro de um bloco do `PageContainer` — a animação de entrada
 dele usa `transform` e prenderia a camada fixa.
 
+### 3.1 A abertura é o carregamento principal (07/12/2026, Notion 07/12, ponto 1 · A, MEL-1188)
+
+Saiu o cartão branco "Carregando empresas…" (`ConnectLoadingScreen`, com o
+círculo girando e as palavras que trocavam), que o login segurava por 3 s e
+que, no primeiro acesso do dia, vinha seguido da abertura: eram duas telas de
+espera. Agora há uma só, a azul:
+
+- **No login**, a resposta do formulário é a mesma tela azul, sem a
+  ilustração e sem saudação (`src/lib/auth/telaDeEntrada.ts`: HTML em texto,
+  porque a resposta é um Route Handler sem o CSS do app), com "Abrindo o
+  Início…" (ou "Abrindo o Connect…", quando a entrada leva a outra tela) — e
+  vai ao destino **na hora**, sem os 3 s;
+- **no primeiro acesso do dia**, o Início continua com a abertura com a
+  ilustração, como antes;
+- **nos outros acessos, logo depois do login**, o Início continua com a mesma
+  tela azul **sem a ilustração**, que some assim que ele chega (sem mínimo, com
+  o esmaecer de 300 ms). Quem marca a ida é o cookie curto `c41_entrando` (um
+  minuto, só a caminho do Início), que a página apaga ao chegar;
+- **ir ao Início pelo menu ou recarregar** continua com o esqueleto: a tela
+  azul é da entrada, não de cada navegação. As outras telas seguem com o
+  esqueleto delas (`loading.tsx`).
+
+A regra de qual tela aparece é `modoDaAbertura` (`src/lib/home/entradaDoDia.ts`),
+com teste. "Reduzir movimento" vale nas duas: barrinha parada e saída seca.
+
 ## 4. As ilustrações (`src/components/home/IlustracaoDoDia.tsx`)
 
 Dez cenas em SVG próprio, desenhadas para o fundo azul da abertura: as quatro

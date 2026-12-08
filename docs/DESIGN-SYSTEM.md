@@ -72,7 +72,8 @@ Grotesk, logo e cores de setor. Sem identidade nova.
 | [DESIGN-SYSTEM-APRESENTACAO.md](./DESIGN-SYSTEM-APRESENTACAO.md) | Modo Expandir (era Modo Apresentação): tela cheia escura, passo a passo, para fluxos e manuais (03/12, FUN-1016); topo de duas linhas, "Recolher" e topo e rodapé contando igual (04/12, MEL-1072). |
 | [DESIGN-SYSTEM-VAZIO.md](./DESIGN-SYSTEM-VAZIO.md) | Lista vazia: o `EmptyState` dentro da moldura da lista (`Card` ou casco), como nos Chamados (04/12, MEL-1073). Vazio de painel ou de seção dentro da tela: o `VazioDeSecao`, frase em `text-helper` com ícone pequeno opcional e o mesmo respiro (06/12, D3, MEL-1083). |
 | [DESIGN-SYSTEM-QUADRO.md](./DESIGN-SYSTEM-QUADRO.md) | Quadro de tarefas (04/12, MEL-1048): a **exceção** do cabeçalho numa linha só (vale só nesta tela), o "Configurar", o pé fixo da coluna e o teto de etiquetas no cartão. Desde 06/12: o cartão só com o que pede atenção (barra das subatividades e "Parada há N dias", MEL-1134), as Configurações do Quadro em abas (MEL-1136) e a Abertura automática com seletor de quadro, faixa de colunas, "A Ceci sugere" recolhido e o gatilho por data (MEL-1137). Desde 07/12 (Notion 07/12): "+ Adicionar atividade" à esquerda abrindo a janela da Nova tarefa na coluna; os detalhes do cartão numa letra só (`tamanho="cartao"`) e o "Parada há…" em cinza, para não ter a cor de uma etiqueta; os Campos do detalhe de volta na caixa, como primeira seção da coluna da esquerda; o título colado nos Campos e os comentários parados enquanto a coluna da esquerda rola. |
-| [DESIGN-SYSTEM-ENTRADA-DO-DIA.md](./DESIGN-SYSTEM-ENTRADA-DO-DIA.md) | A folhinha (papel branco nos dois temas), o cartão do dia do Início e a abertura com a ilustração do dia no primeiro acesso (04/12, FUN-1066). |
+| [DESIGN-SYSTEM-ENTRADA-DO-DIA.md](./DESIGN-SYSTEM-ENTRADA-DO-DIA.md) | A folhinha (papel branco nos dois temas), o cartão do dia do Início e a abertura com a ilustração do dia no primeiro acesso (04/12, FUN-1066); a abertura como o carregamento principal, sem o cartão branco "Carregando…" (07/12, Notion 07/12, MEL-1188). |
+| [DESIGN-SYSTEM-ARRUMACAO.md](./DESIGN-SYSTEM-ARRUMACAO.md) | O modo de edição das telas de blocos, um só para o Início e o Meu dia (`shared/ArrumacaoDeBlocos`): a faixa "Editando…", o bloco com alça, engrenagem e olho (ou cadeado), a galeria "+ Adicionar bloco" do Meu dia e os blocos dela (07/12, Notion 07/12, MEL-1185). |
 | [CRITERIO-CRIACAO-INLINE-VS-NOVO.md](./CRITERIO-CRIACAO-INLINE-VS-NOVO.md) | Criar e editar em janela ou painel ao lado, não em página `/novo`; o que traz tabela (as Integrações) abre em janela no centro (`PainelDeCadastro janela`, 07/12). |
 | [TELA-EM-VARIOS-SETORES.md](./TELA-EM-VARIOS-SETORES.md) | Uma tela usada por mais de um setor. |
 | [AUDITORIA-UX-UI-2026-10-30.md](./AUDITORIA-UX-UI-2026-10-30.md) | Última auditoria do app inteiro, com o que ficou pendente. |
@@ -93,7 +94,12 @@ Decisões que valem em todo lugar e ainda não têm documento próprio:
   linha só. Para os valores de uma fileira ficarem na mesma altura, quem
   monta a fileira reserva as duas linhas (`rotuloInteiro`): a `FaixaDeTotais`
   faz isso sozinha quando algum rótulo passa de 20 letras, e os cartões do
-  Início sempre.
+  Início sempre. O ícone vai num quadradinho tingido (raio `md`, não mais o
+  círculo do `lg`); com `corDoIcone`, a cor do quadradinho é a do que o cartão
+  conta e não muda com o número — os cartões do topo do Início usam
+  (`corDoCartao`: a cor que o número tem quando pede atenção, azul no que só
+  conta, verde nas empresas ativas), e o número segue com o tom da situação
+  (07/12/2026, Notion 07/12, MEL-1202).
 - Tabela agrupada (as categorias dos Chamados, 04/12/2026, MEL-1070): a linha do
   grupo é um botão com a seta que abre e fecha o grupo, começa fechada e traz o
   resumo na própria linha ("10 categorias · 1 desligada" e a soma das colunas de

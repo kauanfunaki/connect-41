@@ -15,6 +15,7 @@ import { hojeIso } from "@/lib/datas/calendario";
 import { agendaResolvida } from "@/lib/agendaDoSetorServidor";
 import { prazosDoPeriodo } from "@/lib/prazosDaAgenda";
 import { curiosidadeDoDia } from "@/lib/curiosidadesDoDia";
+import { COOKIE_DA_ENTRADA_NO_INICIO } from "@/lib/auth/telaDeEntrada";
 import {
   COOKIE_DA_ABERTURA,
   COOKIE_DO_CARTAO_OCULTO,
@@ -76,6 +77,7 @@ export const entradaDoDia = cache(async (): Promise<EntradaDoDia | null> => {
     abertura: {
       marca,
       primeiroAcesso: primeiroAcessoDoDia(jar.get(COOKIE_DA_ABERTURA)?.value, marca),
+      entrando: jar.get(COOKIE_DA_ENTRADA_NO_INICIO)?.value === "1",
       saudacao: saudacaoDaHora(horaDeBrasilia(agora)),
       primeiroNome,
       ocasiao: ocasiaoDoDia(hoje, feriados),

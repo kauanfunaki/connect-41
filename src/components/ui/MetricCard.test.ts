@@ -38,3 +38,25 @@ describe("MetricCard — o rótulo quebra em até duas linhas", () => {
     expect(classes).not.toContain("truncate");
   });
 });
+
+// Ícones tingidos (Notion 07/12, MEL-1202): o quadradinho na cor do que o
+// cartão conta, separado do tom do número.
+describe("MetricCard — o ícone tingido", () => {
+  const seloDoIcone = (html: string) => /<span class="([^"]*w-7 h-7[^"]*)">/.exec(html)?.[1]?.split(" ") ?? [];
+
+  it("é um quadradinho, não um círculo", async () => {
+    const { MetricCard } = await import("./MetricCard");
+    const html = renderToStaticMarkup(React.createElement(MetricCard, { label: "Empresas", value: 3, icon: React.createElement("svg") }));
+    expect(seloDoIcone(html)).toContain("rounded-md");
+    expect(seloDoIcone(html)).not.toContain("rounded-lg");
+  });
+
+  it("com `corDoIcone`, o quadradinho tem a cor dela e o número segue o tom", async () => {
+    const { MetricCard } = await import("./MetricCard");
+    const html = renderToStaticMarkup(
+      React.createElement(MetricCard, { label: "Empresas", value: 3, icon: React.createElement("svg"), corDoIcone: "ok", tom: "critico" }),
+    );
+    expect(seloDoIcone(html)).toContain("text-success-fg");
+    expect(html).toMatch(/<p class="[^"]*text-danger-fg[^"]*">3<\/p>/);
+  });
+});

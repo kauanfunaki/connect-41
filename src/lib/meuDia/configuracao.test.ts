@@ -135,6 +135,22 @@ describe("blocoDisponivel", () => {
     expect(blocoDisponivel(def("agora"), bpo, ligados())).toBe(true);
   });
 
+  // A galeria (07/12/2026, MEL-1185): os blocos da equipe são de quem coordena.
+  it("bloco da equipe só para quem tem o Meu time; os pessoais, para todos", () => {
+    const colaborador = { role: "SECTOR_USER" as const, sectors: ["contabil"] };
+    const coordenador = { role: "SECTOR_ADMIN" as const, sectors: ["contabil"] };
+    for (const k of ["equipe-hoje", "carga-por-pessoa", "contabil-transferencias"] as const) {
+      expect(blocoDisponivel(def(k), colaborador, ligados()), k).toBe(false);
+      expect(blocoDisponivel(def(k), coordenador, ligados()), k).toBe(true);
+      expect(blocoDisponivel(def(k), { role: "ADMIN", sectors: [] }, ligados()), k).toBe(true);
+    }
+    // As transferências a distribuir valem para a coordenação de qualquer setor.
+    expect(blocoDisponivel(def("contabil-transferencias"), { role: "SECTOR_ADMIN", sectors: ["fiscal"] }, ligados())).toBe(true);
+    for (const k of ["feitos-semana", "solicitacoes-atrasadas", "chamados-abertos", "aniversarios-ausencias"] as const) {
+      expect(blocoDisponivel(def(k), colaborador, ligados()), k).toBe(true);
+    }
+  });
+
   it("módulo desligado tira o bloco", () => {
     const bpo = { role: "SECTOR_USER" as const, sectors: ["bpo"] };
     expect(blocoDisponivel(def("bpo-conciliacao"), bpo, ligados({ bpo_conciliacao: { ligado: false, setores: ["bpo"] } }))).toBe(false);
