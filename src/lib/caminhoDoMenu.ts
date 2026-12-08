@@ -8,12 +8,11 @@ import { MODULE_ROUTES } from "@/lib/module-catalog";
 const ROTAS_DO_MENU = [...new Set(Object.values(MODULE_ROUTES).map((r) => r.split("?")[0]))];
 
 /**
- * Telas que acendem o item de outra (lote 9, 28/10/2026): o item do DP abre as
- * Admissões, e Desligamentos e Férias são abas da mesma tela.
+ * Telas que acendem o item de outra (lote 9, 28/10/2026). As Admissões do DP
+ * atual, com as abas de Desligamentos e Férias, saíram em 07/12/2026
+ * (MIG-1173, etapa 5 do DP único): não sobrou nenhuma.
  */
-export const ACENDEM_JUNTO: Readonly<Record<string, readonly string[]>> = {
-  "/admissoes": ["/desligamentos", "/ferias"],
-};
+export const ACENDEM_JUNTO: Readonly<Record<string, readonly string[]>> = {};
 
 /** O painel fiscal é uma página própria, não o item pai de todas as áreas. */
 export function caminhoDoMenuAtivo(pathname: string, href: string): boolean {

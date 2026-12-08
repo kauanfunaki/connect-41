@@ -51,11 +51,11 @@ const DIAS_DAS_FERIAS = 14;
 
 /**
  * A carteira do DP: as empresas em que a pessoa é responsável pelo serviço do
- * setor das telas do DP, do DP ou do DP 2 (a migration da etapa 1 copiou o
- * serviço "dp2" para o "dp" só onde faltava; a etapa 5 junta os dois).
+ * setor das telas do DP, ou do próprio DP. O serviço "dp2" passou ao "dp" na
+ * etapa 5 do DP único (migration 20261208012000).
  */
 async function carteiraDoDp(ctx: AuthContext, modulo: string): Promise<string[]> {
-  const setores = new Set([...((await setoresDoModulo(ctx.tenantId, modulo)) ?? ["dp"]), "dp", "dp2"]);
+  const setores = new Set([...((await setoresDoModulo(ctx.tenantId, modulo)) ?? ["dp"]), "dp"]);
   return carteira(ctx.tenantId, ctx.userId, [...setores].sort().join(","));
 }
 
@@ -243,18 +243,13 @@ export function linhasDaFolha(
 
 async function folhaDoMes(ctx: AuthContext, hojeKey: string): Promise<DadosDoBlocoDeAcao> {
   const mes = hojeKey.slice(0, 7);
-  // A tela do módulo do bloco (dp2_competencia): o Painel do DP 2 pede outro módulo.
+  // A tela do módulo do bloco (dp2_competencia): o Painel do DP pede outro módulo.
   const verTodas = { href: "/dp2/competencia", rotulo: "Abrir Competências" };
-  // A carteira do DP 2 é a união dos setores do módulo da competência com o
-  // "dp": o escritório pode ter cadastrado o serviço da empresa só como DP
-  // (o DP 2 é a folha do mesmo setor feita no Connect), e aí a pessoa
-  // responsável pelo DP é quem fecha a folha.
-  //
-  // Desde 07/12/2026 (MIG-1173, etapa 1 do DP único) a tela é do DP, e o
-  // "dp2" entra junto: a migration copiou o serviço "dp2" da empresa para o
-  // "dp" só onde faltava, e quem era responsável só pelo serviço "dp2" segue
-  // com a empresa na carteira até a etapa 5 juntar os serviços.
-  const setores = new Set([...((await setoresDoModulo(ctx.tenantId, "dp2_competencia")) ?? ["dp"]), "dp", "dp2"]);
+  // A carteira da folha é a união dos setores do módulo da competência com o
+  // "dp": a pessoa responsável pelo DP é quem fecha a folha. O serviço "dp2"
+  // da empresa passou ao "dp" na etapa 5 do DP único (07/12/2026, MIG-1173,
+  // migration 20261208012000).
+  const setores = new Set([...((await setoresDoModulo(ctx.tenantId, "dp2_competencia")) ?? ["dp"]), "dp"]);
   const empresas = await carteira(ctx.tenantId, ctx.userId, [...setores].sort().join(","));
   if (empresas.length === 0) return { linhas: [], total: 0, verTodas, vazio: SEM_CARTEIRA };
   const prisma = getPrisma();

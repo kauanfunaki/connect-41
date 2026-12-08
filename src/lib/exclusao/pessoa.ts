@@ -90,15 +90,10 @@ export const PLANO_DA_PESSOA: readonly Passo<AlvoPessoas>[] = [
   },
   // Notas, avaliações de entrevista e reuniões da candidatura vão junto (cascata).
   { modelo: "Candidatura", acao: "apagar", executar: (tx, a) => n(tx.candidatura.deleteMany({ where: daPessoa(a) })) },
-  { modelo: "ExameAdmissional", acao: "apagar", executar: (tx, a) => n(tx.exameAdmissional.deleteMany({ where: daPessoa(a) })) },
-  { modelo: "SalaryChange", acao: "apagar", executar: (tx, a) => n(tx.salaryChange.deleteMany({ where: daPessoa(a) })) },
-  { modelo: "Vacation", acao: "apagar", executar: (tx, a) => n(tx.vacation.deleteMany({ where: daPessoa(a) })) },
-  { modelo: "Absence", acao: "apagar", executar: (tx, a) => n(tx.absence.deleteMany({ where: daPessoa(a) })) },
-  // A conferência do desligamento vai junto (cascata).
-  { modelo: "Termination", acao: "apagar", executar: (tx, a) => n(tx.termination.deleteMany({ where: daPessoa(a) })) },
-  { modelo: "PayrollEntry", acao: "apagar", executar: (tx, a) => n(tx.payrollEntry.deleteMany({ where: daPessoa(a) })) },
+  // Exames, salário, férias, afastamentos, desligamento, folha e benefícios do
+  // DP atual saíram com as tabelas (07/12/2026, MIG-1173, etapa 5 do DP único);
+  // os do DP (contrato, férias, rescisão, cálculos) vão em cascata com a pessoa.
   { modelo: "OvertimeEntry", acao: "apagar", executar: (tx, a) => n(tx.overtimeEntry.deleteMany({ where: daPessoa(a) })) },
-  { modelo: "BenefitAssignment", acao: "apagar", executar: (tx, a) => n(tx.benefitAssignment.deleteMany({ where: daPessoa(a) })) },
   { modelo: "ScheduleEntry", acao: "apagar", executar: (tx, a) => n(tx.scheduleEntry.deleteMany({ where: daPessoa(a) })) },
   { modelo: "TrainingParticipant", acao: "apagar", executar: (tx, a) => n(tx.trainingParticipant.deleteMany({ where: daPessoa(a) })) },
   // As notas da avaliação vão junto (cascata).

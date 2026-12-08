@@ -192,7 +192,7 @@ export async function calcularCompetenciaAction(_: EstadoDoDp2, fd: FormData): P
     metadata: { pessoas: r.totais.pessoas, liquido: r.totais.liquido },
   });
   revalidarCompetencia(id);
-  const sem = r.totais.semVinculo > 0 ? ` ${r.totais.semVinculo} sem contrato no DP 2 ficaram de fora.` : "";
+  const sem = r.totais.semVinculo > 0 ? ` ${r.totais.semVinculo} sem contrato no DP ficaram de fora.` : "";
   return { ok: true, texto: `Calculado: ${r.totais.pessoas} pessoa(s).${sem}` };
 }
 
@@ -218,7 +218,7 @@ export async function fecharCompetenciaAction(_: EstadoDoDp2, fd: FormData): Pro
 /** Reabrir é de quem gere o setor: a competência fechada é a que vale para médias e conferência. */
 export async function reabrirCompetenciaAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_competencia", "gerir");
-  if (!a) return erro("Só quem gere o DP 2 reabre uma competência fechada.");
+  if (!a) return erro("Só quem gere o DP reabre uma competência fechada.");
   const id = texto(fd, "competenciaId");
   const r0 = await competenciaEditavel(a, id);
   if ("erro" in r0) return erro(r0.erro!);
@@ -505,7 +505,7 @@ export async function gravarFeriasAction(_: EstadoDoDp2, fd: FormData): Promise<
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
   const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId"));
-  if (!pessoa?.dp2Vinculo || pessoa.dismissalDate || regimeDaCategoria(pessoa.dp2Vinculo.categoria) !== "CLT") return erro("Escolha um empregado ativo com contrato no DP 2.");
+  if (!pessoa?.dp2Vinculo || pessoa.dismissalDate || regimeDaCategoria(pessoa.dp2Vinculo.categoria) !== "CLT") return erro("Escolha um empregado ativo com contrato no DP.");
   if (!pessoa.admissionDate) return erro(`${pessoa.name} está sem data de admissão: preencha no cadastro.`);
   const inicioTxt = texto(fd, "inicio");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(inicioTxt)) return erro("Informe o início do gozo.");
@@ -524,7 +524,7 @@ export async function gravarFeriasAction(_: EstadoDoDp2, fd: FormData): Promise<
   if (periodo.situacao === "EM_AQUISICAO") return erro(`O período ${periodo.inicio} a ${periodo.fim} ainda estará em aquisição no início do gozo.`);
   if (periodo.situacao === "QUITADO" || periodo.saldo < dias + abono) return erro(`O período ${periodo.inicio} a ${periodo.fim} tem saldo de ${periodo.saldo} dia(s): gozo e abono somam ${dias + abono}.`);
   if (periodo.situacao === "EM_DOBRO" || inicioTxt > periodo.concessivoFim) {
-    return erro(`O período ${periodo.inicio} a ${periodo.fim} passou do concessivo (${periodo.concessivoFim}): as férias são devidas em dobro (CLT art. 137), e o DP 2 ainda não calcula a dobra.`);
+    return erro(`O período ${periodo.inicio} a ${periodo.fim} passou do concessivo (${periodo.concessivoFim}): as férias são devidas em dobro (CLT art. 137), e o DP ainda não calcula a dobra.`);
   }
 
   const prisma = getPrisma();
@@ -908,7 +908,7 @@ export async function registrarOcorrenciaAction(_: EstadoDoDp2, fd: FormData): P
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
   const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId") && p.dp2Vinculo);
-  if (!pessoa) return erro("Escolha um colaborador com contrato no DP 2.");
+  if (!pessoa) return erro("Escolha um colaborador com contrato no DP.");
   const lido = lerOcorrencia({ tipo: texto(fd, "tipo"), data: texto(fd, "data"), dias: texto(fd, "dias"), motivo: texto(fd, "motivo") });
   if (!lido.ok) return erro(lido.erro);
   const o = lido.ocorrencia;
@@ -992,7 +992,7 @@ export async function aderirAoPlanoAction(_: EstadoDoDp2, fd: FormData): Promise
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
   const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId") && p.dp2Vinculo);
-  if (!pessoa) return erro("Escolha um colaborador com contrato no DP 2 nesta empresa.");
+  if (!pessoa) return erro("Escolha um colaborador com contrato no DP nesta empresa.");
   const prisma = getPrisma();
   const plano = await prisma.dp2PlanoDeSaude.findFirst({ where: { id: texto(fd, "planoId"), tenantId: a.tenantId, companyId } });
   if (!plano) return erro("Escolha um plano cadastrado nesta empresa.");
@@ -1074,7 +1074,7 @@ export async function registrarLicencaPremioAction(_: EstadoDoDp2, fd: FormData)
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
   const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId") && p.dp2Vinculo);
-  if (!pessoa) return erro("Escolha um colaborador com contrato no DP 2.");
+  if (!pessoa) return erro("Escolha um colaborador com contrato no DP.");
   if (!pessoa.admissionDate) return erro(`${pessoa.name} não tem data de admissão: o direito à licença-prêmio conta do início do contrato.`);
   const regra = await regraDaLicencaPremio(a.tenantId, companyId);
   if (!regra) return erro("A convenção da empresa não tem licença-prêmio: informe os anos de casa e os dias em DP › Convenções.");
@@ -1090,7 +1090,7 @@ export async function registrarLicencaPremioAction(_: EstadoDoDp2, fd: FormData)
   });
   let doEsocial = "";
   if (u.tipo === "LICENCA_PREMIO_GOZO" && marcado(fd, "gerarS2230")) {
-    if (!(await acesso("dp2_esocial", "agir"))) doEsocial = " O S-2230 não foi gerado: falta permissão no eSocial do DP 2.";
+    if (!(await acesso("dp2_esocial", "agir"))) doEsocial = " O S-2230 não foi gerado: falta permissão no eSocial do DP.";
     else {
       const r = await gerarAfastamento(a.tenantId, pessoa.id, { motivo: "16", inicio: u.data, fim: fimDoGozo(u), observacao: "Licença-prêmio" }, a.userId);
       doEsocial = r.ok ? " O S-2230 (licença remunerada, motivo 16) foi para DP › eSocial." : ` O S-2230 não foi gerado: ${r.erro}`;
@@ -1115,7 +1115,7 @@ export async function registrarAposentadoriaAction(_: EstadoDoDp2, fd: FormData)
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
   const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId") && p.dp2Vinculo);
-  if (!pessoa) return erro("Escolha um colaborador com contrato no DP 2.");
+  if (!pessoa) return erro("Escolha um colaborador com contrato no DP.");
   const lido = lerAposentadoria({ tipo: texto(fd, "tipo"), data: texto(fd, "data"), beneficio: texto(fd, "beneficio") });
   if (!lido.ok) return erro(lido.erro);
   const ap = lido.aposentadoria;
@@ -1129,7 +1129,7 @@ export async function registrarAposentadoriaAction(_: EstadoDoDp2, fd: FormData)
   });
   let doEsocial = "";
   if (ap.tipo === "INCAPACIDADE" && marcado(fd, "gerarS2230")) {
-    if (!(await acesso("dp2_esocial", "agir"))) doEsocial = " O S-2230 não foi gerado: falta permissão no eSocial do DP 2.";
+    if (!(await acesso("dp2_esocial", "agir"))) doEsocial = " O S-2230 não foi gerado: falta permissão no eSocial do DP.";
     else {
       const r = await gerarAfastamento(a.tenantId, pessoa.id, { motivo: "06", inicio: ap.data, fim: null, observacao: ap.beneficio ? `NB ${ap.beneficio}` : null }, a.userId);
       doEsocial = r.ok ? " O S-2230 (motivo 06) foi para DP › eSocial e o salário sai da folha a partir dessa data." : ` O S-2230 não foi gerado: ${r.erro}`;
@@ -1576,7 +1576,7 @@ export async function transferirColaboradorAction(_: EstadoDoDp2, fd: FormData):
   const recusaDestino = await empresaDoEscritorio(a, paraCompanyId);
   if (recusaDestino) return erro(recusaDestino);
   const pessoa = (await colaboradoresDaEmpresa(a.tenantId, deCompanyId)).find((p) => p.id === texto(fd, "personId") && p.dp2Vinculo);
-  if (!pessoa) return erro("Escolha um colaborador com contrato no DP 2 nesta empresa.");
+  if (!pessoa) return erro("Escolha um colaborador com contrato no DP nesta empresa.");
   const lido = lerTransferencia(
     { personId: pessoa.id, deCompanyId, paraCompanyId, data: texto(fd, "data"), motivo: texto(fd, "motivo") },
     { admissao: pessoa.admissionDate ? pessoa.admissionDate.toISOString().slice(0, 10) : null, desligamento: pessoa.dismissalDate ? pessoa.dismissalDate.toISOString().slice(0, 10) : null }
@@ -1706,7 +1706,7 @@ export async function registrarEntregaDeEpiAction(_: EstadoDoDp2, fd: FormData):
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
   const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId") && p.dp2Vinculo);
-  if (!pessoa) return erro("Escolha um colaborador com contrato no DP 2 nesta empresa.");
+  if (!pessoa) return erro("Escolha um colaborador com contrato no DP nesta empresa.");
   const prisma = getPrisma();
   const epi = await prisma.dp2Epi.findFirst({ where: { id: texto(fd, "epiId"), tenantId: a.tenantId, companyId } });
   if (!epi) return erro("Escolha um EPI cadastrado nesta empresa.");
@@ -1745,7 +1745,7 @@ export async function registrarAlocacaoAction(_: EstadoDoDp2, fd: FormData): Pro
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
   const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId") && p.dp2Vinculo);
-  if (!pessoa) return erro("Escolha um colaborador com contrato no DP 2 nesta empresa.");
+  if (!pessoa) return erro("Escolha um colaborador com contrato no DP nesta empresa.");
   const lido = lerAlocacao({ tipo: texto(fd, "tipo"), tomadorCnpj: texto(fd, "tomadorCnpj"), tomadorNome: texto(fd, "tomadorNome"), inicio: texto(fd, "inicio"), fim: texto(fd, "fim") });
   if (!lido.ok) return erro(lido.erro);
   const al = lido.alocacao;
@@ -2302,7 +2302,7 @@ export async function registrarRecessoAction(_: EstadoDoDp2, fd: FormData): Prom
 /** Junta dois cadastros da mesma pessoa: o histórico do que sai passa para o que fica. */
 export async function unificarPessoasAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_colaboradores", "gerir");
-  if (!a) return erro("Só quem gere o DP 2 unifica cadastros.");
+  if (!a) return erro("Só quem gere o DP unifica cadastros.");
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
@@ -2327,7 +2327,7 @@ export async function unificarPessoasAction(_: EstadoDoDp2, fd: FormData): Promi
 /** Junta duas rubricas do escritório: lançamentos, fixas e saldo das médias passam para a que fica. */
 export async function unificarRubricasAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_rubricas", "gerir");
-  if (!a) return erro("Só quem gere o DP 2 unifica rubricas.");
+  if (!a) return erro("Só quem gere o DP unifica rubricas.");
   const prisma = getPrisma();
   const [fica, sai] = await Promise.all(
     [texto(fd, "ficaId"), texto(fd, "saiId")].map((id) => prisma.dp2Rubrica.findFirst({ where: { id, tenantId: a.tenantId }, select: { id: true, codigo: true, nome: true, tipo: true, papel: true } }))
@@ -2891,7 +2891,7 @@ export async function incluirSocioNoProLaboreAction(_: EstadoDoDp2, fd: FormData
   if (await prisma.dp2Vinculo.findFirst({ where: { tenantId: a.tenantId, socioId: socio.id }, select: { id: true } })) return erro(`${socio.name} já está no pró-labore.`);
   const existente = await prisma.person.findFirst({ where: { tenantId: a.tenantId, cpf: { in: [cpf, formatCpf(cpf)] } }, select: { id: true, currentCompanyId: true, dp2Vinculo: { select: { id: true } } } });
   if (existente && existente.currentCompanyId !== socio.companyId) return erro("Este CPF já está cadastrado em outra empresa: transfira a pessoa ou ajuste o cadastro.");
-  if (existente?.dp2Vinculo) return erro(`${socio.name} já tem contrato no DP 2: abra o contrato e mude a categoria para 723 (sócio).`);
+  if (existente?.dp2Vinculo) return erro(`${socio.name} já tem contrato no DP: abra o contrato e mude a categoria para 723 (sócio).`);
   const data = new Date(`${inicio}T00:00:00Z`);
   const pessoaId = await prisma.$transaction(async (tx) => {
     const pessoa =
@@ -3076,7 +3076,7 @@ export async function salvarResponsaveisDeSstAction(_: EstadoDoDp2, fd: FormData
 
 export async function salvarTabelaAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_tabelas", "gerir");
-  if (!a) return erro("Só quem gere o DP 2 grava tabelas oficiais.");
+  if (!a) return erro("Só quem gere o DP grava tabelas oficiais.");
   const tipo = texto(fd, "tipo") as TipoDeTabela;
   if (!TIPOS_DE_TABELA.includes(tipo)) return erro("Escolha a tabela.");
   const vigencia = texto(fd, "vigencia");
@@ -3131,7 +3131,7 @@ export async function salvarTabelaAction(_: EstadoDoDp2, fd: FormData): Promise<
 
 export async function salvarRubricaAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_rubricas", "gerir");
-  if (!a) return erro("Só quem gere o DP 2 mexe nas rubricas.");
+  if (!a) return erro("Só quem gere o DP mexe nas rubricas.");
   const prisma = getPrisma();
   const id = texto(fd, "id");
   const nome = texto(fd, "nome");
@@ -3214,7 +3214,7 @@ export async function salvarRubricaAction(_: EstadoDoDp2, fd: FormData): Promise
 
 export async function salvarConvencaoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_convencoes", "gerir");
-  if (!a) return erro("Só quem gere o DP 2 mexe nas convenções.");
+  if (!a) return erro("Só quem gere o DP mexe nas convenções.");
   const nome = texto(fd, "nome");
   if (nome.length < 3) return erro("Dê um nome à convenção.");
   const he50 = lerNumero(texto(fd, "he50")) ?? 50;
@@ -3276,7 +3276,7 @@ export async function salvarConvencaoAction(_: EstadoDoDp2, fd: FormData): Promi
 /** Cadastra ou altera o sindicato patronal e a tabela da contribuição patronal. */
 export async function salvarSindicatoPatronalAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_convencoes", "gerir");
-  if (!a) return erro("Só quem gere o DP 2 mexe nos sindicatos.");
+  if (!a) return erro("Só quem gere o DP mexe nos sindicatos.");
   const nome = texto(fd, "nome").slice(0, 160);
   if (nome.length < 3) return erro("Dê o nome do sindicato patronal.");
   const cnpj = texto(fd, "cnpj").replace(/\D/g, "") || null;
@@ -3307,7 +3307,7 @@ export async function salvarSindicatoPatronalAction(_: EstadoDoDp2, fd: FormData
 /** Exclui o sindicato patronal; as empresas ligadas a ele ficam sem sindicato e deixam de recolher. */
 export async function excluirSindicatoPatronalAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_convencoes", "gerir");
-  if (!a) return erro("Só quem gere o DP 2 mexe nos sindicatos.");
+  if (!a) return erro("Só quem gere o DP mexe nos sindicatos.");
   const prisma = getPrisma();
   const s = await prisma.dp2SindicatoPatronal.findFirst({ where: { id: texto(fd, "id"), tenantId: a.tenantId }, select: { id: true, nome: true } });
   if (!s) return erro("Sindicato não encontrado.");
@@ -3523,7 +3523,7 @@ export async function gerarRemessaAction(_: EstadoDoDp2, fd: FormData): Promise<
 
 export async function salvarContasDaFolhaAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_rubricas", "gerir");
-  if (!a) return erro("Só quem gere o DP 2 mexe nas contas da folha.");
+  if (!a) return erro("Só quem gere o DP mexe nas contas da folha.");
   const contas = Object.fromEntries(CAMPOS_DAS_CONTAS.map((c) => [c.chave, texto(fd, c.chave).slice(0, 40)]));
   await getPrisma().dp2ContasDaFolha.upsert({ where: { tenantId: a.tenantId }, create: { tenantId: a.tenantId, contas }, update: { contas } });
   await logAudit({
@@ -3978,7 +3978,7 @@ export async function gravarRescisaoAction(_: EstadoDoDp2, fd: FormData): Promis
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
   const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId"));
-  if (!pessoa?.dp2Vinculo || regimeDaCategoria(pessoa.dp2Vinculo.categoria) !== "CLT") return erro("Escolha um empregado com contrato no DP 2.");
+  if (!pessoa?.dp2Vinculo || regimeDaCategoria(pessoa.dp2Vinculo.categoria) !== "CLT") return erro("Escolha um empregado com contrato no DP.");
   const desligamento = texto(fd, "desligamento");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(desligamento)) return erro("Informe o último dia trabalhado.");
   const motivo = texto(fd, "motivo") as MotivoCanonico;
@@ -4078,7 +4078,7 @@ export async function excluirRescisaoAction(_: EstadoDoDp2, fd: FormData): Promi
 /** O S-2299 a partir da rescisão gravada, ligado a ela (funcionalidade-746). */
 export async function gerarDesligamentoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {
   const a = await acesso("dp2_esocial", "agir");
-  if (!a) return erro("Ligue o módulo eSocial do DP 2 para gerar o desligamento.");
+  if (!a) return erro("Ligue o módulo eSocial do DP para gerar o desligamento.");
   const prisma = getPrisma();
   const resc = await prisma.dp2Rescisao.findFirst({ where: { id: texto(fd, "rescisaoId"), tenantId: a.tenantId } });
   if (!resc) return erro("Grave a rescisão antes de gerar o S-2299.");
@@ -4149,7 +4149,7 @@ async function trabalhadoresDoFormulario(a: Acesso, fd: FormData): Promise<{ err
 
 export async function previaDoEsocialAction(_: EstadoDaImportacao, fd: FormData): Promise<EstadoDaImportacao> {
   const a = await acesso("dp2_colaboradores", "agir");
-  if (!a) return { ok: false, texto: "Sem permissão para isto no DP 2." };
+  if (!a) return { ok: false, texto: "Sem permissão para isto no DP." };
   const r = await trabalhadoresDoFormulario(a, fd);
   if ("erro" in r) return { ok: false, texto: r.erro };
   return { ok: true, etapa: "previa", previa: await previaDaImportacao(a.tenantId, r.companyId, r.trabalhadores), problemas: r.problemas };
@@ -4157,7 +4157,7 @@ export async function previaDoEsocialAction(_: EstadoDaImportacao, fd: FormData)
 
 export async function importarDoEsocialAction(_: EstadoDaImportacao, fd: FormData): Promise<EstadoDaImportacao> {
   const a = await acesso("dp2_colaboradores", "agir");
-  if (!a) return { ok: false, texto: "Sem permissão para isto no DP 2." };
+  if (!a) return { ok: false, texto: "Sem permissão para isto no DP." };
   const r = await trabalhadoresDoFormulario(a, fd);
   if ("erro" in r) return { ok: false, texto: r.erro };
   const resultado = await gravarImportacao(a.tenantId, r.companyId, r.trabalhadores, {
@@ -4209,7 +4209,7 @@ async function buscaNaTela(tenantId: string, companyId: string, id?: string): Pr
 
 async function acessoABusca(companyId: string): Promise<{ erro: string } | { a: Acesso }> {
   const a = await acesso("dp2_colaboradores", "agir");
-  if (!a) return { erro: "Sem permissão para isto no DP 2." };
+  if (!a) return { erro: "Sem permissão para isto no DP." };
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return { erro: recusa };
   return { a };

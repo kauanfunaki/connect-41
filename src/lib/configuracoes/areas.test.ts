@@ -54,7 +54,6 @@ describe("menu das configurações por papel", () => {
       "Obrigações recorrentes",
       "Obrigações por regime",
       "Plano de contas",
-      "Cálculo de rescisão",
     ]);
     expect(telasDoMenu(ADMIN)["Atendimento ao cliente"]).toEqual([
       "Atendimento",
@@ -79,7 +78,8 @@ describe("menu das configurações por papel", () => {
     // E menos Campos customizados (saíram das telas) e Tags (foram para o
     // Quadro de tarefas do setor), também em 02/12/2026 (MEL-945).
     // E o WhatsApp, os números por uso com o custo (02/12/2026, FUN-966).
-    expect(total).toBe(19 + 1 + 1 - 3 + 1 + 1 + 1 + 1 - 2 - 2 + 1);
+    // O Cálculo de rescisão do DP atual saiu na etapa 5 do DP único (07/12/2026, MIG-1173).
+    expect(total).toBe(19 + 1 + 1 - 3 + 1 + 1 + 1 + 1 - 2 - 2 + 1 - 1);
     expect(telasDoMenu(ADMIN)["Integrações e IA"]).toEqual(["Integrações", "WhatsApp", "Inteligência artificial"]);
     // O Horário da Agenda mora em Setores e módulos desde 02/12/2026 (MEL-944).
     // Os Chamados internos, desde 04/12/2026 (MEL-1058).

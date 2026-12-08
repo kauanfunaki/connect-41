@@ -1,4 +1,4 @@
-import { Briefcase, Building2, Gift, Clock, Wallet, FileCheck, Scale, Users } from "lucide-react";
+import { Briefcase, Building2, Clock, FileCheck, Users } from "lucide-react";
 import { OperationsLinkList, type OperationLink } from "@/components/shared/OperationsLinkList";
 import { rotaDosEnvios } from "@/lib/envios/regras";
 import { enderecoDe } from "@/lib/enderecoCurto";
@@ -19,16 +19,13 @@ function links(companyId: string, numero?: number): OperationLink[] {
     { href: daFicha("socios"), label: "Sócios", description: "Quadro societário e endereço de cada sócio", icon: <Users size={16} /> },
     { href: daFicha("cargos"), label: "Cargos", description: "Catálogo de cargos da empresa", icon: <Briefcase size={16} /> },
     { href: daFicha("departamentos"), label: "Departamentos", description: "Estrutura organizacional", icon: <Building2 size={16} /> },
-    { href: daFicha("beneficios"), label: "Benefícios", description: "Catálogo de benefícios oferecidos", icon: <Gift size={16} /> },
     { href: daFicha("turnos"), label: "Turnos", description: "Turnos de trabalho cadastrados", icon: <Clock size={16} /> },
-    { href: daFicha("folha"), label: "Folha de pagamento", description: "Competências e fechamentos", icon: <Wallet size={16} /> },
     {
       href: rotaDosEnvios(companyId).slice(1),
       label: "Envios ao cliente",
       description: "Documentos para o cliente ler e aceitar, no portal ou por e-mail",
       icon: <FileCheck size={16} />,
     },
-    { href: daFicha("rescisao-config"), label: "Cálculo de rescisão", description: "Parâmetros de conferência do TRCT desta empresa", icon: <Scale size={16} /> },
   ];
 }
 

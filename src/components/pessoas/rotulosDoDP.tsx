@@ -1,16 +1,6 @@
 import { Selo } from "@/components/ui/Selo";
 import { formatarNumero } from "@/lib/format";
-import type {
-  AbsenceStatus,
-  AbsenceType,
-  DayType,
-  OvertimeStatus,
-  ScheduleStatus,
-  TerminationStatus,
-  TerminationType,
-  TrainingParticipantStatus,
-  VacationStatus,
-} from "@/generated/prisma/enums";
+import type { DayType, OvertimeStatus, ScheduleStatus, TrainingParticipantStatus } from "@/generated/prisma/enums";
 
 /**
  * Rótulos e cores dos registros de DP, num lugar só.
@@ -21,90 +11,6 @@ import type {
  * não tem "use client": a página (servidor) e a linha da ficha (cliente)
  * importam daqui, e "Retorno previsto" não diverge entre as duas.
  */
-
-export const TIPO_DO_AFASTAMENTO: Record<AbsenceType, string> = {
-  FALTA: "Falta",
-  ATESTADO_PARCIAL: "Atestado parcial",
-  ATESTADO_INTEGRAL: "Atestado integral",
-  LICENCA: "Licença",
-  AFASTAMENTO: "Afastamento",
-  RETORNO: "Retorno",
-};
-
-export const SITUACAO_DO_AFASTAMENTO: Record<AbsenceStatus, string> = {
-  LANCADO: "Lançado",
-  EM_ANALISE: "Em análise",
-  APROVADO: "Aprovado",
-  REPROVADO: "Reprovado",
-  AFASTADO: "Afastado",
-  RETORNO_PREVISTO: "Retorno previsto",
-  CONCLUIDO: "Concluído",
-};
-
-export const COR_DO_AFASTAMENTO: Record<AbsenceStatus, string> = {
-  LANCADO: "bg-surface-2 text-fg-muted border-border",
-  EM_ANALISE: "bg-warning/10 text-warning-fg border-warning/25",
-  APROVADO: "bg-brand/10 text-brand border-brand/25",
-  // Reprovado é o pedido indeferido: saiu de cena, em cinza, como o cancelado
-  // (escolha 2A do Kauan, 08/10/2026 — situação encerrada é neutra).
-  REPROVADO: "bg-surface-2 text-fg-muted border-border",
-  AFASTADO: "bg-warning/10 text-warning-fg border-warning/25",
-  RETORNO_PREVISTO: "bg-brand/10 text-brand border-brand/25",
-  CONCLUIDO: "bg-success/10 text-success-fg border-success/25",
-};
-
-export const TIPO_DO_DESLIGAMENTO: Record<TerminationType, string> = {
-  VOLUNTARIO: "Voluntário",
-  INVOLUNTARIO: "Involuntário",
-  TERMINO_CONTRATO: "Término de contrato",
-  EXPERIENCIA: "Experiência",
-  JUSTA_CAUSA: "Justa causa",
-  SEM_JUSTA_CAUSA: "Sem justa causa",
-  ACORDO_484A: "Acordo entre as partes (art. 484-A)",
-  RESCISAO_INDIRETA: "Rescisão indireta",
-};
-
-export const SITUACAO_DO_DESLIGAMENTO: Record<TerminationStatus, string> = {
-  SOLICITADO: "Solicitado",
-  EM_CALCULO: "Em cálculo",
-  DOCUMENTACAO_PENDENTE: "Documentação pendente",
-  ASSINATURA_PENDENTE: "Assinatura pendente",
-  FINALIZADO: "Finalizado",
-  CANCELADO: "Cancelado",
-};
-
-export const COR_DO_DESLIGAMENTO: Record<TerminationStatus, string> = {
-  SOLICITADO: "bg-surface-2 text-fg-muted border-border",
-  EM_CALCULO: "bg-warning/10 text-warning-fg border-warning/25",
-  DOCUMENTACAO_PENDENTE: "bg-warning/10 text-warning-fg border-warning/25",
-  ASSINATURA_PENDENTE: "bg-warning/10 text-warning-fg border-warning/25",
-  FINALIZADO: "bg-success/10 text-success-fg border-success/25",
-  // Cancelado saiu de cena: neutro, e não vermelho (07/10/2026 — o `neutral`
-  // do Badge que a base criou para "Cancelada", "Inativa", "Encerrada").
-  CANCELADO: "bg-surface-2 text-fg-muted border-border",
-};
-
-export const SITUACAO_DAS_FERIAS: Record<VacationStatus, string> = {
-  PLANEJADA: "Planejada",
-  SOLICITADA: "Solicitada",
-  EM_ANALISE: "Em análise",
-  APROVADA: "Aprovada",
-  PROGRAMADA: "Programada",
-  EM_GOZO: "Em gozo",
-  CONCLUIDA: "Concluída",
-  CANCELADA: "Cancelada",
-};
-
-export const COR_DAS_FERIAS: Record<VacationStatus, string> = {
-  PLANEJADA: "bg-surface-2 text-fg-muted border-border",
-  SOLICITADA: "bg-brand/10 text-brand border-brand/25",
-  EM_ANALISE: "bg-warning/10 text-warning-fg border-warning/25",
-  APROVADA: "bg-brand/10 text-brand border-brand/25",
-  PROGRAMADA: "bg-brand/10 text-brand border-brand/25",
-  EM_GOZO: "bg-success/10 text-success-fg border-success/25",
-  CONCLUIDA: "bg-success/10 text-success-fg border-success/25",
-  CANCELADA: "bg-surface-2 text-fg-muted border-border",
-};
 
 export const TIPO_DO_DIA: Record<DayType, string> = {
   UTIL: "Dia útil",

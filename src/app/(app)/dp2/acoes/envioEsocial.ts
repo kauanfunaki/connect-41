@@ -18,7 +18,7 @@ const grupoValido = (g: string): g is Grupo => g === "1" || g === "2" || g === "
 /** Quem pode enviar nesta empresa; o texto da recusa, se não. */
 async function quemPode(companyId: string): Promise<Acesso | string> {
   const a = await acesso("dp2_esocial", "agir");
-  if (!a) return "Sem permissão para enviar o eSocial no DP 2.";
+  if (!a) return "Sem permissão para enviar o eSocial no DP.";
   return (await empresaDoEscritorio(a, companyId)) ?? a;
 }
 

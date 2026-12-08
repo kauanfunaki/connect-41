@@ -69,9 +69,9 @@ export function lerSaldoInicial(texto: string, pessoas: readonly PessoaDoSaldo[]
     if (!pessoa) return void erros.push(`Linha ${n}: CPF ${cpfBruto} não é de nenhum colaborador desta empresa.`);
     const competencia = lerCompetencia(compBruta);
     if (!competencia) return void erros.push(`Linha ${n}: competência "${compBruta}" ilegível (use MM/AAAA).`);
-    if (antesDe && competencia >= antesDe) return void erros.push(`Linha ${n}: ${compBruta} já é mês do DP 2 (o saldo inicial vai até o mês anterior a ${antesDe.split("-").reverse().join("/")}).`);
+    if (antesDe && competencia >= antesDe) return void erros.push(`Linha ${n}: ${compBruta} já é mês do DP (o saldo inicial vai até o mês anterior a ${antesDe.split("-").reverse().join("/")}).`);
     const rubrica = porCodigo.get(codigoBruto.replace(/^0+(?=\d)/, ""));
-    if (!rubrica) return void erros.push(`Linha ${n}: rubrica ${codigoBruto} não está no catálogo do DP 2.`);
+    if (!rubrica) return void erros.push(`Linha ${n}: rubrica ${codigoBruto} não está no catálogo do DP.`);
     const valor = lerNumero(valorBruto);
     if (valor === null || valor < 0) return void erros.push(`Linha ${n}: valor "${valorBruto}" ilegível.`);
     if (rubrica.tipo !== "PROVENTO") descontos.add(`${rubrica.codigo} · ${rubrica.nome}`);

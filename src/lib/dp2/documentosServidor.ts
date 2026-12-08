@@ -49,7 +49,7 @@ export async function documentoDoColaborador(tenantId: string, personId: string,
     where: { id: personId, tenantId },
     include: { cargo: { select: { name: true } }, dependentes: { select: { name: true, relationship: true, birthDate: true } }, dp2Vinculo: true },
   });
-  if (!p?.currentCompanyId || !p.dp2Vinculo) return { ok: false, erro: "Colaborador sem contrato no DP 2.", status: 404 };
+  if (!p?.currentCompanyId || !p.dp2Vinculo) return { ok: false, erro: "Colaborador sem contrato no DP.", status: 404 };
   const empresa = await prisma.company.findFirst({ where: { id: p.currentCompanyId, tenantId } });
   if (!empresa) return { ok: false, erro: "Empresa não encontrada.", status: 404 };
   const v = p.dp2Vinculo;

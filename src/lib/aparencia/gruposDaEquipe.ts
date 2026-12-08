@@ -80,8 +80,6 @@ export const GRUPO_DO_MODULO: Readonly<Record<string, GrupoDeCor>> = {
   atendimento: "atendimento",
   comercial_leads: "atendimento",
   // Pessoas: o ciclo do colaborador e o que se lê dele.
-  dp_colaboradores: "pessoas",
-  dp_afastamentos: "pessoas",
   dp_horas_extras: "pessoas",
   dp_escalas: "pessoas",
   dp_treinamentos: "pessoas",
@@ -148,9 +146,6 @@ const ENDERECOS_EXTRAS: readonly [string, GrupoDeCor][] = [
   // sem a linha da área no topo (BUG-1079, 05/12/2026).
   ["/sped-fiscal", "fiscal"],
   // As telas do DP que saem de Colaboradores.
-  ["/ferias", "pessoas"],
-  ["/colaboradores", "pessoas"],
-  ["/desligamentos", "pessoas"],
 ];
 
 const ROTAS: readonly [string, GrupoDeCor][] = [

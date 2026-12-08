@@ -10,11 +10,6 @@ import path from "node:path";
 const APP = path.join(process.cwd(), "src", "app", "(app)");
 
 const PASTAS = [
-  "colaboradores",
-  "admissoes",
-  "ferias",
-  "desligamentos",
-  "afastamentos",
   "horas-extras",
   "escalas",
   "treinamentos",

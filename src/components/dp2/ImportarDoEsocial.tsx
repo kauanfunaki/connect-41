@@ -81,7 +81,7 @@ export function ImportarDoEsocial({ companyId, cnpj, empresa }: { companyId: str
         {!previa && !(estado?.ok && estado.etapa === "feita") && (
           <div className="flex flex-col gap-4">
             {/* O que a importação traz e de onde vêm os arquivos foi para o artigo
-                do DP 2 (17/11/2026, melhoria-707). */}
+                do DP (17/11/2026, melhoria-707). */}
             <div className="grid gap-4 lg:grid-cols-[3fr_2fr] items-start">
             <BuscaNoEsocial companyId={companyId} cnpj={cnpj} onArquivos={verPrevia} ocupado={pendente} />
             <section className="rounded-lg border border-border p-4 flex flex-col gap-3">

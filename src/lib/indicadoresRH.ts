@@ -56,7 +56,8 @@ export type IndicadoresRH = {
   horasExtras: { mes: Mes; horas: number }[];
   funil: { meses: Mes[]; etapas: EtapaDoFunil[]; reprovadas: number; desistentes: number };
   /** Só para quem vê salário; `null` para os outros. */
-  custos: { folha: number; beneficios: number } | null;
+  /** Os benefícios do DP atual saíram com as tabelas (etapa 5 do DP único): o VR e o VA são rubrica fixa do contrato e entram nos descontos da folha. */
+  custos: { folha: number } | null;
 };
 
 function diasAtras(agora: Date, dias: number): Date {
@@ -92,7 +93,7 @@ export async function carregarIndicadoresRH(
   const mesesDoFunil = meses.slice(-MESES_DO_FUNIL);
   const recentes = diasAtras(agora, DIAS_RECENTES);
 
-  const [pessoas, ausencias, horas, vagasAbertas, contratadas, ferias, candidaturas, folha, beneficios] = await Promise.all([
+  const [pessoas, ausencias, horas, vagasAbertas, contratadas, ferias, candidaturas, folha] = await Promise.all([
     // Só quem pode aparecer na janela: no quadro hoje, ou que entrou ou saiu
     // dentro dela. Quem saiu antes dela não muda nenhum ponto.
     prisma.person.findMany({
@@ -172,9 +173,6 @@ export async function carregarIndicadoresRH(
           })
         : null
     ),
-    Promise.resolve(veSalario).then((pode) =>
-      pode ? prisma.benefitAssignment.aggregate({ where: { tenantId, status: "ATIVO", ...f.daPessoa }, _sum: { companyValue: true } }) : null
-    ),
   ]);
 
   const quadro = quadroMensal(pessoas, meses);
@@ -223,8 +221,8 @@ export async function carregarIndicadoresRH(
       desistentes: candidaturas.filter((c) => c.status === "DESISTENTE").length,
     },
     custos:
-      folha && beneficios
-        ? { folha: Number(folha._sum?.proventos ?? 0), beneficios: Number(beneficios._sum?.companyValue ?? 0) }
+      folha
+        ? { folha: Number(folha._sum?.proventos ?? 0) }
         : null,
   };
 }
@@ -317,8 +315,7 @@ export async function getIndicadoresRH(ctx: AuthContext, recorte: RecorteDeEmpre
 
   if (d.custos) {
     cards.push(
-      { label: "Custo de folha (mês atual)", value: formatarReais(d.custos.folha) },
-      { label: "Custo de benefícios (ativos)", value: formatarReais(d.custos.beneficios) }
+      { label: "Custo de folha (mês atual)", value: formatarReais(d.custos.folha) }
     );
   }
   return cards;

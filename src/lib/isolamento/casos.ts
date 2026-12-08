@@ -233,9 +233,6 @@ export const CASOS_EXPLICITOS: Record<string, CasoExplicito> = {
   "src/app/(app)/treinamentos/[id]/turmas/[classId]/actions.ts#adicionarParticipante": {
     variantes: action("adicionarParticipante", "pessoa do outro na turma", (b, a) => [g(a, "Training"), g(a, "TrainingClass"), undefined, form({ personId: g(b, "Person") })]),
   },
-  "src/app/(app)/empresas/[id]/folha/[competencyId]/actions.ts#lancarEvento": {
-    variantes: action("lancarEvento", "pessoa do outro na folha", (b, a) => [g(a, "Company"), g(a, "PayrollCompetency"), undefined, form({ personId: g(b, "Person"), grossSalary: "1000" })]),
-  },
   "src/app/(app)/admin/usuarios/actions.ts#alternarAtivoEmMassa": { variantes: action("alternarAtivoEmMassa", "desativar usuário do outro", (b) => [[g(b, "User")], false]) },
   "src/app/(app)/apoio/senhas/actions.ts#criarCredencial": {
     variantes: action("criarCredencial", "senha na empresa do outro", (b) => ["bpo", undefined, form({ title: "Acesso de teste", password: "valor-de-teste", companyId: g(b, "Company") })]),

@@ -140,6 +140,22 @@ const nextConfig: NextConfig = {
       // MIG-1173, etapa 2 do DP único): o endereço antigo leva à lista que
       // ficou, com a empresa (`?empresa=`) junto.
       { source: "/colaboradores-clientes", destination: "/dp2/colaboradores", permanent: false },
+      // As telas do DP atual saíram (07/12/2026, MIG-1173, etapa 5 do DP
+      // único): cada endereço leva ao par no DP. A empresa da ficha vai junto
+      // onde o endereço a tem. Os da ficha da pessoa (salário, férias,
+      // afastamentos, desligamento, exames, benefícios) são páginas que
+      // redirecionam (src/lib/dp/irParaODpServidor.ts), porque precisam da
+      // empresa da pessoa.
+      { source: "/colaboradores", destination: "/dp2/colaboradores", permanent: false },
+      { source: "/admissoes", destination: "/dp2/colaboradores", permanent: false },
+      { source: "/ferias", destination: "/dp2/ferias", permanent: false },
+      { source: "/desligamentos", destination: "/dp2/rescisoes", permanent: false },
+      { source: "/afastamentos", destination: "/dp2/esocial", permanent: false },
+      { source: "/pessoas/:id/desligamento/:terminationId/conferencia", destination: "/pessoas/:id/desligamento", permanent: false },
+      { source: "/empresas/:id/folha/:caminho*", destination: "/dp2/competencia?empresa=:id", permanent: false },
+      { source: "/empresas/:id/beneficios/:caminho*", destination: "/dp2/colaboradores?empresa=:id", permanent: false },
+      { source: "/empresas/:id/rescisao-config", destination: "/dp2/configuracao?empresa=:id", permanent: false },
+      { source: "/admin/rescisao", destination: "/dp2/configuracao", permanent: false },
       // Campos customizados saíram das telas (02/12/2026, MEL-945): os endereços
       // antigos levam a Configurações. Os dados seguem no banco.
       { source: "/admin/campos/:caminho*", destination: "/admin", permanent: false },

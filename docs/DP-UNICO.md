@@ -12,7 +12,7 @@ passa a ser o único DP.
 | 1 | Cadastro do colaborador | **A** — uma lista só, a do DP 2, com a ficha completa. |
 | 2 | Ciclo do colaborador | **A** — um fluxo só, que termina no cálculo: a admissão cria o contrato (`Dp2Vinculo`), férias e afastamentos são lançados no DP, a rescisão grava o desligamento da pessoa. |
 | 3 | Telas sem par no DP 2 | **A** — Treinamentos e Avaliações ficam no novo DP (grupo Desenvolvimento); a hora extra aprovada vira evento na competência; as Escalas ficam; VR e VA viram rubrica fixa. |
-| 4 | Dados gravados no DP atual | **C** — apagar, depois do backup. A migration que apaga é a **última** etapa, e roda só depois de tudo o que lê essas tabelas passar a ler o DP, com o backup conferido. Quem roda é o Kauan. |
+| 4 | Dados gravados no DP atual | **C** — apagar. **Sem backup** (decisão nova do Kauan, 07/12 à noite: o DP atual só tem dado fictício de teste). A migration que apaga é a **última** etapa, e roda só depois de tudo o que lê essas tabelas passar a ler o DP. Quem roda é o Kauan. |
 | 5 | Código do setor e endereços | **A** — fica o `dp`; as telas do DP 2 passam ao setor DP e perdem o "2" no nome; os endereços `/dp2/…` continuam; o setor `dp2` é desativado no fim. |
 | 6 | Equipe do escritório na folha | **C** — por padrão o DP calcula a folha do próprio escritório: a empresa do escritório (`Company.isOfficeCompany`) entra no DP como as clientes, e a equipe interna (`Person.isInternal`) é o quadro dela. |
 
@@ -396,52 +396,103 @@ Colaboradores — a carga não inventa salário.
 5. Criar um escritório em Admin › Escritórios: ele já tem a empresa do
    escritório.
 
-## Etapa 5 — O backup e a saída do DP atual
+## Etapa 5 — A saída do DP atual (feita)
 
-**Objetivo:** decisão 4, e o fim do setor `dp2` (decisão 5). Só depois das
+**Objetivo:** decisão 4 e o fim do setor `dp2` (decisão 5). Só depois das
 etapas 2 a 4 no ar e conferidas.
 
-1. **Backup** do banco, conferido (restaurado num banco à parte e contado).
-2. **Telas** do DP atual que saem: Admissões (`dp_colaboradores`, `/admissoes`,
-   com as abas de Desligamentos e Férias), Afastamentos (`dp_afastamentos`),
-   e as da ficha da pessoa que lançavam no DP atual (salário, férias,
-   afastamentos, desligamento e conferência, exames, benefícios, folha da
-   empresa em `empresas/[id]/folha`). O módulo sai do catálogo, a rota vira
-   redirecionamento para o par no DP 2 (`next.config`), os testes-guarda
-   (`src/lib/fluxos/arquivos.test.ts`, inventário de isolamento, exclusão e
-   auditoria) são atualizados no mesmo PR.
-3. **Tabelas** que caem (a lista das 21 da página de opções é conferida contra
-   a decisão 3 antes do drop — as de Treinamentos, Avaliações e Escalas
-   ficam): `salary_changes`, `vacations`, `absences`, `terminations`,
-   `termination_checks`, `payroll_competencies`, `payroll_entries`,
-   `overtime_entries` (depois da carga da etapa 3), `benefit_catalog`,
-   `benefit_assignments` (depois da carga das rubricas), `exames_admissionais`,
-   `admissao_links` (se a admissão da etapa 2 não as usar). Cada uma com a lista
-   de quem lê, por grep, zerada antes do drop — hoje: `lib/exclusao/pessoa.ts`,
-   `lib/exclusao/empresa.ts`, `lib/exclusao/usuario.ts`,
-   `lib/isolamento/fixture.ts`, `lib/payrollAnomalies.ts`,
-   `scripts/faxina-dados-de-teste.ts`, `scripts/dados-de-exemplo/gerador.ts`,
-   além dos leitores da etapa 2.
-4. **Setor `dp2`:** move para o `dp` o que a prévia da etapa 1 lista na parte
-   "Fica no DP 2" (quadros, pipelines, etiquetas, campos, modelos e gatilhos de
-   tarefa, aberturas automáticas, obrigações, reuniões, pastas do Drive,
-   chamados, ordem de menu, Geral, `users.originSectorCode`), junta os serviços
-   `dp2`/`dp` da empresa, apaga as linhas `dp2` de `user_sectors`,
-   `tenant_modules`, `tenant_module_sectors` e `company_services`, e desativa o
-   setor. No código: sai o `dp2` de `iconeDoSetor.ts`, a reserva `"dp2"` de
-   `blocosDoDp.ts` e `avisosNotificacao.ts`, o `incorporadosPor` de
-   `empresasDoRhServidor.ts`; o `setorIncorporado.ts` fica enquanto houver
-   token ou cookie antigo (ou para sempre, é barato). O host `dp2.` redireciona.
-5. **Textos:** os "DP 2" que sobraram no texto corrido (≈300, `grep "DP 2"`)
-   viram "DP"; o "2" do nome das pastas `dp2` no código fica (é só código).
-6. **Migrations:** a de dado (passo 4) e a de drop (passo 3), separadas; a de
-   drop por último, rodada pelo Kauan depois do backup.
-- **Riscos:** perda de dado sem volta (por isso o backup conferido e a lista de
-  leitores zerada); link antigo quebrado (redirecionamento); teste-guarda de
-  tabela vermelho no CI.
-- **Como testar:** a prévia do passo 4 zerada; `grep` dos modelos que caem sem
-  resultado fora do gerado; `npx vitest run` inteiro; os endereços antigos
-  levam ao par novo; usuário só do DP faz o ciclo inteiro.
+**Sem backup** (decisão do Kauan, 07/12/2026 à noite): o DP atual foi criado
+quando o Connect ainda estava no começo e não teve uso real — só dado fictício
+de teste. As tabelas são apagadas direto. Apagado não volta.
+
+### Telas que saíram
+
+| Tela do DP atual | Endereço antigo | Leva a |
+|---|---|---|
+| Admissões (`dp_colaboradores`, com as abas Desligamentos e Férias) | `/admissoes`, `/colaboradores`, `/desligamentos`, `/ferias` | `/dp2/colaboradores`, `/dp2/rescisoes`, `/dp2/ferias` |
+| Afastamentos (`dp_afastamentos`) | `/afastamentos` | `/dp2/esocial` (o S-2230) |
+| Conferência do TRCT | `/pessoas/:id/desligamento/:id/conferencia` | `/pessoas/:id/desligamento` → DP › Rescisões |
+| Exames da ficha | `/pessoas/:id/exames` | DP › eSocial da empresa (o ASO é o S-2220) |
+| Folha da empresa | `/empresas/:id/folha/…` | `/dp2/competencia?empresa=:id` |
+| Benefícios da empresa | `/empresas/:id/beneficios/…` | `/dp2/colaboradores?empresa=:id` |
+| Cálculo de rescisão (escritório e empresa) | `/admin/rescisao`, `/empresas/:id/rescisao-config` | DP › Configuração da empresa |
+
+Os módulos `dp_colaboradores` e `dp_afastamentos` saíram do catálogo; os
+redirecionamentos estão em `next.config.ts` (e, nos da ficha, em páginas que
+redirecionam com a empresa da pessoa, `src/lib/dp/irParaODpServidor.ts`). Os
+atalhos de Benefícios, Folha de pagamento e Cálculo de rescisão saíram da ficha
+da empresa; "Cálculo de rescisão" saiu das Configurações. Os Indicadores de RH
+perderam o "Custo de benefícios" (não há mais de onde ler).
+
+### Tabelas
+
+**Caem (12)**, migration `20261208013000_dp_unico_etapa_5_apagar`:
+`salary_changes`, `vacations`, `absences`, `terminations`,
+`termination_checks`, `tenant_rescisao_configs`, `company_rescisao_configs`,
+`payroll_competencies`, `payroll_entries`, `benefit_catalogs`,
+`benefit_assignments`, `exames_admissionais` — e a coluna
+`dp2_rescisoes.terminationId`.
+
+**Ficam**: Treinamentos (`trainings`, `training_classes`,
+`training_participants`), Avaliações (`competencies`, `evaluation_cycles`,
+`evaluations`, `evaluation_scores`), Escalas (`work_shifts`,
+`schedule_entries`) — decisão 3 —, as horas extras (`overtime_entries`, a
+aprovação da etapa 3) e a admissão digital (`admissao_links`, o link que a
+pessoa preenche antes do contrato).
+
+Ninguém mais lê as que caem: conferido por `grep` e pelo teste-guarda
+`src/lib/auth/dpUnicoEtapa5.test.ts` (que falha se voltar uma leitura), e pelo
+`npx vitest run` inteiro. Saíram com elas: as telas acima, as regras de
+exclusão de pessoa e empresa, a fixture do isolamento, as rotinas de alerta, a
+`payrollAnomalies.ts`, o leitor e a referência da conferência do TRCT, os
+formulários da folha e dos benefícios, e os dados de exemplo e a faxina.
+
+### O setor DP 2
+
+Migration `20261208012000_dp_unico_etapa_5_setor` (só dado): o que ainda
+apontava para o `dp2` passa ao `dp`. Na configuração por setor (ordem do menu,
+Geral, quadro do setor, cartões da Home, serviço da empresa, "Também em…",
+pessoas do setor), onde o DP já tem a sua vale a do DP e a do DP 2 é apagada.
+No conteúdo (espaços, quadros, etiquetas, campos, aberturas automáticas,
+gatilhos, reuniões, pastas, chamados…) tudo passa; o que tiver a mesma chave
+única no DP fica com o código `dp2`, para juntar à mão (a prévia lista). O
+setor `dp2` é desativado, não apagado. No código: sai a reserva do serviço
+`dp2` do sino e da carteira do Meu dia; o `setorIncorporado.ts` fica (token,
+cookie e endereço `dp2.` antigos continuam levando ao DP); "DP 2" virou "DP"
+no texto das telas, da auditoria, da exclusão e da ajuda (273 ocorrências; o
+"2" das pastas `dp2` no código e os comentários de história ficam).
+
+### Ordem de rodar (Kauan)
+
+1. Deploy das etapas 2 a 4 com as migrations delas (abaixo, "Passo a passo").
+2. Carga do VR/VA da etapa 3, se for usar (`--aplicar`).
+3. `npx tsx --env-file=.env scripts/dp-unico-etapa-5.ts --previa`.
+4. `npx prisma migrate deploy` (roda a `…012000` do setor e a `…013000` de
+   apagar, nessa ordem) e o deploy do código da etapa 5.
+5. A prévia de novo: o que era do DP 2 zerado (fora as colisões listadas) e as
+   tabelas como "já apagada".
+
+### Riscos
+
+- **Perda de dado sem volta** nas 12 tabelas — aceita pela decisão de 07/12 à
+  noite (só dado de teste). A prévia mostra quantas linhas somem.
+- **Link antigo**: os endereços levam ao par no DP; o de empresa pelo endereço
+  curto (`/empresas/empresa-301/folha`) cai na competência sem a empresa
+  escolhida.
+- **Conteúdo do DP 2 que colidiu** com o do DP fica no `dp2`, sem setor ativo:
+  juntar à mão.
+- **Testes de tela** (`e2e/telas/lista.ts`): Colaboradores e Férias passaram às
+  telas do DP; a referência nova vem do artefato `verificacao-telas` do PR.
+
+### Como testar
+
+1. A prévia antes e depois (acima).
+2. Usuário só do DP: `/admissoes`, `/ferias`, `/desligamentos`, `/afastamentos`
+   e os atalhos da ficha levam às telas do DP; faz o ciclo inteiro (admitir,
+   contrato, férias, afastamento, rescisão, competência).
+3. Usuário só do DP 2 (token antigo): entra no DP, vê o mesmo.
+4. Usuário de outro setor: nada do DP.
+5. `npx vitest run` inteiro.
 
 ---
 
@@ -449,8 +500,44 @@ etapas 2 a 4 no ar e conferidas.
 
 | Etapa | Ajuda (`src/lib/ajuda/artigos/pessoas-e-processos.ts`) | Ceci (`src/lib/ia/`) |
 |---|---|---|
-| 1 | Nada. O artigo do DP 2 segue pela chave `dp2_painel` e aparece no DP; o texto ainda diz "Painel do DP 2" e "DP 2 › …". | Nada. O agente do DP (`assistente_do_dp`) lê o DP atual. |
-| 2 | Reescrever o artigo do DP 2 como o do DP (ciclo: admissão → contrato → competência → rescisão); tirar o do DP atual (Admissões, Afastamentos, Férias, Desligamentos). | `ferramentas-dp.ts` lê o DP 2 (contrato, férias, rescisões); a descrição do `assistente_do_dp` em `catalogo.ts` e o módulo de `chat/agentes.ts` (`dp_colaboradores` → `dp2_colaboradores`). |
-| 3 | Treinamentos, Avaliações, Escalas lendo o DP 2; hora extra como evento; VR/VA como rubrica fixa. | Ferramenta de hora extra e de benefícios pelo DP 2. |
-| 4 | A folha da equipe do escritório. | A Ceci do DP alcança a empresa do escritório (campo sensível de salário). |
-| 5 | Tirar as menções às telas que saíram; "DP 2" vira "DP" em todo o texto. | Tirar o que ainda citar as tabelas que caíram; bateria (`src/lib/ia/bateria`) refeita. |
+| 1 | Nada. O artigo do DP 2 segue pela chave `dp2_painel` e aparece no DP. | Nada. |
+| 2 | Feito: o artigo do DP 2 virou o do DP ("Encontrar um colaborador e abrir a ficha", "Admitir um colaborador", rescisão grava o desligamento); saíram os do DP atual e o do Quadro de pessoal; "DP 2 › …" virou "DP › …". | Feito: `ferramentas-dp.ts` lê o DP (contrato, férias e períodos, S-2230, rescisões gravadas); portas `dp2_*`; `agentes.ts` e `catalogo.ts` apontam para `dp2_colaboradores`. |
+| 3 | Feito: Horas extras explica a aprovação e a ida à folha. | Feito: horas extras pendentes contam as aprovadas fora da folha. O VR/VA é rubrica fixa (não há ferramenta própria). |
+| 4 | Feito: a equipe do escritório no DP e o salário restrito. | Nada a mudar: a Ceci já lia a pessoa sem filtrar a equipe; salário só com a permissão. |
+| 5 | Feito: sem menções às telas que saíram; "DP 2" virou "DP" no texto. | Feito: nada cita as tabelas que caíram. A bateria (`src/lib/ia/bateria`) testa encaminhamento, não as tabelas: não precisou mudar. |
+
+---
+
+## Passo a passo para o Kauan (etapas 2 a 5)
+
+Tudo numa branch do compilado; migrations com `npx prisma migrate deploy`
+(nunca `db push` nem `prisma format`), antes do deploy de cada parte.
+
+1. **Etapas 2 a 4 (um deploy):**
+   1. `npx prisma generate`
+   2. Prévia da etapa 2: `npx tsx --env-file=.env scripts/dp-unico-etapa-2.ts --previa`
+   3. `npx prisma migrate deploy` — aplica `20261208010000_dp_unico_etapa_2` (dado)
+      e `20261208011000_dp_unico_etapa_3` (coluna `dp2_eventos.origemId`).
+      **Não** deixe a `…012000` e a `…013000` irem junto se o deploy das
+      etapas 2–4 for separado do da 5 (no compilado único, vão as quatro).
+   4. Deploy do código.
+   5. Prévia da etapa 2 de novo (zerada).
+   6. Carga do VR/VA: `npx tsx --env-file=.env scripts/dp-unico-etapa-3.ts --previa`,
+      depois `--aplicar`.
+   7. Empresa do escritório: `npx tsx --env-file=.env scripts/dp-unico-etapa-4.ts --previa`,
+      depois `--aplicar`.
+   8. Conferir (41 Tech, perfis de um setor só): as listas "Como testar" das
+      etapas 2, 3 e 4.
+2. **Etapa 5 (depois das 2–4 conferidas):**
+   1. `npx tsx --env-file=.env scripts/dp-unico-etapa-5.ts --previa`
+   2. `npx prisma migrate deploy` — `20261208012000_dp_unico_etapa_5_setor` e
+      `20261208013000_dp_unico_etapa_5_apagar` (**sem backup, apaga de vez**).
+   3. Deploy do código da etapa 5.
+   4. A prévia da etapa 5 de novo; "Restaurar padrão" no Organizar menu do DP
+      se a ordem salva esconder telas.
+   5. O Victor confere uma competência (critério do MIG-1173).
+
+> Se tudo for num deploy só (o compilado), a ordem vale igual: as quatro
+> migrations antes do código, e as cargas (etapas 3 e 4) logo depois. A de
+> apagar (`…013000`) apaga o que a carga do VR/VA lê: rode a carga **antes**
+> dela, ou aceite perder o VR/VA de teste.

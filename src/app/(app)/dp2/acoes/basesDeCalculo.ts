@@ -11,7 +11,7 @@ import type { EstadoDoDp2 } from "@/components/dp2/Formulario";
 import { acesso, erro, texto } from "@/lib/dp2/acoesComuns";
 import { formulaDaBase, lerBase } from "@/lib/dp2/basesDeCalculo";
 
-const SO_QUEM_GERE = "Só quem gere o DP 2 mexe nas bases de cálculo.";
+const SO_QUEM_GERE = "Só quem gere o DP mexe nas bases de cálculo.";
 
 /** Cria ou altera uma base: código, nome e as rubricas que soma ou subtrai. */
 export async function salvarBaseDeCalculoAction(_: EstadoDoDp2, fd: FormData): Promise<EstadoDoDp2> {

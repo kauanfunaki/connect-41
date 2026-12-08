@@ -470,7 +470,7 @@ export async function doVinculo(tenantId: string, personId: string, iniValid: st
   return { ...r, empregador, novoId: geradorDeId(empregador.cnpj || "0", new Date()) };
 }
 
-const SEM_CONTRATO = "Colaborador sem contrato no DP 2 (crie em DP › Colaboradores).";
+const SEM_CONTRATO = "Colaborador sem contrato no DP (crie em DP › Colaboradores).";
 
 export async function gerarAdmissao(tenantId: string, personId: string, userId: string): Promise<Resultado> {
   const v = await doVinculo(tenantId, personId, new Date().toISOString().slice(0, 7));

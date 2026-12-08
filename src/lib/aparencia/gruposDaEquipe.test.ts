@@ -37,9 +37,8 @@ describe("grupoDaTelaDaEquipe", () => {
   });
 
   it("as áreas novas de 28/10: Pessoas, Recrutamento e Escritório", () => {
-    expect(grupoDaTelaDaEquipe("/admissoes")).toBe("pessoas");
-    expect(grupoDaTelaDaEquipe("/desligamentos")).toBe("pessoas");
-    expect(grupoDaTelaDaEquipe("/ferias")).toBe("pessoas");
+    expect(grupoDaTelaDaEquipe("/dp2/ferias")).toBe("pessoas");
+    expect(grupoDaTelaDaEquipe("/dp2/rescisoes")).toBe("pessoas");
     expect(grupoDaTelaDaEquipe("/indicadores-rh")).toBe("pessoas");
     expect(grupoDaTelaDaEquipe("/vagas")).toBe("recrutamento");
     // Os Colaboradores são do DP desde 06/12/2026 (MEL-1141).
@@ -54,7 +53,7 @@ describe("grupoDaTelaDaEquipe", () => {
     expect(areaDoGrupoDeTelas(["bpo_pendencias", "bpo_comunicacao", "bpo_aprovacoes"])).toBe("atendimento");
     expect(areaDoGrupoDeTelas(["bpo_senhas", "bpo_manual"])).toBe("escritorio");
     expect(areaDoGrupoDeTelas(["tela_sem_area"])).toBeNull();
-    expect(areaDoGrupoDeTelas(["dp_colaboradores"])).toBe("pessoas");
+    expect(areaDoGrupoDeTelas(["dp2_colaboradores"])).toBe("pessoas");
   });
 
   it("o resto fica na cor principal, sem confundir prefixo de palavra", () => {

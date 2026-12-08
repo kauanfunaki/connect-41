@@ -75,7 +75,7 @@ const TRABALHISTA_LINKS: OperationLink[] = [
   { href: "afastamentos", label: "Afastamentos", description: "No DP: o afastamento (S-2230) no eSocial", icon: <Stethoscope size={16} /> },
   { href: "desligamento", label: "Rescisão", description: "No DP: a rescisão, que grava o desligamento", icon: <UserMinus size={16} /> },
   { href: "horas-extras", label: "Horas extras", description: "Lançamentos e aprovações", icon: <Clock size={16} /> },
-  { href: "exames", label: "Exames admissionais", description: "Exames e ASO", icon: <ClipboardCheck size={16} /> },
+  { href: "exames", label: "ASO", description: "No DP: o ASO (S-2220) no eSocial", icon: <ClipboardCheck size={16} /> },
   { href: "avaliacoes", label: "Avaliações de desempenho", description: "Ciclos de avaliação", icon: <Star size={16} /> },
   { href: "treinamentos", label: "Treinamentos", description: "Turmas e participações", icon: <GraduationCap size={16} /> },
   { href: "esocial-s2200", label: "eSocial S-2200 (rascunho)", description: "Conferência dos dados de admissão", icon: <FileSpreadsheet size={16} /> },
@@ -95,10 +95,10 @@ const MODULO_DO_ATALHO: Record<string, string> = {
   afastamentos: "dp2_esocial",
   desligamento: "dp2_rescisoes",
   "horas-extras": "dp_horas_extras",
-  exames: "dp_colaboradores",
+  exames: "dp2_esocial",
   avaliacoes: "dp_avaliacoes",
   treinamentos: "dp_treinamentos",
-  "esocial-s2200": "dp_colaboradores",
+  "esocial-s2200": "dp2_colaboradores",
 };
 
 export default async function PessoaPage({

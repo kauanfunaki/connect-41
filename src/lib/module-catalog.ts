@@ -210,8 +210,8 @@ export const ORDEM_DO_MENU_DO_SETOR: Readonly<Record<string, readonly GrupoDeMod
  * No DP (07/12/2026, MIG-1173, etapa 1 do DP único), as telas do DP 2 e as do
  * DP atual que ficam por enquanto, na ordem do ciclo do colaborador: o Painel,
  * a Competência e o eSocial na Operação; em Pessoas, os Colaboradores (a lista
- * que fica, decisão 1), a Admissão, as Férias, os Afastamentos, o 13º, as
- * Rescisões. O Quadro de pessoal, que vinha por último, juntou-se aos
+ * única, decisão 1), as Férias, o 13º e as Rescisões (a Admissão e os
+ * Afastamentos do DP atual saíram na etapa 5). O Quadro de pessoal, que vinha por último, juntou-se aos
  * Colaboradores na etapa 2.
  */
 export const ORDEM_DAS_TELAS_DO_SETOR: Readonly<Record<string, readonly string[]>> = {
@@ -220,9 +220,7 @@ export const ORDEM_DAS_TELAS_DO_SETOR: Readonly<Record<string, readonly string[]
     "dp2_competencia",
     "dp2_esocial",
     "dp2_colaboradores",
-    "dp_colaboradores",
     "dp2_ferias",
-    "dp_afastamentos",
     "dp2_decimo",
     "dp2_rescisoes",
   ],
@@ -561,27 +559,12 @@ export const MODULE_CATALOG: ModuleDef[] = [
     icon: "ClipboardList",
     group: "Seleção",
   },
-  {
-    code: "dp_colaboradores",
-    // "Admissões" desde 06/12/2026 (MEL-1141): "Colaboradores" passou a ser a
-    // lista de quem trabalha em cada empresa. A tela é /admissoes, com as abas
-    // de desligamentos e férias.
-    label: "Admissões",
-    sectorCode: "dp",
-    description: "Admissões, rescisões e férias — ciclo de vida do colaborador",
-    defaultEnabled: true,
-    icon: "IdCard",
-    group: "Pessoas",
-  },
-  {
-    code: "dp_afastamentos",
-    label: "Afastamentos",
-    sectorCode: "dp",
-    description: "Afastamentos e atestados ativos",
-    defaultEnabled: true,
-    icon: "Stethoscope",
-    group: "Pessoas",
-  },
+  // Admissões (`dp_colaboradores`, /admissoes, com as abas de Desligamentos e
+  // Férias) e Afastamentos (`dp_afastamentos`) saíram em 07/12/2026 (MIG-1173,
+  // etapa 5 do DP único): o ciclo é o das telas do DP (Colaboradores, Férias,
+  // Rescisões e o S-2230 no eSocial). Os endereços antigos levam para lá
+  // (next.config.ts). Horas extras, Escalas, Treinamentos e Avaliações ficam
+  // (decisão 3).
   {
     code: "dp_horas_extras",
     label: "Horas extras",
@@ -1327,9 +1310,6 @@ export const MODULE_ROUTES: Record<string, string> = {
   recrutamento_candidatos: "/candidatos",
   recrutamento_testes:     "/testes",
   recrutamento_whatsapp:   "/whatsapp",
-  // O hub saiu no lote 9 (28/10/2026): o item abre as Admissões.
-  dp_colaboradores:      "/admissoes",
-  dp_afastamentos:       "/afastamentos",
   dp_horas_extras:       "/horas-extras",
   dp_escalas:            "/escalas",
   dp_treinamentos:       "/treinamentos",

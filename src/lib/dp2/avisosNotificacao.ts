@@ -2,14 +2,13 @@
 // funcionalidade-757): o que o Painel do DP lista também chega a quem cuida
 // da empresa, uma vez por aviso (a chave leva a pessoa, o tipo e a data).
 //
-// Quem recebe: o responsável pelo DP 2 (ou pelo DP) no serviço da empresa,
-// depois o responsável pela empresa; sem nenhum dos dois, o setor DP.
+// Quem recebe: o responsável pelo DP no serviço da empresa, depois o
+// responsável pela empresa; sem nenhum dos dois, o setor DP.
 //
 // O setor DP desde 07/12/2026 (MIG-1173, etapa 1 do DP único): as telas do
 // DP 2 passaram ao DP, e quem era do DP 2 ganhou o DP na migration
-// 20261207180000_dp_unico_etapa_1. O serviço "dp2" da empresa continua na
-// frente do "dp" enquanto existir (a migration copia o serviço só onde o "dp"
-// faltava, então os dois podem ter responsáveis diferentes); a etapa 5 tira o "dp2".
+// 20261207180000_dp_unico_etapa_1. Na etapa 5 (20261208012000) o serviço
+// "dp2" da empresa passou ao "dp" (onde a empresa tinha os dois, ficou o do DP).
 
 import { getPrisma } from "@/lib/prisma";
 import { notifySector, notifyUser } from "@/lib/notifications";
@@ -38,7 +37,7 @@ export async function notificarAvisosDoDp2(tenantId: string, hoje: string, reser
   const [empresas, servicos] = await Promise.all([
     prisma.company.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, name: true, displayName: true, responsibleUserId: true } }),
     prisma.companyService.findMany({
-      where: { tenantId, companyId: { in: ids }, sectorCode: { in: ["dp2", "dp"] }, status: "ACTIVE", responsibleUserId: { not: null } },
+      where: { tenantId, companyId: { in: ids }, sectorCode: "dp", status: "ACTIVE", responsibleUserId: { not: null } },
       select: { companyId: true, sectorCode: true, responsibleUserId: true },
     }),
   ]);
@@ -51,7 +50,7 @@ export async function notificarAvisosDoDp2(tenantId: string, hoje: string, reser
     const aviso = { tenantId, type: "DP2_AVISO", message: mensagemDoAviso(a, empresa?.displayName || empresa?.name || "empresa"), entityType: "PERSON" as const, entityId: a.personId };
     const doServico = servicos.filter((s) => s.companyId === a.companyId);
     const responsavel =
-      doServico.find((s) => s.sectorCode === "dp2")?.responsibleUserId ?? doServico.find((s) => s.sectorCode === "dp")?.responsibleUserId ?? empresa?.responsibleUserId ?? null;
+      doServico.find((s) => s.sectorCode === "dp")?.responsibleUserId ?? empresa?.responsibleUserId ?? null;
     if (responsavel) await notifyUser(responsavel, aviso);
     else await notifySector("dp", aviso);
     enviados++;

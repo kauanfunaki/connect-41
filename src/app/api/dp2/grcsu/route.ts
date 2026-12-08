@@ -109,7 +109,7 @@ export async function GET(req: Request) {
     if (url.searchParams.get("tipo") !== "PATRONAL" || !Number.isInteger(ano) || ano < 2000 || ano > 2100) return erro("Informe o exercício da guia patronal.", 400);
     if (!sindicatoPatronal || !entidadePatronal) return erro("Escolha o sindicato patronal da empresa na Configuração.", 400);
     const capital = cfg?.capitalSindical != null ? Number(cfg.capitalSindical) : empresa.capitalSocial != null ? Number(empresa.capitalSocial) : null;
-    if (!capital) return erro("Sem capital social: informe na ficha da empresa ou na Configuração do DP 2.", 400);
+    if (!capital) return erro("Sem capital social: informe na ficha da empresa ou na Configuração do DP.", 400);
     const conta = contribuicaoPatronal(capital, faixasGravadas(sindicatoPatronal.faixas), sindicatoPatronal.minimo !== null ? Number(sindicatoPatronal.minimo) : null);
     if (!conta) return erro("A tabela do sindicato patronal está vazia.", 400);
     guias = [

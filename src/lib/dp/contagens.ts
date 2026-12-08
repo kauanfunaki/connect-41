@@ -10,9 +10,9 @@ export const ADMISSAO_EM_ANDAMENTO = {
   employmentStatus: "ADMISSAO_EM_ANDAMENTO",
 } as const satisfies Prisma.PersonWhereInput;
 
-export const DESLIGAMENTO_EM_PROCESSO = {
-  status: { notIn: ["FINALIZADO", "CANCELADO"] },
-} as const satisfies Prisma.TerminationWhereInput;
+// O desligamento em processo do DP atual (`DESLIGAMENTO_EM_PROCESSO`) saiu
+// em 07/12/2026 (MIG-1173, etapa 5 do DP único): a rescisão do DP é
+// `rescisoesEmAndamentoDoDp` (src/lib/dp/cicloServidor.ts).
 
 /**
  * Quem está no quadro para Treinamentos e Avaliações (07/12/2026, MIG-1173,

@@ -226,7 +226,7 @@ const NUMFMT = { inteiro: "0", moeda: MOEDA, decimal: DECIMAL, percentual: PERCE
 
 export async function planilhaDosIndicadores(titulo: string, meses: readonly IndicadoresDoMes[]): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Connect · DP 2";
+  wb.creator = "Connect · DP";
   const ws = wb.addWorksheet("Indicadores");
   ws.addRow([titulo]).font = { bold: true, size: 12 };
   ws.addRow([`Competências mensais fechadas: ${meses.length}. Custo total = proventos + encargos (com o FGTS) + provisões.`]);

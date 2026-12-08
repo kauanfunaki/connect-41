@@ -125,8 +125,6 @@ const treinamentos = await import("./treinamentos/actions");
 const turmas = await import("./treinamentos/[id]/actions");
 const participantes = await import("./treinamentos/[id]/turmas/[classId]/actions");
 const cargos = await import("./empresas/[id]/cargos/actions");
-const folha = await import("./empresas/[id]/folha/actions");
-const lancamentosDaFolha = await import("./empresas/[id]/folha/[competencyId]/actions");
 const socios = await import("./empresas/[id]/socios/actions");
 const fiscal = await import("./documentos-fiscais/[id]/editar");
 const senhas = await import("./apoio/senhas/actions");
@@ -161,8 +159,6 @@ const acoes: [string, () => Promise<unknown>][] = [
   ["DP › turma", () => turmas.excluirTurma("tr1", "cl1")],
   ["DP › participante", () => participantes.removerParticipante("tr1", "cl1", "pa1")],
   ["Empresa › cargo", () => cargos.excluirCargo("ca1", "c1")],
-  ["Empresa › competência da folha", () => folha.excluirCompetencia("c1", "co1")],
-  ["Empresa › lançamento da folha", () => lancamentosDaFolha.excluirLancamento("c1", "co1", "le1")],
   ["Empresa › sócio", () => socios.excluirSocio("so1", "c1")],
   ["Fiscal › documento", () => fiscal.excluirDocumento("d1")],
   ["BPO › senha do cofre", () => senhas.excluirCredencial("cr1")],

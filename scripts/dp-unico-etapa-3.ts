@@ -43,20 +43,30 @@ async function main() {
   const tenants = await prisma.tenant.findMany({ select: { id: true, name: true } });
   let totalCriadas = 0;
 
+  // Lido em SQL: os modelos do DP atual saem do schema na etapa 5, e a carga
+  // tem de rodar antes da migration que apaga as tabelas.
+  const existe = await prisma.$queryRawUnsafe<{ n: bigint | number }[]>(
+    "SELECT COUNT(*) n FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'benefit_assignments'"
+  );
+  if (Number(existe[0]?.n ?? 0) === 0) {
+    console.log("A tabela benefit_assignments não existe mais (a etapa 5 já a apagou): não há o que carregar.");
+    await prisma.$disconnect();
+    return;
+  }
+
   for (const t of tenants) {
-    const vinculos = await prisma.benefitAssignment.findMany({
-      where: { tenantId: t.id, status: "ATIVO" },
-      select: {
-        id: true,
-        personId: true,
-        companyValue: true,
-        discountValue: true,
-        startDate: true,
-        endDate: true,
-        benefit: { select: { name: true, type: true } },
-        person: { select: { name: true, dp2Vinculo: { select: { id: true } } } },
-      },
-    });
+    type Linha = { id: string; personId: string; companyValue: unknown; discountValue: unknown; startDate: Date; endDate: Date | null; nome: string; tipo: string; pessoa: string; contrato: string | null };
+    const linhas = await prisma.$queryRawUnsafe<Linha[]>(
+      "SELECT ba.id, ba.personId, ba.companyValue, ba.discountValue, ba.startDate, ba.endDate, bc.name nome, bc.type tipo, p.name pessoa, v.id contrato " +
+        "FROM benefit_assignments ba JOIN benefit_catalogs bc ON bc.id = ba.benefitId JOIN people p ON p.id = ba.personId LEFT JOIN dp2_vinculos v ON v.personId = ba.personId " +
+        "WHERE ba.tenantId = ? AND ba.status = 'ATIVO'",
+      t.id
+    );
+    const vinculos = linhas.map((l) => ({
+      ...l,
+      benefit: { name: l.nome, type: l.tipo },
+      person: { name: l.pessoa, dp2Vinculo: l.contrato ? { id: l.contrato } : null },
+    }));
     if (vinculos.length === 0) continue;
     console.log(`\n━━ Escritório ${t.name} (${t.id}) ━━`);
 

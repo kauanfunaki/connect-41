@@ -972,7 +972,7 @@ export default async function ColaboradoresDoDp2({
       )}
 
       {pessoas.some((p) => p.dp2Vinculo) && (
-        <Secao titulo="Documentos do contrato" apoio="A ficha de registro de empregado, o contrato de experiência, a ficha de atualização da CTPS e o histórico PPP em PDF, do cadastro e do contrato do DP 2. Guardar nos Arquivos põe o documento na pasta Departamento Pessoal da empresa. O que faltar no cadastro sai com um traço. O contrato de experiência sai do contrato por prazo determinado (tipo 2 e data de término nos dados do eSocial), com o termo de prorrogação no fim. O histórico PPP junta os S-2240 e os ASOs gerados em DP › eSocial.">
+        <Secao titulo="Documentos do contrato" apoio="A ficha de registro de empregado, o contrato de experiência, a ficha de atualização da CTPS e o histórico PPP em PDF, do cadastro e do contrato do DP. Guardar nos Arquivos põe o documento na pasta Departamento Pessoal da empresa. O que faltar no cadastro sai com um traço. O contrato de experiência sai do contrato por prazo determinado (tipo 2 e data de término nos dados do eSocial), com o termo de prorrogação no fim. O histórico PPP junta os S-2240 e os ASOs gerados em DP › eSocial.">
           <form action="/api/dp2/documentos" method="get" target="_blank" className="flex flex-wrap items-end gap-4">
             <CampoForm label="Colaborador" htmlFor="doc-pessoa">
               <Select id="doc-pessoa" name="pessoa" defaultValue="" required>
@@ -1812,7 +1812,7 @@ export default async function ColaboradoresDoDp2({
       {tela.podeGerir && pessoas.length > 1 && (
         <Secao
           titulo="Unificar cadastros duplicados"
-          apoio="Quando a mesma pessoa tem dois cadastros: tudo o que está ligado ao duplicado (contrato, cálculos, férias, documentos, dependentes…) passa para o que fica, e o duplicado sai. Os CPFs, se os dois tiverem, precisam ser iguais; os dois não podem ter contrato no DP 2."
+          apoio="Quando a mesma pessoa tem dois cadastros: tudo o que está ligado ao duplicado (contrato, cálculos, férias, documentos, dependentes…) passa para o que fica, e o duplicado sai. Os CPFs, se os dois tiverem, precisam ser iguais; os dois não podem ter contrato no DP."
         >
           {duplicadosProvaveis.length > 0 && (
             <Aviso tom="atencao" className="mb-4">
@@ -1863,7 +1863,7 @@ export default async function ColaboradoresDoDp2({
 
       <Secao
         titulo="Simular o custo de uma admissão ou de um aumento"
-        apoio="O mês cheio pelo motor do DP 2, com a convenção, os encargos e as tabelas desta empresa: o que a pessoa recebe e o que a empresa paga, com o FGTS e as provisões de férias e 13º. Nada é gravado."
+        apoio="O mês cheio pelo motor do DP, com a convenção, os encargos e as tabelas desta empresa: o que a pessoa recebe e o que a empresa paga, com o FGTS e as provisões de férias e 13º. Nada é gravado."
       >
         <FormularioDeFiltro className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
           <input type="hidden" name="empresa" value={tela.empresa.id} />
@@ -1996,7 +1996,7 @@ export default async function ColaboradoresDoDp2({
       {pessoas.length > 0 && (
         <Secao
           titulo="Saldo inicial das médias"
-          apoio="O histórico de antes do DP 2, para a média de férias, 13º e rescisão: cole da Domínio (Utilitários › Lançamentos › Lançamento de Rubricas para Médias). As linhas só entram na média depois de conferidas, e valem nos meses sem competência fechada no DP 2."
+          apoio="O histórico de antes do DP, para a média de férias, 13º e rescisão: cole da Domínio (Utilitários › Lançamentos › Lançamento de Rubricas para Médias). As linhas só entram na média depois de conferidas, e valem nos meses sem competência fechada no DP."
           detalhe={saldoInicial.length === 0 ? undefined : saldoPendente > 0 ? `${saldoPendente} linha(s) a conferir` : "Conferido"}
           acao={
             tela.podeAgir && saldoPendente > 0 ? (
@@ -2046,7 +2046,7 @@ export default async function ColaboradoresDoDp2({
                               tamanho="sm"
                               confirmar={{
                                 titulo: "Apagar o saldo inicial?",
-                                texto: `O saldo inicial de ${nomeDe.get(r.personId) ?? "este colaborador"} sai, e a média volta a usar só as competências do DP 2.`,
+                                texto: `O saldo inicial de ${nomeDe.get(r.personId) ?? "este colaborador"} sai, e a média volta a usar só as competências do DP.`,
                                 rotulo: "Apagar",
                               }}
                             >
@@ -2068,7 +2068,7 @@ export default async function ColaboradoresDoDp2({
               <CampoForm
                 label="Linhas da Domínio"
                 htmlFor="saldo-inicial"
-                dica="Uma linha por rubrica e mês: CPF; competência (MM/AAAA); código da rubrica no DP 2; valor. Vale ; ou tabulação (colado de planilha). Importar de novo troca o da mesma pessoa, mês e rubrica."
+                dica="Uma linha por rubrica e mês: CPF; competência (MM/AAAA); código da rubrica no DP; valor. Vale ; ou tabulação (colado de planilha). Importar de novo troca o da mesma pessoa, mês e rubrica."
               >
                 <Textarea id="saldo-inicial" name="texto" rows={5} required placeholder={"123.456.789-09;03/2026;150;412,30\n123.456.789-09;04/2026;150;380,00"} className="font-mono" />
               </CampoForm>
@@ -2938,7 +2938,7 @@ export default async function ColaboradoresDoDp2({
               {camposDoContrato}
             </>
           ) : (
-            <p className="text-fs-3 text-fg-muted pb-1">Você pode ver, mas não alterar contratos no DP 2.</p>
+            <p className="text-fs-3 text-fg-muted pb-1">Você pode ver, mas não alterar contratos no DP.</p>
           )}
         </ModalDoDp2>
       )}

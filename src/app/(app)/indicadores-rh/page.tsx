@@ -1,4 +1,4 @@
-import { ArrowRight, Palmtree, GraduationCap, ClipboardList, Scale, Users, Repeat, Stethoscope, Briefcase, Wallet, Gift, Lock } from "lucide-react";
+import { ArrowRight, Palmtree, GraduationCap, ClipboardList, Scale, Users, Repeat, Stethoscope, Briefcase, Wallet, Lock } from "lucide-react";
 import { abrirTelaDoModulo, alcancaModulo } from "@/lib/auth/modulo";
 import type { AuthContext } from "@/lib/auth/context";
 import { getTenantModuleStates } from "@/lib/modules";
@@ -307,7 +307,6 @@ export default async function IndicadoresRhPage({ searchParams }: { searchParams
             destaque={false}
             itens={[
               { rotulo: `Folha de ${MESES[Number(mesAtual.slice(5, 7)) - 1]}`, valor: formatarReais(d.custos.folha), icone: <Wallet size={15} /> },
-              { rotulo: "Benefícios ativos", valor: formatarReais(d.custos.beneficios), detalhe: "Parte da empresa, por mês", icone: <Gift size={15} /> },
             ]}
           />
         </section>

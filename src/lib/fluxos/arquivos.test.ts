@@ -63,17 +63,17 @@ describe("telas do Connect para a etapa", () => {
   });
 
   it("acha pelo endereço e não aceita o que não é do catálogo", () => {
-    expect(telaDoConnect("/admissoes")?.rotulo).toBeTruthy();
+    expect(telaDoConnect("/dp2/ferias")?.rotulo).toBeTruthy();
     expect(ehTelaDoConnect("/fluxos")).toBe(true);
-    expect(ehTelaDoConnect("/admissoes/123")).toBe(false);
+    expect(ehTelaDoConnect("/dp2/ferias/123")).toBe(false);
     expect(ehTelaDoConnect("https://exemplo.com")).toBe(false);
   });
 
   it("o editor oferece as gerais, as dos módulos ligados e a que já está em uso", () => {
-    const so = telasParaEscolher(new Set(["bpo_contas_pagar"]), ["/admissoes"]).map((t) => t.href);
+    const so = telasParaEscolher(new Set(["bpo_contas_pagar"]), ["/dp2/ferias"]).map((t) => t.href);
     expect(so).toContain("/pagar");
     expect(so).toContain("/empresas");
-    expect(so).toContain("/admissoes");
+    expect(so).toContain("/dp2/ferias");
     expect(so).not.toContain("/receber");
   });
 });

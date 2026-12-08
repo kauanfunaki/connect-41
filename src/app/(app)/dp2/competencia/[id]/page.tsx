@@ -381,7 +381,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
   const s1210ARetificar = enviadosComOutraData(s1210DaCompetencia, pagamentoDaFolha);
   const avisoSemContrato = semContrato.length > 0 && (
     <Aviso tom="info">
-      {semContrato.length === 1 ? "1 colaborador da empresa sem contrato no DP 2 fica fora do cálculo:" : `${semContrato.length} colaboradores da empresa sem contrato no DP 2 ficam fora do cálculo:`}{" "}
+      {semContrato.length === 1 ? "1 colaborador da empresa sem contrato no DP fica fora do cálculo:" : `${semContrato.length} colaboradores da empresa sem contrato no DP ficam fora do cálculo:`}{" "}
       {semContrato.slice(0, 6).map((p, i) => (
         <span key={p.id}>
           {i > 0 && ", "}
@@ -424,7 +424,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
         <div className="mb-5">
           <FaixaDeTotais
             itens={[
-              { rotulo: "Pessoas", valor: String(totais.pessoas), detalhe: totais.semVinculo ? `${totais.semVinculo} sem contrato no DP 2` : undefined },
+              { rotulo: "Pessoas", valor: String(totais.pessoas), detalhe: totais.semVinculo ? `${totais.semVinculo} sem contrato no DP` : undefined },
               { rotulo: "Proventos", valor: brl(totais.proventos) },
               { rotulo: "Líquido", valor: brl(totais.liquido) },
               { rotulo: "INSS", valor: brl(totais.inss) },
@@ -496,7 +496,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
                 <dd className="font-medium">{titulo}</dd>
               </div>
               <div>
-                <dt className="text-fs-2 text-fg-muted">Com contrato no DP 2</dt>
+                <dt className="text-fs-2 text-fg-muted">Com contrato no DP</dt>
                 <dd className="font-medium">{contarItens(comContrato.length, "colaborador", "colaboradores")}</dd>
               </div>
               <div>
@@ -530,7 +530,7 @@ export default async function CompetenciaDoDp2({ params, searchParams }: { param
               )}
               {noDecimo.length === 0 ? (
                 <p className="text-fs-3 text-fg-muted">
-                  {comContrato.length === 0 ? "Ninguém com contrato no DP 2." : "Nenhum contrato desta empresa tem 13º nesta folha."}{" "}
+                  {comContrato.length === 0 ? "Ninguém com contrato no DP." : "Nenhum contrato desta empresa tem 13º nesta folha."}{" "}
                   <Link href="/dp2/colaboradores" className="text-brand hover:underline">
                     {comContrato.length === 0 ? "Criar contratos" : "Ver contratos"}
                   </Link>
@@ -1969,7 +1969,7 @@ function Holerite({
 
       {diferencas && Object.keys(diferencas).length > 0 && (
         <div className="mt-5">
-          <h3 className="font-semibold text-fg text-fs-2 mb-1">Diferença para a Domínio (DP 2 − Domínio)</h3>
+          <h3 className="font-semibold text-fg text-fs-2 mb-1">Diferença para a Domínio (DP − Domínio)</h3>
           <p className="text-fs-2">
             {(Object.entries(diferencas) as [CampoComparado, number][]).map(([campo, d], i) => (
               <span key={campo} className={Math.abs(d) > 0.01 ? "text-danger font-medium" : "text-fg-muted"}>

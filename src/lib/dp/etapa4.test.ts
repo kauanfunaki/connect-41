@@ -31,7 +31,7 @@ describe("DP único, etapa 4: a empresa do escritório na folha", () => {
     );
     const comFiltro = doDp.filter((f) => /isInternal:\s*false/.test(readFileSync(f, "utf8"))).map((f) => path.relative(RAIZ, f));
     expect(comFiltro).toEqual([]);
-  });
+  }, 30_000);
 
   it("a lista e a folha do mês da empresa trazem a equipe (a consulta não olha `isInternal`)", async () => {
     await colaboradoresDaEmpresa("t1", "escritorio");
