@@ -19,8 +19,14 @@
 //     corrente (`"CC"`) continuam vindo do arquivo.
 // Como o Omie: o mesmo código de integração de novo responde "já cadastrado",
 // título baixado não se altera, baixa acima do saldo é recusada.
+//
+// Desde 08/12/2026 (FUN-1263), a conta a receber tem também o boleto e o PIX
+// (financas/contareceberboleto e financas/pix, em ./simuladoDosBoletos.ts); o
+// `cNumBoleto` do arquivo é o boleto gerado direto no Omie.
 
 import type { RespostaSimulada } from "./simuladoRegras";
+import { SERVICO_DO_BOLETO, SERVICO_DO_PIX } from "./boletosNoOmie";
+import { codigoDeBarrasSimulado, respostaDosBoletos } from "./simuladoDosBoletos";
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {});
@@ -43,7 +49,11 @@ type BaixaSimulada = {
   cancelada: boolean;
 };
 
-type ContaSimulada = {
+/** O boleto de uma conta a receber no Omie de bolso (08/12/2026, FUN-1263 — ver ./simuladoDosBoletos.ts). */
+export type BoletoSimulado = { numero: string; numeroBancario: string; codigoBarras: string; emissao: string; vencimento: string; cancelado: boolean };
+export type PixSimulado = { id: number; codigoDeIntegracao: string; valor: number; copiaCola: string; status: "REGISTRADO" | "LIQUIDADO" | "CANCELADO"; emissao: string };
+
+export type ContaSimulada = {
   natureza: "P" | "R";
   /** O cadastro como o Omie o devolve no Consultar…. */
   cadastro: Obj;
@@ -52,6 +62,8 @@ type ContaSimulada = {
   /** O CNPJ do fornecedor, quando veio do arquivo (a leitura o usa). */
   documento: string;
   alterada: { dAlt: string; hAlt: string };
+  boleto?: BoletoSimulado;
+  pix?: PixSimulado[];
 };
 
 export type EstadoDasContasSimuladas = { contas: Map<string, ContaSimulada>; proximo: number; semeado: boolean };
@@ -119,12 +131,25 @@ export function semearDasContas(estado: EstadoDasContasSimuladas, corpoDosMovime
         cancelada: false,
       });
     }
+    // O boleto gerado direto no Omie (08/12/2026, FUN-1263): o `cNumBoleto` do arquivo.
+    const numeroDoBoleto = texto(d.cNumBoleto);
+    if (natureza === "R" && numeroDoBoleto) {
+      conta.boleto = {
+        numero: numeroDoBoleto,
+        numeroBancario: `1${numeroDoBoleto.padStart(10, "0")}`,
+        codigoBarras: texto(d.cCodigoBarras) || codigoDeBarrasSimulado(texto(d.dDtVenc), Math.round(numero(d.nValorTitulo) * 100), numeroDoBoleto),
+        emissao: texto(d.dDtEmissao),
+        vencimento: texto(d.dDtVenc),
+        cancelado: false,
+      };
+    }
     estado.contas.set(id, conta);
   }
 }
 
 const valendo = (c: ContaSimulada) => c.baixas.filter((b) => !b.cancelada);
 const pagoCentavos = (c: ContaSimulada) => valendo(c).reduce((s, b) => s + Math.round(b.valor * 100), 0);
+const boletoValendo = (c: ContaSimulada) => (c.boleto && !c.boleto.cancelado ? c.boleto : null);
 
 function statusDoTitulo(c: ContaSimulada): string {
   if (c.cancelada) return "CANCELADO";
@@ -136,7 +161,14 @@ function statusDoTitulo(c: ContaSimulada): string {
 }
 
 function consulta(c: ContaSimulada): Obj {
-  return { ...c.cadastro, status_titulo: statusDoTitulo(c), info: { dInc: c.alterada.dAlt, hInc: c.alterada.hAlt, ...c.alterada, uAlt: "SIMULADO" } };
+  const b = boletoValendo(c);
+  return {
+    ...c.cadastro,
+    status_titulo: statusDoTitulo(c),
+    info: { dInc: c.alterada.dAlt, hInc: c.alterada.hAlt, ...c.alterada, uAlt: "SIMULADO" },
+    // A estrutura `boleto` do conta_receber_cadastro (só a receber).
+    ...(c.natureza === "R" ? { boleto: { cGerado: b ? "S" : "N", dDtEmBol: b?.emissao ?? "", cNumBoleto: b?.numero ?? "", cNumBancario: b?.numeroBancario ?? "", nPerJuros: 0, nPerMulta: 0 } } : {}),
+  };
 }
 
 function movimento(id: string, c: ContaSimulada): Obj {
@@ -161,6 +193,8 @@ function movimento(id: string, c: ContaSimulada): Obj {
       cNumDocFiscal: "",
       nCodCC: c.cadastro.id_conta_corrente ?? 0,
       ...("codigo_projeto" in c.cadastro ? { cCodProjeto: c.cadastro.codigo_projeto } : {}),
+      // O boleto do título (só a receber), como a leitura o lê.
+      ...(c.natureza === "R" ? { cNumBoleto: boletoValendo(c)?.numero ?? "", cCodigoBarras: boletoValendo(c)?.codigoBarras ?? "" } : {}),
     },
     resumo: { cLiquidado: pago >= valor ? "S" : "N", nValPago: pago, nValAberto: Math.max(0, valor - pago) },
     ...(distribuicao.length > 0
@@ -182,12 +216,14 @@ function acharConta(estado: EstadoDasContasSimuladas, param: Obj, natureza: "P" 
 /** A chamada é das contas (e não das linhas de conta corrente, que vêm do arquivo)? */
 export function ehChamadaDasContas(modulo: string, call: string, param: Obj): boolean {
   if (modulo === "financas/contapagar" || modulo === "financas/contareceber") return true;
+  if (modulo === SERVICO_DO_BOLETO.modulo || modulo === SERVICO_DO_PIX.modulo) return true;
   return modulo === "financas/mf" && call === "ListarMovimentos" && texto(param.cTpLancamento).toUpperCase() !== "CC";
 }
 
 const CAMPOS_DA_CHAVE = new Set(["codigo_lancamento_omie", "codigo_lancamento_integracao"]);
 
 export function respostaDasContas(estado: EstadoDasContasSimuladas, modulo: string, call: string, param: Obj, agora = new Date()): RespostaSimulada {
+  if (modulo === SERVICO_DO_BOLETO.modulo || modulo === SERVICO_DO_PIX.modulo) return respostaDosBoletos(estado, modulo, call, param, agora);
   const natureza: "P" | "R" | null = modulo === "financas/contapagar" ? "P" : modulo === "financas/contareceber" ? "R" : null;
   const nome = natureza === "R" ? "Conta a receber" : "Conta a pagar";
 

@@ -116,6 +116,8 @@ import { gravarRateio } from "@/lib/financeiro/rateioServidor";
 import { BANCO_DO_ADIANTAMENTO, CONTA_DE_ADIANTAMENTO, ehContaDeAdiantamento } from "@/lib/financeiro/adiantamento";
 import { TIPOS_FORA_DO_CAIXA } from "@/lib/financeiro/tiposDeConta";
 import type { Prisma } from "@/generated/prisma/client";
+import { boletoNoMovimento } from "./boletosNoOmie";
+import { espelharBoletosLidos, type BoletoLidoDoOmie } from "./boletosDaLeitura";
 
 
 /**
@@ -882,10 +884,17 @@ export async function sincronizarFinanceiroDaEmpresa(
       cont.lidos += itens.length;
 
       const titulos: TituloDoOmie[] = [];
+      // O boleto dos títulos a receber (08/12/2026, FUN-1263): o `cNumBoleto`
+      // do movimento, quando o campo vem.
+      const boletosDaPagina: BoletoLidoDoOmie[] = [];
       for (const item of itens) {
         const r = mapearMovimento(item);
         if ("fora" in r) somar(`fora_${r.fora}`);
-        else titulos.push(r);
+        else {
+          titulos.push(r);
+          const b = r.kind === "RECEBER" ? boletoNoMovimento(item) : null;
+          if (b?.presente) boletosDaPagina.push({ omieTitleId: r.omieTitleId, numero: b.numero, codigoBarras: b.codigoBarras });
+        }
       }
       const jaNoConnect = await prisma.financeEntry.findMany({
         where: { tenantId, companyId, omieTitleId: { in: titulos.map((t) => t.omieTitleId) } },
@@ -1020,6 +1029,17 @@ export async function sincronizarFinanceiroDaEmpresa(
             if (rateioMudou) await gravarRateio(tx, { tenantId, entryId: atual.id, linhas: rateio });
             await espelharEFechar(tx, atual.id, titulo);
           });
+        }
+      }
+
+      // Depois das contas da página (as novas já existem). Falhar aqui não
+      // para a leitura: o boleto fica para a próxima.
+      if (opcoes.gravar && boletosDaPagina.length > 0) {
+        try {
+          somar("boletos", await espelharBoletosLidos(tenantId, companyId, boletosDaPagina));
+        } catch (err) {
+          somar("boletos_falhou");
+          console.error("[omie] boletos da leitura", err);
         }
       }
 

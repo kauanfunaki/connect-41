@@ -6,8 +6,8 @@
   "padrao": {
     "nPagina": 1,
     "nTotPaginas": 1,
-    "nRegistros": 6,
-    "nTotRegistros": 6,
+    "nRegistros": 8,
+    "nTotRegistros": 8,
     "movimentos": [
       {
         "detalhes": { "nCodTitulo": 555101, "cNumTitulo": "SIM-101", "dDtEmissao": "01/12/2026", "dDtVenc": "15/12/2026", "dDtPrevisao": "15/12/2026", "dDtPagamento": "", "nCodCliente": 9001, "cCPFCNPJCliente": "11.222.333/0001-81", "cNatureza": "P", "cStatus": "AVENCER", "nValorTitulo": 1200, "cCodCateg": "2.01.01", "cNumDocFiscal": "", "nCodCC": 4455001, "cCodProjeto": 7001 },
@@ -30,8 +30,16 @@
         "resumo": { "cLiquidado": "N", "nValPago": 0, "nValAberto": 5000 }
       },
       {
-        "detalhes": { "nCodTitulo": 555106, "cNumTitulo": "SIM-106", "dDtEmissao": "03/12/2026", "dDtVenc": "28/12/2026", "dDtPrevisao": "28/12/2026", "dDtPagamento": "", "nCodCliente": 9003, "cCPFCNPJCliente": "33.444.555/0001-00", "cNatureza": "R", "cStatus": "AVENCER", "nValorTitulo": 2500, "cCodCateg": "1.01.01", "cNumDocFiscal": "", "nCodCC": 4455001 },
+        "detalhes": { "nCodTitulo": 555106, "cNumTitulo": "SIM-106", "dDtEmissao": "03/12/2026", "dDtVenc": "28/12/2026", "dDtPrevisao": "28/12/2026", "dDtPagamento": "", "nCodCliente": 9003, "cCPFCNPJCliente": "33.444.555/0001-00", "cNatureza": "R", "cStatus": "AVENCER", "nValorTitulo": 2500, "cCodCateg": "1.01.01", "cNumDocFiscal": "", "nCodCC": 4455001, "cNumBoleto": "00000106" },
         "resumo": { "cLiquidado": "N", "nValPago": 0, "nValAberto": 2500 }
+      },
+      {
+        "detalhes": { "nCodTitulo": 555107, "cNumTitulo": "SIM-107", "dDtEmissao": "04/12/2026", "dDtVenc": "30/12/2026", "dDtPrevisao": "30/12/2026", "dDtPagamento": "", "nCodCliente": 9003, "cCPFCNPJCliente": "33.444.555/0001-00", "cNatureza": "R", "cStatus": "AVENCER", "nValorTitulo": 1800, "cCodCateg": "1.01.01", "cNumDocFiscal": "", "nCodCC": 0, "cCodProjeto": 0 },
+        "resumo": { "cLiquidado": "N", "nValPago": 0, "nValAberto": 1800 }
+      },
+      {
+        "detalhes": { "nCodTitulo": 555108, "cNumTitulo": "SIM-108", "dDtEmissao": "04/12/2026", "dDtVenc": "31/12/2026", "dDtPrevisao": "31/12/2026", "dDtPagamento": "", "nCodCliente": 9003, "cCPFCNPJCliente": "33.444.555/0001-00", "cNatureza": "R", "cStatus": "AVENCER", "nValorTitulo": 950, "cCodCateg": "1.01.01", "cNumDocFiscal": "", "nCodCC": 4455002, "cCodProjeto": 0 },
+        "resumo": { "cLiquidado": "N", "nValPago": 0, "nValAberto": 950 }
       }
     ]
   }

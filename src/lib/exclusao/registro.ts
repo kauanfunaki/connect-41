@@ -229,6 +229,8 @@ const EMPRESA_SOLTAS: ColunaSolta[] = [
   // A fila do robô do Societário (30/10/2026): o PDF que a tarefa guardou
   // mora nos Arquivos da empresa, que vão junto.
   { modelo: "RobotTask", coluna: "companyId", tratamento: "apagar" },
+  // O boleto e o PIX do título no Omie (08/12/2026, FUN-1263): saem antes das contas (e iriam com elas, em cascata).
+  { modelo: "OmieBoleto", coluna: "companyId", tratamento: "apagar" },
   // A lista de CPFs e os acessos do dia da busca no eSocial: trabalho em andamento, sem valor depois que a empresa sai.
   { modelo: "Dp2BuscaEsocial", coluna: "companyId", tratamento: "apagar" },
   { modelo: "Dp2TotalizadorEsocial", coluna: "companyId", tratamento: "apagar" },
@@ -502,6 +504,10 @@ const USUARIO_SOLTAS: ColunaSolta[] = [
   // "Avisar a diretoria" (02/12/2026, funcionalidade-989): o aviso fica, como o comentário.
   { modelo: "AvisoParaDiretoria", coluna: "autorId", tratamento: "manter", motivo: "quem marcou o comentário para a diretoria; o comentário guarda o autor" },
   { modelo: "Dp2Evento", coluna: "criadoPorId", tratamento: "manter", motivo: "quem lançou o evento; a auditoria guarda o nome" },
+  // Boleto do Omie (08/12/2026, FUN-1263): quem gerou, marcou a remessa ou mandou ao cliente; a auditoria guarda o nome.
+  { modelo: "OmieBoleto", coluna: "createdById", tratamento: "manter", motivo: "quem gerou o boleto pelo Connect; a auditoria guarda o nome" },
+  { modelo: "OmieBoleto", coluna: "remittanceMarkedById", tratamento: "manter", motivo: "quem marcou o boleto como enviado na remessa; a auditoria guarda o nome" },
+  { modelo: "OmieBoleto", coluna: "sentById", tratamento: "manter", motivo: "quem mandou o boleto ao cliente; a auditoria guarda o nome" },
   { modelo: "Dp2RubricaFixa", coluna: "criadoPorId", tratamento: "manter", motivo: "quem cadastrou a rubrica fixa; a auditoria guarda o nome" },
   // Modelo de tarefa do Quadro (02/12/2026, funcionalidade-954): fica para o setor.
   { modelo: "ModeloDeTarefa", coluna: "criadoPorId", tratamento: "manter", motivo: "quem salvou o modelo de tarefa; o modelo é do setor e a auditoria guarda o nome" },

@@ -10,11 +10,13 @@
 // parâmetro. O conteúdo vem do servidor; aqui só se troca de aba. As ações
 // (pagar, editar, cancelar) continuam na linha, no "Pagar" e no "⋯"; no título
 // que vem do Omie, desde 08/12/2026 (MEL-1150 fase 2), "Pagar no Omie" e
-// "Editar no Omie" ficam também no topo da gaveta.
+// "Editar no Omie" ficam também no topo da gaveta. Na conta a receber que vem
+// do Omie, a aba "Boleto e PIX" (08/12/2026, FUN-1263) gera, manda e prorroga
+// o boleto e o PIX pelo Omie.
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Banknote, CircleDollarSign, CloudUpload, FileText, PieChart } from "lucide-react";
+import { Banknote, CircleDollarSign, CloudUpload, FileText, PieChart, Receipt } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { useJanelaDaBaixa } from "./JanelaDaBaixa";
 import { useEditarNoOmie } from "./ContasNoOmie";
@@ -26,8 +28,9 @@ import { formatarCompetencia, formatarNumero, formatarReaisDeCentavos, formatCnp
 import { diaDaChave } from "@/lib/financeiro/paginaDeContas";
 import { ROTULO_DA_ORIGEM_DA_BAIXA, type TituloDaGaveta } from "@/lib/financeiro/gavetaDoTitulo";
 import { SITUACAO_LABEL, SITUACAO_VARIANTE } from "./ContasTable";
+import { BoletoDoTitulo } from "./BoletoDoTitulo";
 
-type Aba = "pagamentos" | "detalhes" | "rateio";
+type Aba = "pagamentos" | "detalhes" | "rateio" | "boleto";
 
 /** O título de cada bloco, em caixa alta como o da gaveta do produto. */
 function Rotulo({ children }: { children: React.ReactNode }) {
@@ -67,10 +70,13 @@ export function GavetaDoTitulo({ titulo, fecharHref, hojeISO }: { titulo: Titulo
     if (!avisoDoOmie) toast.success("Gravado no Omie.");
   });
   const pagos = titulo.aPagar ? "Pagamentos" : "Recebimentos";
+  const comBoleto = !titulo.aPagar && titulo.presaAoOmie && titulo.situacao !== "CANCELADA";
   const abas = [
     { key: "pagamentos", label: pagos, icon: <Banknote size={15} />, count: titulo.pagamentos.length || undefined, panelId: "titulo-pagamentos" },
     { key: "detalhes", label: "Detalhes", icon: <FileText size={15} />, panelId: "titulo-detalhes" },
     { key: "rateio", label: "Rateio", icon: <PieChart size={15} />, count: titulo.rateio.length > 1 ? titulo.rateio.length : undefined, panelId: "titulo-rateio" },
+    // O boleto e o PIX pelo Omie (08/12/2026, FUN-1263): só na conta a receber que vem do Omie.
+    ...(comBoleto ? [{ key: "boleto", label: "Boleto e PIX", icon: <Receipt size={15} />, panelId: "titulo-boleto" }] : []),
   ];
 
   return (
@@ -201,6 +207,12 @@ export function GavetaDoTitulo({ titulo, fecharHref, hojeISO }: { titulo: Titulo
                 Ver a nota
               </Button>
             )}
+          </section>
+        )}
+
+        {aba === "boleto" && comBoleto && (
+          <section id="titulo-boleto" role="tabpanel" aria-label="Boleto e PIX">
+            <BoletoDoTitulo entryId={titulo.id} hojeISO={hojeISO} />
           </section>
         )}
 

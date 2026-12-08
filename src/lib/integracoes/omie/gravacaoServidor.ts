@@ -100,6 +100,12 @@ export type PedidoDeGravacao<R> = {
    * Devolve o motivo da recusa, ou `null` para seguir.
    */
   conferirAntes?: (cred: CredencialOmie) => Promise<string | null>;
+  /**
+   * A resposta inteira da gravação, antes da releitura — para o módulo cuja
+   * resposta traz o próprio registro (o GerarBoleto devolve o boleto, que o
+   * Consultar do título não traz inteiro).
+   */
+  aoGravar?: (corpo: unknown) => void;
   /** Só para teste: o fetch do Omie de mentira, e o relógio. */
   opcoes?: Pick<OpcoesDaFila, "fetch" | "agora">;
 };
@@ -190,7 +196,9 @@ export async function gravarNoOmie<R>(p: PedidoDeGravacao<R>): Promise<Resultado
   let resposta: ResumoDaResposta | null = null;
   let resultado: "gravado" | "ja_existia" = "gravado";
   try {
-    resposta = resumoDaResposta(await chamarOmieNaFila(cred, p.gravacao.modulo, p.gravacao.metodo, p.gravacao.param, { ...fila, escrita: true }));
+    const corpo = await chamarOmieNaFila(cred, p.gravacao.modulo, p.gravacao.metodo, p.gravacao.param, { ...fila, escrita: true });
+    p.aoGravar?.(corpo);
+    resposta = resumoDaResposta(corpo);
   } catch (err) {
     const repetida = ehJaCadastradoNoOmie(err) || ehRedundanteNoOmie(err);
     const semResposta = !repetida && ehSemRespostaDoOmie(err);

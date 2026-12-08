@@ -49,6 +49,9 @@ describe("as respostas dos arquivos", () => {
       ["555104", null],
       ["555105", "7099"],
       ["555106", undefined],
+      // Os de a receber sem conta corrente e com a conta que não emite boleto (08/12/2026, FUN-1263).
+      ["555107", null],
+      ["555108", null],
     ]);
     // A fase das linhas de conta corrente responde vazia.
     const cc = await chamarOmie(CRED, "financas/mf", "ListarMovimentos", { nPagina: 1, cTpLancamento: "CC" }, { fetch: f });
@@ -69,7 +72,7 @@ describe("as contas no Omie de bolso (fase 2, módulo 4)", () => {
   it("o que se grava aparece na leitura: a conta incluída, a baixa e o desfazer", async () => {
     const f = fetchDoOmieSimulado(PASTA);
     const titulos = async () => paginaDeMovimentos(await chamarOmie(CRED, "financas/mf", "ListarMovimentos", { nPagina: 1 }, { fetch: f })).itens.map(mapearMovimento) as TituloDoOmie[];
-    expect(await titulos()).toHaveLength(6);
+    expect(await titulos()).toHaveLength(8);
     const incluida = (await chamarOmie(CRED, "financas/contapagar", "IncluirContaPagar", {
       codigo_lancamento_integracao: "C41TESTE0000000000001",
       codigo_cliente_fornecedor: 9001,
@@ -119,5 +122,26 @@ describe("a memória das gravações", () => {
     expect(erro).toBeInstanceOf(ErroDoOmie);
     expect(ehPaginaVazia(erro)).toBe(false);
     expect((erro as Error).message).toMatch(/crie o arquivo geral\/empresas\/MetodoQualquer\.json/);
+  });
+});
+
+describe("os boletos e o PIX no Omie de bolso (08/12/2026, FUN-1263)", () => {
+  it("o boleto do arquivo aparece na leitura; gerar exige a conta que emite boleto; o gerado aparece no movimento e no Consultar", async () => {
+    const f = fetchDoOmieSimulado(PASTA);
+    const movimentos = async () => paginaDeMovimentos(await chamarOmie(CRED, "financas/mf", "ListarMovimentos", { nPagina: 1 }, { fetch: f })).itens as { detalhes: Record<string, unknown> }[];
+    const doTitulo = async (id: number) => (await movimentos()).find((m) => m.detalhes.nCodTitulo === id)!.detalhes;
+    expect((await doTitulo(555106)).cNumBoleto).toBe("00000106");
+    expect((await doTitulo(555105)).cNumBoleto).toBe("");
+    const semConta = await chamarOmie(CRED, "financas/contareceberboleto", "GerarBoleto", { nCodTitulo: 555107 }, { fetch: f }).catch((e: unknown) => e);
+    expect((semConta as Error).message).toMatch(/não tem conta corrente/);
+    const semCobranca = await chamarOmie(CRED, "financas/contareceberboleto", "GerarBoleto", { nCodTitulo: 555108 }, { fetch: f }).catch((e: unknown) => e);
+    expect((semCobranca as Error).message).toMatch(/não está configurada para emitir boletos/);
+    expect(await chamarOmie(CRED, "geral/contacorrente", "ConsultarContaCorrente", { nCodCC: 4455002 }, { fetch: f })).toMatchObject({ bol_sn: "N" });
+    const gerado = (await chamarOmie(CRED, "financas/contareceberboleto", "GerarBoleto", { nCodTitulo: 555105 }, { fetch: f })) as { cNumBoleto: string; cCodStatus: string };
+    expect(gerado.cCodStatus).toBe("0");
+    expect((await doTitulo(555105)).cNumBoleto).toBe(gerado.cNumBoleto);
+    expect(await chamarOmie(CRED, "financas/contareceber", "ConsultarContaReceber", { codigo_lancamento_omie: 555105 }, { fetch: f })).toMatchObject({ boleto: { cGerado: "S", cNumBoleto: gerado.cNumBoleto } });
+    await chamarOmie(CRED, "financas/contareceberboleto", "CancelarBoleto", { nCodTitulo: 555105 }, { fetch: f });
+    expect((await doTitulo(555105)).cNumBoleto).toBe("");
   });
 });
