@@ -1291,7 +1291,7 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
       "Diferimento, suspensão e parte das reduções pedem o grupo de tributação regular, e produtos com Imposto Seletivo pedem os dados dele. Esta tela ainda não coleta esses grupos.",
       "O rodapé do resultado diz a versão da calculadora e a data da base da Receita usadas na conta.",
       "Contábil e BPO também podem usar a tela: o administrador compartilha o módulo com o setor em Configurações › Setores e módulos (“Compartilhar”).",
-      "O cliente vê o “Simulador da reforma” no portal quando o módulo está ligado. Para deixar só a equipe usar, bloqueie a tela em Configurações › Atendimento ao cliente › Telas liberadas antes de ligar o módulo.",
+      "O cliente vê o “Simulador da reforma” no portal quando o módulo está ligado. Para deixar só a equipe usar, bloqueie a tela em Configurações › Portal do cliente › Telas antes de ligar o módulo.",
     ],
   },
 

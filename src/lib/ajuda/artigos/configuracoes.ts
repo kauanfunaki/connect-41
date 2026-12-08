@@ -51,11 +51,11 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
         passos: [
           "Em “Acessos ao portal”, veja as contas de clientes que entram no portal; a busca acha a conta pelo nome, pelo e-mail ou pela empresa. Cada conta enxerga as empresas ligadas a ela e, com “incluir filiais”, as filiais delas, inclusive as cadastradas depois. Dá para criar e ligar acessos também na ficha de cada empresa, em “Acesso ao portal”.",
           "Uma conta nova nasce sem senha — nem quem cria sabe qual é. O cliente recebe por e-mail o link para definir a dele.",
-          "Em “Telas liberadas”, libere cada tela do portal depois de testar. Uma tela bloqueada some do menu, do Início, da ajuda e do tutorial do portal; quem abrir pelo endereço vê “Esta tela ainda não está disponível”. Vale na hora e para todos os clientes; telas novas chegam liberadas, e Início, Minha conta e Ajuda ficam sempre liberadas.",
+          "Na aba “Telas” do Portal do cliente, libere cada tela do portal depois de testar. Uma tela bloqueada some do menu, do Início, da ajuda e do tutorial do portal; quem abrir pelo endereço vê “Esta tela ainda não está disponível”. Vale na hora e para todos os clientes; telas novas chegam liberadas, e Início, Minha conta e Ajuda ficam sempre liberadas.",
           "Para liberar ou bloquear uma tela só para uma empresa, use a ficha dela, aba “Acesso ao portal”, em “Configurar telas do portal”: a lista dela abre aqui, no alto, e a escolha da empresa vence a regra do escritório. A tela com exceção mostra aqui o selo “Liberada em…” ou “Bloqueada em…”, com quantas empresas. Quem tem acesso a várias empresas vê a tela que estiver liberada para alguma delas.",
           "Na aba da Ceci, ligue as empresas em que ela responde ao cliente sobre pendências, contas, processos, notas e solicitações.",
           "Em “Acessos ao portal”, embaixo da lista, escolha o “Lembrete padrão dos envios ao cliente”: o prazo de não lido que um envio novo já traz escolhido. Quem envia ainda troca, envio a envio, e os envios que já existem não mudam.",
-          "Em “Assuntos das solicitações”, cadastre o que o cliente escolhe ao pedir algo pelo portal: o setor que atende, em quantos dias úteis a equipe responde e se aceita pedido por link público, de quem ainda não é cliente.",
+          "Na aba “Assuntos das solicitações” do Portal do cliente, cadastre o que o cliente escolhe ao pedir algo pelo portal: o setor que atende, em quantos dias úteis a equipe responde e se aceita pedido por link público, de quem ainda não é cliente.",
         ],
       },
       {
@@ -188,7 +188,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
   {
     chave: "atendimento",
     titulo: "Atendimento",
-    caminhos: ["/atendimento"],
+    caminhos: ["/atendimento", "/admin/atendimento"],
     resumo:
       "O WhatsApp do escritório no Connect: toda conversa nova chega na triagem, que encaminha ao setor; quem não é da triagem vê as conversas do seu setor e as que estão com você.",
     secoes: [
@@ -219,8 +219,9 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
     dicas: [
       "Na barra lateral, abra o grupo “Atendimento” e escolha “Atendimento”; no grupo ficam também Solicitações e Arquivos. O número no grupo soma o que espera você nas três; dentro dele, cada tela mostra o seu.",
       "“Métricas” mostra os atendimentos abertos no período. Os tempos são a mediana: o do meio, que um atendimento esquecido não distorce.",
-      "As configurações do Atendimento valem para o WhatsApp do escritório; o WhatsApp do Recrutamento tem as configurações dele. O número em si se conecta na tela de WhatsApp.",
-      "As mensagens automáticas saem com a assinatura escolhida em Configurações › Geral; em branco, saem como “Atendimento 41”.",
+      "No alto da lista, “Todas”, “Sem setor” e “Minhas”; os outros recortes (Pedidos, Aguardando, Encerradas…) ficam no seletor ao lado da busca. O filete à esquerda de cada conversa tem a cor do setor, e é cinza-escuro enquanto ela ainda não tem setor.",
+      "As configurações ficam em Configurações › Atendimento. A aba “Canais” mostra os dois números, o do escritório e o do Recrutamento, com a situação de cada um; as outras abas (Horário, Equipe e setores, Desfechos, Mensagens prontas) valem para o WhatsApp do escritório. O número em si se conecta na tela de WhatsApp.",
+      "As mensagens automáticas saem com a assinatura escolhida em Configurações › Atendimento › Horário; em branco, saem como “Atendimento 41”.",
       "Com as respostas automáticas desligadas, o Connect não manda nada sozinho: nem boas-vindas, nem fora do horário, nem a confirmação de quem pede para parar. As conversas chegam na triagem do mesmo jeito. Os textos só saem com elas ligadas, e texto vazio não manda nada.",
       "A sugestão de setor da Ceci na triagem não aparece na conversa: fica guardada ao lado do setor que a triagem escolheu, para medir se ela está aprendendo.",
       "O aviso de conversa nova vem desligado para cada pessoa: ligue só para quem precisa saber de cada conversa nova, e salve as configurações para valer.",

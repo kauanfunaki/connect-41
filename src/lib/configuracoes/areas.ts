@@ -177,11 +177,15 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
     icone: "globo",
     telas: [
       {
+        // Em /admin/atendimento desde 07/12/2026 (Notion 07/12, ponto 34,
+        // MEL-1211, escolha 13 · A): era /atendimento/configuracoes, fora da
+        // trilha das Configurações, e só do número do escritório. Os endereços
+        // antigos redirecionam.
         chave: "atendimento",
         rotulo: "Atendimento",
-        descricao: "O WhatsApp do escritório: número, horário, desfechos e mensagens padrão.",
-        href: "/atendimento/configuracoes",
-        rota: "/admin/modulos/atendimento",
+        descricao: "Os números do escritório e do Recrutamento, horário, equipe, desfechos e mensagens prontas.",
+        href: "/admin/atendimento",
+        rota: "/admin/atendimento",
         acesso: "admin",
       },
       {
@@ -204,11 +208,14 @@ export const AREAS: readonly AreaDeConfiguracao[] = [
         acesso: "admin",
       },
       {
+        // Aba do Portal do cliente desde 07/12/2026 (Notion 07/12, ponto 35,
+        // MEL-1212, escolha 14 · A); /admin/assuntos só redireciona.
         chave: "assuntos",
         rotulo: "Assuntos das solicitações",
         descricao: "O que o cliente escolhe ao pedir algo pelo portal, o setor que atende e o prazo.",
-        href: "/admin/assuntos",
-        rota: "/admin/assuntos",
+        href: "/admin/portal?aba=assuntos",
+        rota: "/admin/portal",
+        aba: "assuntos",
         acesso: "admin",
       },
       // O "Modelo de pastas" saiu daqui em 02/12/2026 (MEL-945): abre pelo

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { ItemDoMenu } from "@/components/ui/Popover";
 import { MenuDeMaisAcoes } from "@/components/ui/MenuDeMaisAcoes";
 import { useConfirm } from "@/components/ui/useConfirm";
+import { hrefDeEditarAssunto } from "@/lib/solicitacoes/listaDosAssuntos";
 
 type Props = {
   id: string;
@@ -42,7 +43,7 @@ export function AcoesDoAssunto({ id, nome, ativo, alternar }: Props) {
 
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <Button href={`/admin/assuntos?editar=${id}`} scroll={false} variant="secondary" size="xs">
+      <Button href={hrefDeEditarAssunto(id)} scroll={false} variant="secondary" size="xs">
         <Pencil size={11} /> Editar
       </Button>
       <MenuDeMaisAcoes rotulo={`Mais ações de ${nome}`} align="right" width={180}>

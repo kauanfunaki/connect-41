@@ -11,8 +11,7 @@ import { FormFooter } from "@/components/ui/FormFooter";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
-import { Selo } from "@/components/ui/Selo";
-import { seloDoNumero, type NumeroDoAtendimento } from "@/components/atendimento/seloDoNumero";
+import { Selo, type TomDoSelo } from "@/components/ui/Selo";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { CampoHora } from "@/components/ui/CampoHora";
 import { SlideOver } from "@/components/ui/SlideOver";
@@ -21,6 +20,7 @@ import { SearchableSelect } from "@/components/shared/SearchableSelect";
 import { CabecalhoDeAcoes, COLUNA_PELO_CONTEUDO, TabelaPadrao, TextoDaCelula } from "@/components/shared/ListaResponsiva";
 import { IconButton } from "@/components/ui/IconButton";
 import { ASSINATURA_AUTOMATICA, ASSINATURA_MAXIMA, type QuemVeTudo } from "@/lib/atendimento/regras";
+import type { AbaDoAtendimento, UsoDoCanal } from "@/lib/atendimento/telaDeConfiguracao";
 import { useToast } from "@/components/ui/Toast";
 import {
   criarDesfechoAction,
@@ -40,11 +40,32 @@ import {
 // só, no formato do Meu perfil (título e texto à esquerda), com os
 // formulários de cadastro sempre abertos e dois jeitos de salvar. Agora cada
 // aba de ajustes tem o seu Salvar, e cada lista cria e edita num painel ao lado.
+//
+// Desde 07/12/2026 (Notion 07/12, ponto 34, MEL-1211, escolha 13 · A) mora em
+// Configurações › Atendimento, e as abas são Canais · Horário · Equipe e
+// setores · Desfechos · Mensagens prontas · Modelos da Meta. A Geral virou
+// Canais, com os dois números; a entrada foi para Equipe e setores e a
+// assinatura para Horário, ao lado das mensagens automáticas que ela assina.
 
-export type AbaDoAtendimento = "geral" | "horario" | "equipe" | "desfechos" | "mensagens" | "modelos";
+export type { AbaDoAtendimento };
 
-/** O número; `situacao` é a da tela de WhatsApp, quando a aba consultou o provedor (bug-1025). */
-type Conexao = NumeroDoAtendimento & { id: string; rotulo: string };
+/**
+ * Um canal na aba Canais: o número em uso e a situação dele, a da tela de
+ * WhatsApp (bug-1025), e para onde vai o botão (a página do número, ou
+ * conectar).
+ */
+export type CanalNaTela = {
+  uso: UsoDoCanal;
+  titulo: string;
+  para: string;
+  /** A caixa de conversas do canal. */
+  caixa: string;
+  numero: string | null;
+  situacao: { tom: TomDoSelo; rotulo: string };
+  detalhe: string | null;
+  href: string;
+  conectado: boolean;
+};
 type Config = {
   integrationId: string | null;
   diasDaSemana: number[];
@@ -107,7 +128,7 @@ function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode
 export function ConfiguracoesDoAtendimento(p: {
   aba: AbaDoAtendimento;
   triagem: string;
-  conexoes: Conexao[];
+  canais: CanalNaTela[];
   config: Config;
   setores: Setor[];
   pessoas: { id: string; nome: string }[];
@@ -168,6 +189,10 @@ export function ConfiguracoesDoAtendimento(p: {
               <Textarea id="atd-fora" rows={3} value={c.foraDoHorario} onChange={(e) => mudar({ foraDoHorario: e.target.value })} placeholder="Nosso atendimento é de segunda a sexta, das 8h às 18h. Respondemos assim que abrirmos." />
             </CampoForm>
           </FieldGrid>
+          {/* A assinatura veio da aba Geral (07/12/2026, MEL-1211): fica com as mensagens que ela assina. */}
+          <CampoForm label="Assinatura das mensagens automáticas" htmlFor="atd-assinatura" dica="Vai nas boas-vindas, no fora do horário e na confirmação do PARAR. Em branco, sai “Atendimento 41”." className="max-w-md">
+            <Input id="atd-assinatura" value={c.assinatura} onChange={(e) => mudar({ assinatura: e.target.value })} maxLength={ASSINATURA_MAXIMA} placeholder={ASSINATURA_AUTOMATICA} />
+          </CampoForm>
         </Grupo>
         <Rodape ocupado={ocupado} onSalvar={salvar} />
       </Card>
@@ -190,53 +215,66 @@ export function ConfiguracoesDoAtendimento(p: {
         <Grupo titulo={`Quem vê todos os atendimentos, além da ${p.triagem}`}>
           <QuemVeTudoNaTela lista={c.veemTudo} mudar={(veemTudo) => mudar({ veemTudo })} pessoas={p.pessoas} setores={p.setores} />
         </Grupo>
+        {/* A entrada veio da aba Geral (07/12/2026, MEL-1211): é para quem a conversa vai. */}
+        <Grupo titulo="Entrada">
+          {/* Rótulo do CampoForm (02/12/2026, melhoria-977): a frase em volta do
+              campo era um rótulo à mão em 13px, menor que o número digitado. */}
+          <CampoForm
+            label="Dias para voltar à mesma pessoa"
+            htmlFor="atd-reabrir"
+            dica="Se o contato escrever de novo até esse número de dias depois de encerrada a conversa, ela volta para quem atendeu."
+            className="max-w-xs"
+          >
+            <Input id="atd-reabrir" type="number" min={0} max={60} value={c.diasParaReabrir} onChange={(e) => mudar({ diasParaReabrir: Number(e.target.value) })} className="w-24" />
+          </CampoForm>
+          <Checkbox id="atd-ceci" checked={c.ceciLigada} onChange={(e) => mudar({ ceciLigada: e.target.checked })} label="Ceci registra uma sugestão de setor em cada triagem" />
+        </Grupo>
         <Rodape ocupado={ocupado} onSalvar={salvar} />
       </Card>
     );
   }
 
-  // Geral: o número (só leitura, desde o 6F: a conexão mora na tela de
-  // WhatsApp), a entrada e a assinatura das mensagens automáticas.
-  const emUso = p.conexoes.find((x) => x.id === c.integrationId) ?? (c.integrationId ? null : p.conexoes.find((x) => x.ligada));
-  const comErro = p.conexoes.find((x) => x.erro);
-  const selo = emUso ? seloDoNumero(emUso) : null;
-  const frase = selo?.frase ?? (comErro ? `Último erro: ${comErro.erro}` : null);
+  return <Canais canais={p.canais} />;
+}
+
+// ─── Canais ──────────────────────────────────────────────────────────────────
+
+/**
+ * Os dois números do escritório, lado a lado (07/12/2026, MEL-1211, escolha
+ * 13 · A): o WhatsApp do escritório e o do Recrutamento, cada um com o número
+ * em uso, a situação da tela de WhatsApp (bug-1025: não só a chave de ligar) e
+ * o caminho para a página do número. A conexão mora na tela de WhatsApp desde
+ * o 6F; aqui é leitura.
+ */
+function Canais({ canais }: { canais: CanalNaTela[] }) {
   return (
-    <Card className="flex max-w-3xl flex-col gap-6 p-6">
-      <Grupo titulo="Número">
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-2 px-4 py-3 text-ui">
-          <span className="min-w-0 flex-1 truncate text-fg">
-            {emUso ? emUso.rotulo : p.conexoes.length === 0 ? "Nenhum número conectado." : "Nenhuma conexão ligada."}
-          </span>
-          {/* A situação vem da tela de WhatsApp (04/12/2026, bug-1025): o selo
-              mostrava só a chave de ligar e dizia "Ligado" com o número caído. */}
-          {selo && <Selo tom={selo.tom}>{selo.rotulo}</Selo>}
-          <Button href="/admin/whatsapp?aba=escritorio" variant="secondary" size="sm">
-            <ExternalLink size={13} aria-hidden /> {p.conexoes.length === 0 ? "Conectar" : "Ver em WhatsApp"}
-          </Button>
-        </div>
-        {frase && <p className="text-fs-2 text-danger">{frase}</p>}
-      </Grupo>
-      <Grupo titulo="Entrada">
-        {/* Rótulo do CampoForm (02/12/2026, melhoria-977): a frase em volta do
-            campo era um rótulo à mão em 13px, menor que o número digitado. */}
-        <CampoForm
-          label="Dias para voltar à mesma pessoa"
-          htmlFor="atd-reabrir"
-          dica="Se o contato escrever de novo até esse número de dias depois de encerrada a conversa, ela volta para quem atendeu."
-          className="max-w-xs"
-        >
-          <Input id="atd-reabrir" type="number" min={0} max={60} value={c.diasParaReabrir} onChange={(e) => mudar({ diasParaReabrir: Number(e.target.value) })} className="w-24" />
-        </CampoForm>
-        <Checkbox id="atd-ceci" checked={c.ceciLigada} onChange={(e) => mudar({ ceciLigada: e.target.checked })} label="Ceci registra uma sugestão de setor em cada triagem" />
-      </Grupo>
-      <Grupo titulo="Assinatura">
-        <CampoForm label="Assinatura das mensagens automáticas" htmlFor="atd-assinatura" dica="Vai nas boas-vindas, no fora do horário e na confirmação do PARAR. Em branco, sai “Atendimento 41”." className="max-w-md">
-          <Input id="atd-assinatura" value={c.assinatura} onChange={(e) => mudar({ assinatura: e.target.value })} maxLength={ASSINATURA_MAXIMA} placeholder={ASSINATURA_AUTOMATICA} />
-        </CampoForm>
-      </Grupo>
-      <Rodape ocupado={ocupado} onSalvar={salvar} />
-    </Card>
+    <div className="grid max-w-4xl gap-4 md:grid-cols-2">
+      {canais.map((canal) => (
+        <Card key={canal.uso} as="section" className="flex flex-col gap-3 p-5" aria-label={canal.titulo}>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="text-card-title font-semibold text-fg">{canal.titulo}</h2>
+              <p className="text-helper text-fg-muted">{canal.para}</p>
+            </div>
+            <Selo tom={canal.situacao.tom}>{canal.situacao.rotulo}</Selo>
+          </div>
+          <p className="truncate text-ui text-fg" title={canal.numero ?? undefined}>
+            {canal.numero ?? <span className="text-fg-muted">Nenhum número conectado.</span>}
+          </p>
+          {canal.detalhe && <p className="text-helper text-danger">{canal.detalhe}</p>}
+          <div className="mt-auto flex flex-wrap gap-2">
+            <Button href={canal.href} variant="secondary" size="sm">
+              {canal.conectado ? "Configurar o número" : "Conectar"}
+            </Button>
+            {canal.conectado && (
+              <Button href={canal.caixa} variant="ghost" size="sm">
+                <ExternalLink size={13} aria-hidden /> Abrir as conversas
+              </Button>
+            )}
+          </div>
+        </Card>
+      ))}
+    </div>
   );
 }
 
@@ -315,7 +353,7 @@ function PeDoPainel({ ocupado, pronto, onCancelar }: { ocupado: boolean; pronto:
   return <FormFooter pending={ocupado} submitDisabled={!pronto} onCancel={onCancelar} />;
 }
 
-// ─── Mensagens padrão ────────────────────────────────────────────────────────
+// ─── Mensagens prontas ───────────────────────────────────────────────────────
 
 const CAMPOS = ["{nome do contato}", "{empresa}", "{seu nome}", "{seu setor}"];
 
@@ -334,7 +372,7 @@ function MensagensPadrao({ mensagens, setores }: { mensagens: Mensagem[]; setore
         </Button>
       </div>
       {mensagens.length === 0 ? (
-        <p className="text-ui text-fg-muted">Nenhuma mensagem padrão ainda.</p>
+        <p className="text-ui text-fg-muted">Nenhuma mensagem pronta ainda.</p>
       ) : (
         <TabelaPadrao>
           <table className="w-full min-w-[34rem]">
@@ -383,7 +421,7 @@ function MensagensPadrao({ mensagens, setores }: { mensagens: Mensagem[]; setore
         </TabelaPadrao>
       )}
 
-      <SlideOver open={form !== null} onClose={() => setForm(null)} title={form?.id ? "Editar mensagem padrão" : "Nova mensagem padrão"} width="max-w-lg">
+      <SlideOver open={form !== null} onClose={() => setForm(null)} title={form?.id ? "Editar mensagem pronta" : "Nova mensagem pronta"} width="max-w-lg">
         {form && (
           <form
             className="flex flex-col gap-4"

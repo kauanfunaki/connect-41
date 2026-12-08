@@ -89,7 +89,8 @@ describe("menu das configurações por papel", () => {
   it("nenhuma tela mudou de endereço com a troca de área de 04/12/2026", () => {
     expect(localDaRota("/admin/feriados")).toMatchObject({ area: { chave: "escritorio" }, tela: { chave: "feriados" } });
     expect(localDaRota("/admin/modulos/helpdesk")).toMatchObject({ area: { chave: "setores" }, tela: { chave: "helpdesk" } });
-    expect(localDaRota("/admin/modulos/atendimento")).toMatchObject({ area: { chave: "portal" }, tela: { chave: "atendimento" } });
+    // O Atendimento foi para /admin/atendimento em 07/12/2026 (MEL-1211); o endereço antigo redireciona.
+    expect(localDaRota("/admin/atendimento")).toMatchObject({ area: { chave: "portal" }, tela: { chave: "atendimento" } });
     const telas = AREAS.flatMap((a) => a.telas.map((t) => t.chave));
     expect(new Set(telas).size).toBe(telas.length);
   });
@@ -155,7 +156,16 @@ describe("toda tela de configuração cai numa área", () => {
   // /admin/tags vai para o Quadro de tarefas do setor da tag (02/12/2026,
   // MEL-945): o destino depende do banco, não cabe no next.config.
   // /admin/permissoes-sensiveis vai para Permissões › Dados sensíveis (6C-2).
-  const SO_REDIRECIONAM = ["/admin/tags", "/admin/permissoes-sensiveis"];
+  // Os assuntos viraram aba do Portal e o Atendimento foi para /admin/atendimento
+  // em 07/12/2026 (MEL-1212, MEL-1211): os endereços antigos só redirecionam.
+  const SO_REDIRECIONAM = [
+    "/admin/tags",
+    "/admin/permissoes-sensiveis",
+    "/admin/assuntos",
+    "/admin/assuntos/novo",
+    "/admin/assuntos/x1/editar",
+    "/admin/modulos/atendimento",
+  ];
 
   it("cada página de /admin (fora o início) tem área — tela nova sem área quebra este teste", () => {
     const semArea = rotas.filter((r) => r !== "/admin" && !SO_REDIRECIONAM.includes(r) && !localDaRota(r));
@@ -192,6 +202,8 @@ describe("toda tela de configuração cai numa área", () => {
     expect(localDaRota("/admin/portal")?.tela.chave).toBe("portal-acessos");
     expect(localDaRota("/admin/portal", "acessos")?.tela.chave).toBe("portal-acessos");
     expect(localDaRota("/admin/portal", "telas")?.tela.chave).toBe("portal-telas");
+    // Os assuntos das solicitações são aba do Portal desde 07/12/2026 (MEL-1212).
+    expect(localDaRota("/admin/portal", "assuntos")?.tela.chave).toBe("assuntos");
   });
 
   it("o WhatsApp e a página de um número ficam em Integrações e IA, só para o administrador", () => {

@@ -6,6 +6,8 @@ import {
   diasDoHorario,
   mensagemDeChegada,
   noRecorte,
+  outrosRecortes,
+  pilulasDaCaixa,
   preencherCampos,
   recorteValido,
   recortesDe,
@@ -88,11 +90,21 @@ describe("mensagens padrão", () => {
 });
 
 describe("recortes", () => {
-  it("a triagem vê os dela; o setor, os dele; quem gere, também Do setor", () => {
-    expect(recortesDe({ triagem: true, meus: [], geridos: [] })).toEqual(["triagem", "pedidos", "minhas", "todas", "aguardando", "encerradas"]);
-    expect(recortesDe({ triagem: false, meus: ["fiscal"], geridos: [] })).toEqual(["sem_responsavel", "minhas", "aguardando", "encerradas"]);
+  it("Todas primeiro; a triagem vê os dela; o setor, os dele; quem gere, também Do setor", () => {
+    expect(recortesDe({ triagem: true, meus: [], geridos: [] })).toEqual(["todas", "triagem", "pedidos", "minhas", "aguardando", "encerradas"]);
+    expect(recortesDe({ triagem: false, meus: ["fiscal"], geridos: [] })).toEqual(["todas", "sem_responsavel", "minhas", "aguardando", "encerradas"]);
     expect(recortesDe({ triagem: false, meus: ["fiscal"], geridos: ["fiscal"] })).toContain("do_setor");
-    expect(recortesDe({ triagem: false, meus: [], geridos: [] })).toEqual(["minhas", "aguardando", "encerradas"]);
+    expect(recortesDe({ triagem: false, meus: [], geridos: [] })).toEqual(["todas", "minhas", "aguardando", "encerradas"]);
+  });
+  it("as pílulas do topo são Todas, a fila sem dono e Minhas; o resto vai no seletor (MEL-1190)", () => {
+    const daTriagem = recortesDe({ triagem: true, meus: [], geridos: [] });
+    expect(pilulasDaCaixa(daTriagem, true)).toEqual(["todas", "triagem", "minhas"]);
+    expect(outrosRecortes(daTriagem, true)).toEqual(["pedidos", "aguardando", "encerradas"]);
+    const doSetor = recortesDe({ triagem: false, meus: ["fiscal"], geridos: ["fiscal"] });
+    expect(pilulasDaCaixa(doSetor, false)).toEqual(["todas", "sem_responsavel", "minhas"]);
+    expect(outrosRecortes(doSetor, false)).toEqual(["aguardando", "do_setor", "encerradas"]);
+    const soMinhas = recortesDe({ triagem: false, meus: [], geridos: [] });
+    expect(pilulasDaCaixa(soMinhas, false)).toEqual(["todas", "minhas"]);
   });
   it("recorte da URL que a pessoa não tem cai no primeiro dela", () => {
     expect(recorteValido("triagem", ["sem_responsavel", "minhas"])).toBe("sem_responsavel");
@@ -155,8 +167,8 @@ describe("quem vê tudo e quem recebe o aviso", () => {
     expect(estaEmQuemVeTudo(l, "u9", ["dp"], true)).toBe(false);
   });
   it("quem vê tudo ganha a aba Todas e as encerradas de todos", () => {
-    expect(recortesDe({ triagem: false, meus: ["fiscal"], geridos: [], veTudo: true })).toEqual(["sem_responsavel", "minhas", "todas", "aguardando", "encerradas"]);
-    expect(recortesDe({ triagem: false, meus: [], geridos: [], veTudo: true })).toEqual(["minhas", "todas", "aguardando", "encerradas"]);
+    expect(recortesDe({ triagem: false, meus: ["fiscal"], geridos: [], veTudo: true })).toEqual(["todas", "sem_responsavel", "minhas", "aguardando", "encerradas"]);
+    expect(recortesDe({ triagem: false, meus: [], geridos: [], veTudo: true })).toEqual(["todas", "minhas", "aguardando", "encerradas"]);
     const quem = { userId: "u1", meus: [], geridos: [], triagem: false, veTudo: true };
     expect(noRecorte({ situacao: "ENCERRADO", sectorCode: "dp", assignedToId: "x", pedidoPendente: false }, "encerradas", quem)).toBe(true);
   });

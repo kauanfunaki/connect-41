@@ -38,7 +38,7 @@ export default async function AtendimentoLayout({ children }: { children: ReactN
                   </Button>
                 )}
                 {podeConfigurar(c.ctx, c.cfg) && (
-                  <Button href="/atendimento/configuracoes" variant="secondary" size="sm">
+                  <Button href="/admin/atendimento" variant="secondary" size="sm">
                     <Settings size={14} /> Configurar
                   </Button>
                 )}

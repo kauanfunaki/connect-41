@@ -36,13 +36,20 @@ import { FALTA_ATUALIZAR_O_BANCO_DOS_ENVIOS, lerLembretePadrao } from "@/lib/env
 import { definirLembretePadraoDosEnvios } from "./envios-actions";
 import { LembretePadraoDosEnvios } from "@/components/portal/LembretePadraoDosEnvios";
 import Link from "next/link";
-import { KeyRound, PanelsTopLeft, Sparkles } from "lucide-react";
+import { KeyRound, ListChecks, PanelsTopLeft, Sparkles } from "lucide-react";
+import { AbaDosAssuntos } from "./assuntos";
 
 // A aba "Envios" saiu em 02/12/2026 (MEL-945): tinha um campo só, o lembrete
 // padrão, que agora fica embaixo da lista de acessos.
+//
+// Desde 07/12/2026 (Notion 07/12, ponto 35, MEL-1212, escolha 14 · A) os
+// assuntos das solicitações moram aqui, na aba "Assuntos das solicitações"
+// (eram a tela /admin/assuntos, que só redireciona), e "Telas liberadas" virou
+// "Telas", como no desenho escolhido.
 const ABAS = [
   { chave: "acessos", rotulo: "Acessos", href: "/admin/portal", icone: <KeyRound /> },
-  { chave: "telas", rotulo: "Telas liberadas", href: "/admin/portal?aba=telas", icone: <PanelsTopLeft /> },
+  { chave: "telas", rotulo: "Telas", href: "/admin/portal?aba=telas", icone: <PanelsTopLeft /> },
+  { chave: "assuntos", rotulo: "Assuntos das solicitações", href: "/admin/portal?aba=assuntos", icone: <ListChecks /> },
   { chave: "ceci", rotulo: "Ceci", href: "/admin/portal?aba=ceci", icone: <Sparkles /> },
 ];
 
@@ -57,11 +64,24 @@ const ABAS = [
 // Também desde 14/10/2026 o acesso é ligado direto às empresas (era a um
 // Cliente): a coluna "Cliente" virou "Empresas", e o mesmo acesso se cria e se
 // liga na ficha de cada empresa, em "Acesso ao portal".
-export default async function AdminPortalPage({ searchParams }: { searchParams: Promise<{ aba?: string; empresa?: string }> }) {
+export default async function AdminPortalPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ aba?: string; empresa?: string; novo?: string; editar?: string; q?: string; situacao?: string }>;
+}) {
   const ctx = await getAuthContext();
   if (!ctx.tenantId || !isFullWrite(ctx.role)) notFound();
 
-  const { aba, empresa } = await searchParams;
+  const { aba, empresa, novo, editar, q, situacao } = await searchParams;
+  if (aba === "assuntos") {
+    return (
+      <PageContainer>
+        <PageHeader title="Portal do cliente" />
+        <AbasDeLink abas={ABAS} ativa="assuntos" />
+        <AbaDosAssuntos tenantId={ctx.tenantId} novo={novo === "1"} editar={editar ?? null} busca={q ?? ""} situacao={situacao ?? null} />
+      </PageContainer>
+    );
+  }
   if (aba === "telas") return <AbaDasTelas tenantId={ctx.tenantId} somenteLeitura={ctx.subscriptionReadOnly} empresaId={empresa ?? null} />;
   if (aba === "ceci") return <AbaDaCeci tenantId={ctx.tenantId} somenteLeitura={ctx.subscriptionReadOnly} />;
   // O endereço da antiga aba "Envios" (links e favoritos) cai na aba principal,

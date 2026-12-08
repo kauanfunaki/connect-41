@@ -136,7 +136,7 @@ export async function AbaDosModulos({ tenantId }: { tenantId: string }) {
                 )
               )}
             </Linha>
-            <Mudar href="/atendimento/configuracoes?aba=equipe" onde="Atendimento" />
+            <Mudar href="/admin/atendimento?aba=equipe" onde="Atendimento" />
           </BlocoRecolhivel>
         )}
 
