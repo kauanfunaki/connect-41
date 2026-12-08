@@ -20,6 +20,7 @@ import { isPrismaUniqueError } from "@/lib/prismaErrors";
 import { validatePersonForm } from "@/lib/validation/person";
 import type { ActionState } from "@/lib/actionState";
 import { logAudit } from "@/lib/audit";
+import { recusaDaFolha } from "@/lib/dp2/acoesComuns";
 
 export type PessoaState = ActionState;
 
@@ -215,9 +216,13 @@ export async function atualizarPessoa(
  * esconder inativos por padrão, sem caminho de volta a pessoa sumia da tela e não havia
  * como trazê-la de novo pela interface.
  */
-export async function definirAtivoPessoasEmMassa(ids: string[], ativo: boolean): Promise<void> {
+export async function definirAtivoPessoasEmMassa(ids: string[], ativo: boolean): Promise<{ error: string } | void> {
   const ctx = await getAuthContext();
   if (!ctx.tenantId || !canWriteEntity(ctx) || ids.length === 0) return;
+  // Ativar e inativar mudam quem entra no cálculo da folha: quem vê os
+  // Colaboradores só pelo "Também em…" não muda (08/12/2026, BUG-1273).
+  const semFolha = await recusaDaFolha(ctx, MODULO_DA_EQUIPE);
+  if (semFolha) return { error: semFolha };
 
   const prisma = getPrisma();
   await prisma.person.updateMany({

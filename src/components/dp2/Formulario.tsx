@@ -31,8 +31,15 @@ export function FormularioDoDp2({
   confirmar,
   manterAposEnviar,
   aoConcluir,
+  bloqueado,
   children,
 }: {
+  /**
+   * O motivo de a pessoa ver a ação sem poder usá-la (08/12/2026, BUG-1273):
+   * os campos e o botão ficam desabilitados, e o motivo aparece ao lado do
+   * botão. A ação recusa com o mesmo texto, se chamada assim mesmo.
+   */
+  bloqueado?: string;
   /**
    * Chamado com o resultado de cada envio (25/11/2026, funcionalidade-767): para
    * quem guarda os campos em estado próprio limpar só depois do sucesso, como
@@ -122,12 +129,19 @@ export function FormularioDoDp2({
     : undefined;
   return (
     <form ref={formulario} action={manterAposEnviar ? undefined : enviar} onSubmit={aoEnviar} className={className}>
-      {children}
+      {bloqueado ? (
+        <fieldset disabled className="contents">
+          {children}
+        </fieldset>
+      ) : (
+        children
+      )}
       <div className={`flex flex-wrap items-center gap-3 ${children ? "mt-4" : ""}`}>
-        <Button type={confirmar ? "button" : "submit"} onClick={confirmar ? () => { if (formulario.current?.reportValidity()) setPerguntando(true); } : undefined} variant={variante} size={tamanho} loading={enviando} loadingLabel={rotuloEnviando}>
+        <Button type={confirmar ? "button" : "submit"} onClick={confirmar ? () => { if (formulario.current?.reportValidity()) setPerguntando(true); } : undefined} variant={variante} size={tamanho} loading={enviando} loadingLabel={rotuloEnviando} disabled={!!bloqueado} title={bloqueado}>
           {icone}
           {rotulo}
         </Button>
+        {bloqueado && <span className="text-fs-2 text-fg-muted">{bloqueado}</span>}
         {confirmar && (
           <ConfirmDialog open={perguntando} title={confirmar.titulo} description={confirmar.texto} confirmLabel={confirmar.rotulo}
             onConfirm={() => { setPerguntando(false); formulario.current?.requestSubmit(); }} onCancel={() => setPerguntando(false)} />

@@ -11,10 +11,13 @@ import { getAuthContext } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { scopedPersonWhere } from "@/lib/auth/scope";
 import { lancarHoraExtraNaFolha } from "@/lib/dp/horasExtrasServidor";
+import { recusaDaFolha } from "@/lib/dp2/acoesComuns";
 
 async function horaExtraPendente(entryId: string) {
   const ctx = await getAuthContext();
   if (!ctx.tenantId || !(await podeNoModulo(ctx, "dp_horas_extras", "gerir"))) return null;
+  // Aprovar lança na competência: só o setor dono da tela, não o "Também em…" (08/12/2026, BUG-1273).
+  if (await recusaDaFolha(ctx, "dp_horas_extras")) return null;
   const he = await getPrisma().overtimeEntry.findFirst({
     where: { id: entryId, tenantId: ctx.tenantId, status: { in: ["LANCADO", "PENDENTE_APROVACAO"] }, person: await scopedPersonWhere(ctx) },
     select: { id: true, personId: true },

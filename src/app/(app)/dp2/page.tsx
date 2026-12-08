@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { situacaoDoParcelamento, TIPOS_DE_PARCELAMENTO } from "@/lib/dp2/parcelamentos";
 import { criarParcelamentoAction, excluirParcelamentoAction, pagarParcelaAction } from "./actions";
+import { recusaDaFolha } from "@/lib/dp2/acoesComuns";
 
 /**
  * Painel do DP (11/11/2026): as competências do mês de todas as empresas,
@@ -82,7 +83,8 @@ export default async function PainelDoDp2({ searchParams }: { searchParams: Prom
 
   // Parcelamentos de encargos (funcionalidade-764): os das empresas do filtro, com a situação das parcelas.
   const hoje = hojeIso();
-  const podeAgir = await podeNoModulo(ctx, "dp2_competencia", "agir");
+  // Quem entra só pelo "Também em…" consulta (08/12/2026, BUG-1273).
+  const podeAgir = (await podeNoModulo(ctx, "dp2_competencia", "agir")) && !(await recusaDaFolha(ctx, "dp2_competencia"));
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   const parcelamentos = (
     await prisma.dp2Parcelamento.findMany({

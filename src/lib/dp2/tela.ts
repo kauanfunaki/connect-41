@@ -11,6 +11,7 @@ import { escolherEmpresaDaTela } from "@/lib/empresas/ultimaEmpresa";
 import { filtrarEmpresasDoRh } from "@/lib/setores/empresasDoRhServidor";
 import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
 import { comAsDoEscritorioNoAlto } from "@/lib/empresas/doEscritorio";
+import { mexeNaFolha, TEXTO_DA_FOLHA_SO_DO_DONO } from "@/lib/dp2/folhaPeloTambemEm";
 
 export async function abrirTelaDeEmpresaDoDp2(modulo: string, pedida: string | undefined) {
   const { ctx, setor } = await abrirTelaDoModulo(modulo);
@@ -32,8 +33,12 @@ export async function abrirTelaDeEmpresaDoDp2(modulo: string, pedida: string | u
     temEmpresas: empresas.length > 0,
     /** Os setores da tela, o dono primeiro (a regra do salário restrito lê). */
     setores: setor,
-    podeAgir: canActOnSector(ctx, setor),
-    podeGerir: canManageSector(ctx, setor),
+    // Agir e gerir pedem o setor dono da tela ou o acesso total: quem entra
+    // só pelo "Também em…" consulta (08/12/2026, BUG-1273; a regra em
+    // folhaPeloTambemEm.ts). `semFolha` é o motivo, para o botão desabilitado.
+    podeAgir: canActOnSector(ctx, setor) && mexeNaFolha(ctx, setor),
+    podeGerir: canManageSector(ctx, setor) && mexeNaFolha(ctx, setor),
+    semFolha: canActOnSector(ctx, setor) && !mexeNaFolha(ctx, setor) ? TEXTO_DA_FOLHA_SO_DO_DONO : null,
   };
 }
 

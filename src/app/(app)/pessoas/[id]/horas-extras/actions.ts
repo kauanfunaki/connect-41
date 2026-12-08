@@ -7,6 +7,7 @@ import { getAuthContext, podeExcluir } from "@/lib/auth/context";
 import { podeNoModulo } from "@/lib/auth/modulo";
 import { scopedPersonWhere } from "@/lib/auth/scope";
 import { lancarHoraExtraNaFolha, tirarHoraExtraDaFolha } from "@/lib/dp/horasExtrasServidor";
+import { recusaDaFolha } from "@/lib/dp2/acoesComuns";
 import { mesDaHoraExtra, recusaDaTrocaNaFicha, textoDaEspera, textoDaFolhaFechada, trocaTiraDaFolha } from "@/lib/dp/horasExtras";
 
 export type OvertimeState = { error: string } | null;
@@ -81,6 +82,9 @@ export async function atualizarHoraExtra(
   const ctx = await getAuthContext();
   if (!ctx.tenantId) return { error: "Não autenticado" };
   if (!(await podeNoModulo(ctx, "dp_horas_extras", "gerir"))) return { error: "Sem permissão para atualizar lançamentos." };
+  // Aprovar lança na competência, e sair da folha tira: só o setor dono da tela (08/12/2026, BUG-1273).
+  const semFolha = await recusaDaFolha(ctx, "dp_horas_extras");
+  if (semFolha) return { error: semFolha };
   if (!(await assertPersonInScope(personId, ctx))) {
     return { error: "Pessoa não encontrada ou fora do seu escopo." };
   }
@@ -134,6 +138,8 @@ export async function excluirHoraExtra(personId: string, entryId: string): Promi
   const ctx = await getAuthContext();
   // Excluir: só o administrador (13/10/2026). Antes, quem gere o módulo no setor.
   if (!ctx.tenantId || !podeExcluir(ctx) || !(await podeNoModulo(ctx, "dp_horas_extras", "gerir"))) return { error: "Sem permissão para remover." };
+  const semFolha = await recusaDaFolha(ctx, "dp_horas_extras");
+  if (semFolha) return { error: semFolha };
   if (!(await assertPersonInScope(personId, ctx))) return { error: "Pessoa não encontrada ou fora do seu escopo." };
 
   const prisma = getPrisma();
