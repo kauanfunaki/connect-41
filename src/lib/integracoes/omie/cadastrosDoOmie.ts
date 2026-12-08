@@ -86,6 +86,31 @@ export function planoDoEspelhoDeCadastros(doOmie: readonly CadastroDoOmie[], doC
   return plano;
 }
 
+/**
+ * O projeto do título do Omie no Connect (08/12/2026, MEL-1150 fase 1, módulo
+ * 2): pelo código do Omie (`cCodProjeto`) e o `omieCode` que o espelho grava
+ * em cada projeto.
+ *
+ * - `{ projetoId }`: o projeto do Connect ligado ao código — a conta passa a
+ *   ter este;
+ * - `null`: nada a mudar — o título não disse o projeto (campo ausente), ou
+ *   disse que não tem (vazio ou zero). Sem projeto no Omie, o do Connect fica,
+ *   como a categoria que o Omie não informa: o campo ainda não foi visto numa
+ *   resposta real, e um zero em todos os títulos apagaria a classificação de
+ *   uma empresa inteira;
+ * - `{ semPar: true }`: o Omie tem projeto, mas o Connect ainda não tem o
+ *   projeto com esse código (o espelho não rodou, ou falhou) — o projeto da
+ *   conta fica como está, e a leitura conta para o resumo.
+ */
+export function projetoDoTitulo(
+  codigo: string | null | undefined,
+  projetoPorCodigo: ReadonlyMap<string, string>
+): { projetoId: string } | { semPar: true } | null {
+  if (!codigo) return null;
+  const projetoId = projetoPorCodigo.get(codigo);
+  return projetoId ? { projetoId } : { semPar: true };
+}
+
 /** Os departamentos do Omie como o espelho lê. */
 export function departamentosParaOEspelho(departamentos: readonly DepartamentoDoOmie[]): CadastroDoOmie[] {
   return departamentos.map((d) => ({ codigo: d.codigo, nome: d.nome, estrutura: d.estrutura, inativo: d.inativo }));

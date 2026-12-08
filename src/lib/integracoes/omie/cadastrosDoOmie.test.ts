@@ -1,5 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { lerProjetos, paginaDeProjetos, planoDoEspelhoDeCadastros } from "./cadastrosDoOmie";
+import { lerProjetos, paginaDeProjetos, planoDoEspelhoDeCadastros, projetoDoTitulo } from "./cadastrosDoOmie";
+import { mapearMovimento, type TituloDoOmie } from "./financeiro";
+
+// O projeto de cada título (08/12/2026, MEL-1150 fase 1, módulo 2): do
+// `cCodProjeto` do `ListarMovimentos` ao projeto do Connect pelo `omieCode`.
+// Payload de exemplo montado aqui, sem dado de cliente.
+describe("projetoDoTitulo", () => {
+  const espelho = new Map([
+    ["7001", "proj-obra-a"],
+    ["7002", "proj-contrato-b"],
+  ]);
+  const titulo = (detalhes: Record<string, unknown>) =>
+    mapearMovimento({
+      detalhes: {
+        nCodTitulo: 900001,
+        dDtEmissao: "01/12/2026",
+        dDtVenc: "10/12/2026",
+        cNatureza: "P",
+        cStatus: "AVENCER",
+        nValorTitulo: 250,
+        cCodCateg: "2.01.01",
+        ...detalhes,
+      },
+      resumo: { cLiquidado: "N" },
+    }) as TituloDoOmie;
+
+  it("título com projeto ligado: o projeto do Connect de mesmo código do Omie", () => {
+    expect(projetoDoTitulo(titulo({ cCodProjeto: 7002 }).projetoCodigo, espelho)).toEqual({ projetoId: "proj-contrato-b" });
+  });
+
+  it("título sem projeto (campo zero, vazio ou ausente): nada a mudar", () => {
+    expect(projetoDoTitulo(titulo({ cCodProjeto: 0 }).projetoCodigo, espelho)).toBeNull();
+    expect(projetoDoTitulo(titulo({ cCodProjeto: "" }).projetoCodigo, espelho)).toBeNull();
+    expect(projetoDoTitulo(titulo({}).projetoCodigo, espelho)).toBeNull();
+  });
+
+  it("projeto que o Connect ainda não tem: sem par, e o da conta fica", () => {
+    expect(projetoDoTitulo(titulo({ cCodProjeto: 7999 }).projetoCodigo, espelho)).toEqual({ semPar: true });
+    expect(projetoDoTitulo("7001", new Map())).toEqual({ semPar: true });
+  });
+});
 
 // Os departamentos e os projetos do Omie no Connect (06/12/2026, MEL-1150).
 // Respostas montadas aqui: os testes não chamam o Omie.

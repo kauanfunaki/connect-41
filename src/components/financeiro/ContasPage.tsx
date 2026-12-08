@@ -10,7 +10,8 @@ import { getAuthContext, canActOnSector } from "@/lib/auth/context";
 import { isModuleEnabled, setoresDoModulo } from "@/lib/modules";
 import { getPrisma } from "@/lib/prisma";
 import { nomeExibicao } from "@/lib/companyName";
-import { listarContas, listarPaginaDeContas, competenciasComContas, type TipoDeConta } from "@/lib/financeiro/data";
+import { listarContas, listarPaginaDeContas, competenciasComContas, totaisPorProjetoDoFiltro, type TipoDeConta } from "@/lib/financeiro/data";
+import { TotaisPorProjeto } from "./TotaisPorProjeto";
 import type { Totais } from "@/lib/financeiro/contas";
 import { saoPauloParts } from "@/lib/agenda";
 import { ContasTable } from "./ContasTable";
@@ -37,7 +38,7 @@ import { empresaNaUrl, idDaEscolha } from "@/lib/empresas/escolhaDaEmpresa";
 import { FiltroDaEmpresa, EscolhaAEmpresa } from "@/components/empresas/FiltroDaEmpresa";
 import { podeUsarATelaDeContas } from "@/lib/financeiro/acessoDaTelaDeContas";
 import { linhaDaTela } from "@/lib/financeiro/linhaDaTela";
-import { ehChaveDoFunil, funisDaUrl, funisNaConsulta, paginaDaUrl, type FunisDasContas } from "@/lib/financeiro/paginaDeContas";
+import { ehChaveDoFunil, funisDaUrl, funisNaConsulta, paginaDaUrl, SEM_VALOR_NO_FILTRO, type FunisDasContas } from "@/lib/financeiro/paginaDeContas";
 import { opcoesDoFiltroDasContas } from "@/lib/financeiro/funilDasContas";
 
 // Os recortes moram com a exportação (`lib/financeiro/exportacao`), que lê o mesmo.
@@ -185,10 +186,13 @@ export async function ContasPage({
   const filtro = { recorte, competencia: params.competencia, empresaId: empresaId ?? undefined, empresaIds: empresasDeTodas ?? undefined, funis };
   // Cada aba consulta só o que mostra: a lista, uma página; a análise, as em
   // aberto (até o teto); adiantamentos e cartões, nada daqui.
-  const [lista, analise, competencias] = await Promise.all([
+  // O total por projeto (08/12/2026, MEL-1150 fase 1, módulo 2): só na lista
+  // de uma empresa — o projeto é cadastro de cada empresa.
+  const [lista, analise, competencias, porProjeto] = await Promise.all([
     aba === "contas" ? listarPaginaDeContas(ctx.tenantId, kind, filtro, agora, pagina) : null,
     aba === "analise" ? listarContas(ctx.tenantId, kind, filtro, agora) : null,
     aba === "contas" || aba === "analise" ? competenciasComContas(ctx.tenantId, kind, empresaId ?? empresasDeTodas ?? undefined) : [],
+    aba === "contas" && empresaId ? totaisPorProjetoDoFiltro(ctx.tenantId, kind, filtro, agora) : null,
   ]);
   const totais: Totais | null = lista?.totais ?? analise?.totais ?? null;
 
@@ -256,6 +260,14 @@ export async function ContasPage({
     return s ? `${base}?${s}` : base;
   }
 
+  // A lista filtrada por um projeto do quadro "Por projeto": troca o funil do
+  // projeto, volta à primeira página e fecha a gaveta.
+  function hrefDoProjeto(projetoId: string | null) {
+    const q = consultaDe(bruto, ["pagina", "titulo", "projeto"]);
+    q.set("projeto", projetoId ?? SEM_VALOR_NO_FILTRO);
+    return `${base}?${q}`;
+  }
+
   // A página n da lista, com todos os filtros da URL — o funil repetido inclusive.
   function hrefDaPagina(n: number) {
     // A gaveta do título fecha ao trocar de página: o título aberto é desta.
@@ -291,7 +303,7 @@ export async function ContasPage({
   // campo já filtrado, que a etiqueta precisa para dizer o nome escolhido.
   if (lista && empresaDaUrl) {
     const consulta = consultaDe(bruto, ["pagina", "titulo"]).toString();
-    const comProjeto = linhasDaTela.some((l) => l.projeto) || funis.projeto !== undefined;
+    const comProjeto = linhasDaTela.some((l) => l.projeto) || funis.projeto !== undefined || porProjeto !== null;
     const colunas = COLUNAS_DO_FILTRO(aPagar).filter((c) => (c.chave !== "centro" || podeDefinirCentro) && (c.chave !== "projeto" || comProjeto));
     const jaFiltradas = await Promise.all(
       colunas.map((c) => (ehChaveDoFunil(c.chave) && funis[c.chave] !== undefined ? opcoesDoFiltroDasContas(kind, c.chave, empresaDaUrl, consulta) : null))
@@ -415,6 +427,7 @@ export async function ContasPage({
         </>
       ) : lista ? (
         <>
+          {porProjeto && <TotaisPorProjeto totais={porProjeto} aPagar={aPagar} hrefDoProjeto={hrefDoProjeto} />}
           {linhasDaTela.length > 0 && (
             <AcoesEmLoteDasContas comCentro={podeDefinirCentro} aPagar={aPagar} hojeISO={hojeKey} paginada={lista.totalDePaginas > 1} />
           )}

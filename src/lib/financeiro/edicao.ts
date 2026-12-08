@@ -84,7 +84,9 @@ export type ContaParaEditar = {
 };
 
 const DINHEIRO: CampoEditavel[] = ["valor", "vencimento"];
-const DO_OMIE: CampoEditavel[] = ["valor", "vencimento", "competencia", "categoria", "emissao", "numeroDocumento", "previsao", "conta", "retencoes"];
+// O projeto entra em 08/12/2026 (MEL-1150 fase 1, módulo 2): a leitura passa a
+// trazer o do título, e ele trava até a virada como a categoria.
+const DO_OMIE: CampoEditavel[] = ["valor", "vencimento", "competencia", "categoria", "projeto", "emissao", "numeroDocumento", "previsao", "conta", "retencoes"];
 const DA_NOTA: CampoEditavel[] = ["valor", "emissao", "numeroDocumento", "contraparte"];
 const DO_ACORDO: CampoEditavel[] = ["valor", "vencimento", "contraparte"];
 

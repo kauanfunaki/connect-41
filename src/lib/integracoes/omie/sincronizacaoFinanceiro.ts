@@ -25,14 +25,21 @@
 //   (`finance_entry_allocations`), e a conta guarda o resumo delas. Cada
 //   categoria pelo código, como a do título; cada departamento no centro de
 //   custo da empresa de mesmo código ou nome (`centrosDosDepartamentos`) — sem
-//   par, a linha fica sem centro, e o centro não é criado aqui. O projeto, e o
-//   centro de título sem departamento, ficam como estão no Connect. Rateio
+//   par, a linha fica sem centro, e o centro não é criado aqui. O centro de
+//   título sem departamento fica como está no Connect; o projeto, desde
+//   08/12/2026, vem do título (ver "Projeto" abaixo). Rateio
 //   desfeito no Omie tira as linhas daqui. Até a virada, o rateio trava na
 //   edição junto com a categoria.
 // - **Departamento único (20/10):** o título sem rateio com um departamento
 //   só põe na conta o centro de mesmo código ou nome (sem par, nenhum) e
 //   guarda o código (`omieDepartmentId`) — é o que trava o centro na edição
 //   até a virada. Sem departamento, o centro do Connect fica como está e livre.
+// - **Projeto (08/12/2026, MEL-1150 fase 1, módulo 2):** o `cCodProjeto` do
+//   título liga ao projeto do Connect pelo `omieCode` que o espelho dos
+//   projetos grava (#1000); a conta e as linhas do rateio ficam com ele (no
+//   Omie é um projeto por título). Título sem projeto lá, ou com projeto que o
+//   Connect ainda não tem (`projeto_sem_par`), deixa o do Connect como está.
+//   Até a virada, o projeto trava na edição junto com a categoria.
 // - **Janela:** títulos com vencimento desde 1º de janeiro do ano passado, em
 //   páginas de 500, até 20 páginas por execução; conta grande continua de onde
 //   parou na próxima (`cursor` da linha `financeiro:{empresa}`).
@@ -76,7 +83,7 @@ import { saldoAtualDoExtrato } from "./extrato";
 import { lerEtapas, lerPedido, type PedidoDoOmie } from "./pedidos";
 import { FILTRO_DOS_PEDIDOS_DE_COMPRA, lerPaginaDePedidosDeCompra, lerPedidoDeCompra, type PedidoDeCompraDoOmie } from "./pedidosDeCompra";
 import { ehPaginaVazia } from "./emissao";
-import { departamentosParaOEspelho, lerProjetos, paginaDeProjetos, planoDoEspelhoDeCadastros, type PlanoDoEspelho } from "./cadastrosDoOmie";
+import { departamentosParaOEspelho, lerProjetos, paginaDeProjetos, planoDoEspelhoDeCadastros, projetoDoTitulo, type PlanoDoEspelho } from "./cadastrosDoOmie";
 import { instanciaDaEmpresa, PREFIXO_DO_FINANCEIRO, instanciaDoFinanceiro } from "./contas";
 import {
   centrosDosDepartamentos,
@@ -388,12 +395,31 @@ export async function sincronizarFinanceiroDaEmpresa(
     }
     if (opcoes.gravar) await espelharCadastros(somar);
 
+    // ─── projetos (08/12/2026, MEL-1150 fase 1, módulo 2) ──────────────────
+    // O código do Omie → o projeto do Connect, pelo `omieCode` do espelho:
+    // lido uma vez por leitura, depois do espelho (que roda antes dos títulos).
+    let projetoPorCodigo: Promise<Map<string, string>> | null = null;
+    async function projetoDoConnect(t: TituloDoOmie): Promise<string | undefined> {
+      if (!t.projetoCodigo) return undefined;
+      projetoPorCodigo ??= prisma.financeProject
+        .findMany({ where: { tenantId, companyId, omieCode: { not: null } }, select: { id: true, omieCode: true } })
+        .then((ps) => new Map(ps.map((p) => [p.omieCode!, p.id])));
+      const r = projetoDoTitulo(t.projetoCodigo, await projetoPorCodigo);
+      if (r && "semPar" in r) somar("projeto_sem_par");
+      return r && "projetoId" in r ? r.projetoId : undefined;
+    }
+
     /**
      * O rateio do título com as categorias e os centros do Connect. O que o
-     * Omie não diz fica como está aqui: o projeto, e o centro quando o título
-     * não tem departamento. Na prévia, categoria ainda a criar vai nula.
+     * Omie não diz fica como está aqui: o centro quando o título não tem
+     * departamento, e o projeto quando o título não tem um ligado ao Connect
+     * (`projeto`, indefinido). Na prévia, categoria ainda a criar vai nula.
      */
-    async function rateioDoTitulo(t: TituloDoOmie, atual: { costCenterId: string | null; projectId: string | null } | undefined): Promise<LinhaDoRateio[]> {
+    async function rateioDoTitulo(
+      t: TituloDoOmie,
+      atual: { costCenterId: string | null; projectId: string | null } | undefined,
+      projeto: string | undefined
+    ): Promise<LinhaDoRateio[]> {
       if (t.rateioIlegivel) somar("rateio_ilegivel");
       if (t.rateio.length === 0) return [];
       somar("rateados");
@@ -409,7 +435,7 @@ export async function sincronizarFinanceiroDaEmpresa(
         linhas.push({
           categoriaId: categoria && !categoria.startsWith("previa:") ? categoria : null,
           centroId,
-          projetoId: atual?.projectId ?? null,
+          projetoId: projeto ?? atual?.projectId ?? null,
           centavos: l.centavos,
         });
       }
@@ -890,16 +916,19 @@ export async function sincronizarFinanceiroDaEmpresa(
         if (t.contaCorrenteId && !contaDoConnect.has(t.contaCorrenteId)) somar("conta_prevista_sem_par");
         // O rateio (20/10): as linhas vêm do Omie, e a conta guarda o resumo
         // delas — a categoria da linha maior, e o centro e o projeto comuns.
-        const rateio = await rateioDoTitulo(t, atual);
+        // O projeto do título (08/12/2026): indefinido deixa o do Connect.
+        const projetoDoTituloNoConnect = await projetoDoConnect(t);
+        const rateio = await rateioDoTitulo(t, atual, projetoDoTituloNoConnect);
         const resumo = rateio.length > 0 ? resumoDoRateio(rateio) : null;
         // Sem rateio e com um departamento só, o centro vem dele (20/10).
         const centroDoTitulo = !resumo && t.departamentoCodigo ? await centroDoDepartamento(t.departamentoCodigo) : undefined;
         if (centroDoTitulo === null) somar("departamento_sem_centro");
         const doCentro: { costCenterId?: string | null; projectId?: string | null } = resumo
           ? { costCenterId: resumo.centroId, projectId: resumo.projetoId }
-          : centroDoTitulo !== undefined
-            ? { costCenterId: centroDoTitulo }
-            : {};
+          : {
+              ...(centroDoTitulo !== undefined ? { costCenterId: centroDoTitulo } : {}),
+              ...(projetoDoTituloNoConnect !== undefined ? { projectId: projetoDoTituloNoConnect } : {}),
+            };
         const dados = {
           status,
           paidAt: t.pagamento,
