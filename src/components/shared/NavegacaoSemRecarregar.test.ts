@@ -118,7 +118,8 @@ describe("nenhum filtro recarrega a página", () => {
           .filter((m) => !/target="_blank"/.test(m[0]))
           .map(() => path.relative(RAIZ, p))
       )
-      .filter((p) => !p.endsWith("NavegacaoSemRecarregar.tsx"));
+      // O FormularioDeDownload baixa pela API com fetch, na mesma tela, sem navegar (08/12/2026).
+      .filter((p) => !p.endsWith("NavegacaoSemRecarregar.tsx") && !p.endsWith("FormularioDeDownload.tsx"));
     expect(achados).toEqual([]);
   });
 });

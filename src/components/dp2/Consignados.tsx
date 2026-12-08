@@ -5,6 +5,7 @@
 import { Secao, TD, TD_NUM, TH, TH_NUM, TR, SubtituloComDica } from "@/components/dp2/Secao";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
 import { FormularioDoDp2 } from "@/components/dp2/Formulario";
+import { FormularioDeDownload } from "@/components/dp2/FormularioDeDownload";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { CampoMes } from "@/components/ui/CampoMes";
@@ -151,7 +152,7 @@ export async function Consignados({ tenantId, companyId, podeAgir, pessoas, hoje
             </CampoForm>
           </FormularioDoDp2>
         )}
-        <form action="/api/dp2/consignado" method="get" className="flex flex-col gap-3">
+        <FormularioDeDownload action="/api/dp2/consignado" className="flex flex-col gap-3">
           <SubtituloComDica titulo="Relatório do mês por instituição" dica="O que a folha calculada descontou de cada contrato, para conferir com a guia do FGTS Digital." />
           <input type="hidden" name="empresa" value={companyId} />
           <CampoForm label="Competência" htmlFor="cons-relatorio">
@@ -160,7 +161,7 @@ export async function Consignados({ tenantId, companyId, podeAgir, pessoas, hoje
           <Button type="submit" variant="secondary" size="sm">
             Baixar (Excel)
           </Button>
-        </form>
+        </FormularioDeDownload>
       </div>
       {podeAgir && (
         <div className="mt-6 border-t border-border pt-5">
