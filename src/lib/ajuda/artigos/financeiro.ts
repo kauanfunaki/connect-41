@@ -1550,6 +1550,46 @@ export const ARTIGOS_FINANCEIROS: ArtigoDeAjuda[] = [
     ],
   },
 
+  // ─── Produção (08/12/2026, FUN-1227) ───────────────────────────────────────
+  {
+    chave: "bpo_producao",
+    titulo: "Produção",
+    caminhos: ["/producao"],
+    resumo:
+      "Consulta a produção da empresa que fabrica e opera no Omie: as ordens de produção por etapa, a estrutura (a receita) de cada produto e a matéria-prima que falta para as ordens em aberto. É só leitura: o Connect não abre, não conclui e não altera nada no Omie.",
+    secoes: [
+      {
+        titulo: "Consultar as ordens de produção",
+        passos: [
+          "Na barra lateral, no menu do BPO, clique em “Produção”.",
+          "Em “Trabalhando em”, no topo, escolha a empresa. A empresa precisa ter a conta do Omie ligada em Integrações.",
+          "Acima das abas fica o resumo: quantas ordens estão abertas, em produção e concluídas nos últimos 90 dias, e quantas matérias-primas faltam. Clique num cartão para ver só aquelas; em “Pedem atenção”, as ordens atrasadas, as sem estrutura e a matéria-prima faltando.",
+          "A aba “Ordens” mostra cada ordem com o número, o produto, a etapa, a quantidade e as datas (previsão, início e conclusão). Em “Filtros”, escolha a etapa ou a situação (atrasadas, sem estrutura lida).",
+        ],
+      },
+      {
+        titulo: "Ver a estrutura de um produto",
+        passos: [
+          "Abra a aba “Estruturas”: cada produto fabricado, com quantas matérias-primas vão nele e quantas ordens em aberto pedem ele. A busca acha pelo produto e pela matéria-prima.",
+          "Clique no produto para abrir a gaveta com a receita: cada matéria-prima, quanto vai em uma unidade, a perda e o saldo no estoque.",
+        ],
+      },
+      {
+        titulo: "Ver o que falta comprar",
+        passos: [
+          "Abra a aba “Falta comprar”: a matéria-prima que as ordens abertas e em produção vão consumir (a quantidade da ordem vezes a da estrutura, com a perda), contra o saldo do Estoque do cliente.",
+          "A coluna “Falta” é o que passa do saldo. “Fora do estoque lido” é a matéria-prima que a última leitura do estoque não trouxe: o saldo é desconhecido.",
+        ],
+      },
+    ],
+    dicas: [
+      "O saldo do “Falta comprar” vem do Estoque do cliente: se a empresa nunca teve o estoque lido, abra o Estoque do cliente uma vez.",
+      "Ao lado do botão “Atualizar do Omie” aparece quando foi a última atualização. O Connect relê a produção toda madrugada, depois do estoque; a primeira vez que alguém abre a Produção de uma empresa, a leitura começa sozinha.",
+      "A ordem que não tem estrutura lida não entra no “Falta comprar”: o resumo conta quantas são.",
+      "Abrir, concluir e reverter ordens, e cadastrar estruturas, continuam no Omie.",
+    ],
+  },
+
   // ─── SPED (17/11/2026, melhoria-707) ──────────────────────────────────────
   {
     chave: "fiscal_fechamento",

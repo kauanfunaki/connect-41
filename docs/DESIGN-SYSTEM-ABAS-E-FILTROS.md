@@ -44,6 +44,7 @@ Escolha E1 = A do Kauan na página de opções do estoque, nascida no Estoque do
 - Logo abaixo, a faixa **"Pedem atenção"**: o rótulo em caixa alta (`c41-rotulo`) e um link por alerta com produto, no desenho do `Selo` do tom ("12 abaixo do mínimo ›"), que vai para o mesmo filtro. Entra ali o alerta que não tem cartão (o pedido de venda maior que o saldo). Sem alerta, a faixa não aparece.
 - A tabela da aba mostra o mesmo alerta numa coluna **Situação**, em selos (Negativo em vermelho, Abaixo do mínimo e Pedido maior que o saldo em âmbar, Ok em verde só ali), e o filtro é campo do painel do `FiltrosDaTela` (Situação, Saldo), com a contagem de cada opção — não um "Recorte" solto.
 - A aba que começa por uma escolha (Movimentos: qual produto) abre com a busca à vista ("Qual produto?") e os itens de alerta como atalho embaixo dela.
+- A Produção (`/producao`, `components/omie/producao/ResumoDaProducao.tsx`, 08/12/2026, FUN-1227) segue o mesmo desenho: os cartões são as etapas do quadro do Omie (Abertas, Em produção, Concluídas) e o "Falta comprar", cada um atalho para o recorte da aba que lista; a faixa "Pedem atenção" leva às ordens atrasadas, à matéria-prima faltando, às ordens sem estrutura e à matéria-prima fora do estoque lido, mesmo quando o recorte é de outra aba.
 
 ## Seletor da lista é aba no topo do cartão
 

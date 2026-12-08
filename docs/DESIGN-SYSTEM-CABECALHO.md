@@ -141,6 +141,12 @@ uma cópia guardada de um sistema de fora e deixa pedir de novo.
   falha, quando há, num `Aviso` de atenção acima do conteúdo.
 - Que a atualização também é automática vai na dica do botão e na
   `NotaDeFonte`, não numa linha a mais no cabeçalho.
+- **Uma peça só** (08/12/2026, FUN-1227): o desenho e o relógio moram em
+  `components/omie/AtualizarDoOmie.tsx`; cada tela passa só a Server Action
+  que pede a leitura e a dica do botão, num invólucro de uma linha
+  (`AtualizarEstoqueDoOmie`, `AtualizarProducaoDoOmie`). Tela nova com cópia
+  do Omie usa a mesma peça, não copia o botão. O esqueleto da primeira
+  leitura (`EsqueletoDoEstoque`) aceita a frase da tela (`frase`).
 
 ## Voltar × trilha
 

@@ -325,7 +325,7 @@ function proxyDoPortalDeCarreiras(req: NextRequest, config: ConfigDeCarreiras): 
     case "redirecionar": {
       const destino = req.nextUrl.clone();
       destino.pathname = rota.para;
-      return NextResponse.redirect(destino, 308);
+      return NextResponse.redirect(destino, 308); // nosemgrep: ajinabraham.njsscan.redirect.open_redirect.express_open_redirect — mesma origem (clone da própria URL), só o caminho muda, e vem de rotaNoHostDeCarreiras
     }
     case "nao-encontrada":
       if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Não encontrado" }, { status: 404 });

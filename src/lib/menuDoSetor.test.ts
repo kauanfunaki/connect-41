@@ -72,7 +72,8 @@ describe("montarMenuDoSetor", () => {
     expect(grupos[1]).toBe("Finanças");
     // Vendas e notas com a Emitir NFS-e, as Notas emitidas e os Pedidos de venda;
     // Compras, por enquanto, só com os Pedidos de compra (06/12/2026, MEL-1150).
-    expect(grupos.slice(2)).toEqual(["Vendas e notas", "Pedidos de compra", getModuleDef("bpo_estoque_omie")!.label, "Relatórios", "Cliente", "Cadastros financeiros"]);
+    // A Produção (08/12/2026, FUN-1227) logo depois do Estoque, como no Omie.
+    expect(grupos.slice(2)).toEqual(["Vendas e notas", "Pedidos de compra", getModuleDef("bpo_estoque_omie")!.label, getModuleDef("bpo_producao")!.label, "Relatórios", "Cliente", "Cadastros financeiros"]);
     expect(menu[2]).toBe("Vendas e notas: Emitir NFS-e, Notas emitidas, Pedidos de venda");
   });
 

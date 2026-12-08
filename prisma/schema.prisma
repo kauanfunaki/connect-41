@@ -1928,6 +1928,9 @@ model Tenant {
   omieStockProducts         OmieStockProduct[]
   omieStockPositions        OmieStockPosition[]
   omieStockReads            OmieStockRead[]
+  omieProductionOrders      OmieProductionOrder[]
+  omieProductStructureItems OmieProductStructureItem[]
+  omieProductionReads       OmieProductionRead[]
   salesOrders               SalesOrder[]
   purchaseOrders            PurchaseOrder[]
   omieOrderStages           OmieOrderStage[]
@@ -2930,6 +2933,9 @@ model Company {
   omieStockProducts        OmieStockProduct[]
   omieStockPositions       OmieStockPosition[]
   omieStockRead            OmieStockRead?
+  omieProductionOrders     OmieProductionOrder[]
+  omieProductStructureItems OmieProductStructureItem[]
+  omieProductionRead       OmieProductionRead?
   salesOrders              SalesOrder[]
   purchaseOrders           PurchaseOrder[]
   omieOrderStages          OmieOrderStage[]
@@ -11600,6 +11606,122 @@ model OmieStockRead {
 
   @@index([tenantId, status])
   @@map("omie_stock_reads")
+}
+
+/// Uma ordem de produção do Omie (`produtos/op` › ListarOrdemProducao), no
+/// espelho da Produção do cliente (08/12/2026, FUN-1227, módulo 7 do plano do
+/// BPO). Lidas as em aberto e as concluídas dos últimos 90 dias. Os nomes vêm
+/// da documentação pública; número que o Omie não mandou fica nulo.
+model OmieProductionOrder {
+  id            String    @id @default(uuid())
+  tenantId      String
+  companyId     String
+  /// `nCodOP`: o id da ordem no Omie.
+  omieOrderId   String    @db.VarChar(30)
+  /// `cNumOP`: o número da tela do Omie.
+  number        String    @db.VarChar(30)
+  /// `nCodProduto`: o produto a fabricar.
+  omieProductId String    @db.VarChar(30)
+  /// `nQtde`.
+  quantity      Decimal?  @db.Decimal(18, 4)
+  /// `cEtapa`, como o Omie manda ("10", "20"…).
+  stage         String?   @db.VarChar(4)
+  /// `cConcluida`.
+  concluded     Boolean   @default(false)
+  /// `dDtPrevisao`.
+  forecastDate  DateTime? @db.Date
+  /// `dDtInicio`.
+  startDate     DateTime? @db.Date
+  /// `dConclusao`: o dia em que a conclusão foi registrada.
+  concludedDate DateTime? @db.Date
+  /// `dInclusao`.
+  includedDate  DateTime? @db.Date
+  /// `codigo_local_estoque`: onde o produto pronto entra.
+  omieLocationId String?  @db.VarChar(30)
+  /// `cReservado`.
+  reserved      Boolean   @default(false)
+  notes         String?   @db.VarChar(300)
+  fetchedAt     DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, omieOrderId])
+  @@index([tenantId, companyId])
+  @@map("omie_production_orders")
+}
+
+/// Uma linha da estrutura de um produto do Omie (`geral/malha` ›
+/// ListarEstruturas, ou ConsultarEstrutura quando a lista vem sem os itens): a
+/// matéria-prima, quanto vai em uma unidade do produto e a perda (08/12/2026,
+/// FUN-1227). O produto fabricado se repete em cada linha.
+model OmieProductStructureItem {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  companyId           String
+  /// `ident.idProduto`: o produto fabricado.
+  omieProductId       String   @db.VarChar(30)
+  productCode         String   @db.VarChar(60)
+  productDescription  String   @db.VarChar(120)
+  productUnit         String?  @db.VarChar(10)
+  productFamily       String?  @db.VarChar(80)
+  /// `idMalha` (ou o componente com a posição, se não vier).
+  omieItemId          String   @db.VarChar(40)
+  /// `idProdMalha`: a matéria-prima.
+  omieComponentId     String   @db.VarChar(30)
+  componentCode       String   @db.VarChar(60)
+  componentDescription String  @db.VarChar(120)
+  componentUnit       String?  @db.VarChar(10)
+  /// `quantProdMalha`.
+  quantity            Decimal? @db.Decimal(18, 6)
+  /// `percPerdaProdMalha`, em por cento.
+  lossPercent         Decimal? @db.Decimal(9, 4)
+  fetchedAt           DateTime
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, omieProductId, omieItemId])
+  @@index([tenantId, companyId])
+  @@map("omie_product_structure_items")
+}
+
+/// A fila de leitura do espelho da Produção, uma linha por empresa (08/12/2026,
+/// FUN-1227), como a do estoque: se a leitura está em andamento, como terminou
+/// a última e quando foi a última que deu certo. A empresa entra na leitura da
+/// madrugada depois que alguém abre a Produção dela uma vez.
+model OmieProductionRead {
+  id             String    @id @default(uuid())
+  tenantId       String
+  companyId      String    @unique
+  /// "lendo" | "ok" | "erro".
+  status         String    @db.VarChar(12)
+  /// "tela" (primeira abertura) | "botao" ("Atualizar do Omie") | "madrugada".
+  trigger        String    @db.VarChar(12)
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  /// O início da última leitura que deu certo: é a hora que a tela mostra.
+  lastSuccessAt  DateTime?
+  orderCount     Int       @default(0)
+  structureCount Int       @default(0)
+  /// O Omie tinha mais ordens ou estruturas do que o teto de uma leitura.
+  truncated      Boolean   @default(false)
+  error          String?   @db.VarChar(500)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([tenantId, status])
+  @@map("omie_production_reads")
 }
 
 /// Um arquivo de export do Omie, já lido.

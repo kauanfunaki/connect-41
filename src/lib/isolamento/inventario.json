@@ -839,6 +839,7 @@
   "src/app/(app)/processos/roteiros/[tipoId]/page.tsx#default": "generico",
   "src/app/(app)/processos/roteiros/actions.ts#definirCorDoTipo": "generico",
   "src/app/(app)/processos/roteiros/actions.ts#publicarRoteiro": "generico",
+  "src/app/(app)/producao/actions.ts#lerProducaoDeNovo": "generico",
   "src/app/(app)/receber/exportar/route.ts#GET": "generico",
   "src/app/(app)/revisao-contabil/[id]/documentos/[docId]/page.tsx#default": "generico",
   "src/app/(app)/revisao-contabil/[id]/page.tsx#default": "generico",

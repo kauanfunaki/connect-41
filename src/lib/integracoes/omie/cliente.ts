@@ -53,6 +53,11 @@ export async function chamarOmie<T = unknown>(
   opcoes: { fetch?: typeof fetch; timeoutMs?: number } = {}
 ): Promise<T> {
   if (!/^[a-z]+(\/[a-z]+)*$/.test(modulo)) throw new Error(`Módulo do Omie inválido: ${modulo}`);
+  // O Connect local de teste (08/12/2026): dois modos, pela variável OMIE_SIMULADO.
+  // "1" (FUN-1227) desliga toda chamada aqui, no único transporte, e a tela mostra
+  // o erro como mostraria o do Omie; uma pasta (FUN-1228) liga o Omie simulado,
+  // que responde pelos arquivos dela (só com o banco local; ver simulado.ts).
+  if (process.env.OMIE_SIMULADO === "1") throw new ErroDoOmie("O Omie está desligado neste ambiente (OMIE_SIMULADO=1): nada foi chamado.", null, 0);
   const f = opcoes.fetch ?? transporteSimulado() ?? fetch;
   const res = await f(`${BASE}/${modulo}/`, {
     method: "POST",
