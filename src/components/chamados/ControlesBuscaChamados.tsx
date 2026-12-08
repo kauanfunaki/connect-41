@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { CampoDeBusca } from "@/components/ui/CampoDeBusca";
 import { FiltrosDaTela, type CampoDeFiltro } from "@/components/shared/FiltrosDaTela";
 import type { EscopoDaBusca } from "@/lib/chamados/acesso";
+import { ORIGENS_DO_FILTRO } from "@/lib/chamados/origem";
 
 // A busca procura no chamado, em quem abriu, no setor solicitante e no
 // responsável — os que o papel alcança, todos de uma vez. Até 07/12/2026 um
@@ -29,13 +30,17 @@ export function exemploDaBusca(escopos: readonly EscopoDaBusca[]): string {
   return `${partes.slice(0, -1).join(", ")} ou ${partes[partes.length - 1]}`;
 }
 const RESPONSAVEL: CampoDeFiltro = { chave: "meus", rotulo: "Responsável", vazioLabel: "Todos", opcoes: [{ value: "1", label: "Atribuídos a mim" }] };
+// Os chamados trazidos do Hub (07/12/2026, MIG-1189): mais um campo do mesmo
+// "Filtros", só para quem vê algum chamado de lá (`doHub`).
+const ORIGEM: CampoDeFiltro = { chave: "origem", rotulo: "Origem", vazioLabel: "Todas", opcoes: ORIGENS_DO_FILTRO };
 
-export function ControlesBuscaChamados({ atribuidos, escopos }: { atribuidos: boolean; escopos: EscopoDaBusca[] }) {
+export function ControlesBuscaChamados({ atribuidos, escopos, doHub = false }: { atribuidos: boolean; escopos: EscopoDaBusca[]; doHub?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
   const qAtual = searchParams.get("q") ?? "";
   const [q, setQ] = useState(qAtual);
+  const campos = [...(atribuidos ? [RESPONSAVEL] : []), ...(doHub ? [ORIGEM] : [])];
 
   useEffect(() => {
     const valor = q.trim();
@@ -54,6 +59,6 @@ export function ControlesBuscaChamados({ atribuidos, escopos }: { atribuidos: bo
 
   return <div role="search" className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
     <CampoDeBusca compact className="min-w-72 flex-1" aria-label="Buscar chamados" placeholder={exemploDaBusca(escopos)} value={q} onChange={e => setQ(e.target.value)} />
-    {atribuidos && <FiltrosDaTela campos={[RESPONSAVEL]} />}
+    {campos.length > 0 && <FiltrosDaTela campos={campos} />}
   </div>;
 }

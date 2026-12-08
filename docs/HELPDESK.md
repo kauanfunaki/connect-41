@@ -121,6 +121,8 @@ Prompts, documentos e corpos de erro do provedor não são gravados nos logs da 
 
 ## Cópia no Hub
 
+> Sai depois da migração dos chamados do Hub (07/12/2026, MIG-1189): o que tirar e como desligar antes está em [CHAMADOS-MIGRACAO-DO-HUB.md](./CHAMADOS-MIGRACAO-DO-HUB.md).
+
 Desde 17/11/2026 (funcionalidade-711), o chamado aberto no Connect também abre no Hub, **só de ida**: a equipe continua atendendo no Connect, e o chamado guarda o link do de lá (linha **No Hub** nos dados do chamado).
 
 - **Quando vai:** quando a triagem conclui (`src/lib/chamados/triagem-servidor.ts` → `levarAoHub`), já com o título e a categoria da triagem ou da revisão. Os chamados de antes não vão.
@@ -129,6 +131,8 @@ Desde 17/11/2026 (funcionalidade-711), o chamado aberto no Connect também abre 
 - **Para ligar:** no Connect, `HUB_API_URL`, `HUB_SERVICE_TOKEN` (o token de integração do Hub, com escopo `connect41`), `HUB_CHAMADOS_ESCRITORIO` (o slug do escritório que manda, ex.: `41tech`) e `APP_PUBLIC_URL` (para o link de volta). No Hub, a rota `POST /api/integrations/connect41/tickets` (branch `feat/connect41-chamados` do 41-Tech-Hub) e as variáveis `CONNECT41_*` que a tela de login já usava. Sem as três primeiras, nada vai ao Hub.
 
 ## Histórico do Hub
+
+> **Desde 07/12/2026 (MIG-1189):** os chamados do Hub passam a ser **chamados do Connect**, trazidos por `scripts/chamados/migrar-do-hub.ts`, na lista normal de `/chamados` com a marca **Hub** e o filtro **Origem**. `/chamados/configuracoes/historico` leva para `/chamados?aba=historico&origem=hub`. A cópia no Hub e o "Trazer do Hub" saem depois que a migração rodar na produção. Plano, passo a passo e a lista do que sai: [CHAMADOS-MIGRACAO-DO-HUB.md](./CHAMADOS-MIGRACAO-DO-HUB.md). Os casos abaixo continuam como exemplos da triagem.
 
 Desde 17/11/2026, os chamados antigos do Hub viram **casos** para a triagem por IA aprender (`HelpdeskHistoricCase`, `src/lib/chamados/historico*.ts`). Não são chamados: não entram na fila, no SLA, nos indicadores nem na numeração.
 
@@ -152,7 +156,7 @@ Falha na transação de upload desfaz o arquivo recém-gravado. Não existe roti
 
 ## Configurar chamados
 
-Desde 02/12/2026 (melhoria-964) a tela `/chamados/configuracoes` é de quem gerencia os chamados e tem três abas, com o botão **Histórico do Hub** no cabeçalho:
+Desde 02/12/2026 (melhoria-964) a tela `/chamados/configuracoes` é de quem gerencia os chamados e tem três abas (o botão **Histórico do Hub** do cabeçalho saiu em 07/12/2026, MIG-1189 — ver "Histórico do Hub" acima):
 
 - **Categorias** — tabela agrupada pelo grupo (a categoria-pai; as raízes com filhas são os grupos, e as raízes sem filhas vão em **Sem grupo**) com as colunas Categoria, **O que a IA pergunta** (os rótulos de `formSchema`, até três), Aprovação, **Chamados nos últimos 90 dias** (pela data de abertura) e Situação. Abrir a aba prepara a lista padrão (`prepararCatalogo`), como o primeiro rascunho. **Nova categoria** e o clique na linha abrem o painel lateral: nome, grupo, ativa, perguntas da IA (rótulo, tipo, obrigatória e, no tipo Lista, as opções separadas por ";"), anexos (`requiredAttachments`) e aprovação (nenhuma, coordenação de quem pede ou pessoas específicas). O painel grava por `salvarCategoria` (`src/lib/chamados/configuracao.ts`) e devolve como vieram o modelo da descrição, o modo de aplicá-lo, o checklist, as regras e a ajuda de cada campo e os formatos de cada anexo. A chave de uma pergunta ou anexo que já existe não muda (as respostas dos chamados antigos estão nela); a nova sai do rótulo (`chaveNova`).
 - **Prazos** — uma tabela, uma linha por prioridade, com **Primeira resposta** e **Resolução** em horas úteis (aceita fração, como 1,5) e um **Salvar prazos** que grava as quatro numa transação (`salvarPoliticas`). O banco segue em minutos úteis; sem política gravada, vale o padrão (`SLA_PADRAO`).

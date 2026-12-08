@@ -5,6 +5,7 @@ import { podeAbrir, podeVerInterno, podeVerInternoNo, podeVer, escoposDaBusca, l
 import type { Contexto } from "./contexto";
 import { ordemDaLista, ORDEM_DE_ATENDIMENTO } from "./ordem";
 import { categoriaSchema, dadosRascunhoSchema, tituloDaDescricao, numeroDaBusca, PRIORIDADES, STATUS, fechado } from "./regras";
+import { ORIGEM_DO_HUB, ehOrigemDoFiltro } from "./origem";
 
 export const strings = (v: unknown): string[] => Array.isArray(v) ? v.filter((s): s is string => typeof s === "string") : [];
 export async function temAcessoAoModulo(c: Contexto) {
@@ -106,6 +107,8 @@ export async function lista(c: Contexto, filtros: Record<string, string | undefi
     filtros.atende ? { handlingSectorCode: filtros.atende } : {},
     filtros.responsavel ? { assignees: { some: { userId: filtros.responsavel } } } : {},
     filtros.meus === "1" ? { assignees: { some: { userId: c.ctx.userId } } } : {},
+    // Os chamados trazidos do Hub (07/12/2026, MIG-1189): o filtro "Origem".
+    ehOrigemDoFiltro(filtros.origem) ? { origin: filtros.origem } : {},
   ] };
   // Quem não acompanha a fila (27/10/2026) vê só "Abertos" e o Histórico: as
   // abas de atendimento são da equipe responsável e do administrador.
@@ -130,10 +133,12 @@ export async function lista(c: Contexto, filtros: Record<string, string | undefi
   // Os três últimos eventos de cada chamado (03/11/2026): a atividade recente
   // que o cartão mostra ao lado da situação. Quem não é da equipe não vê os internos.
   const soPublicos = soOQuePodeLer(c);
-  const [rows, total, drafts] = await Promise.all([
+  const [rows, total, drafts, doHub] = await Promise.all([
     getPrisma().helpdeskTicket.findMany({ where, include: { category: true, assignees: true, cycles: { orderBy: { cycleNumber: "desc" }, take: 1 }, events: { where: soPublicos, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 3 } }, orderBy: ordemDaLista(), take: 25, skip: (page - 1) * 25 }),
     getPrisma().helpdeskTicket.count({ where }),
     getPrisma().helpdeskDraft.findMany({ where: { tenantId: c.ctx.tenantId, createdById: c.ctx.userId, submittedAt: null }, orderBy: { updatedAt: "desc" }, take: 20 }),
+    // O filtro "Origem" só aparece para quem vê algum chamado trazido do Hub.
+    getPrisma().helpdeskTicket.findFirst({ where: { AND: [whereVisivel(c), { origin: ORIGEM_DO_HUB }] }, select: { id: true } }),
   ]);
   const [abertosCount, filaCount, aguardandoCount, pausaCount, testeCount, historicoCount] = await Promise.all(["abertos", "fila", "aguardando", "pausa", "teste", "historico"].map(countAba));
   // Uma fila por setor que atende (12/11/2026): a posição conta dentro do setor do chamado.
@@ -144,7 +149,7 @@ export async function lista(c: Contexto, filtros: Record<string, string | undefi
   // O texto dos comentários entre esses eventos, para a dica ao lado de "Suporte comentou".
   const idsDosComentarios = rows.flatMap(t => t.events.filter(e => e.type === "comment").map(e => (e.data as { commentId?: unknown } | null)?.commentId)).filter((id): id is string => typeof id === "string");
   const comentarios = idsDosComentarios.length ? await getPrisma().helpdeskComment.findMany({ where: { tenantId: c.ctx.tenantId, id: { in: idsDosComentarios }, ...soOQuePodeLer(c) }, select: { id: true, body: true } }) : [];
-  return { rows, total, page, drafts, comentarios: new Map(comentarios.map(m => [m.id, m.body])), counts: { abertos: abertosCount, fila: filaCount, aguardando: aguardandoCount, pausa: pausaCount, teste: testeCount, historico: historicoCount }, posicoes, totalFila: porSetor };
+  return { rows, total, page, drafts, comentarios: new Map(comentarios.map(m => [m.id, m.body])), counts: { abertos: abertosCount, fila: filaCount, aguardando: aguardandoCount, pausa: pausaCount, teste: testeCount, historico: historicoCount }, posicoes, totalFila: porSetor, temDoHub: !!doHub };
 }
 // A busca procura em todos os lugares que o papel alcança (`escoposDaBusca`):
 // no próprio chamado (título, descrição, protocolo), em quem abriu, no setor

@@ -27,6 +27,7 @@ import { BotaoFixarTela } from "@/components/setor/BotaoFixarTela";
 import { codigosDeTelasFixadas } from "@/lib/telasFixadas-data";
 import { corDaCategoria } from "@/lib/chamados/cores";
 import { caminhoDaCategoria } from "@/lib/chamados/catalogo";
+import { pessoasDaOrigem, rotuloDaOrigem } from "@/lib/chamados/origem";
 
 export const dynamic = "force-dynamic";
 type Filtros = Record<string, string | undefined>;
@@ -43,7 +44,9 @@ export default async function ChamadosPage({ searchParams }: { searchParams: Pro
   if (!podeAbrir(c.ctx, c.config) && !podeVerInterno(c.ctx, c.config) && !dados.total && !dados.drafts.length) {
     const anteriores = await lista(c, { aba: "historico" }); if (!anteriores.total) notFound();
   }
-  const nome = (id: string) => users.find(u => u.id === id)?.name ?? "Usuário indisponível";
+  // Quem agiu num chamado trazido do Hub sem ter usuário no Connect vem pelo nome gravado nele (MIG-1189).
+  const doHub = new Map(dados.rows.flatMap(t => pessoasDaOrigem(t.originPeople)).map(p => [p.id, p.name]));
+  const nome = (id: string) => users.find(u => u.id === id)?.name ?? doHub.get(id) ?? "Usuário indisponível";
   // Quem conta como "Suporte" no log do cartão: a equipe do setor responsável e o administrador.
   const equipe = new Set(users.filter(u => isFullWrite(u.role) || u.sectors.some(s => c.config.sectorCodes.includes(s.sectorCode))).map(u => u.id));
   // Com mais de um setor administrando (12/11/2026), o cartão diz qual atende.
@@ -79,7 +82,7 @@ export default async function ChamadosPage({ searchParams }: { searchParams: Pro
       { chave: "historico", rotulo: "Histórico", href: url({ aba: "historico", pagina: null }), icone: <History size={14} aria-hidden />, contagem: dados.counts.historico },
     ]} />
     <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">
-      <ControlesBuscaChamados key={filtros.q ?? ""} atribuidos={internos} escopos={escoposDaBusca(c.ctx, c.config)} />
+      <ControlesBuscaChamados key={filtros.q ?? ""} atribuidos={internos} escopos={escoposDaBusca(c.ctx, c.config)} doHub={dados.temDoHub} />
     </div>
     {/* Os avisos de quem pede no componente do ui (MEL-1011), com o link na frase. */}
     {!internos && !!dados.counts.aguardando && <Aviso tom="atencao" icone={<BellRing size={16} />} className="mb-4"><Link href={url({ aba: "abertos", pagina: null })} className="font-semibold hover:underline">{dados.counts.aguardando === 1 ? "1 chamado aguarda a sua resposta." : `${dados.counts.aguardando} chamados aguardam a sua resposta.`}</Link></Aviso>}
@@ -100,6 +103,7 @@ export default async function ChamadosPage({ searchParams }: { searchParams: Pro
         atividades={atividadesRecentes(t.events, autoria, nome, dados.comentarios)} ultimaAtividade={t.events[0]?.createdAt ?? t.updatedAt}
         naoEDoMeuSetor={variosSetores && !isFullWrite(c.ctx.role) && !c.ctx.sectors.includes(t.handlingSectorCode) ? (t.createdById === c.ctx.userId ? "abriu" : "acompanha") : undefined}
         teste={teste && t.testDueAt ? { ate: diaCurto(diaDoPrazo(t.testDueAt)), vencido: teste === "vencido" } : undefined}
+        origem={rotuloDaOrigem(t.origin)}
         suaVez={!internos && (aguardandoSolicitante(t.status) || emTeste(t.status))} agora={agora} />;
     })}</div>}
     <Pagination page={dados.page} totalPages={Math.max(1, Math.ceil(dados.total / 25))} buildHref={pagina} total={dados.total} rotulo="chamados" />
