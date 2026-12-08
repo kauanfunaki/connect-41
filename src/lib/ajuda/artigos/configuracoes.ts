@@ -19,7 +19,7 @@ export const ARTIGOS_DE_CONFIGURACOES: ArtigoDeAjuda[] = [
         passos: [
           "Clique na engrenagem do topo para abrir “Configurações”.",
           "Escolha o assunto: “Escritório”, “Pessoas e acessos”, “Setores e módulos”, “Atendimento ao cliente”, “Obrigações e cálculos”, “Integrações e IA”.",
-          "Clique no item para abrir a tela. A sua própria conta fica em “Sua conta”, no alto.",
+          "Clique no item para abrir a tela. A sua própria conta fica em “Sua conta”, no menu do seu nome, no canto de cima.",
         ],
       },
       {
