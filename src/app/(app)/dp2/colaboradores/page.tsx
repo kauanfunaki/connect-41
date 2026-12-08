@@ -22,6 +22,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Selo } from "@/components/ui/Selo";
 import { PrazoDaLinha, type SituacaoDoPrazo } from "@/components/shared/PrazoDaLinha";
 import { Aviso } from "@/components/ui/Aviso";
+import { AvisoDaPessoaForaDaTela } from "@/components/dp2/AvisoDaPessoaForaDaTela";
+import { pessoaPedidaForaDaTela } from "@/lib/dp/irParaODpServidor";
 import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { hojeIso as hojeIsoDoEscritorio } from "@/lib/datas/calendario";
 import { Consignados } from "@/components/dp2/Consignados";
@@ -259,6 +261,8 @@ export default async function ColaboradoresDoDp2({
   const cnpjDaEmpresa = cadastroDaEmpresa ? documentoDoEmpregador(cadastroDaEmpresa) : null;
   const aberta = params.pessoa ? pessoas.find((p) => p.id === params.pessoa) : undefined;
   const v = aberta?.dp2Vinculo;
+  // A pessoa do atalho que não está nesta empresa: a tela diz por quê (08/12/2026, BUG-1273).
+  const foraDaTela = params.pessoa && !aberta ? await pessoaPedidaForaDaTela(tela.ctx, params.pessoa, "contrato", tela.empresa.id) : null;
   // Intermitentes e estagiários (funcionalidade-759): as convocações e os recessos da empresa.
   const hojeDoDp = new Date().toISOString().slice(0, 10);
   const isoDe = (d: Date) => d.toISOString().slice(0, 10);
@@ -861,6 +865,7 @@ export default async function ColaboradoresDoDp2({
     <PageContainer>
       {cabecalho}
       {fileiraDaEmpresa}
+      {params.pessoa && <AvisoDaPessoaForaDaTela fora={foraDaTela} tela="contrato" personId={params.pessoa} />}
       {/* O resumo da empresa, do Quadro de pessoal (etapa 2 do DP único). */}
       <FaixaDeTotais itens={numerosDoResumo(resumo)} rotulosInteiros />
       {/* Com o salário restrito, as seções com valores da folha somem; o aviso diz por quê. */}

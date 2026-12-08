@@ -14,6 +14,7 @@ import { CheckCircle2, CircleDashed } from "lucide-react";
 import { Aviso } from "@/components/ui/Aviso";
 import { registroDaRota } from "@/lib/enderecoCurtoServidor";
 import { VazioDeSecao } from "@/components/ui/VazioDeSecao";
+import { CONTRATO_DO_SALARIO, salarioDaPessoa } from "@/lib/dp/salarioDaPessoa";
 
 export default async function EsocialS2200Page({
   params,
@@ -29,7 +30,7 @@ export default async function EsocialS2200Page({
   const prisma = getPrisma();
   const person = await prisma.person.findFirst({
     where: { id, type: "COLABORADOR", ...(await scopedPersonWhere(ctx)) },
-    include: { cargo: { select: { name: true } } },
+    include: { cargo: { select: { name: true } }, dp2Vinculo: { select: CONTRATO_DO_SALARIO } },
   });
   if (!person) notFound();
 
@@ -55,7 +56,8 @@ export default async function EsocialS2200Page({
     stateCode: person.stateCode,
     admissionDate: person.admissionDate,
     cargoName: person.cargo?.name ?? null,
-    salary: person.currentSalary?.toString() ?? null,
+    // Com contrato no DP, o salário do contrato (08/12/2026, BUG-1273; src/lib/dp/salarioDaPessoa.ts).
+    salary: salarioDaPessoa(person)?.toFixed(2) ?? null,
     workShift: person.workShift,
     weeklyWorkHours: person.weeklyWorkHours?.toString() ?? null,
     includeSalary: canViewSalary,
@@ -72,6 +74,7 @@ export default async function EsocialS2200Page({
   return (
     <PageContainer>
       <PessoaBreadcrumb
+        empresaId={person.currentCompanyId}
         isInternal={person.isInternal}
         personId={id}
         numero={numeroDaPessoa}

@@ -5,6 +5,7 @@
 
 import { tomadorNoMes, type TipoDeAlocacao } from "../alocacao";
 import { afastamentosDosXml } from "../afastamentos";
+import { fatorDoAnexoIv } from "../apuracao";
 import { consignadosNaRescisao } from "../consignadoServidor";
 import { lotacaoDoTomador } from "./leiaute";
 import type { Prisma } from "@/generated/prisma/client";
@@ -47,6 +48,7 @@ import {
   eventoS1210,
   pagamentosDoS1210,
   eventoS1298,
+  eventoS1280,
   eventoS1299,
   eventoS3000,
   geradorDeIdAgora,
@@ -125,7 +127,24 @@ export async function empregadorDaEmpresa(tenantId: string, companyId: string, i
     fpas: cfg?.fpas ?? null,
     codTercs: cfg?.codTercs ?? null,
     iniValid,
+    desonerada: cfg?.cprbAliquota != null && Number(cfg.cprbAliquota) > 0,
   };
+}
+
+/**
+ * Os fatores do Simples concomitante (classTrib 03) para o S-1280: o do mês,
+ * pelas receitas informadas na apuração da competência; o do 13º, pelas do ano
+ * (as competências mensais de janeiro até o mês). Nulo quando falta a receita total.
+ */
+async function fatoresDoAnexoIv(tenantId: string, companyId: string, ano: number, mes: number | null): Promise<{ fatorMes: number | null; fator13: number | null }> {
+  const infos = await getPrisma().dp2InformacaoDaApuracao.findMany({
+    where: { tenantId, tipo: { in: ["RECEITA_SIMPLES", "RECEITA_ANEXO_IV"] }, competencia: { companyId, ano, tipo: "MENSAL", ...(mes ? { mes: { lte: mes } } : {}) } },
+    select: { tipo: true, valor: true, competencia: { select: { mes: true } } },
+  });
+  const soma = (tipo: string, f: (m: number) => boolean) => infos.filter((i) => i.tipo === tipo && f(i.competencia.mes)).reduce((s, i) => s + Number(i.valor), 0);
+  const doAno = fatorDoAnexoIv(soma("RECEITA_ANEXO_IV", () => true), soma("RECEITA_SIMPLES", () => true));
+  const doMes = mes ? fatorDoAnexoIv(soma("RECEITA_ANEXO_IV", (m) => m === mes), soma("RECEITA_SIMPLES", (m) => m === mes)) : doAno;
+  return { fatorMes: doMes, fator13: doAno };
 }
 
 export async function guardar(tenantId: string, companyId: string, competenciaId: string | null, userId: string, eventos: EventoGerado[]) {
@@ -406,7 +425,34 @@ export async function gerarPeriodicos(tenantId: string, competenciaId: string, d
     (await prisma.dp2EventoEsocial.count({
       where: { tenantId, companyId: comp.companyId, tipo: "S-1210", situacao: { notIn: ["EXCLUIDO", "REJEITADO"] }, xml: { contains: `<perApur>${perApur}</perApur>` } },
     })) > 0;
-  eventos.push(eventoS1299(empregador, perApur, calculos.length > 0, novoId, pagamentosNoPeriodo));
+  // S-1280 (funcionalidade-769, parte 3): a desoneração e o Simples com o anexo IV junto de outros anexos.
+  const concomitante = empregador.classTrib === "03";
+  const comInfoComplementar = (!!empregador.desonerada || concomitante) && calculos.length > 0;
+  if (comInfoComplementar) {
+    const fatores = concomitante ? await fatoresDoAnexoIv(tenantId, comp.companyId, comp.ano, anual ? null : comp.mes) : null;
+    const r1280 = await prisma.dp2EventoEsocial.findFirst({
+      where: { tenantId, companyId: comp.companyId, tipo: "S-1280", referencia: perApur, situacao: "ACEITO", recibo: { not: null } },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, recibo: true },
+    });
+    const ev = eventoS1280(
+      empregador,
+      perApur,
+      { desonerada: !!empregador.desonerada, concomitante: fatores ? { fatorMes: fatores.fatorMes ?? 0, fator13: fatores.fator13 ?? 0 } : null },
+      novoId,
+      r1280?.recibo ?? null
+    );
+    if (fatores && (fatores.fatorMes === null || fatores.fator13 === null)) {
+      ev.pendencias.push({
+        onde: "empresa",
+        texto: `Simples com o anexo IV: informe a receita total e a do anexo IV ${anual ? "dos meses do ano" : "do mês"} na apuração da competência, para o fator do S-1280.`,
+        link: `/dp2/competencia/${competenciaId}`,
+        bloqueia: true,
+      });
+    }
+    eventos.push({ ...ev, alvoId: r1280?.id ?? null });
+  }
+  eventos.push(eventoS1299(empregador, perApur, calculos.length > 0, novoId, pagamentosNoPeriodo, comInfoComplementar));
   return { ok: true as const, ...(await guardar(tenantId, comp.companyId, competenciaId, userId, eventos)) };
 }
 

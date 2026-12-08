@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { apurarCompetencia, lerInformacao, type CalculoParaApurar } from "./apuracao";
+import { apurarCompetencia, fatorDoAnexoIv, lerInformacao, type CalculoParaApurar } from "./apuracao";
+import { terceirosDa } from "./mensal";
 
 const pessoa = (p: Partial<CalculoParaApurar> & { salarioFamilia?: number } = {}): CalculoParaApurar => ({
   proventos: p.proventos ?? 3000,
@@ -85,5 +86,42 @@ describe("apuração da competência (funcionalidade-769, parte 2)", () => {
     const a = apurarCompetencia({ calculos: [pessoa()], informacoes: [{ tipo: "COMPENSACAO_PIS", valor: 10 }], pisSobreFolha: false });
     expect(a.pisDevido).toBe(0);
     expect(a.saldoPis).toBe(10);
+  });
+});
+
+describe("Simples concomitante e terceiros do Simples (funcionalidade-769, parte 3)", () => {
+  it("fator do anexo IV: duas casas, entre 0 e 100, nulo sem receita", () => {
+    expect(fatorDoAnexoIv(30000, 120000)).toBe(25);
+    expect(fatorDoAnexoIv(1, 3)).toBe(33.33);
+    expect(fatorDoAnexoIv(500, 100)).toBe(100);
+    expect(fatorDoAnexoIv(10, 0)).toBeNull();
+  });
+
+  it("concomitante: patronal e RAT na proporção do anexo IV; sem receitas, 100%", () => {
+    const com = apurarCompetencia({
+      calculos: [pessoa()],
+      informacoes: [
+        { tipo: "RECEITA_SIMPLES", valor: 100000 },
+        { tipo: "RECEITA_ANEXO_IV", valor: 40000 },
+      ],
+      pisSobreFolha: false,
+      concomitante: true,
+    });
+    expect(com.fatorMes).toBe(40);
+    expect(com.cpDevida).toBe(250 + 240 + 24);
+    const sem = apurarCompetencia({ calculos: [pessoa()], informacoes: [], pisSobreFolha: false, concomitante: true });
+    expect(sem.fatorMes).toBe(100);
+    expect(sem.cpDevida).toBe(250 + 600 + 60);
+    expect(apurarCompetencia({ calculos: [pessoa()], informacoes: [], pisSobreFolha: false }).fatorMes).toBeNull();
+  });
+
+  it("lê as receitas do Simples só com valor", () => {
+    expect(lerInformacao({ tipo: "RECEITA_ANEXO_IV", valor: "40.000,00" })).toMatchObject({ ok: true, info: { tipo: "RECEITA_ANEXO_IV", valor: 40000 } });
+  });
+
+  it("terceiros: zero para quem é do Simples", () => {
+    const empresa = { patronalNoDas: false, ratAliquota: 2, fap: 1, terceirosAliquota: 5.8 };
+    expect(terceirosDa(empresa)).toBe(5.8);
+    expect(terceirosDa({ ...empresa, simples: true })).toBe(0);
   });
 });

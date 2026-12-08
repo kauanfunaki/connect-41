@@ -8,7 +8,7 @@ import { Select } from "@/components/ui/Select";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { TD, TH, TR } from "@/components/dp2/Secao";
 import { TabelaPadrao } from "@/components/shared/ListaResponsiva";
-import { formatInstantDateTime } from "@/lib/format";
+import { formatCnpj, formatInstantDateTime } from "@/lib/format";
 import { certificadoDaEmpresa, consultarLote, enviarLote, statusDoAssinador, type CertificadoNoWindows } from "@/lib/dp2/esocial/assinador";
 import { aplicarRetornoEsocialAction, prepararEnvioEsocialAction, registrarEnvioEsocialAction } from "@/app/(app)/dp2/acoes/envioEsocial";
 
@@ -139,7 +139,18 @@ export function EnvioAoEsocial({
           .
         </Aviso>
       ) : (
-        <CampoForm label="Certificado" htmlFor="certificadoDoEnvio" dica="O da empresa, ou o do escritório com procuração eletrônica no eSocial.">
+        <>
+          {/* Certificados ligados, mas não o da empresa (FUN-668): diz qual ligar. */}
+          {cnpj && !certs.some((c) => certificadoDaEmpresa([c], cnpj)) && (
+            <Aviso tom="atencao">
+              O certificado da empresa (CNPJ {formatCnpj(cnpj)}) não está ligado. Ligue o e-CNPJ dela no CertDigital e{" "}
+              <Button variant="link" onClick={() => void procurar()}>
+                procure de novo
+              </Button>
+              , ou escolha abaixo o do escritório, se ele tiver procuração eletrônica da empresa no eSocial.
+            </Aviso>
+          )}
+          <CampoForm label="Certificado" htmlFor="certificadoDoEnvio" dica="O da empresa, ou o do escritório com procuração eletrônica no eSocial.">
           <Select id="certificadoDoEnvio" value={thumbprint} onChange={(e) => setThumbprint(e.target.value)}>
             <option value="">Escolha…</option>
             {certs.map((c) => (
@@ -151,6 +162,7 @@ export function EnvioAoEsocial({
             ))}
           </Select>
         </CampoForm>
+        </>
       )}
 
       <div className="flex flex-wrap gap-2">

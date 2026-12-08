@@ -11,5 +11,5 @@ import { irParaODp } from "@/lib/dp/irParaODpServidor";
 export default async function ExamesDaPessoaNoDp({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { ctx } = await abrirTelaDoModulo("dp2_esocial");
-  return irParaODp(ctx, id, "afastamento");
+  return irParaODp(ctx, id, "aso");
 }

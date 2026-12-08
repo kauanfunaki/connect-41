@@ -4,6 +4,10 @@ import { FormularioDeFiltro } from "@/components/shared/NavegacaoSemRecarregar";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Aviso } from "@/components/ui/Aviso";
+import { AvisoDaPessoaForaDaTela } from "@/components/dp2/AvisoDaPessoaForaDaTela";
+import { salarioRestrito } from "@/lib/dp2/salarioRestritoServidor";
+import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
+import { pessoaPedidaForaDaTela } from "@/lib/dp/irParaODpServidor";
 import { Button } from "@/components/ui/Button";
 import { CampoForm } from "@/components/ui/CampoForm";
 import { Select } from "@/components/ui/Select";
@@ -56,6 +60,8 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
 
   const pessoas = (await colaboradoresDaEmpresa(tela.tenantId, tela.empresa.id)).filter((p) => p.dp2Vinculo && !p.dismissalDate && !semVinculo(p.dp2Vinculo.categoria));
   const pessoa = params.pessoa ? pessoas.find((p) => p.id === params.pessoa) : undefined;
+  // A pessoa do atalho que não está na lista (sem contrato, desligada, sem vínculo, outra empresa): a tela diz por quê (08/12/2026, BUG-1273).
+  const foraDaTela = params.pessoa && !pessoa ? await pessoaPedidaForaDaTela(tela.ctx, params.pessoa, "ferias", tela.empresa.id) : null;
   const inicio = /^\d{4}-\d{2}-\d{2}$/.test(params.inicio ?? "") ? params.inicio! : null;
   const dias = lerInteiro(params.dias ?? "30") ?? 30;
   const abono = lerInteiro(params.abono ?? "0") ?? 0;
@@ -73,8 +79,13 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
     take: 50,
   });
 
+  // O salário restrito (a regra em src/lib/dp2/salarioRestrito.ts), como em
+  // Colaboradores e na Competência — decisão do Kauan de 08/12/2026 (BUG-1273,
+  // item 13): restrito, a simulação (o recibo, tirado do salário) não sai, e o
+  // 1/3 pago e o líquido das gravadas ficam "Restrito".
+  const restrito = await salarioRestrito(tela.ctx, "dp2_ferias", tela.setores, tela.empresa.id);
   let resultado: React.ReactNode = null;
-  if (pessoa?.dp2Vinculo && inicio) {
+  if (!restrito && pessoa?.dp2Vinculo && inicio) {
     const competencia = inicio.slice(0, 7);
     const tab = tabelasDaCompetencia(competencia, await tabelasDoEscritorio(tela.tenantId));
     if (!tab.ok) {
@@ -145,6 +156,12 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
     <PageContainer>
       {cabecalho}
       <FiltroDaEmpresa foco={tela.foco} />
+      {params.pessoa && <AvisoDaPessoaForaDaTela fora={foraDaTela} tela="ferias" personId={params.pessoa} />}
+      {restrito && (
+        <Aviso tom="neutro" className="mb-4">
+          <strong className="font-medium">Salário restrito.</strong> {TEXTO_DO_SALARIO_RESTRITO[restrito]} A simulação e os valores das férias ficam de fora; os períodos e os dias aparecem.
+        </Aviso>
+      )}
       {pessoas.length === 0 ? (
         <EmptyState
           icon={<CalendarClock />}
@@ -156,7 +173,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
         <div className="flex flex-col gap-5">
           {/* A linha de apoio e o "Falta alguém?" viraram o "?" dos campos
               (17/11/2026, melhoria-707). */}
-          <Secao titulo="Simular férias" apoio="A simulação não grava nada: confira o recibo e, se for valer, grave as férias logo abaixo dele (funcionalidade-765).">
+          {!restrito && <Secao titulo="Simular férias" apoio="A simulação não grava nada: confira o recibo e, se for valer, grave as férias logo abaixo dele (funcionalidade-765).">
             <FormularioDeFiltro className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_0.6fr_0.6fr_0.6fr_auto] items-end">
               <CampoForm label="Colaborador" htmlFor="pessoa" dica="Só aparece quem tem contrato no DP, em Colaboradores.">
                 <Select id="pessoa" name="pessoa" defaultValue={pessoa?.id ?? ""} required>
@@ -184,7 +201,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
               </CampoForm>
               <Button type="submit">Simular</Button>
             </FormularioDeFiltro>
-          </Secao>
+          </Secao>}
           {pessoa && (
             <Secao titulo={`Períodos aquisitivos de ${pessoa.name}`}>
               {periodos.length === 0 ? (
@@ -213,7 +230,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
                           <td className={TD_NUM}>{p.direito}</td>
                           <td className={TD_NUM}>{p.usados}</td>
                           <td className={TD_NUM}>{p.saldo}</td>
-                          <td className={TD_NUM}>{brl(p.tercoPago)}</td>
+                          <td className={TD_NUM}>{restrito ? <span className="text-fg-muted">Restrito</span> : brl(p.tercoPago)}</td>
                           <td className={TD}>
                             <Selo tom={TOM_DO_PERIODO[p.situacao]}>{NOME_DA_SITUACAO_DO_PERIODO[p.situacao]}</Selo>
                           </td>
@@ -258,7 +275,7 @@ export default async function FeriasDoDp2({ searchParams }: { searchParams: Prom
                           {g.diasAbono > 0 ? ` + ${g.diasAbono}` : ""}
                         </td>
                         <td className={TD}>{formatCalendarDate(g.dataPagamento)}</td>
-                        <td className={TD_NUM}>{brl(Number(g.liquido))}</td>
+                        <td className={TD_NUM}>{restrito ? <span className="text-fg-muted">Restrito</span> : brl(Number(g.liquido))}</td>
                         <td className={TD}>
                           {tela.podeAgir && (
                             <FormularioDoDp2

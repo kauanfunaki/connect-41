@@ -13,7 +13,7 @@
 
 import { r2 } from "@/lib/rescisao/constantes";
 import { contarAvos } from "@/lib/rescisao/avos";
-import { calcularInss, calcularIrrf, type ResultadoInss, type ResultadoIrrf } from "./impostos";
+import { calcularInssComOutrasBases, calcularIrrf, type ResultadoInss, type ResultadoIrrf } from "./impostos";
 import { reais, pct } from "./formato";
 import {
   adicionaisFixos,
@@ -40,6 +40,8 @@ export type EntradaDoDecimo = {
   primeiraParcelaPaga: number;
   /** O 13º das aulas reduzidas na resilição do professor no ano (funcionalidade-773). */
   resilicao?: { valor: number; memoria: string | null };
+  /** O 13º pago ao colaborador em outra(s) empresa(s) no ano (funcionalidade-769): o INSS respeita o teto somando. */
+  outrasBasesInss?: number;
   rubricas: ReadonlyMap<PapelDaRubrica, RubricaDoMotor>;
   tabelas: TabelasDaCompetencia;
 };
@@ -136,7 +138,7 @@ export function calcularDecimo(e: EntradaDoDecimo): CalculoDoDecimo {
       itemDaRubrica(rubrica(e.rubricas, "DECIMO_ADIANTADO", "Adiantamento do 13º", "DESCONTO"), e.primeiraParcelaPaga, "", "1ª parcela já paga")
     );
   }
-  const inss = calcularInss(integral, e.tabelas.inss.dados);
+  const inss = calcularInssComOutrasBases(integral, e.outrasBasesInss ?? 0, e.tabelas.inss.dados);
   if (inss.valor > 0) itens.push(itemDaRubrica(rubrica(e.rubricas, "INSS_DECIMO", "INSS sobre o 13º", "DESCONTO"), inss.valor, "", inss.memoria.join("; ")));
   const irrf = calcularIrrf({ rendimentos: integral, inss: inss.valor, dependentes: v.dependentesIrrf, pensao: 0, decimo: true }, e.tabelas.irrf.dados);
   if (irrf.valor > 0) itens.push(itemDaRubrica(rubrica(e.rubricas, "IRRF_DECIMO", "IRRF sobre o 13º", "DESCONTO"), irrf.valor, pct(irrf.aliquota), irrf.memoria.join("; ")));

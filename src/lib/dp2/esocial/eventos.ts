@@ -62,6 +62,8 @@ export type EmpregadorEsocial = {
    * dígitos do CPF + 00000), a lotação tipo 24 (FPAS 868) e o indGuia 1 (DAE).
    */
   domestico?: boolean;
+  /** Empresa desonerada (CPRB, Lei 12.546/2011): indDesFolha 1 no S-1000 e o infoSubstPatr no S-1280 (funcionalidade-769). */
+  desonerada?: boolean;
   /** O endereço do local de trabalho do doméstico (localTempDom do S-2200). */
   enderecoDomestico?: { logradouro: string | null; numero: string | null; complemento: string | null; bairro: string | null; cep: string | null; codMunic: string | null; uf: string | null } | null;
 };
@@ -181,6 +183,11 @@ export function classificacaoTributaria(regime: string | null, patronalNoDas: bo
   }
 }
 
+/** Optante do Simples Nacional pela classificação tributária (01, 02 ou 03). */
+export function ehSimples(classTrib: string | null): boolean {
+  return classTrib === "01" || classTrib === "02" || classTrib === "03";
+}
+
 /**
  * Os códigos de incidência da rubrica (Tabelas 21 a 23 do leiaute), sugeridos
  * pelo papel e pelas incidências do DP 2 quando o escritório não informou.
@@ -267,7 +274,7 @@ export function eventoS1000(e: EmpregadorEsocial, novoId: GeradorDeId): EventoGe
         // construtora; o doméstico (pessoa física) não informa.
         // indOptRegEletron saiu: a NT S-1.3 07/2026 (rev.) diz que o campo "deixará
         // de ser informado" (produção restrita em 09/11/2026, produção em 23/11/2026).
-        el("infoCadastro", [el("classTrib", e.classTrib), e.domestico ? null : el("indCoop", "0"), e.domestico ? null : el("indConstr", "0"), el("indDesFolha", "0")]),
+        el("infoCadastro", [el("classTrib", e.classTrib), e.domestico ? null : el("indCoop", "0"), e.domestico ? null : el("indConstr", "0"), el("indDesFolha", e.desonerada && !e.domestico ? "1" : "0")]),
       ]),
     ]),
   ]);
@@ -630,7 +637,48 @@ export function eventoS1210(
   return { tipo: "S-1210", referencia: `${perRef} · ${digitos(t.cpf) || t.nome}`, personId: t.personId, idEvento: id, xml, pendencias };
 }
 
-export function eventoS1299(e: EmpregadorEsocial, perApur: string, comRemuneracao: boolean, novoId: GeradorDeId, comPagamentos = false): EventoGerado {
+/**
+ * S-1280, informações complementares aos periódicos (08/12/2026, funcionalidade-769,
+ * parte 3). Leiaute S-1.3 (NT 07/2026):
+ * - empresa desonerada (indDesFolha 1 no S-1000): infoSubstPatr com
+ *   indSubstPatr 1 e percRedContrib 0. Na reoneração gradual da Lei
+ *   14.973/2024, o próprio eSocial aplica a alíquota do ano;
+ * - Simples com o anexo IV junto de outros anexos (classTrib 03): infoAtivConcom
+ *   com o fatorMes e o fator13 (a parte da receita do anexo IV, em %).
+ * O evento só é aceito com classTrib 03 ou com a desoneração (REGRA_EVE_FOPAG_INFO_COMPAT_CLASSTRIB);
+ * o anual (perApur AAAA) só a partir de 1º de dezembro (REGRA_REMUN_ANUAL_DEZEMBRO).
+ */
+export function eventoS1280(
+  e: EmpregadorEsocial,
+  perApur: string,
+  info: { desonerada: boolean; concomitante: { fatorMes: number; fator13: number } | null },
+  novoId: GeradorDeId,
+  retifica: string | null = null
+): EventoGerado {
+  const pendencias = pendenciasDoEmpregador(e);
+  if (info.desonerada && !["02", "03", "99"].includes(e.classTrib ?? "")) {
+    pendencias.push({ onde: "empresa", texto: "A desoneração só vale com a classificação tributária 02, 03 ou 99 no S-1000.", link: "/dp2/configuracao", bloqueia: true });
+  }
+  const id = novoId();
+  const xml = envelope("S-1280", id, [
+    el("ideEvento", [
+      el("indRetif", retifica ? "2" : "1"),
+      el("nrRecibo", retifica),
+      el("indApuracao", apuracaoAnual(perApur) ? "2" : "1"),
+      el("perApur", perApur),
+      indGuiaDoEmpregador(e),
+      el("tpAmb", AMBIENTE),
+      el("procEmi", PROCESSO_DE_EMISSAO),
+      el("verProc", VERSAO_DO_PROCESSO),
+    ]),
+    ideEmpregador(e.cnpj),
+    info.desonerada ? el("infoSubstPatr", [el("indSubstPatr", "1"), el("percRedContrib", decimal(0))]) : null,
+    info.concomitante ? el("infoAtivConcom", [el("fatorMes", decimal(info.concomitante.fatorMes)), el("fator13", decimal(info.concomitante.fator13))]) : null,
+  ]);
+  return { tipo: "S-1280", referencia: perApur, personId: null, idEvento: id, xml, pendencias };
+}
+
+export function eventoS1299(e: EmpregadorEsocial, perApur: string, comRemuneracao: boolean, novoId: GeradorDeId, comPagamentos = false, comInfoComplementar = false): EventoGerado {
   const id = novoId();
   const xml = envelope("S-1299", id, [
     el("ideEvento", [
@@ -643,7 +691,7 @@ export function eventoS1299(e: EmpregadorEsocial, perApur: string, comRemuneraca
     ]),
     ideEmpregador(e.cnpj),
     // evtPgtos é obrigatório no leiaute S-1.3 (recusa de esquema na produção restrita, 07/12/2026).
-    el("infoFech", [el("evtRemun", comRemuneracao ? "S" : "N"), el("evtPgtos", comPagamentos ? "S" : "N"), el("evtComProd", "N"), el("evtContratAvNP", "N"), el("evtInfoComplPer", "N")]),
+    el("infoFech", [el("evtRemun", comRemuneracao ? "S" : "N"), el("evtPgtos", comPagamentos ? "S" : "N"), el("evtComProd", "N"), el("evtContratAvNP", "N"), el("evtInfoComplPer", comInfoComplementar ? "S" : "N")]),
   ]);
   return { tipo: "S-1299", referencia: perApur, personId: null, idEvento: id, xml, pendencias: pendenciasDoEmpregador(e) };
 }

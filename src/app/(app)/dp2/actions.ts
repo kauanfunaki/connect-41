@@ -122,6 +122,7 @@ import { MOTIVO_LABEL, type MotivoCanonico } from "@/lib/rescisao/motivos";
 import { dadosDoDesligamento, DESFAZ_O_DESLIGAMENTO } from "@/lib/dp/ciclo";
 import { lancarHorasExtrasDaCompetencia, lancarHorasExtrasDaEmpresa } from "@/lib/dp/horasExtrasServidor";
 import { lancarFaltasDaCompetencia } from "@/lib/dp2/ausenciasServidor";
+import { textoDaReabertura } from "@/lib/dp2/reabertura";
 import { empresasDoEscritorio } from "@/lib/empresas/doEscritorioServidor";
 import { salarioRestritoNoModulo } from "@/lib/dp2/salarioRestritoServidor";
 import { TEXTO_DO_SALARIO_RESTRITO } from "@/lib/dp2/salarioRestrito";
@@ -233,6 +234,13 @@ export async function reabrirCompetenciaAction(_: EstadoDoDp2, fd: FormData): Pr
   const motivo = texto(fd, "motivo");
   if (motivo.length < 5) return erro("Diga por que está reabrindo.");
   await getPrisma().dp2Competencia.update({ where: { id }, data: { situacao: "CALCULADA", fechadaEm: null, fechadaPorId: null } });
+  // As faltas e as horas extras aprovadas que esperavam a competência
+  // reaberta entram nela, como a mensagem da falta promete ("reabra para a
+  // falta descontar") — 08/12/2026, BUG-1273. Antes só entravam na abertura.
+  // Só a mensal tem lançamentos assim (as duas leituras ignoram o 13º); se
+  // algo entra, a competência volta a aberta, para calcular de novo.
+  const horasExtras = await lancarHorasExtrasDaCompetencia(a.tenantId, id, a.userId);
+  const faltas = await lancarFaltasDaCompetencia(a.tenantId, id, a.userId);
   // Período fechado também no eSocial (S-1299 aceito): o S-1298 sai junto, se o eSocial do DP 2 está ligado (funcionalidade-754).
   const comEsocial = await podeNoModulo(a.ctx, "dp2_esocial", "agir");
   const reabertura = comEsocial ? await gerarReabertura(a.tenantId, id, a.userId) : null;
@@ -242,11 +250,11 @@ export async function reabrirCompetenciaAction(_: EstadoDoDp2, fd: FormData): Pr
     action: "folha.competencia_reaberta",
     entityType: "Dp2Competencia",
     entityId: id,
-    metadata: { motivo, s1298: reabertura?.ok ?? false },
+    metadata: { motivo, s1298: reabertura?.ok ?? false, horasExtras, faltas },
   });
   revalidarCompetencia(id);
   if (reabertura?.ok) revalidatePath("/dp2/esocial");
-  return { ok: true, texto: reabertura?.ok ? "Competência reaberta, com o S-1298 pronto na fila do eSocial." : "Competência reaberta." };
+  return { ok: true, texto: textoDaReabertura(reabertura?.ok ?? false, horasExtras, faltas) };
 }
 
 // ─── Acerto da data de pagamento (01/12/2026, melhoria-866) ─────────────────
@@ -511,6 +519,9 @@ export async function gravarFeriasAction(_: EstadoDoDp2, fd: FormData): Promise<
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
+  // Grava o recibo, tirado do salário: restrito como a tela (08/12/2026, BUG-1273, item 13).
+  const restrito = await salarioRestritoNoModulo(a.ctx, "dp2_ferias", companyId);
+  if (restrito) return erro(TEXTO_DO_SALARIO_RESTRITO[restrito]);
   const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId"));
   if (!pessoa?.dp2Vinculo || pessoa.dismissalDate || regimeDaCategoria(pessoa.dp2Vinculo.categoria) !== "CLT") return erro("Escolha um empregado ativo com contrato no DP.");
   if (!pessoa.admissionDate) return erro(`${pessoa.name} está sem data de admissão: preencha no cadastro.`);
@@ -625,7 +636,8 @@ async function competenciaMensalAberta(a: Acesso, competenciaId: string) {
   const r0 = await competenciaEditavel(a, competenciaId);
   if ("erro" in r0) return r0;
   if (r0.comp.situacao === "FECHADA") return { erro: "Competência fechada: reabra para mexer nas outras bases de INSS." } as const;
-  if (r0.comp.tipo !== "MENSAL") return { erro: "Outras bases de INSS são da folha mensal." } as const;
+  // A 2ª parcela do 13º também (funcionalidade-769): o 13º pago na outra empresa entra no teto do 13º daqui.
+  if (r0.comp.tipo !== "MENSAL" && r0.comp.tipo !== "DECIMO_2") return { erro: "Outras bases de INSS são da folha mensal e da 2ª parcela do 13º." } as const;
   return r0;
 }
 
@@ -648,8 +660,10 @@ export async function incluirOutraBaseInssAction(_: EstadoDoDp2, fd: FormData): 
   const prisma = getPrisma();
   const pessoa = (await colaboradoresDaCompetencia(a.tenantId, comp.companyId, comp.ano, comp.mes, comp.tipo)).find((p) => p.id === texto(fd, "personId") && p.dp2Vinculo);
   if (!pessoa) return erro("Escolha um colaborador desta folha.");
-  // Por enquanto, só empregado (CLT): estagiário não tem INSS, e sócio/autônomo têm outra regra.
-  if (regimeDaCategoria(pessoa.dp2Vinculo?.categoria) !== "CLT") return erro(`${pessoa.name} não é empregado (CLT): outras bases de INSS valem só para empregados por enquanto.`);
+  // Estagiário não tem INSS; sócio e autônomo (contribuinte individual) entram na folha mensal, não no 13º.
+  const regime = regimeDaCategoria(pessoa.dp2Vinculo?.categoria);
+  if (regime === "ESTAGIARIO") return erro(`${pessoa.name} é estagiário: a bolsa não tem INSS.`);
+  if (comp.tipo !== "MENSAL" && regime !== "CLT") return erro(`${pessoa.name} não recebe 13º: informe a outra base na folha mensal.`);
   const empresa = await prisma.company.findFirst({ where: { id: comp.companyId, tenantId: a.tenantId }, select: { cnpj: true } });
   const lido = lerOutraBase(texto(fd, "documento"), texto(fd, "codCateg"), texto(fd, "remuneracao"), empresa?.cnpj);
   if (!lido.ok) return erro(lido.erro);
@@ -703,6 +717,7 @@ export async function copiarOutrasBasesInssAction(_: EstadoDoDp2, fd: FormData):
   if ("erro" in r0) return erro(r0.erro!);
   const comp = r0.comp;
   const prisma = getPrisma();
+  if (comp.tipo !== "MENSAL") return erro("Copiar do mês anterior vale só na folha mensal.");
   const { ano, mes } = mesAnterior(comp.ano, comp.mes);
   const anterior = await prisma.dp2Competencia.findFirst({ where: { tenantId: a.tenantId, companyId: comp.companyId, ano, mes, tipo: "MENSAL" }, select: { id: true } });
   if (!anterior) return erro("Não há folha mensal do mês anterior para copiar.");
@@ -4044,6 +4059,9 @@ export async function gravarRescisaoAction(_: EstadoDoDp2, fd: FormData): Promis
   const companyId = texto(fd, "companyId");
   const recusa = await empresaDoEscritorio(a, companyId);
   if (recusa) return erro(recusa);
+  // Grava o termo, tirado do salário: restrito como a tela (08/12/2026, BUG-1273, item 13).
+  const restrito = await salarioRestritoNoModulo(a.ctx, "dp2_rescisoes", companyId);
+  if (restrito) return erro(TEXTO_DO_SALARIO_RESTRITO[restrito]);
   const pessoa = (await colaboradoresDaEmpresa(a.tenantId, companyId)).find((p) => p.id === texto(fd, "personId"));
   if (!pessoa?.dp2Vinculo || regimeDaCategoria(pessoa.dp2Vinculo.categoria) !== "CLT") return erro("Escolha um empregado com contrato no DP.");
   const desligamento = texto(fd, "desligamento");
@@ -4087,6 +4105,10 @@ export async function gravarRescisaoAction(_: EstadoDoDp2, fd: FormData): Promis
   });
   // O desligamento da pessoa (decisão 2 do DP único): a data e a situação.
   await prisma.person.update({ where: { id: pessoa.id }, data: dadosDoDesligamento(data) });
+  // O vínculo "muda" junto: a API (/api/v1/dp/colaboradores) ordena e pagina
+  // pelo updatedAt dele, e o desligamento tem de voltar no fim da lista
+  // (08/12/2026, BUG-1273).
+  await prisma.dp2Vinculo.updateMany({ where: { personId: pessoa.id, tenantId: a.tenantId }, data: { updatedAt: new Date() } });
   if (folha?.situacao === "CALCULADA") await prisma.dp2Competencia.update({ where: { id: folha.id }, data: { situacao: "ABERTA" } });
   await logAudit({
     tenantId: a.tenantId,
@@ -4125,6 +4147,8 @@ export async function excluirRescisaoAction(_: EstadoDoDp2, fd: FormData): Promi
     // O desligamento que a rescisão gravou na ficha volta (etapa 2 do DP
     // único); a data mudada à mão depois, na ficha, fica.
     prisma.person.updateMany({ where: { id: r.personId, tenantId: a.tenantId, dismissalDate: r.desligamento }, data: DESFAZ_O_DESLIGAMENTO }),
+    // O vínculo volta ao fim da lista da API, como no desligamento (BUG-1273).
+    prisma.dp2Vinculo.updateMany({ where: { personId: r.personId, tenantId: a.tenantId }, data: { updatedAt: new Date() } }),
     ...(folha?.situacao === "CALCULADA" ? [prisma.dp2Competencia.update({ where: { id: folha.id }, data: { situacao: "ABERTA" } })] : []),
   ]);
   await logAudit({

@@ -169,6 +169,32 @@ export async function lancarHoraExtraNaFolha(tenantId: string, entryId: string, 
   return { lancada: true, competenciaId: comp.id };
 }
 
+export type TiradaDaFolha = { ok: true; tirados: number } | { ok: false; fechada: { ano: number; mes: number } };
+
+/**
+ * Tira a hora extra da folha (08/12/2026, BUG-1273; a regra em
+ * `horasExtras.ts`, "A situação escolhida à mão na ficha"): apaga os
+ * lançamentos dela nas competências (a calculada volta a aberta) e, na mesma
+ * transação, grava a nova situação ou apaga a hora extra. Se algum lançamento
+ * está numa competência fechada, não mexe em nada e devolve o mês dela.
+ */
+export async function tirarHoraExtraDaFolha(tenantId: string, entryId: string, depois: { situacao: "LANCADO" | "PENDENTE_APROVACAO" | "REPROVADO" } | "excluir"): Promise<TiradaDaFolha> {
+  const prisma = getPrisma();
+  const eventos = await prisma.dp2Evento.findMany({
+    where: { tenantId, origem: ORIGEM_DA_HORA_EXTRA, origemId: entryId },
+    select: { id: true, competenciaId: true, competencia: { select: { situacao: true, ano: true, mes: true } } },
+  });
+  const fechada = eventos.find((e) => e.competencia.situacao === "FECHADA");
+  if (fechada) return { ok: false, fechada: { ano: fechada.competencia.ano, mes: fechada.competencia.mes } };
+  const calculadas = [...new Set(eventos.filter((e) => e.competencia.situacao === "CALCULADA").map((e) => e.competenciaId))];
+  await prisma.$transaction([
+    ...(eventos.length > 0 ? [prisma.dp2Evento.deleteMany({ where: { tenantId, id: { in: eventos.map((e) => e.id) } } })] : []),
+    ...calculadas.map((id) => prisma.dp2Competencia.update({ where: { id }, data: { situacao: "ABERTA" } })),
+    depois === "excluir" ? prisma.overtimeEntry.delete({ where: { id: entryId } }) : prisma.overtimeEntry.update({ where: { id: entryId }, data: { status: depois.situacao } }),
+  ]);
+  return { ok: true, tirados: eventos.length };
+}
+
 /**
  * Por que cada hora extra aprovada ainda não entrou na folha (só lê): a lista
  * "Aprovadas, fora da folha" da tela de Horas extras.

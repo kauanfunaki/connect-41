@@ -85,6 +85,51 @@ export type SituacaoDoLancamento =
   | { lancada: true; competenciaId: string }
   | { lancada: false; motivo: "SEM_HORAS" | "SEM_CONTRATO" | "SEM_EMPRESA" | "SEM_CONVENCAO" | "RUBRICA_INATIVA" | "SEM_COMPETENCIA" | "COMPETENCIA_FECHADA" | "JA_LANCADA" | "NAO_APROVADA" };
 
+// ─── A situação escolhida à mão na ficha (08/12/2026, BUG-1273) ─────────────
+//
+// A ficha da pessoa (Pessoas › Horas extras) oferecia todas as situações a
+// qualquer linha: dava para marcar "Enviado para folha" sem lançar nada (a
+// hora extra nunca entrava, porque a rotina só procura as aprovadas) e para
+// tirar da folha uma hora extra já lançada sem apagar o lançamento (a hora
+// reprovada era paga). Agora:
+// - "Enviado para folha" não se escolhe: é a marca do lançamento, que só a
+//   aprovação (ou a abertura da competência) grava;
+// - sair de "Enviado para folha" (ou de "Aprovado") para uma situação fora da
+//   folha tira o lançamento junto, na mesma gravação — e só se a competência
+//   não estiver fechada. Com a competência fechada, recusa: o que foi pago
+//   fica, e o DP reabre a competência para tirar. Tirar junto é mais seguro
+//   do que só travar: travado, o DP apagaria o lançamento na competência e a
+//   hora extra ficaria "Enviada" sem lançamento.
+
+type SituacaoDaHoraExtra = "LANCADO" | "PENDENTE_APROVACAO" | "APROVADO" | "REPROVADO" | "ENVIADO_FOLHA";
+
+/** As situações que o seletor da ficha oferece: a atual e as que dá para escolher dela. */
+export function situacoesDaFicha(atual: SituacaoDaHoraExtra): SituacaoDaHoraExtra[] {
+  if (atual === "ENVIADO_FOLHA") return ["ENVIADO_FOLHA", "LANCADO", "PENDENTE_APROVACAO", "REPROVADO"];
+  return ["LANCADO", "PENDENTE_APROVACAO", "APROVADO", "REPROVADO"];
+}
+
+/** Por que a troca de situação na ficha é recusada (null: pode). */
+export function recusaDaTrocaNaFicha(atual: SituacaoDaHoraExtra, nova: SituacaoDaHoraExtra): string | null {
+  if (nova === atual) return null;
+  if (nova === "ENVIADO_FOLHA") return "“Enviado para folha” não se escolhe: aprove a hora extra, e ela vai para a folha quando a competência do mês estiver aberta.";
+  if (atual === "ENVIADO_FOLHA" && nova === "APROVADO") return "A hora extra já está na folha.";
+  return null;
+}
+
+/** Se a troca tira a hora extra da folha (apaga o lançamento da competência). */
+export function trocaTiraDaFolha(atual: SituacaoDaHoraExtra, nova: SituacaoDaHoraExtra): boolean {
+  return nova !== atual && (atual === "ENVIADO_FOLHA" || atual === "APROVADO") && nova !== "APROVADO" && nova !== "ENVIADO_FOLHA";
+}
+
+/** O texto da recusa quando o lançamento está numa competência fechada. */
+export function textoDaFolhaFechada(acao: "trocar" | "remover", ano: number, mes: number): string {
+  const comp = `${String(mes).padStart(2, "0")}/${ano}`;
+  return acao === "trocar"
+    ? `A hora extra está na folha de ${comp}, que está fechada: reabra a competência para tirá-la da folha.`
+    : `A hora extra está na folha de ${comp}, que está fechada: reabra a competência para remover.`;
+}
+
 /** O que dizer na tela quando a hora extra aprovada ainda não entrou na folha. */
 export function textoDaEspera(motivo: Exclude<SituacaoDoLancamento, { lancada: true }>["motivo"], ano: number, mes: number): string {
   const comp = `${String(mes).padStart(2, "0")}/${ano}`;

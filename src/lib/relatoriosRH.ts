@@ -9,6 +9,7 @@ import type { AuthContext } from "@/lib/auth/context";
 import { canViewSensitiveField } from "@/lib/auth/sensitiveFields";
 import { DIAS_DAS_FERIAS_A_VENCER } from "@/lib/ferias/regras";
 import { avisosDoDp, feriasEmAbertoDoDp } from "@/lib/dp/cicloServidor";
+import { CONTRATO_DO_SALARIO, salarioDaPessoa } from "@/lib/dp/salarioDaPessoa";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -333,13 +334,15 @@ export async function getRelatorioDistorcoes(ctx: AuthContext): Promise<Distorca
       id: true,
       name: true,
       currentSalary: true,
+      // Com contrato no DP, o salário é o dele (08/12/2026, BUG-1273; src/lib/dp/salarioDaPessoa.ts).
+      dp2Vinculo: { select: CONTRATO_DO_SALARIO },
       currentCompany: { select: { name: true } },
       cargo: { select: { name: true, salaryRangeMin: true, salaryRangeMax: true } },
     },
   });
 
   const rows: DistorcaoRow[] = people.map((p) => {
-    const salary = p.currentSalary != null ? Number(p.currentSalary) : null;
+    const salary = salarioDaPessoa(p);
     const rangeMin = p.cargo?.salaryRangeMin != null ? Number(p.cargo.salaryRangeMin) : null;
     const rangeMax = p.cargo?.salaryRangeMax != null ? Number(p.cargo.salaryRangeMax) : null;
     const { tipo, desvioPct } = classificarDistorcao(salary, rangeMin, rangeMax, !!p.cargo);

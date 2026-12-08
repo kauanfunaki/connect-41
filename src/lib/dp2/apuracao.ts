@@ -27,6 +27,9 @@ export const TIPOS_DE_INFORMACAO = {
   COMPENSACAO_IRRF: { nome: "Compensação de IRRF", curto: "Compensação de IRRF" },
   COMPENSACAO_PIS: { nome: "Compensação de PIS", curto: "Compensação de PIS" },
   RECEITA_BRUTA: { nome: "Receita bruta do mês (CPRB, empresa desonerada)", curto: "Receita bruta" },
+  // Simples com o anexo IV junto de outros anexos (classTrib 03, funcionalidade-769, parte 3).
+  RECEITA_SIMPLES: { nome: "Receita bruta total do mês (Simples, todos os anexos)", curto: "Receita do Simples" },
+  RECEITA_ANEXO_IV: { nome: "Receita bruta do mês no anexo IV (Simples)", curto: "Receita do anexo IV" },
 } as const;
 export type TipoDeInformacao = keyof typeof TIPOS_DE_INFORMACAO;
 export const ehTipoDeInformacao = (v: string): v is TipoDeInformacao => v in TIPOS_DE_INFORMACAO;
@@ -53,10 +56,21 @@ export function lerInformacao(campos: { tipo: string; valor: string; documento?:
     if (!referencia) return { ok: false, erro: "Informe o número da nota fiscal de serviço com a retenção." };
     return { ok: true, info: { tipo, valor: r2(valor), documento: cnpj, referencia, observacao } };
   }
-  // Receita bruta da desonerada (funcionalidade-758): só o valor.
-  if (tipo === "RECEITA_BRUTA") return { ok: true, info: { tipo, valor: r2(valor), documento: null, referencia, observacao } };
+  // Receitas (desonerada, funcionalidade-758; Simples concomitante, funcionalidade-769): só o valor.
+  if (tipo === "RECEITA_BRUTA" || tipo === "RECEITA_SIMPLES" || tipo === "RECEITA_ANEXO_IV") return { ok: true, info: { tipo, valor: r2(valor), documento: null, referencia, observacao } };
   if (!referencia || !/^\d{4}-(0[1-9]|1[0-2])$/.test(referencia)) return { ok: false, erro: "Informe o período de origem do crédito (mês e ano)." };
   return { ok: true, info: { tipo, valor: r2(valor), documento: null, referencia, observacao } };
+}
+
+/**
+ * O fator do Simples concomitante (classTrib 03): a parte da receita do anexo IV
+ * na receita total, em %, com duas casas, como vai no fatorMes e no fator13 do
+ * S-1280. A patronal e o RAT da folha saem proporcionais a ele. Sem a receita
+ * total, não há fator.
+ */
+export function fatorDoAnexoIv(receitaAnexoIv: number, receitaTotal: number): number | null {
+  if (!(receitaTotal > 0)) return null;
+  return r2(Math.min(100, Math.max(0, (receitaAnexoIv / receitaTotal) * 100)));
 }
 
 export type CalculoParaApurar = {
@@ -101,6 +115,8 @@ export type Apuracao = {
   receitaBruta: number;
   cprb: number;
   cprbAliquotaEfetiva: number;
+  /** Simples concomitante (classTrib 03): o fator do mês, em %, aplicado à patronal e ao RAT; nulo nos demais. */
+  fatorMes: number | null;
   memoria: string[];
 };
 
@@ -110,15 +126,24 @@ export function apurarCompetencia(e: {
   pisSobreFolha: boolean;
   /** A empresa desonerada: a alíquota da CPRB e o ano da competência (funcionalidade-758). */
   cprb?: { aliquota: number; ano: number } | null;
+  /** Simples com o anexo IV junto de outros anexos (classTrib 03, funcionalidade-769). */
+  concomitante?: boolean;
 }): Apuracao {
   const soma = (f: (c: CalculoParaApurar) => number) => r2(e.calculos.reduce((s, c) => s + f(c), 0));
   const somaInfo = (t: TipoDeInformacao) => r2(e.informacoes.filter((i) => i.tipo === t).reduce((s, i) => s + i.valor, 0));
   const salarioFamiliaDe = (c: CalculoParaApurar) => c.itens.filter((i) => i.papel === "SALARIO_FAMILIA").reduce((s, i) => s + i.valor, 0);
 
   const segurados = soma((c) => c.inss);
-  const patronal = soma((c) => c.encargos.inssEmpresa);
+  const patronalDaFolha = soma((c) => c.encargos.inssEmpresa);
   // O adicional da aposentadoria especial (funcionalidade-763) vai com o GILRAT na DCTFWeb.
-  const rat = soma((c) => c.encargos.rat + (c.encargos.aposentadoriaEspecial ?? 0));
+  const ratDaFolha = soma((c) => c.encargos.rat + (c.encargos.aposentadoriaEspecial ?? 0));
+  // Simples concomitante (classTrib 03): a patronal e o RAT valem na proporção da receita do anexo IV.
+  const receitaSimples = somaInfo("RECEITA_SIMPLES");
+  const receitaAnexoIv = somaInfo("RECEITA_ANEXO_IV");
+  const fatorInformado = e.concomitante ? fatorDoAnexoIv(receitaAnexoIv, receitaSimples) : null;
+  const fatorMes = e.concomitante ? (fatorInformado ?? 100) : null;
+  const patronal = fatorMes === null ? patronalDaFolha : r2((patronalDaFolha * fatorMes) / 100);
+  const rat = fatorMes === null ? ratDaFolha : r2((ratDaFolha * fatorMes) / 100);
   const terceiros = soma((c) => c.encargos.terceiros);
   const salarioFamilia = soma(salarioFamiliaDe);
   const cpDevida = r2(segurados + patronal + rat);
@@ -142,10 +167,18 @@ export function apurarCompetencia(e: {
   const pisARecolher = r2(Math.max(0, pisDevido - compensacoesPis));
   const saldoPis = r2(Math.max(0, compensacoesPis - pisDevido));
 
-  const memoria = [
+  const memoria: string[] = [];
+  if (fatorMes !== null) {
+    memoria.push(
+      fatorInformado === null
+        ? `Simples com o anexo IV e outros anexos: informe a receita total e a do anexo IV do mês; sem elas, a patronal ${reais(patronalDaFolha)} e o RAT ${reais(ratDaFolha)} entram inteiros`
+        : `Simples com o anexo IV e outros anexos: fator ${String(fatorMes).replace(".", ",")}% (anexo IV ${reais(receitaAnexoIv)} ÷ total ${reais(receitaSimples)}); patronal ${reais(patronalDaFolha)} → ${reais(patronal)}, RAT ${reais(ratDaFolha)} → ${reais(rat)}`
+    );
+  }
+  memoria.push(
     `Contribuição previdenciária: segurados ${reais(segurados)} + patronal ${reais(patronal)} + RAT ${reais(rat)} = ${reais(cpDevida)}`,
-    `Deduções: salário-família ${reais(salarioFamilia)} + retenções ${reais(retencoes)} + compensações ${reais(compensacoesInss)} = ${reais(deducoes)}`,
-  ];
+    `Deduções: salário-família ${reais(salarioFamilia)} + retenções ${reais(retencoes)} + compensações ${reais(compensacoesInss)} = ${reais(deducoes)}`
+  );
   if (saldoCp > 0) memoria.push(`As deduções passam do devido: usa ${reais(deducoesUsadas)} e fica saldo de ${reais(saldoCp)}`);
   memoria.push(`INSS a recolher: ${reais(cpARecolher)} + terceiros ${reais(terceiros)} = ${reais(r2(cpARecolher + terceiros))} (terceiros não abatem retenção nem compensação)`);
   memoria.push(`IRRF: retido ${reais(irrfRetido)} − compensações ${reais(compensacoesIrrf)} = ${reais(irrfARecolher)}`);
@@ -187,6 +220,7 @@ export function apurarCompetencia(e: {
     receitaBruta,
     cprb: cprb.valor,
     cprbAliquotaEfetiva: cprb.aliquotaEfetiva,
+    fatorMes,
     memoria,
   };
 }

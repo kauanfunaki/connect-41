@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { abrirTelaDoModulo } from "@/lib/auth/modulo";
+import { abrirTelaDoModulo, podeNoModulo } from "@/lib/auth/modulo";
 import { getRelatorioDistorcoes, type DistorcaoRow } from "@/lib/relatoriosRH";
 import { RelatorioHeader } from "@/components/relatorios/RelatorioHeader";
 import { RelatorioTable, RelatorioBadge } from "@/components/relatorios/RelatorioTable";
@@ -18,6 +18,10 @@ export default async function RelatorioDistorcoesPage() {
   // O relatório inteiro É sobre salário — sem a permissão sensível não há o que
   // exibir, então some da navegação em vez de abrir vazio.
   if (!permitido) notFound();
+  // A linha leva ao contrato e salário no DP, que abre pelo módulo de
+  // Colaboradores: quem é só da Gestão fica sem o link, em vez de cair num 404
+  // (08/12/2026, BUG-1273).
+  const abreOContrato = await podeNoModulo(ctx, "dp2_colaboradores", "ver");
 
   const abaixo = rows.filter((r) => r.tipo === "ABAIXO_FAIXA").length;
   const acima = rows.filter((r) => r.tipo === "ACIMA_FAIXA").length;
@@ -41,7 +45,7 @@ export default async function RelatorioDistorcoesPage() {
       <RelatorioTable<DistorcaoRow>
         rows={rows}
         rowKey={(r) => r.personId}
-        rowHref={(r) => `/pessoas/${r.personId}/salario`}
+        rowHref={abreOContrato ? (r) => `/pessoas/${r.personId}/salario` : undefined}
         emptyTitle="Nenhuma distorção encontrada."
         emptyDescription="Todos os colaboradores com cargo e faixa cadastrados estão dentro do intervalo. Cargos sem faixa definida não entram nesta análise."
         minWidth="820px"

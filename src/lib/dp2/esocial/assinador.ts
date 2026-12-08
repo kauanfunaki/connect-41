@@ -70,3 +70,19 @@ export function certificadoDaEmpresa(certs: CertificadoNoWindows[], cnpj: string
   const raiz = doc.slice(0, 8);
   return certs.find((c) => c.chaveAcessivel && raiz.length === 8 && c.documento?.length === 14 && c.documento.startsWith(raiz));
 }
+
+// ─── Consignado pela API da Dataprev (08/12/2026, funcionalidade-1105) ──────
+
+export type RespostaDoConsignado = { ok: true; certificado: string; ambiente: "producao" | "homologacao"; semContratos: boolean; json: string } | Falha;
+
+/**
+ * Os contratos do consignado da competência ("AAAA-MM") na Dataprev, com o
+ * certificado ligado (o e-CNPJ da empresa ou um com procuração dela). Só
+ * leitura; o JSON vem como o arquivo do Emprega Brasil. `homologacao`: a
+ * Dataprev devolve dados simulados, para testar sem dados reais.
+ */
+export const consultarConsignadosNaDataprev = (p: { cnpj: string; competencia: string; thumbprint: string; homologacao: boolean }) =>
+  chamar<RespostaDoConsignado>("/consignado/consultar", p, 2 * 60_000);
+
+/** Fora da produção (o Connect em 127.0.0.1 ou localhost), a consulta vai à homologação da Dataprev. */
+export const dataprevEmHomologacao = (host: string) => host === "127.0.0.1" || host === "localhost" || host.endsWith(".localhost");
